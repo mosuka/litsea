@@ -208,6 +208,13 @@ development machine with the paired methodology of
 [Benchmarking](advanced/benchmarking.md), so expect the ratio, not the
 absolute numbers, to carry over.
 
+The Japanese and Chinese throughput changes were measured in issue #183.
+Issue #318 then folded the sequential pass into four tables and made
+`segment()` with the bundled `japanese.model` and `chinese.model` 1.18
+and 1.30 times as fast (one core, the `external_corpus` corpora), so the
+gain of retraining tag-free is likely smaller today; it has not been
+measured again.
+
 ## Two-Stage POS Tagging Models
 
 The [two-stage architecture](algorithm/two-stage-tagging.md) (issue #147)
@@ -251,7 +258,7 @@ note](algorithm/two-stage-tagging.md#a-methodology-note-use-enough-training-epoc
 | Stage-2 Feature Set | `fast` |
 | Word F1 (held-out) | 96.78% |
 | Tagged Word F1 (held-out) | 92.95% |
-| Throughput | 4.38M chars/s |
+| Throughput | 12.13M chars/s |
 | File Size | ~5.7 MB |
 
 ### chinese_pos.model
@@ -264,7 +271,7 @@ note](algorithm/two-stage-tagging.md#a-methodology-note-use-enough-training-epoc
 | Stage-2 Feature Set | `balanced` |
 | Word F1 (held-out) | 90.82% |
 | Tagged Word F1 (held-out) | 82.29% |
-| Throughput | 3.38M chars/s |
+| Throughput | 9.94M chars/s |
 | File Size | ~8.3 MB |
 
 ### korean_pos.model
@@ -277,7 +284,7 @@ note](algorithm/two-stage-tagging.md#a-methodology-note-use-enough-training-epoc
 | Stage-2 Feature Set | `full` |
 | Word F1 (held-out) | 99.88% |
 | Tagged Word F1 (held-out) | 93.95% |
-| Throughput | 4.21M chars/s |
+| Throughput | 11.27M chars/s |
 | File Size | ~4.1 MB |
 
 Korean's throughput profile traces to its lexicon: held-out text is 34.5%
@@ -307,7 +314,7 @@ on the new corpus.
 | Stage-2 Feature Set | `full` |
 | Word F1 (held-out) | 98.30% |
 | Tagged Word F1 (held-out) | 90.55% |
-| Throughput | 7.32M chars/s |
+| Throughput | 19.58M chars/s |
 | File Size | ~3.1 MB |
 
 **English protocol note**: `english_pos.model` is trained on the
@@ -321,9 +328,9 @@ corpus, discarding the spaces English text actually contains, and the
 model scored **70.33%** on that unspaced protocol and **77.55%** on real
 spaced input. Training on the spacing the input really has gained
 **+20.8pt Word F1 and +20.7pt tagged-word F1**, and made inference ~3.6x
-faster (2.05M -> 7.32M chars/s): whitespace now has a single-candidate
-lexicon entry, so ~43% of tokens are tagged through the packed model's
-fixed-tag path instead of the stage-2 classifier.
+faster (2.05M -> 7.32M chars/s, as measured then): whitespace now has a
+single-candidate lexicon entry, so ~43% of tokens are tagged through the
+packed model's fixed-tag path instead of the stage-2 classifier.
 
 The change fixed two distinct train/inference mismatches at once. Stage 1
 never saw the space characters that mark almost every English word

@@ -56,7 +56,7 @@ pub fn char_type(&self, c: char) -> &'static str
 
 Classifies a character into its language-specific type code. Returns `"O"` (Other) if the character does not belong to any class.
 
-Classification is a direct `match` on character ranges -- allocation-free, O(1), and with no regex involved.
+Classification is defined by a `match` on character ranges, with no regex involved. Characters up to U+FFFF are looked up in a 64 KiB table per language, built from that `match` on the language's first lookup, and characters above U+FFFF go through the `match` directly; either way a lookup is O(1) and allocates nothing after the table is built.
 
 ```rust
 use litsea::language::Language;

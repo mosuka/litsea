@@ -154,7 +154,7 @@ tokens excluded from scoring.
 > on the same unspaced protocol and 77.55% on real spaced input — it
 > merged `a test` into a single token, for instance. Switching the
 > training corpus gained **+20.8pt Word F1 and +20.7pt tagged-word F1**,
-> and made tagging ~3.6x faster (2.05M → 7.32M chars/s).
+> and made tagging ~3.6x faster (2.05M → 7.32M chars/s, as measured then).
 >
 > The unspaced corpus caused two separate train/inference mismatches.
 > Stage 1 never saw the spaces that mark nearly every English word

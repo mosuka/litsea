@@ -80,7 +80,7 @@ fn thai_char_type_id(c: char) -> u8 {
 
 ## 手順4: 種別コードテーブルと分類関数を登録
 
-言語の順序付きコードテーブルを `Language::type_codes()` に（インデックス = 種別 ID、共通コードが先頭）、ディスパッチアームを `Language::char_type_id()` に追加します。`char_type()` 自体はこの 2 つから導出されるため、文字列コードと数値 ID が乖離することはありません。
+言語の順序付きコードテーブルを `Language::type_codes()` に（インデックス = 種別 ID、共通コードが先頭）、ディスパッチアームを `Language::char_type_id_by_range()` に、その言語の BMP の表の枠を `bmp_type_table()` に追加します。`Language::char_type_id()` は、U+FFFF 以下の文字ではこの表（最初の参照のときに `char_type_id_by_range()` から作る）を読み、それより上では `char_type_id_by_range()` を呼びます。`char_type()` は `char_type_id()` と `type_codes()` から導出されるため、文字列コードと数値 ID が乖離することはありません。
 
 ```rust
 pub(crate) fn type_codes(self) -> &'static [&'static str] {
@@ -90,11 +90,20 @@ pub(crate) fn type_codes(self) -> &'static [&'static str] {
     }
 }
 
-pub(crate) fn char_type_id(self, c: char) -> u8 {
+fn char_type_id_by_range(self, c: char) -> u8 {
     match self {
         // ...
         Language::Thai => thai_char_type_id(c),    // ← new
     }
+}
+
+fn bmp_type_table(language: Language) -> &'static [u8; BMP_LEN] {
+    static TABLES: [OnceLock<Box<[u8; BMP_LEN]>>; 5] = [const { OnceLock::new() }; 5]; // ← 1 つ増やす
+    let slot = match language {
+        // ...
+        Language::Thai => 4,    // ← new
+    };
+    // ...
 }
 ```
 

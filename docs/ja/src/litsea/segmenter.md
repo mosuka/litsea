@@ -228,6 +228,35 @@ let tokens = segmenter.segment_with_pos("これはテストです。")?;
 //  ("です", Upos::AUX), ("。", Upos::PUNCT)]
 ```
 
+`segment_with_pos` は、`segment` が `segment_into` を包むのと同じく、呼び出しごとに新しいバッファで下の `segment_with_pos_into` を呼ぶ薄い包みです。
+
+### `segment_with_pos_into`
+
+```rust
+pub fn segment_with_pos_into<'b>(
+    &self,
+    sentence: &str,
+    buf: &'b mut SegmentBuffer,
+) -> Result<(&'b [(usize, usize)], &'b [Upos])>
+```
+
+`segment_with_pos` のアロケーションフリー版です（issue #318）。`segment_into` が `segment` に対してそうであるのと同じ関係です。`segment_into` と同じトークンのバイト範囲（出現順に並び、文を過不足なく敷き詰める）と、範囲ごとに 1 つのタグを、どちらもバッファから借用して返します。タグは、ユーザー辞書のタグも含めて `segment_with_pos` と同じです。タグ付けは、境界分類器がバッファに残した文字と文字種を読み、所有された単語から作り直しません。1 つのバッファをバッチ処理で使い回すと、定常状態ではタグ付けも一切アロケートしなくなります。`litsea segment --pos` コマンドは、スレッドごとに 1 つのバッファでこれを使います。
+
+**エラー**: `segment_with_pos` と同じく、二段構成学習器が設定されておらず、文が空でない場合は `LitseaError::PosLearnerNotSet` を返します。空の文には、空のスライス 2 つを持つ `Ok` を返します。
+
+```rust
+use litsea::segmenter::{SegmentBuffer, Segmenter};
+
+let mut buf = SegmentBuffer::new();
+for line in lines {
+    let (ranges, tags) = segmenter.segment_with_pos_into(line, &mut buf)?;
+    for (&(start, end), tag) in ranges.iter().zip(tags) {
+        let token: &str = &line[start..end];
+        // トークンとタグをアロケーションなしで書き出し・検査
+    }
+}
+```
+
 ### `add_corpus_with_pos_writer`
 
 ```rust

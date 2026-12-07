@@ -80,7 +80,7 @@ English's `english_char_type_id` is a real, in-tree example of the same pattern 
 
 ## Step 4: Register the Type-Code Table and Classification Function
 
-Add the language's ordered code table to `Language::type_codes()` (index = type id; shared codes first) and a dispatch arm in `Language::char_type_id()`. `char_type()` itself is derived from these two, so string codes and numeric ids cannot drift apart:
+Add the language's ordered code table to `Language::type_codes()` (index = type id; shared codes first), a dispatch arm in `Language::char_type_id_by_range()`, and a slot for the language's BMP table in `bmp_type_table()`. `Language::char_type_id()` reads that table for characters up to U+FFFF (built from `char_type_id_by_range()` on first use) and calls `char_type_id_by_range()` above it, and `char_type()` is derived from `char_type_id()` and `type_codes()`, so string codes and numeric ids cannot drift apart:
 
 ```rust
 pub(crate) fn type_codes(self) -> &'static [&'static str] {
@@ -90,11 +90,20 @@ pub(crate) fn type_codes(self) -> &'static [&'static str] {
     }
 }
 
-pub(crate) fn char_type_id(self, c: char) -> u8 {
+fn char_type_id_by_range(self, c: char) -> u8 {
     match self {
         // ...
         Language::Thai => thai_char_type_id(c),    // ← new
     }
+}
+
+fn bmp_type_table(language: Language) -> &'static [u8; BMP_LEN] {
+    static TABLES: [OnceLock<Box<[u8; BMP_LEN]>>; 5] = [const { OnceLock::new() }; 5]; // ← one more
+    let slot = match language {
+        // ...
+        Language::Thai => 4,    // ← new
+    };
+    // ...
 }
 ```
 

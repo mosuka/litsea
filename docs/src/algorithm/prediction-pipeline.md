@@ -77,23 +77,38 @@ on earlier boundary decisions:
      decision positions the character feeds); the block is skipped
      entirely for models without `WC` features.
 2. **Sequential pass** -- at each position *i*, the score starts from the
-   bias plus the precomputed static score, adds the 16 tag-dependent
-   weights (`UP*`, `BP*`, `UQ*`, `BQ*`, `TQ*` -- all direct-indexed dense
-   array loads, no hashing), and decides: if `score >= 0`, the character
-   starts a new word; otherwise it continues the current one. The decision
-   is pushed to the tags array and feeds the next positions' lookups.
+   bias plus the precomputed static score, adds the weights of the 16
+   tag-dependent templates (`UP*`, `BP*`, `UQ*`, `BQ*`, `TQ*`), and
+   decides: if `score >= 0`, the character starts a new word; otherwise it
+   continues the current one. The decision is pushed to the tags array and
+   feeds the next positions' lookups.
+
+   The 16 templates read only the three previous tags `p1..p3` and the
+   types `c1..c4` of positions `i-3..i`, so when a model is loaded their
+   tables are folded into four (issue #318): one per `(p1, p2, p3)` for
+   `UP*`/`BP*`, one per `(p1, c1)` for `UQ1`, and one per `(p2, c1..c4)`
+   and per `(p3, c1..c4)` for the templates that read `p2` or `p3` -- four
+   direct-indexed array loads per position, no hashing. The terms of
+   `p3`, the tag decided at the previous position, are added last.
 
    ```text
-   score = bias + static[i] + sum(dense[tag-dependent template][mixed-radix index])
+   score = bias + static[i] + fold_p1[p1, c1] + fold_p2[p2, c1..c4]
+         + fold_tags[p1, p2, p3] + fold_p3[p3, c1..c4]
    ```
+
+   Each folded entry is the sum of the template weights it covers, so the
+   f64 additions happen in a different order than adding the 16 weights
+   one by one; the differential tests pin the segmentation to the
+   string-keyed reference.
 
    **Pointwise fast path** (issue #183): if the model has no tag-dependent
    features at all (e.g. it was trained with `litsea extract --tag-free`,
    like the bundled `korean.model`/`english.model`), the compiled model records this at
    load time and the sequential pass is skipped entirely -- the decision
-   reduces to `bias + static[i] >= 0` with no tag bookkeeping. Output is
-   identical either way (the skipped loads would each add `0.0`); only the
-   serial dependency between positions disappears.
+   reduces to `bias + static[i] >= 0` with no tag bookkeeping, and the
+   folded tables are not built. Output is identical either way (the
+   skipped loads would each add `0.0`); only the serial dependency between
+   positions disappears.
 
 The bias is a cached field (`-sum(model) / 2.0`, kept in sync by every
 weight-mutating path) and is read once per sentence. The packed context
@@ -121,11 +136,13 @@ The compiled model splits by key-space size and tag dependence:
   `(char, char) -> [f64; 3]` table, so a whole family costs one probe.
   `WC1..4` likewise collapse into one `char -> [slot][type_id]` row table
   (one probe per character, type dimension direct-indexed).
-- **Dense arrays** for tag/type-only templates: each of the 29 gets a
-  direct-indexed table sized by the exact mixed-radix product (3 per tag
-  slot, 7--10 per type slot; about 74 KB total for Japanese). The
-  `UC`/`BC`/`TC` tables additionally get merged scatter-vector views for
-  the static pass.
+- **Dense arrays** for tag/type-only templates: during compilation each of
+  the 29 gets a direct-indexed table sized by the exact mixed-radix
+  product (3 per tag slot, 7--10 per type slot). The 13 tag-free ones
+  (`UC`/`BC`/`TC`) become merged scatter vectors for the static pass, and
+  the 16 tag-dependent ones are folded into the four sequential-pass
+  tables above (about 190 KB for Japanese, 470 KB for Korean's ten
+  types); the per-template tables are dropped once these are built.
 
 Model features that the segmenter's language could never generate (for
 example Korean type codes in a Japanese segmenter) are omitted from all
@@ -179,10 +196,12 @@ Dictionary](../litsea/segmenter.md#user-dictionary) for the full semantics.
 [`with_two_stage_learner`](../litsea/segmenter.md#with_two_stage_learner)
 (issue #147). It segments with the ordinary `segment()` boundary path
 described above, then tags each resulting word through
-`packed_two_stage::PackedTwoStageModel::tag_words` -- a candidate-tag
+`packed_two_stage::PackedTwoStageModel::tag_into` -- a candidate-tag
 lexicon lookup, with a masked-argmax fallback for ambiguous known words
-and a full-argmax fallback for unknown words. The POS layer therefore adds
-no per-character scoring at all; see [Two-Stage
+and a full-argmax fallback for unknown words. The tagger reads the
+character codes, type ids, and byte offsets that the boundary path left in
+the `SegmentBuffer` instead of rebuilding them per word (issue #318), and
+the POS layer adds no per-character scoring at all; see [Two-Stage
 Tagging](two-stage-tagging.md) for the full explanation of that pipeline
 and its cost model. When the user dictionary has tagged words
 (issue #264), a word whose surface is a tagged dictionary word gets the
@@ -208,6 +227,6 @@ The segmentation algorithm is **linear** in the length of the input:
 
 - Each character position is visited once: O(n)
 - Feature lookup at each position: O(1) (a fixed number of templates, scored through merged-table probes and direct array loads; no per-template keys or strings are built)
-- Prediction at each position: O(f) where f is the number of active features (~38-42, or 16 fewer for a tag-free model), but with families merged -- the static pass costs ~2 hash probes (`UW`, `BW`) plus a handful of direct vector loads per character, and the sequential pass is 16 direct dense-array loads, skipped entirely for a tag-free model (the bundled `korean.model` and `english.model`)
+- Prediction at each position: O(f) where f is the number of active features (~38-42, or 16 fewer for a tag-free model), but with families merged -- the static pass costs ~2 hash probes (`UW`, `BW`) plus a handful of direct vector loads per character, and the sequential pass is 4 direct loads from the folded tables, skipped entirely for a tag-free model (the bundled `korean.model` and `english.model`)
 - Total: O(n * f) which is effectively O(n)
 - Allocation profile: the packed context stores no slices of the input, only flat `u32`/`u8` arrays and per-character byte offsets in a reusable `SegmentBuffer`, the bias is cached, and no strings are built anywhere in the hot loop (the packed table itself is compiled once per model load, off the hot path)
