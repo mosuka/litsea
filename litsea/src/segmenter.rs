@@ -15,7 +15,7 @@ use crate::language::{Language, OTHER_TYPE_ID};
 use crate::packed_model::{
     PackedModel, SENTINEL_BASE, Slot, TAG_B, TAG_O, TAG_U, TEMPLATES, templates_for,
 };
-use crate::packed_two_stage::PackedTwoStageModel;
+use crate::packed_two_stage::{PackedTwoStageModel, SegmentedSentence};
 use crate::two_stage::TwoStageLearner;
 use crate::upos::{SegmentLabel, Upos};
 use crate::user_dictionary::UserDictionary;
@@ -30,16 +30,18 @@ const FORCE_B: u8 = 1;
 const FORCE_O: u8 = 2;
 
 /// Reusable scratch and output storage for
-/// [`Segmenter::segment_into`], the allocation-free variant of
-/// [`Segmenter::segment`] (issue #184).
+/// [`Segmenter::segment_into`] and [`Segmenter::segment_with_pos_into`], the
+/// allocation-free variants of [`Segmenter::segment`] (issue #184) and
+/// [`Segmenter::segment_with_pos`] (issue #318).
 ///
 /// A `SegmentBuffer` owns every per-call allocation the segmentation hot
 /// path needs — the packed context arrays, the static score buffer, the
 /// boundary-tag scratch, the user-dictionary scratch (#263), and the output
-/// token ranges. Each `segment_into`
-/// call clears and refills it, so a buffer reused across a batch of
-/// sentences reaches a steady state where segmentation allocates nothing:
-/// every vector keeps the capacity of the longest sentence seen so far.
+/// token ranges — plus the stage-2 score scratch and the output tags of
+/// the two-stage path. Each call clears and refills it, so a buffer reused
+/// across a batch of sentences reaches a steady state where segmentation
+/// (and tagging) allocates nothing: every vector keeps the capacity of the
+/// longest sentence seen so far.
 ///
 /// The buffer holds plain data (no borrows), so one buffer can be reused
 /// across sentences, models, and languages; for parallel batch processing
@@ -71,6 +73,12 @@ pub struct SegmentBuffer {
     free_scores: Vec<f64>,
     /// Output: byte ranges of the segmented tokens, in order.
     ranges: Vec<(usize, usize)>,
+    /// Per-class score scratch of the stage-2 tagger (#318). Untouched by
+    /// `segment_into`.
+    pos_scores: Vec<f64>,
+    /// Output of `segment_with_pos_into`: one tag per entry of `ranges`
+    /// (#318). Untouched by `segment_into`.
+    pos_tags: Vec<Upos>,
 }
 
 impl SegmentBuffer {
@@ -1244,25 +1252,109 @@ impl Segmenter {
     /// set. Build the segmenter with
     /// [`with_two_stage_learner`](Self::with_two_stage_learner) beforehand.
     pub fn segment_with_pos(&self, sentence: &str) -> Result<Vec<(String, Upos)>> {
+        // Thin wrapper over segment_with_pos_into (issue #318), as segment
+        // is over segment_into: a fresh buffer per call, with each range
+        // materialized as an owned String. Every test of this method also
+        // pins segment_with_pos_into's core.
+        let mut buf = SegmentBuffer::new();
+        let (ranges, tags) = self.segment_with_pos_into(sentence, &mut buf)?;
+        Ok(ranges
+            .iter()
+            .zip(tags)
+            .map(|(&(start, end), &tag)| (sentence[start..end].to_string(), tag))
+            .collect())
+    }
+
+    /// Segments and tags a sentence like
+    /// [`segment_with_pos`](Self::segment_with_pos), returning byte ranges
+    /// of `sentence` and their tags while reusing `buf`'s allocations — the
+    /// allocation-free variant of `segment_with_pos` (issue #318), as
+    /// [`segment_into`](Self::segment_into) is of [`segment`](Self::segment).
+    ///
+    /// The ranges are exactly those of `segment_into` (they tile the
+    /// sentence), and the tags are those `segment_with_pos` gives, one per
+    /// range: stage 2 reads the character codes and types that stage 1 left
+    /// in `buf` instead of rebuilding them from owned words. Reusing the
+    /// same [`SegmentBuffer`] across a batch of sentences amortizes every
+    /// per-call allocation away.
+    ///
+    /// # Arguments
+    /// * `sentence` - The sentence to segment and tag.
+    /// * `buf` - The scratch/output buffer to (re)use; cleared and refilled
+    ///   by this call.
+    ///
+    /// # Returns
+    /// The token byte ranges and one tag per range, both borrowed from
+    /// `buf` (valid until the next use of `buf`). Both are empty for an
+    /// empty sentence, whether or not a two-stage learner is set.
+    ///
+    /// # Errors
+    /// Returns [`LitseaError::PosLearnerNotSet`] if no two-stage learner is
+    /// set and the sentence is not empty.
+    ///
+    /// # Example
+    /// ```
+    /// use std::path::PathBuf;
+    ///
+    /// use litsea::language::Language;
+    /// use litsea::segmenter::{SegmentBuffer, Segmenter};
+    /// use litsea::two_stage::TwoStageLearner;
+    ///
+    /// let model_file =
+    ///     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../models").join("japanese_pos.model");
+    /// let mut learner = TwoStageLearner::new();
+    /// learner.load_model_from_path(&model_file).unwrap();
+    /// let segmenter = Segmenter::with_two_stage_learner(Language::Japanese, learner);
+    ///
+    /// let sentence = "これはテストです。";
+    /// let mut buf = SegmentBuffer::new();
+    /// let (ranges, tags) = segmenter.segment_with_pos_into(sentence, &mut buf).unwrap();
+    /// let tagged: Vec<String> = ranges
+    ///     .iter()
+    ///     .zip(tags)
+    ///     .map(|(&(start, end), tag)| format!("{}/{}", &sentence[start..end], tag))
+    ///     .collect();
+    /// assert_eq!(tagged, ["これ/PRON", "は/ADP", "テスト/NOUN", "です/AUX", "。/PUNCT"]);
+    /// ```
+    // The plain pair of borrowed slices reads better in the signature than
+    // a public alias would.
+    #[expect(clippy::type_complexity)]
+    pub fn segment_with_pos_into<'b>(
+        &self,
+        sentence: &str,
+        buf: &'b mut SegmentBuffer,
+    ) -> Result<(&'b [(usize, usize)], &'b [Upos])> {
         if sentence.is_empty() {
-            return Ok(Vec::new());
+            buf.ranges.clear();
+            buf.pos_tags.clear();
+            return Ok((&buf.ranges, &buf.pos_tags));
         }
         let packed = self.two_stage.as_ref().ok_or(LitseaError::PosLearnerNotSet)?;
-        let words = self.segment(sentence);
-        let mut tags = packed.tag_words(self.language, &words);
+        self.segment_into(sentence, buf);
+        // Real characters sit between the three head and three tail
+        // sentinels of the context arrays.
+        let n = buf.char_codes.len();
+        let segmented = SegmentedSentence {
+            text: sentence,
+            char_codes: &buf.char_codes[3..n - 3],
+            type_ids: &buf.type_ids[3..n - 3],
+            char_starts: &buf.char_starts,
+            ranges: &buf.ranges,
+        };
+        packed.tag_into(&segmented, &mut buf.pos_scores, &mut buf.pos_tags);
         // User-dictionary tags (#264): a word whose surface is a tagged
         // dictionary word takes the registered tag. Stage 2 scores each
         // word from its own surface and the neighboring characters, never
         // from another word's tag, so replacing a tag after tagging is the
         // same as fixing it before: the other words' tags do not change.
         if let Some(dictionary) = self.user_dictionary.as_ref().filter(|d| d.has_tags()) {
-            for (word, tag) in words.iter().zip(tags.iter_mut()) {
-                if let Some(pos) = dictionary.pos(word) {
+            for (&(start, end), tag) in buf.ranges.iter().zip(buf.pos_tags.iter_mut()) {
+                if let Some(pos) = dictionary.pos(&sentence[start..end]) {
                     *tag = pos;
                 }
             }
         }
-        Ok(words.into_iter().zip(tags).collect())
+        Ok((&buf.ranges, &buf.pos_tags))
     }
 
     /// Builds the attribute set for a specific index (used by the corpus
@@ -2792,6 +2884,121 @@ mod tests {
             })
             .collect();
         assert_eq!(got, expected);
+    }
+
+    // --- segment_with_pos_into (#318) ---
+
+    /// The tagged tokens of a `segment_with_pos_into` result as owned
+    /// pairs, after checking that there is one tag per range.
+    fn owned_tagged(
+        sentence: &str,
+        ranges: &[(usize, usize)],
+        tags: &[Upos],
+    ) -> Vec<(String, Upos)> {
+        assert_eq!(tags.len(), ranges.len(), "one tag per range of {sentence:?}");
+        ranges
+            .iter()
+            .zip(tags)
+            .map(|(&(s, e), &tag)| (sentence[s..e].to_string(), tag))
+            .collect()
+    }
+
+    #[test]
+    fn test_segment_with_pos_into_ranges_are_segment_into() {
+        // Tagging leaves stage 1 alone: the ranges are exactly those of
+        // segment_into (which tile the sentence and match segment), with
+        // one tag per range.
+        let cases = [
+            (
+                Language::Japanese,
+                "japanese_pos.model",
+                "これはテストです。東京都に住んでいます。",
+            ),
+            (Language::Chinese, "chinese_pos.model", "我喜欢吃中国菜。"),
+            (Language::Korean, "korean_pos.model", "나는 학교에 갑니다."),
+            (Language::English, "english_pos.model", "I live in New York."),
+        ];
+        for (language, model, sentence) in cases {
+            let segmenter = Segmenter::with_two_stage_learner(language, load_two_stage(model));
+            assert_segment_into_matches(&segmenter, &[sentence]);
+            let mut buf = SegmentBuffer::new();
+            let (ranges, tags) = segmenter.segment_with_pos_into(sentence, &mut buf).unwrap();
+            let ranges = ranges.to_vec();
+            assert_eq!(tags.len(), ranges.len(), "{model}: {sentence:?}");
+            assert_eq!(
+                ranges,
+                segmenter.segment_into(sentence, &mut SegmentBuffer::new()),
+                "{model}: {sentence:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_segment_with_pos_into_buffer_reuse_is_stateless() {
+        // A buffer reused across sentences (long, short, empty, long) and
+        // across segment_into / segment_with_pos_into calls gives exactly
+        // what a fresh buffer gives (segment_with_pos uses one per call),
+        // with and without user-dictionary tags and across models. Stale
+        // tags or scores would surface here.
+        let japanese = || {
+            Segmenter::with_two_stage_learner(
+                Language::Japanese,
+                load_two_stage("japanese_pos.model"),
+            )
+        };
+        let plain = japanese();
+        let tagged =
+            japanese().with_user_dictionary(tagged_dictionary(&[], &[("猫", Upos::VERB)], None));
+        let chinese = Segmenter::with_two_stage_learner(
+            Language::Chinese,
+            load_two_stage("chinese_pos.model"),
+        );
+        let sequence = [
+            "東京都に住んでいます。価格は1000円です。私の猫は可愛い。",
+            "字",
+            "猫",
+            "",
+            "我喜欢吃中国菜。",
+            "東京都に住んでいます。価格は1000円です。私の猫は可愛い。",
+        ];
+        let mut overridden = 0;
+        for segmenter in [&plain, &tagged, &chinese] {
+            let mut reused = SegmentBuffer::new();
+            for sentence in sequence {
+                let (ranges, tags) =
+                    segmenter.segment_with_pos_into(sentence, &mut reused).unwrap();
+                let got = owned_tagged(sentence, ranges, tags);
+                assert_eq!(got, segmenter.segment_with_pos(sentence).unwrap(), "{sentence:?}");
+                overridden +=
+                    got.iter().filter(|&(word, tag)| word == "猫" && *tag == Upos::VERB).count();
+                // segment_into on the same buffer ignores the tagging state.
+                let ranges = segmenter.segment_into(sentence, &mut reused).to_vec();
+                assert_eq!(ranges, segmenter.segment_into(sentence, &mut SegmentBuffer::new()));
+            }
+        }
+        // The dictionary tag applied (three sentences with 猫 as a word).
+        assert_eq!(overridden, 3);
+    }
+
+    #[test]
+    fn test_segment_with_pos_into_learner_contract() {
+        // Same contract as segment_with_pos: the empty sentence gives empty
+        // ranges and tags whatever the learner state (and whatever the
+        // buffer held before); otherwise no two-stage learner is an error.
+        let two_stage = Segmenter::with_two_stage_learner(
+            Language::Japanese,
+            load_two_stage("japanese_pos.model"),
+        );
+        let boundary_only =
+            Segmenter::with_learner(Language::Japanese, load_adaboost("japanese.model"));
+        let mut buf = SegmentBuffer::new();
+        for segmenter in [&two_stage, &boundary_only] {
+            two_stage.segment_with_pos_into("これはテストです。", &mut buf).unwrap();
+            let (ranges, tags) = segmenter.segment_with_pos_into("", &mut buf).unwrap();
+            assert!(ranges.is_empty() && tags.is_empty(), "{ranges:?} {tags:?}");
+        }
+        let result = boundary_only.segment_with_pos_into("これはテストです。", &mut buf);
+        assert!(matches!(result, Err(LitseaError::PosLearnerNotSet)));
     }
 
     #[test]

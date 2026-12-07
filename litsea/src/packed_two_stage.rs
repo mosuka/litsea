@@ -54,9 +54,28 @@ struct WordEntry {
     ws_row: Box<[(u16, f64)]>,
 }
 
+/// A segmented sentence as stage 1 leaves it in its
+/// [`SegmentBuffer`](crate::segmenter::SegmentBuffer): the per-character
+/// context arrays and the token ranges, which
+/// [`PackedTwoStageModel::tag_into`] reads instead of rebuilding them from
+/// the words (issue #318).
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct SegmentedSentence<'a> {
+    /// The sentence the ranges index into.
+    pub(crate) text: &'a str,
+    /// Code point of each real character, in order (no sentinels).
+    pub(crate) char_codes: &'a [u32],
+    /// Language type id of each real character, parallel to `char_codes`.
+    pub(crate) type_ids: &'a [u8],
+    /// Byte offset of each real character, followed by `text.len()`.
+    pub(crate) char_starts: &'a [usize],
+    /// Byte ranges of the words, in order, tiling `text`.
+    pub(crate) ranges: &'a [(usize, usize)],
+}
+
 /// The compiled two-stage tagging tables. Built once per model (re)load by
 /// [`build`](Self::build); consulted by
-/// [`crate::segmenter::Segmenter::segment_with_pos`].
+/// [`crate::segmenter::Segmenter::segment_with_pos_into`].
 #[derive(Debug)]
 pub(crate) struct PackedTwoStageModel {
     /// Class index -> UPOS tag (the stage-2 class order).
@@ -236,54 +255,62 @@ impl PackedTwoStageModel {
 
     /// Tags every word of a segmented sentence.
     ///
-    /// The words must concatenate to the original sentence (the shape
-    /// produced by [`crate::segmenter::Segmenter::segment`]); context
+    /// The words tile the sentence (the shape
+    /// [`crate::segmenter::Segmenter::segment_into`] produces); context
     /// features read the neighboring characters across word boundaries.
+    /// The character codes and type ids are stage 1's own, so nothing is
+    /// classified twice (issue #318).
     ///
     /// # Arguments
-    /// * `language` - The language for character type classification.
-    /// * `words` - The segmented words, in order.
-    ///
-    /// # Returns
-    /// One UPOS tag per word. Words the classifier cannot decide (an empty
-    /// stage-2 model and no lexicon answer) receive [`Upos::X`], as do
-    /// zero-length words (not producible by
-    /// [`Segmenter::segment`](crate::segmenter::Segmenter::segment), kept
-    /// for defensive totality).
-    pub(crate) fn tag_words(&self, language: Language, words: &[String]) -> Vec<Upos> {
-        let mut sent: Vec<char> = Vec::new();
-        let mut type_ids: Vec<u8> = Vec::new();
-        for word in words {
-            for c in word.chars() {
-                sent.push(c);
-                type_ids.push(language.char_type_id(c));
-            }
-        }
+    /// * `sentence` - The segmented sentence.
+    /// * `scores` - Scratch for the per-class scores; cleared and resized.
+    /// * `out` - Receives one UPOS tag per word, in order; cleared first.
+    ///   Words the classifier cannot decide (an empty stage-2 model and no
+    ///   lexicon answer) receive [`Upos::X`], as do zero-length ranges (not
+    ///   producible by `segment_into`, kept for defensive totality).
+    pub(crate) fn tag_into(
+        &self,
+        sentence: &SegmentedSentence<'_>,
+        scores: &mut Vec<f64>,
+        out: &mut Vec<Upos>,
+    ) {
+        let SegmentedSentence {
+            text,
+            char_codes: sent,
+            type_ids,
+            char_starts,
+            ranges,
+        } = *sentence;
         let radix = self.type_stride - 2;
         let n = self.n_classes;
-        let mut scores = vec![0.0f64; n];
-        let mut out = Vec::with_capacity(words.len());
-        let mut start = 0usize;
+        scores.clear();
+        scores.resize(n, 0.0);
+        out.clear();
+        out.reserve(ranges.len());
+        // Real-character cursor: the words tile the sentence, so each
+        // word's first character is the previous word's end.
+        let mut end = 0usize;
 
-        for word in words {
-            let wlen = word.chars().count();
+        for &(byte_start, byte_end) in ranges {
+            let start = end;
+            while char_starts[end] < byte_end {
+                end += 1;
+            }
+            let wlen = end - start;
             if wlen == 0 {
-                // Not producible by segment(); kept total for safety.
+                // Not producible by segment_into(); kept total for safety.
                 out.push(Upos::X);
                 continue;
             }
-            let end = start + wlen;
-            let entry = self.words.get(word.as_str());
+            let entry = self.words.get(&text[byte_start..byte_end]);
             if let Some(e) = entry {
                 if let Some(tag) = e.fixed {
                     out.push(tag);
-                    start = end;
                     continue;
                 }
             }
             if n == 0 {
                 out.push(Upos::X);
-                start = end;
                 continue;
             }
 
@@ -299,17 +326,17 @@ impl PackedTwoStageModel {
                     *s += w;
                 }
             }
-            self.add_type(&mut scores, F_FT, type_ids[start] as usize);
-            self.add_type(&mut scores, F_LT, type_ids[end - 1] as usize);
+            self.add_type(scores, F_FT, type_ids[start] as usize);
+            self.add_type(scores, F_LT, type_ids[end - 1] as usize);
             if self.has[T_FC] {
-                self.add_hash(&mut scores, hash_key(T_FC, sent[start] as u64));
+                self.add_hash(scores, hash_key(T_FC, sent[start] as u64));
             }
             if self.has[T_LC] {
-                self.add_hash(&mut scores, hash_key(T_LC, sent[end - 1] as u64));
+                self.add_hash(scores, hash_key(T_LC, sent[end - 1] as u64));
             }
             if self.has[T_TS] {
                 let payload = ts_payload(&type_ids[start..end.min(start + TS_CAP)]);
-                self.add_hash(&mut scores, hash_key(T_TS, payload));
+                self.add_hash(scores, hash_key(T_TS, payload));
             }
             // Context characters at distance k, as packed codes and dense
             // type indices (BOS/EOS sentinels beyond the sentence).
@@ -319,28 +346,28 @@ impl PackedTwoStageModel {
             let rt = |k: usize| type_ids.get(end + k - 1).map_or(radix + 1, |&t| t as usize);
             for k in 1..=CONTEXT_WINDOW {
                 if self.has[T_L1 + k - 1] {
-                    self.add_hash(&mut scores, hash_key(T_L1 + k - 1, lc(k)));
+                    self.add_hash(scores, hash_key(T_L1 + k - 1, lc(k)));
                 }
                 if self.has[T_R1 + k - 1] {
-                    self.add_hash(&mut scores, hash_key(T_R1 + k - 1, rc(k)));
+                    self.add_hash(scores, hash_key(T_R1 + k - 1, rc(k)));
                 }
-                self.add_type(&mut scores, F_CL1 + k - 1, lt(k));
-                self.add_type(&mut scores, F_CR1 + k - 1, rt(k));
+                self.add_type(scores, F_CL1 + k - 1, lt(k));
+                self.add_type(scores, F_CR1 + k - 1, rt(k));
             }
             if self.has[T_LB] {
-                self.add_hash(&mut scores, hash_key(T_LB, (lc(2) << 24) | lc(1)));
+                self.add_hash(scores, hash_key(T_LB, (lc(2) << 24) | lc(1)));
             }
             if self.has[T_RB] {
-                self.add_hash(&mut scores, hash_key(T_RB, (rc(1) << 24) | rc(2)));
+                self.add_hash(scores, hash_key(T_RB, (rc(1) << 24) | rc(2)));
             }
             if wlen >= 2 {
                 if self.has[T_P2] {
                     let payload = ((sent[start] as u64) << 24) | sent[start + 1] as u64;
-                    self.add_hash(&mut scores, hash_key(T_P2, payload));
+                    self.add_hash(scores, hash_key(T_P2, payload));
                 }
                 if self.has[T_S2] {
                     let payload = ((sent[end - 2] as u64) << 24) | sent[end - 1] as u64;
-                    self.add_hash(&mut scores, hash_key(T_S2, payload));
+                    self.add_hash(scores, hash_key(T_S2, payload));
                 }
             }
 
@@ -372,9 +399,7 @@ impl PackedTwoStageModel {
                 }
             };
             out.push(self.classes[best]);
-            start = end;
         }
-        out
     }
 }
 
@@ -382,9 +407,12 @@ impl PackedTwoStageModel {
 mod tests {
     use super::*;
 
+    use std::path::PathBuf;
+
     use crate::adaboost::AdaBoost;
     use crate::segmenter::Segmenter;
     use crate::two_stage::TwoStageLearner;
+    use crate::word_features::{T_CL1, T_CR1, T_FT, T_LT, T_WL, T_WS, write_word_features};
 
     fn stage2(model: &str) -> AveragedPerceptron {
         let mut p = AveragedPerceptron::new();
@@ -398,9 +426,33 @@ mod tests {
 
     const MODEL: &str = "2\nNOUN\nVERB\nL1:あ\tVERB\t1\nWS:x\tNOUN\t0.6\nWS:x\tVERB\t0.5";
 
+    /// Tags `words` as one Japanese sentence, building the context arrays
+    /// stage 1 would leave in its buffer from the concatenated words.
     fn tag(model: &PackedTwoStageModel, words: &[&str]) -> Vec<Upos> {
-        let words: Vec<String> = words.iter().map(|w| w.to_string()).collect();
-        model.tag_words(Language::Japanese, &words)
+        let text = words.concat();
+        let (mut char_codes, mut type_ids, mut char_starts) = (Vec::new(), Vec::new(), Vec::new());
+        for (i, c) in text.char_indices() {
+            char_starts.push(i);
+            char_codes.push(u32::from(c));
+            type_ids.push(Language::Japanese.char_type_id(c));
+        }
+        char_starts.push(text.len());
+        let mut ranges = Vec::with_capacity(words.len());
+        let mut offset = 0;
+        for word in words {
+            ranges.push((offset, offset + word.len()));
+            offset += word.len();
+        }
+        let sentence = SegmentedSentence {
+            text: &text,
+            char_codes: &char_codes,
+            type_ids: &type_ids,
+            char_starts: &char_starts,
+            ranges: &ranges,
+        };
+        let (mut scores, mut out) = (Vec::new(), Vec::new());
+        model.tag_into(&sentence, &mut scores, &mut out);
+        out
     }
 
     #[test]
@@ -480,5 +532,171 @@ mod tests {
         assert_eq!(text, "これ");
         // Empty input stays empty.
         assert!(segmenter.segment_with_pos("").unwrap().is_empty());
+    }
+
+    // --- Differential test against the string-keyed features (#318) ---
+
+    /// The order in which `tag_into` adds the word templates' weights:
+    /// `WS`, `WL`, `ft`, `lt`, `FC`, `LC`, `TS`, then `L_k`, `R_k`, `cl_k`,
+    /// `cr_k` for each context distance k, then `LB`, `RB`, `P2`, `S2`.
+    const PACKED_ORDER: [usize; N_WORD_TEMPLATES] = [
+        T_WS,
+        T_WL,
+        T_FT,
+        T_LT,
+        T_FC,
+        T_LC,
+        T_TS,
+        T_L1,
+        T_R1,
+        T_CL1,
+        T_CR1,
+        T_L1 + 1,
+        T_R1 + 1,
+        T_CL1 + 1,
+        T_CR1 + 1,
+        T_L1 + 2,
+        T_R1 + 2,
+        T_CL1 + 2,
+        T_CR1 + 2,
+        T_LB,
+        T_RB,
+        T_P2,
+        T_S2,
+    ];
+
+    /// Stress sentences for the packed stage-2 keys: mixed scripts, digits
+    /// and ASCII, spaces, a one-character sentence, and characters outside
+    /// the BMP, including U+10FFFF, the largest code point (it bounds the
+    /// packed char keys).
+    const STAGE2_STRESS: [&str; 8] = [
+        "B1テスト",
+        "漢字とtestと123。",
+        "SNSF가나한글",
+        "あ",
+        "𠮷野家で🍣を食べた。",
+        "\u{10FFFF}あ\u{10FFFF}い\u{10FFFF}",
+        "Hello, world! It's 2026.",
+        "東京 都の　全角スペースと  二つの空白",
+    ];
+
+    /// String-keyed reference of the stage-2 tagger: renders each word's
+    /// features with `write_word_features` (the training-side twin of the
+    /// packed keys), looks up the perceptron's weight rows by feature
+    /// string, and adds each row over every class in the order `tag_into`
+    /// adds the templates. A full row adds 0.0 where the packed tables
+    /// store nothing, which leaves every sum unchanged, so the tags must
+    /// agree exactly. The lexicon rules (fixed tag, candidate mask) are
+    /// re-derived from the learner's public view.
+    ///
+    /// # Returns
+    /// The tags, and how many words were scored (not lexicon-fixed).
+    fn reference_tags(
+        language: Language,
+        learner: &TwoStageLearner,
+        words: &[String],
+    ) -> (Vec<Upos>, usize) {
+        let stage2 = learner.stage2();
+        let weights: FxHashMap<&str, &[f64]> = stage2.feature_class_weights().collect();
+        let classes: Vec<Upos> = stage2.class_names().iter().map(|c| c.parse().unwrap()).collect();
+        let sent: Vec<char> = words.iter().flat_map(|w| w.chars()).collect();
+        let type_ids: Vec<u8> = sent.iter().map(|&c| language.char_type_id(c)).collect();
+        let mut tags = Vec::with_capacity(words.len());
+        let mut scored = 0;
+        let mut start = 0;
+        for word in words {
+            let end = start + word.chars().count();
+            let lexicon = learner.lexicon_entry(word).unwrap_or(&[]);
+            let total: u32 = lexicon.iter().map(|&(_, count)| count).sum();
+            if let Some(&(top, count)) = lexicon.first() {
+                if lexicon.len() == 1 || f64::from(count) / f64::from(total) >= learner.dominance()
+                {
+                    tags.push(top);
+                    start = end;
+                    continue;
+                }
+            }
+            // `select` runs right before `push` for the same template, so
+            // `last` names the template of each pushed string.
+            let mut by_template: Vec<Option<String>> = vec![None; N_WORD_TEMPLATES];
+            let last = std::cell::Cell::new(0);
+            write_word_features(
+                language,
+                &sent,
+                &type_ids,
+                start,
+                end,
+                |t| {
+                    last.set(t);
+                    true
+                },
+                &mut |feature| by_template[last.get()] = Some(feature),
+            );
+            let mut scores = vec![0.0f64; classes.len()];
+            for &t in &PACKED_ORDER {
+                if let Some(row) = by_template[t].as_deref().and_then(|f| weights.get(f)) {
+                    for (s, w) in scores.iter_mut().zip(row.iter()) {
+                        *s += w;
+                    }
+                }
+            }
+            let mut candidates: Vec<usize> = lexicon
+                .iter()
+                .filter_map(|(tag, _)| classes.iter().position(|c| c == tag))
+                .collect();
+            candidates.sort_unstable();
+            if candidates.is_empty() {
+                candidates = (0..classes.len()).collect();
+            }
+            // First-wins argmax, as in the perceptron.
+            let mut best = candidates[0];
+            for &c in &candidates[1..] {
+                if scores[c] > scores[best] {
+                    best = c;
+                }
+            }
+            tags.push(classes[best]);
+            scored += 1;
+            start = end;
+        }
+        (tags, scored)
+    }
+
+    #[test]
+    fn test_tag_differential_bundled_models() {
+        // On every bundled two-stage model, the packed tagger gives the
+        // string-keyed reference's tags on the first 100 lines of the
+        // language's bench corpus and on the stress sentences. This pins
+        // the packed keys, rows and candidate masks to the training-side
+        // feature strings, whatever their layout (#318).
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
+        let cases = [
+            (Language::Japanese, "japanese_pos.model", "wagahaiwa_nekodearu.txt"),
+            (Language::Korean, "korean_pos.model", "mujeong.txt"),
+            (Language::Chinese, "chinese_pos.model", "rulin_waishi.txt"),
+            (Language::English, "english_pos.model", "pride_and_prejudice.txt"),
+        ];
+        for (language, model, corpus) in cases {
+            let load = || {
+                let mut learner = TwoStageLearner::new();
+                learner.load_model_from_path(&root.join("models").join(model)).unwrap();
+                learner
+            };
+            let learner = load();
+            let segmenter = Segmenter::with_two_stage_learner(language, load());
+            let text = std::fs::read_to_string(root.join("resources").join(corpus)).unwrap();
+            let lines = text.lines().filter(|line| !line.is_empty()).take(100);
+            let mut scored = 0;
+            for sentence in lines.chain(STAGE2_STRESS) {
+                let (words, tags): (Vec<String>, Vec<Upos>) =
+                    segmenter.segment_with_pos(sentence).unwrap().into_iter().unzip();
+                let (want, n) = reference_tags(language, &learner, &words);
+                assert_eq!(tags, want, "{model}: {sentence:?} segmented as {words:?}");
+                scored += n;
+            }
+            // Most words are lexicon-fixed; enough must reach the
+            // classifier for the comparison to pin the scoring.
+            assert!(scored >= 1000, "{model}: only {scored} words were scored");
+        }
     }
 }
