@@ -232,9 +232,11 @@ fn bench_predict_adaboost(c: &mut Criterion) {
 /// chars/sec via `Throughput::Elements`). The
 /// `*-strings` ids are the `segment()` baseline; the `*-ranges` ids reuse
 /// one `SegmentBuffer` across the whole corpus, so their difference is the
-/// per-call allocation cost the new API removes. Compare ids within one
-/// run (same machine state), per the paired methodology in
-/// `docs/src/advanced/benchmarking.md`.
+/// per-call allocation cost the new API removes. The `*-two-stage-strings`
+/// / `*-two-stage-ranges` ids pair `segment_with_pos()` with
+/// `segment_with_pos_into()` (issue #318) on the two-stage models the same
+/// way. Compare ids within one run (same machine state), per the paired
+/// methodology in `docs/src/advanced/benchmarking.md`.
 fn bench_segment_into(c: &mut Criterion) {
     let mut group = c.benchmark_group("segment_into");
     group.sample_size(30);
@@ -261,6 +263,34 @@ fn bench_segment_into(c: &mut Criterion) {
             b.iter(|| {
                 for line in &lines {
                     black_box(segmenter.segment_into(black_box(line), &mut buf));
+                }
+            });
+        });
+    }
+
+    // (bench id prefix, language, two-stage model, corpus) -- issue #318
+    let two_stage_cases: &[(&str, Language, &str, &str)] = &[
+        ("japanese", Language::Japanese, "japanese_pos.model", "wagahaiwa_nekodearu.txt"),
+        ("korean", Language::Korean, "korean_pos.model", "mujeong.txt"),
+        ("chinese", Language::Chinese, "chinese_pos.model", "rulin_waishi.txt"),
+        ("english", Language::English, "english_pos.model", "pride_and_prejudice.txt"),
+    ];
+    for (id, language, model, corpus) in two_stage_cases {
+        let (lines, chars) = load_corpus_lines(corpus);
+        let segmenter = Segmenter::with_two_stage_learner(*language, load_two_stage_model(model));
+        group.throughput(Throughput::Elements(chars));
+        group.bench_function(format!("{id}-two-stage-strings"), |b| {
+            b.iter(|| {
+                for line in &lines {
+                    black_box(segmenter.segment_with_pos(black_box(line)).unwrap());
+                }
+            });
+        });
+        group.bench_function(format!("{id}-two-stage-ranges"), |b| {
+            let mut buf = SegmentBuffer::new();
+            b.iter(|| {
+                for line in &lines {
+                    black_box(segmenter.segment_with_pos_into(black_box(line), &mut buf).unwrap());
                 }
             });
         });

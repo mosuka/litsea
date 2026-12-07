@@ -83,7 +83,7 @@ Defines the `Language` enum and character type classification.
 - **`Language`** -- Enum with variants `Japanese`, `Chinese`, `Korean`, `English`
   - Implements `FromStr` (parses `"japanese"`, `"ja"`, `"chinese"`, `"zh"`, `"korean"`, `"ko"`, `"english"`, `"en"`)
   - Implements `Display` (outputs lowercase name)
-  - `char_type(c: char) -> &'static str` -- Classifies a character as a table lookup over the numeric type id returned by the private `char_type_id()`, which dispatches to a per-language function (`japanese_char_type_id`, etc.) implemented as a direct `match` on character ranges (allocation-free; no regex). The language-specific functions share a `punct_latin_digit()` helper for the common `"P"`/`"A"`/`"N"` classes.
+  - `char_type(c: char) -> &'static str` -- Classifies a character as a table lookup over the numeric type id returned by the private `char_type_id()`, which reads a per-language 64 KiB table for characters up to U+FFFF and otherwise dispatches to a per-language function (`japanese_char_type_id`, etc.) implemented as a `match` on character ranges (no regex); the table is built from the same function on the language's first lookup. The language-specific functions share a `punct_latin_digit()` helper for the common `"P"`/`"A"`/`"N"` classes.
 
 ### `segmenter.rs` -- Word Segmentation and POS Tagging
 
@@ -200,11 +200,11 @@ While `metrics.rs` reports in-sample quality (measured on the training data itse
 
 ### `packed_model.rs` -- Feature Templates and Packed AdaBoost Tables (private)
 
-Internal module holding the declarative feature-template table (`TEMPLATES`, the single source of truth for all feature consumers), the load-time parser that converts model feature strings into packed integer keys, and `PackedModel` -- the AdaBoost weights compiled into the merged/dense tables read by `segment()`'s two-pass scorer. Not part of the public API.
+Internal module holding the declarative feature-template table (`TEMPLATES`, the single source of truth for all feature consumers), the load-time parser that converts model feature strings into packed integer keys, and `PackedModel` -- the AdaBoost weights compiled into the merged/direct-indexed tables read by `segment()`'s two-pass scorer, with the tag-dependent templates folded into four sequential-pass tables. Not part of the public API.
 
 ### `packed_two_stage.rs` -- Packed Two-Stage Tagging Tables (private)
 
-Internal module that compiles a `TwoStageLearner`'s stage-2 tagger and lexicon into the dense/sparse scoring tables `segment_with_pos()` reads, mirroring what `packed_model.rs` does for the AdaBoost learner: a surface map covering the lexicon and dominance-skip tags, sparse per-class rows for the char-valued word-feature templates (from `word_features.rs`), and dense tables for the type-valued and word-length templates. Not part of the public API.
+Internal module that compiles a `TwoStageLearner`'s stage-2 tagger and lexicon into the dense scoring tables `segment_with_pos()` reads, mirroring what `packed_model.rs` does for the AdaBoost learner: a surface map covering the lexicon and dominance-skip tags (surfaces of up to three characters keyed by their packed character codes), dense per-class rows in one arena for the word-surface weights and the char-valued word-feature templates (from `word_features.rs`), and dense tables for the type-valued and word-length templates. The tagger reads the sentence's characters and types from the `SegmentBuffer` the boundary pass filled. Not part of the public API.
 
 ### `word_features.rs` -- Stage-2 Word Feature Templates (private)
 

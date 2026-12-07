@@ -388,6 +388,25 @@ async fn train(args: TrainArgs) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+/// Appends the `word/TAG` rendering of one tagged line to `out`, tokens
+/// separated by a single space (the `segment --pos` output format).
+///
+/// # Arguments
+/// * `out` - The output line being built.
+/// * `line` - The segmented line the ranges index into.
+/// * `ranges` - The token byte ranges, in order.
+/// * `tags` - One tag per range.
+fn push_tagged_tokens(out: &mut String, line: &str, ranges: &[(usize, usize)], tags: &[Upos]) {
+    use std::fmt::Write as _;
+    for (k, (&(start, end), tag)) in ranges.iter().zip(tags).enumerate() {
+        if k > 0 {
+            out.push(' ');
+        }
+        // Writing into a String cannot fail.
+        let _ = write!(out, "{}/{}", &line[start..end], tag);
+    }
+}
+
 /// Writes one output line, treating a closed downstream pipe as normal
 /// termination.
 ///
@@ -575,21 +594,16 @@ async fn segment(args: SegmentArgs) -> Result<(), Box<dyn Error>> {
         segmenter.set_user_dictionary(dictionary);
 
         if threads > 1 {
-            // Parallel path (#185): workers need no reusable scratch for
-            // the POS pipeline, so the per-worker state is empty.
-            let mut states = vec![(); threads];
+            // Parallel path (#185): one reusable SegmentBuffer per worker
+            // (issue #318), as on the segmentation-only path below.
+            let mut states: Vec<SegmentBuffer> =
+                (0..threads).map(|_| SegmentBuffer::new()).collect();
             process_lines_parallel(
                 threads,
                 &mut states,
-                |line, (), out| {
-                    for (k, (word, pos)) in segmenter.segment_with_pos(line)?.iter().enumerate() {
-                        if k > 0 {
-                            out.push(' ');
-                        }
-                        out.push_str(word);
-                        out.push('/');
-                        out.push_str(&pos.to_string());
-                    }
+                |line, buf, out| {
+                    let (ranges, tags) = segmenter.segment_with_pos_into(line, buf)?;
+                    push_tagged_tokens(out, line, ranges, tags);
                     Ok(())
                 },
                 stdin.lock(),
@@ -598,16 +612,22 @@ async fn segment(args: SegmentArgs) -> Result<(), Box<dyn Error>> {
             return flush_output(&mut writer).map_err(Into::into);
         }
 
+        // Reuse one buffer and one output line across the whole stream
+        // (issue #318): output is identical to the previous
+        // `segment_with_pos(line)` rendering, since the ranges and tags
+        // are the same tokens.
+        let mut buf = SegmentBuffer::new();
+        let mut out = String::new();
         for line in lines_without_bom(stdin.lock()) {
             let line = line?;
             let line = line.trim();
             if line.is_empty() {
                 continue;
             }
-            let tokens = segmenter.segment_with_pos(line)?;
-            let formatted: Vec<String> =
-                tokens.iter().map(|(word, pos)| format!("{}/{}", word, pos)).collect();
-            if !write_output_line(&mut writer, &formatted.join(" "))? {
+            out.clear();
+            let (ranges, tags) = segmenter.segment_with_pos_into(line, &mut buf)?;
+            push_tagged_tokens(&mut out, line, ranges, tags);
+            if !write_output_line(&mut writer, &out)? {
                 return Ok(());
             }
         }

@@ -261,6 +261,46 @@ let tokens = segmenter.segment_with_pos("これはテストです。")?;
 //  ("です", Upos::AUX), ("。", Upos::PUNCT)]
 ```
 
+`segment_with_pos` is a thin wrapper over `segment_with_pos_into` below
+with a fresh buffer, as `segment` is over `segment_into`.
+
+### `segment_with_pos_into`
+
+```rust
+pub fn segment_with_pos_into<'b>(
+    &self,
+    sentence: &str,
+    buf: &'b mut SegmentBuffer,
+) -> Result<(&'b [(usize, usize)], &'b [Upos])>
+```
+
+The allocation-free variant of `segment_with_pos` (issue #318), as
+`segment_into` is of `segment`. It returns the token byte ranges of
+`segment_into` (in order, tiling the sentence) and one tag per range, both
+borrowed from the buffer; the tags are those `segment_with_pos` gives,
+user-dictionary tags included. The tagger reads the characters and
+character types that the boundary classifier left in the buffer instead
+of rebuilding them from owned words, and a buffer reused across a batch of
+sentences reaches a steady state where tagging allocates nothing. The
+`litsea segment --pos` command uses it with one buffer per thread.
+
+**Errors** as `segment_with_pos`: `LitseaError::PosLearnerNotSet` if no
+two-stage learner is set and the sentence is not empty. An empty sentence
+yields `Ok` with two empty slices.
+
+```rust
+use litsea::segmenter::{SegmentBuffer, Segmenter};
+
+let mut buf = SegmentBuffer::new();
+for line in lines {
+    let (ranges, tags) = segmenter.segment_with_pos_into(line, &mut buf)?;
+    for (&(start, end), tag) in ranges.iter().zip(tags) {
+        let token: &str = &line[start..end];
+        // write/inspect token and tag without allocating
+    }
+}
+```
+
 ### `add_corpus_with_pos_writer`
 
 ```rust

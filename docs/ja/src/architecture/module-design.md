@@ -83,7 +83,7 @@ graph TD
 - **`Language`** -- `Japanese`・`Chinese`・`Korean`・`English` のバリアントを持つ enum
   - `FromStr` を実装（`"japanese"`・`"ja"`・`"chinese"`・`"zh"`・`"korean"`・`"ko"`・`"english"`・`"en"` をパース）
   - `Display` を実装（小文字名を出力）
-  - `char_type(c: char) -> &'static str` -- 非公開の `char_type_id()` が返す数値の type id に対するテーブル参照として文字を分類します。`char_type_id()` は言語別関数（`japanese_char_type_id` など）にディスパッチし、各関数は文字範囲に対する直接の `match` として実装されています（アロケーションなし・正規表現不使用）。言語別関数は、共通の `"P"`/`"A"`/`"N"` クラス用の `punct_latin_digit()` ヘルパーを共有します。
+  - `char_type(c: char) -> &'static str` -- 非公開の `char_type_id()` が返す数値の type id に対するテーブル参照として文字を分類します。`char_type_id()` は、U+FFFF 以下の文字では言語ごとの 64 KiB の表を読み、それ以外では言語別関数（`japanese_char_type_id` など）にディスパッチします。各関数は文字範囲に対する `match` として実装されています（正規表現不使用）。表は、その言語の最初の参照のときに同じ関数から作ります。言語別関数は、共通の `"P"`/`"A"`/`"N"` クラス用の `punct_latin_digit()` ヘルパーを共有します。
 
 ### `segmenter.rs` -- 単語分割と品詞付与
 
@@ -200,11 +200,11 @@ graph TD
 
 ### `packed_model.rs` -- 特徴テンプレートと packed AdaBoost テーブル（非公開）
 
-宣言的な特徴テンプレートテーブル（`TEMPLATES`。全特徴量コンシューマの単一の真実の源）、モデルの特徴量文字列を packed 整数キーへ変換するロード時パーサ、そして `segment()` の 2 パススコアラーが読むマージ/密テーブルへ AdaBoost の重みをコンパイルした `PackedModel` を保持する内部モジュールです。公開APIには含まれません。
+宣言的な特徴テンプレートテーブル（`TEMPLATES`。全特徴量コンシューマの単一の真実の源）、モデルの特徴量文字列を packed 整数キーへ変換するロード時パーサ、そして `segment()` の 2 パススコアラーが読むマージ/直接インデックステーブルへ AdaBoost の重みをコンパイルした `PackedModel`（タグ依存のテンプレートは逐次パス用の 4 つの表に畳み込む）を保持する内部モジュールです。公開APIには含まれません。
 
 ### `packed_two_stage.rs` -- packed 二段構成タグ付けテーブル（非公開）
 
-`TwoStageLearner` の stage-2 タガーと語彙表を、`segment_with_pos()` が読む密/疎スコアリングテーブルへコンパイルする内部モジュールです。`packed_model.rs` が AdaBoost 学習器に対して行っていることの二段構成版に相当します: 語彙表とドミナンススキップ対象タグをカバーするサーフェスマップ、`word_features.rs` 由来の文字を含む単語特徴テンプレート用のクラス別スパース行、文字種・単語長テンプレート用の密テーブル、から構成されます。公開APIには含まれません。
+`TwoStageLearner` の stage-2 タガーと語彙表を、`segment_with_pos()` が読む密なスコアリングテーブルへコンパイルする内部モジュールです。`packed_model.rs` が AdaBoost 学習器に対して行っていることの二段構成版に相当します: 語彙表とドミナンススキップ対象タグをカバーするサーフェスマップ（3 文字以下の表層は文字のコードを詰めたキーで引く）、表層の重みと `word_features.rs` 由来の文字を含む単語特徴テンプレート用の、1 つの領域に並べたクラス別の密な行、文字種・単語長テンプレート用の密テーブル、から構成されます。タガーは、境界検出のパスが埋めた `SegmentBuffer` から文の文字と文字種を読みます。公開APIには含まれません。
 
 ### `word_features.rs` -- stage-2 単語特徴テンプレート（非公開）
 

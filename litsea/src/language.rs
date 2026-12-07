@@ -2,11 +2,13 @@
 //!
 //! Defines [`Language`] and the per-language character classification
 //! rules: every character maps to a language-specific type code (e.g. "H"
-//! for Kanji) through direct `match`-based Unicode range checks, feeding
-//! the type-based feature templates of the segmenter.
+//! for Kanji) through `match`-based Unicode range checks, looked up in a
+//! table built from them for the BMP, feeding the type-based feature
+//! templates of the segmenter.
 
 use std::fmt;
 use std::str::FromStr;
+use std::sync::OnceLock;
 
 /// Error returned when parsing a [`Language`] from a string fails.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -102,9 +104,24 @@ impl Language {
     /// Classifies a character into a language-specific type id (an index
     /// into [`type_codes`](Self::type_codes)).
     ///
-    /// Classification is a direct `match` on character ranges, so it is
-    /// allocation-free and O(1).
+    /// A character of the BMP (U+0000..=U+FFFF) is looked up in a 64 KiB
+    /// table per language, built on the language's first call from
+    /// [`char_type_id_by_range`](Self::char_type_id_by_range), which
+    /// classifies the other characters directly (issue #318). Both paths
+    /// give the same id by construction; lookups are allocation-free and
+    /// O(1).
+    #[inline]
     pub(crate) fn char_type_id(self, c: char) -> u8 {
+        match bmp_type_table(self).get(c as usize) {
+            Some(&id) => id,
+            None => self.char_type_id_by_range(c),
+        }
+    }
+
+    /// Classifies a character with the language's `match` on character
+    /// ranges: the definition the BMP table of
+    /// [`char_type_id`](Self::char_type_id) is built from.
+    fn char_type_id_by_range(self, c: char) -> u8 {
         match self {
             Language::Japanese => japanese_char_type_id(c),
             Language::Chinese => chinese_char_type_id(c),
@@ -125,6 +142,40 @@ impl Language {
     pub fn char_type(&self, c: char) -> &'static str {
         self.type_codes()[self.char_type_id(c) as usize]
     }
+}
+
+/// Number of code points in the BMP (U+0000..=U+FFFF).
+const BMP_LEN: usize = 0x1_0000;
+
+/// Returns the BMP type table of `language`: the id
+/// [`Language::char_type_id_by_range`] gives each BMP code point (0 for the
+/// surrogates, which are not characters). Built on the language's first
+/// call and kept for the life of the process.
+///
+/// # Arguments
+/// * `language` - The language whose table to return.
+///
+/// # Returns
+/// The table, indexed by code point.
+fn bmp_type_table(language: Language) -> &'static [u8; BMP_LEN] {
+    static TABLES: [OnceLock<Box<[u8; BMP_LEN]>>; 4] = [const { OnceLock::new() }; 4];
+    let slot = match language {
+        Language::Japanese => 0,
+        Language::Chinese => 1,
+        Language::Korean => 2,
+        Language::English => 3,
+    };
+    TABLES[slot].get_or_init(|| {
+        // Built on the heap: a 64 KiB array is too large for some stacks
+        // (e.g. wasm32's).
+        let mut table = vec![0u8; BMP_LEN];
+        for (code, id) in (0u32..).zip(table.iter_mut()) {
+            if let Some(c) = char::from_u32(code) {
+                *id = language.char_type_id_by_range(c);
+            }
+        }
+        table.into_boxed_slice().try_into().expect("the table holds BMP_LEN entries")
+    })
 }
 
 /// Classes shared by all languages, checked after the language-specific ones:
@@ -268,6 +319,29 @@ fn english_char_type_id(c: char) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_char_type_id_table_matches_ranges() {
+        // char_type_id looks BMP characters up in a table built from the
+        // range match (#318). It must give the match's id for every BMP
+        // character of every language, and characters above the BMP must
+        // take the match ("O" in every language), not the table entry of
+        // their low 16 bits (A, あ, 一, Ａ and U+FFFF here).
+        let above_bmp = ['\u{10041}', '\u{13042}', '\u{14E00}', '\u{1FF21}', '\u{10FFFF}'];
+        for language in [Language::Japanese, Language::Chinese, Language::Korean, Language::English]
+        {
+            for c in (0..=0xFFFF).filter_map(char::from_u32).chain(above_bmp) {
+                assert_eq!(
+                    language.char_type_id(c),
+                    language.char_type_id_by_range(c),
+                    "{language}: {c:?}"
+                );
+            }
+            for c in above_bmp {
+                assert_eq!(language.char_type(c), "O", "{language}: {c:?}");
+            }
+        }
+    }
 
     // --- Language enum tests ---
 

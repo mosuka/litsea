@@ -55,17 +55,18 @@ dev split でのスイープにより 20 エポックを選んでいます
 
 held-out の数値は UD GSD/EWT test split に対する `litsea evaluate --pos`
 （[事前学習済みモデル](../pre-trained-models.md)を参照）です。スループットは
-本プロジェクトの開発機での `cargo bench -- external_corpus` で、
+本プロジェクトの開発機（AMD Ryzen AI Max+ 395、1 コアに固定。issue #318 で
+測り直し）での `cargo bench -- external_corpus` で、
 専用のアイドルハードウェアではありません。実行間の振れ幅は無視できない
 大きさです -- 方法論とその限界については
 [ベンチマーク](../advanced/benchmarking.md)を参照してください。
 
 | 言語 | Word F1 | Tagged F1 | スループット |
 |----------|---------|-----------|------------|
-| 日本語 | 96.78% | 92.95% | 4.38M chars/s |
-| 中国語 | 90.82% | 82.29% | 3.38M chars/s |
-| 韓国語 | 99.88% | 93.95% | 4.21M chars/s |
-| 英語 | 98.30% | 90.55% | 7.32M chars/s |
+| 日本語 | 96.78% | 92.95% | 12.13M chars/s |
+| 中国語 | 90.82% | 82.29% | 9.94M chars/s |
+| 韓国語 | 99.88% | 93.95% | 11.27M chars/s |
+| 英語 | 98.30% | 90.55% | 19.58M chars/s |
 
 留意すべき 2 つの観察:
 

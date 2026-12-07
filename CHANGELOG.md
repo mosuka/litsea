@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `Segmenter::segment_with_pos_into` (#318): the allocation-free variant
+  of `segment_with_pos`, as `segment_into` is of `segment`. It returns the
+  token byte ranges and one tag per range, both borrowed from a reusable
+  `SegmentBuffer`. `segment_with_pos` is now a wrapper over it, and
+  `litsea segment --pos` uses it with one buffer per thread.
+
+### Changed
+
+- Segmentation and POS tagging are faster, with the same output (#318).
+  On one core of the development machine, over the benchmark corpora,
+  `segment_with_pos` with the bundled `*_pos.model` files runs 1.45 to 1.6
+  times as fast as before, `segment_with_pos_into` 1.9 to 2.0 times as
+  fast as `segment_with_pos` did, and `segment` with the bundled
+  segmentation models 1.1 to 1.3 times as fast. Stage 2 of POS tagging reads the characters and types that
+  stage 1 left in the buffer instead of rebuilding them per word, and
+  scores with dense per-class rows; the sequential pass of the boundary
+  classifier reads four folded tables instead of sixteen; and character
+  types of the Basic Multilingual Plane come from a table built per
+  language. A loaded two-stage model takes 1.4 to 3.5 MiB more memory.
+
 ## 0.16.0 (2026-11-09)
 
 ### Changed (breaking)

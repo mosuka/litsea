@@ -60,16 +60,17 @@ reach.
 Held-out figures are from `litsea evaluate --pos` on the UD GSD/EWT test
 splits (see [Pre-trained Models](../pre-trained-models.md)). Throughput is
 `cargo bench -- external_corpus` on this project's development machine
-(not dedicated, idle hardware); run-to-run spread is noticeable -- see
+(AMD Ryzen AI Max+ 395, pinned to one core; re-measured in issue #318;
+not dedicated, idle hardware); run-to-run spread is noticeable -- see
 [Benchmarking](../advanced/benchmarking.md) for the methodology and its
 limits.
 
 | Language | Word F1 | Tagged F1 | Throughput |
 |----------|---------|-----------|------------|
-| Japanese | 96.78% | 92.95% | 4.38M chars/s |
-| Chinese | 90.82% | 82.29% | 3.38M chars/s |
-| Korean | 99.88% | 93.95% | 4.21M chars/s |
-| English | 98.30% | 90.55% | 7.32M chars/s |
+| Japanese | 96.78% | 92.95% | 12.13M chars/s |
+| Chinese | 90.82% | 82.29% | 9.94M chars/s |
+| Korean | 99.88% | 93.95% | 11.27M chars/s |
+| English | 98.30% | 90.55% | 19.58M chars/s |
 
 Two observations worth keeping in mind:
 

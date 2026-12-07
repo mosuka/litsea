@@ -23,7 +23,7 @@ The benchmarks are defined in `litsea/benches/bench.rs`:
 | `segment_short/adaboost/{japanese,chinese,korean,english}` | Segment a short sentence (AdaBoost) |
 | `segment_long_japanese/adaboost` | Process the full Bocchan novel (~314 KB) |
 | `external_corpus/*` | Corpus throughput, mirroring tokenizer-speed-bench (see below) |
-| `segment_into/*` | `segment()` vs. the buffer-reusing `segment_into()` on the `external_corpus` corpora (see below) |
+| `segment_into/*` | `segment()` vs. the buffer-reusing `segment_into()`, and `segment_with_pos()` vs. `segment_with_pos_into()`, on the `external_corpus` corpora (see below) |
 | `char_type_hiragana` | Character type classification |
 | `add_corpus` | Corpus ingestion for training |
 | `predict_adaboost` | Single AdaBoost prediction |
@@ -88,10 +88,13 @@ chars/sec via `Throughput::Elements`):
 |----------|-----|
 | `japanese-strings` / `korean-strings` / `chinese-strings` / `english-strings` | `segment()` (one `String` per token, fresh scratch per call) |
 | `japanese-ranges` / `korean-ranges` / `chinese-ranges` / `english-ranges` | `segment_into()` with one reused `SegmentBuffer` |
+| `japanese-two-stage-strings` / `korean-two-stage-strings` / `chinese-two-stage-strings` / `english-two-stage-strings` | `segment_with_pos()` with the `*_pos.model` of the language |
+| `japanese-two-stage-ranges` / `korean-two-stage-ranges` / `chinese-two-stage-ranges` / `english-two-stage-ranges` | `segment_with_pos_into()` with one reused `SegmentBuffer` (issue #318) |
 
 Compare the two ids of a language within one run: their difference is the
 per-call allocation cost the buffer-reusing API removes. The scoring work
-is identical (`segment()` is a wrapper over `segment_into()`).
+is identical (`segment()` is a wrapper over `segment_into()`, and
+`segment_with_pos()` over `segment_with_pos_into()`).
 
 ```sh
 cargo bench -- segment_into
@@ -150,6 +153,6 @@ representative.
 Key performance factors:
 
 - **Segmentation** is linear in input length (O(n))
-- **Character classification** is a direct `match` on character ranges (a few nanoseconds; no setup cost)
+- **Character classification** is a table lookup for characters up to U+FFFF (the 64 KiB table of each language is built once, on its first lookup) and a `match` on character ranges above
 - **Prediction** at each position depends on the number of feature templates, which is constant per model: 42 for Japanese/Chinese, 38 for Korean/English, and 16 fewer for a tag-free model, whose tag-dependent pass is skipped (the bundled `korean.model` and `english.model` are tag-free, so they score 22)
 - **Model loading** time is proportional to the model file size

@@ -23,7 +23,7 @@ make bench
 | `segment_short/adaboost/{japanese,chinese,korean,english}` | 短い文の分割（AdaBoost） |
 | `segment_long_japanese/adaboost` | 坊っちゃん全文の処理（約 314 KB） |
 | `external_corpus/*` | tokenizer-speed-bench と同一のコーパススループット計測（後述） |
-| `segment_into/*` | `external_corpus` と同じコーパスでの `segment()` とバッファ再利用の `segment_into()` の比較（後述） |
+| `segment_into/*` | `external_corpus` と同じコーパスでの `segment()` とバッファ再利用の `segment_into()`、`segment_with_pos()` と `segment_with_pos_into()` の比較（後述） |
 | `char_type_hiragana` | 文字種分類 |
 | `add_corpus` | 学習用コーパスの取り込み |
 | `predict_adaboost` | 単一の AdaBoost 予測 |
@@ -87,10 +87,13 @@ chars/sec 表示）でペア比較します:
 |----------|-----|
 | `japanese-strings` / `korean-strings` / `chinese-strings` / `english-strings` | `segment()`（トークンごとに `String` 1 つ、呼び出しごとに新規スクラッチ） |
 | `japanese-ranges` / `korean-ranges` / `chinese-ranges` / `english-ranges` | 1 つの `SegmentBuffer` を再利用する `segment_into()` |
+| `japanese-two-stage-strings` / `korean-two-stage-strings` / `chinese-two-stage-strings` / `english-two-stage-strings` | その言語の `*_pos.model` での `segment_with_pos()` |
+| `japanese-two-stage-ranges` / `korean-two-stage-ranges` / `chinese-two-stage-ranges` / `english-two-stage-ranges` | 1 つの `SegmentBuffer` を再利用する `segment_with_pos_into()`（issue #318） |
 
 同一 run 内で同じ言語の 2 つの ID を比較してください: その差が、バッファ
 再利用 API が取り除く呼び出しごとのアロケーションコストです。採点処理は
-同一です（`segment()` は `segment_into()` のラッパー）。
+同一です（`segment()` は `segment_into()` の、`segment_with_pos()` は
+`segment_with_pos_into()` のラッパー）。
 
 ```sh
 cargo bench -- segment_into
@@ -142,6 +145,6 @@ target/criterion/report/index.html
 パフォーマンスに影響する主な要因:
 
 - **分割処理**は入力長に対して線形（O(n)）
-- **文字種分類**は文字範囲に対する `match` で直接行われる（数ナノ秒、セットアップコストなし）
+- **文字種分類**は、U+FFFF 以下の文字では表の参照（言語ごとに 64 KiB の表を、その言語の最初の参照のときに 1 回だけ作る）、それより上の文字では文字範囲に対する `match` で行われる
 - 各位置での**予測**は特徴量テンプレートの数に依存し、その数はモデルごとに一定（日本語・中国語は 42 個、韓国語・英語は 38 個。タグなしモデルではタグ依存のパスをスキップするため 16 個少ない。同梱の `korean.model` と `english.model` はタグなしなので 22 個）
 - **モデル読み込み**時間はモデルファイルサイズに比例
