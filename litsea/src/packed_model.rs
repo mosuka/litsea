@@ -444,8 +444,12 @@ fn parse_slots(
 /// Char-bearing templates live in merged-vector hash tables — one probe
 /// covers a whole family at a text position, and the contributions are
 /// scatter-added into a per-position static score in a single pass over the
-/// sentence. Tag/type-only templates keep the direct-indexed dense tables
-/// from the previous design. The bias is read from the learner.
+/// sentence. Tag/type-only templates are compiled into dense tables indexed
+/// by [`Template::dense_index`] (unset entries stay `0.0`, equivalent to a
+/// hash-map miss); [`build`](Self::build) keeps only the views the two
+/// passes read: the `uc`/`bc`/`tc` scatter vectors of the type-only tables
+/// and the [`SequentialFold`] of the tag-dependent ones (issue #318). The
+/// bias is read from the learner.
 #[derive(Debug)]
 pub(crate) struct PackedModel {
     /// Char code -> `[UW1..UW6]` weights: one probe per text position
@@ -462,27 +466,101 @@ pub(crate) struct PackedModel {
     /// order follows the `WC1`..`WC4` template order (#157).
     pub(crate) wc: FxHashMap<u32, Box<[f64]>>,
     /// Type id -> `[UC1..UC6]` weights: the scatter twin of the `UC*`
-    /// dense tables (derived from `dense`, one direct index per position).
+    /// dense tables (one direct index per position).
     pub(crate) uc: Vec<[f64; 6]>,
     /// Type-id pair (`t1 * T + t2`) -> `[BC1..BC3]` weights.
     pub(crate) bc: Vec<[f64; 3]>,
     /// Type-id triple (`(t1 * T + t2) * T + t3`) -> `[TC1..TC4]` weights.
     pub(crate) tc: Vec<[f64; 4]>,
-    /// Dense weight tables indexed by template id, one per
-    /// [`Template::is_dense`] template (empty `Vec` for the char-bearing
-    /// templates, which live in the maps above). Entry order is the
-    /// mixed-radix index of [`Template::dense_index`]; unset entries stay
-    /// `0.0`, equivalent to a hash-map miss. The canonical store for the
-    /// tag-dependent sequential pass; the `uc`/`bc`/`tc` scatter vectors
-    /// above are derived views of ids 14..27.
-    pub(crate) dense: Vec<Vec<f64>>,
     /// True iff any tag-dependent (`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`) table
-    /// holds a non-zero weight. When false, the model is pointwise: the 16
-    /// tag-dependent loads all add `0.0`, so `segment()` skips the
+    /// holds a non-zero weight. When false, the model is pointwise: the
+    /// tag-dependent weights all add `0.0`, so `segment()` skips the
     /// sequential pass and its tag bookkeeping entirely (issue #183). The
     /// two paths are exactly equivalent — the skipped loads contribute
     /// nothing — so the gate cannot change output.
     pub(crate) has_tag_features: bool,
+    /// The 16 tag-dependent tables folded into the four the sequential
+    /// pass reads (issue #318); empty when `has_tag_features` is false.
+    pub(crate) fold: SequentialFold,
+}
+
+/// The sequential pass's view of the 16 tag-dependent dense tables, folded
+/// at build time into one table per group of terms (issue #318). With
+/// `p1..p3` the boundary tags at context positions `i-3..i-1`, `c1..c4`
+/// the type ids at `i-3..=i`, `T` the language's type radix and
+/// `ci = ((c1 * T + c2) * T + c3) * T + c4`, the tag-dependent score at
+/// position `i` is `p1_type[p1 * T + c1] + p2_types[p2 * T^4 + ci] +
+/// tags[p1 * 9 + p2 * 3 + p3] + p3_types[p3 * T^4 + ci]`.
+///
+/// Each entry is the sum of the dense entries it covers, added in template
+/// order, so the f64 additions happen in another order than summing the
+/// 16 tables position by position; the segmentation is pinned to the
+/// string-keyed reference by the differential tests.
+#[derive(Debug, Default)]
+pub(crate) struct SequentialFold {
+    /// `UP1`..`UP3`, `BP1`, `BP2` per `(p1, p2, p3)`.
+    pub(crate) tags: [f64; 27],
+    /// `UQ1` per `(p1, c1)`.
+    pub(crate) p1_type: Box<[f64]>,
+    /// `UQ2`, `BQ1`, `BQ2`, `TQ1`, `TQ2` per `(p2, c1..c4)`.
+    pub(crate) p2_types: Box<[f64]>,
+    /// `UQ3`, `BQ3`, `BQ4`, `TQ3`, `TQ4` per `(p3, c1..c4)`.
+    pub(crate) p3_types: Box<[f64]>,
+}
+
+impl SequentialFold {
+    /// Folds the tag-dependent tables of `dense` for type radix `t`.
+    ///
+    /// # Arguments
+    /// * `dense` - The dense tables, indexed by template id.
+    /// * `t` - The language's type radix.
+    ///
+    /// # Returns
+    /// The folded tables.
+    fn build(dense: &[Vec<f64>], t: usize) -> Self {
+        let d = dense;
+        let mut tags = [0.0; 27];
+        for p1 in 0..TAG_RADIX {
+            for p2 in 0..TAG_RADIX {
+                for p3 in 0..TAG_RADIX {
+                    tags[p1 * 9 + p2 * 3 + p3] =
+                        d[0][p1] + d[1][p2] + d[2][p3] + d[3][p1 * 3 + p2] + d[4][p2 * 3 + p3];
+                }
+            }
+        }
+        let t4 = t * t * t * t;
+        let mut p1_type = vec![0.0; TAG_RADIX * t];
+        let mut p2_types = vec![0.0; TAG_RADIX * t4];
+        let mut p3_types = vec![0.0; TAG_RADIX * t4];
+        for p in 0..TAG_RADIX {
+            for c1 in 0..t {
+                p1_type[p * t + c1] = d[27][p * t + c1];
+                for c2 in 0..t {
+                    for c3 in 0..t {
+                        for c4 in 0..t {
+                            let ci = ((c1 * t + c2) * t + c3) * t + c4;
+                            p2_types[p * t4 + ci] = d[28][p * t + c2]
+                                + d[30][(p * t + c2) * t + c3]
+                                + d[31][(p * t + c3) * t + c4]
+                                + d[34][((p * t + c1) * t + c2) * t + c3]
+                                + d[35][((p * t + c2) * t + c3) * t + c4];
+                            p3_types[p * t4 + ci] = d[29][p * t + c3]
+                                + d[32][(p * t + c2) * t + c3]
+                                + d[33][(p * t + c3) * t + c4]
+                                + d[36][((p * t + c1) * t + c2) * t + c3]
+                                + d[37][((p * t + c2) * t + c3) * t + c4];
+                        }
+                    }
+                }
+            }
+        }
+        SequentialFold {
+            tags,
+            p1_type: p1_type.into_boxed_slice(),
+            p2_types: p2_types.into_boxed_slice(),
+            p3_types: p3_types.into_boxed_slice(),
+        }
+    }
 }
 
 impl PackedModel {
@@ -543,8 +621,8 @@ impl PackedModel {
         }
         // Derive the scatter twins of the type-only dense tables: family
         // slot k of entry v holds dense[first_id + k][v]. The dense tables
-        // stay canonical; these views trade memory (a few KB) for one direct
-        // index per position in the static pass.
+        // are dropped after build: these views trade memory (a few KB) for
+        // one direct index per position in the static pass.
         let t = type_radix;
         let uc: Vec<[f64; 6]> = (0..t)
             .map(|v| std::array::from_fn(|k| dense[TYPE_ONLY_IDS.start + k][v]))
@@ -561,6 +639,13 @@ impl PackedModel {
             .iter()
             .enumerate()
             .any(|(tid, tpl)| tpl.has_tag_slot() && dense[tid].iter().any(|&w| w != 0.0));
+        // Pointwise models never run the sequential pass, so they skip the
+        // fold and its memory (up to about 0.5 MB for Korean).
+        let fold = if has_tag_features {
+            SequentialFold::build(&dense, t)
+        } else {
+            SequentialFold::default()
+        };
         PackedModel {
             uw,
             bw,
@@ -568,8 +653,8 @@ impl PackedModel {
             uc,
             bc,
             tc,
-            dense,
             has_tag_features,
+            fold,
         }
     }
 }
@@ -781,11 +866,11 @@ mod tests {
         assert_eq!(packed.uw.get(&u32::from('い')), Some(&[0.0, 0.0, 0.0, 0.5, 0.0, 0.0]));
         assert!(packed.bw.is_empty());
         assert!(packed.wc.is_empty());
-        // BC2 = [Typ(2), Typ(3)] (id 21) with Japanese ids O=0, I=6:
-        // mixed-radix index = 0 * 8 + 6.
-        assert_eq!(packed.dense[21][6], -0.25);
-        // UC1:SN was skipped: its dense table stays all-zero.
-        assert!(packed.dense[14].iter().all(|&w| w == 0.0));
+        // BC2 = [Typ(2), Typ(3)] (id 21, family slot 1) with Japanese ids
+        // O=0, I=6: pair index = 0 * 8 + 6.
+        assert_eq!(packed.bc[6][1], -0.25);
+        // UC1:SN was skipped: the UC* view stays all-zero.
+        assert!(packed.uc.iter().flatten().all(|&w| w == 0.0));
     }
 
     #[test]
@@ -889,7 +974,7 @@ mod tests {
     #[test]
     fn test_build_dense_storage_roundtrip() {
         // A weight stored through build's key-decode path must be readable
-        // at the scorer's directly computed index. TQ4 = [Tag(2), Typ(1),
+        // where the sequential pass reads it. TQ4 = [Tag(2), Typ(1),
         // Typ(2), Typ(3)] (id 37) exercises the deepest mixed-radix case;
         // rendered for Japanese with p3=O, types A,N,I.
         let model = "TQ4:OANI\t0.75\n0.0\n";
@@ -897,13 +982,19 @@ mod tests {
         learner.load_model_from_reader(model.as_bytes()).unwrap();
         let packed = PackedModel::build(Language::Japanese, &learner);
 
-        let template = TEMPLATES.iter().find(|t| t.prefix == "TQ4").unwrap();
-        // Context where position 4 yields exactly p3=O ("O" at tags[3]) and
-        // c2..c4 = A,N,I (type ids 2,3,6 at indices 2..=4).
-        let tags = [TAG_U, TAG_U, TAG_U, TAG_O, TAG_U, TAG_U, TAG_U];
-        let types = [0u8, 0, 2, 3, 6, 0, 0];
-        let idx = template.dense_index(4, &tags, &types, 8);
-        assert_eq!(packed.dense[37][idx], 0.75);
+        // The fold keeps it in the p3 table at p3 = O and c2..c4 = A,N,I
+        // (type ids 2, 3, 6), for every c1 since TQ4 does not read c1, and
+        // nowhere else.
+        let fold = &packed.fold;
+        let t = 8usize;
+        let t4 = t.pow(4);
+        for c1 in 0..t {
+            let ci = ((c1 * t + 2) * t + 3) * t + 6;
+            assert_eq!(fold.p3_types[usize::from(TAG_O) * t4 + ci], 0.75, "c1={c1}");
+        }
+        assert_eq!(fold.p3_types.iter().filter(|&&w| w != 0.0).count(), t);
+        let others = fold.tags.iter().chain(&*fold.p1_type).chain(&*fold.p2_types);
+        assert!(others.copied().all(|w| w == 0.0));
         assert!(packed.uw.is_empty() && packed.bw.is_empty() && packed.wc.is_empty());
     }
 
@@ -935,57 +1026,73 @@ mod tests {
     }
 
     #[test]
-    fn test_sequential_pass_indices_match_dense_index() {
-        // The two-pass scorer hard-codes the mixed-radix index expressions
-        // for the 16 tag-dependent templates. Pin them against the
-        // canonical Template::dense_index over every (tags, types)
-        // combination for the largest type radix in use.
-        let t = 10usize; // Korean type-code count (largest)
-        for p1 in 0..3usize {
-            for p2 in 0..3usize {
-                for p3 in 0..3usize {
-                    for c1 in 0..t {
-                        for c2 in 0..t {
-                            for c3 in 0..t {
-                                for c4 in 0..t {
-                                    // Position i = 4 reads context indices
-                                    // 1..=3 (tags) and 1..=4 (types).
-                                    let tags = [0, p1 as u8, p2 as u8, p3 as u8, 0, 0, 0];
-                                    let types = [0, c1 as u8, c2 as u8, c3 as u8, c4 as u8, 0, 0];
-                                    let expected: [usize; 16] = [
-                                        p1,
-                                        p2,
-                                        p3,
-                                        p1 * 3 + p2,
-                                        p2 * 3 + p3,
-                                        p1 * t + c1,
-                                        p2 * t + c2,
-                                        p3 * t + c3,
-                                        (p2 * t + c2) * t + c3,
-                                        (p2 * t + c3) * t + c4,
-                                        (p3 * t + c2) * t + c3,
-                                        (p3 * t + c3) * t + c4,
-                                        ((p2 * t + c1) * t + c2) * t + c3,
-                                        ((p2 * t + c2) * t + c3) * t + c4,
-                                        ((p3 * t + c1) * t + c2) * t + c3,
-                                        ((p3 * t + c2) * t + c3) * t + c4,
-                                    ];
-                                    let ids = TAG_HEAD_IDS.chain(TAG_TAIL_IDS);
-                                    for (tid, exp) in ids.zip(expected) {
-                                        assert_eq!(
-                                            TEMPLATES[tid].dense_index(4, &tags, &types, t),
-                                            exp,
-                                            "{}",
-                                            TEMPLATES[tid].prefix
-                                        );
-                                    }
-                                }
-                            }
+    fn test_sequential_fold_matches_dense_index() {
+        // SequentialFold hard-codes the mixed-radix index expressions of
+        // the 16 tag-dependent templates (#318). For every language and
+        // every (tags, types) context, the four folded terms must add up
+        // to the 16 dense entries at the canonical Template::dense_index.
+        // The weights are multiples of 1/16 below 32, so every sum is exact
+        // in f64 and the comparison does not depend on the order of the
+        // additions; they vary along every index, so a swapped or shifted
+        // index reads a different value.
+        for language in [Language::Japanese, Language::Chinese, Language::Korean, Language::English]
+        {
+            let t = language.type_codes().len();
+            let mut dense: Vec<Vec<f64>> = TEMPLATES
+                .iter()
+                .map(|tpl| if tpl.is_dense() { vec![0.0; tpl.dense_size(t)] } else { Vec::new() })
+                .collect();
+            let ids: Vec<usize> = TAG_HEAD_IDS.chain(TAG_TAIL_IDS).collect();
+            let mut k = 0u32;
+            for &tid in &ids {
+                for w in dense[tid].iter_mut() {
+                    k += 1;
+                    *w = f64::from(k % 509) / 16.0;
+                }
+            }
+            let fold = SequentialFold::build(&dense, t);
+            let t4 = t * t * t * t;
+            for p1 in 0..3usize {
+                for p2 in 0..3usize {
+                    for p3 in 0..3usize {
+                        for ci in 0..t4 {
+                            let (c1, c2, c3, c4) =
+                                (ci / (t * t * t), ci / (t * t) % t, ci / t % t, ci % t);
+                            // Position i = 4 reads context indices 1..=3
+                            // (tags) and 1..=4 (types).
+                            let tags = [0, p1 as u8, p2 as u8, p3 as u8, 0, 0, 0];
+                            let types = [0, c1 as u8, c2 as u8, c3 as u8, c4 as u8, 0, 0];
+                            let want: f64 = ids
+                                .iter()
+                                .map(|&tid| {
+                                    dense[tid][TEMPLATES[tid].dense_index(4, &tags, &types, t)]
+                                })
+                                .sum();
+                            let got = fold.p1_type[p1 * t + c1]
+                                + fold.p2_types[p2 * t4 + ci]
+                                + fold.tags[p1 * 9 + p2 * 3 + p3]
+                                + fold.p3_types[p3 * t4 + ci];
+                            assert_eq!(got, want, "{language}: p={p1}{p2}{p3} c={c1}{c2}{c3}{c4}");
                         }
                     }
                 }
             }
         }
+    }
+
+    #[test]
+    fn test_sequential_fold_only_for_tag_models() {
+        // Pointwise models skip the sequential pass, so they carry no fold.
+        let build = |model: &str| {
+            let mut learner = AdaBoost::new(0.01, 100);
+            learner.load_model_from_reader(model.as_bytes()).unwrap();
+            PackedModel::build(Language::Japanese, &learner)
+        };
+        let pointwise = build("UW3:あ\t0.5\nBC2:OI\t-0.25\n0.0\n");
+        assert!(pointwise.fold.p2_types.is_empty() && pointwise.fold.p3_types.is_empty());
+        let tagged = build("UW3:あ\t0.5\nBQ1:BII\t-0.1\n0.0\n");
+        assert_eq!(tagged.fold.p2_types.len(), 3 * 8usize.pow(4));
+        assert!(tagged.fold.p2_types.iter().any(|&w| w == -0.1));
     }
 
     #[test]
@@ -1046,7 +1153,8 @@ mod tests {
     fn test_scatter_vectors_match_dense_tables() {
         // The uc/bc/tc scatter vectors are derived views of the dense
         // tables; verify the derivation on a model with features in each
-        // family.
+        // family: each weight lands in its family slot and nothing else
+        // is set.
         let model = "UC3:I\t0.1\nBC2:HI\t0.2\nTC4:IHK\t0.3\n0.0\n";
         let mut learner = AdaBoost::new(0.01, 100);
         learner.load_model_from_reader(model.as_bytes()).unwrap();
@@ -1057,11 +1165,9 @@ mod tests {
         assert_eq!(packed.uc[6][2], 0.1);
         assert_eq!(packed.bc[5 * t + 6][1], 0.2);
         assert_eq!(packed.tc[(6 * t + 5) * t + 7][3], 0.3);
-        for (v, arr) in packed.uc.iter().enumerate() {
-            for (k, w) in arr.iter().enumerate() {
-                assert_eq!(*w, packed.dense[TYPE_ONLY_IDS.start + k][v]);
-            }
-        }
+        let set = packed.uc.iter().flatten().chain(packed.bc.iter().flatten());
+        let set = set.chain(packed.tc.iter().flatten()).filter(|&&w| w != 0.0).count();
+        assert_eq!(set, 3);
     }
 
     #[test]

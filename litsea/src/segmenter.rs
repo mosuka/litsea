@@ -1013,10 +1013,9 @@ impl Segmenter {
                 }
             }
 
-            // ---- Sequential pass: only the 16 tag-dependent templates
-            // (all dense loads, indexed directly with the mixed-radix
-            // layout of Template::dense_index — pinned by a unit test)
-            // plus the boundary decision remain.
+            // ---- Sequential pass: only the 16 tag-dependent templates,
+            // folded at build time into four dense tables (#318, see
+            // SequentialFold), plus the boundary decision remain.
             // Padding for lookback: tags[0..3] are fixed U (unknown), and
             // tags[3] is also U since there is no boundary decision before
             // the first character.
@@ -1026,36 +1025,27 @@ impl Segmenter {
             // char_starts entry (the sentence length).
             let static_scores = &buf.static_scores;
             let t = type_radix;
-            let d = &packed.dense;
+            let t4 = t * t * t * t;
+            let fold = &packed.fold;
             // Tag-dependent score at decision position i given the three
             // previous boundary tags. Shared by the unconstrained loop, the
-            // user-dictionary loop, and the gate's free pass below. The
-            // summation order is part of the pinned behavior (f64), so it
-            // must not change. Only called when `packed.has_tag_features`.
+            // user-dictionary loop, and the gate's free pass below, so the
+            // three always agree. The terms of p3 (the tag decided at the
+            // previous position) come last, which keeps the chain from one
+            // decision to the next short. The summation order is part of
+            // the pinned behavior (f64); the differential tests against
+            // segment_reference pin it. Only called when
+            // `packed.has_tag_features`.
             let tag_score = |i: usize, p1: usize, p2: usize, p3: usize| -> f64 {
-                let (c1, c2, c3, c4) = (
-                    type_ids[i - 3] as usize,
-                    type_ids[i - 2] as usize,
-                    type_ids[i - 1] as usize,
-                    type_ids[i] as usize,
-                );
-                bias + static_scores[i]
-                    + d[0][p1]
-                    + d[1][p2]
-                    + d[2][p3]
-                    + d[3][p1 * 3 + p2]
-                    + d[4][p2 * 3 + p3]
-                    + d[27][p1 * t + c1]
-                    + d[28][p2 * t + c2]
-                    + d[29][p3 * t + c3]
-                    + d[30][(p2 * t + c2) * t + c3]
-                    + d[31][(p2 * t + c3) * t + c4]
-                    + d[32][(p3 * t + c2) * t + c3]
-                    + d[33][(p3 * t + c3) * t + c4]
-                    + d[34][((p2 * t + c1) * t + c2) * t + c3]
-                    + d[35][((p2 * t + c2) * t + c3) * t + c4]
-                    + d[36][((p3 * t + c1) * t + c2) * t + c3]
-                    + d[37][((p3 * t + c2) * t + c3) * t + c4]
+                let types = ((type_ids[i - 3] as usize * t + type_ids[i - 2] as usize) * t
+                    + type_ids[i - 1] as usize)
+                    * t
+                    + type_ids[i] as usize;
+                let base = bias
+                    + static_scores[i]
+                    + fold.p1_type[p1 * t + type_ids[i - 3] as usize]
+                    + fold.p2_types[p2 * t4 + types];
+                base + fold.tags[p1 * 9 + p2 * 3 + p3] + fold.p3_types[p3 * t4 + types]
             };
 
             // ---- User dictionary (#263): occurrences of registered words
@@ -2228,6 +2218,70 @@ mod tests {
                     segmenter.segment_reference(input),
                     "model {model:?} input {input:?}"
                 );
+            }
+        }
+    }
+
+    /// A synthetic model with a weight on every value of one template's
+    /// slots (tags `U`/`B`/`O`, the language's type codes) and bias 0, so
+    /// the score at a position is that template's weight for the values
+    /// there. The weights are half-integers between -6.5 and 5.5 that vary
+    /// with every slot value.
+    fn all_values_model(language: Language, template: &crate::packed_model::Template) -> String {
+        let mut values = vec![String::new()];
+        for slot in template.slots {
+            let alternatives: &[&str] = match slot {
+                Slot::Tag(_) => &["U", "B", "O"],
+                Slot::Typ(_) => language.type_codes(),
+                Slot::Chr(_) => panic!("{} has a char slot", template.prefix),
+            };
+            values = values
+                .iter()
+                .flat_map(|prefix| alternatives.iter().map(move |v| format!("{prefix}{v}")))
+                .collect();
+        }
+        let mut model = String::new();
+        for (k, value) in values.iter().enumerate() {
+            let weight = ((k * 7 + 3) % 13) as f64 - 6.5;
+            model.push_str(&format!("{}:{value}\t{weight}\n", template.prefix));
+        }
+        model.push_str("0.0\n");
+        model
+    }
+
+    #[test]
+    fn test_segment_sequential_pass_per_template() {
+        // One synthetic model per tag-dependent template (#318): only that
+        // template's weights reach the score, so the folded tables of the
+        // sequential pass must read the very entry the string-keyed
+        // reference reads. A swapped or shifted index reads another weight
+        // and flips decisions. Japanese and Korean cover two type radices
+        // (8 and 10).
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../resources");
+        for (language, corpus) in
+            [(Language::Japanese, "bocchan.txt"), (Language::Korean, "mujeong.txt")]
+        {
+            let text = std::fs::read_to_string(root.join(corpus)).unwrap();
+            let mut sentences: Vec<&str> =
+                text.lines().filter(|line| !line.is_empty()).take(20).collect();
+            sentences.extend(STRESS_SENTENCES);
+            let templates: Vec<_> =
+                TEMPLATES.iter().filter(|t| t.is_dense() && t.has_tag_slot()).collect();
+            assert_eq!(templates.len(), 16);
+            for template in templates {
+                let mut learner = AdaBoost::new(0.01, 100);
+                learner
+                    .load_model_from_reader(all_values_model(language, template).as_bytes())
+                    .unwrap();
+                let segmenter = Segmenter::with_learner(language, learner);
+                for sentence in &sentences {
+                    assert_eq!(
+                        segmenter.segment(sentence),
+                        segmenter.segment_reference(sentence),
+                        "{language} {}: {sentence:?}",
+                        template.prefix
+                    );
+                }
             }
         }
     }
