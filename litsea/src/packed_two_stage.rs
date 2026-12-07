@@ -5,13 +5,15 @@
 //! [`crate::word_features`]) and its candidate-tag lexicon into the
 //! structures the tagging hot loop needs:
 //!
-//! - a **surface map**: one `FxHashMap<String, _>` probe per word covering
-//!   the lexicon (candidate restriction, dominance-fixed tags) *and* the
-//!   `WS` surface-feature weight row;
-//! - **sparse class rows** keyed by packed integers for the char-valued
-//!   templates, with per-template gating (a template with no weights costs
-//!   nothing at runtime, so feature-subset models are automatically
-//!   cheaper);
+//! - a **surface map**: one hash probe per word covering the lexicon
+//!   (candidate restriction, dominance-fixed tags) *and* the `WS`
+//!   surface-feature weight row. Surfaces of up to three characters are
+//!   keyed by their packed char codes, so the probe of a short word hashes
+//!   one integer; longer surfaces are keyed by the string (#318);
+//! - **dense class rows** in one arena, keyed by packed integers for the
+//!   char-valued templates, with per-template gating (a template with no
+//!   weights costs nothing at runtime, so feature-subset models are
+//!   automatically cheaper);
 //! - **dense tables** for the type-valued and word-length templates
 //!   (direct indexing, no hashing).
 //!
@@ -19,8 +21,15 @@
 //! least the `dominance` fraction of its training occurrences — are tagged
 //! without touching the classifier at all; this skip is the main cost
 //! lever of the two-stage design (see #147). Ambiguous known words get a
-//! candidate-masked argmax; unknown words fall back to the full argmax
-//! over all classes.
+//! candidate-masked argmax that accumulates only the candidates' scores;
+//! unknown words fall back to the full argmax over all classes.
+//!
+//! Every packed key belongs to one feature string (`hash_key` puts the
+//! template id above an injective payload), so a row holds at most one
+//! weight per class. Its dense form adds exactly that weight, and 0.0 to
+//! the other classes, which leaves each class's sum and the order of its
+//! additions unchanged: the tags equal those of the string-keyed
+//! perceptron's scores, which the differential test in this module pins.
 
 use rustc_hash::FxHashMap;
 
@@ -38,7 +47,7 @@ use crate::word_features::{
 type WordEntryBuild = (Option<Upos>, Vec<u16>, Vec<(u16, f64)>);
 
 /// Per-surface entry of the packed surface map.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 struct WordEntry {
     /// Tag assigned without scoring: present when the surface has a single
     /// observed tag or a dominant one (see `dominance`). May be a tag the
@@ -50,8 +59,54 @@ struct WordEntry {
     /// classifier does not know are dropped; if none remain the word is
     /// scored as unknown.
     candidates: Box<[u16]>,
-    /// Sparse `(class, weight)` row of the `WS` surface feature.
-    ws_row: Box<[(u16, f64)]>,
+    /// Index in [`PackedTwoStageModel::rows`] of the `WS` surface
+    /// feature's row, if the feature has weights.
+    ws_row: Option<u32>,
+}
+
+/// Longest surface, in characters, keyed by [`short_surface_key`].
+const SHORT_SURFACE_MAX: usize = 3;
+
+/// Packs the char codes of a surface of 1..=[`SHORT_SURFACE_MAX`]
+/// characters into one key: `(code + 1) << (21 * i)` for the i-th
+/// character. A code is at most U+10FFFF, so `code + 1` fills 1..2^21 and
+/// each surface gets its own key; the zero fields above the last
+/// character encode the length.
+///
+/// # Arguments
+/// * `codes` - The surface's char codes.
+///
+/// # Returns
+/// The packed key.
+#[inline]
+fn short_surface_key(codes: &[u32]) -> u64 {
+    codes
+        .iter()
+        .enumerate()
+        .fold(0, |key, (i, &code)| key | ((u64::from(code) + 1) << (21 * i)))
+}
+
+/// Adds a dense class row to the scores being accumulated: every class
+/// when `gather` is empty (`scores` has one entry per class), otherwise
+/// only the classes listed in `gather` (`scores[i]` is the score of class
+/// `gather[i]`). Each class gets the same additions in the same order
+/// either way.
+///
+/// # Arguments
+/// * `scores` - The scores being accumulated.
+/// * `row` - The row, one weight per class.
+/// * `gather` - The classes to accumulate, or empty for all of them.
+#[inline]
+fn add_row(scores: &mut [f64], row: &[f64], gather: &[u16]) {
+    if gather.is_empty() {
+        for (s, w) in scores.iter_mut().zip(row) {
+            *s += w;
+        }
+    } else {
+        for (s, &c) in scores.iter_mut().zip(gather) {
+            *s += row[c as usize];
+        }
+    }
 }
 
 /// A segmented sentence as stage 1 leaves it in its
@@ -85,11 +140,19 @@ pub(crate) struct PackedTwoStageModel {
     /// `language.type_codes().len() + 2` (the two extra slots are the
     /// BOS/EOS sentinel type indices).
     type_stride: usize,
-    /// Surface -> lexicon + `WS` data (single String probe per word).
-    words: FxHashMap<String, WordEntry>,
-    /// Packed integer key -> sparse `(class, weight)` row for the
-    /// char-valued templates.
-    hash: FxHashMap<u64, Box<[(u16, f64)]>>,
+    /// Dense class rows of the char-valued templates and of the `WS`
+    /// surface feature, `n_classes` weights each, in one arena.
+    rows: Box<[f64]>,
+    /// Packed integer key -> index in `rows`, for the char-valued
+    /// templates.
+    hash: FxHashMap<u64, u32>,
+    /// Lexicon and `WS` data of every surface that has any.
+    entries: Box<[WordEntry]>,
+    /// Surfaces of up to [`SHORT_SURFACE_MAX`] characters, by
+    /// [`short_surface_key`] -> index in `entries`.
+    short_words: FxHashMap<u64, u32>,
+    /// Longer surfaces -> index in `entries`.
+    long_words: FxHashMap<Box<str>, u32>,
     /// Per-template gating for the hash-keyed templates.
     has: [bool; N_WORD_TEMPLATES],
     /// Dense word-length rows: `(WL_CAP + 1) * n_classes`.
@@ -191,38 +254,59 @@ impl PackedTwoStageModel {
             slot.1 = candidates;
         }
 
-        let words = words
-            .into_iter()
-            .filter(|(_, (fixed, candidates, ws_row))| {
-                fixed.is_some() || !candidates.is_empty() || !ws_row.is_empty()
-            })
-            .map(|(surface, (fixed, candidates, mut ws_row))| {
-                ws_row.sort_unstable_by_key(|&(c, _)| c);
-                (
-                    surface,
-                    WordEntry {
-                        fixed,
-                        candidates: candidates.into_boxed_slice(),
-                        ws_row: ws_row.into_boxed_slice(),
-                    },
-                )
-            })
-            .collect();
-        let hash = hash
-            .into_iter()
-            .filter(|(_, row)| !row.is_empty())
-            .map(|(key, mut row)| {
-                row.sort_unstable_by_key(|&(c, _)| c);
-                (key, row.into_boxed_slice())
-            })
-            .collect();
+        // Densify the sparse rows into one arena, allocated at its final
+        // size. A key or surface holds at most one weight per class (see
+        // the module docs), so each dense row adds what its sparse row
+        // did, plus 0.0 elsewhere.
+        hash.retain(|_, row| !row.is_empty());
+        let has_data = |(fixed, candidates, ws_row): &WordEntryBuild| {
+            fixed.is_some() || !candidates.is_empty() || !ws_row.is_empty()
+        };
+        let n_entries = words.values().filter(|entry| has_data(entry)).count();
+        let n_ws_rows = words.values().filter(|(_, _, ws_row)| !ws_row.is_empty()).count();
+        let mut rows: Vec<f64> = Vec::with_capacity((hash.len() + n_ws_rows) * n);
+        let mut n_rows: u32 = 0;
+        let mut push_row = |sparse: &[(u16, f64)]| {
+            let start = rows.len();
+            rows.resize(start + n, 0.0);
+            for &(c, w) in sparse {
+                rows[start + c as usize] += w;
+            }
+            n_rows += 1;
+            n_rows - 1
+        };
+        let hash = hash.into_iter().map(|(key, row)| (key, push_row(&row))).collect();
+        let mut entries = Vec::with_capacity(n_entries);
+        let mut short_words = FxHashMap::default();
+        let mut long_words = FxHashMap::default();
+        for (surface, entry) in words {
+            if !has_data(&entry) {
+                continue;
+            }
+            let (fixed, candidates, ws_row) = entry;
+            let index = entries.len() as u32;
+            entries.push(WordEntry {
+                fixed,
+                candidates: candidates.into_boxed_slice(),
+                ws_row: (!ws_row.is_empty()).then(|| push_row(&ws_row)),
+            });
+            let codes: Vec<u32> = surface.chars().map(u32::from).collect();
+            if (1..=SHORT_SURFACE_MAX).contains(&codes.len()) {
+                short_words.insert(short_surface_key(&codes), index);
+            } else {
+                long_words.insert(surface.into_boxed_str(), index);
+            }
+        }
 
         PackedTwoStageModel {
             classes,
             n_classes: n,
             type_stride,
-            words,
+            rows: rows.into_boxed_slice(),
             hash,
+            entries: entries.into_boxed_slice(),
+            short_words,
+            long_words,
             has,
             dense_wl,
             wl_used,
@@ -231,25 +315,31 @@ impl PackedTwoStageModel {
         }
     }
 
-    /// Adds a sparse hash row to the score vector.
+    /// Returns the dense row at `index` in the arena.
     #[inline]
-    fn add_hash(&self, scores: &mut [f64], key: u64) {
-        if let Some(row) = self.hash.get(&key) {
-            for &(c, w) in row.iter() {
-                scores[c as usize] += w;
-            }
+    fn row(&self, index: u32) -> &[f64] {
+        &self.rows[index as usize * self.n_classes..][..self.n_classes]
+    }
+
+    /// Adds the row of a packed key, if it has one, to the scores (see
+    /// [`add_row`] for `gather`).
+    #[inline]
+    fn add_hash(&self, scores: &mut [f64], gather: &[u16], key: u64) {
+        if let Some(&index) = self.hash.get(&key) {
+            add_row(scores, self.row(index), gather);
         }
     }
 
-    /// Adds a dense type row to the score vector.
+    /// Adds a dense type row to the scores (see [`add_row`] for `gather`).
     #[inline]
-    fn add_type(&self, scores: &mut [f64], family: usize, type_idx: usize) {
+    fn add_type(&self, scores: &mut [f64], gather: &[u16], family: usize, type_idx: usize) {
         if self.t_used[family] {
-            let row = &self.dense_t[(family * self.type_stride + type_idx) * self.n_classes..]
-                [..self.n_classes];
-            for (s, w) in scores.iter_mut().zip(row) {
-                *s += w;
-            }
+            let n = self.n_classes;
+            add_row(
+                scores,
+                &self.dense_t[(family * self.type_stride + type_idx) * n..][..n],
+                gather,
+            );
         }
     }
 
@@ -302,41 +392,43 @@ impl PackedTwoStageModel {
                 out.push(Upos::X);
                 continue;
             }
-            let entry = self.words.get(&text[byte_start..byte_end]);
-            if let Some(e) = entry {
-                if let Some(tag) = e.fixed {
-                    out.push(tag);
-                    continue;
-                }
+            let index = if wlen <= SHORT_SURFACE_MAX {
+                self.short_words.get(&short_surface_key(&sent[start..end]))
+            } else {
+                self.long_words.get(&text[byte_start..byte_end])
+            };
+            let entry = index.map(|&i| &self.entries[i as usize]);
+            if let Some(tag) = entry.and_then(|e| e.fixed) {
+                out.push(tag);
+                continue;
             }
             if n == 0 {
                 out.push(Upos::X);
                 continue;
             }
 
-            scores.iter_mut().for_each(|s| *s = 0.0);
-            if let Some(e) = entry {
-                for &(c, w) in e.ws_row.iter() {
-                    scores[c as usize] += w;
-                }
+            // A word with candidates accumulates only their scores, in
+            // candidate order; any other word accumulates every class.
+            let gather: &[u16] = entry.map_or(&[], |e| &e.candidates);
+            let scores = &mut scores[..if gather.is_empty() { n } else { gather.len() }];
+            scores.fill(0.0);
+            if let Some(index) = entry.and_then(|e| e.ws_row) {
+                add_row(scores, self.row(index), gather);
             }
             if self.wl_used {
-                let row = &self.dense_wl[wlen.min(WL_CAP) * n..][..n];
-                for (s, w) in scores.iter_mut().zip(row) {
-                    *s += w;
-                }
+                add_row(scores, &self.dense_wl[wlen.min(WL_CAP) * n..][..n], gather);
             }
-            self.add_type(scores, F_FT, type_ids[start] as usize);
-            self.add_type(scores, F_LT, type_ids[end - 1] as usize);
+            self.add_type(scores, gather, F_FT, type_ids[start] as usize);
+            self.add_type(scores, gather, F_LT, type_ids[end - 1] as usize);
             if self.has[T_FC] {
-                self.add_hash(scores, hash_key(T_FC, sent[start] as u64));
+                self.add_hash(scores, gather, hash_key(T_FC, sent[start] as u64));
             }
             if self.has[T_LC] {
-                self.add_hash(scores, hash_key(T_LC, sent[end - 1] as u64));
+                self.add_hash(scores, gather, hash_key(T_LC, sent[end - 1] as u64));
             }
             if self.has[T_TS] {
                 let payload = ts_payload(&type_ids[start..end.min(start + TS_CAP)]);
-                self.add_hash(scores, hash_key(T_TS, payload));
+                self.add_hash(scores, gather, hash_key(T_TS, payload));
             }
             // Context characters at distance k, as packed codes and dense
             // type indices (BOS/EOS sentinels beyond the sentence).
@@ -346,59 +438,44 @@ impl PackedTwoStageModel {
             let rt = |k: usize| type_ids.get(end + k - 1).map_or(radix + 1, |&t| t as usize);
             for k in 1..=CONTEXT_WINDOW {
                 if self.has[T_L1 + k - 1] {
-                    self.add_hash(scores, hash_key(T_L1 + k - 1, lc(k)));
+                    self.add_hash(scores, gather, hash_key(T_L1 + k - 1, lc(k)));
                 }
                 if self.has[T_R1 + k - 1] {
-                    self.add_hash(scores, hash_key(T_R1 + k - 1, rc(k)));
+                    self.add_hash(scores, gather, hash_key(T_R1 + k - 1, rc(k)));
                 }
-                self.add_type(scores, F_CL1 + k - 1, lt(k));
-                self.add_type(scores, F_CR1 + k - 1, rt(k));
+                self.add_type(scores, gather, F_CL1 + k - 1, lt(k));
+                self.add_type(scores, gather, F_CR1 + k - 1, rt(k));
             }
             if self.has[T_LB] {
-                self.add_hash(scores, hash_key(T_LB, (lc(2) << 24) | lc(1)));
+                self.add_hash(scores, gather, hash_key(T_LB, (lc(2) << 24) | lc(1)));
             }
             if self.has[T_RB] {
-                self.add_hash(scores, hash_key(T_RB, (rc(1) << 24) | rc(2)));
+                self.add_hash(scores, gather, hash_key(T_RB, (rc(1) << 24) | rc(2)));
             }
             if wlen >= 2 {
                 if self.has[T_P2] {
                     let payload = ((sent[start] as u64) << 24) | sent[start + 1] as u64;
-                    self.add_hash(scores, hash_key(T_P2, payload));
+                    self.add_hash(scores, gather, hash_key(T_P2, payload));
                 }
                 if self.has[T_S2] {
                     let payload = ((sent[end - 2] as u64) << 24) | sent[end - 1] as u64;
-                    self.add_hash(scores, hash_key(T_S2, payload));
+                    self.add_hash(scores, gather, hash_key(T_S2, payload));
                 }
             }
 
             // Argmax with the perceptron's first-wins tie-break (lowest
-            // class index), restricted to the candidates when the surface
-            // has usable ones.
-            let best = match entry {
-                Some(e) if !e.candidates.is_empty() => {
-                    let mut best = e.candidates[0] as usize;
-                    let mut best_score = scores[best];
-                    for &c in &e.candidates[1..] {
-                        if scores[c as usize] > best_score {
-                            best = c as usize;
-                            best_score = scores[best];
-                        }
-                    }
-                    best
+            // class index): the candidates are sorted ascending, so the
+            // first best among the gathered scores is the masked argmax.
+            let mut best = 0usize;
+            let mut best_score = scores[0];
+            for (i, &s) in scores.iter().enumerate().skip(1) {
+                if s > best_score {
+                    best = i;
+                    best_score = s;
                 }
-                _ => {
-                    let mut best = 0usize;
-                    let mut best_score = scores[0];
-                    for (c, &s) in scores.iter().enumerate().skip(1) {
-                        if s > best_score {
-                            best = c;
-                            best_score = s;
-                        }
-                    }
-                    best
-                }
-            };
-            out.push(self.classes[best]);
+            }
+            let class = if gather.is_empty() { best } else { gather[best] as usize };
+            out.push(self.classes[class]);
         }
     }
 }
