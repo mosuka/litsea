@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-5f38afa5.js";
+            window.path_to_searchindex_js = "../searchindex-9a48dced.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-e6a0f222.js"></script>
@@ -320,7 +320,7 @@ away the spaces English text actually contains. That model scored 70.33%
 on the same unspaced protocol and 77.55% on real spaced input — it
 merged <code>a test</code> into a single token, for instance. Switching the
 training corpus gained <strong>+20.8pt Word F1 and +20.7pt tagged-word F1</strong>,
-and made tagging ~3.6x faster (2.05M → 7.32M chars/s).</p>
+and made tagging ~3.6x faster (2.05M → 7.32M chars/s, as measured then).</p>
 <p>The unspaced corpus caused two separate train/inference mismatches.
 Stage 1 never saw the spaces that mark nearly every English word
 boundary. Stage 2’s context features (<code>L*</code>/<code>R*</code>/<code>cl*</code>/<code>cr*</code>) were hit

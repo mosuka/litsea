@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-20f94865.js";
+            window.path_to_searchindex_js = "../searchindex-fac108a5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1d4dde61.js"></script>
@@ -241,7 +241,7 @@ AdaBoost のスカラー重みへ畳み込み、剪定なし（4,794 特徴量�
 </ul>
 <blockquote>
 <p><strong>このモデルは <code>english.model</code> と同じ空白保持コーパスで学習しています</strong>（issue #198）。そのため単語 F1（98.30%）は <code>english.model</code> の 98.31% とほぼ一致します – 二段構成の stage-1 分類器は、専用の分割モデルと同等に英語の語境界を見つけられるようになりました。</p>
-<p>ただし最初からそうだったわけではないため、古い数値と比較する場合はこの経緯を知っておくと役立ちます。二段構成パイプラインは当初、<code>word/POS</code> コーパスを空白なしで連結したもので学習しており、英語のテキストが実際に含んでいるスペースを捨てていました。そのモデルは同じ空白非保持プロトコルで 70.33%、実際のスペース付き入力では 77.55% でした – 例えば <code>a test</code> を1つのトークンに結合してしまう、といった具合です。学習コーパスを切り替えたことで<strong>単語 F1 で +20.8 ポイント、タグ付き単語 F1 で +20.7 ポイント</strong>を獲得し、タグ付けも約 3.6 倍高速になりました（2.05M → 7.32M chars/s）。</p>
+<p>ただし最初からそうだったわけではないため、古い数値と比較する場合はこの経緯を知っておくと役立ちます。二段構成パイプラインは当初、<code>word/POS</code> コーパスを空白なしで連結したもので学習しており、英語のテキストが実際に含んでいるスペースを捨てていました。そのモデルは同じ空白非保持プロトコルで 70.33%、実際のスペース付き入力では 77.55% でした – 例えば <code>a test</code> を1つのトークンに結合してしまう、といった具合です。学習コーパスを切り替えたことで<strong>単語 F1 で +20.8 ポイント、タグ付き単語 F1 で +20.7 ポイント</strong>を獲得し、タグ付けも約 3.6 倍高速になりました（当時の測定で 2.05M → 7.32M chars/s）。</p>
 <p>空白なしコーパスは、学習と推論の不一致を 2 つ同時に引き起こしていました。まず stage-1 は、英語のほぼすべての語境界を示すスペースを一度も目にしていませんでした。stage-2 のコンテキスト特徴量（<code>L*</code>/<code>R*</code>/<code>cl*</code>/<code>cr*</code>）も同様です: 推論時には単語の隣は通常スペースですが、空白なし学習では次の単語の文字でした。現在はどちらも <code>segment --pos</code> が計算するものと一致します。</p>
 <p>スペースは独立したトークンとして再出力され、<code>X</code> としてタグ付けされます – コーパスが空白文字に候補1つだけの語彙表エントリを与えるため、packed モデルは分類器で推測するのではなく固定タグのパスを通ります（#198 以前のモデルは、同じ文の中の異なるスペースに対して <code>PUNCT</code>/<code>PART</code>/<code>AUX</code> を返していました）。<code>litsea/tests/golden.rs</code> の golden テストがこの挙動を固定しています。</p>
 </blockquote>

@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-20f94865.js";
+            window.path_to_searchindex_js = "../searchindex-fac108a5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1d4dde61.js"></script>
@@ -250,7 +250,7 @@ Language::Thai =&gt; write!(f, "thai"),
 <li><strong>種別テーブルは最低 7 個のコードが必要です。</strong> 共有テストコンテキスト（<code>packed_model.rs</code> の <code>ctx_for</code>）が <code>codes.len() &gt;= 7</code> をアサートしており、英語の 7 コードのテーブルが現状の最小値です。上限は固定されていませんが、密な特徴量テーブル（<code>BC</code>/<code>UC</code>/<code>TC</code>/<code>BQ</code>/<code>TQ</code>）はおおよそ <code>type_count^2</code> から <code>type_count^3</code> に比例して大きくなるため、テーブルを大きくしすぎると分類の粒度と引き換えにモデルサイズとロード時間が増加します</li>
 </ul>
 <h2 id="手順4-種別コードテーブルと分類関数を登録"><a class="header" href="#手順4-種別コードテーブルと分類関数を登録">手順4: 種別コードテーブルと分類関数を登録</a></h2>
-<p>言語の順序付きコードテーブルを <code>Language::type_codes()</code> に（インデックス = 種別 ID、共通コードが先頭）、ディスパッチアームを <code>Language::char_type_id()</code> に追加します。<code>char_type()</code> 自体はこの 2 つから導出されるため、文字列コードと数値 ID が乖離することはありません。</p>
+<p>言語の順序付きコードテーブルを <code>Language::type_codes()</code> に（インデックス = 種別 ID、共通コードが先頭）、ディスパッチアームを <code>Language::char_type_id_by_range()</code> に、その言語の BMP の表の枠を <code>bmp_type_table()</code> に追加します。<code>Language::char_type_id()</code> は、U+FFFF 以下の文字ではこの表（最初の参照のときに <code>char_type_id_by_range()</code> から作る）を読み、それより上では <code>char_type_id_by_range()</code> を呼びます。<code>char_type()</code> は <code>char_type_id()</code> と <code>type_codes()</code> から導出されるため、文字列コードと数値 ID が乖離することはありません。</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>pub(crate) fn type_codes(self) -&gt; &amp;'static [&amp;'static str] {
@@ -260,11 +260,20 @@ Language::Thai =&gt; write!(f, "thai"),
     }
 }
 
-pub(crate) fn char_type_id(self, c: char) -&gt; u8 {
+fn char_type_id_by_range(self, c: char) -&gt; u8 {
     match self {
         // ...
         Language::Thai =&gt; thai_char_type_id(c),    // ← new
     }
+}
+
+fn bmp_type_table(language: Language) -&gt; &amp;'static [u8; BMP_LEN] {
+    static TABLES: [OnceLock&lt;Box&lt;[u8; BMP_LEN]&gt;&gt;; 5] = [const { OnceLock::new() }; 5]; // ← 1 つ増やす
+    let slot = match language {
+        // ...
+        Language::Thai =&gt; 4,    // ← new
+    };
+    // ...
 }
 <span class="boring">}</span></code></pre>
 <h2 id="手順5-wc特徴量の有無を決定"><a class="header" href="#手順5-wc特徴量の有無を決定">手順5: WC特徴量の有無を決定</a></h2>

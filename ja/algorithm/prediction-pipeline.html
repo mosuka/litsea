@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-20f94865.js";
+            window.path_to_searchindex_js = "../searchindex-fac108a5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1d4dde61.js"></script>
@@ -238,20 +238,30 @@ scatter-add する</li>
 </li>
 <li>
 <p><strong>逐次パス</strong> – 各位置 <em>i</em> で、バイアス + 前計算済み静的スコアから始め、
-タグ依存の 16 個の重み（<code>UP*</code>, <code>BP*</code>, <code>UQ*</code>, <code>BQ*</code>, <code>TQ*</code> – すべて
-直接インデックスの密配列ロード、ハッシュ計算なし）を加算して判定する:
-<code>score &gt;= 0</code> なら新しい単語の開始、そうでなければ継続。判定結果は tags
-配列にプッシュされ、後続位置の検索に影響する。</p>
-<pre><code class="language-text">score = bias + static[i] + sum(dense[タグ依存テンプレート][mixed-radix index])
+タグ依存の 16 個のテンプレート（<code>UP*</code>, <code>BP*</code>, <code>UQ*</code>, <code>BQ*</code>, <code>TQ*</code>）の
+重みを加算して判定する: <code>score &gt;= 0</code> なら新しい単語の開始、そうでなければ
+継続。判定結果は tags 配列にプッシュされ、後続位置の検索に影響する。</p>
+<p>16 個のテンプレートが読むのは、直前 3 つのタグ <code>p1..p3</code> と、位置
+<code>i-3..i</code> の文字種 <code>c1..c4</code> だけです。そのため、モデルのロード時に
+これらの表を 4 つに畳み込みます（issue #318）: <code>UP*</code>/<code>BP*</code> を
+<code>(p1, p2, p3)</code> ごとに、<code>UQ1</code> を <code>(p1, c1)</code> ごとに、<code>p2</code> または <code>p3</code> を
+読むテンプレートを <code>(p2, c1..c4)</code> ごと・<code>(p3, c1..c4)</code> ごとに 1 つずつ。
+各位置で読むのは、直接インデックスの配列ロード 4 回で、ハッシュ計算は
+ありません。直前の位置で決めたタグ <code>p3</code> の項は最後に加算します。</p>
+<pre><code class="language-text">score = bias + static[i] + fold_p1[p1, c1] + fold_p2[p2, c1..c4]
+      + fold_tags[p1, p2, p3] + fold_p3[p3, c1..c4]
 </code></pre>
+<p>畳み込んだ表の各要素は、対応するテンプレートの重みの和です。そのため、
+f64 の加算の順序は 16 個の重みを 1 つずつ足す場合と異なります。分割
+結果は、差分テストで文字列キーの参照実装と一致することを固定して
+います。</p>
 <p><strong>pointwise 高速パス</strong>（issue #183）: モデルにタグ依存特徴が 1 つも
 無い場合（<code>litsea extract --tag-free</code> で学習した場合。同梱の
 <code>korean.model</code>/<code>english.model</code> がこれに該当）、コンパイル済みモデルがロード時にこれを
-記録し、逐次パスは丸ごとスキップされます – 判定は `bias + static[i]</p>
-<blockquote>
-<p>= 0<code>に帰着し、タグの簿記も行われません。出力はどちらの経路でも同一 です（スキップされるロードはそれぞれ</code>0.0` を加算するだけのため）。
-消えるのは位置間の直列依存だけです。</p>
-</blockquote>
+記録し、逐次パスは丸ごとスキップされ、畳み込んだ表も作りません – 判定は
+<code>bias + static[i] &gt;= 0</code> に帰着し、タグの簿記も行われません。出力は
+どちらの経路でも同一です（スキップされるロードはそれぞれ <code>0.0</code> を加算
+するだけのため）。消えるのは位置間の直列依存だけです。</p>
 </li>
 </ol>
 <p>バイアスはキャッシュされたフィールド（<code>-sum(model) / 2.0</code>、重みを変更する
@@ -276,10 +286,12 @@ scatter-add する</li>
 1 テーブルに統合され、ファミリー全体が probe 1 回で済みます。<code>WC1..4</code> も
 同様に「文字 → <code>[スロット][文字種 ID]</code>」の行テーブル 1 つに統合されます
 （文字ごとに probe 1 回、文字種次元は直接インデックス）</li>
-<li><strong>タグ/文字種のみのテンプレートの密配列</strong>: 29 個それぞれが mixed-radix 積の
-厳密サイズ（タグスロットは 3、文字種スロットは 7–10。日本語で合計約 74KB）の
-直接インデックステーブルを持ちます。<code>UC</code>/<code>BC</code>/<code>TC</code> のテーブルには、静的パス用の
-マージ済み scatter ベクトルビューが追加で導出されます</li>
+<li><strong>タグ/文字種のみのテンプレートの密配列</strong>: コンパイルの途中で、29 個それぞれが
+mixed-radix 積の厳密サイズ（タグスロットは 3、文字種スロットは 7–10）の
+直接インデックステーブルを持ちます。タグに依存しない 13 個（<code>UC</code>/<code>BC</code>/<code>TC</code>）は
+静的パス用のマージ済み scatter ベクトルになり、タグに依存する 16 個は上の
+逐次パス用の 4 つの表に畳み込まれます（日本語で約 190KB、文字種が 10 個の
+韓国語で約 470KB）。テンプレートごとの表は、これらを作った後に捨てます</li>
 </ul>
 <p>セグメンタの言語では生成し得ないモデル特徴量（例: 日本語セグメンタにおける
 韓国語の文字種コード）はすべてのテーブルから除外されます。それらはスコアリング時に
@@ -320,10 +332,12 @@ leftmost-longest で解決します。</li>
 <a href="../litsea/segmenter.html#with_two_stage_learner"><code>with_two_stage_learner</code></a>
 で構築された Segmenter を必要とします（issue #147）。上記の通常の
 <code>segment()</code> の境界検出経路で分割し、その結果得られた各単語を
-<code>packed_two_stage::PackedTwoStageModel::tag_words</code> でタグ付けします –
+<code>packed_two_stage::PackedTwoStageModel::tag_into</code> でタグ付けします –
 候補タグ語彙表の参照に加え、曖昧な既知単語にはマスク付き argmax、未知語には
-全クラス argmax のフォールバックを使用します。したがって POS レイヤーが
-文字単位の採点を追加することは一切ありません。このパイプラインの詳細と
+全クラス argmax のフォールバックを使用します。タガーは、境界検出経路が
+<code>SegmentBuffer</code> に残した文字のコード・文字種 ID・バイト位置を読み、単語ごとに
+作り直しません（issue #318）。POS レイヤーが文字単位の採点を追加することは
+一切ありません。このパイプラインの詳細と
 コストモデルについては、<a href="two-stage-tagging.html">二段構成タグ付け</a>を
 参照してください。ユーザー辞書にタグ付きの単語がある場合（issue #264）、
 表層がタグ付きの辞書語と一致する単語には、語彙表やタガーのタグの代わりに
@@ -350,7 +364,7 @@ leftmost-longest で解決します。</li>
 <ul>
 <li>各文字位置を 1 回ずつ訪問: O(n)</li>
 <li>各位置での特徴量の参照: O(1)（固定数のテンプレートを、マージ済みテーブルの probe と配列の直接ロードで採点する。テンプレートごとのキーや文字列は構築しない）</li>
-<li>各位置での予測: O(f)、f はアクティブな特徴量の数（約 38-42。タグ非依存のモデルでは 16 個少ない）。ただしファミリー単位でマージされており、静的パスは 1 文字あたり probe 約 2 回（<code>UW</code>, <code>BW</code>）+ 数回のベクトル直接ロード、逐次パスは 16 回の密配列直接ロードで、タグ非依存のモデル（同梱の <code>korean.model</code> と <code>english.model</code>）では逐次パスごと省かれます</li>
+<li>各位置での予測: O(f)、f はアクティブな特徴量の数（約 38-42。タグ非依存のモデルでは 16 個少ない）。ただしファミリー単位でマージされており、静的パスは 1 文字あたり probe 約 2 回（<code>UW</code>, <code>BW</code>）+ 数回のベクトル直接ロード、逐次パスは畳み込んだ表からの直接ロード 4 回で、タグ非依存のモデル（同梱の <code>korean.model</code> と <code>english.model</code>）では逐次パスごと省かれます</li>
 <li>合計: O(n * f)、実質的に O(n)</li>
 <li>アロケーションの特性: packed コンテキストは入力のスライスを保持せず、再利用可能な <code>SegmentBuffer</code> 内のフラットな <code>u32</code>/<code>u8</code> 配列と文字ごとのバイトオフセットだけを保持する。バイアスはキャッシュされ、ホットループ内では文字列を一切構築しない（packed テーブル自体はモデルロードごとに 1 回、ホットパス外でコンパイルされる）</li>
 </ul>

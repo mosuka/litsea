@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-20f94865.js";
+            window.path_to_searchindex_js = "searchindex-fac108a5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-1d4dde61.js"></script>
@@ -473,7 +473,7 @@ fn main() -&gt; litsea::Result&lt;()&gt; {
 <ul>
 <li><code>FromStr</code> を実装（<code>"japanese"</code>・<code>"ja"</code>・<code>"chinese"</code>・<code>"zh"</code>・<code>"korean"</code>・<code>"ko"</code>・<code>"english"</code>・<code>"en"</code> をパース）</li>
 <li><code>Display</code> を実装（小文字名を出力）</li>
-<li><code>char_type(c: char) -&gt; &amp;'static str</code> – 非公開の <code>char_type_id()</code> が返す数値の type id に対するテーブル参照として文字を分類します。<code>char_type_id()</code> は言語別関数（<code>japanese_char_type_id</code> など）にディスパッチし、各関数は文字範囲に対する直接の <code>match</code> として実装されています（アロケーションなし・正規表現不使用）。言語別関数は、共通の <code>"P"</code>/<code>"A"</code>/<code>"N"</code> クラス用の <code>punct_latin_digit()</code> ヘルパーを共有します。</li>
+<li><code>char_type(c: char) -&gt; &amp;'static str</code> – 非公開の <code>char_type_id()</code> が返す数値の type id に対するテーブル参照として文字を分類します。<code>char_type_id()</code> は、U+FFFF 以下の文字では言語ごとの 64 KiB の表を読み、それ以外では言語別関数（<code>japanese_char_type_id</code> など）にディスパッチします。各関数は文字範囲に対する <code>match</code> として実装されています（正規表現不使用）。表は、その言語の最初の参照のときに同じ関数から作ります。言語別関数は、共通の <code>"P"</code>/<code>"A"</code>/<code>"N"</code> クラス用の <code>punct_latin_digit()</code> ヘルパーを共有します。</li>
 </ul>
 </li>
 </ul>
@@ -607,9 +607,9 @@ fn main() -&gt; litsea::Result&lt;()&gt; {
 <li>CLI の <code>litsea evaluate</code> サブコマンドを支える</li>
 </ul>
 <h3 id="packed_modelrs--特徴テンプレートと-packed-adaboost-テーブル非公開"><a class="header" href="#packed_modelrs--特徴テンプレートと-packed-adaboost-テーブル非公開"><code>packed_model.rs</code> – 特徴テンプレートと packed AdaBoost テーブル（非公開）</a></h3>
-<p>宣言的な特徴テンプレートテーブル（<code>TEMPLATES</code>。全特徴量コンシューマの単一の真実の源）、モデルの特徴量文字列を packed 整数キーへ変換するロード時パーサ、そして <code>segment()</code> の 2 パススコアラーが読むマージ/密テーブルへ AdaBoost の重みをコンパイルした <code>PackedModel</code> を保持する内部モジュールです。公開APIには含まれません。</p>
+<p>宣言的な特徴テンプレートテーブル（<code>TEMPLATES</code>。全特徴量コンシューマの単一の真実の源）、モデルの特徴量文字列を packed 整数キーへ変換するロード時パーサ、そして <code>segment()</code> の 2 パススコアラーが読むマージ/直接インデックステーブルへ AdaBoost の重みをコンパイルした <code>PackedModel</code>（タグ依存のテンプレートは逐次パス用の 4 つの表に畳み込む）を保持する内部モジュールです。公開APIには含まれません。</p>
 <h3 id="packed_two_stagers--packed-二段構成タグ付けテーブル非公開"><a class="header" href="#packed_two_stagers--packed-二段構成タグ付けテーブル非公開"><code>packed_two_stage.rs</code> – packed 二段構成タグ付けテーブル（非公開）</a></h3>
-<p><code>TwoStageLearner</code> の stage-2 タガーと語彙表を、<code>segment_with_pos()</code> が読む密/疎スコアリングテーブルへコンパイルする内部モジュールです。<code>packed_model.rs</code> が AdaBoost 学習器に対して行っていることの二段構成版に相当します: 語彙表とドミナンススキップ対象タグをカバーするサーフェスマップ、<code>word_features.rs</code> 由来の文字を含む単語特徴テンプレート用のクラス別スパース行、文字種・単語長テンプレート用の密テーブル、から構成されます。公開APIには含まれません。</p>
+<p><code>TwoStageLearner</code> の stage-2 タガーと語彙表を、<code>segment_with_pos()</code> が読む密なスコアリングテーブルへコンパイルする内部モジュールです。<code>packed_model.rs</code> が AdaBoost 学習器に対して行っていることの二段構成版に相当します: 語彙表とドミナンススキップ対象タグをカバーするサーフェスマップ（3 文字以下の表層は文字のコードを詰めたキーで引く）、表層の重みと <code>word_features.rs</code> 由来の文字を含む単語特徴テンプレート用の、1 つの領域に並べたクラス別の密な行、文字種・単語長テンプレート用の密テーブル、から構成されます。タガーは、境界検出のパスが埋めた <code>SegmentBuffer</code> から文の文字と文字種を読みます。公開APIには含まれません。</p>
 <h3 id="word_featuresrs--stage-2-単語特徴テンプレート非公開"><a class="header" href="#word_featuresrs--stage-2-単語特徴テンプレート非公開"><code>word_features.rs</code> – stage-2 単語特徴テンプレート（非公開）</a></h3>
 <p>二段構成タガーの stage-2 が使う単語レベルの特徴テンプレート（表層、単語長、先頭/末尾文字とその文字種、文脈文字/文字種/バイグラムなど）を定義する内部モジュールです。テンプレート集合の単一の真実の源であり、学習用の extractor（<code>extract_two_stage</code> 経由）が <code>write_word_features</code> で特徴量文字列を書き出し、<code>packed_two_stage.rs</code> が <code>parse_word_feature</code> で同じ文字列を整数キーへ逆変換します。両者はラウンドトリップテストで整合性が固定されています。公開APIには含まれません。</p>
 <h3 id="model_iors--モデル読み込みio"><a class="header" href="#model_iors--モデル読み込みio"><code>model_io.rs</code> – モデル読み込みI/O</a></h3>
@@ -1020,6 +1020,7 @@ Tags:    U    U    U    U    ?    ?   ...  ?
 <h2 id="仕組み-1"><a class="header" href="#仕組み-1">仕組み</a></h2>
 <p><code>Language::char_type(c: char) -&gt; &amp;'static str</code> は、Unicode 文字範囲に対する <code>match</code> 式で文字を直接分類します（正規表現・アロケーションなし）。matchアームは上から順に評価され、<strong>最初にマッチしたアーム</strong>が種別コードを決定します。どのアームにもマッチしない場合、その文字は <code>"O"</code>（Other）に分類されます。</p>
 <p>言語ごとに数値の type id を返す分類関数（<code>japanese_char_type_id</code>・<code>chinese_char_type_id</code>・<code>korean_char_type_id</code>・<code>english_char_type_id</code>）があり、<code>char_type</code> は返された id に対するテーブル参照であるため、文字列コードと数値 id は構造上ずれることがありません。全言語で共通のクラス <code>"P"</code>（句読点）・<code>"A"</code>（ラテン文字）・<code>"N"</code>（数字）は、言語固有クラスの後に評価される共有ヘルパー <code>punct_latin_digit()</code> にまとめられています。単純な範囲を超えるロジックはアーム本体内の追加コードで表現します（例: 韓国語のハングル音節構造に対するコードポイント判定）。</p>
+<p>実行時には、基本多言語面（BMP、U+0000〜U+FFFF）の文字を呼び出しのたびに <code>match</code> で分類しません。言語ごとに BMP の type id を並べた 64 KiB の表を持ち、その言語の最初の参照のときに分類関数から作ります。U+FFFF を超える文字は分類関数で直接分類します（issue #318）。表は分類関数が返す値をそのまま持つので、どちらの経路でも type id は同じです。</p>
 <h2 id="日本語の文字種"><a class="header" href="#日本語の文字種">日本語の文字種</a></h2>
 <div class="table-wrapper">
 <table>
@@ -1197,20 +1198,30 @@ scatter-add する</li>
 </li>
 <li>
 <p><strong>逐次パス</strong> – 各位置 <em>i</em> で、バイアス + 前計算済み静的スコアから始め、
-タグ依存の 16 個の重み（<code>UP*</code>, <code>BP*</code>, <code>UQ*</code>, <code>BQ*</code>, <code>TQ*</code> – すべて
-直接インデックスの密配列ロード、ハッシュ計算なし）を加算して判定する:
-<code>score &gt;= 0</code> なら新しい単語の開始、そうでなければ継続。判定結果は tags
-配列にプッシュされ、後続位置の検索に影響する。</p>
-<pre><code class="language-text">score = bias + static[i] + sum(dense[タグ依存テンプレート][mixed-radix index])
+タグ依存の 16 個のテンプレート（<code>UP*</code>, <code>BP*</code>, <code>UQ*</code>, <code>BQ*</code>, <code>TQ*</code>）の
+重みを加算して判定する: <code>score &gt;= 0</code> なら新しい単語の開始、そうでなければ
+継続。判定結果は tags 配列にプッシュされ、後続位置の検索に影響する。</p>
+<p>16 個のテンプレートが読むのは、直前 3 つのタグ <code>p1..p3</code> と、位置
+<code>i-3..i</code> の文字種 <code>c1..c4</code> だけです。そのため、モデルのロード時に
+これらの表を 4 つに畳み込みます（issue #318）: <code>UP*</code>/<code>BP*</code> を
+<code>(p1, p2, p3)</code> ごとに、<code>UQ1</code> を <code>(p1, c1)</code> ごとに、<code>p2</code> または <code>p3</code> を
+読むテンプレートを <code>(p2, c1..c4)</code> ごと・<code>(p3, c1..c4)</code> ごとに 1 つずつ。
+各位置で読むのは、直接インデックスの配列ロード 4 回で、ハッシュ計算は
+ありません。直前の位置で決めたタグ <code>p3</code> の項は最後に加算します。</p>
+<pre><code class="language-text">score = bias + static[i] + fold_p1[p1, c1] + fold_p2[p2, c1..c4]
+      + fold_tags[p1, p2, p3] + fold_p3[p3, c1..c4]
 </code></pre>
+<p>畳み込んだ表の各要素は、対応するテンプレートの重みの和です。そのため、
+f64 の加算の順序は 16 個の重みを 1 つずつ足す場合と異なります。分割
+結果は、差分テストで文字列キーの参照実装と一致することを固定して
+います。</p>
 <p><strong>pointwise 高速パス</strong>（issue #183）: モデルにタグ依存特徴が 1 つも
 無い場合（<code>litsea extract --tag-free</code> で学習した場合。同梱の
 <code>korean.model</code>/<code>english.model</code> がこれに該当）、コンパイル済みモデルがロード時にこれを
-記録し、逐次パスは丸ごとスキップされます – 判定は `bias + static[i]</p>
-<blockquote>
-<p>= 0<code>に帰着し、タグの簿記も行われません。出力はどちらの経路でも同一 です（スキップされるロードはそれぞれ</code>0.0` を加算するだけのため）。
-消えるのは位置間の直列依存だけです。</p>
-</blockquote>
+記録し、逐次パスは丸ごとスキップされ、畳み込んだ表も作りません – 判定は
+<code>bias + static[i] &gt;= 0</code> に帰着し、タグの簿記も行われません。出力は
+どちらの経路でも同一です（スキップされるロードはそれぞれ <code>0.0</code> を加算
+するだけのため）。消えるのは位置間の直列依存だけです。</p>
 </li>
 </ol>
 <p>バイアスはキャッシュされたフィールド（<code>-sum(model) / 2.0</code>、重みを変更する
@@ -1235,10 +1246,12 @@ scatter-add する</li>
 1 テーブルに統合され、ファミリー全体が probe 1 回で済みます。<code>WC1..4</code> も
 同様に「文字 → <code>[スロット][文字種 ID]</code>」の行テーブル 1 つに統合されます
 （文字ごとに probe 1 回、文字種次元は直接インデックス）</li>
-<li><strong>タグ/文字種のみのテンプレートの密配列</strong>: 29 個それぞれが mixed-radix 積の
-厳密サイズ（タグスロットは 3、文字種スロットは 7–10。日本語で合計約 74KB）の
-直接インデックステーブルを持ちます。<code>UC</code>/<code>BC</code>/<code>TC</code> のテーブルには、静的パス用の
-マージ済み scatter ベクトルビューが追加で導出されます</li>
+<li><strong>タグ/文字種のみのテンプレートの密配列</strong>: コンパイルの途中で、29 個それぞれが
+mixed-radix 積の厳密サイズ（タグスロットは 3、文字種スロットは 7–10）の
+直接インデックステーブルを持ちます。タグに依存しない 13 個（<code>UC</code>/<code>BC</code>/<code>TC</code>）は
+静的パス用のマージ済み scatter ベクトルになり、タグに依存する 16 個は上の
+逐次パス用の 4 つの表に畳み込まれます（日本語で約 190KB、文字種が 10 個の
+韓国語で約 470KB）。テンプレートごとの表は、これらを作った後に捨てます</li>
 </ul>
 <p>セグメンタの言語では生成し得ないモデル特徴量（例: 日本語セグメンタにおける
 韓国語の文字種コード）はすべてのテーブルから除外されます。それらはスコアリング時に
@@ -1279,10 +1292,12 @@ leftmost-longest で解決します。</li>
 <a href="#with_two_stage_learner"><code>with_two_stage_learner</code></a>
 で構築された Segmenter を必要とします（issue #147）。上記の通常の
 <code>segment()</code> の境界検出経路で分割し、その結果得られた各単語を
-<code>packed_two_stage::PackedTwoStageModel::tag_words</code> でタグ付けします –
+<code>packed_two_stage::PackedTwoStageModel::tag_into</code> でタグ付けします –
 候補タグ語彙表の参照に加え、曖昧な既知単語にはマスク付き argmax、未知語には
-全クラス argmax のフォールバックを使用します。したがって POS レイヤーが
-文字単位の採点を追加することは一切ありません。このパイプラインの詳細と
+全クラス argmax のフォールバックを使用します。タガーは、境界検出経路が
+<code>SegmentBuffer</code> に残した文字のコード・文字種 ID・バイト位置を読み、単語ごとに
+作り直しません（issue #318）。POS レイヤーが文字単位の採点を追加することは
+一切ありません。このパイプラインの詳細と
 コストモデルについては、<a href="#二段構成タグ付け">二段構成タグ付け</a>を
 参照してください。ユーザー辞書にタグ付きの単語がある場合（issue #264）、
 表層がタグ付きの辞書語と一致する単語には、語彙表やタガーのタグの代わりに
@@ -1309,7 +1324,7 @@ leftmost-longest で解決します。</li>
 <ul>
 <li>各文字位置を 1 回ずつ訪問: O(n)</li>
 <li>各位置での特徴量の参照: O(1)（固定数のテンプレートを、マージ済みテーブルの probe と配列の直接ロードで採点する。テンプレートごとのキーや文字列は構築しない）</li>
-<li>各位置での予測: O(f)、f はアクティブな特徴量の数（約 38-42。タグ非依存のモデルでは 16 個少ない）。ただしファミリー単位でマージされており、静的パスは 1 文字あたり probe 約 2 回（<code>UW</code>, <code>BW</code>）+ 数回のベクトル直接ロード、逐次パスは 16 回の密配列直接ロードで、タグ非依存のモデル（同梱の <code>korean.model</code> と <code>english.model</code>）では逐次パスごと省かれます</li>
+<li>各位置での予測: O(f)、f はアクティブな特徴量の数（約 38-42。タグ非依存のモデルでは 16 個少ない）。ただしファミリー単位でマージされており、静的パスは 1 文字あたり probe 約 2 回（<code>UW</code>, <code>BW</code>）+ 数回のベクトル直接ロード、逐次パスは畳み込んだ表からの直接ロード 4 回で、タグ非依存のモデル（同梱の <code>korean.model</code> と <code>english.model</code>）では逐次パスごと省かれます</li>
 <li>合計: O(n * f)、実質的に O(n)</li>
 <li>アロケーションの特性: packed コンテキストは入力のスライスを保持せず、再利用可能な <code>SegmentBuffer</code> 内のフラットな <code>u32</code>/<code>u8</code> 配列と文字ごとのバイトオフセットだけを保持する。バイアスはキャッシュされ、ホットループ内では文字列を一切構築しない（packed テーブル自体はモデルロードごとに 1 回、ホットパス外でコンパイルされる）</li>
 </ul>
@@ -1366,7 +1381,8 @@ dev split でのスイープにより 20 エポックを選んでいます
 <h2 id="実測の品質とスループット"><a class="header" href="#実測の品質とスループット">実測の品質とスループット</a></h2>
 <p>held-out の数値は UD GSD/EWT test split に対する <code>litsea evaluate --pos</code>
 （<a href="#事前学習済みモデル">事前学習済みモデル</a>を参照）です。スループットは
-本プロジェクトの開発機での <code>cargo bench -- external_corpus</code> で、
+本プロジェクトの開発機（AMD Ryzen AI Max+ 395、1 コアに固定。issue #318 で
+測り直し）での <code>cargo bench -- external_corpus</code> で、
 専用のアイドルハードウェアではありません。実行間の振れ幅は無視できない
 大きさです – 方法論とその限界については
 <a href="#ベンチマーク">ベンチマーク</a>を参照してください。</p>
@@ -1376,10 +1392,10 @@ dev split でのスイープにより 20 エポックを選んでいます
 <tr><th>言語</th><th>Word F1</th><th>Tagged F1</th><th>スループット</th></tr>
 </thead>
 <tbody>
-<tr><td>日本語</td><td>96.78%</td><td>92.95%</td><td>4.38M chars/s</td></tr>
-<tr><td>中国語</td><td>90.82%</td><td>82.29%</td><td>3.38M chars/s</td></tr>
-<tr><td>韓国語</td><td>99.88%</td><td>93.95%</td><td>4.21M chars/s</td></tr>
-<tr><td>英語</td><td>98.30%</td><td>90.55%</td><td>7.32M chars/s</td></tr>
+<tr><td>日本語</td><td>96.78%</td><td>92.95%</td><td>12.13M chars/s</td></tr>
+<tr><td>中国語</td><td>90.82%</td><td>82.29%</td><td>9.94M chars/s</td></tr>
+<tr><td>韓国語</td><td>99.88%</td><td>93.95%</td><td>11.27M chars/s</td></tr>
+<tr><td>英語</td><td>98.30%</td><td>90.55%</td><td>19.58M chars/s</td></tr>
 </tbody>
 </table>
 </div>
@@ -1804,7 +1820,7 @@ AdaBoost のスカラー重みへ畳み込み、剪定なし（4,794 特徴量�
 </ul>
 <blockquote>
 <p><strong>このモデルは <code>english.model</code> と同じ空白保持コーパスで学習しています</strong>（issue #198）。そのため単語 F1（98.30%）は <code>english.model</code> の 98.31% とほぼ一致します – 二段構成の stage-1 分類器は、専用の分割モデルと同等に英語の語境界を見つけられるようになりました。</p>
-<p>ただし最初からそうだったわけではないため、古い数値と比較する場合はこの経緯を知っておくと役立ちます。二段構成パイプラインは当初、<code>word/POS</code> コーパスを空白なしで連結したもので学習しており、英語のテキストが実際に含んでいるスペースを捨てていました。そのモデルは同じ空白非保持プロトコルで 70.33%、実際のスペース付き入力では 77.55% でした – 例えば <code>a test</code> を1つのトークンに結合してしまう、といった具合です。学習コーパスを切り替えたことで<strong>単語 F1 で +20.8 ポイント、タグ付き単語 F1 で +20.7 ポイント</strong>を獲得し、タグ付けも約 3.6 倍高速になりました（2.05M → 7.32M chars/s）。</p>
+<p>ただし最初からそうだったわけではないため、古い数値と比較する場合はこの経緯を知っておくと役立ちます。二段構成パイプラインは当初、<code>word/POS</code> コーパスを空白なしで連結したもので学習しており、英語のテキストが実際に含んでいるスペースを捨てていました。そのモデルは同じ空白非保持プロトコルで 70.33%、実際のスペース付き入力では 77.55% でした – 例えば <code>a test</code> を1つのトークンに結合してしまう、といった具合です。学習コーパスを切り替えたことで<strong>単語 F1 で +20.8 ポイント、タグ付き単語 F1 で +20.7 ポイント</strong>を獲得し、タグ付けも約 3.6 倍高速になりました（当時の測定で 2.05M → 7.32M chars/s）。</p>
 <p>空白なしコーパスは、学習と推論の不一致を 2 つ同時に引き起こしていました。まず stage-1 は、英語のほぼすべての語境界を示すスペースを一度も目にしていませんでした。stage-2 のコンテキスト特徴量（<code>L*</code>/<code>R*</code>/<code>cl*</code>/<code>cr*</code>）も同様です: 推論時には単語の隣は通常スペースですが、空白なし学習では次の単語の文字でした。現在はどちらも <code>segment --pos</code> が計算するものと一致します。</p>
 <p>スペースは独立したトークンとして再出力され、<code>X</code> としてタグ付けされます – コーパスが空白文字に候補1つだけの語彙表エントリを与えるため、packed モデルは分類器で推測するのではなく固定タグのパスを通ります（#198 以前のモデルは、同じ文の中の異なるスペースに対して <code>PUNCT</code>/<code>PART</code>/<code>AUX</code> を返していました）。<code>litsea/tests/golden.rs</code> の golden テストがこの挙動を固定しています。</p>
 </blockquote>
@@ -1883,7 +1899,7 @@ Language::Thai =&gt; write!(f, "thai"),
 <li><strong>種別テーブルは最低 7 個のコードが必要です。</strong> 共有テストコンテキスト（<code>packed_model.rs</code> の <code>ctx_for</code>）が <code>codes.len() &gt;= 7</code> をアサートしており、英語の 7 コードのテーブルが現状の最小値です。上限は固定されていませんが、密な特徴量テーブル（<code>BC</code>/<code>UC</code>/<code>TC</code>/<code>BQ</code>/<code>TQ</code>）はおおよそ <code>type_count^2</code> から <code>type_count^3</code> に比例して大きくなるため、テーブルを大きくしすぎると分類の粒度と引き換えにモデルサイズとロード時間が増加します</li>
 </ul>
 <h2 id="手順4-種別コードテーブルと分類関数を登録"><a class="header" href="#手順4-種別コードテーブルと分類関数を登録">手順4: 種別コードテーブルと分類関数を登録</a></h2>
-<p>言語の順序付きコードテーブルを <code>Language::type_codes()</code> に（インデックス = 種別 ID、共通コードが先頭）、ディスパッチアームを <code>Language::char_type_id()</code> に追加します。<code>char_type()</code> 自体はこの 2 つから導出されるため、文字列コードと数値 ID が乖離することはありません。</p>
+<p>言語の順序付きコードテーブルを <code>Language::type_codes()</code> に（インデックス = 種別 ID、共通コードが先頭）、ディスパッチアームを <code>Language::char_type_id_by_range()</code> に、その言語の BMP の表の枠を <code>bmp_type_table()</code> に追加します。<code>Language::char_type_id()</code> は、U+FFFF 以下の文字ではこの表（最初の参照のときに <code>char_type_id_by_range()</code> から作る）を読み、それより上では <code>char_type_id_by_range()</code> を呼びます。<code>char_type()</code> は <code>char_type_id()</code> と <code>type_codes()</code> から導出されるため、文字列コードと数値 ID が乖離することはありません。</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>pub(crate) fn type_codes(self) -&gt; &amp;'static [&amp;'static str] {
@@ -1893,11 +1909,20 @@ Language::Thai =&gt; write!(f, "thai"),
     }
 }
 
-pub(crate) fn char_type_id(self, c: char) -&gt; u8 {
+fn char_type_id_by_range(self, c: char) -&gt; u8 {
     match self {
         // ...
         Language::Thai =&gt; thai_char_type_id(c),    // ← new
     }
+}
+
+fn bmp_type_table(language: Language) -&gt; &amp;'static [u8; BMP_LEN] {
+    static TABLES: [OnceLock&lt;Box&lt;[u8; BMP_LEN]&gt;&gt;; 5] = [const { OnceLock::new() }; 5]; // ← 1 つ増やす
+    let slot = match language {
+        // ...
+        Language::Thai =&gt; 4,    // ← new
+    };
+    // ...
 }
 <span class="boring">}</span></code></pre>
 <h2 id="手順5-wc特徴量の有無を決定"><a class="header" href="#手順5-wc特徴量の有無を決定">手順5: WC特徴量の有無を決定</a></h2>
@@ -2284,6 +2309,31 @@ let segmenter = Segmenter::with_two_stage_learner(Language::Japanese, learner);
 let tokens = segmenter.segment_with_pos("これはテストです。")?;
 // [("これ", Upos::PRON), ("は", Upos::ADP), ("テスト", Upos::NOUN),
 //  ("です", Upos::AUX), ("。", Upos::PUNCT)]
+<span class="boring">}</span></code></pre>
+<p><code>segment_with_pos</code> は、<code>segment</code> が <code>segment_into</code> を包むのと同じく、呼び出しごとに新しいバッファで下の <code>segment_with_pos_into</code> を呼ぶ薄い包みです。</p>
+<h3 id="segment_with_pos_into"><a class="header" href="#segment_with_pos_into"><code>segment_with_pos_into</code></a></h3>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub fn segment_with_pos_into&lt;'b&gt;(
+    &amp;self,
+    sentence: &amp;str,
+    buf: &amp;'b mut SegmentBuffer,
+) -&gt; Result&lt;(&amp;'b [(usize, usize)], &amp;'b [Upos])&gt;
+<span class="boring">}</span></code></pre>
+<p><code>segment_with_pos</code> のアロケーションフリー版です（issue #318）。<code>segment_into</code> が <code>segment</code> に対してそうであるのと同じ関係です。<code>segment_into</code> と同じトークンのバイト範囲（出現順に並び、文を過不足なく敷き詰める）と、範囲ごとに 1 つのタグを、どちらもバッファから借用して返します。タグは、ユーザー辞書のタグも含めて <code>segment_with_pos</code> と同じです。タグ付けは、境界分類器がバッファに残した文字と文字種を読み、所有された単語から作り直しません。1 つのバッファをバッチ処理で使い回すと、定常状態ではタグ付けも一切アロケートしなくなります。<code>litsea segment --pos</code> コマンドは、スレッドごとに 1 つのバッファでこれを使います。</p>
+<p><strong>エラー</strong>: <code>segment_with_pos</code> と同じく、二段構成学習器が設定されておらず、文が空でない場合は <code>LitseaError::PosLearnerNotSet</code> を返します。空の文には、空のスライス 2 つを持つ <code>Ok</code> を返します。</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use litsea::segmenter::{SegmentBuffer, Segmenter};
+
+let mut buf = SegmentBuffer::new();
+for line in lines {
+    let (ranges, tags) = segmenter.segment_with_pos_into(line, &amp;mut buf)?;
+    for (&amp;(start, end), tag) in ranges.iter().zip(tags) {
+        let token: &amp;str = &amp;line[start..end];
+        // トークンとタグをアロケーションなしで書き出し・検査
+    }
+}
 <span class="boring">}</span></code></pre>
 <h3 id="add_corpus_with_pos_writer"><a class="header" href="#add_corpus_with_pos_writer"><code>add_corpus_with_pos_writer</code></a></h3>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
@@ -3401,7 +3451,7 @@ assert!("french".parse::&lt;Language&gt;().is_err());
 </span>pub fn char_type(&amp;self, c: char) -&gt; &amp;'static str
 <span class="boring">}</span></code></pre>
 <p>文字をその言語固有の文字種コードに分類します。どのクラスにも属さない文字には <code>"O"</code>（その他）を返します。</p>
-<p>分類は文字範囲に対する直接の <code>match</code> で行われます – アロケーション不要、O(1) で、正規表現は使用しません。</p>
+<p>分類は文字範囲に対する <code>match</code> で定義され、正規表現は使用しません。U+FFFF 以下の文字は、言語ごとに 64 KiB の表（その言語の最初の参照のときに <code>match</code> から作る）で引き、U+FFFF を超える文字は <code>match</code> で直接分類します。どちらも O(1) で、表を作った後はアロケーションしません。</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>use litsea::language::Language;
@@ -5996,7 +6046,7 @@ learner.load_model("https://example.com/models/japanese.model").await?;
 <tr><td><code>segment_short/adaboost/{japanese,chinese,korean,english}</code></td><td>短い文の分割（AdaBoost）</td></tr>
 <tr><td><code>segment_long_japanese/adaboost</code></td><td>坊っちゃん全文の処理（約 314 KB）</td></tr>
 <tr><td><code>external_corpus/*</code></td><td>tokenizer-speed-bench と同一のコーパススループット計測（後述）</td></tr>
-<tr><td><code>segment_into/*</code></td><td><code>external_corpus</code> と同じコーパスでの <code>segment()</code> とバッファ再利用の <code>segment_into()</code> の比較（後述）</td></tr>
+<tr><td><code>segment_into/*</code></td><td><code>external_corpus</code> と同じコーパスでの <code>segment()</code> とバッファ再利用の <code>segment_into()</code>、<code>segment_with_pos()</code> と <code>segment_with_pos_into()</code> の比較（後述）</td></tr>
 <tr><td><code>char_type_hiragana</code></td><td>文字種分類</td></tr>
 <tr><td><code>add_corpus</code></td><td>学習用コーパスの取り込み</td></tr>
 <tr><td><code>predict_adaboost</code></td><td>単一の AdaBoost 予測</td></tr>
@@ -6067,12 +6117,15 @@ chars/sec 表示）でペア比較します:</p>
 <tbody>
 <tr><td><code>japanese-strings</code> / <code>korean-strings</code> / <code>chinese-strings</code> / <code>english-strings</code></td><td><code>segment()</code>（トークンごとに <code>String</code> 1 つ、呼び出しごとに新規スクラッチ）</td></tr>
 <tr><td><code>japanese-ranges</code> / <code>korean-ranges</code> / <code>chinese-ranges</code> / <code>english-ranges</code></td><td>1 つの <code>SegmentBuffer</code> を再利用する <code>segment_into()</code></td></tr>
+<tr><td><code>japanese-two-stage-strings</code> / <code>korean-two-stage-strings</code> / <code>chinese-two-stage-strings</code> / <code>english-two-stage-strings</code></td><td>その言語の <code>*_pos.model</code> での <code>segment_with_pos()</code></td></tr>
+<tr><td><code>japanese-two-stage-ranges</code> / <code>korean-two-stage-ranges</code> / <code>chinese-two-stage-ranges</code> / <code>english-two-stage-ranges</code></td><td>1 つの <code>SegmentBuffer</code> を再利用する <code>segment_with_pos_into()</code>（issue #318）</td></tr>
 </tbody>
 </table>
 </div>
 <p>同一 run 内で同じ言語の 2 つの ID を比較してください: その差が、バッファ
 再利用 API が取り除く呼び出しごとのアロケーションコストです。採点処理は
-同一です（<code>segment()</code> は <code>segment_into()</code> のラッパー）。</p>
+同一です（<code>segment()</code> は <code>segment_into()</code> の、<code>segment_with_pos()</code> は
+<code>segment_with_pos_into()</code> のラッパー）。</p>
 <pre><code class="language-sh">cargo bench -- segment_into
 </code></pre>
 <h3 id="エンジンの数値と-cli-の数値"><a class="header" href="#エンジンの数値と-cli-の数値">エンジンの数値と CLI の数値</a></h3>
@@ -6110,7 +6163,7 @@ chars/sec は CLI のスレッドスケーリングについて何も語りま�
 <p>パフォーマンスに影響する主な要因:</p>
 <ul>
 <li><strong>分割処理</strong>は入力長に対して線形（O(n)）</li>
-<li><strong>文字種分類</strong>は文字範囲に対する <code>match</code> で直接行われる（数ナノ秒、セットアップコストなし）</li>
+<li><strong>文字種分類</strong>は、U+FFFF 以下の文字では表の参照（言語ごとに 64 KiB の表を、その言語の最初の参照のときに 1 回だけ作る）、それより上の文字では文字範囲に対する <code>match</code> で行われる</li>
 <li>各位置での<strong>予測</strong>は特徴量テンプレートの数に依存し、その数はモデルごとに一定（日本語・中国語は 42 個、韓国語・英語は 38 個。タグなしモデルではタグ依存のパスをスキップするため 16 個少ない。同梱の <code>korean.model</code> と <code>english.model</code> はタグなしなので 22 個）</li>
 <li><strong>モデル読み込み</strong>時間はモデルファイルサイズに比例</li>
 </ul>
@@ -6320,6 +6373,11 @@ issue #183）:</p>
 プロジェクトの開発マシンで<a href="#ベンチマーク">ベンチマーク</a>の
 ペア計測方法論により測定したものなので、持ち越せるのは絶対値ではなく
 比率と考えてください。</p>
+<p>日本語と中国語のスループットの変化は issue #183 のときに測ったものです。
+その後 issue #318 で逐次パスを 4 つの表に畳み込み、同梱の <code>japanese.model</code>
+と <code>chinese.model</code> での <code>segment()</code> は 1.18 倍と 1.30 倍の速さになりました
+（1 コア、<code>external_corpus</code> のコーパス）。そのため、タグなしで再学習して
+得られる速さは今はこれより小さいと考えられますが、測り直してはいません。</p>
 <h2 id="二段構成の品詞推定モデル"><a class="header" href="#二段構成の品詞推定モデル">二段構成の品詞推定モデル</a></h2>
 <p><a href="#二段構成タグ付け">二段構成アーキテクチャ</a>（issue #147）は、
 文字位置ごとに全 UPOS クラスを採点する代わりに、二値の境界分類器で分割し、
@@ -6361,7 +6419,7 @@ issue #183）:</p>
 <tr><td>stage-2 特徴量セット</td><td><code>fast</code></td></tr>
 <tr><td>単語 F1（held-out）</td><td>96.78%</td></tr>
 <tr><td>タグ付き単語 F1（held-out）</td><td>92.95%</td></tr>
-<tr><td>スループット</td><td>4.38M chars/s</td></tr>
+<tr><td>スループット</td><td>12.13M chars/s</td></tr>
 <tr><td>ファイルサイズ</td><td>約 5.7 MB</td></tr>
 </tbody>
 </table>
@@ -6379,7 +6437,7 @@ issue #183）:</p>
 <tr><td>stage-2 特徴量セット</td><td><code>balanced</code></td></tr>
 <tr><td>単語 F1（held-out）</td><td>90.82%</td></tr>
 <tr><td>タグ付き単語 F1（held-out）</td><td>82.29%</td></tr>
-<tr><td>スループット</td><td>3.38M chars/s</td></tr>
+<tr><td>スループット</td><td>9.94M chars/s</td></tr>
 <tr><td>ファイルサイズ</td><td>約 8.3 MB</td></tr>
 </tbody>
 </table>
@@ -6397,7 +6455,7 @@ issue #183）:</p>
 <tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
 <tr><td>単語 F1（held-out）</td><td>99.88%</td></tr>
 <tr><td>タグ付き単語 F1（held-out）</td><td>93.95%</td></tr>
-<tr><td>スループット</td><td>4.21M chars/s</td></tr>
+<tr><td>スループット</td><td>11.27M chars/s</td></tr>
 <tr><td>ファイルサイズ</td><td>約 4.1 MB</td></tr>
 </tbody>
 </table>
@@ -6431,7 +6489,7 @@ stage 2 の全クラスフォールバックを払うことになり、安価な
 <tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
 <tr><td>単語 F1（held-out）</td><td>98.30%</td></tr>
 <tr><td>タグ付き単語 F1（held-out）</td><td>90.55%</td></tr>
-<tr><td>スループット</td><td>7.32M chars/s</td></tr>
+<tr><td>スループット</td><td>19.58M chars/s</td></tr>
 <tr><td>ファイルサイズ</td><td>約 3.1 MB</td></tr>
 </tbody>
 </table>
@@ -6446,7 +6504,7 @@ stage 2 の全クラスフォールバックを払うことになり、安価な
 モデルのスコアは空白非保持プロトコルで <strong>70.33%</strong>、実際のスペース付き
 入力で <strong>77.55%</strong> でした。入力が本来持っている空白どおりに学習すること
 で、<strong>単語 F1 +20.8 ポイント、タグ付き単語 F1 +20.7 ポイント</strong>向上し、
-推論も約 3.6 倍高速になりました（2.05M -&gt; 7.32M chars/s）: 空白が候補
+推論も約 3.6 倍高速になりました（当時の測定で 2.05M -&gt; 7.32M chars/s）: 空白が候補
 1 個の語彙表エントリを持つようになったため、トークンの約 43% が stage 2
 の分類器ではなく packed モデルの固定タグ経路でタグ付けされます。</p>
 <p>この変更は 2 つの異なる学習と推論のミスマッチを同時に解消しました。

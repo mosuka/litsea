@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-5f38afa5.js";
+            window.path_to_searchindex_js = "../searchindex-9a48dced.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-e6a0f222.js"></script>
@@ -185,6 +185,7 @@
 <h2 id="how-it-works"><a class="header" href="#how-it-works">How It Works</a></h2>
 <p><code>Language::char_type(c: char) -&gt; &amp;'static str</code> classifies a character with a direct <code>match</code> expression on Unicode character ranges — no regex, no allocation. Match arms are tried top to bottom, so the <strong>first matching arm</strong> determines the type code. If no arm matches, the character is classified as <code>"O"</code> (Other).</p>
 <p>Each language has its own classification function returning a numeric type id (<code>japanese_char_type_id</code>, <code>chinese_char_type_id</code>, <code>korean_char_type_id</code>, <code>english_char_type_id</code>); <code>char_type</code> is a table lookup over the returned id, so string codes and numeric ids stay consistent by construction. The classes shared by all languages — <code>"P"</code> (punctuation), <code>"A"</code> (Latin), <code>"N"</code> (digits) — live in a common <code>punct_latin_digit()</code> helper that is checked after the language-specific classes. Logic beyond plain ranges is expressed with extra code inside an arm body (e.g., Korean’s codepoint test for Hangul syllable structure).</p>
+<p>At run time, characters of the Basic Multilingual Plane (U+0000–U+FFFF) are not classified through the <code>match</code> on every call: each language has a 64 KiB table of type ids for the BMP, built from its classification function on the language’s first lookup, and characters above U+FFFF go through the function directly (issue #318). The table holds what the function returns, so the type ids are the same either way.</p>
 <h2 id="japanese-character-types"><a class="header" href="#japanese-character-types">Japanese Character Types</a></h2>
 <div class="table-wrapper">
 <table>

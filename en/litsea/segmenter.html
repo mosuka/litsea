@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-5f38afa5.js";
+            window.path_to_searchindex_js = "../searchindex-9a48dced.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-e6a0f222.js"></script>
@@ -409,6 +409,42 @@ let segmenter = Segmenter::with_two_stage_learner(Language::Japanese, learner);
 let tokens = segmenter.segment_with_pos("これはテストです。")?;
 // [("これ", Upos::PRON), ("は", Upos::ADP), ("テスト", Upos::NOUN),
 //  ("です", Upos::AUX), ("。", Upos::PUNCT)]
+<span class="boring">}</span></code></pre>
+<p><code>segment_with_pos</code> is a thin wrapper over <code>segment_with_pos_into</code> below
+with a fresh buffer, as <code>segment</code> is over <code>segment_into</code>.</p>
+<h3 id="segment_with_pos_into"><a class="header" href="#segment_with_pos_into"><code>segment_with_pos_into</code></a></h3>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub fn segment_with_pos_into&lt;'b&gt;(
+    &amp;self,
+    sentence: &amp;str,
+    buf: &amp;'b mut SegmentBuffer,
+) -&gt; Result&lt;(&amp;'b [(usize, usize)], &amp;'b [Upos])&gt;
+<span class="boring">}</span></code></pre>
+<p>The allocation-free variant of <code>segment_with_pos</code> (issue #318), as
+<code>segment_into</code> is of <code>segment</code>. It returns the token byte ranges of
+<code>segment_into</code> (in order, tiling the sentence) and one tag per range, both
+borrowed from the buffer; the tags are those <code>segment_with_pos</code> gives,
+user-dictionary tags included. The tagger reads the characters and
+character types that the boundary classifier left in the buffer instead
+of rebuilding them from owned words, and a buffer reused across a batch of
+sentences reaches a steady state where tagging allocates nothing. The
+<code>litsea segment --pos</code> command uses it with one buffer per thread.</p>
+<p><strong>Errors</strong> as <code>segment_with_pos</code>: <code>LitseaError::PosLearnerNotSet</code> if no
+two-stage learner is set and the sentence is not empty. An empty sentence
+yields <code>Ok</code> with two empty slices.</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use litsea::segmenter::{SegmentBuffer, Segmenter};
+
+let mut buf = SegmentBuffer::new();
+for line in lines {
+    let (ranges, tags) = segmenter.segment_with_pos_into(line, &amp;mut buf)?;
+    for (&amp;(start, end), tag) in ranges.iter().zip(tags) {
+        let token: &amp;str = &amp;line[start..end];
+        // write/inspect token and tag without allocating
+    }
+}
 <span class="boring">}</span></code></pre>
 <h3 id="add_corpus_with_pos_writer"><a class="header" href="#add_corpus_with_pos_writer"><code>add_corpus_with_pos_writer</code></a></h3>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]

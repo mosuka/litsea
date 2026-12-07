@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-20f94865.js";
+            window.path_to_searchindex_js = "../searchindex-fac108a5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1d4dde61.js"></script>
@@ -231,7 +231,7 @@ assert!("french".parse::&lt;Language&gt;().is_err());
 </span>pub fn char_type(&amp;self, c: char) -&gt; &amp;'static str
 <span class="boring">}</span></code></pre>
 <p>文字をその言語固有の文字種コードに分類します。どのクラスにも属さない文字には <code>"O"</code>（その他）を返します。</p>
-<p>分類は文字範囲に対する直接の <code>match</code> で行われます – アロケーション不要、O(1) で、正規表現は使用しません。</p>
+<p>分類は文字範囲に対する <code>match</code> で定義され、正規表現は使用しません。U+FFFF 以下の文字は、言語ごとに 64 KiB の表（その言語の最初の参照のときに <code>match</code> から作る）で引き、U+FFFF を超える文字は <code>match</code> で直接分類します。どちらも O(1) で、表を作った後はアロケーションしません。</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>use litsea::language::Language;

@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-20f94865.js";
+            window.path_to_searchindex_js = "../searchindex-fac108a5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1d4dde61.js"></script>
@@ -232,7 +232,8 @@ dev split でのスイープにより 20 エポックを選んでいます
 <h2 id="実測の品質とスループット"><a class="header" href="#実測の品質とスループット">実測の品質とスループット</a></h2>
 <p>held-out の数値は UD GSD/EWT test split に対する <code>litsea evaluate --pos</code>
 （<a href="../pre-trained-models.html">事前学習済みモデル</a>を参照）です。スループットは
-本プロジェクトの開発機での <code>cargo bench -- external_corpus</code> で、
+本プロジェクトの開発機（AMD Ryzen AI Max+ 395、1 コアに固定。issue #318 で
+測り直し）での <code>cargo bench -- external_corpus</code> で、
 専用のアイドルハードウェアではありません。実行間の振れ幅は無視できない
 大きさです – 方法論とその限界については
 <a href="../advanced/benchmarking.html">ベンチマーク</a>を参照してください。</p>
@@ -242,10 +243,10 @@ dev split でのスイープにより 20 エポックを選んでいます
 <tr><th>言語</th><th>Word F1</th><th>Tagged F1</th><th>スループット</th></tr>
 </thead>
 <tbody>
-<tr><td>日本語</td><td>96.78%</td><td>92.95%</td><td>4.38M chars/s</td></tr>
-<tr><td>中国語</td><td>90.82%</td><td>82.29%</td><td>3.38M chars/s</td></tr>
-<tr><td>韓国語</td><td>99.88%</td><td>93.95%</td><td>4.21M chars/s</td></tr>
-<tr><td>英語</td><td>98.30%</td><td>90.55%</td><td>7.32M chars/s</td></tr>
+<tr><td>日本語</td><td>96.78%</td><td>92.95%</td><td>12.13M chars/s</td></tr>
+<tr><td>中国語</td><td>90.82%</td><td>82.29%</td><td>9.94M chars/s</td></tr>
+<tr><td>韓国語</td><td>99.88%</td><td>93.95%</td><td>11.27M chars/s</td></tr>
+<tr><td>英語</td><td>98.30%</td><td>90.55%</td><td>19.58M chars/s</td></tr>
 </tbody>
 </table>
 </div>

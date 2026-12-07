@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-5f38afa5.js";
+            window.path_to_searchindex_js = "../searchindex-9a48dced.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-e6a0f222.js"></script>
@@ -237,7 +237,8 @@ reach.</p>
 <p>Held-out figures are from <code>litsea evaluate --pos</code> on the UD GSD/EWT test
 splits (see <a href="../pre-trained-models.html">Pre-trained Models</a>). Throughput is
 <code>cargo bench -- external_corpus</code> on this project’s development machine
-(not dedicated, idle hardware); run-to-run spread is noticeable – see
+(AMD Ryzen AI Max+ 395, pinned to one core; re-measured in issue #318;
+not dedicated, idle hardware); run-to-run spread is noticeable – see
 <a href="../advanced/benchmarking.html">Benchmarking</a> for the methodology and its
 limits.</p>
 <div class="table-wrapper">
@@ -246,10 +247,10 @@ limits.</p>
 <tr><th>Language</th><th>Word F1</th><th>Tagged F1</th><th>Throughput</th></tr>
 </thead>
 <tbody>
-<tr><td>Japanese</td><td>96.78%</td><td>92.95%</td><td>4.38M chars/s</td></tr>
-<tr><td>Chinese</td><td>90.82%</td><td>82.29%</td><td>3.38M chars/s</td></tr>
-<tr><td>Korean</td><td>99.88%</td><td>93.95%</td><td>4.21M chars/s</td></tr>
-<tr><td>English</td><td>98.30%</td><td>90.55%</td><td>7.32M chars/s</td></tr>
+<tr><td>Japanese</td><td>96.78%</td><td>92.95%</td><td>12.13M chars/s</td></tr>
+<tr><td>Chinese</td><td>90.82%</td><td>82.29%</td><td>9.94M chars/s</td></tr>
+<tr><td>Korean</td><td>99.88%</td><td>93.95%</td><td>11.27M chars/s</td></tr>
+<tr><td>English</td><td>98.30%</td><td>90.55%</td><td>19.58M chars/s</td></tr>
 </tbody>
 </table>
 </div>

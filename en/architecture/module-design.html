@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-5f38afa5.js";
+            window.path_to_searchindex_js = "../searchindex-9a48dced.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-e6a0f222.js"></script>
@@ -258,7 +258,7 @@
 <ul>
 <li>Implements <code>FromStr</code> (parses <code>"japanese"</code>, <code>"ja"</code>, <code>"chinese"</code>, <code>"zh"</code>, <code>"korean"</code>, <code>"ko"</code>, <code>"english"</code>, <code>"en"</code>)</li>
 <li>Implements <code>Display</code> (outputs lowercase name)</li>
-<li><code>char_type(c: char) -&gt; &amp;'static str</code> – Classifies a character as a table lookup over the numeric type id returned by the private <code>char_type_id()</code>, which dispatches to a per-language function (<code>japanese_char_type_id</code>, etc.) implemented as a direct <code>match</code> on character ranges (allocation-free; no regex). The language-specific functions share a <code>punct_latin_digit()</code> helper for the common <code>"P"</code>/<code>"A"</code>/<code>"N"</code> classes.</li>
+<li><code>char_type(c: char) -&gt; &amp;'static str</code> – Classifies a character as a table lookup over the numeric type id returned by the private <code>char_type_id()</code>, which reads a per-language 64 KiB table for characters up to U+FFFF and otherwise dispatches to a per-language function (<code>japanese_char_type_id</code>, etc.) implemented as a <code>match</code> on character ranges (no regex); the table is built from the same function on the language’s first lookup. The language-specific functions share a <code>punct_latin_digit()</code> helper for the common <code>"P"</code>/<code>"A"</code>/<code>"N"</code> classes.</li>
 </ul>
 </li>
 </ul>
@@ -392,9 +392,9 @@
 <li>Backs the CLI’s <code>litsea evaluate</code> subcommand</li>
 </ul>
 <h3 id="packed_modelrs--feature-templates-and-packed-adaboost-tables-private"><a class="header" href="#packed_modelrs--feature-templates-and-packed-adaboost-tables-private"><code>packed_model.rs</code> – Feature Templates and Packed AdaBoost Tables (private)</a></h3>
-<p>Internal module holding the declarative feature-template table (<code>TEMPLATES</code>, the single source of truth for all feature consumers), the load-time parser that converts model feature strings into packed integer keys, and <code>PackedModel</code> – the AdaBoost weights compiled into the merged/dense tables read by <code>segment()</code>’s two-pass scorer. Not part of the public API.</p>
+<p>Internal module holding the declarative feature-template table (<code>TEMPLATES</code>, the single source of truth for all feature consumers), the load-time parser that converts model feature strings into packed integer keys, and <code>PackedModel</code> – the AdaBoost weights compiled into the merged/direct-indexed tables read by <code>segment()</code>’s two-pass scorer, with the tag-dependent templates folded into four sequential-pass tables. Not part of the public API.</p>
 <h3 id="packed_two_stagers--packed-two-stage-tagging-tables-private"><a class="header" href="#packed_two_stagers--packed-two-stage-tagging-tables-private"><code>packed_two_stage.rs</code> – Packed Two-Stage Tagging Tables (private)</a></h3>
-<p>Internal module that compiles a <code>TwoStageLearner</code>’s stage-2 tagger and lexicon into the dense/sparse scoring tables <code>segment_with_pos()</code> reads, mirroring what <code>packed_model.rs</code> does for the AdaBoost learner: a surface map covering the lexicon and dominance-skip tags, sparse per-class rows for the char-valued word-feature templates (from <code>word_features.rs</code>), and dense tables for the type-valued and word-length templates. Not part of the public API.</p>
+<p>Internal module that compiles a <code>TwoStageLearner</code>’s stage-2 tagger and lexicon into the dense scoring tables <code>segment_with_pos()</code> reads, mirroring what <code>packed_model.rs</code> does for the AdaBoost learner: a surface map covering the lexicon and dominance-skip tags (surfaces of up to three characters keyed by their packed character codes), dense per-class rows in one arena for the word-surface weights and the char-valued word-feature templates (from <code>word_features.rs</code>), and dense tables for the type-valued and word-length templates. The tagger reads the sentence’s characters and types from the <code>SegmentBuffer</code> the boundary pass filled. Not part of the public API.</p>
 <h3 id="word_featuresrs--stage-2-word-feature-templates-private"><a class="header" href="#word_featuresrs--stage-2-word-feature-templates-private"><code>word_features.rs</code> – Stage-2 Word Feature Templates (private)</a></h3>
 <p>Internal module defining the word-level feature templates used by the two-stage tagger’s stage 2 (surface, word length, first/last char and type, context chars/types/bigrams, …). It is the single source of truth for the template set: the training extractor (via <code>extract_two_stage</code>) writes feature strings with <code>write_word_features</code>, and <code>packed_two_stage.rs</code> compiles the same strings back into integer keys with <code>parse_word_feature</code>, pinned against each other by a round-trip test. Not part of the public API.</p>
 <h3 id="model_iors--model-loading-io"><a class="header" href="#model_iors--model-loading-io"><code>model_io.rs</code> – Model Loading I/O</a></h3>

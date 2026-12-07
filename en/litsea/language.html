@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-5f38afa5.js";
+            window.path_to_searchindex_js = "../searchindex-9a48dced.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-e6a0f222.js"></script>
@@ -231,7 +231,7 @@ assert!("french".parse::&lt;Language&gt;().is_err());
 </span>pub fn char_type(&amp;self, c: char) -&gt; &amp;'static str
 <span class="boring">}</span></code></pre>
 <p>Classifies a character into its language-specific type code. Returns <code>"O"</code> (Other) if the character does not belong to any class.</p>
-<p>Classification is a direct <code>match</code> on character ranges – allocation-free, O(1), and with no regex involved.</p>
+<p>Classification is defined by a <code>match</code> on character ranges, with no regex involved. Characters up to U+FFFF are looked up in a 64 KiB table per language, built from that <code>match</code> on the language’s first lookup, and characters above U+FFFF go through the <code>match</code> directly; either way a lookup is O(1) and allocates nothing after the table is built.</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>use litsea::language::Language;

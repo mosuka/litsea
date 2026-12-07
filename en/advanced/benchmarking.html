@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-5f38afa5.js";
+            window.path_to_searchindex_js = "../searchindex-9a48dced.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-e6a0f222.js"></script>
@@ -199,7 +199,7 @@
 <tr><td><code>segment_short/adaboost/{japanese,chinese,korean,english}</code></td><td>Segment a short sentence (AdaBoost)</td></tr>
 <tr><td><code>segment_long_japanese/adaboost</code></td><td>Process the full Bocchan novel (~314 KB)</td></tr>
 <tr><td><code>external_corpus/*</code></td><td>Corpus throughput, mirroring tokenizer-speed-bench (see below)</td></tr>
-<tr><td><code>segment_into/*</code></td><td><code>segment()</code> vs. the buffer-reusing <code>segment_into()</code> on the <code>external_corpus</code> corpora (see below)</td></tr>
+<tr><td><code>segment_into/*</code></td><td><code>segment()</code> vs. the buffer-reusing <code>segment_into()</code>, and <code>segment_with_pos()</code> vs. <code>segment_with_pos_into()</code>, on the <code>external_corpus</code> corpora (see below)</td></tr>
 <tr><td><code>char_type_hiragana</code></td><td>Character type classification</td></tr>
 <tr><td><code>add_corpus</code></td><td>Corpus ingestion for training</td></tr>
 <tr><td><code>predict_adaboost</code></td><td>Single AdaBoost prediction</td></tr>
@@ -271,12 +271,15 @@ chars/sec via <code>Throughput::Elements</code>):</p>
 <tbody>
 <tr><td><code>japanese-strings</code> / <code>korean-strings</code> / <code>chinese-strings</code> / <code>english-strings</code></td><td><code>segment()</code> (one <code>String</code> per token, fresh scratch per call)</td></tr>
 <tr><td><code>japanese-ranges</code> / <code>korean-ranges</code> / <code>chinese-ranges</code> / <code>english-ranges</code></td><td><code>segment_into()</code> with one reused <code>SegmentBuffer</code></td></tr>
+<tr><td><code>japanese-two-stage-strings</code> / <code>korean-two-stage-strings</code> / <code>chinese-two-stage-strings</code> / <code>english-two-stage-strings</code></td><td><code>segment_with_pos()</code> with the <code>*_pos.model</code> of the language</td></tr>
+<tr><td><code>japanese-two-stage-ranges</code> / <code>korean-two-stage-ranges</code> / <code>chinese-two-stage-ranges</code> / <code>english-two-stage-ranges</code></td><td><code>segment_with_pos_into()</code> with one reused <code>SegmentBuffer</code> (issue #318)</td></tr>
 </tbody>
 </table>
 </div>
 <p>Compare the two ids of a language within one run: their difference is the
 per-call allocation cost the buffer-reusing API removes. The scoring work
-is identical (<code>segment()</code> is a wrapper over <code>segment_into()</code>).</p>
+is identical (<code>segment()</code> is a wrapper over <code>segment_into()</code>, and
+<code>segment_with_pos()</code> over <code>segment_with_pos_into()</code>).</p>
 <pre><code class="language-sh">cargo bench -- segment_into
 </code></pre>
 <h3 id="engine-vs-cli-numbers"><a class="header" href="#engine-vs-cli-numbers">Engine vs. CLI Numbers</a></h3>
@@ -321,7 +324,7 @@ representative.</p>
 <p>Key performance factors:</p>
 <ul>
 <li><strong>Segmentation</strong> is linear in input length (O(n))</li>
-<li><strong>Character classification</strong> is a direct <code>match</code> on character ranges (a few nanoseconds; no setup cost)</li>
+<li><strong>Character classification</strong> is a table lookup for characters up to U+FFFF (the 64 KiB table of each language is built once, on its first lookup) and a <code>match</code> on character ranges above</li>
 <li><strong>Prediction</strong> at each position depends on the number of feature templates, which is constant per model: 42 for Japanese/Chinese, 38 for Korean/English, and 16 fewer for a tag-free model, whose tag-dependent pass is skipped (the bundled <code>korean.model</code> and <code>english.model</code> are tag-free, so they score 22)</li>
 <li><strong>Model loading</strong> time is proportional to the model file size</li>
 </ul>

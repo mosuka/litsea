@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-20f94865.js";
+            window.path_to_searchindex_js = "../searchindex-fac108a5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1d4dde61.js"></script>
@@ -376,6 +376,31 @@ let segmenter = Segmenter::with_two_stage_learner(Language::Japanese, learner);
 let tokens = segmenter.segment_with_pos("これはテストです。")?;
 // [("これ", Upos::PRON), ("は", Upos::ADP), ("テスト", Upos::NOUN),
 //  ("です", Upos::AUX), ("。", Upos::PUNCT)]
+<span class="boring">}</span></code></pre>
+<p><code>segment_with_pos</code> は、<code>segment</code> が <code>segment_into</code> を包むのと同じく、呼び出しごとに新しいバッファで下の <code>segment_with_pos_into</code> を呼ぶ薄い包みです。</p>
+<h3 id="segment_with_pos_into"><a class="header" href="#segment_with_pos_into"><code>segment_with_pos_into</code></a></h3>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub fn segment_with_pos_into&lt;'b&gt;(
+    &amp;self,
+    sentence: &amp;str,
+    buf: &amp;'b mut SegmentBuffer,
+) -&gt; Result&lt;(&amp;'b [(usize, usize)], &amp;'b [Upos])&gt;
+<span class="boring">}</span></code></pre>
+<p><code>segment_with_pos</code> のアロケーションフリー版です（issue #318）。<code>segment_into</code> が <code>segment</code> に対してそうであるのと同じ関係です。<code>segment_into</code> と同じトークンのバイト範囲（出現順に並び、文を過不足なく敷き詰める）と、範囲ごとに 1 つのタグを、どちらもバッファから借用して返します。タグは、ユーザー辞書のタグも含めて <code>segment_with_pos</code> と同じです。タグ付けは、境界分類器がバッファに残した文字と文字種を読み、所有された単語から作り直しません。1 つのバッファをバッチ処理で使い回すと、定常状態ではタグ付けも一切アロケートしなくなります。<code>litsea segment --pos</code> コマンドは、スレッドごとに 1 つのバッファでこれを使います。</p>
+<p><strong>エラー</strong>: <code>segment_with_pos</code> と同じく、二段構成学習器が設定されておらず、文が空でない場合は <code>LitseaError::PosLearnerNotSet</code> を返します。空の文には、空のスライス 2 つを持つ <code>Ok</code> を返します。</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use litsea::segmenter::{SegmentBuffer, Segmenter};
+
+let mut buf = SegmentBuffer::new();
+for line in lines {
+    let (ranges, tags) = segmenter.segment_with_pos_into(line, &amp;mut buf)?;
+    for (&amp;(start, end), tag) in ranges.iter().zip(tags) {
+        let token: &amp;str = &amp;line[start..end];
+        // トークンとタグをアロケーションなしで書き出し・検査
+    }
+}
 <span class="boring">}</span></code></pre>
 <h3 id="add_corpus_with_pos_writer"><a class="header" href="#add_corpus_with_pos_writer"><code>add_corpus_with_pos_writer</code></a></h3>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]

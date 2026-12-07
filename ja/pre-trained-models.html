@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-20f94865.js";
+            window.path_to_searchindex_js = "searchindex-fac108a5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-1d4dde61.js"></script>
@@ -385,6 +385,11 @@ issue #183）:</p>
 プロジェクトの開発マシンで<a href="advanced/benchmarking.html">ベンチマーク</a>の
 ペア計測方法論により測定したものなので、持ち越せるのは絶対値ではなく
 比率と考えてください。</p>
+<p>日本語と中国語のスループットの変化は issue #183 のときに測ったものです。
+その後 issue #318 で逐次パスを 4 つの表に畳み込み、同梱の <code>japanese.model</code>
+と <code>chinese.model</code> での <code>segment()</code> は 1.18 倍と 1.30 倍の速さになりました
+（1 コア、<code>external_corpus</code> のコーパス）。そのため、タグなしで再学習して
+得られる速さは今はこれより小さいと考えられますが、測り直してはいません。</p>
 <h2 id="二段構成の品詞推定モデル"><a class="header" href="#二段構成の品詞推定モデル">二段構成の品詞推定モデル</a></h2>
 <p><a href="algorithm/two-stage-tagging.html">二段構成アーキテクチャ</a>（issue #147）は、
 文字位置ごとに全 UPOS クラスを採点する代わりに、二値の境界分類器で分割し、
@@ -426,7 +431,7 @@ issue #183）:</p>
 <tr><td>stage-2 特徴量セット</td><td><code>fast</code></td></tr>
 <tr><td>単語 F1（held-out）</td><td>96.78%</td></tr>
 <tr><td>タグ付き単語 F1（held-out）</td><td>92.95%</td></tr>
-<tr><td>スループット</td><td>4.38M chars/s</td></tr>
+<tr><td>スループット</td><td>12.13M chars/s</td></tr>
 <tr><td>ファイルサイズ</td><td>約 5.7 MB</td></tr>
 </tbody>
 </table>
@@ -444,7 +449,7 @@ issue #183）:</p>
 <tr><td>stage-2 特徴量セット</td><td><code>balanced</code></td></tr>
 <tr><td>単語 F1（held-out）</td><td>90.82%</td></tr>
 <tr><td>タグ付き単語 F1（held-out）</td><td>82.29%</td></tr>
-<tr><td>スループット</td><td>3.38M chars/s</td></tr>
+<tr><td>スループット</td><td>9.94M chars/s</td></tr>
 <tr><td>ファイルサイズ</td><td>約 8.3 MB</td></tr>
 </tbody>
 </table>
@@ -462,7 +467,7 @@ issue #183）:</p>
 <tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
 <tr><td>単語 F1（held-out）</td><td>99.88%</td></tr>
 <tr><td>タグ付き単語 F1（held-out）</td><td>93.95%</td></tr>
-<tr><td>スループット</td><td>4.21M chars/s</td></tr>
+<tr><td>スループット</td><td>11.27M chars/s</td></tr>
 <tr><td>ファイルサイズ</td><td>約 4.1 MB</td></tr>
 </tbody>
 </table>
@@ -496,7 +501,7 @@ stage 2 の全クラスフォールバックを払うことになり、安価な
 <tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
 <tr><td>単語 F1（held-out）</td><td>98.30%</td></tr>
 <tr><td>タグ付き単語 F1（held-out）</td><td>90.55%</td></tr>
-<tr><td>スループット</td><td>7.32M chars/s</td></tr>
+<tr><td>スループット</td><td>19.58M chars/s</td></tr>
 <tr><td>ファイルサイズ</td><td>約 3.1 MB</td></tr>
 </tbody>
 </table>
@@ -511,7 +516,7 @@ stage 2 の全クラスフォールバックを払うことになり、安価な
 モデルのスコアは空白非保持プロトコルで <strong>70.33%</strong>、実際のスペース付き
 入力で <strong>77.55%</strong> でした。入力が本来持っている空白どおりに学習すること
 で、<strong>単語 F1 +20.8 ポイント、タグ付き単語 F1 +20.7 ポイント</strong>向上し、
-推論も約 3.6 倍高速になりました（2.05M -&gt; 7.32M chars/s）: 空白が候補
+推論も約 3.6 倍高速になりました（当時の測定で 2.05M -&gt; 7.32M chars/s）: 空白が候補
 1 個の語彙表エントリを持つようになったため、トークンの約 43% が stage 2
 の分類器ではなく packed モデルの固定タグ経路でタグ付けされます。</p>
 <p>この変更は 2 つの異なる学習と推論のミスマッチを同時に解消しました。

@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-5f38afa5.js";
+            window.path_to_searchindex_js = "searchindex-9a48dced.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-e6a0f222.js"></script>
@@ -393,6 +393,12 @@ the extract step; the throughput numbers were measured on this project’s
 development machine with the paired methodology of
 <a href="advanced/benchmarking.html">Benchmarking</a>, so expect the ratio, not the
 absolute numbers, to carry over.</p>
+<p>The Japanese and Chinese throughput changes were measured in issue #183.
+Issue #318 then folded the sequential pass into four tables and made
+<code>segment()</code> with the bundled <code>japanese.model</code> and <code>chinese.model</code> 1.18
+and 1.30 times as fast (one core, the <code>external_corpus</code> corpora), so the
+gain of retraining tag-free is likely smaller today; it has not been
+measured again.</p>
 <h2 id="two-stage-pos-tagging-models"><a class="header" href="#two-stage-pos-tagging-models">Two-Stage POS Tagging Models</a></h2>
 <p>The <a href="algorithm/two-stage-tagging.html">two-stage architecture</a> (issue #147)
 segments with a binary boundary classifier and tags each resulting word
@@ -434,7 +440,7 @@ note</a>).</p>
 <tr><td>Stage-2 Feature Set</td><td><code>fast</code></td></tr>
 <tr><td>Word F1 (held-out)</td><td>96.78%</td></tr>
 <tr><td>Tagged Word F1 (held-out)</td><td>92.95%</td></tr>
-<tr><td>Throughput</td><td>4.38M chars/s</td></tr>
+<tr><td>Throughput</td><td>12.13M chars/s</td></tr>
 <tr><td>File Size</td><td>~5.7 MB</td></tr>
 </tbody>
 </table>
@@ -452,7 +458,7 @@ note</a>).</p>
 <tr><td>Stage-2 Feature Set</td><td><code>balanced</code></td></tr>
 <tr><td>Word F1 (held-out)</td><td>90.82%</td></tr>
 <tr><td>Tagged Word F1 (held-out)</td><td>82.29%</td></tr>
-<tr><td>Throughput</td><td>3.38M chars/s</td></tr>
+<tr><td>Throughput</td><td>9.94M chars/s</td></tr>
 <tr><td>File Size</td><td>~8.3 MB</td></tr>
 </tbody>
 </table>
@@ -470,7 +476,7 @@ note</a>).</p>
 <tr><td>Stage-2 Feature Set</td><td><code>full</code></td></tr>
 <tr><td>Word F1 (held-out)</td><td>99.88%</td></tr>
 <tr><td>Tagged Word F1 (held-out)</td><td>93.95%</td></tr>
-<tr><td>Throughput</td><td>4.21M chars/s</td></tr>
+<tr><td>Throughput</td><td>11.27M chars/s</td></tr>
 <tr><td>File Size</td><td>~4.1 MB</td></tr>
 </tbody>
 </table>
@@ -503,7 +509,7 @@ on the new corpus.</p>
 <tr><td>Stage-2 Feature Set</td><td><code>full</code></td></tr>
 <tr><td>Word F1 (held-out)</td><td>98.30%</td></tr>
 <tr><td>Tagged Word F1 (held-out)</td><td>90.55%</td></tr>
-<tr><td>Throughput</td><td>7.32M chars/s</td></tr>
+<tr><td>Throughput</td><td>19.58M chars/s</td></tr>
 <tr><td>File Size</td><td>~3.1 MB</td></tr>
 </tbody>
 </table>
@@ -518,9 +524,9 @@ corpus, discarding the spaces English text actually contains, and the
 model scored <strong>70.33%</strong> on that unspaced protocol and <strong>77.55%</strong> on real
 spaced input. Training on the spacing the input really has gained
 <strong>+20.8pt Word F1 and +20.7pt tagged-word F1</strong>, and made inference ~3.6x
-faster (2.05M -&gt; 7.32M chars/s): whitespace now has a single-candidate
-lexicon entry, so ~43% of tokens are tagged through the packed model’s
-fixed-tag path instead of the stage-2 classifier.</p>
+faster (2.05M -&gt; 7.32M chars/s, as measured then): whitespace now has a
+single-candidate lexicon entry, so ~43% of tokens are tagged through the
+packed model’s fixed-tag path instead of the stage-2 classifier.</p>
 <p>The change fixed two distinct train/inference mismatches at once. Stage 1
 never saw the space characters that mark almost every English word
 boundary. Stage 2’s context features (<code>L*</code>/<code>R*</code>/<code>cl*</code>/<code>cr*</code>) were also

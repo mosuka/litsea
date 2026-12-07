@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-5f38afa5.js";
+            window.path_to_searchindex_js = "searchindex-9a48dced.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-e6a0f222.js"></script>
@@ -474,7 +474,7 @@ fn main() -&gt; litsea::Result&lt;()&gt; {
 <ul>
 <li>Implements <code>FromStr</code> (parses <code>"japanese"</code>, <code>"ja"</code>, <code>"chinese"</code>, <code>"zh"</code>, <code>"korean"</code>, <code>"ko"</code>, <code>"english"</code>, <code>"en"</code>)</li>
 <li>Implements <code>Display</code> (outputs lowercase name)</li>
-<li><code>char_type(c: char) -&gt; &amp;'static str</code> – Classifies a character as a table lookup over the numeric type id returned by the private <code>char_type_id()</code>, which dispatches to a per-language function (<code>japanese_char_type_id</code>, etc.) implemented as a direct <code>match</code> on character ranges (allocation-free; no regex). The language-specific functions share a <code>punct_latin_digit()</code> helper for the common <code>"P"</code>/<code>"A"</code>/<code>"N"</code> classes.</li>
+<li><code>char_type(c: char) -&gt; &amp;'static str</code> – Classifies a character as a table lookup over the numeric type id returned by the private <code>char_type_id()</code>, which reads a per-language 64 KiB table for characters up to U+FFFF and otherwise dispatches to a per-language function (<code>japanese_char_type_id</code>, etc.) implemented as a <code>match</code> on character ranges (no regex); the table is built from the same function on the language’s first lookup. The language-specific functions share a <code>punct_latin_digit()</code> helper for the common <code>"P"</code>/<code>"A"</code>/<code>"N"</code> classes.</li>
 </ul>
 </li>
 </ul>
@@ -608,9 +608,9 @@ fn main() -&gt; litsea::Result&lt;()&gt; {
 <li>Backs the CLI’s <code>litsea evaluate</code> subcommand</li>
 </ul>
 <h3 id="packed_modelrs--feature-templates-and-packed-adaboost-tables-private"><a class="header" href="#packed_modelrs--feature-templates-and-packed-adaboost-tables-private"><code>packed_model.rs</code> – Feature Templates and Packed AdaBoost Tables (private)</a></h3>
-<p>Internal module holding the declarative feature-template table (<code>TEMPLATES</code>, the single source of truth for all feature consumers), the load-time parser that converts model feature strings into packed integer keys, and <code>PackedModel</code> – the AdaBoost weights compiled into the merged/dense tables read by <code>segment()</code>’s two-pass scorer. Not part of the public API.</p>
+<p>Internal module holding the declarative feature-template table (<code>TEMPLATES</code>, the single source of truth for all feature consumers), the load-time parser that converts model feature strings into packed integer keys, and <code>PackedModel</code> – the AdaBoost weights compiled into the merged/direct-indexed tables read by <code>segment()</code>’s two-pass scorer, with the tag-dependent templates folded into four sequential-pass tables. Not part of the public API.</p>
 <h3 id="packed_two_stagers--packed-two-stage-tagging-tables-private"><a class="header" href="#packed_two_stagers--packed-two-stage-tagging-tables-private"><code>packed_two_stage.rs</code> – Packed Two-Stage Tagging Tables (private)</a></h3>
-<p>Internal module that compiles a <code>TwoStageLearner</code>’s stage-2 tagger and lexicon into the dense/sparse scoring tables <code>segment_with_pos()</code> reads, mirroring what <code>packed_model.rs</code> does for the AdaBoost learner: a surface map covering the lexicon and dominance-skip tags, sparse per-class rows for the char-valued word-feature templates (from <code>word_features.rs</code>), and dense tables for the type-valued and word-length templates. Not part of the public API.</p>
+<p>Internal module that compiles a <code>TwoStageLearner</code>’s stage-2 tagger and lexicon into the dense scoring tables <code>segment_with_pos()</code> reads, mirroring what <code>packed_model.rs</code> does for the AdaBoost learner: a surface map covering the lexicon and dominance-skip tags (surfaces of up to three characters keyed by their packed character codes), dense per-class rows in one arena for the word-surface weights and the char-valued word-feature templates (from <code>word_features.rs</code>), and dense tables for the type-valued and word-length templates. The tagger reads the sentence’s characters and types from the <code>SegmentBuffer</code> the boundary pass filled. Not part of the public API.</p>
 <h3 id="word_featuresrs--stage-2-word-feature-templates-private"><a class="header" href="#word_featuresrs--stage-2-word-feature-templates-private"><code>word_features.rs</code> – Stage-2 Word Feature Templates (private)</a></h3>
 <p>Internal module defining the word-level feature templates used by the two-stage tagger’s stage 2 (surface, word length, first/last char and type, context chars/types/bigrams, …). It is the single source of truth for the template set: the training extractor (via <code>extract_two_stage</code>) writes feature strings with <code>write_word_features</code>, and <code>packed_two_stage.rs</code> compiles the same strings back into integer keys with <code>parse_word_feature</code>, pinned against each other by a round-trip test. Not part of the public API.</p>
 <h3 id="model_iors--model-loading-io"><a class="header" href="#model_iors--model-loading-io"><code>model_io.rs</code> – Model Loading I/O</a></h3>
@@ -1038,6 +1038,7 @@ for the CLI flag and what each variant includes.</p>
 <h2 id="how-it-works-1"><a class="header" href="#how-it-works-1">How It Works</a></h2>
 <p><code>Language::char_type(c: char) -&gt; &amp;'static str</code> classifies a character with a direct <code>match</code> expression on Unicode character ranges — no regex, no allocation. Match arms are tried top to bottom, so the <strong>first matching arm</strong> determines the type code. If no arm matches, the character is classified as <code>"O"</code> (Other).</p>
 <p>Each language has its own classification function returning a numeric type id (<code>japanese_char_type_id</code>, <code>chinese_char_type_id</code>, <code>korean_char_type_id</code>, <code>english_char_type_id</code>); <code>char_type</code> is a table lookup over the returned id, so string codes and numeric ids stay consistent by construction. The classes shared by all languages — <code>"P"</code> (punctuation), <code>"A"</code> (Latin), <code>"N"</code> (digits) — live in a common <code>punct_latin_digit()</code> helper that is checked after the language-specific classes. Logic beyond plain ranges is expressed with extra code inside an arm body (e.g., Korean’s codepoint test for Hangul syllable structure).</p>
+<p>At run time, characters of the Basic Multilingual Plane (U+0000–U+FFFF) are not classified through the <code>match</code> on every call: each language has a 64 KiB table of type ids for the BMP, built from its classification function on the language’s first lookup, and characters above U+FFFF go through the function directly (issue #318). The table holds what the function returns, so the type ids are the same either way.</p>
 <h2 id="japanese-character-types"><a class="header" href="#japanese-character-types">Japanese Character Types</a></h2>
 <div class="table-wrapper">
 <table>
@@ -1218,20 +1219,33 @@ entirely for models without <code>WC</code> features.</li>
 </li>
 <li>
 <p><strong>Sequential pass</strong> – at each position <em>i</em>, the score starts from the
-bias plus the precomputed static score, adds the 16 tag-dependent
-weights (<code>UP*</code>, <code>BP*</code>, <code>UQ*</code>, <code>BQ*</code>, <code>TQ*</code> – all direct-indexed dense
-array loads, no hashing), and decides: if <code>score &gt;= 0</code>, the character
-starts a new word; otherwise it continues the current one. The decision
-is pushed to the tags array and feeds the next positions’ lookups.</p>
-<pre><code class="language-text">score = bias + static[i] + sum(dense[tag-dependent template][mixed-radix index])
+bias plus the precomputed static score, adds the weights of the 16
+tag-dependent templates (<code>UP*</code>, <code>BP*</code>, <code>UQ*</code>, <code>BQ*</code>, <code>TQ*</code>), and
+decides: if <code>score &gt;= 0</code>, the character starts a new word; otherwise it
+continues the current one. The decision is pushed to the tags array and
+feeds the next positions’ lookups.</p>
+<p>The 16 templates read only the three previous tags <code>p1..p3</code> and the
+types <code>c1..c4</code> of positions <code>i-3..i</code>, so when a model is loaded their
+tables are folded into four (issue #318): one per <code>(p1, p2, p3)</code> for
+<code>UP*</code>/<code>BP*</code>, one per <code>(p1, c1)</code> for <code>UQ1</code>, and one per <code>(p2, c1..c4)</code>
+and per <code>(p3, c1..c4)</code> for the templates that read <code>p2</code> or <code>p3</code> – four
+direct-indexed array loads per position, no hashing. The terms of
+<code>p3</code>, the tag decided at the previous position, are added last.</p>
+<pre><code class="language-text">score = bias + static[i] + fold_p1[p1, c1] + fold_p2[p2, c1..c4]
+      + fold_tags[p1, p2, p3] + fold_p3[p3, c1..c4]
 </code></pre>
+<p>Each folded entry is the sum of the template weights it covers, so the
+f64 additions happen in a different order than adding the 16 weights
+one by one; the differential tests pin the segmentation to the
+string-keyed reference.</p>
 <p><strong>Pointwise fast path</strong> (issue #183): if the model has no tag-dependent
 features at all (e.g. it was trained with <code>litsea extract --tag-free</code>,
 like the bundled <code>korean.model</code>/<code>english.model</code>), the compiled model records this at
 load time and the sequential pass is skipped entirely – the decision
-reduces to <code>bias + static[i] &gt;= 0</code> with no tag bookkeeping. Output is
-identical either way (the skipped loads would each add <code>0.0</code>); only the
-serial dependency between positions disappears.</p>
+reduces to <code>bias + static[i] &gt;= 0</code> with no tag bookkeeping, and the
+folded tables are not built. Output is identical either way (the
+skipped loads would each add <code>0.0</code>); only the serial dependency between
+positions disappears.</p>
 </li>
 </ol>
 <p>The bias is a cached field (<code>-sum(model) / 2.0</code>, kept in sync by every
@@ -1257,11 +1271,13 @@ one <code>char -&gt; [f64; 6]</code> table and <code>BW1..3</code> into one
 <code>(char, char) -&gt; [f64; 3]</code> table, so a whole family costs one probe.
 <code>WC1..4</code> likewise collapse into one <code>char -&gt; [slot][type_id]</code> row table
 (one probe per character, type dimension direct-indexed).</li>
-<li><strong>Dense arrays</strong> for tag/type-only templates: each of the 29 gets a
-direct-indexed table sized by the exact mixed-radix product (3 per tag
-slot, 7–10 per type slot; about 74 KB total for Japanese). The
-<code>UC</code>/<code>BC</code>/<code>TC</code> tables additionally get merged scatter-vector views for
-the static pass.</li>
+<li><strong>Dense arrays</strong> for tag/type-only templates: during compilation each of
+the 29 gets a direct-indexed table sized by the exact mixed-radix
+product (3 per tag slot, 7–10 per type slot). The 13 tag-free ones
+(<code>UC</code>/<code>BC</code>/<code>TC</code>) become merged scatter vectors for the static pass, and
+the 16 tag-dependent ones are folded into the four sequential-pass
+tables above (about 190 KB for Japanese, 470 KB for Korean’s ten
+types); the per-template tables are dropped once these are built.</li>
 </ul>
 <p>Model features that the segmenter’s language could never generate (for
 example Korean type codes in a Japanese segmenter) are omitted from all
@@ -1308,10 +1324,12 @@ Dictionary</a> for the full semantics.</p>
 <a href="#with_two_stage_learner"><code>with_two_stage_learner</code></a>
 (issue #147). It segments with the ordinary <code>segment()</code> boundary path
 described above, then tags each resulting word through
-<code>packed_two_stage::PackedTwoStageModel::tag_words</code> – a candidate-tag
+<code>packed_two_stage::PackedTwoStageModel::tag_into</code> – a candidate-tag
 lexicon lookup, with a masked-argmax fallback for ambiguous known words
-and a full-argmax fallback for unknown words. The POS layer therefore adds
-no per-character scoring at all; see <a href="#two-stage-tagging">Two-Stage
+and a full-argmax fallback for unknown words. The tagger reads the
+character codes, type ids, and byte offsets that the boundary path left in
+the <code>SegmentBuffer</code> instead of rebuilding them per word (issue #318), and
+the POS layer adds no per-character scoring at all; see <a href="#two-stage-tagging">Two-Stage
 Tagging</a> for the full explanation of that pipeline
 and its cost model. When the user dictionary has tagged words
 (issue #264), a word whose surface is a tagged dictionary word gets the
@@ -1339,7 +1357,7 @@ that are exactly that character.</p>
 <ul>
 <li>Each character position is visited once: O(n)</li>
 <li>Feature lookup at each position: O(1) (a fixed number of templates, scored through merged-table probes and direct array loads; no per-template keys or strings are built)</li>
-<li>Prediction at each position: O(f) where f is the number of active features (~38-42, or 16 fewer for a tag-free model), but with families merged – the static pass costs ~2 hash probes (<code>UW</code>, <code>BW</code>) plus a handful of direct vector loads per character, and the sequential pass is 16 direct dense-array loads, skipped entirely for a tag-free model (the bundled <code>korean.model</code> and <code>english.model</code>)</li>
+<li>Prediction at each position: O(f) where f is the number of active features (~38-42, or 16 fewer for a tag-free model), but with families merged – the static pass costs ~2 hash probes (<code>UW</code>, <code>BW</code>) plus a handful of direct vector loads per character, and the sequential pass is 4 direct loads from the folded tables, skipped entirely for a tag-free model (the bundled <code>korean.model</code> and <code>english.model</code>)</li>
 <li>Total: O(n * f) which is effectively O(n)</li>
 <li>Allocation profile: the packed context stores no slices of the input, only flat <code>u32</code>/<code>u8</code> arrays and per-character byte offsets in a reusable <code>SegmentBuffer</code>, the bias is cached, and no strings are built anywhere in the hot loop (the packed table itself is compiled once per model load, off the hot path)</li>
 </ul>
@@ -1401,7 +1419,8 @@ reach.</p>
 <p>Held-out figures are from <code>litsea evaluate --pos</code> on the UD GSD/EWT test
 splits (see <a href="#pre-trained-models-4">Pre-trained Models</a>). Throughput is
 <code>cargo bench -- external_corpus</code> on this project’s development machine
-(not dedicated, idle hardware); run-to-run spread is noticeable – see
+(AMD Ryzen AI Max+ 395, pinned to one core; re-measured in issue #318;
+not dedicated, idle hardware); run-to-run spread is noticeable – see
 <a href="#benchmarking">Benchmarking</a> for the methodology and its
 limits.</p>
 <div class="table-wrapper">
@@ -1410,10 +1429,10 @@ limits.</p>
 <tr><th>Language</th><th>Word F1</th><th>Tagged F1</th><th>Throughput</th></tr>
 </thead>
 <tbody>
-<tr><td>Japanese</td><td>96.78%</td><td>92.95%</td><td>4.38M chars/s</td></tr>
-<tr><td>Chinese</td><td>90.82%</td><td>82.29%</td><td>3.38M chars/s</td></tr>
-<tr><td>Korean</td><td>99.88%</td><td>93.95%</td><td>4.21M chars/s</td></tr>
-<tr><td>English</td><td>98.30%</td><td>90.55%</td><td>7.32M chars/s</td></tr>
+<tr><td>Japanese</td><td>96.78%</td><td>92.95%</td><td>12.13M chars/s</td></tr>
+<tr><td>Chinese</td><td>90.82%</td><td>82.29%</td><td>9.94M chars/s</td></tr>
+<tr><td>Korean</td><td>99.88%</td><td>93.95%</td><td>11.27M chars/s</td></tr>
+<tr><td>English</td><td>98.30%</td><td>90.55%</td><td>19.58M chars/s</td></tr>
 </tbody>
 </table>
 </div>
@@ -1941,7 +1960,7 @@ away the spaces English text actually contains. That model scored 70.33%
 on the same unspaced protocol and 77.55% on real spaced input — it
 merged <code>a test</code> into a single token, for instance. Switching the
 training corpus gained <strong>+20.8pt Word F1 and +20.7pt tagged-word F1</strong>,
-and made tagging ~3.6x faster (2.05M → 7.32M chars/s).</p>
+and made tagging ~3.6x faster (2.05M → 7.32M chars/s, as measured then).</p>
 <p>The unspaced corpus caused two separate train/inference mismatches.
 Stage 1 never saw the spaces that mark nearly every English word
 boundary. Stage 2’s context features (<code>L*</code>/<code>R*</code>/<code>cl*</code>/<code>cr*</code>) were hit
@@ -2029,7 +2048,7 @@ Language::Thai =&gt; write!(f, "thai"),
 <li><strong>The type table needs at least 7 codes.</strong> A shared test context (<code>packed_model.rs</code>’s <code>ctx_for</code>) asserts <code>codes.len() &gt;= 7</code>; English’s 7-code table is the current minimum. There is no fixed upper bound, but the dense feature tables (<code>BC</code>/<code>UC</code>/<code>TC</code>/<code>BQ</code>/<code>TQ</code>) scale roughly with <code>type_count^2</code> to <code>type_count^3</code>, so a much larger table trades model size and load time for classification granularity</li>
 </ul>
 <h2 id="step-4-register-the-type-code-table-and-classification-function"><a class="header" href="#step-4-register-the-type-code-table-and-classification-function">Step 4: Register the Type-Code Table and Classification Function</a></h2>
-<p>Add the language’s ordered code table to <code>Language::type_codes()</code> (index = type id; shared codes first) and a dispatch arm in <code>Language::char_type_id()</code>. <code>char_type()</code> itself is derived from these two, so string codes and numeric ids cannot drift apart:</p>
+<p>Add the language’s ordered code table to <code>Language::type_codes()</code> (index = type id; shared codes first), a dispatch arm in <code>Language::char_type_id_by_range()</code>, and a slot for the language’s BMP table in <code>bmp_type_table()</code>. <code>Language::char_type_id()</code> reads that table for characters up to U+FFFF (built from <code>char_type_id_by_range()</code> on first use) and calls <code>char_type_id_by_range()</code> above it, and <code>char_type()</code> is derived from <code>char_type_id()</code> and <code>type_codes()</code>, so string codes and numeric ids cannot drift apart:</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>pub(crate) fn type_codes(self) -&gt; &amp;'static [&amp;'static str] {
@@ -2039,11 +2058,20 @@ Language::Thai =&gt; write!(f, "thai"),
     }
 }
 
-pub(crate) fn char_type_id(self, c: char) -&gt; u8 {
+fn char_type_id_by_range(self, c: char) -&gt; u8 {
     match self {
         // ...
         Language::Thai =&gt; thai_char_type_id(c),    // ← new
     }
+}
+
+fn bmp_type_table(language: Language) -&gt; &amp;'static [u8; BMP_LEN] {
+    static TABLES: [OnceLock&lt;Box&lt;[u8; BMP_LEN]&gt;&gt;; 5] = [const { OnceLock::new() }; 5]; // ← one more
+    let slot = match language {
+        // ...
+        Language::Thai =&gt; 4,    // ← new
+    };
+    // ...
 }
 <span class="boring">}</span></code></pre>
 <h2 id="step-5-decide-on-wc-feature-inclusion"><a class="header" href="#step-5-decide-on-wc-feature-inclusion">Step 5: Decide on WC Feature Inclusion</a></h2>
@@ -2550,6 +2578,42 @@ let segmenter = Segmenter::with_two_stage_learner(Language::Japanese, learner);
 let tokens = segmenter.segment_with_pos("これはテストです。")?;
 // [("これ", Upos::PRON), ("は", Upos::ADP), ("テスト", Upos::NOUN),
 //  ("です", Upos::AUX), ("。", Upos::PUNCT)]
+<span class="boring">}</span></code></pre>
+<p><code>segment_with_pos</code> is a thin wrapper over <code>segment_with_pos_into</code> below
+with a fresh buffer, as <code>segment</code> is over <code>segment_into</code>.</p>
+<h3 id="segment_with_pos_into"><a class="header" href="#segment_with_pos_into"><code>segment_with_pos_into</code></a></h3>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub fn segment_with_pos_into&lt;'b&gt;(
+    &amp;self,
+    sentence: &amp;str,
+    buf: &amp;'b mut SegmentBuffer,
+) -&gt; Result&lt;(&amp;'b [(usize, usize)], &amp;'b [Upos])&gt;
+<span class="boring">}</span></code></pre>
+<p>The allocation-free variant of <code>segment_with_pos</code> (issue #318), as
+<code>segment_into</code> is of <code>segment</code>. It returns the token byte ranges of
+<code>segment_into</code> (in order, tiling the sentence) and one tag per range, both
+borrowed from the buffer; the tags are those <code>segment_with_pos</code> gives,
+user-dictionary tags included. The tagger reads the characters and
+character types that the boundary classifier left in the buffer instead
+of rebuilding them from owned words, and a buffer reused across a batch of
+sentences reaches a steady state where tagging allocates nothing. The
+<code>litsea segment --pos</code> command uses it with one buffer per thread.</p>
+<p><strong>Errors</strong> as <code>segment_with_pos</code>: <code>LitseaError::PosLearnerNotSet</code> if no
+two-stage learner is set and the sentence is not empty. An empty sentence
+yields <code>Ok</code> with two empty slices.</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use litsea::segmenter::{SegmentBuffer, Segmenter};
+
+let mut buf = SegmentBuffer::new();
+for line in lines {
+    let (ranges, tags) = segmenter.segment_with_pos_into(line, &amp;mut buf)?;
+    for (&amp;(start, end), tag) in ranges.iter().zip(tags) {
+        let token: &amp;str = &amp;line[start..end];
+        // write/inspect token and tag without allocating
+    }
+}
 <span class="boring">}</span></code></pre>
 <h3 id="add_corpus_with_pos_writer"><a class="header" href="#add_corpus_with_pos_writer"><code>add_corpus_with_pos_writer</code></a></h3>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
@@ -3819,7 +3883,7 @@ assert!("french".parse::&lt;Language&gt;().is_err());
 </span>pub fn char_type(&amp;self, c: char) -&gt; &amp;'static str
 <span class="boring">}</span></code></pre>
 <p>Classifies a character into its language-specific type code. Returns <code>"O"</code> (Other) if the character does not belong to any class.</p>
-<p>Classification is a direct <code>match</code> on character ranges – allocation-free, O(1), and with no regex involved.</p>
+<p>Classification is defined by a <code>match</code> on character ranges, with no regex involved. Characters up to U+FFFF are looked up in a 64 KiB table per language, built from that <code>match</code> on the language’s first lookup, and characters above U+FFFF go through the <code>match</code> directly; either way a lookup is O(1) and allocates nothing after the table is built.</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>use litsea::language::Language;
@@ -6482,7 +6546,7 @@ file system access is unavailable, so <code>read_file_bytes</code> returns an
 <tr><td><code>segment_short/adaboost/{japanese,chinese,korean,english}</code></td><td>Segment a short sentence (AdaBoost)</td></tr>
 <tr><td><code>segment_long_japanese/adaboost</code></td><td>Process the full Bocchan novel (~314 KB)</td></tr>
 <tr><td><code>external_corpus/*</code></td><td>Corpus throughput, mirroring tokenizer-speed-bench (see below)</td></tr>
-<tr><td><code>segment_into/*</code></td><td><code>segment()</code> vs. the buffer-reusing <code>segment_into()</code> on the <code>external_corpus</code> corpora (see below)</td></tr>
+<tr><td><code>segment_into/*</code></td><td><code>segment()</code> vs. the buffer-reusing <code>segment_into()</code>, and <code>segment_with_pos()</code> vs. <code>segment_with_pos_into()</code>, on the <code>external_corpus</code> corpora (see below)</td></tr>
 <tr><td><code>char_type_hiragana</code></td><td>Character type classification</td></tr>
 <tr><td><code>add_corpus</code></td><td>Corpus ingestion for training</td></tr>
 <tr><td><code>predict_adaboost</code></td><td>Single AdaBoost prediction</td></tr>
@@ -6554,12 +6618,15 @@ chars/sec via <code>Throughput::Elements</code>):</p>
 <tbody>
 <tr><td><code>japanese-strings</code> / <code>korean-strings</code> / <code>chinese-strings</code> / <code>english-strings</code></td><td><code>segment()</code> (one <code>String</code> per token, fresh scratch per call)</td></tr>
 <tr><td><code>japanese-ranges</code> / <code>korean-ranges</code> / <code>chinese-ranges</code> / <code>english-ranges</code></td><td><code>segment_into()</code> with one reused <code>SegmentBuffer</code></td></tr>
+<tr><td><code>japanese-two-stage-strings</code> / <code>korean-two-stage-strings</code> / <code>chinese-two-stage-strings</code> / <code>english-two-stage-strings</code></td><td><code>segment_with_pos()</code> with the <code>*_pos.model</code> of the language</td></tr>
+<tr><td><code>japanese-two-stage-ranges</code> / <code>korean-two-stage-ranges</code> / <code>chinese-two-stage-ranges</code> / <code>english-two-stage-ranges</code></td><td><code>segment_with_pos_into()</code> with one reused <code>SegmentBuffer</code> (issue #318)</td></tr>
 </tbody>
 </table>
 </div>
 <p>Compare the two ids of a language within one run: their difference is the
 per-call allocation cost the buffer-reusing API removes. The scoring work
-is identical (<code>segment()</code> is a wrapper over <code>segment_into()</code>).</p>
+is identical (<code>segment()</code> is a wrapper over <code>segment_into()</code>, and
+<code>segment_with_pos()</code> over <code>segment_with_pos_into()</code>).</p>
 <pre><code class="language-sh">cargo bench -- segment_into
 </code></pre>
 <h3 id="engine-vs-cli-numbers"><a class="header" href="#engine-vs-cli-numbers">Engine vs. CLI Numbers</a></h3>
@@ -6604,7 +6671,7 @@ representative.</p>
 <p>Key performance factors:</p>
 <ul>
 <li><strong>Segmentation</strong> is linear in input length (O(n))</li>
-<li><strong>Character classification</strong> is a direct <code>match</code> on character ranges (a few nanoseconds; no setup cost)</li>
+<li><strong>Character classification</strong> is a table lookup for characters up to U+FFFF (the 64 KiB table of each language is built once, on its first lookup) and a <code>match</code> on character ranges above</li>
 <li><strong>Prediction</strong> at each position depends on the number of feature templates, which is constant per model: 42 for Japanese/Chinese, 38 for Korean/English, and 16 fewer for a tag-free model, whose tag-dependent pass is skipped (the bundled <code>korean.model</code> and <code>english.model</code> are tag-free, so they score 22)</li>
 <li><strong>Model loading</strong> time is proportional to the model file size</li>
 </ul>
@@ -6822,6 +6889,12 @@ the extract step; the throughput numbers were measured on this project’s
 development machine with the paired methodology of
 <a href="#benchmarking">Benchmarking</a>, so expect the ratio, not the
 absolute numbers, to carry over.</p>
+<p>The Japanese and Chinese throughput changes were measured in issue #183.
+Issue #318 then folded the sequential pass into four tables and made
+<code>segment()</code> with the bundled <code>japanese.model</code> and <code>chinese.model</code> 1.18
+and 1.30 times as fast (one core, the <code>external_corpus</code> corpora), so the
+gain of retraining tag-free is likely smaller today; it has not been
+measured again.</p>
 <h2 id="two-stage-pos-tagging-models"><a class="header" href="#two-stage-pos-tagging-models">Two-Stage POS Tagging Models</a></h2>
 <p>The <a href="#two-stage-tagging">two-stage architecture</a> (issue #147)
 segments with a binary boundary classifier and tags each resulting word
@@ -6863,7 +6936,7 @@ note</a>).</p>
 <tr><td>Stage-2 Feature Set</td><td><code>fast</code></td></tr>
 <tr><td>Word F1 (held-out)</td><td>96.78%</td></tr>
 <tr><td>Tagged Word F1 (held-out)</td><td>92.95%</td></tr>
-<tr><td>Throughput</td><td>4.38M chars/s</td></tr>
+<tr><td>Throughput</td><td>12.13M chars/s</td></tr>
 <tr><td>File Size</td><td>~5.7 MB</td></tr>
 </tbody>
 </table>
@@ -6881,7 +6954,7 @@ note</a>).</p>
 <tr><td>Stage-2 Feature Set</td><td><code>balanced</code></td></tr>
 <tr><td>Word F1 (held-out)</td><td>90.82%</td></tr>
 <tr><td>Tagged Word F1 (held-out)</td><td>82.29%</td></tr>
-<tr><td>Throughput</td><td>3.38M chars/s</td></tr>
+<tr><td>Throughput</td><td>9.94M chars/s</td></tr>
 <tr><td>File Size</td><td>~8.3 MB</td></tr>
 </tbody>
 </table>
@@ -6899,7 +6972,7 @@ note</a>).</p>
 <tr><td>Stage-2 Feature Set</td><td><code>full</code></td></tr>
 <tr><td>Word F1 (held-out)</td><td>99.88%</td></tr>
 <tr><td>Tagged Word F1 (held-out)</td><td>93.95%</td></tr>
-<tr><td>Throughput</td><td>4.21M chars/s</td></tr>
+<tr><td>Throughput</td><td>11.27M chars/s</td></tr>
 <tr><td>File Size</td><td>~4.1 MB</td></tr>
 </tbody>
 </table>
@@ -6932,7 +7005,7 @@ on the new corpus.</p>
 <tr><td>Stage-2 Feature Set</td><td><code>full</code></td></tr>
 <tr><td>Word F1 (held-out)</td><td>98.30%</td></tr>
 <tr><td>Tagged Word F1 (held-out)</td><td>90.55%</td></tr>
-<tr><td>Throughput</td><td>7.32M chars/s</td></tr>
+<tr><td>Throughput</td><td>19.58M chars/s</td></tr>
 <tr><td>File Size</td><td>~3.1 MB</td></tr>
 </tbody>
 </table>
@@ -6947,9 +7020,9 @@ corpus, discarding the spaces English text actually contains, and the
 model scored <strong>70.33%</strong> on that unspaced protocol and <strong>77.55%</strong> on real
 spaced input. Training on the spacing the input really has gained
 <strong>+20.8pt Word F1 and +20.7pt tagged-word F1</strong>, and made inference ~3.6x
-faster (2.05M -&gt; 7.32M chars/s): whitespace now has a single-candidate
-lexicon entry, so ~43% of tokens are tagged through the packed model’s
-fixed-tag path instead of the stage-2 classifier.</p>
+faster (2.05M -&gt; 7.32M chars/s, as measured then): whitespace now has a
+single-candidate lexicon entry, so ~43% of tokens are tagged through the
+packed model’s fixed-tag path instead of the stage-2 classifier.</p>
 <p>The change fixed two distinct train/inference mismatches at once. Stage 1
 never saw the space characters that mark almost every English word
 boundary. Stage 2’s context features (<code>L*</code>/<code>R*</code>/<code>cl*</code>/<code>cr*</code>) were also

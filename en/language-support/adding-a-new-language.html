@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-5f38afa5.js";
+            window.path_to_searchindex_js = "../searchindex-9a48dced.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-e6a0f222.js"></script>
@@ -250,7 +250,7 @@ Language::Thai =&gt; write!(f, "thai"),
 <li><strong>The type table needs at least 7 codes.</strong> A shared test context (<code>packed_model.rs</code>’s <code>ctx_for</code>) asserts <code>codes.len() &gt;= 7</code>; English’s 7-code table is the current minimum. There is no fixed upper bound, but the dense feature tables (<code>BC</code>/<code>UC</code>/<code>TC</code>/<code>BQ</code>/<code>TQ</code>) scale roughly with <code>type_count^2</code> to <code>type_count^3</code>, so a much larger table trades model size and load time for classification granularity</li>
 </ul>
 <h2 id="step-4-register-the-type-code-table-and-classification-function"><a class="header" href="#step-4-register-the-type-code-table-and-classification-function">Step 4: Register the Type-Code Table and Classification Function</a></h2>
-<p>Add the language’s ordered code table to <code>Language::type_codes()</code> (index = type id; shared codes first) and a dispatch arm in <code>Language::char_type_id()</code>. <code>char_type()</code> itself is derived from these two, so string codes and numeric ids cannot drift apart:</p>
+<p>Add the language’s ordered code table to <code>Language::type_codes()</code> (index = type id; shared codes first), a dispatch arm in <code>Language::char_type_id_by_range()</code>, and a slot for the language’s BMP table in <code>bmp_type_table()</code>. <code>Language::char_type_id()</code> reads that table for characters up to U+FFFF (built from <code>char_type_id_by_range()</code> on first use) and calls <code>char_type_id_by_range()</code> above it, and <code>char_type()</code> is derived from <code>char_type_id()</code> and <code>type_codes()</code>, so string codes and numeric ids cannot drift apart:</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>pub(crate) fn type_codes(self) -&gt; &amp;'static [&amp;'static str] {
@@ -260,11 +260,20 @@ Language::Thai =&gt; write!(f, "thai"),
     }
 }
 
-pub(crate) fn char_type_id(self, c: char) -&gt; u8 {
+fn char_type_id_by_range(self, c: char) -&gt; u8 {
     match self {
         // ...
         Language::Thai =&gt; thai_char_type_id(c),    // ← new
     }
+}
+
+fn bmp_type_table(language: Language) -&gt; &amp;'static [u8; BMP_LEN] {
+    static TABLES: [OnceLock&lt;Box&lt;[u8; BMP_LEN]&gt;&gt;; 5] = [const { OnceLock::new() }; 5]; // ← one more
+    let slot = match language {
+        // ...
+        Language::Thai =&gt; 4,    // ← new
+    };
+    // ...
 }
 <span class="boring">}</span></code></pre>
 <h2 id="step-5-decide-on-wc-feature-inclusion"><a class="header" href="#step-5-decide-on-wc-feature-inclusion">Step 5: Decide on WC Feature Inclusion</a></h2>
