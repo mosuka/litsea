@@ -1,9 +1,9 @@
 # Held-out evaluation gold data
 
 Gold-standard segmentation and POS corpora for `litsea evaluate`, converted
-from the **test** splits of the Universal Dependencies GSD/EWT treebanks
-(the bundled models are trained on the corresponding **train** splits, so
-these files are held-out for them).
+from the **test** splits of the Universal Dependencies GSD/EWT treebanks,
+release r2.18 (the bundled models are trained on the corresponding
+**train** splits, so these files are held-out for them).
 
 | File | Format | Source |
 |------|--------|--------|
@@ -39,7 +39,12 @@ full attribution history.
 
 ## Regenerating
 
-With a UD GSD/EWT checkout (e.g. via `scripts/download_udtreebank.sh`):
+With a UD GSD/EWT checkout of release r2.18 (e.g. via
+`scripts/download_udtreebank.sh`, which clones that release unless `-r`
+names another), these commands rebuild the files byte for byte. Other
+releases need not: r2.19 tags three words of the Korean-GSD test split
+differently, which changes `korean_gsd_test_pos.txt` and
+`korean_gsd_test_pos_spaced.tsv`.
 
 ```sh
 bash scripts/corpus_udtreebank.sh    <ud>/ja_gsd-ud-test.conllu resources/eval/japanese_gsd_test.txt

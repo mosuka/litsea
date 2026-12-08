@@ -25,6 +25,8 @@ conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
 
 対応言語: `ja`（日本語、デフォルト）、`ko`（韓国語）、`zh`（中国語）、`en`（英語）。`-l` を指定しない場合、環境変数 `LANG_CODE` が設定されていれば、その値がデフォルトの `ja` に代わります。`-o` で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。
 
+スクリプトは、ツリーバンクの UD リリース r2.18 を clone します。同梱の品詞のモデル（`models/*_pos.model`）と `resources/eval/` の gold ファイルを作ったリリースです。ツリーバンクのデフォルトブランチはリリースのたびに進みます。たとえば r2.19 では Korean-GSD の test split で 3 語の品詞が変わっていて、そこから作った韓国語の品詞の gold は `resources/eval/` と一致しません。別のリリースのタグを clone するには、`-r r2.19` のように `-r` を指定します。出力ディレクトリにツリーバンクのディレクトリがすでにある場合、スクリプトはそれがそのリリースの checkout のときだけ使い回します。そうでなければ、ディレクトリに手を加えずにエラーで止まります。そのリリースをダウンロードするには、ディレクトリを削除するか、別の `-o` を指定してください。
+
 ## 単語分割用コーパス
 
 単語分割（AdaBoost）用のコーパスは以下の条件を満たすプレーンテキストファイルである必要があります:
@@ -96,7 +98,7 @@ bash scripts/corpus_udtreebank.sh -p "$conllu_file" pos_corpus.txt
 
 Litsea には、UD Treebank のダウンロードと変換を自動化するヘルパースクリプトが `scripts/` ディレクトリに用意されています:
 
-- **`scripts/download_udtreebank.sh`** -- UD Treebank をダウンロードし、学習用 CoNLL-U ファイルのパスを出力します
+- **`scripts/download_udtreebank.sh`** -- UD Treebank のリリース（`-r` で指定しなければ r2.18）をダウンロードし、学習用 CoNLL-U ファイルのパスを出力します
 - **`scripts/corpus_udtreebank.sh`** -- CoNLL-U ファイルを Litsea のコーパス形式に変換します
 
 ```sh

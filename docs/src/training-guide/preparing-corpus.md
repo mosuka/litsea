@@ -25,6 +25,8 @@ conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
 
 Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese), `en` (English). Without `-l`, the `LANG_CODE` environment variable, when set, replaces the `ja` default. Use `-o` to specify the output directory (default: current directory).
 
+The script clones UD release r2.18 of the treebank, the release the bundled POS models (`models/*_pos.model`) and the gold files in `resources/eval/` were built from. A treebank's default branch moves on with each release: r2.19, for example, tags three words of the Korean-GSD test split differently, so the Korean POS gold built from it does not match `resources/eval/`. Use `-r` to clone another release tag, such as `-r r2.19`. If the treebank directory already exists in the output directory, the script reuses it only when it is a checkout of that release; otherwise it stops with an error and leaves the directory as it is. Remove the directory or pass another `-o` to download the release.
+
 ## Corpus for Word Segmentation
 
 For word segmentation (AdaBoost), the corpus must be a plain text file with:
@@ -111,7 +113,7 @@ Multi-word tokens and empty nodes are automatically handled during conversion.
 
 Litsea includes helper scripts in the `scripts/` directory that automate the UD Treebank download and conversion:
 
-- **`scripts/download_udtreebank.sh`** -- Downloads a UD Treebank and prints the path to the training CoNLL-U file
+- **`scripts/download_udtreebank.sh`** -- Downloads a UD Treebank release (r2.18 unless `-r` names another) and prints the path to the training CoNLL-U file
 - **`scripts/corpus_udtreebank.sh`** -- Converts a CoNLL-U file to Litsea corpus format
 
 ```sh

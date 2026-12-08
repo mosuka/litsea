@@ -195,7 +195,7 @@ bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 bash scripts/corpus_udtreebank.sh -p "$conllu_file" pos_corpus.txt
 ```
 
-Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese), `en` (English).
+Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese), `en` (English). The script clones UD release r2.18, the release the bundled POS models (`models/*_pos.model`) were trained on; pass `-r` to clone another release tag.
 
 For Korean and English, add `-s` when generating the POS corpus so it keeps a literal space token wherever the original text had one. The bundled `korean_pos.model` and `english_pos.model` are trained on this space-preserving corpus (issue #198):
 
