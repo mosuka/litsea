@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-1e12e13c.js";
+            window.path_to_searchindex_js = "searchindex-73ed65c6.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-e6a0f222.js"></script>
@@ -2242,6 +2242,7 @@ checklist:</p>
 <p><strong>Verification commands</strong> (run all of these before considering the language done):</p>
 <pre><code class="language-sh">cargo fmt --check
 cargo clippy --workspace --all-targets -- -D warnings
+RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps   # or: make check-docs
 cargo test --workspace
 cargo bench -- external_corpus   # sanity-check the new bench cases run; decide if pruning is needed
 markdownlint-cli2 "docs/src/**/*.md"
