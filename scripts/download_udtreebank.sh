@@ -3,30 +3,47 @@ set -euo pipefail
 
 lang="${LANG_CODE:-ja}"
 output_dir="."
+# The UD release the bundled POS models (models/*_pos.model) and the gold
+# files in resources/eval were built from. A treebank's default branch
+# moves on with each release, so cloning it would not reproduce them
+# (issue #321).
+default_release="r2.18"
+release="${default_release}"
 
 ###############################################################################
 # usage function
 # Displays the usage information for the script.
 ###############################################################################
 usage() {
-    echo "Usage: $0 [-h] [-l lang] [-o output_dir]"
+    echo "Usage: $0 [-h] [-l lang] [-o output_dir] [-r release]"
     echo ""
-    echo "Download a UD Treebank and print the path to the training CoNLL-U file."
+    echo "Download a UD Treebank release and print the path to the training CoNLL-U file."
     echo ""
     echo "  -l lang        Language code: ja, ko, zh, en (default: ja)"
     echo "  -o output_dir  Directory to clone the treebank into (default: current directory)"
+    echo "  -r release     UD release tag to clone (default: ${default_release}, which the"
+    echo "                 bundled *_pos.model files and resources/eval were built from)"
+    echo ""
+    echo "An existing treebank directory is reused only if it is a checkout of the"
+    echo "release; otherwise the script stops without changing it."
     exit 1
 }
 
-while getopts "hl:o:" opt; do
+while getopts "hl:o:r:" opt; do
     case "$opt" in
         h) usage ;;
         l) lang="$OPTARG" ;;
         o) output_dir="${OPTARG%/}" ;;
+        r) release="$OPTARG" ;;
         *) usage ;;
     esac
 done
 shift $((OPTIND - 1))
+
+if [ -z "${release}" ]; then
+    echo "Error: -r needs a UD release tag, such as ${default_release}" >&2
+    exit 1
+fi
 
 ###############################################################################
 # Set language-specific UD Treebank variables
@@ -59,13 +76,26 @@ ud_dir="${output_dir}/${ud_repo}"
 conllu_file="${ud_dir}/${ud_prefix}-train.conllu"
 
 ###############################################################################
-# Download UD Treebank (clone if not already present)
+# Download the UD Treebank release (clone if not already present)
 ###############################################################################
-if [ -d "${ud_dir}" ]; then
-    echo "UD Treebank already exists at ${ud_dir}, skipping download." >&2
+if [ -e "${ud_dir}" ]; then
+    # Reuse the directory only if it is a checkout of the release. Several
+    # release tags can name the same commit, so look for the requested one
+    # among all the tags at HEAD. The .git check keeps git from answering
+    # for an enclosing repository when the directory is not a checkout.
+    tags=""
+    if [ -e "${ud_dir}/.git" ]; then
+        tags=$(git -C "${ud_dir}" tag --points-at HEAD 2>/dev/null || true)
+    fi
+    if ! grep -qxF -e "${release}" <<< "${tags}"; then
+        echo "Error: ${ud_dir} exists but is not a checkout of UD release ${release}." >&2
+        echo "Remove it, or pass another output directory with -o." >&2
+        exit 1
+    fi
+    echo "UD Treebank ${release} already exists at ${ud_dir}, skipping download." >&2
 else
-    echo "Cloning ${ud_url} ..." >&2
-    git clone --depth 1 "${ud_url}" "${ud_dir}" >&2
+    echo "Cloning ${ud_url} (${release}) ..." >&2
+    git -c advice.detachedHead=false clone --depth 1 --branch "${release}" "${ud_url}" "${ud_dir}" >&2
     echo "Cloning completed." >&2
 fi
 

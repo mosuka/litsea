@@ -24,6 +24,20 @@
   types of the Basic Multilingual Plane come from a table built per
   language. A loaded two-stage model takes 1.4 to 3.5 MiB more memory.
 
+### Fixed
+
+- `scripts/download_udtreebank.sh` clones UD release r2.18, the release
+  the bundled POS models (`models/*_pos.model`) and the gold files in
+  `resources/eval` were built from, instead of the default branch of the
+  treebank (#321). The default
+  branch had moved past r2.18: it tags three words of the Korean-GSD test
+  split differently, so the Korean POS gold built from it did not match
+  `resources/eval`, and a few lines of the Korean training corpora and of
+  the English POS training corpus differ. A new `-r` option clones another
+  release. An existing treebank directory is reused only if it is a
+  checkout of the release; any other directory, such as a checkout the
+  script made before, stops it with an error.
+
 ## 0.16.0 (2026-11-09)
 
 ### Changed (breaking)
