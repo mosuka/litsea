@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-fac108a5.js";
+            window.path_to_searchindex_js = "../searchindex-b8ebc06c.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1d4dde61.js"></script>
@@ -203,6 +203,7 @@
 <pre><code class="language-sh">conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
 </code></pre>
 <p>対応言語: <code>ja</code>（日本語、デフォルト）、<code>ko</code>（韓国語）、<code>zh</code>（中国語）、<code>en</code>（英語）。<code>-l</code> を指定しない場合、環境変数 <code>LANG_CODE</code> が設定されていれば、その値がデフォルトの <code>ja</code> に代わります。<code>-o</code> で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。</p>
+<p>スクリプトは、ツリーバンクの UD リリース r2.18 を clone します。同梱の品詞のモデル（<code>models/*_pos.model</code>）と <code>resources/eval/</code> の gold ファイルを作ったリリースです。ツリーバンクのデフォルトブランチはリリースのたびに進みます。たとえば r2.19 では Korean-GSD の test split で 3 語の品詞が変わっていて、そこから作った韓国語の品詞の gold は <code>resources/eval/</code> と一致しません。別のリリースのタグを clone するには、<code>-r r2.19</code> のように <code>-r</code> を指定します。出力ディレクトリにツリーバンクのディレクトリがすでにある場合、スクリプトはそれがそのリリースの checkout のときだけ使い回します。そうでなければ、ディレクトリに手を加えずにエラーで止まります。そのリリースをダウンロードするには、ディレクトリを削除するか、別の <code>-o</code> を指定してください。</p>
 <h2 id="単語分割用コーパス"><a class="header" href="#単語分割用コーパス">単語分割用コーパス</a></h2>
 <p>単語分割（AdaBoost）用のコーパスは以下の条件を満たすプレーンテキストファイルである必要があります:</p>
 <ul>
@@ -246,7 +247,7 @@ bash scripts/corpus_udtreebank.sh -p "$conllu_file" pos_corpus.txt
 <h2 id="コーパスの自動作成"><a class="header" href="#コーパスの自動作成">コーパスの自動作成</a></h2>
 <p>Litsea には、UD Treebank のダウンロードと変換を自動化するヘルパースクリプトが <code>scripts/</code> ディレクトリに用意されています:</p>
 <ul>
-<li><strong><code>scripts/download_udtreebank.sh</code></strong> – UD Treebank をダウンロードし、学習用 CoNLL-U ファイルのパスを出力します</li>
+<li><strong><code>scripts/download_udtreebank.sh</code></strong> – UD Treebank のリリース（<code>-r</code> で指定しなければ r2.18）をダウンロードし、学習用 CoNLL-U ファイルのパスを出力します</li>
 <li><strong><code>scripts/corpus_udtreebank.sh</code></strong> – CoNLL-U ファイルを Litsea のコーパス形式に変換します</li>
 </ul>
 <pre><code class="language-sh"># UD Treebank をダウンロードして CoNLL-U ファイルのパスを取得

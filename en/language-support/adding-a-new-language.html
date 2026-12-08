@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-9a48dced.js";
+            window.path_to_searchindex_js = "../searchindex-1e12e13c.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-e6a0f222.js"></script>
@@ -313,7 +313,7 @@ numbers before committing bundled models to either choice.</p>
 bash scripts/corpus_udtreebank.sh -s "$conllu_file" corpus.tsv
 litsea extract -l english --format tsv --tag-free corpus.tsv features.txt
 </code></pre>
-<p><code>scripts/download_udtreebank.sh</code> knows only the treebanks it lists (<code>-l</code> <code>ja</code>, <code>ko</code>, <code>zh</code>, <code>en</code>) and rejects any other code. For a new language, add a <code>case</code> arm that sets the treebank’s <code>ud_repo</code> and <code>ud_prefix</code> and update the script’s usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script prints the path of the train split (<code>&lt;ud_prefix&gt;-train.conllu</code>); the test split used in Step 9 is the <code>&lt;ud_prefix&gt;-test.conllu</code> file next to it.</p>
+<p><code>scripts/download_udtreebank.sh</code> knows only the treebanks it lists (<code>-l</code> <code>ja</code>, <code>ko</code>, <code>zh</code>, <code>en</code>) and rejects any other code. For a new language, add a <code>case</code> arm that sets the treebank’s <code>ud_repo</code> and <code>ud_prefix</code> and update the script’s usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.18 of every treebank it lists; if the new treebank has no <code>r2.18</code> tag (for example, because it joined UD in a later release), pass <code>-r</code> with a release tag it has. The script prints the path of the train split (<code>&lt;ud_prefix&gt;-train.conllu</code>); the test split used in Step 9 is the <code>&lt;ud_prefix&gt;-test.conllu</code> file next to it.</p>
 <p><strong>If the source treebank has multiword tokens (contractions, clitics),
 verify <code>corpus_udtreebank.sh -s</code> handles them correctly before trusting
 the corpus.</strong> UD CoNLL-U represents a contraction like English’s <code>don't</code>
