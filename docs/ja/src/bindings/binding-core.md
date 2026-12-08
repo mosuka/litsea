@@ -52,7 +52,7 @@ assert_eq!(
 
 空白区切りの言語では空白自体が 1 トークンとして返るため、トークンを連結すると入力が正確に復元されます。例えば `korean.model` は `"안녕하세요 반갑습니다"` を `["안녕하세요", " ", "반갑습니다"]` に分割します。
 
-`CoreSegmenter` は `Arc<Segmenter>` と `Mutex<SegmentBuffer>` を保持します。`Segmenter` は `Send + Sync` であり、モデル読み込み済みのインスタンスは packed テーブルが構築済みのため、並行した `segment` 呼び出しは内部の read ロックしか取りません。ミューテックスが保護するのはスクラッチバッファだけです。したがって 1 つのインスタンスをスレッド間で共有し、継続的に再利用できます（各バインディングはそのように使います）。
+`CoreSegmenter` は `Arc<Segmenter>` と `Mutex<SegmentBuffer>` を保持します。`Segmenter` は `Send + Sync` であり、モデル読み込み済みのインスタンスは packed テーブルが構築済みのため、並行した `segment` 呼び出しは内部の read ロックしか取りません。バッファは確保を減らすためだけのもので、呼び出しは、ほかの呼び出しが使っていなければこのバッファを使い、使っていれば新しいバッファで処理します。そのため、呼び出しどうしが待ち合うことはありません。したがって 1 つのインスタンスをスレッド間で共有し、継続的に再利用できます（各バインディングはそのように使います）。
 
 | メソッド | 戻り値 |
 |---------|-------|
@@ -60,7 +60,7 @@ assert_eq!(
 | `segment_batch(texts)` | `Vec<Vec<String>>`（バッファを 1 つ再利用） |
 | `segment_tokens(text)` | バイトオフセット付き `Vec<TokenView>`（`pos` は未設定） |
 | `segment_with_pos(text)` | バイトオフセットと UPOS タグ付き `CoreResult<Vec<TokenView>>` |
-| `segment_with_pos_batch(texts)` | `CoreResult<Vec<Vec<TokenView>>>` |
+| `segment_with_pos_batch(texts)` | `CoreResult<Vec<Vec<TokenView>>>`（バッファを 1 つ再利用） |
 | `language()` | `Language`（セグメンタを構築したときの言語） |
 | `has_pos()` | `bool`（読み込んだモデルが POS タグ付けに対応しているか） |
 | `segmenter()` | `&Arc<Segmenter>`（ラップしている `litsea` のセグメンタ。このファサードがラップしていない `litsea` の API に使う） |

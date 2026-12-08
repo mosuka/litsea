@@ -23,6 +23,15 @@
   classifier reads four folded tables instead of sixteen; and character
   types of the Basic Multilingual Plane come from a table built per
   language. A loaded two-stage model takes 1.4 to 3.5 MiB more memory.
+- In every binding, POS tagging reuses the segmenter's scratch buffer, and
+  no call waits for that buffer any more (#319). The output is the same.
+  On one core of the development machine, over the benchmark corpora,
+  `segment_with_pos` runs 1.03 to 1.08 times and `segment_with_pos_batch`
+  1.10 to 1.15 times as fast as before. A call that finds the buffer in
+  use runs on a fresh one instead of waiting for it, so concurrent
+  `segment_batch` calls on one segmenter (the Python and Ruby bindings run
+  them with the GIL or GVL released) no longer run one at a time: with 8
+  threads they segmented 5.8 to 5.9 times as much text per second.
 
 ### Fixed
 
