@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-73ed65c6.js";
+            window.path_to_searchindex_js = "searchindex-de75a24f.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-e6a0f222.js"></script>
@@ -4941,7 +4941,7 @@ assert_eq!(
 );
 <span class="boring">}</span></code></pre>
 <p>For space-delimited languages the whitespace is returned as its own token, so the tokens still reconstruct the input exactly — <code>korean.model</code> splits <code>"안녕하세요 반갑습니다"</code> into <code>["안녕하세요", " ", "반갑습니다"]</code>.</p>
-<p><code>CoreSegmenter</code> holds an <code>Arc&lt;Segmenter&gt;</code> plus a <code>Mutex&lt;SegmentBuffer&gt;</code>. <code>Segmenter</code> is <code>Send + Sync</code> and a segmenter built from a loaded model has its packed tables already compiled, so concurrent <code>segment</code> calls take only an internal read lock; the mutex protects the scratch buffer alone. One instance can therefore be shared across threads and reused indefinitely, which is what the bindings do.</p>
+<p><code>CoreSegmenter</code> holds an <code>Arc&lt;Segmenter&gt;</code> plus a <code>Mutex&lt;SegmentBuffer&gt;</code>. <code>Segmenter</code> is <code>Send + Sync</code> and a segmenter built from a loaded model has its packed tables already compiled, so concurrent <code>segment</code> calls take only an internal read lock. The buffer only saves allocations: a call uses it when no other call holds it and otherwise runs on a fresh buffer, so calls never wait for each other. One instance can therefore be shared across threads and reused indefinitely, which is what the bindings do.</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -4952,7 +4952,7 @@ assert_eq!(
 <tr><td><code>segment_batch(texts)</code></td><td><code>Vec&lt;Vec&lt;String&gt;&gt;</code>, reusing one buffer</td></tr>
 <tr><td><code>segment_tokens(text)</code></td><td><code>Vec&lt;TokenView&gt;</code> with byte offsets, <code>pos</code> unset</td></tr>
 <tr><td><code>segment_with_pos(text)</code></td><td><code>CoreResult&lt;Vec&lt;TokenView&gt;&gt;</code> with byte offsets and UPOS tags</td></tr>
-<tr><td><code>segment_with_pos_batch(texts)</code></td><td><code>CoreResult&lt;Vec&lt;Vec&lt;TokenView&gt;&gt;&gt;</code></td></tr>
+<tr><td><code>segment_with_pos_batch(texts)</code></td><td><code>CoreResult&lt;Vec&lt;Vec&lt;TokenView&gt;&gt;&gt;</code>, reusing one buffer</td></tr>
 <tr><td><code>language()</code></td><td><code>Language</code>, the language the segmenter was built for</td></tr>
 <tr><td><code>has_pos()</code></td><td><code>bool</code>, whether the loaded model supports POS tagging</td></tr>
 <tr><td><code>segmenter()</code></td><td><code>&amp;Arc&lt;Segmenter&gt;</code>, the wrapped <code>litsea</code> segmenter, for the parts of the <code>litsea</code> API this facade does not wrap</td></tr>

@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-c2eb5d33.js";
+            window.path_to_searchindex_js = "searchindex-df42c908.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-1d4dde61.js"></script>
@@ -4479,7 +4479,7 @@ assert_eq!(
 );
 <span class="boring">}</span></code></pre>
 <p>空白区切りの言語では空白自体が 1 トークンとして返るため、トークンを連結すると入力が正確に復元されます。例えば <code>korean.model</code> は <code>"안녕하세요 반갑습니다"</code> を <code>["안녕하세요", " ", "반갑습니다"]</code> に分割します。</p>
-<p><code>CoreSegmenter</code> は <code>Arc&lt;Segmenter&gt;</code> と <code>Mutex&lt;SegmentBuffer&gt;</code> を保持します。<code>Segmenter</code> は <code>Send + Sync</code> であり、モデル読み込み済みのインスタンスは packed テーブルが構築済みのため、並行した <code>segment</code> 呼び出しは内部の read ロックしか取りません。ミューテックスが保護するのはスクラッチバッファだけです。したがって 1 つのインスタンスをスレッド間で共有し、継続的に再利用できます（各バインディングはそのように使います）。</p>
+<p><code>CoreSegmenter</code> は <code>Arc&lt;Segmenter&gt;</code> と <code>Mutex&lt;SegmentBuffer&gt;</code> を保持します。<code>Segmenter</code> は <code>Send + Sync</code> であり、モデル読み込み済みのインスタンスは packed テーブルが構築済みのため、並行した <code>segment</code> 呼び出しは内部の read ロックしか取りません。バッファは確保を減らすためだけのもので、呼び出しは、ほかの呼び出しが使っていなければこのバッファを使い、使っていれば新しいバッファで処理します。そのため、呼び出しどうしが待ち合うことはありません。したがって 1 つのインスタンスをスレッド間で共有し、継続的に再利用できます（各バインディングはそのように使います）。</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -4490,7 +4490,7 @@ assert_eq!(
 <tr><td><code>segment_batch(texts)</code></td><td><code>Vec&lt;Vec&lt;String&gt;&gt;</code>（バッファを 1 つ再利用）</td></tr>
 <tr><td><code>segment_tokens(text)</code></td><td>バイトオフセット付き <code>Vec&lt;TokenView&gt;</code>（<code>pos</code> は未設定）</td></tr>
 <tr><td><code>segment_with_pos(text)</code></td><td>バイトオフセットと UPOS タグ付き <code>CoreResult&lt;Vec&lt;TokenView&gt;&gt;</code></td></tr>
-<tr><td><code>segment_with_pos_batch(texts)</code></td><td><code>CoreResult&lt;Vec&lt;Vec&lt;TokenView&gt;&gt;&gt;</code></td></tr>
+<tr><td><code>segment_with_pos_batch(texts)</code></td><td><code>CoreResult&lt;Vec&lt;Vec&lt;TokenView&gt;&gt;&gt;</code>（バッファを 1 つ再利用）</td></tr>
 <tr><td><code>language()</code></td><td><code>Language</code>（セグメンタを構築したときの言語）</td></tr>
 <tr><td><code>has_pos()</code></td><td><code>bool</code>（読み込んだモデルが POS タグ付けに対応しているか）</td></tr>
 <tr><td><code>segmenter()</code></td><td><code>&amp;Arc&lt;Segmenter&gt;</code>（ラップしている <code>litsea</code> のセグメンタ。このファサードがラップしていない <code>litsea</code> の API に使う）</td></tr>
