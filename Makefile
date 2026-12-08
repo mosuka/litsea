@@ -40,6 +40,9 @@ format: ## Format the project
 lint: ## Lint the project
 	cargo clippy --workspace --all-targets -- -D warnings
 
+check-docs: ## Build the API docs with rustdoc warnings as errors, as CI does
+	RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
+
 test: ## Test the project (Rust workspace only; see test-litsea-python)
 	cargo test --workspace
 

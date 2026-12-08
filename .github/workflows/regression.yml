@@ -39,6 +39,13 @@ jobs:
       - name: Run clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
 
+      # Broken, private or redundant intra-doc links fail rustdoc but not
+      # clippy (#320). `make check-docs` runs the same command.
+      - name: Run rustdoc
+        run: cargo doc --workspace --no-deps
+        env:
+          RUSTDOCFLAGS: -D warnings
+
   test:
     name: Test
     needs: [format]
