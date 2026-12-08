@@ -46,6 +46,11 @@
   release. An existing treebank directory is reused only if it is a
   checkout of the release; any other directory, such as a checkout the
   script made before, stops it with an error.
+- `cargo bench` writes the HTML report in `target/criterion/` on a
+  machine without gnuplot (#326). The workspace declared criterion
+  without its default features, which turned off `plotters`, the plotting
+  backend criterion falls back to, so without gnuplot it wrote only JSON.
+  The workspace now enables `plotters`.
 
 ### Documentation
 

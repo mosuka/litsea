@@ -134,6 +134,8 @@ Criterion generates detailed HTML reports with statistics and comparison graphs 
 target/criterion/report/index.html
 ```
 
+No extra tool is needed: Criterion draws the charts with gnuplot when it is installed, and otherwise with its built-in `plotters` backend, which the workspace enables.
+
 Open this file in a browser after running benchmarks to view:
 
 - Iteration times with confidence intervals

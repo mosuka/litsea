@@ -49,8 +49,11 @@ tempfile = "3.27.0"
 thiserror = "2.0.20"
 tokio = { version = "1.53.1", features = ["rt-multi-thread", "macros"] }
 tokio-test = "0.4.5"
+# The HTML report needs a plotting backend: gnuplot when it is installed,
+# otherwise plotters, which `default-features = false` turns off (#326).
 criterion = { version = "0.8.2", default-features = false, features = [
     "html_reports",
+    "plotters",
 ] }
 
 litsea = { version = "0.16.0", path = "./litsea" }
