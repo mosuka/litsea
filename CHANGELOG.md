@@ -38,6 +38,19 @@
   checkout of the release; any other directory, such as a checkout the
   script made before, stops it with an error.
 
+### Documentation
+
+- The API documentation of every crate builds with rustdoc warnings as
+  errors (#320). Two public items of `litsea` linked to private ones,
+  `Language::char_type` and `evaluation::parse_gold_pos_line`; their docs
+  now name the private item in plain text or link to a public one. The
+  `litsea-wasm` crate documentation linked to `Segmenter::from_bytes`
+  without a path rustdoc could resolve, and the `litsea-php` crate
+  documentation gave a link a redundant target. The Format job of the
+  regression workflow now runs `cargo doc --workspace --no-deps` with
+  `RUSTDOCFLAGS="-D warnings"`, and `make check-docs` runs the same
+  command.
+
 ## 0.16.0 (2026-11-09)
 
 ### Changed (breaking)

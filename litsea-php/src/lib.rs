@@ -8,7 +8,7 @@
 //! background: a PHP request is single-threaded and cannot execute code
 //! while a native call blocks. A `CancelToken` therefore only takes effect
 //! when it is cancelled *before* `train()` is called - see
-//! [`trainer`](crate::trainer) for the details.
+//! [`trainer`] for the details.
 //!
 //! ```php
 //! use Litsea\Segmenter;

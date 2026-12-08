@@ -220,6 +220,7 @@ litsea evaluate -l english --pos --format tsv models/english_pos.model resources
 ```sh
 cargo fmt --check
 cargo clippy --workspace --all-targets -- -D warnings
+RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps   # または: make check-docs
 cargo test --workspace
 cargo bench -- external_corpus   # 新しいベンチケースが実行できることを確認し、剪定が必要か判断する
 markdownlint-cli2 "docs/src/**/*.md"

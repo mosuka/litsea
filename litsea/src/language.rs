@@ -133,8 +133,9 @@ impl Language {
     /// Classifies a character into a language-specific type code.
     ///
     /// Returns "O" (Other) if the character does not belong to any class.
-    /// Implemented as a table lookup over [`char_type_id`](Self::char_type_id),
-    /// so the string codes and the numeric ids are consistent by construction.
+    /// Implemented as a table lookup over the crate-internal numeric type id
+    /// (`char_type_id`) that the segmenter uses, so the string codes and the
+    /// numeric ids are consistent by construction.
     ///
     /// # Arguments
     /// * `c` - The character to classify.

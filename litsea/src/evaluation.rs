@@ -269,8 +269,8 @@ pub fn parse_gold_line(line: &str, tsv: bool) -> Vec<String> {
 ///   `" "` (the space-preserving TSV corpus of issue #152/#196) with no
 ///   `/POS` suffix, so it always gets [`Upos::X`] -- harmless, since
 ///   whitespace tokens are excluded from tagged-word scoring the same way
-///   they are excluded from word scoring (see [`spans`]'s whitespace
-///   flag). CoNLL-U itself carries no UPOS annotation for inter-token
+///   they are excluded from word scoring (see [`SegmentationMetrics`]).
+///   CoNLL-U itself carries no UPOS annotation for inter-token
 ///   whitespace, so leaving it untagged is more accurate than inventing
 ///   one.
 ///

@@ -308,6 +308,7 @@ checklist:
 ```sh
 cargo fmt --check
 cargo clippy --workspace --all-targets -- -D warnings
+RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps   # or: make check-docs
 cargo test --workspace
 cargo bench -- external_corpus   # sanity-check the new bench cases run; decide if pruning is needed
 markdownlint-cli2 "docs/src/**/*.md"
