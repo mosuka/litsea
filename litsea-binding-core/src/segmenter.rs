@@ -2,7 +2,7 @@
 
 #[cfg(not(target_arch = "wasm32"))]
 use std::path::Path;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, TryLockError};
 
 use litsea::{Language, SegmentBuffer, Segmenter, UserDictionary};
 
@@ -19,15 +19,19 @@ use crate::token::TokenView;
 /// The one piece that genuinely needs exclusive access is the
 /// [`SegmentBuffer`], so that alone sits behind a `Mutex` - which also keeps
 /// this type `Send + Sync`, as PyO3's `#[pyclass]` and napi both require.
+/// The buffer only saves allocations, so a call never waits for it: a call
+/// that finds it in use runs on a fresh buffer instead (see
+/// `with_buffer`).
 ///
 /// Reusing one instance across calls is the intended usage: the buffer
-/// reaches a steady state where segmentation allocates only the output
-/// strings.
+/// reaches a steady state where segmentation and POS tagging allocate only
+/// the output strings.
 #[derive(Debug)]
 pub struct CoreSegmenter {
     /// The underlying segmenter, shareable across threads.
     segmenter: Arc<Segmenter>,
-    /// Scratch storage reused by [`Segmenter::segment_into`].
+    /// Scratch storage reused by [`Segmenter::segment_into`] and
+    /// [`Segmenter::segment_with_pos_into`] while no other call holds it.
     buffer: Mutex<SegmentBuffer>,
     /// Whether the loaded model supports POS tagging.
     has_pos: bool,
@@ -321,11 +325,10 @@ impl CoreSegmenter {
     /// Returns an [`crate::ErrorKind::PosUnavailable`] error when the
     /// segmenter was built from a segmentation-only model.
     pub fn segment_with_pos(&self, text: &str) -> CoreResult<Vec<TokenView>> {
-        let tagged = self.segmenter.segment_with_pos(text)?;
-        Ok(Self::attach_offsets(tagged))
+        self.with_buffer(|segmenter, buffer| Self::tagged_views(segmenter, text, buffer))
     }
 
-    /// Splits and tags several sentences.
+    /// Splits and tags several sentences, reusing one scratch buffer.
     ///
     /// # Arguments
     /// * `texts` - The sentences to segment and tag.
@@ -340,38 +343,55 @@ impl CoreSegmenter {
         &self,
         texts: &[S],
     ) -> CoreResult<Vec<Vec<TokenView>>> {
-        texts.iter().map(|text| self.segment_with_pos(text.as_ref())).collect()
+        self.with_buffer(|segmenter, buffer| {
+            texts
+                .iter()
+                .map(|text| Self::tagged_views(segmenter, text.as_ref(), buffer))
+                .collect()
+        })
     }
 
-    /// Converts `litsea`'s tagged tokens into [`TokenView`]s with offsets.
+    /// Segments and tags `text` in `buffer` and builds its token views.
     ///
-    /// The tokens tile the input exactly - `segment_with_pos` tags the
-    /// output of `segment`, whose ranges cover the sentence without gaps or
-    /// overlaps - so offsets are the running sum of the surface lengths.
-    /// `test_pos_offsets_slice_the_input` pins that invariant.
+    /// The offsets are the byte ranges [`Segmenter::segment_with_pos_into`]
+    /// returns, which tile `text` without gaps or overlaps;
+    /// `test_pos_offsets_slice_the_input` pins that.
     ///
     /// # Arguments
-    /// * `tagged` - Surface/tag pairs in input order.
+    /// * `segmenter` - The segmenter to run.
+    /// * `text` - The sentence to segment and tag.
+    /// * `buffer` - The scratch buffer to run in.
     ///
     /// # Returns
-    /// The tokens with byte offsets filled in.
-    fn attach_offsets(tagged: Vec<(String, litsea::Upos)>) -> Vec<TokenView> {
-        let mut offset = 0;
-        tagged
-            .into_iter()
-            .map(|(surface, pos)| {
-                let start = offset;
-                offset += surface.len();
-                TokenView::new(surface, start, offset, Some(pos))
-            })
-            .collect()
+    /// The tagged tokens, with byte offsets into `text`.
+    ///
+    /// # Errors
+    /// Returns an [`crate::ErrorKind::PosUnavailable`] error when the
+    /// segmenter was built from a segmentation-only model.
+    fn tagged_views(
+        segmenter: &Segmenter,
+        text: &str,
+        buffer: &mut SegmentBuffer,
+    ) -> CoreResult<Vec<TokenView>> {
+        let (ranges, tags) = segmenter.segment_with_pos_into(text, buffer)?;
+        Ok(ranges
+            .iter()
+            .zip(tags)
+            .map(|(&(start, end), &pos)| TokenView::new(&text[start..end], start, end, Some(pos)))
+            .collect())
     }
 
-    /// Runs `f` with the segmenter and the locked scratch buffer.
+    /// Runs `f` with the segmenter and a scratch buffer: the shared one if
+    /// no other call holds it, otherwise a fresh one.
     ///
-    /// A panic in a previous call may have poisoned the mutex; the buffer
-    /// holds only scratch data that every call clears before use, so
-    /// recovering from poisoning is safe.
+    /// The buffer only saves allocations: every call clears the parts of it
+    /// it uses before writing them, so no output depends on which buffer a
+    /// call gets, and a call never waits for another to release it. A batch
+    /// call holds the shared buffer for the whole batch; calls made
+    /// meanwhile allocate their own.
+    ///
+    /// A panic in a previous call may have poisoned the mutex; for the same
+    /// reason, using the buffer anyway is safe.
     ///
     /// # Arguments
     /// * `f` - The closure to run.
@@ -379,8 +399,11 @@ impl CoreSegmenter {
     /// # Returns
     /// Whatever `f` returns.
     fn with_buffer<R>(&self, f: impl FnOnce(&Segmenter, &mut SegmentBuffer) -> R) -> R {
-        let mut guard = self.buffer.lock().unwrap_or_else(PoisonError::into_inner);
-        f(&self.segmenter, &mut guard)
+        match self.buffer.try_lock() {
+            Ok(mut guard) => f(&self.segmenter, &mut guard),
+            Err(TryLockError::Poisoned(poisoned)) => f(&self.segmenter, &mut poisoned.into_inner()),
+            Err(TryLockError::WouldBlock) => f(&self.segmenter, &mut SegmentBuffer::new()),
+        }
     }
 }
 
@@ -570,6 +593,107 @@ mod tests {
 
         for handle in handles {
             assert_eq!(handle.join().unwrap(), expected);
+        }
+    }
+
+    /// The sentences the buffer tests segment: a long one, then a short one,
+    /// so that a reused buffer carries a longer sentence's data into a
+    /// shorter one.
+    const BUFFER_TEST_SENTENCES: [&str; 2] = ["隣の客はよく柿食う客だ", "すもも"];
+
+    /// A call that runs in the scratch buffer, rendering its output.
+    type BufferCall = fn(&CoreSegmenter) -> String;
+
+    /// Every call that runs in the scratch buffer, by name, each rendering
+    /// its output for comparison. The calls need a POS model.
+    ///
+    /// # Returns
+    /// One `(call name, call)` pair per method.
+    fn buffer_calls() -> Vec<(&'static str, BufferCall)> {
+        const LONG: &str = BUFFER_TEST_SENTENCES[0];
+        vec![
+            ("segment", |core| format!("{:?}", core.segment(LONG))),
+            ("segment_batch", |core| {
+                format!("{:?}", core.segment_batch(&BUFFER_TEST_SENTENCES))
+            }),
+            ("segment_tokens", |core| format!("{:?}", core.segment_tokens(LONG))),
+            ("segment_with_pos", |core| format!("{:?}", core.segment_with_pos(LONG).unwrap())),
+            ("segment_with_pos_batch", |core| {
+                format!("{:?}", core.segment_with_pos_batch(&BUFFER_TEST_SENTENCES).unwrap())
+            }),
+        ]
+    }
+
+    #[test]
+    fn test_calls_do_not_wait_for_a_held_buffer() {
+        let core = Arc::new(
+            CoreSegmenter::from_path(Language::Japanese, &model_path("japanese_pos.model"))
+                .unwrap(),
+        );
+        let calls = buffer_calls();
+        let expected: Vec<String> = calls.iter().map(|(_, call)| call(&core)).collect();
+
+        // Hold the shared buffer, as a long batch call would, and run every
+        // call on its own thread meanwhile. A call that waits for the buffer
+        // cannot answer before the deadline; the threads finish once the
+        // guard is dropped.
+        let guard = core.buffer.lock().unwrap();
+        let (sender, receiver) = std::sync::mpsc::channel();
+        let handles: Vec<_> = calls
+            .iter()
+            .enumerate()
+            .map(|(index, &(_, call))| {
+                let (core, sender) = (Arc::clone(&core), sender.clone());
+                std::thread::spawn(move || sender.send((index, call(&core))).unwrap())
+            })
+            .collect();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        let mut answers: Vec<Option<String>> = vec![None; calls.len()];
+        while answers.iter().any(Option::is_none) {
+            let left = deadline.saturating_duration_since(std::time::Instant::now());
+            match receiver.recv_timeout(left) {
+                Ok((index, output)) => answers[index] = Some(output),
+                Err(_) => break,
+            }
+        }
+        drop(guard);
+        for handle in handles {
+            handle.join().unwrap();
+        }
+
+        let waited: Vec<&str> = calls
+            .iter()
+            .zip(&answers)
+            .filter(|(_, answer)| answer.is_none())
+            .map(|(&(name, _), _)| name)
+            .collect();
+        assert!(waited.is_empty(), "calls that waited for the held buffer: {waited:?}");
+        for ((name, _), (answer, expected)) in calls.iter().zip(answers.iter().zip(&expected)) {
+            assert_eq!(answer.as_ref(), Some(expected), "{name}: output on a fresh buffer");
+        }
+    }
+
+    #[test]
+    fn test_poisoned_buffer_still_serves_calls() {
+        let core = CoreSegmenter::from_path(Language::Japanese, &model_path("japanese_pos.model"))
+            .unwrap();
+        let calls = buffer_calls();
+        let expected: Vec<String> = calls.iter().map(|(_, call)| call(&core)).collect();
+
+        // A call that panics while it holds the buffer poisons the mutex.
+        std::thread::scope(|scope| {
+            let panicked = scope
+                .spawn(|| {
+                    let _guard = core.buffer.lock().unwrap();
+                    panic!("a call panics while it holds the buffer");
+                })
+                .join();
+            assert!(panicked.is_err());
+        });
+        assert!(core.buffer.is_poisoned());
+
+        for ((name, call), expected) in calls.iter().zip(&expected) {
+            assert_eq!(&call(&core), expected, "{name}: output after the buffer was poisoned");
         }
     }
 

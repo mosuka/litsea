@@ -52,7 +52,7 @@ assert_eq!(
 
 For space-delimited languages the whitespace is returned as its own token, so the tokens still reconstruct the input exactly — `korean.model` splits `"안녕하세요 반갑습니다"` into `["안녕하세요", " ", "반갑습니다"]`.
 
-`CoreSegmenter` holds an `Arc<Segmenter>` plus a `Mutex<SegmentBuffer>`. `Segmenter` is `Send + Sync` and a segmenter built from a loaded model has its packed tables already compiled, so concurrent `segment` calls take only an internal read lock; the mutex protects the scratch buffer alone. One instance can therefore be shared across threads and reused indefinitely, which is what the bindings do.
+`CoreSegmenter` holds an `Arc<Segmenter>` plus a `Mutex<SegmentBuffer>`. `Segmenter` is `Send + Sync` and a segmenter built from a loaded model has its packed tables already compiled, so concurrent `segment` calls take only an internal read lock. The buffer only saves allocations: a call uses it when no other call holds it and otherwise runs on a fresh buffer, so calls never wait for each other. One instance can therefore be shared across threads and reused indefinitely, which is what the bindings do.
 
 | Method | Returns |
 |--------|---------|
@@ -60,7 +60,7 @@ For space-delimited languages the whitespace is returned as its own token, so th
 | `segment_batch(texts)` | `Vec<Vec<String>>`, reusing one buffer |
 | `segment_tokens(text)` | `Vec<TokenView>` with byte offsets, `pos` unset |
 | `segment_with_pos(text)` | `CoreResult<Vec<TokenView>>` with byte offsets and UPOS tags |
-| `segment_with_pos_batch(texts)` | `CoreResult<Vec<Vec<TokenView>>>` |
+| `segment_with_pos_batch(texts)` | `CoreResult<Vec<Vec<TokenView>>>`, reusing one buffer |
 | `language()` | `Language`, the language the segmenter was built for |
 | `has_pos()` | `bool`, whether the loaded model supports POS tagging |
 | `segmenter()` | `&Arc<Segmenter>`, the wrapped `litsea` segmenter, for the parts of the `litsea` API this facade does not wrap |
