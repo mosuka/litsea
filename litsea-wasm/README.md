@@ -1,6 +1,6 @@
 # litsea-wasm
 
-WebAssembly binding for [Litsea](https://github.com/mosuka/litsea), a compact word segmentation and POS (Part-of-Speech) tagging library for Japanese, Chinese, Korean, and English. Runs in browsers, Deno, and bundlers.
+WebAssembly binding for [Litsea](https://github.com/mosuka/litsea), a compact word segmentation and POS (Part-of-Speech) tagging library for Japanese, Chinese, Korean, English, and Thai. Runs in browsers, Deno, and bundlers.
 
 [日本語のREADME](README_ja.md)
 

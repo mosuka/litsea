@@ -338,12 +338,14 @@ const BASE_TEMPLATE_COUNT: usize = 38;
 
 /// Returns the templates applicable to `language`, in emission order.
 ///
-/// Japanese and Chinese use all 42 templates. Korean and English use the
-/// 38 base templates: the `WC*` char/type mixed features are excluded
-/// because their type distributions are dominated by a single class
-/// (uniform Hangul syllables for Korean, lowercase Latin for English) and
-/// the whitespace signal already resolves most boundaries, so `WC*` adds
-/// noise rather than information.
+/// Japanese and Chinese use all 42 templates. Korean, English and Thai use
+/// the 38 base templates, without the `WC*` char/type mixed features. For
+/// Korean and English, the type distributions are dominated by a single
+/// class (uniform Hangul syllables for Korean, lowercase Latin for English)
+/// and the whitespace signal already resolves most boundaries, so `WC*`
+/// adds noise rather than information. For Thai, `WC*` made no difference
+/// beyond the standard error on the UD Thai-TUD dev split (issue #332), so
+/// the model without them, which reads fewer features, wins.
 ///
 /// The match is deliberately exhaustive (no wildcard arm): adding a new
 /// language must be a compile error here so the `WC*` decision is made
@@ -351,7 +353,7 @@ const BASE_TEMPLATE_COUNT: usize = 38;
 pub(crate) fn templates_for(language: Language) -> &'static [Template] {
     match language {
         Language::Japanese | Language::Chinese => &TEMPLATES[..],
-        Language::Korean | Language::English => &TEMPLATES[..BASE_TEMPLATE_COUNT],
+        Language::Korean | Language::English | Language::Thai => &TEMPLATES[..BASE_TEMPLATE_COUNT],
     }
 }
 
@@ -699,6 +701,7 @@ mod tests {
         assert_eq!(templates_for(Language::Chinese).len(), 42);
         assert_eq!(templates_for(Language::Korean).len(), 38);
         assert_eq!(templates_for(Language::English).len(), 38);
+        assert_eq!(templates_for(Language::Thai).len(), 38);
         // The gated tail is exactly the WC* templates.
         for template in &TEMPLATES[BASE_TEMPLATE_COUNT..] {
             assert!(template.prefix.starts_with("WC"));
@@ -716,6 +719,15 @@ mod tests {
         char_codes: [u32; 7],
         type_ids: [u8; 7],
     }
+
+    /// Every language, for the tests that must hold for each of them.
+    const ALL_LANGUAGES: [Language; 5] = [
+        Language::Japanese,
+        Language::Chinese,
+        Language::Korean,
+        Language::English,
+        Language::Thai,
+    ];
 
     fn ctx_for(language: Language) -> Ctx {
         // Type ids 1..=6 exist for every language (all tables have >= 7
@@ -764,8 +776,7 @@ mod tests {
         // parsing it back must yield exactly the packed key (unique parse —
         // the current grammar is unambiguous), and distinct rendered strings
         // must map to distinct keys within a language.
-        for language in [Language::Japanese, Language::Chinese, Language::Korean, Language::English]
-        {
+        for language in ALL_LANGUAGES {
             let ctx = ctx_for(language);
             let mut seen: FxHashMap<u64, String> = FxHashMap::default();
             for template in templates_for(language) {
@@ -954,8 +965,7 @@ mod tests {
         // For every dense template and language: the scorer's directly
         // computed index equals the index decoded from the packed key (the
         // builder's path), and both are within the table.
-        for language in [Language::Japanese, Language::Chinese, Language::Korean, Language::English]
-        {
+        for language in ALL_LANGUAGES {
             let type_radix = language.type_codes().len();
             let ctx = ctx_for(language);
             for template in templates_for(language) {
@@ -1035,8 +1045,7 @@ mod tests {
         // in f64 and the comparison does not depend on the order of the
         // additions; they vary along every index, so a swapped or shifted
         // index reads a different value.
-        for language in [Language::Japanese, Language::Chinese, Language::Korean, Language::English]
-        {
+        for language in ALL_LANGUAGES {
             let t = language.type_codes().len();
             let mut dense: Vec<Vec<f64>> = TEMPLATES
                 .iter()

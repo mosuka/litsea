@@ -11,7 +11,7 @@ While [AdaBoost](adaboost.md) performs **binary classification** (boundary vs. n
 
 POS tags come from the two-stage model: stage 1 is a binary boundary classifier that labels each character position `B` (a word starts here) or `O` (continuation), and stage 2 tags each resulting word with one of the 17 UPOS tags. The earlier joint model, which predicted one of 18 `B-<UPOS>` / `O` labels per character, was removed; loading such a model file fails with an error that asks you to retrain with `litsea train --pos`.
 
-The Averaged Perceptron in 2-class mode (`B`/`O` labels only) is what actually trains the bundled `japanese.model`, `chinese.model`, `korean.model`, and `english.model` segmentation models before they are losslessly collapsed to the AdaBoost model format for inference -- see [Pre-trained Models: Training Procedure](../pre-trained-models.md#training-procedure) for the full derivation. The same collapse trains the [two-stage architecture](two-stage-tagging.md)'s stage-1 boundary classifier, and the multiclass form is the algorithm behind its stage-2 word-level tagger.
+The Averaged Perceptron in 2-class mode (`B`/`O` labels only) is what actually trains the bundled `japanese.model`, `chinese.model`, `korean.model`, `english.model` and `thai.model` segmentation models before they are losslessly collapsed to the AdaBoost model format for inference -- see [Pre-trained Models: Training Procedure](../pre-trained-models.md#training-procedure) for the full derivation. The same collapse trains the [two-stage architecture](two-stage-tagging.md)'s stage-1 boundary classifier, and the multiclass form is the algorithm behind its stage-2 word-level tagger.
 
 ## Algorithm
 
@@ -131,7 +131,7 @@ feature2\tclass2\tweight2
 | Weight management | One weight per feature | Class x feature weight matrix |
 | Generalization | Ensemble | Weight averaging |
 | Training | Iterative boosting with sample reweighting | Online learning with weight averaging |
-| Model size | ~86 KB-2.3 MB (japanese/chinese/korean/english.model) | ~3.1-12 MB (two-stage models) |
+| Model size | ~86 KB-2.3 MB (japanese/chinese/korean/english/thai.model) | ~2.3-12 MB (two-stage models) |
 | Hyperparameters | `threshold`, `num_iterations` | `num_epochs` |
 
 ## Hyperparameters

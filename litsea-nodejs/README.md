@@ -1,6 +1,6 @@
 # litsea-nodejs
 
-Node.js binding for [Litsea](https://github.com/mosuka/litsea), a compact word segmentation and POS (Part-of-Speech) tagging library for Japanese, Chinese, Korean, and English.
+Node.js binding for [Litsea](https://github.com/mosuka/litsea), a compact word segmentation and POS (Part-of-Speech) tagging library for Japanese, Chinese, Korean, English, and Thai.
 
 [日本語のREADME](README_ja.md)
 
@@ -18,8 +18,8 @@ The package ships code only. Download a pre-trained model from the [Litsea repos
 
 | Model | Purpose | Size |
 |-------|---------|------|
-| `japanese.model`, `chinese.model`, `korean.model`, `english.model` | Segmentation | 86 KB – 2.3 MB |
-| `japanese_pos.model`, `chinese_pos.model`, `korean_pos.model`, `english_pos.model` | Segmentation + POS | 3.1 – 12 MB |
+| `japanese.model`, `chinese.model`, `korean.model`, `english.model`, `thai.model` | Segmentation | 86 KB – 2.3 MB |
+| `japanese_pos.model`, `chinese_pos.model`, `korean_pos.model`, `english_pos.model`, `thai_pos.model` | Segmentation + POS | 2.3 – 12 MB |
 
 You never have to say which kind you have: the model file identifies itself, and `hasPos` reports what the loaded model can do.
 

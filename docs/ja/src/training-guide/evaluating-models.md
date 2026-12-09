@@ -42,7 +42,7 @@ Recall = TP / (TP + FN)
 
 ## 事前学習済みモデルのベンチマーク
 
-同梱の `japanese.model`、`chinese.model`、`korean.model`、`english.model` は、
+同梱の `japanese.model`、`chinese.model`、`korean.model`、`english.model`、`thai.model` は、
 通常の AdaBoost `-t`/`-i` 学習ではなく binary-perceptron 畳み込み手順で
 学習しています -- 正確な手順は[学習手順](../pre-trained-models.md#学習手順)を参照してください。
 いずれも、学習に使った各ツリーバンクの held-out テスト分割で評価しています。**単語 F1** は
@@ -55,6 +55,7 @@ Recall = TP / (TP + FN)
 | chinese.model（GSD、繁体字で評価） | 90.46% | 95.52% | UD Chinese-GSD + Chinese-GSDSimp |
 | chinese.model（GSDSimp、簡体字で評価） | 90.33% | 95.50% | UD Chinese-GSD + Chinese-GSDSimp |
 | english.model | 98.31% | 99.18% | UD English-EWT |
+| thai.model | 83.54% | 93.60% | UD Thai-TUD |
 
 韓国語と英語は、元の空白を保持したテキスト（空白保持 TSV コーパス。空白
 トークンは F1 の計算から除外）で学習・評価しています。この 2 言語では空白が
@@ -62,11 +63,15 @@ Recall = TP / (TP + FN)
 タスクが容易になります — このスコアは言語間で直接比較できません。韓国語の
 ほぼ決定論的な 99.91% と、それより低い英語の 98.31% はどちらもこの同じ
 空白保持プロトコルによるものですが、両者の差は空白があってもなお英語に残る
-曖昧性（短縮形、ハイフン付き複合語、省略語）に由来します。
+曖昧性（短縮形、ハイフン付き複合語、省略語）に由来します。タイ語も同じ
+プロトコルを使いますが、テキストの空白は句と句の間にしかなく（UD Thai-TUD の
+train 分割では語境界の 11.3%）、空白で決まる境界は多くありません。83.54% という
+値は、文字の 3 つ組を読まない特徴量テンプレートによって頭打ちになっています
+（issue #336。[タイ語](../language-support/thai.md#現在の限界)を参照）。
 
 ### ベンチマークの再現
 
-上の表のすべての数値は、同梱のゴールドデータ（`resources/eval/`、UD GSD/GSDSimp/EWT の
+上の表のすべての数値は、同梱のゴールドデータ（`resources/eval/`、UD GSD/GSDSimp/EWT/TUD の
 **test** 分割から変換。同梱モデルは train 分割で学習しているため held-out に
 あたります）を使って、それぞれ 1 コマンドで再現できます:
 
@@ -75,6 +80,7 @@ litsea evaluate -l japanese models/japanese.model resources/eval/japanese_gsd_te
 litsea evaluate -l korean --format tsv models/korean.model resources/eval/korean_gsd_test.tsv
 litsea evaluate -l chinese models/chinese.model resources/eval/chinese_gsd_test.txt
 litsea evaluate -l english --format tsv models/english.model resources/eval/english_ewt_test.tsv
+litsea evaluate -l thai --format tsv models/thai.model resources/eval/thai_tud_test.tsv
 ```
 
 コマンドリファレンスは [evaluate](../litsea-cli/evaluate.md) を参照して
@@ -89,10 +95,11 @@ litsea evaluate -l english --format tsv models/english.model resources/eval/engl
 # `word/POS` ゴールドがそのまま実運用のプロトコルになります。
 litsea evaluate --pos -l japanese models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
 
-# 韓国語・英語: 空白保持コーパスで学習しているため（issue #198）、
+# 韓国語・英語・タイ語: 空白保持コーパスで学習しているため（issue #198、#332）、
 # --format tsv で空白保持の POS ゴールドに対して評価します。
 litsea evaluate --pos --format tsv -l korean models/korean_pos.model resources/eval/korean_gsd_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l english models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
+litsea evaluate --pos --format tsv -l thai models/thai_pos.model resources/eval/thai_tud_test_pos_spaced.tsv
 ```
 
 韓国語・英語向けの `*_test_pos.txt` ファイル（空白トークンなし）も引き続き

@@ -1,6 +1,6 @@
 # Adding a New Language
 
-Litsea's multilingual framework is designed to be easily extensible. This guide explains how to add support for a new language, using the addition of English (issue #194) as the worked example throughout.
+Litsea's multilingual framework is designed to be easily extensible. This guide explains how to add support for a new language. The code snippets show the addition of Thai (issue #332); the prose also draws on the addition of English (issue #194).
 
 ## Steps Overview
 
@@ -45,7 +45,7 @@ Language::Thai => write!(f, "thai"),
 "thai" | "th" => Ok(Language::Thai),
 ```
 
-Also update the `ParseLanguageError` message in `language.rs`: it enumerates the supported languages (`Supported: japanese (ja), chinese (zh), korean (ko), english (en)`) and is pinned by a unit test, so both the message and the test must include the new language.
+Also update the `ParseLanguageError` message in `language.rs`: it enumerates the supported languages (`Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th)`) and is pinned by a unit test, so both the message and the test must include the new language.
 
 ## Step 3: Create a Character Classification Function
 
@@ -54,19 +54,40 @@ Define a function that classifies a `char` into a **type id** for the new langua
 ```rust
 fn thai_char_type_id(c: char) -> u8 {
     match c {
-        // Thai consonants and sequential vowels (U+0E01-U+0E3A)
-        '\u{0E01}'..='\u{0E3A}' => 4, // "T"
-        // Thai vowels and tone marks (U+0E40-U+0E4E)
-        '\u{0E40}'..='\u{0E4E}' => 5, // "V"
-        // Thai digits (U+0E50-U+0E59)
-        '\u{0E50}'..='\u{0E59}' => DIGIT_TYPE_ID, // "N"
-        // Shared classes: "P" (punctuation), "A" (Latin), "N" (digits)
+        '\u{0E01}'..='\u{0E2E}' => 4,                           // "C"
+        '\u{0E40}'..='\u{0E44}' => 5,                           // "L"
+        '\u{0E30}' | '\u{0E32}' | '\u{0E33}' | '\u{0E45}' => 6, // "F"
+        '\u{0E31}' | '\u{0E34}'..='\u{0E3A}' | '\u{0E47}'..='\u{0E4E}' => 7, // "M"
+        ' ' | '\t' | '\u{00A0}' => 8,                           // "W"
+        '\u{0E50}'..='\u{0E59}' => DIGIT_TYPE_ID,               // "N"
+        // Thai signs written apart from a syllable, ASCII punctuation and
+        // General Punctuation (U+2010..U+2027)
+        '\u{0E2F}'
+        | '\u{0E3F}'
+        | '\u{0E46}'
+        | '\u{0E4F}'
+        | '\u{0E5A}'
+        | '\u{0E5B}'
+        | '!'..='/'
+        | ':'..='@'
+        | '['..='`'
+        | '{'..='~'
+        | '\u{2010}'..='\u{2027}' => PUNCT_TYPE_ID, // "P"
         _ => punct_latin_digit(c).unwrap_or(OTHER_TYPE_ID),
     }
 }
 ```
 
-English's `english_char_type_id` is a real, in-tree example of the same pattern applied to a Latin-script language: it adds "U" (uppercase), "W" (whitespace), and "Q" (apostrophe) as dedicated classes, and additionally *widens* the shared "P" class to cover ASCII punctuation (which the other languages leave as "O") -- a language's classification function is free to layer extra logic in front of `punct_latin_digit()`, not just append new classes after it.
+The Thai classes encode where a character can sit in a word: consonants
+(`C`), leading vowels (`L`, which never end a word in UD Thai-TUD),
+following vowels (`F`) and combining marks (`M`, which never start one).
+The example this guide showed before Thai was added, with two Thai
+classes (U+0E01--U+0E3A and U+0E40--U+0E4E), had only 6 codes, one fewer
+than the minimum below, and scored 0.45 points lower on the dev split (30
+epochs); see [Thai](thai.md#where-a-character-sits-in-a-word)
+for the comparison.
+
+English's `english_char_type_id` is another in-tree example of the same pattern, applied to a Latin-script language: it adds "U" (uppercase), "W" (whitespace), and "Q" (apostrophe) as dedicated classes, and additionally *widens* the shared "P" class to cover ASCII punctuation (which the other languages leave as "O") -- a language's classification function is free to layer extra logic in front of `punct_latin_digit()`, not just append new classes after it.
 
 ### Design Tips for Character Types
 
@@ -86,7 +107,7 @@ Add the language's ordered code table to `Language::type_codes()` (index = type 
 pub(crate) fn type_codes(self) -> &'static [&'static str] {
     match self {
         // ...
-        Language::Thai => &["O", "P", "A", "N", "T", "V"],    // ← new
+        Language::Thai => &["O", "P", "A", "N", "C", "L", "F", "M", "W"],    // ← new
     }
 }
 
@@ -115,13 +136,13 @@ The feature template is defined once in `packed_model.rs` (`TEMPLATES`), and `te
 pub(crate) fn templates_for(language: Language) -> &'static [Template] {
     match language {
         Language::Japanese | Language::Chinese => &TEMPLATES[..],
-        Language::Korean | Language::English => &TEMPLATES[..BASE_TEMPLATE_COUNT], // 38 base templates
+        Language::Korean | Language::English | Language::Thai => &TEMPLATES[..BASE_TEMPLATE_COUNT], // 38 base templates
     }
 }
 ```
 
 This match is deliberately **exhaustive, with no wildcard arm** -- adding
-`Thai` without adding it to one of the two arms is a compile error, not a
+a variant without adding it to one of the two arms is a compile error, not a
 silent default. This is intentional: an earlier version of this match had
 a `_ => &TEMPLATES[..BASE_TEMPLATE_COUNT]` fallback, which meant a new
 language got the 38-template (no WC) configuration without anyone
@@ -129,7 +150,9 @@ deciding that on purpose. Make the WC decision explicitly, and back it
 with a measurement rather than an assumption: train a tag-free model both
 with and without WC on a held-out dev split and compare Word F1 (English's
 comparison, documented in [English](english.md#no-wc-features), found WC
-measured *worse*, not just unhelpful -- 98.68% without vs. 98.65% with).
+measured *worse*, not just unhelpful -- 98.68% without vs. 98.65% with;
+Thai's found no difference beyond the standard error -- 82.76% without vs.
+82.61% with, see [Thai](thai.md#no-wc-features)).
 As a starting heuristic: if your language's character types have enough
 variety to make WC features informative, include them; if your type
 system is low-entropy (like Korean's/English's dominant "SN"/"A" or
@@ -141,7 +164,7 @@ numbers before committing bundled models to either choice.
 Litsea supports two corpus protocols, and the right choice depends on whether the language is written with spaces:
 
 - **Space-separated** (the default): words joined with a single space, one sentence per line. Used for languages written without spaces (Japanese, Chinese) or where spacing carries no boundary signal.
-- **Space-preserving TSV** (`--format tsv`, issue #152): tab-separated tokens where a token may itself be a literal space `" "`, so the original spacing survives into training as a first-class feature. Used for languages where the space itself is the strongest boundary signal (Korean, English).
+- **Space-preserving TSV** (`--format tsv`, issue #152): tab-separated tokens where a token may itself be a literal space `" "`, so the original spacing survives into training as a first-class feature. Used for languages where the space itself is the strongest boundary signal (Korean, English), and for languages whose text has spaces at some boundaries (Thai).
 
 If your language is written with spaces between words (like English, unlike Korean's inter-eojeol convention but the same underlying reasoning), use the space-preserving protocol:
 
@@ -151,7 +174,17 @@ bash scripts/corpus_udtreebank.sh -s "$conllu_file" corpus.tsv
 litsea extract -l english --format tsv --tag-free corpus.tsv features.txt
 ```
 
-`scripts/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.18 of every treebank it lists; if the new treebank has no `r2.18` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it.
+Decide by what the real input looks like, not by whether the language
+separates *words* with spaces. Thai does not, but its text has spaces
+between phrases and sentences: 11.3% of the word boundaries in the UD
+Thai-TUD train split carry one. A Thai model trained on the space-separated
+corpus never saw a space and scored 6.5 points of Word F1 lower on the dev
+text with its spaces; it won only on input with every space removed,
+which is not what Thai text looks like (see
+[Thai](thai.md#space-preserving-training)). Before choosing, count the
+treebank's word boundaries that carry a space (no `SpaceAfter=No`).
+
+`scripts/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.18 of every treebank it lists; if the new treebank has no `r2.18` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it.
 
 **If the source treebank has multiword tokens (contractions, clitics),
 verify `corpus_udtreebank.sh -s` handles them correctly before trusting
@@ -218,8 +251,8 @@ litsea train --pos --num-epochs 50 pos_features models/english_pos.model
 ```
 
 Sweep `--stage2-features` (`fast`/`balanced`/`full`) on a dev split the
-same way as the epoch sweep above; the four bundled POS models picked
-`fast` (Japanese), `balanced` (Chinese), and `full` (Korean and English)
+same way as the epoch sweep above; the five bundled POS models picked
+`fast` (Japanese), `balanced` (Chinese), and `full` (Korean, English and Thai)
 (see [Choosing a stage-2 feature
 set](../algorithm/two-stage-tagging.md#choosing-a-stage-2-feature-set)).
 
@@ -284,10 +317,11 @@ checklist:
 **Code tests:**
 
 - `litsea/src/language.rs`: `ALL_LANGUAGES` (bump the array size), `test_language_from_str`, `test_parse_language_error_message` (new full error string), `test_language_display`, and a new `test_<language>_char_types` covering every type code plus a couple of shared-class and "O" cases
-- `litsea/src/packed_model.rs`: `test_templates_for_language_gating` (assert the new language's template count), and the two hard-coded language-enumeration arrays in `test_pack_parse_roundtrip_unique_and_injective` and `test_dense_index_consistent_with_key_decode`
+- `litsea/src/packed_model.rs`: `test_templates_for_language_gating` (assert the new language's template count), and the test module's `ALL_LANGUAGES` (bump the array size; `test_pack_parse_roundtrip_unique_and_injective`, `test_dense_index_consistent_with_key_decode` and the template-gating test loop over it)
 - `litsea/src/segmenter.rs`: a new `test_char_type_<language>` (mirroring the existing per-language ones)
 - `litsea/src/word_features.rs`: add a case to the round-trip sample list (cheap, catches type-code encoding bugs early)
 - `litsea-cli/src/main.rs`: the three `--language` help strings
+- `scripts/download_udtreebank.sh` (Step 6) and `.github/workflows/release.yml`, whose `files:` list names every model attached to a release
 
 **Bindings** (each binding lists the supported languages):
 
@@ -299,8 +333,11 @@ checklist:
 **Model-dependent tests (need a trained model first):**
 
 - `litsea/tests/golden.rs`: a new `golden_segment_<language>` (and, if you trained a POS model, `golden_segment_with_pos_<language>_two_stage`). **Pin the model's actual output, not an idealized one** -- write the test with a `println!` of the real output first, copy that into the assertion, then delete the debug print. Immediately after, **sabotage-check it**: temporarily change one expected value to something wrong, confirm the test goes RED, then restore the correct value. A golden test that never failed during its own creation has not proven it protects anything
-- `litsea/src/segmenter.rs`: a differential test (`test_segment_differential_<language>_model`) comparing the packed scorer against the string-keyed reference, and, if the model is tag-free, a `segment_into` tiling/parity case
-- `litsea/benches/bench.rs`: add the new language to all five per-language lists: `bench_segment_short`'s `cases` and `inputs` (a `cases` entry without an `inputs` entry panics at its `unwrap()`), `bench_external_corpus`'s `segment_cases` and `two_stage_cases`, and `bench_segment_into`'s `cases`. This requires a corpus file under `resources/` (a public-domain text of a similar size to the existing per-language corpora)
+- `litsea/src/segmenter.rs`: a differential test (`test_segment_differential_<language>_model`) comparing the packed scorer against the string-keyed reference, a case in `test_segment_into_tiles_and_matches_segment`, and, with a POS model, one in `test_segment_with_pos_into_ranges_are_segment_into`
+- `litsea/src/packed_two_stage.rs`: with a POS model, a case in `test_tag_differential_bundled_models`
+- `litsea-binding-core/src/segmenter.rs`: a case in `segmentation_cases` (read by `test_segment_matches_litsea_for_every_language` and `test_segment_tokens_offsets_slice_the_input`) and, with a POS model, in `test_pos_offsets_slice_the_input`
+- The binding test suites' segmentation and POS cases (`litsea-python/tests/test_segmenter.py`, `litsea-nodejs/tests/test-segmenter.mjs`, `litsea-ruby/test/test_segmenter.rb`, `litsea-php/tests/SegmenterTest.php`), and for WASM: the `include_bytes!` and `model_bytes` arms in `litsea-wasm/tests/web.rs`, rows in `litsea-wasm/tests/generate_fixtures.sh`, and `litsea-wasm/tests/fixtures.tsv` regenerated with that script
+- `litsea/benches/bench.rs`: add the new language to all six per-language lists: `bench_segment_short`'s `cases` and `inputs` (a `cases` entry without an `inputs` entry panics at its `unwrap()`), `bench_external_corpus`'s `segment_cases` and `two_stage_cases`, and `bench_segment_into`'s `cases` and `two_stage_cases`. This requires a corpus file under `resources/` (a public-domain text of a similar size to the existing per-language corpora)
 - `litsea-cli/tests/cli.rs`: at least one segmentation smoke test pinning CLI output end-to-end
 
 **Verification commands** (run all of these before considering the language done):

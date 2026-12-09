@@ -15,6 +15,7 @@
 //! - Chinese (Simplified and Traditional)
 //! - Korean
 //! - English
+//! - Thai
 
 pub mod adaboost;
 pub mod error;

@@ -46,13 +46,14 @@ character-level feature templates can key on it directly.
 
 ### Punctuation Is Uniform
 
-Unlike the other three languages — where ASCII punctuation such as `@`
+Unlike Japanese, Chinese and Korean — where ASCII punctuation such as `@`
 falls through to `"O"` and only CJK/full-width punctuation maps to `"P"` —
 English classifies essentially all ASCII punctuation (minus the apostrophe)
 as `"P"`, alongside the same General Punctuation range (dashes, curly
 quotes, ellipsis) that covers non-ASCII editions of the training text. This
-is a deliberate, English-specific difference: `char_type('@')` returns
-`"O"` for Japanese/Chinese/Korean but `"P"` for English.
+is a deliberate difference: `char_type('@')` returns `"O"` for
+Japanese/Chinese/Korean but `"P"` for English. Thai, added later, does the
+same (see [Thai](thai.md#whitespace-and-punctuation)).
 
 **Hyphen** is classified as `"P"` rather than given its own type. UD
 English-EWT tokenizes hyphenated compounds as separate tokens (e.g.

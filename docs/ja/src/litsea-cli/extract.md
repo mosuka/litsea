@@ -19,7 +19,7 @@ litsea extract [OPTIONS] <CORPUS_FILE> <FEATURES_FILE>
 
 | Option | Default | Description |
 |--------|---------|------------|
-| `-l`, `--language <LANGUAGE>` | `japanese` | 文字タイプ分類に使用する言語。指定可能な値: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en` |
+| `-l`, `--language <LANGUAGE>` | `japanese` | 文字タイプ分類に使用する言語。指定可能な値: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th` |
 | `--format <FORMAT>` | `space` | コーパスの形式: `space`（スペース区切りの単語）または `tsv`（タブ区切りのトークン。トークンは空白文字そのものでもよく、元の空白を保持できます）。`--pos` と併用でき（issue #198）、空白保持の `word/POS` コーパスから二段構成の特徴量を抽出できます |
 | `--pos` | off | [二段構成](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage-v1)の学習用特徴量を抽出します。入力には品詞付きコーパスが必要です |
 | `--stage2-features <SET>` | `fast` | `--pos` 用の stage-2 単語特徴セット: `full`（品質最優先）、`balanced`、`fast`（速度最優先） |
@@ -38,11 +38,12 @@ Rust で 実装 さ れ た コンパクト な 単語 分割 ソフトウェア
 
 ### TSV コーパス形式（`--format tsv`）
 
-`--format tsv` を指定すると、トークンはタブ文字で区切られ、トークンとして空白文字そのもの（`" "`）を含められます。これにより学習テキスト内に元の文の空白が保持されます。空白がほとんどの語境界を示す韓国語や英語のような言語では、これが不可欠です（[韓国語](../language-support/korean.md)および[英語](../language-support/english.md)を参照）。このようなコーパスは UD Treebank から `corpus_udtreebank.sh -s` で生成できます:
+`--format tsv` を指定すると、トークンはタブ文字で区切られ、トークンとして空白文字そのもの（`" "`）を含められます。これにより学習テキスト内に元の文の空白が保持されます。空白がほとんどの語境界を示す韓国語や英語のような言語と、句と句の間に空白があるタイ語では、これが不可欠です（[韓国語](../language-support/korean.md)、[英語](../language-support/english.md)、[タイ語](../language-support/thai.md)を参照）。このようなコーパスは UD Treebank から `corpus_udtreebank.sh -s` で生成できます:
 
 ```sh
 litsea extract -l korean --format tsv ./ko_corpus.tsv ./ko_features.txt
 litsea extract -l english --format tsv --tag-free ./en_corpus.tsv ./en_features.txt
+litsea extract -l thai --format tsv ./th_corpus.tsv ./th_features.txt
 ```
 
 ## 出力形式
@@ -72,6 +73,9 @@ litsea extract -l ko ./corpus_ko.txt ./features_ko.txt
 
 # English
 litsea extract -l en ./corpus_en.txt ./features_en.txt
+
+# Thai
+litsea extract -l th ./corpus_th.txt ./features_th.txt
 ```
 
 成功時のstderr出力:
@@ -124,7 +128,7 @@ bash scripts/corpus_udtreebank.sh -p -s "$conllu_file" ./pos_corpus.tsv
 litsea extract --pos --format tsv -l english --stage2-features full ./pos_corpus.tsv ./pos_features
 ```
 
-同梱の `korean_pos.model` と `english_pos.model` はこの方法で学習しています。
+同梱の `korean_pos.model`、`english_pos.model`、`thai_pos.model` はこの方法で学習しています。
 代わりに空白なしのコーパスで学習すると、held-out の単語 F1 は韓国語で約 5.9
 ポイント、英語で約 20.8 ポイント低下します。stage-1 がほとんどの語境界を示す
 スペースを一度も目にせず、stage-2 のコンテキスト特徴量も推論時とは異なる隣接

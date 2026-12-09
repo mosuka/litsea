@@ -43,8 +43,8 @@ Of the **actual** boundaries, what fraction did the model **find**. High recall 
 
 ## Pre-trained Model Benchmarks
 
-The bundled `japanese.model`, `chinese.model`, `korean.model`, and
-`english.model` are trained with a binary-perceptron-collapse procedure,
+The bundled `japanese.model`, `chinese.model`, `korean.model`,
+`english.model` and `thai.model` are trained with a binary-perceptron-collapse procedure,
 not plain AdaBoost `-t`/`-i` training -- see [Training
 Procedure](../pre-trained-models.md#training-procedure) for the exact
 recipe. All are evaluated on the held-out test split of each treebank they
@@ -58,6 +58,7 @@ individual boundary decisions.
 | chinese.model (on GSD, Traditional) | 90.46% | 95.52% | UD Chinese-GSD + Chinese-GSDSimp |
 | chinese.model (on GSDSimp, Simplified) | 90.33% | 95.50% | UD Chinese-GSD + Chinese-GSDSimp |
 | english.model | 98.31% | 99.18% | UD English-EWT |
+| thai.model | 83.54% | 93.60% | UD Thai-TUD |
 
 Korean and English are trained and evaluated on text that preserves the
 original spaces (space-preserving TSV corpus; space tokens are excluded
@@ -67,12 +68,16 @@ which are written without spaces — the scores are not directly comparable
 across languages. Korean's near-deterministic 99.91% and English's lower
 98.31% both come from this same space-preserving protocol; the remaining
 gap is residual ambiguity English keeps even with spaces present
-(contractions, hyphenated compounds, abbreviations).
+(contractions, hyphenated compounds, abbreviations). Thai uses the same
+protocol, but its text has spaces only between phrases (11.3% of the word
+boundaries in the UD Thai-TUD train split), so the spaces settle few of its
+boundaries; its 83.54% is limited by the feature templates, which read no
+character triples (issue #336, see [Thai](../language-support/thai.md#current-limit)).
 
 ### Reproducing the Benchmarks
 
 Every figure in the table above is reproducible with one command using the
-bundled gold data (`resources/eval/`, converted from the UD GSD/GSDSimp/EWT **test**
+bundled gold data (`resources/eval/`, converted from the UD GSD/GSDSimp/EWT/TUD **test**
 splits — held-out for the bundled models, which are trained on the train
 splits):
 
@@ -81,6 +86,7 @@ litsea evaluate -l japanese models/japanese.model resources/eval/japanese_gsd_te
 litsea evaluate -l korean --format tsv models/korean.model resources/eval/korean_gsd_test.tsv
 litsea evaluate -l chinese models/chinese.model resources/eval/chinese_gsd_test.txt
 litsea evaluate -l english --format tsv models/english.model resources/eval/english_ewt_test.tsv
+litsea evaluate -l thai --format tsv models/thai.model resources/eval/thai_tud_test.tsv
 ```
 
 See [evaluate](../litsea-cli/evaluate.md) for the command reference. POS
@@ -95,10 +101,11 @@ groups differ:
 # `word/POS` gold is also the real-world protocol.
 litsea evaluate --pos -l japanese models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
 
-# Korean / English: trained on the space-preserving corpus (issue #198),
+# Korean / English / Thai: trained on the space-preserving corpus (issues #198, #332),
 # so evaluate against the space-preserving POS gold with --format tsv.
 litsea evaluate --pos --format tsv -l korean models/korean_pos.model resources/eval/korean_gsd_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l english models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
+litsea evaluate --pos --format tsv -l thai models/thai_pos.model resources/eval/thai_tud_test_pos_spaced.tsv
 ```
 
 The `*_test_pos.txt` files (no space tokens) are still present for Korean

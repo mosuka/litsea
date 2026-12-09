@@ -1,6 +1,6 @@
 # 新しい言語の追加
 
-Litseaの多言語フレームワークは、容易に拡張できるよう設計されています。本ガイドでは、新しい言語のサポートを追加する方法を、英語追加（issue #194）を具体例として一貫して用いながら説明します。
+Litseaの多言語フレームワークは、容易に拡張できるよう設計されています。本ガイドでは、新しい言語のサポートを追加する方法を説明します。コード例はタイ語の追加（issue #332）を示し、本文では英語の追加（issue #194）も参照します。
 
 ## 手順の概要
 
@@ -45,7 +45,7 @@ Language::Thai => write!(f, "thai"),
 "thai" | "th" => Ok(Language::Thai),
 ```
 
-あわせて `language.rs` の `ParseLanguageError` のメッセージも更新してください。このメッセージはサポート言語を列挙しており（`Supported: japanese (ja), chinese (zh), korean (ko), english (en)`）、ユニットテストで固定されているため、メッセージとテストの両方に新しい言語を含める必要があります。
+あわせて `language.rs` の `ParseLanguageError` のメッセージも更新してください。このメッセージはサポート言語を列挙しており（`Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th)`）、ユニットテストで固定されているため、メッセージとテストの両方に新しい言語を含める必要があります。
 
 ## 手順3: 文字タイプ判定関数を作成
 
@@ -54,19 +54,39 @@ Language::Thai => write!(f, "thai"),
 ```rust
 fn thai_char_type_id(c: char) -> u8 {
     match c {
-        // タイ文字の子音・順行母音 (U+0E01-U+0E3A)
-        '\u{0E01}'..='\u{0E3A}' => 4, // "T"
-        // タイ文字の母音・声調記号 (U+0E40-U+0E4E)
-        '\u{0E40}'..='\u{0E4E}' => 5, // "V"
-        // タイ数字 (U+0E50-U+0E59)
-        '\u{0E50}'..='\u{0E59}' => DIGIT_TYPE_ID, // "N"
-        // 共通クラス: "P"（句読点）、"A"（ラテン文字）、"N"（数字）
+        '\u{0E01}'..='\u{0E2E}' => 4,                           // "C"
+        '\u{0E40}'..='\u{0E44}' => 5,                           // "L"
+        '\u{0E30}' | '\u{0E32}' | '\u{0E33}' | '\u{0E45}' => 6, // "F"
+        '\u{0E31}' | '\u{0E34}'..='\u{0E3A}' | '\u{0E47}'..='\u{0E4E}' => 7, // "M"
+        ' ' | '\t' | '\u{00A0}' => 8,                           // "W"
+        '\u{0E50}'..='\u{0E59}' => DIGIT_TYPE_ID,               // "N"
+        // Thai signs written apart from a syllable, ASCII punctuation and
+        // General Punctuation (U+2010..U+2027)
+        '\u{0E2F}'
+        | '\u{0E3F}'
+        | '\u{0E46}'
+        | '\u{0E4F}'
+        | '\u{0E5A}'
+        | '\u{0E5B}'
+        | '!'..='/'
+        | ':'..='@'
+        | '['..='`'
+        | '{'..='~'
+        | '\u{2010}'..='\u{2027}' => PUNCT_TYPE_ID, // "P"
         _ => punct_latin_digit(c).unwrap_or(OTHER_TYPE_ID),
     }
 }
 ```
 
-英語の `english_char_type_id` は、同じパターンをラテン文字言語に適用した、リポジトリ内に実在する例です: 「U」（大文字）、「W」（空白）、「Q」（アポストロフィ）を専用クラスとして追加するだけでなく、共通クラス「P」を ASCII 句読点まで**拡張**しています（他の言語では ASCII 句読点は「O」のままです）-- 言語の分類関数は、新しいクラスを `punct_latin_digit()` の後ろに追加するだけでなく、その前段に追加のロジックを自由に重ねることができます。
+タイ語のクラスは、文字が語の中のどこに置かれうるかを表します: 子音（`C`）、
+前置母音（`L`。UD Thai-TUD では語末に来ない）、後置母音（`F`）と結合記号
+（`M`。語頭に来ない）です。タイ語を追加する前に本ガイドが示していた例は、
+タイ語のクラスが 2 つ（U+0E01--U+0E3A と U+0E40--U+0E4E）で、コードは
+6 個しかなく、下記の最小値より 1 つ少ないものでした。dev split でのスコアは
+0.45 ポイント低くなりました（30 エポック）。比較は
+[タイ語](thai.md#語の中での文字の位置)を参照してください。
+
+英語の `english_char_type_id` は、同じパターンをラテン文字言語に適用した、リポジトリ内のもう 1 つの例です: 「U」（大文字）、「W」（空白）、「Q」（アポストロフィ）を専用クラスとして追加するだけでなく、共通クラス「P」を ASCII 句読点まで**拡張**しています（他の言語では ASCII 句読点は「O」のままです）-- 言語の分類関数は、新しいクラスを `punct_latin_digit()` の後ろに追加するだけでなく、その前段に追加のロジックを自由に重ねることができます。
 
 ### 文字タイプ設計のヒント
 
@@ -86,7 +106,7 @@ fn thai_char_type_id(c: char) -> u8 {
 pub(crate) fn type_codes(self) -> &'static [&'static str] {
     match self {
         // ...
-        Language::Thai => &["O", "P", "A", "N", "T", "V"],    // ← new
+        Language::Thai => &["O", "P", "A", "N", "C", "L", "F", "M", "W"],    // ← new
     }
 }
 
@@ -115,19 +135,19 @@ fn bmp_type_table(language: Language) -> &'static [u8; BMP_LEN] {
 pub(crate) fn templates_for(language: Language) -> &'static [Template] {
     match language {
         Language::Japanese | Language::Chinese => &TEMPLATES[..],
-        Language::Korean | Language::English => &TEMPLATES[..BASE_TEMPLATE_COUNT], // 38 個の基本テンプレート
+        Language::Korean | Language::English | Language::Thai => &TEMPLATES[..BASE_TEMPLATE_COUNT], // 38 個の基本テンプレート
     }
 }
 ```
 
-この match 式は意図的に**ワイルドカードアームを持たない網羅的（exhaustive）な match**にしてあります -- `Thai` を追加してもどちらのアームにも加えなければコンパイルエラーになり、暗黙のデフォルトにはなりません。これは意図的な設計です: 以前のバージョンのこの match には `_ => &TEMPLATES[..BASE_TEMPLATE_COUNT]` というフォールバックがあり、新しい言語は誰も意図的に決めないまま 38 テンプレート（WCなし）構成になってしまっていました。WC の判断は明示的に行い、推測ではなく計測で裏付けてください: held-out の dev split で tag-free モデルを WC ありとなしの両方で学習し、単語 F1 を比較します（英語での比較は[英語](english.md#wc特徴量なし)に記載されており、WC は「役に立たない」どころか実測で「悪化させる」ことが確認されました -- WCなし 98.68% に対し WCあり 98.65%）。出発点となるヒューリスティックとして: 対象言語の文字タイプに十分な多様性があり WC 特徴量が有益になりそうであれば含める、韓国語や英語の「SN」/「A」や空白が支配的なような低エントロピーなタイプ体系であれば除外する -- ただし、どちらを選ぶ場合も同梱モデルにコミットする前に数値で検証してください。
+この match 式は意図的に**ワイルドカードアームを持たない網羅的（exhaustive）な match**にしてあります -- バリアントを追加してもどちらのアームにも加えなければコンパイルエラーになり、暗黙のデフォルトにはなりません。これは意図的な設計です: 以前のバージョンのこの match には `_ => &TEMPLATES[..BASE_TEMPLATE_COUNT]` というフォールバックがあり、新しい言語は誰も意図的に決めないまま 38 テンプレート（WCなし）構成になってしまっていました。WC の判断は明示的に行い、推測ではなく計測で裏付けてください: held-out の dev split で tag-free モデルを WC ありとなしの両方で学習し、単語 F1 を比較します（英語での比較は[英語](english.md#wc特徴量なし)に記載されており、WC は「役に立たない」どころか実測で「悪化させる」ことが確認されました -- WCなし 98.68% に対し WCあり 98.65%。タイ語の比較では標準誤差を超える差はありませんでした -- WCなし 82.76% に対し WCあり 82.61%。[タイ語](thai.md#wc特徴量なし)を参照）。出発点となるヒューリスティックとして: 対象言語の文字タイプに十分な多様性があり WC 特徴量が有益になりそうであれば含める、韓国語や英語の「SN」/「A」や空白が支配的なような低エントロピーなタイプ体系であれば除外する -- ただし、どちらを選ぶ場合も同梱モデルにコミットする前に数値で検証してください。
 
 ## 手順6: コーパスプロトコルを選択
 
 Litseaは2種類のコーパスプロトコルをサポートしており、どちらを選ぶかは対象言語がスペース区切りで表記されるかどうかで決まります:
 
 - **スペース区切り**（デフォルト）: 単語を1個のスペースでつなぎ、1行1文とする形式。スペースなしで表記される言語（日本語、中国語）や、スペースが境界シグナルを持たない場合に使用します。
-- **空白保持 TSV**（`--format tsv`、issue #152）: トークンをタブで区切り、トークン自体がリテラルなスペース `" "` になり得る形式で、元の空白がそのまま学習用の一級特徴量として残ります。スペース自体が最も強い境界シグナルとなる言語（韓国語、英語）に使用します。
+- **空白保持 TSV**（`--format tsv`、issue #152）: トークンをタブで区切り、トークン自体がリテラルなスペース `" "` になり得る形式で、元の空白がそのまま学習用の一級特徴量として残ります。スペース自体が最も強い境界シグナルとなる言語（韓国語、英語）と、一部の境界にスペースがあるテキストの言語（タイ語）に使用します。
 
 対象言語が単語間にスペースを入れて表記される場合（英語のように。韓国語の語節間の慣習とは異なりますが、根底にある理由は同じです）は、空白保持プロトコルを使用します:
 
@@ -137,7 +157,17 @@ bash scripts/corpus_udtreebank.sh -s "$conllu_file" corpus.tsv
 litsea extract -l english --format tsv --tag-free corpus.tsv features.txt
 ```
 
-`scripts/download_udtreebank.sh` が扱えるのは、スクリプトに列挙されたツリーバンク（`-l` の `ja`・`ko`・`zh`・`zh-hans`・`en`）だけで、それ以外のコードは拒否します。新しい言語では、そのツリーバンクの `ud_repo` と `ud_prefix` を設定する `case` アームを追加し、スクリプトの使い方とエラーのメッセージを更新するか、UD ツリーバンクを自分で clone して CoNLL-U ファイルを直接使ってください。スクリプトは、列挙したどのツリーバンクでもリリース r2.18 を clone します。新しいツリーバンクに `r2.18` のタグがない場合（後のリリースで UD に加わった場合など）は、そのツリーバンクにあるリリースのタグを `-r` で指定してください。スクリプトが出力するのは train split のパス（`<ud_prefix>-train.conllu`）です。手順9で使う test split は、同じディレクトリにある `<ud_prefix>-test.conllu` です。
+言語が*単語*をスペースで区切るかどうかではなく、実際の入力がどのような形かで
+決めてください。タイ語は単語をスペースで区切りませんが、テキストには句と句、
+文と文の間にスペースがあります: UD Thai-TUD の train split では、語境界の
+11.3% にスペースがあります。空白区切りコーパスで学習したタイ語モデルは
+スペースを一度も目にせず、スペースを含む dev のテキストで単語 F1 が
+6.5 ポイント低くなりました。勝ったのはスペースをすべて除いた入力だけで、
+それはタイ語のテキストの実際の形ではありません（[タイ語](thai.md#空白保持学習space-preserving-training)を参照）。
+選ぶ前に、ツリーバンクの語境界のうちスペースのあるもの（`SpaceAfter=No` が
+ないもの）を数えてください。
+
+`scripts/download_udtreebank.sh` が扱えるのは、スクリプトに列挙されたツリーバンク（`-l` の `ja`・`ko`・`zh`・`zh-hans`・`en`・`th`）だけで、それ以外のコードは拒否します。新しい言語では、そのツリーバンクの `ud_repo` と `ud_prefix` を設定する `case` アームを追加し、スクリプトの使い方とエラーのメッセージを更新するか、UD ツリーバンクを自分で clone して CoNLL-U ファイルを直接使ってください。スクリプトは、列挙したどのツリーバンクでもリリース r2.18 を clone します。新しいツリーバンクに `r2.18` のタグがない場合（後のリリースで UD に加わった場合など）は、そのツリーバンクにあるリリースのタグを `-r` で指定してください。スクリプトが出力するのは train split のパス（`<ud_prefix>-train.conllu`）です。手順9で使う test split は、同じディレクトリにある `<ud_prefix>-test.conllu` です。
 
 **元のツリーバンクに複数語トークン（短縮形、接語）が含まれる場合は、コーパスを信頼する前に `corpus_udtreebank.sh -s` がそれらを正しく扱えているか確認してください。** UD CoNLL-U では、英語の `don't` のような短縮形を、間にスペースを持たない2つの単語行（`do`、`n't`）をカバーする*範囲*行（例: `3-4  don't`）として表現します。`corpus_udtreebank.sh -s` は範囲行を特別扱いします: それ自体としてはトークンを出力せず、範囲を構成する単語間へのスペース挿入を抑制し、範囲自身の `SpaceAfter` アノテーションは最後の構成単語の後にのみ適用します。新しいツリーバンクについて確認すべき不変条件は次のとおりです: **範囲を構成する単語形を連結すると、範囲自身の表層形が再現されなければならない。** これは UD English-EWT のすべての複数語トークンで成立していました（学習前にコーパス全体を比較するスクリプトで検証済み）。対象のツリーバンクで成立しない場合、安全なフォールバックは、構成単語を展開する代わりに範囲自身の表層形を単一トークンとして出力することです。もう1つの独立したチェックとして、各文の TSV トークン（スペーストークンを含む）を連結して文を再構成し、その結果を CoNLL-U ファイルのその文に対応する `# text =` メタデータ行と diff してください -- これにより、構成単語の連結チェックだけでは見逃すスペースのバグを検出できます。`corpus_udtreebank.sh` 自体を変更した場合は、既存の空白保持ゴールドファイル（例: `resources/eval/korean_gsd_test.tsv`）も再生成し、コミット済みのバージョンと diff してください -- 変更が加法的であれば、バイト単位で同一になるはずです。
 
@@ -164,7 +194,7 @@ litsea extract --pos --format tsv -l english --stage2-features full pos_corpus.t
 litsea train --pos --num-epochs 50 pos_features models/english_pos.model
 ```
 
-上記のエポックスイープと同様に、dev split で `--stage2-features`（`fast`/`balanced`/`full`）をスイープしてください。同梱の 4 つの品詞モデルは、`fast`（日本語）、`balanced`（中国語）、`full`（韓国語と英語）を選んでいます（[stage-2 特徴量セットの選び方](../algorithm/two-stage-tagging.md#stage-2-特徴量セットの選び方)を参照）。
+上記のエポックスイープと同様に、dev split で `--stage2-features`（`fast`/`balanced`/`full`）をスイープしてください。同梱の 5 つの品詞モデルは、`fast`（日本語）、`balanced`（中国語）、`full`（韓国語・英語・タイ語）を選んでいます（[stage-2 特徴量セットの選び方](../algorithm/two-stage-tagging.md#stage-2-特徴量セットの選び方)を参照）。
 
 **スペース区切りの言語では、二段構成モデルも空白保持コーパスで学習してください**（issue #198）。上のコマンドのとおり、コーパスは `corpus_udtreebank.sh -p -s` で生成し、`--pos --format tsv` で抽出します。
 
@@ -196,10 +226,11 @@ litsea evaluate -l english --pos --format tsv models/english_pos.model resources
 **コードテスト:**
 
 - `litsea/src/language.rs`: `ALL_LANGUAGES`（配列サイズを増やす）、`test_language_from_str`、`test_parse_language_error_message`（新しい完全なエラー文字列）、`test_language_display`、および全ての種別コードと共通クラス・「O」のケースをいくつかカバーする新しい `test_<language>_char_types`
-- `litsea/src/packed_model.rs`: `test_templates_for_language_gating`（新しい言語のテンプレート数をアサート）、および `test_pack_parse_roundtrip_unique_and_injective` と `test_dense_index_consistent_with_key_decode` にあるハードコードされた2つの言語列挙配列
+- `litsea/src/packed_model.rs`: `test_templates_for_language_gating`（新しい言語のテンプレート数をアサート）、およびテストモジュールの `ALL_LANGUAGES`（配列サイズを増やす。`test_pack_parse_roundtrip_unique_and_injective`・`test_dense_index_consistent_with_key_decode`・テンプレートのゲーティングのテストがこれをループする）
 - `litsea/src/segmenter.rs`: 新しい `test_char_type_<language>`（既存の言語ごとのテストを踏襲）
 - `litsea/src/word_features.rs`: ラウンドトリップのサンプルリストにケースを追加（低コストで、型コードのエンコーディングのバグを早期に検出できる）
 - `litsea-cli/src/main.rs`: `--language` のヘルプ文字列3箇所
+- `scripts/download_udtreebank.sh`（手順6）と `.github/workflows/release.yml`（`files:` の一覧が、リリースに添付するすべてのモデルを列挙している）
 
 **バインディング**（各バインディングがサポート言語の一覧を持っています）:
 
@@ -211,8 +242,11 @@ litsea evaluate -l english --pos --format tsv models/english_pos.model resources
 **モデルに依存するテスト（先に学習済みモデルが必要）:**
 
 - `litsea/tests/golden.rs`: 新しい `golden_segment_<language>`（POS モデルも学習した場合は `golden_segment_with_pos_<language>_two_stage` も）。**理想化した出力ではなく、モデルの実際の出力を固定してください** -- まず実際の出力を `println!` で出力するテストを書き、その出力をアサーションにコピーしてから、デバッグ出力を削除します。直後に**サボタージュ検証**を行ってください: 期待値の1つを一時的に間違った値に変更し、テストが RED になることを確認してから、正しい値に戻します。作成時に一度も失敗しなかった golden テストは、何かを守っていることを証明していません
-- `litsea/src/segmenter.rs`: packed スコアラーと文字列キーの参照実装を比較する差分テスト（`test_segment_differential_<language>_model`）、およびモデルが tag-free の場合は `segment_into` のタイリング/パリティのケース
-- `litsea/benches/bench.rs`: 5つの言語ごとのリストすべてに新しい言語を追加します: `bench_segment_short` の `cases` と `inputs`（`inputs` のエントリがない `cases` のエントリは `unwrap()` で panic します）、`bench_external_corpus` の `segment_cases` と `two_stage_cases`、`bench_segment_into` の `cases` です。これには `resources/` 配下にコーパスファイル（既存の言語ごとのコーパスと同程度のサイズのパブリックドメインのテキスト）が必要です
+- `litsea/src/segmenter.rs`: packed スコアラーと文字列キーの参照実装を比較する差分テスト（`test_segment_differential_<language>_model`）、`test_segment_into_tiles_and_matches_segment` のケース、POS モデルがある場合は `test_segment_with_pos_into_ranges_are_segment_into` のケース
+- `litsea/src/packed_two_stage.rs`: POS モデルがある場合は `test_tag_differential_bundled_models` のケース
+- `litsea-binding-core/src/segmenter.rs`: `segmentation_cases` のケース（`test_segment_matches_litsea_for_every_language` と `test_segment_tokens_offsets_slice_the_input` が読む）、POS モデルがある場合は `test_pos_offsets_slice_the_input` のケース
+- バインディングのテストスイートの分割と POS のケース（`litsea-python/tests/test_segmenter.py`、`litsea-nodejs/tests/test-segmenter.mjs`、`litsea-ruby/test/test_segmenter.rb`、`litsea-php/tests/SegmenterTest.php`）。WASM では、`litsea-wasm/tests/web.rs` の `include_bytes!` と `model_bytes` のアーム、`litsea-wasm/tests/generate_fixtures.sh` の行、そのスクリプトで再生成した `litsea-wasm/tests/fixtures.tsv`
+- `litsea/benches/bench.rs`: 6つの言語ごとのリストすべてに新しい言語を追加します: `bench_segment_short` の `cases` と `inputs`（`inputs` のエントリがない `cases` のエントリは `unwrap()` で panic します）、`bench_external_corpus` の `segment_cases` と `two_stage_cases`、`bench_segment_into` の `cases` と `two_stage_cases` です。これには `resources/` 配下にコーパスファイル（既存の言語ごとのコーパスと同程度のサイズのパブリックドメインのテキスト）が必要です
 - `litsea-cli/tests/cli.rs`: CLI の出力をエンドツーエンドで固定する分割のスモークテストを最低1つ
 
 **検証コマンド**（言語の対応が完了したとみなす前に、すべて実行してください）:

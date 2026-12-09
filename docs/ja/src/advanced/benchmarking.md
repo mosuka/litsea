@@ -20,7 +20,7 @@ make bench
 
 | ベンチマーク | 説明 |
 |-----------|------------|
-| `segment_short/adaboost/{japanese,chinese,korean,english}` | 短い文の分割（AdaBoost） |
+| `segment_short/adaboost/{japanese,chinese,korean,english,thai}` | 短い文の分割（AdaBoost） |
 | `segment_long_japanese/adaboost` | 坊っちゃん全文の処理（約 314 KB） |
 | `external_corpus/*` | tokenizer-speed-bench と同一のコーパススループット計測（後述） |
 | `segment_into/*` | `external_corpus` と同じコーパスでの `segment()` とバッファ再利用の `segment_into()`、`segment_with_pos()` と `segment_with_pos_into()` の比較（後述） |
@@ -35,9 +35,9 @@ make bench
 `external_corpus` グループは、外部の
 [tokenizer-speed-bench](https://github.com/mosuka/tokenizer-speed-bench)
 にある litsea のベンチをリポジトリ内で再現します。これにより、
-スループットの回帰を `cargo bench` だけで検出できます。下記のケースには
-すべて、同じモデルを同じコーパスで計測する対応ベンチが外部ハーネスに
-あります:
+スループットの回帰を `cargo bench` だけで検出できます。下記のケースのうち
+タイ語の 2 つを除くすべてに、同じモデルを同じコーパスで計測する対応ベンチが
+外部ハーネスにあります（外部ハーネスにはタイ語のコーパスがありません）:
 
 ```sh
 cargo bench --bench bench -- external_corpus
@@ -53,6 +53,8 @@ cargo bench --bench bench -- external_corpus
 | `chinese-two-stage` | chinese_pos.model | rulin_waishi.txt |
 | `english` | english.model | pride_and_prejudice.txt |
 | `english-two-stage` | english_pos.model | pride_and_prejudice.txt |
+| `thai` | thai.model | phraratchaphongsawadan.txt |
+| `thai-two-stage` | thai_pos.model | phraratchaphongsawadan.txt |
 
 `*-two-stage` ベンチは[二段構成アーキテクチャ](../algorithm/two-stage-tagging.md)
 （#147/#169）と合わせて追加したものです。
@@ -61,7 +63,7 @@ cargo bench --bench bench -- external_corpus
 グループの `Throughput::Elements` にコーパスの改行を除く文字数を設定しているため、
 Criterion の `elem/s` 表示がそのまま **chars/sec** として読めます。
 
-コーパスは `resources/` に外部ベンチとバイト同一で同梱しています:
+コーパスは `resources/` に同梱しています。最初の 4 つは外部ベンチとバイト同一です:
 
 | コーパス | サイズ | 出典 |
 |--------|------|--------|
@@ -69,6 +71,7 @@ Criterion の `elem/s` 表示がそのまま **chars/sec** として読めます
 | mujeong.txt | 約 786 KB | 무정（李光洙、1917）、ko.wikisource、パブリックドメイン — 分かち書きされた現代表記の韓国語で、空白対応 korean.model の想定入力 |
 | rulin_waishi.txt | 約 985 KB | 儒林外史（呉敬梓）、zh.wikisource、パブリックドメイン — UD Chinese-GSD と同じ繁体字 |
 | pride_and_prejudice.txt | 約 688 KB | Pride and Prejudice（Jane Austen）、Project Gutenberg eBook #1342、パブリックドメイン — 自然な分かち書きの英語で、空白対応 english.model の想定入力 |
+| phraratchaphongsawadan.txt | 約 979 KB | พระราชพงศาวดาร ฉบับพระราชหัตถเลขา（Royal Autograph Chronicle）第 1 部、History Club of Siam による 1912 年版、th.wikisource、パブリックドメイン — 句の間にスペースを入れたタイ語で、thai.model の学習テキストと同じ形 |
 
 数値は公表されている tokenizer-speed-bench の値と比較可能ですが、方法論の違いに
 より完全には一致しません: Criterion はプロセス内のウォームアップ + サンプリング
@@ -79,16 +82,16 @@ Criterion の `elem/s` 表示がそのまま **chars/sec** として読めます
 ## API 比較（`segment_into`）
 
 `segment_into` グループは、所有出力の `segment()` API とバッファ再利用の
-`segment_into()` API（issue #184）を、`external_corpus` と同じ 4 つの
+`segment_into()` API（issue #184）を、`external_corpus` と同じ 5 つの
 分割コーパス（同じ行単位ワークロード、`Throughput::Elements` による
 chars/sec 表示）でペア比較します:
 
 | ベンチ ID | API |
 |----------|-----|
-| `japanese-strings` / `korean-strings` / `chinese-strings` / `english-strings` | `segment()`（トークンごとに `String` 1 つ、呼び出しごとに新規スクラッチ） |
-| `japanese-ranges` / `korean-ranges` / `chinese-ranges` / `english-ranges` | 1 つの `SegmentBuffer` を再利用する `segment_into()` |
-| `japanese-two-stage-strings` / `korean-two-stage-strings` / `chinese-two-stage-strings` / `english-two-stage-strings` | その言語の `*_pos.model` での `segment_with_pos()` |
-| `japanese-two-stage-ranges` / `korean-two-stage-ranges` / `chinese-two-stage-ranges` / `english-two-stage-ranges` | 1 つの `SegmentBuffer` を再利用する `segment_with_pos_into()`（issue #318） |
+| `japanese-strings` / `korean-strings` / `chinese-strings` / `english-strings` / `thai-strings` | `segment()`（トークンごとに `String` 1 つ、呼び出しごとに新規スクラッチ） |
+| `japanese-ranges` / `korean-ranges` / `chinese-ranges` / `english-ranges` / `thai-ranges` | 1 つの `SegmentBuffer` を再利用する `segment_into()` |
+| `japanese-two-stage-strings` / `korean-two-stage-strings` / `chinese-two-stage-strings` / `english-two-stage-strings` / `thai-two-stage-strings` | その言語の `*_pos.model` での `segment_with_pos()` |
+| `japanese-two-stage-ranges` / `korean-two-stage-ranges` / `chinese-two-stage-ranges` / `english-two-stage-ranges` / `thai-two-stage-ranges` | 1 つの `SegmentBuffer` を再利用する `segment_with_pos_into()`（issue #318） |
 
 同一 run 内で同じ言語の 2 つの ID を比較してください: その差が、バッファ
 再利用 API が取り除く呼び出しごとのアロケーションコストです。採点処理は
@@ -148,5 +151,5 @@ target/criterion/report/index.html
 
 - **分割処理**は入力長に対して線形（O(n)）
 - **文字種分類**は、U+FFFF 以下の文字では表の参照（言語ごとに 64 KiB の表を、その言語の最初の参照のときに 1 回だけ作る）、それより上の文字では文字範囲に対する `match` で行われる
-- 各位置での**予測**は特徴量テンプレートの数に依存し、その数はモデルごとに一定（日本語・中国語は 42 個、韓国語・英語は 38 個。タグなしモデルではタグ依存のパスをスキップするため 16 個少ない。同梱の `korean.model` と `english.model` はタグなしなので 22 個）
+- 各位置での**予測**は特徴量テンプレートの数に依存し、その数はモデルごとに一定（日本語・中国語は 42 個、韓国語・英語・タイ語は 38 個。タグなしモデルではタグ依存のパスをスキップするため 16 個少ない。同梱の `korean.model` と `english.model` はタグなしなので 22 個）
 - **モデル読み込み**時間はモデルファイルサイズに比例

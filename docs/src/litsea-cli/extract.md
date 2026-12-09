@@ -19,7 +19,7 @@ litsea extract [OPTIONS] <CORPUS_FILE> <FEATURES_FILE>
 
 | Option | Default | Description |
 |--------|---------|------------|
-| `-l`, `--language <LANGUAGE>` | `japanese` | Language for character type classification. Accepts: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en` |
+| `-l`, `--language <LANGUAGE>` | `japanese` | Language for character type classification. Accepts: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th` |
 | `--format <FORMAT>` | `space` | Corpus format: `space` (space-separated words) or `tsv` (tab-separated tokens; a token may be a literal space, preserving the original spacing). Combines with `--pos` (issue #198) to extract two-stage features from a space-preserving `word/POS` corpus |
 | `--pos` | off | Extract [two-stage](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage-v1) training features. Requires a POS corpus as input |
 | `--stage2-features <SET>` | `fast` | Stage-2 word-feature set for `--pos`: `full` (best quality), `balanced`, or `fast` (best throughput) |
@@ -42,14 +42,17 @@ order mark at the start of the file is ignored (issue #281).
 With `--format tsv`, tokens are separated by tab characters and a token may
 be a literal space `" "`. This preserves the original spacing of the
 sentence in the training text, which is essential for languages like Korean
-and English where spaces mark most word boundaries (see
-[Korean](../language-support/korean.md) and
-[English](../language-support/english.md)). Generate such a corpus from a UD
+and English where spaces mark most word boundaries, and for Thai, whose text
+has spaces between phrases (see
+[Korean](../language-support/korean.md),
+[English](../language-support/english.md) and
+[Thai](../language-support/thai.md)). Generate such a corpus from a UD
 Treebank with `corpus_udtreebank.sh -s`:
 
 ```sh
 litsea extract -l korean --format tsv ./ko_corpus.tsv ./ko_features.txt
 litsea extract -l english --format tsv --tag-free ./en_corpus.tsv ./en_features.txt
+litsea extract -l thai --format tsv ./th_corpus.tsv ./th_features.txt
 ```
 
 ## Output Format
@@ -79,6 +82,9 @@ litsea extract -l ko ./corpus_ko.txt ./features_ko.txt
 
 # English
 litsea extract -l en ./corpus_en.txt ./features_en.txt
+
+# Thai
+litsea extract -l th ./corpus_th.txt ./features_th.txt
 ```
 
 Output to stderr on success:
@@ -133,8 +139,8 @@ bash scripts/corpus_udtreebank.sh -p -s "$conllu_file" ./pos_corpus.tsv
 litsea extract --pos --format tsv -l english --stage2-features full ./pos_corpus.tsv ./pos_features
 ```
 
-This is how the bundled `korean_pos.model` and `english_pos.model` are
-trained. Training on the unspaced corpus instead costs Korean ~5.9pt and
+This is how the bundled `korean_pos.model`, `english_pos.model` and
+`thai_pos.model` are trained. Training on the unspaced corpus instead costs Korean ~5.9pt and
 English ~20.8pt of held-out Word F1, because stage 1 never sees the spaces
 that mark most word boundaries and stage 2's context features see
 different neighbours than they will at inference.

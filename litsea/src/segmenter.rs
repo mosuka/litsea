@@ -1490,6 +1490,20 @@ mod tests {
     }
 
     #[test]
+    fn test_char_type_thai() {
+        let segmenter = Segmenter::new(Language::Thai);
+
+        assert_eq!(segmenter.char_type('ก'), "C"); // Consonant
+        assert_eq!(segmenter.char_type('เ'), "L"); // Leading vowel
+        assert_eq!(segmenter.char_type('า'), "F"); // Following vowel
+        assert_eq!(segmenter.char_type('\u{0E48}'), "M"); // Tone mark (combining)
+        assert_eq!(segmenter.char_type(' '), "W"); // Space
+        assert_eq!(segmenter.char_type('๕'), "N"); // Thai digit
+        assert_eq!(segmenter.char_type('ฯ'), "P"); // Paiyannoi
+        assert_eq!(segmenter.char_type('字'), "O"); // Other
+    }
+
+    #[test]
     fn test_add_corpus_with_writer() {
         let segmenter = Segmenter::new(Language::Japanese);
         let sentence = "テスト です";
@@ -1997,6 +2011,29 @@ mod tests {
         assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
     }
 
+    /// Thai sentences for the packed-path tests: spaces between phrases,
+    /// paiyannoi and maiyamok, Thai and ASCII digits, Latin text and a
+    /// single character.
+    const THAI_SENTENCES: [&str; 6] = [
+        "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น",
+        "กรุงเทพฯ เป็นเมืองหลวงของประเทศไทย",
+        "เด็กๆ เล่นกันอยู่ในสนาม",
+        "ราคา 1,000 บาท หรือ ๑๐๐๐ บาท",
+        "ภาษาไทยกับ English",
+        "ก",
+    ];
+
+    #[test]
+    fn test_segment_differential_thai_model() {
+        // thai.model keeps the tag features, so this exercises the tagged
+        // path with multi-byte Thai characters and literal space tokens,
+        // without WC rows (Thai uses the 38 base templates).
+        let segmenter = Segmenter::with_learner(Language::Thai, load_adaboost("thai.model"));
+        assert!(segmenter.with_packed(|p| p.has_tag_features && p.wc.is_empty()));
+        assert_segment_matches_reference(&segmenter, &THAI_SENTENCES);
+        assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+    }
+
     #[test]
     fn test_segment_differential_bocchan_corpus() {
         // Broad-coverage differential run over real text: the first 100
@@ -2053,6 +2090,10 @@ mod tests {
             assert_segment_into_matches(&segmenter, &sentences);
             assert_segment_into_matches(&segmenter, &STRESS_SENTENCES);
         }
+        // Tagged path without WC rows: thai.model, with multi-byte Thai
+        // characters and literal space tokens.
+        let segmenter = Segmenter::with_learner(Language::Thai, load_adaboost("thai.model"));
+        assert_segment_into_matches(&segmenter, &THAI_SENTENCES);
         // Pointwise fast path (#183): korean.model is tag-free, and its
         // corpus contains multi-byte Hangul plus literal space tokens.
         let segmenter = Segmenter::with_learner(Language::Korean, load_adaboost("korean.model"));
@@ -2971,6 +3012,7 @@ mod tests {
             (Language::Chinese, "chinese_pos.model", "我喜欢吃中国菜。"),
             (Language::Korean, "korean_pos.model", "나는 학교에 갑니다."),
             (Language::English, "english_pos.model", "I live in New York."),
+            (Language::Thai, "thai_pos.model", "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น"),
         ];
         for (language, model, sentence) in cases {
             let segmenter = Segmenter::with_two_stage_learner(language, load_two_stage(model));

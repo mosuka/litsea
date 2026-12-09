@@ -31,7 +31,7 @@ use litsea::{
 #[derive(Debug, Args)]
 #[command(about = "Extract features from a corpus")]
 struct ExtractArgs {
-    /// Language of the corpus (japanese, chinese, korean, or english)
+    /// Language of the corpus (japanese, chinese, korean, english, or thai)
     #[arg(short, long, default_value = "japanese", value_parser = Language::from_str)]
     language: Language,
 
@@ -46,7 +46,7 @@ struct ExtractArgs {
     /// features), and .lexicon. With --format tsv the corpus is instead a
     /// space-preserving TSV of "word/POS" tokens (issue #198), so the model
     /// trains on the spacing its input actually has -- use this for
-    /// space-delimited languages such as Korean and English.
+    /// languages whose text has spaces, such as Korean, English and Thai.
     #[arg(long)]
     pos: bool,
 
@@ -125,7 +125,7 @@ struct TrainArgs {
 #[derive(Debug, Args)]
 #[command(about = "Segment a sentence")]
 struct SegmentArgs {
-    /// Language of the input text (japanese, chinese, korean, or english)
+    /// Language of the input text (japanese, chinese, korean, english, or thai)
     #[arg(short, long, default_value = "japanese", value_parser = Language::from_str)]
     language: Language,
 
@@ -168,7 +168,7 @@ struct SegmentArgs {
 #[derive(Debug, Args)]
 #[command(about = "Evaluate a model against a held-out gold corpus")]
 struct EvaluateArgs {
-    /// Language of the model and gold corpus (japanese, chinese, korean, or english)
+    /// Language of the model and gold corpus (japanese, chinese, korean, english, or thai)
     #[arg(short, long, default_value = "japanese", value_parser = Language::from_str)]
     language: Language,
 
@@ -176,7 +176,7 @@ struct EvaluateArgs {
     /// (from `train --pos`). Gold format is "word/POS word/POS ..." (or,
     /// with --format tsv, tab-separated "word/POS" tokens where a token
     /// may also be a literal space -- for measuring real-world quality on
-    /// space-delimited languages like Korean/English, whose two-stage
+    /// languages whose text has spaces (Korean, English, Thai), whose two-stage
     /// training corpus otherwise has no space-preserving variant)
     #[arg(long)]
     pos: bool,

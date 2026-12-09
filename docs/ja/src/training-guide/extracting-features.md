@@ -49,11 +49,13 @@ flowchart TD
 
 ## 空白保持（TSV）コーパス形式
 
-文の元の空白を保持したコーパス --- 韓国語モデルおよび英語モデルの学習に使用
-（単語間の空白がこれらの言語における最も強力な境界シグナルであるため。詳細は
-[韓国語](../language-support/korean.md#空白保持学習space-preserving-training)
-および
+文の元の空白を保持したコーパス --- 韓国語モデルおよび英語モデル
+（単語間の空白がこれらの言語における最も強力な境界シグナルであるため）と、
+句と句の間に空白があるタイ語のモデルの学習に使用（詳細は
+[韓国語](../language-support/korean.md#空白保持学習space-preserving-training)、
 [英語](../language-support/english.md#空白保持学習space-preserving-training)
+および
+[タイ語](../language-support/thai.md#空白保持学習space-preserving-training)
 を参照）
 --- から抽出するには、既定のスペース区切り形式の代わりに `--format tsv` を
 指定します:
@@ -61,6 +63,7 @@ flowchart TD
 ```sh
 litsea extract --format tsv -l korean ./ko_corpus.tsv ./ko_features.txt
 litsea extract --format tsv --tag-free -l english ./en_corpus.tsv ./en_features.txt
+litsea extract --format tsv -l thai ./th_corpus.tsv ./th_features.txt
 ```
 
 入力はタブ区切りのコーパス（1行1文、トークンをタブで区切る）で、トークンとして
@@ -106,7 +109,7 @@ litsea extract --pos -l japanese ./pos_corpus.txt ./pos_features
 | `<FEATURES_PREFIX>.lexicon` | 候補タグ語彙表（`surface\tTAG:count[,TAG:count...]`、出現頻度の高い順） |
 
 `litsea train --pos` は同じプレフィックスから3ファイルすべてを読み込みます。
-コーパスが `corpus_udtreebank.sh -p -s` の出力する空白保持の `word/POS` TSV である場合は `--format tsv` を併用してください（issue #198）-- 同梱の韓国語・英語の二段構成モデルが学習に使っているプロトコルです。
+コーパスが `corpus_udtreebank.sh -p -s` の出力する空白保持の `word/POS` TSV である場合は `--format tsv` を併用してください（issue #198）-- 同梱の韓国語・英語・タイ語の二段構成モデルが学習に使っているプロトコルです。
 
 ### `--stage2-features` の選び方
 

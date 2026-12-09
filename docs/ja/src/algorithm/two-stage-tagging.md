@@ -53,10 +53,10 @@ dev split でのスイープにより 20 エポックを選んでいます
 
 ## 実測の品質とスループット
 
-held-out の数値は UD GSD/GSDSimp/EWT test split に対する `litsea evaluate --pos`
+held-out の数値は UD GSD/GSDSimp/EWT/TUD test split に対する `litsea evaluate --pos`
 （[事前学習済みモデル](../pre-trained-models.md)を参照）です。スループットは
 本プロジェクトの開発機（AMD Ryzen AI Max+ 395、1 コアに固定。issue #318 で
-測り直し、中国語は issue #331 で測り直し）での `cargo bench -- external_corpus` で、
+測り直し、中国語は issue #331 で測り直し、タイ語は issue #332 で測定）での `cargo bench -- external_corpus` で、
 専用のアイドルハードウェアではありません。実行間の振れ幅は無視できない
 大きさです -- 方法論とその限界については
 [ベンチマーク](../advanced/benchmarking.md)を参照してください。
@@ -67,11 +67,17 @@ held-out の数値は UD GSD/GSDSimp/EWT test split に対する `litsea evaluat
 | 中国語（GSD / GSDSimp） | 90.70% / 90.79% | 81.99% / 82.04% | 8.72M chars/s\* |
 | 韓国語 | 99.88% | 93.95% | 11.27M chars/s |
 | 英語 | 98.30% | 90.55% | 19.58M chars/s |
+| タイ語 | 83.65% | 72.82% | 13.90M chars/s‡ |
 
 \* issue #331 で、1 分間の load average が 2.8〜6.6 のときに、以前の
 `chinese_pos.model`（UD Chinese-GSD だけで学習）と交互に測った値です。以前のモデルは
 同じ実行で 8.99M chars/s でした（issue #318 では 9.94M）。学習し直したモデルの
 スループットは、以前のモデルの約 0.97 倍です。
+
+‡ issue #332 で、1 分間の load average が 2.6〜4.6 のときに測った値で、3 回の
+実行（13.80M〜13.99M chars/s）の中央値です。同じ回に参照として流した
+`korean-two-stage` は 6.85M〜10.50M chars/s（issue #318 では 11.27M）だったため、
+タイ語の行をほかの行と比べるときは注意してください。
 
 留意すべき 2 つの観察:
 
@@ -128,6 +134,11 @@ issue #198 までは、二段構成の extractor は空白区切りの `word/POS
 
 日本語・中国語はこの一連の変更の影響を受けません。これらの言語のテキスト
 には空白がなく、空白区切りコーパスは既に実際の入力と一致していたためです。
+後から追加したタイ語（issue #332）は、ほとんどの語の間に空白を入れずに
+書きますが、句と句の間には空白があり、最初から空白保持コーパスで学習して
+います: UD Thai-TUD の dev split では、空白区切りコーパスで学習した分割
+モデルは、実際の空白付きテキストで Word F1 が 6.5 ポイント低くなりました
+（[タイ語](../language-support/thai.md#空白保持学習space-preserving-training)を参照）。
 
 ## stage-2 特徴量セットの選び方
 
@@ -138,18 +149,20 @@ stage 2 の単語単位タガーは 3 種類の特徴量セット（`litsea extr
 `chinese_pos.model` と同じ 50 エポックでの値です。各列の出どころは
 表の下の注記を参照してください。
 
-| 特徴量セット | 中国語 Tagged F1（GSD / GSDSimp） | 韓国語 Tagged F1 | 英語 Tagged F1 |
-|-------------|-----|-----|-----|
-| `fast`（既定） | 80.31% / 80.35% | 90.62% | 88.68% |
-| `balanced` | 81.51% / 81.42% | 92.95% | 88.66% |
-| `full` | **82.06% / 81.96%** | **93.33%** | **90.43%** |
+| 特徴量セット | 中国語 Tagged F1（GSD / GSDSimp） | 韓国語 Tagged F1 | 英語 Tagged F1 | タイ語 Tagged F1 |
+|-------------|-----|-----|-----|-----|
+| `fast`（既定） | 80.31% / 80.35% | 90.62% | 88.68% | 70.76% |
+| `balanced` | 81.51% / 81.42% | 92.95% | 88.66% | 70.79% |
+| `full` | **82.06% / 81.96%** | **93.33%** | **90.43%** | **71.82%** |
 
 （韓国語と英語は issue #198 に伴って空白保持コーパスで再スイープしており、
 この 2 列はそのスイープの dev split の数値です。その結果、韓国語の勝者は `balanced` から `full` に変わり、
 同じ再スイープで `korean_pos.model` のエポック数は 20 になりました。
 `english_pos.model` は 50 のままです。中国語の列は、両方で学習したモデルを
 UD Chinese-GSD と Chinese-GSDSimp の dev split で測った数値です。issue #331 から
-`chinese_pos.model` もこの 2 つで学習しています。）
+`chinese_pos.model` もこの 2 つで学習しています。タイ語の列は、
+`thai_pos.model` のエポック数である 20 エポックでの UD Thai-TUD の dev split
+の数値です（issue #332）。）
 
 日本語では `fast` だけで Tagged F1 92.95% に到達するため、同梱の
 `japanese_pos.model` はこれを使用しています。
@@ -160,6 +173,10 @@ UD Chinese-GSD と Chinese-GSDSimp の dev split で測った数値です。issu
 韓国語・英語では `full` が明確な勝者であるため（韓国語は 93.33% vs
 `balanced` の 92.95%、英語は 90.43% vs 他の 2 つの約 88.7%）、
 `korean_pos.model` と `english_pos.model` はどちらも `full` を
-使用しています。別の特徴量セットで再学習するには
+使用しています。タイ語では `full` が `fast` と `balanced` を約 1 ポイント
+上回り（dev split の標準誤差の約 2 倍）、スループットは `balanced` の
+0.72 倍です（1 コアに固定した `litsea segment --pos`、30 エポックのモデルで
+13.3M 対 18.4M chars/s）。そのため `thai_pos.model` も `full` を使用して
+います。別の特徴量セットで再学習するには
 `extract --pos --stage2-features <set>` + `train --pos` を再実行するだけで、
 パイプラインの他の部分を変更する必要はありません。
