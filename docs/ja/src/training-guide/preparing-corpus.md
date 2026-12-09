@@ -11,7 +11,8 @@ Litsea は単語分割と品詞推定の両方のデータソースとして UD 
 | 言語 | ツリーバンク | リポジトリ |
 |----------|----------|------------|
 | 日本語 | UD Japanese-GSD | `UD_Japanese-GSD` |
-| 中国語 | UD Chinese-GSD | `UD_Chinese-GSD` |
+| 中国語（繁体字） | UD Chinese-GSD | `UD_Chinese-GSD` |
+| 中国語（簡体字） | UD Chinese-GSDSimp（GSD の文を簡体字にしたもの） | `UD_Chinese-GSDSimp` |
 | 韓国語 | UD Korean-GSD | `UD_Korean-GSD` |
 | 英語 | UD English-EWT | `UD_English-EWT` |
 
@@ -23,9 +24,9 @@ Litsea は単語分割と品詞推定の両方のデータソースとして UD 
 conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
 ```
 
-対応言語: `ja`（日本語、デフォルト）、`ko`（韓国語）、`zh`（中国語）、`en`（英語）。`-l` を指定しない場合、環境変数 `LANG_CODE` が設定されていれば、その値がデフォルトの `ja` に代わります。`-o` で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。
+対応言語: `ja`（日本語、デフォルト）、`ko`（韓国語）、`zh`（中国語、UD Chinese-GSD）、`zh-hans`（中国語、UD Chinese-GSDSimp）、`en`（英語）。`-l` を指定しない場合、環境変数 `LANG_CODE` が設定されていれば、その値がデフォルトの `ja` に代わります。`-o` で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。
 
-スクリプトは、ツリーバンクの UD リリース r2.18 を clone します。同梱の品詞のモデル（`models/*_pos.model`）と `resources/eval/` の gold ファイルを作ったリリースです。ツリーバンクのデフォルトブランチはリリースのたびに進みます。たとえば r2.19 では Korean-GSD の test split で 3 語の品詞が変わっていて、そこから作った韓国語の品詞の gold は `resources/eval/` と一致しません。別のリリースのタグを clone するには、`-r r2.19` のように `-r` を指定します。出力ディレクトリにツリーバンクのディレクトリがすでにある場合、スクリプトはそれがそのリリースの checkout のときだけ使い回します。そうでなければ、ディレクトリに手を加えずにエラーで止まります。そのリリースをダウンロードするには、ディレクトリを削除するか、別の `-o` を指定してください。
+スクリプトは、ツリーバンクの UD リリース r2.18 を clone します。同梱の品詞のモデル（`models/*_pos.model`）、`models/chinese.model`、`resources/eval/` の gold ファイルを作ったリリースです。ツリーバンクのデフォルトブランチはリリースのたびに進みます。たとえば r2.19 では Korean-GSD の test split で 3 語の品詞が変わっていて、そこから作った韓国語の品詞の gold は `resources/eval/` と一致しません。別のリリースのタグを clone するには、`-r r2.19` のように `-r` を指定します。出力ディレクトリにツリーバンクのディレクトリがすでにある場合、スクリプトはそれがそのリリースの checkout のときだけ使い回します。そうでなければ、ディレクトリに手を加えずにエラーで止まります。そのリリースをダウンロードするには、ディレクトリを削除するか、別の `-o` を指定してください。
 
 ## 単語分割用コーパス
 
@@ -112,7 +113,7 @@ bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 bash scripts/corpus_udtreebank.sh -p "$conllu_file" pos_corpus.txt
 ```
 
-`download_udtreebank.sh` の対応言語: `ja`（日本語、デフォルト）、`ko`（韓国語）、`zh`（中国語）、`en`（英語）。
+`download_udtreebank.sh` の対応言語: `ja`（日本語、デフォルト）、`ko`（韓国語）、`zh`（中国語、UD Chinese-GSD）、`zh-hans`（中国語、UD Chinese-GSDSimp）、`en`（英語）。同梱の中国語のモデルは、`zh` のコーパスの後に `zh-hans` のコーパスをつないで学習しています（[学習手順](../pre-trained-models.md#学習手順)を参照）。
 
 ## Wikipedia ダンプからのコーパス作成
 

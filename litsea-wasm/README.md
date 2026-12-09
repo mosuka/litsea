@@ -78,7 +78,7 @@ tagged.segmentWithPos('チャットGPTに聞く').map((t) => `${t.surface}/${t.p
 
 ### Caching models
 
-Models are 86 KB – 8.3 MB and cross the network once per visitor. The package ships an optional helper that keeps them in Cache Storage:
+Models are 86 KB – 12 MB and cross the network once per visitor. The package ships an optional helper that keeps them in Cache Storage:
 
 ```js
 import { fetchModel, clearModelCache } from 'litsea-wasm/cache.js'

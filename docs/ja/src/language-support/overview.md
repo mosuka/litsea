@@ -7,7 +7,7 @@ Litseaは、`Language` 列挙型に基づく統一的なフレームワークを
 | Language | Enum Variant | CLI Values | Feature Templates | 単語 F1（held-out） |
 |----------|-------------|------------|-------------------|---------------------|
 | 日本語 | `Language::Japanese` | `japanese`, `ja` | 42 | 96.70% |
-| 中国語 | `Language::Chinese` | `chinese`, `zh` | 42 | 90.69% |
+| 中国語 | `Language::Chinese` | `chinese`, `zh` | 42 | 90.46%（繁体字）/ 90.33%（簡体字） |
 | 韓国語 | `Language::Korean` | `korean`, `ko` | 38 | 99.91% |
 | 英語 | `Language::English` | `english`, `en` | 38 | 98.31% |
 

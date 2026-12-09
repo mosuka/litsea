@@ -45,14 +45,15 @@ Recall = TP / (TP + FN)
 同梱の `japanese.model`、`chinese.model`、`korean.model`、`english.model` は、
 通常の AdaBoost `-t`/`-i` 学習ではなく binary-perceptron 畳み込み手順で
 学習しています -- 正確な手順は[学習手順](../pre-trained-models.md#学習手順)を参照してください。
-いずれも学習コーパスの held-out テスト分割で評価しています。**単語 F1** は
+いずれも、学習に使った各ツリーバンクの held-out テスト分割で評価しています。**単語 F1** は
 単語の完全一致、**境界 F1** は個々の境界判定のスコアです。
 
 | モデル | 単語 F1 | 境界 F1 | 学習コーパス |
 |-------|---------|---------|-----------------|
 | japanese.model | 96.70% | 98.59% | UD Japanese-GSD |
 | korean.model | 99.91% | 99.96% | UD Korean-GSD |
-| chinese.model | 90.69% | 95.64% | UD Chinese-GSD |
+| chinese.model（GSD、繁体字で評価） | 90.46% | 95.52% | UD Chinese-GSD + Chinese-GSDSimp |
+| chinese.model（GSDSimp、簡体字で評価） | 90.33% | 95.50% | UD Chinese-GSD + Chinese-GSDSimp |
 | english.model | 98.31% | 99.18% | UD English-EWT |
 
 韓国語と英語は、元の空白を保持したテキスト（空白保持 TSV コーパス。空白
@@ -65,7 +66,7 @@ Recall = TP / (TP + FN)
 
 ### ベンチマークの再現
 
-上の表のすべての数値は、同梱のゴールドデータ（`resources/eval/`、UD GSD/EWT の
+上の表のすべての数値は、同梱のゴールドデータ（`resources/eval/`、UD GSD/GSDSimp/EWT の
 **test** 分割から変換。同梱モデルは train 分割で学習しているため held-out に
 あたります）を使って、それぞれ 1 コマンドで再現できます:
 

@@ -254,13 +254,13 @@ The output will look like:
   Trained on the [UD Korean-GSD](https://github.com/UniversalDependencies/UD_Korean-GSD) Treebank with a space-preserving corpus, same collapsed-perceptron procedure as above but tag-free (`extract --tag-free`), making it pointwise so `segment` skips its sequential scoring pass. Held-out word F1: 99.91%.
 
 - **chinese.model**
-  Trained on the [UD Chinese-GSD](https://github.com/UniversalDependencies/UD_Chinese-GSD) Treebank, same collapsed-perceptron procedure as above. Held-out word F1: 90.69%.
+  Trained on the [UD Chinese-GSD](https://github.com/UniversalDependencies/UD_Chinese-GSD) Treebank (Traditional characters) and the [UD Chinese-GSDSimp](https://github.com/UniversalDependencies/UD_Chinese-GSDSimp) Treebank (the same sentences in Simplified characters), same collapsed-perceptron procedure as above. Held-out word F1: 90.46% on GSD, 90.33% on GSDSimp.
 
 - **english.model**
   Trained on the [UD English-EWT](https://github.com/UniversalDependencies/UD_English-EWT) Treebank with a space-preserving corpus, same collapsed-perceptron procedure as above but tag-free (`extract --tag-free`). Held-out word F1: 98.31%.
 
 - **japanese_pos.model** / **chinese_pos.model** / **korean_pos.model** / **english_pos.model**
-  Two-stage word segmentation and POS tagging models trained on the UD GSD/EWT Treebanks (see [How to train two-stage POS models](#how-to-train-two-stage-pos-models)). Held-out word/tagged-word F1: Japanese 96.78% / 92.95%, Chinese 90.82% / 82.29%, Korean 99.88% / 93.95%, English 98.30% / 90.55%. Korean and English are trained and evaluated on the same space-preserving corpus as `korean.model` and `english.model` above (issue #198), so their word F1 is directly comparable to those models' — see [docs/src/pre-trained-models.md](docs/src/pre-trained-models.md#two-stage-pos-tagging-models) for the protocol notes and the pre-#198 history.
+  Two-stage word segmentation and POS tagging models trained on the UD GSD/EWT Treebanks, and for Chinese also on UD Chinese-GSDSimp (see [How to train two-stage POS models](#how-to-train-two-stage-pos-models)). Held-out word/tagged-word F1: Japanese 96.78% / 92.95%, Chinese 90.70% / 81.99% on GSD and 90.79% / 82.04% on GSDSimp, Korean 99.88% / 93.95%, English 98.30% / 90.55%. Korean and English are trained and evaluated on the same space-preserving corpus as `korean.model` and `english.model` above (issue #198), so their word F1 is directly comparable to those models' — see [docs/src/pre-trained-models.md](docs/src/pre-trained-models.md#two-stage-pos-tagging-models) for the protocol notes and the pre-#198 history.
 
 ## How to retrain existing models
 

@@ -3,10 +3,10 @@ set -euo pipefail
 
 lang="${LANG_CODE:-ja}"
 output_dir="."
-# The UD release the bundled POS models (models/*_pos.model) and the gold
-# files in resources/eval were built from. A treebank's default branch
-# moves on with each release, so cloning it would not reproduce them
-# (issue #321).
+# The UD release the bundled POS models (models/*_pos.model),
+# models/chinese.model and the gold files in resources/eval were built from.
+# A treebank's default branch moves on with each release, so cloning it would
+# not reproduce them (issues #321, #331).
 default_release="r2.18"
 release="${default_release}"
 
@@ -19,10 +19,14 @@ usage() {
     echo ""
     echo "Download a UD Treebank release and print the path to the training CoNLL-U file."
     echo ""
-    echo "  -l lang        Language code: ja, ko, zh, en (default: ja)"
+    echo "  -l lang        Language code: ja, ko, zh, zh-hans, en (default: ja)."
+    echo "                 zh is UD Chinese-GSD (Traditional characters) and zh-hans"
+    echo "                 is UD Chinese-GSDSimp (the same sentences in Simplified"
+    echo "                 characters); the bundled Chinese models are trained on both"
     echo "  -o output_dir  Directory to clone the treebank into (default: current directory)"
     echo "  -r release     UD release tag to clone (default: ${default_release}, which the"
-    echo "                 bundled *_pos.model files and resources/eval were built from)"
+    echo "                 bundled *_pos.model files, chinese.model and resources/eval"
+    echo "                 were built from)"
     echo ""
     echo "An existing treebank directory is reused only if it is a checkout of the"
     echo "release; otherwise the script stops without changing it."
@@ -61,12 +65,16 @@ case "$lang" in
         ud_repo="UD_Chinese-GSD"
         ud_prefix="zh_gsd-ud"
         ;;
+    zh-hans)
+        ud_repo="UD_Chinese-GSDSimp"
+        ud_prefix="zh_gsdsimp-ud"
+        ;;
     en)
         ud_repo="UD_English-EWT"
         ud_prefix="en_ewt-ud"
         ;;
     *)
-        echo "Error: Unsupported language '${lang}'. Supported: ja, ko, zh, en" >&2
+        echo "Error: Unsupported language '${lang}'. Supported: ja, ko, zh, zh-hans, en" >&2
         exit 1
         ;;
 esac

@@ -1,6 +1,6 @@
 # 中国語
 
-Litseaは簡体字・繁体字の両方を対象とした中国語の単語分割をサポートしています。
+Litseaは簡体字・繁体字の両方を対象とした中国語の単語分割をサポートしています。同梱の中国語のモデルは両方の字体で学習しています。UD Chinese-GSD（繁体字）と UD Chinese-GSDSimp（同じ文の簡体字）で学習し、それぞれの test 分割で評価しています。
 
 ## 文字タイプ
 
@@ -34,12 +34,12 @@ Litseaは簡体字・繁体字の両方を対象とした中国語の単語分�
 
 ### chinese.model
 
-- **学習コーパス**: UD Chinese-GSD
-- **学習オプション**: Averaged Perceptron を100エポック学習し、AdaBoostのスカラー重みへ
-  畳み込んだ後、`|weight|` 上位70,000特徴量に剪定 -- 詳しい手順は
+- **学習コーパス**: UD Chinese-GSD の後に UD Chinese-GSDSimp をつないだもの
+- **学習オプション**: Averaged Perceptron を150エポック学習し、AdaBoostのスカラー重みへ
+  畳み込んだ後、`|weight|` 上位80,000特徴量に剪定 -- 詳しい手順は
   [学習手順](../pre-trained-models.md#学習手順)を参照
-- **単語 F1（held-out）**: 90.69%
-- **境界 F1（held-out）**: 95.64%
+- **単語 F1（held-out）**: 90.46%（GSD、繁体字）/ 90.33%（GSDSimp、簡体字）
+- **境界 F1（held-out）**: 95.52% / 95.50%
 
 ### chinese_pos.model
 

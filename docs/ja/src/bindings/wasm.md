@@ -113,7 +113,7 @@ tagged.segmentWithPos('チャットGPTに聞く').map((t) => `${t.surface}/${t.p
 
 ## モデルのキャッシュ
 
-モデルは 86KB〜8.3MB あり、訪問者ごとにネットワークを通ります。これはネイティブ版には無い、このバインディング固有のコストです。そのための任意の補助モジュール `cache.js`（と `cache.d.ts`）が、wasm モジュールと並んでパッケージに入っています。次のように import します。
+モデルは 86KB〜12MB あり、訪問者ごとにネットワークを通ります。これはネイティブ版には無い、このバインディング固有のコストです。そのための任意の補助モジュール `cache.js`（と `cache.d.ts`）が、wasm モジュールと並んでパッケージに入っています。次のように import します。
 
 ```js
 import { fetchModel, clearModelCache } from 'litsea-wasm/cache.js'
