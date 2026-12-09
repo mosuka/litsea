@@ -95,15 +95,18 @@ test-litsea-php: ## Test litsea-php (Rust unit tests + PHPUnit)
 
 # Exercises the build path PIE uses (phpize / configure / make / make install)
 # without touching the system: the module is staged under .tmp/ and loaded
-# into a php that reads no ini files. The second `make -n` must not mention
-# cargo, which proves `sudo make install` after `make` would not rebuild.
+# into a php that reads no ini files. After `make`, `make -q` must find
+# modules/litsea.so up to date: its recipe is the only one that runs cargo, so
+# `sudo make install` after `make` would not rebuild. Asking make, rather than
+# grepping `make -n` for "cargo", keeps a checkout path that contains "cargo"
+# from failing the check (#329).
 test-litsea-php-pie: ## Test litsea-php through the phpize build that PIE runs
 	cd litsea-php && rm -rf $(PHPIZE_ARTIFACTS) && \
 		phpize && \
 		./configure --with-php-config="$$(command -v php-config)" && \
 		make && \
 		php -n -d extension="$$PWD/modules/litsea.so" -m | grep -qx litsea && \
-		{ ! make -n 2>&1 | grep -q cargo; } && \
+		make -q modules/litsea.so && \
 		make install INSTALL_ROOT="$$PWD/../.tmp/pie-stage" && \
 		test -f "$$PWD/../.tmp/pie-stage$$(php-config --extension-dir)/litsea.so" && \
 		rm -rf "$$PWD/../.tmp/pie-stage" $(PHPIZE_ARTIFACTS)
