@@ -51,6 +51,12 @@
   without its default features, which turned off `plotters`, the plotting
   backend criterion falls back to, so without gnuplot it wrote only JSON.
   The workspace now enables `plotters`.
+- `make test-litsea-php-pie` passes in a checkout whose path contains
+  `cargo` (#329). To check that a second `make` would not rebuild the
+  module, it grepped the output of `make -n` for `cargo`, which also
+  matched the checkout path in make's `Entering directory` line. It now
+  asks `make -q modules/litsea.so`, which exits with 0 only when the
+  module is up to date.
 
 ### Documentation
 
