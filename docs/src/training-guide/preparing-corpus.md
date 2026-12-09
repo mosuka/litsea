@@ -11,7 +11,8 @@ Litsea uses UD Treebanks as the data source for both word segmentation and POS t
 | Language | Treebank | Repository |
 |----------|----------|------------|
 | Japanese | UD Japanese-GSD | `UD_Japanese-GSD` |
-| Chinese | UD Chinese-GSD | `UD_Chinese-GSD` |
+| Chinese (Traditional) | UD Chinese-GSD | `UD_Chinese-GSD` |
+| Chinese (Simplified) | UD Chinese-GSDSimp (the sentences of GSD in Simplified characters) | `UD_Chinese-GSDSimp` |
 | Korean | UD Korean-GSD | `UD_Korean-GSD` |
 | English | UD English-EWT | `UD_English-EWT` |
 
@@ -23,9 +24,9 @@ Use `scripts/download_udtreebank.sh` to download a UD Treebank. It prints the pa
 conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
 ```
 
-Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese), `en` (English). Without `-l`, the `LANG_CODE` environment variable, when set, replaces the `ja` default. Use `-o` to specify the output directory (default: current directory).
+Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English). Without `-l`, the `LANG_CODE` environment variable, when set, replaces the `ja` default. Use `-o` to specify the output directory (default: current directory).
 
-The script clones UD release r2.18 of the treebank, the release the bundled POS models (`models/*_pos.model`) and the gold files in `resources/eval/` were built from. A treebank's default branch moves on with each release: r2.19, for example, tags three words of the Korean-GSD test split differently, so the Korean POS gold built from it does not match `resources/eval/`. Use `-r` to clone another release tag, such as `-r r2.19`. If the treebank directory already exists in the output directory, the script reuses it only when it is a checkout of that release; otherwise it stops with an error and leaves the directory as it is. Remove the directory or pass another `-o` to download the release.
+The script clones UD release r2.18 of the treebank, the release the bundled POS models (`models/*_pos.model`), `models/chinese.model` and the gold files in `resources/eval/` were built from. A treebank's default branch moves on with each release: r2.19, for example, tags three words of the Korean-GSD test split differently, so the Korean POS gold built from it does not match `resources/eval/`. Use `-r` to clone another release tag, such as `-r r2.19`. If the treebank directory already exists in the output directory, the script reuses it only when it is a checkout of that release; otherwise it stops with an error and leaves the directory as it is. Remove the directory or pass another `-o` to download the release.
 
 ## Corpus for Word Segmentation
 
@@ -127,7 +128,7 @@ bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 bash scripts/corpus_udtreebank.sh -p "$conllu_file" pos_corpus.txt
 ```
 
-Supported languages for `download_udtreebank.sh`: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese), `en` (English).
+Supported languages for `download_udtreebank.sh`: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English). The bundled Chinese models are trained on the `zh` corpus followed by the `zh-hans` corpus (see [Training Procedure](../pre-trained-models.md#training-procedure)).
 
 ## Corpus from Wikipedia Dump
 

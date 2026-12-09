@@ -9,8 +9,27 @@
   token byte ranges and one tag per range, both borrowed from a reusable
   `SegmentBuffer`. `segment_with_pos` is now a wrapper over it, and
   `litsea segment --pos` uses it with one buffer per thread.
+- `scripts/download_udtreebank.sh -l zh-hans` clones UD Chinese-GSDSimp,
+  the sentences of UD Chinese-GSD in Simplified characters (#331).
+  `resources/eval` holds its test split as `chinese_gsdsimp_test.txt` and
+  `chinese_gsdsimp_test_pos.txt`.
 
 ### Changed
+
+- The bundled Chinese models are trained on Simplified as well as
+  Traditional characters (#331). `chinese.model` and `chinese_pos.model`
+  were trained on UD Chinese-GSD alone, whose text is in Traditional
+  characters; they are now trained on its train split followed by that of
+  UD Chinese-GSDSimp. On the GSDSimp test split, word F1 of
+  `chinese.model` rose from 80.68% to 90.33% and tagged word F1 of
+  `chinese_pos.model` from 67.27% to 82.04%; on the GSD test split they
+  moved from 90.69% to 90.46% and from 82.29% to 81.99%. `chinese.model`
+  is trained for 150 epochs instead of 100 and pruned to 80,000 features
+  instead of 70,000. It grew from 2.0 MB to 2.3 MB, and
+  `chinese_pos.model` from 8.3 MB to 12 MB. In
+  `cargo bench -- external_corpus` on one core of the development
+  machine, alternating with the previous models, `chinese.model` ran at
+  0.98 times and `chinese_pos.model` at 0.97 times their throughput.
 
 - Segmentation and POS tagging are faster, with the same output (#318).
   On one core of the development machine, over the benchmark corpora,

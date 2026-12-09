@@ -78,7 +78,7 @@ tagged.segmentWithPos('チャットGPTに聞く').map((t) => `${t.surface}/${t.p
 
 ### モデルのキャッシュ
 
-モデルは 86KB〜8.3MB あり、訪問者ごとにネットワークを通ります。Cache Storage に保持する補助モジュールを同梱しています。
+モデルは 86KB〜12MB あり、訪問者ごとにネットワークを通ります。Cache Storage に保持する補助モジュールを同梱しています。
 
 ```js
 import { fetchModel, clearModelCache } from 'litsea-wasm/cache.js'

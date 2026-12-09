@@ -95,10 +95,12 @@ fn golden_segment_chinese() {
         &segmenter,
         &[
             ("这是一个测试。", &["这", "是", "一", "个", "测试", "。"]),
-            ("我喜欢吃中国菜。", &["我", "喜欢", "吃", "中", "国菜", "。"]),
+            ("我喜欢吃中国菜。", &["我", "喜欢", "吃", "中国", "菜", "。"]),
             ("他在北京工作。", &["他", "在", "北京", "工作", "。"]),
             ("好", &["好"]),
             ("2024年的春天。", &["2024", "年", "的", "春天", "。"]),
+            // Traditional characters: the same sentence as above.
+            ("我喜歡吃中國菜。", &["我", "喜歡", "吃", "中國", "菜", "。"]),
         ],
     );
     assert!(segmenter.segment("").is_empty());
@@ -151,12 +153,9 @@ fn golden_segment_english() {
 // each word through the candidate-tag lexicon (skipping the classifier
 // entirely for single-candidate and dominance-dominant surfaces).
 //
-// These are snapshots of current behavior, not of correct behavior. Chinese
-// "我喜欢吃中国菜。" (gold: 我 / 喜欢 / 吃 / 中国 / 菜) is the clearest
-// case — the model recovers the first three tokens but splits "中国" as
-// "中"/"国菜", where "国菜" is not a word (UD Chinese-GSD tokenizes 中國 as
-// one token throughout). The snapshots are not a target to converge on;
-// when a model is retrained, re-derive them from its actual output.
+// These are snapshots of current behavior, not of correct behavior. The
+// snapshots are not a target to converge on; when a model is retrained,
+// re-derive them from its actual output.
 // ---------------------------------------------------------------------------
 
 #[test]
@@ -241,7 +240,7 @@ fn golden_segment_with_pos_chinese_two_stage() {
             (
                 "这是一个测试。",
                 &[
-                    ("这", "PROPN"),
+                    ("这", "PRON"),
                     ("是", "AUX"),
                     ("一", "NUM"),
                     ("个", "NOUN"),
@@ -255,8 +254,8 @@ fn golden_segment_with_pos_chinese_two_stage() {
                     ("我", "PRON"),
                     ("喜欢", "VERB"),
                     ("吃", "VERB"),
-                    ("中", "ADP"),
-                    ("国菜", "NOUN"),
+                    ("中国", "PROPN"),
+                    ("菜", "PART"),
                     ("。", "PUNCT"),
                 ],
             ),
@@ -278,6 +277,18 @@ fn golden_segment_with_pos_chinese_two_stage() {
                     ("年", "NOUN"),
                     ("的", "PART"),
                     ("春天", "NOUN"),
+                    ("。", "PUNCT"),
+                ],
+            ),
+            // Traditional characters: the same sentence as above.
+            (
+                "我喜歡吃中國菜。",
+                &[
+                    ("我", "PRON"),
+                    ("喜歡", "VERB"),
+                    ("吃", "VERB"),
+                    ("中國", "PROPN"),
+                    ("菜", "PART"),
                     ("。", "PUNCT"),
                 ],
             ),

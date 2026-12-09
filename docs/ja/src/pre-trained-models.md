@@ -12,7 +12,7 @@ https://github.com/mosuka/litsea/releases/download/<tag>/japanese_pos.model
 ...
 ```
 
-これらの URL はリリースごとに固定で、必要な言語だけを取得できます（8 個すべてで 25MB に対し、1 つあたり 86KB〜8.3MB）。これにより次の 2 つが可能になります。
+これらの URL はリリースごとに固定で、必要な言語だけを取得できます（8 個すべてで 28MB に対し、1 つあたり 86KB〜12MB）。これにより次の 2 つが可能になります。
 
 - CLI は URL を直接受け取れます（CLI は常に `remote_model` feature 付きでビルドされます）。ライブラリも `remote_model` feature を有効にすれば受け取れます: `litsea segment -l japanese https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model`
 - `fromUri` を持たない [WebAssembly バインディング](bindings/wasm.md)でも、ページ側で `fetch` してバイト列を `Segmenter.fromBytes` に渡せます
@@ -109,12 +109,20 @@ held-out の単語 F1 は韓国語のほぼ決定的な 99.91% を下回りま�
 | プロパティ | 値 |
 |----------|-------|
 | 言語 | 中国語（簡体字・繁体字） |
-| 学習コーパス | UD Chinese-GSD |
-| エポック数 | 100 |
-| 剪定後の特徴量数 | \|重み\| 上位 70,000 |
-| 単語 F1（held-out） | 90.69% |
-| 境界 F1（held-out） | 95.64% |
-| ファイルサイズ | 約 2.0 MB |
+| 学習コーパス | UD Chinese-GSD + UD Chinese-GSDSimp |
+| エポック数 | 150 |
+| 剪定後の特徴量数 | \|重み\| 上位 80,000 |
+| 単語 F1（held-out） | 90.46%（GSD、繁体字）/ 90.33%（GSDSimp、簡体字） |
+| 境界 F1（held-out） | 95.52% / 95.50% |
+| ファイルサイズ | 約 2.3 MB |
+
+UD Chinese-GSDSimp は UD Chinese-GSD の文を簡体字に変換したものです。中国語の
+モデルは両方の train 分割で学習し、両方の test 分割で評価しています（issue #331。
+コーパスは[学習手順](#学習手順)を参照）。GSD だけで学習していた以前の
+`chinese.model` は、GSD で単語 F1 90.69% でしたが、GSDSimp では 80.68% でした。
+合わせたモデルは異なる特徴量が多く、以前と同じ 70,000 に剪定すると dev 分割で
+0.9〜1.6 ポイント下がりました。150 エポックでは、80,000 以上のどの剪定レベルも、
+dev の最良値から 1 標準誤差（約 0.27 ポイント）以内に収まりました。
 
 ## 学習手順
 
@@ -161,6 +169,23 @@ scripts/prune_adaboost_model.py <collapsed.model> <pruned.model> <n>
 ではなく、`cargo bench` のスループットが回復し始める付近の剪定レベルを
 いくつか試してください。
 
+中国語のコーパスは、UD Chinese-GSD の train 分割（繁体字）の後に、UD
+Chinese-GSDSimp の train 分割（同じ文の簡体字）をつないだものです。どちらも
+リリース r2.18 から作ります（issue #331）:
+
+```sh
+gsd=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
+gsdsimp=$(bash scripts/download_udtreebank.sh -l zh-hans -o /tmp)
+bash scripts/corpus_udtreebank.sh "$gsd" /tmp/gsd.txt
+bash scripts/corpus_udtreebank.sh "$gsdsimp" /tmp/gsdsimp.txt
+cat /tmp/gsd.txt /tmp/gsdsimp.txt > chinese_corpus.txt
+```
+
+このコーパスに上の手順を 150 エポックで適用し、80,000 特徴量に剪定すると、
+`chinese.model` がバイト単位で再現されます。[二段構成](#二段構成の品詞推定モデル)
+の `chinese_pos.model` も同じ 2 つの分割で学習します（`corpus_udtreebank.sh -p`
+で書き出したもの）。
+
 ## タグなし（pointwise）モデル
 
 境界特徴量テンプレートのうち 16 個（`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`）は、
@@ -181,7 +206,10 @@ issue #183）:
 | 韓国語 | 99.90% | **99.91%** | 高速化（逐次パスをスキップ） |
 | 英語 | 98.71% | **98.68%\*** | 高速化（逐次パスをスキップ） |
 | 日本語 | **96.70%** | 96.33% | 実測 end-to-end 約 +45〜50% |
-| 中国語 | **90.69%** | 90.18% | 実測 end-to-end 約 +12% |
+| 中国語† | **90.69%** | 90.18% | 実測 end-to-end 約 +12% |
+
+† UD Chinese-GSD だけで学習していた以前の `chinese.model` での計測値です。GSD と
+GSDSimp で学習し直したとき（issue #331）には、この行を測り直していません。
 
 \* 英語の dev split での比較（タグあり 98.71% vs タグなし 98.68%、差は
 0.03pt）はどちらを選んでも大差ない水準であり、同梱モデルは韓国語と同じ
@@ -212,7 +240,7 @@ issue #183）:
 文字位置ごとに全 UPOS クラスを採点する代わりに、二値の境界分類器で分割し、
 確定した各単語を候補タグ語彙表と単語単位のタガーでタグ付けします。
 
-held-out 行は UD GSD/EWT テスト分割に対して `litsea evaluate --pos` で測定した
+held-out 行は UD GSD/GSDSimp/EWT テスト分割に対して `litsea evaluate --pos` で測定した
 単語 / タグ付き単語 F1 です（[モデルの評価](training-guide/evaluating-models.md)を
 参照）。日本語と中国語は空白を使わずに表記されるため、コーパスと実際の入力は
 同一のものです。韓国語と英語はスペース区切りであり、**空白保持**コーパス
@@ -256,13 +284,13 @@ held-out 行は UD GSD/EWT テスト分割に対して `litsea evaluate --pos` �
 | プロパティ | 値 |
 |----------|-------|
 | 言語 | 中国語（簡体字・繁体字） |
-| 学習コーパス | UD Chinese-GSD（3,997 文） |
+| 学習コーパス | UD Chinese-GSD + UD Chinese-GSDSimp（各 3,997 文） |
 | エポック数 | 50 |
 | stage-2 特徴量セット | `balanced` |
-| 単語 F1（held-out） | 90.82% |
-| タグ付き単語 F1（held-out） | 82.29% |
-| スループット | 9.94M chars/s |
-| ファイルサイズ | 約 8.3 MB |
+| 単語 F1（held-out） | 90.70%（GSD、繁体字）/ 90.79%（GSDSimp、簡体字） |
+| タグ付き単語 F1（held-out） | 81.99% / 82.04% |
+| スループット | 8.72M chars/s（同じ実行で以前のモデルは 8.99M。issue #331） |
+| ファイルサイズ | 約 12 MB |
 
 ### korean_pos.model
 

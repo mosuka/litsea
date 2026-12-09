@@ -7,7 +7,7 @@ Litsea supports word segmentation for four languages through a unified framework
 | Language | Enum Variant | CLI Values | Feature Templates | Word F1 (held-out) |
 |----------|-------------|------------|-------------------|--------------------|
 | Japanese | `Language::Japanese` | `japanese`, `ja` | 42 | 96.70% |
-| Chinese | `Language::Chinese` | `chinese`, `zh` | 42 | 90.69% |
+| Chinese | `Language::Chinese` | `chinese`, `zh` | 42 | 90.46% (Traditional) / 90.33% (Simplified) |
 | Korean | `Language::Korean` | `korean`, `ko` | 38 | 99.91% |
 | English | `Language::English` | `english`, `en` | 38 | 98.31% |
 

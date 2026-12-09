@@ -47,15 +47,16 @@ The bundled `japanese.model`, `chinese.model`, `korean.model`, and
 `english.model` are trained with a binary-perceptron-collapse procedure,
 not plain AdaBoost `-t`/`-i` training -- see [Training
 Procedure](../pre-trained-models.md#training-procedure) for the exact
-recipe. All are evaluated on the held-out test split of their training
-treebank. **Word F1** scores exact word matches; **Boundary F1** scores
+recipe. All are evaluated on the held-out test split of each treebank they
+are trained on. **Word F1** scores exact word matches; **Boundary F1** scores
 individual boundary decisions.
 
 | Model | Word F1 | Boundary F1 | Training Corpus |
 |-------|---------|-------------|-----------------|
 | japanese.model | 96.70% | 98.59% | UD Japanese-GSD |
 | korean.model | 99.91% | 99.96% | UD Korean-GSD |
-| chinese.model | 90.69% | 95.64% | UD Chinese-GSD |
+| chinese.model (on GSD, Traditional) | 90.46% | 95.52% | UD Chinese-GSD + Chinese-GSDSimp |
+| chinese.model (on GSDSimp, Simplified) | 90.33% | 95.50% | UD Chinese-GSD + Chinese-GSDSimp |
 | english.model | 98.31% | 99.18% | UD English-EWT |
 
 Korean and English are trained and evaluated on text that preserves the
@@ -71,7 +72,7 @@ gap is residual ambiguity English keeps even with spaces present
 ### Reproducing the Benchmarks
 
 Every figure in the table above is reproducible with one command using the
-bundled gold data (`resources/eval/`, converted from the UD GSD/EWT **test**
+bundled gold data (`resources/eval/`, converted from the UD GSD/GSDSimp/EWT **test**
 splits — held-out for the bundled models, which are trained on the train
 splits):
 

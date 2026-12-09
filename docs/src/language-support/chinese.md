@@ -1,6 +1,6 @@
 # Chinese
 
-Litsea supports Chinese word segmentation covering both Simplified and Traditional Chinese.
+Litsea supports Chinese word segmentation covering both Simplified and Traditional Chinese. The bundled Chinese models are trained on both scripts: on UD Chinese-GSD (Traditional characters) and UD Chinese-GSDSimp (the same sentences in Simplified characters), and evaluated on the test split of each.
 
 ## Character Types
 
@@ -34,13 +34,13 @@ These characters appear overwhelmingly in grammatical roles and signal word boun
 
 ### chinese.model
 
-- **Training corpus**: UD Chinese-GSD
-- **Training options**: 100 epochs of Averaged Perceptron training,
-  collapsed to AdaBoost scalar weights, then pruned to the top 70,000
+- **Training corpus**: UD Chinese-GSD followed by UD Chinese-GSDSimp
+- **Training options**: 150 epochs of Averaged Perceptron training,
+  collapsed to AdaBoost scalar weights, then pruned to the top 80,000
   features by `|weight|` -- see [Training
   Procedure](../pre-trained-models.md#training-procedure) for the full recipe
-- **Word F1 (held-out)**: 90.69%
-- **Boundary F1 (held-out)**: 95.64%
+- **Word F1 (held-out)**: 90.46% (GSD, Traditional) / 90.33% (GSDSimp, Simplified)
+- **Boundary F1 (held-out)**: 95.52% / 95.50%
 
 ### chinese_pos.model
 

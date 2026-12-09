@@ -53,10 +53,10 @@ dev split でのスイープにより 20 エポックを選んでいます
 
 ## 実測の品質とスループット
 
-held-out の数値は UD GSD/EWT test split に対する `litsea evaluate --pos`
+held-out の数値は UD GSD/GSDSimp/EWT test split に対する `litsea evaluate --pos`
 （[事前学習済みモデル](../pre-trained-models.md)を参照）です。スループットは
 本プロジェクトの開発機（AMD Ryzen AI Max+ 395、1 コアに固定。issue #318 で
-測り直し）での `cargo bench -- external_corpus` で、
+測り直し、中国語は issue #331 で測り直し）での `cargo bench -- external_corpus` で、
 専用のアイドルハードウェアではありません。実行間の振れ幅は無視できない
 大きさです -- 方法論とその限界については
 [ベンチマーク](../advanced/benchmarking.md)を参照してください。
@@ -64,9 +64,14 @@ held-out の数値は UD GSD/EWT test split に対する `litsea evaluate --pos`
 | 言語 | Word F1 | Tagged F1 | スループット |
 |----------|---------|-----------|------------|
 | 日本語 | 96.78% | 92.95% | 12.13M chars/s |
-| 中国語 | 90.82% | 82.29% | 9.94M chars/s |
+| 中国語（GSD / GSDSimp） | 90.70% / 90.79% | 81.99% / 82.04% | 8.72M chars/s\* |
 | 韓国語 | 99.88% | 93.95% | 11.27M chars/s |
 | 英語 | 98.30% | 90.55% | 19.58M chars/s |
+
+\* issue #331 で、1 分間の load average が 2.8〜6.6 のときに、以前の
+`chinese_pos.model`（UD Chinese-GSD だけで学習）と交互に測った値です。以前のモデルは
+同じ実行で 8.99M chars/s でした（issue #318 では 9.94M）。学習し直したモデルの
+スループットは、以前のモデルの約 0.97 倍です。
 
 留意すべき 2 つの観察:
 
@@ -130,25 +135,27 @@ stage 2 の単語単位タガーは 3 種類の特徴量セット（`litsea extr
 --pos` の `--stage2-features`。[特徴量の抽出](../training-guide/extracting-features.md)を参照）で
 抽出でき、タグ付け品質とスループットをトレードオフできます。分割品質は
 影響を受けません -- 分割は stage 1 だけで決まります。以下の中国語の列は
-`chinese_pos.model` と同じ 50 エポックでの値です。韓国語と英語の列の
-出どころは表の下の注記を参照してください。
+`chinese_pos.model` と同じ 50 エポックでの値です。各列の出どころは
+表の下の注記を参照してください。
 
-| 特徴量セット | 中国語 Tagged F1 | 韓国語 Tagged F1 | 英語 Tagged F1 |
+| 特徴量セット | 中国語 Tagged F1（GSD / GSDSimp） | 韓国語 Tagged F1 | 英語 Tagged F1 |
 |-------------|-----|-----|-----|
-| `fast`（既定） | 81.33% | 90.62% | 88.68% |
-| `balanced` | 82.29% | 92.95% | 88.66% |
-| `full` | 82.96% | **93.33%** | **90.43%** |
+| `fast`（既定） | 80.31% / 80.35% | 90.62% | 88.68% |
+| `balanced` | 81.51% / 81.42% | 92.95% | 88.66% |
+| `full` | **82.06% / 81.96%** | **93.33%** | **90.43%** |
 
 （韓国語と英語は issue #198 に伴って空白保持コーパスで再スイープしており、
-この 2 列はそのスイープの dev split の数値です。中国語の列はそれ以前の
-ものです。その結果、韓国語の勝者は `balanced` から `full` に変わり、
+この 2 列はそのスイープの dev split の数値です。その結果、韓国語の勝者は `balanced` から `full` に変わり、
 同じ再スイープで `korean_pos.model` のエポック数は 20 になりました。
-`english_pos.model` は 50 のままです。）
+`english_pos.model` は 50 のままです。中国語の列は、両方で学習したモデルを
+UD Chinese-GSD と Chinese-GSDSimp の dev split で測った数値です。issue #331 から
+`chinese_pos.model` もこの 2 つで学習しています。）
 
 日本語では `fast` だけで Tagged F1 92.95% に到達するため、同梱の
 `japanese_pos.model` はこれを使用しています。
-中国語では `balanced` が `full` の伸びの大半（82.29% vs 82.96%）を
-明確に良いスループットで得られるため、`chinese_pos.model` は
+中国語では `balanced` が、`fast` に対する `full` の伸びの大半（GSD で
+81.51% vs 82.06%、GSDSimp で 81.42% vs 81.96%）を、`full` の約 2 倍の
+スループット（1 コアに固定した `litsea segment --pos`、issue #331）で得られるため、`chinese_pos.model` は
 `full` ではなく `balanced` を使用しています。空白保持コーパスでの
 韓国語・英語では `full` が明確な勝者であるため（韓国語は 93.33% vs
 `balanced` の 92.95%、英語は 90.43% vs 他の 2 つの約 88.7%）、

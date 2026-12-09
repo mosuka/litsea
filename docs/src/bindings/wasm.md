@@ -113,7 +113,7 @@ Train with the CLI or one of the native bindings, and load the resulting model h
 
 ## Caching models
 
-Models are 86 KB – 8.3 MB and cross the network once per visitor — the one cost this binding has that the native ones do not. The package ships an optional helper for this, `cache.js` (with `cache.d.ts`), next to the wasm module:
+Models are 86 KB – 12 MB and cross the network once per visitor — the one cost this binding has that the native ones do not. The package ships an optional helper for this, `cache.js` (with `cache.d.ts`), next to the wasm module:
 
 ```js
 import { fetchModel, clearModelCache } from 'litsea-wasm/cache.js'

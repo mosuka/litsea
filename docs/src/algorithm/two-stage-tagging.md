@@ -57,10 +57,11 @@ reach.
 
 ## Measured quality and throughput
 
-Held-out figures are from `litsea evaluate --pos` on the UD GSD/EWT test
+Held-out figures are from `litsea evaluate --pos` on the UD GSD/GSDSimp/EWT test
 splits (see [Pre-trained Models](../pre-trained-models.md)). Throughput is
 `cargo bench -- external_corpus` on this project's development machine
-(AMD Ryzen AI Max+ 395, pinned to one core; re-measured in issue #318;
+(AMD Ryzen AI Max+ 395, pinned to one core; re-measured in issue #318, and
+for Chinese in issue #331;
 not dedicated, idle hardware); run-to-run spread is noticeable -- see
 [Benchmarking](../advanced/benchmarking.md) for the methodology and its
 limits.
@@ -68,9 +69,14 @@ limits.
 | Language | Word F1 | Tagged F1 | Throughput |
 |----------|---------|-----------|------------|
 | Japanese | 96.78% | 92.95% | 12.13M chars/s |
-| Chinese | 90.82% | 82.29% | 9.94M chars/s |
+| Chinese (GSD / GSDSimp) | 90.70% / 90.79% | 81.99% / 82.04% | 8.72M chars/s\* |
 | Korean | 99.88% | 93.95% | 11.27M chars/s |
 | English | 98.30% | 90.55% | 19.58M chars/s |
+
+\* Measured for issue #331 at a 1-minute load average of 2.8 to 6.6,
+alternating with the previous `chinese_pos.model` (trained on UD
+Chinese-GSD alone), which gave 8.99M chars/s in the same runs (9.94M in
+issue #318): the retrained model runs at about 0.97 times its throughput.
 
 Two observations worth keeping in mind:
 
@@ -137,23 +143,26 @@ Features](../training-guide/extracting-features.md)), trading tagging
 quality for throughput. Segmentation quality is unaffected -- it is
 decided entirely by stage 1. The Chinese column below is at 50 epochs,
 matching `chinese_pos.model`; the note under the table explains where the
-Korean and English columns come from.
+columns come from.
 
-| Feature set | Chinese Tagged F1 | Korean Tagged F1 | English Tagged F1 |
+| Feature set | Chinese Tagged F1 (GSD / GSDSimp) | Korean Tagged F1 | English Tagged F1 |
 |-------------|-----|-----|-----|
-| `fast` (default) | 81.33% | 90.62% | 88.68% |
-| `balanced` | 82.29% | 92.95% | 88.66% |
-| `full` | 82.96% | **93.33%** | **90.43%** |
+| `fast` (default) | 80.31% / 80.35% | 90.62% | 88.68% |
+| `balanced` | 81.51% / 81.42% | 92.95% | 88.66% |
+| `full` | **82.06% / 81.96%** | **93.33%** | **90.43%** |
 
-(Korean and English were re-swept on the space-preserving corpus for issue #198; those two columns are dev-split figures from that sweep, while the
-Chinese column predates it. Korean's winner moved from `balanced` to
+(Korean and English were re-swept on the space-preserving corpus for issue #198; those two columns are dev-split figures from that sweep. Korean's winner moved from `balanced` to
 `full` as a result, and the same re-sweep settled `korean_pos.model` on
-20 epochs; `english_pos.model` stays at 50.)
+20 epochs; `english_pos.model` stays at 50. The Chinese column is from the
+dev splits of UD Chinese-GSD and Chinese-GSDSimp, for models trained on
+both, as `chinese_pos.model` is since issue #331.)
 
 For Japanese, `fast` alone reaches 92.95% tagged F1, so the bundled
 `japanese_pos.model` uses it. For Chinese, `balanced` gives most of
-`full`'s gain (82.29% vs. 82.96%) at meaningfully better throughput, so
-`chinese_pos.model` uses `balanced` rather than `full`. For Korean and
+`full`'s gain over `fast` (81.51% vs. 82.06% on GSD, 81.42% vs. 81.96% on
+GSDSimp) at about twice `full`'s throughput (`litsea segment --pos` pinned
+to one core, issue #331), so `chinese_pos.model` uses `balanced` rather
+than `full`. For Korean and
 English on the space-preserving corpus, `full` is the clear winner
 (Korean 93.33% vs. 92.95% for `balanced`; English 90.43% vs. ~88.7% for
 either alternative), so both `korean_pos.model` and `english_pos.model`
