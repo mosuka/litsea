@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-9f9afe83.js";
+            window.path_to_searchindex_js = "../searchindex-b6142076.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-1d4dde61.js"></script>
+        <script src="../toc-9a9a90d7.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -203,7 +203,7 @@
 <tr><th>Option</th><th>Default</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>-l</code>, <code>--language &lt;LANGUAGE&gt;</code></td><td><code>japanese</code></td><td>文字タイプ分類に使用する言語。指定可能な値: <code>japanese</code> / <code>ja</code>, <code>chinese</code> / <code>zh</code>, <code>korean</code> / <code>ko</code>, <code>english</code> / <code>en</code></td></tr>
+<tr><td><code>-l</code>, <code>--language &lt;LANGUAGE&gt;</code></td><td><code>japanese</code></td><td>文字タイプ分類に使用する言語。指定可能な値: <code>japanese</code> / <code>ja</code>, <code>chinese</code> / <code>zh</code>, <code>korean</code> / <code>ko</code>, <code>english</code> / <code>en</code>, <code>thai</code> / <code>th</code></td></tr>
 <tr><td><code>--pos</code></td><td>off</td><td>品詞推定付き分割を有効にします。<a href="../advanced/model-file-format.html#二段構成モデル形式litsea-two-stage-v1">二段構成</a>モデル（<code>train --pos</code>）が必要です</td></tr>
 <tr><td><code>--threads &lt;N&gt;</code></td><td><code>1</code></td><td>バッチ分割のワーカースレッド数（issue #185）。既定値では従来どおりのシングルスレッド動作。<code>N &gt; 1</code> では入力行を並列に分割しつつ<strong>入力順で</strong>出力するため、出力はどちらでもバイト単位で同一です（<code>--pos</code> の有無を問わず使用可）。大きな入力の実時間はコア数に応じて短縮されますが、1 行あたりのレイテンシは変わりません。<code>N</code> は 1 から 65535 までで、<code>--threads 0</code> はエラーになります</td></tr>
 <tr><td><code>--user-words &lt;FILE&gt;</code></td><td>なし</td><td>ユーザー辞書（issue #263、#264、#276）。1 行 1 語の UTF-8 ファイルで、語の後ろに TAB と UPOS タグを続けることもできます。登録語の出現箇所はすべて 1 トークンとして出力されます — 両端に境界を置き、内側には置きません。重なった出現箇所は leftmost-longest で解決します。<code>--pos</code> では、タグ付きの語のトークンに登録されたタグを付けます。タグ付きの 1 文字の語は境界を変えず、その 1 文字ちょうどのトークンのタグだけを置き換えます。タグのない 1 文字の語と空行は無視されます</td></tr>
@@ -214,7 +214,7 @@
 <h2 id="入力--出力"><a class="header" href="#入力--出力">入力 / 出力</a></h2>
 <ul>
 <li><strong>入力</strong>: stdinから読み取り、1行に1文。入力の先頭のバイトオーダーマーク（BOM）は無視します（issue #281）。各行は前後の空白を取り除いてから分割します。空行と空白だけの行はスキップされます。</li>
-<li><strong>出力</strong>: stdoutに書き込み、空でない入力行ごとに1行。トークンは空白 1 つで区切ります。韓国語と英語のモデルでは文中の空白がそれ自体 1 つのトークンになるため、区切りの空白 2 つの間に現れます（下の英語の例を参照）。</li>
+<li><strong>出力</strong>: stdoutに書き込み、空でない入力行ごとに1行。トークンは空白 1 つで区切ります。韓国語・英語・タイ語のモデルでは文中の空白がそれ自体 1 つのトークンになるため、区切りの空白 2 つの間に現れます（下の英語の例を参照）。</li>
 <li><strong>パイプライン</strong>: 後段の処理がパイプを早期に閉じた場合（例:
 <code>litsea segment model | head -1</code>）、コマンドは正常終了します（終了コード0）。
 そのため <code>segment</code> はシェルのパイプライン内で問題なく連携できます。</li>
@@ -237,6 +237,11 @@
 <pre><code class="language-sh">echo "I don't know." | litsea segment -l english ./models/english.model
 </code></pre>
 <pre><code class="language-text">I   do n't   know .
+</code></pre>
+<p><strong>タイ語:</strong></p>
+<pre><code class="language-sh">echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment -l thai ./models/thai.model
+</code></pre>
+<pre><code class="language-text">วัน นี้ อากาศ ดี มาก   ฉัน จะ ไป เดิน เล่น
 </code></pre>
 <p><strong>ファイルの処理:</strong></p>
 <pre><code class="language-sh">cat input.txt | litsea segment -l japanese ./models/japanese.model &gt; output.txt

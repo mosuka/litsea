@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-9f9afe83.js";
+            window.path_to_searchindex_js = "../searchindex-b6142076.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-1d4dde61.js"></script>
+        <script src="../toc-9a9a90d7.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -222,7 +222,7 @@
 <li><code>WC4</code>: 位置 i の文字 + 位置 i の種別コード</li>
 </ul>
 <blockquote>
-<p><strong>韓国語と英語に WC がない理由:</strong> 韓国語のハングル音節は 3 種類（6 個の高頻度の助詞を表す E と、SN、SF）にのみ分類されるため、WC 特徴量は有用な信号ではなくノイズを追加してしまいます。英語でも同じ結果が直接計測されています: dev split での比較では、38 個のベーステンプレートで単語 F1 98.68%、WC を含む全 42 個で 98.65% でした – 詳細は <a href="../language-support/english.html#wc特徴量なし">English</a> を参照してください。</p>
+<p><strong>韓国語・英語・タイ語に WC がない理由:</strong> 韓国語のハングル音節は 3 種類（6 個の高頻度の助詞を表す E と、SN、SF）にのみ分類されるため、WC 特徴量は有用な信号ではなくノイズを追加してしまいます。英語でも同じ結果が直接計測されています: dev split での比較では、38 個のベーステンプレートで単語 F1 98.68%、WC を含む全 42 個で 98.65% でした – 詳細は <a href="../language-support/english.html#wc特徴量なし">English</a> を参照してください。タイ語では、UD Thai-TUD の dev split での差は標準誤差の範囲内でした（WC なし 82.76%、あり 82.61%）– 詳細は <a href="../language-support/thai.html#wc特徴量なし">タイ語</a> を参照してください。</p>
 </blockquote>
 <h3 id="特徴量の総数"><a class="header" href="#特徴量の総数">特徴量の総数</a></h3>
 <div class="table-wrapper">
@@ -235,10 +235,11 @@
 <tr><td>Chinese</td><td>38</td><td>4</td><td><strong>42</strong></td></tr>
 <tr><td>Korean</td><td>38</td><td>0</td><td><strong>38</strong></td></tr>
 <tr><td>English</td><td>38</td><td>0</td><td><strong>38</strong></td></tr>
+<tr><td>Thai</td><td>38</td><td>0</td><td><strong>38</strong></td></tr>
 </tbody>
 </table>
 </div>
-<p><code>litsea extract --tag-free</code>（境界パイプライン専用で、<code>--pos</code> とは併用できません）を使うと、タグに依存する 16 個のテンプレート（<code>UP*</code>、<code>BP*</code>、<code>UQ*</code>、<code>BQ*</code>、<code>TQ*</code>）が除かれ、日本語と中国語では 26 個、韓国語と英語では 22 個のテンプレートが残ります。このような特徴量で学習したモデルは pointwise になるため、<code>segment()</code> は逐次スコアリングのパスを省略します（<a href="prediction-pipeline.html">予測パイプライン</a>を参照）。同梱の <code>korean.model</code> と <code>english.model</code> はこの方法で学習されています。</p>
+<p><code>litsea extract --tag-free</code>（境界パイプライン専用で、<code>--pos</code> とは併用できません）を使うと、タグに依存する 16 個のテンプレート（<code>UP*</code>、<code>BP*</code>、<code>UQ*</code>、<code>BQ*</code>、<code>TQ*</code>）が除かれ、日本語と中国語では 26 個、韓国語・英語・タイ語では 22 個のテンプレートが残ります。このような特徴量で学習したモデルは pointwise になるため、<code>segment()</code> は逐次スコアリングのパスを省略します（<a href="prediction-pipeline.html">予測パイプライン</a>を参照）。同梱の <code>korean.model</code> と <code>english.model</code> はこの方法で学習されています。</p>
 <h2 id="単一の真実の源"><a class="header" href="#単一の真実の源">単一の真実の源</a></h2>
 <p>上記のテンプレート全体は、宣言的なテーブル（<code>packed_model::TEMPLATES</code> –
 プレフィックスと、タグ/文字/文字種スロットの順序付きリスト、固定の出力順）として

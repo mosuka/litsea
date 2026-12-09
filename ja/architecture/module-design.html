@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-9f9afe83.js";
+            window.path_to_searchindex_js = "../searchindex-b6142076.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-1d4dde61.js"></script>
+        <script src="../toc-9a9a90d7.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -254,9 +254,9 @@
 <h3 id="languagers--言語定義"><a class="header" href="#languagers--言語定義"><code>language.rs</code> – 言語定義</a></h3>
 <p><code>Language</code> enum と文字種分類を定義します。</p>
 <ul>
-<li><strong><code>Language</code></strong> – <code>Japanese</code>・<code>Chinese</code>・<code>Korean</code>・<code>English</code> のバリアントを持つ enum
+<li><strong><code>Language</code></strong> – <code>Japanese</code>・<code>Chinese</code>・<code>Korean</code>・<code>English</code>・<code>Thai</code> のバリアントを持つ enum
 <ul>
-<li><code>FromStr</code> を実装（<code>"japanese"</code>・<code>"ja"</code>・<code>"chinese"</code>・<code>"zh"</code>・<code>"korean"</code>・<code>"ko"</code>・<code>"english"</code>・<code>"en"</code> をパース）</li>
+<li><code>FromStr</code> を実装（<code>"japanese"</code>・<code>"ja"</code>・<code>"chinese"</code>・<code>"zh"</code>・<code>"korean"</code>・<code>"ko"</code>・<code>"english"</code>・<code>"en"</code>・<code>"thai"</code>・<code>"th"</code> をパース）</li>
 <li><code>Display</code> を実装（小文字名を出力）</li>
 <li><code>char_type(c: char) -&gt; &amp;'static str</code> – 非公開の <code>char_type_id()</code> が返す数値の type id に対するテーブル参照として文字を分類します。<code>char_type_id()</code> は、U+FFFF 以下の文字では言語ごとの 64 KiB の表を読み、それ以外では言語別関数（<code>japanese_char_type_id</code> など）にディスパッチします。各関数は文字範囲に対する <code>match</code> として実装されています（正規表現不使用）。表は、その言語の最初の参照のときに同じ関数から作ります。言語別関数は、共通の <code>"P"</code>/<code>"A"</code>/<code>"N"</code> クラス用の <code>punct_latin_digit()</code> ヘルパーを共有します。</li>
 </ul>
@@ -275,7 +275,7 @@
 <li><code>segment_into(sentence, buf)</code> – アロケーションフリー版（#184）: 再利用可能な <code>SegmentBuffer</code> から借用したトークンのバイト範囲を返す</li>
 <li><code>segment_with_pos(sentence)</code> – 分割と品詞付与を行い <code>Result&lt;Vec&lt;(String, Upos)&gt;&gt;</code> を返す（二段構成学習器が未設定の場合は <code>PosLearnerNotSet</code>）</li>
 <li><code>char_type(ch)</code> – 1文字を種別コードに分類</li>
-<li><code>add_corpus(corpus)</code> / <code>add_corpus_tsv(corpus)</code> – 学習データを追加（それぞれ空白区切り・タブ区切り/空白保持。後者は韓国語と英語で使用、issue #152 を参照）</li>
+<li><code>add_corpus(corpus)</code> / <code>add_corpus_tsv(corpus)</code> – 学習データを追加（それぞれ空白区切り・タブ区切り/空白保持。後者は韓国語・英語・タイ語で使用、issue #152 を参照）</li>
 <li><code>add_corpus_with_writer(corpus, callback)</code> / <code>add_corpus_with_pos_writer(corpus, callback)</code> / <code>add_corpus_tsv_with_writer(corpus, callback)</code> / <code>add_corpus_tsv_with_pos_writer(corpus, callback)</code> – カスタムコールバックでコーパスを処理（POS writer 版は二段構成の stage-1 特徴量抽出が使用。TSV 版は空白保持の <code>word/POS</code> コーパスを読む、issue #198）</li>
 </ul>
 </li>
@@ -336,10 +336,10 @@
 <ul>
 <li><code>new(language)</code> – 言語を指定して作成</li>
 <li><code>extract(corpus_path, features_path)</code> – コーパスを読み、特徴量ファイルを書き出す</li>
-<li><code>extract_tsv(corpus_path, features_path)</code> – タブ区切り・空白保持コーパス版（issue #152、韓国語と英語で使用）</li>
+<li><code>extract_tsv(corpus_path, features_path)</code> – タブ区切り・空白保持コーパス版（issue #152、韓国語・英語・タイ語で使用）</li>
 <li><code>extract_tag_free(corpus_path, features_path)</code> / <code>extract_tsv_tag_free(corpus_path, features_path)</code> – <code>extract</code> / <code>extract_tsv</code> と同じだが、16 個のタグ依存テンプレートを除くため、学習したモデルは pointwise になる（issue #183。同梱の韓国語・英語モデルは <code>extract_tsv_tag_free</code> を使用）</li>
 <li><code>extract_two_stage(corpus_path, output_prefix, feature_set)</code> – 品詞付きコーパスから二段構成の学習特徴量（issue #147）を抽出: <code>{output_prefix}.stage1</code>（境界特徴量）、<code>.stage2</code>（単語レベル特徴量）、<code>.lexicon</code> を書き出す</li>
-<li><code>extract_two_stage_tsv(corpus_path, output_prefix, feature_set)</code> – 同じことを <code>word/POS</code> トークンの空白保持 TSV コーパスに対して行う（issue #198、韓国語と英語で使用）</li>
+<li><code>extract_two_stage_tsv(corpus_path, output_prefix, feature_set)</code> – 同じことを <code>word/POS</code> トークンの空白保持 TSV コーパスに対して行う（issue #198、韓国語・英語・タイ語で使用）</li>
 <li>パスを受け取る各メソッドには、コーパスを文字列から読んで writer へ書き出すインメモリ版がある（<code>extract_to_writer</code>・<code>extract_tsv_to_writer</code>・<code>extract_tag_free_to_writer</code>・<code>extract_tsv_tag_free_to_writer</code>・<code>extract_two_stage_to_writers</code>・<code>extract_two_stage_tsv_to_writers</code>）。パスを受け取るメソッドは wasm32 では使えない</li>
 </ul>
 </li>

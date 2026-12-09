@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-9f9afe83.js";
+            window.path_to_searchindex_js = "searchindex-b6142076.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-1d4dde61.js"></script>
+        <script src="toc-9a9a90d7.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -184,10 +184,10 @@
 <h2 id="主な特徴"><a class="header" href="#主な特徴">主な特徴</a></h2>
 <ul>
 <li><strong>高速かつ安全な Rust 実装</strong> – Rust の安全性保証とパフォーマンスを活用</li>
-<li><strong>コンパクトな学習済みモデル</strong> – 単語分割モデル <code>japanese</code>/<code>chinese</code>/<code>korean</code>/<code>english.model</code> は約 86 KB〜2.3 MB で、アプリケーションへの直接埋め込みや HTTP 経由の配信に十分な小ささ</li>
+<li><strong>コンパクトな学習済みモデル</strong> – 単語分割モデル <code>japanese</code>/<code>chinese</code>/<code>korean</code>/<code>english</code>/<code>thai.model</code> は約 86 KB〜2.3 MB で、アプリケーションへの直接埋め込みや HTTP 経由の配信に十分な小ささ</li>
 <li><strong>辞書は不要</strong> – 統計モデルで分割を実行。任意のユーザー辞書（<code>UserDictionary</code>、<code>segment --user-words</code>）を使えば、再学習なしに指定した語を 1 トークンにできる</li>
 <li><strong>二段構成の品詞推定</strong> – 二値境界分類器での分割と、候補タグ語彙表 + 単語単位タガーによる各単語のタグ付けを組み合わせ、通常の単語分割にわずかなコストしか追加しない</li>
-<li><strong>多言語対応</strong> – 日本語、中国語（簡体字/繁体字）、韓国語、英語</li>
+<li><strong>多言語対応</strong> – 日本語、中国語（簡体字/繁体字）、韓国語、英語、タイ語</li>
 <li><strong>モデル学習機能</strong> – AdaBoost または Averaged Perceptron を使用して独自のコーパスからカスタムモデルを学習可能</li>
 <li><strong>リモートモデル読み込み</strong> – HTTP/HTTPS URL（オプトインの <code>remote_model</code> フィーチャー）またはローカルファイルからモデルを読み込み</li>
 <li><strong>シンプルで拡張性の高い API</strong> – Rust プロジェクトへのライブラリとしての統合が容易</li>
@@ -292,6 +292,9 @@ litsea = "0.16.0"
 <p><strong>英語:</strong></p>
 <pre><code class="language-sh">echo "I don't know." | litsea segment -l english ./models/english.model
 </code></pre>
+<p><strong>タイ語:</strong></p>
+<pre><code class="language-sh">echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment -l thai ./models/thai.model
+</code></pre>
 <h3 id="品詞推定付き分割"><a class="header" href="#品詞推定付き分割">品詞推定付き分割</a></h3>
 <p>Litsea は<a href="#二段構成タグ付け">二段構成</a>モデルを使って、単語分割と品詞推定を行うことができます。<code>segment</code> コマンドに <code>--pos</code> フラグを追加します:</p>
 <pre><code class="language-sh">echo "今日はいい天気ですね。" \
@@ -390,8 +393,8 @@ fn main() -&gt; litsea::Result&lt;()&gt; {
 <h2 id="設計原則"><a class="header" href="#設計原則">設計原則</a></h2>
 <ul>
 <li><strong>辞書は不要</strong> – MeCab や Lindera とは異なり、Litsea は文字パターンから学習した統計モデルだけで分割する。その上に、任意のユーザー辞書で特定の語を 1 トークンに強制できる（<code>segment --user-words</code>、issue #263）</li>
-<li><strong>コンパクトなモデル</strong> – 単語分割モデル <code>japanese</code>/<code>chinese</code>/<code>korean</code>/<code>english.model</code> は約 86 KB〜2.3 MB（精度は<a href="#事前学習済みモデル">事前学習済みモデル</a>を参照）。二段構成の品詞モデルは約 3.1-12 MB – いずれもアプリケーションに直接埋め込める程度に小さく、重要な特徴量の重みのみを含む</li>
-<li><strong>言語非依存のフレームワーク</strong> – コアアルゴリズムはすべての言語で共通であり、異なるのは文字種パターンと特徴テンプレートの集合のみ（日本語と中国語は 42 テンプレートすべて、韓国語と英語は <code>WC1</code>〜<code>WC4</code> を除く 38 テンプレートを使う）</li>
+<li><strong>コンパクトなモデル</strong> – 単語分割モデル <code>japanese</code>/<code>chinese</code>/<code>korean</code>/<code>english</code>/<code>thai.model</code> は約 86 KB〜2.3 MB（精度は<a href="#事前学習済みモデル">事前学習済みモデル</a>を参照）。二段構成の品詞モデルは約 2.3-12 MB – いずれもアプリケーションに直接埋め込める程度に小さく、重要な特徴量の重みのみを含む</li>
+<li><strong>言語非依存のフレームワーク</strong> – コアアルゴリズムはすべての言語で共通であり、異なるのは文字種パターンと特徴テンプレートの集合のみ（日本語と中国語は 42 テンプレートすべて、韓国語・英語・タイ語は <code>WC1</code>〜<code>WC4</code> を除く 38 テンプレートを使う）</li>
 <li><strong>簡単な拡張性</strong> – 新しい言語の追加では、文字種パターンを持つ <code>Language</code> のバリアントを追加し、<code>WC</code> テンプレートを使うかを決め、バインディングの言語一覧に加え、モデルを学習する（<a href="#新しい言語の追加">新しい言語の追加</a>を参照）</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -469,9 +472,9 @@ fn main() -&gt; litsea::Result&lt;()&gt; {
 <h3 id="languagers--言語定義"><a class="header" href="#languagers--言語定義"><code>language.rs</code> – 言語定義</a></h3>
 <p><code>Language</code> enum と文字種分類を定義します。</p>
 <ul>
-<li><strong><code>Language</code></strong> – <code>Japanese</code>・<code>Chinese</code>・<code>Korean</code>・<code>English</code> のバリアントを持つ enum
+<li><strong><code>Language</code></strong> – <code>Japanese</code>・<code>Chinese</code>・<code>Korean</code>・<code>English</code>・<code>Thai</code> のバリアントを持つ enum
 <ul>
-<li><code>FromStr</code> を実装（<code>"japanese"</code>・<code>"ja"</code>・<code>"chinese"</code>・<code>"zh"</code>・<code>"korean"</code>・<code>"ko"</code>・<code>"english"</code>・<code>"en"</code> をパース）</li>
+<li><code>FromStr</code> を実装（<code>"japanese"</code>・<code>"ja"</code>・<code>"chinese"</code>・<code>"zh"</code>・<code>"korean"</code>・<code>"ko"</code>・<code>"english"</code>・<code>"en"</code>・<code>"thai"</code>・<code>"th"</code> をパース）</li>
 <li><code>Display</code> を実装（小文字名を出力）</li>
 <li><code>char_type(c: char) -&gt; &amp;'static str</code> – 非公開の <code>char_type_id()</code> が返す数値の type id に対するテーブル参照として文字を分類します。<code>char_type_id()</code> は、U+FFFF 以下の文字では言語ごとの 64 KiB の表を読み、それ以外では言語別関数（<code>japanese_char_type_id</code> など）にディスパッチします。各関数は文字範囲に対する <code>match</code> として実装されています（正規表現不使用）。表は、その言語の最初の参照のときに同じ関数から作ります。言語別関数は、共通の <code>"P"</code>/<code>"A"</code>/<code>"N"</code> クラス用の <code>punct_latin_digit()</code> ヘルパーを共有します。</li>
 </ul>
@@ -490,7 +493,7 @@ fn main() -&gt; litsea::Result&lt;()&gt; {
 <li><code>segment_into(sentence, buf)</code> – アロケーションフリー版（#184）: 再利用可能な <code>SegmentBuffer</code> から借用したトークンのバイト範囲を返す</li>
 <li><code>segment_with_pos(sentence)</code> – 分割と品詞付与を行い <code>Result&lt;Vec&lt;(String, Upos)&gt;&gt;</code> を返す（二段構成学習器が未設定の場合は <code>PosLearnerNotSet</code>）</li>
 <li><code>char_type(ch)</code> – 1文字を種別コードに分類</li>
-<li><code>add_corpus(corpus)</code> / <code>add_corpus_tsv(corpus)</code> – 学習データを追加（それぞれ空白区切り・タブ区切り/空白保持。後者は韓国語と英語で使用、issue #152 を参照）</li>
+<li><code>add_corpus(corpus)</code> / <code>add_corpus_tsv(corpus)</code> – 学習データを追加（それぞれ空白区切り・タブ区切り/空白保持。後者は韓国語・英語・タイ語で使用、issue #152 を参照）</li>
 <li><code>add_corpus_with_writer(corpus, callback)</code> / <code>add_corpus_with_pos_writer(corpus, callback)</code> / <code>add_corpus_tsv_with_writer(corpus, callback)</code> / <code>add_corpus_tsv_with_pos_writer(corpus, callback)</code> – カスタムコールバックでコーパスを処理（POS writer 版は二段構成の stage-1 特徴量抽出が使用。TSV 版は空白保持の <code>word/POS</code> コーパスを読む、issue #198）</li>
 </ul>
 </li>
@@ -551,10 +554,10 @@ fn main() -&gt; litsea::Result&lt;()&gt; {
 <ul>
 <li><code>new(language)</code> – 言語を指定して作成</li>
 <li><code>extract(corpus_path, features_path)</code> – コーパスを読み、特徴量ファイルを書き出す</li>
-<li><code>extract_tsv(corpus_path, features_path)</code> – タブ区切り・空白保持コーパス版（issue #152、韓国語と英語で使用）</li>
+<li><code>extract_tsv(corpus_path, features_path)</code> – タブ区切り・空白保持コーパス版（issue #152、韓国語・英語・タイ語で使用）</li>
 <li><code>extract_tag_free(corpus_path, features_path)</code> / <code>extract_tsv_tag_free(corpus_path, features_path)</code> – <code>extract</code> / <code>extract_tsv</code> と同じだが、16 個のタグ依存テンプレートを除くため、学習したモデルは pointwise になる（issue #183。同梱の韓国語・英語モデルは <code>extract_tsv_tag_free</code> を使用）</li>
 <li><code>extract_two_stage(corpus_path, output_prefix, feature_set)</code> – 品詞付きコーパスから二段構成の学習特徴量（issue #147）を抽出: <code>{output_prefix}.stage1</code>（境界特徴量）、<code>.stage2</code>（単語レベル特徴量）、<code>.lexicon</code> を書き出す</li>
-<li><code>extract_two_stage_tsv(corpus_path, output_prefix, feature_set)</code> – 同じことを <code>word/POS</code> トークンの空白保持 TSV コーパスに対して行う（issue #198、韓国語と英語で使用）</li>
+<li><code>extract_two_stage_tsv(corpus_path, output_prefix, feature_set)</code> – 同じことを <code>word/POS</code> トークンの空白保持 TSV コーパスに対して行う（issue #198、韓国語・英語・タイ語で使用）</li>
 <li>パスを受け取る各メソッドには、コーパスを文字列から読んで writer へ書き出すインメモリ版がある（<code>extract_to_writer</code>・<code>extract_tsv_to_writer</code>・<code>extract_tag_free_to_writer</code>・<code>extract_tsv_tag_free_to_writer</code>・<code>extract_two_stage_to_writers</code>・<code>extract_two_stage_tsv_to_writers</code>）。パスを受け取るメソッドは wasm32 では使えない</li>
 </ul>
 </li>
@@ -740,8 +743,8 @@ bias_value
 バイアス行の後に重み行がある、有限でない重みを含む、など）は読み込み時に拒否されます。詳細は
 <a href="#モデルファイル形式-2">モデルファイル形式</a>を参照してください。</p>
 <blockquote>
-<p><strong>本ページで説明しているのは AdaBoost の学習アルゴリズムです。</strong> 上記のファイル形式は、同梱されている4つの分割モデル
-（<code>japanese.model</code>、<code>chinese.model</code>、<code>korean.model</code>、<code>english.model</code>）の保存にも使われていますが、issue #165 以降、これらの
+<p><strong>本ページで説明しているのは AdaBoost の学習アルゴリズムです。</strong> 上記のファイル形式は、同梱されている5つの分割モデル
+（<code>japanese.model</code>、<code>chinese.model</code>、<code>korean.model</code>、<code>english.model</code>、<code>thai.model</code>）の保存にも使われていますが、issue #165 以降、これらの
 モデルはブースティングでは生成されていません。2 クラスの Averaged Perceptron として学習し、同じスカラー重み形式へ
 無損失で畳み込んだものです（畳み込み手順は<a href="#学習手順">事前学習済みモデル</a>を参照）。
 <code>AdaBoost::load_model</code> が読み込めるファイルはすべてこの形式の正当なインスタンスですが、それは上記のブースティング
@@ -769,7 +772,7 @@ bias_value
 <li><strong>17 個の <a href="https://universaldependencies.org/u/pos/">Universal POS (UPOS)</a> タグ</strong>（単語レベルのテンプレートを使用し、単語ごとに 1 タグ）: <code>ADJ</code>, <code>ADP</code>, <code>ADV</code>, <code>AUX</code>, <code>CCONJ</code>, <code>DET</code>, <code>INTJ</code>, <code>NOUN</code>, <code>NUM</code>, <code>PART</code>, <code>PRON</code>, <code>PROPN</code>, <code>PUNCT</code>, <code>SCONJ</code>, <code>SYM</code>, <code>VERB</code>, <code>X</code></li>
 </ul>
 <p>品詞タグは二段構成モデルが付けます。stage 1 は二値の境界分類器で、各文字位置に <code>B</code>（ここで単語が始まる）か <code>O</code>（単語の続き）を付けます。stage 2 は、分割された各単語に 17 個の UPOS タグのどれかを付けます。文字ごとに 18 個の <code>B-&lt;UPOS&gt;</code> / <code>O</code> ラベルのどれかを予測していた以前の joint モデルは削除されました。そのモデルファイルを読み込むと、<code>litsea train --pos</code> で学習し直すよう求めるエラーになります。</p>
-<p>Averaged Perceptron を 2 クラスモード（<code>B</code>/<code>O</code> ラベルのみ）で使うと、実際には同梱の <code>japanese.model</code>・<code>chinese.model</code>・<code>korean.model</code>・<code>english.model</code> の各分割モデルを学習しています。学習後、推論用に AdaBoost モデル形式へ無損失で畳み込まれます — 完全な導出は<a href="#学習手順">事前学習済みモデル: 学習手順</a>を参照してください。同じ畳み込みが<a href="#二段構成タグ付け">二段構成アーキテクチャ</a>の stage-1 境界分類器の学習にも使われ、多クラス形式は stage-2 単語タガーのアルゴリズムです。</p>
+<p>Averaged Perceptron を 2 クラスモード（<code>B</code>/<code>O</code> ラベルのみ）で使うと、実際には同梱の <code>japanese.model</code>・<code>chinese.model</code>・<code>korean.model</code>・<code>english.model</code>・<code>thai.model</code> の各分割モデルを学習しています。学習後、推論用に AdaBoost モデル形式へ無損失で畳み込まれます — 完全な導出は<a href="#学習手順">事前学習済みモデル: 学習手順</a>を参照してください。同じ畳み込みが<a href="#二段構成タグ付け">二段構成アーキテクチャ</a>の stage-1 境界分類器の学習にも使われ、多クラス形式は stage-2 単語タガーのアルゴリズムです。</p>
 <h2 id="アルゴリズム"><a class="header" href="#アルゴリズム">アルゴリズム</a></h2>
 <h3 id="重み表現"><a class="header" href="#重み表現">重み表現</a></h3>
 <p>パーセプトロンは<strong>特徴量ごとにクラス別の重みベクトル</strong>を保持し、単一の疎なマップに格納します。これにより、スコア計算と重みの更新は
@@ -862,7 +865,7 @@ feature2\tclass2\tweight2
 <tr><td>重みの管理</td><td>特徴量ごとに1つの重み</td><td>クラス×特徴量の重み行列</td></tr>
 <tr><td>汎化手法</td><td>アンサンブル</td><td>重みの平均化</td></tr>
 <tr><td>学習方式</td><td>サンプル再重み付けによる反復ブースティング</td><td>重み平均化によるオンライン学習</td></tr>
-<tr><td>モデルサイズ</td><td>約 86 KB〜2.3 MB（japanese/chinese/korean/english.model）</td><td>約 3.1-12 MB（二段構成モデル）</td></tr>
+<tr><td>モデルサイズ</td><td>約 86 KB〜2.3 MB（japanese/chinese/korean/english/thai.model）</td><td>約 2.3-12 MB（二段構成モデル）</td></tr>
 <tr><td>ハイパーパラメータ</td><td><code>threshold</code>, <code>num_iterations</code></td><td><code>num_epochs</code></td></tr>
 </tbody>
 </table>
@@ -921,7 +924,7 @@ feature2\tclass2\tweight2
 <li><code>WC4</code>: 位置 i の文字 + 位置 i の種別コード</li>
 </ul>
 <blockquote>
-<p><strong>韓国語と英語に WC がない理由:</strong> 韓国語のハングル音節は 3 種類（6 個の高頻度の助詞を表す E と、SN、SF）にのみ分類されるため、WC 特徴量は有用な信号ではなくノイズを追加してしまいます。英語でも同じ結果が直接計測されています: dev split での比較では、38 個のベーステンプレートで単語 F1 98.68%、WC を含む全 42 個で 98.65% でした – 詳細は <a href="#wc特徴量なし-1">English</a> を参照してください。</p>
+<p><strong>韓国語・英語・タイ語に WC がない理由:</strong> 韓国語のハングル音節は 3 種類（6 個の高頻度の助詞を表す E と、SN、SF）にのみ分類されるため、WC 特徴量は有用な信号ではなくノイズを追加してしまいます。英語でも同じ結果が直接計測されています: dev split での比較では、38 個のベーステンプレートで単語 F1 98.68%、WC を含む全 42 個で 98.65% でした – 詳細は <a href="#wc特徴量なし-1">English</a> を参照してください。タイ語では、UD Thai-TUD の dev split での差は標準誤差の範囲内でした（WC なし 82.76%、あり 82.61%）– 詳細は <a href="#wc特徴量なし-2">タイ語</a> を参照してください。</p>
 </blockquote>
 <h3 id="特徴量の総数"><a class="header" href="#特徴量の総数">特徴量の総数</a></h3>
 <div class="table-wrapper">
@@ -934,10 +937,11 @@ feature2\tclass2\tweight2
 <tr><td>Chinese</td><td>38</td><td>4</td><td><strong>42</strong></td></tr>
 <tr><td>Korean</td><td>38</td><td>0</td><td><strong>38</strong></td></tr>
 <tr><td>English</td><td>38</td><td>0</td><td><strong>38</strong></td></tr>
+<tr><td>Thai</td><td>38</td><td>0</td><td><strong>38</strong></td></tr>
 </tbody>
 </table>
 </div>
-<p><code>litsea extract --tag-free</code>（境界パイプライン専用で、<code>--pos</code> とは併用できません）を使うと、タグに依存する 16 個のテンプレート（<code>UP*</code>、<code>BP*</code>、<code>UQ*</code>、<code>BQ*</code>、<code>TQ*</code>）が除かれ、日本語と中国語では 26 個、韓国語と英語では 22 個のテンプレートが残ります。このような特徴量で学習したモデルは pointwise になるため、<code>segment()</code> は逐次スコアリングのパスを省略します（<a href="#予測パイプライン">予測パイプライン</a>を参照）。同梱の <code>korean.model</code> と <code>english.model</code> はこの方法で学習されています。</p>
+<p><code>litsea extract --tag-free</code>（境界パイプライン専用で、<code>--pos</code> とは併用できません）を使うと、タグに依存する 16 個のテンプレート（<code>UP*</code>、<code>BP*</code>、<code>UQ*</code>、<code>BQ*</code>、<code>TQ*</code>）が除かれ、日本語と中国語では 26 個、韓国語・英語・タイ語では 22 個のテンプレートが残ります。このような特徴量で学習したモデルは pointwise になるため、<code>segment()</code> は逐次スコアリングのパスを省略します（<a href="#予測パイプライン">予測パイプライン</a>を参照）。同梱の <code>korean.model</code> と <code>english.model</code> はこの方法で学習されています。</p>
 <h2 id="単一の真実の源"><a class="header" href="#単一の真実の源">単一の真実の源</a></h2>
 <p>上記のテンプレート全体は、宣言的なテーブル（<code>packed_model::TEMPLATES</code> –
 プレフィックスと、タグ/文字/文字種スロットの順序付きリスト、固定の出力順）として
@@ -1019,7 +1023,7 @@ Tags:    U    U    U    U    ?    ?   ...  ?
 <p>Litsea の各言語は、個々の文字を言語学的に意味のあるカテゴリに分類する<strong>文字種クラス</strong>のセットを定義します。これらの種別コードは AdaBoost 分類器の特徴量として使用されます。</p>
 <h2 id="仕組み-1"><a class="header" href="#仕組み-1">仕組み</a></h2>
 <p><code>Language::char_type(c: char) -&gt; &amp;'static str</code> は、Unicode 文字範囲に対する <code>match</code> 式で文字を直接分類します（正規表現・アロケーションなし）。matchアームは上から順に評価され、<strong>最初にマッチしたアーム</strong>が種別コードを決定します。どのアームにもマッチしない場合、その文字は <code>"O"</code>（Other）に分類されます。</p>
-<p>言語ごとに数値の type id を返す分類関数（<code>japanese_char_type_id</code>・<code>chinese_char_type_id</code>・<code>korean_char_type_id</code>・<code>english_char_type_id</code>）があり、<code>char_type</code> は返された id に対するテーブル参照であるため、文字列コードと数値 id は構造上ずれることがありません。全言語で共通のクラス <code>"P"</code>（句読点）・<code>"A"</code>（ラテン文字）・<code>"N"</code>（数字）は、言語固有クラスの後に評価される共有ヘルパー <code>punct_latin_digit()</code> にまとめられています。単純な範囲を超えるロジックはアーム本体内の追加コードで表現します（例: 韓国語のハングル音節構造に対するコードポイント判定）。</p>
+<p>言語ごとに数値の type id を返す分類関数（<code>japanese_char_type_id</code>・<code>chinese_char_type_id</code>・<code>korean_char_type_id</code>・<code>english_char_type_id</code>・<code>thai_char_type_id</code>）があり、<code>char_type</code> は返された id に対するテーブル参照であるため、文字列コードと数値 id は構造上ずれることがありません。全言語で共通のクラス <code>"P"</code>（句読点）・<code>"A"</code>（ラテン文字）・<code>"N"</code>（数字）は、言語固有クラスの後に評価される共有ヘルパー <code>punct_latin_digit()</code> にまとめられています。単純な範囲を超えるロジックはアーム本体内の追加コードで表現します（例: 韓国語のハングル音節構造に対するコードポイント判定）。</p>
 <p>実行時には、基本多言語面（BMP、U+0000〜U+FFFF）の文字を呼び出しのたびに <code>match</code> で分類しません。言語ごとに BMP の type id を並べた 64 KiB の表を持ち、その言語の最初の参照のときに分類関数から作ります。U+FFFF を超える文字は分類関数で直接分類します（issue #318）。表は分類関数が返す値をそのまま持つので、どちらの経路でも type id は同じです。</p>
 <h2 id="日本語の文字種"><a class="header" href="#日本語の文字種">日本語の文字種</a></h2>
 <div class="table-wrapper">
@@ -1115,27 +1119,51 @@ Tags:    U    U    U    U    ?    ?   ...  ?
 </tbody>
 </table>
 </div>
-<p>他の 3 言語と異なり、英語では ASCII の句読点（アポストロフィを除く）を
-<code>"O"</code> のままにせず <code>"P"</code> に分類します – これは英語固有の意図的な違いです
-（<code>char_type('@')</code> は他言語では <code>"O"</code> ですが、英語では <code>"P"</code> になります）。
+<p>日本語・中国語・韓国語と異なり、英語では ASCII の句読点（アポストロフィを除く）を
+<code>"O"</code> のままにせず <code>"P"</code> に分類します – これはタイ語も共有する意図的な違いです
+（<code>char_type('@')</code> は日本語・中国語・韓国語では <code>"O"</code> ですが、英語とタイ語では <code>"P"</code> になります）。
 アポストロフィは独立した種別（<code>"Q"</code>）として切り出されています。これは
 短縮形（<code>do</code> + <code>n't</code>）や所有格（<code>Google</code> + <code>'s</code>）を示す文字レベルの
 マーカーだからです。また大文字には専用の種別（<code>"U"</code>）が割り当てられて
 います。これは文頭や固有名詞の境界と相関があるためです。ハイフンが
 8 番目の種別を新設せずに <code>"P"</code> のままである理由を含む詳しい根拠は
 <a href="#英語">English</a> を参照してください。</p>
+<h2 id="タイ語の文字種"><a class="header" href="#タイ語の文字種">タイ語の文字種</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Code</th><th>名称</th><th>パターン / 範囲</th><th>例</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>C</strong></td><td>子音</td><td>U+0E01-U+0E2E</td><td>ก, น, ฮ</td></tr>
+<tr><td><strong>L</strong></td><td>前置母音</td><td>U+0E40-U+0E44</td><td>เ, แ, ไ</td></tr>
+<tr><td><strong>F</strong></td><td>後置母音</td><td>U+0E30, U+0E32, U+0E33, U+0E45</td><td>ะ, า, ำ</td></tr>
+<tr><td><strong>M</strong></td><td>結合記号</td><td>U+0E31, U+0E34-U+0E3A, U+0E47-U+0E4E</td><td>上下に付く母音、声調記号</td></tr>
+<tr><td><strong>W</strong></td><td>空白</td><td>スペース、タブ、U+00A0</td><td><code> </code>, <code>\t</code></td></tr>
+<tr><td><strong>P</strong></td><td>句読点</td><td>U+0E2F, U+0E3F, U+0E46, U+0E4F, U+0E5A, U+0E5B + ASCII + U+2010-U+2027 + CJK/全角</td><td>ฯ, ๆ, ฿, <code>.</code>, <code>@</code></td></tr>
+<tr><td><strong>A</strong></td><td>ASCII / ラテン文字</td><td><code>[a-zA-Zａ-ｚＡ-Ｚ]</code></td><td>A, z</td></tr>
+<tr><td><strong>N</strong></td><td>数字</td><td>U+0E50-U+0E59, <code>[0-9０-９]</code></td><td>๕, 5</td></tr>
+<tr><td><strong>O</strong></td><td>その他</td><td>フォールバック</td><td>字, é</td></tr>
+</tbody>
+</table>
+</div>
+<p>タイ語の 4 つのクラスは、文字が語の中のどこに置かれうるかに従っています:
+UD Thai-TUD の train split では、前置母音で語が終わることはなく、後置母音や
+結合記号で語が始まることもありません。タイ数字は <code>"N"</code>、音節から離して書く
+タイ語の記号（ฯ, ๆ, ฿, ๏, ๚, ๛）は <code>"P"</code> です。出現数と、別の種別集合との
+dev split での比較は<a href="#タイ語">タイ語</a>を参照してください。</p>
 <h2 id="言語間の比較"><a class="header" href="#言語間の比較">言語間の比較</a></h2>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Feature</th><th>Japanese</th><th>Chinese</th><th>Korean</th><th>English</th></tr>
+<tr><th>Feature</th><th>Japanese</th><th>Chinese</th><th>Korean</th><th>English</th><th>Thai</th></tr>
 </thead>
 <tbody>
-<tr><td>種別の総数</td><td>8</td><td>9</td><td>10</td><td>7</td></tr>
-<tr><td>固有の種別</td><td>M, H, I, K</td><td>F, C, X, R, B</td><td>E, SN, SF, J, G</td><td>U, W, Q</td></tr>
-<tr><td>共有する種別</td><td>P, A, N, O</td><td>P, A, N, O</td><td>P, A, N, O（H は日本語と共通）</td><td>P, A, N, O（P は ASCII 句読点全体に拡張）</td></tr>
-<tr><td>マッチング方法</td><td>範囲match</td><td>範囲match</td><td>範囲match + コードポイント判定</td><td>範囲match</td></tr>
-<tr><td>WC 特徴量の使用</td><td>あり</td><td>あり</td><td>なし</td><td>なし</td></tr>
+<tr><td>種別の総数</td><td>8</td><td>9</td><td>10</td><td>7</td><td>9</td></tr>
+<tr><td>固有の種別</td><td>M, H, I, K</td><td>F, C, X, R, B</td><td>E, SN, SF, J, G</td><td>U, W, Q</td><td>C, L, F, M（W は英語と共通）</td></tr>
+<tr><td>共有する種別</td><td>P, A, N, O</td><td>P, A, N, O</td><td>P, A, N, O（H は日本語と共通）</td><td>P, A, N, O（P は ASCII 句読点全体に拡張）</td><td>P, A, N, O（P は英語と同様に拡張し、タイ語の記号も含む。N はタイ数字を追加）</td></tr>
+<tr><td>マッチング方法</td><td>範囲match</td><td>範囲match</td><td>範囲match + コードポイント判定</td><td>範囲match</td><td>範囲match</td></tr>
+<tr><td>WC 特徴量の使用</td><td>あり</td><td>あり</td><td>なし</td><td>なし</td><td>なし</td></tr>
 </tbody>
 </table>
 </div>
@@ -1379,10 +1407,10 @@ dev split でのスイープにより 20 エポックを選んでいます
 再学習の際、一発の低エポック実行ではこのアーキテクチャの到達可能な品質を
 過小評価することになります。</p>
 <h2 id="実測の品質とスループット"><a class="header" href="#実測の品質とスループット">実測の品質とスループット</a></h2>
-<p>held-out の数値は UD GSD/GSDSimp/EWT test split に対する <code>litsea evaluate --pos</code>
+<p>held-out の数値は UD GSD/GSDSimp/EWT/TUD test split に対する <code>litsea evaluate --pos</code>
 （<a href="#事前学習済みモデル">事前学習済みモデル</a>を参照）です。スループットは
 本プロジェクトの開発機（AMD Ryzen AI Max+ 395、1 コアに固定。issue #318 で
-測り直し、中国語は issue #331 で測り直し）での <code>cargo bench -- external_corpus</code> で、
+測り直し、中国語は issue #331 で測り直し、タイ語は issue #332 で測定）での <code>cargo bench -- external_corpus</code> で、
 専用のアイドルハードウェアではありません。実行間の振れ幅は無視できない
 大きさです – 方法論とその限界については
 <a href="#ベンチマーク">ベンチマーク</a>を参照してください。</p>
@@ -1396,6 +1424,7 @@ dev split でのスイープにより 20 エポックを選んでいます
 <tr><td>中国語（GSD / GSDSimp）</td><td>90.70% / 90.79%</td><td>81.99% / 82.04%</td><td>8.72M chars/s*</td></tr>
 <tr><td>韓国語</td><td>99.88%</td><td>93.95%</td><td>11.27M chars/s</td></tr>
 <tr><td>英語</td><td>98.30%</td><td>90.55%</td><td>19.58M chars/s</td></tr>
+<tr><td>タイ語</td><td>83.65%</td><td>72.82%</td><td>13.90M chars/s‡</td></tr>
 </tbody>
 </table>
 </div>
@@ -1403,6 +1432,10 @@ dev split でのスイープにより 20 エポックを選んでいます
 <code>chinese_pos.model</code>（UD Chinese-GSD だけで学習）と交互に測った値です。以前のモデルは
 同じ実行で 8.99M chars/s でした（issue #318 では 9.94M）。学習し直したモデルの
 スループットは、以前のモデルの約 0.97 倍です。</p>
+<p>‡ issue #332 で、1 分間の load average が 2.6〜4.6 のときに測った値で、3 回の
+実行（13.80M〜13.99M chars/s）の中央値です。同じ回に参照として流した
+<code>korean-two-stage</code> は 6.85M〜10.50M chars/s（issue #318 では 11.27M）だったため、
+タイ語の行をほかの行と比べるときは注意してください。</p>
 <p>留意すべき 2 つの観察:</p>
 <ul>
 <li><strong>候補タグ制限は実在する品質レバーです。</strong> 既知単語の候補を実際に
@@ -1458,7 +1491,12 @@ issue #198 までは、二段構成の extractor は空白区切りの <code>wor
 <code>X</code> としてタグ付けされます – 決定的であり、従来のモデルがフォールバック
 していた全クラス argmax の推測よりも安価です。</p>
 <p>日本語・中国語はこの一連の変更の影響を受けません。これらの言語のテキスト
-には空白がなく、空白区切りコーパスは既に実際の入力と一致していたためです。</p>
+には空白がなく、空白区切りコーパスは既に実際の入力と一致していたためです。
+後から追加したタイ語（issue #332）は、ほとんどの語の間に空白を入れずに
+書きますが、句と句の間には空白があり、最初から空白保持コーパスで学習して
+います: UD Thai-TUD の dev split では、空白区切りコーパスで学習した分割
+モデルは、実際の空白付きテキストで Word F1 が 6.5 ポイント低くなりました
+（<a href="#空白保持学習space-preserving-training-2">タイ語</a>を参照）。</p>
 <h2 id="stage-2-特徴量セットの選び方"><a class="header" href="#stage-2-特徴量セットの選び方">stage-2 特徴量セットの選び方</a></h2>
 <p>stage 2 の単語単位タガーは 3 種類の特徴量セット（<code>litsea extract --pos</code> の <code>--stage2-features</code>。<a href="#特徴量の抽出">特徴量の抽出</a>を参照）で
 抽出でき、タグ付け品質とスループットをトレードオフできます。分割品質は
@@ -1468,12 +1506,12 @@ issue #198 までは、二段構成の extractor は空白区切りの <code>wor
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>特徴量セット</th><th>中国語 Tagged F1（GSD / GSDSimp）</th><th>韓国語 Tagged F1</th><th>英語 Tagged F1</th></tr>
+<tr><th>特徴量セット</th><th>中国語 Tagged F1（GSD / GSDSimp）</th><th>韓国語 Tagged F1</th><th>英語 Tagged F1</th><th>タイ語 Tagged F1</th></tr>
 </thead>
 <tbody>
-<tr><td><code>fast</code>（既定）</td><td>80.31% / 80.35%</td><td>90.62%</td><td>88.68%</td></tr>
-<tr><td><code>balanced</code></td><td>81.51% / 81.42%</td><td>92.95%</td><td>88.66%</td></tr>
-<tr><td><code>full</code></td><td><strong>82.06% / 81.96%</strong></td><td><strong>93.33%</strong></td><td><strong>90.43%</strong></td></tr>
+<tr><td><code>fast</code>（既定）</td><td>80.31% / 80.35%</td><td>90.62%</td><td>88.68%</td><td>70.76%</td></tr>
+<tr><td><code>balanced</code></td><td>81.51% / 81.42%</td><td>92.95%</td><td>88.66%</td><td>70.79%</td></tr>
+<tr><td><code>full</code></td><td><strong>82.06% / 81.96%</strong></td><td><strong>93.33%</strong></td><td><strong>90.43%</strong></td><td><strong>71.82%</strong></td></tr>
 </tbody>
 </table>
 </div>
@@ -1482,7 +1520,9 @@ issue #198 までは、二段構成の extractor は空白区切りの <code>wor
 同じ再スイープで <code>korean_pos.model</code> のエポック数は 20 になりました。
 <code>english_pos.model</code> は 50 のままです。中国語の列は、両方で学習したモデルを
 UD Chinese-GSD と Chinese-GSDSimp の dev split で測った数値です。issue #331 から
-<code>chinese_pos.model</code> もこの 2 つで学習しています。）</p>
+<code>chinese_pos.model</code> もこの 2 つで学習しています。タイ語の列は、
+<code>thai_pos.model</code> のエポック数である 20 エポックでの UD Thai-TUD の dev split
+の数値です（issue #332）。）</p>
 <p>日本語では <code>fast</code> だけで Tagged F1 92.95% に到達するため、同梱の
 <code>japanese_pos.model</code> はこれを使用しています。
 中国語では <code>balanced</code> が、<code>fast</code> に対する <code>full</code> の伸びの大半（GSD で
@@ -1492,12 +1532,16 @@ UD Chinese-GSD と Chinese-GSDSimp の dev split で測った数値です。issu
 韓国語・英語では <code>full</code> が明確な勝者であるため（韓国語は 93.33% vs
 <code>balanced</code> の 92.95%、英語は 90.43% vs 他の 2 つの約 88.7%）、
 <code>korean_pos.model</code> と <code>english_pos.model</code> はどちらも <code>full</code> を
-使用しています。別の特徴量セットで再学習するには
+使用しています。タイ語では <code>full</code> が <code>fast</code> と <code>balanced</code> を約 1 ポイント
+上回り（dev split の標準誤差の約 2 倍）、スループットは <code>balanced</code> の
+0.72 倍です（1 コアに固定した <code>litsea segment --pos</code>、30 エポックのモデルで
+13.3M 対 18.4M chars/s）。そのため <code>thai_pos.model</code> も <code>full</code> を使用して
+います。別の特徴量セットで再学習するには
 <code>extract --pos --stage2-features &lt;set&gt;</code> + <code>train --pos</code> を再実行するだけで、
 パイプラインの他の部分を変更する必要はありません。</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="言語サポート概要"><a class="header" href="#言語サポート概要">言語サポート概要</a></h1>
-<p>Litseaは、<code>Language</code> 列挙型に基づく統一的なフレームワークを通じて、4つの言語の単語分割をサポートしています。</p>
+<p>Litseaは、<code>Language</code> 列挙型に基づく統一的なフレームワークを通じて、5つの言語の単語分割をサポートしています。</p>
 <h2 id="サポート言語"><a class="header" href="#サポート言語">サポート言語</a></h2>
 <div class="table-wrapper">
 <table>
@@ -1509,6 +1553,7 @@ UD Chinese-GSD と Chinese-GSDSimp の dev split で測った数値です。issu
 <tr><td>中国語</td><td><code>Language::Chinese</code></td><td><code>chinese</code>, <code>zh</code></td><td>42</td><td>90.46%（繁体字）/ 90.33%（簡体字）</td></tr>
 <tr><td>韓国語</td><td><code>Language::Korean</code></td><td><code>korean</code>, <code>ko</code></td><td>38</td><td>99.91%</td></tr>
 <tr><td>英語</td><td><code>Language::English</code></td><td><code>english</code>, <code>en</code></td><td>38</td><td>98.31%</td></tr>
+<tr><td>タイ語</td><td><code>Language::Thai</code></td><td><code>thai</code>, <code>th</code></td><td>38</td><td>83.54%</td></tr>
 </tbody>
 </table>
 </div>
@@ -1524,6 +1569,7 @@ pub enum Language {
     Chinese,
     Korean,
     English,
+    Thai,
 }
 <span class="boring">}</span></code></pre>
 <ul>
@@ -1547,23 +1593,26 @@ let err = "french".parse::&lt;Language&gt;();          // Err(...)
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Aspect</th><th>Japanese</th><th>Chinese</th><th>Korean</th><th>English</th></tr>
+<tr><th>Aspect</th><th>Japanese</th><th>Chinese</th><th>Korean</th><th>English</th><th>Thai</th></tr>
 </thead>
 <tbody>
-<tr><td>文字タイプ数</td><td>8 (M, H, I, K, P, A, N, O)</td><td>9 (F, C, X, R, P, B, A, N, O)</td><td>10 (E, SN, SF, J, G, H, P, A, N, O)</td><td>7 (U, W, Q, P, A, N, O)</td></tr>
-<tr><td>WC特徴量</td><td>あり（4個追加）</td><td>あり（4個追加）</td><td>なし</td><td>なし</td></tr>
-<tr><td>特徴テンプレート数</td><td>42</td><td>42</td><td>38</td><td>38</td></tr>
-<tr><td>マッチング方式</td><td><code>match</code>（文字範囲）</td><td><code>match</code>（文字範囲）</td><td><code>match</code>（文字範囲）+ コードポイント判定</td><td><code>match</code>（文字範囲）</td></tr>
+<tr><td>文字タイプ数</td><td>8 (M, H, I, K, P, A, N, O)</td><td>9 (F, C, X, R, P, B, A, N, O)</td><td>10 (E, SN, SF, J, G, H, P, A, N, O)</td><td>7 (U, W, Q, P, A, N, O)</td><td>9 (C, L, F, M, W, P, A, N, O)</td></tr>
+<tr><td>WC特徴量</td><td>あり（4個追加）</td><td>あり（4個追加）</td><td>なし</td><td>なし</td><td>なし</td></tr>
+<tr><td>特徴テンプレート数</td><td>42</td><td>42</td><td>38</td><td>38</td><td>38</td></tr>
+<tr><td>マッチング方式</td><td><code>match</code>（文字範囲）</td><td><code>match</code>（文字範囲）</td><td><code>match</code>（文字範囲）+ コードポイント判定</td><td><code>match</code>（文字範囲）</td><td><code>match</code>（文字範囲）</td></tr>
 </tbody>
 </table>
 </div>
-<h3 id="韓国語英語の特徴量が少ない理由"><a class="header" href="#韓国語英語の特徴量が少ない理由">韓国語・英語の特徴量が少ない理由</a></h3>
+<h3 id="韓国語英語タイ語の特徴量が少ない理由"><a class="header" href="#韓国語英語タイ語の特徴量が少ない理由">韓国語・英語・タイ語の特徴量が少ない理由</a></h3>
 <p>韓国語のハングル音節は、<strong>SN</strong>（받침/終声なし）と<strong>SF</strong>（받침あり）の2種類にのみ分類されます。この二値的な区別では、WC特徴量（単語＋文字タイプの組み合わせ）は冗長な情報を生成し、識別力がほとんどありません。これらを除外することで、ノイズを低減し、モデルをコンパクトに保ちます。</p>
 <p>英語も関連する理由で同じ結論に至りました。支配的な境界シグナルは空白であり、held-out
 の dev split での比較では、WC を含まない38テンプレートの tag-free モデルが Word F1
 98.68%、WC（<code>WC1</code>〜<code>WC4</code>）を含む42テンプレートでは98.65%という結果になりました
 – WC特徴量は「役に立たない」どころか「悪化させる」ことが実測で確認されています。
 詳細は<a href="#wc特徴量なし-1">英語</a>を参照してください。</p>
+<p>タイ語では、UD Thai-TUD の dev split で <code>WC</code> の有無による差が標準誤差の範囲内
+でした（WC なしで Word F1 82.76%、ありで 82.61%）。そのため、読む特徴量が
+少ない WC なしのモデルを採用しました。<a href="#wc特徴量なし-2">タイ語</a>を参照してください。</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="日本語"><a class="header" href="#日本語">日本語</a></h1>
 <p>日本語はLitseaのデフォルト言語です。</p>
@@ -1791,7 +1840,7 @@ let err = "french".parse::&lt;Language&gt;();          // Err(...)
 <h3 id="独立した種別としてのアポストロフィ"><a class="header" href="#独立した種別としてのアポストロフィ">独立した種別としてのアポストロフィ</a></h3>
 <p>アポストロフィは、短縮形や所有格を通常の句読点から区別する文字レベルのシグナルです: <code>do</code> + <code>n't</code>、<code>Google</code> + <code>'s</code>。ASCII アポストロフィ（U+0027）と、学習コーパスの原文によく出現するタイポグラフィ上の右シングルクォーテーションマーク（U+2019）の両方をカバーする独自の種別「Q」を割り当てています。文字レベルの特徴量テンプレートが直接キーにできるよう、<code>Q</code> は意図的に <code>P</code> から除外しています。</p>
 <h3 id="句読点は一律"><a class="header" href="#句読点は一律">句読点は一律</a></h3>
-<p>他の3言語では <code>@</code> のような ASCII 句読点は <code>"O"</code> にフォールスルーし、CJK/全角の句読点だけが <code>"P"</code> にマップされますが、英語ではアポストロフィを除く ASCII 句読点のほぼすべてを <code>"P"</code> として分類します。これに加えて、学習テキストの非 ASCII 版をカバーする同じ一般句読点の範囲（ダッシュ、カーリークォート、省略記号）も含まれます。これは英語固有の意図的な違いです: <code>char_type('@')</code> は日本語/中国語/韓国語では <code>"O"</code> を返しますが、英語では <code>"P"</code> を返します。</p>
+<p>日本語・中国語・韓国語では <code>@</code> のような ASCII 句読点は <code>"O"</code> にフォールスルーし、CJK/全角の句読点だけが <code>"P"</code> にマップされますが、英語ではアポストロフィを除く ASCII 句読点のほぼすべてを <code>"P"</code> として分類します。これに加えて、学習テキストの非 ASCII 版をカバーする同じ一般句読点の範囲（ダッシュ、カーリークォート、省略記号）も含まれます。これは意図的な違いです: <code>char_type('@')</code> は日本語/中国語/韓国語では <code>"O"</code> を返しますが、英語では <code>"P"</code> を返します。後から追加したタイ語も同じです（<a href="#空白と句読点">タイ語</a>を参照）。</p>
 <p><strong>ハイフン</strong>は独自の種別を与えず <code>"P"</code> に分類しています。UD English-EWT はハイフン付きの複合語を別々のトークンとしてトークナイズするため（例: <code>search</code>-<code>engine</code>）、ゴールドスタンダード上ではハイフンは通常の区切り句読点として振る舞います。生の文字自体は文字レベル（<code>UW*</code>/<code>BW*</code>）テンプレートから引き続き参照できるため、8番目の種別コードを追加しなくてもハイフン固有の挙動は学習可能です。追加すると密な特徴量テーブルがさらに \((8/7)^3 \approx 1.49\times\) 増大してしまいます。</p>
 <h3 id="wc特徴量なし-1"><a class="header" href="#wc特徴量なし-1">WC特徴量なし</a></h3>
 <p>英語は韓国語と同じ理由でWC（単語＋文字タイプ）特徴量を<strong>使用しません</strong>: 支配的な境界シグナル（空白）がすでにほとんどの位置を解決しているため、文字/タイプ混合テンプレートを追加してもほとんど寄与しないからです。これは類推だけでなく実測でも確認されています – held-out の dev split では、38 個の基本テンプレートによる tag-free 分割モデルが Word F1 <strong>98.68%</strong> であったのに対し、WC（<code>WC1</code>–<code>WC4</code>）を含む全 42 テンプレートでは <strong>98.65%</strong> でした。つまり WC 特徴量を追加すると、モデルは<em>改善するどころか悪化</em>しました。</p>
@@ -1835,8 +1884,188 @@ AdaBoost のスカラー重みへ畳み込み、剪定なし（4,794 特徴量�
 # I   do n't   know .
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
+<h1 id="タイ語"><a class="header" href="#タイ語">タイ語</a></h1>
+<p>Litseaは、タイ語の単語分割と品詞推定をサポートしています（issue #332）。タイ語は
+ほとんどの語の間に空白を入れずに表記し、空白は句と句、文と文を区切ります。
+UD Thai-TUD の train split では、文の内側にある 59,109 個の語境界のうち 6,676 個
+（11.3%）に空白があります。そのため文字タイプはタイ文字が語の中のどこに
+置かれうるかを表すように定め、モデルは空白を残したテキストで学習しています。</p>
+<h2 id="文字タイプ-4"><a class="header" href="#文字タイプ-4">文字タイプ</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Code</th><th>Name</th><th>Pattern</th><th>Examples</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>C</strong></td><td>子音</td><td>U+0E01–U+0E2E</td><td>ก, ข, น, ฮ</td></tr>
+<tr><td><strong>L</strong></td><td>前置母音</td><td>U+0E40–U+0E44</td><td>เ, แ, โ, ใ, ไ</td></tr>
+<tr><td><strong>F</strong></td><td>後置母音</td><td>U+0E30, U+0E32, U+0E33, U+0E45</td><td>ะ, า, ำ, ๅ</td></tr>
+<tr><td><strong>M</strong></td><td>結合記号</td><td>U+0E31, U+0E34–U+0E3A, U+0E47–U+0E4E</td><td>上下に付く母音、maitaikhu、声調記号、thanthakhat、nikhahit、yamakkan</td></tr>
+<tr><td><strong>W</strong></td><td>空白文字</td><td>スペース、タブ、ノーブレークスペース</td><td><code> </code>, <code>\t</code>, U+00A0</td></tr>
+<tr><td><strong>P</strong></td><td>句読点</td><td>U+0E2F, U+0E3F, U+0E46, U+0E4F, U+0E5A, U+0E5B、ASCII 句読点、一般句読点 U+2010–U+2027、CJK/全角</td><td>ฯ, ๆ, ฿, <code>.</code>, <code>"</code>, <code>@</code>, <code>“</code></td></tr>
+<tr><td><strong>A</strong></td><td>ASCII/ラテン文字</td><td><code>[a-zA-Zａ-ｚＡ-Ｚ]</code></td><td>A, z</td></tr>
+<tr><td><strong>N</strong></td><td>数字</td><td>タイ数字 U+0E50–U+0E59、<code>[0-9０-９]</code></td><td>๕, 5, ５</td></tr>
+<tr><td><strong>O</strong></td><td>その他</td><td>フォールバック</td><td>CJK表意文字、タイ文字ブロックの未割り当てのコードポイント</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="語の中での文字の位置"><a class="header" href="#語の中での文字の位置">語の中での文字の位置</a></h3>
+<p>タイ語の 4 つのクラスは、タイ語の綴りにおける位置の制約に従っています。
+UD Thai-TUD の train split では次のとおりです:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>文字</th><th style="text-align: right">語頭</th><th style="text-align: right">語末</th><th style="text-align: right">単独で 1 語</th></tr>
+</thead>
+<tbody>
+<tr><td>前置母音（U+0E40–U+0E44）</td><td style="text-align: right">16,618</td><td style="text-align: right">0</td><td style="text-align: right">0</td></tr>
+<tr><td>後置母音（U+0E30, U+0E32, U+0E33, U+0E45）</td><td style="text-align: right">0</td><td style="text-align: right">7,117</td><td style="text-align: right">0</td></tr>
+<tr><td>上下に付く母音（U+0E31, U+0E34–U+0E3A）</td><td style="text-align: right">0</td><td style="text-align: right">2,939</td><td style="text-align: right">0</td></tr>
+<tr><td>maitaikhu と声調記号（U+0E47–U+0E4B）</td><td style="text-align: right">0</td><td style="text-align: right">7,700</td><td style="text-align: right">0</td></tr>
+<tr><td>thanthakhat、nikhahit、yamakkan（U+0E4C–U+0E4E）</td><td style="text-align: right">0</td><td style="text-align: right">1,184</td><td style="text-align: right">0</td></tr>
+<tr><td>maiyamok（U+0E46）</td><td style="text-align: right">0</td><td style="text-align: right">0</td><td style="text-align: right">346</td></tr>
+</tbody>
+</table>
+</div>
+<p>前置母音で語が終わることはなく、後置母音や結合記号で語が始まることも
+ありません。そのため <code>L</code> の後と、<code>F</code> または <code>M</code> の前には境界が来ません。
+maiyamok（ๆ、繰り返し記号）は常にそれだけで 1 語になって <code>PUNCT</code> と
+タグ付けされ、音節から離して書くほかのタイ語の記号とともに <code>P</code> に
+分類しています。</p>
+<p>クラスは TUD の dev split で選びました（単語 F1、30 エポック、タグ特徴量と
+<code>WC</code> あり）: タイ語のクラスなしで 81.85%、タイ文字ブロックを U+0E3A/U+0E40 で
+2 つに分けたクラスで 82.16%、上の 4 クラスで 82.61%、<code>M</code> を 3 つに分けて
+maiyamok に専用のクラスを与えた 12 コードの変種で 82.79% でした。12 コードの
+変種と上の 9 コードとの差は 1 標準誤差（この split で約 0.43 ポイント）以内
+なので、単純な表のほうを残しました。</p>
+<h3 id="空白と句読点"><a class="header" href="#空白と句読点">空白と句読点</a></h3>
+<p>英語と同様に、空白には独自のクラス（<code>W</code>）を割り当てています。タイ語の
+テキストでは空白が境界を示すためです。また ASCII 句読点は <code>O</code> ではなく <code>P</code> に
+しています: タイ語のテキストでは ASCII のピリオド、カンマ、引用符を句読点として
+使うためです。一般句読点の範囲（ダッシュ、カーリークォート、省略記号）も同じ
+理由で <code>P</code> です。そのため <code>char_type('@')</code> は、タイ語と英語では <code>"P"</code> を、
+日本語・中国語・韓国語では <code>"O"</code> を返します。</p>
+<h3 id="wc特徴量なし-2"><a class="header" href="#wc特徴量なし-2">WC特徴量なし</a></h3>
+<p>タイ語では WC（単語＋文字タイプ）特徴量を<strong>使用しません</strong>。韓国語・英語と同じ
+選択です。TUD の dev split では差が標準誤差の範囲内で（30 エポックで、<code>WC</code>
+なし 82.76%、あり 82.61%）、<code>WC</code> なしのモデルのほうが読む特徴量が少なく
+済みます。</p>
+<h3 id="空白保持学習space-preserving-training-2"><a class="header" href="#空白保持学習space-preserving-training-2">空白保持学習（Space-Preserving Training）</a></h3>
+<p>実際のタイ語のテキストでは、境界のおよそ 9 つに 1 つに空白があり、モデルが
+空白を使えるのは学習で空白を見た場合だけです。そのためタイ語のモデルは、
+<a href="#空白保持学習space-preserving-training">韓国語</a>や
+<a href="#空白保持学習space-preserving-training-1">英語</a>と同様に
+<strong>空白保持 TSV コーパス</strong>で学習しています: コーパスは <code>corpus_udtreebank.sh -s</code>
+（品詞付きコーパスは <code>-p -s</code>）で生成し、特徴量は <code>litsea extract --format tsv</code>
+で抽出します。TUD の dev split で、12 コードの変種、タグ特徴量と <code>WC</code> あり
+（30 エポック）の場合の単語 F1 は次のとおりです:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>学習コーパス</th><th style="text-align: right">空白付きの dev テキスト</th><th style="text-align: right">空白を除いた dev の単語列</th></tr>
+</thead>
+<tbody>
+<tr><td>空白保持 TSV</td><td style="text-align: right"><strong>82.79%</strong></td><td style="text-align: right">81.56%</td></tr>
+<tr><td>空白区切りの単語</td><td style="text-align: right">76.25%</td><td style="text-align: right">82.11%</td></tr>
+</tbody>
+</table>
+</div>
+<p>空白区切りコーパスが勝つのは空白をまったく含まない入力だけで、それはタイ語の
+テキストの実際の形ではありません。実際のテキストでは 6.5 ポイント下回ります。
+推論時に特別な処理は不要です: <code>segment()</code> はテキストをそのまま受け取り、
+各空白を独立したトークンとして出力します。</p>
+<h2 id="学習済みモデル-4"><a class="header" href="#学習済みモデル-4">学習済みモデル</a></h2>
+<p>どちらのモデルも UD Thai-TUD r2.18 の train split（2,902 文、CC BY-SA 4.0）で
+学習し、その test split（363 文）に対して、空白トークンをスコアリングから
+除外した <code>litsea evaluate --format tsv</code> で評価しています。test split は
+train split と出典の文書を共有しているため（test split の 187 ファイルのうち
+160 ファイルは train split にも文があります）、別の出典のテキストに対する値は
+下記の <a href="#ほかのテストセット">PUD</a> の値です。</p>
+<h3 id="thaimodel"><a class="header" href="#thaimodel">thai.model</a></h3>
+<ul>
+<li><strong>学習コーパス</strong>: UD Thai-TUD（空白保持 TSV コーパス）</li>
+<li><strong>学習オプション</strong>: <code>--format tsv</code>、タグ特徴量あり、Averaged Perceptron を
+20 エポック学習（dev の単語 F1 は 10、20、30、50、100 エポックで 82.49%、
+82.76%、82.76%、82.62%、82.68%）、AdaBoost のスカラー重みへ畳み込み、
+剪定なし（6,206 特徴量）– 詳しい手順は
+<a href="#学習手順">学習手順</a>を参照</li>
+<li><strong>単語 F1（held-out）</strong>: 83.54%（適合率 82.40%、再現率 84.71%）</li>
+<li><strong>境界 F1（held-out）</strong>: 93.60%</li>
+<li><strong>ファイルサイズ</strong>: 約 178 KB</li>
+</ul>
+<p>このモデルは 16 個のタグ依存特徴量テンプレートを残しています。tag-free の
+モデルは dev split で 81.90%（30 エポック）で、タグありの 82.76% に対して
+標準誤差の 2 倍の損失でした。スループットは 1.22 倍です（1 コアに固定した
+<code>litsea segment</code>、30 エポックのモデルで、毎秒 42.2M 文字に対し 34.6M 文字）。
+日本語・中国語と同様に、品質を既定にしています。
+<a href="#タグなしpointwiseモデル">タグなし（pointwise）モデル</a>
+を参照してください。</p>
+<h3 id="thai_posmodel"><a class="header" href="#thai_posmodel">thai_pos.model</a></h3>
+<ul>
+<li><strong>アルゴリズム</strong>: 二段構成の単語分割＋品詞推定</li>
+<li><strong>stage-2 特徴量セット</strong>: <code>full</code>、20 エポック（dev のタグ付き単語 F1 は、
+いずれも 20 エポックで <code>fast</code> 70.76%、<code>balanced</code> 70.79%、<code>full</code> 71.82%）</li>
+<li><strong>単語 F1（held-out）</strong>: 83.65%</li>
+<li><strong>タグ付き単語 F1（held-out）</strong>: 72.82%</li>
+<li><strong>ファイルサイズ</strong>: 約 2.3 MB</li>
+<li><strong>詳細</strong>: <a href="#thai_posmodel-1">事前学習済みモデル</a>を参照</li>
+</ul>
+<p>正しく分割された単語の約 87% は正しいタグも得ています（72.82 / 83.65）。
+タグ付きのスコアを押し下げているのは分割です。空白は独立したトークンとして
+出力され、<code>X</code> とタグ付けされます。</p>
+<h3 id="ほかのテストセット"><a class="header" href="#ほかのテストセット">ほかのテストセット</a></h3>
+<p>UD Thai-PUD r2.18 の test split（タイ語に翻訳したニュースと Wikipedia の
+テキスト 1,000 文、CC BY-SA 3.0）はリポジトリに含めていません。ゴールド
+ファイルは次のコマンドで作り直せます:</p>
+<pre><code class="language-sh">git clone --depth 1 --branch r2.18 https://github.com/UniversalDependencies/UD_Thai-PUD.git
+bash scripts/corpus_udtreebank.sh -s UD_Thai-PUD/th_pud-ud-test.conllu thai_pud_test.tsv
+bash scripts/corpus_udtreebank.sh -p -s UD_Thai-PUD/th_pud-ud-test.conllu thai_pud_test_pos_spaced.tsv
+</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>モデル</th><th style="text-align: right">単語 F1</th><th style="text-align: right">境界 F1</th><th style="text-align: right">タグ付き単語 F1</th></tr>
+</thead>
+<tbody>
+<tr><td>thai.model</td><td style="text-align: right">75.94%</td><td style="text-align: right">90.13%</td><td style="text-align: right">–</td></tr>
+<tr><td>thai_pos.model</td><td style="text-align: right">76.02%</td><td style="text-align: right">–</td><td style="text-align: right">57.36%</td></tr>
+</tbody>
+</table>
+</div>
+<p>どちらのモデルも、PUD のゴールドスタンダードより多く分割します
+（<code>thai.model</code> の単語適合率 72.81%、再現率 79.36%）。</p>
+<h3 id="intlsegmenter-との比較"><a class="header" href="#intlsegmenter-との比較">Intl.Segmenter との比較</a></h3>
+<p><code>Intl.Segmenter("th", { granularity: "word" })</code> は ICU の辞書でタイ語を分割
+しますが、品詞は付けません。<code>litsea evaluate</code> と同じ規則で採点した結果です
+（Node.js 24.19.0、ICU 78.3）:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>ゴールド</th><th style="text-align: right">Intl.Segmenter の単語 F1</th><th style="text-align: right">thai.model の単語 F1</th></tr>
+</thead>
+<tbody>
+<tr><td>UD Thai-TUD test</td><td style="text-align: right">82.34%</td><td style="text-align: right">83.54%</td></tr>
+<tr><td>UD Thai-PUD test</td><td style="text-align: right">75.87%</td><td style="text-align: right">75.94%</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="現在の限界"><a class="header" href="#現在の限界">現在の限界</a></h3>
+<p>文字タイプ、エポック数、<code>WC</code> の設定をどう変えても、TUD での単語 F1 は約 83% で
+頭打ちになります。特徴量テンプレートは 1 文字と 2 文字の組を読みますが、
+3 文字の組は読みません。タイ語の語（TUD では平均で約 4 文字）には、2 文字の組
+より広い文脈が必要です。文字 trigram を加えた代わりの perceptron は、dev split
+で約 5 ポイント高いスコアでした。trigram の追加はエンジンの変更で、issue #336
+で扱います。それが入った時点で、タイ語のモデルを学習し直します。</p>
+<h2 id="使用例-4"><a class="header" href="#使用例-4">使用例</a></h2>
+<pre><code class="language-sh">echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment -l thai ./models/thai.model
+# วัน นี้ อากาศ ดี มาก   ฉัน จะ ไป เดิน เล่น
+
+echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment --pos -l thai ./models/thai_pos.model
+# วัน/NOUN นี้/DET อากาศ/NOUN ดี/VERB มาก/ADV  /X ฉัน/PRON จะ/AUX ไป/VERB เดิน/VERB เล่น/VERB
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
 <h1 id="新しい言語の追加"><a class="header" href="#新しい言語の追加">新しい言語の追加</a></h1>
-<p>Litseaの多言語フレームワークは、容易に拡張できるよう設計されています。本ガイドでは、新しい言語のサポートを追加する方法を、英語追加（issue #194）を具体例として一貫して用いながら説明します。</p>
+<p>Litseaの多言語フレームワークは、容易に拡張できるよう設計されています。本ガイドでは、新しい言語のサポートを追加する方法を説明します。コード例はタイ語の追加（issue #332）を示し、本文では英語の追加（issue #194）も参照します。</p>
 <h2 id="手順の概要"><a class="header" href="#手順の概要">手順の概要</a></h2>
 <ol>
 <li><code>Language</code> 列挙型にバリアントを追加</li>
@@ -1875,25 +2104,44 @@ Language::Thai =&gt; write!(f, "thai"),
 // In FromStr impl
 "thai" | "th" =&gt; Ok(Language::Thai),
 <span class="boring">}</span></code></pre>
-<p>あわせて <code>language.rs</code> の <code>ParseLanguageError</code> のメッセージも更新してください。このメッセージはサポート言語を列挙しており（<code>Supported: japanese (ja), chinese (zh), korean (ko), english (en)</code>）、ユニットテストで固定されているため、メッセージとテストの両方に新しい言語を含める必要があります。</p>
+<p>あわせて <code>language.rs</code> の <code>ParseLanguageError</code> のメッセージも更新してください。このメッセージはサポート言語を列挙しており（<code>Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th)</code>）、ユニットテストで固定されているため、メッセージとテストの両方に新しい言語を含める必要があります。</p>
 <h2 id="手順3-文字タイプ判定関数を作成"><a class="header" href="#手順3-文字タイプ判定関数を作成">手順3: 文字タイプ判定関数を作成</a></h2>
 <p>新しい言語の文字を<strong>種別 ID</strong>（type id）に分類する関数を定義します。ID は言語の順序付き <code>type_codes()</code> テーブル（手順 4）へのインデックスです: 共通クラスは固定インデックス（“O” = 0、“P” = 1、“A” = 2、“N” = 3）を占め、言語固有クラスは 4 から続きます。分類は文字範囲に対する <code>match</code> 式で直接行います（正規表現は使いません）。<strong>最初にマッチしたアーム</strong>が種別を決定します。</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>fn thai_char_type_id(c: char) -&gt; u8 {
     match c {
-        // タイ文字の子音・順行母音 (U+0E01-U+0E3A)
-        '\u{0E01}'..='\u{0E3A}' =&gt; 4, // "T"
-        // タイ文字の母音・声調記号 (U+0E40-U+0E4E)
-        '\u{0E40}'..='\u{0E4E}' =&gt; 5, // "V"
-        // タイ数字 (U+0E50-U+0E59)
-        '\u{0E50}'..='\u{0E59}' =&gt; DIGIT_TYPE_ID, // "N"
-        // 共通クラス: "P"（句読点）、"A"（ラテン文字）、"N"（数字）
+        '\u{0E01}'..='\u{0E2E}' =&gt; 4,                           // "C"
+        '\u{0E40}'..='\u{0E44}' =&gt; 5,                           // "L"
+        '\u{0E30}' | '\u{0E32}' | '\u{0E33}' | '\u{0E45}' =&gt; 6, // "F"
+        '\u{0E31}' | '\u{0E34}'..='\u{0E3A}' | '\u{0E47}'..='\u{0E4E}' =&gt; 7, // "M"
+        ' ' | '\t' | '\u{00A0}' =&gt; 8,                           // "W"
+        '\u{0E50}'..='\u{0E59}' =&gt; DIGIT_TYPE_ID,               // "N"
+        // Thai signs written apart from a syllable, ASCII punctuation and
+        // General Punctuation (U+2010..U+2027)
+        '\u{0E2F}'
+        | '\u{0E3F}'
+        | '\u{0E46}'
+        | '\u{0E4F}'
+        | '\u{0E5A}'
+        | '\u{0E5B}'
+        | '!'..='/'
+        | ':'..='@'
+        | '['..='`'
+        | '{'..='~'
+        | '\u{2010}'..='\u{2027}' =&gt; PUNCT_TYPE_ID, // "P"
         _ =&gt; punct_latin_digit(c).unwrap_or(OTHER_TYPE_ID),
     }
 }
 <span class="boring">}</span></code></pre>
-<p>英語の <code>english_char_type_id</code> は、同じパターンをラテン文字言語に適用した、リポジトリ内に実在する例です: 「U」（大文字）、「W」（空白）、「Q」（アポストロフィ）を専用クラスとして追加するだけでなく、共通クラス「P」を ASCII 句読点まで<strong>拡張</strong>しています（他の言語では ASCII 句読点は「O」のままです）– 言語の分類関数は、新しいクラスを <code>punct_latin_digit()</code> の後ろに追加するだけでなく、その前段に追加のロジックを自由に重ねることができます。</p>
+<p>タイ語のクラスは、文字が語の中のどこに置かれうるかを表します: 子音（<code>C</code>）、
+前置母音（<code>L</code>。UD Thai-TUD では語末に来ない）、後置母音（<code>F</code>）と結合記号
+（<code>M</code>。語頭に来ない）です。タイ語を追加する前に本ガイドが示していた例は、
+タイ語のクラスが 2 つ（U+0E01–U+0E3A と U+0E40–U+0E4E）で、コードは
+6 個しかなく、下記の最小値より 1 つ少ないものでした。dev split でのスコアは
+0.45 ポイント低くなりました（30 エポック）。比較は
+<a href="#語の中での文字の位置">タイ語</a>を参照してください。</p>
+<p>英語の <code>english_char_type_id</code> は、同じパターンをラテン文字言語に適用した、リポジトリ内のもう 1 つの例です: 「U」（大文字）、「W」（空白）、「Q」（アポストロフィ）を専用クラスとして追加するだけでなく、共通クラス「P」を ASCII 句読点まで<strong>拡張</strong>しています（他の言語では ASCII 句読点は「O」のままです）– 言語の分類関数は、新しいクラスを <code>punct_latin_digit()</code> の後ろに追加するだけでなく、その前段に追加のロジックを自由に重ねることができます。</p>
 <h3 id="文字タイプ設計のヒント"><a class="header" href="#文字タイプ設計のヒント">文字タイプ設計のヒント</a></h3>
 <ul>
 <li>語境界パターンと相関する<strong>言語学的に異なるカテゴリ</strong>を特定する</li>
@@ -1911,7 +2159,7 @@ Language::Thai =&gt; write!(f, "thai"),
 </span>pub(crate) fn type_codes(self) -&gt; &amp;'static [&amp;'static str] {
     match self {
         // ...
-        Language::Thai =&gt; &amp;["O", "P", "A", "N", "T", "V"],    // ← new
+        Language::Thai =&gt; &amp;["O", "P", "A", "N", "C", "L", "F", "M", "W"],    // ← new
     }
 }
 
@@ -1938,23 +2186,32 @@ fn bmp_type_table(language: Language) -&gt; &amp;'static [u8; BMP_LEN] {
 </span>pub(crate) fn templates_for(language: Language) -&gt; &amp;'static [Template] {
     match language {
         Language::Japanese | Language::Chinese =&gt; &amp;TEMPLATES[..],
-        Language::Korean | Language::English =&gt; &amp;TEMPLATES[..BASE_TEMPLATE_COUNT], // 38 個の基本テンプレート
+        Language::Korean | Language::English | Language::Thai =&gt; &amp;TEMPLATES[..BASE_TEMPLATE_COUNT], // 38 個の基本テンプレート
     }
 }
 <span class="boring">}</span></code></pre>
-<p>この match 式は意図的に<strong>ワイルドカードアームを持たない網羅的（exhaustive）な match</strong>にしてあります – <code>Thai</code> を追加してもどちらのアームにも加えなければコンパイルエラーになり、暗黙のデフォルトにはなりません。これは意図的な設計です: 以前のバージョンのこの match には <code>_ =&gt; &amp;TEMPLATES[..BASE_TEMPLATE_COUNT]</code> というフォールバックがあり、新しい言語は誰も意図的に決めないまま 38 テンプレート（WCなし）構成になってしまっていました。WC の判断は明示的に行い、推測ではなく計測で裏付けてください: held-out の dev split で tag-free モデルを WC ありとなしの両方で学習し、単語 F1 を比較します（英語での比較は<a href="#wc特徴量なし-1">英語</a>に記載されており、WC は「役に立たない」どころか実測で「悪化させる」ことが確認されました – WCなし 98.68% に対し WCあり 98.65%）。出発点となるヒューリスティックとして: 対象言語の文字タイプに十分な多様性があり WC 特徴量が有益になりそうであれば含める、韓国語や英語の「SN」/「A」や空白が支配的なような低エントロピーなタイプ体系であれば除外する – ただし、どちらを選ぶ場合も同梱モデルにコミットする前に数値で検証してください。</p>
+<p>この match 式は意図的に<strong>ワイルドカードアームを持たない網羅的（exhaustive）な match</strong>にしてあります – バリアントを追加してもどちらのアームにも加えなければコンパイルエラーになり、暗黙のデフォルトにはなりません。これは意図的な設計です: 以前のバージョンのこの match には <code>_ =&gt; &amp;TEMPLATES[..BASE_TEMPLATE_COUNT]</code> というフォールバックがあり、新しい言語は誰も意図的に決めないまま 38 テンプレート（WCなし）構成になってしまっていました。WC の判断は明示的に行い、推測ではなく計測で裏付けてください: held-out の dev split で tag-free モデルを WC ありとなしの両方で学習し、単語 F1 を比較します（英語での比較は<a href="#wc特徴量なし-1">英語</a>に記載されており、WC は「役に立たない」どころか実測で「悪化させる」ことが確認されました – WCなし 98.68% に対し WCあり 98.65%。タイ語の比較では標準誤差を超える差はありませんでした – WCなし 82.76% に対し WCあり 82.61%。<a href="#wc特徴量なし-2">タイ語</a>を参照）。出発点となるヒューリスティックとして: 対象言語の文字タイプに十分な多様性があり WC 特徴量が有益になりそうであれば含める、韓国語や英語の「SN」/「A」や空白が支配的なような低エントロピーなタイプ体系であれば除外する – ただし、どちらを選ぶ場合も同梱モデルにコミットする前に数値で検証してください。</p>
 <h2 id="手順6-コーパスプロトコルを選択"><a class="header" href="#手順6-コーパスプロトコルを選択">手順6: コーパスプロトコルを選択</a></h2>
 <p>Litseaは2種類のコーパスプロトコルをサポートしており、どちらを選ぶかは対象言語がスペース区切りで表記されるかどうかで決まります:</p>
 <ul>
 <li><strong>スペース区切り</strong>（デフォルト）: 単語を1個のスペースでつなぎ、1行1文とする形式。スペースなしで表記される言語（日本語、中国語）や、スペースが境界シグナルを持たない場合に使用します。</li>
-<li><strong>空白保持 TSV</strong>（<code>--format tsv</code>、issue #152）: トークンをタブで区切り、トークン自体がリテラルなスペース <code>" "</code> になり得る形式で、元の空白がそのまま学習用の一級特徴量として残ります。スペース自体が最も強い境界シグナルとなる言語（韓国語、英語）に使用します。</li>
+<li><strong>空白保持 TSV</strong>（<code>--format tsv</code>、issue #152）: トークンをタブで区切り、トークン自体がリテラルなスペース <code>" "</code> になり得る形式で、元の空白がそのまま学習用の一級特徴量として残ります。スペース自体が最も強い境界シグナルとなる言語（韓国語、英語）と、一部の境界にスペースがあるテキストの言語（タイ語）に使用します。</li>
 </ul>
 <p>対象言語が単語間にスペースを入れて表記される場合（英語のように。韓国語の語節間の慣習とは異なりますが、根底にある理由は同じです）は、空白保持プロトコルを使用します:</p>
 <pre><code class="language-sh">conllu_file=$(bash scripts/download_udtreebank.sh -l en -o /tmp)
 bash scripts/corpus_udtreebank.sh -s "$conllu_file" corpus.tsv
 litsea extract -l english --format tsv --tag-free corpus.tsv features.txt
 </code></pre>
-<p><code>scripts/download_udtreebank.sh</code> が扱えるのは、スクリプトに列挙されたツリーバンク（<code>-l</code> の <code>ja</code>・<code>ko</code>・<code>zh</code>・<code>zh-hans</code>・<code>en</code>）だけで、それ以外のコードは拒否します。新しい言語では、そのツリーバンクの <code>ud_repo</code> と <code>ud_prefix</code> を設定する <code>case</code> アームを追加し、スクリプトの使い方とエラーのメッセージを更新するか、UD ツリーバンクを自分で clone して CoNLL-U ファイルを直接使ってください。スクリプトは、列挙したどのツリーバンクでもリリース r2.18 を clone します。新しいツリーバンクに <code>r2.18</code> のタグがない場合（後のリリースで UD に加わった場合など）は、そのツリーバンクにあるリリースのタグを <code>-r</code> で指定してください。スクリプトが出力するのは train split のパス（<code>&lt;ud_prefix&gt;-train.conllu</code>）です。手順9で使う test split は、同じディレクトリにある <code>&lt;ud_prefix&gt;-test.conllu</code> です。</p>
+<p>言語が<em>単語</em>をスペースで区切るかどうかではなく、実際の入力がどのような形かで
+決めてください。タイ語は単語をスペースで区切りませんが、テキストには句と句、
+文と文の間にスペースがあります: UD Thai-TUD の train split では、語境界の
+11.3% にスペースがあります。空白区切りコーパスで学習したタイ語モデルは
+スペースを一度も目にせず、スペースを含む dev のテキストで単語 F1 が
+6.5 ポイント低くなりました。勝ったのはスペースをすべて除いた入力だけで、
+それはタイ語のテキストの実際の形ではありません（<a href="#空白保持学習space-preserving-training-2">タイ語</a>を参照）。
+選ぶ前に、ツリーバンクの語境界のうちスペースのあるもの（<code>SpaceAfter=No</code> が
+ないもの）を数えてください。</p>
+<p><code>scripts/download_udtreebank.sh</code> が扱えるのは、スクリプトに列挙されたツリーバンク（<code>-l</code> の <code>ja</code>・<code>ko</code>・<code>zh</code>・<code>zh-hans</code>・<code>en</code>・<code>th</code>）だけで、それ以外のコードは拒否します。新しい言語では、そのツリーバンクの <code>ud_repo</code> と <code>ud_prefix</code> を設定する <code>case</code> アームを追加し、スクリプトの使い方とエラーのメッセージを更新するか、UD ツリーバンクを自分で clone して CoNLL-U ファイルを直接使ってください。スクリプトは、列挙したどのツリーバンクでもリリース r2.18 を clone します。新しいツリーバンクに <code>r2.18</code> のタグがない場合（後のリリースで UD に加わった場合など）は、そのツリーバンクにあるリリースのタグを <code>-r</code> で指定してください。スクリプトが出力するのは train split のパス（<code>&lt;ud_prefix&gt;-train.conllu</code>）です。手順9で使う test split は、同じディレクトリにある <code>&lt;ud_prefix&gt;-test.conllu</code> です。</p>
 <p><strong>元のツリーバンクに複数語トークン（短縮形、接語）が含まれる場合は、コーパスを信頼する前に <code>corpus_udtreebank.sh -s</code> がそれらを正しく扱えているか確認してください。</strong> UD CoNLL-U では、英語の <code>don't</code> のような短縮形を、間にスペースを持たない2つの単語行（<code>do</code>、<code>n't</code>）をカバーする<em>範囲</em>行（例: <code>3-4  don't</code>）として表現します。<code>corpus_udtreebank.sh -s</code> は範囲行を特別扱いします: それ自体としてはトークンを出力せず、範囲を構成する単語間へのスペース挿入を抑制し、範囲自身の <code>SpaceAfter</code> アノテーションは最後の構成単語の後にのみ適用します。新しいツリーバンクについて確認すべき不変条件は次のとおりです: <strong>範囲を構成する単語形を連結すると、範囲自身の表層形が再現されなければならない。</strong> これは UD English-EWT のすべての複数語トークンで成立していました（学習前にコーパス全体を比較するスクリプトで検証済み）。対象のツリーバンクで成立しない場合、安全なフォールバックは、構成単語を展開する代わりに範囲自身の表層形を単一トークンとして出力することです。もう1つの独立したチェックとして、各文の TSV トークン（スペーストークンを含む）を連結して文を再構成し、その結果を CoNLL-U ファイルのその文に対応する <code># text =</code> メタデータ行と diff してください – これにより、構成単語の連結チェックだけでは見逃すスペースのバグを検出できます。<code>corpus_udtreebank.sh</code> 自体を変更した場合は、既存の空白保持ゴールドファイル（例: <code>resources/eval/korean_gsd_test.tsv</code>）も再生成し、コミット済みのバージョンと diff してください – 変更が加法的であれば、バイト単位で同一になるはずです。</p>
 <h2 id="手順7-同梱分割モデルを学習"><a class="header" href="#手順7-同梱分割モデルを学習">手順7: 同梱分割モデルを学習</a></h2>
 <p>同梱の分割モデルは、プレーンな <code>litsea train -t/-i</code>（AdaBoost ブースティング）では学習して<strong>いません</strong>。2クラスの Averaged Perceptron として学習し、無損失で AdaBoost モデル形式へ畳み込んでいます – 導出の全体と正確な5ステップの手順（抽出 → 境界ラベル <code>1</code>/<code>-1</code> を <code>B</code>/<code>O</code> にリマップ → <code>train --perceptron</code> → <code>scripts/collapse_binary_perceptron.py</code> → 任意で剪定）は<a href="#学習手順">事前学習済みモデル: 学習手順</a>を参照してください。空白保持プロトコルの言語の場合:</p>
@@ -1970,7 +2227,7 @@ scripts/collapse_binary_perceptron.py perceptron.model models/english.model
 litsea extract --pos --format tsv -l english --stage2-features full pos_corpus.tsv pos_features
 litsea train --pos --num-epochs 50 pos_features models/english_pos.model
 </code></pre>
-<p>上記のエポックスイープと同様に、dev split で <code>--stage2-features</code>（<code>fast</code>/<code>balanced</code>/<code>full</code>）をスイープしてください。同梱の 4 つの品詞モデルは、<code>fast</code>（日本語）、<code>balanced</code>（中国語）、<code>full</code>（韓国語と英語）を選んでいます（<a href="#stage-2-特徴量セットの選び方">stage-2 特徴量セットの選び方</a>を参照）。</p>
+<p>上記のエポックスイープと同様に、dev split で <code>--stage2-features</code>（<code>fast</code>/<code>balanced</code>/<code>full</code>）をスイープしてください。同梱の 5 つの品詞モデルは、<code>fast</code>（日本語）、<code>balanced</code>（中国語）、<code>full</code>（韓国語・英語・タイ語）を選んでいます（<a href="#stage-2-特徴量セットの選び方">stage-2 特徴量セットの選び方</a>を参照）。</p>
 <p><strong>スペース区切りの言語では、二段構成モデルも空白保持コーパスで学習してください</strong>（issue #198）。上のコマンドのとおり、コーパスは <code>corpus_udtreebank.sh -p -s</code> で生成し、<code>--pos --format tsv</code> で抽出します。</p>
 <p>これは見た目以上に大きな影響があります。空白なしで連結したコーパスで学習すると、単語 F1 は韓国語で約 5.9 ポイント、英語で約 20.8 ポイント低下します。学習と推論の不一致が同時に 2 つ生じるためです: stage-1 はほとんどの語境界を示すスペースを一度も目にせず、stage-2 のコンテキスト特徴量（<code>L*</code>/<code>R*</code>/<code>cl*</code>/<code>cr*</code>）は学習時と推論時とで異なる隣接要素を見ることになります。空白トークンには stage-2 の学習行が与えられません（スペース付きコーパスでは行の約 43% を占め、退化した 1 クラスの学習になってしまうため）が、語彙表エントリは与えられます。これにより候補が1つだけになり、packed モデルの固定タグのパスを通じて決定的にタグ付けされます – トークンの約 43% で分類器をスキップできるため、スループット面でも有利です。</p>
 <p>スペースを使わずに表記される言語（日本語、中国語）では、素の <code>-p</code> コーパスを使い、<code>--format tsv</code> を付けないでください: 保持すべき空白がなく、スペース区切りの形式がすでに実際の入力と一致しています。</p>
@@ -1990,10 +2247,11 @@ litsea evaluate -l english --pos --format tsv models/english_pos.model resources
 <p><strong>コードテスト:</strong></p>
 <ul>
 <li><code>litsea/src/language.rs</code>: <code>ALL_LANGUAGES</code>（配列サイズを増やす）、<code>test_language_from_str</code>、<code>test_parse_language_error_message</code>（新しい完全なエラー文字列）、<code>test_language_display</code>、および全ての種別コードと共通クラス・「O」のケースをいくつかカバーする新しい <code>test_&lt;language&gt;_char_types</code></li>
-<li><code>litsea/src/packed_model.rs</code>: <code>test_templates_for_language_gating</code>（新しい言語のテンプレート数をアサート）、および <code>test_pack_parse_roundtrip_unique_and_injective</code> と <code>test_dense_index_consistent_with_key_decode</code> にあるハードコードされた2つの言語列挙配列</li>
+<li><code>litsea/src/packed_model.rs</code>: <code>test_templates_for_language_gating</code>（新しい言語のテンプレート数をアサート）、およびテストモジュールの <code>ALL_LANGUAGES</code>（配列サイズを増やす。<code>test_pack_parse_roundtrip_unique_and_injective</code>・<code>test_dense_index_consistent_with_key_decode</code>・テンプレートのゲーティングのテストがこれをループする）</li>
 <li><code>litsea/src/segmenter.rs</code>: 新しい <code>test_char_type_&lt;language&gt;</code>（既存の言語ごとのテストを踏襲）</li>
 <li><code>litsea/src/word_features.rs</code>: ラウンドトリップのサンプルリストにケースを追加（低コストで、型コードのエンコーディングのバグを早期に検出できる）</li>
 <li><code>litsea-cli/src/main.rs</code>: <code>--language</code> のヘルプ文字列3箇所</li>
+<li><code>scripts/download_udtreebank.sh</code>（手順6）と <code>.github/workflows/release.yml</code>（<code>files:</code> の一覧が、リリースに添付するすべてのモデルを列挙している）</li>
 </ul>
 <p><strong>バインディング</strong>（各バインディングがサポート言語の一覧を持っています）:</p>
 <ul>
@@ -2005,8 +2263,11 @@ litsea evaluate -l english --pos --format tsv models/english_pos.model resources
 <p><strong>モデルに依存するテスト（先に学習済みモデルが必要）:</strong></p>
 <ul>
 <li><code>litsea/tests/golden.rs</code>: 新しい <code>golden_segment_&lt;language&gt;</code>（POS モデルも学習した場合は <code>golden_segment_with_pos_&lt;language&gt;_two_stage</code> も）。<strong>理想化した出力ではなく、モデルの実際の出力を固定してください</strong> – まず実際の出力を <code>println!</code> で出力するテストを書き、その出力をアサーションにコピーしてから、デバッグ出力を削除します。直後に<strong>サボタージュ検証</strong>を行ってください: 期待値の1つを一時的に間違った値に変更し、テストが RED になることを確認してから、正しい値に戻します。作成時に一度も失敗しなかった golden テストは、何かを守っていることを証明していません</li>
-<li><code>litsea/src/segmenter.rs</code>: packed スコアラーと文字列キーの参照実装を比較する差分テスト（<code>test_segment_differential_&lt;language&gt;_model</code>）、およびモデルが tag-free の場合は <code>segment_into</code> のタイリング/パリティのケース</li>
-<li><code>litsea/benches/bench.rs</code>: 5つの言語ごとのリストすべてに新しい言語を追加します: <code>bench_segment_short</code> の <code>cases</code> と <code>inputs</code>（<code>inputs</code> のエントリがない <code>cases</code> のエントリは <code>unwrap()</code> で panic します）、<code>bench_external_corpus</code> の <code>segment_cases</code> と <code>two_stage_cases</code>、<code>bench_segment_into</code> の <code>cases</code> です。これには <code>resources/</code> 配下にコーパスファイル（既存の言語ごとのコーパスと同程度のサイズのパブリックドメインのテキスト）が必要です</li>
+<li><code>litsea/src/segmenter.rs</code>: packed スコアラーと文字列キーの参照実装を比較する差分テスト（<code>test_segment_differential_&lt;language&gt;_model</code>）、<code>test_segment_into_tiles_and_matches_segment</code> のケース、POS モデルがある場合は <code>test_segment_with_pos_into_ranges_are_segment_into</code> のケース</li>
+<li><code>litsea/src/packed_two_stage.rs</code>: POS モデルがある場合は <code>test_tag_differential_bundled_models</code> のケース</li>
+<li><code>litsea-binding-core/src/segmenter.rs</code>: <code>segmentation_cases</code> のケース（<code>test_segment_matches_litsea_for_every_language</code> と <code>test_segment_tokens_offsets_slice_the_input</code> が読む）、POS モデルがある場合は <code>test_pos_offsets_slice_the_input</code> のケース</li>
+<li>バインディングのテストスイートの分割と POS のケース（<code>litsea-python/tests/test_segmenter.py</code>、<code>litsea-nodejs/tests/test-segmenter.mjs</code>、<code>litsea-ruby/test/test_segmenter.rb</code>、<code>litsea-php/tests/SegmenterTest.php</code>）。WASM では、<code>litsea-wasm/tests/web.rs</code> の <code>include_bytes!</code> と <code>model_bytes</code> のアーム、<code>litsea-wasm/tests/generate_fixtures.sh</code> の行、そのスクリプトで再生成した <code>litsea-wasm/tests/fixtures.tsv</code></li>
+<li><code>litsea/benches/bench.rs</code>: 6つの言語ごとのリストすべてに新しい言語を追加します: <code>bench_segment_short</code> の <code>cases</code> と <code>inputs</code>（<code>inputs</code> のエントリがない <code>cases</code> のエントリは <code>unwrap()</code> で panic します）、<code>bench_external_corpus</code> の <code>segment_cases</code> と <code>two_stage_cases</code>、<code>bench_segment_into</code> の <code>cases</code> と <code>two_stage_cases</code> です。これには <code>resources/</code> 配下にコーパスファイル（既存の言語ごとのコーパスと同程度のサイズのパブリックドメインのテキスト）が必要です</li>
 <li><code>litsea-cli/tests/cli.rs</code>: CLI の出力をエンドツーエンドで固定する分割のスモークテストを最低1つ</li>
 </ul>
 <p><strong>検証コマンド</strong>（言語の対応が完了したとみなす前に、すべて実行してください）:</p>
@@ -2262,7 +2523,7 @@ pub fn add_corpus_tsv_with_writer&lt;F&gt;(&amp;self, corpus: &amp;str, writer: 
 where
     F: FnMut(HashSet&lt;String&gt;, i8),
 <span class="boring">}</span></code></pre>
-<p><code>add_corpus</code> / <code>add_corpus_with_writer</code> のタブ区切りバリアントです。トークンはタブ文字で区切られ、トークンとして空白文字そのもの（<code>" "</code>）を含められます。これにより学習テキスト内に元の文の空白が保持され、モデルは空白文字を境界のコンテキストとして学習できます（韓国語モデルおよび英語モデルで使用。issue #152）。<code>add_corpus</code> / <code>add_corpus_with_writer</code> と同じく、先頭の文字位置は除きます。</p>
+<p><code>add_corpus</code> / <code>add_corpus_with_writer</code> のタブ区切りバリアントです。トークンはタブ文字で区切られ、トークンとして空白文字そのもの（<code>" "</code>）を含められます。これにより学習テキスト内に元の文の空白が保持され、モデルは空白文字を境界のコンテキストとして学習できます（韓国語・英語・タイ語のモデルで使用。issue #152）。<code>add_corpus</code> / <code>add_corpus_with_writer</code> と同じく、先頭の文字位置は除きます。</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>let mut segmenter = Segmenter::new(Language::Korean);
@@ -2277,7 +2538,7 @@ pub fn learner_mut(&amp;mut self) -&gt; &amp;mut AdaBoost
 <span class="boring">}</span></code></pre>
 <p>Segmenter の言語と内部の学習器（二段構成の Segmenter では stage-1 境界分類器）へのアクセスを提供します。</p>
 <blockquote>
-<p>文字位置ごとの特徴量抽出（韓国語/英語では38個、日本語・中国語では42個の特徴量）は内部実装の詳細です。以前の <code>get_attributes</code> メソッドは非公開になりました。</p>
+<p>文字位置ごとの特徴量抽出（韓国語/英語/タイ語では38個、日本語・中国語では42個の特徴量）は内部実装の詳細です。以前の <code>get_attributes</code> メソッドは非公開になりました。</p>
 </blockquote>
 <h2 id="pos-mode-api"><a class="header" href="#pos-mode-api">POS-Mode API</a></h2>
 <p>Segmenter は、二段構成モデル（issue #147）を使った <strong>単語分割と品詞タグ付け</strong> もサポートしています。</p>
@@ -2381,7 +2642,7 @@ impl UserDictionary {
     pub fn gate(&amp;self) -&gt; Option&lt;f64&gt;
 }
 <span class="boring">}</span></code></pre>
-<p>語は Unicode スカラー値をキーとする trie に格納され、与えられたまま照合されます — 大文字小文字の同一視や、全角半角・Unicode の正規化は行いません。語に空白を含めることもできます。モデルが空白をトークンとして出力する言語（韓国語・英語）では、そのような語は空白を含む 1 トークンになります。1 文字の語には結合すべき内側がないため、<code>add</code> は格納せずに <code>false</code> を返し、<code>add_with_pos</code> はタグだけのエントリとして格納します（<a href="#1-文字のエントリ">1 文字のエントリ</a>を参照）。どちらも、登録済みの語に対しては <code>false</code> を返します。<code>len</code> と <code>contains</code> は 1 文字のエントリも数えます。この型は <code>litsea::UserDictionary</code> として再エクスポートされています。</p>
+<p>語は Unicode スカラー値をキーとする trie に格納され、与えられたまま照合されます — 大文字小文字の同一視や、全角半角・Unicode の正規化は行いません。語に空白を含めることもできます。モデルが空白をトークンとして出力する言語（韓国語・英語・タイ語）では、そのような語は空白を含む 1 トークンになります。1 文字の語には結合すべき内側がないため、<code>add</code> は格納せずに <code>false</code> を返し、<code>add_with_pos</code> はタグだけのエントリとして格納します（<a href="#1-文字のエントリ">1 文字のエントリ</a>を参照）。どちらも、登録済みの語に対しては <code>false</code> を返します。<code>len</code> と <code>contains</code> は 1 文字のエントリも数えます。この型は <code>litsea::UserDictionary</code> として再エクスポートされています。</p>
 <h3 id="意味論"><a class="header" href="#意味論">意味論</a></h3>
 <ul>
 <li>登録語の出現箇所は厳密に 1 トークンとして出力されます。先頭文字の前と末尾文字の後に境界を強制し、内側には境界を置きません。</li>
@@ -2546,7 +2807,7 @@ extractor.extract(
     features_path: &amp;Path,
 ) -&gt; litsea::Result&lt;()&gt;
 <span class="boring">}</span></code></pre>
-<p>タブ区切りのコーパスファイル（トークンをタブで区切り、1行1文。トークンとして空白文字そのもの（<code>" "</code>）を含められます）を読み込み、抽出した特徴量を書き込みます。保持された空白により、モデルは空白文字を境界のコンテキストとして学習できます — 韓国語モデルおよび英語モデルの学習に使用されています（issue #152）。出力形式は <code>extract</code> と同一です。</p>
+<p>タブ区切りのコーパスファイル（トークンをタブで区切り、1行1文。トークンとして空白文字そのもの（<code>" "</code>）を含められます）を読み込み、抽出した特徴量を書き込みます。保持された空白により、モデルは空白文字を境界のコンテキストとして学習できます — 韓国語・英語・タイ語のモデルの学習に使用されています（issue #152）。出力形式は <code>extract</code> と同一です。</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>use std::path::Path;
@@ -2618,7 +2879,7 @@ extractor.extract_two_stage(
     feature_set: TwoStageFeatureSet,
 ) -&gt; litsea::Result&lt;()&gt;
 <span class="boring">}</span></code></pre>
-<p><code>extract_two_stage</code> のタブ区切り版です（issue #198）。<code>extract_tsv</code> と <code>extract</code> の関係と同じです。<code>word/POS</code> のトークンをタブで区切り、トークンとして空白文字そのもの（<code>" "</code>）を含められます。空白のトークンには <code>/POS</code> サフィックスがありません。書き出すのは <code>output_prefix</code> からの同じ 3 つのファイルです。空白のトークンには stage-2 の行を書き出しませんが、語彙表には登録し、文字オフセットも進めます。そのため、隣の単語の文脈特徴量に空白が含まれます。韓国語や英語のようなスペース区切りで書かれる言語のための形式で、CLI の <code>extract --pos --format tsv</code> の実体です。</p>
+<p><code>extract_two_stage</code> のタブ区切り版です（issue #198）。<code>extract_tsv</code> と <code>extract</code> の関係と同じです。<code>word/POS</code> のトークンをタブで区切り、トークンとして空白文字そのもの（<code>" "</code>）を含められます。空白のトークンには <code>/POS</code> サフィックスがありません。書き出すのは <code>output_prefix</code> からの同じ 3 つのファイルです。空白のトークンには stage-2 の行を書き出しませんが、語彙表には登録し、文字オフセットも進めます。そのため、隣の単語の文脈特徴量に空白が含まれます。韓国語・英語・タイ語のような、テキストに空白を含む言語のための形式で、CLI の <code>extract --pos --format tsv</code> の実体です。</p>
 <h2 id="in-memory-での抽出"><a class="header" href="#in-memory-での抽出">in-memory での抽出</a></h2>
 <p><code>extract*</code> の各メソッドには <code>*_to_writer</code> の対応版があり、コーパスを文字列で受け取り、特徴量行を任意の <code>Write</code> へ書き出します。ファイルシステムのない環境（WebAssembly）や、コーパスが既にメモリ上にある場合のためのものです。出力はパス版とバイト単位で一致し、文字列の先頭のバイトオーダーマークも同じく無視します。</p>
 <div class="table-wrapper">
@@ -3420,13 +3681,14 @@ pub enum Language {
     Chinese,
     Korean,
     English,
+    Thai,
 }
 <span class="boring">}</span></code></pre>
 <p>この列挙型に <code>#[non_exhaustive]</code> が付いているのは、新しい言語が破壊的変更なしに追加されることを想定しているためです。したがって、外部クレートで <code>Language</code> に対する <code>match</code> 式を書く場合はワイルドカードアーム（<code>_ =&gt; ...</code>）が必要です。</p>
 <h3 id="トレイト"><a class="header" href="#トレイト">トレイト</a></h3>
 <ul>
 <li><code>Default</code> – <code>Language::Japanese</code> を返す</li>
-<li><code>Display</code> – 小文字の名前を返す（<code>"japanese"</code>、<code>"chinese"</code>、<code>"korean"</code>、<code>"english"</code>）</li>
+<li><code>Display</code> – 小文字の名前を返す（<code>"japanese"</code>、<code>"chinese"</code>、<code>"korean"</code>、<code>"english"</code>、<code>"thai"</code>）</li>
 <li><code>FromStr</code> – 完全名または ISO 639-1 コードから解析（大文字・小文字を区別しない）</li>
 </ul>
 <h3 id="パース"><a class="header" href="#パース">パース</a></h3>
@@ -3439,12 +3701,14 @@ let ja: Language = "japanese".parse().unwrap();
 let zh: Language = "chinese".parse().unwrap();
 let ko: Language = "korean".parse().unwrap();
 let en: Language = "english".parse().unwrap();
+let th: Language = "thai".parse().unwrap();
 
 // ISO 639-1 codes
 let ja: Language = "ja".parse().unwrap();
 let zh: Language = "zh".parse().unwrap();
 let ko: Language = "ko".parse().unwrap();
 let en: Language = "en".parse().unwrap();
+let th: Language = "th".parse().unwrap();
 
 // Case-insensitive
 let ko: Language = "KOREAN".parse().unwrap();
@@ -3468,7 +3732,7 @@ assert_eq!(lang.char_type('あ'), "I");
 assert_eq!(lang.char_type('漢'), "H");
 assert_eq!(lang.char_type('@'), "O");
 <span class="boring">}</span></code></pre>
-<p>内部的には、<code>char_type</code> は言語ごとの非公開関数（<code>japanese_char_type_id</code>、<code>chinese_char_type_id</code>、<code>korean_char_type_id</code>、<code>english_char_type_id</code>）が返す数値の type id に対するテーブル参照になっており、文字列コードと数値 id が食い違うことはありません。全言語に共通のクラス – <code>"P"</code>（句読点）、<code>"A"</code>（ラテン文字）、<code>"N"</code>（数字） – は、言語固有のクラスの後にチェックされる共通ヘルパーで処理されます（英語では <code>"P"</code> を ASCII の句読点全般まで広げています。詳細は<a href="#英語">英語</a>を参照）。</p>
+<p>内部的には、<code>char_type</code> は言語ごとの非公開関数（<code>japanese_char_type_id</code>、<code>chinese_char_type_id</code>、<code>korean_char_type_id</code>、<code>english_char_type_id</code>、<code>thai_char_type_id</code>）が返す数値の type id に対するテーブル参照になっており、文字列コードと数値 id が食い違うことはありません。全言語に共通のクラス – <code>"P"</code>（句読点）、<code>"A"</code>（ラテン文字）、<code>"N"</code>（数字） – は、言語固有のクラスの後にチェックされる共通ヘルパーで処理されます（英語とタイ語では <code>"P"</code> を ASCII の句読点全般まで広げ、タイ語では <code>"N"</code> をタイ数字まで広げています。詳細は<a href="#英語">英語</a>と<a href="#タイ語">タイ語</a>を参照）。</p>
 <h2 id="parselanguageerror"><a class="header" href="#parselanguageerror">ParseLanguageError</a></h2>
 <p>文字列からの <code>Language</code> のパースに失敗すると <code>ParseLanguageError</code> が返されます。この型はクレートルートから再エクスポートされています（<code>litsea::ParseLanguageError</code>）:</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
@@ -3480,7 +3744,7 @@ assert_eq!(err.input(), "french");
 <span class="boring">}</span></code></pre>
 <ul>
 <li><code>input()</code> – パースに失敗した文字列を返す</li>
-<li>エラーメッセージにはサポートされている言語が列挙されます: <code>Unsupported language: 'french'. Supported: japanese (ja), chinese (zh), korean (ko), english (en)</code></li>
+<li>エラーメッセージにはサポートされている言語が列挙されます: <code>Unsupported language: 'french'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th)</code></li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="評価-2"><a class="header" href="#評価-2">評価</a></h1>
@@ -3515,7 +3779,7 @@ pub struct PosMetrics {
 <span class="boring">}</span></code></pre>
 <p>いずれの型もクレートルートで再エクスポートされています。トークンは、
 ゴールドトークンを連結した文字列上の文字オフセットスパンの完全一致で
-対応付けます。空白のみのトークンはスコア計算から除外されます（韓国語/英語の
+対応付けます。空白のみのトークンはスコア計算から除外されます（韓国語/英語/タイ語の
 空白保持プロトコル。空白を使わずに表記される言語では no-op です）。
 単語のメトリクスはスパンの完全一致を数えます。境界のメトリクスは、文頭
 （オフセット 0）を除く各トークンの開始オフセットをスコアリングします。
@@ -3560,7 +3824,7 @@ pub fn parse_gold_pos_line(line: &amp;str, tsv: bool) -&gt; Vec&lt;(String, Upos
 タグでは判定しません。これはスペース区切りで書かれる言語の二段構成 POS モデルの
 ゴールド形式で、これらのモデルは issue #198 以降、この同じ空白保持コーパスで
 学習もされています。</p>
-<h2 id="使用例-4"><a class="header" href="#使用例-4">使用例</a></h2>
+<h2 id="使用例-5"><a class="header" href="#使用例-5">使用例</a></h2>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>use litsea::adaboost::AdaBoost;
@@ -3833,7 +4097,7 @@ rustdoc に記載の数値は、同梱モデルとは異なるエポック数で
 <tr><th>Option</th><th>Default</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>-l</code>, <code>--language &lt;LANGUAGE&gt;</code></td><td><code>japanese</code></td><td>文字タイプ分類に使用する言語。指定可能な値: <code>japanese</code> / <code>ja</code>, <code>chinese</code> / <code>zh</code>, <code>korean</code> / <code>ko</code>, <code>english</code> / <code>en</code></td></tr>
+<tr><td><code>-l</code>, <code>--language &lt;LANGUAGE&gt;</code></td><td><code>japanese</code></td><td>文字タイプ分類に使用する言語。指定可能な値: <code>japanese</code> / <code>ja</code>, <code>chinese</code> / <code>zh</code>, <code>korean</code> / <code>ko</code>, <code>english</code> / <code>en</code>, <code>thai</code> / <code>th</code></td></tr>
 <tr><td><code>--format &lt;FORMAT&gt;</code></td><td><code>space</code></td><td>コーパスの形式: <code>space</code>（スペース区切りの単語）または <code>tsv</code>（タブ区切りのトークン。トークンは空白文字そのものでもよく、元の空白を保持できます）。<code>--pos</code> と併用でき（issue #198）、空白保持の <code>word/POS</code> コーパスから二段構成の特徴量を抽出できます</td></tr>
 <tr><td><code>--pos</code></td><td>off</td><td><a href="#二段構成モデル形式litsea-two-stage-v1">二段構成</a>の学習用特徴量を抽出します。入力には品詞付きコーパスが必要です</td></tr>
 <tr><td><code>--stage2-features &lt;SET&gt;</code></td><td><code>fast</code></td><td><code>--pos</code> 用の stage-2 単語特徴セット: <code>full</code>（品質最優先）、<code>balanced</code>、<code>fast</code>（速度最優先）</td></tr>
@@ -3848,9 +4112,10 @@ Rust で 実装 さ れ た コンパクト な 単語 分割 ソフトウェア
 </code></pre>
 <p>以下の TSV 形式や品詞付きの形式も含め、どのコーパス形式でも、ファイル先頭のバイトオーダーマーク（BOM）は無視します（issue #281）。</p>
 <h3 id="tsv-コーパス形式--format-tsv"><a class="header" href="#tsv-コーパス形式--format-tsv">TSV コーパス形式（<code>--format tsv</code>）</a></h3>
-<p><code>--format tsv</code> を指定すると、トークンはタブ文字で区切られ、トークンとして空白文字そのもの（<code>" "</code>）を含められます。これにより学習テキスト内に元の文の空白が保持されます。空白がほとんどの語境界を示す韓国語や英語のような言語では、これが不可欠です（<a href="#韓国語">韓国語</a>および<a href="#英語">英語</a>を参照）。このようなコーパスは UD Treebank から <code>corpus_udtreebank.sh -s</code> で生成できます:</p>
+<p><code>--format tsv</code> を指定すると、トークンはタブ文字で区切られ、トークンとして空白文字そのもの（<code>" "</code>）を含められます。これにより学習テキスト内に元の文の空白が保持されます。空白がほとんどの語境界を示す韓国語や英語のような言語と、句と句の間に空白があるタイ語では、これが不可欠です（<a href="#韓国語">韓国語</a>、<a href="#英語">英語</a>、<a href="#タイ語">タイ語</a>を参照）。このようなコーパスは UD Treebank から <code>corpus_udtreebank.sh -s</code> で生成できます:</p>
 <pre><code class="language-sh">litsea extract -l korean --format tsv ./ko_corpus.tsv ./ko_features.txt
 litsea extract -l english --format tsv --tag-free ./en_corpus.tsv ./en_features.txt
+litsea extract -l thai --format tsv ./th_corpus.tsv ./th_features.txt
 </code></pre>
 <h2 id="出力形式"><a class="header" href="#出力形式">出力形式</a></h2>
 <p>特徴量ファイルには、文字位置ごとに1行が含まれます。コーパス行 <code>これ は テスト です 。</code> に対する最初の2行は次のとおりです。</p>
@@ -3862,7 +4127,7 @@ litsea extract -l english --format tsv --tag-free ./en_corpus.tsv ./en_features.
 <li><code>-1</code> = 非境界</li>
 <li>特徴量はアルファベット順にソートされてタブ区切りで書き出されます。そのため各行はテンプレート定義順ではなく <code>BC1:</code> 特徴量から始まります</li>
 </ul>
-<h2 id="使用例-5"><a class="header" href="#使用例-5">使用例</a></h2>
+<h2 id="使用例-6"><a class="header" href="#使用例-6">使用例</a></h2>
 <pre><code class="language-sh"># Japanese
 litsea extract -l japanese ./corpus.txt ./features.txt
 
@@ -3874,6 +4139,9 @@ litsea extract -l ko ./corpus_ko.txt ./features_ko.txt
 
 # English
 litsea extract -l en ./corpus_en.txt ./features_en.txt
+
+# Thai
+litsea extract -l th ./corpus_th.txt ./features_th.txt
 </code></pre>
 <p>成功時のstderr出力:</p>
 <pre><code class="language-text">Feature extraction completed successfully.
@@ -3913,7 +4181,7 @@ litsea extract -l en ./corpus_en.txt ./features_en.txt
 <pre><code class="language-sh">bash scripts/corpus_udtreebank.sh -p -s "$conllu_file" ./pos_corpus.tsv
 litsea extract --pos --format tsv -l english --stage2-features full ./pos_corpus.tsv ./pos_features
 </code></pre>
-<p>同梱の <code>korean_pos.model</code> と <code>english_pos.model</code> はこの方法で学習しています。
+<p>同梱の <code>korean_pos.model</code>、<code>english_pos.model</code>、<code>thai_pos.model</code> はこの方法で学習しています。
 代わりに空白なしのコーパスで学習すると、held-out の単語 F1 は韓国語で約 5.9
 ポイント、英語で約 20.8 ポイント低下します。stage-1 がほとんどの語境界を示す
 スペースを一度も目にせず、stage-2 のコンテキスト特徴量も推論時とは異なる隣接
@@ -3979,12 +4247,12 @@ litsea extract --pos --format tsv -l english --stage2-features full ./pos_corpus
 <li><strong>2回目のCtrl+C</strong>: 保存せずに即座に終了する</li>
 </ul>
 <p>これにより、長時間の学習セッションを進捗を失うことなく停止できます。</p>
-<h2 id="使用例-6"><a class="header" href="#使用例-6">使用例</a></h2>
+<h2 id="使用例-7"><a class="header" href="#使用例-7">使用例</a></h2>
 <p>基本的な学習:</p>
 <pre><code class="language-sh">litsea train -t 0.0001 -i 20000 ./features.txt ./models/my_model.model
 </code></pre>
 <p>これは通常の AdaBoost 学習の一般的な例です。同梱の <code>japanese.model</code>、
-<code>chinese.model</code>、<code>korean.model</code>、<code>english.model</code> は別の手順を使っています –
+<code>chinese.model</code>、<code>korean.model</code>、<code>english.model</code>、<code>thai.model</code> は別の手順を使っています –
 <a href="#学習手順">学習手順</a>を参照してください。</p>
 <p>高精度な学習（低い閾値、多い反復回数）:</p>
 <pre><code class="language-sh">litsea train -t 0.001 -i 5000 ./features.txt ./model.model
@@ -4104,7 +4372,7 @@ litsea train --pos --num-epochs 50 ./pos_features ./models/japanese_pos.model
 <tr><th>Option</th><th>Default</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>-l</code>, <code>--language &lt;LANGUAGE&gt;</code></td><td><code>japanese</code></td><td>文字タイプ分類に使用する言語。指定可能な値: <code>japanese</code> / <code>ja</code>, <code>chinese</code> / <code>zh</code>, <code>korean</code> / <code>ko</code>, <code>english</code> / <code>en</code></td></tr>
+<tr><td><code>-l</code>, <code>--language &lt;LANGUAGE&gt;</code></td><td><code>japanese</code></td><td>文字タイプ分類に使用する言語。指定可能な値: <code>japanese</code> / <code>ja</code>, <code>chinese</code> / <code>zh</code>, <code>korean</code> / <code>ko</code>, <code>english</code> / <code>en</code>, <code>thai</code> / <code>th</code></td></tr>
 <tr><td><code>--pos</code></td><td>off</td><td>品詞推定付き分割を有効にします。<a href="#二段構成モデル形式litsea-two-stage-v1">二段構成</a>モデル（<code>train --pos</code>）が必要です</td></tr>
 <tr><td><code>--threads &lt;N&gt;</code></td><td><code>1</code></td><td>バッチ分割のワーカースレッド数（issue #185）。既定値では従来どおりのシングルスレッド動作。<code>N &gt; 1</code> では入力行を並列に分割しつつ<strong>入力順で</strong>出力するため、出力はどちらでもバイト単位で同一です（<code>--pos</code> の有無を問わず使用可）。大きな入力の実時間はコア数に応じて短縮されますが、1 行あたりのレイテンシは変わりません。<code>N</code> は 1 から 65535 までで、<code>--threads 0</code> はエラーになります</td></tr>
 <tr><td><code>--user-words &lt;FILE&gt;</code></td><td>なし</td><td>ユーザー辞書（issue #263、#264、#276）。1 行 1 語の UTF-8 ファイルで、語の後ろに TAB と UPOS タグを続けることもできます。登録語の出現箇所はすべて 1 トークンとして出力されます — 両端に境界を置き、内側には置きません。重なった出現箇所は leftmost-longest で解決します。<code>--pos</code> では、タグ付きの語のトークンに登録されたタグを付けます。タグ付きの 1 文字の語は境界を変えず、その 1 文字ちょうどのトークンのタグだけを置き換えます。タグのない 1 文字の語と空行は無視されます</td></tr>
@@ -4115,12 +4383,12 @@ litsea train --pos --num-epochs 50 ./pos_features ./models/japanese_pos.model
 <h2 id="入力--出力"><a class="header" href="#入力--出力">入力 / 出力</a></h2>
 <ul>
 <li><strong>入力</strong>: stdinから読み取り、1行に1文。入力の先頭のバイトオーダーマーク（BOM）は無視します（issue #281）。各行は前後の空白を取り除いてから分割します。空行と空白だけの行はスキップされます。</li>
-<li><strong>出力</strong>: stdoutに書き込み、空でない入力行ごとに1行。トークンは空白 1 つで区切ります。韓国語と英語のモデルでは文中の空白がそれ自体 1 つのトークンになるため、区切りの空白 2 つの間に現れます（下の英語の例を参照）。</li>
+<li><strong>出力</strong>: stdoutに書き込み、空でない入力行ごとに1行。トークンは空白 1 つで区切ります。韓国語・英語・タイ語のモデルでは文中の空白がそれ自体 1 つのトークンになるため、区切りの空白 2 つの間に現れます（下の英語の例を参照）。</li>
 <li><strong>パイプライン</strong>: 後段の処理がパイプを早期に閉じた場合（例:
 <code>litsea segment model | head -1</code>）、コマンドは正常終了します（終了コード0）。
 そのため <code>segment</code> はシェルのパイプライン内で問題なく連携できます。</li>
 </ul>
-<h2 id="使用例-7"><a class="header" href="#使用例-7">使用例</a></h2>
+<h2 id="使用例-8"><a class="header" href="#使用例-8">使用例</a></h2>
 <p><strong>日本語:</strong></p>
 <pre><code class="language-sh">echo "LitseaはTinySegmenterを参考に開発された。" \
   | litsea segment -l japanese ./models/japanese.model
@@ -4138,6 +4406,11 @@ litsea train --pos --num-epochs 50 ./pos_features ./models/japanese_pos.model
 <pre><code class="language-sh">echo "I don't know." | litsea segment -l english ./models/english.model
 </code></pre>
 <pre><code class="language-text">I   do n't   know .
+</code></pre>
+<p><strong>タイ語:</strong></p>
+<pre><code class="language-sh">echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment -l thai ./models/thai.model
+</code></pre>
+<pre><code class="language-text">วัน นี้ อากาศ ดี มาก   ฉัน จะ ไป เดิน เล่น
 </code></pre>
 <p><strong>ファイルの処理:</strong></p>
 <pre><code class="language-sh">cat input.txt | litsea segment -l japanese ./models/japanese.model &gt; output.txt
@@ -4272,9 +4545,9 @@ stderr に出力します（stdout には何も出力しません）。<code>tra
 バイトオーダーマーク（BOM）は無視します（issue #281）。「ゴールド」は
 モデル出力の採点基準となる正解（ゴールドスタンダード）を指します。意味のある
 <strong>held-out</strong> 評価にするには、モデルの学習に使っていない文で構成されている必要が
-あります — 同梱の <code>resources/eval/</code> は UD GSD（日本語・中国語・韓国語）と
-UD English-EWT（英語）の <strong>test</strong> 分割で、同梱モデルは train 分割で学習されて
-いるため、この条件を満たします。</p>
+あります — 同梱の <code>resources/eval/</code> は UD GSD（日本語・中国語・韓国語）、
+UD English-EWT（英語）、UD Thai-TUD（タイ語）の <strong>test</strong> 分割で、同梱モデルは
+train 分割で学習されているため、この条件を満たします。</p>
 <h2 id="使い方-4"><a class="header" href="#使い方-4">使い方</a></h2>
 <pre><code class="language-sh">litsea evaluate [OPTIONS] &lt;MODEL_URI&gt; &lt;GOLD_FILE&gt;
 </code></pre>
@@ -4297,9 +4570,9 @@ UD English-EWT（英語）の <strong>test</strong> 分割で、同梱モデル�
 <tr><th>Option</th><th>Default</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>-l</code>, <code>--language &lt;LANGUAGE&gt;</code></td><td><code>japanese</code></td><td>モデルとゴールドコーパスの言語。指定可能な値: <code>japanese</code> / <code>ja</code>, <code>chinese</code> / <code>zh</code>, <code>korean</code> / <code>ko</code>, <code>english</code> / <code>en</code></td></tr>
+<tr><td><code>-l</code>, <code>--language &lt;LANGUAGE&gt;</code></td><td><code>japanese</code></td><td>モデルとゴールドコーパスの言語。指定可能な値: <code>japanese</code> / <code>ja</code>, <code>chinese</code> / <code>zh</code>, <code>korean</code> / <code>ko</code>, <code>english</code> / <code>en</code>, <code>thai</code> / <code>th</code></td></tr>
 <tr><td><code>--pos</code></td><td>off</td><td>単語分割と品詞推定を同時に評価します。<a href="#二段構成モデル形式litsea-two-stage-v1">二段構成</a>モデル（<code>train --pos</code>）が必要です。ゴールド形式は下記の <code>--format</code> と組み合わせて選択します</td></tr>
-<tr><td><code>--format &lt;FORMAT&gt;</code></td><td><code>space</code></td><td>ゴールドコーパスの形式。<code>--pos</code> なしの場合: <code>space</code>（スペース区切りトークン）または <code>tsv</code>（タブ区切りトークン。韓国語/英語の空白保持コーパスのように、トークンとして空白文字そのものを含められます）。<code>--pos</code> ありの場合: <code>space</code> は <code>"word/POS word/POS ..."</code>（二段構成の学習コーパス形式、無空白）を、<code>tsv</code> はタブ区切りの <code>"word/POS"</code> トークン（トークンは空白文字も可）を選択します（issue #196/#198。韓国語・英語の二段構成モデルが現在学習に使っている空白保持形式であり、これらの言語では学習時と実際の入力の双方に一致するプロトコルです）</td></tr>
+<tr><td><code>--format &lt;FORMAT&gt;</code></td><td><code>space</code></td><td>ゴールドコーパスの形式。<code>--pos</code> なしの場合: <code>space</code>（スペース区切りトークン）または <code>tsv</code>（タブ区切りトークン。韓国語/英語/タイ語の空白保持コーパスのように、トークンとして空白文字そのものを含められます）。<code>--pos</code> ありの場合: <code>space</code> は <code>"word/POS word/POS ..."</code>（二段構成の学習コーパス形式、無空白）を、<code>tsv</code> はタブ区切りの <code>"word/POS"</code> トークン（トークンは空白文字も可）を選択します（issue #196/#198。韓国語・英語・タイ語の二段構成モデルが現在学習に使っている空白保持形式であり、これらの言語では学習時と実際の入力の双方に一致するプロトコルです）</td></tr>
 <tr><td><code>--user-words &lt;FILE&gt;</code></td><td>なし</td><td>評価時に適用するユーザー辞書（issue #263、#264）。ファイル形式と意味論は <a href="#segment-1"><code>segment --user-words</code></a> と同じで、<code>--pos</code> ではタグも適用します</td></tr>
 <tr><td><code>--user-words-gate &lt;RATIO&gt;</code></td><td>なし</td><td><code>--user-words</code> の flip ratio による gate（<code>0.0..=1.0</code>。<code>segment --user-words-gate</code> 参照）。<code>--user-words</code> が必要です</td></tr>
 </tbody>
@@ -4309,15 +4582,15 @@ UD English-EWT（英語）の <strong>test</strong> 分割で、同梱モデル�
 <p>各文について、次の 2 つのトークン列を比較します:</p>
 <ul>
 <li><strong>ゴールドトークン</strong> – ゴールドコーパスに記録された基準の分割。人手で
-アノテーションされた正解（ここでは UD GSD または UD English-EWT
-ツリーバンク test 分割のトークン分割）です。評価対象の文テキストは、これらを連結して復元します</li>
+アノテーションされた正解（ここでは UD GSD、UD English-EWT または
+UD Thai-TUD ツリーバンク test 分割のトークン分割）です。評価対象の文テキストは、これらを連結して復元します</li>
 <li><strong>予測トークン</strong> – 復元した文テキストを <code>segment</code>（<code>--pos</code> 時は
 <code>segment --pos</code>）に与えたときにモデルが出力する分割。ユーザーが推論時に
 得るものと完全に同じです</li>
 </ul>
 <p>予測トークンとゴールドトークンは、復元した文上の文字オフセットスパンの
 完全一致で対応付けます。空白のみのトークンはスコア計算から除外されるため、
-韓国語/英語の空白保持プロトコルが数値を押し上げることはありません。</p>
+韓国語/英語/タイ語の空白保持プロトコルが数値を押し上げることはありません。</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -4339,13 +4612,14 @@ UD English-EWT（英語）の <strong>test</strong> 分割で、同梱モデル�
 両側の 2 単語が不正解になります。境界メトリクスは各文の先頭（必ず単語の開始
 位置）を数えないため、1 語だけの文が多いコーパスでは単語メトリクスのほうが
 高くなることがあります。<code>Sentences</code> は評価対象（非空）のゴールド文数です。</p>
-<h2 id="使用例-8"><a class="header" href="#使用例-8">使用例</a></h2>
-<p>同梱のゴールドデータ（<code>resources/eval/</code>、UD GSD と UD English-EWT のテスト
+<h2 id="使用例-9"><a class="header" href="#使用例-9">使用例</a></h2>
+<p>同梱のゴールドデータ（<code>resources/eval/</code>、UD GSD、UD English-EWT、UD Thai-TUD のテスト
 分割から変換）を使って、ドキュメントに記載の held-out の数値を再現します:</p>
 <pre><code class="language-sh">litsea evaluate -l japanese models/japanese.model resources/eval/japanese_gsd_test.txt
 litsea evaluate -l korean --format tsv models/korean.model resources/eval/korean_gsd_test.tsv
 litsea evaluate -l chinese models/chinese.model resources/eval/chinese_gsd_test.txt
 litsea evaluate -l english --format tsv models/english.model resources/eval/english_ewt_test.tsv
+litsea evaluate -l thai --format tsv models/thai.model resources/eval/thai_tud_test.tsv
 litsea evaluate --pos -l japanese models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
 </code></pre>
 <p>各コマンドはメトリクスを stderr に出力します。最初のコマンドの出力は次のとおりです:</p>
@@ -4379,14 +4653,15 @@ litsea evaluate --user-words words.txt --user-words-gate 0.5 -l japanese models/
 メトリクスでタグの効果が分かります:</p>
 <pre><code class="language-sh">litsea evaluate --pos --user-words words.txt -l japanese models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
 </code></pre>
-<p>韓国語と英語の二段構成モデルは空白保持コーパスで学習しているため
-（issue #198）、<code>--pos --format tsv</code> を <code>*_pos_spaced.tsv</code> のゴールドに対して
+<p>韓国語・英語・タイ語の二段構成モデルは空白保持コーパスで学習しているため
+（issue #198 と #332）、<code>--pos --format tsv</code> を <code>*_pos_spaced.tsv</code> のゴールドに対して
 実行して評価してください – このプロトコルは、学習時と、<code>segment --pos</code> が実際に受け取る
 スペース付きのテキストの双方に一致します:</p>
 <pre><code class="language-sh">litsea evaluate --pos --format tsv -l korean models/korean_pos.model resources/eval/korean_gsd_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l english models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
+litsea evaluate --pos --format tsv -l thai models/thai_pos.model resources/eval/thai_tud_test_pos_spaced.tsv
 </code></pre>
-<p>この 2 言語の <code>*_pos.txt</code> のゴールドは、issue #198 以前に使っていた空白非保持の
+<p>韓国語と英語の <code>*_pos.txt</code> のゴールドは、issue #198 以前に使っていた空白非保持の
 プロトコルを測るもので、以前に公開した数値を再現するためだけに残しています
 （<a href="#english_posmodel-1">事前学習済みモデル</a> 参照）。</p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -4427,7 +4702,7 @@ litsea evaluate --pos --format tsv -l english models/english_pos.model resources
 <h2 id="設計方針"><a class="header" href="#設計方針">設計方針</a></h2>
 <p>以下はすべてのバインディングに共通します。</p>
 <h3 id="モデルは同梱しない"><a class="header" href="#モデルは同梱しない">モデルは同梱しない</a></h3>
-<p>バインディングのパッケージにはコードのみを含めます。モデルは呼び出し側がバイト列・ファイルパス・<code>file://</code> パス・<code>http(s)://</code> URL のいずれかで渡します。ただし <code>litsea-wasm</code> が受け取るのはバイト列だけで、モデルはページ側で取得します。同梱モデルは 1 つあたり 86KB〜12MB あり、4 言語分を埋め込むと wheel や npm パッケージが 20MB を超えてしまうためです。外部に置くことで、バインディングを再公開せずにモデルだけを更新できるという利点もあります。</p>
+<p>バインディングのパッケージにはコードのみを含めます。モデルは呼び出し側がバイト列・ファイルパス・<code>file://</code> パス・<code>http(s)://</code> URL のいずれかで渡します。ただし <code>litsea-wasm</code> が受け取るのはバイト列だけで、モデルはページ側で取得します。同梱モデルは 1 つあたり 86KB〜12MB あり、5 言語分を埋め込むと wheel や npm パッケージが 30MB を超えてしまうためです。外部に置くことで、バインディングを再公開せずにモデルだけを更新できるという利点もあります。</p>
 <p>モデルの入手方法は<a href="#事前学習済みモデル">事前学習済みモデル</a>を参照してください。</p>
 <h3 id="モデル種別は宣言ではなく判定する"><a class="header" href="#モデル種別は宣言ではなく判定する">モデル種別は宣言ではなく判定する</a></h3>
 <p>CLI では、分割モデルと二段構成 POS モデルのどちらを読み込むかを <code>--pos</code> で指定する必要があります。バインディングではこれが不要です。モデルのバイト列を 1 度だけ読んで種別を判定するため、<code>has_pos</code> は「呼び出し側が正しく指定すべき情報」ではなく「読み込んだモデルの性質」になります。</p>
@@ -4503,7 +4778,7 @@ assert_eq!(
 </tbody>
 </table>
 </div>
-<p>バイトオフセットは厳密です。トークンは入力を隙間も重複もなく覆うため、すべてのトークンについて <code>&amp;text[token.byte_start..token.byte_end] == token.surface</code> が成り立ちます。空白を保持する韓国語・英語でも同様です。</p>
+<p>バイトオフセットは厳密です。トークンは入力を隙間も重複もなく覆うため、すべてのトークンについて <code>&amp;text[token.byte_start..token.byte_end] == token.surface</code> が成り立ちます。空白を保持する韓国語・英語・タイ語でも同様です。</p>
 <p>なお <code>segment_with_pos_batch</code> は <code>segment_batch</code> のようにアロケーションを償却できません。<code>litsea</code> に <code>segment_with_pos</code> のバッファ再利用版が存在しないためです。</p>
 <h2 id="モデルの読み込み-1"><a class="header" href="#モデルの読み込み-1">モデルの読み込み</a></h2>
 <div class="table-wrapper">
@@ -5242,16 +5517,16 @@ make build-litsea-wasm   # wasm-pack build --target web
 <li><a href="#モデルの学習">二段構成の POS モデルを訓練</a>: <code>litsea train --pos --num-epochs 50 features model.model</code></li>
 </ol>
 <h2 id="言語ごとの違い"><a class="header" href="#言語ごとの違い">言語ごとの違い</a></h2>
-<p>パイプライン（準備 → 抽出 → 学習）とスクリプトは 4 言語で共通です。
+<p>パイプライン（準備 → 抽出 → 学習）とスクリプトは 5 言語で共通です。
 言語固有なのは次の 2 点だけです:</p>
 <ol>
 <li><strong><code>extract</code> の <code>-l</code> フラグ</strong> — 言語別の文字種分類を選択します（日本語 8 種、
-中国語 9 種、韓国語 10 種、英語 7 種。韓国語と英語は WC 特徴を使いません —
+中国語 9 種、韓国語 10 種、英語 7 種、タイ語 9 種。韓国語・英語・タイ語は WC 特徴を使いません —
 <a href="#言語サポート概要">言語サポート概要</a>を参照）。このためモデルは
 言語専用になります</li>
-<li><strong>韓国語と英語は空白保持 TSV コーパス形式を使用</strong> — どちらも単語間に空白を
-持つ表記で、空白が最も強い境界シグナルです。そのためそれぞれのコーパスは
-空白をトークンとして保持します（<code>corpus_udtreebank.sh -s</code> +
+<li><strong>韓国語・英語・タイ語は空白保持 TSV コーパス形式を使用</strong> — 韓国語と英語は
+単語間に空白を持つ表記で、空白が最も強い境界シグナルです。タイ語は句と句の
+間に空白を持ちます。そのためそれぞれのコーパスは空白をトークンとして保持します（<code>corpus_udtreebank.sh -s</code> +
 <code>litsea extract --format tsv</code>）。日本語・中国語は空白を使わない表記のため、
 従来の空白区切り形式を使います</li>
 </ol>
@@ -5259,14 +5534,14 @@ make build-litsea-wasm   # wasm-pack build --target web
 bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 litsea extract -l japanese corpus.txt features.txt
 
-# Korean / English: space-preserving TSV corpus
+# Korean / English / Thai: space-preserving TSV corpus
 bash scripts/corpus_udtreebank.sh -s "$conllu_file" corpus.tsv
 litsea extract -l korean --format tsv corpus.tsv features.txt
 </code></pre>
-<p><code>train</code> ステップのコマンドの形は 4 言語とも同一ですが、実際に使う
+<p><code>train</code> ステップのコマンドの形は 5 言語とも同一ですが、実際に使う
 ハイパーパラメータは異なります。<code>litsea train</code> でゼロから通常の AdaBoost
 モデルを学習する場合、<code>-t 0.0001 -i 20000</code>（<a href="#モデルの学習">モデルの学習</a>を参照）は
-良い出発点ですが、これは同梱の <code>japanese</code>/<code>chinese</code>/<code>korean</code>/<code>english</code> モデルが
+良い出発点ですが、これは同梱の <code>japanese</code>/<code>chinese</code>/<code>korean</code>/<code>english</code>/<code>thai</code> モデルが
 使っている値ではありません。それらのモデルは、言語ごとに異なるエポック数を使い、
 日本語・中国語では剪定も行う別の手順で学習されています。実際の手順は
 <a href="#学習手順">学習手順</a>を参照してください。</p>
@@ -5292,6 +5567,7 @@ litsea extract -l korean --format tsv corpus.tsv features.txt
 <tr><td>中国語（簡体字）</td><td>UD Chinese-GSDSimp（GSD の文を簡体字にしたもの）</td><td><code>UD_Chinese-GSDSimp</code></td></tr>
 <tr><td>韓国語</td><td>UD Korean-GSD</td><td><code>UD_Korean-GSD</code></td></tr>
 <tr><td>英語</td><td>UD English-EWT</td><td><code>UD_English-EWT</code></td></tr>
+<tr><td>タイ語</td><td>UD Thai-TUD</td><td><code>UD_Thai-TUD</code></td></tr>
 </tbody>
 </table>
 </div>
@@ -5299,7 +5575,7 @@ litsea extract -l korean --format tsv corpus.tsv features.txt
 <p><code>scripts/download_udtreebank.sh</code> を使用して UD Treebank をダウンロードします。スクリプトは学習用 CoNLL-U ファイルのパスを標準出力に出力します:</p>
 <pre><code class="language-sh">conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
 </code></pre>
-<p>対応言語: <code>ja</code>（日本語、デフォルト）、<code>ko</code>（韓国語）、<code>zh</code>（中国語、UD Chinese-GSD）、<code>zh-hans</code>（中国語、UD Chinese-GSDSimp）、<code>en</code>（英語）。<code>-l</code> を指定しない場合、環境変数 <code>LANG_CODE</code> が設定されていれば、その値がデフォルトの <code>ja</code> に代わります。<code>-o</code> で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。</p>
+<p>対応言語: <code>ja</code>（日本語、デフォルト）、<code>ko</code>（韓国語）、<code>zh</code>（中国語、UD Chinese-GSD）、<code>zh-hans</code>（中国語、UD Chinese-GSDSimp）、<code>en</code>（英語）、<code>th</code>（タイ語、UD Thai-TUD）。<code>-l</code> を指定しない場合、環境変数 <code>LANG_CODE</code> が設定されていれば、その値がデフォルトの <code>ja</code> に代わります。<code>-o</code> で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。</p>
 <p>スクリプトは、ツリーバンクの UD リリース r2.18 を clone します。同梱の品詞のモデル（<code>models/*_pos.model</code>）、<code>models/chinese.model</code>、<code>resources/eval/</code> の gold ファイルを作ったリリースです。ツリーバンクのデフォルトブランチはリリースのたびに進みます。たとえば r2.19 では Korean-GSD の test split で 3 語の品詞が変わっていて、そこから作った韓国語の品詞の gold は <code>resources/eval/</code> と一致しません。別のリリースのタグを clone するには、<code>-r r2.19</code> のように <code>-r</code> を指定します。出力ディレクトリにツリーバンクのディレクトリがすでにある場合、スクリプトはそれがそのリリースの checkout のときだけ使い回します。そうでなければ、ディレクトリに手を加えずにエラーで止まります。そのリリースをダウンロードするには、ディレクトリを削除するか、別の <code>-o</code> を指定してください。</p>
 <h2 id="単語分割用コーパス"><a class="header" href="#単語分割用コーパス">単語分割用コーパス</a></h2>
 <p>単語分割（AdaBoost）用のコーパスは以下の条件を満たすプレーンテキストファイルである必要があります:</p>
@@ -5317,13 +5593,16 @@ Litsea は コンパクト な 単語 分割 ソフトウェア です 。
 bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 </code></pre>
 <p>これにより、CoNLL-U データがスペース区切りの単語（1行1文）に変換されます。</p>
-<h3 id="空白保持-tsv-コーパス韓国語英語"><a class="header" href="#空白保持-tsv-コーパス韓国語英語">空白保持 TSV コーパス（韓国語、英語）</a></h3>
-<p>上記のスペース区切り形式では、元の文の空白情報は失われます（学習時には単語が空白なしで連結されます）。韓国語と英語ではこれにより最も強力な境界シグナル（韓国語の語節間の空白、英語の単語間の空白）が失われてしまうため、代わりに <code>-s</code> フラグを使用します。このフラグは、（ツリーバンクの <code>SpaceAfter</code> アノテーションから復元した）元の各空白を独立したトークンとして保持する <strong>タブ区切りコーパス</strong> を出力します:</p>
+<h3 id="空白保持-tsv-コーパス韓国語英語タイ語"><a class="header" href="#空白保持-tsv-コーパス韓国語英語タイ語">空白保持 TSV コーパス（韓国語、英語、タイ語）</a></h3>
+<p>上記のスペース区切り形式では、元の文の空白情報は失われます（学習時には単語が空白なしで連結されます）。韓国語と英語ではこれにより最も強力な境界シグナル（韓国語の語節間の空白、英語の単語間の空白）が失われ、タイ語では句と句の間の空白（UD Thai-TUD の train split の語境界の 11.3%）が失われてしまうため、代わりに <code>-s</code> フラグを使用します。このフラグは、（ツリーバンクの <code>SpaceAfter</code> アノテーションから復元した）元の各空白を独立したトークンとして保持する <strong>タブ区切りコーパス</strong> を出力します:</p>
 <pre><code class="language-sh">conllu_file=$(bash scripts/download_udtreebank.sh -l ko -o /tmp)
 bash scripts/corpus_udtreebank.sh -s "$conllu_file" ko_corpus.tsv
 
 conllu_file=$(bash scripts/download_udtreebank.sh -l en -o /tmp)
 bash scripts/corpus_udtreebank.sh -s "$conllu_file" en_corpus.tsv
+
+conllu_file=$(bash scripts/download_udtreebank.sh -l th -o /tmp)
+bash scripts/corpus_udtreebank.sh -s "$conllu_file" th_corpus.tsv
 </code></pre>
 <p>英語に特有の点として、<code>-s</code> は複合語トークン（<code>don't</code> のような短縮形。CoNLL-U では 2 つの単語行にまたがる範囲行として表現されます）も処理します: 範囲に属する単語同士は間に空白トークンを挟まずに連結され、範囲自体の <code>SpaceAfter</code> アノテーションは最後の構成単語の後に適用されます。詳細は<a href="#空白保持学習space-preserving-training-1">英語</a>を参照してください。</p>
 <p>TSV コーパスからの特徴量抽出には <code>litsea extract --format tsv</code> を使用します。<code>-s</code> は <code>-p</code> と併用でき、<code>単語/品詞</code> トークンの空白保持 TSV を出力します – これがスペース区切りの言語における二段構成 POS の学習コーパスであり（issue #198）、<code>litsea extract --pos --format tsv</code> で読み込みます。</p>
@@ -5356,7 +5635,7 @@ bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 # 品詞付きコーパスを生成
 bash scripts/corpus_udtreebank.sh -p "$conllu_file" pos_corpus.txt
 </code></pre>
-<p><code>download_udtreebank.sh</code> の対応言語: <code>ja</code>（日本語、デフォルト）、<code>ko</code>（韓国語）、<code>zh</code>（中国語、UD Chinese-GSD）、<code>zh-hans</code>（中国語、UD Chinese-GSDSimp）、<code>en</code>（英語）。同梱の中国語のモデルは、<code>zh</code> のコーパスの後に <code>zh-hans</code> のコーパスをつないで学習しています（<a href="#学習手順">学習手順</a>を参照）。</p>
+<p><code>download_udtreebank.sh</code> の対応言語: <code>ja</code>（日本語、デフォルト）、<code>ko</code>（韓国語）、<code>zh</code>（中国語、UD Chinese-GSD）、<code>zh-hans</code>（中国語、UD Chinese-GSDSimp）、<code>en</code>（英語）、<code>th</code>（タイ語、UD Thai-TUD）。同梱の中国語のモデルは、<code>zh</code> のコーパスの後に <code>zh-hans</code> のコーパスをつないで学習しています（<a href="#学習手順">学習手順</a>を参照）。</p>
 <h2 id="wikipedia-ダンプからのコーパス作成"><a class="header" href="#wikipedia-ダンプからのコーパス作成">Wikipedia ダンプからのコーパス作成</a></h2>
 <p>大規模な学習データが必要な場合、Wikipedia の全文ダンプから <code>scripts/corpus_wikidump.sh</code> を使ってコーパスを作成できます。このスクリプトは <a href="https://github.com/mosuka/wicket">wicket</a> でプレーンテキストを抽出し、文章のみをフィルタリングした後、<a href="https://github.com/lindera/lindera">lindera</a> でトークナイズします。</p>
 <h3 id="使い方-6"><a class="header" href="#使い方-6">使い方</a></h3>
@@ -5436,7 +5715,7 @@ bash scripts/corpus_wikidump.sh -l zh zhwiki-latest-pages-articles.xml.bz2 corpu
 <h2 id="コマンド"><a class="header" href="#コマンド">コマンド</a></h2>
 <pre><code class="language-sh">litsea extract -l &lt;LANGUAGE&gt; &lt;CORPUS_FILE&gt; &lt;FEATURES_FILE&gt;
 </code></pre>
-<h2 id="使用例-9"><a class="header" href="#使用例-9">使用例</a></h2>
+<h2 id="使用例-10"><a class="header" href="#使用例-10">使用例</a></h2>
 <pre><code class="language-sh">litsea extract -l japanese ./corpus.txt ./features.txt
 </code></pre>
 <p>出力:</p>
@@ -5465,16 +5744,19 @@ bash scripts/corpus_wikidump.sh -l zh zhwiki-latest-pages-articles.xml.bz2 corpu
 <li>残りの列: 特徴量。アルファベット順にソートされてタブ区切りで書き出される（そのため各行は <code>BC1:</code> 特徴量から始まる）</li>
 </ul>
 <h2 id="空白保持tsvコーパス形式"><a class="header" href="#空白保持tsvコーパス形式">空白保持（TSV）コーパス形式</a></h2>
-<p>文の元の空白を保持したコーパス — 韓国語モデルおよび英語モデルの学習に使用
-（単語間の空白がこれらの言語における最も強力な境界シグナルであるため。詳細は
-<a href="#空白保持学習space-preserving-training">韓国語</a>
-および
+<p>文の元の空白を保持したコーパス — 韓国語モデルおよび英語モデル
+（単語間の空白がこれらの言語における最も強力な境界シグナルであるため）と、
+句と句の間に空白があるタイ語のモデルの学習に使用（詳細は
+<a href="#空白保持学習space-preserving-training">韓国語</a>、
 <a href="#空白保持学習space-preserving-training-1">英語</a>
+および
+<a href="#空白保持学習space-preserving-training-2">タイ語</a>
 を参照）
 — から抽出するには、既定のスペース区切り形式の代わりに <code>--format tsv</code> を
 指定します:</p>
 <pre><code class="language-sh">litsea extract --format tsv -l korean ./ko_corpus.tsv ./ko_features.txt
 litsea extract --format tsv --tag-free -l english ./en_corpus.tsv ./en_features.txt
+litsea extract --format tsv -l thai ./th_corpus.tsv ./th_features.txt
 </code></pre>
 <p>入力はタブ区切りのコーパス（1行1文、トークンをタブで区切る）で、トークンとして
 空白文字そのもの（<code>" "</code>）を含められます。出力される特徴量ファイルの形式は既定の
@@ -5514,7 +5796,7 @@ litsea extract --format tsv --tag-free -l english ./en_corpus.tsv ./en_features.
 </table>
 </div>
 <p><code>litsea train --pos</code> は同じプレフィックスから3ファイルすべてを読み込みます。
-コーパスが <code>corpus_udtreebank.sh -p -s</code> の出力する空白保持の <code>word/POS</code> TSV である場合は <code>--format tsv</code> を併用してください（issue #198）– 同梱の韓国語・英語の二段構成モデルが学習に使っているプロトコルです。</p>
+コーパスが <code>corpus_udtreebank.sh -p -s</code> の出力する空白保持の <code>word/POS</code> TSV である場合は <code>--format tsv</code> を併用してください（issue #198）– 同梱の韓国語・英語・タイ語の二段構成モデルが学習に使っているプロトコルです。</p>
 <h3 id="--stage2-features-の選び方"><a class="header" href="#--stage2-features-の選び方"><code>--stage2-features</code> の選び方</a></h3>
 <p><code>--stage2-features</code> は <code>&lt;FEATURES_PREFIX&gt;.stage2</code> に書き出す stage-2 の単語単位
 テンプレート（<a href="#単語単位の特徴量テンプレート二段構成">単語単位の特徴量テンプレート（二段構成）</a>を参照）を選択し、
@@ -5547,7 +5829,7 @@ litsea extract --format tsv --tag-free -l english ./en_corpus.tsv ./en_features.
 <pre><code class="language-sh">litsea train -t 0.0001 -i 20000 ./features.txt ./models/my_model.model
 </code></pre>
 <p>これは通常の AdaBoost 学習の一般的な例です。同梱の <code>japanese.model</code>、
-<code>chinese.model</code>、<code>korean.model</code>、<code>english.model</code> は<strong>この方法では作られていません</strong> –
+<code>chinese.model</code>、<code>korean.model</code>、<code>english.model</code>、<code>thai.model</code> は<strong>この方法では作られていません</strong> –
 これらのファイルの実際の学習手順は
 <a href="#学習手順">学習手順</a>を参照してください。</p>
 <h2 id="学習プロセス"><a class="header" href="#学習プロセス">学習プロセス</a></h2>
@@ -5580,7 +5862,7 @@ litsea extract --format tsv --tag-free -l english ./en_corpus.tsv ./en_features.
 </div>
 <p><strong>注</strong>: これらはゼロから通常の AdaBoost モデルを学習する際の一般的な
 出発点です。同梱の <code>japanese.model</code>、<code>chinese.model</code>、<code>korean.model</code>、
-<code>english.model</code> は別の手順（2 クラスの Averaged Perceptron を AdaBoost の重みへ畳み込み、
+<code>english.model</code>、<code>thai.model</code> は別の手順（2 クラスの Averaged Perceptron を AdaBoost の重みへ畳み込み、
 言語ごとに異なるエポック数を使い、日本語・中国語では剪定も適用）で作られています – これらの
 ファイルが実際にどう作られているかは、事前学習済みモデルの
 <a href="#学習手順">学習手順</a>を参照してください。</p>
@@ -5705,7 +5987,7 @@ litsea train --pos --num-epochs 50 ./pos_features ./models/japanese_pos.model
 </table>
 </div>
 <h2 id="事前学習済みモデルのベンチマーク"><a class="header" href="#事前学習済みモデルのベンチマーク">事前学習済みモデルのベンチマーク</a></h2>
-<p>同梱の <code>japanese.model</code>、<code>chinese.model</code>、<code>korean.model</code>、<code>english.model</code> は、
+<p>同梱の <code>japanese.model</code>、<code>chinese.model</code>、<code>korean.model</code>、<code>english.model</code>、<code>thai.model</code> は、
 通常の AdaBoost <code>-t</code>/<code>-i</code> 学習ではなく binary-perceptron 畳み込み手順で
 学習しています – 正確な手順は<a href="#学習手順">学習手順</a>を参照してください。
 いずれも、学習に使った各ツリーバンクの held-out テスト分割で評価しています。<strong>単語 F1</strong> は
@@ -5721,6 +6003,7 @@ litsea train --pos --num-epochs 50 ./pos_features ./models/japanese_pos.model
 <tr><td>chinese.model（GSD、繁体字で評価）</td><td>90.46%</td><td>95.52%</td><td>UD Chinese-GSD + Chinese-GSDSimp</td></tr>
 <tr><td>chinese.model（GSDSimp、簡体字で評価）</td><td>90.33%</td><td>95.50%</td><td>UD Chinese-GSD + Chinese-GSDSimp</td></tr>
 <tr><td>english.model</td><td>98.31%</td><td>99.18%</td><td>UD English-EWT</td></tr>
+<tr><td>thai.model</td><td>83.54%</td><td>93.60%</td><td>UD Thai-TUD</td></tr>
 </tbody>
 </table>
 </div>
@@ -5730,15 +6013,20 @@ litsea train --pos --num-epochs 50 ./pos_features ./models/japanese_pos.model
 タスクが容易になります — このスコアは言語間で直接比較できません。韓国語の
 ほぼ決定論的な 99.91% と、それより低い英語の 98.31% はどちらもこの同じ
 空白保持プロトコルによるものですが、両者の差は空白があってもなお英語に残る
-曖昧性（短縮形、ハイフン付き複合語、省略語）に由来します。</p>
+曖昧性（短縮形、ハイフン付き複合語、省略語）に由来します。タイ語も同じ
+プロトコルを使いますが、テキストの空白は句と句の間にしかなく（UD Thai-TUD の
+train 分割では語境界の 11.3%）、空白で決まる境界は多くありません。83.54% という
+値は、文字の 3 つ組を読まない特徴量テンプレートによって頭打ちになっています
+（issue #336。<a href="#現在の限界">タイ語</a>を参照）。</p>
 <h3 id="ベンチマークの再現"><a class="header" href="#ベンチマークの再現">ベンチマークの再現</a></h3>
-<p>上の表のすべての数値は、同梱のゴールドデータ（<code>resources/eval/</code>、UD GSD/GSDSimp/EWT の
+<p>上の表のすべての数値は、同梱のゴールドデータ（<code>resources/eval/</code>、UD GSD/GSDSimp/EWT/TUD の
 <strong>test</strong> 分割から変換。同梱モデルは train 分割で学習しているため held-out に
 あたります）を使って、それぞれ 1 コマンドで再現できます:</p>
 <pre><code class="language-sh">litsea evaluate -l japanese models/japanese.model resources/eval/japanese_gsd_test.txt
 litsea evaluate -l korean --format tsv models/korean.model resources/eval/korean_gsd_test.tsv
 litsea evaluate -l chinese models/chinese.model resources/eval/chinese_gsd_test.txt
 litsea evaluate -l english --format tsv models/english.model resources/eval/english_ewt_test.tsv
+litsea evaluate -l thai --format tsv models/thai.model resources/eval/thai_tud_test.tsv
 </code></pre>
 <p>コマンドリファレンスは <a href="#evaluate">evaluate</a> を参照して
 ください。POS モデルは <code>--pos</code> で評価し、その held-out の数値は
@@ -5749,10 +6037,11 @@ litsea evaluate -l english --format tsv models/english.model resources/eval/engl
 # `word/POS` ゴールドがそのまま実運用のプロトコルになります。
 litsea evaluate --pos -l japanese models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
 
-# 韓国語・英語: 空白保持コーパスで学習しているため（issue #198）、
+# 韓国語・英語・タイ語: 空白保持コーパスで学習しているため（issue #198、#332）、
 # --format tsv で空白保持の POS ゴールドに対して評価します。
 litsea evaluate --pos --format tsv -l korean models/korean_pos.model resources/eval/korean_gsd_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l english models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
+litsea evaluate --pos --format tsv -l thai models/thai_pos.model resources/eval/thai_tud_test_pos_spaced.tsv
 </code></pre>
 <p>韓国語・英語向けの <code>*_test_pos.txt</code> ファイル（空白トークンなし）も引き続き
 同梱しています。これらは #198 以前にこれらのモデルが学習していた<em>空白非保持</em>
@@ -5785,7 +6074,7 @@ Averaged Perceptron を学習してから無損失に AdaBoost の重みへ畳�
 <h2 id="コマンド-2"><a class="header" href="#コマンド-2">コマンド</a></h2>
 <pre><code class="language-sh">litsea train -t 0.0001 -i 20000 -m &lt;EXISTING_MODEL&gt; &lt;NEW_FEATURES_FILE&gt; &lt;OUTPUT_MODEL&gt;
 </code></pre>
-<h2 id="使用例-10"><a class="header" href="#使用例-10">使用例</a></h2>
+<h2 id="使用例-11"><a class="header" href="#使用例-11">使用例</a></h2>
 <pre><code class="language-sh"># 新しいコーパスから特徴量を抽出
 litsea extract -l japanese ./new_corpus.txt ./new_features.txt
 
@@ -5825,8 +6114,8 @@ litsea train -t 0.0001 -i 20000 \
 <code>-m</code>/<code>--load-model-uri</code> に<strong>対応していません</strong> – 二段構成モデルの増分学習は
 サポートされていないため、更新したい場合は <code>train --pos</code> で
 ゼロから再学習する必要があります</li>
-<li>同梱の <code>japanese.model</code>、<code>chinese.model</code>、<code>korean.model</code>、<code>english.model</code>
-はこの <code>-m</code> を使うレシピでは作られていません – これらは
+<li>同梱の <code>japanese.model</code>、<code>chinese.model</code>、<code>korean.model</code>、<code>english.model</code>、
+<code>thai.model</code> はこの <code>-m</code> を使うレシピでは作られていません – これらは
 <a href="#学習手順">学習手順</a>で説明している
 perceptron 畳み込み手順で学習されています。これらの上に <code>-m</code> で
 さらに増分 AdaBoost 学習を行うと、2 つの手法が混ざってしまいます。
@@ -5945,14 +6234,16 @@ Averaged Perceptron ファイル、それ以外は AdaBoost 形式として読�
 <tr><td>chinese.model</td><td>約 2.3 MB</td><td>UD Chinese-GSD + Chinese-GSDSimp</td></tr>
 <tr><td>korean.model</td><td>約 86 KB</td><td>UD Korean-GSD</td></tr>
 <tr><td>english.model</td><td>約 125 KB</td><td>UD English-EWT</td></tr>
+<tr><td>thai.model</td><td>約 178 KB</td><td>UD Thai-TUD</td></tr>
 <tr><td>japanese_pos.model</td><td>約 5.7 MB</td><td>UD Japanese-GSD（二段構成）</td></tr>
 <tr><td>chinese_pos.model</td><td>約 12 MB</td><td>UD Chinese-GSD + Chinese-GSDSimp（二段構成）</td></tr>
 <tr><td>korean_pos.model</td><td>約 4.1 MB</td><td>UD Korean-GSD（二段構成）</td></tr>
 <tr><td>english_pos.model</td><td>約 3.1 MB</td><td>UD English-EWT（二段構成）</td></tr>
+<tr><td>thai_pos.model</td><td>約 2.3 MB</td><td>UD Thai-TUD（二段構成）</td></tr>
 </tbody>
 </table>
 </div>
-<p>単語分割モデル <code>japanese.model</code>・<code>chinese.model</code>・<code>korean.model</code>・<code>english.model</code>（<a href="#事前学習済みモデル">事前学習済みモデル</a>を参照）は約 86 KB〜2.3 MB で、アプリケーションへの直接埋め込みや HTTP 配信に十分な小ささです。二段構成モデル（<code>*_pos.model</code>）の数メガバイトに比べても小さく、後者はクラスごと・ステージごとの重みを保持するためサイズが大きくなります。</p>
+<p>単語分割モデル <code>japanese.model</code>・<code>chinese.model</code>・<code>korean.model</code>・<code>english.model</code>・<code>thai.model</code>（<a href="#事前学習済みモデル">事前学習済みモデル</a>を参照）は約 86 KB〜2.3 MB で、アプリケーションへの直接埋め込みや HTTP 配信に十分な小ささです。二段構成モデル（<code>*_pos.model</code>）の数メガバイトに比べても小さく、後者はクラスごと・ステージごとの重みを保持するためサイズが大きくなります。</p>
 <h2 id="互換性"><a class="header" href="#互換性">互換性</a></h2>
 <ul>
 <li>モデルファイルは <strong>UTF-8</strong> のテキストです。特徴量名はそのまま保存され（タブと改行以外の任意の文字）、有効な UTF-8 でないファイルは読み込みに失敗します</li>
@@ -6053,7 +6344,7 @@ learner.load_model("https://example.com/models/japanese.model").await?;
 <tr><th>ベンチマーク</th><th>説明</th></tr>
 </thead>
 <tbody>
-<tr><td><code>segment_short/adaboost/{japanese,chinese,korean,english}</code></td><td>短い文の分割（AdaBoost）</td></tr>
+<tr><td><code>segment_short/adaboost/{japanese,chinese,korean,english,thai}</code></td><td>短い文の分割（AdaBoost）</td></tr>
 <tr><td><code>segment_long_japanese/adaboost</code></td><td>坊っちゃん全文の処理（約 314 KB）</td></tr>
 <tr><td><code>external_corpus/*</code></td><td>tokenizer-speed-bench と同一のコーパススループット計測（後述）</td></tr>
 <tr><td><code>segment_into/*</code></td><td><code>external_corpus</code> と同じコーパスでの <code>segment()</code> とバッファ再利用の <code>segment_into()</code>、<code>segment_with_pos()</code> と <code>segment_with_pos_into()</code> の比較（後述）</td></tr>
@@ -6068,9 +6359,9 @@ learner.load_model("https://example.com/models/japanese.model").await?;
 <p><code>external_corpus</code> グループは、外部の
 <a href="https://github.com/mosuka/tokenizer-speed-bench">tokenizer-speed-bench</a>
 にある litsea のベンチをリポジトリ内で再現します。これにより、
-スループットの回帰を <code>cargo bench</code> だけで検出できます。下記のケースには
-すべて、同じモデルを同じコーパスで計測する対応ベンチが外部ハーネスに
-あります:</p>
+スループットの回帰を <code>cargo bench</code> だけで検出できます。下記のケースのうち
+タイ語の 2 つを除くすべてに、同じモデルを同じコーパスで計測する対応ベンチが
+外部ハーネスにあります（外部ハーネスにはタイ語のコーパスがありません）:</p>
 <pre><code class="language-sh">cargo bench --bench bench -- external_corpus
 </code></pre>
 <div class="table-wrapper">
@@ -6087,6 +6378,8 @@ learner.load_model("https://example.com/models/japanese.model").await?;
 <tr><td><code>chinese-two-stage</code></td><td>chinese_pos.model</td><td>rulin_waishi.txt</td></tr>
 <tr><td><code>english</code></td><td>english.model</td><td>pride_and_prejudice.txt</td></tr>
 <tr><td><code>english-two-stage</code></td><td>english_pos.model</td><td>pride_and_prejudice.txt</td></tr>
+<tr><td><code>thai</code></td><td>thai.model</td><td>phraratchaphongsawadan.txt</td></tr>
+<tr><td><code>thai-two-stage</code></td><td>thai_pos.model</td><td>phraratchaphongsawadan.txt</td></tr>
 </tbody>
 </table>
 </div>
@@ -6095,7 +6388,7 @@ learner.load_model("https://example.com/models/japanese.model").await?;
 <p>1 イテレーションでコーパス全行を分割し（外部ベンチと同様、行のフィルタなし）、
 グループの <code>Throughput::Elements</code> にコーパスの改行を除く文字数を設定しているため、
 Criterion の <code>elem/s</code> 表示がそのまま <strong>chars/sec</strong> として読めます。</p>
-<p>コーパスは <code>resources/</code> に外部ベンチとバイト同一で同梱しています:</p>
+<p>コーパスは <code>resources/</code> に同梱しています。最初の 4 つは外部ベンチとバイト同一です:</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -6106,6 +6399,7 @@ Criterion の <code>elem/s</code> 表示がそのまま <strong>chars/sec</stron
 <tr><td>mujeong.txt</td><td>約 786 KB</td><td>무정（李光洙、1917）、ko.wikisource、パブリックドメイン — 分かち書きされた現代表記の韓国語で、空白対応 korean.model の想定入力</td></tr>
 <tr><td>rulin_waishi.txt</td><td>約 985 KB</td><td>儒林外史（呉敬梓）、zh.wikisource、パブリックドメイン — UD Chinese-GSD と同じ繁体字</td></tr>
 <tr><td>pride_and_prejudice.txt</td><td>約 688 KB</td><td>Pride and Prejudice（Jane Austen）、Project Gutenberg eBook #1342、パブリックドメイン — 自然な分かち書きの英語で、空白対応 english.model の想定入力</td></tr>
+<tr><td>phraratchaphongsawadan.txt</td><td>約 979 KB</td><td>พระราชพงศาวดาร ฉบับพระราชหัตถเลขา（Royal Autograph Chronicle）第 1 部、History Club of Siam による 1912 年版、th.wikisource、パブリックドメイン — 句の間にスペースを入れたタイ語で、thai.model の学習テキストと同じ形</td></tr>
 </tbody>
 </table>
 </div>
@@ -6116,7 +6410,7 @@ Criterion の <code>elem/s</code> 表示がそのまま <strong>chars/sec</stron
 （外部ベンチのクレートはデフォルトの release プロファイル）。</p>
 <h2 id="api-比較segment_into"><a class="header" href="#api-比較segment_into">API 比較（<code>segment_into</code>）</a></h2>
 <p><code>segment_into</code> グループは、所有出力の <code>segment()</code> API とバッファ再利用の
-<code>segment_into()</code> API（issue #184）を、<code>external_corpus</code> と同じ 4 つの
+<code>segment_into()</code> API（issue #184）を、<code>external_corpus</code> と同じ 5 つの
 分割コーパス（同じ行単位ワークロード、<code>Throughput::Elements</code> による
 chars/sec 表示）でペア比較します:</p>
 <div class="table-wrapper">
@@ -6125,10 +6419,10 @@ chars/sec 表示）でペア比較します:</p>
 <tr><th>ベンチ ID</th><th>API</th></tr>
 </thead>
 <tbody>
-<tr><td><code>japanese-strings</code> / <code>korean-strings</code> / <code>chinese-strings</code> / <code>english-strings</code></td><td><code>segment()</code>（トークンごとに <code>String</code> 1 つ、呼び出しごとに新規スクラッチ）</td></tr>
-<tr><td><code>japanese-ranges</code> / <code>korean-ranges</code> / <code>chinese-ranges</code> / <code>english-ranges</code></td><td>1 つの <code>SegmentBuffer</code> を再利用する <code>segment_into()</code></td></tr>
-<tr><td><code>japanese-two-stage-strings</code> / <code>korean-two-stage-strings</code> / <code>chinese-two-stage-strings</code> / <code>english-two-stage-strings</code></td><td>その言語の <code>*_pos.model</code> での <code>segment_with_pos()</code></td></tr>
-<tr><td><code>japanese-two-stage-ranges</code> / <code>korean-two-stage-ranges</code> / <code>chinese-two-stage-ranges</code> / <code>english-two-stage-ranges</code></td><td>1 つの <code>SegmentBuffer</code> を再利用する <code>segment_with_pos_into()</code>（issue #318）</td></tr>
+<tr><td><code>japanese-strings</code> / <code>korean-strings</code> / <code>chinese-strings</code> / <code>english-strings</code> / <code>thai-strings</code></td><td><code>segment()</code>（トークンごとに <code>String</code> 1 つ、呼び出しごとに新規スクラッチ）</td></tr>
+<tr><td><code>japanese-ranges</code> / <code>korean-ranges</code> / <code>chinese-ranges</code> / <code>english-ranges</code> / <code>thai-ranges</code></td><td>1 つの <code>SegmentBuffer</code> を再利用する <code>segment_into()</code></td></tr>
+<tr><td><code>japanese-two-stage-strings</code> / <code>korean-two-stage-strings</code> / <code>chinese-two-stage-strings</code> / <code>english-two-stage-strings</code> / <code>thai-two-stage-strings</code></td><td>その言語の <code>*_pos.model</code> での <code>segment_with_pos()</code></td></tr>
+<tr><td><code>japanese-two-stage-ranges</code> / <code>korean-two-stage-ranges</code> / <code>chinese-two-stage-ranges</code> / <code>english-two-stage-ranges</code> / <code>thai-two-stage-ranges</code></td><td>1 つの <code>SegmentBuffer</code> を再利用する <code>segment_with_pos_into()</code>（issue #318）</td></tr>
 </tbody>
 </table>
 </div>
@@ -6175,19 +6469,19 @@ chars/sec は CLI のスレッドスケーリングについて何も語りま�
 <ul>
 <li><strong>分割処理</strong>は入力長に対して線形（O(n)）</li>
 <li><strong>文字種分類</strong>は、U+FFFF 以下の文字では表の参照（言語ごとに 64 KiB の表を、その言語の最初の参照のときに 1 回だけ作る）、それより上の文字では文字範囲に対する <code>match</code> で行われる</li>
-<li>各位置での<strong>予測</strong>は特徴量テンプレートの数に依存し、その数はモデルごとに一定（日本語・中国語は 42 個、韓国語・英語は 38 個。タグなしモデルではタグ依存のパスをスキップするため 16 個少ない。同梱の <code>korean.model</code> と <code>english.model</code> はタグなしなので 22 個）</li>
+<li>各位置での<strong>予測</strong>は特徴量テンプレートの数に依存し、その数はモデルごとに一定（日本語・中国語は 42 個、韓国語・英語・タイ語は 38 個。タグなしモデルではタグ依存のパスをスキップするため 16 個少ない。同梱の <code>korean.model</code> と <code>english.model</code> はタグなしなので 22 個）</li>
 <li><strong>モデル読み込み</strong>時間はモデルファイルサイズに比例</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="事前学習済みモデル"><a class="header" href="#事前学習済みモデル">事前学習済みモデル</a></h1>
 <p>Litsea は <code>models/</code> ディレクトリに複数の事前学習済みモデルを同梱しています。</p>
 <h2 id="モデルの入手-4"><a class="header" href="#モデルの入手-4">モデルの入手</a></h2>
-<p>モデルはリポジトリの <a href="https://github.com/mosuka/litsea/tree/main/models"><code>models/</code></a> ディレクトリにあります。加えて、各リリースでは 8 つの言語モデルを個別のアセットとして添付しています。</p>
+<p>モデルはリポジトリの <a href="https://github.com/mosuka/litsea/tree/main/models"><code>models/</code></a> ディレクトリにあります。加えて、各リリースでは 10 個の言語モデルを個別のアセットとして添付しています。</p>
 <pre><code class="language-text">https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese.model
 https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese_pos.model
 ...
 </code></pre>
-<p>これらの URL はリリースごとに固定で、必要な言語だけを取得できます（8 個すべてで 28MB に対し、1 つあたり 86KB〜12MB）。これにより次の 2 つが可能になります。</p>
+<p>これらの URL はリリースごとに固定で、必要な言語だけを取得できます（10 個すべてで 31MB に対し、1 つあたり 86KB〜12MB）。これにより次の 2 つが可能になります。</p>
 <ul>
 <li>CLI は URL を直接受け取れます（CLI は常に <code>remote_model</code> feature 付きでビルドされます）。ライブラリも <code>remote_model</code> feature を有効にすれば受け取れます: <code>litsea segment -l japanese https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese.model</code></li>
 <li><code>fromUri</code> を持たない <a href="#webassembly">WebAssembly バインディング</a>でも、ページ側で <code>fetch</code> してバイト列を <code>Segmenter.fromBytes</code> に渡せます</li>
@@ -6200,7 +6494,7 @@ https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese_pos.mode
 測った <em>in-sample</em> 指標であり、ここに示す held-out の値より高くなる点に注意して
 ください。</p>
 <p><strong>アルゴリズムについての注記</strong>: <code>japanese.model</code>、<code>chinese.model</code>、
-<code>korean.model</code>、<code>english.model</code> は 2 クラス（境界／非境界）の Averaged Perceptron として学習した後、
+<code>korean.model</code>、<code>english.model</code>、<code>thai.model</code> は 2 クラス（境界／非境界）の Averaged Perceptron として学習した後、
 スカラーの特徴量重みへ畳み込んでいます（issue #165）。ファイル自体は従来どおり
 プレーンな AdaBoost テキスト形式のままで、<code>Segmenter::with_learner</code> /
 <code>AdaBoost::load_model_from_path</code> は無変更で動作します。この畳み込みは
@@ -6311,15 +6605,41 @@ held-out の単語 F1 は韓国語のほぼ決定的な 99.91% を下回りま�
 合わせたモデルは異なる特徴量が多く、以前と同じ 70,000 に剪定すると dev 分割で
 0.9〜1.6 ポイント下がりました。150 エポックでは、80,000 以上のどの剪定レベルも、
 dev の最良値から 1 標準誤差（約 0.27 ポイント）以内に収まりました。</p>
+<h3 id="thaimodel-1"><a class="header" href="#thaimodel-1">thai.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>タイ語</td></tr>
+<tr><td>学習コーパス</td><td>UD Thai-TUD（空白保持 TSV コーパス）</td></tr>
+<tr><td>エポック数</td><td>20</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグ特徴量あり、WC 特徴量なし</td></tr>
+<tr><td>剪定後の特徴量数</td><td>剪定なし（6,206 特徴量）</td></tr>
+<tr><td>単語 F1（held-out）</td><td>83.54%</td></tr>
+<tr><td>境界 F1（held-out）</td><td>93.60%</td></tr>
+<tr><td>ファイルサイズ</td><td>約 178 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>タイ語はほとんどの語の間に空白を入れずに表記しますが、句と句、文と文の間には
+空白があります（TUD の train 分割では語境界の 11.3%）。そのためこのモデルは、
+韓国語・英語と同様に空白保持コーパスで学習・評価しています（issue #332）。
+タグ依存テンプレートは残しています: タグなしにすると dev 分割で 0.86 ポイント
+下がりました。単語 F1 が他の言語よりかなり低いのは、テンプレートが文字の
+3 つ組を読まず、タイ語の語にはそれが必要なためです。これを加えるのが
+issue #336 です。文字タイプ、dev 分割での選択、UD Thai-PUD での数値、
+<code>Intl.Segmenter</code> との比較は<a href="#タイ語">タイ語</a>を参照してください。</p>
 <h2 id="学習手順"><a class="header" href="#学習手順">学習手順</a></h2>
-<p><code>japanese.model</code>、<code>chinese.model</code>、<code>korean.model</code>、<code>english.model</code> は binary-perceptron 畳み込み手順
+<p><code>japanese.model</code>、<code>chinese.model</code>、<code>korean.model</code>、<code>english.model</code>、<code>thai.model</code> は binary-perceptron 畳み込み手順
 （issue #165）で再学習しています。エンジンの変更は不要ですが、通常の
 <code>litsea train</code> に加えて数ステップが必要です（通常の AdaBoost 手順は
 <a href="#モデルの学習">モデルの学習</a>を参照してください）:</p>
 <pre><code class="language-sh"># 1. プレーンな境界特徴量を抽出（従来と同じステップ）。--tag-free を付けると
 #    16 個のタグ依存テンプレートを除外して pointwise モデルを学習できる
 #    （korean.model と english.model で使用。次節を参照）。
-litsea extract -l &lt;language&gt; [韓国語・英語なら --format tsv] [--tag-free] &lt;corpus&gt; &lt;features.txt&gt;
+litsea extract -l &lt;language&gt; [韓国語・英語・タイ語なら --format tsv] [--tag-free] &lt;corpus&gt; &lt;features.txt&gt;
 
 # 2. 境界ラベル 1/-1 を B/O にリマップする。これは見た目の問題ではなく
 #    正しさのために必須: perceptron 自身のタイブレーク（クラスインデックスが
@@ -6364,6 +6684,16 @@ cat /tmp/gsd.txt /tmp/gsdsimp.txt &gt; chinese_corpus.txt
 <code>chinese.model</code> がバイト単位で再現されます。<a href="#二段構成の品詞推定モデル">二段構成</a>
 の <code>chinese_pos.model</code> も同じ 2 つの分割で学習します（<code>corpus_udtreebank.sh -p</code>
 で書き出したもの）。</p>
+<p>タイ語のコーパスは、リリース r2.18 の UD Thai-TUD の train 分割を、空白を
+保持して書き出したものです（issue #332）:</p>
+<pre><code class="language-sh">tud=$(bash scripts/download_udtreebank.sh -l th -o /tmp)
+bash scripts/corpus_udtreebank.sh -s "$tud" thai_corpus.tsv
+bash scripts/corpus_udtreebank.sh -p -s "$tud" thai_corpus_pos.tsv
+</code></pre>
+<p><code>thai_corpus.tsv</code> に上の手順（<code>--format tsv</code>、<code>--tag-free</code> なし）を 20 エポック・
+剪定なしで適用すると、<code>thai.model</code> がバイト単位で再現されます。<code>thai_pos.model</code>
+は、<code>thai_corpus_pos.tsv</code> に対する <code>litsea extract --pos --format tsv --stage2-features full -l thai</code> と、それに続く <code>litsea train --pos --num-epochs 20</code>
+で作ります。</p>
 <h2 id="タグなしpointwiseモデル"><a class="header" href="#タグなしpointwiseモデル">タグなし（pointwise）モデル</a></h2>
 <p>境界特徴量テンプレートのうち 16 個（<code>UP*</code>/<code>BP*</code>/<code>UQ*</code>/<code>BQ*</code>/<code>TQ*</code>）は、
 モデル自身が直前 1〜3 文字で下した境界判定の結果を参照します。これは
@@ -6386,6 +6716,7 @@ issue #183）:</p>
 <tr><td>英語</td><td>98.71%</td><td><strong>98.68%*</strong></td><td>高速化（逐次パスをスキップ）</td></tr>
 <tr><td>日本語</td><td><strong>96.70%</strong></td><td>96.33%</td><td>実測 end-to-end 約 +45〜50%</td></tr>
 <tr><td>中国語†</td><td><strong>90.69%</strong></td><td>90.18%</td><td>実測 end-to-end 約 +12%</td></tr>
+<tr><td>タイ語‡</td><td><strong>82.76%</strong></td><td>81.90%</td><td>実測 end-to-end 約 +22%</td></tr>
 </tbody>
 </table>
 </div>
@@ -6396,10 +6727,13 @@ GSDSimp で学習し直したとき（issue #331）には、この行を測り�
 スループット上の理由からタグなしで出荷しています。上記の <code>english.model</code>
 の held-out テスト分割の数値（98.31%）はスイープの最後に一度だけ計測した
 ものであり、この dev split の対比とは直接比較できません。</p>
+<p>‡ UD Thai-TUD の dev 分割、30 エポック（issue #332）。スループットの変化は、
+TUD の train テキストに対して 1 コアに固定した <code>litsea segment</code> で測った値です
+（毎秒 34.6M 文字に対し 42.2M 文字）。</p>
 <p>語節間の空白シグナルがある韓国語ではタグ特徴量は何も寄与しないため、
 <code>korean.model</code> はタグなしで同梱しています（サイズも約 22% 減）。英語も
 同じ理由（空白シグナルが支配的であるため）でほぼ同様の状況にあります。
-日本語・中国語ではまだ単語 F1 で 0.37〜0.51pt の価値があるため、
+日本語・中国語・タイ語ではまだ単語 F1 で 0.37〜0.86pt の価値があるため、
 同梱モデルはタグ特徴量を保持しています – 品質がデフォルトです。
 速度を優先するワークロードでは、上記の手順に extract ステップの
 <code>--tag-free</code> を加えて再学習してください。スループットの数値は本
@@ -6415,11 +6749,12 @@ GSDSimp で学習し直したとき（issue #331）には、この行を測り�
 <p><a href="#二段構成タグ付け">二段構成アーキテクチャ</a>（issue #147）は、
 文字位置ごとに全 UPOS クラスを採点する代わりに、二値の境界分類器で分割し、
 確定した各単語を候補タグ語彙表と単語単位のタガーでタグ付けします。</p>
-<p>held-out 行は UD GSD/GSDSimp/EWT テスト分割に対して <code>litsea evaluate --pos</code> で測定した
+<p>held-out 行は UD GSD/GSDSimp/EWT/TUD テスト分割に対して <code>litsea evaluate --pos</code> で測定した
 単語 / タグ付き単語 F1 です（<a href="#モデルの評価">モデルの評価</a>を
 参照）。日本語と中国語は空白を使わずに表記されるため、コーパスと実際の入力は
-同一のものです。韓国語と英語はスペース区切りであり、<strong>空白保持</strong>コーパス
-（<code>--format tsv</code>、issue #198）で学習・評価しているため、以下の数値も同様に
+同一のものです。韓国語と英語はスペース区切りで、タイ語のテキストには句と句の
+間に空白があります。3 つとも<strong>空白保持</strong>コーパス
+（<code>--format tsv</code>、issue #198 と #332）で学習・評価しているため、以下の数値も同様に
 実運用の数値です。
 「stage-2 特徴量セット」は単語単位テンプレートの選択
 （<code>fast</code>、<code>balanced</code>、<code>full</code>。<a href="#特徴量の抽出">特徴量の抽出</a>を参照）
@@ -6435,7 +6770,9 @@ GSDSimp で学習し直したとき（issue #331）には、この行を測り�
 – 以下の同梱二段構成モデルは、このスイープから得た 50 エポックを使用して
 います。ただし <code>korean_pos.model</code> は例外で、空白保持コーパスで再学習した
 際（issue #198）に新しいコーパスの dev split でスイープし直し、20 エポックを
-選びました（下記の韓国語のプロトコルについての注記を参照）。再学習の際、
+選びました（下記の韓国語のプロトコルについての注記を参照）。<code>thai_pos.model</code>
+も例外で、10〜100 エポックの dev split でのスイープから 20 エポックを選びました
+（issue #332）。再学習の際、
 一発の低エポック実行ではこのアーキテクチャの到達可能な品質を過小評価する
 ことになります
 （<a href="#方法論についての注記-十分な学習エポック数を使う">方法論についての注記</a>を参照）。</p>
@@ -6546,6 +6883,28 @@ stage 1 は、英語のほぼすべての語境界を示す空白文字を一度
 受けており、推論時に単語の隣は通常空白であるのに対し、空白非保持の
 学習では次の単語の文字になっていました。どちらも現在は
 <code>segment --pos</code> が実際に計算するものと一致しています。</p>
+<h3 id="thai_posmodel-1"><a class="header" href="#thai_posmodel-1">thai_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>タイ語</td></tr>
+<tr><td>学習コーパス</td><td>UD Thai-TUD（2,902 文、空白保持 TSV プロトコル）</td></tr>
+<tr><td>エポック数</td><td>20</td></tr>
+<tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>83.65%</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>72.82%</td></tr>
+<tr><td>スループット</td><td>13.90M chars/s（3 回の実行の中央値。issue #332）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 2.3 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>thai_pos.model</code> は <code>thai.model</code> と同じ空白保持コーパスで学習しており
+（issue #332）、単語 F1（83.65%）は <code>thai.model</code> の 83.54% と標準誤差の範囲内で
+一致します。正しく分割された単語の約 87% は正しいタグも得ているため、タグ付きの
+スコアを押し下げているのはタグ付けではなく分割です（<a href="#現在の限界">タイ語</a>を参照）。</p>
 <h4 id="使用方法"><a class="header" href="#使用方法">使用方法</a></h4>
 <pre><code class="language-sh">echo "これはテストです。" | litsea segment --pos -l japanese models/japanese_pos.model
 </code></pre>
@@ -6558,8 +6917,9 @@ stage 1 は、英語のほぼすべての語境界を示す空白文字を一度
 <li><strong>中国語</strong>には <code>chinese.model</code> を使用</li>
 <li><strong>韓国語</strong>には <code>korean.model</code> を使用</li>
 <li><strong>英語</strong>には <code>english.model</code> を使用</li>
+<li><strong>タイ語</strong>には <code>thai.model</code> を使用</li>
 <li><strong>品詞推定</strong>には<strong>二段構成</strong>モデル（<code>japanese_pos.model</code>、
-<code>chinese_pos.model</code>、<code>korean_pos.model</code>、<code>english_pos.model</code>）を
+<code>chinese_pos.model</code>、<code>korean_pos.model</code>、<code>english_pos.model</code>、<code>thai_pos.model</code>）を
 <code>segment --pos</code> / <code>evaluate --pos</code> とともに使用してください
 （アーキテクチャと実測値は
 <a href="#二段構成タグ付け">二段構成タグ付け</a>を参照。英語については
@@ -6575,13 +6935,16 @@ stage 1 は、英語のほぼすべての語境界を示す空白文字を一度
 <li><strong>mujeong.txt</strong> – 무정（李光洙、1917）、約 786 KB、ko.wikisource。</li>
 <li><strong>rulin_waishi.txt</strong> – 儒林外史（呉敬梓）、約 985 KB、zh.wikisource。</li>
 <li><strong>pride_and_prejudice.txt</strong> – Pride and Prejudice（Jane Austen）、約 688 KB、Project Gutenberg eBook #1342（ヘッダー・フッター・挿絵キャプションを除去し、1 行 1 段落に整形）。</li>
+<li><strong>phraratchaphongsawadan.txt</strong> – พระราชพงศาวดาร ฉบับพระราชหัตถเลขา（Royal Autograph Chronicle）第 1 部、History Club of Siam（โบราณคดีสโมสร）が 1912 年に刊行した版、約 979 KB、th.wikisource（年代記の本文のみ。編者の脚注・章見出し・ページヘッダーを除去し、1 行 1 段落に整形）。</li>
 </ul>
 <p><code>wagahaiwa_nekodearu.txt</code>／<code>mujeong.txt</code>／<code>rulin_waishi.txt</code>／
-<code>pride_and_prejudice.txt</code> の 4 つは <code>external_corpus</code> ベンチマークグループが
-使用します（<a href="#ベンチマーク">ベンチマーク</a>を参照）。外部の
+<code>pride_and_prejudice.txt</code>／<code>phraratchaphongsawadan.txt</code> の 5 つは
+<code>external_corpus</code> ベンチマークグループが使用します（<a href="#ベンチマーク">ベンチマーク</a>を参照）。外部の
 <a href="https://github.com/mosuka/tokenizer-speed-bench">tokenizer-speed-bench</a>
-はこの 4 ファイルをこのリポジトリから取得するため、コーパスはバイト同一です。
-いずれもパブリックドメインです。</p>
+はこのうち最初の 4 ファイルをこのリポジトリから取得するため、コーパスはバイト同一です。
+外部ハーネスにはタイ語のコーパスはありません。いずれもパブリックドメインです
+（タイ語のテキストの元になったスキャンは、Wikimedia Commons でタイにおける
+パブリックドメインと表示されており、1912 年に刊行されたものです）。</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="ライセンス"><a class="header" href="#ライセンス">ライセンス</a></h1>
 <p>Litsea はデュアルライセンスで配布されています。</p>
@@ -6598,7 +6961,7 @@ Copyright (c) 2022 ICHINOSE Shogo
 All rights reserved.
 </code></pre>
 <h2 id="評価データcc-by-sa-40"><a class="header" href="#評価データcc-by-sa-40">評価データ（CC BY-SA 4.0）</a></h2>
-<p><code>resources/eval/</code> の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT の各ツリーバンクのテスト分割から作成したものです。これらは上記のライセンスではなく、元のツリーバンクのライセンスである <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> の下でライセンスされています。詳細は <a href="https://github.com/mosuka/litsea/blob/main/resources/eval/README.md"><code>resources/eval/README.md</code></a> を参照してください。</p>
+<p><code>resources/eval/</code> の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD の各ツリーバンクのテスト分割から作成したものです。これらは上記のライセンスではなく、元のツリーバンクのライセンスである <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> の下でライセンスされています。詳細は <a href="https://github.com/mosuka/litsea/blob/main/resources/eval/README.md"><code>resources/eval/README.md</code></a> を参照してください。</p>
 <h2 id="ライセンス全文"><a class="header" href="#ライセンス全文">ライセンス全文</a></h2>
 <p>完全なライセンス文はリポジトリ内の <a href="https://github.com/mosuka/litsea/blob/main/LICENSE">LICENSE</a> ファイルで確認できます。</p>
 

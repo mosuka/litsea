@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-9f9afe83.js";
+            window.path_to_searchindex_js = "../searchindex-b6142076.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-1d4dde61.js"></script>
+        <script src="../toc-9a9a90d7.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -206,7 +206,7 @@
 <h3 id="独立した種別としてのアポストロフィ"><a class="header" href="#独立した種別としてのアポストロフィ">独立した種別としてのアポストロフィ</a></h3>
 <p>アポストロフィは、短縮形や所有格を通常の句読点から区別する文字レベルのシグナルです: <code>do</code> + <code>n't</code>、<code>Google</code> + <code>'s</code>。ASCII アポストロフィ（U+0027）と、学習コーパスの原文によく出現するタイポグラフィ上の右シングルクォーテーションマーク（U+2019）の両方をカバーする独自の種別「Q」を割り当てています。文字レベルの特徴量テンプレートが直接キーにできるよう、<code>Q</code> は意図的に <code>P</code> から除外しています。</p>
 <h3 id="句読点は一律"><a class="header" href="#句読点は一律">句読点は一律</a></h3>
-<p>他の3言語では <code>@</code> のような ASCII 句読点は <code>"O"</code> にフォールスルーし、CJK/全角の句読点だけが <code>"P"</code> にマップされますが、英語ではアポストロフィを除く ASCII 句読点のほぼすべてを <code>"P"</code> として分類します。これに加えて、学習テキストの非 ASCII 版をカバーする同じ一般句読点の範囲（ダッシュ、カーリークォート、省略記号）も含まれます。これは英語固有の意図的な違いです: <code>char_type('@')</code> は日本語/中国語/韓国語では <code>"O"</code> を返しますが、英語では <code>"P"</code> を返します。</p>
+<p>日本語・中国語・韓国語では <code>@</code> のような ASCII 句読点は <code>"O"</code> にフォールスルーし、CJK/全角の句読点だけが <code>"P"</code> にマップされますが、英語ではアポストロフィを除く ASCII 句読点のほぼすべてを <code>"P"</code> として分類します。これに加えて、学習テキストの非 ASCII 版をカバーする同じ一般句読点の範囲（ダッシュ、カーリークォート、省略記号）も含まれます。これは意図的な違いです: <code>char_type('@')</code> は日本語/中国語/韓国語では <code>"O"</code> を返しますが、英語では <code>"P"</code> を返します。後から追加したタイ語も同じです（<a href="thai.html#空白と句読点">タイ語</a>を参照）。</p>
 <p><strong>ハイフン</strong>は独自の種別を与えず <code>"P"</code> に分類しています。UD English-EWT はハイフン付きの複合語を別々のトークンとしてトークナイズするため（例: <code>search</code>-<code>engine</code>）、ゴールドスタンダード上ではハイフンは通常の区切り句読点として振る舞います。生の文字自体は文字レベル（<code>UW*</code>/<code>BW*</code>）テンプレートから引き続き参照できるため、8番目の種別コードを追加しなくてもハイフン固有の挙動は学習可能です。追加すると密な特徴量テーブルがさらに \((8/7)^3 \approx 1.49\times\) 増大してしまいます。</p>
 <h3 id="wc特徴量なし"><a class="header" href="#wc特徴量なし">WC特徴量なし</a></h3>
 <p>英語は韓国語と同じ理由でWC（単語＋文字タイプ）特徴量を<strong>使用しません</strong>: 支配的な境界シグナル（空白）がすでにほとんどの位置を解決しているため、文字/タイプ混合テンプレートを追加してもほとんど寄与しないからです。これは類推だけでなく実測でも確認されています – held-out の dev split では、38 個の基本テンプレートによる tag-free 分割モデルが Word F1 <strong>98.68%</strong> であったのに対し、WC（<code>WC1</code>–<code>WC4</code>）を含む全 42 テンプレートでは <strong>98.65%</strong> でした。つまり WC 特徴量を追加すると、モデルは<em>改善するどころか悪化</em>しました。</p>
@@ -258,7 +258,7 @@ AdaBoost のスカラー重みへ畳み込み、剪定なし（4,794 特徴量�
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../language-support/adding-a-new-language.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../language-support/thai.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -272,7 +272,7 @@ AdaBoost のスカラー重みへ畳み込み、剪定なし（4,794 特徴量�
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../language-support/adding-a-new-language.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../language-support/thai.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

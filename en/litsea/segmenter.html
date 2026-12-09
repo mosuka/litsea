@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-2587f603.js";
+            window.path_to_searchindex_js = "../searchindex-9d01df4f.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-e6a0f222.js"></script>
+        <script src="../toc-8bcf32f7.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -344,7 +344,7 @@ where
 are separated by tab characters, and a token may be a literal space <code>" "</code>.
 This preserves the original spacing of the sentence in the training text so
 the model can learn from space characters as boundary context (used for the
-Korean and English models; issue #152). Like <code>add_corpus</code> /
+Korean, English and Thai models; issue #152). Like <code>add_corpus</code> /
 <code>add_corpus_with_writer</code>, they skip the first character position.</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
@@ -361,7 +361,7 @@ pub fn learner_mut(&amp;mut self) -&gt; &amp;mut AdaBoost
 <p>Provide access to the segmenter’s language and its internal learner (for a
 two-stage segmenter, the stage-1 boundary classifier).</p>
 <blockquote>
-<p>Feature extraction for a character position (38 features for Korean/English, 42 for Japanese/Chinese) is an internal detail; the former <code>get_attributes</code> method is now private.</p>
+<p>Feature extraction for a character position (38 features for Korean/English/Thai, 42 for Japanese/Chinese) is an internal detail; the former <code>get_attributes</code> method is now private.</p>
 </blockquote>
 <h2 id="pos-mode-api"><a class="header" href="#pos-mode-api">POS-Mode API</a></h2>
 <p>The segmenter also supports <strong>word segmentation and POS tagging</strong> with a
@@ -507,7 +507,7 @@ impl UserDictionary {
 <p>Words are stored in a trie keyed by Unicode scalar values and matched
 exactly as given — no case folding, no width or Unicode normalization. A
 word may contain a space; for languages whose models emit spaces as
-tokens (Korean, English) such a word becomes one token containing the
+tokens (Korean, English, Thai) such a word becomes one token containing the
 space. Words of one character have no inside to keep together, so <code>add</code>
 does not store them and returns <code>false</code>, while <code>add_with_pos</code> stores them
 as tag-only entries (see <a href="#one-character-entries">One-Character Entries</a>);

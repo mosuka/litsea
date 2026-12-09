@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-2587f603.js";
+            window.path_to_searchindex_js = "../searchindex-9d01df4f.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-e6a0f222.js"></script>
+        <script src="../toc-8bcf32f7.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -222,7 +222,7 @@
 <li><code>WC4</code>: character at i + type code at i</li>
 </ul>
 <blockquote>
-<p><strong>Why no WC for Korean and English?</strong> Korean Hangul syllables are classified into only three types (E for six frequent particles, SN and SF), so WC features would add noise rather than useful signal. English measured the same outcome directly: a dev-split comparison scored 98.68% Word F1 with the 38 base templates versus 98.65% with all 42 (WC included) – see <a href="../language-support/english.html#no-wc-features">English</a>.</p>
+<p><strong>Why no WC for Korean, English and Thai?</strong> Korean Hangul syllables are classified into only three types (E for six frequent particles, SN and SF), so WC features would add noise rather than useful signal. English measured the same outcome directly: a dev-split comparison scored 98.68% Word F1 with the 38 base templates versus 98.65% with all 42 (WC included) – see <a href="../language-support/english.html#no-wc-features">English</a>. For Thai the difference was within the standard error on the UD Thai-TUD dev split (82.76% without, 82.61% with) – see <a href="../language-support/thai.html#no-wc-features">Thai</a>.</p>
 </blockquote>
 <h3 id="total-feature-count"><a class="header" href="#total-feature-count">Total Feature Count</a></h3>
 <div class="table-wrapper">
@@ -235,10 +235,11 @@
 <tr><td>Chinese</td><td>38</td><td>4</td><td><strong>42</strong></td></tr>
 <tr><td>Korean</td><td>38</td><td>0</td><td><strong>38</strong></td></tr>
 <tr><td>English</td><td>38</td><td>0</td><td><strong>38</strong></td></tr>
+<tr><td>Thai</td><td>38</td><td>0</td><td><strong>38</strong></td></tr>
 </tbody>
 </table>
 </div>
-<p>With <code>litsea extract --tag-free</code> (boundary pipeline only; it cannot be combined with <code>--pos</code>), the 16 tag-dependent templates (<code>UP*</code>, <code>BP*</code>, <code>UQ*</code>, <code>BQ*</code>, <code>TQ*</code>) are dropped, leaving 26 templates for Japanese and Chinese and 22 for Korean and English. A model trained on such features is pointwise, so <code>segment()</code> skips its sequential scoring pass (see <a href="prediction-pipeline.html">Prediction Pipeline</a>). The bundled <code>korean.model</code> and <code>english.model</code> are trained this way.</p>
+<p>With <code>litsea extract --tag-free</code> (boundary pipeline only; it cannot be combined with <code>--pos</code>), the 16 tag-dependent templates (<code>UP*</code>, <code>BP*</code>, <code>UQ*</code>, <code>BQ*</code>, <code>TQ*</code>) are dropped, leaving 26 templates for Japanese and Chinese and 22 for Korean, English and Thai. A model trained on such features is pointwise, so <code>segment()</code> skips its sequential scoring pass (see <a href="prediction-pipeline.html">Prediction Pipeline</a>). The bundled <code>korean.model</code> and <code>english.model</code> are trained this way.</p>
 <h2 id="single-source-of-truth"><a class="header" href="#single-source-of-truth">Single Source of Truth</a></h2>
 <p>The whole template above is defined once as a declarative table
 (<code>packed_model::TEMPLATES</code> – prefix plus an ordered list of tag/char/type

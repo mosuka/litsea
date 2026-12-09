@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-2587f603.js";
+            window.path_to_searchindex_js = "../searchindex-9d01df4f.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-e6a0f222.js"></script>
+        <script src="../toc-8bcf32f7.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -248,7 +248,7 @@ extractor.extract(
 <p>Reads a tab-separated corpus file (tokens separated by tabs, one sentence
 per line; a token may be a literal space <code>" "</code>) and writes the extracted
 features. The preserved spaces let the model learn from space characters as
-boundary context — used to train the Korean and English models (issue #152).
+boundary context — used to train the Korean, English and Thai models (issue #152).
 Output format is identical to <code>extract</code>.</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
@@ -339,7 +339,7 @@ and a token may be a literal space <code>" "</code> with no <code>/POS</code> su
 same three files from <code>output_prefix</code>. Whitespace tokens get no stage-2 row,
 but they do get a lexicon entry and do advance the character offset, so the
 context features of the neighbouring words include the space. This is the
-format for space-delimited languages such as Korean and English; it backs
+format for languages whose text has spaces, such as Korean, English and Thai; it backs
 the CLI’s <code>extract --pos --format tsv</code>.</p>
 <h2 id="in-memory-extraction"><a class="header" href="#in-memory-extraction">In-memory extraction</a></h2>
 <p>Every <code>extract*</code> method has a <code>*_to_writer</code> twin that takes the corpus as a string and writes the feature rows to any <code>Write</code>, for callers with no filesystem (WebAssembly) or with the corpus already in memory. The output is byte-identical to the path-based method, and a byte order mark at the start of the string is ignored the same way.</p>

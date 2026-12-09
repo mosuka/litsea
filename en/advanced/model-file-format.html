@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-2587f603.js";
+            window.path_to_searchindex_js = "../searchindex-9d01df4f.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-e6a0f222.js"></script>
+        <script src="../toc-8bcf32f7.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -299,14 +299,16 @@ file, and anything else is read as the AdaBoost format.</p>
 <tr><td>chinese.model</td><td>~2.3 MB</td><td>UD Chinese-GSD + Chinese-GSDSimp</td></tr>
 <tr><td>korean.model</td><td>~86 KB</td><td>UD Korean-GSD</td></tr>
 <tr><td>english.model</td><td>~125 KB</td><td>UD English-EWT</td></tr>
+<tr><td>thai.model</td><td>~178 KB</td><td>UD Thai-TUD</td></tr>
 <tr><td>japanese_pos.model</td><td>~5.7 MB</td><td>UD Japanese-GSD (two-stage)</td></tr>
 <tr><td>chinese_pos.model</td><td>~12 MB</td><td>UD Chinese-GSD + Chinese-GSDSimp (two-stage)</td></tr>
 <tr><td>korean_pos.model</td><td>~4.1 MB</td><td>UD Korean-GSD (two-stage)</td></tr>
 <tr><td>english_pos.model</td><td>~3.1 MB</td><td>UD English-EWT (two-stage)</td></tr>
+<tr><td>thai_pos.model</td><td>~2.3 MB</td><td>UD Thai-TUD (two-stage)</td></tr>
 </tbody>
 </table>
 </div>
-<p>The segmentation models <code>japanese.model</code>, <code>chinese.model</code>, <code>korean.model</code>, and <code>english.model</code> (see <a href="../pre-trained-models.html">Pre-trained Models</a>) are ~86 KB-2.3 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte two-stage (<code>*_pos.model</code>) models, which are larger because they carry per-class and per-stage weights.</p>
+<p>The segmentation models <code>japanese.model</code>, <code>chinese.model</code>, <code>korean.model</code>, <code>english.model</code> and <code>thai.model</code> (see <a href="../pre-trained-models.html">Pre-trained Models</a>) are ~86 KB-2.3 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte two-stage (<code>*_pos.model</code>) models, which are larger because they carry per-class and per-stage weights.</p>
 <h2 id="compatibility"><a class="header" href="#compatibility">Compatibility</a></h2>
 <ul>
 <li>Model files are <strong>UTF-8</strong> text: feature names are stored as-is (any character except tab and newline), and a file that is not valid UTF-8 fails to load</li>

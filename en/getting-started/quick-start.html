@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-2587f603.js";
+            window.path_to_searchindex_js = "../searchindex-9d01df4f.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-e6a0f222.js"></script>
+        <script src="../toc-8bcf32f7.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -199,6 +199,9 @@
 </code></pre>
 <p><strong>English:</strong></p>
 <pre><code class="language-sh">echo "I don't know." | litsea segment -l english ./models/english.model
+</code></pre>
+<p><strong>Thai:</strong></p>
+<pre><code class="language-sh">echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment -l thai ./models/thai.model
 </code></pre>
 <h3 id="pos-tagging"><a class="header" href="#pos-tagging">POS Tagging</a></h3>
 <p>Litsea can perform word segmentation and POS tagging using a <a href="../algorithm/two-stage-tagging.html">two-stage</a> model. Add the <code>--pos</code> flag to the <code>segment</code> command:</p>

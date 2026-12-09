@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-2587f603.js";
+            window.path_to_searchindex_js = "../searchindex-9d01df4f.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-e6a0f222.js"></script>
+        <script src="../toc-8bcf32f7.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -247,7 +247,7 @@ assert_eq!(
 </tbody>
 </table>
 </div>
-<p>Byte offsets are exact: tokens tile the input without gaps or overlaps, so <code>&amp;text[token.byte_start..token.byte_end] == token.surface</code> holds for every token, including for space-preserving languages such as Korean and English.</p>
+<p>Byte offsets are exact: tokens tile the input without gaps or overlaps, so <code>&amp;text[token.byte_start..token.byte_end] == token.surface</code> holds for every token, including for space-preserving languages such as Korean, English and Thai.</p>
 <p>Note that <code>segment_with_pos_batch</code> cannot amortize allocations the way <code>segment_batch</code> does — <code>litsea</code> has no buffer-reusing variant of <code>segment_with_pos</code>.</p>
 <h2 id="model-loading"><a class="header" href="#model-loading">Model loading</a></h2>
 <div class="table-wrapper">

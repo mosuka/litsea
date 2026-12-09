@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-2587f603.js";
+            window.path_to_searchindex_js = "../searchindex-9d01df4f.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-e6a0f222.js"></script>
+        <script src="../toc-8bcf32f7.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -192,8 +192,8 @@ the start of the file is ignored (issue #281). “Gold” refers to the
 gold standard the model’s output is judged against. For a meaningful
 <strong>held-out</strong> evaluation it must contain sentences that were <em>not</em> used to
 train the model — the bundled files in <code>resources/eval/</code> are the <strong>test</strong>
-splits of UD GSD (Japanese, Chinese, Korean) and UD English-EWT (English),
-while the bundled models are trained on the train splits.</p>
+splits of UD GSD (Japanese, Chinese, Korean), UD English-EWT (English) and
+UD Thai-TUD (Thai), while the bundled models are trained on the train splits.</p>
 <h2 id="usage"><a class="header" href="#usage">Usage</a></h2>
 <pre><code class="language-sh">litsea evaluate [OPTIONS] &lt;MODEL_URI&gt; &lt;GOLD_FILE&gt;
 </code></pre>
@@ -216,9 +216,9 @@ while the bundled models are trained on the train splits.</p>
 <tr><th>Option</th><th>Default</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>-l</code>, <code>--language &lt;LANGUAGE&gt;</code></td><td><code>japanese</code></td><td>Language of the model and gold corpus. Accepts: <code>japanese</code> / <code>ja</code>, <code>chinese</code> / <code>zh</code>, <code>korean</code> / <code>ko</code>, <code>english</code> / <code>en</code></td></tr>
+<tr><td><code>-l</code>, <code>--language &lt;LANGUAGE&gt;</code></td><td><code>japanese</code></td><td>Language of the model and gold corpus. Accepts: <code>japanese</code> / <code>ja</code>, <code>chinese</code> / <code>zh</code>, <code>korean</code> / <code>ko</code>, <code>english</code> / <code>en</code>, <code>thai</code> / <code>th</code></td></tr>
 <tr><td><code>--pos</code></td><td>off</td><td>Evaluate segmentation + POS tagging. Requires a <a href="../advanced/model-file-format.html#two-stage-model-format-litsea-two-stage-v1">two-stage</a> model (<code>train --pos</code>). Combines with <code>--format</code> below to select the gold format</td></tr>
-<tr><td><code>--format &lt;FORMAT&gt;</code></td><td><code>space</code></td><td>Gold corpus format. Without <code>--pos</code>: <code>space</code> (space-separated tokens) or <code>tsv</code> (tab-separated tokens; a token may be a literal space, as in the Korean/English space-preserving corpus). With <code>--pos</code>: <code>space</code> selects <code>"word/POS word/POS ..."</code> (the two-stage training corpus format, unspaced) and <code>tsv</code> selects tab-separated <code>"word/POS"</code> tokens where a token may also be a literal space (issues #196/#198; the space-preserving format the Korean and English two-stage models are now trained on, so for those languages this is the protocol that matches both training and real input)</td></tr>
+<tr><td><code>--format &lt;FORMAT&gt;</code></td><td><code>space</code></td><td>Gold corpus format. Without <code>--pos</code>: <code>space</code> (space-separated tokens) or <code>tsv</code> (tab-separated tokens; a token may be a literal space, as in the Korean/English/Thai space-preserving corpus). With <code>--pos</code>: <code>space</code> selects <code>"word/POS word/POS ..."</code> (the two-stage training corpus format, unspaced) and <code>tsv</code> selects tab-separated <code>"word/POS"</code> tokens where a token may also be a literal space (issues #196/#198; the space-preserving format the Korean, English and Thai two-stage models are now trained on, so for those languages this is the protocol that matches both training and real input)</td></tr>
 <tr><td><code>--user-words &lt;FILE&gt;</code></td><td>none</td><td>User dictionary applied during evaluation (issues #263, #264); the same file format and semantics as <a href="segment.html"><code>segment --user-words</code></a>, including the tags with <code>--pos</code></td></tr>
 <tr><td><code>--user-words-gate &lt;RATIO&gt;</code></td><td>none</td><td>Flip-ratio gate for <code>--user-words</code>, in <code>0.0..=1.0</code> (see <code>segment --user-words-gate</code>). Requires <code>--user-words</code></td></tr>
 </tbody>
@@ -228,8 +228,8 @@ while the bundled models are trained on the train splits.</p>
 <p>Two token sequences are compared for every sentence:</p>
 <ul>
 <li><strong>Gold tokens</strong> – the reference segmentation from the gold corpus: the
-human-annotated correct answer (here, the tokenization of the UD GSD or
-UD English-EWT treebank test split). The evaluated sentence text is reconstructed by
+human-annotated correct answer (here, the tokenization of the UD GSD,
+UD English-EWT or UD Thai-TUD treebank test split). The evaluated sentence text is reconstructed by
 concatenating them.</li>
 <li><strong>Predicted tokens</strong> – what the model produces when the reconstructed
 sentence text is fed to <code>segment</code> (or <code>segment --pos</code>), exactly as a
@@ -237,7 +237,7 @@ user would at inference time.</li>
 </ul>
 <p>Predicted and gold tokens are matched by exact character-offset spans over
 the reconstructed sentence. Pure-whitespace tokens are excluded from
-scoring, so the Korean/English space-preserving protocol does not inflate
+scoring, so the Korean/English/Thai space-preserving protocol does not inflate
 the numbers.</p>
 <div class="table-wrapper">
 <table>
@@ -263,12 +263,13 @@ word start, so on a corpus with many one-word sentences the word metrics
 can come out higher. <code>Sentences</code> is the number of evaluated (non-empty) gold sentences.</p>
 <h2 id="examples"><a class="header" href="#examples">Examples</a></h2>
 <p>Reproduce the documented held-out figures with the bundled gold data
-(<code>resources/eval/</code>, converted from the UD GSD and UD English-EWT test
-splits):</p>
+(<code>resources/eval/</code>, converted from the UD GSD, UD English-EWT and UD
+Thai-TUD test splits):</p>
 <pre><code class="language-sh">litsea evaluate -l japanese models/japanese.model resources/eval/japanese_gsd_test.txt
 litsea evaluate -l korean --format tsv models/korean.model resources/eval/korean_gsd_test.tsv
 litsea evaluate -l chinese models/chinese.model resources/eval/chinese_gsd_test.txt
 litsea evaluate -l english --format tsv models/english.model resources/eval/english_ewt_test.tsv
+litsea evaluate -l thai --format tsv models/thai.model resources/eval/thai_tud_test.tsv
 litsea evaluate --pos -l japanese models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
 </code></pre>
 <p>Each command writes its metrics to stderr. The first command prints:</p>
@@ -302,14 +303,15 @@ litsea evaluate --user-words words.txt --user-words-gate 0.5 -l japanese models/
 well, so the tagged metrics show what the tags change:</p>
 <pre><code class="language-sh">litsea evaluate --pos --user-words words.txt -l japanese models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
 </code></pre>
-<p>The Korean and English two-stage models are trained on the
-space-preserving corpus (issue #198), so evaluate them with <code>--pos --format tsv</code> against the <code>*_pos_spaced.tsv</code> gold – that protocol matches
+<p>The Korean, English and Thai two-stage models are trained on the
+space-preserving corpus (issues #198 and #332), so evaluate them with <code>--pos --format tsv</code> against the <code>*_pos_spaced.tsv</code> gold – that protocol matches
 both their training and the spaced text <code>segment --pos</code> receives in
 practice:</p>
 <pre><code class="language-sh">litsea evaluate --pos --format tsv -l korean models/korean_pos.model resources/eval/korean_gsd_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l english models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
+litsea evaluate --pos --format tsv -l thai models/thai_pos.model resources/eval/thai_tud_test_pos_spaced.tsv
 </code></pre>
-<p>The <code>*_pos.txt</code> gold for those two languages measures the unspaced
+<p>The <code>*_pos.txt</code> gold for Korean and English measures the unspaced
 protocol they used before #198; it is kept only for reproducing the older
 published numbers (see
 <a href="../pre-trained-models.html#english_posmodel">Pre-trained Models</a>).</p>

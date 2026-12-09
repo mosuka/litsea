@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-2587f603.js";
+            window.path_to_searchindex_js = "searchindex-9d01df4f.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-e6a0f222.js"></script>
+        <script src="toc-8bcf32f7.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -183,12 +183,12 @@
                         <h1 id="pre-trained-models"><a class="header" href="#pre-trained-models">Pre-trained Models</a></h1>
 <p>Litsea ships with several pre-trained models in the <code>models/</code> directory.</p>
 <h2 id="downloading-a-model"><a class="header" href="#downloading-a-model">Downloading a model</a></h2>
-<p>The models live in the <a href="https://github.com/mosuka/litsea/tree/main/models"><code>models/</code></a> directory of the repository, and each release attaches the eight language models as individual assets:</p>
+<p>The models live in the <a href="https://github.com/mosuka/litsea/tree/main/models"><code>models/</code></a> directory of the repository, and each release attaches the ten language models as individual assets:</p>
 <pre><code class="language-text">https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese.model
 https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese_pos.model
 ...
 </code></pre>
-<p>Those URLs are stable per release, and small enough to fetch only what you need (86 KB to 12 MB each, rather than 28 MB for all eight). Two consequences:</p>
+<p>Those URLs are stable per release, and small enough to fetch only what you need (86 KB to 12 MB each, rather than 31 MB for all ten). Two consequences:</p>
 <ul>
 <li>The CLI takes one directly (it is always built with the <code>remote_model</code> feature), and so does the library with <code>remote_model</code> enabled: <code>litsea segment -l japanese https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese.model</code>.</li>
 <li>The <a href="bindings/wasm.html">WebAssembly binding</a>, which has no <code>fromUri</code>, can <code>fetch</code> one in the page and pass the bytes to <code>Segmenter.fromBytes</code>.</li>
@@ -201,8 +201,8 @@ scores exact word matches; <strong>Boundary F1</strong> scores individual bounda
 decisions. Note that the <code>train</code> command prints <em>in-sample</em> metrics
 (measured on the training data itself), which are higher than these
 held-out figures.</p>
-<p><strong>Algorithm note</strong>: <code>japanese.model</code>, <code>chinese.model</code>, <code>korean.model</code>, and
-<code>english.model</code> are trained as a 2-class (boundary/non-boundary) Averaged Perceptron and
+<p><strong>Algorithm note</strong>: <code>japanese.model</code>, <code>chinese.model</code>, <code>korean.model</code>,
+<code>english.model</code> and <code>thai.model</code> are trained as a 2-class (boundary/non-boundary) Averaged Perceptron and
 then collapsed to scalar per-feature weights (issue #165) – the file is
 still the plain AdaBoost text format the engine has always loaded, and
 <code>Segmenter::with_learner</code> / <code>AdaBoost::load_model_from_path</code> work
@@ -320,8 +320,36 @@ GSDSimp. The combined model has more distinct features, and pruning it to
 the previous 70,000 cost 0.9 to 1.6 points on the dev splits; at 150
 epochs, every pruning level from 80,000 up stayed within one standard error
 (about 0.27 points) of the best dev score.</p>
+<h3 id="thaimodel"><a class="header" href="#thaimodel">thai.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>Thai</td></tr>
+<tr><td>Training Corpus</td><td>UD Thai-TUD (space-preserving TSV corpus)</td></tr>
+<tr><td>Epochs</td><td>20</td></tr>
+<tr><td>Feature Templates</td><td>with the tag features, no WC features</td></tr>
+<tr><td>Pruned To</td><td>not pruned (6,206 features)</td></tr>
+<tr><td>Word F1 (held-out)</td><td>83.54%</td></tr>
+<tr><td>Boundary F1 (held-out)</td><td>93.60%</td></tr>
+<tr><td>File Size</td><td>~178 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>Thai is written without spaces between most words, but its text has
+spaces between phrases and sentences (11.3% of the word boundaries in the
+TUD train split), so the model is trained and evaluated on the
+space-preserving corpus like Korean and English (issue #332). It keeps
+the tag-dependent templates: tag-free, it lost 0.86 points on the dev
+split. Its Word F1 is far below the other languages’ because the
+templates read no character triples, which Thai words need; adding them
+is issue #336. See <a href="language-support/thai.html">Thai</a> for the character
+types, the dev-split choices, the UD Thai-PUD figures and a comparison
+with <code>Intl.Segmenter</code>.</p>
 <h2 id="training-procedure"><a class="header" href="#training-procedure">Training Procedure</a></h2>
-<p><code>japanese.model</code>, <code>chinese.model</code>, <code>korean.model</code>, and <code>english.model</code> are retrained with the
+<p><code>japanese.model</code>, <code>chinese.model</code>, <code>korean.model</code>, <code>english.model</code> and <code>thai.model</code> are retrained with the
 binary-perceptron-collapse procedure (#165), which needs no engine changes
 but does need a few extra steps beyond plain <code>litsea train</code> (see <a href="training-guide/training-models.html">Training
 Models</a> for the plain AdaBoost
@@ -330,7 +358,7 @@ procedure):</p>
 #    --tag-free to drop the 16 tag-dependent templates and train a
 #    pointwise model (used for korean.model and english.model; see the
 #    next section).
-litsea extract -l &lt;language&gt; [--format tsv for Korean and English] [--tag-free] &lt;corpus&gt; &lt;features.txt&gt;
+litsea extract -l &lt;language&gt; [--format tsv for Korean, English and Thai] [--tag-free] &lt;corpus&gt; &lt;features.txt&gt;
 
 # 2. Remap boundary labels 1/-1 -&gt; B/O. This is required for correctness. not
 #    cosmetic: it makes the perceptron's own tie-break (lowest class index
@@ -374,6 +402,16 @@ cat /tmp/gsd.txt /tmp/gsdsimp.txt &gt; chinese_corpus.txt
 features reproduces <code>chinese.model</code> byte for byte. The
 <a href="#two-stage-pos-tagging-models">two-stage</a> <code>chinese_pos.model</code> is trained on
 the same two splits, written with <code>corpus_udtreebank.sh -p</code>.</p>
+<p>The Thai corpus is the UD Thai-TUD train split of release r2.18, written
+with its spaces (issue #332):</p>
+<pre><code class="language-sh">tud=$(bash scripts/download_udtreebank.sh -l th -o /tmp)
+bash scripts/corpus_udtreebank.sh -s "$tud" thai_corpus.tsv
+bash scripts/corpus_udtreebank.sh -p -s "$tud" thai_corpus_pos.tsv
+</code></pre>
+<p>With <code>thai_corpus.tsv</code>, the procedure above (<code>--format tsv</code>, no
+<code>--tag-free</code>) at 20 epochs, not pruned, reproduces <code>thai.model</code> byte for
+byte; <code>thai_pos.model</code> is <code>litsea extract --pos --format tsv --stage2-features full -l thai</code> on <code>thai_corpus_pos.tsv</code> followed by
+<code>litsea train --pos --num-epochs 20</code>.</p>
 <h2 id="tag-free-pointwise-models"><a class="header" href="#tag-free-pointwise-models">Tag-Free (Pointwise) Models</a></h2>
 <p>16 of the boundary feature templates (<code>UP*</code>/<code>BP*</code>/<code>UQ*</code>/<code>BQ*</code>/<code>TQ*</code>) read
 the model’s own boundary decisions at the previous one to three positions.
@@ -396,6 +434,7 @@ below the table; issue #183):</p>
 <tr><td>English</td><td>98.71%</td><td><strong>98.68%</strong>*</td><td>faster (sequential pass skipped)</td></tr>
 <tr><td>Japanese</td><td><strong>96.70%</strong></td><td>96.33%</td><td>~+45-50% measured end-to-end</td></tr>
 <tr><td>Chinese†</td><td><strong>90.69%</strong></td><td>90.18%</td><td>~+12% measured end-to-end</td></tr>
+<tr><td>Thai‡</td><td><strong>82.76%</strong></td><td>81.90%</td><td>~+22% measured end-to-end</td></tr>
 </tbody>
 </table>
 </div>
@@ -408,10 +447,13 @@ bundled model ships tag-free for the same throughput reason as Korean. The
 held-out test-split figure reported for <code>english.model</code> above (98.31%) is
 measured only once, at the end of the sweep, and is not directly comparable
 to this dev-split pair.</p>
+<p>‡ UD Thai-TUD dev split, 30 epochs (issue #332). The throughput change is
+<code>litsea segment</code> on the TUD train text, pinned to one core (34.6M against
+42.2M characters per second).</p>
 <p>With the inter-eojeol space signal available, Korean’s tag features
 contribute nothing, so <code>korean.model</code> ships tag-free (and ~22% smaller).
 English is close behind for the same reason (dominant whitespace signal).
-For Japanese and Chinese they still buy 0.37-0.51pt of Word F1, so the
+For Japanese, Chinese and Thai they still buy 0.37-0.86pt of Word F1, so the
 bundled models keep them – quality stays the default. If your workload
 prefers speed, retrain with the same procedure above plus <code>--tag-free</code> on
 the extract step; the throughput numbers were measured on this project’s
@@ -429,11 +471,12 @@ measured again.</p>
 segments with a binary boundary classifier and tags each resulting word
 through a candidate-tag lexicon plus a word-level tagger, instead of
 scoring every UPOS class at every character position.</p>
-<p>Held-out rows are word / tagged-word F1 measured with <code>litsea evaluate --pos</code> on the UD GSD/GSDSimp/EWT test splits (see
+<p>Held-out rows are word / tagged-word F1 measured with <code>litsea evaluate --pos</code> on the UD GSD/GSDSimp/EWT/TUD test splits (see
 <a href="training-guide/evaluating-models.html">Evaluating Models</a>). Japanese and
 Chinese are written without spaces, so their corpus and their real input
-are the same thing. Korean and English are space-delimited and are trained
-and evaluated on the <strong>space-preserving</strong> corpus (<code>--format tsv</code>, issue #198), so their numbers below are likewise real-world numbers. “Stage-2 feature set” is the word-level
+are the same thing. Korean and English are space-delimited, and Thai text
+has spaces between phrases; all three are trained
+and evaluated on the <strong>space-preserving</strong> corpus (<code>--format tsv</code>, issues #198 and #332), so their numbers below are likewise real-world numbers. “Stage-2 feature set” is the word-level
 template selection (<code>fast</code>, <code>balanced</code>, or <code>full</code>; see <a href="training-guide/extracting-features.html">Extracting
 Features</a>) chosen for the bundled
 file per language, from the measured tradeoff in <a href="algorithm/two-stage-tagging.html#choosing-a-stage-2-feature-set">Two-Stage
@@ -448,7 +491,8 @@ improving well past 10 epochs and plateaus around 50 – the bundled
 two-stage models below use 50 epochs, chosen from that sweep, except
 <code>korean_pos.model</code>: when it was retrained on the space-preserving corpus
 (issue #198), a dev-split sweep on the new corpus settled on 20 (see the
-Korean protocol note below). When retraining, a one-shot low-epoch run
+Korean protocol note below), and <code>thai_pos.model</code>, which uses 20 from a
+dev-split sweep over 10 to 100 epochs (issue #332). When retraining, a one-shot low-epoch run
 will understate the quality the architecture can reach (see the
 <a href="algorithm/two-stage-tagging.html#a-methodology-note-use-enough-training-epochs">methodology
 note</a>).</p>
@@ -558,6 +602,29 @@ boundary. Stage 2’s context features (<code>L*</code>/<code>R*</code>/<code>cl
 affected: at inference a word’s neighbour is usually a space, but in
 unspaced training it was the next word’s character instead. Both now match
 what <code>segment --pos</code> actually computes.</p>
+<h3 id="thai_posmodel"><a class="header" href="#thai_posmodel">thai_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>Thai</td></tr>
+<tr><td>Training Corpus</td><td>UD Thai-TUD (2,902 sentences, space-preserving TSV protocol)</td></tr>
+<tr><td>Epochs</td><td>20</td></tr>
+<tr><td>Stage-2 Feature Set</td><td><code>full</code></td></tr>
+<tr><td>Word F1 (held-out)</td><td>83.65%</td></tr>
+<tr><td>Tagged Word F1 (held-out)</td><td>72.82%</td></tr>
+<tr><td>Throughput</td><td>13.90M chars/s (median of three runs; issue #332)</td></tr>
+<tr><td>File Size</td><td>~2.3 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>thai_pos.model</code> is trained on the same space-preserving corpus as
+<code>thai.model</code> (issue #332), and its Word F1 (83.65%) matches
+<code>thai.model</code>’s 83.54% within the standard error. About 87% of the
+correctly segmented words also get the right tag, so segmentation, not
+tagging, is what holds the tagged score down (see <a href="language-support/thai.html#current-limit">Thai</a>).</p>
 <h4 id="usage"><a class="header" href="#usage">Usage</a></h4>
 <pre><code class="language-sh">echo "これはテストです。" | litsea segment --pos -l japanese models/japanese_pos.model
 </code></pre>
@@ -570,9 +637,10 @@ what <code>segment --pos</code> actually computes.</p>
 <li>For <strong>Chinese</strong>, use <code>chinese.model</code></li>
 <li>For <strong>Korean</strong>, use <code>korean.model</code></li>
 <li>For <strong>English</strong>, use <code>english.model</code></li>
+<li>For <strong>Thai</strong>, use <code>thai.model</code></li>
 <li>For <strong>POS tagging</strong>, use the <strong>two-stage</strong> models
 (<code>japanese_pos.model</code>, <code>chinese_pos.model</code>,
-<code>korean_pos.model</code>, <code>english_pos.model</code>) with <code>segment --pos</code> /
+<code>korean_pos.model</code>, <code>english_pos.model</code>, <code>thai_pos.model</code>) with <code>segment --pos</code> /
 <code>evaluate --pos</code> (see <a href="algorithm/two-stage-tagging.html">Two-Stage Tagging</a>
 for the architecture and measured figures; for English specifically,
 read the protocol note above before relying on <code>english_pos.model</code>’s
@@ -587,13 +655,17 @@ segmentation quality).</li>
 <li><strong>mujeong.txt</strong> – 무정 (Yi Kwang-su, 1917), ~786 KB, ko.wikisource.</li>
 <li><strong>rulin_waishi.txt</strong> – 儒林外史 (Wu Jingzi), ~985 KB, zh.wikisource.</li>
 <li><strong>pride_and_prejudice.txt</strong> – Pride and Prejudice (Jane Austen), ~688 KB, Project Gutenberg eBook #1342 (header, footer, and illustration captions stripped; one paragraph per line).</li>
+<li><strong>phraratchaphongsawadan.txt</strong> – พระราชพงศาวดาร ฉบับพระราชหัตถเลขา (the Royal Autograph Chronicle), part 1 as printed in 1912 by the History Club of Siam (โบราณคดีสโมสร), ~979 KB, th.wikisource (the chronicle chapters only; editorial footnotes, chapter headings and page headers stripped; one paragraph per line).</li>
 </ul>
-<p>The <code>wagahaiwa_nekodearu.txt</code>, <code>mujeong.txt</code>, <code>rulin_waishi.txt</code> and
-<code>pride_and_prejudice.txt</code> corpora feed the <code>external_corpus</code> benchmark
-group (see <a href="advanced/benchmarking.html">Benchmarking</a>). The external
+<p>The <code>wagahaiwa_nekodearu.txt</code>, <code>mujeong.txt</code>, <code>rulin_waishi.txt</code>,
+<code>pride_and_prejudice.txt</code> and <code>phraratchaphongsawadan.txt</code> corpora feed the
+<code>external_corpus</code> benchmark group (see <a href="advanced/benchmarking.html">Benchmarking</a>).
+The external
 <a href="https://github.com/mosuka/tokenizer-speed-bench">tokenizer-speed-bench</a>
-harness downloads the same four files from this repository, so its
-corpora are byte-identical. All are public domain.</p>
+harness downloads the first four of them from this repository, so its
+corpora are byte-identical; it has no Thai corpus. All are public domain
+(the scan the Thai text was transcribed from is marked public domain in
+Thailand on Wikimedia Commons, and was published in 1912).</p>
 
                     </main>
 

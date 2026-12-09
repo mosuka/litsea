@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-2587f603.js";
+            window.path_to_searchindex_js = "../searchindex-9d01df4f.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-e6a0f222.js"></script>
+        <script src="../toc-8bcf32f7.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -224,13 +224,14 @@ typographic right single quotation mark (U+2019), which is common in the
 training corpus’s source text. <code>Q</code> is deliberately excluded from <code>P</code> so the
 character-level feature templates can key on it directly.</p>
 <h3 id="punctuation-is-uniform"><a class="header" href="#punctuation-is-uniform">Punctuation Is Uniform</a></h3>
-<p>Unlike the other three languages — where ASCII punctuation such as <code>@</code>
+<p>Unlike Japanese, Chinese and Korean — where ASCII punctuation such as <code>@</code>
 falls through to <code>"O"</code> and only CJK/full-width punctuation maps to <code>"P"</code> —
 English classifies essentially all ASCII punctuation (minus the apostrophe)
 as <code>"P"</code>, alongside the same General Punctuation range (dashes, curly
 quotes, ellipsis) that covers non-ASCII editions of the training text. This
-is a deliberate, English-specific difference: <code>char_type('@')</code> returns
-<code>"O"</code> for Japanese/Chinese/Korean but <code>"P"</code> for English.</p>
+is a deliberate difference: <code>char_type('@')</code> returns <code>"O"</code> for
+Japanese/Chinese/Korean but <code>"P"</code> for English. Thai, added later, does the
+same (see <a href="thai.html#whitespace-and-punctuation">Thai</a>).</p>
 <p><strong>Hyphen</strong> is classified as <code>"P"</code> rather than given its own type. UD
 English-EWT tokenizes hyphenated compounds as separate tokens (e.g.
 <code>search</code>-<code>engine</code>), so a hyphen behaves like ordinary separator punctuation
@@ -346,7 +347,7 @@ sentence). The golden test in <code>litsea/tests/golden.rs</code> pins this.</p>
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../language-support/adding-a-new-language.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../language-support/thai.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -360,7 +361,7 @@ sentence). The golden test in <code>litsea/tests/golden.rs</code> pins this.</p>
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../language-support/adding-a-new-language.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../language-support/thai.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

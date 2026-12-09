@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-2587f603.js";
+            window.path_to_searchindex_js = "../searchindex-9d01df4f.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-e6a0f222.js"></script>
+        <script src="../toc-8bcf32f7.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -234,11 +234,11 @@ Models</a>); when retraining, a
 one-shot low-epoch run will understate the quality the architecture can
 reach.</p>
 <h2 id="measured-quality-and-throughput"><a class="header" href="#measured-quality-and-throughput">Measured quality and throughput</a></h2>
-<p>Held-out figures are from <code>litsea evaluate --pos</code> on the UD GSD/GSDSimp/EWT test
+<p>Held-out figures are from <code>litsea evaluate --pos</code> on the UD GSD/GSDSimp/EWT/TUD test
 splits (see <a href="../pre-trained-models.html">Pre-trained Models</a>). Throughput is
 <code>cargo bench -- external_corpus</code> on this project’s development machine
 (AMD Ryzen AI Max+ 395, pinned to one core; re-measured in issue #318, and
-for Chinese in issue #331;
+for Chinese in issue #331; Thai measured in issue #332;
 not dedicated, idle hardware); run-to-run spread is noticeable – see
 <a href="../advanced/benchmarking.html">Benchmarking</a> for the methodology and its
 limits.</p>
@@ -252,6 +252,7 @@ limits.</p>
 <tr><td>Chinese (GSD / GSDSimp)</td><td>90.70% / 90.79%</td><td>81.99% / 82.04%</td><td>8.72M chars/s*</td></tr>
 <tr><td>Korean</td><td>99.88%</td><td>93.95%</td><td>11.27M chars/s</td></tr>
 <tr><td>English</td><td>98.30%</td><td>90.55%</td><td>19.58M chars/s</td></tr>
+<tr><td>Thai</td><td>83.65%</td><td>72.82%</td><td>13.90M chars/s‡</td></tr>
 </tbody>
 </table>
 </div>
@@ -259,6 +260,10 @@ limits.</p>
 alternating with the previous <code>chinese_pos.model</code> (trained on UD
 Chinese-GSD alone), which gave 8.99M chars/s in the same runs (9.94M in
 issue #318): the retrained model runs at about 0.97 times its throughput.</p>
+<p>‡ Measured for issue #332 at a 1-minute load average of 2.6 to 4.6: the
+median of three runs, which gave 13.80M to 13.99M chars/s. <code>korean-two-stage</code>,
+run in the same rounds as a reference, gave 6.85M to 10.50M chars/s against
+11.27M in issue #318, so compare the Thai row with the others with care.</p>
 <p>Two observations worth keeping in mind:</p>
 <ul>
 <li><strong>Candidate-tag restriction is a real quality lever.</strong> Restricting a
@@ -314,7 +319,13 @@ single-candidate and therefore tagged <code>X</code> through the fixed-tag path
 without invoking the classifier — deterministic, and cheaper than the
 full-argmax guess the previous models fell back to.</p>
 <p>Japanese and Chinese are unaffected by all of this: their text has no
-spaces, so the space-separated corpus already matched their real input.</p>
+spaces, so the space-separated corpus already matched their real input.
+Thai, added later (issue #332), is written without spaces between most
+words but has them between phrases, and was trained on the
+space-preserving corpus from the start: on the UD Thai-TUD dev split, a
+segmentation model trained on the space-separated corpus scored 6.5
+points of Word F1 lower on the real, spaced text (see
+<a href="../language-support/thai.html#space-preserving-training">Thai</a>).</p>
 <h2 id="choosing-a-stage-2-feature-set"><a class="header" href="#choosing-a-stage-2-feature-set">Choosing a stage-2 feature set</a></h2>
 <p>Stage 2’s word-level tagger can be extracted with three feature sets
 (<code>--stage2-features</code> on <code>litsea extract --pos</code>; see <a href="../training-guide/extracting-features.html">Extracting
@@ -326,12 +337,12 @@ columns come from.</p>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Feature set</th><th>Chinese Tagged F1 (GSD / GSDSimp)</th><th>Korean Tagged F1</th><th>English Tagged F1</th></tr>
+<tr><th>Feature set</th><th>Chinese Tagged F1 (GSD / GSDSimp)</th><th>Korean Tagged F1</th><th>English Tagged F1</th><th>Thai Tagged F1</th></tr>
 </thead>
 <tbody>
-<tr><td><code>fast</code> (default)</td><td>80.31% / 80.35%</td><td>90.62%</td><td>88.68%</td></tr>
-<tr><td><code>balanced</code></td><td>81.51% / 81.42%</td><td>92.95%</td><td>88.66%</td></tr>
-<tr><td><code>full</code></td><td><strong>82.06% / 81.96%</strong></td><td><strong>93.33%</strong></td><td><strong>90.43%</strong></td></tr>
+<tr><td><code>fast</code> (default)</td><td>80.31% / 80.35%</td><td>90.62%</td><td>88.68%</td><td>70.76%</td></tr>
+<tr><td><code>balanced</code></td><td>81.51% / 81.42%</td><td>92.95%</td><td>88.66%</td><td>70.79%</td></tr>
+<tr><td><code>full</code></td><td><strong>82.06% / 81.96%</strong></td><td><strong>93.33%</strong></td><td><strong>90.43%</strong></td><td><strong>71.82%</strong></td></tr>
 </tbody>
 </table>
 </div>
@@ -339,7 +350,9 @@ columns come from.</p>
 <code>full</code> as a result, and the same re-sweep settled <code>korean_pos.model</code> on
 20 epochs; <code>english_pos.model</code> stays at 50. The Chinese column is from the
 dev splits of UD Chinese-GSD and Chinese-GSDSimp, for models trained on
-both, as <code>chinese_pos.model</code> is since issue #331.)</p>
+both, as <code>chinese_pos.model</code> is since issue #331. The Thai column is from
+the UD Thai-TUD dev split at 20 epochs, the epoch count of
+<code>thai_pos.model</code>, issue #332.)</p>
 <p>For Japanese, <code>fast</code> alone reaches 92.95% tagged F1, so the bundled
 <code>japanese_pos.model</code> uses it. For Chinese, <code>balanced</code> gives most of
 <code>full</code>’s gain over <code>fast</code> (81.51% vs. 82.06% on GSD, 81.42% vs. 81.96% on
@@ -349,7 +362,10 @@ than <code>full</code>. For Korean and
 English on the space-preserving corpus, <code>full</code> is the clear winner
 (Korean 93.33% vs. 92.95% for <code>balanced</code>; English 90.43% vs. ~88.7% for
 either alternative), so both <code>korean_pos.model</code> and <code>english_pos.model</code>
-use <code>full</code>. Retraining with a different
+use <code>full</code>. For Thai, <code>full</code> is about 1 point above <code>fast</code> and <code>balanced</code>
+(about twice the standard error of the dev split), at 0.72 times
+<code>balanced</code>’s throughput (13.3M against 18.4M chars/s with <code>litsea segment --pos</code> pinned to one core, 30-epoch models), so <code>thai_pos.model</code> also uses
+<code>full</code>. Retraining with a different
 set is a matter of re-running <code>extract --pos --stage2-features &lt;set&gt;</code> + <code>train --pos</code>; there is no need to change any other part of
 the pipeline.</p>
 
