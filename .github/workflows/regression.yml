@@ -9,8 +9,127 @@ on:
     types: [opened, synchronize]
 
 jobs:
+  # Detect Changes decides which jobs a pull request runs (#339). Each filter
+  # lists what its jobs read: the crates they build and those crates'
+  # workspace dependencies, the CLI that the parity tests of every binding
+  # call, the data the tests read, and the CI files every job shares. No build
+  # or test reads the content of a Markdown file (the manifests and the gemspec
+  # only need some of them to exist), so every filter leaves Markdown out; under
+  # `some-with-excludes` an exclusion is final.
+  #
+  # Only pull requests are filtered. A push to main and a manual run set every
+  # output to true and run every job, so a filter that misses something a job
+  # reads is caught by the run after the merge. That run also catches what a
+  # pull request cannot see: the deletion of litsea-python/README.md, which
+  # maturin reads, and a new release of a tool whose version is not pinned.
+  changes:
+    name: Detect Changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.resolve.outputs.code }}
+      core: ${{ steps.resolve.outputs.core }}
+      python: ${{ steps.resolve.outputs.python }}
+      nodejs: ${{ steps.resolve.outputs.nodejs }}
+      php: ${{ steps.resolve.outputs.php }}
+      ruby: ${{ steps.resolve.outputs.ruby }}
+      wasm: ${{ steps.resolve.outputs.wasm }}
+    steps:
+      # On a pull request the action lists the changed files through the REST
+      # API, so the repository need not be checked out.
+      - name: Detect file changes
+        id: filter
+        if: github.event_name == 'pull_request'
+        uses: dorny/paths-filter@v4
+        with:
+          predicate-quantifier: some-with-excludes
+          filters: |
+            # shared: what every job reads (an anchor; no job reads this
+            # output). Cargo loads every member manifest, whatever it builds.
+            shared: &shared
+              - 'Cargo.toml'
+              - 'Cargo.lock'
+              - '**/Cargo.toml'
+              - 'Makefile'
+              - '.github/actions/**'
+              - '.github/workflows/regression.yml'
+              - '.cargo/**'
+              - 'rust-toolchain'
+              - 'rust-toolchain.toml'
+              - 'clippy.toml'
+              - '.clippy.toml'
+              - '.gitattributes'
+              - '!**/*.md'
+            # code: Format. Clippy builds litsea-wasm/tests/web.rs on the host
+            # too, and that file embeds the bundled models and the fixtures.
+            code:
+              - *shared
+              - '**/*.rs'
+              - 'rustfmt.toml'
+              - '.rustfmt.toml'
+              - 'models/**'
+              - 'litsea-wasm/tests/fixtures.tsv'
+            # libs: the crates every test job builds or calls, and the bundled
+            # models (an anchor; no job reads this output). The parity tests
+            # of every binding run the CLI.
+            libs: &libs
+              - *shared
+              - 'litsea/**'
+              - 'litsea-cli/**'
+              - 'litsea-binding-core/**'
+              - 'models/**'
+            # core: Test and Feature check. The unit tests read resources/.
+            core:
+              - *libs
+              - 'resources/**'
+            python:
+              - *libs
+              - 'litsea-python/**'
+            nodejs:
+              - *libs
+              - 'litsea-nodejs/**'
+            # php: both PHP jobs. `make test-litsea-php` validates and installs
+            # the root composer.json.
+            php:
+              - *libs
+              - 'litsea-php/**'
+              - 'composer.json'
+            # ruby: both Ruby jobs. The gem build copies the root LICENSE.
+            ruby:
+              - *libs
+              - 'litsea-ruby/**'
+              - 'LICENSE'
+            wasm:
+              - *libs
+              - 'litsea-wasm/**'
+
+      # A push or a manual run skips the step above, so its outputs are empty;
+      # each becomes true here.
+      - name: Resolve outputs
+        id: resolve
+        env:
+          CODE: ${{ steps.filter.outputs.code }}
+          CORE: ${{ steps.filter.outputs.core }}
+          PYTHON: ${{ steps.filter.outputs.python }}
+          NODEJS: ${{ steps.filter.outputs.nodejs }}
+          PHP: ${{ steps.filter.outputs.php }}
+          RUBY: ${{ steps.filter.outputs.ruby }}
+          WASM: ${{ steps.filter.outputs.wasm }}
+        run: |
+          echo "code=${CODE:-true}" >> "$GITHUB_OUTPUT"
+          echo "core=${CORE:-true}" >> "$GITHUB_OUTPUT"
+          echo "python=${PYTHON:-true}" >> "$GITHUB_OUTPUT"
+          echo "nodejs=${NODEJS:-true}" >> "$GITHUB_OUTPUT"
+          echo "php=${PHP:-true}" >> "$GITHUB_OUTPUT"
+          echo "ruby=${RUBY:-true}" >> "$GITHUB_OUTPUT"
+          echo "wasm=${WASM:-true}" >> "$GITHUB_OUTPUT"
+
   format:
     name: Format
+    needs: [changes]
+    if: needs.changes.outputs.code == 'true'
     strategy:
       matrix:
         platform:
@@ -48,7 +167,10 @@ jobs:
 
   test:
     name: Test
-    needs: [format]
+    # A job that needs Format runs when Format passed or was skipped
+    # because no Rust source changed, and only when its filter matched.
+    needs: [changes, format]
+    if: ${{ !failure() && !cancelled() && needs.changes.outputs.core == 'true' }}
     strategy:
       matrix:
         platform:
@@ -98,7 +220,8 @@ jobs:
 
   test-litsea-python:
     name: Test litsea-python
-    needs: [format]
+    needs: [changes, format]
+    if: ${{ !failure() && !cancelled() && needs.changes.outputs.python == 'true' }}
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -137,7 +260,8 @@ jobs:
 
   test-litsea-nodejs:
     name: Test litsea-nodejs
-    needs: [format]
+    needs: [changes, format]
+    if: ${{ !failure() && !cancelled() && needs.changes.outputs.nodejs == 'true' }}
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -179,7 +303,8 @@ jobs:
 
   test-litsea-php:
     name: Test litsea-php
-    needs: [format]
+    needs: [changes, format]
+    if: ${{ !failure() && !cancelled() && needs.changes.outputs.php == 'true' }}
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -225,7 +350,8 @@ jobs:
 
   test-litsea-php-macos:
     name: Test litsea-php (macOS, phpize path)
-    needs: [format]
+    needs: [changes, format]
+    if: ${{ !failure() && !cancelled() && needs.changes.outputs.php == 'true' }}
     runs-on: macos-latest
     steps:
       - name: Run checkout
@@ -264,7 +390,8 @@ jobs:
 
   test-litsea-ruby:
     name: Test litsea-ruby
-    needs: [format]
+    needs: [changes, format]
+    if: ${{ !failure() && !cancelled() && needs.changes.outputs.ruby == 'true' }}
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -311,7 +438,8 @@ jobs:
   # litsea-ruby/test/gem/install_and_test.sh), so unreleased changes compile.
   test-litsea-ruby-gem:
     name: Test litsea-ruby gem install
-    needs: [format]
+    needs: [changes, format]
+    if: ${{ !failure() && !cancelled() && needs.changes.outputs.ruby == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - name: Run checkout
@@ -332,7 +460,8 @@ jobs:
 
   test-litsea-wasm:
     name: Test litsea-wasm
-    needs: [format]
+    needs: [changes, format]
+    if: ${{ !failure() && !cancelled() && needs.changes.outputs.wasm == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - name: Run checkout
@@ -387,7 +516,8 @@ jobs:
 
   feature-check:
     name: Feature check
-    needs: [format]
+    needs: [changes, format]
+    if: ${{ !failure() && !cancelled() && needs.changes.outputs.core == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - name: Run checkout
