@@ -5,7 +5,6 @@ edition.workspace = true
 rust-version.workspace = true
 description = "PHP binding for Litsea."
 documentation = "https://docs.rs/litsea-php"
-homepage.workspace = true
 repository.workspace = true
 readme = "README.md"
 keywords = ["word", "segmentation", "nlp", "php", "binding"]
