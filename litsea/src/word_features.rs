@@ -417,6 +417,7 @@ mod tests {
             (Language::Korean, "고양이가 3마리"),
             (Language::Chinese, "我爱北京"),
             (Language::English, "The cat's 3 dogs"),
+            (Language::Thai, "เด็กๆ ไป ๓ คน"),
         ] {
             let (sent, type_ids) = context(language, text);
             for start in 0..sent.len() {

@@ -146,6 +146,34 @@ fn golden_segment_english() {
     assert!(segmenter.segment("").is_empty());
 }
 
+#[test]
+fn golden_segment_thai() {
+    // Pins the current output of thai.model (issue #332). Spaces between
+    // phrases come back as their own tokens, as for Korean and English.
+    let segmenter = adaboost_segmenter(Language::Thai, "thai.model");
+    assert_segment(
+        &segmenter,
+        &[
+            (
+                "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น",
+                &["วัน", "นี้", "อากาศ", "ดี", "มาก", " ", "ฉัน", "จะ", "ไป", "เดิน", "เล่น"],
+            ),
+            (
+                "กรุงเทพฯ เป็นเมืองหลวงของประเทศไทย",
+                &["กรุงเทพ", "ฯ", " ", "เป็น", "เมือง", "หลวง", "ของ", "ประเทศ", "ไทย"],
+            ),
+            ("เด็กๆ เล่นกันอยู่ในสนาม", &["เด็ก", "ๆ", " ", "เล่น", "กัน", "อยู่", "ใน", "สนาม"]),
+            (
+                "ราคา 1,000 บาท หรือ ๑๐๐๐ บาท",
+                &["ราคา", " ", "1,000", " ", "บาท", " ", "หรือ", " ", "๑๐๐๐", " ", "บาท"],
+            ),
+            // Edge case: a single character.
+            ("ก", &["ก"]),
+        ],
+    );
+    assert!(segmenter.segment("").is_empty());
+}
+
 // ---------------------------------------------------------------------------
 // Two-stage segmentation + POS tagging (issue #147)
 //
@@ -385,6 +413,65 @@ fn golden_segment_with_pos_english_two_stage() {
                     (" ", "X"),
                     ("know", "VERB"),
                     (".", "PUNCT"),
+                ],
+            ),
+        ],
+    );
+    assert!(segmenter.segment_with_pos("").expect("two-stage learner is set").is_empty());
+}
+
+#[test]
+fn golden_segment_with_pos_thai_two_stage() {
+    // Pins the current output of thai_pos.model (issue #332), trained on the
+    // space-preserving TSV corpus like the Korean and English models.
+    let segmenter = two_stage_segmenter(Language::Thai, "thai_pos.model");
+    assert_segment_with_pos(
+        &segmenter,
+        &[
+            (
+                "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น",
+                &[
+                    ("วัน", "NOUN"),
+                    ("นี้", "DET"),
+                    ("อากาศ", "NOUN"),
+                    ("ดี", "VERB"),
+                    ("มาก", "ADV"),
+                    (" ", "X"),
+                    ("ฉัน", "PRON"),
+                    ("จะ", "AUX"),
+                    ("ไป", "VERB"),
+                    ("เดิน", "VERB"),
+                    ("เล่น", "VERB"),
+                ],
+            ),
+            (
+                "กรุงเทพฯ เป็นเมืองหลวงของประเทศไทย",
+                &[
+                    ("กรุงเทพ", "PROPN"),
+                    ("ฯ", "PUNCT"),
+                    (" ", "X"),
+                    ("เป็น", "VERB"),
+                    ("เมือง", "NOUN"),
+                    ("หลวง", "ADJ"),
+                    ("ของ", "ADP"),
+                    ("ประเทศ", "NOUN"),
+                    ("ไทย", "PROPN"),
+                ],
+            ),
+            (
+                "ราคา 1,000 บาท หรือ ๑๐๐๐ บาท",
+                &[
+                    ("ราคา", "NOUN"),
+                    (" ", "X"),
+                    ("1,000", "NUM"),
+                    (" ", "X"),
+                    ("บาท", "NOUN"),
+                    (" ", "X"),
+                    ("หรือ", "CCONJ"),
+                    (" ", "X"),
+                    ("๑๐๐๐", "NUM"),
+                    (" ", "X"),
+                    ("บาท", "NOUN"),
                 ],
             ),
         ],

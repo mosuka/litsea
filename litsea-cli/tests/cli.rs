@@ -55,6 +55,18 @@ fn test_segment_english_golden_output() {
     assert_eq!(String::from_utf8_lossy(&output.stdout), "I   do n't   know .\n");
 }
 
+/// Pins Thai word-segmentation output (same expectation as the golden test
+/// suite) and the `-l th` wiring, including the space token.
+#[test]
+fn test_segment_thai_golden_output() {
+    let output = run_litsea(
+        &["segment", "-l", "th", model_path("thai.model").to_str().unwrap()],
+        Some("วันนี้อากาศดีมาก ฉันจะไปเดินเล่น\n"),
+    );
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout), "วัน นี้ อากาศ ดี มาก   ฉัน จะ ไป เดิน เล่น\n");
+}
+
 /// Pins `--threads` (issue #185): parallel output must be byte-identical
 /// to the single-threaded default, including trim/empty-line handling and
 /// input order, for both the plain and the `--pos` pipelines.

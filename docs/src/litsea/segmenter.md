@@ -186,7 +186,7 @@ Tab-separated variants of `add_corpus` / `add_corpus_with_writer`: tokens
 are separated by tab characters, and a token may be a literal space `" "`.
 This preserves the original spacing of the sentence in the training text so
 the model can learn from space characters as boundary context (used for the
-Korean and English models; issue #152). Like `add_corpus` /
+Korean, English and Thai models; issue #152). Like `add_corpus` /
 `add_corpus_with_writer`, they skip the first character position.
 
 ```rust
@@ -205,7 +205,7 @@ pub fn learner_mut(&mut self) -> &mut AdaBoost
 Provide access to the segmenter's language and its internal learner (for a
 two-stage segmenter, the stage-1 boundary classifier).
 
-> Feature extraction for a character position (38 features for Korean/English, 42 for Japanese/Chinese) is an internal detail; the former `get_attributes` method is now private.
+> Feature extraction for a character position (38 features for Korean/English/Thai, 42 for Japanese/Chinese) is an internal detail; the former `get_attributes` method is now private.
 
 ## POS-Mode API
 
@@ -369,7 +369,7 @@ impl UserDictionary {
 Words are stored in a trie keyed by Unicode scalar values and matched
 exactly as given — no case folding, no width or Unicode normalization. A
 word may contain a space; for languages whose models emit spaces as
-tokens (Korean, English) such a word becomes one token containing the
+tokens (Korean, English, Thai) such a word becomes one token containing the
 space. Words of one character have no inside to keep together, so `add`
 does not store them and returns `false`, while `add_with_pos` stores them
 as tag-only entries (see [One-Character Entries](#one-character-entries));

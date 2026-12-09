@@ -13,6 +13,20 @@
   the sentences of UD Chinese-GSD in Simplified characters (#331).
   `resources/eval` holds its test split as `chinese_gsdsimp_test.txt` and
   `chinese_gsdsimp_test_pos.txt`.
+- Thai (#332): `Language::Thai` (`thai`, `th`) in the library, the CLI and
+  the five bindings (`Language.THAI` in Python), with nine character types
+  (consonants, leading vowels, following vowels, combining marks and
+  whitespace, plus the shared ones) and the 38 templates without `WC`.
+  `models/thai.model` (178 KB) and `models/thai_pos.model` (2.3 MB) are
+  trained on the space-preserving corpus of the UD Thai-TUD r2.18 train
+  split; on its test split, held-out word F1 is 83.54% and 83.65%, and
+  tagged word F1 72.82%. `scripts/download_udtreebank.sh -l th` clones
+  UD Thai-TUD, `resources/eval` holds its test split as
+  `thai_tud_test.tsv` and `thai_tud_test_pos_spaced.tsv`, and
+  `resources/phraratchaphongsawadan.txt` (a public-domain chronicle from
+  th.wikisource) feeds the `thai` and `thai-two-stage` benches. The
+  feature templates read no character triples, which limits Thai to
+  about this level; #336 adds them.
 
 ### Changed
 

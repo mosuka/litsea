@@ -752,6 +752,7 @@ mod tests {
             (Language::Korean, "korean_pos.model", "mujeong.txt"),
             (Language::Chinese, "chinese_pos.model", "rulin_waishi.txt"),
             (Language::English, "english_pos.model", "pride_and_prejudice.txt"),
+            (Language::Thai, "thai_pos.model", "phraratchaphongsawadan.txt"),
         ];
         for (language, model, corpus) in cases {
             let load = || {

@@ -15,6 +15,7 @@ Litsea uses UD Treebanks as the data source for both word segmentation and POS t
 | Chinese (Simplified) | UD Chinese-GSDSimp (the sentences of GSD in Simplified characters) | `UD_Chinese-GSDSimp` |
 | Korean | UD Korean-GSD | `UD_Korean-GSD` |
 | English | UD English-EWT | `UD_English-EWT` |
+| Thai | UD Thai-TUD | `UD_Thai-TUD` |
 
 ### Step 1: Download a UD Treebank
 
@@ -24,7 +25,7 @@ Use `scripts/download_udtreebank.sh` to download a UD Treebank. It prints the pa
 conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
 ```
 
-Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English). Without `-l`, the `LANG_CODE` environment variable, when set, replaces the `ja` default. Use `-o` to specify the output directory (default: current directory).
+Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English), `th` (Thai, UD Thai-TUD). Without `-l`, the `LANG_CODE` environment variable, when set, replaces the `ja` default. Use `-o` to specify the output directory (default: current directory).
 
 The script clones UD release r2.18 of the treebank, the release the bundled POS models (`models/*_pos.model`), `models/chinese.model` and the gold files in `resources/eval/` were built from. A treebank's default branch moves on with each release: r2.19, for example, tags three words of the Korean-GSD test split differently, so the Korean POS gold built from it does not match `resources/eval/`. Use `-r` to clone another release tag, such as `-r r2.19`. If the treebank directory already exists in the output directory, the script reuses it only when it is a checkout of that release; otherwise it stops with an error and leaves the directory as it is. Remove the directory or pass another `-o` to download the release.
 
@@ -53,12 +54,14 @@ bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 
 This converts the CoNLL-U data into space-separated words (one sentence per line).
 
-### Space-Preserving TSV Corpus (Korean, English)
+### Space-Preserving TSV Corpus (Korean, English, Thai)
 
 The space-separated format above discards the original spacing of the
 sentence: the words are later concatenated without spaces for training. For
 Korean and English this loses the strongest boundary signal (Korean's
-inter-eojeol space, English's inter-word space), so use the `-s` flag
+inter-eojeol space, English's inter-word space), and for Thai the spaces
+between phrases (11.3% of the word boundaries in the UD Thai-TUD train
+split), so use the `-s` flag
 instead, which emits a **tab-separated corpus** in which every original
 space (reconstructed from the treebank's `SpaceAfter` annotations) is kept
 as its own token:
@@ -69,6 +72,9 @@ bash scripts/corpus_udtreebank.sh -s "$conllu_file" ko_corpus.tsv
 
 conllu_file=$(bash scripts/download_udtreebank.sh -l en -o /tmp)
 bash scripts/corpus_udtreebank.sh -s "$conllu_file" en_corpus.tsv
+
+conllu_file=$(bash scripts/download_udtreebank.sh -l th -o /tmp)
+bash scripts/corpus_udtreebank.sh -s "$conllu_file" th_corpus.tsv
 ```
 
 For English specifically, `-s` also handles multiword tokens (contractions
@@ -128,7 +134,7 @@ bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 bash scripts/corpus_udtreebank.sh -p "$conllu_file" pos_corpus.txt
 ```
 
-Supported languages for `download_udtreebank.sh`: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English). The bundled Chinese models are trained on the `zh` corpus followed by the `zh-hans` corpus (see [Training Procedure](../pre-trained-models.md#training-procedure)).
+Supported languages for `download_udtreebank.sh`: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English), `th` (Thai, UD Thai-TUD). The bundled Chinese models are trained on the `zh` corpus followed by the `zh-hans` corpus (see [Training Procedure](../pre-trained-models.md#training-procedure)).
 
 ## Corpus from Wikipedia Dump
 

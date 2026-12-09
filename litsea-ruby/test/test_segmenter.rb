@@ -8,12 +8,14 @@ class TestSegmenter < LitseaTest
     ['japanese', 'japanese.model', 'これはテストです。'],
     ['chinese', 'chinese.model', '我喜欢吃中国菜。'],
     ['korean', 'korean.model', '안녕하세요 반갑습니다'],
-    ['english', 'english.model', 'The quick brown fox jumps over the lazy dog.']
+    ['english', 'english.model', 'The quick brown fox jumps over the lazy dog.'],
+    ['thai', 'thai.model', 'วันนี้อากาศดีมาก ฉันจะไปเดินเล่น']
   ].freeze
 
   POS_CASES = [
     ['japanese', 'japanese_pos.model', 'これはテストです。'],
-    ['korean', 'korean_pos.model', '안녕하세요 반갑습니다']
+    ['korean', 'korean_pos.model', '안녕하세요 반갑습니다'],
+    ['thai', 'thai_pos.model', 'วันนี้อากาศดีมาก ฉันจะไปเดินเล่น']
   ].freeze
 
   # User dictionary cases (#263): the model splits each registered word
@@ -307,7 +309,7 @@ class TestSegmenter < LitseaTest
 
   def test_module_functions
     assert_match(/\A\d+\.\d+\.\d+\z/, Litsea.version)
-    assert_equal %w[japanese chinese korean english], Litsea.supported_languages
+    assert_equal %w[japanese chinese korean english thai], Litsea.supported_languages
     assert_equal Litsea::VERSION, Litsea.version
   end
 end

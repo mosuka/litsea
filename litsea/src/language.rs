@@ -13,7 +13,7 @@ use std::sync::OnceLock;
 /// Error returned when parsing a [`Language`] from a string fails.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error(
-    "Unsupported language: '{input}'. Supported: japanese (ja), chinese (zh), korean (ko), english (en)"
+    "Unsupported language: '{input}'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th)"
 )]
 pub struct ParseLanguageError {
     input: String,
@@ -44,6 +44,8 @@ pub enum Language {
     Korean,
     /// English
     English,
+    /// Thai (ภาษาไทย)
+    Thai,
 }
 
 impl fmt::Display for Language {
@@ -53,6 +55,7 @@ impl fmt::Display for Language {
             Language::Chinese => write!(f, "chinese"),
             Language::Korean => write!(f, "korean"),
             Language::English => write!(f, "english"),
+            Language::Thai => write!(f, "thai"),
         }
     }
 }
@@ -66,6 +69,7 @@ impl FromStr for Language {
             "chinese" | "zh" => Ok(Language::Chinese),
             "korean" | "ko" => Ok(Language::Korean),
             "english" | "en" => Ok(Language::English),
+            "thai" | "th" => Ok(Language::Thai),
             _ => Err(ParseLanguageError {
                 input: s.to_string(),
             }),
@@ -98,6 +102,7 @@ impl Language {
             Language::Chinese => &["O", "P", "A", "N", "F", "C", "X", "R", "B"],
             Language::Korean => &["O", "P", "A", "N", "E", "SN", "SF", "J", "G", "H"],
             Language::English => &["O", "P", "A", "N", "U", "W", "Q"],
+            Language::Thai => &["O", "P", "A", "N", "C", "L", "F", "M", "W"],
         }
     }
 
@@ -127,6 +132,7 @@ impl Language {
             Language::Chinese => chinese_char_type_id(c),
             Language::Korean => korean_char_type_id(c),
             Language::English => english_char_type_id(c),
+            Language::Thai => thai_char_type_id(c),
         }
     }
 
@@ -159,12 +165,13 @@ const BMP_LEN: usize = 0x1_0000;
 /// # Returns
 /// The table, indexed by code point.
 fn bmp_type_table(language: Language) -> &'static [u8; BMP_LEN] {
-    static TABLES: [OnceLock<Box<[u8; BMP_LEN]>>; 4] = [const { OnceLock::new() }; 4];
+    static TABLES: [OnceLock<Box<[u8; BMP_LEN]>>; 5] = [const { OnceLock::new() }; 5];
     let slot = match language {
         Language::Japanese => 0,
         Language::Chinese => 1,
         Language::Korean => 2,
         Language::English => 3,
+        Language::Thai => 4,
     };
     TABLES[slot].get_or_init(|| {
         // Built on the heap: a 64 KiB array is too large for some stacks
@@ -317,6 +324,52 @@ fn english_char_type_id(c: char) -> u8 {
     }
 }
 
+/// Character type classification for Thai, returning type ids.
+///
+/// The Thai classes follow where a character can sit in a word: in the
+/// UD Thai-TUD train split, a leading vowel never ends a word, and no
+/// following vowel or combining mark ever starts one (issue #332).
+///
+/// Type codes (ids per the Thai [`Language::type_codes`] table):
+/// - "C" (4): Consonants (U+0E01..=U+0E2E)
+/// - "L" (5): Leading vowels (U+0E40..=U+0E44)
+/// - "F" (6): Following vowels (U+0E30, U+0E32, U+0E33, U+0E45)
+/// - "M" (7): Combining marks: above and below vowels (U+0E31,
+///   U+0E34..=U+0E3A), maitaikhu, tone marks, thanthakhat, nikhahit and
+///   yamakkan (U+0E47..=U+0E4E)
+/// - "W" (8): Horizontal whitespace (space, tab, NBSP), as in English
+/// - "P" (1): Thai signs written apart from a syllable (U+0E2F paiyannoi,
+///   U+0E3F baht, U+0E46 maiyamok, U+0E4F fongman, U+0E5A, U+0E5B), ASCII
+///   punctuation and General Punctuation (U+2010..=U+2027), and the shared
+///   punctuation of [`punct_latin_digit`]
+/// - "N" (3): Thai digits (U+0E50..=U+0E59) and the shared digits
+/// - "A" (2): Latin, via [`punct_latin_digit`]
+/// - "O" (0): Other (fallback)
+fn thai_char_type_id(c: char) -> u8 {
+    match c {
+        '\u{0E01}'..='\u{0E2E}' => 4,                           // "C"
+        '\u{0E40}'..='\u{0E44}' => 5,                           // "L"
+        '\u{0E30}' | '\u{0E32}' | '\u{0E33}' | '\u{0E45}' => 6, // "F"
+        '\u{0E31}' | '\u{0E34}'..='\u{0E3A}' | '\u{0E47}'..='\u{0E4E}' => 7, // "M"
+        ' ' | '\t' | '\u{00A0}' => 8,                           // "W"
+        '\u{0E50}'..='\u{0E59}' => DIGIT_TYPE_ID,               // "N"
+        // Thai signs written apart from a syllable, ASCII punctuation and
+        // General Punctuation (U+2010..U+2027)
+        '\u{0E2F}'
+        | '\u{0E3F}'
+        | '\u{0E46}'
+        | '\u{0E4F}'
+        | '\u{0E5A}'
+        | '\u{0E5B}'
+        | '!'..='/'
+        | ':'..='@'
+        | '['..='`'
+        | '{'..='~'
+        | '\u{2010}'..='\u{2027}' => PUNCT_TYPE_ID, // "P"
+        _ => punct_latin_digit(c).unwrap_or(OTHER_TYPE_ID),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -329,8 +382,7 @@ mod tests {
         // take the match ("O" in every language), not the table entry of
         // their low 16 bits (A, あ, 一, Ａ and U+FFFF here).
         let above_bmp = ['\u{10041}', '\u{13042}', '\u{14E00}', '\u{1FF21}', '\u{10FFFF}'];
-        for language in [Language::Japanese, Language::Chinese, Language::Korean, Language::English]
-        {
+        for language in ALL_LANGUAGES {
             for c in (0..=0xFFFF).filter_map(char::from_u32).chain(above_bmp) {
                 assert_eq!(
                     language.char_type_id(c),
@@ -360,6 +412,9 @@ mod tests {
         assert_eq!("english".parse::<Language>().unwrap(), Language::English);
         assert_eq!("en".parse::<Language>().unwrap(), Language::English);
         assert_eq!("English".parse::<Language>().unwrap(), Language::English);
+        assert_eq!("thai".parse::<Language>().unwrap(), Language::Thai);
+        assert_eq!("th".parse::<Language>().unwrap(), Language::Thai);
+        assert_eq!("Thai".parse::<Language>().unwrap(), Language::Thai);
         assert!("french".parse::<Language>().is_err());
         assert!("".parse::<Language>().is_err());
     }
@@ -371,7 +426,7 @@ mod tests {
         let err = "french".parse::<Language>().unwrap_err();
         assert_eq!(
             err.to_string(),
-            "Unsupported language: 'french'. Supported: japanese (ja), chinese (zh), korean (ko), english (en)"
+            "Unsupported language: 'french'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th)"
         );
         assert_eq!(err.input(), "french");
     }
@@ -382,6 +437,7 @@ mod tests {
         assert_eq!(Language::Chinese.to_string(), "chinese");
         assert_eq!(Language::Korean.to_string(), "korean");
         assert_eq!(Language::English.to_string(), "english");
+        assert_eq!(Language::Thai.to_string(), "thai");
     }
 
     #[test]
@@ -391,8 +447,13 @@ mod tests {
 
     // --- Type-code table tests (#136) ---
 
-    const ALL_LANGUAGES: [Language; 4] =
-        [Language::Japanese, Language::Chinese, Language::Korean, Language::English];
+    const ALL_LANGUAGES: [Language; 5] = [
+        Language::Japanese,
+        Language::Chinese,
+        Language::Korean,
+        Language::English,
+        Language::Thai,
+    ];
 
     #[test]
     fn test_type_codes_unique_and_shared_prefix() {
@@ -438,6 +499,7 @@ mod tests {
         // structural; this pins the id values for a representative sample.
         let samples = [
             'あ', 'ア', '漢', '的', '中', '는', '한', '가', 'A', 't', '5', '。', '@', ' ', '\'',
+            'ก', 'เ', 'า', '\u{0E48}', '๕',
         ];
         for lang in ALL_LANGUAGES {
             for c in samples {
@@ -570,6 +632,54 @@ mod tests {
         assert_eq!(lang.char_type('５'), "N"); // Full-width digit
         assert_eq!(lang.char_type('字'), "O"); // CJK ideograph is Other in English
         assert_eq!(lang.char_type('é'), "O"); // Accented Latin outside ASCII
+        assert_eq!(lang.char_type('\n'), "O"); // Newline is not horizontal whitespace
+    }
+
+    // --- Thai pattern tests ---
+
+    #[test]
+    fn test_thai_char_types() {
+        let lang = Language::Thai;
+        assert_eq!(lang.char_type('\u{0E01}'), "C"); // ก, first consonant
+        assert_eq!(lang.char_type('\u{0E2E}'), "C"); // ฮ, last consonant
+        assert_eq!(lang.char_type('\u{0E40}'), "L"); // เ, leading vowel
+        assert_eq!(lang.char_type('\u{0E44}'), "L"); // ไ, last leading vowel
+        assert_eq!(lang.char_type('\u{0E30}'), "F"); // ะ, following vowel
+        assert_eq!(lang.char_type('\u{0E32}'), "F"); // า
+        assert_eq!(lang.char_type('\u{0E33}'), "F"); // ำ
+        assert_eq!(lang.char_type('\u{0E45}'), "F"); // ๅ
+        assert_eq!(lang.char_type('\u{0E31}'), "M"); // mai han-akat (above vowel)
+        assert_eq!(lang.char_type('\u{0E34}'), "M"); // sara i (above vowel)
+        assert_eq!(lang.char_type('\u{0E3A}'), "M"); // phinthu (below)
+        assert_eq!(lang.char_type('\u{0E47}'), "M"); // maitaikhu
+        assert_eq!(lang.char_type('\u{0E48}'), "M"); // mai ek (tone mark)
+        assert_eq!(lang.char_type('\u{0E4C}'), "M"); // thanthakhat
+        assert_eq!(lang.char_type('\u{0E4E}'), "M"); // yamakkan
+        assert_eq!(lang.char_type(' '), "W"); // Space (U+0020)
+        assert_eq!(lang.char_type('\t'), "W"); // Tab
+        assert_eq!(lang.char_type('\u{00A0}'), "W"); // No-break space
+        assert_eq!(lang.char_type('\u{0E50}'), "N"); // Thai digit zero
+        assert_eq!(lang.char_type('\u{0E59}'), "N"); // Thai digit nine
+        assert_eq!(lang.char_type('5'), "N"); // ASCII digit via shared fallback
+        assert_eq!(lang.char_type('\u{0E2F}'), "P"); // paiyannoi
+        assert_eq!(lang.char_type('\u{0E3F}'), "P"); // baht sign
+        assert_eq!(lang.char_type('\u{0E46}'), "P"); // maiyamok
+        assert_eq!(lang.char_type('\u{0E4F}'), "P"); // fongman
+        assert_eq!(lang.char_type('\u{0E5A}'), "P"); // angkhankhu
+        assert_eq!(lang.char_type('\u{0E5B}'), "P"); // khomut
+        assert_eq!(lang.char_type('.'), "P"); // ASCII punctuation
+        assert_eq!(lang.char_type('"'), "P"); // ASCII double quote
+        // '@' is "P" for Thai, as for English (uniform ASCII punctuation)
+        assert_eq!(lang.char_type('@'), "P");
+        assert_eq!(lang.char_type('\u{2010}'), "P"); // Hyphen, first of the widened range
+        assert_eq!(lang.char_type('\u{201C}'), "P"); // Left double quotation mark
+        assert_eq!(lang.char_type('\u{2027}'), "P"); // Hyphenation point, last of the range
+        assert_eq!(lang.char_type('\u{3002}'), "P"); // CJK punctuation via shared fallback
+        assert_eq!(lang.char_type('A'), "A"); // Latin via shared fallback
+        assert_eq!(lang.char_type('\u{0E00}'), "O"); // Unassigned, before the Thai block
+        assert_eq!(lang.char_type('\u{0E5C}'), "O"); // Unassigned, after the Thai block
+        assert_eq!(lang.char_type('\u{2028}'), "O"); // Line separator, after the widened range
+        assert_eq!(lang.char_type('\u{5B57}'), "O"); // CJK ideograph is Other in Thai
         assert_eq!(lang.char_type('\n'), "O"); // Newline is not horizontal whitespace
     }
 }

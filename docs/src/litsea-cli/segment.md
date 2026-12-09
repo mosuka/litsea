@@ -18,7 +18,7 @@ echo "text" | litsea segment [OPTIONS] <MODEL_URI>
 
 | Option | Default | Description |
 |--------|---------|------------|
-| `-l`, `--language <LANGUAGE>` | `japanese` | Language for character type classification. Accepts: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en` |
+| `-l`, `--language <LANGUAGE>` | `japanese` | Language for character type classification. Accepts: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th` |
 | `--pos` | off | Enable POS-tagged segmentation output. Requires a [two-stage](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage-v1) model (`train --pos`) |
 | `--threads <N>` | `1` | Number of worker threads for batch segmentation (issue #185). The default keeps the single-threaded behavior; with `N > 1`, input lines are segmented in parallel and written in input order, so the output is byte-identical either way (works with and without `--pos`). Wall-clock time for large inputs drops with core count; single-line latency is unchanged. `N` must be from 1 to 65535; `--threads 0` is rejected |
 | `--user-words <FILE>` | none | User dictionary (issues #263, #264, #276): a UTF-8 file with one word per line, optionally followed by a TAB and a UPOS tag. Every occurrence of a registered word is emitted as one token — a boundary at each edge, none inside; overlapping occurrences are resolved leftmost-longest. With `--pos`, a token that is a tagged word gets the registered tag; a tagged word of one character changes no boundary and retags only the tokens that are exactly that character. Untagged words of one character and empty lines are ignored |
@@ -31,7 +31,7 @@ echo "text" | litsea segment [OPTIONS] <MODEL_URI>
   leading and trailing whitespace; empty and whitespace-only lines are
   skipped.
 - **Output**: Writes to stdout, one line per non-empty input line, with the
-  tokens separated by a single space. With the Korean and English models a
+  tokens separated by a single space. With the Korean, English and Thai models a
   space in the sentence is a token of its own, so it appears between two
   separator spaces (see the English example below).
 - **Pipelines**: A downstream consumer closing the pipe early (e.g.
@@ -72,6 +72,16 @@ echo "I don't know." | litsea segment -l english ./models/english.model
 
 ```text
 I   do n't   know .
+```
+
+**Thai:**
+
+```sh
+echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment -l thai ./models/thai.model
+```
+
+```text
+วัน นี้ อากาศ ดี มาก   ฉัน จะ ไป เดิน เล่น
 ```
 
 **Processing a file:**

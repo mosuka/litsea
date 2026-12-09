@@ -1,6 +1,6 @@
 # litsea-php
 
-[Litsea](https://github.com/mosuka/litsea) の PHP バインディングです。Litsea は日本語・中国語・韓国語・英語に対応した、コンパクトな単語分割と品詞（POS）タグ付けのライブラリです。
+[Litsea](https://github.com/mosuka/litsea) の PHP バインディングです。Litsea は日本語・中国語・韓国語・英語・タイ語に対応した、コンパクトな単語分割と品詞（POS）タグ付けのライブラリです。
 
 [English README](README.md)
 
@@ -68,8 +68,8 @@ parameters:
 
 | モデル | 用途 | サイズ |
 |-------|------|-------|
-| `japanese.model`, `chinese.model`, `korean.model`, `english.model` | 分割 | 86KB〜2.3MB |
-| `japanese_pos.model`, `chinese_pos.model`, `korean_pos.model`, `english_pos.model` | 分割 + POS | 3.1〜12MB |
+| `japanese.model`, `chinese.model`, `korean.model`, `english.model`, `thai.model` | 分割 | 86KB〜2.3MB |
+| `japanese_pos.model`, `chinese_pos.model`, `korean_pos.model`, `english_pos.model`, `thai_pos.model` | 分割 + POS | 2.3〜12MB |
 
 どちらの種別かを指定する必要はありません。モデルファイル自身が種別を持っており、読み込んだモデルで何ができるかは `hasPos()` が示します。
 

@@ -57,11 +57,11 @@ reach.
 
 ## Measured quality and throughput
 
-Held-out figures are from `litsea evaluate --pos` on the UD GSD/GSDSimp/EWT test
+Held-out figures are from `litsea evaluate --pos` on the UD GSD/GSDSimp/EWT/TUD test
 splits (see [Pre-trained Models](../pre-trained-models.md)). Throughput is
 `cargo bench -- external_corpus` on this project's development machine
 (AMD Ryzen AI Max+ 395, pinned to one core; re-measured in issue #318, and
-for Chinese in issue #331;
+for Chinese in issue #331; Thai measured in issue #332;
 not dedicated, idle hardware); run-to-run spread is noticeable -- see
 [Benchmarking](../advanced/benchmarking.md) for the methodology and its
 limits.
@@ -72,11 +72,17 @@ limits.
 | Chinese (GSD / GSDSimp) | 90.70% / 90.79% | 81.99% / 82.04% | 8.72M chars/s\* |
 | Korean | 99.88% | 93.95% | 11.27M chars/s |
 | English | 98.30% | 90.55% | 19.58M chars/s |
+| Thai | 83.65% | 72.82% | 13.90M chars/s‡ |
 
 \* Measured for issue #331 at a 1-minute load average of 2.8 to 6.6,
 alternating with the previous `chinese_pos.model` (trained on UD
 Chinese-GSD alone), which gave 8.99M chars/s in the same runs (9.94M in
 issue #318): the retrained model runs at about 0.97 times its throughput.
+
+‡ Measured for issue #332 at a 1-minute load average of 2.6 to 4.6: the
+median of three runs, which gave 13.80M to 13.99M chars/s. `korean-two-stage`,
+run in the same rounds as a reference, gave 6.85M to 10.50M chars/s against
+11.27M in issue #318, so compare the Thai row with the others with care.
 
 Two observations worth keeping in mind:
 
@@ -134,6 +140,12 @@ full-argmax guess the previous models fell back to.
 
 Japanese and Chinese are unaffected by all of this: their text has no
 spaces, so the space-separated corpus already matched their real input.
+Thai, added later (issue #332), is written without spaces between most
+words but has them between phrases, and was trained on the
+space-preserving corpus from the start: on the UD Thai-TUD dev split, a
+segmentation model trained on the space-separated corpus scored 6.5
+points of Word F1 lower on the real, spaced text (see
+[Thai](../language-support/thai.md#space-preserving-training)).
 
 ## Choosing a stage-2 feature set
 
@@ -145,17 +157,19 @@ decided entirely by stage 1. The Chinese column below is at 50 epochs,
 matching `chinese_pos.model`; the note under the table explains where the
 columns come from.
 
-| Feature set | Chinese Tagged F1 (GSD / GSDSimp) | Korean Tagged F1 | English Tagged F1 |
-|-------------|-----|-----|-----|
-| `fast` (default) | 80.31% / 80.35% | 90.62% | 88.68% |
-| `balanced` | 81.51% / 81.42% | 92.95% | 88.66% |
-| `full` | **82.06% / 81.96%** | **93.33%** | **90.43%** |
+| Feature set | Chinese Tagged F1 (GSD / GSDSimp) | Korean Tagged F1 | English Tagged F1 | Thai Tagged F1 |
+|-------------|-----|-----|-----|-----|
+| `fast` (default) | 80.31% / 80.35% | 90.62% | 88.68% | 70.76% |
+| `balanced` | 81.51% / 81.42% | 92.95% | 88.66% | 70.79% |
+| `full` | **82.06% / 81.96%** | **93.33%** | **90.43%** | **71.82%** |
 
 (Korean and English were re-swept on the space-preserving corpus for issue #198; those two columns are dev-split figures from that sweep. Korean's winner moved from `balanced` to
 `full` as a result, and the same re-sweep settled `korean_pos.model` on
 20 epochs; `english_pos.model` stays at 50. The Chinese column is from the
 dev splits of UD Chinese-GSD and Chinese-GSDSimp, for models trained on
-both, as `chinese_pos.model` is since issue #331.)
+both, as `chinese_pos.model` is since issue #331. The Thai column is from
+the UD Thai-TUD dev split at 20 epochs, the epoch count of
+`thai_pos.model`, issue #332.)
 
 For Japanese, `fast` alone reaches 92.95% tagged F1, so the bundled
 `japanese_pos.model` uses it. For Chinese, `balanced` gives most of
@@ -166,7 +180,11 @@ than `full`. For Korean and
 English on the space-preserving corpus, `full` is the clear winner
 (Korean 93.33% vs. 92.95% for `balanced`; English 90.43% vs. ~88.7% for
 either alternative), so both `korean_pos.model` and `english_pos.model`
-use `full`. Retraining with a different
+use `full`. For Thai, `full` is about 1 point above `fast` and `balanced`
+(about twice the standard error of the dev split), at 0.72 times
+`balanced`'s throughput (13.3M against 18.4M chars/s with `litsea segment
+--pos` pinned to one core, 30-epoch models), so `thai_pos.model` also uses
+`full`. Retraining with a different
 set is a matter of re-running `extract --pos --stage2-features
 <set>` + `train --pos`; there is no need to change any other part of
 the pipeline.

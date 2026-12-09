@@ -51,15 +51,18 @@ Each line represents one character position. For the corpus line `これ は テ
 
 For a corpus that preserves the original spacing of the sentence -- used to
 train the Korean and English models, since inter-word spaces are their
-strongest boundary signal (see
-[Korean](../language-support/korean.md#space-preserving-training) and
-[English](../language-support/english.md#space-preserving-training))
+strongest boundary signal, and the Thai models, whose text has spaces
+between phrases (see
+[Korean](../language-support/korean.md#space-preserving-training),
+[English](../language-support/english.md#space-preserving-training) and
+[Thai](../language-support/thai.md#space-preserving-training))
 -- pass `--format tsv` instead of extracting from the default
 space-separated format:
 
 ```sh
 litsea extract --format tsv -l korean ./ko_corpus.tsv ./ko_features.txt
 litsea extract --format tsv --tag-free -l english ./en_corpus.tsv ./en_features.txt
+litsea extract --format tsv -l thai ./th_corpus.tsv ./th_features.txt
 ```
 
 The input is a tab-separated corpus (one sentence per line, tokens
@@ -107,7 +110,7 @@ litsea extract --pos -l japanese ./pos_corpus.txt ./pos_features
 | `<FEATURES_PREFIX>.lexicon` | The candidate-tag lexicon (`surface\tTAG:count[,TAG:count...]`, most-frequent-first) |
 
 `litsea train --pos` reads all three files back from the same
-prefix. Combine with `--format tsv` (issue #198) when the corpus is the space-preserving `word/POS` TSV that `corpus_udtreebank.sh -p -s` emits — the protocol the bundled Korean and English two-stage models are trained on.
+prefix. Combine with `--format tsv` (issue #198) when the corpus is the space-preserving `word/POS` TSV that `corpus_udtreebank.sh -p -s` emits — the protocol the bundled Korean, English and Thai two-stage models are trained on.
 
 ### Choosing `--stage2-features`
 

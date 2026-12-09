@@ -431,6 +431,7 @@ mod tests {
                 "english.model",
                 "The quick brown fox jumps over the lazy dog.",
             ),
+            (Language::Thai, "thai.model", "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น"),
         ]
     }
 
@@ -496,11 +497,12 @@ mod tests {
 
     #[test]
     fn test_pos_offsets_slice_the_input() {
-        // Korean is the interesting case: its corpus preserves spaces, so a
-        // drifting offset would show up here first.
+        // Korean and Thai are the interesting cases: their corpora preserve
+        // spaces, so a drifting offset would show up here first.
         for (language, model, sentence) in [
             (Language::Japanese, "japanese_pos.model", "すもももももももものうち"),
             (Language::Korean, "korean_pos.model", "안녕하세요 반갑습니다"),
+            (Language::Thai, "thai_pos.model", "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น"),
         ] {
             let core = CoreSegmenter::from_path(language, &model_path(model)).unwrap();
             assert!(core.has_pos());

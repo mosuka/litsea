@@ -58,7 +58,8 @@
     "japanese",
     "chinese",
     "korean",
-    "english"
+    "english",
+    "thai"
   ],
   "devDependencies": {
     "@napi-rs/cli": "3.11.1",

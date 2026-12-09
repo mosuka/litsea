@@ -37,6 +37,12 @@ echo "한국어 단어 분할 테스트입니다." | litsea segment -l korean ./
 echo "I don't know." | litsea segment -l english ./models/english.model
 ```
 
+**タイ語:**
+
+```sh
+echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment -l thai ./models/thai.model
+```
+
 ### 品詞推定付き分割
 
 Litsea は[二段構成](../algorithm/two-stage-tagging.md)モデルを使って、単語分割と品詞推定を行うことができます。`segment` コマンドに `--pos` フラグを追加します:

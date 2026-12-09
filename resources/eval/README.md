@@ -1,7 +1,7 @@
 # Held-out evaluation gold data
 
 Gold-standard segmentation and POS corpora for `litsea evaluate`, converted
-from the **test** splits of the Universal Dependencies GSD/GSDSimp/EWT
+from the **test** splits of the Universal Dependencies GSD/GSDSimp/EWT/TUD
 treebanks, release r2.18 (the bundled models are trained on the
 corresponding **train** splits, so these files are held-out for them).
 
@@ -15,6 +15,8 @@ corresponding **train** splits, so these files are held-out for them).
 | `*_gsd_test_pos.txt` / `chinese_gsdsimp_test_pos.txt` / `english_ewt_test_pos.txt` | `word/POS` | same sources |
 | `korean_gsd_test_pos_spaced.tsv` | space-preserving TSV of `word/POS` tokens | UD_Korean-GSD `ko_gsd-ud-test.conllu` |
 | `english_ewt_test_pos_spaced.tsv` | space-preserving TSV of `word/POS` tokens | UD_English-EWT `en_ewt-ud-test.conllu` |
+| `thai_tud_test.tsv` | space-preserving TSV | [UD_Thai-TUD](https://github.com/UniversalDependencies/UD_Thai-TUD) `th_tud-ud-test.conllu` |
+| `thai_tud_test_pos_spaced.tsv` | space-preserving TSV of `word/POS` tokens | UD_Thai-TUD `th_tud-ud-test.conllu` |
 
 The `*_pos_spaced.tsv` files evaluate the Korean and English two-stage POS
 models via `litsea evaluate --pos --format tsv`. Since issue #198 those
@@ -26,6 +28,10 @@ previously published numbers. Space tokens in the `_spaced.tsv` files
 carry no `/POS` suffix -- CoNLL-U has no UPOS annotation for whitespace,
 and they are excluded from scoring regardless (see
 [Pre-trained Models](../../docs/src/pre-trained-models.md#korean_posmodel)).
+The Thai models are trained and evaluated on the same space-preserving
+protocol (issue #332): Thai writes no space between most words, but its
+real text does have spaces, between phrases and sentences, so Thai has
+only the `.tsv` files.
 Japanese and Chinese don't need an equivalent: their real text has no
 spaces, so their existing `*_gsd_test_pos.txt` (and
 `chinese_gsdsimp_test_pos.txt`) already represents real-world usage.
@@ -33,16 +39,16 @@ spaces, so their existing `*_gsd_test_pos.txt` (and
 ## License
 
 Unlike the rest of this repository (MIT), the files in this
-directory are derived from the UD GSD/GSDSimp/EWT treebanks and are licensed under
+directory are derived from the UD GSD/GSDSimp/EWT/TUD treebanks and are licensed under
 **CC BY-SA 4.0** (<https://creativecommons.org/licenses/by-sa/4.0/>), the
 license of the source treebanks. See each treebank's repository for the
 full attribution history.
 
 ## Regenerating
 
-With a UD GSD/GSDSimp/EWT checkout of release r2.18 (e.g. via
+With a UD GSD/GSDSimp/EWT/TUD checkout of release r2.18 (e.g. via
 `scripts/download_udtreebank.sh`, which clones that release unless `-r`
-names another; `-l zh-hans` clones GSDSimp), these commands rebuild the
+names another; `-l zh-hans` clones GSDSimp and `-l th` clones TUD), these commands rebuild the
 files byte for byte. Other
 releases need not: r2.19 tags three words of the Korean-GSD test split
 differently, which changes `korean_gsd_test_pos.txt` and
@@ -54,11 +60,14 @@ bash scripts/corpus_udtreebank.sh    <ud>/zh_gsd-ud-test.conllu resources/eval/c
 bash scripts/corpus_udtreebank.sh    <ud>/zh_gsdsimp-ud-test.conllu resources/eval/chinese_gsdsimp_test.txt
 bash scripts/corpus_udtreebank.sh -s <ud>/ko_gsd-ud-test.conllu resources/eval/korean_gsd_test.tsv
 bash scripts/corpus_udtreebank.sh -s <ud>/en_ewt-ud-test.conllu resources/eval/english_ewt_test.tsv
+bash scripts/corpus_udtreebank.sh -s <ud>/th_tud-ud-test.conllu resources/eval/thai_tud_test.tsv
 bash scripts/corpus_udtreebank.sh -p <ud>/ja_gsd-ud-test.conllu resources/eval/japanese_gsd_test_pos.txt
 # (likewise -p for zh / zh_gsdsimp / ko / en, the last two writing
 # chinese_gsdsimp_test_pos.txt and english_ewt_test_pos.txt)
 bash scripts/corpus_udtreebank.sh -p -s <ud>/ko_gsd-ud-test.conllu resources/eval/korean_gsd_test_pos_spaced.tsv
 bash scripts/corpus_udtreebank.sh -p -s <ud>/en_ewt-ud-test.conllu resources/eval/english_ewt_test_pos_spaced.tsv
-# The same -p -s mode produces the *training* corpora for these two
-# models; run it over the train split instead (issue #198).
+bash scripts/corpus_udtreebank.sh -p -s <ud>/th_tud-ud-test.conllu resources/eval/thai_tud_test_pos_spaced.tsv
+# The same -p -s mode produces the *training* corpora for the Korean,
+# English and Thai POS models, and -s the one for thai.model; run them
+# over the train split instead (issues #198 and #332).
 ```

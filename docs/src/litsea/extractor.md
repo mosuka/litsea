@@ -81,7 +81,7 @@ pub fn extract_tsv(
 Reads a tab-separated corpus file (tokens separated by tabs, one sentence
 per line; a token may be a literal space `" "`) and writes the extracted
 features. The preserved spaces let the model learn from space characters as
-boundary context — used to train the Korean and English models (issue #152).
+boundary context — used to train the Korean, English and Thai models (issue #152).
 Output format is identical to `extract`.
 
 ```rust
@@ -178,7 +178,7 @@ and a token may be a literal space `" "` with no `/POS` suffix. It writes the
 same three files from `output_prefix`. Whitespace tokens get no stage-2 row,
 but they do get a lexicon entry and do advance the character offset, so the
 context features of the neighbouring words include the space. This is the
-format for space-delimited languages such as Korean and English; it backs
+format for languages whose text has spaces, such as Korean, English and Thai; it backs
 the CLI's `extract --pos --format tsv`.
 
 ## In-memory extraction

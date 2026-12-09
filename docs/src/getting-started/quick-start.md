@@ -37,6 +37,12 @@ echo "한국어 단어 분할 테스트입니다." | litsea segment -l korean ./
 echo "I don't know." | litsea segment -l english ./models/english.model
 ```
 
+**Thai:**
+
+```sh
+echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment -l thai ./models/thai.model
+```
+
 ### POS Tagging
 
 Litsea can perform word segmentation and POS tagging using a [two-stage](../algorithm/two-stage-tagging.md) model. Add the `--pos` flag to the `segment` command:

@@ -9,7 +9,7 @@ use crate::error::map_err;
 /// A language supported by Litsea's models.
 ///
 /// Exposed to Python as `litsea.Language`, with the members `JAPANESE`,
-/// `CHINESE`, `KOREAN`, and `ENGLISH`. Anywhere a `Language` is accepted,
+/// `CHINESE`, `KOREAN`, `ENGLISH`, and `THAI`. Anywhere a `Language` is accepted,
 /// the equivalent string works too (`"japanese"` or `"ja"`, case-insensitive).
 // `eq_int` is deliberately not enabled: it would make `Language.JAPANESE == 0`
 // true, which surprises callers who never see the discriminants.
@@ -28,6 +28,9 @@ pub enum PyLanguage {
     /// English.
     #[pyo3(name = "ENGLISH")]
     English,
+    /// Thai.
+    #[pyo3(name = "THAI")]
+    Thai,
 }
 
 #[pymethods]
@@ -89,6 +92,7 @@ impl From<PyLanguage> for Language {
             PyLanguage::Chinese => Language::Chinese,
             PyLanguage::Korean => Language::Korean,
             PyLanguage::English => Language::English,
+            PyLanguage::Thai => Language::Thai,
         }
     }
 }
@@ -112,6 +116,7 @@ impl From<Language> for PyLanguage {
             Language::Chinese => PyLanguage::Chinese,
             Language::Korean => PyLanguage::Korean,
             Language::English => PyLanguage::English,
+            Language::Thai => PyLanguage::Thai,
             _ => PyLanguage::Japanese,
         }
     }

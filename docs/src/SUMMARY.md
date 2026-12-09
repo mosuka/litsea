@@ -26,6 +26,7 @@
   - [Chinese](language-support/chinese.md)
   - [Korean](language-support/korean.md)
   - [English](language-support/english.md)
+  - [Thai](language-support/thai.md)
   - [Adding a New Language](language-support/adding-a-new-language.md)
 
 # litsea (Library)
