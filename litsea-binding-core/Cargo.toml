@@ -5,7 +5,6 @@ edition.workspace = true
 rust-version.workspace = true
 description = "Shared FFI-independent helpers for the Litsea language bindings."
 documentation = "https://docs.rs/litsea-binding-core"
-homepage.workspace = true
 repository.workspace = true
 readme.workspace = true
 keywords = ["word", "segmentation", "nlp", "binding"]

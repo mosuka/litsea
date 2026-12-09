@@ -5,7 +5,6 @@ edition.workspace = true
 rust-version.workspace = true
 description = "Node.js binding for Litsea."
 documentation = "https://docs.rs/litsea-nodejs"
-homepage.workspace = true
 repository.workspace = true
 readme = "README.md"
 keywords = ["word", "segmentation", "nlp", "nodejs", "binding"]

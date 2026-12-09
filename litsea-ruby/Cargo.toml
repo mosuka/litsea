@@ -5,7 +5,6 @@ edition.workspace = true
 rust-version.workspace = true
 description = "Ruby binding for Litsea."
 documentation = "https://docs.rs/litsea-ruby"
-homepage.workspace = true
 repository.workspace = true
 readme = "README.md"
 keywords = ["word", "segmentation", "nlp", "ruby", "binding"]
