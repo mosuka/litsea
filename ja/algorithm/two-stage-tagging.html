@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-20879336.js";
+            window.path_to_searchindex_js = "../searchindex-9f9afe83.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1d4dde61.js"></script>
@@ -230,10 +230,10 @@ dev split でのスイープにより 20 エポックを選んでいます
 再学習の際、一発の低エポック実行ではこのアーキテクチャの到達可能な品質を
 過小評価することになります。</p>
 <h2 id="実測の品質とスループット"><a class="header" href="#実測の品質とスループット">実測の品質とスループット</a></h2>
-<p>held-out の数値は UD GSD/EWT test split に対する <code>litsea evaluate --pos</code>
+<p>held-out の数値は UD GSD/GSDSimp/EWT test split に対する <code>litsea evaluate --pos</code>
 （<a href="../pre-trained-models.html">事前学習済みモデル</a>を参照）です。スループットは
 本プロジェクトの開発機（AMD Ryzen AI Max+ 395、1 コアに固定。issue #318 で
-測り直し）での <code>cargo bench -- external_corpus</code> で、
+測り直し、中国語は issue #331 で測り直し）での <code>cargo bench -- external_corpus</code> で、
 専用のアイドルハードウェアではありません。実行間の振れ幅は無視できない
 大きさです – 方法論とその限界については
 <a href="../advanced/benchmarking.html">ベンチマーク</a>を参照してください。</p>
@@ -244,12 +244,16 @@ dev split でのスイープにより 20 エポックを選んでいます
 </thead>
 <tbody>
 <tr><td>日本語</td><td>96.78%</td><td>92.95%</td><td>12.13M chars/s</td></tr>
-<tr><td>中国語</td><td>90.82%</td><td>82.29%</td><td>9.94M chars/s</td></tr>
+<tr><td>中国語（GSD / GSDSimp）</td><td>90.70% / 90.79%</td><td>81.99% / 82.04%</td><td>8.72M chars/s*</td></tr>
 <tr><td>韓国語</td><td>99.88%</td><td>93.95%</td><td>11.27M chars/s</td></tr>
 <tr><td>英語</td><td>98.30%</td><td>90.55%</td><td>19.58M chars/s</td></tr>
 </tbody>
 </table>
 </div>
+<p>* issue #331 で、1 分間の load average が 2.8〜6.6 のときに、以前の
+<code>chinese_pos.model</code>（UD Chinese-GSD だけで学習）と交互に測った値です。以前のモデルは
+同じ実行で 8.99M chars/s でした（issue #318 では 9.94M）。学習し直したモデルの
+スループットは、以前のモデルの約 0.97 倍です。</p>
 <p>留意すべき 2 つの観察:</p>
 <ul>
 <li><strong>候補タグ制限は実在する品質レバーです。</strong> 既知単語の候補を実際に
@@ -310,29 +314,31 @@ issue #198 までは、二段構成の extractor は空白区切りの <code>wor
 <p>stage 2 の単語単位タガーは 3 種類の特徴量セット（<code>litsea extract --pos</code> の <code>--stage2-features</code>。<a href="../training-guide/extracting-features.html">特徴量の抽出</a>を参照）で
 抽出でき、タグ付け品質とスループットをトレードオフできます。分割品質は
 影響を受けません – 分割は stage 1 だけで決まります。以下の中国語の列は
-<code>chinese_pos.model</code> と同じ 50 エポックでの値です。韓国語と英語の列の
-出どころは表の下の注記を参照してください。</p>
+<code>chinese_pos.model</code> と同じ 50 エポックでの値です。各列の出どころは
+表の下の注記を参照してください。</p>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>特徴量セット</th><th>中国語 Tagged F1</th><th>韓国語 Tagged F1</th><th>英語 Tagged F1</th></tr>
+<tr><th>特徴量セット</th><th>中国語 Tagged F1（GSD / GSDSimp）</th><th>韓国語 Tagged F1</th><th>英語 Tagged F1</th></tr>
 </thead>
 <tbody>
-<tr><td><code>fast</code>（既定）</td><td>81.33%</td><td>90.62%</td><td>88.68%</td></tr>
-<tr><td><code>balanced</code></td><td>82.29%</td><td>92.95%</td><td>88.66%</td></tr>
-<tr><td><code>full</code></td><td>82.96%</td><td><strong>93.33%</strong></td><td><strong>90.43%</strong></td></tr>
+<tr><td><code>fast</code>（既定）</td><td>80.31% / 80.35%</td><td>90.62%</td><td>88.68%</td></tr>
+<tr><td><code>balanced</code></td><td>81.51% / 81.42%</td><td>92.95%</td><td>88.66%</td></tr>
+<tr><td><code>full</code></td><td><strong>82.06% / 81.96%</strong></td><td><strong>93.33%</strong></td><td><strong>90.43%</strong></td></tr>
 </tbody>
 </table>
 </div>
 <p>（韓国語と英語は issue #198 に伴って空白保持コーパスで再スイープしており、
-この 2 列はそのスイープの dev split の数値です。中国語の列はそれ以前の
-ものです。その結果、韓国語の勝者は <code>balanced</code> から <code>full</code> に変わり、
+この 2 列はそのスイープの dev split の数値です。その結果、韓国語の勝者は <code>balanced</code> から <code>full</code> に変わり、
 同じ再スイープで <code>korean_pos.model</code> のエポック数は 20 になりました。
-<code>english_pos.model</code> は 50 のままです。）</p>
+<code>english_pos.model</code> は 50 のままです。中国語の列は、両方で学習したモデルを
+UD Chinese-GSD と Chinese-GSDSimp の dev split で測った数値です。issue #331 から
+<code>chinese_pos.model</code> もこの 2 つで学習しています。）</p>
 <p>日本語では <code>fast</code> だけで Tagged F1 92.95% に到達するため、同梱の
 <code>japanese_pos.model</code> はこれを使用しています。
-中国語では <code>balanced</code> が <code>full</code> の伸びの大半（82.29% vs 82.96%）を
-明確に良いスループットで得られるため、<code>chinese_pos.model</code> は
+中国語では <code>balanced</code> が、<code>fast</code> に対する <code>full</code> の伸びの大半（GSD で
+81.51% vs 82.06%、GSDSimp で 81.42% vs 81.96%）を、<code>full</code> の約 2 倍の
+スループット（1 コアに固定した <code>litsea segment --pos</code>、issue #331）で得られるため、<code>chinese_pos.model</code> は
 <code>full</code> ではなく <code>balanced</code> を使用しています。空白保持コーパスでの
 韓国語・英語では <code>full</code> が明確な勝者であるため（韓国語は 93.33% vs
 <code>balanced</code> の 92.95%、英語は 90.43% vs 他の 2 つの約 88.7%）、

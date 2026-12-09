@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-535f1c89.js";
+            window.path_to_searchindex_js = "../searchindex-2587f603.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-e6a0f222.js"></script>
@@ -181,7 +181,7 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="chinese"><a class="header" href="#chinese">Chinese</a></h1>
-<p>Litsea supports Chinese word segmentation covering both Simplified and Traditional Chinese.</p>
+<p>Litsea supports Chinese word segmentation covering both Simplified and Traditional Chinese. The bundled Chinese models are trained on both scripts: on UD Chinese-GSD (Traditional characters) and UD Chinese-GSDSimp (the same sentences in Simplified characters), and evaluated on the test split of each.</p>
 <h2 id="character-types"><a class="header" href="#character-types">Character Types</a></h2>
 <div class="table-wrapper">
 <table>
@@ -221,13 +221,13 @@
 <h2 id="pre-trained-models"><a class="header" href="#pre-trained-models">Pre-trained Models</a></h2>
 <h3 id="chinesemodel"><a class="header" href="#chinesemodel">chinese.model</a></h3>
 <ul>
-<li><strong>Training corpus</strong>: UD Chinese-GSD</li>
-<li><strong>Training options</strong>: 100 epochs of Averaged Perceptron training,
-collapsed to AdaBoost scalar weights, then pruned to the top 70,000
+<li><strong>Training corpus</strong>: UD Chinese-GSD followed by UD Chinese-GSDSimp</li>
+<li><strong>Training options</strong>: 150 epochs of Averaged Perceptron training,
+collapsed to AdaBoost scalar weights, then pruned to the top 80,000
 features by <code>|weight|</code> – see <a href="../pre-trained-models.html#training-procedure">Training
 Procedure</a> for the full recipe</li>
-<li><strong>Word F1 (held-out)</strong>: 90.69%</li>
-<li><strong>Boundary F1 (held-out)</strong>: 95.64%</li>
+<li><strong>Word F1 (held-out)</strong>: 90.46% (GSD, Traditional) / 90.33% (GSDSimp, Simplified)</li>
+<li><strong>Boundary F1 (held-out)</strong>: 95.52% / 95.50%</li>
 </ul>
 <h3 id="chinese_posmodel"><a class="header" href="#chinese_posmodel">chinese_pos.model</a></h3>
 <ul>

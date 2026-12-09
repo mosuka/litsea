@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-535f1c89.js";
+            window.path_to_searchindex_js = "../searchindex-2587f603.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-e6a0f222.js"></script>
@@ -234,10 +234,11 @@ Models</a>); when retraining, a
 one-shot low-epoch run will understate the quality the architecture can
 reach.</p>
 <h2 id="measured-quality-and-throughput"><a class="header" href="#measured-quality-and-throughput">Measured quality and throughput</a></h2>
-<p>Held-out figures are from <code>litsea evaluate --pos</code> on the UD GSD/EWT test
+<p>Held-out figures are from <code>litsea evaluate --pos</code> on the UD GSD/GSDSimp/EWT test
 splits (see <a href="../pre-trained-models.html">Pre-trained Models</a>). Throughput is
 <code>cargo bench -- external_corpus</code> on this project’s development machine
-(AMD Ryzen AI Max+ 395, pinned to one core; re-measured in issue #318;
+(AMD Ryzen AI Max+ 395, pinned to one core; re-measured in issue #318, and
+for Chinese in issue #331;
 not dedicated, idle hardware); run-to-run spread is noticeable – see
 <a href="../advanced/benchmarking.html">Benchmarking</a> for the methodology and its
 limits.</p>
@@ -248,12 +249,16 @@ limits.</p>
 </thead>
 <tbody>
 <tr><td>Japanese</td><td>96.78%</td><td>92.95%</td><td>12.13M chars/s</td></tr>
-<tr><td>Chinese</td><td>90.82%</td><td>82.29%</td><td>9.94M chars/s</td></tr>
+<tr><td>Chinese (GSD / GSDSimp)</td><td>90.70% / 90.79%</td><td>81.99% / 82.04%</td><td>8.72M chars/s*</td></tr>
 <tr><td>Korean</td><td>99.88%</td><td>93.95%</td><td>11.27M chars/s</td></tr>
 <tr><td>English</td><td>98.30%</td><td>90.55%</td><td>19.58M chars/s</td></tr>
 </tbody>
 </table>
 </div>
+<p>* Measured for issue #331 at a 1-minute load average of 2.8 to 6.6,
+alternating with the previous <code>chinese_pos.model</code> (trained on UD
+Chinese-GSD alone), which gave 8.99M chars/s in the same runs (9.94M in
+issue #318): the retrained model runs at about 0.97 times its throughput.</p>
 <p>Two observations worth keeping in mind:</p>
 <ul>
 <li><strong>Candidate-tag restriction is a real quality lever.</strong> Restricting a
@@ -317,27 +322,30 @@ Features</a>), trading tagging
 quality for throughput. Segmentation quality is unaffected – it is
 decided entirely by stage 1. The Chinese column below is at 50 epochs,
 matching <code>chinese_pos.model</code>; the note under the table explains where the
-Korean and English columns come from.</p>
+columns come from.</p>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Feature set</th><th>Chinese Tagged F1</th><th>Korean Tagged F1</th><th>English Tagged F1</th></tr>
+<tr><th>Feature set</th><th>Chinese Tagged F1 (GSD / GSDSimp)</th><th>Korean Tagged F1</th><th>English Tagged F1</th></tr>
 </thead>
 <tbody>
-<tr><td><code>fast</code> (default)</td><td>81.33%</td><td>90.62%</td><td>88.68%</td></tr>
-<tr><td><code>balanced</code></td><td>82.29%</td><td>92.95%</td><td>88.66%</td></tr>
-<tr><td><code>full</code></td><td>82.96%</td><td><strong>93.33%</strong></td><td><strong>90.43%</strong></td></tr>
+<tr><td><code>fast</code> (default)</td><td>80.31% / 80.35%</td><td>90.62%</td><td>88.68%</td></tr>
+<tr><td><code>balanced</code></td><td>81.51% / 81.42%</td><td>92.95%</td><td>88.66%</td></tr>
+<tr><td><code>full</code></td><td><strong>82.06% / 81.96%</strong></td><td><strong>93.33%</strong></td><td><strong>90.43%</strong></td></tr>
 </tbody>
 </table>
 </div>
-<p>(Korean and English were re-swept on the space-preserving corpus for issue #198; those two columns are dev-split figures from that sweep, while the
-Chinese column predates it. Korean’s winner moved from <code>balanced</code> to
+<p>(Korean and English were re-swept on the space-preserving corpus for issue #198; those two columns are dev-split figures from that sweep. Korean’s winner moved from <code>balanced</code> to
 <code>full</code> as a result, and the same re-sweep settled <code>korean_pos.model</code> on
-20 epochs; <code>english_pos.model</code> stays at 50.)</p>
+20 epochs; <code>english_pos.model</code> stays at 50. The Chinese column is from the
+dev splits of UD Chinese-GSD and Chinese-GSDSimp, for models trained on
+both, as <code>chinese_pos.model</code> is since issue #331.)</p>
 <p>For Japanese, <code>fast</code> alone reaches 92.95% tagged F1, so the bundled
 <code>japanese_pos.model</code> uses it. For Chinese, <code>balanced</code> gives most of
-<code>full</code>’s gain (82.29% vs. 82.96%) at meaningfully better throughput, so
-<code>chinese_pos.model</code> uses <code>balanced</code> rather than <code>full</code>. For Korean and
+<code>full</code>’s gain over <code>fast</code> (81.51% vs. 82.06% on GSD, 81.42% vs. 81.96% on
+GSDSimp) at about twice <code>full</code>’s throughput (<code>litsea segment --pos</code> pinned
+to one core, issue #331), so <code>chinese_pos.model</code> uses <code>balanced</code> rather
+than <code>full</code>. For Korean and
 English on the space-preserving corpus, <code>full</code> is the clear winner
 (Korean 93.33% vs. 92.95% for <code>balanced</code>; English 90.43% vs. ~88.7% for
 either alternative), so both <code>korean_pos.model</code> and <code>english_pos.model</code>

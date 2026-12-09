@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-535f1c89.js";
+            window.path_to_searchindex_js = "../searchindex-2587f603.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-e6a0f222.js"></script>
@@ -217,8 +217,8 @@ training (see the benchmarks below).</p>
 <code>english.model</code> are trained with a binary-perceptron-collapse procedure,
 not plain AdaBoost <code>-t</code>/<code>-i</code> training – see <a href="../pre-trained-models.html#training-procedure">Training
 Procedure</a> for the exact
-recipe. All are evaluated on the held-out test split of their training
-treebank. <strong>Word F1</strong> scores exact word matches; <strong>Boundary F1</strong> scores
+recipe. All are evaluated on the held-out test split of each treebank they
+are trained on. <strong>Word F1</strong> scores exact word matches; <strong>Boundary F1</strong> scores
 individual boundary decisions.</p>
 <div class="table-wrapper">
 <table>
@@ -228,7 +228,8 @@ individual boundary decisions.</p>
 <tbody>
 <tr><td>japanese.model</td><td>96.70%</td><td>98.59%</td><td>UD Japanese-GSD</td></tr>
 <tr><td>korean.model</td><td>99.91%</td><td>99.96%</td><td>UD Korean-GSD</td></tr>
-<tr><td>chinese.model</td><td>90.69%</td><td>95.64%</td><td>UD Chinese-GSD</td></tr>
+<tr><td>chinese.model (on GSD, Traditional)</td><td>90.46%</td><td>95.52%</td><td>UD Chinese-GSD + Chinese-GSDSimp</td></tr>
+<tr><td>chinese.model (on GSDSimp, Simplified)</td><td>90.33%</td><td>95.50%</td><td>UD Chinese-GSD + Chinese-GSDSimp</td></tr>
 <tr><td>english.model</td><td>98.31%</td><td>99.18%</td><td>UD English-EWT</td></tr>
 </tbody>
 </table>
@@ -244,7 +245,7 @@ gap is residual ambiguity English keeps even with spaces present
 (contractions, hyphenated compounds, abbreviations).</p>
 <h3 id="reproducing-the-benchmarks"><a class="header" href="#reproducing-the-benchmarks">Reproducing the Benchmarks</a></h3>
 <p>Every figure in the table above is reproducible with one command using the
-bundled gold data (<code>resources/eval/</code>, converted from the UD GSD/EWT <strong>test</strong>
+bundled gold data (<code>resources/eval/</code>, converted from the UD GSD/GSDSimp/EWT <strong>test</strong>
 splits — held-out for the bundled models, which are trained on the train
 splits):</p>
 <pre><code class="language-sh">litsea evaluate -l japanese models/japanese.model resources/eval/japanese_gsd_test.txt

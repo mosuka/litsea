@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-535f1c89.js";
+            window.path_to_searchindex_js = "searchindex-2587f603.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-e6a0f222.js"></script>
@@ -184,7 +184,7 @@
 <h2 id="key-features"><a class="header" href="#key-features">Key Features</a></h2>
 <ul>
 <li><strong>Fast and safe Rust implementation</strong> – built with Rust’s safety guarantees and performance</li>
-<li><strong>Compact pre-trained models</strong> – the <code>japanese</code>/<code>chinese</code>/<code>korean</code>/<code>english.model</code> segmentation models are ~86 KB-2.0 MB, small enough to embed directly in applications or serve over HTTP</li>
+<li><strong>Compact pre-trained models</strong> – the <code>japanese</code>/<code>chinese</code>/<code>korean</code>/<code>english.model</code> segmentation models are ~86 KB-2.3 MB, small enough to embed directly in applications or serve over HTTP</li>
 <li><strong>No dictionary required</strong> – segmentation is driven by a statistical model; an optional user dictionary (<code>UserDictionary</code>, <code>segment --user-words</code>) forces words of your choice into single tokens without retraining</li>
 <li><strong>Two-stage POS tagging</strong> – segments with a binary boundary classifier and tags each word via a candidate-tag lexicon plus a word-level tagger, adding little cost over plain segmentation</li>
 <li><strong>Multilingual support</strong> – Japanese, Chinese (Simplified/Traditional), Korean, and English</li>
@@ -391,7 +391,7 @@ fn main() -&gt; litsea::Result&lt;()&gt; {
 <h2 id="design-principles"><a class="header" href="#design-principles">Design Principles</a></h2>
 <ul>
 <li><strong>No dictionary required</strong> – Unlike MeCab or Lindera, Litsea segments with a statistical model learned from character patterns alone; an optional user dictionary can force specific words into single tokens on top of it (<code>segment --user-words</code>, issue #263)</li>
-<li><strong>Compact models</strong> – the word-segmentation models <code>japanese</code>/<code>chinese</code>/<code>korean</code>/<code>english.model</code> are ~86 KB-2.0 MB (see <a href="#pre-trained-models-4">Pre-trained Models</a> for their accuracy); two-stage POS models are ~3.1-8.3 MB – all still small enough to embed directly in applications, containing only the feature weights that matter</li>
+<li><strong>Compact models</strong> – the word-segmentation models <code>japanese</code>/<code>chinese</code>/<code>korean</code>/<code>english.model</code> are ~86 KB-2.3 MB (see <a href="#pre-trained-models-4">Pre-trained Models</a> for their accuracy); two-stage POS models are ~3.1-12 MB – all still small enough to embed directly in applications, containing only the feature weights that matter</li>
 <li><strong>Language-agnostic framework</strong> – The core algorithm is the same for all languages; only the character type patterns and the feature-template set differ (Japanese and Chinese use all 42 templates, Korean and English the 38 without <code>WC1</code>–<code>WC4</code>)</li>
 <li><strong>Simple extensibility</strong> – Adding a new language means adding a <code>Language</code> variant with its character type patterns, deciding whether it uses the <code>WC</code> templates, adding it to the bindings’ language lists, and training a model (see <a href="#adding-a-new-language">Adding a New Language</a>)</li>
 </ul>
@@ -868,7 +868,7 @@ always produces byte-identical files; loading does not depend on the order</li>
 <tr><td>Weight management</td><td>One weight per feature</td><td>Class x feature weight matrix</td></tr>
 <tr><td>Generalization</td><td>Ensemble</td><td>Weight averaging</td></tr>
 <tr><td>Training</td><td>Iterative boosting with sample reweighting</td><td>Online learning with weight averaging</td></tr>
-<tr><td>Model size</td><td>~86 KB-2.0 MB (japanese/chinese/korean/english.model)</td><td>~3.1-8.3 MB (two-stage models)</td></tr>
+<tr><td>Model size</td><td>~86 KB-2.3 MB (japanese/chinese/korean/english.model)</td><td>~3.1-12 MB (two-stage models)</td></tr>
 <tr><td>Hyperparameters</td><td><code>threshold</code>, <code>num_iterations</code></td><td><code>num_epochs</code></td></tr>
 </tbody>
 </table>
@@ -1416,10 +1416,11 @@ Models</a>); when retraining, a
 one-shot low-epoch run will understate the quality the architecture can
 reach.</p>
 <h2 id="measured-quality-and-throughput"><a class="header" href="#measured-quality-and-throughput">Measured quality and throughput</a></h2>
-<p>Held-out figures are from <code>litsea evaluate --pos</code> on the UD GSD/EWT test
+<p>Held-out figures are from <code>litsea evaluate --pos</code> on the UD GSD/GSDSimp/EWT test
 splits (see <a href="#pre-trained-models-4">Pre-trained Models</a>). Throughput is
 <code>cargo bench -- external_corpus</code> on this project’s development machine
-(AMD Ryzen AI Max+ 395, pinned to one core; re-measured in issue #318;
+(AMD Ryzen AI Max+ 395, pinned to one core; re-measured in issue #318, and
+for Chinese in issue #331;
 not dedicated, idle hardware); run-to-run spread is noticeable – see
 <a href="#benchmarking">Benchmarking</a> for the methodology and its
 limits.</p>
@@ -1430,12 +1431,16 @@ limits.</p>
 </thead>
 <tbody>
 <tr><td>Japanese</td><td>96.78%</td><td>92.95%</td><td>12.13M chars/s</td></tr>
-<tr><td>Chinese</td><td>90.82%</td><td>82.29%</td><td>9.94M chars/s</td></tr>
+<tr><td>Chinese (GSD / GSDSimp)</td><td>90.70% / 90.79%</td><td>81.99% / 82.04%</td><td>8.72M chars/s*</td></tr>
 <tr><td>Korean</td><td>99.88%</td><td>93.95%</td><td>11.27M chars/s</td></tr>
 <tr><td>English</td><td>98.30%</td><td>90.55%</td><td>19.58M chars/s</td></tr>
 </tbody>
 </table>
 </div>
+<p>* Measured for issue #331 at a 1-minute load average of 2.8 to 6.6,
+alternating with the previous <code>chinese_pos.model</code> (trained on UD
+Chinese-GSD alone), which gave 8.99M chars/s in the same runs (9.94M in
+issue #318): the retrained model runs at about 0.97 times its throughput.</p>
 <p>Two observations worth keeping in mind:</p>
 <ul>
 <li><strong>Candidate-tag restriction is a real quality lever.</strong> Restricting a
@@ -1499,27 +1504,30 @@ Features</a>), trading tagging
 quality for throughput. Segmentation quality is unaffected – it is
 decided entirely by stage 1. The Chinese column below is at 50 epochs,
 matching <code>chinese_pos.model</code>; the note under the table explains where the
-Korean and English columns come from.</p>
+columns come from.</p>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Feature set</th><th>Chinese Tagged F1</th><th>Korean Tagged F1</th><th>English Tagged F1</th></tr>
+<tr><th>Feature set</th><th>Chinese Tagged F1 (GSD / GSDSimp)</th><th>Korean Tagged F1</th><th>English Tagged F1</th></tr>
 </thead>
 <tbody>
-<tr><td><code>fast</code> (default)</td><td>81.33%</td><td>90.62%</td><td>88.68%</td></tr>
-<tr><td><code>balanced</code></td><td>82.29%</td><td>92.95%</td><td>88.66%</td></tr>
-<tr><td><code>full</code></td><td>82.96%</td><td><strong>93.33%</strong></td><td><strong>90.43%</strong></td></tr>
+<tr><td><code>fast</code> (default)</td><td>80.31% / 80.35%</td><td>90.62%</td><td>88.68%</td></tr>
+<tr><td><code>balanced</code></td><td>81.51% / 81.42%</td><td>92.95%</td><td>88.66%</td></tr>
+<tr><td><code>full</code></td><td><strong>82.06% / 81.96%</strong></td><td><strong>93.33%</strong></td><td><strong>90.43%</strong></td></tr>
 </tbody>
 </table>
 </div>
-<p>(Korean and English were re-swept on the space-preserving corpus for issue #198; those two columns are dev-split figures from that sweep, while the
-Chinese column predates it. Korean’s winner moved from <code>balanced</code> to
+<p>(Korean and English were re-swept on the space-preserving corpus for issue #198; those two columns are dev-split figures from that sweep. Korean’s winner moved from <code>balanced</code> to
 <code>full</code> as a result, and the same re-sweep settled <code>korean_pos.model</code> on
-20 epochs; <code>english_pos.model</code> stays at 50.)</p>
+20 epochs; <code>english_pos.model</code> stays at 50. The Chinese column is from the
+dev splits of UD Chinese-GSD and Chinese-GSDSimp, for models trained on
+both, as <code>chinese_pos.model</code> is since issue #331.)</p>
 <p>For Japanese, <code>fast</code> alone reaches 92.95% tagged F1, so the bundled
 <code>japanese_pos.model</code> uses it. For Chinese, <code>balanced</code> gives most of
-<code>full</code>’s gain (82.29% vs. 82.96%) at meaningfully better throughput, so
-<code>chinese_pos.model</code> uses <code>balanced</code> rather than <code>full</code>. For Korean and
+<code>full</code>’s gain over <code>fast</code> (81.51% vs. 82.06% on GSD, 81.42% vs. 81.96% on
+GSDSimp) at about twice <code>full</code>’s throughput (<code>litsea segment --pos</code> pinned
+to one core, issue #331), so <code>chinese_pos.model</code> uses <code>balanced</code> rather
+than <code>full</code>. For Korean and
 English on the space-preserving corpus, <code>full</code> is the clear winner
 (Korean 93.33% vs. 92.95% for <code>balanced</code>; English 90.43% vs. ~88.7% for
 either alternative), so both <code>korean_pos.model</code> and <code>english_pos.model</code>
@@ -1537,7 +1545,7 @@ the pipeline.</p>
 </thead>
 <tbody>
 <tr><td>Japanese</td><td><code>Language::Japanese</code></td><td><code>japanese</code>, <code>ja</code></td><td>42</td><td>96.70%</td></tr>
-<tr><td>Chinese</td><td><code>Language::Chinese</code></td><td><code>chinese</code>, <code>zh</code></td><td>42</td><td>90.69%</td></tr>
+<tr><td>Chinese</td><td><code>Language::Chinese</code></td><td><code>chinese</code>, <code>zh</code></td><td>42</td><td>90.46% (Traditional) / 90.33% (Simplified)</td></tr>
 <tr><td>Korean</td><td><code>Language::Korean</code></td><td><code>korean</code>, <code>ko</code></td><td>38</td><td>99.91%</td></tr>
 <tr><td>English</td><td><code>Language::English</code></td><td><code>english</code>, <code>en</code></td><td>38</td><td>98.31%</td></tr>
 </tbody>
@@ -1648,7 +1656,7 @@ classifier plus a word-level tagger with a candidate-tag lexicon)</li>
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="chinese"><a class="header" href="#chinese">Chinese</a></h1>
-<p>Litsea supports Chinese word segmentation covering both Simplified and Traditional Chinese.</p>
+<p>Litsea supports Chinese word segmentation covering both Simplified and Traditional Chinese. The bundled Chinese models are trained on both scripts: on UD Chinese-GSD (Traditional characters) and UD Chinese-GSDSimp (the same sentences in Simplified characters), and evaluated on the test split of each.</p>
 <h2 id="character-types-1"><a class="header" href="#character-types-1">Character Types</a></h2>
 <div class="table-wrapper">
 <table>
@@ -1688,13 +1696,13 @@ classifier plus a word-level tagger with a candidate-tag lexicon)</li>
 <h2 id="pre-trained-models-1"><a class="header" href="#pre-trained-models-1">Pre-trained Models</a></h2>
 <h3 id="chinesemodel"><a class="header" href="#chinesemodel">chinese.model</a></h3>
 <ul>
-<li><strong>Training corpus</strong>: UD Chinese-GSD</li>
-<li><strong>Training options</strong>: 100 epochs of Averaged Perceptron training,
-collapsed to AdaBoost scalar weights, then pruned to the top 70,000
+<li><strong>Training corpus</strong>: UD Chinese-GSD followed by UD Chinese-GSDSimp</li>
+<li><strong>Training options</strong>: 150 epochs of Averaged Perceptron training,
+collapsed to AdaBoost scalar weights, then pruned to the top 80,000
 features by <code>|weight|</code> – see <a href="#training-procedure">Training
 Procedure</a> for the full recipe</li>
-<li><strong>Word F1 (held-out)</strong>: 90.69%</li>
-<li><strong>Boundary F1 (held-out)</strong>: 95.64%</li>
+<li><strong>Word F1 (held-out)</strong>: 90.46% (GSD, Traditional) / 90.33% (GSDSimp, Simplified)</li>
+<li><strong>Boundary F1 (held-out)</strong>: 95.52% / 95.50%</li>
 </ul>
 <h3 id="chinese_posmodel"><a class="header" href="#chinese_posmodel">chinese_pos.model</a></h3>
 <ul>
@@ -2111,7 +2119,7 @@ numbers before committing bundled models to either choice.</p>
 bash scripts/corpus_udtreebank.sh -s "$conllu_file" corpus.tsv
 litsea extract -l english --format tsv --tag-free corpus.tsv features.txt
 </code></pre>
-<p><code>scripts/download_udtreebank.sh</code> knows only the treebanks it lists (<code>-l</code> <code>ja</code>, <code>ko</code>, <code>zh</code>, <code>en</code>) and rejects any other code. For a new language, add a <code>case</code> arm that sets the treebank’s <code>ud_repo</code> and <code>ud_prefix</code> and update the script’s usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.18 of every treebank it lists; if the new treebank has no <code>r2.18</code> tag (for example, because it joined UD in a later release), pass <code>-r</code> with a release tag it has. The script prints the path of the train split (<code>&lt;ud_prefix&gt;-train.conllu</code>); the test split used in Step 9 is the <code>&lt;ud_prefix&gt;-test.conllu</code> file next to it.</p>
+<p><code>scripts/download_udtreebank.sh</code> knows only the treebanks it lists (<code>-l</code> <code>ja</code>, <code>ko</code>, <code>zh</code>, <code>zh-hans</code>, <code>en</code>) and rejects any other code. For a new language, add a <code>case</code> arm that sets the treebank’s <code>ud_repo</code> and <code>ud_prefix</code> and update the script’s usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.18 of every treebank it lists; if the new treebank has no <code>r2.18</code> tag (for example, because it joined UD in a later release), pass <code>-r</code> with a release tag it has. The script prints the path of the train split (<code>&lt;ud_prefix&gt;-train.conllu</code>); the test split used in Step 9 is the <code>&lt;ud_prefix&gt;-test.conllu</code> file next to it.</p>
 <p><strong>If the source treebank has multiword tokens (contractions, clitics),
 verify <code>corpus_udtreebank.sh -s</code> handles them correctly before trusting
 the corpus.</strong> UD CoNLL-U represents a contraction like English’s <code>don't</code>
@@ -4883,7 +4891,7 @@ published numbers (see
 <h2 id="design-principles-1"><a class="header" href="#design-principles-1">Design principles</a></h2>
 <p>These apply to every binding.</p>
 <h3 id="models-are-never-embedded"><a class="header" href="#models-are-never-embedded">Models are never embedded</a></h3>
-<p>A binding package ships code only. The caller supplies a model as raw bytes, a filesystem path, a <code>file://</code> path, or an <code>http(s)://</code> URL; <code>litsea-wasm</code> takes raw bytes only, and the page fetches the model. The bundled models range from 86 KB to 8.3 MB each, so embedding all four languages would push a wheel or npm package past 20 MB; keeping models external also means a model can be updated without republishing the binding.</p>
+<p>A binding package ships code only. The caller supplies a model as raw bytes, a filesystem path, a <code>file://</code> path, or an <code>http(s)://</code> URL; <code>litsea-wasm</code> takes raw bytes only, and the page fetches the model. The bundled models range from 86 KB to 12 MB each, so embedding all four languages would push a wheel or npm package past 20 MB; keeping models external also means a model can be updated without republishing the binding.</p>
 <p>See <a href="#pre-trained-models-4">Pre-trained Models</a> for where to get a model.</p>
 <h3 id="the-model-kind-is-detected-not-declared"><a class="header" href="#the-model-kind-is-detected-not-declared">The model kind is detected, not declared</a></h3>
 <p>The CLI needs <code>--pos</code> to know whether it is loading a segmentation model or a two-stage POS model. Bindings do not: they read the model bytes once and dispatch on the detected kind, so <code>has_pos</code> is a property of the loaded model rather than something the caller has to get right.</p>
@@ -5652,7 +5660,7 @@ tagged.segmentWithPos('チャットGPTに聞く').map((t) =&gt; `${t.surface}/${
 <h2 id="memory"><a class="header" href="#memory">Memory</a></h2>
 <p><code>Segmenter</code> holds the compiled model, which is several megabytes for a POS model, and WebAssembly objects are <strong>not</strong> garbage collected. Call <code>free()</code> when one is no longer needed.</p>
 <h2 id="caching-models"><a class="header" href="#caching-models">Caching models</a></h2>
-<p>Models are 86 KB – 8.3 MB and cross the network once per visitor — the one cost this binding has that the native ones do not. The package ships an optional helper for this, <code>cache.js</code> (with <code>cache.d.ts</code>), next to the wasm module:</p>
+<p>Models are 86 KB – 12 MB and cross the network once per visitor — the one cost this binding has that the native ones do not. The package ships an optional helper for this, <code>cache.js</code> (with <code>cache.d.ts</code>), next to the wasm module:</p>
 <pre><code class="language-js">import { fetchModel, clearModelCache } from 'litsea-wasm/cache.js'
 
 const bytes = await fetchModel('/models/japanese.model')
@@ -5747,7 +5755,8 @@ for the actual recipe.</p>
 </thead>
 <tbody>
 <tr><td>Japanese</td><td>UD Japanese-GSD</td><td><code>UD_Japanese-GSD</code></td></tr>
-<tr><td>Chinese</td><td>UD Chinese-GSD</td><td><code>UD_Chinese-GSD</code></td></tr>
+<tr><td>Chinese (Traditional)</td><td>UD Chinese-GSD</td><td><code>UD_Chinese-GSD</code></td></tr>
+<tr><td>Chinese (Simplified)</td><td>UD Chinese-GSDSimp (the sentences of GSD in Simplified characters)</td><td><code>UD_Chinese-GSDSimp</code></td></tr>
 <tr><td>Korean</td><td>UD Korean-GSD</td><td><code>UD_Korean-GSD</code></td></tr>
 <tr><td>English</td><td>UD English-EWT</td><td><code>UD_English-EWT</code></td></tr>
 </tbody>
@@ -5757,8 +5766,8 @@ for the actual recipe.</p>
 <p>Use <code>scripts/download_udtreebank.sh</code> to download a UD Treebank. It prints the path to the training CoNLL-U file to stdout:</p>
 <pre><code class="language-sh">conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
 </code></pre>
-<p>Supported languages: <code>ja</code> (Japanese, default), <code>ko</code> (Korean), <code>zh</code> (Chinese), <code>en</code> (English). Without <code>-l</code>, the <code>LANG_CODE</code> environment variable, when set, replaces the <code>ja</code> default. Use <code>-o</code> to specify the output directory (default: current directory).</p>
-<p>The script clones UD release r2.18 of the treebank, the release the bundled POS models (<code>models/*_pos.model</code>) and the gold files in <code>resources/eval/</code> were built from. A treebank’s default branch moves on with each release: r2.19, for example, tags three words of the Korean-GSD test split differently, so the Korean POS gold built from it does not match <code>resources/eval/</code>. Use <code>-r</code> to clone another release tag, such as <code>-r r2.19</code>. If the treebank directory already exists in the output directory, the script reuses it only when it is a checkout of that release; otherwise it stops with an error and leaves the directory as it is. Remove the directory or pass another <code>-o</code> to download the release.</p>
+<p>Supported languages: <code>ja</code> (Japanese, default), <code>ko</code> (Korean), <code>zh</code> (Chinese, UD Chinese-GSD), <code>zh-hans</code> (Chinese, UD Chinese-GSDSimp), <code>en</code> (English). Without <code>-l</code>, the <code>LANG_CODE</code> environment variable, when set, replaces the <code>ja</code> default. Use <code>-o</code> to specify the output directory (default: current directory).</p>
+<p>The script clones UD release r2.18 of the treebank, the release the bundled POS models (<code>models/*_pos.model</code>), <code>models/chinese.model</code> and the gold files in <code>resources/eval/</code> were built from. A treebank’s default branch moves on with each release: r2.19, for example, tags three words of the Korean-GSD test split differently, so the Korean POS gold built from it does not match <code>resources/eval/</code>. Use <code>-r</code> to clone another release tag, such as <code>-r r2.19</code>. If the treebank directory already exists in the output directory, the script reuses it only when it is a checkout of that release; otherwise it stops with an error and leaves the directory as it is. Remove the directory or pass another <code>-o</code> to download the release.</p>
 <h2 id="corpus-for-word-segmentation"><a class="header" href="#corpus-for-word-segmentation">Corpus for Word Segmentation</a></h2>
 <p>For word segmentation (AdaBoost), the corpus must be a plain text file with:</p>
 <ul>
@@ -5829,7 +5838,7 @@ bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 # Generate POS corpus
 bash scripts/corpus_udtreebank.sh -p "$conllu_file" pos_corpus.txt
 </code></pre>
-<p>Supported languages for <code>download_udtreebank.sh</code>: <code>ja</code> (Japanese, default), <code>ko</code> (Korean), <code>zh</code> (Chinese), <code>en</code> (English).</p>
+<p>Supported languages for <code>download_udtreebank.sh</code>: <code>ja</code> (Japanese, default), <code>ko</code> (Korean), <code>zh</code> (Chinese, UD Chinese-GSD), <code>zh-hans</code> (Chinese, UD Chinese-GSDSimp), <code>en</code> (English). The bundled Chinese models are trained on the <code>zh</code> corpus followed by the <code>zh-hans</code> corpus (see <a href="#training-procedure">Training Procedure</a>).</p>
 <h2 id="corpus-from-wikipedia-dump"><a class="header" href="#corpus-from-wikipedia-dump">Corpus from Wikipedia Dump</a></h2>
 <p>For larger-scale training, you can build a corpus from a full Wikipedia dump using <code>scripts/corpus_wikidump.sh</code>. This extracts plain text with <a href="https://github.com/mosuka/wicket">wicket</a>, filters for actual sentences, and tokenizes with <a href="https://github.com/lindera/lindera">lindera</a>.</p>
 <h3 id="usage-6"><a class="header" href="#usage-6">Usage</a></h3>
@@ -6187,8 +6196,8 @@ training (see the benchmarks below).</p>
 <code>english.model</code> are trained with a binary-perceptron-collapse procedure,
 not plain AdaBoost <code>-t</code>/<code>-i</code> training – see <a href="#training-procedure">Training
 Procedure</a> for the exact
-recipe. All are evaluated on the held-out test split of their training
-treebank. <strong>Word F1</strong> scores exact word matches; <strong>Boundary F1</strong> scores
+recipe. All are evaluated on the held-out test split of each treebank they
+are trained on. <strong>Word F1</strong> scores exact word matches; <strong>Boundary F1</strong> scores
 individual boundary decisions.</p>
 <div class="table-wrapper">
 <table>
@@ -6198,7 +6207,8 @@ individual boundary decisions.</p>
 <tbody>
 <tr><td>japanese.model</td><td>96.70%</td><td>98.59%</td><td>UD Japanese-GSD</td></tr>
 <tr><td>korean.model</td><td>99.91%</td><td>99.96%</td><td>UD Korean-GSD</td></tr>
-<tr><td>chinese.model</td><td>90.69%</td><td>95.64%</td><td>UD Chinese-GSD</td></tr>
+<tr><td>chinese.model (on GSD, Traditional)</td><td>90.46%</td><td>95.52%</td><td>UD Chinese-GSD + Chinese-GSDSimp</td></tr>
+<tr><td>chinese.model (on GSDSimp, Simplified)</td><td>90.33%</td><td>95.50%</td><td>UD Chinese-GSD + Chinese-GSDSimp</td></tr>
 <tr><td>english.model</td><td>98.31%</td><td>99.18%</td><td>UD English-EWT</td></tr>
 </tbody>
 </table>
@@ -6214,7 +6224,7 @@ gap is residual ambiguity English keeps even with spaces present
 (contractions, hyphenated compounds, abbreviations).</p>
 <h3 id="reproducing-the-benchmarks"><a class="header" href="#reproducing-the-benchmarks">Reproducing the Benchmarks</a></h3>
 <p>Every figure in the table above is reproducible with one command using the
-bundled gold data (<code>resources/eval/</code>, converted from the UD GSD/EWT <strong>test</strong>
+bundled gold data (<code>resources/eval/</code>, converted from the UD GSD/GSDSimp/EWT <strong>test</strong>
 splits — held-out for the bundled models, which are trained on the train
 splits):</p>
 <pre><code class="language-sh">litsea evaluate -l japanese models/japanese.model resources/eval/japanese_gsd_test.txt
@@ -6432,17 +6442,17 @@ file, and anything else is read as the AdaBoost format.</p>
 </thead>
 <tbody>
 <tr><td>japanese.model</td><td>~1.1 MB</td><td>UD Japanese-GSD</td></tr>
-<tr><td>chinese.model</td><td>~2.0 MB</td><td>UD Chinese-GSD</td></tr>
+<tr><td>chinese.model</td><td>~2.3 MB</td><td>UD Chinese-GSD + Chinese-GSDSimp</td></tr>
 <tr><td>korean.model</td><td>~86 KB</td><td>UD Korean-GSD</td></tr>
 <tr><td>english.model</td><td>~125 KB</td><td>UD English-EWT</td></tr>
 <tr><td>japanese_pos.model</td><td>~5.7 MB</td><td>UD Japanese-GSD (two-stage)</td></tr>
-<tr><td>chinese_pos.model</td><td>~8.3 MB</td><td>UD Chinese-GSD (two-stage)</td></tr>
+<tr><td>chinese_pos.model</td><td>~12 MB</td><td>UD Chinese-GSD + Chinese-GSDSimp (two-stage)</td></tr>
 <tr><td>korean_pos.model</td><td>~4.1 MB</td><td>UD Korean-GSD (two-stage)</td></tr>
 <tr><td>english_pos.model</td><td>~3.1 MB</td><td>UD English-EWT (two-stage)</td></tr>
 </tbody>
 </table>
 </div>
-<p>The segmentation models <code>japanese.model</code>, <code>chinese.model</code>, <code>korean.model</code>, and <code>english.model</code> (see <a href="#pre-trained-models-4">Pre-trained Models</a>) are ~86 KB-2.0 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte two-stage (<code>*_pos.model</code>) models, which are larger because they carry per-class and per-stage weights.</p>
+<p>The segmentation models <code>japanese.model</code>, <code>chinese.model</code>, <code>korean.model</code>, and <code>english.model</code> (see <a href="#pre-trained-models-4">Pre-trained Models</a>) are ~86 KB-2.3 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte two-stage (<code>*_pos.model</code>) models, which are larger because they carry per-class and per-stage weights.</p>
 <h2 id="compatibility"><a class="header" href="#compatibility">Compatibility</a></h2>
 <ul>
 <li>Model files are <strong>UTF-8</strong> text: feature names are stored as-is (any character except tab and newline), and a file that is not valid UTF-8 fails to load</li>
@@ -6687,7 +6697,7 @@ representative.</p>
 https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese_pos.model
 ...
 </code></pre>
-<p>Those URLs are stable per release, and small enough to fetch only what you need (86 KB to 8.3 MB each, rather than 25 MB for all eight). Two consequences:</p>
+<p>Those URLs are stable per release, and small enough to fetch only what you need (86 KB to 12 MB each, rather than 28 MB for all eight). Two consequences:</p>
 <ul>
 <li>The CLI takes one directly (it is always built with the <code>remote_model</code> feature), and so does the library with <code>remote_model</code> enabled: <code>litsea segment -l japanese https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese.model</code>.</li>
 <li>The <a href="#webassembly">WebAssembly binding</a>, which has no <code>fromUri</code>, can <code>fetch</code> one in the page and pass the bytes to <code>Segmenter.fromBytes</code>.</li>
@@ -6801,15 +6811,24 @@ the same space-preserving recipe.</p>
 </thead>
 <tbody>
 <tr><td>Language</td><td>Chinese (Simplified &amp; Traditional)</td></tr>
-<tr><td>Training Corpus</td><td>UD Chinese-GSD</td></tr>
-<tr><td>Epochs</td><td>100</td></tr>
-<tr><td>Pruned To</td><td>top 70,000 features by |weight|</td></tr>
-<tr><td>Word F1 (held-out)</td><td>90.69%</td></tr>
-<tr><td>Boundary F1 (held-out)</td><td>95.64%</td></tr>
-<tr><td>File Size</td><td>~2.0 MB</td></tr>
+<tr><td>Training Corpus</td><td>UD Chinese-GSD + UD Chinese-GSDSimp</td></tr>
+<tr><td>Epochs</td><td>150</td></tr>
+<tr><td>Pruned To</td><td>top 80,000 features by |weight|</td></tr>
+<tr><td>Word F1 (held-out)</td><td>90.46% (GSD, Traditional) / 90.33% (GSDSimp, Simplified)</td></tr>
+<tr><td>Boundary F1 (held-out)</td><td>95.52% / 95.50%</td></tr>
+<tr><td>File Size</td><td>~2.3 MB</td></tr>
 </tbody>
 </table>
 </div>
+<p>UD Chinese-GSDSimp holds the sentences of UD Chinese-GSD converted to
+Simplified characters, so the Chinese models are trained on both train
+splits and evaluated on both test splits (issue #331; see <a href="#training-procedure">Training
+Procedure</a> for the corpus). Trained on GSD alone, the
+previous <code>chinese.model</code> scored 90.69% Word F1 on GSD but 80.68% on
+GSDSimp. The combined model has more distinct features, and pruning it to
+the previous 70,000 cost 0.9 to 1.6 points on the dev splits; at 150
+epochs, every pruning level from 80,000 up stayed within one standard error
+(about 0.27 points) of the best dev score.</p>
 <h2 id="training-procedure"><a class="header" href="#training-procedure">Training Procedure</a></h2>
 <p><code>japanese.model</code>, <code>chinese.model</code>, <code>korean.model</code>, and <code>english.model</code> are retrained with the
 binary-perceptron-collapse procedure (#165), which needs no engine changes
@@ -6851,6 +6870,19 @@ single “correct” epoch count; pruning quality tends to degrade gracefully
 until a language-specific cliff, so sweep a few pruning levels around
 where <code>cargo bench</code> throughput starts recovering rather than guessing one
 number.</p>
+<p>The Chinese corpus is the UD Chinese-GSD train split (Traditional
+characters) followed by the UD Chinese-GSDSimp train split (the same
+sentences in Simplified characters), both from release r2.18 (issue #331):</p>
+<pre><code class="language-sh">gsd=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
+gsdsimp=$(bash scripts/download_udtreebank.sh -l zh-hans -o /tmp)
+bash scripts/corpus_udtreebank.sh "$gsd" /tmp/gsd.txt
+bash scripts/corpus_udtreebank.sh "$gsdsimp" /tmp/gsdsimp.txt
+cat /tmp/gsd.txt /tmp/gsdsimp.txt &gt; chinese_corpus.txt
+</code></pre>
+<p>With this corpus, the procedure above at 150 epochs and pruned to 80,000
+features reproduces <code>chinese.model</code> byte for byte. The
+<a href="#two-stage-pos-tagging-models">two-stage</a> <code>chinese_pos.model</code> is trained on
+the same two splits, written with <code>corpus_udtreebank.sh -p</code>.</p>
 <h2 id="tag-free-pointwise-models"><a class="header" href="#tag-free-pointwise-models">Tag-Free (Pointwise) Models</a></h2>
 <p>16 of the boundary feature templates (<code>UP*</code>/<code>BP*</code>/<code>UQ*</code>/<code>BQ*</code>/<code>TQ*</code>) read
 the model’s own boundary decisions at the previous one to three positions.
@@ -6872,10 +6904,13 @@ below the table; issue #183):</p>
 <tr><td>Korean</td><td>99.90%</td><td><strong>99.91%</strong></td><td>faster (sequential pass skipped)</td></tr>
 <tr><td>English</td><td>98.71%</td><td><strong>98.68%</strong>*</td><td>faster (sequential pass skipped)</td></tr>
 <tr><td>Japanese</td><td><strong>96.70%</strong></td><td>96.33%</td><td>~+45-50% measured end-to-end</td></tr>
-<tr><td>Chinese</td><td><strong>90.69%</strong></td><td>90.18%</td><td>~+12% measured end-to-end</td></tr>
+<tr><td>Chinese†</td><td><strong>90.69%</strong></td><td>90.18%</td><td>~+12% measured end-to-end</td></tr>
 </tbody>
 </table>
 </div>
+<p>† Measured on the previous <code>chinese.model</code>, trained on UD Chinese-GSD
+alone. The row was not measured again when the model was retrained on GSD
+and GSDSimp (issue #331).</p>
 <p>* English’s dev-split comparison (98.71% with tags vs. 98.68% tag-free, a
 0.03pt difference) is close enough that either choice is defensible; the
 bundled model ships tag-free for the same throughput reason as Korean. The
@@ -6903,7 +6938,7 @@ measured again.</p>
 segments with a binary boundary classifier and tags each resulting word
 through a candidate-tag lexicon plus a word-level tagger, instead of
 scoring every UPOS class at every character position.</p>
-<p>Held-out rows are word / tagged-word F1 measured with <code>litsea evaluate --pos</code> on the UD GSD/EWT test splits (see
+<p>Held-out rows are word / tagged-word F1 measured with <code>litsea evaluate --pos</code> on the UD GSD/GSDSimp/EWT test splits (see
 <a href="#evaluating-models">Evaluating Models</a>). Japanese and
 Chinese are written without spaces, so their corpus and their real input
 are the same thing. Korean and English are space-delimited and are trained
@@ -6952,13 +6987,13 @@ note</a>).</p>
 </thead>
 <tbody>
 <tr><td>Language</td><td>Chinese (Simplified &amp; Traditional)</td></tr>
-<tr><td>Training Corpus</td><td>UD Chinese-GSD (3,997 sentences)</td></tr>
+<tr><td>Training Corpus</td><td>UD Chinese-GSD + UD Chinese-GSDSimp (3,997 sentences each)</td></tr>
 <tr><td>Epochs</td><td>50</td></tr>
 <tr><td>Stage-2 Feature Set</td><td><code>balanced</code></td></tr>
-<tr><td>Word F1 (held-out)</td><td>90.82%</td></tr>
-<tr><td>Tagged Word F1 (held-out)</td><td>82.29%</td></tr>
-<tr><td>Throughput</td><td>9.94M chars/s</td></tr>
-<tr><td>File Size</td><td>~8.3 MB</td></tr>
+<tr><td>Word F1 (held-out)</td><td>90.70% (GSD, Traditional) / 90.79% (GSDSimp, Simplified)</td></tr>
+<tr><td>Tagged Word F1 (held-out)</td><td>81.99% / 82.04%</td></tr>
+<tr><td>Throughput</td><td>8.72M chars/s (the previous model: 8.99M in the same runs; issue #331)</td></tr>
+<tr><td>File Size</td><td>~12 MB</td></tr>
 </tbody>
 </table>
 </div>
@@ -7084,7 +7119,7 @@ Copyright (c) 2022 ICHINOSE Shogo
 All rights reserved.
 </code></pre>
 <h2 id="evaluation-data-cc-by-sa-40"><a class="header" href="#evaluation-data-cc-by-sa-40">Evaluation Data (CC BY-SA 4.0)</a></h2>
-<p>The held-out gold files in <code>resources/eval/</code> are derived from the test splits of the UD Japanese-GSD, Chinese-GSD, Korean-GSD and English-EWT treebanks. They are licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, the license of the source treebanks, not under the licenses above. See <a href="https://github.com/mosuka/litsea/blob/main/resources/eval/README.md"><code>resources/eval/README.md</code></a>.</p>
+<p>The held-out gold files in <code>resources/eval/</code> are derived from the test splits of the UD Japanese-GSD, Chinese-GSD, Chinese-GSDSimp, Korean-GSD and English-EWT treebanks. They are licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, the license of the source treebanks, not under the licenses above. See <a href="https://github.com/mosuka/litsea/blob/main/resources/eval/README.md"><code>resources/eval/README.md</code></a>.</p>
 <h2 id="full-license-text"><a class="header" href="#full-license-text">Full License Text</a></h2>
 <p>The complete license text is available in the <a href="https://github.com/mosuka/litsea/blob/main/LICENSE">LICENSE</a> file in the repository.</p>
 

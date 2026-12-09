@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-20879336.js";
+            window.path_to_searchindex_js = "../searchindex-9f9afe83.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-1d4dde61.js"></script>
@@ -181,7 +181,7 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="中国語"><a class="header" href="#中国語">中国語</a></h1>
-<p>Litseaは簡体字・繁体字の両方を対象とした中国語の単語分割をサポートしています。</p>
+<p>Litseaは簡体字・繁体字の両方を対象とした中国語の単語分割をサポートしています。同梱の中国語のモデルは両方の字体で学習しています。UD Chinese-GSD（繁体字）と UD Chinese-GSDSimp（同じ文の簡体字）で学習し、それぞれの test 分割で評価しています。</p>
 <h2 id="文字タイプ"><a class="header" href="#文字タイプ">文字タイプ</a></h2>
 <div class="table-wrapper">
 <table>
@@ -221,12 +221,12 @@
 <h2 id="学習済みモデル"><a class="header" href="#学習済みモデル">学習済みモデル</a></h2>
 <h3 id="chinesemodel"><a class="header" href="#chinesemodel">chinese.model</a></h3>
 <ul>
-<li><strong>学習コーパス</strong>: UD Chinese-GSD</li>
-<li><strong>学習オプション</strong>: Averaged Perceptron を100エポック学習し、AdaBoostのスカラー重みへ
-畳み込んだ後、<code>|weight|</code> 上位70,000特徴量に剪定 – 詳しい手順は
+<li><strong>学習コーパス</strong>: UD Chinese-GSD の後に UD Chinese-GSDSimp をつないだもの</li>
+<li><strong>学習オプション</strong>: Averaged Perceptron を150エポック学習し、AdaBoostのスカラー重みへ
+畳み込んだ後、<code>|weight|</code> 上位80,000特徴量に剪定 – 詳しい手順は
 <a href="../pre-trained-models.html#学習手順">学習手順</a>を参照</li>
-<li><strong>単語 F1（held-out）</strong>: 90.69%</li>
-<li><strong>境界 F1（held-out）</strong>: 95.64%</li>
+<li><strong>単語 F1（held-out）</strong>: 90.46%（GSD、繁体字）/ 90.33%（GSDSimp、簡体字）</li>
+<li><strong>境界 F1（held-out）</strong>: 95.52% / 95.50%</li>
 </ul>
 <h3 id="chinese_posmodel"><a class="header" href="#chinese_posmodel">chinese_pos.model</a></h3>
 <ul>

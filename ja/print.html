@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-20879336.js";
+            window.path_to_searchindex_js = "searchindex-9f9afe83.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-1d4dde61.js"></script>
@@ -184,7 +184,7 @@
 <h2 id="主な特徴"><a class="header" href="#主な特徴">主な特徴</a></h2>
 <ul>
 <li><strong>高速かつ安全な Rust 実装</strong> – Rust の安全性保証とパフォーマンスを活用</li>
-<li><strong>コンパクトな学習済みモデル</strong> – 単語分割モデル <code>japanese</code>/<code>chinese</code>/<code>korean</code>/<code>english.model</code> は約 86 KB〜2.0 MB で、アプリケーションへの直接埋め込みや HTTP 経由の配信に十分な小ささ</li>
+<li><strong>コンパクトな学習済みモデル</strong> – 単語分割モデル <code>japanese</code>/<code>chinese</code>/<code>korean</code>/<code>english.model</code> は約 86 KB〜2.3 MB で、アプリケーションへの直接埋め込みや HTTP 経由の配信に十分な小ささ</li>
 <li><strong>辞書は不要</strong> – 統計モデルで分割を実行。任意のユーザー辞書（<code>UserDictionary</code>、<code>segment --user-words</code>）を使えば、再学習なしに指定した語を 1 トークンにできる</li>
 <li><strong>二段構成の品詞推定</strong> – 二値境界分類器での分割と、候補タグ語彙表 + 単語単位タガーによる各単語のタグ付けを組み合わせ、通常の単語分割にわずかなコストしか追加しない</li>
 <li><strong>多言語対応</strong> – 日本語、中国語（簡体字/繁体字）、韓国語、英語</li>
@@ -390,7 +390,7 @@ fn main() -&gt; litsea::Result&lt;()&gt; {
 <h2 id="設計原則"><a class="header" href="#設計原則">設計原則</a></h2>
 <ul>
 <li><strong>辞書は不要</strong> – MeCab や Lindera とは異なり、Litsea は文字パターンから学習した統計モデルだけで分割する。その上に、任意のユーザー辞書で特定の語を 1 トークンに強制できる（<code>segment --user-words</code>、issue #263）</li>
-<li><strong>コンパクトなモデル</strong> – 単語分割モデル <code>japanese</code>/<code>chinese</code>/<code>korean</code>/<code>english.model</code> は約 86 KB〜2.0 MB（精度は<a href="#事前学習済みモデル">事前学習済みモデル</a>を参照）。二段構成の品詞モデルは約 3.1-8.3 MB – いずれもアプリケーションに直接埋め込める程度に小さく、重要な特徴量の重みのみを含む</li>
+<li><strong>コンパクトなモデル</strong> – 単語分割モデル <code>japanese</code>/<code>chinese</code>/<code>korean</code>/<code>english.model</code> は約 86 KB〜2.3 MB（精度は<a href="#事前学習済みモデル">事前学習済みモデル</a>を参照）。二段構成の品詞モデルは約 3.1-12 MB – いずれもアプリケーションに直接埋め込める程度に小さく、重要な特徴量の重みのみを含む</li>
 <li><strong>言語非依存のフレームワーク</strong> – コアアルゴリズムはすべての言語で共通であり、異なるのは文字種パターンと特徴テンプレートの集合のみ（日本語と中国語は 42 テンプレートすべて、韓国語と英語は <code>WC1</code>〜<code>WC4</code> を除く 38 テンプレートを使う）</li>
 <li><strong>簡単な拡張性</strong> – 新しい言語の追加では、文字種パターンを持つ <code>Language</code> のバリアントを追加し、<code>WC</code> テンプレートを使うかを決め、バインディングの言語一覧に加え、モデルを学習する（<a href="#新しい言語の追加">新しい言語の追加</a>を参照）</li>
 </ul>
@@ -862,7 +862,7 @@ feature2\tclass2\tweight2
 <tr><td>重みの管理</td><td>特徴量ごとに1つの重み</td><td>クラス×特徴量の重み行列</td></tr>
 <tr><td>汎化手法</td><td>アンサンブル</td><td>重みの平均化</td></tr>
 <tr><td>学習方式</td><td>サンプル再重み付けによる反復ブースティング</td><td>重み平均化によるオンライン学習</td></tr>
-<tr><td>モデルサイズ</td><td>約 86 KB〜2.0 MB（japanese/chinese/korean/english.model）</td><td>約 3.1-8.3 MB（二段構成モデル）</td></tr>
+<tr><td>モデルサイズ</td><td>約 86 KB〜2.3 MB（japanese/chinese/korean/english.model）</td><td>約 3.1-12 MB（二段構成モデル）</td></tr>
 <tr><td>ハイパーパラメータ</td><td><code>threshold</code>, <code>num_iterations</code></td><td><code>num_epochs</code></td></tr>
 </tbody>
 </table>
@@ -1379,10 +1379,10 @@ dev split でのスイープにより 20 エポックを選んでいます
 再学習の際、一発の低エポック実行ではこのアーキテクチャの到達可能な品質を
 過小評価することになります。</p>
 <h2 id="実測の品質とスループット"><a class="header" href="#実測の品質とスループット">実測の品質とスループット</a></h2>
-<p>held-out の数値は UD GSD/EWT test split に対する <code>litsea evaluate --pos</code>
+<p>held-out の数値は UD GSD/GSDSimp/EWT test split に対する <code>litsea evaluate --pos</code>
 （<a href="#事前学習済みモデル">事前学習済みモデル</a>を参照）です。スループットは
 本プロジェクトの開発機（AMD Ryzen AI Max+ 395、1 コアに固定。issue #318 で
-測り直し）での <code>cargo bench -- external_corpus</code> で、
+測り直し、中国語は issue #331 で測り直し）での <code>cargo bench -- external_corpus</code> で、
 専用のアイドルハードウェアではありません。実行間の振れ幅は無視できない
 大きさです – 方法論とその限界については
 <a href="#ベンチマーク">ベンチマーク</a>を参照してください。</p>
@@ -1393,12 +1393,16 @@ dev split でのスイープにより 20 エポックを選んでいます
 </thead>
 <tbody>
 <tr><td>日本語</td><td>96.78%</td><td>92.95%</td><td>12.13M chars/s</td></tr>
-<tr><td>中国語</td><td>90.82%</td><td>82.29%</td><td>9.94M chars/s</td></tr>
+<tr><td>中国語（GSD / GSDSimp）</td><td>90.70% / 90.79%</td><td>81.99% / 82.04%</td><td>8.72M chars/s*</td></tr>
 <tr><td>韓国語</td><td>99.88%</td><td>93.95%</td><td>11.27M chars/s</td></tr>
 <tr><td>英語</td><td>98.30%</td><td>90.55%</td><td>19.58M chars/s</td></tr>
 </tbody>
 </table>
 </div>
+<p>* issue #331 で、1 分間の load average が 2.8〜6.6 のときに、以前の
+<code>chinese_pos.model</code>（UD Chinese-GSD だけで学習）と交互に測った値です。以前のモデルは
+同じ実行で 8.99M chars/s でした（issue #318 では 9.94M）。学習し直したモデルの
+スループットは、以前のモデルの約 0.97 倍です。</p>
 <p>留意すべき 2 つの観察:</p>
 <ul>
 <li><strong>候補タグ制限は実在する品質レバーです。</strong> 既知単語の候補を実際に
@@ -1459,29 +1463,31 @@ issue #198 までは、二段構成の extractor は空白区切りの <code>wor
 <p>stage 2 の単語単位タガーは 3 種類の特徴量セット（<code>litsea extract --pos</code> の <code>--stage2-features</code>。<a href="#特徴量の抽出">特徴量の抽出</a>を参照）で
 抽出でき、タグ付け品質とスループットをトレードオフできます。分割品質は
 影響を受けません – 分割は stage 1 だけで決まります。以下の中国語の列は
-<code>chinese_pos.model</code> と同じ 50 エポックでの値です。韓国語と英語の列の
-出どころは表の下の注記を参照してください。</p>
+<code>chinese_pos.model</code> と同じ 50 エポックでの値です。各列の出どころは
+表の下の注記を参照してください。</p>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>特徴量セット</th><th>中国語 Tagged F1</th><th>韓国語 Tagged F1</th><th>英語 Tagged F1</th></tr>
+<tr><th>特徴量セット</th><th>中国語 Tagged F1（GSD / GSDSimp）</th><th>韓国語 Tagged F1</th><th>英語 Tagged F1</th></tr>
 </thead>
 <tbody>
-<tr><td><code>fast</code>（既定）</td><td>81.33%</td><td>90.62%</td><td>88.68%</td></tr>
-<tr><td><code>balanced</code></td><td>82.29%</td><td>92.95%</td><td>88.66%</td></tr>
-<tr><td><code>full</code></td><td>82.96%</td><td><strong>93.33%</strong></td><td><strong>90.43%</strong></td></tr>
+<tr><td><code>fast</code>（既定）</td><td>80.31% / 80.35%</td><td>90.62%</td><td>88.68%</td></tr>
+<tr><td><code>balanced</code></td><td>81.51% / 81.42%</td><td>92.95%</td><td>88.66%</td></tr>
+<tr><td><code>full</code></td><td><strong>82.06% / 81.96%</strong></td><td><strong>93.33%</strong></td><td><strong>90.43%</strong></td></tr>
 </tbody>
 </table>
 </div>
 <p>（韓国語と英語は issue #198 に伴って空白保持コーパスで再スイープしており、
-この 2 列はそのスイープの dev split の数値です。中国語の列はそれ以前の
-ものです。その結果、韓国語の勝者は <code>balanced</code> から <code>full</code> に変わり、
+この 2 列はそのスイープの dev split の数値です。その結果、韓国語の勝者は <code>balanced</code> から <code>full</code> に変わり、
 同じ再スイープで <code>korean_pos.model</code> のエポック数は 20 になりました。
-<code>english_pos.model</code> は 50 のままです。）</p>
+<code>english_pos.model</code> は 50 のままです。中国語の列は、両方で学習したモデルを
+UD Chinese-GSD と Chinese-GSDSimp の dev split で測った数値です。issue #331 から
+<code>chinese_pos.model</code> もこの 2 つで学習しています。）</p>
 <p>日本語では <code>fast</code> だけで Tagged F1 92.95% に到達するため、同梱の
 <code>japanese_pos.model</code> はこれを使用しています。
-中国語では <code>balanced</code> が <code>full</code> の伸びの大半（82.29% vs 82.96%）を
-明確に良いスループットで得られるため、<code>chinese_pos.model</code> は
+中国語では <code>balanced</code> が、<code>fast</code> に対する <code>full</code> の伸びの大半（GSD で
+81.51% vs 82.06%、GSDSimp で 81.42% vs 81.96%）を、<code>full</code> の約 2 倍の
+スループット（1 コアに固定した <code>litsea segment --pos</code>、issue #331）で得られるため、<code>chinese_pos.model</code> は
 <code>full</code> ではなく <code>balanced</code> を使用しています。空白保持コーパスでの
 韓国語・英語では <code>full</code> が明確な勝者であるため（韓国語は 93.33% vs
 <code>balanced</code> の 92.95%、英語は 90.43% vs 他の 2 つの約 88.7%）、
@@ -1500,7 +1506,7 @@ issue #198 までは、二段構成の extractor は空白区切りの <code>wor
 </thead>
 <tbody>
 <tr><td>日本語</td><td><code>Language::Japanese</code></td><td><code>japanese</code>, <code>ja</code></td><td>42</td><td>96.70%</td></tr>
-<tr><td>中国語</td><td><code>Language::Chinese</code></td><td><code>chinese</code>, <code>zh</code></td><td>42</td><td>90.69%</td></tr>
+<tr><td>中国語</td><td><code>Language::Chinese</code></td><td><code>chinese</code>, <code>zh</code></td><td>42</td><td>90.46%（繁体字）/ 90.33%（簡体字）</td></tr>
 <tr><td>韓国語</td><td><code>Language::Korean</code></td><td><code>korean</code>, <code>ko</code></td><td>38</td><td>99.91%</td></tr>
 <tr><td>英語</td><td><code>Language::English</code></td><td><code>english</code>, <code>en</code></td><td>38</td><td>98.31%</td></tr>
 </tbody>
@@ -1609,7 +1615,7 @@ let err = "french".parse::&lt;Language&gt;();          // Err(...)
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="中国語"><a class="header" href="#中国語">中国語</a></h1>
-<p>Litseaは簡体字・繁体字の両方を対象とした中国語の単語分割をサポートしています。</p>
+<p>Litseaは簡体字・繁体字の両方を対象とした中国語の単語分割をサポートしています。同梱の中国語のモデルは両方の字体で学習しています。UD Chinese-GSD（繁体字）と UD Chinese-GSDSimp（同じ文の簡体字）で学習し、それぞれの test 分割で評価しています。</p>
 <h2 id="文字タイプ-1"><a class="header" href="#文字タイプ-1">文字タイプ</a></h2>
 <div class="table-wrapper">
 <table>
@@ -1649,12 +1655,12 @@ let err = "french".parse::&lt;Language&gt;();          // Err(...)
 <h2 id="学習済みモデル-1"><a class="header" href="#学習済みモデル-1">学習済みモデル</a></h2>
 <h3 id="chinesemodel"><a class="header" href="#chinesemodel">chinese.model</a></h3>
 <ul>
-<li><strong>学習コーパス</strong>: UD Chinese-GSD</li>
-<li><strong>学習オプション</strong>: Averaged Perceptron を100エポック学習し、AdaBoostのスカラー重みへ
-畳み込んだ後、<code>|weight|</code> 上位70,000特徴量に剪定 – 詳しい手順は
+<li><strong>学習コーパス</strong>: UD Chinese-GSD の後に UD Chinese-GSDSimp をつないだもの</li>
+<li><strong>学習オプション</strong>: Averaged Perceptron を150エポック学習し、AdaBoostのスカラー重みへ
+畳み込んだ後、<code>|weight|</code> 上位80,000特徴量に剪定 – 詳しい手順は
 <a href="#学習手順">学習手順</a>を参照</li>
-<li><strong>単語 F1（held-out）</strong>: 90.69%</li>
-<li><strong>境界 F1（held-out）</strong>: 95.64%</li>
+<li><strong>単語 F1（held-out）</strong>: 90.46%（GSD、繁体字）/ 90.33%（GSDSimp、簡体字）</li>
+<li><strong>境界 F1（held-out）</strong>: 95.52% / 95.50%</li>
 </ul>
 <h3 id="chinese_posmodel"><a class="header" href="#chinese_posmodel">chinese_pos.model</a></h3>
 <ul>
@@ -1948,7 +1954,7 @@ fn bmp_type_table(language: Language) -&gt; &amp;'static [u8; BMP_LEN] {
 bash scripts/corpus_udtreebank.sh -s "$conllu_file" corpus.tsv
 litsea extract -l english --format tsv --tag-free corpus.tsv features.txt
 </code></pre>
-<p><code>scripts/download_udtreebank.sh</code> が扱えるのは、スクリプトに列挙されたツリーバンク（<code>-l</code> の <code>ja</code>・<code>ko</code>・<code>zh</code>・<code>en</code>）だけで、それ以外のコードは拒否します。新しい言語では、そのツリーバンクの <code>ud_repo</code> と <code>ud_prefix</code> を設定する <code>case</code> アームを追加し、スクリプトの使い方とエラーのメッセージを更新するか、UD ツリーバンクを自分で clone して CoNLL-U ファイルを直接使ってください。スクリプトは、列挙したどのツリーバンクでもリリース r2.18 を clone します。新しいツリーバンクに <code>r2.18</code> のタグがない場合（後のリリースで UD に加わった場合など）は、そのツリーバンクにあるリリースのタグを <code>-r</code> で指定してください。スクリプトが出力するのは train split のパス（<code>&lt;ud_prefix&gt;-train.conllu</code>）です。手順9で使う test split は、同じディレクトリにある <code>&lt;ud_prefix&gt;-test.conllu</code> です。</p>
+<p><code>scripts/download_udtreebank.sh</code> が扱えるのは、スクリプトに列挙されたツリーバンク（<code>-l</code> の <code>ja</code>・<code>ko</code>・<code>zh</code>・<code>zh-hans</code>・<code>en</code>）だけで、それ以外のコードは拒否します。新しい言語では、そのツリーバンクの <code>ud_repo</code> と <code>ud_prefix</code> を設定する <code>case</code> アームを追加し、スクリプトの使い方とエラーのメッセージを更新するか、UD ツリーバンクを自分で clone して CoNLL-U ファイルを直接使ってください。スクリプトは、列挙したどのツリーバンクでもリリース r2.18 を clone します。新しいツリーバンクに <code>r2.18</code> のタグがない場合（後のリリースで UD に加わった場合など）は、そのツリーバンクにあるリリースのタグを <code>-r</code> で指定してください。スクリプトが出力するのは train split のパス（<code>&lt;ud_prefix&gt;-train.conllu</code>）です。手順9で使う test split は、同じディレクトリにある <code>&lt;ud_prefix&gt;-test.conllu</code> です。</p>
 <p><strong>元のツリーバンクに複数語トークン（短縮形、接語）が含まれる場合は、コーパスを信頼する前に <code>corpus_udtreebank.sh -s</code> がそれらを正しく扱えているか確認してください。</strong> UD CoNLL-U では、英語の <code>don't</code> のような短縮形を、間にスペースを持たない2つの単語行（<code>do</code>、<code>n't</code>）をカバーする<em>範囲</em>行（例: <code>3-4  don't</code>）として表現します。<code>corpus_udtreebank.sh -s</code> は範囲行を特別扱いします: それ自体としてはトークンを出力せず、範囲を構成する単語間へのスペース挿入を抑制し、範囲自身の <code>SpaceAfter</code> アノテーションは最後の構成単語の後にのみ適用します。新しいツリーバンクについて確認すべき不変条件は次のとおりです: <strong>範囲を構成する単語形を連結すると、範囲自身の表層形が再現されなければならない。</strong> これは UD English-EWT のすべての複数語トークンで成立していました（学習前にコーパス全体を比較するスクリプトで検証済み）。対象のツリーバンクで成立しない場合、安全なフォールバックは、構成単語を展開する代わりに範囲自身の表層形を単一トークンとして出力することです。もう1つの独立したチェックとして、各文の TSV トークン（スペーストークンを含む）を連結して文を再構成し、その結果を CoNLL-U ファイルのその文に対応する <code># text =</code> メタデータ行と diff してください – これにより、構成単語の連結チェックだけでは見逃すスペースのバグを検出できます。<code>corpus_udtreebank.sh</code> 自体を変更した場合は、既存の空白保持ゴールドファイル（例: <code>resources/eval/korean_gsd_test.tsv</code>）も再生成し、コミット済みのバージョンと diff してください – 変更が加法的であれば、バイト単位で同一になるはずです。</p>
 <h2 id="手順7-同梱分割モデルを学習"><a class="header" href="#手順7-同梱分割モデルを学習">手順7: 同梱分割モデルを学習</a></h2>
 <p>同梱の分割モデルは、プレーンな <code>litsea train -t/-i</code>（AdaBoost ブースティング）では学習して<strong>いません</strong>。2クラスの Averaged Perceptron として学習し、無損失で AdaBoost モデル形式へ畳み込んでいます – 導出の全体と正確な5ステップの手順（抽出 → 境界ラベル <code>1</code>/<code>-1</code> を <code>B</code>/<code>O</code> にリマップ → <code>train --perceptron</code> → <code>scripts/collapse_binary_perceptron.py</code> → 任意で剪定）は<a href="#学習手順">事前学習済みモデル: 学習手順</a>を参照してください。空白保持プロトコルの言語の場合:</p>
@@ -4421,7 +4427,7 @@ litsea evaluate --pos --format tsv -l english models/english_pos.model resources
 <h2 id="設計方針"><a class="header" href="#設計方針">設計方針</a></h2>
 <p>以下はすべてのバインディングに共通します。</p>
 <h3 id="モデルは同梱しない"><a class="header" href="#モデルは同梱しない">モデルは同梱しない</a></h3>
-<p>バインディングのパッケージにはコードのみを含めます。モデルは呼び出し側がバイト列・ファイルパス・<code>file://</code> パス・<code>http(s)://</code> URL のいずれかで渡します。ただし <code>litsea-wasm</code> が受け取るのはバイト列だけで、モデルはページ側で取得します。同梱モデルは 1 つあたり 86KB〜8.3MB あり、4 言語分を埋め込むと wheel や npm パッケージが 20MB を超えてしまうためです。外部に置くことで、バインディングを再公開せずにモデルだけを更新できるという利点もあります。</p>
+<p>バインディングのパッケージにはコードのみを含めます。モデルは呼び出し側がバイト列・ファイルパス・<code>file://</code> パス・<code>http(s)://</code> URL のいずれかで渡します。ただし <code>litsea-wasm</code> が受け取るのはバイト列だけで、モデルはページ側で取得します。同梱モデルは 1 つあたり 86KB〜12MB あり、4 言語分を埋め込むと wheel や npm パッケージが 20MB を超えてしまうためです。外部に置くことで、バインディングを再公開せずにモデルだけを更新できるという利点もあります。</p>
 <p>モデルの入手方法は<a href="#事前学習済みモデル">事前学習済みモデル</a>を参照してください。</p>
 <h3 id="モデル種別は宣言ではなく判定する"><a class="header" href="#モデル種別は宣言ではなく判定する">モデル種別は宣言ではなく判定する</a></h3>
 <p>CLI では、分割モデルと二段構成 POS モデルのどちらを読み込むかを <code>--pos</code> で指定する必要があります。バインディングではこれが不要です。モデルのバイト列を 1 度だけ読んで種別を判定するため、<code>has_pos</code> は「呼び出し側が正しく指定すべき情報」ではなく「読み込んだモデルの性質」になります。</p>
@@ -5190,7 +5196,7 @@ tagged.segmentWithPos('チャットGPTに聞く').map((t) =&gt; `${t.surface}/${
 <h2 id="メモリ"><a class="header" href="#メモリ">メモリ</a></h2>
 <p><code>Segmenter</code> はコンパイル済みモデル（POS モデルなら数 MB）を保持し、WebAssembly のオブジェクトは <strong>GC されません</strong>。不要になったら <code>free()</code> を呼んでください。</p>
 <h2 id="モデルのキャッシュ"><a class="header" href="#モデルのキャッシュ">モデルのキャッシュ</a></h2>
-<p>モデルは 86KB〜8.3MB あり、訪問者ごとにネットワークを通ります。これはネイティブ版には無い、このバインディング固有のコストです。そのための任意の補助モジュール <code>cache.js</code>（と <code>cache.d.ts</code>）が、wasm モジュールと並んでパッケージに入っています。次のように import します。</p>
+<p>モデルは 86KB〜12MB あり、訪問者ごとにネットワークを通ります。これはネイティブ版には無い、このバインディング固有のコストです。そのための任意の補助モジュール <code>cache.js</code>（と <code>cache.d.ts</code>）が、wasm モジュールと並んでパッケージに入っています。次のように import します。</p>
 <pre><code class="language-js">import { fetchModel, clearModelCache } from 'litsea-wasm/cache.js'
 
 const bytes = await fetchModel('/models/japanese.model')
@@ -5282,7 +5288,8 @@ litsea extract -l korean --format tsv corpus.tsv features.txt
 </thead>
 <tbody>
 <tr><td>日本語</td><td>UD Japanese-GSD</td><td><code>UD_Japanese-GSD</code></td></tr>
-<tr><td>中国語</td><td>UD Chinese-GSD</td><td><code>UD_Chinese-GSD</code></td></tr>
+<tr><td>中国語（繁体字）</td><td>UD Chinese-GSD</td><td><code>UD_Chinese-GSD</code></td></tr>
+<tr><td>中国語（簡体字）</td><td>UD Chinese-GSDSimp（GSD の文を簡体字にしたもの）</td><td><code>UD_Chinese-GSDSimp</code></td></tr>
 <tr><td>韓国語</td><td>UD Korean-GSD</td><td><code>UD_Korean-GSD</code></td></tr>
 <tr><td>英語</td><td>UD English-EWT</td><td><code>UD_English-EWT</code></td></tr>
 </tbody>
@@ -5292,8 +5299,8 @@ litsea extract -l korean --format tsv corpus.tsv features.txt
 <p><code>scripts/download_udtreebank.sh</code> を使用して UD Treebank をダウンロードします。スクリプトは学習用 CoNLL-U ファイルのパスを標準出力に出力します:</p>
 <pre><code class="language-sh">conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
 </code></pre>
-<p>対応言語: <code>ja</code>（日本語、デフォルト）、<code>ko</code>（韓国語）、<code>zh</code>（中国語）、<code>en</code>（英語）。<code>-l</code> を指定しない場合、環境変数 <code>LANG_CODE</code> が設定されていれば、その値がデフォルトの <code>ja</code> に代わります。<code>-o</code> で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。</p>
-<p>スクリプトは、ツリーバンクの UD リリース r2.18 を clone します。同梱の品詞のモデル（<code>models/*_pos.model</code>）と <code>resources/eval/</code> の gold ファイルを作ったリリースです。ツリーバンクのデフォルトブランチはリリースのたびに進みます。たとえば r2.19 では Korean-GSD の test split で 3 語の品詞が変わっていて、そこから作った韓国語の品詞の gold は <code>resources/eval/</code> と一致しません。別のリリースのタグを clone するには、<code>-r r2.19</code> のように <code>-r</code> を指定します。出力ディレクトリにツリーバンクのディレクトリがすでにある場合、スクリプトはそれがそのリリースの checkout のときだけ使い回します。そうでなければ、ディレクトリに手を加えずにエラーで止まります。そのリリースをダウンロードするには、ディレクトリを削除するか、別の <code>-o</code> を指定してください。</p>
+<p>対応言語: <code>ja</code>（日本語、デフォルト）、<code>ko</code>（韓国語）、<code>zh</code>（中国語、UD Chinese-GSD）、<code>zh-hans</code>（中国語、UD Chinese-GSDSimp）、<code>en</code>（英語）。<code>-l</code> を指定しない場合、環境変数 <code>LANG_CODE</code> が設定されていれば、その値がデフォルトの <code>ja</code> に代わります。<code>-o</code> で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。</p>
+<p>スクリプトは、ツリーバンクの UD リリース r2.18 を clone します。同梱の品詞のモデル（<code>models/*_pos.model</code>）、<code>models/chinese.model</code>、<code>resources/eval/</code> の gold ファイルを作ったリリースです。ツリーバンクのデフォルトブランチはリリースのたびに進みます。たとえば r2.19 では Korean-GSD の test split で 3 語の品詞が変わっていて、そこから作った韓国語の品詞の gold は <code>resources/eval/</code> と一致しません。別のリリースのタグを clone するには、<code>-r r2.19</code> のように <code>-r</code> を指定します。出力ディレクトリにツリーバンクのディレクトリがすでにある場合、スクリプトはそれがそのリリースの checkout のときだけ使い回します。そうでなければ、ディレクトリに手を加えずにエラーで止まります。そのリリースをダウンロードするには、ディレクトリを削除するか、別の <code>-o</code> を指定してください。</p>
 <h2 id="単語分割用コーパス"><a class="header" href="#単語分割用コーパス">単語分割用コーパス</a></h2>
 <p>単語分割（AdaBoost）用のコーパスは以下の条件を満たすプレーンテキストファイルである必要があります:</p>
 <ul>
@@ -5349,7 +5356,7 @@ bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 # 品詞付きコーパスを生成
 bash scripts/corpus_udtreebank.sh -p "$conllu_file" pos_corpus.txt
 </code></pre>
-<p><code>download_udtreebank.sh</code> の対応言語: <code>ja</code>（日本語、デフォルト）、<code>ko</code>（韓国語）、<code>zh</code>（中国語）、<code>en</code>（英語）。</p>
+<p><code>download_udtreebank.sh</code> の対応言語: <code>ja</code>（日本語、デフォルト）、<code>ko</code>（韓国語）、<code>zh</code>（中国語、UD Chinese-GSD）、<code>zh-hans</code>（中国語、UD Chinese-GSDSimp）、<code>en</code>（英語）。同梱の中国語のモデルは、<code>zh</code> のコーパスの後に <code>zh-hans</code> のコーパスをつないで学習しています（<a href="#学習手順">学習手順</a>を参照）。</p>
 <h2 id="wikipedia-ダンプからのコーパス作成"><a class="header" href="#wikipedia-ダンプからのコーパス作成">Wikipedia ダンプからのコーパス作成</a></h2>
 <p>大規模な学習データが必要な場合、Wikipedia の全文ダンプから <code>scripts/corpus_wikidump.sh</code> を使ってコーパスを作成できます。このスクリプトは <a href="https://github.com/mosuka/wicket">wicket</a> でプレーンテキストを抽出し、文章のみをフィルタリングした後、<a href="https://github.com/lindera/lindera">lindera</a> でトークナイズします。</p>
 <h3 id="使い方-6"><a class="header" href="#使い方-6">使い方</a></h3>
@@ -5701,7 +5708,7 @@ litsea train --pos --num-epochs 50 ./pos_features ./models/japanese_pos.model
 <p>同梱の <code>japanese.model</code>、<code>chinese.model</code>、<code>korean.model</code>、<code>english.model</code> は、
 通常の AdaBoost <code>-t</code>/<code>-i</code> 学習ではなく binary-perceptron 畳み込み手順で
 学習しています – 正確な手順は<a href="#学習手順">学習手順</a>を参照してください。
-いずれも学習コーパスの held-out テスト分割で評価しています。<strong>単語 F1</strong> は
+いずれも、学習に使った各ツリーバンクの held-out テスト分割で評価しています。<strong>単語 F1</strong> は
 単語の完全一致、<strong>境界 F1</strong> は個々の境界判定のスコアです。</p>
 <div class="table-wrapper">
 <table>
@@ -5711,7 +5718,8 @@ litsea train --pos --num-epochs 50 ./pos_features ./models/japanese_pos.model
 <tbody>
 <tr><td>japanese.model</td><td>96.70%</td><td>98.59%</td><td>UD Japanese-GSD</td></tr>
 <tr><td>korean.model</td><td>99.91%</td><td>99.96%</td><td>UD Korean-GSD</td></tr>
-<tr><td>chinese.model</td><td>90.69%</td><td>95.64%</td><td>UD Chinese-GSD</td></tr>
+<tr><td>chinese.model（GSD、繁体字で評価）</td><td>90.46%</td><td>95.52%</td><td>UD Chinese-GSD + Chinese-GSDSimp</td></tr>
+<tr><td>chinese.model（GSDSimp、簡体字で評価）</td><td>90.33%</td><td>95.50%</td><td>UD Chinese-GSD + Chinese-GSDSimp</td></tr>
 <tr><td>english.model</td><td>98.31%</td><td>99.18%</td><td>UD English-EWT</td></tr>
 </tbody>
 </table>
@@ -5724,7 +5732,7 @@ litsea train --pos --num-epochs 50 ./pos_features ./models/japanese_pos.model
 空白保持プロトコルによるものですが、両者の差は空白があってもなお英語に残る
 曖昧性（短縮形、ハイフン付き複合語、省略語）に由来します。</p>
 <h3 id="ベンチマークの再現"><a class="header" href="#ベンチマークの再現">ベンチマークの再現</a></h3>
-<p>上の表のすべての数値は、同梱のゴールドデータ（<code>resources/eval/</code>、UD GSD/EWT の
+<p>上の表のすべての数値は、同梱のゴールドデータ（<code>resources/eval/</code>、UD GSD/GSDSimp/EWT の
 <strong>test</strong> 分割から変換。同梱モデルは train 分割で学習しているため held-out に
 あたります）を使って、それぞれ 1 コマンドで再現できます:</p>
 <pre><code class="language-sh">litsea evaluate -l japanese models/japanese.model resources/eval/japanese_gsd_test.txt
@@ -5934,17 +5942,17 @@ Averaged Perceptron ファイル、それ以外は AdaBoost 形式として読�
 </thead>
 <tbody>
 <tr><td>japanese.model</td><td>約 1.1 MB</td><td>UD Japanese-GSD</td></tr>
-<tr><td>chinese.model</td><td>約 2.0 MB</td><td>UD Chinese-GSD</td></tr>
+<tr><td>chinese.model</td><td>約 2.3 MB</td><td>UD Chinese-GSD + Chinese-GSDSimp</td></tr>
 <tr><td>korean.model</td><td>約 86 KB</td><td>UD Korean-GSD</td></tr>
 <tr><td>english.model</td><td>約 125 KB</td><td>UD English-EWT</td></tr>
 <tr><td>japanese_pos.model</td><td>約 5.7 MB</td><td>UD Japanese-GSD（二段構成）</td></tr>
-<tr><td>chinese_pos.model</td><td>約 8.3 MB</td><td>UD Chinese-GSD（二段構成）</td></tr>
+<tr><td>chinese_pos.model</td><td>約 12 MB</td><td>UD Chinese-GSD + Chinese-GSDSimp（二段構成）</td></tr>
 <tr><td>korean_pos.model</td><td>約 4.1 MB</td><td>UD Korean-GSD（二段構成）</td></tr>
 <tr><td>english_pos.model</td><td>約 3.1 MB</td><td>UD English-EWT（二段構成）</td></tr>
 </tbody>
 </table>
 </div>
-<p>単語分割モデル <code>japanese.model</code>・<code>chinese.model</code>・<code>korean.model</code>・<code>english.model</code>（<a href="#事前学習済みモデル">事前学習済みモデル</a>を参照）は約 86 KB〜2.0 MB で、アプリケーションへの直接埋め込みや HTTP 配信に十分な小ささです。二段構成モデル（<code>*_pos.model</code>）の数メガバイトに比べても小さく、後者はクラスごと・ステージごとの重みを保持するためサイズが大きくなります。</p>
+<p>単語分割モデル <code>japanese.model</code>・<code>chinese.model</code>・<code>korean.model</code>・<code>english.model</code>（<a href="#事前学習済みモデル">事前学習済みモデル</a>を参照）は約 86 KB〜2.3 MB で、アプリケーションへの直接埋め込みや HTTP 配信に十分な小ささです。二段構成モデル（<code>*_pos.model</code>）の数メガバイトに比べても小さく、後者はクラスごと・ステージごとの重みを保持するためサイズが大きくなります。</p>
 <h2 id="互換性"><a class="header" href="#互換性">互換性</a></h2>
 <ul>
 <li>モデルファイルは <strong>UTF-8</strong> のテキストです。特徴量名はそのまま保存され（タブと改行以外の任意の文字）、有効な UTF-8 でないファイルは読み込みに失敗します</li>
@@ -6179,7 +6187,7 @@ chars/sec は CLI のスレッドスケーリングについて何も語りま�
 https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese_pos.model
 ...
 </code></pre>
-<p>これらの URL はリリースごとに固定で、必要な言語だけを取得できます（8 個すべてで 25MB に対し、1 つあたり 86KB〜8.3MB）。これにより次の 2 つが可能になります。</p>
+<p>これらの URL はリリースごとに固定で、必要な言語だけを取得できます（8 個すべてで 28MB に対し、1 つあたり 86KB〜12MB）。これにより次の 2 つが可能になります。</p>
 <ul>
 <li>CLI は URL を直接受け取れます（CLI は常に <code>remote_model</code> feature 付きでビルドされます）。ライブラリも <code>remote_model</code> feature を有効にすれば受け取れます: <code>litsea segment -l japanese https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese.model</code></li>
 <li><code>fromUri</code> を持たない <a href="#webassembly">WebAssembly バインディング</a>でも、ページ側で <code>fetch</code> してバイト列を <code>Segmenter.fromBytes</code> に渡せます</li>
@@ -6287,15 +6295,22 @@ held-out の単語 F1 は韓国語のほぼ決定的な 99.91% を下回りま�
 </thead>
 <tbody>
 <tr><td>言語</td><td>中国語（簡体字・繁体字）</td></tr>
-<tr><td>学習コーパス</td><td>UD Chinese-GSD</td></tr>
-<tr><td>エポック数</td><td>100</td></tr>
-<tr><td>剪定後の特徴量数</td><td>|重み| 上位 70,000</td></tr>
-<tr><td>単語 F1（held-out）</td><td>90.69%</td></tr>
-<tr><td>境界 F1（held-out）</td><td>95.64%</td></tr>
-<tr><td>ファイルサイズ</td><td>約 2.0 MB</td></tr>
+<tr><td>学習コーパス</td><td>UD Chinese-GSD + UD Chinese-GSDSimp</td></tr>
+<tr><td>エポック数</td><td>150</td></tr>
+<tr><td>剪定後の特徴量数</td><td>|重み| 上位 80,000</td></tr>
+<tr><td>単語 F1（held-out）</td><td>90.46%（GSD、繁体字）/ 90.33%（GSDSimp、簡体字）</td></tr>
+<tr><td>境界 F1（held-out）</td><td>95.52% / 95.50%</td></tr>
+<tr><td>ファイルサイズ</td><td>約 2.3 MB</td></tr>
 </tbody>
 </table>
 </div>
+<p>UD Chinese-GSDSimp は UD Chinese-GSD の文を簡体字に変換したものです。中国語の
+モデルは両方の train 分割で学習し、両方の test 分割で評価しています（issue #331。
+コーパスは<a href="#学習手順">学習手順</a>を参照）。GSD だけで学習していた以前の
+<code>chinese.model</code> は、GSD で単語 F1 90.69% でしたが、GSDSimp では 80.68% でした。
+合わせたモデルは異なる特徴量が多く、以前と同じ 70,000 に剪定すると dev 分割で
+0.9〜1.6 ポイント下がりました。150 エポックでは、80,000 以上のどの剪定レベルも、
+dev の最良値から 1 標準誤差（約 0.27 ポイント）以内に収まりました。</p>
 <h2 id="学習手順"><a class="header" href="#学習手順">学習手順</a></h2>
 <p><code>japanese.model</code>、<code>chinese.model</code>、<code>korean.model</code>、<code>english.model</code> は binary-perceptron 畳み込み手順
 （issue #165）で再学習しています。エンジンの変更は不要ですが、通常の
@@ -6336,6 +6351,19 @@ scripts/prune_adaboost_model.py &lt;collapsed.model&gt; &lt;pruned.model&gt; &lt
 品質劣化は言語固有の崖に達するまで緩やかに進む傾向があるため、数値を推測するの
 ではなく、<code>cargo bench</code> のスループットが回復し始める付近の剪定レベルを
 いくつか試してください。</p>
+<p>中国語のコーパスは、UD Chinese-GSD の train 分割（繁体字）の後に、UD
+Chinese-GSDSimp の train 分割（同じ文の簡体字）をつないだものです。どちらも
+リリース r2.18 から作ります（issue #331）:</p>
+<pre><code class="language-sh">gsd=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
+gsdsimp=$(bash scripts/download_udtreebank.sh -l zh-hans -o /tmp)
+bash scripts/corpus_udtreebank.sh "$gsd" /tmp/gsd.txt
+bash scripts/corpus_udtreebank.sh "$gsdsimp" /tmp/gsdsimp.txt
+cat /tmp/gsd.txt /tmp/gsdsimp.txt &gt; chinese_corpus.txt
+</code></pre>
+<p>このコーパスに上の手順を 150 エポックで適用し、80,000 特徴量に剪定すると、
+<code>chinese.model</code> がバイト単位で再現されます。<a href="#二段構成の品詞推定モデル">二段構成</a>
+の <code>chinese_pos.model</code> も同じ 2 つの分割で学習します（<code>corpus_udtreebank.sh -p</code>
+で書き出したもの）。</p>
 <h2 id="タグなしpointwiseモデル"><a class="header" href="#タグなしpointwiseモデル">タグなし（pointwise）モデル</a></h2>
 <p>境界特徴量テンプレートのうち 16 個（<code>UP*</code>/<code>BP*</code>/<code>UQ*</code>/<code>BQ*</code>/<code>TQ*</code>）は、
 モデル自身が直前 1〜3 文字で下した境界判定の結果を参照します。これは
@@ -6357,10 +6385,12 @@ issue #183）:</p>
 <tr><td>韓国語</td><td>99.90%</td><td><strong>99.91%</strong></td><td>高速化（逐次パスをスキップ）</td></tr>
 <tr><td>英語</td><td>98.71%</td><td><strong>98.68%*</strong></td><td>高速化（逐次パスをスキップ）</td></tr>
 <tr><td>日本語</td><td><strong>96.70%</strong></td><td>96.33%</td><td>実測 end-to-end 約 +45〜50%</td></tr>
-<tr><td>中国語</td><td><strong>90.69%</strong></td><td>90.18%</td><td>実測 end-to-end 約 +12%</td></tr>
+<tr><td>中国語†</td><td><strong>90.69%</strong></td><td>90.18%</td><td>実測 end-to-end 約 +12%</td></tr>
 </tbody>
 </table>
 </div>
+<p>† UD Chinese-GSD だけで学習していた以前の <code>chinese.model</code> での計測値です。GSD と
+GSDSimp で学習し直したとき（issue #331）には、この行を測り直していません。</p>
 <p>* 英語の dev split での比較（タグあり 98.71% vs タグなし 98.68%、差は
 0.03pt）はどちらを選んでも大差ない水準であり、同梱モデルは韓国語と同じ
 スループット上の理由からタグなしで出荷しています。上記の <code>english.model</code>
@@ -6385,7 +6415,7 @@ issue #183）:</p>
 <p><a href="#二段構成タグ付け">二段構成アーキテクチャ</a>（issue #147）は、
 文字位置ごとに全 UPOS クラスを採点する代わりに、二値の境界分類器で分割し、
 確定した各単語を候補タグ語彙表と単語単位のタガーでタグ付けします。</p>
-<p>held-out 行は UD GSD/EWT テスト分割に対して <code>litsea evaluate --pos</code> で測定した
+<p>held-out 行は UD GSD/GSDSimp/EWT テスト分割に対して <code>litsea evaluate --pos</code> で測定した
 単語 / タグ付き単語 F1 です（<a href="#モデルの評価">モデルの評価</a>を
 参照）。日本語と中国語は空白を使わずに表記されるため、コーパスと実際の入力は
 同一のものです。韓国語と英語はスペース区切りであり、<strong>空白保持</strong>コーパス
@@ -6435,13 +6465,13 @@ issue #183）:</p>
 </thead>
 <tbody>
 <tr><td>言語</td><td>中国語（簡体字・繁体字）</td></tr>
-<tr><td>学習コーパス</td><td>UD Chinese-GSD（3,997 文）</td></tr>
+<tr><td>学習コーパス</td><td>UD Chinese-GSD + UD Chinese-GSDSimp（各 3,997 文）</td></tr>
 <tr><td>エポック数</td><td>50</td></tr>
 <tr><td>stage-2 特徴量セット</td><td><code>balanced</code></td></tr>
-<tr><td>単語 F1（held-out）</td><td>90.82%</td></tr>
-<tr><td>タグ付き単語 F1（held-out）</td><td>82.29%</td></tr>
-<tr><td>スループット</td><td>9.94M chars/s</td></tr>
-<tr><td>ファイルサイズ</td><td>約 8.3 MB</td></tr>
+<tr><td>単語 F1（held-out）</td><td>90.70%（GSD、繁体字）/ 90.79%（GSDSimp、簡体字）</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>81.99% / 82.04%</td></tr>
+<tr><td>スループット</td><td>8.72M chars/s（同じ実行で以前のモデルは 8.99M。issue #331）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 12 MB</td></tr>
 </tbody>
 </table>
 </div>
@@ -6568,7 +6598,7 @@ Copyright (c) 2022 ICHINOSE Shogo
 All rights reserved.
 </code></pre>
 <h2 id="評価データcc-by-sa-40"><a class="header" href="#評価データcc-by-sa-40">評価データ（CC BY-SA 4.0）</a></h2>
-<p><code>resources/eval/</code> の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Korean-GSD、English-EWT の各ツリーバンクのテスト分割から作成したものです。これらは上記のライセンスではなく、元のツリーバンクのライセンスである <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> の下でライセンスされています。詳細は <a href="https://github.com/mosuka/litsea/blob/main/resources/eval/README.md"><code>resources/eval/README.md</code></a> を参照してください。</p>
+<p><code>resources/eval/</code> の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT の各ツリーバンクのテスト分割から作成したものです。これらは上記のライセンスではなく、元のツリーバンクのライセンスである <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> の下でライセンスされています。詳細は <a href="https://github.com/mosuka/litsea/blob/main/resources/eval/README.md"><code>resources/eval/README.md</code></a> を参照してください。</p>
 <h2 id="ライセンス全文"><a class="header" href="#ライセンス全文">ライセンス全文</a></h2>
 <p>完全なライセンス文はリポジトリ内の <a href="https://github.com/mosuka/litsea/blob/main/LICENSE">LICENSE</a> ファイルで確認できます。</p>
 

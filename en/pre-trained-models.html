@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-535f1c89.js";
+            window.path_to_searchindex_js = "searchindex-2587f603.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-e6a0f222.js"></script>
@@ -188,7 +188,7 @@
 https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese_pos.model
 ...
 </code></pre>
-<p>Those URLs are stable per release, and small enough to fetch only what you need (86 KB to 8.3 MB each, rather than 25 MB for all eight). Two consequences:</p>
+<p>Those URLs are stable per release, and small enough to fetch only what you need (86 KB to 12 MB each, rather than 28 MB for all eight). Two consequences:</p>
 <ul>
 <li>The CLI takes one directly (it is always built with the <code>remote_model</code> feature), and so does the library with <code>remote_model</code> enabled: <code>litsea segment -l japanese https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese.model</code>.</li>
 <li>The <a href="bindings/wasm.html">WebAssembly binding</a>, which has no <code>fromUri</code>, can <code>fetch</code> one in the page and pass the bytes to <code>Segmenter.fromBytes</code>.</li>
@@ -302,15 +302,24 @@ the same space-preserving recipe.</p>
 </thead>
 <tbody>
 <tr><td>Language</td><td>Chinese (Simplified &amp; Traditional)</td></tr>
-<tr><td>Training Corpus</td><td>UD Chinese-GSD</td></tr>
-<tr><td>Epochs</td><td>100</td></tr>
-<tr><td>Pruned To</td><td>top 70,000 features by |weight|</td></tr>
-<tr><td>Word F1 (held-out)</td><td>90.69%</td></tr>
-<tr><td>Boundary F1 (held-out)</td><td>95.64%</td></tr>
-<tr><td>File Size</td><td>~2.0 MB</td></tr>
+<tr><td>Training Corpus</td><td>UD Chinese-GSD + UD Chinese-GSDSimp</td></tr>
+<tr><td>Epochs</td><td>150</td></tr>
+<tr><td>Pruned To</td><td>top 80,000 features by |weight|</td></tr>
+<tr><td>Word F1 (held-out)</td><td>90.46% (GSD, Traditional) / 90.33% (GSDSimp, Simplified)</td></tr>
+<tr><td>Boundary F1 (held-out)</td><td>95.52% / 95.50%</td></tr>
+<tr><td>File Size</td><td>~2.3 MB</td></tr>
 </tbody>
 </table>
 </div>
+<p>UD Chinese-GSDSimp holds the sentences of UD Chinese-GSD converted to
+Simplified characters, so the Chinese models are trained on both train
+splits and evaluated on both test splits (issue #331; see <a href="#training-procedure">Training
+Procedure</a> for the corpus). Trained on GSD alone, the
+previous <code>chinese.model</code> scored 90.69% Word F1 on GSD but 80.68% on
+GSDSimp. The combined model has more distinct features, and pruning it to
+the previous 70,000 cost 0.9 to 1.6 points on the dev splits; at 150
+epochs, every pruning level from 80,000 up stayed within one standard error
+(about 0.27 points) of the best dev score.</p>
 <h2 id="training-procedure"><a class="header" href="#training-procedure">Training Procedure</a></h2>
 <p><code>japanese.model</code>, <code>chinese.model</code>, <code>korean.model</code>, and <code>english.model</code> are retrained with the
 binary-perceptron-collapse procedure (#165), which needs no engine changes
@@ -352,6 +361,19 @@ single “correct” epoch count; pruning quality tends to degrade gracefully
 until a language-specific cliff, so sweep a few pruning levels around
 where <code>cargo bench</code> throughput starts recovering rather than guessing one
 number.</p>
+<p>The Chinese corpus is the UD Chinese-GSD train split (Traditional
+characters) followed by the UD Chinese-GSDSimp train split (the same
+sentences in Simplified characters), both from release r2.18 (issue #331):</p>
+<pre><code class="language-sh">gsd=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
+gsdsimp=$(bash scripts/download_udtreebank.sh -l zh-hans -o /tmp)
+bash scripts/corpus_udtreebank.sh "$gsd" /tmp/gsd.txt
+bash scripts/corpus_udtreebank.sh "$gsdsimp" /tmp/gsdsimp.txt
+cat /tmp/gsd.txt /tmp/gsdsimp.txt &gt; chinese_corpus.txt
+</code></pre>
+<p>With this corpus, the procedure above at 150 epochs and pruned to 80,000
+features reproduces <code>chinese.model</code> byte for byte. The
+<a href="#two-stage-pos-tagging-models">two-stage</a> <code>chinese_pos.model</code> is trained on
+the same two splits, written with <code>corpus_udtreebank.sh -p</code>.</p>
 <h2 id="tag-free-pointwise-models"><a class="header" href="#tag-free-pointwise-models">Tag-Free (Pointwise) Models</a></h2>
 <p>16 of the boundary feature templates (<code>UP*</code>/<code>BP*</code>/<code>UQ*</code>/<code>BQ*</code>/<code>TQ*</code>) read
 the model’s own boundary decisions at the previous one to three positions.
@@ -373,10 +395,13 @@ below the table; issue #183):</p>
 <tr><td>Korean</td><td>99.90%</td><td><strong>99.91%</strong></td><td>faster (sequential pass skipped)</td></tr>
 <tr><td>English</td><td>98.71%</td><td><strong>98.68%</strong>*</td><td>faster (sequential pass skipped)</td></tr>
 <tr><td>Japanese</td><td><strong>96.70%</strong></td><td>96.33%</td><td>~+45-50% measured end-to-end</td></tr>
-<tr><td>Chinese</td><td><strong>90.69%</strong></td><td>90.18%</td><td>~+12% measured end-to-end</td></tr>
+<tr><td>Chinese†</td><td><strong>90.69%</strong></td><td>90.18%</td><td>~+12% measured end-to-end</td></tr>
 </tbody>
 </table>
 </div>
+<p>† Measured on the previous <code>chinese.model</code>, trained on UD Chinese-GSD
+alone. The row was not measured again when the model was retrained on GSD
+and GSDSimp (issue #331).</p>
 <p>* English’s dev-split comparison (98.71% with tags vs. 98.68% tag-free, a
 0.03pt difference) is close enough that either choice is defensible; the
 bundled model ships tag-free for the same throughput reason as Korean. The
@@ -404,7 +429,7 @@ measured again.</p>
 segments with a binary boundary classifier and tags each resulting word
 through a candidate-tag lexicon plus a word-level tagger, instead of
 scoring every UPOS class at every character position.</p>
-<p>Held-out rows are word / tagged-word F1 measured with <code>litsea evaluate --pos</code> on the UD GSD/EWT test splits (see
+<p>Held-out rows are word / tagged-word F1 measured with <code>litsea evaluate --pos</code> on the UD GSD/GSDSimp/EWT test splits (see
 <a href="training-guide/evaluating-models.html">Evaluating Models</a>). Japanese and
 Chinese are written without spaces, so their corpus and their real input
 are the same thing. Korean and English are space-delimited and are trained
@@ -453,13 +478,13 @@ note</a>).</p>
 </thead>
 <tbody>
 <tr><td>Language</td><td>Chinese (Simplified &amp; Traditional)</td></tr>
-<tr><td>Training Corpus</td><td>UD Chinese-GSD (3,997 sentences)</td></tr>
+<tr><td>Training Corpus</td><td>UD Chinese-GSD + UD Chinese-GSDSimp (3,997 sentences each)</td></tr>
 <tr><td>Epochs</td><td>50</td></tr>
 <tr><td>Stage-2 Feature Set</td><td><code>balanced</code></td></tr>
-<tr><td>Word F1 (held-out)</td><td>90.82%</td></tr>
-<tr><td>Tagged Word F1 (held-out)</td><td>82.29%</td></tr>
-<tr><td>Throughput</td><td>9.94M chars/s</td></tr>
-<tr><td>File Size</td><td>~8.3 MB</td></tr>
+<tr><td>Word F1 (held-out)</td><td>90.70% (GSD, Traditional) / 90.79% (GSDSimp, Simplified)</td></tr>
+<tr><td>Tagged Word F1 (held-out)</td><td>81.99% / 82.04%</td></tr>
+<tr><td>Throughput</td><td>8.72M chars/s (the previous model: 8.99M in the same runs; issue #331)</td></tr>
+<tr><td>File Size</td><td>~12 MB</td></tr>
 </tbody>
 </table>
 </div>

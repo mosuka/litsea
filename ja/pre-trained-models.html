@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-20879336.js";
+            window.path_to_searchindex_js = "searchindex-9f9afe83.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-1d4dde61.js"></script>
@@ -188,7 +188,7 @@
 https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese_pos.model
 ...
 </code></pre>
-<p>これらの URL はリリースごとに固定で、必要な言語だけを取得できます（8 個すべてで 25MB に対し、1 つあたり 86KB〜8.3MB）。これにより次の 2 つが可能になります。</p>
+<p>これらの URL はリリースごとに固定で、必要な言語だけを取得できます（8 個すべてで 28MB に対し、1 つあたり 86KB〜12MB）。これにより次の 2 つが可能になります。</p>
 <ul>
 <li>CLI は URL を直接受け取れます（CLI は常に <code>remote_model</code> feature 付きでビルドされます）。ライブラリも <code>remote_model</code> feature を有効にすれば受け取れます: <code>litsea segment -l japanese https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese.model</code></li>
 <li><code>fromUri</code> を持たない <a href="bindings/wasm.html">WebAssembly バインディング</a>でも、ページ側で <code>fetch</code> してバイト列を <code>Segmenter.fromBytes</code> に渡せます</li>
@@ -296,15 +296,22 @@ held-out の単語 F1 は韓国語のほぼ決定的な 99.91% を下回りま�
 </thead>
 <tbody>
 <tr><td>言語</td><td>中国語（簡体字・繁体字）</td></tr>
-<tr><td>学習コーパス</td><td>UD Chinese-GSD</td></tr>
-<tr><td>エポック数</td><td>100</td></tr>
-<tr><td>剪定後の特徴量数</td><td>|重み| 上位 70,000</td></tr>
-<tr><td>単語 F1（held-out）</td><td>90.69%</td></tr>
-<tr><td>境界 F1（held-out）</td><td>95.64%</td></tr>
-<tr><td>ファイルサイズ</td><td>約 2.0 MB</td></tr>
+<tr><td>学習コーパス</td><td>UD Chinese-GSD + UD Chinese-GSDSimp</td></tr>
+<tr><td>エポック数</td><td>150</td></tr>
+<tr><td>剪定後の特徴量数</td><td>|重み| 上位 80,000</td></tr>
+<tr><td>単語 F1（held-out）</td><td>90.46%（GSD、繁体字）/ 90.33%（GSDSimp、簡体字）</td></tr>
+<tr><td>境界 F1（held-out）</td><td>95.52% / 95.50%</td></tr>
+<tr><td>ファイルサイズ</td><td>約 2.3 MB</td></tr>
 </tbody>
 </table>
 </div>
+<p>UD Chinese-GSDSimp は UD Chinese-GSD の文を簡体字に変換したものです。中国語の
+モデルは両方の train 分割で学習し、両方の test 分割で評価しています（issue #331。
+コーパスは<a href="#学習手順">学習手順</a>を参照）。GSD だけで学習していた以前の
+<code>chinese.model</code> は、GSD で単語 F1 90.69% でしたが、GSDSimp では 80.68% でした。
+合わせたモデルは異なる特徴量が多く、以前と同じ 70,000 に剪定すると dev 分割で
+0.9〜1.6 ポイント下がりました。150 エポックでは、80,000 以上のどの剪定レベルも、
+dev の最良値から 1 標準誤差（約 0.27 ポイント）以内に収まりました。</p>
 <h2 id="学習手順"><a class="header" href="#学習手順">学習手順</a></h2>
 <p><code>japanese.model</code>、<code>chinese.model</code>、<code>korean.model</code>、<code>english.model</code> は binary-perceptron 畳み込み手順
 （issue #165）で再学習しています。エンジンの変更は不要ですが、通常の
@@ -345,6 +352,19 @@ scripts/prune_adaboost_model.py &lt;collapsed.model&gt; &lt;pruned.model&gt; &lt
 品質劣化は言語固有の崖に達するまで緩やかに進む傾向があるため、数値を推測するの
 ではなく、<code>cargo bench</code> のスループットが回復し始める付近の剪定レベルを
 いくつか試してください。</p>
+<p>中国語のコーパスは、UD Chinese-GSD の train 分割（繁体字）の後に、UD
+Chinese-GSDSimp の train 分割（同じ文の簡体字）をつないだものです。どちらも
+リリース r2.18 から作ります（issue #331）:</p>
+<pre><code class="language-sh">gsd=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
+gsdsimp=$(bash scripts/download_udtreebank.sh -l zh-hans -o /tmp)
+bash scripts/corpus_udtreebank.sh "$gsd" /tmp/gsd.txt
+bash scripts/corpus_udtreebank.sh "$gsdsimp" /tmp/gsdsimp.txt
+cat /tmp/gsd.txt /tmp/gsdsimp.txt &gt; chinese_corpus.txt
+</code></pre>
+<p>このコーパスに上の手順を 150 エポックで適用し、80,000 特徴量に剪定すると、
+<code>chinese.model</code> がバイト単位で再現されます。<a href="#二段構成の品詞推定モデル">二段構成</a>
+の <code>chinese_pos.model</code> も同じ 2 つの分割で学習します（<code>corpus_udtreebank.sh -p</code>
+で書き出したもの）。</p>
 <h2 id="タグなしpointwiseモデル"><a class="header" href="#タグなしpointwiseモデル">タグなし（pointwise）モデル</a></h2>
 <p>境界特徴量テンプレートのうち 16 個（<code>UP*</code>/<code>BP*</code>/<code>UQ*</code>/<code>BQ*</code>/<code>TQ*</code>）は、
 モデル自身が直前 1〜3 文字で下した境界判定の結果を参照します。これは
@@ -366,10 +386,12 @@ issue #183）:</p>
 <tr><td>韓国語</td><td>99.90%</td><td><strong>99.91%</strong></td><td>高速化（逐次パスをスキップ）</td></tr>
 <tr><td>英語</td><td>98.71%</td><td><strong>98.68%*</strong></td><td>高速化（逐次パスをスキップ）</td></tr>
 <tr><td>日本語</td><td><strong>96.70%</strong></td><td>96.33%</td><td>実測 end-to-end 約 +45〜50%</td></tr>
-<tr><td>中国語</td><td><strong>90.69%</strong></td><td>90.18%</td><td>実測 end-to-end 約 +12%</td></tr>
+<tr><td>中国語†</td><td><strong>90.69%</strong></td><td>90.18%</td><td>実測 end-to-end 約 +12%</td></tr>
 </tbody>
 </table>
 </div>
+<p>† UD Chinese-GSD だけで学習していた以前の <code>chinese.model</code> での計測値です。GSD と
+GSDSimp で学習し直したとき（issue #331）には、この行を測り直していません。</p>
 <p>* 英語の dev split での比較（タグあり 98.71% vs タグなし 98.68%、差は
 0.03pt）はどちらを選んでも大差ない水準であり、同梱モデルは韓国語と同じ
 スループット上の理由からタグなしで出荷しています。上記の <code>english.model</code>
@@ -394,7 +416,7 @@ issue #183）:</p>
 <p><a href="algorithm/two-stage-tagging.html">二段構成アーキテクチャ</a>（issue #147）は、
 文字位置ごとに全 UPOS クラスを採点する代わりに、二値の境界分類器で分割し、
 確定した各単語を候補タグ語彙表と単語単位のタガーでタグ付けします。</p>
-<p>held-out 行は UD GSD/EWT テスト分割に対して <code>litsea evaluate --pos</code> で測定した
+<p>held-out 行は UD GSD/GSDSimp/EWT テスト分割に対して <code>litsea evaluate --pos</code> で測定した
 単語 / タグ付き単語 F1 です（<a href="training-guide/evaluating-models.html">モデルの評価</a>を
 参照）。日本語と中国語は空白を使わずに表記されるため、コーパスと実際の入力は
 同一のものです。韓国語と英語はスペース区切りであり、<strong>空白保持</strong>コーパス
@@ -444,13 +466,13 @@ issue #183）:</p>
 </thead>
 <tbody>
 <tr><td>言語</td><td>中国語（簡体字・繁体字）</td></tr>
-<tr><td>学習コーパス</td><td>UD Chinese-GSD（3,997 文）</td></tr>
+<tr><td>学習コーパス</td><td>UD Chinese-GSD + UD Chinese-GSDSimp（各 3,997 文）</td></tr>
 <tr><td>エポック数</td><td>50</td></tr>
 <tr><td>stage-2 特徴量セット</td><td><code>balanced</code></td></tr>
-<tr><td>単語 F1（held-out）</td><td>90.82%</td></tr>
-<tr><td>タグ付き単語 F1（held-out）</td><td>82.29%</td></tr>
-<tr><td>スループット</td><td>9.94M chars/s</td></tr>
-<tr><td>ファイルサイズ</td><td>約 8.3 MB</td></tr>
+<tr><td>単語 F1（held-out）</td><td>90.70%（GSD、繁体字）/ 90.79%（GSDSimp、簡体字）</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>81.99% / 82.04%</td></tr>
+<tr><td>スループット</td><td>8.72M chars/s（同じ実行で以前のモデルは 8.99M。issue #331）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 12 MB</td></tr>
 </tbody>
 </table>
 </div>
