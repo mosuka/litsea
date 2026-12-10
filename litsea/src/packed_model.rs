@@ -12,17 +12,24 @@
 //!    trained model's string feature keys into packed integer keys once,
 //!    when the model is compiled into a [`PackedModel`].
 //! 3. The two-pass scorer in `segment()`, which reads the compiled tables:
-//!    a static pass scatter-adds every tag-free feature (merged `UW`/`BW`
-//!    probes, `WC` probes, `UC`/`BC`/`TC` dense loads) into a per-position
-//!    buffer, and a sequential pass adds the 16 tag-dependent dense loads.
+//!    a static pass scatter-adds every tag-free feature (merged `UW`/`BW`/
+//!    `TW` probes, `WC` probes, `UC`/`BC`/`TC` dense loads) into a
+//!    per-position buffer, and a sequential pass adds the 16 tag-dependent
+//!    dense loads.
 //!
-//! The table order still defines the string writer's emission sequence
-//! (model files and training data depend on it). Scoring accumulates in
-//! two-pass order instead, so segmentation output is not bit-for-bit
-//! guaranteed against the string-keyed reference; it is pinned empirically
-//! by the exact-equality differential tests (zero divergence across all
-//! bundled models and corpora). The language-gated `WC1`..`WC4` templates
-//! sit last so that [`templates_for`] can hand out a prefix slice.
+//! The table order still defines the string writer's emission sequence.
+//! Scoring accumulates in two-pass order instead, so segmentation output is
+//! not bit-for-bit guaranteed against the string-keyed reference; it is
+//! pinned empirically by the exact-equality differential tests (zero
+//! divergence across all bundled models and corpora). The language-gated
+//! groups (`WC1`..`WC4`, then `TW1`..`TW4`) sit after the base templates;
+//! a language's [`TemplateSet`] (from [`templates_for`]) filters the table
+//! and keeps its order.
+//!
+//! The table also decides which model-format version a feature needs
+//! ([`TemplateGroup::format_version`]): templates added after the format
+//! was first fixed need a version line in the model file, so that an older
+//! engine refuses the file rather than scoring it without them (#336).
 
 use rustc_hash::FxHashMap;
 
@@ -64,29 +71,87 @@ pub(crate) enum Slot {
     Typ(u8),
 }
 
+/// Bits a slot value occupies in a packed key payload: 24 per `Chr` slot
+/// (char codes and sentinels are at most 0x110005 < 2^24), 8 per
+/// `Tag`/`Typ` slot (tag ids < 3, type ids < 256).
+const fn slot_width(slot: Slot) -> u32 {
+    match slot {
+        Slot::Chr(_) => 24,
+        Slot::Tag(_) | Slot::Typ(_) => 8,
+    }
+}
+
+/// The group a template belongs to. Groups are what a language opts into
+/// ([`TemplateSet`]) and what decides the model-format version a feature
+/// needs ([`format_version`](Self::format_version)).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum TemplateGroup {
+    /// Shared by every language.
+    Base,
+    /// `WC*`: one character with one character type.
+    Wc,
+    /// `TW*`: character trigrams (#336).
+    Tw,
+}
+
+impl TemplateGroup {
+    /// The segmentation-model format version an engine must read to score
+    /// this group's features. Version 1 is the format every released
+    /// engine up to 0.16.0 reads; those engines drop features they cannot
+    /// parse without an error, so a template added later needs a higher
+    /// version, which the model file declares in a version line that older
+    /// engines refuse (see `crate::adaboost`).
+    pub(crate) const fn format_version(self) -> u32 {
+        match self {
+            TemplateGroup::Base | TemplateGroup::Wc => 1,
+            TemplateGroup::Tw => 2,
+        }
+    }
+}
+
 /// One feature template: a distinct prefix plus an ordered slot list.
 /// A feature string renders as `{prefix}:{slot values concatenated}`.
 #[derive(Debug)]
 pub(crate) struct Template {
     /// Template id; equals the index in [`TEMPLATES`] (pinned by a test).
-    /// Occupies the top byte of every packed key from this template.
+    /// Carried as [`PackedKey::template`] by every packed key from this
+    /// template.
     pub(crate) id: u8,
     /// Feature-string prefix, e.g. `"UW4"`. All prefixes are distinct.
     pub(crate) prefix: &'static str,
     /// Ordered slots concatenated after the `:` separator.
     pub(crate) slots: &'static [Slot],
+    /// The group the template belongs to.
+    pub(crate) group: TemplateGroup,
 }
 
+/// A template of the [`TemplateGroup::Base`] group.
 const fn t(id: u8, prefix: &'static str, slots: &'static [Slot]) -> Template {
-    Template { id, prefix, slots }
+    Template {
+        id,
+        prefix,
+        slots,
+        group: TemplateGroup::Base,
+    }
+}
+
+/// A template of a language-gated group.
+const fn g(group: TemplateGroup, id: u8, prefix: &'static str, slots: &'static [Slot]) -> Template {
+    Template {
+        id,
+        prefix,
+        slots,
+        group,
+    }
 }
 
 use Slot::{Chr, Tag, Typ};
+use TemplateGroup::{Tw, Wc};
 
 /// The full feature template in historical emission order. Slot deltas map
 /// the classic template variables to context positions: `w1..w6` = `Chr(0..5)`,
 /// `c1..c6` = `Typ(0..5)`, `p1..p3` = `Tag(0..2)`.
-pub(crate) const TEMPLATES: [Template; 42] = [
+pub(crate) const TEMPLATES: [Template; 46] = [
     t(0, "UP1", &[Tag(0)]),
     t(1, "UP2", &[Tag(1)]),
     t(2, "UP3", &[Tag(2)]),
@@ -125,24 +190,116 @@ pub(crate) const TEMPLATES: [Template; 42] = [
     t(35, "TQ2", &[Tag(1), Typ(1), Typ(2), Typ(3)]),
     t(36, "TQ3", &[Tag(2), Typ(0), Typ(1), Typ(2)]),
     t(37, "TQ4", &[Tag(2), Typ(1), Typ(2), Typ(3)]),
-    // Language-specific char + char-type mixed features (Japanese/Chinese
-    // only); kept last so templates_for can slice.
-    t(38, "WC1", &[Chr(2), Typ(3)]),
-    t(39, "WC2", &[Typ(2), Chr(3)]),
-    t(40, "WC3", &[Chr(2), Typ(2)]),
-    t(41, "WC4", &[Chr(3), Typ(3)]),
+    // Language-gated groups (see templates_for), after the base templates.
+    // Char + char-type mixed features.
+    g(Wc, 38, "WC1", &[Chr(2), Typ(3)]),
+    g(Wc, 39, "WC2", &[Typ(2), Chr(3)]),
+    g(Wc, 40, "WC3", &[Chr(2), Typ(2)]),
+    g(Wc, 41, "WC4", &[Chr(3), Typ(3)]),
+    // Character trigrams (TinySegmenter's TW1..TW4, #336): TW(k+1) reads
+    // the characters at i-3+k, i-2+k and i-1+k.
+    g(Tw, 42, "TW1", &[Chr(0), Chr(1), Chr(2)]),
+    g(Tw, 43, "TW2", &[Chr(1), Chr(2), Chr(3)]),
+    g(Tw, 44, "TW3", &[Chr(2), Chr(3), Chr(4)]),
+    g(Tw, 45, "TW4", &[Chr(3), Chr(4), Chr(5)]),
 ];
 
+/// The highest model-format version any template needs: the newest
+/// version this engine reads.
+pub(crate) const MAX_FORMAT_VERSION: u32 = {
+    let mut version = 1;
+    let mut i = 0;
+    while i < TEMPLATES.len() {
+        let v = TEMPLATES[i].group.format_version();
+        if v > version {
+            version = v;
+        }
+        i += 1;
+    }
+    version
+};
+
+/// Number of templates whose group needs a model format above version 1.
+const VERSIONED_COUNT: usize = {
+    let mut n = 0;
+    let mut i = 0;
+    while i < TEMPLATES.len() {
+        if TEMPLATES[i].group.format_version() > 1 {
+            n += 1;
+        }
+        i += 1;
+    }
+    n
+};
+
+/// Ids of the templates whose group needs a model format above version 1,
+/// in table order: the only ones [`feature_format_version`] tests, so the
+/// check the model loader makes on every weight line stays a few prefix
+/// comparisons.
+const VERSIONED_IDS: [usize; VERSIONED_COUNT] = {
+    let mut ids = [0; VERSIONED_COUNT];
+    let mut n = 0;
+    let mut i = 0;
+    while i < TEMPLATES.len() {
+        if TEMPLATES[i].group.format_version() > 1 {
+            ids[n] = i;
+            n += 1;
+        }
+        i += 1;
+    }
+    ids
+};
+
+// Every template's payload fits in a `PackedKey` payload.
+const _: () = {
+    let mut i = 0;
+    while i < TEMPLATES.len() {
+        let slots = TEMPLATES[i].slots;
+        let mut bits = 0;
+        let mut j = 0;
+        while j < slots.len() {
+            bits += slot_width(slots[j]);
+            j += 1;
+        }
+        assert!(bits <= u128::BITS);
+        i += 1;
+    }
+};
+
+/// A packed load-time key: a template id and its slot values,
+/// shift-accumulated in slot order with [`slot_width`] bits each (24 per
+/// `Chr`, 8 per `Tag`/`Typ`). Every slot value is strictly below its field
+/// width, so the encoding is injective over (template, slot values); the
+/// widest templates (`TW*`, three `Chr` slots) use 72 payload bits, and the
+/// `u128` payload leaves room for templates of up to five characters.
+///
+/// These keys exist only while a model is compiled
+/// ([`PackedModel::build`]); the scoring tables use their own compact keys.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) struct PackedKey {
+    /// The template id (its index in [`TEMPLATES`]).
+    pub(crate) template: u8,
+    /// The slot values, the last slot in the low bits.
+    pub(crate) payload: u128,
+}
+
+/// Bits per character code in a [`PackedModel::tw`] key.
+const TW_CODE_BITS: u32 = 21;
+// Char codes and the six sentinels (from `SENTINEL_BASE`) fit in
+// `TW_CODE_BITS`, so `tw_key` is injective.
+const _: () = assert!(SENTINEL_BASE + SENTINELS.len() as u32 <= 1 << TW_CODE_BITS);
+
+/// The [`PackedModel::tw`] key of the character triple `(a, b, c)`: three
+/// 21-bit codes in a `u64`. The table builder and the scorer both call this,
+/// so they agree by construction.
+#[inline]
+pub(crate) fn tw_key(a: u32, b: u32, c: u32) -> u64 {
+    (u64::from(a) << (2 * TW_CODE_BITS)) | (u64::from(b) << TW_CODE_BITS) | u64::from(c)
+}
+
 impl Template {
-    /// Packs this template's feature at position `i` into a `u64` key.
-    ///
-    /// Layout: the template id occupies the top byte (bits 56..64); the slot
-    /// values are shift-accumulated below it in slot order — 8 bits per
-    /// `Tag`/`Typ` slot, 24 bits per `Chr` slot. The widest template (`BW*`,
-    /// two `Chr` slots) uses 48 slot bits, so the payload never reaches the
-    /// id byte, and every slot value is strictly below its field width
-    /// (tag ids < 3, type ids < 256, char codes <= 0x110005 < 2^24). The
-    /// encoding is therefore injective over (template, slot values).
+    /// Packs this template's feature at position `i` into a [`PackedKey`]
+    /// (see its docs for the layout).
     ///
     /// # Arguments
     /// * `i` - The character position (same convention as the string writer).
@@ -160,24 +317,28 @@ impl Template {
     /// the pack/parse roundtrip tests keep pinning the key encoding that
     /// the builders decode.
     #[cfg(test)]
-    pub(crate) fn pack(&self, i: usize, tags: &[u8], chars: &[u32], types: &[u8]) -> u64 {
-        let mut acc = 0u64;
+    pub(crate) fn pack(&self, i: usize, tags: &[u8], chars: &[u32], types: &[u8]) -> PackedKey {
+        let mut payload = 0u128;
         for slot in self.slots {
-            acc = match *slot {
-                Slot::Tag(d) => (acc << 8) | u64::from(tags[i - 3 + d as usize]),
-                Slot::Typ(d) => (acc << 8) | u64::from(types[i - 3 + d as usize]),
-                Slot::Chr(d) => (acc << 24) | u64::from(chars[i - 3 + d as usize]),
+            let value = match *slot {
+                Slot::Tag(d) => u32::from(tags[i - 3 + d as usize]),
+                Slot::Typ(d) => u32::from(types[i - 3 + d as usize]),
+                Slot::Chr(d) => chars[i - 3 + d as usize],
             };
+            payload = (payload << slot_width(*slot)) | u128::from(value);
         }
-        (u64::from(self.id) << 56) | acc
+        PackedKey {
+            template: self.id,
+            payload,
+        }
     }
 
     /// Returns true when every slot is a `Tag`/`Typ` slot, i.e. the
     /// template's key space is the small mixed-radix product of the tag and
     /// type domains and its weights can live in a direct-indexed dense
-    /// table ([`PackedModel::dense`]). 29 of the 42 templates qualify (all
-    /// but `UW*`, `BW*`, `WC*`, whose weights live in the merged-vector
-    /// hash tables).
+    /// table ([`PackedModel::dense`]). 29 of the 46 templates qualify (all
+    /// but `UW*`, `BW*`, `WC*`, `TW*`, whose weights live in the
+    /// merged-vector hash tables).
     pub(crate) fn is_dense(&self) -> bool {
         self.slots.iter().all(|slot| !matches!(slot, Slot::Chr(_)))
     }
@@ -194,23 +355,27 @@ impl Template {
         self.slots.iter().any(|slot| matches!(slot, Slot::Tag(_)))
     }
 
-    /// Decodes the (char code, type id) pair out of a packed key of a
-    /// template with exactly one `Chr` and one `Typ` slot (the `WC*`
-    /// templates), walking the slots with their pack widths (24 bits per
-    /// `Chr`, 8 per `Tag`/`Typ`). Shared by both packed-model builders.
-    pub(crate) fn decode_chr_typ(&self, key: u64) -> (u32, u8) {
-        let mut shift: u32 = self
-            .slots
-            .iter()
-            .map(|slot| if matches!(slot, Slot::Chr(_)) { 24 } else { 8 })
-            .sum();
-        let (mut chr, mut typ) = (0u32, 0u8);
-        for slot in self.slots {
-            let width = if matches!(slot, Slot::Chr(_)) { 24 } else { 8 };
+    /// Decodes the slot values out of a [`PackedKey`] payload of this
+    /// template, in slot order, walking the slots with their pack widths
+    /// ([`slot_width`]). The inverse of the accumulation in
+    /// [`parse_feature_keys`] and [`pack`](Self::pack).
+    pub(crate) fn slot_values(&self, payload: u128) -> impl Iterator<Item = u32> + '_ {
+        let mut shift: u32 = self.slots.iter().map(|&slot| slot_width(slot)).sum();
+        self.slots.iter().map(move |&slot| {
+            let width = slot_width(slot);
             shift -= width;
-            let value = (key >> shift) & ((1u64 << width) - 1);
+            ((payload >> shift) & ((1u128 << width) - 1)) as u32
+        })
+    }
+
+    /// Decodes the (char code, type id) pair out of a packed key payload of
+    /// a template with exactly one `Chr` and one `Typ` slot (the `WC*`
+    /// templates).
+    pub(crate) fn decode_chr_typ(&self, payload: u128) -> (u32, u8) {
+        let (mut chr, mut typ) = (0u32, 0u8);
+        for (slot, value) in self.slots.iter().zip(self.slot_values(payload)) {
             match slot {
-                Slot::Chr(_) => chr = value as u32,
+                Slot::Chr(_) => chr = value,
                 Slot::Typ(_) => typ = value as u8,
                 Slot::Tag(_) => {}
             }
@@ -270,16 +435,15 @@ impl Template {
         idx
     }
 
-    /// Recomputes the dense-table index from a packed key produced by
-    /// [`pack`](Self::pack) or [`parse_feature_keys`]. Dense templates carry
-    /// only 8-bit fields, decoded here in slot order and re-accumulated with
-    /// the same mixed radices as [`dense_index`](Self::dense_index).
-    pub(crate) fn dense_index_from_key(&self, key: u64, type_radix: usize) -> usize {
+    /// Recomputes the dense-table index from a packed key payload produced
+    /// by [`pack`](Self::pack) or [`parse_feature_keys`]: the slot values
+    /// re-accumulated with the same mixed radices as
+    /// [`dense_index`](Self::dense_index).
+    pub(crate) fn dense_index_from_key(&self, payload: u128, type_radix: usize) -> usize {
         debug_assert!(self.is_dense());
-        let n = self.slots.len();
         let mut idx = 0usize;
-        for (j, slot) in self.slots.iter().enumerate() {
-            let value = ((key >> (8 * (n - 1 - j))) & 0xFF) as usize;
+        for (slot, value) in self.slots.iter().zip(self.slot_values(payload)) {
+            let value = value as usize;
             idx = match slot {
                 Slot::Tag(_) => idx * TAG_RADIX + value,
                 Slot::Typ(_) => idx * type_radix + value,
@@ -316,8 +480,11 @@ pub(crate) const TAG_HEAD_IDS: std::ops::Range<usize> = 0..5;
 #[cfg(test)]
 pub(crate) const TAG_TAIL_IDS: std::ops::Range<usize> = 27..38;
 /// `WC*`: sparse (char/type keyed), tag-free — scored in the static pass;
-/// emitted only for languages using all templates (see [`templates_for`]).
+/// emitted only for languages whose [`TemplateSet`] has `wc`.
 pub(crate) const WC_IDS: std::ops::Range<usize> = 38..42;
+/// `TW*`: sparse (char-trigram keyed), tag-free — scored in the static
+/// pass; emitted only for languages whose [`TemplateSet`] has `tw`.
+pub(crate) const TW_IDS: std::ops::Range<usize> = 42..46;
 
 /// Returns true when `feature` (a rendered attribute string such as
 /// `"UP1:U"`, or a model-file line starting with one) belongs to one of the
@@ -326,95 +493,175 @@ pub(crate) const WC_IDS: std::ops::Range<usize> = 38..42;
 /// (issue #183) to drop those features so the trained model is pointwise
 /// and [`PackedModel::has_tag_features`] stays false.
 pub(crate) fn is_tag_dependent_feature(feature: &str) -> bool {
-    TEMPLATES.iter().any(|t| {
-        t.has_tag_slot()
-            && feature.starts_with(t.prefix)
-            && feature.as_bytes().get(t.prefix.len()) == Some(&b':')
-    })
+    TEMPLATES.iter().any(|t| t.has_tag_slot() && renders(t, feature))
 }
 
-/// Number of templates shared by all languages (everything before `WC1`).
-const BASE_TEMPLATE_COUNT: usize = 38;
+/// Returns true when `feature` starts with `template`'s prefix and the `:`
+/// separator, i.e. it is a string of that template.
+fn renders(template: &Template, feature: &str) -> bool {
+    feature.starts_with(template.prefix)
+        && feature.as_bytes().get(template.prefix.len()) == Some(&b':')
+}
 
-/// Returns the templates applicable to `language`, in emission order.
-///
-/// Japanese and Chinese use all 42 templates. Korean, English and Thai use
-/// the 38 base templates, without the `WC*` char/type mixed features. For
-/// Korean and English, the type distributions are dominated by a single
-/// class (uniform Hangul syllables for Korean, lowercase Latin for English)
-/// and the whitespace signal already resolves most boundaries, so `WC*`
-/// adds noise rather than information. For Thai, `WC*` made no difference
-/// beyond the standard error on the UD Thai-TUD dev split (issue #332), so
-/// the model without them, which reads fewer features, wins.
-///
-/// The match is deliberately exhaustive (no wildcard arm): adding a new
-/// language must be a compile error here so the `WC*` decision is made
-/// explicitly rather than inherited silently.
-pub(crate) fn templates_for(language: Language) -> &'static [Template] {
-    match language {
-        Language::Japanese | Language::Chinese => &TEMPLATES[..],
-        Language::Korean | Language::English | Language::Thai => &TEMPLATES[..BASE_TEMPLATE_COUNT],
+/// Returns the model-format version an engine must read to score
+/// `feature` (a model-file feature string): the
+/// [`TemplateGroup::format_version`] of its template. A string of no
+/// template needs version 1: every engine ignores strings it cannot parse.
+pub(crate) fn feature_format_version(feature: &str) -> u32 {
+    VERSIONED_IDS
+        .iter()
+        .map(|&id| &TEMPLATES[id])
+        .filter(|t| renders(t, feature))
+        .map(|t| t.group.format_version())
+        .max()
+        .unwrap_or(1)
+}
+
+/// The template groups a language uses, beyond the [`TemplateGroup::Base`]
+/// templates every language uses. Chosen per language by [`templates_for`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct TemplateSet {
+    /// Whether the `WC*` templates are used.
+    pub(crate) wc: bool,
+    /// Whether the `TW*` templates are used.
+    pub(crate) tw: bool,
+}
+
+impl TemplateSet {
+    /// Every template group, for tests that exercise all templates whatever
+    /// the languages use.
+    #[cfg(test)]
+    pub(crate) const ALL: TemplateSet = TemplateSet { wc: true, tw: true };
+
+    /// Returns true when `template`'s group is in this set.
+    pub(crate) fn contains(self, template: &Template) -> bool {
+        match template.group {
+            TemplateGroup::Base => true,
+            TemplateGroup::Wc => self.wc,
+            TemplateGroup::Tw => self.tw,
+        }
+    }
+
+    /// The templates of this set, in [`TEMPLATES`] order (the emission
+    /// order of the string writer).
+    pub(crate) fn templates(self) -> impl Iterator<Item = &'static Template> + Clone {
+        let all: &'static [Template] = &TEMPLATES;
+        all.iter().filter(move |t| self.contains(t))
     }
 }
 
-/// Parses a model feature string against `language`'s templates and pushes
-/// the packed key of every slot-value tuple that renders exactly this
-/// string. Strings no template can generate (unknown prefix, foreign type
-/// codes, leftover input) push nothing — such features are unreachable from
-/// the attribute writer for this language, so omitting them from the packed
-/// map cannot change any score.
+/// Returns the template groups `language` uses.
 ///
-/// With the current grammar every parse is unique (tags are single
+/// Japanese and Chinese use the `WC*` char/type mixed templates; Korean,
+/// English and Thai do not. For Korean and English, the type distributions
+/// are dominated by a single class (uniform Hangul syllables for Korean,
+/// lowercase Latin for English) and the whitespace signal already resolves
+/// most boundaries, so `WC*` adds noise rather than information. For Thai,
+/// `WC*` made no difference beyond the standard error on the UD Thai-TUD
+/// dev split (issue #332), so the model without them, which reads fewer
+/// features, wins.
+///
+/// Japanese, English and Thai use the `TW*` character trigrams; Chinese and
+/// Korean do not. On the dev splits of UD r2.18 (issue #336), the trigrams
+/// raised the best Word F1 by more than one standard error for Japanese
+/// (+0.26 points), English (+0.18) and Thai (+4.76; the UD Thai-TUD train
+/// split has only 148 distinct characters, so character pairs carry little
+/// word knowledge). For Chinese (-0.14) and Korean (-0.01) they did not
+/// help.
+///
+/// The match is deliberately exhaustive (no wildcard arm), and every arm
+/// names every field: adding a language or a group must be a compile error
+/// here, so each decision is made explicitly rather than inherited silently.
+pub(crate) const fn templates_for(language: Language) -> TemplateSet {
+    match language {
+        Language::Japanese => TemplateSet { wc: true, tw: true },
+        Language::Chinese => TemplateSet {
+            wc: true,
+            tw: false,
+        },
+        Language::Korean => TemplateSet {
+            wc: false,
+            tw: false,
+        },
+        Language::English | Language::Thai => TemplateSet {
+            wc: false,
+            tw: true,
+        },
+    }
+}
+
+/// Parses a model feature string against the templates of `set`, with
+/// `language`'s type codes, and pushes the packed key of every slot-value
+/// tuple that renders exactly this string. Strings no template can generate
+/// (unknown prefix, a template outside `set`, foreign type codes, leftover
+/// input) push nothing — such features are unreachable from the attribute
+/// writer, so omitting them from the packed map cannot change any score.
+///
+/// Templates with at most two `Chr` slots parse uniquely (tags are single
 /// characters, type-code sets are prefix-free, and sentinel-vs-char choices
-/// are forced by full consumption); the exhaustive collection is kept for
-/// robustness against future template changes and is pinned by tests.
+/// are forced by full consumption). A template with three `Chr` slots can
+/// render one string from two contexts, because a sentinel renders as two
+/// characters: `TW2:B1B1` is (sentinel `B1`, `B`, `1`) or (`B`, `1`,
+/// sentinel `B1`). Pushing every parse gives each context the string's
+/// weight, which is what the string-keyed reference does: it cannot tell
+/// the contexts apart either.
 ///
 /// # Arguments
-/// * `language` - The language whose templates and type codes to parse with.
+/// * `language` - The language whose type codes to parse with.
+/// * `set` - The templates to parse against.
 /// * `feature` - The feature string from a trained model.
 /// * `keys` - Output buffer; cleared by the caller, appended to here.
-pub(crate) fn parse_feature_keys(language: Language, feature: &str, keys: &mut Vec<u64>) {
-    for template in templates_for(language) {
-        let Some(rest) = feature.strip_prefix(template.prefix).and_then(|r| r.strip_prefix(':'))
-        else {
-            continue;
-        };
-        let base = u64::from(template.id) << 56;
-        parse_slots(language, template.slots, rest, base, 0, keys);
+pub(crate) fn parse_feature_keys(
+    language: Language,
+    set: TemplateSet,
+    feature: &str,
+    keys: &mut Vec<PackedKey>,
+) {
+    // The prefix ends at the first ':' (no prefix contains one), and the
+    // prefixes are distinct, so at most one template matches. One lookup
+    // per feature keeps the model load cheap: the loader parses every line.
+    let Some((prefix, rest)) = feature.split_once(':') else {
+        return;
+    };
+    let Some(template) = TEMPLATES.iter().find(|t| t.prefix == prefix) else {
+        return;
+    };
+    if set.contains(template) {
+        parse_slots(language, template.slots, rest, template.id, 0, keys);
     }
 }
 
 /// Recursive helper for [`parse_feature_keys`]: tries every way the next
-/// slot could have rendered the head of `rest`, and pushes `base | acc` as a
-/// complete key when all slots and all input are consumed. `base` carries
-/// the fixed template-id byte (bits 56..64) and is never shifted; `acc`
+/// slot could have rendered the head of `rest`, and pushes a key of
+/// `template` when all slots and all input are consumed. `payload`
 /// accumulates the slot values exactly as [`Template::pack`] does.
 fn parse_slots(
     language: Language,
     slots: &[Slot],
     rest: &str,
-    base: u64,
-    acc: u64,
-    keys: &mut Vec<u64>,
+    template: u8,
+    payload: u128,
+    keys: &mut Vec<PackedKey>,
 ) {
-    let Some((slot, tail)) = slots.split_first() else {
+    let Some((&slot, tail)) = slots.split_first() else {
         if rest.is_empty() {
-            keys.push(base | acc);
+            keys.push(PackedKey { template, payload });
         }
         return;
     };
+    let shifted = payload << slot_width(slot);
     match slot {
         Slot::Tag(_) => {
             for (id, tag) in TAG_STRS.iter().enumerate() {
                 if let Some(r) = rest.strip_prefix(tag) {
-                    parse_slots(language, tail, r, base, (acc << 8) | id as u64, keys);
+                    parse_slots(language, tail, r, template, shifted | id as u128, keys);
                 }
             }
         }
         Slot::Typ(_) => {
             for (id, code) in language.type_codes().iter().enumerate() {
                 if let Some(r) = rest.strip_prefix(code) {
-                    parse_slots(language, tail, r, base, (acc << 8) | id as u64, keys);
+                    parse_slots(language, tail, r, template, shifted | id as u128, keys);
                 }
             }
         }
@@ -422,12 +669,13 @@ fn parse_slots(
             for (k, sentinel) in SENTINELS.iter().enumerate() {
                 if let Some(r) = rest.strip_prefix(sentinel) {
                     let code = SENTINEL_BASE + k as u32;
-                    parse_slots(language, tail, r, base, (acc << 24) | u64::from(code), keys);
+                    parse_slots(language, tail, r, template, shifted | u128::from(code), keys);
                 }
             }
             if let Some(c) = rest.chars().next() {
                 let r = &rest[c.len_utf8()..];
-                parse_slots(language, tail, r, base, (acc << 24) | u64::from(u32::from(c)), keys);
+                let code = u128::from(u32::from(c));
+                parse_slots(language, tail, r, template, shifted | code, keys);
             }
         }
     }
@@ -452,6 +700,11 @@ fn parse_slots(
 /// passes read: the `uc`/`bc`/`tc` scatter vectors of the type-only tables
 /// and the [`SequentialFold`] of the tag-dependent ones (issue #318). The
 /// bias is read from the learner.
+///
+/// A group's table is non-empty only if the [`TemplateSet`] the model was
+/// built for contains the group ([`build`](Self::build) parses only the
+/// set's templates), so the scorer gates each language-gated group on its
+/// table alone and never looks at the language.
 #[derive(Debug)]
 pub(crate) struct PackedModel {
     /// Char code -> `[UW1..UW6]` weights: one probe per text position
@@ -467,6 +720,10 @@ pub(crate) struct PackedModel {
     /// char/type templates; the type dimension is direct-indexed. Slot
     /// order follows the `WC1`..`WC4` template order (#157).
     pub(crate) wc: FxHashMap<u32, Box<[f64]>>,
+    /// [`tw_key`] of a character triple -> `[TW1..TW4]` weights: one probe
+    /// per triple covers all four trigram templates (#336). Empty unless the
+    /// language uses `TW*`.
+    pub(crate) tw: FxHashMap<u64, [f64; 4]>,
     /// Type id -> `[UC1..UC6]` weights: the scatter twin of the `UC*`
     /// dense tables (one direct index per position).
     pub(crate) uc: Vec<[f64; 6]>,
@@ -567,27 +824,30 @@ impl SequentialFold {
 
 impl PackedModel {
     /// Compiles the learner's string-keyed weights into the two-pass
-    /// scoring tables for `language`. Called once per model (re)load, not
-    /// on the hot path.
+    /// scoring tables for `language` and the templates of `set`. Called
+    /// once per model (re)load, not on the hot path.
     ///
     /// Dense-eligible templates get a 0.0-initialized table sized by
-    /// [`Template::dense_size`]; `UW*`/`BW*` keys are decoded into the
+    /// [`Template::dense_size`]; `UW*`/`BW*`/`TW*` keys are decoded into the
     /// merged-vector maps (family slot = template id offset within the
     /// family); `WC*` keys are decoded into per-character rows laid out
     /// `[slot][type_id]` (see the `wc` field docs).
     ///
     /// # Arguments
-    /// * `language` - The language whose templates to compile for.
+    /// * `language` - The language whose type codes to compile with.
+    /// * `set` - The templates to compile (the language's, from
+    ///   [`templates_for`], outside tests).
     /// * `learner` - The learner whose feature weights to compile.
     ///
     /// # Returns
     /// A `PackedModel` mirroring every feature of `learner` that the
-    /// attribute writer can generate for `language`.
-    pub(crate) fn build(language: Language, learner: &AdaBoost) -> Self {
+    /// attribute writer can generate for `language` and `set`.
+    pub(crate) fn build(language: Language, set: TemplateSet, learner: &AdaBoost) -> Self {
         let type_radix = language.type_codes().len();
         let mut uw: FxHashMap<u32, [f64; 6]> = FxHashMap::default();
         let mut bw: FxHashMap<u64, [f64; 3]> = FxHashMap::default();
         let mut wc: FxHashMap<u32, Box<[f64]>> = FxHashMap::default();
+        let mut tw: FxHashMap<u64, [f64; 4]> = FxHashMap::default();
         let mut dense: Vec<Vec<f64>> = TEMPLATES
             .iter()
             .map(|t| if t.is_dense() { vec![0.0; t.dense_size(type_radix)] } else { Vec::new() })
@@ -595,29 +855,38 @@ impl PackedModel {
         let mut keys = Vec::new();
         for (feature, weight) in learner.feature_weights() {
             keys.clear();
-            parse_feature_keys(language, feature, &mut keys);
+            parse_feature_keys(language, set, feature, &mut keys);
             for &key in &keys {
-                let tid = (key >> 56) as usize;
+                let tid = usize::from(key.template);
                 let template = &TEMPLATES[tid];
                 if template.is_dense() {
-                    let idx = template.dense_index_from_key(key, type_radix);
+                    let idx = template.dense_index_from_key(key.payload, type_radix);
                     dense[tid][idx] = weight;
                 } else if UW_IDS.contains(&tid) {
-                    // Single Chr slot: the char code is the low 24 bits.
-                    let code = (key & 0xFF_FFFF) as u32;
+                    // Single Chr slot: the payload is the char code.
+                    let code = key.payload as u32;
                     uw.entry(code).or_insert([0.0; 6])[tid - UW_IDS.start] = weight;
                 } else if BW_IDS.contains(&tid) {
                     // Two Chr slots: (a << 24) | b in the low 48 bits, the
                     // same layout the scatter pass builds from adjacent
                     // char codes.
-                    bw.entry(key & 0xFFFF_FFFF_FFFF).or_insert([0.0; 3])[tid - BW_IDS.start] =
-                        weight;
-                } else {
-                    let (chr, typ) = template.decode_chr_typ(key);
+                    bw.entry(key.payload as u64).or_insert([0.0; 3])[tid - BW_IDS.start] = weight;
+                } else if WC_IDS.contains(&tid) {
+                    let (chr, typ) = template.decode_chr_typ(key.payload);
                     let row = wc
                         .entry(chr)
                         .or_insert_with(|| vec![0.0; 4 * type_radix].into_boxed_slice());
                     row[(tid - WC_IDS.start) * type_radix + typ as usize] = weight;
+                } else if TW_IDS.contains(&tid) {
+                    // Three Chr slots, repacked into the scorer's key.
+                    let mut codes = template.slot_values(key.payload);
+                    let (a, b, c) = (codes.next(), codes.next(), codes.next());
+                    let (Some(a), Some(b), Some(c)) = (a, b, c) else {
+                        unreachable!("TW templates have three Chr slots");
+                    };
+                    tw.entry(tw_key(a, b, c)).or_insert([0.0; 4])[tid - TW_IDS.start] = weight;
+                } else {
+                    unreachable!("template {tid} belongs to no table family");
                 }
             }
         }
@@ -652,6 +921,7 @@ impl PackedModel {
             uw,
             bw,
             wc,
+            tw,
             uc,
             bc,
             tc,
@@ -674,7 +944,10 @@ mod tests {
 
     #[test]
     fn test_template_prefixes_distinct() {
+        // parse_feature_keys splits a feature at its first ':' and looks the
+        // prefix up, which needs prefixes without ':' that are distinct.
         for (i, a) in TEMPLATES.iter().enumerate() {
+            assert!(!a.prefix.contains(':'), "{}", a.prefix);
             for b in &TEMPLATES[i + 1..] {
                 assert_ne!(a.prefix, b.prefix);
             }
@@ -697,14 +970,67 @@ mod tests {
 
     #[test]
     fn test_templates_for_language_gating() {
-        assert_eq!(templates_for(Language::Japanese).len(), 42);
-        assert_eq!(templates_for(Language::Chinese).len(), 42);
-        assert_eq!(templates_for(Language::Korean).len(), 38);
-        assert_eq!(templates_for(Language::English).len(), 38);
-        assert_eq!(templates_for(Language::Thai).len(), 38);
-        // The gated tail is exactly the WC* templates.
-        for template in &TEMPLATES[BASE_TEMPLATE_COUNT..] {
-            assert!(template.prefix.starts_with("WC"));
+        // Exact template prefixes per language, in table (id) order: the
+        // 38 base templates plus the language's gated groups.
+        let base: Vec<&str> = TEMPLATES
+            .iter()
+            .filter(|t| t.group == TemplateGroup::Base)
+            .map(|t| t.prefix)
+            .collect();
+        assert_eq!(base.len(), 38);
+        let with = |extra: &[&'static str]| -> Vec<&'static str> {
+            base.iter().chain(extra).copied().collect()
+        };
+        let wc = ["WC1", "WC2", "WC3", "WC4"];
+        let tw = ["TW1", "TW2", "TW3", "TW4"];
+        let wc_tw: Vec<&str> = wc.iter().chain(&tw).copied().collect();
+        let expected = [
+            (Language::Japanese, with(&wc_tw)),
+            (Language::Chinese, with(&wc)),
+            (Language::Korean, with(&[])),
+            (Language::English, with(&tw)),
+            (Language::Thai, with(&tw)),
+        ];
+        let mut mismatched = Vec::new();
+        for (language, prefixes) in expected {
+            let set = templates_for(language);
+            let got: Vec<&str> = set.templates().map(|t| t.prefix).collect();
+            if got != prefixes {
+                mismatched.push(language);
+            }
+            let ids: Vec<u8> = set.templates().map(|t| t.id).collect();
+            assert!(ids.windows(2).all(|w| w[0] < w[1]), "{language}: ids not increasing");
+        }
+        assert!(mismatched.is_empty(), "template sets differ for {mismatched:?}");
+        // The full set is the whole table.
+        assert_eq!(TemplateSet::ALL.templates().count(), TEMPLATES.len());
+    }
+
+    #[test]
+    fn test_template_groups_match_id_ranges() {
+        // The language-gated groups are exactly the WC/TW id ranges, and
+        // only TW needs a model format above version 1.
+        for template in &TEMPLATES {
+            let id = usize::from(template.id);
+            let group = template.group;
+            assert_eq!(group == TemplateGroup::Wc, WC_IDS.contains(&id), "{}", template.prefix);
+            assert_eq!(group == TemplateGroup::Tw, TW_IDS.contains(&id), "{}", template.prefix);
+            let version = if group == TemplateGroup::Tw { 2 } else { 1 };
+            assert_eq!(group.format_version(), version, "{}", template.prefix);
+        }
+        assert_eq!(MAX_FORMAT_VERSION, 2);
+        assert_eq!(VERSIONED_IDS.to_vec(), TW_IDS.collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn test_feature_format_version() {
+        for f in ["TW1:abc", "TW4:B2B1あ", "TW2:x\t0.5"] {
+            assert_eq!(feature_format_version(f), 2, "{f}");
+        }
+        // Templates of version 1, strings of no template, and near-misses
+        // without the ':' separator or with another prefix need version 1.
+        for f in ["UW1:あ", "WC1:あI", "TQ1:UOOI", "TW1", "TW5:abc", "XTW1:abc", "ZZZ:x", ""] {
+            assert_eq!(feature_format_version(f), 1, "{f}");
         }
     }
 
@@ -770,26 +1096,93 @@ mod tests {
         s
     }
 
+    /// Renders the feature string of a packed key: the inverse of the
+    /// parse, decoding the payload with [`Template::slot_values`].
+    fn render_key(language: Language, key: PackedKey) -> String {
+        let template = &TEMPLATES[usize::from(key.template)];
+        let mut s = format!("{}:", template.prefix);
+        for (slot, value) in template.slots.iter().zip(template.slot_values(key.payload)) {
+            match slot {
+                Slot::Tag(_) => s.push_str(TAG_STRS[value as usize]),
+                Slot::Typ(_) => s.push_str(language.type_codes()[value as usize]),
+                Slot::Chr(_) if value >= SENTINEL_BASE => {
+                    s.push_str(SENTINELS[(value - SENTINEL_BASE) as usize])
+                }
+                Slot::Chr(_) => s.push(char::from_u32(value).expect("a char code")),
+            }
+        }
+        s
+    }
+
     #[test]
     fn test_pack_parse_roundtrip_unique_and_injective() {
-        // For every language and template: rendering the feature string and
-        // parsing it back must yield exactly the packed key (unique parse —
-        // the current grammar is unambiguous), and distinct rendered strings
-        // must map to distinct keys within a language.
+        // For every language and every template (all groups, whatever the
+        // language uses): the packed key is among the parses of the
+        // rendered string, every parse renders back to that string, and
+        // distinct rendered strings map to distinct keys within a language.
+        // Templates with up to two Chr slots parse uniquely; TW2 renders
+        // this context as "TW2:B1B1", which is also (B, 1, sentinel B1).
         for language in ALL_LANGUAGES {
             let ctx = ctx_for(language);
-            let mut seen: FxHashMap<u64, String> = FxHashMap::default();
-            for template in templates_for(language) {
+            let mut seen: FxHashMap<PackedKey, String> = FxHashMap::default();
+            for template in TemplateSet::ALL.templates() {
                 let rendered = render(language, template, &ctx);
                 let key = template.pack(4, &ctx.tag_ids, &ctx.char_codes, &ctx.type_ids);
                 let mut keys = Vec::new();
-                parse_feature_keys(language, &rendered, &mut keys);
-                assert_eq!(keys, vec![key], "{language}: {rendered}");
-                if let Some(other) = seen.insert(key, rendered.clone()) {
-                    panic!("{language}: key collision between {other} and {rendered}");
+                parse_feature_keys(language, TemplateSet::ALL, &rendered, &mut keys);
+                assert!(keys.contains(&key), "{language}: {rendered}: {keys:?} lacks {key:?}");
+                let expected_parses = if template.prefix == "TW2" { 2 } else { 1 };
+                assert_eq!(keys.len(), expected_parses, "{language}: {rendered}: {keys:?}");
+                for &k in &keys {
+                    assert_eq!(render_key(language, k), rendered, "{language}: {k:?}");
+                    if let Some(other) = seen.insert(k, rendered.clone())
+                        && other != rendered
+                    {
+                        panic!("{language}: key collision between {other} and {rendered}");
+                    }
                 }
             }
         }
+    }
+
+    #[test]
+    fn test_parse_tw_ambiguous_strings() {
+        // A sentinel renders as two characters, so a three-character
+        // string can come from two contexts; every parse is kept.
+        let b1 = u128::from(SENTINEL_BASE + 2);
+        let e1 = u128::from(SENTINEL_BASE + 3);
+        let (b, one, e) = (u128::from('B'), u128::from('1'), u128::from('E'));
+        let key = |template, a: u128, b: u128, c: u128| PackedKey {
+            template,
+            payload: (a << 48) | (b << 24) | c,
+        };
+        let cases = [
+            ("TW2:B1B1", vec![key(43, b1, b, one), key(43, b, one, b1)]),
+            ("TW3:E1E1", vec![key(44, e1, e, one), key(44, e, one, e1)]),
+            // Two sentinels and a char: only one split works.
+            ("TW1:B2B1B", vec![key(42, u128::from(SENTINEL_BASE + 1), b1, b)]),
+        ];
+        for (feature, expected) in cases {
+            let mut keys = Vec::new();
+            parse_feature_keys(Language::Thai, TemplateSet::ALL, feature, &mut keys);
+            keys.sort_by_key(|k| k.payload);
+            let mut expected = expected;
+            expected.sort_by_key(|k| k.payload);
+            assert_eq!(keys, expected, "{feature}");
+        }
+    }
+
+    #[test]
+    fn test_tw_key_injective_and_bounds() {
+        // The largest code (the last sentinel) fills its 21-bit field
+        // without reaching the next one, and the order of the codes counts.
+        let max = SENTINEL_BASE + SENTINELS.len() as u32 - 1;
+        assert_eq!(tw_key(max, 0, 0) >> 42, u64::from(max));
+        assert_eq!((tw_key(0, max, 0) >> 21) & 0x1F_FFFF, u64::from(max));
+        assert_eq!(tw_key(0, 0, max), u64::from(max));
+        assert_ne!(tw_key(1, 2, 3), tw_key(3, 2, 1));
+        assert_ne!(tw_key(max, 0, 1), tw_key(0, max, 1));
+        assert_ne!(tw_key(0, 1, max), tw_key(0, max, 1));
     }
 
     #[test]
@@ -797,24 +1190,24 @@ mod tests {
         // BW1 = [Chr(1), Chr(2)] (id 11), BW2 = [Chr(2), Chr(3)] (id 12),
         // UW1 = [Chr(0)] (id 5). Full consumption forces a unique parse in
         // every sentinel-lookalike case.
-        let cases: [(&str, u64); 5] = [
+        let key = |template, payload| PackedKey { template, payload };
+        let b1 = u128::from(SENTINEL_BASE + 2);
+        let cases = [
             // (sentinel B1, 'x')
-            ("BW1:B1x", (11u64 << 56) | (u64::from(SENTINEL_BASE + 2) << 24) | u64::from('x')),
+            ("BW1:B1x", key(11, (b1 << 24) | u128::from('x'))),
             // real chars 'B' then '1'
-            ("BW2:B1", (12u64 << 56) | (u64::from('B') << 24) | u64::from('1')),
+            ("BW2:B1", key(12, (u128::from('B') << 24) | u128::from('1'))),
             // (sentinel B1, sentinel E1)
-            (
-                "BW1:B1E1",
-                (11u64 << 56) | (u64::from(SENTINEL_BASE + 2) << 24) | u64::from(SENTINEL_BASE + 3),
-            ),
+            ("BW1:B1E1", key(11, (b1 << 24) | u128::from(SENTINEL_BASE + 3))),
             // single slot, two chars: must be the sentinel
-            ("UW1:B1", (5u64 << 56) | u64::from(SENTINEL_BASE + 2)),
+            ("UW1:B1", key(5, b1)),
             // single slot, one char: real 'B'
-            ("UW1:B", (5u64 << 56) | u64::from('B')),
+            ("UW1:B", key(5, u128::from('B'))),
         ];
+        let set = templates_for(Language::Japanese);
         for (feature, expected) in cases {
             let mut keys = Vec::new();
-            parse_feature_keys(Language::Japanese, feature, &mut keys);
+            parse_feature_keys(Language::Japanese, set, feature, &mut keys);
             assert_eq!(keys, vec![expected], "{feature}");
         }
     }
@@ -824,19 +1217,21 @@ mod tests {
         // Korean ids: E=4, SN=5, SF=6. BC2 = [Typ(2), Typ(3)] (id 21),
         // TC1 = [Typ(0), Typ(1), Typ(2)] (id 23), UQ1 = [Tag(0), Typ(0)]
         // (id 27).
-        let cases: [(&str, u64); 3] = [
-            ("BC2:SFN", (21u64 << 56) | (6 << 8) | 3),
-            ("TC1:SNSFE", (23u64 << 56) | (5 << 16) | (6 << 8) | 4),
-            ("UQ1:USN", (27u64 << 56) | (u64::from(TAG_U) << 8) | 5),
+        let key = |template, payload| PackedKey { template, payload };
+        let cases = [
+            ("BC2:SFN", key(21, (6 << 8) | 3)),
+            ("TC1:SNSFE", key(23, (5 << 16) | (6 << 8) | 4)),
+            ("UQ1:USN", key(27, (u128::from(TAG_U) << 8) | 5)),
         ];
+        let set = templates_for(Language::Korean);
         for (feature, expected) in cases {
             let mut keys = Vec::new();
-            parse_feature_keys(Language::Korean, feature, &mut keys);
+            parse_feature_keys(Language::Korean, set, feature, &mut keys);
             assert_eq!(keys, vec![expected], "{feature}");
         }
         // "S" alone is not a Korean code: no parse.
         let mut keys = Vec::new();
-        parse_feature_keys(Language::Korean, "UC1:S", &mut keys);
+        parse_feature_keys(Language::Korean, set, "UC1:S", &mut keys);
         assert!(keys.is_empty());
     }
 
@@ -847,8 +1242,15 @@ mod tests {
             (Language::Korean, "UC2:I"),
             // WC templates are not part of the Korean template set
             (Language::Korean, "WC1:하H"),
+            // TW templates are not part of the Chinese and Korean sets
+            (Language::Chinese, "TW1:中国人"),
+            (Language::Korean, "TW2:하나둘"),
             // Unknown prefix
             (Language::Japanese, "ZZZ:x"),
+            // A known prefix followed by more than the ':' separator
+            (Language::Japanese, "UW1X:a"),
+            // A known prefix without the separator
+            (Language::Japanese, "UW1"),
             // The bias bucket has no prefix at all
             (Language::Japanese, ""),
             // Chr slot with no input left
@@ -858,7 +1260,7 @@ mod tests {
         ];
         for (language, feature) in unparseable {
             let mut keys = Vec::new();
-            parse_feature_keys(language, feature, &mut keys);
+            parse_feature_keys(language, templates_for(language), feature, &mut keys);
             assert!(keys.is_empty(), "{language}: {feature:?} should not parse");
         }
     }
@@ -869,7 +1271,8 @@ mod tests {
         let mut learner = AdaBoost::new(0.01, 100);
         learner.load_model_from_reader(model.as_bytes()).unwrap();
 
-        let packed = PackedModel::build(Language::Japanese, &learner);
+        let packed =
+            PackedModel::build(Language::Japanese, templates_for(Language::Japanese), &learner);
         // UW4:い (char-bearing) lands in the merged uw table at family slot
         // 3; BC2:OI (tag/type-only) lands in its dense table; UC1:SN (Korean
         // code) and ZZZ:x parse for no Japanese template and are skipped.
@@ -877,11 +1280,28 @@ mod tests {
         assert_eq!(packed.uw.get(&u32::from('い')), Some(&[0.0, 0.0, 0.0, 0.5, 0.0, 0.0]));
         assert!(packed.bw.is_empty());
         assert!(packed.wc.is_empty());
+        assert!(packed.tw.is_empty());
         // BC2 = [Typ(2), Typ(3)] (id 21, family slot 1) with Japanese ids
         // O=0, I=6: pair index = 0 * 8 + 6.
         assert_eq!(packed.bc[6][1], -0.25);
         // UC1:SN was skipped: the UC* view stays all-zero.
         assert!(packed.uc.iter().flatten().all(|&w| w == 0.0));
+    }
+
+    #[test]
+    fn test_packed_model_build_skips_groups_outside_the_set() {
+        // WC and TW lines compile only for a set with their group.
+        let model = "litsea-segmentation v2\nWC1:いI\t0.5\nTW2:あいう\t0.25\n0.0\n";
+        let mut learner = AdaBoost::new(0.01, 100);
+        learner.load_model_from_reader(model.as_bytes()).unwrap();
+        let build =
+            |wc, tw| PackedModel::build(Language::Japanese, TemplateSet { wc, tw }, &learner);
+        let none = build(false, false);
+        assert!(none.wc.is_empty() && none.tw.is_empty());
+        let wc_only = build(true, false);
+        assert_eq!((wc_only.wc.len(), wc_only.tw.len()), (1, 0));
+        let tw_only = build(false, true);
+        assert_eq!((tw_only.wc.len(), tw_only.tw.len()), (0, 1));
     }
 
     #[test]
@@ -894,8 +1314,10 @@ mod tests {
         }
         // Model-file lines (feature + tab + weight) match on their prefix.
         assert!(is_tag_dependent_feature("UP1:U\t0.5"));
-        for f in ["UW1:あ", "BW2:xy", "UC1:H", "BC2:OI", "TC1:III", "WC1:あI", "UP1", "UPX:U", ""]
-        {
+        for f in [
+            "UW1:あ", "BW2:xy", "UC1:H", "BC2:OI", "TC1:III", "WC1:あI", "TW1:abc", "UP1", "UPX:U",
+            "",
+        ] {
             assert!(!is_tag_dependent_feature(f), "{f} should not be tag-dependent");
         }
     }
@@ -905,7 +1327,7 @@ mod tests {
         fn build(model: &str) -> PackedModel {
             let mut learner = AdaBoost::new(0.01, 100);
             learner.load_model_from_reader(model.as_bytes()).unwrap();
-            PackedModel::build(Language::Japanese, &learner)
+            PackedModel::build(Language::Japanese, templates_for(Language::Japanese), &learner)
         }
 
         // Tag-free model: only static-pass families -> pointwise.
@@ -925,13 +1347,12 @@ mod tests {
 
     #[test]
     fn test_dense_partition() {
-        // Exactly the char-bearing templates (UW*, BW*, WC*) are map-scored;
-        // the other 29 are dense-eligible.
+        // Exactly the char-bearing templates (UW*, BW*, WC*, TW*) are
+        // map-scored; the other 29 are dense-eligible.
         let mut dense_count = 0;
         for template in &TEMPLATES {
-            let char_bearing = template.prefix.starts_with("UW")
-                || template.prefix.starts_with("BW")
-                || template.prefix.starts_with("WC");
+            let char_bearing =
+                ["UW", "BW", "WC", "TW"].iter().any(|p| template.prefix.starts_with(p));
             assert_eq!(template.is_dense(), !char_bearing, "{}", template.prefix);
             if template.is_dense() {
                 dense_count += 1;
@@ -968,12 +1389,12 @@ mod tests {
         for language in ALL_LANGUAGES {
             let type_radix = language.type_codes().len();
             let ctx = ctx_for(language);
-            for template in templates_for(language) {
+            for template in TemplateSet::ALL.templates() {
                 if !template.is_dense() {
                     continue;
                 }
                 let key = template.pack(4, &ctx.tag_ids, &ctx.char_codes, &ctx.type_ids);
-                let from_key = template.dense_index_from_key(key, type_radix);
+                let from_key = template.dense_index_from_key(key.payload, type_radix);
                 let direct = template.dense_index(4, &ctx.tag_ids, &ctx.type_ids, type_radix);
                 assert_eq!(from_key, direct, "{language}: {}", template.prefix);
                 assert!(direct < template.dense_size(type_radix), "{}", template.prefix);
@@ -990,7 +1411,7 @@ mod tests {
         let model = "TQ4:OANI\t0.75\n0.0\n";
         let mut learner = AdaBoost::new(0.01, 100);
         learner.load_model_from_reader(model.as_bytes()).unwrap();
-        let packed = PackedModel::build(Language::Japanese, &learner);
+        let packed = PackedModel::build(Language::Japanese, TemplateSet::ALL, &learner);
 
         // The fold keeps it in the p3 table at p3 = O and c2..c4 = A,N,I
         // (type ids 2, 3, 6), for every c1 since TQ4 does not read c1, and
@@ -1006,6 +1427,7 @@ mod tests {
         let others = fold.tags.iter().chain(&*fold.p1_type).chain(&*fold.p2_types);
         assert!(others.copied().all(|w| w == 0.0));
         assert!(packed.uw.is_empty() && packed.bw.is_empty() && packed.wc.is_empty());
+        assert!(packed.tw.is_empty());
     }
 
     // --- Two-pass scoring tests (#139) ---
@@ -1018,6 +1440,13 @@ mod tests {
             assert_eq!(UW_IDS.contains(&i), template.prefix.starts_with("UW"));
             assert_eq!(BW_IDS.contains(&i), template.prefix.starts_with("BW"));
             assert_eq!(WC_IDS.contains(&i), template.prefix.starts_with("WC"));
+            assert_eq!(TW_IDS.contains(&i), template.prefix.starts_with("TW"));
+            // Every id is in exactly one family range, so build routes
+            // every key somewhere.
+            let ranges =
+                [UW_IDS, BW_IDS, TYPE_ONLY_IDS, TAG_HEAD_IDS, TAG_TAIL_IDS, WC_IDS, TW_IDS];
+            let hits = ranges.iter().filter(|r| r.contains(&i)).count();
+            assert_eq!(hits, 1, "{}", template.prefix);
             assert_eq!(
                 TYPE_ONLY_IDS.contains(&i),
                 template.is_dense() && !template.has_tag_slot(),
@@ -1095,7 +1524,7 @@ mod tests {
         let build = |model: &str| {
             let mut learner = AdaBoost::new(0.01, 100);
             learner.load_model_from_reader(model.as_bytes()).unwrap();
-            PackedModel::build(Language::Japanese, &learner)
+            PackedModel::build(Language::Japanese, templates_for(Language::Japanese), &learner)
         };
         let pointwise = build("UW3:あ\t0.5\nBC2:OI\t-0.25\n0.0\n");
         assert!(pointwise.fold.p2_types.is_empty() && pointwise.fold.p3_types.is_empty());
@@ -1108,9 +1537,10 @@ mod tests {
     fn test_static_scatter_offsets_match_slots() {
         // The static pass scatter-adds with hard-coded position offsets:
         // unigram families (UW/UC) at i = q + 3 - k, bigram families
-        // (BW/BC) at i = q + 2 - k, TC at i = q + 3 - k, and WC gathered at
-        // (w3,c4), (c3,w4), (w3,c3), (w4,c4). Derive each template's true
-        // offset from its slot deltas and pin the hard-coded values.
+        // (BW/BC) at i = q + 2 - k, trigram families (TC/TW) at
+        // i = q + 3 - k, and WC gathered at (w3,c4), (c3,w4), (w3,c3),
+        // (w4,c4). Derive each template's true offset from its slot deltas
+        // and pin the hard-coded values.
         for (k, tid) in UW_IDS.enumerate() {
             let Slot::Chr(d) = TEMPLATES[tid].slots[0] else { panic!() };
             // Slot reads context q = i - 3 + d, so i = q + 3 - d and d == k.
@@ -1132,6 +1562,19 @@ mod tests {
         }
         for (k, tid) in (TC_FIRST_ID..TYPE_ONLY_IDS.end).enumerate() {
             let [Slot::Typ(a), Slot::Typ(b), Slot::Typ(c)] = TEMPLATES[tid].slots else {
+                panic!()
+            };
+            // Triple (q, q+1, q+2) with q = i - 3 + a; i = q + 3 - k
+            // requires a == k.
+            assert_eq!(
+                (*a as usize, *b as usize, *c as usize),
+                (k, k + 1, k + 2),
+                "{}",
+                TEMPLATES[tid].prefix
+            );
+        }
+        for (k, tid) in TW_IDS.enumerate() {
+            let [Slot::Chr(a), Slot::Chr(b), Slot::Chr(c)] = TEMPLATES[tid].slots else {
                 panic!()
             };
             // Triple (q, q+1, q+2) with q = i - 3 + a; i = q + 3 - k
@@ -1167,7 +1610,8 @@ mod tests {
         let model = "UC3:I\t0.1\nBC2:HI\t0.2\nTC4:IHK\t0.3\n0.0\n";
         let mut learner = AdaBoost::new(0.01, 100);
         learner.load_model_from_reader(model.as_bytes()).unwrap();
-        let packed = PackedModel::build(Language::Japanese, &learner);
+        let packed =
+            PackedModel::build(Language::Japanese, templates_for(Language::Japanese), &learner);
         let t = 8usize;
         // Japanese ids: I=6, H=5, K=7. UC3 = family slot 2; BC2 = slot 1;
         // TC4 = slot 3.
@@ -1186,7 +1630,8 @@ mod tests {
         let model = "UW1:B2\t0.1\nUW6:あ\t0.2\nBW1:B1あ\t0.3\nBW3:あい\t0.4\nWC2:Iい\t0.5\nWC4:いI\t0.6\n0.0\n";
         let mut learner = AdaBoost::new(0.01, 100);
         learner.load_model_from_reader(model.as_bytes()).unwrap();
-        let packed = PackedModel::build(Language::Japanese, &learner);
+        let packed =
+            PackedModel::build(Language::Japanese, templates_for(Language::Japanese), &learner);
 
         let b1 = SENTINEL_BASE + 2;
         let b2 = SENTINEL_BASE + 1;
@@ -1206,5 +1651,24 @@ mod tests {
         assert_eq!(row[3 * radix + 6], 0.6);
         assert_eq!(row.iter().filter(|w| **w != 0.0).count(), 2);
         assert_eq!(packed.wc.len(), 1);
+    }
+
+    #[test]
+    fn test_build_merged_tw_table() {
+        // Each TW weight lands at the tw_key of its three characters
+        // (sentinels included) in its family slot; TW1 and TW4 of the same
+        // triple share a row. Nothing reaches the other char tables.
+        let model = "litsea-segmentation v2\nTW1:B2B1あ\t0.1\nTW2:あいう\t0.2\nTW4:あいう\t0.4\nTW3:いうE1\t0.3\n0.0\n";
+        let mut learner = AdaBoost::new(0.01, 100);
+        learner.load_model_from_reader(model.as_bytes()).unwrap();
+        let packed = PackedModel::build(Language::Japanese, TemplateSet::ALL, &learner);
+
+        let (b2, b1, e1) = (SENTINEL_BASE + 1, SENTINEL_BASE + 2, SENTINEL_BASE + 3);
+        let (a, i, u) = (u32::from('あ'), u32::from('い'), u32::from('う'));
+        assert_eq!(packed.tw.get(&tw_key(b2, b1, a)), Some(&[0.1, 0.0, 0.0, 0.0]));
+        assert_eq!(packed.tw.get(&tw_key(a, i, u)), Some(&[0.0, 0.2, 0.0, 0.4]));
+        assert_eq!(packed.tw.get(&tw_key(i, u, e1)), Some(&[0.0, 0.0, 0.3, 0.0]));
+        assert_eq!(packed.tw.len(), 3);
+        assert!(packed.uw.is_empty() && packed.bw.is_empty() && packed.wc.is_empty());
     }
 }

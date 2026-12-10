@@ -79,7 +79,7 @@ fn golden_segment_japanese() {
             ),
             // Edge case: single character (whole sentence is one word)
             ("字", &["字"]),
-            ("こんにちは", &["こんに", "ち", "は"]),
+            ("こんにちは", &["こん", "に", "ち", "は"]),
             // Digits and mixed scripts
             ("価格は1000円です。", &["価格", "は", "1000", "円", "です", "。"]),
             ("RustでNLPを実装する。", &["Rust", "で", "NLP", "を", "実装", "する", "。"]),
@@ -379,7 +379,7 @@ fn golden_segment_with_pos_english_two_stage() {
     // carries. Before that it trained on an unspaced concatenation and
     // scored ~70.3% held-out Word F1, badly mis-segmenting real input --
     // this very test used to pin "a test" merged into one ADV token. It now
-    // reaches 98.30%, essentially matching english.model's 98.31%.
+    // reaches 98.59%, the same as english.model (issue #336).
     //
     // Spaces come back tagged `X` deterministically: the corpus gives them a
     // single-candidate lexicon entry, so the packed model takes its
