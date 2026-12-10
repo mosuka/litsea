@@ -5854,7 +5854,7 @@ make test-litsea-ruby-gem   # gem install that gem in a clean container (needs D
 <p>Build the gem with <code>make package-litsea-ruby</code> (<code>bundle exec rake build</code>), not <code>gem build</code>: the crate’s own <code>Cargo.toml</code> inherits from the Cargo workspace and only resolves inside this repository. The task builds the gem from the crate as <code>cargo package</code> normalizes it, and refuses to when the gem and crate versions differ or when <code>litsea</code> and <code>litsea-binding-core</code> are not pinned to that version. <code>make test-litsea-ruby-gem</code> installs the gem with <code>gem install</code> in a bare <code>ruby:3.3</code> container and segments text with it. It compiles the litsea crates from the checkout, so it also works for versions that are not on crates.io yet.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="webassembly"><a class="header" href="#webassembly">WebAssembly</a></h1>
-<p><code>litsea-wasm</code> runs Litsea in browsers, Deno, and bundlers through <a href="https://rustwasm.github.io/wasm-bindgen/">wasm-bindgen</a>. It is published to npm as <code>litsea-wasm</code>.</p>
+<p><code>litsea-wasm</code> runs Litsea in browsers, Deno, and bundlers through <a href="https://wasm-bindgen.github.io/wasm-bindgen/">wasm-bindgen</a>. It is published to npm as <code>litsea-wasm</code>.</p>
 <p>For Node.js, use the native binding <a href="#nodejs"><code>litsea</code></a> instead: it is faster and can train models.</p>
 <h2 id="installation-7"><a class="header" href="#installation-7">Installation</a></h2>
 <pre><code class="language-sh">npm install litsea-wasm
