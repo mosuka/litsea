@@ -58,7 +58,7 @@ pub fn num_iterations(&self) -> usize
 pub fn load_model_from_path(&mut self, path: &Path) -> litsea::Result<()>
 ```
 
-ローカルファイルからモデルの重みを同期的に読み込みます。不正な形式のファイル（空、bias 行の欠落、bias 行や特徴量の重複、bias 行の後の重み行、非有限の重み）は `LitseaError::InvalidData` で拒否されます。ローカルファイルにはこのメソッドが推奨されます -- 非同期ランタイムは不要です。
+ローカルファイルからモデルの重みを同期的に読み込みます。不正な形式のファイル（空、bias 行の欠落、bias 行や特徴量の重複、bias 行の後の重み行、非有限の重み、位置・形式が不正なまたは新しすぎる `litsea-segmentation v<N>` のバージョン行、ファイルが宣言するより新しい形式バージョンを必要とする特徴量）は `LitseaError::InvalidData` で拒否されます。ローカルファイルにはこのメソッドが推奨されます -- 非同期ランタイムは不要です。
 
 ```rust
 use std::path::Path;
@@ -100,6 +100,11 @@ pub fn save_model(&self, filename: &Path) -> litsea::Result<()>
 ```
 
 モデルの重みをファイルに保存します。モデルが空の場合はエラーを返します。
+ファイルがバージョン行 `litsea-segmentation v<N>` で始まるのは、重みがゼロでない
+特徴量のどれかが形式バージョン 2 以上を必要とするとき（`TW*` の文字 trigram、
+issue #336）だけです。それ以外の出力はバージョン 1 の形式で、以前とバイト単位で
+同じです。[モデルファイル形式](../advanced/model-file-format.md#形式の仕様)を
+参照してください。
 
 ### `save_model_to_writer`
 
@@ -107,7 +112,7 @@ pub fn save_model(&self, filename: &Path) -> litsea::Result<()>
 pub fn save_model_to_writer<W: Write>(&self, writer: &mut W) -> litsea::Result<()>
 ```
 
-`save_model` と同じテキスト形式で、任意のライターへモデルを書き込みます。`save_model` はこのメソッドに処理を委譲しています。ファイルパスを経由せずにモデルをより大きなファイルの一部として埋め込めるよう公開されています -- [二段構成モデル形式](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage-v1)は、これを使って stage-1 の `AdaBoost` モデルを直接埋め込んでいます。ライターはフラッシュされません。モデルが空の場合はエラーを返します。
+`save_model` と同じテキスト形式で、任意のライターへモデルを書き込みます。`save_model` はこのメソッドに処理を委譲しています。ファイルパスを経由せずにモデルをより大きなファイルの一部として埋め込めるよう公開されています -- [二段構成モデル形式](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage)は、これを使って stage-1 の `AdaBoost` モデルを直接埋め込んでいます。ライターはフラッシュされません。モデルが空の場合はエラーを返します。
 
 ## 学習メソッド
 

@@ -23,6 +23,13 @@ collapse_boundary_perceptron, issue #168); this script performs the
 identical transform outside the crate, so bundled segmentation models can be
 upgraded with zero engine/code changes.
 
+A model with a feature of a template added after the format was first fixed
+(the TW1..TW4 character trigrams, issue #336) starts with the version line
+"litsea-segmentation v2", as litsea's own writer does: litsea refuses such a
+feature in a file without the line, and litsea 0.16.0 and earlier refuse the
+line instead of scoring the model without those features. The rule mirrors
+`format_version` of the templates in litsea/src/packed_model.rs.
+
 Usage:
     litsea extract -l <language> [--format tsv] <corpus> <features.txt>
     # remap boundary labels 1/-1 -> B/O (tie-break correctness -- see above)
@@ -31,6 +38,15 @@ Usage:
     scripts/collapse_binary_perceptron.py <perceptron.model> <out.model>
 """
 import sys
+
+# Feature-string prefixes of the templates that need model format v2
+# (litsea/src/packed_model.rs: TemplateGroup::Tw).
+FORMAT_V2_PREFIXES = ("TW1:", "TW2:", "TW3:", "TW4:")
+
+
+def format_version(features):
+    """The model-format version a model with these features needs."""
+    return 2 if any(f.startswith(FORMAT_V2_PREFIXES) for f in features) else 1
 
 
 def main():
@@ -57,7 +73,10 @@ def main():
         if w != 0.0:
             collapsed[feat] = w
 
+    version = format_version(collapsed)
     with open(dst, "w", encoding="utf-8") as out:
+        if version > 1:
+            out.write(f"litsea-segmentation v{version}\n")
         for feat in sorted(collapsed):
             out.write(f"{feat}\t{collapsed[feat]}\n")
         out.write("0\n")

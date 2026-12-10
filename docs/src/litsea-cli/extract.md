@@ -21,7 +21,7 @@ litsea extract [OPTIONS] <CORPUS_FILE> <FEATURES_FILE>
 |--------|---------|------------|
 | `-l`, `--language <LANGUAGE>` | `japanese` | Language for character type classification. Accepts: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th` |
 | `--format <FORMAT>` | `space` | Corpus format: `space` (space-separated words) or `tsv` (tab-separated tokens; a token may be a literal space, preserving the original spacing). Combines with `--pos` (issue #198) to extract two-stage features from a space-preserving `word/POS` corpus |
-| `--pos` | off | Extract [two-stage](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage-v1) training features. Requires a POS corpus as input |
+| `--pos` | off | Extract [two-stage](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage) training features. Requires a POS corpus as input |
 | `--stage2-features <SET>` | `fast` | Stage-2 word-feature set for `--pos`: `full` (best quality), `balanced`, or `fast` (best throughput) |
 | `--tag-free` | off | Exclude the 16 tag-dependent feature templates (`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`) so the trained model is pointwise and `segment()` skips its sequential scoring pass (issue #183; used for the bundled `korean.model`/`english.model` -- see [Tag-Free (Pointwise) Models](../pre-trained-models.md#tag-free-pointwise-models) for the per-language quality/speed trade-off). Composable with `--format tsv`; cannot be combined with `--pos` |
 
@@ -108,7 +108,7 @@ words annotated with UPOS tags in the format `word/POS`:
 
 `extract --pos` writes **three** files derived from `FEATURES_FILE`
 as a prefix, for the [two-stage segmentation + POS tagging
-architecture](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage-v1):
+architecture](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage):
 
 | File | Content |
 |------|---------|

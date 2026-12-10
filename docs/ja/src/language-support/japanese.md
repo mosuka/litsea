@@ -27,11 +27,13 @@
 ### japanese.model
 
 - **学習コーパス**: UD Japanese-GSD
-- **学習オプション**: Averaged Perceptron を50エポック学習し、AdaBoostのスカラー重みへ
-  畳み込んだ後、`|weight|` 上位40,000特徴量に剪定 -- 詳しい手順は
+- **学習オプション**: `TW` 文字 trigram（issue #336）を含む全46テンプレートで、
+  Averaged Perceptron を100エポック学習し、AdaBoostのスカラー重みへ
+  畳み込んだ後、`|weight|` 上位80,000特徴量に剪定 -- 詳しい手順は
   [学習手順](../pre-trained-models.md#学習手順)を参照
-- **単語 F1（held-out）**: 96.70%
-- **境界 F1（held-out）**: 98.59%
+- **単語 F1（held-out）**: 97.20%（`TW` 導入前は 96.70%）
+- **境界 F1（held-out）**: 98.79%
+- **ファイルサイズ**: 約 2.5 MB
 
 ### japanese_pos.model
 

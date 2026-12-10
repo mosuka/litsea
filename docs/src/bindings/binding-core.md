@@ -88,7 +88,7 @@ All of them go through `build_segmenter_with` (`build_segmenter` is its `None` c
 
 | Detected kind | Result |
 |---------------|--------|
-| Two-stage model (`litsea-two-stage v1`) | POS-capable segmenter, `has_pos() == true` |
+| Two-stage model (`litsea-two-stage`) | POS-capable segmenter, `has_pos() == true` |
 | AdaBoost-format model | Segmentation-only segmenter, `has_pos() == false` |
 | Joint POS model (legacy, removed) | `ErrorKind::Model` error saying that joint POS models are no longer supported and asking you to retrain with `litsea train --pos` |
 

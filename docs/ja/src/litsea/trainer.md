@@ -158,7 +158,7 @@ async fn main() -> litsea::Result<()> {
 `TwoStageTrainer` は[二段構成モデル](../algorithm/two-stage-tagging.md)
 （issue #147）を学習します: 二値の境界分類器（stage 1）と単語単位の
 マルチクラスタガー（stage 2）を、いずれも **Averaged Perceptron** として
-学習し、候補タグ語彙表とともに単一の `litsea-two-stage v1` ファイルに
+学習し、候補タグ語彙表とともに単一の `litsea-two-stage` ファイルに
 組み立てます。学習後、stage 1 は既存の AdaBoost 形式のスカラー特徴量重みに
 畳み込まれます（品質を損なわない変換 -- 導出はこのモジュールのソース
 ドキュメントを参照）。これによりランタイムは通常の `segment()` モデルと
@@ -210,7 +210,7 @@ pub fn train(
 `Trainer::train` や `PerceptronTrainer::train` と異なり、このメソッドは `self` を
 値として受け取ります（Trainer を消費します）。両ステージを Averaged
 Perceptron として `num_epochs` エポック分学習し、stage 1 を AdaBoost の
-重みへ畳み込み、語彙表とともに 2 つのステージを `litsea-two-stage v1`
+重みへ畳み込み、語彙表とともに 2 つのステージを `litsea-two-stage`
 モデルへ組み立てて `model_path` に保存し、両ステージの in-sample
 メトリクスを返します。`running` フラグは他の Trainer と同様に、学習の
 途中停止を可能にします。

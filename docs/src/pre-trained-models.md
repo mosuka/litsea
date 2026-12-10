@@ -48,11 +48,16 @@ below) rather than plain `train`.
 |----------|-------|
 | Language | Japanese |
 | Training Corpus | UD Japanese-GSD |
-| Epochs | 50 |
-| Pruned To | top 40,000 features by \|weight\| |
-| Word F1 (held-out) | 96.70% |
-| Boundary F1 (held-out) | 98.59% |
-| File Size | ~1.1 MB |
+| Epochs | 100 |
+| Feature Templates | all 46, including `WC` and the `TW` character trigrams (issue #336) |
+| Pruned To | top 80,000 features by \|weight\| |
+| Word F1 (held-out) | 97.20% |
+| Boundary F1 (held-out) | 98.79% |
+| File Size | ~2.5 MB |
+
+Retrained with the `TW` character trigrams (issue #336): held-out Word F1
+rose from 96.70% to 97.20%. Of the settings within one standard error of
+the best dev score, 100 epochs pruned to 80,000 features is the smallest.
 
 ### korean.model
 
@@ -93,19 +98,20 @@ languages.
 |----------|-------|
 | Language | English |
 | Training Corpus | UD English-EWT (space-preserving TSV corpus) |
-| Epochs | 20 |
-| Feature Templates | tag-free (pointwise, issue #183), no WC features |
-| Pruned To | not pruned (4,794 features) |
-| Word F1 (held-out) | 98.31% |
-| Boundary F1 (held-out) | 99.18% |
-| File Size | ~125 KB |
+| Epochs | 100 |
+| Feature Templates | tag-free (pointwise, issue #183), no WC features, with the `TW` character trigrams (issue #336) |
+| Pruned To | top 10,000 features by \|weight\| |
+| Word F1 (held-out) | 98.59% |
+| Boundary F1 (held-out) | 99.30% |
+| File Size | ~266 KB |
 
 Like `korean.model`, `english.model` is trained and evaluated on text that
 preserves the original spaces (each space is its own token, excluded from
 the F1 computation); see [English](language-support/english.md) for the
 space-preserving training protocol, the multiword-token (contraction)
-handling, and the epoch sweep that picked 20 epochs and the tag-free /
-no-WC configuration. English's residual boundary ambiguity (contractions,
+handling, and the sweeps that picked the tag-free / no-WC configuration
+(issue #183) and, with `TW`, 100 epochs and 10,000 features (issue #336).
+`TW` raised held-out Word F1 from 98.31% to 98.59%. English's residual boundary ambiguity (contractions,
 hyphenated compounds, abbreviations like "U.S.") is why its held-out Word
 F1 sits below Korean's near-deterministic 99.91%, even though both share
 the same space-preserving recipe.
@@ -138,21 +144,22 @@ epochs, every pruning level from 80,000 up stayed within one standard error
 |----------|-------|
 | Language | Thai |
 | Training Corpus | UD Thai-TUD (space-preserving TSV corpus) |
-| Epochs | 20 |
-| Feature Templates | with the tag features, no WC features |
-| Pruned To | not pruned (6,206 features) |
-| Word F1 (held-out) | 83.54% |
-| Boundary F1 (held-out) | 93.60% |
-| File Size | ~178 KB |
+| Epochs | 10 |
+| Feature Templates | with the tag features and the `TW` character trigrams (issue #336), no WC features |
+| Pruned To | top 20,000 features by \|weight\| |
+| Word F1 (held-out) | 88.40% |
+| Boundary F1 (held-out) | 95.52% |
+| File Size | ~636 KB |
 
 Thai is written without spaces between most words, but its text has
 spaces between phrases and sentences (11.3% of the word boundaries in the
 TUD train split), so the model is trained and evaluated on the
 space-preserving corpus like Korean and English (issue #332). It keeps
 the tag-dependent templates: tag-free, it lost 0.86 points on the dev
-split. Its Word F1 is far below the other languages' because the
-templates read no character triples, which Thai words need; adding them
-is issue #336. See [Thai](language-support/thai.md) for the character
+split (measured before `TW`, issue #332). The `TW` character trigrams
+raised its held-out Word F1 from 83.54% to 88.40% (issue #336); it is
+still the lowest of the five languages. See
+[Thai](language-support/thai.md) for the character
 types, the dev-split choices, the UD Thai-PUD figures and a comparison
 with `Intl.Segmenter`.
 
@@ -196,7 +203,7 @@ constants -- pick them from an epoch sweep and a quality-vs-throughput
 sweep on held-out data, the same way the bundled models above were chosen
 (see the issue for the full sweep data). As a general shape: quality keeps
 improving well past a handful of epochs and eventually plateaus (or
-mildly overfits, as Japanese does past ~50 epochs) rather than needing a
+mildly overfits, as Thai does past ~30 epochs) rather than needing a
 single "correct" epoch count; pruning quality tends to degrade gracefully
 until a language-specific cliff, so sweep a few pruning levels around
 where `cargo bench` throughput starts recovering rather than guessing one
@@ -229,8 +236,8 @@ bash scripts/corpus_udtreebank.sh -p -s "$tud" thai_corpus_pos.tsv
 ```
 
 With `thai_corpus.tsv`, the procedure above (`--format tsv`, no
-`--tag-free`) at 20 epochs, not pruned, reproduces `thai.model` byte for
-byte; `thai_pos.model` is `litsea extract --pos --format tsv
+`--tag-free`) at 10 epochs, pruned to 20,000 features, reproduces
+`thai.model` byte for byte; `thai_pos.model` is `litsea extract --pos --format tsv
 --stage2-features full -l thai` on `thai_corpus_pos.tsv` followed by
 `litsea train --pos --num-epochs 20`.
 
@@ -264,13 +271,17 @@ and GSDSimp (issue #331).
 \* English's dev-split comparison (98.71% with tags vs. 98.68% tag-free, a
 0.03pt difference) is close enough that either choice is defensible; the
 bundled model ships tag-free for the same throughput reason as Korean. The
-held-out test-split figure reported for `english.model` above (98.31%) is
-measured only once, at the end of the sweep, and is not directly comparable
-to this dev-split pair.
+held-out test-split figure of the `english.model` of that time (98.31%)
+was measured only once, at the end of the sweep, and is not directly
+comparable to this dev-split pair.
 
 ‡ UD Thai-TUD dev split, 30 epochs (issue #332). The throughput change is
 `litsea segment` on the TUD train text, pinned to one core (34.6M against
 42.2M characters per second).
+
+Every row was measured with the templates of its time, before the `TW`
+character trigrams (issue #336); the comparison has not been repeated
+with them.
 
 With the inter-eojeol space signal available, Korean's tag features
 contribute nothing, so `korean.model` ships tag-free (and ~22% smaller).
@@ -333,10 +344,10 @@ note](algorithm/two-stage-tagging.md#a-methodology-note-use-enough-training-epoc
 | Training Corpus | UD Japanese-GSD (7,050 sentences) |
 | Epochs | 50 |
 | Stage-2 Feature Set | `fast` |
-| Word F1 (held-out) | 96.78% |
-| Tagged Word F1 (held-out) | 92.95% |
-| Throughput | 12.13M chars/s |
-| File Size | ~5.7 MB |
+| Word F1 (held-out) | 97.11% |
+| Tagged Word F1 (held-out) | 93.20% |
+| Throughput | 8.44M chars/s (the previous model: 9.84M in the same runs; issue #336) |
+| File Size | ~8.2 MB |
 
 ### chinese_pos.model
 
@@ -389,15 +400,15 @@ on the new corpus.
 | Training Corpus | UD English-EWT (12,544 sentences, space-preserving TSV protocol) |
 | Epochs | 50 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 98.30% |
-| Tagged Word F1 (held-out) | 90.55% |
-| Throughput | 19.58M chars/s |
-| File Size | ~3.1 MB |
+| Word F1 (held-out) | 98.59% |
+| Tagged Word F1 (held-out) | 90.82% |
+| Throughput | 13.89M chars/s (the previous model: 16.07M in the same runs; issue #336) |
+| File Size | ~3.4 MB |
 
 **English protocol note**: `english_pos.model` is trained on the
-space-preserving TSV corpus (issue #198), so its Word F1 (98.30%) is
-directly comparable to `english.model`'s 98.31% -- the two-stage stage-1
-classifier now essentially matches the dedicated segmentation model.
+space-preserving TSV corpus (issue #198), so its Word F1 (98.59%) is
+directly comparable to `english.model`'s 98.59% -- the two-stage stage-1
+classifier matches the dedicated segmentation model.
 
 This is the single largest quality change in the model catalog. Until
 \#198 the two-stage pipeline trained on an unspaced concatenation of the
@@ -424,16 +435,16 @@ what `segment --pos` actually computes.
 | Training Corpus | UD Thai-TUD (2,902 sentences, space-preserving TSV protocol) |
 | Epochs | 20 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 83.65% |
-| Tagged Word F1 (held-out) | 72.82% |
-| Throughput | 13.90M chars/s (median of three runs; issue #332) |
-| File Size | ~2.3 MB |
+| Word F1 (held-out) | 88.46% |
+| Tagged Word F1 (held-out) | 77.31% |
+| Throughput | 12.45M chars/s (the model without `TW`: 12.29M in the same runs; issue #336) |
+| File Size | ~3.1 MB |
 
 `thai_pos.model` is trained on the same space-preserving corpus as
-`thai.model` (issue #332), and its Word F1 (83.65%) matches
-`thai.model`'s 83.54% within the standard error. About 87% of the
+`thai.model` (issue #332), and its Word F1 (88.46%) matches
+`thai.model`'s 88.40% within the standard error. About 87% of the
 correctly segmented words also get the right tag, so segmentation, not
-tagging, is what holds the tagged score down (see [Thai](language-support/thai.md#current-limit)).
+tagging, is what holds the tagged score down (see [Thai](language-support/thai.md#character-trigrams)).
 
 #### Usage
 

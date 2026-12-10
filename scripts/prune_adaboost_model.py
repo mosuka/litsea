@@ -6,7 +6,10 @@ feature name for determinism) and recomputes nothing else -- the bias line
 is copied through unchanged, which keeps the bias the model applies at
 inference (the loader rebuilds the bias bucket from the bias line and the
 weights it reads). The input must have exactly one bias line, the line
-without a tab, as the model loader requires.
+without a tab, as the model loader requires. A version line
+("litsea-segmentation v<N>", issue #336) on the first line is copied through
+as the first line: it declares the version the model's features need, and a
+model pruned from it needs at most that.
 
 Useful after upgrading a model to more features than the original (e.g.
 the binary-perceptron-collapsed models from
@@ -28,10 +31,13 @@ def main():
 
     rows = []
     biases = []
+    version_line = None
     with open(src, encoding="utf-8") as f:
-        for line in f:
+        for i, line in enumerate(f):
             line = line.rstrip("\n")
-            if "\t" in line:
+            if i == 0 and line.startswith("litsea-segmentation ") and "\t" not in line:
+                version_line = line
+            elif "\t" in line:
                 feat, w = line.split("\t")
                 rows.append((feat, float(w)))
             elif line:
@@ -43,6 +49,8 @@ def main():
     rows.sort(key=lambda r: (-abs(r[1]), r[0]))
 
     with open(dst, "w", encoding="utf-8") as out:
+        if version_line is not None:
+            out.write(f"{version_line}\n")
         for feat, w in sorted(rows[:n]):
             out.write(f"{feat}\t{w}\n")
         out.write(f"{biases[0]}\n")

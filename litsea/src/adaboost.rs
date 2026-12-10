@@ -13,6 +13,16 @@
 //! collapsed stage-1 boundary classifier (`crate::trainer::TwoStageTrainer`)
 //! are both trained as a 2-class Averaged Perceptron and losslessly
 //! converted to this format, never touching this file's `train` method.
+//!
+//! A model file may start with a version line, `litsea-segmentation v<N>`
+//! (issue #336). A file without one is version 1, the format every engine
+//! up to 0.16.0 reads. Those engines parse no line they do not know and drop
+//! feature strings they cannot parse without an error, so a model with
+//! features of templates added later (the `TW*` character trigrams, version
+//! 2) declares the version it needs: older engines then refuse the file
+//! ("Invalid bias at line 1") instead of scoring it without those features.
+//! The writer adds the line only when a feature needs it, so every other
+//! model stays readable by older engines.
 
 use std::collections::{BTreeMap, HashSet};
 use std::fs::File;
@@ -35,6 +45,22 @@ use rustc_hash::FxHashMap;
 
 use crate::error::{LitseaError, Result};
 use crate::metrics::BinaryMetrics;
+use crate::packed_model::{MAX_FORMAT_VERSION, feature_format_version};
+
+/// Name that starts the optional version line of a model file:
+/// `litsea-segmentation v<N>` (see the module docs).
+pub(crate) const VERSION_LINE_NAME: &str = "litsea-segmentation";
+
+/// Parses a version line, `litsea-segmentation v<N>` with `N >= 1`.
+/// Returns `None` for any other line.
+fn parse_version_line(line: &str) -> Option<u32> {
+    let version = line.strip_prefix(VERSION_LINE_NAME)?.strip_prefix(" v")?;
+    // Digits only: `u32::from_str` would also take a leading `+`.
+    if version.is_empty() || !version.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    version.parse::<u32>().ok().filter(|&v| v >= 1)
+}
 
 type Label = i8;
 
@@ -541,6 +567,10 @@ impl AdaBoost {
     /// The last line contains the bias term, which is calculated as the negative sum of the model weights divided by 2.
     /// The bias bucket (the empty-string feature `""`) is identified by name
     /// and folded into the bias line instead of being written as a feature.
+    /// A model with a feature that needs a format version above 1 (a `TW*`
+    /// character trigram) starts with the version line
+    /// `litsea-segmentation v<N>` (see the module docs); other models do
+    /// not, and stay readable by litsea 0.16.0 and earlier.
     pub fn save_model(&self, filename: &Path) -> Result<()> {
         // Buffered output: one syscall per line would scale with model size.
         let mut file = std::io::BufWriter::new(File::create(filename)?);
@@ -566,6 +596,10 @@ impl AdaBoost {
         // A model without any real (non-bias) feature has nothing to save.
         if !self.features.iter().any(|f| !f.is_empty()) {
             return Err(LitseaError::InvalidInput("Cannot save an empty model".to_string()));
+        }
+        let version = self.required_format_version();
+        if version > 1 {
+            writeln!(writer, "{} v{}", VERSION_LINE_NAME, version)?;
         }
         let mut bias = match self.feature_index.get("") {
             Some(&idx) => -self.model[idx],
@@ -633,12 +667,17 @@ impl AdaBoost {
     ///
     /// # Errors
     /// Returns `LitseaError::InvalidData` if the content cannot be parsed or
-    /// violates the model format: the file must consist of unique
-    /// tab-separated weight lines followed by exactly one bias line (a
-    /// single number) as its last line, and every value must be finite. An
-    /// empty file, a file without a bias line (e.g. a truncated download), a
-    /// file with more than one bias line, or a file with a weight line after
-    /// the bias line is rejected. The learner is not modified on error.
+    /// violates the model format: the file must consist of an optional
+    /// version line (`litsea-segmentation v<N>`, first line only), unique
+    /// tab-separated weight lines, and exactly one bias line (a single
+    /// number) as its last line, and every value must be finite. An empty
+    /// file, a file without a bias line (e.g. a truncated download), a file
+    /// with more than one bias line, a file with a weight line after the
+    /// bias line, a version line that is malformed, not the first line, or
+    /// newer than this engine reads, and a feature that needs a newer format
+    /// version than the file declares (such as a `TW*` feature in a file
+    /// without a version line) are rejected. The learner is not modified on
+    /// error.
     ///
     /// `save_model` always writes the bias line last, and the loader
     /// requires it there: the bias-bucket weight is reconstructed from the
@@ -649,6 +688,8 @@ impl AdaBoost {
         let mut weight_sum = 0.0;
         let mut bias_seen = false;
         let mut any_line = false;
+        // A file without a version line is version 1.
+        let mut declared_version = 1;
 
         for (line_num, line) in reader.lines().enumerate() {
             let line = line?;
@@ -659,6 +700,31 @@ impl AdaBoost {
                 )));
             }
             any_line = true;
+            if line.starts_with(VERSION_LINE_NAME) && !line.contains('\t') {
+                if line_num != 0 {
+                    return Err(LitseaError::InvalidData(format!(
+                        "Version line at line {}; it must be the first line",
+                        line_num + 1
+                    )));
+                }
+                match parse_version_line(&line) {
+                    Some(v) if v <= MAX_FORMAT_VERSION => declared_version = v,
+                    Some(v) => {
+                        return Err(LitseaError::InvalidData(format!(
+                            "Unsupported segmentation model version v{} at line 1: this \
+                             litsea reads up to v{}; upgrade litsea to read this model",
+                            v, MAX_FORMAT_VERSION
+                        )));
+                    }
+                    None => {
+                        return Err(LitseaError::InvalidData(format!(
+                            "Malformed version line at line 1: '{}' (expected '{} v<N>')",
+                            line, VERSION_LINE_NAME
+                        )));
+                    }
+                }
+                continue;
+            }
             // Model lines are tab-separated ("feature\tweight", written by
             // save_model); feature names may embed any non-tab character.
             let mut parts = line.split('\t');
@@ -687,6 +753,19 @@ impl AdaBoost {
                         "Non-finite weight at line {}: {}",
                         line_num + 1,
                         v
+                    )));
+                }
+                let needed = feature_format_version(h);
+                if needed > declared_version {
+                    return Err(LitseaError::InvalidData(format!(
+                        "Feature '{}' at line {} needs segmentation model format v{}, but the \
+                         file declares v{}; its first line must be '{} v{}'",
+                        h,
+                        line_num + 1,
+                        needed,
+                        declared_version,
+                        VERSION_LINE_NAME,
+                        needed
                     )));
                 }
                 if m.insert(h.to_string(), value).is_some() {
@@ -834,6 +913,20 @@ impl AdaBoost {
     #[cfg(test)]
     pub(crate) fn weight(&self, attr: &str) -> f64 {
         self.feature_index.get(attr).map_or(0.0, |&idx| self.model[idx])
+    }
+
+    /// Returns the model-format version this model needs: the highest
+    /// [`feature_format_version`] over the features
+    /// [`save_model_to_writer`](Self::save_model_to_writer) writes (named
+    /// features with a non-zero weight), or 1 if none needs more.
+    pub(crate) fn required_format_version(&self) -> u32 {
+        self.features
+            .iter()
+            .zip(&self.model)
+            .filter(|(h, w)| !h.is_empty() && **w != 0.0)
+            .map(|(h, _)| feature_format_version(h))
+            .max()
+            .unwrap_or(1)
     }
 
     /// Iterates over `(feature name, weight)` pairs, excluding the bias
@@ -1315,6 +1408,92 @@ mod tests {
         let temp = NamedTempFile::new().unwrap();
         let result = learner.save_model(temp.path());
         assert!(matches!(result, Err(LitseaError::InvalidInput(_))));
+    }
+
+    /// Loads `text` into a fresh learner and returns what the writer emits.
+    fn save_text(text: &str) -> String {
+        let mut learner = AdaBoost::new(0.01, 10);
+        learner.load_model_from_reader(text.as_bytes()).unwrap();
+        let mut out = Vec::new();
+        learner.save_model_to_writer(&mut out).unwrap();
+        String::from_utf8(out).unwrap()
+    }
+
+    #[test]
+    fn test_save_writes_version_line_only_when_a_feature_needs_it() {
+        // #336: a model with a TW* (character trigram) weight starts with
+        // the version line, so litsea 0.16.0 and earlier refuse it; save ->
+        // load -> save keeps the line and is byte-identical.
+        let tw = save_text("litsea-segmentation v2\nUW1:a\t0.5\nTW1:abc\t0.25\n0.1\n");
+        assert_eq!(tw.lines().next(), Some("litsea-segmentation v2"), "{tw}");
+        assert_eq!(save_text(&tw), tw);
+
+        // Without a TW weight the output has no version line: a weight line
+        // per feature, then the bias line, as before #336.
+        let plain = save_text("UW1:a\t0.5\nWC1:aI\t-0.25\n0.1\n");
+        assert!(!plain.contains(VERSION_LINE_NAME), "{plain}");
+        assert_eq!(plain.lines().count(), 3, "{plain}");
+
+        // A TW feature with a zero weight is not written, so it needs no
+        // version line either.
+        let zero = save_text("litsea-segmentation v2\nTW1:abc\t0\nUW1:a\t0.5\n0.1\n");
+        assert!(!zero.contains(VERSION_LINE_NAME) && !zero.contains("TW1"), "{zero}");
+    }
+
+    #[test]
+    fn test_load_accepts_version_lines() {
+        // An explicit v1 line is accepted like no line at all.
+        let mut learner = AdaBoost::new(0.01, 10);
+        learner
+            .load_model_from_reader("litsea-segmentation v1\nUW1:a\t0.5\n0\n".as_bytes())
+            .unwrap();
+        assert!(learner.feature_index.contains_key("UW1:a"));
+        assert!(!learner.feature_index.contains_key(VERSION_LINE_NAME));
+
+        // A v2 model with TW features, merged into a learner that already
+        // has features, keeps both.
+        learner
+            .load_model_from_reader("litsea-segmentation v2\nTW1:abc\t0.25\n0\n".as_bytes())
+            .unwrap();
+        assert!(learner.feature_index.contains_key("UW1:a"));
+        assert!(learner.feature_index.contains_key("TW1:abc"));
+        assert_eq!(learner.required_format_version(), 2);
+    }
+
+    #[test]
+    fn test_load_rejects_bad_version_lines() {
+        // Each case is refused with a message naming the problem, and the
+        // learner keeps its previous model.
+        let mut learner = AdaBoost::new(0.01, 10);
+        learner.load_model_from_reader("feat0\t0.25\n0.5\n".as_bytes()).unwrap();
+        let (features, model, bias) =
+            (learner.features.clone(), learner.model.clone(), learner.bias());
+
+        let future = format!("litsea-segmentation v{}\nUW1:a\t0.5\n0\n", MAX_FORMAT_VERSION + 1);
+        let cases = [
+            (future.as_str(), "Unsupported segmentation model version"),
+            ("litsea-segmentation v0\nUW1:a\t0.5\n0\n", "Malformed version line"),
+            ("litsea-segmentation v\nUW1:a\t0.5\n0\n", "Malformed version line"),
+            ("litsea-segmentation v+2\nUW1:a\t0.5\n0\n", "Malformed version line"),
+            ("litsea-segmentation 2\nUW1:a\t0.5\n0\n", "Malformed version line"),
+            ("litsea-segmentation v2 \nUW1:a\t0.5\n0\n", "Malformed version line"),
+            ("UW1:a\t0.5\nlitsea-segmentation v2\n0\n", "must be the first line"),
+            // A TW feature in a file without a version line (an older
+            // writer, or a tool that forgot the line).
+            ("UW1:a\t0.5\nTW1:abc\t0.25\n0\n", "needs segmentation model format v2"),
+            ("litsea-segmentation v1\nTW4:abc\t0.25\n0\n", "the file declares v1"),
+        ];
+        for (content, expected) in cases {
+            match learner.load_model_from_reader(content.as_bytes()) {
+                Err(LitseaError::InvalidData(msg)) => {
+                    assert!(msg.contains(expected), "{content:?}: {msg}")
+                }
+                other => panic!("expected InvalidData for {content:?}, got {other:?}"),
+            }
+            assert_eq!(learner.features, features);
+            assert_eq!(learner.model, model);
+            assert_eq!(learner.bias(), bias);
+        }
     }
 
     /// Helper: a single-attribute instance set.

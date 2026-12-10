@@ -1,6 +1,6 @@
 # Two-Stage Model
 
-The `two_stage` module defines the `litsea-two-stage v1` model container
+The `two_stage` module defines the `litsea-two-stage` model container
 (`TwoStageLearner`), the stage-2 feature-set selector (`TwoStageFeatureSet`),
 and the model-kind detector (`ModelKind`). See
 [Two-Stage Tagging](../algorithm/two-stage-tagging.md) for the
@@ -150,8 +150,9 @@ pub enum ModelKind {
 
 `ModelKind::detect(content: &str) -> ModelKind` inspects a model file's
 first line to identify its format — a dispatch heuristic, not full
-validation. `AdaBoost` is the plain segmentation format (also the format of
-a collapsed two-stage stage 1); `AveragedPerceptron` is a standalone
+validation. `AdaBoost` is the plain segmentation format, with or without its
+`litsea-segmentation v<N>` version line (also the format of a collapsed
+two-stage stage 1); `AveragedPerceptron` is a standalone
 perceptron file (the output of `train --perceptron` and the payload format
 of the `[stage2]` section — this was the removed joint POS model format,
 and is not loadable as a POS model); `TwoStage` is the `litsea-two-stage`

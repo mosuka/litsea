@@ -88,7 +88,7 @@ assert_eq!(
 
 | 判定された種別 | 結果 |
 |--------------|------|
-| 二段構成モデル（`litsea-two-stage v1`） | POS 対応セグメンタ、`has_pos() == true` |
+| 二段構成モデル（`litsea-two-stage`） | POS 対応セグメンタ、`has_pos() == true` |
 | AdaBoost 形式モデル | 分割専用セグメンタ、`has_pos() == false` |
 | joint POS モデル（旧形式、削除済み） | joint POS モデルはサポートされなくなったことを伝え、`litsea train --pos` で学習し直すよう求める `ErrorKind::Model` エラー |
 

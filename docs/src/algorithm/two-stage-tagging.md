@@ -2,8 +2,8 @@
 
 Litsea's `segment_with_pos()` is backed by the **two-stage** model
 (`--pos`, `Segmenter::with_two_stage_learner`, issue #147). The model
-file's `litsea-two-stage v1` header identifies the format (see [Model File
-Format](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage-v1)),
+file's `litsea-two-stage v<N>` header identifies the format (see [Model File
+Format](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage)),
 and the method returns `Result<Vec<(String, Upos)>>` word/tag pairs (it
 fails with `LitseaError::PosLearnerNotSet` when the segmenter was not built
 with a two-stage model).
@@ -18,7 +18,7 @@ Two-stage tagging never scores POS classes at the character level:
 2. **Stage 2** tags each *word* stage 1 produces, using a candidate-tag
    lexicon built from the training corpus plus a word-level classifier
    (see [Model File
-   Format](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage-v1)):
+   Format](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage)):
    - A surface with a single observed tag, or one that covers at least the
      `dominance` fraction of its training occurrences, is tagged with **no
      classifier call at all**.
@@ -60,29 +60,33 @@ reach.
 Held-out figures are from `litsea evaluate --pos` on the UD GSD/GSDSimp/EWT/TUD test
 splits (see [Pre-trained Models](../pre-trained-models.md)). Throughput is
 `cargo bench -- external_corpus` on this project's development machine
-(AMD Ryzen AI Max+ 395, pinned to one core; re-measured in issue #318, and
-for Chinese in issue #331; Thai measured in issue #332;
+(AMD Ryzen AI Max+ 395, pinned to one core; re-measured in issue #318,
+for Chinese in issue #331, and for Japanese, English and Thai in issue #336;
 not dedicated, idle hardware); run-to-run spread is noticeable -- see
 [Benchmarking](../advanced/benchmarking.md) for the methodology and its
 limits.
 
 | Language | Word F1 | Tagged F1 | Throughput |
 |----------|---------|-----------|------------|
-| Japanese | 96.78% | 92.95% | 12.13M chars/s |
+| Japanese | 97.11% | 93.20% | 8.44M chars/s‡ |
 | Chinese (GSD / GSDSimp) | 90.70% / 90.79% | 81.99% / 82.04% | 8.72M chars/s\* |
 | Korean | 99.88% | 93.95% | 11.27M chars/s |
-| English | 98.30% | 90.55% | 19.58M chars/s |
-| Thai | 83.65% | 72.82% | 13.90M chars/s‡ |
+| English | 98.59% | 90.82% | 13.89M chars/s‡ |
+| Thai | 88.46% | 77.31% | 12.45M chars/s‡ |
 
 \* Measured for issue #331 at a 1-minute load average of 2.8 to 6.6,
 alternating with the previous `chinese_pos.model` (trained on UD
 Chinese-GSD alone), which gave 8.99M chars/s in the same runs (9.94M in
 issue #318): the retrained model runs at about 0.97 times its throughput.
 
-‡ Measured for issue #332 at a 1-minute load average of 2.6 to 4.6: the
-median of three runs, which gave 13.80M to 13.99M chars/s. `korean-two-stage`,
-run in the same rounds as a reference, gave 6.85M to 10.50M chars/s against
-11.27M in issue #318, so compare the Thai row with the others with care.
+‡ Measured for issue #336 at a 1-minute load average of 4.8 to 7.5,
+alternating each benchmark with the models trained without the `TW`
+character trigrams: the median of four runs each. Those models gave 9.84M
+(Japanese), 16.07M (English) and 12.29M (Thai) chars/s in the same runs,
+so the retrained models ran at 0.86, 0.86 and 1.01 times their
+throughput; single pairs of runs ranged from 0.59 to 1.32 times, so read
+the ratios as rough. The machine was busier than in issue #318, so
+compare these rows with the others with care.
 
 Two observations worth keeping in mind:
 
@@ -118,7 +122,9 @@ level:
 (The "before" column is the real-world/spaced measurement from issue #196,
 not the unspaced-protocol figure, so it is an apples-to-apples comparison
 of what a user actually got.) Korean now sits 0.03pt from `korean.model`'s
-99.91% and English 0.01pt from `english.model`'s 98.31%.
+99.91%. English sat 0.01pt from the `english.model` of that time (98.31%);
+since both were retrained with the `TW` character trigrams (issue #336),
+they score the same, 98.59%.
 
 The unspaced corpus caused **two** distinct train/inference mismatches,
 and both are now fixed:
@@ -169,9 +175,13 @@ columns come from.
 dev splits of UD Chinese-GSD and Chinese-GSDSimp, for models trained on
 both, as `chinese_pos.model` is since issue #331. The Thai column is from
 the UD Thai-TUD dev split at 20 epochs, the epoch count of
-`thai_pos.model`, issue #332.)
+`thai_pos.model`, issue #332. All columns were measured before the `TW`
+character trigrams; issue #336 retrained the Japanese, English and Thai
+models with `TW` in stage 1, keeping each model's feature set and epochs
+without sweeping them again.)
 
-For Japanese, `fast` alone reaches 92.95% tagged F1, so the bundled
+For Japanese, `fast` alone reached 92.95% held-out tagged F1 (93.20%
+since stage 1 gained `TW`, issue #336), so the bundled
 `japanese_pos.model` uses it. For Chinese, `balanced` gives most of
 `full`'s gain over `fast` (81.51% vs. 82.06% on GSD, 81.42% vs. 81.96% on
 GSDSimp) at about twice `full`'s throughput (`litsea segment --pos` pinned

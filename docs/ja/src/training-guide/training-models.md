@@ -112,7 +112,7 @@ Result Metrics (Perceptron):
 品詞推定には、`--pos` フラグを使用します。
 [二段構成モデル](../algorithm/two-stage-tagging.md)（issue #147）を学習します:
 二値の境界分類器（stage 1）と単語単位のタガー（stage 2）を、候補タグ語彙表と
-ともに単一の `litsea-two-stage v1` ファイルに組み立てます。アーキテクチャと
+ともに単一の `litsea-two-stage` ファイルに組み立てます。アーキテクチャと
 実測の品質・速度の数値については
 [二段構成タグ付け](../algorithm/two-stage-tagging.md)を参照してください。
 

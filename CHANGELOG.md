@@ -16,17 +16,32 @@
 - Thai (#332): `Language::Thai` (`thai`, `th`) in the library, the CLI and
   the five bindings (`Language.THAI` in Python), with nine character types
   (consonants, leading vowels, following vowels, combining marks and
-  whitespace, plus the shared ones) and the 38 templates without `WC`.
-  `models/thai.model` (178 KB) and `models/thai_pos.model` (2.3 MB) are
-  trained on the space-preserving corpus of the UD Thai-TUD r2.18 train
-  split; on its test split, held-out word F1 is 83.54% and 83.65%, and
-  tagged word F1 72.82%. `scripts/download_udtreebank.sh -l th` clones
-  UD Thai-TUD, `resources/eval` holds its test split as
-  `thai_tud_test.tsv` and `thai_tud_test_pos_spaced.tsv`, and
+  whitespace, plus the shared ones) and the 38 base templates plus the
+  `TW` character trigrams of #336, without `WC`. `models/thai.model`
+  (636 KB) and `models/thai_pos.model` (3.1 MB) are trained on the
+  space-preserving corpus of the UD Thai-TUD r2.18 train split; on its
+  test split, held-out word F1 is 88.40% and 88.46%, and tagged word F1
+  77.31% (83.54%, 83.65% and 72.82% without the trigrams).
+  `scripts/download_udtreebank.sh -l th` clones UD Thai-TUD,
+  `resources/eval` holds its test split as `thai_tud_test.tsv` and
+  `thai_tud_test_pos_spaced.tsv`, and
   `resources/phraratchaphongsawadan.txt` (a public-domain chronicle from
-  th.wikisource) feeds the `thai` and `thai-two-stage` benches. The
-  feature templates read no character triples, which limits Thai to
-  about this level; #336 adds them.
+  th.wikisource) feeds the `thai` and `thai-two-stage` benches.
+- Character trigram feature templates `TW1`–`TW4` for the boundary
+  classifier (#336). Each reads three consecutive characters, in the
+  windows of `TC1`–`TC4`. Japanese, English and Thai use them: on the
+  UD r2.18 dev splits they raised the best word F1 by more than one
+  standard error (Thai by 4.76 points, Japanese by 0.26 and English by
+  0.18). Chinese and Korean, which did not gain, do not use them. A
+  segmentation model with `TW` features starts with the line
+  `litsea-segmentation v2`, and a two-stage model whose stage 1 has them
+  with the magic line `litsea-two-stage v2`; models without them are
+  written as before. litsea 0.16.0 and earlier refuse such a model
+  (`Invalid bias at line 1`, or `unsupported two-stage model version`)
+  instead of loading it without its trigrams, and the loader refuses a
+  `TW` line in a file that does not declare version 2.
+  `scripts/collapse_binary_perceptron.py` writes the version line and
+  `scripts/prune_adaboost_model.py` keeps it.
 
 ### Changed
 
@@ -44,6 +59,29 @@
   `cargo bench -- external_corpus` on one core of the development
   machine, alternating with the previous models, `chinese.model` ran at
   0.98 times and `chinese_pos.model` at 0.97 times their throughput.
+- `japanese.model`, `english.model`, `japanese_pos.model` and
+  `english_pos.model` are retrained with the `TW` templates (#336), and
+  need a litsea newer than 0.16.0. On the test splits, word F1 of
+  `japanese.model` rose from 96.70% to 97.20% and of `english.model` from
+  98.31% to 98.59%; word and tagged word F1 of `japanese_pos.model` from
+  96.78% and 92.95% to 97.11% and 93.20%, and of `english_pos.model` from
+  98.30% and 90.55% to 98.59% and 90.82%. `japanese.model` is trained for
+  100 epochs instead of 50 and pruned to 80,000 features instead of
+  40,000, and `english.model` for 100 epochs instead of 20 and pruned to
+  10,000 features. The files grew: `japanese.model` from 1.1 MB to
+  2.5 MB, `english.model` from 125 KB to 266 KB, `japanese_pos.model`
+  from 5.7 MB to 8.2 MB and `english_pos.model` from 3.1 MB to 3.4 MB.
+  In `cargo bench -- external_corpus` on one core of the development
+  machine, alternating with the previous models (medians of four runs
+  each), `japanese.model` ran at 0.81 times, `english.model` at 0.87
+  times, and `japanese_pos.model` and `english_pos.model` at 0.86 times
+  their throughput; single pairs of runs ranged from 0.60 to 1.32 times.
+- Loading a model takes fewer instructions (#336): the loader finds the
+  template of a feature line by the prefix before its first `:` instead
+  of trying every template. Counted with `perf stat` on the bundled
+  models as they were before this change, loading a segmentation model
+  takes 10.6% to 14.0% fewer instructions and a two-stage model 0.4%
+  to 6.2% fewer.
 
 - Segmentation and POS tagging are faster, with the same output (#318).
   On one core of the development machine, over the benchmark corpora,

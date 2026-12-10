@@ -27,7 +27,7 @@ flowchart TD
     A["Read corpus line by line"] --> B["Split line into words"]
     B --> C["Build chars, types, and tags arrays"]
     C --> D["For each character position"]
-    D --> E["Extract 38-42 features<br/>(22-26 with --tag-free)"]
+    D --> E["Extract 38-46 features<br/>(22-30 with --tag-free)"]
     E --> F["Write label + features to file"]
 ```
 
@@ -75,7 +75,7 @@ litsea extract --format tsv -l thai ./th_corpus.tsv ./th_features.txt
 
 `--tag-free` は、16 個のタグ依存の特徴量テンプレート
 （`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`。直前の境界判定を参照する）を除外します。
-そのため各行の特徴量は 16 個少なくなり（38-42 個ではなく 22-26 個）、学習した
+そのため各行の特徴量は 16 個少なくなり（38-46 個ではなく 22-30 個）、学習した
 モデルは *pointwise* になります: `segment()` は逐次スコアリングパスを
 スキップします。`--format tsv` とは併用でき（同梱の `korean.model` と
 `english.model` はこの方法で学習しています）、`--pos` とは併用できません
@@ -132,4 +132,4 @@ litsea extract --pos --stage2-features balanced -l chinese ./pos_corpus.txt ./po
 
 ## ファイルサイズの目安
 
-特徴量ファイルは、各文字位置が38-42個（`--tag-free` では22-26個）の特徴量文字列を生成するため、コーパスよりも大幅に大きくなります。1 MB のコーパスに対して、特徴量ファイルはおよそ 50-100 MB になることが見込まれます。
+特徴量ファイルは、各文字位置が38-46個（`--tag-free` では22-30個）の特徴量文字列を生成するため、コーパスよりも大幅に大きくなります。1 MB のコーパスに対して、特徴量ファイルはおよそ 50-100 MB になることが見込まれます。

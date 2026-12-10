@@ -27,12 +27,14 @@ Patterns are evaluated in order. Notably:
 ### japanese.model
 
 - **Training corpus**: UD Japanese-GSD
-- **Training options**: 50 epochs of Averaged Perceptron training, collapsed
-  to AdaBoost scalar weights, then pruned to the top 40,000 features by
-  `|weight|` -- see [Training
+- **Training options**: all 46 templates, including the `TW` character
+  trigrams (issue #336), 100 epochs of Averaged Perceptron training,
+  collapsed to AdaBoost scalar weights, then pruned to the top 80,000
+  features by `|weight|` -- see [Training
   Procedure](../pre-trained-models.md#training-procedure) for the full recipe
-- **Word F1 (held-out)**: 96.70%
-- **Boundary F1 (held-out)**: 98.59%
+- **Word F1 (held-out)**: 97.20% (96.70% before `TW`)
+- **Boundary F1 (held-out)**: 98.79%
+- **File size**: ~2.5 MB
 
 ### japanese_pos.model
 

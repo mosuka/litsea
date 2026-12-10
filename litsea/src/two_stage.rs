@@ -1,4 +1,4 @@
-//! Two-stage model container and file format (`litsea-two-stage v1`).
+//! Two-stage model container and file format (`litsea-two-stage v<N>`).
 //!
 //! A two-stage model performs word segmentation with a binary boundary
 //! classifier (stage 1, an [`AdaBoost`]-format scalar-weight model) and then
@@ -11,21 +11,30 @@
 //!
 //! # File format
 //!
-//! A plain-text file with a fixed magic first line and marker-delimited
-//! sections in a fixed order:
+//! A plain-text file with a magic first line and marker-delimited sections
+//! in a fixed order:
 //!
 //! ```text
-//! litsea-two-stage v1
+//! litsea-two-stage v<N>
 //! [params]                    <- optional
 //! dominance\t0.99
 //! [stage1]
-//! <AdaBoost model format: "feature\tweight" lines + one bias line>
+//! <AdaBoost model format: optional "litsea-segmentation v<N>" line,
+//!  "feature\tweight" lines + one bias line>
 //! [lexicon]
 //! <surface>\t<TAG>:<count>[,<TAG>:<count>...]
 //! [stage2]
 //! <averaged-perceptron model format: class count, class names, weights>
 //! ```
 //!
+//! - The magic line's `<N>` is the model format version the `[stage1]`
+//!   section needs (issue #336): 2 when stage 1 has `TW*` (character
+//!   trigram) features, else 1. It equals the version line the section
+//!   carries, which [`AdaBoost`] writes only for versions above 1. Readers
+//!   accept versions up to the newest this litsea knows and reject a
+//!   `[stage1]` section that needs a newer version than the magic line
+//!   declares. litsea 0.16.0 and earlier read only `v1`, so they refuse a
+//!   `v2` file as an unsupported version instead of dropping its trigrams.
 //! - The `[stage1]` and `[stage2]` sections embed the existing model
 //!   formats verbatim and are parsed by the existing loaders.
 //! - Lexicon lines map a word surface to the UPOS tags observed for it in
@@ -40,15 +49,16 @@
 //!   section is absent.
 //!
 //! Section markers cannot collide with content lines: every weight and
-//! lexicon line contains a tab, and the only single-token content lines are
-//! the AdaBoost bias (numeric), the perceptron class count (numeric), and
-//! the perceptron class names (validated to be UPOS tags).
+//! lexicon line contains a tab, and the only content lines without one are
+//! the AdaBoost version line (`litsea-segmentation v<N>`), the AdaBoost
+//! bias (numeric), the perceptron class count (numeric), and the perceptron
+//! class names (validated to be UPOS tags).
 //!
 //! The first line of the existing AdaBoost and averaged-perceptron formats
-//! can never equal the magic line (it is neither a valid weight/bias line
-//! nor a class count), so the format is purely additive: old files keep
-//! loading with their loaders, and those loaders reject two-stage files
-//! with `InvalidData`.
+//! can never equal the magic line (it is an AdaBoost version line, a
+//! weight/bias line, or a class count), so the format is purely additive:
+//! old files keep loading with their loaders, and those loaders reject
+//! two-stage files with `InvalidData`.
 
 use std::fmt;
 use std::fs::File;
@@ -61,15 +71,33 @@ use std::str::FromStr;
 
 use rustc_hash::FxHashMap;
 
-use crate::adaboost::AdaBoost;
+use crate::adaboost::{AdaBoost, VERSION_LINE_NAME};
 use crate::error::{LitseaError, Result};
+use crate::packed_model::MAX_FORMAT_VERSION;
 use crate::perceptron::AveragedPerceptron;
 use crate::upos::Upos;
 
-/// Magic first line of the two-stage model format (version 1).
+/// Magic first line of a version-1 two-stage model, the version every
+/// engine up to 0.16.0 reads.
+#[cfg(test)]
 const MAGIC: &str = "litsea-two-stage v1";
-/// Prefix shared by all (current and future) two-stage magic lines.
+/// Prefix shared by all (current and future) two-stage magic lines, which
+/// are `litsea-two-stage v<N>`. The version is the one the `[stage1]`
+/// section needs ([`AdaBoost`]'s format version, issue #336): a model whose
+/// stage 1 has `TW*` features is version 2, which older engines refuse as
+/// an unsupported version.
 const MAGIC_PREFIX: &str = "litsea-two-stage ";
+
+/// Parses a magic line's version, `litsea-two-stage v<N>` with `N >= 1`.
+/// Returns `None` for any other line.
+fn parse_magic(line: &str) -> Option<u32> {
+    let version = line.strip_prefix(MAGIC_PREFIX)?.strip_prefix('v')?;
+    // Digits only: `u32::from_str` would also take a leading `+`.
+    if version.is_empty() || !version.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    version.parse::<u32>().ok().filter(|&v| v >= 1)
+}
 /// Marker line opening the optional parameter section.
 const SECTION_PARAMS: &str = "[params]";
 /// Marker line opening the embedded stage-1 (AdaBoost) section.
@@ -116,8 +144,9 @@ impl ModelKind {
     /// Detects the model kind from file content by inspecting the first
     /// line: a `litsea-two-stage` magic line means [`ModelKind::TwoStage`],
     /// a bare integer (the class-count header) means
-    /// [`ModelKind::AveragedPerceptron`], and anything else is assumed to
-    /// be [`ModelKind::AdaBoost`].
+    /// [`ModelKind::AveragedPerceptron`], and anything else (including the
+    /// `litsea-segmentation` version line) is assumed to be
+    /// [`ModelKind::AdaBoost`].
     ///
     /// Detection is a dispatch heuristic, not a validation: the matching
     /// loader still fully validates the content and reports malformed files
@@ -133,6 +162,8 @@ impl ModelKind {
         let first = content.lines().next().unwrap_or("");
         if first.starts_with(MAGIC_PREFIX) {
             ModelKind::TwoStage
+        } else if first.starts_with(VERSION_LINE_NAME) {
+            ModelKind::AdaBoost
         } else if first.trim().parse::<usize>().is_ok() {
             ModelKind::AveragedPerceptron
         } else {
@@ -407,7 +438,7 @@ impl TwoStageLearner {
             return Err(LitseaError::InvalidInput("Cannot save an empty model".to_string()));
         }
 
-        writeln!(writer, "{}", MAGIC)?;
+        writeln!(writer, "{}v{}", MAGIC_PREFIX, self.stage1.required_format_version())?;
         writeln!(writer, "{}", SECTION_PARAMS)?;
         writeln!(writer, "dominance\t{}", self.dominance)?;
         writeln!(writer, "{}", SECTION_STAGE1)?;
@@ -483,11 +514,11 @@ impl TwoStageLearner {
         let first = lines
             .next()
             .ok_or_else(|| LitseaError::InvalidData("Empty model file".to_string()))??;
-        if first != MAGIC {
+        let Some(version) = parse_magic(&first).filter(|&v| v <= MAX_FORMAT_VERSION) else {
             if first.starts_with(MAGIC_PREFIX) {
                 return Err(LitseaError::InvalidData(format!(
-                    "unsupported two-stage model version: '{}'",
-                    first
+                    "unsupported two-stage model version: '{}' (this litsea reads up to v{})",
+                    first, MAX_FORMAT_VERSION
                 )));
             }
             // A bare-integer first line is the class-count header of a
@@ -501,10 +532,10 @@ impl TwoStageLearner {
                 ));
             }
             return Err(LitseaError::InvalidData(format!(
-                "missing '{}' magic line (found '{}')",
-                MAGIC, first
+                "missing '{}v<N>' magic line (found '{}')",
+                MAGIC_PREFIX, first
             )));
-        }
+        };
 
         let mut section = Section::Start;
         let mut params_lines: Vec<String> = Vec::new();
@@ -552,6 +583,16 @@ impl TwoStageLearner {
         stage1
             .load_model_from_reader(stage1_lines.join("\n").as_bytes())
             .map_err(|e| in_section(SECTION_STAGE1, e))?;
+        // The magic declares what an engine needs to read the whole file;
+        // a stage 1 that needs more would be misread by an engine that
+        // trusts the magic.
+        let stage1_version = stage1.required_format_version();
+        if stage1_version > version {
+            return Err(LitseaError::InvalidData(format!(
+                "{} section needs model format v{}, but the magic line declares v{}",
+                SECTION_STAGE1, stage1_version, version
+            )));
+        }
         let lexicon = parse_lexicon(&lexicon_lines)?;
         let mut stage2 = AveragedPerceptron::new();
         stage2
@@ -740,7 +781,7 @@ pub struct ParseTwoStageFeatureSetError {
 ///
 /// Caveat: this table reflects the original #167 prototype sweep (10
 /// training epochs), not the bundled models (50 epochs) — for example the
-/// bundled `japanese_pos.model` uses `Fast` and reaches 92.95%
+/// bundled `japanese_pos.model` uses `Fast` and reaches 93.20%
 /// tagged F1, not the 92.71% above. The rows are still useful for the
 /// *relative* full/balanced/fast comparison; for current, per-model
 /// figures see `docs/src/algorithm/two-stage-tagging.md`.
@@ -902,6 +943,11 @@ mod tests {
         assert_eq!(ModelKind::detect(STAGE2), ModelKind::AveragedPerceptron);
         assert_eq!(ModelKind::detect(STAGE1), ModelKind::AdaBoost);
         assert_eq!(ModelKind::detect(""), ModelKind::AdaBoost);
+        // A segmentation model with a version line (#336) is AdaBoost.
+        assert_eq!(
+            ModelKind::detect("litsea-segmentation v2\nTW1:abc\t0.5\n0\n"),
+            ModelKind::AdaBoost
+        );
     }
 
     #[test]
@@ -926,13 +972,78 @@ mod tests {
             matches!(load(&missing), Err(LitseaError::InvalidData(msg)) if msg.contains("magic"))
         );
 
-        let future = valid_model().replacen(MAGIC, "litsea-two-stage v2", 1);
-        assert!(matches!(
-            load(&future),
-            Err(LitseaError::InvalidData(msg)) if msg.contains("unsupported")
-        ));
+        let future = format!("litsea-two-stage v{}", MAX_FORMAT_VERSION + 1);
+        let malformed = ["litsea-two-stage v0", "litsea-two-stage v", "litsea-two-stage v+1"];
+        for magic in std::iter::once(future.as_str()).chain(malformed) {
+            let text = valid_model().replacen(MAGIC, magic, 1);
+            assert!(
+                matches!(
+                    load(&text),
+                    Err(LitseaError::InvalidData(msg)) if msg.contains("unsupported")
+                ),
+                "{magic}"
+            );
+        }
 
         assert!(matches!(load(""), Err(LitseaError::InvalidData(_))));
+    }
+
+    /// A stage-1 section with a TW* (character trigram) feature, which
+    /// needs model format v2 (#336).
+    const STAGE1_TW: &str = "litsea-segmentation v2\nUW1:a\t0.5\nTW1:abc\t0.25\n-0.125";
+
+    #[test]
+    fn test_magic_version_follows_stage1() {
+        // A stage 1 without TW features is written under the v1 magic, as
+        // before #336, so litsea 0.16.0 and earlier still read the file.
+        let mut out = Vec::new();
+        load(&valid_model()).unwrap().save_model_to_writer(&mut out).unwrap();
+        let out = String::from_utf8(out).unwrap();
+        assert_eq!(out.lines().next(), Some(MAGIC));
+        assert!(!out.contains("litsea-segmentation"), "{out}");
+
+        // A stage 1 with TW features is written under the v2 magic, which
+        // older engines refuse as an unsupported version; its section keeps
+        // the segmentation version line. save -> load -> save is
+        // byte-identical.
+        let text = model_text(None, STAGE1_TW, "run\tVERB:7", STAGE2).replacen(
+            MAGIC,
+            "litsea-two-stage v2",
+            1,
+        );
+        let mut first = Vec::new();
+        load(&text).unwrap().save_model_to_writer(&mut first).unwrap();
+        let first = String::from_utf8(first).unwrap();
+        let mut lines = first.lines();
+        assert_eq!(lines.next(), Some("litsea-two-stage v2"));
+        assert!(first.contains("[stage1]\nlitsea-segmentation v2\n"), "{first}");
+        let mut second = Vec::new();
+        load(&first).unwrap().save_model_to_writer(&mut second).unwrap();
+        assert_eq!(String::from_utf8(second).unwrap(), first);
+    }
+
+    #[test]
+    fn test_load_rejects_stage1_newer_than_magic() {
+        // The v1 magic promises a file older engines read; a stage 1 that
+        // needs v2 breaks the promise and is refused.
+        let text = model_text(None, STAGE1_TW, "run\tVERB:7", STAGE2);
+        assert!(text.starts_with(MAGIC));
+        assert!(matches!(
+            load(&text),
+            Err(LitseaError::InvalidData(msg)) if msg.contains("magic line declares v1")
+        ));
+        // A TW feature in a stage 1 without its version line is refused by
+        // the stage-1 loader, reported with the section name.
+        let bare = model_text(None, "TW1:abc\t0.25\n0", "run\tVERB:7", STAGE2).replacen(
+            MAGIC,
+            "litsea-two-stage v2",
+            1,
+        );
+        assert!(matches!(
+            load(&bare),
+            Err(LitseaError::InvalidData(msg)) if msg.contains("[stage1]")
+                && msg.contains("needs segmentation model format v2")
+        ));
     }
 
     #[test]

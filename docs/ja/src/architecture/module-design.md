@@ -173,7 +173,7 @@ graph TD
 
 ### `two_stage.rs` -- 二段構成モデルのコンテナ
 
-`litsea-two-stage v1` ファイル形式（[モデルファイル形式](../advanced/model-file-format.md)を参照）と、二段構成モデルをメモリ上に保持する型を定義します（issue #147）。
+`litsea-two-stage` ファイル形式（[モデルファイル形式](../advanced/model-file-format.md)を参照）と、二段構成モデルをメモリ上に保持する型を定義します（issue #147）。
 
 - **`TwoStageLearner`** -- stage-1 境界 `AdaBoost` モデル、stage-2 `AveragedPerceptron` 単語タガー、候補タグ語彙表（lexicon）をまとめる。`new()` / `from_parts(...)` / `load_model_from_path(path)` / `save_model(path)` は単一学習器の各型と同様の API
 - **`TwoStageFeatureSet`** -- stage-2 の単語レベルテンプレート部分集合を選択する enum（`Fast`、`Balanced`、`Full`）

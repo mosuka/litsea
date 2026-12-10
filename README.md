@@ -249,7 +249,7 @@ The output will look like:
 ## Pre-trained models
 
 - **japanese.model**
-  Trained on the [UD Japanese-GSD](https://github.com/UniversalDependencies/UD_Japanese-GSD) Treebank as a 2-class Averaged Perceptron, losslessly collapsed to AdaBoost-format scalar weights (see [Pre-trained Models](docs/src/pre-trained-models.md) for the procedure). Held-out word F1: 96.70%.
+  Trained on the [UD Japanese-GSD](https://github.com/UniversalDependencies/UD_Japanese-GSD) Treebank as a 2-class Averaged Perceptron, losslessly collapsed to AdaBoost-format scalar weights (see [Pre-trained Models](docs/src/pre-trained-models.md) for the procedure), with the character trigram templates (issue #336). Held-out word F1: 97.20%.
 
 - **korean.model**
   Trained on the [UD Korean-GSD](https://github.com/UniversalDependencies/UD_Korean-GSD) Treebank with a space-preserving corpus, same collapsed-perceptron procedure as above but tag-free (`extract --tag-free`), making it pointwise so `segment` skips its sequential scoring pass. Held-out word F1: 99.91%.
@@ -258,13 +258,13 @@ The output will look like:
   Trained on the [UD Chinese-GSD](https://github.com/UniversalDependencies/UD_Chinese-GSD) Treebank (Traditional characters) and the [UD Chinese-GSDSimp](https://github.com/UniversalDependencies/UD_Chinese-GSDSimp) Treebank (the same sentences in Simplified characters), same collapsed-perceptron procedure as above. Held-out word F1: 90.46% on GSD, 90.33% on GSDSimp.
 
 - **english.model**
-  Trained on the [UD English-EWT](https://github.com/UniversalDependencies/UD_English-EWT) Treebank with a space-preserving corpus, same collapsed-perceptron procedure as above but tag-free (`extract --tag-free`). Held-out word F1: 98.31%.
+  Trained on the [UD English-EWT](https://github.com/UniversalDependencies/UD_English-EWT) Treebank with a space-preserving corpus, same collapsed-perceptron procedure as above but tag-free (`extract --tag-free`), with the character trigram templates (issue #336). Held-out word F1: 98.59%.
 
 - **thai.model**
-  Trained on the [UD Thai-TUD](https://github.com/UniversalDependencies/UD_Thai-TUD) Treebank with a space-preserving corpus, same collapsed-perceptron procedure as above, keeping the tag-dependent templates. Held-out word F1: 83.54%. The feature templates read no character triples, which Thai words need; adding them is issue #336 (see [Thai](docs/src/language-support/thai.md)).
+  Trained on the [UD Thai-TUD](https://github.com/UniversalDependencies/UD_Thai-TUD) Treebank with a space-preserving corpus, same collapsed-perceptron procedure as above, keeping the tag-dependent templates, with the character trigram templates (issue #336). Held-out word F1: 88.40%, up from 83.54% without the trigrams (see [Thai](docs/src/language-support/thai.md)).
 
 - **japanese_pos.model** / **chinese_pos.model** / **korean_pos.model** / **english_pos.model** / **thai_pos.model**
-  Two-stage word segmentation and POS tagging models trained on the UD GSD/EWT/TUD Treebanks, and for Chinese also on UD Chinese-GSDSimp (see [How to train two-stage POS models](#how-to-train-two-stage-pos-models)). Held-out word/tagged-word F1: Japanese 96.78% / 92.95%, Chinese 90.70% / 81.99% on GSD and 90.79% / 82.04% on GSDSimp, Korean 99.88% / 93.95%, English 98.30% / 90.55%, Thai 83.65% / 72.82%. Korean, English, and Thai are trained and evaluated on the same space-preserving corpus as `korean.model`, `english.model`, and `thai.model` above (issues #198 and #332), so their word F1 is directly comparable to those models' — see [docs/src/pre-trained-models.md](docs/src/pre-trained-models.md#two-stage-pos-tagging-models) for the protocol notes and the pre-#198 history.
+  Two-stage word segmentation and POS tagging models trained on the UD GSD/EWT/TUD Treebanks, and for Chinese also on UD Chinese-GSDSimp (see [How to train two-stage POS models](#how-to-train-two-stage-pos-models)). Held-out word/tagged-word F1: Japanese 97.11% / 93.20%, Chinese 90.70% / 81.99% on GSD and 90.79% / 82.04% on GSDSimp, Korean 99.88% / 93.95%, English 98.59% / 90.82%, Thai 88.46% / 77.31%. Korean, English, and Thai are trained and evaluated on the same space-preserving corpus as `korean.model`, `english.model`, and `thai.model` above (issues #198 and #332), so their word F1 is directly comparable to those models' — see [docs/src/pre-trained-models.md](docs/src/pre-trained-models.md#two-stage-pos-tagging-models) for the protocol notes and the pre-#198 history.
 
 ## How to retrain existing models
 

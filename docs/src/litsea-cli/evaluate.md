@@ -33,7 +33,7 @@ litsea evaluate [OPTIONS] <MODEL_URI> <GOLD_FILE>
 | Option | Default | Description |
 |--------|---------|------------|
 | `-l`, `--language <LANGUAGE>` | `japanese` | Language of the model and gold corpus. Accepts: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th` |
-| `--pos` | off | Evaluate segmentation + POS tagging. Requires a [two-stage](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage-v1) model (`train --pos`). Combines with `--format` below to select the gold format |
+| `--pos` | off | Evaluate segmentation + POS tagging. Requires a [two-stage](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage) model (`train --pos`). Combines with `--format` below to select the gold format |
 | `--format <FORMAT>` | `space` | Gold corpus format. Without `--pos`: `space` (space-separated tokens) or `tsv` (tab-separated tokens; a token may be a literal space, as in the Korean/English/Thai space-preserving corpus). With `--pos`: `space` selects `"word/POS word/POS ..."` (the two-stage training corpus format, unspaced) and `tsv` selects tab-separated `"word/POS"` tokens where a token may also be a literal space (issues #196/#198; the space-preserving format the Korean, English and Thai two-stage models are now trained on, so for those languages this is the protocol that matches both training and real input) |
 | `--user-words <FILE>` | none | User dictionary applied during evaluation (issues #263, #264); the same file format and semantics as [`segment --user-words`](segment.md), including the tags with `--pos` |
 | `--user-words-gate <RATIO>` | none | Flip-ratio gate for `--user-words`, in `0.0..=1.0` (see `segment --user-words-gate`). Requires `--user-words` |
@@ -92,12 +92,12 @@ Each command writes its metrics to stderr. The first command prints:
 ```text
 Evaluation Metrics:
   Sentences: 543
-  Word Precision: 96.73%
-  Word Recall: 96.66%
-  Word F1: 96.70%
-  Boundary Precision: 98.63%
-  Boundary Recall: 98.56%
-  Boundary F1: 98.59%
+  Word Precision: 97.20%
+  Word Recall: 97.19%
+  Word F1: 97.20%
+  Boundary Precision: 98.79%
+  Boundary Recall: 98.78%
+  Boundary F1: 98.79%
 ```
 
 With `--pos` (the last command), the boundary lines are not printed; the
@@ -106,12 +106,12 @@ tagged-word metrics follow the word metrics instead:
 ```text
 Evaluation Metrics (POS):
   Sentences: 543
-  Word Precision: 96.78%
-  Word Recall: 96.79%
-  Word F1: 96.78%
-  Tagged Word Precision: 92.94%
-  Tagged Word Recall: 92.95%
-  Tagged Word F1: 92.95%
+  Word Precision: 97.05%
+  Word Recall: 97.18%
+  Word F1: 97.11%
+  Tagged Word Precision: 93.13%
+  Tagged Word Recall: 93.26%
+  Tagged Word F1: 93.20%
 ```
 
 Measure what a user dictionary does on the same gold — it is applied

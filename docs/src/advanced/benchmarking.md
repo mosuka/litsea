@@ -161,5 +161,5 @@ Key performance factors:
 
 - **Segmentation** is linear in input length (O(n))
 - **Character classification** is a table lookup for characters up to U+FFFF (the 64 KiB table of each language is built once, on its first lookup) and a `match` on character ranges above
-- **Prediction** at each position depends on the number of feature templates, which is constant per model: 42 for Japanese/Chinese, 38 for Korean/English/Thai, and 16 fewer for a tag-free model, whose tag-dependent pass is skipped (the bundled `korean.model` and `english.model` are tag-free, so they score 22)
+- **Prediction** at each position depends on the number of feature templates, which is constant per model: 46 for Japanese, 42 for Chinese/English/Thai, 38 for Korean, and 16 fewer for a tag-free model, whose tag-dependent pass is skipped (the bundled `korean.model` and `english.model` are tag-free, so they score 22 and 26)
 - **Model loading** time is proportional to the model file size

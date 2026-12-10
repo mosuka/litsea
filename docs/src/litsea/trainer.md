@@ -171,7 +171,7 @@ async fn main() -> litsea::Result<()> {
 model](../algorithm/two-stage-tagging.md) (issue #147): a binary boundary
 classifier (stage 1) plus a word-level multiclass tagger (stage 2), both
 **Averaged Perceptron**s, assembled with a candidate-tag lexicon into a
-single `litsea-two-stage v1` file. After training, stage 1 is collapsed to
+single `litsea-two-stage` file. After training, stage 1 is collapsed to
 scalar per-feature weights in the existing AdaBoost format (a lossless
 transformation -- see this module's source docs for the derivation), so the
 runtime scores it exactly as it scores a plain `segment()` model. Both
@@ -224,7 +224,7 @@ Unlike `Trainer::train` and `PerceptronTrainer::train`, this method takes `self`
 by value (it consumes the trainer). It trains both stages as Averaged
 Perceptrons for `num_epochs` epochs each, collapses stage 1 to AdaBoost
 weights, assembles the two stages with the lexicon into a
-`litsea-two-stage v1` model, saves it to `model_path`, and returns the
+`litsea-two-stage` model, saves it to `model_path`, and returns the
 in-sample metrics of both stages. The `running` flag enables graceful
 interruption, like the other trainers.
 

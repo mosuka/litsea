@@ -181,7 +181,7 @@ pub fn learner_mut(&mut self) -> &mut AdaBoost
 
 Segmenter の言語と内部の学習器（二段構成の Segmenter では stage-1 境界分類器）へのアクセスを提供します。
 
-> 文字位置ごとの特徴量抽出（韓国語/英語/タイ語では38個、日本語・中国語では42個の特徴量）は内部実装の詳細です。以前の `get_attributes` メソッドは非公開になりました。
+> 文字位置ごとの特徴量抽出（韓国語では38個、中国語・英語・タイ語では42個、日本語では46個の特徴量）は内部実装の詳細です。以前の `get_attributes` メソッドは非公開になりました。
 
 ## POS-Mode API
 
@@ -193,7 +193,7 @@ Segmenter は、二段構成モデル（issue #147）を使った **単語分割
 pub fn with_two_stage_learner(language: Language, learner: TwoStageLearner) -> Self
 ```
 
-二段構成モデル（`litsea-two-stage v1` ファイルを読み込んだ `TwoStageLearner`）を持つ
+二段構成モデル（`litsea-two-stage` ファイルを読み込んだ `TwoStageLearner`）を持つ
 Segmenter を作成します。モデルの stage-1 境界分類器はそのまま Segmenter の
 AdaBoost 経路の学習器になり（`segment` は自然に動作します）、`segment_with_pos` は
 分割された各単語を候補タグ語彙表（lexicon）でタグ付けします — 単一候補・優勢候補の

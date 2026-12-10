@@ -24,7 +24,7 @@ litsea train [OPTIONS] <FEATURES_FILE> <MODEL_FILE>
 | `-m`, `--load-model-uri <LOAD_MODEL_URI>` | None | URI of an existing model to resume training from (file path or HTTP/HTTPS URL) |
 | `--perceptron` | off | Train a generic Averaged Perceptron over opaque string labels (the training step of the bundled segmentation models' collapse recipe) |
 | `--num-epochs <NUM_EPOCHS>` | `10` | Number of training epochs (`--perceptron` and `--pos` modes) |
-| `--pos` | off | Train a [two-stage](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage-v1) model instead. Reads `{FEATURES_FILE}.stage1`/`.stage2`/`.lexicon` (from `extract --pos`). Cannot be combined with `--perceptron` or `-m`/`--load-model-uri` (incremental training is not supported) |
+| `--pos` | off | Train a [two-stage](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage) model instead. Reads `{FEATURES_FILE}.stage1`/`.stage2`/`.lexicon` (from `extract --pos`). Cannot be combined with `--perceptron` or `-m`/`--load-model-uri` (incremental training is not supported) |
 | `--dominance <DOMINANCE>` | `0.99` | Classifier-skip threshold for `--pos`, in `(0.5, 1.0]`: a known word whose most frequent tag covers at least this fraction of its training occurrences is tagged without invoking the stage-2 classifier |
 
 ## Output
@@ -140,10 +140,10 @@ Same as AdaBoost training, perceptron training supports graceful interruption. T
 ## Two-Stage Model Training
 
 With `--pos`, `train` builds a [two-stage
-model](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage-v1):
+model](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage):
 a binary boundary classifier (stage 1) plus a word-level POS tagger
 (stage 2), assembled with the candidate-tag lexicon into a single
-`litsea-two-stage v1` file. Both stages train as Averaged Perceptrons for
+`litsea-two-stage` file. Both stages train as Averaged Perceptrons for
 `--num-epochs` epochs; stage 1 is then collapsed to scalar weights in the
 existing AdaBoost format (a lossless transformation — see the module docs
 of `litsea::trainer` for the derivation) so the runtime scores it exactly

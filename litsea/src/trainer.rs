@@ -52,9 +52,10 @@ use std::path::Path;
 
 use rustc_hash::FxHashMap;
 
-use crate::adaboost::AdaBoost;
+use crate::adaboost::{AdaBoost, VERSION_LINE_NAME};
 use crate::error::{LitseaError, Result};
 use crate::metrics::{BinaryMetrics, MulticlassMetrics};
+use crate::packed_model::feature_format_version;
 use crate::perceptron::AveragedPerceptron;
 use crate::two_stage::{TwoStageLearner, parse_lexicon};
 // Only `TwoStageTrainer::new` needs the path helper.
@@ -441,17 +442,26 @@ fn collapse_boundary_perceptron(stage1: &AveragedPerceptron) -> Result<AdaBoost>
         LitseaError::InvalidData("stage-1 boundary model has no 'O' class".to_string())
     })?;
 
-    let mut text = String::new();
+    let mut body = String::new();
+    let mut version = 1;
     for (feat, weights) in stage1.feature_class_weights() {
         let w = weights[b] - weights[o];
         if w != 0.0 {
-            text.push_str(feat);
-            text.push('\t');
-            text.push_str(&w.to_string());
-            text.push('\n');
+            version = version.max(feature_format_version(feat));
+            body.push_str(feat);
+            body.push('\t');
+            body.push_str(&w.to_string());
+            body.push('\n');
         }
     }
-    text.push_str("0\n");
+    body.push_str("0\n");
+    // The loader refuses a feature that needs a newer format version than
+    // the text declares (#336), as `AdaBoost::save_model_to_writer` writes.
+    let text = if version > 1 {
+        format!("{} v{}\n{}", VERSION_LINE_NAME, version, body)
+    } else {
+        body
+    };
 
     let mut adaboost = AdaBoost::default();
     adaboost.load_model_from_reader(text.as_bytes())?;
@@ -955,6 +965,27 @@ mod tests {
         check(&[]); // tie on unseen features: both must favor "B"
         check(&["unseen_feature"]);
 
+        Ok(())
+    }
+
+    #[test]
+    fn test_collapse_boundary_perceptron_keeps_tw_features() -> Result<()> {
+        // #336: the collapsed text goes through the AdaBoost loader, which
+        // refuses a TW* feature unless the text declares format v2.
+        // A tie predicts B, so the O instance is the one that updates the
+        // TW weight.
+        let mut learner = AveragedPerceptron::new();
+        learner.add_instance(
+            ["TW1:abc".to_string(), "UW1:a".to_string()].into_iter().collect(),
+            "O".to_string(),
+        );
+        learner.add_instance(["UW1:b".to_string()].into_iter().collect(), "B".to_string());
+        let running = AtomicBool::new(true);
+        learner.train(5, &running);
+
+        let adaboost = collapse_boundary_perceptron(&learner)?;
+        assert!(adaboost.feature_weights().any(|(f, w)| f == "TW1:abc" && w != 0.0));
+        assert_eq!(adaboost.required_format_version(), 2);
         Ok(())
     }
 

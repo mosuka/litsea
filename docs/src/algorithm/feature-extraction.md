@@ -21,30 +21,45 @@ For each character position *i* in the input, the segmenter extracts features fr
 | **BQ** (Bigram tag+type) | BQ1--BQ4 | Combined decision + type code bigrams | 4 |
 | **TQ** (Trigram tag+type) | TQ1--TQ4 | Combined decision + type code trigrams | 4 |
 
-### Language-Specific Features (4 features, Japanese and Chinese only)
+### Language-Specific Features
 
-| Category | IDs | Description | Count |
-|----------|-----|-------------|-------|
-| **WC** (Word+Char-type) | WC1--WC4 | Character + type code mixed features | 4 |
+| Category | IDs | Description | Count | Languages |
+|----------|-----|-------------|-------|-----------|
+| **WC** (Word+Char-type) | WC1--WC4 | Character + type code mixed features | 4 | Japanese, Chinese |
+| **TW** (Trigram Word) | TW1--TW4 | Character triples | 4 | Japanese, English, Thai |
 
 - `WC1`: character at i-1 + type code at i
 - `WC2`: type code at i-1 + character at i
 - `WC3`: character at i-1 + type code at i-1
 - `WC4`: character at i + type code at i
 
-> **Why no WC for Korean, English and Thai?** Korean Hangul syllables are classified into only three types (E for six frequent particles, SN and SF), so WC features would add noise rather than useful signal. English measured the same outcome directly: a dev-split comparison scored 98.68% Word F1 with the 38 base templates versus 98.65% with all 42 (WC included) -- see [English](../language-support/english.md#no-wc-features). For Thai the difference was within the standard error on the UD Thai-TUD dev split (82.76% without, 82.61% with) -- see [Thai](../language-support/thai.md#no-wc-features).
+- `TW1`: characters at i-3, i-2, i-1
+- `TW2`: characters at i-2, i-1, i
+- `TW3`: characters at i-1, i, i+1
+- `TW4`: characters at i, i+1, i+2
+
+The `TW` windows are those of `TC1`--`TC4`, over characters instead of
+type codes. Sentinels (`B1`--`B3`, `E1`--`E3`) take part like any other
+character, so `TW4:いうE1` reads the last two characters of a sentence and
+its end.
+
+> **Why no WC for Korean, English and Thai?** Korean Hangul syllables are classified into only three types (E for six frequent particles, SN and SF), so WC features would add noise rather than useful signal. English measured the same outcome directly: a dev-split comparison scored 98.68% Word F1 with the 38 base templates versus 98.65% with the 38 plus WC -- see [English](../language-support/english.md#no-wc-features). For Thai the difference was within the standard error on the UD Thai-TUD dev split (82.76% without, 82.61% with) -- see [Thai](../language-support/thai.md#no-wc-features).
+>
+> **Why TW for Japanese, English and Thai only?** The character trigrams were tried in every language on the UD r2.18 dev splits, with the same epoch and pruning grids with and without them (issue #336). They raised the best Word F1 by more than one standard error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai (82.76% to 87.52%). For Chinese (90.19% to 90.05%) and Korean (99.88% to 99.87%) they did not help, so those two languages do not use them. Thai gains most: the UD Thai-TUD train split has only 148 distinct characters, so character pairs carry little word knowledge.
 
 ### Total Feature Count
 
-| Language | Base | WC | Total |
-|----------|------|----|-------|
-| Japanese | 38 | 4 | **42** |
-| Chinese | 38 | 4 | **42** |
-| Korean | 38 | 0 | **38** |
-| English | 38 | 0 | **38** |
-| Thai | 38 | 0 | **38** |
+| Language | Base | WC | TW | Total |
+|----------|------|----|----|-------|
+| Japanese | 38 | 4 | 4 | **46** |
+| Chinese | 38 | 4 | 0 | **42** |
+| Korean | 38 | 0 | 0 | **38** |
+| English | 38 | 0 | 4 | **42** |
+| Thai | 38 | 0 | 4 | **42** |
 
-With `litsea extract --tag-free` (boundary pipeline only; it cannot be combined with `--pos`), the 16 tag-dependent templates (`UP*`, `BP*`, `UQ*`, `BQ*`, `TQ*`) are dropped, leaving 26 templates for Japanese and Chinese and 22 for Korean, English and Thai. A model trained on such features is pointwise, so `segment()` skips its sequential scoring pass (see [Prediction Pipeline](prediction-pipeline.md)). The bundled `korean.model` and `english.model` are trained this way.
+A model with `TW*` features starts with the line `litsea-segmentation v2`, and litsea 0.16.0 and earlier refuse to load it (see [Model File Format](../advanced/model-file-format.md)).
+
+With `litsea extract --tag-free` (boundary pipeline only; it cannot be combined with `--pos`), the 16 tag-dependent templates (`UP*`, `BP*`, `UQ*`, `BQ*`, `TQ*`) are dropped, leaving 30 templates for Japanese, 26 for Chinese, English and Thai, and 22 for Korean. A model trained on such features is pointwise, so `segment()` skips its sequential scoring pass (see [Prediction Pipeline](prediction-pipeline.md)). The bundled `korean.model` and `english.model` are trained this way.
 
 ## Single Source of Truth
 
@@ -75,6 +90,7 @@ BW2:はテ      ← The bigram at position i-1..i is "はテ"
 BC2:IK        ← The type bigram is Hiragana + Katakana
 UP3:B         ← The previous boundary decision was "B" (boundary)
 WC1:はK       ← Character "は" combined with type "K"
+TW3:はテス    ← The characters at positions i-1..i+1 are "はテス"
 ```
 
 ## Sliding Window Layout

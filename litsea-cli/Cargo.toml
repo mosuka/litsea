@@ -24,3 +24,8 @@ tempfile.workspace = true
 [[bin]]
 name = "litsea"
 path = "src/main.rs"
+# The binary shares its name with the litsea library, so rustdoc would write
+# both to target/doc/litsea, and `cargo doc --workspace` can fail when the two
+# run at once (rust-lang/cargo#6313). The documentation link above points to
+# the library's docs instead.
+doc = false
