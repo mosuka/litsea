@@ -62,7 +62,9 @@ English, and `"O"` for Japanese, Chinese and Korean.
 Thai does **not** use WC (word + character-type) features, the same
 choice as Korean and English. On the TUD dev split the difference was
 within the standard error (82.76% without `WC` and 82.61% with it, at 30
-epochs), and the model without them reads fewer features.
+epochs; issue #332, before the `TW` character trigrams), and the model
+without them reads fewer features. Thai does use the `TW` templates (see
+[Character Trigrams](#character-trigrams)).
 
 ### Space-Preserving Training
 
@@ -97,36 +99,42 @@ files also have sentences in the train split), so the
 ### thai.model
 
 - **Training corpus**: UD Thai-TUD (space-preserving TSV corpus)
-- **Training options**: `--format tsv` with the tag features, 20 epochs of
-  Averaged Perceptron training (dev Word F1 82.49%, 82.76%, 82.76%, 82.62%
-  and 82.68% at 10, 20, 30, 50 and 100 epochs), collapsed to AdaBoost
-  scalar weights, not pruned (6,206 features) -- see
+- **Training options**: `--format tsv` with the tag features and the `TW`
+  character trigrams (issue #336), 10 epochs of Averaged Perceptron
+  training, collapsed to AdaBoost scalar weights, pruned to the top 20,000
+  features by `|weight|` (28,817 before pruning). Pruned to 20,000, the
+  dev Word F1 was 87.15%, 87.46%, 87.52%, 87.39%, 86.98% and 86.66% at
+  10, 20, 30, 50, 100 and 150 epochs; 10 epochs is within one standard
+  error (0.38 points) of the best -- see
   [Training Procedure](../pre-trained-models.md#training-procedure)
-- **Word F1 (held-out)**: 83.54% (precision 82.40%, recall 84.71%)
-- **Boundary F1 (held-out)**: 93.60%
-- **File size**: ~178 KB
+- **Word F1 (held-out)**: 88.40% (precision 87.42%, recall 89.39%; 83.54%
+  before `TW`)
+- **Boundary F1 (held-out)**: 95.52%
+- **File size**: ~636 KB
 
-The model keeps the 16 tag-dependent templates. A tag-free model scored
-81.90% on the dev split (30 epochs) against 82.76% with them, a loss of
-twice the standard error, for 1.22 times the throughput (42.2M against
-34.6M characters per second with `litsea segment` pinned to one core,
-30-epoch models); as
+The model keeps the 16 tag-dependent templates. Before `TW` (issue #332),
+a tag-free model scored 81.90% on the dev split (30 epochs) against 82.76%
+with them, a loss of twice the standard error, for 1.22 times the
+throughput (42.2M against 34.6M characters per second with `litsea
+segment` pinned to one core, 30-epoch models); as
 for Japanese and Chinese, quality is the default. See
 [Tag-Free (Pointwise) Models](../pre-trained-models.md#tag-free-pointwise-models).
 
 ### thai_pos.model
 
 - **Algorithm**: two-stage segmentation + POS tagging
-- **Stage-2 feature set**: `full`, 20 epochs (dev Tagged Word F1 70.76%
-  with `fast`, 70.79% with `balanced` and 71.82% with `full`, all at 20
-  epochs)
-- **Word F1 (held-out)**: 83.65%
-- **Tagged Word F1 (held-out)**: 72.82%
-- **File size**: ~2.3 MB
+- **Stage-2 feature set**: `full`, 20 epochs (chosen before `TW`: dev
+  Tagged Word F1 70.76% with `fast`, 70.79% with `balanced` and 71.82%
+  with `full`, all at 20 epochs). Retrained with the `TW` character
+  trigrams in stage 1 (issue #336) with the same settings, it scores
+  87.37% dev Word F1 and 76.01% dev Tagged Word F1
+- **Word F1 (held-out)**: 88.46% (83.65% before `TW`)
+- **Tagged Word F1 (held-out)**: 77.31% (72.82% before `TW`)
+- **File size**: ~3.1 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#thai_posmodel)
 
 About 87% of the correctly segmented words also get the right tag
-(72.82 / 83.65); segmentation is what holds the tagged score down. Spaces
+(77.31 / 88.46); segmentation is what holds the tagged score down. Spaces
 come back as their own tokens, tagged `X`.
 
 ### Other Test Sets
@@ -143,11 +151,13 @@ bash scripts/corpus_udtreebank.sh -p -s UD_Thai-PUD/th_pud-ud-test.conllu thai_p
 
 | Model | Word F1 | Boundary F1 | Tagged Word F1 |
 |-------|--------:|------------:|---------------:|
-| thai.model | 75.94% | 90.13% | -- |
-| thai_pos.model | 76.02% | -- | 57.36% |
+| thai.model | 79.50% | 91.96% | -- |
+| thai_pos.model | 79.44% | -- | 60.20% |
 
-The models split more often than the PUD gold standard does (word
-precision 72.81%, recall 79.36% for `thai.model`).
+Before `TW` (issue #336), the values were 75.94% and 90.13% for
+`thai.model` and 76.02% and 57.36% for `thai_pos.model`. The models split
+more often than the PUD gold standard does (word precision 76.60%, recall
+82.64% for `thai.model`).
 
 ### Comparison with Intl.Segmenter
 
@@ -157,18 +167,20 @@ dictionary but assigns no parts of speech. Scored with the same rules as
 
 | Gold | Intl.Segmenter Word F1 | thai.model Word F1 |
 |------|-----------------------:|-------------------:|
-| UD Thai-TUD test | 82.34% | 83.54% |
-| UD Thai-PUD test | 75.87% | 75.94% |
+| UD Thai-TUD test | 82.34% | 88.40% |
+| UD Thai-PUD test | 75.87% | 79.50% |
 
-### Current Limit
+### Character Trigrams
 
-The models stop improving at about 83% Word F1 on TUD whatever the
-character types, the epochs or the `WC` setting. The feature templates read
-single characters and character pairs, but no character triples, and Thai
-words (about four characters on average in TUD) need more context than a
-pair. A stand-in perceptron with character trigrams scored about 5 points
-higher on the dev split. Adding them is an engine change, tracked in
-issue #336; the Thai models will be retrained when it lands.
+Before issue #336, the models stopped improving at about 83% Word F1 on
+TUD whatever the character types, the epochs or the `WC` setting: the
+feature templates read single characters and character pairs, but no
+character triples, and Thai words (about four characters on average in
+TUD) need more context than a pair. The `TW` character trigram templates
+raised the best dev Word F1 from 82.76% to 87.52%, and the held-out Word F1
+from 83.54% to 88.40% on TUD and from 75.94% to 79.50% on PUD. Thai is
+still the lowest of the five languages; longer character n-grams were left
+out of issue #336 and have not been measured.
 
 ## Example
 

@@ -2,8 +2,8 @@
 
 Litsea の `segment_with_pos()` は**二段構成（two-stage）モデル**
 （`--pos`、`Segmenter::with_two_stage_learner`、issue #147）に
-支えられています。モデルファイルの `litsea-two-stage v1` ヘッダがこの形式を
-識別し（[モデルファイル形式](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage-v1)を参照）、
+支えられています。モデルファイルの `litsea-two-stage v<N>` ヘッダがこの形式を
+識別し（[モデルファイル形式](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage)を参照）、
 メソッドは `Result<Vec<(String, Upos)>>` で単語/タグのペアを返します
 （二段構成モデルなしで構築された Segmenter では `LitseaError::PosLearnerNotSet`
 のエラーになります）。
@@ -16,7 +16,7 @@ Litsea の `segment_with_pos()` は**二段構成（two-stage）モデル**
    構造的に同じスカラー重みの AdaBoost 形式なので、同じ速度で動きます。
 2. **stage 2** は stage 1 が確定した**単語ごとに**、学習コーパスから構築した
    候補タグ語彙表と単語単位の分類器でタグ付けします
-   （[モデルファイル形式](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage-v1)を参照）:
+   （[モデルファイル形式](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage)を参照）:
    - 学習時に観測されたタグが 1 個しかない、あるいは最頻タグが学習時の
      出現の `dominance` 割合以上を占める表層は、**分類器を一切呼ばずに**
      タグ付けされます。
@@ -56,28 +56,32 @@ dev split でのスイープにより 20 エポックを選んでいます
 held-out の数値は UD GSD/GSDSimp/EWT/TUD test split に対する `litsea evaluate --pos`
 （[事前学習済みモデル](../pre-trained-models.md)を参照）です。スループットは
 本プロジェクトの開発機（AMD Ryzen AI Max+ 395、1 コアに固定。issue #318 で
-測り直し、中国語は issue #331 で測り直し、タイ語は issue #332 で測定）での `cargo bench -- external_corpus` で、
+測り直し、中国語は issue #331 で、日本語・英語・タイ語は issue #336 で測り直し）での `cargo bench -- external_corpus` で、
 専用のアイドルハードウェアではありません。実行間の振れ幅は無視できない
 大きさです -- 方法論とその限界については
 [ベンチマーク](../advanced/benchmarking.md)を参照してください。
 
 | 言語 | Word F1 | Tagged F1 | スループット |
 |----------|---------|-----------|------------|
-| 日本語 | 96.78% | 92.95% | 12.13M chars/s |
+| 日本語 | 97.11% | 93.20% | 8.44M chars/s‡ |
 | 中国語（GSD / GSDSimp） | 90.70% / 90.79% | 81.99% / 82.04% | 8.72M chars/s\* |
 | 韓国語 | 99.88% | 93.95% | 11.27M chars/s |
-| 英語 | 98.30% | 90.55% | 19.58M chars/s |
-| タイ語 | 83.65% | 72.82% | 13.90M chars/s‡ |
+| 英語 | 98.59% | 90.82% | 13.89M chars/s‡ |
+| タイ語 | 88.46% | 77.31% | 12.45M chars/s‡ |
 
 \* issue #331 で、1 分間の load average が 2.8〜6.6 のときに、以前の
 `chinese_pos.model`（UD Chinese-GSD だけで学習）と交互に測った値です。以前のモデルは
 同じ実行で 8.99M chars/s でした（issue #318 では 9.94M）。学習し直したモデルの
 スループットは、以前のモデルの約 0.97 倍です。
 
-‡ issue #332 で、1 分間の load average が 2.6〜4.6 のときに測った値で、3 回の
-実行（13.80M〜13.99M chars/s）の中央値です。同じ回に参照として流した
-`korean-two-stage` は 6.85M〜10.50M chars/s（issue #318 では 11.27M）だったため、
-タイ語の行をほかの行と比べるときは注意してください。
+‡ issue #336 で、1 分間の load average が 4.8〜7.5 のときに、`TW` 文字
+trigram なしで学習したモデルと bench ごとに交互に流して測った値で、それぞれ
+4 回の実行の中央値です。同じ実行で、`TW` なしのモデルは 9.84M（日本語）、
+16.07M（英語）、12.29M（タイ語）chars/s で、学習し直したモデルのスループットは
+その 0.86 倍、0.86 倍、1.01 倍でした。1 組の実行ごとの比は 0.59〜1.32 倍と
+幅があるので、比はおおよその値として読んでください。issue #318 のときより
+開発機の負荷が高かったため、これらの行をほかの行と比べるときは注意して
+ください。
 
 留意すべき 2 つの観察:
 
@@ -112,8 +116,9 @@ issue #198 までは、二段構成の extractor は空白区切りの `word/POS
 （「変更前」の列は issue #196 の実運用/スペース付きの測定値であり、
 空白非保持プロトコルの数値ではありません。したがってユーザーが実際に
 得ていたものどうしの公平な比較になっています。）韓国語はいま
-`korean.model` の 99.91% との差が 0.03 ポイント、英語は `english.model`
-の 98.31% との差が 0.01 ポイントです。
+`korean.model` の 99.91% との差が 0.03 ポイントです。英語は当時の
+`english.model`（98.31%）との差が 0.01 ポイントでした。両方を `TW` 文字
+trigram で学習し直してからは（issue #336）、どちらも 98.59% で同じです。
 
 空白非保持コーパスは**2 つ**の異なる学習と推論のミスマッチを
 引き起こしていましたが、どちらも解消されました:
@@ -162,9 +167,13 @@ stage 2 の単語単位タガーは 3 種類の特徴量セット（`litsea extr
 UD Chinese-GSD と Chinese-GSDSimp の dev split で測った数値です。issue #331 から
 `chinese_pos.model` もこの 2 つで学習しています。タイ語の列は、
 `thai_pos.model` のエポック数である 20 エポックでの UD Thai-TUD の dev split
-の数値です（issue #332）。）
+の数値です（issue #332）。どの列も `TW` 文字 trigram の導入前に測ったもの
+です。issue #336 では、日本語・英語・タイ語のモデルを stage 1 に `TW` を
+加えて学習し直しましたが、各モデルの特徴量セットとエポック数はスイープし
+直さずにそのまま使っています。）
 
-日本語では `fast` だけで Tagged F1 92.95% に到達するため、同梱の
+日本語では `fast` だけで held-out の Tagged F1 92.95% に到達したため
+（stage 1 に `TW` が加わってからは 93.20%、issue #336）、同梱の
 `japanese_pos.model` はこれを使用しています。
 中国語では `balanced` が、`fast` に対する `full` の伸びの大半（GSD で
 81.51% vs 82.06%、GSDSimp で 81.42% vs 81.96%）を、`full` の約 2 倍の

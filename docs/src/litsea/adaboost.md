@@ -58,7 +58,7 @@ Returns the maximum number of boosting iterations.
 pub fn load_model_from_path(&mut self, path: &Path) -> litsea::Result<()>
 ```
 
-Loads model weights from a local file, synchronously. Malformed files (empty, missing bias line, duplicate bias lines or features, a weight line after the bias line, non-finite weights) are rejected with `LitseaError::InvalidData`. This is the preferred method for local files -- no async runtime is needed.
+Loads model weights from a local file, synchronously. Malformed files (empty, missing bias line, duplicate bias lines or features, a weight line after the bias line, non-finite weights, a misplaced, malformed or too new `litsea-segmentation v<N>` version line, a feature that needs a newer format version than the file declares) are rejected with `LitseaError::InvalidData`. This is the preferred method for local files -- no async runtime is needed.
 
 ```rust
 use std::path::Path;
@@ -100,6 +100,11 @@ pub fn save_model(&self, filename: &Path) -> litsea::Result<()>
 ```
 
 Saves model weights to a file. Returns an error if the model is empty.
+The file starts with the version line `litsea-segmentation v<N>` only
+when a feature with a non-zero weight needs format version 2 or later
+(the `TW*` character trigrams, issue #336); otherwise the output is
+the version-1 format, byte for byte as before. See [Model File
+Format](../advanced/model-file-format.md#format-specification).
 
 ### `save_model_to_writer`
 
@@ -111,7 +116,7 @@ Writes the model to an arbitrary writer in the same text format as
 `save_model`; this is the format-producing core `save_model` delegates to.
 It is public so the model can be embedded as a section of a larger file
 without going through a file path -- the [two-stage model
-format](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage-v1)
+format](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage)
 uses it to embed the stage-1 `AdaBoost` model directly. The writer is not
 flushed. Returns an error if the model is empty.
 

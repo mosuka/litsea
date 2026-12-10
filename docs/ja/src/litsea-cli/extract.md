@@ -21,7 +21,7 @@ litsea extract [OPTIONS] <CORPUS_FILE> <FEATURES_FILE>
 |--------|---------|------------|
 | `-l`, `--language <LANGUAGE>` | `japanese` | 文字タイプ分類に使用する言語。指定可能な値: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th` |
 | `--format <FORMAT>` | `space` | コーパスの形式: `space`（スペース区切りの単語）または `tsv`（タブ区切りのトークン。トークンは空白文字そのものでもよく、元の空白を保持できます）。`--pos` と併用でき（issue #198）、空白保持の `word/POS` コーパスから二段構成の特徴量を抽出できます |
-| `--pos` | off | [二段構成](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage-v1)の学習用特徴量を抽出します。入力には品詞付きコーパスが必要です |
+| `--pos` | off | [二段構成](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage)の学習用特徴量を抽出します。入力には品詞付きコーパスが必要です |
 | `--stage2-features <SET>` | `fast` | `--pos` 用の stage-2 単語特徴セット: `full`（品質最優先）、`balanced`、`fast`（速度最優先） |
 | `--tag-free` | オフ | 16 個のタグ依存特徴量テンプレート（`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`）を除外し、学習されるモデルを pointwise にして `segment()` の逐次スコアリングパスをスキップ可能にする（issue #183。同梱の `korean.model`/`english.model` で使用 -- 言語別の品質・速度トレードオフは[タグなし（pointwise）モデル](../pre-trained-models.md#タグなしpointwiseモデル)を参照）。`--format tsv` と併用可。`--pos` とは併用不可 |
 
@@ -96,7 +96,7 @@ Feature extraction completed successfully.
 ```
 
 `extract --pos` は、
-[二段構成アーキテクチャ](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage-v1)
+[二段構成アーキテクチャ](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage)
 向けに `FEATURES_FILE` をプレフィックスとした**3つ**のファイルを書き出します。
 
 | ファイル | 内容 |

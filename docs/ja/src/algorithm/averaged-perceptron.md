@@ -133,7 +133,7 @@ feature2\tclass2\tweight2
 | 重みの管理 | 特徴量ごとに1つの重み | クラス×特徴量の重み行列 |
 | 汎化手法 | アンサンブル | 重みの平均化 |
 | 学習方式 | サンプル再重み付けによる反復ブースティング | 重み平均化によるオンライン学習 |
-| モデルサイズ | 約 86 KB〜2.3 MB（japanese/chinese/korean/english/thai.model） | 約 2.3-12 MB（二段構成モデル） |
+| モデルサイズ | 約 86 KB〜2.5 MB（japanese/chinese/korean/english/thai.model） | 約 3.1-12 MB（二段構成モデル） |
 | ハイパーパラメータ | `threshold`, `num_iterations` | `num_epochs` |
 
 ## ハイパーパラメータ

@@ -8,7 +8,7 @@ Litsea's multilingual framework is designed to be easily extensible. This guide 
 2. Implement `Display` and `FromStr` match arms
 3. Create a character classification function
 4. Register the classification function
-5. Decide on WC feature inclusion
+5. Decide on WC and TW feature inclusion
 6. Choose a corpus protocol (space-separated or space-preserving TSV)
 7. Train the bundled segmentation model (binary-perceptron-collapse recipe)
 8. Optionally train a two-stage POS model
@@ -128,36 +128,52 @@ fn bmp_type_table(language: Language) -> &'static [u8; BMP_LEN] {
 }
 ```
 
-## Step 5: Decide on WC Feature Inclusion
+## Step 5: Decide on WC and TW Feature Inclusion
 
-The feature template is defined once in `packed_model.rs` (`TEMPLATES`), and `templates_for()` decides whether a language uses the trailing `WC1`--`WC4` char/type mixed templates:
+The feature templates are defined once in `packed_model.rs` (`TEMPLATES`):
+38 base templates every language uses, and two optional groups, the
+`WC1`--`WC4` char/type mixed templates and the `TW1`--`TW4` character
+trigram templates (issue #336). `templates_for()` decides which optional
+groups a language uses:
 
 ```rust
-pub(crate) fn templates_for(language: Language) -> &'static [Template] {
+pub(crate) const fn templates_for(language: Language) -> TemplateSet {
     match language {
-        Language::Japanese | Language::Chinese => &TEMPLATES[..],
-        Language::Korean | Language::English | Language::Thai => &TEMPLATES[..BASE_TEMPLATE_COUNT], // 38 base templates
+        Language::Japanese => TemplateSet { wc: true, tw: true },
+        Language::Chinese => TemplateSet { wc: true, tw: false },
+        Language::Korean => TemplateSet { wc: false, tw: false },
+        Language::English => TemplateSet { wc: false, tw: true },
+        Language::Thai => TemplateSet { wc: false, tw: true },    // ← new
     }
 }
 ```
 
-This match is deliberately **exhaustive, with no wildcard arm** -- adding
-a variant without adding it to one of the two arms is a compile error, not a
+This match is deliberately **exhaustive, with no wildcard arm**, and
+every arm names every field -- adding a variant without an arm, or a
+template group without a field in every arm, is a compile error, not a
 silent default. This is intentional: an earlier version of this match had
-a `_ => &TEMPLATES[..BASE_TEMPLATE_COUNT]` fallback, which meant a new
-language got the 38-template (no WC) configuration without anyone
-deciding that on purpose. Make the WC decision explicitly, and back it
-with a measurement rather than an assumption: train a tag-free model both
-with and without WC on a held-out dev split and compare Word F1 (English's
-comparison, documented in [English](english.md#no-wc-features), found WC
-measured *worse*, not just unhelpful -- 98.68% without vs. 98.65% with;
-Thai's found no difference beyond the standard error -- 82.76% without vs.
-82.61% with, see [Thai](thai.md#no-wc-features)).
+a wildcard fallback, which meant a new language got the 38-template (no
+WC) configuration without anyone deciding that on purpose. Make both
+decisions explicitly, and back them with a measurement rather than an
+assumption: train models with and without each group on a held-out dev
+split, over the same epoch and pruning grids, and compare Word F1
+(English's WC comparison, documented in
+[English](english.md#no-wc-features), found WC measured *worse*, not just
+unhelpful -- 98.68% without vs. 98.65% with; Thai's found no difference
+beyond the standard error -- 82.76% without vs. 82.61% with, see
+[Thai](thai.md#no-wc-features)). Issue #336 adopted `TW` only where it
+raised the best dev Word F1 by more than one standard error: Thai gained
+4.76 points, Japanese and English 0.26 and 0.18, and Chinese and Korean
+none (see [Language Support
+Overview](overview.md#why-japanese-english-and-thai-have-tw-features)).
 As a starting heuristic: if your language's character types have enough
 variety to make WC features informative, include them; if your type
 system is low-entropy (like Korean's/English's dominant "SN"/"A" or
-whitespace-dominated distribution), exclude them -- but verify with
-numbers before committing bundled models to either choice.
+whitespace-dominated distribution), exclude them. `TW` helps most where
+words are long and built from few distinct characters, as in Thai -- but
+verify with numbers before committing bundled models to either choice.
+A model with `TW` features needs a litsea newer than 0.16.0 (see [Model
+File Format](../advanced/model-file-format.md#compatibility)).
 
 ## Step 6: Choose a Corpus Protocol
 
@@ -224,16 +240,19 @@ space-preserving-protocol language:
 ```sh
 litsea extract -l english --format tsv --tag-free corpus.tsv features.txt
 sed -i 's/^1\t/B\t/; s/^-1\t/O\t/' features.txt
-litsea train --perceptron --num-epochs 20 features.txt perceptron.model
-scripts/collapse_binary_perceptron.py perceptron.model models/english.model
+litsea train --perceptron --num-epochs 100 features.txt perceptron.model
+scripts/collapse_binary_perceptron.py perceptron.model collapsed.model
+scripts/prune_adaboost_model.py collapsed.model models/english.model 10000
 ```
 
-Do not guess the epoch count or the tag-free/WC decisions -- run a sweep on
-a held-out **dev** split (never the test split, which should be touched
-only once at the end) across a handful of epoch counts, and compare
-tag-free vs. tagged and (per Step 5) WC vs. no-WC at the best epoch count
-for each. English's sweep, for example, found quality peaking at 20
-epochs and degrading slightly beyond it -- a one-shot low-epoch run would
+Do not guess the epoch count or the tag-free/WC/TW decisions -- run a
+sweep on a held-out **dev** split (never the test split, which should be
+touched only once at the end) across a handful of epoch counts, and compare
+tag-free vs. tagged and (per Step 5) WC vs. no-WC and TW vs. no-TW at the
+best epoch count for each. English's sweep before `TW`, for example, found
+quality peaking at 20 epochs and degrading slightly beyond it, and with
+`TW` (issue #336) the pick moved to 100 epochs pruned to 10,000 features
+-- a one-shot low-epoch run would
 have understated the model's real quality, and a one-shot high-epoch run
 would have looked like overfitting was the ceiling rather than a
 convergence point already passed.
@@ -317,7 +336,7 @@ checklist:
 **Code tests:**
 
 - `litsea/src/language.rs`: `ALL_LANGUAGES` (bump the array size), `test_language_from_str`, `test_parse_language_error_message` (new full error string), `test_language_display`, and a new `test_<language>_char_types` covering every type code plus a couple of shared-class and "O" cases
-- `litsea/src/packed_model.rs`: `test_templates_for_language_gating` (assert the new language's template count), and the test module's `ALL_LANGUAGES` (bump the array size; `test_pack_parse_roundtrip_unique_and_injective`, `test_dense_index_consistent_with_key_decode` and the template-gating test loop over it)
+- `litsea/src/packed_model.rs`: `test_templates_for_language_gating` (add the new language's expected templates: the 38 base templates plus its `WC` and `TW` groups), and the test module's `ALL_LANGUAGES` (bump the array size; `test_pack_parse_roundtrip_unique_and_injective`, `test_dense_index_consistent_with_key_decode` and the template-gating test loop over it)
 - `litsea/src/segmenter.rs`: a new `test_char_type_<language>` (mirroring the existing per-language ones)
 - `litsea/src/word_features.rs`: add a case to the round-trip sample list (cheap, catches type-code encoding bugs early)
 - `litsea-cli/src/main.rs`: the three `--language` help strings

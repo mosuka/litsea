@@ -113,7 +113,7 @@ Press **Ctrl+C once** during perceptron training to stop and save the model at i
 For POS tagging, use the `--pos` flag. It
 trains a [two-stage model](../algorithm/two-stage-tagging.md) (issue #147):
 a binary boundary classifier (stage 1) plus a word-level tagger (stage 2),
-assembled with a candidate-tag lexicon into a single `litsea-two-stage v1`
+assembled with a candidate-tag lexicon into a single `litsea-two-stage`
 file. See [Two-Stage Tagging](../algorithm/two-stage-tagging.md)
 for the architecture and the measured quality/speed figures.
 

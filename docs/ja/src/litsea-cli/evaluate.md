@@ -32,7 +32,7 @@ litsea evaluate [OPTIONS] <MODEL_URI> <GOLD_FILE>
 | Option | Default | Description |
 |--------|---------|------------|
 | `-l`, `--language <LANGUAGE>` | `japanese` | モデルとゴールドコーパスの言語。指定可能な値: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th` |
-| `--pos` | off | 単語分割と品詞推定を同時に評価します。[二段構成](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage-v1)モデル（`train --pos`）が必要です。ゴールド形式は下記の `--format` と組み合わせて選択します |
+| `--pos` | off | 単語分割と品詞推定を同時に評価します。[二段構成](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage)モデル（`train --pos`）が必要です。ゴールド形式は下記の `--format` と組み合わせて選択します |
 | `--format <FORMAT>` | `space` | ゴールドコーパスの形式。`--pos` なしの場合: `space`（スペース区切りトークン）または `tsv`（タブ区切りトークン。韓国語/英語/タイ語の空白保持コーパスのように、トークンとして空白文字そのものを含められます）。`--pos` ありの場合: `space` は `"word/POS word/POS ..."`（二段構成の学習コーパス形式、無空白）を、`tsv` はタブ区切りの `"word/POS"` トークン（トークンは空白文字も可）を選択します（issue #196/#198。韓国語・英語・タイ語の二段構成モデルが現在学習に使っている空白保持形式であり、これらの言語では学習時と実際の入力の双方に一致するプロトコルです） |
 | `--user-words <FILE>` | なし | 評価時に適用するユーザー辞書（issue #263、#264）。ファイル形式と意味論は [`segment --user-words`](segment.md) と同じで、`--pos` ではタグも適用します |
 | `--user-words-gate <RATIO>` | なし | `--user-words` の flip ratio による gate（`0.0..=1.0`。`segment --user-words-gate` 参照）。`--user-words` が必要です |
@@ -87,12 +87,12 @@ litsea evaluate --pos -l japanese models/japanese_pos.model resources/eval/japan
 ```text
 Evaluation Metrics:
   Sentences: 543
-  Word Precision: 96.73%
-  Word Recall: 96.66%
-  Word F1: 96.70%
-  Boundary Precision: 98.63%
-  Boundary Recall: 98.56%
-  Boundary F1: 98.59%
+  Word Precision: 97.20%
+  Word Recall: 97.19%
+  Word F1: 97.20%
+  Boundary Precision: 98.79%
+  Boundary Recall: 98.78%
+  Boundary F1: 98.79%
 ```
 
 `--pos`（最後のコマンド）では境界の行は出力されず、単語メトリクスの後に
@@ -101,12 +101,12 @@ Evaluation Metrics:
 ```text
 Evaluation Metrics (POS):
   Sentences: 543
-  Word Precision: 96.78%
-  Word Recall: 96.79%
-  Word F1: 96.78%
-  Tagged Word Precision: 92.94%
-  Tagged Word Recall: 92.95%
-  Tagged Word F1: 92.95%
+  Word Precision: 97.05%
+  Word Recall: 97.18%
+  Word F1: 97.11%
+  Tagged Word Precision: 93.13%
+  Tagged Word Recall: 93.26%
+  Tagged Word F1: 93.20%
 ```
 
 同じゴールドでユーザー辞書の効果を測ります — 辞書は `segment --user-words`

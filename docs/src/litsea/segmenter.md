@@ -205,7 +205,7 @@ pub fn learner_mut(&mut self) -> &mut AdaBoost
 Provide access to the segmenter's language and its internal learner (for a
 two-stage segmenter, the stage-1 boundary classifier).
 
-> Feature extraction for a character position (38 features for Korean/English/Thai, 42 for Japanese/Chinese) is an internal detail; the former `get_attributes` method is now private.
+> Feature extraction for a character position (38 features for Korean, 42 for Chinese, English and Thai, 46 for Japanese) is an internal detail; the former `get_attributes` method is now private.
 
 ## POS-Mode API
 
@@ -218,7 +218,7 @@ two-stage model (issue #147).
 pub fn with_two_stage_learner(language: Language, learner: TwoStageLearner) -> Self
 ```
 
-Creates a segmenter with a two-stage model (a `litsea-two-stage v1` file
+Creates a segmenter with a two-stage model (a `litsea-two-stage` file
 loaded into a `TwoStageLearner`): the model's stage-1 boundary classifier
 becomes the segmenter's AdaBoost-path learner (so `segment` works
 naturally), and `segment_with_pos` tags each segmented word through the

@@ -1,6 +1,6 @@
 # 二段構成モデル（Two-Stage Model）
 
-`two_stage` モジュールは `litsea-two-stage v1` モデルコンテナ
+`two_stage` モジュールは `litsea-two-stage` モデルコンテナ
 （`TwoStageLearner`）、stage-2 特徴量セットの選択肢（`TwoStageFeatureSet`）、
 モデル種別の判定器（`ModelKind`）を定義します。
 アーキテクチャと計測済みの品質・速度の数値は
@@ -153,8 +153,9 @@ pub enum ModelKind {
 
 `ModelKind::detect(content: &str) -> ModelKind` はモデルファイルの
 1行目を調べて形式を判別します——これは判別のためのヒューリスティックで
-あり完全な検証ではありません。`AdaBoost` はプレーンな分割モデル形式
-（畳み込み済みの二段構成 stage 1 の形式でもあります）、
+あり完全な検証ではありません。`AdaBoost` はプレーンな分割モデル形式で、
+`litsea-segmentation v<N>` のバージョン行の有無を問いません（畳み込み済みの
+二段構成 stage 1 の形式でもあります）。
 `AveragedPerceptron` はスタンドアロンのパーセプトロンファイル
 （`train --perceptron` の出力であり、`[stage2]` セクションのペイロード
 形式。これは削除された joint POS モデル形式であり、POS モデルとしては

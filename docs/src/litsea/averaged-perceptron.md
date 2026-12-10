@@ -122,7 +122,7 @@ Writes the model to an arbitrary writer in the same text format as
 `save_model`; this is the format-producing core `save_model` delegates to.
 It is public so the model can be embedded as a section of a larger file
 without going through a file path -- the [two-stage model
-format](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage-v1)
+format](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage)
 uses it to embed the stage-2 word tagger directly. The writer is not
 flushed. Returns an error if no classes are registered (an empty model).
 
