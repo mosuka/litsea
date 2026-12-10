@@ -1,6 +1,6 @@
 # WebAssembly
 
-`litsea-wasm` runs Litsea in browsers, Deno, and bundlers through [wasm-bindgen](https://rustwasm.github.io/wasm-bindgen/). It is published to npm as `litsea-wasm`.
+`litsea-wasm` runs Litsea in browsers, Deno, and bundlers through [wasm-bindgen](https://wasm-bindgen.github.io/wasm-bindgen/). It is published to npm as `litsea-wasm`.
 
 For Node.js, use the native binding [`litsea`](nodejs.md) instead: it is faster and can train models.
 
