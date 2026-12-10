@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-9d01df4f.js";
+            window.path_to_searchindex_js = "../searchindex-bd0e41ba.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8bcf32f7.js"></script>
@@ -331,7 +331,7 @@ representative.</p>
 <ul>
 <li><strong>Segmentation</strong> is linear in input length (O(n))</li>
 <li><strong>Character classification</strong> is a table lookup for characters up to U+FFFF (the 64 KiB table of each language is built once, on its first lookup) and a <code>match</code> on character ranges above</li>
-<li><strong>Prediction</strong> at each position depends on the number of feature templates, which is constant per model: 42 for Japanese/Chinese, 38 for Korean/English/Thai, and 16 fewer for a tag-free model, whose tag-dependent pass is skipped (the bundled <code>korean.model</code> and <code>english.model</code> are tag-free, so they score 22)</li>
+<li><strong>Prediction</strong> at each position depends on the number of feature templates, which is constant per model: 46 for Japanese, 42 for Chinese/English/Thai, 38 for Korean, and 16 fewer for a tag-free model, whose tag-dependent pass is skipped (the bundled <code>korean.model</code> and <code>english.model</code> are tag-free, so they score 22 and 26)</li>
 <li><strong>Model loading</strong> time is proportional to the model file size</li>
 </ul>
 

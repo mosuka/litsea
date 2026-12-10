@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b6142076.js";
+            window.path_to_searchindex_js = "../searchindex-38fbd5e4.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-9a9a90d7.js"></script>
@@ -217,7 +217,7 @@ i=11(。): Extract features → predict → label=+1 (B) → push "です", word
 <h2 id="予測の仕組み-2-パス構成"><a class="header" href="#予測の仕組み-2-パス構成">予測の仕組み: 2 パス構成</a></h2>
 <p><code>segment()</code> は特徴量文字列を一切構築しません。モデルのロード時に、セグメンタは
 学習器の文字列キー付き重みを整数インデックスのテーブル群に一度だけコンパイルし
-（後述）、各文を <strong>2 つのパス</strong>でスコアリングします。38–42 個の特徴量のうち、
+（後述）、各文を <strong>2 つのパス</strong>でスコアリングします。38–46 個の特徴量のうち、
 先行する境界判定に依存するのは 16 個だけであることを利用した構成です:</p>
 <ol>
 <li>
@@ -234,6 +234,10 @@ scatter-add する</li>
 （行は文字種 ID で直接インデックスされ、その文字が寄与する 2 つの
 判定位置へ scatter-add される）。<code>WC</code> 特徴を持たないモデルでは
 ブロック全体がスキップされる</li>
+<li>日本語/英語/タイ語では、文字のトリプルごとに 1 回のマージ済み <code>TW</code>
+probe を行い（3 つの文字コード → <code>[TW1..TW4]</code> の重み）、4 個の値を
+そのトリプルが寄与する 4 つの判定位置へ scatter-add する。<code>TW</code> 特徴を
+持たないモデルではブロック全体がスキップされる</li>
 </ul>
 </li>
 <li>
@@ -284,8 +288,11 @@ f64 の加算の順序は 16 個の重みを 1 つずつ足す場合と異なり
 <li><strong>文字 n-gram のマージ済みベクトルハッシュテーブル</strong>: <code>UW1..6</code> は
 「文字 → <code>[f64; 6]</code>」1 テーブルに、<code>BW1..3</code> は「文字ペア → <code>[f64; 3]</code>」
 1 テーブルに統合され、ファミリー全体が probe 1 回で済みます。<code>WC1..4</code> も
-同様に「文字 → <code>[スロット][文字種 ID]</code>」の行テーブル 1 つに統合されます
-（文字ごとに probe 1 回、文字種次元は直接インデックス）</li>
+同様に「文字 → <code>[スロット][文字種 ID]</code>」の行テーブル 1 つに統合され
+（文字ごとに probe 1 回、文字種次元は直接インデックス）、<code>TW1..4</code> は
+「文字のトリプル → <code>[f64; 4]</code>」1 テーブルに統合されます。キーは 3 つの
+コードポイントをそれぞれ 21 ビットに詰めたものです（コードポイントと
+6 つのセンチネルは 2^21 未満に収まります）</li>
 <li><strong>タグ/文字種のみのテンプレートの密配列</strong>: コンパイルの途中で、29 個それぞれが
 mixed-radix 積の厳密サイズ（タグスロットは 3、文字種スロットは 7–10）の
 直接インデックステーブルを持ちます。タグに依存しない 13 個（<code>UC</code>/<code>BC</code>/<code>TC</code>）は
@@ -364,7 +371,7 @@ leftmost-longest で解決します。</li>
 <ul>
 <li>各文字位置を 1 回ずつ訪問: O(n)</li>
 <li>各位置での特徴量の参照: O(1)（固定数のテンプレートを、マージ済みテーブルの probe と配列の直接ロードで採点する。テンプレートごとのキーや文字列は構築しない）</li>
-<li>各位置での予測: O(f)、f はアクティブな特徴量の数（約 38-42。タグ非依存のモデルでは 16 個少ない）。ただしファミリー単位でマージされており、静的パスは 1 文字あたり probe 約 2 回（<code>UW</code>, <code>BW</code>）+ 数回のベクトル直接ロード、逐次パスは畳み込んだ表からの直接ロード 4 回で、タグ非依存のモデル（同梱の <code>korean.model</code> と <code>english.model</code>）では逐次パスごと省かれます</li>
+<li>各位置での予測: O(f)、f はアクティブな特徴量の数（約 38-46。タグ非依存のモデルでは 16 個少ない）。ただしファミリー単位でマージされており、静的パスは 1 文字あたり probe 約 2 回（<code>UW</code>, <code>BW</code>。<code>TW</code> があれば 3 回）+ 数回のベクトル直接ロード、逐次パスは畳み込んだ表からの直接ロード 4 回で、タグ非依存のモデル（同梱の <code>korean.model</code> と <code>english.model</code>）では逐次パスごと省かれます</li>
 <li>合計: O(n * f)、実質的に O(n)</li>
 <li>アロケーションの特性: packed コンテキストは入力のスライスを保持せず、再利用可能な <code>SegmentBuffer</code> 内のフラットな <code>u32</code>/<code>u8</code> 配列と文字ごとのバイトオフセットだけを保持する。バイアスはキャッシュされ、ホットループ内では文字列を一切構築しない（packed テーブル自体はモデルロードごとに 1 回、ホットパス外でコンパイルされる）</li>
 </ul>

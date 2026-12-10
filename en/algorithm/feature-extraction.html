@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-9d01df4f.js";
+            window.path_to_searchindex_js = "../searchindex-bd0e41ba.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8bcf32f7.js"></script>
@@ -204,42 +204,69 @@
 </tbody>
 </table>
 </div>
-<h3 id="language-specific-features-4-features-japanese-and-chinese-only"><a class="header" href="#language-specific-features-4-features-japanese-and-chinese-only">Language-Specific Features (4 features, Japanese and Chinese only)</a></h3>
+<h3 id="language-specific-features"><a class="header" href="#language-specific-features">Language-Specific Features</a></h3>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Category</th><th>IDs</th><th>Description</th><th>Count</th></tr>
+<tr><th>Category</th><th>IDs</th><th>Description</th><th>Count</th><th>Languages</th></tr>
 </thead>
 <tbody>
-<tr><td><strong>WC</strong> (Word+Char-type)</td><td>WC1–WC4</td><td>Character + type code mixed features</td><td>4</td></tr>
+<tr><td><strong>WC</strong> (Word+Char-type)</td><td>WC1–WC4</td><td>Character + type code mixed features</td><td>4</td><td>Japanese, Chinese</td></tr>
+<tr><td><strong>TW</strong> (Trigram Word)</td><td>TW1–TW4</td><td>Character triples</td><td>4</td><td>Japanese, English, Thai</td></tr>
 </tbody>
 </table>
 </div>
 <ul>
-<li><code>WC1</code>: character at i-1 + type code at i</li>
-<li><code>WC2</code>: type code at i-1 + character at i</li>
-<li><code>WC3</code>: character at i-1 + type code at i-1</li>
-<li><code>WC4</code>: character at i + type code at i</li>
+<li>
+<p><code>WC1</code>: character at i-1 + type code at i</p>
+</li>
+<li>
+<p><code>WC2</code>: type code at i-1 + character at i</p>
+</li>
+<li>
+<p><code>WC3</code>: character at i-1 + type code at i-1</p>
+</li>
+<li>
+<p><code>WC4</code>: character at i + type code at i</p>
+</li>
+<li>
+<p><code>TW1</code>: characters at i-3, i-2, i-1</p>
+</li>
+<li>
+<p><code>TW2</code>: characters at i-2, i-1, i</p>
+</li>
+<li>
+<p><code>TW3</code>: characters at i-1, i, i+1</p>
+</li>
+<li>
+<p><code>TW4</code>: characters at i, i+1, i+2</p>
+</li>
 </ul>
+<p>The <code>TW</code> windows are those of <code>TC1</code>–<code>TC4</code>, over characters instead of
+type codes. Sentinels (<code>B1</code>–<code>B3</code>, <code>E1</code>–<code>E3</code>) take part like any other
+character, so <code>TW4:いうE1</code> reads the last two characters of a sentence and
+its end.</p>
 <blockquote>
-<p><strong>Why no WC for Korean, English and Thai?</strong> Korean Hangul syllables are classified into only three types (E for six frequent particles, SN and SF), so WC features would add noise rather than useful signal. English measured the same outcome directly: a dev-split comparison scored 98.68% Word F1 with the 38 base templates versus 98.65% with all 42 (WC included) – see <a href="../language-support/english.html#no-wc-features">English</a>. For Thai the difference was within the standard error on the UD Thai-TUD dev split (82.76% without, 82.61% with) – see <a href="../language-support/thai.html#no-wc-features">Thai</a>.</p>
+<p><strong>Why no WC for Korean, English and Thai?</strong> Korean Hangul syllables are classified into only three types (E for six frequent particles, SN and SF), so WC features would add noise rather than useful signal. English measured the same outcome directly: a dev-split comparison scored 98.68% Word F1 with the 38 base templates versus 98.65% with the 38 plus WC – see <a href="../language-support/english.html#no-wc-features">English</a>. For Thai the difference was within the standard error on the UD Thai-TUD dev split (82.76% without, 82.61% with) – see <a href="../language-support/thai.html#no-wc-features">Thai</a>.</p>
+<p><strong>Why TW for Japanese, English and Thai only?</strong> The character trigrams were tried in every language on the UD r2.18 dev splits, with the same epoch and pruning grids with and without them (issue #336). They raised the best Word F1 by more than one standard error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai (82.76% to 87.52%). For Chinese (90.19% to 90.05%) and Korean (99.88% to 99.87%) they did not help, so those two languages do not use them. Thai gains most: the UD Thai-TUD train split has only 148 distinct characters, so character pairs carry little word knowledge.</p>
 </blockquote>
 <h3 id="total-feature-count"><a class="header" href="#total-feature-count">Total Feature Count</a></h3>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Language</th><th>Base</th><th>WC</th><th>Total</th></tr>
+<tr><th>Language</th><th>Base</th><th>WC</th><th>TW</th><th>Total</th></tr>
 </thead>
 <tbody>
-<tr><td>Japanese</td><td>38</td><td>4</td><td><strong>42</strong></td></tr>
-<tr><td>Chinese</td><td>38</td><td>4</td><td><strong>42</strong></td></tr>
-<tr><td>Korean</td><td>38</td><td>0</td><td><strong>38</strong></td></tr>
-<tr><td>English</td><td>38</td><td>0</td><td><strong>38</strong></td></tr>
-<tr><td>Thai</td><td>38</td><td>0</td><td><strong>38</strong></td></tr>
+<tr><td>Japanese</td><td>38</td><td>4</td><td>4</td><td><strong>46</strong></td></tr>
+<tr><td>Chinese</td><td>38</td><td>4</td><td>0</td><td><strong>42</strong></td></tr>
+<tr><td>Korean</td><td>38</td><td>0</td><td>0</td><td><strong>38</strong></td></tr>
+<tr><td>English</td><td>38</td><td>0</td><td>4</td><td><strong>42</strong></td></tr>
+<tr><td>Thai</td><td>38</td><td>0</td><td>4</td><td><strong>42</strong></td></tr>
 </tbody>
 </table>
 </div>
-<p>With <code>litsea extract --tag-free</code> (boundary pipeline only; it cannot be combined with <code>--pos</code>), the 16 tag-dependent templates (<code>UP*</code>, <code>BP*</code>, <code>UQ*</code>, <code>BQ*</code>, <code>TQ*</code>) are dropped, leaving 26 templates for Japanese and Chinese and 22 for Korean, English and Thai. A model trained on such features is pointwise, so <code>segment()</code> skips its sequential scoring pass (see <a href="prediction-pipeline.html">Prediction Pipeline</a>). The bundled <code>korean.model</code> and <code>english.model</code> are trained this way.</p>
+<p>A model with <code>TW*</code> features starts with the line <code>litsea-segmentation v2</code>, and litsea 0.16.0 and earlier refuse to load it (see <a href="../advanced/model-file-format.html">Model File Format</a>).</p>
+<p>With <code>litsea extract --tag-free</code> (boundary pipeline only; it cannot be combined with <code>--pos</code>), the 16 tag-dependent templates (<code>UP*</code>, <code>BP*</code>, <code>UQ*</code>, <code>BQ*</code>, <code>TQ*</code>) are dropped, leaving 30 templates for Japanese, 26 for Chinese, English and Thai, and 22 for Korean. A model trained on such features is pointwise, so <code>segment()</code> skips its sequential scoring pass (see <a href="prediction-pipeline.html">Prediction Pipeline</a>). The bundled <code>korean.model</code> and <code>english.model</code> are trained this way.</p>
 <h2 id="single-source-of-truth"><a class="header" href="#single-source-of-truth">Single Source of Truth</a></h2>
 <p>The whole template above is defined once as a declarative table
 (<code>packed_model::TEMPLATES</code> – prefix plus an ordered list of tag/char/type
@@ -264,6 +291,7 @@ BW2:はテ      ← The bigram at position i-1..i is "はテ"
 BC2:IK        ← The type bigram is Hiragana + Katakana
 UP3:B         ← The previous boundary decision was "B" (boundary)
 WC1:はK       ← Character "は" combined with type "K"
+TW3:はテス    ← The characters at positions i-1..i+1 are "はテス"
 </code></pre>
 <h2 id="sliding-window-layout"><a class="header" href="#sliding-window-layout">Sliding Window Layout</a></h2>
 <p>The segmenter pads the input with sentinel characters:</p>

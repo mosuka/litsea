@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-9d01df4f.js";
+            window.path_to_searchindex_js = "../searchindex-bd0e41ba.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8bcf32f7.js"></script>
@@ -217,7 +217,7 @@ UD Thai-TUD (Thai), while the bundled models are trained on the train splits.</p
 </thead>
 <tbody>
 <tr><td><code>-l</code>, <code>--language &lt;LANGUAGE&gt;</code></td><td><code>japanese</code></td><td>Language of the model and gold corpus. Accepts: <code>japanese</code> / <code>ja</code>, <code>chinese</code> / <code>zh</code>, <code>korean</code> / <code>ko</code>, <code>english</code> / <code>en</code>, <code>thai</code> / <code>th</code></td></tr>
-<tr><td><code>--pos</code></td><td>off</td><td>Evaluate segmentation + POS tagging. Requires a <a href="../advanced/model-file-format.html#two-stage-model-format-litsea-two-stage-v1">two-stage</a> model (<code>train --pos</code>). Combines with <code>--format</code> below to select the gold format</td></tr>
+<tr><td><code>--pos</code></td><td>off</td><td>Evaluate segmentation + POS tagging. Requires a <a href="../advanced/model-file-format.html#two-stage-model-format-litsea-two-stage">two-stage</a> model (<code>train --pos</code>). Combines with <code>--format</code> below to select the gold format</td></tr>
 <tr><td><code>--format &lt;FORMAT&gt;</code></td><td><code>space</code></td><td>Gold corpus format. Without <code>--pos</code>: <code>space</code> (space-separated tokens) or <code>tsv</code> (tab-separated tokens; a token may be a literal space, as in the Korean/English/Thai space-preserving corpus). With <code>--pos</code>: <code>space</code> selects <code>"word/POS word/POS ..."</code> (the two-stage training corpus format, unspaced) and <code>tsv</code> selects tab-separated <code>"word/POS"</code> tokens where a token may also be a literal space (issues #196/#198; the space-preserving format the Korean, English and Thai two-stage models are now trained on, so for those languages this is the protocol that matches both training and real input)</td></tr>
 <tr><td><code>--user-words &lt;FILE&gt;</code></td><td>none</td><td>User dictionary applied during evaluation (issues #263, #264); the same file format and semantics as <a href="segment.html"><code>segment --user-words</code></a>, including the tags with <code>--pos</code></td></tr>
 <tr><td><code>--user-words-gate &lt;RATIO&gt;</code></td><td>none</td><td>Flip-ratio gate for <code>--user-words</code>, in <code>0.0..=1.0</code> (see <code>segment --user-words-gate</code>). Requires <code>--user-words</code></td></tr>
@@ -275,23 +275,23 @@ litsea evaluate --pos -l japanese models/japanese_pos.model resources/eval/japan
 <p>Each command writes its metrics to stderr. The first command prints:</p>
 <pre><code class="language-text">Evaluation Metrics:
   Sentences: 543
-  Word Precision: 96.73%
-  Word Recall: 96.66%
-  Word F1: 96.70%
-  Boundary Precision: 98.63%
-  Boundary Recall: 98.56%
-  Boundary F1: 98.59%
+  Word Precision: 97.20%
+  Word Recall: 97.19%
+  Word F1: 97.20%
+  Boundary Precision: 98.79%
+  Boundary Recall: 98.78%
+  Boundary F1: 98.79%
 </code></pre>
 <p>With <code>--pos</code> (the last command), the boundary lines are not printed; the
 tagged-word metrics follow the word metrics instead:</p>
 <pre><code class="language-text">Evaluation Metrics (POS):
   Sentences: 543
-  Word Precision: 96.78%
-  Word Recall: 96.79%
-  Word F1: 96.78%
-  Tagged Word Precision: 92.94%
-  Tagged Word Recall: 92.95%
-  Tagged Word F1: 92.95%
+  Word Precision: 97.05%
+  Word Recall: 97.18%
+  Word F1: 97.11%
+  Tagged Word Precision: 93.13%
+  Tagged Word Recall: 93.26%
+  Tagged Word F1: 93.20%
 </code></pre>
 <p>Measure what a user dictionary does on the same gold — it is applied
 exactly as <code>segment --user-words</code> applies it, so the metrics are what a

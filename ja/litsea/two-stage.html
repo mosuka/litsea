@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b6142076.js";
+            window.path_to_searchindex_js = "../searchindex-38fbd5e4.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-9a9a90d7.js"></script>
@@ -181,7 +181,7 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="二段構成モデルtwo-stage-model"><a class="header" href="#二段構成モデルtwo-stage-model">二段構成モデル（Two-Stage Model）</a></h1>
-<p><code>two_stage</code> モジュールは <code>litsea-two-stage v1</code> モデルコンテナ
+<p><code>two_stage</code> モジュールは <code>litsea-two-stage</code> モデルコンテナ
 （<code>TwoStageLearner</code>）、stage-2 特徴量セットの選択肢（<code>TwoStageFeatureSet</code>）、
 モデル種別の判定器（<code>ModelKind</code>）を定義します。
 アーキテクチャと計測済みの品質・速度の数値は
@@ -319,8 +319,9 @@ rustdoc に記載の数値は、同梱モデルとは異なるエポック数で
 <span class="boring">}</span></code></pre>
 <p><code>ModelKind::detect(content: &amp;str) -&gt; ModelKind</code> はモデルファイルの
 1行目を調べて形式を判別します——これは判別のためのヒューリスティックで
-あり完全な検証ではありません。<code>AdaBoost</code> はプレーンな分割モデル形式
-（畳み込み済みの二段構成 stage 1 の形式でもあります）、
+あり完全な検証ではありません。<code>AdaBoost</code> はプレーンな分割モデル形式で、
+<code>litsea-segmentation v&lt;N&gt;</code> のバージョン行の有無を問いません（畳み込み済みの
+二段構成 stage 1 の形式でもあります）。
 <code>AveragedPerceptron</code> はスタンドアロンのパーセプトロンファイル
 （<code>train --perceptron</code> の出力であり、<code>[stage2]</code> セクションのペイロード
 形式。これは削除された joint POS モデル形式であり、POS モデルとしては

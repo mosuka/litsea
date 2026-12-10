@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-9d01df4f.js";
+            window.path_to_searchindex_js = "searchindex-bd0e41ba.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-8bcf32f7.js"></script>
@@ -223,14 +223,18 @@ below) rather than plain <code>train</code>.</p>
 <tbody>
 <tr><td>Language</td><td>Japanese</td></tr>
 <tr><td>Training Corpus</td><td>UD Japanese-GSD</td></tr>
-<tr><td>Epochs</td><td>50</td></tr>
-<tr><td>Pruned To</td><td>top 40,000 features by |weight|</td></tr>
-<tr><td>Word F1 (held-out)</td><td>96.70%</td></tr>
-<tr><td>Boundary F1 (held-out)</td><td>98.59%</td></tr>
-<tr><td>File Size</td><td>~1.1 MB</td></tr>
+<tr><td>Epochs</td><td>100</td></tr>
+<tr><td>Feature Templates</td><td>all 46, including <code>WC</code> and the <code>TW</code> character trigrams (issue #336)</td></tr>
+<tr><td>Pruned To</td><td>top 80,000 features by |weight|</td></tr>
+<tr><td>Word F1 (held-out)</td><td>97.20%</td></tr>
+<tr><td>Boundary F1 (held-out)</td><td>98.79%</td></tr>
+<tr><td>File Size</td><td>~2.5 MB</td></tr>
 </tbody>
 </table>
 </div>
+<p>Retrained with the <code>TW</code> character trigrams (issue #336): held-out Word F1
+rose from 96.70% to 97.20%. Of the settings within one standard error of
+the best dev score, 100 epochs pruned to 80,000 features is the smallest.</p>
 <h3 id="koreanmodel"><a class="header" href="#koreanmodel">korean.model</a></h3>
 <div class="table-wrapper">
 <table>
@@ -276,12 +280,12 @@ languages.</p>
 <tbody>
 <tr><td>Language</td><td>English</td></tr>
 <tr><td>Training Corpus</td><td>UD English-EWT (space-preserving TSV corpus)</td></tr>
-<tr><td>Epochs</td><td>20</td></tr>
-<tr><td>Feature Templates</td><td>tag-free (pointwise, issue #183), no WC features</td></tr>
-<tr><td>Pruned To</td><td>not pruned (4,794 features)</td></tr>
-<tr><td>Word F1 (held-out)</td><td>98.31%</td></tr>
-<tr><td>Boundary F1 (held-out)</td><td>99.18%</td></tr>
-<tr><td>File Size</td><td>~125 KB</td></tr>
+<tr><td>Epochs</td><td>100</td></tr>
+<tr><td>Feature Templates</td><td>tag-free (pointwise, issue #183), no WC features, with the <code>TW</code> character trigrams (issue #336)</td></tr>
+<tr><td>Pruned To</td><td>top 10,000 features by |weight|</td></tr>
+<tr><td>Word F1 (held-out)</td><td>98.59%</td></tr>
+<tr><td>Boundary F1 (held-out)</td><td>99.30%</td></tr>
+<tr><td>File Size</td><td>~266 KB</td></tr>
 </tbody>
 </table>
 </div>
@@ -289,8 +293,9 @@ languages.</p>
 preserves the original spaces (each space is its own token, excluded from
 the F1 computation); see <a href="language-support/english.html">English</a> for the
 space-preserving training protocol, the multiword-token (contraction)
-handling, and the epoch sweep that picked 20 epochs and the tag-free /
-no-WC configuration. English’s residual boundary ambiguity (contractions,
+handling, and the sweeps that picked the tag-free / no-WC configuration
+(issue #183) and, with <code>TW</code>, 100 epochs and 10,000 features (issue #336).
+<code>TW</code> raised held-out Word F1 from 98.31% to 98.59%. English’s residual boundary ambiguity (contractions,
 hyphenated compounds, abbreviations like “U.S.”) is why its held-out Word
 F1 sits below Korean’s near-deterministic 99.91%, even though both share
 the same space-preserving recipe.</p>
@@ -329,12 +334,12 @@ epochs, every pruning level from 80,000 up stayed within one standard error
 <tbody>
 <tr><td>Language</td><td>Thai</td></tr>
 <tr><td>Training Corpus</td><td>UD Thai-TUD (space-preserving TSV corpus)</td></tr>
-<tr><td>Epochs</td><td>20</td></tr>
-<tr><td>Feature Templates</td><td>with the tag features, no WC features</td></tr>
-<tr><td>Pruned To</td><td>not pruned (6,206 features)</td></tr>
-<tr><td>Word F1 (held-out)</td><td>83.54%</td></tr>
-<tr><td>Boundary F1 (held-out)</td><td>93.60%</td></tr>
-<tr><td>File Size</td><td>~178 KB</td></tr>
+<tr><td>Epochs</td><td>10</td></tr>
+<tr><td>Feature Templates</td><td>with the tag features and the <code>TW</code> character trigrams (issue #336), no WC features</td></tr>
+<tr><td>Pruned To</td><td>top 20,000 features by |weight|</td></tr>
+<tr><td>Word F1 (held-out)</td><td>88.40%</td></tr>
+<tr><td>Boundary F1 (held-out)</td><td>95.52%</td></tr>
+<tr><td>File Size</td><td>~636 KB</td></tr>
 </tbody>
 </table>
 </div>
@@ -343,9 +348,10 @@ spaces between phrases and sentences (11.3% of the word boundaries in the
 TUD train split), so the model is trained and evaluated on the
 space-preserving corpus like Korean and English (issue #332). It keeps
 the tag-dependent templates: tag-free, it lost 0.86 points on the dev
-split. Its Word F1 is far below the other languages’ because the
-templates read no character triples, which Thai words need; adding them
-is issue #336. See <a href="language-support/thai.html">Thai</a> for the character
+split (measured before <code>TW</code>, issue #332). The <code>TW</code> character trigrams
+raised its held-out Word F1 from 83.54% to 88.40% (issue #336); it is
+still the lowest of the five languages. See
+<a href="language-support/thai.html">Thai</a> for the character
 types, the dev-split choices, the UD Thai-PUD figures and a comparison
 with <code>Intl.Segmenter</code>.</p>
 <h2 id="training-procedure"><a class="header" href="#training-procedure">Training Procedure</a></h2>
@@ -384,7 +390,7 @@ constants – pick them from an epoch sweep and a quality-vs-throughput
 sweep on held-out data, the same way the bundled models above were chosen
 (see the issue for the full sweep data). As a general shape: quality keeps
 improving well past a handful of epochs and eventually plateaus (or
-mildly overfits, as Japanese does past ~50 epochs) rather than needing a
+mildly overfits, as Thai does past ~30 epochs) rather than needing a
 single “correct” epoch count; pruning quality tends to degrade gracefully
 until a language-specific cliff, so sweep a few pruning levels around
 where <code>cargo bench</code> throughput starts recovering rather than guessing one
@@ -409,8 +415,8 @@ bash scripts/corpus_udtreebank.sh -s "$tud" thai_corpus.tsv
 bash scripts/corpus_udtreebank.sh -p -s "$tud" thai_corpus_pos.tsv
 </code></pre>
 <p>With <code>thai_corpus.tsv</code>, the procedure above (<code>--format tsv</code>, no
-<code>--tag-free</code>) at 20 epochs, not pruned, reproduces <code>thai.model</code> byte for
-byte; <code>thai_pos.model</code> is <code>litsea extract --pos --format tsv --stage2-features full -l thai</code> on <code>thai_corpus_pos.tsv</code> followed by
+<code>--tag-free</code>) at 10 epochs, pruned to 20,000 features, reproduces
+<code>thai.model</code> byte for byte; <code>thai_pos.model</code> is <code>litsea extract --pos --format tsv --stage2-features full -l thai</code> on <code>thai_corpus_pos.tsv</code> followed by
 <code>litsea train --pos --num-epochs 20</code>.</p>
 <h2 id="tag-free-pointwise-models"><a class="header" href="#tag-free-pointwise-models">Tag-Free (Pointwise) Models</a></h2>
 <p>16 of the boundary feature templates (<code>UP*</code>/<code>BP*</code>/<code>UQ*</code>/<code>BQ*</code>/<code>TQ*</code>) read
@@ -444,12 +450,15 @@ and GSDSimp (issue #331).</p>
 <p>* English’s dev-split comparison (98.71% with tags vs. 98.68% tag-free, a
 0.03pt difference) is close enough that either choice is defensible; the
 bundled model ships tag-free for the same throughput reason as Korean. The
-held-out test-split figure reported for <code>english.model</code> above (98.31%) is
-measured only once, at the end of the sweep, and is not directly comparable
-to this dev-split pair.</p>
+held-out test-split figure of the <code>english.model</code> of that time (98.31%)
+was measured only once, at the end of the sweep, and is not directly
+comparable to this dev-split pair.</p>
 <p>‡ UD Thai-TUD dev split, 30 epochs (issue #332). The throughput change is
 <code>litsea segment</code> on the TUD train text, pinned to one core (34.6M against
 42.2M characters per second).</p>
+<p>Every row was measured with the templates of its time, before the <code>TW</code>
+character trigrams (issue #336); the comparison has not been repeated
+with them.</p>
 <p>With the inter-eojeol space signal available, Korean’s tag features
 contribute nothing, so <code>korean.model</code> ships tag-free (and ~22% smaller).
 English is close behind for the same reason (dominant whitespace signal).
@@ -507,10 +516,10 @@ note</a>).</p>
 <tr><td>Training Corpus</td><td>UD Japanese-GSD (7,050 sentences)</td></tr>
 <tr><td>Epochs</td><td>50</td></tr>
 <tr><td>Stage-2 Feature Set</td><td><code>fast</code></td></tr>
-<tr><td>Word F1 (held-out)</td><td>96.78%</td></tr>
-<tr><td>Tagged Word F1 (held-out)</td><td>92.95%</td></tr>
-<tr><td>Throughput</td><td>12.13M chars/s</td></tr>
-<tr><td>File Size</td><td>~5.7 MB</td></tr>
+<tr><td>Word F1 (held-out)</td><td>97.11%</td></tr>
+<tr><td>Tagged Word F1 (held-out)</td><td>93.20%</td></tr>
+<tr><td>Throughput</td><td>8.44M chars/s (the previous model: 9.84M in the same runs; issue #336)</td></tr>
+<tr><td>File Size</td><td>~8.2 MB</td></tr>
 </tbody>
 </table>
 </div>
@@ -576,17 +585,17 @@ on the new corpus.</p>
 <tr><td>Training Corpus</td><td>UD English-EWT (12,544 sentences, space-preserving TSV protocol)</td></tr>
 <tr><td>Epochs</td><td>50</td></tr>
 <tr><td>Stage-2 Feature Set</td><td><code>full</code></td></tr>
-<tr><td>Word F1 (held-out)</td><td>98.30%</td></tr>
-<tr><td>Tagged Word F1 (held-out)</td><td>90.55%</td></tr>
-<tr><td>Throughput</td><td>19.58M chars/s</td></tr>
-<tr><td>File Size</td><td>~3.1 MB</td></tr>
+<tr><td>Word F1 (held-out)</td><td>98.59%</td></tr>
+<tr><td>Tagged Word F1 (held-out)</td><td>90.82%</td></tr>
+<tr><td>Throughput</td><td>13.89M chars/s (the previous model: 16.07M in the same runs; issue #336)</td></tr>
+<tr><td>File Size</td><td>~3.4 MB</td></tr>
 </tbody>
 </table>
 </div>
 <p><strong>English protocol note</strong>: <code>english_pos.model</code> is trained on the
-space-preserving TSV corpus (issue #198), so its Word F1 (98.30%) is
-directly comparable to <code>english.model</code>’s 98.31% – the two-stage stage-1
-classifier now essentially matches the dedicated segmentation model.</p>
+space-preserving TSV corpus (issue #198), so its Word F1 (98.59%) is
+directly comparable to <code>english.model</code>’s 98.59% – the two-stage stage-1
+classifier matches the dedicated segmentation model.</p>
 <p>This is the single largest quality change in the model catalog. Until
 #198 the two-stage pipeline trained on an unspaced concatenation of the
 corpus, discarding the spaces English text actually contains, and the
@@ -613,18 +622,18 @@ what <code>segment --pos</code> actually computes.</p>
 <tr><td>Training Corpus</td><td>UD Thai-TUD (2,902 sentences, space-preserving TSV protocol)</td></tr>
 <tr><td>Epochs</td><td>20</td></tr>
 <tr><td>Stage-2 Feature Set</td><td><code>full</code></td></tr>
-<tr><td>Word F1 (held-out)</td><td>83.65%</td></tr>
-<tr><td>Tagged Word F1 (held-out)</td><td>72.82%</td></tr>
-<tr><td>Throughput</td><td>13.90M chars/s (median of three runs; issue #332)</td></tr>
-<tr><td>File Size</td><td>~2.3 MB</td></tr>
+<tr><td>Word F1 (held-out)</td><td>88.46%</td></tr>
+<tr><td>Tagged Word F1 (held-out)</td><td>77.31%</td></tr>
+<tr><td>Throughput</td><td>12.45M chars/s (the model without <code>TW</code>: 12.29M in the same runs; issue #336)</td></tr>
+<tr><td>File Size</td><td>~3.1 MB</td></tr>
 </tbody>
 </table>
 </div>
 <p><code>thai_pos.model</code> is trained on the same space-preserving corpus as
-<code>thai.model</code> (issue #332), and its Word F1 (83.65%) matches
-<code>thai.model</code>’s 83.54% within the standard error. About 87% of the
+<code>thai.model</code> (issue #332), and its Word F1 (88.46%) matches
+<code>thai.model</code>’s 88.40% within the standard error. About 87% of the
 correctly segmented words also get the right tag, so segmentation, not
-tagging, is what holds the tagged score down (see <a href="language-support/thai.html#current-limit">Thai</a>).</p>
+tagging, is what holds the tagged score down (see <a href="language-support/thai.html#character-trigrams">Thai</a>).</p>
 <h4 id="usage"><a class="header" href="#usage">Usage</a></h4>
 <pre><code class="language-sh">echo "これはテストです。" | litsea segment --pos -l japanese models/japanese_pos.model
 </code></pre>

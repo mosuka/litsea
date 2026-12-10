@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-9d01df4f.js";
+            window.path_to_searchindex_js = "../searchindex-bd0e41ba.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8bcf32f7.js"></script>
@@ -367,7 +367,7 @@
 <li><strong><code>TwoStageMetrics</code></strong> – One <code>MulticlassMetrics</code> per stage of a <code>TwoStageTrainer::train</code> run (<code>stage1</code>, <code>stage2</code>)</li>
 </ul>
 <h3 id="two_stagers--two-stage-model-container"><a class="header" href="#two_stagers--two-stage-model-container"><code>two_stage.rs</code> – Two-Stage Model Container</a></h3>
-<p>Defines the <code>litsea-two-stage v1</code> file format (see <a href="../advanced/model-file-format.html">Model File Format</a>) and the types that hold a two-stage model in memory (issue #147).</p>
+<p>Defines the <code>litsea-two-stage</code> file format (see <a href="../advanced/model-file-format.html">Model File Format</a>) and the types that hold a two-stage model in memory (issue #147).</p>
 <ul>
 <li><strong><code>TwoStageLearner</code></strong> – Bundles a stage-1 boundary <code>AdaBoost</code> model, a stage-2 <code>AveragedPerceptron</code> word tagger, and a candidate-tag lexicon; <code>new()</code> / <code>from_parts(...)</code> / <code>load_model_from_path(path)</code> / <code>save_model(path)</code> mirror the single-learner types’ API</li>
 <li><strong><code>TwoStageFeatureSet</code></strong> – Enum selecting the stage-2 word-level template subset (<code>Fast</code>, <code>Balanced</code>, <code>Full</code>)</li>

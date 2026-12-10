@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b6142076.js";
+            window.path_to_searchindex_js = "../searchindex-38fbd5e4.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-9a9a90d7.js"></script>
@@ -188,7 +188,7 @@
 <li><code>Display</code> および <code>FromStr</code> のmatchアームを実装</li>
 <li>文字タイプ判定関数を作成</li>
 <li>分類関数を登録</li>
-<li>WC特徴量の有無を決定</li>
+<li>WC・TW特徴量の有無を決定</li>
 <li>コーパスプロトコルを選択（スペース区切りまたは空白保持 TSV）</li>
 <li>同梱分割モデルを学習（binary-perceptron 畳み込み手順）</li>
 <li>任意で二段構成 POS モデルを学習</li>
@@ -295,18 +295,21 @@ fn bmp_type_table(language: Language) -&gt; &amp;'static [u8; BMP_LEN] {
     // ...
 }
 <span class="boring">}</span></code></pre>
-<h2 id="手順5-wc特徴量の有無を決定"><a class="header" href="#手順5-wc特徴量の有無を決定">手順5: WC特徴量の有無を決定</a></h2>
-<p>特徴テンプレートは <code>packed_model.rs</code>（<code>TEMPLATES</code>）に一度だけ定義されており、<code>templates_for()</code> が末尾の <code>WC1</code>–<code>WC4</code>（文字/種別混合テンプレート）を言語が使用するかどうかを決定します。</p>
+<h2 id="手順5-wctw特徴量の有無を決定"><a class="header" href="#手順5-wctw特徴量の有無を決定">手順5: WC・TW特徴量の有無を決定</a></h2>
+<p>特徴テンプレートは <code>packed_model.rs</code>（<code>TEMPLATES</code>）に一度だけ定義されています: すべての言語が使う 38 個の基本テンプレートと、省略可能な 2 つのグループ、<code>WC1</code>–<code>WC4</code>（文字/種別混合テンプレート）と <code>TW1</code>–<code>TW4</code>（文字 trigram テンプレート、issue #336）です。<code>templates_for()</code> が、言語がどの省略可能なグループを使用するかを決定します。</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
-</span>pub(crate) fn templates_for(language: Language) -&gt; &amp;'static [Template] {
+</span>pub(crate) const fn templates_for(language: Language) -&gt; TemplateSet {
     match language {
-        Language::Japanese | Language::Chinese =&gt; &amp;TEMPLATES[..],
-        Language::Korean | Language::English | Language::Thai =&gt; &amp;TEMPLATES[..BASE_TEMPLATE_COUNT], // 38 個の基本テンプレート
+        Language::Japanese =&gt; TemplateSet { wc: true, tw: true },
+        Language::Chinese =&gt; TemplateSet { wc: true, tw: false },
+        Language::Korean =&gt; TemplateSet { wc: false, tw: false },
+        Language::English =&gt; TemplateSet { wc: false, tw: true },
+        Language::Thai =&gt; TemplateSet { wc: false, tw: true },    // ← new
     }
 }
 <span class="boring">}</span></code></pre>
-<p>この match 式は意図的に<strong>ワイルドカードアームを持たない網羅的（exhaustive）な match</strong>にしてあります – バリアントを追加してもどちらのアームにも加えなければコンパイルエラーになり、暗黙のデフォルトにはなりません。これは意図的な設計です: 以前のバージョンのこの match には <code>_ =&gt; &amp;TEMPLATES[..BASE_TEMPLATE_COUNT]</code> というフォールバックがあり、新しい言語は誰も意図的に決めないまま 38 テンプレート（WCなし）構成になってしまっていました。WC の判断は明示的に行い、推測ではなく計測で裏付けてください: held-out の dev split で tag-free モデルを WC ありとなしの両方で学習し、単語 F1 を比較します（英語での比較は<a href="english.html#wc特徴量なし">英語</a>に記載されており、WC は「役に立たない」どころか実測で「悪化させる」ことが確認されました – WCなし 98.68% に対し WCあり 98.65%。タイ語の比較では標準誤差を超える差はありませんでした – WCなし 82.76% に対し WCあり 82.61%。<a href="thai.html#wc特徴量なし">タイ語</a>を参照）。出発点となるヒューリスティックとして: 対象言語の文字タイプに十分な多様性があり WC 特徴量が有益になりそうであれば含める、韓国語や英語の「SN」/「A」や空白が支配的なような低エントロピーなタイプ体系であれば除外する – ただし、どちらを選ぶ場合も同梱モデルにコミットする前に数値で検証してください。</p>
+<p>この match 式は意図的に<strong>ワイルドカードアームを持たない網羅的（exhaustive）な match</strong>にしてあり、どのアームもすべてのフィールドを書きます – アームを持たないバリアントや、どれかのアームにフィールドのないテンプレートグループを追加するとコンパイルエラーになり、暗黙のデフォルトにはなりません。これは意図的な設計です: 以前のバージョンのこの match にはワイルドカードのフォールバックがあり、新しい言語は誰も意図的に決めないまま 38 テンプレート（WCなし）構成になってしまっていました。どちらの判断も明示的に行い、推測ではなく計測で裏付けてください: held-out の dev split で、各グループのありとなしのモデルを同じエポック数と剪定の範囲で学習し、単語 F1 を比較します（英語での WC の比較は<a href="english.html#wc特徴量なし">英語</a>に記載されており、WC は「役に立たない」どころか実測で「悪化させる」ことが確認されました – WCなし 98.68% に対し WCあり 98.65%。タイ語の比較では標準誤差を超える差はありませんでした – WCなし 82.76% に対し WCあり 82.61%。<a href="thai.html#wc特徴量なし">タイ語</a>を参照）。issue #336 は、dev の最良の単語 F1 を 1 標準誤差より大きく上げた言語でだけ <code>TW</code> を採用しました: タイ語は 4.76 ポイント、日本語と英語は 0.26 と 0.18 ポイント上がり、中国語と韓国語は上がりませんでした（<a href="overview.html#日本語英語タイ語にtw特徴量がある理由">言語サポート概要</a>を参照）。出発点となるヒューリスティックとして: 対象言語の文字タイプに十分な多様性があり WC 特徴量が有益になりそうであれば含める、韓国語や英語の「SN」/「A」や空白が支配的なような低エントロピーなタイプ体系であれば除外する。<code>TW</code> が最も効くのは、タイ語のように語が長く、少ない種類の文字から組み立てられる言語です – ただし、どちらを選ぶ場合も同梱モデルにコミットする前に数値で検証してください。<code>TW</code> 特徴量を持つモデルには 0.16.0 より新しい litsea が必要です（<a href="../advanced/model-file-format.html#互換性">モデルファイル形式</a>を参照）。</p>
 <h2 id="手順6-コーパスプロトコルを選択"><a class="header" href="#手順6-コーパスプロトコルを選択">手順6: コーパスプロトコルを選択</a></h2>
 <p>Litseaは2種類のコーパスプロトコルをサポートしており、どちらを選ぶかは対象言語がスペース区切りで表記されるかどうかで決まります:</p>
 <ul>
@@ -333,10 +336,11 @@ litsea extract -l english --format tsv --tag-free corpus.tsv features.txt
 <p>同梱の分割モデルは、プレーンな <code>litsea train -t/-i</code>（AdaBoost ブースティング）では学習して<strong>いません</strong>。2クラスの Averaged Perceptron として学習し、無損失で AdaBoost モデル形式へ畳み込んでいます – 導出の全体と正確な5ステップの手順（抽出 → 境界ラベル <code>1</code>/<code>-1</code> を <code>B</code>/<code>O</code> にリマップ → <code>train --perceptron</code> → <code>scripts/collapse_binary_perceptron.py</code> → 任意で剪定）は<a href="../pre-trained-models.html#学習手順">事前学習済みモデル: 学習手順</a>を参照してください。空白保持プロトコルの言語の場合:</p>
 <pre><code class="language-sh">litsea extract -l english --format tsv --tag-free corpus.tsv features.txt
 sed -i 's/^1\t/B\t/; s/^-1\t/O\t/' features.txt
-litsea train --perceptron --num-epochs 20 features.txt perceptron.model
-scripts/collapse_binary_perceptron.py perceptron.model models/english.model
+litsea train --perceptron --num-epochs 100 features.txt perceptron.model
+scripts/collapse_binary_perceptron.py perceptron.model collapsed.model
+scripts/prune_adaboost_model.py collapsed.model models/english.model 10000
 </code></pre>
-<p>エポック数や tag-free/WC の判断を推測で決めないでください – held-out の<strong>dev</strong> split（最後に一度だけ触れるべき test split には触れない）でいくつかのエポック数のスイープを行い、それぞれの最良エポック数で tag-free とタグありの比較、および（手順5に従って）WC ありとなしの比較を行ってください。例えば英語のスイープでは、品質は20エポックでピークに達し、それ以降はわずかに悪化することがわかりました – 一発だけの低エポック実行ではモデルの実際の品質を過小評価してしまい、一発だけの高エポック実行では、すでに通り過ぎた収束点ではなく過学習が天井であるかのように見えてしまいます。</p>
+<p>エポック数や tag-free/WC/TW の判断を推測で決めないでください – held-out の<strong>dev</strong> split（最後に一度だけ触れるべき test split には触れない）でいくつかのエポック数のスイープを行い、それぞれの最良エポック数で tag-free とタグありの比較、および（手順5に従って）WC ありとなし、TW ありとなしの比較を行ってください。例えば <code>TW</code> 導入前の英語のスイープでは、品質は20エポックでピークに達し、それ以降はわずかに悪化することがわかりました。<code>TW</code> を加えた後（issue #336）は、選ばれた設定が 100 エポック・10,000 特徴量への剪定に移りました – 一発だけの低エポック実行ではモデルの実際の品質を過小評価してしまい、一発だけの高エポック実行では、すでに通り過ぎた収束点ではなく過学習が天井であるかのように見えてしまいます。</p>
 <h2 id="手順8-任意で二段構成-pos-モデルを学習"><a class="header" href="#手順8-任意で二段構成-pos-モデルを学習">手順8: 任意で二段構成 POS モデルを学習</a></h2>
 <p>言語に UPOS タグ付きデータが利用可能な場合は、追加で<a href="../algorithm/two-stage-tagging.html">二段構成</a>モデルを学習できます。英語はスペース区切りの言語なので、空白保持コーパスを使います（下記を参照）:</p>
 <pre><code class="language-sh">bash scripts/corpus_udtreebank.sh -p -s "$conllu_file" pos_corpus.tsv
@@ -363,7 +367,7 @@ litsea evaluate -l english --pos --format tsv models/english_pos.model resources
 <p><strong>コードテスト:</strong></p>
 <ul>
 <li><code>litsea/src/language.rs</code>: <code>ALL_LANGUAGES</code>（配列サイズを増やす）、<code>test_language_from_str</code>、<code>test_parse_language_error_message</code>（新しい完全なエラー文字列）、<code>test_language_display</code>、および全ての種別コードと共通クラス・「O」のケースをいくつかカバーする新しい <code>test_&lt;language&gt;_char_types</code></li>
-<li><code>litsea/src/packed_model.rs</code>: <code>test_templates_for_language_gating</code>（新しい言語のテンプレート数をアサート）、およびテストモジュールの <code>ALL_LANGUAGES</code>（配列サイズを増やす。<code>test_pack_parse_roundtrip_unique_and_injective</code>・<code>test_dense_index_consistent_with_key_decode</code>・テンプレートのゲーティングのテストがこれをループする）</li>
+<li><code>litsea/src/packed_model.rs</code>: <code>test_templates_for_language_gating</code>（新しい言語が使うテンプレートの期待値を追加する: 38 個の基本テンプレートに、その言語の <code>WC</code>・<code>TW</code> のグループを加えたもの）、およびテストモジュールの <code>ALL_LANGUAGES</code>（配列サイズを増やす。<code>test_pack_parse_roundtrip_unique_and_injective</code>・<code>test_dense_index_consistent_with_key_decode</code>・テンプレートのゲーティングのテストがこれをループする）</li>
 <li><code>litsea/src/segmenter.rs</code>: 新しい <code>test_char_type_&lt;language&gt;</code>（既存の言語ごとのテストを踏襲）</li>
 <li><code>litsea/src/word_features.rs</code>: ラウンドトリップのサンプルリストにケースを追加（低コストで、型コードのエンコーディングのバグを早期に検出できる）</li>
 <li><code>litsea-cli/src/main.rs</code>: <code>--language</code> のヘルプ文字列3箇所</li>

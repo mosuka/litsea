@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b6142076.js";
+            window.path_to_searchindex_js = "../searchindex-38fbd5e4.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-9a9a90d7.js"></script>
@@ -196,7 +196,7 @@
     A["Read corpus line by line"] --&gt; B["Split line into words"]
     B --&gt; C["Build chars, types, and tags arrays"]
     C --&gt; D["For each character position"]
-    D --&gt; E["Extract 38-42 features&lt;br/&gt;(22-26 with --tag-free)"]
+    D --&gt; E["Extract 38-46 features&lt;br/&gt;(22-30 with --tag-free)"]
     E --&gt; F["Write label + features to file"]
 </code></pre>
 <ol>
@@ -235,7 +235,7 @@ litsea extract --format tsv -l thai ./th_corpus.tsv ./th_features.txt
 <h2 id="タグなしpointwiseの抽出"><a class="header" href="#タグなしpointwiseの抽出">タグなし（pointwise）の抽出</a></h2>
 <p><code>--tag-free</code> は、16 個のタグ依存の特徴量テンプレート
 （<code>UP*</code>/<code>BP*</code>/<code>UQ*</code>/<code>BQ*</code>/<code>TQ*</code>。直前の境界判定を参照する）を除外します。
-そのため各行の特徴量は 16 個少なくなり（38-42 個ではなく 22-26 個）、学習した
+そのため各行の特徴量は 16 個少なくなり（38-46 個ではなく 22-30 個）、学習した
 モデルは <em>pointwise</em> になります: <code>segment()</code> は逐次スコアリングパスを
 スキップします。<code>--format tsv</code> とは併用でき（同梱の <code>korean.model</code> と
 <code>english.model</code> はこの方法で学習しています）、<code>--pos</code> とは併用できません
@@ -288,7 +288,7 @@ litsea extract --format tsv -l thai ./th_corpus.tsv ./th_features.txt
 <pre><code class="language-sh">litsea extract --pos --stage2-features balanced -l chinese ./pos_corpus.txt ./pos_features
 </code></pre>
 <h2 id="ファイルサイズの目安"><a class="header" href="#ファイルサイズの目安">ファイルサイズの目安</a></h2>
-<p>特徴量ファイルは、各文字位置が38-42個（<code>--tag-free</code> では22-26個）の特徴量文字列を生成するため、コーパスよりも大幅に大きくなります。1 MB のコーパスに対して、特徴量ファイルはおよそ 50-100 MB になることが見込まれます。</p>
+<p>特徴量ファイルは、各文字位置が38-46個（<code>--tag-free</code> では22-30個）の特徴量文字列を生成するため、コーパスよりも大幅に大きくなります。1 MB のコーパスに対して、特徴量ファイルはおよそ 50-100 MB になることが見込まれます。</p>
 
                     </main>
 

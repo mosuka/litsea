@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b6142076.js";
+            window.path_to_searchindex_js = "../searchindex-38fbd5e4.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-9a9a90d7.js"></script>
@@ -209,7 +209,7 @@
 <p>日本語・中国語・韓国語では <code>@</code> のような ASCII 句読点は <code>"O"</code> にフォールスルーし、CJK/全角の句読点だけが <code>"P"</code> にマップされますが、英語ではアポストロフィを除く ASCII 句読点のほぼすべてを <code>"P"</code> として分類します。これに加えて、学習テキストの非 ASCII 版をカバーする同じ一般句読点の範囲（ダッシュ、カーリークォート、省略記号）も含まれます。これは意図的な違いです: <code>char_type('@')</code> は日本語/中国語/韓国語では <code>"O"</code> を返しますが、英語では <code>"P"</code> を返します。後から追加したタイ語も同じです（<a href="thai.html#空白と句読点">タイ語</a>を参照）。</p>
 <p><strong>ハイフン</strong>は独自の種別を与えず <code>"P"</code> に分類しています。UD English-EWT はハイフン付きの複合語を別々のトークンとしてトークナイズするため（例: <code>search</code>-<code>engine</code>）、ゴールドスタンダード上ではハイフンは通常の区切り句読点として振る舞います。生の文字自体は文字レベル（<code>UW*</code>/<code>BW*</code>）テンプレートから引き続き参照できるため、8番目の種別コードを追加しなくてもハイフン固有の挙動は学習可能です。追加すると密な特徴量テーブルがさらに \((8/7)^3 \approx 1.49\times\) 増大してしまいます。</p>
 <h3 id="wc特徴量なし"><a class="header" href="#wc特徴量なし">WC特徴量なし</a></h3>
-<p>英語は韓国語と同じ理由でWC（単語＋文字タイプ）特徴量を<strong>使用しません</strong>: 支配的な境界シグナル（空白）がすでにほとんどの位置を解決しているため、文字/タイプ混合テンプレートを追加してもほとんど寄与しないからです。これは類推だけでなく実測でも確認されています – held-out の dev split では、38 個の基本テンプレートによる tag-free 分割モデルが Word F1 <strong>98.68%</strong> であったのに対し、WC（<code>WC1</code>–<code>WC4</code>）を含む全 42 テンプレートでは <strong>98.65%</strong> でした。つまり WC 特徴量を追加すると、モデルは<em>改善するどころか悪化</em>しました。</p>
+<p>英語は韓国語と同じ理由でWC（単語＋文字タイプ）特徴量を<strong>使用しません</strong>: 支配的な境界シグナル（空白）がすでにほとんどの位置を解決しているため、文字/タイプ混合テンプレートを追加してもほとんど寄与しないからです。これは類推だけでなく実測でも確認されています – held-out の dev split では、38 個の基本テンプレートによる tag-free 分割モデルが Word F1 <strong>98.68%</strong> であったのに対し、38 テンプレートに <code>WC1</code>–<code>WC4</code> を加えると <strong>98.65%</strong> でした。つまり WC 特徴量を追加すると、モデルは<em>改善するどころか悪化</em>しました。この比較は <code>TW</code> 文字 trigram（issue #336）の導入前に行ったもので、英語は <code>TW</code> を使います。</p>
 <h3 id="空白保持学習space-preserving-training"><a class="header" href="#空白保持学習space-preserving-training">空白保持学習（Space-Preserving Training）</a></h3>
 <p>英語は単語の間にスペースを入れて表記され、（短縮形や一部の句読点のケースを除けば）そのスペースがほとんどの語境界を示します。<a href="korean.html#空白保持学習space-preserving-training">韓国語</a>と同様に、このモデルは<strong>空白保持 TSV コーパス</strong>で学習しています: トークンをタブで区切り、各スペースを独立したトークンとして保持することで、学習テキストに元の文のスペース文字が含まれ、モデルはそれを境界のコンテキストとして利用できます。コーパスは <code>corpus_udtreebank.sh -s</code> で生成し、特徴量は <code>litsea extract --format tsv</code> で抽出します。推論時に特別な処理は不要です: <code>segment()</code> はスペースを含むテキストをそのまま受け取り、各スペースを独立したトークンとして出力します。</p>
 <p><strong>複数語トークン（短縮形）。</strong> UD English-EWT では <code>don't</code> のような短縮形を、間にスペースを持たない2つの単語行（<code>do</code>、<code>n't</code>）をカバーする<em>範囲</em>行（例えば ID <code>3-4</code>）として表現します。<code>corpus_udtreebank.sh -s</code> は範囲行を特別扱いします: それ自体としてはトークンを出力せず、範囲を構成する単語間へのスペース挿入を抑制し、範囲自身の <code>SpaceAfter</code> アノテーションを最後の構成単語の後にのみ適用します。具体的には、“I don’t know.” という文は <code>I</code>、<code> </code>、<code>do</code>、<code>n't</code>、<code> </code>、<code>know</code>、<code>.</code> というトークン列になります – これは <code>english.model</code> の実際の出力と一致します（下記の例を参照）。この不変条件 – 範囲を構成する単語形を連結すると範囲自身の表層形が再現される – は UD English-EWT のすべての複数語トークンで成立します。</p>
@@ -218,29 +218,30 @@
 <h3 id="englishmodel"><a class="header" href="#englishmodel">english.model</a></h3>
 <ul>
 <li><strong>学習コーパス</strong>: UD English-EWT（空白保持 TSV コーパス）</li>
-<li><strong>学習オプション</strong>: <code>--format tsv --tag-free</code>、Averaged Perceptron を 20
-エポック学習（dev split での {10, 20, 30, 50} のエポックスイープにより
-選定 – 品質はエポック20でピークに達し、それ以降はわずかに悪化）、
-AdaBoost のスカラー重みへ畳み込み、剪定なし（4,794 特徴量）– 詳しい
-手順は<a href="../pre-trained-models.html#学習手順">学習手順</a>を参照</li>
-<li><strong>単語 F1（held-out）</strong>: 98.31%</li>
-<li><strong>境界 F1（held-out）</strong>: 99.18%</li>
-<li><strong>ファイルサイズ</strong>: 約 125 KB</li>
+<li><strong>学習オプション</strong>: <code>--format tsv --tag-free</code>、<code>TW</code> 文字 trigram あり
+（issue #336）、Averaged Perceptron を 100 エポック学習、AdaBoost の
+スカラー重みへ畳み込み、<code>|weight|</code> 上位 10,000 特徴量に剪定（dev split で
+10〜150 エポックと 5,000〜12,000 特徴量または剪定なしをスイープし、最良値
+から 1 標準誤差以内で最も小さい設定を選定）– 詳しい手順は
+<a href="../pre-trained-models.html#学習手順">学習手順</a>を参照</li>
+<li><strong>単語 F1（held-out）</strong>: 98.59%（<code>TW</code> 導入前は 98.31%）</li>
+<li><strong>境界 F1（held-out）</strong>: 99.30%</li>
+<li><strong>ファイルサイズ</strong>: 約 266 KB</li>
 </ul>
-<p>このモデルは 16 個のタグ依存特徴量テンプレートを使わずに学習しています（<code>--tag-free</code>、issue #183）。dev split での比較により、タグ特徴量が英語にほとんど寄与しないことが確認されています（タグあり 38 テンプレートの最良値: エポック 30 で Word F1 98.71%、タグなし 38 テンプレートの最良値: エポック 20 で 98.68% – 差はわずか 0.03pt）。そのため同梱モデルは tag-free で提供され、<code>segment()</code> は逐次スコアリングパスを丸ごとスキップできます。詳細は<a href="../pre-trained-models.html#タグなしpointwiseモデル">タグなし（pointwise）モデル</a>を参照してください。</p>
+<p>このモデルは 16 個のタグ依存特徴量テンプレートを使わずに学習しています（<code>--tag-free</code>、issue #183）。<code>TW</code> 導入前の dev split での比較により、タグ特徴量が英語にほとんど寄与しないことが確認されています（タグあり 38 テンプレートの最良値: エポック 30 で Word F1 98.71%、タグなし 38 テンプレートの最良値: エポック 20 で 98.68% – 差はわずか 0.03pt）。そのため同梱モデルは tag-free で提供され、<code>segment()</code> は逐次スコアリングパスを丸ごとスキップできます。詳細は<a href="../pre-trained-models.html#タグなしpointwiseモデル">タグなし（pointwise）モデル</a>を参照してください。</p>
 <p>held-out 指標は、空白トークンをスコアリングから除外した上で、元の空白付きテキストに対して計算しています。</p>
 <h3 id="english_posmodel"><a class="header" href="#english_posmodel">english_pos.model</a></h3>
 <ul>
 <li><strong>アルゴリズム</strong>: 二段構成の単語分割＋品詞推定（二値境界分類器 + 候補タグ語彙表付き単語単位タガー）</li>
 <li><strong>stage-2 特徴量セット</strong>: <code>full</code>（dev split での fast/balanced/full の
 スイープにより選定 – full がタグ付き単語の精度で最良だった）、50 エポック</li>
-<li><strong>単語 F1（held-out）</strong>: 98.30%</li>
-<li><strong>タグ付き単語 F1（held-out）</strong>: 90.55%</li>
-<li><strong>ファイルサイズ</strong>: 約 3.1 MB</li>
+<li><strong>単語 F1（held-out）</strong>: 98.59%</li>
+<li><strong>タグ付き単語 F1（held-out）</strong>: 90.82%</li>
+<li><strong>ファイルサイズ</strong>: 約 3.4 MB</li>
 <li><strong>詳細</strong>: <a href="../pre-trained-models.html#english_posmodel">事前学習済みモデル</a>を参照</li>
 </ul>
 <blockquote>
-<p><strong>このモデルは <code>english.model</code> と同じ空白保持コーパスで学習しています</strong>（issue #198）。そのため単語 F1（98.30%）は <code>english.model</code> の 98.31% とほぼ一致します – 二段構成の stage-1 分類器は、専用の分割モデルと同等に英語の語境界を見つけられるようになりました。</p>
+<p><strong>このモデルは <code>english.model</code> と同じ空白保持コーパスで学習しています</strong>（issue #198）。そのため単語 F1（98.59%）は <code>english.model</code> の 98.59% と一致します – 二段構成の stage-1 分類器は、専用の分割モデルと同等に英語の語境界を見つけられます。</p>
 <p>ただし最初からそうだったわけではないため、古い数値と比較する場合はこの経緯を知っておくと役立ちます。二段構成パイプラインは当初、<code>word/POS</code> コーパスを空白なしで連結したもので学習しており、英語のテキストが実際に含んでいるスペースを捨てていました。そのモデルは同じ空白非保持プロトコルで 70.33%、実際のスペース付き入力では 77.55% でした – 例えば <code>a test</code> を1つのトークンに結合してしまう、といった具合です。学習コーパスを切り替えたことで<strong>単語 F1 で +20.8 ポイント、タグ付き単語 F1 で +20.7 ポイント</strong>を獲得し、タグ付けも約 3.6 倍高速になりました（当時の測定で 2.05M → 7.32M chars/s）。</p>
 <p>空白なしコーパスは、学習と推論の不一致を 2 つ同時に引き起こしていました。まず stage-1 は、英語のほぼすべての語境界を示すスペースを一度も目にしていませんでした。stage-2 のコンテキスト特徴量（<code>L*</code>/<code>R*</code>/<code>cl*</code>/<code>cr*</code>）も同様です: 推論時には単語の隣は通常スペースですが、空白なし学習では次の単語の文字でした。現在はどちらも <code>segment --pos</code> が計算するものと一致します。</p>
 <p>スペースは独立したトークンとして再出力され、<code>X</code> としてタグ付けされます – コーパスが空白文字に候補1つだけの語彙表エントリを与えるため、packed モデルは分類器で推測するのではなく固定タグのパスを通ります（#198 以前のモデルは、同じ文の中の異なるスペースに対して <code>PUNCT</code>/<code>PART</code>/<code>AUX</code> を返していました）。<code>litsea/tests/golden.rs</code> の golden テストがこの挙動を固定しています。</p>

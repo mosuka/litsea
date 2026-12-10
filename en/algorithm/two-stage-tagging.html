@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-9d01df4f.js";
+            window.path_to_searchindex_js = "../searchindex-bd0e41ba.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8bcf32f7.js"></script>
@@ -183,7 +183,7 @@
                         <h1 id="two-stage-tagging"><a class="header" href="#two-stage-tagging">Two-Stage Tagging</a></h1>
 <p>Litsea’s <code>segment_with_pos()</code> is backed by the <strong>two-stage</strong> model
 (<code>--pos</code>, <code>Segmenter::with_two_stage_learner</code>, issue #147). The model
-file’s <code>litsea-two-stage v1</code> header identifies the format (see <a href="../advanced/model-file-format.html#two-stage-model-format-litsea-two-stage-v1">Model File
+file’s <code>litsea-two-stage v&lt;N&gt;</code> header identifies the format (see <a href="../advanced/model-file-format.html#two-stage-model-format-litsea-two-stage">Model File
 Format</a>),
 and the method returns <code>Result&lt;Vec&lt;(String, Upos)&gt;&gt;</code> word/tag pairs (it
 fails with <code>LitseaError::PosLearnerNotSet</code> when the segmenter was not built
@@ -196,7 +196,7 @@ the same scalar-weight AdaBoost format <code>segment()</code> uses, so it runs a
 the same speed.</li>
 <li><strong>Stage 2</strong> tags each <em>word</em> stage 1 produces, using a candidate-tag
 lexicon built from the training corpus plus a word-level classifier
-(see <a href="../advanced/model-file-format.html#two-stage-model-format-litsea-two-stage-v1">Model File
+(see <a href="../advanced/model-file-format.html#two-stage-model-format-litsea-two-stage">Model File
 Format</a>):
 <ul>
 <li>A surface with a single observed tag, or one that covers at least the
@@ -237,8 +237,8 @@ reach.</p>
 <p>Held-out figures are from <code>litsea evaluate --pos</code> on the UD GSD/GSDSimp/EWT/TUD test
 splits (see <a href="../pre-trained-models.html">Pre-trained Models</a>). Throughput is
 <code>cargo bench -- external_corpus</code> on this project’s development machine
-(AMD Ryzen AI Max+ 395, pinned to one core; re-measured in issue #318, and
-for Chinese in issue #331; Thai measured in issue #332;
+(AMD Ryzen AI Max+ 395, pinned to one core; re-measured in issue #318,
+for Chinese in issue #331, and for Japanese, English and Thai in issue #336;
 not dedicated, idle hardware); run-to-run spread is noticeable – see
 <a href="../advanced/benchmarking.html">Benchmarking</a> for the methodology and its
 limits.</p>
@@ -248,11 +248,11 @@ limits.</p>
 <tr><th>Language</th><th>Word F1</th><th>Tagged F1</th><th>Throughput</th></tr>
 </thead>
 <tbody>
-<tr><td>Japanese</td><td>96.78%</td><td>92.95%</td><td>12.13M chars/s</td></tr>
+<tr><td>Japanese</td><td>97.11%</td><td>93.20%</td><td>8.44M chars/s‡</td></tr>
 <tr><td>Chinese (GSD / GSDSimp)</td><td>90.70% / 90.79%</td><td>81.99% / 82.04%</td><td>8.72M chars/s*</td></tr>
 <tr><td>Korean</td><td>99.88%</td><td>93.95%</td><td>11.27M chars/s</td></tr>
-<tr><td>English</td><td>98.30%</td><td>90.55%</td><td>19.58M chars/s</td></tr>
-<tr><td>Thai</td><td>83.65%</td><td>72.82%</td><td>13.90M chars/s‡</td></tr>
+<tr><td>English</td><td>98.59%</td><td>90.82%</td><td>13.89M chars/s‡</td></tr>
+<tr><td>Thai</td><td>88.46%</td><td>77.31%</td><td>12.45M chars/s‡</td></tr>
 </tbody>
 </table>
 </div>
@@ -260,10 +260,14 @@ limits.</p>
 alternating with the previous <code>chinese_pos.model</code> (trained on UD
 Chinese-GSD alone), which gave 8.99M chars/s in the same runs (9.94M in
 issue #318): the retrained model runs at about 0.97 times its throughput.</p>
-<p>‡ Measured for issue #332 at a 1-minute load average of 2.6 to 4.6: the
-median of three runs, which gave 13.80M to 13.99M chars/s. <code>korean-two-stage</code>,
-run in the same rounds as a reference, gave 6.85M to 10.50M chars/s against
-11.27M in issue #318, so compare the Thai row with the others with care.</p>
+<p>‡ Measured for issue #336 at a 1-minute load average of 4.8 to 7.5,
+alternating each benchmark with the models trained without the <code>TW</code>
+character trigrams: the median of four runs each. Those models gave 9.84M
+(Japanese), 16.07M (English) and 12.29M (Thai) chars/s in the same runs,
+so the retrained models ran at 0.86, 0.86 and 1.01 times their
+throughput; single pairs of runs ranged from 0.59 to 1.32 times, so read
+the ratios as rough. The machine was busier than in issue #318, so
+compare these rows with the others with care.</p>
 <p>Two observations worth keeping in mind:</p>
 <ul>
 <li><strong>Candidate-tag restriction is a real quality lever.</strong> Restricting a
@@ -300,7 +304,9 @@ level:</p>
 <p>(The “before” column is the real-world/spaced measurement from issue #196,
 not the unspaced-protocol figure, so it is an apples-to-apples comparison
 of what a user actually got.) Korean now sits 0.03pt from <code>korean.model</code>’s
-99.91% and English 0.01pt from <code>english.model</code>’s 98.31%.</p>
+99.91%. English sat 0.01pt from the <code>english.model</code> of that time (98.31%);
+since both were retrained with the <code>TW</code> character trigrams (issue #336),
+they score the same, 98.59%.</p>
 <p>The unspaced corpus caused <strong>two</strong> distinct train/inference mismatches,
 and both are now fixed:</p>
 <ol>
@@ -352,8 +358,12 @@ columns come from.</p>
 dev splits of UD Chinese-GSD and Chinese-GSDSimp, for models trained on
 both, as <code>chinese_pos.model</code> is since issue #331. The Thai column is from
 the UD Thai-TUD dev split at 20 epochs, the epoch count of
-<code>thai_pos.model</code>, issue #332.)</p>
-<p>For Japanese, <code>fast</code> alone reaches 92.95% tagged F1, so the bundled
+<code>thai_pos.model</code>, issue #332. All columns were measured before the <code>TW</code>
+character trigrams; issue #336 retrained the Japanese, English and Thai
+models with <code>TW</code> in stage 1, keeping each model’s feature set and epochs
+without sweeping them again.)</p>
+<p>For Japanese, <code>fast</code> alone reached 92.95% held-out tagged F1 (93.20%
+since stage 1 gained <code>TW</code>, issue #336), so the bundled
 <code>japanese_pos.model</code> uses it. For Chinese, <code>balanced</code> gives most of
 <code>full</code>’s gain over <code>fast</code> (81.51% vs. 82.06% on GSD, 81.42% vs. 81.96% on
 GSDSimp) at about twice <code>full</code>’s throughput (<code>litsea segment --pos</code> pinned

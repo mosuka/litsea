@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-b6142076.js";
+            window.path_to_searchindex_js = "searchindex-38fbd5e4.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-9a9a90d7.js"></script>
@@ -220,14 +220,18 @@ docstring を参照）近似ではありません: この方法で学習した p
 <tbody>
 <tr><td>言語</td><td>日本語</td></tr>
 <tr><td>学習コーパス</td><td>UD Japanese-GSD</td></tr>
-<tr><td>エポック数</td><td>50</td></tr>
-<tr><td>剪定後の特徴量数</td><td>|重み| 上位 40,000</td></tr>
-<tr><td>単語 F1（held-out）</td><td>96.70%</td></tr>
-<tr><td>境界 F1（held-out）</td><td>98.59%</td></tr>
-<tr><td>ファイルサイズ</td><td>約 1.1 MB</td></tr>
+<tr><td>エポック数</td><td>100</td></tr>
+<tr><td>特徴量テンプレート</td><td><code>WC</code> と <code>TW</code> 文字 trigram（issue #336）を含む全 46 個</td></tr>
+<tr><td>剪定後の特徴量数</td><td>|重み| 上位 80,000</td></tr>
+<tr><td>単語 F1（held-out）</td><td>97.20%</td></tr>
+<tr><td>境界 F1（held-out）</td><td>98.79%</td></tr>
+<tr><td>ファイルサイズ</td><td>約 2.5 MB</td></tr>
 </tbody>
 </table>
 </div>
+<p><code>TW</code> 文字 trigram を加えて学習し直し（issue #336）、held-out の単語 F1 は
+96.70% から 97.20% に上がりました。dev の最良値から 1 標準誤差以内に収まる
+設定のうち、100 エポック・80,000 特徴量への剪定が最も小さいものです。</p>
 <h3 id="koreanmodel"><a class="header" href="#koreanmodel">korean.model</a></h3>
 <div class="table-wrapper">
 <table>
@@ -271,20 +275,22 @@ docstring を参照）近似ではありません: この方法で学習した p
 <tbody>
 <tr><td>言語</td><td>英語</td></tr>
 <tr><td>学習コーパス</td><td>UD English-EWT（空白保持 TSV コーパス）</td></tr>
-<tr><td>エポック数</td><td>20</td></tr>
-<tr><td>特徴量テンプレート</td><td>タグなし（pointwise、issue #183）、WC 特徴量なし</td></tr>
-<tr><td>剪定後の特徴量数</td><td>剪定なし（4,794 特徴量）</td></tr>
-<tr><td>単語 F1（held-out）</td><td>98.31%</td></tr>
-<tr><td>境界 F1（held-out）</td><td>99.18%</td></tr>
-<tr><td>ファイルサイズ</td><td>約 125 KB</td></tr>
+<tr><td>エポック数</td><td>100</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグなし（pointwise、issue #183）、WC 特徴量なし、<code>TW</code> 文字 trigram あり（issue #336）</td></tr>
+<tr><td>剪定後の特徴量数</td><td>|重み| 上位 10,000</td></tr>
+<tr><td>単語 F1（held-out）</td><td>98.59%</td></tr>
+<tr><td>境界 F1（held-out）</td><td>99.30%</td></tr>
+<tr><td>ファイルサイズ</td><td>約 266 KB</td></tr>
 </tbody>
 </table>
 </div>
 <p><code>korean.model</code> と同様に <code>english.model</code> も、元の空白を保持したテキストで
 学習・評価しています（各空白は独立したトークンとして扱い、F1 の計算からは
 除外します）。空白保持の学習プロトコル、複数語トークン（短縮形）の扱い、
-20 エポックとタグなし／WC 特徴量なしの構成を選んだエポックスイープについては
-<a href="language-support/english.html">English</a> を参照してください。英語には短縮形
+タグなし／WC 特徴量なしの構成（issue #183）と、<code>TW</code> ありでの 100 エポック・
+10,000 特徴量（issue #336）を選んだスイープについては
+<a href="language-support/english.html">English</a> を参照してください。<code>TW</code> により
+held-out の単語 F1 は 98.31% から 98.59% に上がりました。英語には短縮形
 （contraction）、ハイフンでつながる複合語、“U.S.” のような略語といった
 境界の曖昧性が残っているため、同じ空白保持レシピを共有していても、
 held-out の単語 F1 は韓国語のほぼ決定的な 99.91% を下回ります。</p>
@@ -321,12 +327,12 @@ dev の最良値から 1 標準誤差（約 0.27 ポイント）以内に収ま�
 <tbody>
 <tr><td>言語</td><td>タイ語</td></tr>
 <tr><td>学習コーパス</td><td>UD Thai-TUD（空白保持 TSV コーパス）</td></tr>
-<tr><td>エポック数</td><td>20</td></tr>
-<tr><td>特徴量テンプレート</td><td>タグ特徴量あり、WC 特徴量なし</td></tr>
-<tr><td>剪定後の特徴量数</td><td>剪定なし（6,206 特徴量）</td></tr>
-<tr><td>単語 F1（held-out）</td><td>83.54%</td></tr>
-<tr><td>境界 F1（held-out）</td><td>93.60%</td></tr>
-<tr><td>ファイルサイズ</td><td>約 178 KB</td></tr>
+<tr><td>エポック数</td><td>10</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグ特徴量と <code>TW</code> 文字 trigram（issue #336）あり、WC 特徴量なし</td></tr>
+<tr><td>剪定後の特徴量数</td><td>|重み| 上位 20,000</td></tr>
+<tr><td>単語 F1（held-out）</td><td>88.40%</td></tr>
+<tr><td>境界 F1（held-out）</td><td>95.52%</td></tr>
+<tr><td>ファイルサイズ</td><td>約 636 KB</td></tr>
 </tbody>
 </table>
 </div>
@@ -334,9 +340,9 @@ dev の最良値から 1 標準誤差（約 0.27 ポイント）以内に収ま�
 空白があります（TUD の train 分割では語境界の 11.3%）。そのためこのモデルは、
 韓国語・英語と同様に空白保持コーパスで学習・評価しています（issue #332）。
 タグ依存テンプレートは残しています: タグなしにすると dev 分割で 0.86 ポイント
-下がりました。単語 F1 が他の言語よりかなり低いのは、テンプレートが文字の
-3 つ組を読まず、タイ語の語にはそれが必要なためです。これを加えるのが
-issue #336 です。文字タイプ、dev 分割での選択、UD Thai-PUD での数値、
+下がりました（<code>TW</code> 導入前の計測、issue #332）。<code>TW</code> 文字 trigram により
+held-out の単語 F1 は 83.54% から 88.40% に上がりましたが（issue #336）、
+いまも 5 言語の中で最も低い値です。文字タイプ、dev 分割での選択、UD Thai-PUD での数値、
 <code>Intl.Segmenter</code> との比較は<a href="language-support/thai.html">タイ語</a>を参照してください。</p>
 <h2 id="学習手順"><a class="header" href="#学習手順">学習手順</a></h2>
 <p><code>japanese.model</code>、<code>chinese.model</code>、<code>korean.model</code>、<code>english.model</code>、<code>thai.model</code> は binary-perceptron 畳み込み手順
@@ -373,7 +379,7 @@ scripts/prune_adaboost_model.py &lt;collapsed.model&gt; &lt;pruned.model&gt; &lt
 上記の同梱モデルを選んだのと同じように、エポックスイープと品質・スループットの
 トレードオフスイープから決めてください（スイープの全データは issue を参照）。
 大まかな傾向として、品質は少数のエポックを大きく超えて向上し続け、最終的には
-プラトーに達するか（日本語は約 50 エポックを超えると軽度のオーバーフィットが
+プラトーに達するか（タイ語は約 30 エポックを超えると軽度のオーバーフィットが
 見られます）、単一の「正しい」エポック数があるわけではありません。剪定による
 品質劣化は言語固有の崖に達するまで緩やかに進む傾向があるため、数値を推測するの
 ではなく、<code>cargo bench</code> のスループットが回復し始める付近の剪定レベルを
@@ -397,8 +403,8 @@ cat /tmp/gsd.txt /tmp/gsdsimp.txt &gt; chinese_corpus.txt
 bash scripts/corpus_udtreebank.sh -s "$tud" thai_corpus.tsv
 bash scripts/corpus_udtreebank.sh -p -s "$tud" thai_corpus_pos.tsv
 </code></pre>
-<p><code>thai_corpus.tsv</code> に上の手順（<code>--format tsv</code>、<code>--tag-free</code> なし）を 20 エポック・
-剪定なしで適用すると、<code>thai.model</code> がバイト単位で再現されます。<code>thai_pos.model</code>
+<p><code>thai_corpus.tsv</code> に上の手順（<code>--format tsv</code>、<code>--tag-free</code> なし）を 10 エポック・
+20,000 特徴量への剪定で適用すると、<code>thai.model</code> がバイト単位で再現されます。<code>thai_pos.model</code>
 は、<code>thai_corpus_pos.tsv</code> に対する <code>litsea extract --pos --format tsv --stage2-features full -l thai</code> と、それに続く <code>litsea train --pos --num-epochs 20</code>
 で作ります。</p>
 <h2 id="タグなしpointwiseモデル"><a class="header" href="#タグなしpointwiseモデル">タグなし（pointwise）モデル</a></h2>
@@ -431,12 +437,14 @@ issue #183）:</p>
 GSDSimp で学習し直したとき（issue #331）には、この行を測り直していません。</p>
 <p>* 英語の dev split での比較（タグあり 98.71% vs タグなし 98.68%、差は
 0.03pt）はどちらを選んでも大差ない水準であり、同梱モデルは韓国語と同じ
-スループット上の理由からタグなしで出荷しています。上記の <code>english.model</code>
+スループット上の理由からタグなしで出荷しています。当時の <code>english.model</code>
 の held-out テスト分割の数値（98.31%）はスイープの最後に一度だけ計測した
 ものであり、この dev split の対比とは直接比較できません。</p>
 <p>‡ UD Thai-TUD の dev 分割、30 エポック（issue #332）。スループットの変化は、
 TUD の train テキストに対して 1 コアに固定した <code>litsea segment</code> で測った値です
 （毎秒 34.6M 文字に対し 42.2M 文字）。</p>
+<p>どの行もその時点のテンプレートで、<code>TW</code> 文字 trigram（issue #336）の導入前に
+計測したものです。<code>TW</code> ありでの比較はやり直していません。</p>
 <p>語節間の空白シグナルがある韓国語ではタグ特徴量は何も寄与しないため、
 <code>korean.model</code> はタグなしで同梱しています（サイズも約 22% 減）。英語も
 同じ理由（空白シグナルが支配的であるため）でほぼ同様の状況にあります。
@@ -494,10 +502,10 @@ TUD の train テキストに対して 1 コアに固定した <code>litsea segm
 <tr><td>学習コーパス</td><td>UD Japanese-GSD（7,050 文）</td></tr>
 <tr><td>エポック数</td><td>50</td></tr>
 <tr><td>stage-2 特徴量セット</td><td><code>fast</code></td></tr>
-<tr><td>単語 F1（held-out）</td><td>96.78%</td></tr>
-<tr><td>タグ付き単語 F1（held-out）</td><td>92.95%</td></tr>
-<tr><td>スループット</td><td>12.13M chars/s</td></tr>
-<tr><td>ファイルサイズ</td><td>約 5.7 MB</td></tr>
+<tr><td>単語 F1（held-out）</td><td>97.11%</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>93.20%</td></tr>
+<tr><td>スループット</td><td>8.44M chars/s（同じ実行で以前のモデルは 9.84M。issue #336）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 8.2 MB</td></tr>
 </tbody>
 </table>
 </div>
@@ -564,17 +572,17 @@ stage 2 の全クラスフォールバックを払うことになり、安価な
 <tr><td>学習コーパス</td><td>UD English-EWT（12,544 文、空白保持 TSV プロトコル）</td></tr>
 <tr><td>エポック数</td><td>50</td></tr>
 <tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
-<tr><td>単語 F1（held-out）</td><td>98.30%</td></tr>
-<tr><td>タグ付き単語 F1（held-out）</td><td>90.55%</td></tr>
-<tr><td>スループット</td><td>19.58M chars/s</td></tr>
-<tr><td>ファイルサイズ</td><td>約 3.1 MB</td></tr>
+<tr><td>単語 F1（held-out）</td><td>98.59%</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>90.82%</td></tr>
+<tr><td>スループット</td><td>13.89M chars/s（同じ実行で以前のモデルは 16.07M。issue #336）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 3.4 MB</td></tr>
 </tbody>
 </table>
 </div>
 <p><strong>英語のプロトコルについての注記</strong>: <code>english_pos.model</code> は空白保持 TSV
-コーパス（issue #198）で学習しているため、単語 F1（98.30%）は
-<code>english.model</code> の 98.31% と直接比較でき、二段構成の stage 1 分類器は
-いまや専用の分割モデルとほぼ同等に達しています。</p>
+コーパス（issue #198）で学習しているため、単語 F1（98.59%）は
+<code>english.model</code> の 98.59% と直接比較でき、二段構成の stage 1 分類器は
+専用の分割モデルと同等です。</p>
 <p>これはモデルカタログの中で最大の品質変化です。issue #198 までは、
 二段構成パイプラインはコーパスを空白なしで連結したテキストで学習して
 おり、英語のテキストが実際に含んでいる空白を捨てていました。その結果、
@@ -601,17 +609,17 @@ stage 1 は、英語のほぼすべての語境界を示す空白文字を一度
 <tr><td>学習コーパス</td><td>UD Thai-TUD（2,902 文、空白保持 TSV プロトコル）</td></tr>
 <tr><td>エポック数</td><td>20</td></tr>
 <tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
-<tr><td>単語 F1（held-out）</td><td>83.65%</td></tr>
-<tr><td>タグ付き単語 F1（held-out）</td><td>72.82%</td></tr>
-<tr><td>スループット</td><td>13.90M chars/s（3 回の実行の中央値。issue #332）</td></tr>
-<tr><td>ファイルサイズ</td><td>約 2.3 MB</td></tr>
+<tr><td>単語 F1（held-out）</td><td>88.46%</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>77.31%</td></tr>
+<tr><td>スループット</td><td>12.45M chars/s（同じ実行で <code>TW</code> なしのモデルは 12.29M。issue #336）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 3.1 MB</td></tr>
 </tbody>
 </table>
 </div>
 <p><code>thai_pos.model</code> は <code>thai.model</code> と同じ空白保持コーパスで学習しており
-（issue #332）、単語 F1（83.65%）は <code>thai.model</code> の 83.54% と標準誤差の範囲内で
+（issue #332）、単語 F1（88.46%）は <code>thai.model</code> の 88.40% と標準誤差の範囲内で
 一致します。正しく分割された単語の約 87% は正しいタグも得ているため、タグ付きの
-スコアを押し下げているのはタグ付けではなく分割です（<a href="language-support/thai.html#現在の限界">タイ語</a>を参照）。</p>
+スコアを押し下げているのはタグ付けではなく分割です（<a href="language-support/thai.html#文字-trigram">タイ語</a>を参照）。</p>
 <h4 id="使用方法"><a class="header" href="#使用方法">使用方法</a></h4>
 <pre><code class="language-sh">echo "これはテストです。" | litsea segment --pos -l japanese models/japanese_pos.model
 </code></pre>

@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-9d01df4f.js";
+            window.path_to_searchindex_js = "../searchindex-bd0e41ba.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8bcf32f7.js"></script>
@@ -181,7 +181,7 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="two-stage-model"><a class="header" href="#two-stage-model">Two-Stage Model</a></h1>
-<p>The <code>two_stage</code> module defines the <code>litsea-two-stage v1</code> model container
+<p>The <code>two_stage</code> module defines the <code>litsea-two-stage</code> model container
 (<code>TwoStageLearner</code>), the stage-2 feature-set selector (<code>TwoStageFeatureSet</code>),
 and the model-kind detector (<code>ModelKind</code>). See
 <a href="../algorithm/two-stage-tagging.html">Two-Stage Tagging</a> for the
@@ -316,8 +316,9 @@ accessor.</p>
 <span class="boring">}</span></code></pre>
 <p><code>ModelKind::detect(content: &amp;str) -&gt; ModelKind</code> inspects a model file’s
 first line to identify its format — a dispatch heuristic, not full
-validation. <code>AdaBoost</code> is the plain segmentation format (also the format of
-a collapsed two-stage stage 1); <code>AveragedPerceptron</code> is a standalone
+validation. <code>AdaBoost</code> is the plain segmentation format, with or without its
+<code>litsea-segmentation v&lt;N&gt;</code> version line (also the format of a collapsed
+two-stage stage 1); <code>AveragedPerceptron</code> is a standalone
 perceptron file (the output of <code>train --perceptron</code> and the payload format
 of the <code>[stage2]</code> section — this was the removed joint POS model format,
 and is not loadable as a POS model); <code>TwoStage</code> is the <code>litsea-two-stage</code>

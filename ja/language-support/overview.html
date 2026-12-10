@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b6142076.js";
+            window.path_to_searchindex_js = "../searchindex-38fbd5e4.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-9a9a90d7.js"></script>
@@ -189,15 +189,15 @@
 <tr><th>Language</th><th>Enum Variant</th><th>CLI Values</th><th>Feature Templates</th><th>単語 F1（held-out）</th></tr>
 </thead>
 <tbody>
-<tr><td>日本語</td><td><code>Language::Japanese</code></td><td><code>japanese</code>, <code>ja</code></td><td>42</td><td>96.70%</td></tr>
+<tr><td>日本語</td><td><code>Language::Japanese</code></td><td><code>japanese</code>, <code>ja</code></td><td>46</td><td>97.20%</td></tr>
 <tr><td>中国語</td><td><code>Language::Chinese</code></td><td><code>chinese</code>, <code>zh</code></td><td>42</td><td>90.46%（繁体字）/ 90.33%（簡体字）</td></tr>
 <tr><td>韓国語</td><td><code>Language::Korean</code></td><td><code>korean</code>, <code>ko</code></td><td>38</td><td>99.91%</td></tr>
-<tr><td>英語</td><td><code>Language::English</code></td><td><code>english</code>, <code>en</code></td><td>38</td><td>98.31%</td></tr>
-<tr><td>タイ語</td><td><code>Language::Thai</code></td><td><code>thai</code>, <code>th</code></td><td>38</td><td>83.54%</td></tr>
+<tr><td>英語</td><td><code>Language::English</code></td><td><code>english</code>, <code>en</code></td><td>42</td><td>98.59%</td></tr>
+<tr><td>タイ語</td><td><code>Language::Thai</code></td><td><code>thai</code>, <code>th</code></td><td>42</td><td>88.40%</td></tr>
 </tbody>
 </table>
 </div>
-<p>「Feature Templates」は、その言語が使える特徴テンプレートの数（<code>packed_model.rs</code> の <code>templates_for()</code>）で、モデルに含まれる特徴量の数ではありません。同梱の <code>korean.model</code> と <code>english.model</code> は tag-free（<code>--tag-free</code>）で学習しているため、38 テンプレートのうち、直前の境界判定を読まない 22 テンプレートだけを使います。</p>
+<p>「Feature Templates」は、その言語が使える特徴テンプレートの数（<code>packed_model.rs</code> の <code>templates_for()</code>）で、モデルに含まれる特徴量の数ではありません。同梱の <code>korean.model</code> と <code>english.model</code> は tag-free（<code>--tag-free</code>）で学習しているため、直前の境界判定を読まないテンプレートだけを使います: 韓国語は 38 テンプレートのうち 22、英語は 42 テンプレートのうち 26 です。</p>
 <h2 id="language-列挙型"><a class="header" href="#language-列挙型">Language 列挙型</a></h2>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
@@ -238,21 +238,30 @@ let err = "french".parse::&lt;Language&gt;();          // Err(...)
 <tbody>
 <tr><td>文字タイプ数</td><td>8 (M, H, I, K, P, A, N, O)</td><td>9 (F, C, X, R, P, B, A, N, O)</td><td>10 (E, SN, SF, J, G, H, P, A, N, O)</td><td>7 (U, W, Q, P, A, N, O)</td><td>9 (C, L, F, M, W, P, A, N, O)</td></tr>
 <tr><td>WC特徴量</td><td>あり（4個追加）</td><td>あり（4個追加）</td><td>なし</td><td>なし</td><td>なし</td></tr>
-<tr><td>特徴テンプレート数</td><td>42</td><td>42</td><td>38</td><td>38</td><td>38</td></tr>
+<tr><td>TW特徴量</td><td>あり（4個追加）</td><td>なし</td><td>なし</td><td>あり（4個追加）</td><td>あり（4個追加）</td></tr>
+<tr><td>特徴テンプレート数</td><td>46</td><td>42</td><td>38</td><td>42</td><td>42</td></tr>
 <tr><td>マッチング方式</td><td><code>match</code>（文字範囲）</td><td><code>match</code>（文字範囲）</td><td><code>match</code>（文字範囲）+ コードポイント判定</td><td><code>match</code>（文字範囲）</td><td><code>match</code>（文字範囲）</td></tr>
 </tbody>
 </table>
 </div>
-<h3 id="韓国語英語タイ語の特徴量が少ない理由"><a class="header" href="#韓国語英語タイ語の特徴量が少ない理由">韓国語・英語・タイ語の特徴量が少ない理由</a></h3>
+<h3 id="韓国語英語タイ語にwc特徴量がない理由"><a class="header" href="#韓国語英語タイ語にwc特徴量がない理由">韓国語・英語・タイ語にWC特徴量がない理由</a></h3>
 <p>韓国語のハングル音節は、<strong>SN</strong>（받침/終声なし）と<strong>SF</strong>（받침あり）の2種類にのみ分類されます。この二値的な区別では、WC特徴量（単語＋文字タイプの組み合わせ）は冗長な情報を生成し、識別力がほとんどありません。これらを除外することで、ノイズを低減し、モデルをコンパクトに保ちます。</p>
 <p>英語も関連する理由で同じ結論に至りました。支配的な境界シグナルは空白であり、held-out
 の dev split での比較では、WC を含まない38テンプレートの tag-free モデルが Word F1
-98.68%、WC（<code>WC1</code>〜<code>WC4</code>）を含む42テンプレートでは98.65%という結果になりました
+98.68%、38テンプレートに <code>WC1</code>〜<code>WC4</code> を加えると98.65%という結果になりました
 – WC特徴量は「役に立たない」どころか「悪化させる」ことが実測で確認されています。
 詳細は<a href="english.html#wc特徴量なし">英語</a>を参照してください。</p>
 <p>タイ語では、UD Thai-TUD の dev split で <code>WC</code> の有無による差が標準誤差の範囲内
 でした（WC なしで Word F1 82.76%、ありで 82.61%）。そのため、読む特徴量が
 少ない WC なしのモデルを採用しました。<a href="thai.html#wc特徴量なし">タイ語</a>を参照してください。</p>
+<h3 id="日本語英語タイ語にtw特徴量がある理由"><a class="header" href="#日本語英語タイ語にtw特徴量がある理由">日本語・英語・タイ語にTW特徴量がある理由</a></h3>
+<p><code>TW</code> 文字 trigram（issue #336）は、UD r2.18 の dev split で全言語について
+試し、TW の有無で同じエポック数と剪定の範囲をスイープしました。最良の
+Word F1 が 1 標準誤差を超えて上がったのは日本語（96.56% から 96.82%）、
+英語（98.68% から 98.86%）、タイ語（82.76% から 87.52%）で、中国語
+（90.19% から 90.05%）と韓国語（99.88% から 99.87%）では効果がありません
+でした。<a href="../algorithm/feature-extraction.html#言語固有の特徴量">特徴量抽出</a>を
+参照してください。</p>
 
                     </main>
 

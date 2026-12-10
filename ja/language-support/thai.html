@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b6142076.js";
+            window.path_to_searchindex_js = "../searchindex-38fbd5e4.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-9a9a90d7.js"></script>
@@ -244,8 +244,9 @@ maiyamok に専用のクラスを与えた 12 コードの変種で 82.79% で�
 <h3 id="wc特徴量なし"><a class="header" href="#wc特徴量なし">WC特徴量なし</a></h3>
 <p>タイ語では WC（単語＋文字タイプ）特徴量を<strong>使用しません</strong>。韓国語・英語と同じ
 選択です。TUD の dev split では差が標準誤差の範囲内で（30 エポックで、<code>WC</code>
-なし 82.76%、あり 82.61%）、<code>WC</code> なしのモデルのほうが読む特徴量が少なく
-済みます。</p>
+なし 82.76%、あり 82.61%。issue #332 で、<code>TW</code> 文字 trigram の導入前に計測）、
+<code>WC</code> なしのモデルのほうが読む特徴量が少なく済みます。タイ語は <code>TW</code>
+テンプレートを使います（<a href="#文字-trigram">文字 trigram</a>を参照）。</p>
 <h3 id="空白保持学習space-preserving-training"><a class="header" href="#空白保持学習space-preserving-training">空白保持学習（Space-Preserving Training）</a></h3>
 <p>実際のタイ語のテキストでは、境界のおよそ 9 つに 1 つに空白があり、モデルが
 空白を使えるのは学習で空白を見た場合だけです。そのためタイ語のモデルは、
@@ -280,17 +281,20 @@ train split と出典の文書を共有しているため（test split の 187 �
 <h3 id="thaimodel"><a class="header" href="#thaimodel">thai.model</a></h3>
 <ul>
 <li><strong>学習コーパス</strong>: UD Thai-TUD（空白保持 TSV コーパス）</li>
-<li><strong>学習オプション</strong>: <code>--format tsv</code>、タグ特徴量あり、Averaged Perceptron を
-20 エポック学習（dev の単語 F1 は 10、20、30、50、100 エポックで 82.49%、
-82.76%、82.76%、82.62%、82.68%）、AdaBoost のスカラー重みへ畳み込み、
-剪定なし（6,206 特徴量）– 詳しい手順は
+<li><strong>学習オプション</strong>: <code>--format tsv</code>、タグ特徴量と <code>TW</code> 文字 trigram あり
+（issue #336）、Averaged Perceptron を 10 エポック学習、AdaBoost のスカラー
+重みへ畳み込み、<code>|weight|</code> 上位 20,000 特徴量に剪定（剪定前は 28,817
+特徴量）。20,000 に剪定したときの dev の単語 F1 は、10、20、30、50、100、
+150 エポックで 87.15%、87.46%、87.52%、87.39%、86.98%、86.66% で、
+10 エポックは最良値から 1 標準誤差（0.38 ポイント）以内です – 詳しい手順は
 <a href="../pre-trained-models.html#学習手順">学習手順</a>を参照</li>
-<li><strong>単語 F1（held-out）</strong>: 83.54%（適合率 82.40%、再現率 84.71%）</li>
-<li><strong>境界 F1（held-out）</strong>: 93.60%</li>
-<li><strong>ファイルサイズ</strong>: 約 178 KB</li>
+<li><strong>単語 F1（held-out）</strong>: 88.40%（適合率 87.42%、再現率 89.39%。<code>TW</code> 導入前は
+83.54%）</li>
+<li><strong>境界 F1（held-out）</strong>: 95.52%</li>
+<li><strong>ファイルサイズ</strong>: 約 636 KB</li>
 </ul>
-<p>このモデルは 16 個のタグ依存特徴量テンプレートを残しています。tag-free の
-モデルは dev split で 81.90%（30 エポック）で、タグありの 82.76% に対して
+<p>このモデルは 16 個のタグ依存特徴量テンプレートを残しています。<code>TW</code> 導入前
+（issue #332）には、tag-free のモデルは dev split で 81.90%（30 エポック）で、タグありの 82.76% に対して
 標準誤差の 2 倍の損失でした。スループットは 1.22 倍です（1 コアに固定した
 <code>litsea segment</code>、30 エポックのモデルで、毎秒 42.2M 文字に対し 34.6M 文字）。
 日本語・中国語と同様に、品質を既定にしています。
@@ -299,14 +303,17 @@ train split と出典の文書を共有しているため（test split の 187 �
 <h3 id="thai_posmodel"><a class="header" href="#thai_posmodel">thai_pos.model</a></h3>
 <ul>
 <li><strong>アルゴリズム</strong>: 二段構成の単語分割＋品詞推定</li>
-<li><strong>stage-2 特徴量セット</strong>: <code>full</code>、20 エポック（dev のタグ付き単語 F1 は、
-いずれも 20 エポックで <code>fast</code> 70.76%、<code>balanced</code> 70.79%、<code>full</code> 71.82%）</li>
-<li><strong>単語 F1（held-out）</strong>: 83.65%</li>
-<li><strong>タグ付き単語 F1（held-out）</strong>: 72.82%</li>
-<li><strong>ファイルサイズ</strong>: 約 2.3 MB</li>
+<li><strong>stage-2 特徴量セット</strong>: <code>full</code>、20 エポック（<code>TW</code> 導入前に選定: dev の
+タグ付き単語 F1 は、いずれも 20 エポックで <code>fast</code> 70.76%、<code>balanced</code>
+70.79%、<code>full</code> 71.82%）。stage 1 に <code>TW</code> 文字 trigram を加え（issue #336）、
+同じ設定で学習し直したモデルは、dev の単語 F1 87.37%、タグ付き単語 F1
+76.01% です</li>
+<li><strong>単語 F1（held-out）</strong>: 88.46%（<code>TW</code> 導入前は 83.65%）</li>
+<li><strong>タグ付き単語 F1（held-out）</strong>: 77.31%（<code>TW</code> 導入前は 72.82%）</li>
+<li><strong>ファイルサイズ</strong>: 約 3.1 MB</li>
 <li><strong>詳細</strong>: <a href="../pre-trained-models.html#thai_posmodel">事前学習済みモデル</a>を参照</li>
 </ul>
-<p>正しく分割された単語の約 87% は正しいタグも得ています（72.82 / 83.65）。
+<p>正しく分割された単語の約 87% は正しいタグも得ています（77.31 / 88.46）。
 タグ付きのスコアを押し下げているのは分割です。空白は独立したトークンとして
 出力され、<code>X</code> とタグ付けされます。</p>
 <h3 id="ほかのテストセット"><a class="header" href="#ほかのテストセット">ほかのテストセット</a></h3>
@@ -323,13 +330,15 @@ bash scripts/corpus_udtreebank.sh -p -s UD_Thai-PUD/th_pud-ud-test.conllu thai_p
 <tr><th>モデル</th><th style="text-align: right">単語 F1</th><th style="text-align: right">境界 F1</th><th style="text-align: right">タグ付き単語 F1</th></tr>
 </thead>
 <tbody>
-<tr><td>thai.model</td><td style="text-align: right">75.94%</td><td style="text-align: right">90.13%</td><td style="text-align: right">–</td></tr>
-<tr><td>thai_pos.model</td><td style="text-align: right">76.02%</td><td style="text-align: right">–</td><td style="text-align: right">57.36%</td></tr>
+<tr><td>thai.model</td><td style="text-align: right">79.50%</td><td style="text-align: right">91.96%</td><td style="text-align: right">–</td></tr>
+<tr><td>thai_pos.model</td><td style="text-align: right">79.44%</td><td style="text-align: right">–</td><td style="text-align: right">60.20%</td></tr>
 </tbody>
 </table>
 </div>
-<p>どちらのモデルも、PUD のゴールドスタンダードより多く分割します
-（<code>thai.model</code> の単語適合率 72.81%、再現率 79.36%）。</p>
+<p>issue #336 で <code>TW</code> を導入する前の値は、<code>thai.model</code> が 75.94% と 90.13%、
+<code>thai_pos.model</code> が 76.02% と 57.36% でした。どちらのモデルも、PUD の
+ゴールドスタンダードより多く分割します（<code>thai.model</code> の単語適合率 76.60%、
+再現率 82.64%）。</p>
 <h3 id="intlsegmenter-との比較"><a class="header" href="#intlsegmenter-との比較">Intl.Segmenter との比較</a></h3>
 <p><code>Intl.Segmenter("th", { granularity: "word" })</code> は ICU の辞書でタイ語を分割
 しますが、品詞は付けません。<code>litsea evaluate</code> と同じ規則で採点した結果です
@@ -340,18 +349,20 @@ bash scripts/corpus_udtreebank.sh -p -s UD_Thai-PUD/th_pud-ud-test.conllu thai_p
 <tr><th>ゴールド</th><th style="text-align: right">Intl.Segmenter の単語 F1</th><th style="text-align: right">thai.model の単語 F1</th></tr>
 </thead>
 <tbody>
-<tr><td>UD Thai-TUD test</td><td style="text-align: right">82.34%</td><td style="text-align: right">83.54%</td></tr>
-<tr><td>UD Thai-PUD test</td><td style="text-align: right">75.87%</td><td style="text-align: right">75.94%</td></tr>
+<tr><td>UD Thai-TUD test</td><td style="text-align: right">82.34%</td><td style="text-align: right">88.40%</td></tr>
+<tr><td>UD Thai-PUD test</td><td style="text-align: right">75.87%</td><td style="text-align: right">79.50%</td></tr>
 </tbody>
 </table>
 </div>
-<h3 id="現在の限界"><a class="header" href="#現在の限界">現在の限界</a></h3>
-<p>文字タイプ、エポック数、<code>WC</code> の設定をどう変えても、TUD での単語 F1 は約 83% で
-頭打ちになります。特徴量テンプレートは 1 文字と 2 文字の組を読みますが、
-3 文字の組は読みません。タイ語の語（TUD では平均で約 4 文字）には、2 文字の組
-より広い文脈が必要です。文字 trigram を加えた代わりの perceptron は、dev split
-で約 5 ポイント高いスコアでした。trigram の追加はエンジンの変更で、issue #336
-で扱います。それが入った時点で、タイ語のモデルを学習し直します。</p>
+<h3 id="文字-trigram"><a class="header" href="#文字-trigram">文字 trigram</a></h3>
+<p>issue #336 より前は、文字タイプ、エポック数、<code>WC</code> の設定をどう変えても、TUD
+での単語 F1 は約 83% で頭打ちでした。特徴量テンプレートは 1 文字と 2 文字の
+組を読みますが、3 文字の組は読みません。タイ語の語（TUD では平均で約 4 文字）
+には、2 文字の組より広い文脈が必要です。<code>TW</code> 文字 trigram テンプレートにより、
+dev の最良の単語 F1 は 82.76% から 87.52% に、held-out の単語 F1 は TUD で
+83.54% から 88.40% に、PUD で 75.94% から 79.50% に上がりました。タイ語は
+いまも 5 言語の中で最も低い値です。より長い文字 n-gram は issue #336 の範囲外
+とし、計測していません。</p>
 <h2 id="使用例"><a class="header" href="#使用例">使用例</a></h2>
 <pre><code class="language-sh">echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment -l thai ./models/thai.model
 # วัน นี้ อากาศ ดี มาก   ฉัน จะ ไป เดิน เล่น

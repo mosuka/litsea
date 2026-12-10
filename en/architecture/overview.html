@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-9d01df4f.js";
+            window.path_to_searchindex_js = "../searchindex-bd0e41ba.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8bcf32f7.js"></script>
@@ -214,9 +214,9 @@
 <h2 id="design-principles"><a class="header" href="#design-principles">Design Principles</a></h2>
 <ul>
 <li><strong>No dictionary required</strong> – Unlike MeCab or Lindera, Litsea segments with a statistical model learned from character patterns alone; an optional user dictionary can force specific words into single tokens on top of it (<code>segment --user-words</code>, issue #263)</li>
-<li><strong>Compact models</strong> – the word-segmentation models <code>japanese</code>/<code>chinese</code>/<code>korean</code>/<code>english</code>/<code>thai.model</code> are ~86 KB-2.3 MB (see <a href="../pre-trained-models.html">Pre-trained Models</a> for their accuracy); two-stage POS models are ~2.3-12 MB – all still small enough to embed directly in applications, containing only the feature weights that matter</li>
-<li><strong>Language-agnostic framework</strong> – The core algorithm is the same for all languages; only the character type patterns and the feature-template set differ (Japanese and Chinese use all 42 templates, Korean, English and Thai the 38 without <code>WC1</code>–<code>WC4</code>)</li>
-<li><strong>Simple extensibility</strong> – Adding a new language means adding a <code>Language</code> variant with its character type patterns, deciding whether it uses the <code>WC</code> templates, adding it to the bindings’ language lists, and training a model (see <a href="../language-support/adding-a-new-language.html">Adding a New Language</a>)</li>
+<li><strong>Compact models</strong> – the word-segmentation models <code>japanese</code>/<code>chinese</code>/<code>korean</code>/<code>english</code>/<code>thai.model</code> are ~86 KB-2.5 MB (see <a href="../pre-trained-models.html">Pre-trained Models</a> for their accuracy); two-stage POS models are ~3.1-12 MB – all still small enough to embed directly in applications, containing only the feature weights that matter</li>
+<li><strong>Language-agnostic framework</strong> – The core algorithm is the same for all languages; only the character type patterns and the feature-template set differ (all use the 38 base templates; Japanese and Chinese add <code>WC1</code>–<code>WC4</code>, and Japanese, English and Thai add the <code>TW1</code>–<code>TW4</code> character trigrams)</li>
+<li><strong>Simple extensibility</strong> – Adding a new language means adding a <code>Language</code> variant with its character type patterns, deciding whether it uses the <code>WC</code> and <code>TW</code> templates, adding it to the bindings’ language lists, and training a model (see <a href="../language-support/adding-a-new-language.html">Adding a New Language</a>)</li>
 </ul>
 
                     </main>

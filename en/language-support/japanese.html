@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-9d01df4f.js";
+            window.path_to_searchindex_js = "../searchindex-bd0e41ba.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8bcf32f7.js"></script>
@@ -210,12 +210,14 @@
 <h3 id="japanesemodel"><a class="header" href="#japanesemodel">japanese.model</a></h3>
 <ul>
 <li><strong>Training corpus</strong>: UD Japanese-GSD</li>
-<li><strong>Training options</strong>: 50 epochs of Averaged Perceptron training, collapsed
-to AdaBoost scalar weights, then pruned to the top 40,000 features by
-<code>|weight|</code> – see <a href="../pre-trained-models.html#training-procedure">Training
+<li><strong>Training options</strong>: all 46 templates, including the <code>TW</code> character
+trigrams (issue #336), 100 epochs of Averaged Perceptron training,
+collapsed to AdaBoost scalar weights, then pruned to the top 80,000
+features by <code>|weight|</code> – see <a href="../pre-trained-models.html#training-procedure">Training
 Procedure</a> for the full recipe</li>
-<li><strong>Word F1 (held-out)</strong>: 96.70%</li>
-<li><strong>Boundary F1 (held-out)</strong>: 98.59%</li>
+<li><strong>Word F1 (held-out)</strong>: 97.20% (96.70% before <code>TW</code>)</li>
+<li><strong>Boundary F1 (held-out)</strong>: 98.79%</li>
+<li><strong>File size</strong>: ~2.5 MB</li>
 </ul>
 <h3 id="japanese_posmodel"><a class="header" href="#japanese_posmodel">japanese_pos.model</a></h3>
 <ul>

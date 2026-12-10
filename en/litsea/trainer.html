@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-9d01df4f.js";
+            window.path_to_searchindex_js = "../searchindex-bd0e41ba.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8bcf32f7.js"></script>
@@ -324,7 +324,7 @@ async fn main() -&gt; litsea::Result&lt;()&gt; {
 model</a> (issue #147): a binary boundary
 classifier (stage 1) plus a word-level multiclass tagger (stage 2), both
 <strong>Averaged Perceptron</strong>s, assembled with a candidate-tag lexicon into a
-single <code>litsea-two-stage v1</code> file. After training, stage 1 is collapsed to
+single <code>litsea-two-stage</code> file. After training, stage 1 is collapsed to
 scalar per-feature weights in the existing AdaBoost format (a lossless
 transformation – see this module’s source docs for the derivation), so the
 runtime scores it exactly as it scores a plain <code>segment()</code> model. Both
@@ -372,7 +372,7 @@ let trainer = TwoStageTrainer::new(
 by value (it consumes the trainer). It trains both stages as Averaged
 Perceptrons for <code>num_epochs</code> epochs each, collapses stage 1 to AdaBoost
 weights, assembles the two stages with the lexicon into a
-<code>litsea-two-stage v1</code> model, saves it to <code>model_path</code>, and returns the
+<code>litsea-two-stage</code> model, saves it to <code>model_path</code>, and returns the
 in-sample metrics of both stages. The <code>running</code> flag enables graceful
 interruption, like the other trainers.</p>
 <pre class="playground"><code class="language-rust">use std::sync::atomic::AtomicBool;

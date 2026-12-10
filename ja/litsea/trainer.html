@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b6142076.js";
+            window.path_to_searchindex_js = "../searchindex-38fbd5e4.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-9a9a90d7.js"></script>
@@ -311,7 +311,7 @@ async fn main() -&gt; litsea::Result&lt;()&gt; {
 <p><code>TwoStageTrainer</code> は<a href="../algorithm/two-stage-tagging.html">二段構成モデル</a>
 （issue #147）を学習します: 二値の境界分類器（stage 1）と単語単位の
 マルチクラスタガー（stage 2）を、いずれも <strong>Averaged Perceptron</strong> として
-学習し、候補タグ語彙表とともに単一の <code>litsea-two-stage v1</code> ファイルに
+学習し、候補タグ語彙表とともに単一の <code>litsea-two-stage</code> ファイルに
 組み立てます。学習後、stage 1 は既存の AdaBoost 形式のスカラー特徴量重みに
 畳み込まれます（品質を損なわない変換 – 導出はこのモジュールのソース
 ドキュメントを参照）。これによりランタイムは通常の <code>segment()</code> モデルと
@@ -358,7 +358,7 @@ let trainer = TwoStageTrainer::new(
 <p><code>Trainer::train</code> や <code>PerceptronTrainer::train</code> と異なり、このメソッドは <code>self</code> を
 値として受け取ります（Trainer を消費します）。両ステージを Averaged
 Perceptron として <code>num_epochs</code> エポック分学習し、stage 1 を AdaBoost の
-重みへ畳み込み、語彙表とともに 2 つのステージを <code>litsea-two-stage v1</code>
+重みへ畳み込み、語彙表とともに 2 つのステージを <code>litsea-two-stage</code>
 モデルへ組み立てて <code>model_path</code> に保存し、両ステージの in-sample
 メトリクスを返します。<code>running</code> フラグは他の Trainer と同様に、学習の
 途中停止を可能にします。</p>

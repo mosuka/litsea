@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-9d01df4f.js";
+            window.path_to_searchindex_js = "../searchindex-bd0e41ba.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8bcf32f7.js"></script>
@@ -189,15 +189,15 @@
 <tr><th>Language</th><th>Enum Variant</th><th>CLI Values</th><th>Feature Templates</th><th>Word F1 (held-out)</th></tr>
 </thead>
 <tbody>
-<tr><td>Japanese</td><td><code>Language::Japanese</code></td><td><code>japanese</code>, <code>ja</code></td><td>42</td><td>96.70%</td></tr>
+<tr><td>Japanese</td><td><code>Language::Japanese</code></td><td><code>japanese</code>, <code>ja</code></td><td>46</td><td>97.20%</td></tr>
 <tr><td>Chinese</td><td><code>Language::Chinese</code></td><td><code>chinese</code>, <code>zh</code></td><td>42</td><td>90.46% (Traditional) / 90.33% (Simplified)</td></tr>
 <tr><td>Korean</td><td><code>Language::Korean</code></td><td><code>korean</code>, <code>ko</code></td><td>38</td><td>99.91%</td></tr>
-<tr><td>English</td><td><code>Language::English</code></td><td><code>english</code>, <code>en</code></td><td>38</td><td>98.31%</td></tr>
-<tr><td>Thai</td><td><code>Language::Thai</code></td><td><code>thai</code>, <code>th</code></td><td>38</td><td>83.54%</td></tr>
+<tr><td>English</td><td><code>Language::English</code></td><td><code>english</code>, <code>en</code></td><td>42</td><td>98.59%</td></tr>
+<tr><td>Thai</td><td><code>Language::Thai</code></td><td><code>thai</code>, <code>th</code></td><td>42</td><td>88.40%</td></tr>
 </tbody>
 </table>
 </div>
-<p>“Feature Templates” is the number of feature templates the language can use (<code>templates_for()</code> in <code>packed_model.rs</code>), not the number of features in a model. The bundled <code>korean.model</code> and <code>english.model</code> are trained tag-free (<code>--tag-free</code>), so they use only the 22 of their 38 templates that do not read previous boundary decisions.</p>
+<p>“Feature Templates” is the number of feature templates the language can use (<code>templates_for()</code> in <code>packed_model.rs</code>), not the number of features in a model. The bundled <code>korean.model</code> and <code>english.model</code> are trained tag-free (<code>--tag-free</code>), so they use only the templates that do not read previous boundary decisions: 22 of Korean’s 38 and 26 of English’s 42.</p>
 <h2 id="the-language-enum"><a class="header" href="#the-language-enum">The Language Enum</a></h2>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
@@ -238,22 +238,31 @@ let err = "french".parse::&lt;Language&gt;();          // Err(...)
 <tbody>
 <tr><td>Character types</td><td>8 (M, H, I, K, P, A, N, O)</td><td>9 (F, C, X, R, P, B, A, N, O)</td><td>10 (E, SN, SF, J, G, H, P, A, N, O)</td><td>7 (U, W, Q, P, A, N, O)</td><td>9 (C, L, F, M, W, P, A, N, O)</td></tr>
 <tr><td>WC features</td><td>Yes (4 extra)</td><td>Yes (4 extra)</td><td>No</td><td>No</td><td>No</td></tr>
-<tr><td>Feature templates</td><td>42</td><td>42</td><td>38</td><td>38</td><td>38</td></tr>
+<tr><td>TW features</td><td>Yes (4 extra)</td><td>No</td><td>No</td><td>Yes (4 extra)</td><td>Yes (4 extra)</td></tr>
+<tr><td>Feature templates</td><td>46</td><td>42</td><td>38</td><td>42</td><td>42</td></tr>
 <tr><td>Matching method</td><td><code>match</code> on char ranges</td><td><code>match</code> on char ranges</td><td><code>match</code> on char ranges + codepoint test</td><td><code>match</code> on char ranges</td><td><code>match</code> on char ranges</td></tr>
 </tbody>
 </table>
 </div>
-<h3 id="why-korean-english-and-thai-have-fewer-features"><a class="header" href="#why-korean-english-and-thai-have-fewer-features">Why Korean, English and Thai Have Fewer Features</a></h3>
+<h3 id="why-korean-english-and-thai-have-no-wc-features"><a class="header" href="#why-korean-english-and-thai-have-no-wc-features">Why Korean, English and Thai Have No WC Features</a></h3>
 <p>Korean Hangul syllables are classified into only two types: <strong>SN</strong> (without 받침/final consonant) and <strong>SF</strong> (with 받침). This binary distinction means WC features (word + character-type combinations) would produce redundant information with little discriminative power. Excluding them reduces noise and keeps the model compact.</p>
 <p>English shares the same conclusion for a related reason: the dominant
 boundary signal is whitespace, and a dev-split comparison measured the
 38-template (no WC) tag-free model at 98.68% Word F1 versus 98.65% with
-all 42 templates — WC features measured <em>worse</em>, not just unhelpful. See
+the 38 plus <code>WC1</code>–<code>WC4</code> — WC features measured <em>worse</em>, not just unhelpful. See
 <a href="english.html#no-wc-features">English</a> for the full comparison.</p>
 <p>For Thai, <code>WC</code> made no difference beyond the standard error on the UD
 Thai-TUD dev split (82.76% Word F1 without it, 82.61% with it), so the
 model without them, which reads fewer features, was kept. See
 <a href="thai.html#no-wc-features">Thai</a>.</p>
+<h3 id="why-japanese-english-and-thai-have-tw-features"><a class="header" href="#why-japanese-english-and-thai-have-tw-features">Why Japanese, English and Thai Have TW Features</a></h3>
+<p>The <code>TW</code> character trigrams (issue #336) were tried in every language on
+the UD r2.18 dev splits, with the same epoch and pruning grids with and
+without them. They raised the best Word F1 by more than one standard
+error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai
+(82.76% to 87.52%), and did not help Chinese (90.19% to 90.05%) or Korean
+(99.88% to 99.87%). See <a href="../algorithm/feature-extraction.html#language-specific-features">Feature
+Extraction</a>.</p>
 
                     </main>
 

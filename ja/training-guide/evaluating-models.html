@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b6142076.js";
+            window.path_to_searchindex_js = "../searchindex-38fbd5e4.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-9a9a90d7.js"></script>
@@ -223,12 +223,12 @@
 <tr><th>モデル</th><th>単語 F1</th><th>境界 F1</th><th>学習コーパス</th></tr>
 </thead>
 <tbody>
-<tr><td>japanese.model</td><td>96.70%</td><td>98.59%</td><td>UD Japanese-GSD</td></tr>
+<tr><td>japanese.model</td><td>97.20%</td><td>98.79%</td><td>UD Japanese-GSD</td></tr>
 <tr><td>korean.model</td><td>99.91%</td><td>99.96%</td><td>UD Korean-GSD</td></tr>
 <tr><td>chinese.model（GSD、繁体字で評価）</td><td>90.46%</td><td>95.52%</td><td>UD Chinese-GSD + Chinese-GSDSimp</td></tr>
 <tr><td>chinese.model（GSDSimp、簡体字で評価）</td><td>90.33%</td><td>95.50%</td><td>UD Chinese-GSD + Chinese-GSDSimp</td></tr>
-<tr><td>english.model</td><td>98.31%</td><td>99.18%</td><td>UD English-EWT</td></tr>
-<tr><td>thai.model</td><td>83.54%</td><td>93.60%</td><td>UD Thai-TUD</td></tr>
+<tr><td>english.model</td><td>98.59%</td><td>99.30%</td><td>UD English-EWT</td></tr>
+<tr><td>thai.model</td><td>88.40%</td><td>95.52%</td><td>UD Thai-TUD</td></tr>
 </tbody>
 </table>
 </div>
@@ -236,13 +236,14 @@
 トークンは F1 の計算から除外）で学習・評価しています。この 2 言語では空白が
 ほとんどの語境界を示すため、空白を使わずに表記される日本語・中国語に比べて
 タスクが容易になります — このスコアは言語間で直接比較できません。韓国語の
-ほぼ決定論的な 99.91% と、それより低い英語の 98.31% はどちらもこの同じ
+ほぼ決定論的な 99.91% と、それより低い英語の 98.59% はどちらもこの同じ
 空白保持プロトコルによるものですが、両者の差は空白があってもなお英語に残る
 曖昧性（短縮形、ハイフン付き複合語、省略語）に由来します。タイ語も同じ
 プロトコルを使いますが、テキストの空白は句と句の間にしかなく（UD Thai-TUD の
-train 分割では語境界の 11.3%）、空白で決まる境界は多くありません。83.54% という
-値は、文字の 3 つ組を読まない特徴量テンプレートによって頭打ちになっています
-（issue #336。<a href="../language-support/thai.html#現在の限界">タイ語</a>を参照）。</p>
+train 分割では語境界の 11.3%）、空白で決まる境界は多くありません。単語 F1 は、
+特徴量テンプレートが文字の 3 つ組を読むようになって 83.54% から 88.40% に
+上がりましたが（issue #336。<a href="../language-support/thai.html#文字-trigram">タイ語</a>
+を参照）、いまも 5 言語の中で最も低い値です。</p>
 <h3 id="ベンチマークの再現"><a class="header" href="#ベンチマークの再現">ベンチマークの再現</a></h3>
 <p>上の表のすべての数値は、同梱のゴールドデータ（<code>resources/eval/</code>、UD GSD/GSDSimp/EWT/TUD の
 <strong>test</strong> 分割から変換。同梱モデルは train 分割で学習しているため held-out に

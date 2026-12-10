@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b6142076.js";
+            window.path_to_searchindex_js = "../searchindex-38fbd5e4.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-9a9a90d7.js"></script>
@@ -210,11 +210,13 @@
 <h3 id="japanesemodel"><a class="header" href="#japanesemodel">japanese.model</a></h3>
 <ul>
 <li><strong>学習コーパス</strong>: UD Japanese-GSD</li>
-<li><strong>学習オプション</strong>: Averaged Perceptron を50エポック学習し、AdaBoostのスカラー重みへ
-畳み込んだ後、<code>|weight|</code> 上位40,000特徴量に剪定 – 詳しい手順は
+<li><strong>学習オプション</strong>: <code>TW</code> 文字 trigram（issue #336）を含む全46テンプレートで、
+Averaged Perceptron を100エポック学習し、AdaBoostのスカラー重みへ
+畳み込んだ後、<code>|weight|</code> 上位80,000特徴量に剪定 – 詳しい手順は
 <a href="../pre-trained-models.html#学習手順">学習手順</a>を参照</li>
-<li><strong>単語 F1（held-out）</strong>: 96.70%</li>
-<li><strong>境界 F1（held-out）</strong>: 98.59%</li>
+<li><strong>単語 F1（held-out）</strong>: 97.20%（<code>TW</code> 導入前は 96.70%）</li>
+<li><strong>境界 F1（held-out）</strong>: 98.79%</li>
+<li><strong>ファイルサイズ</strong>: 約 2.5 MB</li>
 </ul>
 <h3 id="japanese_posmodel"><a class="header" href="#japanese_posmodel">japanese_pos.model</a></h3>
 <ul>

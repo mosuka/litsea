@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-9d01df4f.js";
+            window.path_to_searchindex_js = "../searchindex-bd0e41ba.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8bcf32f7.js"></script>
@@ -226,12 +226,12 @@ individual boundary decisions.</p>
 <tr><th>Model</th><th>Word F1</th><th>Boundary F1</th><th>Training Corpus</th></tr>
 </thead>
 <tbody>
-<tr><td>japanese.model</td><td>96.70%</td><td>98.59%</td><td>UD Japanese-GSD</td></tr>
+<tr><td>japanese.model</td><td>97.20%</td><td>98.79%</td><td>UD Japanese-GSD</td></tr>
 <tr><td>korean.model</td><td>99.91%</td><td>99.96%</td><td>UD Korean-GSD</td></tr>
 <tr><td>chinese.model (on GSD, Traditional)</td><td>90.46%</td><td>95.52%</td><td>UD Chinese-GSD + Chinese-GSDSimp</td></tr>
 <tr><td>chinese.model (on GSDSimp, Simplified)</td><td>90.33%</td><td>95.50%</td><td>UD Chinese-GSD + Chinese-GSDSimp</td></tr>
-<tr><td>english.model</td><td>98.31%</td><td>99.18%</td><td>UD English-EWT</td></tr>
-<tr><td>thai.model</td><td>83.54%</td><td>93.60%</td><td>UD Thai-TUD</td></tr>
+<tr><td>english.model</td><td>98.59%</td><td>99.30%</td><td>UD English-EWT</td></tr>
+<tr><td>thai.model</td><td>88.40%</td><td>95.52%</td><td>UD Thai-TUD</td></tr>
 </tbody>
 </table>
 </div>
@@ -241,13 +241,15 @@ from the F1 computation). Since spaces mark most word boundaries in these
 two languages, this makes the task easier than for Japanese and Chinese,
 which are written without spaces — the scores are not directly comparable
 across languages. Korean’s near-deterministic 99.91% and English’s lower
-98.31% both come from this same space-preserving protocol; the remaining
+98.59% both come from this same space-preserving protocol; the remaining
 gap is residual ambiguity English keeps even with spaces present
 (contractions, hyphenated compounds, abbreviations). Thai uses the same
 protocol, but its text has spaces only between phrases (11.3% of the word
 boundaries in the UD Thai-TUD train split), so the spaces settle few of its
-boundaries; its 83.54% is limited by the feature templates, which read no
-character triples (issue #336, see <a href="../language-support/thai.html#current-limit">Thai</a>).</p>
+boundaries. Its Word F1 rose from 83.54% to 88.40% when the feature
+templates gained character triples (issue #336, see
+<a href="../language-support/thai.html#character-trigrams">Thai</a>), and is still the
+lowest of the five.</p>
 <h3 id="reproducing-the-benchmarks"><a class="header" href="#reproducing-the-benchmarks">Reproducing the Benchmarks</a></h3>
 <p>Every figure in the table above is reproducible with one command using the
 bundled gold data (<code>resources/eval/</code>, converted from the UD GSD/GSDSimp/EWT/TUD <strong>test</strong>

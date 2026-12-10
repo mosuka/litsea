@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b6142076.js";
+            window.path_to_searchindex_js = "../searchindex-38fbd5e4.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-9a9a90d7.js"></script>
@@ -273,7 +273,7 @@ let label = learner.predict(&amp;attrs);
 </span><span class="boring">fn main() {
 </span>pub fn save_model_to_writer&lt;W: Write&gt;(&amp;self, writer: &amp;mut W) -&gt; litsea::Result&lt;()&gt;
 <span class="boring">}</span></code></pre>
-<p><code>save_model</code> と同じテキスト形式で、任意のライターへモデルを書き込みます。<code>save_model</code> はこのメソッドに処理を委譲しています。ファイルパスを経由せずにモデルをより大きなファイルの一部として埋め込めるよう公開されています – <a href="../advanced/model-file-format.html#二段構成モデル形式litsea-two-stage-v1">二段構成モデル形式</a>は、これを使って stage-2 の単語タガーを直接埋め込んでいます。ライターはフラッシュされません。クラスが未登録の場合（空のモデル）はエラーを返します。</p>
+<p><code>save_model</code> と同じテキスト形式で、任意のライターへモデルを書き込みます。<code>save_model</code> はこのメソッドに処理を委譲しています。ファイルパスを経由せずにモデルをより大きなファイルの一部として埋め込めるよう公開されています – <a href="../advanced/model-file-format.html#二段構成モデル形式litsea-two-stage">二段構成モデル形式</a>は、これを使って stage-2 の単語タガーを直接埋め込んでいます。ライターはフラッシュされません。クラスが未登録の場合（空のモデル）はエラーを返します。</p>
 <h3 id="load_model_from_path"><a class="header" href="#load_model_from_path"><code>load_model_from_path</code></a></h3>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {

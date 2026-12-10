@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b6142076.js";
+            window.path_to_searchindex_js = "../searchindex-38fbd5e4.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-9a9a90d7.js"></script>
@@ -337,7 +337,7 @@ pub fn learner_mut(&amp;mut self) -&gt; &amp;mut AdaBoost
 <span class="boring">}</span></code></pre>
 <p>Segmenter の言語と内部の学習器（二段構成の Segmenter では stage-1 境界分類器）へのアクセスを提供します。</p>
 <blockquote>
-<p>文字位置ごとの特徴量抽出（韓国語/英語/タイ語では38個、日本語・中国語では42個の特徴量）は内部実装の詳細です。以前の <code>get_attributes</code> メソッドは非公開になりました。</p>
+<p>文字位置ごとの特徴量抽出（韓国語では38個、中国語・英語・タイ語では42個、日本語では46個の特徴量）は内部実装の詳細です。以前の <code>get_attributes</code> メソッドは非公開になりました。</p>
 </blockquote>
 <h2 id="pos-mode-api"><a class="header" href="#pos-mode-api">POS-Mode API</a></h2>
 <p>Segmenter は、二段構成モデル（issue #147）を使った <strong>単語分割と品詞タグ付け</strong> もサポートしています。</p>
@@ -346,7 +346,7 @@ pub fn learner_mut(&amp;mut self) -&gt; &amp;mut AdaBoost
 </span><span class="boring">fn main() {
 </span>pub fn with_two_stage_learner(language: Language, learner: TwoStageLearner) -&gt; Self
 <span class="boring">}</span></code></pre>
-<p>二段構成モデル（<code>litsea-two-stage v1</code> ファイルを読み込んだ <code>TwoStageLearner</code>）を持つ
+<p>二段構成モデル（<code>litsea-two-stage</code> ファイルを読み込んだ <code>TwoStageLearner</code>）を持つ
 Segmenter を作成します。モデルの stage-1 境界分類器はそのまま Segmenter の
 AdaBoost 経路の学習器になり（<code>segment</code> は自然に動作します）、<code>segment_with_pos</code> は
 分割された各単語を候補タグ語彙表（lexicon）でタグ付けします — 単一候補・優勢候補の

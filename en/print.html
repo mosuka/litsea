@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-9d01df4f.js";
+            window.path_to_searchindex_js = "searchindex-bd0e41ba.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-8bcf32f7.js"></script>
@@ -184,7 +184,7 @@
 <h2 id="key-features"><a class="header" href="#key-features">Key Features</a></h2>
 <ul>
 <li><strong>Fast and safe Rust implementation</strong> – built with Rust’s safety guarantees and performance</li>
-<li><strong>Compact pre-trained models</strong> – the <code>japanese</code>/<code>chinese</code>/<code>korean</code>/<code>english</code>/<code>thai.model</code> segmentation models are ~86 KB-2.3 MB, small enough to embed directly in applications or serve over HTTP</li>
+<li><strong>Compact pre-trained models</strong> – the <code>japanese</code>/<code>chinese</code>/<code>korean</code>/<code>english</code>/<code>thai.model</code> segmentation models are ~86 KB-2.5 MB, small enough to embed directly in applications or serve over HTTP</li>
 <li><strong>No dictionary required</strong> – segmentation is driven by a statistical model; an optional user dictionary (<code>UserDictionary</code>, <code>segment --user-words</code>) forces words of your choice into single tokens without retraining</li>
 <li><strong>Two-stage POS tagging</strong> – segments with a binary boundary classifier and tags each word via a candidate-tag lexicon plus a word-level tagger, adding little cost over plain segmentation</li>
 <li><strong>Multilingual support</strong> – Japanese, Chinese (Simplified/Traditional), Korean, English, and Thai</li>
@@ -394,9 +394,9 @@ fn main() -&gt; litsea::Result&lt;()&gt; {
 <h2 id="design-principles"><a class="header" href="#design-principles">Design Principles</a></h2>
 <ul>
 <li><strong>No dictionary required</strong> – Unlike MeCab or Lindera, Litsea segments with a statistical model learned from character patterns alone; an optional user dictionary can force specific words into single tokens on top of it (<code>segment --user-words</code>, issue #263)</li>
-<li><strong>Compact models</strong> – the word-segmentation models <code>japanese</code>/<code>chinese</code>/<code>korean</code>/<code>english</code>/<code>thai.model</code> are ~86 KB-2.3 MB (see <a href="#pre-trained-models-5">Pre-trained Models</a> for their accuracy); two-stage POS models are ~2.3-12 MB – all still small enough to embed directly in applications, containing only the feature weights that matter</li>
-<li><strong>Language-agnostic framework</strong> – The core algorithm is the same for all languages; only the character type patterns and the feature-template set differ (Japanese and Chinese use all 42 templates, Korean, English and Thai the 38 without <code>WC1</code>–<code>WC4</code>)</li>
-<li><strong>Simple extensibility</strong> – Adding a new language means adding a <code>Language</code> variant with its character type patterns, deciding whether it uses the <code>WC</code> templates, adding it to the bindings’ language lists, and training a model (see <a href="#adding-a-new-language">Adding a New Language</a>)</li>
+<li><strong>Compact models</strong> – the word-segmentation models <code>japanese</code>/<code>chinese</code>/<code>korean</code>/<code>english</code>/<code>thai.model</code> are ~86 KB-2.5 MB (see <a href="#pre-trained-models-5">Pre-trained Models</a> for their accuracy); two-stage POS models are ~3.1-12 MB – all still small enough to embed directly in applications, containing only the feature weights that matter</li>
+<li><strong>Language-agnostic framework</strong> – The core algorithm is the same for all languages; only the character type patterns and the feature-template set differ (all use the 38 base templates; Japanese and Chinese add <code>WC1</code>–<code>WC4</code>, and Japanese, English and Thai add the <code>TW1</code>–<code>TW4</code> character trigrams)</li>
+<li><strong>Simple extensibility</strong> – Adding a new language means adding a <code>Language</code> variant with its character type patterns, deciding whether it uses the <code>WC</code> and <code>TW</code> templates, adding it to the bindings’ language lists, and training a model (see <a href="#adding-a-new-language">Adding a New Language</a>)</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="module-design"><a class="header" href="#module-design">Module Design</a></h1>
@@ -586,7 +586,7 @@ fn main() -&gt; litsea::Result&lt;()&gt; {
 <li><strong><code>TwoStageMetrics</code></strong> – One <code>MulticlassMetrics</code> per stage of a <code>TwoStageTrainer::train</code> run (<code>stage1</code>, <code>stage2</code>)</li>
 </ul>
 <h3 id="two_stagers--two-stage-model-container"><a class="header" href="#two_stagers--two-stage-model-container"><code>two_stage.rs</code> – Two-Stage Model Container</a></h3>
-<p>Defines the <code>litsea-two-stage v1</code> file format (see <a href="#model-file-format-2">Model File Format</a>) and the types that hold a two-stage model in memory (issue #147).</p>
+<p>Defines the <code>litsea-two-stage</code> file format (see <a href="#model-file-format-2">Model File Format</a>) and the types that hold a two-stage model in memory (issue #147).</p>
 <ul>
 <li><strong><code>TwoStageLearner</code></strong> – Bundles a stage-1 boundary <code>AdaBoost</code> model, a stage-2 <code>AveragedPerceptron</code> word tagger, and a candidate-tag lexicon; <code>new()</code> / <code>from_parts(...)</code> / <code>load_model_from_path(path)</code> / <code>save_model(path)</code> mirror the single-learner types’ API</li>
 <li><strong><code>TwoStageFeatureSet</code></strong> – Enum selecting the stage-2 word-level template subset (<code>Fast</code>, <code>Balanced</code>, <code>Full</code>)</li>
@@ -871,7 +871,7 @@ always produces byte-identical files; loading does not depend on the order</li>
 <tr><td>Weight management</td><td>One weight per feature</td><td>Class x feature weight matrix</td></tr>
 <tr><td>Generalization</td><td>Ensemble</td><td>Weight averaging</td></tr>
 <tr><td>Training</td><td>Iterative boosting with sample reweighting</td><td>Online learning with weight averaging</td></tr>
-<tr><td>Model size</td><td>~86 KB-2.3 MB (japanese/chinese/korean/english/thai.model)</td><td>~2.3-12 MB (two-stage models)</td></tr>
+<tr><td>Model size</td><td>~86 KB-2.5 MB (japanese/chinese/korean/english/thai.model)</td><td>~3.1-12 MB (two-stage models)</td></tr>
 <tr><td>Hyperparameters</td><td><code>threshold</code>, <code>num_iterations</code></td><td><code>num_epochs</code></td></tr>
 </tbody>
 </table>
@@ -912,42 +912,69 @@ always produces byte-identical files; loading does not depend on the order</li>
 </tbody>
 </table>
 </div>
-<h3 id="language-specific-features-4-features-japanese-and-chinese-only"><a class="header" href="#language-specific-features-4-features-japanese-and-chinese-only">Language-Specific Features (4 features, Japanese and Chinese only)</a></h3>
+<h3 id="language-specific-features"><a class="header" href="#language-specific-features">Language-Specific Features</a></h3>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Category</th><th>IDs</th><th>Description</th><th>Count</th></tr>
+<tr><th>Category</th><th>IDs</th><th>Description</th><th>Count</th><th>Languages</th></tr>
 </thead>
 <tbody>
-<tr><td><strong>WC</strong> (Word+Char-type)</td><td>WC1–WC4</td><td>Character + type code mixed features</td><td>4</td></tr>
+<tr><td><strong>WC</strong> (Word+Char-type)</td><td>WC1–WC4</td><td>Character + type code mixed features</td><td>4</td><td>Japanese, Chinese</td></tr>
+<tr><td><strong>TW</strong> (Trigram Word)</td><td>TW1–TW4</td><td>Character triples</td><td>4</td><td>Japanese, English, Thai</td></tr>
 </tbody>
 </table>
 </div>
 <ul>
-<li><code>WC1</code>: character at i-1 + type code at i</li>
-<li><code>WC2</code>: type code at i-1 + character at i</li>
-<li><code>WC3</code>: character at i-1 + type code at i-1</li>
-<li><code>WC4</code>: character at i + type code at i</li>
+<li>
+<p><code>WC1</code>: character at i-1 + type code at i</p>
+</li>
+<li>
+<p><code>WC2</code>: type code at i-1 + character at i</p>
+</li>
+<li>
+<p><code>WC3</code>: character at i-1 + type code at i-1</p>
+</li>
+<li>
+<p><code>WC4</code>: character at i + type code at i</p>
+</li>
+<li>
+<p><code>TW1</code>: characters at i-3, i-2, i-1</p>
+</li>
+<li>
+<p><code>TW2</code>: characters at i-2, i-1, i</p>
+</li>
+<li>
+<p><code>TW3</code>: characters at i-1, i, i+1</p>
+</li>
+<li>
+<p><code>TW4</code>: characters at i, i+1, i+2</p>
+</li>
 </ul>
+<p>The <code>TW</code> windows are those of <code>TC1</code>–<code>TC4</code>, over characters instead of
+type codes. Sentinels (<code>B1</code>–<code>B3</code>, <code>E1</code>–<code>E3</code>) take part like any other
+character, so <code>TW4:いうE1</code> reads the last two characters of a sentence and
+its end.</p>
 <blockquote>
-<p><strong>Why no WC for Korean, English and Thai?</strong> Korean Hangul syllables are classified into only three types (E for six frequent particles, SN and SF), so WC features would add noise rather than useful signal. English measured the same outcome directly: a dev-split comparison scored 98.68% Word F1 with the 38 base templates versus 98.65% with all 42 (WC included) – see <a href="#no-wc-features-1">English</a>. For Thai the difference was within the standard error on the UD Thai-TUD dev split (82.76% without, 82.61% with) – see <a href="#no-wc-features-2">Thai</a>.</p>
+<p><strong>Why no WC for Korean, English and Thai?</strong> Korean Hangul syllables are classified into only three types (E for six frequent particles, SN and SF), so WC features would add noise rather than useful signal. English measured the same outcome directly: a dev-split comparison scored 98.68% Word F1 with the 38 base templates versus 98.65% with the 38 plus WC – see <a href="#no-wc-features-1">English</a>. For Thai the difference was within the standard error on the UD Thai-TUD dev split (82.76% without, 82.61% with) – see <a href="#no-wc-features-2">Thai</a>.</p>
+<p><strong>Why TW for Japanese, English and Thai only?</strong> The character trigrams were tried in every language on the UD r2.18 dev splits, with the same epoch and pruning grids with and without them (issue #336). They raised the best Word F1 by more than one standard error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai (82.76% to 87.52%). For Chinese (90.19% to 90.05%) and Korean (99.88% to 99.87%) they did not help, so those two languages do not use them. Thai gains most: the UD Thai-TUD train split has only 148 distinct characters, so character pairs carry little word knowledge.</p>
 </blockquote>
 <h3 id="total-feature-count"><a class="header" href="#total-feature-count">Total Feature Count</a></h3>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Language</th><th>Base</th><th>WC</th><th>Total</th></tr>
+<tr><th>Language</th><th>Base</th><th>WC</th><th>TW</th><th>Total</th></tr>
 </thead>
 <tbody>
-<tr><td>Japanese</td><td>38</td><td>4</td><td><strong>42</strong></td></tr>
-<tr><td>Chinese</td><td>38</td><td>4</td><td><strong>42</strong></td></tr>
-<tr><td>Korean</td><td>38</td><td>0</td><td><strong>38</strong></td></tr>
-<tr><td>English</td><td>38</td><td>0</td><td><strong>38</strong></td></tr>
-<tr><td>Thai</td><td>38</td><td>0</td><td><strong>38</strong></td></tr>
+<tr><td>Japanese</td><td>38</td><td>4</td><td>4</td><td><strong>46</strong></td></tr>
+<tr><td>Chinese</td><td>38</td><td>4</td><td>0</td><td><strong>42</strong></td></tr>
+<tr><td>Korean</td><td>38</td><td>0</td><td>0</td><td><strong>38</strong></td></tr>
+<tr><td>English</td><td>38</td><td>0</td><td>4</td><td><strong>42</strong></td></tr>
+<tr><td>Thai</td><td>38</td><td>0</td><td>4</td><td><strong>42</strong></td></tr>
 </tbody>
 </table>
 </div>
-<p>With <code>litsea extract --tag-free</code> (boundary pipeline only; it cannot be combined with <code>--pos</code>), the 16 tag-dependent templates (<code>UP*</code>, <code>BP*</code>, <code>UQ*</code>, <code>BQ*</code>, <code>TQ*</code>) are dropped, leaving 26 templates for Japanese and Chinese and 22 for Korean, English and Thai. A model trained on such features is pointwise, so <code>segment()</code> skips its sequential scoring pass (see <a href="#prediction-pipeline">Prediction Pipeline</a>). The bundled <code>korean.model</code> and <code>english.model</code> are trained this way.</p>
+<p>A model with <code>TW*</code> features starts with the line <code>litsea-segmentation v2</code>, and litsea 0.16.0 and earlier refuse to load it (see <a href="#model-file-format-2">Model File Format</a>).</p>
+<p>With <code>litsea extract --tag-free</code> (boundary pipeline only; it cannot be combined with <code>--pos</code>), the 16 tag-dependent templates (<code>UP*</code>, <code>BP*</code>, <code>UQ*</code>, <code>BQ*</code>, <code>TQ*</code>) are dropped, leaving 30 templates for Japanese, 26 for Chinese, English and Thai, and 22 for Korean. A model trained on such features is pointwise, so <code>segment()</code> skips its sequential scoring pass (see <a href="#prediction-pipeline">Prediction Pipeline</a>). The bundled <code>korean.model</code> and <code>english.model</code> are trained this way.</p>
 <h2 id="single-source-of-truth"><a class="header" href="#single-source-of-truth">Single Source of Truth</a></h2>
 <p>The whole template above is defined once as a declarative table
 (<code>packed_model::TEMPLATES</code> – prefix plus an ordered list of tag/char/type
@@ -972,6 +999,7 @@ BW2:はテ      ← The bigram at position i-1..i is "はテ"
 BC2:IK        ← The type bigram is Hiragana + Katakana
 UP3:B         ← The previous boundary decision was "B" (boundary)
 WC1:はK       ← Character "は" combined with type "K"
+TW3:はテス    ← The characters at positions i-1..i+1 are "はテス"
 </code></pre>
 <h2 id="sliding-window-layout"><a class="header" href="#sliding-window-layout">Sliding Window Layout</a></h2>
 <p>The segmenter pads the input with sentinel characters:</p>
@@ -1226,7 +1254,7 @@ i=11(。): Extract features → predict → label=+1 (B) → push "です", word
 <p><code>segment()</code> never builds feature strings. When a model is loaded, the
 segmenter compiles the learner’s string-keyed weights into integer-indexed
 tables once (see below), and each sentence is then scored in <strong>two
-passes</strong>, exploiting the fact that only 16 of the 38–42 features depend
+passes</strong>, exploiting the fact that only 16 of the 38–46 features depend
 on earlier boundary decisions:</p>
 <ol>
 <li>
@@ -1244,6 +1272,11 @@ vector load (four values).</li>
 (the row is direct-indexed by type id and scatter-added to the two
 decision positions the character feeds); the block is skipped
 entirely for models without <code>WC</code> features.</li>
+<li>For Japanese, English and Thai, each character triple makes one
+merged <code>TW</code> probe (three char codes -&gt; <code>[TW1..TW4]</code> weights),
+scatter-adding the four values to the four decision positions it
+feeds; the block is skipped entirely for models without <code>TW</code>
+features.</li>
 </ul>
 </li>
 <li>
@@ -1299,7 +1332,10 @@ on the next <code>segment()</code> call.</p>
 one <code>char -&gt; [f64; 6]</code> table and <code>BW1..3</code> into one
 <code>(char, char) -&gt; [f64; 3]</code> table, so a whole family costs one probe.
 <code>WC1..4</code> likewise collapse into one <code>char -&gt; [slot][type_id]</code> row table
-(one probe per character, type dimension direct-indexed).</li>
+(one probe per character, type dimension direct-indexed), and <code>TW1..4</code>
+into one <code>(char, char, char) -&gt; [f64; 4]</code> table, keyed by the three code
+points packed into 21 bits each (the code points and the six sentinels
+stay below 2^21).</li>
 <li><strong>Dense arrays</strong> for tag/type-only templates: during compilation each of
 the 29 gets a direct-indexed table sized by the exact mixed-radix
 product (3 per tag slot, 7–10 per type slot). The 13 tag-free ones
@@ -1386,7 +1422,7 @@ that are exactly that character.</p>
 <ul>
 <li>Each character position is visited once: O(n)</li>
 <li>Feature lookup at each position: O(1) (a fixed number of templates, scored through merged-table probes and direct array loads; no per-template keys or strings are built)</li>
-<li>Prediction at each position: O(f) where f is the number of active features (~38-42, or 16 fewer for a tag-free model), but with families merged – the static pass costs ~2 hash probes (<code>UW</code>, <code>BW</code>) plus a handful of direct vector loads per character, and the sequential pass is 4 direct loads from the folded tables, skipped entirely for a tag-free model (the bundled <code>korean.model</code> and <code>english.model</code>)</li>
+<li>Prediction at each position: O(f) where f is the number of active features (~38-46, or 16 fewer for a tag-free model), but with families merged – the static pass costs ~2 hash probes (<code>UW</code>, <code>BW</code>; 3 with <code>TW</code>) plus a handful of direct vector loads per character, and the sequential pass is 4 direct loads from the folded tables, skipped entirely for a tag-free model (the bundled <code>korean.model</code> and <code>english.model</code>)</li>
 <li>Total: O(n * f) which is effectively O(n)</li>
 <li>Allocation profile: the packed context stores no slices of the input, only flat <code>u32</code>/<code>u8</code> arrays and per-character byte offsets in a reusable <code>SegmentBuffer</code>, the bias is cached, and no strings are built anywhere in the hot loop (the packed table itself is compiled once per model load, off the hot path)</li>
 </ul>
@@ -1394,7 +1430,7 @@ that are exactly that character.</p>
 <h1 id="two-stage-tagging"><a class="header" href="#two-stage-tagging">Two-Stage Tagging</a></h1>
 <p>Litsea’s <code>segment_with_pos()</code> is backed by the <strong>two-stage</strong> model
 (<code>--pos</code>, <code>Segmenter::with_two_stage_learner</code>, issue #147). The model
-file’s <code>litsea-two-stage v1</code> header identifies the format (see <a href="#two-stage-model-format-litsea-two-stage-v1">Model File
+file’s <code>litsea-two-stage v&lt;N&gt;</code> header identifies the format (see <a href="#two-stage-model-format-litsea-two-stage">Model File
 Format</a>),
 and the method returns <code>Result&lt;Vec&lt;(String, Upos)&gt;&gt;</code> word/tag pairs (it
 fails with <code>LitseaError::PosLearnerNotSet</code> when the segmenter was not built
@@ -1407,7 +1443,7 @@ the same scalar-weight AdaBoost format <code>segment()</code> uses, so it runs a
 the same speed.</li>
 <li><strong>Stage 2</strong> tags each <em>word</em> stage 1 produces, using a candidate-tag
 lexicon built from the training corpus plus a word-level classifier
-(see <a href="#two-stage-model-format-litsea-two-stage-v1">Model File
+(see <a href="#two-stage-model-format-litsea-two-stage">Model File
 Format</a>):
 <ul>
 <li>A surface with a single observed tag, or one that covers at least the
@@ -1448,8 +1484,8 @@ reach.</p>
 <p>Held-out figures are from <code>litsea evaluate --pos</code> on the UD GSD/GSDSimp/EWT/TUD test
 splits (see <a href="#pre-trained-models-5">Pre-trained Models</a>). Throughput is
 <code>cargo bench -- external_corpus</code> on this project’s development machine
-(AMD Ryzen AI Max+ 395, pinned to one core; re-measured in issue #318, and
-for Chinese in issue #331; Thai measured in issue #332;
+(AMD Ryzen AI Max+ 395, pinned to one core; re-measured in issue #318,
+for Chinese in issue #331, and for Japanese, English and Thai in issue #336;
 not dedicated, idle hardware); run-to-run spread is noticeable – see
 <a href="#benchmarking">Benchmarking</a> for the methodology and its
 limits.</p>
@@ -1459,11 +1495,11 @@ limits.</p>
 <tr><th>Language</th><th>Word F1</th><th>Tagged F1</th><th>Throughput</th></tr>
 </thead>
 <tbody>
-<tr><td>Japanese</td><td>96.78%</td><td>92.95%</td><td>12.13M chars/s</td></tr>
+<tr><td>Japanese</td><td>97.11%</td><td>93.20%</td><td>8.44M chars/s‡</td></tr>
 <tr><td>Chinese (GSD / GSDSimp)</td><td>90.70% / 90.79%</td><td>81.99% / 82.04%</td><td>8.72M chars/s*</td></tr>
 <tr><td>Korean</td><td>99.88%</td><td>93.95%</td><td>11.27M chars/s</td></tr>
-<tr><td>English</td><td>98.30%</td><td>90.55%</td><td>19.58M chars/s</td></tr>
-<tr><td>Thai</td><td>83.65%</td><td>72.82%</td><td>13.90M chars/s‡</td></tr>
+<tr><td>English</td><td>98.59%</td><td>90.82%</td><td>13.89M chars/s‡</td></tr>
+<tr><td>Thai</td><td>88.46%</td><td>77.31%</td><td>12.45M chars/s‡</td></tr>
 </tbody>
 </table>
 </div>
@@ -1471,10 +1507,14 @@ limits.</p>
 alternating with the previous <code>chinese_pos.model</code> (trained on UD
 Chinese-GSD alone), which gave 8.99M chars/s in the same runs (9.94M in
 issue #318): the retrained model runs at about 0.97 times its throughput.</p>
-<p>‡ Measured for issue #332 at a 1-minute load average of 2.6 to 4.6: the
-median of three runs, which gave 13.80M to 13.99M chars/s. <code>korean-two-stage</code>,
-run in the same rounds as a reference, gave 6.85M to 10.50M chars/s against
-11.27M in issue #318, so compare the Thai row with the others with care.</p>
+<p>‡ Measured for issue #336 at a 1-minute load average of 4.8 to 7.5,
+alternating each benchmark with the models trained without the <code>TW</code>
+character trigrams: the median of four runs each. Those models gave 9.84M
+(Japanese), 16.07M (English) and 12.29M (Thai) chars/s in the same runs,
+so the retrained models ran at 0.86, 0.86 and 1.01 times their
+throughput; single pairs of runs ranged from 0.59 to 1.32 times, so read
+the ratios as rough. The machine was busier than in issue #318, so
+compare these rows with the others with care.</p>
 <p>Two observations worth keeping in mind:</p>
 <ul>
 <li><strong>Candidate-tag restriction is a real quality lever.</strong> Restricting a
@@ -1511,7 +1551,9 @@ level:</p>
 <p>(The “before” column is the real-world/spaced measurement from issue #196,
 not the unspaced-protocol figure, so it is an apples-to-apples comparison
 of what a user actually got.) Korean now sits 0.03pt from <code>korean.model</code>’s
-99.91% and English 0.01pt from <code>english.model</code>’s 98.31%.</p>
+99.91%. English sat 0.01pt from the <code>english.model</code> of that time (98.31%);
+since both were retrained with the <code>TW</code> character trigrams (issue #336),
+they score the same, 98.59%.</p>
 <p>The unspaced corpus caused <strong>two</strong> distinct train/inference mismatches,
 and both are now fixed:</p>
 <ol>
@@ -1563,8 +1605,12 @@ columns come from.</p>
 dev splits of UD Chinese-GSD and Chinese-GSDSimp, for models trained on
 both, as <code>chinese_pos.model</code> is since issue #331. The Thai column is from
 the UD Thai-TUD dev split at 20 epochs, the epoch count of
-<code>thai_pos.model</code>, issue #332.)</p>
-<p>For Japanese, <code>fast</code> alone reaches 92.95% tagged F1, so the bundled
+<code>thai_pos.model</code>, issue #332. All columns were measured before the <code>TW</code>
+character trigrams; issue #336 retrained the Japanese, English and Thai
+models with <code>TW</code> in stage 1, keeping each model’s feature set and epochs
+without sweeping them again.)</p>
+<p>For Japanese, <code>fast</code> alone reached 92.95% held-out tagged F1 (93.20%
+since stage 1 gained <code>TW</code>, issue #336), so the bundled
 <code>japanese_pos.model</code> uses it. For Chinese, <code>balanced</code> gives most of
 <code>full</code>’s gain over <code>fast</code> (81.51% vs. 82.06% on GSD, 81.42% vs. 81.96% on
 GSDSimp) at about twice <code>full</code>’s throughput (<code>litsea segment --pos</code> pinned
@@ -1589,15 +1635,15 @@ the pipeline.</p>
 <tr><th>Language</th><th>Enum Variant</th><th>CLI Values</th><th>Feature Templates</th><th>Word F1 (held-out)</th></tr>
 </thead>
 <tbody>
-<tr><td>Japanese</td><td><code>Language::Japanese</code></td><td><code>japanese</code>, <code>ja</code></td><td>42</td><td>96.70%</td></tr>
+<tr><td>Japanese</td><td><code>Language::Japanese</code></td><td><code>japanese</code>, <code>ja</code></td><td>46</td><td>97.20%</td></tr>
 <tr><td>Chinese</td><td><code>Language::Chinese</code></td><td><code>chinese</code>, <code>zh</code></td><td>42</td><td>90.46% (Traditional) / 90.33% (Simplified)</td></tr>
 <tr><td>Korean</td><td><code>Language::Korean</code></td><td><code>korean</code>, <code>ko</code></td><td>38</td><td>99.91%</td></tr>
-<tr><td>English</td><td><code>Language::English</code></td><td><code>english</code>, <code>en</code></td><td>38</td><td>98.31%</td></tr>
-<tr><td>Thai</td><td><code>Language::Thai</code></td><td><code>thai</code>, <code>th</code></td><td>38</td><td>83.54%</td></tr>
+<tr><td>English</td><td><code>Language::English</code></td><td><code>english</code>, <code>en</code></td><td>42</td><td>98.59%</td></tr>
+<tr><td>Thai</td><td><code>Language::Thai</code></td><td><code>thai</code>, <code>th</code></td><td>42</td><td>88.40%</td></tr>
 </tbody>
 </table>
 </div>
-<p>“Feature Templates” is the number of feature templates the language can use (<code>templates_for()</code> in <code>packed_model.rs</code>), not the number of features in a model. The bundled <code>korean.model</code> and <code>english.model</code> are trained tag-free (<code>--tag-free</code>), so they use only the 22 of their 38 templates that do not read previous boundary decisions.</p>
+<p>“Feature Templates” is the number of feature templates the language can use (<code>templates_for()</code> in <code>packed_model.rs</code>), not the number of features in a model. The bundled <code>korean.model</code> and <code>english.model</code> are trained tag-free (<code>--tag-free</code>), so they use only the templates that do not read previous boundary decisions: 22 of Korean’s 38 and 26 of English’s 42.</p>
 <h2 id="the-language-enum"><a class="header" href="#the-language-enum">The Language Enum</a></h2>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
@@ -1638,22 +1684,31 @@ let err = "french".parse::&lt;Language&gt;();          // Err(...)
 <tbody>
 <tr><td>Character types</td><td>8 (M, H, I, K, P, A, N, O)</td><td>9 (F, C, X, R, P, B, A, N, O)</td><td>10 (E, SN, SF, J, G, H, P, A, N, O)</td><td>7 (U, W, Q, P, A, N, O)</td><td>9 (C, L, F, M, W, P, A, N, O)</td></tr>
 <tr><td>WC features</td><td>Yes (4 extra)</td><td>Yes (4 extra)</td><td>No</td><td>No</td><td>No</td></tr>
-<tr><td>Feature templates</td><td>42</td><td>42</td><td>38</td><td>38</td><td>38</td></tr>
+<tr><td>TW features</td><td>Yes (4 extra)</td><td>No</td><td>No</td><td>Yes (4 extra)</td><td>Yes (4 extra)</td></tr>
+<tr><td>Feature templates</td><td>46</td><td>42</td><td>38</td><td>42</td><td>42</td></tr>
 <tr><td>Matching method</td><td><code>match</code> on char ranges</td><td><code>match</code> on char ranges</td><td><code>match</code> on char ranges + codepoint test</td><td><code>match</code> on char ranges</td><td><code>match</code> on char ranges</td></tr>
 </tbody>
 </table>
 </div>
-<h3 id="why-korean-english-and-thai-have-fewer-features"><a class="header" href="#why-korean-english-and-thai-have-fewer-features">Why Korean, English and Thai Have Fewer Features</a></h3>
+<h3 id="why-korean-english-and-thai-have-no-wc-features"><a class="header" href="#why-korean-english-and-thai-have-no-wc-features">Why Korean, English and Thai Have No WC Features</a></h3>
 <p>Korean Hangul syllables are classified into only two types: <strong>SN</strong> (without 받침/final consonant) and <strong>SF</strong> (with 받침). This binary distinction means WC features (word + character-type combinations) would produce redundant information with little discriminative power. Excluding them reduces noise and keeps the model compact.</p>
 <p>English shares the same conclusion for a related reason: the dominant
 boundary signal is whitespace, and a dev-split comparison measured the
 38-template (no WC) tag-free model at 98.68% Word F1 versus 98.65% with
-all 42 templates — WC features measured <em>worse</em>, not just unhelpful. See
+the 38 plus <code>WC1</code>–<code>WC4</code> — WC features measured <em>worse</em>, not just unhelpful. See
 <a href="#no-wc-features-1">English</a> for the full comparison.</p>
 <p>For Thai, <code>WC</code> made no difference beyond the standard error on the UD
 Thai-TUD dev split (82.76% Word F1 without it, 82.61% with it), so the
 model without them, which reads fewer features, was kept. See
 <a href="#no-wc-features-2">Thai</a>.</p>
+<h3 id="why-japanese-english-and-thai-have-tw-features"><a class="header" href="#why-japanese-english-and-thai-have-tw-features">Why Japanese, English and Thai Have TW Features</a></h3>
+<p>The <code>TW</code> character trigrams (issue #336) were tried in every language on
+the UD r2.18 dev splits, with the same epoch and pruning grids with and
+without them. They raised the best Word F1 by more than one standard
+error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai
+(82.76% to 87.52%), and did not help Chinese (90.19% to 90.05%) or Korean
+(99.88% to 99.87%). See <a href="#language-specific-features">Feature
+Extraction</a>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="japanese"><a class="header" href="#japanese">Japanese</a></h1>
 <p>Japanese is the default language in Litsea.</p>
@@ -1685,12 +1740,14 @@ model without them, which reads fewer features, was kept. See
 <h3 id="japanesemodel"><a class="header" href="#japanesemodel">japanese.model</a></h3>
 <ul>
 <li><strong>Training corpus</strong>: UD Japanese-GSD</li>
-<li><strong>Training options</strong>: 50 epochs of Averaged Perceptron training, collapsed
-to AdaBoost scalar weights, then pruned to the top 40,000 features by
-<code>|weight|</code> – see <a href="#training-procedure">Training
+<li><strong>Training options</strong>: all 46 templates, including the <code>TW</code> character
+trigrams (issue #336), 100 epochs of Averaged Perceptron training,
+collapsed to AdaBoost scalar weights, then pruned to the top 80,000
+features by <code>|weight|</code> – see <a href="#training-procedure">Training
 Procedure</a> for the full recipe</li>
-<li><strong>Word F1 (held-out)</strong>: 96.70%</li>
-<li><strong>Boundary F1 (held-out)</strong>: 98.59%</li>
+<li><strong>Word F1 (held-out)</strong>: 97.20% (96.70% before <code>TW</code>)</li>
+<li><strong>Boundary F1 (held-out)</strong>: 98.79%</li>
+<li><strong>File size</strong>: ~2.5 MB</li>
 </ul>
 <h3 id="japanese_posmodel"><a class="header" href="#japanese_posmodel">japanese_pos.model</a></h3>
 <ul>
@@ -1945,8 +2002,9 @@ choice as Korean and for a related reason: the dominant boundary signal
 templates add little on top of it. This was verified empirically, not just
 by analogy — on a held-out dev split, the tag-free segmentation model
 scored <strong>98.68%</strong> Word F1 with the 38 base templates versus <strong>98.65%</strong> with
-all 42 templates (<code>WC1</code>–<code>WC4</code> included), i.e. adding WC features made the
-model <em>worse</em>, not better.</p>
+the 38 plus <code>WC1</code>–<code>WC4</code>, i.e. adding WC features made the
+model <em>worse</em>, not better. This comparison was made before the <code>TW</code>
+character trigrams (issue #336), which English does use.</p>
 <h3 id="space-preserving-training-1"><a class="header" href="#space-preserving-training-1">Space-Preserving Training</a></h3>
 <p>English is written with spaces between words, and (outside contractions
 and a few punctuation cases) those spaces mark most word boundaries. Like
@@ -1977,21 +2035,22 @@ is a near-trivial rule for the model and does not affect held-out Word F1
 <h3 id="englishmodel"><a class="header" href="#englishmodel">english.model</a></h3>
 <ul>
 <li><strong>Training corpus</strong>: UD English-EWT (space-preserving TSV corpus)</li>
-<li><strong>Training options</strong>: <code>--format tsv --tag-free</code>, 20 epochs of Averaged
-Perceptron training (chosen by a dev-split epoch sweep over {10, 20, 30,
-50}; quality peaked at epoch 20 and degraded slightly beyond it),
-collapsed to AdaBoost scalar weights, not pruned (4,794 features) —
-see <a href="#training-procedure">Training Procedure</a>
-for the full recipe</li>
-<li><strong>Word F1 (held-out)</strong>: 98.31%</li>
-<li><strong>Boundary F1 (held-out)</strong>: 99.18%</li>
-<li><strong>File size</strong>: ~125 KB</li>
+<li><strong>Training options</strong>: <code>--format tsv --tag-free</code>, with the <code>TW</code>
+character trigrams (issue #336), 100 epochs of Averaged Perceptron
+training, collapsed to AdaBoost scalar weights, pruned to the top 10,000
+features by <code>|weight|</code> (chosen by a dev-split sweep over 10 to 150
+epochs and 5,000 to 12,000 features or none: the smallest setting within
+one standard error of the best) — see <a href="#training-procedure">Training
+Procedure</a> for the full recipe</li>
+<li><strong>Word F1 (held-out)</strong>: 98.59% (98.31% before <code>TW</code>)</li>
+<li><strong>Boundary F1 (held-out)</strong>: 99.30%</li>
+<li><strong>File size</strong>: ~266 KB</li>
 </ul>
 <p>The model is trained without the 16 tag-dependent feature templates
-(<code>--tag-free</code>, issue #183). A dev-split comparison confirmed tag features
-buy almost nothing for English (tagged 38-template best: 98.71% Word F1 at
-epoch 30, vs. tag-free 38-template best: 98.68% at epoch 20 — a 0.03pt
-difference), so the bundled model ships tag-free and lets <code>segment()</code> skip
+(<code>--tag-free</code>, issue #183). A dev-split comparison, before <code>TW</code>, confirmed
+tag features buy almost nothing for English (tagged 38-template best:
+98.71% Word F1 at epoch 30, vs. tag-free 38-template best: 98.68% at epoch
+20 — a 0.03pt difference), so the bundled model ships tag-free and lets <code>segment()</code> skip
 its sequential scoring pass entirely. See <a href="#tag-free-pointwise-models">Tag-Free (Pointwise)
 Models</a>.</p>
 <p>Held-out metrics are computed on the original spaced text with space
@@ -2002,17 +2061,16 @@ tokens excluded from scoring.</p>
 classifier plus a word-level tagger with a candidate-tag lexicon)</li>
 <li><strong>Stage-2 feature set</strong>: <code>full</code> (chosen by a dev-split sweep over
 fast/balanced/full; full gave the best tagged-word accuracy), 50 epochs</li>
-<li><strong>Word F1 (held-out)</strong>: 98.30%</li>
-<li><strong>Tagged Word F1 (held-out)</strong>: 90.55%</li>
-<li><strong>File size</strong>: ~3.1 MB</li>
+<li><strong>Word F1 (held-out)</strong>: 98.59%</li>
+<li><strong>Tagged Word F1 (held-out)</strong>: 90.82%</li>
+<li><strong>File size</strong>: ~3.4 MB</li>
 <li><strong>Details</strong>: see <a href="#english_posmodel-1">Pre-trained Models</a></li>
 </ul>
 <blockquote>
 <p><strong>This model is trained on the same space-preserving corpus as
-<code>english.model</code></strong> (issue #198), so its Word F1 (98.30%) essentially
-matches <code>english.model</code>’s 98.31% — the two-stage stage-1 classifier is
-now as good at finding English word boundaries as the dedicated
-segmentation model.</p>
+<code>english.model</code></strong> (issue #198), so its Word F1 (98.59%) matches
+<code>english.model</code>’s 98.59% — the two-stage stage-1 classifier is as good
+at finding English word boundaries as the dedicated segmentation model.</p>
 <p>That was not always true, and the history is worth knowing if you are
 comparing against older numbers. The two-stage pipeline originally
 trained on an unspaced concatenation of the <code>word/POS</code> corpus, throwing
@@ -2104,7 +2162,9 @@ English, and <code>"O"</code> for Japanese, Chinese and Korean.</p>
 <p>Thai does <strong>not</strong> use WC (word + character-type) features, the same
 choice as Korean and English. On the TUD dev split the difference was
 within the standard error (82.76% without <code>WC</code> and 82.61% with it, at 30
-epochs), and the model without them reads fewer features.</p>
+epochs; issue #332, before the <code>TW</code> character trigrams), and the model
+without them reads fewer features. Thai does use the <code>TW</code> templates (see
+<a href="#character-trigrams">Character Trigrams</a>).</p>
 <h3 id="space-preserving-training-2"><a class="header" href="#space-preserving-training-2">Space-Preserving Training</a></h3>
 <p>Real Thai text has spaces at about one boundary in nine, and a model can
 use them only if it saw them in training. The Thai models are therefore
@@ -2139,35 +2199,40 @@ files also have sentences in the train split), so the
 <h3 id="thaimodel"><a class="header" href="#thaimodel">thai.model</a></h3>
 <ul>
 <li><strong>Training corpus</strong>: UD Thai-TUD (space-preserving TSV corpus)</li>
-<li><strong>Training options</strong>: <code>--format tsv</code> with the tag features, 20 epochs of
-Averaged Perceptron training (dev Word F1 82.49%, 82.76%, 82.76%, 82.62%
-and 82.68% at 10, 20, 30, 50 and 100 epochs), collapsed to AdaBoost
-scalar weights, not pruned (6,206 features) – see
+<li><strong>Training options</strong>: <code>--format tsv</code> with the tag features and the <code>TW</code>
+character trigrams (issue #336), 10 epochs of Averaged Perceptron
+training, collapsed to AdaBoost scalar weights, pruned to the top 20,000
+features by <code>|weight|</code> (28,817 before pruning). Pruned to 20,000, the
+dev Word F1 was 87.15%, 87.46%, 87.52%, 87.39%, 86.98% and 86.66% at
+10, 20, 30, 50, 100 and 150 epochs; 10 epochs is within one standard
+error (0.38 points) of the best – see
 <a href="#training-procedure">Training Procedure</a></li>
-<li><strong>Word F1 (held-out)</strong>: 83.54% (precision 82.40%, recall 84.71%)</li>
-<li><strong>Boundary F1 (held-out)</strong>: 93.60%</li>
-<li><strong>File size</strong>: ~178 KB</li>
+<li><strong>Word F1 (held-out)</strong>: 88.40% (precision 87.42%, recall 89.39%; 83.54%
+before <code>TW</code>)</li>
+<li><strong>Boundary F1 (held-out)</strong>: 95.52%</li>
+<li><strong>File size</strong>: ~636 KB</li>
 </ul>
-<p>The model keeps the 16 tag-dependent templates. A tag-free model scored
-81.90% on the dev split (30 epochs) against 82.76% with them, a loss of
-twice the standard error, for 1.22 times the throughput (42.2M against
-34.6M characters per second with <code>litsea segment</code> pinned to one core,
-30-epoch models); as
+<p>The model keeps the 16 tag-dependent templates. Before <code>TW</code> (issue #332),
+a tag-free model scored 81.90% on the dev split (30 epochs) against 82.76%
+with them, a loss of twice the standard error, for 1.22 times the
+throughput (42.2M against 34.6M characters per second with <code>litsea segment</code> pinned to one core, 30-epoch models); as
 for Japanese and Chinese, quality is the default. See
 <a href="#tag-free-pointwise-models">Tag-Free (Pointwise) Models</a>.</p>
 <h3 id="thai_posmodel"><a class="header" href="#thai_posmodel">thai_pos.model</a></h3>
 <ul>
 <li><strong>Algorithm</strong>: two-stage segmentation + POS tagging</li>
-<li><strong>Stage-2 feature set</strong>: <code>full</code>, 20 epochs (dev Tagged Word F1 70.76%
-with <code>fast</code>, 70.79% with <code>balanced</code> and 71.82% with <code>full</code>, all at 20
-epochs)</li>
-<li><strong>Word F1 (held-out)</strong>: 83.65%</li>
-<li><strong>Tagged Word F1 (held-out)</strong>: 72.82%</li>
-<li><strong>File size</strong>: ~2.3 MB</li>
+<li><strong>Stage-2 feature set</strong>: <code>full</code>, 20 epochs (chosen before <code>TW</code>: dev
+Tagged Word F1 70.76% with <code>fast</code>, 70.79% with <code>balanced</code> and 71.82%
+with <code>full</code>, all at 20 epochs). Retrained with the <code>TW</code> character
+trigrams in stage 1 (issue #336) with the same settings, it scores
+87.37% dev Word F1 and 76.01% dev Tagged Word F1</li>
+<li><strong>Word F1 (held-out)</strong>: 88.46% (83.65% before <code>TW</code>)</li>
+<li><strong>Tagged Word F1 (held-out)</strong>: 77.31% (72.82% before <code>TW</code>)</li>
+<li><strong>File size</strong>: ~3.1 MB</li>
 <li><strong>Details</strong>: see <a href="#thai_posmodel-1">Pre-trained Models</a></li>
 </ul>
 <p>About 87% of the correctly segmented words also get the right tag
-(72.82 / 83.65); segmentation is what holds the tagged score down. Spaces
+(77.31 / 88.46); segmentation is what holds the tagged score down. Spaces
 come back as their own tokens, tagged <code>X</code>.</p>
 <h3 id="other-test-sets"><a class="header" href="#other-test-sets">Other Test Sets</a></h3>
 <p>The test split of UD Thai-PUD r2.18 (1,000 sentences of news and
@@ -2183,13 +2248,15 @@ bash scripts/corpus_udtreebank.sh -p -s UD_Thai-PUD/th_pud-ud-test.conllu thai_p
 <tr><th>Model</th><th style="text-align: right">Word F1</th><th style="text-align: right">Boundary F1</th><th style="text-align: right">Tagged Word F1</th></tr>
 </thead>
 <tbody>
-<tr><td>thai.model</td><td style="text-align: right">75.94%</td><td style="text-align: right">90.13%</td><td style="text-align: right">–</td></tr>
-<tr><td>thai_pos.model</td><td style="text-align: right">76.02%</td><td style="text-align: right">–</td><td style="text-align: right">57.36%</td></tr>
+<tr><td>thai.model</td><td style="text-align: right">79.50%</td><td style="text-align: right">91.96%</td><td style="text-align: right">–</td></tr>
+<tr><td>thai_pos.model</td><td style="text-align: right">79.44%</td><td style="text-align: right">–</td><td style="text-align: right">60.20%</td></tr>
 </tbody>
 </table>
 </div>
-<p>The models split more often than the PUD gold standard does (word
-precision 72.81%, recall 79.36% for <code>thai.model</code>).</p>
+<p>Before <code>TW</code> (issue #336), the values were 75.94% and 90.13% for
+<code>thai.model</code> and 76.02% and 57.36% for <code>thai_pos.model</code>. The models split
+more often than the PUD gold standard does (word precision 76.60%, recall
+82.64% for <code>thai.model</code>).</p>
 <h3 id="comparison-with-intlsegmenter"><a class="header" href="#comparison-with-intlsegmenter">Comparison with Intl.Segmenter</a></h3>
 <p><code>Intl.Segmenter("th", { granularity: "word" })</code> segments Thai with ICU’s
 dictionary but assigns no parts of speech. Scored with the same rules as
@@ -2200,19 +2267,21 @@ dictionary but assigns no parts of speech. Scored with the same rules as
 <tr><th>Gold</th><th style="text-align: right">Intl.Segmenter Word F1</th><th style="text-align: right">thai.model Word F1</th></tr>
 </thead>
 <tbody>
-<tr><td>UD Thai-TUD test</td><td style="text-align: right">82.34%</td><td style="text-align: right">83.54%</td></tr>
-<tr><td>UD Thai-PUD test</td><td style="text-align: right">75.87%</td><td style="text-align: right">75.94%</td></tr>
+<tr><td>UD Thai-TUD test</td><td style="text-align: right">82.34%</td><td style="text-align: right">88.40%</td></tr>
+<tr><td>UD Thai-PUD test</td><td style="text-align: right">75.87%</td><td style="text-align: right">79.50%</td></tr>
 </tbody>
 </table>
 </div>
-<h3 id="current-limit"><a class="header" href="#current-limit">Current Limit</a></h3>
-<p>The models stop improving at about 83% Word F1 on TUD whatever the
-character types, the epochs or the <code>WC</code> setting. The feature templates read
-single characters and character pairs, but no character triples, and Thai
-words (about four characters on average in TUD) need more context than a
-pair. A stand-in perceptron with character trigrams scored about 5 points
-higher on the dev split. Adding them is an engine change, tracked in
-issue #336; the Thai models will be retrained when it lands.</p>
+<h3 id="character-trigrams"><a class="header" href="#character-trigrams">Character Trigrams</a></h3>
+<p>Before issue #336, the models stopped improving at about 83% Word F1 on
+TUD whatever the character types, the epochs or the <code>WC</code> setting: the
+feature templates read single characters and character pairs, but no
+character triples, and Thai words (about four characters on average in
+TUD) need more context than a pair. The <code>TW</code> character trigram templates
+raised the best dev Word F1 from 82.76% to 87.52%, and the held-out Word F1
+from 83.54% to 88.40% on TUD and from 75.94% to 79.50% on PUD. Thai is
+still the lowest of the five languages; longer character n-grams were left
+out of issue #336 and have not been measured.</p>
 <h2 id="example-4"><a class="header" href="#example-4">Example</a></h2>
 <pre><code class="language-sh">echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment -l thai ./models/thai.model
 # วัน นี้ อากาศ ดี มาก   ฉัน จะ ไป เดิน เล่น
@@ -2229,7 +2298,7 @@ echo "วันนี้อากาศดีมาก ฉันจะไปเ�
 <li>Implement <code>Display</code> and <code>FromStr</code> match arms</li>
 <li>Create a character classification function</li>
 <li>Register the classification function</li>
-<li>Decide on WC feature inclusion</li>
+<li>Decide on WC and TW feature inclusion</li>
 <li>Choose a corpus protocol (space-separated or space-preserving TSV)</li>
 <li>Train the bundled segmentation model (binary-perceptron-collapse recipe)</li>
 <li>Optionally train a two-stage POS model</li>
@@ -2337,34 +2406,50 @@ fn bmp_type_table(language: Language) -&gt; &amp;'static [u8; BMP_LEN] {
     // ...
 }
 <span class="boring">}</span></code></pre>
-<h2 id="step-5-decide-on-wc-feature-inclusion"><a class="header" href="#step-5-decide-on-wc-feature-inclusion">Step 5: Decide on WC Feature Inclusion</a></h2>
-<p>The feature template is defined once in <code>packed_model.rs</code> (<code>TEMPLATES</code>), and <code>templates_for()</code> decides whether a language uses the trailing <code>WC1</code>–<code>WC4</code> char/type mixed templates:</p>
+<h2 id="step-5-decide-on-wc-and-tw-feature-inclusion"><a class="header" href="#step-5-decide-on-wc-and-tw-feature-inclusion">Step 5: Decide on WC and TW Feature Inclusion</a></h2>
+<p>The feature templates are defined once in <code>packed_model.rs</code> (<code>TEMPLATES</code>):
+38 base templates every language uses, and two optional groups, the
+<code>WC1</code>–<code>WC4</code> char/type mixed templates and the <code>TW1</code>–<code>TW4</code> character
+trigram templates (issue #336). <code>templates_for()</code> decides which optional
+groups a language uses:</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
-</span>pub(crate) fn templates_for(language: Language) -&gt; &amp;'static [Template] {
+</span>pub(crate) const fn templates_for(language: Language) -&gt; TemplateSet {
     match language {
-        Language::Japanese | Language::Chinese =&gt; &amp;TEMPLATES[..],
-        Language::Korean | Language::English | Language::Thai =&gt; &amp;TEMPLATES[..BASE_TEMPLATE_COUNT], // 38 base templates
+        Language::Japanese =&gt; TemplateSet { wc: true, tw: true },
+        Language::Chinese =&gt; TemplateSet { wc: true, tw: false },
+        Language::Korean =&gt; TemplateSet { wc: false, tw: false },
+        Language::English =&gt; TemplateSet { wc: false, tw: true },
+        Language::Thai =&gt; TemplateSet { wc: false, tw: true },    // ← new
     }
 }
 <span class="boring">}</span></code></pre>
-<p>This match is deliberately <strong>exhaustive, with no wildcard arm</strong> – adding
-a variant without adding it to one of the two arms is a compile error, not a
+<p>This match is deliberately <strong>exhaustive, with no wildcard arm</strong>, and
+every arm names every field – adding a variant without an arm, or a
+template group without a field in every arm, is a compile error, not a
 silent default. This is intentional: an earlier version of this match had
-a <code>_ =&gt; &amp;TEMPLATES[..BASE_TEMPLATE_COUNT]</code> fallback, which meant a new
-language got the 38-template (no WC) configuration without anyone
-deciding that on purpose. Make the WC decision explicitly, and back it
-with a measurement rather than an assumption: train a tag-free model both
-with and without WC on a held-out dev split and compare Word F1 (English’s
-comparison, documented in <a href="#no-wc-features-1">English</a>, found WC
-measured <em>worse</em>, not just unhelpful – 98.68% without vs. 98.65% with;
-Thai’s found no difference beyond the standard error – 82.76% without vs.
-82.61% with, see <a href="#no-wc-features-2">Thai</a>).
+a wildcard fallback, which meant a new language got the 38-template (no
+WC) configuration without anyone deciding that on purpose. Make both
+decisions explicitly, and back them with a measurement rather than an
+assumption: train models with and without each group on a held-out dev
+split, over the same epoch and pruning grids, and compare Word F1
+(English’s WC comparison, documented in
+<a href="#no-wc-features-1">English</a>, found WC measured <em>worse</em>, not just
+unhelpful – 98.68% without vs. 98.65% with; Thai’s found no difference
+beyond the standard error – 82.76% without vs. 82.61% with, see
+<a href="#no-wc-features-2">Thai</a>). Issue #336 adopted <code>TW</code> only where it
+raised the best dev Word F1 by more than one standard error: Thai gained
+4.76 points, Japanese and English 0.26 and 0.18, and Chinese and Korean
+none (see <a href="#why-japanese-english-and-thai-have-tw-features">Language Support
+Overview</a>).
 As a starting heuristic: if your language’s character types have enough
 variety to make WC features informative, include them; if your type
 system is low-entropy (like Korean’s/English’s dominant “SN”/“A” or
-whitespace-dominated distribution), exclude them – but verify with
-numbers before committing bundled models to either choice.</p>
+whitespace-dominated distribution), exclude them. <code>TW</code> helps most where
+words are long and built from few distinct characters, as in Thai – but
+verify with numbers before committing bundled models to either choice.
+A model with <code>TW</code> features needs a litsea newer than 0.16.0 (see <a href="#compatibility">Model
+File Format</a>).</p>
 <h2 id="step-6-choose-a-corpus-protocol"><a class="header" href="#step-6-choose-a-corpus-protocol">Step 6: Choose a Corpus Protocol</a></h2>
 <p>Litsea supports two corpus protocols, and the right choice depends on whether the language is written with spaces:</p>
 <ul>
@@ -2419,15 +2504,18 @@ derivation and the exact five-step recipe
 space-preserving-protocol language:</p>
 <pre><code class="language-sh">litsea extract -l english --format tsv --tag-free corpus.tsv features.txt
 sed -i 's/^1\t/B\t/; s/^-1\t/O\t/' features.txt
-litsea train --perceptron --num-epochs 20 features.txt perceptron.model
-scripts/collapse_binary_perceptron.py perceptron.model models/english.model
+litsea train --perceptron --num-epochs 100 features.txt perceptron.model
+scripts/collapse_binary_perceptron.py perceptron.model collapsed.model
+scripts/prune_adaboost_model.py collapsed.model models/english.model 10000
 </code></pre>
-<p>Do not guess the epoch count or the tag-free/WC decisions – run a sweep on
-a held-out <strong>dev</strong> split (never the test split, which should be touched
-only once at the end) across a handful of epoch counts, and compare
-tag-free vs. tagged and (per Step 5) WC vs. no-WC at the best epoch count
-for each. English’s sweep, for example, found quality peaking at 20
-epochs and degrading slightly beyond it – a one-shot low-epoch run would
+<p>Do not guess the epoch count or the tag-free/WC/TW decisions – run a
+sweep on a held-out <strong>dev</strong> split (never the test split, which should be
+touched only once at the end) across a handful of epoch counts, and compare
+tag-free vs. tagged and (per Step 5) WC vs. no-WC and TW vs. no-TW at the
+best epoch count for each. English’s sweep before <code>TW</code>, for example, found
+quality peaking at 20 epochs and degrading slightly beyond it, and with
+<code>TW</code> (issue #336) the pick moved to 100 epochs pruned to 10,000 features
+– a one-shot low-epoch run would
 have understated the model’s real quality, and a one-shot high-epoch run
 would have looked like overfitting was the ceiling rather than a
 convergence point already passed.</p>
@@ -2494,7 +2582,7 @@ checklist:</p>
 <p><strong>Code tests:</strong></p>
 <ul>
 <li><code>litsea/src/language.rs</code>: <code>ALL_LANGUAGES</code> (bump the array size), <code>test_language_from_str</code>, <code>test_parse_language_error_message</code> (new full error string), <code>test_language_display</code>, and a new <code>test_&lt;language&gt;_char_types</code> covering every type code plus a couple of shared-class and “O” cases</li>
-<li><code>litsea/src/packed_model.rs</code>: <code>test_templates_for_language_gating</code> (assert the new language’s template count), and the test module’s <code>ALL_LANGUAGES</code> (bump the array size; <code>test_pack_parse_roundtrip_unique_and_injective</code>, <code>test_dense_index_consistent_with_key_decode</code> and the template-gating test loop over it)</li>
+<li><code>litsea/src/packed_model.rs</code>: <code>test_templates_for_language_gating</code> (add the new language’s expected templates: the 38 base templates plus its <code>WC</code> and <code>TW</code> groups), and the test module’s <code>ALL_LANGUAGES</code> (bump the array size; <code>test_pack_parse_roundtrip_unique_and_injective</code>, <code>test_dense_index_consistent_with_key_decode</code> and the template-gating test loop over it)</li>
 <li><code>litsea/src/segmenter.rs</code>: a new <code>test_char_type_&lt;language&gt;</code> (mirroring the existing per-language ones)</li>
 <li><code>litsea/src/word_features.rs</code>: add a case to the round-trip sample list (cheap, catches type-code encoding bugs early)</li>
 <li><code>litsea-cli/src/main.rs</code>: the three <code>--language</code> help strings</li>
@@ -2809,7 +2897,7 @@ pub fn learner_mut(&amp;mut self) -&gt; &amp;mut AdaBoost
 <p>Provide access to the segmenter’s language and its internal learner (for a
 two-stage segmenter, the stage-1 boundary classifier).</p>
 <blockquote>
-<p>Feature extraction for a character position (38 features for Korean/English/Thai, 42 for Japanese/Chinese) is an internal detail; the former <code>get_attributes</code> method is now private.</p>
+<p>Feature extraction for a character position (38 features for Korean, 42 for Chinese, English and Thai, 46 for Japanese) is an internal detail; the former <code>get_attributes</code> method is now private.</p>
 </blockquote>
 <h2 id="pos-mode-api"><a class="header" href="#pos-mode-api">POS-Mode API</a></h2>
 <p>The segmenter also supports <strong>word segmentation and POS tagging</strong> with a
@@ -2819,7 +2907,7 @@ two-stage model (issue #147).</p>
 </span><span class="boring">fn main() {
 </span>pub fn with_two_stage_learner(language: Language, learner: TwoStageLearner) -&gt; Self
 <span class="boring">}</span></code></pre>
-<p>Creates a segmenter with a two-stage model (a <code>litsea-two-stage v1</code> file
+<p>Creates a segmenter with a two-stage model (a <code>litsea-two-stage</code> file
 loaded into a <code>TwoStageLearner</code>): the model’s stage-1 boundary classifier
 becomes the segmenter’s AdaBoost-path learner (so <code>segment</code> works
 naturally), and <code>segment_with_pos</code> tags each segmented word through the
@@ -3498,7 +3586,7 @@ async fn main() -&gt; litsea::Result&lt;()&gt; {
 model</a> (issue #147): a binary boundary
 classifier (stage 1) plus a word-level multiclass tagger (stage 2), both
 <strong>Averaged Perceptron</strong>s, assembled with a candidate-tag lexicon into a
-single <code>litsea-two-stage v1</code> file. After training, stage 1 is collapsed to
+single <code>litsea-two-stage</code> file. After training, stage 1 is collapsed to
 scalar per-feature weights in the existing AdaBoost format (a lossless
 transformation – see this module’s source docs for the derivation), so the
 runtime scores it exactly as it scores a plain <code>segment()</code> model. Both
@@ -3546,7 +3634,7 @@ let trainer = TwoStageTrainer::new(
 by value (it consumes the trainer). It trains both stages as Averaged
 Perceptrons for <code>num_epochs</code> epochs each, collapses stage 1 to AdaBoost
 weights, assembles the two stages with the lexicon into a
-<code>litsea-two-stage v1</code> model, saves it to <code>model_path</code>, and returns the
+<code>litsea-two-stage</code> model, saves it to <code>model_path</code>, and returns the
 in-sample metrics of both stages. The <code>running</code> flag enables graceful
 interruption, like the other trainers.</p>
 <pre class="playground"><code class="language-rust">use std::sync::atomic::AtomicBool;
@@ -3675,7 +3763,7 @@ let mut learner = AdaBoost::new(0.01, 100);
 </span><span class="boring">fn main() {
 </span>pub fn load_model_from_path(&amp;mut self, path: &amp;Path) -&gt; litsea::Result&lt;()&gt;
 <span class="boring">}</span></code></pre>
-<p>Loads model weights from a local file, synchronously. Malformed files (empty, missing bias line, duplicate bias lines or features, a weight line after the bias line, non-finite weights) are rejected with <code>LitseaError::InvalidData</code>. This is the preferred method for local files – no async runtime is needed.</p>
+<p>Loads model weights from a local file, synchronously. Malformed files (empty, missing bias line, duplicate bias lines or features, a weight line after the bias line, non-finite weights, a misplaced, malformed or too new <code>litsea-segmentation v&lt;N&gt;</code> version line, a feature that needs a newer format version than the file declares) are rejected with <code>LitseaError::InvalidData</code>. This is the preferred method for local files – no async runtime is needed.</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>use std::path::Path;
@@ -3710,7 +3798,12 @@ learner.load_model_from_path(Path::new("./models/japanese.model"))?;
 </span><span class="boring">fn main() {
 </span>pub fn save_model(&amp;self, filename: &amp;Path) -&gt; litsea::Result&lt;()&gt;
 <span class="boring">}</span></code></pre>
-<p>Saves model weights to a file. Returns an error if the model is empty.</p>
+<p>Saves model weights to a file. Returns an error if the model is empty.
+The file starts with the version line <code>litsea-segmentation v&lt;N&gt;</code> only
+when a feature with a non-zero weight needs format version 2 or later
+(the <code>TW*</code> character trigrams, issue #336); otherwise the output is
+the version-1 format, byte for byte as before. See <a href="#format-specification">Model File
+Format</a>.</p>
 <h3 id="save_model_to_writer"><a class="header" href="#save_model_to_writer"><code>save_model_to_writer</code></a></h3>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
@@ -3719,7 +3812,7 @@ learner.load_model_from_path(Path::new("./models/japanese.model"))?;
 <p>Writes the model to an arbitrary writer in the same text format as
 <code>save_model</code>; this is the format-producing core <code>save_model</code> delegates to.
 It is public so the model can be embedded as a section of a larger file
-without going through a file path – the <a href="#two-stage-model-format-litsea-two-stage-v1">two-stage model
+without going through a file path – the <a href="#two-stage-model-format-litsea-two-stage">two-stage model
 format</a>
 uses it to embed the stage-1 <code>AdaBoost</code> model directly. The writer is not
 flushed. Returns an error if the model is empty.</p>
@@ -3903,7 +3996,7 @@ that every stage-2 class is a UPOS tag.</p>
 <p>Writes the model to an arbitrary writer in the same text format as
 <code>save_model</code>; this is the format-producing core <code>save_model</code> delegates to.
 It is public so the model can be embedded as a section of a larger file
-without going through a file path – the <a href="#two-stage-model-format-litsea-two-stage-v1">two-stage model
+without going through a file path – the <a href="#two-stage-model-format-litsea-two-stage">two-stage model
 format</a>
 uses it to embed the stage-2 word tagger directly. The writer is not
 flushed. Returns an error if no classes are registered (an empty model).</p>
@@ -4289,7 +4382,7 @@ println!("word F1: {:.2}%", metrics.word_f1);
 </span><span class="boring">}</span></code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="two-stage-model"><a class="header" href="#two-stage-model">Two-Stage Model</a></h1>
-<p>The <code>two_stage</code> module defines the <code>litsea-two-stage v1</code> model container
+<p>The <code>two_stage</code> module defines the <code>litsea-two-stage</code> model container
 (<code>TwoStageLearner</code>), the stage-2 feature-set selector (<code>TwoStageFeatureSet</code>),
 and the model-kind detector (<code>ModelKind</code>). See
 <a href="#two-stage-tagging">Two-Stage Tagging</a> for the
@@ -4424,8 +4517,9 @@ accessor.</p>
 <span class="boring">}</span></code></pre>
 <p><code>ModelKind::detect(content: &amp;str) -&gt; ModelKind</code> inspects a model file’s
 first line to identify its format — a dispatch heuristic, not full
-validation. <code>AdaBoost</code> is the plain segmentation format (also the format of
-a collapsed two-stage stage 1); <code>AveragedPerceptron</code> is a standalone
+validation. <code>AdaBoost</code> is the plain segmentation format, with or without its
+<code>litsea-segmentation v&lt;N&gt;</code> version line (also the format of a collapsed
+two-stage stage 1); <code>AveragedPerceptron</code> is a standalone
 perceptron file (the output of <code>train --perceptron</code> and the payload format
 of the <code>[stage2]</code> section — this was the removed joint POS model format,
 and is not loadable as a POS model); <code>TwoStage</code> is the <code>litsea-two-stage</code>
@@ -4541,7 +4635,7 @@ reference.</p>
 <tbody>
 <tr><td><code>-l</code>, <code>--language &lt;LANGUAGE&gt;</code></td><td><code>japanese</code></td><td>Language for character type classification. Accepts: <code>japanese</code> / <code>ja</code>, <code>chinese</code> / <code>zh</code>, <code>korean</code> / <code>ko</code>, <code>english</code> / <code>en</code>, <code>thai</code> / <code>th</code></td></tr>
 <tr><td><code>--format &lt;FORMAT&gt;</code></td><td><code>space</code></td><td>Corpus format: <code>space</code> (space-separated words) or <code>tsv</code> (tab-separated tokens; a token may be a literal space, preserving the original spacing). Combines with <code>--pos</code> (issue #198) to extract two-stage features from a space-preserving <code>word/POS</code> corpus</td></tr>
-<tr><td><code>--pos</code></td><td>off</td><td>Extract <a href="#two-stage-model-format-litsea-two-stage-v1">two-stage</a> training features. Requires a POS corpus as input</td></tr>
+<tr><td><code>--pos</code></td><td>off</td><td>Extract <a href="#two-stage-model-format-litsea-two-stage">two-stage</a> training features. Requires a POS corpus as input</td></tr>
 <tr><td><code>--stage2-features &lt;SET&gt;</code></td><td><code>fast</code></td><td>Stage-2 word-feature set for <code>--pos</code>: <code>full</code> (best quality), <code>balanced</code>, or <code>fast</code> (best throughput)</td></tr>
 <tr><td><code>--tag-free</code></td><td>off</td><td>Exclude the 16 tag-dependent feature templates (<code>UP*</code>/<code>BP*</code>/<code>UQ*</code>/<code>BQ*</code>/<code>TQ*</code>) so the trained model is pointwise and <code>segment()</code> skips its sequential scoring pass (issue #183; used for the bundled <code>korean.model</code>/<code>english.model</code> – see <a href="#tag-free-pointwise-models">Tag-Free (Pointwise) Models</a> for the per-language quality/speed trade-off). Composable with <code>--format tsv</code>; cannot be combined with <code>--pos</code></td></tr>
 </tbody>
@@ -4606,7 +4700,7 @@ words annotated with UPOS tags in the format <code>word/POS</code>:</p>
 今日/NOUN は/ADP いい/ADJ 天気/NOUN です/AUX ね/PART 。/PUNCT
 </code></pre>
 <p><code>extract --pos</code> writes <strong>three</strong> files derived from <code>FEATURES_FILE</code>
-as a prefix, for the <a href="#two-stage-model-format-litsea-two-stage-v1">two-stage segmentation + POS tagging
+as a prefix, for the <a href="#two-stage-model-format-litsea-two-stage">two-stage segmentation + POS tagging
 architecture</a>:</p>
 <div class="table-wrapper">
 <table>
@@ -4676,7 +4770,7 @@ so there is no spacing to preserve.</p>
 <tr><td><code>-m</code>, <code>--load-model-uri &lt;LOAD_MODEL_URI&gt;</code></td><td>None</td><td>URI of an existing model to resume training from (file path or HTTP/HTTPS URL)</td></tr>
 <tr><td><code>--perceptron</code></td><td>off</td><td>Train a generic Averaged Perceptron over opaque string labels (the training step of the bundled segmentation models’ collapse recipe)</td></tr>
 <tr><td><code>--num-epochs &lt;NUM_EPOCHS&gt;</code></td><td><code>10</code></td><td>Number of training epochs (<code>--perceptron</code> and <code>--pos</code> modes)</td></tr>
-<tr><td><code>--pos</code></td><td>off</td><td>Train a <a href="#two-stage-model-format-litsea-two-stage-v1">two-stage</a> model instead. Reads <code>{FEATURES_FILE}.stage1</code>/<code>.stage2</code>/<code>.lexicon</code> (from <code>extract --pos</code>). Cannot be combined with <code>--perceptron</code> or <code>-m</code>/<code>--load-model-uri</code> (incremental training is not supported)</td></tr>
+<tr><td><code>--pos</code></td><td>off</td><td>Train a <a href="#two-stage-model-format-litsea-two-stage">two-stage</a> model instead. Reads <code>{FEATURES_FILE}.stage1</code>/<code>.stage2</code>/<code>.lexicon</code> (from <code>extract --pos</code>). Cannot be combined with <code>--perceptron</code> or <code>-m</code>/<code>--load-model-uri</code> (incremental training is not supported)</td></tr>
 <tr><td><code>--dominance &lt;DOMINANCE&gt;</code></td><td><code>0.99</code></td><td>Classifier-skip threshold for <code>--pos</code>, in <code>(0.5, 1.0]</code>: a known word whose most frequent tag covers at least this fraction of its training occurrences is tagged without invoking the stage-2 classifier</td></tr>
 </tbody>
 </table>
@@ -4775,11 +4869,11 @@ litsea train --perceptron --num-epochs 50 ./features.txt ./perceptron.model
 </table>
 </div>
 <h2 id="two-stage-model-training"><a class="header" href="#two-stage-model-training">Two-Stage Model Training</a></h2>
-<p>With <code>--pos</code>, <code>train</code> builds a <a href="#two-stage-model-format-litsea-two-stage-v1">two-stage
+<p>With <code>--pos</code>, <code>train</code> builds a <a href="#two-stage-model-format-litsea-two-stage">two-stage
 model</a>:
 a binary boundary classifier (stage 1) plus a word-level POS tagger
 (stage 2), assembled with the candidate-tag lexicon into a single
-<code>litsea-two-stage v1</code> file. Both stages train as Averaged Perceptrons for
+<code>litsea-two-stage</code> file. Both stages train as Averaged Perceptrons for
 <code>--num-epochs</code> epochs; stage 1 is then collapsed to scalar weights in the
 existing AdaBoost format (a lossless transformation — see the module docs
 of <code>litsea::trainer</code> for the derivation) so the runtime scores it exactly
@@ -4828,7 +4922,7 @@ text with <code>litsea evaluate --pos</code> for a realistic quality estimate.</
 </thead>
 <tbody>
 <tr><td><code>-l</code>, <code>--language &lt;LANGUAGE&gt;</code></td><td><code>japanese</code></td><td>Language for character type classification. Accepts: <code>japanese</code> / <code>ja</code>, <code>chinese</code> / <code>zh</code>, <code>korean</code> / <code>ko</code>, <code>english</code> / <code>en</code>, <code>thai</code> / <code>th</code></td></tr>
-<tr><td><code>--pos</code></td><td>off</td><td>Enable POS-tagged segmentation output. Requires a <a href="#two-stage-model-format-litsea-two-stage-v1">two-stage</a> model (<code>train --pos</code>)</td></tr>
+<tr><td><code>--pos</code></td><td>off</td><td>Enable POS-tagged segmentation output. Requires a <a href="#two-stage-model-format-litsea-two-stage">two-stage</a> model (<code>train --pos</code>)</td></tr>
 <tr><td><code>--threads &lt;N&gt;</code></td><td><code>1</code></td><td>Number of worker threads for batch segmentation (issue #185). The default keeps the single-threaded behavior; with <code>N &gt; 1</code>, input lines are segmented in parallel and written in input order, so the output is byte-identical either way (works with and without <code>--pos</code>). Wall-clock time for large inputs drops with core count; single-line latency is unchanged. <code>N</code> must be from 1 to 65535; <code>--threads 0</code> is rejected</td></tr>
 <tr><td><code>--user-words &lt;FILE&gt;</code></td><td>none</td><td>User dictionary (issues #263, #264, #276): a UTF-8 file with one word per line, optionally followed by a TAB and a UPOS tag. Every occurrence of a registered word is emitted as one token — a boundary at each edge, none inside; overlapping occurrences are resolved leftmost-longest. With <code>--pos</code>, a token that is a tagged word gets the registered tag; a tagged word of one character changes no boundary and retags only the tokens that are exactly that character. Untagged words of one character and empty lines are ignored</td></tr>
 <tr><td><code>--user-words-gate &lt;RATIO&gt;</code></td><td>none</td><td>Flip-ratio gate for <code>--user-words</code>, in <code>0.0..=1.0</code>: an occurrence is applied only if the share of the model’s margin it would overturn is at most <code>RATIO</code> (<code>0</code> = only where the model already agrees, <code>1</code> = always). Requires <code>--user-words</code></td></tr>
@@ -4883,7 +4977,7 @@ separator spaces (see the English example below).</li>
 <h2 id="pos-tagged-segmentation---pos"><a class="header" href="#pos-tagged-segmentation---pos">POS-Tagged Segmentation (<code>--pos</code>)</a></h2>
 <p>When the <code>--pos</code> flag is specified, segmentation and POS tagging are
 performed together with a
-<a href="#two-stage-model-format-litsea-two-stage-v1">two-stage</a>
+<a href="#two-stage-model-format-litsea-two-stage">two-stage</a>
 model produced by <code>train --pos</code>. Pointing <code>--pos</code> at any other model
 kind fails with a precise error (a standalone Averaged Perceptron file —
 the removed joint POS model format — is rejected with a hint to retrain
@@ -5041,7 +5135,7 @@ UD Thai-TUD (Thai), while the bundled models are trained on the train splits.</p
 </thead>
 <tbody>
 <tr><td><code>-l</code>, <code>--language &lt;LANGUAGE&gt;</code></td><td><code>japanese</code></td><td>Language of the model and gold corpus. Accepts: <code>japanese</code> / <code>ja</code>, <code>chinese</code> / <code>zh</code>, <code>korean</code> / <code>ko</code>, <code>english</code> / <code>en</code>, <code>thai</code> / <code>th</code></td></tr>
-<tr><td><code>--pos</code></td><td>off</td><td>Evaluate segmentation + POS tagging. Requires a <a href="#two-stage-model-format-litsea-two-stage-v1">two-stage</a> model (<code>train --pos</code>). Combines with <code>--format</code> below to select the gold format</td></tr>
+<tr><td><code>--pos</code></td><td>off</td><td>Evaluate segmentation + POS tagging. Requires a <a href="#two-stage-model-format-litsea-two-stage">two-stage</a> model (<code>train --pos</code>). Combines with <code>--format</code> below to select the gold format</td></tr>
 <tr><td><code>--format &lt;FORMAT&gt;</code></td><td><code>space</code></td><td>Gold corpus format. Without <code>--pos</code>: <code>space</code> (space-separated tokens) or <code>tsv</code> (tab-separated tokens; a token may be a literal space, as in the Korean/English/Thai space-preserving corpus). With <code>--pos</code>: <code>space</code> selects <code>"word/POS word/POS ..."</code> (the two-stage training corpus format, unspaced) and <code>tsv</code> selects tab-separated <code>"word/POS"</code> tokens where a token may also be a literal space (issues #196/#198; the space-preserving format the Korean, English and Thai two-stage models are now trained on, so for those languages this is the protocol that matches both training and real input)</td></tr>
 <tr><td><code>--user-words &lt;FILE&gt;</code></td><td>none</td><td>User dictionary applied during evaluation (issues #263, #264); the same file format and semantics as <a href="#segment-1"><code>segment --user-words</code></a>, including the tags with <code>--pos</code></td></tr>
 <tr><td><code>--user-words-gate &lt;RATIO&gt;</code></td><td>none</td><td>Flip-ratio gate for <code>--user-words</code>, in <code>0.0..=1.0</code> (see <code>segment --user-words-gate</code>). Requires <code>--user-words</code></td></tr>
@@ -5099,23 +5193,23 @@ litsea evaluate --pos -l japanese models/japanese_pos.model resources/eval/japan
 <p>Each command writes its metrics to stderr. The first command prints:</p>
 <pre><code class="language-text">Evaluation Metrics:
   Sentences: 543
-  Word Precision: 96.73%
-  Word Recall: 96.66%
-  Word F1: 96.70%
-  Boundary Precision: 98.63%
-  Boundary Recall: 98.56%
-  Boundary F1: 98.59%
+  Word Precision: 97.20%
+  Word Recall: 97.19%
+  Word F1: 97.20%
+  Boundary Precision: 98.79%
+  Boundary Recall: 98.78%
+  Boundary F1: 98.79%
 </code></pre>
 <p>With <code>--pos</code> (the last command), the boundary lines are not printed; the
 tagged-word metrics follow the word metrics instead:</p>
 <pre><code class="language-text">Evaluation Metrics (POS):
   Sentences: 543
-  Word Precision: 96.78%
-  Word Recall: 96.79%
-  Word F1: 96.78%
-  Tagged Word Precision: 92.94%
-  Tagged Word Recall: 92.95%
-  Tagged Word F1: 92.95%
+  Word Precision: 97.05%
+  Word Recall: 97.18%
+  Word F1: 97.11%
+  Tagged Word Precision: 93.13%
+  Tagged Word Recall: 93.26%
+  Tagged Word F1: 93.20%
 </code></pre>
 <p>Measure what a user dictionary does on the same gold — it is applied
 exactly as <code>segment --user-words</code> applies it, so the metrics are what a
@@ -5281,7 +5375,7 @@ assert_eq!(
 <tr><th>Detected kind</th><th>Result</th></tr>
 </thead>
 <tbody>
-<tr><td>Two-stage model (<code>litsea-two-stage v1</code>)</td><td>POS-capable segmenter, <code>has_pos() == true</code></td></tr>
+<tr><td>Two-stage model (<code>litsea-two-stage</code>)</td><td>POS-capable segmenter, <code>has_pos() == true</code></td></tr>
 <tr><td>AdaBoost-format model</td><td>Segmentation-only segmenter, <code>has_pos() == false</code></td></tr>
 <tr><td>Joint POS model (legacy, removed)</td><td><code>ErrorKind::Model</code> error saying that joint POS models are no longer supported and asking you to retrain with <code>litsea train --pos</code></td></tr>
 </tbody>
@@ -6222,7 +6316,7 @@ bash scripts/corpus_wikidump.sh -l zh zhwiki-latest-pages-articles.xml.bz2 corpu
     A["Read corpus line by line"] --&gt; B["Split line into words"]
     B --&gt; C["Build chars, types, and tags arrays"]
     C --&gt; D["For each character position"]
-    D --&gt; E["Extract 38-42 features&lt;br/&gt;(22-26 with --tag-free)"]
+    D --&gt; E["Extract 38-46 features&lt;br/&gt;(22-30 with --tag-free)"]
     E --&gt; F["Write label + features to file"]
 </code></pre>
 <ol>
@@ -6262,7 +6356,7 @@ Extraction</a> below.</p>
 <h2 id="tag-free-pointwise-extraction"><a class="header" href="#tag-free-pointwise-extraction">Tag-Free (Pointwise) Extraction</a></h2>
 <p><code>--tag-free</code> drops the 16 tag-dependent feature templates
 (<code>UP*</code>/<code>BP*</code>/<code>UQ*</code>/<code>BQ*</code>/<code>TQ*</code>, which read the previous boundary
-decisions), so each row has 16 fewer features (22-26 instead of 38-42) and
+decisions), so each row has 16 fewer features (22-30 instead of 38-46) and
 the trained model is <em>pointwise</em>: <code>segment()</code> skips its sequential scoring
 pass. It combines with <code>--format tsv</code> (the bundled <code>korean.model</code> and
 <code>english.model</code> are trained this way) but not with <code>--pos</code>, which fails
@@ -6317,7 +6411,7 @@ the measured quality/throughput comparison behind this default.</p>
 <pre><code class="language-sh">litsea extract --pos --stage2-features balanced -l chinese ./pos_corpus.txt ./pos_features
 </code></pre>
 <h2 id="file-size-expectations"><a class="header" href="#file-size-expectations">File Size Expectations</a></h2>
-<p>The features file will be significantly larger than the corpus because each character position generates 38-42 feature strings (22-26 with <code>--tag-free</code>). For a 1 MB corpus, expect a features file of roughly 50-100 MB.</p>
+<p>The features file will be significantly larger than the corpus because each character position generates 38-46 feature strings (22-30 with <code>--tag-free</code>). For a 1 MB corpus, expect a features file of roughly 50-100 MB.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="training-models"><a class="header" href="#training-models">Training Models</a></h1>
 <p>Once features are extracted, train a model using AdaBoost.</p>
@@ -6413,7 +6507,7 @@ opaque string labels from a <code>label\tfeature\t...</code> features file.</p>
 <p>For POS tagging, use the <code>--pos</code> flag. It
 trains a <a href="#two-stage-tagging">two-stage model</a> (issue #147):
 a binary boundary classifier (stage 1) plus a word-level tagger (stage 2),
-assembled with a candidate-tag lexicon into a single <code>litsea-two-stage v1</code>
+assembled with a candidate-tag lexicon into a single <code>litsea-two-stage</code>
 file. See <a href="#two-stage-tagging">Two-Stage Tagging</a>
 for the architecture and the measured quality/speed figures.</p>
 <h3 id="two-stage-training-command"><a class="header" href="#two-stage-training-command">Two-Stage Training Command</a></h3>
@@ -6501,12 +6595,12 @@ individual boundary decisions.</p>
 <tr><th>Model</th><th>Word F1</th><th>Boundary F1</th><th>Training Corpus</th></tr>
 </thead>
 <tbody>
-<tr><td>japanese.model</td><td>96.70%</td><td>98.59%</td><td>UD Japanese-GSD</td></tr>
+<tr><td>japanese.model</td><td>97.20%</td><td>98.79%</td><td>UD Japanese-GSD</td></tr>
 <tr><td>korean.model</td><td>99.91%</td><td>99.96%</td><td>UD Korean-GSD</td></tr>
 <tr><td>chinese.model (on GSD, Traditional)</td><td>90.46%</td><td>95.52%</td><td>UD Chinese-GSD + Chinese-GSDSimp</td></tr>
 <tr><td>chinese.model (on GSDSimp, Simplified)</td><td>90.33%</td><td>95.50%</td><td>UD Chinese-GSD + Chinese-GSDSimp</td></tr>
-<tr><td>english.model</td><td>98.31%</td><td>99.18%</td><td>UD English-EWT</td></tr>
-<tr><td>thai.model</td><td>83.54%</td><td>93.60%</td><td>UD Thai-TUD</td></tr>
+<tr><td>english.model</td><td>98.59%</td><td>99.30%</td><td>UD English-EWT</td></tr>
+<tr><td>thai.model</td><td>88.40%</td><td>95.52%</td><td>UD Thai-TUD</td></tr>
 </tbody>
 </table>
 </div>
@@ -6516,13 +6610,15 @@ from the F1 computation). Since spaces mark most word boundaries in these
 two languages, this makes the task easier than for Japanese and Chinese,
 which are written without spaces — the scores are not directly comparable
 across languages. Korean’s near-deterministic 99.91% and English’s lower
-98.31% both come from this same space-preserving protocol; the remaining
+98.59% both come from this same space-preserving protocol; the remaining
 gap is residual ambiguity English keeps even with spaces present
 (contractions, hyphenated compounds, abbreviations). Thai uses the same
 protocol, but its text has spaces only between phrases (11.3% of the word
 boundaries in the UD Thai-TUD train split), so the spaces settle few of its
-boundaries; its 83.54% is limited by the feature templates, which read no
-character triples (issue #336, see <a href="#current-limit">Thai</a>).</p>
+boundaries. Its Word F1 rose from 83.54% to 88.40% when the feature
+templates gained character triples (issue #336, see
+<a href="#character-trigrams">Thai</a>), and is still the
+lowest of the five.</p>
 <h3 id="reproducing-the-benchmarks"><a class="header" href="#reproducing-the-benchmarks">Reproducing the Benchmarks</a></h3>
 <p>Every figure in the table above is reproducible with one command using the
 bundled gold data (<code>resources/eval/</code>, converted from the UD GSD/GSDSimp/EWT/TUD <strong>test</strong>
@@ -6632,13 +6728,15 @@ scratch with that procedure instead</li>
 <h1 id="model-file-format-2"><a class="header" href="#model-file-format-2">Model File Format</a></h1>
 <p>Litsea models are stored as simple plain-text files.</p>
 <h2 id="format-specification"><a class="header" href="#format-specification">Format Specification</a></h2>
-<pre><code class="language-text">&lt;feature_name&gt;\t&lt;weight&gt;
+<pre><code class="language-text">litsea-segmentation v&lt;N&gt;      &lt;- optional, only for N &gt;= 2
+&lt;feature_name&gt;\t&lt;weight&gt;
 &lt;feature_name&gt;\t&lt;weight&gt;
 ...
 &lt;bias&gt;
 </code></pre>
 <ul>
-<li>Each line (except the last) contains a <strong>feature name</strong> and its <strong>weight</strong>, separated by a tab character</li>
+<li>The optional <strong>first line</strong> <code>litsea-segmentation v&lt;N&gt;</code> declares the model format version the file needs; a file without it is version 1. <code>save_model</code> writes it only when a feature with a non-zero weight needs version 2 or later, which today means the <code>TW*</code> character trigram features (issue #336). The bundled <code>japanese.model</code>, <code>english.model</code> and <code>thai.model</code> start with <code>litsea-segmentation v2</code>; <code>chinese.model</code> and <code>korean.model</code> have no version line</li>
+<li>Each other line (except the last) contains a <strong>feature name</strong> and its <strong>weight</strong>, separated by a tab character</li>
 <li><strong>Zero-weight features</strong> are omitted to keep the file compact</li>
 <li>The <strong>last line</strong> contains the bias term as a single number</li>
 </ul>
@@ -6670,6 +6768,15 @@ download or interrupted copy)</li>
 <li><strong>duplicate</strong> feature lines</li>
 <li><strong>non-finite</strong> weights or bias values (<code>NaN</code>, <code>inf</code>, <code>-inf</code>), which would
 otherwise poison every score comparison</li>
+<li>a <strong>version line</strong> that is not the first line, that is malformed (it must
+be <code>litsea-segmentation v&lt;N&gt;</code> with <code>N &gt;= 1</code> in digits), or whose version
+is newer than this litsea reads; the error names the version and asks to
+upgrade litsea</li>
+<li>a feature that needs a <strong>newer format version than the file declares</strong>,
+for example a <code>TW*</code> line in a file without the version line; the error
+names the feature and its line. A writer that forgets the version line
+is caught here instead of producing a file that older engines would load
+without its trigrams</li>
 </ul>
 <p>The Averaged Perceptron model loader likewise validates its class-count
 header and rejects non-finite weights.</p>
@@ -6679,27 +6786,34 @@ score = bias + sum(model[feature] for feature in input_attributes)
 </code></pre>
 <p>The on-disk format is string-keyed and unchanged, but the segmenter does
 not score against the strings directly: at load time each feature line is
-parsed and compiled into a packed <code>u64</code> integer key for the hot loop (see
+parsed into a packed integer key (a template id and the slot values) and
+compiled into the hot loop’s tables (see
 <a href="#the-compiled-scoring-tables">Prediction Pipeline</a>).
 Features that the segmenter’s language could never generate (for example
 type codes of another language) are ignored by that compilation – exactly
 as they could never match an input attribute before – while the bias is
 always computed over every weight in the file.</p>
-<h2 id="two-stage-model-format-litsea-two-stage-v1"><a class="header" href="#two-stage-model-format-litsea-two-stage-v1">Two-Stage Model Format (<code>litsea-two-stage v1</code>)</a></h2>
+<h2 id="two-stage-model-format-litsea-two-stage"><a class="header" href="#two-stage-model-format-litsea-two-stage">Two-Stage Model Format (<code>litsea-two-stage</code>)</a></h2>
 <p>A two-stage model bundles a stage-1 boundary classifier, a candidate-tag
 lexicon, and a stage-2 word-level tagger into a single plain-text file with
 a magic first line and marker-delimited sections in a fixed order:</p>
-<pre><code class="language-text">litsea-two-stage v1
+<pre><code class="language-text">litsea-two-stage v&lt;N&gt;
 [params]
 dominance\t0.99
 [stage1]
-&lt;AdaBoost model format: "feature\tweight" lines + one bias line&gt;
+&lt;AdaBoost model format: optional "litsea-segmentation v&lt;N&gt;" line,
+ "feature\tweight" lines + one bias line&gt;
 [lexicon]
 &lt;surface&gt;\t&lt;TAG&gt;:&lt;count&gt;[,&lt;TAG&gt;:&lt;count&gt;...]
 [stage2]
 &lt;Averaged Perceptron model format: class count, class names, weights&gt;
 </code></pre>
 <ul>
+<li>The magic line’s <code>&lt;N&gt;</code> is the format version the <code>[stage1]</code> section
+needs: <code>v2</code> when stage 1 has <code>TW*</code> features, as in the bundled
+<code>japanese_pos.model</code>, <code>english_pos.model</code> and <code>thai_pos.model</code>, and
+<code>v1</code> otherwise. It equals the version line of the <code>[stage1]</code> section,
+which is written only for versions above 1.</li>
 <li>The <code>[stage1]</code> and <code>[stage2]</code> sections embed the existing formats
 described above verbatim and are parsed by the existing loaders.</li>
 <li>Each <code>[lexicon]</code> line maps a word surface to the UPOS tags observed for
@@ -6713,15 +6827,18 @@ frequent tag covers at least this fraction of its training occurrences is
 tagged without invoking the stage-2 classifier. It defaults to <code>0.99</code>
 when the section is absent.</li>
 <li>Stage-2 class names must be valid UPOS tags; together with every weight
-and lexicon line containing a tab, this guarantees no content line can
-collide with a section marker.</li>
+and lexicon line containing a tab, and the stage-1 version line starting
+with <code>litsea-segmentation</code>, this guarantees no content line can collide
+with a section marker.</li>
 </ul>
 <p>The format is <strong>purely additive</strong>: the magic line is neither a valid
 AdaBoost weight/bias line nor a perceptron class count, so the existing
 loaders reject two-stage files with an explicit error, and existing model
-files keep loading unchanged. A future format revision will use a different
-magic line (e.g. <code>litsea-two-stage v2</code>); the v1 loader rejects it as an
-unsupported version. The loader validates section order, the lexicon rules
+files keep loading unchanged. The loader accepts the magic line’s versions
+up to the newest it reads and rejects a newer one as an unsupported
+version; litsea 0.16.0 and earlier read only <code>v1</code>. It also rejects a
+<code>[stage1]</code> section that needs a newer version than the magic line
+declares. It validates section order, the lexicon rules
 above, and the parameter range, and reports errors with the section name
 (e.g. <code>[stage2] section: ...</code>).</p>
 <h2 id="averaged-perceptron-model-format"><a class="header" href="#averaged-perceptron-model-format">Averaged Perceptron Model Format</a></h2>
@@ -6735,7 +6852,8 @@ two-stage loader and the language bindings reject it with an error that
 asks you to retrain with <code>litsea train --pos</code>. The bindings detect the
 model kind from the first line: the <code>litsea-two-stage</code> magic line means a
 two-stage model, a bare integer means a standalone Averaged Perceptron
-file, and anything else is read as the AdaBoost format.</p>
+file, and anything else (including the <code>litsea-segmentation</code> version line)
+is read as the AdaBoost format.</p>
 <h2 id="file-size"><a class="header" href="#file-size">File Size</a></h2>
 <p>Model file sizes vary considerably by model type and language:</p>
 <div class="table-wrapper">
@@ -6744,25 +6862,26 @@ file, and anything else is read as the AdaBoost format.</p>
 <tr><th>Model</th><th>Size</th><th>Features</th></tr>
 </thead>
 <tbody>
-<tr><td>japanese.model</td><td>~1.1 MB</td><td>UD Japanese-GSD</td></tr>
+<tr><td>japanese.model</td><td>~2.5 MB</td><td>UD Japanese-GSD</td></tr>
 <tr><td>chinese.model</td><td>~2.3 MB</td><td>UD Chinese-GSD + Chinese-GSDSimp</td></tr>
 <tr><td>korean.model</td><td>~86 KB</td><td>UD Korean-GSD</td></tr>
-<tr><td>english.model</td><td>~125 KB</td><td>UD English-EWT</td></tr>
-<tr><td>thai.model</td><td>~178 KB</td><td>UD Thai-TUD</td></tr>
-<tr><td>japanese_pos.model</td><td>~5.7 MB</td><td>UD Japanese-GSD (two-stage)</td></tr>
+<tr><td>english.model</td><td>~266 KB</td><td>UD English-EWT</td></tr>
+<tr><td>thai.model</td><td>~636 KB</td><td>UD Thai-TUD</td></tr>
+<tr><td>japanese_pos.model</td><td>~8.2 MB</td><td>UD Japanese-GSD (two-stage)</td></tr>
 <tr><td>chinese_pos.model</td><td>~12 MB</td><td>UD Chinese-GSD + Chinese-GSDSimp (two-stage)</td></tr>
 <tr><td>korean_pos.model</td><td>~4.1 MB</td><td>UD Korean-GSD (two-stage)</td></tr>
-<tr><td>english_pos.model</td><td>~3.1 MB</td><td>UD English-EWT (two-stage)</td></tr>
-<tr><td>thai_pos.model</td><td>~2.3 MB</td><td>UD Thai-TUD (two-stage)</td></tr>
+<tr><td>english_pos.model</td><td>~3.4 MB</td><td>UD English-EWT (two-stage)</td></tr>
+<tr><td>thai_pos.model</td><td>~3.1 MB</td><td>UD Thai-TUD (two-stage)</td></tr>
 </tbody>
 </table>
 </div>
-<p>The segmentation models <code>japanese.model</code>, <code>chinese.model</code>, <code>korean.model</code>, <code>english.model</code> and <code>thai.model</code> (see <a href="#pre-trained-models-5">Pre-trained Models</a>) are ~86 KB-2.3 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte two-stage (<code>*_pos.model</code>) models, which are larger because they carry per-class and per-stage weights.</p>
+<p>The segmentation models <code>japanese.model</code>, <code>chinese.model</code>, <code>korean.model</code>, <code>english.model</code> and <code>thai.model</code> (see <a href="#pre-trained-models-5">Pre-trained Models</a>) are ~86 KB-2.5 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte two-stage (<code>*_pos.model</code>) models, which are larger because they carry per-class and per-stage weights.</p>
 <h2 id="compatibility"><a class="header" href="#compatibility">Compatibility</a></h2>
 <ul>
 <li>Model files are <strong>UTF-8</strong> text: feature names are stored as-is (any character except tab and newline), and a file that is not valid UTF-8 fails to load</li>
 <li>The format is <strong>deterministic</strong> for the usual training workflow: <code>save_model</code> writes features in the learner’s feature order, which is sorted (via <code>BTreeMap</code>) for learners initialized from a features file or loaded from disk. A learner populated only via <code>add_instance()</code> writes features in insertion order instead</li>
 <li>Models are <strong>forward-compatible</strong> – new features in the input that are not in the model are simply ignored during prediction</li>
+<li>A model with <code>TW*</code> features (format version 2, issue #336) needs a litsea newer than 0.16.0. litsea 0.16.0 and earlier refuse it rather than load it without its trigrams: a segmentation model fails with <code>Invalid bias at line 1</code> (the version line is not a number), a two-stage model with <code>unsupported two-stage model version: 'litsea-two-stage v2'</code>. Models without <code>TW*</code> features, such as the bundled <code>chinese.model</code> and <code>korean.model</code>, remain version 1 and load in both</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="remote-model-loading"><a class="header" href="#remote-model-loading">Remote Model Loading</a></h1>
@@ -6995,7 +7114,7 @@ representative.</p>
 <ul>
 <li><strong>Segmentation</strong> is linear in input length (O(n))</li>
 <li><strong>Character classification</strong> is a table lookup for characters up to U+FFFF (the 64 KiB table of each language is built once, on its first lookup) and a <code>match</code> on character ranges above</li>
-<li><strong>Prediction</strong> at each position depends on the number of feature templates, which is constant per model: 42 for Japanese/Chinese, 38 for Korean/English/Thai, and 16 fewer for a tag-free model, whose tag-dependent pass is skipped (the bundled <code>korean.model</code> and <code>english.model</code> are tag-free, so they score 22)</li>
+<li><strong>Prediction</strong> at each position depends on the number of feature templates, which is constant per model: 46 for Japanese, 42 for Chinese/English/Thai, 38 for Korean, and 16 fewer for a tag-free model, whose tag-dependent pass is skipped (the bundled <code>korean.model</code> and <code>english.model</code> are tag-free, so they score 22 and 26)</li>
 <li><strong>Model loading</strong> time is proportional to the model file size</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -7042,14 +7161,18 @@ below) rather than plain <code>train</code>.</p>
 <tbody>
 <tr><td>Language</td><td>Japanese</td></tr>
 <tr><td>Training Corpus</td><td>UD Japanese-GSD</td></tr>
-<tr><td>Epochs</td><td>50</td></tr>
-<tr><td>Pruned To</td><td>top 40,000 features by |weight|</td></tr>
-<tr><td>Word F1 (held-out)</td><td>96.70%</td></tr>
-<tr><td>Boundary F1 (held-out)</td><td>98.59%</td></tr>
-<tr><td>File Size</td><td>~1.1 MB</td></tr>
+<tr><td>Epochs</td><td>100</td></tr>
+<tr><td>Feature Templates</td><td>all 46, including <code>WC</code> and the <code>TW</code> character trigrams (issue #336)</td></tr>
+<tr><td>Pruned To</td><td>top 80,000 features by |weight|</td></tr>
+<tr><td>Word F1 (held-out)</td><td>97.20%</td></tr>
+<tr><td>Boundary F1 (held-out)</td><td>98.79%</td></tr>
+<tr><td>File Size</td><td>~2.5 MB</td></tr>
 </tbody>
 </table>
 </div>
+<p>Retrained with the <code>TW</code> character trigrams (issue #336): held-out Word F1
+rose from 96.70% to 97.20%. Of the settings within one standard error of
+the best dev score, 100 epochs pruned to 80,000 features is the smallest.</p>
 <h3 id="koreanmodel-1"><a class="header" href="#koreanmodel-1">korean.model</a></h3>
 <div class="table-wrapper">
 <table>
@@ -7095,12 +7218,12 @@ languages.</p>
 <tbody>
 <tr><td>Language</td><td>English</td></tr>
 <tr><td>Training Corpus</td><td>UD English-EWT (space-preserving TSV corpus)</td></tr>
-<tr><td>Epochs</td><td>20</td></tr>
-<tr><td>Feature Templates</td><td>tag-free (pointwise, issue #183), no WC features</td></tr>
-<tr><td>Pruned To</td><td>not pruned (4,794 features)</td></tr>
-<tr><td>Word F1 (held-out)</td><td>98.31%</td></tr>
-<tr><td>Boundary F1 (held-out)</td><td>99.18%</td></tr>
-<tr><td>File Size</td><td>~125 KB</td></tr>
+<tr><td>Epochs</td><td>100</td></tr>
+<tr><td>Feature Templates</td><td>tag-free (pointwise, issue #183), no WC features, with the <code>TW</code> character trigrams (issue #336)</td></tr>
+<tr><td>Pruned To</td><td>top 10,000 features by |weight|</td></tr>
+<tr><td>Word F1 (held-out)</td><td>98.59%</td></tr>
+<tr><td>Boundary F1 (held-out)</td><td>99.30%</td></tr>
+<tr><td>File Size</td><td>~266 KB</td></tr>
 </tbody>
 </table>
 </div>
@@ -7108,8 +7231,9 @@ languages.</p>
 preserves the original spaces (each space is its own token, excluded from
 the F1 computation); see <a href="#english">English</a> for the
 space-preserving training protocol, the multiword-token (contraction)
-handling, and the epoch sweep that picked 20 epochs and the tag-free /
-no-WC configuration. English’s residual boundary ambiguity (contractions,
+handling, and the sweeps that picked the tag-free / no-WC configuration
+(issue #183) and, with <code>TW</code>, 100 epochs and 10,000 features (issue #336).
+<code>TW</code> raised held-out Word F1 from 98.31% to 98.59%. English’s residual boundary ambiguity (contractions,
 hyphenated compounds, abbreviations like “U.S.”) is why its held-out Word
 F1 sits below Korean’s near-deterministic 99.91%, even though both share
 the same space-preserving recipe.</p>
@@ -7148,12 +7272,12 @@ epochs, every pruning level from 80,000 up stayed within one standard error
 <tbody>
 <tr><td>Language</td><td>Thai</td></tr>
 <tr><td>Training Corpus</td><td>UD Thai-TUD (space-preserving TSV corpus)</td></tr>
-<tr><td>Epochs</td><td>20</td></tr>
-<tr><td>Feature Templates</td><td>with the tag features, no WC features</td></tr>
-<tr><td>Pruned To</td><td>not pruned (6,206 features)</td></tr>
-<tr><td>Word F1 (held-out)</td><td>83.54%</td></tr>
-<tr><td>Boundary F1 (held-out)</td><td>93.60%</td></tr>
-<tr><td>File Size</td><td>~178 KB</td></tr>
+<tr><td>Epochs</td><td>10</td></tr>
+<tr><td>Feature Templates</td><td>with the tag features and the <code>TW</code> character trigrams (issue #336), no WC features</td></tr>
+<tr><td>Pruned To</td><td>top 20,000 features by |weight|</td></tr>
+<tr><td>Word F1 (held-out)</td><td>88.40%</td></tr>
+<tr><td>Boundary F1 (held-out)</td><td>95.52%</td></tr>
+<tr><td>File Size</td><td>~636 KB</td></tr>
 </tbody>
 </table>
 </div>
@@ -7162,9 +7286,10 @@ spaces between phrases and sentences (11.3% of the word boundaries in the
 TUD train split), so the model is trained and evaluated on the
 space-preserving corpus like Korean and English (issue #332). It keeps
 the tag-dependent templates: tag-free, it lost 0.86 points on the dev
-split. Its Word F1 is far below the other languages’ because the
-templates read no character triples, which Thai words need; adding them
-is issue #336. See <a href="#thai">Thai</a> for the character
+split (measured before <code>TW</code>, issue #332). The <code>TW</code> character trigrams
+raised its held-out Word F1 from 83.54% to 88.40% (issue #336); it is
+still the lowest of the five languages. See
+<a href="#thai">Thai</a> for the character
 types, the dev-split choices, the UD Thai-PUD figures and a comparison
 with <code>Intl.Segmenter</code>.</p>
 <h2 id="training-procedure"><a class="header" href="#training-procedure">Training Procedure</a></h2>
@@ -7203,7 +7328,7 @@ constants – pick them from an epoch sweep and a quality-vs-throughput
 sweep on held-out data, the same way the bundled models above were chosen
 (see the issue for the full sweep data). As a general shape: quality keeps
 improving well past a handful of epochs and eventually plateaus (or
-mildly overfits, as Japanese does past ~50 epochs) rather than needing a
+mildly overfits, as Thai does past ~30 epochs) rather than needing a
 single “correct” epoch count; pruning quality tends to degrade gracefully
 until a language-specific cliff, so sweep a few pruning levels around
 where <code>cargo bench</code> throughput starts recovering rather than guessing one
@@ -7228,8 +7353,8 @@ bash scripts/corpus_udtreebank.sh -s "$tud" thai_corpus.tsv
 bash scripts/corpus_udtreebank.sh -p -s "$tud" thai_corpus_pos.tsv
 </code></pre>
 <p>With <code>thai_corpus.tsv</code>, the procedure above (<code>--format tsv</code>, no
-<code>--tag-free</code>) at 20 epochs, not pruned, reproduces <code>thai.model</code> byte for
-byte; <code>thai_pos.model</code> is <code>litsea extract --pos --format tsv --stage2-features full -l thai</code> on <code>thai_corpus_pos.tsv</code> followed by
+<code>--tag-free</code>) at 10 epochs, pruned to 20,000 features, reproduces
+<code>thai.model</code> byte for byte; <code>thai_pos.model</code> is <code>litsea extract --pos --format tsv --stage2-features full -l thai</code> on <code>thai_corpus_pos.tsv</code> followed by
 <code>litsea train --pos --num-epochs 20</code>.</p>
 <h2 id="tag-free-pointwise-models"><a class="header" href="#tag-free-pointwise-models">Tag-Free (Pointwise) Models</a></h2>
 <p>16 of the boundary feature templates (<code>UP*</code>/<code>BP*</code>/<code>UQ*</code>/<code>BQ*</code>/<code>TQ*</code>) read
@@ -7263,12 +7388,15 @@ and GSDSimp (issue #331).</p>
 <p>* English’s dev-split comparison (98.71% with tags vs. 98.68% tag-free, a
 0.03pt difference) is close enough that either choice is defensible; the
 bundled model ships tag-free for the same throughput reason as Korean. The
-held-out test-split figure reported for <code>english.model</code> above (98.31%) is
-measured only once, at the end of the sweep, and is not directly comparable
-to this dev-split pair.</p>
+held-out test-split figure of the <code>english.model</code> of that time (98.31%)
+was measured only once, at the end of the sweep, and is not directly
+comparable to this dev-split pair.</p>
 <p>‡ UD Thai-TUD dev split, 30 epochs (issue #332). The throughput change is
 <code>litsea segment</code> on the TUD train text, pinned to one core (34.6M against
 42.2M characters per second).</p>
+<p>Every row was measured with the templates of its time, before the <code>TW</code>
+character trigrams (issue #336); the comparison has not been repeated
+with them.</p>
 <p>With the inter-eojeol space signal available, Korean’s tag features
 contribute nothing, so <code>korean.model</code> ships tag-free (and ~22% smaller).
 English is close behind for the same reason (dominant whitespace signal).
@@ -7326,10 +7454,10 @@ note</a>).</p>
 <tr><td>Training Corpus</td><td>UD Japanese-GSD (7,050 sentences)</td></tr>
 <tr><td>Epochs</td><td>50</td></tr>
 <tr><td>Stage-2 Feature Set</td><td><code>fast</code></td></tr>
-<tr><td>Word F1 (held-out)</td><td>96.78%</td></tr>
-<tr><td>Tagged Word F1 (held-out)</td><td>92.95%</td></tr>
-<tr><td>Throughput</td><td>12.13M chars/s</td></tr>
-<tr><td>File Size</td><td>~5.7 MB</td></tr>
+<tr><td>Word F1 (held-out)</td><td>97.11%</td></tr>
+<tr><td>Tagged Word F1 (held-out)</td><td>93.20%</td></tr>
+<tr><td>Throughput</td><td>8.44M chars/s (the previous model: 9.84M in the same runs; issue #336)</td></tr>
+<tr><td>File Size</td><td>~8.2 MB</td></tr>
 </tbody>
 </table>
 </div>
@@ -7395,17 +7523,17 @@ on the new corpus.</p>
 <tr><td>Training Corpus</td><td>UD English-EWT (12,544 sentences, space-preserving TSV protocol)</td></tr>
 <tr><td>Epochs</td><td>50</td></tr>
 <tr><td>Stage-2 Feature Set</td><td><code>full</code></td></tr>
-<tr><td>Word F1 (held-out)</td><td>98.30%</td></tr>
-<tr><td>Tagged Word F1 (held-out)</td><td>90.55%</td></tr>
-<tr><td>Throughput</td><td>19.58M chars/s</td></tr>
-<tr><td>File Size</td><td>~3.1 MB</td></tr>
+<tr><td>Word F1 (held-out)</td><td>98.59%</td></tr>
+<tr><td>Tagged Word F1 (held-out)</td><td>90.82%</td></tr>
+<tr><td>Throughput</td><td>13.89M chars/s (the previous model: 16.07M in the same runs; issue #336)</td></tr>
+<tr><td>File Size</td><td>~3.4 MB</td></tr>
 </tbody>
 </table>
 </div>
 <p><strong>English protocol note</strong>: <code>english_pos.model</code> is trained on the
-space-preserving TSV corpus (issue #198), so its Word F1 (98.30%) is
-directly comparable to <code>english.model</code>’s 98.31% – the two-stage stage-1
-classifier now essentially matches the dedicated segmentation model.</p>
+space-preserving TSV corpus (issue #198), so its Word F1 (98.59%) is
+directly comparable to <code>english.model</code>’s 98.59% – the two-stage stage-1
+classifier matches the dedicated segmentation model.</p>
 <p>This is the single largest quality change in the model catalog. Until
 #198 the two-stage pipeline trained on an unspaced concatenation of the
 corpus, discarding the spaces English text actually contains, and the
@@ -7432,18 +7560,18 @@ what <code>segment --pos</code> actually computes.</p>
 <tr><td>Training Corpus</td><td>UD Thai-TUD (2,902 sentences, space-preserving TSV protocol)</td></tr>
 <tr><td>Epochs</td><td>20</td></tr>
 <tr><td>Stage-2 Feature Set</td><td><code>full</code></td></tr>
-<tr><td>Word F1 (held-out)</td><td>83.65%</td></tr>
-<tr><td>Tagged Word F1 (held-out)</td><td>72.82%</td></tr>
-<tr><td>Throughput</td><td>13.90M chars/s (median of three runs; issue #332)</td></tr>
-<tr><td>File Size</td><td>~2.3 MB</td></tr>
+<tr><td>Word F1 (held-out)</td><td>88.46%</td></tr>
+<tr><td>Tagged Word F1 (held-out)</td><td>77.31%</td></tr>
+<tr><td>Throughput</td><td>12.45M chars/s (the model without <code>TW</code>: 12.29M in the same runs; issue #336)</td></tr>
+<tr><td>File Size</td><td>~3.1 MB</td></tr>
 </tbody>
 </table>
 </div>
 <p><code>thai_pos.model</code> is trained on the same space-preserving corpus as
-<code>thai.model</code> (issue #332), and its Word F1 (83.65%) matches
-<code>thai.model</code>’s 83.54% within the standard error. About 87% of the
+<code>thai.model</code> (issue #332), and its Word F1 (88.46%) matches
+<code>thai.model</code>’s 88.40% within the standard error. About 87% of the
 correctly segmented words also get the right tag, so segmentation, not
-tagging, is what holds the tagged score down (see <a href="#current-limit">Thai</a>).</p>
+tagging, is what holds the tagged score down (see <a href="#character-trigrams">Thai</a>).</p>
 <h4 id="usage-7"><a class="header" href="#usage-7">Usage</a></h4>
 <pre><code class="language-sh">echo "これはテストです。" | litsea segment --pos -l japanese models/japanese_pos.model
 </code></pre>

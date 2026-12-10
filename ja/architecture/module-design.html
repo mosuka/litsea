@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b6142076.js";
+            window.path_to_searchindex_js = "../searchindex-38fbd5e4.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-9a9a90d7.js"></script>
@@ -367,7 +367,7 @@
 <li><strong><code>TwoStageMetrics</code></strong> – <code>TwoStageTrainer::train</code> 実行のステージごとの <code>MulticlassMetrics</code>（<code>stage1</code>・<code>stage2</code>）</li>
 </ul>
 <h3 id="two_stagers--二段構成モデルのコンテナ"><a class="header" href="#two_stagers--二段構成モデルのコンテナ"><code>two_stage.rs</code> – 二段構成モデルのコンテナ</a></h3>
-<p><code>litsea-two-stage v1</code> ファイル形式（<a href="../advanced/model-file-format.html">モデルファイル形式</a>を参照）と、二段構成モデルをメモリ上に保持する型を定義します（issue #147）。</p>
+<p><code>litsea-two-stage</code> ファイル形式（<a href="../advanced/model-file-format.html">モデルファイル形式</a>を参照）と、二段構成モデルをメモリ上に保持する型を定義します（issue #147）。</p>
 <ul>
 <li><strong><code>TwoStageLearner</code></strong> – stage-1 境界 <code>AdaBoost</code> モデル、stage-2 <code>AveragedPerceptron</code> 単語タガー、候補タグ語彙表（lexicon）をまとめる。<code>new()</code> / <code>from_parts(...)</code> / <code>load_model_from_path(path)</code> / <code>save_model(path)</code> は単一学習器の各型と同様の API</li>
 <li><strong><code>TwoStageFeatureSet</code></strong> – stage-2 の単語レベルテンプレート部分集合を選択する enum（<code>Fast</code>、<code>Balanced</code>、<code>Full</code>）</li>

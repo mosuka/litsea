@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-9d01df4f.js";
+            window.path_to_searchindex_js = "../searchindex-bd0e41ba.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8bcf32f7.js"></script>
@@ -209,7 +209,7 @@
 <tr><td><code>-m</code>, <code>--load-model-uri &lt;LOAD_MODEL_URI&gt;</code></td><td>None</td><td>URI of an existing model to resume training from (file path or HTTP/HTTPS URL)</td></tr>
 <tr><td><code>--perceptron</code></td><td>off</td><td>Train a generic Averaged Perceptron over opaque string labels (the training step of the bundled segmentation models’ collapse recipe)</td></tr>
 <tr><td><code>--num-epochs &lt;NUM_EPOCHS&gt;</code></td><td><code>10</code></td><td>Number of training epochs (<code>--perceptron</code> and <code>--pos</code> modes)</td></tr>
-<tr><td><code>--pos</code></td><td>off</td><td>Train a <a href="../advanced/model-file-format.html#two-stage-model-format-litsea-two-stage-v1">two-stage</a> model instead. Reads <code>{FEATURES_FILE}.stage1</code>/<code>.stage2</code>/<code>.lexicon</code> (from <code>extract --pos</code>). Cannot be combined with <code>--perceptron</code> or <code>-m</code>/<code>--load-model-uri</code> (incremental training is not supported)</td></tr>
+<tr><td><code>--pos</code></td><td>off</td><td>Train a <a href="../advanced/model-file-format.html#two-stage-model-format-litsea-two-stage">two-stage</a> model instead. Reads <code>{FEATURES_FILE}.stage1</code>/<code>.stage2</code>/<code>.lexicon</code> (from <code>extract --pos</code>). Cannot be combined with <code>--perceptron</code> or <code>-m</code>/<code>--load-model-uri</code> (incremental training is not supported)</td></tr>
 <tr><td><code>--dominance &lt;DOMINANCE&gt;</code></td><td><code>0.99</code></td><td>Classifier-skip threshold for <code>--pos</code>, in <code>(0.5, 1.0]</code>: a known word whose most frequent tag covers at least this fraction of its training occurrences is tagged without invoking the stage-2 classifier</td></tr>
 </tbody>
 </table>
@@ -308,11 +308,11 @@ litsea train --perceptron --num-epochs 50 ./features.txt ./perceptron.model
 </table>
 </div>
 <h2 id="two-stage-model-training"><a class="header" href="#two-stage-model-training">Two-Stage Model Training</a></h2>
-<p>With <code>--pos</code>, <code>train</code> builds a <a href="../advanced/model-file-format.html#two-stage-model-format-litsea-two-stage-v1">two-stage
+<p>With <code>--pos</code>, <code>train</code> builds a <a href="../advanced/model-file-format.html#two-stage-model-format-litsea-two-stage">two-stage
 model</a>:
 a binary boundary classifier (stage 1) plus a word-level POS tagger
 (stage 2), assembled with the candidate-tag lexicon into a single
-<code>litsea-two-stage v1</code> file. Both stages train as Averaged Perceptrons for
+<code>litsea-two-stage</code> file. Both stages train as Averaged Perceptrons for
 <code>--num-epochs</code> epochs; stage 1 is then collapsed to scalar weights in the
 existing AdaBoost format (a lossless transformation — see the module docs
 of <code>litsea::trainer</code> for the derivation) so the runtime scores it exactly

@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-9d01df4f.js";
+            window.path_to_searchindex_js = "../searchindex-bd0e41ba.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8bcf32f7.js"></script>
@@ -246,8 +246,9 @@ choice as Korean and for a related reason: the dominant boundary signal
 templates add little on top of it. This was verified empirically, not just
 by analogy — on a held-out dev split, the tag-free segmentation model
 scored <strong>98.68%</strong> Word F1 with the 38 base templates versus <strong>98.65%</strong> with
-all 42 templates (<code>WC1</code>–<code>WC4</code> included), i.e. adding WC features made the
-model <em>worse</em>, not better.</p>
+the 38 plus <code>WC1</code>–<code>WC4</code>, i.e. adding WC features made the
+model <em>worse</em>, not better. This comparison was made before the <code>TW</code>
+character trigrams (issue #336), which English does use.</p>
 <h3 id="space-preserving-training"><a class="header" href="#space-preserving-training">Space-Preserving Training</a></h3>
 <p>English is written with spaces between words, and (outside contractions
 and a few punctuation cases) those spaces mark most word boundaries. Like
@@ -278,21 +279,22 @@ is a near-trivial rule for the model and does not affect held-out Word F1
 <h3 id="englishmodel"><a class="header" href="#englishmodel">english.model</a></h3>
 <ul>
 <li><strong>Training corpus</strong>: UD English-EWT (space-preserving TSV corpus)</li>
-<li><strong>Training options</strong>: <code>--format tsv --tag-free</code>, 20 epochs of Averaged
-Perceptron training (chosen by a dev-split epoch sweep over {10, 20, 30,
-50}; quality peaked at epoch 20 and degraded slightly beyond it),
-collapsed to AdaBoost scalar weights, not pruned (4,794 features) —
-see <a href="../pre-trained-models.html#training-procedure">Training Procedure</a>
-for the full recipe</li>
-<li><strong>Word F1 (held-out)</strong>: 98.31%</li>
-<li><strong>Boundary F1 (held-out)</strong>: 99.18%</li>
-<li><strong>File size</strong>: ~125 KB</li>
+<li><strong>Training options</strong>: <code>--format tsv --tag-free</code>, with the <code>TW</code>
+character trigrams (issue #336), 100 epochs of Averaged Perceptron
+training, collapsed to AdaBoost scalar weights, pruned to the top 10,000
+features by <code>|weight|</code> (chosen by a dev-split sweep over 10 to 150
+epochs and 5,000 to 12,000 features or none: the smallest setting within
+one standard error of the best) — see <a href="../pre-trained-models.html#training-procedure">Training
+Procedure</a> for the full recipe</li>
+<li><strong>Word F1 (held-out)</strong>: 98.59% (98.31% before <code>TW</code>)</li>
+<li><strong>Boundary F1 (held-out)</strong>: 99.30%</li>
+<li><strong>File size</strong>: ~266 KB</li>
 </ul>
 <p>The model is trained without the 16 tag-dependent feature templates
-(<code>--tag-free</code>, issue #183). A dev-split comparison confirmed tag features
-buy almost nothing for English (tagged 38-template best: 98.71% Word F1 at
-epoch 30, vs. tag-free 38-template best: 98.68% at epoch 20 — a 0.03pt
-difference), so the bundled model ships tag-free and lets <code>segment()</code> skip
+(<code>--tag-free</code>, issue #183). A dev-split comparison, before <code>TW</code>, confirmed
+tag features buy almost nothing for English (tagged 38-template best:
+98.71% Word F1 at epoch 30, vs. tag-free 38-template best: 98.68% at epoch
+20 — a 0.03pt difference), so the bundled model ships tag-free and lets <code>segment()</code> skip
 its sequential scoring pass entirely. See <a href="../pre-trained-models.html#tag-free-pointwise-models">Tag-Free (Pointwise)
 Models</a>.</p>
 <p>Held-out metrics are computed on the original spaced text with space
@@ -303,17 +305,16 @@ tokens excluded from scoring.</p>
 classifier plus a word-level tagger with a candidate-tag lexicon)</li>
 <li><strong>Stage-2 feature set</strong>: <code>full</code> (chosen by a dev-split sweep over
 fast/balanced/full; full gave the best tagged-word accuracy), 50 epochs</li>
-<li><strong>Word F1 (held-out)</strong>: 98.30%</li>
-<li><strong>Tagged Word F1 (held-out)</strong>: 90.55%</li>
-<li><strong>File size</strong>: ~3.1 MB</li>
+<li><strong>Word F1 (held-out)</strong>: 98.59%</li>
+<li><strong>Tagged Word F1 (held-out)</strong>: 90.82%</li>
+<li><strong>File size</strong>: ~3.4 MB</li>
 <li><strong>Details</strong>: see <a href="../pre-trained-models.html#english_posmodel">Pre-trained Models</a></li>
 </ul>
 <blockquote>
 <p><strong>This model is trained on the same space-preserving corpus as
-<code>english.model</code></strong> (issue #198), so its Word F1 (98.30%) essentially
-matches <code>english.model</code>’s 98.31% — the two-stage stage-1 classifier is
-now as good at finding English word boundaries as the dedicated
-segmentation model.</p>
+<code>english.model</code></strong> (issue #198), so its Word F1 (98.59%) matches
+<code>english.model</code>’s 98.59% — the two-stage stage-1 classifier is as good
+at finding English word boundaries as the dedicated segmentation model.</p>
 <p>That was not always true, and the history is worth knowing if you are
 comparing against older numbers. The two-stage pipeline originally
 trained on an unspaced concatenation of the <code>word/POS</code> corpus, throwing

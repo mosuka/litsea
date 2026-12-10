@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-9d01df4f.js";
+            window.path_to_searchindex_js = "../searchindex-bd0e41ba.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8bcf32f7.js"></script>
@@ -225,7 +225,7 @@ let mut learner = AdaBoost::new(0.01, 100);
 </span><span class="boring">fn main() {
 </span>pub fn load_model_from_path(&amp;mut self, path: &amp;Path) -&gt; litsea::Result&lt;()&gt;
 <span class="boring">}</span></code></pre>
-<p>Loads model weights from a local file, synchronously. Malformed files (empty, missing bias line, duplicate bias lines or features, a weight line after the bias line, non-finite weights) are rejected with <code>LitseaError::InvalidData</code>. This is the preferred method for local files – no async runtime is needed.</p>
+<p>Loads model weights from a local file, synchronously. Malformed files (empty, missing bias line, duplicate bias lines or features, a weight line after the bias line, non-finite weights, a misplaced, malformed or too new <code>litsea-segmentation v&lt;N&gt;</code> version line, a feature that needs a newer format version than the file declares) are rejected with <code>LitseaError::InvalidData</code>. This is the preferred method for local files – no async runtime is needed.</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>use std::path::Path;
@@ -260,7 +260,12 @@ learner.load_model_from_path(Path::new("./models/japanese.model"))?;
 </span><span class="boring">fn main() {
 </span>pub fn save_model(&amp;self, filename: &amp;Path) -&gt; litsea::Result&lt;()&gt;
 <span class="boring">}</span></code></pre>
-<p>Saves model weights to a file. Returns an error if the model is empty.</p>
+<p>Saves model weights to a file. Returns an error if the model is empty.
+The file starts with the version line <code>litsea-segmentation v&lt;N&gt;</code> only
+when a feature with a non-zero weight needs format version 2 or later
+(the <code>TW*</code> character trigrams, issue #336); otherwise the output is
+the version-1 format, byte for byte as before. See <a href="../advanced/model-file-format.html#format-specification">Model File
+Format</a>.</p>
 <h3 id="save_model_to_writer"><a class="header" href="#save_model_to_writer"><code>save_model_to_writer</code></a></h3>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
@@ -269,7 +274,7 @@ learner.load_model_from_path(Path::new("./models/japanese.model"))?;
 <p>Writes the model to an arbitrary writer in the same text format as
 <code>save_model</code>; this is the format-producing core <code>save_model</code> delegates to.
 It is public so the model can be embedded as a section of a larger file
-without going through a file path – the <a href="../advanced/model-file-format.html#two-stage-model-format-litsea-two-stage-v1">two-stage model
+without going through a file path – the <a href="../advanced/model-file-format.html#two-stage-model-format-litsea-two-stage">two-stage model
 format</a>
 uses it to embed the stage-1 <code>AdaBoost</code> model directly. The writer is not
 flushed. Returns an error if the model is empty.</p>

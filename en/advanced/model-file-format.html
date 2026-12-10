@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-9d01df4f.js";
+            window.path_to_searchindex_js = "../searchindex-bd0e41ba.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8bcf32f7.js"></script>
@@ -183,13 +183,15 @@
                         <h1 id="model-file-format"><a class="header" href="#model-file-format">Model File Format</a></h1>
 <p>Litsea models are stored as simple plain-text files.</p>
 <h2 id="format-specification"><a class="header" href="#format-specification">Format Specification</a></h2>
-<pre><code class="language-text">&lt;feature_name&gt;\t&lt;weight&gt;
+<pre><code class="language-text">litsea-segmentation v&lt;N&gt;      &lt;- optional, only for N &gt;= 2
+&lt;feature_name&gt;\t&lt;weight&gt;
 &lt;feature_name&gt;\t&lt;weight&gt;
 ...
 &lt;bias&gt;
 </code></pre>
 <ul>
-<li>Each line (except the last) contains a <strong>feature name</strong> and its <strong>weight</strong>, separated by a tab character</li>
+<li>The optional <strong>first line</strong> <code>litsea-segmentation v&lt;N&gt;</code> declares the model format version the file needs; a file without it is version 1. <code>save_model</code> writes it only when a feature with a non-zero weight needs version 2 or later, which today means the <code>TW*</code> character trigram features (issue #336). The bundled <code>japanese.model</code>, <code>english.model</code> and <code>thai.model</code> start with <code>litsea-segmentation v2</code>; <code>chinese.model</code> and <code>korean.model</code> have no version line</li>
+<li>Each other line (except the last) contains a <strong>feature name</strong> and its <strong>weight</strong>, separated by a tab character</li>
 <li><strong>Zero-weight features</strong> are omitted to keep the file compact</li>
 <li>The <strong>last line</strong> contains the bias term as a single number</li>
 </ul>
@@ -221,6 +223,15 @@ download or interrupted copy)</li>
 <li><strong>duplicate</strong> feature lines</li>
 <li><strong>non-finite</strong> weights or bias values (<code>NaN</code>, <code>inf</code>, <code>-inf</code>), which would
 otherwise poison every score comparison</li>
+<li>a <strong>version line</strong> that is not the first line, that is malformed (it must
+be <code>litsea-segmentation v&lt;N&gt;</code> with <code>N &gt;= 1</code> in digits), or whose version
+is newer than this litsea reads; the error names the version and asks to
+upgrade litsea</li>
+<li>a feature that needs a <strong>newer format version than the file declares</strong>,
+for example a <code>TW*</code> line in a file without the version line; the error
+names the feature and its line. A writer that forgets the version line
+is caught here instead of producing a file that older engines would load
+without its trigrams</li>
 </ul>
 <p>The Averaged Perceptron model loader likewise validates its class-count
 header and rejects non-finite weights.</p>
@@ -230,27 +241,34 @@ score = bias + sum(model[feature] for feature in input_attributes)
 </code></pre>
 <p>The on-disk format is string-keyed and unchanged, but the segmenter does
 not score against the strings directly: at load time each feature line is
-parsed and compiled into a packed <code>u64</code> integer key for the hot loop (see
+parsed into a packed integer key (a template id and the slot values) and
+compiled into the hot loop’s tables (see
 <a href="../algorithm/prediction-pipeline.html#the-compiled-scoring-tables">Prediction Pipeline</a>).
 Features that the segmenter’s language could never generate (for example
 type codes of another language) are ignored by that compilation – exactly
 as they could never match an input attribute before – while the bias is
 always computed over every weight in the file.</p>
-<h2 id="two-stage-model-format-litsea-two-stage-v1"><a class="header" href="#two-stage-model-format-litsea-two-stage-v1">Two-Stage Model Format (<code>litsea-two-stage v1</code>)</a></h2>
+<h2 id="two-stage-model-format-litsea-two-stage"><a class="header" href="#two-stage-model-format-litsea-two-stage">Two-Stage Model Format (<code>litsea-two-stage</code>)</a></h2>
 <p>A two-stage model bundles a stage-1 boundary classifier, a candidate-tag
 lexicon, and a stage-2 word-level tagger into a single plain-text file with
 a magic first line and marker-delimited sections in a fixed order:</p>
-<pre><code class="language-text">litsea-two-stage v1
+<pre><code class="language-text">litsea-two-stage v&lt;N&gt;
 [params]
 dominance\t0.99
 [stage1]
-&lt;AdaBoost model format: "feature\tweight" lines + one bias line&gt;
+&lt;AdaBoost model format: optional "litsea-segmentation v&lt;N&gt;" line,
+ "feature\tweight" lines + one bias line&gt;
 [lexicon]
 &lt;surface&gt;\t&lt;TAG&gt;:&lt;count&gt;[,&lt;TAG&gt;:&lt;count&gt;...]
 [stage2]
 &lt;Averaged Perceptron model format: class count, class names, weights&gt;
 </code></pre>
 <ul>
+<li>The magic line’s <code>&lt;N&gt;</code> is the format version the <code>[stage1]</code> section
+needs: <code>v2</code> when stage 1 has <code>TW*</code> features, as in the bundled
+<code>japanese_pos.model</code>, <code>english_pos.model</code> and <code>thai_pos.model</code>, and
+<code>v1</code> otherwise. It equals the version line of the <code>[stage1]</code> section,
+which is written only for versions above 1.</li>
 <li>The <code>[stage1]</code> and <code>[stage2]</code> sections embed the existing formats
 described above verbatim and are parsed by the existing loaders.</li>
 <li>Each <code>[lexicon]</code> line maps a word surface to the UPOS tags observed for
@@ -264,15 +282,18 @@ frequent tag covers at least this fraction of its training occurrences is
 tagged without invoking the stage-2 classifier. It defaults to <code>0.99</code>
 when the section is absent.</li>
 <li>Stage-2 class names must be valid UPOS tags; together with every weight
-and lexicon line containing a tab, this guarantees no content line can
-collide with a section marker.</li>
+and lexicon line containing a tab, and the stage-1 version line starting
+with <code>litsea-segmentation</code>, this guarantees no content line can collide
+with a section marker.</li>
 </ul>
 <p>The format is <strong>purely additive</strong>: the magic line is neither a valid
 AdaBoost weight/bias line nor a perceptron class count, so the existing
 loaders reject two-stage files with an explicit error, and existing model
-files keep loading unchanged. A future format revision will use a different
-magic line (e.g. <code>litsea-two-stage v2</code>); the v1 loader rejects it as an
-unsupported version. The loader validates section order, the lexicon rules
+files keep loading unchanged. The loader accepts the magic line’s versions
+up to the newest it reads and rejects a newer one as an unsupported
+version; litsea 0.16.0 and earlier read only <code>v1</code>. It also rejects a
+<code>[stage1]</code> section that needs a newer version than the magic line
+declares. It validates section order, the lexicon rules
 above, and the parameter range, and reports errors with the section name
 (e.g. <code>[stage2] section: ...</code>).</p>
 <h2 id="averaged-perceptron-model-format"><a class="header" href="#averaged-perceptron-model-format">Averaged Perceptron Model Format</a></h2>
@@ -286,7 +307,8 @@ two-stage loader and the language bindings reject it with an error that
 asks you to retrain with <code>litsea train --pos</code>. The bindings detect the
 model kind from the first line: the <code>litsea-two-stage</code> magic line means a
 two-stage model, a bare integer means a standalone Averaged Perceptron
-file, and anything else is read as the AdaBoost format.</p>
+file, and anything else (including the <code>litsea-segmentation</code> version line)
+is read as the AdaBoost format.</p>
 <h2 id="file-size"><a class="header" href="#file-size">File Size</a></h2>
 <p>Model file sizes vary considerably by model type and language:</p>
 <div class="table-wrapper">
@@ -295,25 +317,26 @@ file, and anything else is read as the AdaBoost format.</p>
 <tr><th>Model</th><th>Size</th><th>Features</th></tr>
 </thead>
 <tbody>
-<tr><td>japanese.model</td><td>~1.1 MB</td><td>UD Japanese-GSD</td></tr>
+<tr><td>japanese.model</td><td>~2.5 MB</td><td>UD Japanese-GSD</td></tr>
 <tr><td>chinese.model</td><td>~2.3 MB</td><td>UD Chinese-GSD + Chinese-GSDSimp</td></tr>
 <tr><td>korean.model</td><td>~86 KB</td><td>UD Korean-GSD</td></tr>
-<tr><td>english.model</td><td>~125 KB</td><td>UD English-EWT</td></tr>
-<tr><td>thai.model</td><td>~178 KB</td><td>UD Thai-TUD</td></tr>
-<tr><td>japanese_pos.model</td><td>~5.7 MB</td><td>UD Japanese-GSD (two-stage)</td></tr>
+<tr><td>english.model</td><td>~266 KB</td><td>UD English-EWT</td></tr>
+<tr><td>thai.model</td><td>~636 KB</td><td>UD Thai-TUD</td></tr>
+<tr><td>japanese_pos.model</td><td>~8.2 MB</td><td>UD Japanese-GSD (two-stage)</td></tr>
 <tr><td>chinese_pos.model</td><td>~12 MB</td><td>UD Chinese-GSD + Chinese-GSDSimp (two-stage)</td></tr>
 <tr><td>korean_pos.model</td><td>~4.1 MB</td><td>UD Korean-GSD (two-stage)</td></tr>
-<tr><td>english_pos.model</td><td>~3.1 MB</td><td>UD English-EWT (two-stage)</td></tr>
-<tr><td>thai_pos.model</td><td>~2.3 MB</td><td>UD Thai-TUD (two-stage)</td></tr>
+<tr><td>english_pos.model</td><td>~3.4 MB</td><td>UD English-EWT (two-stage)</td></tr>
+<tr><td>thai_pos.model</td><td>~3.1 MB</td><td>UD Thai-TUD (two-stage)</td></tr>
 </tbody>
 </table>
 </div>
-<p>The segmentation models <code>japanese.model</code>, <code>chinese.model</code>, <code>korean.model</code>, <code>english.model</code> and <code>thai.model</code> (see <a href="../pre-trained-models.html">Pre-trained Models</a>) are ~86 KB-2.3 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte two-stage (<code>*_pos.model</code>) models, which are larger because they carry per-class and per-stage weights.</p>
+<p>The segmentation models <code>japanese.model</code>, <code>chinese.model</code>, <code>korean.model</code>, <code>english.model</code> and <code>thai.model</code> (see <a href="../pre-trained-models.html">Pre-trained Models</a>) are ~86 KB-2.5 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte two-stage (<code>*_pos.model</code>) models, which are larger because they carry per-class and per-stage weights.</p>
 <h2 id="compatibility"><a class="header" href="#compatibility">Compatibility</a></h2>
 <ul>
 <li>Model files are <strong>UTF-8</strong> text: feature names are stored as-is (any character except tab and newline), and a file that is not valid UTF-8 fails to load</li>
 <li>The format is <strong>deterministic</strong> for the usual training workflow: <code>save_model</code> writes features in the learner’s feature order, which is sorted (via <code>BTreeMap</code>) for learners initialized from a features file or loaded from disk. A learner populated only via <code>add_instance()</code> writes features in insertion order instead</li>
 <li>Models are <strong>forward-compatible</strong> – new features in the input that are not in the model are simply ignored during prediction</li>
+<li>A model with <code>TW*</code> features (format version 2, issue #336) needs a litsea newer than 0.16.0. litsea 0.16.0 and earlier refuse it rather than load it without its trigrams: a segmentation model fails with <code>Invalid bias at line 1</code> (the version line is not a number), a two-stage model with <code>unsupported two-stage model version: 'litsea-two-stage v2'</code>. Models without <code>TW*</code> features, such as the bundled <code>chinese.model</code> and <code>korean.model</code>, remain version 1 and load in both</li>
 </ul>
 
                     </main>
