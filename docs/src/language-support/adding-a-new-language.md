@@ -8,7 +8,7 @@ Litsea's multilingual framework is designed to be easily extensible. This guide 
 2. Implement `Display` and `FromStr` match arms
 3. Create a character classification function
 4. Register the classification function
-5. Decide on WC, TW and QW feature inclusion
+5. Decide on WC, TW, QW and SY feature inclusion
 6. Choose a corpus protocol (space-separated or space-preserving TSV)
 7. Train the bundled segmentation model (binary-perceptron-collapse recipe)
 8. Optionally train a two-stage POS model
@@ -129,23 +129,24 @@ fn bmp_type_table(language: Language) -> &'static [u8; BMP_LEN] {
 }
 ```
 
-## Step 5: Decide on WC, TW and QW Feature Inclusion
+## Step 5: Decide on WC, TW, QW and SY Feature Inclusion
 
 The feature templates are defined once in `packed_model.rs` (`TEMPLATES`):
-38 base templates every language uses, and three optional groups, the
+38 base templates every language uses, and four optional groups, the
 `WC1`--`WC4` char/type mixed templates, the `TW1`--`TW4` character
-trigram templates (issue #336) and the `QW1`--`QW3` character 4-gram
-templates (issue #343). `templates_for()` decides which optional groups a
-language uses:
+trigram templates (issue #336), the `QW1`--`QW3` character 4-gram
+templates (issue #343) and the `SY1`--`SY3` syllable templates
+(issue #333), which read the whole units around a space. `templates_for()`
+decides which optional groups a language uses:
 
 ```rust
 pub(crate) const fn templates_for(language: Language) -> TemplateSet {
     match language {
-        Language::Japanese => TemplateSet { wc: true, tw: true, qw: false },
-        Language::Chinese => TemplateSet { wc: true, tw: false, qw: false },
-        Language::Korean => TemplateSet { wc: false, tw: false, qw: false },
-        Language::English => TemplateSet { wc: false, tw: true, qw: false },
-        Language::Thai => TemplateSet { wc: false, tw: true, qw: true },    // ← new
+        Language::Japanese => TemplateSet { wc: true, tw: true, qw: false, sy: false },
+        Language::Chinese => TemplateSet { wc: true, tw: false, qw: false, sy: false },
+        Language::Korean => TemplateSet { wc: false, tw: false, qw: false, sy: false },
+        Language::English => TemplateSet { wc: false, tw: true, qw: false, sy: false },
+        Language::Thai => TemplateSet { wc: false, tw: true, qw: true, sy: false },    // ← new
     }
 }
 ```
@@ -172,14 +173,17 @@ Issue #343 adopted `QW` for Thai alone: Thai and English passed the same
 rule (by 0.90 and 0.09 points), but the English model retrained with
 `QW` scored 0.01 points higher on the test split for 14% more
 segmentation instructions, so English was left out (see [Language Support
-Overview](overview.md#why-only-thai-has-qw-features)).
+Overview](overview.md#why-only-thai-has-qw-features)). Issue #333 added
+`SY` for Vietnamese, which puts a space between syllables: it raised the
+dev Word F1 by 2.74 points (see [Language Support
+Overview](overview.md#why-only-vietnamese-has-sy-features)).
 As a starting heuristic: if your language's character types have enough
 variety to make WC features informative, include them; if your type
 system is low-entropy (like Korean's/English's dominant "SN"/"A" or
 whitespace-dominated distribution), exclude them. `TW` and `QW` help most
 where words are long and built from few distinct characters, as in
 Thai -- but verify with numbers before committing bundled models to either
-choice. A model with `TW` or `QW` features needs a litsea newer than
+choice. A model with `TW`, `QW` or `SY` features needs a litsea newer than
 0.16.0 (see [Model
 File Format](../advanced/model-file-format.md#compatibility)).
 
@@ -188,7 +192,7 @@ File Format](../advanced/model-file-format.md#compatibility)).
 Litsea supports two corpus protocols, and the right choice depends on whether the language is written with spaces:
 
 - **Space-separated** (the default): words joined with a single space, one sentence per line. Used for languages written without spaces (Japanese, Chinese, Classical Chinese) or where spacing carries no boundary signal.
-- **Space-preserving TSV** (`--format tsv`, issue #152): tab-separated tokens where a token may itself be a literal space `" "`, so the original spacing survives into training as a first-class feature. Used for languages where the space itself is the strongest boundary signal (Korean, English), and for languages whose text has spaces at some boundaries (Thai).
+- **Space-preserving TSV** (`--format tsv`, issue #152): tab-separated tokens where a token may itself be a literal space `" "`, so the original spacing survives into training as a first-class feature. Used for languages where the space itself is the strongest boundary signal (Korean, English), for languages whose text has spaces at some boundaries (Thai), and for languages whose words can contain spaces (Vietnamese).
 
 If your language is written with spaces between words (like English, unlike Korean's inter-eojeol convention but the same underlying reasoning), use the space-preserving protocol:
 
@@ -217,7 +221,20 @@ F1 lower on the dev paragraphs than on the dev sentences. `corpus_udtreebank.sh 
 and the Classical Chinese models are trained on the sentences followed
 by the paragraphs.
 
-`scripts/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.18 of every treebank it lists; if the new treebank has no `r2.18` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it.
+If a word can contain a space, as in Vietnamese (`sinh viên`), only the
+space-preserving corpus keeps it one token; the space-separated one splits
+it. Look at both gaps around each space in the treebank: in UD
+Vietnamese-VTB they always carry the same label, so `joint_spaces()` in
+`packed_model.rs` (exhaustive, like `templates_for()`) makes the segmenter
+decide them together, and a model that decides them one by one glues
+spaces to words (see [Vietnamese](vietnamese.md#deciding-a-space-once)).
+Check, too, that the treebank's text looks like the real input: VTB's
+text is tokenized, with a space on both sides of every punctuation mark,
+so the Vietnamese corpus rewrites a quarter of its sentences with the
+punctuation attached (`scripts/attach_punctuation.py`; see
+[Vietnamese](vietnamese.md#punctuation)).
+
+`scripts/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.18 of every treebank it lists; if the new treebank has no `r2.18` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it.
 
 **If the source treebank has multiword tokens (contractions, clitics),
 verify `corpus_udtreebank.sh -s` handles them correctly before trusting
@@ -262,11 +279,12 @@ scripts/collapse_binary_perceptron.py perceptron.model collapsed.model
 scripts/prune_adaboost_model.py collapsed.model models/english.model 10000
 ```
 
-Do not guess the epoch count or the tag-free/WC/TW/QW decisions -- run a
+Do not guess the epoch count or the tag-free/WC/TW/QW/SY decisions -- run a
 sweep on a held-out **dev** split (never the test split, which should be
 touched only once at the end) across a handful of epoch counts, and compare
-tag-free vs. tagged and (per Step 5) WC vs. no-WC, TW vs. no-TW and QW vs.
-no-QW at the best epoch count for each. English's sweep before `TW`, for example, found
+tag-free vs. tagged and (per Step 5) WC vs. no-WC, TW vs. no-TW, QW vs.
+no-QW and, for a language that separates syllables with spaces, SY vs.
+no-SY at the best epoch count for each. English's sweep before `TW`, for example, found
 quality peaking at 20 epochs and degrading slightly beyond it, and with
 `TW` (issue #336) the pick moved to 100 epochs pruned to 10,000 features
 -- a one-shot low-epoch run would
@@ -284,6 +302,13 @@ works); see [Classical Chinese](classical-chinese.md#how-the-settings-were-chose
 Count the documents a treebank's splits share (by the `sent_id` prefix or
 the `# newdoc` comments) before choosing.
 
+Check also whether the bundled model would gain from more data. UD
+Vietnamese-VTB's train split is smaller than its dev split, and the dev
+Word F1 was still rising with the share of train used, so the Vietnamese
+models are trained on train and dev, with every setting fixed on dev
+beforehand and the test split kept for the final score (see
+[Vietnamese](vietnamese.md#training-on-train-and-dev)).
+
 ## Step 8: Optionally Train a Two-Stage POS Model
 
 If UPOS-tagged data is available for the language, you can additionally
@@ -297,8 +322,8 @@ litsea train --pos --num-epochs 50 pos_features models/english_pos.model
 ```
 
 Sweep `--stage2-features` (`fast`/`balanced`/`full`) on a dev split the
-same way as the epoch sweep above; the six bundled POS models picked
-`fast` (Japanese), `balanced` (Chinese and Classical Chinese), and `full` (Korean, English and Thai)
+same way as the epoch sweep above; the seven bundled POS models picked
+`fast` (Japanese), `balanced` (Chinese and Classical Chinese), and `full` (Korean, English, Thai and Vietnamese)
 (see [Choosing a stage-2 feature
 set](../algorithm/two-stage-tagging.md#choosing-a-stage-2-feature-set)).
 
@@ -363,7 +388,7 @@ checklist:
 **Code tests:**
 
 - `litsea/src/language.rs`: `ALL_LANGUAGES` (bump the array size), `test_language_from_str`, `test_parse_language_error_message` (new full error string), `test_language_display`, and a new `test_<language>_char_types` covering every type code plus a couple of shared-class and "O" cases
-- `litsea/src/packed_model.rs`: `test_templates_for_language_gating` (add the new language's expected templates: the 38 base templates plus its `WC`, `TW` and `QW` groups), and the test module's `ALL_LANGUAGES` (bump the array size; `test_pack_parse_roundtrip_unique_and_injective`, `test_dense_index_consistent_with_key_decode` and the template-gating test loop over it)
+- `litsea/src/packed_model.rs`: `test_templates_for_language_gating` (add the new language's expected templates: the 38 base templates plus its `WC`, `TW`, `QW` and `SY` groups), and the test module's `ALL_LANGUAGES` (bump the array size; `test_pack_parse_roundtrip_unique_and_injective`, `test_dense_index_consistent_with_key_decode` and the template-gating test loop over it)
 - `litsea/src/segmenter.rs`: a new `test_char_type_<language>` (mirroring the existing per-language ones)
 - `litsea/src/word_features.rs`: add a case to the round-trip sample list (cheap, catches type-code encoding bugs early)
 - `litsea-cli/src/main.rs`: the three `--language` help strings

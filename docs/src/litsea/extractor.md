@@ -81,7 +81,7 @@ pub fn extract_tsv(
 Reads a tab-separated corpus file (tokens separated by tabs, one sentence
 per line; a token may be a literal space `" "`) and writes the extracted
 features. The preserved spaces let the model learn from space characters as
-boundary context — used to train the Korean, English and Thai models (issue #152).
+boundary context — used to train the Korean, English, Thai and Vietnamese models (issue #152).
 Output format is identical to `extract`.
 
 ```rust
@@ -114,7 +114,8 @@ input and output formats, but the 16 tag-dependent templates
 (`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`, which read the previous boundary
 decisions) are dropped from every row. A model trained on these features
 is *pointwise*, so `segment()` skips its sequential scoring pass entirely.
-The bundled `korean.model`/`english.model` are trained this way; see
+The bundled `korean.model`, `english.model`, `classical_chinese.model` and
+`vietnamese.model` are trained this way; see
 [Tag-Free (Pointwise)
 Models](../pre-trained-models.md#tag-free-pointwise-models) for the
 measured per-language quality/speed trade-off. These back the CLI's
@@ -178,7 +179,7 @@ and a token may be a literal space `" "` with no `/POS` suffix. It writes the
 same three files from `output_prefix`. Whitespace tokens get no stage-2 row,
 but they do get a lexicon entry and do advance the character offset, so the
 context features of the neighbouring words include the space. This is the
-format for languages whose text has spaces, such as Korean, English and Thai; it backs
+format for languages whose text has spaces, such as Korean, English, Thai and Vietnamese; it backs
 the CLI's `extract --pos --format tsv`.
 
 ## In-memory extraction

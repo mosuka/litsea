@@ -7,10 +7,10 @@ Unlike traditional morphological analyzers such as [MeCab](https://taku910.githu
 ## Key Features
 
 - **Fast and safe Rust implementation** -- built with Rust's safety guarantees and performance
-- **Compact pre-trained models** -- the `japanese`/`chinese`/`korean`/`english`/`thai`/`classical_chinese.model` segmentation models are ~86 KB-2.5 MB, small enough to embed directly in applications or serve over HTTP
+- **Compact pre-trained models** -- the `japanese`/`chinese`/`korean`/`english`/`thai`/`classical_chinese`/`vietnamese.model` segmentation models are ~86 KB-2.5 MB, small enough to embed directly in applications or serve over HTTP
 - **No dictionary required** -- segmentation is driven by a statistical model; an optional user dictionary (`UserDictionary`, `segment --user-words`) forces words of your choice into single tokens without retraining
 - **Two-stage POS tagging** -- segments with a binary boundary classifier and tags each word via a candidate-tag lexicon plus a word-level tagger, adding little cost over plain segmentation
-- **Multilingual support** -- Japanese, Chinese (Simplified/Traditional), Korean, English, Thai, and Classical Chinese
+- **Multilingual support** -- Japanese, Chinese (Simplified/Traditional), Korean, English, Thai, Classical Chinese, and Vietnamese
 - **Model training capabilities** -- train custom models using AdaBoost or Averaged Perceptron with your own corpora
 - **Remote model loading** -- load models from HTTP/HTTPS URLs (opt-in `remote_model` feature) or local files
 - **Simple and extensible API** -- easy to integrate into Rust projects as a library

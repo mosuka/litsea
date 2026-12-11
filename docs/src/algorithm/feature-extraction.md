@@ -28,6 +28,7 @@ For each character position *i* in the input, the segmenter extracts features fr
 | **WC** (Word+Char-type) | WC1--WC4 | Character + type code mixed features | 4 | Japanese, Chinese |
 | **TW** (Trigram Word) | TW1--TW4 | Character triples | 4 | Japanese, English, Thai |
 | **QW** (Quadrigram Word) | QW1--QW3 | Character 4-grams | 3 | Thai |
+| **SY** (Syllable) | SY1--SY3 | The units around a space | 3 | Vietnamese |
 
 - `WC1`: character at i-1 + type code at i
 - `WC2`: type code at i-1 + character at i
@@ -43,12 +44,25 @@ For each character position *i* in the input, the segmenter extracts features fr
 - `QW2`: characters at i-2, i-1, i, i+1
 - `QW3`: characters at i-1, i, i+1, i+2
 
+- `SY1`: the unit before the space next to the gap at i
+- `SY2`: the unit after that space
+- `SY3`: both units, separated by a space
+
 The `TW` windows are those of `TC1`--`TC4`, over characters instead of
 type codes. The `QW` windows are the three four-character windows of the
 six-character context, and each of them spans the boundary between i-1
 and i. Sentinels (`B1`--`B3`, `E1`--`E3`) take part like any other
 character, so `TW4:いうE1` reads the last two characters of a sentence and
 its end.
+
+The `SY` templates read whole units instead of a fixed window. A unit
+is a syllable, a maximal run of letters and digits (Unicode
+alphanumerics) and combining marks (U+0300 to U+036F), or any other
+character on its own; `<s>` and `</s>` stand for the start and the end
+of the sentence. Units are lowercased. The templates fire only at the
+two gaps around a space -- for a run of spaces, at the gap before the run
+and the gap after it -- and give both gaps the same features: at either
+gap of `Hôm nay`, `SY1:hôm`, `SY2:nay` and `SY3:hôm nay`.
 
 > **Why no WC for Korean, English and Thai?** Korean Hangul syllables are classified into only three types (E for six frequent particles, SN and SF), so WC features would add noise rather than useful signal. English measured the same outcome directly: a dev-split comparison scored 98.68% Word F1 with the 38 base templates versus 98.65% with the 38 plus WC -- see [English](../language-support/english.md#no-wc-features). For Thai the difference was within the standard error on the UD Thai-TUD dev split (82.76% without, 82.61% with) -- see [Thai](../language-support/thai.md#no-wc-features).
 >
@@ -57,21 +71,27 @@ its end.
 > **Why QW for Thai only?** The character 4-grams were tried in every language on the same dev splits, on top of each language's other templates and with the same grids with and without them (issue #343). They raised the best Word F1 by more than one standard error for Thai (87.54% to 88.44%) and English (98.86% to 98.95%), but not for Japanese (96.82% to 96.71%), Chinese (90.25% to 90.09%) or Korean (99.88% to 99.87%). On the test split, the English model retrained with them scored 98.60% against 98.59% without, for 14% more segmentation instructions and twice the file size, so English does not use them. Their gain comes with larger models: at the feature counts of the models trained without them (10,000 for English, 20,000 for Thai), they did not help.
 >
 > **Why none of them for Classical Chinese?** Classical Chinese (issue #334) was tried with each group on works held out of training rather than on the dev split, which mostly holds works the train split also has. None of `WC`, `TW` and `QW` raised the Word F1 of the tag-free base templates (95.21%) by more than one standard error (-0.06, -0.01 and -0.02 points), so it uses the base templates only -- see [Classical Chinese](../language-support/classical-chinese.md#feature-templates).
+>
+> **Why SY for Vietnamese only?** Vietnamese (issue #333) puts a space between syllables, and a word can span several of them, so the question at most spaces is whether the syllables around it form a word. A three-character window sees a syllable only in part. On the UD Vietnamese-VTB dev split, the `SY` templates raised the Word F1 by 2.74 points (standard error 0.18). The other languages do not separate syllables with spaces and were not tried with them. On the settings finally chosen, none of `WC`, `TW` and `QW` raised the Vietnamese dev Word F1 by more than one standard error (`TW` lowered it by 0.44 points), so Vietnamese uses none of them -- see [Vietnamese](../language-support/vietnamese.md#how-the-settings-were-chosen).
 
 ### Total Feature Count
 
-| Language | Base | WC | TW | QW | Total |
-|----------|------|----|----|----|-------|
-| Japanese | 38 | 4 | 4 | 0 | **46** |
-| Chinese | 38 | 4 | 0 | 0 | **42** |
-| Korean | 38 | 0 | 0 | 0 | **38** |
-| English | 38 | 0 | 4 | 0 | **42** |
-| Thai | 38 | 0 | 4 | 3 | **45** |
-| Classical Chinese | 38 | 0 | 0 | 0 | **38** |
+| Language | Base | WC | TW | QW | SY | Total |
+|----------|------|----|----|----|----|-------|
+| Japanese | 38 | 4 | 4 | 0 | 0 | **46** |
+| Chinese | 38 | 4 | 0 | 0 | 0 | **42** |
+| Korean | 38 | 0 | 0 | 0 | 0 | **38** |
+| English | 38 | 0 | 4 | 0 | 0 | **42** |
+| Thai | 38 | 0 | 4 | 3 | 0 | **45** |
+| Classical Chinese | 38 | 0 | 0 | 0 | 0 | **38** |
+| Vietnamese | 38 | 0 | 0 | 0 | 3 | **41** |
 
-A model with `TW*` features starts with the line `litsea-segmentation v2`, and one with `QW*` features with `litsea-segmentation v3`. litsea 0.16.0 and earlier refuse to load either (see [Model File Format](../advanced/model-file-format.md)).
+The Vietnamese `SY` features occur only at the gaps next to a space;
+every other gap has the 38 base features.
 
-With `litsea extract --tag-free` (boundary pipeline only; it cannot be combined with `--pos`), the 16 tag-dependent templates (`UP*`, `BP*`, `UQ*`, `BQ*`, `TQ*`) are dropped, leaving 30 templates for Japanese, 29 for Thai, 26 for Chinese and English, and 22 for Korean and Classical Chinese. A model trained on such features is pointwise, so `segment()` skips its sequential scoring pass (see [Prediction Pipeline](prediction-pipeline.md)). The bundled `korean.model`, `english.model` and `classical_chinese.model` are trained this way.
+A model with `TW*` features starts with the line `litsea-segmentation v2`, one with `QW*` features with `litsea-segmentation v3`, and one with `SY*` features with `litsea-segmentation v4`. litsea 0.16.0 and earlier refuse to load any of them (see [Model File Format](../advanced/model-file-format.md)).
+
+With `litsea extract --tag-free` (boundary pipeline only; it cannot be combined with `--pos`), the 16 tag-dependent templates (`UP*`, `BP*`, `UQ*`, `BQ*`, `TQ*`) are dropped, leaving 30 templates for Japanese, 29 for Thai, 26 for Chinese and English, 25 for Vietnamese (22 and the 3 `SY` templates), and 22 for Korean and Classical Chinese. A model trained on such features is pointwise, so `segment()` skips its sequential scoring pass (see [Prediction Pipeline](prediction-pipeline.md)). The bundled `korean.model`, `english.model`, `classical_chinese.model` and `vietnamese.model` are trained this way.
 
 ## Single Source of Truth
 
@@ -91,6 +111,12 @@ Adding or reordering a template therefore changes every consumer
 consistently. The table order defines the string writer's emission
 sequence, which model files and training data depend on.
 
+The `SY` templates are the exception: a unit has no fixed slot, so they
+are not in the table. Their own code finds the units, shared by the
+string writer, which emits them after the table's templates, and the
+compiled model, which keeps their weights in a table keyed by the
+feature string.
+
 ## Feature Format
 
 Each feature is represented as a string in the format `PREFIX:VALUE`:
@@ -103,6 +129,7 @@ BC2:IK        ← The type bigram is Hiragana + Katakana
 UP3:B         ← The previous boundary decision was "B" (boundary)
 WC1:はK       ← Character "は" combined with type "K"
 TW3:はテス    ← The characters at positions i-1..i+1 are "はテス"
+SY3:hôm nay   ← The units around the space are "hôm" and "nay" (Vietnamese)
 ```
 
 ## Sliding Window Layout

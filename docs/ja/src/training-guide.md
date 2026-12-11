@@ -18,38 +18,42 @@
 
 ## 言語ごとの違い
 
-パイプライン（準備 → 抽出 → 学習）とスクリプトは 6 言語で共通です。
+パイプライン（準備 → 抽出 → 学習）とスクリプトは 7 言語で共通です。
 言語固有なのは次の 2 点だけです:
 
 1. **`extract` の `-l` フラグ** — 言語別の文字種分類と特徴テンプレートを選択します
    （日本語 8 種、中国語 9 種、韓国語 10 種、英語 7 種、タイ語 9 種、古典中国語は
-   中国語と同じ 9 種。韓国語・英語・タイ語・古典中国語は WC 特徴を使いません —
-   [言語サポート概要](language-support/overview.md)を参照）。このためモデルは
+   中国語と同じ 9 種、ベトナム語は英語と同じ 7 種。韓国語・英語・タイ語・
+   古典中国語・ベトナム語は WC 特徴を使わず、ベトナム語だけが音節の `SY` 特徴を
+   使います — [言語サポート概要](language-support/overview.md)を参照）。このためモデルは
    言語専用になります
-2. **韓国語・英語・タイ語は空白保持 TSV コーパス形式を使用** — 韓国語と英語は
+2. **韓国語・英語・タイ語・ベトナム語は空白保持 TSV コーパス形式を使用** — 韓国語と英語は
    単語間に空白を持つ表記で、空白が最も強い境界シグナルです。タイ語は句と句の
-   間に空白を持ちます。そのためそれぞれのコーパスは空白をトークンとして保持します（`corpus_udtreebank.sh -s` +
+   間に空白を持ちます。ベトナム語は音節と音節の間に空白を置き、その空白は語と語の
+   間だけでなく語の中にもあります。そのためそれぞれのコーパスは空白をトークンとして保持します（`corpus_udtreebank.sh -s` +
    `litsea extract --format tsv`）。日本語・中国語・古典中国語は空白を使わない
    表記のため、従来の空白区切り形式を使います。古典中国語のコーパスには、文の
    後に同じテキストを段落にしたものを加えます（`corpus_udtreebank.sh -j`。
-   [コーパスの準備](training-guide/preparing-corpus.md#1行1段落)を参照）
+   [コーパスの準備](training-guide/preparing-corpus.md#1行1段落)を参照）。
+   ベトナム語のコーパスは、文の 4 分の 1 について、句読点を語に付けた形に書き換えます
+   （`attach_punctuation.py`。[コーパスの準備](training-guide/preparing-corpus.md#句読点を語に付ける)を参照）
 
 ```sh
 # Japanese / Chinese / Classical Chinese: space-separated corpus
 bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 litsea extract -l japanese corpus.txt features.txt
 
-# Korean / English / Thai: space-preserving TSV corpus
+# Korean / English / Thai / Vietnamese: space-preserving TSV corpus
 bash scripts/corpus_udtreebank.sh -s "$conllu_file" corpus.tsv
 litsea extract -l korean --format tsv corpus.tsv features.txt
 ```
 
-`train` ステップのコマンドの形は 6 言語とも同一ですが、実際に使う
+`train` ステップのコマンドの形は 7 言語とも同一ですが、実際に使う
 ハイパーパラメータは異なります。`litsea train` でゼロから通常の AdaBoost
 モデルを学習する場合、`-t 0.0001 -i 20000`（[モデルの学習](training-guide/training-models.md)を参照）は
-良い出発点ですが、これは同梱の `japanese`/`chinese`/`korean`/`english`/`thai`/`classical_chinese` モデルが
+良い出発点ですが、これは同梱の `japanese`/`chinese`/`korean`/`english`/`thai`/`classical_chinese`/`vietnamese` モデルが
 使っている値ではありません。それらのモデルは、言語ごとに異なるエポック数を使い、
-韓国語以外では剪定も行う別の手順で学習されています。実際の手順は
+韓国語とベトナム語以外では剪定も行う別の手順で学習されています。実際の手順は
 [学習手順](pre-trained-models.md#学習手順)を参照してください。
 
 ## その他のトピック

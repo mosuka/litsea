@@ -18,7 +18,7 @@ echo "text" | litsea segment [OPTIONS] <MODEL_URI>
 
 | Option | Default | Description |
 |--------|---------|------------|
-| `-l`, `--language <LANGUAGE>` | `japanese` | 文字タイプ分類に使用する言語。指定可能な値: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh` |
+| `-l`, `--language <LANGUAGE>` | `japanese` | 文字タイプ分類に使用する言語。指定可能な値: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh`, `vietnamese` / `vi` |
 | `--pos` | off | 品詞推定付き分割を有効にします。[二段構成](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage)モデル（`train --pos`）が必要です |
 | `--threads <N>` | `1` | バッチ分割のワーカースレッド数（issue #185）。既定値では従来どおりのシングルスレッド動作。`N > 1` では入力行を並列に分割しつつ**入力順で**出力するため、出力はどちらでもバイト単位で同一です（`--pos` の有無を問わず使用可）。大きな入力の実時間はコア数に応じて短縮されますが、1 行あたりのレイテンシは変わりません。`N` は 1 から 65535 までで、`--threads 0` はエラーになります |
 | `--user-words <FILE>` | なし | ユーザー辞書（issue #263、#264、#276）。1 行 1 語の UTF-8 ファイルで、語の後ろに TAB と UPOS タグを続けることもできます。登録語の出現箇所はすべて 1 トークンとして出力されます — 両端に境界を置き、内側には置きません。重なった出現箇所は leftmost-longest で解決します。`--pos` では、タグ付きの語のトークンに登録されたタグを付けます。タグ付きの 1 文字の語は境界を変えず、その 1 文字ちょうどのトークンのタグだけを置き換えます。タグのない 1 文字の語と空行は無視されます |
@@ -27,7 +27,7 @@ echo "text" | litsea segment [OPTIONS] <MODEL_URI>
 ## 入力 / 出力
 
 - **入力**: stdinから読み取り、1行に1文。入力の先頭のバイトオーダーマーク（BOM）は無視します（issue #281）。各行は前後の空白を取り除いてから分割します。空行と空白だけの行はスキップされます。
-- **出力**: stdoutに書き込み、空でない入力行ごとに1行。トークンは空白 1 つで区切ります。韓国語・英語・タイ語のモデルでは文中の空白がそれ自体 1 つのトークンになるため、区切りの空白 2 つの間に現れます（下の英語の例を参照）。
+- **出力**: stdoutに書き込み、空でない入力行ごとに1行。トークンは空白 1 つで区切ります。韓国語・英語・タイ語・ベトナム語のモデルでは語と語の間の空白がそれ自体 1 つのトークンになるため、区切りの空白 2 つの間に現れます（下の英語の例を参照）。ベトナム語の語は空白を含むことがあり、語の中の空白はそれぞれ空白 1 つとして出力されます（下のベトナム語の例を参照）。
 - **パイプライン**: 後段の処理がパイプを早期に閉じた場合（例:
   `litsea segment model | head -1`）、コマンドは正常終了します（終了コード0）。
   そのため `segment` はシェルのパイプライン内で問題なく連携できます。
@@ -87,6 +87,20 @@ echo "學而時習之不亦說乎" | litsea segment -l classical_chinese ./model
 ```text
 學 而 時 習 之 不 亦 說 乎
 ```
+
+**ベトナム語:**
+
+```sh
+echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." | litsea segment -l vietnamese ./models/vietnamese.model
+```
+
+```text
+Tôi   là   sinh viên   trường   Đại học   Bách khoa   Hà Nội .
+```
+
+`sinh viên`、`Đại học`、`Bách khoa`、`Hà Nội` は 2 音節の語です。語の中の空白は
+1 つ、語と語の間の空白は 3 つになります。`--pos` では、各語の後ろのタグが語の
+終わりを示します（[ベトナム語](../language-support/vietnamese.md#空白を含む語)を参照）。
 
 **ファイルの処理:**
 

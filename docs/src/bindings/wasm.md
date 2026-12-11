@@ -28,7 +28,7 @@ seg.segment('これはテストです。')
 seg.free()
 ```
 
-The language name and its code are interchangeable: the ISO 639-1 code, or the ISO 639-3 code `lzh` for Classical Chinese. The model file identifies its own kind, so `hasPos` reports what was loaded.
+The language name and its code are interchangeable: the ISO 639-1 code (`vi` for Vietnamese), or the ISO 639-3 code `lzh` for Classical Chinese. The model file identifies its own kind, so `hasPos` reports what was loaded.
 
 ## POS tagging
 

@@ -49,6 +49,12 @@ echo "วันนี้อากาศดีมาก ฉันจะไปเ�
 echo "學而時習之不亦說乎" | litsea segment -l classical_chinese ./models/classical_chinese.model
 ```
 
+**ベトナム語:**
+
+```sh
+echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." | litsea segment -l vietnamese ./models/vietnamese.model
+```
+
 ### 品詞推定付き分割
 
 Litsea は[二段構成](../algorithm/two-stage-tagging.md)モデルを使って、単語分割と品詞推定を行うことができます。`segment` コマンドに `--pos` フラグを追加します:

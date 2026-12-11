@@ -12,7 +12,8 @@ stderr に出力します（stdout には何も出力しません）。`train` �
 **held-out** 評価にするには、モデルの学習に使っていない文で構成されている必要が
 あります — 同梱の `resources/eval/` は UD GSD（日本語・中国語・韓国語）、
 UD English-EWT（英語）、UD Thai-TUD（タイ語）、UD Classical_Chinese-Kyoto
-（古典中国語）の **test** 分割で、同梱モデルは train 分割で学習されているため、
+（古典中国語）、UD Vietnamese-VTB（ベトナム語）の **test** 分割で、同梱モデルは
+train 分割（ベトナム語のモデルは train 分割と dev 分割）で学習されているため、
 この条件を満たします。ただし Kyoto の test 分割は train 分割と作品を共有して
 いるため、モデルが学習で見た古典中国語のテキストを採点することになります
 （[古典中国語](../language-support/classical-chinese.md#設定の選び方)を参照）。
@@ -34,9 +35,9 @@ litsea evaluate [OPTIONS] <MODEL_URI> <GOLD_FILE>
 
 | Option | Default | Description |
 |--------|---------|------------|
-| `-l`, `--language <LANGUAGE>` | `japanese` | モデルとゴールドコーパスの言語。指定可能な値: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh` |
+| `-l`, `--language <LANGUAGE>` | `japanese` | モデルとゴールドコーパスの言語。指定可能な値: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh`, `vietnamese` / `vi` |
 | `--pos` | off | 単語分割と品詞推定を同時に評価します。[二段構成](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage)モデル（`train --pos`）が必要です。ゴールド形式は下記の `--format` と組み合わせて選択します |
-| `--format <FORMAT>` | `space` | ゴールドコーパスの形式。`--pos` なしの場合: `space`（スペース区切りトークン）または `tsv`（タブ区切りトークン。韓国語/英語/タイ語の空白保持コーパスのように、トークンとして空白文字そのものを含められます）。`--pos` ありの場合: `space` は `"word/POS word/POS ..."`（二段構成の学習コーパス形式、無空白）を、`tsv` はタブ区切りの `"word/POS"` トークン（トークンは空白文字も可）を選択します（issue #196/#198。韓国語・英語・タイ語の二段構成モデルが現在学習に使っている空白保持形式であり、これらの言語では学習時と実際の入力の双方に一致するプロトコルです） |
+| `--format <FORMAT>` | `space` | ゴールドコーパスの形式。`--pos` なしの場合: `space`（スペース区切りトークン）または `tsv`（タブ区切りトークン。韓国語/英語/タイ語/ベトナム語の空白保持コーパスのように、トークンとして空白文字そのものを含められます）。`--pos` ありの場合: `space` は `"word/POS word/POS ..."`（二段構成の学習コーパス形式、無空白）を、`tsv` はタブ区切りの `"word/POS"` トークン（トークンは空白文字も可）を選択します（issue #196/#198。韓国語・英語・タイ語・ベトナム語の二段構成モデルが現在学習に使っている空白保持形式であり、これらの言語では学習時と実際の入力の双方に一致するプロトコルです） |
 | `--user-words <FILE>` | なし | 評価時に適用するユーザー辞書（issue #263、#264）。ファイル形式と意味論は [`segment --user-words`](segment.md) と同じで、`--pos` ではタグも適用します |
 | `--user-words-gate <RATIO>` | なし | `--user-words` の flip ratio による gate（`0.0..=1.0`。`segment --user-words-gate` 参照）。`--user-words` が必要です |
 
@@ -45,15 +46,15 @@ litsea evaluate [OPTIONS] <MODEL_URI> <GOLD_FILE>
 各文について、次の 2 つのトークン列を比較します:
 
 - **ゴールドトークン** -- ゴールドコーパスに記録された基準の分割。人手で
-  アノテーションされた正解（ここでは UD GSD、UD English-EWT または
-  UD Thai-TUD ツリーバンク test 分割のトークン分割）です。評価対象の文テキストは、これらを連結して復元します
+  アノテーションされた正解（ここでは UD GSD、UD English-EWT、UD Thai-TUD、
+  UD Classical_Chinese-Kyoto または UD Vietnamese-VTB ツリーバンク test 分割のトークン分割）です。評価対象の文テキストは、これらを連結して復元します
 - **予測トークン** -- 復元した文テキストを `segment`（`--pos` 時は
   `segment --pos`）に与えたときにモデルが出力する分割。ユーザーが推論時に
   得るものと完全に同じです
 
 予測トークンとゴールドトークンは、復元した文上の文字オフセットスパンの
 完全一致で対応付けます。空白のみのトークンはスコア計算から除外されるため、
-韓国語/英語/タイ語の空白保持プロトコルが数値を押し上げることはありません。
+韓国語/英語/タイ語/ベトナム語の空白保持プロトコルが数値を押し上げることはありません。
 
 | メトリクス | 測るもの | 低い場合の意味 |
 |--------|----------|-------------------|
@@ -74,7 +75,7 @@ litsea evaluate [OPTIONS] <MODEL_URI> <GOLD_FILE>
 ## 使用例
 
 同梱のゴールドデータ（`resources/eval/`、UD GSD、UD English-EWT、UD Thai-TUD、
-UD Classical_Chinese-Kyoto のテスト分割から変換）を使って、ドキュメントに記載の held-out の数値を再現します:
+UD Classical_Chinese-Kyoto、UD Vietnamese-VTB のテスト分割から変換）を使って、ドキュメントに記載の held-out の数値を再現します:
 
 ```sh
 litsea evaluate -l japanese models/japanese.model resources/eval/japanese_gsd_test.txt
@@ -83,6 +84,7 @@ litsea evaluate -l chinese models/chinese.model resources/eval/chinese_gsd_test.
 litsea evaluate -l english --format tsv models/english.model resources/eval/english_ewt_test.tsv
 litsea evaluate -l thai --format tsv models/thai.model resources/eval/thai_tud_test.tsv
 litsea evaluate -l classical_chinese models/classical_chinese.model resources/eval/classical_chinese_kyoto_test.txt
+litsea evaluate -l vietnamese --format tsv models/vietnamese.model resources/eval/vietnamese_vtb_test.tsv
 litsea evaluate --pos -l japanese models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
 ```
 
@@ -129,8 +131,8 @@ litsea evaluate --user-words words.txt --user-words-gate 0.5 -l japanese models/
 litsea evaluate --pos --user-words words.txt -l japanese models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
 ```
 
-韓国語・英語・タイ語の二段構成モデルは空白保持コーパスで学習しているため
-（issue #198 と #332）、`--pos --format tsv` を `*_pos_spaced.tsv` のゴールドに対して
+韓国語・英語・タイ語・ベトナム語の二段構成モデルは空白保持コーパスで学習しているため
+（issue #198、#332、#333）、`--pos --format tsv` を `*_pos_spaced.tsv` のゴールドに対して
 実行して評価してください -- このプロトコルは、学習時と、`segment --pos` が実際に受け取る
 スペース付きのテキストの双方に一致します:
 
@@ -138,6 +140,7 @@ litsea evaluate --pos --user-words words.txt -l japanese models/japanese_pos.mod
 litsea evaluate --pos --format tsv -l korean models/korean_pos.model resources/eval/korean_gsd_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l english models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l thai models/thai_pos.model resources/eval/thai_tud_test_pos_spaced.tsv
+litsea evaluate --pos --format tsv -l vietnamese models/vietnamese_pos.model resources/eval/vietnamese_vtb_test_pos_spaced.tsv
 ```
 
 韓国語と英語の `*_pos.txt` のゴールドは、issue #198 以前に使っていた空白非保持の

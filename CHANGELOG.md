@@ -48,6 +48,32 @@
   `resources/shiji.txt` (史記 from zh.wikisource, without punctuation)
   feeds the `classical_chinese` and `classical_chinese-two-stage`
   benches.
+- Vietnamese (#333): `Language::Vietnamese` (`vietnamese`, `vi`) in the
+  library, the CLI and the five bindings (`Language.VIETNAMESE` in
+  Python), with English's character types and the base templates plus
+  the `SY` syllable templates (no `WC`, `TW` or `QW`). Vietnamese puts a
+  space between syllables, and a word can contain spaces (`sinh viên`).
+  On a model without tag-dependent features, the segmenter decides the
+  two gaps around a single space together, by the sum of their margins;
+  on any Vietnamese model, a space at the start or the end of a sentence
+  or in a run of spaces is a token of its own. A user-dictionary decision
+  on one gap of a single space is copied to the other, and a dictionary
+  decision wins over the boundaries at the edges and in runs.
+  `models/vietnamese.model` (725 KB, tag-free, not pruned) and
+  `models/vietnamese_pos.model` (2.4 MB) are trained on the train **and
+  dev** splits of UD Vietnamese-VTB r2.18, a quarter of the sentences
+  rewritten with their punctuation attached; every setting was chosen on
+  dev with models trained on train alone. On the test split, word F1 is
+  91.07% and 91.08%, and tagged word F1 80.41%; looking up the pair of
+  syllables around each space in the same training data scores 90.75%.
+  `scripts/download_udtreebank.sh -l vi` clones the treebank,
+  `scripts/attach_punctuation.py` attaches the punctuation of a
+  space-preserving corpus to the neighboring words, `resources/eval`
+  holds the test split as `vietnamese_vtb_test.tsv` and
+  `vietnamese_vtb_test_pos_spaced.tsv`, and
+  `resources/viet_nam_phong_tuc.txt` (Việt Nam phong tục by Phan Kế
+  Bính, from vi.wikisource) feeds the `vietnamese` and
+  `vietnamese-two-stage` benches.
 - Character trigram feature templates `TW1`–`TW4` for the boundary
   classifier (#336). Each reads three consecutive characters, in the
   windows of `TC1`–`TC4`. Japanese, English and Thai use them: on the
@@ -83,6 +109,20 @@
   declare version 3. Models without `QW` features segment with the same
   number of instructions as before and load with up to 1.9% more
   (counted with `perf stat` on the other eight bundled models).
+- Syllable feature templates `SY1`–`SY3` for the boundary classifier
+  (#333): the unit before a space, the unit after it, and both, at the
+  gaps on both sides of the space (for a run of spaces, at the gap before
+  the run and the gap after it). A unit is a maximal run of letters,
+  digits and combining marks, or any other character on its own,
+  lowercased. Only Vietnamese uses them: on the UD Vietnamese-VTB dev
+  split they raised word F1 by 2.74 points. A segmentation model with
+  `SY` features starts with the line `litsea-segmentation v4`, and a
+  two-stage model whose stage 1 has them with `litsea-two-stage v4`.
+  litsea 0.16.0 and earlier refuse such a model, and the loader refuses
+  an `SY` line in a file that does not declare version 4. The other
+  twelve bundled models extract the same features as before, and segment
+  with between 0.13% fewer and 0.18% more instructions and load with
+  0.10% to 0.27% more (counted with `perf stat`).
 
 ### Changed
 

@@ -57,7 +57,7 @@ reach.
 
 ## Measured quality and throughput
 
-Held-out figures are from `litsea evaluate --pos` on the UD GSD/GSDSimp/EWT/TUD/Kyoto test
+Held-out figures are from `litsea evaluate --pos` on the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB test
 splits (see [Pre-trained Models](../pre-trained-models.md)). Throughput is
 `cargo bench -- external_corpus` on this project's development machine
 (AMD Ryzen AI Max+ 395, pinned to one core; re-measured in issue #318,
@@ -74,6 +74,7 @@ limits.
 | English | 98.59% | 90.82% | 13.89M chars/s‡ |
 | Thai | 89.09% | 77.79% | 12.12M chars/s§ |
 | Classical Chinese¶ | 98.04% | 87.83% | not measured |
+| Vietnamese† | 91.08% | 80.41% | not measured |
 
 \* Measured for issue #331 at a 1-minute load average of 2.8 to 6.6,
 alternating with the previous `chinese_pos.model` (trained on UD
@@ -107,6 +108,17 @@ user-space instructions instead (`perf stat -e instructions:u`, `litsea
 segment --pos` on Kyoto's dev paragraphs, 333,200 characters), the model
 took 584.0M instructions to tag the text and 814.0M to load, against
 525.8M and 1,679.7M for `chinese_pos.model` on the same text.
+
+† Trained on the train and dev splits of UD Vietnamese-VTB, so the test
+split is its only held-out data (see
+[Vietnamese](../language-support/vietnamese.md#training-on-train-and-dev)).
+Throughput was not measured with `cargo bench`: during issue #333 the
+development machine was running other work (1-minute load average 5 to
+9). Counted in user-space instructions instead (`perf stat -e
+instructions:u`, `litsea segment --pos` on `viet_nam_phong_tuc.txt`,
+528,883 characters), the model took 801.4M instructions to tag the text
+and 296.8M to load, against 746.2M and 424.9M for `english_pos.model` on
+the same text.
 
 Two observations worth keeping in mind:
 
@@ -173,6 +185,14 @@ space-preserving corpus from the start: on the UD Thai-TUD dev split, a
 segmentation model trained on the space-separated corpus scored 6.5
 points of Word F1 lower on the real, spaced text (see
 [Thai](../language-support/thai.md#space-preserving-training)).
+Vietnamese (issue #333) puts a space between syllables, and a word can
+contain spaces (`sinh viên`), so only the space-preserving corpus keeps
+its words whole; both of its models are trained on it. Stage 1 of
+`vietnamese_pos.model` has the tag-dependent templates, so it decides the
+two gaps around a space one by one, where `vietnamese.model` decides them
+together; spaces at the edges of the sentence and in runs are tokens of
+their own in both (see
+[Vietnamese](../language-support/vietnamese.md#deciding-a-space-once)).
 
 ## Choosing a stage-2 feature set
 
@@ -221,7 +241,11 @@ works held out of training rather than on the dev split: `balanced` at 7
 epochs scored 80.71% Tagged F1, `fast` at 7 epochs 80.63% (more than one
 standard error below) and `full` at 5 epochs 80.67%
 (within one standard error, but a 19.1 MB model against 5.8 MB), so
-`classical_chinese_pos.model` uses `balanced`. Retraining with a different
+`classical_chinese_pos.model` uses `balanced`. For Vietnamese (issue #333),
+`full` at 70 epochs gave the best dev Tagged F1 (73.93%), and at 50
+epochs `full` was ahead of `fast` and `balanced` by about 0.3 points
+(about twice the standard error), so `vietnamese_pos.model` uses `full`.
+Retraining with a different
 set is a matter of re-running `extract --pos --stage2-features
 <set>` + `train --pos`; there is no need to change any other part of
 the pipeline.

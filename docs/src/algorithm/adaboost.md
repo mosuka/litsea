@@ -130,9 +130,9 @@ at load time. See
 [Model File Format](../advanced/model-file-format.md) for details.
 
 > **This page describes the AdaBoost *training algorithm*.** The file
-> format above is also how litsea stores the six bundled segmentation
+> format above is also how litsea stores the seven bundled segmentation
 > models (`japanese.model`, `chinese.model`, `korean.model`,
-> `english.model`, `thai.model`, `classical_chinese.model`) -- but as of issue #165, those are no longer produced
+> `english.model`, `thai.model`, `classical_chinese.model`, `vietnamese.model`) -- but as of issue #165, those are no longer produced
 > by boosting. They are trained
 > as a 2-class Averaged Perceptron and losslessly collapsed into this same
 > scalar-weight format (see [Pre-trained

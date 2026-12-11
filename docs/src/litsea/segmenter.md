@@ -186,7 +186,7 @@ Tab-separated variants of `add_corpus` / `add_corpus_with_writer`: tokens
 are separated by tab characters, and a token may be a literal space `" "`.
 This preserves the original spacing of the sentence in the training text so
 the model can learn from space characters as boundary context (used for the
-Korean, English and Thai models; issue #152). Like `add_corpus` /
+Korean, English, Thai and Vietnamese models; issue #152). Like `add_corpus` /
 `add_corpus_with_writer`, they skip the first character position.
 
 ```rust
@@ -205,7 +205,7 @@ pub fn learner_mut(&mut self) -> &mut AdaBoost
 Provide access to the segmenter's language and its internal learner (for a
 two-stage segmenter, the stage-1 boundary classifier).
 
-> Feature extraction for a character position (38 features for Korean and Classical Chinese, 42 for Chinese and English, 45 for Thai, 46 for Japanese) is an internal detail; the former `get_attributes` method is now private.
+> Feature extraction for a character position (38 features for Korean and Classical Chinese, 38 plus 3 next to a space for Vietnamese, 42 for Chinese and English, 45 for Thai, 46 for Japanese) is an internal detail; the former `get_attributes` method is now private.
 
 ## POS-Mode API
 
@@ -369,7 +369,7 @@ impl UserDictionary {
 Words are stored in a trie keyed by Unicode scalar values and matched
 exactly as given — no case folding, no width or Unicode normalization. A
 word may contain a space; for languages whose models emit spaces as
-tokens (Korean, English, Thai) such a word becomes one token containing the
+tokens (Korean, English, Thai, Vietnamese) such a word becomes one token containing the
 space. Words of one character have no inside to keep together, so `add`
 does not store them and returns `false`, while `add_with_pos` stores them
 as tag-only entries (see [One-Character Entries](#one-character-entries));
@@ -386,7 +386,14 @@ as `litsea::UserDictionary`.
   `UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*` features) exactly like model decisions, so
   the positions after a word are scored with consistent features. On
   tag-free (pointwise) models such as `korean.model` and `english.model`
-  the dictionary has no effect beyond the occurrence itself.
+  the dictionary has no effect beyond the occurrence itself, except for
+  Vietnamese: there a decision forced on one gap of a single space is
+  copied to its other gap, so the two gaps stay one decision (see
+  [Vietnamese: Deciding a Space
+  Once](../language-support/vietnamese.md#deciding-a-space-once)). A
+  dictionary decision also wins over the boundaries that a Vietnamese
+  model puts at the spaces at the edges of a sentence and in runs of
+  spaces.
 - Overlapping occurrences are resolved leftmost-longest: scanning from
   the left, the longest registered word starting at the current position
   wins and matching resumes after it.
