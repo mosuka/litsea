@@ -1,6 +1,6 @@
 # litsea-php
 
-PHP binding for [Litsea](https://github.com/mosuka/litsea), a compact word segmentation and POS (Part-of-Speech) tagging library for Japanese, Chinese, Korean, English, and Thai.
+PHP binding for [Litsea](https://github.com/mosuka/litsea), a compact word segmentation and POS (Part-of-Speech) tagging library for Japanese, Chinese, Korean, English, Thai, and Classical Chinese.
 
 [日本語のREADME](README_ja.md)
 
@@ -68,8 +68,8 @@ Download a pre-trained model from the [Litsea repository](https://github.com/mos
 
 | Model | Purpose | Size |
 |-------|---------|------|
-| `japanese.model`, `chinese.model`, `korean.model`, `english.model`, `thai.model` | Segmentation | 86 KB – 2.5 MB |
-| `japanese_pos.model`, `chinese_pos.model`, `korean_pos.model`, `english_pos.model`, `thai_pos.model` | Segmentation + POS | 3.1 – 12 MB |
+| `japanese.model`, `chinese.model`, `korean.model`, `english.model`, `thai.model`, `classical_chinese.model` | Segmentation | 86 KB – 2.5 MB |
+| `japanese_pos.model`, `chinese_pos.model`, `korean_pos.model`, `english_pos.model`, `thai_pos.model`, `classical_chinese_pos.model` | Segmentation + POS | 3.4 – 12 MB |
 
 You never have to say which kind you have: the model file identifies itself, and `hasPos()` reports what the loaded model can do.
 
@@ -88,7 +88,7 @@ $seg->segment('これはテストです。');
 $seg->segmentBatch(['これはテストです。', '東京都から神奈川県へ引っ越した']);
 ```
 
-The language name and its ISO 639-1 code are interchangeable (`'ja'`, `'japanese'`).
+The language name and its code are interchangeable (`'ja'`, `'japanese'`): the ISO 639-1 code, or the ISO 639-3 code `'lzh'` for Classical Chinese.
 
 For space-delimited languages the whitespace comes back as its own token, so the tokens always reconstruct the input:
 

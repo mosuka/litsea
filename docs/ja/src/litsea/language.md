@@ -14,6 +14,7 @@ pub enum Language {
     Korean,
     English,
     Thai,
+    ClassicalChinese,
 }
 ```
 
@@ -22,8 +23,8 @@ pub enum Language {
 ### トレイト
 
 - `Default` -- `Language::Japanese` を返す
-- `Display` -- 小文字の名前を返す（`"japanese"`、`"chinese"`、`"korean"`、`"english"`、`"thai"`）
-- `FromStr` -- 完全名または ISO 639-1 コードから解析（大文字・小文字を区別しない）
+- `Display` -- 小文字の名前を返す（`"japanese"`、`"chinese"`、`"korean"`、`"english"`、`"thai"`、`"classical_chinese"`）
+- `FromStr` -- 完全名または言語コードから解析（大文字・小文字を区別しない）。言語コードは ISO 639-1 コードで、ISO 639-1 コードを持たない古典中国語だけは ISO 639-3 コードの `lzh`
 
 ### パース
 
@@ -36,13 +37,15 @@ let zh: Language = "chinese".parse().unwrap();
 let ko: Language = "korean".parse().unwrap();
 let en: Language = "english".parse().unwrap();
 let th: Language = "thai".parse().unwrap();
+let lzh: Language = "classical_chinese".parse().unwrap();
 
-// ISO 639-1 codes
+// Language codes (ISO 639-1; ISO 639-3 for Classical Chinese)
 let ja: Language = "ja".parse().unwrap();
 let zh: Language = "zh".parse().unwrap();
 let ko: Language = "ko".parse().unwrap();
 let en: Language = "en".parse().unwrap();
 let th: Language = "th".parse().unwrap();
+let lzh: Language = "lzh".parse().unwrap();
 
 // Case-insensitive
 let ko: Language = "KOREAN".parse().unwrap();
@@ -70,7 +73,7 @@ assert_eq!(lang.char_type('漢'), "H");
 assert_eq!(lang.char_type('@'), "O");
 ```
 
-内部的には、`char_type` は言語ごとの非公開関数（`japanese_char_type_id`、`chinese_char_type_id`、`korean_char_type_id`、`english_char_type_id`、`thai_char_type_id`）が返す数値の type id に対するテーブル参照になっており、文字列コードと数値 id が食い違うことはありません。全言語に共通のクラス -- `"P"`（句読点）、`"A"`（ラテン文字）、`"N"`（数字） -- は、言語固有のクラスの後にチェックされる共通ヘルパーで処理されます（英語とタイ語では `"P"` を ASCII の句読点全般まで広げ、タイ語では `"N"` をタイ数字まで広げています。詳細は[英語](../language-support/english.md)と[タイ語](../language-support/thai.md)を参照）。
+内部的には、`char_type` は言語ごとの非公開関数（`japanese_char_type_id`、`chinese_char_type_id`、`korean_char_type_id`、`english_char_type_id`、`thai_char_type_id`。古典中国語は `chinese_char_type_id` を使う）が返す数値の type id に対するテーブル参照になっており、文字列コードと数値 id が食い違うことはありません。全言語に共通のクラス -- `"P"`（句読点）、`"A"`（ラテン文字）、`"N"`（数字） -- は、言語固有のクラスの後にチェックされる共通ヘルパーで処理されます（英語とタイ語では `"P"` を ASCII の句読点全般まで広げ、タイ語では `"N"` をタイ数字まで広げています。詳細は[英語](../language-support/english.md)と[タイ語](../language-support/thai.md)を参照）。
 
 ## ParseLanguageError
 
@@ -84,4 +87,4 @@ assert_eq!(err.input(), "french");
 ```
 
 - `input()` -- パースに失敗した文字列を返す
-- エラーメッセージにはサポートされている言語が列挙されます: `Unsupported language: 'french'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th)`
+- エラーメッセージにはサポートされている言語が列挙されます: `Unsupported language: 'french'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th), classical_chinese (lzh)`

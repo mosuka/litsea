@@ -12,8 +12,12 @@ the start of the file is ignored (issue #281). "Gold" refers to the
 gold standard the model's output is judged against. For a meaningful
 **held-out** evaluation it must contain sentences that were *not* used to
 train the model — the bundled files in `resources/eval/` are the **test**
-splits of UD GSD (Japanese, Chinese, Korean), UD English-EWT (English) and
-UD Thai-TUD (Thai), while the bundled models are trained on the train splits.
+splits of UD GSD (Japanese, Chinese, Korean), UD English-EWT (English),
+UD Thai-TUD (Thai) and UD Classical_Chinese-Kyoto (Classical Chinese), while
+the bundled models are trained on the train splits. Kyoto's test split
+shares its works with the train split, though, so it scores Classical
+Chinese text the model has seen (see
+[Classical Chinese](../language-support/classical-chinese.md#how-the-settings-were-chosen)).
 
 ## Usage
 
@@ -32,7 +36,7 @@ litsea evaluate [OPTIONS] <MODEL_URI> <GOLD_FILE>
 
 | Option | Default | Description |
 |--------|---------|------------|
-| `-l`, `--language <LANGUAGE>` | `japanese` | Language of the model and gold corpus. Accepts: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th` |
+| `-l`, `--language <LANGUAGE>` | `japanese` | Language of the model and gold corpus. Accepts: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh` |
 | `--pos` | off | Evaluate segmentation + POS tagging. Requires a [two-stage](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage) model (`train --pos`). Combines with `--format` below to select the gold format |
 | `--format <FORMAT>` | `space` | Gold corpus format. Without `--pos`: `space` (space-separated tokens) or `tsv` (tab-separated tokens; a token may be a literal space, as in the Korean/English/Thai space-preserving corpus). With `--pos`: `space` selects `"word/POS word/POS ..."` (the two-stage training corpus format, unspaced) and `tsv` selects tab-separated `"word/POS"` tokens where a token may also be a literal space (issues #196/#198; the space-preserving format the Korean, English and Thai two-stage models are now trained on, so for those languages this is the protocol that matches both training and real input) |
 | `--user-words <FILE>` | none | User dictionary applied during evaluation (issues #263, #264); the same file format and semantics as [`segment --user-words`](segment.md), including the tags with `--pos` |
@@ -75,8 +79,8 @@ can come out higher. `Sentences` is the number of evaluated (non-empty) gold sen
 ## Examples
 
 Reproduce the documented held-out figures with the bundled gold data
-(`resources/eval/`, converted from the UD GSD, UD English-EWT and UD
-Thai-TUD test splits):
+(`resources/eval/`, converted from the UD GSD, UD English-EWT, UD
+Thai-TUD and UD Classical_Chinese-Kyoto test splits):
 
 ```sh
 litsea evaluate -l japanese models/japanese.model resources/eval/japanese_gsd_test.txt
@@ -84,6 +88,7 @@ litsea evaluate -l korean --format tsv models/korean.model resources/eval/korean
 litsea evaluate -l chinese models/chinese.model resources/eval/chinese_gsd_test.txt
 litsea evaluate -l english --format tsv models/english.model resources/eval/english_ewt_test.tsv
 litsea evaluate -l thai --format tsv models/thai.model resources/eval/thai_tud_test.tsv
+litsea evaluate -l classical_chinese models/classical_chinese.model resources/eval/classical_chinese_kyoto_test.txt
 litsea evaluate --pos -l japanese models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
 ```
 

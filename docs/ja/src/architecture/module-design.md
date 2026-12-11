@@ -80,8 +80,8 @@ graph TD
 
 `Language` enum と文字種分類を定義します。
 
-- **`Language`** -- `Japanese`・`Chinese`・`Korean`・`English`・`Thai` のバリアントを持つ enum
-  - `FromStr` を実装（`"japanese"`・`"ja"`・`"chinese"`・`"zh"`・`"korean"`・`"ko"`・`"english"`・`"en"`・`"thai"`・`"th"` をパース）
+- **`Language`** -- `Japanese`・`Chinese`・`Korean`・`English`・`Thai`・`ClassicalChinese` のバリアントを持つ enum
+  - `FromStr` を実装（`"japanese"`・`"ja"`・`"chinese"`・`"zh"`・`"korean"`・`"ko"`・`"english"`・`"en"`・`"thai"`・`"th"`・`"classical_chinese"`・`"lzh"` をパース）
   - `Display` を実装（小文字名を出力）
   - `char_type(c: char) -> &'static str` -- 非公開の `char_type_id()` が返す数値の type id に対するテーブル参照として文字を分類します。`char_type_id()` は、U+FFFF 以下の文字では言語ごとの 64 KiB の表を読み、それ以外では言語別関数（`japanese_char_type_id` など）にディスパッチします。各関数は文字範囲に対する `match` として実装されています（正規表現不使用）。表は、その言語の最初の参照のときに同じ関数から作ります。言語別関数は、共通の `"P"`/`"A"`/`"N"` クラス用の `punct_latin_digit()` ヘルパーを共有します。
 

@@ -44,7 +44,7 @@ Of the **actual** boundaries, what fraction did the model **find**. High recall 
 ## Pre-trained Model Benchmarks
 
 The bundled `japanese.model`, `chinese.model`, `korean.model`,
-`english.model` and `thai.model` are trained with a binary-perceptron-collapse procedure,
+`english.model`, `thai.model` and `classical_chinese.model` are trained with a binary-perceptron-collapse procedure,
 not plain AdaBoost `-t`/`-i` training -- see [Training
 Procedure](../pre-trained-models.md#training-procedure) for the exact
 recipe. All are evaluated on the held-out test split of each treebank they
@@ -59,6 +59,7 @@ individual boundary decisions.
 | chinese.model (on GSDSimp, Simplified) | 90.33% | 95.50% | UD Chinese-GSD + Chinese-GSDSimp |
 | english.model | 98.59% | 99.30% | UD English-EWT |
 | thai.model | 89.05% | 95.82% | UD Thai-TUD |
+| classical_chinese.model | 98.31% | 99.28% | UD Classical_Chinese-Kyoto |
 
 Korean and English are trained and evaluated on text that preserves the
 original spaces (space-preserving TSV corpus; space tokens are excluded
@@ -76,12 +77,18 @@ templates gained character triples (issue #336, see
 [Thai](../language-support/thai.md#character-trigrams)), and to 89.05%
 with character 4-grams (issue #343, see
 [Thai](../language-support/thai.md#character-4-grams)), and is still the
-lowest of the five.
+lowest of the six.
+
+Classical Chinese is scored per sentence here. Its test split shares its
+works with the train split, so the score is that of works the model has
+seen; on works held out of training, `classical_chinese.model` scores
+95.21% on average, from 81.69% to 99.15% per work (see
+[Classical Chinese](../language-support/classical-chinese.md#how-the-settings-were-chosen)).
 
 ### Reproducing the Benchmarks
 
 Every figure in the table above is reproducible with one command using the
-bundled gold data (`resources/eval/`, converted from the UD GSD/GSDSimp/EWT/TUD **test**
+bundled gold data (`resources/eval/`, converted from the UD GSD/GSDSimp/EWT/TUD/Kyoto **test**
 splits — held-out for the bundled models, which are trained on the train
 splits):
 
@@ -91,7 +98,12 @@ litsea evaluate -l korean --format tsv models/korean.model resources/eval/korean
 litsea evaluate -l chinese models/chinese.model resources/eval/chinese_gsd_test.txt
 litsea evaluate -l english --format tsv models/english.model resources/eval/english_ewt_test.tsv
 litsea evaluate -l thai --format tsv models/thai.model resources/eval/thai_tud_test.tsv
+litsea evaluate -l classical_chinese models/classical_chinese.model resources/eval/classical_chinese_kyoto_test.txt
 ```
+
+The Classical Chinese gold also comes per paragraph
+(`classical_chinese_kyoto_test_par.txt` and
+`classical_chinese_kyoto_test_par_pos.txt`), the shape of real text.
 
 See [evaluate](../litsea-cli/evaluate.md) for the command reference. POS
 models are evaluated with `--pos`; their held-out figures are listed in
@@ -101,9 +113,10 @@ Which gold file to use depends on how the model was trained, and the two
 groups differ:
 
 ```sh
-# Japanese / Chinese: real text has no spaces, so the space-separated
-# `word/POS` gold is also the real-world protocol.
+# Japanese / Chinese / Classical Chinese: real text has no spaces, so the
+# space-separated `word/POS` gold is also the real-world protocol.
 litsea evaluate --pos -l japanese models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
+litsea evaluate --pos -l classical_chinese models/classical_chinese_pos.model resources/eval/classical_chinese_kyoto_test_pos.txt
 
 # Korean / English / Thai: trained on the space-preserving corpus (issues #198, #332),
 # so evaluate against the space-preserving POS gold with --format tsv.

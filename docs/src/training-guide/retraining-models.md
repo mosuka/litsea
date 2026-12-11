@@ -53,7 +53,7 @@ flowchart LR
   two-stage model is not supported, so if you need to update one you must
   retrain it from scratch with `train --pos`
 - The bundled `japanese.model`, `chinese.model`, `korean.model`,
-  `english.model` and `thai.model` are not produced with this plain `-m` recipe -- they go through the
+  `english.model`, `thai.model` and `classical_chinese.model` are not produced with this plain `-m` recipe -- they go through the
   perceptron-collapse procedure described in [Training
   Procedure](../pre-trained-models.md#training-procedure). Running further
   incremental AdaBoost training on top of one of them with `-m` would mix

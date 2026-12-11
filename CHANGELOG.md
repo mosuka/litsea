@@ -29,6 +29,25 @@
   `thai_tud_test_pos_spaced.tsv`, and
   `resources/phraratchaphongsawadan.txt` (a public-domain chronicle from
   th.wikisource) feeds the `thai` and `thai-two-stage` benches.
+- Classical Chinese (#334): `Language::ClassicalChinese`
+  (`classical_chinese`, `lzh`) in the library, the CLI and the five
+  bindings (`Language.CLASSICAL_CHINESE` in Python), with Chinese's
+  character types and the base templates only (no `WC`, `TW` or `QW`).
+  `models/classical_chinese.model` (1.2 MB, tag-free) and
+  `models/classical_chinese_pos.model` (5.8 MB) are trained on the UD
+  Classical_Chinese-Kyoto r2.18 train split, as its sentences followed
+  by its paragraphs. Kyoto's dev and test splits share their works with
+  the train split, so the settings were chosen by leave-one-document-out
+  over the 8 works of the train split. Averaged over held-out works, the
+  segmentation model scores 95.21% word F1 (81.69% to 99.15% per work)
+  and the POS model 95.10% word F1 and 80.71% tagged word F1; on the test
+  split, 98.31%, 98.04% and 87.83%. `scripts/download_udtreebank.sh -l lzh` clones the
+  treebank, `scripts/corpus_udtreebank.sh -j` writes one paragraph per
+  line, `resources/eval` holds the test split per sentence and per
+  paragraph (`classical_chinese_kyoto_test*.txt`), and
+  `resources/shiji.txt` (史記 from zh.wikisource, without punctuation)
+  feeds the `classical_chinese` and `classical_chinese-two-stage`
+  benches.
 - Character trigram feature templates `TW1`–`TW4` for the boundary
   classifier (#336). Each reads three consecutive characters, in the
   windows of `TC1`–`TC4`. Japanese, English and Thai use them: on the

@@ -1,6 +1,6 @@
 # 言語サポート概要
 
-Litseaは、`Language` 列挙型に基づく統一的なフレームワークを通じて、5つの言語の単語分割をサポートしています。
+Litseaは、`Language` 列挙型に基づく統一的なフレームワークを通じて、6つの言語の単語分割をサポートしています。
 
 ## サポート言語
 
@@ -11,8 +11,11 @@ Litseaは、`Language` 列挙型に基づく統一的なフレームワークを
 | 韓国語 | `Language::Korean` | `korean`, `ko` | 38 | 99.91% |
 | 英語 | `Language::English` | `english`, `en` | 42 | 98.59% |
 | タイ語 | `Language::Thai` | `thai`, `th` | 45 | 89.05% |
+| 古典中国語 | `Language::ClassicalChinese` | `classical_chinese`, `lzh` | 38 | 98.31%（学習から除いた作品では 95.21%） |
 
-「Feature Templates」は、その言語が使える特徴テンプレートの数（`packed_model.rs` の `templates_for()`）で、モデルに含まれる特徴量の数ではありません。同梱の `korean.model` と `english.model` は tag-free（`--tag-free`）で学習しているため、直前の境界判定を読まないテンプレートだけを使います: 韓国語は 38 テンプレートのうち 22、英語は 42 テンプレートのうち 26 です。
+「Feature Templates」は、その言語が使える特徴テンプレートの数（`packed_model.rs` の `templates_for()`）で、モデルに含まれる特徴量の数ではありません。同梱の `korean.model`、`english.model`、`classical_chinese.model` は tag-free（`--tag-free`）で学習しているため、直前の境界判定を読まないテンプレートだけを使います: 韓国語は 38 テンプレートのうち 22、英語は 42 テンプレートのうち 26、古典中国語は 38 テンプレートのうち 22 です。
+
+古典中国語の test split は train split と作品を共有しているため、そのスコアは、ほかのテキストに対するモデルのスコアより高くなります。括弧内の値は、train split の 8 作品を 1 つずつ学習から除いて測った値の平均です（[古典中国語](classical-chinese.md#設定の選び方)を参照）。
 
 ## Language 列挙型
 
@@ -26,12 +29,13 @@ pub enum Language {
     Korean,
     English,
     Thai,
+    ClassicalChinese,
 }
 ```
 
 - **デフォルト**は `Japanese`
 - `#[non_exhaustive]` 付き -- 新しい言語を破壊的変更なしに追加できるため、外部の `match` 式にはワイルドカードアームが必要
-- `FromStr` を実装 -- 完全な言語名またはISO 639-1コードからパース可能（大文字小文字を区別しない）
+- `FromStr` を実装 -- 完全な言語名または言語コードからパース可能（大文字小文字を区別しない）。言語コードは ISO 639-1 コードで、ISO 639-1 コードを持たない古典中国語だけは ISO 639-3 コードの `lzh`
 - `Display` を実装 -- 小文字の完全な言語名を出力
 
 ### パース例
@@ -42,6 +46,7 @@ use litsea::language::Language;
 let ja: Language = "japanese".parse().unwrap();
 let zh: Language = "zh".parse().unwrap();
 let ko: Language = "Korean".parse().unwrap();   // case-insensitive
+let lzh: Language = "lzh".parse().unwrap();     // Classical Chinese
 let err = "french".parse::<Language>();          // Err(...)
 ```
 
@@ -49,14 +54,14 @@ let err = "french".parse::<Language>();          // Err(...)
 
 各言語は独自の**文字タイプパターン**を定義しており、文字をタイプコードに分類します。これらのタイプコードはAdaBoost分類器の特徴量として使用されます。
 
-| Aspect | Japanese | Chinese | Korean | English | Thai |
-|--------|----------|---------|--------|---------|------|
-| 文字タイプ数 | 8 (M, H, I, K, P, A, N, O) | 9 (F, C, X, R, P, B, A, N, O) | 10 (E, SN, SF, J, G, H, P, A, N, O) | 7 (U, W, Q, P, A, N, O) | 9 (C, L, F, M, W, P, A, N, O) |
-| WC特徴量 | あり（4個追加） | あり（4個追加） | なし | なし | なし |
-| TW特徴量 | あり（4個追加） | なし | なし | あり（4個追加） | あり（4個追加） |
-| QW特徴量 | なし | なし | なし | なし | あり（3個追加） |
-| 特徴テンプレート数 | 46 | 42 | 38 | 42 | 45 |
-| マッチング方式 | `match`（文字範囲） | `match`（文字範囲） | `match`（文字範囲）+ コードポイント判定 | `match`（文字範囲） | `match`（文字範囲） |
+| Aspect | Japanese | Chinese | Korean | English | Thai | Classical Chinese |
+|--------|----------|---------|--------|---------|------|-------------------|
+| 文字タイプ数 | 8 (M, H, I, K, P, A, N, O) | 9 (F, C, X, R, P, B, A, N, O) | 10 (E, SN, SF, J, G, H, P, A, N, O) | 7 (U, W, Q, P, A, N, O) | 9 (C, L, F, M, W, P, A, N, O) | 中国語の 9 |
+| WC特徴量 | あり（4個追加） | あり（4個追加） | なし | なし | なし | なし |
+| TW特徴量 | あり（4個追加） | なし | なし | あり（4個追加） | あり（4個追加） | なし |
+| QW特徴量 | なし | なし | なし | なし | あり（3個追加） | なし |
+| 特徴テンプレート数 | 46 | 42 | 38 | 42 | 45 | 38 |
+| マッチング方式 | `match`（文字範囲） | `match`（文字範囲） | `match`（文字範囲）+ コードポイント判定 | `match`（文字範囲） | `match`（文字範囲） | 中国語の関数 |
 
 ### 韓国語・英語・タイ語にWC特徴量がない理由
 
@@ -93,3 +98,12 @@ Word F1 が 1 標準誤差を超えて上がったのは日本語（96.56% か�
 98.59% から 98.60% にとどまり、分割の命令数が 14% 増え、ファイルの大きさが
 2 倍になるため、英語は `QW` を使いません。[タイ語](thai.md#文字-4-gram)を
 参照してください。
+
+### 古典中国語がベーステンプレートだけを使う理由
+
+古典中国語（issue #334）は、中国語と文字タイプを共有しますが、テンプレートは
+共有しません。古典中国語の設定は dev split ではなく学習から除いた作品で
+選びました。Kyoto の dev split の大半は train split にもある作品だからです。
+そこでは `WC`、`TW`、`QW` のどれも、またタグ特徴量も、tag-free の
+ベーステンプレートの Word F1（95.21%）を 1 標準誤差を超えて上げませんでした。
+[古典中国語](classical-chinese.md#特徴量テンプレート)を参照してください。

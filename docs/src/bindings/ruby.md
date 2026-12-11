@@ -33,7 +33,7 @@ seg.segment("これはテストです。")
 # => ["これ", "は", "テスト", "です", "。"]
 ```
 
-The language accepts a Symbol or a String, and the ISO 639-1 code works too (`:ja`, `"japanese"`).
+The language accepts a Symbol or a String, and the language code works too (`:ja`, `"japanese"`): the ISO 639-1 code, or the ISO 639-3 code `:lzh` for Classical Chinese.
 
 For space-delimited languages the whitespace is returned as its own token, so the tokens always reconstruct the input:
 

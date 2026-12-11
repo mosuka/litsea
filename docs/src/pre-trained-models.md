@@ -4,7 +4,7 @@ Litsea ships with several pre-trained models in the `models/` directory.
 
 ## Downloading a model
 
-The models live in the [`models/`](https://github.com/mosuka/litsea/tree/main/models) directory of the repository, and each release attaches the ten language models as individual assets:
+The models live in the [`models/`](https://github.com/mosuka/litsea/tree/main/models) directory of the repository, and each release attaches the twelve language models as individual assets:
 
 ```text
 https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model
@@ -12,7 +12,7 @@ https://github.com/mosuka/litsea/releases/download/<tag>/japanese_pos.model
 ...
 ```
 
-Those URLs are stable per release, and small enough to fetch only what you need (86 KB to 12 MB each, rather than 38 MB for all ten). Two consequences:
+Those URLs are stable per release, and small enough to fetch only what you need (86 KB to 12 MB each, rather than 45 MB for all twelve). Two consequences:
 
 - The CLI takes one directly (it is always built with the `remote_model` feature), and so does the library with `remote_model` enabled: `litsea segment -l japanese https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model`.
 - The [WebAssembly binding](bindings/wasm.md), which has no `fromUri`, can `fetch` one in the page and pass the bytes to `Segmenter.fromBytes`.
@@ -29,7 +29,7 @@ decisions. Note that the `train` command prints *in-sample* metrics
 held-out figures.
 
 **Algorithm note**: `japanese.model`, `chinese.model`, `korean.model`,
-`english.model` and `thai.model` are trained as a 2-class (boundary/non-boundary) Averaged Perceptron and
+`english.model`, `thai.model` and `classical_chinese.model` are trained as a 2-class (boundary/non-boundary) Averaged Perceptron and
 then collapsed to scalar per-feature weights (issue #165) -- the file is
 still the plain AdaBoost text format the engine has always loaded, and
 `Segmenter::with_learner` / `AdaBoost::load_model_from_path` work
@@ -159,14 +159,37 @@ the tag-dependent templates: tag-free, it lost 0.86 points on the dev
 split (measured before `TW`, issue #332). The `TW` character trigrams
 raised its held-out Word F1 from 83.54% to 88.40% (issue #336), and the
 `QW` character 4-grams to 89.05% (issue #343); it is still the lowest of
-the five languages. See
+the six languages. See
 [Thai](language-support/thai.md) for the character
 types, the dev-split choices, the UD Thai-PUD figures and a comparison
 with `Intl.Segmenter`.
 
+### classical_chinese.model
+
+| Property | Value |
+|----------|-------|
+| Language | Classical Chinese (文言) |
+| Training Corpus | UD Classical_Chinese-Kyoto, as sentences followed by paragraphs |
+| Epochs | 20 |
+| Feature Templates | tag-free (pointwise), base templates only: no WC, `TW` or `QW` (22 of the 38 templates) |
+| Pruned To | top 40,000 features by \|weight\| |
+| Word F1 (held-out) | 98.31% per sentence, 98.16% per paragraph (test); 95.21% on works held out of training |
+| Boundary F1 (held-out) | 99.28% / 99.37% (test) |
+| File Size | ~1.2 MB |
+
+Kyoto's dev and test splits are cut from the same works as its train
+split, so the settings were chosen by leave-one-document-out over the 8
+works of the train split instead of on the dev split (issue #334): each
+work is held out of training in turn and scored per paragraph. The mean
+over the 8 works is 95.21% Word F1, and the works range from 81.69%
+(金剛般若波羅蜜經) to 99.15% (禮記); read the test score as one for works
+the model has seen. See
+[Classical Chinese](language-support/classical-chinese.md) for the
+character types, the template comparison and the scores per work.
+
 ## Training Procedure
 
-`japanese.model`, `chinese.model`, `korean.model`, `english.model` and `thai.model` are retrained with the
+`japanese.model`, `chinese.model`, `korean.model`, `english.model`, `thai.model` and `classical_chinese.model` are retrained with the
 binary-perceptron-collapse procedure (#165), which needs no engine changes
 but does need a few extra steps beyond plain `litsea train` (see [Training
 Models](training-guide/training-models.md) for the plain AdaBoost
@@ -175,8 +198,8 @@ procedure):
 ```sh
 # 1. Extract plain boundary features (the same step as before). Add
 #    --tag-free to drop the 16 tag-dependent templates and train a
-#    pointwise model (used for korean.model and english.model; see the
-#    next section).
+#    pointwise model (used for korean.model, english.model and
+#    classical_chinese.model; see the next section).
 litsea extract -l <language> [--format tsv for Korean, English and Thai] [--tag-free] <corpus> <features.txt>
 
 # 2. Remap boundary labels 1/-1 -> B/O. This is required for correctness. not
@@ -242,6 +265,27 @@ With `thai_corpus.tsv`, the procedure above (`--format tsv`, no
 --stage2-features full -l thai` on `thai_corpus_pos.tsv` followed by
 `litsea train --pos --num-epochs 20`.
 
+The Classical Chinese corpus is the UD Classical_Chinese-Kyoto train split
+of release r2.18, as its sentences followed by its paragraphs (`-j`,
+issue #334):
+
+```sh
+kyoto=$(bash scripts/download_udtreebank.sh -l lzh -o /tmp)
+bash scripts/corpus_udtreebank.sh "$kyoto" /tmp/kyoto.txt
+bash scripts/corpus_udtreebank.sh -j "$kyoto" /tmp/kyoto_par.txt
+cat /tmp/kyoto.txt /tmp/kyoto_par.txt > classical_chinese_corpus.txt
+bash scripts/corpus_udtreebank.sh -p "$kyoto" /tmp/kyoto_pos.txt
+bash scripts/corpus_udtreebank.sh -p -j "$kyoto" /tmp/kyoto_par_pos.txt
+cat /tmp/kyoto_pos.txt /tmp/kyoto_par_pos.txt > classical_chinese_corpus_pos.txt
+```
+
+With `classical_chinese_corpus.txt`, the procedure above with
+`--tag-free` at 20 epochs, pruned to 40,000 features, reproduces
+`classical_chinese.model` byte for byte; `classical_chinese_pos.model` is
+`litsea extract --pos --stage2-features balanced -l classical_chinese` on
+`classical_chinese_corpus_pos.txt` followed by `litsea train --pos
+--num-epochs 7`.
+
 ## Tag-Free (Pointwise) Models
 
 16 of the boundary feature templates (`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`) read
@@ -264,6 +308,7 @@ below the table; issue #183):
 | Japanese | **96.70%** | 96.33% | ~+45-50% measured end-to-end |
 | Chinese† | **90.69%** | 90.18% | ~+12% measured end-to-end |
 | Thai‡ | **82.76%** | 81.90% | ~+22% measured end-to-end |
+| Classical Chinese§ | 95.21% | **95.21%** | faster (sequential pass skipped) |
 
 † Measured on the previous `chinese.model`, trained on UD Chinese-GSD
 alone. The row was not measured again when the model was retrained on GSD
@@ -280,13 +325,20 @@ comparable to this dev-split pair.
 `litsea segment` on the TUD train text, pinned to one core (34.6M against
 42.2M characters per second).
 
-Every row was measured with the templates of its time, before the `TW`
-character trigrams (issue #336); the comparison has not been repeated
-with them.
+§ The mean over the 8 works of the UD Classical_Chinese-Kyoto train
+split, each held out of training in turn, for the best setting of each
+side (issue #334). The difference is -0.00 points, with a standard error
+of 0.02.
+
+Every row but Classical Chinese's was measured with the templates of its
+time, before the `TW` character trigrams (issue #336); the comparison has
+not been repeated with them.
 
 With the inter-eojeol space signal available, Korean's tag features
 contribute nothing, so `korean.model` ships tag-free (and ~22% smaller).
 English is close behind for the same reason (dominant whitespace signal).
+For Classical Chinese, whose words are nearly all one character, they
+made no difference either, so `classical_chinese.model` ships tag-free.
 For Japanese, Chinese and Thai they still buy 0.37-0.86pt of Word F1, so the
 bundled models keep them -- quality stays the default. If your workload
 prefers speed, retrain with the same procedure above plus `--tag-free` on
@@ -310,10 +362,10 @@ through a candidate-tag lexicon plus a word-level tagger, instead of
 scoring every UPOS class at every character position.
 
 Held-out rows are word / tagged-word F1 measured with `litsea evaluate
---pos` on the UD GSD/GSDSimp/EWT/TUD test splits (see
-[Evaluating Models](training-guide/evaluating-models.md)). Japanese and
-Chinese are written without spaces, so their corpus and their real input
-are the same thing. Korean and English are space-delimited, and Thai text
+--pos` on the UD GSD/GSDSimp/EWT/TUD/Kyoto test splits (see
+[Evaluating Models](training-guide/evaluating-models.md)). Japanese,
+Chinese and Classical Chinese are written without spaces, so their corpus
+and their real input are the same thing. Korean and English are space-delimited, and Thai text
 has spaces between phrases; all three are trained
 and evaluated on the **space-preserving** corpus (`--format tsv`, issues #198 and #332), so their numbers below are likewise real-world numbers. "Stage-2 feature set" is the word-level
 template selection (`fast`, `balanced`, or `full`; see [Extracting
@@ -331,8 +383,10 @@ improving well past 10 epochs and plateaus around 50 -- the bundled
 two-stage models below use 50 epochs, chosen from that sweep, except
 `korean_pos.model`: when it was retrained on the space-preserving corpus
 (issue #198), a dev-split sweep on the new corpus settled on 20 (see the
-Korean protocol note below), and `thai_pos.model`, which uses 20 from a
-dev-split sweep over 10 to 100 epochs (issue #332). When retraining, a one-shot low-epoch run
+Korean protocol note below), `thai_pos.model`, which uses 20 from a
+dev-split sweep over 10 to 100 epochs (issue #332), and
+`classical_chinese_pos.model`, which uses 7 from a sweep over 3 to 50
+epochs on works held out of training (issue #334). When retraining, a one-shot low-epoch run
 will understate the quality the architecture can reach (see the
 [methodology
 note](algorithm/two-stage-tagging.md#a-methodology-note-use-enough-training-epochs)).
@@ -447,6 +501,27 @@ what `segment --pos` actually computes.
 correctly segmented words also get the right tag, so segmentation, not
 tagging, is what holds the tagged score down (see [Thai](language-support/thai.md#character-trigrams)).
 
+### classical_chinese_pos.model
+
+| Property | Value |
+|----------|-------|
+| Language | Classical Chinese (文言) |
+| Training Corpus | UD Classical_Chinese-Kyoto (74,609 sentences, then the same text as 4,020 paragraphs) |
+| Epochs | 7 |
+| Stage-2 Feature Set | `balanced` |
+| Word F1 (held-out) | 98.04% per sentence, 98.02% per paragraph (test); 95.10% on works held out of training |
+| Tagged Word F1 (held-out) | 87.83% / 86.58% (test); 80.71% on works held out of training |
+| Throughput | not measured; on the same text, 1.11 times the tagging instructions of `chinese_pos.model` and 0.48 times its load instructions (see [Two-Stage Tagging](algorithm/two-stage-tagging.md#measured-quality-and-throughput)) |
+| File Size | ~5.8 MB |
+
+The epochs and the feature set were chosen on works held out of training,
+as for `classical_chinese.model`: tagging on unseen works got worse with
+more epochs in every feature set, while the dev split, which mostly holds
+works the train split also has, kept improving up to 20 or 30 epochs.
+Kyoto's text has no punctuation, so the model tags most punctuation
+marks as if they were words, often `VERB` (see
+[Classical Chinese](language-support/classical-chinese.md#punctuation)).
+
 #### Usage
 
 ```sh
@@ -466,9 +541,11 @@ Output:
 - For **Korean**, use `korean.model`
 - For **English**, use `english.model`
 - For **Thai**, use `thai.model`
+- For **Classical Chinese**, use `classical_chinese.model`
 - For **POS tagging**, use the **two-stage** models
   (`japanese_pos.model`, `chinese_pos.model`,
-  `korean_pos.model`, `english_pos.model`, `thai_pos.model`) with `segment --pos` /
+  `korean_pos.model`, `english_pos.model`, `thai_pos.model`,
+  `classical_chinese_pos.model`) with `segment --pos` /
   `evaluate --pos` (see [Two-Stage Tagging](algorithm/two-stage-tagging.md)
   for the architecture and measured figures; for English specifically,
   read the protocol note above before relying on `english_pos.model`'s
@@ -485,13 +562,15 @@ The `resources/` directory also contains sample data used for benchmarking:
 - **rulin_waishi.txt** -- 儒林外史 (Wu Jingzi), ~985 KB, zh.wikisource.
 - **pride_and_prejudice.txt** -- Pride and Prejudice (Jane Austen), ~688 KB, Project Gutenberg eBook #1342 (header, footer, and illustration captions stripped; one paragraph per line).
 - **phraratchaphongsawadan.txt** -- พระราชพงศาวดาร ฉบับพระราชหัตถเลขา (the Royal Autograph Chronicle), part 1 as printed in 1912 by the History Club of Siam (โบราณคดีสโมสร), ~979 KB, th.wikisource (the chronicle chapters only; editorial footnotes, chapter headings and page headers stripped; one paragraph per line).
+- **shiji.txt** -- 史記 (Sima Qian), ~991 KB, zh.wikisource (維基文庫點校本): 85 chapters from 卷002 to 卷108, leaving out the tables and the treatises (卷013 to 卷030) and the chapters that interleave commentary or mark text in colors (卷001, 卷006, 卷038, 卷040, 卷092); punctuation removed, as Kyoto's text has none; one paragraph per line.
 
 The `wagahaiwa_nekodearu.txt`, `mujeong.txt`, `rulin_waishi.txt`,
-`pride_and_prejudice.txt` and `phraratchaphongsawadan.txt` corpora feed the
-`external_corpus` benchmark group (see [Benchmarking](advanced/benchmarking.md)).
+`pride_and_prejudice.txt`, `phraratchaphongsawadan.txt` and `shiji.txt`
+corpora feed the `external_corpus` benchmark group (see [Benchmarking](advanced/benchmarking.md)).
 The external
 [tokenizer-speed-bench](https://github.com/mosuka/tokenizer-speed-bench)
 harness downloads the first four of them from this repository, so its
-corpora are byte-identical; it has no Thai corpus. All are public domain
-(the scan the Thai text was transcribed from is marked public domain in
-Thailand on Wikimedia Commons, and was published in 1912).
+corpora are byte-identical; it has no Thai or Classical Chinese corpus.
+All are public domain (the scan the Thai text was transcribed from is
+marked public domain in Thailand on Wikimedia Commons, and was published
+in 1912; the 史記 work page on zh.wikisource is marked `{{PD-old}}`).

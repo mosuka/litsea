@@ -27,6 +27,7 @@
   - [韓国語](language-support/korean.md)
   - [英語](language-support/english.md)
   - [タイ語](language-support/thai.md)
+  - [古典中国語（漢文）](language-support/classical-chinese.md)
   - [新しい言語の追加](language-support/adding-a-new-language.md)
 
 # litsea (ライブラリ)

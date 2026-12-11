@@ -1,6 +1,6 @@
 # 新しい言語の追加
 
-Litseaの多言語フレームワークは、容易に拡張できるよう設計されています。本ガイドでは、新しい言語のサポートを追加する方法を説明します。コード例はタイ語の追加（issue #332）を示し、本文では英語の追加（issue #194）も参照します。
+Litseaの多言語フレームワークは、容易に拡張できるよう設計されています。本ガイドでは、新しい言語のサポートを追加する方法を説明します。コード例はタイ語の追加（issue #332）を示し、本文では英語の追加（issue #194）と古典中国語の追加（issue #334）も参照します。
 
 ## 手順の概要
 
@@ -96,7 +96,8 @@ fn thai_char_type_id(c: char) -> u8 {
 - 単純な範囲だけでは足りない場合は**アーム本体内の追加ロジック**を使用する（韓国語が받침の有無で音節を分割するためにコードポイント判定を使用しているように）
 - 共通の「P」/「A」/「N」クラスには、共有ヘルパー `punct_latin_digit()` を再利用する
 - **コード集合は prefix-free に保つ** -- どのコードも他のコードのプレフィックスであってはならない（韓国語の `SN`/`SF` が成立するのは `S` 単独がコードでないためであり、そのため裸の `"S"` は韓国語に限らず**すべての**言語についてユニットテストで拒否されます）。モデルローダは packed 特徴キーへのコンパイル時に連結された種別コードを左から右へデコードするため、prefix-free 性がデコードの一意性を保証します
-- **種別テーブルは最低 7 個のコードが必要です。** 共有テストコンテキスト（`packed_model.rs` の `ctx_for`）が `codes.len() >= 7` をアサートしており、英語の 7 コードのテーブルが現状の最小値です。上限は固定されていませんが、密な特徴量テーブル（`BC`/`UC`/`TC`/`BQ`/`TQ`）はおおよそ `type_count^2` から `type_count^3` に比例して大きくなるため、テーブルを大きくしすぎると分類の粒度と引き換えにモデルサイズとロード時間が増加します
+- **種別テーブルは最低 7 個のコードが必要です。** 共有テストコンテキスト（`packed_model.rs` の `ctx_for`）が `codes.len() >= 7` をアサートしており、英語の 7 コードのテーブルが現状の最小値です。**上限は 16 個です**: 二段構成モデルの stage-2 の単語特徴量は、各 type id を 4 ビットに詰めます（`word_features.rs` の `ts_payload`）。この上限の内側でも、密な特徴量テーブル（`BC`/`UC`/`TC`/`BQ`/`TQ`）はおおよそ `type_count^2` から `type_count^3` に比例して大きくなるため、テーブルを大きくすると分類の粒度と引き換えにモデルサイズとロード時間が増加します
+- **ほかの言語の分類を再利用してもよい。** 古典中国語（issue #334）は `chinese_char_type_id` と中国語の `type_codes()` をそのまま使い、テンプレートとモデルは独自のものを持ちます。それでも `bmp_type_table()` には専用のスロットが必要です。代案はほかの判断と同じく計測で比べてください: 古典中国語では、古典語の機能語の一覧を `F` にしても差はありませんでした
 
 ## 手順4: 種別コードテーブルと分類関数を登録
 
@@ -149,7 +150,7 @@ pub(crate) const fn templates_for(language: Language) -> TemplateSet {
 
 Litseaは2種類のコーパスプロトコルをサポートしており、どちらを選ぶかは対象言語がスペース区切りで表記されるかどうかで決まります:
 
-- **スペース区切り**（デフォルト）: 単語を1個のスペースでつなぎ、1行1文とする形式。スペースなしで表記される言語（日本語、中国語）や、スペースが境界シグナルを持たない場合に使用します。
+- **スペース区切り**（デフォルト）: 単語を1個のスペースでつなぎ、1行1文とする形式。スペースなしで表記される言語（日本語、中国語、古典中国語）や、スペースが境界シグナルを持たない場合に使用します。
 - **空白保持 TSV**（`--format tsv`、issue #152）: トークンをタブで区切り、トークン自体がリテラルなスペース `" "` になり得る形式で、元の空白がそのまま学習用の一級特徴量として残ります。スペース自体が最も強い境界シグナルとなる言語（韓国語、英語）と、一部の境界にスペースがあるテキストの言語（タイ語）に使用します。
 
 対象言語が単語間にスペースを入れて表記される場合（英語のように。韓国語の語節間の慣習とは異なりますが、根底にある理由は同じです）は、空白保持プロトコルを使用します:
@@ -170,7 +171,14 @@ litsea extract -l english --format tsv --tag-free corpus.tsv features.txt
 選ぶ前に、ツリーバンクの語境界のうちスペースのあるもの（`SpaceAfter=No` が
 ないもの）を数えてください。
 
-`scripts/download_udtreebank.sh` が扱えるのは、スクリプトに列挙されたツリーバンク（`-l` の `ja`・`ko`・`zh`・`zh-hans`・`en`・`th`）だけで、それ以外のコードは拒否します。新しい言語では、そのツリーバンクの `ud_repo` と `ud_prefix` を設定する `case` アームを追加し、スクリプトの使い方とエラーのメッセージを更新するか、UD ツリーバンクを自分で clone して CoNLL-U ファイルを直接使ってください。スクリプトは、列挙したどのツリーバンクでもリリース r2.18 を clone します。新しいツリーバンクに `r2.18` のタグがない場合（後のリリースで UD に加わった場合など）は、そのツリーバンクにあるリリースのタグを `-r` で指定してください。スクリプトが出力するのは train split のパス（`<ud_prefix>-train.conllu`）です。手順9で使う test split は、同じディレクトリにある `<ud_prefix>-test.conllu` です。
+ツリーバンクの文の長さも、実際の入力と比べてください。UD
+Classical_Chinese-Kyoto はテキストを平均 5.21 文字の文に分けていますが、
+古典中国語のテキストは段落の形で現れます。文だけで学習したモデルは、dev の
+段落では dev の文よりタグ付き単語 F1 が 3.67 ポイント低くなりました。`corpus_udtreebank.sh -j` は1行1段落で出力します
+（[コーパスの準備](../training-guide/preparing-corpus.md#1行1段落)を参照）。
+古典中国語のモデルは、文の後に段落をつないだコーパスで学習しています。
+
+`scripts/download_udtreebank.sh` が扱えるのは、スクリプトに列挙されたツリーバンク（`-l` の `ja`・`ko`・`zh`・`zh-hans`・`en`・`th`・`lzh`）だけで、それ以外のコードは拒否します。新しい言語では、そのツリーバンクの `ud_repo` と `ud_prefix` を設定する `case` アームを追加し、スクリプトの使い方とエラーのメッセージを更新するか、UD ツリーバンクを自分で clone して CoNLL-U ファイルを直接使ってください。スクリプトは、列挙したどのツリーバンクでもリリース r2.18 を clone します。新しいツリーバンクに `r2.18` のタグがない場合（後のリリースで UD に加わった場合など）は、そのツリーバンクにあるリリースのタグを `-r` で指定してください。スクリプトが出力するのは train split のパス（`<ud_prefix>-train.conllu`）です。手順9で使う test split は、同じディレクトリにある `<ud_prefix>-test.conllu` です。
 
 **元のツリーバンクに複数語トークン（短縮形、接語）が含まれる場合は、コーパスを信頼する前に `corpus_udtreebank.sh -s` がそれらを正しく扱えているか確認してください。** UD CoNLL-U では、英語の `don't` のような短縮形を、間にスペースを持たない2つの単語行（`do`、`n't`）をカバーする*範囲*行（例: `3-4  don't`）として表現します。`corpus_udtreebank.sh -s` は範囲行を特別扱いします: それ自体としてはトークンを出力せず、範囲を構成する単語間へのスペース挿入を抑制し、範囲自身の `SpaceAfter` アノテーションは最後の構成単語の後にのみ適用します。新しいツリーバンクについて確認すべき不変条件は次のとおりです: **範囲を構成する単語形を連結すると、範囲自身の表層形が再現されなければならない。** これは UD English-EWT のすべての複数語トークンで成立していました（学習前にコーパス全体を比較するスクリプトで検証済み）。対象のツリーバンクで成立しない場合、安全なフォールバックは、構成単語を展開する代わりに範囲自身の表層形を単一トークンとして出力することです。もう1つの独立したチェックとして、各文の TSV トークン（スペーストークンを含む）を連結して文を再構成し、その結果を CoNLL-U ファイルのその文に対応する `# text =` メタデータ行と diff してください -- これにより、構成単語の連結チェックだけでは見逃すスペースのバグを検出できます。`corpus_udtreebank.sh` 自体を変更した場合は、既存の空白保持ゴールドファイル（例: `resources/eval/korean_gsd_test.tsv`）も再生成し、コミット済みのバージョンと diff してください -- 変更が加法的であれば、バイト単位で同一になるはずです。
 
@@ -188,6 +196,15 @@ scripts/prune_adaboost_model.py collapsed.model models/english.model 10000
 
 エポック数や tag-free/WC/TW/QW の判断を推測で決めないでください -- held-out の**dev** split（最後に一度だけ触れるべき test split には触れない）でいくつかのエポック数のスイープを行い、それぞれの最良エポック数で tag-free とタグありの比較、および（手順5に従って）WC ありとなし、TW ありとなし、QW ありとなしの比較を行ってください。例えば `TW` 導入前の英語のスイープでは、品質は20エポックでピークに達し、それ以降はわずかに悪化することがわかりました。`TW` を加えた後（issue #336）は、選ばれた設定が 100 エポック・10,000 特徴量への剪定に移りました -- 一発だけの低エポック実行ではモデルの実際の品質を過小評価してしまい、一発だけの高エポック実行では、すでに通り過ぎた収束点ではなく過学習が天井であるかのように見えてしまいます。
 
+まず、dev split が同梱モデルの実際の入力を測れているかを確かめてください。
+UD Classical_Chinese-Kyoto は 3 つの split を同じ作品から切り出しているため、
+dev split の大半はモデルの学習に使った作品で、dev split で選ぶとそれらの
+作品を覚え込む設定が有利になりました。そのため古典中国語の設定は、train split
+の作品に対する leave-one-document-out（1 作品を除いて学習し、その作品を採点し、
+作品の間で平均する）で選びました。[古典中国語](classical-chinese.md#設定の選び方)を参照してください。
+選ぶ前に、ツリーバンクの split が共有する文書の数を（`sent_id` のプレフィックスか
+`# newdoc` コメントで）数えてください。
+
 ## 手順8: 任意で二段構成 POS モデルを学習
 
 言語に UPOS タグ付きデータが利用可能な場合は、追加で[二段構成](../algorithm/two-stage-tagging.md)モデルを学習できます。英語はスペース区切りの言語なので、空白保持コーパスを使います（下記を参照）:
@@ -198,13 +215,13 @@ litsea extract --pos --format tsv -l english --stage2-features full pos_corpus.t
 litsea train --pos --num-epochs 50 pos_features models/english_pos.model
 ```
 
-上記のエポックスイープと同様に、dev split で `--stage2-features`（`fast`/`balanced`/`full`）をスイープしてください。同梱の 5 つの品詞モデルは、`fast`（日本語）、`balanced`（中国語）、`full`（韓国語・英語・タイ語）を選んでいます（[stage-2 特徴量セットの選び方](../algorithm/two-stage-tagging.md#stage-2-特徴量セットの選び方)を参照）。
+上記のエポックスイープと同様に、dev split で `--stage2-features`（`fast`/`balanced`/`full`）をスイープしてください。同梱の 6 つの品詞モデルは、`fast`（日本語）、`balanced`（中国語・古典中国語）、`full`（韓国語・英語・タイ語）を選んでいます（[stage-2 特徴量セットの選び方](../algorithm/two-stage-tagging.md#stage-2-特徴量セットの選び方)を参照）。
 
 **スペース区切りの言語では、二段構成モデルも空白保持コーパスで学習してください**（issue #198）。上のコマンドのとおり、コーパスは `corpus_udtreebank.sh -p -s` で生成し、`--pos --format tsv` で抽出します。
 
 これは見た目以上に大きな影響があります。空白なしで連結したコーパスで学習すると、単語 F1 は韓国語で約 5.9 ポイント、英語で約 20.8 ポイント低下します。学習と推論の不一致が同時に 2 つ生じるためです: stage-1 はほとんどの語境界を示すスペースを一度も目にせず、stage-2 のコンテキスト特徴量（`L*`/`R*`/`cl*`/`cr*`）は学習時と推論時とで異なる隣接要素を見ることになります。空白トークンには stage-2 の学習行が与えられません（スペース付きコーパスでは行の約 43% を占め、退化した 1 クラスの学習になってしまうため）が、語彙表エントリは与えられます。これにより候補が1つだけになり、packed モデルの固定タグのパスを通じて決定的にタグ付けされます -- トークンの約 43% で分類器をスキップできるため、スループット面でも有利です。
 
-スペースを使わずに表記される言語（日本語、中国語）では、素の `-p` コーパスを使い、`--format tsv` を付けないでください: 保持すべき空白がなく、スペース区切りの形式がすでに実際の入力と一致しています。
+スペースを使わずに表記される言語（日本語、中国語、古典中国語）では、素の `-p` コーパスを使い、`--format tsv` を付けないでください: 保持すべき空白がなく、スペース区切りの形式がすでに実際の入力と一致しています。
 
 ## 手順9: held-out 評価用ゴールドファイルを追加
 
@@ -238,13 +255,14 @@ litsea evaluate -l english --pos --format tsv models/english_pos.model resources
 
 **バインディング**（各バインディングがサポート言語の一覧を持っています）:
 
-- `litsea-binding-core/src/language.rs`: `SUPPORTED_LANGUAGES` に言語を追加し（配列サイズを増やす。各バインディングの `supported_languages()` / `Language.all()` はこれを使う）、`test_supported_languages_round_trip` の期待する名前の一覧にも追加する
+- `litsea-binding-core/src/language.rs`: `SUPPORTED_LANGUAGES` に言語を追加し（配列サイズを増やす。各バインディングの `supported_languages()` / `Language.all()` はこれを使う）、`test_supported_languages_round_trip` の期待する名前の一覧と、`test_parse_language_accepts_names_and_codes` にも言語の名前とコードを追加する
 - `litsea-python/src/language.rs`: `PyLanguage` の新しいメンバー（例: `#[pyo3(name = "THAI")] Thai`。型のドキュメントコメントにも名前を書く）と、2 つの `From` 実装それぞれのアーム。`From<Language> for PyLanguage` には未知の言語を日本語に対応付けるワイルドカードアームがあるため、メンバーがなくてもコンパイルは通り、`test_every_supported_language_has_a_member` だけがそれを検出する
 - `litsea-python/python/litsea/_litsea.pyi`: 対応する `ClassVar`（例: `THAI: ClassVar[Language]`）
 - `litsea-nodejs/src/lib.rs`・`litsea-ruby/src/lib.rs`・`litsea-php/src/lib.rs`・`litsea-wasm/src/lib.rs` の `test_supported_languages` と、バインディングのテストスイート（`litsea-python/tests/test_segmenter.py` の `test_language_enum`、`litsea-nodejs/tests/test-segmenter.mjs` の `supportedLanguages()` のテスト、`litsea-ruby/test/test_segmenter.rb` の `test_module_functions`、`litsea-wasm/tests/web.rs` の `module_functions`）にあるハードコードされた言語の一覧
 
 **モデルに依存するテスト（先に学習済みモデルが必要）:**
 
+- モデルファイルの名前は `<name>.model` と `<name>_pos.model` にする（`<name>` は言語の `Display` の名前）。`litsea/src/segmenter.rs` の `test_bundled_models_parse_in_their_template_sets` と `test_bundled_models_declare_the_version_their_features_need` は、`models/` のすべての `*.model` を、ファイル名からパースした言語で検査する。そのため新しい言語のモデルのためにそこへケースを足す必要はなく、`FromStr` が受け付けないファイル名ではこれらのテストが失敗する
 - `litsea/tests/golden.rs`: 新しい `golden_segment_<language>`（POS モデルも学習した場合は `golden_segment_with_pos_<language>_two_stage` も）。**理想化した出力ではなく、モデルの実際の出力を固定してください** -- まず実際の出力を `println!` で出力するテストを書き、その出力をアサーションにコピーしてから、デバッグ出力を削除します。直後に**サボタージュ検証**を行ってください: 期待値の1つを一時的に間違った値に変更し、テストが RED になることを確認してから、正しい値に戻します。作成時に一度も失敗しなかった golden テストは、何かを守っていることを証明していません
 - `litsea/src/segmenter.rs`: packed スコアラーと文字列キーの参照実装を比較する差分テスト（`test_segment_differential_<language>_model`）、`test_segment_into_tiles_and_matches_segment` のケース、POS モデルがある場合は `test_segment_with_pos_into_ranges_are_segment_into` のケース
 - `litsea/src/packed_two_stage.rs`: POS モデルがある場合は `test_tag_differential_bundled_models` のケース
@@ -273,4 +291,6 @@ mdbook build docs/ja
 - `language-support/overview.md` と `algorithm/character-type-classification.md` -- どちらも言語ごとのテーブル/セクションを拡張する必要があります
 - `pre-trained-models.md` -- 同梱モデルごとのモデルカードに加え、該当する場合は「タグなし（pointwise）モデル」と「二段構成の品詞推定モデル」の比較表
 - ルートの `README.md`、バインディングの README（`litsea-*/README.md`）、言語名を含むパッケージのメタデータ（`litsea-nodejs/package.json` の keywords、`litsea-ruby/litsea.gemspec` の description）、`litsea/src/lib.rs` のクレートレベルドキュメント
+- `license.md` -- `resources/eval/` のゴールドファイルの出典であるツリーバンクの一覧
+- `CHANGELOG.md` -- 未リリースのバージョンの項目
 - スイープが完了したとみなす前に `grep -rln "<既存の言語名>" docs/src docs/ja/src` を実行し、見つかった全ファイルを確認してください -- 言語を列挙しているドキュメントは見落としやすいです（本プロジェクト自身の経験: issue #165 はこの確認を一度スキップしてしまい、14 箇所の古い記述が後続の PR でのクリーンアップ待ちになりました）

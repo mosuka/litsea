@@ -25,7 +25,7 @@ seg.segment('これはテストです。')
 // [ 'これ', 'は', 'テスト', 'です', '。' ]
 ```
 
-The language name and its ISO 639-1 code are interchangeable (`'ja'`, `'japanese'`).
+The language name and its code are interchangeable (`'ja'`, `'japanese'`): the ISO 639-1 code, or the ISO 639-3 code `'lzh'` for Classical Chinese.
 
 For space-delimited languages the whitespace is returned as its own token, so the tokens always reconstruct the input:
 

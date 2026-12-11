@@ -53,7 +53,7 @@ dev split でのスイープにより 20 エポックを選んでいます
 
 ## 実測の品質とスループット
 
-held-out の数値は UD GSD/GSDSimp/EWT/TUD test split に対する `litsea evaluate --pos`
+held-out の数値は UD GSD/GSDSimp/EWT/TUD/Kyoto test split に対する `litsea evaluate --pos`
 （[事前学習済みモデル](../pre-trained-models.md)を参照）です。スループットは
 本プロジェクトの開発機（AMD Ryzen AI Max+ 395、1 コアに固定。issue #318 で
 測り直し、中国語は issue #331 で、日本語・英語・タイ語は issue #336 で測り直し）での `cargo bench -- external_corpus` で、
@@ -68,6 +68,7 @@ held-out の数値は UD GSD/GSDSimp/EWT/TUD test split に対する `litsea eva
 | 韓国語 | 99.88% | 93.95% | 11.27M chars/s |
 | 英語 | 98.59% | 90.82% | 13.89M chars/s‡ |
 | タイ語 | 89.09% | 77.79% | 12.12M chars/s§ |
+| 古典中国語¶ | 98.04% | 87.83% | 未計測 |
 
 \* issue #331 で、1 分間の load average が 2.8〜6.6 のときに、以前の
 `chinese_pos.model`（UD Chinese-GSD だけで学習）と交互に測った値です。以前のモデルは
@@ -88,6 +89,18 @@ trigram なしで学習したモデルと bench ごとに交互に流して測�
 4 回の実行の中央値です。同じ実行で、`QW` なしのモデルは 13.46M chars/s で、
 学習し直したモデルのスループットはその 0.90 倍でした。1 組の実行ごとの比は
 0.81〜0.93 倍でした。
+
+¶ UD Classical_Chinese-Kyoto の test split で文ごとに測った値です。この
+test split は train split と作品を共有しています。学習から除いた作品では、
+平均で Word F1 95.10%、Tagged F1 80.71% です
+（[古典中国語](../language-support/classical-chinese.md#設定の選び方)を参照）。
+スループットは計測していません: issue #334 の間は開発機の負荷が高く
+（1 分間の load average が 25〜33）、同じ実行で `chinese-two-stage` は
+2.84M chars/s と、上の値の 3 分の 1 でした。代わりにユーザー空間の命令数で
+数えると（`perf stat -e instructions:u`、Kyoto の dev の段落 333,200 文字に
+対する `litsea segment --pos`）、このモデルはテキストのタグ付けに 584.0M 命令、
+読み込みに 814.0M 命令を要し、同じテキストで `chinese_pos.model` は 525.8M と
+1,679.7M でした。
 
 留意すべき 2 つの観察:
 
@@ -143,8 +156,9 @@ trigram で学習し直してからは（issue #336）、どちらも 98.59% で
 `X` としてタグ付けされます -- 決定的であり、従来のモデルがフォールバック
 していた全クラス argmax の推測よりも安価です。
 
-日本語・中国語はこの一連の変更の影響を受けません。これらの言語のテキスト
-には空白がなく、空白区切りコーパスは既に実際の入力と一致していたためです。
+日本語・中国語・古典中国語はこの一連の変更の影響を受けません。これらの
+言語のテキストには空白がなく、空白区切りコーパスは既に実際の入力と一致して
+いたためです。
 後から追加したタイ語（issue #332）は、ほとんどの語の間に空白を入れずに
 書きますが、句と句の間には空白があり、最初から空白保持コーパスで学習して
 います: UD Thai-TUD の dev split では、空白区切りコーパスで学習した分割
@@ -193,6 +207,11 @@ UD Chinese-GSD と Chinese-GSDSimp の dev split で測った数値です。issu
 上回り（dev split の標準誤差の約 2 倍）、スループットは `balanced` の
 0.72 倍です（1 コアに固定した `litsea segment --pos`、30 エポックのモデルで
 13.3M 対 18.4M chars/s）。そのため `thai_pos.model` も `full` を使用して
-います。別の特徴量セットで再学習するには
+います。古典中国語（issue #334）では、dev split ではなく学習から除いた作品で
+特徴量セットを比べました: 7 エポックの `balanced` が Tagged F1 80.71%、
+7 エポックの `fast` が 80.63%（1 標準誤差を超えて下）、5 エポックの `full` が
+80.67%（1 標準誤差以内ですが、モデルは 5.8 MB に対して 19.1 MB）でした。
+そのため `classical_chinese_pos.model` は `balanced` を使用しています。
+別の特徴量セットで再学習するには
 `extract --pos --stage2-features <set>` + `train --pos` を再実行するだけで、
 パイプラインの他の部分を変更する必要はありません。

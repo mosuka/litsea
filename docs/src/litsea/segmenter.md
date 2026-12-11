@@ -205,7 +205,7 @@ pub fn learner_mut(&mut self) -> &mut AdaBoost
 Provide access to the segmenter's language and its internal learner (for a
 two-stage segmenter, the stage-1 boundary classifier).
 
-> Feature extraction for a character position (38 features for Korean, 42 for Chinese and English, 45 for Thai, 46 for Japanese) is an internal detail; the former `get_attributes` method is now private.
+> Feature extraction for a character position (38 features for Korean and Classical Chinese, 42 for Chinese and English, 45 for Thai, 46 for Japanese) is an internal detail; the former `get_attributes` method is now private.
 
 ## POS-Mode API
 

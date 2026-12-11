@@ -80,8 +80,8 @@ graph TD
 
 Defines the `Language` enum and character type classification.
 
-- **`Language`** -- Enum with variants `Japanese`, `Chinese`, `Korean`, `English`, `Thai`
-  - Implements `FromStr` (parses `"japanese"`, `"ja"`, `"chinese"`, `"zh"`, `"korean"`, `"ko"`, `"english"`, `"en"`, `"thai"`, `"th"`)
+- **`Language`** -- Enum with variants `Japanese`, `Chinese`, `Korean`, `English`, `Thai`, `ClassicalChinese`
+  - Implements `FromStr` (parses `"japanese"`, `"ja"`, `"chinese"`, `"zh"`, `"korean"`, `"ko"`, `"english"`, `"en"`, `"thai"`, `"th"`, `"classical_chinese"`, `"lzh"`)
   - Implements `Display` (outputs lowercase name)
   - `char_type(c: char) -> &'static str` -- Classifies a character as a table lookup over the numeric type id returned by the private `char_type_id()`, which reads a per-language 64 KiB table for characters up to U+FFFF and otherwise dispatches to a per-language function (`japanese_char_type_id`, etc.) implemented as a `match` on character ranges (no regex); the table is built from the same function on the language's first lookup. The language-specific functions share a `punct_latin_digit()` helper for the common `"P"`/`"A"`/`"N"` classes.
 
