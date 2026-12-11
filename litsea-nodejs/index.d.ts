@@ -39,7 +39,7 @@ export declare class Extractor {
    * Creates an extractor for a language.
    *
    * # Arguments
-   * * `language` - A language name or ISO 639-1 code.
+   * * `language` - A language name or code.
    *
    * # Returns
    * The new `Extractor`.
@@ -133,7 +133,7 @@ export declare class Segmenter {
    * Loads a model from a filesystem path.
    *
    * # Arguments
-   * * `language` - A language name or ISO 639-1 code (`"japanese"`, `"ja"`).
+   * * `language` - A language name or code (`"japanese"`, `"ja"`).
    * * `path` - Path to the model file.
    * * `user_words` - Optional words to emit as single tokens.
    * * `user_words_gate` - Optional flip-ratio gate for `userWords`, in
@@ -154,7 +154,7 @@ export declare class Segmenter {
    * Loads a model from raw bytes.
    *
    * # Arguments
-   * * `language` - A language name or ISO 639-1 code.
+   * * `language` - A language name or code.
    * * `data` - The model file contents.
    * * `user_words` - Optional words to emit as single tokens.
    * * `user_words_gate` - Optional flip-ratio gate for `userWords`, in
@@ -179,7 +179,7 @@ export declare class Segmenter {
    * turning.
    *
    * # Arguments
-   * * `language` - A language name or ISO 639-1 code.
+   * * `language` - A language name or code.
    * * `uri` - The model URI.
    * * `user_words` - Optional words to emit as single tokens.
    * * `user_words_gate` - Optional flip-ratio gate for `userWords`, in

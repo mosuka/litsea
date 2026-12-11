@@ -9,8 +9,9 @@ use crate::error::map_err;
 /// A language supported by Litsea's models.
 ///
 /// Exposed to Python as `litsea.Language`, with the members `JAPANESE`,
-/// `CHINESE`, `KOREAN`, `ENGLISH`, and `THAI`. Anywhere a `Language` is accepted,
-/// the equivalent string works too (`"japanese"` or `"ja"`, case-insensitive).
+/// `CHINESE`, `KOREAN`, `ENGLISH`, `THAI`, and `CLASSICAL_CHINESE`. Anywhere a
+/// `Language` is accepted, the equivalent string works too (`"japanese"` or
+/// `"ja"`, case-insensitive).
 // `eq_int` is deliberately not enabled: it would make `Language.JAPANESE == 0`
 // true, which surprises callers who never see the discriminants.
 #[pyclass(name = "Language", eq, frozen, hash, from_py_object, module = "litsea")]
@@ -31,6 +32,9 @@ pub enum PyLanguage {
     /// Thai.
     #[pyo3(name = "THAI")]
     Thai,
+    /// Classical Chinese (`"classical_chinese"` or `"lzh"`).
+    #[pyo3(name = "CLASSICAL_CHINESE")]
+    ClassicalChinese,
 }
 
 #[pymethods]
@@ -44,7 +48,7 @@ impl PyLanguage {
         Language::from(*self).to_string()
     }
 
-    /// Parses a language name or ISO 639-1 code.
+    /// Parses a language name or code.
     ///
     /// # Arguments
     /// * `name` - `"japanese"` or `"ja"` (case-insensitive), and likewise
@@ -93,6 +97,7 @@ impl From<PyLanguage> for Language {
             PyLanguage::Korean => Language::Korean,
             PyLanguage::English => Language::English,
             PyLanguage::Thai => Language::Thai,
+            PyLanguage::ClassicalChinese => Language::ClassicalChinese,
         }
     }
 }
@@ -117,6 +122,7 @@ impl From<Language> for PyLanguage {
             Language::Korean => PyLanguage::Korean,
             Language::English => PyLanguage::English,
             Language::Thai => PyLanguage::Thai,
+            Language::ClassicalChinese => PyLanguage::ClassicalChinese,
             _ => PyLanguage::Japanese,
         }
     }
@@ -130,7 +136,7 @@ impl From<Language> for PyLanguage {
 pub enum LanguageArg {
     /// A `litsea.Language` member.
     Enum(PyLanguage),
-    /// A language name or ISO 639-1 code.
+    /// A language name or code.
     Name(String),
 }
 

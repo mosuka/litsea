@@ -110,7 +110,7 @@ impl Extractor {
     /// Creates an extractor for a language.
     ///
     /// # Arguments
-    /// * `language` - A language name or ISO 639-1 code, as a String or Symbol.
+    /// * `language` - A language name or code, as a String or Symbol.
     ///
     /// # Returns
     /// The new extractor.

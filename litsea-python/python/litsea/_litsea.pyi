@@ -26,6 +26,7 @@ class Language:
     KOREAN: ClassVar[Language]
     ENGLISH: ClassVar[Language]
     THAI: ClassVar[Language]
+    CLASSICAL_CHINESE: ClassVar[Language]
 
     @property
     def name(self) -> str:
@@ -33,7 +34,7 @@ class Language:
 
     @staticmethod
     def parse(name: str) -> Language:
-        """Parse a language name or ISO 639-1 code."""
+        """Parse a language name or code."""
 
     @staticmethod
     def all() -> list[Language]:

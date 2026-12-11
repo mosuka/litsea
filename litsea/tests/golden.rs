@@ -174,6 +174,33 @@ fn golden_segment_thai() {
     assert!(segmenter.segment("").is_empty());
 }
 
+#[test]
+fn golden_segment_classical_chinese() {
+    // Pins the current output of classical_chinese.model (issue #334),
+    // trained on UD Classical_Chinese-Kyoto, whose text is unpunctuated.
+    let segmenter = adaboost_segmenter(Language::ClassicalChinese, "classical_chinese.model");
+    assert_segment(
+        &segmenter,
+        &[
+            ("學而時習之不亦說乎", &["學", "而", "時", "習", "之", "不", "亦", "說", "乎"]),
+            ("子曰君子不器", &["子", "曰", "君子", "不", "器"]),
+            (
+                "天下皆知美之爲美斯惡已",
+                &["天", "下", "皆", "知", "美", "之", "爲", "美", "斯", "惡", "已"],
+            ),
+            ("夏禹名曰文命", &["夏", "禹", "名", "曰", "文", "命"]),
+            // Punctuated input: each punctuation mark is a word.
+            (
+                "子曰：「學而不思則罔。」",
+                &["子", "曰", "：", "「", "學", "而", "不", "思", "則", "罔", "。", "」"],
+            ),
+            // Edge case: a single character.
+            ("仁", &["仁"]),
+        ],
+    );
+    assert!(segmenter.segment("").is_empty());
+}
+
 // ---------------------------------------------------------------------------
 // Two-stage segmentation + POS tagging (issue #147)
 //
@@ -474,6 +501,68 @@ fn golden_segment_with_pos_thai_two_stage() {
                     ("บาท", "NOUN"),
                 ],
             ),
+        ],
+    );
+    assert!(segmenter.segment_with_pos("").expect("two-stage learner is set").is_empty());
+}
+
+#[test]
+fn golden_segment_with_pos_classical_chinese_two_stage() {
+    // Pins the current output of classical_chinese_pos.model (issue #334).
+    // Its training text has almost no punctuation (5 words tagged PUNCT in
+    // the UD Classical_Chinese-Kyoto train split), so the punctuated case
+    // pins the tags it gives punctuation now.
+    let segmenter = two_stage_segmenter(Language::ClassicalChinese, "classical_chinese_pos.model");
+    assert_segment_with_pos(
+        &segmenter,
+        &[
+            (
+                "學而時習之不亦說乎",
+                &[
+                    ("學", "VERB"),
+                    ("而", "CCONJ"),
+                    ("時", "NOUN"),
+                    ("習", "VERB"),
+                    ("之", "SCONJ"),
+                    ("不", "ADV"),
+                    ("亦", "ADV"),
+                    ("說", "VERB"),
+                    ("乎", "PART"),
+                ],
+            ),
+            (
+                "子曰君子不器",
+                &[("子", "NOUN"), ("曰", "VERB"), ("君子", "NOUN"), ("不", "ADV"), ("器", "NOUN")],
+            ),
+            (
+                "夏禹名曰文命",
+                &[
+                    ("夏", "PROPN"),
+                    ("禹", "PROPN"),
+                    ("名", "NOUN"),
+                    ("曰", "VERB"),
+                    ("文", "PROPN"),
+                    ("命", "NOUN"),
+                ],
+            ),
+            (
+                "子曰：「學而不思則罔。」",
+                &[
+                    ("子", "NOUN"),
+                    ("曰", "VERB"),
+                    ("：", "VERB"),
+                    ("「", "VERB"),
+                    ("學", "VERB"),
+                    ("而", "CCONJ"),
+                    ("不", "ADV"),
+                    ("思", "VERB"),
+                    ("則", "ADV"),
+                    ("罔", "VERB"),
+                    ("。", "VERB"),
+                    ("」", "VERB"),
+                ],
+            ),
+            ("仁", &[("仁", "NOUN")]),
         ],
     );
     assert!(segmenter.segment_with_pos("").expect("two-stage learner is set").is_empty());

@@ -13,7 +13,7 @@ use crate::error::map_err;
 /// Converts a Ruby String or Symbol into a [`Language`].
 ///
 /// # Arguments
-/// * `value` - The language name or ISO 639-1 code, as a String or Symbol.
+/// * `value` - The language name or code, as a String or Symbol.
 ///
 /// # Returns
 /// The parsed language.

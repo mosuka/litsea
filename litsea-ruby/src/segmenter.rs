@@ -111,7 +111,7 @@ impl Segmenter {
     /// Loads a model from a filesystem path.
     ///
     /// # Arguments
-    /// * `args` - `language` (a language name or ISO 639-1 code, as a String
+    /// * `args` - `language` (a language name or code, as a String
     ///   or Symbol), `path` (the model file), and the optional
     ///   `user_words:` / `user_words_gate:` / `user_word_tags:` keywords.
     ///
@@ -141,7 +141,7 @@ impl Segmenter {
     /// (ASCII-8BIT) works as well as one read as UTF-8.
     ///
     /// # Arguments
-    /// * `args` - `language` (a language name or ISO 639-1 code, as a String
+    /// * `args` - `language` (a language name or code, as a String
     ///   or Symbol), `data` (the model file contents), and the optional
     ///   `user_words:` / `user_words_gate:` / `user_word_tags:` keywords.
     ///
@@ -171,7 +171,7 @@ impl Segmenter {
     /// The GVL is released while the model is fetched.
     ///
     /// # Arguments
-    /// * `args` - `language` (a language name or ISO 639-1 code, as a String
+    /// * `args` - `language` (a language name or code, as a String
     ///   or Symbol), `uri` (the model URI), and the optional `user_words:` /
     ///   `user_words_gate:` / `user_word_tags:` keywords.
     ///

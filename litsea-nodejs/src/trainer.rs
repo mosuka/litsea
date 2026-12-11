@@ -209,7 +209,7 @@ impl JsExtractor {
     /// Creates an extractor for a language.
     ///
     /// # Arguments
-    /// * `language` - A language name or ISO 639-1 code.
+    /// * `language` - A language name or code.
     ///
     /// # Returns
     /// The new `Extractor`.
