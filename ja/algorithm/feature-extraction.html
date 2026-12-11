@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-c1a10f89.js";
+            window.path_to_searchindex_js = "../searchindex-a0793506.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-0199e82c.js"></script>
+        <script src="../toc-c23c8022.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -214,6 +214,7 @@
 <tr><td><strong>WC</strong> (Word+Char-type)</td><td>WC1–WC4</td><td>文字と種別コードの混合特徴量</td><td>4</td><td>日本語、中国語</td></tr>
 <tr><td><strong>TW</strong> (Trigram Word)</td><td>TW1–TW4</td><td>文字のトリプル</td><td>4</td><td>日本語、英語、タイ語</td></tr>
 <tr><td><strong>QW</strong> (Quadrigram Word)</td><td>QW1–QW3</td><td>文字の 4-gram</td><td>3</td><td>タイ語</td></tr>
+<tr><td><strong>SY</strong> (Syllable)</td><td>SY1–SY3</td><td>空白の前後の単位</td><td>3</td><td>ベトナム語</td></tr>
 </tbody>
 </table>
 </div>
@@ -251,35 +252,55 @@
 <li>
 <p><code>QW3</code>: 位置 i-1、i、i+1、i+2 の文字</p>
 </li>
+<li>
+<p><code>SY1</code>: 位置 i のすき間に接する空白の、前の単位</p>
+</li>
+<li>
+<p><code>SY2</code>: その空白の後の単位</p>
+</li>
+<li>
+<p><code>SY3</code>: 両方の単位を空白で区切ったもの</p>
+</li>
 </ul>
 <p><code>TW</code> のウィンドウは <code>TC1</code>–<code>TC4</code> と同じで、種別コードの代わりに文字を読みます。
 <code>QW</code> のウィンドウは 6 文字の文脈の中の 3 つの 4 文字のウィンドウで、どれも i-1 と i の間の境界をまたぎます。
 センチネル（<code>B1</code>–<code>B3</code>、<code>E1</code>–<code>E3</code>）もほかの文字と同じように加わるため、
 <code>TW4:いうE1</code> は文の最後の 2 文字と文末を読みます。</p>
+<p><code>SY</code> テンプレートは、固定のウィンドウではなく単位を丸ごと読みます。単位は、
+音節（文字と数字（Unicode の alphanumeric）と結合記号（U+0300〜U+036F）が
+最も長く続く並び）か、それ以外の 1 文字です。<code>&lt;s&gt;</code> と <code>&lt;/s&gt;</code> は文頭と文末を
+表します。単位は小文字にします。このテンプレートが特徴量を出すのは空白の前後の
+2 つのすき間だけで（連続する空白では、その連続の前のすき間と後のすき間）、両方の
+すき間に同じ特徴量を与えます: <code>Hôm nay</code> のどちらのすき間でも、<code>SY1:hôm</code>、
+<code>SY2:nay</code>、<code>SY3:hôm nay</code> です。</p>
 <blockquote>
 <p><strong>韓国語・英語・タイ語に WC がない理由:</strong> 韓国語のハングル音節は 3 種類（6 個の高頻度の助詞を表す E と、SN、SF）にのみ分類されるため、WC 特徴量は有用な信号ではなくノイズを追加してしまいます。英語でも同じ結果が直接計測されています: dev split での比較では、38 個のベーステンプレートで単語 F1 98.68%、38 個に WC を加えると 98.65% でした – 詳細は <a href="../language-support/english.html#wc特徴量なし">English</a> を参照してください。タイ語では、UD Thai-TUD の dev split での差は標準誤差の範囲内でした（WC なし 82.76%、あり 82.61%）– 詳細は <a href="../language-support/thai.html#wc特徴量なし">タイ語</a> を参照してください。</p>
 <p><strong>日本語・英語・タイ語だけに TW がある理由:</strong> 文字 trigram は、UD r2.18 の dev split で全言語について試し、TW の有無で同じエポック数と剪定の範囲をスイープしました（issue #336）。最良の単語 F1 が 1 標準誤差を超えて上がったのは、日本語（96.56% から 96.82%）、英語（98.68% から 98.86%）、タイ語（82.76% から 87.52%）です。中国語（90.19% から 90.05%）と韓国語（99.88% から 99.87%）では効果がなかったため、この 2 言語は使いません。最も伸びたのはタイ語です: UD Thai-TUD の train split に現れる文字は 148 種類しかないため、文字のペアは語についての知識をほとんど持ちません。</p>
 <p><strong>タイ語だけに QW がある理由:</strong> 文字 4-gram は、同じ dev split で全言語について、各言語のほかのテンプレートに加える形で試し、QW の有無で同じ範囲をスイープしました（issue #343）。最良の単語 F1 が 1 標準誤差を超えて上がったのはタイ語（87.54% から 88.44%）と英語（98.86% から 98.95%）で、日本語（96.82% から 96.71%）、中国語（90.25% から 90.09%）、韓国語（99.88% から 99.87%）では上がりませんでした。test split では、QW で学習し直した英語のモデルは 98.60% で、QW なしの 98.59% とほぼ同じでした。分割の命令数が 14% 増え、ファイルの大きさが 2 倍になるため、英語は QW を使いません。QW の効果は大きいモデルで得られます: QW なしで学習したモデルの素性の数（英語 10,000、タイ語 20,000）では効果がありませんでした。</p>
 <p><strong>古典中国語がどれも使わない理由:</strong> 古典中国語（issue #334）では、各グループを dev split ではなく学習から除いた作品で試しました。dev split の大半は train split にもある作品だからです。<code>WC</code>、<code>TW</code>、<code>QW</code> のどれも、tag-free のベーステンプレートの単語 F1（95.21%）を 1 標準誤差を超えて上げなかったため（-0.06、-0.01、-0.02 ポイント）、ベーステンプレートだけを使います – 詳細は <a href="../language-support/classical-chinese.html#特徴量テンプレート">古典中国語</a> を参照してください。</p>
+<p><strong>ベトナム語だけに SY がある理由:</strong> ベトナム語（issue #333）は音節の間に空白を入れ、1 つの語が複数の音節にまたがることがあるため、ほとんどの空白で問われるのは、その前後の音節が 1 つの語をなすかどうかです。3 文字のウィンドウでは音節の一部しか見えません。UD Vietnamese-VTB の dev split で、<code>SY</code> テンプレートは単語 F1 を 2.74 ポイント上げました（標準誤差 0.18）。ほかの言語は音節を空白で区切らないため、<code>SY</code> を試していません。最終的に選んだ設定では、<code>WC</code>、<code>TW</code>、<code>QW</code> のどれもベトナム語の dev の単語 F1 を 1 標準誤差を超えて上げなかったため（<code>TW</code> は 0.44 ポイント下げました）、ベトナム語はどれも使いません – 詳細は <a href="../language-support/vietnamese.html#設定の選び方">ベトナム語</a> を参照してください。</p>
 </blockquote>
 <h3 id="特徴量の総数"><a class="header" href="#特徴量の総数">特徴量の総数</a></h3>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Language</th><th>Base</th><th>WC</th><th>TW</th><th>QW</th><th>Total</th></tr>
+<tr><th>Language</th><th>Base</th><th>WC</th><th>TW</th><th>QW</th><th>SY</th><th>Total</th></tr>
 </thead>
 <tbody>
-<tr><td>Japanese</td><td>38</td><td>4</td><td>4</td><td>0</td><td><strong>46</strong></td></tr>
-<tr><td>Chinese</td><td>38</td><td>4</td><td>0</td><td>0</td><td><strong>42</strong></td></tr>
-<tr><td>Korean</td><td>38</td><td>0</td><td>0</td><td>0</td><td><strong>38</strong></td></tr>
-<tr><td>English</td><td>38</td><td>0</td><td>4</td><td>0</td><td><strong>42</strong></td></tr>
-<tr><td>Thai</td><td>38</td><td>0</td><td>4</td><td>3</td><td><strong>45</strong></td></tr>
-<tr><td>Classical Chinese</td><td>38</td><td>0</td><td>0</td><td>0</td><td><strong>38</strong></td></tr>
+<tr><td>Japanese</td><td>38</td><td>4</td><td>4</td><td>0</td><td>0</td><td><strong>46</strong></td></tr>
+<tr><td>Chinese</td><td>38</td><td>4</td><td>0</td><td>0</td><td>0</td><td><strong>42</strong></td></tr>
+<tr><td>Korean</td><td>38</td><td>0</td><td>0</td><td>0</td><td>0</td><td><strong>38</strong></td></tr>
+<tr><td>English</td><td>38</td><td>0</td><td>4</td><td>0</td><td>0</td><td><strong>42</strong></td></tr>
+<tr><td>Thai</td><td>38</td><td>0</td><td>4</td><td>3</td><td>0</td><td><strong>45</strong></td></tr>
+<tr><td>Classical Chinese</td><td>38</td><td>0</td><td>0</td><td>0</td><td>0</td><td><strong>38</strong></td></tr>
+<tr><td>Vietnamese</td><td>38</td><td>0</td><td>0</td><td>0</td><td>3</td><td><strong>41</strong></td></tr>
 </tbody>
 </table>
 </div>
-<p><code>TW*</code> 特徴量を持つモデルは <code>litsea-segmentation v2</code> の行で、<code>QW*</code> 特徴量を持つモデルは <code>litsea-segmentation v3</code> の行で始まります。litsea 0.16.0 以前はどちらの読み込みも拒否します（<a href="../advanced/model-file-format.html">モデルファイル形式</a>を参照）。</p>
-<p><code>litsea extract --tag-free</code>（境界パイプライン専用で、<code>--pos</code> とは併用できません）を使うと、タグに依存する 16 個のテンプレート（<code>UP*</code>、<code>BP*</code>、<code>UQ*</code>、<code>BQ*</code>、<code>TQ*</code>）が除かれ、日本語では 30 個、タイ語では 29 個、中国語・英語では 26 個、韓国語・古典中国語では 22 個のテンプレートが残ります。このような特徴量で学習したモデルは pointwise になるため、<code>segment()</code> は逐次スコアリングのパスを省略します（<a href="prediction-pipeline.html">予測パイプライン</a>を参照）。同梱の <code>korean.model</code>、<code>english.model</code>、<code>classical_chinese.model</code> はこの方法で学習されています。</p>
+<p>ベトナム語の <code>SY</code> 特徴量は、空白に接するすき間にだけ現れます。ほかのすき間の特徴量は、
+38 個の基本特徴量です。</p>
+<p><code>TW*</code> 特徴量を持つモデルは <code>litsea-segmentation v2</code> の行で、<code>QW*</code> 特徴量を持つモデルは <code>litsea-segmentation v3</code> の行で、<code>SY*</code> 特徴量を持つモデルは <code>litsea-segmentation v4</code> の行で始まります。litsea 0.16.0 以前はそのどれの読み込みも拒否します（<a href="../advanced/model-file-format.html">モデルファイル形式</a>を参照）。</p>
+<p><code>litsea extract --tag-free</code>（境界パイプライン専用で、<code>--pos</code> とは併用できません）を使うと、タグに依存する 16 個のテンプレート（<code>UP*</code>、<code>BP*</code>、<code>UQ*</code>、<code>BQ*</code>、<code>TQ*</code>）が除かれ、日本語では 30 個、タイ語では 29 個、中国語・英語では 26 個、ベトナム語では 25 個（22 個と 3 個の <code>SY</code> テンプレート）、韓国語・古典中国語では 22 個のテンプレートが残ります。このような特徴量で学習したモデルは pointwise になるため、<code>segment()</code> は逐次スコアリングのパスを省略します（<a href="prediction-pipeline.html">予測パイプライン</a>を参照）。同梱の <code>korean.model</code>、<code>english.model</code>、<code>classical_chinese.model</code>、<code>vietnamese.model</code> はこの方法で学習されています。</p>
 <h2 id="単一の真実の源"><a class="header" href="#単一の真実の源">単一の真実の源</a></h2>
 <p>上記のテンプレート全体は、宣言的なテーブル（<code>packed_model::TEMPLATES</code> –
 プレフィックスと、タグ/文字/文字種スロットの順序付きリスト、固定の出力順）として
@@ -294,6 +315,11 @@
 <p>したがって、テンプレートの追加や並び替えはすべての消費者を一貫して変更します。
 テーブルの順序は文字列ライターの出力順を定義しており、モデルファイルと学習データが
 これに依存しています。</p>
+<p><code>SY</code> テンプレートは例外です: 単位には固定のスロットがないため、このテーブルには
+含まれません。単位を見つけるのは <code>SY</code> 専用のコードで、文字列ライターと
+コンパイル済みモデルがこれを共有します。文字列ライターはテーブルのテンプレートの
+後に <code>SY</code> 特徴量を書き出し、コンパイル済みモデルは特徴量文字列をキーとする
+テーブルにその重みを保持します。</p>
 <h2 id="特徴量の形式"><a class="header" href="#特徴量の形式">特徴量の形式</a></h2>
 <p>各特徴量は <code>PREFIX:VALUE</code> の形式の文字列として表現されます:</p>
 <pre><code class="language-text">UW4:は        ← The character at position i is "は"
@@ -303,6 +329,7 @@ BC2:IK        ← The type bigram is Hiragana + Katakana
 UP3:B         ← The previous boundary decision was "B" (boundary)
 WC1:はK       ← Character "は" combined with type "K"
 TW3:はテス    ← The characters at positions i-1..i+1 are "はテス"
+SY3:hôm nay   ← The units around the space are "hôm" and "nay" (Vietnamese)
 </code></pre>
 <h2 id="スライディングウィンドウの配置"><a class="header" href="#スライディングウィンドウの配置">スライディングウィンドウの配置</a></h2>
 <p>セグメンタは入力をセンチネル文字でパディングします:</p>

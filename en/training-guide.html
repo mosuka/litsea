@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-864c552b.js";
+            window.path_to_searchindex_js = "searchindex-105fb382.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-278a6cbe.js"></script>
+        <script src="toc-29755150.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -197,39 +197,46 @@
 </ol>
 <h2 id="per-language-differences"><a class="header" href="#per-language-differences">Per-Language Differences</a></h2>
 <p>The pipeline (prepare → extract → train) and the scripts are shared by all
-six languages. Only two things are language-specific:</p>
+seven languages. Only two things are language-specific:</p>
 <ol>
 <li><strong>The <code>-l</code> flag on <code>extract</code></strong> selects the language’s character-type
 classification and feature templates (Japanese 8 types, Chinese 9,
-Korean 10, English 7, Thai 9, Classical Chinese Chinese’s 9; Korean,
-English, Thai and Classical Chinese use no WC features — see the
+Korean 10, English 7, Thai 9, Classical Chinese Chinese’s 9,
+Vietnamese English’s 7; Korean, English, Thai, Classical Chinese and
+Vietnamese use no WC features, and Vietnamese alone uses the <code>SY</code>
+syllable features — see the
 <a href="language-support/overview.html">language support overview</a>). Models are
 therefore language-specific.</li>
-<li><strong>Korean, English and Thai use the space-preserving TSV corpus format.</strong>
-Korean and English are written with spaces between words, and those
-spaces are the strongest boundary signal; Thai has spaces between
-phrases. Their corpora keep the spaces as tokens
+<li><strong>Korean, English, Thai and Vietnamese use the space-preserving TSV
+corpus format.</strong> Korean and English are written with spaces between
+words, and those spaces are the strongest boundary signal; Thai has
+spaces between phrases; Vietnamese puts a space between syllables,
+inside words as well as between them. Their corpora keep the spaces as
+tokens
 (<code>corpus_udtreebank.sh -s</code> + <code>litsea extract --format tsv</code>). Japanese,
 Chinese and Classical Chinese are written without spaces, so they use
 the plain space-separated format. The Classical Chinese corpus adds
 the same text as paragraphs after the sentences
-(<code>corpus_udtreebank.sh -j</code>; see <a href="training-guide/preparing-corpus.html#one-paragraph-per-line">Preparing a Corpus</a>).</li>
+(<code>corpus_udtreebank.sh -j</code>; see <a href="training-guide/preparing-corpus.html#one-paragraph-per-line">Preparing a Corpus</a>),
+and the Vietnamese corpus rewrites a quarter of its sentences with the
+punctuation attached (<code>attach_punctuation.py</code>; see <a href="training-guide/preparing-corpus.html#punctuation-attached-to-words">Preparing a
+Corpus</a>).</li>
 </ol>
 <pre><code class="language-sh"># Japanese / Chinese / Classical Chinese: space-separated corpus
 bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 litsea extract -l japanese corpus.txt features.txt
 
-# Korean / English / Thai: space-preserving TSV corpus
+# Korean / English / Thai / Vietnamese: space-preserving TSV corpus
 bash scripts/corpus_udtreebank.sh -s "$conllu_file" corpus.tsv
 litsea extract -l korean --format tsv corpus.tsv features.txt
 </code></pre>
-<p>The <code>train</code> step’s command shape is the same for all six languages, but
+<p>The <code>train</code> step’s command shape is the same for all seven languages, but
 the actual hyperparameters differ. <code>-t 0.0001 -i 20000</code> (see <a href="training-guide/training-models.html">Training
 Models</a>) is a good starting point when
 training a plain AdaBoost model from scratch with <code>litsea train</code>, but it is
-not what the bundled <code>japanese</code>/<code>chinese</code>/<code>korean</code>/<code>english</code>/<code>thai</code>/<code>classical_chinese</code> models use –
+not what the bundled <code>japanese</code>/<code>chinese</code>/<code>korean</code>/<code>english</code>/<code>thai</code>/<code>classical_chinese</code>/<code>vietnamese</code> models use –
 those go through a different procedure with per-language epoch counts and,
-for all but Korean, pruning. See <a href="pre-trained-models.html#training-procedure">Training Procedure</a>
+for all but Korean and Vietnamese, pruning. See <a href="pre-trained-models.html#training-procedure">Training Procedure</a>
 for the actual recipe.</p>
 <h2 id="additional-topics"><a class="header" href="#additional-topics">Additional Topics</a></h2>
 <ul>

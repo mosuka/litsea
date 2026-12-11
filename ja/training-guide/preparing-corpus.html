@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-c1a10f89.js";
+            window.path_to_searchindex_js = "../searchindex-a0793506.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-0199e82c.js"></script>
+        <script src="../toc-c23c8022.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -198,6 +198,7 @@
 <tr><td>英語</td><td>UD English-EWT</td><td><code>UD_English-EWT</code></td></tr>
 <tr><td>タイ語</td><td>UD Thai-TUD</td><td><code>UD_Thai-TUD</code></td></tr>
 <tr><td>古典中国語</td><td>UD Classical_Chinese-Kyoto</td><td><code>UD_Classical_Chinese-Kyoto</code></td></tr>
+<tr><td>ベトナム語</td><td>UD Vietnamese-VTB</td><td><code>UD_Vietnamese-VTB</code></td></tr>
 </tbody>
 </table>
 </div>
@@ -205,8 +206,8 @@
 <p><code>scripts/download_udtreebank.sh</code> を使用して UD Treebank をダウンロードします。スクリプトは学習用 CoNLL-U ファイルのパスを標準出力に出力します:</p>
 <pre><code class="language-sh">conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
 </code></pre>
-<p>対応言語: <code>ja</code>（日本語、デフォルト）、<code>ko</code>（韓国語）、<code>zh</code>（中国語、UD Chinese-GSD）、<code>zh-hans</code>（中国語、UD Chinese-GSDSimp）、<code>en</code>（英語）、<code>th</code>（タイ語、UD Thai-TUD）、<code>lzh</code>（古典中国語、UD Classical_Chinese-Kyoto）。<code>-l</code> を指定しない場合、環境変数 <code>LANG_CODE</code> が設定されていれば、その値がデフォルトの <code>ja</code> に代わります。<code>-o</code> で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。</p>
-<p>スクリプトは、ツリーバンクの UD リリース r2.18 を clone します。同梱の品詞のモデル（<code>models/*_pos.model</code>）、<code>models/chinese.model</code>、<code>models/thai.model</code>、<code>models/classical_chinese.model</code>、<code>resources/eval/</code> の gold ファイルを作ったリリースです。ツリーバンクのデフォルトブランチはリリースのたびに進みます。たとえば r2.19 では Korean-GSD の test split で 3 語の品詞が変わっていて、そこから作った韓国語の品詞の gold は <code>resources/eval/</code> と一致しません。別のリリースのタグを clone するには、<code>-r r2.19</code> のように <code>-r</code> を指定します。出力ディレクトリにツリーバンクのディレクトリがすでにある場合、スクリプトはそれがそのリリースの checkout のときだけ使い回します。そうでなければ、ディレクトリに手を加えずにエラーで止まります。そのリリースをダウンロードするには、ディレクトリを削除するか、別の <code>-o</code> を指定してください。</p>
+<p>対応言語: <code>ja</code>（日本語、デフォルト）、<code>ko</code>（韓国語）、<code>zh</code>（中国語、UD Chinese-GSD）、<code>zh-hans</code>（中国語、UD Chinese-GSDSimp）、<code>en</code>（英語）、<code>th</code>（タイ語、UD Thai-TUD）、<code>lzh</code>（古典中国語、UD Classical_Chinese-Kyoto）、<code>vi</code>（ベトナム語、UD Vietnamese-VTB）。<code>-l</code> を指定しない場合、環境変数 <code>LANG_CODE</code> が設定されていれば、その値がデフォルトの <code>ja</code> に代わります。<code>-o</code> で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。</p>
+<p>スクリプトは、ツリーバンクの UD リリース r2.18 を clone します。同梱の品詞のモデル（<code>models/*_pos.model</code>）、<code>models/chinese.model</code>、<code>models/thai.model</code>、<code>models/classical_chinese.model</code>、<code>models/vietnamese.model</code>、<code>resources/eval/</code> の gold ファイルを作ったリリースです。ツリーバンクのデフォルトブランチはリリースのたびに進みます。たとえば r2.19 では Korean-GSD の test split で 3 語の品詞が変わっていて、そこから作った韓国語の品詞の gold は <code>resources/eval/</code> と一致しません。別のリリースのタグを clone するには、<code>-r r2.19</code> のように <code>-r</code> を指定します。出力ディレクトリにツリーバンクのディレクトリがすでにある場合、スクリプトはそれがそのリリースの checkout のときだけ使い回します。そうでなければ、ディレクトリに手を加えずにエラーで止まります。そのリリースをダウンロードするには、ディレクトリを削除するか、別の <code>-o</code> を指定してください。</p>
 <h2 id="単語分割用コーパス"><a class="header" href="#単語分割用コーパス">単語分割用コーパス</a></h2>
 <p>単語分割（AdaBoost）用のコーパスは以下の条件を満たすプレーンテキストファイルである必要があります:</p>
 <ul>
@@ -223,8 +224,8 @@ Litsea は コンパクト な 単語 分割 ソフトウェア です 。
 bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 </code></pre>
 <p>これにより、CoNLL-U データがスペース区切りの単語（1行1文）に変換されます。</p>
-<h3 id="空白保持-tsv-コーパス韓国語英語タイ語"><a class="header" href="#空白保持-tsv-コーパス韓国語英語タイ語">空白保持 TSV コーパス（韓国語、英語、タイ語）</a></h3>
-<p>上記のスペース区切り形式では、元の文の空白情報は失われます（学習時には単語が空白なしで連結されます）。韓国語と英語ではこれにより最も強力な境界シグナル（韓国語の語節間の空白、英語の単語間の空白）が失われ、タイ語では句と句の間の空白（UD Thai-TUD の train split の語境界の 11.3%）が失われてしまうため、代わりに <code>-s</code> フラグを使用します。このフラグは、（ツリーバンクの <code>SpaceAfter</code> アノテーションから復元した）元の各空白を独立したトークンとして保持する <strong>タブ区切りコーパス</strong> を出力します:</p>
+<h3 id="空白保持-tsv-コーパス韓国語英語タイ語ベトナム語"><a class="header" href="#空白保持-tsv-コーパス韓国語英語タイ語ベトナム語">空白保持 TSV コーパス（韓国語、英語、タイ語、ベトナム語）</a></h3>
+<p>上記のスペース区切り形式では、元の文の空白情報は失われます（学習時には単語が空白なしで連結されます）。韓国語と英語ではこれにより最も強力な境界シグナル（韓国語の語節間の空白、英語の単語間の空白）が失われ、タイ語では句と句の間の空白（UD Thai-TUD の train split の語境界の 11.3%）が失われ、ベトナム語では語と語の間だけでなく語の中にもある音節間の空白が失われてしまう（スペース区切り形式では <code>sinh viên</code> が 2 語に分かれてしまいます）ため、代わりに <code>-s</code> フラグを使用します。このフラグは、（ツリーバンクの <code>SpaceAfter</code> アノテーションから復元した）元の各空白を独立したトークンとして保持する <strong>タブ区切りコーパス</strong> を出力します:</p>
 <pre><code class="language-sh">conllu_file=$(bash scripts/download_udtreebank.sh -l ko -o /tmp)
 bash scripts/corpus_udtreebank.sh -s "$conllu_file" ko_corpus.tsv
 
@@ -233,9 +234,16 @@ bash scripts/corpus_udtreebank.sh -s "$conllu_file" en_corpus.tsv
 
 conllu_file=$(bash scripts/download_udtreebank.sh -l th -o /tmp)
 bash scripts/corpus_udtreebank.sh -s "$conllu_file" th_corpus.tsv
+
+conllu_file=$(bash scripts/download_udtreebank.sh -l vi -o /tmp)
+bash scripts/corpus_udtreebank.sh -s "$conllu_file" vi_corpus.tsv
 </code></pre>
 <p>英語に特有の点として、<code>-s</code> は複合語トークン（<code>don't</code> のような短縮形。CoNLL-U では 2 つの単語行にまたがる範囲行として表現されます）も処理します: 範囲に属する単語同士は間に空白トークンを挟まずに連結され、範囲自体の <code>SpaceAfter</code> アノテーションは最後の構成単語の後に適用されます。詳細は<a href="../language-support/english.html#空白保持学習space-preserving-training">英語</a>を参照してください。</p>
 <p>TSV コーパスからの特徴量抽出には <code>litsea extract --format tsv</code> を使用します。<code>-s</code> は <code>-p</code> と併用でき、<code>単語/品詞</code> トークンの空白保持 TSV を出力します – これがスペース区切りの言語における二段構成 POS の学習コーパスであり（issue #198）、<code>litsea extract --pos --format tsv</code> で読み込みます。</p>
+<h3 id="句読点を語に付ける"><a class="header" href="#句読点を語に付ける">句読点を語に付ける</a></h3>
+<p>UD Vietnamese-VTB のテキストはトークン化されていて、すべての句読点の両側に空白があります（<code>... 40 gia đình .</code>）。一方、実際の文章では句読点を隣の語に付けて書きます（<code>gia đình.</code>）。<code>scripts/attach_punctuation.py</code> は、空白保持 TSV コーパスを実際の文章の書き方に書き換えます: <code>,</code> <code>.</code> <code>:</code> <code>;</code> <code>?</code> <code>!</code> <code>...</code> <code>)</code> の前と <code>(</code> の後の空白トークンを取り除き、ストレートの二重引用符は、1 行の中で開きと閉じが交互に現れるものとして、内側の空白を取り除きます（引用符の数が奇数の行は、引用符をそのまま残します）。<code>--fraction</code> は各行をその確率で書き換え（乱数生成器のシードは <code>--seed</code> で指定します）、ほかの行は変えずに写します。<code>--pos</code> を付けると <code>word/POS</code> トークン（<code>-p -s</code> の出力）を読みます。ベトナム語のモデルは、VTB の行の 4 分の 1 を書き換えたコーパスで学習しています（issue #333。<a href="../language-support/vietnamese.html#句読点">ベトナム語</a>を参照）:</p>
+<pre><code class="language-sh">scripts/attach_punctuation.py --fraction 0.25 --seed 1 vi_corpus.tsv vi_corpus_attached.tsv
+</code></pre>
 <h3 id="1行1段落"><a class="header" href="#1行1段落">1行1段落</a></h3>
 <p><code>-j</code> フラグを付けると、1行1文ではなく1行1段落で出力します: 段落の文をつなぎ、段落は CoNLL-U ファイルの <code># newpar</code> か <code># newdoc</code> コメントで始まります。文と文はスペースでつなぐため、単語は区切られたままです。<code>-s</code> と併用すると、空白トークンは元のテキストに空白があった箇所にだけ出力されます。<code>-j</code> は <code>-p</code> とも <code>-s</code> とも併用できます。</p>
 <p>このフラグは、文がモデルの実際の入力よりずっと短いツリーバンクのためのものです。UD Classical_Chinese-Kyoto の文は平均 5.21 文字、段落は平均 96.70 文字（train split）なので、同梱の古典中国語のモデルは、文の後に段落をつないだコーパスで学習しています（issue #334。<a href="../language-support/classical-chinese.html#文と段落">古典中国語</a>を参照）:</p>
@@ -273,7 +281,7 @@ bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 # 品詞付きコーパスを生成
 bash scripts/corpus_udtreebank.sh -p "$conllu_file" pos_corpus.txt
 </code></pre>
-<p><code>download_udtreebank.sh</code> の対応言語: <code>ja</code>（日本語、デフォルト）、<code>ko</code>（韓国語）、<code>zh</code>（中国語、UD Chinese-GSD）、<code>zh-hans</code>（中国語、UD Chinese-GSDSimp）、<code>en</code>（英語）、<code>th</code>（タイ語、UD Thai-TUD）、<code>lzh</code>（古典中国語、UD Classical_Chinese-Kyoto）。同梱の中国語のモデルは、<code>zh</code> のコーパスの後に <code>zh-hans</code> のコーパスをつないで学習しています（<a href="../pre-trained-models.html#学習手順">学習手順</a>を参照）。</p>
+<p><code>download_udtreebank.sh</code> の対応言語: <code>ja</code>（日本語、デフォルト）、<code>ko</code>（韓国語）、<code>zh</code>（中国語、UD Chinese-GSD）、<code>zh-hans</code>（中国語、UD Chinese-GSDSimp）、<code>en</code>（英語）、<code>th</code>（タイ語、UD Thai-TUD）、<code>lzh</code>（古典中国語、UD Classical_Chinese-Kyoto）、<code>vi</code>（ベトナム語、UD Vietnamese-VTB）。同梱の中国語のモデルは、<code>zh</code> のコーパスの後に <code>zh-hans</code> のコーパスをつないで学習しています（<a href="../pre-trained-models.html#学習手順">学習手順</a>を参照）。</p>
 <h2 id="wikipedia-ダンプからのコーパス作成"><a class="header" href="#wikipedia-ダンプからのコーパス作成">Wikipedia ダンプからのコーパス作成</a></h2>
 <p>大規模な学習データが必要な場合、Wikipedia の全文ダンプから <code>scripts/corpus_wikidump.sh</code> を使ってコーパスを作成できます。このスクリプトは <a href="https://github.com/mosuka/wicket">wicket</a> でプレーンテキストを抽出し、文章のみをフィルタリングした後、<a href="https://github.com/lindera/lindera">lindera</a> でトークナイズします。</p>
 <h3 id="使い方"><a class="header" href="#使い方">使い方</a></h3>

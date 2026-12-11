@@ -1,0 +1,468 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Vietnamese - Litsea Documentation</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Documentation for Litsea - a compact word segmentation library in Rust">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-105fb382.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-29755150.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/src/language-support/vietnamese.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="vietnamese"><a class="header" href="#vietnamese">Vietnamese</a></h1>
+<p>Litsea supports word segmentation and POS tagging of Vietnamese as
+annotated in UD Vietnamese-VTB (issue #333). The language is
+<code>Language::Vietnamese</code>, named <code>vietnamese</code> or, by its ISO 639-1 code, <code>vi</code>.</p>
+<p>Vietnamese puts a space between syllables, and a word can span several of
+them: in the VTB train split, 22.43% of the words contain a space
+(<code>sinh viên</code> “student”, <code>Hà Nội</code>). Segmenting Vietnamese is therefore
+mostly deciding which spaces are word boundaries, as about 80% of them are
+(79.82% in the train split). On the VTB test split, cutting at every space
+scores 75.25% Word F1; looking up each pair of syllables around a space in
+the training data (train and dev, lowercased; unseen pairs cut) scores
+90.75%; and <code>vietnamese.model</code> scores 91.07%. On text whose punctuation
+is attached to the words, the lookup cannot split the punctuation: on the
+UD Vietnamese-TueCL test split, it scores 80.03% and <code>vietnamese.model</code>
+87.66%.</p>
+<h2 id="words-that-contain-spaces"><a class="header" href="#words-that-contain-spaces">Words That Contain Spaces</a></h2>
+<p>The API returns each word as one string, spaces inside included, and
+each space between two words as a token of its own (<code>" "</code>), as for
+Korean, English and Thai:</p>
+<pre><code class="language-text">["Tôi", " ", "là", " ", "sinh viên", " ", "trường", " ", "Đại học", " ", "Bách khoa", " ", "Hà Nội", "."]
+</code></pre>
+<p><code>litsea segment</code> joins the tokens with one space, so a space inside a
+word prints as one space and a space token between two words as three.
+With <code>--pos</code>, the tag after each word marks where it ends; the space
+tokens are tagged <code>X</code>:</p>
+<pre><code class="language-text">Tôi   là   sinh viên   trường   Đại học   Bách khoa   Hà Nội .
+Tôi/PRON  /X là/AUX  /X sinh viên/NOUN  /X trường/NOUN  /X Đại học/NOUN  /X Bách khoa/PROPN  /X Hà Nội/PROPN ./PUNCT
+</code></pre>
+<p>Training and gold corpora must keep the spaces as tokens: the
+space-preserving TSV that <code>corpus_udtreebank.sh -s</code> writes (<code>-p -s</code> with
+POS tags), read with <code>--format tsv</code>. A space-separated corpus would split
+<code>sinh viên</code> into two words.</p>
+<h2 id="deciding-a-space-once"><a class="header" href="#deciding-a-space-once">Deciding a Space Once</a></h2>
+<p>In VTB, the two gaps around a space always carry the same label: both are
+boundaries when the space is a token between two words, and neither is
+when the space is inside a word. A model that decides each gap alone often
+disagrees with itself and glues the space to one of the words (<code>[ban ]</code>):
+on VTB dev, a model deciding this way gave 3,027 tokens of 28,398 that
+started or ended with a space.</p>
+<p>So for Vietnamese the segmenter decides a single space between two other
+characters once: both gaps are boundaries when the sum of their margins
+(<code>bias + score</code> at each gap) is non-negative, and neither is otherwise.
+A space at the start or the end of the sentence, and every space of a run
+of two or more, is always a token of its own. Training is unchanged, gap by
+gap; only the decision is joint.</p>
+<p>The joint decision needs a model without tag-dependent features, such as
+<code>vietnamese.model</code>. Stage 1 of <code>vietnamese_pos.model</code> has them: each of its
+decisions depends on the previous ones, so it decides the two gaps of a
+space one by one. The spaces at the edges and in runs are tokens of their
+own there too. Both models segment VTB dev equally well (86.21% and 86.18%
+Word F1, trained on the train split only, the segmentation model at 20
+epochs pruned to 10,000 features).</p>
+<p>The user dictionary works across spaces: a word can contain spaces
+(<code>Bách khoa</code>), and an occurrence of it joins every gap inside it. On a model
+with the joint decision, a dictionary decision on one gap of a single
+space is copied to the other gap, so the space stays a token instead of
+joining the next word. A dictionary decision wins over the boundaries at
+the edges and in runs of spaces.</p>
+<h2 id="syllable-features"><a class="header" href="#syllable-features">Syllable Features</a></h2>
+<p>A character template sees at most three characters on each side of a gap,
+which can cover a syllable only in part (<code>Nguyễn</code> has six characters).
+Vietnamese adds the template group <code>SY</code>, which reads the whole units on
+both sides of a space:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Template</th><th>Content</th><th>Example (<code>Hôm nay</code>)</th></tr>
+</thead>
+<tbody>
+<tr><td><code>SY1</code></td><td>the unit before the space</td><td><code>SY1:hôm</code></td></tr>
+<tr><td><code>SY2</code></td><td>the unit after the space</td><td><code>SY2:nay</code></td></tr>
+<tr><td><code>SY3</code></td><td>both, separated by a space</td><td><code>SY3:hôm nay</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>A unit is a syllable, a maximal run of letters and digits (Unicode
+alphanumerics) and combining marks (U+0300 to U+036F), or any other
+character on its own, such as a punctuation mark. <code>&lt;s&gt;</code> and <code>&lt;/s&gt;</code> stand
+for the start and the end of the sentence. Units are lowercased. The
+features fire at both gaps of a space; for a run of spaces, at the gap
+before the run and the gap after it.</p>
+<p><code>SY</code> is only enabled for Vietnamese (see
+<a href="../algorithm/feature-extraction.html#language-specific-features">Feature Extraction</a>).
+A model with <code>SY</code> features is format v4 and declares it in its header
+(see <a href="../advanced/model-file-format.html">Model File Format</a>).</p>
+<h2 id="character-types"><a class="header" href="#character-types">Character Types</a></h2>
+<p>Vietnamese uses the character types of <a href="english.html">English</a> unchanged:
+ASCII letters are <code>A</code> and <code>U</code>, and the letters with diacritics (<code>ơ</code>, <code>ư</code>,
+<code>đ</code>, <code>ệ</code>) are <code>O</code>. Classifying every Latin letter as <code>A</code> or <code>U</code> by its case
+lowered the dev Word F1 by 0.25 points (standard error 0.11; see
+<a href="#how-the-settings-were-chosen">How the Settings Were Chosen</a>): the
+syllable features see the letters anyway.</p>
+<h2 id="punctuation"><a class="header" href="#punctuation">Punctuation</a></h2>
+<p>VTB’s text is tokenized, with a space on both sides of every punctuation
+mark (<code>... 40 gia đình .</code>). In running text, punctuation is attached to the
+word next to it, and a model that never saw a boundary without a space
+does not split it (<code>nay.</code> stays one token). The training corpus therefore
+passes each sentence, with probability 0.25 from a fixed seed, through
+<code>scripts/attach_punctuation.py</code>:</p>
+<ul>
+<li><code>,</code> <code>.</code> <code>:</code> <code>;</code> <code>?</code> <code>!</code> <code>...</code> <code>)</code> lose the space before them, and <code>(</code>
+the space after it;</li>
+<li>straight double quotes alternate between opening and closing within a
+sentence, the first one opening, and lose the space on their inner side;
+a sentence with an odd number of them keeps its quotes as they are.</li>
+</ul>
+<p>Trained on the train split only (20 epochs, not pruned), without the
+rewritten sentences, a model scored 69.24% Word F1 on dev rewritten by the
+same script; with them,
+85.86%. Plain dev did not change (86.03% and 85.99%). The rewritten dev
+follows the script’s own rule, so these two figures are a reference only;
+on TueCL, whose punctuation is attached by its annotators, the model
+trained with them scored 86.68% against 79.05%.</p>
+<h2 id="how-the-settings-were-chosen"><a class="header" href="#how-the-settings-were-chosen">How the Settings Were Chosen</a></h2>
+<p>Every setting was chosen on the VTB dev split, with models trained on
+the train split. The standard error (SE) of a difference comes from a
+paired bootstrap over the dev sentences (1,000 resamples). Of the settings
+within one SE of the best, the one with the fewest features was kept, then
+the one with the fewest epochs. Each row compares two models that differ
+only in that choice; a row measured before a later choice was made keeps
+the settings of its time (the results comment of issue #333 lists them):</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Choice</th><th>Kept</th><th>Alternative: dev Word F1 against the kept setting</th></tr>
+</thead>
+<tbody>
+<tr><td>How a space is decided</td><td>jointly</td><td>gap by gap: −5.27 (SE 0.19); with the tag-dependent templates: −4.43 (SE 0.22)</td></tr>
+<tr><td>Syllable features</td><td><code>SY1</code>–<code>SY3</code></td><td>none: −2.74 (SE 0.18); with the two syllables before and the two after as well: +0.03 (SE 0.10)</td></tr>
+<tr><td>Units</td><td>lowercased</td><td>as written: −0.35 (SE 0.10)</td></tr>
+<tr><td>Where <code>SY</code> fires</td><td>both gaps</td><td>the gap after the space only: −1.40 (SE 0.16)</td></tr>
+<tr><td>Character types</td><td>English’s</td><td>every Latin letter <code>A</code> or <code>U</code>: −0.25 (SE 0.11)</td></tr>
+<tr><td><code>TW</code></td><td>without</td><td>with: −0.44 (SE 0.13)</td></tr>
+<tr><td><code>QW</code></td><td>without</td><td>with: +0.03 (SE 0.13)</td></tr>
+<tr><td><code>WC</code></td><td>without</td><td>with: −0.02 and +0.06 (SE 0.09) with <code>SY</code> at the gap after the space only and at both gaps; +0.15 (SE 0.09) on an earlier setting (two more syllable templates, units as written, the gap after the space only)</td></tr>
+<tr><td>Rewritten sentences</td><td>25%</td><td>10%: −0.30 (SE 0.10) on the rewritten dev, +0.04 (SE 0.09) on plain dev</td></tr>
+<tr><td>Epochs and pruning</td><td>20 epochs, 10,000 features</td><td>50 epochs, 10,000 features (the best): +0.09 (SE 0.10); not pruned: −0.22 (0.31 below the best, SE 0.13); 7,500 features: −0.41 at best (0.50 below the best, SE 0.15); 5,000 features: −2.30 at best</td></tr>
+</tbody>
+</table>
+</div>
+<p>The bundled models are trained on train and dev, which leaves no data to
+choose a pruning level for them. The 10,000 of the last row were chosen
+for a model of 14,286 features, while the one trained on train and dev has
+22,747, and on TueCL that model gained 0.98 points (SE 0.64) from the dev
+data when not pruned, but none when pruned to 10,000 features (−0.20, SE
+0.71). So <code>vietnamese.model</code> is not pruned.</p>
+<p>For the POS model, the stage-1 templates are those above plus the
+tag-dependent ones that <code>--pos</code> adds. Of the stage-2 feature sets
+<code>fast</code>, <code>balanced</code> and <code>full</code> at 10 to 50 epochs (<code>full</code> up to 100),
+<code>full</code> at 70 epochs gave the best dev Tagged Word F1, 73.93%; at 50
+epochs, <code>full</code> was ahead of <code>fast</code> by 0.32 points (SE 0.14) and of
+<code>balanced</code> by 0.33 (SE 0.14).</p>
+<h2 id="training-on-train-and-dev"><a class="header" href="#training-on-train-and-dev">Training on Train and Dev</a></h2>
+<p>VTB is small: its train split has 20,215 words, fewer than its dev split
+(26,162). The dev Word F1 was still rising with the share of train used
+(20 epochs, not pruned; 3 random subsets per share):</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Share of train</th><th style="text-align: right">25%</th><th style="text-align: right">50%</th><th style="text-align: right">75%</th><th style="text-align: right">100%</th></tr>
+</thead>
+<tbody>
+<tr><td>dev Word F1, mean</td><td style="text-align: right">81.29%</td><td style="text-align: right">83.88%</td><td style="text-align: right">85.11%</td><td style="text-align: right">85.99%</td></tr>
+</tbody>
+</table>
+</div>
+<p>So, unlike the other bundled models, the Vietnamese models are trained on
+the train <strong>and dev</strong> splits, with every setting fixed on dev beforehand.
+Dev cannot measure them any more; on TueCL, training on train and dev
+gained 0.98 points of Word F1 for segmentation (SE 0.64, unpruned) and
+2.06 points of Tagged Word F1 for POS (SE 0.75). The test split stays
+held out, and was scored once, for the figures below.</p>
+<h2 id="pre-trained-models"><a class="header" href="#pre-trained-models">Pre-trained Models</a></h2>
+<p>Both models are trained on the train and dev splits of UD Vietnamese-VTB
+r2.18 (2,523 sentences, the 161 <code>LBKT</code>/<code>RBKT</code> tokens of dev mapped back to
+<code>(</code> and <code>)</code>), of which 619 sentences are rewritten with their punctuation
+attached. The test split is in <code>resources/eval/</code>.</p>
+<h3 id="vietnamesemodel"><a class="header" href="#vietnamesemodel">vietnamese.model</a></h3>
+<ul>
+<li><strong>Training corpus</strong>: VTB train and dev, space-preserving TSV, 25% of the
+sentences with punctuation attached</li>
+<li><strong>Training options</strong>: tag-free, the 22 tag-free base templates and
+<code>SY1</code>–<code>SY3</code>, 20 epochs of Averaged Perceptron training, collapsed to
+AdaBoost scalar weights, not pruned (22,747 features) – see
+<a href="../pre-trained-models.html#training-procedure">Training Procedure</a></li>
+<li><strong>Word F1 (test)</strong>: 91.07% (precision 90.72%, recall 91.42%)</li>
+<li><strong>Boundary F1 (test)</strong>: 96.55%</li>
+<li><strong>Word F1 (TueCL test)</strong>: 87.66%</li>
+<li><strong>Cost</strong>: 526.1M user-space instructions to segment the bench corpus
+<code>viet_nam_phong_tuc.txt</code> (528,883 characters), 1.78 times
+<code>english.model</code> on the same text (<code>perf stat -e instructions:u</code>);
+throughput not measured</li>
+<li><strong>File size</strong>: ~725 KB</li>
+</ul>
+<h3 id="vietnamese_posmodel"><a class="header" href="#vietnamese_posmodel">vietnamese_pos.model</a></h3>
+<ul>
+<li><strong>Algorithm</strong>: two-stage segmentation + POS tagging</li>
+<li><strong>Stage-2 feature set</strong>: <code>full</code>, 70 epochs</li>
+<li><strong>Word F1 / Tagged Word F1 (test)</strong>: 91.08% / 80.41%</li>
+<li><strong>Word F1 / Tagged Word F1 (TueCL test)</strong>: 87.82% / 70.78%</li>
+<li><strong>File size</strong>: ~2.4 MB</li>
+<li><strong>Details</strong>: see <a href="../pre-trained-models.html#vietnamese_posmodel">Pre-trained Models</a></li>
+</ul>
+<h2 id="input-text"><a class="header" href="#input-text">Input Text</a></h2>
+<ul>
+<li>The models are trained on text in Unicode NFC, without combining marks.
+Normalize the input to NFC: a decomposed letter is a different character
+and a different syllable to the model.</li>
+<li>Spellings that put the tone mark on another vowel (<code>hoà</code>, <code>hòa</code>) are
+different syllables to the model and are not unified.</li>
+<li>Separate syllables with single spaces. A run of spaces is read as
+separate space tokens, and every word ends at it.</li>
+</ul>
+<h2 id="license-of-the-training-data"><a class="header" href="#license-of-the-training-data">License of the Training Data</a></h2>
+<p>UD Vietnamese-VTB and UD Vietnamese-TueCL are licensed under CC BY-SA 4.0.
+The gold files from the VTB test split in <code>resources/eval/</code> are distributed
+under CC BY-SA 4.0, like the other treebanks’ (see
+<a href="../license.html#evaluation-data-cc-by-sa-40">License</a>). TueCL was used for
+evaluation only and is not distributed.</p>
+<h2 id="example"><a class="header" href="#example">Example</a></h2>
+<pre><code class="language-sh">echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." | litsea segment -l vi ./models/vietnamese.model
+# Tôi   là   sinh viên   trường   Đại học   Bách khoa   Hà Nội .
+
+echo "Ngày 2 tháng 9 năm 1945, Việt Nam tuyên bố độc lập." | litsea segment --pos -l vietnamese ./models/vietnamese_pos.model
+# Ngày/NOUN  /X 2/NUM  /X tháng/NOUN  /X 9/NUM  /X năm/NOUN  /X 1945/NUM ,/PUNCT  /X Việt Nam/PROPN  /X tuyên bố/VERB  /X độc lập/ADJ ./PUNCT
+</code></pre>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../language-support/classical-chinese.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../language-support/adding-a-new-language.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../language-support/classical-chinese.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../language-support/adding-a-new-language.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../mermaid-eefea253.min.js"></script>
+        <script src="../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

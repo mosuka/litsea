@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-864c552b.js";
+            window.path_to_searchindex_js = "../searchindex-105fb382.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-278a6cbe.js"></script>
+        <script src="../toc-29755150.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -216,16 +216,19 @@
 <h2 id="space-preserving-tsv-corpus-format"><a class="header" href="#space-preserving-tsv-corpus-format">Space-Preserving (TSV) Corpus Format</a></h2>
 <p>For a corpus that preserves the original spacing of the sentence – used to
 train the Korean and English models, since inter-word spaces are their
-strongest boundary signal, and the Thai models, whose text has spaces
-between phrases (see
+strongest boundary signal, the Thai models, whose text has spaces
+between phrases, and the Vietnamese models, whose words can contain spaces
+(see
 <a href="../language-support/korean.html#space-preserving-training">Korean</a>,
-<a href="../language-support/english.html#space-preserving-training">English</a> and
-<a href="../language-support/thai.html#space-preserving-training">Thai</a>)
+<a href="../language-support/english.html#space-preserving-training">English</a>,
+<a href="../language-support/thai.html#space-preserving-training">Thai</a> and
+<a href="../language-support/vietnamese.html#words-that-contain-spaces">Vietnamese</a>)
 – pass <code>--format tsv</code> instead of extracting from the default
 space-separated format:</p>
 <pre><code class="language-sh">litsea extract --format tsv -l korean ./ko_corpus.tsv ./ko_features.txt
 litsea extract --format tsv --tag-free -l english ./en_corpus.tsv ./en_features.txt
 litsea extract --format tsv -l thai ./th_corpus.tsv ./th_features.txt
+litsea extract --format tsv --tag-free -l vietnamese ./vi_corpus.tsv ./vi_features.txt
 </code></pre>
 <p>The input is a tab-separated corpus (one sentence per line, tokens
 separated by tabs) in which a token may be a literal space character
@@ -267,7 +270,7 @@ use <code>--pos</code>:</p>
 </table>
 </div>
 <p><code>litsea train --pos</code> reads all three files back from the same
-prefix. Combine with <code>--format tsv</code> (issue #198) when the corpus is the space-preserving <code>word/POS</code> TSV that <code>corpus_udtreebank.sh -p -s</code> emits — the protocol the bundled Korean, English and Thai two-stage models are trained on.</p>
+prefix. Combine with <code>--format tsv</code> (issue #198) when the corpus is the space-preserving <code>word/POS</code> TSV that <code>corpus_udtreebank.sh -p -s</code> emits — the protocol the bundled Korean, English, Thai and Vietnamese two-stage models are trained on.</p>
 <h3 id="choosing---stage2-features"><a class="header" href="#choosing---stage2-features">Choosing <code>--stage2-features</code></a></h3>
 <p><code>--stage2-features</code> selects which stage-2 word-level templates (see
 <a href="../algorithm/feature-extraction.html#word-level-feature-templates-two-stage">Word-Level Feature Templates</a>)

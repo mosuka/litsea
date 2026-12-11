@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-864c552b.js";
+            window.path_to_searchindex_js = "../searchindex-105fb382.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-278a6cbe.js"></script>
+        <script src="../toc-29755150.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -190,7 +190,7 @@
 &lt;bias&gt;
 </code></pre>
 <ul>
-<li>The optional <strong>first line</strong> <code>litsea-segmentation v&lt;N&gt;</code> declares the model format version the file needs; a file without it is version 1. <code>save_model</code> writes it only when a feature with a non-zero weight needs version 2 or later, and then with the highest version its features need: 2 for the <code>TW*</code> character trigram features (issue #336), 3 for the <code>QW*</code> character 4-gram features (issue #343). The bundled <code>thai.model</code> starts with <code>litsea-segmentation v3</code>, <code>japanese.model</code> and <code>english.model</code> with <code>litsea-segmentation v2</code>; <code>chinese.model</code>, <code>korean.model</code> and <code>classical_chinese.model</code> have no version line</li>
+<li>The optional <strong>first line</strong> <code>litsea-segmentation v&lt;N&gt;</code> declares the model format version the file needs; a file without it is version 1. <code>save_model</code> writes it only when a feature with a non-zero weight needs version 2 or later, and then with the highest version its features need: 2 for the <code>TW*</code> character trigram features (issue #336), 3 for the <code>QW*</code> character 4-gram features (issue #343), 4 for the <code>SY*</code> syllable features (issue #333). The bundled <code>vietnamese.model</code> starts with <code>litsea-segmentation v4</code>, <code>thai.model</code> with <code>litsea-segmentation v3</code>, <code>japanese.model</code> and <code>english.model</code> with <code>litsea-segmentation v2</code>; <code>chinese.model</code>, <code>korean.model</code> and <code>classical_chinese.model</code> have no version line</li>
 <li>Each other line (except the last) contains a <strong>feature name</strong> and its <strong>weight</strong>, separated by a tab character</li>
 <li><strong>Zero-weight features</strong> are omitted to keep the file compact</li>
 <li>The <strong>last line</strong> contains the bias term as a single number</li>
@@ -265,9 +265,10 @@ dominance\t0.99
 </code></pre>
 <ul>
 <li>The magic line’s <code>&lt;N&gt;</code> is the format version the <code>[stage1]</code> section
-needs: <code>v3</code> when stage 1 has <code>QW*</code> features, as in the bundled
-<code>thai_pos.model</code>, <code>v2</code> when it has <code>TW*</code> features but no <code>QW*</code>
-features, as in <code>japanese_pos.model</code> and <code>english_pos.model</code>, and <code>v1</code>
+needs: <code>v4</code> when stage 1 has <code>SY*</code> features, as in the bundled
+<code>vietnamese_pos.model</code>, <code>v3</code> when it has <code>QW*</code> features but no <code>SY*</code>
+features, as in <code>thai_pos.model</code>, <code>v2</code> when it has <code>TW*</code> features but
+neither, as in <code>japanese_pos.model</code> and <code>english_pos.model</code>, and <code>v1</code>
 otherwise, as in <code>chinese_pos.model</code>, <code>korean_pos.model</code> and
 <code>classical_chinese_pos.model</code>. It equals the version line of the <code>[stage1]</code> section,
 which is written only for versions above 1.</li>
@@ -325,22 +326,24 @@ is read as the AdaBoost format.</p>
 <tr><td>english.model</td><td>~266 KB</td><td>UD English-EWT</td></tr>
 <tr><td>thai.model</td><td>~1.2 MB</td><td>UD Thai-TUD</td></tr>
 <tr><td>classical_chinese.model</td><td>~1.2 MB</td><td>UD Classical_Chinese-Kyoto</td></tr>
+<tr><td>vietnamese.model</td><td>~725 KB</td><td>UD Vietnamese-VTB</td></tr>
 <tr><td>japanese_pos.model</td><td>~8.2 MB</td><td>UD Japanese-GSD (two-stage)</td></tr>
 <tr><td>chinese_pos.model</td><td>~12 MB</td><td>UD Chinese-GSD + Chinese-GSDSimp (two-stage)</td></tr>
 <tr><td>korean_pos.model</td><td>~4.1 MB</td><td>UD Korean-GSD (two-stage)</td></tr>
 <tr><td>english_pos.model</td><td>~3.4 MB</td><td>UD English-EWT (two-stage)</td></tr>
 <tr><td>thai_pos.model</td><td>~4.3 MB</td><td>UD Thai-TUD (two-stage)</td></tr>
 <tr><td>classical_chinese_pos.model</td><td>~5.8 MB</td><td>UD Classical_Chinese-Kyoto (two-stage)</td></tr>
+<tr><td>vietnamese_pos.model</td><td>~2.4 MB</td><td>UD Vietnamese-VTB (two-stage)</td></tr>
 </tbody>
 </table>
 </div>
-<p>The segmentation models <code>japanese.model</code>, <code>chinese.model</code>, <code>korean.model</code>, <code>english.model</code>, <code>thai.model</code> and <code>classical_chinese.model</code> (see <a href="../pre-trained-models.html">Pre-trained Models</a>) are ~86 KB-2.5 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte two-stage (<code>*_pos.model</code>) models, which are larger because they carry per-class and per-stage weights.</p>
+<p>The segmentation models <code>japanese.model</code>, <code>chinese.model</code>, <code>korean.model</code>, <code>english.model</code>, <code>thai.model</code>, <code>classical_chinese.model</code> and <code>vietnamese.model</code> (see <a href="../pre-trained-models.html">Pre-trained Models</a>) are ~86 KB-2.5 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte two-stage (<code>*_pos.model</code>) models, which are larger because they carry per-class and per-stage weights.</p>
 <h2 id="compatibility"><a class="header" href="#compatibility">Compatibility</a></h2>
 <ul>
 <li>Model files are <strong>UTF-8</strong> text: feature names are stored as-is (any character except tab and newline), and a file that is not valid UTF-8 fails to load</li>
 <li>The format is <strong>deterministic</strong> for the usual training workflow: <code>save_model</code> writes features in the learner’s feature order, which is sorted (via <code>BTreeMap</code>) for learners initialized from a features file or loaded from disk. A learner populated only via <code>add_instance()</code> writes features in insertion order instead</li>
 <li>Models are <strong>forward-compatible</strong> – new features in the input that are not in the model are simply ignored during prediction</li>
-<li>A model with <code>TW*</code> features (format version 2, issue #336) or <code>QW*</code> features (format version 3, issue #343) needs a litsea newer than 0.16.0. litsea 0.16.0 and earlier refuse it rather than load it without those features: a segmentation model fails with <code>Invalid bias at line 1</code> (the version line is not a number), a two-stage model with <code>unsupported two-stage model version: 'litsea-two-stage v2'</code> (or <code>v3</code>). Models with neither, such as the bundled <code>chinese.model</code> and <code>korean.model</code>, remain version 1 and load in both</li>
+<li>A model with <code>TW*</code> features (format version 2, issue #336), <code>QW*</code> features (format version 3, issue #343) or <code>SY*</code> features (format version 4, issue #333) needs a litsea newer than 0.16.0. litsea 0.16.0 and earlier refuse it rather than load it without those features: a segmentation model fails with <code>Invalid bias at line 1</code> (the version line is not a number), a two-stage model with <code>unsupported two-stage model version: 'litsea-two-stage v2'</code> (or <code>v3</code>, <code>v4</code>). Models with none of them, such as the bundled <code>chinese.model</code> and <code>korean.model</code>, remain version 1 and load in both</li>
 </ul>
 
                     </main>

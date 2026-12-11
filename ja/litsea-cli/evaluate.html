@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-c1a10f89.js";
+            window.path_to_searchindex_js = "../searchindex-a0793506.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-0199e82c.js"></script>
+        <script src="../toc-c23c8022.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -192,7 +192,8 @@ stderr に出力します（stdout には何も出力しません）。<code>tra
 <strong>held-out</strong> 評価にするには、モデルの学習に使っていない文で構成されている必要が
 あります — 同梱の <code>resources/eval/</code> は UD GSD（日本語・中国語・韓国語）、
 UD English-EWT（英語）、UD Thai-TUD（タイ語）、UD Classical_Chinese-Kyoto
-（古典中国語）の <strong>test</strong> 分割で、同梱モデルは train 分割で学習されているため、
+（古典中国語）、UD Vietnamese-VTB（ベトナム語）の <strong>test</strong> 分割で、同梱モデルは
+train 分割（ベトナム語のモデルは train 分割と dev 分割）で学習されているため、
 この条件を満たします。ただし Kyoto の test 分割は train 分割と作品を共有して
 いるため、モデルが学習で見た古典中国語のテキストを採点することになります
 （<a href="../language-support/classical-chinese.html#設定の選び方">古典中国語</a>を参照）。</p>
@@ -218,9 +219,9 @@ UD English-EWT（英語）、UD Thai-TUD（タイ語）、UD Classical_Chinese-K
 <tr><th>Option</th><th>Default</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>-l</code>, <code>--language &lt;LANGUAGE&gt;</code></td><td><code>japanese</code></td><td>モデルとゴールドコーパスの言語。指定可能な値: <code>japanese</code> / <code>ja</code>, <code>chinese</code> / <code>zh</code>, <code>korean</code> / <code>ko</code>, <code>english</code> / <code>en</code>, <code>thai</code> / <code>th</code>, <code>classical_chinese</code> / <code>lzh</code></td></tr>
+<tr><td><code>-l</code>, <code>--language &lt;LANGUAGE&gt;</code></td><td><code>japanese</code></td><td>モデルとゴールドコーパスの言語。指定可能な値: <code>japanese</code> / <code>ja</code>, <code>chinese</code> / <code>zh</code>, <code>korean</code> / <code>ko</code>, <code>english</code> / <code>en</code>, <code>thai</code> / <code>th</code>, <code>classical_chinese</code> / <code>lzh</code>, <code>vietnamese</code> / <code>vi</code></td></tr>
 <tr><td><code>--pos</code></td><td>off</td><td>単語分割と品詞推定を同時に評価します。<a href="../advanced/model-file-format.html#二段構成モデル形式litsea-two-stage">二段構成</a>モデル（<code>train --pos</code>）が必要です。ゴールド形式は下記の <code>--format</code> と組み合わせて選択します</td></tr>
-<tr><td><code>--format &lt;FORMAT&gt;</code></td><td><code>space</code></td><td>ゴールドコーパスの形式。<code>--pos</code> なしの場合: <code>space</code>（スペース区切りトークン）または <code>tsv</code>（タブ区切りトークン。韓国語/英語/タイ語の空白保持コーパスのように、トークンとして空白文字そのものを含められます）。<code>--pos</code> ありの場合: <code>space</code> は <code>"word/POS word/POS ..."</code>（二段構成の学習コーパス形式、無空白）を、<code>tsv</code> はタブ区切りの <code>"word/POS"</code> トークン（トークンは空白文字も可）を選択します（issue #196/#198。韓国語・英語・タイ語の二段構成モデルが現在学習に使っている空白保持形式であり、これらの言語では学習時と実際の入力の双方に一致するプロトコルです）</td></tr>
+<tr><td><code>--format &lt;FORMAT&gt;</code></td><td><code>space</code></td><td>ゴールドコーパスの形式。<code>--pos</code> なしの場合: <code>space</code>（スペース区切りトークン）または <code>tsv</code>（タブ区切りトークン。韓国語/英語/タイ語/ベトナム語の空白保持コーパスのように、トークンとして空白文字そのものを含められます）。<code>--pos</code> ありの場合: <code>space</code> は <code>"word/POS word/POS ..."</code>（二段構成の学習コーパス形式、無空白）を、<code>tsv</code> はタブ区切りの <code>"word/POS"</code> トークン（トークンは空白文字も可）を選択します（issue #196/#198。韓国語・英語・タイ語・ベトナム語の二段構成モデルが現在学習に使っている空白保持形式であり、これらの言語では学習時と実際の入力の双方に一致するプロトコルです）</td></tr>
 <tr><td><code>--user-words &lt;FILE&gt;</code></td><td>なし</td><td>評価時に適用するユーザー辞書（issue #263、#264）。ファイル形式と意味論は <a href="segment.html"><code>segment --user-words</code></a> と同じで、<code>--pos</code> ではタグも適用します</td></tr>
 <tr><td><code>--user-words-gate &lt;RATIO&gt;</code></td><td>なし</td><td><code>--user-words</code> の flip ratio による gate（<code>0.0..=1.0</code>。<code>segment --user-words-gate</code> 参照）。<code>--user-words</code> が必要です</td></tr>
 </tbody>
@@ -230,15 +231,15 @@ UD English-EWT（英語）、UD Thai-TUD（タイ語）、UD Classical_Chinese-K
 <p>各文について、次の 2 つのトークン列を比較します:</p>
 <ul>
 <li><strong>ゴールドトークン</strong> – ゴールドコーパスに記録された基準の分割。人手で
-アノテーションされた正解（ここでは UD GSD、UD English-EWT または
-UD Thai-TUD ツリーバンク test 分割のトークン分割）です。評価対象の文テキストは、これらを連結して復元します</li>
+アノテーションされた正解（ここでは UD GSD、UD English-EWT、UD Thai-TUD、
+UD Classical_Chinese-Kyoto または UD Vietnamese-VTB ツリーバンク test 分割のトークン分割）です。評価対象の文テキストは、これらを連結して復元します</li>
 <li><strong>予測トークン</strong> – 復元した文テキストを <code>segment</code>（<code>--pos</code> 時は
 <code>segment --pos</code>）に与えたときにモデルが出力する分割。ユーザーが推論時に
 得るものと完全に同じです</li>
 </ul>
 <p>予測トークンとゴールドトークンは、復元した文上の文字オフセットスパンの
 完全一致で対応付けます。空白のみのトークンはスコア計算から除外されるため、
-韓国語/英語/タイ語の空白保持プロトコルが数値を押し上げることはありません。</p>
+韓国語/英語/タイ語/ベトナム語の空白保持プロトコルが数値を押し上げることはありません。</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -262,13 +263,14 @@ UD Thai-TUD ツリーバンク test 分割のトークン分割）です。評�
 高くなることがあります。<code>Sentences</code> は評価対象（非空）のゴールド文数です。</p>
 <h2 id="使用例"><a class="header" href="#使用例">使用例</a></h2>
 <p>同梱のゴールドデータ（<code>resources/eval/</code>、UD GSD、UD English-EWT、UD Thai-TUD、
-UD Classical_Chinese-Kyoto のテスト分割から変換）を使って、ドキュメントに記載の held-out の数値を再現します:</p>
+UD Classical_Chinese-Kyoto、UD Vietnamese-VTB のテスト分割から変換）を使って、ドキュメントに記載の held-out の数値を再現します:</p>
 <pre><code class="language-sh">litsea evaluate -l japanese models/japanese.model resources/eval/japanese_gsd_test.txt
 litsea evaluate -l korean --format tsv models/korean.model resources/eval/korean_gsd_test.tsv
 litsea evaluate -l chinese models/chinese.model resources/eval/chinese_gsd_test.txt
 litsea evaluate -l english --format tsv models/english.model resources/eval/english_ewt_test.tsv
 litsea evaluate -l thai --format tsv models/thai.model resources/eval/thai_tud_test.tsv
 litsea evaluate -l classical_chinese models/classical_chinese.model resources/eval/classical_chinese_kyoto_test.txt
+litsea evaluate -l vietnamese --format tsv models/vietnamese.model resources/eval/vietnamese_vtb_test.tsv
 litsea evaluate --pos -l japanese models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
 </code></pre>
 <p>各コマンドはメトリクスを stderr に出力します。最初のコマンドの出力は次のとおりです:</p>
@@ -302,13 +304,14 @@ litsea evaluate --user-words words.txt --user-words-gate 0.5 -l japanese models/
 メトリクスでタグの効果が分かります:</p>
 <pre><code class="language-sh">litsea evaluate --pos --user-words words.txt -l japanese models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
 </code></pre>
-<p>韓国語・英語・タイ語の二段構成モデルは空白保持コーパスで学習しているため
-（issue #198 と #332）、<code>--pos --format tsv</code> を <code>*_pos_spaced.tsv</code> のゴールドに対して
+<p>韓国語・英語・タイ語・ベトナム語の二段構成モデルは空白保持コーパスで学習しているため
+（issue #198、#332、#333）、<code>--pos --format tsv</code> を <code>*_pos_spaced.tsv</code> のゴールドに対して
 実行して評価してください – このプロトコルは、学習時と、<code>segment --pos</code> が実際に受け取る
 スペース付きのテキストの双方に一致します:</p>
 <pre><code class="language-sh">litsea evaluate --pos --format tsv -l korean models/korean_pos.model resources/eval/korean_gsd_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l english models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l thai models/thai_pos.model resources/eval/thai_tud_test_pos_spaced.tsv
+litsea evaluate --pos --format tsv -l vietnamese models/vietnamese_pos.model resources/eval/vietnamese_vtb_test_pos_spaced.tsv
 </code></pre>
 <p>韓国語と英語の <code>*_pos.txt</code> のゴールドは、issue #198 以前に使っていた空白非保持の
 プロトコルを測るもので、以前に公開した数値を再現するためだけに残しています

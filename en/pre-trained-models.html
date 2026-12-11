@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-864c552b.js";
+            window.path_to_searchindex_js = "searchindex-105fb382.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-278a6cbe.js"></script>
+        <script src="toc-29755150.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -183,12 +183,12 @@
                         <h1 id="pre-trained-models"><a class="header" href="#pre-trained-models">Pre-trained Models</a></h1>
 <p>Litsea ships with several pre-trained models in the <code>models/</code> directory.</p>
 <h2 id="downloading-a-model"><a class="header" href="#downloading-a-model">Downloading a model</a></h2>
-<p>The models live in the <a href="https://github.com/mosuka/litsea/tree/main/models"><code>models/</code></a> directory of the repository, and each release attaches the twelve language models as individual assets:</p>
+<p>The models live in the <a href="https://github.com/mosuka/litsea/tree/main/models"><code>models/</code></a> directory of the repository, and each release attaches the fourteen language models as individual assets:</p>
 <pre><code class="language-text">https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese.model
 https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese_pos.model
 ...
 </code></pre>
-<p>Those URLs are stable per release, and small enough to fetch only what you need (86 KB to 12 MB each, rather than 45 MB for all twelve). Two consequences:</p>
+<p>Those URLs are stable per release, and small enough to fetch only what you need (86 KB to 12 MB each, rather than 48 MB for all fourteen). Two consequences:</p>
 <ul>
 <li>The CLI takes one directly (it is always built with the <code>remote_model</code> feature), and so does the library with <code>remote_model</code> enabled: <code>litsea segment -l japanese https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese.model</code>.</li>
 <li>The <a href="bindings/wasm.html">WebAssembly binding</a>, which has no <code>fromUri</code>, can <code>fetch</code> one in the page and pass the bytes to <code>Segmenter.fromBytes</code>.</li>
@@ -202,7 +202,7 @@ decisions. Note that the <code>train</code> command prints <em>in-sample</em> me
 (measured on the training data itself), which are higher than these
 held-out figures.</p>
 <p><strong>Algorithm note</strong>: <code>japanese.model</code>, <code>chinese.model</code>, <code>korean.model</code>,
-<code>english.model</code>, <code>thai.model</code> and <code>classical_chinese.model</code> are trained as a 2-class (boundary/non-boundary) Averaged Perceptron and
+<code>english.model</code>, <code>thai.model</code>, <code>classical_chinese.model</code> and <code>vietnamese.model</code> are trained as a 2-class (boundary/non-boundary) Averaged Perceptron and
 then collapsed to scalar per-feature weights (issue #165) – the file is
 still the plain AdaBoost text format the engine has always loaded, and
 <code>Segmenter::with_learner</code> / <code>AdaBoost::load_model_from_path</code> work
@@ -351,7 +351,7 @@ the tag-dependent templates: tag-free, it lost 0.86 points on the dev
 split (measured before <code>TW</code>, issue #332). The <code>TW</code> character trigrams
 raised its held-out Word F1 from 83.54% to 88.40% (issue #336), and the
 <code>QW</code> character 4-grams to 89.05% (issue #343); it is still the lowest of
-the six languages. See
+the seven languages. See
 <a href="language-support/thai.html">Thai</a> for the character
 types, the dev-split choices, the UD Thai-PUD figures and a comparison
 with <code>Intl.Segmenter</code>.</p>
@@ -382,17 +382,48 @@ over the 8 works is 95.21% Word F1, and the works range from 81.69%
 the model has seen. See
 <a href="language-support/classical-chinese.html">Classical Chinese</a> for the
 character types, the template comparison and the scores per work.</p>
+<h3 id="vietnamesemodel"><a class="header" href="#vietnamesemodel">vietnamese.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>Vietnamese</td></tr>
+<tr><td>Training Corpus</td><td>UD Vietnamese-VTB train and dev (space-preserving TSV corpus), 25% of the sentences with their punctuation attached</td></tr>
+<tr><td>Epochs</td><td>20</td></tr>
+<tr><td>Feature Templates</td><td>tag-free (pointwise), the base templates and the <code>SY</code> syllable templates (issue #333): no WC, <code>TW</code> or <code>QW</code> (25 of the 41 templates)</td></tr>
+<tr><td>Pruned To</td><td>not pruned (22,747 features)</td></tr>
+<tr><td>Word F1 (held-out)</td><td>91.07% (test); 87.66% on UD Vietnamese-TueCL</td></tr>
+<tr><td>Boundary F1 (held-out)</td><td>96.55% (test)</td></tr>
+<tr><td>File Size</td><td>~725 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>Vietnamese puts a space between syllables, and a word can contain spaces
+(<code>sinh viên</code>), so the model is trained and evaluated on the
+space-preserving corpus, and the segmenter decides the two gaps around a
+single space together (issue #333). Unlike the other bundled models, it is
+trained on the train and dev splits: VTB’s train split is smaller than its
+dev split, and the dev score was still rising with the share of train
+used. Every setting was fixed on dev beforehand, with models trained on
+train alone, and the test split was scored once. Looking up the pair of
+syllables around each space in the same training data scores 90.75% on
+the test split, and 80.03% on TueCL, whose punctuation is attached to the
+words. See <a href="language-support/vietnamese.html">Vietnamese</a> for the joint
+decision, the syllable features, the punctuation step and the dev-split
+choices.</p>
 <h2 id="training-procedure"><a class="header" href="#training-procedure">Training Procedure</a></h2>
-<p><code>japanese.model</code>, <code>chinese.model</code>, <code>korean.model</code>, <code>english.model</code>, <code>thai.model</code> and <code>classical_chinese.model</code> are retrained with the
+<p><code>japanese.model</code>, <code>chinese.model</code>, <code>korean.model</code>, <code>english.model</code>, <code>thai.model</code>, <code>classical_chinese.model</code> and <code>vietnamese.model</code> are retrained with the
 binary-perceptron-collapse procedure (#165), which needs no engine changes
 but does need a few extra steps beyond plain <code>litsea train</code> (see <a href="training-guide/training-models.html">Training
 Models</a> for the plain AdaBoost
 procedure):</p>
 <pre><code class="language-sh"># 1. Extract plain boundary features (the same step as before). Add
 #    --tag-free to drop the 16 tag-dependent templates and train a
-#    pointwise model (used for korean.model, english.model and
-#    classical_chinese.model; see the next section).
-litsea extract -l &lt;language&gt; [--format tsv for Korean, English and Thai] [--tag-free] &lt;corpus&gt; &lt;features.txt&gt;
+#    pointwise model (used for korean.model, english.model,
+#    classical_chinese.model and vietnamese.model; see the next section).
+litsea extract -l &lt;language&gt; [--format tsv for Korean, English, Thai and Vietnamese] [--tag-free] &lt;corpus&gt; &lt;features.txt&gt;
 
 # 2. Remap boundary labels 1/-1 -&gt; B/O. This is required for correctness. not
 #    cosmetic: it makes the perceptron's own tie-break (lowest class index
@@ -462,6 +493,25 @@ cat /tmp/kyoto_pos.txt /tmp/kyoto_par_pos.txt &gt; classical_chinese_corpus_pos.
 <code>classical_chinese.model</code> byte for byte; <code>classical_chinese_pos.model</code> is
 <code>litsea extract --pos --stage2-features balanced -l classical_chinese</code> on
 <code>classical_chinese_corpus_pos.txt</code> followed by <code>litsea train --pos --num-epochs 7</code>.</p>
+<p>The Vietnamese corpus is the UD Vietnamese-VTB train and dev splits of
+release r2.18, written with their spaces, with the 161 <code>LBKT</code> and <code>RBKT</code>
+tokens of dev mapped back to <code>(</code> and <code>)</code>, and with a quarter of the
+sentences rewritten with their punctuation attached (<code>attach_punctuation.py</code>,
+issue #333):</p>
+<pre><code class="language-sh">vtb=$(bash scripts/download_udtreebank.sh -l vi -o /tmp)
+for split in train dev; do
+    bash scripts/corpus_udtreebank.sh -s "${vtb%train.conllu}${split}.conllu" "/tmp/vtb_${split}.tsv"
+    bash scripts/corpus_udtreebank.sh -p -s "${vtb%train.conllu}${split}.conllu" "/tmp/vtb_${split}_pos.tsv"
+done
+perl -pi -e 's/(?&lt;![^\t])LBKT(?=[\t\/]|$)/(/g; s/(?&lt;![^\t])RBKT(?=[\t\/]|$)/)/g' /tmp/vtb_dev.tsv /tmp/vtb_dev_pos.tsv
+cat /tmp/vtb_train.tsv /tmp/vtb_dev.tsv &gt; /tmp/vtb.tsv
+cat /tmp/vtb_train_pos.tsv /tmp/vtb_dev_pos.tsv &gt; /tmp/vtb_pos.tsv
+scripts/attach_punctuation.py --fraction 0.25 --seed 1 /tmp/vtb.tsv vietnamese_corpus.tsv
+scripts/attach_punctuation.py --pos --fraction 0.25 --seed 1 /tmp/vtb_pos.tsv vietnamese_corpus_pos.tsv
+</code></pre>
+<p>With <code>vietnamese_corpus.tsv</code>, the procedure above with <code>--format tsv --tag-free</code> at 20 epochs, not pruned, reproduces <code>vietnamese.model</code> byte
+for byte; <code>vietnamese_pos.model</code> is <code>litsea extract --pos --format tsv --stage2-features full -l vietnamese</code> on <code>vietnamese_corpus_pos.tsv</code>
+followed by <code>litsea train --pos --num-epochs 70</code>.</p>
 <h2 id="tag-free-pointwise-models"><a class="header" href="#tag-free-pointwise-models">Tag-Free (Pointwise) Models</a></h2>
 <p>16 of the boundary feature templates (<code>UP*</code>/<code>BP*</code>/<code>UQ*</code>/<code>BQ*</code>/<code>TQ*</code>) read
 the model’s own boundary decisions at the previous one to three positions.
@@ -513,6 +563,10 @@ contribute nothing, so <code>korean.model</code> ships tag-free (and ~22% smalle
 English is close behind for the same reason (dominant whitespace signal).
 For Classical Chinese, whose words are nearly all one character, they
 made no difference either, so <code>classical_chinese.model</code> ships tag-free.
+Vietnamese is not in the table: its segmenter decides the two gaps around
+a space together, which needs a pointwise model, so <code>vietnamese.model</code>
+ships tag-free (see
+<a href="language-support/vietnamese.html#deciding-a-space-once">Vietnamese</a>).
 For Japanese, Chinese and Thai they still buy 0.37-0.86pt of Word F1, so the
 bundled models keep them – quality stays the default. If your workload
 prefers speed, retrain with the same procedure above plus <code>--tag-free</code> on
@@ -531,12 +585,12 @@ measured again.</p>
 segments with a binary boundary classifier and tags each resulting word
 through a candidate-tag lexicon plus a word-level tagger, instead of
 scoring every UPOS class at every character position.</p>
-<p>Held-out rows are word / tagged-word F1 measured with <code>litsea evaluate --pos</code> on the UD GSD/GSDSimp/EWT/TUD/Kyoto test splits (see
+<p>Held-out rows are word / tagged-word F1 measured with <code>litsea evaluate --pos</code> on the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB test splits (see
 <a href="training-guide/evaluating-models.html">Evaluating Models</a>). Japanese,
 Chinese and Classical Chinese are written without spaces, so their corpus
-and their real input are the same thing. Korean and English are space-delimited, and Thai text
-has spaces between phrases; all three are trained
-and evaluated on the <strong>space-preserving</strong> corpus (<code>--format tsv</code>, issues #198 and #332), so their numbers below are likewise real-world numbers. “Stage-2 feature set” is the word-level
+and their real input are the same thing. Korean and English are space-delimited, Vietnamese
+puts a space between syllables, and Thai text has spaces between phrases; all four are trained
+and evaluated on the <strong>space-preserving</strong> corpus (<code>--format tsv</code>, issues #198, #332 and #333), so their numbers below are likewise real-world numbers. “Stage-2 feature set” is the word-level
 template selection (<code>fast</code>, <code>balanced</code>, or <code>full</code>; see <a href="training-guide/extracting-features.html">Extracting
 Features</a>) chosen for the bundled
 file per language, from the measured tradeoff in <a href="algorithm/two-stage-tagging.html#choosing-a-stage-2-feature-set">Two-Stage
@@ -554,7 +608,9 @@ two-stage models below use 50 epochs, chosen from that sweep, except
 Korean protocol note below), <code>thai_pos.model</code>, which uses 20 from a
 dev-split sweep over 10 to 100 epochs (issue #332), and
 <code>classical_chinese_pos.model</code>, which uses 7 from a sweep over 3 to 50
-epochs on works held out of training (issue #334). When retraining, a one-shot low-epoch run
+epochs on works held out of training (issue #334), and <code>vietnamese_pos.model</code>,
+which uses 70, the best of a dev-split sweep over 10 to 100 epochs (issue #333).
+When retraining, a one-shot low-epoch run
 will understate the quality the architecture can reach (see the
 <a href="algorithm/two-stage-tagging.html#a-methodology-note-use-enough-training-epochs">methodology
 note</a>).</p>
@@ -712,6 +768,30 @@ works the train split also has, kept improving up to 20 or 30 epochs.
 Kyoto’s text has no punctuation, so the model tags most punctuation
 marks as if they were words, often <code>VERB</code> (see
 <a href="language-support/classical-chinese.html#punctuation">Classical Chinese</a>).</p>
+<h3 id="vietnamese_posmodel"><a class="header" href="#vietnamese_posmodel">vietnamese_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>Vietnamese</td></tr>
+<tr><td>Training Corpus</td><td>UD Vietnamese-VTB train and dev (2,523 sentences, space-preserving TSV protocol), 25% of the sentences with their punctuation attached</td></tr>
+<tr><td>Epochs</td><td>70</td></tr>
+<tr><td>Stage-2 Feature Set</td><td><code>full</code></td></tr>
+<tr><td>Word F1 (held-out)</td><td>91.08% (test); 87.82% on UD Vietnamese-TueCL</td></tr>
+<tr><td>Tagged Word F1 (held-out)</td><td>80.41% (test); 70.78% on TueCL</td></tr>
+<tr><td>Throughput</td><td>not measured; on the same text, 1.07 times the tagging instructions of <code>english_pos.model</code> and 0.70 times its load instructions (see <a href="algorithm/two-stage-tagging.html#measured-quality-and-throughput">Two-Stage Tagging</a>)</td></tr>
+<tr><td>File Size</td><td>~2.4 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>Stage 1 of the model has the tag-dependent templates, so it decides the
+two gaps of a space one by one rather than together; it still segments the
+VTB test split as well as <code>vietnamese.model</code> (91.08% and 91.07% Word F1).
+A space at the start or the end of a sentence, or in a run of spaces, is
+still a token of its own (see
+<a href="language-support/vietnamese.html#deciding-a-space-once">Vietnamese</a>).</p>
 <h4 id="usage"><a class="header" href="#usage">Usage</a></h4>
 <pre><code class="language-sh">echo "これはテストです。" | litsea segment --pos -l japanese models/japanese_pos.model
 </code></pre>
@@ -726,10 +806,11 @@ marks as if they were words, often <code>VERB</code> (see
 <li>For <strong>English</strong>, use <code>english.model</code></li>
 <li>For <strong>Thai</strong>, use <code>thai.model</code></li>
 <li>For <strong>Classical Chinese</strong>, use <code>classical_chinese.model</code></li>
+<li>For <strong>Vietnamese</strong>, use <code>vietnamese.model</code></li>
 <li>For <strong>POS tagging</strong>, use the <strong>two-stage</strong> models
 (<code>japanese_pos.model</code>, <code>chinese_pos.model</code>,
 <code>korean_pos.model</code>, <code>english_pos.model</code>, <code>thai_pos.model</code>,
-<code>classical_chinese_pos.model</code>) with <code>segment --pos</code> /
+<code>classical_chinese_pos.model</code>, <code>vietnamese_pos.model</code>) with <code>segment --pos</code> /
 <code>evaluate --pos</code> (see <a href="algorithm/two-stage-tagging.html">Two-Stage Tagging</a>
 for the architecture and measured figures; for English specifically,
 read the protocol note above before relying on <code>english_pos.model</code>’s
@@ -746,17 +827,20 @@ segmentation quality).</li>
 <li><strong>pride_and_prejudice.txt</strong> – Pride and Prejudice (Jane Austen), ~688 KB, Project Gutenberg eBook #1342 (header, footer, and illustration captions stripped; one paragraph per line).</li>
 <li><strong>phraratchaphongsawadan.txt</strong> – พระราชพงศาวดาร ฉบับพระราชหัตถเลขา (the Royal Autograph Chronicle), part 1 as printed in 1912 by the History Club of Siam (โบราณคดีสโมสร), ~979 KB, th.wikisource (the chronicle chapters only; editorial footnotes, chapter headings and page headers stripped; one paragraph per line).</li>
 <li><strong>shiji.txt</strong> – 史記 (Sima Qian), ~991 KB, zh.wikisource (維基文庫點校本): 85 chapters from 卷002 to 卷108, leaving out the tables and the treatises (卷013 to 卷030) and the chapters that interleave commentary or mark text in colors (卷001, 卷006, 卷038, 卷040, 卷092); punctuation removed, as Kyoto’s text has none; one paragraph per line.</li>
+<li><strong>viet_nam_phong_tuc.txt</strong> – Việt Nam phong tục (Phan Kế Bính, 1915), ~707 KB, vi.wikisource: the preface and the 98 articles, in the spelling of the transcribed edition (the syllables of many compounds joined by hyphens, as in <code>giáo-dục</code>); page numbers, section separators and tables (verse metre diagrams and word lists) removed; one paragraph per line.</li>
 </ul>
 <p>The <code>wagahaiwa_nekodearu.txt</code>, <code>mujeong.txt</code>, <code>rulin_waishi.txt</code>,
-<code>pride_and_prejudice.txt</code>, <code>phraratchaphongsawadan.txt</code> and <code>shiji.txt</code>
-corpora feed the <code>external_corpus</code> benchmark group (see <a href="advanced/benchmarking.html">Benchmarking</a>).
+<code>pride_and_prejudice.txt</code>, <code>phraratchaphongsawadan.txt</code>, <code>shiji.txt</code> and
+<code>viet_nam_phong_tuc.txt</code> corpora feed the <code>external_corpus</code> benchmark group (see <a href="advanced/benchmarking.html">Benchmarking</a>).
 The external
 <a href="https://github.com/mosuka/tokenizer-speed-bench">tokenizer-speed-bench</a>
 harness downloads the first four of them from this repository, so its
-corpora are byte-identical; it has no Thai or Classical Chinese corpus.
+corpora are byte-identical; it has no Thai, Classical Chinese or Vietnamese corpus.
 All are public domain (the scan the Thai text was transcribed from is
 marked public domain in Thailand on Wikimedia Commons, and was published
-in 1912; the 史記 work page on zh.wikisource is marked <code>{{PD-old}}</code>).</p>
+in 1912; the 史記 work page on zh.wikisource is marked <code>{{PD-old}}</code>, and
+the Việt Nam phong tục work page on vi.wikisource <code>{{PD-old-80}}</code>; Phan Kế
+Bính died in 1921).</p>
 
                     </main>
 

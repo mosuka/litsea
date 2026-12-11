@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-c1a10f89.js";
+            window.path_to_searchindex_js = "../searchindex-a0793506.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-0199e82c.js"></script>
+        <script src="../toc-c23c8022.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -212,7 +212,7 @@
 </table>
 </div>
 <h2 id="事前学習済みモデルのベンチマーク"><a class="header" href="#事前学習済みモデルのベンチマーク">事前学習済みモデルのベンチマーク</a></h2>
-<p>同梱の <code>japanese.model</code>、<code>chinese.model</code>、<code>korean.model</code>、<code>english.model</code>、<code>thai.model</code>、<code>classical_chinese.model</code> は、
+<p>同梱の <code>japanese.model</code>、<code>chinese.model</code>、<code>korean.model</code>、<code>english.model</code>、<code>thai.model</code>、<code>classical_chinese.model</code>、<code>vietnamese.model</code> は、
 通常の AdaBoost <code>-t</code>/<code>-i</code> 学習ではなく binary-perceptron 畳み込み手順で
 学習しています – 正確な手順は<a href="../pre-trained-models.html#学習手順">学習手順</a>を参照してください。
 いずれも、学習に使った各ツリーバンクの held-out テスト分割で評価しています。<strong>単語 F1</strong> は
@@ -230,6 +230,7 @@
 <tr><td>english.model</td><td>98.59%</td><td>99.30%</td><td>UD English-EWT</td></tr>
 <tr><td>thai.model</td><td>89.05%</td><td>95.82%</td><td>UD Thai-TUD</td></tr>
 <tr><td>classical_chinese.model</td><td>98.31%</td><td>99.28%</td><td>UD Classical_Chinese-Kyoto</td></tr>
+<tr><td>vietnamese.model</td><td>91.07%</td><td>96.55%</td><td>UD Vietnamese-VTB（train と dev）</td></tr>
 </tbody>
 </table>
 </div>
@@ -245,22 +246,30 @@ train 分割では語境界の 11.3%）、空白で決まる境界は多くあ�
 特徴量テンプレートが文字の 3 つ組を読むようになって 83.54% から 88.40% に
 （issue #336。<a href="../language-support/thai.html#文字-trigram">タイ語</a>を参照）、
 文字の 4-gram を読むようになって 89.05% に上がりましたが（issue #343。
-<a href="../language-support/thai.html#文字-4-gram">タイ語</a>を参照）、いまも 6 言語の
+<a href="../language-support/thai.html#文字-4-gram">タイ語</a>を参照）、いまも 7 言語の
 中で最も低い値です。</p>
+<p>ベトナム語も同じプロトコルを使いますが、その空白は音節を区切るもので、語と語の
+間だけでなく語の中にもあります。ベトナム語の単語分割は、ほとんどがどの空白を
+境界にするかの判定です: すべての空白で切ると、test 分割での単語 F1 は 75.25% に
+なります。<code>vietnamese.model</code> は UD Vietnamese-VTB の train 分割<strong>と dev 分割</strong>で
+学習しているため、held-out のデータは test 分割だけです
+（<a href="../language-support/vietnamese.html#train-と-dev-での学習">ベトナム語</a>を参照）。</p>
 <p>古典中国語はここでは文ごとに採点しています。その test 分割は train 分割と作品を
 共有しているため、このスコアはモデルが学習で見た作品に対するものです。学習から
 除いた作品では、<code>classical_chinese.model</code> は平均 95.21%、作品ごとには 81.69% から
 99.15% です（<a href="../language-support/classical-chinese.html#設定の選び方">古典中国語</a>を参照）。</p>
 <h3 id="ベンチマークの再現"><a class="header" href="#ベンチマークの再現">ベンチマークの再現</a></h3>
-<p>上の表のすべての数値は、同梱のゴールドデータ（<code>resources/eval/</code>、UD GSD/GSDSimp/EWT/TUD/Kyoto の
-<strong>test</strong> 分割から変換。同梱モデルは train 分割で学習しているため held-out に
-あたります）を使って、それぞれ 1 コマンドで再現できます:</p>
+<p>上の表のすべての数値は、同梱のゴールドデータ（<code>resources/eval/</code>、UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB の
+<strong>test</strong> 分割から変換。同梱モデルは train 分割（ベトナム語のモデルは train 分割と
+dev 分割）で学習しているため held-out にあたります）を使って、それぞれ 1 コマンドで
+再現できます:</p>
 <pre><code class="language-sh">litsea evaluate -l japanese models/japanese.model resources/eval/japanese_gsd_test.txt
 litsea evaluate -l korean --format tsv models/korean.model resources/eval/korean_gsd_test.tsv
 litsea evaluate -l chinese models/chinese.model resources/eval/chinese_gsd_test.txt
 litsea evaluate -l english --format tsv models/english.model resources/eval/english_ewt_test.tsv
 litsea evaluate -l thai --format tsv models/thai.model resources/eval/thai_tud_test.tsv
 litsea evaluate -l classical_chinese models/classical_chinese.model resources/eval/classical_chinese_kyoto_test.txt
+litsea evaluate -l vietnamese --format tsv models/vietnamese.model resources/eval/vietnamese_vtb_test.tsv
 </code></pre>
 <p>古典中国語のゴールドは、実際のテキストの形である段落ごとのものもあります
 （<code>classical_chinese_kyoto_test_par.txt</code> と
@@ -275,11 +284,13 @@ litsea evaluate -l classical_chinese models/classical_chinese.model resources/ev
 litsea evaluate --pos -l japanese models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
 litsea evaluate --pos -l classical_chinese models/classical_chinese_pos.model resources/eval/classical_chinese_kyoto_test_pos.txt
 
-# 韓国語・英語・タイ語: 空白保持コーパスで学習しているため（issue #198、#332）、
-# --format tsv で空白保持の POS ゴールドに対して評価します。
+# 韓国語・英語・タイ語・ベトナム語: 空白保持コーパスで学習しているため
+# （issue #198、#332、#333）、--format tsv で空白保持の POS ゴールドに対して
+# 評価します。
 litsea evaluate --pos --format tsv -l korean models/korean_pos.model resources/eval/korean_gsd_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l english models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l thai models/thai_pos.model resources/eval/thai_tud_test_pos_spaced.tsv
+litsea evaluate --pos --format tsv -l vietnamese models/vietnamese_pos.model resources/eval/vietnamese_vtb_test_pos_spaced.tsv
 </code></pre>
 <p>韓国語・英語向けの <code>*_test_pos.txt</code> ファイル（空白トークンなし）も引き続き
 同梱しています。これらは #198 以前にこれらのモデルが学習していた<em>空白非保持</em>

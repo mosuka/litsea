@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-864c552b.js";
+            window.path_to_searchindex_js = "../searchindex-105fb382.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-278a6cbe.js"></script>
+        <script src="../toc-29755150.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -205,7 +205,7 @@ seg = Litsea::Segmenter.open(:japanese, "models/japanese.model")
 seg.segment("これはテストです。")
 # =&gt; ["これ", "は", "テスト", "です", "。"]
 </code></pre>
-<p>The language accepts a Symbol or a String, and the language code works too (<code>:ja</code>, <code>"japanese"</code>): the ISO 639-1 code, or the ISO 639-3 code <code>:lzh</code> for Classical Chinese.</p>
+<p>The language accepts a Symbol or a String, and the language code works too (<code>:ja</code>, <code>"japanese"</code>): the ISO 639-1 code (<code>:vi</code> for Vietnamese), or the ISO 639-3 code <code>:lzh</code> for Classical Chinese.</p>
 <p>For space-delimited languages the whitespace is returned as its own token, so the tokens always reconstruct the input:</p>
 <pre><code class="language-ruby">Litsea::Segmenter.open(:korean, "models/korean.model").segment("안녕하세요 반갑습니다")
 # =&gt; ["안녕하세요", " ", "반갑습니다"]

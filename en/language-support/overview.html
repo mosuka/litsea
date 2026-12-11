@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-864c552b.js";
+            window.path_to_searchindex_js = "../searchindex-105fb382.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-278a6cbe.js"></script>
+        <script src="../toc-29755150.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -181,7 +181,7 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="language-support-overview"><a class="header" href="#language-support-overview">Language Support Overview</a></h1>
-<p>Litsea supports word segmentation for six languages through a unified framework based on the <code>Language</code> enum.</p>
+<p>Litsea supports word segmentation for seven languages through a unified framework based on the <code>Language</code> enum.</p>
 <h2 id="supported-languages"><a class="header" href="#supported-languages">Supported Languages</a></h2>
 <div class="table-wrapper">
 <table>
@@ -195,11 +195,13 @@
 <tr><td>English</td><td><code>Language::English</code></td><td><code>english</code>, <code>en</code></td><td>42</td><td>98.59%</td></tr>
 <tr><td>Thai</td><td><code>Language::Thai</code></td><td><code>thai</code>, <code>th</code></td><td>45</td><td>89.05%</td></tr>
 <tr><td>Classical Chinese</td><td><code>Language::ClassicalChinese</code></td><td><code>classical_chinese</code>, <code>lzh</code></td><td>38</td><td>98.31% (95.21% on works held out of training)</td></tr>
+<tr><td>Vietnamese</td><td><code>Language::Vietnamese</code></td><td><code>vietnamese</code>, <code>vi</code></td><td>41</td><td>91.07%</td></tr>
 </tbody>
 </table>
 </div>
-<p>“Feature Templates” is the number of feature templates the language can use (<code>templates_for()</code> in <code>packed_model.rs</code>), not the number of features in a model. The bundled <code>korean.model</code>, <code>english.model</code> and <code>classical_chinese.model</code> are trained tag-free (<code>--tag-free</code>), so they use only the templates that do not read previous boundary decisions: 22 of Korean’s 38, 26 of English’s 42 and 22 of Classical Chinese’s 38.</p>
+<p>“Feature Templates” is the number of feature templates the language can use (<code>templates_for()</code> in <code>packed_model.rs</code>), not the number of features in a model. The bundled <code>korean.model</code>, <code>english.model</code>, <code>classical_chinese.model</code> and <code>vietnamese.model</code> are trained tag-free (<code>--tag-free</code>), so they use only the templates that do not read previous boundary decisions: 22 of Korean’s 38, 26 of English’s 42, 22 of Classical Chinese’s 38 and 25 of Vietnamese’s 41.</p>
 <p>The Classical Chinese test split shares its works with the train split, so its score is higher than what the model gets on other text; the figure in parentheses is the mean over the train split’s 8 works, each held out of training in turn (see <a href="classical-chinese.html#how-the-settings-were-chosen">Classical Chinese</a>).</p>
+<p>The Vietnamese models are trained on the train and dev splits of UD Vietnamese-VTB, so its test split is their only held-out data (see <a href="vietnamese.html#training-on-train-and-dev">Vietnamese</a>).</p>
 <h2 id="the-language-enum"><a class="header" href="#the-language-enum">The Language Enum</a></h2>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
@@ -213,6 +215,7 @@ pub enum Language {
     English,
     Thai,
     ClassicalChinese,
+    Vietnamese,
 }
 <span class="boring">}</span></code></pre>
 <ul>
@@ -237,15 +240,16 @@ let err = "french".parse::&lt;Language&gt;();          // Err(...)
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Aspect</th><th>Japanese</th><th>Chinese</th><th>Korean</th><th>English</th><th>Thai</th><th>Classical Chinese</th></tr>
+<tr><th>Aspect</th><th>Japanese</th><th>Chinese</th><th>Korean</th><th>English</th><th>Thai</th><th>Classical Chinese</th><th>Vietnamese</th></tr>
 </thead>
 <tbody>
-<tr><td>Character types</td><td>8 (M, H, I, K, P, A, N, O)</td><td>9 (F, C, X, R, P, B, A, N, O)</td><td>10 (E, SN, SF, J, G, H, P, A, N, O)</td><td>7 (U, W, Q, P, A, N, O)</td><td>9 (C, L, F, M, W, P, A, N, O)</td><td>Chinese’s 9</td></tr>
-<tr><td>WC features</td><td>Yes (4 extra)</td><td>Yes (4 extra)</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
-<tr><td>TW features</td><td>Yes (4 extra)</td><td>No</td><td>No</td><td>Yes (4 extra)</td><td>Yes (4 extra)</td><td>No</td></tr>
-<tr><td>QW features</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Yes (3 extra)</td><td>No</td></tr>
-<tr><td>Feature templates</td><td>46</td><td>42</td><td>38</td><td>42</td><td>45</td><td>38</td></tr>
-<tr><td>Matching method</td><td><code>match</code> on char ranges</td><td><code>match</code> on char ranges</td><td><code>match</code> on char ranges + codepoint test</td><td><code>match</code> on char ranges</td><td><code>match</code> on char ranges</td><td>Chinese’s function</td></tr>
+<tr><td>Character types</td><td>8 (M, H, I, K, P, A, N, O)</td><td>9 (F, C, X, R, P, B, A, N, O)</td><td>10 (E, SN, SF, J, G, H, P, A, N, O)</td><td>7 (U, W, Q, P, A, N, O)</td><td>9 (C, L, F, M, W, P, A, N, O)</td><td>Chinese’s 9</td><td>English’s 7</td></tr>
+<tr><td>WC features</td><td>Yes (4 extra)</td><td>Yes (4 extra)</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+<tr><td>TW features</td><td>Yes (4 extra)</td><td>No</td><td>No</td><td>Yes (4 extra)</td><td>Yes (4 extra)</td><td>No</td><td>No</td></tr>
+<tr><td>QW features</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Yes (3 extra)</td><td>No</td><td>No</td></tr>
+<tr><td>SY features</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Yes (3 extra)</td></tr>
+<tr><td>Feature templates</td><td>46</td><td>42</td><td>38</td><td>42</td><td>45</td><td>38</td><td>41</td></tr>
+<tr><td>Matching method</td><td><code>match</code> on char ranges</td><td><code>match</code> on char ranges</td><td><code>match</code> on char ranges + codepoint test</td><td><code>match</code> on char ranges</td><td><code>match</code> on char ranges</td><td>Chinese’s function</td><td>English’s function</td></tr>
 </tbody>
 </table>
 </div>
@@ -286,6 +290,18 @@ works the train split also has. There, none of <code>WC</code>, <code>TW</code> 
 not the tag features either, raised the Word F1 of the tag-free base
 templates (95.21%) by more than one standard error. See
 <a href="classical-chinese.html#feature-templates">Classical Chinese</a>.</p>
+<h3 id="why-only-vietnamese-has-sy-features"><a class="header" href="#why-only-vietnamese-has-sy-features">Why Only Vietnamese Has SY Features</a></h3>
+<p>Vietnamese (issue #333) puts a space between syllables, and segmenting it
+is mostly deciding which spaces are word boundaries. A character template
+sees at most three characters on each side of a gap, which can cover a
+syllable only in part, so Vietnamese adds the <code>SY</code> templates, which read
+the whole syllables on both sides of a space. They raised the dev Word F1
+by 2.74 points (standard error 0.18). On top of them, <code>TW</code> lowered it by
+0.44 points (standard error 0.13), and <code>QW</code> and <code>WC</code> made no difference
+beyond one standard error with the final <code>SY</code> settings, so Vietnamese uses
+none of the three. The
+other languages do not separate syllables with spaces and were not tried
+with <code>SY</code>. See <a href="vietnamese.html#how-the-settings-were-chosen">Vietnamese</a>.</p>
 
                     </main>
 

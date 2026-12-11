@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-864c552b.js";
+            window.path_to_searchindex_js = "../searchindex-105fb382.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-278a6cbe.js"></script>
+        <script src="../toc-29755150.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -188,7 +188,7 @@
 <li>Implement <code>Display</code> and <code>FromStr</code> match arms</li>
 <li>Create a character classification function</li>
 <li>Register the classification function</li>
-<li>Decide on WC, TW and QW feature inclusion</li>
+<li>Decide on WC, TW, QW and SY feature inclusion</li>
 <li>Choose a corpus protocol (space-separated or space-preserving TSV)</li>
 <li>Train the bundled segmentation model (binary-perceptron-collapse recipe)</li>
 <li>Optionally train a two-stage POS model</li>
@@ -297,22 +297,23 @@ fn bmp_type_table(language: Language) -&gt; &amp;'static [u8; BMP_LEN] {
     // ...
 }
 <span class="boring">}</span></code></pre>
-<h2 id="step-5-decide-on-wc-tw-and-qw-feature-inclusion"><a class="header" href="#step-5-decide-on-wc-tw-and-qw-feature-inclusion">Step 5: Decide on WC, TW and QW Feature Inclusion</a></h2>
+<h2 id="step-5-decide-on-wc-tw-qw-and-sy-feature-inclusion"><a class="header" href="#step-5-decide-on-wc-tw-qw-and-sy-feature-inclusion">Step 5: Decide on WC, TW, QW and SY Feature Inclusion</a></h2>
 <p>The feature templates are defined once in <code>packed_model.rs</code> (<code>TEMPLATES</code>):
-38 base templates every language uses, and three optional groups, the
+38 base templates every language uses, and four optional groups, the
 <code>WC1</code>–<code>WC4</code> char/type mixed templates, the <code>TW1</code>–<code>TW4</code> character
-trigram templates (issue #336) and the <code>QW1</code>–<code>QW3</code> character 4-gram
-templates (issue #343). <code>templates_for()</code> decides which optional groups a
-language uses:</p>
+trigram templates (issue #336), the <code>QW1</code>–<code>QW3</code> character 4-gram
+templates (issue #343) and the <code>SY1</code>–<code>SY3</code> syllable templates
+(issue #333), which read the whole units around a space. <code>templates_for()</code>
+decides which optional groups a language uses:</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>pub(crate) const fn templates_for(language: Language) -&gt; TemplateSet {
     match language {
-        Language::Japanese =&gt; TemplateSet { wc: true, tw: true, qw: false },
-        Language::Chinese =&gt; TemplateSet { wc: true, tw: false, qw: false },
-        Language::Korean =&gt; TemplateSet { wc: false, tw: false, qw: false },
-        Language::English =&gt; TemplateSet { wc: false, tw: true, qw: false },
-        Language::Thai =&gt; TemplateSet { wc: false, tw: true, qw: true },    // ← new
+        Language::Japanese =&gt; TemplateSet { wc: true, tw: true, qw: false, sy: false },
+        Language::Chinese =&gt; TemplateSet { wc: true, tw: false, qw: false, sy: false },
+        Language::Korean =&gt; TemplateSet { wc: false, tw: false, qw: false, sy: false },
+        Language::English =&gt; TemplateSet { wc: false, tw: true, qw: false, sy: false },
+        Language::Thai =&gt; TemplateSet { wc: false, tw: true, qw: true, sy: false },    // ← new
     }
 }
 <span class="boring">}</span></code></pre>
@@ -338,6 +339,9 @@ Issue #343 adopted <code>QW</code> for Thai alone: Thai and English passed the s
 rule (by 0.90 and 0.09 points), but the English model retrained with
 <code>QW</code> scored 0.01 points higher on the test split for 14% more
 segmentation instructions, so English was left out (see <a href="overview.html#why-only-thai-has-qw-features">Language Support
+Overview</a>). Issue #333 added
+<code>SY</code> for Vietnamese, which puts a space between syllables: it raised the
+dev Word F1 by 2.74 points (see <a href="overview.html#why-only-vietnamese-has-sy-features">Language Support
 Overview</a>).
 As a starting heuristic: if your language’s character types have enough
 variety to make WC features informative, include them; if your type
@@ -345,14 +349,14 @@ system is low-entropy (like Korean’s/English’s dominant “SN”/“A” or
 whitespace-dominated distribution), exclude them. <code>TW</code> and <code>QW</code> help most
 where words are long and built from few distinct characters, as in
 Thai – but verify with numbers before committing bundled models to either
-choice. A model with <code>TW</code> or <code>QW</code> features needs a litsea newer than
+choice. A model with <code>TW</code>, <code>QW</code> or <code>SY</code> features needs a litsea newer than
 0.16.0 (see <a href="../advanced/model-file-format.html#compatibility">Model
 File Format</a>).</p>
 <h2 id="step-6-choose-a-corpus-protocol"><a class="header" href="#step-6-choose-a-corpus-protocol">Step 6: Choose a Corpus Protocol</a></h2>
 <p>Litsea supports two corpus protocols, and the right choice depends on whether the language is written with spaces:</p>
 <ul>
 <li><strong>Space-separated</strong> (the default): words joined with a single space, one sentence per line. Used for languages written without spaces (Japanese, Chinese, Classical Chinese) or where spacing carries no boundary signal.</li>
-<li><strong>Space-preserving TSV</strong> (<code>--format tsv</code>, issue #152): tab-separated tokens where a token may itself be a literal space <code>" "</code>, so the original spacing survives into training as a first-class feature. Used for languages where the space itself is the strongest boundary signal (Korean, English), and for languages whose text has spaces at some boundaries (Thai).</li>
+<li><strong>Space-preserving TSV</strong> (<code>--format tsv</code>, issue #152): tab-separated tokens where a token may itself be a literal space <code>" "</code>, so the original spacing survives into training as a first-class feature. Used for languages where the space itself is the strongest boundary signal (Korean, English), for languages whose text has spaces at some boundaries (Thai), and for languages whose words can contain spaces (Vietnamese).</li>
 </ul>
 <p>If your language is written with spaces between words (like English, unlike Korean’s inter-eojeol convention but the same underlying reasoning), use the space-preserving protocol:</p>
 <pre><code class="language-sh">conllu_file=$(bash scripts/download_udtreebank.sh -l en -o /tmp)
@@ -376,7 +380,19 @@ F1 lower on the dev paragraphs than on the dev sentences. <code>corpus_udtreeban
 (see <a href="../training-guide/preparing-corpus.html#one-paragraph-per-line">Preparing a Corpus</a>),
 and the Classical Chinese models are trained on the sentences followed
 by the paragraphs.</p>
-<p><code>scripts/download_udtreebank.sh</code> knows only the treebanks it lists (<code>-l</code> <code>ja</code>, <code>ko</code>, <code>zh</code>, <code>zh-hans</code>, <code>en</code>, <code>th</code>, <code>lzh</code>) and rejects any other code. For a new language, add a <code>case</code> arm that sets the treebank’s <code>ud_repo</code> and <code>ud_prefix</code> and update the script’s usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.18 of every treebank it lists; if the new treebank has no <code>r2.18</code> tag (for example, because it joined UD in a later release), pass <code>-r</code> with a release tag it has. The script prints the path of the train split (<code>&lt;ud_prefix&gt;-train.conllu</code>); the test split used in Step 9 is the <code>&lt;ud_prefix&gt;-test.conllu</code> file next to it.</p>
+<p>If a word can contain a space, as in Vietnamese (<code>sinh viên</code>), only the
+space-preserving corpus keeps it one token; the space-separated one splits
+it. Look at both gaps around each space in the treebank: in UD
+Vietnamese-VTB they always carry the same label, so <code>joint_spaces()</code> in
+<code>packed_model.rs</code> (exhaustive, like <code>templates_for()</code>) makes the segmenter
+decide them together, and a model that decides them one by one glues
+spaces to words (see <a href="vietnamese.html#deciding-a-space-once">Vietnamese</a>).
+Check, too, that the treebank’s text looks like the real input: VTB’s
+text is tokenized, with a space on both sides of every punctuation mark,
+so the Vietnamese corpus rewrites a quarter of its sentences with the
+punctuation attached (<code>scripts/attach_punctuation.py</code>; see
+<a href="vietnamese.html#punctuation">Vietnamese</a>).</p>
+<p><code>scripts/download_udtreebank.sh</code> knows only the treebanks it lists (<code>-l</code> <code>ja</code>, <code>ko</code>, <code>zh</code>, <code>zh-hans</code>, <code>en</code>, <code>th</code>, <code>lzh</code>, <code>vi</code>) and rejects any other code. For a new language, add a <code>case</code> arm that sets the treebank’s <code>ud_repo</code> and <code>ud_prefix</code> and update the script’s usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.18 of every treebank it lists; if the new treebank has no <code>r2.18</code> tag (for example, because it joined UD in a later release), pass <code>-r</code> with a release tag it has. The script prints the path of the train split (<code>&lt;ud_prefix&gt;-train.conllu</code>); the test split used in Step 9 is the <code>&lt;ud_prefix&gt;-test.conllu</code> file next to it.</p>
 <p><strong>If the source treebank has multiword tokens (contractions, clitics),
 verify <code>corpus_udtreebank.sh -s</code> handles them correctly before trusting
 the corpus.</strong> UD CoNLL-U represents a contraction like English’s <code>don't</code>
@@ -414,11 +430,12 @@ litsea train --perceptron --num-epochs 100 features.txt perceptron.model
 scripts/collapse_binary_perceptron.py perceptron.model collapsed.model
 scripts/prune_adaboost_model.py collapsed.model models/english.model 10000
 </code></pre>
-<p>Do not guess the epoch count or the tag-free/WC/TW/QW decisions – run a
+<p>Do not guess the epoch count or the tag-free/WC/TW/QW/SY decisions – run a
 sweep on a held-out <strong>dev</strong> split (never the test split, which should be
 touched only once at the end) across a handful of epoch counts, and compare
-tag-free vs. tagged and (per Step 5) WC vs. no-WC, TW vs. no-TW and QW vs.
-no-QW at the best epoch count for each. English’s sweep before <code>TW</code>, for example, found
+tag-free vs. tagged and (per Step 5) WC vs. no-WC, TW vs. no-TW, QW vs.
+no-QW and, for a language that separates syllables with spaces, SY vs.
+no-SY at the best epoch count for each. English’s sweep before <code>TW</code>, for example, found
 quality peaking at 20 epochs and degrading slightly beyond it, and with
 <code>TW</code> (issue #336) the pick moved to 100 epochs pruned to 10,000 features
 – a one-shot low-epoch run would
@@ -434,6 +451,12 @@ train split (train on all but one work, score that one, average over the
 works); see <a href="classical-chinese.html#how-the-settings-were-chosen">Classical Chinese</a>.
 Count the documents a treebank’s splits share (by the <code>sent_id</code> prefix or
 the <code># newdoc</code> comments) before choosing.</p>
+<p>Check also whether the bundled model would gain from more data. UD
+Vietnamese-VTB’s train split is smaller than its dev split, and the dev
+Word F1 was still rising with the share of train used, so the Vietnamese
+models are trained on train and dev, with every setting fixed on dev
+beforehand and the test split kept for the final score (see
+<a href="vietnamese.html#training-on-train-and-dev">Vietnamese</a>).</p>
 <h2 id="step-8-optionally-train-a-two-stage-pos-model"><a class="header" href="#step-8-optionally-train-a-two-stage-pos-model">Step 8: Optionally Train a Two-Stage POS Model</a></h2>
 <p>If UPOS-tagged data is available for the language, you can additionally
 train a <a href="../algorithm/two-stage-tagging.html">two-stage</a> model. English is
@@ -443,8 +466,8 @@ litsea extract --pos --format tsv -l english --stage2-features full pos_corpus.t
 litsea train --pos --num-epochs 50 pos_features models/english_pos.model
 </code></pre>
 <p>Sweep <code>--stage2-features</code> (<code>fast</code>/<code>balanced</code>/<code>full</code>) on a dev split the
-same way as the epoch sweep above; the six bundled POS models picked
-<code>fast</code> (Japanese), <code>balanced</code> (Chinese and Classical Chinese), and <code>full</code> (Korean, English and Thai)
+same way as the epoch sweep above; the seven bundled POS models picked
+<code>fast</code> (Japanese), <code>balanced</code> (Chinese and Classical Chinese), and <code>full</code> (Korean, English, Thai and Vietnamese)
 (see <a href="../algorithm/two-stage-tagging.html#choosing-a-stage-2-feature-set">Choosing a stage-2 feature
 set</a>).</p>
 <p><strong>For a space-delimited language, train two-stage on the space-preserving
@@ -497,7 +520,7 @@ checklist:</p>
 <p><strong>Code tests:</strong></p>
 <ul>
 <li><code>litsea/src/language.rs</code>: <code>ALL_LANGUAGES</code> (bump the array size), <code>test_language_from_str</code>, <code>test_parse_language_error_message</code> (new full error string), <code>test_language_display</code>, and a new <code>test_&lt;language&gt;_char_types</code> covering every type code plus a couple of shared-class and “O” cases</li>
-<li><code>litsea/src/packed_model.rs</code>: <code>test_templates_for_language_gating</code> (add the new language’s expected templates: the 38 base templates plus its <code>WC</code>, <code>TW</code> and <code>QW</code> groups), and the test module’s <code>ALL_LANGUAGES</code> (bump the array size; <code>test_pack_parse_roundtrip_unique_and_injective</code>, <code>test_dense_index_consistent_with_key_decode</code> and the template-gating test loop over it)</li>
+<li><code>litsea/src/packed_model.rs</code>: <code>test_templates_for_language_gating</code> (add the new language’s expected templates: the 38 base templates plus its <code>WC</code>, <code>TW</code>, <code>QW</code> and <code>SY</code> groups), and the test module’s <code>ALL_LANGUAGES</code> (bump the array size; <code>test_pack_parse_roundtrip_unique_and_injective</code>, <code>test_dense_index_consistent_with_key_decode</code> and the template-gating test loop over it)</li>
 <li><code>litsea/src/segmenter.rs</code>: a new <code>test_char_type_&lt;language&gt;</code> (mirroring the existing per-language ones)</li>
 <li><code>litsea/src/word_features.rs</code>: add a case to the round-trip sample list (cheap, catches type-code encoding bugs early)</li>
 <li><code>litsea-cli/src/main.rs</code>: the three <code>--language</code> help strings</li>
@@ -547,7 +570,7 @@ mdbook build docs/ja
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../language-support/classical-chinese.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../language-support/vietnamese.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
@@ -561,7 +584,7 @@ mdbook build docs/ja
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../language-support/classical-chinese.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../language-support/vietnamese.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 

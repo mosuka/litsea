@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-c1a10f89.js";
+            window.path_to_searchindex_js = "../searchindex-a0793506.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-0199e82c.js"></script>
+        <script src="../toc-c23c8022.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -188,7 +188,7 @@
 <li><code>Display</code> および <code>FromStr</code> のmatchアームを実装</li>
 <li>文字タイプ判定関数を作成</li>
 <li>分類関数を登録</li>
-<li>WC・TW・QW特徴量の有無を決定</li>
+<li>WC・TW・QW・SY特徴量の有無を決定</li>
 <li>コーパスプロトコルを選択（スペース区切りまたは空白保持 TSV）</li>
 <li>同梱分割モデルを学習（binary-perceptron 畳み込み手順）</li>
 <li>任意で二段構成 POS モデルを学習</li>
@@ -296,26 +296,26 @@ fn bmp_type_table(language: Language) -&gt; &amp;'static [u8; BMP_LEN] {
     // ...
 }
 <span class="boring">}</span></code></pre>
-<h2 id="手順5-wctwqw特徴量の有無を決定"><a class="header" href="#手順5-wctwqw特徴量の有無を決定">手順5: WC・TW・QW特徴量の有無を決定</a></h2>
-<p>特徴テンプレートは <code>packed_model.rs</code>（<code>TEMPLATES</code>）に一度だけ定義されています: すべての言語が使う 38 個の基本テンプレートと、省略可能な 3 つのグループ、<code>WC1</code>–<code>WC4</code>（文字/種別混合テンプレート）、<code>TW1</code>–<code>TW4</code>（文字 trigram テンプレート、issue #336）、<code>QW1</code>–<code>QW3</code>（文字 4-gram テンプレート、issue #343）です。<code>templates_for()</code> が、言語がどの省略可能なグループを使用するかを決定します。</p>
+<h2 id="手順5-wctwqwsy特徴量の有無を決定"><a class="header" href="#手順5-wctwqwsy特徴量の有無を決定">手順5: WC・TW・QW・SY特徴量の有無を決定</a></h2>
+<p>特徴テンプレートは <code>packed_model.rs</code>（<code>TEMPLATES</code>）に一度だけ定義されています: すべての言語が使う 38 個の基本テンプレートと、省略可能な 4 つのグループ、<code>WC1</code>–<code>WC4</code>（文字/種別混合テンプレート）、<code>TW1</code>–<code>TW4</code>（文字 trigram テンプレート、issue #336）、<code>QW1</code>–<code>QW3</code>（文字 4-gram テンプレート、issue #343）、<code>SY1</code>–<code>SY3</code>（空白の前後の単位全体を読む音節テンプレート、issue #333）です。<code>templates_for()</code> が、言語がどの省略可能なグループを使用するかを決定します。</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>pub(crate) const fn templates_for(language: Language) -&gt; TemplateSet {
     match language {
-        Language::Japanese =&gt; TemplateSet { wc: true, tw: true, qw: false },
-        Language::Chinese =&gt; TemplateSet { wc: true, tw: false, qw: false },
-        Language::Korean =&gt; TemplateSet { wc: false, tw: false, qw: false },
-        Language::English =&gt; TemplateSet { wc: false, tw: true, qw: false },
-        Language::Thai =&gt; TemplateSet { wc: false, tw: true, qw: true },    // ← new
+        Language::Japanese =&gt; TemplateSet { wc: true, tw: true, qw: false, sy: false },
+        Language::Chinese =&gt; TemplateSet { wc: true, tw: false, qw: false, sy: false },
+        Language::Korean =&gt; TemplateSet { wc: false, tw: false, qw: false, sy: false },
+        Language::English =&gt; TemplateSet { wc: false, tw: true, qw: false, sy: false },
+        Language::Thai =&gt; TemplateSet { wc: false, tw: true, qw: true, sy: false },    // ← new
     }
 }
 <span class="boring">}</span></code></pre>
-<p>この match 式は意図的に<strong>ワイルドカードアームを持たない網羅的（exhaustive）な match</strong>にしてあり、どのアームもすべてのフィールドを書きます – アームを持たないバリアントや、どれかのアームにフィールドのないテンプレートグループを追加するとコンパイルエラーになり、暗黙のデフォルトにはなりません。これは意図的な設計です: 以前のバージョンのこの match にはワイルドカードのフォールバックがあり、新しい言語は誰も意図的に決めないまま 38 テンプレート（WCなし）構成になってしまっていました。どの判断も明示的に行い、推測ではなく計測で裏付けてください: held-out の dev split で、各グループのありとなしのモデルを同じエポック数と剪定の範囲で学習し、単語 F1 を比較します（英語での WC の比較は<a href="english.html#wc特徴量なし">英語</a>に記載されており、WC は「役に立たない」どころか実測で「悪化させる」ことが確認されました – WCなし 98.68% に対し WCあり 98.65%。タイ語の比較では標準誤差を超える差はありませんでした – WCなし 82.76% に対し WCあり 82.61%。<a href="thai.html#wc特徴量なし">タイ語</a>を参照）。issue #336 は、dev の最良の単語 F1 を 1 標準誤差より大きく上げた言語でだけ <code>TW</code> を採用しました: タイ語は 4.76 ポイント、日本語と英語は 0.26 と 0.18 ポイント上がり、中国語と韓国語は上がりませんでした（<a href="overview.html#日本語英語タイ語にtw特徴量がある理由">言語サポート概要</a>を参照）。issue #343 は <code>QW</code> をタイ語だけで採用しました: 同じ規則を満たしたのはタイ語と英語（0.90 ポイントと 0.09 ポイント）でしたが、<code>QW</code> で学習し直した英語のモデルは test split で 0.01 ポイントしか上がらず、分割の命令数が 14% 増えるため、英語では採用しませんでした（<a href="overview.html#タイ語だけにqw特徴量がある理由">言語サポート概要</a>を参照）。出発点となるヒューリスティックとして: 対象言語の文字タイプに十分な多様性があり WC 特徴量が有益になりそうであれば含める、韓国語や英語の「SN」/「A」や空白が支配的なような低エントロピーなタイプ体系であれば除外する。<code>TW</code> と <code>QW</code> が最も効くのは、タイ語のように語が長く、少ない種類の文字から組み立てられる言語です – ただし、どちらを選ぶ場合も同梱モデルにコミットする前に数値で検証してください。<code>TW</code> や <code>QW</code> の特徴量を持つモデルには 0.16.0 より新しい litsea が必要です（<a href="../advanced/model-file-format.html#互換性">モデルファイル形式</a>を参照）。</p>
+<p>この match 式は意図的に<strong>ワイルドカードアームを持たない網羅的（exhaustive）な match</strong>にしてあり、どのアームもすべてのフィールドを書きます – アームを持たないバリアントや、どれかのアームにフィールドのないテンプレートグループを追加するとコンパイルエラーになり、暗黙のデフォルトにはなりません。これは意図的な設計です: 以前のバージョンのこの match にはワイルドカードのフォールバックがあり、新しい言語は誰も意図的に決めないまま 38 テンプレート（WCなし）構成になってしまっていました。どの判断も明示的に行い、推測ではなく計測で裏付けてください: held-out の dev split で、各グループのありとなしのモデルを同じエポック数と剪定の範囲で学習し、単語 F1 を比較します（英語での WC の比較は<a href="english.html#wc特徴量なし">英語</a>に記載されており、WC は「役に立たない」どころか実測で「悪化させる」ことが確認されました – WCなし 98.68% に対し WCあり 98.65%。タイ語の比較では標準誤差を超える差はありませんでした – WCなし 82.76% に対し WCあり 82.61%。<a href="thai.html#wc特徴量なし">タイ語</a>を参照）。issue #336 は、dev の最良の単語 F1 を 1 標準誤差より大きく上げた言語でだけ <code>TW</code> を採用しました: タイ語は 4.76 ポイント、日本語と英語は 0.26 と 0.18 ポイント上がり、中国語と韓国語は上がりませんでした（<a href="overview.html#日本語英語タイ語にtw特徴量がある理由">言語サポート概要</a>を参照）。issue #343 は <code>QW</code> をタイ語だけで採用しました: 同じ規則を満たしたのはタイ語と英語（0.90 ポイントと 0.09 ポイント）でしたが、<code>QW</code> で学習し直した英語のモデルは test split で 0.01 ポイントしか上がらず、分割の命令数が 14% 増えるため、英語では採用しませんでした（<a href="overview.html#タイ語だけにqw特徴量がある理由">言語サポート概要</a>を参照）。issue #333 は、音節と音節の間に空白を入れて書くベトナム語に <code>SY</code> を加えました: dev の単語 F1 は 2.74 ポイント上がりました（<a href="overview.html#ベトナム語だけにsy特徴量がある理由">言語サポート概要</a>を参照）。出発点となるヒューリスティックとして: 対象言語の文字タイプに十分な多様性があり WC 特徴量が有益になりそうであれば含める、韓国語や英語の「SN」/「A」や空白が支配的なような低エントロピーなタイプ体系であれば除外する。<code>TW</code> と <code>QW</code> が最も効くのは、タイ語のように語が長く、少ない種類の文字から組み立てられる言語です – ただし、どちらを選ぶ場合も同梱モデルにコミットする前に数値で検証してください。<code>TW</code>、<code>QW</code>、<code>SY</code> の特徴量を持つモデルには 0.16.0 より新しい litsea が必要です（<a href="../advanced/model-file-format.html#互換性">モデルファイル形式</a>を参照）。</p>
 <h2 id="手順6-コーパスプロトコルを選択"><a class="header" href="#手順6-コーパスプロトコルを選択">手順6: コーパスプロトコルを選択</a></h2>
 <p>Litseaは2種類のコーパスプロトコルをサポートしており、どちらを選ぶかは対象言語がスペース区切りで表記されるかどうかで決まります:</p>
 <ul>
 <li><strong>スペース区切り</strong>（デフォルト）: 単語を1個のスペースでつなぎ、1行1文とする形式。スペースなしで表記される言語（日本語、中国語、古典中国語）や、スペースが境界シグナルを持たない場合に使用します。</li>
-<li><strong>空白保持 TSV</strong>（<code>--format tsv</code>、issue #152）: トークンをタブで区切り、トークン自体がリテラルなスペース <code>" "</code> になり得る形式で、元の空白がそのまま学習用の一級特徴量として残ります。スペース自体が最も強い境界シグナルとなる言語（韓国語、英語）と、一部の境界にスペースがあるテキストの言語（タイ語）に使用します。</li>
+<li><strong>空白保持 TSV</strong>（<code>--format tsv</code>、issue #152）: トークンをタブで区切り、トークン自体がリテラルなスペース <code>" "</code> になり得る形式で、元の空白がそのまま学習用の一級特徴量として残ります。スペース自体が最も強い境界シグナルとなる言語（韓国語、英語）と、一部の境界にスペースがあるテキストの言語（タイ語）、語がスペースを含みうる言語（ベトナム語）に使用します。</li>
 </ul>
 <p>対象言語が単語間にスペースを入れて表記される場合（英語のように。韓国語の語節間の慣習とは異なりますが、根底にある理由は同じです）は、空白保持プロトコルを使用します:</p>
 <pre><code class="language-sh">conllu_file=$(bash scripts/download_udtreebank.sh -l en -o /tmp)
@@ -337,7 +337,19 @@ Classical_Chinese-Kyoto はテキストを平均 5.21 文字の文に分けて�
 段落では dev の文よりタグ付き単語 F1 が 3.67 ポイント低くなりました。<code>corpus_udtreebank.sh -j</code> は1行1段落で出力します
 （<a href="../training-guide/preparing-corpus.html#1行1段落">コーパスの準備</a>を参照）。
 古典中国語のモデルは、文の後に段落をつないだコーパスで学習しています。</p>
-<p><code>scripts/download_udtreebank.sh</code> が扱えるのは、スクリプトに列挙されたツリーバンク（<code>-l</code> の <code>ja</code>・<code>ko</code>・<code>zh</code>・<code>zh-hans</code>・<code>en</code>・<code>th</code>・<code>lzh</code>）だけで、それ以外のコードは拒否します。新しい言語では、そのツリーバンクの <code>ud_repo</code> と <code>ud_prefix</code> を設定する <code>case</code> アームを追加し、スクリプトの使い方とエラーのメッセージを更新するか、UD ツリーバンクを自分で clone して CoNLL-U ファイルを直接使ってください。スクリプトは、列挙したどのツリーバンクでもリリース r2.18 を clone します。新しいツリーバンクに <code>r2.18</code> のタグがない場合（後のリリースで UD に加わった場合など）は、そのツリーバンクにあるリリースのタグを <code>-r</code> で指定してください。スクリプトが出力するのは train split のパス（<code>&lt;ud_prefix&gt;-train.conllu</code>）です。手順9で使う test split は、同じディレクトリにある <code>&lt;ud_prefix&gt;-test.conllu</code> です。</p>
+<p>ベトナム語（<code>sinh viên</code>）のように語がスペースを含みうる場合、その語を
+1 トークンのまま保てるのは空白保持コーパスだけで、スペース区切りのコーパス
+では分かれてしまいます。ツリーバンクの各スペースの前後の 2 つのすき間を
+調べてください: UD Vietnamese-VTB では 2 つのすき間に常に同じラベルが付く
+ため、<code>packed_model.rs</code> の <code>joint_spaces()</code>（<code>templates_for()</code> と同じく
+網羅的な match）がセグメンターにそれらをまとめて判定させます。1 つずつ判定
+するモデルはスペースを語にくっつけてしまいます
+（<a href="vietnamese.html#空白を-1-回で判定する">ベトナム語</a>を参照）。ツリーバンクの
+テキストが実際の入力と同じ形かも確かめてください: VTB のテキストはトークン化
+されており、すべての句読点の両側にスペースがあるため、ベトナム語のコーパスでは
+文の 4 分の 1 を、句読点を語に付けた形に書き換えています
+（<code>scripts/attach_punctuation.py</code>。<a href="vietnamese.html#句読点">ベトナム語</a>を参照）。</p>
+<p><code>scripts/download_udtreebank.sh</code> が扱えるのは、スクリプトに列挙されたツリーバンク（<code>-l</code> の <code>ja</code>・<code>ko</code>・<code>zh</code>・<code>zh-hans</code>・<code>en</code>・<code>th</code>・<code>lzh</code>・<code>vi</code>）だけで、それ以外のコードは拒否します。新しい言語では、そのツリーバンクの <code>ud_repo</code> と <code>ud_prefix</code> を設定する <code>case</code> アームを追加し、スクリプトの使い方とエラーのメッセージを更新するか、UD ツリーバンクを自分で clone して CoNLL-U ファイルを直接使ってください。スクリプトは、列挙したどのツリーバンクでもリリース r2.18 を clone します。新しいツリーバンクに <code>r2.18</code> のタグがない場合（後のリリースで UD に加わった場合など）は、そのツリーバンクにあるリリースのタグを <code>-r</code> で指定してください。スクリプトが出力するのは train split のパス（<code>&lt;ud_prefix&gt;-train.conllu</code>）です。手順9で使う test split は、同じディレクトリにある <code>&lt;ud_prefix&gt;-test.conllu</code> です。</p>
 <p><strong>元のツリーバンクに複数語トークン（短縮形、接語）が含まれる場合は、コーパスを信頼する前に <code>corpus_udtreebank.sh -s</code> がそれらを正しく扱えているか確認してください。</strong> UD CoNLL-U では、英語の <code>don't</code> のような短縮形を、間にスペースを持たない2つの単語行（<code>do</code>、<code>n't</code>）をカバーする<em>範囲</em>行（例: <code>3-4  don't</code>）として表現します。<code>corpus_udtreebank.sh -s</code> は範囲行を特別扱いします: それ自体としてはトークンを出力せず、範囲を構成する単語間へのスペース挿入を抑制し、範囲自身の <code>SpaceAfter</code> アノテーションは最後の構成単語の後にのみ適用します。新しいツリーバンクについて確認すべき不変条件は次のとおりです: <strong>範囲を構成する単語形を連結すると、範囲自身の表層形が再現されなければならない。</strong> これは UD English-EWT のすべての複数語トークンで成立していました（学習前にコーパス全体を比較するスクリプトで検証済み）。対象のツリーバンクで成立しない場合、安全なフォールバックは、構成単語を展開する代わりに範囲自身の表層形を単一トークンとして出力することです。もう1つの独立したチェックとして、各文の TSV トークン（スペーストークンを含む）を連結して文を再構成し、その結果を CoNLL-U ファイルのその文に対応する <code># text =</code> メタデータ行と diff してください – これにより、構成単語の連結チェックだけでは見逃すスペースのバグを検出できます。<code>corpus_udtreebank.sh</code> 自体を変更した場合は、既存の空白保持ゴールドファイル（例: <code>resources/eval/korean_gsd_test.tsv</code>）も再生成し、コミット済みのバージョンと diff してください – 変更が加法的であれば、バイト単位で同一になるはずです。</p>
 <h2 id="手順7-同梱分割モデルを学習"><a class="header" href="#手順7-同梱分割モデルを学習">手順7: 同梱分割モデルを学習</a></h2>
 <p>同梱の分割モデルは、プレーンな <code>litsea train -t/-i</code>（AdaBoost ブースティング）では学習して<strong>いません</strong>。2クラスの Averaged Perceptron として学習し、無損失で AdaBoost モデル形式へ畳み込んでいます – 導出の全体と正確な5ステップの手順（抽出 → 境界ラベル <code>1</code>/<code>-1</code> を <code>B</code>/<code>O</code> にリマップ → <code>train --perceptron</code> → <code>scripts/collapse_binary_perceptron.py</code> → 任意で剪定）は<a href="../pre-trained-models.html#学習手順">事前学習済みモデル: 学習手順</a>を参照してください。空白保持プロトコルの言語の場合:</p>
@@ -347,7 +359,7 @@ litsea train --perceptron --num-epochs 100 features.txt perceptron.model
 scripts/collapse_binary_perceptron.py perceptron.model collapsed.model
 scripts/prune_adaboost_model.py collapsed.model models/english.model 10000
 </code></pre>
-<p>エポック数や tag-free/WC/TW/QW の判断を推測で決めないでください – held-out の<strong>dev</strong> split（最後に一度だけ触れるべき test split には触れない）でいくつかのエポック数のスイープを行い、それぞれの最良エポック数で tag-free とタグありの比較、および（手順5に従って）WC ありとなし、TW ありとなし、QW ありとなしの比較を行ってください。例えば <code>TW</code> 導入前の英語のスイープでは、品質は20エポックでピークに達し、それ以降はわずかに悪化することがわかりました。<code>TW</code> を加えた後（issue #336）は、選ばれた設定が 100 エポック・10,000 特徴量への剪定に移りました – 一発だけの低エポック実行ではモデルの実際の品質を過小評価してしまい、一発だけの高エポック実行では、すでに通り過ぎた収束点ではなく過学習が天井であるかのように見えてしまいます。</p>
+<p>エポック数や tag-free/WC/TW/QW/SY の判断を推測で決めないでください – held-out の<strong>dev</strong> split（最後に一度だけ触れるべき test split には触れない）でいくつかのエポック数のスイープを行い、それぞれの最良エポック数で tag-free とタグありの比較、および（手順5に従って）WC ありとなし、TW ありとなし、QW ありとなし、音節を空白で区切る言語では SY ありとなしの比較を行ってください。例えば <code>TW</code> 導入前の英語のスイープでは、品質は20エポックでピークに達し、それ以降はわずかに悪化することがわかりました。<code>TW</code> を加えた後（issue #336）は、選ばれた設定が 100 エポック・10,000 特徴量への剪定に移りました – 一発だけの低エポック実行ではモデルの実際の品質を過小評価してしまい、一発だけの高エポック実行では、すでに通り過ぎた収束点ではなく過学習が天井であるかのように見えてしまいます。</p>
 <p>まず、dev split が同梱モデルの実際の入力を測れているかを確かめてください。
 UD Classical_Chinese-Kyoto は 3 つの split を同じ作品から切り出しているため、
 dev split の大半はモデルの学習に使った作品で、dev split で選ぶとそれらの
@@ -356,13 +368,18 @@ dev split の大半はモデルの学習に使った作品で、dev split で選
 作品の間で平均する）で選びました。<a href="classical-chinese.html#設定の選び方">古典中国語</a>を参照してください。
 選ぶ前に、ツリーバンクの split が共有する文書の数を（<code>sent_id</code> のプレフィックスか
 <code># newdoc</code> コメントで）数えてください。</p>
+<p>同梱モデルがもっと多くのデータで良くなるかも確かめてください。UD
+Vietnamese-VTB の train split は dev split より小さく、dev の単語 F1 は使う
+train の割合とともにまだ上がり続けていたため、ベトナム語のモデルは train と
+dev で学習しています。設定はすべて事前に dev で決め、test split は最終的な
+スコアのために残しました（<a href="vietnamese.html#train-と-dev-での学習">ベトナム語</a>を参照）。</p>
 <h2 id="手順8-任意で二段構成-pos-モデルを学習"><a class="header" href="#手順8-任意で二段構成-pos-モデルを学習">手順8: 任意で二段構成 POS モデルを学習</a></h2>
 <p>言語に UPOS タグ付きデータが利用可能な場合は、追加で<a href="../algorithm/two-stage-tagging.html">二段構成</a>モデルを学習できます。英語はスペース区切りの言語なので、空白保持コーパスを使います（下記を参照）:</p>
 <pre><code class="language-sh">bash scripts/corpus_udtreebank.sh -p -s "$conllu_file" pos_corpus.tsv
 litsea extract --pos --format tsv -l english --stage2-features full pos_corpus.tsv pos_features
 litsea train --pos --num-epochs 50 pos_features models/english_pos.model
 </code></pre>
-<p>上記のエポックスイープと同様に、dev split で <code>--stage2-features</code>（<code>fast</code>/<code>balanced</code>/<code>full</code>）をスイープしてください。同梱の 6 つの品詞モデルは、<code>fast</code>（日本語）、<code>balanced</code>（中国語・古典中国語）、<code>full</code>（韓国語・英語・タイ語）を選んでいます（<a href="../algorithm/two-stage-tagging.html#stage-2-特徴量セットの選び方">stage-2 特徴量セットの選び方</a>を参照）。</p>
+<p>上記のエポックスイープと同様に、dev split で <code>--stage2-features</code>（<code>fast</code>/<code>balanced</code>/<code>full</code>）をスイープしてください。同梱の 7 つの品詞モデルは、<code>fast</code>（日本語）、<code>balanced</code>（中国語・古典中国語）、<code>full</code>（韓国語・英語・タイ語・ベトナム語）を選んでいます（<a href="../algorithm/two-stage-tagging.html#stage-2-特徴量セットの選び方">stage-2 特徴量セットの選び方</a>を参照）。</p>
 <p><strong>スペース区切りの言語では、二段構成モデルも空白保持コーパスで学習してください</strong>（issue #198）。上のコマンドのとおり、コーパスは <code>corpus_udtreebank.sh -p -s</code> で生成し、<code>--pos --format tsv</code> で抽出します。</p>
 <p>これは見た目以上に大きな影響があります。空白なしで連結したコーパスで学習すると、単語 F1 は韓国語で約 5.9 ポイント、英語で約 20.8 ポイント低下します。学習と推論の不一致が同時に 2 つ生じるためです: stage-1 はほとんどの語境界を示すスペースを一度も目にせず、stage-2 のコンテキスト特徴量（<code>L*</code>/<code>R*</code>/<code>cl*</code>/<code>cr*</code>）は学習時と推論時とで異なる隣接要素を見ることになります。空白トークンには stage-2 の学習行が与えられません（スペース付きコーパスでは行の約 43% を占め、退化した 1 クラスの学習になってしまうため）が、語彙表エントリは与えられます。これにより候補が1つだけになり、packed モデルの固定タグのパスを通じて決定的にタグ付けされます – トークンの約 43% で分類器をスキップできるため、スループット面でも有利です。</p>
 <p>スペースを使わずに表記される言語（日本語、中国語、古典中国語）では、素の <code>-p</code> コーパスを使い、<code>--format tsv</code> を付けないでください: 保持すべき空白がなく、スペース区切りの形式がすでに実際の入力と一致しています。</p>
@@ -382,7 +399,7 @@ litsea evaluate -l english --pos --format tsv models/english_pos.model resources
 <p><strong>コードテスト:</strong></p>
 <ul>
 <li><code>litsea/src/language.rs</code>: <code>ALL_LANGUAGES</code>（配列サイズを増やす）、<code>test_language_from_str</code>、<code>test_parse_language_error_message</code>（新しい完全なエラー文字列）、<code>test_language_display</code>、および全ての種別コードと共通クラス・「O」のケースをいくつかカバーする新しい <code>test_&lt;language&gt;_char_types</code></li>
-<li><code>litsea/src/packed_model.rs</code>: <code>test_templates_for_language_gating</code>（新しい言語が使うテンプレートの期待値を追加する: 38 個の基本テンプレートに、その言語の <code>WC</code>・<code>TW</code>・<code>QW</code> のグループを加えたもの）、およびテストモジュールの <code>ALL_LANGUAGES</code>（配列サイズを増やす。<code>test_pack_parse_roundtrip_unique_and_injective</code>・<code>test_dense_index_consistent_with_key_decode</code>・テンプレートのゲーティングのテストがこれをループする）</li>
+<li><code>litsea/src/packed_model.rs</code>: <code>test_templates_for_language_gating</code>（新しい言語が使うテンプレートの期待値を追加する: 38 個の基本テンプレートに、その言語の <code>WC</code>・<code>TW</code>・<code>QW</code>・<code>SY</code> のグループを加えたもの）、およびテストモジュールの <code>ALL_LANGUAGES</code>（配列サイズを増やす。<code>test_pack_parse_roundtrip_unique_and_injective</code>・<code>test_dense_index_consistent_with_key_decode</code>・テンプレートのゲーティングのテストがこれをループする）</li>
 <li><code>litsea/src/segmenter.rs</code>: 新しい <code>test_char_type_&lt;language&gt;</code>（既存の言語ごとのテストを踏襲）</li>
 <li><code>litsea/src/word_features.rs</code>: ラウンドトリップのサンプルリストにケースを追加（低コストで、型コードのエンコーディングのバグを早期に検出できる）</li>
 <li><code>litsea-cli/src/main.rs</code>: <code>--language</code> のヘルプ文字列3箇所</li>
@@ -432,7 +449,7 @@ mdbook build docs/ja
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../language-support/classical-chinese.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../language-support/vietnamese.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
@@ -446,7 +463,7 @@ mdbook build docs/ja
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../language-support/classical-chinese.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../language-support/vietnamese.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 

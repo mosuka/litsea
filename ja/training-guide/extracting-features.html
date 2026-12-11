@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-c1a10f89.js";
+            window.path_to_searchindex_js = "../searchindex-a0793506.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-0199e82c.js"></script>
+        <script src="../toc-c23c8022.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -216,17 +216,20 @@
 <h2 id="空白保持tsvコーパス形式"><a class="header" href="#空白保持tsvコーパス形式">空白保持（TSV）コーパス形式</a></h2>
 <p>文の元の空白を保持したコーパス — 韓国語モデルおよび英語モデル
 （単語間の空白がこれらの言語における最も強力な境界シグナルであるため）と、
-句と句の間に空白があるタイ語のモデルの学習に使用（詳細は
+句と句の間に空白があるタイ語のモデル、語が空白を含むことがあるベトナム語の
+モデルの学習に使用（詳細は
 <a href="../language-support/korean.html#空白保持学習space-preserving-training">韓国語</a>、
-<a href="../language-support/english.html#空白保持学習space-preserving-training">英語</a>
-および
+<a href="../language-support/english.html#空白保持学習space-preserving-training">英語</a>、
 <a href="../language-support/thai.html#空白保持学習space-preserving-training">タイ語</a>
+および
+<a href="../language-support/vietnamese.html#空白を含む語">ベトナム語</a>
 を参照）
 — から抽出するには、既定のスペース区切り形式の代わりに <code>--format tsv</code> を
 指定します:</p>
 <pre><code class="language-sh">litsea extract --format tsv -l korean ./ko_corpus.tsv ./ko_features.txt
 litsea extract --format tsv --tag-free -l english ./en_corpus.tsv ./en_features.txt
 litsea extract --format tsv -l thai ./th_corpus.tsv ./th_features.txt
+litsea extract --format tsv --tag-free -l vietnamese ./vi_corpus.tsv ./vi_features.txt
 </code></pre>
 <p>入力はタブ区切りのコーパス（1行1文、トークンをタブで区切る）で、トークンとして
 空白文字そのもの（<code>" "</code>）を含められます。出力される特徴量ファイルの形式は既定の
@@ -266,7 +269,7 @@ litsea extract --format tsv -l thai ./th_corpus.tsv ./th_features.txt
 </table>
 </div>
 <p><code>litsea train --pos</code> は同じプレフィックスから3ファイルすべてを読み込みます。
-コーパスが <code>corpus_udtreebank.sh -p -s</code> の出力する空白保持の <code>word/POS</code> TSV である場合は <code>--format tsv</code> を併用してください（issue #198）– 同梱の韓国語・英語・タイ語の二段構成モデルが学習に使っているプロトコルです。</p>
+コーパスが <code>corpus_udtreebank.sh -p -s</code> の出力する空白保持の <code>word/POS</code> TSV である場合は <code>--format tsv</code> を併用してください（issue #198）– 同梱の韓国語・英語・タイ語・ベトナム語の二段構成モデルが学習に使っているプロトコルです。</p>
 <h3 id="--stage2-features-の選び方"><a class="header" href="#--stage2-features-の選び方"><code>--stage2-features</code> の選び方</a></h3>
 <p><code>--stage2-features</code> は <code>&lt;FEATURES_PREFIX&gt;.stage2</code> に書き出す stage-2 の単語単位
 テンプレート（<a href="../algorithm/feature-extraction.html#単語単位の特徴量テンプレート二段構成">単語単位の特徴量テンプレート（二段構成）</a>を参照）を選択し、

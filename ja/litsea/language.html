@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-c1a10f89.js";
+            window.path_to_searchindex_js = "../searchindex-a0793506.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-0199e82c.js"></script>
+        <script src="../toc-c23c8022.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -195,13 +195,14 @@ pub enum Language {
     English,
     Thai,
     ClassicalChinese,
+    Vietnamese,
 }
 <span class="boring">}</span></code></pre>
 <p>この列挙型に <code>#[non_exhaustive]</code> が付いているのは、新しい言語が破壊的変更なしに追加されることを想定しているためです。したがって、外部クレートで <code>Language</code> に対する <code>match</code> 式を書く場合はワイルドカードアーム（<code>_ =&gt; ...</code>）が必要です。</p>
 <h3 id="トレイト"><a class="header" href="#トレイト">トレイト</a></h3>
 <ul>
 <li><code>Default</code> – <code>Language::Japanese</code> を返す</li>
-<li><code>Display</code> – 小文字の名前を返す（<code>"japanese"</code>、<code>"chinese"</code>、<code>"korean"</code>、<code>"english"</code>、<code>"thai"</code>、<code>"classical_chinese"</code>）</li>
+<li><code>Display</code> – 小文字の名前を返す（<code>"japanese"</code>、<code>"chinese"</code>、<code>"korean"</code>、<code>"english"</code>、<code>"thai"</code>、<code>"classical_chinese"</code>、<code>"vietnamese"</code>）</li>
 <li><code>FromStr</code> – 完全名または言語コードから解析（大文字・小文字を区別しない）。言語コードは ISO 639-1 コードで、ISO 639-1 コードを持たない古典中国語だけは ISO 639-3 コードの <code>lzh</code></li>
 </ul>
 <h3 id="パース"><a class="header" href="#パース">パース</a></h3>
@@ -216,6 +217,7 @@ let ko: Language = "korean".parse().unwrap();
 let en: Language = "english".parse().unwrap();
 let th: Language = "thai".parse().unwrap();
 let lzh: Language = "classical_chinese".parse().unwrap();
+let vi: Language = "vietnamese".parse().unwrap();
 
 // Language codes (ISO 639-1; ISO 639-3 for Classical Chinese)
 let ja: Language = "ja".parse().unwrap();
@@ -224,6 +226,7 @@ let ko: Language = "ko".parse().unwrap();
 let en: Language = "en".parse().unwrap();
 let th: Language = "th".parse().unwrap();
 let lzh: Language = "lzh".parse().unwrap();
+let vi: Language = "vi".parse().unwrap();
 
 // Case-insensitive
 let ko: Language = "KOREAN".parse().unwrap();
@@ -247,7 +250,7 @@ assert_eq!(lang.char_type('あ'), "I");
 assert_eq!(lang.char_type('漢'), "H");
 assert_eq!(lang.char_type('@'), "O");
 <span class="boring">}</span></code></pre>
-<p>内部的には、<code>char_type</code> は言語ごとの非公開関数（<code>japanese_char_type_id</code>、<code>chinese_char_type_id</code>、<code>korean_char_type_id</code>、<code>english_char_type_id</code>、<code>thai_char_type_id</code>。古典中国語は <code>chinese_char_type_id</code> を使う）が返す数値の type id に対するテーブル参照になっており、文字列コードと数値 id が食い違うことはありません。全言語に共通のクラス – <code>"P"</code>（句読点）、<code>"A"</code>（ラテン文字）、<code>"N"</code>（数字） – は、言語固有のクラスの後にチェックされる共通ヘルパーで処理されます（英語とタイ語では <code>"P"</code> を ASCII の句読点全般まで広げ、タイ語では <code>"N"</code> をタイ数字まで広げています。詳細は<a href="../language-support/english.html">英語</a>と<a href="../language-support/thai.html">タイ語</a>を参照）。</p>
+<p>内部的には、<code>char_type</code> は言語ごとの非公開関数（<code>japanese_char_type_id</code>、<code>chinese_char_type_id</code>、<code>korean_char_type_id</code>、<code>english_char_type_id</code>、<code>thai_char_type_id</code>。古典中国語は <code>chinese_char_type_id</code> を、ベトナム語は <code>english_char_type_id</code> を使う）が返す数値の type id に対するテーブル参照になっており、文字列コードと数値 id が食い違うことはありません。全言語に共通のクラス – <code>"P"</code>（句読点）、<code>"A"</code>（ラテン文字）、<code>"N"</code>（数字） – は、言語固有のクラスの後にチェックされる共通ヘルパーで処理されます（英語・タイ語・ベトナム語では <code>"P"</code> を ASCII の句読点全般まで広げ、タイ語では <code>"N"</code> をタイ数字まで広げています。詳細は<a href="../language-support/english.html">英語</a>、<a href="../language-support/thai.html">タイ語</a>、<a href="../language-support/vietnamese.html#文字タイプ">ベトナム語</a>を参照）。</p>
 <h2 id="parselanguageerror"><a class="header" href="#parselanguageerror">ParseLanguageError</a></h2>
 <p>文字列からの <code>Language</code> のパースに失敗すると <code>ParseLanguageError</code> が返されます。この型はクレートルートから再エクスポートされています（<code>litsea::ParseLanguageError</code>）:</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
@@ -259,7 +262,7 @@ assert_eq!(err.input(), "french");
 <span class="boring">}</span></code></pre>
 <ul>
 <li><code>input()</code> – パースに失敗した文字列を返す</li>
-<li>エラーメッセージにはサポートされている言語が列挙されます: <code>Unsupported language: 'french'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th), classical_chinese (lzh)</code></li>
+<li>エラーメッセージにはサポートされている言語が列挙されます: <code>Unsupported language: 'french'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th), classical_chinese (lzh), vietnamese (vi)</code></li>
 </ul>
 
                     </main>

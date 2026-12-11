@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-864c552b.js";
+            window.path_to_searchindex_js = "../searchindex-105fb382.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-278a6cbe.js"></script>
+        <script src="../toc-29755150.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -195,13 +195,14 @@ pub enum Language {
     English,
     Thai,
     ClassicalChinese,
+    Vietnamese,
 }
 <span class="boring">}</span></code></pre>
 <p>The enum is marked <code>#[non_exhaustive]</code> because new languages are expected to be added without a breaking change; external <code>match</code> expressions over <code>Language</code> therefore need a wildcard arm (<code>_ =&gt; ...</code>).</p>
 <h3 id="traits"><a class="header" href="#traits">Traits</a></h3>
 <ul>
 <li><code>Default</code> – Returns <code>Language::Japanese</code></li>
-<li><code>Display</code> – Returns lowercase name (<code>"japanese"</code>, <code>"chinese"</code>, <code>"korean"</code>, <code>"english"</code>, <code>"thai"</code>, <code>"classical_chinese"</code>)</li>
+<li><code>Display</code> – Returns lowercase name (<code>"japanese"</code>, <code>"chinese"</code>, <code>"korean"</code>, <code>"english"</code>, <code>"thai"</code>, <code>"classical_chinese"</code>, <code>"vietnamese"</code>)</li>
 <li><code>FromStr</code> – Parses from the full name or the language code (case-insensitive): the ISO 639-1 code, or the ISO 639-3 code <code>lzh</code> for Classical Chinese, which has no ISO 639-1 code</li>
 </ul>
 <h3 id="parsing"><a class="header" href="#parsing">Parsing</a></h3>
@@ -216,6 +217,7 @@ let ko: Language = "korean".parse().unwrap();
 let en: Language = "english".parse().unwrap();
 let th: Language = "thai".parse().unwrap();
 let lzh: Language = "classical_chinese".parse().unwrap();
+let vi: Language = "vietnamese".parse().unwrap();
 
 // Language codes (ISO 639-1; ISO 639-3 for Classical Chinese)
 let ja: Language = "ja".parse().unwrap();
@@ -224,6 +226,7 @@ let ko: Language = "ko".parse().unwrap();
 let en: Language = "en".parse().unwrap();
 let th: Language = "th".parse().unwrap();
 let lzh: Language = "lzh".parse().unwrap();
+let vi: Language = "vi".parse().unwrap();
 
 // Case-insensitive
 let ko: Language = "KOREAN".parse().unwrap();
@@ -247,7 +250,7 @@ assert_eq!(lang.char_type('あ'), "I");
 assert_eq!(lang.char_type('漢'), "H");
 assert_eq!(lang.char_type('@'), "O");
 <span class="boring">}</span></code></pre>
-<p>Internally, <code>char_type</code> is a table lookup over the numeric type id returned by a private per-language function (<code>japanese_char_type_id</code>, <code>chinese_char_type_id</code>, <code>korean_char_type_id</code>, <code>english_char_type_id</code>, <code>thai_char_type_id</code>; Classical Chinese uses <code>chinese_char_type_id</code>), so string codes and numeric ids cannot drift apart. The classes common to all languages – <code>"P"</code> (punctuation), <code>"A"</code> (Latin), and <code>"N"</code> (digits) – are handled by a shared helper that is checked after the language-specific classes (English and Thai widen <code>"P"</code> to cover ASCII punctuation too, and Thai widens <code>"N"</code> to Thai digits; see <a href="../language-support/english.html">English</a> and <a href="../language-support/thai.html">Thai</a>).</p>
+<p>Internally, <code>char_type</code> is a table lookup over the numeric type id returned by a private per-language function (<code>japanese_char_type_id</code>, <code>chinese_char_type_id</code>, <code>korean_char_type_id</code>, <code>english_char_type_id</code>, <code>thai_char_type_id</code>; Classical Chinese uses <code>chinese_char_type_id</code>, and Vietnamese <code>english_char_type_id</code>), so string codes and numeric ids cannot drift apart. The classes common to all languages – <code>"P"</code> (punctuation), <code>"A"</code> (Latin), and <code>"N"</code> (digits) – are handled by a shared helper that is checked after the language-specific classes (English, Thai and Vietnamese widen <code>"P"</code> to cover ASCII punctuation too, and Thai widens <code>"N"</code> to Thai digits; see <a href="../language-support/english.html">English</a>, <a href="../language-support/thai.html">Thai</a> and <a href="../language-support/vietnamese.html#character-types">Vietnamese</a>).</p>
 <h2 id="parselanguageerror"><a class="header" href="#parselanguageerror">ParseLanguageError</a></h2>
 <p>Parsing a <code>Language</code> from a string fails with <code>ParseLanguageError</code>, which is re-exported at the crate root (<code>litsea::ParseLanguageError</code>):</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
@@ -259,7 +262,7 @@ assert_eq!(err.input(), "french");
 <span class="boring">}</span></code></pre>
 <ul>
 <li><code>input()</code> – Returns the string that failed to parse</li>
-<li>The error message enumerates the supported languages: <code>Unsupported language: 'french'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th), classical_chinese (lzh)</code></li>
+<li>The error message enumerates the supported languages: <code>Unsupported language: 'french'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th), classical_chinese (lzh), vietnamese (vi)</code></li>
 </ul>
 
                     </main>

@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-864c552b.js";
+            window.path_to_searchindex_js = "../searchindex-105fb382.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-278a6cbe.js"></script>
+        <script src="../toc-29755150.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -203,7 +203,7 @@
 <tr><th>Option</th><th>Default</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>-l</code>, <code>--language &lt;LANGUAGE&gt;</code></td><td><code>japanese</code></td><td>Language for character type classification. Accepts: <code>japanese</code> / <code>ja</code>, <code>chinese</code> / <code>zh</code>, <code>korean</code> / <code>ko</code>, <code>english</code> / <code>en</code>, <code>thai</code> / <code>th</code>, <code>classical_chinese</code> / <code>lzh</code></td></tr>
+<tr><td><code>-l</code>, <code>--language &lt;LANGUAGE&gt;</code></td><td><code>japanese</code></td><td>Language for character type classification. Accepts: <code>japanese</code> / <code>ja</code>, <code>chinese</code> / <code>zh</code>, <code>korean</code> / <code>ko</code>, <code>english</code> / <code>en</code>, <code>thai</code> / <code>th</code>, <code>classical_chinese</code> / <code>lzh</code>, <code>vietnamese</code> / <code>vi</code></td></tr>
 <tr><td><code>--pos</code></td><td>off</td><td>Enable POS-tagged segmentation output. Requires a <a href="../advanced/model-file-format.html#two-stage-model-format-litsea-two-stage">two-stage</a> model (<code>train --pos</code>)</td></tr>
 <tr><td><code>--threads &lt;N&gt;</code></td><td><code>1</code></td><td>Number of worker threads for batch segmentation (issue #185). The default keeps the single-threaded behavior; with <code>N &gt; 1</code>, input lines are segmented in parallel and written in input order, so the output is byte-identical either way (works with and without <code>--pos</code>). Wall-clock time for large inputs drops with core count; single-line latency is unchanged. <code>N</code> must be from 1 to 65535; <code>--threads 0</code> is rejected</td></tr>
 <tr><td><code>--user-words &lt;FILE&gt;</code></td><td>none</td><td>User dictionary (issues #263, #264, #276): a UTF-8 file with one word per line, optionally followed by a TAB and a UPOS tag. Every occurrence of a registered word is emitted as one token — a boundary at each edge, none inside; overlapping occurrences are resolved leftmost-longest. With <code>--pos</code>, a token that is a tagged word gets the registered tag; a tagged word of one character changes no boundary and retags only the tokens that are exactly that character. Untagged words of one character and empty lines are ignored</td></tr>
@@ -218,9 +218,11 @@ the start of the input is ignored (issue #281). Each line is trimmed of
 leading and trailing whitespace; empty and whitespace-only lines are
 skipped.</li>
 <li><strong>Output</strong>: Writes to stdout, one line per non-empty input line, with the
-tokens separated by a single space. With the Korean, English and Thai models a
-space in the sentence is a token of its own, so it appears between two
-separator spaces (see the English example below).</li>
+tokens separated by a single space. With the Korean, English, Thai and
+Vietnamese models a space between two words is a token of its own, so it
+appears between two separator spaces (see the English example below). A
+Vietnamese word can contain spaces, and prints with them as one space
+each (see the Vietnamese example below).</li>
 <li><strong>Pipelines</strong>: A downstream consumer closing the pipe early (e.g.
 <code>litsea segment model | head -1</code>) terminates the command successfully
 (exit code 0), so <code>segment</code> composes cleanly in shell pipelines.</li>
@@ -254,6 +256,15 @@ separator spaces (see the English example below).</li>
 </code></pre>
 <pre><code class="language-text">學 而 時 習 之 不 亦 說 乎
 </code></pre>
+<p><strong>Vietnamese:</strong></p>
+<pre><code class="language-sh">echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." | litsea segment -l vietnamese ./models/vietnamese.model
+</code></pre>
+<pre><code class="language-text">Tôi   là   sinh viên   trường   Đại học   Bách khoa   Hà Nội .
+</code></pre>
+<p><code>sinh viên</code>, <code>Đại học</code>, <code>Bách khoa</code> and <code>Hà Nội</code> are words of two
+syllables: one space inside a word, three between two words. With
+<code>--pos</code>, the tag after each word marks where it ends (see
+<a href="../language-support/vietnamese.html#words-that-contain-spaces">Vietnamese</a>).</p>
 <p><strong>Processing a file:</strong></p>
 <pre><code class="language-sh">cat input.txt | litsea segment -l japanese ./models/japanese.model &gt; output.txt
 </code></pre>

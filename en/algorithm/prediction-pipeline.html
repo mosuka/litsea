@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-864c552b.js";
+            window.path_to_searchindex_js = "../searchindex-105fb382.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-278a6cbe.js"></script>
+        <script src="../toc-29755150.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -247,6 +247,15 @@ values to the three decision positions it feeds. The loop is a
 separate function the static pass calls only for a model with
 <code>QW</code> features: written inline, it made every other model segment
 with about 1% more instructions, though it never ran for them.</li>
+<li>For Vietnamese, the <code>SY</code> weights go to the two gaps around each run
+of spaces: the gap before its first space and the gap after its
+last. One pass finds the sentence’s units (a maximal run of letters,
+digits and combining marks, or any other character on its own) and
+writes them lowercased into a reusable buffer; each run of spaces
+then renders its three feature strings once and probes a
+string-keyed table, adding each weight to both gaps. Like the <code>QW</code>
+loop, it is a separate function, called only for a model with <code>SY</code>
+features.</li>
 </ul>
 </li>
 <li>
@@ -280,6 +289,19 @@ skipped loads would each add <code>0.0</code>); only the serial dependency betwe
 positions disappears.</p>
 </li>
 </ol>
+<p>For Vietnamese, where a word can contain spaces, one more step runs
+between the two passes (issue #333; see <a href="../language-support/vietnamese.html#deciding-a-space-once">Vietnamese: Deciding a Space
+Once</a>). On a
+pointwise model, it rewrites the static scores so that the two gaps of a
+single space between two other characters share one decision: both get
+<code>static[a] + static[a + 1] + bias</code>, so both margins become the sum of the
+two margins. Every gap of a space at the edge of the sentence, or of a
+run of two or more spaces, has its margin raised to at least zero: a
+boundary. A tag-dependent model, such as stage 1 of
+<code>vietnamese_pos.model</code>, decides the two gaps of a single space one by one
+in the sequential pass, and the boundaries at the edges and in runs are
+forced decisions there, set after the user dictionary’s. The other
+languages skip the step after one check per sentence.</p>
 <p>The bias is a cached field (<code>-sum(model) / 2.0</code>, kept in sync by every
 weight-mutating path) and is read once per sentence. The packed context
 carries parallel <code>u32</code> char-code and <code>u8</code> type-id arrays plus per-character
@@ -308,6 +330,9 @@ points packed into 21 bits each (the code points and the six sentinels
 stay below 2^21). <code>QW1..3</code> collapse into one
 <code>(char, char, char, char) -&gt; [f64; 3]</code> table, keyed by the four code
 points packed the same way into 84 bits.</li>
+<li><strong>A string-keyed hash table</strong> for the <code>SY1..3</code> syllable templates, whose
+units have no fixed length: the feature strings themselves, as the
+model file writes them, map to their weights.</li>
 <li><strong>Dense arrays</strong> for tag/type-only templates: during compilation each of
 the 29 gets a direct-indexed table sized by the exact mixed-radix
 product (3 per tag slot, 7–10 per type slot). The 13 tag-free ones
@@ -352,6 +377,12 @@ gate.</li>
 no boundary (<code>O</code>) inside it. The other positions are decided by the
 model as above; on a tag-dependent model, a forced decision enters the
 tag history like a model decision.</li>
+<li>For Vietnamese (issue #333), on a pointwise model, a decision forced on
+one gap of a single space is copied to its other gap, so the two gaps
+stay one decision. The gate’s unconstrained scores are the joint ones.
+On a tag-dependent model, the boundaries at the edges and in runs of
+spaces are forced only at gaps the dictionary left free, so a
+dictionary decision wins over them.</li>
 </ol>
 <p>Without a dictionary, or when no registered word occurs in the sentence,
 the decisions are the model’s alone. See <a href="../litsea/segmenter.html#user-dictionary">Segmenter: User
@@ -394,7 +425,7 @@ that are exactly that character.</p>
 <ul>
 <li>Each character position is visited once: O(n)</li>
 <li>Feature lookup at each position: O(1) (a fixed number of templates, scored through merged-table probes and direct array loads; no per-template keys or strings are built)</li>
-<li>Prediction at each position: O(f) where f is the number of active features (~38-46, or 16 fewer for a tag-free model), but with families merged – the static pass costs ~2 hash probes (<code>UW</code>, <code>BW</code>; 3 with <code>TW</code>, 4 with <code>TW</code> and <code>QW</code>) plus a handful of direct vector loads per character, and the sequential pass is 4 direct loads from the folded tables, skipped entirely for a tag-free model (the bundled <code>korean.model</code> and <code>english.model</code>)</li>
+<li>Prediction at each position: O(f) where f is the number of active features (~38-46, or 16 fewer for a tag-free model), but with families merged – the static pass costs ~2 hash probes (<code>UW</code>, <code>BW</code>; 3 with <code>TW</code>, 4 with <code>TW</code> and <code>QW</code>) plus a handful of direct vector loads per character, and with <code>SY</code> three string probes per run of spaces, and the sequential pass is 4 direct loads from the folded tables, skipped entirely for a tag-free model (the bundled <code>korean.model</code>, <code>english.model</code>, <code>classical_chinese.model</code> and <code>vietnamese.model</code>)</li>
 <li>Total: O(n * f) which is effectively O(n)</li>
 <li>Allocation profile: the packed context stores no slices of the input, only flat <code>u32</code>/<code>u8</code> arrays and per-character byte offsets in a reusable <code>SegmentBuffer</code>, the bias is cached, and no strings are built anywhere in the hot loop (the packed table itself is compiled once per model load, off the hot path)</li>
 </ul>

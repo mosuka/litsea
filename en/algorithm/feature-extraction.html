@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-864c552b.js";
+            window.path_to_searchindex_js = "../searchindex-105fb382.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-278a6cbe.js"></script>
+        <script src="../toc-29755150.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -214,6 +214,7 @@
 <tr><td><strong>WC</strong> (Word+Char-type)</td><td>WC1–WC4</td><td>Character + type code mixed features</td><td>4</td><td>Japanese, Chinese</td></tr>
 <tr><td><strong>TW</strong> (Trigram Word)</td><td>TW1–TW4</td><td>Character triples</td><td>4</td><td>Japanese, English, Thai</td></tr>
 <tr><td><strong>QW</strong> (Quadrigram Word)</td><td>QW1–QW3</td><td>Character 4-grams</td><td>3</td><td>Thai</td></tr>
+<tr><td><strong>SY</strong> (Syllable)</td><td>SY1–SY3</td><td>The units around a space</td><td>3</td><td>Vietnamese</td></tr>
 </tbody>
 </table>
 </div>
@@ -251,6 +252,15 @@
 <li>
 <p><code>QW3</code>: characters at i-1, i, i+1, i+2</p>
 </li>
+<li>
+<p><code>SY1</code>: the unit before the space next to the gap at i</p>
+</li>
+<li>
+<p><code>SY2</code>: the unit after that space</p>
+</li>
+<li>
+<p><code>SY3</code>: both units, separated by a space</p>
+</li>
 </ul>
 <p>The <code>TW</code> windows are those of <code>TC1</code>–<code>TC4</code>, over characters instead of
 type codes. The <code>QW</code> windows are the three four-character windows of the
@@ -258,30 +268,42 @@ six-character context, and each of them spans the boundary between i-1
 and i. Sentinels (<code>B1</code>–<code>B3</code>, <code>E1</code>–<code>E3</code>) take part like any other
 character, so <code>TW4:いうE1</code> reads the last two characters of a sentence and
 its end.</p>
+<p>The <code>SY</code> templates read whole units instead of a fixed window. A unit
+is a syllable, a maximal run of letters and digits (Unicode
+alphanumerics) and combining marks (U+0300 to U+036F), or any other
+character on its own; <code>&lt;s&gt;</code> and <code>&lt;/s&gt;</code> stand for the start and the end
+of the sentence. Units are lowercased. The templates fire only at the
+two gaps around a space – for a run of spaces, at the gap before the run
+and the gap after it – and give both gaps the same features: at either
+gap of <code>Hôm nay</code>, <code>SY1:hôm</code>, <code>SY2:nay</code> and <code>SY3:hôm nay</code>.</p>
 <blockquote>
 <p><strong>Why no WC for Korean, English and Thai?</strong> Korean Hangul syllables are classified into only three types (E for six frequent particles, SN and SF), so WC features would add noise rather than useful signal. English measured the same outcome directly: a dev-split comparison scored 98.68% Word F1 with the 38 base templates versus 98.65% with the 38 plus WC – see <a href="../language-support/english.html#no-wc-features">English</a>. For Thai the difference was within the standard error on the UD Thai-TUD dev split (82.76% without, 82.61% with) – see <a href="../language-support/thai.html#no-wc-features">Thai</a>.</p>
 <p><strong>Why TW for Japanese, English and Thai only?</strong> The character trigrams were tried in every language on the UD r2.18 dev splits, with the same epoch and pruning grids with and without them (issue #336). They raised the best Word F1 by more than one standard error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai (82.76% to 87.52%). For Chinese (90.19% to 90.05%) and Korean (99.88% to 99.87%) they did not help, so those two languages do not use them. Thai gains most: the UD Thai-TUD train split has only 148 distinct characters, so character pairs carry little word knowledge.</p>
 <p><strong>Why QW for Thai only?</strong> The character 4-grams were tried in every language on the same dev splits, on top of each language’s other templates and with the same grids with and without them (issue #343). They raised the best Word F1 by more than one standard error for Thai (87.54% to 88.44%) and English (98.86% to 98.95%), but not for Japanese (96.82% to 96.71%), Chinese (90.25% to 90.09%) or Korean (99.88% to 99.87%). On the test split, the English model retrained with them scored 98.60% against 98.59% without, for 14% more segmentation instructions and twice the file size, so English does not use them. Their gain comes with larger models: at the feature counts of the models trained without them (10,000 for English, 20,000 for Thai), they did not help.</p>
 <p><strong>Why none of them for Classical Chinese?</strong> Classical Chinese (issue #334) was tried with each group on works held out of training rather than on the dev split, which mostly holds works the train split also has. None of <code>WC</code>, <code>TW</code> and <code>QW</code> raised the Word F1 of the tag-free base templates (95.21%) by more than one standard error (-0.06, -0.01 and -0.02 points), so it uses the base templates only – see <a href="../language-support/classical-chinese.html#feature-templates">Classical Chinese</a>.</p>
+<p><strong>Why SY for Vietnamese only?</strong> Vietnamese (issue #333) puts a space between syllables, and a word can span several of them, so the question at most spaces is whether the syllables around it form a word. A three-character window sees a syllable only in part. On the UD Vietnamese-VTB dev split, the <code>SY</code> templates raised the Word F1 by 2.74 points (standard error 0.18). The other languages do not separate syllables with spaces and were not tried with them. On the settings finally chosen, none of <code>WC</code>, <code>TW</code> and <code>QW</code> raised the Vietnamese dev Word F1 by more than one standard error (<code>TW</code> lowered it by 0.44 points), so Vietnamese uses none of them – see <a href="../language-support/vietnamese.html#how-the-settings-were-chosen">Vietnamese</a>.</p>
 </blockquote>
 <h3 id="total-feature-count"><a class="header" href="#total-feature-count">Total Feature Count</a></h3>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Language</th><th>Base</th><th>WC</th><th>TW</th><th>QW</th><th>Total</th></tr>
+<tr><th>Language</th><th>Base</th><th>WC</th><th>TW</th><th>QW</th><th>SY</th><th>Total</th></tr>
 </thead>
 <tbody>
-<tr><td>Japanese</td><td>38</td><td>4</td><td>4</td><td>0</td><td><strong>46</strong></td></tr>
-<tr><td>Chinese</td><td>38</td><td>4</td><td>0</td><td>0</td><td><strong>42</strong></td></tr>
-<tr><td>Korean</td><td>38</td><td>0</td><td>0</td><td>0</td><td><strong>38</strong></td></tr>
-<tr><td>English</td><td>38</td><td>0</td><td>4</td><td>0</td><td><strong>42</strong></td></tr>
-<tr><td>Thai</td><td>38</td><td>0</td><td>4</td><td>3</td><td><strong>45</strong></td></tr>
-<tr><td>Classical Chinese</td><td>38</td><td>0</td><td>0</td><td>0</td><td><strong>38</strong></td></tr>
+<tr><td>Japanese</td><td>38</td><td>4</td><td>4</td><td>0</td><td>0</td><td><strong>46</strong></td></tr>
+<tr><td>Chinese</td><td>38</td><td>4</td><td>0</td><td>0</td><td>0</td><td><strong>42</strong></td></tr>
+<tr><td>Korean</td><td>38</td><td>0</td><td>0</td><td>0</td><td>0</td><td><strong>38</strong></td></tr>
+<tr><td>English</td><td>38</td><td>0</td><td>4</td><td>0</td><td>0</td><td><strong>42</strong></td></tr>
+<tr><td>Thai</td><td>38</td><td>0</td><td>4</td><td>3</td><td>0</td><td><strong>45</strong></td></tr>
+<tr><td>Classical Chinese</td><td>38</td><td>0</td><td>0</td><td>0</td><td>0</td><td><strong>38</strong></td></tr>
+<tr><td>Vietnamese</td><td>38</td><td>0</td><td>0</td><td>0</td><td>3</td><td><strong>41</strong></td></tr>
 </tbody>
 </table>
 </div>
-<p>A model with <code>TW*</code> features starts with the line <code>litsea-segmentation v2</code>, and one with <code>QW*</code> features with <code>litsea-segmentation v3</code>. litsea 0.16.0 and earlier refuse to load either (see <a href="../advanced/model-file-format.html">Model File Format</a>).</p>
-<p>With <code>litsea extract --tag-free</code> (boundary pipeline only; it cannot be combined with <code>--pos</code>), the 16 tag-dependent templates (<code>UP*</code>, <code>BP*</code>, <code>UQ*</code>, <code>BQ*</code>, <code>TQ*</code>) are dropped, leaving 30 templates for Japanese, 29 for Thai, 26 for Chinese and English, and 22 for Korean and Classical Chinese. A model trained on such features is pointwise, so <code>segment()</code> skips its sequential scoring pass (see <a href="prediction-pipeline.html">Prediction Pipeline</a>). The bundled <code>korean.model</code>, <code>english.model</code> and <code>classical_chinese.model</code> are trained this way.</p>
+<p>The Vietnamese <code>SY</code> features occur only at the gaps next to a space;
+every other gap has the 38 base features.</p>
+<p>A model with <code>TW*</code> features starts with the line <code>litsea-segmentation v2</code>, one with <code>QW*</code> features with <code>litsea-segmentation v3</code>, and one with <code>SY*</code> features with <code>litsea-segmentation v4</code>. litsea 0.16.0 and earlier refuse to load any of them (see <a href="../advanced/model-file-format.html">Model File Format</a>).</p>
+<p>With <code>litsea extract --tag-free</code> (boundary pipeline only; it cannot be combined with <code>--pos</code>), the 16 tag-dependent templates (<code>UP*</code>, <code>BP*</code>, <code>UQ*</code>, <code>BQ*</code>, <code>TQ*</code>) are dropped, leaving 30 templates for Japanese, 29 for Thai, 26 for Chinese and English, 25 for Vietnamese (22 and the 3 <code>SY</code> templates), and 22 for Korean and Classical Chinese. A model trained on such features is pointwise, so <code>segment()</code> skips its sequential scoring pass (see <a href="prediction-pipeline.html">Prediction Pipeline</a>). The bundled <code>korean.model</code>, <code>english.model</code>, <code>classical_chinese.model</code> and <code>vietnamese.model</code> are trained this way.</p>
 <h2 id="single-source-of-truth"><a class="header" href="#single-source-of-truth">Single Source of Truth</a></h2>
 <p>The whole template above is defined once as a declarative table
 (<code>packed_model::TEMPLATES</code> – prefix plus an ordered list of tag/char/type
@@ -298,6 +320,11 @@ compiled at load time (see
 <p>Adding or reordering a template therefore changes every consumer
 consistently. The table order defines the string writer’s emission
 sequence, which model files and training data depend on.</p>
+<p>The <code>SY</code> templates are the exception: a unit has no fixed slot, so they
+are not in the table. Their own code finds the units, shared by the
+string writer, which emits them after the table’s templates, and the
+compiled model, which keeps their weights in a table keyed by the
+feature string.</p>
 <h2 id="feature-format"><a class="header" href="#feature-format">Feature Format</a></h2>
 <p>Each feature is represented as a string in the format <code>PREFIX:VALUE</code>:</p>
 <pre><code class="language-text">UW4:は        ← The character at position i is "は"
@@ -307,6 +334,7 @@ BC2:IK        ← The type bigram is Hiragana + Katakana
 UP3:B         ← The previous boundary decision was "B" (boundary)
 WC1:はK       ← Character "は" combined with type "K"
 TW3:はテス    ← The characters at positions i-1..i+1 are "はテス"
+SY3:hôm nay   ← The units around the space are "hôm" and "nay" (Vietnamese)
 </code></pre>
 <h2 id="sliding-window-layout"><a class="header" href="#sliding-window-layout">Sliding Window Layout</a></h2>
 <p>The segmenter pads the input with sentinel characters:</p>

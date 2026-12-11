@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-c1a10f89.js";
+            window.path_to_searchindex_js = "../searchindex-a0793506.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-0199e82c.js"></script>
+        <script src="../toc-c23c8022.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -230,7 +230,7 @@ dev split でのスイープにより 20 エポックを選んでいます
 再学習の際、一発の低エポック実行ではこのアーキテクチャの到達可能な品質を
 過小評価することになります。</p>
 <h2 id="実測の品質とスループット"><a class="header" href="#実測の品質とスループット">実測の品質とスループット</a></h2>
-<p>held-out の数値は UD GSD/GSDSimp/EWT/TUD/Kyoto test split に対する <code>litsea evaluate --pos</code>
+<p>held-out の数値は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB test split に対する <code>litsea evaluate --pos</code>
 （<a href="../pre-trained-models.html">事前学習済みモデル</a>を参照）です。スループットは
 本プロジェクトの開発機（AMD Ryzen AI Max+ 395、1 コアに固定。issue #318 で
 測り直し、中国語は issue #331 で、日本語・英語・タイ語は issue #336 で測り直し）での <code>cargo bench -- external_corpus</code> で、
@@ -249,6 +249,7 @@ dev split でのスイープにより 20 エポックを選んでいます
 <tr><td>英語</td><td>98.59%</td><td>90.82%</td><td>13.89M chars/s‡</td></tr>
 <tr><td>タイ語</td><td>89.09%</td><td>77.79%</td><td>12.12M chars/s§</td></tr>
 <tr><td>古典中国語¶</td><td>98.04%</td><td>87.83%</td><td>未計測</td></tr>
+<tr><td>ベトナム語†</td><td>91.08%</td><td>80.41%</td><td>未計測</td></tr>
 </tbody>
 </table>
 </div>
@@ -280,6 +281,15 @@ test split は train split と作品を共有しています。学習から除�
 対する <code>litsea segment --pos</code>）、このモデルはテキストのタグ付けに 584.0M 命令、
 読み込みに 814.0M 命令を要し、同じテキストで <code>chinese_pos.model</code> は 525.8M と
 1,679.7M でした。</p>
+<p>† UD Vietnamese-VTB の train split と dev split で学習したため、held-out の
+データは test split だけです
+（<a href="../language-support/vietnamese.html#train-と-dev-での学習">ベトナム語</a>を参照）。
+スループットは <code>cargo bench</code> で計測していません: issue #333 の間は開発機が
+ほかの作業を流していました（1 分間の load average が 5〜9）。代わりにユーザー
+空間の命令数で数えると（<code>perf stat -e instructions:u</code>、<code>viet_nam_phong_tuc.txt</code>
+の 528,883 文字に対する <code>litsea segment --pos</code>）、このモデルはテキストの
+タグ付けに 801.4M 命令、読み込みに 296.8M 命令を要し、同じテキストで
+<code>english_pos.model</code> は 746.2M と 424.9M でした。</p>
 <p>留意すべき 2 つの観察:</p>
 <ul>
 <li><strong>候補タグ制限は実在する品質レバーです。</strong> 既知単語の候補を実際に
@@ -342,7 +352,15 @@ trigram で学習し直してからは（issue #336）、どちらも 98.59% で
 書きますが、句と句の間には空白があり、最初から空白保持コーパスで学習して
 います: UD Thai-TUD の dev split では、空白区切りコーパスで学習した分割
 モデルは、実際の空白付きテキストで Word F1 が 6.5 ポイント低くなりました
-（<a href="../language-support/thai.html#空白保持学習space-preserving-training">タイ語</a>を参照）。</p>
+（<a href="../language-support/thai.html#空白保持学習space-preserving-training">タイ語</a>を参照）。
+ベトナム語（issue #333）は音節の間に空白を入れ、語が空白を含むこともある
+（<code>sinh viên</code>）ため、語を切らずに保てるのは空白保持コーパスだけです。
+ベトナム語の 2 つのモデルはどちらもこのコーパスで学習しています。
+<code>vietnamese_pos.model</code> の stage 1 はタグ依存のテンプレートを持つため、空白の
+前後の 2 つのすき間を 1 つずつ判定し、<code>vietnamese.model</code> は 2 つをまとめて
+判定します。文の端にある空白と連続する空白は、どちらのモデルでもそれだけで
+1 つのトークンになります
+（<a href="../language-support/vietnamese.html#空白を-1-回で判定する">ベトナム語</a>を参照）。</p>
 <h2 id="stage-2-特徴量セットの選び方"><a class="header" href="#stage-2-特徴量セットの選び方">stage-2 特徴量セットの選び方</a></h2>
 <p>stage 2 の単語単位タガーは 3 種類の特徴量セット（<code>litsea extract --pos</code> の <code>--stage2-features</code>。<a href="../training-guide/extracting-features.html">特徴量の抽出</a>を参照）で
 抽出でき、タグ付け品質とスループットをトレードオフできます。分割品質は
@@ -392,6 +410,10 @@ UD Chinese-GSD と Chinese-GSDSimp の dev split で測った数値です。issu
 7 エポックの <code>fast</code> が 80.63%（1 標準誤差を超えて下）、5 エポックの <code>full</code> が
 80.67%（1 標準誤差以内ですが、モデルは 5.8 MB に対して 19.1 MB）でした。
 そのため <code>classical_chinese_pos.model</code> は <code>balanced</code> を使用しています。
+ベトナム語（issue #333）では、70 エポックの <code>full</code> が dev の Tagged F1 で最良
+（73.93%）で、50 エポックでは <code>full</code> が <code>fast</code> と <code>balanced</code> を約 0.3 ポイント
+（標準誤差の約 2 倍）上回ったため、<code>vietnamese_pos.model</code> は <code>full</code> を使用して
+います。
 別の特徴量セットで再学習するには
 <code>extract --pos --stage2-features &lt;set&gt;</code> + <code>train --pos</code> を再実行するだけで、
 パイプラインの他の部分を変更する必要はありません。</p>
