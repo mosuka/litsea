@@ -194,6 +194,28 @@
   `segment_batch` calls on one segmenter (the Python and Ruby bindings run
   them with the GIL or GVL released) no longer run one at a time: with 8
   threads they segmented 5.8 to 5.9 times as much text per second.
+- In English, Vietnamese and Korean, a user-dictionary word is applied
+  only where it starts and ends at a unit boundary: not inside a run of
+  letters, digits and combining marks (#357). With `New York` registered,
+  `New Yorkshire` is no longer split into `New York shire`; `an ninh` no
+  longer splits `ban ninh`, and `현대` no longer splits the eojeol
+  `현대증권`. This changes the output of an existing dictionary wherever
+  one of its words occurred inside such a run, in every binding and in the
+  CLI, and has no option. Japanese, Chinese, Classical Chinese and Thai,
+  whose words split runs of letters, match as before. In `evaluate
+  --format tsv` on the test splits, with the first two letters of every
+  gold token of three or more letters as the dictionary, Word F1 rose from
+  35.94% to 99.91% in Korean (99.91% without a dictionary) and from
+  20.40% to 98.18% in English (98.59%). With every gold token of two or
+  more characters it moved from 99.40% to 99.44% in Vietnamese, stayed at
+  99.99% in Korean, and fell from 99.45% to 99.32% in English, whose gold
+  also splits inside runs (`it|s`, `398,487|MMBTU`). A start inside a run
+  skips the dictionary lookup, and ASCII, Latin and Hangul letters are
+  classified without the Unicode tables: on the bench corpora, `segment`
+  with those dictionaries ran 7.0% fewer instructions in English, 10.2%
+  fewer in Vietnamese and 0.07% more in Korean, and Vietnamese `segment`
+  without a dictionary 10.7% fewer (its syllable features classify the
+  same characters).
 
 ### Fixed
 

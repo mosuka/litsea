@@ -85,7 +85,7 @@ foreach ($seg->segmentWithPos('これはテストです。') as $token) {
 
 ## User dictionary
 
-Every constructor takes three optional trailing arguments ([#263](https://github.com/mosuka/litsea/issues/263), [#264](https://github.com/mosuka/litsea/issues/264)): `$user_words`, an array of words to emit as single tokens wherever they occur; `$user_words_gate`, a flip ratio in `0.0`–`1.0` that applies a word only where the model's margin against it is small enough; and `$user_word_tags`, an array mapping further words to the UPOS tag that `segmentWithPos()` gives them. All three default to `null` and work as named arguments too.
+Every constructor takes three optional trailing arguments ([#263](https://github.com/mosuka/litsea/issues/263), [#264](https://github.com/mosuka/litsea/issues/264)): `$user_words`, an array of words to emit as single tokens where they occur; `$user_words_gate`, a flip ratio in `0.0`–`1.0` that applies a word only where the model's margin against it is small enough; and `$user_word_tags`, an array mapping further words to the UPOS tag that `segmentWithPos()` gives them. All three default to `null` and work as named arguments too.
 
 ```php
 $seg = Segmenter::open('japanese', 'models/japanese.model', ['雪だるま', '新幹線']);
@@ -105,7 +105,7 @@ array_map(fn ($t) => "{$t->surface}/{$t->pos}", $tagged->segmentWithPos('チャ�
 // ['チャットGPT/PROPN', 'に/ADP', '聞く/VERB']   (in $user_words instead: 'チャットGPT/NOUN')
 ```
 
-A registered word gets a boundary at each edge and none inside, overlapping occurrences are resolved leftmost-longest, and an untagged word of one character is ignored. With a POS model a word in `$user_words` is tagged like any other word (`雪だるま/NOUN` with `japanese_pos.model`), while a token that is a word in `$user_word_tags` gets its tag, ahead of the model's lexicon and its tagger; `segment()` ignores the tags. A word of one character in `$user_word_tags` changes no boundary and retags only the tokens that are exactly that character (issue #276). Matching is context-free, so a short fragment registered as a word breaks every other word it occurs in; a gate of `0.0` applies a word only where the model already agrees with it. A gate outside `0.0`–`1.0`, or a tag that is not one of the 17 UPOS tags (upper case), throws `Litsea\InvalidArgumentException`. See [Segmenter](../litsea/segmenter.md#user-dictionary) for the full semantics.
+A registered word gets a boundary at each edge and none inside, overlapping occurrences are resolved leftmost-longest, and an untagged word of one character is ignored. With a POS model a word in `$user_words` is tagged like any other word (`雪だるま/NOUN` with `japanese_pos.model`), while a token that is a word in `$user_word_tags` gets its tag, ahead of the model's lexicon and its tagger; `segment()` ignores the tags. A word of one character in `$user_word_tags` changes no boundary and retags only the tokens that are exactly that character (issue #276). In English, Vietnamese and Korean an occurrence must start and end at the edge of a run of letters, digits and combining marks (issue #357); in the other languages matching is context-free, so a short fragment registered as a word breaks every other word it occurs in; a gate of `0.0` applies a word only where the model already agrees with it. A gate outside `0.0`–`1.0`, or a tag that is not one of the 17 UPOS tags (upper case), throws `Litsea\InvalidArgumentException`. See [Segmenter](../litsea/segmenter.md#user-dictionary) for the full semantics.
 
 ## API
 

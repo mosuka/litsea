@@ -54,7 +54,7 @@ for token in seg.segment_with_pos("これはテストです。"):
 
 ## User dictionary
 
-Every constructor accepts three keyword-only arguments ([#263](https://github.com/mosuka/litsea/issues/263), [#264](https://github.com/mosuka/litsea/issues/264)): `user_words`, a sequence of words to emit as single tokens wherever they occur; `user_words_gate`, a flip ratio in `0.0`–`1.0` that applies a word only where the model's margin against it is small enough; and `user_word_tags`, a dict mapping further words to the UPOS tag that `segment_with_pos` gives them.
+Every constructor accepts three keyword-only arguments ([#263](https://github.com/mosuka/litsea/issues/263), [#264](https://github.com/mosuka/litsea/issues/264)): `user_words`, a sequence of words to emit as single tokens where they occur; `user_words_gate`, a flip ratio in `0.0`–`1.0` that applies a word only where the model's margin against it is small enough; and `user_word_tags`, a dict mapping further words to the UPOS tag that `segment_with_pos` gives them.
 
 ```python
 seg = Segmenter.open("ja", "models/japanese.model", user_words=["雪だるま", "新幹線"])
@@ -72,7 +72,7 @@ seg = Segmenter.open("ja", "models/japanese_pos.model", user_word_tags={"チャ�
 # ['チャットGPT/PROPN', 'に/ADP', '聞く/VERB']   (in user_words instead: 'チャットGPT/NOUN')
 ```
 
-A registered word gets a boundary at each edge and none inside, overlapping occurrences are resolved leftmost-longest, and an untagged word of one character is ignored. With a POS model a word in `user_words` is tagged like any other word (`雪だるま/NOUN` with `japanese_pos.model`), while a token that is a word in `user_word_tags` gets its tag, ahead of the model's lexicon and its tagger; `segment` ignores the tags. A word of one character in `user_word_tags` changes no boundary and retags only the tokens that are exactly that character (issue #276). Matching is context-free, so a short fragment registered as a word breaks every other word it occurs in; `user_words_gate=0.0` applies a word only where the model already agrees with it. A gate outside `0.0`–`1.0`, or a tag that is not one of the 17 UPOS tags (upper case), raises `InvalidArgumentError`. See [Segmenter](../litsea/segmenter.md#user-dictionary) for the full semantics.
+A registered word gets a boundary at each edge and none inside, overlapping occurrences are resolved leftmost-longest, and an untagged word of one character is ignored. With a POS model a word in `user_words` is tagged like any other word (`雪だるま/NOUN` with `japanese_pos.model`), while a token that is a word in `user_word_tags` gets its tag, ahead of the model's lexicon and its tagger; `segment` ignores the tags. A word of one character in `user_word_tags` changes no boundary and retags only the tokens that are exactly that character (issue #276). In English, Vietnamese and Korean an occurrence must start and end at the edge of a run of letters, digits and combining marks (issue #357); in the other languages matching is context-free, so a short fragment registered as a word breaks every other word it occurs in; `user_words_gate=0.0` applies a word only where the model already agrees with it. A gate outside `0.0`–`1.0`, or a tag that is not one of the 17 UPOS tags (upper case), raises `InvalidArgumentError`. See [Segmenter](../litsea/segmenter.md#user-dictionary) for the full semantics.
 
 ## API
 

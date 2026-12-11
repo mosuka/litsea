@@ -218,7 +218,10 @@ With a user dictionary set (`Segmenter::with_user_dictionary` or
 (issue #263):
 
 1. Occurrences of registered words of two or more characters are found in
-   the sentence; overlapping occurrences are resolved leftmost-longest.
+   the sentence. In English, Vietnamese and Korean only those that neither
+   start nor end inside a run of letters, digits and combining marks are
+   kept (issue #357). Overlapping occurrences are resolved
+   leftmost-longest.
 2. With a gate, an occurrence is applied only if its flip ratio (the sum of
    the absolute unconstrained scores at the positions it would flip,
    divided by the sum over all positions it constrains) is at most the

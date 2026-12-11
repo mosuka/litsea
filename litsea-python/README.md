@@ -78,7 +78,7 @@ Calling `segment_with_pos` on a segmentation-only model raises `PosUnavailableEr
 
 ### User dictionary
 
-Words passed as `user_words` are emitted as single tokens wherever they occur, without retraining; every constructor accepts it as a keyword argument.
+Words passed as `user_words` are emitted as single tokens where they occur, without retraining; every constructor accepts it as a keyword argument.
 
 ```python
 seg = Segmenter.open(Language.JAPANESE, "models/japanese.model", user_words=["雪だるま", "新幹線"])
@@ -87,7 +87,7 @@ seg.segment("雪だるまを作る")
 # ['雪だるま', 'を', '作る']   (without the dictionary: ['雪', 'だる', 'ま', 'を', '作る'])
 ```
 
-Matching is context-free, so a short fragment registered as a word breaks every other word it occurs in. `user_words_gate` (`0.0`-`1.0`) applies a word only where the model's margin against it is small enough: `0.0` only where the model already agrees with it.
+In English, Vietnamese and Korean an occurrence must start and end at the edge of a run of letters, digits and combining marks; in the other languages matching is context-free, so a short fragment registered as a word breaks every other word it occurs in. `user_words_gate` (`0.0`-`1.0`) applies a word only where the model's margin against it is small enough: `0.0` only where the model already agrees with it.
 
 With a POS model, `user_word_tags` (a dict of words and UPOS tags) registers further words whose tokens `segment_with_pos` gives the registered tag, ahead of the model's own tagging:
 
