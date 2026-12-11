@@ -5505,7 +5505,7 @@ make test-litsea-ruby-gem   # その gem をクリーンなコンテナで gem i
 <p>gem は <code>gem build</code> ではなく <code>make package-litsea-ruby</code>（<code>bundle exec rake build</code>）でビルドしてください。クレート自身の <code>Cargo.toml</code> は Cargo ワークスペースから設定を継承しており、このリポジトリの中でしか解決できません。このタスクは <code>cargo package</code> が正規化したクレートから gem をビルドします。gem とクレートのバージョンが異なる場合や、<code>litsea</code> と <code>litsea-binding-core</code> がそのバージョンに固定されていない場合は、ビルドを中止します。<code>make test-litsea-ruby-gem</code> は、素の <code>ruby:3.3</code> コンテナでその gem を <code>gem install</code> し、テキストを分割します。litsea のクレートはチェックアウトからコンパイルするため、crates.io に未公開のバージョンでも実行できます。</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="webassembly"><a class="header" href="#webassembly">WebAssembly</a></h1>
-<p><code>litsea-wasm</code> は <a href="https://rustwasm.github.io/wasm-bindgen/">wasm-bindgen</a> を用いて、ブラウザ・Deno・各種バンドラで Litsea を動かすバインディングです。npm では <code>litsea-wasm</code> として配布します。</p>
+<p><code>litsea-wasm</code> は <a href="https://wasm-bindgen.github.io/wasm-bindgen/">wasm-bindgen</a> を用いて、ブラウザ・Deno・各種バンドラで Litsea を動かすバインディングです。npm では <code>litsea-wasm</code> として配布します。</p>
 <p>Node.js ではネイティブバインディングの <a href="#nodejs"><code>litsea</code></a> を使ってください。速度が上で、モデルの学習にも対応しています。</p>
 <h2 id="インストール-7"><a class="header" href="#インストール-7">インストール</a></h2>
 <pre><code class="language-sh">npm install litsea-wasm
