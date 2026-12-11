@@ -11,6 +11,16 @@ fn model_path(name: &str) -> PathBuf {
 /// Runs the litsea binary with `args`, feeding `stdin` (if any), and returns
 /// the collected output.
 fn run_litsea(args: &[&str], stdin: Option<&str>) -> Output {
+    run_litsea_with_stdin(args, stdin.map(str::as_bytes))
+}
+
+/// Runs the CLI with `stdin` as raw bytes, for input that is not UTF-8.
+fn run_litsea_bytes(args: &[&str], stdin: &[u8]) -> Output {
+    run_litsea_with_stdin(args, Some(stdin))
+}
+
+/// Runs the CLI with `args`, writing `stdin` (if any) to its standard input.
+fn run_litsea_with_stdin(args: &[&str], stdin: Option<&[u8]>) -> Output {
     let mut child = Command::new(env!("CARGO_BIN_EXE_litsea"))
         .args(args)
         .stdin(Stdio::piped())
@@ -23,7 +33,7 @@ fn run_litsea(args: &[&str], stdin: Option<&str>) -> Output {
         // A child that fails fast (e.g. a missing model) may exit before
         // reading stdin, closing the pipe; that BrokenPipe is part of the
         // scenario under test, not a harness error.
-        if let Err(e) = handle.write_all(input.as_bytes()) {
+        if let Err(e) = handle.write_all(input) {
             assert_eq!(e.kind(), std::io::ErrorKind::BrokenPipe, "write stdin: {e}");
         }
     }
@@ -131,6 +141,286 @@ fn test_segment_vietnamese_golden_output() {
     );
 }
 
+/// The bundled models with the bench corpora they are measured on
+/// (`litsea/benches/bench.rs`), as `(language, model, corpus, pos)`.
+const BUNDLED_MODELS: [(&str, &str, &str, bool); 14] = [
+    ("japanese", "japanese.model", "wagahaiwa_nekodearu.txt", false),
+    ("japanese", "japanese_pos.model", "wagahaiwa_nekodearu.txt", true),
+    ("chinese", "chinese.model", "rulin_waishi.txt", false),
+    ("chinese", "chinese_pos.model", "rulin_waishi.txt", true),
+    ("korean", "korean.model", "mujeong.txt", false),
+    ("korean", "korean_pos.model", "mujeong.txt", true),
+    ("english", "english.model", "pride_and_prejudice.txt", false),
+    ("english", "english_pos.model", "pride_and_prejudice.txt", true),
+    ("thai", "thai.model", "phraratchaphongsawadan.txt", false),
+    ("thai", "thai_pos.model", "phraratchaphongsawadan.txt", true),
+    ("classical_chinese", "classical_chinese.model", "shiji.txt", false),
+    ("classical_chinese", "classical_chinese_pos.model", "shiji.txt", true),
+    ("vietnamese", "vietnamese.model", "viet_nam_phong_tuc.txt", false),
+    ("vietnamese", "vietnamese_pos.model", "viet_nam_phong_tuc.txt", true),
+];
+
+/// Returns the first `n` lines of a bench corpus in `resources/`, each with
+/// its newline.
+fn corpus_head(name: &str, n: usize) -> String {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../resources").join(name);
+    let text = std::fs::read_to_string(&path).expect("read corpus");
+    text.lines().take(n).map(|line| format!("{line}\n")).collect()
+}
+
+/// Returns the `segment` arguments for one model: the language, `--pos`
+/// for a two-stage model, the `extra` options, then the model path.
+fn segment_args<'a>(
+    language: &'a str,
+    pos: bool,
+    extra: &[&'a str],
+    model: &'a str,
+) -> Vec<&'a str> {
+    let mut args = vec!["segment", "-l", language];
+    if pos {
+        args.push("--pos");
+    }
+    args.extend_from_slice(extra);
+    args.push(model);
+    args
+}
+
+/// Pins `segment --format tsv` (issue #358) on Vietnamese: the tokens of
+/// the default output separated by tabs, so a space inside a word and a
+/// space token between two words read apart. With `--pos`, every token is
+/// `word/POS`, the space tokens included.
+#[test]
+fn test_segment_tsv_vietnamese_golden_output() {
+    let sentence = "Tôi là sinh viên trường Đại học Bách khoa Hà Nội.\n";
+    let output = run_litsea(
+        &[
+            "segment",
+            "--format",
+            "tsv",
+            "-l",
+            "vi",
+            model_path("vietnamese.model").to_str().unwrap(),
+        ],
+        Some(sentence),
+    );
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "Tôi\t \tlà\t \tsinh viên\t \ttrường\t \tĐại học\t \tBách khoa\t \tHà Nội\t.\n"
+    );
+
+    let output = run_litsea(
+        &[
+            "segment",
+            "--pos",
+            "--format",
+            "tsv",
+            "-l",
+            "vi",
+            model_path("vietnamese_pos.model").to_str().unwrap(),
+        ],
+        Some(sentence),
+    );
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "Tôi/PRON\t /X\tlà/AUX\t /X\tsinh viên/NOUN\t /X\ttrường/NOUN\t /X\tĐại học/NOUN\t /X\t\
+         Bách khoa/PROPN\t /X\tHà Nội/PROPN\t./PUNCT\n"
+    );
+}
+
+/// Pins `segment --format tsv` (issue #358) on every bundled model: the
+/// output has the tokens of the default output, separated by tabs instead
+/// of spaces (the input has no tab, so no token holds one), and the tokens
+/// of each line, put together, give back the trimmed input line (with
+/// `--pos`, once each token's `/POS` is dropped).
+#[test]
+fn test_segment_tsv_same_tokens_as_space() {
+    let mut failures = Vec::new();
+    for (language, model, corpus, pos) in BUNDLED_MODELS {
+        let input = corpus_head(corpus, 30);
+        let model_owned = model_path(model);
+        let model_str = model_owned.to_str().unwrap();
+        let space = run_litsea(&segment_args(language, pos, &[], model_str), Some(&input));
+        let tsv =
+            run_litsea(&segment_args(language, pos, &["--format", "tsv"], model_str), Some(&input));
+        if !space.status.success() || !tsv.status.success() {
+            failures.push(format!("{model}: {}", String::from_utf8_lossy(&tsv.stderr)));
+            continue;
+        }
+        let space_out = String::from_utf8(space.stdout).expect("UTF-8 output");
+        let tsv_out = String::from_utf8(tsv.stdout).expect("UTF-8 output");
+        if !tsv_out.contains('\t') {
+            failures.push(format!("{model}: no tab in the tsv output"));
+        }
+        if tsv_out.replace('\t', " ") != space_out {
+            failures.push(format!("{model}: the tsv output with spaces for tabs differs"));
+        }
+        let expected: Vec<&str> =
+            input.lines().map(str::trim).filter(|line| !line.is_empty()).collect();
+        let rebuilt: Vec<String> = tsv_out
+            .lines()
+            .map(|line| {
+                line.split('\t')
+                    .map(|token| match (pos, token.rfind('/')) {
+                        (true, Some(slash)) => &token[..slash],
+                        _ => token,
+                    })
+                    .collect()
+            })
+            .collect();
+        if rebuilt != expected {
+            failures.push(format!("{model}: the tsv tokens do not give back the input lines"));
+        }
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
+}
+
+/// Pins `--threads` with `--format tsv` (issues #185, #358): the parallel
+/// output is byte-identical to the single-threaded one, for the plain and
+/// the `--pos` pipelines.
+#[test]
+fn test_segment_tsv_threads_output_identical() {
+    // Corpus lines with empty, whitespace-only and padded lines between.
+    let mut input = String::new();
+    for (i, line) in corpus_head("viet_nam_phong_tuc.txt", 120).lines().enumerate() {
+        match i % 4 {
+            0 => input.push_str(&format!("{line}\n\n")),
+            1 => input.push_str(&format!("  {line}  \n")),
+            2 => input.push_str(&format!("{line}\n   \n")),
+            _ => input.push_str(&format!("{line}\n")),
+        }
+    }
+    for (model, pos) in [("vietnamese.model", false), ("vietnamese_pos.model", true)] {
+        let model_owned = model_path(model);
+        let model_str = model_owned.to_str().unwrap();
+        let sequential =
+            run_litsea(&segment_args("vi", pos, &["--format", "tsv"], model_str), Some(&input));
+        assert!(sequential.status.success(), "{model}");
+        for threads in ["2", "4"] {
+            let parallel = run_litsea(
+                &segment_args("vi", pos, &["--format", "tsv", "--threads", threads], model_str),
+                Some(&input),
+            );
+            assert!(parallel.status.success(), "{model} --threads {threads}");
+            assert_eq!(
+                parallel.stdout, sequential.stdout,
+                "{model}: --threads {threads} diverged from single-threaded output"
+            );
+        }
+    }
+}
+
+/// Pins the tab check of `segment --format tsv` (issue #358): a line that
+/// still contains a tab once trimmed ends the command with exit code 1 and
+/// an error naming it; the lines before it are written, on the sequential
+/// and the parallel path alike; a line with tabs only at its ends passes.
+/// Without `--format tsv` the same input is segmented as before.
+#[test]
+fn test_segment_tsv_rejects_tabs() {
+    let input = "I am here.\n\n\tYou are there.\t\nWe\tgo.\nLast line.\n";
+    let lines_before = "I am here.\n\nYou are there.\n";
+    for (model, pos) in [("english.model", false), ("english_pos.model", true)] {
+        let model_owned = model_path(model);
+        let model_str = model_owned.to_str().unwrap();
+        let expected = run_litsea(
+            &segment_args("english", pos, &["--format", "tsv"], model_str),
+            Some(lines_before),
+        );
+        assert!(expected.status.success(), "{model}");
+        assert_eq!(String::from_utf8_lossy(&expected.stdout).lines().count(), 2, "{model}");
+        for threads in ["1", "2"] {
+            let output = run_litsea(
+                &segment_args(
+                    "english",
+                    pos,
+                    &["--format", "tsv", "--threads", threads],
+                    model_str,
+                ),
+                Some(input),
+            );
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            assert_eq!(output.status.code(), Some(1), "{model} --threads {threads}: {stderr}");
+            assert!(
+                stderr.contains("Error: input line 4 contains a tab"),
+                "{model} --threads {threads}: {stderr}"
+            );
+            assert_eq!(output.stdout, expected.stdout, "{model} --threads {threads}");
+        }
+    }
+
+    let output = run_litsea(
+        &["segment", "-l", "english", model_path("english.model").to_str().unwrap()],
+        Some(input),
+    );
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "I   am   here .\nYou   are   there .\nWe \t go .\nLast   line .\n"
+    );
+}
+
+/// Pins that `segment --format tsv` writes the format `evaluate --format
+/// tsv` reads (issue #358): a model's own output, used as the gold corpus,
+/// scores 100%, with and without `--pos`.
+#[test]
+fn test_segment_tsv_round_trip_through_evaluate() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let mut failures = Vec::new();
+    for (language, model, corpus, pos) in BUNDLED_MODELS {
+        if language != "japanese" && language != "vietnamese" {
+            continue;
+        }
+        let model_owned = model_path(model);
+        let model_str = model_owned.to_str().unwrap();
+        let output = run_litsea(
+            &segment_args(language, pos, &["--format", "tsv"], model_str),
+            Some(&corpus_head(corpus, 20)),
+        );
+        assert!(output.status.success(), "{model}: {}", String::from_utf8_lossy(&output.stderr));
+        let gold = dir.path().join(format!("{model}.tsv"));
+        std::fs::write(&gold, &output.stdout).expect("write gold");
+
+        let mut args = vec!["evaluate", "-l", language, "--format", "tsv"];
+        if pos {
+            args.push("--pos");
+        }
+        args.extend([model_str, gold.to_str().unwrap()]);
+        let output = run_litsea(&args, None);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let expected: &[&str] = if pos {
+            &["Word F1: 100.00%", "Tagged Word F1: 100.00%"]
+        } else {
+            &["Word F1: 100.00%", "Boundary F1: 100.00%"]
+        };
+        for metric in expected {
+            if !output.status.success() || !stderr.lines().any(|line| line.trim() == *metric) {
+                failures.push(format!("{model}: no {metric:?} in {stderr}"));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
+}
+
+/// Pins the values of `segment --format`: anything but `space` and `tsv`
+/// is refused at argument parsing.
+#[test]
+fn test_segment_format_rejects_unknown_value() {
+    let output = run_litsea(
+        &[
+            "segment",
+            "--format",
+            "json",
+            "-l",
+            "japanese",
+            model_path("japanese.model").to_str().unwrap(),
+        ],
+        Some("テスト\n"),
+    );
+    assert_eq!(output.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("invalid value 'json'"));
+}
+
 /// Pins `--threads` (issue #185): parallel output must be byte-identical
 /// to the single-threaded default, including trim/empty-line handling and
 /// input order, for both the plain and the `--pos` pipelines.
@@ -176,6 +466,36 @@ fn test_segment_threads_output_identical() {
     );
     assert!(parallel.status.success());
     assert_eq!(parallel.stdout, sequential.stdout, "--pos --threads 4 diverged");
+}
+
+/// Pins that `--threads` stops where the single-threaded path stops on a
+/// read error (issue #358): a line of invalid UTF-8 ends the command with
+/// exit code 1 after the lines before it are written, for any thread count
+/// and with and without `--pos`.
+#[test]
+fn test_segment_threads_read_error_writes_lines_before() {
+    let mut input = b"I am here.\nYou are there.\nBad ".to_vec();
+    input.push(0xff);
+    input.extend_from_slice(b" line.\nLast.\n");
+    for (model, pos) in [("english.model", false), ("english_pos.model", true)] {
+        let model_owned = model_path(model);
+        let model_str = model_owned.to_str().unwrap();
+        let expected = run_litsea(
+            &segment_args("english", pos, &[], model_str),
+            Some("I am here.\nYou are there.\n"),
+        );
+        assert!(expected.status.success(), "{model}");
+        for threads in ["1", "2", "4"] {
+            let output = run_litsea_bytes(
+                &segment_args("english", pos, &["--threads", threads], model_str),
+                &input,
+            );
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            assert_eq!(output.status.code(), Some(1), "{model} --threads {threads}: {stderr}");
+            assert!(stderr.contains("valid UTF-8"), "{model} --threads {threads}: {stderr}");
+            assert_eq!(output.stdout, expected.stdout, "{model} --threads {threads}");
+        }
+    }
 }
 
 /// Pins `--threads` validation: zero is rejected at argument parsing.

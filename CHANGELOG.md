@@ -123,6 +123,16 @@
   twelve bundled models extract the same features as before, and segment
   with between 0.13% fewer and 0.18% more instructions and load with
   0.10% to 0.27% more (counted with `perf stat`).
+- `litsea segment --format space|tsv` (#358). `tsv` writes the tokens
+  separated by tabs instead of spaces, so a space inside a Vietnamese
+  word and a space token between two words read apart. The output is
+  the space-preserving TSV that `evaluate --format tsv` and
+  `extract --format tsv` read, with `--pos` as `word/POS` tokens. With
+  `tsv`, an input line that still contains a tab once trimmed is an
+  error (exit code 1) after the lines before it are written, since no
+  token can hold a tab. The default output is unchanged, and segments
+  with between 0.001% and 0.061% more instructions on the bench corpora
+  of the bundled models (counted with `perf stat`).
 
 ### Changed
 
@@ -209,6 +219,11 @@
   matched the checkout path in make's `Entering directory` line. It now
   asks `make -q modules/litsea.so`, which exits with 0 only when the
   module is up to date.
+- `litsea segment --threads N` writes the lines before an input line it
+  cannot read, such as a line of invalid UTF-8, as the single-threaded
+  path does (#358). It dropped the lines already read into the chunk
+  being filled, so with the bad line third it wrote none of the two lines
+  before it.
 
 ### Documentation
 
