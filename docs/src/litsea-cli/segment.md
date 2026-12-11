@@ -20,6 +20,7 @@ echo "text" | litsea segment [OPTIONS] <MODEL_URI>
 |--------|---------|------------|
 | `-l`, `--language <LANGUAGE>` | `japanese` | Language for character type classification. Accepts: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh`, `vietnamese` / `vi` |
 | `--pos` | off | Enable POS-tagged segmentation output. Requires a [two-stage](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage) model (`train --pos`) |
+| `--format <FORMAT>` | `space` | Output format (issue #358): `space` separates the tokens with single spaces; `tsv` separates them with tabs, the format that `evaluate --format tsv` and `extract --format tsv` read (see [Tab-Separated Output](#tab-separated-output---format-tsv)). With `tsv`, an input line that still contains a tab once trimmed is an error |
 | `--threads <N>` | `1` | Number of worker threads for batch segmentation (issue #185). The default keeps the single-threaded behavior; with `N > 1`, input lines are segmented in parallel and written in input order, so the output is byte-identical either way (works with and without `--pos`). Wall-clock time for large inputs drops with core count; single-line latency is unchanged. `N` must be from 1 to 65535; `--threads 0` is rejected |
 | `--user-words <FILE>` | none | User dictionary (issues #263, #264, #276): a UTF-8 file with one word per line, optionally followed by a TAB and a UPOS tag. Every occurrence of a registered word is emitted as one token — a boundary at each edge, none inside; overlapping occurrences are resolved leftmost-longest. With `--pos`, a token that is a tagged word gets the registered tag; a tagged word of one character changes no boundary and retags only the tokens that are exactly that character. Untagged words of one character and empty lines are ignored |
 | `--user-words-gate <RATIO>` | none | Flip-ratio gate for `--user-words`, in `0.0..=1.0`: an occurrence is applied only if the share of the model's margin it would overturn is at most `RATIO` (`0` = only where the model already agrees, `1` = always). Requires `--user-words` |
@@ -35,7 +36,9 @@ echo "text" | litsea segment [OPTIONS] <MODEL_URI>
   Vietnamese models a space between two words is a token of its own, so it
   appears between two separator spaces (see the English example below). A
   Vietnamese word can contain spaces, and prints with them as one space
-  each (see the Vietnamese example below).
+  each (see the Vietnamese example below). With `--format tsv` the
+  tokens are separated by tabs instead, so the two read apart (see
+  [Tab-Separated Output](#tab-separated-output---format-tsv)).
 - **Pipelines**: A downstream consumer closing the pipe early (e.g.
   `litsea segment model | head -1`) terminates the command successfully
   (exit code 0), so `segment` composes cleanly in shell pipelines.
@@ -109,7 +112,9 @@ Tôi   là   sinh viên   trường   Đại học   Bách khoa   Hà Nội .
 `sinh viên`, `Đại học`, `Bách khoa` and `Hà Nội` are words of two
 syllables: one space inside a word, three between two words. With
 `--pos`, the tag after each word marks where it ends (see
-[Vietnamese](../language-support/vietnamese.md#words-that-contain-spaces)).
+[Vietnamese](../language-support/vietnamese.md#words-that-contain-spaces)),
+and with `--format tsv`, the tabs between the tokens (see
+[Tab-Separated Output](#tab-separated-output---format-tsv)).
 
 **Processing a file:**
 
@@ -158,6 +163,56 @@ echo "今日はいい天気ですね。" \
 ```sh
 cat input.txt | litsea segment --pos -l japanese ./models/japanese_pos.model > output.txt
 ```
+
+## Tab-Separated Output (`--format tsv`)
+
+With `--format tsv`, `segment` writes the same tokens separated by tabs
+instead of spaces, so a space inside a word and a space token between
+two words read apart in every language. Here the tabs are shown as `|`:
+
+```sh
+echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." \
+  | litsea segment --format tsv -l vietnamese ./models/vietnamese.model | tr '\t' '|'
+```
+
+```text
+Tôi| |là| |sinh viên| |trường| |Đại học| |Bách khoa| |Hà Nội|.
+```
+
+With `--pos`, every token is `word/POS`, the space tokens included:
+
+```sh
+echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." \
+  | litsea segment --pos --format tsv -l vietnamese ./models/vietnamese_pos.model | tr '\t' '|'
+```
+
+```text
+Tôi/PRON| /X|là/AUX| /X|sinh viên/NOUN| /X|trường/NOUN| /X|Đại học/NOUN| /X|Bách khoa/PROPN| /X|Hà Nội/PROPN|./PUNCT
+```
+
+The output is the space-preserving TSV that
+[`evaluate --format tsv`](evaluate.md) and
+[`extract --format tsv`](extract.md) read (with `--pos`, their `--pos`
+variants), so a model's output can be scored as, or corrected into, a
+gold or training corpus.
+
+A tab cannot be written inside a token, and no litsea corpus format can
+hold one. With `--format tsv`, an input line that still contains a tab
+once trimmed ends the command with exit code 1 and an error on stderr;
+the lines before it are written, with or without `--threads`:
+
+```sh
+printf 'I am here.\nWe\tgo.\n' | litsea segment --format tsv -l english ./models/english.model | tr '\t' '|'
+```
+
+```text
+I| |am| |here|.
+Error: input line 2 contains a tab, which --format tsv cannot write inside a token; replace the tabs first (for example with tr '\t' ' ')
+```
+
+Replace the tabs first, for example with
+`tr '\t' ' ' < input.txt | litsea segment --format tsv ...`. Without
+`--format tsv`, a tab is segmented like any other character.
 
 ## Parallel Batch Segmentation (`--threads`)
 

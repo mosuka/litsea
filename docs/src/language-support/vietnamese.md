@@ -36,6 +36,10 @@ Tôi   là   sinh viên   trường   Đại học   Bách khoa   Hà Nội .
 Tôi/PRON  /X là/AUX  /X sinh viên/NOUN  /X trường/NOUN  /X Đại học/NOUN  /X Bách khoa/PROPN  /X Hà Nội/PROPN ./PUNCT
 ```
 
+With `--format tsv`, `litsea segment` separates the tokens with tabs
+instead, and the two read apart without counting (see
+[Tab-Separated Output](../litsea-cli/segment.md#tab-separated-output---format-tsv)).
+
 Training and gold corpora must keep the spaces as tokens: the
 space-preserving TSV that `corpus_udtreebank.sh -s` writes (`-p -s` with
 POS tags), read with `--format tsv`. A space-separated corpus would split

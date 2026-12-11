@@ -149,6 +149,8 @@ echo "學而時習之不亦說乎" | ./target/release/litsea segment -l classica
 echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." | ./target/release/litsea segment -l vietnamese ./models/vietnamese.model
 ```
 
+The tokens are separated by spaces, so with the Korean, English, Thai and Vietnamese models a space token between two words prints as three spaces, and a space inside a Vietnamese word as one. Add `--format tsv` to separate the tokens with tabs instead (see [segment](https://mosuka.github.io/litsea/en/litsea-cli/segment.html#tab-separated-output---format-tsv)).
+
 To keep specific words together without retraining, pass a user dictionary (a UTF-8 file with one word per line) with `--user-words`:
 
 ```sh
