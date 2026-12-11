@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-a0793506.js";
+            window.path_to_searchindex_js = "searchindex-84450a70.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-c23c8022.js"></script>
@@ -2522,6 +2522,8 @@ Vietnamese-TueCL の test split で、引き当ては 80.03%、<code>vietnamese.
 <pre><code class="language-text">Tôi   là   sinh viên   trường   Đại học   Bách khoa   Hà Nội .
 Tôi/PRON  /X là/AUX  /X sinh viên/NOUN  /X trường/NOUN  /X Đại học/NOUN  /X Bách khoa/PROPN  /X Hà Nội/PROPN ./PUNCT
 </code></pre>
+<p><code>--format tsv</code> を付けると、<code>litsea segment</code> はトークンをタブで区切るので、
+空白を数えなくても 2 つを区別できます（<a href="#タブ区切りの出力--format-tsv">タブ区切りの出力</a>を参照）。</p>
 <p>学習コーパスとゴールドのコーパスは、空白をトークンとして残す必要があります:
 <code>corpus_udtreebank.sh -s</code>（品詞タグ付きは <code>-p -s</code>）が書き出す空白保持 TSV を、
 <code>--format tsv</code> で読みます。空白区切りのコーパスでは、<code>sinh viên</code> が 2 語に
@@ -4735,7 +4737,7 @@ rustdoc に記載の数値は、同梱モデルとは異なるエポック数で
 </thead>
 <tbody>
 <tr><td><code>0</code></td><td>成功。<code>--help</code>、<code>--version</code>、<code>segment</code> の出力中に後段がパイプを早期に閉じた場合も含みます</td></tr>
-<tr><td><code>1</code></td><td>実行中にコマンドが失敗しました。メッセージは <code>Error: &lt;message&gt;</code> の形で stderr に出力されます（例: モデルファイルがない、<code>--user-words</code> のファイルが不正、<code>--user-words-gate</code> が <code>0.0..=1.0</code> の範囲外、<code>--pos</code> と <code>--perceptron</code> の併用）</td></tr>
+<tr><td><code>1</code></td><td>実行中にコマンドが失敗しました。メッセージは <code>Error: &lt;message&gt;</code> の形で stderr に出力されます（例: モデルファイルがない、<code>--user-words</code> のファイルが不正、<code>--user-words-gate</code> が <code>0.0..=1.0</code> の範囲外、<code>--pos</code> と <code>--perceptron</code> の併用、<code>segment --format tsv</code> で途中にタブを含む入力行）</td></tr>
 <tr><td><code>2</code></td><td>引数を解析できませんでした（例: 未知のオプション、未対応の <code>--language</code>、<code>--threads 0</code>、<code>--user-words</code> なしの <code>--user-words-gate</code>）。パーサーがエラーを stderr に出力します</td></tr>
 </tbody>
 </table>
@@ -5084,6 +5086,7 @@ litsea train --pos --num-epochs 50 ./pos_features ./models/japanese_pos.model
 <tbody>
 <tr><td><code>-l</code>, <code>--language &lt;LANGUAGE&gt;</code></td><td><code>japanese</code></td><td>文字タイプ分類に使用する言語。指定可能な値: <code>japanese</code> / <code>ja</code>, <code>chinese</code> / <code>zh</code>, <code>korean</code> / <code>ko</code>, <code>english</code> / <code>en</code>, <code>thai</code> / <code>th</code>, <code>classical_chinese</code> / <code>lzh</code>, <code>vietnamese</code> / <code>vi</code></td></tr>
 <tr><td><code>--pos</code></td><td>off</td><td>品詞推定付き分割を有効にします。<a href="#二段構成モデル形式litsea-two-stage">二段構成</a>モデル（<code>train --pos</code>）が必要です</td></tr>
+<tr><td><code>--format &lt;FORMAT&gt;</code></td><td><code>space</code></td><td>出力形式（issue #358）。<code>space</code> はトークンを空白 1 つで区切り、<code>tsv</code> はタブで区切ります。<code>tsv</code> は <code>evaluate --format tsv</code> と <code>extract --format tsv</code> が読む形式です（<a href="#タブ区切りの出力--format-tsv">タブ区切りの出力</a>を参照）。<code>tsv</code> では、前後の空白を除いた後もタブを含む入力行はエラーになります</td></tr>
 <tr><td><code>--threads &lt;N&gt;</code></td><td><code>1</code></td><td>バッチ分割のワーカースレッド数（issue #185）。既定値では従来どおりのシングルスレッド動作。<code>N &gt; 1</code> では入力行を並列に分割しつつ<strong>入力順で</strong>出力するため、出力はどちらでもバイト単位で同一です（<code>--pos</code> の有無を問わず使用可）。大きな入力の実時間はコア数に応じて短縮されますが、1 行あたりのレイテンシは変わりません。<code>N</code> は 1 から 65535 までで、<code>--threads 0</code> はエラーになります</td></tr>
 <tr><td><code>--user-words &lt;FILE&gt;</code></td><td>なし</td><td>ユーザー辞書（issue #263、#264、#276）。1 行 1 語の UTF-8 ファイルで、語の後ろに TAB と UPOS タグを続けることもできます。登録語の出現箇所はすべて 1 トークンとして出力されます — 両端に境界を置き、内側には置きません。重なった出現箇所は leftmost-longest で解決します。<code>--pos</code> では、タグ付きの語のトークンに登録されたタグを付けます。タグ付きの 1 文字の語は境界を変えず、その 1 文字ちょうどのトークンのタグだけを置き換えます。タグのない 1 文字の語と空行は無視されます</td></tr>
 <tr><td><code>--user-words-gate &lt;RATIO&gt;</code></td><td>なし</td><td><code>--user-words</code> の flip ratio による gate（<code>0.0..=1.0</code>）。語が覆すモデルの margin の割合が <code>RATIO</code> 以下のときだけ出現箇所を適用します（<code>0</code> = モデルがすでに同意している場所だけ、<code>1</code> = 常に）。<code>--user-words</code> が必要です</td></tr>
@@ -5093,7 +5096,7 @@ litsea train --pos --num-epochs 50 ./pos_features ./models/japanese_pos.model
 <h2 id="入力--出力"><a class="header" href="#入力--出力">入力 / 出力</a></h2>
 <ul>
 <li><strong>入力</strong>: stdinから読み取り、1行に1文。入力の先頭のバイトオーダーマーク（BOM）は無視します（issue #281）。各行は前後の空白を取り除いてから分割します。空行と空白だけの行はスキップされます。</li>
-<li><strong>出力</strong>: stdoutに書き込み、空でない入力行ごとに1行。トークンは空白 1 つで区切ります。韓国語・英語・タイ語・ベトナム語のモデルでは語と語の間の空白がそれ自体 1 つのトークンになるため、区切りの空白 2 つの間に現れます（下の英語の例を参照）。ベトナム語の語は空白を含むことがあり、語の中の空白はそれぞれ空白 1 つとして出力されます（下のベトナム語の例を参照）。</li>
+<li><strong>出力</strong>: stdoutに書き込み、空でない入力行ごとに1行。トークンは空白 1 つで区切ります。韓国語・英語・タイ語・ベトナム語のモデルでは語と語の間の空白がそれ自体 1 つのトークンになるため、区切りの空白 2 つの間に現れます（下の英語の例を参照）。ベトナム語の語は空白を含むことがあり、語の中の空白はそれぞれ空白 1 つとして出力されます（下のベトナム語の例を参照）。<code>--format tsv</code> ではトークンをタブで区切るので、この 2 つを区別できます（<a href="#タブ区切りの出力--format-tsv">タブ区切りの出力</a>を参照）。</li>
 <li><strong>パイプライン</strong>: 後段の処理がパイプを早期に閉じた場合（例:
 <code>litsea segment model | head -1</code>）、コマンドは正常終了します（終了コード0）。
 そのため <code>segment</code> はシェルのパイプライン内で問題なく連携できます。</li>
@@ -5134,7 +5137,8 @@ litsea train --pos --num-epochs 50 ./pos_features ./models/japanese_pos.model
 </code></pre>
 <p><code>sinh viên</code>、<code>Đại học</code>、<code>Bách khoa</code>、<code>Hà Nội</code> は 2 音節の語です。語の中の空白は
 1 つ、語と語の間の空白は 3 つになります。<code>--pos</code> では、各語の後ろのタグが語の
-終わりを示します（<a href="#空白を含む語">ベトナム語</a>を参照）。</p>
+終わりを示します（<a href="#空白を含む語">ベトナム語</a>を参照）。
+<code>--format tsv</code> では、トークンの間のタブが語の境を示します（<a href="#タブ区切りの出力--format-tsv">タブ区切りの出力</a>を参照）。</p>
 <p><strong>ファイルの処理:</strong></p>
 <pre><code class="language-sh">cat input.txt | litsea segment -l japanese ./models/japanese.model &gt; output.txt
 </code></pre>
@@ -5162,6 +5166,37 @@ litsea train --pos --num-epochs 50 ./pos_features ./models/japanese_pos.model
 <h3 id="ファイルの処理"><a class="header" href="#ファイルの処理">ファイルの処理</a></h3>
 <pre><code class="language-sh">cat input.txt | litsea segment --pos -l japanese ./models/japanese_pos.model &gt; output.txt
 </code></pre>
+<h2 id="タブ区切りの出力--format-tsv"><a class="header" href="#タブ区切りの出力--format-tsv">タブ区切りの出力（<code>--format tsv</code>）</a></h2>
+<p><code>--format tsv</code> を付けると、<code>segment</code> は同じトークンを、空白の代わりにタブで
+区切って書き出します。どの言語でも、語の中の空白と、2 つの語の間の空白
+トークンを区別できます。次の例では、タブを <code>|</code> で表示しています:</p>
+<pre><code class="language-sh">echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." \
+  | litsea segment --format tsv -l vietnamese ./models/vietnamese.model | tr '\t' '|'
+</code></pre>
+<pre><code class="language-text">Tôi| |là| |sinh viên| |trường| |Đại học| |Bách khoa| |Hà Nội|.
+</code></pre>
+<p><code>--pos</code> では、空白トークンも含めて、すべてのトークンが <code>word/POS</code> の形になります:</p>
+<pre><code class="language-sh">echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." \
+  | litsea segment --pos --format tsv -l vietnamese ./models/vietnamese_pos.model | tr '\t' '|'
+</code></pre>
+<pre><code class="language-text">Tôi/PRON| /X|là/AUX| /X|sinh viên/NOUN| /X|trường/NOUN| /X|Đại học/NOUN| /X|Bách khoa/PROPN| /X|Hà Nội/PROPN|./PUNCT
+</code></pre>
+<p>この出力は、<a href="#evaluate"><code>evaluate --format tsv</code></a> と
+<a href="#extract-1"><code>extract --format tsv</code></a> が読む空白保持 TSV そのものです
+（<code>--pos</code> では、それぞれの <code>--pos</code> の形式）。モデルの出力を、そのまま
+ゴールドとして採点したり、直してゴールドや学習用のコーパスにしたりできます。</p>
+<p>トークンの中にタブは書けず、litsea のどのコーパス形式もタブを含むトークンを
+表せません。<code>--format tsv</code> では、前後の空白を除いた後もタブを含む入力行が
+あると、stderr にエラーを出して終了コード 1 で終わります。その前の行は、
+<code>--threads</code> の有無にかかわらず書き出します:</p>
+<pre><code class="language-sh">printf 'I am here.\nWe\tgo.\n' | litsea segment --format tsv -l english ./models/english.model | tr '\t' '|'
+</code></pre>
+<pre><code class="language-text">I| |am| |here|.
+Error: input line 2 contains a tab, which --format tsv cannot write inside a token; replace the tabs first (for example with tr '\t' ' ')
+</code></pre>
+<p>先にタブを置き換えてください（例:
+<code>tr '\t' ' ' &lt; input.txt | litsea segment --format tsv ...</code>）。
+<code>--format tsv</code> を付けなければ、タブもほかの文字と同じように分割します。</p>
 <h2 id="バッチ分割の並列化--threads"><a class="header" href="#バッチ分割の並列化--threads">バッチ分割の並列化（<code>--threads</code>）</a></h2>
 <p>文どうしは独立なので、エンジンを変更することなくバッチスループットを
 コア数でスケールできます: 入力行をチャンク単位で読み込み、各チャンクを

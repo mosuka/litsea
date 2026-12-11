@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-105fb382.js";
+            window.path_to_searchindex_js = "../searchindex-2ddd9df0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-29755150.js"></script>
@@ -208,6 +208,9 @@ tokens are tagged <code>X</code>:</p>
 <pre><code class="language-text">Tôi   là   sinh viên   trường   Đại học   Bách khoa   Hà Nội .
 Tôi/PRON  /X là/AUX  /X sinh viên/NOUN  /X trường/NOUN  /X Đại học/NOUN  /X Bách khoa/PROPN  /X Hà Nội/PROPN ./PUNCT
 </code></pre>
+<p>With <code>--format tsv</code>, <code>litsea segment</code> separates the tokens with tabs
+instead, and the two read apart without counting (see
+<a href="../litsea-cli/segment.html#tab-separated-output---format-tsv">Tab-Separated Output</a>).</p>
 <p>Training and gold corpora must keep the spaces as tokens: the
 space-preserving TSV that <code>corpus_udtreebank.sh -s</code> writes (<code>-p -s</code> with
 POS tags), read with <code>--format tsv</code>. A space-separated corpus would split

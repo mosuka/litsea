@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-105fb382.js";
+            window.path_to_searchindex_js = "searchindex-2ddd9df0.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29755150.js"></script>
@@ -2706,6 +2706,9 @@ tokens are tagged <code>X</code>:</p>
 <pre><code class="language-text">Tôi   là   sinh viên   trường   Đại học   Bách khoa   Hà Nội .
 Tôi/PRON  /X là/AUX  /X sinh viên/NOUN  /X trường/NOUN  /X Đại học/NOUN  /X Bách khoa/PROPN  /X Hà Nội/PROPN ./PUNCT
 </code></pre>
+<p>With <code>--format tsv</code>, <code>litsea segment</code> separates the tokens with tabs
+instead, and the two read apart without counting (see
+<a href="#tab-separated-output---format-tsv">Tab-Separated Output</a>).</p>
 <p>Training and gold corpora must keep the spaces as tokens: the
 space-preserving TSV that <code>corpus_udtreebank.sh -s</code> writes (<code>-p -s</code> with
 POS tags), read with <code>--format tsv</code>. A space-separated corpus would split
@@ -5251,7 +5254,7 @@ missing-magic-line error.</p>
 </thead>
 <tbody>
 <tr><td><code>0</code></td><td>Success, including <code>--help</code>, <code>--version</code>, and a downstream pipe that closes early while <code>segment</code> is writing</td></tr>
-<tr><td><code>1</code></td><td>The command failed while running; the message is printed to stderr as <code>Error: &lt;message&gt;</code> (for example a missing model file, an invalid <code>--user-words</code> file, a <code>--user-words-gate</code> outside <code>0.0..=1.0</code>, or <code>--pos</code> combined with <code>--perceptron</code>)</td></tr>
+<tr><td><code>1</code></td><td>The command failed while running; the message is printed to stderr as <code>Error: &lt;message&gt;</code> (for example a missing model file, an invalid <code>--user-words</code> file, a <code>--user-words-gate</code> outside <code>0.0..=1.0</code>, <code>--pos</code> combined with <code>--perceptron</code>, or an input line with a tab inside for <code>segment --format tsv</code>)</td></tr>
 <tr><td><code>2</code></td><td>The arguments could not be parsed (for example an unknown option, an unsupported <code>--language</code>, <code>--threads 0</code>, or <code>--user-words-gate</code> without <code>--user-words</code>); the parser prints the error to stderr</td></tr>
 </tbody>
 </table>
@@ -5613,6 +5616,7 @@ text with <code>litsea evaluate --pos</code> for a realistic quality estimate.</
 <tbody>
 <tr><td><code>-l</code>, <code>--language &lt;LANGUAGE&gt;</code></td><td><code>japanese</code></td><td>Language for character type classification. Accepts: <code>japanese</code> / <code>ja</code>, <code>chinese</code> / <code>zh</code>, <code>korean</code> / <code>ko</code>, <code>english</code> / <code>en</code>, <code>thai</code> / <code>th</code>, <code>classical_chinese</code> / <code>lzh</code>, <code>vietnamese</code> / <code>vi</code></td></tr>
 <tr><td><code>--pos</code></td><td>off</td><td>Enable POS-tagged segmentation output. Requires a <a href="#two-stage-model-format-litsea-two-stage">two-stage</a> model (<code>train --pos</code>)</td></tr>
+<tr><td><code>--format &lt;FORMAT&gt;</code></td><td><code>space</code></td><td>Output format (issue #358): <code>space</code> separates the tokens with single spaces; <code>tsv</code> separates them with tabs, the format that <code>evaluate --format tsv</code> and <code>extract --format tsv</code> read (see <a href="#tab-separated-output---format-tsv">Tab-Separated Output</a>). With <code>tsv</code>, an input line that still contains a tab once trimmed is an error</td></tr>
 <tr><td><code>--threads &lt;N&gt;</code></td><td><code>1</code></td><td>Number of worker threads for batch segmentation (issue #185). The default keeps the single-threaded behavior; with <code>N &gt; 1</code>, input lines are segmented in parallel and written in input order, so the output is byte-identical either way (works with and without <code>--pos</code>). Wall-clock time for large inputs drops with core count; single-line latency is unchanged. <code>N</code> must be from 1 to 65535; <code>--threads 0</code> is rejected</td></tr>
 <tr><td><code>--user-words &lt;FILE&gt;</code></td><td>none</td><td>User dictionary (issues #263, #264, #276): a UTF-8 file with one word per line, optionally followed by a TAB and a UPOS tag. Every occurrence of a registered word is emitted as one token — a boundary at each edge, none inside; overlapping occurrences are resolved leftmost-longest. With <code>--pos</code>, a token that is a tagged word gets the registered tag; a tagged word of one character changes no boundary and retags only the tokens that are exactly that character. Untagged words of one character and empty lines are ignored</td></tr>
 <tr><td><code>--user-words-gate &lt;RATIO&gt;</code></td><td>none</td><td>Flip-ratio gate for <code>--user-words</code>, in <code>0.0..=1.0</code>: an occurrence is applied only if the share of the model’s margin it would overturn is at most <code>RATIO</code> (<code>0</code> = only where the model already agrees, <code>1</code> = always). Requires <code>--user-words</code></td></tr>
@@ -5630,7 +5634,9 @@ tokens separated by a single space. With the Korean, English, Thai and
 Vietnamese models a space between two words is a token of its own, so it
 appears between two separator spaces (see the English example below). A
 Vietnamese word can contain spaces, and prints with them as one space
-each (see the Vietnamese example below).</li>
+each (see the Vietnamese example below). With <code>--format tsv</code> the
+tokens are separated by tabs instead, so the two read apart (see
+<a href="#tab-separated-output---format-tsv">Tab-Separated Output</a>).</li>
 <li><strong>Pipelines</strong>: A downstream consumer closing the pipe early (e.g.
 <code>litsea segment model | head -1</code>) terminates the command successfully
 (exit code 0), so <code>segment</code> composes cleanly in shell pipelines.</li>
@@ -5672,7 +5678,9 @@ each (see the Vietnamese example below).</li>
 <p><code>sinh viên</code>, <code>Đại học</code>, <code>Bách khoa</code> and <code>Hà Nội</code> are words of two
 syllables: one space inside a word, three between two words. With
 <code>--pos</code>, the tag after each word marks where it ends (see
-<a href="#words-that-contain-spaces">Vietnamese</a>).</p>
+<a href="#words-that-contain-spaces">Vietnamese</a>),
+and with <code>--format tsv</code>, the tabs between the tokens (see
+<a href="#tab-separated-output---format-tsv">Tab-Separated Output</a>).</p>
 <p><strong>Processing a file:</strong></p>
 <pre><code class="language-sh">cat input.txt | litsea segment -l japanese ./models/japanese.model &gt; output.txt
 </code></pre>
@@ -5701,6 +5709,38 @@ with <code>train --pos</code>).</p>
 <h3 id="processing-a-file"><a class="header" href="#processing-a-file">Processing a File</a></h3>
 <pre><code class="language-sh">cat input.txt | litsea segment --pos -l japanese ./models/japanese_pos.model &gt; output.txt
 </code></pre>
+<h2 id="tab-separated-output---format-tsv"><a class="header" href="#tab-separated-output---format-tsv">Tab-Separated Output (<code>--format tsv</code>)</a></h2>
+<p>With <code>--format tsv</code>, <code>segment</code> writes the same tokens separated by tabs
+instead of spaces, so a space inside a word and a space token between
+two words read apart in every language. Here the tabs are shown as <code>|</code>:</p>
+<pre><code class="language-sh">echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." \
+  | litsea segment --format tsv -l vietnamese ./models/vietnamese.model | tr '\t' '|'
+</code></pre>
+<pre><code class="language-text">Tôi| |là| |sinh viên| |trường| |Đại học| |Bách khoa| |Hà Nội|.
+</code></pre>
+<p>With <code>--pos</code>, every token is <code>word/POS</code>, the space tokens included:</p>
+<pre><code class="language-sh">echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." \
+  | litsea segment --pos --format tsv -l vietnamese ./models/vietnamese_pos.model | tr '\t' '|'
+</code></pre>
+<pre><code class="language-text">Tôi/PRON| /X|là/AUX| /X|sinh viên/NOUN| /X|trường/NOUN| /X|Đại học/NOUN| /X|Bách khoa/PROPN| /X|Hà Nội/PROPN|./PUNCT
+</code></pre>
+<p>The output is the space-preserving TSV that
+<a href="#evaluate"><code>evaluate --format tsv</code></a> and
+<a href="#extract-1"><code>extract --format tsv</code></a> read (with <code>--pos</code>, their <code>--pos</code>
+variants), so a model’s output can be scored as, or corrected into, a
+gold or training corpus.</p>
+<p>A tab cannot be written inside a token, and no litsea corpus format can
+hold one. With <code>--format tsv</code>, an input line that still contains a tab
+once trimmed ends the command with exit code 1 and an error on stderr;
+the lines before it are written, with or without <code>--threads</code>:</p>
+<pre><code class="language-sh">printf 'I am here.\nWe\tgo.\n' | litsea segment --format tsv -l english ./models/english.model | tr '\t' '|'
+</code></pre>
+<pre><code class="language-text">I| |am| |here|.
+Error: input line 2 contains a tab, which --format tsv cannot write inside a token; replace the tabs first (for example with tr '\t' ' ')
+</code></pre>
+<p>Replace the tabs first, for example with
+<code>tr '\t' ' ' &lt; input.txt | litsea segment --format tsv ...</code>. Without
+<code>--format tsv</code>, a tab is segmented like any other character.</p>
 <h2 id="parallel-batch-segmentation---threads"><a class="header" href="#parallel-batch-segmentation---threads">Parallel Batch Segmentation (<code>--threads</code>)</a></h2>
 <p>Sentences are independent, so batch throughput scales with cores without
 any engine change: lines are read in chunks, each chunk is split across

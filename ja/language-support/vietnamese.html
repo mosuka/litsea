@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-a0793506.js";
+            window.path_to_searchindex_js = "../searchindex-84450a70.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-c23c8022.js"></script>
@@ -207,6 +207,8 @@ Vietnamese-TueCL の test split で、引き当ては 80.03%、<code>vietnamese.
 <pre><code class="language-text">Tôi   là   sinh viên   trường   Đại học   Bách khoa   Hà Nội .
 Tôi/PRON  /X là/AUX  /X sinh viên/NOUN  /X trường/NOUN  /X Đại học/NOUN  /X Bách khoa/PROPN  /X Hà Nội/PROPN ./PUNCT
 </code></pre>
+<p><code>--format tsv</code> を付けると、<code>litsea segment</code> はトークンをタブで区切るので、
+空白を数えなくても 2 つを区別できます（<a href="../litsea-cli/segment.html#タブ区切りの出力--format-tsv">タブ区切りの出力</a>を参照）。</p>
 <p>学習コーパスとゴールドのコーパスは、空白をトークンとして残す必要があります:
 <code>corpus_udtreebank.sh -s</code>（品詞タグ付きは <code>-p -s</code>）が書き出す空白保持 TSV を、
 <code>--format tsv</code> で読みます。空白区切りのコーパスでは、<code>sinh viên</code> が 2 語に
