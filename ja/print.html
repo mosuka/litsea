@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-38fbd5e4.js";
+            window.path_to_searchindex_js = "searchindex-ae908798.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-9a9a90d7.js"></script>
@@ -394,8 +394,8 @@ fn main() -&gt; litsea::Result&lt;()&gt; {
 <ul>
 <li><strong>辞書は不要</strong> – MeCab や Lindera とは異なり、Litsea は文字パターンから学習した統計モデルだけで分割する。その上に、任意のユーザー辞書で特定の語を 1 トークンに強制できる（<code>segment --user-words</code>、issue #263）</li>
 <li><strong>コンパクトなモデル</strong> – 単語分割モデル <code>japanese</code>/<code>chinese</code>/<code>korean</code>/<code>english</code>/<code>thai.model</code> は約 86 KB〜2.5 MB（精度は<a href="#事前学習済みモデル">事前学習済みモデル</a>を参照）。二段構成の品詞モデルは約 3.1-12 MB – いずれもアプリケーションに直接埋め込める程度に小さく、重要な特徴量の重みのみを含む</li>
-<li><strong>言語非依存のフレームワーク</strong> – コアアルゴリズムはすべての言語で共通であり、異なるのは文字種パターンと特徴テンプレートの集合のみ（どの言語も 38 個のベーステンプレートを使い、日本語と中国語は <code>WC1</code>〜<code>WC4</code> を、日本語・英語・タイ語は <code>TW1</code>〜<code>TW4</code> の文字 trigram を加える）</li>
-<li><strong>簡単な拡張性</strong> – 新しい言語の追加では、文字種パターンを持つ <code>Language</code> のバリアントを追加し、<code>WC</code> と <code>TW</code> のテンプレートを使うかを決め、バインディングの言語一覧に加え、モデルを学習する（<a href="#新しい言語の追加">新しい言語の追加</a>を参照）</li>
+<li><strong>言語非依存のフレームワーク</strong> – コアアルゴリズムはすべての言語で共通であり、異なるのは文字種パターンと特徴テンプレートの集合のみ（どの言語も 38 個のベーステンプレートを使い、日本語と中国語は <code>WC1</code>〜<code>WC4</code> を、日本語・英語・タイ語は <code>TW1</code>〜<code>TW4</code> の文字 trigram を、タイ語は <code>QW1</code>〜<code>QW3</code> の文字 4-gram を加える）</li>
+<li><strong>簡単な拡張性</strong> – 新しい言語の追加では、文字種パターンを持つ <code>Language</code> のバリアントを追加し、<code>WC</code>・<code>TW</code>・<code>QW</code> のテンプレートを使うかを決め、バインディングの言語一覧に加え、モデルを学習する（<a href="#新しい言語の追加">新しい言語の追加</a>を参照）</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="モジュール設計"><a class="header" href="#モジュール設計">モジュール設計</a></h1>
@@ -915,6 +915,7 @@ feature2\tclass2\tweight2
 <tbody>
 <tr><td><strong>WC</strong> (Word+Char-type)</td><td>WC1–WC4</td><td>文字と種別コードの混合特徴量</td><td>4</td><td>日本語、中国語</td></tr>
 <tr><td><strong>TW</strong> (Trigram Word)</td><td>TW1–TW4</td><td>文字のトリプル</td><td>4</td><td>日本語、英語、タイ語</td></tr>
+<tr><td><strong>QW</strong> (Quadrigram Word)</td><td>QW1–QW3</td><td>文字の 4-gram</td><td>3</td><td>タイ語</td></tr>
 </tbody>
 </table>
 </div>
@@ -943,31 +944,42 @@ feature2\tclass2\tweight2
 <li>
 <p><code>TW4</code>: 位置 i、i+1、i+2 の文字</p>
 </li>
+<li>
+<p><code>QW1</code>: 位置 i-3、i-2、i-1、i の文字</p>
+</li>
+<li>
+<p><code>QW2</code>: 位置 i-2、i-1、i、i+1 の文字</p>
+</li>
+<li>
+<p><code>QW3</code>: 位置 i-1、i、i+1、i+2 の文字</p>
+</li>
 </ul>
 <p><code>TW</code> のウィンドウは <code>TC1</code>–<code>TC4</code> と同じで、種別コードの代わりに文字を読みます。
+<code>QW</code> のウィンドウは 6 文字の文脈の中の 3 つの 4 文字のウィンドウで、どれも i-1 と i の間の境界をまたぎます。
 センチネル（<code>B1</code>–<code>B3</code>、<code>E1</code>–<code>E3</code>）もほかの文字と同じように加わるため、
 <code>TW4:いうE1</code> は文の最後の 2 文字と文末を読みます。</p>
 <blockquote>
 <p><strong>韓国語・英語・タイ語に WC がない理由:</strong> 韓国語のハングル音節は 3 種類（6 個の高頻度の助詞を表す E と、SN、SF）にのみ分類されるため、WC 特徴量は有用な信号ではなくノイズを追加してしまいます。英語でも同じ結果が直接計測されています: dev split での比較では、38 個のベーステンプレートで単語 F1 98.68%、38 個に WC を加えると 98.65% でした – 詳細は <a href="#wc特徴量なし-1">English</a> を参照してください。タイ語では、UD Thai-TUD の dev split での差は標準誤差の範囲内でした（WC なし 82.76%、あり 82.61%）– 詳細は <a href="#wc特徴量なし-2">タイ語</a> を参照してください。</p>
 <p><strong>日本語・英語・タイ語だけに TW がある理由:</strong> 文字 trigram は、UD r2.18 の dev split で全言語について試し、TW の有無で同じエポック数と剪定の範囲をスイープしました（issue #336）。最良の単語 F1 が 1 標準誤差を超えて上がったのは、日本語（96.56% から 96.82%）、英語（98.68% から 98.86%）、タイ語（82.76% から 87.52%）です。中国語（90.19% から 90.05%）と韓国語（99.88% から 99.87%）では効果がなかったため、この 2 言語は使いません。最も伸びたのはタイ語です: UD Thai-TUD の train split に現れる文字は 148 種類しかないため、文字のペアは語についての知識をほとんど持ちません。</p>
+<p><strong>タイ語だけに QW がある理由:</strong> 文字 4-gram は、同じ dev split で全言語について、各言語のほかのテンプレートに加える形で試し、QW の有無で同じ範囲をスイープしました（issue #343）。最良の単語 F1 が 1 標準誤差を超えて上がったのはタイ語（87.54% から 88.44%）と英語（98.86% から 98.95%）で、日本語（96.82% から 96.71%）、中国語（90.25% から 90.09%）、韓国語（99.88% から 99.87%）では上がりませんでした。test split では、QW で学習し直した英語のモデルは 98.60% で、QW なしの 98.59% とほぼ同じでした。分割の命令数が 14% 増え、ファイルの大きさが 2 倍になるため、英語は QW を使いません。QW の効果は大きいモデルで得られます: QW なしで学習したモデルの素性の数（英語 10,000、タイ語 20,000）では効果がありませんでした。</p>
 </blockquote>
 <h3 id="特徴量の総数"><a class="header" href="#特徴量の総数">特徴量の総数</a></h3>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Language</th><th>Base</th><th>WC</th><th>TW</th><th>Total</th></tr>
+<tr><th>Language</th><th>Base</th><th>WC</th><th>TW</th><th>QW</th><th>Total</th></tr>
 </thead>
 <tbody>
-<tr><td>Japanese</td><td>38</td><td>4</td><td>4</td><td><strong>46</strong></td></tr>
-<tr><td>Chinese</td><td>38</td><td>4</td><td>0</td><td><strong>42</strong></td></tr>
-<tr><td>Korean</td><td>38</td><td>0</td><td>0</td><td><strong>38</strong></td></tr>
-<tr><td>English</td><td>38</td><td>0</td><td>4</td><td><strong>42</strong></td></tr>
-<tr><td>Thai</td><td>38</td><td>0</td><td>4</td><td><strong>42</strong></td></tr>
+<tr><td>Japanese</td><td>38</td><td>4</td><td>4</td><td>0</td><td><strong>46</strong></td></tr>
+<tr><td>Chinese</td><td>38</td><td>4</td><td>0</td><td>0</td><td><strong>42</strong></td></tr>
+<tr><td>Korean</td><td>38</td><td>0</td><td>0</td><td>0</td><td><strong>38</strong></td></tr>
+<tr><td>English</td><td>38</td><td>0</td><td>4</td><td>0</td><td><strong>42</strong></td></tr>
+<tr><td>Thai</td><td>38</td><td>0</td><td>4</td><td>3</td><td><strong>45</strong></td></tr>
 </tbody>
 </table>
 </div>
-<p><code>TW*</code> 特徴量を持つモデルは <code>litsea-segmentation v2</code> の行で始まり、litsea 0.16.0 以前はその読み込みを拒否します（<a href="#モデルファイル形式-2">モデルファイル形式</a>を参照）。</p>
-<p><code>litsea extract --tag-free</code>（境界パイプライン専用で、<code>--pos</code> とは併用できません）を使うと、タグに依存する 16 個のテンプレート（<code>UP*</code>、<code>BP*</code>、<code>UQ*</code>、<code>BQ*</code>、<code>TQ*</code>）が除かれ、日本語では 30 個、中国語・英語・タイ語では 26 個、韓国語では 22 個のテンプレートが残ります。このような特徴量で学習したモデルは pointwise になるため、<code>segment()</code> は逐次スコアリングのパスを省略します（<a href="#予測パイプライン">予測パイプライン</a>を参照）。同梱の <code>korean.model</code> と <code>english.model</code> はこの方法で学習されています。</p>
+<p><code>TW*</code> 特徴量を持つモデルは <code>litsea-segmentation v2</code> の行で、<code>QW*</code> 特徴量を持つモデルは <code>litsea-segmentation v3</code> の行で始まります。litsea 0.16.0 以前はどちらの読み込みも拒否します（<a href="#モデルファイル形式-2">モデルファイル形式</a>を参照）。</p>
+<p><code>litsea extract --tag-free</code>（境界パイプライン専用で、<code>--pos</code> とは併用できません）を使うと、タグに依存する 16 個のテンプレート（<code>UP*</code>、<code>BP*</code>、<code>UQ*</code>、<code>BQ*</code>、<code>TQ*</code>）が除かれ、日本語では 30 個、タイ語では 29 個、中国語・英語では 26 個、韓国語では 22 個のテンプレートが残ります。このような特徴量で学習したモデルは pointwise になるため、<code>segment()</code> は逐次スコアリングのパスを省略します（<a href="#予測パイプライン">予測パイプライン</a>を参照）。同梱の <code>korean.model</code> と <code>english.model</code> はこの方法で学習されています。</p>
 <h2 id="単一の真実の源"><a class="header" href="#単一の真実の源">単一の真実の源</a></h2>
 <p>上記のテンプレート全体は、宣言的なテーブル（<code>packed_model::TEMPLATES</code> –
 プレフィックスと、タグ/文字/文字種スロットの順序付きリスト、固定の出力順）として
@@ -1253,6 +1265,12 @@ scatter-add する</li>
 probe を行い（3 つの文字コード → <code>[TW1..TW4]</code> の重み）、4 個の値を
 そのトリプルが寄与する 4 つの判定位置へ scatter-add する。<code>TW</code> 特徴を
 持たないモデルではブロック全体がスキップされる</li>
+<li>タイ語では、4 文字のウィンドウごとに 1 回のマージ済み <code>QW</code> probe を
+行い（4 つの文字コード → <code>[QW1..QW3]</code> の重み）、3 個の値をその
+ウィンドウが寄与する 3 つの判定位置へ scatter-add する。このループは
+別の関数にしてあり、静的パスは <code>QW</code> 特徴を持つモデルのときだけ呼ぶ。
+静的パスの中に書くと、ループが一度も回らないほかのモデルでも、分割の
+命令数が約 1% 増えたため</li>
 </ul>
 </li>
 <li>
@@ -1307,7 +1325,9 @@ f64 の加算の順序は 16 個の重みを 1 つずつ足す場合と異なり
 （文字ごとに probe 1 回、文字種次元は直接インデックス）、<code>TW1..4</code> は
 「文字のトリプル → <code>[f64; 4]</code>」1 テーブルに統合されます。キーは 3 つの
 コードポイントをそれぞれ 21 ビットに詰めたものです（コードポイントと
-6 つのセンチネルは 2^21 未満に収まります）</li>
+6 つのセンチネルは 2^21 未満に収まります）。<code>QW1..3</code> は「4 文字 →
+<code>[f64; 3]</code>」1 テーブルに統合され、キーは 4 つのコードポイントを同じ
+形で 84 ビットに詰めたものです</li>
 <li><strong>タグ/文字種のみのテンプレートの密配列</strong>: コンパイルの途中で、29 個それぞれが
 mixed-radix 積の厳密サイズ（タグスロットは 3、文字種スロットは 7–10）の
 直接インデックステーブルを持ちます。タグに依存しない 13 個（<code>UC</code>/<code>BC</code>/<code>TC</code>）は
@@ -1386,7 +1406,7 @@ leftmost-longest で解決します。</li>
 <ul>
 <li>各文字位置を 1 回ずつ訪問: O(n)</li>
 <li>各位置での特徴量の参照: O(1)（固定数のテンプレートを、マージ済みテーブルの probe と配列の直接ロードで採点する。テンプレートごとのキーや文字列は構築しない）</li>
-<li>各位置での予測: O(f)、f はアクティブな特徴量の数（約 38-46。タグ非依存のモデルでは 16 個少ない）。ただしファミリー単位でマージされており、静的パスは 1 文字あたり probe 約 2 回（<code>UW</code>, <code>BW</code>。<code>TW</code> があれば 3 回）+ 数回のベクトル直接ロード、逐次パスは畳み込んだ表からの直接ロード 4 回で、タグ非依存のモデル（同梱の <code>korean.model</code> と <code>english.model</code>）では逐次パスごと省かれます</li>
+<li>各位置での予測: O(f)、f はアクティブな特徴量の数（約 38-46。タグ非依存のモデルでは 16 個少ない）。ただしファミリー単位でマージされており、静的パスは 1 文字あたり probe 約 2 回（<code>UW</code>, <code>BW</code>。<code>TW</code> があれば 3 回、<code>TW</code> と <code>QW</code> があれば 4 回）+ 数回のベクトル直接ロード、逐次パスは畳み込んだ表からの直接ロード 4 回で、タグ非依存のモデル（同梱の <code>korean.model</code> と <code>english.model</code>）では逐次パスごと省かれます</li>
 <li>合計: O(n * f)、実質的に O(n)</li>
 <li>アロケーションの特性: packed コンテキストは入力のスライスを保持せず、再利用可能な <code>SegmentBuffer</code> 内のフラットな <code>u32</code>/<code>u8</code> 配列と文字ごとのバイトオフセットだけを保持する。バイアスはキャッシュされ、ホットループ内では文字列を一切構築しない（packed テーブル自体はモデルロードごとに 1 回、ホットパス外でコンパイルされる）</li>
 </ul>
@@ -1458,7 +1478,7 @@ dev split でのスイープにより 20 エポックを選んでいます
 <tr><td>中国語（GSD / GSDSimp）</td><td>90.70% / 90.79%</td><td>81.99% / 82.04%</td><td>8.72M chars/s*</td></tr>
 <tr><td>韓国語</td><td>99.88%</td><td>93.95%</td><td>11.27M chars/s</td></tr>
 <tr><td>英語</td><td>98.59%</td><td>90.82%</td><td>13.89M chars/s‡</td></tr>
-<tr><td>タイ語</td><td>88.46%</td><td>77.31%</td><td>12.45M chars/s‡</td></tr>
+<tr><td>タイ語</td><td>89.09%</td><td>77.79%</td><td>12.12M chars/s§</td></tr>
 </tbody>
 </table>
 </div>
@@ -1473,7 +1493,12 @@ trigram なしで学習したモデルと bench ごとに交互に流して測�
 その 0.86 倍、0.86 倍、1.01 倍でした。1 組の実行ごとの比は 0.59〜1.32 倍と
 幅があるので、比はおおよその値として読んでください。issue #318 のときより
 開発機の負荷が高かったため、これらの行をほかの行と比べるときは注意して
-ください。</p>
+ください。タイ語の行は issue #343 で測り直しました（§）。</p>
+<p>§ issue #343 で、1 分間の load average が 1.9〜3.2 のときに、<code>QW</code> 文字
+4-gram なしで学習したモデルと bench ごとに交互に流して測った値で、それぞれ
+4 回の実行の中央値です。同じ実行で、<code>QW</code> なしのモデルは 13.46M chars/s で、
+学習し直したモデルのスループットはその 0.90 倍でした。1 組の実行ごとの比は
+0.81〜0.93 倍でした。</p>
 <p>留意すべき 2 つの観察:</p>
 <ul>
 <li><strong>候補タグ制限は実在する品質レバーです。</strong> 既知単語の候補を実際に
@@ -1563,8 +1588,9 @@ UD Chinese-GSD と Chinese-GSDSimp の dev split で測った数値です。issu
 <code>thai_pos.model</code> のエポック数である 20 エポックでの UD Thai-TUD の dev split
 の数値です（issue #332）。どの列も <code>TW</code> 文字 trigram の導入前に測ったもの
 です。issue #336 では、日本語・英語・タイ語のモデルを stage 1 に <code>TW</code> を
-加えて学習し直しましたが、各モデルの特徴量セットとエポック数はスイープし
-直さずにそのまま使っています。）</p>
+加えて、issue #343 ではタイ語のモデルをさらに <code>QW</code> 文字 4-gram を加えて
+学習し直しましたが、各モデルの特徴量セットとエポック数はスイープし直さずに
+そのまま使っています。）</p>
 <p>日本語では <code>fast</code> だけで held-out の Tagged F1 92.95% に到達したため
 （stage 1 に <code>TW</code> が加わってからは 93.20%、issue #336）、同梱の
 <code>japanese_pos.model</code> はこれを使用しています。
@@ -1596,7 +1622,7 @@ UD Chinese-GSD と Chinese-GSDSimp の dev split で測った数値です。issu
 <tr><td>中国語</td><td><code>Language::Chinese</code></td><td><code>chinese</code>, <code>zh</code></td><td>42</td><td>90.46%（繁体字）/ 90.33%（簡体字）</td></tr>
 <tr><td>韓国語</td><td><code>Language::Korean</code></td><td><code>korean</code>, <code>ko</code></td><td>38</td><td>99.91%</td></tr>
 <tr><td>英語</td><td><code>Language::English</code></td><td><code>english</code>, <code>en</code></td><td>42</td><td>98.59%</td></tr>
-<tr><td>タイ語</td><td><code>Language::Thai</code></td><td><code>thai</code>, <code>th</code></td><td>42</td><td>88.40%</td></tr>
+<tr><td>タイ語</td><td><code>Language::Thai</code></td><td><code>thai</code>, <code>th</code></td><td>45</td><td>89.05%</td></tr>
 </tbody>
 </table>
 </div>
@@ -1642,7 +1668,8 @@ let err = "french".parse::&lt;Language&gt;();          // Err(...)
 <tr><td>文字タイプ数</td><td>8 (M, H, I, K, P, A, N, O)</td><td>9 (F, C, X, R, P, B, A, N, O)</td><td>10 (E, SN, SF, J, G, H, P, A, N, O)</td><td>7 (U, W, Q, P, A, N, O)</td><td>9 (C, L, F, M, W, P, A, N, O)</td></tr>
 <tr><td>WC特徴量</td><td>あり（4個追加）</td><td>あり（4個追加）</td><td>なし</td><td>なし</td><td>なし</td></tr>
 <tr><td>TW特徴量</td><td>あり（4個追加）</td><td>なし</td><td>なし</td><td>あり（4個追加）</td><td>あり（4個追加）</td></tr>
-<tr><td>特徴テンプレート数</td><td>46</td><td>42</td><td>38</td><td>42</td><td>42</td></tr>
+<tr><td>QW特徴量</td><td>なし</td><td>なし</td><td>なし</td><td>なし</td><td>あり（3個追加）</td></tr>
+<tr><td>特徴テンプレート数</td><td>46</td><td>42</td><td>38</td><td>42</td><td>45</td></tr>
 <tr><td>マッチング方式</td><td><code>match</code>（文字範囲）</td><td><code>match</code>（文字範囲）</td><td><code>match</code>（文字範囲）+ コードポイント判定</td><td><code>match</code>（文字範囲）</td><td><code>match</code>（文字範囲）</td></tr>
 </tbody>
 </table>
@@ -1664,6 +1691,16 @@ Word F1 が 1 標準誤差を超えて上がったのは日本語（96.56% か�
 英語（98.68% から 98.86%）、タイ語（82.76% から 87.52%）で、中国語
 （90.19% から 90.05%）と韓国語（99.88% から 99.87%）では効果がありません
 でした。<a href="#言語固有の特徴量">特徴量抽出</a>を
+参照してください。</p>
+<h3 id="タイ語だけにqw特徴量がある理由"><a class="header" href="#タイ語だけにqw特徴量がある理由">タイ語だけにQW特徴量がある理由</a></h3>
+<p><code>QW</code> 文字 4-gram（issue #343）も同じ方法で、各言語のほかのテンプレートに
+加える形で試しました。dev の最良の Word F1 が 1 標準誤差を超えて上がったのは
+タイ語（87.54% から 88.44%）と英語（98.86% から 98.95%）で、日本語（96.82%
+から 96.71%）、中国語（90.25% から 90.09%）、韓国語（99.88% から 99.87%）
+では効果がありませんでした。test split では、<code>QW</code> で学習し直したタイ語の
+モデルは Word F1 が 88.40% から 89.05% に上がりましたが、英語のモデルは
+98.59% から 98.60% にとどまり、分割の命令数が 14% 増え、ファイルの大きさが
+2 倍になるため、英語は <code>QW</code> を使いません。<a href="#文字-4-gram">タイ語</a>を
 参照してください。</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="日本語"><a class="header" href="#日本語">日本語</a></h1>
@@ -1917,6 +1954,7 @@ Averaged Perceptron を100エポック学習し、AdaBoostのスカラー重み�
 <li><strong>ファイルサイズ</strong>: 約 266 KB</li>
 </ul>
 <p>このモデルは 16 個のタグ依存特徴量テンプレートを使わずに学習しています（<code>--tag-free</code>、issue #183）。<code>TW</code> 導入前の dev split での比較により、タグ特徴量が英語にほとんど寄与しないことが確認されています（タグあり 38 テンプレートの最良値: エポック 30 で Word F1 98.71%、タグなし 38 テンプレートの最良値: エポック 20 で 98.68% – 差はわずか 0.03pt）。そのため同梱モデルは tag-free で提供され、<code>segment()</code> は逐次スコアリングパスを丸ごとスキップできます。詳細は<a href="#タグなしpointwiseモデル">タグなし（pointwise）モデル</a>を参照してください。</p>
+<p>英語は <code>QW</code> 文字 4-gram（issue #343）を使いません。dev の最良の Word F1 は 98.86% から 98.95% と 1 標準誤差を超えて上がりましたが、<code>QW</code> で学習し直したモデル（20 エポック、20,000 特徴量への剪定）は test split で 98.60% と、このモデルの 98.59% とほぼ同じで、分割の命令数が 14% 増え、ファイルの大きさが 2 倍になりました。<a href="#タイ語だけにqw特徴量がある理由">言語サポート概要</a>を参照してください。</p>
 <p>held-out 指標は、空白トークンをスコアリングから除外した上で、元の空白付きテキストに対して計算しています。</p>
 <h3 id="english_posmodel"><a class="header" href="#english_posmodel">english_pos.model</a></h3>
 <ul>
@@ -2004,8 +2042,9 @@ maiyamok に専用のクラスを与えた 12 コードの変種で 82.79% で�
 <p>タイ語では WC（単語＋文字タイプ）特徴量を<strong>使用しません</strong>。韓国語・英語と同じ
 選択です。TUD の dev split では差が標準誤差の範囲内で（30 エポックで、<code>WC</code>
 なし 82.76%、あり 82.61%。issue #332 で、<code>TW</code> 文字 trigram の導入前に計測）、
-<code>WC</code> なしのモデルのほうが読む特徴量が少なく済みます。タイ語は <code>TW</code>
-テンプレートを使います（<a href="#文字-trigram">文字 trigram</a>を参照）。</p>
+<code>WC</code> なしのモデルのほうが読む特徴量が少なく済みます。タイ語は <code>TW</code> と <code>QW</code>
+のテンプレートを使います（<a href="#文字-trigram">文字 trigram</a>と
+<a href="#文字-4-gram">文字 4-gram</a>を参照）。</p>
 <h3 id="空白保持学習space-preserving-training-2"><a class="header" href="#空白保持学習space-preserving-training-2">空白保持学習（Space-Preserving Training）</a></h3>
 <p>実際のタイ語のテキストでは、境界のおよそ 9 つに 1 つに空白があり、モデルが
 空白を使えるのは学習で空白を見た場合だけです。そのためタイ語のモデルは、
@@ -2040,17 +2079,18 @@ train split と出典の文書を共有しているため（test split の 187 �
 <h3 id="thaimodel"><a class="header" href="#thaimodel">thai.model</a></h3>
 <ul>
 <li><strong>学習コーパス</strong>: UD Thai-TUD（空白保持 TSV コーパス）</li>
-<li><strong>学習オプション</strong>: <code>--format tsv</code>、タグ特徴量と <code>TW</code> 文字 trigram あり
-（issue #336）、Averaged Perceptron を 10 エポック学習、AdaBoost のスカラー
-重みへ畳み込み、<code>|weight|</code> 上位 20,000 特徴量に剪定（剪定前は 28,817
-特徴量）。20,000 に剪定したときの dev の単語 F1 は、10、20、30、50、100、
-150 エポックで 87.15%、87.46%、87.52%、87.39%、86.98%、86.66% で、
-10 エポックは最良値から 1 標準誤差（0.38 ポイント）以内です – 詳しい手順は
-<a href="#学習手順">学習手順</a>を参照</li>
-<li><strong>単語 F1（held-out）</strong>: 88.40%（適合率 87.42%、再現率 89.39%。<code>TW</code> 導入前は
-83.54%）</li>
-<li><strong>境界 F1（held-out）</strong>: 95.52%</li>
-<li><strong>ファイルサイズ</strong>: 約 636 KB</li>
+<li><strong>学習オプション</strong>: <code>--format tsv</code>、タグ特徴量、<code>TW</code> 文字 trigram（issue
+#336）と <code>QW</code> 文字 4-gram（issue #343）あり、Averaged Perceptron を 10
+エポック学習、AdaBoost のスカラー重みへ畳み込み、<code>|weight|</code> 上位 35,000
+特徴量に剪定（剪定前は 62,075 特徴量）。35,000 に剪定したときの dev の単語
+F1 は、5、10、20、30、50、100、150 エポックで 87.52%、88.20%、88.09%、
+88.24%、88.22%、88.00%、87.84% で、10 エポックで 35,000 特徴量は、最良値
+から 1 標準誤差（0.37 ポイント）以内でいちばん小さいモデルです – 詳しい
+手順は<a href="#学習手順">学習手順</a>を参照</li>
+<li><strong>単語 F1（held-out）</strong>: 89.05%（適合率 88.31%、再現率 89.80%。<code>QW</code> 導入前は
+88.40%、<code>TW</code> 導入前は 83.54%）</li>
+<li><strong>境界 F1（held-out）</strong>: 95.82%</li>
+<li><strong>ファイルサイズ</strong>: 約 1.2 MB</li>
 </ul>
 <p>このモデルは 16 個のタグ依存特徴量テンプレートを残しています。<code>TW</code> 導入前
 （issue #332）には、tag-free のモデルは dev split で 81.90%（30 エポック）で、タグありの 82.76% に対して
@@ -2064,15 +2104,17 @@ train split と出典の文書を共有しているため（test split の 187 �
 <li><strong>アルゴリズム</strong>: 二段構成の単語分割＋品詞推定</li>
 <li><strong>stage-2 特徴量セット</strong>: <code>full</code>、20 エポック（<code>TW</code> 導入前に選定: dev の
 タグ付き単語 F1 は、いずれも 20 エポックで <code>fast</code> 70.76%、<code>balanced</code>
-70.79%、<code>full</code> 71.82%）。stage 1 に <code>TW</code> 文字 trigram を加え（issue #336）、
-同じ設定で学習し直したモデルは、dev の単語 F1 87.37%、タグ付き単語 F1
-76.01% です</li>
-<li><strong>単語 F1（held-out）</strong>: 88.46%（<code>TW</code> 導入前は 83.65%）</li>
-<li><strong>タグ付き単語 F1（held-out）</strong>: 77.31%（<code>TW</code> 導入前は 72.82%）</li>
-<li><strong>ファイルサイズ</strong>: 約 3.1 MB</li>
+70.79%、<code>full</code> 71.82%）。stage 1 に <code>TW</code> 文字 trigram（issue #336）と <code>QW</code>
+文字 4-gram（issue #343）を加え、同じ設定で学習し直したモデルは、dev の
+単語 F1 88.39%、タグ付き単語 F1 76.90% です（<code>TW</code> だけのときは 87.37% と
+76.01%）</li>
+<li><strong>単語 F1（held-out）</strong>: 89.09%（<code>QW</code> 導入前は 88.46%、<code>TW</code> 導入前は 83.65%）</li>
+<li><strong>タグ付き単語 F1（held-out）</strong>: 77.79%（<code>QW</code> 導入前は 77.31%、<code>TW</code> 導入前は
+72.82%）</li>
+<li><strong>ファイルサイズ</strong>: 約 4.3 MB</li>
 <li><strong>詳細</strong>: <a href="#thai_posmodel-1">事前学習済みモデル</a>を参照</li>
 </ul>
-<p>正しく分割された単語の約 87% は正しいタグも得ています（77.31 / 88.46）。
+<p>正しく分割された単語の約 87% は正しいタグも得ています（77.79 / 89.09）。
 タグ付きのスコアを押し下げているのは分割です。空白は独立したトークンとして
 出力され、<code>X</code> とタグ付けされます。</p>
 <h3 id="ほかのテストセット"><a class="header" href="#ほかのテストセット">ほかのテストセット</a></h3>
@@ -2089,15 +2131,16 @@ bash scripts/corpus_udtreebank.sh -p -s UD_Thai-PUD/th_pud-ud-test.conllu thai_p
 <tr><th>モデル</th><th style="text-align: right">単語 F1</th><th style="text-align: right">境界 F1</th><th style="text-align: right">タグ付き単語 F1</th></tr>
 </thead>
 <tbody>
-<tr><td>thai.model</td><td style="text-align: right">79.50%</td><td style="text-align: right">91.96%</td><td style="text-align: right">–</td></tr>
-<tr><td>thai_pos.model</td><td style="text-align: right">79.44%</td><td style="text-align: right">–</td><td style="text-align: right">60.20%</td></tr>
+<tr><td>thai.model</td><td style="text-align: right">79.82%</td><td style="text-align: right">92.11%</td><td style="text-align: right">–</td></tr>
+<tr><td>thai_pos.model</td><td style="text-align: right">80.12%</td><td style="text-align: right">–</td><td style="text-align: right">60.65%</td></tr>
 </tbody>
 </table>
 </div>
-<p>issue #336 で <code>TW</code> を導入する前の値は、<code>thai.model</code> が 75.94% と 90.13%、
-<code>thai_pos.model</code> が 76.02% と 57.36% でした。どちらのモデルも、PUD の
-ゴールドスタンダードより多く分割します（<code>thai.model</code> の単語適合率 76.60%、
-再現率 82.64%）。</p>
+<p>issue #343 で <code>QW</code> を導入する前の値は、<code>thai.model</code> が 79.50% と 91.96%、
+<code>thai_pos.model</code> が 79.44% と 60.20% で、issue #336 で <code>TW</code> を導入する前は
+75.94% と 90.13%、76.02% と 57.36% でした。どちらのモデルも、PUD の
+ゴールドスタンダードより多く分割します（<code>thai.model</code> の単語適合率 77.14%、
+再現率 82.70%）。</p>
 <h3 id="intlsegmenter-との比較"><a class="header" href="#intlsegmenter-との比較">Intl.Segmenter との比較</a></h3>
 <p><code>Intl.Segmenter("th", { granularity: "word" })</code> は ICU の辞書でタイ語を分割
 しますが、品詞は付けません。<code>litsea evaluate</code> と同じ規則で採点した結果です
@@ -2108,8 +2151,8 @@ bash scripts/corpus_udtreebank.sh -p -s UD_Thai-PUD/th_pud-ud-test.conllu thai_p
 <tr><th>ゴールド</th><th style="text-align: right">Intl.Segmenter の単語 F1</th><th style="text-align: right">thai.model の単語 F1</th></tr>
 </thead>
 <tbody>
-<tr><td>UD Thai-TUD test</td><td style="text-align: right">82.34%</td><td style="text-align: right">88.40%</td></tr>
-<tr><td>UD Thai-PUD test</td><td style="text-align: right">75.87%</td><td style="text-align: right">79.50%</td></tr>
+<tr><td>UD Thai-TUD test</td><td style="text-align: right">82.34%</td><td style="text-align: right">89.05%</td></tr>
+<tr><td>UD Thai-PUD test</td><td style="text-align: right">75.87%</td><td style="text-align: right">79.82%</td></tr>
 </tbody>
 </table>
 </div>
@@ -2119,9 +2162,15 @@ bash scripts/corpus_udtreebank.sh -p -s UD_Thai-PUD/th_pud-ud-test.conllu thai_p
 組を読みますが、3 文字の組は読みません。タイ語の語（TUD では平均で約 4 文字）
 には、2 文字の組より広い文脈が必要です。<code>TW</code> 文字 trigram テンプレートにより、
 dev の最良の単語 F1 は 82.76% から 87.52% に、held-out の単語 F1 は TUD で
-83.54% から 88.40% に、PUD で 75.94% から 79.50% に上がりました。タイ語は
-いまも 5 言語の中で最も低い値です。より長い文字 n-gram は issue #336 の範囲外
-とし、計測していません。</p>
+83.54% から 88.40% に、PUD で 75.94% から 79.50% に上がりました。</p>
+<h3 id="文字-4-gram"><a class="header" href="#文字-4-gram">文字 4-gram</a></h3>
+<p><code>QW</code> 文字 4-gram テンプレート（issue #343）は、境界をまたぐ 3 つの 4 文字の
+ウィンドウを読みます。TUD の dev split で最良の単語 F1 を 87.54% から 88.44%
+に、held-out の単語 F1 を TUD で 88.40% から 89.05% に、PUD で 79.50% から
+79.82% に上げました。この効果には大きいモデルが必要です: <code>QW</code> 導入前のモデル
+の大きさである 20,000 特徴量では、dev の最良の単語 F1 は <code>QW</code> ありで 87.09%、
+なしで 87.52% でした。そのため <code>thai.model</code> は 20,000 から 35,000 特徴量に
+増えました。タイ語はいまも 5 言語の中で最も低い値です。</p>
 <h2 id="使用例-4"><a class="header" href="#使用例-4">使用例</a></h2>
 <pre><code class="language-sh">echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment -l thai ./models/thai.model
 # วัน นี้ อากาศ ดี มาก   ฉัน จะ ไป เดิน เล่น
@@ -2138,7 +2187,7 @@ echo "วันนี้อากาศดีมาก ฉันจะไปเ�
 <li><code>Display</code> および <code>FromStr</code> のmatchアームを実装</li>
 <li>文字タイプ判定関数を作成</li>
 <li>分類関数を登録</li>
-<li>WC・TW特徴量の有無を決定</li>
+<li>WC・TW・QW特徴量の有無を決定</li>
 <li>コーパスプロトコルを選択（スペース区切りまたは空白保持 TSV）</li>
 <li>同梱分割モデルを学習（binary-perceptron 畳み込み手順）</li>
 <li>任意で二段構成 POS モデルを学習</li>
@@ -2245,21 +2294,21 @@ fn bmp_type_table(language: Language) -&gt; &amp;'static [u8; BMP_LEN] {
     // ...
 }
 <span class="boring">}</span></code></pre>
-<h2 id="手順5-wctw特徴量の有無を決定"><a class="header" href="#手順5-wctw特徴量の有無を決定">手順5: WC・TW特徴量の有無を決定</a></h2>
-<p>特徴テンプレートは <code>packed_model.rs</code>（<code>TEMPLATES</code>）に一度だけ定義されています: すべての言語が使う 38 個の基本テンプレートと、省略可能な 2 つのグループ、<code>WC1</code>–<code>WC4</code>（文字/種別混合テンプレート）と <code>TW1</code>–<code>TW4</code>（文字 trigram テンプレート、issue #336）です。<code>templates_for()</code> が、言語がどの省略可能なグループを使用するかを決定します。</p>
+<h2 id="手順5-wctwqw特徴量の有無を決定"><a class="header" href="#手順5-wctwqw特徴量の有無を決定">手順5: WC・TW・QW特徴量の有無を決定</a></h2>
+<p>特徴テンプレートは <code>packed_model.rs</code>（<code>TEMPLATES</code>）に一度だけ定義されています: すべての言語が使う 38 個の基本テンプレートと、省略可能な 3 つのグループ、<code>WC1</code>–<code>WC4</code>（文字/種別混合テンプレート）、<code>TW1</code>–<code>TW4</code>（文字 trigram テンプレート、issue #336）、<code>QW1</code>–<code>QW3</code>（文字 4-gram テンプレート、issue #343）です。<code>templates_for()</code> が、言語がどの省略可能なグループを使用するかを決定します。</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>pub(crate) const fn templates_for(language: Language) -&gt; TemplateSet {
     match language {
-        Language::Japanese =&gt; TemplateSet { wc: true, tw: true },
-        Language::Chinese =&gt; TemplateSet { wc: true, tw: false },
-        Language::Korean =&gt; TemplateSet { wc: false, tw: false },
-        Language::English =&gt; TemplateSet { wc: false, tw: true },
-        Language::Thai =&gt; TemplateSet { wc: false, tw: true },    // ← new
+        Language::Japanese =&gt; TemplateSet { wc: true, tw: true, qw: false },
+        Language::Chinese =&gt; TemplateSet { wc: true, tw: false, qw: false },
+        Language::Korean =&gt; TemplateSet { wc: false, tw: false, qw: false },
+        Language::English =&gt; TemplateSet { wc: false, tw: true, qw: false },
+        Language::Thai =&gt; TemplateSet { wc: false, tw: true, qw: true },    // ← new
     }
 }
 <span class="boring">}</span></code></pre>
-<p>この match 式は意図的に<strong>ワイルドカードアームを持たない網羅的（exhaustive）な match</strong>にしてあり、どのアームもすべてのフィールドを書きます – アームを持たないバリアントや、どれかのアームにフィールドのないテンプレートグループを追加するとコンパイルエラーになり、暗黙のデフォルトにはなりません。これは意図的な設計です: 以前のバージョンのこの match にはワイルドカードのフォールバックがあり、新しい言語は誰も意図的に決めないまま 38 テンプレート（WCなし）構成になってしまっていました。どちらの判断も明示的に行い、推測ではなく計測で裏付けてください: held-out の dev split で、各グループのありとなしのモデルを同じエポック数と剪定の範囲で学習し、単語 F1 を比較します（英語での WC の比較は<a href="#wc特徴量なし-1">英語</a>に記載されており、WC は「役に立たない」どころか実測で「悪化させる」ことが確認されました – WCなし 98.68% に対し WCあり 98.65%。タイ語の比較では標準誤差を超える差はありませんでした – WCなし 82.76% に対し WCあり 82.61%。<a href="#wc特徴量なし-2">タイ語</a>を参照）。issue #336 は、dev の最良の単語 F1 を 1 標準誤差より大きく上げた言語でだけ <code>TW</code> を採用しました: タイ語は 4.76 ポイント、日本語と英語は 0.26 と 0.18 ポイント上がり、中国語と韓国語は上がりませんでした（<a href="#日本語英語タイ語にtw特徴量がある理由">言語サポート概要</a>を参照）。出発点となるヒューリスティックとして: 対象言語の文字タイプに十分な多様性があり WC 特徴量が有益になりそうであれば含める、韓国語や英語の「SN」/「A」や空白が支配的なような低エントロピーなタイプ体系であれば除外する。<code>TW</code> が最も効くのは、タイ語のように語が長く、少ない種類の文字から組み立てられる言語です – ただし、どちらを選ぶ場合も同梱モデルにコミットする前に数値で検証してください。<code>TW</code> 特徴量を持つモデルには 0.16.0 より新しい litsea が必要です（<a href="#互換性">モデルファイル形式</a>を参照）。</p>
+<p>この match 式は意図的に<strong>ワイルドカードアームを持たない網羅的（exhaustive）な match</strong>にしてあり、どのアームもすべてのフィールドを書きます – アームを持たないバリアントや、どれかのアームにフィールドのないテンプレートグループを追加するとコンパイルエラーになり、暗黙のデフォルトにはなりません。これは意図的な設計です: 以前のバージョンのこの match にはワイルドカードのフォールバックがあり、新しい言語は誰も意図的に決めないまま 38 テンプレート（WCなし）構成になってしまっていました。どの判断も明示的に行い、推測ではなく計測で裏付けてください: held-out の dev split で、各グループのありとなしのモデルを同じエポック数と剪定の範囲で学習し、単語 F1 を比較します（英語での WC の比較は<a href="#wc特徴量なし-1">英語</a>に記載されており、WC は「役に立たない」どころか実測で「悪化させる」ことが確認されました – WCなし 98.68% に対し WCあり 98.65%。タイ語の比較では標準誤差を超える差はありませんでした – WCなし 82.76% に対し WCあり 82.61%。<a href="#wc特徴量なし-2">タイ語</a>を参照）。issue #336 は、dev の最良の単語 F1 を 1 標準誤差より大きく上げた言語でだけ <code>TW</code> を採用しました: タイ語は 4.76 ポイント、日本語と英語は 0.26 と 0.18 ポイント上がり、中国語と韓国語は上がりませんでした（<a href="#日本語英語タイ語にtw特徴量がある理由">言語サポート概要</a>を参照）。issue #343 は <code>QW</code> をタイ語だけで採用しました: 同じ規則を満たしたのはタイ語と英語（0.90 ポイントと 0.09 ポイント）でしたが、<code>QW</code> で学習し直した英語のモデルは test split で 0.01 ポイントしか上がらず、分割の命令数が 14% 増えるため、英語では採用しませんでした（<a href="#タイ語だけにqw特徴量がある理由">言語サポート概要</a>を参照）。出発点となるヒューリスティックとして: 対象言語の文字タイプに十分な多様性があり WC 特徴量が有益になりそうであれば含める、韓国語や英語の「SN」/「A」や空白が支配的なような低エントロピーなタイプ体系であれば除外する。<code>TW</code> と <code>QW</code> が最も効くのは、タイ語のように語が長く、少ない種類の文字から組み立てられる言語です – ただし、どちらを選ぶ場合も同梱モデルにコミットする前に数値で検証してください。<code>TW</code> や <code>QW</code> の特徴量を持つモデルには 0.16.0 より新しい litsea が必要です（<a href="#互換性">モデルファイル形式</a>を参照）。</p>
 <h2 id="手順6-コーパスプロトコルを選択"><a class="header" href="#手順6-コーパスプロトコルを選択">手順6: コーパスプロトコルを選択</a></h2>
 <p>Litseaは2種類のコーパスプロトコルをサポートしており、どちらを選ぶかは対象言語がスペース区切りで表記されるかどうかで決まります:</p>
 <ul>
@@ -2290,7 +2339,7 @@ litsea train --perceptron --num-epochs 100 features.txt perceptron.model
 scripts/collapse_binary_perceptron.py perceptron.model collapsed.model
 scripts/prune_adaboost_model.py collapsed.model models/english.model 10000
 </code></pre>
-<p>エポック数や tag-free/WC/TW の判断を推測で決めないでください – held-out の<strong>dev</strong> split（最後に一度だけ触れるべき test split には触れない）でいくつかのエポック数のスイープを行い、それぞれの最良エポック数で tag-free とタグありの比較、および（手順5に従って）WC ありとなし、TW ありとなしの比較を行ってください。例えば <code>TW</code> 導入前の英語のスイープでは、品質は20エポックでピークに達し、それ以降はわずかに悪化することがわかりました。<code>TW</code> を加えた後（issue #336）は、選ばれた設定が 100 エポック・10,000 特徴量への剪定に移りました – 一発だけの低エポック実行ではモデルの実際の品質を過小評価してしまい、一発だけの高エポック実行では、すでに通り過ぎた収束点ではなく過学習が天井であるかのように見えてしまいます。</p>
+<p>エポック数や tag-free/WC/TW/QW の判断を推測で決めないでください – held-out の<strong>dev</strong> split（最後に一度だけ触れるべき test split には触れない）でいくつかのエポック数のスイープを行い、それぞれの最良エポック数で tag-free とタグありの比較、および（手順5に従って）WC ありとなし、TW ありとなし、QW ありとなしの比較を行ってください。例えば <code>TW</code> 導入前の英語のスイープでは、品質は20エポックでピークに達し、それ以降はわずかに悪化することがわかりました。<code>TW</code> を加えた後（issue #336）は、選ばれた設定が 100 エポック・10,000 特徴量への剪定に移りました – 一発だけの低エポック実行ではモデルの実際の品質を過小評価してしまい、一発だけの高エポック実行では、すでに通り過ぎた収束点ではなく過学習が天井であるかのように見えてしまいます。</p>
 <h2 id="手順8-任意で二段構成-pos-モデルを学習"><a class="header" href="#手順8-任意で二段構成-pos-モデルを学習">手順8: 任意で二段構成 POS モデルを学習</a></h2>
 <p>言語に UPOS タグ付きデータが利用可能な場合は、追加で<a href="#二段構成タグ付け">二段構成</a>モデルを学習できます。英語はスペース区切りの言語なので、空白保持コーパスを使います（下記を参照）:</p>
 <pre><code class="language-sh">bash scripts/corpus_udtreebank.sh -p -s "$conllu_file" pos_corpus.tsv
@@ -2317,7 +2366,7 @@ litsea evaluate -l english --pos --format tsv models/english_pos.model resources
 <p><strong>コードテスト:</strong></p>
 <ul>
 <li><code>litsea/src/language.rs</code>: <code>ALL_LANGUAGES</code>（配列サイズを増やす）、<code>test_language_from_str</code>、<code>test_parse_language_error_message</code>（新しい完全なエラー文字列）、<code>test_language_display</code>、および全ての種別コードと共通クラス・「O」のケースをいくつかカバーする新しい <code>test_&lt;language&gt;_char_types</code></li>
-<li><code>litsea/src/packed_model.rs</code>: <code>test_templates_for_language_gating</code>（新しい言語が使うテンプレートの期待値を追加する: 38 個の基本テンプレートに、その言語の <code>WC</code>・<code>TW</code> のグループを加えたもの）、およびテストモジュールの <code>ALL_LANGUAGES</code>（配列サイズを増やす。<code>test_pack_parse_roundtrip_unique_and_injective</code>・<code>test_dense_index_consistent_with_key_decode</code>・テンプレートのゲーティングのテストがこれをループする）</li>
+<li><code>litsea/src/packed_model.rs</code>: <code>test_templates_for_language_gating</code>（新しい言語が使うテンプレートの期待値を追加する: 38 個の基本テンプレートに、その言語の <code>WC</code>・<code>TW</code>・<code>QW</code> のグループを加えたもの）、およびテストモジュールの <code>ALL_LANGUAGES</code>（配列サイズを増やす。<code>test_pack_parse_roundtrip_unique_and_injective</code>・<code>test_dense_index_consistent_with_key_decode</code>・テンプレートのゲーティングのテストがこれをループする）</li>
 <li><code>litsea/src/segmenter.rs</code>: 新しい <code>test_char_type_&lt;language&gt;</code>（既存の言語ごとのテストを踏襲）</li>
 <li><code>litsea/src/word_features.rs</code>: ラウンドトリップのサンプルリストにケースを追加（低コストで、型コードのエンコーディングのバグを早期に検出できる）</li>
 <li><code>litsea-cli/src/main.rs</code>: <code>--language</code> のヘルプ文字列3箇所</li>
@@ -2608,7 +2657,7 @@ pub fn learner_mut(&amp;mut self) -&gt; &amp;mut AdaBoost
 <span class="boring">}</span></code></pre>
 <p>Segmenter の言語と内部の学習器（二段構成の Segmenter では stage-1 境界分類器）へのアクセスを提供します。</p>
 <blockquote>
-<p>文字位置ごとの特徴量抽出（韓国語では38個、中国語・英語・タイ語では42個、日本語では46個の特徴量）は内部実装の詳細です。以前の <code>get_attributes</code> メソッドは非公開になりました。</p>
+<p>文字位置ごとの特徴量抽出（韓国語では38個、中国語・英語では42個、タイ語では45個、日本語では46個の特徴量）は内部実装の詳細です。以前の <code>get_attributes</code> メソッドは非公開になりました。</p>
 </blockquote>
 <h2 id="pos-mode-api"><a class="header" href="#pos-mode-api">POS-Mode API</a></h2>
 <p>Segmenter は、二段構成モデル（issue #147）を使った <strong>単語分割と品詞タグ付け</strong> もサポートしています。</p>
@@ -3356,8 +3405,9 @@ learner.load_model_from_path(Path::new("./models/japanese.model"))?;
 <p>モデルの重みをファイルに保存します。モデルが空の場合はエラーを返します。
 ファイルがバージョン行 <code>litsea-segmentation v&lt;N&gt;</code> で始まるのは、重みがゼロでない
 特徴量のどれかが形式バージョン 2 以上を必要とするとき（<code>TW*</code> の文字 trigram、
-issue #336）だけです。それ以外の出力はバージョン 1 の形式で、以前とバイト単位で
-同じです。<a href="#形式の仕様">モデルファイル形式</a>を
+issue #336 は 2、<code>QW*</code> の文字 4-gram、issue #343 は 3）だけで、そのときは
+特徴量が必要とする最も高いバージョンを書きます。それ以外の出力はバージョン 1
+の形式で、以前とバイト単位で同じです。<a href="#形式の仕様">モデルファイル形式</a>を
 参照してください。</p>
 <h3 id="save_model_to_writer"><a class="header" href="#save_model_to_writer"><code>save_model_to_writer</code></a></h3>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
@@ -6079,7 +6129,7 @@ litsea train --pos --num-epochs 50 ./pos_features ./models/japanese_pos.model
 <tr><td>chinese.model（GSD、繁体字で評価）</td><td>90.46%</td><td>95.52%</td><td>UD Chinese-GSD + Chinese-GSDSimp</td></tr>
 <tr><td>chinese.model（GSDSimp、簡体字で評価）</td><td>90.33%</td><td>95.50%</td><td>UD Chinese-GSD + Chinese-GSDSimp</td></tr>
 <tr><td>english.model</td><td>98.59%</td><td>99.30%</td><td>UD English-EWT</td></tr>
-<tr><td>thai.model</td><td>88.40%</td><td>95.52%</td><td>UD Thai-TUD</td></tr>
+<tr><td>thai.model</td><td>89.05%</td><td>95.82%</td><td>UD Thai-TUD</td></tr>
 </tbody>
 </table>
 </div>
@@ -6093,8 +6143,10 @@ litsea train --pos --num-epochs 50 ./pos_features ./models/japanese_pos.model
 プロトコルを使いますが、テキストの空白は句と句の間にしかなく（UD Thai-TUD の
 train 分割では語境界の 11.3%）、空白で決まる境界は多くありません。単語 F1 は、
 特徴量テンプレートが文字の 3 つ組を読むようになって 83.54% から 88.40% に
-上がりましたが（issue #336。<a href="#文字-trigram">タイ語</a>
-を参照）、いまも 5 言語の中で最も低い値です。</p>
+（issue #336。<a href="#文字-trigram">タイ語</a>を参照）、
+文字の 4-gram を読むようになって 89.05% に上がりましたが（issue #343。
+<a href="#文字-4-gram">タイ語</a>を参照）、いまも 5 言語の
+中で最も低い値です。</p>
 <h3 id="ベンチマークの再現"><a class="header" href="#ベンチマークの再現">ベンチマークの再現</a></h3>
 <p>上の表のすべての数値は、同梱のゴールドデータ（<code>resources/eval/</code>、UD GSD/GSDSimp/EWT/TUD の
 <strong>test</strong> 分割から変換。同梱モデルは train 分割で学習しているため held-out に
@@ -6209,7 +6261,7 @@ perceptron 畳み込み手順で学習されています。これらの上に <c
 &lt;bias&gt;
 </code></pre>
 <ul>
-<li>省略可能な <strong>1 行目</strong> <code>litsea-segmentation v&lt;N&gt;</code> は、ファイルが必要とするモデル形式のバージョンを宣言する。この行が無いファイルはバージョン 1 になる。<code>save_model</code> がこの行を書くのは、重みがゼロでない特徴量のどれかがバージョン 2 以上を必要とするときだけで、現在それに当たるのは <code>TW*</code> の文字 trigram 特徴量（issue #336）。同梱の <code>japanese.model</code>・<code>english.model</code>・<code>thai.model</code> は <code>litsea-segmentation v2</code> で始まり、<code>chinese.model</code> と <code>korean.model</code> にはバージョン行が無い</li>
+<li>省略可能な <strong>1 行目</strong> <code>litsea-segmentation v&lt;N&gt;</code> は、ファイルが必要とするモデル形式のバージョンを宣言する。この行が無いファイルはバージョン 1 になる。<code>save_model</code> がこの行を書くのは、重みがゼロでない特徴量のどれかがバージョン 2 以上を必要とするときだけで、そのときは特徴量が必要とする最も高いバージョンを書く: <code>TW*</code> の文字 trigram 特徴量（issue #336）は 2、<code>QW*</code> の文字 4-gram 特徴量（issue #343）は 3。同梱の <code>thai.model</code> は <code>litsea-segmentation v3</code> で、<code>japanese.model</code> と <code>english.model</code> は <code>litsea-segmentation v2</code> で始まり、<code>chinese.model</code> と <code>korean.model</code> にはバージョン行が無い</li>
 <li>それ以外の各行（最終行を除く）は、タブ文字で区切られた<strong>特徴量名</strong>と<strong>重み</strong>を含む</li>
 <li><strong>重みがゼロの特徴量</strong>は、ファイルをコンパクトに保つために省略される</li>
 <li><strong>最終行</strong>はバイアス項を単一の数値として含む</li>
@@ -6246,9 +6298,10 @@ UC4:I	0.2345
 より新しいバージョンを宣言する<strong>バージョン行</strong>。エラーはそのバージョンを示し、
 litsea の更新を求めます</li>
 <li><strong>ファイルが宣言するより新しい形式バージョン</strong>を必要とする特徴量（例: バージョン
-行の無いファイルにある <code>TW*</code> 行）。エラーはその特徴量と行を示します。
-バージョン行を書き忘れた書き手は、古いエンジンが trigram なしで読み込んで
-しまうファイルを作る代わりに、ここで検出されます</li>
+行の無いファイルにある <code>TW*</code> 行や、<code>v2</code> を宣言するファイルにある <code>QW*</code> 行）。
+エラーはその特徴量と行を示します。バージョン行を書き忘れた書き手は、古い
+エンジンがそれらの特徴量なしで読み込んでしまうファイルを作る代わりに、ここで
+検出されます</li>
 </ul>
 <p>Averaged Perceptron モデルのローダーも同様に、クラス数ヘッダーを検証し、非有限な
 重みを拒否します。</p>
@@ -6280,9 +6333,9 @@ dominance\t0.99
 </code></pre>
 <ul>
 <li>マジック行の <code>&lt;N&gt;</code> は、<code>[stage1]</code> セクションが必要とする形式バージョンです:
-stage 1 に <code>TW*</code> 特徴量があるとき（同梱の <code>japanese_pos.model</code>・
-<code>english_pos.model</code>・<code>thai_pos.model</code> がそうです）は <code>v2</code>、それ以外は <code>v1</code>
-です。これは <code>[stage1]</code> セクションのバージョン行と等しく、バージョン行は
+stage 1 に <code>QW*</code> 特徴量があるとき（同梱の <code>thai_pos.model</code> がそうです）は
+<code>v3</code>、<code>QW*</code> 特徴量が無く <code>TW*</code> 特徴量があるとき（<code>japanese_pos.model</code>・
+<code>english_pos.model</code> がそうです）は <code>v2</code>、それ以外は <code>v1</code> です。これは <code>[stage1]</code> セクションのバージョン行と等しく、バージョン行は
 1 より大きいバージョンのときだけ書かれます。</li>
 <li><code>[stage1]</code> と <code>[stage2]</code> セクションには、上で説明した既存の形式がそのまま
 埋め込まれ、既存のローダーで解析されます。</li>
@@ -6331,12 +6384,12 @@ Averaged Perceptron ファイル、それ以外（<code>litsea-segmentation</cod
 <tr><td>chinese.model</td><td>約 2.3 MB</td><td>UD Chinese-GSD + Chinese-GSDSimp</td></tr>
 <tr><td>korean.model</td><td>約 86 KB</td><td>UD Korean-GSD</td></tr>
 <tr><td>english.model</td><td>約 266 KB</td><td>UD English-EWT</td></tr>
-<tr><td>thai.model</td><td>約 636 KB</td><td>UD Thai-TUD</td></tr>
+<tr><td>thai.model</td><td>約 1.2 MB</td><td>UD Thai-TUD</td></tr>
 <tr><td>japanese_pos.model</td><td>約 8.2 MB</td><td>UD Japanese-GSD（二段構成）</td></tr>
 <tr><td>chinese_pos.model</td><td>約 12 MB</td><td>UD Chinese-GSD + Chinese-GSDSimp（二段構成）</td></tr>
 <tr><td>korean_pos.model</td><td>約 4.1 MB</td><td>UD Korean-GSD（二段構成）</td></tr>
 <tr><td>english_pos.model</td><td>約 3.4 MB</td><td>UD English-EWT（二段構成）</td></tr>
-<tr><td>thai_pos.model</td><td>約 3.1 MB</td><td>UD Thai-TUD（二段構成）</td></tr>
+<tr><td>thai_pos.model</td><td>約 4.3 MB</td><td>UD Thai-TUD（二段構成）</td></tr>
 </tbody>
 </table>
 </div>
@@ -6346,7 +6399,7 @@ Averaged Perceptron ファイル、それ以外（<code>litsea-segmentation</cod
 <li>モデルファイルは <strong>UTF-8</strong> のテキストです。特徴量名はそのまま保存され（タブと改行以外の任意の文字）、有効な UTF-8 でないファイルは読み込みに失敗します</li>
 <li>形式は、通常の学習ワークフローにおいては<strong>決定的</strong>です: <code>save_model</code> は学習器の特徴量順で特徴量を書き出します。特徴量ファイルから初期化された学習器やディスクから読み込まれた学習器では、この順序は（<code>BTreeMap</code> により）ソートされています。一方、<code>add_instance()</code> のみで構築された学習器は挿入順で書き出します</li>
 <li>モデルは<strong>前方互換性</strong>があります。入力に含まれるがモデルにない新しい特徴量は、予測時に単純に無視されます</li>
-<li><code>TW*</code> 特徴量を持つモデル（形式バージョン 2、issue #336）は、0.16.0 より新しい litsea を必要とします。litsea 0.16.0 以前は、trigram なしで読み込むのではなく拒否します: 単語分割モデルは <code>Invalid bias at line 1</code>（バージョン行が数値でないため）、二段構成モデルは <code>unsupported two-stage model version: 'litsea-two-stage v2'</code> で失敗します。同梱の <code>chinese.model</code> や <code>korean.model</code> のように <code>TW*</code> 特徴量を持たないモデルはバージョン 1 のままで、どちらでも読み込めます</li>
+<li><code>TW*</code> 特徴量（形式バージョン 2、issue #336）や <code>QW*</code> 特徴量（形式バージョン 3、issue #343）を持つモデルは、0.16.0 より新しい litsea を必要とします。litsea 0.16.0 以前は、それらの特徴量なしで読み込むのではなく拒否します: 単語分割モデルは <code>Invalid bias at line 1</code>（バージョン行が数値でないため）、二段構成モデルは <code>unsupported two-stage model version: 'litsea-two-stage v2'</code>（または <code>v3</code>）で失敗します。同梱の <code>chinese.model</code> や <code>korean.model</code> のようにどちらも持たないモデルはバージョン 1 のままで、どちらでも読み込めます</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="リモートモデルの読み込み"><a class="header" href="#リモートモデルの読み込み">リモートモデルの読み込み</a></h1>
@@ -6567,7 +6620,7 @@ chars/sec は CLI のスレッドスケーリングについて何も語りま�
 <ul>
 <li><strong>分割処理</strong>は入力長に対して線形（O(n)）</li>
 <li><strong>文字種分類</strong>は、U+FFFF 以下の文字では表の参照（言語ごとに 64 KiB の表を、その言語の最初の参照のときに 1 回だけ作る）、それより上の文字では文字範囲に対する <code>match</code> で行われる</li>
-<li>各位置での<strong>予測</strong>は特徴量テンプレートの数に依存し、その数はモデルごとに一定（日本語は 46 個、中国語・英語・タイ語は 42 個、韓国語は 38 個。タグなしモデルではタグ依存のパスをスキップするため 16 個少ない。同梱の <code>korean.model</code> と <code>english.model</code> はタグなしなので 22 個と 26 個）</li>
+<li>各位置での<strong>予測</strong>は特徴量テンプレートの数に依存し、その数はモデルごとに一定（日本語は 46 個、タイ語は 45 個、中国語・英語は 42 個、韓国語は 38 個。タグなしモデルではタグ依存のパスをスキップするため 16 個少ない。同梱の <code>korean.model</code> と <code>english.model</code> はタグなしなので 22 個と 26 個）</li>
 <li><strong>モデル読み込み</strong>時間はモデルファイルサイズに比例</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -6579,7 +6632,7 @@ chars/sec は CLI のスレッドスケーリングについて何も語りま�
 https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese_pos.model
 ...
 </code></pre>
-<p>これらの URL はリリースごとに固定で、必要な言語だけを取得できます（10 個すべてで 31MB に対し、1 つあたり 86KB〜12MB）。これにより次の 2 つが可能になります。</p>
+<p>これらの URL はリリースごとに固定で、必要な言語だけを取得できます（10 個すべてで 38MB に対し、1 つあたり 86KB〜12MB）。これにより次の 2 つが可能になります。</p>
 <ul>
 <li>CLI は URL を直接受け取れます（CLI は常に <code>remote_model</code> feature 付きでビルドされます）。ライブラリも <code>remote_model</code> feature を有効にすれば受け取れます: <code>litsea segment -l japanese https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese.model</code></li>
 <li><code>fromUri</code> を持たない <a href="#webassembly">WebAssembly バインディング</a>でも、ページ側で <code>fetch</code> してバイト列を <code>Segmenter.fromBytes</code> に渡せます</li>
@@ -6719,11 +6772,11 @@ dev の最良値から 1 標準誤差（約 0.27 ポイント）以内に収ま�
 <tr><td>言語</td><td>タイ語</td></tr>
 <tr><td>学習コーパス</td><td>UD Thai-TUD（空白保持 TSV コーパス）</td></tr>
 <tr><td>エポック数</td><td>10</td></tr>
-<tr><td>特徴量テンプレート</td><td>タグ特徴量と <code>TW</code> 文字 trigram（issue #336）あり、WC 特徴量なし</td></tr>
-<tr><td>剪定後の特徴量数</td><td>|重み| 上位 20,000</td></tr>
-<tr><td>単語 F1（held-out）</td><td>88.40%</td></tr>
-<tr><td>境界 F1（held-out）</td><td>95.52%</td></tr>
-<tr><td>ファイルサイズ</td><td>約 636 KB</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグ特徴量、<code>TW</code> 文字 trigram（issue #336）と <code>QW</code> 文字 4-gram（issue #343）あり、WC 特徴量なし</td></tr>
+<tr><td>剪定後の特徴量数</td><td>|重み| 上位 35,000</td></tr>
+<tr><td>単語 F1（held-out）</td><td>89.05%</td></tr>
+<tr><td>境界 F1（held-out）</td><td>95.82%</td></tr>
+<tr><td>ファイルサイズ</td><td>約 1.2 MB</td></tr>
 </tbody>
 </table>
 </div>
@@ -6732,8 +6785,8 @@ dev の最良値から 1 標準誤差（約 0.27 ポイント）以内に収ま�
 韓国語・英語と同様に空白保持コーパスで学習・評価しています（issue #332）。
 タグ依存テンプレートは残しています: タグなしにすると dev 分割で 0.86 ポイント
 下がりました（<code>TW</code> 導入前の計測、issue #332）。<code>TW</code> 文字 trigram により
-held-out の単語 F1 は 83.54% から 88.40% に上がりましたが（issue #336）、
-いまも 5 言語の中で最も低い値です。文字タイプ、dev 分割での選択、UD Thai-PUD での数値、
+held-out の単語 F1 は 83.54% から 88.40% に（issue #336）、<code>QW</code> 文字 4-gram に
+より 89.05% に上がりましたが（issue #343）、いまも 5 言語の中で最も低い値です。文字タイプ、dev 分割での選択、UD Thai-PUD での数値、
 <code>Intl.Segmenter</code> との比較は<a href="#タイ語">タイ語</a>を参照してください。</p>
 <h2 id="学習手順"><a class="header" href="#学習手順">学習手順</a></h2>
 <p><code>japanese.model</code>、<code>chinese.model</code>、<code>korean.model</code>、<code>english.model</code>、<code>thai.model</code> は binary-perceptron 畳み込み手順
@@ -6795,7 +6848,7 @@ bash scripts/corpus_udtreebank.sh -s "$tud" thai_corpus.tsv
 bash scripts/corpus_udtreebank.sh -p -s "$tud" thai_corpus_pos.tsv
 </code></pre>
 <p><code>thai_corpus.tsv</code> に上の手順（<code>--format tsv</code>、<code>--tag-free</code> なし）を 10 エポック・
-20,000 特徴量への剪定で適用すると、<code>thai.model</code> がバイト単位で再現されます。<code>thai_pos.model</code>
+35,000 特徴量への剪定で適用すると、<code>thai.model</code> がバイト単位で再現されます。<code>thai_pos.model</code>
 は、<code>thai_corpus_pos.tsv</code> に対する <code>litsea extract --pos --format tsv --stage2-features full -l thai</code> と、それに続く <code>litsea train --pos --num-epochs 20</code>
 で作ります。</p>
 <h2 id="タグなしpointwiseモデル"><a class="header" href="#タグなしpointwiseモデル">タグなし（pointwise）モデル</a></h2>
@@ -7000,15 +7053,15 @@ stage 1 は、英語のほぼすべての語境界を示す空白文字を一度
 <tr><td>学習コーパス</td><td>UD Thai-TUD（2,902 文、空白保持 TSV プロトコル）</td></tr>
 <tr><td>エポック数</td><td>20</td></tr>
 <tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
-<tr><td>単語 F1（held-out）</td><td>88.46%</td></tr>
-<tr><td>タグ付き単語 F1（held-out）</td><td>77.31%</td></tr>
-<tr><td>スループット</td><td>12.45M chars/s（同じ実行で <code>TW</code> なしのモデルは 12.29M。issue #336）</td></tr>
-<tr><td>ファイルサイズ</td><td>約 3.1 MB</td></tr>
+<tr><td>単語 F1（held-out）</td><td>89.09%</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>77.79%</td></tr>
+<tr><td>スループット</td><td>12.12M chars/s（同じ実行で <code>QW</code> なしのモデルは 13.46M。issue #343）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 4.3 MB</td></tr>
 </tbody>
 </table>
 </div>
 <p><code>thai_pos.model</code> は <code>thai.model</code> と同じ空白保持コーパスで学習しており
-（issue #332）、単語 F1（88.46%）は <code>thai.model</code> の 88.40% と標準誤差の範囲内で
+（issue #332）、単語 F1（89.09%）は <code>thai.model</code> の 89.05% と標準誤差の範囲内で
 一致します。正しく分割された単語の約 87% は正しいタグも得ているため、タグ付きの
 スコアを押し下げているのはタグ付けではなく分割です（<a href="#文字-trigram">タイ語</a>を参照）。</p>
 <h4 id="使用方法"><a class="header" href="#使用方法">使用方法</a></h4>

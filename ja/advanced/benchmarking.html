@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-38fbd5e4.js";
+            window.path_to_searchindex_js = "../searchindex-ae908798.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-9a9a90d7.js"></script>
@@ -321,7 +321,7 @@ chars/sec は CLI のスレッドスケーリングについて何も語りま�
 <ul>
 <li><strong>分割処理</strong>は入力長に対して線形（O(n)）</li>
 <li><strong>文字種分類</strong>は、U+FFFF 以下の文字では表の参照（言語ごとに 64 KiB の表を、その言語の最初の参照のときに 1 回だけ作る）、それより上の文字では文字範囲に対する <code>match</code> で行われる</li>
-<li>各位置での<strong>予測</strong>は特徴量テンプレートの数に依存し、その数はモデルごとに一定（日本語は 46 個、中国語・英語・タイ語は 42 個、韓国語は 38 個。タグなしモデルではタグ依存のパスをスキップするため 16 個少ない。同梱の <code>korean.model</code> と <code>english.model</code> はタグなしなので 22 個と 26 個）</li>
+<li>各位置での<strong>予測</strong>は特徴量テンプレートの数に依存し、その数はモデルごとに一定（日本語は 46 個、タイ語は 45 個、中国語・英語は 42 個、韓国語は 38 個。タグなしモデルではタグ依存のパスをスキップするため 16 個少ない。同梱の <code>korean.model</code> と <code>english.model</code> はタグなしなので 22 個と 26 個）</li>
 <li><strong>モデル読み込み</strong>時間はモデルファイルサイズに比例</li>
 </ul>
 

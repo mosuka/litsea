@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-38fbd5e4.js";
+            window.path_to_searchindex_js = "../searchindex-ae908798.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-9a9a90d7.js"></script>
@@ -229,6 +229,7 @@
 <li><strong>ファイルサイズ</strong>: 約 266 KB</li>
 </ul>
 <p>このモデルは 16 個のタグ依存特徴量テンプレートを使わずに学習しています（<code>--tag-free</code>、issue #183）。<code>TW</code> 導入前の dev split での比較により、タグ特徴量が英語にほとんど寄与しないことが確認されています（タグあり 38 テンプレートの最良値: エポック 30 で Word F1 98.71%、タグなし 38 テンプレートの最良値: エポック 20 で 98.68% – 差はわずか 0.03pt）。そのため同梱モデルは tag-free で提供され、<code>segment()</code> は逐次スコアリングパスを丸ごとスキップできます。詳細は<a href="../pre-trained-models.html#タグなしpointwiseモデル">タグなし（pointwise）モデル</a>を参照してください。</p>
+<p>英語は <code>QW</code> 文字 4-gram（issue #343）を使いません。dev の最良の Word F1 は 98.86% から 98.95% と 1 標準誤差を超えて上がりましたが、<code>QW</code> で学習し直したモデル（20 エポック、20,000 特徴量への剪定）は test split で 98.60% と、このモデルの 98.59% とほぼ同じで、分割の命令数が 14% 増え、ファイルの大きさが 2 倍になりました。<a href="overview.html#タイ語だけにqw特徴量がある理由">言語サポート概要</a>を参照してください。</p>
 <p>held-out 指標は、空白トークンをスコアリングから除外した上で、元の空白付きテキストに対して計算しています。</p>
 <h3 id="english_posmodel"><a class="header" href="#english_posmodel">english_pos.model</a></h3>
 <ul>

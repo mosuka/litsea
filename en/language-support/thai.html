@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-bd0e41ba.js";
+            window.path_to_searchindex_js = "../searchindex-a0a5dbfb.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8bcf32f7.js"></script>
@@ -247,8 +247,9 @@ English, and <code>"O"</code> for Japanese, Chinese and Korean.</p>
 choice as Korean and English. On the TUD dev split the difference was
 within the standard error (82.76% without <code>WC</code> and 82.61% with it, at 30
 epochs; issue #332, before the <code>TW</code> character trigrams), and the model
-without them reads fewer features. Thai does use the <code>TW</code> templates (see
-<a href="#character-trigrams">Character Trigrams</a>).</p>
+without them reads fewer features. Thai does use the <code>TW</code> and <code>QW</code>
+templates (see <a href="#character-trigrams">Character Trigrams</a> and
+<a href="#character-4-grams">Character 4-Grams</a>).</p>
 <h3 id="space-preserving-training"><a class="header" href="#space-preserving-training">Space-Preserving Training</a></h3>
 <p>Real Thai text has spaces at about one boundary in nine, and a model can
 use them only if it saw them in training. The Thai models are therefore
@@ -283,18 +284,19 @@ files also have sentences in the train split), so the
 <h3 id="thaimodel"><a class="header" href="#thaimodel">thai.model</a></h3>
 <ul>
 <li><strong>Training corpus</strong>: UD Thai-TUD (space-preserving TSV corpus)</li>
-<li><strong>Training options</strong>: <code>--format tsv</code> with the tag features and the <code>TW</code>
-character trigrams (issue #336), 10 epochs of Averaged Perceptron
-training, collapsed to AdaBoost scalar weights, pruned to the top 20,000
-features by <code>|weight|</code> (28,817 before pruning). Pruned to 20,000, the
-dev Word F1 was 87.15%, 87.46%, 87.52%, 87.39%, 86.98% and 86.66% at
-10, 20, 30, 50, 100 and 150 epochs; 10 epochs is within one standard
-error (0.38 points) of the best – see
+<li><strong>Training options</strong>: <code>--format tsv</code> with the tag features, the <code>TW</code>
+character trigrams (issue #336) and the <code>QW</code> character 4-grams (issue
+#343), 10 epochs of Averaged Perceptron training, collapsed to AdaBoost
+scalar weights, pruned to the top 35,000 features by <code>|weight|</code> (62,075
+before pruning). Pruned to 35,000, the dev Word F1 was 87.52%, 88.20%,
+88.09%, 88.24%, 88.22%, 88.00% and 87.84% at 5, 10, 20, 30, 50, 100 and
+150 epochs; 35,000 features at 10 epochs is the smallest model within
+one standard error (0.37 points) of the best – see
 <a href="../pre-trained-models.html#training-procedure">Training Procedure</a></li>
-<li><strong>Word F1 (held-out)</strong>: 88.40% (precision 87.42%, recall 89.39%; 83.54%
-before <code>TW</code>)</li>
-<li><strong>Boundary F1 (held-out)</strong>: 95.52%</li>
-<li><strong>File size</strong>: ~636 KB</li>
+<li><strong>Word F1 (held-out)</strong>: 89.05% (precision 88.31%, recall 89.80%; 88.40%
+before <code>QW</code>, 83.54% before <code>TW</code>)</li>
+<li><strong>Boundary F1 (held-out)</strong>: 95.82%</li>
+<li><strong>File size</strong>: ~1.2 MB</li>
 </ul>
 <p>The model keeps the 16 tag-dependent templates. Before <code>TW</code> (issue #332),
 a tag-free model scored 81.90% on the dev split (30 epochs) against 82.76%
@@ -307,16 +309,18 @@ for Japanese and Chinese, quality is the default. See
 <li><strong>Algorithm</strong>: two-stage segmentation + POS tagging</li>
 <li><strong>Stage-2 feature set</strong>: <code>full</code>, 20 epochs (chosen before <code>TW</code>: dev
 Tagged Word F1 70.76% with <code>fast</code>, 70.79% with <code>balanced</code> and 71.82%
-with <code>full</code>, all at 20 epochs). Retrained with the <code>TW</code> character
-trigrams in stage 1 (issue #336) with the same settings, it scores
-87.37% dev Word F1 and 76.01% dev Tagged Word F1</li>
-<li><strong>Word F1 (held-out)</strong>: 88.46% (83.65% before <code>TW</code>)</li>
-<li><strong>Tagged Word F1 (held-out)</strong>: 77.31% (72.82% before <code>TW</code>)</li>
-<li><strong>File size</strong>: ~3.1 MB</li>
+with <code>full</code>, all at 20 epochs). Retrained with the same settings and
+the <code>TW</code> character trigrams (issue #336) and <code>QW</code> character 4-grams
+(issue #343) in stage 1, it scores 88.39% dev Word F1 and 76.90% dev
+Tagged Word F1 (87.37% and 76.01% with <code>TW</code> alone)</li>
+<li><strong>Word F1 (held-out)</strong>: 89.09% (88.46% before <code>QW</code>, 83.65% before <code>TW</code>)</li>
+<li><strong>Tagged Word F1 (held-out)</strong>: 77.79% (77.31% before <code>QW</code>, 72.82%
+before <code>TW</code>)</li>
+<li><strong>File size</strong>: ~4.3 MB</li>
 <li><strong>Details</strong>: see <a href="../pre-trained-models.html#thai_posmodel">Pre-trained Models</a></li>
 </ul>
 <p>About 87% of the correctly segmented words also get the right tag
-(77.31 / 88.46); segmentation is what holds the tagged score down. Spaces
+(77.79 / 89.09); segmentation is what holds the tagged score down. Spaces
 come back as their own tokens, tagged <code>X</code>.</p>
 <h3 id="other-test-sets"><a class="header" href="#other-test-sets">Other Test Sets</a></h3>
 <p>The test split of UD Thai-PUD r2.18 (1,000 sentences of news and
@@ -332,15 +336,16 @@ bash scripts/corpus_udtreebank.sh -p -s UD_Thai-PUD/th_pud-ud-test.conllu thai_p
 <tr><th>Model</th><th style="text-align: right">Word F1</th><th style="text-align: right">Boundary F1</th><th style="text-align: right">Tagged Word F1</th></tr>
 </thead>
 <tbody>
-<tr><td>thai.model</td><td style="text-align: right">79.50%</td><td style="text-align: right">91.96%</td><td style="text-align: right">–</td></tr>
-<tr><td>thai_pos.model</td><td style="text-align: right">79.44%</td><td style="text-align: right">–</td><td style="text-align: right">60.20%</td></tr>
+<tr><td>thai.model</td><td style="text-align: right">79.82%</td><td style="text-align: right">92.11%</td><td style="text-align: right">–</td></tr>
+<tr><td>thai_pos.model</td><td style="text-align: right">80.12%</td><td style="text-align: right">–</td><td style="text-align: right">60.65%</td></tr>
 </tbody>
 </table>
 </div>
-<p>Before <code>TW</code> (issue #336), the values were 75.94% and 90.13% for
-<code>thai.model</code> and 76.02% and 57.36% for <code>thai_pos.model</code>. The models split
-more often than the PUD gold standard does (word precision 76.60%, recall
-82.64% for <code>thai.model</code>).</p>
+<p>Before <code>QW</code> (issue #343), the values were 79.50% and 91.96% for
+<code>thai.model</code> and 79.44% and 60.20% for <code>thai_pos.model</code>; before <code>TW</code>
+(issue #336), 75.94% and 90.13%, and 76.02% and 57.36%. The models split
+more often than the PUD gold standard does (word precision 77.14%, recall
+82.70% for <code>thai.model</code>).</p>
 <h3 id="comparison-with-intlsegmenter"><a class="header" href="#comparison-with-intlsegmenter">Comparison with Intl.Segmenter</a></h3>
 <p><code>Intl.Segmenter("th", { granularity: "word" })</code> segments Thai with ICU’s
 dictionary but assigns no parts of speech. Scored with the same rules as
@@ -351,8 +356,8 @@ dictionary but assigns no parts of speech. Scored with the same rules as
 <tr><th>Gold</th><th style="text-align: right">Intl.Segmenter Word F1</th><th style="text-align: right">thai.model Word F1</th></tr>
 </thead>
 <tbody>
-<tr><td>UD Thai-TUD test</td><td style="text-align: right">82.34%</td><td style="text-align: right">88.40%</td></tr>
-<tr><td>UD Thai-PUD test</td><td style="text-align: right">75.87%</td><td style="text-align: right">79.50%</td></tr>
+<tr><td>UD Thai-TUD test</td><td style="text-align: right">82.34%</td><td style="text-align: right">89.05%</td></tr>
+<tr><td>UD Thai-PUD test</td><td style="text-align: right">75.87%</td><td style="text-align: right">79.82%</td></tr>
 </tbody>
 </table>
 </div>
@@ -363,9 +368,16 @@ feature templates read single characters and character pairs, but no
 character triples, and Thai words (about four characters on average in
 TUD) need more context than a pair. The <code>TW</code> character trigram templates
 raised the best dev Word F1 from 82.76% to 87.52%, and the held-out Word F1
-from 83.54% to 88.40% on TUD and from 75.94% to 79.50% on PUD. Thai is
-still the lowest of the five languages; longer character n-grams were left
-out of issue #336 and have not been measured.</p>
+from 83.54% to 88.40% on TUD and from 75.94% to 79.50% on PUD.</p>
+<h3 id="character-4-grams"><a class="header" href="#character-4-grams">Character 4-Grams</a></h3>
+<p>The <code>QW</code> character 4-gram templates (issue #343) read the three
+four-character windows that span a boundary. On the TUD dev split they
+raised the best Word F1 from 87.54% to 88.44%, and the held-out Word F1
+from 88.40% to 89.05% on TUD and from 79.50% to 79.82% on PUD. The gain
+needs a larger model: at 20,000 features, the size of the model before
+them, the best dev Word F1 was 87.09% with them against 87.52% without,
+so <code>thai.model</code> grew from 20,000 to 35,000 features. Thai is still the
+lowest of the five languages.</p>
 <h2 id="example"><a class="header" href="#example">Example</a></h2>
 <pre><code class="language-sh">echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment -l thai ./models/thai.model
 # วัน นี้ อากาศ ดี มาก   ฉัน จะ ไป เดิน เล่น

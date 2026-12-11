@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-bd0e41ba.js";
+            window.path_to_searchindex_js = "../searchindex-a0a5dbfb.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8bcf32f7.js"></script>
@@ -188,7 +188,7 @@
 <li>Implement <code>Display</code> and <code>FromStr</code> match arms</li>
 <li>Create a character classification function</li>
 <li>Register the classification function</li>
-<li>Decide on WC and TW feature inclusion</li>
+<li>Decide on WC, TW and QW feature inclusion</li>
 <li>Choose a corpus protocol (space-separated or space-preserving TSV)</li>
 <li>Train the bundled segmentation model (binary-perceptron-collapse recipe)</li>
 <li>Optionally train a two-stage POS model</li>
@@ -296,21 +296,22 @@ fn bmp_type_table(language: Language) -&gt; &amp;'static [u8; BMP_LEN] {
     // ...
 }
 <span class="boring">}</span></code></pre>
-<h2 id="step-5-decide-on-wc-and-tw-feature-inclusion"><a class="header" href="#step-5-decide-on-wc-and-tw-feature-inclusion">Step 5: Decide on WC and TW Feature Inclusion</a></h2>
+<h2 id="step-5-decide-on-wc-tw-and-qw-feature-inclusion"><a class="header" href="#step-5-decide-on-wc-tw-and-qw-feature-inclusion">Step 5: Decide on WC, TW and QW Feature Inclusion</a></h2>
 <p>The feature templates are defined once in <code>packed_model.rs</code> (<code>TEMPLATES</code>):
-38 base templates every language uses, and two optional groups, the
-<code>WC1</code>–<code>WC4</code> char/type mixed templates and the <code>TW1</code>–<code>TW4</code> character
-trigram templates (issue #336). <code>templates_for()</code> decides which optional
-groups a language uses:</p>
+38 base templates every language uses, and three optional groups, the
+<code>WC1</code>–<code>WC4</code> char/type mixed templates, the <code>TW1</code>–<code>TW4</code> character
+trigram templates (issue #336) and the <code>QW1</code>–<code>QW3</code> character 4-gram
+templates (issue #343). <code>templates_for()</code> decides which optional groups a
+language uses:</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>pub(crate) const fn templates_for(language: Language) -&gt; TemplateSet {
     match language {
-        Language::Japanese =&gt; TemplateSet { wc: true, tw: true },
-        Language::Chinese =&gt; TemplateSet { wc: true, tw: false },
-        Language::Korean =&gt; TemplateSet { wc: false, tw: false },
-        Language::English =&gt; TemplateSet { wc: false, tw: true },
-        Language::Thai =&gt; TemplateSet { wc: false, tw: true },    // ← new
+        Language::Japanese =&gt; TemplateSet { wc: true, tw: true, qw: false },
+        Language::Chinese =&gt; TemplateSet { wc: true, tw: false, qw: false },
+        Language::Korean =&gt; TemplateSet { wc: false, tw: false, qw: false },
+        Language::English =&gt; TemplateSet { wc: false, tw: true, qw: false },
+        Language::Thai =&gt; TemplateSet { wc: false, tw: true, qw: true },    // ← new
     }
 }
 <span class="boring">}</span></code></pre>
@@ -319,8 +320,8 @@ every arm names every field – adding a variant without an arm, or a
 template group without a field in every arm, is a compile error, not a
 silent default. This is intentional: an earlier version of this match had
 a wildcard fallback, which meant a new language got the 38-template (no
-WC) configuration without anyone deciding that on purpose. Make both
-decisions explicitly, and back them with a measurement rather than an
+WC) configuration without anyone deciding that on purpose. Make each
+decision explicitly, and back them with a measurement rather than an
 assumption: train models with and without each group on a held-out dev
 split, over the same epoch and pruning grids, and compare Word F1
 (English’s WC comparison, documented in
@@ -332,13 +333,19 @@ raised the best dev Word F1 by more than one standard error: Thai gained
 4.76 points, Japanese and English 0.26 and 0.18, and Chinese and Korean
 none (see <a href="overview.html#why-japanese-english-and-thai-have-tw-features">Language Support
 Overview</a>).
+Issue #343 adopted <code>QW</code> for Thai alone: Thai and English passed the same
+rule (by 0.90 and 0.09 points), but the English model retrained with
+<code>QW</code> scored 0.01 points higher on the test split for 14% more
+segmentation instructions, so English was left out (see <a href="overview.html#why-only-thai-has-qw-features">Language Support
+Overview</a>).
 As a starting heuristic: if your language’s character types have enough
 variety to make WC features informative, include them; if your type
 system is low-entropy (like Korean’s/English’s dominant “SN”/“A” or
-whitespace-dominated distribution), exclude them. <code>TW</code> helps most where
-words are long and built from few distinct characters, as in Thai – but
-verify with numbers before committing bundled models to either choice.
-A model with <code>TW</code> features needs a litsea newer than 0.16.0 (see <a href="../advanced/model-file-format.html#compatibility">Model
+whitespace-dominated distribution), exclude them. <code>TW</code> and <code>QW</code> help most
+where words are long and built from few distinct characters, as in
+Thai – but verify with numbers before committing bundled models to either
+choice. A model with <code>TW</code> or <code>QW</code> features needs a litsea newer than
+0.16.0 (see <a href="../advanced/model-file-format.html#compatibility">Model
 File Format</a>).</p>
 <h2 id="step-6-choose-a-corpus-protocol"><a class="header" href="#step-6-choose-a-corpus-protocol">Step 6: Choose a Corpus Protocol</a></h2>
 <p>Litsea supports two corpus protocols, and the right choice depends on whether the language is written with spaces:</p>
@@ -398,11 +405,11 @@ litsea train --perceptron --num-epochs 100 features.txt perceptron.model
 scripts/collapse_binary_perceptron.py perceptron.model collapsed.model
 scripts/prune_adaboost_model.py collapsed.model models/english.model 10000
 </code></pre>
-<p>Do not guess the epoch count or the tag-free/WC/TW decisions – run a
+<p>Do not guess the epoch count or the tag-free/WC/TW/QW decisions – run a
 sweep on a held-out <strong>dev</strong> split (never the test split, which should be
 touched only once at the end) across a handful of epoch counts, and compare
-tag-free vs. tagged and (per Step 5) WC vs. no-WC and TW vs. no-TW at the
-best epoch count for each. English’s sweep before <code>TW</code>, for example, found
+tag-free vs. tagged and (per Step 5) WC vs. no-WC, TW vs. no-TW and QW vs.
+no-QW at the best epoch count for each. English’s sweep before <code>TW</code>, for example, found
 quality peaking at 20 epochs and degrading slightly beyond it, and with
 <code>TW</code> (issue #336) the pick moved to 100 epochs pruned to 10,000 features
 – a one-shot low-epoch run would
@@ -472,7 +479,7 @@ checklist:</p>
 <p><strong>Code tests:</strong></p>
 <ul>
 <li><code>litsea/src/language.rs</code>: <code>ALL_LANGUAGES</code> (bump the array size), <code>test_language_from_str</code>, <code>test_parse_language_error_message</code> (new full error string), <code>test_language_display</code>, and a new <code>test_&lt;language&gt;_char_types</code> covering every type code plus a couple of shared-class and “O” cases</li>
-<li><code>litsea/src/packed_model.rs</code>: <code>test_templates_for_language_gating</code> (add the new language’s expected templates: the 38 base templates plus its <code>WC</code> and <code>TW</code> groups), and the test module’s <code>ALL_LANGUAGES</code> (bump the array size; <code>test_pack_parse_roundtrip_unique_and_injective</code>, <code>test_dense_index_consistent_with_key_decode</code> and the template-gating test loop over it)</li>
+<li><code>litsea/src/packed_model.rs</code>: <code>test_templates_for_language_gating</code> (add the new language’s expected templates: the 38 base templates plus its <code>WC</code>, <code>TW</code> and <code>QW</code> groups), and the test module’s <code>ALL_LANGUAGES</code> (bump the array size; <code>test_pack_parse_roundtrip_unique_and_injective</code>, <code>test_dense_index_consistent_with_key_decode</code> and the template-gating test loop over it)</li>
 <li><code>litsea/src/segmenter.rs</code>: a new <code>test_char_type_&lt;language&gt;</code> (mirroring the existing per-language ones)</li>
 <li><code>litsea/src/word_features.rs</code>: add a case to the round-trip sample list (cheap, catches type-code encoding bugs early)</li>
 <li><code>litsea-cli/src/main.rs</code>: the three <code>--language</code> help strings</li>

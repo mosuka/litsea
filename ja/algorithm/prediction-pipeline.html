@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-38fbd5e4.js";
+            window.path_to_searchindex_js = "../searchindex-ae908798.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-9a9a90d7.js"></script>
@@ -238,6 +238,12 @@ scatter-add する</li>
 probe を行い（3 つの文字コード → <code>[TW1..TW4]</code> の重み）、4 個の値を
 そのトリプルが寄与する 4 つの判定位置へ scatter-add する。<code>TW</code> 特徴を
 持たないモデルではブロック全体がスキップされる</li>
+<li>タイ語では、4 文字のウィンドウごとに 1 回のマージ済み <code>QW</code> probe を
+行い（4 つの文字コード → <code>[QW1..QW3]</code> の重み）、3 個の値をその
+ウィンドウが寄与する 3 つの判定位置へ scatter-add する。このループは
+別の関数にしてあり、静的パスは <code>QW</code> 特徴を持つモデルのときだけ呼ぶ。
+静的パスの中に書くと、ループが一度も回らないほかのモデルでも、分割の
+命令数が約 1% 増えたため</li>
 </ul>
 </li>
 <li>
@@ -292,7 +298,9 @@ f64 の加算の順序は 16 個の重みを 1 つずつ足す場合と異なり
 （文字ごとに probe 1 回、文字種次元は直接インデックス）、<code>TW1..4</code> は
 「文字のトリプル → <code>[f64; 4]</code>」1 テーブルに統合されます。キーは 3 つの
 コードポイントをそれぞれ 21 ビットに詰めたものです（コードポイントと
-6 つのセンチネルは 2^21 未満に収まります）</li>
+6 つのセンチネルは 2^21 未満に収まります）。<code>QW1..3</code> は「4 文字 →
+<code>[f64; 3]</code>」1 テーブルに統合され、キーは 4 つのコードポイントを同じ
+形で 84 ビットに詰めたものです</li>
 <li><strong>タグ/文字種のみのテンプレートの密配列</strong>: コンパイルの途中で、29 個それぞれが
 mixed-radix 積の厳密サイズ（タグスロットは 3、文字種スロットは 7–10）の
 直接インデックステーブルを持ちます。タグに依存しない 13 個（<code>UC</code>/<code>BC</code>/<code>TC</code>）は
@@ -371,7 +379,7 @@ leftmost-longest で解決します。</li>
 <ul>
 <li>各文字位置を 1 回ずつ訪問: O(n)</li>
 <li>各位置での特徴量の参照: O(1)（固定数のテンプレートを、マージ済みテーブルの probe と配列の直接ロードで採点する。テンプレートごとのキーや文字列は構築しない）</li>
-<li>各位置での予測: O(f)、f はアクティブな特徴量の数（約 38-46。タグ非依存のモデルでは 16 個少ない）。ただしファミリー単位でマージされており、静的パスは 1 文字あたり probe 約 2 回（<code>UW</code>, <code>BW</code>。<code>TW</code> があれば 3 回）+ 数回のベクトル直接ロード、逐次パスは畳み込んだ表からの直接ロード 4 回で、タグ非依存のモデル（同梱の <code>korean.model</code> と <code>english.model</code>）では逐次パスごと省かれます</li>
+<li>各位置での予測: O(f)、f はアクティブな特徴量の数（約 38-46。タグ非依存のモデルでは 16 個少ない）。ただしファミリー単位でマージされており、静的パスは 1 文字あたり probe 約 2 回（<code>UW</code>, <code>BW</code>。<code>TW</code> があれば 3 回、<code>TW</code> と <code>QW</code> があれば 4 回）+ 数回のベクトル直接ロード、逐次パスは畳み込んだ表からの直接ロード 4 回で、タグ非依存のモデル（同梱の <code>korean.model</code> と <code>english.model</code>）では逐次パスごと省かれます</li>
 <li>合計: O(n * f)、実質的に O(n)</li>
 <li>アロケーションの特性: packed コンテキストは入力のスライスを保持せず、再利用可能な <code>SegmentBuffer</code> 内のフラットな <code>u32</code>/<code>u8</code> 配列と文字ごとのバイトオフセットだけを保持する。バイアスはキャッシュされ、ホットループ内では文字列を一切構築しない（packed テーブル自体はモデルロードごとに 1 回、ホットパス外でコンパイルされる）</li>
 </ul>

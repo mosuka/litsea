@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-bd0e41ba.js";
+            window.path_to_searchindex_js = "../searchindex-a0a5dbfb.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8bcf32f7.js"></script>
@@ -252,7 +252,7 @@ limits.</p>
 <tr><td>Chinese (GSD / GSDSimp)</td><td>90.70% / 90.79%</td><td>81.99% / 82.04%</td><td>8.72M chars/s*</td></tr>
 <tr><td>Korean</td><td>99.88%</td><td>93.95%</td><td>11.27M chars/s</td></tr>
 <tr><td>English</td><td>98.59%</td><td>90.82%</td><td>13.89M chars/s‡</td></tr>
-<tr><td>Thai</td><td>88.46%</td><td>77.31%</td><td>12.45M chars/s‡</td></tr>
+<tr><td>Thai</td><td>89.09%</td><td>77.79%</td><td>12.12M chars/s§</td></tr>
 </tbody>
 </table>
 </div>
@@ -267,7 +267,13 @@ character trigrams: the median of four runs each. Those models gave 9.84M
 so the retrained models ran at 0.86, 0.86 and 1.01 times their
 throughput; single pairs of runs ranged from 0.59 to 1.32 times, so read
 the ratios as rough. The machine was busier than in issue #318, so
-compare these rows with the others with care.</p>
+compare these rows with the others with care. The Thai row was measured
+again for issue #343 (§).</p>
+<p>§ Measured for issue #343 at a 1-minute load average of 1.9 to 3.2,
+alternating each benchmark with the model trained without the <code>QW</code>
+character 4-grams: the median of four runs each. That model gave 13.46M
+chars/s in the same runs, so the retrained model ran at 0.90 times its
+throughput; single pairs of runs ranged from 0.81 to 0.93 times.</p>
 <p>Two observations worth keeping in mind:</p>
 <ul>
 <li><strong>Candidate-tag restriction is a real quality lever.</strong> Restricting a
@@ -360,7 +366,8 @@ both, as <code>chinese_pos.model</code> is since issue #331. The Thai column is 
 the UD Thai-TUD dev split at 20 epochs, the epoch count of
 <code>thai_pos.model</code>, issue #332. All columns were measured before the <code>TW</code>
 character trigrams; issue #336 retrained the Japanese, English and Thai
-models with <code>TW</code> in stage 1, keeping each model’s feature set and epochs
+models with <code>TW</code> in stage 1, and issue #343 the Thai model with the <code>QW</code>
+character 4-grams as well, keeping each model’s feature set and epochs
 without sweeping them again.)</p>
 <p>For Japanese, <code>fast</code> alone reached 92.95% held-out tagged F1 (93.20%
 since stage 1 gained <code>TW</code>, issue #336), so the bundled

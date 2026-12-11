@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-bd0e41ba.js";
+            window.path_to_searchindex_js = "../searchindex-a0a5dbfb.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8bcf32f7.js"></script>
@@ -231,7 +231,7 @@ individual boundary decisions.</p>
 <tr><td>chinese.model (on GSD, Traditional)</td><td>90.46%</td><td>95.52%</td><td>UD Chinese-GSD + Chinese-GSDSimp</td></tr>
 <tr><td>chinese.model (on GSDSimp, Simplified)</td><td>90.33%</td><td>95.50%</td><td>UD Chinese-GSD + Chinese-GSDSimp</td></tr>
 <tr><td>english.model</td><td>98.59%</td><td>99.30%</td><td>UD English-EWT</td></tr>
-<tr><td>thai.model</td><td>88.40%</td><td>95.52%</td><td>UD Thai-TUD</td></tr>
+<tr><td>thai.model</td><td>89.05%</td><td>95.82%</td><td>UD Thai-TUD</td></tr>
 </tbody>
 </table>
 </div>
@@ -248,7 +248,9 @@ protocol, but its text has spaces only between phrases (11.3% of the word
 boundaries in the UD Thai-TUD train split), so the spaces settle few of its
 boundaries. Its Word F1 rose from 83.54% to 88.40% when the feature
 templates gained character triples (issue #336, see
-<a href="../language-support/thai.html#character-trigrams">Thai</a>), and is still the
+<a href="../language-support/thai.html#character-trigrams">Thai</a>), and to 89.05%
+with character 4-grams (issue #343, see
+<a href="../language-support/thai.html#character-4-grams">Thai</a>), and is still the
 lowest of the five.</p>
 <h3 id="reproducing-the-benchmarks"><a class="header" href="#reproducing-the-benchmarks">Reproducing the Benchmarks</a></h3>
 <p>Every figure in the table above is reproducible with one command using the

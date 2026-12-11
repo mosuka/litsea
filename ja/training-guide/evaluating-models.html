@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-38fbd5e4.js";
+            window.path_to_searchindex_js = "../searchindex-ae908798.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-9a9a90d7.js"></script>
@@ -228,7 +228,7 @@
 <tr><td>chinese.model（GSD、繁体字で評価）</td><td>90.46%</td><td>95.52%</td><td>UD Chinese-GSD + Chinese-GSDSimp</td></tr>
 <tr><td>chinese.model（GSDSimp、簡体字で評価）</td><td>90.33%</td><td>95.50%</td><td>UD Chinese-GSD + Chinese-GSDSimp</td></tr>
 <tr><td>english.model</td><td>98.59%</td><td>99.30%</td><td>UD English-EWT</td></tr>
-<tr><td>thai.model</td><td>88.40%</td><td>95.52%</td><td>UD Thai-TUD</td></tr>
+<tr><td>thai.model</td><td>89.05%</td><td>95.82%</td><td>UD Thai-TUD</td></tr>
 </tbody>
 </table>
 </div>
@@ -242,8 +242,10 @@
 プロトコルを使いますが、テキストの空白は句と句の間にしかなく（UD Thai-TUD の
 train 分割では語境界の 11.3%）、空白で決まる境界は多くありません。単語 F1 は、
 特徴量テンプレートが文字の 3 つ組を読むようになって 83.54% から 88.40% に
-上がりましたが（issue #336。<a href="../language-support/thai.html#文字-trigram">タイ語</a>
-を参照）、いまも 5 言語の中で最も低い値です。</p>
+（issue #336。<a href="../language-support/thai.html#文字-trigram">タイ語</a>を参照）、
+文字の 4-gram を読むようになって 89.05% に上がりましたが（issue #343。
+<a href="../language-support/thai.html#文字-4-gram">タイ語</a>を参照）、いまも 5 言語の
+中で最も低い値です。</p>
 <h3 id="ベンチマークの再現"><a class="header" href="#ベンチマークの再現">ベンチマークの再現</a></h3>
 <p>上の表のすべての数値は、同梱のゴールドデータ（<code>resources/eval/</code>、UD GSD/GSDSimp/EWT/TUD の
 <strong>test</strong> 分割から変換。同梱モデルは train 分割で学習しているため held-out に

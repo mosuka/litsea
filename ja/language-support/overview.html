@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-38fbd5e4.js";
+            window.path_to_searchindex_js = "../searchindex-ae908798.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-9a9a90d7.js"></script>
@@ -193,7 +193,7 @@
 <tr><td>中国語</td><td><code>Language::Chinese</code></td><td><code>chinese</code>, <code>zh</code></td><td>42</td><td>90.46%（繁体字）/ 90.33%（簡体字）</td></tr>
 <tr><td>韓国語</td><td><code>Language::Korean</code></td><td><code>korean</code>, <code>ko</code></td><td>38</td><td>99.91%</td></tr>
 <tr><td>英語</td><td><code>Language::English</code></td><td><code>english</code>, <code>en</code></td><td>42</td><td>98.59%</td></tr>
-<tr><td>タイ語</td><td><code>Language::Thai</code></td><td><code>thai</code>, <code>th</code></td><td>42</td><td>88.40%</td></tr>
+<tr><td>タイ語</td><td><code>Language::Thai</code></td><td><code>thai</code>, <code>th</code></td><td>45</td><td>89.05%</td></tr>
 </tbody>
 </table>
 </div>
@@ -239,7 +239,8 @@ let err = "french".parse::&lt;Language&gt;();          // Err(...)
 <tr><td>文字タイプ数</td><td>8 (M, H, I, K, P, A, N, O)</td><td>9 (F, C, X, R, P, B, A, N, O)</td><td>10 (E, SN, SF, J, G, H, P, A, N, O)</td><td>7 (U, W, Q, P, A, N, O)</td><td>9 (C, L, F, M, W, P, A, N, O)</td></tr>
 <tr><td>WC特徴量</td><td>あり（4個追加）</td><td>あり（4個追加）</td><td>なし</td><td>なし</td><td>なし</td></tr>
 <tr><td>TW特徴量</td><td>あり（4個追加）</td><td>なし</td><td>なし</td><td>あり（4個追加）</td><td>あり（4個追加）</td></tr>
-<tr><td>特徴テンプレート数</td><td>46</td><td>42</td><td>38</td><td>42</td><td>42</td></tr>
+<tr><td>QW特徴量</td><td>なし</td><td>なし</td><td>なし</td><td>なし</td><td>あり（3個追加）</td></tr>
+<tr><td>特徴テンプレート数</td><td>46</td><td>42</td><td>38</td><td>42</td><td>45</td></tr>
 <tr><td>マッチング方式</td><td><code>match</code>（文字範囲）</td><td><code>match</code>（文字範囲）</td><td><code>match</code>（文字範囲）+ コードポイント判定</td><td><code>match</code>（文字範囲）</td><td><code>match</code>（文字範囲）</td></tr>
 </tbody>
 </table>
@@ -261,6 +262,16 @@ Word F1 が 1 標準誤差を超えて上がったのは日本語（96.56% か�
 英語（98.68% から 98.86%）、タイ語（82.76% から 87.52%）で、中国語
 （90.19% から 90.05%）と韓国語（99.88% から 99.87%）では効果がありません
 でした。<a href="../algorithm/feature-extraction.html#言語固有の特徴量">特徴量抽出</a>を
+参照してください。</p>
+<h3 id="タイ語だけにqw特徴量がある理由"><a class="header" href="#タイ語だけにqw特徴量がある理由">タイ語だけにQW特徴量がある理由</a></h3>
+<p><code>QW</code> 文字 4-gram（issue #343）も同じ方法で、各言語のほかのテンプレートに
+加える形で試しました。dev の最良の Word F1 が 1 標準誤差を超えて上がったのは
+タイ語（87.54% から 88.44%）と英語（98.86% から 98.95%）で、日本語（96.82%
+から 96.71%）、中国語（90.25% から 90.09%）、韓国語（99.88% から 99.87%）
+では効果がありませんでした。test split では、<code>QW</code> で学習し直したタイ語の
+モデルは Word F1 が 88.40% から 89.05% に上がりましたが、英語のモデルは
+98.59% から 98.60% にとどまり、分割の命令数が 14% 増え、ファイルの大きさが
+2 倍になるため、英語は <code>QW</code> を使いません。<a href="thai.html#文字-4-gram">タイ語</a>を
 参照してください。</p>
 
                     </main>

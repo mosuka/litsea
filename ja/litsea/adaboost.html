@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-38fbd5e4.js";
+            window.path_to_searchindex_js = "../searchindex-ae908798.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-9a9a90d7.js"></script>
@@ -263,8 +263,9 @@ learner.load_model_from_path(Path::new("./models/japanese.model"))?;
 <p>モデルの重みをファイルに保存します。モデルが空の場合はエラーを返します。
 ファイルがバージョン行 <code>litsea-segmentation v&lt;N&gt;</code> で始まるのは、重みがゼロでない
 特徴量のどれかが形式バージョン 2 以上を必要とするとき（<code>TW*</code> の文字 trigram、
-issue #336）だけです。それ以外の出力はバージョン 1 の形式で、以前とバイト単位で
-同じです。<a href="../advanced/model-file-format.html#形式の仕様">モデルファイル形式</a>を
+issue #336 は 2、<code>QW*</code> の文字 4-gram、issue #343 は 3）だけで、そのときは
+特徴量が必要とする最も高いバージョンを書きます。それ以外の出力はバージョン 1
+の形式で、以前とバイト単位で同じです。<a href="../advanced/model-file-format.html#形式の仕様">モデルファイル形式</a>を
 参照してください。</p>
 <h3 id="save_model_to_writer"><a class="header" href="#save_model_to_writer"><code>save_model_to_writer</code></a></h3>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]

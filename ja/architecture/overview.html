@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-38fbd5e4.js";
+            window.path_to_searchindex_js = "../searchindex-ae908798.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-9a9a90d7.js"></script>
@@ -215,8 +215,8 @@
 <ul>
 <li><strong>辞書は不要</strong> – MeCab や Lindera とは異なり、Litsea は文字パターンから学習した統計モデルだけで分割する。その上に、任意のユーザー辞書で特定の語を 1 トークンに強制できる（<code>segment --user-words</code>、issue #263）</li>
 <li><strong>コンパクトなモデル</strong> – 単語分割モデル <code>japanese</code>/<code>chinese</code>/<code>korean</code>/<code>english</code>/<code>thai.model</code> は約 86 KB〜2.5 MB（精度は<a href="../pre-trained-models.html">事前学習済みモデル</a>を参照）。二段構成の品詞モデルは約 3.1-12 MB – いずれもアプリケーションに直接埋め込める程度に小さく、重要な特徴量の重みのみを含む</li>
-<li><strong>言語非依存のフレームワーク</strong> – コアアルゴリズムはすべての言語で共通であり、異なるのは文字種パターンと特徴テンプレートの集合のみ（どの言語も 38 個のベーステンプレートを使い、日本語と中国語は <code>WC1</code>〜<code>WC4</code> を、日本語・英語・タイ語は <code>TW1</code>〜<code>TW4</code> の文字 trigram を加える）</li>
-<li><strong>簡単な拡張性</strong> – 新しい言語の追加では、文字種パターンを持つ <code>Language</code> のバリアントを追加し、<code>WC</code> と <code>TW</code> のテンプレートを使うかを決め、バインディングの言語一覧に加え、モデルを学習する（<a href="../language-support/adding-a-new-language.html">新しい言語の追加</a>を参照）</li>
+<li><strong>言語非依存のフレームワーク</strong> – コアアルゴリズムはすべての言語で共通であり、異なるのは文字種パターンと特徴テンプレートの集合のみ（どの言語も 38 個のベーステンプレートを使い、日本語と中国語は <code>WC1</code>〜<code>WC4</code> を、日本語・英語・タイ語は <code>TW1</code>〜<code>TW4</code> の文字 trigram を、タイ語は <code>QW1</code>〜<code>QW3</code> の文字 4-gram を加える）</li>
+<li><strong>簡単な拡張性</strong> – 新しい言語の追加では、文字種パターンを持つ <code>Language</code> のバリアントを追加し、<code>WC</code>・<code>TW</code>・<code>QW</code> のテンプレートを使うかを決め、バインディングの言語一覧に加え、モデルを学習する（<a href="../language-support/adding-a-new-language.html">新しい言語の追加</a>を参照）</li>
 </ul>
 
                     </main>

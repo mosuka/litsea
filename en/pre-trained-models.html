@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-bd0e41ba.js";
+            window.path_to_searchindex_js = "searchindex-a0a5dbfb.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-8bcf32f7.js"></script>
@@ -188,7 +188,7 @@
 https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese_pos.model
 ...
 </code></pre>
-<p>Those URLs are stable per release, and small enough to fetch only what you need (86 KB to 12 MB each, rather than 31 MB for all ten). Two consequences:</p>
+<p>Those URLs are stable per release, and small enough to fetch only what you need (86 KB to 12 MB each, rather than 38 MB for all ten). Two consequences:</p>
 <ul>
 <li>The CLI takes one directly (it is always built with the <code>remote_model</code> feature), and so does the library with <code>remote_model</code> enabled: <code>litsea segment -l japanese https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese.model</code>.</li>
 <li>The <a href="bindings/wasm.html">WebAssembly binding</a>, which has no <code>fromUri</code>, can <code>fetch</code> one in the page and pass the bytes to <code>Segmenter.fromBytes</code>.</li>
@@ -335,11 +335,11 @@ epochs, every pruning level from 80,000 up stayed within one standard error
 <tr><td>Language</td><td>Thai</td></tr>
 <tr><td>Training Corpus</td><td>UD Thai-TUD (space-preserving TSV corpus)</td></tr>
 <tr><td>Epochs</td><td>10</td></tr>
-<tr><td>Feature Templates</td><td>with the tag features and the <code>TW</code> character trigrams (issue #336), no WC features</td></tr>
-<tr><td>Pruned To</td><td>top 20,000 features by |weight|</td></tr>
-<tr><td>Word F1 (held-out)</td><td>88.40%</td></tr>
-<tr><td>Boundary F1 (held-out)</td><td>95.52%</td></tr>
-<tr><td>File Size</td><td>~636 KB</td></tr>
+<tr><td>Feature Templates</td><td>with the tag features, the <code>TW</code> character trigrams (issue #336) and the <code>QW</code> character 4-grams (issue #343), no WC features</td></tr>
+<tr><td>Pruned To</td><td>top 35,000 features by |weight|</td></tr>
+<tr><td>Word F1 (held-out)</td><td>89.05%</td></tr>
+<tr><td>Boundary F1 (held-out)</td><td>95.82%</td></tr>
+<tr><td>File Size</td><td>~1.2 MB</td></tr>
 </tbody>
 </table>
 </div>
@@ -349,8 +349,9 @@ TUD train split), so the model is trained and evaluated on the
 space-preserving corpus like Korean and English (issue #332). It keeps
 the tag-dependent templates: tag-free, it lost 0.86 points on the dev
 split (measured before <code>TW</code>, issue #332). The <code>TW</code> character trigrams
-raised its held-out Word F1 from 83.54% to 88.40% (issue #336); it is
-still the lowest of the five languages. See
+raised its held-out Word F1 from 83.54% to 88.40% (issue #336), and the
+<code>QW</code> character 4-grams to 89.05% (issue #343); it is still the lowest of
+the five languages. See
 <a href="language-support/thai.html">Thai</a> for the character
 types, the dev-split choices, the UD Thai-PUD figures and a comparison
 with <code>Intl.Segmenter</code>.</p>
@@ -415,7 +416,7 @@ bash scripts/corpus_udtreebank.sh -s "$tud" thai_corpus.tsv
 bash scripts/corpus_udtreebank.sh -p -s "$tud" thai_corpus_pos.tsv
 </code></pre>
 <p>With <code>thai_corpus.tsv</code>, the procedure above (<code>--format tsv</code>, no
-<code>--tag-free</code>) at 10 epochs, pruned to 20,000 features, reproduces
+<code>--tag-free</code>) at 10 epochs, pruned to 35,000 features, reproduces
 <code>thai.model</code> byte for byte; <code>thai_pos.model</code> is <code>litsea extract --pos --format tsv --stage2-features full -l thai</code> on <code>thai_corpus_pos.tsv</code> followed by
 <code>litsea train --pos --num-epochs 20</code>.</p>
 <h2 id="tag-free-pointwise-models"><a class="header" href="#tag-free-pointwise-models">Tag-Free (Pointwise) Models</a></h2>
@@ -622,16 +623,16 @@ what <code>segment --pos</code> actually computes.</p>
 <tr><td>Training Corpus</td><td>UD Thai-TUD (2,902 sentences, space-preserving TSV protocol)</td></tr>
 <tr><td>Epochs</td><td>20</td></tr>
 <tr><td>Stage-2 Feature Set</td><td><code>full</code></td></tr>
-<tr><td>Word F1 (held-out)</td><td>88.46%</td></tr>
-<tr><td>Tagged Word F1 (held-out)</td><td>77.31%</td></tr>
-<tr><td>Throughput</td><td>12.45M chars/s (the model without <code>TW</code>: 12.29M in the same runs; issue #336)</td></tr>
-<tr><td>File Size</td><td>~3.1 MB</td></tr>
+<tr><td>Word F1 (held-out)</td><td>89.09%</td></tr>
+<tr><td>Tagged Word F1 (held-out)</td><td>77.79%</td></tr>
+<tr><td>Throughput</td><td>12.12M chars/s (the model without <code>QW</code>: 13.46M in the same runs; issue #343)</td></tr>
+<tr><td>File Size</td><td>~4.3 MB</td></tr>
 </tbody>
 </table>
 </div>
 <p><code>thai_pos.model</code> is trained on the same space-preserving corpus as
-<code>thai.model</code> (issue #332), and its Word F1 (88.46%) matches
-<code>thai.model</code>’s 88.40% within the standard error. About 87% of the
+<code>thai.model</code> (issue #332), and its Word F1 (89.09%) matches
+<code>thai.model</code>’s 89.05% within the standard error. About 87% of the
 correctly segmented words also get the right tag, so segmentation, not
 tagging, is what holds the tagged score down (see <a href="language-support/thai.html#character-trigrams">Thai</a>).</p>
 <h4 id="usage"><a class="header" href="#usage">Usage</a></h4>

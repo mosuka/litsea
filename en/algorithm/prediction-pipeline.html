@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-bd0e41ba.js";
+            window.path_to_searchindex_js = "../searchindex-a0a5dbfb.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8bcf32f7.js"></script>
@@ -241,6 +241,12 @@ merged <code>TW</code> probe (three char codes -&gt; <code>[TW1..TW4]</code> wei
 scatter-adding the four values to the four decision positions it
 feeds; the block is skipped entirely for models without <code>TW</code>
 features.</li>
+<li>For Thai, each four-character window makes one merged <code>QW</code> probe
+(four char codes -&gt; <code>[QW1..QW3]</code> weights), scatter-adding the three
+values to the three decision positions it feeds. The loop is a
+separate function the static pass calls only for a model with
+<code>QW</code> features: written inline, it made every other model segment
+with about 1% more instructions, though it never ran for them.</li>
 </ul>
 </li>
 <li>
@@ -299,7 +305,9 @@ one <code>char -&gt; [f64; 6]</code> table and <code>BW1..3</code> into one
 (one probe per character, type dimension direct-indexed), and <code>TW1..4</code>
 into one <code>(char, char, char) -&gt; [f64; 4]</code> table, keyed by the three code
 points packed into 21 bits each (the code points and the six sentinels
-stay below 2^21).</li>
+stay below 2^21). <code>QW1..3</code> collapse into one
+<code>(char, char, char, char) -&gt; [f64; 3]</code> table, keyed by the four code
+points packed the same way into 84 bits.</li>
 <li><strong>Dense arrays</strong> for tag/type-only templates: during compilation each of
 the 29 gets a direct-indexed table sized by the exact mixed-radix
 product (3 per tag slot, 7–10 per type slot). The 13 tag-free ones
@@ -386,7 +394,7 @@ that are exactly that character.</p>
 <ul>
 <li>Each character position is visited once: O(n)</li>
 <li>Feature lookup at each position: O(1) (a fixed number of templates, scored through merged-table probes and direct array loads; no per-template keys or strings are built)</li>
-<li>Prediction at each position: O(f) where f is the number of active features (~38-46, or 16 fewer for a tag-free model), but with families merged – the static pass costs ~2 hash probes (<code>UW</code>, <code>BW</code>; 3 with <code>TW</code>) plus a handful of direct vector loads per character, and the sequential pass is 4 direct loads from the folded tables, skipped entirely for a tag-free model (the bundled <code>korean.model</code> and <code>english.model</code>)</li>
+<li>Prediction at each position: O(f) where f is the number of active features (~38-46, or 16 fewer for a tag-free model), but with families merged – the static pass costs ~2 hash probes (<code>UW</code>, <code>BW</code>; 3 with <code>TW</code>, 4 with <code>TW</code> and <code>QW</code>) plus a handful of direct vector loads per character, and the sequential pass is 4 direct loads from the folded tables, skipped entirely for a tag-free model (the bundled <code>korean.model</code> and <code>english.model</code>)</li>
 <li>Total: O(n * f) which is effectively O(n)</li>
 <li>Allocation profile: the packed context stores no slices of the input, only flat <code>u32</code>/<code>u8</code> arrays and per-character byte offsets in a reusable <code>SegmentBuffer</code>, the bias is cached, and no strings are built anywhere in the hot loop (the packed table itself is compiled once per model load, off the hot path)</li>
 </ul>

@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-bd0e41ba.js";
+            window.path_to_searchindex_js = "../searchindex-a0a5dbfb.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8bcf32f7.js"></script>
@@ -263,7 +263,9 @@ learner.load_model_from_path(Path::new("./models/japanese.model"))?;
 <p>Saves model weights to a file. Returns an error if the model is empty.
 The file starts with the version line <code>litsea-segmentation v&lt;N&gt;</code> only
 when a feature with a non-zero weight needs format version 2 or later
-(the <code>TW*</code> character trigrams, issue #336); otherwise the output is
+(2 for the <code>TW*</code> character trigrams, issue #336, and 3 for the <code>QW*</code>
+character 4-grams, issue #343), and then names the highest version its
+features need; otherwise the output is
 the version-1 format, byte for byte as before. See <a href="../advanced/model-file-format.html#format-specification">Model File
 Format</a>.</p>
 <h3 id="save_model_to_writer"><a class="header" href="#save_model_to_writer"><code>save_model_to_writer</code></a></h3>

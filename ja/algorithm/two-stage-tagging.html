@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-38fbd5e4.js";
+            window.path_to_searchindex_js = "../searchindex-ae908798.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-9a9a90d7.js"></script>
@@ -247,7 +247,7 @@ dev split でのスイープにより 20 エポックを選んでいます
 <tr><td>中国語（GSD / GSDSimp）</td><td>90.70% / 90.79%</td><td>81.99% / 82.04%</td><td>8.72M chars/s*</td></tr>
 <tr><td>韓国語</td><td>99.88%</td><td>93.95%</td><td>11.27M chars/s</td></tr>
 <tr><td>英語</td><td>98.59%</td><td>90.82%</td><td>13.89M chars/s‡</td></tr>
-<tr><td>タイ語</td><td>88.46%</td><td>77.31%</td><td>12.45M chars/s‡</td></tr>
+<tr><td>タイ語</td><td>89.09%</td><td>77.79%</td><td>12.12M chars/s§</td></tr>
 </tbody>
 </table>
 </div>
@@ -262,7 +262,12 @@ trigram なしで学習したモデルと bench ごとに交互に流して測�
 その 0.86 倍、0.86 倍、1.01 倍でした。1 組の実行ごとの比は 0.59〜1.32 倍と
 幅があるので、比はおおよその値として読んでください。issue #318 のときより
 開発機の負荷が高かったため、これらの行をほかの行と比べるときは注意して
-ください。</p>
+ください。タイ語の行は issue #343 で測り直しました（§）。</p>
+<p>§ issue #343 で、1 分間の load average が 1.9〜3.2 のときに、<code>QW</code> 文字
+4-gram なしで学習したモデルと bench ごとに交互に流して測った値で、それぞれ
+4 回の実行の中央値です。同じ実行で、<code>QW</code> なしのモデルは 13.46M chars/s で、
+学習し直したモデルのスループットはその 0.90 倍でした。1 組の実行ごとの比は
+0.81〜0.93 倍でした。</p>
 <p>留意すべき 2 つの観察:</p>
 <ul>
 <li><strong>候補タグ制限は実在する品質レバーです。</strong> 既知単語の候補を実際に
@@ -352,8 +357,9 @@ UD Chinese-GSD と Chinese-GSDSimp の dev split で測った数値です。issu
 <code>thai_pos.model</code> のエポック数である 20 エポックでの UD Thai-TUD の dev split
 の数値です（issue #332）。どの列も <code>TW</code> 文字 trigram の導入前に測ったもの
 です。issue #336 では、日本語・英語・タイ語のモデルを stage 1 に <code>TW</code> を
-加えて学習し直しましたが、各モデルの特徴量セットとエポック数はスイープし
-直さずにそのまま使っています。）</p>
+加えて、issue #343 ではタイ語のモデルをさらに <code>QW</code> 文字 4-gram を加えて
+学習し直しましたが、各モデルの特徴量セットとエポック数はスイープし直さずに
+そのまま使っています。）</p>
 <p>日本語では <code>fast</code> だけで held-out の Tagged F1 92.95% に到達したため
 （stage 1 に <code>TW</code> が加わってからは 93.20%、issue #336）、同梱の
 <code>japanese_pos.model</code> はこれを使用しています。

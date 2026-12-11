@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-38fbd5e4.js";
+            window.path_to_searchindex_js = "searchindex-ae908798.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-9a9a90d7.js"></script>
@@ -188,7 +188,7 @@
 https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese_pos.model
 ...
 </code></pre>
-<p>これらの URL はリリースごとに固定で、必要な言語だけを取得できます（10 個すべてで 31MB に対し、1 つあたり 86KB〜12MB）。これにより次の 2 つが可能になります。</p>
+<p>これらの URL はリリースごとに固定で、必要な言語だけを取得できます（10 個すべてで 38MB に対し、1 つあたり 86KB〜12MB）。これにより次の 2 つが可能になります。</p>
 <ul>
 <li>CLI は URL を直接受け取れます（CLI は常に <code>remote_model</code> feature 付きでビルドされます）。ライブラリも <code>remote_model</code> feature を有効にすれば受け取れます: <code>litsea segment -l japanese https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese.model</code></li>
 <li><code>fromUri</code> を持たない <a href="bindings/wasm.html">WebAssembly バインディング</a>でも、ページ側で <code>fetch</code> してバイト列を <code>Segmenter.fromBytes</code> に渡せます</li>
@@ -328,11 +328,11 @@ dev の最良値から 1 標準誤差（約 0.27 ポイント）以内に収ま�
 <tr><td>言語</td><td>タイ語</td></tr>
 <tr><td>学習コーパス</td><td>UD Thai-TUD（空白保持 TSV コーパス）</td></tr>
 <tr><td>エポック数</td><td>10</td></tr>
-<tr><td>特徴量テンプレート</td><td>タグ特徴量と <code>TW</code> 文字 trigram（issue #336）あり、WC 特徴量なし</td></tr>
-<tr><td>剪定後の特徴量数</td><td>|重み| 上位 20,000</td></tr>
-<tr><td>単語 F1（held-out）</td><td>88.40%</td></tr>
-<tr><td>境界 F1（held-out）</td><td>95.52%</td></tr>
-<tr><td>ファイルサイズ</td><td>約 636 KB</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグ特徴量、<code>TW</code> 文字 trigram（issue #336）と <code>QW</code> 文字 4-gram（issue #343）あり、WC 特徴量なし</td></tr>
+<tr><td>剪定後の特徴量数</td><td>|重み| 上位 35,000</td></tr>
+<tr><td>単語 F1（held-out）</td><td>89.05%</td></tr>
+<tr><td>境界 F1（held-out）</td><td>95.82%</td></tr>
+<tr><td>ファイルサイズ</td><td>約 1.2 MB</td></tr>
 </tbody>
 </table>
 </div>
@@ -341,8 +341,8 @@ dev の最良値から 1 標準誤差（約 0.27 ポイント）以内に収ま�
 韓国語・英語と同様に空白保持コーパスで学習・評価しています（issue #332）。
 タグ依存テンプレートは残しています: タグなしにすると dev 分割で 0.86 ポイント
 下がりました（<code>TW</code> 導入前の計測、issue #332）。<code>TW</code> 文字 trigram により
-held-out の単語 F1 は 83.54% から 88.40% に上がりましたが（issue #336）、
-いまも 5 言語の中で最も低い値です。文字タイプ、dev 分割での選択、UD Thai-PUD での数値、
+held-out の単語 F1 は 83.54% から 88.40% に（issue #336）、<code>QW</code> 文字 4-gram に
+より 89.05% に上がりましたが（issue #343）、いまも 5 言語の中で最も低い値です。文字タイプ、dev 分割での選択、UD Thai-PUD での数値、
 <code>Intl.Segmenter</code> との比較は<a href="language-support/thai.html">タイ語</a>を参照してください。</p>
 <h2 id="学習手順"><a class="header" href="#学習手順">学習手順</a></h2>
 <p><code>japanese.model</code>、<code>chinese.model</code>、<code>korean.model</code>、<code>english.model</code>、<code>thai.model</code> は binary-perceptron 畳み込み手順
@@ -404,7 +404,7 @@ bash scripts/corpus_udtreebank.sh -s "$tud" thai_corpus.tsv
 bash scripts/corpus_udtreebank.sh -p -s "$tud" thai_corpus_pos.tsv
 </code></pre>
 <p><code>thai_corpus.tsv</code> に上の手順（<code>--format tsv</code>、<code>--tag-free</code> なし）を 10 エポック・
-20,000 特徴量への剪定で適用すると、<code>thai.model</code> がバイト単位で再現されます。<code>thai_pos.model</code>
+35,000 特徴量への剪定で適用すると、<code>thai.model</code> がバイト単位で再現されます。<code>thai_pos.model</code>
 は、<code>thai_corpus_pos.tsv</code> に対する <code>litsea extract --pos --format tsv --stage2-features full -l thai</code> と、それに続く <code>litsea train --pos --num-epochs 20</code>
 で作ります。</p>
 <h2 id="タグなしpointwiseモデル"><a class="header" href="#タグなしpointwiseモデル">タグなし（pointwise）モデル</a></h2>
@@ -609,15 +609,15 @@ stage 1 は、英語のほぼすべての語境界を示す空白文字を一度
 <tr><td>学習コーパス</td><td>UD Thai-TUD（2,902 文、空白保持 TSV プロトコル）</td></tr>
 <tr><td>エポック数</td><td>20</td></tr>
 <tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
-<tr><td>単語 F1（held-out）</td><td>88.46%</td></tr>
-<tr><td>タグ付き単語 F1（held-out）</td><td>77.31%</td></tr>
-<tr><td>スループット</td><td>12.45M chars/s（同じ実行で <code>TW</code> なしのモデルは 12.29M。issue #336）</td></tr>
-<tr><td>ファイルサイズ</td><td>約 3.1 MB</td></tr>
+<tr><td>単語 F1（held-out）</td><td>89.09%</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>77.79%</td></tr>
+<tr><td>スループット</td><td>12.12M chars/s（同じ実行で <code>QW</code> なしのモデルは 13.46M。issue #343）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 4.3 MB</td></tr>
 </tbody>
 </table>
 </div>
 <p><code>thai_pos.model</code> は <code>thai.model</code> と同じ空白保持コーパスで学習しており
-（issue #332）、単語 F1（88.46%）は <code>thai.model</code> の 88.40% と標準誤差の範囲内で
+（issue #332）、単語 F1（89.09%）は <code>thai.model</code> の 89.05% と標準誤差の範囲内で
 一致します。正しく分割された単語の約 87% は正しいタグも得ているため、タグ付きの
 スコアを押し下げているのはタグ付けではなく分割です（<a href="language-support/thai.html#文字-trigram">タイ語</a>を参照）。</p>
 <h4 id="使用方法"><a class="header" href="#使用方法">使用方法</a></h4>

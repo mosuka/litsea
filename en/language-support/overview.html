@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-bd0e41ba.js";
+            window.path_to_searchindex_js = "../searchindex-a0a5dbfb.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-8bcf32f7.js"></script>
@@ -193,7 +193,7 @@
 <tr><td>Chinese</td><td><code>Language::Chinese</code></td><td><code>chinese</code>, <code>zh</code></td><td>42</td><td>90.46% (Traditional) / 90.33% (Simplified)</td></tr>
 <tr><td>Korean</td><td><code>Language::Korean</code></td><td><code>korean</code>, <code>ko</code></td><td>38</td><td>99.91%</td></tr>
 <tr><td>English</td><td><code>Language::English</code></td><td><code>english</code>, <code>en</code></td><td>42</td><td>98.59%</td></tr>
-<tr><td>Thai</td><td><code>Language::Thai</code></td><td><code>thai</code>, <code>th</code></td><td>42</td><td>88.40%</td></tr>
+<tr><td>Thai</td><td><code>Language::Thai</code></td><td><code>thai</code>, <code>th</code></td><td>45</td><td>89.05%</td></tr>
 </tbody>
 </table>
 </div>
@@ -239,7 +239,8 @@ let err = "french".parse::&lt;Language&gt;();          // Err(...)
 <tr><td>Character types</td><td>8 (M, H, I, K, P, A, N, O)</td><td>9 (F, C, X, R, P, B, A, N, O)</td><td>10 (E, SN, SF, J, G, H, P, A, N, O)</td><td>7 (U, W, Q, P, A, N, O)</td><td>9 (C, L, F, M, W, P, A, N, O)</td></tr>
 <tr><td>WC features</td><td>Yes (4 extra)</td><td>Yes (4 extra)</td><td>No</td><td>No</td><td>No</td></tr>
 <tr><td>TW features</td><td>Yes (4 extra)</td><td>No</td><td>No</td><td>Yes (4 extra)</td><td>Yes (4 extra)</td></tr>
-<tr><td>Feature templates</td><td>46</td><td>42</td><td>38</td><td>42</td><td>42</td></tr>
+<tr><td>QW features</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Yes (3 extra)</td></tr>
+<tr><td>Feature templates</td><td>46</td><td>42</td><td>38</td><td>42</td><td>45</td></tr>
 <tr><td>Matching method</td><td><code>match</code> on char ranges</td><td><code>match</code> on char ranges</td><td><code>match</code> on char ranges + codepoint test</td><td><code>match</code> on char ranges</td><td><code>match</code> on char ranges</td></tr>
 </tbody>
 </table>
@@ -263,6 +264,16 @@ error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai
 (82.76% to 87.52%), and did not help Chinese (90.19% to 90.05%) or Korean
 (99.88% to 99.87%). See <a href="../algorithm/feature-extraction.html#language-specific-features">Feature
 Extraction</a>.</p>
+<h3 id="why-only-thai-has-qw-features"><a class="header" href="#why-only-thai-has-qw-features">Why Only Thai Has QW Features</a></h3>
+<p>The <code>QW</code> character 4-grams (issue #343) were tried the same way, on top
+of each language’s other templates. They raised the best dev Word F1 by
+more than one standard error for Thai (87.54% to 88.44%) and English
+(98.86% to 98.95%), and did not help Japanese (96.82% to 96.71%), Chinese
+(90.25% to 90.09%) or Korean (99.88% to 99.87%). On the test split, the
+Thai model retrained with them rose from 88.40% to 89.05% Word F1, but
+the English one only from 98.59% to 98.60%, for 14% more segmentation
+instructions and twice the file size, so English does not use them. See
+<a href="thai.html#character-4-grams">Thai</a>.</p>
 
                     </main>
 

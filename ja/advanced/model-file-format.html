@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-38fbd5e4.js";
+            window.path_to_searchindex_js = "../searchindex-ae908798.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-9a9a90d7.js"></script>
@@ -190,7 +190,7 @@
 &lt;bias&gt;
 </code></pre>
 <ul>
-<li>省略可能な <strong>1 行目</strong> <code>litsea-segmentation v&lt;N&gt;</code> は、ファイルが必要とするモデル形式のバージョンを宣言する。この行が無いファイルはバージョン 1 になる。<code>save_model</code> がこの行を書くのは、重みがゼロでない特徴量のどれかがバージョン 2 以上を必要とするときだけで、現在それに当たるのは <code>TW*</code> の文字 trigram 特徴量（issue #336）。同梱の <code>japanese.model</code>・<code>english.model</code>・<code>thai.model</code> は <code>litsea-segmentation v2</code> で始まり、<code>chinese.model</code> と <code>korean.model</code> にはバージョン行が無い</li>
+<li>省略可能な <strong>1 行目</strong> <code>litsea-segmentation v&lt;N&gt;</code> は、ファイルが必要とするモデル形式のバージョンを宣言する。この行が無いファイルはバージョン 1 になる。<code>save_model</code> がこの行を書くのは、重みがゼロでない特徴量のどれかがバージョン 2 以上を必要とするときだけで、そのときは特徴量が必要とする最も高いバージョンを書く: <code>TW*</code> の文字 trigram 特徴量（issue #336）は 2、<code>QW*</code> の文字 4-gram 特徴量（issue #343）は 3。同梱の <code>thai.model</code> は <code>litsea-segmentation v3</code> で、<code>japanese.model</code> と <code>english.model</code> は <code>litsea-segmentation v2</code> で始まり、<code>chinese.model</code> と <code>korean.model</code> にはバージョン行が無い</li>
 <li>それ以外の各行（最終行を除く）は、タブ文字で区切られた<strong>特徴量名</strong>と<strong>重み</strong>を含む</li>
 <li><strong>重みがゼロの特徴量</strong>は、ファイルをコンパクトに保つために省略される</li>
 <li><strong>最終行</strong>はバイアス項を単一の数値として含む</li>
@@ -227,9 +227,10 @@ UC4:I	0.2345
 より新しいバージョンを宣言する<strong>バージョン行</strong>。エラーはそのバージョンを示し、
 litsea の更新を求めます</li>
 <li><strong>ファイルが宣言するより新しい形式バージョン</strong>を必要とする特徴量（例: バージョン
-行の無いファイルにある <code>TW*</code> 行）。エラーはその特徴量と行を示します。
-バージョン行を書き忘れた書き手は、古いエンジンが trigram なしで読み込んで
-しまうファイルを作る代わりに、ここで検出されます</li>
+行の無いファイルにある <code>TW*</code> 行や、<code>v2</code> を宣言するファイルにある <code>QW*</code> 行）。
+エラーはその特徴量と行を示します。バージョン行を書き忘れた書き手は、古い
+エンジンがそれらの特徴量なしで読み込んでしまうファイルを作る代わりに、ここで
+検出されます</li>
 </ul>
 <p>Averaged Perceptron モデルのローダーも同様に、クラス数ヘッダーを検証し、非有限な
 重みを拒否します。</p>
@@ -261,9 +262,9 @@ dominance\t0.99
 </code></pre>
 <ul>
 <li>マジック行の <code>&lt;N&gt;</code> は、<code>[stage1]</code> セクションが必要とする形式バージョンです:
-stage 1 に <code>TW*</code> 特徴量があるとき（同梱の <code>japanese_pos.model</code>・
-<code>english_pos.model</code>・<code>thai_pos.model</code> がそうです）は <code>v2</code>、それ以外は <code>v1</code>
-です。これは <code>[stage1]</code> セクションのバージョン行と等しく、バージョン行は
+stage 1 に <code>QW*</code> 特徴量があるとき（同梱の <code>thai_pos.model</code> がそうです）は
+<code>v3</code>、<code>QW*</code> 特徴量が無く <code>TW*</code> 特徴量があるとき（<code>japanese_pos.model</code>・
+<code>english_pos.model</code> がそうです）は <code>v2</code>、それ以外は <code>v1</code> です。これは <code>[stage1]</code> セクションのバージョン行と等しく、バージョン行は
 1 より大きいバージョンのときだけ書かれます。</li>
 <li><code>[stage1]</code> と <code>[stage2]</code> セクションには、上で説明した既存の形式がそのまま
 埋め込まれ、既存のローダーで解析されます。</li>
@@ -312,12 +313,12 @@ Averaged Perceptron ファイル、それ以外（<code>litsea-segmentation</cod
 <tr><td>chinese.model</td><td>約 2.3 MB</td><td>UD Chinese-GSD + Chinese-GSDSimp</td></tr>
 <tr><td>korean.model</td><td>約 86 KB</td><td>UD Korean-GSD</td></tr>
 <tr><td>english.model</td><td>約 266 KB</td><td>UD English-EWT</td></tr>
-<tr><td>thai.model</td><td>約 636 KB</td><td>UD Thai-TUD</td></tr>
+<tr><td>thai.model</td><td>約 1.2 MB</td><td>UD Thai-TUD</td></tr>
 <tr><td>japanese_pos.model</td><td>約 8.2 MB</td><td>UD Japanese-GSD（二段構成）</td></tr>
 <tr><td>chinese_pos.model</td><td>約 12 MB</td><td>UD Chinese-GSD + Chinese-GSDSimp（二段構成）</td></tr>
 <tr><td>korean_pos.model</td><td>約 4.1 MB</td><td>UD Korean-GSD（二段構成）</td></tr>
 <tr><td>english_pos.model</td><td>約 3.4 MB</td><td>UD English-EWT（二段構成）</td></tr>
-<tr><td>thai_pos.model</td><td>約 3.1 MB</td><td>UD Thai-TUD（二段構成）</td></tr>
+<tr><td>thai_pos.model</td><td>約 4.3 MB</td><td>UD Thai-TUD（二段構成）</td></tr>
 </tbody>
 </table>
 </div>
@@ -327,7 +328,7 @@ Averaged Perceptron ファイル、それ以外（<code>litsea-segmentation</cod
 <li>モデルファイルは <strong>UTF-8</strong> のテキストです。特徴量名はそのまま保存され（タブと改行以外の任意の文字）、有効な UTF-8 でないファイルは読み込みに失敗します</li>
 <li>形式は、通常の学習ワークフローにおいては<strong>決定的</strong>です: <code>save_model</code> は学習器の特徴量順で特徴量を書き出します。特徴量ファイルから初期化された学習器やディスクから読み込まれた学習器では、この順序は（<code>BTreeMap</code> により）ソートされています。一方、<code>add_instance()</code> のみで構築された学習器は挿入順で書き出します</li>
 <li>モデルは<strong>前方互換性</strong>があります。入力に含まれるがモデルにない新しい特徴量は、予測時に単純に無視されます</li>
-<li><code>TW*</code> 特徴量を持つモデル（形式バージョン 2、issue #336）は、0.16.0 より新しい litsea を必要とします。litsea 0.16.0 以前は、trigram なしで読み込むのではなく拒否します: 単語分割モデルは <code>Invalid bias at line 1</code>（バージョン行が数値でないため）、二段構成モデルは <code>unsupported two-stage model version: 'litsea-two-stage v2'</code> で失敗します。同梱の <code>chinese.model</code> や <code>korean.model</code> のように <code>TW*</code> 特徴量を持たないモデルはバージョン 1 のままで、どちらでも読み込めます</li>
+<li><code>TW*</code> 特徴量（形式バージョン 2、issue #336）や <code>QW*</code> 特徴量（形式バージョン 3、issue #343）を持つモデルは、0.16.0 より新しい litsea を必要とします。litsea 0.16.0 以前は、それらの特徴量なしで読み込むのではなく拒否します: 単語分割モデルは <code>Invalid bias at line 1</code>（バージョン行が数値でないため）、二段構成モデルは <code>unsupported two-stage model version: 'litsea-two-stage v2'</code>（または <code>v3</code>）で失敗します。同梱の <code>chinese.model</code> や <code>korean.model</code> のようにどちらも持たないモデルはバージョン 1 のままで、どちらでも読み込めます</li>
 </ul>
 
                     </main>
