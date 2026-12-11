@@ -8,7 +8,7 @@ Litseaの多言語フレームワークは、容易に拡張できるよう設�
 2. `Display` および `FromStr` のmatchアームを実装
 3. 文字タイプ判定関数を作成
 4. 分類関数を登録
-5. WC・TW特徴量の有無を決定
+5. WC・TW・QW特徴量の有無を決定
 6. コーパスプロトコルを選択（スペース区切りまたは空白保持 TSV）
 7. 同梱分割モデルを学習（binary-perceptron 畳み込み手順）
 8. 任意で二段構成 POS モデルを学習
@@ -127,23 +127,23 @@ fn bmp_type_table(language: Language) -> &'static [u8; BMP_LEN] {
 }
 ```
 
-## 手順5: WC・TW特徴量の有無を決定
+## 手順5: WC・TW・QW特徴量の有無を決定
 
-特徴テンプレートは `packed_model.rs`（`TEMPLATES`）に一度だけ定義されています: すべての言語が使う 38 個の基本テンプレートと、省略可能な 2 つのグループ、`WC1`--`WC4`（文字/種別混合テンプレート）と `TW1`--`TW4`（文字 trigram テンプレート、issue #336）です。`templates_for()` が、言語がどの省略可能なグループを使用するかを決定します。
+特徴テンプレートは `packed_model.rs`（`TEMPLATES`）に一度だけ定義されています: すべての言語が使う 38 個の基本テンプレートと、省略可能な 3 つのグループ、`WC1`--`WC4`（文字/種別混合テンプレート）、`TW1`--`TW4`（文字 trigram テンプレート、issue #336）、`QW1`--`QW3`（文字 4-gram テンプレート、issue #343）です。`templates_for()` が、言語がどの省略可能なグループを使用するかを決定します。
 
 ```rust
 pub(crate) const fn templates_for(language: Language) -> TemplateSet {
     match language {
-        Language::Japanese => TemplateSet { wc: true, tw: true },
-        Language::Chinese => TemplateSet { wc: true, tw: false },
-        Language::Korean => TemplateSet { wc: false, tw: false },
-        Language::English => TemplateSet { wc: false, tw: true },
-        Language::Thai => TemplateSet { wc: false, tw: true },    // ← new
+        Language::Japanese => TemplateSet { wc: true, tw: true, qw: false },
+        Language::Chinese => TemplateSet { wc: true, tw: false, qw: false },
+        Language::Korean => TemplateSet { wc: false, tw: false, qw: false },
+        Language::English => TemplateSet { wc: false, tw: true, qw: false },
+        Language::Thai => TemplateSet { wc: false, tw: true, qw: true },    // ← new
     }
 }
 ```
 
-この match 式は意図的に**ワイルドカードアームを持たない網羅的（exhaustive）な match**にしてあり、どのアームもすべてのフィールドを書きます -- アームを持たないバリアントや、どれかのアームにフィールドのないテンプレートグループを追加するとコンパイルエラーになり、暗黙のデフォルトにはなりません。これは意図的な設計です: 以前のバージョンのこの match にはワイルドカードのフォールバックがあり、新しい言語は誰も意図的に決めないまま 38 テンプレート（WCなし）構成になってしまっていました。どちらの判断も明示的に行い、推測ではなく計測で裏付けてください: held-out の dev split で、各グループのありとなしのモデルを同じエポック数と剪定の範囲で学習し、単語 F1 を比較します（英語での WC の比較は[英語](english.md#wc特徴量なし)に記載されており、WC は「役に立たない」どころか実測で「悪化させる」ことが確認されました -- WCなし 98.68% に対し WCあり 98.65%。タイ語の比較では標準誤差を超える差はありませんでした -- WCなし 82.76% に対し WCあり 82.61%。[タイ語](thai.md#wc特徴量なし)を参照）。issue #336 は、dev の最良の単語 F1 を 1 標準誤差より大きく上げた言語でだけ `TW` を採用しました: タイ語は 4.76 ポイント、日本語と英語は 0.26 と 0.18 ポイント上がり、中国語と韓国語は上がりませんでした（[言語サポート概要](overview.md#日本語英語タイ語にtw特徴量がある理由)を参照）。出発点となるヒューリスティックとして: 対象言語の文字タイプに十分な多様性があり WC 特徴量が有益になりそうであれば含める、韓国語や英語の「SN」/「A」や空白が支配的なような低エントロピーなタイプ体系であれば除外する。`TW` が最も効くのは、タイ語のように語が長く、少ない種類の文字から組み立てられる言語です -- ただし、どちらを選ぶ場合も同梱モデルにコミットする前に数値で検証してください。`TW` 特徴量を持つモデルには 0.16.0 より新しい litsea が必要です（[モデルファイル形式](../advanced/model-file-format.md#互換性)を参照）。
+この match 式は意図的に**ワイルドカードアームを持たない網羅的（exhaustive）な match**にしてあり、どのアームもすべてのフィールドを書きます -- アームを持たないバリアントや、どれかのアームにフィールドのないテンプレートグループを追加するとコンパイルエラーになり、暗黙のデフォルトにはなりません。これは意図的な設計です: 以前のバージョンのこの match にはワイルドカードのフォールバックがあり、新しい言語は誰も意図的に決めないまま 38 テンプレート（WCなし）構成になってしまっていました。どの判断も明示的に行い、推測ではなく計測で裏付けてください: held-out の dev split で、各グループのありとなしのモデルを同じエポック数と剪定の範囲で学習し、単語 F1 を比較します（英語での WC の比較は[英語](english.md#wc特徴量なし)に記載されており、WC は「役に立たない」どころか実測で「悪化させる」ことが確認されました -- WCなし 98.68% に対し WCあり 98.65%。タイ語の比較では標準誤差を超える差はありませんでした -- WCなし 82.76% に対し WCあり 82.61%。[タイ語](thai.md#wc特徴量なし)を参照）。issue #336 は、dev の最良の単語 F1 を 1 標準誤差より大きく上げた言語でだけ `TW` を採用しました: タイ語は 4.76 ポイント、日本語と英語は 0.26 と 0.18 ポイント上がり、中国語と韓国語は上がりませんでした（[言語サポート概要](overview.md#日本語英語タイ語にtw特徴量がある理由)を参照）。issue #343 は `QW` をタイ語だけで採用しました: 同じ規則を満たしたのはタイ語と英語（0.90 ポイントと 0.09 ポイント）でしたが、`QW` で学習し直した英語のモデルは test split で 0.01 ポイントしか上がらず、分割の命令数が 14% 増えるため、英語では採用しませんでした（[言語サポート概要](overview.md#タイ語だけにqw特徴量がある理由)を参照）。出発点となるヒューリスティックとして: 対象言語の文字タイプに十分な多様性があり WC 特徴量が有益になりそうであれば含める、韓国語や英語の「SN」/「A」や空白が支配的なような低エントロピーなタイプ体系であれば除外する。`TW` と `QW` が最も効くのは、タイ語のように語が長く、少ない種類の文字から組み立てられる言語です -- ただし、どちらを選ぶ場合も同梱モデルにコミットする前に数値で検証してください。`TW` や `QW` の特徴量を持つモデルには 0.16.0 より新しい litsea が必要です（[モデルファイル形式](../advanced/model-file-format.md#互換性)を参照）。
 
 ## 手順6: コーパスプロトコルを選択
 
@@ -186,7 +186,7 @@ scripts/collapse_binary_perceptron.py perceptron.model collapsed.model
 scripts/prune_adaboost_model.py collapsed.model models/english.model 10000
 ```
 
-エポック数や tag-free/WC/TW の判断を推測で決めないでください -- held-out の**dev** split（最後に一度だけ触れるべき test split には触れない）でいくつかのエポック数のスイープを行い、それぞれの最良エポック数で tag-free とタグありの比較、および（手順5に従って）WC ありとなし、TW ありとなしの比較を行ってください。例えば `TW` 導入前の英語のスイープでは、品質は20エポックでピークに達し、それ以降はわずかに悪化することがわかりました。`TW` を加えた後（issue #336）は、選ばれた設定が 100 エポック・10,000 特徴量への剪定に移りました -- 一発だけの低エポック実行ではモデルの実際の品質を過小評価してしまい、一発だけの高エポック実行では、すでに通り過ぎた収束点ではなく過学習が天井であるかのように見えてしまいます。
+エポック数や tag-free/WC/TW/QW の判断を推測で決めないでください -- held-out の**dev** split（最後に一度だけ触れるべき test split には触れない）でいくつかのエポック数のスイープを行い、それぞれの最良エポック数で tag-free とタグありの比較、および（手順5に従って）WC ありとなし、TW ありとなし、QW ありとなしの比較を行ってください。例えば `TW` 導入前の英語のスイープでは、品質は20エポックでピークに達し、それ以降はわずかに悪化することがわかりました。`TW` を加えた後（issue #336）は、選ばれた設定が 100 エポック・10,000 特徴量への剪定に移りました -- 一発だけの低エポック実行ではモデルの実際の品質を過小評価してしまい、一発だけの高エポック実行では、すでに通り過ぎた収束点ではなく過学習が天井であるかのように見えてしまいます。
 
 ## 手順8: 任意で二段構成 POS モデルを学習
 
@@ -230,7 +230,7 @@ litsea evaluate -l english --pos --format tsv models/english_pos.model resources
 **コードテスト:**
 
 - `litsea/src/language.rs`: `ALL_LANGUAGES`（配列サイズを増やす）、`test_language_from_str`、`test_parse_language_error_message`（新しい完全なエラー文字列）、`test_language_display`、および全ての種別コードと共通クラス・「O」のケースをいくつかカバーする新しい `test_<language>_char_types`
-- `litsea/src/packed_model.rs`: `test_templates_for_language_gating`（新しい言語が使うテンプレートの期待値を追加する: 38 個の基本テンプレートに、その言語の `WC`・`TW` のグループを加えたもの）、およびテストモジュールの `ALL_LANGUAGES`（配列サイズを増やす。`test_pack_parse_roundtrip_unique_and_injective`・`test_dense_index_consistent_with_key_decode`・テンプレートのゲーティングのテストがこれをループする）
+- `litsea/src/packed_model.rs`: `test_templates_for_language_gating`（新しい言語が使うテンプレートの期待値を追加する: 38 個の基本テンプレートに、その言語の `WC`・`TW`・`QW` のグループを加えたもの）、およびテストモジュールの `ALL_LANGUAGES`（配列サイズを増やす。`test_pack_parse_roundtrip_unique_and_injective`・`test_dense_index_consistent_with_key_decode`・テンプレートのゲーティングのテストがこれをループする）
 - `litsea/src/segmenter.rs`: 新しい `test_char_type_<language>`（既存の言語ごとのテストを踏襲）
 - `litsea/src/word_features.rs`: ラウンドトリップのサンプルリストにケースを追加（低コストで、型コードのエンコーディングのバグを早期に検出できる）
 - `litsea-cli/src/main.rs`: `--language` のヘルプ文字列3箇所

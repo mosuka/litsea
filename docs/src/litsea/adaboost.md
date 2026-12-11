@@ -102,7 +102,9 @@ pub fn save_model(&self, filename: &Path) -> litsea::Result<()>
 Saves model weights to a file. Returns an error if the model is empty.
 The file starts with the version line `litsea-segmentation v<N>` only
 when a feature with a non-zero weight needs format version 2 or later
-(the `TW*` character trigrams, issue #336); otherwise the output is
+(2 for the `TW*` character trigrams, issue #336, and 3 for the `QW*`
+character 4-grams, issue #343), and then names the highest version its
+features need; otherwise the output is
 the version-1 format, byte for byte as before. See [Model File
 Format](../advanced/model-file-format.md#format-specification).
 
