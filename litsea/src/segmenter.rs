@@ -2271,6 +2271,88 @@ mod tests {
     }
 
     #[test]
+    fn test_bundled_models_declare_the_version_their_features_need() {
+        // #347: every bundled model declares exactly the format version its
+        // non-zero features need, in the lines the writers would write for
+        // it. Declaring less fails at load. Declaring more, or a `v1` line
+        // (which the writers never write), loads, but then engines that read
+        // only older versions refuse a model they could read: litsea 0.16.0
+        // refuses any version line. Every `*.model` in `models/` is checked,
+        // so a new language's models need no case here.
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../models");
+        let mut names: Vec<String> = std::fs::read_dir(&dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .filter(|name| name.ends_with(".model"))
+            .collect();
+        names.sort();
+        assert!(
+            names.iter().any(|n| n.ends_with("_pos.model"))
+                && names.iter().any(|n| !n.ends_with("_pos.model")),
+            "expected segmentation and POS models in {}: {names:?}",
+            dir.display()
+        );
+
+        // The version line that a segmentation model, or the `[stage1]`
+        // section of a two-stage model, starts with: none below version 2.
+        let expected_line =
+            |version: u32| (version > 1).then(|| format!("litsea-segmentation v{version}"));
+        // The version line a model or section starts with, if any.
+        let declared_line = |first: Option<&str>| {
+            first.filter(|line| line.starts_with("litsea-segmentation")).map(str::to_string)
+        };
+
+        // Every mismatch is collected, so one run names every wrong model.
+        let mut wrong = Vec::new();
+        for name in &names {
+            let path = dir.join(name);
+            let text = std::fs::read_to_string(&path).unwrap();
+            let lines: Vec<&str> = text.lines().collect();
+            if name.ends_with("_pos.model") {
+                let mut learner = TwoStageLearner::new();
+                if let Err(e) = learner.load_model_from_path(&path) {
+                    wrong.push(format!("{name}: does not load: {e}"));
+                    continue;
+                }
+                let needed = learner.stage1().required_format_version();
+                let magic = format!("litsea-two-stage v{needed}");
+                if lines.first() != Some(&magic.as_str()) {
+                    wrong.push(format!(
+                        "{name}: magic line {:?}, expected {magic:?}",
+                        lines.first()
+                    ));
+                }
+                let stage1_first = lines
+                    .iter()
+                    .position(|line| *line == "[stage1]")
+                    .and_then(|i| lines.get(i + 1).copied());
+                let declared = declared_line(stage1_first);
+                if declared != expected_line(needed) {
+                    wrong.push(format!(
+                        "{name}: [stage1] version line {declared:?}, expected {:?}",
+                        expected_line(needed)
+                    ));
+                }
+            } else {
+                let mut learner = AdaBoost::new(0.01, 100);
+                if let Err(e) = learner.load_model_from_path(&path) {
+                    wrong.push(format!("{name}: does not load: {e}"));
+                    continue;
+                }
+                let needed = learner.required_format_version();
+                let declared = declared_line(lines.first().copied());
+                if declared != expected_line(needed) {
+                    wrong.push(format!(
+                        "{name}: version line {declared:?}, expected {:?}",
+                        expected_line(needed)
+                    ));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    #[test]
     fn test_segment_differential_bocchan_corpus() {
         // Broad-coverage differential run over real text: the first 100
         // non-empty lines of bocchan.txt against japanese.model.
