@@ -1,6 +1,6 @@
 //! WebAssembly binding for Litsea.
 //!
-//! Built with [wasm-bindgen](https://rustwasm.github.io/wasm-bindgen/).
+//! Built with [wasm-bindgen](https://wasm-bindgen.github.io/wasm-bindgen/).
 //! Everything FFI-independent lives in `litsea-binding-core`, so this crate
 //! only maps that surface onto JavaScript values and errors.
 //!

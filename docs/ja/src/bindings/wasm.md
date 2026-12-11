@@ -1,6 +1,6 @@
 # WebAssembly
 
-`litsea-wasm` は [wasm-bindgen](https://rustwasm.github.io/wasm-bindgen/) を用いて、ブラウザ・Deno・各種バンドラで Litsea を動かすバインディングです。npm では `litsea-wasm` として配布します。
+`litsea-wasm` は [wasm-bindgen](https://wasm-bindgen.github.io/wasm-bindgen/) を用いて、ブラウザ・Deno・各種バンドラで Litsea を動かすバインディングです。npm では `litsea-wasm` として配布します。
 
 Node.js ではネイティブバインディングの [`litsea`](nodejs.md) を使ってください。速度が上で、モデルの学習にも対応しています。
 
