@@ -28,13 +28,15 @@
 //! ```
 //!
 //! - The magic line's `<N>` is the model format version the `[stage1]`
-//!   section needs (issue #336): 2 when stage 1 has `TW*` (character
+//!   section needs (issue #336): 3 when stage 1 has `QW*` (character
+//!   4-gram, issue #343) features, else 2 when it has `TW*` (character
 //!   trigram) features, else 1. It equals the version line the section
 //!   carries, which [`AdaBoost`] writes only for versions above 1. Readers
 //!   accept versions up to the newest this litsea knows and reject a
 //!   `[stage1]` section that needs a newer version than the magic line
 //!   declares. litsea 0.16.0 and earlier read only `v1`, so they refuse a
-//!   `v2` file as an unsupported version instead of dropping its trigrams.
+//!   `v2` or `v3` file as an unsupported version instead of dropping its
+//!   n-grams; engines that read up to `v2` refuse a `v3` file the same way.
 //! - The `[stage1]` and `[stage2]` sections embed the existing model
 //!   formats verbatim and are parsed by the existing loaders.
 //! - Lexicon lines map a word surface to the UPOS tags observed for it in
@@ -84,8 +86,9 @@ const MAGIC: &str = "litsea-two-stage v1";
 /// Prefix shared by all (current and future) two-stage magic lines, which
 /// are `litsea-two-stage v<N>`. The version is the one the `[stage1]`
 /// section needs ([`AdaBoost`]'s format version, issue #336): a model whose
-/// stage 1 has `TW*` features is version 2, which older engines refuse as
-/// an unsupported version.
+/// stage 1 has `TW*` features is version 2, and one with `QW*` features
+/// version 3 (issue #343), which older engines refuse as an unsupported
+/// version.
 const MAGIC_PREFIX: &str = "litsea-two-stage ";
 
 /// Parses a magic line's version, `litsea-two-stage v<N>` with `N >= 1`.
@@ -992,6 +995,11 @@ mod tests {
     /// needs model format v2 (#336).
     const STAGE1_TW: &str = "litsea-segmentation v2\nUW1:a\t0.5\nTW1:abc\t0.25\n-0.125";
 
+    /// A stage-1 section with a QW* (character 4-gram) feature, which
+    /// needs model format v3 (#343).
+    const STAGE1_QW: &str =
+        "litsea-segmentation v3\nUW1:a\t0.5\nTW1:abc\t0.25\nQW1:abcd\t0.125\n-0.0625";
+
     #[test]
     fn test_magic_version_follows_stage1() {
         // A stage 1 without TW features is written under the v1 magic, as
@@ -1020,6 +1028,22 @@ mod tests {
         let mut second = Vec::new();
         load(&first).unwrap().save_model_to_writer(&mut second).unwrap();
         assert_eq!(String::from_utf8(second).unwrap(), first);
+
+        // #343: a stage 1 with QW features is written under the v3 magic,
+        // which engines reading up to v2 refuse; the same round trip holds.
+        let text = model_text(None, STAGE1_QW, "run\tVERB:7", STAGE2).replacen(
+            MAGIC,
+            "litsea-two-stage v3",
+            1,
+        );
+        let mut first = Vec::new();
+        load(&text).unwrap().save_model_to_writer(&mut first).unwrap();
+        let first = String::from_utf8(first).unwrap();
+        assert_eq!(first.lines().next(), Some("litsea-two-stage v3"));
+        assert!(first.contains("[stage1]\nlitsea-segmentation v3\n"), "{first}");
+        let mut second = Vec::new();
+        load(&first).unwrap().save_model_to_writer(&mut second).unwrap();
+        assert_eq!(String::from_utf8(second).unwrap(), first);
     }
 
     #[test]
@@ -1043,6 +1067,16 @@ mod tests {
             load(&bare),
             Err(LitseaError::InvalidData(msg)) if msg.contains("[stage1]")
                 && msg.contains("needs segmentation model format v2")
+        ));
+        // #343: a stage 1 that needs v3 under the v2 magic is refused too.
+        let qw = model_text(None, STAGE1_QW, "run\tVERB:7", STAGE2).replacen(
+            MAGIC,
+            "litsea-two-stage v2",
+            1,
+        );
+        assert!(matches!(
+            load(&qw),
+            Err(LitseaError::InvalidData(msg)) if msg.contains("magic line declares v2")
         ));
     }
 

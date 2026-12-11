@@ -13,7 +13,7 @@
 //!    when the model is compiled into a [`PackedModel`].
 //! 3. The two-pass scorer in `segment()`, which reads the compiled tables:
 //!    a static pass scatter-adds every tag-free feature (merged `UW`/`BW`/
-//!    `TW` probes, `WC` probes, `UC`/`BC`/`TC` dense loads) into a
+//!    `TW`/`QW` probes, `WC` probes, `UC`/`BC`/`TC` dense loads) into a
 //!    per-position buffer, and a sequential pass adds the 16 tag-dependent
 //!    dense loads.
 //!
@@ -22,7 +22,8 @@
 //! not bit-for-bit guaranteed against the string-keyed reference; it is
 //! pinned empirically by the exact-equality differential tests (zero
 //! divergence across all bundled models and corpora). The language-gated
-//! groups (`WC1`..`WC4`, then `TW1`..`TW4`) sit after the base templates;
+//! groups (`WC1`..`WC4`, `TW1`..`TW4`, then `QW1`..`QW3`) sit after the
+//! base templates;
 //! a language's [`TemplateSet`] (from [`templates_for`]) filters the table
 //! and keeps its order.
 //!
@@ -92,6 +93,8 @@ pub(crate) enum TemplateGroup {
     Wc,
     /// `TW*`: character trigrams (#336).
     Tw,
+    /// `QW*`: character 4-grams (#343).
+    Qw,
 }
 
 impl TemplateGroup {
@@ -105,6 +108,7 @@ impl TemplateGroup {
         match self {
             TemplateGroup::Base | TemplateGroup::Wc => 1,
             TemplateGroup::Tw => 2,
+            TemplateGroup::Qw => 3,
         }
     }
 }
@@ -146,12 +150,12 @@ const fn g(group: TemplateGroup, id: u8, prefix: &'static str, slots: &'static [
 }
 
 use Slot::{Chr, Tag, Typ};
-use TemplateGroup::{Tw, Wc};
+use TemplateGroup::{Qw, Tw, Wc};
 
 /// The full feature template in historical emission order. Slot deltas map
 /// the classic template variables to context positions: `w1..w6` = `Chr(0..5)`,
 /// `c1..c6` = `Typ(0..5)`, `p1..p3` = `Tag(0..2)`.
-pub(crate) const TEMPLATES: [Template; 46] = [
+pub(crate) const TEMPLATES: [Template; 49] = [
     t(0, "UP1", &[Tag(0)]),
     t(1, "UP2", &[Tag(1)]),
     t(2, "UP3", &[Tag(2)]),
@@ -202,6 +206,12 @@ pub(crate) const TEMPLATES: [Template; 46] = [
     g(Tw, 43, "TW2", &[Chr(1), Chr(2), Chr(3)]),
     g(Tw, 44, "TW3", &[Chr(2), Chr(3), Chr(4)]),
     g(Tw, 45, "TW4", &[Chr(3), Chr(4), Chr(5)]),
+    // Character 4-grams (#343): QW(k+1) reads the characters at i-3+k
+    // through i+k. These are the only three 4-gram windows of the
+    // six-character context, and all of them span the boundary before i.
+    g(Qw, 46, "QW1", &[Chr(0), Chr(1), Chr(2), Chr(3)]),
+    g(Qw, 47, "QW2", &[Chr(1), Chr(2), Chr(3), Chr(4)]),
+    g(Qw, 48, "QW3", &[Chr(2), Chr(3), Chr(4), Chr(5)]),
 ];
 
 /// The highest model-format version any template needs: the newest
@@ -270,7 +280,7 @@ const _: () = {
 /// shift-accumulated in slot order with [`slot_width`] bits each (24 per
 /// `Chr`, 8 per `Tag`/`Typ`). Every slot value is strictly below its field
 /// width, so the encoding is injective over (template, slot values); the
-/// widest templates (`TW*`, three `Chr` slots) use 72 payload bits, and the
+/// widest templates (`QW*`, four `Chr` slots) use 96 payload bits, and the
 /// `u128` payload leaves room for templates of up to five characters.
 ///
 /// These keys exist only while a model is compiled
@@ -295,6 +305,15 @@ const _: () = assert!(SENTINEL_BASE + SENTINELS.len() as u32 <= 1 << TW_CODE_BIT
 #[inline]
 pub(crate) fn tw_key(a: u32, b: u32, c: u32) -> u64 {
     (u64::from(a) << (2 * TW_CODE_BITS)) | (u64::from(b) << TW_CODE_BITS) | u64::from(c)
+}
+
+/// The [`PackedModel::qw`] key of the character 4-gram `(a, b, c, d)`: the
+/// [`tw_key`] of the leading triple followed by the fourth code, four 21-bit
+/// codes in a `u128` (84 bits do not fit a `u64`). The table builder and the
+/// scorer both call this, so they agree by construction.
+#[inline]
+pub(crate) fn qw_key(a: u32, b: u32, c: u32, d: u32) -> u128 {
+    (u128::from(tw_key(a, b, c)) << TW_CODE_BITS) | u128::from(d)
 }
 
 impl Template {
@@ -336,8 +355,8 @@ impl Template {
     /// Returns true when every slot is a `Tag`/`Typ` slot, i.e. the
     /// template's key space is the small mixed-radix product of the tag and
     /// type domains and its weights can live in a direct-indexed dense
-    /// table ([`PackedModel::dense`]). 29 of the 46 templates qualify (all
-    /// but `UW*`, `BW*`, `WC*`, `TW*`, whose weights live in the
+    /// table ([`PackedModel::dense`]). 29 of the 49 templates qualify (all
+    /// but `UW*`, `BW*`, `WC*`, `TW*`, `QW*`, whose weights live in the
     /// merged-vector hash tables).
     pub(crate) fn is_dense(&self) -> bool {
         self.slots.iter().all(|slot| !matches!(slot, Slot::Chr(_)))
@@ -485,6 +504,9 @@ pub(crate) const WC_IDS: std::ops::Range<usize> = 38..42;
 /// `TW*`: sparse (char-trigram keyed), tag-free — scored in the static
 /// pass; emitted only for languages whose [`TemplateSet`] has `tw`.
 pub(crate) const TW_IDS: std::ops::Range<usize> = 42..46;
+/// `QW*`: sparse (char-4-gram keyed), tag-free — scored in the static
+/// pass; emitted only for languages whose [`TemplateSet`] has `qw`.
+pub(crate) const QW_IDS: std::ops::Range<usize> = 46..49;
 
 /// Returns true when `feature` (a rendered attribute string such as
 /// `"UP1:U"`, or a model-file line starting with one) belongs to one of the
@@ -525,13 +547,19 @@ pub(crate) struct TemplateSet {
     pub(crate) wc: bool,
     /// Whether the `TW*` templates are used.
     pub(crate) tw: bool,
+    /// Whether the `QW*` templates are used.
+    pub(crate) qw: bool,
 }
 
 impl TemplateSet {
     /// Every template group, for tests that exercise all templates whatever
     /// the languages use.
     #[cfg(test)]
-    pub(crate) const ALL: TemplateSet = TemplateSet { wc: true, tw: true };
+    pub(crate) const ALL: TemplateSet = TemplateSet {
+        wc: true,
+        tw: true,
+        qw: true,
+    };
 
     /// Returns true when `template`'s group is in this set.
     pub(crate) fn contains(self, template: &Template) -> bool {
@@ -539,6 +567,7 @@ impl TemplateSet {
             TemplateGroup::Base => true,
             TemplateGroup::Wc => self.wc,
             TemplateGroup::Tw => self.tw,
+            TemplateGroup::Qw => self.qw,
         }
     }
 
@@ -569,23 +598,45 @@ impl TemplateSet {
 /// word knowledge). For Chinese (-0.14) and Korean (-0.01) they did not
 /// help.
 ///
+/// Thai also uses the `QW*` character 4-grams; the other languages do not.
+/// On the same dev splits (issue #343), the 4-grams raised the best Word F1
+/// by more than one standard error for Thai (+0.90 points) and English
+/// (+0.09), but not for Japanese (-0.11), Chinese (-0.16) or Korean
+/// (-0.01). On the test split, the English model retrained with them gained
+/// 0.01 points, for 14% more segmentation instructions and twice the file
+/// size, so English does not use them. Their gain comes with larger models:
+/// at the feature counts of the models trained without them, they did not
+/// help.
+///
 /// The match is deliberately exhaustive (no wildcard arm), and every arm
 /// names every field: adding a language or a group must be a compile error
 /// here, so each decision is made explicitly rather than inherited silently.
 pub(crate) const fn templates_for(language: Language) -> TemplateSet {
     match language {
-        Language::Japanese => TemplateSet { wc: true, tw: true },
+        Language::Japanese => TemplateSet {
+            wc: true,
+            tw: true,
+            qw: false,
+        },
         Language::Chinese => TemplateSet {
             wc: true,
             tw: false,
+            qw: false,
         },
         Language::Korean => TemplateSet {
             wc: false,
             tw: false,
+            qw: false,
         },
-        Language::English | Language::Thai => TemplateSet {
+        Language::English => TemplateSet {
             wc: false,
             tw: true,
+            qw: false,
+        },
+        Language::Thai => TemplateSet {
+            wc: false,
+            tw: true,
+            qw: true,
         },
     }
 }
@@ -599,12 +650,12 @@ pub(crate) const fn templates_for(language: Language) -> TemplateSet {
 ///
 /// Templates with at most two `Chr` slots parse uniquely (tags are single
 /// characters, type-code sets are prefix-free, and sentinel-vs-char choices
-/// are forced by full consumption). A template with three `Chr` slots can
-/// render one string from two contexts, because a sentinel renders as two
-/// characters: `TW2:B1B1` is (sentinel `B1`, `B`, `1`) or (`B`, `1`,
-/// sentinel `B1`). Pushing every parse gives each context the string's
-/// weight, which is what the string-keyed reference does: it cannot tell
-/// the contexts apart either.
+/// are forced by full consumption). A template with three or four `Chr`
+/// slots can render one string from several contexts, because a sentinel
+/// renders as two characters: `TW2:B1B1` is (sentinel `B1`, `B`, `1`) or
+/// (`B`, `1`, sentinel `B1`), and `QW1:B2B1B1` has three readings. Pushing
+/// every parse gives each context the string's weight, which is what the
+/// string-keyed reference does: it cannot tell the contexts apart either.
 ///
 /// # Arguments
 /// * `language` - The language whose type codes to parse with.
@@ -724,6 +775,10 @@ pub(crate) struct PackedModel {
     /// per triple covers all four trigram templates (#336). Empty unless the
     /// language uses `TW*`.
     pub(crate) tw: FxHashMap<u64, [f64; 4]>,
+    /// [`qw_key`] of a character 4-gram -> `[QW1..QW3]` weights: one probe
+    /// per 4-gram covers all three 4-gram templates (#343). Empty unless the
+    /// language uses `QW*`.
+    pub(crate) qw: FxHashMap<u128, [f64; 3]>,
     /// Type id -> `[UC1..UC6]` weights: the scatter twin of the `UC*`
     /// dense tables (one direct index per position).
     pub(crate) uc: Vec<[f64; 6]>,
@@ -828,9 +883,9 @@ impl PackedModel {
     /// once per model (re)load, not on the hot path.
     ///
     /// Dense-eligible templates get a 0.0-initialized table sized by
-    /// [`Template::dense_size`]; `UW*`/`BW*`/`TW*` keys are decoded into the
-    /// merged-vector maps (family slot = template id offset within the
-    /// family); `WC*` keys are decoded into per-character rows laid out
+    /// [`Template::dense_size`]; `UW*`/`BW*`/`TW*`/`QW*` keys are decoded
+    /// into the merged-vector maps (family slot = template id offset within
+    /// the family); `WC*` keys are decoded into per-character rows laid out
     /// `[slot][type_id]` (see the `wc` field docs).
     ///
     /// # Arguments
@@ -848,6 +903,7 @@ impl PackedModel {
         let mut bw: FxHashMap<u64, [f64; 3]> = FxHashMap::default();
         let mut wc: FxHashMap<u32, Box<[f64]>> = FxHashMap::default();
         let mut tw: FxHashMap<u64, [f64; 4]> = FxHashMap::default();
+        let mut qw: FxHashMap<u128, [f64; 3]> = FxHashMap::default();
         let mut dense: Vec<Vec<f64>> = TEMPLATES
             .iter()
             .map(|t| if t.is_dense() { vec![0.0; t.dense_size(type_radix)] } else { Vec::new() })
@@ -885,6 +941,14 @@ impl PackedModel {
                         unreachable!("TW templates have three Chr slots");
                     };
                     tw.entry(tw_key(a, b, c)).or_insert([0.0; 4])[tid - TW_IDS.start] = weight;
+                } else if QW_IDS.contains(&tid) {
+                    // Four Chr slots, repacked into the scorer's key.
+                    let mut codes = template.slot_values(key.payload);
+                    let (a, b, c, d) = (codes.next(), codes.next(), codes.next(), codes.next());
+                    let (Some(a), Some(b), Some(c), Some(d)) = (a, b, c, d) else {
+                        unreachable!("QW templates have four Chr slots");
+                    };
+                    qw.entry(qw_key(a, b, c, d)).or_insert([0.0; 3])[tid - QW_IDS.start] = weight;
                 } else {
                     unreachable!("template {tid} belongs to no table family");
                 }
@@ -922,6 +986,7 @@ impl PackedModel {
             bw,
             wc,
             tw,
+            qw,
             uc,
             bc,
             tc,
@@ -983,13 +1048,15 @@ mod tests {
         };
         let wc = ["WC1", "WC2", "WC3", "WC4"];
         let tw = ["TW1", "TW2", "TW3", "TW4"];
+        let qw = ["QW1", "QW2", "QW3"];
         let wc_tw: Vec<&str> = wc.iter().chain(&tw).copied().collect();
+        let tw_qw: Vec<&str> = tw.iter().chain(&qw).copied().collect();
         let expected = [
             (Language::Japanese, with(&wc_tw)),
             (Language::Chinese, with(&wc)),
             (Language::Korean, with(&[])),
             (Language::English, with(&tw)),
-            (Language::Thai, with(&tw)),
+            (Language::Thai, with(&tw_qw)),
         ];
         let mut mismatched = Vec::new();
         for (language, prefixes) in expected {
@@ -1008,18 +1075,23 @@ mod tests {
 
     #[test]
     fn test_template_groups_match_id_ranges() {
-        // The language-gated groups are exactly the WC/TW id ranges, and
-        // only TW needs a model format above version 1.
+        // The language-gated groups are exactly the WC/TW/QW id ranges; TW
+        // needs model format version 2 and QW version 3, the others 1.
         for template in &TEMPLATES {
             let id = usize::from(template.id);
             let group = template.group;
             assert_eq!(group == TemplateGroup::Wc, WC_IDS.contains(&id), "{}", template.prefix);
             assert_eq!(group == TemplateGroup::Tw, TW_IDS.contains(&id), "{}", template.prefix);
-            let version = if group == TemplateGroup::Tw { 2 } else { 1 };
+            assert_eq!(group == TemplateGroup::Qw, QW_IDS.contains(&id), "{}", template.prefix);
+            let version = match group {
+                TemplateGroup::Tw => 2,
+                TemplateGroup::Qw => 3,
+                TemplateGroup::Base | TemplateGroup::Wc => 1,
+            };
             assert_eq!(group.format_version(), version, "{}", template.prefix);
         }
-        assert_eq!(MAX_FORMAT_VERSION, 2);
-        assert_eq!(VERSIONED_IDS.to_vec(), TW_IDS.collect::<Vec<_>>());
+        assert_eq!(MAX_FORMAT_VERSION, 3);
+        assert_eq!(VERSIONED_IDS.to_vec(), TW_IDS.chain(QW_IDS).collect::<Vec<_>>());
     }
 
     #[test]
@@ -1027,9 +1099,24 @@ mod tests {
         for f in ["TW1:abc", "TW4:B2B1あ", "TW2:x\t0.5"] {
             assert_eq!(feature_format_version(f), 2, "{f}");
         }
+        for f in ["QW1:abcd", "QW3:あいうE1", "QW2:wxyz\t0.5"] {
+            assert_eq!(feature_format_version(f), 3, "{f}");
+        }
         // Templates of version 1, strings of no template, and near-misses
         // without the ':' separator or with another prefix need version 1.
-        for f in ["UW1:あ", "WC1:あI", "TQ1:UOOI", "TW1", "TW5:abc", "XTW1:abc", "ZZZ:x", ""] {
+        for f in [
+            "UW1:あ",
+            "WC1:あI",
+            "TQ1:UOOI",
+            "TW1",
+            "TW5:abc",
+            "XTW1:abc",
+            "QW1",
+            "QW4:abcd",
+            "XQW1:abcd",
+            "ZZZ:x",
+            "",
+        ] {
             assert_eq!(feature_format_version(f), 1, "{f}");
         }
     }
@@ -1120,8 +1207,10 @@ mod tests {
         // language uses): the packed key is among the parses of the
         // rendered string, every parse renders back to that string, and
         // distinct rendered strings map to distinct keys within a language.
-        // Templates with up to two Chr slots parse uniquely; TW2 renders
-        // this context as "TW2:B1B1", which is also (B, 1, sentinel B1).
+        // Templates with up to two Chr slots parse uniquely. TW2 renders
+        // this context as "TW2:B1B1", which is also (B, 1, sentinel B1);
+        // QW1 as "QW1:B2B1B1" (three readings), QW2 as "QW2:B1B1漢" and QW3
+        // as "QW3:B1漢E1" (two each).
         for language in ALL_LANGUAGES {
             let ctx = ctx_for(language);
             let mut seen: FxHashMap<PackedKey, String> = FxHashMap::default();
@@ -1131,7 +1220,11 @@ mod tests {
                 let mut keys = Vec::new();
                 parse_feature_keys(language, TemplateSet::ALL, &rendered, &mut keys);
                 assert!(keys.contains(&key), "{language}: {rendered}: {keys:?} lacks {key:?}");
-                let expected_parses = if template.prefix == "TW2" { 2 } else { 1 };
+                let expected_parses = match template.prefix {
+                    "QW1" => 3,
+                    "TW2" | "QW2" | "QW3" => 2,
+                    _ => 1,
+                };
                 assert_eq!(keys.len(), expected_parses, "{language}: {rendered}: {keys:?}");
                 for &k in &keys {
                     assert_eq!(render_key(language, k), rendered, "{language}: {k:?}");
@@ -1183,6 +1276,58 @@ mod tests {
         assert_ne!(tw_key(1, 2, 3), tw_key(3, 2, 1));
         assert_ne!(tw_key(max, 0, 1), tw_key(0, max, 1));
         assert_ne!(tw_key(0, 1, max), tw_key(0, max, 1));
+    }
+
+    #[test]
+    fn test_parse_qw_ambiguous_strings() {
+        // With four Chr slots, a string with sentinel lookalikes can come
+        // from three contexts; every parse is kept.
+        let (b3, b2, b1) = (SENTINEL_BASE, SENTINEL_BASE + 1, SENTINEL_BASE + 2);
+        let e1 = SENTINEL_BASE + 3;
+        let (b, one, two, e) = (u32::from('B'), u32::from('1'), u32::from('2'), u32::from('E'));
+        let key = |template, a: u32, b: u32, c: u32, d: u32| PackedKey {
+            template,
+            payload: (u128::from(a) << 72)
+                | (u128::from(b) << 48)
+                | (u128::from(c) << 24)
+                | u128::from(d),
+        };
+        let cases = [
+            (
+                "QW1:B2B1B1",
+                vec![key(46, b2, b1, b, one), key(46, b2, b, one, b1), key(46, b, two, b1, b1)],
+            ),
+            (
+                "QW3:E1E1E1",
+                vec![key(48, e1, e1, e, one), key(48, e1, e, one, e1), key(48, e, one, e1, e1)],
+            ),
+            // Three sentinels and a char: only one split works.
+            ("QW1:B3B2B1B", vec![key(46, b3, b2, b1, b)]),
+        ];
+        for (feature, expected) in cases {
+            let mut keys = Vec::new();
+            parse_feature_keys(Language::Thai, TemplateSet::ALL, feature, &mut keys);
+            keys.sort_by_key(|k| k.payload);
+            let mut expected = expected;
+            expected.sort_by_key(|k| k.payload);
+            assert_eq!(keys, expected, "{feature}");
+        }
+    }
+
+    #[test]
+    fn test_qw_key_injective_and_bounds() {
+        // Each of the four codes fills its own 21-bit field, the leading
+        // three are the triple's tw_key, and the order of the codes counts.
+        let max = SENTINEL_BASE + SENTINELS.len() as u32 - 1;
+        let mask = 0x1F_FFFF;
+        assert_eq!(qw_key(max, 0, 0, 0) >> 63, u128::from(max));
+        assert_eq!((qw_key(0, max, 0, 0) >> 42) & mask, u128::from(max));
+        assert_eq!((qw_key(0, 0, max, 0) >> 21) & mask, u128::from(max));
+        assert_eq!(qw_key(0, 0, 0, max), u128::from(max));
+        assert_eq!(qw_key(5, 6, 7, 8) >> 21, u128::from(tw_key(5, 6, 7)));
+        assert_ne!(qw_key(1, 2, 3, 4), qw_key(4, 3, 2, 1));
+        assert_ne!(qw_key(max, 0, 0, 1), qw_key(0, max, 0, 1));
+        assert_ne!(qw_key(0, 0, 1, max), qw_key(0, 0, max, 1));
     }
 
     #[test]
@@ -1245,6 +1390,11 @@ mod tests {
             // TW templates are not part of the Chinese and Korean sets
             (Language::Chinese, "TW1:中国人"),
             (Language::Korean, "TW2:하나둘"),
+            // QW templates are part of the Thai set only
+            (Language::Japanese, "QW1:あいうえ"),
+            (Language::Chinese, "QW2:中国人民"),
+            (Language::Korean, "QW3:하나둘셋"),
+            (Language::English, "QW1:word"),
             // Unknown prefix
             (Language::Japanese, "ZZZ:x"),
             // A known prefix followed by more than the ':' separator
@@ -1281,6 +1431,7 @@ mod tests {
         assert!(packed.bw.is_empty());
         assert!(packed.wc.is_empty());
         assert!(packed.tw.is_empty());
+        assert!(packed.qw.is_empty());
         // BC2 = [Typ(2), Typ(3)] (id 21, family slot 1) with Japanese ids
         // O=0, I=6: pair index = 0 * 8 + 6.
         assert_eq!(packed.bc[6][1], -0.25);
@@ -1290,18 +1441,20 @@ mod tests {
 
     #[test]
     fn test_packed_model_build_skips_groups_outside_the_set() {
-        // WC and TW lines compile only for a set with their group.
-        let model = "litsea-segmentation v2\nWC1:いI\t0.5\nTW2:あいう\t0.25\n0.0\n";
+        // WC, TW and QW lines compile only for a set with their group.
+        let model =
+            "litsea-segmentation v3\nWC1:いI\t0.5\nTW2:あいう\t0.25\nQW2:あいうえ\t0.125\n0.0\n";
         let mut learner = AdaBoost::new(0.01, 100);
         learner.load_model_from_reader(model.as_bytes()).unwrap();
-        let build =
-            |wc, tw| PackedModel::build(Language::Japanese, TemplateSet { wc, tw }, &learner);
-        let none = build(false, false);
-        assert!(none.wc.is_empty() && none.tw.is_empty());
-        let wc_only = build(true, false);
-        assert_eq!((wc_only.wc.len(), wc_only.tw.len()), (1, 0));
-        let tw_only = build(false, true);
-        assert_eq!((tw_only.wc.len(), tw_only.tw.len()), (0, 1));
+        let sizes = |wc, tw, qw| {
+            let packed =
+                PackedModel::build(Language::Japanese, TemplateSet { wc, tw, qw }, &learner);
+            (packed.wc.len(), packed.tw.len(), packed.qw.len())
+        };
+        assert_eq!(sizes(false, false, false), (0, 0, 0));
+        assert_eq!(sizes(true, false, false), (1, 0, 0));
+        assert_eq!(sizes(false, true, false), (0, 1, 0));
+        assert_eq!(sizes(false, false, true), (0, 0, 1));
     }
 
     #[test]
@@ -1315,8 +1468,8 @@ mod tests {
         // Model-file lines (feature + tab + weight) match on their prefix.
         assert!(is_tag_dependent_feature("UP1:U\t0.5"));
         for f in [
-            "UW1:あ", "BW2:xy", "UC1:H", "BC2:OI", "TC1:III", "WC1:あI", "TW1:abc", "UP1", "UPX:U",
-            "",
+            "UW1:あ", "BW2:xy", "UC1:H", "BC2:OI", "TC1:III", "WC1:あI", "TW1:abc", "QW1:abcd",
+            "UP1", "UPX:U", "",
         ] {
             assert!(!is_tag_dependent_feature(f), "{f} should not be tag-dependent");
         }
@@ -1347,12 +1500,12 @@ mod tests {
 
     #[test]
     fn test_dense_partition() {
-        // Exactly the char-bearing templates (UW*, BW*, WC*, TW*) are
+        // Exactly the char-bearing templates (UW*, BW*, WC*, TW*, QW*) are
         // map-scored; the other 29 are dense-eligible.
         let mut dense_count = 0;
         for template in &TEMPLATES {
             let char_bearing =
-                ["UW", "BW", "WC", "TW"].iter().any(|p| template.prefix.starts_with(p));
+                ["UW", "BW", "WC", "TW", "QW"].iter().any(|p| template.prefix.starts_with(p));
             assert_eq!(template.is_dense(), !char_bearing, "{}", template.prefix);
             if template.is_dense() {
                 dense_count += 1;
@@ -1427,7 +1580,7 @@ mod tests {
         let others = fold.tags.iter().chain(&*fold.p1_type).chain(&*fold.p2_types);
         assert!(others.copied().all(|w| w == 0.0));
         assert!(packed.uw.is_empty() && packed.bw.is_empty() && packed.wc.is_empty());
-        assert!(packed.tw.is_empty());
+        assert!(packed.tw.is_empty() && packed.qw.is_empty());
     }
 
     // --- Two-pass scoring tests (#139) ---
@@ -1441,10 +1594,19 @@ mod tests {
             assert_eq!(BW_IDS.contains(&i), template.prefix.starts_with("BW"));
             assert_eq!(WC_IDS.contains(&i), template.prefix.starts_with("WC"));
             assert_eq!(TW_IDS.contains(&i), template.prefix.starts_with("TW"));
+            assert_eq!(QW_IDS.contains(&i), template.prefix.starts_with("QW"));
             // Every id is in exactly one family range, so build routes
             // every key somewhere.
-            let ranges =
-                [UW_IDS, BW_IDS, TYPE_ONLY_IDS, TAG_HEAD_IDS, TAG_TAIL_IDS, WC_IDS, TW_IDS];
+            let ranges = [
+                UW_IDS,
+                BW_IDS,
+                TYPE_ONLY_IDS,
+                TAG_HEAD_IDS,
+                TAG_TAIL_IDS,
+                WC_IDS,
+                TW_IDS,
+                QW_IDS,
+            ];
             let hits = ranges.iter().filter(|r| r.contains(&i)).count();
             assert_eq!(hits, 1, "{}", template.prefix);
             assert_eq!(
@@ -1537,10 +1699,10 @@ mod tests {
     fn test_static_scatter_offsets_match_slots() {
         // The static pass scatter-adds with hard-coded position offsets:
         // unigram families (UW/UC) at i = q + 3 - k, bigram families
-        // (BW/BC) at i = q + 2 - k, trigram families (TC/TW) at
-        // i = q + 3 - k, and WC gathered at (w3,c4), (c3,w4), (w3,c3),
-        // (w4,c4). Derive each template's true offset from its slot deltas
-        // and pin the hard-coded values.
+        // (BW/BC) at i = q + 2 - k, trigram families (TC/TW) and the 4-gram
+        // family (QW) at i = q + 3 - k, and WC gathered at (w3,c4), (c3,w4),
+        // (w3,c3), (w4,c4). Derive each template's true offset from its slot
+        // deltas and pin the hard-coded values.
         for (k, tid) in UW_IDS.enumerate() {
             let Slot::Chr(d) = TEMPLATES[tid].slots[0] else { panic!() };
             // Slot reads context q = i - 3 + d, so i = q + 3 - d and d == k.
@@ -1582,6 +1744,20 @@ mod tests {
             assert_eq!(
                 (*a as usize, *b as usize, *c as usize),
                 (k, k + 1, k + 2),
+                "{}",
+                TEMPLATES[tid].prefix
+            );
+        }
+        for (k, tid) in QW_IDS.enumerate() {
+            let [Slot::Chr(a), Slot::Chr(b), Slot::Chr(c), Slot::Chr(d)] = TEMPLATES[tid].slots
+            else {
+                panic!()
+            };
+            // 4-gram (q, q+1, q+2, q+3) with q = i - 3 + a; i = q + 3 - k
+            // requires a == k.
+            assert_eq!(
+                (*a as usize, *b as usize, *c as usize, *d as usize),
+                (k, k + 1, k + 2, k + 3),
                 "{}",
                 TEMPLATES[tid].prefix
             );
@@ -1670,5 +1846,27 @@ mod tests {
         assert_eq!(packed.tw.get(&tw_key(i, u, e1)), Some(&[0.0, 0.0, 0.3, 0.0]));
         assert_eq!(packed.tw.len(), 3);
         assert!(packed.uw.is_empty() && packed.bw.is_empty() && packed.wc.is_empty());
+        assert!(packed.qw.is_empty());
+    }
+
+    #[test]
+    fn test_build_merged_qw_table() {
+        // Each QW weight lands at the qw_key of its four characters
+        // (sentinels included) in its family slot; QW1 and QW3 of the same
+        // 4-gram share a row. Nothing reaches the other char tables.
+        let model = "litsea-segmentation v3\nQW1:B2B1あい\t0.1\nQW2:あいうえ\t0.2\n\
+                     QW3:あいうえ\t0.4\nQW3:いうえE1\t0.3\n0.0\n";
+        let mut learner = AdaBoost::new(0.01, 100);
+        learner.load_model_from_reader(model.as_bytes()).unwrap();
+        let packed = PackedModel::build(Language::Japanese, TemplateSet::ALL, &learner);
+
+        let (b2, b1, e1) = (SENTINEL_BASE + 1, SENTINEL_BASE + 2, SENTINEL_BASE + 3);
+        let (a, i, u, e) = (u32::from('あ'), u32::from('い'), u32::from('う'), u32::from('え'));
+        assert_eq!(packed.qw.get(&qw_key(b2, b1, a, i)), Some(&[0.1, 0.0, 0.0]));
+        assert_eq!(packed.qw.get(&qw_key(a, i, u, e)), Some(&[0.0, 0.2, 0.4]));
+        assert_eq!(packed.qw.get(&qw_key(i, u, e, e1)), Some(&[0.0, 0.0, 0.3]));
+        assert_eq!(packed.qw.len(), 3);
+        assert!(packed.uw.is_empty() && packed.bw.is_empty() && packed.wc.is_empty());
+        assert!(packed.tw.is_empty());
     }
 }

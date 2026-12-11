@@ -990,6 +990,28 @@ mod tests {
     }
 
     #[test]
+    fn test_collapse_boundary_perceptron_keeps_qw_features() -> Result<()> {
+        // #343: likewise for a QW* feature, which needs format v3; with a
+        // TW* feature beside it the text declares the higher version.
+        let mut learner = AveragedPerceptron::new();
+        learner.add_instance(
+            ["QW2:abcd".to_string(), "TW1:abc".to_string(), "UW1:a".to_string()]
+                .into_iter()
+                .collect(),
+            "O".to_string(),
+        );
+        learner.add_instance(["UW1:b".to_string()].into_iter().collect(), "B".to_string());
+        let running = AtomicBool::new(true);
+        learner.train(5, &running);
+
+        let adaboost = collapse_boundary_perceptron(&learner)?;
+        assert!(adaboost.feature_weights().any(|(f, w)| f == "QW2:abcd" && w != 0.0));
+        assert!(adaboost.feature_weights().any(|(f, w)| f == "TW1:abc" && w != 0.0));
+        assert_eq!(adaboost.required_format_version(), 3);
+        Ok(())
+    }
+
+    #[test]
     fn test_two_stage_trainer_end_to_end() -> Result<()> {
         use crate::extractor::Extractor;
         use crate::language::Language;
