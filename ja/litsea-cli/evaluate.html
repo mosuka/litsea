@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ae908798.js";
+            window.path_to_searchindex_js = "../searchindex-c1a10f89.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-9a9a90d7.js"></script>
+        <script src="../toc-0199e82c.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -191,8 +191,11 @@ stderr に出力します（stdout には何も出力しません）。<code>tra
 モデル出力の採点基準となる正解（ゴールドスタンダード）を指します。意味のある
 <strong>held-out</strong> 評価にするには、モデルの学習に使っていない文で構成されている必要が
 あります — 同梱の <code>resources/eval/</code> は UD GSD（日本語・中国語・韓国語）、
-UD English-EWT（英語）、UD Thai-TUD（タイ語）の <strong>test</strong> 分割で、同梱モデルは
-train 分割で学習されているため、この条件を満たします。</p>
+UD English-EWT（英語）、UD Thai-TUD（タイ語）、UD Classical_Chinese-Kyoto
+（古典中国語）の <strong>test</strong> 分割で、同梱モデルは train 分割で学習されているため、
+この条件を満たします。ただし Kyoto の test 分割は train 分割と作品を共有して
+いるため、モデルが学習で見た古典中国語のテキストを採点することになります
+（<a href="../language-support/classical-chinese.html#設定の選び方">古典中国語</a>を参照）。</p>
 <h2 id="使い方"><a class="header" href="#使い方">使い方</a></h2>
 <pre><code class="language-sh">litsea evaluate [OPTIONS] &lt;MODEL_URI&gt; &lt;GOLD_FILE&gt;
 </code></pre>
@@ -215,7 +218,7 @@ train 分割で学習されているため、この条件を満たします。</
 <tr><th>Option</th><th>Default</th><th>Description</th></tr>
 </thead>
 <tbody>
-<tr><td><code>-l</code>, <code>--language &lt;LANGUAGE&gt;</code></td><td><code>japanese</code></td><td>モデルとゴールドコーパスの言語。指定可能な値: <code>japanese</code> / <code>ja</code>, <code>chinese</code> / <code>zh</code>, <code>korean</code> / <code>ko</code>, <code>english</code> / <code>en</code>, <code>thai</code> / <code>th</code></td></tr>
+<tr><td><code>-l</code>, <code>--language &lt;LANGUAGE&gt;</code></td><td><code>japanese</code></td><td>モデルとゴールドコーパスの言語。指定可能な値: <code>japanese</code> / <code>ja</code>, <code>chinese</code> / <code>zh</code>, <code>korean</code> / <code>ko</code>, <code>english</code> / <code>en</code>, <code>thai</code> / <code>th</code>, <code>classical_chinese</code> / <code>lzh</code></td></tr>
 <tr><td><code>--pos</code></td><td>off</td><td>単語分割と品詞推定を同時に評価します。<a href="../advanced/model-file-format.html#二段構成モデル形式litsea-two-stage">二段構成</a>モデル（<code>train --pos</code>）が必要です。ゴールド形式は下記の <code>--format</code> と組み合わせて選択します</td></tr>
 <tr><td><code>--format &lt;FORMAT&gt;</code></td><td><code>space</code></td><td>ゴールドコーパスの形式。<code>--pos</code> なしの場合: <code>space</code>（スペース区切りトークン）または <code>tsv</code>（タブ区切りトークン。韓国語/英語/タイ語の空白保持コーパスのように、トークンとして空白文字そのものを含められます）。<code>--pos</code> ありの場合: <code>space</code> は <code>"word/POS word/POS ..."</code>（二段構成の学習コーパス形式、無空白）を、<code>tsv</code> はタブ区切りの <code>"word/POS"</code> トークン（トークンは空白文字も可）を選択します（issue #196/#198。韓国語・英語・タイ語の二段構成モデルが現在学習に使っている空白保持形式であり、これらの言語では学習時と実際の入力の双方に一致するプロトコルです）</td></tr>
 <tr><td><code>--user-words &lt;FILE&gt;</code></td><td>なし</td><td>評価時に適用するユーザー辞書（issue #263、#264）。ファイル形式と意味論は <a href="segment.html"><code>segment --user-words</code></a> と同じで、<code>--pos</code> ではタグも適用します</td></tr>
@@ -258,13 +261,14 @@ UD Thai-TUD ツリーバンク test 分割のトークン分割）です。評�
 位置）を数えないため、1 語だけの文が多いコーパスでは単語メトリクスのほうが
 高くなることがあります。<code>Sentences</code> は評価対象（非空）のゴールド文数です。</p>
 <h2 id="使用例"><a class="header" href="#使用例">使用例</a></h2>
-<p>同梱のゴールドデータ（<code>resources/eval/</code>、UD GSD、UD English-EWT、UD Thai-TUD のテスト
-分割から変換）を使って、ドキュメントに記載の held-out の数値を再現します:</p>
+<p>同梱のゴールドデータ（<code>resources/eval/</code>、UD GSD、UD English-EWT、UD Thai-TUD、
+UD Classical_Chinese-Kyoto のテスト分割から変換）を使って、ドキュメントに記載の held-out の数値を再現します:</p>
 <pre><code class="language-sh">litsea evaluate -l japanese models/japanese.model resources/eval/japanese_gsd_test.txt
 litsea evaluate -l korean --format tsv models/korean.model resources/eval/korean_gsd_test.tsv
 litsea evaluate -l chinese models/chinese.model resources/eval/chinese_gsd_test.txt
 litsea evaluate -l english --format tsv models/english.model resources/eval/english_ewt_test.tsv
 litsea evaluate -l thai --format tsv models/thai.model resources/eval/thai_tud_test.tsv
+litsea evaluate -l classical_chinese models/classical_chinese.model resources/eval/classical_chinese_kyoto_test.txt
 litsea evaluate --pos -l japanese models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
 </code></pre>
 <p>各コマンドはメトリクスを stderr に出力します。最初のコマンドの出力は次のとおりです:</p>

@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-a0a5dbfb.js";
+            window.path_to_searchindex_js = "../searchindex-864c552b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-8bcf32f7.js"></script>
+        <script src="../toc-278a6cbe.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -196,7 +196,7 @@ const seg = Segmenter.open('japanese', 'models/japanese.model')
 seg.segment('これはテストです。')
 // [ 'これ', 'は', 'テスト', 'です', '。' ]
 </code></pre>
-<p>The language name and its ISO 639-1 code are interchangeable (<code>'ja'</code>, <code>'japanese'</code>).</p>
+<p>The language name and its code are interchangeable (<code>'ja'</code>, <code>'japanese'</code>): the ISO 639-1 code, or the ISO 639-3 code <code>'lzh'</code> for Classical Chinese.</p>
 <p>For space-delimited languages the whitespace is returned as its own token, so the tokens always reconstruct the input:</p>
 <pre><code class="language-js">Segmenter.open('ko', 'models/korean.model').segment('안녕하세요 반갑습니다')
 // [ '안녕하세요', ' ', '반갑습니다' ]

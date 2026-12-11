@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ae908798.js";
+            window.path_to_searchindex_js = "../searchindex-c1a10f89.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-9a9a90d7.js"></script>
+        <script src="../toc-0199e82c.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -181,7 +181,7 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="言語サポート概要"><a class="header" href="#言語サポート概要">言語サポート概要</a></h1>
-<p>Litseaは、<code>Language</code> 列挙型に基づく統一的なフレームワークを通じて、5つの言語の単語分割をサポートしています。</p>
+<p>Litseaは、<code>Language</code> 列挙型に基づく統一的なフレームワークを通じて、6つの言語の単語分割をサポートしています。</p>
 <h2 id="サポート言語"><a class="header" href="#サポート言語">サポート言語</a></h2>
 <div class="table-wrapper">
 <table>
@@ -194,10 +194,12 @@
 <tr><td>韓国語</td><td><code>Language::Korean</code></td><td><code>korean</code>, <code>ko</code></td><td>38</td><td>99.91%</td></tr>
 <tr><td>英語</td><td><code>Language::English</code></td><td><code>english</code>, <code>en</code></td><td>42</td><td>98.59%</td></tr>
 <tr><td>タイ語</td><td><code>Language::Thai</code></td><td><code>thai</code>, <code>th</code></td><td>45</td><td>89.05%</td></tr>
+<tr><td>古典中国語</td><td><code>Language::ClassicalChinese</code></td><td><code>classical_chinese</code>, <code>lzh</code></td><td>38</td><td>98.31%（学習から除いた作品では 95.21%）</td></tr>
 </tbody>
 </table>
 </div>
-<p>「Feature Templates」は、その言語が使える特徴テンプレートの数（<code>packed_model.rs</code> の <code>templates_for()</code>）で、モデルに含まれる特徴量の数ではありません。同梱の <code>korean.model</code> と <code>english.model</code> は tag-free（<code>--tag-free</code>）で学習しているため、直前の境界判定を読まないテンプレートだけを使います: 韓国語は 38 テンプレートのうち 22、英語は 42 テンプレートのうち 26 です。</p>
+<p>「Feature Templates」は、その言語が使える特徴テンプレートの数（<code>packed_model.rs</code> の <code>templates_for()</code>）で、モデルに含まれる特徴量の数ではありません。同梱の <code>korean.model</code>、<code>english.model</code>、<code>classical_chinese.model</code> は tag-free（<code>--tag-free</code>）で学習しているため、直前の境界判定を読まないテンプレートだけを使います: 韓国語は 38 テンプレートのうち 22、英語は 42 テンプレートのうち 26、古典中国語は 38 テンプレートのうち 22 です。</p>
+<p>古典中国語の test split は train split と作品を共有しているため、そのスコアは、ほかのテキストに対するモデルのスコアより高くなります。括弧内の値は、train split の 8 作品を 1 つずつ学習から除いて測った値の平均です（<a href="classical-chinese.html#設定の選び方">古典中国語</a>を参照）。</p>
 <h2 id="language-列挙型"><a class="header" href="#language-列挙型">Language 列挙型</a></h2>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
@@ -210,12 +212,13 @@ pub enum Language {
     Korean,
     English,
     Thai,
+    ClassicalChinese,
 }
 <span class="boring">}</span></code></pre>
 <ul>
 <li><strong>デフォルト</strong>は <code>Japanese</code></li>
 <li><code>#[non_exhaustive]</code> 付き – 新しい言語を破壊的変更なしに追加できるため、外部の <code>match</code> 式にはワイルドカードアームが必要</li>
-<li><code>FromStr</code> を実装 – 完全な言語名またはISO 639-1コードからパース可能（大文字小文字を区別しない）</li>
+<li><code>FromStr</code> を実装 – 完全な言語名または言語コードからパース可能（大文字小文字を区別しない）。言語コードは ISO 639-1 コードで、ISO 639-1 コードを持たない古典中国語だけは ISO 639-3 コードの <code>lzh</code></li>
 <li><code>Display</code> を実装 – 小文字の完全な言語名を出力</li>
 </ul>
 <h3 id="パース例"><a class="header" href="#パース例">パース例</a></h3>
@@ -226,6 +229,7 @@ pub enum Language {
 let ja: Language = "japanese".parse().unwrap();
 let zh: Language = "zh".parse().unwrap();
 let ko: Language = "Korean".parse().unwrap();   // case-insensitive
+let lzh: Language = "lzh".parse().unwrap();     // Classical Chinese
 let err = "french".parse::&lt;Language&gt;();          // Err(...)
 <span class="boring">}</span></code></pre>
 <h2 id="言語間の違い"><a class="header" href="#言語間の違い">言語間の違い</a></h2>
@@ -233,15 +237,15 @@ let err = "french".parse::&lt;Language&gt;();          // Err(...)
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Aspect</th><th>Japanese</th><th>Chinese</th><th>Korean</th><th>English</th><th>Thai</th></tr>
+<tr><th>Aspect</th><th>Japanese</th><th>Chinese</th><th>Korean</th><th>English</th><th>Thai</th><th>Classical Chinese</th></tr>
 </thead>
 <tbody>
-<tr><td>文字タイプ数</td><td>8 (M, H, I, K, P, A, N, O)</td><td>9 (F, C, X, R, P, B, A, N, O)</td><td>10 (E, SN, SF, J, G, H, P, A, N, O)</td><td>7 (U, W, Q, P, A, N, O)</td><td>9 (C, L, F, M, W, P, A, N, O)</td></tr>
-<tr><td>WC特徴量</td><td>あり（4個追加）</td><td>あり（4個追加）</td><td>なし</td><td>なし</td><td>なし</td></tr>
-<tr><td>TW特徴量</td><td>あり（4個追加）</td><td>なし</td><td>なし</td><td>あり（4個追加）</td><td>あり（4個追加）</td></tr>
-<tr><td>QW特徴量</td><td>なし</td><td>なし</td><td>なし</td><td>なし</td><td>あり（3個追加）</td></tr>
-<tr><td>特徴テンプレート数</td><td>46</td><td>42</td><td>38</td><td>42</td><td>45</td></tr>
-<tr><td>マッチング方式</td><td><code>match</code>（文字範囲）</td><td><code>match</code>（文字範囲）</td><td><code>match</code>（文字範囲）+ コードポイント判定</td><td><code>match</code>（文字範囲）</td><td><code>match</code>（文字範囲）</td></tr>
+<tr><td>文字タイプ数</td><td>8 (M, H, I, K, P, A, N, O)</td><td>9 (F, C, X, R, P, B, A, N, O)</td><td>10 (E, SN, SF, J, G, H, P, A, N, O)</td><td>7 (U, W, Q, P, A, N, O)</td><td>9 (C, L, F, M, W, P, A, N, O)</td><td>中国語の 9</td></tr>
+<tr><td>WC特徴量</td><td>あり（4個追加）</td><td>あり（4個追加）</td><td>なし</td><td>なし</td><td>なし</td><td>なし</td></tr>
+<tr><td>TW特徴量</td><td>あり（4個追加）</td><td>なし</td><td>なし</td><td>あり（4個追加）</td><td>あり（4個追加）</td><td>なし</td></tr>
+<tr><td>QW特徴量</td><td>なし</td><td>なし</td><td>なし</td><td>なし</td><td>あり（3個追加）</td><td>なし</td></tr>
+<tr><td>特徴テンプレート数</td><td>46</td><td>42</td><td>38</td><td>42</td><td>45</td><td>38</td></tr>
+<tr><td>マッチング方式</td><td><code>match</code>（文字範囲）</td><td><code>match</code>（文字範囲）</td><td><code>match</code>（文字範囲）+ コードポイント判定</td><td><code>match</code>（文字範囲）</td><td><code>match</code>（文字範囲）</td><td>中国語の関数</td></tr>
 </tbody>
 </table>
 </div>
@@ -273,6 +277,13 @@ Word F1 が 1 標準誤差を超えて上がったのは日本語（96.56% か�
 98.59% から 98.60% にとどまり、分割の命令数が 14% 増え、ファイルの大きさが
 2 倍になるため、英語は <code>QW</code> を使いません。<a href="thai.html#文字-4-gram">タイ語</a>を
 参照してください。</p>
+<h3 id="古典中国語がベーステンプレートだけを使う理由"><a class="header" href="#古典中国語がベーステンプレートだけを使う理由">古典中国語がベーステンプレートだけを使う理由</a></h3>
+<p>古典中国語（issue #334）は、中国語と文字タイプを共有しますが、テンプレートは
+共有しません。古典中国語の設定は dev split ではなく学習から除いた作品で
+選びました。Kyoto の dev split の大半は train split にもある作品だからです。
+そこでは <code>WC</code>、<code>TW</code>、<code>QW</code> のどれも、またタグ特徴量も、tag-free の
+ベーステンプレートの Word F1（95.21%）を 1 標準誤差を超えて上げませんでした。
+<a href="classical-chinese.html#特徴量テンプレート">古典中国語</a>を参照してください。</p>
 
                     </main>
 

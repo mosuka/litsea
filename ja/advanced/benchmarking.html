@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ae908798.js";
+            window.path_to_searchindex_js = "../searchindex-c1a10f89.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-9a9a90d7.js"></script>
+        <script src="../toc-0199e82c.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -212,8 +212,9 @@
 <a href="https://github.com/mosuka/tokenizer-speed-bench">tokenizer-speed-bench</a>
 にある litsea のベンチをリポジトリ内で再現します。これにより、
 スループットの回帰を <code>cargo bench</code> だけで検出できます。下記のケースのうち
-タイ語の 2 つを除くすべてに、同じモデルを同じコーパスで計測する対応ベンチが
-外部ハーネスにあります（外部ハーネスにはタイ語のコーパスがありません）:</p>
+タイ語と古典中国語のものを除くすべてに、同じモデルを同じコーパスで計測する
+対応ベンチが外部ハーネスにあります（外部ハーネスにはタイ語と古典中国語の
+コーパスがありません）:</p>
 <pre><code class="language-sh">cargo bench --bench bench -- external_corpus
 </code></pre>
 <div class="table-wrapper">
@@ -232,6 +233,8 @@
 <tr><td><code>english-two-stage</code></td><td>english_pos.model</td><td>pride_and_prejudice.txt</td></tr>
 <tr><td><code>thai</code></td><td>thai.model</td><td>phraratchaphongsawadan.txt</td></tr>
 <tr><td><code>thai-two-stage</code></td><td>thai_pos.model</td><td>phraratchaphongsawadan.txt</td></tr>
+<tr><td><code>classical_chinese</code></td><td>classical_chinese.model</td><td>shiji.txt</td></tr>
+<tr><td><code>classical_chinese-two-stage</code></td><td>classical_chinese_pos.model</td><td>shiji.txt</td></tr>
 </tbody>
 </table>
 </div>
@@ -252,6 +255,7 @@ Criterion の <code>elem/s</code> 表示がそのまま <strong>chars/sec</stron
 <tr><td>rulin_waishi.txt</td><td>約 985 KB</td><td>儒林外史（呉敬梓）、zh.wikisource、パブリックドメイン — UD Chinese-GSD と同じ繁体字</td></tr>
 <tr><td>pride_and_prejudice.txt</td><td>約 688 KB</td><td>Pride and Prejudice（Jane Austen）、Project Gutenberg eBook #1342、パブリックドメイン — 自然な分かち書きの英語で、空白対応 english.model の想定入力</td></tr>
 <tr><td>phraratchaphongsawadan.txt</td><td>約 979 KB</td><td>พระราชพงศาวดาร ฉบับพระราชหัตถเลขา（Royal Autograph Chronicle）第 1 部、History Club of Siam による 1912 年版、th.wikisource、パブリックドメイン — 句の間にスペースを入れたタイ語で、thai.model の学習テキストと同じ形</td></tr>
+<tr><td>shiji.txt</td><td>約 991 KB</td><td>史記（司馬遷）、85 巻、zh.wikisource（維基文庫點校本）、パブリックドメイン — 句読点のない古典中国語で、classical_chinese.model の学習テキストである UD Classical_Chinese-Kyoto と同じ形</td></tr>
 </tbody>
 </table>
 </div>
@@ -262,7 +266,7 @@ Criterion の <code>elem/s</code> 表示がそのまま <strong>chars/sec</stron
 （外部ベンチのクレートはデフォルトの release プロファイル）。</p>
 <h2 id="api-比較segment_into"><a class="header" href="#api-比較segment_into">API 比較（<code>segment_into</code>）</a></h2>
 <p><code>segment_into</code> グループは、所有出力の <code>segment()</code> API とバッファ再利用の
-<code>segment_into()</code> API（issue #184）を、<code>external_corpus</code> と同じ 5 つの
+<code>segment_into()</code> API（issue #184）を、<code>external_corpus</code> と同じ 6 つの
 分割コーパス（同じ行単位ワークロード、<code>Throughput::Elements</code> による
 chars/sec 表示）でペア比較します:</p>
 <div class="table-wrapper">
@@ -271,10 +275,10 @@ chars/sec 表示）でペア比較します:</p>
 <tr><th>ベンチ ID</th><th>API</th></tr>
 </thead>
 <tbody>
-<tr><td><code>japanese-strings</code> / <code>korean-strings</code> / <code>chinese-strings</code> / <code>english-strings</code> / <code>thai-strings</code></td><td><code>segment()</code>（トークンごとに <code>String</code> 1 つ、呼び出しごとに新規スクラッチ）</td></tr>
-<tr><td><code>japanese-ranges</code> / <code>korean-ranges</code> / <code>chinese-ranges</code> / <code>english-ranges</code> / <code>thai-ranges</code></td><td>1 つの <code>SegmentBuffer</code> を再利用する <code>segment_into()</code></td></tr>
-<tr><td><code>japanese-two-stage-strings</code> / <code>korean-two-stage-strings</code> / <code>chinese-two-stage-strings</code> / <code>english-two-stage-strings</code> / <code>thai-two-stage-strings</code></td><td>その言語の <code>*_pos.model</code> での <code>segment_with_pos()</code></td></tr>
-<tr><td><code>japanese-two-stage-ranges</code> / <code>korean-two-stage-ranges</code> / <code>chinese-two-stage-ranges</code> / <code>english-two-stage-ranges</code> / <code>thai-two-stage-ranges</code></td><td>1 つの <code>SegmentBuffer</code> を再利用する <code>segment_with_pos_into()</code>（issue #318）</td></tr>
+<tr><td><code>japanese-strings</code> / <code>korean-strings</code> / <code>chinese-strings</code> / <code>english-strings</code> / <code>thai-strings</code> / <code>classical_chinese-strings</code></td><td><code>segment()</code>（トークンごとに <code>String</code> 1 つ、呼び出しごとに新規スクラッチ）</td></tr>
+<tr><td><code>japanese-ranges</code> / <code>korean-ranges</code> / <code>chinese-ranges</code> / <code>english-ranges</code> / <code>thai-ranges</code> / <code>classical_chinese-ranges</code></td><td>1 つの <code>SegmentBuffer</code> を再利用する <code>segment_into()</code></td></tr>
+<tr><td><code>japanese-two-stage-strings</code> / <code>korean-two-stage-strings</code> / <code>chinese-two-stage-strings</code> / <code>english-two-stage-strings</code> / <code>thai-two-stage-strings</code> / <code>classical_chinese-two-stage-strings</code></td><td>その言語の <code>*_pos.model</code> での <code>segment_with_pos()</code></td></tr>
+<tr><td><code>japanese-two-stage-ranges</code> / <code>korean-two-stage-ranges</code> / <code>chinese-two-stage-ranges</code> / <code>english-two-stage-ranges</code> / <code>thai-two-stage-ranges</code> / <code>classical_chinese-two-stage-ranges</code></td><td>1 つの <code>SegmentBuffer</code> を再利用する <code>segment_with_pos_into()</code>（issue #318）</td></tr>
 </tbody>
 </table>
 </div>

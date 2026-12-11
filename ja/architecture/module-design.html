@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ae908798.js";
+            window.path_to_searchindex_js = "../searchindex-c1a10f89.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-9a9a90d7.js"></script>
+        <script src="../toc-0199e82c.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -254,9 +254,9 @@
 <h3 id="languagers--言語定義"><a class="header" href="#languagers--言語定義"><code>language.rs</code> – 言語定義</a></h3>
 <p><code>Language</code> enum と文字種分類を定義します。</p>
 <ul>
-<li><strong><code>Language</code></strong> – <code>Japanese</code>・<code>Chinese</code>・<code>Korean</code>・<code>English</code>・<code>Thai</code> のバリアントを持つ enum
+<li><strong><code>Language</code></strong> – <code>Japanese</code>・<code>Chinese</code>・<code>Korean</code>・<code>English</code>・<code>Thai</code>・<code>ClassicalChinese</code> のバリアントを持つ enum
 <ul>
-<li><code>FromStr</code> を実装（<code>"japanese"</code>・<code>"ja"</code>・<code>"chinese"</code>・<code>"zh"</code>・<code>"korean"</code>・<code>"ko"</code>・<code>"english"</code>・<code>"en"</code>・<code>"thai"</code>・<code>"th"</code> をパース）</li>
+<li><code>FromStr</code> を実装（<code>"japanese"</code>・<code>"ja"</code>・<code>"chinese"</code>・<code>"zh"</code>・<code>"korean"</code>・<code>"ko"</code>・<code>"english"</code>・<code>"en"</code>・<code>"thai"</code>・<code>"th"</code>・<code>"classical_chinese"</code>・<code>"lzh"</code> をパース）</li>
 <li><code>Display</code> を実装（小文字名を出力）</li>
 <li><code>char_type(c: char) -&gt; &amp;'static str</code> – 非公開の <code>char_type_id()</code> が返す数値の type id に対するテーブル参照として文字を分類します。<code>char_type_id()</code> は、U+FFFF 以下の文字では言語ごとの 64 KiB の表を読み、それ以外では言語別関数（<code>japanese_char_type_id</code> など）にディスパッチします。各関数は文字範囲に対する <code>match</code> として実装されています（正規表現不使用）。表は、その言語の最初の参照のときに同じ関数から作ります。言語別関数は、共通の <code>"P"</code>/<code>"A"</code>/<code>"N"</code> クラス用の <code>punct_latin_digit()</code> ヘルパーを共有します。</li>
 </ul>

@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ae908798.js";
+            window.path_to_searchindex_js = "../searchindex-c1a10f89.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-9a9a90d7.js"></script>
+        <script src="../toc-0199e82c.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -184,7 +184,7 @@
 <p>Litsea の各言語は、個々の文字を言語学的に意味のあるカテゴリに分類する<strong>文字種クラス</strong>のセットを定義します。これらの種別コードは AdaBoost 分類器の特徴量として使用されます。</p>
 <h2 id="仕組み"><a class="header" href="#仕組み">仕組み</a></h2>
 <p><code>Language::char_type(c: char) -&gt; &amp;'static str</code> は、Unicode 文字範囲に対する <code>match</code> 式で文字を直接分類します（正規表現・アロケーションなし）。matchアームは上から順に評価され、<strong>最初にマッチしたアーム</strong>が種別コードを決定します。どのアームにもマッチしない場合、その文字は <code>"O"</code>（Other）に分類されます。</p>
-<p>言語ごとに数値の type id を返す分類関数（<code>japanese_char_type_id</code>・<code>chinese_char_type_id</code>・<code>korean_char_type_id</code>・<code>english_char_type_id</code>・<code>thai_char_type_id</code>）があり、<code>char_type</code> は返された id に対するテーブル参照であるため、文字列コードと数値 id は構造上ずれることがありません。全言語で共通のクラス <code>"P"</code>（句読点）・<code>"A"</code>（ラテン文字）・<code>"N"</code>（数字）は、言語固有クラスの後に評価される共有ヘルパー <code>punct_latin_digit()</code> にまとめられています。単純な範囲を超えるロジックはアーム本体内の追加コードで表現します（例: 韓国語のハングル音節構造に対するコードポイント判定）。</p>
+<p>言語ごとに数値の type id を返す分類関数（<code>japanese_char_type_id</code>・<code>chinese_char_type_id</code>・<code>korean_char_type_id</code>・<code>english_char_type_id</code>・<code>thai_char_type_id</code>。古典中国語は <code>chinese_char_type_id</code> を中国語と共有する）があり、<code>char_type</code> は返された id に対するテーブル参照であるため、文字列コードと数値 id は構造上ずれることがありません。全言語で共通のクラス <code>"P"</code>（句読点）・<code>"A"</code>（ラテン文字）・<code>"N"</code>（数字）は、言語固有クラスの後に評価される共有ヘルパー <code>punct_latin_digit()</code> にまとめられています。単純な範囲を超えるロジックはアーム本体内の追加コードで表現します（例: 韓国語のハングル音節構造に対するコードポイント判定）。</p>
 <p>実行時には、基本多言語面（BMP、U+0000〜U+FFFF）の文字を呼び出しのたびに <code>match</code> で分類しません。言語ごとに BMP の type id を並べた 64 KiB の表を持ち、その言語の最初の参照のときに分類関数から作ります。U+FFFF を超える文字は分類関数で直接分類します（issue #318）。表は分類関数が返す値をそのまま持つので、どちらの経路でも type id は同じです。</p>
 <h2 id="日本語の文字種"><a class="header" href="#日本語の文字種">日本語の文字種</a></h2>
 <div class="table-wrapper">
@@ -282,7 +282,7 @@
 </div>
 <p>日本語・中国語・韓国語と異なり、英語では ASCII の句読点（アポストロフィを除く）を
 <code>"O"</code> のままにせず <code>"P"</code> に分類します – これはタイ語も共有する意図的な違いです
-（<code>char_type('@')</code> は日本語・中国語・韓国語では <code>"O"</code> ですが、英語とタイ語では <code>"P"</code> になります）。
+（<code>char_type('@')</code> は日本語・中国語・韓国語・古典中国語では <code>"O"</code> ですが、英語とタイ語では <code>"P"</code> になります）。
 アポストロフィは独立した種別（<code>"Q"</code>）として切り出されています。これは
 短縮形（<code>do</code> + <code>n't</code>）や所有格（<code>Google</code> + <code>'s</code>）を示す文字レベルの
 マーカーだからです。また大文字には専用の種別（<code>"U"</code>）が割り当てられて
@@ -313,18 +313,26 @@ UD Thai-TUD の train split では、前置母音で語が終わることはな�
 結合記号で語が始まることもありません。タイ数字は <code>"N"</code>、音節から離して書く
 タイ語の記号（ฯ, ๆ, ฿, ๏, ๚, ๛）は <code>"P"</code> です。出現数と、別の種別集合との
 dev split での比較は<a href="../language-support/thai.html">タイ語</a>を参照してください。</p>
+<h2 id="古典中国語の文字種"><a class="header" href="#古典中国語の文字種">古典中国語の文字種</a></h2>
+<p>古典中国語は中国語の分類をそのまま使います（<code>chinese_char_type_id</code>）。
+現代語の機能語の文字を <code>"F"</code> とすることも含めて同じ 9 つのコードなので、
+<code>char_type</code> はどの文字にも両言語で同じコードを返します。ただし、BMP の
+テーブルはほかの言語と同じく古典中国語にも専用のものがあります。古典語の
+機能語の一覧を <code>"F"</code> にしても、学習から除いた作品での差は標準誤差を
+超えませんでした（issue #334）。
+<a href="../language-support/classical-chinese.html#文字タイプ">古典中国語</a>を参照してください。</p>
 <h2 id="言語間の比較"><a class="header" href="#言語間の比較">言語間の比較</a></h2>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Feature</th><th>Japanese</th><th>Chinese</th><th>Korean</th><th>English</th><th>Thai</th></tr>
+<tr><th>Feature</th><th>Japanese</th><th>Chinese</th><th>Korean</th><th>English</th><th>Thai</th><th>Classical Chinese</th></tr>
 </thead>
 <tbody>
-<tr><td>種別の総数</td><td>8</td><td>9</td><td>10</td><td>7</td><td>9</td></tr>
-<tr><td>固有の種別</td><td>M, H, I, K</td><td>F, C, X, R, B</td><td>E, SN, SF, J, G</td><td>U, W, Q</td><td>C, L, F, M（W は英語と共通）</td></tr>
-<tr><td>共有する種別</td><td>P, A, N, O</td><td>P, A, N, O</td><td>P, A, N, O（H は日本語と共通）</td><td>P, A, N, O（P は ASCII 句読点全体に拡張）</td><td>P, A, N, O（P は英語と同様に拡張し、タイ語の記号も含む。N はタイ数字を追加）</td></tr>
-<tr><td>マッチング方法</td><td>範囲match</td><td>範囲match</td><td>範囲match + コードポイント判定</td><td>範囲match</td><td>範囲match</td></tr>
-<tr><td>WC 特徴量の使用</td><td>あり</td><td>あり</td><td>なし</td><td>なし</td><td>なし</td></tr>
+<tr><td>種別の総数</td><td>8</td><td>9</td><td>10</td><td>7</td><td>9</td><td>9</td></tr>
+<tr><td>固有の種別</td><td>M, H, I, K</td><td>F, C, X, R, B</td><td>E, SN, SF, J, G</td><td>U, W, Q</td><td>C, L, F, M（W は英語と共通）</td><td>なし</td></tr>
+<tr><td>共有する種別</td><td>P, A, N, O</td><td>P, A, N, O</td><td>P, A, N, O（H は日本語と共通）</td><td>P, A, N, O（P は ASCII 句読点全体に拡張）</td><td>P, A, N, O（P は英語と同様に拡張し、タイ語の記号も含む。N はタイ数字を追加）</td><td>中国語の 9 つすべて</td></tr>
+<tr><td>マッチング方法</td><td>範囲match</td><td>範囲match</td><td>範囲match + コードポイント判定</td><td>範囲match</td><td>範囲match</td><td>範囲match</td></tr>
+<tr><td>WC 特徴量の使用</td><td>あり</td><td>あり</td><td>なし</td><td>なし</td><td>なし</td><td>なし</td></tr>
 </tbody>
 </table>
 </div>

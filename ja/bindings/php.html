@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ae908798.js";
+            window.path_to_searchindex_js = "../searchindex-c1a10f89.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-9a9a90d7.js"></script>
+        <script src="../toc-0199e82c.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -214,7 +214,7 @@ $seg = Segmenter::open('japanese', 'models/japanese.model');
 $seg-&gt;segment('これはテストです。');
 // ['これ', 'は', 'テスト', 'です', '。']
 </code></pre>
-<p>言語名と ISO 639-1 コードのどちらも使えます（<code>'ja'</code> / <code>'japanese'</code>）。</p>
+<p>言語名と言語コードのどちらも使えます（<code>'ja'</code> / <code>'japanese'</code>）。言語コードは ISO 639-1 コードで、古典中国語だけは ISO 639-3 コードの <code>'lzh'</code> です。</p>
 <p>空白区切りの言語では空白自体が 1 トークンとして返るため、トークンを連結すると常に入力が復元されます。</p>
 <pre><code class="language-php">Segmenter::open('ko', 'models/korean.model')-&gt;segment('안녕하세요 반갑습니다');
 // ['안녕하세요', ' ', '반갑습니다']

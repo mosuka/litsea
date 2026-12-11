@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-a0a5dbfb.js";
+            window.path_to_searchindex_js = "../searchindex-864c552b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-8bcf32f7.js"></script>
+        <script src="../toc-278a6cbe.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -197,6 +197,7 @@
 <tr><td>Korean</td><td>UD Korean-GSD</td><td><code>UD_Korean-GSD</code></td></tr>
 <tr><td>English</td><td>UD English-EWT</td><td><code>UD_English-EWT</code></td></tr>
 <tr><td>Thai</td><td>UD Thai-TUD</td><td><code>UD_Thai-TUD</code></td></tr>
+<tr><td>Classical Chinese</td><td>UD Classical_Chinese-Kyoto</td><td><code>UD_Classical_Chinese-Kyoto</code></td></tr>
 </tbody>
 </table>
 </div>
@@ -204,8 +205,8 @@
 <p>Use <code>scripts/download_udtreebank.sh</code> to download a UD Treebank. It prints the path to the training CoNLL-U file to stdout:</p>
 <pre><code class="language-sh">conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
 </code></pre>
-<p>Supported languages: <code>ja</code> (Japanese, default), <code>ko</code> (Korean), <code>zh</code> (Chinese, UD Chinese-GSD), <code>zh-hans</code> (Chinese, UD Chinese-GSDSimp), <code>en</code> (English), <code>th</code> (Thai, UD Thai-TUD). Without <code>-l</code>, the <code>LANG_CODE</code> environment variable, when set, replaces the <code>ja</code> default. Use <code>-o</code> to specify the output directory (default: current directory).</p>
-<p>The script clones UD release r2.18 of the treebank, the release the bundled POS models (<code>models/*_pos.model</code>), <code>models/chinese.model</code> and the gold files in <code>resources/eval/</code> were built from. A treebank’s default branch moves on with each release: r2.19, for example, tags three words of the Korean-GSD test split differently, so the Korean POS gold built from it does not match <code>resources/eval/</code>. Use <code>-r</code> to clone another release tag, such as <code>-r r2.19</code>. If the treebank directory already exists in the output directory, the script reuses it only when it is a checkout of that release; otherwise it stops with an error and leaves the directory as it is. Remove the directory or pass another <code>-o</code> to download the release.</p>
+<p>Supported languages: <code>ja</code> (Japanese, default), <code>ko</code> (Korean), <code>zh</code> (Chinese, UD Chinese-GSD), <code>zh-hans</code> (Chinese, UD Chinese-GSDSimp), <code>en</code> (English), <code>th</code> (Thai, UD Thai-TUD), <code>lzh</code> (Classical Chinese, UD Classical_Chinese-Kyoto). Without <code>-l</code>, the <code>LANG_CODE</code> environment variable, when set, replaces the <code>ja</code> default. Use <code>-o</code> to specify the output directory (default: current directory).</p>
+<p>The script clones UD release r2.18 of the treebank, the release the bundled POS models (<code>models/*_pos.model</code>), <code>models/chinese.model</code>, <code>models/thai.model</code>, <code>models/classical_chinese.model</code> and the gold files in <code>resources/eval/</code> were built from. A treebank’s default branch moves on with each release: r2.19, for example, tags three words of the Korean-GSD test split differently, so the Korean POS gold built from it does not match <code>resources/eval/</code>. Use <code>-r</code> to clone another release tag, such as <code>-r r2.19</code>. If the treebank directory already exists in the output directory, the script reuses it only when it is a checkout of that release; otherwise it stops with an error and leaves the directory as it is. Remove the directory or pass another <code>-o</code> to download the release.</p>
 <h2 id="corpus-for-word-segmentation"><a class="header" href="#corpus-for-word-segmentation">Corpus for Word Segmentation</a></h2>
 <p>For word segmentation (AdaBoost), the corpus must be a plain text file with:</p>
 <ul>
@@ -252,6 +253,24 @@ the details.</p>
 <code>-s</code> combines with <code>-p</code> to emit a space-preserving TSV of <code>word/POS</code>
 tokens — the two-stage POS training corpus for space-delimited languages
 (issue #198), consumed by <code>litsea extract --pos --format tsv</code>.</p>
+<h3 id="one-paragraph-per-line"><a class="header" href="#one-paragraph-per-line">One Paragraph per Line</a></h3>
+<p>The <code>-j</code> flag writes one paragraph per line instead of one sentence per
+line: the sentences of a paragraph are joined, and a paragraph starts at a
+<code># newpar</code> or <code># newdoc</code> comment of the CoNLL-U file. Sentences join with
+a space, so the words stay separated; with <code>-s</code>, a space token is written
+only where the original text had a space. <code>-j</code> combines with <code>-p</code> and
+<code>-s</code>.</p>
+<p>It is for treebanks whose sentences are much shorter than the text a model
+will see. The sentences of UD Classical_Chinese-Kyoto average 5.21
+characters, and its paragraphs 96.70 (train split), so the bundled
+Classical Chinese models are trained on the sentences followed by the
+paragraphs (issue #334; see
+<a href="../language-support/classical-chinese.html#sentences-and-paragraphs">Classical Chinese</a>):</p>
+<pre><code class="language-sh">conllu_file=$(bash scripts/download_udtreebank.sh -l lzh -o /tmp)
+bash scripts/corpus_udtreebank.sh "$conllu_file" lzh_sentences.txt
+bash scripts/corpus_udtreebank.sh -j "$conllu_file" lzh_paragraphs.txt
+cat lzh_sentences.txt lzh_paragraphs.txt &gt; lzh_corpus.txt
+</code></pre>
 <h2 id="corpus-for-pos-tagging"><a class="header" href="#corpus-for-pos-tagging">Corpus for POS Tagging</a></h2>
 <p>For POS tagging, each word must be annotated with its POS tag. POS tags come from the two-stage model: stage 1 is a binary boundary classifier that labels each character position <code>B</code> (a word starts here) or <code>O</code> (continuation), and stage 2 tags each resulting word with one of the 17 UPOS tags. The earlier joint model, which predicted one of 18 <code>B-&lt;UPOS&gt;</code> / <code>O</code> labels per character, was removed; loading such a model file as a POS model fails with an error that asks you to retrain with <code>litsea train --pos</code>.</p>
 <h3 id="pos-corpus-format"><a class="header" href="#pos-corpus-format">POS Corpus Format</a></h3>
@@ -281,7 +300,7 @@ bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 # Generate POS corpus
 bash scripts/corpus_udtreebank.sh -p "$conllu_file" pos_corpus.txt
 </code></pre>
-<p>Supported languages for <code>download_udtreebank.sh</code>: <code>ja</code> (Japanese, default), <code>ko</code> (Korean), <code>zh</code> (Chinese, UD Chinese-GSD), <code>zh-hans</code> (Chinese, UD Chinese-GSDSimp), <code>en</code> (English), <code>th</code> (Thai, UD Thai-TUD). The bundled Chinese models are trained on the <code>zh</code> corpus followed by the <code>zh-hans</code> corpus (see <a href="../pre-trained-models.html#training-procedure">Training Procedure</a>).</p>
+<p>Supported languages for <code>download_udtreebank.sh</code>: <code>ja</code> (Japanese, default), <code>ko</code> (Korean), <code>zh</code> (Chinese, UD Chinese-GSD), <code>zh-hans</code> (Chinese, UD Chinese-GSDSimp), <code>en</code> (English), <code>th</code> (Thai, UD Thai-TUD), <code>lzh</code> (Classical Chinese, UD Classical_Chinese-Kyoto). The bundled Chinese models are trained on the <code>zh</code> corpus followed by the <code>zh-hans</code> corpus (see <a href="../pre-trained-models.html#training-procedure">Training Procedure</a>).</p>
 <h2 id="corpus-from-wikipedia-dump"><a class="header" href="#corpus-from-wikipedia-dump">Corpus from Wikipedia Dump</a></h2>
 <p>For larger-scale training, you can build a corpus from a full Wikipedia dump using <code>scripts/corpus_wikidump.sh</code>. This extracts plain text with <a href="https://github.com/mosuka/wicket">wicket</a>, filters for actual sentences, and tokenizes with <a href="https://github.com/lindera/lindera">lindera</a>.</p>
 <h3 id="usage"><a class="header" href="#usage">Usage</a></h3>

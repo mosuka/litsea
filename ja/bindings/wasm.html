@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ae908798.js";
+            window.path_to_searchindex_js = "../searchindex-c1a10f89.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-9a9a90d7.js"></script>
+        <script src="../toc-0199e82c.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -200,7 +200,7 @@ seg.segment('これはテストです。')
 
 seg.free()
 </code></pre>
-<p>言語名と ISO 639-1 コードのどちらも使えます。モデルファイル自身が種別を持つため、読み込んだモデルで何ができるかは <code>hasPos</code> が示します。</p>
+<p>言語名と言語コードのどちらも使えます。言語コードは ISO 639-1 コードで、古典中国語だけは ISO 639-3 コードの <code>lzh</code> です。モデルファイル自身が種別を持つため、読み込んだモデルで何ができるかは <code>hasPos</code> が示します。</p>
 <h2 id="pos-タグ付け"><a class="header" href="#pos-タグ付け">POS タグ付け</a></h2>
 <pre><code class="language-js">const posBytes = new Uint8Array(await (await fetch('/models/japanese_pos.model')).arrayBuffer())
 const seg = Segmenter.fromBytes('japanese', posBytes)

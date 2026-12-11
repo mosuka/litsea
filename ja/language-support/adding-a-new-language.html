@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ae908798.js";
+            window.path_to_searchindex_js = "../searchindex-c1a10f89.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-9a9a90d7.js"></script>
+        <script src="../toc-0199e82c.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -181,7 +181,7 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="新しい言語の追加"><a class="header" href="#新しい言語の追加">新しい言語の追加</a></h1>
-<p>Litseaの多言語フレームワークは、容易に拡張できるよう設計されています。本ガイドでは、新しい言語のサポートを追加する方法を説明します。コード例はタイ語の追加（issue #332）を示し、本文では英語の追加（issue #194）も参照します。</p>
+<p>Litseaの多言語フレームワークは、容易に拡張できるよう設計されています。本ガイドでは、新しい言語のサポートを追加する方法を説明します。コード例はタイ語の追加（issue #332）を示し、本文では英語の追加（issue #194）と古典中国語の追加（issue #334）も参照します。</p>
 <h2 id="手順の概要"><a class="header" href="#手順の概要">手順の概要</a></h2>
 <ol>
 <li><code>Language</code> 列挙型にバリアントを追加</li>
@@ -266,7 +266,8 @@ Language::Thai =&gt; write!(f, "thai"),
 <li>単純な範囲だけでは足りない場合は<strong>アーム本体内の追加ロジック</strong>を使用する（韓国語が받침の有無で音節を分割するためにコードポイント判定を使用しているように）</li>
 <li>共通の「P」/「A」/「N」クラスには、共有ヘルパー <code>punct_latin_digit()</code> を再利用する</li>
 <li><strong>コード集合は prefix-free に保つ</strong> – どのコードも他のコードのプレフィックスであってはならない（韓国語の <code>SN</code>/<code>SF</code> が成立するのは <code>S</code> 単独がコードでないためであり、そのため裸の <code>"S"</code> は韓国語に限らず<strong>すべての</strong>言語についてユニットテストで拒否されます）。モデルローダは packed 特徴キーへのコンパイル時に連結された種別コードを左から右へデコードするため、prefix-free 性がデコードの一意性を保証します</li>
-<li><strong>種別テーブルは最低 7 個のコードが必要です。</strong> 共有テストコンテキスト（<code>packed_model.rs</code> の <code>ctx_for</code>）が <code>codes.len() &gt;= 7</code> をアサートしており、英語の 7 コードのテーブルが現状の最小値です。上限は固定されていませんが、密な特徴量テーブル（<code>BC</code>/<code>UC</code>/<code>TC</code>/<code>BQ</code>/<code>TQ</code>）はおおよそ <code>type_count^2</code> から <code>type_count^3</code> に比例して大きくなるため、テーブルを大きくしすぎると分類の粒度と引き換えにモデルサイズとロード時間が増加します</li>
+<li><strong>種別テーブルは最低 7 個のコードが必要です。</strong> 共有テストコンテキスト（<code>packed_model.rs</code> の <code>ctx_for</code>）が <code>codes.len() &gt;= 7</code> をアサートしており、英語の 7 コードのテーブルが現状の最小値です。<strong>上限は 16 個です</strong>: 二段構成モデルの stage-2 の単語特徴量は、各 type id を 4 ビットに詰めます（<code>word_features.rs</code> の <code>ts_payload</code>）。この上限の内側でも、密な特徴量テーブル（<code>BC</code>/<code>UC</code>/<code>TC</code>/<code>BQ</code>/<code>TQ</code>）はおおよそ <code>type_count^2</code> から <code>type_count^3</code> に比例して大きくなるため、テーブルを大きくすると分類の粒度と引き換えにモデルサイズとロード時間が増加します</li>
+<li><strong>ほかの言語の分類を再利用してもよい。</strong> 古典中国語（issue #334）は <code>chinese_char_type_id</code> と中国語の <code>type_codes()</code> をそのまま使い、テンプレートとモデルは独自のものを持ちます。それでも <code>bmp_type_table()</code> には専用のスロットが必要です。代案はほかの判断と同じく計測で比べてください: 古典中国語では、古典語の機能語の一覧を <code>F</code> にしても差はありませんでした</li>
 </ul>
 <h2 id="手順4-種別コードテーブルと分類関数を登録"><a class="header" href="#手順4-種別コードテーブルと分類関数を登録">手順4: 種別コードテーブルと分類関数を登録</a></h2>
 <p>言語の順序付きコードテーブルを <code>Language::type_codes()</code> に（インデックス = 種別 ID、共通コードが先頭）、ディスパッチアームを <code>Language::char_type_id_by_range()</code> に、その言語の BMP の表の枠を <code>bmp_type_table()</code> に追加します。<code>Language::char_type_id()</code> は、U+FFFF 以下の文字ではこの表（最初の参照のときに <code>char_type_id_by_range()</code> から作る）を読み、それより上では <code>char_type_id_by_range()</code> を呼びます。<code>char_type()</code> は <code>char_type_id()</code> と <code>type_codes()</code> から導出されるため、文字列コードと数値 ID が乖離することはありません。</p>
@@ -313,7 +314,7 @@ fn bmp_type_table(language: Language) -&gt; &amp;'static [u8; BMP_LEN] {
 <h2 id="手順6-コーパスプロトコルを選択"><a class="header" href="#手順6-コーパスプロトコルを選択">手順6: コーパスプロトコルを選択</a></h2>
 <p>Litseaは2種類のコーパスプロトコルをサポートしており、どちらを選ぶかは対象言語がスペース区切りで表記されるかどうかで決まります:</p>
 <ul>
-<li><strong>スペース区切り</strong>（デフォルト）: 単語を1個のスペースでつなぎ、1行1文とする形式。スペースなしで表記される言語（日本語、中国語）や、スペースが境界シグナルを持たない場合に使用します。</li>
+<li><strong>スペース区切り</strong>（デフォルト）: 単語を1個のスペースでつなぎ、1行1文とする形式。スペースなしで表記される言語（日本語、中国語、古典中国語）や、スペースが境界シグナルを持たない場合に使用します。</li>
 <li><strong>空白保持 TSV</strong>（<code>--format tsv</code>、issue #152）: トークンをタブで区切り、トークン自体がリテラルなスペース <code>" "</code> になり得る形式で、元の空白がそのまま学習用の一級特徴量として残ります。スペース自体が最も強い境界シグナルとなる言語（韓国語、英語）と、一部の境界にスペースがあるテキストの言語（タイ語）に使用します。</li>
 </ul>
 <p>対象言語が単語間にスペースを入れて表記される場合（英語のように。韓国語の語節間の慣習とは異なりますが、根底にある理由は同じです）は、空白保持プロトコルを使用します:</p>
@@ -330,7 +331,13 @@ litsea extract -l english --format tsv --tag-free corpus.tsv features.txt
 それはタイ語のテキストの実際の形ではありません（<a href="thai.html#空白保持学習space-preserving-training">タイ語</a>を参照）。
 選ぶ前に、ツリーバンクの語境界のうちスペースのあるもの（<code>SpaceAfter=No</code> が
 ないもの）を数えてください。</p>
-<p><code>scripts/download_udtreebank.sh</code> が扱えるのは、スクリプトに列挙されたツリーバンク（<code>-l</code> の <code>ja</code>・<code>ko</code>・<code>zh</code>・<code>zh-hans</code>・<code>en</code>・<code>th</code>）だけで、それ以外のコードは拒否します。新しい言語では、そのツリーバンクの <code>ud_repo</code> と <code>ud_prefix</code> を設定する <code>case</code> アームを追加し、スクリプトの使い方とエラーのメッセージを更新するか、UD ツリーバンクを自分で clone して CoNLL-U ファイルを直接使ってください。スクリプトは、列挙したどのツリーバンクでもリリース r2.18 を clone します。新しいツリーバンクに <code>r2.18</code> のタグがない場合（後のリリースで UD に加わった場合など）は、そのツリーバンクにあるリリースのタグを <code>-r</code> で指定してください。スクリプトが出力するのは train split のパス（<code>&lt;ud_prefix&gt;-train.conllu</code>）です。手順9で使う test split は、同じディレクトリにある <code>&lt;ud_prefix&gt;-test.conllu</code> です。</p>
+<p>ツリーバンクの文の長さも、実際の入力と比べてください。UD
+Classical_Chinese-Kyoto はテキストを平均 5.21 文字の文に分けていますが、
+古典中国語のテキストは段落の形で現れます。文だけで学習したモデルは、dev の
+段落では dev の文よりタグ付き単語 F1 が 3.67 ポイント低くなりました。<code>corpus_udtreebank.sh -j</code> は1行1段落で出力します
+（<a href="../training-guide/preparing-corpus.html#1行1段落">コーパスの準備</a>を参照）。
+古典中国語のモデルは、文の後に段落をつないだコーパスで学習しています。</p>
+<p><code>scripts/download_udtreebank.sh</code> が扱えるのは、スクリプトに列挙されたツリーバンク（<code>-l</code> の <code>ja</code>・<code>ko</code>・<code>zh</code>・<code>zh-hans</code>・<code>en</code>・<code>th</code>・<code>lzh</code>）だけで、それ以外のコードは拒否します。新しい言語では、そのツリーバンクの <code>ud_repo</code> と <code>ud_prefix</code> を設定する <code>case</code> アームを追加し、スクリプトの使い方とエラーのメッセージを更新するか、UD ツリーバンクを自分で clone して CoNLL-U ファイルを直接使ってください。スクリプトは、列挙したどのツリーバンクでもリリース r2.18 を clone します。新しいツリーバンクに <code>r2.18</code> のタグがない場合（後のリリースで UD に加わった場合など）は、そのツリーバンクにあるリリースのタグを <code>-r</code> で指定してください。スクリプトが出力するのは train split のパス（<code>&lt;ud_prefix&gt;-train.conllu</code>）です。手順9で使う test split は、同じディレクトリにある <code>&lt;ud_prefix&gt;-test.conllu</code> です。</p>
 <p><strong>元のツリーバンクに複数語トークン（短縮形、接語）が含まれる場合は、コーパスを信頼する前に <code>corpus_udtreebank.sh -s</code> がそれらを正しく扱えているか確認してください。</strong> UD CoNLL-U では、英語の <code>don't</code> のような短縮形を、間にスペースを持たない2つの単語行（<code>do</code>、<code>n't</code>）をカバーする<em>範囲</em>行（例: <code>3-4  don't</code>）として表現します。<code>corpus_udtreebank.sh -s</code> は範囲行を特別扱いします: それ自体としてはトークンを出力せず、範囲を構成する単語間へのスペース挿入を抑制し、範囲自身の <code>SpaceAfter</code> アノテーションは最後の構成単語の後にのみ適用します。新しいツリーバンクについて確認すべき不変条件は次のとおりです: <strong>範囲を構成する単語形を連結すると、範囲自身の表層形が再現されなければならない。</strong> これは UD English-EWT のすべての複数語トークンで成立していました（学習前にコーパス全体を比較するスクリプトで検証済み）。対象のツリーバンクで成立しない場合、安全なフォールバックは、構成単語を展開する代わりに範囲自身の表層形を単一トークンとして出力することです。もう1つの独立したチェックとして、各文の TSV トークン（スペーストークンを含む）を連結して文を再構成し、その結果を CoNLL-U ファイルのその文に対応する <code># text =</code> メタデータ行と diff してください – これにより、構成単語の連結チェックだけでは見逃すスペースのバグを検出できます。<code>corpus_udtreebank.sh</code> 自体を変更した場合は、既存の空白保持ゴールドファイル（例: <code>resources/eval/korean_gsd_test.tsv</code>）も再生成し、コミット済みのバージョンと diff してください – 変更が加法的であれば、バイト単位で同一になるはずです。</p>
 <h2 id="手順7-同梱分割モデルを学習"><a class="header" href="#手順7-同梱分割モデルを学習">手順7: 同梱分割モデルを学習</a></h2>
 <p>同梱の分割モデルは、プレーンな <code>litsea train -t/-i</code>（AdaBoost ブースティング）では学習して<strong>いません</strong>。2クラスの Averaged Perceptron として学習し、無損失で AdaBoost モデル形式へ畳み込んでいます – 導出の全体と正確な5ステップの手順（抽出 → 境界ラベル <code>1</code>/<code>-1</code> を <code>B</code>/<code>O</code> にリマップ → <code>train --perceptron</code> → <code>scripts/collapse_binary_perceptron.py</code> → 任意で剪定）は<a href="../pre-trained-models.html#学習手順">事前学習済みモデル: 学習手順</a>を参照してください。空白保持プロトコルの言語の場合:</p>
@@ -341,16 +348,24 @@ scripts/collapse_binary_perceptron.py perceptron.model collapsed.model
 scripts/prune_adaboost_model.py collapsed.model models/english.model 10000
 </code></pre>
 <p>エポック数や tag-free/WC/TW/QW の判断を推測で決めないでください – held-out の<strong>dev</strong> split（最後に一度だけ触れるべき test split には触れない）でいくつかのエポック数のスイープを行い、それぞれの最良エポック数で tag-free とタグありの比較、および（手順5に従って）WC ありとなし、TW ありとなし、QW ありとなしの比較を行ってください。例えば <code>TW</code> 導入前の英語のスイープでは、品質は20エポックでピークに達し、それ以降はわずかに悪化することがわかりました。<code>TW</code> を加えた後（issue #336）は、選ばれた設定が 100 エポック・10,000 特徴量への剪定に移りました – 一発だけの低エポック実行ではモデルの実際の品質を過小評価してしまい、一発だけの高エポック実行では、すでに通り過ぎた収束点ではなく過学習が天井であるかのように見えてしまいます。</p>
+<p>まず、dev split が同梱モデルの実際の入力を測れているかを確かめてください。
+UD Classical_Chinese-Kyoto は 3 つの split を同じ作品から切り出しているため、
+dev split の大半はモデルの学習に使った作品で、dev split で選ぶとそれらの
+作品を覚え込む設定が有利になりました。そのため古典中国語の設定は、train split
+の作品に対する leave-one-document-out（1 作品を除いて学習し、その作品を採点し、
+作品の間で平均する）で選びました。<a href="classical-chinese.html#設定の選び方">古典中国語</a>を参照してください。
+選ぶ前に、ツリーバンクの split が共有する文書の数を（<code>sent_id</code> のプレフィックスか
+<code># newdoc</code> コメントで）数えてください。</p>
 <h2 id="手順8-任意で二段構成-pos-モデルを学習"><a class="header" href="#手順8-任意で二段構成-pos-モデルを学習">手順8: 任意で二段構成 POS モデルを学習</a></h2>
 <p>言語に UPOS タグ付きデータが利用可能な場合は、追加で<a href="../algorithm/two-stage-tagging.html">二段構成</a>モデルを学習できます。英語はスペース区切りの言語なので、空白保持コーパスを使います（下記を参照）:</p>
 <pre><code class="language-sh">bash scripts/corpus_udtreebank.sh -p -s "$conllu_file" pos_corpus.tsv
 litsea extract --pos --format tsv -l english --stage2-features full pos_corpus.tsv pos_features
 litsea train --pos --num-epochs 50 pos_features models/english_pos.model
 </code></pre>
-<p>上記のエポックスイープと同様に、dev split で <code>--stage2-features</code>（<code>fast</code>/<code>balanced</code>/<code>full</code>）をスイープしてください。同梱の 5 つの品詞モデルは、<code>fast</code>（日本語）、<code>balanced</code>（中国語）、<code>full</code>（韓国語・英語・タイ語）を選んでいます（<a href="../algorithm/two-stage-tagging.html#stage-2-特徴量セットの選び方">stage-2 特徴量セットの選び方</a>を参照）。</p>
+<p>上記のエポックスイープと同様に、dev split で <code>--stage2-features</code>（<code>fast</code>/<code>balanced</code>/<code>full</code>）をスイープしてください。同梱の 6 つの品詞モデルは、<code>fast</code>（日本語）、<code>balanced</code>（中国語・古典中国語）、<code>full</code>（韓国語・英語・タイ語）を選んでいます（<a href="../algorithm/two-stage-tagging.html#stage-2-特徴量セットの選び方">stage-2 特徴量セットの選び方</a>を参照）。</p>
 <p><strong>スペース区切りの言語では、二段構成モデルも空白保持コーパスで学習してください</strong>（issue #198）。上のコマンドのとおり、コーパスは <code>corpus_udtreebank.sh -p -s</code> で生成し、<code>--pos --format tsv</code> で抽出します。</p>
 <p>これは見た目以上に大きな影響があります。空白なしで連結したコーパスで学習すると、単語 F1 は韓国語で約 5.9 ポイント、英語で約 20.8 ポイント低下します。学習と推論の不一致が同時に 2 つ生じるためです: stage-1 はほとんどの語境界を示すスペースを一度も目にせず、stage-2 のコンテキスト特徴量（<code>L*</code>/<code>R*</code>/<code>cl*</code>/<code>cr*</code>）は学習時と推論時とで異なる隣接要素を見ることになります。空白トークンには stage-2 の学習行が与えられません（スペース付きコーパスでは行の約 43% を占め、退化した 1 クラスの学習になってしまうため）が、語彙表エントリは与えられます。これにより候補が1つだけになり、packed モデルの固定タグのパスを通じて決定的にタグ付けされます – トークンの約 43% で分類器をスキップできるため、スループット面でも有利です。</p>
-<p>スペースを使わずに表記される言語（日本語、中国語）では、素の <code>-p</code> コーパスを使い、<code>--format tsv</code> を付けないでください: 保持すべき空白がなく、スペース区切りの形式がすでに実際の入力と一致しています。</p>
+<p>スペースを使わずに表記される言語（日本語、中国語、古典中国語）では、素の <code>-p</code> コーパスを使い、<code>--format tsv</code> を付けないでください: 保持すべき空白がなく、スペース区切りの形式がすでに実際の入力と一致しています。</p>
 <h2 id="手順9-held-out-評価用ゴールドファイルを追加"><a class="header" href="#手順9-held-out-評価用ゴールドファイルを追加">手順9: held-out 評価用ゴールドファイルを追加</a></h2>
 <p>ツリーバンクの<strong>test</strong> split（dev split のスイープが完了した後にのみ触れる）から held-out ゴールドデータを生成し、既存の命名規則（分割用は <code>&lt;language&gt;_&lt;treebank&gt;_test.{txt,tsv}</code>、POS 用は <code>&lt;language&gt;_&lt;treebank&gt;_test_pos.txt</code>、スペース区切りの言語の空白保持コーパスでの POS 用は <code>&lt;language&gt;_&lt;treebank&gt;_test_pos_spaced.tsv</code>）に従って <code>resources/eval/</code> 配下に追加します:</p>
 <pre><code class="language-sh">conllu_file_test="${conllu_file%-train.conllu}-test.conllu"
@@ -375,13 +390,14 @@ litsea evaluate -l english --pos --format tsv models/english_pos.model resources
 </ul>
 <p><strong>バインディング</strong>（各バインディングがサポート言語の一覧を持っています）:</p>
 <ul>
-<li><code>litsea-binding-core/src/language.rs</code>: <code>SUPPORTED_LANGUAGES</code> に言語を追加し（配列サイズを増やす。各バインディングの <code>supported_languages()</code> / <code>Language.all()</code> はこれを使う）、<code>test_supported_languages_round_trip</code> の期待する名前の一覧にも追加する</li>
+<li><code>litsea-binding-core/src/language.rs</code>: <code>SUPPORTED_LANGUAGES</code> に言語を追加し（配列サイズを増やす。各バインディングの <code>supported_languages()</code> / <code>Language.all()</code> はこれを使う）、<code>test_supported_languages_round_trip</code> の期待する名前の一覧と、<code>test_parse_language_accepts_names_and_codes</code> にも言語の名前とコードを追加する</li>
 <li><code>litsea-python/src/language.rs</code>: <code>PyLanguage</code> の新しいメンバー（例: <code>#[pyo3(name = "THAI")] Thai</code>。型のドキュメントコメントにも名前を書く）と、2 つの <code>From</code> 実装それぞれのアーム。<code>From&lt;Language&gt; for PyLanguage</code> には未知の言語を日本語に対応付けるワイルドカードアームがあるため、メンバーがなくてもコンパイルは通り、<code>test_every_supported_language_has_a_member</code> だけがそれを検出する</li>
 <li><code>litsea-python/python/litsea/_litsea.pyi</code>: 対応する <code>ClassVar</code>（例: <code>THAI: ClassVar[Language]</code>）</li>
 <li><code>litsea-nodejs/src/lib.rs</code>・<code>litsea-ruby/src/lib.rs</code>・<code>litsea-php/src/lib.rs</code>・<code>litsea-wasm/src/lib.rs</code> の <code>test_supported_languages</code> と、バインディングのテストスイート（<code>litsea-python/tests/test_segmenter.py</code> の <code>test_language_enum</code>、<code>litsea-nodejs/tests/test-segmenter.mjs</code> の <code>supportedLanguages()</code> のテスト、<code>litsea-ruby/test/test_segmenter.rb</code> の <code>test_module_functions</code>、<code>litsea-wasm/tests/web.rs</code> の <code>module_functions</code>）にあるハードコードされた言語の一覧</li>
 </ul>
 <p><strong>モデルに依存するテスト（先に学習済みモデルが必要）:</strong></p>
 <ul>
+<li>モデルファイルの名前は <code>&lt;name&gt;.model</code> と <code>&lt;name&gt;_pos.model</code> にする（<code>&lt;name&gt;</code> は言語の <code>Display</code> の名前）。<code>litsea/src/segmenter.rs</code> の <code>test_bundled_models_parse_in_their_template_sets</code> と <code>test_bundled_models_declare_the_version_their_features_need</code> は、<code>models/</code> のすべての <code>*.model</code> を、ファイル名からパースした言語で検査する。そのため新しい言語のモデルのためにそこへケースを足す必要はなく、<code>FromStr</code> が受け付けないファイル名ではこれらのテストが失敗する</li>
 <li><code>litsea/tests/golden.rs</code>: 新しい <code>golden_segment_&lt;language&gt;</code>（POS モデルも学習した場合は <code>golden_segment_with_pos_&lt;language&gt;_two_stage</code> も）。<strong>理想化した出力ではなく、モデルの実際の出力を固定してください</strong> – まず実際の出力を <code>println!</code> で出力するテストを書き、その出力をアサーションにコピーしてから、デバッグ出力を削除します。直後に<strong>サボタージュ検証</strong>を行ってください: 期待値の1つを一時的に間違った値に変更し、テストが RED になることを確認してから、正しい値に戻します。作成時に一度も失敗しなかった golden テストは、何かを守っていることを証明していません</li>
 <li><code>litsea/src/segmenter.rs</code>: packed スコアラーと文字列キーの参照実装を比較する差分テスト（<code>test_segment_differential_&lt;language&gt;_model</code>）、<code>test_segment_into_tiles_and_matches_segment</code> のケース、POS モデルがある場合は <code>test_segment_with_pos_into_ranges_are_segment_into</code> のケース</li>
 <li><code>litsea/src/packed_two_stage.rs</code>: POS モデルがある場合は <code>test_tag_differential_bundled_models</code> のケース</li>
@@ -407,6 +423,8 @@ mdbook build docs/ja
 <li><code>language-support/overview.md</code> と <code>algorithm/character-type-classification.md</code> – どちらも言語ごとのテーブル/セクションを拡張する必要があります</li>
 <li><code>pre-trained-models.md</code> – 同梱モデルごとのモデルカードに加え、該当する場合は「タグなし（pointwise）モデル」と「二段構成の品詞推定モデル」の比較表</li>
 <li>ルートの <code>README.md</code>、バインディングの README（<code>litsea-*/README.md</code>）、言語名を含むパッケージのメタデータ（<code>litsea-nodejs/package.json</code> の keywords、<code>litsea-ruby/litsea.gemspec</code> の description）、<code>litsea/src/lib.rs</code> のクレートレベルドキュメント</li>
+<li><code>license.md</code> – <code>resources/eval/</code> のゴールドファイルの出典であるツリーバンクの一覧</li>
+<li><code>CHANGELOG.md</code> – 未リリースのバージョンの項目</li>
 <li>スイープが完了したとみなす前に <code>grep -rln "&lt;既存の言語名&gt;" docs/src docs/ja/src</code> を実行し、見つかった全ファイルを確認してください – 言語を列挙しているドキュメントは見落としやすいです（本プロジェクト自身の経験: issue #165 はこの確認を一度スキップしてしまい、14 箇所の古い記述が後続の PR でのクリーンアップ待ちになりました）</li>
 </ul>
 
@@ -414,7 +432,7 @@ mdbook build docs/ja
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../language-support/thai.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../language-support/classical-chinese.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
@@ -428,7 +446,7 @@ mdbook build docs/ja
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../language-support/thai.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../language-support/classical-chinese.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 

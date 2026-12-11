@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ae908798.js";
+            window.path_to_searchindex_js = "../searchindex-c1a10f89.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-9a9a90d7.js"></script>
+        <script src="../toc-0199e82c.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -260,6 +260,7 @@
 <p><strong>韓国語・英語・タイ語に WC がない理由:</strong> 韓国語のハングル音節は 3 種類（6 個の高頻度の助詞を表す E と、SN、SF）にのみ分類されるため、WC 特徴量は有用な信号ではなくノイズを追加してしまいます。英語でも同じ結果が直接計測されています: dev split での比較では、38 個のベーステンプレートで単語 F1 98.68%、38 個に WC を加えると 98.65% でした – 詳細は <a href="../language-support/english.html#wc特徴量なし">English</a> を参照してください。タイ語では、UD Thai-TUD の dev split での差は標準誤差の範囲内でした（WC なし 82.76%、あり 82.61%）– 詳細は <a href="../language-support/thai.html#wc特徴量なし">タイ語</a> を参照してください。</p>
 <p><strong>日本語・英語・タイ語だけに TW がある理由:</strong> 文字 trigram は、UD r2.18 の dev split で全言語について試し、TW の有無で同じエポック数と剪定の範囲をスイープしました（issue #336）。最良の単語 F1 が 1 標準誤差を超えて上がったのは、日本語（96.56% から 96.82%）、英語（98.68% から 98.86%）、タイ語（82.76% から 87.52%）です。中国語（90.19% から 90.05%）と韓国語（99.88% から 99.87%）では効果がなかったため、この 2 言語は使いません。最も伸びたのはタイ語です: UD Thai-TUD の train split に現れる文字は 148 種類しかないため、文字のペアは語についての知識をほとんど持ちません。</p>
 <p><strong>タイ語だけに QW がある理由:</strong> 文字 4-gram は、同じ dev split で全言語について、各言語のほかのテンプレートに加える形で試し、QW の有無で同じ範囲をスイープしました（issue #343）。最良の単語 F1 が 1 標準誤差を超えて上がったのはタイ語（87.54% から 88.44%）と英語（98.86% から 98.95%）で、日本語（96.82% から 96.71%）、中国語（90.25% から 90.09%）、韓国語（99.88% から 99.87%）では上がりませんでした。test split では、QW で学習し直した英語のモデルは 98.60% で、QW なしの 98.59% とほぼ同じでした。分割の命令数が 14% 増え、ファイルの大きさが 2 倍になるため、英語は QW を使いません。QW の効果は大きいモデルで得られます: QW なしで学習したモデルの素性の数（英語 10,000、タイ語 20,000）では効果がありませんでした。</p>
+<p><strong>古典中国語がどれも使わない理由:</strong> 古典中国語（issue #334）では、各グループを dev split ではなく学習から除いた作品で試しました。dev split の大半は train split にもある作品だからです。<code>WC</code>、<code>TW</code>、<code>QW</code> のどれも、tag-free のベーステンプレートの単語 F1（95.21%）を 1 標準誤差を超えて上げなかったため（-0.06、-0.01、-0.02 ポイント）、ベーステンプレートだけを使います – 詳細は <a href="../language-support/classical-chinese.html#特徴量テンプレート">古典中国語</a> を参照してください。</p>
 </blockquote>
 <h3 id="特徴量の総数"><a class="header" href="#特徴量の総数">特徴量の総数</a></h3>
 <div class="table-wrapper">
@@ -273,11 +274,12 @@
 <tr><td>Korean</td><td>38</td><td>0</td><td>0</td><td>0</td><td><strong>38</strong></td></tr>
 <tr><td>English</td><td>38</td><td>0</td><td>4</td><td>0</td><td><strong>42</strong></td></tr>
 <tr><td>Thai</td><td>38</td><td>0</td><td>4</td><td>3</td><td><strong>45</strong></td></tr>
+<tr><td>Classical Chinese</td><td>38</td><td>0</td><td>0</td><td>0</td><td><strong>38</strong></td></tr>
 </tbody>
 </table>
 </div>
 <p><code>TW*</code> 特徴量を持つモデルは <code>litsea-segmentation v2</code> の行で、<code>QW*</code> 特徴量を持つモデルは <code>litsea-segmentation v3</code> の行で始まります。litsea 0.16.0 以前はどちらの読み込みも拒否します（<a href="../advanced/model-file-format.html">モデルファイル形式</a>を参照）。</p>
-<p><code>litsea extract --tag-free</code>（境界パイプライン専用で、<code>--pos</code> とは併用できません）を使うと、タグに依存する 16 個のテンプレート（<code>UP*</code>、<code>BP*</code>、<code>UQ*</code>、<code>BQ*</code>、<code>TQ*</code>）が除かれ、日本語では 30 個、タイ語では 29 個、中国語・英語では 26 個、韓国語では 22 個のテンプレートが残ります。このような特徴量で学習したモデルは pointwise になるため、<code>segment()</code> は逐次スコアリングのパスを省略します（<a href="prediction-pipeline.html">予測パイプライン</a>を参照）。同梱の <code>korean.model</code> と <code>english.model</code> はこの方法で学習されています。</p>
+<p><code>litsea extract --tag-free</code>（境界パイプライン専用で、<code>--pos</code> とは併用できません）を使うと、タグに依存する 16 個のテンプレート（<code>UP*</code>、<code>BP*</code>、<code>UQ*</code>、<code>BQ*</code>、<code>TQ*</code>）が除かれ、日本語では 30 個、タイ語では 29 個、中国語・英語では 26 個、韓国語・古典中国語では 22 個のテンプレートが残ります。このような特徴量で学習したモデルは pointwise になるため、<code>segment()</code> は逐次スコアリングのパスを省略します（<a href="prediction-pipeline.html">予測パイプライン</a>を参照）。同梱の <code>korean.model</code>、<code>english.model</code>、<code>classical_chinese.model</code> はこの方法で学習されています。</p>
 <h2 id="単一の真実の源"><a class="header" href="#単一の真実の源">単一の真実の源</a></h2>
 <p>上記のテンプレート全体は、宣言的なテーブル（<code>packed_model::TEMPLATES</code> –
 プレフィックスと、タグ/文字/文字種スロットの順序付きリスト、固定の出力順）として

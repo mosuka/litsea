@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-a0a5dbfb.js";
+            window.path_to_searchindex_js = "../searchindex-864c552b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-8bcf32f7.js"></script>
+        <script src="../toc-278a6cbe.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -184,7 +184,7 @@
 <p>Each language in Litsea defines a set of <strong>character type patterns</strong> that classify individual characters into linguistically meaningful categories. These type codes are used as features for the AdaBoost classifier.</p>
 <h2 id="how-it-works"><a class="header" href="#how-it-works">How It Works</a></h2>
 <p><code>Language::char_type(c: char) -&gt; &amp;'static str</code> classifies a character with a direct <code>match</code> expression on Unicode character ranges — no regex, no allocation. Match arms are tried top to bottom, so the <strong>first matching arm</strong> determines the type code. If no arm matches, the character is classified as <code>"O"</code> (Other).</p>
-<p>Each language has its own classification function returning a numeric type id (<code>japanese_char_type_id</code>, <code>chinese_char_type_id</code>, <code>korean_char_type_id</code>, <code>english_char_type_id</code>, <code>thai_char_type_id</code>); <code>char_type</code> is a table lookup over the returned id, so string codes and numeric ids stay consistent by construction. The classes shared by all languages — <code>"P"</code> (punctuation), <code>"A"</code> (Latin), <code>"N"</code> (digits) — live in a common <code>punct_latin_digit()</code> helper that is checked after the language-specific classes. Logic beyond plain ranges is expressed with extra code inside an arm body (e.g., Korean’s codepoint test for Hangul syllable structure).</p>
+<p>Each language has a classification function returning a numeric type id (<code>japanese_char_type_id</code>, <code>chinese_char_type_id</code>, <code>korean_char_type_id</code>, <code>english_char_type_id</code>, <code>thai_char_type_id</code>; Classical Chinese shares <code>chinese_char_type_id</code>); <code>char_type</code> is a table lookup over the returned id, so string codes and numeric ids stay consistent by construction. The classes shared by all languages — <code>"P"</code> (punctuation), <code>"A"</code> (Latin), <code>"N"</code> (digits) — live in a common <code>punct_latin_digit()</code> helper that is checked after the language-specific classes. Logic beyond plain ranges is expressed with extra code inside an arm body (e.g., Korean’s codepoint test for Hangul syllable structure).</p>
 <p>At run time, characters of the Basic Multilingual Plane (U+0000–U+FFFF) are not classified through the <code>match</code> on every call: each language has a 64 KiB table of type ids for the BMP, built from its classification function on the language’s first lookup, and characters above U+FFFF go through the function directly (issue #318). The table holds what the function returns, so the type ids are the same either way.</p>
 <h2 id="japanese-character-types"><a class="header" href="#japanese-character-types">Japanese Character Types</a></h2>
 <div class="table-wrapper">
@@ -283,7 +283,7 @@
 <p>Unlike Japanese, Chinese and Korean, English classifies ASCII punctuation
 (minus the apostrophe) as <code>"P"</code> rather than leaving it as <code>"O"</code> — a
 deliberate difference that Thai shares (<code>char_type('@')</code> is <code>"O"</code> for
-Japanese, Chinese and Korean but <code>"P"</code> for English and Thai). The apostrophe is split out into its own
+Japanese, Chinese, Korean and Classical Chinese but <code>"P"</code> for English and Thai). The apostrophe is split out into its own
 type (<code>"Q"</code>) because it is the character-level marker of contractions and
 possessives (<code>do</code> + <code>n't</code>, <code>Google</code> + <code>'s</code>), and uppercase gets its own
 type (<code>"U"</code>) because it correlates with sentence-initial and proper-noun
@@ -315,18 +315,27 @@ vowel or combining mark never starts one. Thai digits are <code>"N"</code>, and 
 Thai signs written apart from a syllable (ฯ, ๆ, ฿, ๏, ๚, ๛) are <code>"P"</code>.
 See <a href="../language-support/thai.html">Thai</a> for the counts and the dev-split
 comparison of alternative type sets.</p>
+<h2 id="classical-chinese-character-types"><a class="header" href="#classical-chinese-character-types">Classical Chinese Character Types</a></h2>
+<p>Classical Chinese uses the Chinese classification unchanged
+(<code>chinese_char_type_id</code>): the same nine codes, including the modern
+function characters as <code>"F"</code>, so <code>char_type</code> returns the same code for
+every character in both languages. It still has a BMP table of its own,
+like every language. A list of classical function characters as <code>"F"</code>
+made no difference beyond the standard error on works held out of
+training (issue #334); see
+<a href="../language-support/classical-chinese.html#character-types">Classical Chinese</a>.</p>
 <h2 id="cross-language-comparison"><a class="header" href="#cross-language-comparison">Cross-Language Comparison</a></h2>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Feature</th><th>Japanese</th><th>Chinese</th><th>Korean</th><th>English</th><th>Thai</th></tr>
+<tr><th>Feature</th><th>Japanese</th><th>Chinese</th><th>Korean</th><th>English</th><th>Thai</th><th>Classical Chinese</th></tr>
 </thead>
 <tbody>
-<tr><td>Total types</td><td>8</td><td>9</td><td>10</td><td>7</td><td>9</td></tr>
-<tr><td>Unique types</td><td>M, H, I, K</td><td>F, C, X, R, B</td><td>E, SN, SF, J, G</td><td>U, W, Q</td><td>C, L, F, M (W shared with EN)</td></tr>
-<tr><td>Shared types</td><td>P, A, N, O</td><td>P, A, N, O</td><td>P, A, N, O (H shared with JP)</td><td>P, A, N, O (P widened to all ASCII punct)</td><td>P, A, N, O (P widened as for English, plus Thai signs; N adds Thai digits)</td></tr>
-<tr><td>Matching method</td><td>Range match</td><td>Range match</td><td>Range match + codepoint test</td><td>Range match</td><td>Range match</td></tr>
-<tr><td>WC features used</td><td>Yes</td><td>Yes</td><td>No</td><td>No</td><td>No</td></tr>
+<tr><td>Total types</td><td>8</td><td>9</td><td>10</td><td>7</td><td>9</td><td>9</td></tr>
+<tr><td>Unique types</td><td>M, H, I, K</td><td>F, C, X, R, B</td><td>E, SN, SF, J, G</td><td>U, W, Q</td><td>C, L, F, M (W shared with EN)</td><td>none</td></tr>
+<tr><td>Shared types</td><td>P, A, N, O</td><td>P, A, N, O</td><td>P, A, N, O (H shared with JP)</td><td>P, A, N, O (P widened to all ASCII punct)</td><td>P, A, N, O (P widened as for English, plus Thai signs; N adds Thai digits)</td><td>all nine of Chinese’s</td></tr>
+<tr><td>Matching method</td><td>Range match</td><td>Range match</td><td>Range match + codepoint test</td><td>Range match</td><td>Range match</td><td>Range match</td></tr>
+<tr><td>WC features used</td><td>Yes</td><td>Yes</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
 </tbody>
 </table>
 </div>

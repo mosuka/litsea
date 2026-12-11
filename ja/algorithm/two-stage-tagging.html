@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ae908798.js";
+            window.path_to_searchindex_js = "../searchindex-c1a10f89.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-9a9a90d7.js"></script>
+        <script src="../toc-0199e82c.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -230,7 +230,7 @@ dev split でのスイープにより 20 エポックを選んでいます
 再学習の際、一発の低エポック実行ではこのアーキテクチャの到達可能な品質を
 過小評価することになります。</p>
 <h2 id="実測の品質とスループット"><a class="header" href="#実測の品質とスループット">実測の品質とスループット</a></h2>
-<p>held-out の数値は UD GSD/GSDSimp/EWT/TUD test split に対する <code>litsea evaluate --pos</code>
+<p>held-out の数値は UD GSD/GSDSimp/EWT/TUD/Kyoto test split に対する <code>litsea evaluate --pos</code>
 （<a href="../pre-trained-models.html">事前学習済みモデル</a>を参照）です。スループットは
 本プロジェクトの開発機（AMD Ryzen AI Max+ 395、1 コアに固定。issue #318 で
 測り直し、中国語は issue #331 で、日本語・英語・タイ語は issue #336 で測り直し）での <code>cargo bench -- external_corpus</code> で、
@@ -248,6 +248,7 @@ dev split でのスイープにより 20 エポックを選んでいます
 <tr><td>韓国語</td><td>99.88%</td><td>93.95%</td><td>11.27M chars/s</td></tr>
 <tr><td>英語</td><td>98.59%</td><td>90.82%</td><td>13.89M chars/s‡</td></tr>
 <tr><td>タイ語</td><td>89.09%</td><td>77.79%</td><td>12.12M chars/s§</td></tr>
+<tr><td>古典中国語¶</td><td>98.04%</td><td>87.83%</td><td>未計測</td></tr>
 </tbody>
 </table>
 </div>
@@ -268,6 +269,17 @@ trigram なしで学習したモデルと bench ごとに交互に流して測�
 4 回の実行の中央値です。同じ実行で、<code>QW</code> なしのモデルは 13.46M chars/s で、
 学習し直したモデルのスループットはその 0.90 倍でした。1 組の実行ごとの比は
 0.81〜0.93 倍でした。</p>
+<p>¶ UD Classical_Chinese-Kyoto の test split で文ごとに測った値です。この
+test split は train split と作品を共有しています。学習から除いた作品では、
+平均で Word F1 95.10%、Tagged F1 80.71% です
+（<a href="../language-support/classical-chinese.html#設定の選び方">古典中国語</a>を参照）。
+スループットは計測していません: issue #334 の間は開発機の負荷が高く
+（1 分間の load average が 25〜33）、同じ実行で <code>chinese-two-stage</code> は
+2.84M chars/s と、上の値の 3 分の 1 でした。代わりにユーザー空間の命令数で
+数えると（<code>perf stat -e instructions:u</code>、Kyoto の dev の段落 333,200 文字に
+対する <code>litsea segment --pos</code>）、このモデルはテキストのタグ付けに 584.0M 命令、
+読み込みに 814.0M 命令を要し、同じテキストで <code>chinese_pos.model</code> は 525.8M と
+1,679.7M でした。</p>
 <p>留意すべき 2 つの観察:</p>
 <ul>
 <li><strong>候補タグ制限は実在する品質レバーです。</strong> 既知単語の候補を実際に
@@ -323,8 +335,9 @@ trigram で学習し直してからは（issue #336）、どちらも 98.59% で
 います。これにより空白は候補 1 個となり、分類器を呼ばずに固定タグ経路で
 <code>X</code> としてタグ付けされます – 決定的であり、従来のモデルがフォールバック
 していた全クラス argmax の推測よりも安価です。</p>
-<p>日本語・中国語はこの一連の変更の影響を受けません。これらの言語のテキスト
-には空白がなく、空白区切りコーパスは既に実際の入力と一致していたためです。
+<p>日本語・中国語・古典中国語はこの一連の変更の影響を受けません。これらの
+言語のテキストには空白がなく、空白区切りコーパスは既に実際の入力と一致して
+いたためです。
 後から追加したタイ語（issue #332）は、ほとんどの語の間に空白を入れずに
 書きますが、句と句の間には空白があり、最初から空白保持コーパスで学習して
 います: UD Thai-TUD の dev split では、空白区切りコーパスで学習した分割
@@ -374,7 +387,12 @@ UD Chinese-GSD と Chinese-GSDSimp の dev split で測った数値です。issu
 上回り（dev split の標準誤差の約 2 倍）、スループットは <code>balanced</code> の
 0.72 倍です（1 コアに固定した <code>litsea segment --pos</code>、30 エポックのモデルで
 13.3M 対 18.4M chars/s）。そのため <code>thai_pos.model</code> も <code>full</code> を使用して
-います。別の特徴量セットで再学習するには
+います。古典中国語（issue #334）では、dev split ではなく学習から除いた作品で
+特徴量セットを比べました: 7 エポックの <code>balanced</code> が Tagged F1 80.71%、
+7 エポックの <code>fast</code> が 80.63%（1 標準誤差を超えて下）、5 エポックの <code>full</code> が
+80.67%（1 標準誤差以内ですが、モデルは 5.8 MB に対して 19.1 MB）でした。
+そのため <code>classical_chinese_pos.model</code> は <code>balanced</code> を使用しています。
+別の特徴量セットで再学習するには
 <code>extract --pos --stage2-features &lt;set&gt;</code> + <code>train --pos</code> を再実行するだけで、
 パイプラインの他の部分を変更する必要はありません。</p>
 

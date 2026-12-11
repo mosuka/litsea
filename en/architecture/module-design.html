@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-a0a5dbfb.js";
+            window.path_to_searchindex_js = "../searchindex-864c552b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-8bcf32f7.js"></script>
+        <script src="../toc-278a6cbe.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -254,9 +254,9 @@
 <h3 id="languagers--language-definitions"><a class="header" href="#languagers--language-definitions"><code>language.rs</code> – Language Definitions</a></h3>
 <p>Defines the <code>Language</code> enum and character type classification.</p>
 <ul>
-<li><strong><code>Language</code></strong> – Enum with variants <code>Japanese</code>, <code>Chinese</code>, <code>Korean</code>, <code>English</code>, <code>Thai</code>
+<li><strong><code>Language</code></strong> – Enum with variants <code>Japanese</code>, <code>Chinese</code>, <code>Korean</code>, <code>English</code>, <code>Thai</code>, <code>ClassicalChinese</code>
 <ul>
-<li>Implements <code>FromStr</code> (parses <code>"japanese"</code>, <code>"ja"</code>, <code>"chinese"</code>, <code>"zh"</code>, <code>"korean"</code>, <code>"ko"</code>, <code>"english"</code>, <code>"en"</code>, <code>"thai"</code>, <code>"th"</code>)</li>
+<li>Implements <code>FromStr</code> (parses <code>"japanese"</code>, <code>"ja"</code>, <code>"chinese"</code>, <code>"zh"</code>, <code>"korean"</code>, <code>"ko"</code>, <code>"english"</code>, <code>"en"</code>, <code>"thai"</code>, <code>"th"</code>, <code>"classical_chinese"</code>, <code>"lzh"</code>)</li>
 <li>Implements <code>Display</code> (outputs lowercase name)</li>
 <li><code>char_type(c: char) -&gt; &amp;'static str</code> – Classifies a character as a table lookup over the numeric type id returned by the private <code>char_type_id()</code>, which reads a per-language 64 KiB table for characters up to U+FFFF and otherwise dispatches to a per-language function (<code>japanese_char_type_id</code>, etc.) implemented as a <code>match</code> on character ranges (no regex); the table is built from the same function on the language’s first lookup. The language-specific functions share a <code>punct_latin_digit()</code> helper for the common <code>"P"</code>/<code>"A"</code>/<code>"N"</code> classes.</li>
 </ul>

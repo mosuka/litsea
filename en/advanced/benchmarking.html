@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-a0a5dbfb.js";
+            window.path_to_searchindex_js = "../searchindex-864c552b.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-8bcf32f7.js"></script>
+        <script src="../toc-278a6cbe.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -211,9 +211,10 @@
 <p>The <code>external_corpus</code> group reproduces the litsea benches of the
 external <a href="https://github.com/mosuka/tokenizer-speed-bench">tokenizer-speed-bench</a>
 harness in-repo, so throughput regressions can be caught with
-<code>cargo bench</code> alone. Every case below except the two Thai ones has a
-counterpart there that measures the same model on the same corpus (the
-external harness has no Thai corpus):</p>
+<code>cargo bench</code> alone. Every case below except the Thai and Classical
+Chinese ones has a counterpart there that measures the same model on the
+same corpus (the external harness has no Thai or Classical Chinese
+corpus):</p>
 <pre><code class="language-sh">cargo bench --bench bench -- external_corpus
 </code></pre>
 <div class="table-wrapper">
@@ -232,6 +233,8 @@ external harness has no Thai corpus):</p>
 <tr><td><code>english-two-stage</code></td><td>english_pos.model</td><td>pride_and_prejudice.txt</td></tr>
 <tr><td><code>thai</code></td><td>thai.model</td><td>phraratchaphongsawadan.txt</td></tr>
 <tr><td><code>thai-two-stage</code></td><td>thai_pos.model</td><td>phraratchaphongsawadan.txt</td></tr>
+<tr><td><code>classical_chinese</code></td><td>classical_chinese.model</td><td>shiji.txt</td></tr>
+<tr><td><code>classical_chinese-two-stage</code></td><td>classical_chinese_pos.model</td><td>shiji.txt</td></tr>
 </tbody>
 </table>
 </div>
@@ -254,6 +257,7 @@ external harness:</p>
 <tr><td>rulin_waishi.txt</td><td>~985 KB</td><td>儒林外史 (Wu Jingzi), zh.wikisource, public domain — Traditional Chinese, matching UD Chinese-GSD</td></tr>
 <tr><td>pride_and_prejudice.txt</td><td>~688 KB</td><td>Pride and Prejudice (Jane Austen), Project Gutenberg eBook #1342, public domain — naturally spaced English, matching the space-aware english.model</td></tr>
 <tr><td>phraratchaphongsawadan.txt</td><td>~979 KB</td><td>พระราชพงศาวดาร ฉบับพระราชหัตถเลขา (the Royal Autograph Chronicle), part 1, 1912 edition of the History Club of Siam, th.wikisource, public domain — Thai text with spaces between phrases, as thai.model is trained on</td></tr>
+<tr><td>shiji.txt</td><td>~991 KB</td><td>史記 (Sima Qian), 85 chapters, zh.wikisource (維基文庫點校本), public domain — Classical Chinese without punctuation, like the UD Classical_Chinese-Kyoto text classical_chinese.model is trained on</td></tr>
 </tbody>
 </table>
 </div>
@@ -265,7 +269,7 @@ single passes, and <code>cargo bench</code> inherits litsea’s tuned release pr
 the default release profile.</p>
 <h2 id="api-comparison-segment_into"><a class="header" href="#api-comparison-segment_into">API Comparison (<code>segment_into</code>)</a></h2>
 <p>The <code>segment_into</code> group pairs the owned-output <code>segment()</code> API against
-the buffer-reusing <code>segment_into()</code> API (issue #184) on the same five
+the buffer-reusing <code>segment_into()</code> API (issue #184) on the same six
 segmentation corpora as <code>external_corpus</code> (same per-line workload,
 chars/sec via <code>Throughput::Elements</code>):</p>
 <div class="table-wrapper">
@@ -274,10 +278,10 @@ chars/sec via <code>Throughput::Elements</code>):</p>
 <tr><th>Bench ID</th><th>API</th></tr>
 </thead>
 <tbody>
-<tr><td><code>japanese-strings</code> / <code>korean-strings</code> / <code>chinese-strings</code> / <code>english-strings</code> / <code>thai-strings</code></td><td><code>segment()</code> (one <code>String</code> per token, fresh scratch per call)</td></tr>
-<tr><td><code>japanese-ranges</code> / <code>korean-ranges</code> / <code>chinese-ranges</code> / <code>english-ranges</code> / <code>thai-ranges</code></td><td><code>segment_into()</code> with one reused <code>SegmentBuffer</code></td></tr>
-<tr><td><code>japanese-two-stage-strings</code> / <code>korean-two-stage-strings</code> / <code>chinese-two-stage-strings</code> / <code>english-two-stage-strings</code> / <code>thai-two-stage-strings</code></td><td><code>segment_with_pos()</code> with the <code>*_pos.model</code> of the language</td></tr>
-<tr><td><code>japanese-two-stage-ranges</code> / <code>korean-two-stage-ranges</code> / <code>chinese-two-stage-ranges</code> / <code>english-two-stage-ranges</code> / <code>thai-two-stage-ranges</code></td><td><code>segment_with_pos_into()</code> with one reused <code>SegmentBuffer</code> (issue #318)</td></tr>
+<tr><td><code>japanese-strings</code> / <code>korean-strings</code> / <code>chinese-strings</code> / <code>english-strings</code> / <code>thai-strings</code> / <code>classical_chinese-strings</code></td><td><code>segment()</code> (one <code>String</code> per token, fresh scratch per call)</td></tr>
+<tr><td><code>japanese-ranges</code> / <code>korean-ranges</code> / <code>chinese-ranges</code> / <code>english-ranges</code> / <code>thai-ranges</code> / <code>classical_chinese-ranges</code></td><td><code>segment_into()</code> with one reused <code>SegmentBuffer</code></td></tr>
+<tr><td><code>japanese-two-stage-strings</code> / <code>korean-two-stage-strings</code> / <code>chinese-two-stage-strings</code> / <code>english-two-stage-strings</code> / <code>thai-two-stage-strings</code> / <code>classical_chinese-two-stage-strings</code></td><td><code>segment_with_pos()</code> with the <code>*_pos.model</code> of the language</td></tr>
+<tr><td><code>japanese-two-stage-ranges</code> / <code>korean-two-stage-ranges</code> / <code>chinese-two-stage-ranges</code> / <code>english-two-stage-ranges</code> / <code>thai-two-stage-ranges</code> / <code>classical_chinese-two-stage-ranges</code></td><td><code>segment_with_pos_into()</code> with one reused <code>SegmentBuffer</code> (issue #318)</td></tr>
 </tbody>
 </table>
 </div>
