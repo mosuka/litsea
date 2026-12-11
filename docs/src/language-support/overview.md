@@ -1,6 +1,6 @@
 # Language Support Overview
 
-Litsea supports word segmentation for six languages through a unified framework based on the `Language` enum.
+Litsea supports word segmentation for seven languages through a unified framework based on the `Language` enum.
 
 ## Supported Languages
 
@@ -12,10 +12,13 @@ Litsea supports word segmentation for six languages through a unified framework 
 | English | `Language::English` | `english`, `en` | 42 | 98.59% |
 | Thai | `Language::Thai` | `thai`, `th` | 45 | 89.05% |
 | Classical Chinese | `Language::ClassicalChinese` | `classical_chinese`, `lzh` | 38 | 98.31% (95.21% on works held out of training) |
+| Vietnamese | `Language::Vietnamese` | `vietnamese`, `vi` | 41 | 91.07% |
 
-"Feature Templates" is the number of feature templates the language can use (`templates_for()` in `packed_model.rs`), not the number of features in a model. The bundled `korean.model`, `english.model` and `classical_chinese.model` are trained tag-free (`--tag-free`), so they use only the templates that do not read previous boundary decisions: 22 of Korean's 38, 26 of English's 42 and 22 of Classical Chinese's 38.
+"Feature Templates" is the number of feature templates the language can use (`templates_for()` in `packed_model.rs`), not the number of features in a model. The bundled `korean.model`, `english.model`, `classical_chinese.model` and `vietnamese.model` are trained tag-free (`--tag-free`), so they use only the templates that do not read previous boundary decisions: 22 of Korean's 38, 26 of English's 42, 22 of Classical Chinese's 38 and 25 of Vietnamese's 41.
 
 The Classical Chinese test split shares its works with the train split, so its score is higher than what the model gets on other text; the figure in parentheses is the mean over the train split's 8 works, each held out of training in turn (see [Classical Chinese](classical-chinese.md#how-the-settings-were-chosen)).
+
+The Vietnamese models are trained on the train and dev splits of UD Vietnamese-VTB, so its test split is their only held-out data (see [Vietnamese](vietnamese.md#training-on-train-and-dev)).
 
 ## The Language Enum
 
@@ -30,6 +33,7 @@ pub enum Language {
     English,
     Thai,
     ClassicalChinese,
+    Vietnamese,
 }
 ```
 
@@ -54,14 +58,15 @@ let err = "french".parse::<Language>();          // Err(...)
 
 Each language defines its own **character type patterns** that classify characters into type codes. These type codes are used as features for the AdaBoost classifier.
 
-| Aspect | Japanese | Chinese | Korean | English | Thai | Classical Chinese |
-|--------|----------|---------|--------|---------|------|-------------------|
-| Character types | 8 (M, H, I, K, P, A, N, O) | 9 (F, C, X, R, P, B, A, N, O) | 10 (E, SN, SF, J, G, H, P, A, N, O) | 7 (U, W, Q, P, A, N, O) | 9 (C, L, F, M, W, P, A, N, O) | Chinese's 9 |
-| WC features | Yes (4 extra) | Yes (4 extra) | No | No | No | No |
-| TW features | Yes (4 extra) | No | No | Yes (4 extra) | Yes (4 extra) | No |
-| QW features | No | No | No | No | Yes (3 extra) | No |
-| Feature templates | 46 | 42 | 38 | 42 | 45 | 38 |
-| Matching method | `match` on char ranges | `match` on char ranges | `match` on char ranges + codepoint test | `match` on char ranges | `match` on char ranges | Chinese's function |
+| Aspect | Japanese | Chinese | Korean | English | Thai | Classical Chinese | Vietnamese |
+|--------|----------|---------|--------|---------|------|-------------------|------------|
+| Character types | 8 (M, H, I, K, P, A, N, O) | 9 (F, C, X, R, P, B, A, N, O) | 10 (E, SN, SF, J, G, H, P, A, N, O) | 7 (U, W, Q, P, A, N, O) | 9 (C, L, F, M, W, P, A, N, O) | Chinese's 9 | English's 7 |
+| WC features | Yes (4 extra) | Yes (4 extra) | No | No | No | No | No |
+| TW features | Yes (4 extra) | No | No | Yes (4 extra) | Yes (4 extra) | No | No |
+| QW features | No | No | No | No | Yes (3 extra) | No | No |
+| SY features | No | No | No | No | No | No | Yes (3 extra) |
+| Feature templates | 46 | 42 | 38 | 42 | 45 | 38 | 41 |
+| Matching method | `match` on char ranges | `match` on char ranges | `match` on char ranges + codepoint test | `match` on char ranges | `match` on char ranges | Chinese's function | English's function |
 
 ### Why Korean, English and Thai Have No WC Features
 
@@ -109,3 +114,17 @@ works the train split also has. There, none of `WC`, `TW` and `QW`, and
 not the tag features either, raised the Word F1 of the tag-free base
 templates (95.21%) by more than one standard error. See
 [Classical Chinese](classical-chinese.md#feature-templates).
+
+### Why Only Vietnamese Has SY Features
+
+Vietnamese (issue #333) puts a space between syllables, and segmenting it
+is mostly deciding which spaces are word boundaries. A character template
+sees at most three characters on each side of a gap, which can cover a
+syllable only in part, so Vietnamese adds the `SY` templates, which read
+the whole syllables on both sides of a space. They raised the dev Word F1
+by 2.74 points (standard error 0.18). On top of them, `TW` lowered it by
+0.44 points (standard error 0.13), and `QW` and `WC` made no difference
+beyond one standard error with the final `SY` settings, so Vietnamese uses
+none of the three. The
+other languages do not separate syllables with spaces and were not tried
+with `SY`. See [Vietnamese](vietnamese.md#how-the-settings-were-chosen).

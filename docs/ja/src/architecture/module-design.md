@@ -80,8 +80,8 @@ graph TD
 
 `Language` enum と文字種分類を定義します。
 
-- **`Language`** -- `Japanese`・`Chinese`・`Korean`・`English`・`Thai`・`ClassicalChinese` のバリアントを持つ enum
-  - `FromStr` を実装（`"japanese"`・`"ja"`・`"chinese"`・`"zh"`・`"korean"`・`"ko"`・`"english"`・`"en"`・`"thai"`・`"th"`・`"classical_chinese"`・`"lzh"` をパース）
+- **`Language`** -- `Japanese`・`Chinese`・`Korean`・`English`・`Thai`・`ClassicalChinese`・`Vietnamese` のバリアントを持つ enum
+  - `FromStr` を実装（`"japanese"`・`"ja"`・`"chinese"`・`"zh"`・`"korean"`・`"ko"`・`"english"`・`"en"`・`"thai"`・`"th"`・`"classical_chinese"`・`"lzh"`・`"vietnamese"`・`"vi"` をパース）
   - `Display` を実装（小文字名を出力）
   - `char_type(c: char) -> &'static str` -- 非公開の `char_type_id()` が返す数値の type id に対するテーブル参照として文字を分類します。`char_type_id()` は、U+FFFF 以下の文字では言語ごとの 64 KiB の表を読み、それ以外では言語別関数（`japanese_char_type_id` など）にディスパッチします。各関数は文字範囲に対する `match` として実装されています（正規表現不使用）。表は、その言語の最初の参照のときに同じ関数から作ります。言語別関数は、共通の `"P"`/`"A"`/`"N"` クラス用の `punct_latin_digit()` ヘルパーを共有します。
 
@@ -98,7 +98,7 @@ graph TD
   - `segment_into(sentence, buf)` -- アロケーションフリー版（#184）: 再利用可能な `SegmentBuffer` から借用したトークンのバイト範囲を返す
   - `segment_with_pos(sentence)` -- 分割と品詞付与を行い `Result<Vec<(String, Upos)>>` を返す（二段構成学習器が未設定の場合は `PosLearnerNotSet`）
   - `char_type(ch)` -- 1文字を種別コードに分類
-  - `add_corpus(corpus)` / `add_corpus_tsv(corpus)` -- 学習データを追加（それぞれ空白区切り・タブ区切り/空白保持。後者は韓国語・英語・タイ語で使用、issue #152 を参照）
+  - `add_corpus(corpus)` / `add_corpus_tsv(corpus)` -- 学習データを追加（それぞれ空白区切り・タブ区切り/空白保持。後者は韓国語・英語・タイ語・ベトナム語で使用、issue #152 を参照）
   - `add_corpus_with_writer(corpus, callback)` / `add_corpus_with_pos_writer(corpus, callback)` / `add_corpus_tsv_with_writer(corpus, callback)` / `add_corpus_tsv_with_pos_writer(corpus, callback)` -- カスタムコールバックでコーパスを処理（POS writer 版は二段構成の stage-1 特徴量抽出が使用。TSV 版は空白保持の `word/POS` コーパスを読む、issue #198）
 
 ### `user_dictionary.rs` -- ユーザー辞書
@@ -151,10 +151,10 @@ graph TD
 - **`Extractor`** -- `Segmenter` をラップしてコーパスファイルを処理
   - `new(language)` -- 言語を指定して作成
   - `extract(corpus_path, features_path)` -- コーパスを読み、特徴量ファイルを書き出す
-  - `extract_tsv(corpus_path, features_path)` -- タブ区切り・空白保持コーパス版（issue #152、韓国語・英語・タイ語で使用）
-  - `extract_tag_free(corpus_path, features_path)` / `extract_tsv_tag_free(corpus_path, features_path)` -- `extract` / `extract_tsv` と同じだが、16 個のタグ依存テンプレートを除くため、学習したモデルは pointwise になる（issue #183。同梱の韓国語・英語モデルは `extract_tsv_tag_free` を使用）
+  - `extract_tsv(corpus_path, features_path)` -- タブ区切り・空白保持コーパス版（issue #152、韓国語・英語・タイ語・ベトナム語で使用）
+  - `extract_tag_free(corpus_path, features_path)` / `extract_tsv_tag_free(corpus_path, features_path)` -- `extract` / `extract_tsv` と同じだが、16 個のタグ依存テンプレートを除くため、学習したモデルは pointwise になる（issue #183。同梱の韓国語・英語・ベトナム語モデルは `extract_tsv_tag_free` を、古典中国語モデルは `extract_tag_free` を使用）
   - `extract_two_stage(corpus_path, output_prefix, feature_set)` -- 品詞付きコーパスから二段構成の学習特徴量（issue #147）を抽出: `{output_prefix}.stage1`（境界特徴量）、`.stage2`（単語レベル特徴量）、`.lexicon` を書き出す
-  - `extract_two_stage_tsv(corpus_path, output_prefix, feature_set)` -- 同じことを `word/POS` トークンの空白保持 TSV コーパスに対して行う（issue #198、韓国語・英語・タイ語で使用）
+  - `extract_two_stage_tsv(corpus_path, output_prefix, feature_set)` -- 同じことを `word/POS` トークンの空白保持 TSV コーパスに対して行う（issue #198、韓国語・英語・タイ語・ベトナム語で使用）
   - パスを受け取る各メソッドには、コーパスを文字列から読んで writer へ書き出すインメモリ版がある（`extract_to_writer`・`extract_tsv_to_writer`・`extract_tag_free_to_writer`・`extract_tsv_tag_free_to_writer`・`extract_two_stage_to_writers`・`extract_two_stage_tsv_to_writers`）。パスを受け取るメソッドは wasm32 では使えない
 
 ### `trainer.rs` -- 学習オーケストレーション

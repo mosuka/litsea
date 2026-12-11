@@ -44,7 +44,7 @@ Of the **actual** boundaries, what fraction did the model **find**. High recall 
 ## Pre-trained Model Benchmarks
 
 The bundled `japanese.model`, `chinese.model`, `korean.model`,
-`english.model`, `thai.model` and `classical_chinese.model` are trained with a binary-perceptron-collapse procedure,
+`english.model`, `thai.model`, `classical_chinese.model` and `vietnamese.model` are trained with a binary-perceptron-collapse procedure,
 not plain AdaBoost `-t`/`-i` training -- see [Training
 Procedure](../pre-trained-models.md#training-procedure) for the exact
 recipe. All are evaluated on the held-out test split of each treebank they
@@ -60,6 +60,7 @@ individual boundary decisions.
 | english.model | 98.59% | 99.30% | UD English-EWT |
 | thai.model | 89.05% | 95.82% | UD Thai-TUD |
 | classical_chinese.model | 98.31% | 99.28% | UD Classical_Chinese-Kyoto |
+| vietnamese.model | 91.07% | 96.55% | UD Vietnamese-VTB (train and dev) |
 
 Korean and English are trained and evaluated on text that preserves the
 original spaces (space-preserving TSV corpus; space tokens are excluded
@@ -77,7 +78,14 @@ templates gained character triples (issue #336, see
 [Thai](../language-support/thai.md#character-trigrams)), and to 89.05%
 with character 4-grams (issue #343, see
 [Thai](../language-support/thai.md#character-4-grams)), and is still the
-lowest of the six.
+lowest of the seven.
+
+Vietnamese uses the same protocol too, but its spaces separate syllables,
+inside words as well as between them, and segmenting it is mostly deciding
+which spaces are boundaries: cutting at every space scores 75.25% Word F1
+on the test split. `vietnamese.model` is trained on the train **and dev**
+splits of UD Vietnamese-VTB, so its test split is the only held-out data
+(see [Vietnamese](../language-support/vietnamese.md#training-on-train-and-dev)).
 
 Classical Chinese is scored per sentence here. Its test split shares its
 works with the train split, so the score is that of works the model has
@@ -88,9 +96,9 @@ seen; on works held out of training, `classical_chinese.model` scores
 ### Reproducing the Benchmarks
 
 Every figure in the table above is reproducible with one command using the
-bundled gold data (`resources/eval/`, converted from the UD GSD/GSDSimp/EWT/TUD/Kyoto **test**
+bundled gold data (`resources/eval/`, converted from the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB **test**
 splits — held-out for the bundled models, which are trained on the train
-splits):
+splits, the Vietnamese ones on the train and dev splits):
 
 ```sh
 litsea evaluate -l japanese models/japanese.model resources/eval/japanese_gsd_test.txt
@@ -99,6 +107,7 @@ litsea evaluate -l chinese models/chinese.model resources/eval/chinese_gsd_test.
 litsea evaluate -l english --format tsv models/english.model resources/eval/english_ewt_test.tsv
 litsea evaluate -l thai --format tsv models/thai.model resources/eval/thai_tud_test.tsv
 litsea evaluate -l classical_chinese models/classical_chinese.model resources/eval/classical_chinese_kyoto_test.txt
+litsea evaluate -l vietnamese --format tsv models/vietnamese.model resources/eval/vietnamese_vtb_test.tsv
 ```
 
 The Classical Chinese gold also comes per paragraph
@@ -118,11 +127,13 @@ groups differ:
 litsea evaluate --pos -l japanese models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
 litsea evaluate --pos -l classical_chinese models/classical_chinese_pos.model resources/eval/classical_chinese_kyoto_test_pos.txt
 
-# Korean / English / Thai: trained on the space-preserving corpus (issues #198, #332),
-# so evaluate against the space-preserving POS gold with --format tsv.
+# Korean / English / Thai / Vietnamese: trained on the space-preserving corpus
+# (issues #198, #332, #333), so evaluate against the space-preserving POS gold
+# with --format tsv.
 litsea evaluate --pos --format tsv -l korean models/korean_pos.model resources/eval/korean_gsd_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l english models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l thai models/thai_pos.model resources/eval/thai_tud_test_pos_spaced.tsv
+litsea evaluate --pos --format tsv -l vietnamese models/vietnamese_pos.model resources/eval/vietnamese_vtb_test_pos_spaced.tsv
 ```
 
 The `*_test_pos.txt` files (no space tokens) are still present for Korean

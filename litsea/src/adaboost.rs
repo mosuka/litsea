@@ -1441,6 +1441,14 @@ mod tests {
         assert_eq!(both.lines().next(), Some("litsea-segmentation v3"), "{both}");
         assert_eq!(both.matches(VERSION_LINE_NAME).count(), 1, "{both}");
 
+        // #333: an SY* (syllable) weight needs v4, with or without the
+        // other versioned groups.
+        let sy = save_text("litsea-segmentation v4\nUW1:a\t0.5\nSY3:hôm nay\t0.25\n0.1\n");
+        assert_eq!(sy.lines().next(), Some("litsea-segmentation v4"), "{sy}");
+        assert_eq!(save_text(&sy), sy);
+        let all = save_text("litsea-segmentation v4\nQW1:abcd\t0.5\nSY1:hôm\t0.25\n0.1\n");
+        assert_eq!(all.lines().next(), Some("litsea-segmentation v4"), "{all}");
+
         // Without a TW weight the output has no version line: a weight line
         // per feature, then the bias line, as before #336.
         let plain = save_text("UW1:a\t0.5\nWC1:aI\t-0.25\n0.1\n");
@@ -1510,6 +1518,13 @@ mod tests {
             (
                 "litsea-segmentation v2\nTW1:abc\t0.5\nQW3:abcd\t0.25\n0\n",
                 "the file declares v2",
+            ),
+            // An SY feature (#333) without a version line, or under a line
+            // that declares only the 4-grams' v3.
+            ("UW1:a\t0.5\nSY1:hôm\t0.25\n0\n", "needs segmentation model format v4"),
+            (
+                "litsea-segmentation v3\nQW1:abcd\t0.5\nSY3:hôm nay\t0.25\n0\n",
+                "the file declares v3",
             ),
         ];
         for (content, expected) in cases {

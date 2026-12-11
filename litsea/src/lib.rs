@@ -17,6 +17,7 @@
 //! - English
 //! - Thai
 //! - Classical Chinese (文言)
+//! - Vietnamese (Tiếng Việt)
 
 pub mod adaboost;
 pub mod error;
@@ -29,6 +30,7 @@ mod packed_model;
 mod packed_two_stage;
 pub mod perceptron;
 pub mod segmenter;
+mod syllable;
 pub mod trainer;
 pub mod two_stage;
 pub mod upos;

@@ -194,7 +194,7 @@ from 88.40% to 89.05% on TUD and from 79.50% to 79.82% on PUD. The gain
 needs a larger model: at 20,000 features, the size of the model before
 them, the best dev Word F1 was 87.09% with them against 87.52% without,
 so `thai.model` grew from 20,000 to 35,000 features. Thai is still the
-lowest of the six languages.
+lowest of the seven languages.
 
 ## Example
 

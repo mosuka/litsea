@@ -13,7 +13,7 @@ use std::sync::OnceLock;
 /// Error returned when parsing a [`Language`] from a string fails.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error(
-    "Unsupported language: '{input}'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th), classical_chinese (lzh)"
+    "Unsupported language: '{input}'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th), classical_chinese (lzh), vietnamese (vi)"
 )]
 pub struct ParseLanguageError {
     input: String,
@@ -51,6 +51,12 @@ pub enum Language {
     /// [`Chinese`](Language::Chinese) but has its own feature templates and
     /// models (issue #334).
     ClassicalChinese,
+    /// Vietnamese (Tiếng Việt): a space follows every syllable, and a word
+    /// can span several syllables, so a word can contain spaces. Each space
+    /// between two syllables is one boundary decision, and the syllables
+    /// around it are features (issue #333). Characters are classified as in
+    /// [`English`](Language::English).
+    Vietnamese,
 }
 
 impl fmt::Display for Language {
@@ -62,6 +68,7 @@ impl fmt::Display for Language {
             Language::English => write!(f, "english"),
             Language::Thai => write!(f, "thai"),
             Language::ClassicalChinese => write!(f, "classical_chinese"),
+            Language::Vietnamese => write!(f, "vietnamese"),
         }
     }
 }
@@ -77,6 +84,7 @@ impl FromStr for Language {
             "english" | "en" => Ok(Language::English),
             "thai" | "th" => Ok(Language::Thai),
             "classical_chinese" | "lzh" => Ok(Language::ClassicalChinese),
+            "vietnamese" | "vi" => Ok(Language::Vietnamese),
             _ => Err(ParseLanguageError {
                 input: s.to_string(),
             }),
@@ -110,8 +118,22 @@ impl Language {
                 &["O", "P", "A", "N", "F", "C", "X", "R", "B"]
             }
             Language::Korean => &["O", "P", "A", "N", "E", "SN", "SF", "J", "G", "H"],
-            Language::English => &["O", "P", "A", "N", "U", "W", "Q"],
+            Language::English | Language::Vietnamese => &["O", "P", "A", "N", "U", "W", "Q"],
             Language::Thai => &["O", "P", "A", "N", "C", "L", "F", "M", "W"],
+        }
+    }
+
+    /// Returns the type id of the language's whitespace class ("W"), or
+    /// `None` if the language has none (its spaces fall into another
+    /// class).
+    pub(crate) const fn space_type_id(self) -> Option<u8> {
+        match self {
+            Language::English | Language::Vietnamese => Some(5),
+            Language::Thai => Some(8),
+            Language::Japanese
+            | Language::Chinese
+            | Language::Korean
+            | Language::ClassicalChinese => None,
         }
     }
 
@@ -140,7 +162,7 @@ impl Language {
             Language::Japanese => japanese_char_type_id(c),
             Language::Chinese | Language::ClassicalChinese => chinese_char_type_id(c),
             Language::Korean => korean_char_type_id(c),
-            Language::English => english_char_type_id(c),
+            Language::English | Language::Vietnamese => english_char_type_id(c),
             Language::Thai => thai_char_type_id(c),
         }
     }
@@ -174,7 +196,7 @@ const BMP_LEN: usize = 0x1_0000;
 /// # Returns
 /// The table, indexed by code point.
 fn bmp_type_table(language: Language) -> &'static [u8; BMP_LEN] {
-    static TABLES: [OnceLock<Box<[u8; BMP_LEN]>>; 6] = [const { OnceLock::new() }; 6];
+    static TABLES: [OnceLock<Box<[u8; BMP_LEN]>>; 7] = [const { OnceLock::new() }; 7];
     let slot = match language {
         Language::Japanese => 0,
         Language::Chinese => 1,
@@ -182,6 +204,7 @@ fn bmp_type_table(language: Language) -> &'static [u8; BMP_LEN] {
         Language::English => 3,
         Language::Thai => 4,
         Language::ClassicalChinese => 5,
+        Language::Vietnamese => 6,
     };
     TABLES[slot].get_or_init(|| {
         // Built on the heap: a 64 KiB array is too large for some stacks
@@ -431,6 +454,9 @@ mod tests {
         assert_eq!("classical_chinese".parse::<Language>().unwrap(), Language::ClassicalChinese);
         assert_eq!("lzh".parse::<Language>().unwrap(), Language::ClassicalChinese);
         assert_eq!("LZH".parse::<Language>().unwrap(), Language::ClassicalChinese);
+        assert_eq!("vietnamese".parse::<Language>().unwrap(), Language::Vietnamese);
+        assert_eq!("vi".parse::<Language>().unwrap(), Language::Vietnamese);
+        assert_eq!("VI".parse::<Language>().unwrap(), Language::Vietnamese);
         assert!("french".parse::<Language>().is_err());
         assert!("".parse::<Language>().is_err());
     }
@@ -442,7 +468,7 @@ mod tests {
         let err = "french".parse::<Language>().unwrap_err();
         assert_eq!(
             err.to_string(),
-            "Unsupported language: 'french'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th), classical_chinese (lzh)"
+            "Unsupported language: 'french'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th), classical_chinese (lzh), vietnamese (vi)"
         );
         assert_eq!(err.input(), "french");
     }
@@ -455,6 +481,7 @@ mod tests {
         assert_eq!(Language::English.to_string(), "english");
         assert_eq!(Language::Thai.to_string(), "thai");
         assert_eq!(Language::ClassicalChinese.to_string(), "classical_chinese");
+        assert_eq!(Language::Vietnamese.to_string(), "vietnamese");
     }
 
     #[test]
@@ -464,14 +491,33 @@ mod tests {
 
     // --- Type-code table tests (#136) ---
 
-    const ALL_LANGUAGES: [Language; 6] = [
+    const ALL_LANGUAGES: [Language; 7] = [
         Language::Japanese,
         Language::Chinese,
         Language::Korean,
         Language::English,
         Language::Thai,
         Language::ClassicalChinese,
+        Language::Vietnamese,
     ];
+
+    #[test]
+    fn test_space_type_id_is_the_whitespace_class() {
+        // space_type_id (#333) names the "W" class where a language has
+        // one, and a space, a tab and a no-break space fall into it;
+        // languages without "W" return None.
+        for lang in ALL_LANGUAGES {
+            let w = lang.type_codes().iter().position(|&code| code == "W");
+            assert_eq!(lang.space_type_id().map(usize::from), w, "{lang}");
+            if let Some(id) = lang.space_type_id() {
+                for c in [' ', '\t', '\u{00A0}'] {
+                    assert_eq!(lang.char_type_id(c), id, "{lang}: {c:?}");
+                }
+            }
+        }
+        assert_eq!(Language::Vietnamese.space_type_id(), Some(5));
+        assert_eq!(Language::Japanese.space_type_id(), None);
+    }
 
     #[test]
     fn test_type_codes_unique_and_shared_prefix() {
@@ -612,6 +658,30 @@ mod tests {
         // CJK Extension B, above the BMP: "O", as for Chinese (U+2365C
         // occurs in the UD Classical_Chinese-Kyoto train split)
         assert_eq!(lang.char_type('\u{2365C}'), "O");
+    }
+
+    // --- Vietnamese pattern tests ---
+
+    #[test]
+    fn test_vietnamese_char_types() {
+        // Vietnamese classifies with English's table (#333): every
+        // character gets the same type, and the codes are the same. Its
+        // letters with diacritics stay "O", as in English: Vietnamese
+        // types for them lowered dev Word F1 by 0.25 points.
+        let lang = Language::Vietnamese;
+        assert_eq!(lang.type_codes(), Language::English.type_codes());
+        for c in (0..=0xFFFF).filter_map(char::from_u32).chain(['\u{20000}', '\u{1F600}']) {
+            assert_eq!(lang.char_type_id(c), Language::English.char_type_id(c), "{c:?}");
+        }
+        assert_eq!(lang.char_type('V'), "U"); // ASCII uppercase
+        assert_eq!(lang.char_type('a'), "A"); // ASCII lowercase
+        assert_eq!(lang.char_type('ơ'), "O"); // Latin Extended-B
+        assert_eq!(lang.char_type('Đ'), "O"); // Latin Extended-A
+        assert_eq!(lang.char_type('ệ'), "O"); // Latin Extended Additional
+        assert_eq!(lang.char_type('\u{0302}'), "O"); // Combining circumflex
+        assert_eq!(lang.char_type(' '), "W"); // Space
+        assert_eq!(lang.char_type(','), "P"); // Punctuation
+        assert_eq!(lang.char_type('9'), "N"); // Digit
     }
 
     // --- Korean pattern tests ---

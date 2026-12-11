@@ -1,9 +1,10 @@
 # Held-out evaluation gold data
 
 Gold-standard segmentation and POS corpora for `litsea evaluate`, converted
-from the **test** splits of the Universal Dependencies GSD/GSDSimp/EWT/TUD/Kyoto
+from the **test** splits of the Universal Dependencies GSD/GSDSimp/EWT/TUD/Kyoto/VTB
 treebanks, release r2.18 (the bundled models are trained on the
-corresponding **train** splits, so these files are held-out for them).
+corresponding **train** splits, and the Vietnamese ones on the train and
+**dev** splits of VTB, so these files are held-out for them).
 UD Classical_Chinese-Kyoto cuts its test split from the same works as its
 train split, so the Classical Chinese files measure text from works the
 models have seen.
@@ -23,6 +24,8 @@ models have seen.
 | `classical_chinese_kyoto_test.txt` | space-separated words | [UD_Classical_Chinese-Kyoto](https://github.com/UniversalDependencies/UD_Classical_Chinese-Kyoto) `lzh_kyoto-ud-test.conllu` |
 | `classical_chinese_kyoto_test_pos.txt` | `word/POS` | same source |
 | `classical_chinese_kyoto_test_par.txt` / `classical_chinese_kyoto_test_par_pos.txt` | the same, one paragraph per line | same source |
+| `vietnamese_vtb_test.tsv` | space-preserving TSV | [UD_Vietnamese-VTB](https://github.com/UniversalDependencies/UD_Vietnamese-VTB) `vi_vtb-ud-test.conllu` |
+| `vietnamese_vtb_test_pos_spaced.tsv` | space-preserving TSV of `word/POS` tokens | UD_Vietnamese-VTB `vi_vtb-ud-test.conllu` |
 
 The `*_pos_spaced.tsv` files evaluate the Korean and English two-stage POS
 models via `litsea evaluate --pos --format tsv`. Since issue #198 those
@@ -45,11 +48,16 @@ Neither does Classical Chinese, but Kyoto's sentences are short (5.2
 characters on average), so its gold also comes with the sentences of a
 paragraph on one line (`*_par*.txt`, issue #334), the shape of real
 text.
+Vietnamese has only the `.tsv` files too (issue #333): it puts a space
+between syllables, and a word can span several of them (`sinh viên`), so
+only a format that separates the tokens with tabs keeps such a word whole.
+A space between two words is a token of its own there, as in the Korean,
+English and Thai files.
 
 ## License
 
 Unlike the rest of this repository (MIT), the files in this
-directory are derived from the UD GSD/GSDSimp/EWT/TUD/Kyoto treebanks and are licensed under
+directory are derived from the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB treebanks and are licensed under
 **CC BY-SA 4.0** (<https://creativecommons.org/licenses/by-sa/4.0/>), the
 license of the source treebanks. See each treebank's repository for the
 full attribution history. UD Classical_Chinese-Kyoto's `LICENSE.txt` is
@@ -58,10 +66,10 @@ files here follow `LICENSE.txt`.
 
 ## Regenerating
 
-With a UD GSD/GSDSimp/EWT/TUD/Kyoto checkout of release r2.18 (e.g. via
+With a UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB checkout of release r2.18 (e.g. via
 `scripts/download_udtreebank.sh`, which clones that release unless `-r`
-names another; `-l zh-hans` clones GSDSimp, `-l th` clones TUD and
-`-l lzh` clones Kyoto), these commands rebuild the
+names another; `-l zh-hans` clones GSDSimp, `-l th` clones TUD,
+`-l lzh` clones Kyoto and `-l vi` clones VTB), these commands rebuild the
 files byte for byte. Other
 releases need not: r2.19 tags three words of the Korean-GSD test split
 differently, which changes `korean_gsd_test_pos.txt` and
@@ -84,7 +92,11 @@ bash scripts/corpus_udtreebank.sh       <ud>/lzh_kyoto-ud-test.conllu resources/
 bash scripts/corpus_udtreebank.sh -p    <ud>/lzh_kyoto-ud-test.conllu resources/eval/classical_chinese_kyoto_test_pos.txt
 bash scripts/corpus_udtreebank.sh -j    <ud>/lzh_kyoto-ud-test.conllu resources/eval/classical_chinese_kyoto_test_par.txt
 bash scripts/corpus_udtreebank.sh -p -j <ud>/lzh_kyoto-ud-test.conllu resources/eval/classical_chinese_kyoto_test_par_pos.txt
+bash scripts/corpus_udtreebank.sh -s    <ud>/vi_vtb-ud-test.conllu resources/eval/vietnamese_vtb_test.tsv
+bash scripts/corpus_udtreebank.sh -p -s <ud>/vi_vtb-ud-test.conllu resources/eval/vietnamese_vtb_test_pos_spaced.tsv
 # The same -p -s mode produces the *training* corpora for the Korean,
 # English and Thai POS models, and -s the one for thai.model; run them
-# over the train split instead (issues #198 and #332).
+# over the train split instead (issues #198 and #332). The Vietnamese
+# training corpora take the train and dev splits and two more steps
+# (issue #333, see Pre-trained Models).
 ```

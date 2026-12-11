@@ -53,7 +53,7 @@ dev split でのスイープにより 20 エポックを選んでいます
 
 ## 実測の品質とスループット
 
-held-out の数値は UD GSD/GSDSimp/EWT/TUD/Kyoto test split に対する `litsea evaluate --pos`
+held-out の数値は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB test split に対する `litsea evaluate --pos`
 （[事前学習済みモデル](../pre-trained-models.md)を参照）です。スループットは
 本プロジェクトの開発機（AMD Ryzen AI Max+ 395、1 コアに固定。issue #318 で
 測り直し、中国語は issue #331 で、日本語・英語・タイ語は issue #336 で測り直し）での `cargo bench -- external_corpus` で、
@@ -69,6 +69,7 @@ held-out の数値は UD GSD/GSDSimp/EWT/TUD/Kyoto test split に対する `lits
 | 英語 | 98.59% | 90.82% | 13.89M chars/s‡ |
 | タイ語 | 89.09% | 77.79% | 12.12M chars/s§ |
 | 古典中国語¶ | 98.04% | 87.83% | 未計測 |
+| ベトナム語† | 91.08% | 80.41% | 未計測 |
 
 \* issue #331 で、1 分間の load average が 2.8〜6.6 のときに、以前の
 `chinese_pos.model`（UD Chinese-GSD だけで学習）と交互に測った値です。以前のモデルは
@@ -101,6 +102,16 @@ test split は train split と作品を共有しています。学習から除�
 対する `litsea segment --pos`）、このモデルはテキストのタグ付けに 584.0M 命令、
 読み込みに 814.0M 命令を要し、同じテキストで `chinese_pos.model` は 525.8M と
 1,679.7M でした。
+
+† UD Vietnamese-VTB の train split と dev split で学習したため、held-out の
+データは test split だけです
+（[ベトナム語](../language-support/vietnamese.md#train-と-dev-での学習)を参照）。
+スループットは `cargo bench` で計測していません: issue #333 の間は開発機が
+ほかの作業を流していました（1 分間の load average が 5〜9）。代わりにユーザー
+空間の命令数で数えると（`perf stat -e instructions:u`、`viet_nam_phong_tuc.txt`
+の 528,883 文字に対する `litsea segment --pos`）、このモデルはテキストの
+タグ付けに 801.4M 命令、読み込みに 296.8M 命令を要し、同じテキストで
+`english_pos.model` は 746.2M と 424.9M でした。
 
 留意すべき 2 つの観察:
 
@@ -164,6 +175,14 @@ trigram で学習し直してからは（issue #336）、どちらも 98.59% で
 います: UD Thai-TUD の dev split では、空白区切りコーパスで学習した分割
 モデルは、実際の空白付きテキストで Word F1 が 6.5 ポイント低くなりました
 （[タイ語](../language-support/thai.md#空白保持学習space-preserving-training)を参照）。
+ベトナム語（issue #333）は音節の間に空白を入れ、語が空白を含むこともある
+（`sinh viên`）ため、語を切らずに保てるのは空白保持コーパスだけです。
+ベトナム語の 2 つのモデルはどちらもこのコーパスで学習しています。
+`vietnamese_pos.model` の stage 1 はタグ依存のテンプレートを持つため、空白の
+前後の 2 つのすき間を 1 つずつ判定し、`vietnamese.model` は 2 つをまとめて
+判定します。文の端にある空白と連続する空白は、どちらのモデルでもそれだけで
+1 つのトークンになります
+（[ベトナム語](../language-support/vietnamese.md#空白を-1-回で判定する)を参照）。
 
 ## stage-2 特徴量セットの選び方
 
@@ -212,6 +231,10 @@ UD Chinese-GSD と Chinese-GSDSimp の dev split で測った数値です。issu
 7 エポックの `fast` が 80.63%（1 標準誤差を超えて下）、5 エポックの `full` が
 80.67%（1 標準誤差以内ですが、モデルは 5.8 MB に対して 19.1 MB）でした。
 そのため `classical_chinese_pos.model` は `balanced` を使用しています。
+ベトナム語（issue #333）では、70 エポックの `full` が dev の Tagged F1 で最良
+（73.93%）で、50 エポックでは `full` が `fast` と `balanced` を約 0.3 ポイント
+（標準誤差の約 2 倍）上回ったため、`vietnamese_pos.model` は `full` を使用して
+います。
 別の特徴量セットで再学習するには
 `extract --pos --stage2-features <set>` + `train --pos` を再実行するだけで、
 パイプラインの他の部分を変更する必要はありません。

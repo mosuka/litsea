@@ -28,6 +28,7 @@
   - [English](language-support/english.md)
   - [Thai](language-support/thai.md)
   - [Classical Chinese](language-support/classical-chinese.md)
+  - [Vietnamese](language-support/vietnamese.md)
   - [Adding a New Language](language-support/adding-a-new-language.md)
 
 # litsea (Library)

@@ -13,10 +13,14 @@ use crate::adaboost::AdaBoost;
 use crate::error::{LitseaError, Result};
 use crate::language::{Language, OTHER_TYPE_ID};
 use crate::packed_model::{
-    PackedModel, SENTINEL_BASE, Slot, TAG_B, TAG_O, TAG_U, TemplateSet, qw_key, templates_for,
-    tw_key,
+    PackedModel, SENTINEL_BASE, Slot, TAG_B, TAG_O, TAG_U, TemplateSet, joint_spaces, qw_key,
+    templates_for, tw_key,
 };
 use crate::packed_two_stage::{PackedTwoStageModel, SegmentedSentence};
+use crate::syllable::{
+    SentenceUnits, Tie, UnitClass, for_each_tie, is_syllable_char, push_unit_text,
+    units_around_space, write_syllable_features,
+};
 use crate::two_stage::TwoStageLearner;
 use crate::upos::{SegmentLabel, Upos};
 use crate::user_dictionary::UserDictionary;
@@ -72,6 +76,10 @@ pub struct SegmentBuffer {
     /// Unconstrained sequential-pass scores, scratch for the user
     /// dictionary's gate on tag-dependent models (#263).
     free_scores: Vec<f64>,
+    /// The syllable units and runs of spaces of the sentence, and scratch
+    /// for their `SY*` feature strings (#333). Untouched unless the model
+    /// has syllable features.
+    syllable_units: SentenceUnits,
     /// Output: byte ranges of the segmented tokens, in order.
     ranges: Vec<(usize, usize)>,
     /// Per-class score scratch of the stage-2 tagger (#318). Untouched by
@@ -149,6 +157,165 @@ fn add_qw_scores(
             }
         }
     }
+}
+
+/// Adds a sentence's `SY*` (syllables around a space, #333) weights to its
+/// static scores. The syllable units and the runs of spaces are found in
+/// one pass; each run renders its features once and probes the model's
+/// `sy` table by string, and a weight goes to the gap before the run and
+/// the gap after it.
+///
+/// The static pass calls this only for a model with `SY*` weights, and
+/// keeps it out of line for the reason given at [`add_qw_scores`].
+///
+/// # Arguments
+/// * `packed` - The model, whose `sy` table is non-empty.
+/// * `space` - The type id of the language's spaces.
+/// * `char_codes` - The sentence's character codes, sentinels included.
+/// * `type_ids` - The sentence's type ids, sentinels included.
+/// * `sentence` - The sentence.
+/// * `char_starts` - Byte offset of each character, and the length.
+/// * `units` - Scratch for the sentence's units.
+/// * `static_scores` - The per-position static scores to add to.
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn add_sy_scores(
+    packed: &PackedModel,
+    space: u8,
+    char_codes: &[u32],
+    type_ids: &[u8],
+    sentence: &str,
+    char_starts: &[usize],
+    units: &mut SentenceUnits,
+    static_scores: &mut [f64],
+) {
+    let n = char_codes.len();
+    let class = |q: usize| {
+        if type_ids[q] == space {
+            UnitClass::Space
+        } else if char::from_u32(char_codes[q]).is_some_and(is_syllable_char) {
+            UnitClass::Word
+        } else {
+            UnitClass::Other
+        }
+    };
+    units.fill(n, class, sentence, char_starts);
+    units.for_each_feature(4, n - 4, &mut |gaps, feature| {
+        if let Some(w) = packed.sy.get(feature) {
+            for &i in gaps {
+                static_scores[i] += w;
+            }
+        }
+    });
+}
+
+/// Decides the two gaps around each space together (#333), on a pointwise
+/// model's static scores. The segmenter puts a boundary at a gap whose
+/// margin `bias + static` is non-negative; for a single space between two
+/// other characters, at context index `a`, both gaps get the static score
+/// `static[a] + static[a + 1] + bias`, so both margins become the sum of
+/// the two margins and the two gaps are decided together. Every gap of a
+/// space at the edge of the sentence, or of a run of two or more spaces,
+/// has its margin raised to at least zero: a boundary.
+///
+/// Out of line for the reason given at [`add_qw_scores`].
+///
+/// # Arguments
+/// * `space` - The type id of the language's spaces.
+/// * `type_ids` - The sentence's type ids, sentinels included.
+/// * `bias` - The model's bias.
+/// * `static_scores` - The per-position static scores to rewrite.
+#[inline(never)]
+fn tie_spaces(space: u8, type_ids: &[u8], bias: f64, static_scores: &mut [f64]) {
+    for_each_tie(
+        type_ids.len(),
+        |q| type_ids[q] == space,
+        |tie| match tie {
+            Tie::Pair(a) => {
+                let joint = static_scores[a] + static_scores[a + 1] + bias;
+                static_scores[a] = joint;
+                static_scores[a + 1] = joint;
+            }
+            Tie::Boundary(g) => {
+                static_scores[g] = (bias + static_scores[g]).max(0.0) - bias;
+            }
+        },
+    );
+}
+
+/// Copies a user-dictionary decision forced on one gap of a tied space
+/// (see [`tie_spaces`]) to its other gap, so the two gaps stay one
+/// decision (#333). A pair whose two gaps are both forced keeps both.
+///
+/// # Arguments
+/// * `space` - The type id of the language's spaces.
+/// * `type_ids` - The sentence's type ids, sentinels included.
+/// * `forced` - The forced decision of each position.
+#[inline(never)]
+fn tie_forced(space: u8, type_ids: &[u8], forced: &mut [u8]) {
+    for_each_tie(
+        type_ids.len(),
+        |q| type_ids[q] == space,
+        |tie| {
+            if let Tie::Pair(a) = tie {
+                match (forced[a], forced[a + 1]) {
+                    (x, FORCE_NONE) if x != FORCE_NONE => forced[a + 1] = x,
+                    (FORCE_NONE, y) if y != FORCE_NONE => forced[a] = y,
+                    _ => {}
+                }
+            }
+        },
+    );
+}
+
+/// Forces a boundary at every gap of a space at the edge of the sentence
+/// or of a run of two or more spaces (#333), on a tag-dependent model,
+/// where [`tie_spaces`] does not apply: the boundaries it puts there on a
+/// pointwise model, as forced decisions. A gap the user dictionary already
+/// forced keeps its decision. The two gaps of a single space between two
+/// other characters stay decided one by one.
+///
+/// Kept out of line and cold, with the reset of `forced`: inlined into
+/// `segment_into`, this code made the bundled models of the other
+/// languages segment with 0.3 to 0.7% more instructions, though it never
+/// runs for them, and out of line but not cold, with up to 0.4% more.
+///
+/// # Arguments
+/// * `space` - The type id of the language's spaces.
+/// * `type_ids` - The sentence's type ids, sentinels included.
+/// * `forced` - The forced decision of each position; reset to no
+///   decision first unless `has_forced`.
+/// * `has_forced` - Whether `forced` already holds the sentence's
+///   user-dictionary decisions.
+///
+/// # Returns
+/// `true` if a gap is forced, by the user dictionary or here.
+#[cold]
+#[inline(never)]
+fn force_space_boundaries(
+    space: u8,
+    type_ids: &[u8],
+    forced: &mut Vec<u8>,
+    has_forced: bool,
+) -> bool {
+    if !has_forced {
+        forced.clear();
+        forced.resize(type_ids.len(), FORCE_NONE);
+    }
+    let mut any = has_forced;
+    for_each_tie(
+        type_ids.len(),
+        |q| type_ids[q] == space,
+        |tie| {
+            if let Tie::Boundary(g) = tie
+                && forced[g] == FORCE_NONE
+            {
+                forced[g] = FORCE_B;
+                any = true;
+            }
+        },
+    );
+    any
 }
 
 /// Computes the flip ratio of a user-dictionary occurrence (#263).
@@ -1096,6 +1263,30 @@ impl Segmenter {
             if !packed.qw.is_empty() {
                 add_qw_scores(packed, char_codes, lo, hi, static_scores);
             }
+            // SY templates (syllables around a space, #333), out of line
+            // (see add_sy_scores). The table is empty unless the language
+            // uses SY, so other models pay one check per sentence.
+            let space_type = self.language.space_type_id();
+            if !packed.sy.is_empty()
+                && let Some(space) = space_type
+            {
+                add_sy_scores(
+                    packed,
+                    space,
+                    char_codes,
+                    type_ids,
+                    sentence,
+                    char_starts,
+                    &mut buf.syllable_units,
+                    static_scores,
+                );
+            }
+            // Joint decision of the two gaps around a space (#333), on
+            // pointwise models (see tie_spaces).
+            let joint = joint_spaces(self.language) && !packed.has_tag_features;
+            if joint && let Some(space) = space_type {
+                tie_spaces(space, type_ids, bias, static_scores);
+            }
 
             // ---- Sequential pass: only the 16 tag-dependent templates,
             // folded at build time into four dense tables (#318, see
@@ -1188,7 +1379,24 @@ impl Segmenter {
                         candidates.retain(|&(s, e)| flip_ratio(s, e, m, &free_score) <= gate);
                     }
                     has_forced = fill_forced(&mut buf.forced, candidates, n, m);
+                    // A forced decision on one gap of a tied space is
+                    // copied to the other gap (#333).
+                    if has_forced
+                        && joint
+                        && let Some(space) = space_type
+                    {
+                        tie_forced(space, type_ids, &mut buf.forced);
+                    }
                 }
+            }
+            // A tag-dependent model decides each gap alone, but a space at
+            // the edge of the sentence or in a run is still a token of its
+            // own (#333): forced, after the user dictionary.
+            if packed.has_tag_features
+                && joint_spaces(self.language)
+                && let Some(space) = space_type
+            {
+                has_forced = force_space_boundaries(space, type_ids, &mut buf.forced, has_forced);
             }
 
             let ranges = &mut buf.ranges;
@@ -1276,9 +1484,64 @@ impl Segmenter {
         }
         let learner = &self.learner;
         let (chars, types) = self.sentence_context(sentence);
+        let bias = learner.bias();
+        // Joint decision of the two gaps around a space (#333), on
+        // pointwise models: every margin first, then the ties.
+        let joint = joint_spaces(self.language) && !self.with_packed(|p| p.has_tag_features);
+        if joint && let Some(space) = self.language.space_type_id() {
+            let n = chars.len();
+            let space_code = self.language.type_codes()[usize::from(space)];
+            let tags = vec!["U"; n];
+            let mut margins = vec![0.0f64; n];
+            for (i, margin) in margins.iter_mut().enumerate().take(n - 3).skip(4) {
+                let mut score = bias;
+                self.write_attributes(i, &tags, &chars, &types, &mut |attr| {
+                    score += learner.weight(attr);
+                });
+                *margin = score;
+            }
+            for_each_tie(
+                n,
+                |q| types[q] == space_code,
+                |tie| match tie {
+                    Tie::Pair(a) => {
+                        let sum = margins[a] + margins[a + 1];
+                        margins[a] = sum;
+                        margins[a + 1] = sum;
+                    }
+                    Tie::Boundary(g) => margins[g] = margins[g].max(0.0),
+                },
+            );
+            let mut result = Vec::new();
+            let mut word = chars[3].to_string();
+            for (i, ch) in chars.iter().enumerate().take(n - 3).skip(4) {
+                if margins[i] >= 0.0 {
+                    result.push(std::mem::take(&mut word));
+                }
+                word.push_str(ch);
+            }
+            result.push(word);
+            return result;
+        }
+        // On a tag-dependent model, a space at the edge of the sentence or
+        // in a run of spaces is still a boundary (#333).
+        let mut forced_boundary = vec![false; chars.len()];
+        if joint_spaces(self.language)
+            && let Some(space) = self.language.space_type_id()
+        {
+            let space_code = self.language.type_codes()[usize::from(space)];
+            for_each_tie(
+                chars.len(),
+                |q| types[q] == space_code,
+                |tie| {
+                    if let Tie::Boundary(g) = tie {
+                        forced_boundary[g] = true;
+                    }
+                },
+            );
+        }
         let mut tags: Vec<&'static str> = Vec::with_capacity(chars.len());
         tags.extend_from_slice(&["U"; 4]);
-        let bias = learner.bias();
 
         let mut result = Vec::new();
         let mut word = chars[3].to_string();
@@ -1287,7 +1550,7 @@ impl Segmenter {
             self.write_attributes(i, &tags, &chars, &types, &mut |attr| {
                 score += learner.weight(attr);
             });
-            if score >= 0.0 {
+            if forced_boundary[i] || score >= 0.0 {
                 result.push(std::mem::take(&mut word));
                 tags.push("B");
             } else {
@@ -1508,6 +1771,33 @@ impl Segmenter {
             }
             sink(&buf);
         }
+        // SY templates (#333): the syllables around a run of spaces, at
+        // the gaps on both of its sides.
+        if self.templates.sy
+            && let Some(space) = self.language.space_type_id()
+        {
+            let space_code = self.language.type_codes()[usize::from(space)];
+            let n = chars.len();
+            let class = |q: usize| {
+                if q < 3 || q >= n - 3 {
+                    UnitClass::Edge
+                } else if types[q] == space_code {
+                    UnitClass::Space
+                } else if chars[q].chars().next().is_some_and(is_syllable_char) {
+                    UnitClass::Word
+                } else {
+                    UnitClass::Other
+                }
+            };
+            if let Some(units) = units_around_space(i, class) {
+                write_syllable_features(
+                    &units,
+                    &mut |b, a, e| chars[a..e].iter().for_each(|c| push_unit_text(b, c)),
+                    &mut buf,
+                    sink,
+                );
+            }
+        }
     }
 }
 
@@ -1585,6 +1875,18 @@ mod tests {
         assert_eq!(segmenter.char_type('๕'), "N"); // Thai digit
         assert_eq!(segmenter.char_type('ฯ'), "P"); // Paiyannoi
         assert_eq!(segmenter.char_type('字'), "O"); // Other
+    }
+
+    #[test]
+    fn test_char_type_vietnamese() {
+        // English's types (#333).
+        let segmenter = Segmenter::new(Language::Vietnamese);
+
+        assert_eq!(segmenter.char_type('V'), "U"); // ASCII uppercase
+        assert_eq!(segmenter.char_type('a'), "A"); // ASCII lowercase
+        assert_eq!(segmenter.char_type('ơ'), "O"); // Letter with a diacritic
+        assert_eq!(segmenter.char_type(' '), "W"); // Space
+        assert_eq!(segmenter.char_type('.'), "P"); // Punctuation
     }
 
     #[test]
@@ -1839,6 +2141,7 @@ mod tests {
             wc: true,
             tw: true,
             qw: false,
+            sy: false,
         })
         .collect_attributes(4, &tags, &chars, &types, &mut with_tw);
         let mut without_tw: Vec<String> = Vec::new();
@@ -1846,6 +2149,7 @@ mod tests {
             wc: true,
             tw: false,
             qw: false,
+            sy: false,
         })
         .collect_attributes(4, &tags, &chars, &types, &mut without_tw);
 
@@ -1880,6 +2184,7 @@ mod tests {
                     wc: true,
                     tw: true,
                     qw: false,
+                    sy: false,
                 },
             ),
             (
@@ -1887,11 +2192,13 @@ mod tests {
                     wc: false,
                     tw: false,
                     qw: true,
+                    sy: false,
                 },
                 TemplateSet {
                     wc: false,
                     tw: false,
                     qw: false,
+                    sy: false,
                 },
             ),
         ];
@@ -2275,6 +2582,202 @@ mod tests {
         assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
     }
 
+    /// Vietnamese sentences for the packed-path tests (#333): syllables
+    /// separated by single spaces, punctuation attached and spaced, an
+    /// uppercase headline, brackets, a run of two spaces, a tab and a
+    /// no-break space, spaces at both ends, decomposed diacritics, a 4-byte
+    /// character, quotes and a single syllable.
+    const VIETNAMESE_SENTENCES: [&str; 11] = [
+        "Hôm nay trời đẹp quá.",
+        "Tôi là sinh viên trường Đại học Bách khoa Hà Nội .",
+        "HÀ NỘI, ngày 2 tháng 9 năm 1945",
+        "Công trình ( TP. HCM ) vừa xây dựng",
+        "hai  khoảng trắng\tvà\u{00A0}NBSP",
+        " Việt Nam ",
+        "Vie\u{0302}\u{0323}t Nam",
+        "chữ \u{20027} Nôm",
+        "\"Xin chào\" , anh ấy nói",
+        "ừ",
+        "Hà Nội",
+    ];
+
+    #[test]
+    fn test_segment_differential_vietnamese_models() {
+        // vietnamese.model is tag-free with the base templates and SY
+        // (#333): the pointwise path with syllable features and the joint
+        // decision of a space. vietnamese_pos.model's stage 1 has the tag
+        // features and SY: the tagged path, with SY and no joint decision.
+        let segmenter =
+            Segmenter::with_learner(Language::Vietnamese, load_adaboost("vietnamese.model"));
+        assert!(segmenter.with_packed(|p| {
+            !p.has_tag_features
+                && p.wc.is_empty()
+                && p.tw.is_empty()
+                && p.qw.is_empty()
+                && !p.sy.is_empty()
+        }));
+        assert_segment_matches_reference(&segmenter, &VIETNAMESE_SENTENCES);
+        assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+        assert_segment_into_matches(&segmenter, &VIETNAMESE_SENTENCES);
+        let segmenter = Segmenter::with_two_stage_learner(
+            Language::Vietnamese,
+            load_two_stage("vietnamese_pos.model"),
+        );
+        assert!(segmenter.with_packed(|p| p.has_tag_features && !p.sy.is_empty()));
+        assert_segment_matches_reference(&segmenter, &VIETNAMESE_SENTENCES);
+        assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+        assert_segment_into_matches(&segmenter, &VIETNAMESE_SENTENCES);
+    }
+
+    #[test]
+    fn test_segment_differential_vietnamese_bench_corpus() {
+        // The packed path (SentenceUnits, tie_spaces) and the string-keyed
+        // reference (units_around_space, margins) agree on every line of
+        // the Vietnamese bench corpus.
+        let path =
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../resources/viet_nam_phong_tuc.txt");
+        let text = std::fs::read_to_string(&path).unwrap();
+        let lines: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
+        assert!(lines.len() > 400, "Vietnamese corpus unexpectedly small: {}", lines.len());
+        let segmenter =
+            Segmenter::with_learner(Language::Vietnamese, load_adaboost("vietnamese.model"));
+        let diverged = lines
+            .iter()
+            .filter(|line| segmenter.segment(line) != segmenter.segment_reference(line))
+            .count();
+        assert_eq!(diverged, 0, "{diverged} of {} lines diverged", lines.len());
+    }
+
+    /// Bias −1: every decision is O. A space adds +2 to the gap before it
+    /// ("W" at the decided character, `UC4`) and −2 to the gap after it
+    /// ("W" before it, `UC3`): margins +1 and −3, whose sum −2 joins.
+    const SPACE_PAIR_JOINS: &str = "UC4:W\t2.0\nUC3:W\t-2.0\n-1.0\n";
+    /// The same with +4 before a space: margins +3 and −3, whose sum 0 is
+    /// a boundary.
+    const SPACE_PAIR_SPLITS: &str = "UC4:W\t4.0\nUC3:W\t-2.0\n-1.0\n";
+
+    #[test]
+    fn test_vietnamese_decides_a_space_once() {
+        // #333: Vietnamese decides the two gaps of a single space by the
+        // sum of their margins; English, with the same weights, decides
+        // each gap alone and can glue the space to one of the words.
+        let english = synthetic_segmenter(Language::English, SPACE_PAIR_JOINS);
+        assert_eq!(segment_checked(&english, "ab cd"), vec!["ab", " cd"]);
+        let vietnamese = synthetic_segmenter(Language::Vietnamese, SPACE_PAIR_JOINS);
+        assert_eq!(segment_checked(&vietnamese, "ab cd"), vec!["ab cd"]);
+        assert_segment_matches_reference(&vietnamese, &["ab cd", "ab cd ef"]);
+
+        let english = synthetic_segmenter(Language::English, SPACE_PAIR_SPLITS);
+        assert_eq!(segment_checked(&english, "ab cd"), vec!["ab", " cd"]);
+        let vietnamese = synthetic_segmenter(Language::Vietnamese, SPACE_PAIR_SPLITS);
+        assert_eq!(segment_checked(&vietnamese, "ab cd"), vec!["ab", " ", "cd"]);
+        assert_segment_matches_reference(&vietnamese, &["ab cd", "ab cd ef"]);
+    }
+
+    #[test]
+    fn test_vietnamese_spaces_at_the_edges_and_in_runs_are_tokens() {
+        // A space at either end of the sentence, and every space of a run
+        // of two or more, is a token of its own, whatever the margins; a
+        // tab or a no-break space between two characters pairs like a
+        // space ("W").
+        let segmenter = synthetic_segmenter(Language::Vietnamese, JOIN_ALL);
+        let cases: [(&str, Vec<&str>); 6] = [
+            ("ab cd", vec!["ab cd"]),
+            (" ab", vec![" ", "ab"]),
+            ("ab ", vec!["ab", " "]),
+            ("ab  cd", vec!["ab", " ", " ", "cd"]),
+            ("ab\tcd", vec!["ab\tcd"]),
+            ("ab\u{00A0}cd", vec!["ab\u{00A0}cd"]),
+        ];
+        for (sentence, expected) in cases {
+            assert_eq!(segment_checked(&segmenter, sentence), expected, "{sentence:?}");
+            assert_segment_matches_reference(&segmenter, &[sentence]);
+        }
+        // English keeps every gap to the model.
+        let english = synthetic_segmenter(Language::English, JOIN_ALL);
+        assert_eq!(segment_checked(&english, " ab  cd "), vec![" ab  cd "]);
+    }
+
+    #[test]
+    fn test_vietnamese_tag_dependent_model_forces_only_edges_and_runs() {
+        // With tag features, each decision depends on the previous ones, so
+        // the two gaps of a single space are decided one by one, as in
+        // English with the same weights; a space at the edge of the
+        // sentence or in a run of spaces is still a token of its own.
+        let english = synthetic_segmenter(Language::English, AFTER_B_JOINS);
+        let vietnamese = synthetic_segmenter(Language::Vietnamese, AFTER_B_JOINS);
+        for sentence in ["ab cd", "a b c d e"] {
+            assert_eq!(
+                segment_checked(&vietnamese, sentence),
+                segment_checked(&english, sentence),
+                "{sentence:?}"
+            );
+        }
+        assert_eq!(segment_checked(&vietnamese, "ab cd"), vec!["a", "b ", "cd"]);
+        assert_eq!(segment_checked(&english, "ab "), vec!["a", "b "]);
+        assert_eq!(segment_checked(&vietnamese, "ab "), vec!["a", "b", " "]);
+        assert_eq!(segment_checked(&english, "ab  cd"), vec!["a", "b ", " c", "d"]);
+        assert_eq!(segment_checked(&vietnamese, "ab  cd"), vec!["a", "b", " ", " ", "cd"]);
+        assert_segment_matches_reference(
+            &vietnamese,
+            &["ab cd", "a b c d e", "ab ", " ab", "ab  cd", " a  b "],
+        );
+    }
+
+    #[test]
+    fn test_vietnamese_user_dictionary_wins_over_space_boundaries() {
+        // A user-dictionary word across a run of spaces keeps its
+        // decisions: the boundaries at the edges and in runs of spaces only
+        // fill the gaps the dictionary leaves free, on both kinds of model.
+        for model in [JOIN_ALL, AFTER_B_JOINS] {
+            let segmenter = synthetic_segmenter(Language::Vietnamese, model)
+                .with_user_dictionary(dictionary(&["b  c"], None));
+            assert_eq!(segment_checked(&segmenter, "ab  cd"), vec!["a", "b  c", "d"], "{model:?}");
+        }
+    }
+
+    #[test]
+    fn test_vietnamese_user_dictionary_decides_a_space_once() {
+        // A word that ends or starts at a tied space forces a boundary on
+        // one gap of the space; the other gap follows, so the space stays a
+        // token of its own instead of joining the neighboring word.
+        let with = |model: &str, words: &[&str]| {
+            synthetic_segmenter(Language::Vietnamese, model)
+                .with_user_dictionary(dictionary(words, None))
+        };
+        assert_eq!(segment_checked(&with(JOIN_ALL, &["cd"]), "ab cd"), vec!["ab", " ", "cd"]);
+        assert_eq!(segment_checked(&with(JOIN_ALL, &["ab"]), "ab cd"), vec!["ab", " ", "cd"]);
+        // A word with a space inside joins both of its gaps.
+        assert_eq!(segment_checked(&with(SPLIT_ALL, &["ab cd"]), "ab cd"), vec!["ab cd"]);
+        assert_eq!(
+            segment_checked(&with(SPLIT_ALL, &["ab cd"]), "x ab cd"),
+            vec!["x", " ", "ab cd"]
+        );
+    }
+
+    #[test]
+    fn test_write_attributes_syllable_strings_vietnamese() {
+        // #333: at the gaps on both sides of a space, the Vietnamese
+        // attributes end with SY1..SY3 of the syllables around it,
+        // lowercased; elsewhere they have none. English never writes them.
+        let segmenter = Segmenter::new(Language::Vietnamese);
+        let (chars, types) = segmenter.sentence_context("Hôm Nay trời");
+        let tags = vec!["U"; chars.len()];
+        let mut attrs = Vec::new();
+        let expected = ["SY1:hôm", "SY2:nay", "SY3:hôm nay"];
+        for i in [6, 7] {
+            segmenter.collect_attributes(i, &tags, &chars, &types, &mut attrs);
+            assert_eq!(attrs[attrs.len() - 3..], expected, "position {i}");
+        }
+        for i in [4, 5, 8, 9] {
+            segmenter.collect_attributes(i, &tags, &chars, &types, &mut attrs);
+            assert!(!attrs.iter().any(|a| a.starts_with("SY")), "position {i}: {attrs:?}");
+        }
+        let english = Segmenter::new(Language::English);
+        english.collect_attributes(6, &tags, &chars, &types, &mut attrs);
+        assert!(!attrs.iter().any(|a| a.starts_with("SY")), "{attrs:?}");
+    }
+
     /// Returns `models/` and the sorted names of the `*.model` files in it,
     /// the bundled segmentation models (`<language>.model`) and POS models
     /// (`<language>_pos.model`). Panics unless both kinds are present.
@@ -2304,12 +2807,16 @@ mod tests {
         // weights at load without an error. #349: every `*.model` in
         // `models/` is checked, with its language taken from its file name,
         // so a new language's models need no case here; a file whose name
-        // is not a language fails.
+        // is not a language fails. A syllable feature (#333) is kept by
+        // string when the set has `SY*`, as `PackedModel::build` does.
         fn unparsed_features(language: Language, learner: &AdaBoost) -> Vec<String> {
             let set = templates_for(language);
             let mut keys = Vec::new();
             let mut unparsed = Vec::new();
             for (feature, _) in learner.feature_weights() {
+                if set.sy && crate::syllable::is_syllable_feature(feature) {
+                    continue;
+                }
                 keys.clear();
                 crate::packed_model::parse_feature_keys(language, set, feature, &mut keys);
                 if keys.is_empty() {
@@ -2780,6 +3287,7 @@ mod tests {
                     wc: false,
                     tw: true,
                     qw: false,
+                    sy: false,
                 },
             ),
         ];
@@ -2833,6 +3341,7 @@ mod tests {
                     wc: false,
                     tw: true,
                     qw: true,
+                    sy: false,
                 },
             ),
             (
@@ -2842,6 +3351,7 @@ mod tests {
                     wc: false,
                     tw: false,
                     qw: true,
+                    sy: false,
                 },
             ),
         ];
@@ -3207,6 +3717,7 @@ mod tests {
             wc: true,
             tw: false,
             qw: false,
+            sy: false,
         };
         let plain =
             Segmenter::with_learner_and_templates(Language::Japanese, without_tw, learner())
@@ -3242,6 +3753,7 @@ mod tests {
             wc: true,
             tw: true,
             qw: false,
+            sy: false,
         };
         let plain =
             Segmenter::with_learner_and_templates(Language::Japanese, without_qw, learner())
@@ -3679,6 +4191,7 @@ mod tests {
             (Language::English, "english_pos.model", "I live in New York."),
             (Language::Thai, "thai_pos.model", "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น"),
             (Language::ClassicalChinese, "classical_chinese_pos.model", "學而時習之不亦說乎"),
+            (Language::Vietnamese, "vietnamese_pos.model", "Hôm nay trời đẹp quá."),
         ];
         for (language, model, sentence) in cases {
             let segmenter = Segmenter::with_two_stage_learner(language, load_two_stage(model));

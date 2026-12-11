@@ -17,6 +17,7 @@ Litsea は単語分割と品詞推定の両方のデータソースとして UD 
 | 英語 | UD English-EWT | `UD_English-EWT` |
 | タイ語 | UD Thai-TUD | `UD_Thai-TUD` |
 | 古典中国語 | UD Classical_Chinese-Kyoto | `UD_Classical_Chinese-Kyoto` |
+| ベトナム語 | UD Vietnamese-VTB | `UD_Vietnamese-VTB` |
 
 ### ステップ 1: UD Treebank のダウンロード
 
@@ -26,9 +27,9 @@ Litsea は単語分割と品詞推定の両方のデータソースとして UD 
 conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
 ```
 
-対応言語: `ja`（日本語、デフォルト）、`ko`（韓国語）、`zh`（中国語、UD Chinese-GSD）、`zh-hans`（中国語、UD Chinese-GSDSimp）、`en`（英語）、`th`（タイ語、UD Thai-TUD）、`lzh`（古典中国語、UD Classical_Chinese-Kyoto）。`-l` を指定しない場合、環境変数 `LANG_CODE` が設定されていれば、その値がデフォルトの `ja` に代わります。`-o` で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。
+対応言語: `ja`（日本語、デフォルト）、`ko`（韓国語）、`zh`（中国語、UD Chinese-GSD）、`zh-hans`（中国語、UD Chinese-GSDSimp）、`en`（英語）、`th`（タイ語、UD Thai-TUD）、`lzh`（古典中国語、UD Classical_Chinese-Kyoto）、`vi`（ベトナム語、UD Vietnamese-VTB）。`-l` を指定しない場合、環境変数 `LANG_CODE` が設定されていれば、その値がデフォルトの `ja` に代わります。`-o` で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。
 
-スクリプトは、ツリーバンクの UD リリース r2.18 を clone します。同梱の品詞のモデル（`models/*_pos.model`）、`models/chinese.model`、`models/thai.model`、`models/classical_chinese.model`、`resources/eval/` の gold ファイルを作ったリリースです。ツリーバンクのデフォルトブランチはリリースのたびに進みます。たとえば r2.19 では Korean-GSD の test split で 3 語の品詞が変わっていて、そこから作った韓国語の品詞の gold は `resources/eval/` と一致しません。別のリリースのタグを clone するには、`-r r2.19` のように `-r` を指定します。出力ディレクトリにツリーバンクのディレクトリがすでにある場合、スクリプトはそれがそのリリースの checkout のときだけ使い回します。そうでなければ、ディレクトリに手を加えずにエラーで止まります。そのリリースをダウンロードするには、ディレクトリを削除するか、別の `-o` を指定してください。
+スクリプトは、ツリーバンクの UD リリース r2.18 を clone します。同梱の品詞のモデル（`models/*_pos.model`）、`models/chinese.model`、`models/thai.model`、`models/classical_chinese.model`、`models/vietnamese.model`、`resources/eval/` の gold ファイルを作ったリリースです。ツリーバンクのデフォルトブランチはリリースのたびに進みます。たとえば r2.19 では Korean-GSD の test split で 3 語の品詞が変わっていて、そこから作った韓国語の品詞の gold は `resources/eval/` と一致しません。別のリリースのタグを clone するには、`-r r2.19` のように `-r` を指定します。出力ディレクトリにツリーバンクのディレクトリがすでにある場合、スクリプトはそれがそのリリースの checkout のときだけ使い回します。そうでなければ、ディレクトリに手を加えずにエラーで止まります。そのリリースをダウンロードするには、ディレクトリを削除するか、別の `-o` を指定してください。
 
 ## 単語分割用コーパス
 
@@ -55,9 +56,9 @@ bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 
 これにより、CoNLL-U データがスペース区切りの単語（1行1文）に変換されます。
 
-### 空白保持 TSV コーパス（韓国語、英語、タイ語）
+### 空白保持 TSV コーパス（韓国語、英語、タイ語、ベトナム語）
 
-上記のスペース区切り形式では、元の文の空白情報は失われます（学習時には単語が空白なしで連結されます）。韓国語と英語ではこれにより最も強力な境界シグナル（韓国語の語節間の空白、英語の単語間の空白）が失われ、タイ語では句と句の間の空白（UD Thai-TUD の train split の語境界の 11.3%）が失われてしまうため、代わりに `-s` フラグを使用します。このフラグは、（ツリーバンクの `SpaceAfter` アノテーションから復元した）元の各空白を独立したトークンとして保持する **タブ区切りコーパス** を出力します:
+上記のスペース区切り形式では、元の文の空白情報は失われます（学習時には単語が空白なしで連結されます）。韓国語と英語ではこれにより最も強力な境界シグナル（韓国語の語節間の空白、英語の単語間の空白）が失われ、タイ語では句と句の間の空白（UD Thai-TUD の train split の語境界の 11.3%）が失われ、ベトナム語では語と語の間だけでなく語の中にもある音節間の空白が失われてしまう（スペース区切り形式では `sinh viên` が 2 語に分かれてしまいます）ため、代わりに `-s` フラグを使用します。このフラグは、（ツリーバンクの `SpaceAfter` アノテーションから復元した）元の各空白を独立したトークンとして保持する **タブ区切りコーパス** を出力します:
 
 ```sh
 conllu_file=$(bash scripts/download_udtreebank.sh -l ko -o /tmp)
@@ -68,11 +69,22 @@ bash scripts/corpus_udtreebank.sh -s "$conllu_file" en_corpus.tsv
 
 conllu_file=$(bash scripts/download_udtreebank.sh -l th -o /tmp)
 bash scripts/corpus_udtreebank.sh -s "$conllu_file" th_corpus.tsv
+
+conllu_file=$(bash scripts/download_udtreebank.sh -l vi -o /tmp)
+bash scripts/corpus_udtreebank.sh -s "$conllu_file" vi_corpus.tsv
 ```
 
 英語に特有の点として、`-s` は複合語トークン（`don't` のような短縮形。CoNLL-U では 2 つの単語行にまたがる範囲行として表現されます）も処理します: 範囲に属する単語同士は間に空白トークンを挟まずに連結され、範囲自体の `SpaceAfter` アノテーションは最後の構成単語の後に適用されます。詳細は[英語](../language-support/english.md#空白保持学習space-preserving-training)を参照してください。
 
 TSV コーパスからの特徴量抽出には `litsea extract --format tsv` を使用します。`-s` は `-p` と併用でき、`単語/品詞` トークンの空白保持 TSV を出力します -- これがスペース区切りの言語における二段構成 POS の学習コーパスであり（issue #198）、`litsea extract --pos --format tsv` で読み込みます。
+
+### 句読点を語に付ける
+
+UD Vietnamese-VTB のテキストはトークン化されていて、すべての句読点の両側に空白があります（`... 40 gia đình .`）。一方、実際の文章では句読点を隣の語に付けて書きます（`gia đình.`）。`scripts/attach_punctuation.py` は、空白保持 TSV コーパスを実際の文章の書き方に書き換えます: `,` `.` `:` `;` `?` `!` `...` `)` の前と `(` の後の空白トークンを取り除き、ストレートの二重引用符は、1 行の中で開きと閉じが交互に現れるものとして、内側の空白を取り除きます（引用符の数が奇数の行は、引用符をそのまま残します）。`--fraction` は各行をその確率で書き換え（乱数生成器のシードは `--seed` で指定します）、ほかの行は変えずに写します。`--pos` を付けると `word/POS` トークン（`-p -s` の出力）を読みます。ベトナム語のモデルは、VTB の行の 4 分の 1 を書き換えたコーパスで学習しています（issue #333。[ベトナム語](../language-support/vietnamese.md#句読点)を参照）:
+
+```sh
+scripts/attach_punctuation.py --fraction 0.25 --seed 1 vi_corpus.tsv vi_corpus_attached.tsv
+```
 
 ### 1行1段落
 
@@ -131,7 +143,7 @@ bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 bash scripts/corpus_udtreebank.sh -p "$conllu_file" pos_corpus.txt
 ```
 
-`download_udtreebank.sh` の対応言語: `ja`（日本語、デフォルト）、`ko`（韓国語）、`zh`（中国語、UD Chinese-GSD）、`zh-hans`（中国語、UD Chinese-GSDSimp）、`en`（英語）、`th`（タイ語、UD Thai-TUD）、`lzh`（古典中国語、UD Classical_Chinese-Kyoto）。同梱の中国語のモデルは、`zh` のコーパスの後に `zh-hans` のコーパスをつないで学習しています（[学習手順](../pre-trained-models.md#学習手順)を参照）。
+`download_udtreebank.sh` の対応言語: `ja`（日本語、デフォルト）、`ko`（韓国語）、`zh`（中国語、UD Chinese-GSD）、`zh-hans`（中国語、UD Chinese-GSDSimp）、`en`（英語）、`th`（タイ語、UD Thai-TUD）、`lzh`（古典中国語、UD Classical_Chinese-Kyoto）、`vi`（ベトナム語、UD Vietnamese-VTB）。同梱の中国語のモデルは、`zh` のコーパスの後に `zh-hans` のコーパスをつないで学習しています（[学習手順](../pre-trained-models.md#学習手順)を参照）。
 
 ## Wikipedia ダンプからのコーパス作成
 

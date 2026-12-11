@@ -52,6 +52,7 @@ fn bench_segment_short(c: &mut Criterion) {
         ("english", Language::English, "english.model"),
         ("thai", Language::Thai, "thai.model"),
         ("classical_chinese", Language::ClassicalChinese, "classical_chinese.model"),
+        ("vietnamese", Language::Vietnamese, "vietnamese.model"),
     ];
 
     let inputs: &[(&str, &str)] = &[
@@ -61,6 +62,7 @@ fn bench_segment_short(c: &mut Criterion) {
         ("english", "This is a test."),
         ("thai", "นี่คือการทดสอบ"),
         ("classical_chinese", "學而時習之不亦說乎"),
+        ("vietnamese", "Hôm nay trời đẹp quá."),
     ];
 
     let mut group = c.benchmark_group("segment_short");
@@ -147,6 +149,7 @@ fn bench_external_corpus(c: &mut Criterion) {
             "classical_chinese.model",
             "shiji.txt",
         ),
+        ("vietnamese", Language::Vietnamese, "vietnamese.model", "viet_nam_phong_tuc.txt"),
     ];
     for (id, language, model, corpus) in segment_cases {
         let (lines, chars) = load_corpus_lines(corpus);
@@ -183,6 +186,12 @@ fn bench_external_corpus(c: &mut Criterion) {
             Language::ClassicalChinese,
             "classical_chinese_pos.model",
             "shiji.txt",
+        ),
+        (
+            "vietnamese-two-stage",
+            Language::Vietnamese,
+            "vietnamese_pos.model",
+            "viet_nam_phong_tuc.txt",
         ),
     ];
     for (id, language, model, corpus) in two_stage_cases {
@@ -247,7 +256,7 @@ fn bench_predict_adaboost(c: &mut Criterion) {
 }
 
 /// Paired comparison of the owned-output `segment()` API against the
-/// buffer-reusing `segment_into()` API (issue #184) on the same six
+/// buffer-reusing `segment_into()` API (issue #184) on the same seven
 /// segmentation corpora as `external_corpus` (same per-line iteration,
 /// chars/sec via `Throughput::Elements`). The
 /// `*-strings` ids are the `segment()` baseline; the `*-ranges` ids reuse
@@ -273,6 +282,7 @@ fn bench_segment_into(c: &mut Criterion) {
             "classical_chinese.model",
             "shiji.txt",
         ),
+        ("vietnamese", Language::Vietnamese, "vietnamese.model", "viet_nam_phong_tuc.txt"),
     ];
     for (id, language, model, corpus) in cases {
         let (lines, chars) = load_corpus_lines(corpus);
@@ -307,6 +317,12 @@ fn bench_segment_into(c: &mut Criterion) {
             Language::ClassicalChinese,
             "classical_chinese_pos.model",
             "shiji.txt",
+        ),
+        (
+            "vietnamese",
+            Language::Vietnamese,
+            "vietnamese_pos.model",
+            "viet_nam_phong_tuc.txt",
         ),
     ];
     for (id, language, model, corpus) in two_stage_cases {

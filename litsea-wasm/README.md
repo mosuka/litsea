@@ -1,6 +1,6 @@
 # litsea-wasm
 
-WebAssembly binding for [Litsea](https://github.com/mosuka/litsea), a compact word segmentation and POS (Part-of-Speech) tagging library for Japanese, Chinese, Korean, English, Thai, and Classical Chinese. Runs in browsers, Deno, and bundlers.
+WebAssembly binding for [Litsea](https://github.com/mosuka/litsea), a compact word segmentation and POS (Part-of-Speech) tagging library for Japanese, Chinese, Korean, English, Thai, Classical Chinese, and Vietnamese. Runs in browsers, Deno, and bundlers.
 
 [日本語のREADME](README_ja.md)
 
@@ -33,7 +33,7 @@ seg.free()   // WebAssembly objects are not garbage collected
 
 There is **no `fromUri`**: reqwest's wasm backend cannot build with the timeouts Litsea sets, and having the page fetch the model is the better shape anyway — caching, CORS, progress, and retries stay where the application can control them.
 
-The language name and its code are interchangeable (`'ja'`, `'japanese'`): the ISO 639-1 code, or the ISO 639-3 code `'lzh'` for Classical Chinese.
+The language name and its code are interchangeable (`'ja'`, `'japanese'`): the ISO 639-1 code (`'vi'` for Vietnamese), or the ISO 639-3 code `'lzh'` for Classical Chinese.
 
 ### POS tagging
 

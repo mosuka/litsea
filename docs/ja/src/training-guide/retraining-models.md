@@ -54,7 +54,7 @@ flowchart LR
   サポートされていないため、更新したい場合は `train --pos` で
   ゼロから再学習する必要があります
 - 同梱の `japanese.model`、`chinese.model`、`korean.model`、`english.model`、
-  `thai.model`、`classical_chinese.model` はこの `-m` を使うレシピでは作られていません -- これらは
+  `thai.model`、`classical_chinese.model`、`vietnamese.model` はこの `-m` を使うレシピでは作られていません -- これらは
   [学習手順](../pre-trained-models.md#学習手順)で説明している
   perceptron 畳み込み手順で学習されています。これらの上に `-m` で
   さらに増分 AdaBoost 学習を行うと、2 つの手法が混ざってしまいます。

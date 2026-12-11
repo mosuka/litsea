@@ -1000,6 +1000,9 @@ mod tests {
     const STAGE1_QW: &str =
         "litsea-segmentation v3\nUW1:a\t0.5\nTW1:abc\t0.25\nQW1:abcd\t0.125\n-0.0625";
 
+    /// A stage 1 with an SY (syllable, #333) feature, which needs v4.
+    const STAGE1_SY: &str = "litsea-segmentation v4\nUW1:a\t0.5\nSY3:hôm nay\t0.25\n-0.0625";
+
     #[test]
     fn test_magic_version_follows_stage1() {
         // A stage 1 without TW features is written under the v1 magic, as
@@ -1044,6 +1047,22 @@ mod tests {
         let mut second = Vec::new();
         load(&first).unwrap().save_model_to_writer(&mut second).unwrap();
         assert_eq!(String::from_utf8(second).unwrap(), first);
+
+        // #333: a stage 1 with SY features is written under the v4 magic;
+        // the same round trip holds.
+        let text = model_text(None, STAGE1_SY, "run\tVERB:7", STAGE2).replacen(
+            MAGIC,
+            "litsea-two-stage v4",
+            1,
+        );
+        let mut first = Vec::new();
+        load(&text).unwrap().save_model_to_writer(&mut first).unwrap();
+        let first = String::from_utf8(first).unwrap();
+        assert_eq!(first.lines().next(), Some("litsea-two-stage v4"));
+        assert!(first.contains("[stage1]\nlitsea-segmentation v4\n"), "{first}");
+        let mut second = Vec::new();
+        load(&first).unwrap().save_model_to_writer(&mut second).unwrap();
+        assert_eq!(String::from_utf8(second).unwrap(), first);
     }
 
     #[test]
@@ -1077,6 +1096,16 @@ mod tests {
         assert!(matches!(
             load(&qw),
             Err(LitseaError::InvalidData(msg)) if msg.contains("magic line declares v2")
+        ));
+        // #333: a stage 1 that needs v4 under the v3 magic is refused too.
+        let sy = model_text(None, STAGE1_SY, "run\tVERB:7", STAGE2).replacen(
+            MAGIC,
+            "litsea-two-stage v3",
+            1,
+        );
+        assert!(matches!(
+            load(&sy),
+            Err(LitseaError::InvalidData(msg)) if msg.contains("magic line declares v3")
         ));
     }
 

@@ -19,7 +19,7 @@ litsea extract [OPTIONS] <CORPUS_FILE> <FEATURES_FILE>
 
 | Option | Default | Description |
 |--------|---------|------------|
-| `-l`, `--language <LANGUAGE>` | `japanese` | Language for character type classification. Accepts: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh` |
+| `-l`, `--language <LANGUAGE>` | `japanese` | Language for character type classification. Accepts: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh`, `vietnamese` / `vi` |
 | `--format <FORMAT>` | `space` | Corpus format: `space` (space-separated words) or `tsv` (tab-separated tokens; a token may be a literal space, preserving the original spacing). Combines with `--pos` (issue #198) to extract two-stage features from a space-preserving `word/POS` corpus |
 | `--pos` | off | Extract [two-stage](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage) training features. Requires a POS corpus as input |
 | `--stage2-features <SET>` | `fast` | Stage-2 word-feature set for `--pos`: `full` (best quality), `balanced`, or `fast` (best throughput) |
@@ -88,6 +88,10 @@ litsea extract -l th ./corpus_th.txt ./features_th.txt
 
 # Classical Chinese (the bundled model is tag-free)
 litsea extract -l lzh --tag-free ./corpus_lzh.txt ./features_lzh.txt
+
+# Vietnamese (space-preserving TSV, since words contain spaces; the
+# bundled model is tag-free)
+litsea extract -l vi --format tsv --tag-free ./corpus_vi.tsv ./features_vi.txt
 ```
 
 Output to stderr on success:

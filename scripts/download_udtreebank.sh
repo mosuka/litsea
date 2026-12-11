@@ -4,8 +4,9 @@ set -euo pipefail
 lang="${LANG_CODE:-ja}"
 output_dir="."
 # The UD release the bundled POS models (models/*_pos.model),
-# models/chinese.model, models/thai.model, models/classical_chinese.model and
-# the gold files in resources/eval were built from.
+# models/chinese.model, models/thai.model, models/classical_chinese.model,
+# models/vietnamese.model and the gold files in resources/eval were built
+# from.
 # A treebank's default branch moves on with each release, so cloning it would
 # not reproduce them (issues #321, #331).
 default_release="r2.18"
@@ -20,15 +21,18 @@ usage() {
     echo ""
     echo "Download a UD Treebank release and print the path to the training CoNLL-U file."
     echo ""
-    echo "  -l lang        Language code: ja, ko, zh, zh-hans, en, th, lzh (default: ja)."
+    echo "  -l lang        Language code: ja, ko, zh, zh-hans, en, th, lzh, vi (default: ja)."
     echo "                 zh is UD Chinese-GSD (Traditional characters) and zh-hans"
     echo "                 is UD Chinese-GSDSimp (the same sentences in Simplified"
     echo "                 characters); the bundled Chinese models are trained on both."
-    echo "                 th is UD Thai-TUD, and lzh is UD Classical_Chinese-Kyoto"
+    echo "                 th is UD Thai-TUD, lzh is UD Classical_Chinese-Kyoto and vi"
+    echo "                 is UD Vietnamese-VTB (its dev split is next to the printed"
+    echo "                 train file; the bundled Vietnamese models are trained on both)"
     echo "  -o output_dir  Directory to clone the treebank into (default: current directory)"
     echo "  -r release     UD release tag to clone (default: ${default_release}, which the"
     echo "                 bundled *_pos.model files, chinese.model, thai.model,"
-    echo "                 classical_chinese.model and resources/eval were built from)"
+    echo "                 classical_chinese.model, vietnamese.model and resources/eval"
+    echo "                 were built from)"
     echo ""
     echo "An existing treebank directory is reused only if it is a checkout of the"
     echo "release; otherwise the script stops without changing it."
@@ -83,8 +87,12 @@ case "$lang" in
         ud_repo="UD_Classical_Chinese-Kyoto"
         ud_prefix="lzh_kyoto-ud"
         ;;
+    vi)
+        ud_repo="UD_Vietnamese-VTB"
+        ud_prefix="vi_vtb-ud"
+        ;;
     *)
-        echo "Error: Unsupported language '${lang}'. Supported: ja, ko, zh, zh-hans, en, th, lzh" >&2
+        echo "Error: Unsupported language '${lang}'. Supported: ja, ko, zh, zh-hans, en, th, lzh, vi" >&2
         exit 1
         ;;
 esac

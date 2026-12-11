@@ -4,7 +4,7 @@ Litsea は `models/` ディレクトリに複数の事前学習済みモデル�
 
 ## モデルの入手
 
-モデルはリポジトリの [`models/`](https://github.com/mosuka/litsea/tree/main/models) ディレクトリにあります。加えて、各リリースでは 12 個の言語モデルを個別のアセットとして添付しています。
+モデルはリポジトリの [`models/`](https://github.com/mosuka/litsea/tree/main/models) ディレクトリにあります。加えて、各リリースでは 14 個の言語モデルを個別のアセットとして添付しています。
 
 ```text
 https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model
@@ -12,7 +12,7 @@ https://github.com/mosuka/litsea/releases/download/<tag>/japanese_pos.model
 ...
 ```
 
-これらの URL はリリースごとに固定で、必要な言語だけを取得できます（12 個すべてで 45MB に対し、1 つあたり 86KB〜12MB）。これにより次の 2 つが可能になります。
+これらの URL はリリースごとに固定で、必要な言語だけを取得できます（14 個すべてで 48MB に対し、1 つあたり 86KB〜12MB）。これにより次の 2 つが可能になります。
 
 - CLI は URL を直接受け取れます（CLI は常に `remote_model` feature 付きでビルドされます）。ライブラリも `remote_model` feature を有効にすれば受け取れます: `litsea segment -l japanese https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model`
 - `fromUri` を持たない [WebAssembly バインディング](bindings/wasm.md)でも、ページ側で `fetch` してバイト列を `Segmenter.fromBytes` に渡せます
@@ -28,7 +28,7 @@ https://github.com/mosuka/litsea/releases/download/<tag>/japanese_pos.model
 ください。
 
 **アルゴリズムについての注記**: `japanese.model`、`chinese.model`、
-`korean.model`、`english.model`、`thai.model`、`classical_chinese.model` は 2 クラス（境界／非境界）の Averaged Perceptron として学習した後、
+`korean.model`、`english.model`、`thai.model`、`classical_chinese.model`、`vietnamese.model` は 2 クラス（境界／非境界）の Averaged Perceptron として学習した後、
 スカラーの特徴量重みへ畳み込んでいます（issue #165）。ファイル自体は従来どおり
 プレーンな AdaBoost テキスト形式のままで、`Segmenter::with_learner` /
 `AdaBoost::load_model_from_path` は無変更で動作します。この畳み込みは
@@ -150,7 +150,7 @@ dev の最良値から 1 標準誤差（約 0.27 ポイント）以内に収ま�
 タグ依存テンプレートは残しています: タグなしにすると dev 分割で 0.86 ポイント
 下がりました（`TW` 導入前の計測、issue #332）。`TW` 文字 trigram により
 held-out の単語 F1 は 83.54% から 88.40% に（issue #336）、`QW` 文字 4-gram に
-より 89.05% に上がりましたが（issue #343）、いまも 6 言語の中で最も低い値です。文字タイプ、dev 分割での選択、UD Thai-PUD での数値、
+より 89.05% に上がりましたが（issue #343）、いまも 7 言語の中で最も低い値です。文字タイプ、dev 分割での選択、UD Thai-PUD での数値、
 `Intl.Segmenter` との比較は[タイ語](language-support/thai.md)を参照してください。
 
 ### classical_chinese.model
@@ -174,9 +174,33 @@ Kyoto の dev 分割と test 分割は train 分割と同じ作品から切り�
 作品に対するスコアとして読んでください。文字タイプ、テンプレートの比較、
 作品ごとのスコアは[古典中国語](language-support/classical-chinese.md)を参照してください。
 
+### vietnamese.model
+
+| プロパティ | 値 |
+|----------|-------|
+| 言語 | ベトナム語 |
+| 学習コーパス | UD Vietnamese-VTB の train と dev（空白保持 TSV コーパス）。文の 25% は句読点を語に付けたもの |
+| エポック数 | 20 |
+| 特徴量テンプレート | タグなし（pointwise）、ベーステンプレートと `SY` 音節テンプレート（issue #333）: WC、`TW`、`QW` なし（41 個のうち 25 個） |
+| 剪定後の特徴量数 | 剪定なし（22,747 特徴量） |
+| 単語 F1（held-out） | 91.07%（test）。UD Vietnamese-TueCL では 87.66% |
+| 境界 F1（held-out） | 96.55%（test） |
+| ファイルサイズ | 約 725 KB |
+
+ベトナム語は音節と音節の間に空白を入れて書き、語が空白を含むことがあるため
+（`sinh viên`）、このモデルは空白保持コーパスで学習・評価しており、
+セグメンターは 1 つの空白の前後の 2 つのすき間をまとめて判定します
+（issue #333）。ほかの同梱モデルと違い、train 分割と dev 分割で学習して
+います: VTB の train 分割は dev 分割より小さく、dev のスコアは使う train の
+割合とともにまだ上がり続けていたためです。設定はすべて、train だけで学習した
+モデルを使って事前に dev で決め、test 分割は 1 回だけ採点しました。同じ
+学習データで各空白の前後の音節の組を引くと、test 分割で 90.75%、句読点が語に
+付いている TueCL で 80.03% です。まとめての判定、音節の特徴量、句読点の処理、
+dev 分割での選択は[ベトナム語](language-support/vietnamese.md)を参照してください。
+
 ## 学習手順
 
-`japanese.model`、`chinese.model`、`korean.model`、`english.model`、`thai.model`、`classical_chinese.model` は binary-perceptron 畳み込み手順
+`japanese.model`、`chinese.model`、`korean.model`、`english.model`、`thai.model`、`classical_chinese.model`、`vietnamese.model` は binary-perceptron 畳み込み手順
 （issue #165）で再学習しています。エンジンの変更は不要ですが、通常の
 `litsea train` に加えて数ステップが必要です（通常の AdaBoost 手順は
 [モデルの学習](training-guide/training-models.md)を参照してください）:
@@ -184,9 +208,9 @@ Kyoto の dev 分割と test 分割は train 分割と同じ作品から切り�
 ```sh
 # 1. プレーンな境界特徴量を抽出（従来と同じステップ）。--tag-free を付けると
 #    16 個のタグ依存テンプレートを除外して pointwise モデルを学習できる
-#    （korean.model、english.model、classical_chinese.model で使用。次節を
-#    参照）。
-litsea extract -l <language> [韓国語・英語・タイ語なら --format tsv] [--tag-free] <corpus> <features.txt>
+#    （korean.model、english.model、classical_chinese.model、
+#    vietnamese.model で使用。次節を参照）。
+litsea extract -l <language> [韓国語・英語・タイ語・ベトナム語なら --format tsv] [--tag-free] <corpus> <features.txt>
 
 # 2. 境界ラベル 1/-1 を B/O にリマップする。これは見た目の問題ではなく
 #    正しさのために必須: perceptron 自身のタイブレーク（クラスインデックスが
@@ -271,6 +295,30 @@ cat /tmp/kyoto_pos.txt /tmp/kyoto_par_pos.txt > classical_chinese_corpus_pos.txt
 に対する `litsea extract --pos --stage2-features balanced -l classical_chinese` と、
 それに続く `litsea train --pos --num-epochs 7` で作ります。
 
+ベトナム語のコーパスは、リリース r2.18 の UD Vietnamese-VTB の train 分割と
+dev 分割を空白を保持して書き出し、dev の 161 個の `LBKT` と `RBKT` の
+トークンを `(` と `)` に戻し、文の 4 分の 1 を句読点を語に付けた形に
+書き換えたものです（`attach_punctuation.py`、issue #333）:
+
+```sh
+vtb=$(bash scripts/download_udtreebank.sh -l vi -o /tmp)
+for split in train dev; do
+    bash scripts/corpus_udtreebank.sh -s "${vtb%train.conllu}${split}.conllu" "/tmp/vtb_${split}.tsv"
+    bash scripts/corpus_udtreebank.sh -p -s "${vtb%train.conllu}${split}.conllu" "/tmp/vtb_${split}_pos.tsv"
+done
+perl -pi -e 's/(?<![^\t])LBKT(?=[\t\/]|$)/(/g; s/(?<![^\t])RBKT(?=[\t\/]|$)/)/g' /tmp/vtb_dev.tsv /tmp/vtb_dev_pos.tsv
+cat /tmp/vtb_train.tsv /tmp/vtb_dev.tsv > /tmp/vtb.tsv
+cat /tmp/vtb_train_pos.tsv /tmp/vtb_dev_pos.tsv > /tmp/vtb_pos.tsv
+scripts/attach_punctuation.py --fraction 0.25 --seed 1 /tmp/vtb.tsv vietnamese_corpus.tsv
+scripts/attach_punctuation.py --pos --fraction 0.25 --seed 1 /tmp/vtb_pos.tsv vietnamese_corpus_pos.tsv
+```
+
+`vietnamese_corpus.tsv` に上の手順を `--format tsv --tag-free` 付きで
+20 エポック・剪定なしで適用すると、`vietnamese.model` がバイト単位で
+再現されます。`vietnamese_pos.model` は、`vietnamese_corpus_pos.tsv` に対する
+`litsea extract --pos --format tsv --stage2-features full -l vietnamese` と、
+それに続く `litsea train --pos --num-epochs 70` で作ります。
+
 ## タグなし（pointwise）モデル
 
 境界特徴量テンプレートのうち 16 個（`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`）は、
@@ -321,6 +369,10 @@ TUD の train テキストに対して 1 コアに固定した `litsea segment` 
 同じ理由（空白シグナルが支配的であるため）でほぼ同様の状況にあります。
 語のほぼすべてが 1 文字である古典中国語でもタグ特徴量は差を生まなかったため、
 `classical_chinese.model` もタグなしで同梱しています。
+ベトナム語は表にありません: セグメンターが空白の前後の 2 つのすき間を
+まとめて判定し、それには pointwise のモデルが必要なため、`vietnamese.model`
+はタグなしで同梱しています
+（[ベトナム語](language-support/vietnamese.md#空白を-1-回で判定する)を参照）。
 日本語・中国語・タイ語ではまだ単語 F1 で 0.37〜0.86pt の価値があるため、
 同梱モデルはタグ特徴量を保持しています -- 品質がデフォルトです。
 速度を優先するワークロードでは、上記の手順に extract ステップの
@@ -341,13 +393,13 @@ TUD の train テキストに対して 1 コアに固定した `litsea segment` 
 文字位置ごとに全 UPOS クラスを採点する代わりに、二値の境界分類器で分割し、
 確定した各単語を候補タグ語彙表と単語単位のタガーでタグ付けします。
 
-held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto テスト分割に対して `litsea evaluate --pos` で測定した
+held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して `litsea evaluate --pos` で測定した
 単語 / タグ付き単語 F1 です（[モデルの評価](training-guide/evaluating-models.md)を
 参照）。日本語・中国語・古典中国語は空白を使わずに表記されるため、コーパスと
-実際の入力は同一のものです。韓国語と英語はスペース区切りで、タイ語のテキストには句と句の
-間に空白があります。3 つとも**空白保持**コーパス
-（`--format tsv`、issue #198 と #332）で学習・評価しているため、以下の数値も同様に
-実運用の数値です。
+実際の入力は同一のものです。韓国語と英語はスペース区切りで、ベトナム語は音節と
+音節の間に空白を入れ、タイ語のテキストには句と句の間に空白があります。4 つとも
+**空白保持**コーパス（`--format tsv`、issue #198、#332、#333）で学習・評価して
+いるため、以下の数値も同様に実運用の数値です。
 「stage-2 特徴量セット」は単語単位テンプレートの選択
 （`fast`、`balanced`、`full`。[特徴量の抽出](training-guide/extracting-features.md)を参照）
 で、[二段構成タグ付け](algorithm/two-stage-tagging.md#stage-2-特徴量セットの選び方)の
@@ -366,7 +418,9 @@ held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto テスト分割に対して `litsea
 選びました（下記の韓国語のプロトコルについての注記を参照）。`thai_pos.model`
 も例外で、10〜100 エポックの dev split でのスイープから 20 エポックを選びました
 （issue #332）。`classical_chinese_pos.model` も例外で、学習から除いた作品での
-3〜50 エポックのスイープから 7 エポックを選びました（issue #334）。再学習の際、
+3〜50 エポックのスイープから 7 エポックを選びました（issue #334）。
+`vietnamese_pos.model` も例外で、10〜100 エポックの dev split でのスイープで
+最良だった 70 エポックを使います（issue #333）。再学習の際、
 一発の低エポック実行ではこのアーキテクチャの到達可能な品質を過小評価する
 ことになります
 （[方法論についての注記](algorithm/two-stage-tagging.md#方法論についての注記-十分な学習エポック数を使う)を参照）。
@@ -502,6 +556,25 @@ dev 分割では、20〜30 エポックまで向上し続けました。Kyoto �
 `VERB` になることが多くあります
 （[古典中国語](language-support/classical-chinese.md#句読点)を参照）。
 
+### vietnamese_pos.model
+
+| プロパティ | 値 |
+|----------|-------|
+| 言語 | ベトナム語 |
+| 学習コーパス | UD Vietnamese-VTB の train と dev（2,523 文、空白保持 TSV プロトコル）。文の 25% は句読点を語に付けたもの |
+| エポック数 | 70 |
+| stage-2 特徴量セット | `full` |
+| 単語 F1（held-out） | 91.08%（test）。UD Vietnamese-TueCL では 87.82% |
+| タグ付き単語 F1（held-out） | 80.41%（test）。TueCL では 70.78% |
+| スループット | 未計測。同じテキストで、タグ付けの命令数は `english_pos.model` の 1.07 倍、読み込みの命令数は 0.70 倍（[二段構成タグ付け](algorithm/two-stage-tagging.md#実測の品質とスループット)を参照） |
+| ファイルサイズ | 約 2.4 MB |
+
+このモデルの stage 1 はタグ依存テンプレートを持つため、空白の 2 つのすき間を
+まとめてではなく 1 つずつ判定します。それでも VTB の test 分割を
+`vietnamese.model` と同じ程度に分割します（単語 F1 91.08% と 91.07%）。
+文頭・文末の空白と連続する空白は、こちらでもそれだけで 1 トークンになります
+（[ベトナム語](language-support/vietnamese.md#空白を-1-回で判定する)を参照）。
+
 #### 使用方法
 
 ```sh
@@ -522,9 +595,10 @@ echo "これはテストです。" | litsea segment --pos -l japanese models/jap
 - **英語**には `english.model` を使用
 - **タイ語**には `thai.model` を使用
 - **古典中国語**には `classical_chinese.model` を使用
+- **ベトナム語**には `vietnamese.model` を使用
 - **品詞推定**には**二段構成**モデル（`japanese_pos.model`、
   `chinese_pos.model`、`korean_pos.model`、`english_pos.model`、`thai_pos.model`、
-  `classical_chinese_pos.model`）を
+  `classical_chinese_pos.model`、`vietnamese_pos.model`）を
   `segment --pos` / `evaluate --pos` とともに使用してください
   （アーキテクチャと実測値は
   [二段構成タグ付け](algorithm/two-stage-tagging.md)を参照。英語については
@@ -543,14 +617,18 @@ echo "これはテストです。" | litsea segment --pos -l japanese models/jap
 - **pride_and_prejudice.txt** -- Pride and Prejudice（Jane Austen）、約 688 KB、Project Gutenberg eBook #1342（ヘッダー・フッター・挿絵キャプションを除去し、1 行 1 段落に整形）。
 - **phraratchaphongsawadan.txt** -- พระราชพงศาวดาร ฉบับพระราชหัตถเลขา（Royal Autograph Chronicle）第 1 部、History Club of Siam（โบราณคดีสโมสร）が 1912 年に刊行した版、約 979 KB、th.wikisource（年代記の本文のみ。編者の脚注・章見出し・ページヘッダーを除去し、1 行 1 段落に整形）。
 - **shiji.txt** -- 史記（司馬遷）、約 991 KB、zh.wikisource（維基文庫點校本）。卷002 から卷108 までの 85 巻で、表と書（卷013〜卷030）、注釈を本文に挟む巻と本文を色分けする巻（卷001、卷006、卷038、卷040、卷092）を除外。Kyoto のテキストに句読点がないため句読点を除去し、1 行 1 段落に整形。
+- **viet_nam_phong_tuc.txt** -- Việt Nam phong tục（Phan Kế Bính、1915）、約 707 KB、vi.wikisource。序文と 98 篇の記事で、翻刻した版の綴りのまま（多くの複合語の音節は `giáo-dục` のようにハイフンでつながる）。ページ番号、節の区切り、表（詩の韻律の図と語の一覧）を除去し、1 行 1 段落に整形。
 
 `wagahaiwa_nekodearu.txt`／`mujeong.txt`／`rulin_waishi.txt`／
-`pride_and_prejudice.txt`／`phraratchaphongsawadan.txt`／`shiji.txt` の 6 つは
+`pride_and_prejudice.txt`／`phraratchaphongsawadan.txt`／`shiji.txt`／
+`viet_nam_phong_tuc.txt` の 7 つは
 `external_corpus` ベンチマークグループが使用します（[ベンチマーク](advanced/benchmarking.md)を参照）。外部の
 [tokenizer-speed-bench](https://github.com/mosuka/tokenizer-speed-bench)
 はこのうち最初の 4 ファイルをこのリポジトリから取得するため、コーパスはバイト同一です。
-外部ハーネスにはタイ語と古典中国語のコーパスはありません。
+外部ハーネスにはタイ語、古典中国語、ベトナム語のコーパスはありません。
 いずれもパブリックドメインです（タイ語のテキストの元になったスキャンは、
 Wikimedia Commons でタイにおけるパブリックドメインと表示されており、1912 年に
 刊行されたものです。
-zh.wikisource の史記の作品ページには `{{PD-old}}` が付いています）。
+zh.wikisource の史記の作品ページには `{{PD-old}}` が、vi.wikisource の
+Việt Nam phong tục の作品ページには `{{PD-old-80}}` が付いています。Phan Kế
+Bính は 1921 年に没しています）。

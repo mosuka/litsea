@@ -65,7 +65,7 @@ assert_eq!(
 | `has_pos()` | `bool`（読み込んだモデルが POS タグ付けに対応しているか） |
 | `segmenter()` | `&Arc<Segmenter>`（ラップしている `litsea` のセグメンタ。このファサードがラップしていない `litsea` の API に使う） |
 
-バイトオフセットは厳密です。トークンは入力を隙間も重複もなく覆うため、すべてのトークンについて `&text[token.byte_start..token.byte_end] == token.surface` が成り立ちます。空白を保持する韓国語・英語・タイ語でも同様です。
+バイトオフセットは厳密です。トークンは入力を隙間も重複もなく覆うため、すべてのトークンについて `&text[token.byte_start..token.byte_end] == token.surface` が成り立ちます。空白を保持する韓国語・英語・タイ語・ベトナム語でも同様です。
 
 なお `segment_with_pos_batch` は `segment_batch` のようにアロケーションを償却できません。`litsea` に `segment_with_pos` のバッファ再利用版が存在しないためです。
 
