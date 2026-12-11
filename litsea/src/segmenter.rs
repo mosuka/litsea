@@ -2233,52 +2233,10 @@ mod tests {
         assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
     }
 
-    #[test]
-    fn test_bundled_models_parse_in_their_template_sets() {
-        // #336: every feature of a bundled segmentation model, and of a
-        // bundled POS model's stage 1, parses for a template of its
-        // language's set. A model trained with templates the language does
-        // not use (an experiment's build, say) would otherwise lose those
-        // weights at load without an error.
-        for (language, name) in [
-            (Language::Japanese, "japanese"),
-            (Language::Chinese, "chinese"),
-            (Language::Korean, "korean"),
-            (Language::English, "english"),
-            (Language::Thai, "thai"),
-        ] {
-            let set = templates_for(language);
-            let segmentation = load_adaboost(&format!("{name}.model"));
-            let pos = load_two_stage(&format!("{name}_pos.model"));
-            for (model, learner) in [("", &segmentation), ("_pos", pos.stage1())] {
-                let mut keys = Vec::new();
-                let mut unparsed = Vec::new();
-                for (feature, _) in learner.feature_weights() {
-                    keys.clear();
-                    crate::packed_model::parse_feature_keys(language, set, feature, &mut keys);
-                    if keys.is_empty() {
-                        unparsed.push(feature);
-                    }
-                }
-                assert!(
-                    unparsed.is_empty(),
-                    "{name}{model}.model: {} features parse for no {language} template, e.g. {:?}",
-                    unparsed.len(),
-                    &unparsed[..unparsed.len().min(5)]
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn test_bundled_models_declare_the_version_their_features_need() {
-        // #347: every bundled model declares exactly the format version its
-        // non-zero features need, in the lines the writers would write for
-        // it. Declaring less fails at load. Declaring more, or a `v1` line
-        // (which the writers never write), loads, but then engines that read
-        // only older versions refuse a model they could read: litsea 0.16.0
-        // refuses any version line. Every `*.model` in `models/` is checked,
-        // so a new language's models need no case here.
+    /// Returns `models/` and the sorted names of the `*.model` files in it,
+    /// the bundled segmentation models (`<language>.model`) and POS models
+    /// (`<language>_pos.model`). Panics unless both kinds are present.
+    fn bundled_model_names() -> (PathBuf, Vec<String>) {
         let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../models");
         let mut names: Vec<String> = std::fs::read_dir(&dir)
             .unwrap()
@@ -2292,6 +2250,84 @@ mod tests {
             "expected segmentation and POS models in {}: {names:?}",
             dir.display()
         );
+        (dir, names)
+    }
+
+    #[test]
+    fn test_bundled_models_parse_in_their_template_sets() {
+        // #336: every feature of a bundled segmentation model, and of a
+        // bundled POS model's stage 1, parses for a template of its
+        // language's set. A model trained with templates the language does
+        // not use (an experiment's build, say) would otherwise lose those
+        // weights at load without an error. #349: every `*.model` in
+        // `models/` is checked, with its language taken from its file name,
+        // so a new language's models need no case here; a file whose name
+        // is not a language fails.
+        fn unparsed_features(language: Language, learner: &AdaBoost) -> Vec<String> {
+            let set = templates_for(language);
+            let mut keys = Vec::new();
+            let mut unparsed = Vec::new();
+            for (feature, _) in learner.feature_weights() {
+                keys.clear();
+                crate::packed_model::parse_feature_keys(language, set, feature, &mut keys);
+                if keys.is_empty() {
+                    unparsed.push(feature.to_string());
+                }
+            }
+            unparsed
+        }
+
+        let (dir, names) = bundled_model_names();
+        // Every failure is collected, so one run names every wrong model.
+        let mut wrong = Vec::new();
+        for name in &names {
+            let path = dir.join(name);
+            let stem = name.strip_suffix(".model").unwrap();
+            let (language_name, pos) = match stem.strip_suffix("_pos") {
+                Some(language_name) => (language_name, true),
+                None => (stem, false),
+            };
+            let language = match language_name.parse::<Language>() {
+                Ok(language) => language,
+                Err(e) => {
+                    wrong.push(format!("{name}: the name is not a language: {e}"));
+                    continue;
+                }
+            };
+            let unparsed = if pos {
+                let mut learner = TwoStageLearner::new();
+                learner
+                    .load_model_from_path(&path)
+                    .map(|()| unparsed_features(language, learner.stage1()))
+            } else {
+                let mut learner = AdaBoost::new(0.01, 100);
+                learner
+                    .load_model_from_path(&path)
+                    .map(|()| unparsed_features(language, &learner))
+            };
+            match unparsed {
+                Err(e) => wrong.push(format!("{name}: does not load: {e}")),
+                Ok(unparsed) if !unparsed.is_empty() => wrong.push(format!(
+                    "{name}: {} features parse for no {language} template, e.g. {:?}",
+                    unparsed.len(),
+                    &unparsed[..unparsed.len().min(5)]
+                )),
+                Ok(_) => {}
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    #[test]
+    fn test_bundled_models_declare_the_version_their_features_need() {
+        // #347: every bundled model declares exactly the format version its
+        // non-zero features need, in the lines the writers would write for
+        // it. Declaring less fails at load. Declaring more, or a `v1` line
+        // (which the writers never write), loads, but then engines that read
+        // only older versions refuse a model they could read: litsea 0.16.0
+        // refuses any version line. Every `*.model` in `models/` is checked,
+        // so a new language's models need no case here.
+        let (dir, names) = bundled_model_names();
 
         // The version line that a segmentation model, or the `[stage1]`
         // section of a two-stage model, starts with: none below version 2.
