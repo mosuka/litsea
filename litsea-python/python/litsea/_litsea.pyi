@@ -112,7 +112,7 @@ class Segmenter:
     ) -> Segmenter:
         """Load a model from a filesystem path.
 
-        ``user_words`` are emitted as single tokens wherever they occur;
+        ``user_words`` are emitted as single tokens where they occur;
         ``user_words_gate`` (``0.0``-``1.0``) applies a word only where the
         model's margin against it is small enough. ``user_word_tags`` maps
         further words to a UPOS tag (``{"チャットGPT": "PROPN"}``): they are

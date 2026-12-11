@@ -335,7 +335,7 @@ corpora.
 ## User Dictionary
 
 A `UserDictionary` (issue #263) is an optional set of words that the
-segmenter emits as single tokens whenever they occur in the input. It is
+segmenter emits as single tokens where they occur in the input. It is
 a constraint on the boundary decisions, not a change to the model: the
 model still scores every position, and the dictionary overrides the
 decisions at the edges of an occurrence (forced boundaries) and inside it
@@ -397,16 +397,31 @@ as `litsea::UserDictionary`.
 - Overlapping occurrences are resolved leftmost-longest: scanning from
   the left, the longest registered word starting at the current position
   wins and matching resumes after it.
-- Matching is context-free: a registered word is applied wherever its
-  characters occur, so a two-character fragment such as `って` or `いま`
-  registered as a word breaks every other word it occurs in. Register
-  whole words, and consider the gate below for dictionaries that contain
-  short entries.
+- In English, Vietnamese and Korean an occurrence must start and end at a
+  unit boundary (issue #357). A unit is a maximal run of letters, digits
+  and combining marks (U+0300–U+036F), so a unit boundary is the start or
+  the end of the sentence, or a position next to a space, punctuation or
+  any other character. The words of these languages are made of whole
+  units (syllables in Vietnamese, eojeols in Korean), so an occurrence
+  inside a unit is not a candidate at all: it takes part neither in the
+  gate nor in leftmost-longest. With `New York` registered, `english.model`
+  gives `New York` as one token in `I visited New York, then left.` but
+  leaves `New Yorkshire` alone; `an ninh` does not split `ban ninh`, and
+  `현대` does not split the eojeol `현대증권`. A Korean noun registered to
+  split it from its particles (`현대` in `현대에서`) is therefore not
+  applied either.
+- In Japanese, Chinese, Classical Chinese and Thai, whose words split runs
+  of letters, matching is context-free: a registered word is applied
+  wherever its characters occur, so a two-character fragment such as `って`
+  or `いま` registered as a word breaks every other word it occurs in.
+  Register whole words, and consider the gate below for dictionaries that
+  contain short entries.
 - A word registered without a tag is tagged by `segment_with_pos` like any
   other word: through the lexicon if it knows the surface, otherwise by
   the stage-2 tagger's full argmax. A tag registered with `add_with_pos`
   overrides both (see [Tags](#tags)).
-- An empty dictionary, one whose words never occur, or one with only
+- An empty dictionary, one whose words never occur (or, in English,
+  Vietnamese and Korean, occur only inside units), or one with only
   one-character entries leaves the output of `segment` byte-identical to
   segmentation without a dictionary.
 
@@ -450,12 +465,15 @@ scores each word from its own surface and the neighboring characters,
 never from the tags of other words, so a registered tag changes no other
 token's tag.
 
-- Without a gate, the tagged tokens are exactly the occurrences the
-  dictionary forces.
-- With a gate, an occurrence the gate rejects is still tagged if the model
-  emits it exactly as registered anyway — for example because the forced
-  boundary of an accepted neighboring word completes it. An occurrence
-  that does not come out as a token is not tagged.
+- Without a gate, in Japanese, Chinese, Classical Chinese and Thai, the
+  tagged tokens are exactly the occurrences the dictionary forces.
+- An occurrence the gate rejects, or one inside a unit that English,
+  Vietnamese and Korean refuse, is still tagged if the model emits it
+  exactly as registered anyway — for example because the forced boundary
+  of an accepted neighboring word completes it, or because
+  `english_pos.model` splits `don't` into `do n't` by itself, so `do`
+  registered as `VERB` gets its tag there. An occurrence that does not
+  come out as a token is not tagged.
 - `segment` and `segment_into` ignore tags, and `segment_with_pos` does no
   extra work for a dictionary without tags.
 

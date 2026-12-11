@@ -137,6 +137,30 @@ impl Language {
         }
     }
 
+    /// Returns whether a user-dictionary occurrence must start and end at a
+    /// unit boundary in this language (issue #357), that is, not between
+    /// two characters of a run of letters, digits and combining marks (the
+    /// units of `crate::syllable`).
+    ///
+    /// True for the languages whose words are made of whole units: in the
+    /// gold test splits no word boundary falls inside a unit in Vietnamese
+    /// (VTB, whole syllables) or Korean (GSD, whole eojeols), and 0.40% do
+    /// in English (EWT), all contraction splits such as `do|n't` that the
+    /// model makes without a dictionary. There, an occurrence that starts or
+    /// ends inside a unit (`York` in `Yorkshire`) cannot be a word. Thai,
+    /// Japanese, Chinese and Classical Chinese split words inside runs of
+    /// letters (64% and 83% of the Thai and Japanese gold boundaries), so
+    /// their dictionary words match anywhere.
+    pub(crate) const fn user_words_at_unit_boundaries(self) -> bool {
+        match self {
+            Language::English | Language::Vietnamese | Language::Korean => true,
+            Language::Japanese
+            | Language::Chinese
+            | Language::ClassicalChinese
+            | Language::Thai => false,
+        }
+    }
+
     /// Classifies a character into a language-specific type id (an index
     /// into [`type_codes`](Self::type_codes)).
     ///

@@ -74,7 +74,8 @@ The user dictionary works across spaces: a word can contain spaces
 with the joint decision, a dictionary decision on one gap of a single
 space is copied to the other gap, so the space stays a token instead of
 joining the next word. A dictionary decision wins over the boundaries at
-the edges and in runs of spaces.
+the edges and in runs of spaces. An occurrence must start and end at a
+syllable boundary (issue #357), so `an ninh` does not split `ban ninh`.
 
 ## Syllable Features
 

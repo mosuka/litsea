@@ -258,15 +258,33 @@ Without the dictionary `japanese.model` produces `雪 だる ま を 作る` and
 tagged like any other word: `雪だるま/NOUN を/ADP 作る/VERB` here) and with
 `--threads`, whose output stays byte-identical to the sequential run.
 
-Matching is context-free: a registered word is applied wherever its
-characters occur, so a two-character fragment such as `って` registered
-as a word breaks every other word it occurs in. For dictionaries with
-short or ambiguous entries, `--user-words-gate RATIO` applies an
-occurrence only if the share of the model's margin it would overturn is
-at most `RATIO`. With `--user-words-gate 0` the example above comes out
-as the model's own `雪 だる ま を 作る`, because the model disagrees with
-the word there. See [Segmenter](../litsea/segmenter.md) ("User
-Dictionary") for the full semantics.
+In Japanese, Chinese, Classical Chinese and Thai, matching is
+context-free: a registered word is applied wherever its characters occur,
+so a two-character fragment such as `って` registered as a word breaks
+every other word it occurs in. For dictionaries with short or ambiguous
+entries, `--user-words-gate RATIO` applies an occurrence only if the share
+of the model's margin it would overturn is at most `RATIO`. With
+`--user-words-gate 0` the example above comes out as the model's own
+`雪 だる ま を 作る`, because the model disagrees with the word there.
+
+In English, Vietnamese and Korean, whose words are made of whole runs of
+letters, digits and combining marks, an occurrence must start and end at
+the edge of such a run (issue #357): `New York` is applied next to a comma
+but not inside `New Yorkshire`.
+
+```sh
+printf 'New York\n' > words.txt
+printf 'I visited New York, then left.\nI visited New Yorkshire.\n' \
+  | litsea segment --user-words words.txt -l english ./models/english.model
+```
+
+```text
+I   visited   New York ,   then   left .
+I   visited   New   Yorkshire .
+```
+
+See [Segmenter](../litsea/segmenter.md) ("User Dictionary") for the full
+semantics.
 
 ### Tagged Entries
 
@@ -289,8 +307,9 @@ printf 'チャットGPTに聞く\nポケモンを集める\n雪だるまを作�
 ```
 
 Registered without tags, `チャットGPT` and `ポケモン` come out as `NOUN`.
-With `--user-words-gate`, an occurrence the gate rejects still gets its tag
-if the model emits it exactly as registered anyway.
+An occurrence that `--user-words-gate` rejects, or that English,
+Vietnamese and Korean refuse inside a unit, still gets its tag if the
+model emits it exactly as registered anyway.
 
 A tagged word of one character (issue #276) changes no boundary: only a
 token that is exactly that character gets the tag, while the character

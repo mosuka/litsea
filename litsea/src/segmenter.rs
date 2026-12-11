@@ -18,8 +18,8 @@ use crate::packed_model::{
 };
 use crate::packed_two_stage::{PackedTwoStageModel, SegmentedSentence};
 use crate::syllable::{
-    SentenceUnits, Tie, UnitClass, for_each_tie, is_syllable_char, push_unit_text,
-    units_around_space, write_syllable_features,
+    SentenceUnits, Tie, UnitClass, for_each_tie, is_syllable_char, is_unit_boundary,
+    push_unit_text, units_around_space, write_syllable_features,
 };
 use crate::two_stage::TwoStageLearner;
 use crate::upos::{SegmentLabel, Upos};
@@ -1339,8 +1339,25 @@ impl Segmenter {
                 let real_codes = &char_codes[3..n - 3];
                 let candidates = &mut buf.candidates;
                 candidates.clear();
-                for s in 0..m {
-                    dictionary.matches_from(real_codes, s, |e| candidates.push((s, e)));
+                // In languages whose words are made of whole units (#357),
+                // an occurrence that starts or ends inside a run of letters
+                // (`York` in `Yorkshire`) is not a candidate at all, so it
+                // takes no part in the gate or in leftmost-longest. A start
+                // inside a unit skips the trie walk; the check is cheap
+                // because `is_syllable_char` answers the Latin and Hangul
+                // letters without the Unicode tables.
+                if self.language.user_words_at_unit_boundaries() {
+                    for s in (0..m).filter(|&s| is_unit_boundary(real_codes, s)) {
+                        dictionary.matches_from(real_codes, s, |e| {
+                            if is_unit_boundary(real_codes, e) {
+                                candidates.push((s, e));
+                            }
+                        });
+                    }
+                } else {
+                    for s in 0..m {
+                        dictionary.matches_from(real_codes, s, |e| candidates.push((s, e)));
+                    }
                 }
                 if !candidates.is_empty() {
                     if let Some(gate) = dictionary.gate() {
@@ -2729,10 +2746,16 @@ mod tests {
         // A user-dictionary word across a run of spaces keeps its
         // decisions: the boundaries at the edges and in runs of spaces only
         // fill the gaps the dictionary leaves free, on both kinds of model.
-        for model in [JOIN_ALL, AFTER_B_JOINS] {
+        // The word starts and ends next to punctuation, at unit boundaries
+        // (#357), and away from single spaces, which a tag-dependent model
+        // decides gap by gap.
+        for (model, expected) in [
+            (JOIN_ALL, vec!["a.", "b  c", ".d"]),
+            (AFTER_B_JOINS, vec!["a", ".", "b  c", ".d"]),
+        ] {
             let segmenter = synthetic_segmenter(Language::Vietnamese, model)
                 .with_user_dictionary(dictionary(&["b  c"], None));
-            assert_eq!(segment_checked(&segmenter, "ab  cd"), vec!["a", "b  c", "d"], "{model:?}");
+            assert_eq!(segment_checked(&segmenter, "a.b  c.d"), expected, "{model:?}");
         }
     }
 
@@ -3882,6 +3905,162 @@ mod tests {
             segment_checked(&segmenter, "私の名前は中野です"),
             vec!["私", "の", "名前", "は", "中野", "です"]
         );
+    }
+
+    #[test]
+    fn test_user_dictionary_at_unit_boundaries() {
+        // #357: in English, Vietnamese and Korean an occurrence must start
+        // and end at a unit boundary; SPLIT_ALL makes every character a
+        // token, so an applied word is the only multi-character token.
+        let split = |language: Language, words: &[&str], gate: Option<f64>, text: &str| {
+            let segmenter = synthetic_segmenter(language, SPLIT_ALL)
+                .with_user_dictionary(dictionary(words, gate));
+            segment_checked(&segmenter, text)
+        };
+        let mut failures = Vec::new();
+        let mut check = |label: &str, got: Vec<String>, expected: &[&str]| {
+            if got != expected {
+                failures.push(format!("{label}: got {got:?}, expected {expected:?}"));
+            }
+        };
+        for language in [Language::English, Language::Vietnamese] {
+            let tag = format!("{language:?}");
+            // At the sentence edges, next to spaces and punctuation: applied.
+            check(&format!("{tag} edges"), split(language, &["ab"], None, "ab"), &["ab"]);
+            check(
+                &format!("{tag} space"),
+                split(language, &["ab"], None, "x ab y"),
+                &["x", " ", "ab", " ", "y"],
+            );
+            check(
+                &format!("{tag} punctuation"),
+                split(language, &["ab"], None, "(ab)."),
+                &["(", "ab", ")", "."],
+            );
+            // Starting or ending inside a run of letters or digits: refused.
+            check(&format!("{tag} start"), split(language, &["ab"], None, "xab"), &["x", "a", "b"]);
+            check(&format!("{tag} end"), split(language, &["ab"], None, "abx"), &["a", "b", "x"]);
+            check(&format!("{tag} digit"), split(language, &["ab"], None, "ab1"), &["a", "b", "1"]);
+            // A combining mark belongs to the unit of the letter before it.
+            check(
+                &format!("{tag} combining mark"),
+                split(language, &["ab"], None, "ab\u{0301}"),
+                &["a", "b", "\u{0301}"],
+            );
+            // A refused occurrence is no candidate, so even gate 1.0 (apply
+            // every candidate) leaves it out.
+            check(
+                &format!("{tag} gate"),
+                split(language, &["ab"], Some(1.0), "xab"),
+                &["x", "a", "b"],
+            );
+            // The longest word at a boundary wins over a longer one that
+            // ends inside a unit.
+            check(
+                &format!("{tag} longest at a boundary"),
+                split(language, &["ab", "abc"], None, "ab abcd"),
+                &["ab", " ", "a", "b", "c", "d"],
+            );
+        }
+        check(
+            "Korean start",
+            split(Language::Korean, &["가나"], None, "다가나"),
+            &["다", "가", "나"],
+        );
+        check(
+            "Korean end",
+            split(Language::Korean, &["가나"], None, "가나다"),
+            &["가", "나", "다"],
+        );
+        check(
+            "Korean space",
+            split(Language::Korean, &["가나"], None, "가나 다"),
+            &["가나", " ", "다"],
+        );
+        // Thai and Japanese words split runs of letters: no rule there.
+        check("Thai", split(Language::Thai, &["กข"], None, "คกขค"), &["ค", "กข", "ค"]);
+        check(
+            "Japanese",
+            split(Language::Japanese, &["いう"], None, "あいうえ"),
+            &["あ", "いう", "え"],
+        );
+        assert!(failures.is_empty(), "{failures:#?}");
+    }
+
+    #[test]
+    fn test_user_dictionary_at_unit_boundaries_with_bundled_models() {
+        // #357: the examples of the issue with the bundled models. A word
+        // that would start or end inside a unit leaves the output as it is
+        // without the dictionary; the same word at unit boundaries applies.
+        let mut failures = Vec::new();
+        /// Language, model, words, text, output without and with them.
+        type Case = (Language, &'static str, &'static [&'static str], &'static str, Outputs);
+        type Outputs = (&'static [&'static str], &'static [&'static str]);
+        let cases: [Case; 5] = [
+            (
+                Language::Vietnamese,
+                "vietnamese.model",
+                &["an ninh"],
+                "Công an ninh Bình bắt ban ninh.",
+                (
+                    &["Công an ninh", " ", "Bình", " ", "bắt", " ", "ban ninh", "."],
+                    &["Công", " ", "an ninh", " ", "Bình", " ", "bắt", " ", "ban ninh", "."],
+                ),
+            ),
+            (
+                Language::English,
+                "english.model",
+                &["New York"],
+                "I visited New Yorkshire.",
+                (
+                    &["I", " ", "visited", " ", "New", " ", "Yorkshire", "."],
+                    &["I", " ", "visited", " ", "New", " ", "Yorkshire", "."],
+                ),
+            ),
+            (
+                Language::English,
+                "english.model",
+                &["New York"],
+                "I visited New York, then left.",
+                (
+                    &[
+                        "I", " ", "visited", " ", "New", " ", "York", ",", " ", "then", " ",
+                        "left", ".",
+                    ],
+                    &["I", " ", "visited", " ", "New York", ",", " ", "then", " ", "left", "."],
+                ),
+            ),
+            (
+                Language::Korean,
+                "korean.model",
+                &["현대 자동차", "현대"],
+                "현대증권 현대 자동차를 샀다.",
+                (
+                    &["현대증권", " ", "현대", " ", "자동차를", " ", "샀다", "."],
+                    &["현대증권", " ", "현대", " ", "자동차를", " ", "샀다", "."],
+                ),
+            ),
+            (
+                Language::Korean,
+                "korean.model",
+                &["현대 자동차"],
+                "현대 자동차 샀다.",
+                (&["현대", " ", "자동차", " ", "샀다", "."], &["현대 자동차", " ", "샀다", "."]),
+            ),
+        ];
+        for (language, model, words, text, (without, with)) in cases {
+            let segmenter = Segmenter::with_learner(language, load_adaboost(model));
+            let got = segment_checked(&segmenter, text);
+            if got != without {
+                failures.push(format!("{model} {text:?} without: {got:?}"));
+            }
+            let segmenter = segmenter.with_user_dictionary(dictionary(words, None));
+            let got = segment_checked(&segmenter, text);
+            if got != with {
+                failures.push(format!("{model} {text:?} with {words:?}: {got:?}"));
+            }
+        }
+        assert!(failures.is_empty(), "{failures:#?}");
     }
 
     // ---- User dictionary tags (#264) ----
