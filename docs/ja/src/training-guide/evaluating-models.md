@@ -42,7 +42,7 @@ Recall = TP / (TP + FN)
 
 ## 事前学習済みモデルのベンチマーク
 
-同梱の `japanese.model`、`chinese.model`、`korean.model`、`english.model`、`thai.model` は、
+同梱の `japanese.model`、`chinese.model`、`korean.model`、`english.model`、`thai.model`、`classical_chinese.model` は、
 通常の AdaBoost `-t`/`-i` 学習ではなく binary-perceptron 畳み込み手順で
 学習しています -- 正確な手順は[学習手順](../pre-trained-models.md#学習手順)を参照してください。
 いずれも、学習に使った各ツリーバンクの held-out テスト分割で評価しています。**単語 F1** は
@@ -56,6 +56,7 @@ Recall = TP / (TP + FN)
 | chinese.model（GSDSimp、簡体字で評価） | 90.33% | 95.50% | UD Chinese-GSD + Chinese-GSDSimp |
 | english.model | 98.59% | 99.30% | UD English-EWT |
 | thai.model | 89.05% | 95.82% | UD Thai-TUD |
+| classical_chinese.model | 98.31% | 99.28% | UD Classical_Chinese-Kyoto |
 
 韓国語と英語は、元の空白を保持したテキスト（空白保持 TSV コーパス。空白
 トークンは F1 の計算から除外）で学習・評価しています。この 2 言語では空白が
@@ -69,12 +70,17 @@ train 分割では語境界の 11.3%）、空白で決まる境界は多くあ�
 特徴量テンプレートが文字の 3 つ組を読むようになって 83.54% から 88.40% に
 （issue #336。[タイ語](../language-support/thai.md#文字-trigram)を参照）、
 文字の 4-gram を読むようになって 89.05% に上がりましたが（issue #343。
-[タイ語](../language-support/thai.md#文字-4-gram)を参照）、いまも 5 言語の
+[タイ語](../language-support/thai.md#文字-4-gram)を参照）、いまも 6 言語の
 中で最も低い値です。
+
+古典中国語はここでは文ごとに採点しています。その test 分割は train 分割と作品を
+共有しているため、このスコアはモデルが学習で見た作品に対するものです。学習から
+除いた作品では、`classical_chinese.model` は平均 95.21%、作品ごとには 81.69% から
+99.15% です（[古典中国語](../language-support/classical-chinese.md#設定の選び方)を参照）。
 
 ### ベンチマークの再現
 
-上の表のすべての数値は、同梱のゴールドデータ（`resources/eval/`、UD GSD/GSDSimp/EWT/TUD の
+上の表のすべての数値は、同梱のゴールドデータ（`resources/eval/`、UD GSD/GSDSimp/EWT/TUD/Kyoto の
 **test** 分割から変換。同梱モデルは train 分割で学習しているため held-out に
 あたります）を使って、それぞれ 1 コマンドで再現できます:
 
@@ -84,7 +90,12 @@ litsea evaluate -l korean --format tsv models/korean.model resources/eval/korean
 litsea evaluate -l chinese models/chinese.model resources/eval/chinese_gsd_test.txt
 litsea evaluate -l english --format tsv models/english.model resources/eval/english_ewt_test.tsv
 litsea evaluate -l thai --format tsv models/thai.model resources/eval/thai_tud_test.tsv
+litsea evaluate -l classical_chinese models/classical_chinese.model resources/eval/classical_chinese_kyoto_test.txt
 ```
+
+古典中国語のゴールドは、実際のテキストの形である段落ごとのものもあります
+（`classical_chinese_kyoto_test_par.txt` と
+`classical_chinese_kyoto_test_par_pos.txt`）。
 
 コマンドリファレンスは [evaluate](../litsea-cli/evaluate.md) を参照して
 ください。POS モデルは `--pos` で評価し、その held-out の数値は
@@ -94,9 +105,10 @@ litsea evaluate -l thai --format tsv models/thai.model resources/eval/thai_tud_t
 グループで異なります:
 
 ```sh
-# 日本語・中国語: 実際のテキストにスペースがないため、スペース区切りの
-# `word/POS` ゴールドがそのまま実運用のプロトコルになります。
+# 日本語・中国語・古典中国語: 実際のテキストにスペースがないため、スペース
+# 区切りの `word/POS` ゴールドがそのまま実運用のプロトコルになります。
 litsea evaluate --pos -l japanese models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
+litsea evaluate --pos -l classical_chinese models/classical_chinese_pos.model resources/eval/classical_chinese_kyoto_test_pos.txt
 
 # 韓国語・英語・タイ語: 空白保持コーパスで学習しているため（issue #198、#332）、
 # --format tsv で空白保持の POS ゴールドに対して評価します。

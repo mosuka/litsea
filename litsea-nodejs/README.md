@@ -1,6 +1,6 @@
 # litsea-nodejs
 
-Node.js binding for [Litsea](https://github.com/mosuka/litsea), a compact word segmentation and POS (Part-of-Speech) tagging library for Japanese, Chinese, Korean, English, and Thai.
+Node.js binding for [Litsea](https://github.com/mosuka/litsea), a compact word segmentation and POS (Part-of-Speech) tagging library for Japanese, Chinese, Korean, English, Thai, and Classical Chinese.
 
 [日本語のREADME](README_ja.md)
 
@@ -18,8 +18,8 @@ The package ships code only. Download a pre-trained model from the [Litsea repos
 
 | Model | Purpose | Size |
 |-------|---------|------|
-| `japanese.model`, `chinese.model`, `korean.model`, `english.model`, `thai.model` | Segmentation | 86 KB – 2.5 MB |
-| `japanese_pos.model`, `chinese_pos.model`, `korean_pos.model`, `english_pos.model`, `thai_pos.model` | Segmentation + POS | 3.1 – 12 MB |
+| `japanese.model`, `chinese.model`, `korean.model`, `english.model`, `thai.model`, `classical_chinese.model` | Segmentation | 86 KB – 2.5 MB |
+| `japanese_pos.model`, `chinese_pos.model`, `korean_pos.model`, `english_pos.model`, `thai_pos.model`, `classical_chinese_pos.model` | Segmentation + POS | 3.4 – 12 MB |
 
 You never have to say which kind you have: the model file identifies itself, and `hasPos` reports what the loaded model can do.
 
@@ -40,7 +40,7 @@ seg.segmentBatch(['これはテストです。', '東京都から神奈川県へ
 //   [ '東京', '都', 'から', '神奈川', '県', 'へ', '引っ越し', 'た' ] ]
 ```
 
-Both the language name and its ISO 639-1 code work: `Segmenter.open('ja', …)`.
+Both the language name and its code work: `Segmenter.open('ja', …)`. The code is the ISO 639-1 code, or the ISO 639-3 code `'lzh'` for Classical Chinese.
 
 For space-delimited languages the whitespace comes back as its own token, so the tokens always reconstruct the input:
 

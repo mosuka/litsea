@@ -4,7 +4,7 @@ Litsea は `models/` ディレクトリに複数の事前学習済みモデル�
 
 ## モデルの入手
 
-モデルはリポジトリの [`models/`](https://github.com/mosuka/litsea/tree/main/models) ディレクトリにあります。加えて、各リリースでは 10 個の言語モデルを個別のアセットとして添付しています。
+モデルはリポジトリの [`models/`](https://github.com/mosuka/litsea/tree/main/models) ディレクトリにあります。加えて、各リリースでは 12 個の言語モデルを個別のアセットとして添付しています。
 
 ```text
 https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model
@@ -12,7 +12,7 @@ https://github.com/mosuka/litsea/releases/download/<tag>/japanese_pos.model
 ...
 ```
 
-これらの URL はリリースごとに固定で、必要な言語だけを取得できます（10 個すべてで 38MB に対し、1 つあたり 86KB〜12MB）。これにより次の 2 つが可能になります。
+これらの URL はリリースごとに固定で、必要な言語だけを取得できます（12 個すべてで 45MB に対し、1 つあたり 86KB〜12MB）。これにより次の 2 つが可能になります。
 
 - CLI は URL を直接受け取れます（CLI は常に `remote_model` feature 付きでビルドされます）。ライブラリも `remote_model` feature を有効にすれば受け取れます: `litsea segment -l japanese https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model`
 - `fromUri` を持たない [WebAssembly バインディング](bindings/wasm.md)でも、ページ側で `fetch` してバイト列を `Segmenter.fromBytes` に渡せます
@@ -28,7 +28,7 @@ https://github.com/mosuka/litsea/releases/download/<tag>/japanese_pos.model
 ください。
 
 **アルゴリズムについての注記**: `japanese.model`、`chinese.model`、
-`korean.model`、`english.model`、`thai.model` は 2 クラス（境界／非境界）の Averaged Perceptron として学習した後、
+`korean.model`、`english.model`、`thai.model`、`classical_chinese.model` は 2 クラス（境界／非境界）の Averaged Perceptron として学習した後、
 スカラーの特徴量重みへ畳み込んでいます（issue #165）。ファイル自体は従来どおり
 プレーンな AdaBoost テキスト形式のままで、`Segmenter::with_learner` /
 `AdaBoost::load_model_from_path` は無変更で動作します。この畳み込みは
@@ -150,12 +150,33 @@ dev の最良値から 1 標準誤差（約 0.27 ポイント）以内に収ま�
 タグ依存テンプレートは残しています: タグなしにすると dev 分割で 0.86 ポイント
 下がりました（`TW` 導入前の計測、issue #332）。`TW` 文字 trigram により
 held-out の単語 F1 は 83.54% から 88.40% に（issue #336）、`QW` 文字 4-gram に
-より 89.05% に上がりましたが（issue #343）、いまも 5 言語の中で最も低い値です。文字タイプ、dev 分割での選択、UD Thai-PUD での数値、
+より 89.05% に上がりましたが（issue #343）、いまも 6 言語の中で最も低い値です。文字タイプ、dev 分割での選択、UD Thai-PUD での数値、
 `Intl.Segmenter` との比較は[タイ語](language-support/thai.md)を参照してください。
+
+### classical_chinese.model
+
+| プロパティ | 値 |
+|----------|-------|
+| 言語 | 古典中国語（文言） |
+| 学習コーパス | UD Classical_Chinese-Kyoto（文の後に段落をつないだもの） |
+| エポック数 | 20 |
+| 特徴量テンプレート | タグなし（pointwise）、ベーステンプレートのみ（WC、`TW`、`QW` なし。38 個のうち 22 個） |
+| 剪定後の特徴量数 | \|重み\| 上位 40,000 |
+| 単語 F1（held-out） | 文ごとに 98.31%、段落ごとに 98.16%（test）。学習から除いた作品では 95.21% |
+| 境界 F1（held-out） | 99.28% / 99.37%（test） |
+| ファイルサイズ | 約 1.2 MB |
+
+Kyoto の dev 分割と test 分割は train 分割と同じ作品から切り出されているため、
+設定は dev 分割ではなく、train 分割の 8 作品に対する leave-one-document-out で
+選びました（issue #334）: 各作品を 1 つずつ学習から除き、段落ごとに採点します。
+8 作品の平均は単語 F1 95.21% で、作品ごとには 81.69%（金剛般若波羅蜜經）から
+99.15%（禮記）まで開きがあります。test 分割のスコアは、モデルが学習で見た
+作品に対するスコアとして読んでください。文字タイプ、テンプレートの比較、
+作品ごとのスコアは[古典中国語](language-support/classical-chinese.md)を参照してください。
 
 ## 学習手順
 
-`japanese.model`、`chinese.model`、`korean.model`、`english.model`、`thai.model` は binary-perceptron 畳み込み手順
+`japanese.model`、`chinese.model`、`korean.model`、`english.model`、`thai.model`、`classical_chinese.model` は binary-perceptron 畳み込み手順
 （issue #165）で再学習しています。エンジンの変更は不要ですが、通常の
 `litsea train` に加えて数ステップが必要です（通常の AdaBoost 手順は
 [モデルの学習](training-guide/training-models.md)を参照してください）:
@@ -163,7 +184,8 @@ held-out の単語 F1 は 83.54% から 88.40% に（issue #336）、`QW` 文字
 ```sh
 # 1. プレーンな境界特徴量を抽出（従来と同じステップ）。--tag-free を付けると
 #    16 個のタグ依存テンプレートを除外して pointwise モデルを学習できる
-#    （korean.model と english.model で使用。次節を参照）。
+#    （korean.model、english.model、classical_chinese.model で使用。次節を
+#    参照）。
 litsea extract -l <language> [韓国語・英語・タイ語なら --format tsv] [--tag-free] <corpus> <features.txt>
 
 # 2. 境界ラベル 1/-1 を B/O にリマップする。これは見た目の問題ではなく
@@ -230,6 +252,25 @@ bash scripts/corpus_udtreebank.sh -p -s "$tud" thai_corpus_pos.tsv
 --stage2-features full -l thai` と、それに続く `litsea train --pos --num-epochs 20`
 で作ります。
 
+古典中国語のコーパスは、リリース r2.18 の UD Classical_Chinese-Kyoto の train
+分割を、文の後に段落をつないで書き出したものです（`-j`、issue #334）:
+
+```sh
+kyoto=$(bash scripts/download_udtreebank.sh -l lzh -o /tmp)
+bash scripts/corpus_udtreebank.sh "$kyoto" /tmp/kyoto.txt
+bash scripts/corpus_udtreebank.sh -j "$kyoto" /tmp/kyoto_par.txt
+cat /tmp/kyoto.txt /tmp/kyoto_par.txt > classical_chinese_corpus.txt
+bash scripts/corpus_udtreebank.sh -p "$kyoto" /tmp/kyoto_pos.txt
+bash scripts/corpus_udtreebank.sh -p -j "$kyoto" /tmp/kyoto_par_pos.txt
+cat /tmp/kyoto_pos.txt /tmp/kyoto_par_pos.txt > classical_chinese_corpus_pos.txt
+```
+
+`classical_chinese_corpus.txt` に上の手順を `--tag-free` 付きで 20 エポック・
+40,000 特徴量への剪定で適用すると、`classical_chinese.model` がバイト単位で
+再現されます。`classical_chinese_pos.model` は、`classical_chinese_corpus_pos.txt`
+に対する `litsea extract --pos --stage2-features balanced -l classical_chinese` と、
+それに続く `litsea train --pos --num-epochs 7` で作ります。
+
 ## タグなし（pointwise）モデル
 
 境界特徴量テンプレートのうち 16 個（`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`）は、
@@ -252,6 +293,7 @@ issue #183）:
 | 日本語 | **96.70%** | 96.33% | 実測 end-to-end 約 +45〜50% |
 | 中国語† | **90.69%** | 90.18% | 実測 end-to-end 約 +12% |
 | タイ語‡ | **82.76%** | 81.90% | 実測 end-to-end 約 +22% |
+| 古典中国語§ | 95.21% | **95.21%** | 高速化（逐次パスをスキップ） |
 
 † UD Chinese-GSD だけで学習していた以前の `chinese.model` での計測値です。GSD と
 GSDSimp で学習し直したとき（issue #331）には、この行を測り直していません。
@@ -266,12 +308,19 @@ GSDSimp で学習し直したとき（issue #331）には、この行を測り�
 TUD の train テキストに対して 1 コアに固定した `litsea segment` で測った値です
 （毎秒 34.6M 文字に対し 42.2M 文字）。
 
-どの行もその時点のテンプレートで、`TW` 文字 trigram（issue #336）の導入前に
-計測したものです。`TW` ありでの比較はやり直していません。
+§ UD Classical_Chinese-Kyoto の train 分割の 8 作品を 1 つずつ学習から除いて
+測った値の平均で、それぞれの側の最良の設定での値です（issue #334）。差は
+-0.00 ポイントで、標準誤差は 0.02 です。
+
+古典中国語以外のどの行もその時点のテンプレートで、`TW` 文字 trigram
+（issue #336）の導入前に計測したものです。`TW` ありでの比較はやり直して
+いません。
 
 語節間の空白シグナルがある韓国語ではタグ特徴量は何も寄与しないため、
 `korean.model` はタグなしで同梱しています（サイズも約 22% 減）。英語も
 同じ理由（空白シグナルが支配的であるため）でほぼ同様の状況にあります。
+語のほぼすべてが 1 文字である古典中国語でもタグ特徴量は差を生まなかったため、
+`classical_chinese.model` もタグなしで同梱しています。
 日本語・中国語・タイ語ではまだ単語 F1 で 0.37〜0.86pt の価値があるため、
 同梱モデルはタグ特徴量を保持しています -- 品質がデフォルトです。
 速度を優先するワークロードでは、上記の手順に extract ステップの
@@ -292,10 +341,10 @@ TUD の train テキストに対して 1 コアに固定した `litsea segment` 
 文字位置ごとに全 UPOS クラスを採点する代わりに、二値の境界分類器で分割し、
 確定した各単語を候補タグ語彙表と単語単位のタガーでタグ付けします。
 
-held-out 行は UD GSD/GSDSimp/EWT/TUD テスト分割に対して `litsea evaluate --pos` で測定した
+held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto テスト分割に対して `litsea evaluate --pos` で測定した
 単語 / タグ付き単語 F1 です（[モデルの評価](training-guide/evaluating-models.md)を
-参照）。日本語と中国語は空白を使わずに表記されるため、コーパスと実際の入力は
-同一のものです。韓国語と英語はスペース区切りで、タイ語のテキストには句と句の
+参照）。日本語・中国語・古典中国語は空白を使わずに表記されるため、コーパスと
+実際の入力は同一のものです。韓国語と英語はスペース区切りで、タイ語のテキストには句と句の
 間に空白があります。3 つとも**空白保持**コーパス
 （`--format tsv`、issue #198 と #332）で学習・評価しているため、以下の数値も同様に
 実運用の数値です。
@@ -316,7 +365,8 @@ held-out 行は UD GSD/GSDSimp/EWT/TUD テスト分割に対して `litsea evalu
 際（issue #198）に新しいコーパスの dev split でスイープし直し、20 エポックを
 選びました（下記の韓国語のプロトコルについての注記を参照）。`thai_pos.model`
 も例外で、10〜100 エポックの dev split でのスイープから 20 エポックを選びました
-（issue #332）。再学習の際、
+（issue #332）。`classical_chinese_pos.model` も例外で、学習から除いた作品での
+3〜50 エポックのスイープから 7 エポックを選びました（issue #334）。再学習の際、
 一発の低エポック実行ではこのアーキテクチャの到達可能な品質を過小評価する
 ことになります
 （[方法論についての注記](algorithm/two-stage-tagging.md#方法論についての注記-十分な学習エポック数を使う)を参照）。
@@ -431,6 +481,27 @@ stage 1 は、英語のほぼすべての語境界を示す空白文字を一度
 一致します。正しく分割された単語の約 87% は正しいタグも得ているため、タグ付きの
 スコアを押し下げているのはタグ付けではなく分割です（[タイ語](language-support/thai.md#文字-trigram)を参照）。
 
+### classical_chinese_pos.model
+
+| プロパティ | 値 |
+|----------|-------|
+| 言語 | 古典中国語（文言） |
+| 学習コーパス | UD Classical_Chinese-Kyoto（74,609 文の後に、同じテキストを 4,020 段落にしたもの） |
+| エポック数 | 7 |
+| stage-2 特徴量セット | `balanced` |
+| 単語 F1（held-out） | 文ごとに 98.04%、段落ごとに 98.02%（test）。学習から除いた作品では 95.10% |
+| タグ付き単語 F1（held-out） | 87.83% / 86.58%（test）。学習から除いた作品では 80.71% |
+| スループット | 未計測。同じテキストで、タグ付けの命令数は `chinese_pos.model` の 1.11 倍、読み込みの命令数は 0.48 倍（[二段構成タグ付け](algorithm/two-stage-tagging.md#実測の品質とスループット)を参照） |
+| ファイルサイズ | 約 5.8 MB |
+
+エポック数と特徴量セットは、`classical_chinese.model` と同じく学習から除いた
+作品で選びました: 学習で見ていない作品でのタグ付けは、どの特徴量セットでも
+エポック数を増やすほど悪くなりましたが、大半が train 分割にもある作品である
+dev 分割では、20〜30 エポックまで向上し続けました。Kyoto のテキストには
+句読点がないため、このモデルはほとんどの句読点を語のようにタグ付けし、
+`VERB` になることが多くあります
+（[古典中国語](language-support/classical-chinese.md#句読点)を参照）。
+
 #### 使用方法
 
 ```sh
@@ -450,8 +521,10 @@ echo "これはテストです。" | litsea segment --pos -l japanese models/jap
 - **韓国語**には `korean.model` を使用
 - **英語**には `english.model` を使用
 - **タイ語**には `thai.model` を使用
+- **古典中国語**には `classical_chinese.model` を使用
 - **品詞推定**には**二段構成**モデル（`japanese_pos.model`、
-  `chinese_pos.model`、`korean_pos.model`、`english_pos.model`、`thai_pos.model`）を
+  `chinese_pos.model`、`korean_pos.model`、`english_pos.model`、`thai_pos.model`、
+  `classical_chinese_pos.model`）を
   `segment --pos` / `evaluate --pos` とともに使用してください
   （アーキテクチャと実測値は
   [二段構成タグ付け](algorithm/two-stage-tagging.md)を参照。英語については
@@ -469,12 +542,15 @@ echo "これはテストです。" | litsea segment --pos -l japanese models/jap
 - **rulin_waishi.txt** -- 儒林外史（呉敬梓）、約 985 KB、zh.wikisource。
 - **pride_and_prejudice.txt** -- Pride and Prejudice（Jane Austen）、約 688 KB、Project Gutenberg eBook #1342（ヘッダー・フッター・挿絵キャプションを除去し、1 行 1 段落に整形）。
 - **phraratchaphongsawadan.txt** -- พระราชพงศาวดาร ฉบับพระราชหัตถเลขา（Royal Autograph Chronicle）第 1 部、History Club of Siam（โบราณคดีสโมสร）が 1912 年に刊行した版、約 979 KB、th.wikisource（年代記の本文のみ。編者の脚注・章見出し・ページヘッダーを除去し、1 行 1 段落に整形）。
+- **shiji.txt** -- 史記（司馬遷）、約 991 KB、zh.wikisource（維基文庫點校本）。卷002 から卷108 までの 85 巻で、表と書（卷013〜卷030）、注釈を本文に挟む巻と本文を色分けする巻（卷001、卷006、卷038、卷040、卷092）を除外。Kyoto のテキストに句読点がないため句読点を除去し、1 行 1 段落に整形。
 
 `wagahaiwa_nekodearu.txt`／`mujeong.txt`／`rulin_waishi.txt`／
-`pride_and_prejudice.txt`／`phraratchaphongsawadan.txt` の 5 つは
+`pride_and_prejudice.txt`／`phraratchaphongsawadan.txt`／`shiji.txt` の 6 つは
 `external_corpus` ベンチマークグループが使用します（[ベンチマーク](advanced/benchmarking.md)を参照）。外部の
 [tokenizer-speed-bench](https://github.com/mosuka/tokenizer-speed-bench)
 はこのうち最初の 4 ファイルをこのリポジトリから取得するため、コーパスはバイト同一です。
-外部ハーネスにはタイ語のコーパスはありません。いずれもパブリックドメインです
-（タイ語のテキストの元になったスキャンは、Wikimedia Commons でタイにおける
-パブリックドメインと表示されており、1912 年に刊行されたものです）。
+外部ハーネスにはタイ語と古典中国語のコーパスはありません。
+いずれもパブリックドメインです（タイ語のテキストの元になったスキャンは、
+Wikimedia Commons でタイにおけるパブリックドメインと表示されており、1912 年に
+刊行されたものです。
+zh.wikisource の史記の作品ページには `{{PD-old}}` が付いています）。

@@ -17,9 +17,11 @@ const CHINESE: &[u8] = include_bytes!("../../models/chinese.model");
 const KOREAN: &[u8] = include_bytes!("../../models/korean.model");
 const ENGLISH: &[u8] = include_bytes!("../../models/english.model");
 const THAI: &[u8] = include_bytes!("../../models/thai.model");
+const CLASSICAL_CHINESE: &[u8] = include_bytes!("../../models/classical_chinese.model");
 const JAPANESE_POS: &[u8] = include_bytes!("../../models/japanese_pos.model");
 const KOREAN_POS: &[u8] = include_bytes!("../../models/korean_pos.model");
 const THAI_POS: &[u8] = include_bytes!("../../models/thai_pos.model");
+const CLASSICAL_CHINESE_POS: &[u8] = include_bytes!("../../models/classical_chinese_pos.model");
 
 /// Expected output, produced by the `litsea` CLI (see
 /// `tests/generate_fixtures.sh`) so the reference implementation decides
@@ -44,9 +46,11 @@ fn model_bytes(model: &str) -> &'static [u8] {
         "korean.model" => KOREAN,
         "english.model" => ENGLISH,
         "thai.model" => THAI,
+        "classical_chinese.model" => CLASSICAL_CHINESE,
         "japanese_pos.model" => JAPANESE_POS,
         "korean_pos.model" => KOREAN_POS,
         "thai_pos.model" => THAI_POS,
+        "classical_chinese_pos.model" => CLASSICAL_CHINESE_POS,
         other => panic!("unknown fixture model: {other}"),
     }
 }
@@ -399,6 +403,6 @@ fn module_functions() {
     assert_eq!(litsea_wasm::version(), litsea::version());
     assert_eq!(
         litsea_wasm::supported_languages(),
-        vec!["japanese", "chinese", "korean", "english", "thai"]
+        vec!["japanese", "chinese", "korean", "english", "thai", "classical_chinese"]
     );
 }

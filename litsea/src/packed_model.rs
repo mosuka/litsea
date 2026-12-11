@@ -582,7 +582,7 @@ impl TemplateSet {
 /// Returns the template groups `language` uses.
 ///
 /// Japanese and Chinese use the `WC*` char/type mixed templates; Korean,
-/// English and Thai do not. For Korean and English, the type distributions
+/// English, Thai and Classical Chinese do not. For Korean and English, the type distributions
 /// are dominated by a single class (uniform Hangul syllables for Korean,
 /// lowercase Latin for English) and the whitespace signal already resolves
 /// most boundaries, so `WC*` adds noise rather than information. For Thai,
@@ -590,8 +590,8 @@ impl TemplateSet {
 /// dev split (issue #332), so the model without them, which reads fewer
 /// features, wins.
 ///
-/// Japanese, English and Thai use the `TW*` character trigrams; Chinese and
-/// Korean do not. On the dev splits of UD r2.18 (issue #336), the trigrams
+/// Japanese, English and Thai use the `TW*` character trigrams; Chinese,
+/// Korean and Classical Chinese do not. On the dev splits of UD r2.18 (issue #336), the trigrams
 /// raised the best Word F1 by more than one standard error for Japanese
 /// (+0.26 points), English (+0.18) and Thai (+4.76; the UD Thai-TUD train
 /// split has only 148 distinct characters, so character pairs carry little
@@ -607,6 +607,13 @@ impl TemplateSet {
 /// size, so English does not use them. Their gain comes with larger models:
 /// at the feature counts of the models trained without them, they did not
 /// help.
+///
+/// Classical Chinese uses none of the three groups. On leave-one-document-out
+/// over the eight works of the UD Classical_Chinese-Kyoto train split
+/// (issue #334), none of them raised the best Word F1: `WC*` -0.06 points,
+/// `TW*` -0.01 and `QW*` -0.02, each within one standard error. Kyoto's dev
+/// split shares most of its works with train, so the choice was made on
+/// held-out works rather than dev, where the groups did not help either.
 ///
 /// The match is deliberately exhaustive (no wildcard arm), and every arm
 /// names every field: adding a language or a group must be a compile error
@@ -637,6 +644,11 @@ pub(crate) const fn templates_for(language: Language) -> TemplateSet {
             wc: false,
             tw: true,
             qw: true,
+        },
+        Language::ClassicalChinese => TemplateSet {
+            wc: false,
+            tw: false,
+            qw: false,
         },
     }
 }
@@ -1057,6 +1069,7 @@ mod tests {
             (Language::Korean, with(&[])),
             (Language::English, with(&tw)),
             (Language::Thai, with(&tw_qw)),
+            (Language::ClassicalChinese, with(&[])),
         ];
         let mut mismatched = Vec::new();
         for (language, prefixes) in expected {
@@ -1134,12 +1147,13 @@ mod tests {
     }
 
     /// Every language, for the tests that must hold for each of them.
-    const ALL_LANGUAGES: [Language; 5] = [
+    const ALL_LANGUAGES: [Language; 6] = [
         Language::Japanese,
         Language::Chinese,
         Language::Korean,
         Language::English,
         Language::Thai,
+        Language::ClassicalChinese,
     ];
 
     fn ctx_for(language: Language) -> Ctx {

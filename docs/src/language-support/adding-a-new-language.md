@@ -1,6 +1,6 @@
 # Adding a New Language
 
-Litsea's multilingual framework is designed to be easily extensible. This guide explains how to add support for a new language. The code snippets show the addition of Thai (issue #332); the prose also draws on the addition of English (issue #194).
+Litsea's multilingual framework is designed to be easily extensible. This guide explains how to add support for a new language. The code snippets show the addition of Thai (issue #332); the prose also draws on the additions of English (issue #194) and Classical Chinese (issue #334).
 
 ## Steps Overview
 
@@ -97,7 +97,8 @@ English's `english_char_type_id` is another in-tree example of the same pattern,
 - **Use extra logic inside an arm body** when a plain range is not enough (as Korean does with a codepoint test to split syllables with/without 받침)
 - Reuse the shared `punct_latin_digit()` helper for the common "P"/"A"/"N" classes
 - **Keep the code set prefix-free** -- no code may be a prefix of another (Korean's `SN`/`SF` work because `S` alone is not a code; a bare `"S"` is therefore rejected for **every** language by a unit test, not just Korean). The model loader decodes concatenated codes left to right when compiling packed feature keys, and prefix-freeness is what makes that decoding unambiguous
-- **The type table needs at least 7 codes.** A shared test context (`packed_model.rs`'s `ctx_for`) asserts `codes.len() >= 7`; English's 7-code table is the current minimum. There is no fixed upper bound, but the dense feature tables (`BC`/`UC`/`TC`/`BQ`/`TQ`) scale roughly with `type_count^2` to `type_count^3`, so a much larger table trades model size and load time for classification granularity
+- **The type table needs at least 7 codes.** A shared test context (`packed_model.rs`'s `ctx_for`) asserts `codes.len() >= 7`; English's 7-code table is the current minimum. **At most 16 codes**: the stage-2 word features of a two-stage model pack each type id into 4 bits (`ts_payload` in `word_features.rs`). Below that bound, the dense feature tables (`BC`/`UC`/`TC`/`BQ`/`TQ`) scale roughly with `type_count^2` to `type_count^3`, so a larger table trades model size and load time for classification granularity
+- **A language may reuse another's classification.** Classical Chinese (issue #334) uses `chinese_char_type_id` and Chinese's `type_codes()` unchanged, with its own templates and models; it still needs its own slot in `bmp_type_table()`. Measure the alternatives as for any other choice: a classical function-word list as `F` made no difference there
 
 ## Step 4: Register the Type-Code Table and Classification Function
 
@@ -186,7 +187,7 @@ File Format](../advanced/model-file-format.md#compatibility)).
 
 Litsea supports two corpus protocols, and the right choice depends on whether the language is written with spaces:
 
-- **Space-separated** (the default): words joined with a single space, one sentence per line. Used for languages written without spaces (Japanese, Chinese) or where spacing carries no boundary signal.
+- **Space-separated** (the default): words joined with a single space, one sentence per line. Used for languages written without spaces (Japanese, Chinese, Classical Chinese) or where spacing carries no boundary signal.
 - **Space-preserving TSV** (`--format tsv`, issue #152): tab-separated tokens where a token may itself be a literal space `" "`, so the original spacing survives into training as a first-class feature. Used for languages where the space itself is the strongest boundary signal (Korean, English), and for languages whose text has spaces at some boundaries (Thai).
 
 If your language is written with spaces between words (like English, unlike Korean's inter-eojeol convention but the same underlying reasoning), use the space-preserving protocol:
@@ -207,7 +208,16 @@ which is not what Thai text looks like (see
 [Thai](thai.md#space-preserving-training)). Before choosing, count the
 treebank's word boundaries that carry a space (no `SpaceAfter=No`).
 
-`scripts/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.18 of every treebank it lists; if the new treebank has no `r2.18` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it.
+Compare the treebank's sentences with the real input in length, too. UD
+Classical_Chinese-Kyoto splits its text into sentences of 5.21
+characters on average, while Classical Chinese text comes in paragraphs;
+models trained on the sentences alone scored 3.67 points of Tagged Word
+F1 lower on the dev paragraphs than on the dev sentences. `corpus_udtreebank.sh -j` writes one paragraph per line
+(see [Preparing a Corpus](../training-guide/preparing-corpus.md#one-paragraph-per-line)),
+and the Classical Chinese models are trained on the sentences followed
+by the paragraphs.
+
+`scripts/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.18 of every treebank it lists; if the new treebank has no `r2.18` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it.
 
 **If the source treebank has multiword tokens (contractions, clitics),
 verify `corpus_udtreebank.sh -s` handles them correctly before trusting
@@ -264,6 +274,16 @@ have understated the model's real quality, and a one-shot high-epoch run
 would have looked like overfitting was the ceiling rather than a
 convergence point already passed.
 
+Check first that the dev split measures what the bundled model will see.
+UD Classical_Chinese-Kyoto cuts its three splits from the same works, so
+its dev split mostly holds works the model was trained on, and choosing on
+it favored settings that memorize them. The Classical Chinese settings
+were therefore chosen by leave-one-document-out over the works of the
+train split (train on all but one work, score that one, average over the
+works); see [Classical Chinese](classical-chinese.md#how-the-settings-were-chosen).
+Count the documents a treebank's splits share (by the `sent_id` prefix or
+the `# newdoc` comments) before choosing.
+
 ## Step 8: Optionally Train a Two-Stage POS Model
 
 If UPOS-tagged data is available for the language, you can additionally
@@ -277,8 +297,8 @@ litsea train --pos --num-epochs 50 pos_features models/english_pos.model
 ```
 
 Sweep `--stage2-features` (`fast`/`balanced`/`full`) on a dev split the
-same way as the epoch sweep above; the five bundled POS models picked
-`fast` (Japanese), `balanced` (Chinese), and `full` (Korean, English and Thai)
+same way as the epoch sweep above; the six bundled POS models picked
+`fast` (Japanese), `balanced` (Chinese and Classical Chinese), and `full` (Korean, English and Thai)
 (see [Choosing a stage-2 feature
 set](../algorithm/two-stage-tagging.md#choosing-a-stage-2-feature-set)).
 
@@ -297,8 +317,8 @@ them single-candidate and therefore tagged deterministically through the
 packed model's fixed-tag path — also skipping the classifier for ~43% of
 tokens, which is a throughput win.
 
-For a language written without spaces (Japanese, Chinese), use the plain
-`-p` corpus and omit `--format tsv`: there is no spacing to preserve, and
+For a language written without spaces (Japanese, Chinese, Classical
+Chinese), use the plain `-p` corpus and omit `--format tsv`: there is no spacing to preserve, and
 the space-separated format already matches the real input.
 
 ## Step 9: Add Held-out Evaluation Gold Files
@@ -351,13 +371,14 @@ checklist:
 
 **Bindings** (each binding lists the supported languages):
 
-- `litsea-binding-core/src/language.rs`: add the language to `SUPPORTED_LANGUAGES` (bump the array size; every binding's `supported_languages()` / `Language.all()` comes from it) and to the expected name list in `test_supported_languages_round_trip`
+- `litsea-binding-core/src/language.rs`: add the language to `SUPPORTED_LANGUAGES` (bump the array size; every binding's `supported_languages()` / `Language.all()` comes from it), to the expected name list in `test_supported_languages_round_trip`, and its name and code to `test_parse_language_accepts_names_and_codes`
 - `litsea-python/src/language.rs`: a new `PyLanguage` member (e.g. `#[pyo3(name = "THAI")] Thai`, also named in the type's doc comment) and an arm in both `From` impls. `From<Language> for PyLanguage` has a wildcard arm that maps an unknown language to Japanese, so a missing member compiles and is caught only by `test_every_supported_language_has_a_member`
 - `litsea-python/python/litsea/_litsea.pyi`: the matching `ClassVar` (e.g. `THAI: ClassVar[Language]`)
 - The hard-coded language lists in `test_supported_languages` of `litsea-nodejs/src/lib.rs`, `litsea-ruby/src/lib.rs`, `litsea-php/src/lib.rs` and `litsea-wasm/src/lib.rs`, and in the binding test suites: `test_language_enum` in `litsea-python/tests/test_segmenter.py`, the `supportedLanguages()` test in `litsea-nodejs/tests/test-segmenter.mjs`, `test_module_functions` in `litsea-ruby/test/test_segmenter.rb`, and `module_functions` in `litsea-wasm/tests/web.rs`
 
 **Model-dependent tests (need a trained model first):**
 
+- Name the model files `<name>.model` and `<name>_pos.model`, where `<name>` is the language's `Display` name. `test_bundled_models_parse_in_their_template_sets` and `test_bundled_models_declare_the_version_their_features_need` in `litsea/src/segmenter.rs` check every `*.model` in `models/` with the language parsed from its file name, so a new language's models need no case there, and a file name `FromStr` does not accept fails them
 - `litsea/tests/golden.rs`: a new `golden_segment_<language>` (and, if you trained a POS model, `golden_segment_with_pos_<language>_two_stage`). **Pin the model's actual output, not an idealized one** -- write the test with a `println!` of the real output first, copy that into the assertion, then delete the debug print. Immediately after, **sabotage-check it**: temporarily change one expected value to something wrong, confirm the test goes RED, then restore the correct value. A golden test that never failed during its own creation has not proven it protects anything
 - `litsea/src/segmenter.rs`: a differential test (`test_segment_differential_<language>_model`) comparing the packed scorer against the string-keyed reference, a case in `test_segment_into_tiles_and_matches_segment`, and, with a POS model, one in `test_segment_with_pos_into_ranges_are_segment_into`
 - `litsea/src/packed_two_stage.rs`: with a POS model, a case in `test_tag_differential_bundled_models`
@@ -386,4 +407,6 @@ mdbook build docs/ja
 - `language-support/overview.md` and `algorithm/character-type-classification.md` -- both have a per-language table/section to extend
 - `pre-trained-models.md` -- a model card per bundled model, plus the "Tag-Free (Pointwise) Models" and "Two-Stage POS Tagging Models" comparison tables if applicable
 - Root `README.md`, the binding READMEs (`litsea-*/README.md`), the package metadata that names the languages (`litsea-nodejs/package.json` keywords, the `litsea-ruby/litsea.gemspec` description), and the crate-level docs in `litsea/src/lib.rs`
+- `license.md` -- the list of treebanks the gold files in `resources/eval/` come from
+- `CHANGELOG.md` -- an entry under the unreleased version
 - Before considering the sweep complete, run `grep -rln "<an existing language's name>" docs/src docs/ja/src` and check every file it finds -- language-enumerating docs are easy to miss (this project's own experience: issue #165 skipped this check once and left 14 stale mentions for a later PR to clean up)

@@ -432,6 +432,7 @@ mod tests {
                 "The quick brown fox jumps over the lazy dog.",
             ),
             (Language::Thai, "thai.model", "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น"),
+            (Language::ClassicalChinese, "classical_chinese.model", "子曰君子不器"),
         ]
     }
 
@@ -498,11 +499,13 @@ mod tests {
     #[test]
     fn test_pos_offsets_slice_the_input() {
         // Korean and Thai are the interesting cases: their corpora preserve
-        // spaces, so a drifting offset would show up here first.
+        // spaces, so a drifting offset would show up here first. The
+        // Classical Chinese sentence holds a 4-byte character.
         for (language, model, sentence) in [
             (Language::Japanese, "japanese_pos.model", "すもももももももものうち"),
             (Language::Korean, "korean_pos.model", "안녕하세요 반갑습니다"),
             (Language::Thai, "thai_pos.model", "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น"),
+            (Language::ClassicalChinese, "classical_chinese_pos.model", "其\u{2365C}也子曰"),
         ] {
             let core = CoreSegmenter::from_path(language, &model_path(model)).unwrap();
             assert!(core.has_pos());

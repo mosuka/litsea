@@ -14,6 +14,7 @@ pub enum Language {
     Korean,
     English,
     Thai,
+    ClassicalChinese,
 }
 ```
 
@@ -22,8 +23,8 @@ The enum is marked `#[non_exhaustive]` because new languages are expected to be 
 ### Traits
 
 - `Default` -- Returns `Language::Japanese`
-- `Display` -- Returns lowercase name (`"japanese"`, `"chinese"`, `"korean"`, `"english"`, `"thai"`)
-- `FromStr` -- Parses from full name or ISO 639-1 code (case-insensitive)
+- `Display` -- Returns lowercase name (`"japanese"`, `"chinese"`, `"korean"`, `"english"`, `"thai"`, `"classical_chinese"`)
+- `FromStr` -- Parses from the full name or the language code (case-insensitive): the ISO 639-1 code, or the ISO 639-3 code `lzh` for Classical Chinese, which has no ISO 639-1 code
 
 ### Parsing
 
@@ -36,13 +37,15 @@ let zh: Language = "chinese".parse().unwrap();
 let ko: Language = "korean".parse().unwrap();
 let en: Language = "english".parse().unwrap();
 let th: Language = "thai".parse().unwrap();
+let lzh: Language = "classical_chinese".parse().unwrap();
 
-// ISO 639-1 codes
+// Language codes (ISO 639-1; ISO 639-3 for Classical Chinese)
 let ja: Language = "ja".parse().unwrap();
 let zh: Language = "zh".parse().unwrap();
 let ko: Language = "ko".parse().unwrap();
 let en: Language = "en".parse().unwrap();
 let th: Language = "th".parse().unwrap();
+let lzh: Language = "lzh".parse().unwrap();
 
 // Case-insensitive
 let ko: Language = "KOREAN".parse().unwrap();
@@ -70,7 +73,7 @@ assert_eq!(lang.char_type('漢'), "H");
 assert_eq!(lang.char_type('@'), "O");
 ```
 
-Internally, `char_type` is a table lookup over the numeric type id returned by a private per-language function (`japanese_char_type_id`, `chinese_char_type_id`, `korean_char_type_id`, `english_char_type_id`, `thai_char_type_id`), so string codes and numeric ids cannot drift apart. The classes common to all languages -- `"P"` (punctuation), `"A"` (Latin), and `"N"` (digits) -- are handled by a shared helper that is checked after the language-specific classes (English and Thai widen `"P"` to cover ASCII punctuation too, and Thai widens `"N"` to Thai digits; see [English](../language-support/english.md) and [Thai](../language-support/thai.md)).
+Internally, `char_type` is a table lookup over the numeric type id returned by a private per-language function (`japanese_char_type_id`, `chinese_char_type_id`, `korean_char_type_id`, `english_char_type_id`, `thai_char_type_id`; Classical Chinese uses `chinese_char_type_id`), so string codes and numeric ids cannot drift apart. The classes common to all languages -- `"P"` (punctuation), `"A"` (Latin), and `"N"` (digits) -- are handled by a shared helper that is checked after the language-specific classes (English and Thai widen `"P"` to cover ASCII punctuation too, and Thai widens `"N"` to Thai digits; see [English](../language-support/english.md) and [Thai](../language-support/thai.md)).
 
 ## ParseLanguageError
 
@@ -84,4 +87,4 @@ assert_eq!(err.input(), "french");
 ```
 
 - `input()` -- Returns the string that failed to parse
-- The error message enumerates the supported languages: `Unsupported language: 'french'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th)`
+- The error message enumerates the supported languages: `Unsupported language: 'french'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th), classical_chinese (lzh)`

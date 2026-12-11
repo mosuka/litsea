@@ -1,6 +1,6 @@
 # litsea-nodejs
 
-[Litsea](https://github.com/mosuka/litsea) の Node.js バインディングです。Litsea は日本語・中国語・韓国語・英語・タイ語に対応した、コンパクトな単語分割と品詞（POS）タグ付けのライブラリです。
+[Litsea](https://github.com/mosuka/litsea) の Node.js バインディングです。Litsea は日本語・中国語・韓国語・英語・タイ語・古典中国語（漢文）に対応した、コンパクトな単語分割と品詞（POS）タグ付けのライブラリです。
 
 [English README](README.md)
 
@@ -18,8 +18,8 @@ Linux・macOS・Windows の x64 / arm64 向けにビルド済みバイナリを�
 
 | モデル | 用途 | サイズ |
 |-------|------|-------|
-| `japanese.model`, `chinese.model`, `korean.model`, `english.model`, `thai.model` | 分割 | 86KB〜2.3MB |
-| `japanese_pos.model`, `chinese_pos.model`, `korean_pos.model`, `english_pos.model`, `thai_pos.model` | 分割 + POS | 2.3〜12MB |
+| `japanese.model`, `chinese.model`, `korean.model`, `english.model`, `thai.model`, `classical_chinese.model` | 分割 | 86KB〜2.5MB |
+| `japanese_pos.model`, `chinese_pos.model`, `korean_pos.model`, `english_pos.model`, `thai_pos.model`, `classical_chinese_pos.model` | 分割 + POS | 3.4〜12MB |
 
 どちらの種別かを指定する必要はありません。モデルファイル自身が種別を持っており、読み込んだモデルで何ができるかは `hasPos` が示します。
 
@@ -40,7 +40,7 @@ seg.segmentBatch(['これはテストです。', '東京都から神奈川県へ
 //   [ '東京', '都', 'から', '神奈川', '県', 'へ', '引っ越し', 'た' ] ]
 ```
 
-言語名と ISO 639-1 コードのどちらも使えます（`Segmenter.open('ja', …)`）。
+言語名と言語コードのどちらも使えます（`Segmenter.open('ja', …)`）。言語コードは ISO 639-1 のコードで、古典中国語だけは ISO 639-3 の `'lzh'` です。
 
 空白区切りの言語では空白自体が 1 トークンとして返るため、トークンを連結すると常に入力が復元されます。
 

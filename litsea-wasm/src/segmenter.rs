@@ -61,7 +61,7 @@ impl Segmenter {
     /// Builds a segmenter from raw model bytes.
     ///
     /// # Arguments
-    /// * `language` - A language name or ISO 639-1 code (`"japanese"`, `"ja"`).
+    /// * `language` - A language name or code (`"japanese"`, `"ja"`).
     /// * `data` - The model file contents.
     /// * `user_words` - Optional words to emit as single tokens (issue
     ///   #263); `userWords` in JavaScript.

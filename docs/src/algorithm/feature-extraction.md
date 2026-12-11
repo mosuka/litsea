@@ -55,6 +55,8 @@ its end.
 > **Why TW for Japanese, English and Thai only?** The character trigrams were tried in every language on the UD r2.18 dev splits, with the same epoch and pruning grids with and without them (issue #336). They raised the best Word F1 by more than one standard error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai (82.76% to 87.52%). For Chinese (90.19% to 90.05%) and Korean (99.88% to 99.87%) they did not help, so those two languages do not use them. Thai gains most: the UD Thai-TUD train split has only 148 distinct characters, so character pairs carry little word knowledge.
 >
 > **Why QW for Thai only?** The character 4-grams were tried in every language on the same dev splits, on top of each language's other templates and with the same grids with and without them (issue #343). They raised the best Word F1 by more than one standard error for Thai (87.54% to 88.44%) and English (98.86% to 98.95%), but not for Japanese (96.82% to 96.71%), Chinese (90.25% to 90.09%) or Korean (99.88% to 99.87%). On the test split, the English model retrained with them scored 98.60% against 98.59% without, for 14% more segmentation instructions and twice the file size, so English does not use them. Their gain comes with larger models: at the feature counts of the models trained without them (10,000 for English, 20,000 for Thai), they did not help.
+>
+> **Why none of them for Classical Chinese?** Classical Chinese (issue #334) was tried with each group on works held out of training rather than on the dev split, which mostly holds works the train split also has. None of `WC`, `TW` and `QW` raised the Word F1 of the tag-free base templates (95.21%) by more than one standard error (-0.06, -0.01 and -0.02 points), so it uses the base templates only -- see [Classical Chinese](../language-support/classical-chinese.md#feature-templates).
 
 ### Total Feature Count
 
@@ -65,10 +67,11 @@ its end.
 | Korean | 38 | 0 | 0 | 0 | **38** |
 | English | 38 | 0 | 4 | 0 | **42** |
 | Thai | 38 | 0 | 4 | 3 | **45** |
+| Classical Chinese | 38 | 0 | 0 | 0 | **38** |
 
 A model with `TW*` features starts with the line `litsea-segmentation v2`, and one with `QW*` features with `litsea-segmentation v3`. litsea 0.16.0 and earlier refuse to load either (see [Model File Format](../advanced/model-file-format.md)).
 
-With `litsea extract --tag-free` (boundary pipeline only; it cannot be combined with `--pos`), the 16 tag-dependent templates (`UP*`, `BP*`, `UQ*`, `BQ*`, `TQ*`) are dropped, leaving 30 templates for Japanese, 29 for Thai, 26 for Chinese and English, and 22 for Korean. A model trained on such features is pointwise, so `segment()` skips its sequential scoring pass (see [Prediction Pipeline](prediction-pipeline.md)). The bundled `korean.model` and `english.model` are trained this way.
+With `litsea extract --tag-free` (boundary pipeline only; it cannot be combined with `--pos`), the 16 tag-dependent templates (`UP*`, `BP*`, `UQ*`, `BQ*`, `TQ*`) are dropped, leaving 30 templates for Japanese, 29 for Thai, 26 for Chinese and English, and 22 for Korean and Classical Chinese. A model trained on such features is pointwise, so `segment()` skips its sequential scoring pass (see [Prediction Pipeline](prediction-pipeline.md)). The bundled `korean.model`, `english.model` and `classical_chinese.model` are trained this way.
 
 ## Single Source of Truth
 

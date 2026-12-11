@@ -28,6 +28,7 @@ final class SegmenterTest extends LitseaTestCase
             'korean' => ['korean', 'korean.model', '안녕하세요 반갑습니다'],
             'english' => ['english', 'english.model', 'The quick brown fox jumps over the lazy dog.'],
             'thai' => ['thai', 'thai.model', 'วันนี้อากาศดีมาก ฉันจะไปเดินเล่น'],
+            'classical_chinese' => ['classical_chinese', 'classical_chinese.model', '子曰君子不器'],
         ];
     }
 
@@ -38,6 +39,7 @@ final class SegmenterTest extends LitseaTestCase
             'japanese' => ['japanese', 'japanese_pos.model', 'これはテストです。'],
             'korean' => ['korean', 'korean_pos.model', '안녕하세요 반갑습니다'],
             'thai' => ['thai', 'thai_pos.model', 'วันนี้อากาศดีมาก ฉันจะไปเดินเล่น'],
+            'classical_chinese' => ['classical_chinese', 'classical_chinese_pos.model', '子曰君子不器'],
         ];
     }
 

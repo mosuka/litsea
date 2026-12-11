@@ -124,7 +124,7 @@ impl JsSegmenter {
     /// Loads a model from a filesystem path.
     ///
     /// # Arguments
-    /// * `language` - A language name or ISO 639-1 code (`"japanese"`, `"ja"`).
+    /// * `language` - A language name or code (`"japanese"`, `"ja"`).
     /// * `path` - Path to the model file.
     /// * `user_words` - Optional words to emit as single tokens.
     /// * `user_words_gate` - Optional flip-ratio gate for `userWords`, in
@@ -161,7 +161,7 @@ impl JsSegmenter {
     /// Loads a model from raw bytes.
     ///
     /// # Arguments
-    /// * `language` - A language name or ISO 639-1 code.
+    /// * `language` - A language name or code.
     /// * `data` - The model file contents.
     /// * `user_words` - Optional words to emit as single tokens.
     /// * `user_words_gate` - Optional flip-ratio gate for `userWords`, in
@@ -198,7 +198,7 @@ impl JsSegmenter {
     /// turning.
     ///
     /// # Arguments
-    /// * `language` - A language name or ISO 639-1 code.
+    /// * `language` - A language name or code.
     /// * `uri` - The model URI.
     /// * `user_words` - Optional words to emit as single tokens.
     /// * `user_words_gate` - Optional flip-ratio gate for `userWords`, in

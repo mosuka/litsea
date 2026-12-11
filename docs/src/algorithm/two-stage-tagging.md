@@ -57,7 +57,7 @@ reach.
 
 ## Measured quality and throughput
 
-Held-out figures are from `litsea evaluate --pos` on the UD GSD/GSDSimp/EWT/TUD test
+Held-out figures are from `litsea evaluate --pos` on the UD GSD/GSDSimp/EWT/TUD/Kyoto test
 splits (see [Pre-trained Models](../pre-trained-models.md)). Throughput is
 `cargo bench -- external_corpus` on this project's development machine
 (AMD Ryzen AI Max+ 395, pinned to one core; re-measured in issue #318,
@@ -73,6 +73,7 @@ limits.
 | Korean | 99.88% | 93.95% | 11.27M chars/s |
 | English | 98.59% | 90.82% | 13.89M chars/s‡ |
 | Thai | 89.09% | 77.79% | 12.12M chars/s§ |
+| Classical Chinese¶ | 98.04% | 87.83% | not measured |
 
 \* Measured for issue #331 at a 1-minute load average of 2.8 to 6.6,
 alternating with the previous `chinese_pos.model` (trained on UD
@@ -94,6 +95,18 @@ alternating each benchmark with the model trained without the `QW`
 character 4-grams: the median of four runs each. That model gave 13.46M
 chars/s in the same runs, so the retrained model ran at 0.90 times its
 throughput; single pairs of runs ranged from 0.81 to 0.93 times.
+
+¶ Per sentence on the UD Classical_Chinese-Kyoto test split, which shares
+its works with the train split. On works held out of training, the model
+scores 95.10% Word F1 and 80.71% Tagged F1 on average (see
+[Classical Chinese](../language-support/classical-chinese.md#how-the-settings-were-chosen)).
+Throughput was not measured: during issue #334 the development machine
+was busy (1-minute load average 25 to 33), and `chinese-two-stage` ran at
+2.84M chars/s in the same runs, a third of its figure above. Counted in
+user-space instructions instead (`perf stat -e instructions:u`, `litsea
+segment --pos` on Kyoto's dev paragraphs, 333,200 characters), the model
+took 584.0M instructions to tag the text and 814.0M to load, against
+525.8M and 1,679.7M for `chinese_pos.model` on the same text.
 
 Two observations worth keeping in mind:
 
@@ -151,8 +164,9 @@ single-candidate and therefore tagged `X` through the fixed-tag path
 without invoking the classifier — deterministic, and cheaper than the
 full-argmax guess the previous models fell back to.
 
-Japanese and Chinese are unaffected by all of this: their text has no
-spaces, so the space-separated corpus already matched their real input.
+Japanese, Chinese and Classical Chinese are unaffected by all of this:
+their text has no spaces, so the space-separated corpus already matched
+their real input.
 Thai, added later (issue #332), is written without spaces between most
 words but has them between phrases, and was trained on the
 space-preserving corpus from the start: on the UD Thai-TUD dev split, a
@@ -202,7 +216,12 @@ use `full`. For Thai, `full` is about 1 point above `fast` and `balanced`
 (about twice the standard error of the dev split), at 0.72 times
 `balanced`'s throughput (13.3M against 18.4M chars/s with `litsea segment
 --pos` pinned to one core, 30-epoch models), so `thai_pos.model` also uses
-`full`. Retraining with a different
+`full`. For Classical Chinese (issue #334), the sets were compared on
+works held out of training rather than on the dev split: `balanced` at 7
+epochs scored 80.71% Tagged F1, `fast` at 7 epochs 80.63% (more than one
+standard error below) and `full` at 5 epochs 80.67%
+(within one standard error, but a 19.1 MB model against 5.8 MB), so
+`classical_chinese_pos.model` uses `balanced`. Retraining with a different
 set is a matter of re-running `extract --pos --stage2-features
 <set>` + `train --pos`; there is no need to change any other part of
 the pipeline.

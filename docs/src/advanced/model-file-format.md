@@ -12,7 +12,7 @@ litsea-segmentation v<N>      <- optional, only for N >= 2
 <bias>
 ```
 
-- The optional **first line** `litsea-segmentation v<N>` declares the model format version the file needs; a file without it is version 1. `save_model` writes it only when a feature with a non-zero weight needs version 2 or later, and then with the highest version its features need: 2 for the `TW*` character trigram features (issue #336), 3 for the `QW*` character 4-gram features (issue #343). The bundled `thai.model` starts with `litsea-segmentation v3`, `japanese.model` and `english.model` with `litsea-segmentation v2`; `chinese.model` and `korean.model` have no version line
+- The optional **first line** `litsea-segmentation v<N>` declares the model format version the file needs; a file without it is version 1. `save_model` writes it only when a feature with a non-zero weight needs version 2 or later, and then with the highest version its features need: 2 for the `TW*` character trigram features (issue #336), 3 for the `QW*` character 4-gram features (issue #343). The bundled `thai.model` starts with `litsea-segmentation v3`, `japanese.model` and `english.model` with `litsea-segmentation v2`; `chinese.model`, `korean.model` and `classical_chinese.model` have no version line
 - Each other line (except the last) contains a **feature name** and its **weight**, separated by a tab character
 - **Zero-weight features** are omitted to keep the file compact
 - The **last line** contains the bias term as a single number
@@ -107,7 +107,8 @@ dominance\t0.99
   needs: `v3` when stage 1 has `QW*` features, as in the bundled
   `thai_pos.model`, `v2` when it has `TW*` features but no `QW*`
   features, as in `japanese_pos.model` and `english_pos.model`, and `v1`
-  otherwise. It equals the version line of the `[stage1]` section,
+  otherwise, as in `chinese_pos.model`, `korean_pos.model` and
+  `classical_chinese_pos.model`. It equals the version line of the `[stage1]` section,
   which is written only for versions above 1.
 - The `[stage1]` and `[stage2]` sections embed the existing formats
   described above verbatim and are parsed by the existing loaders.
@@ -163,13 +164,15 @@ Model file sizes vary considerably by model type and language:
 | korean.model | ~86 KB | UD Korean-GSD |
 | english.model | ~266 KB | UD English-EWT |
 | thai.model | ~1.2 MB | UD Thai-TUD |
+| classical_chinese.model | ~1.2 MB | UD Classical_Chinese-Kyoto |
 | japanese_pos.model | ~8.2 MB | UD Japanese-GSD (two-stage) |
 | chinese_pos.model | ~12 MB | UD Chinese-GSD + Chinese-GSDSimp (two-stage) |
 | korean_pos.model | ~4.1 MB | UD Korean-GSD (two-stage) |
 | english_pos.model | ~3.4 MB | UD English-EWT (two-stage) |
 | thai_pos.model | ~4.3 MB | UD Thai-TUD (two-stage) |
+| classical_chinese_pos.model | ~5.8 MB | UD Classical_Chinese-Kyoto (two-stage) |
 
-The segmentation models `japanese.model`, `chinese.model`, `korean.model`, `english.model` and `thai.model` (see [Pre-trained Models](../pre-trained-models.md)) are ~86 KB-2.5 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte two-stage (`*_pos.model`) models, which are larger because they carry per-class and per-stage weights.
+The segmentation models `japanese.model`, `chinese.model`, `korean.model`, `english.model`, `thai.model` and `classical_chinese.model` (see [Pre-trained Models](../pre-trained-models.md)) are ~86 KB-2.5 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte two-stage (`*_pos.model`) models, which are larger because they carry per-class and per-stage weights.
 
 ## Compatibility
 

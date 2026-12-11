@@ -418,6 +418,7 @@ mod tests {
             (Language::Chinese, "我爱北京"),
             (Language::English, "The cat's 3 dogs"),
             (Language::Thai, "เด็กๆ ไป ๓ คน"),
+            (Language::ClassicalChinese, "學而時習之，不亦說乎"),
         ] {
             let (sent, type_ids) = context(language, text);
             for start in 0..sent.len() {

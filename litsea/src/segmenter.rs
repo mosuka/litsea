@@ -1588,6 +1588,18 @@ mod tests {
     }
 
     #[test]
+    fn test_char_type_classical_chinese() {
+        // Chinese's types (#334).
+        let segmenter = Segmenter::new(Language::ClassicalChinese);
+
+        assert_eq!(segmenter.char_type('不'), "F"); // Modern function word
+        assert_eq!(segmenter.char_type('之'), "C"); // CJK Unified
+        assert_eq!(segmenter.char_type('㐀'), "X"); // CJK Extension A
+        assert_eq!(segmenter.char_type('。'), "P"); // Punctuation
+        assert_eq!(segmenter.char_type('\u{2365C}'), "O"); // Above the BMP
+    }
+
+    #[test]
     fn test_add_corpus_with_writer() {
         let segmenter = Segmenter::new(Language::Japanese);
         let sentence = "テスト です";
@@ -2233,6 +2245,36 @@ mod tests {
         assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
     }
 
+    /// Classical Chinese sentences for the packed-path tests: unpunctuated
+    /// text as in UD Classical_Chinese-Kyoto (the second with a word the
+    /// model joins), punctuated text, an ideograph above the BMP (a 4-byte
+    /// character of type "O"), Latin text with spaces and a single
+    /// character.
+    const CLASSICAL_CHINESE_SENTENCES: [&str; 6] = [
+        "學而時習之不亦說乎",
+        "子曰君子不器學而不思則罔",
+        "天下皆知美之爲美，斯惡已。",
+        "其\u{2365C}也",
+        "史記 Shiji 一百三十卷",
+        "仁",
+    ];
+
+    #[test]
+    fn test_segment_differential_classical_chinese_model() {
+        // classical_chinese.model is tag-free and has the base templates
+        // only (#334), so this exercises the pointwise path with no WC, TW
+        // or QW rows.
+        let segmenter = Segmenter::with_learner(
+            Language::ClassicalChinese,
+            load_adaboost("classical_chinese.model"),
+        );
+        assert!(segmenter.with_packed(|p| {
+            !p.has_tag_features && p.wc.is_empty() && p.tw.is_empty() && p.qw.is_empty()
+        }));
+        assert_segment_matches_reference(&segmenter, &CLASSICAL_CHINESE_SENTENCES);
+        assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+    }
+
     /// Returns `models/` and the sorted names of the `*.model` files in it,
     /// the bundled segmentation models (`<language>.model`) and POS models
     /// (`<language>_pos.model`). Panics unless both kinds are present.
@@ -2466,6 +2508,13 @@ mod tests {
             &segmenter,
             &["This is a test.", "I don't know.", "Google's search engine.", "word"],
         );
+        // Pointwise fast path with the base templates only:
+        // classical_chinese.model, with a 4-byte character.
+        let segmenter = Segmenter::with_learner(
+            Language::ClassicalChinese,
+            load_adaboost("classical_chinese.model"),
+        );
+        assert_segment_into_matches(&segmenter, &CLASSICAL_CHINESE_SENTENCES);
         // Empty input yields an empty range slice.
         let mut buf = SegmentBuffer::new();
         assert!(segmenter.segment_into("", &mut buf).is_empty());
@@ -3629,6 +3678,7 @@ mod tests {
             (Language::Korean, "korean_pos.model", "나는 학교에 갑니다."),
             (Language::English, "english_pos.model", "I live in New York."),
             (Language::Thai, "thai_pos.model", "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น"),
+            (Language::ClassicalChinese, "classical_chinese_pos.model", "學而時習之不亦說乎"),
         ];
         for (language, model, sentence) in cases {
             let segmenter = Segmenter::with_two_stage_learner(language, load_two_stage(model));

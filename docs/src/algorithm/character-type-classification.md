@@ -6,7 +6,7 @@ Each language in Litsea defines a set of **character type patterns** that classi
 
 `Language::char_type(c: char) -> &'static str` classifies a character with a direct `match` expression on Unicode character ranges — no regex, no allocation. Match arms are tried top to bottom, so the **first matching arm** determines the type code. If no arm matches, the character is classified as `"O"` (Other).
 
-Each language has its own classification function returning a numeric type id (`japanese_char_type_id`, `chinese_char_type_id`, `korean_char_type_id`, `english_char_type_id`, `thai_char_type_id`); `char_type` is a table lookup over the returned id, so string codes and numeric ids stay consistent by construction. The classes shared by all languages — `"P"` (punctuation), `"A"` (Latin), `"N"` (digits) — live in a common `punct_latin_digit()` helper that is checked after the language-specific classes. Logic beyond plain ranges is expressed with extra code inside an arm body (e.g., Korean's codepoint test for Hangul syllable structure).
+Each language has a classification function returning a numeric type id (`japanese_char_type_id`, `chinese_char_type_id`, `korean_char_type_id`, `english_char_type_id`, `thai_char_type_id`; Classical Chinese shares `chinese_char_type_id`); `char_type` is a table lookup over the returned id, so string codes and numeric ids stay consistent by construction. The classes shared by all languages — `"P"` (punctuation), `"A"` (Latin), `"N"` (digits) — live in a common `punct_latin_digit()` helper that is checked after the language-specific classes. Logic beyond plain ranges is expressed with extra code inside an arm body (e.g., Korean's codepoint test for Hangul syllable structure).
 
 At run time, characters of the Basic Multilingual Plane (U+0000–U+FFFF) are not classified through the `match` on every call: each language has a 64 KiB table of type ids for the BMP, built from its classification function on the language's first lookup, and characters above U+FFFF go through the function directly (issue #318). The table holds what the function returns, so the type ids are the same either way.
 
@@ -88,7 +88,7 @@ This distinction is important because the presence of a final consonant (받침)
 Unlike Japanese, Chinese and Korean, English classifies ASCII punctuation
 (minus the apostrophe) as `"P"` rather than leaving it as `"O"` — a
 deliberate difference that Thai shares (`char_type('@')` is `"O"` for
-Japanese, Chinese and Korean but `"P"` for English and Thai). The apostrophe is split out into its own
+Japanese, Chinese, Korean and Classical Chinese but `"P"` for English and Thai). The apostrophe is split out into its own
 type (`"Q"`) because it is the character-level marker of contractions and
 possessives (`do` + `n't`, `Google` + `'s`), and uppercase gets its own
 type (`"U"`) because it correlates with sentence-initial and proper-noun
@@ -117,12 +117,23 @@ Thai signs written apart from a syllable (ฯ, ๆ, ฿, ๏, ๚, ๛) are `"P"
 See [Thai](../language-support/thai.md) for the counts and the dev-split
 comparison of alternative type sets.
 
+## Classical Chinese Character Types
+
+Classical Chinese uses the Chinese classification unchanged
+(`chinese_char_type_id`): the same nine codes, including the modern
+function characters as `"F"`, so `char_type` returns the same code for
+every character in both languages. It still has a BMP table of its own,
+like every language. A list of classical function characters as `"F"`
+made no difference beyond the standard error on works held out of
+training (issue #334); see
+[Classical Chinese](../language-support/classical-chinese.md#character-types).
+
 ## Cross-Language Comparison
 
-| Feature | Japanese | Chinese | Korean | English | Thai |
-|---------|----------|---------|--------|---------|------|
-| Total types | 8 | 9 | 10 | 7 | 9 |
-| Unique types | M, H, I, K | F, C, X, R, B | E, SN, SF, J, G | U, W, Q | C, L, F, M (W shared with EN) |
-| Shared types | P, A, N, O | P, A, N, O | P, A, N, O (H shared with JP) | P, A, N, O (P widened to all ASCII punct) | P, A, N, O (P widened as for English, plus Thai signs; N adds Thai digits) |
-| Matching method | Range match | Range match | Range match + codepoint test | Range match | Range match |
-| WC features used | Yes | Yes | No | No | No |
+| Feature | Japanese | Chinese | Korean | English | Thai | Classical Chinese |
+|---------|----------|---------|--------|---------|------|-------------------|
+| Total types | 8 | 9 | 10 | 7 | 9 | 9 |
+| Unique types | M, H, I, K | F, C, X, R, B | E, SN, SF, J, G | U, W, Q | C, L, F, M (W shared with EN) | none |
+| Shared types | P, A, N, O | P, A, N, O | P, A, N, O (H shared with JP) | P, A, N, O (P widened to all ASCII punct) | P, A, N, O (P widened as for English, plus Thai signs; N adds Thai digits) | all nine of Chinese's |
+| Matching method | Range match | Range match | Range match + codepoint test | Range match | Range match | Range match |
+| WC features used | Yes | Yes | No | No | No | No |

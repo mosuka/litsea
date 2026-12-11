@@ -67,6 +67,35 @@ fn test_segment_thai_golden_output() {
     assert_eq!(String::from_utf8_lossy(&output.stdout), "วัน นี้ อากาศ ดี มาก   ฉัน จะ ไป เดิน เล่น\n");
 }
 
+/// Pins Classical Chinese word-segmentation and POS output (same
+/// expectations as the golden test suite) and the `-l lzh` and
+/// `-l classical_chinese` wiring (issue #334).
+#[test]
+fn test_segment_classical_chinese_golden_output() {
+    let output = run_litsea(
+        &["segment", "-l", "lzh", model_path("classical_chinese.model").to_str().unwrap()],
+        Some("子曰君子不器\n"),
+    );
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout), "子 曰 君子 不 器\n");
+
+    let output = run_litsea(
+        &[
+            "segment",
+            "--pos",
+            "-l",
+            "classical_chinese",
+            model_path("classical_chinese_pos.model").to_str().unwrap(),
+        ],
+        Some("子曰君子不器\n"),
+    );
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "子/NOUN 曰/VERB 君子/NOUN 不/ADV 器/NOUN\n"
+    );
+}
+
 /// Pins `--threads` (issue #185): parallel output must be byte-identical
 /// to the single-threaded default, including trim/empty-line handling and
 /// input order, for both the plain and the `--pos` pipelines.

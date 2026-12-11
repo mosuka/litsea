@@ -36,8 +36,9 @@ make bench
 [tokenizer-speed-bench](https://github.com/mosuka/tokenizer-speed-bench)
 にある litsea のベンチをリポジトリ内で再現します。これにより、
 スループットの回帰を `cargo bench` だけで検出できます。下記のケースのうち
-タイ語の 2 つを除くすべてに、同じモデルを同じコーパスで計測する対応ベンチが
-外部ハーネスにあります（外部ハーネスにはタイ語のコーパスがありません）:
+タイ語と古典中国語のものを除くすべてに、同じモデルを同じコーパスで計測する
+対応ベンチが外部ハーネスにあります（外部ハーネスにはタイ語と古典中国語の
+コーパスがありません）:
 
 ```sh
 cargo bench --bench bench -- external_corpus
@@ -55,6 +56,8 @@ cargo bench --bench bench -- external_corpus
 | `english-two-stage` | english_pos.model | pride_and_prejudice.txt |
 | `thai` | thai.model | phraratchaphongsawadan.txt |
 | `thai-two-stage` | thai_pos.model | phraratchaphongsawadan.txt |
+| `classical_chinese` | classical_chinese.model | shiji.txt |
+| `classical_chinese-two-stage` | classical_chinese_pos.model | shiji.txt |
 
 `*-two-stage` ベンチは[二段構成アーキテクチャ](../algorithm/two-stage-tagging.md)
 （#147/#169）と合わせて追加したものです。
@@ -72,6 +75,7 @@ Criterion の `elem/s` 表示がそのまま **chars/sec** として読めます
 | rulin_waishi.txt | 約 985 KB | 儒林外史（呉敬梓）、zh.wikisource、パブリックドメイン — UD Chinese-GSD と同じ繁体字 |
 | pride_and_prejudice.txt | 約 688 KB | Pride and Prejudice（Jane Austen）、Project Gutenberg eBook #1342、パブリックドメイン — 自然な分かち書きの英語で、空白対応 english.model の想定入力 |
 | phraratchaphongsawadan.txt | 約 979 KB | พระราชพงศาวดาร ฉบับพระราชหัตถเลขา（Royal Autograph Chronicle）第 1 部、History Club of Siam による 1912 年版、th.wikisource、パブリックドメイン — 句の間にスペースを入れたタイ語で、thai.model の学習テキストと同じ形 |
+| shiji.txt | 約 991 KB | 史記（司馬遷）、85 巻、zh.wikisource（維基文庫點校本）、パブリックドメイン — 句読点のない古典中国語で、classical_chinese.model の学習テキストである UD Classical_Chinese-Kyoto と同じ形 |
 
 数値は公表されている tokenizer-speed-bench の値と比較可能ですが、方法論の違いに
 より完全には一致しません: Criterion はプロセス内のウォームアップ + サンプリング
@@ -82,16 +86,16 @@ Criterion の `elem/s` 表示がそのまま **chars/sec** として読めます
 ## API 比較（`segment_into`）
 
 `segment_into` グループは、所有出力の `segment()` API とバッファ再利用の
-`segment_into()` API（issue #184）を、`external_corpus` と同じ 5 つの
+`segment_into()` API（issue #184）を、`external_corpus` と同じ 6 つの
 分割コーパス（同じ行単位ワークロード、`Throughput::Elements` による
 chars/sec 表示）でペア比較します:
 
 | ベンチ ID | API |
 |----------|-----|
-| `japanese-strings` / `korean-strings` / `chinese-strings` / `english-strings` / `thai-strings` | `segment()`（トークンごとに `String` 1 つ、呼び出しごとに新規スクラッチ） |
-| `japanese-ranges` / `korean-ranges` / `chinese-ranges` / `english-ranges` / `thai-ranges` | 1 つの `SegmentBuffer` を再利用する `segment_into()` |
-| `japanese-two-stage-strings` / `korean-two-stage-strings` / `chinese-two-stage-strings` / `english-two-stage-strings` / `thai-two-stage-strings` | その言語の `*_pos.model` での `segment_with_pos()` |
-| `japanese-two-stage-ranges` / `korean-two-stage-ranges` / `chinese-two-stage-ranges` / `english-two-stage-ranges` / `thai-two-stage-ranges` | 1 つの `SegmentBuffer` を再利用する `segment_with_pos_into()`（issue #318） |
+| `japanese-strings` / `korean-strings` / `chinese-strings` / `english-strings` / `thai-strings` / `classical_chinese-strings` | `segment()`（トークンごとに `String` 1 つ、呼び出しごとに新規スクラッチ） |
+| `japanese-ranges` / `korean-ranges` / `chinese-ranges` / `english-ranges` / `thai-ranges` / `classical_chinese-ranges` | 1 つの `SegmentBuffer` を再利用する `segment_into()` |
+| `japanese-two-stage-strings` / `korean-two-stage-strings` / `chinese-two-stage-strings` / `english-two-stage-strings` / `thai-two-stage-strings` / `classical_chinese-two-stage-strings` | その言語の `*_pos.model` での `segment_with_pos()` |
+| `japanese-two-stage-ranges` / `korean-two-stage-ranges` / `chinese-two-stage-ranges` / `english-two-stage-ranges` / `thai-two-stage-ranges` / `classical_chinese-two-stage-ranges` | 1 つの `SegmentBuffer` を再利用する `segment_with_pos_into()`（issue #318） |
 
 同一 run 内で同じ言語の 2 つの ID を比較してください: その差が、バッファ
 再利用 API が取り除く呼び出しごとのアロケーションコストです。採点処理は

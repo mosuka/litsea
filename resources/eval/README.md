@@ -1,9 +1,12 @@
 # Held-out evaluation gold data
 
 Gold-standard segmentation and POS corpora for `litsea evaluate`, converted
-from the **test** splits of the Universal Dependencies GSD/GSDSimp/EWT/TUD
+from the **test** splits of the Universal Dependencies GSD/GSDSimp/EWT/TUD/Kyoto
 treebanks, release r2.18 (the bundled models are trained on the
 corresponding **train** splits, so these files are held-out for them).
+UD Classical_Chinese-Kyoto cuts its test split from the same works as its
+train split, so the Classical Chinese files measure text from works the
+models have seen.
 
 | File | Format | Source |
 |------|--------|--------|
@@ -17,6 +20,9 @@ corresponding **train** splits, so these files are held-out for them).
 | `english_ewt_test_pos_spaced.tsv` | space-preserving TSV of `word/POS` tokens | UD_English-EWT `en_ewt-ud-test.conllu` |
 | `thai_tud_test.tsv` | space-preserving TSV | [UD_Thai-TUD](https://github.com/UniversalDependencies/UD_Thai-TUD) `th_tud-ud-test.conllu` |
 | `thai_tud_test_pos_spaced.tsv` | space-preserving TSV of `word/POS` tokens | UD_Thai-TUD `th_tud-ud-test.conllu` |
+| `classical_chinese_kyoto_test.txt` | space-separated words | [UD_Classical_Chinese-Kyoto](https://github.com/UniversalDependencies/UD_Classical_Chinese-Kyoto) `lzh_kyoto-ud-test.conllu` |
+| `classical_chinese_kyoto_test_pos.txt` | `word/POS` | same source |
+| `classical_chinese_kyoto_test_par.txt` / `classical_chinese_kyoto_test_par_pos.txt` | the same, one paragraph per line | same source |
 
 The `*_pos_spaced.tsv` files evaluate the Korean and English two-stage POS
 models via `litsea evaluate --pos --format tsv`. Since issue #198 those
@@ -35,20 +41,27 @@ only the `.tsv` files.
 Japanese and Chinese don't need an equivalent: their real text has no
 spaces, so their existing `*_gsd_test_pos.txt` (and
 `chinese_gsdsimp_test_pos.txt`) already represents real-world usage.
+Neither does Classical Chinese, but Kyoto's sentences are short (5.2
+characters on average), so its gold also comes with the sentences of a
+paragraph on one line (`*_par*.txt`, issue #334), the shape of real
+text.
 
 ## License
 
 Unlike the rest of this repository (MIT), the files in this
-directory are derived from the UD GSD/GSDSimp/EWT/TUD treebanks and are licensed under
+directory are derived from the UD GSD/GSDSimp/EWT/TUD/Kyoto treebanks and are licensed under
 **CC BY-SA 4.0** (<https://creativecommons.org/licenses/by-sa/4.0/>), the
 license of the source treebanks. See each treebank's repository for the
-full attribution history.
+full attribution history. UD Classical_Chinese-Kyoto's `LICENSE.txt` is
+CC BY-SA 4.0, while the metadata in its README says "License: PD"; its
+files here follow `LICENSE.txt`.
 
 ## Regenerating
 
-With a UD GSD/GSDSimp/EWT/TUD checkout of release r2.18 (e.g. via
+With a UD GSD/GSDSimp/EWT/TUD/Kyoto checkout of release r2.18 (e.g. via
 `scripts/download_udtreebank.sh`, which clones that release unless `-r`
-names another; `-l zh-hans` clones GSDSimp and `-l th` clones TUD), these commands rebuild the
+names another; `-l zh-hans` clones GSDSimp, `-l th` clones TUD and
+`-l lzh` clones Kyoto), these commands rebuild the
 files byte for byte. Other
 releases need not: r2.19 tags three words of the Korean-GSD test split
 differently, which changes `korean_gsd_test_pos.txt` and
@@ -67,6 +80,10 @@ bash scripts/corpus_udtreebank.sh -p <ud>/ja_gsd-ud-test.conllu resources/eval/j
 bash scripts/corpus_udtreebank.sh -p -s <ud>/ko_gsd-ud-test.conllu resources/eval/korean_gsd_test_pos_spaced.tsv
 bash scripts/corpus_udtreebank.sh -p -s <ud>/en_ewt-ud-test.conllu resources/eval/english_ewt_test_pos_spaced.tsv
 bash scripts/corpus_udtreebank.sh -p -s <ud>/th_tud-ud-test.conllu resources/eval/thai_tud_test_pos_spaced.tsv
+bash scripts/corpus_udtreebank.sh       <ud>/lzh_kyoto-ud-test.conllu resources/eval/classical_chinese_kyoto_test.txt
+bash scripts/corpus_udtreebank.sh -p    <ud>/lzh_kyoto-ud-test.conllu resources/eval/classical_chinese_kyoto_test_pos.txt
+bash scripts/corpus_udtreebank.sh -j    <ud>/lzh_kyoto-ud-test.conllu resources/eval/classical_chinese_kyoto_test_par.txt
+bash scripts/corpus_udtreebank.sh -p -j <ud>/lzh_kyoto-ud-test.conllu resources/eval/classical_chinese_kyoto_test_par_pos.txt
 # The same -p -s mode produces the *training* corpora for the Korean,
 # English and Thai POS models, and -s the one for thai.model; run them
 # over the train split instead (issues #198 and #332).

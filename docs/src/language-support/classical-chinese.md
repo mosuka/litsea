@@ -1,0 +1,190 @@
+# Classical Chinese
+
+Litsea supports word segmentation and POS tagging of Classical Chinese
+(文言, literary Chinese) as annotated in UD Classical_Chinese-Kyoto
+(issue #334). The language is `Language::ClassicalChinese`, named
+`classical_chinese` or, by its ISO 639-3 code, `lzh`.
+
+In Kyoto nearly every word is one character: 361,465 of the 374,560 words
+of the train split (96.50%). The modern Chinese models do not fit this
+text. On the Kyoto test split, `chinese.model` scores 45.81% Word F1 and
+`chinese_pos.model` 44.13% Word F1 and 18.38% Tagged Word F1, while
+cutting after every character scores 95.35%.
+
+## Character Types
+
+Classical Chinese uses the nine character types of
+[Chinese](chinese.md#character-types) unchanged, including Chinese's 36
+modern function characters as `F`. A classical list did not help. As `F`,
+the 36 most frequent one-character words of the train split tagged
+`ADP`, `AUX`, `CCONJ`, `PART`, `PRON` or `SCONJ` at least half the time
+(之也而者其於為是矣所與可自爲此乎何能兮欲吾我焉于敢哉或己爾彼耳斯孰某些予)
+changed the held-out Word F1 by +0.01 points (standard error 0.03; see
+[How the Settings Were Chosen](#how-the-settings-were-chosen)).
+
+As in every language, a character above U+FFFF is `O`. Classifying the
+CJK ideographs above U+FFFF as `X` was not tried: the dev split has 9
+words with such a character.
+
+## Feature Templates
+
+The models use the base templates only (38; the tag-free segmentation model
+uses the 22 of them that do not read tags): no `WC`, `TW` or `QW` (see
+[Feature Extraction](../algorithm/feature-extraction.md#language-specific-features)).
+Each group, added to the base templates of a tag-free model, changed the
+best held-out Word F1 by less than one standard error:
+
+| Templates | Held-out Word F1 | Against the base templates |
+|-----------|-----------------:|---------------------------:|
+| Base, tag-free | 95.21% | -- |
+| Base, with the tag features | 95.21% | -0.00 (SE 0.02) |
+| With `WC` | 95.15% | -0.06 (SE 0.06) |
+| With `TW` | 95.20% | -0.01 (SE 0.02) |
+| With `QW` | 95.19% | -0.02 (SE 0.02) |
+| With all three | 95.17% | -0.04 (SE 0.06) |
+
+Each row is the best setting of its arm over 5 to 100 epochs and pruning
+from 10,000 features to none. `classical_chinese.model` is therefore
+tag-free, like `korean.model` and `english.model`.
+
+## How the Settings Were Chosen
+
+Kyoto's three splits are cut from the same works. Taking the prefix of the
+`sent_id` as the work, the train split holds 8 works, and 6 of them also
+appear in the dev or the test split:
+
+| ID | Work | Train | Dev | Test |
+|----|------|:-----:|:---:|:----:|
+| KR1h0004 | 論語 | yes | yes | yes |
+| KR1h0001 | 孟子 | yes | yes | yes |
+| KR1d0052 | 禮記 | yes | yes | yes |
+| KR2b0041 | 十八史略 | yes | yes | yes |
+| KR4a0001 | 楚辭 | yes | yes | yes |
+| KR2e0003 | 戰國策 | yes | yes | yes |
+| KR4h0169 | 唐詩三百首 | yes | -- | -- |
+| KR6c0023 | 金剛般若波羅蜜經 | yes | -- | -- |
+| KR6f0082 | 佛說阿彌陀經 | -- | yes | -- |
+| KR6c0127 | 摩訶般若波羅蜜大明呪經 | -- | -- | yes |
+
+The names come from the treebank's README, matched by the IDs in its links
+and by the chapter names it lists for each split. The README puts
+金剛般若波羅蜜經 in the dev split and 佛說阿彌陀經 in the train split;
+the r2.18 files have them the other way round, as in the table.
+
+The dev and test splits therefore mostly measure works the model has
+seen: 3.61% of the dev words and 1.41% of the test words are not in the
+train split. The bundled models will mostly see other works, so every
+setting was chosen by **leave-one-document-out** (LODO) over the 8 train
+works instead of on the dev split: train on 7 works, score the left-out
+one per paragraph, and average the 8 scores, so each work counts once. Of the settings
+within one standard error of the best (the SE of the paired per-work
+differences), the smallest model was kept.
+
+The rule matters. Choosing on the dev split would have picked a model
+with the tag features, 30 epochs pruned to 30,000 features: 0.32 points
+above the bundled model on the dev split, but 0.68 points below it on
+LODO, and worse on all 8 works.
+
+Quality on a work the model has not seen varies widely. Per left-out work,
+for the settings of the bundled models:
+
+| Work | Words | Segmentation Word F1 | POS Word F1 | POS Tagged Word F1 |
+|------|------:|---------------------:|------------:|-------------------:|
+| 禮記 | 91,133 | 99.15% | 99.07% | 85.00% |
+| 孟子 | 23,910 | 98.69% | 98.56% | 87.48% |
+| 論語 | 10,460 | 98.28% | 98.15% | 86.10% |
+| 十八史略 | 95,623 | 92.37% | 92.10% | 74.18% |
+| 戰國策 | 117,263 | 97.48% | 97.23% | 85.88% |
+| 楚辭 | 10,576 | 97.70% | 97.81% | 79.01% |
+| 唐詩三百首 | 21,229 | 96.32% | 96.21% | 80.74% |
+| 金剛般若波羅蜜經 | 4,366 | 81.69% | 81.65% | 67.27% |
+
+The means over the 8 works are 95.21% (segmentation), 95.10% and 80.71%
+(POS). Expect a figure in this range, not the test score, on text from
+elsewhere.
+
+## Sentences and Paragraphs
+
+Kyoto's sentences are short (5.21 characters on average in the train
+split), while real text comes in paragraphs. `corpus_udtreebank.sh -j`
+writes one paragraph per line instead: the sentences between two
+`# newpar` or `# newdoc` comments, 96.70 characters on average in the
+train split. On the dev paragraphs, models trained on the sentences
+alone scored 94.66% Word F1 and 81.65% Tagged Word F1, and models trained
+on the sentences followed by the paragraphs 95.07% and 83.56% (30 epochs
+for segmentation, `full` at 20 epochs for POS). Both bundled models are
+therefore trained on the train split's sentences followed by its
+paragraphs (see
+[Preparing a Corpus](../training-guide/preparing-corpus.md#one-paragraph-per-line)).
+
+## Punctuation
+
+Kyoto's text has no punctuation: 5 words of the train split (all “) are
+tagged `PUNCT`, and the dev and test splits have none. The segmentation
+model makes each mark a word of its own, and `classical_chinese_pos.model`
+tags most marks as if they were words. In the punctuated sentence the
+golden tests pin, every mark is tagged `VERB`:
+
+```text
+子/NOUN 曰/VERB ：/VERB 「/VERB 學/VERB 而/CCONJ 不/ADV 思/VERB 則/ADV 罔/VERB 。/VERB 」/VERB
+```
+
+Other marks and contexts give other tags, and “, the one mark tagged
+`PUNCT` in the train split, is tagged `PUNCT`:
+
+```text
+子/NOUN 曰/VERB ，/VERB 學/VERB 而/CCONJ 時/NOUN 習/VERB 之/SCONJ ；/NOUN 不/ADV 亦/ADV 說/VERB 乎/PART ？/VERB
+子/NOUN 曰/VERB “/PUNCT 學/VERB 而/CCONJ 時/NOUN 習/VERB 之/PRON ”/NOUN
+```
+
+## Pre-trained Models
+
+Both models are trained on the train split of UD Classical_Chinese-Kyoto
+r2.18 (74,609 sentences, 4,020 paragraphs). The test split is in
+`resources/eval/` per sentence and per paragraph. Its scores are high
+because it shares works with the train split; the LODO figures above are
+the estimate for other text.
+
+### classical_chinese.model
+
+- **Training corpus**: the train split, as sentences followed by
+  paragraphs
+- **Training options**: tag-free, the base templates only, 20 epochs of
+  Averaged Perceptron training, collapsed to AdaBoost scalar weights,
+  pruned to the top 40,000 features by `|weight|` -- see
+  [Training Procedure](../pre-trained-models.md#training-procedure)
+- **Word F1 (LODO)**: 95.21% (81.69% to 99.15% per work)
+- **Word F1 (dev)**: 95.01% per sentence, 94.95% per paragraph
+- **Word F1 (test)**: 98.31% per sentence, 98.16% per paragraph
+- **Boundary F1 (test)**: 99.28% per sentence, 99.37% per paragraph
+- **File size**: ~1.2 MB
+
+### classical_chinese_pos.model
+
+- **Algorithm**: two-stage segmentation + POS tagging
+- **Stage-2 feature set**: `balanced`, 7 epochs
+- **Word F1 / Tagged Word F1 (LODO)**: 95.10% / 80.71% (67.27% to 87.48%
+  tagged per work)
+- **Word F1 / Tagged Word F1 (dev)**: 94.56% / 84.30% per sentence,
+  94.45% / 83.09% per paragraph
+- **Word F1 / Tagged Word F1 (test)**: 98.04% / 87.83% per sentence,
+  98.02% / 86.58% per paragraph
+- **File size**: ~5.8 MB
+- **Details**: see [Pre-trained Models](../pre-trained-models.md#classical_chinese_posmodel)
+
+## License of the Training Data
+
+The treebank's `LICENSE.txt` is CC BY-SA 4.0, while the metadata in its
+README says "License: PD". The gold files in `resources/eval/` are
+distributed under CC BY-SA 4.0, like the other treebanks' (see
+[License](../license.md#evaluation-data-cc-by-sa-40)).
+
+## Example
+
+```sh
+echo "學而時習之不亦說乎" | litsea segment -l classical_chinese ./models/classical_chinese.model
+# 學 而 時 習 之 不 亦 說 乎
+
+echo "子曰君子不器" | litsea segment --pos -l lzh ./models/classical_chinese_pos.model
+# 子/NOUN 曰/VERB 君子/NOUN 不/ADV 器/NOUN
+```

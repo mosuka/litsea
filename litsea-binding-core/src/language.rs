@@ -17,17 +17,19 @@ use crate::error::{CoreError, CoreResult};
 /// [`Language`] is `#[non_exhaustive]`, so adding a language upstream does
 /// not break this crate — but this constant must then be extended, which is
 /// checked by `test_supported_languages_round_trip`.
-pub const SUPPORTED_LANGUAGES: [Language; 5] = [
+pub const SUPPORTED_LANGUAGES: [Language; 6] = [
     Language::Japanese,
     Language::Chinese,
     Language::Korean,
     Language::English,
     Language::Thai,
+    Language::ClassicalChinese,
 ];
 
 /// Parses a language name into a [`Language`].
 ///
-/// Accepts the long name (`"japanese"`) or the ISO 639-1 code (`"ja"`),
+/// Accepts the long name (`"japanese"`) or the language code (`"ja"`: the
+/// ISO 639-1 code, or the ISO 639-3 code `"lzh"` for Classical Chinese),
 /// case-insensitively, exactly as [`Language::from_str`] does.
 ///
 /// # Arguments
@@ -80,6 +82,8 @@ mod tests {
         assert_eq!(parse_language("ko").unwrap(), Language::Korean);
         assert_eq!(parse_language("english").unwrap(), Language::English);
         assert_eq!(parse_language("th").unwrap(), Language::Thai);
+        assert_eq!(parse_language("classical_chinese").unwrap(), Language::ClassicalChinese);
+        assert_eq!(parse_language("LZH").unwrap(), Language::ClassicalChinese);
     }
 
     #[test]
@@ -106,7 +110,7 @@ mod tests {
         }
         assert_eq!(
             supported_language_names(),
-            vec!["japanese", "chinese", "korean", "english", "thai"]
+            vec!["japanese", "chinese", "korean", "english", "thai", "classical_chinese"]
         );
     }
 }

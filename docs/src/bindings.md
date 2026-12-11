@@ -31,7 +31,7 @@ These apply to every binding.
 
 ### Models are never embedded
 
-A binding package ships code only. The caller supplies a model as raw bytes, a filesystem path, a `file://` path, or an `http(s)://` URL; `litsea-wasm` takes raw bytes only, and the page fetches the model. The bundled models range from 86 KB to 12 MB each, so embedding all five languages would push a wheel or npm package past 30 MB; keeping models external also means a model can be updated without republishing the binding.
+A binding package ships code only. The caller supplies a model as raw bytes, a filesystem path, a `file://` path, or an `http(s)://` URL; `litsea-wasm` takes raw bytes only, and the page fetches the model. The bundled models range from 86 KB to 12 MB each, so embedding all six languages would push a wheel or npm package past 40 MB; keeping models external also means a model can be updated without republishing the binding.
 
 See [Pre-trained Models](pre-trained-models.md) for where to get a model.
 

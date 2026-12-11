@@ -51,6 +51,7 @@ fn bench_segment_short(c: &mut Criterion) {
         ("korean", Language::Korean, "korean.model"),
         ("english", Language::English, "english.model"),
         ("thai", Language::Thai, "thai.model"),
+        ("classical_chinese", Language::ClassicalChinese, "classical_chinese.model"),
     ];
 
     let inputs: &[(&str, &str)] = &[
@@ -59,6 +60,7 @@ fn bench_segment_short(c: &mut Criterion) {
         ("korean", "이것은테스트입니다."),
         ("english", "This is a test."),
         ("thai", "นี่คือการทดสอบ"),
+        ("classical_chinese", "學而時習之不亦說乎"),
     ];
 
     let mut group = c.benchmark_group("segment_short");
@@ -118,11 +120,11 @@ fn load_corpus_lines(corpus_name: &str) -> (Vec<String>, u64) {
     (lines, chars)
 }
 
-/// Runs ten benches: five segmentation cases plus five `*-two-stage` POS
-/// cases (issues #169 and #332). The Japanese, Korean, Chinese and English
-/// cases reproduce a litsea bench of the external tokenizer-speed-bench
-/// harness in-repo, on the same model and corpus; the Thai cases have no
-/// counterpart there.
+/// Runs twelve benches: six segmentation cases plus six `*-two-stage` POS
+/// cases (issues #169, #332 and #334). The Japanese, Korean, Chinese and
+/// English cases reproduce a litsea bench of the external
+/// tokenizer-speed-bench harness in-repo, on the same model and corpus; the
+/// Thai and Classical Chinese cases have no counterpart there.
 /// One iteration segments every line of the corpus, and criterion's
 /// `Throughput::Elements` makes the report read as chars/sec. Methodology
 /// differences from the external harness (criterion sampling instead of
@@ -139,6 +141,12 @@ fn bench_external_corpus(c: &mut Criterion) {
         ("chinese", Language::Chinese, "chinese.model", "rulin_waishi.txt"),
         ("english", Language::English, "english.model", "pride_and_prejudice.txt"),
         ("thai", Language::Thai, "thai.model", "phraratchaphongsawadan.txt"),
+        (
+            "classical_chinese",
+            Language::ClassicalChinese,
+            "classical_chinese.model",
+            "shiji.txt",
+        ),
     ];
     for (id, language, model, corpus) in segment_cases {
         let (lines, chars) = load_corpus_lines(corpus);
@@ -170,6 +178,12 @@ fn bench_external_corpus(c: &mut Criterion) {
             "pride_and_prejudice.txt",
         ),
         ("thai-two-stage", Language::Thai, "thai_pos.model", "phraratchaphongsawadan.txt"),
+        (
+            "classical_chinese-two-stage",
+            Language::ClassicalChinese,
+            "classical_chinese_pos.model",
+            "shiji.txt",
+        ),
     ];
     for (id, language, model, corpus) in two_stage_cases {
         let (lines, chars) = load_corpus_lines(corpus);
@@ -233,7 +247,7 @@ fn bench_predict_adaboost(c: &mut Criterion) {
 }
 
 /// Paired comparison of the owned-output `segment()` API against the
-/// buffer-reusing `segment_into()` API (issue #184) on the same five
+/// buffer-reusing `segment_into()` API (issue #184) on the same six
 /// segmentation corpora as `external_corpus` (same per-line iteration,
 /// chars/sec via `Throughput::Elements`). The
 /// `*-strings` ids are the `segment()` baseline; the `*-ranges` ids reuse
@@ -253,6 +267,12 @@ fn bench_segment_into(c: &mut Criterion) {
         ("chinese", Language::Chinese, "chinese.model", "rulin_waishi.txt"),
         ("english", Language::English, "english.model", "pride_and_prejudice.txt"),
         ("thai", Language::Thai, "thai.model", "phraratchaphongsawadan.txt"),
+        (
+            "classical_chinese",
+            Language::ClassicalChinese,
+            "classical_chinese.model",
+            "shiji.txt",
+        ),
     ];
     for (id, language, model, corpus) in cases {
         let (lines, chars) = load_corpus_lines(corpus);
@@ -282,6 +302,12 @@ fn bench_segment_into(c: &mut Criterion) {
         ("chinese", Language::Chinese, "chinese_pos.model", "rulin_waishi.txt"),
         ("english", Language::English, "english_pos.model", "pride_and_prejudice.txt"),
         ("thai", Language::Thai, "thai_pos.model", "phraratchaphongsawadan.txt"),
+        (
+            "classical_chinese",
+            Language::ClassicalChinese,
+            "classical_chinese_pos.model",
+            "shiji.txt",
+        ),
     ];
     for (id, language, model, corpus) in two_stage_cases {
         let (lines, chars) = load_corpus_lines(corpus);

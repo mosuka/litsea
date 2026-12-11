@@ -13,7 +13,7 @@ use std::sync::OnceLock;
 /// Error returned when parsing a [`Language`] from a string fails.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error(
-    "Unsupported language: '{input}'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th)"
+    "Unsupported language: '{input}'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th), classical_chinese (lzh)"
 )]
 pub struct ParseLanguageError {
     input: String,
@@ -46,6 +46,11 @@ pub enum Language {
     English,
     /// Thai (ภาษาไทย)
     Thai,
+    /// Classical Chinese (文言), as annotated in UD Classical_Chinese-Kyoto:
+    /// nearly every word is one character. Shares the character types of
+    /// [`Chinese`](Language::Chinese) but has its own feature templates and
+    /// models (issue #334).
+    ClassicalChinese,
 }
 
 impl fmt::Display for Language {
@@ -56,6 +61,7 @@ impl fmt::Display for Language {
             Language::Korean => write!(f, "korean"),
             Language::English => write!(f, "english"),
             Language::Thai => write!(f, "thai"),
+            Language::ClassicalChinese => write!(f, "classical_chinese"),
         }
     }
 }
@@ -70,6 +76,7 @@ impl FromStr for Language {
             "korean" | "ko" => Ok(Language::Korean),
             "english" | "en" => Ok(Language::English),
             "thai" | "th" => Ok(Language::Thai),
+            "classical_chinese" | "lzh" => Ok(Language::ClassicalChinese),
             _ => Err(ParseLanguageError {
                 input: s.to_string(),
             }),
@@ -99,7 +106,9 @@ impl Language {
     pub(crate) fn type_codes(self) -> &'static [&'static str] {
         match self {
             Language::Japanese => &["O", "P", "A", "N", "M", "H", "I", "K"],
-            Language::Chinese => &["O", "P", "A", "N", "F", "C", "X", "R", "B"],
+            Language::Chinese | Language::ClassicalChinese => {
+                &["O", "P", "A", "N", "F", "C", "X", "R", "B"]
+            }
             Language::Korean => &["O", "P", "A", "N", "E", "SN", "SF", "J", "G", "H"],
             Language::English => &["O", "P", "A", "N", "U", "W", "Q"],
             Language::Thai => &["O", "P", "A", "N", "C", "L", "F", "M", "W"],
@@ -129,7 +138,7 @@ impl Language {
     fn char_type_id_by_range(self, c: char) -> u8 {
         match self {
             Language::Japanese => japanese_char_type_id(c),
-            Language::Chinese => chinese_char_type_id(c),
+            Language::Chinese | Language::ClassicalChinese => chinese_char_type_id(c),
             Language::Korean => korean_char_type_id(c),
             Language::English => english_char_type_id(c),
             Language::Thai => thai_char_type_id(c),
@@ -165,13 +174,14 @@ const BMP_LEN: usize = 0x1_0000;
 /// # Returns
 /// The table, indexed by code point.
 fn bmp_type_table(language: Language) -> &'static [u8; BMP_LEN] {
-    static TABLES: [OnceLock<Box<[u8; BMP_LEN]>>; 5] = [const { OnceLock::new() }; 5];
+    static TABLES: [OnceLock<Box<[u8; BMP_LEN]>>; 6] = [const { OnceLock::new() }; 6];
     let slot = match language {
         Language::Japanese => 0,
         Language::Chinese => 1,
         Language::Korean => 2,
         Language::English => 3,
         Language::Thai => 4,
+        Language::ClassicalChinese => 5,
     };
     TABLES[slot].get_or_init(|| {
         // Built on the heap: a 64 KiB array is too large for some stacks
@@ -226,7 +236,10 @@ fn japanese_char_type_id(c: char) -> u8 {
     }
 }
 
-/// Character type classification for Chinese, returning type ids.
+/// Character type classification for Chinese, returning type ids. Classical
+/// Chinese uses it too: a list of Classical function words in place of the
+/// modern one in "F" did not change quality on held-out works of UD
+/// Classical_Chinese-Kyoto (issue #334).
 ///
 /// Type codes (ids per the Chinese [`Language::type_codes`] table):
 /// - "F" (4): High-frequency function words (虚词: 的了在是和不也 etc.)
@@ -415,6 +428,9 @@ mod tests {
         assert_eq!("thai".parse::<Language>().unwrap(), Language::Thai);
         assert_eq!("th".parse::<Language>().unwrap(), Language::Thai);
         assert_eq!("Thai".parse::<Language>().unwrap(), Language::Thai);
+        assert_eq!("classical_chinese".parse::<Language>().unwrap(), Language::ClassicalChinese);
+        assert_eq!("lzh".parse::<Language>().unwrap(), Language::ClassicalChinese);
+        assert_eq!("LZH".parse::<Language>().unwrap(), Language::ClassicalChinese);
         assert!("french".parse::<Language>().is_err());
         assert!("".parse::<Language>().is_err());
     }
@@ -426,7 +442,7 @@ mod tests {
         let err = "french".parse::<Language>().unwrap_err();
         assert_eq!(
             err.to_string(),
-            "Unsupported language: 'french'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th)"
+            "Unsupported language: 'french'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th), classical_chinese (lzh)"
         );
         assert_eq!(err.input(), "french");
     }
@@ -438,6 +454,7 @@ mod tests {
         assert_eq!(Language::Korean.to_string(), "korean");
         assert_eq!(Language::English.to_string(), "english");
         assert_eq!(Language::Thai.to_string(), "thai");
+        assert_eq!(Language::ClassicalChinese.to_string(), "classical_chinese");
     }
 
     #[test]
@@ -447,12 +464,13 @@ mod tests {
 
     // --- Type-code table tests (#136) ---
 
-    const ALL_LANGUAGES: [Language; 5] = [
+    const ALL_LANGUAGES: [Language; 6] = [
         Language::Japanese,
         Language::Chinese,
         Language::Korean,
         Language::English,
         Language::Thai,
+        Language::ClassicalChinese,
     ];
 
     #[test]
@@ -569,6 +587,31 @@ mod tests {
         assert_eq!(lang.char_type('A'), "A"); // ASCII
         assert_eq!(lang.char_type('5'), "N"); // Digit
         assert_eq!(lang.char_type('@'), "O"); // Other
+    }
+
+    // --- Classical Chinese pattern tests ---
+
+    #[test]
+    fn test_classical_chinese_char_types() {
+        // Classical Chinese classifies with Chinese's table (#334): every
+        // character gets the same type, and the codes are the same.
+        let lang = Language::ClassicalChinese;
+        assert_eq!(lang.type_codes(), Language::Chinese.type_codes());
+        for c in (0..=0xFFFF).filter_map(char::from_u32).chain(['\u{2365C}', '\u{2A6DF}']) {
+            assert_eq!(lang.char_type_id(c), Language::Chinese.char_type_id(c), "{c:?}");
+        }
+        assert_eq!(lang.char_type('不'), "F"); // Modern function-word list, kept
+        assert_eq!(lang.char_type('之'), "C"); // Classical particle, not in the list
+        assert_eq!(lang.char_type('學'), "C"); // CJK Unified
+        assert_eq!(lang.char_type('㐀'), "X"); // CJK Extension A (U+3400)
+        assert_eq!(lang.char_type('⺀'), "R"); // CJK Radicals Supplement (U+2E80)
+        assert_eq!(lang.char_type('ㄅ'), "B"); // Bopomofo (U+3105)
+        assert_eq!(lang.char_type('。'), "P"); // CJK punctuation
+        assert_eq!(lang.char_type('A'), "A"); // ASCII
+        assert_eq!(lang.char_type('5'), "N"); // Digit
+        // CJK Extension B, above the BMP: "O", as for Chinese (U+2365C
+        // occurs in the UD Classical_Chinese-Kyoto train split)
+        assert_eq!(lang.char_type('\u{2365C}'), "O");
     }
 
     // --- Korean pattern tests ---
