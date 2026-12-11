@@ -4,8 +4,9 @@
 //! A [`UserDictionary`] stores registered words in a trie keyed by Unicode
 //! scalar values, the same `u32` codes that `Segmenter::segment_into` packs
 //! into its context buffer, so matching walks the packed codes directly
-//! without decoding the sentence again. The matching semantics (both edges
-//! of an occurrence forced to be boundaries, no boundary inside it,
+//! without decoding the sentence again. The matching semantics (in English,
+//! Vietnamese and Korean only occurrences at unit boundaries, both edges of
+//! an occurrence forced to be boundaries, no boundary inside it,
 //! leftmost-longest resolution of overlapping occurrences, and the optional
 //! gate) and the tag semantics are documented on [`UserDictionary`] and
 //! implemented in `crate::segmenter`.
@@ -34,10 +35,18 @@ fn single_char(word: &str) -> Option<char> {
 }
 
 /// A set of words that [`Segmenter`](crate::segmenter::Segmenter) emits as
-/// single tokens whenever they occur in the input.
+/// single tokens where they occur in the input.
 ///
 /// # Semantics
 ///
+/// - In English, Vietnamese and Korean an occurrence must start and end at
+///   a unit boundary (issue #357): not between two characters of a run of
+///   letters, digits and combining marks (U+0300–U+036F). Their words are
+///   made of whole runs, so `York` is not applied inside `Yorkshire`, while
+///   it is next to a space or punctuation. An occurrence refused this way
+///   takes part neither in the gate nor in leftmost-longest. In the other
+///   languages, whose words split runs of letters, a word is applied
+///   wherever its characters occur.
 /// - An occurrence of a registered word is emitted as exactly one token:
 ///   the segmenter forces a boundary at each edge of the occurrence and
 ///   suppresses every boundary inside it. A forced decision enters the
@@ -63,10 +72,10 @@ fn single_char(word: &str) -> Option<char> {
 /// every token whose surface is a tagged word gets that tag instead of
 /// the tagger's — whether the lexicon would have fixed the tag or the
 /// stage-2 tagger would have decided it — and every other token keeps the
-/// tagger's tag. Without a gate the tagged tokens are exactly the
-/// occurrences the dictionary forces; with a gate, a rejected occurrence
-/// that the model segments exactly as registered anyway is tagged as
-/// well. An untagged word is tagged by the two-stage path like any other
+/// tagger's tag. Without a gate, in the languages that match anywhere, the
+/// tagged tokens are exactly the occurrences the dictionary forces; an
+/// occurrence that the gate or the unit-boundary rule refuses, but that
+/// the model segments exactly as registered anyway, is tagged as well. An untagged word is tagged by the two-stage path like any other
 /// word, and [`Segmenter::segment`](crate::segmenter::Segmenter::segment)
 /// ignores tags altogether.
 ///

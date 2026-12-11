@@ -916,6 +916,62 @@ fn test_segment_user_words() {
     assert!(stdout.starts_with("雪だるま/"), "unexpected output: {stdout}");
 }
 
+/// Pins the unit-boundary rule of `--user-words` in English, Vietnamese and
+/// Korean (issue #357): an occurrence that starts or ends inside a run of
+/// letters leaves the line as it is without the dictionary, and the same
+/// word at unit boundaries is applied.
+#[test]
+fn test_segment_user_words_at_unit_boundaries() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let cases = [
+        (
+            "vietnamese",
+            "vietnamese.model",
+            "an ninh\n",
+            "Công an ninh Bình bắt ban ninh.\n",
+            "Công an ninh   Bình   bắt   ban ninh .\n",
+            "Công   an ninh   Bình   bắt   ban ninh .\n",
+        ),
+        (
+            "english",
+            "english.model",
+            "New York\n",
+            "I visited New Yorkshire.\nI visited New York, then left.\n",
+            "I   visited   New   Yorkshire .\nI   visited   New   York ,   then   left .\n",
+            "I   visited   New   Yorkshire .\nI   visited   New York ,   then   left .\n",
+        ),
+        (
+            "korean",
+            "korean.model",
+            "현대 자동차\n현대\n",
+            "현대증권 현대 자동차를 샀다.\n현대 자동차 샀다.\n",
+            "현대증권   현대   자동차를   샀다 .\n현대   자동차   샀다 .\n",
+            "현대증권   현대   자동차를   샀다 .\n현대 자동차   샀다 .\n",
+        ),
+    ];
+    for (language, model, words, input, without, with) in cases {
+        let words_path = dir.path().join(format!("{language}.txt"));
+        std::fs::write(&words_path, words).expect("write words");
+        let model_owned = model_path(model);
+        let model = model_owned.to_str().unwrap();
+
+        let plain = run_litsea(&["segment", "-l", language, model], Some(input));
+        assert!(plain.status.success(), "stderr: {}", String::from_utf8_lossy(&plain.stderr));
+        assert_eq!(String::from_utf8_lossy(&plain.stdout), without, "{language} without");
+
+        let with_words = run_litsea(
+            &["segment", "--user-words", words_path.to_str().unwrap(), "-l", language, model],
+            Some(input),
+        );
+        assert!(
+            with_words.status.success(),
+            "stderr: {}",
+            String::from_utf8_lossy(&with_words.stderr)
+        );
+        assert_eq!(String::from_utf8_lossy(&with_words.stdout), with, "{language} with");
+    }
+}
+
 /// Pins `--user-words` error handling: a gate without a dictionary is an
 /// argument error, a gate outside 0..=1 and a missing file are reported
 /// with their cause, and a line that cannot be read (invalid UTF-8) is

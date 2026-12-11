@@ -28,8 +28,45 @@ pub(crate) enum UnitClass {
 /// Returns true for the characters a syllable is made of: letters, digits
 /// and combining diacritical marks (U+0300..=U+036F), which follow a base
 /// letter in decomposed input.
+///
+/// ASCII and the blocks of Vietnamese and Korean letters are answered
+/// without `char::is_alphanumeric`, whose Unicode table search costs
+/// hundreds of instructions for the latter (issue #357); every character of
+/// these blocks is a letter, which `test_is_syllable_char_fast_paths`
+/// checks.
 pub(crate) fn is_syllable_char(c: char) -> bool {
-    c.is_alphanumeric() || ('\u{0300}'..='\u{036F}').contains(&c)
+    if c.is_ascii() {
+        return c.is_ascii_alphanumeric();
+    }
+    match c {
+        // Latin-1 Supplement letters, Latin Extended-A and -B (× and ÷
+        // excluded), combining diacritical marks, Latin Extended
+        // Additional, and Hangul syllables.
+        '\u{00C0}'..='\u{00D6}'
+        | '\u{00D8}'..='\u{00F6}'
+        | '\u{00F8}'..='\u{024F}'
+        | '\u{0300}'..='\u{036F}'
+        | '\u{1E00}'..='\u{1EFF}'
+        | '\u{AC00}'..='\u{D7A3}' => true,
+        _ => c.is_alphanumeric(),
+    }
+}
+
+/// Returns whether position `i` of a sentence, given as character codes, is
+/// a unit boundary (issue #357): the start or the end of the sentence, or a
+/// position whose two neighbors are not both syllable characters. A
+/// position between two characters of one run of letters, digits and
+/// combining marks is inside a unit.
+///
+/// # Arguments
+/// * `codes` - The characters of the sentence as Unicode scalar values.
+/// * `i` - The position, in `0..=codes.len()`: before character `i`.
+pub(crate) fn is_unit_boundary(codes: &[u32], i: usize) -> bool {
+    if i == 0 || i >= codes.len() {
+        return true;
+    }
+    let syllable = |code: u32| char::from_u32(code).is_some_and(is_syllable_char);
+    !(syllable(codes[i - 1]) && syllable(codes[i]))
 }
 
 /// A unit as a half-open range (of context indices, or of bytes of
@@ -373,6 +410,32 @@ mod tests {
 
     fn strings(features: &[&str]) -> Option<Vec<String>> {
         Some(features.iter().map(|f| f.to_string()).collect())
+    }
+
+    #[test]
+    fn test_is_syllable_char_fast_paths() {
+        // The ranges answered without the Unicode tables give the same
+        // answer as the general rule, for every Unicode scalar value.
+        let differ: Vec<char> = (0..=u32::from(char::MAX))
+            .filter_map(char::from_u32)
+            .filter(|&c| {
+                is_syllable_char(c)
+                    != (c.is_alphanumeric() || ('\u{0300}'..='\u{036F}').contains(&c))
+            })
+            .collect();
+        assert!(differ.is_empty(), "{differ:?}");
+    }
+
+    #[test]
+    fn test_is_unit_boundary() {
+        // #357: the positions of "ab c,1é" (é decomposed) that are unit
+        // boundaries: the edges, both sides of the space and of the comma,
+        // and none inside "ab" or between "1" and "e" or before the mark.
+        let codes: Vec<u32> = "ab c,1e\u{0301}".chars().map(u32::from).collect();
+        let boundaries: Vec<usize> =
+            (0..=codes.len()).filter(|&i| is_unit_boundary(&codes, i)).collect();
+        assert_eq!(boundaries, vec![0, 2, 3, 4, 5, 8]);
+        assert!(is_unit_boundary(&[], 0));
     }
 
     #[test]
