@@ -20,6 +20,7 @@ echo "text" | litsea segment [OPTIONS] <MODEL_URI>
 |--------|---------|------------|
 | `-l`, `--language <LANGUAGE>` | `japanese` | 文字タイプ分類に使用する言語。指定可能な値: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh`, `vietnamese` / `vi` |
 | `--pos` | off | 品詞推定付き分割を有効にします。[二段構成](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage)モデル（`train --pos`）が必要です |
+| `--format <FORMAT>` | `space` | 出力形式（issue #358）。`space` はトークンを空白 1 つで区切り、`tsv` はタブで区切ります。`tsv` は `evaluate --format tsv` と `extract --format tsv` が読む形式です（[タブ区切りの出力](#タブ区切りの出力--format-tsv)を参照）。`tsv` では、前後の空白を除いた後もタブを含む入力行はエラーになります |
 | `--threads <N>` | `1` | バッチ分割のワーカースレッド数（issue #185）。既定値では従来どおりのシングルスレッド動作。`N > 1` では入力行を並列に分割しつつ**入力順で**出力するため、出力はどちらでもバイト単位で同一です（`--pos` の有無を問わず使用可）。大きな入力の実時間はコア数に応じて短縮されますが、1 行あたりのレイテンシは変わりません。`N` は 1 から 65535 までで、`--threads 0` はエラーになります |
 | `--user-words <FILE>` | なし | ユーザー辞書（issue #263、#264、#276）。1 行 1 語の UTF-8 ファイルで、語の後ろに TAB と UPOS タグを続けることもできます。登録語の出現箇所はすべて 1 トークンとして出力されます — 両端に境界を置き、内側には置きません。重なった出現箇所は leftmost-longest で解決します。`--pos` では、タグ付きの語のトークンに登録されたタグを付けます。タグ付きの 1 文字の語は境界を変えず、その 1 文字ちょうどのトークンのタグだけを置き換えます。タグのない 1 文字の語と空行は無視されます |
 | `--user-words-gate <RATIO>` | なし | `--user-words` の flip ratio による gate（`0.0..=1.0`）。語が覆すモデルの margin の割合が `RATIO` 以下のときだけ出現箇所を適用します（`0` = モデルがすでに同意している場所だけ、`1` = 常に）。`--user-words` が必要です |
@@ -27,7 +28,7 @@ echo "text" | litsea segment [OPTIONS] <MODEL_URI>
 ## 入力 / 出力
 
 - **入力**: stdinから読み取り、1行に1文。入力の先頭のバイトオーダーマーク（BOM）は無視します（issue #281）。各行は前後の空白を取り除いてから分割します。空行と空白だけの行はスキップされます。
-- **出力**: stdoutに書き込み、空でない入力行ごとに1行。トークンは空白 1 つで区切ります。韓国語・英語・タイ語・ベトナム語のモデルでは語と語の間の空白がそれ自体 1 つのトークンになるため、区切りの空白 2 つの間に現れます（下の英語の例を参照）。ベトナム語の語は空白を含むことがあり、語の中の空白はそれぞれ空白 1 つとして出力されます（下のベトナム語の例を参照）。
+- **出力**: stdoutに書き込み、空でない入力行ごとに1行。トークンは空白 1 つで区切ります。韓国語・英語・タイ語・ベトナム語のモデルでは語と語の間の空白がそれ自体 1 つのトークンになるため、区切りの空白 2 つの間に現れます（下の英語の例を参照）。ベトナム語の語は空白を含むことがあり、語の中の空白はそれぞれ空白 1 つとして出力されます（下のベトナム語の例を参照）。`--format tsv` ではトークンをタブで区切るので、この 2 つを区別できます（[タブ区切りの出力](#タブ区切りの出力--format-tsv)を参照）。
 - **パイプライン**: 後段の処理がパイプを早期に閉じた場合（例:
   `litsea segment model | head -1`）、コマンドは正常終了します（終了コード0）。
   そのため `segment` はシェルのパイプライン内で問題なく連携できます。
@@ -101,6 +102,7 @@ Tôi   là   sinh viên   trường   Đại học   Bách khoa   Hà Nội .
 `sinh viên`、`Đại học`、`Bách khoa`、`Hà Nội` は 2 音節の語です。語の中の空白は
 1 つ、語と語の間の空白は 3 つになります。`--pos` では、各語の後ろのタグが語の
 終わりを示します（[ベトナム語](../language-support/vietnamese.md#空白を含む語)を参照）。
+`--format tsv` では、トークンの間のタブが語の境を示します（[タブ区切りの出力](#タブ区切りの出力--format-tsv)を参照）。
 
 **ファイルの処理:**
 
@@ -148,6 +150,55 @@ echo "今日はいい天気ですね。" \
 ```sh
 cat input.txt | litsea segment --pos -l japanese ./models/japanese_pos.model > output.txt
 ```
+
+## タブ区切りの出力（`--format tsv`）
+
+`--format tsv` を付けると、`segment` は同じトークンを、空白の代わりにタブで
+区切って書き出します。どの言語でも、語の中の空白と、2 つの語の間の空白
+トークンを区別できます。次の例では、タブを `|` で表示しています:
+
+```sh
+echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." \
+  | litsea segment --format tsv -l vietnamese ./models/vietnamese.model | tr '\t' '|'
+```
+
+```text
+Tôi| |là| |sinh viên| |trường| |Đại học| |Bách khoa| |Hà Nội|.
+```
+
+`--pos` では、空白トークンも含めて、すべてのトークンが `word/POS` の形になります:
+
+```sh
+echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." \
+  | litsea segment --pos --format tsv -l vietnamese ./models/vietnamese_pos.model | tr '\t' '|'
+```
+
+```text
+Tôi/PRON| /X|là/AUX| /X|sinh viên/NOUN| /X|trường/NOUN| /X|Đại học/NOUN| /X|Bách khoa/PROPN| /X|Hà Nội/PROPN|./PUNCT
+```
+
+この出力は、[`evaluate --format tsv`](evaluate.md) と
+[`extract --format tsv`](extract.md) が読む空白保持 TSV そのものです
+（`--pos` では、それぞれの `--pos` の形式）。モデルの出力を、そのまま
+ゴールドとして採点したり、直してゴールドや学習用のコーパスにしたりできます。
+
+トークンの中にタブは書けず、litsea のどのコーパス形式もタブを含むトークンを
+表せません。`--format tsv` では、前後の空白を除いた後もタブを含む入力行が
+あると、stderr にエラーを出して終了コード 1 で終わります。その前の行は、
+`--threads` の有無にかかわらず書き出します:
+
+```sh
+printf 'I am here.\nWe\tgo.\n' | litsea segment --format tsv -l english ./models/english.model | tr '\t' '|'
+```
+
+```text
+I| |am| |here|.
+Error: input line 2 contains a tab, which --format tsv cannot write inside a token; replace the tabs first (for example with tr '\t' ' ')
+```
+
+先にタブを置き換えてください（例:
+`tr '\t' ' ' < input.txt | litsea segment --format tsv ...`）。
+`--format tsv` を付けなければ、タブもほかの文字と同じように分割します。
 
 ## バッチ分割の並列化（`--threads`）
 
