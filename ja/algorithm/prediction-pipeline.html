@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-84450a70.js";
+            window.path_to_searchindex_js = "../searchindex-64780061.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-c23c8022.js"></script>
@@ -351,8 +351,9 @@ stage-2 単語タガーは、これとは別の並行する宣言的テーブル
 <code>set_user_dictionary</code>。CLI では <code>--user-words</code> と <code>--user-words-gate</code>）、
 <code>segment()</code> は静的パスと判定の間に 1 つの手順を加えます（issue #263）:</p>
 <ol>
-<li>登録された 2 文字以上の単語の出現を文中から探します。重なる出現は
-leftmost-longest で解決します。</li>
+<li>登録された 2 文字以上の単語の出現を文中から探します。英語・ベトナム語・
+韓国語では、文字・数字・結合文字の連なりの中で始まる出現と終わる出現を
+除きます（issue #357）。重なる出現は leftmost-longest で解決します。</li>
 <li>ゲートがある場合、出現は flip ratio（その出現が判定を覆す位置での
 制約なしスコアの絶対値の和を、その出現が制約する全位置での和で
 割った値）がゲート以下のときだけ適用されます。</li>

@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-2ddd9df0.js";
+            window.path_to_searchindex_js = "../searchindex-4146f86b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-29755150.js"></script>
@@ -475,7 +475,7 @@ the segmenter. <code>Extractor::extract_two_stage</code> uses it for tab-separat
 corpora.</p>
 <h2 id="user-dictionary"><a class="header" href="#user-dictionary">User Dictionary</a></h2>
 <p>A <code>UserDictionary</code> (issue #263) is an optional set of words that the
-segmenter emits as single tokens whenever they occur in the input. It is
+segmenter emits as single tokens where they occur in the input. It is
 a constraint on the boundary decisions, not a change to the model: the
 model still scores every position, and the dictionary overrides the
 decisions at the edges of an occurrence (forced boundaries) and inside it
@@ -534,16 +534,31 @@ spaces.</li>
 <li>Overlapping occurrences are resolved leftmost-longest: scanning from
 the left, the longest registered word starting at the current position
 wins and matching resumes after it.</li>
-<li>Matching is context-free: a registered word is applied wherever its
-characters occur, so a two-character fragment such as <code>って</code> or <code>いま</code>
-registered as a word breaks every other word it occurs in. Register
-whole words, and consider the gate below for dictionaries that contain
-short entries.</li>
+<li>In English, Vietnamese and Korean an occurrence must start and end at a
+unit boundary (issue #357). A unit is a maximal run of letters, digits
+and combining marks (U+0300–U+036F), so a unit boundary is the start or
+the end of the sentence, or a position next to a space, punctuation or
+any other character. The words of these languages are made of whole
+units (syllables in Vietnamese, eojeols in Korean), so an occurrence
+inside a unit is not a candidate at all: it takes part neither in the
+gate nor in leftmost-longest. With <code>New York</code> registered, <code>english.model</code>
+gives <code>New York</code> as one token in <code>I visited New York, then left.</code> but
+leaves <code>New Yorkshire</code> alone; <code>an ninh</code> does not split <code>ban ninh</code>, and
+<code>현대</code> does not split the eojeol <code>현대증권</code>. A Korean noun registered to
+split it from its particles (<code>현대</code> in <code>현대에서</code>) is therefore not
+applied either.</li>
+<li>In Japanese, Chinese, Classical Chinese and Thai, whose words split runs
+of letters, matching is context-free: a registered word is applied
+wherever its characters occur, so a two-character fragment such as <code>って</code>
+or <code>いま</code> registered as a word breaks every other word it occurs in.
+Register whole words, and consider the gate below for dictionaries that
+contain short entries.</li>
 <li>A word registered without a tag is tagged by <code>segment_with_pos</code> like any
 other word: through the lexicon if it knows the surface, otherwise by
 the stage-2 tagger’s full argmax. A tag registered with <code>add_with_pos</code>
 overrides both (see <a href="#tags">Tags</a>).</li>
-<li>An empty dictionary, one whose words never occur, or one with only
+<li>An empty dictionary, one whose words never occur (or, in English,
+Vietnamese and Korean, occur only inside units), or one with only
 one-character entries leaves the output of <code>segment</code> byte-identical to
 segmentation without a dictionary.</li>
 </ul>
@@ -581,12 +596,15 @@ scores each word from its own surface and the neighboring characters,
 never from the tags of other words, so a registered tag changes no other
 token’s tag.</p>
 <ul>
-<li>Without a gate, the tagged tokens are exactly the occurrences the
-dictionary forces.</li>
-<li>With a gate, an occurrence the gate rejects is still tagged if the model
-emits it exactly as registered anyway — for example because the forced
-boundary of an accepted neighboring word completes it. An occurrence
-that does not come out as a token is not tagged.</li>
+<li>Without a gate, in Japanese, Chinese, Classical Chinese and Thai, the
+tagged tokens are exactly the occurrences the dictionary forces.</li>
+<li>An occurrence the gate rejects, or one inside a unit that English,
+Vietnamese and Korean refuse, is still tagged if the model emits it
+exactly as registered anyway — for example because the forced boundary
+of an accepted neighboring word completes it, or because
+<code>english_pos.model</code> splits <code>don't</code> into <code>do n't</code> by itself, so <code>do</code>
+registered as <code>VERB</code> gets its tag there. An occurrence that does not
+come out as a token is not tagged.</li>
 <li><code>segment</code> and <code>segment_into</code> ignore tags, and <code>segment_with_pos</code> does no
 extra work for a dictionary without tags.</li>
 </ul>

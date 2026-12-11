@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-2ddd9df0.js";
+            window.path_to_searchindex_js = "../searchindex-4146f86b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-29755150.js"></script>
@@ -368,7 +368,10 @@ flip a future model might expose.</p>
 (issue #263):</p>
 <ol>
 <li>Occurrences of registered words of two or more characters are found in
-the sentence; overlapping occurrences are resolved leftmost-longest.</li>
+the sentence. In English, Vietnamese and Korean only those that neither
+start nor end inside a run of letters, digits and combining marks are
+kept (issue #357). Overlapping occurrences are resolved
+leftmost-longest.</li>
 <li>With a gate, an occurrence is applied only if its flip ratio (the sum of
 the absolute unconstrained scores at the positions it would flip,
 divided by the sum over all positions it constrains) is at most the

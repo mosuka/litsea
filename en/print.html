@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-2ddd9df0.js";
+            window.path_to_searchindex_js = "searchindex-4146f86b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-29755150.js"></script>
@@ -1471,7 +1471,10 @@ flip a future model might expose.</p>
 (issue #263):</p>
 <ol>
 <li>Occurrences of registered words of two or more characters are found in
-the sentence; overlapping occurrences are resolved leftmost-longest.</li>
+the sentence. In English, Vietnamese and Korean only those that neither
+start nor end inside a run of letters, digits and combining marks are
+kept (issue #357). Overlapping occurrences are resolved
+leftmost-longest.</li>
 <li>With a gate, an occurrence is applied only if its flip ratio (the sum of
 the absolute unconstrained scores at the positions it would flip,
 divided by the sum over all positions it constrains) is at most the
@@ -2738,7 +2741,8 @@ epochs pruned to 10,000 features).</p>
 with the joint decision, a dictionary decision on one gap of a single
 space is copied to the other gap, so the space stays a token instead of
 joining the next word. A dictionary decision wins over the boundaries at
-the edges and in runs of spaces.</p>
+the edges and in runs of spaces. An occurrence must start and end at a
+syllable boundary (issue #357), so <code>an ninh</code> does not split <code>ban ninh</code>.</p>
 <h2 id="syllable-features"><a class="header" href="#syllable-features">Syllable Features</a></h2>
 <p>A character template sees at most three characters on each side of a gap,
 which can cover a syllable only in part (<code>Nguyễn</code> has six characters).
@@ -3680,7 +3684,7 @@ the segmenter. <code>Extractor::extract_two_stage</code> uses it for tab-separat
 corpora.</p>
 <h2 id="user-dictionary-1"><a class="header" href="#user-dictionary-1">User Dictionary</a></h2>
 <p>A <code>UserDictionary</code> (issue #263) is an optional set of words that the
-segmenter emits as single tokens whenever they occur in the input. It is
+segmenter emits as single tokens where they occur in the input. It is
 a constraint on the boundary decisions, not a change to the model: the
 model still scores every position, and the dictionary overrides the
 decisions at the edges of an occurrence (forced boundaries) and inside it
@@ -3739,16 +3743,31 @@ spaces.</li>
 <li>Overlapping occurrences are resolved leftmost-longest: scanning from
 the left, the longest registered word starting at the current position
 wins and matching resumes after it.</li>
-<li>Matching is context-free: a registered word is applied wherever its
-characters occur, so a two-character fragment such as <code>って</code> or <code>いま</code>
-registered as a word breaks every other word it occurs in. Register
-whole words, and consider the gate below for dictionaries that contain
-short entries.</li>
+<li>In English, Vietnamese and Korean an occurrence must start and end at a
+unit boundary (issue #357). A unit is a maximal run of letters, digits
+and combining marks (U+0300–U+036F), so a unit boundary is the start or
+the end of the sentence, or a position next to a space, punctuation or
+any other character. The words of these languages are made of whole
+units (syllables in Vietnamese, eojeols in Korean), so an occurrence
+inside a unit is not a candidate at all: it takes part neither in the
+gate nor in leftmost-longest. With <code>New York</code> registered, <code>english.model</code>
+gives <code>New York</code> as one token in <code>I visited New York, then left.</code> but
+leaves <code>New Yorkshire</code> alone; <code>an ninh</code> does not split <code>ban ninh</code>, and
+<code>현대</code> does not split the eojeol <code>현대증권</code>. A Korean noun registered to
+split it from its particles (<code>현대</code> in <code>현대에서</code>) is therefore not
+applied either.</li>
+<li>In Japanese, Chinese, Classical Chinese and Thai, whose words split runs
+of letters, matching is context-free: a registered word is applied
+wherever its characters occur, so a two-character fragment such as <code>って</code>
+or <code>いま</code> registered as a word breaks every other word it occurs in.
+Register whole words, and consider the gate below for dictionaries that
+contain short entries.</li>
 <li>A word registered without a tag is tagged by <code>segment_with_pos</code> like any
 other word: through the lexicon if it knows the surface, otherwise by
 the stage-2 tagger’s full argmax. A tag registered with <code>add_with_pos</code>
 overrides both (see <a href="#tags">Tags</a>).</li>
-<li>An empty dictionary, one whose words never occur, or one with only
+<li>An empty dictionary, one whose words never occur (or, in English,
+Vietnamese and Korean, occur only inside units), or one with only
 one-character entries leaves the output of <code>segment</code> byte-identical to
 segmentation without a dictionary.</li>
 </ul>
@@ -3786,12 +3805,15 @@ scores each word from its own surface and the neighboring characters,
 never from the tags of other words, so a registered tag changes no other
 token’s tag.</p>
 <ul>
-<li>Without a gate, the tagged tokens are exactly the occurrences the
-dictionary forces.</li>
-<li>With a gate, an occurrence the gate rejects is still tagged if the model
-emits it exactly as registered anyway — for example because the forced
-boundary of an accepted neighboring word completes it. An occurrence
-that does not come out as a token is not tagged.</li>
+<li>Without a gate, in Japanese, Chinese, Classical Chinese and Thai, the
+tagged tokens are exactly the occurrences the dictionary forces.</li>
+<li>An occurrence the gate rejects, or one inside a unit that English,
+Vietnamese and Korean refuse, is still tagged if the model emits it
+exactly as registered anyway — for example because the forced boundary
+of an accepted neighboring word completes it, or because
+<code>english_pos.model</code> splits <code>don't</code> into <code>do n't</code> by itself, so <code>do</code>
+registered as <code>VERB</code> gets its tag there. An occurrence that does not
+come out as a token is not tagged.</li>
 <li><code>segment</code> and <code>segment_into</code> ignore tags, and <code>segment_with_pos</code> does no
 extra work for a dictionary without tags.</li>
 </ul>
@@ -5773,15 +5795,27 @@ printf '雪だるまを作る\n新幹線で帰る\n' \
 <code>新 幹線 で 帰る</code>. The dictionary works with <code>--pos</code> (an untagged word is
 tagged like any other word: <code>雪だるま/NOUN を/ADP 作る/VERB</code> here) and with
 <code>--threads</code>, whose output stays byte-identical to the sequential run.</p>
-<p>Matching is context-free: a registered word is applied wherever its
-characters occur, so a two-character fragment such as <code>って</code> registered
-as a word breaks every other word it occurs in. For dictionaries with
-short or ambiguous entries, <code>--user-words-gate RATIO</code> applies an
-occurrence only if the share of the model’s margin it would overturn is
-at most <code>RATIO</code>. With <code>--user-words-gate 0</code> the example above comes out
-as the model’s own <code>雪 だる ま を 作る</code>, because the model disagrees with
-the word there. See <a href="#segmenter">Segmenter</a> (“User
-Dictionary”) for the full semantics.</p>
+<p>In Japanese, Chinese, Classical Chinese and Thai, matching is
+context-free: a registered word is applied wherever its characters occur,
+so a two-character fragment such as <code>って</code> registered as a word breaks
+every other word it occurs in. For dictionaries with short or ambiguous
+entries, <code>--user-words-gate RATIO</code> applies an occurrence only if the share
+of the model’s margin it would overturn is at most <code>RATIO</code>. With
+<code>--user-words-gate 0</code> the example above comes out as the model’s own
+<code>雪 だる ま を 作る</code>, because the model disagrees with the word there.</p>
+<p>In English, Vietnamese and Korean, whose words are made of whole runs of
+letters, digits and combining marks, an occurrence must start and end at
+the edge of such a run (issue #357): <code>New York</code> is applied next to a comma
+but not inside <code>New Yorkshire</code>.</p>
+<pre><code class="language-sh">printf 'New York\n' &gt; words.txt
+printf 'I visited New York, then left.\nI visited New Yorkshire.\n' \
+  | litsea segment --user-words words.txt -l english ./models/english.model
+</code></pre>
+<pre><code class="language-text">I   visited   New York ,   then   left .
+I   visited   New   Yorkshire .
+</code></pre>
+<p>See <a href="#segmenter">Segmenter</a> (“User Dictionary”) for the full
+semantics.</p>
 <h3 id="tagged-entries"><a class="header" href="#tagged-entries">Tagged Entries</a></h3>
 <p>A line may carry a UPOS tag after a TAB (<code>word&lt;TAB&gt;UPOS</code>, issue #264).
 With <code>--pos</code>, every token that is a tagged word gets the registered tag
@@ -5797,8 +5831,9 @@ printf 'チャットGPTに聞く\nポケモンを集める\n雪だるまを作�
 雪だるま/NOUN を/ADP 作る/VERB
 </code></pre>
 <p>Registered without tags, <code>チャットGPT</code> and <code>ポケモン</code> come out as <code>NOUN</code>.
-With <code>--user-words-gate</code>, an occurrence the gate rejects still gets its tag
-if the model emits it exactly as registered anyway.</p>
+An occurrence that <code>--user-words-gate</code> rejects, or that English,
+Vietnamese and Korean refuse inside a unit, still gets its tag if the
+model emits it exactly as registered anyway.</p>
 <p>A tagged word of one character (issue #276) changes no boundary: only a
 token that is exactly that character gets the tag, while the character
 inside a longer token keeps the tagger’s. It suits a one-character name or
@@ -6233,7 +6268,7 @@ for token in seg.segment_with_pos("これはテストです。"):
 </code></pre>
 <p><code>start</code> and <code>end</code> are byte offsets into the input, so <code>text.encode()[token.start:token.end].decode()</code> returns the surface. Calling <code>segment_with_pos</code> on a segmentation-only model raises <code>PosUnavailableError</code>.</p>
 <h2 id="user-dictionary-2"><a class="header" href="#user-dictionary-2">User dictionary</a></h2>
-<p>Every constructor accepts three keyword-only arguments (<a href="https://github.com/mosuka/litsea/issues/263">#263</a>, <a href="https://github.com/mosuka/litsea/issues/264">#264</a>): <code>user_words</code>, a sequence of words to emit as single tokens wherever they occur; <code>user_words_gate</code>, a flip ratio in <code>0.0</code>–<code>1.0</code> that applies a word only where the model’s margin against it is small enough; and <code>user_word_tags</code>, a dict mapping further words to the UPOS tag that <code>segment_with_pos</code> gives them.</p>
+<p>Every constructor accepts three keyword-only arguments (<a href="https://github.com/mosuka/litsea/issues/263">#263</a>, <a href="https://github.com/mosuka/litsea/issues/264">#264</a>): <code>user_words</code>, a sequence of words to emit as single tokens where they occur; <code>user_words_gate</code>, a flip ratio in <code>0.0</code>–<code>1.0</code> that applies a word only where the model’s margin against it is small enough; and <code>user_word_tags</code>, a dict mapping further words to the UPOS tag that <code>segment_with_pos</code> gives them.</p>
 <pre><code class="language-python">seg = Segmenter.open("ja", "models/japanese.model", user_words=["雪だるま", "新幹線"])
 
 seg.segment("雪だるまを作る")
@@ -6245,7 +6280,7 @@ seg.segment("雪だるまを作る")
 [f"{t.surface}/{t.pos.name}" for t in seg.segment_with_pos("チャットGPTに聞く")]
 # ['チャットGPT/PROPN', 'に/ADP', '聞く/VERB']   (in user_words instead: 'チャットGPT/NOUN')
 </code></pre>
-<p>A registered word gets a boundary at each edge and none inside, overlapping occurrences are resolved leftmost-longest, and an untagged word of one character is ignored. With a POS model a word in <code>user_words</code> is tagged like any other word (<code>雪だるま/NOUN</code> with <code>japanese_pos.model</code>), while a token that is a word in <code>user_word_tags</code> gets its tag, ahead of the model’s lexicon and its tagger; <code>segment</code> ignores the tags. A word of one character in <code>user_word_tags</code> changes no boundary and retags only the tokens that are exactly that character (issue #276). Matching is context-free, so a short fragment registered as a word breaks every other word it occurs in; <code>user_words_gate=0.0</code> applies a word only where the model already agrees with it. A gate outside <code>0.0</code>–<code>1.0</code>, or a tag that is not one of the 17 UPOS tags (upper case), raises <code>InvalidArgumentError</code>. See <a href="#user-dictionary-1">Segmenter</a> for the full semantics.</p>
+<p>A registered word gets a boundary at each edge and none inside, overlapping occurrences are resolved leftmost-longest, and an untagged word of one character is ignored. With a POS model a word in <code>user_words</code> is tagged like any other word (<code>雪だるま/NOUN</code> with <code>japanese_pos.model</code>), while a token that is a word in <code>user_word_tags</code> gets its tag, ahead of the model’s lexicon and its tagger; <code>segment</code> ignores the tags. A word of one character in <code>user_word_tags</code> changes no boundary and retags only the tokens that are exactly that character (issue #276). In English, Vietnamese and Korean an occurrence must start and end at the edge of a run of letters, digits and combining marks (issue #357); in the other languages matching is context-free, so a short fragment registered as a word breaks every other word it occurs in; <code>user_words_gate=0.0</code> applies a word only where the model already agrees with it. A gate outside <code>0.0</code>–<code>1.0</code>, or a tag that is not one of the 17 UPOS tags (upper case), raises <code>InvalidArgumentError</code>. See <a href="#user-dictionary-1">Segmenter</a> for the full semantics.</p>
 <h2 id="api"><a class="header" href="#api">API</a></h2>
 <div class="table-wrapper">
 <table>
@@ -6359,7 +6394,7 @@ seg.segmentWithPos('これはテストです。')
 </code></pre>
 <p><code>pos</code> is <code>undefined</code> on tokens from <code>segmentTokens</code>, which does no tagging.</p>
 <h2 id="user-dictionary-3"><a class="header" href="#user-dictionary-3">User dictionary</a></h2>
-<p>Every constructor takes three optional trailing arguments (<a href="https://github.com/mosuka/litsea/issues/263">#263</a>, <a href="https://github.com/mosuka/litsea/issues/264">#264</a>): <code>userWords</code>, an array of words to emit as single tokens wherever they occur; <code>userWordsGate</code>, a flip ratio in <code>0</code>–<code>1</code> that applies a word only where the model’s margin against it is small enough; and <code>userWordTags</code>, an object mapping further words to the UPOS tag that <code>segmentWithPos</code> gives them.</p>
+<p>Every constructor takes three optional trailing arguments (<a href="https://github.com/mosuka/litsea/issues/263">#263</a>, <a href="https://github.com/mosuka/litsea/issues/264">#264</a>): <code>userWords</code>, an array of words to emit as single tokens where they occur; <code>userWordsGate</code>, a flip ratio in <code>0</code>–<code>1</code> that applies a word only where the model’s margin against it is small enough; and <code>userWordTags</code>, an object mapping further words to the UPOS tag that <code>segmentWithPos</code> gives them.</p>
 <pre><code class="language-js">const seg = Segmenter.open('japanese', 'models/japanese.model', ['雪だるま', '新幹線'])
 
 seg.segment('雪だるまを作る')
@@ -6371,7 +6406,7 @@ seg.segment('雪だるまを作る')
 tagged.segmentWithPos('チャットGPTに聞く').map((t) =&gt; `${t.surface}/${t.pos}`)
 // [ 'チャットGPT/PROPN', 'に/ADP', '聞く/VERB' ]   (in userWords instead: 'チャットGPT/NOUN')
 </code></pre>
-<p>A registered word gets a boundary at each edge and none inside, overlapping occurrences are resolved leftmost-longest, and an untagged word of one character is ignored. With a POS model a word in <code>userWords</code> is tagged like any other word (<code>雪だるま/NOUN</code> with <code>japanese_pos.model</code>), while a token that is a word in <code>userWordTags</code> gets its tag, ahead of the model’s lexicon and its tagger; <code>segment</code> ignores the tags. A word of one character in <code>userWordTags</code> changes no boundary and retags only the tokens that are exactly that character (issue #276). Matching is context-free, so a short fragment registered as a word breaks every other word it occurs in; a <code>userWordsGate</code> of <code>0</code> applies a word only where the model already agrees with it. A gate outside <code>0</code>–<code>1</code>, or a tag that is not one of the 17 UPOS tags (upper case), throws with the <code>invalid_argument</code> code — synchronously, also from <code>fromUri</code>. See <a href="#user-dictionary-1">Segmenter</a> for the full semantics.</p>
+<p>A registered word gets a boundary at each edge and none inside, overlapping occurrences are resolved leftmost-longest, and an untagged word of one character is ignored. With a POS model a word in <code>userWords</code> is tagged like any other word (<code>雪だるま/NOUN</code> with <code>japanese_pos.model</code>), while a token that is a word in <code>userWordTags</code> gets its tag, ahead of the model’s lexicon and its tagger; <code>segment</code> ignores the tags. A word of one character in <code>userWordTags</code> changes no boundary and retags only the tokens that are exactly that character (issue #276). In English, Vietnamese and Korean an occurrence must start and end at the edge of a run of letters, digits and combining marks (issue #357); in the other languages matching is context-free, so a short fragment registered as a word breaks every other word it occurs in; a <code>userWordsGate</code> of <code>0</code> applies a word only where the model already agrees with it. A gate outside <code>0</code>–<code>1</code>, or a tag that is not one of the 17 UPOS tags (upper case), throws with the <code>invalid_argument</code> code — synchronously, also from <code>fromUri</code>. See <a href="#user-dictionary-1">Segmenter</a> for the full semantics.</p>
 <h2 id="api-1"><a class="header" href="#api-1">API</a></h2>
 <div class="table-wrapper">
 <table>
@@ -6492,7 +6527,7 @@ foreach ($seg-&gt;segmentWithPos('これはテストです。') as $token) {
 </code></pre>
 <p><code>start</code> and <code>end</code> are byte offsets, and PHP strings are byte strings, so <code>substr($text, $token-&gt;start, $token-&gt;end - $token-&gt;start)</code> returns the surface directly — no encoding-aware slicing needed, unlike JavaScript.</p>
 <h2 id="user-dictionary-4"><a class="header" href="#user-dictionary-4">User dictionary</a></h2>
-<p>Every constructor takes three optional trailing arguments (<a href="https://github.com/mosuka/litsea/issues/263">#263</a>, <a href="https://github.com/mosuka/litsea/issues/264">#264</a>): <code>$user_words</code>, an array of words to emit as single tokens wherever they occur; <code>$user_words_gate</code>, a flip ratio in <code>0.0</code>–<code>1.0</code> that applies a word only where the model’s margin against it is small enough; and <code>$user_word_tags</code>, an array mapping further words to the UPOS tag that <code>segmentWithPos()</code> gives them. All three default to <code>null</code> and work as named arguments too.</p>
+<p>Every constructor takes three optional trailing arguments (<a href="https://github.com/mosuka/litsea/issues/263">#263</a>, <a href="https://github.com/mosuka/litsea/issues/264">#264</a>): <code>$user_words</code>, an array of words to emit as single tokens where they occur; <code>$user_words_gate</code>, a flip ratio in <code>0.0</code>–<code>1.0</code> that applies a word only where the model’s margin against it is small enough; and <code>$user_word_tags</code>, an array mapping further words to the UPOS tag that <code>segmentWithPos()</code> gives them. All three default to <code>null</code> and work as named arguments too.</p>
 <pre><code class="language-php">$seg = Segmenter::open('japanese', 'models/japanese.model', ['雪だるま', '新幹線']);
 
 $seg-&gt;segment('雪だるまを作る');
@@ -6506,7 +6541,7 @@ Segmenter::open('japanese', 'models/japanese.model', user_words: ['雪だるま'
 array_map(fn ($t) =&gt; "{$t-&gt;surface}/{$t-&gt;pos}", $tagged-&gt;segmentWithPos('チャットGPTに聞く'));
 // ['チャットGPT/PROPN', 'に/ADP', '聞く/VERB']   (in $user_words instead: 'チャットGPT/NOUN')
 </code></pre>
-<p>A registered word gets a boundary at each edge and none inside, overlapping occurrences are resolved leftmost-longest, and an untagged word of one character is ignored. With a POS model a word in <code>$user_words</code> is tagged like any other word (<code>雪だるま/NOUN</code> with <code>japanese_pos.model</code>), while a token that is a word in <code>$user_word_tags</code> gets its tag, ahead of the model’s lexicon and its tagger; <code>segment()</code> ignores the tags. A word of one character in <code>$user_word_tags</code> changes no boundary and retags only the tokens that are exactly that character (issue #276). Matching is context-free, so a short fragment registered as a word breaks every other word it occurs in; a gate of <code>0.0</code> applies a word only where the model already agrees with it. A gate outside <code>0.0</code>–<code>1.0</code>, or a tag that is not one of the 17 UPOS tags (upper case), throws <code>Litsea\InvalidArgumentException</code>. See <a href="#user-dictionary-1">Segmenter</a> for the full semantics.</p>
+<p>A registered word gets a boundary at each edge and none inside, overlapping occurrences are resolved leftmost-longest, and an untagged word of one character is ignored. With a POS model a word in <code>$user_words</code> is tagged like any other word (<code>雪だるま/NOUN</code> with <code>japanese_pos.model</code>), while a token that is a word in <code>$user_word_tags</code> gets its tag, ahead of the model’s lexicon and its tagger; <code>segment()</code> ignores the tags. A word of one character in <code>$user_word_tags</code> changes no boundary and retags only the tokens that are exactly that character (issue #276). In English, Vietnamese and Korean an occurrence must start and end at the edge of a run of letters, digits and combining marks (issue #357); in the other languages matching is context-free, so a short fragment registered as a word breaks every other word it occurs in; a gate of <code>0.0</code> applies a word only where the model already agrees with it. A gate outside <code>0.0</code>–<code>1.0</code>, or a tag that is not one of the 17 UPOS tags (upper case), throws <code>Litsea\InvalidArgumentException</code>. See <a href="#user-dictionary-1">Segmenter</a> for the full semantics.</p>
 <h2 id="api-2"><a class="header" href="#api-2">API</a></h2>
 <div class="table-wrapper">
 <table>
@@ -6621,7 +6656,7 @@ end
 <pre><code class="language-ruby">text.byteslice(token.start, token.end - token.start)   # == token.surface
 </code></pre>
 <h2 id="user-dictionary-5"><a class="header" href="#user-dictionary-5">User dictionary</a></h2>
-<p>Every constructor accepts three keyword arguments (<a href="https://github.com/mosuka/litsea/issues/263">#263</a>, <a href="https://github.com/mosuka/litsea/issues/264">#264</a>): <code>user_words:</code>, an array of words to emit as single tokens wherever they occur; <code>user_words_gate:</code>, a flip ratio in <code>0.0</code>–<code>1.0</code> that applies a word only where the model’s margin against it is small enough; and <code>user_word_tags:</code>, a Hash mapping further words to the UPOS tag that <code>segment_with_pos</code> gives them (String keys and values).</p>
+<p>Every constructor accepts three keyword arguments (<a href="https://github.com/mosuka/litsea/issues/263">#263</a>, <a href="https://github.com/mosuka/litsea/issues/264">#264</a>): <code>user_words:</code>, an array of words to emit as single tokens where they occur; <code>user_words_gate:</code>, a flip ratio in <code>0.0</code>–<code>1.0</code> that applies a word only where the model’s margin against it is small enough; and <code>user_word_tags:</code>, a Hash mapping further words to the UPOS tag that <code>segment_with_pos</code> gives them (String keys and values).</p>
 <pre><code class="language-ruby">seg = Litsea::Segmenter.open(:japanese, "models/japanese.model", user_words: ["雪だるま", "新幹線"])
 
 seg.segment("雪だるまを作る")
@@ -6633,7 +6668,7 @@ seg.segment("雪だるまを作る")
 tagged.segment_with_pos("チャットGPTに聞く").map { |t| "#{t.surface}/#{t.pos}" }
 # =&gt; ["チャットGPT/PROPN", "に/ADP", "聞く/VERB"]   (in user_words: instead: "チャットGPT/NOUN")
 </code></pre>
-<p>A registered word gets a boundary at each edge and none inside, overlapping occurrences are resolved leftmost-longest, and an untagged word of one character is ignored. With a POS model a word in <code>user_words:</code> is tagged like any other word (<code>雪だるま/NOUN</code> with <code>japanese_pos.model</code>), while a token that is a word in <code>user_word_tags:</code> gets its tag, ahead of the model’s lexicon and its tagger; <code>segment</code> ignores the tags. A word of one character in <code>user_word_tags:</code> changes no boundary and retags only the tokens that are exactly that character (issue #276). Matching is context-free, so a short fragment registered as a word breaks every other word it occurs in; <code>user_words_gate: 0.0</code> applies a word only where the model already agrees with it. A gate outside <code>0.0</code>–<code>1.0</code>, or a tag that is not one of the 17 UPOS tags (upper case), raises <code>Litsea::InvalidArgumentError</code>, and an unknown keyword raises <code>ArgumentError</code>. See <a href="#user-dictionary-1">Segmenter</a> for the full semantics.</p>
+<p>A registered word gets a boundary at each edge and none inside, overlapping occurrences are resolved leftmost-longest, and an untagged word of one character is ignored. With a POS model a word in <code>user_words:</code> is tagged like any other word (<code>雪だるま/NOUN</code> with <code>japanese_pos.model</code>), while a token that is a word in <code>user_word_tags:</code> gets its tag, ahead of the model’s lexicon and its tagger; <code>segment</code> ignores the tags. A word of one character in <code>user_word_tags:</code> changes no boundary and retags only the tokens that are exactly that character (issue #276). In English, Vietnamese and Korean an occurrence must start and end at the edge of a run of letters, digits and combining marks (issue #357); in the other languages matching is context-free, so a short fragment registered as a word breaks every other word it occurs in; <code>user_words_gate: 0.0</code> applies a word only where the model already agrees with it. A gate outside <code>0.0</code>–<code>1.0</code>, or a tag that is not one of the 17 UPOS tags (upper case), raises <code>Litsea::InvalidArgumentError</code>, and an unknown keyword raises <code>ArgumentError</code>. See <a href="#user-dictionary-1">Segmenter</a> for the full semantics.</p>
 <h2 id="api-3"><a class="header" href="#api-3">API</a></h2>
 <div class="table-wrapper">
 <table>
@@ -6735,7 +6770,7 @@ seg.segmentWithPos('これはテストです。').map(String)
 new TextDecoder().decode(bytes.subarray(token.start, token.end))   // === token.surface
 </code></pre>
 <h2 id="user-dictionary-6"><a class="header" href="#user-dictionary-6">User dictionary</a></h2>
-<p><code>fromBytes</code> takes three optional trailing arguments (<a href="https://github.com/mosuka/litsea/issues/263">#263</a>, <a href="https://github.com/mosuka/litsea/issues/264">#264</a>), named as in the Node.js binding: <code>userWords</code>, an array of words to emit as single tokens wherever they occur; <code>userWordsGate</code>, a flip ratio in <code>0</code>–<code>1</code> that applies a word only where the model’s margin against it is small enough; and <code>userWordTags</code>, an object mapping further words to the UPOS tag that <code>segmentWithPos</code> gives them.</p>
+<p><code>fromBytes</code> takes three optional trailing arguments (<a href="https://github.com/mosuka/litsea/issues/263">#263</a>, <a href="https://github.com/mosuka/litsea/issues/264">#264</a>), named as in the Node.js binding: <code>userWords</code>, an array of words to emit as single tokens where they occur; <code>userWordsGate</code>, a flip ratio in <code>0</code>–<code>1</code> that applies a word only where the model’s margin against it is small enough; and <code>userWordTags</code>, an object mapping further words to the UPOS tag that <code>segmentWithPos</code> gives them.</p>
 <pre><code class="language-js">const seg = Segmenter.fromBytes('japanese', bytes, ['雪だるま', '新幹線'])
 
 seg.segment('雪だるまを作る')
@@ -6748,7 +6783,7 @@ const tagged = Segmenter.fromBytes('japanese', posBytes, undefined, undefined, {
 tagged.segmentWithPos('チャットGPTに聞く').map((t) =&gt; `${t.surface}/${t.pos}`)
 // [ 'チャットGPT/PROPN', 'に/ADP', '聞く/VERB' ]   (in userWords instead: 'チャットGPT/NOUN')
 </code></pre>
-<p>A registered word gets a boundary at each edge and none inside, overlapping occurrences are resolved leftmost-longest, and an untagged word of one character is ignored. With a POS model a word in <code>userWords</code> is tagged like any other word, while a token that is a word in <code>userWordTags</code> gets its tag, ahead of the model’s lexicon and its tagger; <code>segment</code> ignores the tags. A word of one character in <code>userWordTags</code> changes no boundary and retags only the tokens that are exactly that character (issue #276). Matching is context-free, so a short fragment registered as a word breaks every other word it occurs in; a <code>userWordsGate</code> of <code>0</code> applies a word only where the model already agrees with it. A gate outside <code>0</code>–<code>1</code>, or a tag that is not one of the 17 UPOS tags (upper case), throws with the <code>invalid_argument</code> code. See <a href="#user-dictionary-1">Segmenter</a> for the full semantics.</p>
+<p>A registered word gets a boundary at each edge and none inside, overlapping occurrences are resolved leftmost-longest, and an untagged word of one character is ignored. With a POS model a word in <code>userWords</code> is tagged like any other word, while a token that is a word in <code>userWordTags</code> gets its tag, ahead of the model’s lexicon and its tagger; <code>segment</code> ignores the tags. A word of one character in <code>userWordTags</code> changes no boundary and retags only the tokens that are exactly that character (issue #276). In English, Vietnamese and Korean an occurrence must start and end at the edge of a run of letters, digits and combining marks (issue #357); in the other languages matching is context-free, so a short fragment registered as a word breaks every other word it occurs in; a <code>userWordsGate</code> of <code>0</code> applies a word only where the model already agrees with it. A gate outside <code>0</code>–<code>1</code>, or a tag that is not one of the 17 UPOS tags (upper case), throws with the <code>invalid_argument</code> code. See <a href="#user-dictionary-1">Segmenter</a> for the full semantics.</p>
 <h2 id="api-4"><a class="header" href="#api-4">API</a></h2>
 <div class="table-wrapper">
 <table>

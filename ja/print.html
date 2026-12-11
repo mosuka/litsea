@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-84450a70.js";
+            window.path_to_searchindex_js = "searchindex-64780061.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-c23c8022.js"></script>
@@ -1430,8 +1430,9 @@ stage-2 単語タガーは、これとは別の並行する宣言的テーブル
 <code>set_user_dictionary</code>。CLI では <code>--user-words</code> と <code>--user-words-gate</code>）、
 <code>segment()</code> は静的パスと判定の間に 1 つの手順を加えます（issue #263）:</p>
 <ol>
-<li>登録された 2 文字以上の単語の出現を文中から探します。重なる出現は
-leftmost-longest で解決します。</li>
+<li>登録された 2 文字以上の単語の出現を文中から探します。英語・ベトナム語・
+韓国語では、文字・数字・結合文字の連なりの中で始まる出現と終わる出現を
+除きます（issue #357）。重なる出現は leftmost-longest で解決します。</li>
 <li>ゲートがある場合、出現は flip ratio（その出現が判定を覆す位置での
 制約なしスコアの絶対値の和を、その出現が制約する全位置での和で
 割った値）がゲート以下のときだけ適用されます。</li>
@@ -2552,7 +2553,8 @@ VTB の dev で、そのように判定するモデルが出力した 28,398 ト
 まとめて判定するモデルでは、1 つの空白の片方のすき間に対する辞書の判定が
 もう片方のすき間にも写されるため、空白は次の語につながらずにトークンの
 まま残ります。辞書の判定は、文頭・文末と連続する空白での境界より優先
-されます。</p>
+されます。出現は音節の境界で始まり、音節の境界で終わる必要があるため
+（issue #357）、<code>an ninh</code> は <code>ban ninh</code> を分けません。</p>
 <h2 id="音節の特徴量"><a class="header" href="#音節の特徴量">音節の特徴量</a></h2>
 <p>文字のテンプレートは、すき間の両側それぞれ最大 3 文字しか見ないため、音節の
 一部しか覆えないことがあります（<code>Nguyễn</code> は 6 文字です）。ベトナム語では、
@@ -3310,7 +3312,7 @@ where
 <span class="boring">}</span></code></pre>
 <p><code>add_corpus_with_pos_writer</code> のタブ区切りバリアントです（<code>word/POS\tword/POS\t...</code>、issue #198）。トークンとして空白文字そのもの（<code>" "</code>）を含められるため、学習テキストに元の空白が残ります。空白のトークンには <code>/POS</code> が付かないので <code>B(Upos::X)</code> のラベルになります。二段構成の extractor は stage-1 のラベルをすべて <code>B</code>/<code>O</code> にまとめるので、空白に付いたタグはそこでは効きません。スペース区切り版と同じく、最初の位置を含み、Segmenter を変更しません。<code>Extractor::extract_two_stage</code> は、タブ区切りのコーパスにこのメソッドを使います。</p>
 <h2 id="ユーザー辞書-1"><a class="header" href="#ユーザー辞書-1">ユーザー辞書</a></h2>
-<p><code>UserDictionary</code>（issue #263）は、入力に現れたら必ず 1 トークンとして出力する語の集合で、任意に設定できます。モデルを変えるものではなく、境界判定への制約です。モデルは引き続きすべての位置を採点し、辞書は出現箇所の両端（境界を強制）と内側（非境界を強制）の判定を上書きします。語には、<code>segment_with_pos</code> がそのトークンに付ける UPOS タグを持たせることもできます（issue #264、<a href="#タグ">タグ</a>を参照）。本節の出力例は <code>japanese.model</code> によるもので、タグの例は <code>japanese_pos.model</code> によるものです。</p>
+<p><code>UserDictionary</code>（issue #263）は、入力に現れた場所で 1 トークンとして出力する語の集合で、任意に設定できます。モデルを変えるものではなく、境界判定への制約です。モデルは引き続きすべての位置を採点し、辞書は出現箇所の両端（境界を強制）と内側（非境界を強制）の判定を上書きします。語には、<code>segment_with_pos</code> がそのトークンに付ける UPOS タグを持たせることもできます（issue #264、<a href="#タグ">タグ</a>を参照）。本節の出力例は <code>japanese.model</code> によるもので、タグの例は <code>japanese_pos.model</code> によるものです。</p>
 <h3 id="userdictionary"><a class="header" href="#userdictionary"><code>UserDictionary</code></a></h3>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
@@ -3338,9 +3340,10 @@ impl UserDictionary {
 <li>登録語の出現箇所は厳密に 1 トークンとして出力されます。先頭文字の前と末尾文字の後に境界を強制し、内側には境界を置きません。</li>
 <li>強制した判定は、モデルの判定と全く同じようにモデルの境界タグ履歴（<code>UP*</code>/<code>BP*</code>/<code>UQ*</code>/<code>BQ*</code>/<code>TQ*</code> 特徴量）に入るため、語の後ろの位置は一貫した特徴量で採点されます。<code>korean.model</code> や <code>english.model</code> のようなタグ非依存（pointwise）モデルでは、辞書の影響は出現箇所そのものに限られます。ただしベトナム語は例外で、1 つだけの空白の一方のすき間に強制した判定をもう一方のすき間にも写すので、2 つのすき間は 1 つの判定のままです（<a href="#空白を-1-回で判定する">ベトナム語: 空白を 1 回で判定する</a>を参照）。また、ベトナム語のモデルが文の端にある空白や連続する空白に置く境界よりも、辞書の判定が優先します。</li>
 <li>重なった出現箇所は leftmost-longest で解決します。左から走査し、現在位置から始まる最長の登録語が勝ち、その後ろから照合を再開します。</li>
-<li>照合は文脈を見ません。登録語はその文字列が現れる場所すべてに適用されるため、<code>って</code> や <code>いま</code> のような 2 文字の断片を語として登録すると、それを含む他の語をすべて壊します。語全体を登録し、短い語を含む辞書では後述の gate を検討してください。</li>
+<li>英語・ベトナム語・韓国語では、出現箇所は単位の境界で始まり、単位の境界で終わる必要があります（issue #357）。単位は文字・数字・結合文字（U+0300〜U+036F）の最長の連なりで、単位の境界は文の先頭と末尾、および空白・句読点などの他の文字に接する位置です。これらの言語の語は単位を丸ごと組み合わせたもの（ベトナム語では音節、韓国語では語節）なので、単位の中の出現はそもそも候補になりません。gate の比較にも leftmost-longest にも加わりません。<code>New York</code> を登録すると、<code>english.model</code> は <code>I visited New York, then left.</code> では <code>New York</code> を 1 トークンにしますが、<code>New Yorkshire</code> には手を付けません。<code>an ninh</code> は <code>ban ninh</code> を分けず、<code>현대</code> は語節 <code>현대증권</code> を分けません。そのため、韓国語の名詞を助詞から切り離すための登録（<code>현대에서</code> の中の <code>현대</code>）も適用されません。</li>
+<li>日本語・中国語・漢文・タイ語では、語が文字の連なりの中で分かれるため、照合は文脈を見ません。登録語はその文字列が現れる場所すべてに適用されるため、<code>って</code> や <code>いま</code> のような 2 文字の断片を語として登録すると、それを含む他の語をすべて壊します。語全体を登録し、短い語を含む辞書では後述の gate を検討してください。</li>
 <li>タグなしで登録した語は、<code>segment_with_pos</code> で他の語と同じようにタグ付けされます。語彙表がその表層を知っていれば語彙表で、知らなければ stage-2 タガーの全候補 argmax で決まります。<code>add_with_pos</code> で登録したタグは、そのどちらよりも優先します（<a href="#タグ">タグ</a>を参照）。</li>
-<li>空の辞書、登録語が一度も現れない辞書、1 文字のエントリだけの辞書では、<code>segment</code> の出力は辞書なしの分割とバイト単位で同一です。</li>
+<li>空の辞書、登録語が一度も現れない（英語・ベトナム語・韓国語では、単位の中にしか現れない）辞書、1 文字のエントリだけの辞書では、<code>segment</code> の出力は辞書なしの分割とバイト単位で同一です。</li>
 </ul>
 <h3 id="gate"><a class="header" href="#gate">Gate</a></h3>
 <p><code>set_gate(Some(ratio))</code> を設定すると、出現箇所は <strong>flip ratio</strong> が <code>ratio</code> 以下のときだけ適用されます。flip ratio は、語が制約する位置のうち制約なしの判定を覆す位置のモデルスコアの絶対値の和を、語が制約するすべての位置の絶対値の和で割ったものです。<code>0.0..=1.0</code> に収まり、モデルごとの調整は不要です。<code>0.0</code> はモデルがすでに同意している場所だけに語を適用し、<code>1.0</code> はすべてに適用し、<code>None</code>（既定）は判定を省きます。<code>0.0..=1.0</code> の外の値（または NaN）は <code>LitseaError::InvalidInput</code> で拒否されます。</p>
@@ -3350,8 +3353,8 @@ impl UserDictionary {
 <p><code>add_with_pos(word, pos)</code> は、2 文字以上の語を <code>add</code> と全く同じように登録し（分割への制約も同じです）、その語に UPOS タグを付けます（issue #264）。1 文字の語はタグだけのエントリになります（<a href="#1-文字のエントリ">1 文字のエントリ</a>を参照）。登録済みの語に対して呼ぶとタグを設定し、前のタグがあれば置き換えます。<code>add</code> がタグを消すことはありません。<code>pos(word)</code> は登録されたタグを返し、未登録の語やタグなしの語には <code>None</code> を返します。</p>
 <p><code>segment_with_pos</code> では、表層がタグ付きの語と一致するトークンすべてに、登録されたタグを付けます。語彙表の固定タグと stage-2 タガーのどちらよりも優先し、それ以外のトークンはタガーのタグのままです。stage-2 タガーは各語を、その語自身の表層と前後の文字から採点し、他の語のタグは使わないため、登録したタグが他のトークンのタグを変えることはありません。</p>
 <ul>
-<li>gate なしでは、タグが付くトークンは、辞書が強制した出現箇所とちょうど一致します。</li>
-<li>gate ありでは、gate が却下した出現箇所でも、モデルが結局登録どおりに切り出せばタグが付きます。たとえば、受理された隣の語の強制した境界で、その語が切り出される場合です。トークンとして出てこない出現箇所にはタグは付きません。</li>
+<li>日本語・中国語・漢文・タイ語では、gate なしなら、タグが付くトークンは、辞書が強制した出現箇所とちょうど一致します。</li>
+<li>gate が却下した出現箇所や、英語・ベトナム語・韓国語で単位の中にあるため候補にならない出現箇所でも、モデルが結局登録どおりに切り出せばタグが付きます。たとえば、受理された隣の語の強制した境界で、その語が切り出される場合や、<code>english_pos.model</code> が <code>don't</code> を自分で <code>do n't</code> に分けるので、<code>VERB</code> として登録した <code>do</code> にそこでタグが付く場合です。トークンとして出てこない出現箇所にはタグは付きません。</li>
 <li><code>segment</code> と <code>segment_into</code> はタグを無視します。タグを持たない辞書では、<code>segment_with_pos</code> の処理は増えません。</li>
 </ul>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
@@ -5227,13 +5230,26 @@ printf '雪だるまを作る\n新幹線で帰る\n' \
 出力します。辞書は <code>--pos</code> でも使え（タグなしの語は他の語と同じようにタグ付け
 されます。この例では <code>雪だるま/NOUN を/ADP 作る/VERB</code>）、<code>--threads</code> でも
 出力は逐次実行とバイト単位で同一です。</p>
-<p>照合は文脈を見ません。登録語はその文字列が現れる場所すべてに適用されるため、
-<code>って</code> のような 2 文字の断片を語として登録すると、それを含む他の語をすべて
-壊します。短い語や曖昧な語を含む辞書には <code>--user-words-gate RATIO</code> を使うと、
-語が覆すモデルの margin の割合が <code>RATIO</code> 以下のときだけ出現箇所を適用します。
-<code>--user-words-gate 0</code> では上の例はモデル自身の <code>雪 だる ま を 作る</code> になります。
-そこではモデルがこの語に同意していないためです。意味論の全体は
-<a href="#segmenter">Segmenter</a>（「ユーザー辞書」）を参照してください。</p>
+<p>日本語・中国語・漢文・タイ語では、照合は文脈を見ません。登録語はその文字列が
+現れる場所すべてに適用されるため、<code>って</code> のような 2 文字の断片を語として登録
+すると、それを含む他の語をすべて壊します。短い語や曖昧な語を含む辞書には
+<code>--user-words-gate RATIO</code> を使うと、語が覆すモデルの margin の割合が <code>RATIO</code>
+以下のときだけ出現箇所を適用します。<code>--user-words-gate 0</code> では上の例はモデル
+自身の <code>雪 だる ま を 作る</code> になります。そこではモデルがこの語に同意していない
+ためです。</p>
+<p>英語・ベトナム語・韓国語では、語が文字・数字・結合文字の連なりを丸ごと組み
+合わせたものなので、出現はそうした連なりの端で始まり、端で終わる必要があります
+（issue #357）。<code>New York</code> は読点の前では適用されますが、<code>New Yorkshire</code> の
+中では適用されません。</p>
+<pre><code class="language-sh">printf 'New York\n' &gt; words.txt
+printf 'I visited New York, then left.\nI visited New Yorkshire.\n' \
+  | litsea segment --user-words words.txt -l english ./models/english.model
+</code></pre>
+<pre><code class="language-text">I   visited   New York ,   then   left .
+I   visited   New   Yorkshire .
+</code></pre>
+<p>意味論の全体は <a href="#segmenter">Segmenter</a>（「ユーザー辞書」）を参照
+してください。</p>
 <h3 id="タグ付きの語"><a class="header" href="#タグ付きの語">タグ付きの語</a></h3>
 <p>行には、TAB の後ろに UPOS タグを書けます（<code>語&lt;TAB&gt;UPOS</code>、issue #264）。
 <code>--pos</code> では、タグ付きの語のトークンすべてに、タガーのタグの代わりに登録された
@@ -5249,8 +5265,9 @@ printf 'チャットGPTに聞く\nポケモンを集める\n雪だるまを作�
 雪だるま/NOUN を/ADP 作る/VERB
 </code></pre>
 <p>タグなしで登録すると、<code>チャットGPT</code> と <code>ポケモン</code> は <code>NOUN</code> になります。
-<code>--user-words-gate</code> を使う場合、gate が却下した出現箇所でも、モデルが結局登録
-どおりに切り出せばタグが付きます。</p>
+<code>--user-words-gate</code> が却下した出現箇所や、英語・ベトナム語・韓国語で単位の
+中にあるため候補にならない出現箇所でも、モデルが結局登録どおりに切り出せば
+タグが付きます。</p>
 <p>タグ付きの 1 文字の語（issue #276）は境界を変えません。その 1 文字ちょうどの
 トークンだけにタグが付き、長いトークンの中にある同じ文字はタガーのタグのままです。
 1 文字の名前や、学習データにない記号に向いています:</p>
@@ -5674,7 +5691,7 @@ for token in seg.segment_with_pos("これはテストです。"):
 </code></pre>
 <p><code>start</code> と <code>end</code> は入力に対するバイトオフセットです。<code>text.encode()[token.start:token.end].decode()</code> で表層形が得られます。分割専用モデルに対して <code>segment_with_pos</code> を呼ぶと <code>PosUnavailableError</code> が送出されます。</p>
 <h2 id="ユーザー辞書-2"><a class="header" href="#ユーザー辞書-2">ユーザー辞書</a></h2>
-<p>すべてのコンストラクタは、キーワード専用の引数を 3 つ受け取ります（<a href="https://github.com/mosuka/litsea/issues/263">#263</a>、<a href="https://github.com/mosuka/litsea/issues/264">#264</a>）。<code>user_words</code> は、現れた場所で必ず 1 トークンとして出力する語のシーケンス、<code>user_words_gate</code> は、モデルの margin が十分小さい場所にだけ語を適用する flip ratio（<code>0.0</code>〜<code>1.0</code>）、<code>user_word_tags</code> は、さらに登録する語と、<code>segment_with_pos</code> がその語に付ける UPOS タグの dict です。</p>
+<p>すべてのコンストラクタは、キーワード専用の引数を 3 つ受け取ります（<a href="https://github.com/mosuka/litsea/issues/263">#263</a>、<a href="https://github.com/mosuka/litsea/issues/264">#264</a>）。<code>user_words</code> は、現れた場所で 1 トークンとして出力する語のシーケンス、<code>user_words_gate</code> は、モデルの margin が十分小さい場所にだけ語を適用する flip ratio（<code>0.0</code>〜<code>1.0</code>）、<code>user_word_tags</code> は、さらに登録する語と、<code>segment_with_pos</code> がその語に付ける UPOS タグの dict です。</p>
 <pre><code class="language-python">seg = Segmenter.open("ja", "models/japanese.model", user_words=["雪だるま", "新幹線"])
 
 seg.segment("雪だるまを作る")
@@ -5686,7 +5703,7 @@ seg.segment("雪だるまを作る")
 [f"{t.surface}/{t.pos.name}" for t in seg.segment_with_pos("チャットGPTに聞く")]
 # ['チャットGPT/PROPN', 'に/ADP', '聞く/VERB']   （user_words に入れた場合は 'チャットGPT/NOUN'）
 </code></pre>
-<p>登録語には両端に境界が置かれ、内側には置かれません。重なった出現箇所は leftmost-longest で解決し、タグのない 1 文字の語は無視します。POS モデルでは、<code>user_words</code> の語は他の語と同じようにタグ付けされます（<code>japanese_pos.model</code> では <code>雪だるま/NOUN</code>）。<code>user_word_tags</code> の語と一致するトークンには、モデルの語彙表とタガーより優先して、そのタグが付きます。<code>segment</code> はタグを無視します。<code>user_word_tags</code> の 1 文字の語は境界を変えず、その 1 文字ちょうどのトークンのタグだけを置き換えます（issue #276）。照合は文脈を見ないため、短い断片を語として登録すると、それを含む他の語をすべて壊します。<code>user_words_gate=0.0</code> は、モデルがすでに同意している場所だけに語を適用します。<code>0.0</code>〜<code>1.0</code> の外の gate と、17 個の UPOS タグ（大文字）以外のタグは、<code>InvalidArgumentError</code> を送出します。意味論の全体は <a href="#ユーザー辞書-1">Segmenter</a> を参照してください。</p>
+<p>登録語には両端に境界が置かれ、内側には置かれません。重なった出現箇所は leftmost-longest で解決し、タグのない 1 文字の語は無視します。POS モデルでは、<code>user_words</code> の語は他の語と同じようにタグ付けされます（<code>japanese_pos.model</code> では <code>雪だるま/NOUN</code>）。<code>user_word_tags</code> の語と一致するトークンには、モデルの語彙表とタガーより優先して、そのタグが付きます。<code>segment</code> はタグを無視します。<code>user_word_tags</code> の 1 文字の語は境界を変えず、その 1 文字ちょうどのトークンのタグだけを置き換えます（issue #276）。英語・ベトナム語・韓国語では、出現は文字・数字・結合文字の連なりの端で始まり、端で終わる必要があります（issue #357）。ほかの言語では照合は文脈を見ないため、短い断片を語として登録すると、それを含む他の語をすべて壊します。<code>user_words_gate=0.0</code> は、モデルがすでに同意している場所だけに語を適用します。<code>0.0</code>〜<code>1.0</code> の外の gate と、17 個の UPOS タグ（大文字）以外のタグは、<code>InvalidArgumentError</code> を送出します。意味論の全体は <a href="#ユーザー辞書-1">Segmenter</a> を参照してください。</p>
 <h2 id="api"><a class="header" href="#api">API</a></h2>
 <div class="table-wrapper">
 <table>
@@ -5800,7 +5817,7 @@ seg.segmentWithPos('これはテストです。')
 </code></pre>
 <p>タグ付けを行わない <code>segmentTokens</code> のトークンでは <code>pos</code> は <code>undefined</code> になります。</p>
 <h2 id="ユーザー辞書-3"><a class="header" href="#ユーザー辞書-3">ユーザー辞書</a></h2>
-<p>すべてのコンストラクタは、省略可能な末尾の引数を 3 つ受け取ります（<a href="https://github.com/mosuka/litsea/issues/263">#263</a>、<a href="https://github.com/mosuka/litsea/issues/264">#264</a>）。<code>userWords</code> は、現れた場所で必ず 1 トークンとして出力する語の配列、<code>userWordsGate</code> は、モデルの margin が十分小さい場所にだけ語を適用する flip ratio（<code>0</code>〜<code>1</code>）、<code>userWordTags</code> は、さらに登録する語と、<code>segmentWithPos</code> がその語に付ける UPOS タグのオブジェクトです。</p>
+<p>すべてのコンストラクタは、省略可能な末尾の引数を 3 つ受け取ります（<a href="https://github.com/mosuka/litsea/issues/263">#263</a>、<a href="https://github.com/mosuka/litsea/issues/264">#264</a>）。<code>userWords</code> は、現れた場所で 1 トークンとして出力する語の配列、<code>userWordsGate</code> は、モデルの margin が十分小さい場所にだけ語を適用する flip ratio（<code>0</code>〜<code>1</code>）、<code>userWordTags</code> は、さらに登録する語と、<code>segmentWithPos</code> がその語に付ける UPOS タグのオブジェクトです。</p>
 <pre><code class="language-js">const seg = Segmenter.open('japanese', 'models/japanese.model', ['雪だるま', '新幹線'])
 
 seg.segment('雪だるまを作る')
@@ -5812,7 +5829,7 @@ seg.segment('雪だるまを作る')
 tagged.segmentWithPos('チャットGPTに聞く').map((t) =&gt; `${t.surface}/${t.pos}`)
 // [ 'チャットGPT/PROPN', 'に/ADP', '聞く/VERB' ]   （userWords に入れた場合は 'チャットGPT/NOUN'）
 </code></pre>
-<p>登録語には両端に境界が置かれ、内側には置かれません。重なった出現箇所は leftmost-longest で解決し、タグのない 1 文字の語は無視します。POS モデルでは、<code>userWords</code> の語は他の語と同じようにタグ付けされます（<code>japanese_pos.model</code> では <code>雪だるま/NOUN</code>）。<code>userWordTags</code> の語と一致するトークンには、モデルの語彙表とタガーより優先して、そのタグが付きます。<code>segment</code> はタグを無視します。<code>userWordTags</code> の 1 文字の語は境界を変えず、その 1 文字ちょうどのトークンのタグだけを置き換えます（issue #276）。照合は文脈を見ないため、短い断片を語として登録すると、それを含む他の語をすべて壊します。<code>userWordsGate</code> を <code>0</code> にすると、モデルがすでに同意している場所だけに語を適用します。<code>0</code>〜<code>1</code> の外の gate と、17 個の UPOS タグ（大文字）以外のタグは、<code>invalid_argument</code> コードのエラーを同期的に投げます（<code>fromUri</code> でも同様です）。意味論の全体は <a href="#ユーザー辞書-1">Segmenter</a> を参照してください。</p>
+<p>登録語には両端に境界が置かれ、内側には置かれません。重なった出現箇所は leftmost-longest で解決し、タグのない 1 文字の語は無視します。POS モデルでは、<code>userWords</code> の語は他の語と同じようにタグ付けされます（<code>japanese_pos.model</code> では <code>雪だるま/NOUN</code>）。<code>userWordTags</code> の語と一致するトークンには、モデルの語彙表とタガーより優先して、そのタグが付きます。<code>segment</code> はタグを無視します。<code>userWordTags</code> の 1 文字の語は境界を変えず、その 1 文字ちょうどのトークンのタグだけを置き換えます（issue #276）。英語・ベトナム語・韓国語では、出現は文字・数字・結合文字の連なりの端で始まり、端で終わる必要があります（issue #357）。ほかの言語では照合は文脈を見ないため、短い断片を語として登録すると、それを含む他の語をすべて壊します。<code>userWordsGate</code> を <code>0</code> にすると、モデルがすでに同意している場所だけに語を適用します。<code>0</code>〜<code>1</code> の外の gate と、17 個の UPOS タグ（大文字）以外のタグは、<code>invalid_argument</code> コードのエラーを同期的に投げます（<code>fromUri</code> でも同様です）。意味論の全体は <a href="#ユーザー辞書-1">Segmenter</a> を参照してください。</p>
 <h2 id="api-1"><a class="header" href="#api-1">API</a></h2>
 <div class="table-wrapper">
 <table>
@@ -5933,7 +5950,7 @@ foreach ($seg-&gt;segmentWithPos('これはテストです。') as $token) {
 </code></pre>
 <p><code>start</code> と <code>end</code> はバイトオフセットで、PHP の文字列はバイト列です。そのため <code>substr($text, $token-&gt;start, $token-&gt;end - $token-&gt;start)</code> がそのまま表層形を返します（JavaScript のようなエンコーディングを意識した切り出しは不要です）。</p>
 <h2 id="ユーザー辞書-4"><a class="header" href="#ユーザー辞書-4">ユーザー辞書</a></h2>
-<p>すべてのコンストラクタは、省略可能な末尾の引数を 3 つ受け取ります（<a href="https://github.com/mosuka/litsea/issues/263">#263</a>、<a href="https://github.com/mosuka/litsea/issues/264">#264</a>）。<code>$user_words</code> は、現れた場所で必ず 1 トークンとして出力する語の配列、<code>$user_words_gate</code> は、モデルの margin が十分小さい場所にだけ語を適用する flip ratio（<code>0.0</code>〜<code>1.0</code>）、<code>$user_word_tags</code> は、さらに登録する語と、<code>segmentWithPos()</code> がその語に付ける UPOS タグの配列です。3 つとも既定値は <code>null</code> で、名前付き引数でも渡せます。</p>
+<p>すべてのコンストラクタは、省略可能な末尾の引数を 3 つ受け取ります（<a href="https://github.com/mosuka/litsea/issues/263">#263</a>、<a href="https://github.com/mosuka/litsea/issues/264">#264</a>）。<code>$user_words</code> は、現れた場所で 1 トークンとして出力する語の配列、<code>$user_words_gate</code> は、モデルの margin が十分小さい場所にだけ語を適用する flip ratio（<code>0.0</code>〜<code>1.0</code>）、<code>$user_word_tags</code> は、さらに登録する語と、<code>segmentWithPos()</code> がその語に付ける UPOS タグの配列です。3 つとも既定値は <code>null</code> で、名前付き引数でも渡せます。</p>
 <pre><code class="language-php">$seg = Segmenter::open('japanese', 'models/japanese.model', ['雪だるま', '新幹線']);
 
 $seg-&gt;segment('雪だるまを作る');
@@ -5947,7 +5964,7 @@ Segmenter::open('japanese', 'models/japanese.model', user_words: ['雪だるま'
 array_map(fn ($t) =&gt; "{$t-&gt;surface}/{$t-&gt;pos}", $tagged-&gt;segmentWithPos('チャットGPTに聞く'));
 // ['チャットGPT/PROPN', 'に/ADP', '聞く/VERB']   （$user_words に入れた場合は 'チャットGPT/NOUN'）
 </code></pre>
-<p>登録語には両端に境界が置かれ、内側には置かれません。重なった出現箇所は leftmost-longest で解決し、タグのない 1 文字の語は無視します。POS モデルでは、<code>$user_words</code> の語は他の語と同じようにタグ付けされます（<code>japanese_pos.model</code> では <code>雪だるま/NOUN</code>）。<code>$user_word_tags</code> の語と一致するトークンには、モデルの語彙表とタガーより優先して、そのタグが付きます。<code>segment()</code> はタグを無視します。<code>$user_word_tags</code> の 1 文字の語は境界を変えず、その 1 文字ちょうどのトークンのタグだけを置き換えます（issue #276）。照合は文脈を見ないため、短い断片を語として登録すると、それを含む他の語をすべて壊します。gate を <code>0.0</code> にすると、モデルがすでに同意している場所だけに語を適用します。<code>0.0</code>〜<code>1.0</code> の外の gate と、17 個の UPOS タグ（大文字）以外のタグは、<code>Litsea\InvalidArgumentException</code> を投げます。意味論の全体は <a href="#ユーザー辞書-1">Segmenter</a> を参照してください。</p>
+<p>登録語には両端に境界が置かれ、内側には置かれません。重なった出現箇所は leftmost-longest で解決し、タグのない 1 文字の語は無視します。POS モデルでは、<code>$user_words</code> の語は他の語と同じようにタグ付けされます（<code>japanese_pos.model</code> では <code>雪だるま/NOUN</code>）。<code>$user_word_tags</code> の語と一致するトークンには、モデルの語彙表とタガーより優先して、そのタグが付きます。<code>segment()</code> はタグを無視します。<code>$user_word_tags</code> の 1 文字の語は境界を変えず、その 1 文字ちょうどのトークンのタグだけを置き換えます（issue #276）。英語・ベトナム語・韓国語では、出現は文字・数字・結合文字の連なりの端で始まり、端で終わる必要があります（issue #357）。ほかの言語では照合は文脈を見ないため、短い断片を語として登録すると、それを含む他の語をすべて壊します。gate を <code>0.0</code> にすると、モデルがすでに同意している場所だけに語を適用します。<code>0.0</code>〜<code>1.0</code> の外の gate と、17 個の UPOS タグ（大文字）以外のタグは、<code>Litsea\InvalidArgumentException</code> を投げます。意味論の全体は <a href="#ユーザー辞書-1">Segmenter</a> を参照してください。</p>
 <h2 id="api-2"><a class="header" href="#api-2">API</a></h2>
 <div class="table-wrapper">
 <table>
@@ -6062,7 +6079,7 @@ end
 <pre><code class="language-ruby">text.byteslice(token.start, token.end - token.start)   # == token.surface
 </code></pre>
 <h2 id="ユーザー辞書-5"><a class="header" href="#ユーザー辞書-5">ユーザー辞書</a></h2>
-<p>すべてのコンストラクタは、キーワード引数を 3 つ受け取ります（<a href="https://github.com/mosuka/litsea/issues/263">#263</a>、<a href="https://github.com/mosuka/litsea/issues/264">#264</a>）。<code>user_words:</code> は、現れた場所で必ず 1 トークンとして出力する語の配列、<code>user_words_gate:</code> は、モデルの margin が十分小さい場所にだけ語を適用する flip ratio（<code>0.0</code>〜<code>1.0</code>）、<code>user_word_tags:</code> は、さらに登録する語と、<code>segment_with_pos</code> がその語に付ける UPOS タグの Hash（キーと値は String）です。</p>
+<p>すべてのコンストラクタは、キーワード引数を 3 つ受け取ります（<a href="https://github.com/mosuka/litsea/issues/263">#263</a>、<a href="https://github.com/mosuka/litsea/issues/264">#264</a>）。<code>user_words:</code> は、現れた場所で 1 トークンとして出力する語の配列、<code>user_words_gate:</code> は、モデルの margin が十分小さい場所にだけ語を適用する flip ratio（<code>0.0</code>〜<code>1.0</code>）、<code>user_word_tags:</code> は、さらに登録する語と、<code>segment_with_pos</code> がその語に付ける UPOS タグの Hash（キーと値は String）です。</p>
 <pre><code class="language-ruby">seg = Litsea::Segmenter.open(:japanese, "models/japanese.model", user_words: ["雪だるま", "新幹線"])
 
 seg.segment("雪だるまを作る")
@@ -6074,7 +6091,7 @@ seg.segment("雪だるまを作る")
 tagged.segment_with_pos("チャットGPTに聞く").map { |t| "#{t.surface}/#{t.pos}" }
 # =&gt; ["チャットGPT/PROPN", "に/ADP", "聞く/VERB"]   （user_words: に入れた場合は "チャットGPT/NOUN"）
 </code></pre>
-<p>登録語には両端に境界が置かれ、内側には置かれません。重なった出現箇所は leftmost-longest で解決し、タグのない 1 文字の語は無視します。POS モデルでは、<code>user_words:</code> の語は他の語と同じようにタグ付けされます（<code>japanese_pos.model</code> では <code>雪だるま/NOUN</code>）。<code>user_word_tags:</code> の語と一致するトークンには、モデルの語彙表とタガーより優先して、そのタグが付きます。<code>segment</code> はタグを無視します。<code>user_word_tags:</code> の 1 文字の語は境界を変えず、その 1 文字ちょうどのトークンのタグだけを置き換えます（issue #276）。照合は文脈を見ないため、短い断片を語として登録すると、それを含む他の語をすべて壊します。<code>user_words_gate: 0.0</code> は、モデルがすでに同意している場所だけに語を適用します。<code>0.0</code>〜<code>1.0</code> の外の gate と、17 個の UPOS タグ（大文字）以外のタグは <code>Litsea::InvalidArgumentError</code> を、未知のキーワードは <code>ArgumentError</code> を送出します。意味論の全体は <a href="#ユーザー辞書-1">Segmenter</a> を参照してください。</p>
+<p>登録語には両端に境界が置かれ、内側には置かれません。重なった出現箇所は leftmost-longest で解決し、タグのない 1 文字の語は無視します。POS モデルでは、<code>user_words:</code> の語は他の語と同じようにタグ付けされます（<code>japanese_pos.model</code> では <code>雪だるま/NOUN</code>）。<code>user_word_tags:</code> の語と一致するトークンには、モデルの語彙表とタガーより優先して、そのタグが付きます。<code>segment</code> はタグを無視します。<code>user_word_tags:</code> の 1 文字の語は境界を変えず、その 1 文字ちょうどのトークンのタグだけを置き換えます（issue #276）。英語・ベトナム語・韓国語では、出現は文字・数字・結合文字の連なりの端で始まり、端で終わる必要があります（issue #357）。ほかの言語では照合は文脈を見ないため、短い断片を語として登録すると、それを含む他の語をすべて壊します。<code>user_words_gate: 0.0</code> は、モデルがすでに同意している場所だけに語を適用します。<code>0.0</code>〜<code>1.0</code> の外の gate と、17 個の UPOS タグ（大文字）以外のタグは <code>Litsea::InvalidArgumentError</code> を、未知のキーワードは <code>ArgumentError</code> を送出します。意味論の全体は <a href="#ユーザー辞書-1">Segmenter</a> を参照してください。</p>
 <h2 id="api-3"><a class="header" href="#api-3">API</a></h2>
 <div class="table-wrapper">
 <table>
@@ -6176,7 +6193,7 @@ seg.segmentWithPos('これはテストです。').map(String)
 new TextDecoder().decode(bytes.subarray(token.start, token.end))   // === token.surface
 </code></pre>
 <h2 id="ユーザー辞書-6"><a class="header" href="#ユーザー辞書-6">ユーザー辞書</a></h2>
-<p><code>fromBytes</code> は、Node.js バインディングと同じ名前の、省略可能な末尾の引数を 3 つ受け取ります（<a href="https://github.com/mosuka/litsea/issues/263">#263</a>、<a href="https://github.com/mosuka/litsea/issues/264">#264</a>）。<code>userWords</code> は、現れた場所で必ず 1 トークンとして出力する語の配列、<code>userWordsGate</code> は、モデルの margin が十分小さい場所にだけ語を適用する flip ratio（<code>0</code>〜<code>1</code>）、<code>userWordTags</code> は、さらに登録する語と、<code>segmentWithPos</code> がその語に付ける UPOS タグのオブジェクトです。</p>
+<p><code>fromBytes</code> は、Node.js バインディングと同じ名前の、省略可能な末尾の引数を 3 つ受け取ります（<a href="https://github.com/mosuka/litsea/issues/263">#263</a>、<a href="https://github.com/mosuka/litsea/issues/264">#264</a>）。<code>userWords</code> は、現れた場所で 1 トークンとして出力する語の配列、<code>userWordsGate</code> は、モデルの margin が十分小さい場所にだけ語を適用する flip ratio（<code>0</code>〜<code>1</code>）、<code>userWordTags</code> は、さらに登録する語と、<code>segmentWithPos</code> がその語に付ける UPOS タグのオブジェクトです。</p>
 <pre><code class="language-js">const seg = Segmenter.fromBytes('japanese', bytes, ['雪だるま', '新幹線'])
 
 seg.segment('雪だるまを作る')
@@ -6189,7 +6206,7 @@ const tagged = Segmenter.fromBytes('japanese', posBytes, undefined, undefined, {
 tagged.segmentWithPos('チャットGPTに聞く').map((t) =&gt; `${t.surface}/${t.pos}`)
 // [ 'チャットGPT/PROPN', 'に/ADP', '聞く/VERB' ]   （userWords に入れた場合は 'チャットGPT/NOUN'）
 </code></pre>
-<p>登録語には両端に境界が置かれ、内側には置かれません。重なった出現箇所は leftmost-longest で解決し、タグのない 1 文字の語は無視します。POS モデルでは、<code>userWords</code> の語は他の語と同じようにタグ付けされ、<code>userWordTags</code> の語と一致するトークンには、モデルの語彙表とタガーより優先して、そのタグが付きます。<code>segment</code> はタグを無視します。<code>userWordTags</code> の 1 文字の語は境界を変えず、その 1 文字ちょうどのトークンのタグだけを置き換えます（issue #276）。照合は文脈を見ないため、短い断片を語として登録すると、それを含む他の語をすべて壊します。<code>userWordsGate</code> を <code>0</code> にすると、モデルがすでに同意している場所だけに語を適用します。<code>0</code>〜<code>1</code> の外の gate と、17 個の UPOS タグ（大文字）以外のタグは、<code>invalid_argument</code> コードのエラーを投げます。意味論の全体は <a href="#ユーザー辞書-1">Segmenter</a> を参照してください。</p>
+<p>登録語には両端に境界が置かれ、内側には置かれません。重なった出現箇所は leftmost-longest で解決し、タグのない 1 文字の語は無視します。POS モデルでは、<code>userWords</code> の語は他の語と同じようにタグ付けされ、<code>userWordTags</code> の語と一致するトークンには、モデルの語彙表とタガーより優先して、そのタグが付きます。<code>segment</code> はタグを無視します。<code>userWordTags</code> の 1 文字の語は境界を変えず、その 1 文字ちょうどのトークンのタグだけを置き換えます（issue #276）。英語・ベトナム語・韓国語では、出現は文字・数字・結合文字の連なりの端で始まり、端で終わる必要があります（issue #357）。ほかの言語では照合は文脈を見ないため、短い断片を語として登録すると、それを含む他の語をすべて壊します。<code>userWordsGate</code> を <code>0</code> にすると、モデルがすでに同意している場所だけに語を適用します。<code>0</code>〜<code>1</code> の外の gate と、17 個の UPOS タグ（大文字）以外のタグは、<code>invalid_argument</code> コードのエラーを投げます。意味論の全体は <a href="#ユーザー辞書-1">Segmenter</a> を参照してください。</p>
 <h2 id="api-4"><a class="header" href="#api-4">API</a></h2>
 <div class="table-wrapper">
 <table>

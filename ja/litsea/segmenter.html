@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-84450a70.js";
+            window.path_to_searchindex_js = "../searchindex-64780061.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-c23c8022.js"></script>
@@ -419,7 +419,7 @@ where
 <span class="boring">}</span></code></pre>
 <p><code>add_corpus_with_pos_writer</code> のタブ区切りバリアントです（<code>word/POS\tword/POS\t...</code>、issue #198）。トークンとして空白文字そのもの（<code>" "</code>）を含められるため、学習テキストに元の空白が残ります。空白のトークンには <code>/POS</code> が付かないので <code>B(Upos::X)</code> のラベルになります。二段構成の extractor は stage-1 のラベルをすべて <code>B</code>/<code>O</code> にまとめるので、空白に付いたタグはそこでは効きません。スペース区切り版と同じく、最初の位置を含み、Segmenter を変更しません。<code>Extractor::extract_two_stage</code> は、タブ区切りのコーパスにこのメソッドを使います。</p>
 <h2 id="ユーザー辞書"><a class="header" href="#ユーザー辞書">ユーザー辞書</a></h2>
-<p><code>UserDictionary</code>（issue #263）は、入力に現れたら必ず 1 トークンとして出力する語の集合で、任意に設定できます。モデルを変えるものではなく、境界判定への制約です。モデルは引き続きすべての位置を採点し、辞書は出現箇所の両端（境界を強制）と内側（非境界を強制）の判定を上書きします。語には、<code>segment_with_pos</code> がそのトークンに付ける UPOS タグを持たせることもできます（issue #264、<a href="#タグ">タグ</a>を参照）。本節の出力例は <code>japanese.model</code> によるもので、タグの例は <code>japanese_pos.model</code> によるものです。</p>
+<p><code>UserDictionary</code>（issue #263）は、入力に現れた場所で 1 トークンとして出力する語の集合で、任意に設定できます。モデルを変えるものではなく、境界判定への制約です。モデルは引き続きすべての位置を採点し、辞書は出現箇所の両端（境界を強制）と内側（非境界を強制）の判定を上書きします。語には、<code>segment_with_pos</code> がそのトークンに付ける UPOS タグを持たせることもできます（issue #264、<a href="#タグ">タグ</a>を参照）。本節の出力例は <code>japanese.model</code> によるもので、タグの例は <code>japanese_pos.model</code> によるものです。</p>
 <h3 id="userdictionary"><a class="header" href="#userdictionary"><code>UserDictionary</code></a></h3>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
@@ -447,9 +447,10 @@ impl UserDictionary {
 <li>登録語の出現箇所は厳密に 1 トークンとして出力されます。先頭文字の前と末尾文字の後に境界を強制し、内側には境界を置きません。</li>
 <li>強制した判定は、モデルの判定と全く同じようにモデルの境界タグ履歴（<code>UP*</code>/<code>BP*</code>/<code>UQ*</code>/<code>BQ*</code>/<code>TQ*</code> 特徴量）に入るため、語の後ろの位置は一貫した特徴量で採点されます。<code>korean.model</code> や <code>english.model</code> のようなタグ非依存（pointwise）モデルでは、辞書の影響は出現箇所そのものに限られます。ただしベトナム語は例外で、1 つだけの空白の一方のすき間に強制した判定をもう一方のすき間にも写すので、2 つのすき間は 1 つの判定のままです（<a href="../language-support/vietnamese.html#空白を-1-回で判定する">ベトナム語: 空白を 1 回で判定する</a>を参照）。また、ベトナム語のモデルが文の端にある空白や連続する空白に置く境界よりも、辞書の判定が優先します。</li>
 <li>重なった出現箇所は leftmost-longest で解決します。左から走査し、現在位置から始まる最長の登録語が勝ち、その後ろから照合を再開します。</li>
-<li>照合は文脈を見ません。登録語はその文字列が現れる場所すべてに適用されるため、<code>って</code> や <code>いま</code> のような 2 文字の断片を語として登録すると、それを含む他の語をすべて壊します。語全体を登録し、短い語を含む辞書では後述の gate を検討してください。</li>
+<li>英語・ベトナム語・韓国語では、出現箇所は単位の境界で始まり、単位の境界で終わる必要があります（issue #357）。単位は文字・数字・結合文字（U+0300〜U+036F）の最長の連なりで、単位の境界は文の先頭と末尾、および空白・句読点などの他の文字に接する位置です。これらの言語の語は単位を丸ごと組み合わせたもの（ベトナム語では音節、韓国語では語節）なので、単位の中の出現はそもそも候補になりません。gate の比較にも leftmost-longest にも加わりません。<code>New York</code> を登録すると、<code>english.model</code> は <code>I visited New York, then left.</code> では <code>New York</code> を 1 トークンにしますが、<code>New Yorkshire</code> には手を付けません。<code>an ninh</code> は <code>ban ninh</code> を分けず、<code>현대</code> は語節 <code>현대증권</code> を分けません。そのため、韓国語の名詞を助詞から切り離すための登録（<code>현대에서</code> の中の <code>현대</code>）も適用されません。</li>
+<li>日本語・中国語・漢文・タイ語では、語が文字の連なりの中で分かれるため、照合は文脈を見ません。登録語はその文字列が現れる場所すべてに適用されるため、<code>って</code> や <code>いま</code> のような 2 文字の断片を語として登録すると、それを含む他の語をすべて壊します。語全体を登録し、短い語を含む辞書では後述の gate を検討してください。</li>
 <li>タグなしで登録した語は、<code>segment_with_pos</code> で他の語と同じようにタグ付けされます。語彙表がその表層を知っていれば語彙表で、知らなければ stage-2 タガーの全候補 argmax で決まります。<code>add_with_pos</code> で登録したタグは、そのどちらよりも優先します（<a href="#タグ">タグ</a>を参照）。</li>
-<li>空の辞書、登録語が一度も現れない辞書、1 文字のエントリだけの辞書では、<code>segment</code> の出力は辞書なしの分割とバイト単位で同一です。</li>
+<li>空の辞書、登録語が一度も現れない（英語・ベトナム語・韓国語では、単位の中にしか現れない）辞書、1 文字のエントリだけの辞書では、<code>segment</code> の出力は辞書なしの分割とバイト単位で同一です。</li>
 </ul>
 <h3 id="gate"><a class="header" href="#gate">Gate</a></h3>
 <p><code>set_gate(Some(ratio))</code> を設定すると、出現箇所は <strong>flip ratio</strong> が <code>ratio</code> 以下のときだけ適用されます。flip ratio は、語が制約する位置のうち制約なしの判定を覆す位置のモデルスコアの絶対値の和を、語が制約するすべての位置の絶対値の和で割ったものです。<code>0.0..=1.0</code> に収まり、モデルごとの調整は不要です。<code>0.0</code> はモデルがすでに同意している場所だけに語を適用し、<code>1.0</code> はすべてに適用し、<code>None</code>（既定）は判定を省きます。<code>0.0..=1.0</code> の外の値（または NaN）は <code>LitseaError::InvalidInput</code> で拒否されます。</p>
@@ -459,8 +460,8 @@ impl UserDictionary {
 <p><code>add_with_pos(word, pos)</code> は、2 文字以上の語を <code>add</code> と全く同じように登録し（分割への制約も同じです）、その語に UPOS タグを付けます（issue #264）。1 文字の語はタグだけのエントリになります（<a href="#1-文字のエントリ">1 文字のエントリ</a>を参照）。登録済みの語に対して呼ぶとタグを設定し、前のタグがあれば置き換えます。<code>add</code> がタグを消すことはありません。<code>pos(word)</code> は登録されたタグを返し、未登録の語やタグなしの語には <code>None</code> を返します。</p>
 <p><code>segment_with_pos</code> では、表層がタグ付きの語と一致するトークンすべてに、登録されたタグを付けます。語彙表の固定タグと stage-2 タガーのどちらよりも優先し、それ以外のトークンはタガーのタグのままです。stage-2 タガーは各語を、その語自身の表層と前後の文字から採点し、他の語のタグは使わないため、登録したタグが他のトークンのタグを変えることはありません。</p>
 <ul>
-<li>gate なしでは、タグが付くトークンは、辞書が強制した出現箇所とちょうど一致します。</li>
-<li>gate ありでは、gate が却下した出現箇所でも、モデルが結局登録どおりに切り出せばタグが付きます。たとえば、受理された隣の語の強制した境界で、その語が切り出される場合です。トークンとして出てこない出現箇所にはタグは付きません。</li>
+<li>日本語・中国語・漢文・タイ語では、gate なしなら、タグが付くトークンは、辞書が強制した出現箇所とちょうど一致します。</li>
+<li>gate が却下した出現箇所や、英語・ベトナム語・韓国語で単位の中にあるため候補にならない出現箇所でも、モデルが結局登録どおりに切り出せばタグが付きます。たとえば、受理された隣の語の強制した境界で、その語が切り出される場合や、<code>english_pos.model</code> が <code>don't</code> を自分で <code>do n't</code> に分けるので、<code>VERB</code> として登録した <code>do</code> にそこでタグが付く場合です。トークンとして出てこない出現箇所にはタグは付きません。</li>
 <li><code>segment</code> と <code>segment_into</code> はタグを無視します。タグを持たない辞書では、<code>segment_with_pos</code> の処理は増えません。</li>
 </ul>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]

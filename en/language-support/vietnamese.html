@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-2ddd9df0.js";
+            window.path_to_searchindex_js = "../searchindex-4146f86b.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-29755150.js"></script>
@@ -240,7 +240,8 @@ epochs pruned to 10,000 features).</p>
 with the joint decision, a dictionary decision on one gap of a single
 space is copied to the other gap, so the space stays a token instead of
 joining the next word. A dictionary decision wins over the boundaries at
-the edges and in runs of spaces.</p>
+the edges and in runs of spaces. An occurrence must start and end at a
+syllable boundary (issue #357), so <code>an ninh</code> does not split <code>ban ninh</code>.</p>
 <h2 id="syllable-features"><a class="header" href="#syllable-features">Syllable Features</a></h2>
 <p>A character template sees at most three characters on each side of a gap,
 which can cover a syllable only in part (<code>Nguyễn</code> has six characters).

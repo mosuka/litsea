@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-84450a70.js";
+            window.path_to_searchindex_js = "../searchindex-64780061.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-c23c8022.js"></script>
@@ -237,7 +237,8 @@ VTB の dev で、そのように判定するモデルが出力した 28,398 ト
 まとめて判定するモデルでは、1 つの空白の片方のすき間に対する辞書の判定が
 もう片方のすき間にも写されるため、空白は次の語につながらずにトークンの
 まま残ります。辞書の判定は、文頭・文末と連続する空白での境界より優先
-されます。</p>
+されます。出現は音節の境界で始まり、音節の境界で終わる必要があるため
+（issue #357）、<code>an ninh</code> は <code>ban ninh</code> を分けません。</p>
 <h2 id="音節の特徴量"><a class="header" href="#音節の特徴量">音節の特徴量</a></h2>
 <p>文字のテンプレートは、すき間の両側それぞれ最大 3 文字しか見ないため、音節の
 一部しか覆えないことがあります（<code>Nguyễn</code> は 6 文字です）。ベトナム語では、
