@@ -19,10 +19,12 @@
 //! up to 0.16.0 reads. Those engines parse no line they do not know and drop
 //! feature strings they cannot parse without an error, so a model with
 //! features of templates added later (the `TW*` character trigrams, version
-//! 2) declares the version it needs: older engines then refuse the file
-//! ("Invalid bias at line 1") instead of scoring it without those features.
-//! The writer adds the line only when a feature needs it, so every other
-//! model stays readable by older engines.
+//! 2; the `QW*` character 4-grams, version 3, issue #343) declares the
+//! highest version its features need: older engines then refuse the file
+//! (0.16.0 and earlier with "Invalid bias at line 1", later ones by naming
+//! the version) instead of scoring it without those features. The writer
+//! adds the line only when a feature needs it, so every other model stays
+//! readable by older engines.
 
 use std::collections::{BTreeMap, HashSet};
 use std::fs::File;
@@ -568,8 +570,9 @@ impl AdaBoost {
     /// The bias bucket (the empty-string feature `""`) is identified by name
     /// and folded into the bias line instead of being written as a feature.
     /// A model with a feature that needs a format version above 1 (a `TW*`
-    /// character trigram) starts with the version line
-    /// `litsea-segmentation v<N>` (see the module docs); other models do
+    /// character trigram or a `QW*` character 4-gram) starts with the
+    /// version line `litsea-segmentation v<N>`, `N` being the highest
+    /// version any feature needs (see the module docs); other models do
     /// not, and stay readable by litsea 0.16.0 and earlier.
     pub fn save_model(&self, filename: &Path) -> Result<()> {
         // Buffered output: one syscall per line would scale with model size.
@@ -676,8 +679,8 @@ impl AdaBoost {
     /// bias line, a version line that is malformed, not the first line, or
     /// newer than this engine reads, and a feature that needs a newer format
     /// version than the file declares (such as a `TW*` feature in a file
-    /// without a version line) are rejected. The learner is not modified on
-    /// error.
+    /// without a version line, or a `QW*` feature under a `v2` line) are
+    /// rejected. The learner is not modified on error.
     ///
     /// `save_model` always writes the bias line last, and the loader
     /// requires it there: the bias-bucket weight is reconstructed from the
@@ -1428,6 +1431,16 @@ mod tests {
         assert_eq!(tw.lines().next(), Some("litsea-segmentation v2"), "{tw}");
         assert_eq!(save_text(&tw), tw);
 
+        // #343: a QW* (character 4-gram) weight needs v3, whether or not
+        // the model also has TW* weights: the line names the highest
+        // version any feature needs.
+        let qw = save_text("litsea-segmentation v3\nUW1:a\t0.5\nQW1:abcd\t0.25\n0.1\n");
+        assert_eq!(qw.lines().next(), Some("litsea-segmentation v3"), "{qw}");
+        assert_eq!(save_text(&qw), qw);
+        let both = save_text("litsea-segmentation v3\nTW1:abc\t0.5\nQW3:abcd\t0.25\n0.1\n");
+        assert_eq!(both.lines().next(), Some("litsea-segmentation v3"), "{both}");
+        assert_eq!(both.matches(VERSION_LINE_NAME).count(), 1, "{both}");
+
         // Without a TW weight the output has no version line: a weight line
         // per feature, then the bias line, as before #336.
         let plain = save_text("UW1:a\t0.5\nWC1:aI\t-0.25\n0.1\n");
@@ -1458,6 +1471,15 @@ mod tests {
         assert!(learner.feature_index.contains_key("UW1:a"));
         assert!(learner.feature_index.contains_key("TW1:abc"));
         assert_eq!(learner.required_format_version(), 2);
+
+        // A v3 model with QW features merges the same way and raises the
+        // version the learner's features need.
+        learner
+            .load_model_from_reader("litsea-segmentation v3\nQW2:abcd\t0.25\n0\n".as_bytes())
+            .unwrap();
+        assert!(learner.feature_index.contains_key("TW1:abc"));
+        assert!(learner.feature_index.contains_key("QW2:abcd"));
+        assert_eq!(learner.required_format_version(), 3);
     }
 
     #[test]
@@ -1482,6 +1504,13 @@ mod tests {
             // writer, or a tool that forgot the line).
             ("UW1:a\t0.5\nTW1:abc\t0.25\n0\n", "needs segmentation model format v2"),
             ("litsea-segmentation v1\nTW4:abc\t0.25\n0\n", "the file declares v1"),
+            // A QW feature (#343) without a version line, or under a line
+            // that declares only the trigrams' v2.
+            ("UW1:a\t0.5\nQW1:abcd\t0.25\n0\n", "needs segmentation model format v3"),
+            (
+                "litsea-segmentation v2\nTW1:abc\t0.5\nQW3:abcd\t0.25\n0\n",
+                "the file declares v2",
+            ),
         ];
         for (content, expected) in cases {
             match learner.load_model_from_reader(content.as_bytes()) {

@@ -72,7 +72,7 @@ limits.
 | Chinese (GSD / GSDSimp) | 90.70% / 90.79% | 81.99% / 82.04% | 8.72M chars/s\* |
 | Korean | 99.88% | 93.95% | 11.27M chars/s |
 | English | 98.59% | 90.82% | 13.89M chars/s‡ |
-| Thai | 88.46% | 77.31% | 12.45M chars/s‡ |
+| Thai | 89.09% | 77.79% | 12.12M chars/s§ |
 
 \* Measured for issue #331 at a 1-minute load average of 2.8 to 6.6,
 alternating with the previous `chinese_pos.model` (trained on UD
@@ -86,7 +86,14 @@ character trigrams: the median of four runs each. Those models gave 9.84M
 so the retrained models ran at 0.86, 0.86 and 1.01 times their
 throughput; single pairs of runs ranged from 0.59 to 1.32 times, so read
 the ratios as rough. The machine was busier than in issue #318, so
-compare these rows with the others with care.
+compare these rows with the others with care. The Thai row was measured
+again for issue #343 (§).
+
+§ Measured for issue #343 at a 1-minute load average of 1.9 to 3.2,
+alternating each benchmark with the model trained without the `QW`
+character 4-grams: the median of four runs each. That model gave 13.46M
+chars/s in the same runs, so the retrained model ran at 0.90 times its
+throughput; single pairs of runs ranged from 0.81 to 0.93 times.
 
 Two observations worth keeping in mind:
 
@@ -177,7 +184,8 @@ both, as `chinese_pos.model` is since issue #331. The Thai column is from
 the UD Thai-TUD dev split at 20 epochs, the epoch count of
 `thai_pos.model`, issue #332. All columns were measured before the `TW`
 character trigrams; issue #336 retrained the Japanese, English and Thai
-models with `TW` in stage 1, keeping each model's feature set and epochs
+models with `TW` in stage 1, and issue #343 the Thai model with the `QW`
+character 4-grams as well, keeping each model's feature set and epochs
 without sweeping them again.)
 
 For Japanese, `fast` alone reached 92.95% held-out tagged F1 (93.20%

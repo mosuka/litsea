@@ -102,8 +102,9 @@ pub fn save_model(&self, filename: &Path) -> litsea::Result<()>
 モデルの重みをファイルに保存します。モデルが空の場合はエラーを返します。
 ファイルがバージョン行 `litsea-segmentation v<N>` で始まるのは、重みがゼロでない
 特徴量のどれかが形式バージョン 2 以上を必要とするとき（`TW*` の文字 trigram、
-issue #336）だけです。それ以外の出力はバージョン 1 の形式で、以前とバイト単位で
-同じです。[モデルファイル形式](../advanced/model-file-format.md#形式の仕様)を
+issue #336 は 2、`QW*` の文字 4-gram、issue #343 は 3）だけで、そのときは
+特徴量が必要とする最も高いバージョンを書きます。それ以外の出力はバージョン 1
+の形式で、以前とバイト単位で同じです。[モデルファイル形式](../advanced/model-file-format.md#形式の仕様)を
 参照してください。
 
 ### `save_model_to_writer`

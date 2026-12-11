@@ -10,7 +10,7 @@ Litsea supports word segmentation for five languages through a unified framework
 | Chinese | `Language::Chinese` | `chinese`, `zh` | 42 | 90.46% (Traditional) / 90.33% (Simplified) |
 | Korean | `Language::Korean` | `korean`, `ko` | 38 | 99.91% |
 | English | `Language::English` | `english`, `en` | 42 | 98.59% |
-| Thai | `Language::Thai` | `thai`, `th` | 42 | 88.40% |
+| Thai | `Language::Thai` | `thai`, `th` | 45 | 89.05% |
 
 "Feature Templates" is the number of feature templates the language can use (`templates_for()` in `packed_model.rs`), not the number of features in a model. The bundled `korean.model` and `english.model` are trained tag-free (`--tag-free`), so they use only the templates that do not read previous boundary decisions: 22 of Korean's 38 and 26 of English's 42.
 
@@ -54,7 +54,8 @@ Each language defines its own **character type patterns** that classify characte
 | Character types | 8 (M, H, I, K, P, A, N, O) | 9 (F, C, X, R, P, B, A, N, O) | 10 (E, SN, SF, J, G, H, P, A, N, O) | 7 (U, W, Q, P, A, N, O) | 9 (C, L, F, M, W, P, A, N, O) |
 | WC features | Yes (4 extra) | Yes (4 extra) | No | No | No |
 | TW features | Yes (4 extra) | No | No | Yes (4 extra) | Yes (4 extra) |
-| Feature templates | 46 | 42 | 38 | 42 | 42 |
+| QW features | No | No | No | No | Yes (3 extra) |
+| Feature templates | 46 | 42 | 38 | 42 | 45 |
 | Matching method | `match` on char ranges | `match` on char ranges | `match` on char ranges + codepoint test | `match` on char ranges | `match` on char ranges |
 
 ### Why Korean, English and Thai Have No WC Features
@@ -81,3 +82,15 @@ error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai
 (82.76% to 87.52%), and did not help Chinese (90.19% to 90.05%) or Korean
 (99.88% to 99.87%). See [Feature
 Extraction](../algorithm/feature-extraction.md#language-specific-features).
+
+### Why Only Thai Has QW Features
+
+The `QW` character 4-grams (issue #343) were tried the same way, on top
+of each language's other templates. They raised the best dev Word F1 by
+more than one standard error for Thai (87.54% to 88.44%) and English
+(98.86% to 98.95%), and did not help Japanese (96.82% to 96.71%), Chinese
+(90.25% to 90.09%) or Korean (99.88% to 99.87%). On the test split, the
+Thai model retrained with them rose from 88.40% to 89.05% Word F1, but
+the English one only from 98.59% to 98.60%, for 14% more segmentation
+instructions and twice the file size, so English does not use them. See
+[Thai](thai.md#character-4-grams).

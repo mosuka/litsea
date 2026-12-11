@@ -81,6 +81,12 @@ on earlier boundary decisions:
      scatter-adding the four values to the four decision positions it
      feeds; the block is skipped entirely for models without `TW`
      features.
+   - For Thai, each four-character window makes one merged `QW` probe
+     (four char codes -> `[QW1..QW3]` weights), scatter-adding the three
+     values to the three decision positions it feeds. The loop is a
+     separate function the static pass calls only for a model with
+     `QW` features: written inline, it made every other model segment
+     with about 1% more instructions, though it never ran for them.
 2. **Sequential pass** -- at each position *i*, the score starts from the
    bias plus the precomputed static score, adds the weights of the 16
    tag-dependent templates (`UP*`, `BP*`, `UQ*`, `BQ*`, `TQ*`), and
@@ -143,7 +149,9 @@ The compiled model splits by key-space size and tag dependence:
   (one probe per character, type dimension direct-indexed), and `TW1..4`
   into one `(char, char, char) -> [f64; 4]` table, keyed by the three code
   points packed into 21 bits each (the code points and the six sentinels
-  stay below 2^21).
+  stay below 2^21). `QW1..3` collapse into one
+  `(char, char, char, char) -> [f64; 3]` table, keyed by the four code
+  points packed the same way into 84 bits.
 - **Dense arrays** for tag/type-only templates: during compilation each of
   the 29 gets a direct-indexed table sized by the exact mixed-radix
   product (3 per tag slot, 7--10 per type slot). The 13 tag-free ones
@@ -235,6 +243,6 @@ The segmentation algorithm is **linear** in the length of the input:
 
 - Each character position is visited once: O(n)
 - Feature lookup at each position: O(1) (a fixed number of templates, scored through merged-table probes and direct array loads; no per-template keys or strings are built)
-- Prediction at each position: O(f) where f is the number of active features (~38-46, or 16 fewer for a tag-free model), but with families merged -- the static pass costs ~2 hash probes (`UW`, `BW`; 3 with `TW`) plus a handful of direct vector loads per character, and the sequential pass is 4 direct loads from the folded tables, skipped entirely for a tag-free model (the bundled `korean.model` and `english.model`)
+- Prediction at each position: O(f) where f is the number of active features (~38-46, or 16 fewer for a tag-free model), but with families merged -- the static pass costs ~2 hash probes (`UW`, `BW`; 3 with `TW`, 4 with `TW` and `QW`) plus a handful of direct vector loads per character, and the sequential pass is 4 direct loads from the folded tables, skipped entirely for a tag-free model (the bundled `korean.model` and `english.model`)
 - Total: O(n * f) which is effectively O(n)
 - Allocation profile: the packed context stores no slices of the input, only flat `u32`/`u8` arrays and per-character byte offsets in a reusable `SegmentBuffer`, the bias is cached, and no strings are built anywhere in the hot loop (the packed table itself is compiled once per model load, off the hot path)

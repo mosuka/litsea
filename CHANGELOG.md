@@ -17,11 +17,13 @@
   the five bindings (`Language.THAI` in Python), with nine character types
   (consonants, leading vowels, following vowels, combining marks and
   whitespace, plus the shared ones) and the 38 base templates plus the
-  `TW` character trigrams of #336, without `WC`. `models/thai.model`
-  (636 KB) and `models/thai_pos.model` (3.1 MB) are trained on the
-  space-preserving corpus of the UD Thai-TUD r2.18 train split; on its
-  test split, held-out word F1 is 88.40% and 88.46%, and tagged word F1
-  77.31% (83.54%, 83.65% and 72.82% without the trigrams).
+  `TW` character trigrams of #336 and the `QW` character 4-grams of
+  #343, without `WC`. `models/thai.model` (1.2 MB) and
+  `models/thai_pos.model` (4.3 MB) are trained on the space-preserving
+  corpus of the UD Thai-TUD r2.18 train split; on its test split,
+  held-out word F1 is 89.05% and 89.09%, and tagged word F1 77.79%
+  (88.40%, 88.46% and 77.31% without the 4-grams, and 83.54%, 83.65%
+  and 72.82% without either).
   `scripts/download_udtreebank.sh -l th` clones UD Thai-TUD,
   `resources/eval` holds its test split as `thai_tud_test.tsv` and
   `thai_tud_test_pos_spaced.tsv`, and
@@ -42,6 +44,26 @@
   `TW` line in a file that does not declare version 2.
   `scripts/collapse_binary_perceptron.py` writes the version line and
   `scripts/prune_adaboost_model.py` keeps it.
+- Character 4-gram feature templates `QW1`–`QW3` for the boundary
+  classifier (#343). Each reads four consecutive characters, in the
+  three four-character windows that span a boundary. Only Thai uses
+  them. On the UD r2.18 dev splits they raised the best word F1 by more
+  than one standard error for Thai (by 0.90 points) and English (by
+  0.09), and not for Japanese, Chinese or Korean; English, whose model
+  retrained with them scored 98.60% on the test split against 98.59%,
+  for 14% more segmentation instructions and twice the file size, does
+  not use them. They need a larger model: `thai.model` keeps 35,000
+  features instead of 20,000. In `cargo bench -- external_corpus` on
+  one core of the development machine, alternating with the Thai models
+  trained without them (medians of four runs each), `thai.model` ran at
+  0.82 times and `thai_pos.model` at 0.90 times their throughput. A
+  segmentation model with `QW` features starts with the line
+  `litsea-segmentation v3`, and a two-stage model whose stage 1 has them
+  with `litsea-two-stage v3`. litsea 0.16.0 and earlier refuse such a
+  model, and the loader refuses a `QW` line in a file that does not
+  declare version 3. Models without `QW` features segment with the same
+  number of instructions as before and load with up to 1.9% more
+  (counted with `perf stat` on the other eight bundled models).
 
 ### Changed
 

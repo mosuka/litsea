@@ -12,7 +12,7 @@ https://github.com/mosuka/litsea/releases/download/<tag>/japanese_pos.model
 ...
 ```
 
-これらの URL はリリースごとに固定で、必要な言語だけを取得できます（10 個すべてで 31MB に対し、1 つあたり 86KB〜12MB）。これにより次の 2 つが可能になります。
+これらの URL はリリースごとに固定で、必要な言語だけを取得できます（10 個すべてで 38MB に対し、1 つあたり 86KB〜12MB）。これにより次の 2 つが可能になります。
 
 - CLI は URL を直接受け取れます（CLI は常に `remote_model` feature 付きでビルドされます）。ライブラリも `remote_model` feature を有効にすれば受け取れます: `litsea segment -l japanese https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model`
 - `fromUri` を持たない [WebAssembly バインディング](bindings/wasm.md)でも、ページ側で `fetch` してバイト列を `Segmenter.fromBytes` に渡せます
@@ -138,19 +138,19 @@ dev の最良値から 1 標準誤差（約 0.27 ポイント）以内に収ま�
 | 言語 | タイ語 |
 | 学習コーパス | UD Thai-TUD（空白保持 TSV コーパス） |
 | エポック数 | 10 |
-| 特徴量テンプレート | タグ特徴量と `TW` 文字 trigram（issue #336）あり、WC 特徴量なし |
-| 剪定後の特徴量数 | \|重み\| 上位 20,000 |
-| 単語 F1（held-out） | 88.40% |
-| 境界 F1（held-out） | 95.52% |
-| ファイルサイズ | 約 636 KB |
+| 特徴量テンプレート | タグ特徴量、`TW` 文字 trigram（issue #336）と `QW` 文字 4-gram（issue #343）あり、WC 特徴量なし |
+| 剪定後の特徴量数 | \|重み\| 上位 35,000 |
+| 単語 F1（held-out） | 89.05% |
+| 境界 F1（held-out） | 95.82% |
+| ファイルサイズ | 約 1.2 MB |
 
 タイ語はほとんどの語の間に空白を入れずに表記しますが、句と句、文と文の間には
 空白があります（TUD の train 分割では語境界の 11.3%）。そのためこのモデルは、
 韓国語・英語と同様に空白保持コーパスで学習・評価しています（issue #332）。
 タグ依存テンプレートは残しています: タグなしにすると dev 分割で 0.86 ポイント
 下がりました（`TW` 導入前の計測、issue #332）。`TW` 文字 trigram により
-held-out の単語 F1 は 83.54% から 88.40% に上がりましたが（issue #336）、
-いまも 5 言語の中で最も低い値です。文字タイプ、dev 分割での選択、UD Thai-PUD での数値、
+held-out の単語 F1 は 83.54% から 88.40% に（issue #336）、`QW` 文字 4-gram に
+より 89.05% に上がりましたが（issue #343）、いまも 5 言語の中で最も低い値です。文字タイプ、dev 分割での選択、UD Thai-PUD での数値、
 `Intl.Segmenter` との比較は[タイ語](language-support/thai.md)を参照してください。
 
 ## 学習手順
@@ -225,7 +225,7 @@ bash scripts/corpus_udtreebank.sh -p -s "$tud" thai_corpus_pos.tsv
 ```
 
 `thai_corpus.tsv` に上の手順（`--format tsv`、`--tag-free` なし）を 10 エポック・
-20,000 特徴量への剪定で適用すると、`thai.model` がバイト単位で再現されます。`thai_pos.model`
+35,000 特徴量への剪定で適用すると、`thai.model` がバイト単位で再現されます。`thai_pos.model`
 は、`thai_corpus_pos.tsv` に対する `litsea extract --pos --format tsv
 --stage2-features full -l thai` と、それに続く `litsea train --pos --num-epochs 20`
 で作ります。
@@ -421,13 +421,13 @@ stage 1 は、英語のほぼすべての語境界を示す空白文字を一度
 | 学習コーパス | UD Thai-TUD（2,902 文、空白保持 TSV プロトコル） |
 | エポック数 | 20 |
 | stage-2 特徴量セット | `full` |
-| 単語 F1（held-out） | 88.46% |
-| タグ付き単語 F1（held-out） | 77.31% |
-| スループット | 12.45M chars/s（同じ実行で `TW` なしのモデルは 12.29M。issue #336） |
-| ファイルサイズ | 約 3.1 MB |
+| 単語 F1（held-out） | 89.09% |
+| タグ付き単語 F1（held-out） | 77.79% |
+| スループット | 12.12M chars/s（同じ実行で `QW` なしのモデルは 13.46M。issue #343） |
+| ファイルサイズ | 約 4.3 MB |
 
 `thai_pos.model` は `thai.model` と同じ空白保持コーパスで学習しており
-（issue #332）、単語 F1（88.46%）は `thai.model` の 88.40% と標準誤差の範囲内で
+（issue #332）、単語 F1（89.09%）は `thai.model` の 89.05% と標準誤差の範囲内で
 一致します。正しく分割された単語の約 87% は正しいタグも得ているため、タグ付きの
 スコアを押し下げているのはタグ付けではなく分割です（[タイ語](language-support/thai.md#文字-trigram)を参照）。
 

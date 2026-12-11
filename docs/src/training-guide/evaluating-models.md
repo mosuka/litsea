@@ -58,7 +58,7 @@ individual boundary decisions.
 | chinese.model (on GSD, Traditional) | 90.46% | 95.52% | UD Chinese-GSD + Chinese-GSDSimp |
 | chinese.model (on GSDSimp, Simplified) | 90.33% | 95.50% | UD Chinese-GSD + Chinese-GSDSimp |
 | english.model | 98.59% | 99.30% | UD English-EWT |
-| thai.model | 88.40% | 95.52% | UD Thai-TUD |
+| thai.model | 89.05% | 95.82% | UD Thai-TUD |
 
 Korean and English are trained and evaluated on text that preserves the
 original spaces (space-preserving TSV corpus; space tokens are excluded
@@ -73,7 +73,9 @@ protocol, but its text has spaces only between phrases (11.3% of the word
 boundaries in the UD Thai-TUD train split), so the spaces settle few of its
 boundaries. Its Word F1 rose from 83.54% to 88.40% when the feature
 templates gained character triples (issue #336, see
-[Thai](../language-support/thai.md#character-trigrams)), and is still the
+[Thai](../language-support/thai.md#character-trigrams)), and to 89.05%
+with character 4-grams (issue #343, see
+[Thai](../language-support/thai.md#character-4-grams)), and is still the
 lowest of the five.
 
 ### Reproducing the Benchmarks

@@ -55,7 +55,7 @@ Recall = TP / (TP + FN)
 | chinese.model（GSD、繁体字で評価） | 90.46% | 95.52% | UD Chinese-GSD + Chinese-GSDSimp |
 | chinese.model（GSDSimp、簡体字で評価） | 90.33% | 95.50% | UD Chinese-GSD + Chinese-GSDSimp |
 | english.model | 98.59% | 99.30% | UD English-EWT |
-| thai.model | 88.40% | 95.52% | UD Thai-TUD |
+| thai.model | 89.05% | 95.82% | UD Thai-TUD |
 
 韓国語と英語は、元の空白を保持したテキスト（空白保持 TSV コーパス。空白
 トークンは F1 の計算から除外）で学習・評価しています。この 2 言語では空白が
@@ -67,8 +67,10 @@ Recall = TP / (TP + FN)
 プロトコルを使いますが、テキストの空白は句と句の間にしかなく（UD Thai-TUD の
 train 分割では語境界の 11.3%）、空白で決まる境界は多くありません。単語 F1 は、
 特徴量テンプレートが文字の 3 つ組を読むようになって 83.54% から 88.40% に
-上がりましたが（issue #336。[タイ語](../language-support/thai.md#文字-trigram)
-を参照）、いまも 5 言語の中で最も低い値です。
+（issue #336。[タイ語](../language-support/thai.md#文字-trigram)を参照）、
+文字の 4-gram を読むようになって 89.05% に上がりましたが（issue #343。
+[タイ語](../language-support/thai.md#文字-4-gram)を参照）、いまも 5 言語の
+中で最も低い値です。
 
 ### ベンチマークの再現
 

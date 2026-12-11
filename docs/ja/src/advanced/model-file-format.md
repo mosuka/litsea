@@ -12,7 +12,7 @@ litsea-segmentation v<N>      <- 省略可能。N >= 2 のときだけ
 <bias>
 ```
 
-- 省略可能な **1 行目** `litsea-segmentation v<N>` は、ファイルが必要とするモデル形式のバージョンを宣言する。この行が無いファイルはバージョン 1 になる。`save_model` がこの行を書くのは、重みがゼロでない特徴量のどれかがバージョン 2 以上を必要とするときだけで、現在それに当たるのは `TW*` の文字 trigram 特徴量（issue #336）。同梱の `japanese.model`・`english.model`・`thai.model` は `litsea-segmentation v2` で始まり、`chinese.model` と `korean.model` にはバージョン行が無い
+- 省略可能な **1 行目** `litsea-segmentation v<N>` は、ファイルが必要とするモデル形式のバージョンを宣言する。この行が無いファイルはバージョン 1 になる。`save_model` がこの行を書くのは、重みがゼロでない特徴量のどれかがバージョン 2 以上を必要とするときだけで、そのときは特徴量が必要とする最も高いバージョンを書く: `TW*` の文字 trigram 特徴量（issue #336）は 2、`QW*` の文字 4-gram 特徴量（issue #343）は 3。同梱の `thai.model` は `litsea-segmentation v3` で、`japanese.model` と `english.model` は `litsea-segmentation v2` で始まり、`chinese.model` と `korean.model` にはバージョン行が無い
 - それ以外の各行（最終行を除く）は、タブ文字で区切られた**特徴量名**と**重み**を含む
 - **重みがゼロの特徴量**は、ファイルをコンパクトに保つために省略される
 - **最終行**はバイアス項を単一の数値として含む
@@ -58,9 +58,10 @@ bias_bucket_weight = -bias_value * 2 - sum(feature_weights)
   より新しいバージョンを宣言する**バージョン行**。エラーはそのバージョンを示し、
   litsea の更新を求めます
 - **ファイルが宣言するより新しい形式バージョン**を必要とする特徴量（例: バージョン
-  行の無いファイルにある `TW*` 行）。エラーはその特徴量と行を示します。
-  バージョン行を書き忘れた書き手は、古いエンジンが trigram なしで読み込んで
-  しまうファイルを作る代わりに、ここで検出されます
+  行の無いファイルにある `TW*` 行や、`v2` を宣言するファイルにある `QW*` 行）。
+  エラーはその特徴量と行を示します。バージョン行を書き忘れた書き手は、古い
+  エンジンがそれらの特徴量なしで読み込んでしまうファイルを作る代わりに、ここで
+  検出されます
 
 Averaged Perceptron モデルのローダーも同様に、クラス数ヘッダーを検証し、非有限な
 重みを拒否します。
@@ -100,9 +101,9 @@ dominance\t0.99
 ```
 
 - マジック行の `<N>` は、`[stage1]` セクションが必要とする形式バージョンです:
-  stage 1 に `TW*` 特徴量があるとき（同梱の `japanese_pos.model`・
-  `english_pos.model`・`thai_pos.model` がそうです）は `v2`、それ以外は `v1`
-  です。これは `[stage1]` セクションのバージョン行と等しく、バージョン行は
+  stage 1 に `QW*` 特徴量があるとき（同梱の `thai_pos.model` がそうです）は
+  `v3`、`QW*` 特徴量が無く `TW*` 特徴量があるとき（`japanese_pos.model`・
+  `english_pos.model` がそうです）は `v2`、それ以外は `v1` です。これは `[stage1]` セクションのバージョン行と等しく、バージョン行は
   1 より大きいバージョンのときだけ書かれます。
 - `[stage1]` と `[stage2]` セクションには、上で説明した既存の形式がそのまま
   埋め込まれ、既存のローダーで解析されます。
@@ -152,12 +153,12 @@ Averaged Perceptron ファイル、それ以外（`litsea-segmentation` のバ�
 | chinese.model | 約 2.3 MB | UD Chinese-GSD + Chinese-GSDSimp |
 | korean.model | 約 86 KB | UD Korean-GSD |
 | english.model | 約 266 KB | UD English-EWT |
-| thai.model | 約 636 KB | UD Thai-TUD |
+| thai.model | 約 1.2 MB | UD Thai-TUD |
 | japanese_pos.model | 約 8.2 MB | UD Japanese-GSD（二段構成） |
 | chinese_pos.model | 約 12 MB | UD Chinese-GSD + Chinese-GSDSimp（二段構成） |
 | korean_pos.model | 約 4.1 MB | UD Korean-GSD（二段構成） |
 | english_pos.model | 約 3.4 MB | UD English-EWT（二段構成） |
-| thai_pos.model | 約 3.1 MB | UD Thai-TUD（二段構成） |
+| thai_pos.model | 約 4.3 MB | UD Thai-TUD（二段構成） |
 
 単語分割モデル `japanese.model`・`chinese.model`・`korean.model`・`english.model`・`thai.model`（[事前学習済みモデル](../pre-trained-models.md)を参照）は約 86 KB〜2.5 MB で、アプリケーションへの直接埋め込みや HTTP 配信に十分な小ささです。二段構成モデル（`*_pos.model`）の数メガバイトに比べても小さく、後者はクラスごと・ステージごとの重みを保持するためサイズが大きくなります。
 
@@ -166,4 +167,4 @@ Averaged Perceptron ファイル、それ以外（`litsea-segmentation` のバ�
 - モデルファイルは **UTF-8** のテキストです。特徴量名はそのまま保存され（タブと改行以外の任意の文字）、有効な UTF-8 でないファイルは読み込みに失敗します
 - 形式は、通常の学習ワークフローにおいては**決定的**です: `save_model` は学習器の特徴量順で特徴量を書き出します。特徴量ファイルから初期化された学習器やディスクから読み込まれた学習器では、この順序は（`BTreeMap` により）ソートされています。一方、`add_instance()` のみで構築された学習器は挿入順で書き出します
 - モデルは**前方互換性**があります。入力に含まれるがモデルにない新しい特徴量は、予測時に単純に無視されます
-- `TW*` 特徴量を持つモデル（形式バージョン 2、issue #336）は、0.16.0 より新しい litsea を必要とします。litsea 0.16.0 以前は、trigram なしで読み込むのではなく拒否します: 単語分割モデルは `Invalid bias at line 1`（バージョン行が数値でないため）、二段構成モデルは `unsupported two-stage model version: 'litsea-two-stage v2'` で失敗します。同梱の `chinese.model` や `korean.model` のように `TW*` 特徴量を持たないモデルはバージョン 1 のままで、どちらでも読み込めます
+- `TW*` 特徴量（形式バージョン 2、issue #336）や `QW*` 特徴量（形式バージョン 3、issue #343）を持つモデルは、0.16.0 より新しい litsea を必要とします。litsea 0.16.0 以前は、それらの特徴量なしで読み込むのではなく拒否します: 単語分割モデルは `Invalid bias at line 1`（バージョン行が数値でないため）、二段構成モデルは `unsupported two-stage model version: 'litsea-two-stage v2'`（または `v3`）で失敗します。同梱の `chinese.model` や `korean.model` のようにどちらも持たないモデルはバージョン 1 のままで、どちらでも読み込めます

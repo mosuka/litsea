@@ -24,9 +24,11 @@ identical transform outside the crate, so bundled segmentation models can be
 upgraded with zero engine/code changes.
 
 A model with a feature of a template added after the format was first fixed
-(the TW1..TW4 character trigrams, issue #336) starts with the version line
-"litsea-segmentation v2", as litsea's own writer does: litsea refuses such a
-feature in a file without the line, and litsea 0.16.0 and earlier refuse the
+starts with a version line, as litsea's own writer does: "litsea-segmentation
+v2" for the TW1..TW4 character trigrams (issue #336), "litsea-segmentation
+v3" for the QW1..QW3 character 4-grams (issue #343), the highest version any
+feature needs. litsea refuses such a feature in a file without the line (or
+with a lower version), and engines that read only lower versions refuse the
 line instead of scoring the model without those features. The rule mirrors
 `format_version` of the templates in litsea/src/packed_model.rs.
 
@@ -39,14 +41,22 @@ Usage:
 """
 import sys
 
-# Feature-string prefixes of the templates that need model format v2
-# (litsea/src/packed_model.rs: TemplateGroup::Tw).
-FORMAT_V2_PREFIXES = ("TW1:", "TW2:", "TW3:", "TW4:")
+# Template names that need a model format above v1, with that version
+# (litsea/src/packed_model.rs: TemplateGroup::format_version). A feature's
+# template is the part of its string before the first ':'.
+FORMAT_VERSIONS = {
+    "TW1": 2, "TW2": 2, "TW3": 2, "TW4": 2,  # TemplateGroup::Tw
+    "QW1": 3, "QW2": 3, "QW3": 3,  # TemplateGroup::Qw
+}
 
 
 def format_version(features):
     """The model-format version a model with these features needs."""
-    return 2 if any(f.startswith(FORMAT_V2_PREFIXES) for f in features) else 1
+    version = 1
+    for feature in features:
+        template = feature.split(":", 1)[0]
+        version = max(version, FORMAT_VERSIONS.get(template, 1))
+    return version
 
 
 def main():

@@ -12,7 +12,7 @@ https://github.com/mosuka/litsea/releases/download/<tag>/japanese_pos.model
 ...
 ```
 
-Those URLs are stable per release, and small enough to fetch only what you need (86 KB to 12 MB each, rather than 31 MB for all ten). Two consequences:
+Those URLs are stable per release, and small enough to fetch only what you need (86 KB to 12 MB each, rather than 38 MB for all ten). Two consequences:
 
 - The CLI takes one directly (it is always built with the `remote_model` feature), and so does the library with `remote_model` enabled: `litsea segment -l japanese https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model`.
 - The [WebAssembly binding](bindings/wasm.md), which has no `fromUri`, can `fetch` one in the page and pass the bytes to `Segmenter.fromBytes`.
@@ -145,11 +145,11 @@ epochs, every pruning level from 80,000 up stayed within one standard error
 | Language | Thai |
 | Training Corpus | UD Thai-TUD (space-preserving TSV corpus) |
 | Epochs | 10 |
-| Feature Templates | with the tag features and the `TW` character trigrams (issue #336), no WC features |
-| Pruned To | top 20,000 features by \|weight\| |
-| Word F1 (held-out) | 88.40% |
-| Boundary F1 (held-out) | 95.52% |
-| File Size | ~636 KB |
+| Feature Templates | with the tag features, the `TW` character trigrams (issue #336) and the `QW` character 4-grams (issue #343), no WC features |
+| Pruned To | top 35,000 features by \|weight\| |
+| Word F1 (held-out) | 89.05% |
+| Boundary F1 (held-out) | 95.82% |
+| File Size | ~1.2 MB |
 
 Thai is written without spaces between most words, but its text has
 spaces between phrases and sentences (11.3% of the word boundaries in the
@@ -157,8 +157,9 @@ TUD train split), so the model is trained and evaluated on the
 space-preserving corpus like Korean and English (issue #332). It keeps
 the tag-dependent templates: tag-free, it lost 0.86 points on the dev
 split (measured before `TW`, issue #332). The `TW` character trigrams
-raised its held-out Word F1 from 83.54% to 88.40% (issue #336); it is
-still the lowest of the five languages. See
+raised its held-out Word F1 from 83.54% to 88.40% (issue #336), and the
+`QW` character 4-grams to 89.05% (issue #343); it is still the lowest of
+the five languages. See
 [Thai](language-support/thai.md) for the character
 types, the dev-split choices, the UD Thai-PUD figures and a comparison
 with `Intl.Segmenter`.
@@ -236,7 +237,7 @@ bash scripts/corpus_udtreebank.sh -p -s "$tud" thai_corpus_pos.tsv
 ```
 
 With `thai_corpus.tsv`, the procedure above (`--format tsv`, no
-`--tag-free`) at 10 epochs, pruned to 20,000 features, reproduces
+`--tag-free`) at 10 epochs, pruned to 35,000 features, reproduces
 `thai.model` byte for byte; `thai_pos.model` is `litsea extract --pos --format tsv
 --stage2-features full -l thai` on `thai_corpus_pos.tsv` followed by
 `litsea train --pos --num-epochs 20`.
@@ -435,14 +436,14 @@ what `segment --pos` actually computes.
 | Training Corpus | UD Thai-TUD (2,902 sentences, space-preserving TSV protocol) |
 | Epochs | 20 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 88.46% |
-| Tagged Word F1 (held-out) | 77.31% |
-| Throughput | 12.45M chars/s (the model without `TW`: 12.29M in the same runs; issue #336) |
-| File Size | ~3.1 MB |
+| Word F1 (held-out) | 89.09% |
+| Tagged Word F1 (held-out) | 77.79% |
+| Throughput | 12.12M chars/s (the model without `QW`: 13.46M in the same runs; issue #343) |
+| File Size | ~4.3 MB |
 
 `thai_pos.model` is trained on the same space-preserving corpus as
-`thai.model` (issue #332), and its Word F1 (88.46%) matches
-`thai.model`'s 88.40% within the standard error. About 87% of the
+`thai.model` (issue #332), and its Word F1 (89.09%) matches
+`thai.model`'s 89.05% within the standard error. About 87% of the
 correctly segmented words also get the right tag, so segmentation, not
 tagging, is what holds the tagged score down (see [Thai](language-support/thai.md#character-trigrams)).
 
