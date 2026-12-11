@@ -96,6 +96,41 @@ fn test_segment_classical_chinese_golden_output() {
     );
 }
 
+/// Pins Vietnamese word-segmentation and POS output (same expectations as
+/// the golden test suite) and the `-l vi` and `-l vietnamese` wiring
+/// (issue #333). A space inside a word comes out as one space; a space
+/// token between two words, joined by the separator, as three.
+#[test]
+fn test_segment_vietnamese_golden_output() {
+    let sentence = "Tôi là sinh viên trường Đại học Bách khoa Hà Nội.\n";
+    let output = run_litsea(
+        &["segment", "-l", "vi", model_path("vietnamese.model").to_str().unwrap()],
+        Some(sentence),
+    );
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "Tôi   là   sinh viên   trường   Đại học   Bách khoa   Hà Nội .\n"
+    );
+
+    let output = run_litsea(
+        &[
+            "segment",
+            "--pos",
+            "-l",
+            "vietnamese",
+            model_path("vietnamese_pos.model").to_str().unwrap(),
+        ],
+        Some(sentence),
+    );
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "Tôi/PRON  /X là/AUX  /X sinh viên/NOUN  /X trường/NOUN  /X Đại học/NOUN  /X \
+         Bách khoa/PROPN  /X Hà Nội/PROPN ./PUNCT\n"
+    );
+}
+
 /// Pins `--threads` (issue #185): parallel output must be byte-identical
 /// to the single-threaded default, including trim/empty-line handling and
 /// input order, for both the plain and the `--pos` pipelines.

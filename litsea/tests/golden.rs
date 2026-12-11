@@ -201,6 +201,88 @@ fn golden_segment_classical_chinese() {
     assert!(segmenter.segment("").is_empty());
 }
 
+#[test]
+fn golden_segment_vietnamese() {
+    // Pins the current output of vietnamese.model (issue #333), trained on
+    // UD Vietnamese-VTB. A space between the syllables of a word stays
+    // inside the word; a space between two words is a token of its own,
+    // and so is every space at the edge of the sentence or in a run.
+    let segmenter = adaboost_segmenter(Language::Vietnamese, "vietnamese.model");
+    assert_segment(
+        &segmenter,
+        &[
+            ("Hôm nay trời đẹp quá.", &["Hôm nay", " ", "trời", " ", "đẹp", " ", "quá", "."]),
+            (
+                "Tôi là sinh viên trường Đại học Bách khoa Hà Nội.",
+                &[
+                    "Tôi",
+                    " ",
+                    "là",
+                    " ",
+                    "sinh viên",
+                    " ",
+                    "trường",
+                    " ",
+                    "Đại học",
+                    " ",
+                    "Bách khoa",
+                    " ",
+                    "Hà Nội",
+                    ".",
+                ],
+            ),
+            (
+                "Ngày 2 tháng 9 năm 1945, Việt Nam tuyên bố độc lập.",
+                &[
+                    "Ngày",
+                    " ",
+                    "2",
+                    " ",
+                    "tháng",
+                    " ",
+                    "9",
+                    " ",
+                    "năm",
+                    " ",
+                    "1945",
+                    ",",
+                    " ",
+                    "Việt Nam",
+                    " ",
+                    "tuyên bố",
+                    " ",
+                    "độc lập",
+                    ".",
+                ],
+            ),
+            (
+                "Thành phố Hồ Chí Minh có khoảng 9 triệu dân.",
+                &[
+                    "Thành phố",
+                    " ",
+                    "Hồ Chí Minh",
+                    " ",
+                    "có",
+                    " ",
+                    "khoảng",
+                    " ",
+                    "9",
+                    " ",
+                    "triệu",
+                    " ",
+                    "dân",
+                    ".",
+                ],
+            ),
+            // Edge case: spaces at both ends and a run of two.
+            (" Hà  Nội ", &[" ", "Hà", " ", " ", "Nội", " "]),
+            // Edge case: a single syllable.
+            ("ừ", &["ừ"]),
+        ],
+    );
+    assert!(segmenter.segment("").is_empty());
+}
+
 // ---------------------------------------------------------------------------
 // Two-stage segmentation + POS tagging (issue #147)
 //
@@ -563,6 +645,67 @@ fn golden_segment_with_pos_classical_chinese_two_stage() {
                 ],
             ),
             ("仁", &[("仁", "NOUN")]),
+        ],
+    );
+    assert!(segmenter.segment_with_pos("").expect("two-stage learner is set").is_empty());
+}
+
+#[test]
+fn golden_segment_with_pos_vietnamese_two_stage() {
+    // Pins the current output of vietnamese_pos.model (issue #333). Its
+    // stage 1 decides the two gaps of a space one by one; the spaces at the
+    // edges and in runs are tokens of their own.
+    let segmenter = two_stage_segmenter(Language::Vietnamese, "vietnamese_pos.model");
+    assert_segment_with_pos(
+        &segmenter,
+        &[
+            (
+                "Tôi là sinh viên trường Đại học Bách khoa Hà Nội.",
+                &[
+                    ("Tôi", "PRON"),
+                    (" ", "X"),
+                    ("là", "AUX"),
+                    (" ", "X"),
+                    ("sinh viên", "NOUN"),
+                    (" ", "X"),
+                    ("trường", "NOUN"),
+                    (" ", "X"),
+                    ("Đại học", "NOUN"),
+                    (" ", "X"),
+                    ("Bách khoa", "PROPN"),
+                    (" ", "X"),
+                    ("Hà Nội", "PROPN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            (
+                "Ngày 2 tháng 9 năm 1945, Việt Nam tuyên bố độc lập.",
+                &[
+                    ("Ngày", "NOUN"),
+                    (" ", "X"),
+                    ("2", "NUM"),
+                    (" ", "X"),
+                    ("tháng", "NOUN"),
+                    (" ", "X"),
+                    ("9", "NUM"),
+                    (" ", "X"),
+                    ("năm", "NOUN"),
+                    (" ", "X"),
+                    ("1945", "NUM"),
+                    (",", "PUNCT"),
+                    (" ", "X"),
+                    ("Việt Nam", "PROPN"),
+                    (" ", "X"),
+                    ("tuyên bố", "VERB"),
+                    (" ", "X"),
+                    ("độc lập", "ADJ"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            (
+                " Hà  Nội ",
+                &[(" ", "X"), ("Hà", "PROPN"), (" ", "X"), (" ", "X"), ("Nội", "NOUN"), (" ", "X")],
+            ),
         ],
     );
     assert!(segmenter.segment_with_pos("").expect("two-stage learner is set").is_empty());

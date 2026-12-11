@@ -36,6 +36,7 @@ use rustc_hash::FxHashMap;
 
 use crate::adaboost::AdaBoost;
 use crate::language::Language;
+use crate::syllable::is_syllable_feature;
 
 /// Boundary-tag id for "U" (unknown / padding).
 pub(crate) const TAG_U: u8 = 0;
@@ -95,6 +96,10 @@ pub(crate) enum TemplateGroup {
     Tw,
     /// `QW*`: character 4-grams (#343).
     Qw,
+    /// `SY*`: the syllables around a space (#333). Not slot templates:
+    /// they are rendered and scored by `crate::syllable`, outside
+    /// [`TEMPLATES`].
+    Sy,
 }
 
 impl TemplateGroup {
@@ -109,6 +114,7 @@ impl TemplateGroup {
             TemplateGroup::Base | TemplateGroup::Wc => 1,
             TemplateGroup::Tw => 2,
             TemplateGroup::Qw => 3,
+            TemplateGroup::Sy => 4,
         }
     }
 }
@@ -217,7 +223,8 @@ pub(crate) const TEMPLATES: [Template; 49] = [
 /// The highest model-format version any template needs: the newest
 /// version this engine reads.
 pub(crate) const MAX_FORMAT_VERSION: u32 = {
-    let mut version = 1;
+    // The syllable templates are not in TEMPLATES.
+    let mut version = TemplateGroup::Sy.format_version();
     let mut i = 0;
     while i < TEMPLATES.len() {
         let v = TEMPLATES[i].group.format_version();
@@ -530,6 +537,9 @@ fn renders(template: &Template, feature: &str) -> bool {
 /// [`TemplateGroup::format_version`] of its template. A string of no
 /// template needs version 1: every engine ignores strings it cannot parse.
 pub(crate) fn feature_format_version(feature: &str) -> u32 {
+    if is_syllable_feature(feature) {
+        return TemplateGroup::Sy.format_version();
+    }
     VERSIONED_IDS
         .iter()
         .map(|&id| &TEMPLATES[id])
@@ -549,6 +559,9 @@ pub(crate) struct TemplateSet {
     pub(crate) tw: bool,
     /// Whether the `QW*` templates are used.
     pub(crate) qw: bool,
+    /// Whether the `SY*` syllable templates are used (rendered by
+    /// `crate::syllable`, not by [`TemplateSet::templates`]).
+    pub(crate) sy: bool,
 }
 
 impl TemplateSet {
@@ -559,6 +572,7 @@ impl TemplateSet {
         wc: true,
         tw: true,
         qw: true,
+        sy: true,
     };
 
     /// Returns true when `template`'s group is in this set.
@@ -568,6 +582,7 @@ impl TemplateSet {
             TemplateGroup::Wc => self.wc,
             TemplateGroup::Tw => self.tw,
             TemplateGroup::Qw => self.qw,
+            TemplateGroup::Sy => self.sy,
         }
     }
 
@@ -582,7 +597,7 @@ impl TemplateSet {
 /// Returns the template groups `language` uses.
 ///
 /// Japanese and Chinese use the `WC*` char/type mixed templates; Korean,
-/// English, Thai and Classical Chinese do not. For Korean and English, the type distributions
+/// English, Thai, Classical Chinese and Vietnamese do not. For Korean and English, the type distributions
 /// are dominated by a single class (uniform Hangul syllables for Korean,
 /// lowercase Latin for English) and the whitespace signal already resolves
 /// most boundaries, so `WC*` adds noise rather than information. For Thai,
@@ -591,7 +606,7 @@ impl TemplateSet {
 /// features, wins.
 ///
 /// Japanese, English and Thai use the `TW*` character trigrams; Chinese,
-/// Korean and Classical Chinese do not. On the dev splits of UD r2.18 (issue #336), the trigrams
+/// Korean, Classical Chinese and Vietnamese do not. On the dev splits of UD r2.18 (issue #336), the trigrams
 /// raised the best Word F1 by more than one standard error for Japanese
 /// (+0.26 points), English (+0.18) and Thai (+4.76; the UD Thai-TUD train
 /// split has only 148 distinct characters, so character pairs carry little
@@ -615,6 +630,15 @@ impl TemplateSet {
 /// split shares most of its works with train, so the choice was made on
 /// held-out works rather than dev, where the groups did not help either.
 ///
+/// Vietnamese uses the `SY*` syllable templates and none of the three
+/// groups; the other languages do not use `SY*`. On the UD Vietnamese-VTB
+/// dev split (issue #333), the syllable templates raised the Word F1 by
+/// 2.74 points (standard error 0.18); on top of them, `TW*` lowered it by
+/// 0.44 points (0.13), and `QW*` (+0.03) and `WC*` (-0.02 and +0.06 with
+/// the final syllable settings) were within one standard error. The other
+/// languages do not separate syllables with spaces and were not tried with
+/// `SY*`.
+///
 /// The match is deliberately exhaustive (no wildcard arm), and every arm
 /// names every field: adding a language or a group must be a compile error
 /// here, so each decision is made explicitly rather than inherited silently.
@@ -624,32 +648,67 @@ pub(crate) const fn templates_for(language: Language) -> TemplateSet {
             wc: true,
             tw: true,
             qw: false,
+            sy: false,
         },
         Language::Chinese => TemplateSet {
             wc: true,
             tw: false,
             qw: false,
+            sy: false,
         },
         Language::Korean => TemplateSet {
             wc: false,
             tw: false,
             qw: false,
+            sy: false,
         },
         Language::English => TemplateSet {
             wc: false,
             tw: true,
             qw: false,
+            sy: false,
         },
         Language::Thai => TemplateSet {
             wc: false,
             tw: true,
             qw: true,
+            sy: false,
         },
         Language::ClassicalChinese => TemplateSet {
             wc: false,
             tw: false,
             qw: false,
+            sy: false,
         },
+        Language::Vietnamese => TemplateSet {
+            wc: false,
+            tw: false,
+            qw: false,
+            sy: true,
+        },
+    }
+}
+
+/// Returns whether `language` decides the two gaps around a space
+/// together (issue #333): for Vietnamese, a space separates syllables and
+/// is either inside a word or between two, so both gaps always carry the
+/// same label. The segmenter then decides a single space between two other
+/// characters by the sum of the margins of its two gaps, and puts a
+/// boundary on every gap of a space at the edge of the sentence or of a run
+/// of spaces. A model with tag-dependent features decides the two gaps of a
+/// single space one by one (each decision depends on the previous ones) and
+/// gets only the boundaries at the edges and in runs.
+///
+/// Exhaustive like [`templates_for`], for the same reason.
+pub(crate) const fn joint_spaces(language: Language) -> bool {
+    match language {
+        Language::Vietnamese => true,
+        Language::Japanese
+        | Language::Chinese
+        | Language::Korean
+        | Language::English
+        | Language::Thai
+        | Language::ClassicalChinese => false,
     }
 }
 
@@ -791,6 +850,10 @@ pub(crate) struct PackedModel {
     /// per 4-gram covers all three 4-gram templates (#343). Empty unless the
     /// language uses `QW*`.
     pub(crate) qw: FxHashMap<u128, [f64; 3]>,
+    /// `SY*` feature string -> weight (#333): syllables vary in length, so
+    /// the scorer renders each string and probes it. Empty unless the
+    /// language uses `SY*`.
+    pub(crate) sy: FxHashMap<String, f64>,
     /// Type id -> `[UC1..UC6]` weights: the scatter twin of the `UC*`
     /// dense tables (one direct index per position).
     pub(crate) uc: Vec<[f64; 6]>,
@@ -916,12 +979,17 @@ impl PackedModel {
         let mut wc: FxHashMap<u32, Box<[f64]>> = FxHashMap::default();
         let mut tw: FxHashMap<u64, [f64; 4]> = FxHashMap::default();
         let mut qw: FxHashMap<u128, [f64; 3]> = FxHashMap::default();
+        let mut sy: FxHashMap<String, f64> = FxHashMap::default();
         let mut dense: Vec<Vec<f64>> = TEMPLATES
             .iter()
             .map(|t| if t.is_dense() { vec![0.0; t.dense_size(type_radix)] } else { Vec::new() })
             .collect();
         let mut keys = Vec::new();
         for (feature, weight) in learner.feature_weights() {
+            if set.sy && is_syllable_feature(feature) {
+                sy.insert(feature.to_string(), weight);
+                continue;
+            }
             keys.clear();
             parse_feature_keys(language, set, feature, &mut keys);
             for &key in &keys {
@@ -999,6 +1067,7 @@ impl PackedModel {
             wc,
             tw,
             qw,
+            sy,
             uc,
             bc,
             tc,
@@ -1070,6 +1139,7 @@ mod tests {
             (Language::English, with(&tw)),
             (Language::Thai, with(&tw_qw)),
             (Language::ClassicalChinese, with(&[])),
+            (Language::Vietnamese, with(&[])),
         ];
         let mut mismatched = Vec::new();
         for (language, prefixes) in expected {
@@ -1084,6 +1154,14 @@ mod tests {
         assert!(mismatched.is_empty(), "template sets differ for {mismatched:?}");
         // The full set is the whole table.
         assert_eq!(TemplateSet::ALL.templates().count(), TEMPLATES.len());
+        // The SY templates (#333) are outside TEMPLATES; only Vietnamese
+        // uses them, and only Vietnamese decides a space's two gaps
+        // together.
+        for language in ALL_LANGUAGES {
+            let vietnamese = language == Language::Vietnamese;
+            assert_eq!(templates_for(language).sy, vietnamese, "{language}");
+            assert_eq!(joint_spaces(language), vietnamese, "{language}");
+        }
     }
 
     #[test]
@@ -1099,11 +1177,13 @@ mod tests {
             let version = match group {
                 TemplateGroup::Tw => 2,
                 TemplateGroup::Qw => 3,
+                TemplateGroup::Sy => unreachable!("SY templates are not in TEMPLATES"),
                 TemplateGroup::Base | TemplateGroup::Wc => 1,
             };
             assert_eq!(group.format_version(), version, "{}", template.prefix);
         }
-        assert_eq!(MAX_FORMAT_VERSION, 3);
+        assert_eq!(TemplateGroup::Sy.format_version(), 4);
+        assert_eq!(MAX_FORMAT_VERSION, 4);
         assert_eq!(VERSIONED_IDS.to_vec(), TW_IDS.chain(QW_IDS).collect::<Vec<_>>());
     }
 
@@ -1114,6 +1194,9 @@ mod tests {
         }
         for f in ["QW1:abcd", "QW3:あいうE1", "QW2:wxyz\t0.5"] {
             assert_eq!(feature_format_version(f), 3, "{f}");
+        }
+        for f in ["SY1:hôm", "SY2:</s>", "SY3:<s> nay", "SY1:", "SY3:a b\t0.5"] {
+            assert_eq!(feature_format_version(f), 4, "{f}");
         }
         // Templates of version 1, strings of no template, and near-misses
         // without the ':' separator or with another prefix need version 1.
@@ -1127,6 +1210,11 @@ mod tests {
             "QW1",
             "QW4:abcd",
             "XQW1:abcd",
+            "SY1",
+            "SY4:hôm",
+            "SY0:hôm",
+            "XSY1:hôm",
+            "sy1:hôm",
             "ZZZ:x",
             "",
         ] {
@@ -1147,13 +1235,14 @@ mod tests {
     }
 
     /// Every language, for the tests that must hold for each of them.
-    const ALL_LANGUAGES: [Language; 6] = [
+    const ALL_LANGUAGES: [Language; 7] = [
         Language::Japanese,
         Language::Chinese,
         Language::Korean,
         Language::English,
         Language::Thai,
         Language::ClassicalChinese,
+        Language::Vietnamese,
     ];
 
     fn ctx_for(language: Language) -> Ctx {
@@ -1461,14 +1550,47 @@ mod tests {
         let mut learner = AdaBoost::new(0.01, 100);
         learner.load_model_from_reader(model.as_bytes()).unwrap();
         let sizes = |wc, tw, qw| {
-            let packed =
-                PackedModel::build(Language::Japanese, TemplateSet { wc, tw, qw }, &learner);
+            let packed = PackedModel::build(
+                Language::Japanese,
+                TemplateSet {
+                    wc,
+                    tw,
+                    qw,
+                    sy: false,
+                },
+                &learner,
+            );
             (packed.wc.len(), packed.tw.len(), packed.qw.len())
         };
         assert_eq!(sizes(false, false, false), (0, 0, 0));
         assert_eq!(sizes(true, false, false), (1, 0, 0));
         assert_eq!(sizes(false, true, false), (0, 1, 0));
         assert_eq!(sizes(false, false, true), (0, 0, 1));
+    }
+
+    #[test]
+    fn test_packed_model_build_keeps_syllable_features_by_string() {
+        // SY lines (#333) go to the string-keyed sy table, with their
+        // weights, for a set with SY; without SY they compile to nothing.
+        // Either way the other features compile as usual.
+        let model = "litsea-segmentation v4\nSY1:hôm\t0.5\nSY3:hôm nay\t0.25\n\
+                     SY2:</s>\t-0.125\nUW4:a\t0.1\n0.0\n";
+        let mut learner = AdaBoost::new(0.01, 100);
+        learner.load_model_from_reader(model.as_bytes()).unwrap();
+        let packed =
+            PackedModel::build(Language::Vietnamese, templates_for(Language::Vietnamese), &learner);
+        assert_eq!(packed.sy.len(), 3);
+        assert_eq!(packed.sy.get("SY1:hôm"), Some(&0.5));
+        assert_eq!(packed.sy.get("SY3:hôm nay"), Some(&0.25));
+        assert_eq!(packed.sy.get("SY2:</s>"), Some(&-0.125));
+        assert_eq!(packed.uw.len(), 1);
+        let without = TemplateSet {
+            sy: false,
+            ..templates_for(Language::Vietnamese)
+        };
+        let packed = PackedModel::build(Language::Vietnamese, without, &learner);
+        assert!(packed.sy.is_empty());
+        assert_eq!(packed.uw.len(), 1);
     }
 
     #[test]

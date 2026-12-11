@@ -8,7 +8,7 @@ Gem::Specification.new do |spec|
   spec.authors = ['Minoru Osuka']
   spec.summary = 'Ruby binding for Litsea, a compact word segmentation and POS tagging library'
   spec.description = 'Ruby binding for Litsea: word segmentation and Universal POS tagging ' \
-                     'for Japanese, Chinese, Korean, English, Thai, and Classical Chinese. ' \
+                     'for Japanese, Chinese, Korean, English, Thai, Classical Chinese, and Vietnamese. ' \
                      'Models are not bundled.'
   spec.homepage = 'https://github.com/mosuka/litsea'
   spec.license = 'MIT'

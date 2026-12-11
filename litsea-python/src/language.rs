@@ -9,9 +9,9 @@ use crate::error::map_err;
 /// A language supported by Litsea's models.
 ///
 /// Exposed to Python as `litsea.Language`, with the members `JAPANESE`,
-/// `CHINESE`, `KOREAN`, `ENGLISH`, `THAI`, and `CLASSICAL_CHINESE`. Anywhere a
-/// `Language` is accepted, the equivalent string works too (`"japanese"` or
-/// `"ja"`, case-insensitive).
+/// `CHINESE`, `KOREAN`, `ENGLISH`, `THAI`, `CLASSICAL_CHINESE`, and
+/// `VIETNAMESE`. Anywhere a `Language` is accepted, the equivalent string
+/// works too (`"japanese"` or `"ja"`, case-insensitive).
 // `eq_int` is deliberately not enabled: it would make `Language.JAPANESE == 0`
 // true, which surprises callers who never see the discriminants.
 #[pyclass(name = "Language", eq, frozen, hash, from_py_object, module = "litsea")]
@@ -35,6 +35,9 @@ pub enum PyLanguage {
     /// Classical Chinese (`"classical_chinese"` or `"lzh"`).
     #[pyo3(name = "CLASSICAL_CHINESE")]
     ClassicalChinese,
+    /// Vietnamese (`"vietnamese"` or `"vi"`).
+    #[pyo3(name = "VIETNAMESE")]
+    Vietnamese,
 }
 
 #[pymethods]
@@ -98,6 +101,7 @@ impl From<PyLanguage> for Language {
             PyLanguage::English => Language::English,
             PyLanguage::Thai => Language::Thai,
             PyLanguage::ClassicalChinese => Language::ClassicalChinese,
+            PyLanguage::Vietnamese => Language::Vietnamese,
         }
     }
 }
@@ -123,6 +127,7 @@ impl From<Language> for PyLanguage {
             Language::English => PyLanguage::English,
             Language::Thai => PyLanguage::Thai,
             Language::ClassicalChinese => PyLanguage::ClassicalChinese,
+            Language::Vietnamese => PyLanguage::Vietnamese,
             _ => PyLanguage::Japanese,
         }
     }

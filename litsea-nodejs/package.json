@@ -60,7 +60,8 @@
     "korean",
     "english",
     "thai",
-    "classical-chinese"
+    "classical-chinese",
+    "vietnamese"
   ],
   "devDependencies": {
     "@napi-rs/cli": "3.12.0",

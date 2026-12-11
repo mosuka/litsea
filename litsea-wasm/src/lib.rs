@@ -62,7 +62,15 @@ mod tests {
     fn test_supported_languages() {
         assert_eq!(
             supported_languages(),
-            vec!["japanese", "chinese", "korean", "english", "thai", "classical_chinese"]
+            vec![
+                "japanese",
+                "chinese",
+                "korean",
+                "english",
+                "thai",
+                "classical_chinese",
+                "vietnamese"
+            ]
         );
     }
 }
