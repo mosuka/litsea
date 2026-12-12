@@ -216,6 +216,28 @@
   fewer in Vietnamese and 0.07% more in Korean, and Vietnamese `segment`
   without a dictionary 10.7% fewer (its syllable features classify the
   same characters).
+- The segmenter normalizes its input to the form the bundled models were
+  trained on (#359). A sentence that is not in Unicode NFC is scored in
+  NFC, and a Vietnamese segmenter also moves the tone mark of an open
+  syllable ending in `oa`, `oe` or `uy` (not after `q`) from the second
+  vowel to the first, as VTB writes it (`hoà` to `hòa`, `khoẻ` to `khỏe`,
+  `thuỷ` to `thủy`). The input is not rewritten: ranges and tokens are the
+  caller's own characters, and a boundary inside a group of characters
+  that NFC composed moves to its end. User-dictionary words and lookups
+  are normalized the same way, so a word matches in either form. This
+  applies in the library, the CLI and every binding, with no option. NFD
+  input used to split decomposed letters apart: on the test splits in NFD,
+  Word F1 rose from 4.62% to 99.91% in Korean, from 80.01% to 97.20% in
+  Japanese and from 75.20% to 91.07% in Vietnamese, the NFC values, and
+  the Vietnamese split with its tone marks moved to the second vowel from
+  91.02% to 91.07%. Output for NFC input is unchanged on every bundled
+  model and bench corpus, with and without a dictionary of gold words. The
+  check reads one more bit of the character type table: on the bench
+  corpora, `segment` of NFC text ran 0.43% (English) to 0.84% (Classical
+  Chinese) more instructions, 2.17% more in Vietnamese (the tone marks)
+  and 2.82% more in Thai (whose vowel and tone marks need the quick
+  check). The library depends on `unicode-normalization` (MIT or
+  Apache-2.0, and Unicode-3.0).
 
 ### Fixed
 

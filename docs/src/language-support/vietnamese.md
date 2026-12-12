@@ -224,10 +224,14 @@ attached. The test split is in `resources/eval/`.
 ## Input Text
 
 - The models are trained on text in Unicode NFC, without combining marks.
-  Normalize the input to NFC: a decomposed letter is a different character
-  and a different syllable to the model.
-- Spellings that put the tone mark on another vowel (`hoà`, `hòa`) are
-  different syllables to the model and are not unified.
+  The segmenter normalizes input that is not NFC before scoring it, so
+  decomposed letters segment like precomposed ones (see
+  [Input Normalization](../litsea/segmenter.md#input-normalization)).
+- VTB puts the tone mark of a syllable ending in `oa`, `oe` or `uy` on the
+  first vowel (`hòa`, `khỏe`, `thủy`). The segmenter moves a tone mark on
+  the second vowel (`hoà`, `khoẻ`, `thuỷ`) to the first before scoring, so
+  both spellings segment the same; the output keeps the input's spelling.
+  User-dictionary words are compared the same way.
 - Separate syllables with single spaces. A run of spaces is read as
   separate space tokens, and every word ends at it.
 

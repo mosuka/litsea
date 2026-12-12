@@ -26,6 +26,7 @@ pub mod extractor;
 pub mod language;
 pub mod metrics;
 pub mod model_io;
+mod normalize;
 mod packed_model;
 mod packed_two_stage;
 pub mod perceptron;

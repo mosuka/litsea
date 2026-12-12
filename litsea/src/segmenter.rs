@@ -11,7 +11,8 @@ use std::sync::{PoisonError, RwLock};
 
 use crate::adaboost::AdaBoost;
 use crate::error::{LitseaError, Result};
-use crate::language::{Language, OTHER_TYPE_ID};
+use crate::language::{Language, OTHER_TYPE_ID, STABLE_BIT};
+use crate::normalize::{is_nfc_marked, move_vietnamese_tones, nfc_with_starts};
 use crate::packed_model::{
     PackedModel, SENTINEL_BASE, Slot, TAG_B, TAG_O, TAG_U, TemplateSet, joint_spaces, qw_key,
     templates_for, tw_key,
@@ -61,6 +62,12 @@ pub struct SegmentBuffer {
     /// Byte offset of each real character, plus the sentence length as the
     /// final entry — the source for the output ranges.
     char_starts: Vec<usize>,
+    /// Whether `char_codes` differ from the sentence's own characters:
+    /// normalized to NFC or with Vietnamese tone marks moved (#359). When
+    /// set, `char_starts` may repeat an offset (see
+    /// `crate::normalize::nfc_with_starts`) and the text of a word must be
+    /// read from `char_codes`.
+    rewritten: bool,
     /// Per-position static-pass score accumulator.
     static_scores: Vec<f64>,
     /// Boundary-tag scratch for the sequential pass (unused on the
@@ -175,6 +182,8 @@ fn add_qw_scores(
 /// * `type_ids` - The sentence's type ids, sentinels included.
 /// * `sentence` - The sentence.
 /// * `char_starts` - Byte offset of each character, and the length.
+/// * `rewritten` - Whether `char_codes` differ from the sentence's own
+///   characters (#359); the units' text is then read from `char_codes`.
 /// * `units` - Scratch for the sentence's units.
 /// * `static_scores` - The per-position static scores to add to.
 #[inline(never)]
@@ -186,6 +195,7 @@ fn add_sy_scores(
     type_ids: &[u8],
     sentence: &str,
     char_starts: &[usize],
+    rewritten: bool,
     units: &mut SentenceUnits,
     static_scores: &mut [f64],
 ) {
@@ -199,7 +209,19 @@ fn add_sy_scores(
             UnitClass::Other
         }
     };
-    units.fill(n, class, sentence, char_starts);
+    units.fill(n, class, |buf, start, end| {
+        if rewritten {
+            // The characters scored are not the sentence's own (#359).
+            buf.extend(
+                char_codes[start..end]
+                    .iter()
+                    .filter_map(|&c| char::from_u32(c))
+                    .flat_map(char::to_lowercase),
+            );
+        } else {
+            push_unit_text(buf, &sentence[char_starts[start - 3]..char_starts[end - 3]]);
+        }
+    });
     units.for_each_feature(4, n - 4, &mut |gaps, feature| {
         if let Some(w) = packed.sy.get(feature) {
             for &i in gaps {
@@ -617,7 +639,7 @@ impl Segmenter {
     /// ```
     #[must_use]
     pub fn with_user_dictionary(mut self, dictionary: UserDictionary) -> Self {
-        self.user_dictionary = Some(dictionary);
+        self.set_user_dictionary(Some(dictionary));
         self
     }
 
@@ -630,11 +652,21 @@ impl Segmenter {
     /// returns for them; the compiled scoring tables are not involved, so
     /// this is cheap to change at any time.
     ///
+    /// A Vietnamese segmenter brings the dictionary's words to the tone-mark
+    /// placement it gives its input (#359; see [`UserDictionary`]), which
+    /// rebuilds the dictionary once.
+    ///
     /// # Arguments
     /// * `dictionary` - `Some(dictionary)` to apply it, `None` to segment
     ///   with the model alone.
     pub fn set_user_dictionary(&mut self, dictionary: Option<UserDictionary>) {
-        self.user_dictionary = dictionary;
+        self.user_dictionary = dictionary.map(|dictionary| {
+            if self.language == Language::Vietnamese {
+                dictionary.with_vietnamese_tones()
+            } else {
+                dictionary
+            }
+        });
     }
 
     /// Returns the user dictionary, if one is set.
@@ -701,19 +733,59 @@ impl Segmenter {
     /// covering real characters `r..s` spans bytes
     /// `char_starts[r]..char_starts[s]`). No string slices are stored, which
     /// is what lets the buffer be reused across sentences.
+    ///
+    /// The characters are those the models were trained on (#359): a
+    /// sentence that is not NFC is normalized (see
+    /// [`nfc_with_starts`] for the offsets of characters that composition
+    /// merged), and in Vietnamese the tone mark of an open syllable ending in
+    /// `oa`, `oe` or `uy` moves to the first vowel
+    /// ([`move_vietnamese_tones`]). `buf.rewritten` records whether either
+    /// changed anything.
     fn packed_context_into(&self, text: &str, buf: &mut SegmentBuffer) {
         buf.char_codes.clear();
         buf.type_ids.clear();
         buf.char_starts.clear();
+        buf.rewritten = false;
         buf.char_codes
             .extend_from_slice(&[SENTINEL_BASE, SENTINEL_BASE + 1, SENTINEL_BASE + 2]);
         buf.type_ids.extend_from_slice(&[OTHER_TYPE_ID; 3]);
         for (i, ch) in text.char_indices() {
             buf.char_starts.push(i);
             buf.char_codes.push(u32::from(ch));
-            buf.type_ids.push(self.language.char_type_id(ch));
+            buf.type_ids.push(self.language.char_type_entry(ch));
+        }
+        // The entries carry STABLE_BIT for stable BMP characters; testing and
+        // clearing it over the whole sentence keeps the loop above as cheap
+        // as a plain type lookup.
+        let real = &mut buf.type_ids[3..];
+        let nfc = real.iter().fold(STABLE_BIT, |all, &entry| all & entry) != 0
+            || is_nfc_marked(buf.char_codes[3..].iter().zip(real.iter()).map(|(&code, &entry)| {
+                let ch = char::from_u32(code).unwrap_or(char::REPLACEMENT_CHARACTER);
+                (ch, entry & STABLE_BIT != 0)
+            }));
+        real.iter_mut().for_each(|entry| *entry &= !STABLE_BIT);
+        if !nfc {
+            buf.char_codes.truncate(3);
+            buf.type_ids.truncate(3);
+            buf.char_starts.clear();
+            let (codes, types, starts) =
+                (&mut buf.char_codes, &mut buf.type_ids, &mut buf.char_starts);
+            buf.rewritten = nfc_with_starts(text, |ch, start| {
+                starts.push(start);
+                codes.push(u32::from(ch));
+                types.push(self.language.char_type_id(ch));
+            });
         }
         buf.char_starts.push(text.len());
+        if self.language == Language::Vietnamese && move_vietnamese_tones(&mut buf.char_codes[3..])
+        {
+            buf.rewritten = true;
+            for (id, &code) in buf.type_ids[3..].iter_mut().zip(&buf.char_codes[3..]) {
+                if let Some(ch) = char::from_u32(code) {
+                    *id = self.language.char_type_id(ch);
+                }
+            }
+        }
         buf.char_codes.extend_from_slice(&[
             SENTINEL_BASE + 3,
             SENTINEL_BASE + 4,
@@ -1100,6 +1172,13 @@ impl Segmenter {
     /// the first few sentences the buffer's vectors have the capacity they
     /// need and segmentation allocates nothing.
     ///
+    /// The sentence is scored in the form the bundled models were trained
+    /// on (issue #359): in Unicode NFC, and in Vietnamese with the tone mark
+    /// of an open syllable ending in `oa`, `oe` or `uy` on the first vowel.
+    /// The sentence itself is not rewritten: the ranges index it as given,
+    /// and a boundary inside a group of characters that NFC composes moves
+    /// to the group's end.
+    ///
     /// # Arguments
     /// * `sentence` - The sentence to segment.
     /// * `buf` - The scratch/output buffer to (re)use; cleared and refilled
@@ -1277,6 +1356,7 @@ impl Segmenter {
                     type_ids,
                     sentence,
                     char_starts,
+                    buf.rewritten,
                     &mut buf.syllable_units,
                     static_scores,
                 );
@@ -1486,6 +1566,13 @@ impl Segmenter {
             }
             ranges.push((char_starts[word_start], char_starts[n - 6]));
         });
+        if buf.rewritten {
+            // A boundary inside a run that NFC changed maps to the run's end
+            // (#359), so a word made only of the run's later characters spans
+            // no bytes; it is dropped, and its characters stay with the word
+            // before it.
+            buf.ranges.retain(|&(start, end)| start < end);
+        }
         &buf.ranges
     }
 
@@ -1694,6 +1781,7 @@ impl Segmenter {
             type_ids: &buf.type_ids[3..n - 3],
             char_starts: &buf.char_starts,
             ranges: &buf.ranges,
+            rewritten: buf.rewritten,
         };
         packed.tag_into(&segmented, &mut buf.pos_scores, &mut buf.pos_tags);
         // User-dictionary tags (#264): a word whose surface is a tagged
@@ -1824,6 +1912,8 @@ mod tests {
 
     use std::path::PathBuf;
     use std::sync::atomic::AtomicBool;
+
+    use unicode_normalization::UnicodeNormalization;
 
     use crate::packed_model::TEMPLATES;
     use crate::perceptron::AveragedPerceptron;
@@ -2460,11 +2550,18 @@ mod tests {
         learner
     }
 
+    /// The reference reads its input as given, while `segment` scores the
+    /// NFC form (#359), so the reference gets the NFC form and the tokens of
+    /// `segment`, which slice the input, are compared in NFC. (None of the
+    /// sentences has a Vietnamese tone mark that `segment` would move.)
     fn assert_segment_matches_reference(segmenter: &Segmenter, sentences: &[&str]) {
         for sentence in sentences {
+            let tokens: Vec<String> =
+                segmenter.segment(sentence).iter().map(|t| t.nfc().collect()).collect();
+            let nfc: String = sentence.nfc().collect();
             assert_eq!(
-                segmenter.segment(sentence),
-                segmenter.segment_reference(sentence),
+                tokens,
+                segmenter.segment_reference(&nfc),
                 "packed segment() diverged from the string-keyed reference for {sentence:?}"
             );
         }
@@ -4672,5 +4769,211 @@ mod tests {
             }
             assert_eq!(diverged, 0, "{model}: {diverged} of {} lines diverged", lines.len());
         }
+    }
+
+    // ---- Input normalization (#359) ----
+
+    /// The tokens of `segment` in NFC.
+    fn nfc_tokens(segmenter: &Segmenter, sentence: &str) -> Vec<String> {
+        segment_checked(segmenter, sentence).iter().map(|t| t.nfc().collect()).collect()
+    }
+
+    #[test]
+    fn test_nfd_input_segments_like_nfc_with_bundled_models() {
+        // The examples of the issue: NFD input used to split every
+        // decomposed syllable. The tokens now slice the NFD input and, in
+        // NFC, are the tokens of the NFC input.
+        let mut failures = Vec::new();
+        let cases = [
+            (Language::Japanese, "japanese.model", "彼が学校へ行きました。"),
+            (Language::Korean, "korean.model", "안녕하세요 반갑습니다"),
+            (
+                Language::Vietnamese,
+                "vietnamese.model",
+                "Hai nước ký hiệp định hòa bình và hợp tác .",
+            ),
+        ];
+        for (language, model, nfc) in cases {
+            let segmenter = Segmenter::with_learner(language, load_adaboost(model));
+            let nfd: String = nfc.nfd().collect();
+            assert_ne!(nfd, nfc, "{model}: the example has no decomposable character");
+            let expected = segment_checked(&segmenter, nfc);
+            let got = nfc_tokens(&segmenter, &nfd);
+            if got != expected {
+                failures.push(format!("{model}: {got:?}, expected {expected:?}"));
+            }
+            if segmenter.segment(&nfd).concat() != nfd {
+                failures.push(format!("{model}: the tokens are not the NFD input"));
+            }
+        }
+        assert!(failures.is_empty(), "{failures:#?}");
+    }
+
+    #[test]
+    fn test_vietnamese_tone_placement_segments_like_vtb() {
+        // `thuỷ` (tone on the second vowel) segments like VTB's `thủy`, and
+        // keeps its own spelling in the output.
+        let segmenter =
+            Segmenter::with_learner(Language::Vietnamese, load_adaboost("vietnamese.model"));
+        assert_eq!(
+            segment_checked(&segmenter, "Phong tục ấy kỳ thủy hoặc bởi tự một vài người"),
+            vec![
+                "Phong tục",
+                " ",
+                "ấy",
+                " ",
+                "kỳ thủy",
+                " ",
+                "hoặc",
+                " ",
+                "bởi",
+                " ",
+                "tự",
+                " ",
+                "một vài",
+                " ",
+                "người"
+            ]
+        );
+        assert_eq!(
+            segment_checked(&segmenter, "Phong tục ấy kỳ thuỷ hoặc bởi tự một vài người"),
+            vec![
+                "Phong tục",
+                " ",
+                "ấy",
+                " ",
+                "kỳ thuỷ",
+                " ",
+                "hoặc",
+                " ",
+                "bởi",
+                " ",
+                "tự",
+                " ",
+                "một vài",
+                " ",
+                "người"
+            ]
+        );
+        // Other languages keep the spelling as given.
+        let english = synthetic_segmenter(Language::English, JOIN_ALL);
+        let mut buf = SegmentBuffer::new();
+        english.segment_into("thuỷ", &mut buf);
+        assert!(!buf.rewritten);
+    }
+
+    #[test]
+    fn test_nfc_runs_stay_whole_when_every_position_splits() {
+        // A model that splits after every character: a combining mark that
+        // NFC leaves after the composed character (`a` + U+0323 + U+0301 is
+        // `ạ` + U+0301) stays with it instead of becoming a token of its
+        // own, and a composed character keeps every input character it was
+        // made from.
+        let mut failures = Vec::new();
+        let cases: [(Language, &str, &[&str]); 3] = [
+            (Language::Vietnamese, "xa\u{0301}\u{0323}y", &["x", "a\u{0301}\u{0323}", "y"]),
+            (Language::Japanese, "か\u{3099}き", &["か\u{3099}", "き"]),
+            (
+                Language::Korean,
+                "\u{1100}\u{1161}\u{11A8}\u{1102}",
+                &["\u{1100}\u{1161}\u{11A8}", "\u{1102}"],
+            ),
+        ];
+        for (language, sentence, expected) in cases {
+            let segmenter = synthetic_segmenter(language, SPLIT_ALL);
+            let got = segment_checked(&segmenter, sentence);
+            if got != expected {
+                failures.push(format!("{language:?} {sentence:?}: {got:?}, expected {expected:?}"));
+            }
+        }
+        assert!(failures.is_empty(), "{failures:#?}");
+    }
+
+    /// A synthetic two-stage segmenter over `stage1` whose lexicon fixes
+    /// the tag of a long word (`がぎぐげ`, `INTJ`) and of `y` (`SYM`); the
+    /// stage-2 model only knows `NOUN` and `VERB`.
+    fn two_stage_with_lexicon(language: Language, stage1: &str) -> Segmenter {
+        let mut stage1_learner = AdaBoost::default();
+        stage1_learner.load_model_from_reader(stage1.as_bytes()).unwrap();
+        let mut stage2 = AveragedPerceptron::new();
+        stage2.load_model_from_reader(TAG_STAGE2.as_bytes()).unwrap();
+        let lexicon = vec![
+            ("がぎぐげ".to_string(), vec![(Upos::INTJ, 5)]),
+            ("y".to_string(), vec![(Upos::SYM, 5)]),
+        ];
+        let learner = TwoStageLearner::from_parts(stage1_learner, stage2, lexicon, 0.99).unwrap();
+        Segmenter::with_two_stage_learner(language, learner)
+    }
+
+    #[test]
+    fn test_pos_tags_of_nfd_input() {
+        // A long word (more than SHORT_SURFACE_MAX characters) is looked up
+        // by its NFC text, not by the NFD slice of the input.
+        let joined = two_stage_with_lexicon(Language::Japanese, JOIN_ALL);
+        let nfd: String = "がぎぐげ".nfd().collect();
+        assert_eq!(pos_checked(&joined, &nfd), vec![(nfd.clone(), Upos::INTJ)]);
+        // The mark left after `ạ` belongs to that word for the tagger too,
+        // so `y` alone is looked up (and gets its lexicon tag).
+        let split = two_stage_with_lexicon(Language::Vietnamese, SPLIT_ALL);
+        let tagged = pos_checked(&split, "xa\u{0301}\u{0323}y");
+        assert_eq!(tagged.last(), Some(&("y".to_string(), Upos::SYM)), "{tagged:?}");
+        // The bundled Korean model tags NFD input like NFC input.
+        let korean =
+            Segmenter::with_two_stage_learner(Language::Korean, load_two_stage("korean_pos.model"));
+        let sentence = "안녕하세요 반갑습니다";
+        let nfc_tags: Vec<Upos> =
+            pos_checked(&korean, sentence).into_iter().map(|(_, t)| t).collect();
+        let nfd: String = sentence.nfd().collect();
+        let nfd_tags: Vec<Upos> = pos_checked(&korean, &nfd).into_iter().map(|(_, t)| t).collect();
+        assert_eq!(nfd_tags, nfc_tags);
+    }
+
+    #[test]
+    fn test_user_dictionary_across_normalization_forms() {
+        let mut failures = Vec::new();
+        // NFC word, NFD input, and the reverse.
+        let nfd_word: String = "がぎ".nfd().collect();
+        let nfd_text: String = "がぎく".nfd().collect();
+        let cases: [(Language, &str, &str, Vec<String>); 4] = [
+            (Language::Japanese, "がぎ", &nfd_text, vec![nfd_word.clone(), "く".to_string()]),
+            (
+                Language::Japanese,
+                &nfd_word,
+                "がぎく",
+                vec!["がぎ".to_string(), "く".to_string()],
+            ),
+            // Vietnamese: the two tone placements are one word.
+            (
+                Language::Vietnamese,
+                "hoà bình",
+                "ký hòa bình",
+                ["k", "ý", " ", "hòa bình"].map(String::from).to_vec(),
+            ),
+            (
+                Language::Vietnamese,
+                "hòa bình",
+                "ký hoà bình",
+                ["k", "ý", " ", "hoà bình"].map(String::from).to_vec(),
+            ),
+        ];
+        for (language, word, sentence, expected) in cases {
+            let segmenter = synthetic_segmenter(language, SPLIT_ALL)
+                .with_user_dictionary(dictionary(&[word], None));
+            let got = segment_checked(&segmenter, sentence);
+            if got != expected {
+                failures.push(format!("{word:?} on {sentence:?}: {got:?}, expected {expected:?}"));
+            }
+        }
+        assert!(failures.is_empty(), "{failures:#?}");
+
+        // Tags follow: a Vietnamese segmenter's dictionary answers for both
+        // placements, and segment_with_pos applies the tag.
+        let segmenter = two_stage_with_lexicon(Language::Vietnamese, SPLIT_ALL)
+            .with_user_dictionary(tagged_dictionary(&[], &[("hoà bình", Upos::PROPN)], None));
+        let dictionary = segmenter.user_dictionary().unwrap();
+        assert_eq!(dictionary.pos("hòa bình"), Some(Upos::PROPN));
+        assert_eq!(dictionary.pos("hoà bình"), Some(Upos::PROPN));
+        let tagged = pos_checked(&segmenter, "ký hòa bình");
+        assert_eq!(tagged.last(), Some(&("hòa bình".to_string(), Upos::PROPN)), "{tagged:?}");
     }
 }

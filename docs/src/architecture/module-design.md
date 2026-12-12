@@ -20,6 +20,7 @@ graph TD
     word_features["word_features.rs (private)<br/>Stage-2 word feature templates"]
     packed_model["packed_model.rs (private)<br/>Feature templates + packed AdaBoost tables"]
     packed_two_stage["packed_two_stage.rs (private)<br/>Packed two-stage tagging tables"]
+    normalize["normalize.rs (private)<br/>Input normalization"]
     model_io["model_io.rs<br/>Model URI loading"]
     error["error.rs<br/>LitseaError / Result"]
     metrics["metrics.rs<br/>Evaluation metrics (in-sample)"]
@@ -32,6 +33,9 @@ graph TD
     packed_two_stage --> segmenter
     two_stage --> segmenter
     user_dictionary --> segmenter
+    normalize --> segmenter
+    normalize --> user_dictionary
+    normalize --> language
     segmenter --> extractor
     two_stage --> extractor
     word_features --> extractor
@@ -205,6 +209,10 @@ Internal module holding the declarative feature-template table (`TEMPLATES`, the
 ### `packed_two_stage.rs` -- Packed Two-Stage Tagging Tables (private)
 
 Internal module that compiles a `TwoStageLearner`'s stage-2 tagger and lexicon into the dense scoring tables `segment_with_pos()` reads, mirroring what `packed_model.rs` does for the AdaBoost learner: a surface map covering the lexicon and dominance-skip tags (surfaces of up to three characters keyed by their packed character codes), dense per-class rows in one arena for the word-surface weights and the char-valued word-feature templates (from `word_features.rs`), and dense tables for the type-valued and word-length templates. The tagger reads the sentence's characters and types from the `SegmentBuffer` the boundary pass filled. Not part of the public API.
+
+### `normalize.rs` -- Input Normalization (private)
+
+Internal module that brings a sentence to the form the bundled models were trained on (issue #359), without rewriting the caller's string: a table of the characters that are stable under NFC (NFC_QC=Yes with combining class 0), whose bit `language.rs` folds into its type table so the segmenter tests a whole sentence after reading it; the NFC quick check for the rest; normalization run by run, giving every character of the result the byte offset in the input that a word range should use; and the move of a Vietnamese tone mark from the second vowel of `oa`, `oe` or `uy` to the first. `segmenter.rs` applies them to each sentence and `user_dictionary.rs` to each word. Not part of the public API.
 
 ### `word_features.rs` -- Stage-2 Word Feature Templates (private)
 
