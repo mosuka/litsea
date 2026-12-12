@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-4146f86b.js";
+            window.path_to_searchindex_js = "../searchindex-f26616e4.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-29755150.js"></script>
@@ -294,6 +294,36 @@ for line in lines {
     }
 }
 <span class="boring">}</span></code></pre>
+<h3 id="input-normalization"><a class="header" href="#input-normalization">Input Normalization</a></h3>
+<p>The bundled models were trained on text in Unicode NFC, and the Vietnamese
+ones on VTB, which puts the tone mark of a syllable ending in <code>oa</code>, <code>oe</code> or
+<code>uy</code> on the first vowel (<code>hòa</code>, <code>khỏe</code>, <code>thủy</code>). <code>segment_into</code> (and so
+<code>segment</code>, <code>segment_with_pos</code> and every binding) scores each sentence in
+that form (issue #359):</p>
+<ul>
+<li>A sentence that is not NFC is normalized to NFC before it is scored.
+Without this, a decomposed letter (<code>e</code> followed by a combining accent)
+is a different character to the model, and NFD text splits apart.</li>
+<li>A Vietnamese segmenter also moves the tone mark of an open syllable
+ending in <code>oa</code>, <code>oe</code> or <code>uy</code> (not <code>uy</code> after <code>q</code>) from the second vowel
+to the first (<code>hoà</code> to <code>hòa</code>, <code>khoẻ</code> to <code>khỏe</code>, <code>thuỷ</code> to <code>thủy</code>).</li>
+</ul>
+<p>The input itself is never rewritten: the ranges index the caller’s
+string and the tokens are its own characters. When composition merges
+several input characters into one, the token holding the result holds all
+of them; a boundary the model places inside such a group moves to its end.
+A sentence that is already NFC, with no tone mark to move, is scored as
+given and segments exactly as before.</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>// vietnamese.model. "Việt" written with combining marks (NFD) is one word,
+// as in NFC; the token keeps the input's characters.
+segmenter.segment("Vie\u{0302}\u{0323}t Nam là một quốc gia .");
+// ["Vie\u{0302}\u{0323}t Nam", " ", "là", " ", "một", " ", "quốc gia", " ", "."]
+segmenter.segment("Học sinh khoẻ mạnh .");
+// ["Học sinh", " ", "khoẻ mạnh", " ", "."]
+<span class="boring">}</span></code></pre>
+<p>Case and character width are not normalized.</p>
 <h3 id="char_type"><a class="header" href="#char_type"><code>char_type</code></a></h3>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
@@ -504,9 +534,15 @@ impl UserDictionary {
     pub fn gate(&amp;self) -&gt; Option&lt;f64&gt;
 }
 <span class="boring">}</span></code></pre>
-<p>Words are stored in a trie keyed by Unicode scalar values and matched
-exactly as given — no case folding, no width or Unicode normalization. A
-word may contain a space; for languages whose models emit spaces as
+<p>Words are stored in a trie keyed by Unicode scalar values, in the form
+the segmenter scores its input (see
+<a href="#input-normalization">Input Normalization</a>): in NFC, so a word written in
+NFD matches NFC text and the reverse, and for a Vietnamese segmenter with
+the tone marks moved the same way, so <code>hoà</code> and <code>hòa</code> are one word
+(<code>with_user_dictionary</code> and <code>set_user_dictionary</code> rebuild the dictionary
+for that, and two words that become one count once in <code>len</code>). <code>contains</code>
+and <code>pos</code> compare the same way. There is no case folding and no width
+normalization. A word may contain a space; for languages whose models emit spaces as
 tokens (Korean, English, Thai, Vietnamese) such a word becomes one token containing the
 space. Words of one character have no inside to keep together, so <code>add</code>
 does not store them and returns <code>false</code>, while <code>add_with_pos</code> stores them

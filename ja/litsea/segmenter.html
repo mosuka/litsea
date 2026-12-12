@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-64780061.js";
+            window.path_to_searchindex_js = "../searchindex-3e0e2fb6.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-c23c8022.js"></script>
@@ -276,6 +276,35 @@ for line in lines {
     }
 }
 <span class="boring">}</span></code></pre>
+<h3 id="入力の正規化"><a class="header" href="#入力の正規化">入力の正規化</a></h3>
+<p>同梱のモデルは Unicode NFC のテキストで学習しています。ベトナム語のモデルは
+VTB で学習しており、VTB は <code>oa</code>・<code>oe</code>・<code>uy</code> で終わる音節の声調記号を 1 つ目の
+母音に置きます（<code>hòa</code>、<code>khỏe</code>、<code>thủy</code>）。<code>segment_into</code>（したがって
+<code>segment</code>、<code>segment_with_pos</code>、すべてのバインディング）は、各文をこの形にして
+から採点します（issue #359）。</p>
+<ul>
+<li>NFC でない文は、採点の前に NFC に正規化します。正規化しないと、分解された
+文字（<code>e</code> と結合アクセント）はモデルにとって別の文字になり、NFD のテキストは
+ばらばらに分かれます。</li>
+<li>ベトナム語の Segmenter は、<code>oa</code>・<code>oe</code>・<code>uy</code>（<code>q</code> の後の <code>uy</code> を除く）で
+終わる開音節の声調記号を、2 つ目の母音から 1 つ目の母音に移します（<code>hoà</code> を
+<code>hòa</code> に、<code>khoẻ</code> を <code>khỏe</code> に、<code>thuỷ</code> を <code>thủy</code> に）。</li>
+</ul>
+<p>入力そのものは書き換えません。範囲は呼び出し元の文字列を指し、トークンは入力の
+文字のままです。合成で入力の複数の文字が 1 文字になるときは、その結果を含む
+トークンが元の文字をすべて含みます。モデルがそのまとまりの中に境界を置いた
+ときは、境界をまとまりの終わりに移します。もとから NFC で、移す声調記号も無い
+文は、そのまま採点され、これまでと同じに分かれます。</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>// vietnamese.model。結合記号で書いた（NFD の）"Việt" も、NFC と同じく
+// 1 語になり、トークンは入力の文字のままです。
+segmenter.segment("Vie\u{0302}\u{0323}t Nam là một quốc gia .");
+// ["Vie\u{0302}\u{0323}t Nam", " ", "là", " ", "một", " ", "quốc gia", " ", "."]
+segmenter.segment("Học sinh khoẻ mạnh .");
+// ["Học sinh", " ", "khoẻ mạnh", " ", "."]
+<span class="boring">}</span></code></pre>
+<p>大文字・小文字と、全角・半角は正規化しません。</p>
 <h3 id="char_type"><a class="header" href="#char_type"><code>char_type</code></a></h3>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
@@ -441,7 +470,7 @@ impl UserDictionary {
     pub fn gate(&amp;self) -&gt; Option&lt;f64&gt;
 }
 <span class="boring">}</span></code></pre>
-<p>語は Unicode スカラー値をキーとする trie に格納され、与えられたまま照合されます — 大文字小文字の同一視や、全角半角・Unicode の正規化は行いません。語に空白を含めることもできます。モデルが空白をトークンとして出力する言語（韓国語・英語・タイ語・ベトナム語）では、そのような語は空白を含む 1 トークンになります。1 文字の語には結合すべき内側がないため、<code>add</code> は格納せずに <code>false</code> を返し、<code>add_with_pos</code> はタグだけのエントリとして格納します（<a href="#1-文字のエントリ">1 文字のエントリ</a>を参照）。どちらも、登録済みの語に対しては <code>false</code> を返します。<code>len</code> と <code>contains</code> は 1 文字のエントリも数えます。この型は <code>litsea::UserDictionary</code> として再エクスポートされています。</p>
+<p>語は Unicode スカラー値をキーとする trie に、Segmenter が入力を採点するときの形で格納されます（<a href="#入力の正規化">入力の正規化</a>を参照）。NFC にそろえるので、NFD で書いた語も NFC のテキストに当たり、その逆も当たります。ベトナム語の Segmenter では声調記号も同じように移すので、<code>hoà</code> と <code>hòa</code> は 1 つの語です（そのために <code>with_user_dictionary</code> と <code>set_user_dictionary</code> が辞書を作り直し、1 つになった 2 語は <code>len</code> で 1 つと数えます）。<code>contains</code> と <code>pos</code> も同じように比べます。大文字小文字の同一視と、全角半角の正規化は行いません。語に空白を含めることもできます。モデルが空白をトークンとして出力する言語（韓国語・英語・タイ語・ベトナム語）では、そのような語は空白を含む 1 トークンになります。1 文字の語には結合すべき内側がないため、<code>add</code> は格納せずに <code>false</code> を返し、<code>add_with_pos</code> はタグだけのエントリとして格納します（<a href="#1-文字のエントリ">1 文字のエントリ</a>を参照）。どちらも、登録済みの語に対しては <code>false</code> を返します。<code>len</code> と <code>contains</code> は 1 文字のエントリも数えます。この型は <code>litsea::UserDictionary</code> として再エクスポートされています。</p>
 <h3 id="意味論"><a class="header" href="#意味論">意味論</a></h3>
 <ul>
 <li>登録語の出現箇所は厳密に 1 トークンとして出力されます。先頭文字の前と末尾文字の後に境界を強制し、内側には境界を置きません。</li>

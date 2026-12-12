@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-64780061.js";
+            window.path_to_searchindex_js = "../searchindex-3e0e2fb6.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-c23c8022.js"></script>
@@ -379,11 +379,14 @@ split は <code>resources/eval/</code> にあります。</p>
 </ul>
 <h2 id="入力テキスト"><a class="header" href="#入力テキスト">入力テキスト</a></h2>
 <ul>
-<li>モデルは、結合記号を含まない Unicode NFC のテキストで学習しています。入力は
-NFC に正規化してください: 分解された文字は、モデルにとって別の文字であり、
-別の音節です。</li>
-<li>声調記号を別の母音に置く綴り（<code>hoà</code>、<code>hòa</code>）は、モデルにとって別の音節で、
-統一していません。</li>
+<li>モデルは、結合記号を含まない Unicode NFC のテキストで学習しています。
+Segmenter は、NFC でない入力を採点の前に正規化するので、分解された文字も
+合成済みの文字と同じに分かれます（<a href="../litsea/segmenter.html#入力の正規化">入力の正規化</a>を参照）。</li>
+<li>VTB は、<code>oa</code>・<code>oe</code>・<code>uy</code> で終わる音節の声調記号を 1 つ目の母音に置きます
+（<code>hòa</code>、<code>khỏe</code>、<code>thủy</code>）。Segmenter は、2 つ目の母音に置いた声調記号
+（<code>hoà</code>、<code>khoẻ</code>、<code>thuỷ</code>）を採点の前に 1 つ目の母音に移すので、どちらの綴りも
+同じに分かれます。出力は入力の綴りのままです。ユーザー辞書の語も同じように
+比べます。</li>
 <li>音節は 1 つの空白で区切ってください。連続する空白は別々の空白トークンとして
 読まれ、どの語もそこで終わります。</li>
 </ul>

@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-4146f86b.js";
+            window.path_to_searchindex_js = "../searchindex-f26616e4.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-29755150.js"></script>
@@ -346,9 +346,10 @@ numbers and should not be compared directly (see
 <p>A user dictionary forces registered words to come out as single tokens
 without retraining (issue #263). The file is UTF-8 with one word per line.
 A byte order mark at the start of the file is ignored (issue #275);
-otherwise only the line terminator is stripped, so a word is matched
-exactly as written, empty lines are skipped, and there is no comment
-syntax. Words of one character are ignored unless they carry a tag. A word
+otherwise only the line terminator is stripped, so a word keeps every
+character as written (it is compared in Unicode NFC, like the input; see
+<a href="../litsea/segmenter.html#input-normalization">Input Normalization</a>), empty
+lines are skipped, and there is no comment syntax. Words of one character are ignored unless they carry a tag. A word
 may be followed by a TAB and a UPOS tag for <code>--pos</code> (see <a href="#tagged-entries">Tagged
 Entries</a>).</p>
 <pre><code class="language-sh">printf '雪だるま\n新幹線\n' &gt; words.txt
@@ -418,7 +419,7 @@ it in every sentence, whatever its role there. An untagged word of one
 character is ignored.</p>
 <p>A line is split at its first TAB. The tag is trimmed of surrounding
 whitespace (so a trailing CR or space is accepted) and must be one of the
-17 UPOS tags, written in upper case; the word is still matched exactly as
+17 UPOS tags, written in upper case; the word itself is still taken as
 written. A word may appear on several lines, but giving it two different
 tags is an error, while an untagged repetition keeps the tag. The file is
 validated with or without <code>--pos</code>, and every error names the line:</p>

@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-4146f86b.js";
+            window.path_to_searchindex_js = "../searchindex-f26616e4.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-29755150.js"></script>
@@ -390,10 +390,14 @@ throughput not measured</li>
 <h2 id="input-text"><a class="header" href="#input-text">Input Text</a></h2>
 <ul>
 <li>The models are trained on text in Unicode NFC, without combining marks.
-Normalize the input to NFC: a decomposed letter is a different character
-and a different syllable to the model.</li>
-<li>Spellings that put the tone mark on another vowel (<code>hoà</code>, <code>hòa</code>) are
-different syllables to the model and are not unified.</li>
+The segmenter normalizes input that is not NFC before scoring it, so
+decomposed letters segment like precomposed ones (see
+<a href="../litsea/segmenter.html#input-normalization">Input Normalization</a>).</li>
+<li>VTB puts the tone mark of a syllable ending in <code>oa</code>, <code>oe</code> or <code>uy</code> on the
+first vowel (<code>hòa</code>, <code>khỏe</code>, <code>thủy</code>). The segmenter moves a tone mark on
+the second vowel (<code>hoà</code>, <code>khoẻ</code>, <code>thuỷ</code>) to the first before scoring, so
+both spellings segment the same; the output keeps the input’s spelling.
+User-dictionary words are compared the same way.</li>
 <li>Separate syllables with single spaces. A run of spaces is read as
 separate space tokens, and every word ends at it.</li>
 </ul>
