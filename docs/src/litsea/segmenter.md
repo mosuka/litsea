@@ -129,6 +129,39 @@ for line in lines {
 }
 ```
 
+### Input Normalization
+
+The bundled models were trained on text in Unicode NFC, and the Vietnamese
+ones on VTB, which puts the tone mark of a syllable ending in `oa`, `oe` or
+`uy` on the first vowel (`hòa`, `khỏe`, `thủy`). `segment_into` (and so
+`segment`, `segment_with_pos` and every binding) scores each sentence in
+that form (issue #359):
+
+- A sentence that is not NFC is normalized to NFC before it is scored.
+  Without this, a decomposed letter (`e` followed by a combining accent)
+  is a different character to the model, and NFD text splits apart.
+- A Vietnamese segmenter also moves the tone mark of an open syllable
+  ending in `oa`, `oe` or `uy` (not `uy` after `q`) from the second vowel
+  to the first (`hoà` to `hòa`, `khoẻ` to `khỏe`, `thuỷ` to `thủy`).
+
+The input itself is never rewritten: the ranges index the caller's
+string and the tokens are its own characters. When composition merges
+several input characters into one, the token holding the result holds all
+of them; a boundary the model places inside such a group moves to its end.
+A sentence that is already NFC, with no tone mark to move, is scored as
+given and segments exactly as before.
+
+```rust
+// vietnamese.model. "Việt" written with combining marks (NFD) is one word,
+// as in NFC; the token keeps the input's characters.
+segmenter.segment("Vie\u{0302}\u{0323}t Nam là một quốc gia .");
+// ["Vie\u{0302}\u{0323}t Nam", " ", "là", " ", "một", " ", "quốc gia", " ", "."]
+segmenter.segment("Học sinh khoẻ mạnh .");
+// ["Học sinh", " ", "khoẻ mạnh", " ", "."]
+```
+
+Case and character width are not normalized.
+
 ### `char_type`
 
 ```rust
@@ -366,9 +399,15 @@ impl UserDictionary {
 }
 ```
 
-Words are stored in a trie keyed by Unicode scalar values and matched
-exactly as given — no case folding, no width or Unicode normalization. A
-word may contain a space; for languages whose models emit spaces as
+Words are stored in a trie keyed by Unicode scalar values, in the form
+the segmenter scores its input (see
+[Input Normalization](#input-normalization)): in NFC, so a word written in
+NFD matches NFC text and the reverse, and for a Vietnamese segmenter with
+the tone marks moved the same way, so `hoà` and `hòa` are one word
+(`with_user_dictionary` and `set_user_dictionary` rebuild the dictionary
+for that, and two words that become one count once in `len`). `contains`
+and `pos` compare the same way. There is no case folding and no width
+normalization. A word may contain a space; for languages whose models emit spaces as
 tokens (Korean, English, Thai, Vietnamese) such a word becomes one token containing the
 space. Words of one character have no inside to keep together, so `add`
 does not store them and returns `false`, while `add_with_pos` stores them

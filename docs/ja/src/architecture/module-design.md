@@ -20,6 +20,7 @@ graph TD
     word_features["word_features.rs（非公開）<br/>stage-2 単語特徴テンプレート"]
     packed_model["packed_model.rs（非公開）<br/>特徴テンプレート + packed AdaBoost テーブル"]
     packed_two_stage["packed_two_stage.rs（非公開）<br/>packed 二段構成タグ付けテーブル"]
+    normalize["normalize.rs（非公開）<br/>入力の正規化"]
     model_io["model_io.rs<br/>モデルURI読み込み"]
     error["error.rs<br/>LitseaError / Result"]
     metrics["metrics.rs<br/>評価指標（in-sample）"]
@@ -32,6 +33,9 @@ graph TD
     packed_two_stage --> segmenter
     two_stage --> segmenter
     user_dictionary --> segmenter
+    normalize --> segmenter
+    normalize --> user_dictionary
+    normalize --> language
     segmenter --> extractor
     two_stage --> extractor
     word_features --> extractor
@@ -205,6 +209,10 @@ graph TD
 ### `packed_two_stage.rs` -- packed 二段構成タグ付けテーブル（非公開）
 
 `TwoStageLearner` の stage-2 タガーと語彙表を、`segment_with_pos()` が読む密なスコアリングテーブルへコンパイルする内部モジュールです。`packed_model.rs` が AdaBoost 学習器に対して行っていることの二段構成版に相当します: 語彙表とドミナンススキップ対象タグをカバーするサーフェスマップ（3 文字以下の表層は文字のコードを詰めたキーで引く）、表層の重みと `word_features.rs` 由来の文字を含む単語特徴テンプレート用の、1 つの領域に並べたクラス別の密な行、文字種・単語長テンプレート用の密テーブル、から構成されます。タガーは、境界検出のパスが埋めた `SegmentBuffer` から文の文字と文字種を読みます。公開APIには含まれません。
+
+### `normalize.rs` -- 入力の正規化（非公開）
+
+文を、同梱のモデルが学習した形にそろえる内部モジュールです（issue #359）。呼び出し元の文字列は書き換えません。NFC で安定な文字（NFC_QC=Yes で結合クラス 0）の表を持ち、`language.rs` がその bit を文字種の表に入れるので、Segmenter は文を読んだ後に文全体をまとめて調べます。残りの文には NFC の quick check を使います。NFC への正規化は連なりごとに行い、結果の各文字に、語の範囲が使うべき入力の byte offset を与えます。ベトナム語の `oa`・`oe`・`uy` の 2 つ目の母音の声調記号を 1 つ目に移す処理もここにあります。`segmenter.rs` が各文に、`user_dictionary.rs` が各語に使います。公開APIには含まれません。
 
 ### `word_features.rs` -- stage-2 単語特徴テンプレート（非公開）
 
