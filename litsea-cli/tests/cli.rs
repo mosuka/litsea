@@ -972,6 +972,35 @@ fn test_segment_user_words_at_unit_boundaries() {
     }
 }
 
+/// Pins input normalization (issue #359): a decomposed `が` (`か` and the
+/// combining voiced sound mark) segments like the precomposed one, and
+/// Vietnamese `thuỷ` like `thủy`; the output keeps the input's own
+/// characters.
+#[test]
+fn test_segment_normalizes_input() {
+    let cases = [
+        (
+            "japanese",
+            "japanese.model",
+            "彼か\u{3099}学校へ行きました。\n",
+            "彼 か\u{3099} 学校 へ 行き まし た 。\n",
+        ),
+        (
+            "vietnamese",
+            "vietnamese.model",
+            "Phong tục ấy kỳ thuỷ hoặc bởi\n",
+            "Phong tục   ấy   kỳ thuỷ   hoặc   bởi\n",
+        ),
+    ];
+    for (language, model, input, expected) in cases {
+        let model_owned = model_path(model);
+        let output =
+            run_litsea(&["segment", "-l", language, model_owned.to_str().unwrap()], Some(input));
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        assert_eq!(String::from_utf8_lossy(&output.stdout), expected, "{language}");
+    }
+}
+
 /// Pins `--user-words` error handling: a gate without a dictionary is an
 /// argument error, a gate outside 0..=1 and a missing file are reported
 /// with their cause, and a line that cannot be read (invalid UTF-8) is

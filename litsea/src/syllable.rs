@@ -238,14 +238,13 @@ impl SentenceUnits {
     /// * `n` - The context length (real characters plus six sentinels).
     /// * `class` - The class of each real character (context index
     ///   `3..n - 3`); never [`UnitClass::Edge`].
-    /// * `sentence` - The sentence.
-    /// * `char_starts` - Byte offset of each character, and the length.
+    /// * `push_unit` - Appends the rendered text ([`push_unit_text`]) of
+    ///   the characters at context indices `start..end`.
     pub(crate) fn fill(
         &mut self,
         n: usize,
         class: impl Fn(usize) -> UnitClass,
-        sentence: &str,
-        char_starts: &[usize],
+        push_unit: impl Fn(&mut String, usize, usize),
     ) {
         self.text.clear();
         self.units.clear();
@@ -269,7 +268,7 @@ impl SentenceUnits {
                 }
             }
             let from = self.text.len();
-            push_unit_text(&mut self.text, &sentence[char_starts[start - 3]..char_starts[q - 3]]);
+            push_unit(&mut self.text, start, q);
             self.units.push((from, self.text.len()));
         }
     }
@@ -503,7 +502,11 @@ mod tests {
             let char_starts: Vec<usize> =
                 text.char_indices().map(|(b, _)| b).chain(std::iter::once(text.len())).collect();
             let mut units = SentenceUnits::default();
-            units.fill(n, |q| class_of(&chars, q), text, &char_starts);
+            units.fill(
+                n,
+                |q| class_of(&chars, q),
+                |buf, a, e| push_unit_text(buf, &text[char_starts[a - 3]..char_starts[e - 3]]),
+            );
             let mut by_gap: Vec<Vec<String>> = vec![Vec::new(); n];
             units.for_each_feature(4, n - 4, &mut |gaps, f| {
                 for &i in gaps {

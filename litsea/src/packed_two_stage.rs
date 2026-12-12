@@ -122,10 +122,16 @@ pub(crate) struct SegmentedSentence<'a> {
     pub(crate) char_codes: &'a [u32],
     /// Language type id of each real character, parallel to `char_codes`.
     pub(crate) type_ids: &'a [u8],
-    /// Byte offset of each real character, followed by `text.len()`.
+    /// Byte offset of each real character, followed by `text.len()`. When
+    /// `rewritten` is set, the later characters of a run that NFC changed
+    /// share the run's end offset with the character after the run (see
+    /// `crate::normalize::nfc_with_starts`).
     pub(crate) char_starts: &'a [usize],
     /// Byte ranges of the words, in order, tiling `text`.
     pub(crate) ranges: &'a [(usize, usize)],
+    /// Whether `char_codes` differ from the characters of `text` (#359):
+    /// the text of a word is then read from `char_codes`.
+    pub(crate) rewritten: bool,
 }
 
 /// The compiled two-stage tagging tables. Built once per model (re)load by
@@ -370,20 +376,28 @@ impl PackedTwoStageModel {
             type_ids,
             char_starts,
             ranges,
+            rewritten,
         } = *sentence;
         let radix = self.type_stride - 2;
         let n = self.n_classes;
+        let m = sent.len();
         scores.clear();
         scores.resize(n, 0.0);
         out.clear();
         out.reserve(ranges.len());
         // Real-character cursor: the words tile the sentence, so each
-        // word's first character is the previous word's end.
+        // word's first character is the previous word's end. A character
+        // whose offset equals the next one's is a later character of a run
+        // that NFC changed (#359); it belongs to the word that ends at the
+        // run's end, like the bytes of the run.
         let mut end = 0usize;
+        let mut word = String::new();
 
         for &(byte_start, byte_end) in ranges {
             let start = end;
-            while char_starts[end] < byte_end {
+            while char_starts[end] < byte_end
+                || (end < m && char_starts[end] == byte_end && char_starts[end + 1] == byte_end)
+            {
                 end += 1;
             }
             let wlen = end - start;
@@ -394,6 +408,10 @@ impl PackedTwoStageModel {
             }
             let index = if wlen <= SHORT_SURFACE_MAX {
                 self.short_words.get(&short_surface_key(&sent[start..end]))
+            } else if rewritten {
+                word.clear();
+                word.extend(sent[start..end].iter().filter_map(|&c| char::from_u32(c)));
+                self.long_words.get(word.as_str())
             } else {
                 self.long_words.get(&text[byte_start..byte_end])
             };
@@ -526,6 +544,7 @@ mod tests {
             type_ids: &type_ids,
             char_starts: &char_starts,
             ranges: &ranges,
+            rewritten: false,
         };
         let (mut scores, mut out) = (Vec::new(), Vec::new());
         model.tag_into(&sentence, &mut scores, &mut out);

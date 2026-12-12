@@ -12,8 +12,10 @@
 //! implemented in `crate::segmenter`.
 
 use rustc_hash::FxHashMap;
+use unicode_normalization::UnicodeNormalization;
 
 use crate::error::{LitseaError, Result};
+use crate::normalize::{is_nfc, move_vietnamese_tones};
 use crate::upos::Upos;
 
 /// Node id of the trie root.
@@ -55,10 +57,17 @@ fn single_char(word: &str) -> Option<char> {
 /// - Occurrences that overlap are resolved leftmost-longest: scanning the
 ///   sentence from the left, the longest registered word starting at the
 ///   current position wins, and the scan resumes after it.
-/// - Words are matched as given — no case folding, no width or Unicode
-///   normalization. A word may contain a space; for languages whose
-///   models emit spaces as tokens (Korean, English), such a word becomes
-///   one token that contains the space.
+/// - Words are compared in the form the segmenter gives its input (issue
+///   #359): the word and the input are both in Unicode NFC, so a word
+///   registered in NFD matches NFC text and the reverse. A Vietnamese
+///   segmenter also moves the tone mark of an open syllable ending in
+///   `oa`, `oe` or `uy` to the first vowel, in its input and in the
+///   dictionary it is given, so `hoà` and `hòa` are one word (two words
+///   that become one this way count once in [`len`](Self::len)). There is
+///   no case folding and no width normalization. [`contains`](Self::contains)
+///   and [`pos`](Self::pos) compare the same way. A word may contain a
+///   space; for languages whose models emit spaces as tokens (Korean,
+///   English), such a word becomes one token that contains the space.
 /// - A word of one character has no inside to keep together, so it never
 ///   constrains segmentation: [`add`](Self::add) does not store it, and
 ///   [`add_with_pos`](Self::add_with_pos) stores it as a tag-only entry
@@ -142,6 +151,38 @@ pub struct UserDictionary {
     /// Optional flip-ratio gate in `0.0..=1.0`; `None` applies every
     /// occurrence.
     gate: Option<f64>,
+    /// Whether words and lookups also get the Vietnamese tone-mark
+    /// placement (#359), set by [`with_vietnamese_tones`](Self::with_vietnamese_tones).
+    vietnamese_tones: bool,
+}
+
+/// The characters a word is stored and looked up by (#359).
+enum Key<'a> {
+    /// The word's own characters: it is NFC and no tone rewrite applies.
+    Word(&'a str),
+    /// The word's NFC form, with the Vietnamese tone rewrite if it applies.
+    Codes(Vec<u32>),
+}
+
+impl Key<'_> {
+    /// Returns the character of a one-character key.
+    fn single_char(&self) -> Option<char> {
+        match self {
+            Key::Word(word) => single_char(word),
+            Key::Codes(codes) => match codes.as_slice() {
+                [code] => char::from_u32(*code),
+                _ => None,
+            },
+        }
+    }
+
+    /// Returns the key as character codes.
+    fn into_codes(self) -> Vec<u32> {
+        match self {
+            Key::Word(word) => word.chars().map(u32::from).collect(),
+            Key::Codes(codes) => codes,
+        }
+    }
 }
 
 impl Default for UserDictionary {
@@ -165,7 +206,73 @@ impl UserDictionary {
             len: 0,
             max_len: 0,
             gate: None,
+            vietnamese_tones: false,
         }
+    }
+
+    /// Returns the key a word is stored and looked up by: its NFC form,
+    /// with the Vietnamese tone rewrite once
+    /// [`with_vietnamese_tones`](Self::with_vietnamese_tones) applied
+    /// (#359).
+    ///
+    /// # Arguments
+    /// * `word` - The word.
+    ///
+    /// # Returns
+    /// The key; the word itself when it is already NFC and no rewrite
+    /// applies.
+    fn key<'w>(&self, word: &'w str) -> Key<'w> {
+        if !self.vietnamese_tones && is_nfc(word) {
+            return Key::Word(word);
+        }
+        let mut codes: Vec<u32> = word.nfc().map(u32::from).collect();
+        if self.vietnamese_tones {
+            move_vietnamese_tones(&mut codes);
+        }
+        Key::Codes(codes)
+    }
+
+    /// Returns the dictionary with every word moved to the Vietnamese
+    /// tone-mark placement, and with later words and lookups moved the same
+    /// way (#359); a Vietnamese segmenter applies it to the dictionary it
+    /// is given.
+    ///
+    /// Two tagged words that become one keep the tag of one of them.
+    ///
+    /// # Returns
+    /// The rebuilt dictionary, with the same gate and one-character
+    /// entries.
+    pub(crate) fn with_vietnamese_tones(mut self) -> Self {
+        if self.vietnamese_tones {
+            return self;
+        }
+        let mut parents = vec![(ROOT, 0u32); self.terminal.len()];
+        for (&(parent, code), &child) in &self.edges {
+            parents[child as usize] = (parent, code);
+        }
+        let mut rebuilt = Self::new();
+        rebuilt.vietnamese_tones = true;
+        rebuilt.gate = self.gate;
+        rebuilt.char_tags = std::mem::take(&mut self.char_tags);
+        rebuilt.len = rebuilt.char_tags.len();
+        let mut codes = Vec::new();
+        for (node, _) in self.terminal.iter().enumerate().filter(|&(_, &t)| t) {
+            codes.clear();
+            let mut at = node as u32;
+            while at != ROOT {
+                let (parent, code) = parents[at as usize];
+                codes.push(code);
+                at = parent;
+            }
+            codes.reverse();
+            move_vietnamese_tones(&mut codes);
+            if let Some((terminal, _)) = rebuilt.insert_codes(&codes)
+                && let Some(&tag) = self.tags.get(&(node as u32))
+            {
+                rebuilt.tags.insert(terminal, tag);
+            }
+        }
+        rebuilt
     }
 
     /// Creates a dictionary from an iterator of words.
@@ -200,7 +307,7 @@ impl UserDictionary {
     /// it, as a tag-only entry.
     ///
     /// # Arguments
-    /// * `word` - The word to register, matched later exactly as given.
+    /// * `word` - The word to register, matched later in NFC (see the type documentation).
     ///
     /// # Returns
     /// `true` if the word was newly registered; `false` if it has fewer
@@ -220,7 +327,7 @@ impl UserDictionary {
     /// gets the tag (see the type documentation).
     ///
     /// # Arguments
-    /// * `word` - The word to register, matched later exactly as given.
+    /// * `word` - The word to register, matched later in NFC (see the type documentation).
     /// * `pos` - The tag to give the word's tokens. If the word is already
     ///   registered, its tag is set to `pos`, replacing any earlier one.
     ///
@@ -229,12 +336,13 @@ impl UserDictionary {
     /// (nothing is stored, the tag included) or was already registered
     /// (its tag is still set).
     pub fn add_with_pos(&mut self, word: &str, pos: Upos) -> bool {
-        if let Some(ch) = single_char(word) {
+        let key = self.key(word);
+        if let Some(ch) = key.single_char() {
             let added = self.char_tags.insert(ch, pos).is_none();
             self.len += usize::from(added);
             return added;
         }
-        let Some((node, added)) = self.insert(word) else {
+        let Some((node, added)) = self.insert_codes(&key.into_codes()) else {
             return false;
         };
         self.tags.insert(node, pos);
@@ -245,20 +353,34 @@ impl UserDictionary {
     /// [`add_with_pos`](Self::add_with_pos).
     ///
     /// # Arguments
-    /// * `word` - The word to register.
+    /// * `word` - The word to register; stored by its key
+    ///   ([`key`](Self::key)).
     ///
     /// # Returns
-    /// `None` if the word has fewer than two characters (nothing is
+    /// `None` if the key has fewer than two characters (nothing is
     /// stored); otherwise the word's terminal node and whether the word
     /// was newly registered.
     fn insert(&mut self, word: &str) -> Option<(u32, bool)> {
-        let char_count = word.chars().count();
+        let codes = self.key(word).into_codes();
+        self.insert_codes(&codes)
+    }
+
+    /// Inserts a key into the trie.
+    ///
+    /// # Arguments
+    /// * `codes` - The key's characters as Unicode scalar values.
+    ///
+    /// # Returns
+    /// `None` if the key has fewer than two characters (nothing is
+    /// stored); otherwise its terminal node and whether it was newly
+    /// registered.
+    fn insert_codes(&mut self, codes: &[u32]) -> Option<(u32, bool)> {
+        let char_count = codes.len();
         if char_count < 2 {
             return None;
         }
         let mut node = ROOT;
-        for ch in word.chars() {
-            let code = u32::from(ch);
+        for &code in codes {
             let next_id = self.terminal.len() as u32;
             node = *self.edges.entry((node, code)).or_insert_with(|| {
                 // Deferred push: the closure runs only when the edge is new,
@@ -282,24 +404,30 @@ impl UserDictionary {
     /// Returns the trie node a word leads to.
     ///
     /// # Arguments
-    /// * `word` - The word to walk, compared exactly as given.
+    /// * `key` - The key of the word to walk ([`key`](Self::key)).
     ///
     /// # Returns
     /// The node reached after the word's last character, or `None` if the
     /// trie has no path for the word. The node ends a registered word only
     /// if it is marked terminal.
-    fn node(&self, word: &str) -> Option<u32> {
-        let mut node = ROOT;
-        for ch in word.chars() {
-            node = *self.edges.get(&(node, u32::from(ch)))?;
+    fn node(&self, key: &Key<'_>) -> Option<u32> {
+        let walk = |codes: &mut dyn Iterator<Item = u32>| {
+            let mut node = ROOT;
+            for code in codes {
+                node = *self.edges.get(&(node, code))?;
+            }
+            Some(node)
+        };
+        match key {
+            Key::Word(word) => walk(&mut word.chars().map(u32::from)),
+            Key::Codes(codes) => walk(&mut codes.iter().copied()),
         }
-        Some(node)
     }
 
     /// Returns whether a word is registered.
     ///
     /// # Arguments
-    /// * `word` - The word to look up, compared exactly as given.
+    /// * `word` - The word to look up, compared in NFC (see the type documentation).
     ///
     /// # Returns
     /// `true` if `word` was registered through [`add`](Self::add),
@@ -307,30 +435,32 @@ impl UserDictionary {
     /// included) or [`from_words`](Self::from_words).
     #[must_use]
     pub fn contains(&self, word: &str) -> bool {
-        if let Some(ch) = single_char(word) {
+        let key = self.key(word);
+        if let Some(ch) = key.single_char() {
             return self.char_tags.contains_key(&ch);
         }
-        self.node(word).is_some_and(|node| self.terminal[node as usize])
+        self.node(&key).is_some_and(|node| self.terminal[node as usize])
     }
 
     /// Returns the UPOS tag registered for a word (issue #264).
     ///
     /// # Arguments
-    /// * `word` - The word to look up, compared exactly as given.
+    /// * `word` - The word to look up, compared in NFC (see the type documentation).
     ///
     /// # Returns
     /// The tag set by [`add_with_pos`](Self::add_with_pos), or `None` if
     /// the word is not registered or was registered without a tag.
     #[must_use]
     pub fn pos(&self, word: &str) -> Option<Upos> {
-        if let Some(ch) = single_char(word) {
+        let key = self.key(word);
+        if let Some(ch) = key.single_char() {
             return self.char_tags.get(&ch).copied();
         }
         if self.tags.is_empty() {
             return None;
         }
         // Only terminal nodes are ever keyed in `tags`.
-        self.tags.get(&self.node(word)?).copied()
+        self.tags.get(&self.node(&key)?).copied()
     }
 
     /// Returns whether any registered word carries a tag.
@@ -714,5 +844,61 @@ mod tests {
         assert!(debug.starts_with("UserDictionary"));
         assert!(debug.contains("gate: Some(0.25)"));
         assert!(debug.contains("ADJ"));
+    }
+
+    #[test]
+    fn test_words_and_lookups_are_nfc() {
+        // #359: an NFD word is stored in NFC, and either form finds it.
+        let mut dictionary = UserDictionary::new();
+        assert!(dictionary.add("ga\u{0301}y"));
+        assert!(!dictionary.add("gáy")); // the same word in NFC
+        assert_eq!(dictionary.len(), 1);
+        assert!(dictionary.contains("gáy"));
+        assert!(dictionary.contains("ga\u{0301}y"));
+        let mut ends = Vec::new();
+        dictionary.matches_from(&codes("gáy"), 0, |end| ends.push(end));
+        assert_eq!(ends, vec![3]);
+
+        // A word that NFC makes one character is a one-character word.
+        assert!(!dictionary.add("e\u{0301}"));
+        assert!(dictionary.add_with_pos("e\u{0301}", Upos::NOUN));
+        assert_eq!(dictionary.pos("é"), Some(Upos::NOUN));
+        assert_eq!(dictionary.pos("e\u{0301}"), Some(Upos::NOUN));
+
+        assert!(dictionary.add_with_pos("ho\u{0300}a", Upos::VERB));
+        assert_eq!(dictionary.pos("hòa"), Some(Upos::VERB));
+        // Without the Vietnamese placement, `hoà` is another word.
+        assert_eq!(dictionary.pos("hoà"), None);
+    }
+
+    #[test]
+    fn test_with_vietnamese_tones() {
+        let mut dictionary = UserDictionary::from_words(["hoà bình", "hòa bình", "thuỷ sản"]);
+        dictionary.add_with_pos("khoẻ", Upos::ADJ);
+        dictionary.add_with_pos("ừ", Upos::INTJ);
+        dictionary.set_gate(Some(0.5)).unwrap();
+        assert_eq!(dictionary.len(), 5);
+        let dictionary = dictionary.with_vietnamese_tones();
+        // `hoà bình` and `hòa bình` are now one word.
+        assert_eq!(dictionary.len(), 4);
+        for word in ["hoà bình", "hòa bình", "thuỷ sản", "thủy sản", "khoẻ", "khỏe"]
+        {
+            assert!(dictionary.contains(word), "{word}");
+        }
+        assert_eq!(dictionary.pos("khỏe"), Some(Upos::ADJ));
+        assert_eq!(dictionary.pos("khoẻ"), Some(Upos::ADJ));
+        assert_eq!(dictionary.pos("ừ"), Some(Upos::INTJ));
+        assert_eq!(dictionary.gate(), Some(0.5));
+        // The trie holds the VTB placement, the form a Vietnamese segmenter
+        // matches against.
+        let mut ends = Vec::new();
+        dictionary.matches_from(&codes("thủy sản"), 0, |end| ends.push(end));
+        assert_eq!(ends, vec![8]);
+        // Later words get the placement too, and a second call changes
+        // nothing.
+        let mut dictionary = dictionary.with_vietnamese_tones();
+        assert!(!dictionary.add("hòa bình"));
+        assert!(dictionary.add("uỷ ban"));
+        assert!(dictionary.contains("ủy ban"));
     }
 }

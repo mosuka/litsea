@@ -10,6 +10,8 @@ use std::fmt;
 use std::str::FromStr;
 use std::sync::OnceLock;
 
+use crate::normalize::is_stable_bmp;
+
 /// Error returned when parsing a [`Language`] from a string fails.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error(
@@ -173,7 +175,25 @@ impl Language {
     #[inline]
     pub(crate) fn char_type_id(self, c: char) -> u8 {
         match bmp_type_table(self).get(c as usize) {
-            Some(&id) => id,
+            Some(&entry) => entry & !STABLE_BIT,
+            None => self.char_type_id_by_range(c),
+        }
+    }
+
+    /// [`char_type_id`](Self::char_type_id) with [`STABLE_BIT`] set when the
+    /// character is in the BMP and stable under NFC
+    /// (`crate::normalize::is_stable_bmp`): the table entry as stored, the
+    /// segmenter's per-character read (issue #359). The segmenter tests and
+    /// clears the bit over the whole sentence afterwards, which costs less
+    /// than testing it character by character.
+    ///
+    /// # Returns
+    /// The type id, with [`STABLE_BIT`] set for a stable BMP character (never
+    /// for a character outside the BMP).
+    #[inline]
+    pub(crate) fn char_type_entry(self, c: char) -> u8 {
+        match bmp_type_table(self).get(c as usize) {
+            Some(&entry) => entry,
             None => self.char_type_id_by_range(c),
         }
     }
@@ -209,9 +229,14 @@ impl Language {
 /// Number of code points in the BMP (U+0000..=U+FFFF).
 const BMP_LEN: usize = 0x1_0000;
 
+/// The bit of a BMP type table entry set when the character is stable under
+/// NFC (issue #359); the type id is the entry without it.
+pub(crate) const STABLE_BIT: u8 = 0x80;
+
 /// Returns the BMP type table of `language`: the id
 /// [`Language::char_type_id_by_range`] gives each BMP code point (0 for the
-/// surrogates, which are not characters). Built on the language's first
+/// surrogates, which are not characters), with [`STABLE_BIT`] set for the
+/// characters that are stable under NFC. Built on the language's first
 /// call and kept for the life of the process.
 ///
 /// # Arguments
@@ -236,7 +261,9 @@ fn bmp_type_table(language: Language) -> &'static [u8; BMP_LEN] {
         let mut table = vec![0u8; BMP_LEN];
         for (code, id) in (0u32..).zip(table.iter_mut()) {
             if let Some(c) = char::from_u32(code) {
-                *id = language.char_type_id_by_range(c);
+                let type_id = language.char_type_id_by_range(c);
+                debug_assert!(type_id < STABLE_BIT, "type ids fit in seven bits");
+                *id = type_id | if is_stable_bmp(c) { STABLE_BIT } else { 0 };
             }
         }
         table.into_boxed_slice().try_into().expect("the table holds BMP_LEN entries")
