@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-af905b56.js";
+            window.path_to_searchindex_js = "../searchindex-9a0a31b0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-29755150.js"></script>
+        <script src="../toc-1f1a1fd6.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -532,6 +532,7 @@ checklist:</p>
 <li><code>litsea-python/src/language.rs</code>: a new <code>PyLanguage</code> member (e.g. <code>#[pyo3(name = "THAI")] Thai</code>, also named in the type’s doc comment) and an arm in both <code>From</code> impls. <code>From&lt;Language&gt; for PyLanguage</code> has a wildcard arm that maps an unknown language to Japanese, so a missing member compiles and is caught only by <code>test_every_supported_language_has_a_member</code></li>
 <li><code>litsea-python/python/litsea/_litsea.pyi</code>: the matching <code>ClassVar</code> (e.g. <code>THAI: ClassVar[Language]</code>)</li>
 <li>The hard-coded language lists in <code>test_supported_languages</code> of <code>litsea-nodejs/src/lib.rs</code>, <code>litsea-ruby/src/lib.rs</code>, <code>litsea-php/src/lib.rs</code> and <code>litsea-wasm/src/lib.rs</code>, and in the binding test suites: <code>test_language_enum</code> in <code>litsea-python/tests/test_segmenter.py</code>, the <code>supportedLanguages()</code> test in <code>litsea-nodejs/tests/test-segmenter.mjs</code>, <code>test_module_functions</code> in <code>litsea-ruby/test/test_segmenter.rb</code>, and <code>module_functions</code> in <code>litsea-wasm/tests/web.rs</code></li>
+<li><code>litsea-c/src/language.rs</code>: a new <code>LITSEA_LANGUAGE_*</code> constant with the next number, and its row in the table; the assertion on the last language in <code>litsea-c/tests/c/layout.c</code> and the count in <code>litsea-c/tests/c/test_basics.c</code>; then <code>make header-litsea-c</code> to make <code>litsea-c/include/litsea.h</code> again</li>
 </ul>
 <p><strong>Model-dependent tests (need a trained model first):</strong></p>
 <ul>

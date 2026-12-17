@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-af905b56.js";
+            window.path_to_searchindex_js = "searchindex-9a0a31b0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-29755150.js"></script>
+        <script src="toc-1f1a1fd6.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -3274,6 +3274,7 @@ checklist:</p>
 <li><code>litsea-python/src/language.rs</code>: a new <code>PyLanguage</code> member (e.g. <code>#[pyo3(name = "THAI")] Thai</code>, also named in the type’s doc comment) and an arm in both <code>From</code> impls. <code>From&lt;Language&gt; for PyLanguage</code> has a wildcard arm that maps an unknown language to Japanese, so a missing member compiles and is caught only by <code>test_every_supported_language_has_a_member</code></li>
 <li><code>litsea-python/python/litsea/_litsea.pyi</code>: the matching <code>ClassVar</code> (e.g. <code>THAI: ClassVar[Language]</code>)</li>
 <li>The hard-coded language lists in <code>test_supported_languages</code> of <code>litsea-nodejs/src/lib.rs</code>, <code>litsea-ruby/src/lib.rs</code>, <code>litsea-php/src/lib.rs</code> and <code>litsea-wasm/src/lib.rs</code>, and in the binding test suites: <code>test_language_enum</code> in <code>litsea-python/tests/test_segmenter.py</code>, the <code>supportedLanguages()</code> test in <code>litsea-nodejs/tests/test-segmenter.mjs</code>, <code>test_module_functions</code> in <code>litsea-ruby/test/test_segmenter.rb</code>, and <code>module_functions</code> in <code>litsea-wasm/tests/web.rs</code></li>
+<li><code>litsea-c/src/language.rs</code>: a new <code>LITSEA_LANGUAGE_*</code> constant with the next number, and its row in the table; the assertion on the last language in <code>litsea-c/tests/c/layout.c</code> and the count in <code>litsea-c/tests/c/test_basics.c</code>; then <code>make header-litsea-c</code> to make <code>litsea-c/include/litsea.h</code> again</li>
 </ul>
 <p><strong>Model-dependent tests (need a trained model first):</strong></p>
 <ul>
@@ -6086,6 +6087,7 @@ published numbers (see
 <tr><td><a href="#php"><code>litsea-php</code></a></td><td>PHP 8.1+</td><td>ext-php-rs</td><td>Available</td></tr>
 <tr><td><a href="#ruby"><code>litsea-ruby</code></a></td><td>Ruby 3.1+</td><td>magnus + rb-sys</td><td>Available</td></tr>
 <tr><td><a href="#webassembly"><code>litsea-wasm</code></a></td><td>Browser / Deno</td><td>wasm-bindgen</td><td>Available</td></tr>
+<tr><td><a href="#c"><code>litsea-c</code></a></td><td>C / C++</td><td>cbindgen + cargo-c</td><td>Available</td></tr>
 </tbody>
 </table>
 </div>
@@ -6102,6 +6104,7 @@ published numbers (see
 <tr><td><code>litsea-php</code></td><td>Bytes, path, <code>file://</code>, <code>http(s)://</code></td><td>Yes, blocking</td><td>No: a token takes effect only if cancelled before <code>train()</code></td></tr>
 <tr><td><code>litsea-ruby</code></td><td>Bytes, path, <code>file://</code>, <code>http(s)://</code></td><td>Yes</td><td>Yes: the GVL is released</td></tr>
 <tr><td><code>litsea-wasm</code></td><td>Bytes only</td><td>No</td><td>—</td></tr>
+<tr><td><code>litsea-c</code></td><td>Bytes, path, <code>file://</code>, <code>http(s)://</code></td><td>Yes, on the calling thread</td><td>Yes: from another thread</td></tr>
 </tbody>
 </table>
 </div>
@@ -6178,6 +6181,7 @@ assert_eq!(
 <tr><td><code>segment_tokens(text)</code></td><td><code>Vec&lt;TokenView&gt;</code> with byte offsets, <code>pos</code> unset</td></tr>
 <tr><td><code>segment_with_pos(text)</code></td><td><code>CoreResult&lt;Vec&lt;TokenView&gt;&gt;</code> with byte offsets and UPOS tags</td></tr>
 <tr><td><code>segment_with_pos_batch(texts)</code></td><td><code>CoreResult&lt;Vec&lt;Vec&lt;TokenView&gt;&gt;&gt;</code>, reusing one buffer</td></tr>
+<tr><td><code>visit_tokens(texts, with_pos, visit)</code></td><td><code>CoreResult&lt;()&gt;</code>; lends the byte ranges and the tags of each sentence to a closure, without making a string per token</td></tr>
 <tr><td><code>language()</code></td><td><code>Language</code>, the language the segmenter was built for</td></tr>
 <tr><td><code>has_pos()</code></td><td><code>bool</code>, whether the loaded model supports POS tagging</td></tr>
 <tr><td><code>segmenter()</code></td><td><code>&amp;Arc&lt;Segmenter&gt;</code>, the wrapped <code>litsea</code> segmenter, for the parts of the <code>litsea</code> API this facade does not wrap</td></tr>
@@ -6185,7 +6189,6 @@ assert_eq!(
 </table>
 </div>
 <p>Byte offsets are exact: tokens tile the input without gaps or overlaps, so <code>&amp;text[token.byte_start..token.byte_end] == token.surface</code> holds for every token, including for space-preserving languages such as Korean, English, Thai and Vietnamese.</p>
-<p>Note that <code>segment_with_pos_batch</code> cannot amortize allocations the way <code>segment_batch</code> does — <code>litsea</code> has no buffer-reusing variant of <code>segment_with_pos</code>.</p>
 <h2 id="model-loading-1"><a class="header" href="#model-loading-1">Model loading</a></h2>
 <div class="table-wrapper">
 <table>
@@ -6854,7 +6857,7 @@ tagged.segmentWithPos('チャットGPTに聞く').map((t) =&gt; `${t.surface}/${
 </div>
 <p>A <code>Token</code> exposes <code>surface</code>, <code>pos</code>, <code>start</code> and <code>end</code> as getters, and its <code>toString()</code> returns <code>surface/POS [start..end]</code>, for example <code>テスト/NOUN [9..18]</code>.</p>
 <h2 id="what-the-host-removes"><a class="header" href="#what-the-host-removes">What the host removes</a></h2>
-<p>This is the most constrained of the five bindings, and each gap was measured rather than assumed.</p>
+<p>This is the most constrained of the bindings, and each gap was measured rather than assumed.</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -6906,6 +6909,292 @@ make build-litsea-wasm   # wasm-pack build --target web
 </code></pre>
 <p>The browser tests cannot spawn a process, so <code>tests/generate_fixtures.sh</code> runs the <code>litsea</code> CLI first and writes its output next to the test; the test asserts equality against it. The reference implementation still decides what is correct, as in every other binding.</p>
 <p>Override the browser with <code>make test-litsea-wasm WASM_BROWSER=chrome</code>. If every test passes and the run then fails with <code>PermissionDenied</code>, the geckodriver on <code>PATH</code> is snap-confined — the tests themselves ran.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="c"><a class="header" href="#c">C</a></h1>
+<p><code>litsea-c</code> is the C API of Litsea: a header (<code>litsea.h</code>) and a library, for C and C++ programs and for the languages that call C. The header is C99, and C++ reads it too.</p>
+<p>The interface is experimental: it can change in a minor version of Litsea. <code>LITSEA_ABI_VERSION</code> of the header changes when it does, so a program compares it with <code>litsea_abi_version()</code> when it starts.</p>
+<h2 id="installation-8"><a class="header" href="#installation-8">Installation</a></h2>
+<p>The library is built from the sources, with a Rust toolchain (1.87 or later) and <a href="https://github.com/lu-zero/cargo-c">cargo-c</a> 0.10.28 or later. In a checkout of the repository:</p>
+<pre><code class="language-sh">cargo install --locked cargo-c
+cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dist" --libdir lib
+</code></pre>
+<p><code>dist/</code> then holds:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>File</th><th>What it is</th></tr>
+</thead>
+<tbody>
+<tr><td><code>include/litsea.h</code></td><td>The header, with the rules of the API at its top</td></tr>
+<tr><td><code>lib/liblitsea.so</code>, <code>lib/liblitsea.dylib</code>, <code>bin/litsea.dll</code> with <code>lib/litsea.dll.lib</code></td><td>The shared library on Linux, macOS and Windows</td></tr>
+<tr><td><code>lib/liblitsea.a</code>, <code>lib/litsea.lib</code></td><td>The static library</td></tr>
+<tr><td><code>lib/pkgconfig/litsea.pc</code></td><td>The pkg-config file</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="getting-a-model-4"><a class="header" href="#getting-a-model-4">Getting a model</a></h2>
+<p>The library contains no models. Download one from the <a href="https://github.com/mosuka/litsea/tree/main/models"><code>models/</code></a> directory and pass its path — see <a href="#pre-trained-models-7">Pre-trained Models</a>. The model identifies its own kind, so <code>litsea_segmenter_has_pos</code> reports what was loaded and no flag is needed.</p>
+<h2 id="segmentation-and-pos-tagging"><a class="header" href="#segmentation-and-pos-tagging">Segmentation and POS tagging</a></h2>
+<p><code>litsea-c/examples/segment.c</code> segments a text, and tags its tokens when the model is one for tagging:</p>
+<pre><code class="language-c">/* Segments a text with a model and, when the model is one for tagging, tags
+ * its tokens.
+ *
+ *     segment &lt;language&gt; &lt;model&gt; &lt;text&gt;
+ *
+ * Prints a token per line: where it is in the text, in bytes, the token and
+ * its tag. */
+
+#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+
+#include "litsea.h"
+
+/* Prints the error of a call that failed, and frees it. */
+static int fail(const char *what, LitseaStatus status, LitseaError *error) {
+    LitseaStr message = litsea_error_message(error);
+    fprintf(stderr, "%s: %s: %.*s\n", what, litsea_status_name(status), (int)message.len,
+            message.ptr != NULL ? (const char *)message.ptr : "");
+    litsea_error_free(error);
+    return 1;
+}
+
+int main(int argc, char **argv) {
+    LitseaLanguage language = 0;
+    LitseaSegmenter *segmenter = NULL;
+    LitseaResult *result = NULL;
+    LitseaError *error = NULL;
+    LitseaStatus status = LITSEA_STATUS_OK;
+    LitseaTokens tokens = {NULL, 0};
+    const uint8_t *text = NULL;
+    size_t i = 0;
+
+    if (argc != 4) {
+        fprintf(stderr, "usage: segment &lt;language&gt; &lt;model&gt; &lt;text&gt;\n");
+        return 2;
+    }
+    if (litsea_abi_version() != LITSEA_ABI_VERSION) {
+        fprintf(stderr, "the library and the header do not belong together\n");
+        return 1;
+    }
+
+    status = litsea_language_parse((const uint8_t *)argv[1], strlen(argv[1]), &amp;language, &amp;error);
+    if (status != LITSEA_STATUS_OK) {
+        return fail("the language", status, error);
+    }
+    status = litsea_segmenter_from_path(language, (const uint8_t *)argv[2], strlen(argv[2]), NULL,
+                                        &amp;segmenter, &amp;error);
+    if (status != LITSEA_STATUS_OK) {
+        return fail("the model", status, error);
+    }
+
+    text = (const uint8_t *)argv[3];
+    if (litsea_segmenter_has_pos(segmenter)) {
+        status = litsea_segmenter_segment_with_pos(segmenter, text, strlen(argv[3]), &amp;result, &amp;error);
+    } else {
+        status = litsea_segmenter_segment(segmenter, text, strlen(argv[3]), &amp;result, &amp;error);
+    }
+    litsea_segmenter_free(segmenter);
+    if (status != LITSEA_STATUS_OK) {
+        return fail("the text", status, error);
+    }
+
+    tokens = litsea_result_tokens(result, 0);
+    for (i = 0; i &lt; tokens.len; i++) {
+        const LitseaToken *token = &amp;tokens.ptr[i];
+        const char *tag = litsea_upos_name(token-&gt;pos);
+        printf("%lu-%lu\t%.*s\t%s\n", (unsigned long)token-&gt;byte_start,
+               (unsigned long)token-&gt;byte_end, (int)token-&gt;surface.len,
+               (const char *)token-&gt;surface.ptr, tag != NULL ? tag : "-");
+    }
+    litsea_result_free(result);
+    return 0;
+}
+</code></pre>
+<p>With the library in <code>dist/</code>:</p>
+<pre><code class="language-sh">export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
+cc -o segment litsea-c/examples/segment.c $(pkg-config --cflags --libs litsea)
+LD_LIBRARY_PATH="$PWD/dist/lib" ./segment japanese models/japanese_pos.model "これはテストです。"
+</code></pre>
+<pre><code class="language-text">0-6	これ	PRON
+6-9	は	ADP
+9-18	テスト	NOUN
+18-24	です	AUX
+24-27	。	PUNCT
+</code></pre>
+<p>On macOS the variable is <code>DYLD_LIBRARY_PATH</code>.</p>
+<p>The offsets are <strong>byte</strong> offsets into the text that was passed. The tokens cover it without gaps, and for space-delimited languages the whitespace is a token of its own, so the tokens always reconstruct the input.</p>
+<p><code>litsea_segmenter_segment_batch</code> and <code>litsea_segmenter_segment_with_pos_batch</code> take an array of <code>LitseaStr</code> and return one result for all the texts: <code>litsea_result_len</code> gives their number, and <code>litsea_result_tokens</code> the tokens of one of them.</p>
+<h2 id="user-dictionary-7"><a class="header" href="#user-dictionary-7">User dictionary</a></h2>
+<p>The words of a <code>LitseaUserDictionary</code> become single tokens where they occur. A segmenter takes it when it is made, and keeps a copy:</p>
+<pre><code class="language-c">LitseaUserDictionary *dictionary = NULL;
+LitseaSegmenter *segmenter = NULL;
+
+litsea_user_dictionary_new(&amp;dictionary, NULL);
+litsea_user_dictionary_add(dictionary, (const uint8_t *)word, strlen(word), NULL);
+litsea_segmenter_from_path(LITSEA_LANGUAGE_JAPANESE, (const uint8_t *)model, strlen(model),
+                           dictionary, &amp;segmenter, NULL);
+litsea_user_dictionary_free(dictionary);
+/* With the word 雪だるま and japanese.model, 雪だるまを作る is 雪だるま / を / 作る.
+ * Without it: 雪 / だる / ま / を / 作る. */
+</code></pre>
+<p><code>litsea_user_dictionary_add_with_pos</code> also fixes the tag <code>litsea_segmenter_segment_with_pos</code> gives the word, and <code>litsea_user_dictionary_set_gate</code> sets a flip ratio in <code>0.0</code>–<code>1.0</code>, which applies a word only where the model’s margin against it is small enough. See <a href="#user-dictionary-1">Segmenter</a> for the full semantics.</p>
+<h2 id="training-3"><a class="header" href="#training-3">Training</a></h2>
+<p><code>litsea-c/examples/train.c</code> extracts the features of a corpus, trains a model and segments with it:</p>
+<pre><code class="language-c">/* Trains a Japanese segmentation model from a corpus, which has a sentence
+ * per line with a space between the words, and segments a text with it.
+ *
+ *     train &lt;corpus&gt; &lt;features&gt; &lt;model&gt;
+ *
+ * Writes the files &lt;features&gt; and &lt;model&gt;. Prints the tokens of the text, one
+ * per line. */
+
+#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+
+#include "litsea.h"
+
+/* A C string as the two arguments a function takes for text. */
+#define TEXT_ARG(string) (const uint8_t *)(string), strlen(string)
+
+/* Prints the error of a call that failed, and frees it. */
+static int fail(const char *what, LitseaStatus status, LitseaError *error) {
+    LitseaStr message = litsea_error_message(error);
+    fprintf(stderr, "%s: %s: %.*s\n", what, litsea_status_name(status), (int)message.len,
+            message.ptr != NULL ? (const char *)message.ptr : "");
+    litsea_error_free(error);
+    return 1;
+}
+
+int main(int argc, char **argv) {
+    /* "これはテストです。", in UTF-8. */
+    const char *text = "\xe3\x81\x93\xe3\x82\x8c\xe3\x81\xaf\xe3\x83\x86\xe3\x82\xb9\xe3\x83\x88"
+                       "\xe3\x81\xa7\xe3\x81\x99\xe3\x80\x82";
+    LitseaExtractor *extractor = NULL;
+    LitseaTrainer *trainer = NULL;
+    LitseaSegmenter *segmenter = NULL;
+    LitseaResult *result = NULL;
+    LitseaError *error = NULL;
+    LitseaStatus status = LITSEA_STATUS_OK;
+    LitseaBinaryMetrics metrics;
+    LitseaTokens tokens = {NULL, 0};
+    size_t i = 0;
+
+    if (argc != 4) {
+        fprintf(stderr, "usage: train &lt;corpus&gt; &lt;features&gt; &lt;model&gt;\n");
+        return 2;
+    }
+
+    /* The features of the corpus. */
+    status = litsea_extractor_new(LITSEA_LANGUAGE_JAPANESE, &amp;extractor, &amp;error);
+    if (status != LITSEA_STATUS_OK) {
+        return fail("the extractor", status, error);
+    }
+    status = litsea_extractor_extract(extractor, TEXT_ARG(argv[1]), TEXT_ARG(argv[2]),
+                                      LITSEA_CORPUS_FORMAT_PLAIN_TEXT, false, &amp;error);
+    litsea_extractor_free(extractor);
+    if (status != LITSEA_STATUS_OK) {
+        return fail("the features", status, error);
+    }
+
+    /* The model: at most 100 rounds. */
+    status = litsea_trainer_new(0.01, 100, TEXT_ARG(argv[2]), &amp;trainer, &amp;error);
+    if (status != LITSEA_STATUS_OK) {
+        return fail("the trainer", status, error);
+    }
+    status = litsea_trainer_train(trainer, NULL, TEXT_ARG(argv[3]), &amp;metrics, &amp;error);
+    litsea_trainer_free(trainer);
+    if (status != LITSEA_STATUS_OK) {
+        return fail("the training", status, error);
+    }
+    fprintf(stderr, "accuracy: %.2f%%\n", metrics.accuracy);
+
+    /* A text. */
+    status = litsea_segmenter_from_path(LITSEA_LANGUAGE_JAPANESE, TEXT_ARG(argv[3]), NULL,
+                                        &amp;segmenter, &amp;error);
+    if (status != LITSEA_STATUS_OK) {
+        return fail("the model", status, error);
+    }
+    status = litsea_segmenter_segment(segmenter, TEXT_ARG(text), &amp;result, &amp;error);
+    litsea_segmenter_free(segmenter);
+    if (status != LITSEA_STATUS_OK) {
+        return fail("the text", status, error);
+    }
+    tokens = litsea_result_tokens(result, 0);
+    for (i = 0; i &lt; tokens.len; i++) {
+        printf("%.*s\n", (int)tokens.ptr[i].surface.len, (const char *)tokens.ptr[i].surface.ptr);
+    }
+    litsea_result_free(result);
+    return 0;
+}
+</code></pre>
+<p><code>LitseaPerceptronTrainer</code> trains a multiclass model, and <code>LitseaTwoStageTrainer</code> a model that segments and tags, from what <code>litsea_extractor_extract_two_stage</code> writes. A two-stage trainer trains once; <code>litsea_two_stage_trainer_is_available</code> tells whether it still can.</p>
+<p>A training runs on the thread that calls it. To stop it, pass a <code>LitseaCancelToken</code> and call <code>litsea_cancel_token_cancel</code> from another thread. Cancelling is <strong>not</strong> an error: training stops at its next check point, still writes the partially trained model, and returns its metrics. The library never installs a signal handler.</p>
+<h2 id="the-rules"><a class="header" href="#the-rules">The rules</a></h2>
+<ul>
+<li><strong>Objects</strong> are opaque structs behind a pointer. A function that stores such a pointer through its <code>out</code> argument makes an object, which the caller frees with <code>litsea_&lt;type&gt;_free</code>. Freeing <code>NULL</code> does nothing.</li>
+<li><strong>Errors</strong>: a function that can fail returns a <code>LitseaStatus</code> and takes <code>LitseaError **error</code> as its last argument. When it fails and <code>error</code> is not <code>NULL</code>, it stores an error object there, which the caller frees with <code>litsea_error_free</code>. Its <code>out</code> arguments are left as they were.</li>
+<li><strong>Text</strong> goes in as a pointer and a length, in UTF-8, and needs no NUL at its end; a path is text too. It comes out as a <code>LitseaStr</code>, which is valid until the object it was read from is freed, and does not end with a NUL.</li>
+<li><strong>Threads</strong>: any thread may use or free any object. Functions that take a <code>const</code> pointer may run at the same time on the same object, so one segmenter serves every thread. The others, and freeing, need the caller to keep them apart.</li>
+<li><strong>Panics</strong> do not leave the library: the function returns <code>LITSEA_STATUS_PANIC</code>.</li>
+</ul>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Status</th><th>Returned when</th></tr>
+</thead>
+<tbody>
+<tr><td><code>LITSEA_STATUS_OK</code></td><td>The call succeeded (0)</td></tr>
+<tr><td><code>LITSEA_STATUS_INVALID_ARGUMENT</code></td><td>A <code>NULL</code> that is not allowed, text that is not UTF-8, an unknown language, tag or feature set, a gate outside <code>0.0</code>–<code>1.0</code>, a two-stage trainer that has trained</td></tr>
+<tr><td><code>LITSEA_STATUS_MODEL</code></td><td>Download failed, or the file is a legacy joint POS model</td></tr>
+<tr><td><code>LITSEA_STATUS_IO</code></td><td>A file could not be read or written</td></tr>
+<tr><td><code>LITSEA_STATUS_PARSE</code></td><td>The model or training data is malformed</td></tr>
+<tr><td><code>LITSEA_STATUS_UNSUPPORTED</code></td><td>The scheme or operation is unavailable in this build</td></tr>
+<tr><td><code>LITSEA_STATUS_POS_UNAVAILABLE</code></td><td>POS tagging requested from a segmentation-only model</td></tr>
+<tr><td><code>LITSEA_STATUS_RUNTIME</code></td><td>A failure that fits none of the above</td></tr>
+<tr><td><code>LITSEA_STATUS_PANIC</code></td><td>A bug in the library</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="api-5"><a class="header" href="#api-5">API</a></h2>
+<p>The comments of <a href="https://github.com/mosuka/litsea/blob/main/litsea-c/include/litsea.h"><code>litsea.h</code></a> describe every function and type.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Functions</th><th>What they do</th></tr>
+</thead>
+<tbody>
+<tr><td><code>litsea_version</code>, <code>litsea_abi_version</code></td><td>The version of Litsea, and of the binary interface</td></tr>
+<tr><td><code>litsea_status_name</code>, <code>litsea_error_status</code>, <code>litsea_error_message</code>, <code>litsea_error_free</code></td><td>Errors</td></tr>
+<tr><td><code>litsea_language_count</code>, <code>_name</code>, <code>_parse</code></td><td>Languages: a number (<code>LITSEA_LANGUAGE_JAPANESE</code>), and its name or code</td></tr>
+<tr><td><code>litsea_upos_name</code>, <code>_parse</code></td><td>The 17 UPOS tags: a number (<code>LITSEA_UPOS_NOUN</code>), and its name</td></tr>
+<tr><td><code>litsea_user_dictionary_new</code>, <code>_add</code>, <code>_add_with_pos</code>, <code>_set_gate</code>, <code>_free</code></td><td>The user dictionary</td></tr>
+<tr><td><code>litsea_segmenter_from_path</code>, <code>_from_bytes</code>, <code>_from_uri</code>, <code>_language</code>, <code>_has_pos</code>, <code>_free</code></td><td>Segmenters: from a path, from bytes, or from a path, <code>file://</code> or <code>http(s)://</code></td></tr>
+<tr><td><code>litsea_segmenter_segment</code>, <code>_segment_with_pos</code>, <code>_segment_batch</code>, <code>_segment_with_pos_batch</code></td><td>Segmentation and tagging</td></tr>
+<tr><td><code>litsea_result_len</code>, <code>_tokens</code>, <code>_free</code></td><td>The tokens of each text</td></tr>
+<tr><td><code>litsea_extractor_new</code>, <code>_extract</code>, <code>_extract_two_stage</code>, <code>_free</code></td><td>Feature extraction</td></tr>
+<tr><td><code>litsea_feature_set_name</code>, <code>_parse</code></td><td>The feature sets of a two-stage model</td></tr>
+<tr><td><code>litsea_trainer_new</code>, <code>_load_model</code>, <code>_train</code>, <code>_free</code></td><td>Training a segmentation model</td></tr>
+<tr><td><code>litsea_perceptron_trainer_new</code>, <code>_load_model</code>, <code>_train</code>, <code>_free</code></td><td>Training a multiclass model</td></tr>
+<tr><td><code>litsea_two_stage_trainer_new</code>, <code>_is_available</code>, <code>_train</code>, <code>_free</code></td><td>Training a two-stage model</td></tr>
+<tr><td><code>litsea_multiclass_metrics_scores</code>, <code>_classes</code>, <code>_free</code></td><td>The metrics of the last two</td></tr>
+<tr><td><code>litsea_cancel_token_new</code>, <code>_cancel</code>, <code>_reset</code>, <code>_is_cancelled</code>, <code>_free</code></td><td>Cancellation</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="linking-the-static-library"><a class="header" href="#linking-the-static-library">Linking the static library</a></h2>
+<p>Where the shared and the static library are in one directory, a linker takes the shared one for <code>litsea.pc</code>. <code>scripts/write_litsea_static_pc.sh</code> writes <code>litsea-static.pc</code> beside it on Linux and macOS, which names <code>liblitsea.a</code> by its path, with the system libraries it needs:</p>
+<pre><code class="language-sh">scripts/write_litsea_static_pc.sh dist
+cc -o segment litsea-c/examples/segment.c $(pkg-config --cflags --libs litsea-static)
+./segment japanese models/japanese.model "これはテストです。"
+</code></pre>
+<h2 id="development-5"><a class="header" href="#development-5">Development</a></h2>
+<pre><code class="language-sh">make setup-litsea-c-tools    # cbindgen and cargo-c, at the versions the Makefile pins
+make header-litsea-c         # make include/litsea.h again after a change of the functions
+make check-header-litsea-c   # check that it is up to date
+make test-litsea-c           # cargo test, then the C tests (needs CMake 3.22 or later)
+make lint-litsea-c           # clippy
+</code></pre>
+<p>The C tests run against the library as cargo-c installs it, once with the shared library and once with the static one, and on Linux a second time with AddressSanitizer and UndefinedBehaviorSanitizer. A function that is added goes into <code>abi/symbols.txt</code> too; the tests compare that list with the sources, the header and, on Linux, the symbols of the shared library.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="training-guide"><a class="header" href="#training-guide">Training Guide</a></h1>
 <p>This guide walks you through training custom word segmentation and POS tagging models with Litsea.</p>

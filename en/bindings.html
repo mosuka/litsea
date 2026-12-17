@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-af905b56.js";
+            window.path_to_searchindex_js = "searchindex-9a0a31b0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-29755150.js"></script>
+        <script src="toc-1f1a1fd6.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -195,6 +195,7 @@
 <tr><td><a href="bindings/php.html"><code>litsea-php</code></a></td><td>PHP 8.1+</td><td>ext-php-rs</td><td>Available</td></tr>
 <tr><td><a href="bindings/ruby.html"><code>litsea-ruby</code></a></td><td>Ruby 3.1+</td><td>magnus + rb-sys</td><td>Available</td></tr>
 <tr><td><a href="bindings/wasm.html"><code>litsea-wasm</code></a></td><td>Browser / Deno</td><td>wasm-bindgen</td><td>Available</td></tr>
+<tr><td><a href="bindings/c.html"><code>litsea-c</code></a></td><td>C / C++</td><td>cbindgen + cargo-c</td><td>Available</td></tr>
 </tbody>
 </table>
 </div>
@@ -211,6 +212,7 @@
 <tr><td><code>litsea-php</code></td><td>Bytes, path, <code>file://</code>, <code>http(s)://</code></td><td>Yes, blocking</td><td>No: a token takes effect only if cancelled before <code>train()</code></td></tr>
 <tr><td><code>litsea-ruby</code></td><td>Bytes, path, <code>file://</code>, <code>http(s)://</code></td><td>Yes</td><td>Yes: the GVL is released</td></tr>
 <tr><td><code>litsea-wasm</code></td><td>Bytes only</td><td>No</td><td>—</td></tr>
+<tr><td><code>litsea-c</code></td><td>Bytes, path, <code>file://</code>, <code>http(s)://</code></td><td>Yes, on the calling thread</td><td>Yes: from another thread</td></tr>
 </tbody>
 </table>
 </div>

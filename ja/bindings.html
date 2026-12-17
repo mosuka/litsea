@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-f22772fd.js";
+            window.path_to_searchindex_js = "searchindex-33777d60.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-c23c8022.js"></script>
+        <script src="toc-96326f40.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -195,6 +195,7 @@
 <tr><td><a href="bindings/php.html"><code>litsea-php</code></a></td><td>PHP 8.1+</td><td>ext-php-rs</td><td>提供済み</td></tr>
 <tr><td><a href="bindings/ruby.html"><code>litsea-ruby</code></a></td><td>Ruby 3.1+</td><td>magnus + rb-sys</td><td>提供済み</td></tr>
 <tr><td><a href="bindings/wasm.html"><code>litsea-wasm</code></a></td><td>ブラウザ / Deno</td><td>wasm-bindgen</td><td>提供済み</td></tr>
+<tr><td><a href="bindings/c.html"><code>litsea-c</code></a></td><td>C / C++</td><td>cbindgen + cargo-c</td><td>提供済み</td></tr>
 </tbody>
 </table>
 </div>
@@ -211,6 +212,7 @@
 <tr><td><code>litsea-php</code></td><td>バイト列・パス・<code>file://</code>・<code>http(s)://</code></td><td>可（ブロッキング）</td><td>不可（<code>train()</code> の前にキャンセルしたトークンだけが効きます）</td></tr>
 <tr><td><code>litsea-ruby</code></td><td>バイト列・パス・<code>file://</code>・<code>http(s)://</code></td><td>可</td><td>可（GVL を解放します）</td></tr>
 <tr><td><code>litsea-wasm</code></td><td>バイト列のみ</td><td>不可</td><td>—</td></tr>
+<tr><td><code>litsea-c</code></td><td>バイト列・パス・<code>file://</code>・<code>http(s)://</code></td><td>可（呼び出したスレッドで動きます）</td><td>可（別のスレッドから止めます）</td></tr>
 </tbody>
 </table>
 </div>

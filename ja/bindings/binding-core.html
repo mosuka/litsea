@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-f22772fd.js";
+            window.path_to_searchindex_js = "../searchindex-33777d60.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-c23c8022.js"></script>
+        <script src="../toc-96326f40.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -241,6 +241,7 @@ assert_eq!(
 <tr><td><code>segment_tokens(text)</code></td><td>バイトオフセット付き <code>Vec&lt;TokenView&gt;</code>（<code>pos</code> は未設定）</td></tr>
 <tr><td><code>segment_with_pos(text)</code></td><td>バイトオフセットと UPOS タグ付き <code>CoreResult&lt;Vec&lt;TokenView&gt;&gt;</code></td></tr>
 <tr><td><code>segment_with_pos_batch(texts)</code></td><td><code>CoreResult&lt;Vec&lt;Vec&lt;TokenView&gt;&gt;&gt;</code>（バッファを 1 つ再利用）</td></tr>
+<tr><td><code>visit_tokens(texts, with_pos, visit)</code></td><td><code>CoreResult&lt;()&gt;</code>（文ごとのバイト範囲とタグをクロージャに貸し出す。トークンごとの文字列は作らない）</td></tr>
 <tr><td><code>language()</code></td><td><code>Language</code>（セグメンタを構築したときの言語）</td></tr>
 <tr><td><code>has_pos()</code></td><td><code>bool</code>（読み込んだモデルが POS タグ付けに対応しているか）</td></tr>
 <tr><td><code>segmenter()</code></td><td><code>&amp;Arc&lt;Segmenter&gt;</code>（ラップしている <code>litsea</code> のセグメンタ。このファサードがラップしていない <code>litsea</code> の API に使う）</td></tr>
@@ -248,7 +249,6 @@ assert_eq!(
 </table>
 </div>
 <p>バイトオフセットは厳密です。トークンは入力を隙間も重複もなく覆うため、すべてのトークンについて <code>&amp;text[token.byte_start..token.byte_end] == token.surface</code> が成り立ちます。空白を保持する韓国語・英語・タイ語・ベトナム語でも同様です。</p>
-<p>なお <code>segment_with_pos_batch</code> は <code>segment_batch</code> のようにアロケーションを償却できません。<code>litsea</code> に <code>segment_with_pos</code> のバッファ再利用版が存在しないためです。</p>
 <h2 id="モデルの読み込み"><a class="header" href="#モデルの読み込み">モデルの読み込み</a></h2>
 <div class="table-wrapper">
 <table>

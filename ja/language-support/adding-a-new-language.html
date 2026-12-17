@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-f22772fd.js";
+            window.path_to_searchindex_js = "../searchindex-33777d60.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-c23c8022.js"></script>
+        <script src="../toc-96326f40.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -411,6 +411,7 @@ litsea evaluate -l english --pos --format tsv models/english_pos.model resources
 <li><code>litsea-python/src/language.rs</code>: <code>PyLanguage</code> の新しいメンバー（例: <code>#[pyo3(name = "THAI")] Thai</code>。型のドキュメントコメントにも名前を書く）と、2 つの <code>From</code> 実装それぞれのアーム。<code>From&lt;Language&gt; for PyLanguage</code> には未知の言語を日本語に対応付けるワイルドカードアームがあるため、メンバーがなくてもコンパイルは通り、<code>test_every_supported_language_has_a_member</code> だけがそれを検出する</li>
 <li><code>litsea-python/python/litsea/_litsea.pyi</code>: 対応する <code>ClassVar</code>（例: <code>THAI: ClassVar[Language]</code>）</li>
 <li><code>litsea-nodejs/src/lib.rs</code>・<code>litsea-ruby/src/lib.rs</code>・<code>litsea-php/src/lib.rs</code>・<code>litsea-wasm/src/lib.rs</code> の <code>test_supported_languages</code> と、バインディングのテストスイート（<code>litsea-python/tests/test_segmenter.py</code> の <code>test_language_enum</code>、<code>litsea-nodejs/tests/test-segmenter.mjs</code> の <code>supportedLanguages()</code> のテスト、<code>litsea-ruby/test/test_segmenter.rb</code> の <code>test_module_functions</code>、<code>litsea-wasm/tests/web.rs</code> の <code>module_functions</code>）にあるハードコードされた言語の一覧</li>
+<li><code>litsea-c/src/language.rs</code>: 次の番号の定数 <code>LITSEA_LANGUAGE_*</code> と、表の行。<code>litsea-c/tests/c/layout.c</code> の最後の言語の検査と <code>litsea-c/tests/c/test_basics.c</code> の件数も直し、<code>make header-litsea-c</code> で <code>litsea-c/include/litsea.h</code> を作り直す</li>
 </ul>
 <p><strong>モデルに依存するテスト（先に学習済みモデルが必要）:</strong></p>
 <ul>

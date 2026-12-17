@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-af905b56.js";
+            window.path_to_searchindex_js = "../searchindex-9a0a31b0.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-29755150.js"></script>
+        <script src="../toc-1f1a1fd6.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -241,6 +241,7 @@ assert_eq!(
 <tr><td><code>segment_tokens(text)</code></td><td><code>Vec&lt;TokenView&gt;</code> with byte offsets, <code>pos</code> unset</td></tr>
 <tr><td><code>segment_with_pos(text)</code></td><td><code>CoreResult&lt;Vec&lt;TokenView&gt;&gt;</code> with byte offsets and UPOS tags</td></tr>
 <tr><td><code>segment_with_pos_batch(texts)</code></td><td><code>CoreResult&lt;Vec&lt;Vec&lt;TokenView&gt;&gt;&gt;</code>, reusing one buffer</td></tr>
+<tr><td><code>visit_tokens(texts, with_pos, visit)</code></td><td><code>CoreResult&lt;()&gt;</code>; lends the byte ranges and the tags of each sentence to a closure, without making a string per token</td></tr>
 <tr><td><code>language()</code></td><td><code>Language</code>, the language the segmenter was built for</td></tr>
 <tr><td><code>has_pos()</code></td><td><code>bool</code>, whether the loaded model supports POS tagging</td></tr>
 <tr><td><code>segmenter()</code></td><td><code>&amp;Arc&lt;Segmenter&gt;</code>, the wrapped <code>litsea</code> segmenter, for the parts of the <code>litsea</code> API this facade does not wrap</td></tr>
@@ -248,7 +249,6 @@ assert_eq!(
 </table>
 </div>
 <p>Byte offsets are exact: tokens tile the input without gaps or overlaps, so <code>&amp;text[token.byte_start..token.byte_end] == token.surface</code> holds for every token, including for space-preserving languages such as Korean, English, Thai and Vietnamese.</p>
-<p>Note that <code>segment_with_pos_batch</code> cannot amortize allocations the way <code>segment_batch</code> does — <code>litsea</code> has no buffer-reusing variant of <code>segment_with_pos</code>.</p>
 <h2 id="model-loading"><a class="header" href="#model-loading">Model loading</a></h2>
 <div class="table-wrapper">
 <table>
