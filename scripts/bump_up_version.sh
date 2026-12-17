@@ -19,6 +19,8 @@
 #                                       litsea-binding-core: the gem compiles
 #                                       against the crates.io release it ships
 #                                       with, not the workspace requirement
+#   litsea-c/cbindgen.toml              LITSEA_VERSION of the C header, and
+#   litsea-c/include/litsea.h           the header cbindgen makes from it
 #   docs/{src,ja/src}/...               dependency snippets, 6 files per language
 #   CHANGELOG.md                        `## Unreleased` -> `## <version> (<date>)`
 #
@@ -46,6 +48,8 @@ readonly FILES=(
   "litsea-nodejs/package.json"
   "litsea-ruby/lib/litsea/version.rb"
   "litsea-ruby/Cargo.toml"
+  "litsea-c/cbindgen.toml"
+  "litsea-c/include/litsea.h"
   "docs/src/litsea.md"
   "docs/src/README.md"
   "docs/src/bindings/binding-core.md"

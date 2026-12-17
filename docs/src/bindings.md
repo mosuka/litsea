@@ -12,6 +12,7 @@ Litsea is a Rust library, but it is also usable from other languages. The bindin
 | [`litsea-php`](bindings/php.md) | PHP 8.1+ | ext-php-rs | Available |
 | [`litsea-ruby`](bindings/ruby.md) | Ruby 3.1+ | magnus + rb-sys | Available |
 | [`litsea-wasm`](bindings/wasm.md) | Browser / Deno | wasm-bindgen | Available |
+| [`litsea-c`](bindings/c.md) | C / C++ | cbindgen + cargo-c | Available |
 
 ## Capabilities
 
@@ -24,6 +25,7 @@ Every binding segments, tags and takes a user dictionary, but not every host all
 | `litsea-php` | Bytes, path, `file://`, `http(s)://` | Yes, blocking | No: a token takes effect only if cancelled before `train()` |
 | `litsea-ruby` | Bytes, path, `file://`, `http(s)://` | Yes | Yes: the GVL is released |
 | `litsea-wasm` | Bytes only | No | — |
+| `litsea-c` | Bytes, path, `file://`, `http(s)://` | Yes, on the calling thread | Yes: from another thread |
 
 ## Design principles
 

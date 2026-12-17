@@ -15,7 +15,8 @@ jobs:
   # call, the data the tests read, and the CI files every job shares. No build
   # or test reads the content of a Markdown file (the manifests and the gemspec
   # only need some of them to exist), so every filter leaves Markdown out; under
-  # `some-with-excludes` an exclusion is final.
+  # `some-with-excludes` an exclusion is final. The one exception is the pages
+  # of the C API, which have the filter c_docs.
   #
   # Only pull requests are filtered. A push to main and a manual run set every
   # output to true and run every job, so a filter that misses something a job
@@ -31,6 +32,7 @@ jobs:
     outputs:
       code: ${{ steps.resolve.outputs.code }}
       core: ${{ steps.resolve.outputs.core }}
+      c: ${{ steps.resolve.outputs.c }}
       python: ${{ steps.resolve.outputs.python }}
       nodejs: ${{ steps.resolve.outputs.nodejs }}
       php: ${{ steps.resolve.outputs.php }}
@@ -84,6 +86,21 @@ jobs:
             core:
               - *libs
               - 'resources/**'
+            # c: the C tests and the archive of a release, which holds the
+            # root LICENSE. The parity test reads the fixtures of litsea-wasm.
+            c:
+              - *libs
+              - 'litsea-c/**'
+              - 'litsea-wasm/tests/fixtures.tsv'
+              - 'scripts/*litsea_c*.sh'
+              - 'scripts/write_litsea_static_pc.sh'
+              - 'LICENSE'
+            # c_docs: the pages a unit test of litsea-c compares with the
+            # examples they quote. A filter of its own, because the filters
+            # above leave Markdown out; the next step adds it to `c`.
+            c_docs:
+              - 'docs/src/bindings/c.md'
+              - 'docs/ja/src/bindings/c.md'
             python:
               - *libs
               - 'litsea-python/**'
@@ -112,6 +129,8 @@ jobs:
         env:
           CODE: ${{ steps.filter.outputs.code }}
           CORE: ${{ steps.filter.outputs.core }}
+          C: ${{ steps.filter.outputs.c }}
+          C_DOCS: ${{ steps.filter.outputs.c_docs }}
           PYTHON: ${{ steps.filter.outputs.python }}
           NODEJS: ${{ steps.filter.outputs.nodejs }}
           PHP: ${{ steps.filter.outputs.php }}
@@ -120,6 +139,8 @@ jobs:
         run: |
           echo "code=${CODE:-true}" >> "$GITHUB_OUTPUT"
           echo "core=${CORE:-true}" >> "$GITHUB_OUTPUT"
+          if [ "$C_DOCS" = "true" ]; then C=true; fi
+          echo "c=${C:-true}" >> "$GITHUB_OUTPUT"
           echo "python=${PYTHON:-true}" >> "$GITHUB_OUTPUT"
           echo "nodejs=${NODEJS:-true}" >> "$GITHUB_OUTPUT"
           echo "php=${PHP:-true}" >> "$GITHUB_OUTPUT"
@@ -217,6 +238,90 @@ jobs:
           else
             cargo test --target "${{ matrix.platform.target }}" --all-features
           fi
+
+  test-litsea-c:
+    name: Test litsea-c (${{ matrix.platform.runner }})
+    needs: [changes, format]
+    if: ${{ !failure() && !cancelled() && needs.changes.outputs.c == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+          - runner: macos-latest
+            target: aarch64-apple-darwin
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.platform.runner }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: stable
+          components: clippy
+
+      - name: Cache Cargo
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-c-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Set up cbindgen and cargo-c
+        uses: ./.github/actions/setup-litsea-c-tools
+
+      # A function that is added or changed without the header would ship a
+      # header that does not match the library. cbindgen gives the same output
+      # on every system, so one of them checks.
+      - name: Check that the header is up to date
+        if: runner.os == 'Linux'
+        run: make check-header-litsea-c
+
+      # The Rust unit tests, then scripts/test_litsea_c.sh: cargo-c installs
+      # the library into target/capi/stage, and CMake compiles the C tests
+      # against it and runs them with the shared and with the static library.
+      # On Linux the script also compares the exported symbols with
+      # litsea-c/abi/symbols.txt, and runs the tests a second time with
+      # AddressSanitizer and UndefinedBehaviorSanitizer.
+      - name: Run the Rust tests and the C tests
+        if: runner.os != 'Windows'
+        run: make test-litsea-c
+
+      # The Windows runners are not documented to have make: the commands of
+      # `make test-litsea-c`.
+      - name: Run the Rust tests and the C tests (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          cargo test -p litsea-c --features test-hooks
+          cargo test -p litsea-c --no-default-features --lib
+          scripts/test_litsea_c.sh
+
+      - name: Run lint
+        if: runner.os == 'Linux'
+        run: make lint-litsea-c
+
+      # The archive a release ships for this system: built, extracted and used
+      # as a user uses it, so that an archive that no longer builds, or lacks
+      # a file, shows in a pull request and not at a release.
+      - name: Build the archive of a release
+        env:
+          TARGET: ${{ matrix.platform.target }}
+        run: scripts/build_litsea_c_archive.sh "$TARGET" ci target/capi/dist
+
+      - name: Check the archive
+        env:
+          TARGET: ${{ matrix.platform.target }}
+        run: scripts/check_litsea_c_archive.sh "target/capi/dist/litsea-c-${TARGET}-ci.zip" "$TARGET" run
 
   test-litsea-python:
     name: Test litsea-python

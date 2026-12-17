@@ -1,0 +1,66 @@
+[package]
+name = "litsea-c"
+# Distributed as archives of a release (a header and the libraries), not
+# through crates.io.
+publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "A C API for Litsea."
+repository.workspace = true
+readme = "README.md"
+keywords = ["word", "segmentation", "nlp", "c", "binding"]
+categories.workspace = true
+license.workspace = true
+
+[lib]
+# Not `litsea`: that is the name of the library crate (`liblitsea.rlib`) and
+# of the binary of litsea-cli. cargo-c gives the files a user installs the
+# name `litsea` (`package.metadata.capi` below).
+name = "litsea_c"
+crate-type = ["cdylib", "staticlib", "lib"]
+
+[features]
+# As the other bindings: `http(s)://` model URIs work.
+default = ["remote_model"]
+remote_model = ["litsea-binding-core/remote_model"]
+# Set by cargo-c when it builds the library; it changes nothing in the code.
+capi = []
+# Functions for the tests alone (src/test_hooks.rs). They are in no header
+# and in no released library.
+test-hooks = []
+
+[dependencies]
+litsea.workspace = true
+litsea-binding-core.workspace = true
+
+[dev-dependencies]
+# Parses the sources in the tests that every exported function runs in a
+# guard and is in the header and in the list of symbols (src/tests.rs).
+syn = { version = "3.0", features = ["full"] }
+tempfile.workspace = true
+
+# What cargo-c builds and installs (`cargo cinstall -p litsea-c`): the
+# libraries, the header and the pkg-config file, all named `litsea`.
+[package.metadata.capi]
+min_version = "0.10.28"
+
+[package.metadata.capi.header]
+name = "litsea"
+subdirectory = false
+# The header is the one in the repository (include/litsea.h), which cbindgen
+# makes (`make header-litsea-c`) and the CI compares.
+generation = false
+
+[package.metadata.capi.pkg_config]
+name = "litsea"
+filename = "litsea"
+
+[package.metadata.capi.library]
+name = "litsea"
+# One file without a version (`liblitsea.so`), with no symbolic links: the
+# archive of a release is a zip, and a program checks `litsea_abi_version()`.
+versioning = false
+
+[package.metadata.capi.install.include]
+asset = [{ from = "include/litsea.h" }]

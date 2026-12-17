@@ -12,6 +12,7 @@ Litsea は Rust のライブラリですが、他の言語からも利用でき�
 | [`litsea-php`](bindings/php.md) | PHP 8.1+ | ext-php-rs | 提供済み |
 | [`litsea-ruby`](bindings/ruby.md) | Ruby 3.1+ | magnus + rb-sys | 提供済み |
 | [`litsea-wasm`](bindings/wasm.md) | ブラウザ / Deno | wasm-bindgen | 提供済み |
+| [`litsea-c`](bindings/c.md) | C / C++ | cbindgen + cargo-c | 提供済み |
 
 ## 機能の違い
 
@@ -24,6 +25,7 @@ Litsea は Rust のライブラリですが、他の言語からも利用でき�
 | `litsea-php` | バイト列・パス・`file://`・`http(s)://` | 可（ブロッキング） | 不可（`train()` の前にキャンセルしたトークンだけが効きます） |
 | `litsea-ruby` | バイト列・パス・`file://`・`http(s)://` | 可 | 可（GVL を解放します） |
 | `litsea-wasm` | バイト列のみ | 不可 | — |
+| `litsea-c` | バイト列・パス・`file://`・`http(s)://` | 可（呼び出したスレッドで動きます） | 可（別のスレッドから止めます） |
 
 ## 設計方針
 

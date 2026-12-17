@@ -90,7 +90,7 @@ A `Token` exposes `surface`, `pos`, `start` and `end` as getters, and its `toStr
 
 ## What the host removes
 
-This is the most constrained of the five bindings, and each gap was measured rather than assumed.
+This is the most constrained of the bindings, and each gap was measured rather than assumed.
 
 | Missing | Why |
 |---------|-----|

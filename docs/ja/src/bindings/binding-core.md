@@ -61,13 +61,12 @@ assert_eq!(
 | `segment_tokens(text)` | バイトオフセット付き `Vec<TokenView>`（`pos` は未設定） |
 | `segment_with_pos(text)` | バイトオフセットと UPOS タグ付き `CoreResult<Vec<TokenView>>` |
 | `segment_with_pos_batch(texts)` | `CoreResult<Vec<Vec<TokenView>>>`（バッファを 1 つ再利用） |
+| `visit_tokens(texts, with_pos, visit)` | `CoreResult<()>`（文ごとのバイト範囲とタグをクロージャに貸し出す。トークンごとの文字列は作らない） |
 | `language()` | `Language`（セグメンタを構築したときの言語） |
 | `has_pos()` | `bool`（読み込んだモデルが POS タグ付けに対応しているか） |
 | `segmenter()` | `&Arc<Segmenter>`（ラップしている `litsea` のセグメンタ。このファサードがラップしていない `litsea` の API に使う） |
 
 バイトオフセットは厳密です。トークンは入力を隙間も重複もなく覆うため、すべてのトークンについて `&text[token.byte_start..token.byte_end] == token.surface` が成り立ちます。空白を保持する韓国語・英語・タイ語・ベトナム語でも同様です。
-
-なお `segment_with_pos_batch` は `segment_batch` のようにアロケーションを償却できません。`litsea` に `segment_with_pos` のバッファ再利用版が存在しないためです。
 
 ## モデルの読み込み
 
