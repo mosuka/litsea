@@ -9,6 +9,11 @@
   and tags (one text or several in one call), takes a user dictionary, and
   trains. It is experimental: `LITSEA_ABI_VERSION` changes when the
   interface does. Built from the sources with cargo-c for now.
+- A Go binding (#366): the module `github.com/mosuka/litsea/litsea-go`, over
+  the C API through cgo. It loads models, segments and tags (one text or
+  several in one call), takes a user dictionary, and trains; a
+  `context.Context` stops a training. It is experimental, as the C API is,
+  and needs the library of `litsea-c` beside it.
 - `CoreSegmenter::visit_tokens` in `litsea-binding-core` (#365): lends the
   byte ranges and the tags of each sentence to a closure, for the bindings
   that copy the tokens into memory of their own.

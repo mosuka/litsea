@@ -41,7 +41,7 @@ help: ## Show help
 clean: clean-litsea-c clean-litsea-python clean-litsea-nodejs clean-litsea-php clean-litsea-ruby clean-litsea-wasm ## Clean the project
 	cargo clean
 
-clean-litsea-c: ## Clean litsea-c build artifacts (the installed library and the C tests)
+clean-litsea-c: ## Clean litsea-c and litsea-go build artifacts (the installed library, the C and the Go tests)
 	rm -rf target/capi
 
 clean-litsea-python: ## Clean litsea-python build artifacts
@@ -93,6 +93,21 @@ lint-litsea-c: ## Lint litsea-c (clippy)
 
 build-litsea-c: ## Build litsea-c (cargo-c, release): the libraries, the header and the pkg-config file
 	cargo cbuild --locked --release -p litsea-c --target-dir target/capi
+
+test-litsea-go: ## Test litsea-go (go vet + go test against the installed library of litsea-c; needs cargo-c and Go)
+	scripts/test_litsea_go.sh
+
+# `go vet` needs the library of litsea-c, so it runs with the tests.
+lint-litsea-go: ## Lint litsea-go (gofmt)
+	@unformatted="$$(gofmt -l litsea-go)"; \
+	if [ -n "$$unformatted" ]; then \
+		echo "error: gofmt would change these files (make format-litsea-go):" >&2; \
+		echo "$$unformatted" >&2; \
+		exit 1; \
+	fi
+
+format-litsea-go: ## Format litsea-go (gofmt)
+	gofmt -w litsea-go
 
 $(PYTHON_VENV_DIR):
 	python3 -m venv $(PYTHON_VENV_DIR)
