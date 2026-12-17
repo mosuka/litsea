@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-9a0a31b0.js";
+            window.path_to_searchindex_js = "searchindex-814c9581.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-1f1a1fd6.js"></script>
+        <script src="toc-1e2a4da5.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -3275,6 +3275,7 @@ checklist:</p>
 <li><code>litsea-python/python/litsea/_litsea.pyi</code>: the matching <code>ClassVar</code> (e.g. <code>THAI: ClassVar[Language]</code>)</li>
 <li>The hard-coded language lists in <code>test_supported_languages</code> of <code>litsea-nodejs/src/lib.rs</code>, <code>litsea-ruby/src/lib.rs</code>, <code>litsea-php/src/lib.rs</code> and <code>litsea-wasm/src/lib.rs</code>, and in the binding test suites: <code>test_language_enum</code> in <code>litsea-python/tests/test_segmenter.py</code>, the <code>supportedLanguages()</code> test in <code>litsea-nodejs/tests/test-segmenter.mjs</code>, <code>test_module_functions</code> in <code>litsea-ruby/test/test_segmenter.rb</code>, and <code>module_functions</code> in <code>litsea-wasm/tests/web.rs</code></li>
 <li><code>litsea-c/src/language.rs</code>: a new <code>LITSEA_LANGUAGE_*</code> constant with the next number, and its row in the table; the assertion on the last language in <code>litsea-c/tests/c/layout.c</code> and the count in <code>litsea-c/tests/c/test_basics.c</code>; then <code>make header-litsea-c</code> to make <code>litsea-c/include/litsea.h</code> again</li>
+<li><code>litsea-go/language.go</code>: a new <code>Language</code> constant, which <code>TestThePackageUsesTheWholeCAPI</code> asks for, and its name in <code>TestLanguages</code> of <code>litsea-go/values_test.go</code></li>
 </ul>
 <p><strong>Model-dependent tests (need a trained model first):</strong></p>
 <ul>
@@ -6073,7 +6074,7 @@ published numbers (see
 <a href="#english_posmodel-1">Pre-trained Models</a>).</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="language-bindings"><a class="header" href="#language-bindings">Language Bindings</a></h1>
-<p>Litsea is a Rust library, but it is also usable from other languages. The bindings live in this repository as workspace members, so they are versioned and released together with <code>litsea</code> itself.</p>
+<p>Litsea is a Rust library, but it is also usable from other languages. The bindings live in this repository, and are versioned and released together with <code>litsea</code> itself. All but <code>litsea-go</code>, which is a Go module over <code>litsea-c</code>, are members of the Cargo workspace.</p>
 <h2 id="crates"><a class="header" href="#crates">Crates</a></h2>
 <div class="table-wrapper">
 <table>
@@ -6088,6 +6089,7 @@ published numbers (see
 <tr><td><a href="#ruby"><code>litsea-ruby</code></a></td><td>Ruby 3.1+</td><td>magnus + rb-sys</td><td>Available</td></tr>
 <tr><td><a href="#webassembly"><code>litsea-wasm</code></a></td><td>Browser / Deno</td><td>wasm-bindgen</td><td>Available</td></tr>
 <tr><td><a href="#c"><code>litsea-c</code></a></td><td>C / C++</td><td>cbindgen + cargo-c</td><td>Available</td></tr>
+<tr><td><a href="#go"><code>litsea-go</code></a></td><td>Go 1.26+</td><td>cgo, over <code>litsea-c</code></td><td>Available</td></tr>
 </tbody>
 </table>
 </div>
@@ -6105,6 +6107,7 @@ published numbers (see
 <tr><td><code>litsea-ruby</code></td><td>Bytes, path, <code>file://</code>, <code>http(s)://</code></td><td>Yes</td><td>Yes: the GVL is released</td></tr>
 <tr><td><code>litsea-wasm</code></td><td>Bytes only</td><td>No</td><td>—</td></tr>
 <tr><td><code>litsea-c</code></td><td>Bytes, path, <code>file://</code>, <code>http(s)://</code></td><td>Yes, on the calling thread</td><td>Yes: from another thread</td></tr>
+<tr><td><code>litsea-go</code></td><td>Bytes, path, <code>file://</code>, <code>http(s)://</code></td><td>Yes, blocking the goroutine</td><td>Yes: when its <code>context.Context</code> is done</td></tr>
 </tbody>
 </table>
 </div>
@@ -6116,7 +6119,7 @@ published numbers (see
 <h3 id="the-model-kind-is-detected-not-declared"><a class="header" href="#the-model-kind-is-detected-not-declared">The model kind is detected, not declared</a></h3>
 <p>The CLI needs <code>--pos</code> to know whether it is loading a segmentation model or a two-stage POS model. Bindings do not: they read the model bytes once and dispatch on the detected kind, so <code>has_pos</code> is a property of the loaded model rather than something the caller has to get right.</p>
 <h3 id="cancellation-is-explicit"><a class="header" href="#cancellation-is-explicit">Cancellation is explicit</a></h3>
-<p>Training can run for a long time, and <code>litsea</code>’s trainers stop early when their <code>running</code> flag is cleared. The CLI drives that flag from a Ctrl-C handler, but a library must not install one: signal handling is process-global and the host language usually owns it already. The bindings that train therefore expose a cancellation token that the caller triggers; <code>litsea-wasm</code> has no training and so no token, and in PHP the token takes effect only when it is cancelled before <code>train()</code>.</p>
+<p>Training can run for a long time, and <code>litsea</code>’s trainers stop early when their <code>running</code> flag is cleared. The CLI drives that flag from a Ctrl-C handler, but a library must not install one: signal handling is process-global and the host language usually owns it already. The bindings that train therefore expose a cancellation token that the caller triggers (in Go, a <code>context.Context</code>); <code>litsea-wasm</code> has no training and so no token, and in PHP the token takes effect only when it is cancelled before <code>train()</code>.</p>
 <h3 id="shared-logic-lives-in-one-crate"><a class="header" href="#shared-logic-lives-in-one-crate">Shared logic lives in one crate</a></h3>
 <p>Everything that is not FFI-specific — language-name parsing, model loading and kind detection, token offsets, trainer orchestration, error categories — lives in <a href="#litsea-binding-core"><code>litsea-binding-core</code></a>. Each binding only maps that surface onto its host language’s types and exception model.</p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -7195,6 +7198,200 @@ make test-litsea-c           # cargo test, then the C tests (needs CMake 3.22 or
 make lint-litsea-c           # clippy
 </code></pre>
 <p>The C tests run against the library as cargo-c installs it, once with the shared library and once with the static one, and on Linux a second time with AddressSanitizer and UndefinedBehaviorSanitizer. A function that is added goes into <code>abi/symbols.txt</code> too; the tests compare that list with the sources, the header and, on Linux, the symbols of the shared library.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="go"><a class="header" href="#go">Go</a></h1>
+<p><code>litsea-go</code> is a Go module over the <a href="#c">C API</a> of Litsea, which it calls through cgo. It requires <strong>Go 1.26 or later</strong>, a C compiler (on Windows, a MinGW-w64 gcc) and, on Linux and macOS, pkg-config.</p>
+<p>The binding is experimental, as the C API is: it can change in a minor version of Litsea.</p>
+<h2 id="installation-9"><a class="header" href="#installation-9">Installation</a></h2>
+<p>A Go module is source code alone, so the library of the C API is installed beside it, at the same version. In a checkout of the repository, with a Rust toolchain (1.87 or later) and <a href="https://github.com/lu-zero/cargo-c">cargo-c</a> 0.10.28 or later:</p>
+<pre><code class="language-sh">cargo install --locked cargo-c
+cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dist" --libdir lib
+scripts/write_litsea_static_pc.sh dist    # Linux and macOS
+</code></pre>
+<p>The module is not in a release yet. Add it from the same commit as the library:</p>
+<pre><code class="language-sh">go get github.com/mosuka/litsea/litsea-go@&lt;commit&gt;
+</code></pre>
+<p>The go command then finds the library through these settings:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>System</th><th>Settings</th></tr>
+</thead>
+<tbody>
+<tr><td>Linux, macOS</td><td><code>PKG_CONFIG_PATH</code> is <code>dist/lib/pkgconfig</code>. The program links the static library, and runs by itself</td></tr>
+<tr><td>Linux, macOS, with the build tag <code>litsea_dynamic</code></td><td>The same. The program links the shared library, which the loader has to find when it starts (<code>LD_LIBRARY_PATH</code>, or a run path)</td></tr>
+<tr><td>Windows</td><td><code>CGO_CFLAGS</code> is <code>-I&lt;dist&gt;/include</code> and <code>CGO_LDFLAGS</code> is <code>-L&lt;dist&gt;/bin</code>. The program links <code>litsea.dll</code>, which has to be on <code>PATH</code> when it runs</td></tr>
+<tr><td>Any, with the build tag <code>litsea_flags</code></td><td>The package adds no flags of its own: <code>CGO_CFLAGS</code> and <code>CGO_LDFLAGS</code> have all of them</td></tr>
+</tbody>
+</table>
+</div>
+<p>The paths are absolute. The go command does not notice that the library has changed: after another build of it, run <code>go build -a</code> once.</p>
+<h2 id="getting-a-model-5"><a class="header" href="#getting-a-model-5">Getting a model</a></h2>
+<p>The module contains no models. Download one from the <a href="https://github.com/mosuka/litsea/tree/main/models"><code>models/</code></a> directory and pass its path — see <a href="#pre-trained-models-7">Pre-trained Models</a>. The model identifies its own kind, so <code>HasPOS</code> reports what was loaded and no flag is needed.</p>
+<h2 id="segmentation-and-pos-tagging-1"><a class="header" href="#segmentation-and-pos-tagging-1">Segmentation and POS tagging</a></h2>
+<p><code>litsea-go/examples/segment</code> segments a text, and tags its tokens when the model is one for tagging:</p>
+<pre><code class="language-go">// Segments a text with a model and, when the model is one for tagging, tags
+// its tokens.
+//
+//	segment &lt;language&gt; &lt;model&gt; &lt;text&gt;
+//
+// Prints a token per line: where it is in the text, in bytes, the token and
+// its tag.
+package main
+
+import (
+	"fmt"
+	"os"
+
+	litsea "github.com/mosuka/litsea/litsea-go"
+)
+
+func main() {
+	if len(os.Args) != 4 {
+		fmt.Fprintln(os.Stderr, "usage: segment &lt;language&gt; &lt;model&gt; &lt;text&gt;")
+		os.Exit(2)
+	}
+	if err := run(os.Args[1], os.Args[2], os.Args[3]); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+func run(languageName, model, text string) error {
+	language, err := litsea.ParseLanguage(languageName)
+	if err != nil {
+		return err
+	}
+	segmenter, err := litsea.Open(language, model)
+	if err != nil {
+		return err
+	}
+	defer segmenter.Close()
+
+	segment := segmenter.SegmentTokens
+	if segmenter.HasPOS() {
+		segment = segmenter.SegmentWithPOS
+	}
+	tokens, err := segment(text)
+	if err != nil {
+		return err
+	}
+	for _, token := range tokens {
+		tag := "-"
+		if token.POS != litsea.UPOSNone {
+			tag = token.POS.String()
+		}
+		fmt.Printf("%d-%d\t%s\t%s\n", token.Start, token.End, token.Surface, tag)
+	}
+	return nil
+}
+</code></pre>
+<p>With the settings of the installation, in <code>litsea-go/</code>:</p>
+<pre><code class="language-sh">go run ./examples/segment japanese ../models/japanese_pos.model "これはテストです。"
+</code></pre>
+<pre><code class="language-text">0-6	これ	PRON
+6-9	は	ADP
+9-18	テスト	NOUN
+18-24	です	AUX
+24-27	。	PUNCT
+</code></pre>
+<p>The offsets are <strong>byte</strong> offsets, as Go indexes a string. The tokens cover the text without gaps, and for space-delimited languages the whitespace is a token of its own, so the tokens always reconstruct the input. Each surface is a slice of the text that was passed: it is not copied, and keeps the memory of the text in use.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Method</th><th>What it returns</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Segment(text)</code></td><td>The words: <code>[]string</code></td></tr>
+<tr><td><code>SegmentTokens(text)</code></td><td>The words with their offsets: <code>[]Token</code>, without tags</td></tr>
+<tr><td><code>SegmentWithPOS(text)</code></td><td>The words with their offsets and tags</td></tr>
+<tr><td><code>SegmentBatch(texts)</code>, <code>SegmentWithPOSBatch(texts)</code></td><td>The same for several texts in one call</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>OpenBytes</code> loads a model from its bytes, and <code>OpenURI</code> from a path, a <code>file://</code> path or an <code>http(s)://</code> URL.</p>
+<h2 id="user-dictionary-8"><a class="header" href="#user-dictionary-8">User dictionary</a></h2>
+<p>Words that are to be single tokens are options of the functions that load a model:</p>
+<pre><code class="language-go">segmenter, err := litsea.Open(litsea.Japanese, "models/japanese.model",
+	litsea.WithUserWords("雪だるま", "新幹線"))
+</code></pre>
+<p><code>雪だるまを作る</code> is then <code>雪だるま</code> / <code>を</code> / <code>作る</code>; without the words it is <code>雪</code> / <code>だる</code> / <code>ま</code> / <code>を</code> / <code>作る</code>. <code>WithUserWordTags</code> also fixes the tag <code>SegmentWithPOS</code> gives a word:</p>
+<pre><code class="language-go">segmenter, err := litsea.Open(litsea.Japanese, "models/japanese_pos.model",
+	litsea.WithUserWordTags(map[string]litsea.UPOS{"チャットGPT": litsea.UPOSPropn}))
+</code></pre>
+<p><code>WithUserWordsGate</code> sets a flip ratio in <code>0.0</code>–<code>1.0</code>, which applies a word only where the model’s margin against it is small enough. See <a href="#user-dictionary-1">Segmenter</a> for the full semantics.</p>
+<h2 id="training-4"><a class="header" href="#training-4">Training</a></h2>
+<p><code>Extract</code> writes the features of a corpus, and a <code>Trainer</code> trains a segmentation model from them:</p>
+<pre><code class="language-go">if err := litsea.Extract(litsea.Japanese, corpus, features); err != nil {
+	return err
+}
+// At most 100 rounds.
+trainer, err := litsea.NewTrainer(0.01, 100, features)
+if err != nil {
+	return err
+}
+defer trainer.Close()
+metrics, err := trainer.Train(context.Background(), model)
+if err != nil {
+	return err
+}
+</code></pre>
+<p><code>ExtractTwoStage</code> and a <code>TwoStageTrainer</code> do the same for a model that segments and tags. A two-stage trainer trains once; <code>Available</code> tells whether it still can. <code>PerceptronTrainer</code> trains a multiclass model. <code>LoadModel</code> of a <code>Trainer</code> and of a <code>PerceptronTrainer</code> loads a model for the training to go on from.</p>
+<p>The options are <code>WithCorpusFormat(litsea.CorpusTSV)</code> for a corpus with tabs between its words, <code>WithTagFree()</code> for a smaller and faster segmentation model, <code>WithFeatureSet</code> for the features of the second stage, and <code>WithDominance</code> for the share at which a word always gets one tag.</p>
+<h3 id="stopping-a-training"><a class="header" href="#stopping-a-training">Stopping a training</a></h3>
+<p>A training blocks the goroutine that calls it, and stops when its context is done:</p>
+<pre><code class="language-go">// After a minute the training stops, and the model is written as far as
+// it was trained.
+ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+defer cancel()
+metrics, err := trainer.Train(ctx, model)
+if err != nil {
+	return err
+}
+if ctx.Err() != nil {
+	fmt.Println("the training was cut short")
+}
+</code></pre>
+<p>Stopping is <strong>not</strong> an error: training stops at its next check point, still writes the partially trained model, and returns its metrics; <code>ctx.Err()</code> tells that it was cut short. Only a training that its context ends before it has learned anything has no model to write, and fails with an error that is <code>ctx.Err()</code> for <code>errors.Is</code>.</p>
+<h2 id="errors-6"><a class="header" href="#errors-6">Errors</a></h2>
+<p>An error of the library is a <code>*litsea.Error</code> with a <code>Kind</code> and a <code>Message</code>, and <code>errors.Is</code> tells its kind:</p>
+<pre><code class="language-go">_, err := litsea.Open(litsea.Japanese, "no/such.model")
+fmt.Println(errors.Is(err, litsea.ErrIO))
+
+var failure *litsea.Error
+if errors.As(err, &amp;failure) {
+	fmt.Println(failure.Kind)
+}
+</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Error</th><th>Returned when</th></tr>
+</thead>
+<tbody>
+<tr><td><code>ErrInvalidArgument</code></td><td>Text or a path that is not UTF-8, an unknown language, tag or feature set, a gate outside <code>0.0</code>–<code>1.0</code>, a two-stage trainer that has trained</td></tr>
+<tr><td><code>ErrModel</code></td><td>Download failed, or the file is a legacy joint POS model</td></tr>
+<tr><td><code>ErrIO</code></td><td>A file could not be read or written</td></tr>
+<tr><td><code>ErrParse</code></td><td>The model or training data is malformed</td></tr>
+<tr><td><code>ErrUnsupported</code></td><td>The operation is unavailable in this build of the library</td></tr>
+<tr><td><code>ErrPOSUnavailable</code></td><td>POS tagging requested from a segmentation-only model</td></tr>
+<tr><td><code>ErrRuntime</code></td><td>A failure that fits none of the above</td></tr>
+<tr><td><code>ErrPanic</code></td><td>A bug in the library</td></tr>
+<tr><td><code>ErrClosed</code></td><td>The object was closed</td></tr>
+<tr><td><code>ErrIncompatibleLibrary</code></td><td>The shared library the program found has another interface than the one it was built with</td></tr>
+</tbody>
+</table>
+</div>
+<p>The last two are not a <code>*litsea.Error</code>.</p>
+<h2 id="lifetimes-and-goroutines"><a class="header" href="#lifetimes-and-goroutines">Lifetimes and goroutines</a></h2>
+<p>A <code>Segmenter</code> and the trainers hold memory the garbage collector does not see, so <code>Close</code> them when they are no longer needed. One that is no longer reachable is freed too, at some time after a collection. <code>Close</code> may come while other goroutines use the object: their calls go on to their end, and the last one frees it.</p>
+<p>Goroutines may use one <code>Segmenter</code> at the same time. Their calls run in parallel, and none waits for another. The calls on one trainer take turns.</p>
+<h2 id="development-6"><a class="header" href="#development-6">Development</a></h2>
+<pre><code class="language-sh">make setup-litsea-c-tools   # cbindgen and cargo-c, at the versions the Makefile pins
+make test-litsea-go         # go vet and the tests, against the library cargo-c installs
+make lint-litsea-go         # gofmt
+</code></pre>
+<p>The tests run under the race detector and, on Linux and macOS, with the checks of cgo on pointers and with the shared library too. A function or a constant the C API gains fails a test until the package uses it or lists why it does not.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="training-guide"><a class="header" href="#training-guide">Training Guide</a></h1>
 <p>This guide walks you through training custom word segmentation and POS tagging models with Litsea.</p>

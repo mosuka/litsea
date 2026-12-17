@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-33777d60.js";
+            window.path_to_searchindex_js = "searchindex-cf94b2a4.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-96326f40.js"></script>
+        <script src="toc-d1e4ef80.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -2958,6 +2958,7 @@ litsea evaluate -l english --pos --format tsv models/english_pos.model resources
 <li><code>litsea-python/python/litsea/_litsea.pyi</code>: 対応する <code>ClassVar</code>（例: <code>THAI: ClassVar[Language]</code>）</li>
 <li><code>litsea-nodejs/src/lib.rs</code>・<code>litsea-ruby/src/lib.rs</code>・<code>litsea-php/src/lib.rs</code>・<code>litsea-wasm/src/lib.rs</code> の <code>test_supported_languages</code> と、バインディングのテストスイート（<code>litsea-python/tests/test_segmenter.py</code> の <code>test_language_enum</code>、<code>litsea-nodejs/tests/test-segmenter.mjs</code> の <code>supportedLanguages()</code> のテスト、<code>litsea-ruby/test/test_segmenter.rb</code> の <code>test_module_functions</code>、<code>litsea-wasm/tests/web.rs</code> の <code>module_functions</code>）にあるハードコードされた言語の一覧</li>
 <li><code>litsea-c/src/language.rs</code>: 次の番号の定数 <code>LITSEA_LANGUAGE_*</code> と、表の行。<code>litsea-c/tests/c/layout.c</code> の最後の言語の検査と <code>litsea-c/tests/c/test_basics.c</code> の件数も直し、<code>make header-litsea-c</code> で <code>litsea-c/include/litsea.h</code> を作り直す</li>
+<li><code>litsea-go/language.go</code>: 新しい <code>Language</code> の定数（無ければ <code>TestThePackageUsesTheWholeCAPI</code> が失敗する）と、<code>litsea-go/values_test.go</code> の <code>TestLanguages</code> に載せる名前</li>
 </ul>
 <p><strong>モデルに依存するテスト（先に学習済みモデルが必要）:</strong></p>
 <ul>
@@ -5488,7 +5489,7 @@ litsea evaluate --pos --format tsv -l vietnamese models/vietnamese_pos.model res
 （<a href="#english_posmodel-1">事前学習済みモデル</a> 参照）。</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="言語バインディング"><a class="header" href="#言語バインディング">言語バインディング</a></h1>
-<p>Litsea は Rust のライブラリですが、他の言語からも利用できます。バインディングは本リポジトリのワークスペースメンバーとして管理されており、<code>litsea</code> 本体と同じバージョンでリリースされます。</p>
+<p>Litsea は Rust のライブラリですが、他の言語からも利用できます。バインディングは本リポジトリで管理されており、<code>litsea</code> 本体と同じバージョンでリリースされます。<code>litsea-c</code> を呼び出す Go のモジュールである <code>litsea-go</code> を除き、Cargo ワークスペースのメンバーです。</p>
 <h2 id="クレート一覧"><a class="header" href="#クレート一覧">クレート一覧</a></h2>
 <div class="table-wrapper">
 <table>
@@ -5503,6 +5504,7 @@ litsea evaluate --pos --format tsv -l vietnamese models/vietnamese_pos.model res
 <tr><td><a href="#ruby"><code>litsea-ruby</code></a></td><td>Ruby 3.1+</td><td>magnus + rb-sys</td><td>提供済み</td></tr>
 <tr><td><a href="#webassembly"><code>litsea-wasm</code></a></td><td>ブラウザ / Deno</td><td>wasm-bindgen</td><td>提供済み</td></tr>
 <tr><td><a href="#c"><code>litsea-c</code></a></td><td>C / C++</td><td>cbindgen + cargo-c</td><td>提供済み</td></tr>
+<tr><td><a href="#go"><code>litsea-go</code></a></td><td>Go 1.26+</td><td>cgo（<code>litsea-c</code> を使用）</td><td>提供済み</td></tr>
 </tbody>
 </table>
 </div>
@@ -5520,6 +5522,7 @@ litsea evaluate --pos --format tsv -l vietnamese models/vietnamese_pos.model res
 <tr><td><code>litsea-ruby</code></td><td>バイト列・パス・<code>file://</code>・<code>http(s)://</code></td><td>可</td><td>可（GVL を解放します）</td></tr>
 <tr><td><code>litsea-wasm</code></td><td>バイト列のみ</td><td>不可</td><td>—</td></tr>
 <tr><td><code>litsea-c</code></td><td>バイト列・パス・<code>file://</code>・<code>http(s)://</code></td><td>可（呼び出したスレッドで動きます）</td><td>可（別のスレッドから止めます）</td></tr>
+<tr><td><code>litsea-go</code></td><td>バイト列・パス・<code>file://</code>・<code>http(s)://</code></td><td>可（goroutine をブロックします）</td><td>可（<code>context.Context</code> が終わると止まります）</td></tr>
 </tbody>
 </table>
 </div>
@@ -5531,7 +5534,7 @@ litsea evaluate --pos --format tsv -l vietnamese models/vietnamese_pos.model res
 <h3 id="モデル種別は宣言ではなく判定する"><a class="header" href="#モデル種別は宣言ではなく判定する">モデル種別は宣言ではなく判定する</a></h3>
 <p>CLI では、分割モデルと二段構成 POS モデルのどちらを読み込むかを <code>--pos</code> で指定する必要があります。バインディングではこれが不要です。モデルのバイト列を 1 度だけ読んで種別を判定するため、<code>has_pos</code> は「呼び出し側が正しく指定すべき情報」ではなく「読み込んだモデルの性質」になります。</p>
 <h3 id="キャンセルは明示的に行う"><a class="header" href="#キャンセルは明示的に行う">キャンセルは明示的に行う</a></h3>
-<p>学習は長時間かかることがあり、<code>litsea</code> のトレーナは <code>running</code> フラグが倒されると早期終了します。CLI はこのフラグを Ctrl-C ハンドラから操作していますが、ライブラリが同じことをしてはいけません。シグナルハンドラはプロセス全体で 1 つしか登録できず、ホスト言語が既に握っているのが普通だからです。そのため学習を提供するバインディングは、呼び出し側が操作するキャンセルトークンを提供します。学習の無い <code>litsea-wasm</code> にはトークンもありません。PHP では、<code>train()</code> の呼び出し前にキャンセルした場合だけトークンが効きます。</p>
+<p>学習は長時間かかることがあり、<code>litsea</code> のトレーナは <code>running</code> フラグが倒されると早期終了します。CLI はこのフラグを Ctrl-C ハンドラから操作していますが、ライブラリが同じことをしてはいけません。シグナルハンドラはプロセス全体で 1 つしか登録できず、ホスト言語が既に握っているのが普通だからです。そのため学習を提供するバインディングは、呼び出し側が操作するキャンセルトークンを提供します（Go では <code>context.Context</code> を使います）。学習の無い <code>litsea-wasm</code> にはトークンもありません。PHP では、<code>train()</code> の呼び出し前にキャンセルした場合だけトークンが効きます。</p>
 <h3 id="共通ロジックは-1-つのクレートに集約する"><a class="header" href="#共通ロジックは-1-つのクレートに集約する">共通ロジックは 1 つのクレートに集約する</a></h3>
 <p>FFI に依存しない処理（言語名のパース、モデル読み込みと種別判定、トークンのバイトオフセット、学習の呼び出し、エラー分類）はすべて <a href="#litsea-binding-core"><code>litsea-binding-core</code></a> に置きます。各バインディングは、その API をホスト言語の型と例外モデルに写像するだけです。</p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -6611,6 +6614,200 @@ make lint-litsea-c           # clippy
 </code></pre>
 <p>C テストは、cargo-c がインストールした状態のライブラリに対して、共有ライブラリと静的ライブラリで 1 回ずつ動きます。Linux では AddressSanitizer と UndefinedBehaviorSanitizer を付けてもう一度動きます。関数を追加したら <code>abi/symbols.txt</code> にも書きます。テストはこの一覧を、ソース・ヘッダー・（Linux では）共有ライブラリのシンボルと照合します。</p>
 <div style="break-before: page; page-break-before: always;"></div>
+<h1 id="go"><a class="header" href="#go">Go</a></h1>
+<p><code>litsea-go</code> は、Litsea の <a href="#c">C API</a> を cgo で呼び出す Go のモジュールです。<strong>Go 1.26 以降</strong>と C コンパイラー（Windows では MinGW-w64 の gcc）が必要です。Linux と macOS では pkg-config も使います。</p>
+<p>C API と同じく実験的なもので、Litsea のマイナーバージョンで変わることがあります。</p>
+<h2 id="インストール-9"><a class="header" href="#インストール-9">インストール</a></h2>
+<p>Go のモジュールに含まれるのはソースコードだけなので、同じバージョンの C API のライブラリを別にインストールします。Rust ツールチェーン（1.87 以降）と <a href="https://github.com/lu-zero/cargo-c">cargo-c</a> 0.10.28 以降が必要です。リポジトリのチェックアウトで次を実行します。</p>
+<pre><code class="language-sh">cargo install --locked cargo-c
+cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dist" --libdir lib
+scripts/write_litsea_static_pc.sh dist    # Linux と macOS
+</code></pre>
+<p>モジュールを含むリリースはまだありません。ライブラリと同じコミットを指定して追加します。</p>
+<pre><code class="language-sh">go get github.com/mosuka/litsea/litsea-go@&lt;commit&gt;
+</code></pre>
+<p>go コマンドは、次の設定からライブラリを見つけます。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>システム</th><th>設定</th></tr>
+</thead>
+<tbody>
+<tr><td>Linux・macOS</td><td><code>PKG_CONFIG_PATH</code> に <code>dist/lib/pkgconfig</code> を指定します。プログラムは静的ライブラリをリンクし、単体で動きます</td></tr>
+<tr><td>Linux・macOS でビルドタグ <code>litsea_dynamic</code> を付ける</td><td>同じ設定です。プログラムは共有ライブラリをリンクするので、起動時にローダーが見つけられる場所に置きます（<code>LD_LIBRARY_PATH</code> または実行時の検索パス）</td></tr>
+<tr><td>Windows</td><td><code>CGO_CFLAGS</code> に <code>-I&lt;dist&gt;/include</code>、<code>CGO_LDFLAGS</code> に <code>-L&lt;dist&gt;/bin</code> を指定します。プログラムは <code>litsea.dll</code> をリンクするので、実行時に <code>PATH</code> から見つかるようにします</td></tr>
+<tr><td>ビルドタグ <code>litsea_flags</code> を付ける（全システム）</td><td>パッケージはフラグを何も足しません。<code>CGO_CFLAGS</code> と <code>CGO_LDFLAGS</code> にすべて書きます</td></tr>
+</tbody>
+</table>
+</div>
+<p>パスは絶対パスで書きます。go コマンドはライブラリの変更に気づかないので、ライブラリをビルドし直したら、一度 <code>go build -a</code> を実行してください。</p>
+<h2 id="モデルの入手-5"><a class="header" href="#モデルの入手-5">モデルの入手</a></h2>
+<p>モジュールにモデルは含まれません。<a href="https://github.com/mosuka/litsea/tree/main/models"><code>models/</code></a> ディレクトリからダウンロードし、そのパスを渡してください（<a href="#事前学習済みモデル">事前学習済みモデル</a>を参照）。モデルの種別はファイルから判定するので、フラグは不要です。読み込んだモデルの種別は <code>HasPOS</code> で分かります。</p>
+<h2 id="分割と品詞タグ付け-1"><a class="header" href="#分割と品詞タグ付け-1">分割と品詞タグ付け</a></h2>
+<p><code>litsea-go/examples/segment</code> はテキストを分割し、モデルがタグ付けに対応していればトークンに品詞を付けます。</p>
+<pre><code class="language-go">// Segments a text with a model and, when the model is one for tagging, tags
+// its tokens.
+//
+//	segment &lt;language&gt; &lt;model&gt; &lt;text&gt;
+//
+// Prints a token per line: where it is in the text, in bytes, the token and
+// its tag.
+package main
+
+import (
+	"fmt"
+	"os"
+
+	litsea "github.com/mosuka/litsea/litsea-go"
+)
+
+func main() {
+	if len(os.Args) != 4 {
+		fmt.Fprintln(os.Stderr, "usage: segment &lt;language&gt; &lt;model&gt; &lt;text&gt;")
+		os.Exit(2)
+	}
+	if err := run(os.Args[1], os.Args[2], os.Args[3]); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+func run(languageName, model, text string) error {
+	language, err := litsea.ParseLanguage(languageName)
+	if err != nil {
+		return err
+	}
+	segmenter, err := litsea.Open(language, model)
+	if err != nil {
+		return err
+	}
+	defer segmenter.Close()
+
+	segment := segmenter.SegmentTokens
+	if segmenter.HasPOS() {
+		segment = segmenter.SegmentWithPOS
+	}
+	tokens, err := segment(text)
+	if err != nil {
+		return err
+	}
+	for _, token := range tokens {
+		tag := "-"
+		if token.POS != litsea.UPOSNone {
+			tag = token.POS.String()
+		}
+		fmt.Printf("%d-%d\t%s\t%s\n", token.Start, token.End, token.Surface, tag)
+	}
+	return nil
+}
+</code></pre>
+<p>インストールの設定をしたうえで、<code>litsea-go/</code> で次を実行します。</p>
+<pre><code class="language-sh">go run ./examples/segment japanese ../models/japanese_pos.model "これはテストです。"
+</code></pre>
+<pre><code class="language-text">0-6	これ	PRON
+6-9	は	ADP
+9-18	テスト	NOUN
+18-24	です	AUX
+24-27	。	PUNCT
+</code></pre>
+<p>オフセットは、Go の文字列の添字と同じ<strong>バイト</strong>位置です。トークンはテキストを隙間なく覆います。空白で区切る言語では空白も 1 つのトークンになるので、トークンをつなぐと必ず元の入力に戻ります。各トークンの文字列は、渡したテキストのスライスです。コピーはしないので、トークンを持っている間は元のテキストのメモリも残ります。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>メソッド</th><th>戻り値</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Segment(text)</code></td><td>単語（<code>[]string</code>）</td></tr>
+<tr><td><code>SegmentTokens(text)</code></td><td>単語とオフセット（<code>[]Token</code>）。タグは付きません</td></tr>
+<tr><td><code>SegmentWithPOS(text)</code></td><td>単語とオフセットとタグ</td></tr>
+<tr><td><code>SegmentBatch(texts)</code>、<code>SegmentWithPOSBatch(texts)</code></td><td>複数のテキストを 1 回の呼び出しで処理した結果</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>OpenBytes</code> はモデルのバイト列から、<code>OpenURI</code> はパス・<code>file://</code> パス・<code>http(s)://</code> URL からモデルを読み込みます。</p>
+<h2 id="ユーザー辞書-8"><a class="header" href="#ユーザー辞書-8">ユーザー辞書</a></h2>
+<p>1 つのトークンにしたい語は、モデルを読み込む関数のオプションで渡します。</p>
+<pre><code class="language-go">segmenter, err := litsea.Open(litsea.Japanese, "models/japanese.model",
+	litsea.WithUserWords("雪だるま", "新幹線"))
+</code></pre>
+<p><code>雪だるまを作る</code> は <code>雪だるま</code> / <code>を</code> / <code>作る</code> になります。語を渡さなければ <code>雪</code> / <code>だる</code> / <code>ま</code> / <code>を</code> / <code>作る</code> です。<code>WithUserWordTags</code> は、<code>SegmentWithPOS</code> がその語に付けるタグも固定します。</p>
+<pre><code class="language-go">segmenter, err := litsea.Open(litsea.Japanese, "models/japanese_pos.model",
+	litsea.WithUserWordTags(map[string]litsea.UPOS{"チャットGPT": litsea.UPOSPropn}))
+</code></pre>
+<p><code>WithUserWordsGate</code> は flip ratio（<code>0.0</code>〜<code>1.0</code>）を設定し、モデルの margin が十分小さい場所にだけ語を適用します。意味論の全体は <a href="#ユーザー辞書-1">Segmenter</a> を参照してください。</p>
+<h2 id="学習-4"><a class="header" href="#学習-4">学習</a></h2>
+<p><code>Extract</code> がコーパスの特徴量を書き出し、<code>Trainer</code> がそれを使って分割モデルを学習します。</p>
+<pre><code class="language-go">if err := litsea.Extract(litsea.Japanese, corpus, features); err != nil {
+	return err
+}
+// At most 100 rounds.
+trainer, err := litsea.NewTrainer(0.01, 100, features)
+if err != nil {
+	return err
+}
+defer trainer.Close()
+metrics, err := trainer.Train(context.Background(), model)
+if err != nil {
+	return err
+}
+</code></pre>
+<p>分割と品詞タグ付けを行うモデルは、<code>ExtractTwoStage</code> と <code>TwoStageTrainer</code> で学習します。二段構成のトレーナーが学習できるのは 1 回だけで、まだ学習できるかは <code>Available</code> で分かります。<code>PerceptronTrainer</code> は多クラスのモデルを学習します。<code>Trainer</code> と <code>PerceptronTrainer</code> の <code>LoadModel</code> は、続きから学習するモデルを読み込みます。</p>
+<p>オプションは次の 4 つです。単語をタブで区切ったコーパスには <code>WithCorpusFormat(litsea.CorpusTSV)</code>、小さくて速い分割モデルには <code>WithTagFree()</code> を使います。<code>WithFeatureSet</code> は第 2 段の特徴量を、<code>WithDominance</code> は語のタグを 1 つに固定する割合を設定します。</p>
+<h3 id="学習を止める"><a class="header" href="#学習を止める">学習を止める</a></h3>
+<p>学習は呼び出した goroutine をブロックし、context が終わると止まります。</p>
+<pre><code class="language-go">// After a minute the training stops, and the model is written as far as
+// it was trained.
+ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+defer cancel()
+metrics, err := trainer.Train(ctx, model)
+if err != nil {
+	return err
+}
+if ctx.Err() != nil {
+	fmt.Println("the training was cut short")
+}
+</code></pre>
+<p>途中で止めることはエラーでは<strong>ありません</strong>。学習は次のチェックポイントで止まり、そこまでのモデルを書き出して指標を返します。途中で止まったことは <code>ctx.Err()</code> で分かります。例外は、何も学習しないうちに context が終わった場合です。書き出すモデルがないので失敗し、そのエラーは <code>errors.Is</code> で <code>ctx.Err()</code> と一致します。</p>
+<h2 id="エラー-6"><a class="header" href="#エラー-6">エラー</a></h2>
+<p>ライブラリのエラーは <code>*litsea.Error</code> で、<code>Kind</code> と <code>Message</code> を持ちます。種類は <code>errors.Is</code> で分かります。</p>
+<pre><code class="language-go">_, err := litsea.Open(litsea.Japanese, "no/such.model")
+fmt.Println(errors.Is(err, litsea.ErrIO))
+
+var failure *litsea.Error
+if errors.As(err, &amp;failure) {
+	fmt.Println(failure.Kind)
+}
+</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>エラー</th><th>返る場合</th></tr>
+</thead>
+<tbody>
+<tr><td><code>ErrInvalidArgument</code></td><td>UTF-8 でないテキストやパス、未知の言語・タグ・特徴量セット、<code>0.0</code>〜<code>1.0</code> の範囲外の gate、学習済みの二段構成トレーナー</td></tr>
+<tr><td><code>ErrModel</code></td><td>ダウンロードに失敗した、またはファイルが旧形式の joint POS モデル</td></tr>
+<tr><td><code>ErrIO</code></td><td>ファイルを読み書きできない</td></tr>
+<tr><td><code>ErrParse</code></td><td>モデルまたは学習データの形式が不正</td></tr>
+<tr><td><code>ErrUnsupported</code></td><td>このビルドのライブラリでは使えない操作</td></tr>
+<tr><td><code>ErrPOSUnavailable</code></td><td>分割専用モデルで品詞タグ付けを要求した</td></tr>
+<tr><td><code>ErrRuntime</code></td><td>上のどれにも当てはまらない失敗</td></tr>
+<tr><td><code>ErrPanic</code></td><td>ライブラリの不具合</td></tr>
+<tr><td><code>ErrClosed</code></td><td>オブジェクトが閉じられている</td></tr>
+<tr><td><code>ErrIncompatibleLibrary</code></td><td>実行時に見つかった共有ライブラリのインターフェースが、ビルド時のものと違う</td></tr>
+</tbody>
+</table>
+</div>
+<p>最後の 2 つは <code>*litsea.Error</code> ではありません。</p>
+<h2 id="寿命と-goroutine"><a class="header" href="#寿命と-goroutine">寿命と goroutine</a></h2>
+<p><code>Segmenter</code> とトレーナーは、ガベージコレクターから見えないメモリを持つので、使い終わったら <code>Close</code> してください。参照されなくなったものも、ガベージコレクションの後に解放されます。ほかの goroutine が使っている間に <code>Close</code> しても構いません。実行中の呼び出しは最後まで動き、最後の 1 つが終わると解放されます。</p>
+<p>1 つの <code>Segmenter</code> を複数の goroutine から同時に使えます。呼び出しは並列に動き、互いに待ちません。1 つのトレーナーに対する呼び出しは、順番に 1 つずつ動きます。</p>
+<h2 id="開発-6"><a class="header" href="#開発-6">開発</a></h2>
+<pre><code class="language-sh">make setup-litsea-c-tools   # Makefile が固定するバージョンの cbindgen と cargo-c
+make test-litsea-go         # cargo-c がインストールしたライブラリに対する go vet とテスト
+make lint-litsea-go         # gofmt
+</code></pre>
+<p>テストは競合検出を有効にして動かします。Linux と macOS では、ポインターの規則を調べる cgo の検査を有効にした実行と、共有ライブラリでの実行も行います。C API に関数や定数を追加すると、パッケージがそれを使うか、使わない理由を一覧に書くまで、テストが失敗します。</p>
+<div style="break-before: page; page-break-before: always;"></div>
 <h1 id="トレーニングガイド"><a class="header" href="#トレーニングガイド">トレーニングガイド</a></h1>
 <p>このガイドでは、Litsea で独自の単語分割モデルと品詞推定モデルを学習する手順を説明します。</p>
 <p>両方のワークフローとも、データソースとして <a href="https://universaldependencies.org/">Universal Dependencies (UD)</a> Treebanks を使用します。</p>
@@ -7672,7 +7869,7 @@ chars/sec は CLI のスレッドスケーリングについて何も語りま�
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="事前学習済みモデル"><a class="header" href="#事前学習済みモデル">事前学習済みモデル</a></h1>
 <p>Litsea は <code>models/</code> ディレクトリに複数の事前学習済みモデルを同梱しています。</p>
-<h2 id="モデルの入手-5"><a class="header" href="#モデルの入手-5">モデルの入手</a></h2>
+<h2 id="モデルの入手-6"><a class="header" href="#モデルの入手-6">モデルの入手</a></h2>
 <p>モデルはリポジトリの <a href="https://github.com/mosuka/litsea/tree/main/models"><code>models/</code></a> ディレクトリにあります。加えて、各リリースでは 14 個の言語モデルを個別のアセットとして添付しています。</p>
 <pre><code class="language-text">https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese.model
 https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese_pos.model

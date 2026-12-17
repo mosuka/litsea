@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-33777d60.js";
+            window.path_to_searchindex_js = "searchindex-cf94b2a4.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-96326f40.js"></script>
+        <script src="toc-d1e4ef80.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -181,7 +181,7 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="言語バインディング"><a class="header" href="#言語バインディング">言語バインディング</a></h1>
-<p>Litsea は Rust のライブラリですが、他の言語からも利用できます。バインディングは本リポジトリのワークスペースメンバーとして管理されており、<code>litsea</code> 本体と同じバージョンでリリースされます。</p>
+<p>Litsea は Rust のライブラリですが、他の言語からも利用できます。バインディングは本リポジトリで管理されており、<code>litsea</code> 本体と同じバージョンでリリースされます。<code>litsea-c</code> を呼び出す Go のモジュールである <code>litsea-go</code> を除き、Cargo ワークスペースのメンバーです。</p>
 <h2 id="クレート一覧"><a class="header" href="#クレート一覧">クレート一覧</a></h2>
 <div class="table-wrapper">
 <table>
@@ -196,6 +196,7 @@
 <tr><td><a href="bindings/ruby.html"><code>litsea-ruby</code></a></td><td>Ruby 3.1+</td><td>magnus + rb-sys</td><td>提供済み</td></tr>
 <tr><td><a href="bindings/wasm.html"><code>litsea-wasm</code></a></td><td>ブラウザ / Deno</td><td>wasm-bindgen</td><td>提供済み</td></tr>
 <tr><td><a href="bindings/c.html"><code>litsea-c</code></a></td><td>C / C++</td><td>cbindgen + cargo-c</td><td>提供済み</td></tr>
+<tr><td><a href="bindings/go.html"><code>litsea-go</code></a></td><td>Go 1.26+</td><td>cgo（<code>litsea-c</code> を使用）</td><td>提供済み</td></tr>
 </tbody>
 </table>
 </div>
@@ -213,6 +214,7 @@
 <tr><td><code>litsea-ruby</code></td><td>バイト列・パス・<code>file://</code>・<code>http(s)://</code></td><td>可</td><td>可（GVL を解放します）</td></tr>
 <tr><td><code>litsea-wasm</code></td><td>バイト列のみ</td><td>不可</td><td>—</td></tr>
 <tr><td><code>litsea-c</code></td><td>バイト列・パス・<code>file://</code>・<code>http(s)://</code></td><td>可（呼び出したスレッドで動きます）</td><td>可（別のスレッドから止めます）</td></tr>
+<tr><td><code>litsea-go</code></td><td>バイト列・パス・<code>file://</code>・<code>http(s)://</code></td><td>可（goroutine をブロックします）</td><td>可（<code>context.Context</code> が終わると止まります）</td></tr>
 </tbody>
 </table>
 </div>
@@ -224,7 +226,7 @@
 <h3 id="モデル種別は宣言ではなく判定する"><a class="header" href="#モデル種別は宣言ではなく判定する">モデル種別は宣言ではなく判定する</a></h3>
 <p>CLI では、分割モデルと二段構成 POS モデルのどちらを読み込むかを <code>--pos</code> で指定する必要があります。バインディングではこれが不要です。モデルのバイト列を 1 度だけ読んで種別を判定するため、<code>has_pos</code> は「呼び出し側が正しく指定すべき情報」ではなく「読み込んだモデルの性質」になります。</p>
 <h3 id="キャンセルは明示的に行う"><a class="header" href="#キャンセルは明示的に行う">キャンセルは明示的に行う</a></h3>
-<p>学習は長時間かかることがあり、<code>litsea</code> のトレーナは <code>running</code> フラグが倒されると早期終了します。CLI はこのフラグを Ctrl-C ハンドラから操作していますが、ライブラリが同じことをしてはいけません。シグナルハンドラはプロセス全体で 1 つしか登録できず、ホスト言語が既に握っているのが普通だからです。そのため学習を提供するバインディングは、呼び出し側が操作するキャンセルトークンを提供します。学習の無い <code>litsea-wasm</code> にはトークンもありません。PHP では、<code>train()</code> の呼び出し前にキャンセルした場合だけトークンが効きます。</p>
+<p>学習は長時間かかることがあり、<code>litsea</code> のトレーナは <code>running</code> フラグが倒されると早期終了します。CLI はこのフラグを Ctrl-C ハンドラから操作していますが、ライブラリが同じことをしてはいけません。シグナルハンドラはプロセス全体で 1 つしか登録できず、ホスト言語が既に握っているのが普通だからです。そのため学習を提供するバインディングは、呼び出し側が操作するキャンセルトークンを提供します（Go では <code>context.Context</code> を使います）。学習の無い <code>litsea-wasm</code> にはトークンもありません。PHP では、<code>train()</code> の呼び出し前にキャンセルした場合だけトークンが効きます。</p>
 <h3 id="共通ロジックは-1-つのクレートに集約する"><a class="header" href="#共通ロジックは-1-つのクレートに集約する">共通ロジックは 1 つのクレートに集約する</a></h3>
 <p>FFI に依存しない処理（言語名のパース、モデル読み込みと種別判定、トークンのバイトオフセット、学習の呼び出し、エラー分類）はすべて <a href="bindings/binding-core.html"><code>litsea-binding-core</code></a> に置きます。各バインディングは、その API をホスト言語の型と例外モデルに写像するだけです。</p>
 
