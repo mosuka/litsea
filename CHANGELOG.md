@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- A C API (#365): the crate `litsea-c`, a header (`litsea.h`) and a shared
+  and a static library, for C and C++ programs. It loads models, segments
+  and tags (one text or several in one call), takes a user dictionary, and
+  trains. It is experimental: `LITSEA_ABI_VERSION` changes when the
+  interface does. Built from the sources with cargo-c for now.
+- `CoreSegmenter::visit_tokens` in `litsea-binding-core` (#365): lends the
+  byte ranges and the tags of each sentence to a closure, for the bindings
+  that copy the tokens into memory of their own.
+
 ## 0.17.0 (2026-12-12)
 
 ### Added

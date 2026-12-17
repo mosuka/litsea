@@ -21,6 +21,7 @@ Litsea is usable from other languages through bindings that live in this reposit
 | [`litsea-php`](litsea-php/README.md) (Packagist: `mosuka/litsea`, installed with PIE) | PHP 8.1+ | Available |
 | [`litsea-ruby`](litsea-ruby/README.md) (RubyGems: `litsea`) | Ruby 3.1+ | Available |
 | [`litsea-wasm`](litsea-wasm/README.md) (npm: `litsea-wasm`) | Browser / Deno | Available |
+| [`litsea-c`](litsea-c/README.md) (built from the sources) | C / C++ | Available |
 
 Bindings ship code only; models are supplied by the caller as a path, bytes, or URL. `litsea-binding-core` holds the logic they share.
 

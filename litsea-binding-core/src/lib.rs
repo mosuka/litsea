@@ -1,10 +1,10 @@
 //! FFI-independent helpers shared by the Litsea language bindings
 //! (`litsea-python`, `litsea-nodejs`, `litsea-php`, `litsea-ruby`,
-//! `litsea-wasm`).
+//! `litsea-wasm`, `litsea-c`).
 //!
 //! Each binding wraps the [`litsea`] crate for its own FFI layer (PyO3,
-//! napi, ext-php-rs, magnus, wasm-bindgen). Without a shared layer, all five
-//! would reimplement the same plumbing: parsing a language name, deciding
+//! napi, ext-php-rs, magnus, wasm-bindgen, or plain C functions). Without a
+//! shared layer, each would reimplement the same plumbing: parsing a language name, deciding
 //! whether a model file is a segmentation model or a two-stage POS model,
 //! keeping a reusable [`litsea::SegmentBuffer`], attaching byte offsets to
 //! tokens, driving the trainers with a cancellation flag, and turning

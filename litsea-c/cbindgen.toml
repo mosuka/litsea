@@ -1,0 +1,61 @@
+# How cbindgen makes the header of litsea-c (include/litsea.h) from the
+# sources: `make header-litsea-c`, at the version of cbindgen the Makefile
+# pins. The CI makes it again and fails when it differs from the file in the
+# repository.
+
+language = "C"
+cpp_compat = true
+include_guard = "LITSEA_H"
+pragma_once = false
+no_includes = true
+sys_includes = ["stdbool.h", "stddef.h", "stdint.h"]
+usize_is_size_t = true
+documentation = true
+documentation_style = "doxy"
+style = "both"
+line_length = 100
+tab_width = 4
+header = """
+/*
+ * litsea.h: the C API of Litsea, a word segmentation and part-of-speech
+ * tagging library.
+ *
+ * The rules every function follows:
+ *
+ * - An object is an opaque struct behind a pointer. A function that stores
+ *   such a pointer through its `out` argument makes an object, which the
+ *   caller frees with litsea_<type>_free. Freeing NULL does nothing. No other
+ *   function takes the ownership of an argument.
+ * - A function that can fail returns a LitseaStatus (LITSEA_STATUS_OK is 0)
+ *   and takes `LitseaError **error` as its last argument. When it fails and
+ *   `error` is not NULL, it stores an error object there, which the caller
+ *   frees with litsea_error_free; its `out` arguments are left as they were.
+ *   Nothing is kept per thread.
+ * - Text goes in as a pointer and a length: UTF-8, with no NUL needed at the
+ *   end. Text that is not UTF-8 is LITSEA_STATUS_INVALID_ARGUMENT. Paths are
+ *   text too.
+ * - Text comes out as a LitseaStr, which borrows from the object it was read
+ *   from: it is valid until that object is freed, and does not end with a
+ *   NUL. Only static text (a version, the name of a status, of a language or
+ *   of a tag) is a `const char *`.
+ * - Any thread may use or free any object. Functions that take a `const`
+ *   pointer may run at the same time on the same object; the others need the
+ *   caller to keep them apart, and so does freeing.
+ * - A panic inside the library does not leave it: the function returns
+ *   LITSEA_STATUS_PANIC, or the value its comment gives.
+ *
+ * The interface is experimental: it can change in a minor version of Litsea,
+ * and LITSEA_ABI_VERSION changes with it. Compare litsea_abi_version() with
+ * LITSEA_ABI_VERSION when the program starts.
+ */"""
+autogen_warning = "/* Made by cbindgen from the sources of litsea-c (make header-litsea-c). Do not edit. */"
+# cbindgen writes no Rust constant that is a text.
+after_includes = """
+
+/**
+ * The version of Litsea this header belongs to.
+ */
+#define LITSEA_VERSION "0.17.0\""""
+
+[parse]
+parse_deps = false

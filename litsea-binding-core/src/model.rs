@@ -123,7 +123,7 @@ pub fn build_user_dictionary<S: AsRef<str>>(
 
 /// Builds the user dictionary a binding received as a word list, a
 /// word-to-tag mapping and an optional gate (issues #263, #264, #276) -
-/// the one place the five bindings share.
+/// the one place the bindings share.
 ///
 /// # Arguments
 /// * `words` - The untagged words to register; words of one character or

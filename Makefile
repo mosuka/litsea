@@ -14,6 +14,20 @@ PYTEST          := $(PYTHON_VENV_DIR)/bin/pytest
 # configuration from RBCONFIG_* environment variables.
 CARGO_WITH_RBCONFIG = ruby -rrbconfig -e 'RbConfig::CONFIG.each { |k, v| ENV["RBCONFIG_\#{k.upcase}"] = v }; exec(*ARGV)' --
 
+# The versions of cbindgen, which makes the header of litsea-c
+# (litsea-c/include/litsea.h) from its sources, and of cargo-c, which builds
+# and installs the library. Both are pinned because another version can write
+# the header or the pkg-config file differently, which check-header-litsea-c
+# would report as a stale file. .github/actions/setup-litsea-c-tools reads
+# them from here.
+CBINDGEN_VERSION = 0.29.4
+CARGO_C_VERSION = 0.10.28
+
+# Runs the C tests a second time with AddressSanitizer and
+# UndefinedBehaviorSanitizer (scripts/test_litsea_c.sh). On Linux only: the
+# leak check of AddressSanitizer is not in Apple's Clang.
+LITSEA_C_SANITIZE ?= $(if $(filter Linux,$(shell uname -s)),1,0)
+
 USER_AGENT ?= $(shell curl --version | head -n1 | awk '{print $1"/"$2}')
 USER ?= $(shell whoami)
 HOSTNAME ?= $(shell hostname)
@@ -24,8 +38,11 @@ help: ## Show help
 	@echo "Available targets:"
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-24s %s\n", $$1, $$2}'
 
-clean: clean-litsea-python clean-litsea-nodejs clean-litsea-php clean-litsea-ruby clean-litsea-wasm ## Clean the project
+clean: clean-litsea-c clean-litsea-python clean-litsea-nodejs clean-litsea-php clean-litsea-ruby clean-litsea-wasm ## Clean the project
 	cargo clean
+
+clean-litsea-c: ## Clean litsea-c build artifacts (the installed library and the C tests)
+	rm -rf target/capi
 
 clean-litsea-python: ## Clean litsea-python build artifacts
 	rm -rf $(PYTHON_VENV_DIR)
@@ -45,6 +62,37 @@ check-docs: ## Build the API docs with rustdoc warnings as errors, as CI does
 
 test: ## Test the project (Rust workspace only; see test-litsea-python)
 	cargo test --workspace
+
+setup-litsea-c-tools: ## Install cbindgen and cargo-c at the pinned versions
+	cbindgen --version 2>/dev/null | grep -qx 'cbindgen $(CBINDGEN_VERSION)' || cargo install --locked cbindgen --version $(CBINDGEN_VERSION)
+	cargo cinstall --version 2>/dev/null | grep -q '^cargo-c $(CARGO_C_VERSION)+' || cargo install --locked cargo-c --version $(CARGO_C_VERSION)
+
+check-cbindgen-version:
+	@cbindgen --version 2>/dev/null | grep -qx 'cbindgen $(CBINDGEN_VERSION)' || { \
+		echo "error: cbindgen $(CBINDGEN_VERSION) is needed (make setup-litsea-c-tools); found: $$(cbindgen --version 2>&1)" >&2; \
+		exit 1; \
+	}
+
+header-litsea-c: check-cbindgen-version ## Make litsea-c/include/litsea.h from the sources (cbindgen)
+	cbindgen --quiet --config litsea-c/cbindgen.toml --crate litsea-c --output litsea-c/include/litsea.h litsea-c
+
+check-header-litsea-c: check-cbindgen-version ## Check that litsea-c/include/litsea.h is up to date, as CI does
+	cbindgen --quiet --verify --config litsea-c/cbindgen.toml --crate litsea-c --output litsea-c/include/litsea.h litsea-c
+
+# `test-hooks` adds the function that panics on purpose, which both the Rust
+# and the C tests call. Without `remote_model`, only the unit tests run: the C
+# tests ask for a download to fail.
+test-litsea-c: ## Test litsea-c (Rust unit tests + C tests against the installed library; needs cargo-c and CMake)
+	cargo test -p litsea-c --features test-hooks
+	cargo test -p litsea-c --no-default-features --lib
+	LITSEA_C_SANITIZE=$(LITSEA_C_SANITIZE) scripts/test_litsea_c.sh
+
+lint-litsea-c: ## Lint litsea-c (clippy)
+	cargo clippy -p litsea-c --features test-hooks --all-targets -- -D warnings
+	cargo clippy -p litsea-c --no-default-features --all-targets -- -D warnings
+
+build-litsea-c: ## Build litsea-c (cargo-c, release): the libraries, the header and the pkg-config file
+	cargo cbuild --locked --release -p litsea-c --target-dir target/capi
 
 $(PYTHON_VENV_DIR):
 	python3 -m venv $(PYTHON_VENV_DIR)

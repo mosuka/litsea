@@ -1,8 +1,8 @@
 //! Shared, FFI-independent error type for the language bindings.
 //!
 //! Every binding needs to turn a [`LitseaError`] into its host language's
-//! exception type. Doing that per binding would duplicate the mapping five
-//! times, so this module reduces the error to a stable [`ErrorKind`]
+//! exception type. Doing that per binding would duplicate the mapping,
+//! so this module reduces the error to a stable [`ErrorKind`]
 //! category plus a message. Each binding then writes a single conversion
 //! from [`CoreError`] into its native exception (for example, an
 //! [`ErrorKind::InvalidArgument`] becomes a Python `ValueError` rather than

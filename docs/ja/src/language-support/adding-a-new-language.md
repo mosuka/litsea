@@ -278,6 +278,7 @@ litsea evaluate -l english --pos --format tsv models/english_pos.model resources
 - `litsea-python/src/language.rs`: `PyLanguage` の新しいメンバー（例: `#[pyo3(name = "THAI")] Thai`。型のドキュメントコメントにも名前を書く）と、2 つの `From` 実装それぞれのアーム。`From<Language> for PyLanguage` には未知の言語を日本語に対応付けるワイルドカードアームがあるため、メンバーがなくてもコンパイルは通り、`test_every_supported_language_has_a_member` だけがそれを検出する
 - `litsea-python/python/litsea/_litsea.pyi`: 対応する `ClassVar`（例: `THAI: ClassVar[Language]`）
 - `litsea-nodejs/src/lib.rs`・`litsea-ruby/src/lib.rs`・`litsea-php/src/lib.rs`・`litsea-wasm/src/lib.rs` の `test_supported_languages` と、バインディングのテストスイート（`litsea-python/tests/test_segmenter.py` の `test_language_enum`、`litsea-nodejs/tests/test-segmenter.mjs` の `supportedLanguages()` のテスト、`litsea-ruby/test/test_segmenter.rb` の `test_module_functions`、`litsea-wasm/tests/web.rs` の `module_functions`）にあるハードコードされた言語の一覧
+- `litsea-c/src/language.rs`: 次の番号の定数 `LITSEA_LANGUAGE_*` と、表の行。`litsea-c/tests/c/layout.c` の最後の言語の検査と `litsea-c/tests/c/test_basics.c` の件数も直し、`make header-litsea-c` で `litsea-c/include/litsea.h` を作り直す
 
 **モデルに依存するテスト（先に学習済みモデルが必要）:**
 

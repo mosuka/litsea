@@ -1,0 +1,15 @@
+# The scripts of litsea-c are run by Git Bash on Windows (the job of litsea-c
+# in regression.yml), which reads a script with LF line endings only, whatever
+# core.autocrlf is in the checkout.
+scripts/test_litsea_c.sh text eol=lf
+scripts/build_litsea_c_archive.sh text eol=lf
+scripts/check_litsea_c_archive.sh text eol=lf
+scripts/write_litsea_static_pc.sh text eol=lf
+
+# What the tests of litsea-c compare byte for byte or train on: the header, the
+# examples and the pages that quote them, the sources cbindgen and the tests
+# read, and the corpora.
+litsea-c/** text eol=lf
+docs/src/bindings/c.md text eol=lf
+docs/ja/src/bindings/c.md text eol=lf
+litsea-wasm/tests/fixtures.tsv text eol=lf

@@ -4,7 +4,7 @@
 use std::path::Path;
 use std::sync::{Arc, Mutex, TryLockError};
 
-use litsea::{Language, SegmentBuffer, Segmenter, UserDictionary};
+use litsea::{Language, SegmentBuffer, Segmenter, Upos, UserDictionary};
 
 use crate::error::CoreResult;
 use crate::model::{BuiltSegmenter, build_segmenter_with, read_model_uri};
@@ -351,6 +351,46 @@ impl CoreSegmenter {
         })
     }
 
+    /// Segments several sentences and lends the byte ranges of their tokens,
+    /// and their tags, to a closure.
+    ///
+    /// For the bindings that copy the tokens into memory of their own (the C
+    /// API and the JNI layer): no string is made for a token. One scratch
+    /// buffer serves the whole call.
+    ///
+    /// # Arguments
+    /// * `texts` - The sentences to segment.
+    /// * `with_pos` - Whether to tag the tokens too.
+    /// * `visit` - Called once per sentence, in input order, with its byte
+    ///   ranges, which tile the sentence without gaps or overlaps, and with
+    ///   one tag per range when `with_pos` is `true`, otherwise `None`.
+    ///
+    /// # Returns
+    /// `()` once every sentence has been visited.
+    ///
+    /// # Errors
+    /// Returns an [`crate::ErrorKind::PosUnavailable`] error when `with_pos`
+    /// is `true` and the segmenter was built from a segmentation-only model.
+    pub fn visit_tokens<S: AsRef<str>>(
+        &self,
+        texts: &[S],
+        with_pos: bool,
+        mut visit: impl FnMut(&[(usize, usize)], Option<&[Upos]>),
+    ) -> CoreResult<()> {
+        self.with_buffer(|segmenter, buffer| {
+            for text in texts {
+                let text = text.as_ref();
+                if with_pos {
+                    let (ranges, tags) = segmenter.segment_with_pos_into(text, buffer)?;
+                    visit(ranges, Some(tags));
+                } else {
+                    visit(segmenter.segment_into(text, buffer), None);
+                }
+            }
+            Ok(())
+        })
+    }
+
     /// Segments and tags `text` in `buffer` and builds its token views.
     ///
     /// The offsets are the byte ranges [`Segmenter::segment_with_pos_into`]
@@ -604,6 +644,64 @@ mod tests {
         }
     }
 
+    /// Collects what [`CoreSegmenter::visit_tokens`] lends as token views.
+    ///
+    /// # Arguments
+    /// * `core` - The segmenter.
+    /// * `texts` - The sentences to segment.
+    /// * `with_pos` - Whether to tag the tokens too.
+    ///
+    /// # Returns
+    /// The token views of each visited sentence, in the order of the visits.
+    ///
+    /// # Errors
+    /// Returns the error of [`CoreSegmenter::visit_tokens`].
+    fn visited(
+        core: &CoreSegmenter,
+        texts: &[&str],
+        with_pos: bool,
+    ) -> CoreResult<Vec<Vec<TokenView>>> {
+        let mut sentences = Vec::new();
+        core.visit_tokens(texts, with_pos, |ranges, tags| {
+            assert_eq!(tags.map(<[Upos]>::len), with_pos.then_some(ranges.len()));
+            let text = texts[sentences.len()];
+            let views = ranges.iter().enumerate().map(|(index, &(start, end))| TokenView {
+                surface: text[start..end].to_owned(),
+                pos: tags.map(|tags| tags[index]),
+                byte_start: start,
+                byte_end: end,
+            });
+            sentences.push(views.collect());
+        })?;
+        Ok(sentences)
+    }
+
+    #[test]
+    fn test_visit_tokens_matches_the_owned_tokens() {
+        let core = CoreSegmenter::from_path(Language::Japanese, &model_path("japanese_pos.model"))
+            .unwrap();
+        // An empty sentence is visited too, with no ranges.
+        let sentences = ["隣の客はよく柿食う客だ", "", "すもも"];
+
+        let untagged: Vec<Vec<TokenView>> =
+            sentences.iter().map(|text| core.segment_tokens(text)).collect();
+        assert_eq!(visited(&core, &sentences, false).unwrap(), untagged);
+        assert_eq!(
+            visited(&core, &sentences, true).unwrap(),
+            core.segment_with_pos_batch(&sentences).unwrap()
+        );
+        assert!(visited(&core, &[], true).unwrap().is_empty());
+    }
+
+    #[test]
+    fn test_visit_tokens_with_pos_on_segmentation_model_is_a_typed_error() {
+        let core =
+            CoreSegmenter::from_path(Language::Japanese, &model_path("japanese.model")).unwrap();
+        let error = visited(&core, &["すもも"], true).unwrap_err();
+        assert_eq!(error.kind(), crate::ErrorKind::PosUnavailable);
+        assert_eq!(visited(&core, &["すもも"], false).unwrap().len(), 1);
+    }
+
     /// The sentences the buffer tests segment: a long one, then a short one,
     /// so that a reused buffer carries a longer sentence's data into a
     /// shorter one.
@@ -628,6 +726,9 @@ mod tests {
             ("segment_with_pos", |core| format!("{:?}", core.segment_with_pos(LONG).unwrap())),
             ("segment_with_pos_batch", |core| {
                 format!("{:?}", core.segment_with_pos_batch(&BUFFER_TEST_SENTENCES).unwrap())
+            }),
+            ("visit_tokens", |core| {
+                format!("{:?}", visited(core, &BUFFER_TEST_SENTENCES, true).unwrap())
             }),
         ]
     }

@@ -400,6 +400,7 @@ checklist:
 - `litsea-python/src/language.rs`: a new `PyLanguage` member (e.g. `#[pyo3(name = "THAI")] Thai`, also named in the type's doc comment) and an arm in both `From` impls. `From<Language> for PyLanguage` has a wildcard arm that maps an unknown language to Japanese, so a missing member compiles and is caught only by `test_every_supported_language_has_a_member`
 - `litsea-python/python/litsea/_litsea.pyi`: the matching `ClassVar` (e.g. `THAI: ClassVar[Language]`)
 - The hard-coded language lists in `test_supported_languages` of `litsea-nodejs/src/lib.rs`, `litsea-ruby/src/lib.rs`, `litsea-php/src/lib.rs` and `litsea-wasm/src/lib.rs`, and in the binding test suites: `test_language_enum` in `litsea-python/tests/test_segmenter.py`, the `supportedLanguages()` test in `litsea-nodejs/tests/test-segmenter.mjs`, `test_module_functions` in `litsea-ruby/test/test_segmenter.rb`, and `module_functions` in `litsea-wasm/tests/web.rs`
+- `litsea-c/src/language.rs`: a new `LITSEA_LANGUAGE_*` constant with the next number, and its row in the table; the assertion on the last language in `litsea-c/tests/c/layout.c` and the count in `litsea-c/tests/c/test_basics.c`; then `make header-litsea-c` to make `litsea-c/include/litsea.h` again
 
 **Model-dependent tests (need a trained model first):**
 

@@ -61,6 +61,7 @@
   - [PHP](bindings/php.md)
   - [Ruby](bindings/ruby.md)
   - [WebAssembly](bindings/wasm.md)
+  - [C](bindings/c.md)
 
 # Training Guide
 

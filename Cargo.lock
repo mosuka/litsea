@@ -1397,6 +1397,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "litsea-c"
+version = "0.17.0"
+dependencies = [
+ "litsea",
+ "litsea-binding-core",
+ "syn 3.0.10",
+ "tempfile",
+]
+
+[[package]]
 name = "litsea-cli"
 version = "0.17.0"
 dependencies = [

@@ -61,13 +61,12 @@ For space-delimited languages the whitespace is returned as its own token, so th
 | `segment_tokens(text)` | `Vec<TokenView>` with byte offsets, `pos` unset |
 | `segment_with_pos(text)` | `CoreResult<Vec<TokenView>>` with byte offsets and UPOS tags |
 | `segment_with_pos_batch(texts)` | `CoreResult<Vec<Vec<TokenView>>>`, reusing one buffer |
+| `visit_tokens(texts, with_pos, visit)` | `CoreResult<()>`; lends the byte ranges and the tags of each sentence to a closure, without making a string per token |
 | `language()` | `Language`, the language the segmenter was built for |
 | `has_pos()` | `bool`, whether the loaded model supports POS tagging |
 | `segmenter()` | `&Arc<Segmenter>`, the wrapped `litsea` segmenter, for the parts of the `litsea` API this facade does not wrap |
 
 Byte offsets are exact: tokens tile the input without gaps or overlaps, so `&text[token.byte_start..token.byte_end] == token.surface` holds for every token, including for space-preserving languages such as Korean, English, Thai and Vietnamese.
-
-Note that `segment_with_pos_batch` cannot amortize allocations the way `segment_batch` does — `litsea` has no buffer-reusing variant of `segment_with_pos`.
 
 ## Model loading
 
