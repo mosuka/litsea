@@ -62,6 +62,7 @@
   - [Ruby](bindings/ruby.md)
   - [WebAssembly](bindings/wasm.md)
   - [C](bindings/c.md)
+  - [Go](bindings/go.md)
 
 # トレーニングガイド
 

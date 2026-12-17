@@ -22,6 +22,7 @@ Litsea is usable from other languages through bindings that live in this reposit
 | [`litsea-ruby`](litsea-ruby/README.md) (RubyGems: `litsea`) | Ruby 3.1+ | Available |
 | [`litsea-wasm`](litsea-wasm/README.md) (npm: `litsea-wasm`) | Browser / Deno | Available |
 | [`litsea-c`](litsea-c/README.md) (built from the sources) | C / C++ | Available |
+| [`litsea-go`](litsea-go/README.md) (with `litsea-c`, built from the sources) | Go 1.26+ | Available |
 
 Bindings ship code only; models are supplied by the caller as a path, bytes, or URL. `litsea-binding-core` holds the logic they share.
 

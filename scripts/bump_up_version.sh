@@ -21,6 +21,7 @@
 #                                       with, not the workspace requirement
 #   litsea-c/cbindgen.toml              LITSEA_VERSION of the C header, and
 #   litsea-c/include/litsea.h           the header cbindgen makes from it
+#   litsea-go/version.go                ModuleVersion of the Go module
 #   docs/{src,ja/src}/...               dependency snippets, 6 files per language
 #   CHANGELOG.md                        `## Unreleased` -> `## <version> (<date>)`
 #
@@ -50,6 +51,7 @@ readonly FILES=(
   "litsea-ruby/Cargo.toml"
   "litsea-c/cbindgen.toml"
   "litsea-c/include/litsea.h"
+  "litsea-go/version.go"
   "docs/src/litsea.md"
   "docs/src/README.md"
   "docs/src/bindings/binding-core.md"

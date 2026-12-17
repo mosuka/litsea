@@ -15,8 +15,8 @@ jobs:
   # call, the data the tests read, and the CI files every job shares. No build
   # or test reads the content of a Markdown file (the manifests and the gemspec
   # only need some of them to exist), so every filter leaves Markdown out; under
-  # `some-with-excludes` an exclusion is final. The one exception is the pages
-  # of the C API, which have the filter c_docs.
+  # `some-with-excludes` an exclusion is final. The exceptions are the pages of
+  # the C API and of the Go binding, which have the filters c_docs and go_docs.
   #
   # Only pull requests are filtered. A push to main and a manual run set every
   # output to true and run every job, so a filter that misses something a job
@@ -33,6 +33,7 @@ jobs:
       code: ${{ steps.resolve.outputs.code }}
       core: ${{ steps.resolve.outputs.core }}
       c: ${{ steps.resolve.outputs.c }}
+      go: ${{ steps.resolve.outputs.go }}
       python: ${{ steps.resolve.outputs.python }}
       nodejs: ${{ steps.resolve.outputs.nodejs }}
       php: ${{ steps.resolve.outputs.php }}
@@ -94,6 +95,7 @@ jobs:
               - 'litsea-wasm/tests/fixtures.tsv'
               - 'scripts/*litsea_c*.sh'
               - 'scripts/write_litsea_static_pc.sh'
+              - 'scripts/check_litsea_go_module.sh'
               - 'LICENSE'
             # c_docs: the pages a unit test of litsea-c compares with the
             # examples they quote. A filter of its own, because the filters
@@ -101,6 +103,21 @@ jobs:
             c_docs:
               - 'docs/src/bindings/c.md'
               - 'docs/ja/src/bindings/c.md'
+            # go: the Go tests, which build the library of litsea-c and
+            # compare the package with its header and its list of symbols.
+            go:
+              - *libs
+              - 'litsea-c/**'
+              - 'litsea-go/**'
+              - 'litsea-wasm/tests/fixtures.tsv'
+              - 'scripts/*litsea_go*.sh'
+              - 'scripts/write_litsea_static_pc.sh'
+            # go_docs: the pages a test of litsea-go compares with the
+            # examples they quote, as c_docs.
+            go_docs:
+              - 'docs/src/bindings/go.md'
+              - 'docs/ja/src/bindings/go.md'
+              - 'litsea-go/*.md'
             python:
               - *libs
               - 'litsea-python/**'
@@ -131,6 +148,8 @@ jobs:
           CORE: ${{ steps.filter.outputs.core }}
           C: ${{ steps.filter.outputs.c }}
           C_DOCS: ${{ steps.filter.outputs.c_docs }}
+          GO: ${{ steps.filter.outputs.go }}
+          GO_DOCS: ${{ steps.filter.outputs.go_docs }}
           PYTHON: ${{ steps.filter.outputs.python }}
           NODEJS: ${{ steps.filter.outputs.nodejs }}
           PHP: ${{ steps.filter.outputs.php }}
@@ -141,6 +160,8 @@ jobs:
           echo "core=${CORE:-true}" >> "$GITHUB_OUTPUT"
           if [ "$C_DOCS" = "true" ]; then C=true; fi
           echo "c=${C:-true}" >> "$GITHUB_OUTPUT"
+          if [ "$GO_DOCS" = "true" ]; then GO=true; fi
+          echo "go=${GO:-true}" >> "$GITHUB_OUTPUT"
           echo "python=${PYTHON:-true}" >> "$GITHUB_OUTPUT"
           echo "nodejs=${NODEJS:-true}" >> "$GITHUB_OUTPUT"
           echo "php=${PHP:-true}" >> "$GITHUB_OUTPUT"
@@ -322,6 +343,92 @@ jobs:
         env:
           TARGET: ${{ matrix.platform.target }}
         run: scripts/check_litsea_c_archive.sh "target/capi/dist/litsea-c-${TARGET}-ci.zip" "$TARGET" run
+
+      # The archive as the Go binding uses it: a program in a module of its
+      # own, built with the settings of the documentation and run.
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Check a Go program with the archive
+        env:
+          TARGET: ${{ matrix.platform.target }}
+        run: scripts/check_litsea_go_module.sh "target/capi/dist/litsea-c-${TARGET}-ci.zip" "$TARGET"
+
+  test-litsea-go:
+    name: Test litsea-go (${{ matrix.platform.name }})
+    needs: [changes, format]
+    if: ${{ !failure() && !cancelled() && needs.changes.outputs.go == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          # The oldest Go the module builds with (the `go` line of
+          # litsea-go/go.mod, which setup-go reads when `go` is empty) on one
+          # system, and the newest on each.
+          - name: ubuntu-latest, the Go of go.mod
+            runner: ubuntu-latest
+            go: ''
+          - name: ubuntu-latest
+            runner: ubuntu-latest
+            go: stable
+          - name: macos-latest
+            runner: macos-latest
+            go: stable
+          - name: windows-latest
+            runner: windows-latest
+            go: stable
+    runs-on: ${{ matrix.platform.runner }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: stable
+
+      - name: Cache Cargo
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-go-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Set up cbindgen and cargo-c
+        uses: ./.github/actions/setup-litsea-c-tools
+
+      # No cache of builds: the go command does not rebuild a package when the
+      # library it links has changed, and the script keeps a build cache for
+      # each build of the library.
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: ${{ matrix.platform.go }}
+          go-version-file: litsea-go/go.mod
+          cache: false
+
+      # gofmt gives the same output on every system, so one of them checks.
+      - name: Run lint
+        if: matrix.platform.name == 'ubuntu-latest'
+        run: make lint-litsea-go
+
+      # What `make test-litsea-go` runs (the Windows runners are not documented
+      # to have make). cargo-c installs the library into target/capi/stage,
+      # and the go command builds the package against it: `go vet`, the tests
+      # under the race detector, with the checks of cgo and with the shared
+      # library, then the example built from a module of its own. On Windows
+      # cgo uses the MinGW gcc of the runner, and links the DLL.
+      - name: Run the Go tests
+        run: scripts/test_litsea_go.sh
 
   test-litsea-python:
     name: Test litsea-python

@@ -1,0 +1,73 @@
+# litsea-go
+
+[Litsea](https://github.com/mosuka/litsea) の Go バインディングです。Litsea は日本語・中国語・韓国語・英語・タイ語・古典中国語（漢文）・ベトナム語に対応した、コンパクトな単語分割と品詞（POS）タグ付けのライブラリです。
+
+[English README](README.md)
+
+このモジュールは、Litsea の [C API](https://github.com/mosuka/litsea/tree/main/litsea-c) を cgo で呼び出します。モデルの読み込み、分割と品詞タグ付け、ユーザー辞書、学習に対応します。C API と同じく実験的なものです。
+
+## インストール
+
+Go 1.26 以降と C コンパイラー（Windows では MinGW-w64 の gcc）、Linux と macOS では pkg-config が必要です。C API のライブラリは、モジュールと同じコミットからビルドします。Linux と macOS では、リポジトリのチェックアウトのルートで次を実行します。
+
+```sh
+cargo install --locked cargo-c
+cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dist" --libdir lib
+scripts/write_litsea_static_pc.sh dist
+export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
+```
+
+自分のモジュールで、チェックアウトのコミットを指定して追加します。
+
+```sh
+go get github.com/mosuka/litsea/litsea-go@<commit>
+go build
+```
+
+プログラムは静的ライブラリをリンクし、単体で動きます。Windows と共有ライブラリの設定は[ドキュメント](https://mosuka.github.io/litsea/ja/bindings/go.html)にあります。
+
+## モデルは同梱していません
+
+モジュールに含まれるのはコードだけです。[Litsea のリポジトリ](https://github.com/mosuka/litsea/tree/main/models)から学習済みモデルをダウンロードし、そのパスを渡してください。モデルの種別はファイルから判定し、タグ付けに対応しているかは `HasPOS` で分かります。
+
+## 使い方
+
+```go
+segmenter, err := litsea.Open(litsea.Japanese, "models/japanese.model")
+if err != nil {
+	log.Fatal(err)
+}
+defer segmenter.Close()
+
+words, err := segmenter.Segment("これはテストです。")
+if err != nil {
+	log.Fatal(err)
+}
+fmt.Printf("%q\n", words)
+```
+
+タグ付けに対応したモデルでは、`SegmentWithPOS` が各トークンのタグとテキスト内の位置を返します。
+
+```go
+tokens, err := segmenter.SegmentWithPOS("これはテストです。")
+if err != nil {
+	log.Fatal(err)
+}
+for _, token := range tokens {
+	fmt.Println(token.Start, token.End, token.Surface, token.POS)
+}
+```
+
+ユーザー辞書、学習、エラー、`Close` の規則は[ドキュメント](https://mosuka.github.io/litsea/ja/bindings/go.html)にあります。
+
+## 開発
+
+```sh
+make setup-litsea-c-tools   # Makefile が固定するバージョンの cbindgen と cargo-c
+make test-litsea-go         # cargo-c がインストールしたライブラリに対する go vet とテスト
+make lint-litsea-go         # gofmt
+```
+
+## ライセンス
+
+MIT。[LICENSE](https://github.com/mosuka/litsea/blob/main/LICENSE) を参照してください。
