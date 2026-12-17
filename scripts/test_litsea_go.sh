@@ -14,11 +14,11 @@
 #   - `go vet`;
 #   - the tests under the race detector, with the static library on Linux and
 #     macOS (the default of the package) and the DLL on Windows;
-#   - on Linux and macOS, the tests once more with GOEXPERIMENT=cgocheck2,
-#     which checks the rules of cgo on pointers, and GOGC=1, which collects
-#     garbage all the time, so that an object of the library that is freed too
-#     early is found; and once more with the shared library (the build tag
-#     litsea_dynamic);
+#   - the tests once more with GOEXPERIMENT=cgocheck2, which checks the rules
+#     of cgo on pointers, and GOGC=1, which collects garbage all the time, so
+#     that an object of the library that is freed too early is found;
+#   - on Linux and macOS, the tests once more with the shared library (the
+#     build tag litsea_dynamic), which Windows already uses;
 #   - the example of the documentation, built from a module of its own
 #     (scripts/check_litsea_go_module.sh).
 #
@@ -121,10 +121,9 @@ go_test() {
 }
 
 go_test race -race
+GOEXPERIMENT=cgocheck2 GOGC=1 go_test cgocheck
 
 if [[ "$system" != "windows" ]]; then
-  GOEXPERIMENT=cgocheck2 GOGC=1 go_test cgocheck
-
   # The shared library, which the loader finds through LD_LIBRARY_PATH on
   # Linux; on macOS the library cargo-c installed names its own path.
   LD_LIBRARY_PATH="$prefix/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
