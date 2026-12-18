@@ -64,7 +64,9 @@ public class SegmenterTests
         {
             ["path"] = () => Segmenter.Open(Language.Japanese, JapanesePosModel),
             ["bytes"] = () => Segmenter.OpenBytes(Language.Japanese, model),
-            ["URI"] = () => Segmenter.OpenUri(Language.Japanese, new Uri(JapanesePosModel).AbsoluteUri),
+            // `file://` and the path, as litsea reads it (not an RFC 8089
+            // URI, whose file:///C:/... is no path on Windows).
+            ["URI"] = () => Segmenter.OpenUri(Language.Japanese, "file://" + JapanesePosModel.Replace('\\', '/')),
         };
         foreach ((string name, Func<Segmenter> load) in loads)
         {
