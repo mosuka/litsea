@@ -50,11 +50,15 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 echo "--- the glibc of the container: $(ldd --version | head -1) ---"
 
-# Python 3: the newest CPython of the image, ahead of the system's.
-python_bin=$(find /opt/python -maxdepth 1 -name 'cp3*' -type d 2>/dev/null | sort -V | tail -1)
-if [ -n "$python_bin" ]; then
-  export PATH="$python_bin/bin:$PATH"
+# Python 3: the newest CPython of the image, which has no python3 on its
+# PATH. Its /opt/python/cp3* are links, and those ending in t are the
+# free-threaded builds.
+python_bin=$(printf '%s\n' /opt/python/cp3*/bin | grep -v 't/bin$' | sort -V | tail -1)
+if [ ! -x "$python_bin/python3" ]; then
+  echo "error: the image has no CPython 3 in /opt/python" >&2
+  exit 1
 fi
+export PATH="$python_bin:$PATH"
 python3 --version
 
 # Rust, into HOME: the container runs as the user of the runner, so that the
