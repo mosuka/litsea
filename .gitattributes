@@ -1,6 +1,6 @@
-# The scripts of litsea-c, litsea-go and litsea-dotnet are run by Git Bash on
-# Windows (their jobs in regression.yml), which reads a script with LF line
-# endings only, whatever core.autocrlf is in the checkout.
+# The scripts of litsea-c, litsea-go, litsea-dotnet and litsea-java are run by
+# Git Bash on Windows (their jobs in regression.yml), which reads a script with
+# LF line endings only, whatever core.autocrlf is in the checkout.
 scripts/test_litsea_c.sh text eol=lf
 scripts/build_litsea_c_archive.sh text eol=lf
 scripts/check_litsea_c_archive.sh text eol=lf
@@ -9,6 +9,9 @@ scripts/test_litsea_go.sh text eol=lf
 scripts/check_litsea_go_module.sh text eol=lf
 scripts/test_litsea_dotnet.sh text eol=lf
 scripts/check_litsea_dotnet_package.sh text eol=lf
+scripts/test_litsea_java.sh text eol=lf
+scripts/check_litsea_java_package.sh text eol=lf
+scripts/fetch_maven.sh text eol=lf
 
 # What the tests of litsea-c compare byte for byte or train on: the header, the
 # examples and the pages that quote them, the sources cbindgen and the tests
@@ -29,3 +32,8 @@ docs/ja/src/bindings/go.md text eol=lf
 litsea-dotnet/** text eol=lf
 docs/src/bindings/dotnet.md text eol=lf
 docs/ja/src/bindings/dotnet.md text eol=lf
+
+# The Maven Wrapper of litsea-java is a script that Git Bash runs on Windows,
+# which needs LF; and mvnw.cmd, which cmd.exe runs, CRLF.
+litsea-java/mvnw text eol=lf
+litsea-java/mvnw.cmd text eol=crlf

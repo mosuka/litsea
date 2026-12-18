@@ -16,8 +16,8 @@ jobs:
   # or test reads the content of a Markdown file (the manifests and the gemspec
   # only need some of them to exist), so every filter leaves Markdown out; under
   # `some-with-excludes` an exclusion is final. The exceptions are the pages of
-  # the C API, of the Go binding and of the .NET binding, which have the
-  # filters c_docs, go_docs and dotnet_docs.
+  # the C API and of the Go, .NET and Java bindings, which have the filters
+  # c_docs, go_docs, dotnet_docs and java_docs.
   #
   # Only pull requests are filtered. A push to main and a manual run set every
   # output to true and run every job, so a filter that misses something a job
@@ -36,6 +36,7 @@ jobs:
       c: ${{ steps.resolve.outputs.c }}
       go: ${{ steps.resolve.outputs.go }}
       dotnet: ${{ steps.resolve.outputs.dotnet }}
+      java: ${{ steps.resolve.outputs.java }}
       python: ${{ steps.resolve.outputs.python }}
       nodejs: ${{ steps.resolve.outputs.nodejs }}
       php: ${{ steps.resolve.outputs.php }}
@@ -137,6 +138,22 @@ jobs:
               - 'docs/src/bindings/dotnet.md'
               - 'docs/ja/src/bindings/dotnet.md'
               - 'litsea-dotnet/*.md'
+            # java: the Java tests, which build the JNI library of
+            # litsea-java, compare the tokens with the fixtures of
+            # litsea-wasm and train on the corpora of litsea-c.
+            java:
+              - *libs
+              - 'litsea-java/**'
+              - 'litsea-wasm/tests/fixtures.tsv'
+              - 'litsea-c/tests/corpora/**'
+              - 'scripts/*litsea_java*.sh'
+              - 'scripts/fetch_maven.sh'
+            # java_docs: the pages a test of litsea-java compares with the
+            # code it runs, as c_docs.
+            java_docs:
+              - 'docs/src/bindings/java.md'
+              - 'docs/ja/src/bindings/java.md'
+              - 'litsea-java/*.md'
             python:
               - *libs
               - 'litsea-python/**'
@@ -171,6 +188,8 @@ jobs:
           GO_DOCS: ${{ steps.filter.outputs.go_docs }}
           DOTNET: ${{ steps.filter.outputs.dotnet }}
           DOTNET_DOCS: ${{ steps.filter.outputs.dotnet_docs }}
+          JAVA: ${{ steps.filter.outputs.java }}
+          JAVA_DOCS: ${{ steps.filter.outputs.java_docs }}
           PYTHON: ${{ steps.filter.outputs.python }}
           NODEJS: ${{ steps.filter.outputs.nodejs }}
           PHP: ${{ steps.filter.outputs.php }}
@@ -185,6 +204,8 @@ jobs:
           echo "go=${GO:-true}" >> "$GITHUB_OUTPUT"
           if [ "$DOTNET_DOCS" = "true" ]; then DOTNET=true; fi
           echo "dotnet=${DOTNET:-true}" >> "$GITHUB_OUTPUT"
+          if [ "$JAVA_DOCS" = "true" ]; then JAVA=true; fi
+          echo "java=${JAVA:-true}" >> "$GITHUB_OUTPUT"
           echo "python=${PYTHON:-true}" >> "$GITHUB_OUTPUT"
           echo "nodejs=${NODEJS:-true}" >> "$GITHUB_OUTPUT"
           echo "php=${PHP:-true}" >> "$GITHUB_OUTPUT"
@@ -452,6 +473,125 @@ jobs:
       # made with it is added by a project of its own, which runs the example.
       - name: Run the .NET tests
         run: scripts/test_litsea_dotnet.sh
+
+  test-litsea-java:
+    name: Test litsea-java (${{ matrix.platform.name }})
+    needs: [changes, format]
+    if: ${{ !failure() && !cancelled() && needs.changes.outputs.java == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          # Java 21, the oldest the jar supports, and Java 25, the newest
+          # LTS, which warns about the loading of a native library unless
+          # the native access is enabled (JEP 472), on each system.
+          - name: ubuntu-latest, Java 21
+            runner: ubuntu-latest
+            java: '21'
+          - name: ubuntu-latest, Java 25
+            runner: ubuntu-latest
+            java: '25'
+          - name: macos-latest, Java 21
+            runner: macos-latest
+            java: '21'
+          - name: macos-latest, Java 25
+            runner: macos-latest
+            java: '25'
+          - name: windows-latest, Java 21
+            runner: windows-latest
+            java: '21'
+          - name: windows-latest, Java 25
+            runner: windows-latest
+            java: '25'
+    runs-on: ${{ matrix.platform.runner }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: stable
+          components: clippy
+
+      - name: Cache Cargo
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-java-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.platform.java }}
+
+      # The Maven Wrapper of litsea-java fetches Maven into ~/.m2/wrapper,
+      # and Maven the plugins and the dependencies into ~/.m2/repository.
+      # Each job keeps a cache of its own: only the Ubuntu job with Java 25
+      # lints and checks the docs, which fetches plugins the others do not
+      # (as lindera/lindera#1646 found). The name of the matrix has a comma,
+      # which a key cannot have.
+      - name: Restore the Maven cache
+        id: maven-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ runner.arch }}-java${{ matrix.platform.java }}-${{ hashFiles('litsea-java/pom.xml', 'litsea-java/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ runner.os }}-${{ runner.arch }}-java${{ matrix.platform.java }}-
+
+      # clippy, google-java-format and Javadoc give the same output on every
+      # system, so one of them checks.
+      - name: Run lint
+        if: matrix.platform.name == 'ubuntu-latest, Java 25'
+        run: make lint-litsea-java
+
+      - name: Check the docs
+        if: matrix.platform.name == 'ubuntu-latest, Java 25'
+        run: make check-docs-litsea-java
+
+      # What `make test-litsea-java` runs (the Windows runners are not
+      # documented to have make): the unit tests of the JNI layer; the Java
+      # tests with the JNI library, under -Xcheck:jni; then a jar with that
+      # library, which a project of its own adds and runs.
+      - name: Run the Java tests
+        run: scripts/test_litsea_java.sh
+
+      # scripts/check_litsea_java_package.sh installs the jar in a local
+      # repository of its own, which reads the rest from ~/.m2/repository and
+      # writes nothing there. What Maven downloaded for the check (the
+      # plugins of install-file and of the project of its own) is added to
+      # ~/.m2/repository here, without the jar it checked, so that the cache
+      # keeps it.
+      - name: Keep what the check of the jar downloaded
+        run: |
+          repository=target/java-package-check/repository
+          if [ -d "$repository" ]; then
+            rm -rf "$repository/io/github/mosuka/litsea"
+            mkdir -p ~/.m2/repository
+            cp -R "$repository/." ~/.m2/repository/
+          fi
+
+      # Saved when the job succeeds, so that the cache has everything the job
+      # used, and when its key was not found, as a cache is not replaced.
+      - name: Save the Maven cache
+        if: steps.maven-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: ${{ steps.maven-cache.outputs.cache-primary-key }}
 
   test-litsea-go:
     name: Test litsea-go (${{ matrix.platform.name }})

@@ -15,6 +15,7 @@ Litsea は Rust のライブラリですが、他の言語からも利用でき�
 | [`litsea-c`](bindings/c.md) | C / C++ | cbindgen + cargo-c | 提供済み |
 | [`litsea-go`](bindings/go.md) | Go 1.26+ | cgo（`litsea-c` を使用） | 提供済み |
 | [`litsea-dotnet`](bindings/dotnet.md) | .NET 10+ | P/Invoke（`LibraryImport`。`litsea-c` を使用） | 提供済み |
+| [`litsea-java`](bindings/java.md) | Java 21+ | JNI（`jni` クレート） | 提供済み |
 
 ## 機能の違い
 
@@ -30,6 +31,7 @@ Litsea は Rust のライブラリですが、他の言語からも利用でき�
 | `litsea-c` | バイト列・パス・`file://`・`http(s)://` | 可（呼び出したスレッドで動きます） | 可（別のスレッドから止めます） |
 | `litsea-go` | バイト列・パス・`file://`・`http(s)://` | 可（goroutine をブロックします） | 可（`context.Context` が終わると止まります） |
 | `litsea-dotnet` | バイト列・パス・`file://`・`http(s)://` | 可（スレッドをブロックします） | 可（`CancellationToken` が取り消されると止まります） |
+| `litsea-java` | バイト列・パス・`file://`・`http(s)://` | 可（スレッドをブロックします） | 可（別のスレッドから `CancelToken` で止めます） |
 
 ## 設計方針
 

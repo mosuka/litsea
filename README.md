@@ -24,6 +24,7 @@ Litsea is usable from other languages through bindings that live in this reposit
 | [`litsea-c`](litsea-c/README.md) (built from the sources) | C / C++ | Available |
 | [`litsea-go`](litsea-go/README.md) (with `litsea-c`, built from the sources) | Go 1.26+ | Available |
 | [`litsea-dotnet`](litsea-dotnet/README.md) (NuGet: `Litsea`, built from the sources for now) | .NET 10+ | Available |
+| [`litsea-java`](litsea-java/README.md) (Maven: `io.github.mosuka:litsea`, built from the sources for now) | Java 21+ | Available |
 
 Bindings ship code only; models are supplied by the caller as a path, bytes, or URL. `litsea-binding-core` holds the logic they share.
 
