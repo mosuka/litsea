@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-814c9581.js";
+            window.path_to_searchindex_js = "searchindex-e719d207.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-1e2a4da5.js"></script>
+        <script src="toc-a8837d1a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -3276,6 +3276,7 @@ checklist:</p>
 <li>The hard-coded language lists in <code>test_supported_languages</code> of <code>litsea-nodejs/src/lib.rs</code>, <code>litsea-ruby/src/lib.rs</code>, <code>litsea-php/src/lib.rs</code> and <code>litsea-wasm/src/lib.rs</code>, and in the binding test suites: <code>test_language_enum</code> in <code>litsea-python/tests/test_segmenter.py</code>, the <code>supportedLanguages()</code> test in <code>litsea-nodejs/tests/test-segmenter.mjs</code>, <code>test_module_functions</code> in <code>litsea-ruby/test/test_segmenter.rb</code>, and <code>module_functions</code> in <code>litsea-wasm/tests/web.rs</code></li>
 <li><code>litsea-c/src/language.rs</code>: a new <code>LITSEA_LANGUAGE_*</code> constant with the next number, and its row in the table; the assertion on the last language in <code>litsea-c/tests/c/layout.c</code> and the count in <code>litsea-c/tests/c/test_basics.c</code>; then <code>make header-litsea-c</code> to make <code>litsea-c/include/litsea.h</code> again</li>
 <li><code>litsea-go/language.go</code>: a new <code>Language</code> constant, which <code>TestThePackageUsesTheWholeCAPI</code> asks for, and its name in <code>TestLanguages</code> of <code>litsea-go/values_test.go</code></li>
+<li><code>litsea-dotnet/src/Litsea/Values.cs</code>: a new member of <code>Language</code>, which <code>Every_constant_of_the_header_has_its_value_in_the_package</code> and <code>The_names_of_the_values</code> of <code>litsea-dotnet/tests/Litsea.Tests/CApiTests.cs</code> ask for</li>
 </ul>
 <p><strong>Model-dependent tests (need a trained model first):</strong></p>
 <ul>
@@ -6074,7 +6075,7 @@ published numbers (see
 <a href="#english_posmodel-1">Pre-trained Models</a>).</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="language-bindings"><a class="header" href="#language-bindings">Language Bindings</a></h1>
-<p>Litsea is a Rust library, but it is also usable from other languages. The bindings live in this repository, and are versioned and released together with <code>litsea</code> itself. All but <code>litsea-go</code>, which is a Go module over <code>litsea-c</code>, are members of the Cargo workspace.</p>
+<p>Litsea is a Rust library, but it is also usable from other languages. The bindings live in this repository, and are versioned and released together with <code>litsea</code> itself. All but <code>litsea-go</code> and <code>litsea-dotnet</code>, a Go module and a .NET package over <code>litsea-c</code>, are members of the Cargo workspace.</p>
 <h2 id="crates"><a class="header" href="#crates">Crates</a></h2>
 <div class="table-wrapper">
 <table>
@@ -6090,6 +6091,7 @@ published numbers (see
 <tr><td><a href="#webassembly"><code>litsea-wasm</code></a></td><td>Browser / Deno</td><td>wasm-bindgen</td><td>Available</td></tr>
 <tr><td><a href="#c"><code>litsea-c</code></a></td><td>C / C++</td><td>cbindgen + cargo-c</td><td>Available</td></tr>
 <tr><td><a href="#go"><code>litsea-go</code></a></td><td>Go 1.26+</td><td>cgo, over <code>litsea-c</code></td><td>Available</td></tr>
+<tr><td><a href="#net"><code>litsea-dotnet</code></a></td><td>.NET 10+</td><td>P/Invoke (<code>LibraryImport</code>), over <code>litsea-c</code></td><td>Available</td></tr>
 </tbody>
 </table>
 </div>
@@ -6108,6 +6110,7 @@ published numbers (see
 <tr><td><code>litsea-wasm</code></td><td>Bytes only</td><td>No</td><td>—</td></tr>
 <tr><td><code>litsea-c</code></td><td>Bytes, path, <code>file://</code>, <code>http(s)://</code></td><td>Yes, on the calling thread</td><td>Yes: from another thread</td></tr>
 <tr><td><code>litsea-go</code></td><td>Bytes, path, <code>file://</code>, <code>http(s)://</code></td><td>Yes, blocking the goroutine</td><td>Yes: when its <code>context.Context</code> is done</td></tr>
+<tr><td><code>litsea-dotnet</code></td><td>Bytes, path, <code>file://</code>, <code>http(s)://</code></td><td>Yes, blocking the thread</td><td>Yes: when its <code>CancellationToken</code> is cancelled</td></tr>
 </tbody>
 </table>
 </div>
@@ -6119,7 +6122,7 @@ published numbers (see
 <h3 id="the-model-kind-is-detected-not-declared"><a class="header" href="#the-model-kind-is-detected-not-declared">The model kind is detected, not declared</a></h3>
 <p>The CLI needs <code>--pos</code> to know whether it is loading a segmentation model or a two-stage POS model. Bindings do not: they read the model bytes once and dispatch on the detected kind, so <code>has_pos</code> is a property of the loaded model rather than something the caller has to get right.</p>
 <h3 id="cancellation-is-explicit"><a class="header" href="#cancellation-is-explicit">Cancellation is explicit</a></h3>
-<p>Training can run for a long time, and <code>litsea</code>’s trainers stop early when their <code>running</code> flag is cleared. The CLI drives that flag from a Ctrl-C handler, but a library must not install one: signal handling is process-global and the host language usually owns it already. The bindings that train therefore expose a cancellation token that the caller triggers (in Go, a <code>context.Context</code>); <code>litsea-wasm</code> has no training and so no token, and in PHP the token takes effect only when it is cancelled before <code>train()</code>.</p>
+<p>Training can run for a long time, and <code>litsea</code>’s trainers stop early when their <code>running</code> flag is cleared. The CLI drives that flag from a Ctrl-C handler, but a library must not install one: signal handling is process-global and the host language usually owns it already. The bindings that train therefore expose a cancellation token that the caller triggers (in Go, a <code>context.Context</code>, and in .NET, a <code>CancellationToken</code>); <code>litsea-wasm</code> has no training and so no token, and in PHP the token takes effect only when it is cancelled before <code>train()</code>.</p>
 <h3 id="shared-logic-lives-in-one-crate"><a class="header" href="#shared-logic-lives-in-one-crate">Shared logic lives in one crate</a></h3>
 <p>Everything that is not FFI-specific — language-name parsing, model loading and kind detection, token offsets, trainer orchestration, error categories — lives in <a href="#litsea-binding-core"><code>litsea-binding-core</code></a>. Each binding only maps that surface onto its host language’s types and exception model.</p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -7392,6 +7395,173 @@ make test-litsea-go         # go vet and the tests, against the library cargo-c 
 make lint-litsea-go         # gofmt
 </code></pre>
 <p>The tests run under the race detector and, on Linux and macOS, with the checks of cgo on pointers and with the shared library too. A function or a constant the C API gains fails a test until the package uses it or lists why it does not.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="net"><a class="header" href="#net">.NET</a></h1>
+<p><code>litsea-dotnet</code> is a .NET package over the <a href="#c">C API</a> of Litsea, which it calls through P/Invoke (<code>LibraryImport</code>). It requires <strong>.NET 10 or later</strong>, and is trimming and Native AOT compatible.</p>
+<p>The binding is experimental, as the C API is: it can change in a minor version of Litsea.</p>
+<h2 id="installation-10"><a class="header" href="#installation-10">Installation</a></h2>
+<p>The package is named <code>Litsea</code> and holds the library of the C API for each system it supports, in <code>runtimes/&lt;rid&gt;/native/</code>. It is not on nuget.org yet. Until it is, make it in a checkout of the repository, with a Rust toolchain (1.87 or later) and <a href="https://github.com/lu-zero/cargo-c">cargo-c</a> 0.10.28 or later; on Linux x64:</p>
+<pre><code class="language-sh">cargo install --locked cargo-c
+cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dist" --libdir lib
+mkdir -p runtimes/linux-x64/native
+cp dist/lib/liblitsea.so runtimes/linux-x64/native/
+dotnet pack litsea-dotnet/src/Litsea/Litsea.csproj -c Release -o feed -p:LitseaRuntimesDir="$PWD/runtimes"
+</code></pre>
+<p>The library is <code>dist/lib/liblitsea.dylib</code> in <code>runtimes/osx-arm64/native/</code> on macOS (arm64), and <code>dist/bin/litsea.dll</code> in <code>runtimes/win-x64/native/</code> on Windows (x64). Then add the package from the directory <code>feed</code> to a project:</p>
+<pre><code class="language-sh">dotnet add package Litsea --source /path/to/litsea/feed
+</code></pre>
+<p>.NET finds the library in the package, and a program that is published for a runtime has it next to it. The environment variable <code>LITSEA_LIBRARY_FILE</code> names a file of the library to load instead.</p>
+<p>The assembly is <code>Litsea.DotNet.dll</code>, and its namespace is <code>Litsea</code>: on Windows, whose file names ignore case, an assembly <code>Litsea.dll</code> would be the file of the library <code>litsea.dll</code>.</p>
+<h2 id="getting-a-model-6"><a class="header" href="#getting-a-model-6">Getting a model</a></h2>
+<p>The package contains no models. Download one from the <a href="https://github.com/mosuka/litsea/tree/main/models"><code>models/</code></a> directory and pass its path — see <a href="#pre-trained-models-7">Pre-trained Models</a>. The model identifies its own kind, so <code>HasPos</code> reports what was loaded and no flag is needed.</p>
+<h2 id="segmentation-and-pos-tagging-2"><a class="header" href="#segmentation-and-pos-tagging-2">Segmentation and POS tagging</a></h2>
+<p><code>litsea-dotnet/examples/Segment</code> segments a text, and tags its tokens when the model is one for tagging:</p>
+<pre><code class="language-csharp">// Segments a text with a model and, when the model is one for tagging, tags
+// its tokens.
+//
+//     Segment &lt;language&gt; &lt;model&gt; &lt;text&gt;
+//
+// Prints a token per line: where it is in the string, the token and its tag.
+
+using Litsea;
+
+if (args.Length != 3)
+{
+    Console.Error.WriteLine("usage: Segment &lt;language&gt; &lt;model&gt; &lt;text&gt;");
+    return 2;
+}
+
+try
+{
+    Language language = Languages.Parse(args[0]);
+    using Segmenter segmenter = Segmenter.Open(language, args[1]);
+
+    // The tokens are .NET values: there is nothing to free after them.
+    IReadOnlyList&lt;Token&gt; tokens = segmenter.HasPos
+        ? segmenter.SegmentWithPos(args[2])
+        : segmenter.SegmentTokens(args[2]);
+    foreach (Token token in tokens)
+    {
+        string tag = UposTags.GetName(token.Pos) ?? "-";
+        Console.WriteLine($"{token.Start}-{token.End}\t{token.Surface}\t{tag}");
+    }
+    return 0;
+}
+catch (LitseaException e)
+{
+    Console.Error.WriteLine($"{e.Kind}: {e.Message}");
+    return 1;
+}
+</code></pre>
+<p>With the library of the installation, from the root of the repository:</p>
+<pre><code class="language-sh">LITSEA_LIBRARY_FILE="$PWD/dist/lib/liblitsea.so" dotnet run --project litsea-dotnet/examples/Segment -- japanese models/japanese_pos.model "これはテストです。"
+</code></pre>
+<pre><code class="language-text">0-2	これ	PRON
+2-3	は	ADP
+3-6	テスト	NOUN
+6-8	です	AUX
+8-9	。	PUNCT
+</code></pre>
+<p>A <code>Token</code> has its <code>Surface</code>, its tag (<code>Pos</code>, <code>Upos.None</code> without tagging) and two ranges: <code>Start</code> and <code>End</code> are indexes of the string (UTF-16 code units), as <code>text[token.Start..token.End]</code> takes, and <code>ByteStart</code> and <code>ByteEnd</code> are offsets in its UTF-8. A character outside the Basic Multilingual Plane takes two code units and four bytes:</p>
+<pre><code class="language-csharp">using Segmenter segmenter = Segmenter.Open(Language.Japanese, "models/japanese_pos.model");
+foreach (Token token in segmenter.SegmentTokens("𠮷野家で食べた"))
+{
+    Console.WriteLine($"{token.Surface}\t{token.Start}-{token.End}\t{token.ByteStart}-{token.ByteEnd}");
+}
+</code></pre>
+<pre><code class="language-text">𠮷	0-2	0-4
+野家	2-4	4-10
+で	4-5	10-13
+食べ	5-7	13-19
+た	7-8	19-22
+</code></pre>
+<p>The tokens cover the text without gaps, and for space-delimited languages the whitespace is a token of its own, so the tokens always reconstruct the input.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Method</th><th>What it returns</th></tr>
+</thead>
+<tbody>
+<tr><td><code>Segment(text)</code></td><td>The words: <code>IReadOnlyList&lt;string&gt;</code></td></tr>
+<tr><td><code>SegmentTokens(text)</code></td><td>The words with their offsets: <code>IReadOnlyList&lt;Token&gt;</code>, without tags</td></tr>
+<tr><td><code>SegmentWithPos(text)</code></td><td>The words with their offsets and tags</td></tr>
+<tr><td><code>SegmentBatch(texts)</code>, <code>SegmentWithPosBatch(texts)</code></td><td>The same for several texts in one call</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>Segmenter.OpenBytes</code> loads a model from its bytes, and <code>Segmenter.OpenUri</code> from a path, a <code>file://</code> path or an <code>http(s)://</code> URL.</p>
+<h2 id="user-dictionary-9"><a class="header" href="#user-dictionary-9">User dictionary</a></h2>
+<p>Words that are to be single tokens are options of the methods that load a model:</p>
+<pre><code class="language-csharp">var options = new SegmenterOptions { UserWords = { "雪だるま", "新幹線" } };
+using Segmenter segmenter = Segmenter.Open(Language.Japanese, "models/japanese.model", options);
+Console.WriteLine(string.Join(" / ", segmenter.Segment("雪だるまを作る")));
+</code></pre>
+<pre><code class="language-text">雪だるま / を / 作る
+</code></pre>
+<p>Without the words the text is <code>雪 / だる / ま / を / 作る</code>. <code>UserWordTags</code> also fixes the tag <code>SegmentWithPos</code> gives a word:</p>
+<pre><code class="language-csharp">var options = new SegmenterOptions { UserWordTags = { ["チャットGPT"] = Upos.Propn } };
+</code></pre>
+<p><code>UserWordsGate</code> sets a flip ratio in <code>0.0</code>–<code>1.0</code>, which applies a word only where the model’s margin against it is small enough. See <a href="#user-dictionary-1">Segmenter</a> for the full semantics.</p>
+<h2 id="training-5"><a class="header" href="#training-5">Training</a></h2>
+<p><code>FeatureExtractor.Extract</code> writes the features of a corpus, and a <code>Trainer</code> trains a segmentation model from them:</p>
+<pre><code class="language-csharp">FeatureExtractor.Extract(Language.Japanese, corpus, features);
+// At most 100 rounds.
+using var trainer = new Trainer(0.01, 100, features);
+BinaryMetrics metrics = trainer.Train(model);
+Console.WriteLine($"Accuracy: {metrics.Accuracy:F2}%");
+</code></pre>
+<p><code>FeatureExtractor.ExtractTwoStage</code> and a <code>TwoStageTrainer</code> do the same for a model that segments and tags. A two-stage trainer trains once; <code>IsAvailable</code> tells whether it still can. <code>PerceptronTrainer</code> trains a multiclass model. <code>LoadModel</code> of a <code>Trainer</code> and of a <code>PerceptronTrainer</code> loads a model for the training to go on from.</p>
+<p>The other arguments are <code>CorpusFormat.Tsv</code> for a corpus with tabs between its words, <code>tagFree</code> for a smaller and faster segmentation model, <code>featureSet</code> for the features of the second stage, and <code>dominance</code> for the share at which a word always gets one tag.</p>
+<h3 id="stopping-a-training-1"><a class="header" href="#stopping-a-training-1">Stopping a training</a></h3>
+<p>A training blocks the thread that calls it, and stops when its <code>CancellationToken</code> is cancelled. A <code>CancellationTokenSource</code> made with a <code>TimeSpan</code> gives a token for a time limit:</p>
+<pre><code class="language-csharp">// When the token is cancelled, the training stops, and the model is
+// written as far as it was trained.
+var metrics = trainer.Train(model, cancellationToken);
+if (cancellationToken.IsCancellationRequested)
+{
+    Console.WriteLine("The training was cut short.");
+}
+</code></pre>
+<p>Stopping is <strong>not</strong> an exception: training stops at its next check point, still writes the partially trained model, and returns its metrics; the token tells that it was cut short. Only a training whose token is cancelled before it has learned anything has no model to write, and throws <code>OperationCanceledException</code>.</p>
+<h2 id="errors-7"><a class="header" href="#errors-7">Errors</a></h2>
+<p>A failure of the library is a <code>LitseaException</code>, whose <code>Kind</code> tells what failed:</p>
+<pre><code class="language-csharp">try
+{
+    using Segmenter segmenter = Segmenter.Open(Language.Japanese, "no/such.model");
+}
+catch (LitseaException e)
+{
+    Console.WriteLine(e.Kind);
+}
+</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th><code>LitseaErrorKind</code></th><th>Thrown when</th></tr>
+</thead>
+<tbody>
+<tr><td><code>InvalidArgument</code></td><td>An unknown language, tag or feature set, a gate outside <code>0.0</code>–<code>1.0</code>, a two-stage trainer that has trained</td></tr>
+<tr><td><code>Model</code></td><td>Download failed, or the file is a legacy joint POS model</td></tr>
+<tr><td><code>IO</code></td><td>A file could not be read or written</td></tr>
+<tr><td><code>Parse</code></td><td>The model or training data is malformed</td></tr>
+<tr><td><code>Unsupported</code></td><td>The operation is unavailable in this build of the library</td></tr>
+<tr><td><code>PosUnavailable</code></td><td>POS tagging requested from a segmentation-only model</td></tr>
+<tr><td><code>Runtime</code></td><td>A failure that fits none of the above</td></tr>
+<tr><td><code>Panic</code></td><td>A bug in the library</td></tr>
+<tr><td><code>IncompatibleLibrary</code></td><td>The library that was loaded has another interface than the one the package is written for</td></tr>
+</tbody>
+</table>
+</div>
+<p>The arguments are checked by .NET’s own exceptions: <code>ArgumentNullException</code> for a null, <code>ArgumentException</code> for a string with a lone surrogate, which has no UTF-8, and <code>ArgumentOutOfRangeException</code> for a negative number of rounds or epochs. A call on an object that was disposed throws <code>ObjectDisposedException</code>.</p>
+<h2 id="lifetimes-and-threads"><a class="header" href="#lifetimes-and-threads">Lifetimes and threads</a></h2>
+<p>A <code>Segmenter</code> and the trainers hold memory the garbage collector does not see, so <code>Dispose</code> them (<code>using</code>) when they are no longer needed. One that is no longer reachable is freed too, by its finalizer. <code>Dispose</code> may come while other threads use the object: their calls go on to their end, and the last one frees it.</p>
+<p>Threads may use one <code>Segmenter</code> at the same time. Their calls run in parallel, and none waits for another. The calls on one trainer take turns.</p>
+<h2 id="development-7"><a class="header" href="#development-7">Development</a></h2>
+<pre><code class="language-sh">make setup-litsea-c-tools   # cbindgen and cargo-c, at the versions the Makefile pins
+make test-litsea-dotnet     # the build, the tests and the package, against the library cargo-c installs
+make lint-litsea-dotnet     # dotnet format --verify-no-changes
+</code></pre>
+<p>The build treats the warnings of the analyzers as errors. The tests run against the library of the C API built with the feature <code>test-hooks</code>, and then a project of its own adds the package and runs the example. A function or a constant the C API gains fails a test until the package uses it or lists why it does not.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="training-guide"><a class="header" href="#training-guide">Training Guide</a></h1>
 <p>This guide walks you through training custom word segmentation and POS tagging models with Litsea.</p>

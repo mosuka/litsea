@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-cf94b2a4.js";
+            window.path_to_searchindex_js = "../searchindex-7df2d0db.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-d1e4ef80.js"></script>
+        <script src="../toc-a6382609.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -413,6 +413,7 @@ litsea evaluate -l english --pos --format tsv models/english_pos.model resources
 <li><code>litsea-nodejs/src/lib.rs</code>・<code>litsea-ruby/src/lib.rs</code>・<code>litsea-php/src/lib.rs</code>・<code>litsea-wasm/src/lib.rs</code> の <code>test_supported_languages</code> と、バインディングのテストスイート（<code>litsea-python/tests/test_segmenter.py</code> の <code>test_language_enum</code>、<code>litsea-nodejs/tests/test-segmenter.mjs</code> の <code>supportedLanguages()</code> のテスト、<code>litsea-ruby/test/test_segmenter.rb</code> の <code>test_module_functions</code>、<code>litsea-wasm/tests/web.rs</code> の <code>module_functions</code>）にあるハードコードされた言語の一覧</li>
 <li><code>litsea-c/src/language.rs</code>: 次の番号の定数 <code>LITSEA_LANGUAGE_*</code> と、表の行。<code>litsea-c/tests/c/layout.c</code> の最後の言語の検査と <code>litsea-c/tests/c/test_basics.c</code> の件数も直し、<code>make header-litsea-c</code> で <code>litsea-c/include/litsea.h</code> を作り直す</li>
 <li><code>litsea-go/language.go</code>: 新しい <code>Language</code> の定数（無ければ <code>TestThePackageUsesTheWholeCAPI</code> が失敗する）と、<code>litsea-go/values_test.go</code> の <code>TestLanguages</code> に載せる名前</li>
+<li><code>litsea-dotnet/src/Litsea/Values.cs</code>: <code>Language</code> の新しいメンバー（無ければ <code>litsea-dotnet/tests/Litsea.Tests/CApiTests.cs</code> の <code>Every_constant_of_the_header_has_its_value_in_the_package</code> と <code>The_names_of_the_values</code> が失敗する）</li>
 </ul>
 <p><strong>モデルに依存するテスト（先に学習済みモデルが必要）:</strong></p>
 <ul>

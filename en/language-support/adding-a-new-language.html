@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-814c9581.js";
+            window.path_to_searchindex_js = "../searchindex-e719d207.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-1e2a4da5.js"></script>
+        <script src="../toc-a8837d1a.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -534,6 +534,7 @@ checklist:</p>
 <li>The hard-coded language lists in <code>test_supported_languages</code> of <code>litsea-nodejs/src/lib.rs</code>, <code>litsea-ruby/src/lib.rs</code>, <code>litsea-php/src/lib.rs</code> and <code>litsea-wasm/src/lib.rs</code>, and in the binding test suites: <code>test_language_enum</code> in <code>litsea-python/tests/test_segmenter.py</code>, the <code>supportedLanguages()</code> test in <code>litsea-nodejs/tests/test-segmenter.mjs</code>, <code>test_module_functions</code> in <code>litsea-ruby/test/test_segmenter.rb</code>, and <code>module_functions</code> in <code>litsea-wasm/tests/web.rs</code></li>
 <li><code>litsea-c/src/language.rs</code>: a new <code>LITSEA_LANGUAGE_*</code> constant with the next number, and its row in the table; the assertion on the last language in <code>litsea-c/tests/c/layout.c</code> and the count in <code>litsea-c/tests/c/test_basics.c</code>; then <code>make header-litsea-c</code> to make <code>litsea-c/include/litsea.h</code> again</li>
 <li><code>litsea-go/language.go</code>: a new <code>Language</code> constant, which <code>TestThePackageUsesTheWholeCAPI</code> asks for, and its name in <code>TestLanguages</code> of <code>litsea-go/values_test.go</code></li>
+<li><code>litsea-dotnet/src/Litsea/Values.cs</code>: a new member of <code>Language</code>, which <code>Every_constant_of_the_header_has_its_value_in_the_package</code> and <code>The_names_of_the_values</code> of <code>litsea-dotnet/tests/Litsea.Tests/CApiTests.cs</code> ask for</li>
 </ul>
 <p><strong>Model-dependent tests (need a trained model first):</strong></p>
 <ul>
