@@ -402,6 +402,7 @@ checklist:
 - The hard-coded language lists in `test_supported_languages` of `litsea-nodejs/src/lib.rs`, `litsea-ruby/src/lib.rs`, `litsea-php/src/lib.rs` and `litsea-wasm/src/lib.rs`, and in the binding test suites: `test_language_enum` in `litsea-python/tests/test_segmenter.py`, the `supportedLanguages()` test in `litsea-nodejs/tests/test-segmenter.mjs`, `test_module_functions` in `litsea-ruby/test/test_segmenter.rb`, and `module_functions` in `litsea-wasm/tests/web.rs`
 - `litsea-c/src/language.rs`: a new `LITSEA_LANGUAGE_*` constant with the next number, and its row in the table; the assertion on the last language in `litsea-c/tests/c/layout.c` and the count in `litsea-c/tests/c/test_basics.c`; then `make header-litsea-c` to make `litsea-c/include/litsea.h` again
 - `litsea-go/language.go`: a new `Language` constant, which `TestThePackageUsesTheWholeCAPI` asks for, and its name in `TestLanguages` of `litsea-go/values_test.go`
+- `litsea-dotnet/src/Litsea/Values.cs`: a new member of `Language`, which `Every_constant_of_the_header_has_its_value_in_the_package` and `The_names_of_the_values` of `litsea-dotnet/tests/Litsea.Tests/CApiTests.cs` ask for
 
 **Model-dependent tests (need a trained model first):**
 

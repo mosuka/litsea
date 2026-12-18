@@ -65,3 +65,7 @@ litsea-ruby/pkg/
 litsea-ruby/lib/litsea/*.so
 Gemfile.lock
 .bundle/
+# .NET (litsea-dotnet writes its builds to target/dotnet; these are what a
+# build with other settings writes)
+litsea-dotnet/**/bin/
+litsea-dotnet/**/obj/

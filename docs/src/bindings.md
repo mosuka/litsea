@@ -1,6 +1,6 @@
 # Language Bindings
 
-Litsea is a Rust library, but it is also usable from other languages. The bindings live in this repository, and are versioned and released together with `litsea` itself. All but `litsea-go`, which is a Go module over `litsea-c`, are members of the Cargo workspace.
+Litsea is a Rust library, but it is also usable from other languages. The bindings live in this repository, and are versioned and released together with `litsea` itself. All but `litsea-go` and `litsea-dotnet`, a Go module and a .NET package over `litsea-c`, are members of the Cargo workspace.
 
 ## Crates
 
@@ -14,6 +14,7 @@ Litsea is a Rust library, but it is also usable from other languages. The bindin
 | [`litsea-wasm`](bindings/wasm.md) | Browser / Deno | wasm-bindgen | Available |
 | [`litsea-c`](bindings/c.md) | C / C++ | cbindgen + cargo-c | Available |
 | [`litsea-go`](bindings/go.md) | Go 1.26+ | cgo, over `litsea-c` | Available |
+| [`litsea-dotnet`](bindings/dotnet.md) | .NET 10+ | P/Invoke (`LibraryImport`), over `litsea-c` | Available |
 
 ## Capabilities
 
@@ -28,6 +29,7 @@ Every binding segments, tags and takes a user dictionary, but not every host all
 | `litsea-wasm` | Bytes only | No | — |
 | `litsea-c` | Bytes, path, `file://`, `http(s)://` | Yes, on the calling thread | Yes: from another thread |
 | `litsea-go` | Bytes, path, `file://`, `http(s)://` | Yes, blocking the goroutine | Yes: when its `context.Context` is done |
+| `litsea-dotnet` | Bytes, path, `file://`, `http(s)://` | Yes, blocking the thread | Yes: when its `CancellationToken` is cancelled |
 
 ## Design principles
 
@@ -45,7 +47,7 @@ The CLI needs `--pos` to know whether it is loading a segmentation model or a tw
 
 ### Cancellation is explicit
 
-Training can run for a long time, and `litsea`'s trainers stop early when their `running` flag is cleared. The CLI drives that flag from a Ctrl-C handler, but a library must not install one: signal handling is process-global and the host language usually owns it already. The bindings that train therefore expose a cancellation token that the caller triggers (in Go, a `context.Context`); `litsea-wasm` has no training and so no token, and in PHP the token takes effect only when it is cancelled before `train()`.
+Training can run for a long time, and `litsea`'s trainers stop early when their `running` flag is cleared. The CLI drives that flag from a Ctrl-C handler, but a library must not install one: signal handling is process-global and the host language usually owns it already. The bindings that train therefore expose a cancellation token that the caller triggers (in Go, a `context.Context`, and in .NET, a `CancellationToken`); `litsea-wasm` has no training and so no token, and in PHP the token takes effect only when it is cancelled before `train()`.
 
 ### Shared logic lives in one crate
 

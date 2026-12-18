@@ -16,7 +16,8 @@ jobs:
   # or test reads the content of a Markdown file (the manifests and the gemspec
   # only need some of them to exist), so every filter leaves Markdown out; under
   # `some-with-excludes` an exclusion is final. The exceptions are the pages of
-  # the C API and of the Go binding, which have the filters c_docs and go_docs.
+  # the C API, of the Go binding and of the .NET binding, which have the
+  # filters c_docs, go_docs and dotnet_docs.
   #
   # Only pull requests are filtered. A push to main and a manual run set every
   # output to true and run every job, so a filter that misses something a job
@@ -34,6 +35,7 @@ jobs:
       core: ${{ steps.resolve.outputs.core }}
       c: ${{ steps.resolve.outputs.c }}
       go: ${{ steps.resolve.outputs.go }}
+      dotnet: ${{ steps.resolve.outputs.dotnet }}
       python: ${{ steps.resolve.outputs.python }}
       nodejs: ${{ steps.resolve.outputs.nodejs }}
       php: ${{ steps.resolve.outputs.php }}
@@ -96,6 +98,7 @@ jobs:
               - 'scripts/*litsea_c*.sh'
               - 'scripts/write_litsea_static_pc.sh'
               - 'scripts/check_litsea_go_module.sh'
+              - 'scripts/check_litsea_dotnet_package.sh'
               - 'LICENSE'
             # c_docs: the pages a unit test of litsea-c compares with the
             # examples they quote. A filter of its own, because the filters
@@ -118,6 +121,22 @@ jobs:
               - 'docs/src/bindings/go.md'
               - 'docs/ja/src/bindings/go.md'
               - 'litsea-go/*.md'
+            # dotnet: the .NET tests, which build the library of litsea-c
+            # and compare the package with its header and its list of
+            # symbols. The package packs the root README.md, which no filter
+            # lists (see the top of this job).
+            dotnet:
+              - *libs
+              - 'litsea-c/**'
+              - 'litsea-dotnet/**'
+              - 'litsea-wasm/tests/fixtures.tsv'
+              - 'scripts/*litsea_dotnet*.sh'
+            # dotnet_docs: the pages a test of litsea-dotnet compares with
+            # the examples they quote, as c_docs.
+            dotnet_docs:
+              - 'docs/src/bindings/dotnet.md'
+              - 'docs/ja/src/bindings/dotnet.md'
+              - 'litsea-dotnet/*.md'
             python:
               - *libs
               - 'litsea-python/**'
@@ -150,6 +169,8 @@ jobs:
           C_DOCS: ${{ steps.filter.outputs.c_docs }}
           GO: ${{ steps.filter.outputs.go }}
           GO_DOCS: ${{ steps.filter.outputs.go_docs }}
+          DOTNET: ${{ steps.filter.outputs.dotnet }}
+          DOTNET_DOCS: ${{ steps.filter.outputs.dotnet_docs }}
           PYTHON: ${{ steps.filter.outputs.python }}
           NODEJS: ${{ steps.filter.outputs.nodejs }}
           PHP: ${{ steps.filter.outputs.php }}
@@ -162,6 +183,8 @@ jobs:
           echo "c=${C:-true}" >> "$GITHUB_OUTPUT"
           if [ "$GO_DOCS" = "true" ]; then GO=true; fi
           echo "go=${GO:-true}" >> "$GITHUB_OUTPUT"
+          if [ "$DOTNET_DOCS" = "true" ]; then DOTNET=true; fi
+          echo "dotnet=${DOTNET:-true}" >> "$GITHUB_OUTPUT"
           echo "python=${PYTHON:-true}" >> "$GITHUB_OUTPUT"
           echo "nodejs=${NODEJS:-true}" >> "$GITHUB_OUTPUT"
           echo "php=${PHP:-true}" >> "$GITHUB_OUTPUT"
@@ -356,6 +379,79 @@ jobs:
         env:
           TARGET: ${{ matrix.platform.target }}
         run: scripts/check_litsea_go_module.sh "target/capi/dist/litsea-c-${TARGET}-ci.zip" "$TARGET"
+
+      # The archive as the .NET binding uses it: the package made with the
+      # library of the archive, which a project of its own adds to run the
+      # example.
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Check a .NET program with the archive
+        env:
+          TARGET: ${{ matrix.platform.target }}
+        run: scripts/check_litsea_dotnet_package.sh "target/capi/dist/litsea-c-${TARGET}-ci.zip" "$TARGET"
+
+  test-litsea-dotnet:
+    name: Test litsea-dotnet (${{ matrix.platform.runner }})
+    needs: [changes, format]
+    if: ${{ !failure() && !cancelled() && needs.changes.outputs.dotnet == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - runner: ubuntu-latest
+          - runner: macos-latest
+          - runner: windows-latest
+    runs-on: ${{ matrix.platform.runner }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: stable
+
+      - name: Cache Cargo
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-dotnet-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Set up cbindgen and cargo-c
+        uses: ./.github/actions/setup-litsea-c-tools
+
+      # .NET 10, which the package targets.
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      # dotnet format gives the same output on every system, so one of them
+      # checks.
+      - name: Run lint
+        if: runner.os == 'Linux'
+        run: make lint-litsea-dotnet
+
+      # What `make test-litsea-dotnet` runs (the Windows runners are not
+      # documented to have make). cargo-c installs the library into
+      # target/capi/stage-dotnet; the solution is built with the warnings as
+      # errors, the tests run with the library next to them, and the package
+      # made with it is added by a project of its own, which runs the example.
+      - name: Run the .NET tests
+        run: scripts/test_litsea_dotnet.sh
 
   test-litsea-go:
     name: Test litsea-go (${{ matrix.platform.name }})

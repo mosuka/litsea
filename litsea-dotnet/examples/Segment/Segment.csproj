@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The example of the documentation. scripts/check_litsea_dotnet_package.sh
+       builds Program.cs in a project of its own, which adds the package
+       Litsea as a user does; this project builds it against the sources. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Litsea/Litsea.csproj" />
+  </ItemGroup>
+
+</Project>

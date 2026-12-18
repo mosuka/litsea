@@ -63,6 +63,7 @@
   - [WebAssembly](bindings/wasm.md)
   - [C](bindings/c.md)
   - [Go](bindings/go.md)
+  - [.NET](bindings/dotnet.md)
 
 # Training Guide
 

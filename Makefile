@@ -38,11 +38,14 @@ help: ## Show help
 	@echo "Available targets:"
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-24s %s\n", $$1, $$2}'
 
-clean: clean-litsea-c clean-litsea-python clean-litsea-nodejs clean-litsea-php clean-litsea-ruby clean-litsea-wasm ## Clean the project
+clean: clean-litsea-c clean-litsea-dotnet clean-litsea-python clean-litsea-nodejs clean-litsea-php clean-litsea-ruby clean-litsea-wasm ## Clean the project
 	cargo clean
 
-clean-litsea-c: ## Clean litsea-c and litsea-go build artifacts (the installed library, the C and the Go tests)
+clean-litsea-c: ## Clean litsea-c, litsea-go and litsea-dotnet build artifacts in target/capi (the installed libraries, the C, the Go and the .NET tests)
 	rm -rf target/capi
+
+clean-litsea-dotnet: ## Clean litsea-dotnet build artifacts (the builds in target/dotnet)
+	rm -rf target/dotnet
 
 clean-litsea-python: ## Clean litsea-python build artifacts
 	rm -rf $(PYTHON_VENV_DIR)
@@ -108,6 +111,17 @@ lint-litsea-go: ## Lint litsea-go (gofmt)
 
 format-litsea-go: ## Format litsea-go (gofmt)
 	gofmt -w litsea-go
+
+test-litsea-dotnet: ## Test litsea-dotnet (the build, the tests and the package, against the installed library of litsea-c; needs cargo-c and the .NET SDK 10)
+	scripts/test_litsea_dotnet.sh
+
+# The format and the style of litsea-dotnet. The analyzers (with the warnings
+# as errors) run in the build of the tests (test-litsea-dotnet).
+lint-litsea-dotnet: ## Lint litsea-dotnet (dotnet format --verify-no-changes)
+	DOTNET_CLI_TELEMETRY_OPTOUT=1 dotnet format litsea-dotnet/Litsea.slnx --verify-no-changes
+
+format-litsea-dotnet: ## Format litsea-dotnet (dotnet format)
+	DOTNET_CLI_TELEMETRY_OPTOUT=1 dotnet format litsea-dotnet/Litsea.slnx
 
 $(PYTHON_VENV_DIR):
 	python3 -m venv $(PYTHON_VENV_DIR)

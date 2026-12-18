@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Not Litsea.dll: on Windows, whose file names ignore case, it would
+         be the file of the C library (litsea.dll), which the package puts
+         next to it when a program is published for a runtime. -->
+    <AssemblyName>Litsea.DotNet</AssemblyName>
+    <RootNamespace>Litsea</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+    <!-- The version of Litsea: scripts/bump_up_version.sh writes it. -->
+    <Version>0.17.0</Version>
+
+    <PackageId>Litsea</PackageId>
+    <Authors>Minoru Osuka</Authors>
+    <Description>.NET binding for Litsea, a compact word segmenter and part-of-speech tagger with the training of its models, over its C API. The package carries the native library for Linux, macOS and Windows on x64 and arm64.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/mosuka/litsea</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/mosuka/litsea</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>word;segmentation;tokenizer;pos-tagging;nlp;training</PackageTags>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Litsea.Tests" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
+
+  <!-- The native libraries of the package: LitseaRuntimesDir holds
+       <rid>/native/<library> for each platform, which `dotnet pack` puts in
+       runtimes/<rid>/native/. scripts/check_litsea_dotnet_package.sh and the
+       release workflow set it. -->
+  <ItemGroup Condition="'$(LitseaRuntimesDir)' != ''">
+    <!-- NuGet adds the directories under LitseaRuntimesDir (<rid>/native/)
+         to the package path of a wildcard item. -->
+    <None Include="$(LitseaRuntimesDir)/**/*" Pack="true" PackagePath="runtimes/" Visible="false" />
+  </ItemGroup>
+
+</Project>

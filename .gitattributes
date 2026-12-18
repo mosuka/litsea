@@ -1,12 +1,14 @@
-# The scripts of litsea-c and litsea-go are run by Git Bash on Windows (their
-# jobs in regression.yml), which reads a script with LF line endings only, whatever
-# core.autocrlf is in the checkout.
+# The scripts of litsea-c, litsea-go and litsea-dotnet are run by Git Bash on
+# Windows (their jobs in regression.yml), which reads a script with LF line
+# endings only, whatever core.autocrlf is in the checkout.
 scripts/test_litsea_c.sh text eol=lf
 scripts/build_litsea_c_archive.sh text eol=lf
 scripts/check_litsea_c_archive.sh text eol=lf
 scripts/write_litsea_static_pc.sh text eol=lf
 scripts/test_litsea_go.sh text eol=lf
 scripts/check_litsea_go_module.sh text eol=lf
+scripts/test_litsea_dotnet.sh text eol=lf
+scripts/check_litsea_dotnet_package.sh text eol=lf
 
 # What the tests of litsea-c compare byte for byte or train on: the header, the
 # examples and the pages that quote them, the sources cbindgen and the tests
@@ -21,3 +23,9 @@ litsea-wasm/tests/fixtures.tsv text eol=lf
 litsea-go/** text eol=lf
 docs/src/bindings/go.md text eol=lf
 docs/ja/src/bindings/go.md text eol=lf
+
+# The .editorconfig of litsea-dotnet asks for LF line endings, which dotnet
+# format checks, and a test compares the pages with the example they quote.
+litsea-dotnet/** text eol=lf
+docs/src/bindings/dotnet.md text eol=lf
+docs/ja/src/bindings/dotnet.md text eol=lf

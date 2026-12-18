@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Litsea/Litsea.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Litsea.Tests/Litsea.Tests.csproj" />
+  </Folder>
+  <Folder Name="/examples/">
+    <Project Path="examples/Segment/Segment.csproj" />
+  </Folder>
+</Solution>
