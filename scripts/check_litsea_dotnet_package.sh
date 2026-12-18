@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
 # Checks that a .NET program uses the package Litsea as the documentation
-# says: the package is made with the library of the C API of one target, a
-# project of its own adds it, and the example
+# says: the package is made with the library of the C API of one target, or
+# is one already made, a project of its own adds it, and the example
 # (litsea-dotnet/examples/Segment) runs with a model of the repository (#367).
 #
 # Usage:
@@ -13,11 +13,16 @@
 #     target/capi/dist/litsea-c-x86_64-unknown-linux-gnu-1.2.3.zip \
 #     x86_64-unknown-linux-gnu
 #   scripts/check_litsea_dotnet_package.sh target/capi/stage-dotnet x86_64-unknown-linux-gnu
+#   scripts/check_litsea_dotnet_package.sh packages/nuget/Litsea.1.2.3.nupkg x86_64-unknown-linux-gnu
 #
 # <library> is an archive of a release, which scripts/build_litsea_c_archive.sh
 # wrote for the system this machine runs and which is extracted, or a
 # directory the library is installed in, with the files of an archive
-# (scripts/test_litsea_dotnet.sh passes the one of the tests).
+# (scripts/test_litsea_dotnet.sh passes the one of the tests): the package is
+# made with that library alone. Or it is a package already made (.nupkg),
+# the one a release publishes (scripts/package_litsea_native.sh), which must
+# have the library of the target among those of the other targets: it is
+# checked as it is, and not made again.
 #
 # The package has the library in runtimes/<rid>/native/, and the program is
 # run with nothing set: .NET finds the library there. It is then published
@@ -47,7 +52,7 @@ dotnet="${DOTNET:-dotnet}"
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
 
 if [ ! -f "$archive" ] && [ ! -d "$archive" ]; then
-  echo "error: $archive is neither an archive nor a directory" >&2
+  echo "error: $archive is neither an archive, a directory nor a package" >&2
   exit 1
 fi
 
@@ -95,9 +100,23 @@ model="$root/models/japanese_pos.model"
 rm -rf "$work"
 mkdir -p "$work/extracted" "$work/runtimes/$rid/native" "$work/feed" "$work/app"
 
+built=false
 if [ -d "$archive" ]; then
   name="$(basename "$archive")"
   prefix="$archive"
+elif [[ "$archive" == *.nupkg ]]; then
+  # A package is a zip, which has the library at runtimes/<rid>/native/.
+  built=true
+  name="$(basename "$archive" .nupkg)"
+  prefix="$work/extracted/$name"
+  file="runtimes/$rid/native/$(basename "$file")"
+  "$python" - "$archive" "$prefix" <<'PYTHON'
+import sys
+import zipfile
+
+with zipfile.ZipFile(sys.argv[1]) as archive:
+    archive.extractall(sys.argv[2])
+PYTHON
 else
   name="$(basename "$archive" .zip)"
   prefix="$work/extracted/$name"
@@ -113,40 +132,52 @@ if [ ! -f "$prefix/$file" ]; then
   echo "error: $prefix has no $file" >&2
   exit 1
 fi
-cp "$prefix/$file" "$work/runtimes/$rid/native/"
 
 # ── The package ─────────────────────────────────────────────────────────────
-# Made with the library of the target alone.
-"$dotnet" pack litsea-dotnet/src/Litsea/Litsea.csproj -c Release -o "$work/feed" \
-  -p:LitseaRuntimesDir="$work/runtimes" > "$work/pack.log" 2>&1 || {
-  cat "$work/pack.log"
-  echo "error: dotnet pack failed" >&2
-  exit 1
-}
-package="$(cd "$work/feed" && ls Litsea.*.nupkg | grep -v '\.symbols\.' | head -1)"
+if [ "$built" = true ]; then
+  # The package as it is, in the local feed.
+  cp "$archive" "$work/feed/"
+  package="$(basename "$archive")"
+else
+  # Made with the library of the target alone.
+  cp "$prefix/$file" "$work/runtimes/$rid/native/"
+  "$dotnet" pack litsea-dotnet/src/Litsea/Litsea.csproj -c Release -o "$work/feed" \
+    -p:LitseaRuntimesDir="$work/runtimes" > "$work/pack.log" 2>&1 || {
+    cat "$work/pack.log"
+    echo "error: dotnet pack failed" >&2
+    exit 1
+  }
+  package="$(cd "$work/feed" && ls Litsea.*.nupkg | grep -v '\.symbols\.' | head -1)"
+fi
 version="${package#Litsea.}"
 version="${version%.nupkg}"
-if [ -z "$package" ] || [ ! -f "$work/feed/Litsea.$version.snupkg" ]; then
+if [ -z "$package" ] || { [ "$built" = false ] && [ ! -f "$work/feed/Litsea.$version.snupkg" ]; }; then
   ls -la "$work/feed"
   echo "error: there is no package, or no symbol package" >&2
   exit 1
 fi
 
 # The files of the package: the assembly with its documentation, the README,
-# and the library of the target alone.
-"$python" - "$work/feed/$package" "$rid" "$(basename "$file")" <<'PYTHON'
+# and the library of the target; a package made here has no other library,
+# and the other libraries of one already made are libraries of runtimes.
+"$python" - "$work/feed/$package" "$rid" "$(basename "$file")" "$built" <<'PYTHON'
+import re
 import sys
 import zipfile
 
-package, rid, library = sys.argv[1:]
+package, rid, library, built = sys.argv[1:]
 with zipfile.ZipFile(package) as nupkg:
     names = sorted(n for n in nupkg.namelist() if not n.endswith("/"))
 print("\n".join(f"  {n}" for n in names))
-needed = {"lib/net10.0/Litsea.DotNet.dll", "lib/net10.0/Litsea.DotNet.xml", "README.md", f"runtimes/{rid}/native/{library}"}
+mine = f"runtimes/{rid}/native/{library}"
+needed = {"lib/net10.0/Litsea.DotNet.dll", "lib/net10.0/Litsea.DotNet.xml", "README.md", mine}
 missing = needed - set(names)
-others = [n for n in names if n.startswith("runtimes/") and n != f"runtimes/{rid}/native/{library}"]
+if built == "true":
+    others = [n for n in names if n.startswith("runtimes/") and not re.fullmatch(r"runtimes/[a-z0-9-]+/native/[^/]+", n)]
+else:
+    others = [n for n in names if n.startswith("runtimes/") and n != mine]
 if missing or others:
-    sys.exit(f"error: the package lacks {sorted(missing)} or has other libraries {others}")
+    sys.exit(f"error: the package lacks {sorted(missing)} or has other files in runtimes/: {others}")
 PYTHON
 echo "--- $name: the package Litsea $version has the library for $rid ---"
 

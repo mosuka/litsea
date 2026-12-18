@@ -26,6 +26,15 @@
   and in UTF-8, takes a user dictionary, and trains; a `CancelToken` stops a
   training. It is experimental, and is built from the sources until a
   release publishes it.
+- Releases of the C API and of the Go, .NET and Java bindings (#369): the
+  release workflow builds the library of the C API and the JNI library for six
+  targets (Linux on glibc 2.17 or later, macOS 13.0 or later, and Windows, on
+  x86_64 and on aarch64), runs each package from a project of its own on five
+  of them, attaches the archives of `litsea-c` to the release, and publishes
+  the package `Litsea` to nuget.org, the jar to Maven Central and the tag
+  `litsea-go/v<version>` of the Go module. A manual run builds and checks all
+  of them, and tries the login to nuget.org and the validation of the upload
+  by Maven Central, without publishing.
 - `CoreSegmenter::visit_tokens` in `litsea-binding-core` (#365): lends the
   byte ranges and the tags of each sentence to a closure, for the bindings
   that copy the tokens into memory of their own.

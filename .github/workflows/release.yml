@@ -297,6 +297,170 @@ jobs:
         # expectation being refreshed.
         run: git diff --exit-code litsea-wasm/tests/fixtures.tsv
 
+  # The four libraries of #364 (litsea-c, litsea-go, litsea-dotnet,
+  # litsea-java), tested on Linux as the other bindings are here: the
+  # regression workflow tests them on Linux, macOS and Windows, and the
+  # native libraries of the release are checked on each system by
+  # check-native below.
+  test-litsea-c:
+    name: Test litsea-c
+    needs: [format]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: stable
+          components: clippy
+
+      - name: Cache Cargo
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-c-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Set up cbindgen and cargo-c
+        uses: ./.github/actions/setup-litsea-c-tools
+
+      - name: Check that the header is up to date
+        run: make check-header-litsea-c
+
+      - name: Run the Rust tests and the C tests
+        run: make test-litsea-c
+
+      - name: Run lint
+        run: make lint-litsea-c
+
+  test-litsea-go:
+    name: Test litsea-go
+    needs: [format]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: stable
+
+      - name: Cache Cargo
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-go-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Set up cbindgen and cargo-c
+        uses: ./.github/actions/setup-litsea-c-tools
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Run lint
+        run: make lint-litsea-go
+
+      - name: Run the Go tests
+        run: make test-litsea-go
+
+  test-litsea-dotnet:
+    name: Test litsea-dotnet
+    needs: [format]
+    runs-on: ubuntu-latest
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: stable
+
+      - name: Cache Cargo
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-dotnet-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Set up cbindgen and cargo-c
+        uses: ./.github/actions/setup-litsea-c-tools
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Run lint
+        run: make lint-litsea-dotnet
+
+      - name: Run the .NET tests
+        run: make test-litsea-dotnet
+
+  test-litsea-java:
+    name: Test litsea-java
+    needs: [format]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: stable
+          components: clippy
+
+      - name: Cache Cargo
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-java-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      # The cache the Ubuntu job of the regression workflow keeps with Java
+      # 25, read only: a release saves no cache.
+      - name: Restore the Maven cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ runner.arch }}-java25-${{ hashFiles('litsea-java/pom.xml', 'litsea-java/.mvn/wrapper/maven-wrapper.properties') }}
+
+      - name: Run lint
+        run: make lint-litsea-java
+
+      - name: Check the docs
+        run: make check-docs-litsea-java
+
+      - name: Run the Java tests
+        run: make test-litsea-java
+
   create-release:
     name: Create Release
     needs:
@@ -307,6 +471,10 @@ jobs:
         test-litsea-php,
         test-litsea-ruby,
         test-litsea-wasm,
+        test-litsea-c,
+        test-litsea-go,
+        test-litsea-dotnet,
+        test-litsea-java,
       ]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
@@ -435,6 +603,560 @@ jobs:
         with:
           files: litsea-${{ matrix.platform.target }}-${{ github.ref_name }}${{ matrix.platform.archive }}
           tag_name: ${{ github.ref_name }}
+
+  # The native libraries of litsea-c and litsea-java for the six targets of a
+  # release (#369): the archive of the C library, which the Go module and the
+  # NuGet package use, and the JNI library, which the jar carries. Built on a
+  # tag and on workflow_dispatch from a branch alike: package-native and
+  # check-native below take them, and only a tag attaches the archives to the
+  # release and publishes.
+  #
+  # The oldest systems: Linux builds in a manylinux2014 container, so that
+  # the libraries need glibc 2.17 (the C dependencies, aws-lc-sys, ask for
+  # the glibc they are built with), as the Python wheels do; macOS builds for
+  # macOS 13.0. scripts/build_litsea_native.sh checks both libraries with
+  # scripts/check_litsea_native_library.sh. aarch64-pc-windows-msvc is
+  # cross-built on the x86_64 runner, as the command is, and is not run.
+  build-native:
+    name: Build the native libraries (${{ matrix.platform.target }})
+    needs: [test-litsea-c, test-litsea-go, test-litsea-dotnet, test-litsea-java]
+    strategy:
+      # A dry run should report every target rather than stop at the first
+      # failure.
+      fail-fast: false
+      matrix:
+        platform:
+          - runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            image: quay.io/pypa/manylinux2014_x86_64
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            image: quay.io/pypa/manylinux2014_aarch64
+          - runner: macos-latest
+            target: aarch64-apple-darwin
+          - runner: macos-26-intel
+            target: x86_64-apple-darwin
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+          - runner: windows-latest
+            target: aarch64-pc-windows-msvc
+    runs-on: ${{ matrix.platform.runner }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      # Read by rustc and by the C compiler of the cc crate, so that the
+      # Rust and the C objects are for the same oldest macOS; nothing reads
+      # it off macOS.
+      MACOSX_DEPLOYMENT_TARGET: "13.0"
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: stable
+          target: ${{ matrix.platform.target }}
+
+      # Not on Linux: the container sets up its own Rust and cargo-c.
+      - name: Cache Cargo
+        if: runner.os != 'Linux'
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: ${{ runner.os }}-${{ matrix.platform.target }}-native-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Set up cbindgen and cargo-c
+        if: runner.os != 'Linux'
+        uses: ./.github/actions/setup-litsea-c-tools
+
+      # As the build of the command: the C dependencies of both targets of
+      # Windows are built with the tools of Visual Studio.
+      - name: Add msbuild to PATH
+        if: runner.os == 'Windows'
+        uses: microsoft/setup-msbuild@v3
+
+      - name: Name the version
+        id: version
+        run: |
+          # The tag on a tag; on a branch, the version of the sources with a
+          # -dev marker, as build-php-binaries names its dry run.
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="$GITHUB_REF_NAME"
+          else
+            version="v$(cargo metadata --no-deps --format-version=1 | jq -r '.packages[] | select(.name == "litsea-c") | .version')-dev"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "the files are named for $version"
+
+      - name: Build in a manylinux2014 container (Linux)
+        if: runner.os == 'Linux'
+        env:
+          IMAGE: ${{ matrix.platform.image }}
+          TARGET: ${{ matrix.platform.target }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp/home \
+            --volume "$PWD:/work" --workdir /work "$IMAGE" \
+            scripts/build_litsea_native_manylinux.sh "$TARGET" "$VERSION" dist
+
+      - name: Check the libraries on the runner (Linux)
+        # Again with the binutils of the runner, which the container has not
+        # chosen.
+        if: runner.os == 'Linux'
+        env:
+          TARGET: ${{ matrix.platform.target }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          scripts/check_litsea_native_library.sh \
+            "target/capi/archive/litsea-c-$TARGET-$VERSION/lib/liblitsea.so" "$TARGET"
+          scripts/check_litsea_native_library.sh dist/java/*/liblitsea_java.so "$TARGET"
+
+      - name: Build (macOS, Windows)
+        if: runner.os != 'Linux'
+        env:
+          TARGET: ${{ matrix.platform.target }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: scripts/build_litsea_native.sh "$TARGET" "$VERSION" dist
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-${{ matrix.platform.target }}
+          path: dist/
+          if-no-files-found: error
+
+  # The packages a release publishes, made once from the libraries of the six
+  # targets (scripts/package_litsea_native.sh): the NuGet package Litsea and
+  # the jar of litsea-java with its sources, its Javadoc and its pom. They are
+  # checked on each system by check-native, and published from these
+  # artifacts, so that what is published is what was checked.
+  package-native:
+    name: Package the native libraries
+    needs: [build-native]
+    runs-on: ubuntu-latest
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Download the native libraries
+        uses: actions/download-artifact@v8
+        with:
+          pattern: native-*
+          path: native
+          merge-multiple: true
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      # The cache the Ubuntu job of the regression workflow keeps with Java
+      # 25, read only: a release saves no cache.
+      - name: Restore the Maven cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ runner.arch }}-java25-${{ hashFiles('litsea-java/pom.xml', 'litsea-java/.mvn/wrapper/maven-wrapper.properties') }}
+
+      - name: Make the packages
+        shell: bash
+        run: scripts/package_litsea_native.sh native packages
+
+      - name: Upload the NuGet package
+        uses: actions/upload-artifact@v7
+        with:
+          name: nuget-package
+          path: packages/nuget/
+          if-no-files-found: error
+
+      - name: Upload the jars
+        uses: actions/upload-artifact@v7
+        with:
+          name: maven-package
+          path: packages/maven/
+          if-no-files-found: error
+
+  # The archive, the Go module, the NuGet package and the jar of a release,
+  # each used from a project of its own on the system of each target, as the
+  # pages of the bindings say. aarch64-pc-windows-msvc, which no runner runs,
+  # is built and linked against on the x86_64 runner of Windows.
+  check-native:
+    name: Check the packages (${{ matrix.platform.target }})
+    needs: [package-native]
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+          - runner: macos-latest
+            target: aarch64-apple-darwin
+          - runner: macos-26-intel
+            target: x86_64-apple-darwin
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.platform.runner }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+      TARGET: ${{ matrix.platform.target }}
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Download the native libraries of the target
+        uses: actions/download-artifact@v8
+        with:
+          name: native-${{ matrix.platform.target }}
+          path: native
+
+      - name: Download the native libraries of Windows on Arm
+        if: runner.os == 'Windows'
+        uses: actions/download-artifact@v8
+        with:
+          name: native-aarch64-pc-windows-msvc
+          path: native-arm64
+
+      - name: Download the NuGet package
+        uses: actions/download-artifact@v8
+        with:
+          name: nuget-package
+          path: packages/nuget
+
+      - name: Download the jars
+        uses: actions/download-artifact@v8
+        with:
+          name: maven-package
+          path: packages/maven
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Restore the Maven cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ runner.arch }}-java25-${{ hashFiles('litsea-java/pom.xml', 'litsea-java/.mvn/wrapper/maven-wrapper.properties') }}
+
+      - name: Check the archive of litsea-c
+        run: scripts/check_litsea_c_archive.sh native/litsea-c-"$TARGET"-*.zip "$TARGET" run
+
+      - name: Check the archive of litsea-c for Windows on Arm (link only)
+        if: runner.os == 'Windows'
+        run: scripts/check_litsea_c_archive.sh native-arm64/litsea-c-aarch64-pc-windows-msvc-*.zip aarch64-pc-windows-msvc link
+
+      - name: Check a Go program with the archive
+        run: scripts/check_litsea_go_module.sh native/litsea-c-"$TARGET"-*.zip "$TARGET"
+
+      - name: Check a .NET program with the NuGet package
+        run: scripts/check_litsea_dotnet_package.sh packages/nuget/Litsea.*.nupkg "$TARGET"
+
+      - name: Check a Java program with the jar
+        run: |
+          version="$(sed -n 's:^  <version>\(.*\)</version>$:\1:p' litsea-java/pom.xml | head -1)"
+          scripts/check_litsea_java_package.sh "packages/maven/litsea-$version.jar"
+
+  # The archives of litsea-c on the release, for C and C++ programs and for
+  # the Go module, which links them.
+  upload-c-archives:
+    name: Attach the archives of litsea-c
+    needs: [check-native, create-release]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the native libraries
+        uses: actions/download-artifact@v8
+        with:
+          pattern: native-*
+          path: native
+          merge-multiple: true
+
+      - name: Check the archives
+        run: |
+          ls -l native/litsea-c-*.zip
+          count="$(find native -maxdepth 1 -name "litsea-c-*-${GITHUB_REF_NAME}.zip" | wc -l)"
+          if [ "$count" != 6 ]; then
+            echo "::error::There are $count archives of litsea-c for ${GITHUB_REF_NAME}, not 6."
+            exit 1
+          fi
+
+      - name: Upload release assets
+        uses: softprops/action-gh-release@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          files: native/litsea-c-*-${{ github.ref_name }}.zip
+          tag_name: ${{ github.ref_name }}
+
+  # The Go module github.com/mosuka/litsea/litsea-go is released by the tag
+  # litsea-go/v<version> (scripts/tag_litsea_go.sh), once the crates are
+  # published and the archives it links are on the release. The tag is
+  # pushed with the GITHUB_TOKEN of the run (contents: write), and starts no
+  # workflow.
+  publish-litsea-go:
+    name: Publish litsea-go
+    needs: [publish-crates, upload-c-archives]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Tag the Go module
+        run: scripts/tag_litsea_go.sh "$GITHUB_REF_NAME"
+
+  # The NuGet package of package-native, which check-native checked.
+  # nuget.org keeps a version once it has it (a version can be unlisted, not
+  # deleted), so the package is pushed once the crates are published, as the
+  # packages of the other registries are. The key is a temporary one that
+  # nuget.org gives through Trusted Publishing: no key is stored in the
+  # secrets.
+  #
+  # What the maintainer sets up once, before the first release:
+  #   - on nuget.org, a Trusted Publishing policy for the owner mosuka, the
+  #     repository litsea and the workflow release.yml;
+  #   - the repository variable NUGET_USER: the nuget.org profile of the
+  #     policy.
+  # try-nuget-login checks both on workflow_dispatch.
+  publish-nuget:
+    name: Publish to nuget.org
+    needs: [publish-crates, check-native]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # The OIDC token of the run, which the login exchanges for the key.
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+    steps:
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      # The version of the tag of the release, without its v (1.2.3 for v1.2.3).
+      - name: Get version
+        id: get_version
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Download the package
+        uses: actions/download-artifact@v8
+        with:
+          name: nuget-package
+          path: ${{ runner.temp }}/package
+
+      - name: Check the version of the package
+        env:
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: |
+          ls -l "$RUNNER_TEMP/package"
+          if [ ! -f "$RUNNER_TEMP/package/Litsea.${VERSION}.nupkg" ]; then
+            echo "::error::The package of the release is not Litsea.${VERSION}.nupkg."
+            exit 1
+          fi
+
+      - name: Log in to nuget.org
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ vars.NUGET_USER }}
+
+      # The symbol package (.snupkg) next to the package goes with it. A
+      # version that nuget.org has already is skipped, so that the job can
+      # run again.
+      - name: Push the package
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: >-
+          dotnet nuget push "$RUNNER_TEMP/package/Litsea.${VERSION}.nupkg"
+          --api-key "$NUGET_API_KEY"
+          --source https://api.nuget.org/v3/index.json
+          --skip-duplicate
+
+      # nuget.org validates and indexes a package before it serves it, which
+      # can take a quarter of an hour. It is asked every minute, for half an
+      # hour. A version it does not serve yet is a warning and not a failure:
+      # the package is pushed already, and nuget.org serves it later.
+      - name: Ask nuget.org for the version
+        env:
+          VERSION: ${{ steps.get_version.outputs.version }}
+        run: |
+          url="https://api.nuget.org/v3-flatcontainer/litsea/index.json"
+          for attempt in $(seq 1 30); do
+            if curl -fsS "$url" 2> /dev/null | jq -e --arg v "$VERSION" '.versions | index($v)' > /dev/null; then
+              echo "nuget.org serves Litsea ${VERSION}."
+              exit 0
+            fi
+            echo "nuget.org does not serve Litsea ${VERSION} yet (attempt ${attempt})."
+            sleep 60
+          done
+          echo "::warning::nuget.org does not serve Litsea ${VERSION} yet: ${url}"
+
+  # The jars of package-native, which check-native checked, signed and
+  # uploaded to Maven Central through the Publisher API of the Central Portal
+  # (scripts/publish_litsea_java.sh), once the crates are published. The
+  # Central Portal publishes them once it has validated them, and a version
+  # it has published cannot be removed.
+  #
+  # What the maintainer sets up once, before the first release:
+  #   - on the Central Portal (central.sonatype.com), the namespace
+  #     io.github.mosuka, verified, and a user token;
+  #   - a GPG key, its public key on a key server (keyserver.ubuntu.com);
+  #   - the repository secrets MAVEN_CENTRAL_USERNAME and
+  #     MAVEN_CENTRAL_PASSWORD (the user token), MAVEN_GPG_PRIVATE_KEY (the
+  #     armored private key) and MAVEN_GPG_PASSPHRASE.
+  # try-maven-central checks them on workflow_dispatch.
+  publish-maven-central:
+    name: Publish to Maven Central
+    needs: [publish-crates, check-native]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+      MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+      MAVEN_GPG_PRIVATE_KEY: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+      MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Download the jars
+        uses: actions/download-artifact@v8
+        with:
+          name: maven-package
+          path: ${{ runner.temp }}/maven
+
+      - name: Upload and publish
+        run: |
+          gpg --batch --import <<< "$MAVEN_GPG_PRIVATE_KEY"
+          scripts/publish_litsea_java.sh "$RUNNER_TEMP/maven" "$GITHUB_REF_NAME" AUTOMATIC
+
+  # A try of the release workflow (workflow_dispatch) logs in to nuget.org as
+  # publish-nuget does, so that the policy on nuget.org and the repository
+  # variable NUGET_USER are checked before a tag. It pushes nothing: a
+  # version on nuget.org cannot be deleted. It needs no package, and does not
+  # wait for them. Without NUGET_USER, it says so and does nothing.
+  try-nuget-login:
+    name: Try the login to nuget.org
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The OIDC token of the run, which the login exchanges for the key. The
+    # job checks out nothing.
+    permissions:
+      id-token: write
+    steps:
+      - name: Look for the user
+        id: user
+        env:
+          NUGET_USER: ${{ vars.NUGET_USER }}
+        run: |
+          if [ -z "$NUGET_USER" ]; then
+            echo "::notice::The variable NUGET_USER is not set: the login to nuget.org is not tried."
+            echo "set=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "set=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Log in to nuget.org
+        id: login
+        if: ${{ steps.user.outputs.set == 'true' }}
+        uses: NuGet/login@v1
+        with:
+          user: ${{ vars.NUGET_USER }}
+
+      - name: Check the key
+        if: ${{ steps.user.outputs.set == 'true' }}
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+          NUGET_USER: ${{ vars.NUGET_USER }}
+        run: |
+          if [ -z "$NUGET_API_KEY" ]; then
+            echo "::error::nuget.org gave no key for ${NUGET_USER}."
+            exit 1
+          fi
+          echo "nuget.org gave a key for ${NUGET_USER}; nothing is pushed."
+
+  # A try of the release workflow (workflow_dispatch) uploads the jars that
+  # check-native checked as publish-maven-central does, but for the
+  # maintainer to publish (USER_MANAGED), waits until the Central Portal has
+  # validated them, and drops them: the namespace, the token, the key and
+  # the files are checked before a tag, and nothing is published. Without
+  # the secrets, it says so and does nothing.
+  try-maven-central:
+    name: Try the upload to Maven Central
+    needs: [check-native]
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+      MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+      MAVEN_GPG_PRIVATE_KEY: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+      MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Download the jars
+        uses: actions/download-artifact@v8
+        with:
+          name: maven-package
+          path: ${{ runner.temp }}/maven
+
+      - name: Upload, validate and drop
+        run: |
+          if [ -z "$MAVEN_CENTRAL_USERNAME" ] || [ -z "$MAVEN_GPG_PRIVATE_KEY" ]; then
+            echo "::notice::The secrets of Maven Central are not set: the upload is not tried."
+            exit 0
+          fi
+          version="$(sed -n 's:^  <version>\(.*\)</version>$:\1:p' litsea-java/pom.xml | head -1)"
+          gpg --batch --import <<< "$MAVEN_GPG_PRIVATE_KEY"
+          scripts/publish_litsea_java.sh "$RUNNER_TEMP/maven" "$version" USER_MANAGED drop
 
   build-php-binaries:
     name: Build PIE binary (php${{ matrix.php-version }}-${{ matrix.platform.arch }}-${{ matrix.platform.os }}-${{ matrix.ts }})

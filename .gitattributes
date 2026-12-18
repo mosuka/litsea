@@ -12,6 +12,13 @@ scripts/check_litsea_dotnet_package.sh text eol=lf
 scripts/test_litsea_java.sh text eol=lf
 scripts/check_litsea_java_package.sh text eol=lf
 scripts/fetch_maven.sh text eol=lf
+# And the scripts of their release (release.yml), which builds on Windows too.
+scripts/build_litsea_native.sh text eol=lf
+scripts/build_litsea_native_manylinux.sh text eol=lf
+scripts/check_litsea_native_library.sh text eol=lf
+scripts/package_litsea_native.sh text eol=lf
+scripts/publish_litsea_java.sh text eol=lf
+scripts/tag_litsea_go.sh text eol=lf
 
 # What the tests of litsea-c compare byte for byte or train on: the header, the
 # examples and the pages that quote them, the sources cbindgen and the tests
