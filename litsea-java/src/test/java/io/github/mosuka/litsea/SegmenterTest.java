@@ -94,7 +94,10 @@ class SegmenterTest {
     try (Segmenter segmenter = Segmenter.fromUri(Language.JAPANESE, path.toString())) {
       assertEquals(expected, segmenter.segment(text));
     }
-    try (Segmenter segmenter = Segmenter.fromUri(Language.JAPANESE, path.toUri().toString())) {
+    // `file://` and the path, as Litsea reads it: not the URI of Path.toUri, whose file:///C:/...
+    // is no path on Windows.
+    String uri = "file://" + path.toAbsolutePath().toString().replace('\\', '/');
+    try (Segmenter segmenter = Segmenter.fromUri(Language.JAPANESE, uri)) {
       assertEquals(expected, segmenter.segment(text));
     }
   }

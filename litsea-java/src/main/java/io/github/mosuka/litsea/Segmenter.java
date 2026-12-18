@@ -124,8 +124,8 @@ public final class Segmenter implements AutoCloseable {
   }
 
   /**
-   * A segmenter from a model URI: a path, a {@code file://} URI or an {@code http(s)://} URL. A URL
-   * is fetched before this method returns, on the calling thread.
+   * A segmenter from a model URI: a path, {@code file://} followed by a path, or an {@code
+   * http(s)://} URL. A URL is fetched before this method returns, on the calling thread.
    *
    * @param language the language the model was trained for
    * @param uri the URI of the model

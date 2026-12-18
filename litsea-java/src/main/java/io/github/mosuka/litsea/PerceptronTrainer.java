@@ -32,8 +32,8 @@ public final class PerceptronTrainer implements AutoCloseable {
   }
 
   /**
-   * Starts from a model instead of from nothing: a path, a {@code file://} URI or an {@code
-   * http(s)://} URL, which is fetched before this method returns.
+   * Starts from a model instead of from nothing: a path, {@code file://} followed by a path, or an
+   * {@code http(s)://} URL, which is fetched before this method returns.
    *
    * @param uri the URI of the model
    * @throws NullPointerException {@code uri} is null
