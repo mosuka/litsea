@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-e719d207.js";
+            window.path_to_searchindex_js = "../searchindex-c747c31e.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-a8837d1a.js"></script>
+        <script src="../toc-6bf566ea.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -535,6 +535,7 @@ checklist:</p>
 <li><code>litsea-c/src/language.rs</code>: a new <code>LITSEA_LANGUAGE_*</code> constant with the next number, and its row in the table; the assertion on the last language in <code>litsea-c/tests/c/layout.c</code> and the count in <code>litsea-c/tests/c/test_basics.c</code>; then <code>make header-litsea-c</code> to make <code>litsea-c/include/litsea.h</code> again</li>
 <li><code>litsea-go/language.go</code>: a new <code>Language</code> constant, which <code>TestThePackageUsesTheWholeCAPI</code> asks for, and its name in <code>TestLanguages</code> of <code>litsea-go/values_test.go</code></li>
 <li><code>litsea-dotnet/src/Litsea/Values.cs</code>: a new member of <code>Language</code>, which <code>Every_constant_of_the_header_has_its_value_in_the_package</code> and <code>The_names_of_the_values</code> of <code>litsea-dotnet/tests/Litsea.Tests/CApiTests.cs</code> ask for</li>
+<li><code>litsea-java/src/values.rs</code>: the language with the number of its <code>LITSEA_LANGUAGE_*</code> constant in <code>LANGUAGES</code>, which <code>every_supported_language_has_a_number</code> asks for; and <code>litsea-java/src/main/java/io/github/mosuka/litsea/Language.java</code>: a new constant with that number and the name, which <code>theLanguagesAreThoseOfTheLibrary</code> of <code>LibraryTest</code> asks for; and the number past the last language in <code>a_number_of_no_language_is_refused</code> and in <code>aNumberOfNoLanguageOrTagIsRefused</code> of <code>LibraryTest</code></li>
 </ul>
 <p><strong>Model-dependent tests (need a trained model first):</strong></p>
 <ul>

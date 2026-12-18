@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-7df2d0db.js";
+            window.path_to_searchindex_js = "searchindex-5656467e.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-a6382609.js"></script>
+        <script src="toc-e6615c14.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -198,6 +198,7 @@
 <tr><td><a href="bindings/c.html"><code>litsea-c</code></a></td><td>C / C++</td><td>cbindgen + cargo-c</td><td>提供済み</td></tr>
 <tr><td><a href="bindings/go.html"><code>litsea-go</code></a></td><td>Go 1.26+</td><td>cgo（<code>litsea-c</code> を使用）</td><td>提供済み</td></tr>
 <tr><td><a href="bindings/dotnet.html"><code>litsea-dotnet</code></a></td><td>.NET 10+</td><td>P/Invoke（<code>LibraryImport</code>。<code>litsea-c</code> を使用）</td><td>提供済み</td></tr>
+<tr><td><a href="bindings/java.html"><code>litsea-java</code></a></td><td>Java 21+</td><td>JNI（<code>jni</code> クレート）</td><td>提供済み</td></tr>
 </tbody>
 </table>
 </div>
@@ -217,6 +218,7 @@
 <tr><td><code>litsea-c</code></td><td>バイト列・パス・<code>file://</code>・<code>http(s)://</code></td><td>可（呼び出したスレッドで動きます）</td><td>可（別のスレッドから止めます）</td></tr>
 <tr><td><code>litsea-go</code></td><td>バイト列・パス・<code>file://</code>・<code>http(s)://</code></td><td>可（goroutine をブロックします）</td><td>可（<code>context.Context</code> が終わると止まります）</td></tr>
 <tr><td><code>litsea-dotnet</code></td><td>バイト列・パス・<code>file://</code>・<code>http(s)://</code></td><td>可（スレッドをブロックします）</td><td>可（<code>CancellationToken</code> が取り消されると止まります）</td></tr>
+<tr><td><code>litsea-java</code></td><td>バイト列・パス・<code>file://</code>・<code>http(s)://</code></td><td>可（スレッドをブロックします）</td><td>可（別のスレッドから <code>CancelToken</code> で止めます）</td></tr>
 </tbody>
 </table>
 </div>

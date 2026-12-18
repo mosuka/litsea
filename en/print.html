@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-e719d207.js";
+            window.path_to_searchindex_js = "searchindex-c747c31e.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-a8837d1a.js"></script>
+        <script src="toc-6bf566ea.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -3277,6 +3277,7 @@ checklist:</p>
 <li><code>litsea-c/src/language.rs</code>: a new <code>LITSEA_LANGUAGE_*</code> constant with the next number, and its row in the table; the assertion on the last language in <code>litsea-c/tests/c/layout.c</code> and the count in <code>litsea-c/tests/c/test_basics.c</code>; then <code>make header-litsea-c</code> to make <code>litsea-c/include/litsea.h</code> again</li>
 <li><code>litsea-go/language.go</code>: a new <code>Language</code> constant, which <code>TestThePackageUsesTheWholeCAPI</code> asks for, and its name in <code>TestLanguages</code> of <code>litsea-go/values_test.go</code></li>
 <li><code>litsea-dotnet/src/Litsea/Values.cs</code>: a new member of <code>Language</code>, which <code>Every_constant_of_the_header_has_its_value_in_the_package</code> and <code>The_names_of_the_values</code> of <code>litsea-dotnet/tests/Litsea.Tests/CApiTests.cs</code> ask for</li>
+<li><code>litsea-java/src/values.rs</code>: the language with the number of its <code>LITSEA_LANGUAGE_*</code> constant in <code>LANGUAGES</code>, which <code>every_supported_language_has_a_number</code> asks for; and <code>litsea-java/src/main/java/io/github/mosuka/litsea/Language.java</code>: a new constant with that number and the name, which <code>theLanguagesAreThoseOfTheLibrary</code> of <code>LibraryTest</code> asks for; and the number past the last language in <code>a_number_of_no_language_is_refused</code> and in <code>aNumberOfNoLanguageOrTagIsRefused</code> of <code>LibraryTest</code></li>
 </ul>
 <p><strong>Model-dependent tests (need a trained model first):</strong></p>
 <ul>
@@ -6092,6 +6093,7 @@ published numbers (see
 <tr><td><a href="#c"><code>litsea-c</code></a></td><td>C / C++</td><td>cbindgen + cargo-c</td><td>Available</td></tr>
 <tr><td><a href="#go"><code>litsea-go</code></a></td><td>Go 1.26+</td><td>cgo, over <code>litsea-c</code></td><td>Available</td></tr>
 <tr><td><a href="#net"><code>litsea-dotnet</code></a></td><td>.NET 10+</td><td>P/Invoke (<code>LibraryImport</code>), over <code>litsea-c</code></td><td>Available</td></tr>
+<tr><td><a href="#java"><code>litsea-java</code></a></td><td>Java 21+</td><td>JNI (<code>jni</code> crate)</td><td>Available</td></tr>
 </tbody>
 </table>
 </div>
@@ -6111,6 +6113,7 @@ published numbers (see
 <tr><td><code>litsea-c</code></td><td>Bytes, path, <code>file://</code>, <code>http(s)://</code></td><td>Yes, on the calling thread</td><td>Yes: from another thread</td></tr>
 <tr><td><code>litsea-go</code></td><td>Bytes, path, <code>file://</code>, <code>http(s)://</code></td><td>Yes, blocking the goroutine</td><td>Yes: when its <code>context.Context</code> is done</td></tr>
 <tr><td><code>litsea-dotnet</code></td><td>Bytes, path, <code>file://</code>, <code>http(s)://</code></td><td>Yes, blocking the thread</td><td>Yes: when its <code>CancellationToken</code> is cancelled</td></tr>
+<tr><td><code>litsea-java</code></td><td>Bytes, path, <code>file://</code>, <code>http(s)://</code></td><td>Yes, blocking the thread</td><td>Yes: from another thread, with a <code>CancelToken</code></td></tr>
 </tbody>
 </table>
 </div>
@@ -7562,6 +7565,194 @@ make test-litsea-dotnet     # the build, the tests and the package, against the 
 make lint-litsea-dotnet     # dotnet format --verify-no-changes
 </code></pre>
 <p>The build treats the warnings of the analyzers as errors. The tests run against the library of the C API built with the feature <code>test-hooks</code>, and then a project of its own adds the package and runs the example. A function or a constant the C API gains fails a test until the package uses it or lists why it does not.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="java"><a class="header" href="#java">Java</a></h1>
+<p><code>litsea-java</code> is a Java library over <code>litsea-binding-core</code>, which it calls through JNI (<code>litsea-java/src/*.rs</code>). It requires <strong>Java 21 or later</strong>. It does not go through the <a href="#c">C API</a>: calling one without JNI needs Java 22 or later.</p>
+<p>The binding is experimental: it can change in a minor version of Litsea.</p>
+<h2 id="installation-11"><a class="header" href="#installation-11">Installation</a></h2>
+<p>The library is the jar <code>io.github.mosuka:litsea</code>, which holds the native library of each system it supports, in <code>io/github/mosuka/litsea/native/&lt;os&gt;-&lt;arch&gt;/</code>. It is not on Maven Central yet. Until it is, make it in a checkout of the repository, with a Rust toolchain (1.87 or later) and Java 21 or later (the Maven Wrapper of <code>litsea-java</code> fetches Maven); on Linux x86_64:</p>
+<pre><code class="language-sh">cargo build --release -p litsea-java
+mkdir -p native/linux-x86_64
+cp target/release/liblitsea_java.so native/linux-x86_64/
+cd litsea-java
+./mvnw install -DskipTests -Dlitsea.native.dir="$PWD/../native"
+</code></pre>
+<p>The library is <code>target/release/liblitsea_java.dylib</code> in <code>native/macos-aarch64/</code> on macOS (arm64), and <code>target/release/litsea_java.dll</code> in <code>native/windows-x86_64/</code> on Windows (x64). <code>install</code> puts the jar in the local Maven repository, from which a project adds it:</p>
+<pre><code class="language-xml">&lt;dependency&gt;
+  &lt;groupId&gt;io.github.mosuka&lt;/groupId&gt;
+  &lt;artifactId&gt;litsea&lt;/artifactId&gt;
+  &lt;version&gt;0.17.0&lt;/version&gt;
+&lt;/dependency&gt;
+</code></pre>
+<p>The jar is also <code>litsea-java/target/litsea-0.17.0.jar</code>, which a class path takes as it is: it has no dependency to run.</p>
+<p>When a class of the library is first used, the native library of the platform is copied out of the jar to a directory named after its SHA-256, under <code>java.io.tmpdir</code> (the system property <code>io.github.mosuka.litsea.library.dir</code> names another), and loaded from there. The system property <code>io.github.mosuka.litsea.library.file</code> and the environment variable <code>LITSEA_JAVA_LIBRARY_FILE</code> name a file of the library to load instead, such as one built for musl.</p>
+<p>From Java 24, the JVM warns when a library is loaded without the native access enabled: run the program with <code>--enable-native-access=ALL-UNNAMED</code>, or <code>--enable-native-access=io.github.mosuka.litsea</code> when the jar is on the module path.</p>
+<h2 id="getting-a-model-7"><a class="header" href="#getting-a-model-7">Getting a model</a></h2>
+<p>The jar contains no models. Download one from the <a href="https://github.com/mosuka/litsea/tree/main/models"><code>models/</code></a> directory and pass its path — see <a href="#pre-trained-models-7">Pre-trained Models</a>. The model identifies its own kind, so <code>hasPos()</code> reports what was loaded and no flag is needed.</p>
+<h2 id="segmentation-and-pos-tagging-3"><a class="header" href="#segmentation-and-pos-tagging-3">Segmentation and POS tagging</a></h2>
+<p><code>litsea-java/examples/segment/Segment.java</code> segments a text, and tags its tokens when the model is one for tagging:</p>
+<pre><code class="language-java">// Segments a text with a model and, when the model is one for tagging, tags
+// its tokens.
+//
+//     java --enable-native-access=ALL-UNNAMED Segment &lt;language&gt; &lt;model&gt; [&lt;text&gt;]
+//
+// Prints a token per line: where it is in the string, the token and its tag.
+
+import io.github.mosuka.litsea.Language;
+import io.github.mosuka.litsea.LitseaException;
+import io.github.mosuka.litsea.Segmenter;
+import io.github.mosuka.litsea.Token;
+import io.github.mosuka.litsea.Upos;
+import java.nio.file.Path;
+import java.util.List;
+
+public final class Segment {
+  public static void main(String[] args) {
+    if (args.length &lt; 2 || args.length &gt; 3) {
+      System.err.println("usage: Segment &lt;language&gt; &lt;model&gt; [&lt;text&gt;]");
+      System.exit(2);
+    }
+    String text = args.length &gt; 2 ? args[2] : "これはテストです。";
+
+    // try-with-resources closes the segmenter, which frees the memory of the
+    // library.
+    try (Segmenter segmenter = Segmenter.open(Language.parse(args[0]), Path.of(args[1]))) {
+      // The tokens are Java values: there is nothing to free after them.
+      List&lt;Token&gt; tokens =
+          segmenter.hasPos() ? segmenter.segmentWithPos(text) : segmenter.segmentTokens(text);
+      for (Token token : tokens) {
+        Upos pos = token.pos();
+        String tag = pos == null ? "-" : pos.name();
+        System.out.println(token.start() + "-" + token.end() + "\t" + token.surface() + "\t" + tag);
+      }
+    } catch (LitseaException e) {
+      System.err.println(e.kind() + ": " + e.getMessage());
+      System.exit(1);
+    }
+  }
+}
+</code></pre>
+<p>With the jar of the installation, from the root of the repository:</p>
+<pre><code class="language-sh">javac -cp litsea-java/target/litsea-0.17.0.jar -d target/example litsea-java/examples/segment/Segment.java
+java --enable-native-access=ALL-UNNAMED -cp "litsea-java/target/litsea-0.17.0.jar:target/example" Segment japanese models/japanese_pos.model "これはテストです。"
+</code></pre>
+<pre><code class="language-text">0-2	これ	PRON
+2-3	は	ADP
+3-6	テスト	NOUN
+6-8	です	AUX
+8-9	。	PUNCT
+</code></pre>
+<p>A <code>Token</code> has its <code>surface()</code>, its tag (<code>pos()</code>, <code>null</code> without tagging) and two ranges: <code>start()</code> and <code>end()</code> are indexes of the string (UTF-16 code units), as <code>text.substring(token.start(), token.end())</code> takes, and <code>byteStart()</code> and <code>byteEnd()</code> are offsets in its UTF-8. A character outside the Basic Multilingual Plane takes two code units and four bytes:</p>
+<pre><code class="language-java">try (Segmenter segmenter =
+    Segmenter.open(Language.JAPANESE, Path.of("models/japanese_pos.model"))) {
+  for (Token token : segmenter.segmentTokens("𠮷野家で食べた")) {
+    System.out.println(
+        token.surface()
+            + "\t"
+            + token.start()
+            + "-"
+            + token.end()
+            + "\t"
+            + token.byteStart()
+            + "-"
+            + token.byteEnd());
+  }
+}
+</code></pre>
+<pre><code class="language-text">𠮷	0-2	0-4
+野家	2-4	4-10
+で	4-5	10-13
+食べ	5-7	13-19
+た	7-8	19-22
+</code></pre>
+<p>The tokens cover the text without gaps, and for space-delimited languages the whitespace is a token of its own, so the tokens always reconstruct the input.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Method</th><th>What it returns</th></tr>
+</thead>
+<tbody>
+<tr><td><code>segment(text)</code></td><td>The words: <code>List&lt;String&gt;</code></td></tr>
+<tr><td><code>segmentTokens(text)</code></td><td>The words with their offsets: <code>List&lt;Token&gt;</code>, without tags</td></tr>
+<tr><td><code>segmentWithPos(text)</code></td><td>The words with their offsets and tags</td></tr>
+<tr><td><code>segmentBatch(texts)</code>, <code>segmentWithPosBatch(texts)</code></td><td>The same for several texts in one call</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>Segmenter.fromBytes</code> loads a model from its bytes, and <code>Segmenter.fromUri</code> from a path, a <code>file://</code> path or an <code>http(s)://</code> URL. <code>Language.parse</code> reads a language from its name or its code (<code>japanese</code>, <code>ja</code>), as the CLI does.</p>
+<h2 id="user-dictionary-10"><a class="header" href="#user-dictionary-10">User dictionary</a></h2>
+<p>Words that are to be single tokens are options of the methods that load a model:</p>
+<pre><code class="language-java">SegmenterOptions options =
+    SegmenterOptions.builder().userWords(List.of("雪だるま", "新幹線")).build();
+try (Segmenter segmenter =
+    Segmenter.open(Language.JAPANESE, Path.of("models/japanese.model"), options)) {
+  System.out.println(String.join(" / ", segmenter.segment("雪だるまを作る")));
+}
+</code></pre>
+<pre><code class="language-text">雪だるま / を / 作る
+</code></pre>
+<p>Without the words the text is <code>雪 / だる / ま / を / 作る</code>. <code>userWordTags</code> also fixes the tag <code>segmentWithPos</code> gives a word:</p>
+<pre><code class="language-java">SegmenterOptions options =
+    SegmenterOptions.builder().userWordTags(Map.of("チャットGPT", Upos.PROPN)).build();
+</code></pre>
+<p><code>userWordsGate</code> sets a flip ratio in <code>0.0</code>–<code>1.0</code>, which applies a word only where the model’s margin against it is small enough. See <a href="#user-dictionary-1">Segmenter</a> for the full semantics.</p>
+<h2 id="training-6"><a class="header" href="#training-6">Training</a></h2>
+<p><code>FeatureExtractor.extract</code> writes the features of a corpus, and a <code>Trainer</code> trains a segmentation model from them:</p>
+<pre><code class="language-java">new FeatureExtractor(Language.JAPANESE).extract(corpus, features);
+// At most 100 rounds.
+try (Trainer trainer = new Trainer(0.01, 100, features)) {
+  BinaryMetrics metrics = trainer.train(model);
+  System.out.printf(Locale.ROOT, "Accuracy: %.2f%%%n", metrics.accuracy());
+}
+</code></pre>
+<p><code>FeatureExtractor.extractTwoStage</code> and a <code>TwoStageTrainer</code> do the same for a model that segments and tags. A two-stage trainer trains once; <code>isAvailable()</code> tells whether it still can. <code>PerceptronTrainer</code> trains a multiclass model. <code>loadModel</code> of a <code>Trainer</code> and of a <code>PerceptronTrainer</code> loads a model for the training to go on from.</p>
+<p>The other arguments of <code>extract</code> and <code>extractTwoStage</code> are <code>tsv</code> for a corpus with tabs between its words, <code>tagFree</code> for a smaller and faster segmentation model, and the <code>FeatureSet</code> of the second stage; that of <code>TwoStageTrainer</code> is <code>dominance</code>, the share at which a word always gets one tag.</p>
+<h3 id="stopping-a-training-2"><a class="header" href="#stopping-a-training-2">Stopping a training</a></h3>
+<p>A training blocks the thread that calls it, and stops when its <code>CancelToken</code> is cancelled from another thread:</p>
+<pre><code class="language-java">// When another thread calls cancel.cancel(), the training stops,
+// and the model is written as far as it was trained.
+MulticlassMetrics metrics = trainer.train(model, cancel);
+if (cancel.isCancelled()) {
+  System.out.println("The training was cut short.");
+}
+</code></pre>
+<p>Stopping is <strong>not</strong> an exception: training stops at its next check point, still writes the partially trained model, and returns its metrics; the token tells that it was cut short. <code>reset()</code> makes a token usable again. A <code>ScheduledExecutorService</code> that calls <code>cancel()</code> gives a time limit.</p>
+<h2 id="errors-8"><a class="header" href="#errors-8">Errors</a></h2>
+<p>A failure of the library is a <code>LitseaException</code>, an unchecked exception whose <code>kind()</code> tells what failed:</p>
+<pre><code class="language-java">try (Segmenter segmenter = Segmenter.open(Language.JAPANESE, Path.of("no/such.model"))) {
+  segmenter.segment("これはテストです。");
+} catch (LitseaException e) {
+  System.out.println(e.kind());
+}
+</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th><code>LitseaException.Kind</code></th><th>Thrown when</th></tr>
+</thead>
+<tbody>
+<tr><td><code>INVALID_ARGUMENT</code></td><td>An unknown language or tag, a gate outside <code>0.0</code>–<code>1.0</code>, a negative number of rounds or epochs, a two-stage trainer that has trained</td></tr>
+<tr><td><code>MODEL</code></td><td>Download failed, or the file is a legacy joint POS model</td></tr>
+<tr><td><code>IO</code></td><td>A file could not be read or written</td></tr>
+<tr><td><code>PARSE</code></td><td>The model or training data is malformed</td></tr>
+<tr><td><code>UNSUPPORTED</code></td><td>The operation is unavailable in this build of the library</td></tr>
+<tr><td><code>POS_UNAVAILABLE</code></td><td>POS tagging requested from a segmentation-only model</td></tr>
+<tr><td><code>RUNTIME</code></td><td>A failure that fits none of the above</td></tr>
+<tr><td><code>PANIC</code></td><td>A bug in the library</td></tr>
+</tbody>
+</table>
+</div>
+<p>The arguments are checked by Java’s own exceptions: <code>NullPointerException</code> for a null, and <code>IllegalArgumentException</code> for a string with a lone surrogate, which has no UTF-8. A call on an object that was closed throws <code>IllegalStateException</code>. A native library that cannot be loaded, or that is of another version than the jar, is an <code>UnsatisfiedLinkError</code> that says why.</p>
+<h2 id="lifetimes-and-threads-1"><a class="header" href="#lifetimes-and-threads-1">Lifetimes and threads</a></h2>
+<p>A <code>Segmenter</code>, the trainers and a <code>CancelToken</code> hold memory the garbage collector does not see, so <code>close()</code> them (try-with-resources) when they are no longer needed. One that is no longer reachable is freed too, by a <code>Cleaner</code>. <code>close()</code> may come while other threads use the object: their calls go on to their end, and the last one frees it.</p>
+<p>Threads may use one <code>Segmenter</code> at the same time. Their calls run in parallel, and none waits for another. The calls on one trainer take turns.</p>
+<h2 id="development-8"><a class="header" href="#development-8">Development</a></h2>
+<pre><code class="language-sh">make test-litsea-java        # the Rust tests, the Java tests and the package
+make lint-litsea-java        # clippy and Spotless (google-java-format)
+make format-litsea-java      # Spotless
+make check-docs-litsea-java  # the Javadoc, with its warnings as errors
+</code></pre>
+<p>The build treats the warnings of <code>javac</code> as errors. The tests run under <code>-Xcheck:jni</code> against the library built with the feature <code>test-hooks</code>, and then a project of its own adds the jar and runs the example. A method the library registers that <code>Native</code> does not declare fails the load, and a <code>native</code> method of <code>Native</code> that the library does not register fails a test.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="training-guide"><a class="header" href="#training-guide">Training Guide</a></h1>
 <p>This guide walks you through training custom word segmentation and POS tagging models with Litsea.</p>

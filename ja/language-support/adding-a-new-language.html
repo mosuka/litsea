@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-7df2d0db.js";
+            window.path_to_searchindex_js = "../searchindex-5656467e.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-a6382609.js"></script>
+        <script src="../toc-e6615c14.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -414,6 +414,7 @@ litsea evaluate -l english --pos --format tsv models/english_pos.model resources
 <li><code>litsea-c/src/language.rs</code>: 次の番号の定数 <code>LITSEA_LANGUAGE_*</code> と、表の行。<code>litsea-c/tests/c/layout.c</code> の最後の言語の検査と <code>litsea-c/tests/c/test_basics.c</code> の件数も直し、<code>make header-litsea-c</code> で <code>litsea-c/include/litsea.h</code> を作り直す</li>
 <li><code>litsea-go/language.go</code>: 新しい <code>Language</code> の定数（無ければ <code>TestThePackageUsesTheWholeCAPI</code> が失敗する）と、<code>litsea-go/values_test.go</code> の <code>TestLanguages</code> に載せる名前</li>
 <li><code>litsea-dotnet/src/Litsea/Values.cs</code>: <code>Language</code> の新しいメンバー（無ければ <code>litsea-dotnet/tests/Litsea.Tests/CApiTests.cs</code> の <code>Every_constant_of_the_header_has_its_value_in_the_package</code> と <code>The_names_of_the_values</code> が失敗する）</li>
+<li><code>litsea-java/src/values.rs</code>: <code>LANGUAGES</code> に、その言語と <code>LITSEA_LANGUAGE_*</code> の定数の番号（無ければ <code>every_supported_language_has_a_number</code> が失敗する）。<code>litsea-java/src/main/java/io/github/mosuka/litsea/Language.java</code>: その番号と名前を持つ新しい定数（無ければ <code>LibraryTest</code> の <code>theLanguagesAreThoseOfTheLibrary</code> が失敗する）。<code>a_number_of_no_language_is_refused</code> と <code>LibraryTest</code> の <code>aNumberOfNoLanguageOrTagIsRefused</code> の、最後の言語の次の番号</li>
 </ul>
 <p><strong>モデルに依存するテスト（先に学習済みモデルが必要）:</strong></p>
 <ul>
