@@ -10,6 +10,7 @@ members = [
     "litsea-ruby",
     "litsea-wasm",
     "litsea-c",
+    "litsea-java",
 ]
 # The language bindings are members (so `cargo clippy --workspace` covers
 # them) but not default members: the six-platform regression matrix would

@@ -1,0 +1,41 @@
+[package]
+name = "litsea-java"
+# Distributed in the jar of the Java library (io.github.mosuka:litsea), not
+# through crates.io.
+publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "The JNI layer of the Java binding of Litsea."
+repository.workspace = true
+readme = "README.md"
+keywords = ["word", "segmentation", "nlp", "java", "binding"]
+categories.workspace = true
+license.workspace = true
+# The Maven project shares this directory (pom.xml, src/main, src/test,
+# examples): cargo needs none of it.
+exclude = ["pom.xml", "mvnw", "mvnw.cmd", ".mvn/", "src/main/", "src/test/", "examples/", "target/"]
+
+[lib]
+# The file Java loads: liblitsea_java.so, liblitsea_java.dylib or
+# litsea_java.dll. `lib` for the unit tests of the crate.
+name = "litsea_java"
+crate-type = ["cdylib", "lib"]
+
+[features]
+# As the other bindings: `http(s)://` model URIs work.
+default = ["remote_model"]
+remote_model = ["litsea-binding-core/remote_model"]
+# What the tests of the Java library call (src/test_hooks.rs): a panic, a
+# failure of a kind, and objects whose frees are counted. The library
+# registers the same native methods in every build; without this feature
+# they throw.
+test-hooks = []
+
+[dependencies]
+jni = "0.22.5"
+litsea.workspace = true
+litsea-binding-core.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

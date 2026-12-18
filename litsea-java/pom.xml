@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>io.github.mosuka</groupId>
+  <artifactId>litsea</artifactId>
+  <!-- The version of Litsea: scripts/bump_up_version.sh writes it. -->
+  <version>0.17.0</version>
+  <packaging>jar</packaging>
+
+  <name>Litsea</name>
+  <description>Java binding for Litsea, an extremely compact word segmenter and part-of-speech tagger. The jar carries the native library of each platform it supports.</description>
+  <url>https://github.com/mosuka/litsea</url>
+  <licenses>
+    <license>
+      <name>MIT License</name>
+      <url>https://opensource.org/license/mit</url>
+    </license>
+  </licenses>
+  <developers>
+    <developer>
+      <name>Minoru Osuka</name>
+      <url>https://github.com/mosuka</url>
+    </developer>
+  </developers>
+  <scm>
+    <connection>scm:git:https://github.com/mosuka/litsea.git</connection>
+    <developerConnection>scm:git:git@github.com:mosuka/litsea.git</developerConnection>
+    <url>https://github.com/mosuka/litsea</url>
+  </scm>
+
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <maven.compiler.release>21</maven.compiler.release>
+    <!-- The native library the tests load
+         (io.github.mosuka.litsea.library.file), which
+         scripts/test_litsea_java.sh builds; empty for the library of the
+         jar. -->
+    <litsea.library.file></litsea.library.file>
+    <!-- The directory of the models of the repository, which the tests
+         read. -->
+    <litsea.models.dir>${project.basedir}/../models</litsea.models.dir>
+    <!-- Extra arguments of the JVM of the tests. -->
+    <litsea.test.jvm.args></litsea.test.jvm.args>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>org.junit</groupId>
+        <artifactId>junit-bom</artifactId>
+        <version>6.1.3</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
+  <dependencies>
+    <!-- The nullness annotations (@NullMarked, @Nullable). -->
+    <dependency>
+      <groupId>org.jspecify</groupId>
+      <artifactId>jspecify</artifactId>
+      <version>1.0.1</version>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <version>3.7.0</version>
+        <executions>
+          <execution>
+            <id>enforce</id>
+            <goals>
+              <goal>enforce</goal>
+            </goals>
+            <configuration>
+              <rules>
+                <requireJavaVersion>
+                  <version>[21,)</version>
+                </requireJavaVersion>
+                <requireMavenVersion>
+                  <version>[3.9,)</version>
+                </requireMavenVersion>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- io.github.mosuka.litsea.Version, with the version of the project,
+           which the native library compares with its own when it is
+           loaded. -->
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>templating-maven-plugin</artifactId>
+        <version>3.2.1</version>
+        <executions>
+          <execution>
+            <id>version</id>
+            <goals>
+              <goal>filter-sources</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.16.0</version>
+        <configuration>
+          <release>21</release>
+          <compilerArgs>
+            <arg>-Xlint:all</arg>
+            <arg>-Werror</arg>
+          </compilerArgs>
+        </configuration>
+      </plugin>
+      <!-- -Xcheck:jni checks each call of the native library into the JVM.
+           The native access is enabled, so that Java 24 and later do not
+           warn when the library is loaded. The heap is of a fixed size and
+           touched when the JVM starts: the tests of the memory (LeakTest)
+           read the resident memory of the process, which the pages of the
+           heap would grow as the garbage of the calls reaches them. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.6.1</version>
+        <configuration>
+          <argLine>-Xcheck:jni --enable-native-access=ALL-UNNAMED -Xms256m -Xmx256m -XX:+AlwaysPreTouch ${litsea.test.jvm.args}</argLine>
+          <!-- The root of the repository, from which the pages of the
+               documentation run their code (DocsExamplesTest). -->
+          <workingDirectory>${project.basedir}/..</workingDirectory>
+          <systemPropertyVariables>
+            <io.github.mosuka.litsea.library.file>${litsea.library.file}</io.github.mosuka.litsea.library.file>
+            <litsea.models.dir>${litsea.models.dir}</litsea.models.dir>
+          </systemPropertyVariables>
+          <!-- The JVM of the tests talks to Maven over a socket: the training
+               prints to the standard output from the native library, which
+               would otherwise corrupt the channel. -->
+          <forkNode implementation="org.apache.maven.plugin.surefire.extensions.SurefireForkNodeFactory"/>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <version>3.5.1</version>
+        <configuration>
+          <archive>
+            <manifestEntries>
+              <Automatic-Module-Name>io.github.mosuka.litsea</Automatic-Module-Name>
+              <Implementation-Version>${project.version}</Implementation-Version>
+            </manifestEntries>
+          </archive>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <version>3.5.0</version>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-install-plugin</artifactId>
+        <version>3.2.0</version>
+      </plugin>
+      <!-- The jar of the sources of a release. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-source-plugin</artifactId>
+        <version>3.4.0</version>
+        <configuration>
+          <!-- The sources alone: the native libraries are resources of the
+               jar, not sources. -->
+          <excludeResources>true</excludeResources>
+        </configuration>
+      </plugin>
+      <!-- The Javadoc of the public API, whose warnings fail the build
+           (make check-docs-litsea-java). -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-javadoc-plugin</artifactId>
+        <version>3.12.0</version>
+        <configuration>
+          <doclint>all</doclint>
+          <failOnWarnings>true</failOnWarnings>
+          <quiet>true</quiet>
+        </configuration>
+      </plugin>
+      <!-- The format of the Java sources (make lint-litsea-java checks it). -->
+      <plugin>
+        <groupId>com.diffplug.spotless</groupId>
+        <artifactId>spotless-maven-plugin</artifactId>
+        <version>3.12.0</version>
+        <configuration>
+          <java>
+            <includes>
+              <include>src/main/java/**/*.java</include>
+              <include>src/main/java-templates/**/*.java</include>
+              <include>src/test/java/**/*.java</include>
+              <include>examples/**/*.java</include>
+            </includes>
+            <googleJavaFormat>
+              <version>2.0.0</version>
+            </googleJavaFormat>
+          </java>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+
+  <profiles>
+    <!-- The native libraries of the jar: litsea.native.dir holds
+         <os>-<arch>/<library> for each platform, which the jar carries in
+         io/github/mosuka/litsea/native/. scripts/check_litsea_java_package.sh
+         sets it. -->
+    <profile>
+      <id>native</id>
+      <activation>
+        <property>
+          <name>litsea.native.dir</name>
+        </property>
+      </activation>
+      <build>
+        <resources>
+          <resource>
+            <directory>${litsea.native.dir}</directory>
+            <targetPath>io/github/mosuka/litsea/native</targetPath>
+          </resource>
+        </resources>
+      </build>
+    </profile>
+  </profiles>
+</project>

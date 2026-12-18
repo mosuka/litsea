@@ -38,7 +38,7 @@ help: ## Show help
 	@echo "Available targets:"
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-24s %s\n", $$1, $$2}'
 
-clean: clean-litsea-c clean-litsea-dotnet clean-litsea-python clean-litsea-nodejs clean-litsea-php clean-litsea-ruby clean-litsea-wasm ## Clean the project
+clean: clean-litsea-c clean-litsea-dotnet clean-litsea-java clean-litsea-python clean-litsea-nodejs clean-litsea-php clean-litsea-ruby clean-litsea-wasm ## Clean the project
 	cargo clean
 
 clean-litsea-c: ## Clean litsea-c, litsea-go and litsea-dotnet build artifacts in target/capi (the installed libraries, the C, the Go and the .NET tests)
@@ -46,6 +46,9 @@ clean-litsea-c: ## Clean litsea-c, litsea-go and litsea-dotnet build artifacts i
 
 clean-litsea-dotnet: ## Clean litsea-dotnet build artifacts (the builds in target/dotnet)
 	rm -rf target/dotnet
+
+clean-litsea-java: ## Clean litsea-java build artifacts (the Maven build and the check of the package)
+	rm -rf litsea-java/target target/java-package-check
 
 clean-litsea-python: ## Clean litsea-python build artifacts
 	rm -rf $(PYTHON_VENV_DIR)
@@ -122,6 +125,24 @@ lint-litsea-dotnet: ## Lint litsea-dotnet (dotnet format --verify-no-changes)
 
 format-litsea-dotnet: ## Format litsea-dotnet (dotnet format)
 	DOTNET_CLI_TELEMETRY_OPTOUT=1 dotnet format litsea-dotnet/Litsea.slnx
+
+test-litsea-java: ## Test litsea-java (Rust unit tests, the Java tests under -Xcheck:jni and the package; needs Java 21 or later)
+	scripts/test_litsea_java.sh
+
+# The Maven Wrapper fetches Maven once, without retrying: fetch_maven.sh
+# fetches it first, with a few attempts.
+lint-litsea-java: ## Lint litsea-java (clippy + Spotless with google-java-format)
+	cargo clippy -p litsea-java --features test-hooks --all-targets -- -D warnings
+	scripts/fetch_maven.sh
+	cd litsea-java && ./mvnw -B -ntp -q spotless:check
+
+format-litsea-java: ## Format litsea-java (Spotless with google-java-format)
+	scripts/fetch_maven.sh
+	cd litsea-java && ./mvnw -B -ntp -q spotless:apply
+
+check-docs-litsea-java: ## Build the Javadoc of litsea-java with its warnings as errors, as CI does
+	scripts/fetch_maven.sh
+	cd litsea-java && ./mvnw -B -ntp -q javadoc:javadoc
 
 $(PYTHON_VENV_DIR):
 	python3 -m venv $(PYTHON_VENV_DIR)

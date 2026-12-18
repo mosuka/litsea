@@ -23,7 +23,10 @@
 #   litsea-c/include/litsea.h           the header cbindgen makes from it
 #   litsea-go/version.go                ModuleVersion of the Go module
 #   litsea-dotnet/src/Litsea/Litsea.csproj  <Version> of the NuGet package
-#   docs/{src,ja/src}/...               dependency snippets, 6 files per language
+#   litsea-java/pom.xml                 <version> of the jar, which the Java
+#                                       library and its native library compare
+#   litsea-java/README{,_ja}.md         the dependency snippet of the jar
+#   docs/{src,ja/src}/...               dependency snippets, 7 files per language
 #   CHANGELOG.md                        `## Unreleased` -> `## <version> (<date>)`
 #
 # Three bindings need no edit and are deliberately absent from the list:
@@ -54,16 +57,21 @@ readonly FILES=(
   "litsea-c/include/litsea.h"
   "litsea-go/version.go"
   "litsea-dotnet/src/Litsea/Litsea.csproj"
+  "litsea-java/pom.xml"
+  "litsea-java/README.md"
+  "litsea-java/README_ja.md"
   "docs/src/litsea.md"
   "docs/src/README.md"
   "docs/src/bindings/binding-core.md"
   "docs/src/getting-started/installation.md"
   "docs/src/advanced/remote-model-loading.md"
+  "docs/src/bindings/java.md"
   "docs/ja/src/litsea.md"
   "docs/ja/src/README.md"
   "docs/ja/src/bindings/binding-core.md"
   "docs/ja/src/getting-started/installation.md"
   "docs/ja/src/advanced/remote-model-loading.md"
+  "docs/ja/src/bindings/java.md"
 )
 
 usage() {

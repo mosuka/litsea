@@ -15,6 +15,7 @@ Litsea is a Rust library, but it is also usable from other languages. The bindin
 | [`litsea-c`](bindings/c.md) | C / C++ | cbindgen + cargo-c | Available |
 | [`litsea-go`](bindings/go.md) | Go 1.26+ | cgo, over `litsea-c` | Available |
 | [`litsea-dotnet`](bindings/dotnet.md) | .NET 10+ | P/Invoke (`LibraryImport`), over `litsea-c` | Available |
+| [`litsea-java`](bindings/java.md) | Java 21+ | JNI (`jni` crate) | Available |
 
 ## Capabilities
 
@@ -30,6 +31,7 @@ Every binding segments, tags and takes a user dictionary, but not every host all
 | `litsea-c` | Bytes, path, `file://`, `http(s)://` | Yes, on the calling thread | Yes: from another thread |
 | `litsea-go` | Bytes, path, `file://`, `http(s)://` | Yes, blocking the goroutine | Yes: when its `context.Context` is done |
 | `litsea-dotnet` | Bytes, path, `file://`, `http(s)://` | Yes, blocking the thread | Yes: when its `CancellationToken` is cancelled |
+| `litsea-java` | Bytes, path, `file://`, `http(s)://` | Yes, blocking the thread | Yes: from another thread, with a `CancelToken` |
 
 ## Design principles
 

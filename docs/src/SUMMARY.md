@@ -64,6 +64,7 @@
   - [C](bindings/c.md)
   - [Go](bindings/go.md)
   - [.NET](bindings/dotnet.md)
+  - [Java](bindings/java.md)
 
 # Training Guide
 

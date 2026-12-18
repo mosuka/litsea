@@ -20,6 +20,12 @@
   user dictionary, and trains; a `CancellationToken` stops a training. It is
   experimental, as the C API is, and is built from the sources until a
   release publishes it.
+- A Java binding (#368): the jar `io.github.mosuka:litsea`, for Java 21 and
+  later, over `litsea-binding-core` through JNI. It loads models, segments
+  and tags (one text or several in one call), with the offsets in UTF-16
+  and in UTF-8, takes a user dictionary, and trains; a `CancelToken` stops a
+  training. It is experimental, and is built from the sources until a
+  release publishes it.
 - `CoreSegmenter::visit_tokens` in `litsea-binding-core` (#365): lends the
   byte ranges and the tags of each sentence to a closure, for the bindings
   that copy the tokens into memory of their own.

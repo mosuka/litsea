@@ -91,6 +91,21 @@ updates:
           - "minor"
           - "patch"
 
+  # The plugins and the dependencies of the pom of litsea-java.
+  - package-ecosystem: "maven"
+    directory: "/litsea-java"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    groups:
+      # Same batching rationale as the cargo ecosystem above.
+      maven-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
