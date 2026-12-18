@@ -704,9 +704,9 @@ dependencies = [
 
 [[package]]
 name = "ext-php-rs"
-version = "0.17.2"
+version = "0.17.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2ef415c1f69f0eb8b9596556eed57f127bdf70fa650fb457ddb8e7a249eabee6"
+checksum = "6f1d7fa5290cf90bfe11a1d54cc7220caaf6601e2064bad9b8e65c43ad21387e"
 dependencies = [
  "anyhow",
  "bindgen 0.73.2",
@@ -738,9 +738,9 @@ dependencies = [
 
 [[package]]
 name = "ext-php-rs-derive"
-version = "0.13.1"
+version = "0.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ca0162040b0af1a685630d714e379f8fab3bf3934181353b0d4afe1c51bbcc23"
+checksum = "782ea5e6d4b97a6af8a785440fcd1632c1d367fca007a07b4e9a92709144d8e6"
 dependencies = [
  "convert_case",
  "darling",
@@ -2674,9 +2674,9 @@ checksum = "1f3ccbac311fea05f86f61904b462b55fb3df8837a366dfc601a0161d0532f20"
 
 [[package]]
 name = "tokio"
-version = "1.54.1"
+version = "1.54.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b52fd3255258d26fac7264ab5a76b53c13367136dc011d3d6ad4f8ed070396a3"
+checksum = "f7702d3d4e86c25d85d951165f46c3ca888d603a63ed730268bec62f60d67312"
 dependencies = [
  "bytes",
  "libc",
