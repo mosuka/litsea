@@ -2,19 +2,24 @@
 #
 # Checks that a Java program uses the jar of litsea-java as the page of the
 # binding says (#368): the jar is made with the native library of this
-# machine, a Maven project of its own adds it, and the example loads the
-# library from the jar and segments.
+# machine, or is one already made, a Maven project of its own adds it, and
+# the example loads the library from the jar and segments.
 #
 # Usage:
 #   scripts/check_litsea_java_package.sh <library>
 #
-# Example:
+# Examples:
 #   scripts/check_litsea_java_package.sh target/debug/liblitsea_java.so
+#   scripts/check_litsea_java_package.sh packages/maven/litsea-1.2.3.jar
 #
 # <library> is the native library of litsea-java built for the system this
 # machine runs (scripts/test_litsea_java.sh passes the one of the tests), or
 # a directory of the libraries of the platforms, <os>-<arch>/<library>, which
-# must have the one of this machine: the jar carries them all.
+# must have the one of this machine: the jar carries them all. Or it is a jar
+# already made (.jar), the one a release publishes
+# (scripts/package_litsea_native.sh), of the version of litsea-java/pom.xml,
+# which must carry the library of this machine: it is checked as it is, and
+# not made again.
 #
 # The program is the example of the page (litsea-java/examples/segment/
 # Segment.java), which segments the text in its source with a model of the
@@ -31,7 +36,8 @@
 # other artifacts from the local repository of the user (~/.m2/repository)
 # and writes nothing there.
 #
-# Needs Java 21 or later; the Maven Wrapper of litsea-java fetches Maven.
+# Needs Java 21 or later (and its jar command); the Maven Wrapper of
+# litsea-java fetches Maven.
 # Runs from the workspace root, on Linux, on macOS and on Windows (Git Bash).
 
 set -euo pipefail
@@ -43,9 +49,11 @@ fi
 
 library=$1
 if [ ! -f "$library" ] && [ ! -d "$library" ]; then
-  echo "error: $library is neither a library nor a directory of libraries" >&2
+  echo "error: $library is neither a library, a directory of libraries nor a jar" >&2
   exit 1
 fi
+built=false
+[[ "$library" == *.jar ]] && built=true
 
 case "$(uname -s)" in
 Linux) system=linux name=liblitsea_java.so ;;
@@ -79,7 +87,15 @@ fi
 
 rm -rf "$work"
 mkdir -p "$work/native/$platform" "$work/program/src/main/java"
-if [ -d "$library" ]; then
+if [ "$built" = true ]; then
+  # The libraries the jar carries, out of it.
+  jar="$library"
+  mkdir -p "$work/unpacked"
+  (cd "$work/unpacked" && jar xf "$jar" io/github/mosuka/litsea/native)
+  if [ -d "$work/unpacked/io/github/mosuka/litsea/native" ]; then
+    cp -R "$work/unpacked/io/github/mosuka/litsea/native/." "$work/native/"
+  fi
+elif [ -d "$library" ]; then
   cp -R "$library"/. "$work/native/"
 else
   cp "$library" "$work/native/$platform/$name"
@@ -108,13 +124,21 @@ scripts/fetch_maven.sh
 
 # ── The jar ─────────────────────────────────────────────────────────────────
 version="$(sed -n 's:^  <version>\(.*\)</version>$:\1:p' litsea-java/pom.xml | head -1)"
-maven litsea-java clean package -DskipTests -Dlitsea.native.dir="$work/native" \
-  > "$work/package.log" 2>&1 || {
-  cat "$work/package.log"
-  echo "error: the jar was not made" >&2
-  exit 1
-}
-jar="$root/litsea-java/target/litsea-$version.jar"
+if [ "$built" = true ]; then
+  # Installed below with the pom of the sources: the jar is of that version.
+  if [ "$(basename "$jar")" != "litsea-$version.jar" ]; then
+    echo "error: $jar is not the jar of litsea $version, the version of litsea-java/pom.xml" >&2
+    exit 1
+  fi
+else
+  maven litsea-java clean package -DskipTests -Dlitsea.native.dir="$work/native" \
+    > "$work/package.log" 2>&1 || {
+    cat "$work/package.log"
+    echo "error: the jar was not made" >&2
+    exit 1
+  }
+  jar="$root/litsea-java/target/litsea-$version.jar"
+fi
 if [ ! -f "$jar" ]; then
   echo "error: there is no $jar" >&2
   exit 1
