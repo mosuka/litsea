@@ -22,7 +22,8 @@
 #   USER_MANAGED  A try: the deployment waits to be published, and the script
 #                 waits until it is validated. With `drop`, it is then dropped
 #                 (removed without being published), which a try of the
-#                 release workflow does.
+#                 release workflow does; a deployment that failed its
+#                 validation is dropped too, and the script fails.
 #   bundle        The bundle alone, written to <bundle zip>, and nothing is
 #                 uploaded: to see what would be.
 #
@@ -160,6 +161,16 @@ for attempt in $(seq 1 180); do
   echo "the deployment is $state (attempt $attempt)"
   if [ "$state" = FAILED ]; then
     jq '.errors' <<< "$status"
+    # A try leaves nothing on the Central Portal, a failed deployment no
+    # more than a validated one.
+    if [ "$drop" = drop ]; then
+      if curl -fsS --retry 3 -X DELETE -H @"$work/header" \
+        "$central/api/v1/publisher/deployment/$deployment"; then
+        echo "--- the deployment $deployment failed, and was dropped ---"
+      else
+        echo "warning: the deployment $deployment failed, and could not be dropped" >&2
+      fi
+    fi
     echo "error: the Central Portal did not validate the deployment $deployment" >&2
     exit 1
   fi
