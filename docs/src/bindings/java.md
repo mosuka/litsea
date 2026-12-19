@@ -22,11 +22,11 @@ The library is `target/release/liblitsea_java.dylib` in `native/macos-aarch64/` 
 <dependency>
   <groupId>io.github.mosuka</groupId>
   <artifactId>litsea</artifactId>
-  <version>0.17.0</version>
+  <version>0.18.0</version>
 </dependency>
 ```
 
-The jar is also `litsea-java/target/litsea-0.17.0.jar`, which a class path takes as it is: it has no dependency to run.
+The jar is also `litsea-java/target/litsea-0.18.0.jar`, which a class path takes as it is: it has no dependency to run.
 
 When a class of the library is first used, the native library of the platform is copied out of the jar to a directory named after its SHA-256, under `java.io.tmpdir` (the system property `io.github.mosuka.litsea.library.dir` names another), and loaded from there. The system property `io.github.mosuka.litsea.library.file` and the environment variable `LITSEA_JAVA_LIBRARY_FILE` name a file of the library to load instead, such as one built for musl.
 
@@ -86,8 +86,8 @@ public final class Segment {
 With the jar of the installation, from the root of the repository:
 
 ```sh
-javac -cp litsea-java/target/litsea-0.17.0.jar -d target/example litsea-java/examples/segment/Segment.java
-java --enable-native-access=ALL-UNNAMED -cp "litsea-java/target/litsea-0.17.0.jar:target/example" Segment japanese models/japanese_pos.model "これはテストです。"
+javac -cp litsea-java/target/litsea-0.18.0.jar -d target/example litsea-java/examples/segment/Segment.java
+java --enable-native-access=ALL-UNNAMED -cp "litsea-java/target/litsea-0.18.0.jar:target/example" Segment japanese models/japanese_pos.model "これはテストです。"
 ```
 
 ```text
