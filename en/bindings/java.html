@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-c747c31e.js";
+            window.path_to_searchindex_js = "../searchindex-e848ea66.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-6bf566ea.js"></script>
@@ -195,10 +195,10 @@ cd litsea-java
 <pre><code class="language-xml">&lt;dependency&gt;
   &lt;groupId&gt;io.github.mosuka&lt;/groupId&gt;
   &lt;artifactId&gt;litsea&lt;/artifactId&gt;
-  &lt;version&gt;0.17.0&lt;/version&gt;
+  &lt;version&gt;0.18.0&lt;/version&gt;
 &lt;/dependency&gt;
 </code></pre>
-<p>The jar is also <code>litsea-java/target/litsea-0.17.0.jar</code>, which a class path takes as it is: it has no dependency to run.</p>
+<p>The jar is also <code>litsea-java/target/litsea-0.18.0.jar</code>, which a class path takes as it is: it has no dependency to run.</p>
 <p>When a class of the library is first used, the native library of the platform is copied out of the jar to a directory named after its SHA-256, under <code>java.io.tmpdir</code> (the system property <code>io.github.mosuka.litsea.library.dir</code> names another), and loaded from there. The system property <code>io.github.mosuka.litsea.library.file</code> and the environment variable <code>LITSEA_JAVA_LIBRARY_FILE</code> name a file of the library to load instead, such as one built for musl.</p>
 <p>From Java 24, the JVM warns when a library is loaded without the native access enabled: run the program with <code>--enable-native-access=ALL-UNNAMED</code>, or <code>--enable-native-access=io.github.mosuka.litsea</code> when the jar is on the module path.</p>
 <h2 id="getting-a-model"><a class="header" href="#getting-a-model">Getting a model</a></h2>
@@ -247,8 +247,8 @@ public final class Segment {
 }
 </code></pre>
 <p>With the jar of the installation, from the root of the repository:</p>
-<pre><code class="language-sh">javac -cp litsea-java/target/litsea-0.17.0.jar -d target/example litsea-java/examples/segment/Segment.java
-java --enable-native-access=ALL-UNNAMED -cp "litsea-java/target/litsea-0.17.0.jar:target/example" Segment japanese models/japanese_pos.model "これはテストです。"
+<pre><code class="language-sh">javac -cp litsea-java/target/litsea-0.18.0.jar -d target/example litsea-java/examples/segment/Segment.java
+java --enable-native-access=ALL-UNNAMED -cp "litsea-java/target/litsea-0.18.0.jar:target/example" Segment japanese models/japanese_pos.model "これはテストです。"
 </code></pre>
 <pre><code class="language-text">0-2	これ	PRON
 2-3	は	ADP
