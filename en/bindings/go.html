@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-e848ea66.js";
+            window.path_to_searchindex_js = "../searchindex-e41b4a01.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-6bf566ea.js"></script>
@@ -184,14 +184,16 @@
 <p><code>litsea-go</code> is a Go module over the <a href="c.html">C API</a> of Litsea, which it calls through cgo. It requires <strong>Go 1.26 or later</strong>, a C compiler (on Windows, a MinGW-w64 gcc) and, on Linux and macOS, pkg-config.</p>
 <p>The binding is experimental, as the C API is: it can change in a minor version of Litsea.</p>
 <h2 id="installation"><a class="header" href="#installation">Installation</a></h2>
-<p>A Go module is source code alone, so the library of the C API is installed beside it, at the same version. In a checkout of the repository, with a Rust toolchain (1.87 or later) and <a href="https://github.com/lu-zero/cargo-c">cargo-c</a> 0.10.28 or later:</p>
-<pre><code class="language-sh">cargo install --locked cargo-c
-cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dist" --libdir lib
-scripts/write_litsea_static_pc.sh dist    # Linux and macOS
+<p>A Go module is source code alone, so the library of the C API is installed beside it, at the same version: the archive of the release for the system, extracted to <code>dist/</code> as the <a href="c.html#installation">C page</a> shows. On Linux x86_64:</p>
+<pre><code class="language-sh">curl -LO https://github.com/mosuka/litsea/releases/download/v0.18.0/litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
+unzip litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
+mv litsea-c-x86_64-unknown-linux-gnu-v0.18.0 dist
+export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
 </code></pre>
-<p>The module is not in a release yet. Add it from the same commit as the library:</p>
-<pre><code class="language-sh">go get github.com/mosuka/litsea/litsea-go@&lt;commit&gt;
+<p>Then add the module of the same version:</p>
+<pre><code class="language-sh">go get github.com/mosuka/litsea/litsea-go@v0.18.0
 </code></pre>
+<p>The tags of the module are <code>litsea-go/v&lt;version&gt;</code>, and a release of Litsea makes the one of its version. On a system without an archive, build the library from the sources (<a href="c.html#from-the-sources">C</a>), with <code>scripts/write_litsea_static_pc.sh dist</code> on Linux and macOS, and add the module from the same commit.</p>
 <p>The go command then finds the library through these settings:</p>
 <div class="table-wrapper">
 <table>

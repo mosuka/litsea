@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-a28ebe33.js";
+            window.path_to_searchindex_js = "../searchindex-1ea1f87a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-e6615c14.js"></script>
@@ -184,7 +184,13 @@
 <p><code>litsea-dotnet</code> は、Litsea の <a href="c.html">C API</a> を P/Invoke（<code>LibraryImport</code>）で呼び出す .NET のパッケージです。<strong>.NET 10 以降</strong>が必要です。トリミングと Native AOT に対応しています。</p>
 <p>C API と同じく実験的なもので、Litsea のマイナーバージョンで変わることがあります。</p>
 <h2 id="インストール"><a class="header" href="#インストール">インストール</a></h2>
-<p>パッケージの名前は <code>Litsea</code> で、対応する各システムの C API のライブラリを <code>runtimes/&lt;rid&gt;/native/</code> に含みます。nuget.org にはまだ公開していません。公開までは、リポジトリのチェックアウトでパッケージを作ります。Rust ツールチェーン（1.87 以降）と <a href="https://github.com/lu-zero/cargo-c">cargo-c</a> 0.10.28 以降が必要です。Linux x64 では次のとおりです。</p>
+<p>パッケージの名前は <code>Litsea</code> で、nuget.org にあります。対応する各システムの C API のライブラリを <code>runtimes/&lt;rid&gt;/native/</code> に含みます。システムは <code>linux-x64</code>、<code>linux-arm64</code>、<code>osx-x64</code>、<code>osx-arm64</code>、<code>win-x64</code>、<code>win-arm64</code> で、<a href="c.html#インストール">C API のアーカイブ</a>と同じです。プロジェクトに追加します。</p>
+<pre><code class="language-sh">dotnet add package Litsea
+</code></pre>
+<p>.NET はパッケージの中のライブラリを見つけます。ランタイムを指定して publish したプログラムでは、ライブラリはプログラムの隣に置かれます。環境変数 <code>LITSEA_LIBRARY_FILE</code> にファイルを指定すると、代わりにそのライブラリを読み込みます。</p>
+<p>アセンブリは <code>Litsea.DotNet.dll</code> で、名前空間は <code>Litsea</code> です。Windows のファイル名は大文字と小文字を区別しないので、アセンブリを <code>Litsea.dll</code> にすると、ライブラリの <code>litsea.dll</code> と同じファイルになるためです。</p>
+<h3 id="ソースから"><a class="header" href="#ソースから">ソースから</a></h3>
+<p>リポジトリのチェックアウトでパッケージを作ることもできます。Rust ツールチェーン（1.87 以降）と <a href="https://github.com/lu-zero/cargo-c">cargo-c</a> 0.10.28 以降が必要です。Linux x64 では次のとおりです。</p>
 <pre><code class="language-sh">cargo install --locked cargo-c
 cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dist" --libdir lib
 mkdir -p runtimes/linux-x64/native
@@ -194,8 +200,6 @@ dotnet pack litsea-dotnet/src/Litsea/Litsea.csproj -c Release -o feed -p:LitseaR
 <p>ライブラリは、macOS（arm64）では <code>dist/lib/liblitsea.dylib</code> を <code>runtimes/osx-arm64/native/</code> に、Windows（x64）では <code>dist/bin/litsea.dll</code> を <code>runtimes/win-x64/native/</code> に置きます。できたパッケージを、ディレクトリ <code>feed</code> からプロジェクトに追加します。</p>
 <pre><code class="language-sh">dotnet add package Litsea --source /path/to/litsea/feed
 </code></pre>
-<p>.NET はパッケージの中のライブラリを見つけます。ランタイムを指定して publish したプログラムでは、ライブラリはプログラムの隣に置かれます。環境変数 <code>LITSEA_LIBRARY_FILE</code> にファイルを指定すると、代わりにそのライブラリを読み込みます。</p>
-<p>アセンブリは <code>Litsea.DotNet.dll</code> で、名前空間は <code>Litsea</code> です。Windows のファイル名は大文字と小文字を区別しないので、アセンブリを <code>Litsea.dll</code> にすると、ライブラリの <code>litsea.dll</code> と同じファイルになるためです。</p>
 <h2 id="モデルの入手"><a class="header" href="#モデルの入手">モデルの入手</a></h2>
 <p>パッケージにモデルは含まれません。<a href="https://github.com/mosuka/litsea/tree/main/models"><code>models/</code></a> ディレクトリからダウンロードし、そのパスを渡してください（<a href="../pre-trained-models.html">事前学習済みモデル</a>を参照）。モデルの種別はファイルから判定するので、フラグは不要です。読み込んだモデルの種別は <code>HasPos</code> で分かります。</p>
 <h2 id="分割と品詞タグ付け"><a class="header" href="#分割と品詞タグ付け">分割と品詞タグ付け</a></h2>
@@ -237,7 +241,7 @@ catch (LitseaException e)
     return 1;
 }
 </code></pre>
-<p>インストールで作ったライブラリを使い、リポジトリのルートで次を実行します。</p>
+<p>この例はリポジトリのプロジェクトを参照していて、そのプロジェクトはライブラリを含みません。<a href="c.html#インストール">C API</a> のライブラリを <code>dist/</code> に置き、リポジトリのルートで次を実行します。</p>
 <pre><code class="language-sh">LITSEA_LIBRARY_FILE="$PWD/dist/lib/liblitsea.so" dotnet run --project litsea-dotnet/examples/Segment -- japanese models/japanese_pos.model "これはテストです。"
 </code></pre>
 <pre><code class="language-text">0-2	これ	PRON

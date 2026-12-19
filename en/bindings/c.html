@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-e848ea66.js";
+            window.path_to_searchindex_js = "../searchindex-e41b4a01.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-6bf566ea.js"></script>
@@ -184,9 +184,26 @@
 <p><code>litsea-c</code> is the C API of Litsea: a header (<code>litsea.h</code>) and a library, for C and C++ programs and for the languages that call C. The header is C99, and C++ reads it too.</p>
 <p>The interface is experimental: it can change in a minor version of Litsea. <code>LITSEA_ABI_VERSION</code> of the header changes when it does, so a program compares it with <code>litsea_abi_version()</code> when it starts.</p>
 <h2 id="installation"><a class="header" href="#installation">Installation</a></h2>
-<p>The library is built from the sources, with a Rust toolchain (1.87 or later) and <a href="https://github.com/lu-zero/cargo-c">cargo-c</a> 0.10.28 or later. In a checkout of the repository:</p>
-<pre><code class="language-sh">cargo install --locked cargo-c
-cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dist" --libdir lib
+<p>Each release of Litsea has an archive of the library for six systems, on its <a href="https://github.com/mosuka/litsea/releases">GitHub release</a>:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>System</th><th>Archive</th></tr>
+</thead>
+<tbody>
+<tr><td>Linux x86_64 (glibc 2.17 or later)</td><td><code>litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip</code></td></tr>
+<tr><td>Linux aarch64 (glibc 2.17 or later)</td><td><code>litsea-c-aarch64-unknown-linux-gnu-v0.18.0.zip</code></td></tr>
+<tr><td>macOS x86_64 (13.0 or later)</td><td><code>litsea-c-x86_64-apple-darwin-v0.18.0.zip</code></td></tr>
+<tr><td>macOS arm64 (13.0 or later)</td><td><code>litsea-c-aarch64-apple-darwin-v0.18.0.zip</code></td></tr>
+<tr><td>Windows x64</td><td><code>litsea-c-x86_64-pc-windows-msvc-v0.18.0.zip</code></td></tr>
+<tr><td>Windows arm64</td><td><code>litsea-c-aarch64-pc-windows-msvc-v0.18.0.zip</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>The archive holds a directory of its own name. On Linux x86_64, extract it to <code>dist/</code>, the directory the examples of this page use:</p>
+<pre><code class="language-sh">curl -LO https://github.com/mosuka/litsea/releases/download/v0.18.0/litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
+unzip litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
+mv litsea-c-x86_64-unknown-linux-gnu-v0.18.0 dist
 </code></pre>
 <p><code>dist/</code> then holds:</p>
 <div class="table-wrapper">
@@ -199,9 +216,17 @@ cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dis
 <tr><td><code>lib/liblitsea.so</code>, <code>lib/liblitsea.dylib</code>, <code>bin/litsea.dll</code> with <code>lib/litsea.dll.lib</code></td><td>The shared library on Linux, macOS and Windows</td></tr>
 <tr><td><code>lib/liblitsea.a</code>, <code>lib/litsea.lib</code></td><td>The static library</td></tr>
 <tr><td><code>lib/pkgconfig/litsea.pc</code></td><td>The pkg-config file</td></tr>
+<tr><td><code>lib/pkgconfig/litsea-static.pc</code></td><td>The pkg-config file of the static library, on Linux and macOS (<a href="#linking-the-static-library">Linking the static library</a>)</td></tr>
 </tbody>
 </table>
 </div>
+<p>The pkg-config files find the library from their own directory, so <code>dist/</code> can be moved.</p>
+<h3 id="from-the-sources"><a class="header" href="#from-the-sources">From the sources</a></h3>
+<p>On another system, build the library with a Rust toolchain (1.87 or later) and <a href="https://github.com/lu-zero/cargo-c">cargo-c</a> 0.10.28 or later. In a checkout of the repository:</p>
+<pre><code class="language-sh">cargo install --locked cargo-c
+cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dist" --libdir lib
+</code></pre>
+<p><code>dist/</code> then holds the same files, except <code>litsea-static.pc</code>, and its pkg-config file names the directory of the build.</p>
 <h2 id="getting-a-model"><a class="header" href="#getting-a-model">Getting a model</a></h2>
 <p>The library contains no models. Download one from the <a href="https://github.com/mosuka/litsea/tree/main/models"><code>models/</code></a> directory and pass its path — see <a href="../pre-trained-models.html">Pre-trained Models</a>. The model identifies its own kind, so <code>litsea_segmenter_has_pos</code> reports what was loaded and no flag is needed.</p>
 <h2 id="segmentation-and-pos-tagging"><a class="header" href="#segmentation-and-pos-tagging">Segmentation and POS tagging</a></h2>
@@ -452,11 +477,11 @@ int main(int argc, char **argv) {
 </table>
 </div>
 <h2 id="linking-the-static-library"><a class="header" href="#linking-the-static-library">Linking the static library</a></h2>
-<p>Where the shared and the static library are in one directory, a linker takes the shared one for <code>litsea.pc</code>. <code>scripts/write_litsea_static_pc.sh</code> writes <code>litsea-static.pc</code> beside it on Linux and macOS, which names <code>liblitsea.a</code> by its path, with the system libraries it needs:</p>
-<pre><code class="language-sh">scripts/write_litsea_static_pc.sh dist
-cc -o segment litsea-c/examples/segment.c $(pkg-config --cflags --libs litsea-static)
+<p>Where the shared and the static library are in one directory, a linker takes the shared one for <code>litsea.pc</code>. On Linux and macOS, <code>litsea-static.pc</code> names <code>liblitsea.a</code> by its path, with the system libraries it needs:</p>
+<pre><code class="language-sh">cc -o segment litsea-c/examples/segment.c $(pkg-config --cflags --libs litsea-static)
 ./segment japanese models/japanese.model "これはテストです。"
 </code></pre>
+<p>The archives of a release hold <code>litsea-static.pc</code>. After a build from the sources, <code>scripts/write_litsea_static_pc.sh dist</code> writes it beside <code>litsea.pc</code>.</p>
 <h2 id="development"><a class="header" href="#development">Development</a></h2>
 <pre><code class="language-sh">make setup-litsea-c-tools    # cbindgen and cargo-c, at the versions the Makefile pins
 make header-litsea-c         # make include/litsea.h again after a change of the functions

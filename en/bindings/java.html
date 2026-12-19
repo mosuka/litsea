@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-e848ea66.js";
+            window.path_to_searchindex_js = "../searchindex-e41b4a01.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-6bf566ea.js"></script>
@@ -184,23 +184,25 @@
 <p><code>litsea-java</code> is a Java library over <code>litsea-binding-core</code>, which it calls through JNI (<code>litsea-java/src/*.rs</code>). It requires <strong>Java 21 or later</strong>. It does not go through the <a href="c.html">C API</a>: calling one without JNI needs Java 22 or later.</p>
 <p>The binding is experimental: it can change in a minor version of Litsea.</p>
 <h2 id="installation"><a class="header" href="#installation">Installation</a></h2>
-<p>The library is the jar <code>io.github.mosuka:litsea</code>, which holds the native library of each system it supports, in <code>io/github/mosuka/litsea/native/&lt;os&gt;-&lt;arch&gt;/</code>. It is not on Maven Central yet. Until it is, make it in a checkout of the repository, with a Rust toolchain (1.87 or later) and Java 21 or later (the Maven Wrapper of <code>litsea-java</code> fetches Maven); on Linux x86_64:</p>
-<pre><code class="language-sh">cargo build --release -p litsea-java
-mkdir -p native/linux-x86_64
-cp target/release/liblitsea_java.so native/linux-x86_64/
-cd litsea-java
-./mvnw install -DskipTests -Dlitsea.native.dir="$PWD/../native"
-</code></pre>
-<p>The library is <code>target/release/liblitsea_java.dylib</code> in <code>native/macos-aarch64/</code> on macOS (arm64), and <code>target/release/litsea_java.dll</code> in <code>native/windows-x86_64/</code> on Windows (x64). <code>install</code> puts the jar in the local Maven repository, from which a project adds it:</p>
+<p>The library is the jar <code>io.github.mosuka:litsea</code>, on Maven Central. It holds the native library of each system it supports, in <code>io/github/mosuka/litsea/native/&lt;os&gt;-&lt;arch&gt;/</code>: <code>linux-x86_64</code>, <code>linux-aarch64</code>, <code>macos-x86_64</code>, <code>macos-aarch64</code>, <code>windows-x86_64</code> and <code>windows-aarch64</code>. A project adds it:</p>
 <pre><code class="language-xml">&lt;dependency&gt;
   &lt;groupId&gt;io.github.mosuka&lt;/groupId&gt;
   &lt;artifactId&gt;litsea&lt;/artifactId&gt;
   &lt;version&gt;0.18.0&lt;/version&gt;
 &lt;/dependency&gt;
 </code></pre>
-<p>The jar is also <code>litsea-java/target/litsea-0.18.0.jar</code>, which a class path takes as it is: it has no dependency to run.</p>
+<p>A class path takes the jar as it is: it has no dependency to run.</p>
 <p>When a class of the library is first used, the native library of the platform is copied out of the jar to a directory named after its SHA-256, under <code>java.io.tmpdir</code> (the system property <code>io.github.mosuka.litsea.library.dir</code> names another), and loaded from there. The system property <code>io.github.mosuka.litsea.library.file</code> and the environment variable <code>LITSEA_JAVA_LIBRARY_FILE</code> name a file of the library to load instead, such as one built for musl.</p>
 <p>From Java 24, the JVM warns when a library is loaded without the native access enabled: run the program with <code>--enable-native-access=ALL-UNNAMED</code>, or <code>--enable-native-access=io.github.mosuka.litsea</code> when the jar is on the module path.</p>
+<h3 id="from-the-sources"><a class="header" href="#from-the-sources">From the sources</a></h3>
+<p>To make the jar in a checkout of the repository, with a Rust toolchain (1.87 or later) and Java 21 or later (the Maven Wrapper of <code>litsea-java</code> fetches Maven); on Linux x86_64:</p>
+<pre><code class="language-sh">cargo build --release -p litsea-java
+mkdir -p native/linux-x86_64
+cp target/release/liblitsea_java.so native/linux-x86_64/
+cd litsea-java
+./mvnw install -DskipTests -Dlitsea.native.dir="$PWD/../native"
+</code></pre>
+<p>The library is <code>target/release/liblitsea_java.dylib</code> in <code>native/macos-aarch64/</code> on macOS (arm64), and <code>target/release/litsea_java.dll</code> in <code>native/windows-x86_64/</code> on Windows (x64). <code>install</code> puts the jar in the local Maven repository, from which a project adds it as above. The jar is also <code>litsea-java/target/litsea-0.18.0.jar</code>.</p>
 <h2 id="getting-a-model"><a class="header" href="#getting-a-model">Getting a model</a></h2>
 <p>The jar contains no models. Download one from the <a href="https://github.com/mosuka/litsea/tree/main/models"><code>models/</code></a> directory and pass its path — see <a href="../pre-trained-models.html">Pre-trained Models</a>. The model identifies its own kind, so <code>hasPos()</code> reports what was loaded and no flag is needed.</p>
 <h2 id="segmentation-and-pos-tagging"><a class="header" href="#segmentation-and-pos-tagging">Segmentation and POS tagging</a></h2>
@@ -246,9 +248,10 @@ public final class Segment {
   }
 }
 </code></pre>
-<p>With the jar of the installation, from the root of the repository:</p>
-<pre><code class="language-sh">javac -cp litsea-java/target/litsea-0.18.0.jar -d target/example litsea-java/examples/segment/Segment.java
-java --enable-native-access=ALL-UNNAMED -cp "litsea-java/target/litsea-0.18.0.jar:target/example" Segment japanese models/japanese_pos.model "これはテストです。"
+<p>With the jar of Maven Central, from the root of the repository (or with <code>litsea-java/target/litsea-0.18.0.jar</code>, after a build from the sources):</p>
+<pre><code class="language-sh">curl -LO https://repo1.maven.org/maven2/io/github/mosuka/litsea/0.18.0/litsea-0.18.0.jar
+javac -cp litsea-0.18.0.jar -d target/example litsea-java/examples/segment/Segment.java
+java --enable-native-access=ALL-UNNAMED -cp "litsea-0.18.0.jar:target/example" Segment japanese models/japanese_pos.model "これはテストです。"
 </code></pre>
 <pre><code class="language-text">0-2	これ	PRON
 2-3	は	ADP

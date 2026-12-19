@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-a28ebe33.js";
+            window.path_to_searchindex_js = "../searchindex-1ea1f87a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-e6615c14.js"></script>
@@ -184,11 +184,28 @@
 <p><code>litsea-c</code> は Litsea の C API です。ヘッダー（<code>litsea.h</code>）とライブラリからなり、C・C++ のプログラムと、C を呼び出せる言語から使えます。ヘッダーは C99 で、C++ からもそのまま読めます。</p>
 <p>この API は実験的なもので、Litsea のマイナーバージョンで変わることがあります。変わるときはヘッダーの <code>LITSEA_ABI_VERSION</code> も変わるので、プログラムは起動時に <code>litsea_abi_version()</code> と比べてください。</p>
 <h2 id="インストール"><a class="header" href="#インストール">インストール</a></h2>
-<p>ライブラリはソースからビルドします。Rust ツールチェーン（1.87 以降）と <a href="https://github.com/lu-zero/cargo-c">cargo-c</a> 0.10.28 以降が必要です。リポジトリのチェックアウトで次を実行します。</p>
-<pre><code class="language-sh">cargo install --locked cargo-c
-cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dist" --libdir lib
+<p>Litsea の各リリースの <a href="https://github.com/mosuka/litsea/releases">GitHub Release</a> に、6 つのシステム向けのライブラリのアーカイブがあります。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>システム</th><th>アーカイブ</th></tr>
+</thead>
+<tbody>
+<tr><td>Linux x86_64（glibc 2.17 以降）</td><td><code>litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip</code></td></tr>
+<tr><td>Linux aarch64（glibc 2.17 以降）</td><td><code>litsea-c-aarch64-unknown-linux-gnu-v0.18.0.zip</code></td></tr>
+<tr><td>macOS x86_64（13.0 以降）</td><td><code>litsea-c-x86_64-apple-darwin-v0.18.0.zip</code></td></tr>
+<tr><td>macOS arm64（13.0 以降）</td><td><code>litsea-c-aarch64-apple-darwin-v0.18.0.zip</code></td></tr>
+<tr><td>Windows x64</td><td><code>litsea-c-x86_64-pc-windows-msvc-v0.18.0.zip</code></td></tr>
+<tr><td>Windows arm64</td><td><code>litsea-c-aarch64-pc-windows-msvc-v0.18.0.zip</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>アーカイブには、アーカイブと同じ名前のディレクトリが入っています。Linux x86_64 では、このページの例が使う <code>dist/</code> に展開します。</p>
+<pre><code class="language-sh">curl -LO https://github.com/mosuka/litsea/releases/download/v0.18.0/litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
+unzip litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
+mv litsea-c-x86_64-unknown-linux-gnu-v0.18.0 dist
 </code></pre>
-<p><code>dist/</code> に次のファイルができます。</p>
+<p><code>dist/</code> には次のファイルがあります。</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -199,9 +216,17 @@ cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dis
 <tr><td><code>lib/liblitsea.so</code>、<code>lib/liblitsea.dylib</code>、<code>bin/litsea.dll</code> と <code>lib/litsea.dll.lib</code></td><td>Linux・macOS・Windows の共有ライブラリ</td></tr>
 <tr><td><code>lib/liblitsea.a</code>、<code>lib/litsea.lib</code></td><td>静的ライブラリ</td></tr>
 <tr><td><code>lib/pkgconfig/litsea.pc</code></td><td>pkg-config ファイル</td></tr>
+<tr><td><code>lib/pkgconfig/litsea-static.pc</code></td><td>静的ライブラリの pkg-config ファイル。Linux と macOS のアーカイブにあります（<a href="#静的ライブラリのリンク">静的ライブラリのリンク</a>）</td></tr>
 </tbody>
 </table>
 </div>
+<p>pkg-config ファイルは自分のディレクトリからライブラリを探すので、<code>dist/</code> は移動できます。</p>
+<h3 id="ソースから"><a class="header" href="#ソースから">ソースから</a></h3>
+<p>ほかのシステムでは、ライブラリをソースからビルドします。Rust ツールチェーン（1.87 以降）と <a href="https://github.com/lu-zero/cargo-c">cargo-c</a> 0.10.28 以降が必要です。リポジトリのチェックアウトで次を実行します。</p>
+<pre><code class="language-sh">cargo install --locked cargo-c
+cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dist" --libdir lib
+</code></pre>
+<p><code>dist/</code> には同じファイルができます。ただし <code>litsea-static.pc</code> はなく、pkg-config ファイルはビルドしたディレクトリを指します。</p>
 <h2 id="モデルの入手"><a class="header" href="#モデルの入手">モデルの入手</a></h2>
 <p>ライブラリにモデルは含まれません。<a href="https://github.com/mosuka/litsea/tree/main/models"><code>models/</code></a> ディレクトリからダウンロードし、そのパスを渡してください（<a href="../pre-trained-models.html">事前学習済みモデル</a>を参照）。モデルの種別はファイルから判定するので、フラグは不要です。読み込んだモデルの種別は <code>litsea_segmenter_has_pos</code> で分かります。</p>
 <h2 id="分割と品詞タグ付け"><a class="header" href="#分割と品詞タグ付け">分割と品詞タグ付け</a></h2>
@@ -452,11 +477,11 @@ int main(int argc, char **argv) {
 </table>
 </div>
 <h2 id="静的ライブラリのリンク"><a class="header" href="#静的ライブラリのリンク">静的ライブラリのリンク</a></h2>
-<p>共有ライブラリと静的ライブラリが同じディレクトリにあると、<code>litsea.pc</code> ではリンカーが共有ライブラリを選びます。Linux と macOS では、<code>scripts/write_litsea_static_pc.sh</code> が隣に <code>litsea-static.pc</code> を書き出します。このファイルは <code>liblitsea.a</code> をパスで指定し、必要なシステムライブラリも含みます。</p>
-<pre><code class="language-sh">scripts/write_litsea_static_pc.sh dist
-cc -o segment litsea-c/examples/segment.c $(pkg-config --cflags --libs litsea-static)
+<p>共有ライブラリと静的ライブラリが同じディレクトリにあると、<code>litsea.pc</code> ではリンカーが共有ライブラリを選びます。Linux と macOS では、<code>litsea-static.pc</code> を使います。このファイルは <code>liblitsea.a</code> をパスで指定し、必要なシステムライブラリも含みます。</p>
+<pre><code class="language-sh">cc -o segment litsea-c/examples/segment.c $(pkg-config --cflags --libs litsea-static)
 ./segment japanese models/japanese.model "これはテストです。"
 </code></pre>
+<p>リリースのアーカイブには <code>litsea-static.pc</code> が入っています。ソースからビルドしたときは、<code>scripts/write_litsea_static_pc.sh dist</code> が <code>litsea.pc</code> の隣に書き出します。</p>
 <h2 id="開発"><a class="header" href="#開発">開発</a></h2>
 <pre><code class="language-sh">make setup-litsea-c-tools    # Makefile が固定するバージョンの cbindgen と cargo-c
 make header-litsea-c         # 関数を変えた後に include/litsea.h を作り直す

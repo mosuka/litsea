@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-a28ebe33.js";
+            window.path_to_searchindex_js = "searchindex-1ea1f87a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-e6615c14.js"></script>
@@ -6338,11 +6338,28 @@ make build-litsea-wasm   # wasm-pack build --target web
 <p><code>litsea-c</code> は Litsea の C API です。ヘッダー（<code>litsea.h</code>）とライブラリからなり、C・C++ のプログラムと、C を呼び出せる言語から使えます。ヘッダーは C99 で、C++ からもそのまま読めます。</p>
 <p>この API は実験的なもので、Litsea のマイナーバージョンで変わることがあります。変わるときはヘッダーの <code>LITSEA_ABI_VERSION</code> も変わるので、プログラムは起動時に <code>litsea_abi_version()</code> と比べてください。</p>
 <h2 id="インストール-8"><a class="header" href="#インストール-8">インストール</a></h2>
-<p>ライブラリはソースからビルドします。Rust ツールチェーン（1.87 以降）と <a href="https://github.com/lu-zero/cargo-c">cargo-c</a> 0.10.28 以降が必要です。リポジトリのチェックアウトで次を実行します。</p>
-<pre><code class="language-sh">cargo install --locked cargo-c
-cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dist" --libdir lib
+<p>Litsea の各リリースの <a href="https://github.com/mosuka/litsea/releases">GitHub Release</a> に、6 つのシステム向けのライブラリのアーカイブがあります。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>システム</th><th>アーカイブ</th></tr>
+</thead>
+<tbody>
+<tr><td>Linux x86_64（glibc 2.17 以降）</td><td><code>litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip</code></td></tr>
+<tr><td>Linux aarch64（glibc 2.17 以降）</td><td><code>litsea-c-aarch64-unknown-linux-gnu-v0.18.0.zip</code></td></tr>
+<tr><td>macOS x86_64（13.0 以降）</td><td><code>litsea-c-x86_64-apple-darwin-v0.18.0.zip</code></td></tr>
+<tr><td>macOS arm64（13.0 以降）</td><td><code>litsea-c-aarch64-apple-darwin-v0.18.0.zip</code></td></tr>
+<tr><td>Windows x64</td><td><code>litsea-c-x86_64-pc-windows-msvc-v0.18.0.zip</code></td></tr>
+<tr><td>Windows arm64</td><td><code>litsea-c-aarch64-pc-windows-msvc-v0.18.0.zip</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>アーカイブには、アーカイブと同じ名前のディレクトリが入っています。Linux x86_64 では、このページの例が使う <code>dist/</code> に展開します。</p>
+<pre><code class="language-sh">curl -LO https://github.com/mosuka/litsea/releases/download/v0.18.0/litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
+unzip litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
+mv litsea-c-x86_64-unknown-linux-gnu-v0.18.0 dist
 </code></pre>
-<p><code>dist/</code> に次のファイルができます。</p>
+<p><code>dist/</code> には次のファイルがあります。</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -6353,9 +6370,17 @@ cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dis
 <tr><td><code>lib/liblitsea.so</code>、<code>lib/liblitsea.dylib</code>、<code>bin/litsea.dll</code> と <code>lib/litsea.dll.lib</code></td><td>Linux・macOS・Windows の共有ライブラリ</td></tr>
 <tr><td><code>lib/liblitsea.a</code>、<code>lib/litsea.lib</code></td><td>静的ライブラリ</td></tr>
 <tr><td><code>lib/pkgconfig/litsea.pc</code></td><td>pkg-config ファイル</td></tr>
+<tr><td><code>lib/pkgconfig/litsea-static.pc</code></td><td>静的ライブラリの pkg-config ファイル。Linux と macOS のアーカイブにあります（<a href="#静的ライブラリのリンク">静的ライブラリのリンク</a>）</td></tr>
 </tbody>
 </table>
 </div>
+<p>pkg-config ファイルは自分のディレクトリからライブラリを探すので、<code>dist/</code> は移動できます。</p>
+<h3 id="ソースから-1"><a class="header" href="#ソースから-1">ソースから</a></h3>
+<p>ほかのシステムでは、ライブラリをソースからビルドします。Rust ツールチェーン（1.87 以降）と <a href="https://github.com/lu-zero/cargo-c">cargo-c</a> 0.10.28 以降が必要です。リポジトリのチェックアウトで次を実行します。</p>
+<pre><code class="language-sh">cargo install --locked cargo-c
+cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dist" --libdir lib
+</code></pre>
+<p><code>dist/</code> には同じファイルができます。ただし <code>litsea-static.pc</code> はなく、pkg-config ファイルはビルドしたディレクトリを指します。</p>
 <h2 id="モデルの入手-4"><a class="header" href="#モデルの入手-4">モデルの入手</a></h2>
 <p>ライブラリにモデルは含まれません。<a href="https://github.com/mosuka/litsea/tree/main/models"><code>models/</code></a> ディレクトリからダウンロードし、そのパスを渡してください（<a href="#事前学習済みモデル">事前学習済みモデル</a>を参照）。モデルの種別はファイルから判定するので、フラグは不要です。読み込んだモデルの種別は <code>litsea_segmenter_has_pos</code> で分かります。</p>
 <h2 id="分割と品詞タグ付け"><a class="header" href="#分割と品詞タグ付け">分割と品詞タグ付け</a></h2>
@@ -6606,11 +6631,11 @@ int main(int argc, char **argv) {
 </table>
 </div>
 <h2 id="静的ライブラリのリンク"><a class="header" href="#静的ライブラリのリンク">静的ライブラリのリンク</a></h2>
-<p>共有ライブラリと静的ライブラリが同じディレクトリにあると、<code>litsea.pc</code> ではリンカーが共有ライブラリを選びます。Linux と macOS では、<code>scripts/write_litsea_static_pc.sh</code> が隣に <code>litsea-static.pc</code> を書き出します。このファイルは <code>liblitsea.a</code> をパスで指定し、必要なシステムライブラリも含みます。</p>
-<pre><code class="language-sh">scripts/write_litsea_static_pc.sh dist
-cc -o segment litsea-c/examples/segment.c $(pkg-config --cflags --libs litsea-static)
+<p>共有ライブラリと静的ライブラリが同じディレクトリにあると、<code>litsea.pc</code> ではリンカーが共有ライブラリを選びます。Linux と macOS では、<code>litsea-static.pc</code> を使います。このファイルは <code>liblitsea.a</code> をパスで指定し、必要なシステムライブラリも含みます。</p>
+<pre><code class="language-sh">cc -o segment litsea-c/examples/segment.c $(pkg-config --cflags --libs litsea-static)
 ./segment japanese models/japanese.model "これはテストです。"
 </code></pre>
+<p>リリースのアーカイブには <code>litsea-static.pc</code> が入っています。ソースからビルドしたときは、<code>scripts/write_litsea_static_pc.sh dist</code> が <code>litsea.pc</code> の隣に書き出します。</p>
 <h2 id="開発-5"><a class="header" href="#開発-5">開発</a></h2>
 <pre><code class="language-sh">make setup-litsea-c-tools    # Makefile が固定するバージョンの cbindgen と cargo-c
 make header-litsea-c         # 関数を変えた後に include/litsea.h を作り直す
@@ -6624,14 +6649,16 @@ make lint-litsea-c           # clippy
 <p><code>litsea-go</code> は、Litsea の <a href="#c">C API</a> を cgo で呼び出す Go のモジュールです。<strong>Go 1.26 以降</strong>と C コンパイラー（Windows では MinGW-w64 の gcc）が必要です。Linux と macOS では pkg-config も使います。</p>
 <p>C API と同じく実験的なもので、Litsea のマイナーバージョンで変わることがあります。</p>
 <h2 id="インストール-9"><a class="header" href="#インストール-9">インストール</a></h2>
-<p>Go のモジュールに含まれるのはソースコードだけなので、同じバージョンの C API のライブラリを別にインストールします。Rust ツールチェーン（1.87 以降）と <a href="https://github.com/lu-zero/cargo-c">cargo-c</a> 0.10.28 以降が必要です。リポジトリのチェックアウトで次を実行します。</p>
-<pre><code class="language-sh">cargo install --locked cargo-c
-cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dist" --libdir lib
-scripts/write_litsea_static_pc.sh dist    # Linux と macOS
+<p>Go のモジュールに含まれるのはソースコードだけなので、同じバージョンの C API のライブラリを別にインストールします。そのシステム向けのリリースのアーカイブを、<a href="#インストール-8">C のページ</a>のとおり <code>dist/</code> に展開します。Linux x86_64 では次のとおりです。</p>
+<pre><code class="language-sh">curl -LO https://github.com/mosuka/litsea/releases/download/v0.18.0/litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
+unzip litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
+mv litsea-c-x86_64-unknown-linux-gnu-v0.18.0 dist
+export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
 </code></pre>
-<p>モジュールを含むリリースはまだありません。ライブラリと同じコミットを指定して追加します。</p>
-<pre><code class="language-sh">go get github.com/mosuka/litsea/litsea-go@&lt;commit&gt;
+<p>続いて、同じバージョンのモジュールを追加します。</p>
+<pre><code class="language-sh">go get github.com/mosuka/litsea/litsea-go@v0.18.0
 </code></pre>
+<p>モジュールのタグは <code>litsea-go/v&lt;バージョン&gt;</code> で、Litsea のリリースがそのバージョンのタグを作ります。アーカイブのないシステムでは、ライブラリをソースからビルドし（<a href="#ソースから-1">C</a>）、Linux と macOS では <code>scripts/write_litsea_static_pc.sh dist</code> も実行して、モジュールは同じコミットを指定して追加します。</p>
 <p>go コマンドは、次の設定からライブラリを見つけます。</p>
 <div class="table-wrapper">
 <table>
@@ -6818,7 +6845,13 @@ make lint-litsea-go         # gofmt
 <p><code>litsea-dotnet</code> は、Litsea の <a href="#c">C API</a> を P/Invoke（<code>LibraryImport</code>）で呼び出す .NET のパッケージです。<strong>.NET 10 以降</strong>が必要です。トリミングと Native AOT に対応しています。</p>
 <p>C API と同じく実験的なもので、Litsea のマイナーバージョンで変わることがあります。</p>
 <h2 id="インストール-10"><a class="header" href="#インストール-10">インストール</a></h2>
-<p>パッケージの名前は <code>Litsea</code> で、対応する各システムの C API のライブラリを <code>runtimes/&lt;rid&gt;/native/</code> に含みます。nuget.org にはまだ公開していません。公開までは、リポジトリのチェックアウトでパッケージを作ります。Rust ツールチェーン（1.87 以降）と <a href="https://github.com/lu-zero/cargo-c">cargo-c</a> 0.10.28 以降が必要です。Linux x64 では次のとおりです。</p>
+<p>パッケージの名前は <code>Litsea</code> で、nuget.org にあります。対応する各システムの C API のライブラリを <code>runtimes/&lt;rid&gt;/native/</code> に含みます。システムは <code>linux-x64</code>、<code>linux-arm64</code>、<code>osx-x64</code>、<code>osx-arm64</code>、<code>win-x64</code>、<code>win-arm64</code> で、<a href="#インストール-8">C API のアーカイブ</a>と同じです。プロジェクトに追加します。</p>
+<pre><code class="language-sh">dotnet add package Litsea
+</code></pre>
+<p>.NET はパッケージの中のライブラリを見つけます。ランタイムを指定して publish したプログラムでは、ライブラリはプログラムの隣に置かれます。環境変数 <code>LITSEA_LIBRARY_FILE</code> にファイルを指定すると、代わりにそのライブラリを読み込みます。</p>
+<p>アセンブリは <code>Litsea.DotNet.dll</code> で、名前空間は <code>Litsea</code> です。Windows のファイル名は大文字と小文字を区別しないので、アセンブリを <code>Litsea.dll</code> にすると、ライブラリの <code>litsea.dll</code> と同じファイルになるためです。</p>
+<h3 id="ソースから-2"><a class="header" href="#ソースから-2">ソースから</a></h3>
+<p>リポジトリのチェックアウトでパッケージを作ることもできます。Rust ツールチェーン（1.87 以降）と <a href="https://github.com/lu-zero/cargo-c">cargo-c</a> 0.10.28 以降が必要です。Linux x64 では次のとおりです。</p>
 <pre><code class="language-sh">cargo install --locked cargo-c
 cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dist" --libdir lib
 mkdir -p runtimes/linux-x64/native
@@ -6828,8 +6861,6 @@ dotnet pack litsea-dotnet/src/Litsea/Litsea.csproj -c Release -o feed -p:LitseaR
 <p>ライブラリは、macOS（arm64）では <code>dist/lib/liblitsea.dylib</code> を <code>runtimes/osx-arm64/native/</code> に、Windows（x64）では <code>dist/bin/litsea.dll</code> を <code>runtimes/win-x64/native/</code> に置きます。できたパッケージを、ディレクトリ <code>feed</code> からプロジェクトに追加します。</p>
 <pre><code class="language-sh">dotnet add package Litsea --source /path/to/litsea/feed
 </code></pre>
-<p>.NET はパッケージの中のライブラリを見つけます。ランタイムを指定して publish したプログラムでは、ライブラリはプログラムの隣に置かれます。環境変数 <code>LITSEA_LIBRARY_FILE</code> にファイルを指定すると、代わりにそのライブラリを読み込みます。</p>
-<p>アセンブリは <code>Litsea.DotNet.dll</code> で、名前空間は <code>Litsea</code> です。Windows のファイル名は大文字と小文字を区別しないので、アセンブリを <code>Litsea.dll</code> にすると、ライブラリの <code>litsea.dll</code> と同じファイルになるためです。</p>
 <h2 id="モデルの入手-6"><a class="header" href="#モデルの入手-6">モデルの入手</a></h2>
 <p>パッケージにモデルは含まれません。<a href="https://github.com/mosuka/litsea/tree/main/models"><code>models/</code></a> ディレクトリからダウンロードし、そのパスを渡してください（<a href="#事前学習済みモデル">事前学習済みモデル</a>を参照）。モデルの種別はファイルから判定するので、フラグは不要です。読み込んだモデルの種別は <code>HasPos</code> で分かります。</p>
 <h2 id="分割と品詞タグ付け-2"><a class="header" href="#分割と品詞タグ付け-2">分割と品詞タグ付け</a></h2>
@@ -6871,7 +6902,7 @@ catch (LitseaException e)
     return 1;
 }
 </code></pre>
-<p>インストールで作ったライブラリを使い、リポジトリのルートで次を実行します。</p>
+<p>この例はリポジトリのプロジェクトを参照していて、そのプロジェクトはライブラリを含みません。<a href="#インストール-8">C API</a> のライブラリを <code>dist/</code> に置き、リポジトリのルートで次を実行します。</p>
 <pre><code class="language-sh">LITSEA_LIBRARY_FILE="$PWD/dist/lib/liblitsea.so" dotnet run --project litsea-dotnet/examples/Segment -- japanese models/japanese_pos.model "これはテストです。"
 </code></pre>
 <pre><code class="language-text">0-2	これ	PRON
@@ -6985,23 +7016,25 @@ make lint-litsea-dotnet     # dotnet format --verify-no-changes
 <p><code>litsea-java</code> は、<code>litsea-binding-core</code> を JNI で呼び出す Java のライブラリです（<code>litsea-java/src/*.rs</code>）。<strong>Java 21 以降</strong>が必要です。<a href="#c">C API</a> は経由しません。JNI を使わずに C API を呼び出すには Java 22 以降が必要になるためです。</p>
 <p>実験的なもので、Litsea のマイナーバージョンで変わることがあります。</p>
 <h2 id="インストール-11"><a class="header" href="#インストール-11">インストール</a></h2>
-<p>ライブラリは jar の <code>io.github.mosuka:litsea</code> で、対応する各システムのネイティブライブラリを <code>io/github/mosuka/litsea/native/&lt;os&gt;-&lt;arch&gt;/</code> に含みます。Maven Central にはまだ公開していません。公開までは、リポジトリのチェックアウトで jar を作ります。Rust ツールチェーン（1.87 以降）と Java 21 以降が必要です（Maven は <code>litsea-java</code> の Maven Wrapper が取得します）。Linux x86_64 では次のとおりです。</p>
-<pre><code class="language-sh">cargo build --release -p litsea-java
-mkdir -p native/linux-x86_64
-cp target/release/liblitsea_java.so native/linux-x86_64/
-cd litsea-java
-./mvnw install -DskipTests -Dlitsea.native.dir="$PWD/../native"
-</code></pre>
-<p>ライブラリは、macOS（arm64）では <code>target/release/liblitsea_java.dylib</code> を <code>native/macos-aarch64/</code> に、Windows（x64）では <code>target/release/litsea_java.dll</code> を <code>native/windows-x86_64/</code> に置きます。<code>install</code> は jar をローカルの Maven リポジトリに入れるので、プロジェクトには次のように追加します。</p>
+<p>ライブラリは jar の <code>io.github.mosuka:litsea</code> で、Maven Central にあります。対応する各システムのネイティブライブラリを <code>io/github/mosuka/litsea/native/&lt;os&gt;-&lt;arch&gt;/</code> に含みます。システムは <code>linux-x86_64</code>、<code>linux-aarch64</code>、<code>macos-x86_64</code>、<code>macos-aarch64</code>、<code>windows-x86_64</code>、<code>windows-aarch64</code> です。プロジェクトには次のように追加します。</p>
 <pre><code class="language-xml">&lt;dependency&gt;
   &lt;groupId&gt;io.github.mosuka&lt;/groupId&gt;
   &lt;artifactId&gt;litsea&lt;/artifactId&gt;
   &lt;version&gt;0.18.0&lt;/version&gt;
 &lt;/dependency&gt;
 </code></pre>
-<p>jar は <code>litsea-java/target/litsea-0.18.0.jar</code> にもあり、そのままクラスパスに指定できます。実行時に必要な依存はありません。</p>
+<p>jar はそのままクラスパスに指定できます。実行時に必要な依存はありません。</p>
 <p>ライブラリのクラスを初めて使うとき、プラットフォームのネイティブライブラリを jar から <code>java.io.tmpdir</code> の下（システムプロパティ <code>io.github.mosuka.litsea.library.dir</code> で変えられます）の SHA-256 の名前のディレクトリにコピーし、そこから読み込みます。システムプロパティ <code>io.github.mosuka.litsea.library.file</code> か環境変数 <code>LITSEA_JAVA_LIBRARY_FILE</code> にファイルを指定すると、代わりにそのライブラリ（musl 向けにビルドしたものなど）を読み込みます。</p>
 <p>Java 24 以降の JVM は、native access を有効にせずにライブラリを読み込むと警告を出します。プログラムは <code>--enable-native-access=ALL-UNNAMED</code> を付けて実行してください。jar をモジュールパスに置く場合は <code>--enable-native-access=io.github.mosuka.litsea</code> です。</p>
+<h3 id="ソースから-3"><a class="header" href="#ソースから-3">ソースから</a></h3>
+<p>リポジトリのチェックアウトで jar を作ることもできます。Rust ツールチェーン（1.87 以降）と Java 21 以降が必要です（Maven は <code>litsea-java</code> の Maven Wrapper が取得します）。Linux x86_64 では次のとおりです。</p>
+<pre><code class="language-sh">cargo build --release -p litsea-java
+mkdir -p native/linux-x86_64
+cp target/release/liblitsea_java.so native/linux-x86_64/
+cd litsea-java
+./mvnw install -DskipTests -Dlitsea.native.dir="$PWD/../native"
+</code></pre>
+<p>ライブラリは、macOS（arm64）では <code>target/release/liblitsea_java.dylib</code> を <code>native/macos-aarch64/</code> に、Windows（x64）では <code>target/release/litsea_java.dll</code> を <code>native/windows-x86_64/</code> に置きます。<code>install</code> は jar をローカルの Maven リポジトリに入れるので、プロジェクトには上と同じように追加します。jar は <code>litsea-java/target/litsea-0.18.0.jar</code> にもあります。</p>
 <h2 id="モデルの入手-7"><a class="header" href="#モデルの入手-7">モデルの入手</a></h2>
 <p>jar にモデルは含まれません。<a href="https://github.com/mosuka/litsea/tree/main/models"><code>models/</code></a> ディレクトリからダウンロードし、そのパスを渡してください（<a href="#事前学習済みモデル">事前学習済みモデル</a>を参照）。モデルの種別はファイルから判定するので、フラグは不要です。読み込んだモデルの種別は <code>hasPos()</code> で分かります。</p>
 <h2 id="分割と品詞タグ付け-3"><a class="header" href="#分割と品詞タグ付け-3">分割と品詞タグ付け</a></h2>
@@ -7047,9 +7080,10 @@ public final class Segment {
   }
 }
 </code></pre>
-<p>インストールで作った jar を使い、リポジトリのルートで次を実行します。</p>
-<pre><code class="language-sh">javac -cp litsea-java/target/litsea-0.18.0.jar -d target/example litsea-java/examples/segment/Segment.java
-java --enable-native-access=ALL-UNNAMED -cp "litsea-java/target/litsea-0.18.0.jar:target/example" Segment japanese models/japanese_pos.model "これはテストです。"
+<p>Maven Central の jar を使い、リポジトリのルートで次を実行します（ソースからビルドしたときは <code>litsea-java/target/litsea-0.18.0.jar</code> を使います）。</p>
+<pre><code class="language-sh">curl -LO https://repo1.maven.org/maven2/io/github/mosuka/litsea/0.18.0/litsea-0.18.0.jar
+javac -cp litsea-0.18.0.jar -d target/example litsea-java/examples/segment/Segment.java
+java --enable-native-access=ALL-UNNAMED -cp "litsea-0.18.0.jar:target/example" Segment japanese models/japanese_pos.model "これはテストです。"
 </code></pre>
 <pre><code class="language-text">0-2	これ	PRON
 2-3	は	ADP

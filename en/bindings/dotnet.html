@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-e848ea66.js";
+            window.path_to_searchindex_js = "../searchindex-e41b4a01.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-6bf566ea.js"></script>
@@ -184,7 +184,13 @@
 <p><code>litsea-dotnet</code> is a .NET package over the <a href="c.html">C API</a> of Litsea, which it calls through P/Invoke (<code>LibraryImport</code>). It requires <strong>.NET 10 or later</strong>, and is trimming and Native AOT compatible.</p>
 <p>The binding is experimental, as the C API is: it can change in a minor version of Litsea.</p>
 <h2 id="installation"><a class="header" href="#installation">Installation</a></h2>
-<p>The package is named <code>Litsea</code> and holds the library of the C API for each system it supports, in <code>runtimes/&lt;rid&gt;/native/</code>. It is not on nuget.org yet. Until it is, make it in a checkout of the repository, with a Rust toolchain (1.87 or later) and <a href="https://github.com/lu-zero/cargo-c">cargo-c</a> 0.10.28 or later; on Linux x64:</p>
+<p>The package is named <code>Litsea</code>, on nuget.org. It holds the library of the C API for each system it supports, in <code>runtimes/&lt;rid&gt;/native/</code>: <code>linux-x64</code>, <code>linux-arm64</code>, <code>osx-x64</code>, <code>osx-arm64</code>, <code>win-x64</code> and <code>win-arm64</code>, the systems of the <a href="c.html#installation">archives of the C API</a>. Add it to a project:</p>
+<pre><code class="language-sh">dotnet add package Litsea
+</code></pre>
+<p>.NET finds the library in the package, and a program that is published for a runtime has it next to it. The environment variable <code>LITSEA_LIBRARY_FILE</code> names a file of the library to load instead.</p>
+<p>The assembly is <code>Litsea.DotNet.dll</code>, and its namespace is <code>Litsea</code>: on Windows, whose file names ignore case, an assembly <code>Litsea.dll</code> would be the file of the library <code>litsea.dll</code>.</p>
+<h3 id="from-the-sources"><a class="header" href="#from-the-sources">From the sources</a></h3>
+<p>To make the package in a checkout of the repository, with a Rust toolchain (1.87 or later) and <a href="https://github.com/lu-zero/cargo-c">cargo-c</a> 0.10.28 or later; on Linux x64:</p>
 <pre><code class="language-sh">cargo install --locked cargo-c
 cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dist" --libdir lib
 mkdir -p runtimes/linux-x64/native
@@ -194,8 +200,6 @@ dotnet pack litsea-dotnet/src/Litsea/Litsea.csproj -c Release -o feed -p:LitseaR
 <p>The library is <code>dist/lib/liblitsea.dylib</code> in <code>runtimes/osx-arm64/native/</code> on macOS (arm64), and <code>dist/bin/litsea.dll</code> in <code>runtimes/win-x64/native/</code> on Windows (x64). Then add the package from the directory <code>feed</code> to a project:</p>
 <pre><code class="language-sh">dotnet add package Litsea --source /path/to/litsea/feed
 </code></pre>
-<p>.NET finds the library in the package, and a program that is published for a runtime has it next to it. The environment variable <code>LITSEA_LIBRARY_FILE</code> names a file of the library to load instead.</p>
-<p>The assembly is <code>Litsea.DotNet.dll</code>, and its namespace is <code>Litsea</code>: on Windows, whose file names ignore case, an assembly <code>Litsea.dll</code> would be the file of the library <code>litsea.dll</code>.</p>
 <h2 id="getting-a-model"><a class="header" href="#getting-a-model">Getting a model</a></h2>
 <p>The package contains no models. Download one from the <a href="https://github.com/mosuka/litsea/tree/main/models"><code>models/</code></a> directory and pass its path — see <a href="../pre-trained-models.html">Pre-trained Models</a>. The model identifies its own kind, so <code>HasPos</code> reports what was loaded and no flag is needed.</p>
 <h2 id="segmentation-and-pos-tagging"><a class="header" href="#segmentation-and-pos-tagging">Segmentation and POS tagging</a></h2>
@@ -237,7 +241,7 @@ catch (LitseaException e)
     return 1;
 }
 </code></pre>
-<p>With the library of the installation, from the root of the repository:</p>
+<p>The example refers to the project of the repository, which holds no library: run it from the root of the repository, with the library of the <a href="c.html#installation">C API</a> in <code>dist/</code>:</p>
 <pre><code class="language-sh">LITSEA_LIBRARY_FILE="$PWD/dist/lib/liblitsea.so" dotnet run --project litsea-dotnet/examples/Segment -- japanese models/japanese_pos.model "これはテストです。"
 </code></pre>
 <pre><code class="language-text">0-2	これ	PRON

@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-a28ebe33.js";
+            window.path_to_searchindex_js = "../searchindex-1ea1f87a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-e6615c14.js"></script>
@@ -184,23 +184,25 @@
 <p><code>litsea-java</code> は、<code>litsea-binding-core</code> を JNI で呼び出す Java のライブラリです（<code>litsea-java/src/*.rs</code>）。<strong>Java 21 以降</strong>が必要です。<a href="c.html">C API</a> は経由しません。JNI を使わずに C API を呼び出すには Java 22 以降が必要になるためです。</p>
 <p>実験的なもので、Litsea のマイナーバージョンで変わることがあります。</p>
 <h2 id="インストール"><a class="header" href="#インストール">インストール</a></h2>
-<p>ライブラリは jar の <code>io.github.mosuka:litsea</code> で、対応する各システムのネイティブライブラリを <code>io/github/mosuka/litsea/native/&lt;os&gt;-&lt;arch&gt;/</code> に含みます。Maven Central にはまだ公開していません。公開までは、リポジトリのチェックアウトで jar を作ります。Rust ツールチェーン（1.87 以降）と Java 21 以降が必要です（Maven は <code>litsea-java</code> の Maven Wrapper が取得します）。Linux x86_64 では次のとおりです。</p>
-<pre><code class="language-sh">cargo build --release -p litsea-java
-mkdir -p native/linux-x86_64
-cp target/release/liblitsea_java.so native/linux-x86_64/
-cd litsea-java
-./mvnw install -DskipTests -Dlitsea.native.dir="$PWD/../native"
-</code></pre>
-<p>ライブラリは、macOS（arm64）では <code>target/release/liblitsea_java.dylib</code> を <code>native/macos-aarch64/</code> に、Windows（x64）では <code>target/release/litsea_java.dll</code> を <code>native/windows-x86_64/</code> に置きます。<code>install</code> は jar をローカルの Maven リポジトリに入れるので、プロジェクトには次のように追加します。</p>
+<p>ライブラリは jar の <code>io.github.mosuka:litsea</code> で、Maven Central にあります。対応する各システムのネイティブライブラリを <code>io/github/mosuka/litsea/native/&lt;os&gt;-&lt;arch&gt;/</code> に含みます。システムは <code>linux-x86_64</code>、<code>linux-aarch64</code>、<code>macos-x86_64</code>、<code>macos-aarch64</code>、<code>windows-x86_64</code>、<code>windows-aarch64</code> です。プロジェクトには次のように追加します。</p>
 <pre><code class="language-xml">&lt;dependency&gt;
   &lt;groupId&gt;io.github.mosuka&lt;/groupId&gt;
   &lt;artifactId&gt;litsea&lt;/artifactId&gt;
   &lt;version&gt;0.18.0&lt;/version&gt;
 &lt;/dependency&gt;
 </code></pre>
-<p>jar は <code>litsea-java/target/litsea-0.18.0.jar</code> にもあり、そのままクラスパスに指定できます。実行時に必要な依存はありません。</p>
+<p>jar はそのままクラスパスに指定できます。実行時に必要な依存はありません。</p>
 <p>ライブラリのクラスを初めて使うとき、プラットフォームのネイティブライブラリを jar から <code>java.io.tmpdir</code> の下（システムプロパティ <code>io.github.mosuka.litsea.library.dir</code> で変えられます）の SHA-256 の名前のディレクトリにコピーし、そこから読み込みます。システムプロパティ <code>io.github.mosuka.litsea.library.file</code> か環境変数 <code>LITSEA_JAVA_LIBRARY_FILE</code> にファイルを指定すると、代わりにそのライブラリ（musl 向けにビルドしたものなど）を読み込みます。</p>
 <p>Java 24 以降の JVM は、native access を有効にせずにライブラリを読み込むと警告を出します。プログラムは <code>--enable-native-access=ALL-UNNAMED</code> を付けて実行してください。jar をモジュールパスに置く場合は <code>--enable-native-access=io.github.mosuka.litsea</code> です。</p>
+<h3 id="ソースから"><a class="header" href="#ソースから">ソースから</a></h3>
+<p>リポジトリのチェックアウトで jar を作ることもできます。Rust ツールチェーン（1.87 以降）と Java 21 以降が必要です（Maven は <code>litsea-java</code> の Maven Wrapper が取得します）。Linux x86_64 では次のとおりです。</p>
+<pre><code class="language-sh">cargo build --release -p litsea-java
+mkdir -p native/linux-x86_64
+cp target/release/liblitsea_java.so native/linux-x86_64/
+cd litsea-java
+./mvnw install -DskipTests -Dlitsea.native.dir="$PWD/../native"
+</code></pre>
+<p>ライブラリは、macOS（arm64）では <code>target/release/liblitsea_java.dylib</code> を <code>native/macos-aarch64/</code> に、Windows（x64）では <code>target/release/litsea_java.dll</code> を <code>native/windows-x86_64/</code> に置きます。<code>install</code> は jar をローカルの Maven リポジトリに入れるので、プロジェクトには上と同じように追加します。jar は <code>litsea-java/target/litsea-0.18.0.jar</code> にもあります。</p>
 <h2 id="モデルの入手"><a class="header" href="#モデルの入手">モデルの入手</a></h2>
 <p>jar にモデルは含まれません。<a href="https://github.com/mosuka/litsea/tree/main/models"><code>models/</code></a> ディレクトリからダウンロードし、そのパスを渡してください（<a href="../pre-trained-models.html">事前学習済みモデル</a>を参照）。モデルの種別はファイルから判定するので、フラグは不要です。読み込んだモデルの種別は <code>hasPos()</code> で分かります。</p>
 <h2 id="分割と品詞タグ付け"><a class="header" href="#分割と品詞タグ付け">分割と品詞タグ付け</a></h2>
@@ -246,9 +248,10 @@ public final class Segment {
   }
 }
 </code></pre>
-<p>インストールで作った jar を使い、リポジトリのルートで次を実行します。</p>
-<pre><code class="language-sh">javac -cp litsea-java/target/litsea-0.18.0.jar -d target/example litsea-java/examples/segment/Segment.java
-java --enable-native-access=ALL-UNNAMED -cp "litsea-java/target/litsea-0.18.0.jar:target/example" Segment japanese models/japanese_pos.model "これはテストです。"
+<p>Maven Central の jar を使い、リポジトリのルートで次を実行します（ソースからビルドしたときは <code>litsea-java/target/litsea-0.18.0.jar</code> を使います）。</p>
+<pre><code class="language-sh">curl -LO https://repo1.maven.org/maven2/io/github/mosuka/litsea/0.18.0/litsea-0.18.0.jar
+javac -cp litsea-0.18.0.jar -d target/example litsea-java/examples/segment/Segment.java
+java --enable-native-access=ALL-UNNAMED -cp "litsea-0.18.0.jar:target/example" Segment japanese models/japanese_pos.model "これはテストです。"
 </code></pre>
 <pre><code class="language-text">0-2	これ	PRON
 2-3	は	ADP
