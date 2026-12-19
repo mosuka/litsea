@@ -26,6 +26,7 @@
 #   litsea-java/pom.xml                 <version> of the jar, which the Java
 #                                       library and its native library compare
 #   litsea-java/README{,_ja}.md         the dependency snippet of the jar
+#   litsea-java/.../litsea/Litsea.java  the example version in its Javadoc
 #   docs/{src,ja/src}/...               dependency snippets, 7 files per language
 #   CHANGELOG.md                        `## Unreleased` -> `## <version> (<date>)`
 #
@@ -60,6 +61,7 @@ readonly FILES=(
   "litsea-java/pom.xml"
   "litsea-java/README.md"
   "litsea-java/README_ja.md"
+  "litsea-java/src/main/java/io/github/mosuka/litsea/Litsea.java"
   "docs/src/litsea.md"
   "docs/src/README.md"
   "docs/src/bindings/binding-core.md"

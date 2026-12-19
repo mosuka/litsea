@@ -8,11 +8,13 @@
 
 ## インストール
 
-.NET 10 以降が必要です。パッケージ `Litsea` は、対応する各システムの C API のライブラリを含みます。nuget.org にはまだ公開していません。リポジトリのチェックアウトでパッケージを作る手順は[ドキュメント](https://mosuka.github.io/litsea/ja/bindings/dotnet.html)にあります。作ったパッケージは次のように追加します。
+.NET 10 以降が必要です。パッケージ `Litsea` は、対応する各システムの C API のライブラリを含みます。nuget.org から次のように追加します。
 
 ```sh
-dotnet add package Litsea --source /path/to/litsea/feed
+dotnet add package Litsea
 ```
+
+リポジトリのチェックアウトでパッケージを作る手順は[ドキュメント](https://mosuka.github.io/litsea/ja/bindings/dotnet.html)にあります。
 
 ## モデルは同梱していません
 

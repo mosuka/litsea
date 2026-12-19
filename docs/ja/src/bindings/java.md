@@ -22,11 +22,11 @@ cd litsea-java
 <dependency>
   <groupId>io.github.mosuka</groupId>
   <artifactId>litsea</artifactId>
-  <version>0.17.0</version>
+  <version>0.18.0</version>
 </dependency>
 ```
 
-jar は `litsea-java/target/litsea-0.17.0.jar` にもあり、そのままクラスパスに指定できます。実行時に必要な依存はありません。
+jar は `litsea-java/target/litsea-0.18.0.jar` にもあり、そのままクラスパスに指定できます。実行時に必要な依存はありません。
 
 ライブラリのクラスを初めて使うとき、プラットフォームのネイティブライブラリを jar から `java.io.tmpdir` の下（システムプロパティ `io.github.mosuka.litsea.library.dir` で変えられます）の SHA-256 の名前のディレクトリにコピーし、そこから読み込みます。システムプロパティ `io.github.mosuka.litsea.library.file` か環境変数 `LITSEA_JAVA_LIBRARY_FILE` にファイルを指定すると、代わりにそのライブラリ（musl 向けにビルドしたものなど）を読み込みます。
 
@@ -86,8 +86,8 @@ public final class Segment {
 インストールで作った jar を使い、リポジトリのルートで次を実行します。
 
 ```sh
-javac -cp litsea-java/target/litsea-0.17.0.jar -d target/example litsea-java/examples/segment/Segment.java
-java --enable-native-access=ALL-UNNAMED -cp "litsea-java/target/litsea-0.17.0.jar:target/example" Segment japanese models/japanese_pos.model "これはテストです。"
+javac -cp litsea-java/target/litsea-0.18.0.jar -d target/example litsea-java/examples/segment/Segment.java
+java --enable-native-access=ALL-UNNAMED -cp "litsea-java/target/litsea-0.18.0.jar:target/example" Segment japanese models/japanese_pos.model "これはテストです。"
 ```
 
 ```text

@@ -14,7 +14,7 @@ Java 21 以降が必要です。jar の `io.github.mosuka:litsea` は、対応�
 <dependency>
   <groupId>io.github.mosuka</groupId>
   <artifactId>litsea</artifactId>
-  <version>0.17.0</version>
+  <version>0.18.0</version>
 </dependency>
 ```
 

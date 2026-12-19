@@ -8,11 +8,13 @@ The package calls the [C API](https://github.com/mosuka/litsea/tree/main/litsea-
 
 ## Install
 
-.NET 10 or later is needed. The package `Litsea` holds the library of the C API for each system it supports. It is not on nuget.org yet: the [documentation](https://mosuka.github.io/litsea/en/bindings/dotnet.html) shows how to make it from a checkout of the repository, and then:
+.NET 10 or later is needed. The package `Litsea` holds the library of the C API for each system it supports. Add it from nuget.org:
 
 ```sh
-dotnet add package Litsea --source /path/to/litsea/feed
+dotnet add package Litsea
 ```
+
+The [documentation](https://mosuka.github.io/litsea/en/bindings/dotnet.html) shows how to make the package from a checkout of the repository.
 
 ## Models are not bundled
 

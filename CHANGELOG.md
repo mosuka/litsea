@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.18.0 (2026-12-19)
 
 ### Added
 
@@ -8,7 +8,7 @@
   and a static library, for C and C++ programs. It loads models, segments
   and tags (one text or several in one call), takes a user dictionary, and
   trains. It is experimental: `LITSEA_ABI_VERSION` changes when the
-  interface does. Built from the sources with cargo-c for now.
+  interface does.
 - A Go binding (#366): the module `github.com/mosuka/litsea/litsea-go`, over
   the C API through cgo. It loads models, segments and tags (one text or
   several in one call), takes a user dictionary, and trains; a
@@ -18,14 +18,12 @@
   the C API through P/Invoke. It loads models, segments and tags (one text
   or several in one call), with the offsets in UTF-16 and in UTF-8, takes a
   user dictionary, and trains; a `CancellationToken` stops a training. It is
-  experimental, as the C API is, and is built from the sources until a
-  release publishes it.
+  experimental, as the C API is.
 - A Java binding (#368): the jar `io.github.mosuka:litsea`, for Java 21 and
   later, over `litsea-binding-core` through JNI. It loads models, segments
   and tags (one text or several in one call), with the offsets in UTF-16
   and in UTF-8, takes a user dictionary, and trains; a `CancelToken` stops a
-  training. It is experimental, and is built from the sources until a
-  release publishes it.
+  training. It is experimental.
 - Releases of the C API and of the Go, .NET and Java bindings (#369): the
   release workflow builds the library of the C API and the JNI library for six
   targets (Linux on glibc 2.17 or later, macOS 13.0 or later, and Windows, on

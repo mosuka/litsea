@@ -14,7 +14,7 @@ Java 21 or later is needed. The jar `io.github.mosuka:litsea` holds the native l
 <dependency>
   <groupId>io.github.mosuka</groupId>
   <artifactId>litsea</artifactId>
-  <version>0.17.0</version>
+  <version>0.18.0</version>
 </dependency>
 ```
 
