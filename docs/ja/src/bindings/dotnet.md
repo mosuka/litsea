@@ -6,7 +6,19 @@ C API と同じく実験的なもので、Litsea のマイナーバージョン�
 
 ## インストール
 
-パッケージの名前は `Litsea` で、対応する各システムの C API のライブラリを `runtimes/<rid>/native/` に含みます。nuget.org にはまだ公開していません。公開までは、リポジトリのチェックアウトでパッケージを作ります。Rust ツールチェーン（1.87 以降）と [cargo-c](https://github.com/lu-zero/cargo-c) 0.10.28 以降が必要です。Linux x64 では次のとおりです。
+パッケージの名前は `Litsea` で、nuget.org にあります。対応する各システムの C API のライブラリを `runtimes/<rid>/native/` に含みます。システムは `linux-x64`、`linux-arm64`、`osx-x64`、`osx-arm64`、`win-x64`、`win-arm64` で、[C API のアーカイブ](c.md#インストール)と同じです。プロジェクトに追加します。
+
+```sh
+dotnet add package Litsea
+```
+
+.NET はパッケージの中のライブラリを見つけます。ランタイムを指定して publish したプログラムでは、ライブラリはプログラムの隣に置かれます。環境変数 `LITSEA_LIBRARY_FILE` にファイルを指定すると、代わりにそのライブラリを読み込みます。
+
+アセンブリは `Litsea.DotNet.dll` で、名前空間は `Litsea` です。Windows のファイル名は大文字と小文字を区別しないので、アセンブリを `Litsea.dll` にすると、ライブラリの `litsea.dll` と同じファイルになるためです。
+
+### ソースから
+
+リポジトリのチェックアウトでパッケージを作ることもできます。Rust ツールチェーン（1.87 以降）と [cargo-c](https://github.com/lu-zero/cargo-c) 0.10.28 以降が必要です。Linux x64 では次のとおりです。
 
 ```sh
 cargo install --locked cargo-c
@@ -21,10 +33,6 @@ dotnet pack litsea-dotnet/src/Litsea/Litsea.csproj -c Release -o feed -p:LitseaR
 ```sh
 dotnet add package Litsea --source /path/to/litsea/feed
 ```
-
-.NET はパッケージの中のライブラリを見つけます。ランタイムを指定して publish したプログラムでは、ライブラリはプログラムの隣に置かれます。環境変数 `LITSEA_LIBRARY_FILE` にファイルを指定すると、代わりにそのライブラリを読み込みます。
-
-アセンブリは `Litsea.DotNet.dll` で、名前空間は `Litsea` です。Windows のファイル名は大文字と小文字を区別しないので、アセンブリを `Litsea.dll` にすると、ライブラリの `litsea.dll` と同じファイルになるためです。
 
 ## モデルの入手
 
@@ -73,7 +81,7 @@ catch (LitseaException e)
 }
 ```
 
-インストールで作ったライブラリを使い、リポジトリのルートで次を実行します。
+この例はリポジトリのプロジェクトを参照していて、そのプロジェクトはライブラリを含みません。[C API](c.md#インストール) のライブラリを `dist/` に置き、リポジトリのルートで次を実行します。
 
 ```sh
 LITSEA_LIBRARY_FILE="$PWD/dist/lib/liblitsea.so" dotnet run --project litsea-dotnet/examples/Segment -- japanese models/japanese_pos.model "これはテストです。"

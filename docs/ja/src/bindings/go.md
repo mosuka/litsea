@@ -6,19 +6,22 @@ C API と同じく実験的なもので、Litsea のマイナーバージョン�
 
 ## インストール
 
-Go のモジュールに含まれるのはソースコードだけなので、同じバージョンの C API のライブラリを別にインストールします。Rust ツールチェーン（1.87 以降）と [cargo-c](https://github.com/lu-zero/cargo-c) 0.10.28 以降が必要です。リポジトリのチェックアウトで次を実行します。
+Go のモジュールに含まれるのはソースコードだけなので、同じバージョンの C API のライブラリを別にインストールします。そのシステム向けのリリースのアーカイブを、[C のページ](c.md#インストール)のとおり `dist/` に展開します。Linux x86_64 では次のとおりです。
 
 ```sh
-cargo install --locked cargo-c
-cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dist" --libdir lib
-scripts/write_litsea_static_pc.sh dist    # Linux と macOS
+curl -LO https://github.com/mosuka/litsea/releases/download/v0.18.0/litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
+unzip litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
+mv litsea-c-x86_64-unknown-linux-gnu-v0.18.0 dist
+export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
 ```
 
-モジュールを含むリリースはまだありません。ライブラリと同じコミットを指定して追加します。
+続いて、同じバージョンのモジュールを追加します。
 
 ```sh
-go get github.com/mosuka/litsea/litsea-go@<commit>
+go get github.com/mosuka/litsea/litsea-go@v0.18.0
 ```
+
+モジュールのタグは `litsea-go/v<バージョン>` で、Litsea のリリースがそのバージョンのタグを作ります。アーカイブのないシステムでは、ライブラリをソースからビルドし（[C](c.md#ソースから)）、Linux と macOS では `scripts/write_litsea_static_pc.sh dist` も実行して、モジュールは同じコミットを指定して追加します。
 
 go コマンドは、次の設定からライブラリを見つけます。
 

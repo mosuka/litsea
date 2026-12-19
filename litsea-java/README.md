@@ -8,7 +8,7 @@ The library calls Litsea through JNI. It loads models, segments and tags, takes 
 
 ## Install
 
-Java 21 or later is needed. The jar `io.github.mosuka:litsea` holds the native library for each system it supports. It is not on Maven Central yet: the [documentation](https://mosuka.github.io/litsea/en/bindings/java.html) shows how to make it from a checkout of the repository and install it in the local Maven repository, and then:
+Java 21 or later is needed. The jar `io.github.mosuka:litsea` holds the native library for each system it supports. Add it from Maven Central:
 
 ```xml
 <dependency>

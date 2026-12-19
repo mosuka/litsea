@@ -6,7 +6,19 @@ The binding is experimental, as the C API is: it can change in a minor version o
 
 ## Installation
 
-The package is named `Litsea` and holds the library of the C API for each system it supports, in `runtimes/<rid>/native/`. It is not on nuget.org yet. Until it is, make it in a checkout of the repository, with a Rust toolchain (1.87 or later) and [cargo-c](https://github.com/lu-zero/cargo-c) 0.10.28 or later; on Linux x64:
+The package is named `Litsea`, on nuget.org. It holds the library of the C API for each system it supports, in `runtimes/<rid>/native/`: `linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64`, `win-x64` and `win-arm64`, the systems of the [archives of the C API](c.md#installation). Add it to a project:
+
+```sh
+dotnet add package Litsea
+```
+
+.NET finds the library in the package, and a program that is published for a runtime has it next to it. The environment variable `LITSEA_LIBRARY_FILE` names a file of the library to load instead.
+
+The assembly is `Litsea.DotNet.dll`, and its namespace is `Litsea`: on Windows, whose file names ignore case, an assembly `Litsea.dll` would be the file of the library `litsea.dll`.
+
+### From the sources
+
+To make the package in a checkout of the repository, with a Rust toolchain (1.87 or later) and [cargo-c](https://github.com/lu-zero/cargo-c) 0.10.28 or later; on Linux x64:
 
 ```sh
 cargo install --locked cargo-c
@@ -21,10 +33,6 @@ The library is `dist/lib/liblitsea.dylib` in `runtimes/osx-arm64/native/` on mac
 ```sh
 dotnet add package Litsea --source /path/to/litsea/feed
 ```
-
-.NET finds the library in the package, and a program that is published for a runtime has it next to it. The environment variable `LITSEA_LIBRARY_FILE` names a file of the library to load instead.
-
-The assembly is `Litsea.DotNet.dll`, and its namespace is `Litsea`: on Windows, whose file names ignore case, an assembly `Litsea.dll` would be the file of the library `litsea.dll`.
 
 ## Getting a model
 
@@ -73,7 +81,7 @@ catch (LitseaException e)
 }
 ```
 
-With the library of the installation, from the root of the repository:
+The example refers to the project of the repository, which holds no library: run it from the root of the repository, with the library of the [C API](c.md#installation) in `dist/`:
 
 ```sh
 LITSEA_LIBRARY_FILE="$PWD/dist/lib/liblitsea.so" dotnet run --project litsea-dotnet/examples/Segment -- japanese models/japanese_pos.model "これはテストです。"

@@ -6,19 +6,22 @@ The binding is experimental, as the C API is: it can change in a minor version o
 
 ## Installation
 
-A Go module is source code alone, so the library of the C API is installed beside it, at the same version. In a checkout of the repository, with a Rust toolchain (1.87 or later) and [cargo-c](https://github.com/lu-zero/cargo-c) 0.10.28 or later:
+A Go module is source code alone, so the library of the C API is installed beside it, at the same version: the archive of the release for the system, extracted to `dist/` as the [C page](c.md#installation) shows. On Linux x86_64:
 
 ```sh
-cargo install --locked cargo-c
-cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dist" --libdir lib
-scripts/write_litsea_static_pc.sh dist    # Linux and macOS
+curl -LO https://github.com/mosuka/litsea/releases/download/v0.18.0/litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
+unzip litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
+mv litsea-c-x86_64-unknown-linux-gnu-v0.18.0 dist
+export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
 ```
 
-The module is not in a release yet. Add it from the same commit as the library:
+Then add the module of the same version:
 
 ```sh
-go get github.com/mosuka/litsea/litsea-go@<commit>
+go get github.com/mosuka/litsea/litsea-go@v0.18.0
 ```
+
+The tags of the module are `litsea-go/v<version>`, and a release of Litsea makes the one of its version. On a system without an archive, build the library from the sources ([C](c.md#from-the-sources)), with `scripts/write_litsea_static_pc.sh dist` on Linux and macOS, and add the module from the same commit.
 
 The go command then finds the library through these settings:
 
