@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The pages of the C API and of the Go, .NET and Java bindings install them
+  from where 0.18.0 published them (#369): the archives of the C API on the
+  GitHub release, the Go module tag, nuget.org and Maven Central. Building
+  from the sources stays as a section of each page.
+
 ## 0.18.0 (2026-12-19)
 
 ### Added

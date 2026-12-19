@@ -27,7 +27,10 @@
 #                                       library and its native library compare
 #   litsea-java/README{,_ja}.md         the dependency snippet of the jar
 #   litsea-java/.../litsea/Litsea.java  the example version in its Javadoc
-#   docs/{src,ja/src}/...               dependency snippets, 7 files per language
+#   litsea-{c,go}/README{,_ja}.md       the archive of the C library on the
+#                                       release, and the tag of the Go module
+#   docs/{src,ja/src}/...               dependency snippets and the archives of
+#                                       the release, 8 files per language
 #   CHANGELOG.md                        `## Unreleased` -> `## <version> (<date>)`
 #
 # Three bindings need no edit and are deliberately absent from the list:
@@ -62,18 +65,26 @@ readonly FILES=(
   "litsea-java/README.md"
   "litsea-java/README_ja.md"
   "litsea-java/src/main/java/io/github/mosuka/litsea/Litsea.java"
+  "litsea-c/README.md"
+  "litsea-c/README_ja.md"
+  "litsea-go/README.md"
+  "litsea-go/README_ja.md"
   "docs/src/litsea.md"
   "docs/src/README.md"
   "docs/src/bindings/binding-core.md"
   "docs/src/getting-started/installation.md"
   "docs/src/advanced/remote-model-loading.md"
   "docs/src/bindings/java.md"
+  "docs/src/bindings/c.md"
+  "docs/src/bindings/go.md"
   "docs/ja/src/litsea.md"
   "docs/ja/src/README.md"
   "docs/ja/src/bindings/binding-core.md"
   "docs/ja/src/getting-started/installation.md"
   "docs/ja/src/advanced/remote-model-loading.md"
   "docs/ja/src/bindings/java.md"
+  "docs/ja/src/bindings/c.md"
+  "docs/ja/src/bindings/go.md"
 )
 
 usage() {

@@ -6,14 +6,26 @@
 
 ## インストール
 
-ライブラリはソースからビルドします。Rust ツールチェーン（1.87 以降）と [cargo-c](https://github.com/lu-zero/cargo-c) 0.10.28 以降が必要です。リポジトリのチェックアウトで次を実行します。
+Litsea の各リリースの [GitHub Release](https://github.com/mosuka/litsea/releases) に、6 つのシステム向けのライブラリのアーカイブがあります。
+
+| システム | アーカイブ |
+|---------|-----------|
+| Linux x86_64（glibc 2.17 以降） | `litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip` |
+| Linux aarch64（glibc 2.17 以降） | `litsea-c-aarch64-unknown-linux-gnu-v0.18.0.zip` |
+| macOS x86_64（13.0 以降） | `litsea-c-x86_64-apple-darwin-v0.18.0.zip` |
+| macOS arm64（13.0 以降） | `litsea-c-aarch64-apple-darwin-v0.18.0.zip` |
+| Windows x64 | `litsea-c-x86_64-pc-windows-msvc-v0.18.0.zip` |
+| Windows arm64 | `litsea-c-aarch64-pc-windows-msvc-v0.18.0.zip` |
+
+アーカイブには、アーカイブと同じ名前のディレクトリが入っています。Linux x86_64 では、このページの例が使う `dist/` に展開します。
 
 ```sh
-cargo install --locked cargo-c
-cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dist" --libdir lib
+curl -LO https://github.com/mosuka/litsea/releases/download/v0.18.0/litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
+unzip litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
+mv litsea-c-x86_64-unknown-linux-gnu-v0.18.0 dist
 ```
 
-`dist/` に次のファイルができます。
+`dist/` には次のファイルがあります。
 
 | ファイル | 内容 |
 |---------|------|
@@ -21,6 +33,20 @@ cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dis
 | `lib/liblitsea.so`、`lib/liblitsea.dylib`、`bin/litsea.dll` と `lib/litsea.dll.lib` | Linux・macOS・Windows の共有ライブラリ |
 | `lib/liblitsea.a`、`lib/litsea.lib` | 静的ライブラリ |
 | `lib/pkgconfig/litsea.pc` | pkg-config ファイル |
+| `lib/pkgconfig/litsea-static.pc` | 静的ライブラリの pkg-config ファイル。Linux と macOS のアーカイブにあります（[静的ライブラリのリンク](#静的ライブラリのリンク)） |
+
+pkg-config ファイルは自分のディレクトリからライブラリを探すので、`dist/` は移動できます。
+
+### ソースから
+
+ほかのシステムでは、ライブラリをソースからビルドします。Rust ツールチェーン（1.87 以降）と [cargo-c](https://github.com/lu-zero/cargo-c) 0.10.28 以降が必要です。リポジトリのチェックアウトで次を実行します。
+
+```sh
+cargo install --locked cargo-c
+cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dist" --libdir lib
+```
+
+`dist/` には同じファイルができます。ただし `litsea-static.pc` はなく、pkg-config ファイルはビルドしたディレクトリを指します。
 
 ## モデルの入手
 
@@ -288,13 +314,14 @@ int main(int argc, char **argv) {
 
 ## 静的ライブラリのリンク
 
-共有ライブラリと静的ライブラリが同じディレクトリにあると、`litsea.pc` ではリンカーが共有ライブラリを選びます。Linux と macOS では、`scripts/write_litsea_static_pc.sh` が隣に `litsea-static.pc` を書き出します。このファイルは `liblitsea.a` をパスで指定し、必要なシステムライブラリも含みます。
+共有ライブラリと静的ライブラリが同じディレクトリにあると、`litsea.pc` ではリンカーが共有ライブラリを選びます。Linux と macOS では、`litsea-static.pc` を使います。このファイルは `liblitsea.a` をパスで指定し、必要なシステムライブラリも含みます。
 
 ```sh
-scripts/write_litsea_static_pc.sh dist
 cc -o segment litsea-c/examples/segment.c $(pkg-config --cflags --libs litsea-static)
 ./segment japanese models/japanese.model "これはテストです。"
 ```
+
+リリースのアーカイブには `litsea-static.pc` が入っています。ソースからビルドしたときは、`scripts/write_litsea_static_pc.sh dist` が `litsea.pc` の隣に書き出します。
 
 ## 開発
 

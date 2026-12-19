@@ -8,19 +8,19 @@ The module calls the [C API](https://github.com/mosuka/litsea/tree/main/litsea-c
 
 ## Install
 
-Go 1.26 or later, a C compiler (on Windows, a MinGW-w64 gcc) and, on Linux and macOS, pkg-config are needed, and the library of the C API, built from the same commit as the module. From the root of a checkout of the repository, on Linux and macOS:
+Go 1.26 or later, a C compiler (on Windows, a MinGW-w64 gcc) and, on Linux and macOS, pkg-config are needed, and the library of the C API at the version of the module: the [archive of the release](https://github.com/mosuka/litsea/releases) for the system. On Linux x86_64:
 
 ```sh
-cargo install --locked cargo-c
-cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dist" --libdir lib
-scripts/write_litsea_static_pc.sh dist
+curl -LO https://github.com/mosuka/litsea/releases/download/v0.18.0/litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
+unzip litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
+mv litsea-c-x86_64-unknown-linux-gnu-v0.18.0 dist
 export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
 ```
 
-In your module, with the commit of the checkout:
+In your module:
 
 ```sh
-go get github.com/mosuka/litsea/litsea-go@<commit>
+go get github.com/mosuka/litsea/litsea-go@v0.18.0
 go build
 ```
 

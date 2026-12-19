@@ -6,16 +6,17 @@ A C API for [Litsea](https://github.com/mosuka/litsea), a compact word segmentat
 
 A header (`litsea.h`) and a library, for C and C++ programs and for the languages that call C. It loads models, segments and tags, takes a user dictionary, and trains. The interface is experimental: it can change in a minor version of Litsea, and `LITSEA_ABI_VERSION` changes with it.
 
-## Build from source
+## Install
 
-With a Rust toolchain (1.87 or later) and [cargo-c](https://github.com/lu-zero/cargo-c) 0.10.28 or later, from the root of the repository:
+Each [release](https://github.com/mosuka/litsea/releases) has an archive of the library for Linux (x86_64, aarch64), macOS (x86_64, arm64) and Windows (x64, arm64). On Linux x86_64, extract it to `dist/`:
 
 ```sh
-cargo install --locked cargo-c
-cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dist" --libdir lib
+curl -LO https://github.com/mosuka/litsea/releases/download/v0.18.0/litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
+unzip litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
+mv litsea-c-x86_64-unknown-linux-gnu-v0.18.0 dist
 ```
 
-`dist/` then has `include/litsea.h`, the shared and the static library in `lib/`, and `lib/pkgconfig/litsea.pc`. On Windows, `litsea.dll` is in `bin/`.
+`dist/` then has `include/litsea.h`, the shared and the static library in `lib/`, and `lib/pkgconfig/litsea.pc`. On Windows, `litsea.dll` is in `bin/`. The [documentation](https://mosuka.github.io/litsea/en/bindings/c.html) has the names of the archives, and how to build the library from the sources.
 
 ## Models are not bundled
 

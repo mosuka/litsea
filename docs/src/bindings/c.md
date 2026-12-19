@@ -6,11 +6,23 @@ The interface is experimental: it can change in a minor version of Litsea. `LITS
 
 ## Installation
 
-The library is built from the sources, with a Rust toolchain (1.87 or later) and [cargo-c](https://github.com/lu-zero/cargo-c) 0.10.28 or later. In a checkout of the repository:
+Each release of Litsea has an archive of the library for six systems, on its [GitHub release](https://github.com/mosuka/litsea/releases):
+
+| System | Archive |
+|--------|---------|
+| Linux x86_64 (glibc 2.17 or later) | `litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip` |
+| Linux aarch64 (glibc 2.17 or later) | `litsea-c-aarch64-unknown-linux-gnu-v0.18.0.zip` |
+| macOS x86_64 (13.0 or later) | `litsea-c-x86_64-apple-darwin-v0.18.0.zip` |
+| macOS arm64 (13.0 or later) | `litsea-c-aarch64-apple-darwin-v0.18.0.zip` |
+| Windows x64 | `litsea-c-x86_64-pc-windows-msvc-v0.18.0.zip` |
+| Windows arm64 | `litsea-c-aarch64-pc-windows-msvc-v0.18.0.zip` |
+
+The archive holds a directory of its own name. On Linux x86_64, extract it to `dist/`, the directory the examples of this page use:
 
 ```sh
-cargo install --locked cargo-c
-cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dist" --libdir lib
+curl -LO https://github.com/mosuka/litsea/releases/download/v0.18.0/litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
+unzip litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
+mv litsea-c-x86_64-unknown-linux-gnu-v0.18.0 dist
 ```
 
 `dist/` then holds:
@@ -21,6 +33,20 @@ cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dis
 | `lib/liblitsea.so`, `lib/liblitsea.dylib`, `bin/litsea.dll` with `lib/litsea.dll.lib` | The shared library on Linux, macOS and Windows |
 | `lib/liblitsea.a`, `lib/litsea.lib` | The static library |
 | `lib/pkgconfig/litsea.pc` | The pkg-config file |
+| `lib/pkgconfig/litsea-static.pc` | The pkg-config file of the static library, on Linux and macOS ([Linking the static library](#linking-the-static-library)) |
+
+The pkg-config files find the library from their own directory, so `dist/` can be moved.
+
+### From the sources
+
+On another system, build the library with a Rust toolchain (1.87 or later) and [cargo-c](https://github.com/lu-zero/cargo-c) 0.10.28 or later. In a checkout of the repository:
+
+```sh
+cargo install --locked cargo-c
+cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dist" --libdir lib
+```
+
+`dist/` then holds the same files, except `litsea-static.pc`, and its pkg-config file names the directory of the build.
 
 ## Getting a model
 
@@ -288,13 +314,14 @@ The comments of [`litsea.h`](https://github.com/mosuka/litsea/blob/main/litsea-c
 
 ## Linking the static library
 
-Where the shared and the static library are in one directory, a linker takes the shared one for `litsea.pc`. `scripts/write_litsea_static_pc.sh` writes `litsea-static.pc` beside it on Linux and macOS, which names `liblitsea.a` by its path, with the system libraries it needs:
+Where the shared and the static library are in one directory, a linker takes the shared one for `litsea.pc`. On Linux and macOS, `litsea-static.pc` names `liblitsea.a` by its path, with the system libraries it needs:
 
 ```sh
-scripts/write_litsea_static_pc.sh dist
 cc -o segment litsea-c/examples/segment.c $(pkg-config --cflags --libs litsea-static)
 ./segment japanese models/japanese.model "これはテストです。"
 ```
+
+The archives of a release hold `litsea-static.pc`. After a build from the sources, `scripts/write_litsea_static_pc.sh dist` writes it beside `litsea.pc`.
 
 ## Development
 

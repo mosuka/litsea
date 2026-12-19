@@ -8,19 +8,19 @@
 
 ## インストール
 
-Go 1.26 以降と C コンパイラー（Windows では MinGW-w64 の gcc）、Linux と macOS では pkg-config が必要です。C API のライブラリは、モジュールと同じコミットからビルドします。Linux と macOS では、リポジトリのチェックアウトのルートで次を実行します。
+Go 1.26 以降と C コンパイラー（Windows では MinGW-w64 の gcc）、Linux と macOS では pkg-config が必要です。C API のライブラリは、モジュールと同じバージョンの、そのシステム向けの[リリースのアーカイブ](https://github.com/mosuka/litsea/releases)を使います。Linux x86_64 では次のとおりです。
 
 ```sh
-cargo install --locked cargo-c
-cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dist" --libdir lib
-scripts/write_litsea_static_pc.sh dist
+curl -LO https://github.com/mosuka/litsea/releases/download/v0.18.0/litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
+unzip litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
+mv litsea-c-x86_64-unknown-linux-gnu-v0.18.0 dist
 export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
 ```
 
-自分のモジュールで、チェックアウトのコミットを指定して追加します。
+自分のモジュールで次を実行します。
 
 ```sh
-go get github.com/mosuka/litsea/litsea-go@<commit>
+go get github.com/mosuka/litsea/litsea-go@v0.18.0
 go build
 ```
 

@@ -6,17 +6,7 @@
 
 ## インストール
 
-ライブラリは jar の `io.github.mosuka:litsea` で、対応する各システムのネイティブライブラリを `io/github/mosuka/litsea/native/<os>-<arch>/` に含みます。Maven Central にはまだ公開していません。公開までは、リポジトリのチェックアウトで jar を作ります。Rust ツールチェーン（1.87 以降）と Java 21 以降が必要です（Maven は `litsea-java` の Maven Wrapper が取得します）。Linux x86_64 では次のとおりです。
-
-```sh
-cargo build --release -p litsea-java
-mkdir -p native/linux-x86_64
-cp target/release/liblitsea_java.so native/linux-x86_64/
-cd litsea-java
-./mvnw install -DskipTests -Dlitsea.native.dir="$PWD/../native"
-```
-
-ライブラリは、macOS（arm64）では `target/release/liblitsea_java.dylib` を `native/macos-aarch64/` に、Windows（x64）では `target/release/litsea_java.dll` を `native/windows-x86_64/` に置きます。`install` は jar をローカルの Maven リポジトリに入れるので、プロジェクトには次のように追加します。
+ライブラリは jar の `io.github.mosuka:litsea` で、Maven Central にあります。対応する各システムのネイティブライブラリを `io/github/mosuka/litsea/native/<os>-<arch>/` に含みます。システムは `linux-x86_64`、`linux-aarch64`、`macos-x86_64`、`macos-aarch64`、`windows-x86_64`、`windows-aarch64` です。プロジェクトには次のように追加します。
 
 ```xml
 <dependency>
@@ -26,11 +16,25 @@ cd litsea-java
 </dependency>
 ```
 
-jar は `litsea-java/target/litsea-0.18.0.jar` にもあり、そのままクラスパスに指定できます。実行時に必要な依存はありません。
+jar はそのままクラスパスに指定できます。実行時に必要な依存はありません。
 
 ライブラリのクラスを初めて使うとき、プラットフォームのネイティブライブラリを jar から `java.io.tmpdir` の下（システムプロパティ `io.github.mosuka.litsea.library.dir` で変えられます）の SHA-256 の名前のディレクトリにコピーし、そこから読み込みます。システムプロパティ `io.github.mosuka.litsea.library.file` か環境変数 `LITSEA_JAVA_LIBRARY_FILE` にファイルを指定すると、代わりにそのライブラリ（musl 向けにビルドしたものなど）を読み込みます。
 
 Java 24 以降の JVM は、native access を有効にせずにライブラリを読み込むと警告を出します。プログラムは `--enable-native-access=ALL-UNNAMED` を付けて実行してください。jar をモジュールパスに置く場合は `--enable-native-access=io.github.mosuka.litsea` です。
+
+### ソースから
+
+リポジトリのチェックアウトで jar を作ることもできます。Rust ツールチェーン（1.87 以降）と Java 21 以降が必要です（Maven は `litsea-java` の Maven Wrapper が取得します）。Linux x86_64 では次のとおりです。
+
+```sh
+cargo build --release -p litsea-java
+mkdir -p native/linux-x86_64
+cp target/release/liblitsea_java.so native/linux-x86_64/
+cd litsea-java
+./mvnw install -DskipTests -Dlitsea.native.dir="$PWD/../native"
+```
+
+ライブラリは、macOS（arm64）では `target/release/liblitsea_java.dylib` を `native/macos-aarch64/` に、Windows（x64）では `target/release/litsea_java.dll` を `native/windows-x86_64/` に置きます。`install` は jar をローカルの Maven リポジトリに入れるので、プロジェクトには上と同じように追加します。jar は `litsea-java/target/litsea-0.18.0.jar` にもあります。
 
 ## モデルの入手
 
@@ -83,11 +87,12 @@ public final class Segment {
 }
 ```
 
-インストールで作った jar を使い、リポジトリのルートで次を実行します。
+Maven Central の jar を使い、リポジトリのルートで次を実行します（ソースからビルドしたときは `litsea-java/target/litsea-0.18.0.jar` を使います）。
 
 ```sh
-javac -cp litsea-java/target/litsea-0.18.0.jar -d target/example litsea-java/examples/segment/Segment.java
-java --enable-native-access=ALL-UNNAMED -cp "litsea-java/target/litsea-0.18.0.jar:target/example" Segment japanese models/japanese_pos.model "これはテストです。"
+curl -LO https://repo1.maven.org/maven2/io/github/mosuka/litsea/0.18.0/litsea-0.18.0.jar
+javac -cp litsea-0.18.0.jar -d target/example litsea-java/examples/segment/Segment.java
+java --enable-native-access=ALL-UNNAMED -cp "litsea-0.18.0.jar:target/example" Segment japanese models/japanese_pos.model "これはテストです。"
 ```
 
 ```text

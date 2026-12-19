@@ -8,7 +8,7 @@
 
 ## インストール
 
-Java 21 以降が必要です。jar の `io.github.mosuka:litsea` は、対応する各システムのネイティブライブラリを含みます。Maven Central にはまだ公開していません。リポジトリのチェックアウトで jar を作ってローカルの Maven リポジトリに入れる手順は[ドキュメント](https://mosuka.github.io/litsea/ja/bindings/java.html)にあります。その後、次のように追加します。
+Java 21 以降が必要です。jar の `io.github.mosuka:litsea` は、対応する各システムのネイティブライブラリを含みます。Maven Central から次のように追加します。
 
 ```xml
 <dependency>

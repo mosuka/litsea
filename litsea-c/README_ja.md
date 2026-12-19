@@ -6,16 +6,17 @@
 
 ヘッダー（`litsea.h`）とライブラリからなり、C・C++ のプログラムと、C を呼び出せる言語から使えます。モデルの読み込み、分割と品詞タグ付け、ユーザー辞書、学習に対応します。この API は実験的なもので、Litsea のマイナーバージョンで変わることがあり、そのときは `LITSEA_ABI_VERSION` も変わります。
 
-## ソースからのビルド
+## インストール
 
-Rust ツールチェーン（1.87 以降）と [cargo-c](https://github.com/lu-zero/cargo-c) 0.10.28 以降が必要です。リポジトリのルートで次を実行します。
+各[リリース](https://github.com/mosuka/litsea/releases)に、Linux（x86_64、aarch64）、macOS（x86_64、arm64）、Windows（x64、arm64）向けのライブラリのアーカイブがあります。Linux x86_64 では、`dist/` に展開します。
 
 ```sh
-cargo install --locked cargo-c
-cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dist" --libdir lib
+curl -LO https://github.com/mosuka/litsea/releases/download/v0.18.0/litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
+unzip litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
+mv litsea-c-x86_64-unknown-linux-gnu-v0.18.0 dist
 ```
 
-`dist/` に `include/litsea.h`、`lib/` の共有ライブラリと静的ライブラリ、`lib/pkgconfig/litsea.pc` ができます。Windows では `litsea.dll` が `bin/` に入ります。
+`dist/` には `include/litsea.h`、`lib/` の共有ライブラリと静的ライブラリ、`lib/pkgconfig/litsea.pc` があります。Windows では `litsea.dll` が `bin/` に入ります。アーカイブの名前と、ライブラリをソースからビルドする手順は[ドキュメント](https://mosuka.github.io/litsea/ja/bindings/c.html)にあります。
 
 ## モデルは同梱していません
 
