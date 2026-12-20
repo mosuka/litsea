@@ -42,10 +42,10 @@ Recall = TP / (TP + FN)
 
 ## 事前学習済みモデルのベンチマーク
 
-同梱の `japanese.model`、`chinese.model`、`korean.model`、`english.model`、`thai.model`、`classical_chinese.model`、`vietnamese.model` は、
+同梱の `japanese.model`、`chinese.model`、`korean.model`、`english.model`、`thai.model`、`classical_chinese.model`、`vietnamese.model`、`cantonese.model` は、
 通常の AdaBoost `-t`/`-i` 学習ではなく binary-perceptron 畳み込み手順で
 学習しています -- 正確な手順は[学習手順](../pre-trained-models.md#学習手順)を参照してください。
-いずれも、学習に使った各ツリーバンクの held-out テスト分割で評価しています。**単語 F1** は
+`cantonese.model` 以外は、学習に使った各ツリーバンクの held-out テスト分割で評価しています。**単語 F1** は
 単語の完全一致、**境界 F1** は個々の境界判定のスコアです。
 
 | モデル | 単語 F1 | 境界 F1 | 学習コーパス |
@@ -71,8 +71,8 @@ train 分割では語境界の 11.3%）、空白で決まる境界は多くあ�
 特徴量テンプレートが文字の 3 つ組を読むようになって 83.54% から 88.40% に
 （issue #336。[タイ語](../language-support/thai.md#文字-trigram)を参照）、
 文字の 4-gram を読むようになって 89.05% に上がりましたが（issue #343。
-[タイ語](../language-support/thai.md#文字-4-gram)を参照）、いまも 7 言語の
-中で最も低い値です。
+[タイ語](../language-support/thai.md#文字-4-gram)を参照）、いまも held-out の test 分割を持つ
+7 言語の中で最も低い値です（train 分割のない広東語は、学習から除いた文書でこれより低い値です）。
 
 ベトナム語も同じプロトコルを使いますが、その空白は音節を区切るもので、語と語の
 間だけでなく語の中にもあります。ベトナム語の単語分割は、ほとんどがどの空白を
@@ -85,6 +85,15 @@ train 分割では語境界の 11.3%）、空白で決まる境界は多くあ�
 共有しているため、このスコアはモデルが学習で見た作品に対するものです。学習から
 除いた作品では、`classical_chinese.model` は平均 95.21%、作品ごとには 81.69% から
 99.15% です（[古典中国語](../language-support/classical-chinese.md#設定の選び方)を参照）。
+
+広東語は表にありません。UD Cantonese-HK には test 分割しかなく、`cantonese.model`
+はその全体で学習している（5 回繰り返した後に UD Chinese-GSD の train 分割を
+続ける）ため、`resources/eval/` のゴールドファイル（`cantonese_hk_test.txt` と
+`cantonese_hk_test_pos.txt`）は、モデルが学習で見たテキストを採点します: 単語 F1 は
+99.90% です。ツリーバンクの文書を学習から除くと、同じ方法で学習したモデルの単語
+F1 は、3 つの文書を合わせて 86.76%、どの選択にも使わなかった 4 つ目の文書で
+85.22% で、タイ語より低い値です
+（[広東語](../language-support/cantonese.md#設定の選び方)を参照）。
 
 ### ベンチマークの再現
 

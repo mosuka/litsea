@@ -29,6 +29,7 @@
   - [タイ語](language-support/thai.md)
   - [古典中国語（漢文）](language-support/classical-chinese.md)
   - [ベトナム語](language-support/vietnamese.md)
+  - [広東語](language-support/cantonese.md)
   - [新しい言語の追加](language-support/adding-a-new-language.md)
 
 # litsea (ライブラリ)

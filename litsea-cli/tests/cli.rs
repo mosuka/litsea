@@ -106,6 +106,35 @@ fn test_segment_classical_chinese_golden_output() {
     );
 }
 
+/// Pins Cantonese word-segmentation and POS output (same expectations as
+/// the golden test suite) and the `-l yue` and `-l cantonese` wiring
+/// (issue #382).
+#[test]
+fn test_segment_cantonese_golden_output() {
+    let output = run_litsea(
+        &["segment", "-l", "yue", model_path("cantonese.model").to_str().unwrap()],
+        Some("佢唔係我嘅朋友。\n"),
+    );
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout), "佢 唔 係 我 嘅 朋友 。\n");
+
+    let output = run_litsea(
+        &[
+            "segment",
+            "--pos",
+            "-l",
+            "cantonese",
+            model_path("cantonese_pos.model").to_str().unwrap(),
+        ],
+        Some("佢唔係我嘅朋友。\n"),
+    );
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "佢/PRON 唔/ADV 係/AUX 我/PRON 嘅/PART 朋友/NOUN 。/PUNCT\n"
+    );
+}
+
 /// Pins Vietnamese word-segmentation and POS output (same expectations as
 /// the golden test suite) and the `-l vi` and `-l vietnamese` wiring
 /// (issue #333). A space inside a word comes out as one space; a space
@@ -143,7 +172,7 @@ fn test_segment_vietnamese_golden_output() {
 
 /// The bundled models with the bench corpora they are measured on
 /// (`litsea/benches/bench.rs`), as `(language, model, corpus, pos)`.
-const BUNDLED_MODELS: [(&str, &str, &str, bool); 14] = [
+const BUNDLED_MODELS: [(&str, &str, &str, bool); 16] = [
     ("japanese", "japanese.model", "wagahaiwa_nekodearu.txt", false),
     ("japanese", "japanese_pos.model", "wagahaiwa_nekodearu.txt", true),
     ("chinese", "chinese.model", "rulin_waishi.txt", false),
@@ -158,6 +187,8 @@ const BUNDLED_MODELS: [(&str, &str, &str, bool); 14] = [
     ("classical_chinese", "classical_chinese_pos.model", "shiji.txt", true),
     ("vietnamese", "vietnamese.model", "viet_nam_phong_tuc.txt", false),
     ("vietnamese", "vietnamese_pos.model", "viet_nam_phong_tuc.txt", true),
+    ("cantonese", "cantonese.model", "zukwaa_kingtaam.txt", false),
+    ("cantonese", "cantonese_pos.model", "zukwaa_kingtaam.txt", true),
 ];
 
 /// Returns the first `n` lines of a bench corpus in `resources/`, each with

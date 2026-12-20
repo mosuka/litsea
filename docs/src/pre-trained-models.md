@@ -4,7 +4,7 @@ Litsea ships with several pre-trained models in the `models/` directory.
 
 ## Downloading a model
 
-The models live in the [`models/`](https://github.com/mosuka/litsea/tree/main/models) directory of the repository, and each release attaches the fourteen language models as individual assets:
+The models live in the [`models/`](https://github.com/mosuka/litsea/tree/main/models) directory of the repository, and each release attaches the sixteen language models as individual assets:
 
 ```text
 https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model
@@ -12,7 +12,7 @@ https://github.com/mosuka/litsea/releases/download/<tag>/japanese_pos.model
 ...
 ```
 
-Those URLs are stable per release, and small enough to fetch only what you need (86 KB to 12 MB each, rather than 48 MB for all fourteen). Two consequences:
+Those URLs are stable per release, and small enough to fetch only what you need (86 KB to 16 MB each, rather than 68 MB for all sixteen). Two consequences:
 
 - The CLI takes one directly (it is always built with the `remote_model` feature), and so does the library with `remote_model` enabled: `litsea segment -l japanese https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model`.
 - The [WebAssembly binding](bindings/wasm.md), which has no `fromUri`, can `fetch` one in the page and pass the bytes to `Segmenter.fromBytes`.
@@ -22,14 +22,17 @@ Pinning a release tag rather than `main` keeps a deployment on one set of model 
 ## Model Catalog
 
 The word segmentation models are evaluated on the held-out test split of
-their training treebank (sentences never seen during training). **Word F1**
+their training treebank (sentences never seen during training), except
+`cantonese.model`: its treebank has only a test split, so it is scored on
+documents held out of training (see
+[Cantonese](language-support/cantonese.md#how-the-settings-were-chosen)). **Word F1**
 scores exact word matches; **Boundary F1** scores individual boundary
 decisions. Note that the `train` command prints *in-sample* metrics
 (measured on the training data itself), which are higher than these
 held-out figures.
 
 **Algorithm note**: `japanese.model`, `chinese.model`, `korean.model`,
-`english.model`, `thai.model`, `classical_chinese.model` and `vietnamese.model` are trained as a 2-class (boundary/non-boundary) Averaged Perceptron and
+`english.model`, `thai.model`, `classical_chinese.model`, `vietnamese.model` and `cantonese.model` are trained as a 2-class (boundary/non-boundary) Averaged Perceptron and
 then collapsed to scalar per-feature weights (issue #165) -- the file is
 still the plain AdaBoost text format the engine has always loaded, and
 `Segmenter::with_learner` / `AdaBoost::load_model_from_path` work
@@ -159,7 +162,8 @@ the tag-dependent templates: tag-free, it lost 0.86 points on the dev
 split (measured before `TW`, issue #332). The `TW` character trigrams
 raised its held-out Word F1 from 83.54% to 88.40% (issue #336), and the
 `QW` character 4-grams to 89.05% (issue #343); it is still the lowest of
-the seven languages. See
+the seven languages with a held-out test split (Cantonese, which has no
+train split, scores lower on documents held out of training). See
 [Thai](language-support/thai.md) for the character
 types, the dev-split choices, the UD Thai-PUD figures and a comparison
 with `Intl.Segmenter`.
@@ -214,9 +218,34 @@ words. See [Vietnamese](language-support/vietnamese.md) for the joint
 decision, the syllable features, the punctuation step and the dev-split
 choices.
 
+### cantonese.model
+
+| Property | Value |
+|----------|-------|
+| Language | Cantonese (粵語) |
+| Training Corpus | UD Cantonese-HK five times, then the UD Chinese-GSD train split |
+| Epochs | 30 |
+| Feature Templates | tag-free (pointwise), the base templates and `WC`, as for Chinese: no `TW` or `QW` |
+| Pruned To | not pruned (125,367 features) |
+| Word F1 (held-out) | 86.76% pooled over three documents, each held out of training in turn; 85.22% on a fourth, held out of every choice |
+| File Size | ~3.7 MB |
+
+UD Cantonese-HK has only a test split, so the bundled models are trained
+on the whole treebank, and the held-out figures come from models trained
+the same way on part of it: the settings were chosen by
+leave-one-document-out over three of its four documents, and models
+trained on those three scored the fourth once (issue #382). Adding the
+train split of UD Chinese-GSD (written Mandarin in Traditional
+characters) raised the held-out Word F1 by 5.11 points. The function-word
+class `F` lists Cantonese words (嘅, 咗, 喺, …) in place of Chinese's. The
+gold files in `resources/eval/` are the whole treebank, which the models
+are trained on. See [Cantonese](language-support/cantonese.md) for the
+character types, the template comparison, the training data and the
+scores per document.
+
 ## Training Procedure
 
-`japanese.model`, `chinese.model`, `korean.model`, `english.model`, `thai.model`, `classical_chinese.model` and `vietnamese.model` are retrained with the
+`japanese.model`, `chinese.model`, `korean.model`, `english.model`, `thai.model`, `classical_chinese.model`, `vietnamese.model` and `cantonese.model` are retrained with the
 binary-perceptron-collapse procedure (#165), which needs no engine changes
 but does need a few extra steps beyond plain `litsea train` (see [Training
 Models](training-guide/training-models.md) for the plain AdaBoost
@@ -226,7 +255,8 @@ procedure):
 # 1. Extract plain boundary features (the same step as before). Add
 #    --tag-free to drop the 16 tag-dependent templates and train a
 #    pointwise model (used for korean.model, english.model,
-#    classical_chinese.model and vietnamese.model; see the next section).
+#    classical_chinese.model, vietnamese.model and cantonese.model; see
+#    the next section).
 litsea extract -l <language> [--format tsv for Korean, English, Thai and Vietnamese] [--tag-free] <corpus> <features.txt>
 
 # 2. Remap boundary labels 1/-1 -> B/O. This is required for correctness. not
@@ -338,6 +368,27 @@ for byte; `vietnamese_pos.model` is `litsea extract --pos --format tsv
 --stage2-features full -l vietnamese` on `vietnamese_corpus_pos.tsv`
 followed by `litsea train --pos --num-epochs 70`.
 
+The Cantonese corpus is the whole UD Cantonese-HK treebank of release
+r2.18, which has only a test split, five times, followed by the UD
+Chinese-GSD train split of the same release (issue #382):
+
+```sh
+hk=$(bash scripts/download_udtreebank.sh -l yue -o /tmp)
+gsd=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
+bash scripts/corpus_udtreebank.sh "$hk" /tmp/hk.txt
+bash scripts/corpus_udtreebank.sh "$gsd" /tmp/gsd.txt
+cat /tmp/hk.txt /tmp/hk.txt /tmp/hk.txt /tmp/hk.txt /tmp/hk.txt /tmp/gsd.txt > cantonese_corpus.txt
+bash scripts/corpus_udtreebank.sh -p "$hk" /tmp/hk_pos.txt
+bash scripts/corpus_udtreebank.sh -p "$gsd" /tmp/gsd_pos.txt
+cat /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/gsd_pos.txt > cantonese_corpus_pos.txt
+```
+
+With `cantonese_corpus.txt`, the procedure above with `--tag-free` at 30
+epochs, not pruned, reproduces `cantonese.model` byte for byte;
+`cantonese_pos.model` is `litsea extract --pos --stage2-features full -l
+cantonese` on `cantonese_corpus_pos.txt` followed by `litsea train --pos
+--num-epochs 100`.
+
 ## Tag-Free (Pointwise) Models
 
 16 of the boundary feature templates (`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`) read
@@ -361,6 +412,7 @@ below the table; issue #183):
 | Chinese† | **90.69%** | 90.18% | ~+12% measured end-to-end |
 | Thai‡ | **82.76%** | 81.90% | ~+22% measured end-to-end |
 | Classical Chinese§ | 95.21% | **95.21%** | faster (sequential pass skipped) |
+| Cantonese¶ | **86.93%** | 86.76% | faster (sequential pass skipped) |
 
 † Measured on the previous `chinese.model`, trained on UD Chinese-GSD
 alone. The row was not measured again when the model was retrained on GSD
@@ -382,7 +434,12 @@ split, each held out of training in turn, for the best setting of each
 side (issue #334). The difference is -0.00 points, with a standard error
 of 0.02.
 
-Every row but Classical Chinese's was measured with the templates of its
+¶ Pooled over three of the four documents of UD Cantonese-HK, each held
+out of training in turn, with the UD Chinese-GSD train split in the
+training data, for the best setting of each side (issue #382). The
+difference is +0.17 points, with a standard error of 0.26.
+
+Every row but Classical Chinese's and Cantonese's was measured with the templates of its
 time, before the `TW` character trigrams (issue #336); the comparison has
 not been repeated with them.
 
@@ -391,6 +448,8 @@ contribute nothing, so `korean.model` ships tag-free (and ~22% smaller).
 English is close behind for the same reason (dominant whitespace signal).
 For Classical Chinese, whose words are nearly all one character, they
 made no difference either, so `classical_chinese.model` ships tag-free.
+For Cantonese they were within one standard error, so `cantonese.model`
+ships tag-free too.
 Vietnamese is not in the table: its segmenter decides the two gaps around
 a space together, which needs a pointwise model, so `vietnamese.model`
 ships tag-free (see
@@ -419,9 +478,11 @@ scoring every UPOS class at every character position.
 
 Held-out rows are word / tagged-word F1 measured with `litsea evaluate
 --pos` on the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB test splits (see
-[Evaluating Models](training-guide/evaluating-models.md)). Japanese,
-Chinese and Classical Chinese are written without spaces, so their corpus
-and their real input are the same thing. Korean and English are space-delimited, Vietnamese
+[Evaluating Models](training-guide/evaluating-models.md)); the Cantonese
+ones come from documents of UD Cantonese-HK held out of training, as for
+`cantonese.model`. Japanese, Chinese, Classical Chinese and Cantonese are
+written without spaces, so their corpus and their real input are the same
+thing. Korean and English are space-delimited, Vietnamese
 puts a space between syllables, and Thai text has spaces between phrases; all four are trained
 and evaluated on the **space-preserving** corpus (`--format tsv`, issues #198, #332 and #333), so their numbers below are likewise real-world numbers. "Stage-2 feature set" is the word-level
 template selection (`fast`, `balanced`, or `full`; see [Extracting
@@ -443,7 +504,9 @@ Korean protocol note below), `thai_pos.model`, which uses 20 from a
 dev-split sweep over 10 to 100 epochs (issue #332), and
 `classical_chinese_pos.model`, which uses 7 from a sweep over 3 to 50
 epochs on works held out of training (issue #334), and `vietnamese_pos.model`,
-which uses 70, the best of a dev-split sweep over 10 to 100 epochs (issue #333).
+which uses 70, the best of a dev-split sweep over 10 to 100 epochs (issue #333), and
+`cantonese_pos.model`, which uses 100 from a sweep over 10 to 150 epochs on
+documents held out of training (issue #382).
 When retraining, a one-shot low-epoch run
 will understate the quality the architecture can reach (see the
 [methodology
@@ -600,6 +663,26 @@ A space at the start or the end of a sentence, or in a run of spaces, is
 still a token of its own (see
 [Vietnamese](language-support/vietnamese.md#deciding-a-space-once)).
 
+### cantonese_pos.model
+
+| Property | Value |
+|----------|-------|
+| Language | Cantonese (粵語) |
+| Training Corpus | UD Cantonese-HK (1,004 sentences) five times, then the UD Chinese-GSD train split (3,997 sentences) |
+| Epochs | 100 |
+| Stage-2 Feature Set | `full` |
+| Word F1 (held-out) | 87.12% pooled over three documents held out of training in turn; 85.11% on a fourth |
+| Tagged Word F1 (held-out) | 74.40% pooled; 73.25% on the fourth |
+| Throughput | not measured; on the same text, 1.31 times the tagging instructions of `chinese_pos.model` and 1.15 times its load instructions (see [Two-Stage Tagging](algorithm/two-stage-tagging.md#measured-quality-and-throughput)) |
+| File Size | ~15.6 MB |
+
+The feature set and the epochs were chosen on the documents held out of
+training, as for `cantonese.model`. `full` was 1.7 to 1.8 points of Tagged
+Word F1 above `balanced` and `fast` at 70 epochs, and 100 epochs were
+0.21 points above 70; 150 gave the same as 100. It is the largest bundled
+model. The Cantonese data alone gives a model of ~1.3 MB at 70.81% Tagged
+Word F1 (`full`, 20 epochs).
+
 #### Usage
 
 ```sh
@@ -621,10 +704,12 @@ Output:
 - For **Thai**, use `thai.model`
 - For **Classical Chinese**, use `classical_chinese.model`
 - For **Vietnamese**, use `vietnamese.model`
+- For **Cantonese**, use `cantonese.model`
 - For **POS tagging**, use the **two-stage** models
   (`japanese_pos.model`, `chinese_pos.model`,
   `korean_pos.model`, `english_pos.model`, `thai_pos.model`,
-  `classical_chinese_pos.model`, `vietnamese_pos.model`) with `segment --pos` /
+  `classical_chinese_pos.model`, `vietnamese_pos.model`,
+  `cantonese_pos.model`) with `segment --pos` /
   `evaluate --pos` (see [Two-Stage Tagging](algorithm/two-stage-tagging.md)
   for the architecture and measured figures; for English specifically,
   read the protocol note above before relying on `english_pos.model`'s
@@ -643,16 +728,18 @@ The `resources/` directory also contains sample data used for benchmarking:
 - **phraratchaphongsawadan.txt** -- พระราชพงศาวดาร ฉบับพระราชหัตถเลขา (the Royal Autograph Chronicle), part 1 as printed in 1912 by the History Club of Siam (โบราณคดีสโมสร), ~979 KB, th.wikisource (the chronicle chapters only; editorial footnotes, chapter headings and page headers stripped; one paragraph per line).
 - **shiji.txt** -- 史記 (Sima Qian), ~991 KB, zh.wikisource (維基文庫點校本): 85 chapters from 卷002 to 卷108, leaving out the tables and the treatises (卷013 to 卷030) and the chapters that interleave commentary or mark text in colors (卷001, 卷006, 卷038, 卷040, 卷092); punctuation removed, as Kyoto's text has none; one paragraph per line.
 - **viet_nam_phong_tuc.txt** -- Việt Nam phong tục (Phan Kế Bính, 1915), ~707 KB, vi.wikisource: the preface and the 98 articles, in the spelling of the transcribed edition (the syllables of many compounds joined by hyphens, as in `giáo-dục`); page numbers, section separators and tables (verse metre diagrams and word lists) removed; one paragraph per line.
+- **zukwaa_kingtaam.txt** -- 俗話傾談 (邵紀棠, Qing dynasty), ~253 KB, zh.wikisource (the 番邑黃從善堂 edition): the six volumes, with the commentary notes removed; one paragraph per line. Cantonese dialogue within literary narration, in older spellings (嘅, 咗 and 喺 do not occur), so it measures speed only; no larger public-domain Cantonese text was found.
 
 The `wagahaiwa_nekodearu.txt`, `mujeong.txt`, `rulin_waishi.txt`,
-`pride_and_prejudice.txt`, `phraratchaphongsawadan.txt`, `shiji.txt` and
-`viet_nam_phong_tuc.txt` corpora feed the `external_corpus` benchmark group (see [Benchmarking](advanced/benchmarking.md)).
+`pride_and_prejudice.txt`, `phraratchaphongsawadan.txt`, `shiji.txt`,
+`viet_nam_phong_tuc.txt` and `zukwaa_kingtaam.txt` corpora feed the `external_corpus` benchmark group (see [Benchmarking](advanced/benchmarking.md)).
 The external
 [tokenizer-speed-bench](https://github.com/mosuka/tokenizer-speed-bench)
 harness downloads the first four of them from this repository, so its
-corpora are byte-identical; it has no Thai, Classical Chinese or Vietnamese corpus.
+corpora are byte-identical; it has no Thai, Classical Chinese, Vietnamese or Cantonese corpus.
 All are public domain (the scan the Thai text was transcribed from is
 marked public domain in Thailand on Wikimedia Commons, and was published
 in 1912; the 史記 work page on zh.wikisource is marked `{{PD-old}}`, and
 the Việt Nam phong tục work page on vi.wikisource `{{PD-old-80}}`; Phan Kế
-Bính died in 1921).
+Bính died in 1921; the 俗話傾談 work page on zh.wikisource is marked
+`{{清朝作品}}`, a work of the Qing dynasty).

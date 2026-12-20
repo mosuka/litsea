@@ -10,7 +10,7 @@ import (
 func TestLanguages(t *testing.T) {
 	names := map[Language]string{
 		Japanese: "japanese", Chinese: "chinese", Korean: "korean", English: "english", Thai: "thai",
-		ClassicalChinese: "classical_chinese", Vietnamese: "vietnamese",
+		ClassicalChinese: "classical_chinese", Vietnamese: "vietnamese", Cantonese: "cantonese",
 	}
 	languages := Languages()
 	if len(languages) != len(names) {

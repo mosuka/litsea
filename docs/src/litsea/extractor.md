@@ -114,8 +114,8 @@ input and output formats, but the 16 tag-dependent templates
 (`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`, which read the previous boundary
 decisions) are dropped from every row. A model trained on these features
 is *pointwise*, so `segment()` skips its sequential scoring pass entirely.
-The bundled `korean.model`, `english.model`, `classical_chinese.model` and
-`vietnamese.model` are trained this way; see
+The bundled `korean.model`, `english.model`, `classical_chinese.model`,
+`vietnamese.model` and `cantonese.model` are trained this way; see
 [Tag-Free (Pointwise)
 Models](../pre-trained-models.md#tag-free-pointwise-models) for the
 measured per-language quality/speed trade-off. These back the CLI's

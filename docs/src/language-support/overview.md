@@ -1,6 +1,6 @@
 # Language Support Overview
 
-Litsea supports word segmentation for seven languages through a unified framework based on the `Language` enum.
+Litsea supports word segmentation for eight languages through a unified framework based on the `Language` enum.
 
 ## Supported Languages
 
@@ -13,12 +13,15 @@ Litsea supports word segmentation for seven languages through a unified framewor
 | Thai | `Language::Thai` | `thai`, `th` | 45 | 89.05% |
 | Classical Chinese | `Language::ClassicalChinese` | `classical_chinese`, `lzh` | 38 | 98.31% (95.21% on works held out of training) |
 | Vietnamese | `Language::Vietnamese` | `vietnamese`, `vi` | 41 | 91.07% |
+| Cantonese | `Language::Cantonese` | `cantonese`, `yue` | 42 | 86.76% on documents held out of training (85.22% on a document held out of every choice) |
 
-"Feature Templates" is the number of feature templates the language can use (`templates_for()` in `packed_model.rs`), not the number of features in a model. The bundled `korean.model`, `english.model`, `classical_chinese.model` and `vietnamese.model` are trained tag-free (`--tag-free`), so they use only the templates that do not read previous boundary decisions: 22 of Korean's 38, 26 of English's 42, 22 of Classical Chinese's 38 and 25 of Vietnamese's 41.
+"Feature Templates" is the number of feature templates the language can use (`templates_for()` in `packed_model.rs`), not the number of features in a model. The bundled `korean.model`, `english.model`, `classical_chinese.model`, `vietnamese.model` and `cantonese.model` are trained tag-free (`--tag-free`), so they use only the templates that do not read previous boundary decisions: 22 of Korean's 38, 26 of English's 42, 22 of Classical Chinese's 38, 25 of Vietnamese's 41 and 26 of Cantonese's 42.
 
 The Classical Chinese test split shares its works with the train split, so its score is higher than what the model gets on other text; the figure in parentheses is the mean over the train split's 8 works, each held out of training in turn (see [Classical Chinese](classical-chinese.md#how-the-settings-were-chosen)).
 
 The Vietnamese models are trained on the train and dev splits of UD Vietnamese-VTB, so its test split is their only held-out data (see [Vietnamese](vietnamese.md#training-on-train-and-dev)).
+
+UD Cantonese-HK has only a test split, and the bundled Cantonese models are trained on all of it, so the Cantonese figure comes from models trained the same way on part of it: pooled over three of its four documents, each held out of training in turn, and in parentheses on the fourth, held out of every choice (see [Cantonese](cantonese.md#how-the-settings-were-chosen)).
 
 ## The Language Enum
 
@@ -34,12 +37,13 @@ pub enum Language {
     Thai,
     ClassicalChinese,
     Vietnamese,
+    Cantonese,
 }
 ```
 
 - **Default** is `Japanese`
 - Marked `#[non_exhaustive]` -- new languages can be added without a breaking change, so external `match` expressions need a wildcard arm
-- Implements `FromStr` -- parses from the full name or the language code (case-insensitive): the ISO 639-1 code, or the ISO 639-3 code `lzh` for Classical Chinese, which has no ISO 639-1 code
+- Implements `FromStr` -- parses from the full name or the language code (case-insensitive): the ISO 639-1 code, or the ISO 639-3 code for Classical Chinese (`lzh`) and Cantonese (`yue`), which have no ISO 639-1 code
 - Implements `Display` -- outputs the lowercase full name
 
 ### Parsing Examples
@@ -51,6 +55,7 @@ let ja: Language = "japanese".parse().unwrap();
 let zh: Language = "zh".parse().unwrap();
 let ko: Language = "Korean".parse().unwrap();   // case-insensitive
 let lzh: Language = "lzh".parse().unwrap();     // Classical Chinese
+let yue: Language = "yue".parse().unwrap();     // Cantonese
 let err = "french".parse::<Language>();          // Err(...)
 ```
 
@@ -58,15 +63,15 @@ let err = "french".parse::<Language>();          // Err(...)
 
 Each language defines its own **character type patterns** that classify characters into type codes. These type codes are used as features for the AdaBoost classifier.
 
-| Aspect | Japanese | Chinese | Korean | English | Thai | Classical Chinese | Vietnamese |
-|--------|----------|---------|--------|---------|------|-------------------|------------|
-| Character types | 8 (M, H, I, K, P, A, N, O) | 9 (F, C, X, R, P, B, A, N, O) | 10 (E, SN, SF, J, G, H, P, A, N, O) | 7 (U, W, Q, P, A, N, O) | 9 (C, L, F, M, W, P, A, N, O) | Chinese's 9 | English's 7 |
-| WC features | Yes (4 extra) | Yes (4 extra) | No | No | No | No | No |
-| TW features | Yes (4 extra) | No | No | Yes (4 extra) | Yes (4 extra) | No | No |
-| QW features | No | No | No | No | Yes (3 extra) | No | No |
-| SY features | No | No | No | No | No | No | Yes (3 extra) |
-| Feature templates | 46 | 42 | 38 | 42 | 45 | 38 | 41 |
-| Matching method | `match` on char ranges | `match` on char ranges | `match` on char ranges + codepoint test | `match` on char ranges | `match` on char ranges | Chinese's function | English's function |
+| Aspect | Japanese | Chinese | Korean | English | Thai | Classical Chinese | Vietnamese | Cantonese |
+|--------|----------|---------|--------|---------|------|-------------------|------------|-----------|
+| Character types | 8 (M, H, I, K, P, A, N, O) | 9 (F, C, X, R, P, B, A, N, O) | 10 (E, SN, SF, J, G, H, P, A, N, O) | 7 (U, W, Q, P, A, N, O) | 9 (C, L, F, M, W, P, A, N, O) | Chinese's 9 | English's 7 | Chinese's 9, its own `F` |
+| WC features | Yes (4 extra) | Yes (4 extra) | No | No | No | No | No | Yes (4 extra) |
+| TW features | Yes (4 extra) | No | No | Yes (4 extra) | Yes (4 extra) | No | No | No |
+| QW features | No | No | No | No | Yes (3 extra) | No | No | No |
+| SY features | No | No | No | No | No | No | Yes (3 extra) | No |
+| Feature templates | 46 | 42 | 38 | 42 | 45 | 38 | 41 | 42 |
+| Matching method | `match` on char ranges | `match` on char ranges | `match` on char ranges + codepoint test | `match` on char ranges | `match` on char ranges | Chinese's function | English's function | `match` on its `F` list, then Chinese's function |
 
 ### Why Korean, English and Thai Have No WC Features
 
@@ -128,3 +133,16 @@ beyond one standard error with the final `SY` settings, so Vietnamese uses
 none of the three. The
 other languages do not separate syllables with spaces and were not tried
 with `SY`. See [Vietnamese](vietnamese.md#how-the-settings-were-chosen).
+
+### Why Cantonese Has Its Own Function Words
+
+Cantonese (issue #382) uses Chinese's character types and templates, but
+its function-word class `F` lists 36 Cantonese characters (嘅, 咗, 喺, …)
+in place of Chinese's 36 Mandarin ones. UD Cantonese-HK has only a test
+split, so its settings were chosen by leave-one-document-out over three of
+its four documents. On the Cantonese data alone, the Cantonese list raised
+the held-out Word F1 by 0.89 points over Chinese's (standard error 0.30),
+and dropping `WC` lowered it by 0.79 (standard error 0.29). With UD
+Chinese-GSD in the training data, as for the bundled models, `TW` and `QW`
+each lowered it by 0.32 points. See
+[Cantonese](cantonese.md#character-types).

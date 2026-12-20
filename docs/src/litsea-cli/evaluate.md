@@ -19,6 +19,11 @@ train splits (the Vietnamese ones on the train and dev splits). Kyoto's test spl
 shares its works with the train split, though, so it scores Classical
 Chinese text the model has seen (see
 [Classical Chinese](../language-support/classical-chinese.md#how-the-settings-were-chosen)).
+The Cantonese files are the whole of UD Cantonese-HK, which has only a
+test split, and the bundled Cantonese models are trained on it, so they
+score text the models have seen: 99.90% Word F1 for `cantonese.model`,
+where documents held out of training score 86.76% (see
+[Cantonese](../language-support/cantonese.md#how-the-settings-were-chosen)).
 
 ## Usage
 
@@ -37,7 +42,7 @@ litsea evaluate [OPTIONS] <MODEL_URI> <GOLD_FILE>
 
 | Option | Default | Description |
 |--------|---------|------------|
-| `-l`, `--language <LANGUAGE>` | `japanese` | Language of the model and gold corpus. Accepts: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh`, `vietnamese` / `vi` |
+| `-l`, `--language <LANGUAGE>` | `japanese` | Language of the model and gold corpus. Accepts: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh`, `vietnamese` / `vi`, `cantonese` / `yue` |
 | `--pos` | off | Evaluate segmentation + POS tagging. Requires a [two-stage](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage) model (`train --pos`). Combines with `--format` below to select the gold format |
 | `--format <FORMAT>` | `space` | Gold corpus format. Without `--pos`: `space` (space-separated tokens) or `tsv` (tab-separated tokens; a token may be a literal space, as in the Korean/English/Thai/Vietnamese space-preserving corpus). With `--pos`: `space` selects `"word/POS word/POS ..."` (the two-stage training corpus format, unspaced) and `tsv` selects tab-separated `"word/POS"` tokens where a token may also be a literal space (issues #196/#198; the space-preserving format the Korean, English, Thai and Vietnamese two-stage models are now trained on, so for those languages this is the protocol that matches both training and real input) |
 | `--user-words <FILE>` | none | User dictionary applied during evaluation (issues #263, #264); the same file format and semantics as [`segment --user-words`](segment.md), including the tags with `--pos` |
@@ -49,8 +54,8 @@ Two token sequences are compared for every sentence:
 
 - **Gold tokens** -- the reference segmentation from the gold corpus: the
   human-annotated correct answer (here, the tokenization of the UD GSD,
-  UD English-EWT, UD Thai-TUD, UD Classical_Chinese-Kyoto or UD
-  Vietnamese-VTB treebank test split). The evaluated sentence text is reconstructed by
+  UD English-EWT, UD Thai-TUD, UD Classical_Chinese-Kyoto, UD
+  Vietnamese-VTB or UD Cantonese-HK treebank test split). The evaluated sentence text is reconstructed by
   concatenating them.
 - **Predicted tokens** -- what the model produces when the reconstructed
   sentence text is fed to `segment` (or `segment --pos`), exactly as a

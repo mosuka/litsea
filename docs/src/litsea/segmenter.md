@@ -238,7 +238,7 @@ pub fn learner_mut(&mut self) -> &mut AdaBoost
 Provide access to the segmenter's language and its internal learner (for a
 two-stage segmenter, the stage-1 boundary classifier).
 
-> Feature extraction for a character position (38 features for Korean and Classical Chinese, 38 plus 3 next to a space for Vietnamese, 42 for Chinese and English, 45 for Thai, 46 for Japanese) is an internal detail; the former `get_attributes` method is now private.
+> Feature extraction for a character position (38 features for Korean and Classical Chinese, 38 plus 3 next to a space for Vietnamese, 42 for Chinese, English and Cantonese, 45 for Thai, 46 for Japanese) is an internal detail; the former `get_attributes` method is now private.
 
 ## POS-Mode API
 
@@ -449,7 +449,7 @@ as `litsea::UserDictionary`.
   `현대` does not split the eojeol `현대증권`. A Korean noun registered to
   split it from its particles (`현대` in `현대에서`) is therefore not
   applied either.
-- In Japanese, Chinese, Classical Chinese and Thai, whose words split runs
+- In Japanese, Chinese, Classical Chinese, Cantonese and Thai, whose words split runs
   of letters, matching is context-free: a registered word is applied
   wherever its characters occur, so a two-character fragment such as `って`
   or `いま` registered as a word breaks every other word it occurs in.
@@ -504,7 +504,7 @@ scores each word from its own surface and the neighboring characters,
 never from the tags of other words, so a registered tag changes no other
 token's tag.
 
-- Without a gate, in Japanese, Chinese, Classical Chinese and Thai, the
+- Without a gate, in Japanese, Chinese, Classical Chinese, Cantonese and Thai, the
   tagged tokens are exactly the occurrences the dictionary forces.
 - An occurrence the gate rejects, or one inside a unit that English,
   Vietnamese and Korean refuse, is still tagged if the model emits it

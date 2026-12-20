@@ -53,7 +53,7 @@ dev split でのスイープにより 20 エポックを選んでいます
 
 ## 実測の品質とスループット
 
-held-out の数値は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB test split に対する `litsea evaluate --pos`
+held-out の数値は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK test split に対する `litsea evaluate --pos`
 （[事前学習済みモデル](../pre-trained-models.md)を参照）です。スループットは
 本プロジェクトの開発機（AMD Ryzen AI Max+ 395、1 コアに固定。issue #318 で
 測り直し、中国語は issue #331 で、日本語・英語・タイ語は issue #336 で測り直し）での `cargo bench -- external_corpus` で、
@@ -70,6 +70,7 @@ held-out の数値は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB test split に対する `
 | タイ語 | 89.09% | 77.79% | 12.12M chars/s§ |
 | 古典中国語¶ | 98.04% | 87.83% | 未計測 |
 | ベトナム語† | 91.08% | 80.41% | 未計測 |
+| 広東語‖ | 87.12% | 74.40% | 未計測 |
 
 \* issue #331 で、1 分間の load average が 2.8〜6.6 のときに、以前の
 `chinese_pos.model`（UD Chinese-GSD だけで学習）と交互に測った値です。以前のモデルは
@@ -112,6 +113,17 @@ test split は train split と作品を共有しています。学習から除�
 の 528,883 文字に対する `litsea segment --pos`）、このモデルはテキストの
 タグ付けに 801.4M 命令、読み込みに 296.8M 命令を要し、同じテキストで
 `english_pos.model` は 746.2M と 424.9M でした。
+
+‖ UD Cantonese-HK には test split しかありません。この値は、4 つの文書のうち
+3 つを 1 つずつ学習から除き、同梱のモデルと同じ方法で学習したモデルで測って
+合わせたものです。どの選択にも使わなかった 4 つ目の文書では、Word F1 が
+85.11%、Tagged F1 が 73.25% です
+（[広東語](../language-support/cantonese.md#設定の選び方)を参照）。
+スループットは issue #382 では `cargo bench` で計測していません。代わりに
+ユーザー空間の命令数で数えると（`perf stat -e instructions:u`、
+`zukwaa_kingtaam.txt` の 84,682 文字に対する `litsea segment --pos`、3 回の
+中央値）、このモデルはテキストのタグ付けに 171.1M 命令、読み込みに 1,925.3M
+命令を要し、同じテキストで `chinese_pos.model` は 130.3M と 1,680.0M でした。
 
 留意すべき 2 つの観察:
 
@@ -167,7 +179,7 @@ trigram で学習し直してからは（issue #336）、どちらも 98.59% で
 `X` としてタグ付けされます -- 決定的であり、従来のモデルがフォールバック
 していた全クラス argmax の推測よりも安価です。
 
-日本語・中国語・古典中国語はこの一連の変更の影響を受けません。これらの
+日本語・中国語・古典中国語・広東語はこの一連の変更の影響を受けません。これらの
 言語のテキストには空白がなく、空白区切りコーパスは既に実際の入力と一致して
 いたためです。
 後から追加したタイ語（issue #332）は、ほとんどの語の間に空白を入れずに
@@ -234,7 +246,10 @@ UD Chinese-GSD と Chinese-GSDSimp の dev split で測った数値です。issu
 ベトナム語（issue #333）では、70 エポックの `full` が dev の Tagged F1 で最良
 （73.93%）で、50 エポックでは `full` が `fast` と `balanced` を約 0.3 ポイント
 （標準誤差の約 2 倍）上回ったため、`vietnamese_pos.model` は `full` を使用して
-います。
+います。広東語（issue #382）では、UD Cantonese-HK の文書を学習から除いて比べました:
+70 エポックで `full` は `balanced` と `fast` を Tagged F1 で 1.7〜1.8 ポイント
+上回ったため、`cantonese_pos.model` は `full` を 100 エポック（70 エポックより
+0.21 ポイント上）で使用しています。
 別の特徴量セットで再学習するには
 `extract --pos --stage2-features <set>` + `train --pos` を再実行するだけで、
 パイプラインの他の部分を変更する必要はありません。

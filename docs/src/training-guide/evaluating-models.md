@@ -44,10 +44,10 @@ Of the **actual** boundaries, what fraction did the model **find**. High recall 
 ## Pre-trained Model Benchmarks
 
 The bundled `japanese.model`, `chinese.model`, `korean.model`,
-`english.model`, `thai.model`, `classical_chinese.model` and `vietnamese.model` are trained with a binary-perceptron-collapse procedure,
+`english.model`, `thai.model`, `classical_chinese.model`, `vietnamese.model` and `cantonese.model` are trained with a binary-perceptron-collapse procedure,
 not plain AdaBoost `-t`/`-i` training -- see [Training
 Procedure](../pre-trained-models.md#training-procedure) for the exact
-recipe. All are evaluated on the held-out test split of each treebank they
+recipe. All but `cantonese.model` are evaluated on the held-out test split of each treebank they
 are trained on. **Word F1** scores exact word matches; **Boundary F1** scores
 individual boundary decisions.
 
@@ -78,7 +78,8 @@ templates gained character triples (issue #336, see
 [Thai](../language-support/thai.md#character-trigrams)), and to 89.05%
 with character 4-grams (issue #343, see
 [Thai](../language-support/thai.md#character-4-grams)), and is still the
-lowest of the seven.
+lowest of the seven languages with a held-out test split (Cantonese, which has no
+train split, scores lower on documents held out of training).
 
 Vietnamese uses the same protocol too, but its spaces separate syllables,
 inside words as well as between them, and segmenting it is mostly deciding
@@ -92,6 +93,16 @@ works with the train split, so the score is that of works the model has
 seen; on works held out of training, `classical_chinese.model` scores
 95.21% on average, from 81.69% to 99.15% per work (see
 [Classical Chinese](../language-support/classical-chinese.md#how-the-settings-were-chosen)).
+
+Cantonese is not in the table. UD Cantonese-HK has only a test split, and
+`cantonese.model` is trained on all of it (five times, followed by the UD
+Chinese-GSD train split), so its gold files in `resources/eval/`
+(`cantonese_hk_test.txt` and `cantonese_hk_test_pos.txt`) score text the
+model has seen: 99.90% Word F1. On documents of the treebank held out of
+training, models trained the same way score 86.76% Word F1 pooled over
+three documents and 85.22% on a fourth, held out of every choice, below
+Thai (see
+[Cantonese](../language-support/cantonese.md#how-the-settings-were-chosen)).
 
 ### Reproducing the Benchmarks
 

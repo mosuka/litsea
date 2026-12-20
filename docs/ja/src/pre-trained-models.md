@@ -4,7 +4,7 @@ Litsea は `models/` ディレクトリに複数の事前学習済みモデル�
 
 ## モデルの入手
 
-モデルはリポジトリの [`models/`](https://github.com/mosuka/litsea/tree/main/models) ディレクトリにあります。加えて、各リリースでは 14 個の言語モデルを個別のアセットとして添付しています。
+モデルはリポジトリの [`models/`](https://github.com/mosuka/litsea/tree/main/models) ディレクトリにあります。加えて、各リリースでは 16 個の言語モデルを個別のアセットとして添付しています。
 
 ```text
 https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model
@@ -12,7 +12,7 @@ https://github.com/mosuka/litsea/releases/download/<tag>/japanese_pos.model
 ...
 ```
 
-これらの URL はリリースごとに固定で、必要な言語だけを取得できます（14 個すべてで 48MB に対し、1 つあたり 86KB〜12MB）。これにより次の 2 つが可能になります。
+これらの URL はリリースごとに固定で、必要な言語だけを取得できます（16 個すべてで 68MB に対し、1 つあたり 86KB〜16MB）。これにより次の 2 つが可能になります。
 
 - CLI は URL を直接受け取れます（CLI は常に `remote_model` feature 付きでビルドされます）。ライブラリも `remote_model` feature を有効にすれば受け取れます: `litsea segment -l japanese https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model`
 - `fromUri` を持たない [WebAssembly バインディング](bindings/wasm.md)でも、ページ側で `fetch` してバイト列を `Segmenter.fromBytes` に渡せます
@@ -22,13 +22,14 @@ https://github.com/mosuka/litsea/releases/download/<tag>/japanese_pos.model
 ## モデルカタログ
 
 単語分割モデルは、学習コーパスの held-out テスト分割（学習に使用していない文）で
-評価しています。**単語 F1（Word F1）** は単語の完全一致、**境界 F1（Boundary F1）**
+評価しています。ただし `cantonese.model` のツリーバンクには test 分割しかないため、
+学習から除いた文書で評価しています（[広東語](language-support/cantonese.md#設定の選び方)を参照）。**単語 F1（Word F1）** は単語の完全一致、**境界 F1（Boundary F1）**
 は個々の境界判定のスコアです。なお `train` コマンドが出力するのは学習データ自身で
 測った *in-sample* 指標であり、ここに示す held-out の値より高くなる点に注意して
 ください。
 
 **アルゴリズムについての注記**: `japanese.model`、`chinese.model`、
-`korean.model`、`english.model`、`thai.model`、`classical_chinese.model`、`vietnamese.model` は 2 クラス（境界／非境界）の Averaged Perceptron として学習した後、
+`korean.model`、`english.model`、`thai.model`、`classical_chinese.model`、`vietnamese.model`、`cantonese.model` は 2 クラス（境界／非境界）の Averaged Perceptron として学習した後、
 スカラーの特徴量重みへ畳み込んでいます（issue #165）。ファイル自体は従来どおり
 プレーンな AdaBoost テキスト形式のままで、`Segmenter::with_learner` /
 `AdaBoost::load_model_from_path` は無変更で動作します。この畳み込みは
@@ -150,7 +151,7 @@ dev の最良値から 1 標準誤差（約 0.27 ポイント）以内に収ま�
 タグ依存テンプレートは残しています: タグなしにすると dev 分割で 0.86 ポイント
 下がりました（`TW` 導入前の計測、issue #332）。`TW` 文字 trigram により
 held-out の単語 F1 は 83.54% から 88.40% に（issue #336）、`QW` 文字 4-gram に
-より 89.05% に上がりましたが（issue #343）、いまも 7 言語の中で最も低い値です。文字タイプ、dev 分割での選択、UD Thai-PUD での数値、
+より 89.05% に上がりましたが（issue #343）、いまも held-out の test 分割を持つ 7 言語の中で最も低い値です（train 分割のない広東語は、学習から除いた文書でこれより低い値です）。文字タイプ、dev 分割での選択、UD Thai-PUD での数値、
 `Intl.Segmenter` との比較は[タイ語](language-support/thai.md)を参照してください。
 
 ### classical_chinese.model
@@ -198,9 +199,32 @@ Kyoto の dev 分割と test 分割は train 分割と同じ作品から切り�
 付いている TueCL で 80.03% です。まとめての判定、音節の特徴量、句読点の処理、
 dev 分割での選択は[ベトナム語](language-support/vietnamese.md)を参照してください。
 
+### cantonese.model
+
+| プロパティ | 値 |
+|----------|-------|
+| 言語 | 広東語（粵語） |
+| 学習コーパス | UD Cantonese-HK を 5 回、続けて UD Chinese-GSD の train 分割 |
+| エポック数 | 30 |
+| 特徴量テンプレート | タグなし（pointwise）、中国語と同じくベーステンプレートと `WC`: `TW`、`QW` なし |
+| 剪定後の特徴量数 | 剪定なし（125,367 特徴量） |
+| 単語 F1（held-out） | 3 つの文書を 1 つずつ学習から除いて合わせた値で 86.76%。どの選択にも使わなかった 4 つ目の文書で 85.22% |
+| ファイルサイズ | 約 3.7 MB |
+
+UD Cantonese-HK には test 分割しかないため、同梱のモデルはツリーバンク全体で
+学習しており、held-out の値は、同じ方法でその一部から学習したモデルで測った
+ものです: 設定は 4 つの文書のうち 3 つでの leave-one-document-out で選び、その
+3 つで学習したモデルで 4 つ目を 1 回だけ採点しました（issue #382）。UD
+Chinese-GSD（繁体字で書いた書き言葉の標準中国語）の train 分割を加えると、
+held-out の単語 F1 は 5.11 ポイント上がりました。機能語のクラス `F` には、中国語の
+一覧の代わりに広東語の語（嘅、咗、喺、…）を並べます。`resources/eval/` の
+ゴールドファイルはツリーバンク全体で、モデルはこれで学習しています。文字タイプ、
+テンプレートの比較、学習データ、文書ごとのスコアは[広東語](language-support/cantonese.md)を
+参照してください。
+
 ## 学習手順
 
-`japanese.model`、`chinese.model`、`korean.model`、`english.model`、`thai.model`、`classical_chinese.model`、`vietnamese.model` は binary-perceptron 畳み込み手順
+`japanese.model`、`chinese.model`、`korean.model`、`english.model`、`thai.model`、`classical_chinese.model`、`vietnamese.model`、`cantonese.model` は binary-perceptron 畳み込み手順
 （issue #165）で再学習しています。エンジンの変更は不要ですが、通常の
 `litsea train` に加えて数ステップが必要です（通常の AdaBoost 手順は
 [モデルの学習](training-guide/training-models.md)を参照してください）:
@@ -209,7 +233,7 @@ dev 分割での選択は[ベトナム語](language-support/vietnamese.md)を参
 # 1. プレーンな境界特徴量を抽出（従来と同じステップ）。--tag-free を付けると
 #    16 個のタグ依存テンプレートを除外して pointwise モデルを学習できる
 #    （korean.model、english.model、classical_chinese.model、
-#    vietnamese.model で使用。次節を参照）。
+#    vietnamese.model、cantonese.model で使用。次節を参照）。
 litsea extract -l <language> [韓国語・英語・タイ語・ベトナム語なら --format tsv] [--tag-free] <corpus> <features.txt>
 
 # 2. 境界ラベル 1/-1 を B/O にリマップする。これは見た目の問題ではなく
@@ -319,6 +343,26 @@ scripts/attach_punctuation.py --pos --fraction 0.25 --seed 1 /tmp/vtb_pos.tsv vi
 `litsea extract --pos --format tsv --stage2-features full -l vietnamese` と、
 それに続く `litsea train --pos --num-epochs 70` で作ります。
 
+広東語のコーパスは、test 分割しかないリリース r2.18 の UD Cantonese-HK
+ツリーバンク全体を 5 回繰り返し、同じリリースの UD Chinese-GSD の train 分割を
+続けたものです（issue #382）:
+
+```sh
+hk=$(bash scripts/download_udtreebank.sh -l yue -o /tmp)
+gsd=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
+bash scripts/corpus_udtreebank.sh "$hk" /tmp/hk.txt
+bash scripts/corpus_udtreebank.sh "$gsd" /tmp/gsd.txt
+cat /tmp/hk.txt /tmp/hk.txt /tmp/hk.txt /tmp/hk.txt /tmp/hk.txt /tmp/gsd.txt > cantonese_corpus.txt
+bash scripts/corpus_udtreebank.sh -p "$hk" /tmp/hk_pos.txt
+bash scripts/corpus_udtreebank.sh -p "$gsd" /tmp/gsd_pos.txt
+cat /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/gsd_pos.txt > cantonese_corpus_pos.txt
+```
+
+`cantonese_corpus.txt` に上の手順を `--tag-free` 付きで 30 エポック・剪定なしで
+適用すると、`cantonese.model` がバイト単位で再現されます。`cantonese_pos.model`
+は、`cantonese_corpus_pos.txt` に対する `litsea extract --pos --stage2-features
+full -l cantonese` と、それに続く `litsea train --pos --num-epochs 100` で作ります。
+
 ## タグなし（pointwise）モデル
 
 境界特徴量テンプレートのうち 16 個（`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`）は、
@@ -342,6 +386,7 @@ issue #183）:
 | 中国語† | **90.69%** | 90.18% | 実測 end-to-end 約 +12% |
 | タイ語‡ | **82.76%** | 81.90% | 実測 end-to-end 約 +22% |
 | 古典中国語§ | 95.21% | **95.21%** | 高速化（逐次パスをスキップ） |
+| 広東語¶ | **86.93%** | 86.76% | 高速化（逐次パスをスキップ） |
 
 † UD Chinese-GSD だけで学習していた以前の `chinese.model` での計測値です。GSD と
 GSDSimp で学習し直したとき（issue #331）には、この行を測り直していません。
@@ -360,7 +405,11 @@ TUD の train テキストに対して 1 コアに固定した `litsea segment` 
 測った値の平均で、それぞれの側の最良の設定での値です（issue #334）。差は
 -0.00 ポイントで、標準誤差は 0.02 です。
 
-古典中国語以外のどの行もその時点のテンプレートで、`TW` 文字 trigram
+¶ UD Cantonese-HK の 4 つの文書のうち 3 つを 1 つずつ学習から除いて合わせた値で、
+UD Chinese-GSD の train 分割を学習データに含め、それぞれの側の最良の設定での値です
+（issue #382）。差は +0.17 ポイントで、標準誤差は 0.26 です。
+
+古典中国語と広東語以外のどの行もその時点のテンプレートで、`TW` 文字 trigram
 （issue #336）の導入前に計測したものです。`TW` ありでの比較はやり直して
 いません。
 
@@ -369,6 +418,8 @@ TUD の train テキストに対して 1 コアに固定した `litsea segment` 
 同じ理由（空白シグナルが支配的であるため）でほぼ同様の状況にあります。
 語のほぼすべてが 1 文字である古典中国語でもタグ特徴量は差を生まなかったため、
 `classical_chinese.model` もタグなしで同梱しています。
+広東語ではタグ特徴量の差が 1 標準誤差以内だったため、`cantonese.model` も
+タグなしで同梱しています。
 ベトナム語は表にありません: セグメンターが空白の前後の 2 つのすき間を
 まとめて判定し、それには pointwise のモデルが必要なため、`vietnamese.model`
 はタグなしで同梱しています
@@ -395,8 +446,9 @@ TUD の train テキストに対して 1 コアに固定した `litsea segment` 
 
 held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して `litsea evaluate --pos` で測定した
 単語 / タグ付き単語 F1 です（[モデルの評価](training-guide/evaluating-models.md)を
-参照）。日本語・中国語・古典中国語は空白を使わずに表記されるため、コーパスと
-実際の入力は同一のものです。韓国語と英語はスペース区切りで、ベトナム語は音節と
+参照）。広東語の行は、`cantonese.model` と同じく、UD Cantonese-HK の文書を学習から
+除いて測ったものです。日本語・中国語・古典中国語・広東語は空白を使わずに表記される
+ため、コーパスと実際の入力は同一のものです。韓国語と英語はスペース区切りで、ベトナム語は音節と
 音節の間に空白を入れ、タイ語のテキストには句と句の間に空白があります。4 つとも
 **空白保持**コーパス（`--format tsv`、issue #198、#332、#333）で学習・評価して
 いるため、以下の数値も同様に実運用の数値です。
@@ -420,7 +472,9 @@ held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して `li
 （issue #332）。`classical_chinese_pos.model` も例外で、学習から除いた作品での
 3〜50 エポックのスイープから 7 エポックを選びました（issue #334）。
 `vietnamese_pos.model` も例外で、10〜100 エポックの dev split でのスイープで
-最良だった 70 エポックを使います（issue #333）。再学習の際、
+最良だった 70 エポックを使います（issue #333）。`cantonese_pos.model` も例外で、
+学習から除いた文書での 10〜150 エポックのスイープから 100 エポックを選びました
+（issue #382）。再学習の際、
 一発の低エポック実行ではこのアーキテクチャの到達可能な品質を過小評価する
 ことになります
 （[方法論についての注記](algorithm/two-stage-tagging.md#方法論についての注記-十分な学習エポック数を使う)を参照）。
@@ -575,6 +629,26 @@ dev 分割では、20〜30 エポックまで向上し続けました。Kyoto �
 文頭・文末の空白と連続する空白は、こちらでもそれだけで 1 トークンになります
 （[ベトナム語](language-support/vietnamese.md#空白を-1-回で判定する)を参照）。
 
+### cantonese_pos.model
+
+| プロパティ | 値 |
+|----------|-------|
+| 言語 | 広東語（粵語） |
+| 学習コーパス | UD Cantonese-HK（1,004 文）を 5 回、続けて UD Chinese-GSD の train 分割（3,997 文） |
+| エポック数 | 100 |
+| stage-2 特徴量セット | `full` |
+| 単語 F1（held-out） | 3 つの文書を 1 つずつ学習から除いて合わせた値で 87.12%。4 つ目の文書で 85.11% |
+| タグ付き単語 F1（held-out） | 合わせた値で 74.40%。4 つ目の文書で 73.25% |
+| スループット | 未計測。同じテキストで、タグ付けの命令数は `chinese_pos.model` の 1.31 倍、読み込みの命令数は 1.15 倍（[二段構成タグ付け](algorithm/two-stage-tagging.md#実測の品質とスループット)を参照） |
+| ファイルサイズ | 約 15.6 MB |
+
+特徴量セットとエポック数は、`cantonese.model` と同じく、学習から除いた文書で
+選びました。70 エポックで `full` は `balanced` と `fast` をタグ付き単語 F1 で
+1.7〜1.8 ポイント上回り、100 エポックは 70 エポックより 0.21 ポイント上でした。
+150 エポックは 100 エポックと同じ値でした。同梱モデルの中で最も大きいモデルです。
+広東語のデータだけで学習すると、約 1.3 MB のモデルでタグ付き単語 F1 は 70.81%
+（`full`、20 エポック）です。
+
 #### 使用方法
 
 ```sh
@@ -596,9 +670,10 @@ echo "これはテストです。" | litsea segment --pos -l japanese models/jap
 - **タイ語**には `thai.model` を使用
 - **古典中国語**には `classical_chinese.model` を使用
 - **ベトナム語**には `vietnamese.model` を使用
+- **広東語**には `cantonese.model` を使用
 - **品詞推定**には**二段構成**モデル（`japanese_pos.model`、
   `chinese_pos.model`、`korean_pos.model`、`english_pos.model`、`thai_pos.model`、
-  `classical_chinese_pos.model`、`vietnamese_pos.model`）を
+  `classical_chinese_pos.model`、`vietnamese_pos.model`、`cantonese_pos.model`）を
   `segment --pos` / `evaluate --pos` とともに使用してください
   （アーキテクチャと実測値は
   [二段構成タグ付け](algorithm/two-stage-tagging.md)を参照。英語については
@@ -618,17 +693,19 @@ echo "これはテストです。" | litsea segment --pos -l japanese models/jap
 - **phraratchaphongsawadan.txt** -- พระราชพงศาวดาร ฉบับพระราชหัตถเลขา（Royal Autograph Chronicle）第 1 部、History Club of Siam（โบราณคดีสโมสร）が 1912 年に刊行した版、約 979 KB、th.wikisource（年代記の本文のみ。編者の脚注・章見出し・ページヘッダーを除去し、1 行 1 段落に整形）。
 - **shiji.txt** -- 史記（司馬遷）、約 991 KB、zh.wikisource（維基文庫點校本）。卷002 から卷108 までの 85 巻で、表と書（卷013〜卷030）、注釈を本文に挟む巻と本文を色分けする巻（卷001、卷006、卷038、卷040、卷092）を除外。Kyoto のテキストに句読点がないため句読点を除去し、1 行 1 段落に整形。
 - **viet_nam_phong_tuc.txt** -- Việt Nam phong tục（Phan Kế Bính、1915）、約 707 KB、vi.wikisource。序文と 98 篇の記事で、翻刻した版の綴りのまま（多くの複合語の音節は `giáo-dục` のようにハイフンでつながる）。ページ番号、節の区切り、表（詩の韻律の図と語の一覧）を除去し、1 行 1 段落に整形。
+- **zukwaa_kingtaam.txt** -- 俗話傾談（邵紀棠、清代）、約 253 KB、zh.wikisource（番邑黃從善堂本）。全 6 巻で、評語の注を除去し、1 行 1 段落に整形。文語寄りの地の文に広東語の会話を含み、古い綴りで書かれている（嘅・咗・喺 は出てこない）ため、速さの計測だけに使う。より大きいパブリックドメインの広東語のテキストは見つからなかった。
 
 `wagahaiwa_nekodearu.txt`／`mujeong.txt`／`rulin_waishi.txt`／
 `pride_and_prejudice.txt`／`phraratchaphongsawadan.txt`／`shiji.txt`／
-`viet_nam_phong_tuc.txt` の 7 つは
+`viet_nam_phong_tuc.txt`／`zukwaa_kingtaam.txt` の 8 つは
 `external_corpus` ベンチマークグループが使用します（[ベンチマーク](advanced/benchmarking.md)を参照）。外部の
 [tokenizer-speed-bench](https://github.com/mosuka/tokenizer-speed-bench)
 はこのうち最初の 4 ファイルをこのリポジトリから取得するため、コーパスはバイト同一です。
-外部ハーネスにはタイ語、古典中国語、ベトナム語のコーパスはありません。
+外部ハーネスにはタイ語、古典中国語、ベトナム語、広東語のコーパスはありません。
 いずれもパブリックドメインです（タイ語のテキストの元になったスキャンは、
 Wikimedia Commons でタイにおけるパブリックドメインと表示されており、1912 年に
 刊行されたものです。
 zh.wikisource の史記の作品ページには `{{PD-old}}` が、vi.wikisource の
 Việt Nam phong tục の作品ページには `{{PD-old-80}}` が付いています。Phan Kế
-Bính は 1921 年に没しています）。
+Bính は 1921 年に没しています。zh.wikisource の俗話傾談の作品ページには、清代の
+作品であることを示す `{{清朝作品}}` が付いています）。

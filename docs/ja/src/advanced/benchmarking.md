@@ -20,7 +20,7 @@ make bench
 
 | ベンチマーク | 説明 |
 |-----------|------------|
-| `segment_short/adaboost/{japanese,chinese,korean,english,thai,classical_chinese,vietnamese}` | 短い文の分割（AdaBoost） |
+| `segment_short/adaboost/{japanese,chinese,korean,english,thai,classical_chinese,vietnamese,cantonese}` | 短い文の分割（AdaBoost） |
 | `segment_long_japanese/adaboost` | 坊っちゃん全文の処理（約 314 KB） |
 | `external_corpus/*` | tokenizer-speed-bench と同一のコーパススループット計測（後述） |
 | `segment_into/*` | `external_corpus` と同じコーパスでの `segment()` とバッファ再利用の `segment_into()`、`segment_with_pos()` と `segment_with_pos_into()` の比較（後述） |
@@ -36,9 +36,9 @@ make bench
 [tokenizer-speed-bench](https://github.com/mosuka/tokenizer-speed-bench)
 にある litsea のベンチをリポジトリ内で再現します。これにより、
 スループットの回帰を `cargo bench` だけで検出できます。下記のケースのうち
-タイ語、古典中国語、ベトナム語のものを除くすべてに、同じモデルを同じコーパスで
-計測する対応ベンチが外部ハーネスにあります（外部ハーネスにはタイ語、古典中国語、
-ベトナム語のコーパスがありません）:
+タイ語、古典中国語、ベトナム語、広東語のものを除くすべてに、同じモデルを同じ
+コーパスで計測する対応ベンチが外部ハーネスにあります（外部ハーネスにはタイ語、
+古典中国語、ベトナム語、広東語のコーパスがありません）:
 
 ```sh
 cargo bench --bench bench -- external_corpus
@@ -60,6 +60,8 @@ cargo bench --bench bench -- external_corpus
 | `classical_chinese-two-stage` | classical_chinese_pos.model | shiji.txt |
 | `vietnamese` | vietnamese.model | viet_nam_phong_tuc.txt |
 | `vietnamese-two-stage` | vietnamese_pos.model | viet_nam_phong_tuc.txt |
+| `cantonese` | cantonese.model | zukwaa_kingtaam.txt |
+| `cantonese-two-stage` | cantonese_pos.model | zukwaa_kingtaam.txt |
 
 `*-two-stage` ベンチは[二段構成アーキテクチャ](../algorithm/two-stage-tagging.md)
 （#147/#169）と合わせて追加したものです。
@@ -79,6 +81,7 @@ Criterion の `elem/s` 表示がそのまま **chars/sec** として読めます
 | phraratchaphongsawadan.txt | 約 979 KB | พระราชพงศาวดาร ฉบับพระราชหัตถเลขา（Royal Autograph Chronicle）第 1 部、History Club of Siam による 1912 年版、th.wikisource、パブリックドメイン — 句の間にスペースを入れたタイ語で、thai.model の学習テキストと同じ形 |
 | shiji.txt | 約 991 KB | 史記（司馬遷）、85 巻、zh.wikisource（維基文庫點校本）、パブリックドメイン — 句読点のない古典中国語で、classical_chinese.model の学習テキストである UD Classical_Chinese-Kyoto と同じ形 |
 | viet_nam_phong_tuc.txt | 約 707 KB | Việt Nam phong tục（Phan Kế Bính、1915）、序文と 98 の記事、vi.wikisource、パブリックドメイン — 音節の間にスペースを入れたベトナム語の散文で、翻刻した版の綴りのまま（`giáo-dục` のように、多くの複合語の音節をハイフンでつなぐ）。表は除いている |
+| zukwaa_kingtaam.txt | 約 253 KB | 俗話傾談（邵紀棠、清代）、全 6 巻、zh.wikisource、パブリックドメイン — 文語寄りの地の文に広東語の会話を含み、古い綴りで書かれている（嘅・咗・喺 は出てこない）。より大きいパブリックドメインの広東語のテキストが見つからなかったため、ほかのコーパスより小さい |
 
 数値は公表されている tokenizer-speed-bench の値と比較可能ですが、方法論の違いに
 より完全には一致しません: Criterion はプロセス内のウォームアップ + サンプリング
@@ -89,16 +92,16 @@ Criterion の `elem/s` 表示がそのまま **chars/sec** として読めます
 ## API 比較（`segment_into`）
 
 `segment_into` グループは、所有出力の `segment()` API とバッファ再利用の
-`segment_into()` API（issue #184）を、`external_corpus` と同じ 7 つの
+`segment_into()` API（issue #184）を、`external_corpus` と同じ 8 つの
 分割コーパス（同じ行単位ワークロード、`Throughput::Elements` による
 chars/sec 表示）でペア比較します:
 
 | ベンチ ID | API |
 |----------|-----|
-| `japanese-strings` / `korean-strings` / `chinese-strings` / `english-strings` / `thai-strings` / `classical_chinese-strings` / `vietnamese-strings` | `segment()`（トークンごとに `String` 1 つ、呼び出しごとに新規スクラッチ） |
-| `japanese-ranges` / `korean-ranges` / `chinese-ranges` / `english-ranges` / `thai-ranges` / `classical_chinese-ranges` / `vietnamese-ranges` | 1 つの `SegmentBuffer` を再利用する `segment_into()` |
-| `japanese-two-stage-strings` / `korean-two-stage-strings` / `chinese-two-stage-strings` / `english-two-stage-strings` / `thai-two-stage-strings` / `classical_chinese-two-stage-strings` / `vietnamese-two-stage-strings` | その言語の `*_pos.model` での `segment_with_pos()` |
-| `japanese-two-stage-ranges` / `korean-two-stage-ranges` / `chinese-two-stage-ranges` / `english-two-stage-ranges` / `thai-two-stage-ranges` / `classical_chinese-two-stage-ranges` / `vietnamese-two-stage-ranges` | 1 つの `SegmentBuffer` を再利用する `segment_with_pos_into()`（issue #318） |
+| `japanese-strings` / `korean-strings` / `chinese-strings` / `english-strings` / `thai-strings` / `classical_chinese-strings` / `vietnamese-strings` / `cantonese-strings` | `segment()`（トークンごとに `String` 1 つ、呼び出しごとに新規スクラッチ） |
+| `japanese-ranges` / `korean-ranges` / `chinese-ranges` / `english-ranges` / `thai-ranges` / `classical_chinese-ranges` / `vietnamese-ranges` / `cantonese-ranges` | 1 つの `SegmentBuffer` を再利用する `segment_into()` |
+| `japanese-two-stage-strings` / `korean-two-stage-strings` / `chinese-two-stage-strings` / `english-two-stage-strings` / `thai-two-stage-strings` / `classical_chinese-two-stage-strings` / `vietnamese-two-stage-strings` / `cantonese-two-stage-strings` | その言語の `*_pos.model` での `segment_with_pos()` |
+| `japanese-two-stage-ranges` / `korean-two-stage-ranges` / `chinese-two-stage-ranges` / `english-two-stage-ranges` / `thai-two-stage-ranges` / `classical_chinese-two-stage-ranges` / `vietnamese-two-stage-ranges` / `cantonese-two-stage-ranges` | 1 つの `SegmentBuffer` を再利用する `segment_with_pos_into()`（issue #318） |
 
 同一 run 内で同じ言語の 2 つの ID を比較してください: その差が、バッファ
 再利用 API が取り除く呼び出しごとのアロケーションコストです。採点処理は
@@ -158,5 +161,5 @@ target/criterion/report/index.html
 
 - **分割処理**は入力長に対して線形（O(n)）
 - **文字種分類**は、U+FFFF 以下の文字では表の参照（言語ごとに 64 KiB の表を、その言語の最初の参照のときに 1 回だけ作る）、それより上の文字では文字範囲に対する `match` で行われる
-- 各位置での**予測**は特徴量テンプレートの数に依存し、その数はモデルごとに一定（日本語は 46 個、タイ語は 45 個、中国語・英語は 42 個、ベトナム語は 41 個（3 個の `SY` テンプレートは空白の隣だけ）、韓国語・古典中国語は 38 個。タグなしモデルではタグ依存のパスをスキップするため 16 個少ない。同梱の `korean.model`・`english.model`・`classical_chinese.model`・`vietnamese.model` はタグなしなので 22 個、26 個、22 個、25 個）
+- 各位置での**予測**は特徴量テンプレートの数に依存し、その数はモデルごとに一定（日本語は 46 個、タイ語は 45 個、中国語・英語・広東語は 42 個、ベトナム語は 41 個（3 個の `SY` テンプレートは空白の隣だけ）、韓国語・古典中国語は 38 個。タグなしモデルではタグ依存のパスをスキップするため 16 個少ない。同梱の `korean.model`・`english.model`・`classical_chinese.model`・`vietnamese.model`・`cantonese.model` はタグなしなので 22 個、26 個、22 個、25 個、26 個）
 - **モデル読み込み**時間はモデルファイルサイズに比例

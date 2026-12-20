@@ -596,8 +596,9 @@ impl TemplateSet {
 
 /// Returns the template groups `language` uses.
 ///
-/// Japanese and Chinese use the `WC*` char/type mixed templates; Korean,
-/// English, Thai, Classical Chinese and Vietnamese do not. For Korean and English, the type distributions
+/// Japanese, Chinese and Cantonese use the `WC*` char/type mixed
+/// templates; Korean, English, Thai, Classical Chinese and Vietnamese do
+/// not. For Korean and English, the type distributions
 /// are dominated by a single class (uniform Hangul syllables for Korean,
 /// lowercase Latin for English) and the whitespace signal already resolves
 /// most boundaries, so `WC*` adds noise rather than information. For Thai,
@@ -606,7 +607,7 @@ impl TemplateSet {
 /// features, wins.
 ///
 /// Japanese, English and Thai use the `TW*` character trigrams; Chinese,
-/// Korean, Classical Chinese and Vietnamese do not. On the dev splits of UD r2.18 (issue #336), the trigrams
+/// Korean, Classical Chinese, Vietnamese and Cantonese do not. On the dev splits of UD r2.18 (issue #336), the trigrams
 /// raised the best Word F1 by more than one standard error for Japanese
 /// (+0.26 points), English (+0.18) and Thai (+4.76; the UD Thai-TUD train
 /// split has only 148 distinct characters, so character pairs carry little
@@ -639,6 +640,15 @@ impl TemplateSet {
 /// languages do not separate syllables with spaces and were not tried with
 /// `SY*`.
 ///
+/// Cantonese uses Chinese's groups: `WC*` only. On leave-one-document-out
+/// over three of the four documents of UD Cantonese-HK (issue #382),
+/// training on them alone, dropping `WC*` lowered the pooled Word F1 by
+/// 0.79 points (standard error 0.29), and adding `TW*`, `QW*` or both
+/// lowered it by 1.0 to 2.0 points. With UD Chinese-GSD's train split in
+/// the training data, as for the bundled models, dropping `WC*` was within
+/// one standard error (+0.10 points, standard error 0.21), and adding
+/// `TW*` (-0.32, 0.21) or `QW*` (-0.32, 0.20) still lowered it.
+///
 /// The match is deliberately exhaustive (no wildcard arm), and every arm
 /// names every field: adding a language or a group must be a compile error
 /// here, so each decision is made explicitly rather than inherited silently.
@@ -650,7 +660,7 @@ pub(crate) const fn templates_for(language: Language) -> TemplateSet {
             qw: false,
             sy: false,
         },
-        Language::Chinese => TemplateSet {
+        Language::Chinese | Language::Cantonese => TemplateSet {
             wc: true,
             tw: false,
             qw: false,
@@ -708,7 +718,8 @@ pub(crate) const fn joint_spaces(language: Language) -> bool {
         | Language::Korean
         | Language::English
         | Language::Thai
-        | Language::ClassicalChinese => false,
+        | Language::ClassicalChinese
+        | Language::Cantonese => false,
     }
 }
 
@@ -1140,6 +1151,7 @@ mod tests {
             (Language::Thai, with(&tw_qw)),
             (Language::ClassicalChinese, with(&[])),
             (Language::Vietnamese, with(&[])),
+            (Language::Cantonese, with(&wc)),
         ];
         let mut mismatched = Vec::new();
         for (language, prefixes) in expected {
@@ -1235,7 +1247,7 @@ mod tests {
     }
 
     /// Every language, for the tests that must hold for each of them.
-    const ALL_LANGUAGES: [Language; 7] = [
+    const ALL_LANGUAGES: [Language; 8] = [
         Language::Japanese,
         Language::Chinese,
         Language::Korean,
@@ -1243,6 +1255,7 @@ mod tests {
         Language::Thai,
         Language::ClassicalChinese,
         Language::Vietnamese,
+        Language::Cantonese,
     ];
 
     fn ctx_for(language: Language) -> Ctx {

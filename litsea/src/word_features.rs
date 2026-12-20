@@ -420,6 +420,7 @@ mod tests {
             (Language::Thai, "เด็กๆ ไป ๓ คน"),
             (Language::ClassicalChinese, "學而時習之，不亦說乎"),
             (Language::Vietnamese, "Đại học Bách khoa, năm 1956"),
+            (Language::Cantonese, "佢唔係我嘅朋友，的了㗎"),
         ] {
             let (sent, type_ids) = context(language, text);
             for start in 0..sent.len() {

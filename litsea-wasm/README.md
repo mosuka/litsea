@@ -1,6 +1,6 @@
 # litsea-wasm
 
-WebAssembly binding for [Litsea](https://github.com/mosuka/litsea), a compact word segmentation and POS (Part-of-Speech) tagging library for Japanese, Chinese, Korean, English, Thai, Classical Chinese, and Vietnamese. Runs in browsers, Deno, and bundlers.
+WebAssembly binding for [Litsea](https://github.com/mosuka/litsea), a compact word segmentation and POS (Part-of-Speech) tagging library for Japanese, Chinese, Korean, English, Thai, Classical Chinese, Vietnamese, and Cantonese. Runs in browsers, Deno, and bundlers.
 
 [日本語のREADME](README_ja.md)
 
@@ -33,7 +33,7 @@ seg.free()   // WebAssembly objects are not garbage collected
 
 There is **no `fromUri`**: reqwest's wasm backend cannot build with the timeouts Litsea sets, and having the page fetch the model is the better shape anyway — caching, CORS, progress, and retries stay where the application can control them.
 
-The language name and its code are interchangeable (`'ja'`, `'japanese'`): the ISO 639-1 code (`'vi'` for Vietnamese), or the ISO 639-3 code `'lzh'` for Classical Chinese.
+The language name and its code are interchangeable (`'ja'`, `'japanese'`): the ISO 639-1 code (`'vi'` for Vietnamese), or the ISO 639-3 code for Classical Chinese (`'lzh'`) and Cantonese (`'yue'`).
 
 ### POS tagging
 
@@ -78,7 +78,7 @@ tagged.segmentWithPos('チャットGPTに聞く').map((t) => `${t.surface}/${t.p
 
 ### Caching models
 
-Models are 86 KB – 12 MB and cross the network once per visitor. The package ships an optional helper that keeps them in Cache Storage:
+Models are 86 KB – 16 MB and cross the network once per visitor. The package ships an optional helper that keeps them in Cache Storage:
 
 ```js
 import { fetchModel, clearModelCache } from 'litsea-wasm/cache.js'

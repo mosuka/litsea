@@ -110,7 +110,7 @@ pub fn extract_tsv_tag_free(
 直前の境界判定結果を参照する）を全行から除外します。この特徴量で学習した
 モデルは *pointwise* になり、`segment()` は逐次スコアリングパスを丸ごと
 スキップします。同梱の `korean.model`・`english.model`・`classical_chinese.model`・
-`vietnamese.model` はこの方法で学習されています。
+`vietnamese.model`・`cantonese.model` はこの方法で学習されています。
 言語別の品質・速度トレードオフの実測値は
 [タグなし（pointwise）モデル](../pre-trained-models.md#タグなしpointwiseモデル)
 を参照してください。CLI の `extract --tag-free` の実体です。

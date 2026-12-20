@@ -57,7 +57,7 @@ reach.
 
 ## Measured quality and throughput
 
-Held-out figures are from `litsea evaluate --pos` on the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB test
+Held-out figures are from `litsea evaluate --pos` on the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK test
 splits (see [Pre-trained Models](../pre-trained-models.md)). Throughput is
 `cargo bench -- external_corpus` on this project's development machine
 (AMD Ryzen AI Max+ 395, pinned to one core; re-measured in issue #318,
@@ -75,6 +75,7 @@ limits.
 | Thai | 89.09% | 77.79% | 12.12M chars/s§ |
 | Classical Chinese¶ | 98.04% | 87.83% | not measured |
 | Vietnamese† | 91.08% | 80.41% | not measured |
+| Cantonese‖ | 87.12% | 74.40% | not measured |
 
 \* Measured for issue #331 at a 1-minute load average of 2.8 to 6.6,
 alternating with the previous `chinese_pos.model` (trained on UD
@@ -118,6 +119,18 @@ development machine was running other work (1-minute load average 5 to
 instructions:u`, `litsea segment --pos` on `viet_nam_phong_tuc.txt`,
 528,883 characters), the model took 801.4M instructions to tag the text
 and 296.8M to load, against 746.2M and 424.9M for `english_pos.model` on
+the same text.
+
+‖ UD Cantonese-HK has only a test split. The figures are pooled over three
+of its four documents, each held out of training in turn, for models
+trained the same way as the bundled one; on the fourth document, held out
+of every choice, the model scores 85.11% Word F1 and 73.25% Tagged F1 (see
+[Cantonese](../language-support/cantonese.md#how-the-settings-were-chosen)).
+Throughput was not measured with `cargo bench` in issue #382. Counted in
+user-space instructions instead (`perf stat -e instructions:u`, `litsea
+segment --pos` on `zukwaa_kingtaam.txt`, 84,682 characters, the median of
+three runs), the model took 171.1M instructions to tag the text and
+1,925.3M to load, against 130.3M and 1,680.0M for `chinese_pos.model` on
 the same text.
 
 Two observations worth keeping in mind:
@@ -176,7 +189,7 @@ single-candidate and therefore tagged `X` through the fixed-tag path
 without invoking the classifier — deterministic, and cheaper than the
 full-argmax guess the previous models fell back to.
 
-Japanese, Chinese and Classical Chinese are unaffected by all of this:
+Japanese, Chinese, Classical Chinese and Cantonese are unaffected by all of this:
 their text has no spaces, so the space-separated corpus already matched
 their real input.
 Thai, added later (issue #332), is written without spaces between most
@@ -245,6 +258,10 @@ standard error below) and `full` at 5 epochs 80.67%
 `full` at 70 epochs gave the best dev Tagged F1 (73.93%), and at 50
 epochs `full` was ahead of `fast` and `balanced` by about 0.3 points
 (about twice the standard error), so `vietnamese_pos.model` uses `full`.
+For Cantonese (issue #382), the sets were compared on documents of UD
+Cantonese-HK held out of training: at 70 epochs `full` was 1.7 to 1.8
+points of Tagged F1 above `balanced` and `fast`, so `cantonese_pos.model`
+uses `full`, at 100 epochs (0.21 points above 70).
 Retraining with a different
 set is a matter of re-running `extract --pos --stage2-features
 <set>` + `train --pos`; there is no need to change any other part of

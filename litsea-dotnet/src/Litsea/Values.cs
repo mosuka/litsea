@@ -25,6 +25,9 @@ public enum Language
 
     /// <summary>Vietnamese.</summary>
     Vietnamese = 7,
+
+    /// <summary>Cantonese.</summary>
+    Cantonese = 8,
 }
 
 /// <summary>The languages of the library, and their names.</summary>

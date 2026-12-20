@@ -6,7 +6,7 @@ Each language in Litsea defines a set of **character type patterns** that classi
 
 `Language::char_type(c: char) -> &'static str` classifies a character with a direct `match` expression on Unicode character ranges — no regex, no allocation. Match arms are tried top to bottom, so the **first matching arm** determines the type code. If no arm matches, the character is classified as `"O"` (Other).
 
-Each language has a classification function returning a numeric type id (`japanese_char_type_id`, `chinese_char_type_id`, `korean_char_type_id`, `english_char_type_id`, `thai_char_type_id`; Classical Chinese shares `chinese_char_type_id`, and Vietnamese `english_char_type_id`); `char_type` is a table lookup over the returned id, so string codes and numeric ids stay consistent by construction. The classes shared by all languages — `"P"` (punctuation), `"A"` (Latin), `"N"` (digits) — live in a common `punct_latin_digit()` helper that is checked after the language-specific classes. Logic beyond plain ranges is expressed with extra code inside an arm body (e.g., Korean's codepoint test for Hangul syllable structure).
+Each language has a classification function returning a numeric type id (`japanese_char_type_id`, `chinese_char_type_id`, `korean_char_type_id`, `english_char_type_id`, `thai_char_type_id`, `cantonese_char_type_id`; Classical Chinese shares `chinese_char_type_id`, and Vietnamese `english_char_type_id`); `char_type` is a table lookup over the returned id, so string codes and numeric ids stay consistent by construction. The classes shared by all languages — `"P"` (punctuation), `"A"` (Latin), `"N"` (digits) — live in a common `punct_latin_digit()` helper that is checked after the language-specific classes. Logic beyond plain ranges is expressed with extra code inside an arm body (e.g., Korean's codepoint test for Hangul syllable structure).
 
 At run time, characters of the Basic Multilingual Plane (U+0000–U+FFFF) are not classified through the `match` on every call: each language has a 64 KiB table of type ids for the BMP, built from its classification function on the language's first lookup, and characters above U+FFFF go through the function directly (issue #318). The table holds what the function returns, so the type ids are the same either way.
 
@@ -88,7 +88,7 @@ This distinction is important because the presence of a final consonant (받침)
 Unlike Japanese, Chinese and Korean, English classifies ASCII punctuation
 (minus the apostrophe) as `"P"` rather than leaving it as `"O"` — a
 deliberate difference that Thai and Vietnamese share (`char_type('@')` is `"O"` for
-Japanese, Chinese, Korean and Classical Chinese but `"P"` for English, Thai and Vietnamese). The apostrophe is split out into its own
+Japanese, Chinese, Korean, Classical Chinese and Cantonese but `"P"` for English, Thai and Vietnamese). The apostrophe is split out into its own
 type (`"Q"`) because it is the character-level marker of contractions and
 possessives (`do` + `n't`, `Google` + `'s`), and uppercase gets its own
 type (`"U"`) because it correlates with sentence-initial and proper-noun
@@ -139,12 +139,34 @@ dev Word F1 by 0.25 points (standard error 0.11, issue #333): the syllable
 features (`SY`) read whole syllables anyway. See
 [Vietnamese](../language-support/vietnamese.md#character-types).
 
+## Cantonese Character Types
+
+Cantonese uses the Chinese classification with a function-word class of
+its own (`cantonese_char_type_id`, which falls back to
+`chinese_char_type_id`): the same nine codes, but `"F"` lists 36
+Cantonese characters in place of Chinese's 36 Mandarin ones:
+
+```text
+嘅我呢你呀佢咗㗎喺啦要會想到而囖嘞過先阿唧得喇喎咩由吖可所緊唻晒上住嘑嘛
+```
+
+Seven of them (呢而要到可嘛得) are in Chinese's list too; Chinese's other
+29 (的, 了, …) are `"C"` in Cantonese. 㗎 is in CJK Extension A, `"X"`
+in Chinese, and `"F"` here. Every other character gets Chinese's code, and
+the language has a BMP table of its own, like every language. The list
+follows the rule of Classical Chinese: the most frequent one-character
+words tagged `ADP`, `AUX`, `CCONJ`, `PART`, `PRON` or `SCONJ` at least half
+the time, in the three documents of UD Cantonese-HK used for choosing the
+settings (issue #382). It raised the Word F1 on documents held out of
+training by 0.89 points over Chinese's list (standard error 0.30); see
+[Cantonese](../language-support/cantonese.md#character-types).
+
 ## Cross-Language Comparison
 
-| Feature | Japanese | Chinese | Korean | English | Thai | Classical Chinese | Vietnamese |
-|---------|----------|---------|--------|---------|------|-------------------|------------|
-| Total types | 8 | 9 | 10 | 7 | 9 | 9 | 7 |
-| Unique types | M, H, I, K | F, C, X, R, B | E, SN, SF, J, G | U, W, Q | C, L, F, M (W shared with EN) | none | none |
-| Shared types | P, A, N, O | P, A, N, O | P, A, N, O (H shared with JP) | P, A, N, O (P widened to all ASCII punct) | P, A, N, O (P widened as for English, plus Thai signs; N adds Thai digits) | all nine of Chinese's | all seven of English's |
-| Matching method | Range match | Range match | Range match + codepoint test | Range match | Range match | Range match | Range match |
-| WC features used | Yes | Yes | No | No | No | No | No |
+| Feature | Japanese | Chinese | Korean | English | Thai | Classical Chinese | Vietnamese | Cantonese |
+|---------|----------|---------|--------|---------|------|-------------------|------------|-----------|
+| Total types | 8 | 9 | 10 | 7 | 9 | 9 | 7 | 9 |
+| Unique types | M, H, I, K | F, C, X, R, B | E, SN, SF, J, G | U, W, Q | C, L, F, M (W shared with EN) | none | none | none |
+| Shared types | P, A, N, O | P, A, N, O | P, A, N, O (H shared with JP) | P, A, N, O (P widened to all ASCII punct) | P, A, N, O (P widened as for English, plus Thai signs; N adds Thai digits) | all nine of Chinese's | all seven of English's | all nine of Chinese's (F lists Cantonese characters) |
+| Matching method | Range match | Range match | Range match + codepoint test | Range match | Range match | Range match | Range match | Range match |
+| WC features used | Yes | Yes | No | No | No | No | No | Yes |

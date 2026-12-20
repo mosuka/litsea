@@ -69,7 +69,8 @@ mod tests {
                 "english",
                 "thai",
                 "classical_chinese",
-                "vietnamese"
+                "vietnamese",
+                "cantonese"
             ]
         );
     }

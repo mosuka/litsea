@@ -15,7 +15,7 @@ use crate::normalize::is_stable_bmp;
 /// Error returned when parsing a [`Language`] from a string fails.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error(
-    "Unsupported language: '{input}'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th), classical_chinese (lzh), vietnamese (vi)"
+    "Unsupported language: '{input}'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th), classical_chinese (lzh), vietnamese (vi), cantonese (yue)"
 )]
 pub struct ParseLanguageError {
     input: String,
@@ -59,6 +59,11 @@ pub enum Language {
     /// around it are features (issue #333). Characters are classified as in
     /// [`English`](Language::English).
     Vietnamese,
+    /// Cantonese (粵語), written in Traditional characters, as annotated in UD
+    /// Cantonese-HK. Shares the character types of
+    /// [`Chinese`](Language::Chinese) except the function-word class "F",
+    /// which lists Cantonese words such as 嘅, 咗 and 喺 (issue #382).
+    Cantonese,
 }
 
 impl fmt::Display for Language {
@@ -71,6 +76,7 @@ impl fmt::Display for Language {
             Language::Thai => write!(f, "thai"),
             Language::ClassicalChinese => write!(f, "classical_chinese"),
             Language::Vietnamese => write!(f, "vietnamese"),
+            Language::Cantonese => write!(f, "cantonese"),
         }
     }
 }
@@ -87,6 +93,7 @@ impl FromStr for Language {
             "thai" | "th" => Ok(Language::Thai),
             "classical_chinese" | "lzh" => Ok(Language::ClassicalChinese),
             "vietnamese" | "vi" => Ok(Language::Vietnamese),
+            "cantonese" | "yue" => Ok(Language::Cantonese),
             _ => Err(ParseLanguageError {
                 input: s.to_string(),
             }),
@@ -116,7 +123,7 @@ impl Language {
     pub(crate) fn type_codes(self) -> &'static [&'static str] {
         match self {
             Language::Japanese => &["O", "P", "A", "N", "M", "H", "I", "K"],
-            Language::Chinese | Language::ClassicalChinese => {
+            Language::Chinese | Language::ClassicalChinese | Language::Cantonese => {
                 &["O", "P", "A", "N", "F", "C", "X", "R", "B"]
             }
             Language::Korean => &["O", "P", "A", "N", "E", "SN", "SF", "J", "G", "H"],
@@ -135,7 +142,8 @@ impl Language {
             Language::Japanese
             | Language::Chinese
             | Language::Korean
-            | Language::ClassicalChinese => None,
+            | Language::ClassicalChinese
+            | Language::Cantonese => None,
         }
     }
 
@@ -150,15 +158,16 @@ impl Language {
     /// in English (EWT), all contraction splits such as `do|n't` that the
     /// model makes without a dictionary. There, an occurrence that starts or
     /// ends inside a unit (`York` in `Yorkshire`) cannot be a word. Thai,
-    /// Japanese, Chinese and Classical Chinese split words inside runs of
-    /// letters (64% and 83% of the Thai and Japanese gold boundaries), so
-    /// their dictionary words match anywhere.
+    /// Japanese, Chinese, Classical Chinese and Cantonese split words inside
+    /// runs of letters (64% and 83% of the Thai and Japanese gold
+    /// boundaries), so their dictionary words match anywhere.
     pub(crate) const fn user_words_at_unit_boundaries(self) -> bool {
         match self {
             Language::English | Language::Vietnamese | Language::Korean => true,
             Language::Japanese
             | Language::Chinese
             | Language::ClassicalChinese
+            | Language::Cantonese
             | Language::Thai => false,
         }
     }
@@ -208,6 +217,7 @@ impl Language {
             Language::Korean => korean_char_type_id(c),
             Language::English | Language::Vietnamese => english_char_type_id(c),
             Language::Thai => thai_char_type_id(c),
+            Language::Cantonese => cantonese_char_type_id(c),
         }
     }
 
@@ -245,7 +255,7 @@ pub(crate) const STABLE_BIT: u8 = 0x80;
 /// # Returns
 /// The table, indexed by code point.
 fn bmp_type_table(language: Language) -> &'static [u8; BMP_LEN] {
-    static TABLES: [OnceLock<Box<[u8; BMP_LEN]>>; 7] = [const { OnceLock::new() }; 7];
+    static TABLES: [OnceLock<Box<[u8; BMP_LEN]>>; 8] = [const { OnceLock::new() }; 8];
     let slot = match language {
         Language::Japanese => 0,
         Language::Chinese => 1,
@@ -254,6 +264,7 @@ fn bmp_type_table(language: Language) -> &'static [u8; BMP_LEN] {
         Language::Thai => 4,
         Language::ClassicalChinese => 5,
         Language::Vietnamese => 6,
+        Language::Cantonese => 7,
     };
     TABLES[slot].get_or_init(|| {
         // Built on the heap: a 64 KiB array is too large for some stacks
@@ -340,6 +351,36 @@ fn chinese_char_type_id(c: char) -> u8 {
         // Bopomofo + Bopomofo Extended
         '\u{3100}'..='\u{312F}' | '\u{31A0}'..='\u{31BF}' => 8, // "B"
         _ => punct_latin_digit(c).unwrap_or(OTHER_TYPE_ID),
+    }
+}
+
+/// Character type classification for Cantonese, returning type ids: the
+/// Chinese table ([`chinese_char_type_id`]) with its own function-word
+/// class.
+///
+/// "F" (4) holds the 36 Cantonese characters most often tagged ADP, AUX,
+/// CCONJ, PART, PRON or SCONJ among the one-character words tagged so in at
+/// least half of their occurrences, in three of the four documents of UD
+/// Cantonese-HK (the rule of issue #334). It raised the segmentation Word
+/// F1 of models scored on held-out documents by 0.89 points over Chinese's
+/// list, and by 0.60 with UD Chinese-GSD in the training data (issue #382).
+/// Chinese's function words that are not in the list (的, 了, …) are
+/// ideographs like any other here: "C".
+///
+/// The other codes are Chinese's: "C", "X", "R", "B", "P", "A", "N" and "O".
+fn cantonese_char_type_id(c: char) -> u8 {
+    match c {
+        '嘅' | '我' | '呢' | '你' | '呀' | '佢' | '咗' | '㗎' | '喺' | '啦' | '要' | '會'
+        | '想' | '到' | '而' | '囖' | '嘞' | '過' | '先' | '阿' | '唧' | '得' | '喇' | '喎'
+        | '咩' | '由' | '吖' | '可' | '所' | '緊' | '唻' | '晒' | '上' | '住' | '嘑' | '嘛' =>
+        {
+            4 // "F"
+        }
+        _ => match chinese_char_type_id(c) {
+            // Chinese's function words, all in U+4E00..=U+9FFF
+            4 => 5, // "C"
+            id => id,
+        },
     }
 }
 
@@ -508,6 +549,9 @@ mod tests {
         assert_eq!("vietnamese".parse::<Language>().unwrap(), Language::Vietnamese);
         assert_eq!("vi".parse::<Language>().unwrap(), Language::Vietnamese);
         assert_eq!("VI".parse::<Language>().unwrap(), Language::Vietnamese);
+        assert_eq!("cantonese".parse::<Language>().unwrap(), Language::Cantonese);
+        assert_eq!("yue".parse::<Language>().unwrap(), Language::Cantonese);
+        assert_eq!("YUE".parse::<Language>().unwrap(), Language::Cantonese);
         assert!("french".parse::<Language>().is_err());
         assert!("".parse::<Language>().is_err());
     }
@@ -519,7 +563,7 @@ mod tests {
         let err = "french".parse::<Language>().unwrap_err();
         assert_eq!(
             err.to_string(),
-            "Unsupported language: 'french'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th), classical_chinese (lzh), vietnamese (vi)"
+            "Unsupported language: 'french'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th), classical_chinese (lzh), vietnamese (vi), cantonese (yue)"
         );
         assert_eq!(err.input(), "french");
     }
@@ -533,6 +577,7 @@ mod tests {
         assert_eq!(Language::Thai.to_string(), "thai");
         assert_eq!(Language::ClassicalChinese.to_string(), "classical_chinese");
         assert_eq!(Language::Vietnamese.to_string(), "vietnamese");
+        assert_eq!(Language::Cantonese.to_string(), "cantonese");
     }
 
     #[test]
@@ -542,7 +587,7 @@ mod tests {
 
     // --- Type-code table tests (#136) ---
 
-    const ALL_LANGUAGES: [Language; 7] = [
+    const ALL_LANGUAGES: [Language; 8] = [
         Language::Japanese,
         Language::Chinese,
         Language::Korean,
@@ -550,6 +595,7 @@ mod tests {
         Language::Thai,
         Language::ClassicalChinese,
         Language::Vietnamese,
+        Language::Cantonese,
     ];
 
     #[test]
@@ -709,6 +755,52 @@ mod tests {
         // CJK Extension B, above the BMP: "O", as for Chinese (U+2365C
         // occurs in the UD Classical_Chinese-Kyoto train split)
         assert_eq!(lang.char_type('\u{2365C}'), "O");
+    }
+
+    // --- Cantonese pattern tests ---
+
+    #[test]
+    fn test_cantonese_char_types() {
+        // Cantonese classifies with Chinese's table except "F" (#382): the
+        // codes are the same, the 36 Cantonese function words are "F", the
+        // Chinese function words not among them are "C", and every other
+        // character gets Chinese's type.
+        let lang = Language::Cantonese;
+        assert_eq!(lang.type_codes(), Language::Chinese.type_codes());
+        let cantonese_f: Vec<char> =
+            "嘅我呢你呀佢咗㗎喺啦要會想到而囖嘞過先阿唧得喇喎咩由吖可所緊唻晒上住嘑嘛"
+                .chars()
+                .collect();
+        assert_eq!(cantonese_f.len(), 36);
+        let mut chinese_only_f = 0;
+        for c in (0..=0xFFFF).filter_map(char::from_u32).chain(['\u{20FEA}', '\u{2A6DF}']) {
+            let chinese = Language::Chinese.char_type(c);
+            let expected = if cantonese_f.contains(&c) {
+                "F"
+            } else if chinese == "F" {
+                chinese_only_f += 1;
+                "C"
+            } else {
+                chinese
+            };
+            assert_eq!(lang.char_type(c), expected, "{c:?}");
+        }
+        // Chinese's list has 36 characters, 7 of them in Cantonese's too
+        assert_eq!(chinese_only_f, 29);
+        assert_eq!(lang.char_type('嘅'), "F"); // Possessive particle
+        assert_eq!(lang.char_type('咗'), "F"); // Perfective aspect particle
+        assert_eq!(lang.char_type('㗎'), "F"); // Sentence particle, CJK Extension A
+        assert_eq!(lang.char_type('呢'), "F"); // In both lists
+        assert_eq!(lang.char_type('的'), "C"); // Chinese's list only
+        assert_eq!(lang.char_type('係'), "C"); // Copula, mostly VERB in the treebank
+        assert_eq!(lang.char_type('㐀'), "X"); // CJK Extension A (U+3400)
+        assert_eq!(lang.char_type('ㄅ'), "B"); // Bopomofo (U+3105)
+        assert_eq!(lang.char_type('。'), "P"); // CJK punctuation
+        assert_eq!(lang.char_type('A'), "A"); // ASCII
+        assert_eq!(lang.char_type('5'), "N"); // Digit
+        // CJK Extension B, above the BMP: "O", as for Chinese (U+20FEA
+        // occurs in UD Cantonese-HK)
+        assert_eq!(lang.char_type('\u{20FEA}'), "O");
     }
 
     // --- Vietnamese pattern tests ---
