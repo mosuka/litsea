@@ -1,6 +1,6 @@
 # litsea-c
 
-A C API for [Litsea](https://github.com/mosuka/litsea), a compact word segmentation and POS (Part-of-Speech) tagging library for Japanese, Chinese, Korean, English, Thai, Classical Chinese, and Vietnamese.
+A C API for [Litsea](https://github.com/mosuka/litsea), a compact word segmentation and POS (Part-of-Speech) tagging library for Japanese, Chinese, Korean, English, Thai, Classical Chinese, Vietnamese, and Cantonese.
 
 [日本語のREADME](README_ja.md)
 

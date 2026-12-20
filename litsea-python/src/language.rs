@@ -9,8 +9,8 @@ use crate::error::map_err;
 /// A language supported by Litsea's models.
 ///
 /// Exposed to Python as `litsea.Language`, with the members `JAPANESE`,
-/// `CHINESE`, `KOREAN`, `ENGLISH`, `THAI`, `CLASSICAL_CHINESE`, and
-/// `VIETNAMESE`. Anywhere a `Language` is accepted, the equivalent string
+/// `CHINESE`, `KOREAN`, `ENGLISH`, `THAI`, `CLASSICAL_CHINESE`,
+/// `VIETNAMESE`, and `CANTONESE`. Anywhere a `Language` is accepted, the equivalent string
 /// works too (`"japanese"` or `"ja"`, case-insensitive).
 // `eq_int` is deliberately not enabled: it would make `Language.JAPANESE == 0`
 // true, which surprises callers who never see the discriminants.
@@ -38,6 +38,9 @@ pub enum PyLanguage {
     /// Vietnamese (`"vietnamese"` or `"vi"`).
     #[pyo3(name = "VIETNAMESE")]
     Vietnamese,
+    /// Cantonese (`"cantonese"` or `"yue"`).
+    #[pyo3(name = "CANTONESE")]
+    Cantonese,
 }
 
 #[pymethods]
@@ -102,6 +105,7 @@ impl From<PyLanguage> for Language {
             PyLanguage::Thai => Language::Thai,
             PyLanguage::ClassicalChinese => Language::ClassicalChinese,
             PyLanguage::Vietnamese => Language::Vietnamese,
+            PyLanguage::Cantonese => Language::Cantonese,
         }
     }
 }
@@ -128,6 +132,7 @@ impl From<Language> for PyLanguage {
             Language::Thai => PyLanguage::Thai,
             Language::ClassicalChinese => PyLanguage::ClassicalChinese,
             Language::Vietnamese => PyLanguage::Vietnamese,
+            Language::Cantonese => PyLanguage::Cantonese,
             _ => PyLanguage::Japanese,
         }
     }

@@ -19,12 +19,13 @@ Both workflows use [Universal Dependencies (UD)](https://universaldependencies.o
 ## Per-Language Differences
 
 The pipeline (prepare → extract → train) and the scripts are shared by all
-seven languages. Only two things are language-specific:
+eight languages. Only two things are language-specific:
 
 1. **The `-l` flag on `extract`** selects the language's character-type
    classification and feature templates (Japanese 8 types, Chinese 9,
    Korean 10, English 7, Thai 9, Classical Chinese Chinese's 9,
-   Vietnamese English's 7; Korean, English, Thai, Classical Chinese and
+   Vietnamese English's 7, Cantonese Chinese's 9 with its own function
+   words; Korean, English, Thai, Classical Chinese and
    Vietnamese use no WC features, and Vietnamese alone uses the `SY`
    syllable features — see the
    [language support overview](language-support/overview.md)). Models are
@@ -36,16 +37,19 @@ seven languages. Only two things are language-specific:
    inside words as well as between them. Their corpora keep the spaces as
    tokens
    (`corpus_udtreebank.sh -s` + `litsea extract --format tsv`). Japanese,
-   Chinese and Classical Chinese are written without spaces, so they use
+   Chinese, Classical Chinese and Cantonese are written without spaces, so they use
    the plain space-separated format. The Classical Chinese corpus adds
    the same text as paragraphs after the sentences
    (`corpus_udtreebank.sh -j`; see [Preparing a Corpus](training-guide/preparing-corpus.md#one-paragraph-per-line)),
    and the Vietnamese corpus rewrites a quarter of its sentences with the
    punctuation attached (`attach_punctuation.py`; see [Preparing a
-   Corpus](training-guide/preparing-corpus.md#punctuation-attached-to-words)).
+   Corpus](training-guide/preparing-corpus.md#punctuation-attached-to-words)),
+   and the Cantonese corpus is UD Cantonese-HK five times followed by the
+   UD Chinese-GSD train split (see [Training
+   Procedure](pre-trained-models.md#training-procedure)).
 
 ```sh
-# Japanese / Chinese / Classical Chinese: space-separated corpus
+# Japanese / Chinese / Classical Chinese / Cantonese: space-separated corpus
 bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 litsea extract -l japanese corpus.txt features.txt
 
@@ -54,13 +58,13 @@ bash scripts/corpus_udtreebank.sh -s "$conllu_file" corpus.tsv
 litsea extract -l korean --format tsv corpus.tsv features.txt
 ```
 
-The `train` step's command shape is the same for all seven languages, but
+The `train` step's command shape is the same for all eight languages, but
 the actual hyperparameters differ. `-t 0.0001 -i 20000` (see [Training
 Models](training-guide/training-models.md)) is a good starting point when
 training a plain AdaBoost model from scratch with `litsea train`, but it is
-not what the bundled `japanese`/`chinese`/`korean`/`english`/`thai`/`classical_chinese`/`vietnamese` models use --
+not what the bundled `japanese`/`chinese`/`korean`/`english`/`thai`/`classical_chinese`/`vietnamese`/`cantonese` models use --
 those go through a different procedure with per-language epoch counts and,
-for all but Korean and Vietnamese, pruning. See [Training Procedure](pre-trained-models.md#training-procedure)
+for all but Korean, Vietnamese and Cantonese, pruning. See [Training Procedure](pre-trained-models.md#training-procedure)
 for the actual recipe.
 
 ## Additional Topics

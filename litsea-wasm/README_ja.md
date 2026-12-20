@@ -1,6 +1,6 @@
 # litsea-wasm
 
-[Litsea](https://github.com/mosuka/litsea) の WebAssembly バインディングです。Litsea は日本語・中国語・韓国語・英語・タイ語・古典中国語（漢文）・ベトナム語に対応した、コンパクトな単語分割と品詞（POS）タグ付けのライブラリです。ブラウザ・Deno・各種バンドラで動作します。
+[Litsea](https://github.com/mosuka/litsea) の WebAssembly バインディングです。Litsea は日本語・中国語・韓国語・英語・タイ語・古典中国語（漢文）・ベトナム語・広東語に対応した、コンパクトな単語分割と品詞（POS）タグ付けのライブラリです。ブラウザ・Deno・各種バンドラで動作します。
 
 [English README](README.md)
 
@@ -33,7 +33,7 @@ seg.free()   // WebAssembly のオブジェクトは GC されません
 
 **`fromUri` はありません。** reqwest の wasm バックエンドは Litsea が設定するタイムアウトを扱えずビルドできないためです。またページ側で取得する方が設計として素直です（キャッシュ・CORS・進捗・リトライをアプリケーションが制御できます）。
 
-言語名と言語コードのどちらも使えます（`'ja'` / `'japanese'`）。言語コードは ISO 639-1 のコード（ベトナム語は `'vi'`）で、古典中国語だけは ISO 639-3 の `'lzh'` です。
+言語名と言語コードのどちらも使えます（`'ja'` / `'japanese'`）。言語コードは ISO 639-1 のコード（ベトナム語は `'vi'`）で、古典中国語と広東語は ISO 639-3 のコード（`'lzh'`、`'yue'`）です。
 
 ### POS タグ付け
 
@@ -78,7 +78,7 @@ tagged.segmentWithPos('チャットGPTに聞く').map((t) => `${t.surface}/${t.p
 
 ### モデルのキャッシュ
 
-モデルは 86KB〜12MB あり、訪問者ごとにネットワークを通ります。Cache Storage に保持する補助モジュールを同梱しています。
+モデルは 86KB〜16MB あり、訪問者ごとにネットワークを通ります。Cache Storage に保持する補助モジュールを同梱しています。
 
 ```js
 import { fetchModel, clearModelCache } from 'litsea-wasm/cache.js'

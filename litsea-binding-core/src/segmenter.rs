@@ -474,6 +474,7 @@ mod tests {
             (Language::Thai, "thai.model", "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น"),
             (Language::ClassicalChinese, "classical_chinese.model", "子曰君子不器"),
             (Language::Vietnamese, "vietnamese.model", "Hôm nay trời đẹp quá."),
+            (Language::Cantonese, "cantonese.model", "我哋今日去飲茶。"),
         ]
     }
 
@@ -542,13 +543,14 @@ mod tests {
         // Korean, Thai and Vietnamese are the interesting cases: their
         // corpora preserve spaces, so a drifting offset would show up here
         // first; the Vietnamese sentence also has a run of two spaces. The
-        // Classical Chinese sentence holds a 4-byte character.
+        // Classical Chinese and Cantonese sentences hold a 4-byte character.
         for (language, model, sentence) in [
             (Language::Japanese, "japanese_pos.model", "すもももももももものうち"),
             (Language::Korean, "korean_pos.model", "안녕하세요 반갑습니다"),
             (Language::Thai, "thai_pos.model", "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น"),
             (Language::ClassicalChinese, "classical_chinese_pos.model", "其\u{2365C}也子曰"),
             (Language::Vietnamese, "vietnamese_pos.model", "Hôm nay  trời đẹp quá."),
+            (Language::Cantonese, "cantonese_pos.model", "佢\u{20FEA}咗一聲"),
         ] {
             let core = CoreSegmenter::from_path(language, &model_path(model)).unwrap();
             assert!(core.has_pos());

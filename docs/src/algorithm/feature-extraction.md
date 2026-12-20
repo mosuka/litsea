@@ -25,7 +25,7 @@ For each character position *i* in the input, the segmenter extracts features fr
 
 | Category | IDs | Description | Count | Languages |
 |----------|-----|-------------|-------|-----------|
-| **WC** (Word+Char-type) | WC1--WC4 | Character + type code mixed features | 4 | Japanese, Chinese |
+| **WC** (Word+Char-type) | WC1--WC4 | Character + type code mixed features | 4 | Japanese, Chinese, Cantonese |
 | **TW** (Trigram Word) | TW1--TW4 | Character triples | 4 | Japanese, English, Thai |
 | **QW** (Quadrigram Word) | QW1--QW3 | Character 4-grams | 3 | Thai |
 | **SY** (Syllable) | SY1--SY3 | The units around a space | 3 | Vietnamese |
@@ -73,6 +73,8 @@ gap of `Hôm nay`, `SY1:hôm`, `SY2:nay` and `SY3:hôm nay`.
 > **Why none of them for Classical Chinese?** Classical Chinese (issue #334) was tried with each group on works held out of training rather than on the dev split, which mostly holds works the train split also has. None of `WC`, `TW` and `QW` raised the Word F1 of the tag-free base templates (95.21%) by more than one standard error (-0.06, -0.01 and -0.02 points), so it uses the base templates only -- see [Classical Chinese](../language-support/classical-chinese.md#feature-templates).
 >
 > **Why SY for Vietnamese only?** Vietnamese (issue #333) puts a space between syllables, and a word can span several of them, so the question at most spaces is whether the syllables around it form a word. A three-character window sees a syllable only in part. On the UD Vietnamese-VTB dev split, the `SY` templates raised the Word F1 by 2.74 points (standard error 0.18). The other languages do not separate syllables with spaces and were not tried with them. On the settings finally chosen, none of `WC`, `TW` and `QW` raised the Vietnamese dev Word F1 by more than one standard error (`TW` lowered it by 0.44 points), so Vietnamese uses none of them -- see [Vietnamese](../language-support/vietnamese.md#how-the-settings-were-chosen).
+>
+> **Why Chinese's templates for Cantonese?** Cantonese (issue #382) was tried with each group on documents of UD Cantonese-HK held out of training, since the treebank has only a test split. On the Cantonese data alone, dropping `WC` lowered the Word F1 by 0.79 points (standard error 0.29); with the UD Chinese-GSD train split in the training data, as for the bundled models, `TW` and `QW` each lowered it by 0.32 points. So Cantonese uses Chinese's templates, the base templates and `WC` -- see [Cantonese](../language-support/cantonese.md#feature-templates).
 
 ### Total Feature Count
 
@@ -85,13 +87,14 @@ gap of `Hôm nay`, `SY1:hôm`, `SY2:nay` and `SY3:hôm nay`.
 | Thai | 38 | 0 | 4 | 3 | 0 | **45** |
 | Classical Chinese | 38 | 0 | 0 | 0 | 0 | **38** |
 | Vietnamese | 38 | 0 | 0 | 0 | 3 | **41** |
+| Cantonese | 38 | 4 | 0 | 0 | 0 | **42** |
 
 The Vietnamese `SY` features occur only at the gaps next to a space;
 every other gap has the 38 base features.
 
 A model with `TW*` features starts with the line `litsea-segmentation v2`, one with `QW*` features with `litsea-segmentation v3`, and one with `SY*` features with `litsea-segmentation v4`. litsea 0.16.0 and earlier refuse to load any of them (see [Model File Format](../advanced/model-file-format.md)).
 
-With `litsea extract --tag-free` (boundary pipeline only; it cannot be combined with `--pos`), the 16 tag-dependent templates (`UP*`, `BP*`, `UQ*`, `BQ*`, `TQ*`) are dropped, leaving 30 templates for Japanese, 29 for Thai, 26 for Chinese and English, 25 for Vietnamese (22 and the 3 `SY` templates), and 22 for Korean and Classical Chinese. A model trained on such features is pointwise, so `segment()` skips its sequential scoring pass (see [Prediction Pipeline](prediction-pipeline.md)). The bundled `korean.model`, `english.model`, `classical_chinese.model` and `vietnamese.model` are trained this way.
+With `litsea extract --tag-free` (boundary pipeline only; it cannot be combined with `--pos`), the 16 tag-dependent templates (`UP*`, `BP*`, `UQ*`, `BQ*`, `TQ*`) are dropped, leaving 30 templates for Japanese, 29 for Thai, 26 for Chinese, English and Cantonese, 25 for Vietnamese (22 and the 3 `SY` templates), and 22 for Korean and Classical Chinese. A model trained on such features is pointwise, so `segment()` skips its sequential scoring pass (see [Prediction Pipeline](prediction-pipeline.md)). The bundled `korean.model`, `english.model`, `classical_chinese.model`, `vietnamese.model` and `cantonese.model` are trained this way.
 
 ## Single Source of Truth
 

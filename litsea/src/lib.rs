@@ -18,6 +18,7 @@
 //! - Thai
 //! - Classical Chinese (文言)
 //! - Vietnamese (Tiếng Việt)
+//! - Cantonese (粵語)
 
 pub mod adaboost;
 pub mod error;

@@ -17,6 +17,10 @@ train 分割（ベトナム語のモデルは train 分割と dev 分割）で�
 この条件を満たします。ただし Kyoto の test 分割は train 分割と作品を共有して
 いるため、モデルが学習で見た古典中国語のテキストを採点することになります
 （[古典中国語](../language-support/classical-chinese.md#設定の選び方)を参照）。
+広東語のファイルは、test 分割しかない UD Cantonese-HK の全体で、同梱の広東語の
+モデルはこれで学習しているため、モデルが学習で見たテキストを採点することに
+なります: `cantonese.model` の単語 F1 はここでは 99.90% で、学習から除いた
+文書では 86.76% です（[広東語](../language-support/cantonese.md#設定の選び方)を参照）。
 
 ## 使い方
 
@@ -35,7 +39,7 @@ litsea evaluate [OPTIONS] <MODEL_URI> <GOLD_FILE>
 
 | Option | Default | Description |
 |--------|---------|------------|
-| `-l`, `--language <LANGUAGE>` | `japanese` | モデルとゴールドコーパスの言語。指定可能な値: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh`, `vietnamese` / `vi` |
+| `-l`, `--language <LANGUAGE>` | `japanese` | モデルとゴールドコーパスの言語。指定可能な値: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh`, `vietnamese` / `vi`, `cantonese` / `yue` |
 | `--pos` | off | 単語分割と品詞推定を同時に評価します。[二段構成](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage)モデル（`train --pos`）が必要です。ゴールド形式は下記の `--format` と組み合わせて選択します |
 | `--format <FORMAT>` | `space` | ゴールドコーパスの形式。`--pos` なしの場合: `space`（スペース区切りトークン）または `tsv`（タブ区切りトークン。韓国語/英語/タイ語/ベトナム語の空白保持コーパスのように、トークンとして空白文字そのものを含められます）。`--pos` ありの場合: `space` は `"word/POS word/POS ..."`（二段構成の学習コーパス形式、無空白）を、`tsv` はタブ区切りの `"word/POS"` トークン（トークンは空白文字も可）を選択します（issue #196/#198。韓国語・英語・タイ語・ベトナム語の二段構成モデルが現在学習に使っている空白保持形式であり、これらの言語では学習時と実際の入力の双方に一致するプロトコルです） |
 | `--user-words <FILE>` | なし | 評価時に適用するユーザー辞書（issue #263、#264）。ファイル形式と意味論は [`segment --user-words`](segment.md) と同じで、`--pos` ではタグも適用します |
@@ -47,7 +51,7 @@ litsea evaluate [OPTIONS] <MODEL_URI> <GOLD_FILE>
 
 - **ゴールドトークン** -- ゴールドコーパスに記録された基準の分割。人手で
   アノテーションされた正解（ここでは UD GSD、UD English-EWT、UD Thai-TUD、
-  UD Classical_Chinese-Kyoto または UD Vietnamese-VTB ツリーバンク test 分割のトークン分割）です。評価対象の文テキストは、これらを連結して復元します
+  UD Classical_Chinese-Kyoto、UD Vietnamese-VTB または UD Cantonese-HK ツリーバンク test 分割のトークン分割）です。評価対象の文テキストは、これらを連結して復元します
 - **予測トークン** -- 復元した文テキストを `segment`（`--pos` 時は
   `segment --pos`）に与えたときにモデルが出力する分割。ユーザーが推論時に
   得るものと完全に同じです

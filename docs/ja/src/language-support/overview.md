@@ -1,6 +1,6 @@
 # 言語サポート概要
 
-Litseaは、`Language` 列挙型に基づく統一的なフレームワークを通じて、7つの言語の単語分割をサポートしています。
+Litseaは、`Language` 列挙型に基づく統一的なフレームワークを通じて、8つの言語の単語分割をサポートしています。
 
 ## サポート言語
 
@@ -13,12 +13,15 @@ Litseaは、`Language` 列挙型に基づく統一的なフレームワークを
 | タイ語 | `Language::Thai` | `thai`, `th` | 45 | 89.05% |
 | 古典中国語 | `Language::ClassicalChinese` | `classical_chinese`, `lzh` | 38 | 98.31%（学習から除いた作品では 95.21%） |
 | ベトナム語 | `Language::Vietnamese` | `vietnamese`, `vi` | 41 | 91.07% |
+| 広東語 | `Language::Cantonese` | `cantonese`, `yue` | 42 | 学習から除いた文書で 86.76%（どの選択にも使わなかった文書では 85.22%） |
 
-「Feature Templates」は、その言語が使える特徴テンプレートの数（`packed_model.rs` の `templates_for()`）で、モデルに含まれる特徴量の数ではありません。同梱の `korean.model`、`english.model`、`classical_chinese.model`、`vietnamese.model` は tag-free（`--tag-free`）で学習しているため、直前の境界判定を読まないテンプレートだけを使います: 韓国語は 38 テンプレートのうち 22、英語は 42 テンプレートのうち 26、古典中国語は 38 テンプレートのうち 22、ベトナム語は 41 テンプレートのうち 25 です。
+「Feature Templates」は、その言語が使える特徴テンプレートの数（`packed_model.rs` の `templates_for()`）で、モデルに含まれる特徴量の数ではありません。同梱の `korean.model`、`english.model`、`classical_chinese.model`、`vietnamese.model`、`cantonese.model` は tag-free（`--tag-free`）で学習しているため、直前の境界判定を読まないテンプレートだけを使います: 韓国語は 38 テンプレートのうち 22、英語は 42 テンプレートのうち 26、古典中国語は 38 テンプレートのうち 22、ベトナム語は 41 テンプレートのうち 25、広東語は 42 テンプレートのうち 26 です。
 
 古典中国語の test split は train split と作品を共有しているため、そのスコアは、ほかのテキストに対するモデルのスコアより高くなります。括弧内の値は、train split の 8 作品を 1 つずつ学習から除いて測った値の平均です（[古典中国語](classical-chinese.md#設定の選び方)を参照）。
 
 ベトナム語のモデルは UD Vietnamese-VTB の train split と dev split で学習しているため、held-out のデータは VTB の test split だけです（[ベトナム語](vietnamese.md#train-と-dev-での学習)を参照）。
+
+UD Cantonese-HK には test split しかなく、同梱の広東語のモデルはその全体で学習しています。そのため広東語の値は、同じ方法でその一部から学習したモデルで測ったものです。4 つの文書のうち 3 つを 1 つずつ学習から除いて測った値を合わせたもので、括弧内の値は、どの選択にも使わなかった 4 つ目の文書での値です（[広東語](cantonese.md#設定の選び方)を参照）。
 
 ## Language 列挙型
 
@@ -34,12 +37,13 @@ pub enum Language {
     Thai,
     ClassicalChinese,
     Vietnamese,
+    Cantonese,
 }
 ```
 
 - **デフォルト**は `Japanese`
 - `#[non_exhaustive]` 付き -- 新しい言語を破壊的変更なしに追加できるため、外部の `match` 式にはワイルドカードアームが必要
-- `FromStr` を実装 -- 完全な言語名または言語コードからパース可能（大文字小文字を区別しない）。言語コードは ISO 639-1 コードで、ISO 639-1 コードを持たない古典中国語だけは ISO 639-3 コードの `lzh`
+- `FromStr` を実装 -- 完全な言語名または言語コードからパース可能（大文字小文字を区別しない）。言語コードは ISO 639-1 コードで、ISO 639-1 コードを持たない古典中国語と広東語は ISO 639-3 コード（`lzh`、`yue`）
 - `Display` を実装 -- 小文字の完全な言語名を出力
 
 ### パース例
@@ -51,6 +55,7 @@ let ja: Language = "japanese".parse().unwrap();
 let zh: Language = "zh".parse().unwrap();
 let ko: Language = "Korean".parse().unwrap();   // case-insensitive
 let lzh: Language = "lzh".parse().unwrap();     // Classical Chinese
+let yue: Language = "yue".parse().unwrap();     // Cantonese
 let err = "french".parse::<Language>();          // Err(...)
 ```
 
@@ -58,15 +63,15 @@ let err = "french".parse::<Language>();          // Err(...)
 
 各言語は独自の**文字タイプパターン**を定義しており、文字をタイプコードに分類します。これらのタイプコードはAdaBoost分類器の特徴量として使用されます。
 
-| Aspect | Japanese | Chinese | Korean | English | Thai | Classical Chinese | Vietnamese |
-|--------|----------|---------|--------|---------|------|-------------------|------------|
-| 文字タイプ数 | 8 (M, H, I, K, P, A, N, O) | 9 (F, C, X, R, P, B, A, N, O) | 10 (E, SN, SF, J, G, H, P, A, N, O) | 7 (U, W, Q, P, A, N, O) | 9 (C, L, F, M, W, P, A, N, O) | 中国語の 9 | 英語の 7 |
-| WC特徴量 | あり（4個追加） | あり（4個追加） | なし | なし | なし | なし | なし |
-| TW特徴量 | あり（4個追加） | なし | なし | あり（4個追加） | あり（4個追加） | なし | なし |
-| QW特徴量 | なし | なし | なし | なし | あり（3個追加） | なし | なし |
-| SY特徴量 | なし | なし | なし | なし | なし | なし | あり（3個追加） |
-| 特徴テンプレート数 | 46 | 42 | 38 | 42 | 45 | 38 | 41 |
-| マッチング方式 | `match`（文字範囲） | `match`（文字範囲） | `match`（文字範囲）+ コードポイント判定 | `match`（文字範囲） | `match`（文字範囲） | 中国語の関数 | 英語の関数 |
+| Aspect | Japanese | Chinese | Korean | English | Thai | Classical Chinese | Vietnamese | Cantonese |
+|--------|----------|---------|--------|---------|------|-------------------|------------|-----------|
+| 文字タイプ数 | 8 (M, H, I, K, P, A, N, O) | 9 (F, C, X, R, P, B, A, N, O) | 10 (E, SN, SF, J, G, H, P, A, N, O) | 7 (U, W, Q, P, A, N, O) | 9 (C, L, F, M, W, P, A, N, O) | 中国語の 9 | 英語の 7 | 中国語の 9（`F` は独自） |
+| WC特徴量 | あり（4個追加） | あり（4個追加） | なし | なし | なし | なし | なし | あり（4個追加） |
+| TW特徴量 | あり（4個追加） | なし | なし | あり（4個追加） | あり（4個追加） | なし | なし | なし |
+| QW特徴量 | なし | なし | なし | なし | あり（3個追加） | なし | なし | なし |
+| SY特徴量 | なし | なし | なし | なし | なし | なし | あり（3個追加） | なし |
+| 特徴テンプレート数 | 46 | 42 | 38 | 42 | 45 | 38 | 41 | 42 |
+| マッチング方式 | `match`（文字範囲） | `match`（文字範囲） | `match`（文字範囲）+ コードポイント判定 | `match`（文字範囲） | `match`（文字範囲） | 中国語の関数 | 英語の関数 | `match`（`F` の一覧）の後に中国語の関数 |
 
 ### 韓国語・英語・タイ語にWC特徴量がない理由
 
@@ -124,3 +129,15 @@ Word F1 が 1 標準誤差を超えて上がったのは日本語（96.56% か�
 `WC` は、最終的な `SY` の設定の上では 1 標準誤差を超える差を生まなかったため、ベトナム語はこの 3 つのどれも
 使いません。ほかの言語は音節を空白で区切らないため、`SY` は試していません。
 [ベトナム語](vietnamese.md#設定の選び方)を参照してください。
+
+### 広東語が独自の機能語を持つ理由
+
+広東語（issue #382）は、中国語の文字タイプとテンプレートを使いますが、機能語の
+クラス `F` には、中国語の 36 個の標準中国語の文字の代わりに、36 個の広東語の
+文字（嘅、咗、喺、…）を並べます。UD Cantonese-HK には test split しかないため、
+設定は 4 つの文書のうち 3 つでの leave-one-document-out で選びました。広東語の
+データだけで学習すると、広東語の一覧は中国語の一覧より held-out の Word F1 を
+0.89 ポイント（標準誤差 0.30）上げ、`WC` を外すと 0.79 ポイント（標準誤差
+0.29）下がりました。同梱のモデルと同じく UD Chinese-GSD を学習データに加えると、
+`TW` と `QW` はそれぞれ 0.32 ポイント下げました。
+[広東語](cantonese.md#文字タイプ)を参照してください。

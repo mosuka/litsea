@@ -388,6 +388,11 @@ typedef struct LitseaBinaryMetrics {
 #define LITSEA_LANGUAGE_VIETNAMESE 7
 
 /**
+ * Cantonese.
+ */
+#define LITSEA_LANGUAGE_CANTONESE 8
+
+/**
  * One sentence per line, with a space between the words.
  */
 #define LITSEA_CORPUS_FORMAT_PLAIN_TEXT 0

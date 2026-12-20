@@ -12,7 +12,7 @@ litsea-segmentation v<N>      <- optional, only for N >= 2
 <bias>
 ```
 
-- The optional **first line** `litsea-segmentation v<N>` declares the model format version the file needs; a file without it is version 1. `save_model` writes it only when a feature with a non-zero weight needs version 2 or later, and then with the highest version its features need: 2 for the `TW*` character trigram features (issue #336), 3 for the `QW*` character 4-gram features (issue #343), 4 for the `SY*` syllable features (issue #333). The bundled `vietnamese.model` starts with `litsea-segmentation v4`, `thai.model` with `litsea-segmentation v3`, `japanese.model` and `english.model` with `litsea-segmentation v2`; `chinese.model`, `korean.model` and `classical_chinese.model` have no version line
+- The optional **first line** `litsea-segmentation v<N>` declares the model format version the file needs; a file without it is version 1. `save_model` writes it only when a feature with a non-zero weight needs version 2 or later, and then with the highest version its features need: 2 for the `TW*` character trigram features (issue #336), 3 for the `QW*` character 4-gram features (issue #343), 4 for the `SY*` syllable features (issue #333). The bundled `vietnamese.model` starts with `litsea-segmentation v4`, `thai.model` with `litsea-segmentation v3`, `japanese.model` and `english.model` with `litsea-segmentation v2`; `chinese.model`, `korean.model`, `classical_chinese.model` and `cantonese.model` have no version line
 - Each other line (except the last) contains a **feature name** and its **weight**, separated by a tab character
 - **Zero-weight features** are omitted to keep the file compact
 - The **last line** contains the bias term as a single number
@@ -108,8 +108,8 @@ dominance\t0.99
   `vietnamese_pos.model`, `v3` when it has `QW*` features but no `SY*`
   features, as in `thai_pos.model`, `v2` when it has `TW*` features but
   neither, as in `japanese_pos.model` and `english_pos.model`, and `v1`
-  otherwise, as in `chinese_pos.model`, `korean_pos.model` and
-  `classical_chinese_pos.model`. It equals the version line of the `[stage1]` section,
+  otherwise, as in `chinese_pos.model`, `korean_pos.model`,
+  `classical_chinese_pos.model` and `cantonese_pos.model`. It equals the version line of the `[stage1]` section,
   which is written only for versions above 1.
 - The `[stage1]` and `[stage2]` sections embed the existing formats
   described above verbatim and are parsed by the existing loaders.
@@ -167,6 +167,7 @@ Model file sizes vary considerably by model type and language:
 | thai.model | ~1.2 MB | UD Thai-TUD |
 | classical_chinese.model | ~1.2 MB | UD Classical_Chinese-Kyoto |
 | vietnamese.model | ~725 KB | UD Vietnamese-VTB |
+| cantonese.model | ~3.7 MB | UD Cantonese-HK + Chinese-GSD |
 | japanese_pos.model | ~8.2 MB | UD Japanese-GSD (two-stage) |
 | chinese_pos.model | ~12 MB | UD Chinese-GSD + Chinese-GSDSimp (two-stage) |
 | korean_pos.model | ~4.1 MB | UD Korean-GSD (two-stage) |
@@ -174,8 +175,9 @@ Model file sizes vary considerably by model type and language:
 | thai_pos.model | ~4.3 MB | UD Thai-TUD (two-stage) |
 | classical_chinese_pos.model | ~5.8 MB | UD Classical_Chinese-Kyoto (two-stage) |
 | vietnamese_pos.model | ~2.4 MB | UD Vietnamese-VTB (two-stage) |
+| cantonese_pos.model | ~15.6 MB | UD Cantonese-HK + Chinese-GSD (two-stage) |
 
-The segmentation models `japanese.model`, `chinese.model`, `korean.model`, `english.model`, `thai.model`, `classical_chinese.model` and `vietnamese.model` (see [Pre-trained Models](../pre-trained-models.md)) are ~86 KB-2.5 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte two-stage (`*_pos.model`) models, which are larger because they carry per-class and per-stage weights.
+The segmentation models `japanese.model`, `chinese.model`, `korean.model`, `english.model`, `thai.model`, `classical_chinese.model`, `vietnamese.model` and `cantonese.model` (see [Pre-trained Models](../pre-trained-models.md)) are ~86 KB-3.7 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte two-stage (`*_pos.model`) models, which are larger because they carry per-class and per-stage weights.
 
 ## Compatibility
 

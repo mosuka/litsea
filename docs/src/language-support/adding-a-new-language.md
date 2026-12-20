@@ -98,7 +98,7 @@ English's `english_char_type_id` is another in-tree example of the same pattern,
 - Reuse the shared `punct_latin_digit()` helper for the common "P"/"A"/"N" classes
 - **Keep the code set prefix-free** -- no code may be a prefix of another (Korean's `SN`/`SF` work because `S` alone is not a code; a bare `"S"` is therefore rejected for **every** language by a unit test, not just Korean). The model loader decodes concatenated codes left to right when compiling packed feature keys, and prefix-freeness is what makes that decoding unambiguous
 - **The type table needs at least 7 codes.** A shared test context (`packed_model.rs`'s `ctx_for`) asserts `codes.len() >= 7`; English's 7-code table is the current minimum. **At most 16 codes**: the stage-2 word features of a two-stage model pack each type id into 4 bits (`ts_payload` in `word_features.rs`). Below that bound, the dense feature tables (`BC`/`UC`/`TC`/`BQ`/`TQ`) scale roughly with `type_count^2` to `type_count^3`, so a larger table trades model size and load time for classification granularity
-- **A language may reuse another's classification.** Classical Chinese (issue #334) uses `chinese_char_type_id` and Chinese's `type_codes()` unchanged, with its own templates and models; it still needs its own slot in `bmp_type_table()`. Measure the alternatives as for any other choice: a classical function-word list as `F` made no difference there
+- **A language may reuse another's classification.** Classical Chinese (issue #334) uses `chinese_char_type_id` and Chinese's `type_codes()` unchanged, with its own templates and models; it still needs its own slot in `bmp_type_table()`. Measure the alternatives as for any other choice: a classical function-word list as `F` made no difference there. Cantonese (issue #382) uses Chinese's `type_codes()` and classification with its own `F` list (`cantonese_char_type_id` checks the list, then falls back to `chinese_char_type_id`): the Cantonese list raised the held-out Word F1 by 0.89 points over Chinese's (see [Cantonese](cantonese.md#character-types))
 
 ## Step 4: Register the Type-Code Table and Classification Function
 
@@ -191,7 +191,7 @@ File Format](../advanced/model-file-format.md#compatibility)).
 
 Litsea supports two corpus protocols, and the right choice depends on whether the language is written with spaces:
 
-- **Space-separated** (the default): words joined with a single space, one sentence per line. Used for languages written without spaces (Japanese, Chinese, Classical Chinese) or where spacing carries no boundary signal.
+- **Space-separated** (the default): words joined with a single space, one sentence per line. Used for languages written without spaces (Japanese, Chinese, Classical Chinese, Cantonese) or where spacing carries no boundary signal.
 - **Space-preserving TSV** (`--format tsv`, issue #152): tab-separated tokens where a token may itself be a literal space `" "`, so the original spacing survives into training as a first-class feature. Used for languages where the space itself is the strongest boundary signal (Korean, English), for languages whose text has spaces at some boundaries (Thai), and for languages whose words can contain spaces (Vietnamese).
 
 If your language is written with spaces between words (like English, unlike Korean's inter-eojeol convention but the same underlying reasoning), use the space-preserving protocol:
@@ -234,7 +234,7 @@ so the Vietnamese corpus rewrites a quarter of its sentences with the
 punctuation attached (`scripts/attach_punctuation.py`; see
 [Vietnamese](vietnamese.md#punctuation)).
 
-`scripts/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.18 of every treebank it lists; if the new treebank has no `r2.18` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it.
+`scripts/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.18 of every treebank it lists; if the new treebank has no `r2.18` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK, which has only a test split, it prints the path of the test split.
 
 **If the source treebank has multiword tokens (contractions, clitics),
 verify `corpus_udtreebank.sh -s` handles them correctly before trusting
@@ -300,14 +300,20 @@ were therefore chosen by leave-one-document-out over the works of the
 train split (train on all but one work, score that one, average over the
 works); see [Classical Chinese](classical-chinese.md#how-the-settings-were-chosen).
 Count the documents a treebank's splits share (by the `sent_id` prefix or
-the `# newdoc` comments) before choosing.
+the `# newdoc` comments) before choosing. UD Cantonese-HK has only a test
+split of four documents, so the Cantonese settings were chosen by
+leave-one-document-out over three of them, and the fourth was scored once
+at the end; see [Cantonese](cantonese.md#how-the-settings-were-chosen).
 
 Check also whether the bundled model would gain from more data. UD
 Vietnamese-VTB's train split is smaller than its dev split, and the dev
 Word F1 was still rising with the share of train used, so the Vietnamese
 models are trained on train and dev, with every setting fixed on dev
 beforehand and the test split kept for the final score (see
-[Vietnamese](vietnamese.md#training-on-train-and-dev)).
+[Vietnamese](vietnamese.md#training-on-train-and-dev)). A treebank of a
+closely related language can help too: adding the UD Chinese-GSD train
+split (written Mandarin) to the Cantonese data raised the held-out Word F1
+by 5.11 points (see [Cantonese](cantonese.md#training-data)).
 
 ## Step 8: Optionally Train a Two-Stage POS Model
 
@@ -322,8 +328,8 @@ litsea train --pos --num-epochs 50 pos_features models/english_pos.model
 ```
 
 Sweep `--stage2-features` (`fast`/`balanced`/`full`) on a dev split the
-same way as the epoch sweep above; the seven bundled POS models picked
-`fast` (Japanese), `balanced` (Chinese and Classical Chinese), and `full` (Korean, English, Thai and Vietnamese)
+same way as the epoch sweep above; the eight bundled POS models picked
+`fast` (Japanese), `balanced` (Chinese and Classical Chinese), and `full` (Korean, English, Thai, Vietnamese and Cantonese)
 (see [Choosing a stage-2 feature
 set](../algorithm/two-stage-tagging.md#choosing-a-stage-2-feature-set)).
 
@@ -343,7 +349,7 @@ packed model's fixed-tag path — also skipping the classifier for ~43% of
 tokens, which is a throughput win.
 
 For a language written without spaces (Japanese, Chinese, Classical
-Chinese), use the plain `-p` corpus and omit `--format tsv`: there is no spacing to preserve, and
+Chinese, Cantonese), use the plain `-p` corpus and omit `--format tsv`: there is no spacing to preserve, and
 the space-separated format already matches the real input.
 
 ## Step 9: Add Held-out Evaluation Gold Files

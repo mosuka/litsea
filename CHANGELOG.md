@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+### Added
+
+- Cantonese (#382): `Language::Cantonese` (`cantonese`, `yue`) in the
+  library, the CLI, the C API and the nine bindings
+  (`LITSEA_LANGUAGE_CANTONESE` = 8 in C, `Language.CANTONESE` in Python
+  and Java), with Chinese's character types and templates (the base
+  templates and `WC`), except the function-word class `F`, which lists 36
+  Cantonese characters (嘅, 咗, 喺, …) in place of Chinese's 36 Mandarin
+  ones. UD Cantonese-HK r2.18, spoken Cantonese from three films and the
+  Legislative Council, has only a test split of four documents, so the
+  settings were chosen by leave-one-document-out over three of them, and
+  models trained on those three scored the fourth once: word F1 85.22%
+  for segmentation, and 85.11% and tagged word F1 73.25% for POS
+  (`chinese.model`: 61.76%; `chinese_pos.model`: 45.26% tagged).
+  `models/cantonese.model` (3.7 MB, tag-free, not pruned) and
+  `models/cantonese_pos.model` (15.6 MB, `full`, the largest bundled
+  model) are trained on the whole treebank five times followed by the UD
+  Chinese-GSD r2.18 train split, which raised the held-out word F1 by 5.11
+  points. `scripts/download_udtreebank.sh -l yue` clones the treebank
+  (and prints its test file), and `resources/eval` holds it as
+  `cantonese_hk_test.txt` and `cantonese_hk_test_pos.txt`; the bundled
+  models are trained on these files, so they are not held out. The
+  `external_corpus` and `segment_into` benches run both models on
+  `resources/zukwaa_kingtaam.txt`, 俗話傾談 (~253 KB, zh.wikisource,
+  public domain).
+
 ### Changed
 
 - The pages of the C API and of the Go, .NET and Java bindings install them

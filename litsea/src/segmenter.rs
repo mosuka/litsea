@@ -2009,6 +2009,19 @@ mod tests {
     }
 
     #[test]
+    fn test_char_type_cantonese() {
+        // Chinese's types with Cantonese function words in "F" (#382).
+        let segmenter = Segmenter::new(Language::Cantonese);
+
+        assert_eq!(segmenter.char_type('嘅'), "F"); // Cantonese function word
+        assert_eq!(segmenter.char_type('㗎'), "F"); // Function word in Extension A
+        assert_eq!(segmenter.char_type('的'), "C"); // Chinese's function word only
+        assert_eq!(segmenter.char_type('㐀'), "X"); // CJK Extension A
+        assert_eq!(segmenter.char_type('。'), "P"); // Punctuation
+        assert_eq!(segmenter.char_type('\u{20FEA}'), "O"); // Above the BMP
+    }
+
+    #[test]
     fn test_add_corpus_with_writer() {
         let segmenter = Segmenter::new(Language::Japanese);
         let sentence = "テスト です";
@@ -2696,6 +2709,35 @@ mod tests {
         assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
     }
 
+    /// Cantonese sentences for the packed-path tests (#382): Cantonese
+    /// function words, one of them in CJK Extension A (㗎), Chinese's
+    /// function words (的, 了), which are "C" here, an ideograph above the
+    /// BMP (a 4-byte character of type "O"), Latin text with spaces, digits
+    /// and a single character.
+    const CANTONESE_SENTENCES: [&str; 7] = [
+        "佢唔係我嘅朋友。",
+        "你食咗飯未呀？",
+        "呢個係咪你㗎？",
+        "我的書了",
+        "佢\u{20FEA}咗一聲",
+        "立法會 LegCo 2024年會議",
+        "嘅",
+    ];
+
+    #[test]
+    fn test_segment_differential_cantonese_model() {
+        // cantonese.model is tag-free with WC rows and no TW or QW rows
+        // (#382), so this exercises the pointwise path with the merged
+        // char/type rows.
+        let segmenter =
+            Segmenter::with_learner(Language::Cantonese, load_adaboost("cantonese.model"));
+        assert!(segmenter.with_packed(|p| {
+            !p.has_tag_features && !p.wc.is_empty() && p.tw.is_empty() && p.qw.is_empty()
+        }));
+        assert_segment_matches_reference(&segmenter, &CANTONESE_SENTENCES);
+        assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+    }
+
     /// Vietnamese sentences for the packed-path tests (#333): syllables
     /// separated by single spaces, punctuation attached and spaced, an
     /// uppercase headline, brackets, a run of two spaces, a tab and a
@@ -3142,6 +3184,10 @@ mod tests {
             load_adaboost("classical_chinese.model"),
         );
         assert_segment_into_matches(&segmenter, &CLASSICAL_CHINESE_SENTENCES);
+        // Pointwise fast path with WC rows: cantonese.model.
+        let segmenter =
+            Segmenter::with_learner(Language::Cantonese, load_adaboost("cantonese.model"));
+        assert_segment_into_matches(&segmenter, &CANTONESE_SENTENCES);
         // Empty input yields an empty range slice.
         let mut buf = SegmentBuffer::new();
         assert!(segmenter.segment_into("", &mut buf).is_empty());
@@ -4468,6 +4514,7 @@ mod tests {
             (Language::Thai, "thai_pos.model", "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น"),
             (Language::ClassicalChinese, "classical_chinese_pos.model", "學而時習之不亦說乎"),
             (Language::Vietnamese, "vietnamese_pos.model", "Hôm nay trời đẹp quá."),
+            (Language::Cantonese, "cantonese_pos.model", "佢唔係我嘅朋友。"),
         ];
         for (language, model, sentence) in cases {
             let segmenter = Segmenter::with_two_stage_learner(language, load_two_stage(model));

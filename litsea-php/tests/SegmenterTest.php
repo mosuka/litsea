@@ -30,6 +30,7 @@ final class SegmenterTest extends LitseaTestCase
             'thai' => ['thai', 'thai.model', 'วันนี้อากาศดีมาก ฉันจะไปเดินเล่น'],
             'classical_chinese' => ['classical_chinese', 'classical_chinese.model', '子曰君子不器'],
             'vietnamese' => ['vietnamese', 'vietnamese.model', 'Hôm nay trời đẹp quá.'],
+            'cantonese' => ['cantonese', 'cantonese.model', '我哋今日去飲茶。'],
         ];
     }
 
@@ -42,6 +43,7 @@ final class SegmenterTest extends LitseaTestCase
             'thai' => ['thai', 'thai_pos.model', 'วันนี้อากาศดีมาก ฉันจะไปเดินเล่น'],
             'classical_chinese' => ['classical_chinese', 'classical_chinese_pos.model', '子曰君子不器'],
             'vietnamese' => ['vietnamese', 'vietnamese_pos.model', 'Hôm nay trời đẹp quá.'],
+            'cantonese' => ['cantonese', 'cantonese_pos.model', '我哋今日去飲茶。'],
         ];
     }
 

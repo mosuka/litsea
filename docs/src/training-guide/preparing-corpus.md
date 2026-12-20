@@ -18,18 +18,19 @@ Litsea uses UD Treebanks as the data source for both word segmentation and POS t
 | Thai | UD Thai-TUD | `UD_Thai-TUD` |
 | Classical Chinese | UD Classical_Chinese-Kyoto | `UD_Classical_Chinese-Kyoto` |
 | Vietnamese | UD Vietnamese-VTB | `UD_Vietnamese-VTB` |
+| Cantonese | UD Cantonese-HK (a test split only) | `UD_Cantonese-HK` |
 
 ### Step 1: Download a UD Treebank
 
-Use `scripts/download_udtreebank.sh` to download a UD Treebank. It prints the path to the training CoNLL-U file to stdout:
+Use `scripts/download_udtreebank.sh` to download a UD Treebank. It prints the path to the training CoNLL-U file to stdout (for `yue`, whose treebank has only a test split, the path to the test file):
 
 ```sh
 conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
 ```
 
-Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English), `th` (Thai, UD Thai-TUD), `lzh` (Classical Chinese, UD Classical_Chinese-Kyoto), `vi` (Vietnamese, UD Vietnamese-VTB). Without `-l`, the `LANG_CODE` environment variable, when set, replaces the `ja` default. Use `-o` to specify the output directory (default: current directory).
+Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English), `th` (Thai, UD Thai-TUD), `lzh` (Classical Chinese, UD Classical_Chinese-Kyoto), `vi` (Vietnamese, UD Vietnamese-VTB), `yue` (Cantonese, UD Cantonese-HK). Without `-l`, the `LANG_CODE` environment variable, when set, replaces the `ja` default. Use `-o` to specify the output directory (default: current directory).
 
-The script clones UD release r2.18 of the treebank, the release the bundled POS models (`models/*_pos.model`), `models/chinese.model`, `models/thai.model`, `models/classical_chinese.model`, `models/vietnamese.model` and the gold files in `resources/eval/` were built from. A treebank's default branch moves on with each release: r2.19, for example, tags three words of the Korean-GSD test split differently, so the Korean POS gold built from it does not match `resources/eval/`. Use `-r` to clone another release tag, such as `-r r2.19`. If the treebank directory already exists in the output directory, the script reuses it only when it is a checkout of that release; otherwise it stops with an error and leaves the directory as it is. Remove the directory or pass another `-o` to download the release.
+The script clones UD release r2.18 of the treebank, the release the bundled POS models (`models/*_pos.model`), `models/chinese.model`, `models/thai.model`, `models/classical_chinese.model`, `models/vietnamese.model`, `models/cantonese.model` and the gold files in `resources/eval/` were built from. A treebank's default branch moves on with each release: r2.19, for example, tags three words of the Korean-GSD test split differently, so the Korean POS gold built from it does not match `resources/eval/`. Use `-r` to clone another release tag, such as `-r r2.19`. If the treebank directory already exists in the output directory, the script reuses it only when it is a checkout of that release; otherwise it stops with an error and leaves the directory as it is. Remove the directory or pass another `-o` to download the release.
 
 ## Corpus for Word Segmentation
 
@@ -140,6 +141,23 @@ bash scripts/corpus_udtreebank.sh -j "$conllu_file" lzh_paragraphs.txt
 cat lzh_sentences.txt lzh_paragraphs.txt > lzh_corpus.txt
 ```
 
+### A Treebank with Only a Test Split
+
+UD Cantonese-HK has only a test split (1,004 sentences and 13,918 words),
+so `download_udtreebank.sh -l yue` prints the path of its test file. The
+bundled Cantonese models are trained on the whole treebank five times,
+followed by the train split of UD Chinese-GSD, which raised the Word F1 on
+documents held out of training by 5.11 points (issue #382; see
+[Cantonese](../language-support/cantonese.md#training-data)):
+
+```sh
+hk=$(bash scripts/download_udtreebank.sh -l yue -o /tmp)
+gsd=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
+bash scripts/corpus_udtreebank.sh "$hk" hk.txt
+bash scripts/corpus_udtreebank.sh "$gsd" gsd.txt
+cat hk.txt hk.txt hk.txt hk.txt hk.txt gsd.txt > yue_corpus.txt
+```
+
 ## Corpus for POS Tagging
 
 For POS tagging, each word must be annotated with its POS tag. POS tags come from the two-stage model: stage 1 is a binary boundary classifier that labels each character position `B` (a word starts here) or `O` (continuation), and stage 2 tags each resulting word with one of the 17 UPOS tags. The earlier joint model, which predicted one of 18 `B-<UPOS>` / `O` labels per character, was removed; loading such a model file as a POS model fails with an error that asks you to retrain with `litsea train --pos`.
@@ -184,7 +202,7 @@ bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 bash scripts/corpus_udtreebank.sh -p "$conllu_file" pos_corpus.txt
 ```
 
-Supported languages for `download_udtreebank.sh`: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English), `th` (Thai, UD Thai-TUD), `lzh` (Classical Chinese, UD Classical_Chinese-Kyoto), `vi` (Vietnamese, UD Vietnamese-VTB). The bundled Chinese models are trained on the `zh` corpus followed by the `zh-hans` corpus (see [Training Procedure](../pre-trained-models.md#training-procedure)).
+Supported languages for `download_udtreebank.sh`: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English), `th` (Thai, UD Thai-TUD), `lzh` (Classical Chinese, UD Classical_Chinese-Kyoto), `vi` (Vietnamese, UD Vietnamese-VTB), `yue` (Cantonese, UD Cantonese-HK). The bundled Chinese models are trained on the `zh` corpus followed by the `zh-hans` corpus, and the Cantonese ones on the `yue` corpus five times followed by the `zh` corpus (see [Training Procedure](../pre-trained-models.md#training-procedure)).
 
 ## Corpus from Wikipedia Dump
 

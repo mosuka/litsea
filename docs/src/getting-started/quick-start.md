@@ -55,6 +55,12 @@ echo "學而時習之不亦說乎" | litsea segment -l classical_chinese ./model
 echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." | litsea segment -l vietnamese ./models/vietnamese.model
 ```
 
+**Cantonese:**
+
+```sh
+echo "佢唔係我嘅朋友。" | litsea segment -l cantonese ./models/cantonese.model
+```
+
 ### POS Tagging
 
 Litsea can perform word segmentation and POS tagging using a [two-stage](../algorithm/two-stage-tagging.md) model. Add the `--pos` flag to the `segment` command:

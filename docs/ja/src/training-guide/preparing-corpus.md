@@ -18,18 +18,19 @@ Litsea は単語分割と品詞推定の両方のデータソースとして UD 
 | タイ語 | UD Thai-TUD | `UD_Thai-TUD` |
 | 古典中国語 | UD Classical_Chinese-Kyoto | `UD_Classical_Chinese-Kyoto` |
 | ベトナム語 | UD Vietnamese-VTB | `UD_Vietnamese-VTB` |
+| 広東語 | UD Cantonese-HK（test 分割だけ） | `UD_Cantonese-HK` |
 
 ### ステップ 1: UD Treebank のダウンロード
 
-`scripts/download_udtreebank.sh` を使用して UD Treebank をダウンロードします。スクリプトは学習用 CoNLL-U ファイルのパスを標準出力に出力します:
+`scripts/download_udtreebank.sh` を使用して UD Treebank をダウンロードします。スクリプトは学習用 CoNLL-U ファイルのパスを標準出力に出力します（test 分割しかない `yue` では、test のファイルのパス）:
 
 ```sh
 conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
 ```
 
-対応言語: `ja`（日本語、デフォルト）、`ko`（韓国語）、`zh`（中国語、UD Chinese-GSD）、`zh-hans`（中国語、UD Chinese-GSDSimp）、`en`（英語）、`th`（タイ語、UD Thai-TUD）、`lzh`（古典中国語、UD Classical_Chinese-Kyoto）、`vi`（ベトナム語、UD Vietnamese-VTB）。`-l` を指定しない場合、環境変数 `LANG_CODE` が設定されていれば、その値がデフォルトの `ja` に代わります。`-o` で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。
+対応言語: `ja`（日本語、デフォルト）、`ko`（韓国語）、`zh`（中国語、UD Chinese-GSD）、`zh-hans`（中国語、UD Chinese-GSDSimp）、`en`（英語）、`th`（タイ語、UD Thai-TUD）、`lzh`（古典中国語、UD Classical_Chinese-Kyoto）、`vi`（ベトナム語、UD Vietnamese-VTB）、`yue`（広東語、UD Cantonese-HK）。`-l` を指定しない場合、環境変数 `LANG_CODE` が設定されていれば、その値がデフォルトの `ja` に代わります。`-o` で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。
 
-スクリプトは、ツリーバンクの UD リリース r2.18 を clone します。同梱の品詞のモデル（`models/*_pos.model`）、`models/chinese.model`、`models/thai.model`、`models/classical_chinese.model`、`models/vietnamese.model`、`resources/eval/` の gold ファイルを作ったリリースです。ツリーバンクのデフォルトブランチはリリースのたびに進みます。たとえば r2.19 では Korean-GSD の test split で 3 語の品詞が変わっていて、そこから作った韓国語の品詞の gold は `resources/eval/` と一致しません。別のリリースのタグを clone するには、`-r r2.19` のように `-r` を指定します。出力ディレクトリにツリーバンクのディレクトリがすでにある場合、スクリプトはそれがそのリリースの checkout のときだけ使い回します。そうでなければ、ディレクトリに手を加えずにエラーで止まります。そのリリースをダウンロードするには、ディレクトリを削除するか、別の `-o` を指定してください。
+スクリプトは、ツリーバンクの UD リリース r2.18 を clone します。同梱の品詞のモデル（`models/*_pos.model`）、`models/chinese.model`、`models/thai.model`、`models/classical_chinese.model`、`models/vietnamese.model`、`models/cantonese.model`、`resources/eval/` の gold ファイルを作ったリリースです。ツリーバンクのデフォルトブランチはリリースのたびに進みます。たとえば r2.19 では Korean-GSD の test split で 3 語の品詞が変わっていて、そこから作った韓国語の品詞の gold は `resources/eval/` と一致しません。別のリリースのタグを clone するには、`-r r2.19` のように `-r` を指定します。出力ディレクトリにツリーバンクのディレクトリがすでにある場合、スクリプトはそれがそのリリースの checkout のときだけ使い回します。そうでなければ、ディレクトリに手を加えずにエラーで止まります。そのリリースをダウンロードするには、ディレクトリを削除するか、別の `-o` を指定してください。
 
 ## 単語分割用コーパス
 
@@ -99,6 +100,22 @@ bash scripts/corpus_udtreebank.sh -j "$conllu_file" lzh_paragraphs.txt
 cat lzh_sentences.txt lzh_paragraphs.txt > lzh_corpus.txt
 ```
 
+### test 分割しかないツリーバンク
+
+UD Cantonese-HK には test 分割しかない（1,004 文、13,918 語）ため、
+`download_udtreebank.sh -l yue` は test のファイルのパスを出力します。同梱の
+広東語のモデルは、このツリーバンク全体を 5 回繰り返した後に UD Chinese-GSD の
+train 分割を続けたもので学習しています。GSD を加えると、学習から除いた文書での
+単語 F1 は 5.11 ポイント上がりました（issue #382。[広東語](../language-support/cantonese.md#学習データ)を参照）:
+
+```sh
+hk=$(bash scripts/download_udtreebank.sh -l yue -o /tmp)
+gsd=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
+bash scripts/corpus_udtreebank.sh "$hk" hk.txt
+bash scripts/corpus_udtreebank.sh "$gsd" gsd.txt
+cat hk.txt hk.txt hk.txt hk.txt hk.txt gsd.txt > yue_corpus.txt
+```
+
 ## 品詞推定用コーパス
 
 品詞推定を行う場合、各単語に品詞タグを付与した形式のコーパスを使用します。品詞タグは二段構成モデルが付けます。stage 1 は二値の境界分類器で、各文字位置に `B`（ここで単語が始まる）か `O`（単語の続き）を付けます。stage 2 は、分割された各単語に 17 個の UPOS タグのどれかを付けます。文字ごとに 18 個の `B-<UPOS>` / `O` ラベルのどれかを予測していた以前の joint モデルは削除されました。そのモデルファイルを品詞モデルとして読み込むと、`litsea train --pos` で学習し直すよう求めるエラーになります。
@@ -143,7 +160,7 @@ bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 bash scripts/corpus_udtreebank.sh -p "$conllu_file" pos_corpus.txt
 ```
 
-`download_udtreebank.sh` の対応言語: `ja`（日本語、デフォルト）、`ko`（韓国語）、`zh`（中国語、UD Chinese-GSD）、`zh-hans`（中国語、UD Chinese-GSDSimp）、`en`（英語）、`th`（タイ語、UD Thai-TUD）、`lzh`（古典中国語、UD Classical_Chinese-Kyoto）、`vi`（ベトナム語、UD Vietnamese-VTB）。同梱の中国語のモデルは、`zh` のコーパスの後に `zh-hans` のコーパスをつないで学習しています（[学習手順](../pre-trained-models.md#学習手順)を参照）。
+`download_udtreebank.sh` の対応言語: `ja`（日本語、デフォルト）、`ko`（韓国語）、`zh`（中国語、UD Chinese-GSD）、`zh-hans`（中国語、UD Chinese-GSDSimp）、`en`（英語）、`th`（タイ語、UD Thai-TUD）、`lzh`（古典中国語、UD Classical_Chinese-Kyoto）、`vi`（ベトナム語、UD Vietnamese-VTB）、`yue`（広東語、UD Cantonese-HK）。同梱の中国語のモデルは、`zh` のコーパスの後に `zh-hans` のコーパスをつないで、広東語のモデルは `yue` のコーパスを 5 回繰り返した後に `zh` のコーパスをつないで学習しています（[学習手順](../pre-trained-models.md#学習手順)を参照）。
 
 ## Wikipedia ダンプからのコーパス作成
 

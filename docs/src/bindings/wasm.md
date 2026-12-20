@@ -28,7 +28,7 @@ seg.segment('これはテストです。')
 seg.free()
 ```
 
-The language name and its code are interchangeable: the ISO 639-1 code (`vi` for Vietnamese), or the ISO 639-3 code `lzh` for Classical Chinese. The model file identifies its own kind, so `hasPos` reports what was loaded.
+The language name and its code are interchangeable: the ISO 639-1 code (`vi` for Vietnamese), or the ISO 639-3 code for Classical Chinese (`lzh`) and Cantonese (`yue`). The model file identifies its own kind, so `hasPos` reports what was loaded.
 
 ## POS tagging
 
@@ -113,7 +113,7 @@ Train with the CLI or one of the native bindings, and load the resulting model h
 
 ## Caching models
 
-Models are 86 KB – 12 MB and cross the network once per visitor — the one cost this binding has that the native ones do not. The package ships an optional helper for this, `cache.js` (with `cache.d.ts`), next to the wasm module:
+Models are 86 KB – 16 MB and cross the network once per visitor — the one cost this binding has that the native ones do not. The package ships an optional helper for this, `cache.js` (with `cache.d.ts`), next to the wasm module:
 
 ```js
 import { fetchModel, clearModelCache } from 'litsea-wasm/cache.js'

@@ -84,8 +84,8 @@ graph TD
 
 Defines the `Language` enum and character type classification.
 
-- **`Language`** -- Enum with variants `Japanese`, `Chinese`, `Korean`, `English`, `Thai`, `ClassicalChinese`, `Vietnamese`
-  - Implements `FromStr` (parses `"japanese"`, `"ja"`, `"chinese"`, `"zh"`, `"korean"`, `"ko"`, `"english"`, `"en"`, `"thai"`, `"th"`, `"classical_chinese"`, `"lzh"`, `"vietnamese"`, `"vi"`)
+- **`Language`** -- Enum with variants `Japanese`, `Chinese`, `Korean`, `English`, `Thai`, `ClassicalChinese`, `Vietnamese`, `Cantonese`
+  - Implements `FromStr` (parses `"japanese"`, `"ja"`, `"chinese"`, `"zh"`, `"korean"`, `"ko"`, `"english"`, `"en"`, `"thai"`, `"th"`, `"classical_chinese"`, `"lzh"`, `"vietnamese"`, `"vi"`, `"cantonese"`, `"yue"`)
   - Implements `Display` (outputs lowercase name)
   - `char_type(c: char) -> &'static str` -- Classifies a character as a table lookup over the numeric type id returned by the private `char_type_id()`, which reads a per-language 64 KiB table for characters up to U+FFFF and otherwise dispatches to a per-language function (`japanese_char_type_id`, etc.) implemented as a `match` on character ranges (no regex); the table is built from the same function on the language's first lookup. The language-specific functions share a `punct_latin_digit()` helper for the common `"P"`/`"A"`/`"N"` classes.
 
@@ -156,7 +156,7 @@ Extracts features from a corpus for model training.
   - `new(language)` -- Create an extractor for a specific language
   - `extract(corpus_path, features_path)` -- Read a corpus, write a features file
   - `extract_tsv(corpus_path, features_path)` -- Same for tab-separated, space-preserving corpora (issue #152, used for Korean, English, Thai and Vietnamese)
-  - `extract_tag_free(corpus_path, features_path)` / `extract_tsv_tag_free(corpus_path, features_path)` -- Same as `extract` / `extract_tsv`, but without the 16 tag-dependent templates, so the trained model is pointwise (issue #183; the bundled Korean, English and Vietnamese models use `extract_tsv_tag_free`, and the Classical Chinese one `extract_tag_free`)
+  - `extract_tag_free(corpus_path, features_path)` / `extract_tsv_tag_free(corpus_path, features_path)` -- Same as `extract` / `extract_tsv`, but without the 16 tag-dependent templates, so the trained model is pointwise (issue #183; the bundled Korean, English and Vietnamese models use `extract_tsv_tag_free`, and the Classical Chinese and Cantonese ones `extract_tag_free`)
   - `extract_two_stage(corpus_path, output_prefix, feature_set)` -- Extract two-stage training features (issue #147) from a POS-tagged corpus: writes `{output_prefix}.stage1` (boundary features), `.stage2` (word-level features), and `.lexicon`
   - `extract_two_stage_tsv(corpus_path, output_prefix, feature_set)` -- Same for a space-preserving TSV corpus of `word/POS` tokens (issue #198, used for Korean, English, Thai and Vietnamese)
   - Each path-based method has an in-memory twin that reads the corpus from a string and writes to writers (`extract_to_writer`, `extract_tsv_to_writer`, `extract_tag_free_to_writer`, `extract_tsv_tag_free_to_writer`, `extract_two_stage_to_writers`, `extract_two_stage_tsv_to_writers`); the path-based methods are not available on wasm32

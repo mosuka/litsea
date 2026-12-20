@@ -28,6 +28,7 @@ class Language:
     THAI: ClassVar[Language]
     CLASSICAL_CHINESE: ClassVar[Language]
     VIETNAMESE: ClassVar[Language]
+    CANTONESE: ClassVar[Language]
 
     @property
     def name(self) -> str:

@@ -19,11 +19,13 @@ const ENGLISH: &[u8] = include_bytes!("../../models/english.model");
 const THAI: &[u8] = include_bytes!("../../models/thai.model");
 const CLASSICAL_CHINESE: &[u8] = include_bytes!("../../models/classical_chinese.model");
 const VIETNAMESE: &[u8] = include_bytes!("../../models/vietnamese.model");
+const CANTONESE: &[u8] = include_bytes!("../../models/cantonese.model");
 const JAPANESE_POS: &[u8] = include_bytes!("../../models/japanese_pos.model");
 const KOREAN_POS: &[u8] = include_bytes!("../../models/korean_pos.model");
 const THAI_POS: &[u8] = include_bytes!("../../models/thai_pos.model");
 const CLASSICAL_CHINESE_POS: &[u8] = include_bytes!("../../models/classical_chinese_pos.model");
 const VIETNAMESE_POS: &[u8] = include_bytes!("../../models/vietnamese_pos.model");
+const CANTONESE_POS: &[u8] = include_bytes!("../../models/cantonese_pos.model");
 
 /// Expected output, produced by the `litsea` CLI (see
 /// `tests/generate_fixtures.sh`) so the reference implementation decides
@@ -50,11 +52,13 @@ fn model_bytes(model: &str) -> &'static [u8] {
         "thai.model" => THAI,
         "classical_chinese.model" => CLASSICAL_CHINESE,
         "vietnamese.model" => VIETNAMESE,
+        "cantonese.model" => CANTONESE,
         "japanese_pos.model" => JAPANESE_POS,
         "korean_pos.model" => KOREAN_POS,
         "thai_pos.model" => THAI_POS,
         "classical_chinese_pos.model" => CLASSICAL_CHINESE_POS,
         "vietnamese_pos.model" => VIETNAMESE_POS,
+        "cantonese_pos.model" => CANTONESE_POS,
         other => panic!("unknown fixture model: {other}"),
     }
 }
@@ -414,7 +418,8 @@ fn module_functions() {
             "english",
             "thai",
             "classical_chinese",
-            "vietnamese"
+            "vietnamese",
+            "cantonese"
         ]
     );
 }

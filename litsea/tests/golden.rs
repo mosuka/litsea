@@ -202,6 +202,27 @@ fn golden_segment_classical_chinese() {
 }
 
 #[test]
+fn golden_segment_cantonese() {
+    // Pins the current output of cantonese.model (issue #382), trained on
+    // UD Cantonese-HK and UD Chinese-GSD.
+    let segmenter = adaboost_segmenter(Language::Cantonese, "cantonese.model");
+    assert_segment(
+        &segmenter,
+        &[
+            ("我哋今日去飲茶。", &["我哋", "今日", "去", "飲茶", "。"]),
+            ("佢唔係我嘅朋友。", &["佢", "唔", "係", "我", "嘅", "朋友", "。"]),
+            ("你食咗飯未呀？", &["你", "食", "咗", "飯", "未", "呀", "？"]),
+            // A function word in CJK Extension A (㗎).
+            ("呢個係咪你㗎？", &["呢個", "係咪", "你", "㗎", "？"]),
+            ("立法會今日討論房屋問題。", &["立法會", "今日", "討論", "房屋", "問題", "。"]),
+            // Edge case: a single character.
+            ("嘅", &["嘅"]),
+        ],
+    );
+    assert!(segmenter.segment("").is_empty());
+}
+
+#[test]
 fn golden_segment_vietnamese() {
     // Pins the current output of vietnamese.model (issue #333), trained on
     // UD Vietnamese-VTB. A space between the syllables of a word stays
@@ -645,6 +666,75 @@ fn golden_segment_with_pos_classical_chinese_two_stage() {
                 ],
             ),
             ("仁", &[("仁", "NOUN")]),
+        ],
+    );
+    assert!(segmenter.segment_with_pos("").expect("two-stage learner is set").is_empty());
+}
+
+#[test]
+fn golden_segment_with_pos_cantonese_two_stage() {
+    // Pins the current output of cantonese_pos.model (issue #382).
+    let segmenter = two_stage_segmenter(Language::Cantonese, "cantonese_pos.model");
+    assert_segment_with_pos(
+        &segmenter,
+        &[
+            (
+                "我哋今日去飲茶。",
+                &[
+                    ("我哋", "PRON"),
+                    ("今日", "NOUN"),
+                    ("去", "VERB"),
+                    ("飲茶", "VERB"),
+                    ("。", "PUNCT"),
+                ],
+            ),
+            (
+                "佢唔係我嘅朋友。",
+                &[
+                    ("佢", "PRON"),
+                    ("唔", "ADV"),
+                    ("係", "AUX"),
+                    ("我", "PRON"),
+                    ("嘅", "PART"),
+                    ("朋友", "NOUN"),
+                    ("。", "PUNCT"),
+                ],
+            ),
+            (
+                "你食咗飯未呀？",
+                &[
+                    ("你", "PRON"),
+                    ("食", "VERB"),
+                    ("咗", "AUX"),
+                    ("飯", "NOUN"),
+                    ("未", "ADV"),
+                    ("呀", "PART"),
+                    ("？", "PUNCT"),
+                ],
+            ),
+            (
+                "呢個係咪你㗎？",
+                &[
+                    ("呢個", "PRON"),
+                    ("係咪", "AUX"),
+                    ("你", "PRON"),
+                    ("㗎", "PART"),
+                    ("？", "PUNCT"),
+                ],
+            ),
+            (
+                "立法會今日討論房屋問題。",
+                &[
+                    ("立法會", "NOUN"),
+                    ("今日", "NOUN"),
+                    ("討論", "NOUN"),
+                    ("房屋", "NOUN"),
+                    ("問題", "NOUN"),
+                    ("。", "PUNCT"),
+                ],
+            ),
+            // Edge case: a single character.
+            ("嘅", &[("嘅", "PART")]),
         ],
     );
     assert!(segmenter.segment_with_pos("").expect("two-stage learner is set").is_empty());

@@ -21,7 +21,9 @@ public enum Language {
   /** Classical Chinese. */
   CLASSICAL_CHINESE(6, "classical_chinese"),
   /** Vietnamese. */
-  VIETNAMESE(7, "vietnamese");
+  VIETNAMESE(7, "vietnamese"),
+  /** Cantonese. */
+  CANTONESE(8, "cantonese");
 
   private static final List<Language> ALL = List.of(values());
 

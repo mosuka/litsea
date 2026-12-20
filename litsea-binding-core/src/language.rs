@@ -17,7 +17,7 @@ use crate::error::{CoreError, CoreResult};
 /// [`Language`] is `#[non_exhaustive]`, so adding a language upstream does
 /// not break this crate — but this constant must then be extended, which is
 /// checked by `test_supported_languages_round_trip`.
-pub const SUPPORTED_LANGUAGES: [Language; 7] = [
+pub const SUPPORTED_LANGUAGES: [Language; 8] = [
     Language::Japanese,
     Language::Chinese,
     Language::Korean,
@@ -25,13 +25,14 @@ pub const SUPPORTED_LANGUAGES: [Language; 7] = [
     Language::Thai,
     Language::ClassicalChinese,
     Language::Vietnamese,
+    Language::Cantonese,
 ];
 
 /// Parses a language name into a [`Language`].
 ///
 /// Accepts the long name (`"japanese"`) or the language code (`"ja"`: the
-/// ISO 639-1 code, such as `"vi"` for Vietnamese, or the ISO 639-3 code
-/// `"lzh"` for Classical Chinese),
+/// ISO 639-1 code, such as `"vi"` for Vietnamese, or the ISO 639-3 codes
+/// `"lzh"` for Classical Chinese and `"yue"` for Cantonese),
 /// case-insensitively, exactly as [`Language::from_str`] does.
 ///
 /// # Arguments
@@ -88,6 +89,8 @@ mod tests {
         assert_eq!(parse_language("LZH").unwrap(), Language::ClassicalChinese);
         assert_eq!(parse_language("vietnamese").unwrap(), Language::Vietnamese);
         assert_eq!(parse_language("VI").unwrap(), Language::Vietnamese);
+        assert_eq!(parse_language("cantonese").unwrap(), Language::Cantonese);
+        assert_eq!(parse_language("YUE").unwrap(), Language::Cantonese);
     }
 
     #[test]
@@ -121,7 +124,8 @@ mod tests {
                 "english",
                 "thai",
                 "classical_chinese",
-                "vietnamese"
+                "vietnamese",
+                "cantonese"
             ]
         );
     }
