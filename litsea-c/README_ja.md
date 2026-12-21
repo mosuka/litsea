@@ -11,9 +11,9 @@
 各[リリース](https://github.com/mosuka/litsea/releases)に、Linux（x86_64、aarch64）、macOS（x86_64、arm64）、Windows（x64、arm64）向けのライブラリのアーカイブがあります。Linux x86_64 では、`dist/` に展開します。
 
 ```sh
-curl -LO https://github.com/mosuka/litsea/releases/download/v0.18.0/litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
-unzip litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
-mv litsea-c-x86_64-unknown-linux-gnu-v0.18.0 dist
+curl -LO https://github.com/mosuka/litsea/releases/download/v0.19.0/litsea-c-x86_64-unknown-linux-gnu-v0.19.0.zip
+unzip litsea-c-x86_64-unknown-linux-gnu-v0.19.0.zip
+mv litsea-c-x86_64-unknown-linux-gnu-v0.19.0 dist
 ```
 
 `dist/` には `include/litsea.h`、`lib/` の共有ライブラリと静的ライブラリ、`lib/pkgconfig/litsea.pc` があります。Windows では `litsea.dll` が `bin/` に入ります。アーカイブの名前と、ライブラリをソースからビルドする手順は[ドキュメント](https://mosuka.github.io/litsea/ja/bindings/c.html)にあります。

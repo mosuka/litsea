@@ -11,9 +11,9 @@ A header (`litsea.h`) and a library, for C and C++ programs and for the language
 Each [release](https://github.com/mosuka/litsea/releases) has an archive of the library for Linux (x86_64, aarch64), macOS (x86_64, arm64) and Windows (x64, arm64). On Linux x86_64, extract it to `dist/`:
 
 ```sh
-curl -LO https://github.com/mosuka/litsea/releases/download/v0.18.0/litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
-unzip litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
-mv litsea-c-x86_64-unknown-linux-gnu-v0.18.0 dist
+curl -LO https://github.com/mosuka/litsea/releases/download/v0.19.0/litsea-c-x86_64-unknown-linux-gnu-v0.19.0.zip
+unzip litsea-c-x86_64-unknown-linux-gnu-v0.19.0.zip
+mv litsea-c-x86_64-unknown-linux-gnu-v0.19.0 dist
 ```
 
 `dist/` then has `include/litsea.h`, the shared and the static library in `lib/`, and `lib/pkgconfig/litsea.pc`. On Windows, `litsea.dll` is in `bin/`. The [documentation](https://mosuka.github.io/litsea/en/bindings/c.html) has the names of the archives, and how to build the library from the sources.

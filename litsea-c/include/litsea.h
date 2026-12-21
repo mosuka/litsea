@@ -43,7 +43,7 @@
 /**
  * The version of Litsea this header belongs to.
  */
-#define LITSEA_VERSION "0.18.0"
+#define LITSEA_VERSION "0.19.0"
 
 /**
  * The `dominance` of a two-stage trainer that the other bindings use when

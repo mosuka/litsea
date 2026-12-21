@@ -9,16 +9,16 @@ C API と同じく実験的なもので、Litsea のマイナーバージョン�
 Go のモジュールに含まれるのはソースコードだけなので、同じバージョンの C API のライブラリを別にインストールします。そのシステム向けのリリースのアーカイブを、[C のページ](c.md#インストール)のとおり `dist/` に展開します。Linux x86_64 では次のとおりです。
 
 ```sh
-curl -LO https://github.com/mosuka/litsea/releases/download/v0.18.0/litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
-unzip litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
-mv litsea-c-x86_64-unknown-linux-gnu-v0.18.0 dist
+curl -LO https://github.com/mosuka/litsea/releases/download/v0.19.0/litsea-c-x86_64-unknown-linux-gnu-v0.19.0.zip
+unzip litsea-c-x86_64-unknown-linux-gnu-v0.19.0.zip
+mv litsea-c-x86_64-unknown-linux-gnu-v0.19.0 dist
 export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
 ```
 
 続いて、同じバージョンのモジュールを追加します。
 
 ```sh
-go get github.com/mosuka/litsea/litsea-go@v0.18.0
+go get github.com/mosuka/litsea/litsea-go@v0.19.0
 ```
 
 モジュールのタグは `litsea-go/v<バージョン>` で、Litsea のリリースがそのバージョンのタグを作ります。アーカイブのないシステムでは、ライブラリをソースからビルドし（[C](c.md#ソースから)）、Linux と macOS では `scripts/write_litsea_static_pc.sh dist` も実行して、モジュールは同じコミットを指定して追加します。
