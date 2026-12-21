@@ -10,19 +10,19 @@ Each release of Litsea has an archive of the library for six systems, on its [Gi
 
 | System | Archive |
 |--------|---------|
-| Linux x86_64 (glibc 2.17 or later) | `litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip` |
-| Linux aarch64 (glibc 2.17 or later) | `litsea-c-aarch64-unknown-linux-gnu-v0.18.0.zip` |
-| macOS x86_64 (13.0 or later) | `litsea-c-x86_64-apple-darwin-v0.18.0.zip` |
-| macOS arm64 (13.0 or later) | `litsea-c-aarch64-apple-darwin-v0.18.0.zip` |
-| Windows x64 | `litsea-c-x86_64-pc-windows-msvc-v0.18.0.zip` |
-| Windows arm64 | `litsea-c-aarch64-pc-windows-msvc-v0.18.0.zip` |
+| Linux x86_64 (glibc 2.17 or later) | `litsea-c-x86_64-unknown-linux-gnu-v0.19.0.zip` |
+| Linux aarch64 (glibc 2.17 or later) | `litsea-c-aarch64-unknown-linux-gnu-v0.19.0.zip` |
+| macOS x86_64 (13.0 or later) | `litsea-c-x86_64-apple-darwin-v0.19.0.zip` |
+| macOS arm64 (13.0 or later) | `litsea-c-aarch64-apple-darwin-v0.19.0.zip` |
+| Windows x64 | `litsea-c-x86_64-pc-windows-msvc-v0.19.0.zip` |
+| Windows arm64 | `litsea-c-aarch64-pc-windows-msvc-v0.19.0.zip` |
 
 The archive holds a directory of its own name. On Linux x86_64, extract it to `dist/`, the directory the examples of this page use:
 
 ```sh
-curl -LO https://github.com/mosuka/litsea/releases/download/v0.18.0/litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
-unzip litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
-mv litsea-c-x86_64-unknown-linux-gnu-v0.18.0 dist
+curl -LO https://github.com/mosuka/litsea/releases/download/v0.19.0/litsea-c-x86_64-unknown-linux-gnu-v0.19.0.zip
+unzip litsea-c-x86_64-unknown-linux-gnu-v0.19.0.zip
+mv litsea-c-x86_64-unknown-linux-gnu-v0.19.0 dist
 ```
 
 `dist/` then holds:

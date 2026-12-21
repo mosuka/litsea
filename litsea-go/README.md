@@ -11,16 +11,16 @@ The module calls the [C API](https://github.com/mosuka/litsea/tree/main/litsea-c
 Go 1.26 or later, a C compiler (on Windows, a MinGW-w64 gcc) and, on Linux and macOS, pkg-config are needed, and the library of the C API at the version of the module: the [archive of the release](https://github.com/mosuka/litsea/releases) for the system. On Linux x86_64:
 
 ```sh
-curl -LO https://github.com/mosuka/litsea/releases/download/v0.18.0/litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
-unzip litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
-mv litsea-c-x86_64-unknown-linux-gnu-v0.18.0 dist
+curl -LO https://github.com/mosuka/litsea/releases/download/v0.19.0/litsea-c-x86_64-unknown-linux-gnu-v0.19.0.zip
+unzip litsea-c-x86_64-unknown-linux-gnu-v0.19.0.zip
+mv litsea-c-x86_64-unknown-linux-gnu-v0.19.0 dist
 export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
 ```
 
 In your module:
 
 ```sh
-go get github.com/mosuka/litsea/litsea-go@v0.18.0
+go get github.com/mosuka/litsea/litsea-go@v0.19.0
 go build
 ```
 

@@ -1432,7 +1432,7 @@ checksum = "241eaef5fd12c88705a01fc1066c48c4b36e0dd4377dcdc7ec3942cea7a69956"
 
 [[package]]
 name = "litsea"
-version = "0.18.0"
+version = "0.19.0"
 dependencies = [
  "criterion",
  "reqwest",
@@ -1445,7 +1445,7 @@ dependencies = [
 
 [[package]]
 name = "litsea-binding-core"
-version = "0.18.0"
+version = "0.19.0"
 dependencies = [
  "litsea",
  "tempfile",
@@ -1455,7 +1455,7 @@ dependencies = [
 
 [[package]]
 name = "litsea-c"
-version = "0.18.0"
+version = "0.19.0"
 dependencies = [
  "litsea",
  "litsea-binding-core",
@@ -1465,7 +1465,7 @@ dependencies = [
 
 [[package]]
 name = "litsea-cli"
-version = "0.18.0"
+version = "0.19.0"
 dependencies = [
  "clap",
  "ctrlc",
@@ -1476,7 +1476,7 @@ dependencies = [
 
 [[package]]
 name = "litsea-java"
-version = "0.18.0"
+version = "0.19.0"
 dependencies = [
  "jni 0.22.5",
  "litsea",
@@ -1486,7 +1486,7 @@ dependencies = [
 
 [[package]]
 name = "litsea-nodejs"
-version = "0.18.0"
+version = "0.19.0"
 dependencies = [
  "litsea",
  "litsea-binding-core",
@@ -1497,7 +1497,7 @@ dependencies = [
 
 [[package]]
 name = "litsea-php"
-version = "0.18.0"
+version = "0.19.0"
 dependencies = [
  "ext-php-rs",
  "litsea",
@@ -1506,7 +1506,7 @@ dependencies = [
 
 [[package]]
 name = "litsea-python"
-version = "0.18.0"
+version = "0.19.0"
 dependencies = [
  "litsea",
  "litsea-binding-core",
@@ -1516,7 +1516,7 @@ dependencies = [
 
 [[package]]
 name = "litsea-ruby"
-version = "0.18.0"
+version = "0.19.0"
 dependencies = [
  "litsea",
  "litsea-binding-core",
@@ -1526,7 +1526,7 @@ dependencies = [
 
 [[package]]
 name = "litsea-wasm"
-version = "0.18.0"
+version = "0.19.0"
 dependencies = [
  "js-sys",
  "litsea",

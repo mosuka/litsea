@@ -6,7 +6,7 @@
 
 ```toml
 [dependencies]
-litsea-binding-core = "0.18.0"
+litsea-binding-core = "0.19.0"
 ```
 
 ## Module Map

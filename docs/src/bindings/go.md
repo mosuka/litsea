@@ -9,16 +9,16 @@ The binding is experimental, as the C API is: it can change in a minor version o
 A Go module is source code alone, so the library of the C API is installed beside it, at the same version: the archive of the release for the system, extracted to `dist/` as the [C page](c.md#installation) shows. On Linux x86_64:
 
 ```sh
-curl -LO https://github.com/mosuka/litsea/releases/download/v0.18.0/litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
-unzip litsea-c-x86_64-unknown-linux-gnu-v0.18.0.zip
-mv litsea-c-x86_64-unknown-linux-gnu-v0.18.0 dist
+curl -LO https://github.com/mosuka/litsea/releases/download/v0.19.0/litsea-c-x86_64-unknown-linux-gnu-v0.19.0.zip
+unzip litsea-c-x86_64-unknown-linux-gnu-v0.19.0.zip
+mv litsea-c-x86_64-unknown-linux-gnu-v0.19.0 dist
 export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
 ```
 
 Then add the module of the same version:
 
 ```sh
-go get github.com/mosuka/litsea/litsea-go@v0.18.0
+go get github.com/mosuka/litsea/litsea-go@v0.19.0
 ```
 
 The tags of the module are `litsea-go/v<version>`, and a release of Litsea makes the one of its version. On a system without an archive, build the library from the sources ([C](c.md#from-the-sources)), with `scripts/write_litsea_static_pc.sh dist` on Linux and macOS, and add the module from the same commit.

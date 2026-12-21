@@ -11,7 +11,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
 
     <!-- The version of Litsea: scripts/bump_up_version.sh writes it. -->
-    <Version>0.18.0</Version>
+    <Version>0.19.0</Version>
 
     <PackageId>Litsea</PackageId>
     <Authors>Minoru Osuka</Authors>
