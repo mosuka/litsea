@@ -35,6 +35,17 @@
   GitHub release, the Go module tag, nuget.org and Maven Central. Building
   from the sources stays as a section of each page.
 
+### Fixed
+
+- .NET: a `Segmenter` call that starts after `Dispose` throws
+  `ObjectDisposedException`, as documented, even while other calls are
+  running (#384). It went on to segment whenever another call held the
+  segmenter at that moment, because a disposed `SafeHandle` is closed only
+  when no call holds it, so threads that segment back to back could keep
+  segmenting after the `Dispose`, and the segmenter was freed only when
+  they stopped. `Threads_share_a_segmenter` failed on the macOS runners this
+  way (`a thread did not end in a minute`).
+
 ## 0.18.0 (2026-12-19)
 
 ### Added

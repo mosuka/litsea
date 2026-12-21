@@ -29,6 +29,15 @@ public sealed class Segmenter : IDisposable
 {
     private readonly SegmenterHandle handle;
 
+    /// <summary>
+    /// Whether <see cref="Dispose"/> was called, which each call checks before
+    /// it takes the handle. The handle alone does not turn a call away: a
+    /// disposed handle is closed only when no call holds it, and until then
+    /// the marshalling of a new call takes it too, so threads whose calls
+    /// overlap could go on segmenting after the Dispose.
+    /// </summary>
+    private volatile bool disposed;
+
     private Segmenter(SegmenterHandle handle)
     {
         this.handle = handle;
@@ -41,6 +50,9 @@ public sealed class Segmenter : IDisposable
 
     /// <summary>Whether the model tags, which <see cref="SegmentWithPos"/> needs.</summary>
     public bool HasPos { get; }
+
+    /// <summary>The handle, which a test holds as a call that is running does.</summary>
+    internal SegmenterHandle Handle => handle;
 
     /// <summary>
     /// Loads a model from a file. The language is the one the model was
@@ -147,7 +159,14 @@ public sealed class Segmenter : IDisposable
     /// that starts later throws <see cref="ObjectDisposedException"/>. A
     /// second call does nothing.
     /// </summary>
-    public void Dispose() => handle.Dispose();
+    public void Dispose()
+    {
+        disposed = true;
+        handle.Dispose();
+    }
+
+    /// <summary>Throws <see cref="ObjectDisposedException"/> once <see cref="Dispose"/> was called.</summary>
+    private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(disposed, this);
 
     /// <summary>Splits a text into words.</summary>
     /// <exception cref="ArgumentNullException"><paramref name="text"/> is null.</exception>
@@ -200,6 +219,7 @@ public sealed class Segmenter : IDisposable
     {
         ArgumentNullException.ThrowIfNull(text);
         using var arg = new Utf8Arg(text, nameof(text));
+        ThrowIfDisposed();
         uint status;
         nint result;
         nint error;
@@ -226,6 +246,7 @@ public sealed class Segmenter : IDisposable
     private T[][] SegmentMany<T>(IReadOnlyList<string> texts, bool withPos, TokensReader<T> read)
     {
         using var utf8 = new Utf8Texts(texts, nameof(texts));
+        ThrowIfDisposed();
         uint status;
         nint result;
         nint error;
