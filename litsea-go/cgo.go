@@ -35,6 +35,14 @@ func textArg(s string) (*C.uint8_t, C.size_t) {
 //
 // An array that points into the Go strings would need each string pinned: the
 // rules of cgo ask it of a pointer that is stored in memory C reads.
+//
+// The array is cleared before it is written. Go puts a write barrier
+// on each store of a pointer field, as it cannot tell C memory from its own,
+// and while the garbage collector marks, the barrier also takes the value
+// being overwritten for a Go pointer. Old contents of the block that happen to
+// point to a free object of the Go heap would get that object marked, which
+// the collector then stops the program for ("found pointer to free object";
+// golang/go#19928).
 func textsArg(texts []string) (array *C.LitseaStr, free func()) {
 	if len(texts) == 0 {
 		return nil, func() {}
@@ -48,6 +56,8 @@ func textsArg(texts []string) (array *C.LitseaStr, free func()) {
 	// C.malloc never returns nil: it ends the program when there is no
 	// memory.
 	memory := C.malloc(C.size_t(header + total + 1))
+	// Cleared with stores of bytes, which have no write barrier.
+	clear(unsafe.Slice((*byte)(memory), header))
 	array = (*C.LitseaStr)(memory)
 	strs := unsafe.Slice(array, len(texts))
 	bytes := unsafe.Slice((*byte)(unsafe.Add(memory, header)), total+1)
