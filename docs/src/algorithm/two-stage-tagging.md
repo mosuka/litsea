@@ -70,7 +70,7 @@ limits.
 |----------|---------|-----------|------------|
 | Japanese | 97.11% | 93.20% | 8.44M chars/s‡ |
 | Chinese (GSD / GSDSimp) | 90.70% / 90.79% | 81.99% / 82.04% | 8.72M chars/s\* |
-| Korean | 99.88% | 93.95% | 11.27M chars/s |
+| Korean | 99.88% | 94.00% | 11.27M chars/s |
 | English | 98.59% | 90.82% | 13.89M chars/s‡ |
 | Thai | 89.09% | 77.79% | 12.12M chars/s§ |
 | Classical Chinese¶ | 98.04% | 87.83% | not measured |

@@ -191,7 +191,7 @@ held out, and was scored once, for the figures below.
 ## Pre-trained Models
 
 Both models are trained on the train and dev splits of UD Vietnamese-VTB
-r2.18 (2,523 sentences, the 161 `LBKT`/`RBKT` tokens of dev mapped back to
+r2.19 (2,523 sentences, the 161 `LBKT`/`RBKT` tokens of dev mapped back to
 `(` and `)`), of which 619 sentences are rewritten with their punctuation
 attached. The test split is in `resources/eval/`.
 

@@ -268,9 +268,17 @@ scripts/prune_adaboost_model.py <collapsed.model> <pruned.model> <n>
 ではなく、`cargo bench` のスループットが回復し始める付近の剪定レベルを
 いくつか試してください。
 
+以下のコーパスは、`scripts/download_udtreebank.sh` が既定で clone する UD
+リリース r2.19 から作ります。`korean.model`・`korean_pos.model`・
+`english_pos.model` は、このリリースで学習し直しました（issue #387）。
+ほかのモデルはリリース r2.18 で学習しましたが、そのコーパスは r2.18 と
+r2.19 でバイト単位で同じなので、以下のコマンドはどちらのリリースからでも
+同じモデルを作ります（コーパスは比べましたが、これらのモデルは学習し直して
+いません）。
+
 中国語のコーパスは、UD Chinese-GSD の train 分割（繁体字）の後に、UD
 Chinese-GSDSimp の train 分割（同じ文の簡体字）をつないだものです。どちらも
-リリース r2.18 から作ります（issue #331）:
+リリース r2.19 から作ります（issue #331）:
 
 ```sh
 gsd=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
@@ -285,7 +293,7 @@ cat /tmp/gsd.txt /tmp/gsdsimp.txt > chinese_corpus.txt
 の `chinese_pos.model` も同じ 2 つの分割で学習します（`corpus_udtreebank.sh -p`
 で書き出したもの）。
 
-タイ語のコーパスは、リリース r2.18 の UD Thai-TUD の train 分割を、空白を
+タイ語のコーパスは、リリース r2.19 の UD Thai-TUD の train 分割を、空白を
 保持して書き出したものです（issue #332）:
 
 ```sh
@@ -300,7 +308,7 @@ bash scripts/corpus_udtreebank.sh -p -s "$tud" thai_corpus_pos.tsv
 --stage2-features full -l thai` と、それに続く `litsea train --pos --num-epochs 20`
 で作ります。
 
-古典中国語のコーパスは、リリース r2.18 の UD Classical_Chinese-Kyoto の train
+古典中国語のコーパスは、リリース r2.19 の UD Classical_Chinese-Kyoto の train
 分割を、文の後に段落をつないで書き出したものです（`-j`、issue #334）:
 
 ```sh
@@ -319,7 +327,7 @@ cat /tmp/kyoto_pos.txt /tmp/kyoto_par_pos.txt > classical_chinese_corpus_pos.txt
 に対する `litsea extract --pos --stage2-features balanced -l classical_chinese` と、
 それに続く `litsea train --pos --num-epochs 7` で作ります。
 
-ベトナム語のコーパスは、リリース r2.18 の UD Vietnamese-VTB の train 分割と
+ベトナム語のコーパスは、リリース r2.19 の UD Vietnamese-VTB の train 分割と
 dev 分割を空白を保持して書き出し、dev の 161 個の `LBKT` と `RBKT` の
 トークンを `(` と `)` に戻し、文の 4 分の 1 を句読点を語に付けた形に
 書き換えたものです（`attach_punctuation.py`、issue #333）:
@@ -343,7 +351,7 @@ scripts/attach_punctuation.py --pos --fraction 0.25 --seed 1 /tmp/vtb_pos.tsv vi
 `litsea extract --pos --format tsv --stage2-features full -l vietnamese` と、
 それに続く `litsea train --pos --num-epochs 70` で作ります。
 
-広東語のコーパスは、test 分割しかないリリース r2.18 の UD Cantonese-HK
+広東語のコーパスは、test 分割しかないリリース r2.19 の UD Cantonese-HK
 ツリーバンク全体を 5 回繰り返し、同じリリースの UD Chinese-GSD の train 分割を
 続けたものです（issue #382）:
 
@@ -514,7 +522,7 @@ held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して `li
 | エポック数 | 20 |
 | stage-2 特徴量セット | `full` |
 | 単語 F1（held-out） | 99.88% |
-| タグ付き単語 F1（held-out） | 93.95% |
+| タグ付き単語 F1（held-out） | 94.00% |
 | スループット | 11.27M chars/s |
 | ファイルサイズ | 約 4.1 MB |
 

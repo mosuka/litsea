@@ -99,7 +99,7 @@ excluded from scoring.
   replacing `balanced`), 20 epochs (from the same issue's dev-split epoch
   sweep, replacing 50)
 - **Word F1 (held-out)**: 99.88%
-- **Tagged Word F1 (held-out)**: 93.95%
+- **Tagged Word F1 (held-out)**: 94.00%
 - **Note**: this model is trained on the **same space-preserving corpus**
   as `korean.model` (issue #198), so its Word F1 sits 0.03pt from
   `korean.model`'s 99.91%. Until #198 the two-stage pipeline trained on

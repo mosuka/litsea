@@ -146,8 +146,8 @@ scores 89.93% Word F1 (`chinese.model` 90.46%) and `cantonese_pos.model`
 
 ## Pre-trained Models
 
-Both models are trained on UD Cantonese-HK r2.18, five times, followed by
-the train split of UD Chinese-GSD r2.18. The whole treebank is in
+Both models are trained on UD Cantonese-HK r2.19, five times, followed by
+the train split of UD Chinese-GSD r2.19. The whole treebank is in
 `resources/eval/` as `cantonese_hk_test.txt` and
 `cantonese_hk_test_pos.txt`, but the bundled models are trained on it:
 their scores there (99.90% Word F1, 99.49% Tagged Word F1) are not an

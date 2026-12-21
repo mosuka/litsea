@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The bundled models and the gold files in `resources/eval` come from UD
+  release r2.19, and `scripts/download_udtreebank.sh` clones it by default
+  (#387). r2.19 changes the part-of-speech tags of a few Korean-GSD and
+  English-EWT words and removes one word from the Korean-GSD train split,
+  so `models/korean.model`, `models/korean_pos.model`
+  and `models/english_pos.model` are retrained on it with the same
+  settings, and `resources/eval/korean_gsd_test_pos.txt` and
+  `korean_gsd_test_pos_spaced.tsv` are rebuilt (three tags each).
+  `korean_pos.model`'s held-out tagged word F1 is now 94.00% (93.95%);
+  the other figures do not change. The other models' training corpora
+  are byte for byte the same in both releases, so they stay as they are.
+
 ## 0.19.0 (2026-12-21)
 
 ### Added

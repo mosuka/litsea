@@ -90,7 +90,7 @@ the text as-is and emits each space as its own token.
 
 ## Pre-trained Models
 
-Both models are trained on the train split of UD Thai-TUD r2.18 (2,902
+Both models are trained on the train split of UD Thai-TUD r2.19 (2,902
 sentences, CC BY-SA 4.0) and evaluated on its test split (363 sentences)
 with `litsea evaluate --format tsv`, space tokens excluded from scoring. The
 test split shares source documents with the train split (160 of its 187

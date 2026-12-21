@@ -134,8 +134,8 @@ UD Chinese-GSD の test split で、`cantonese.model` の単語 F1 は 89.93%
 
 ## 学習済みモデル
 
-どちらのモデルも、UD Cantonese-HK r2.18 を 5 回繰り返した後に、UD Chinese-GSD
-r2.18 の train split を続けたもので学習しています。ツリーバンク全体は
+どちらのモデルも、UD Cantonese-HK r2.19 を 5 回繰り返した後に、UD Chinese-GSD
+r2.19 の train split を続けたもので学習しています。ツリーバンク全体は
 `resources/eval/` に `cantonese_hk_test.txt` と `cantonese_hk_test_pos.txt` として
 ありますが、同梱のモデルはこれで学習しています: そこでのスコア（単語 F1 99.90%、
 タグ付き単語 F1 99.49%）は、ほかのテキストに対する見積もりではありません。

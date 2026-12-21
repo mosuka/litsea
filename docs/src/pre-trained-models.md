@@ -290,9 +290,17 @@ until a language-specific cliff, so sweep a few pruning levels around
 where `cargo bench` throughput starts recovering rather than guessing one
 number.
 
+The corpora below come from UD release r2.19, which
+`scripts/download_udtreebank.sh` clones by default. `korean.model`,
+`korean_pos.model` and `english_pos.model` were retrained on it
+(issue #387). The other models were trained on release r2.18, whose corpora for
+them are byte for byte the same as r2.19's, so the commands below give
+the same models from either release (the corpora were compared; these
+models were not retrained).
+
 The Chinese corpus is the UD Chinese-GSD train split (Traditional
 characters) followed by the UD Chinese-GSDSimp train split (the same
-sentences in Simplified characters), both from release r2.18 (issue #331):
+sentences in Simplified characters), both from release r2.19 (issue #331):
 
 ```sh
 gsd=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
@@ -307,7 +315,7 @@ features reproduces `chinese.model` byte for byte. The
 [two-stage](#two-stage-pos-tagging-models) `chinese_pos.model` is trained on
 the same two splits, written with `corpus_udtreebank.sh -p`.
 
-The Thai corpus is the UD Thai-TUD train split of release r2.18, written
+The Thai corpus is the UD Thai-TUD train split of release r2.19, written
 with its spaces (issue #332):
 
 ```sh
@@ -323,7 +331,7 @@ With `thai_corpus.tsv`, the procedure above (`--format tsv`, no
 `litsea train --pos --num-epochs 20`.
 
 The Classical Chinese corpus is the UD Classical_Chinese-Kyoto train split
-of release r2.18, as its sentences followed by its paragraphs (`-j`,
+of release r2.19, as its sentences followed by its paragraphs (`-j`,
 issue #334):
 
 ```sh
@@ -344,7 +352,7 @@ With `classical_chinese_corpus.txt`, the procedure above with
 --num-epochs 7`.
 
 The Vietnamese corpus is the UD Vietnamese-VTB train and dev splits of
-release r2.18, written with their spaces, with the 161 `LBKT` and `RBKT`
+release r2.19, written with their spaces, with the 161 `LBKT` and `RBKT`
 tokens of dev mapped back to `(` and `)`, and with a quarter of the
 sentences rewritten with their punctuation attached (`attach_punctuation.py`,
 issue #333):
@@ -369,7 +377,7 @@ for byte; `vietnamese_pos.model` is `litsea extract --pos --format tsv
 followed by `litsea train --pos --num-epochs 70`.
 
 The Cantonese corpus is the whole UD Cantonese-HK treebank of release
-r2.18, which has only a test split, five times, followed by the UD
+r2.19, which has only a test split, five times, followed by the UD
 Chinese-GSD train split of the same release (issue #382):
 
 ```sh
@@ -547,7 +555,7 @@ note](algorithm/two-stage-tagging.md#a-methodology-note-use-enough-training-epoc
 | Epochs | 20 |
 | Stage-2 Feature Set | `full` |
 | Word F1 (held-out) | 99.88% |
-| Tagged Word F1 (held-out) | 93.95% |
+| Tagged Word F1 (held-out) | 94.00% |
 | Throughput | 11.27M chars/s |
 | File Size | ~4.1 MB |
 
