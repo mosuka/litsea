@@ -2,7 +2,7 @@
 
 Gold-standard segmentation and POS corpora for `litsea evaluate`, converted
 from the **test** splits of the Universal Dependencies GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK
-treebanks, release r2.18 (the bundled models are trained on the
+treebanks, release r2.19 (the bundled models are trained on the
 corresponding **train** splits, and the Vietnamese ones on the train and
 **dev** splits of VTB, so these files are held-out for them).
 UD Classical_Chinese-Kyoto cuts its test split from the same works as its
@@ -75,15 +75,15 @@ files here follow `LICENSE.txt`.
 
 ## Regenerating
 
-With a UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK checkout of release r2.18 (e.g. via
+With a UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK checkout of release r2.19 (e.g. via
 `scripts/download_udtreebank.sh`, which clones that release unless `-r`
 names another; `-l zh-hans` clones GSDSimp, `-l th` clones TUD,
 `-l lzh` clones Kyoto, `-l vi` clones VTB and `-l yue` clones
 Cantonese-HK), these commands rebuild the
 files byte for byte. Other
-releases need not: r2.19 tags three words of the Korean-GSD test split
+releases need not: r2.18 tags three words of the Korean-GSD test split
 differently, which changes `korean_gsd_test_pos.txt` and
-`korean_gsd_test_pos_spaced.tsv`.
+`korean_gsd_test_pos_spaced.tsv` (issue #387).
 
 ```sh
 bash scripts/corpus_udtreebank.sh    <ud>/ja_gsd-ud-test.conllu resources/eval/japanese_gsd_test.txt

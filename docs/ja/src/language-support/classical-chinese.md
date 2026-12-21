@@ -136,7 +136,7 @@ Kyoto のテキストには句読点がありません: train split で `PUNCT` 
 
 ## 学習済みモデル
 
-どちらのモデルも、UD Classical_Chinese-Kyoto r2.18 の train split（74,609 文、
+どちらのモデルも、UD Classical_Chinese-Kyoto r2.19 の train split（74,609 文、
 4,020 段落）で学習しています。test split は、文ごとと段落ごとの形で
 `resources/eval/` にあります。そのスコアが高いのは test split が train split と
 作品を共有しているためで、ほかのテキストに対する見積もりは上の LODO の値です。

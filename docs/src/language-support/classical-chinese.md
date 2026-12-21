@@ -140,7 +140,7 @@ Other marks and contexts give other tags, and “, the one mark tagged
 ## Pre-trained Models
 
 Both models are trained on the train split of UD Classical_Chinese-Kyoto
-r2.18 (74,609 sentences, 4,020 paragraphs). The test split is in
+r2.19 (74,609 sentences, 4,020 paragraphs). The test split is in
 `resources/eval/` per sentence and per paragraph. Its scores are high
 because it shares works with the train split; the LODO figures above are
 the estimate for other text.

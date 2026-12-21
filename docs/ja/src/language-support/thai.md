@@ -88,7 +88,7 @@ maiyamok に専用のクラスを与えた 12 コードの変種で 82.79% で�
 
 ## 学習済みモデル
 
-どちらのモデルも UD Thai-TUD r2.18 の train split（2,902 文、CC BY-SA 4.0）で
+どちらのモデルも UD Thai-TUD r2.19 の train split（2,902 文、CC BY-SA 4.0）で
 学習し、その test split（363 文）に対して、空白トークンをスコアリングから
 除外した `litsea evaluate --format tsv` で評価しています。test split は
 train split と出典の文書を共有しているため（test split の 187 ファイルのうち

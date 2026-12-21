@@ -9,7 +9,7 @@ output_dir="."
 # resources/eval were built from.
 # A treebank's default branch moves on with each release, so cloning it would
 # not reproduce them (issues #321, #331).
-default_release="r2.18"
+default_release="r2.19"
 release="${default_release}"
 
 ###############################################################################

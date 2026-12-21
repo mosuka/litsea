@@ -209,7 +209,7 @@ IBM/NOUN	 	관계자는/NOUN	 	"/PUNCT	'/PUNCT	스마트/NOUN	 	시티/NOUN	 	�
 문경가면/VERB	 	꼭/ADV	 	들려보세요/VERB
 교외로/ADV	 	나가면/VERB	 	새로운/ADJ	 	섹스를/NOUN	 	나누는/VERB	 	데/ADV	 	필요한/VERB	,/PUNCT	 	그러나/ADV	 	직접/ADV	 	구입하기에는/ADV	 	꺼림칙한/VERB	 	각종/NOUN	 	기구를/NOUN	 	제공하는/VERB	 	곳들도/NOUN	 	있다/ADJ	./PUNCT
 인천국제공항철도/NOUN	 	운서역이/NOUN	 	차로/ADV	 	20여분/NOUN	 	거리에/ADV	 	위치하고/VERB	,/PUNCT	 	향후/NOUN	 	개통/NOUN	 	예정/NOUN	(/PUNCT	2013~2014년/NOUN	)/PUNCT	인/NOUN	 	영종역은/NOUN	 	차로/ADV	 	12분이면/VERB	 	이용할/VERB	 	수/NOUN	 	있다/ADJ	./PUNCT
-맨유는/PRON	 	바이에른/NOUN	 	뮌헨에서/ADV	 	하그리브스를/NOUN	 	데려올/VERB	 	당시/NOUN	 	이적료/NOUN	 	1,800만/NUM	 	파운드/NOUN	(/PUNCT	약/DET	 	321억/NUM	 	원/NOUN	)/PUNCT	를/ADP	 	지불했을/VERB	 	뿐만/NOUN	 	아니라/VERB	 	선수에게/ADV	 	주급/NOUN	 	8만/NUM	 	파운드/NOUN	(/PUNCT	약/DET	 	1억/NUM	 	4천만원/NUM	)/PUNCT	를/ADP	 	4년간/ADV	 	지급함으로써/ADV	 	하그리브스/NOUN	 	영입에만/ADV	 	총/NOUN	 	3,450만/NUM	 	파운드/NOUN	(/PUNCT	약/DET	 	615억/NUM	 	원/NOUN	)/PUNCT	에/ADP	 	달하는/VERB	 	거액을/NOUN	 	들여야/VERB	 	했다/VERB	./PUNCT
+맨유는/NOUN	 	바이에른/NOUN	 	뮌헨에서/ADV	 	하그리브스를/NOUN	 	데려올/VERB	 	당시/NOUN	 	이적료/NOUN	 	1,800만/NUM	 	파운드/NOUN	(/PUNCT	약/DET	 	321억/NUM	 	원/NOUN	)/PUNCT	를/ADP	 	지불했을/VERB	 	뿐만/NOUN	 	아니라/VERB	 	선수에게/ADV	 	주급/NOUN	 	8만/NUM	 	파운드/NOUN	(/PUNCT	약/DET	 	1억/NUM	 	4천만원/NUM	)/PUNCT	를/ADP	 	4년간/ADV	 	지급함으로써/ADV	 	하그리브스/NOUN	 	영입에만/ADV	 	총/NOUN	 	3,450만/NUM	 	파운드/NOUN	(/PUNCT	약/DET	 	615억/NUM	 	원/NOUN	)/PUNCT	에/ADP	 	달하는/VERB	 	거액을/NOUN	 	들여야/VERB	 	했다/VERB	./PUNCT
 하지만/ADV	 	2008년/NOUN	 	세계/NOUN	 	금융위기/NOUN	 	이후/ADP	 	대구/NOUN	 	상동/NOUN	,/PUNCT	 	용인/NOUN	 	신봉/NOUN	 	사업장/NOUN	 	등에서/ADV	 	미분양이/NOUN	 	대거/ADV	 	발생하며/VERB	 	유동성/NOUN	 	위기를/NOUN	 	겪었다/VERB	./PUNCT
 제작진은/NOUN	 	조연/NOUN	 	배역에/ADV	 	관심이/NOUN	 	지나치게/ADV	 	쏠려/VERB	 	자칫/ADV	 	드라마/NOUN	 	전체에/ADV	 	악영향을/NOUN	 	미칠/VERB	 	것을/NOUN	 	우려했다는/VERB	 	후문이다/VERB	./PUNCT
 원무과/NOUN	 	직원들/NOUN	 	정말/ADV	 	불친절합니다/ADJ
@@ -369,7 +369,7 @@ IBM/NOUN	 	관계자는/NOUN	 	"/PUNCT	'/PUNCT	스마트/NOUN	 	시티/NOUN	 	�
 국회/NOUN	 	문화체육관광방송통신위/NOUN	 	서갑원/NOUN	 	의원/NOUN	(/PUNCT	민주당/PROPN	)/PUNCT	이/ADP	 	이동통신요금/NOUN	 	연체/NOUN	 	현황을/NOUN	 	분석한/VERB	 	결과/NOUN	 	6월/NOUN	 	현재/ADV	 	2개월/NOUN	 	이상/ADP	 	연체된/VERB	 	건수는/NOUN	 	170만건/NUM	(/PUNCT	연체금액은/NOUN	 	2천100억/NOUN	 	원/NOUN	)/PUNCT	으로/ADP	 	나타났다/VERB	./PUNCT
 사람/NOUN	 	뼈는/NOUN	 	모두/ADV	 	몇/DET	 	개냐/VERB
 2007년/NOUN	 	4월/NOUN	 	21일/NOUN	 	도호쿠/NOUN	 	라쿠텐/NOUN	 	골든이글스전에는/ADV	 	5회/NOUN	 	도중부터/ADV	 	구원/NOUN	 	투수로/ADV	 	등판해/VERB	 	3년/NOUN	 	만이/NOUN	 	되는/VERB	 	승리를/NOUN	 	기록했다/VERB	./PUNCT
-결국/ADV	 	이명박/NOUN	 	정부는/NOUN	 	문화계에서/ADV	 	'/PUNCT	전/DET	 	정권/NOUN	 	인사/NOUN	 	물갈이/NOUN	'/PUNCT	를/ADP	 	한다는/VERB	 	비난만/NOUN	 	사게/VERB	 	됐다/VERB	./PUNCT
+결국/ADV	 	이명박/NOUN	 	정부는/NOUN	 	문화계에서/ADV	 	'/PUNCT	전/ADV	 	정권/NOUN	 	인사/NOUN	 	물갈이/NOUN	'/PUNCT	를/ADP	 	한다는/VERB	 	비난만/NOUN	 	사게/VERB	 	됐다/VERB	./PUNCT
 장난감/NOUN	 	어디서/ADV	 	사면/VERB	 	되지/VERB
 정원엔/ADV	 	토끼가/NOUN	 	다니고/VERB	 	아침/NOUN	 	식사가/NOUN	 	만족스러운/VERB	 	호텔입니다/VERB
 넓은/ADJ	 	잔디밭도/NOUN	 	여유/NOUN	 	있어/VERB	 	보이고/VERB	 	중간에/ADV	 	나무/NOUN	 	밑에/ADP	 	잘/ADV	 	자리/NOUN	 	잡으면/VERB	 	쾌적한/ADJ	 	휴식이/NOUN	 	가능합니다/ADJ	./PUNCT
@@ -752,7 +752,7 @@ LG는/NOUN	 	이번/NOUN	 	Green/NOUN	 	경영/NOUN	 	전략/NOUN	 	수립을/NO
 문제는/NOUN	 	세계/NOUN	 	주요/NOUN	 	상품들의/NOUN	 	생산과/NOUN	 	유통/NOUN	 	그리고/CCONJ	 	거래시장이/NOUN	 	모두/ADV	 	굴지의/NOUN	 	광산업체와/NOUN	 	유통업체/NOUN	,/PUNCT	 	투자회사들에/ADV	 	장악돼/VERB	 	가격/NOUN	 	조정도/NOUN	 	가능한/VERB	 	상황이라는/VERB	 	점이다/VERB	./PUNCT
 브라질/NOUN	 	정부는/NOUN	 	월소득/NOUN	 	70헤알/NOUN	 	(/PUNCT	약4만7천원/NUM	)/PUNCT	 	미만을/NOUN	 	극빈곤층으로/ADV	 	분류하고/VERB	 	있다/VERB	./PUNCT
 우리산업의/NOUN	 	상반기/NOUN	 	누적/NOUN	 	실적은/NOUN	 	매출액과/NOUN	 	영업이익이/NOUN	 	각각/ADV	 	645억원/NOUN	,/PUNCT	 	17억원으로/ADV	 	추정됐다/VERB	./PUNCT
-결국/ADV	 	이명박/NOUN	 	정부는/NOUN	 	문화계에서/ADV	 	'/PUNCT	전/DET	 	정권/NOUN	 	인사/NOUN	 	물갈이/NOUN	'/PUNCT	를/ADP	 	한다는/VERB	 	비난만/NOUN	 	사게/VERB	 	됐다/VERB	./PUNCT
+결국/ADV	 	이명박/NOUN	 	정부는/NOUN	 	문화계에서/ADV	 	'/PUNCT	전/ADV	 	정권/NOUN	 	인사/NOUN	 	물갈이/NOUN	'/PUNCT	를/ADP	 	한다는/VERB	 	비난만/NOUN	 	사게/VERB	 	됐다/VERB	./PUNCT
 유바리/NOUN	 	시처럼/ADV	 	재정이/NOUN	 	파탄/NOUN	 	직전에/ADP	 	놓인/VERB	 	일본의/NOUN	 	지방자치단체는/NOUN	 	40여/NOUN	 	곳으로/ADV	 	추정된다/VERB	./PUNCT
 드라마/NOUN	 	부문/NOUN	 	여우주연상은/NOUN	 	'/PUNCT	더/ADV	 	클로저/NOUN	'/PUNCT	의/ADP	 	카이라/NOUN	 	세드윅에게/ADV	 	돌아갔다/VERB	./PUNCT
 지금도/ADV	 	노래방에서/ADV	 	애창되는/VERB	 	노래의/NOUN	 	상당수는/NOUN	 	당시에/ADV	 	발표됐다/VERB	./PUNCT

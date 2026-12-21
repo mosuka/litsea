@@ -181,7 +181,7 @@ split で学習しています。設定はすべて、事前に dev で決めま
 
 ## 学習済みモデル
 
-どちらのモデルも、UD Vietnamese-VTB r2.18 の train split と dev split
+どちらのモデルも、UD Vietnamese-VTB r2.19 の train split と dev split
 （2,523 文。dev の 161 個の `LBKT`/`RBKT` トークンは `(` と `)` に戻したもの）
 で学習しており、そのうち 619 文は句読点を語に付けて書き換えています。test
 split は `resources/eval/` にあります。
