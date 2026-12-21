@@ -201,6 +201,38 @@ public class SegmenterTests
     }
 
     /// <summary>
+    /// A call that starts after <see cref="Segmenter.Dispose"/> throws while a
+    /// call that started before it still holds the segmenter, and that call
+    /// frees the segmenter when it returns (#384).
+    /// </summary>
+    [Fact]
+    public void A_call_after_Dispose_throws_while_another_call_runs()
+    {
+        var segmenter = Segmenter.Open(Language.Japanese, JapanesePosModel);
+        // What a call that is running holds.
+        bool held = false;
+        segmenter.Handle.DangerousAddRef(ref held);
+        try
+        {
+            segmenter.Dispose();
+            Assert.Throws<ObjectDisposedException>(() => segmenter.Segment(JapaneseText));
+            Assert.Throws<ObjectDisposedException>(() => segmenter.SegmentTokens(JapaneseText));
+            Assert.Throws<ObjectDisposedException>(() => segmenter.SegmentWithPos(JapaneseText));
+            Assert.Throws<ObjectDisposedException>(() => segmenter.SegmentBatch([JapaneseText]));
+            Assert.Throws<ObjectDisposedException>(() => segmenter.SegmentWithPosBatch([JapaneseText]));
+            Assert.False(segmenter.Handle.IsClosed, "the segmenter was freed under a call that holds it");
+        }
+        finally
+        {
+            if (held)
+            {
+                segmenter.Handle.DangerousRelease();
+            }
+        }
+        Assert.True(segmenter.Handle.IsClosed, "the last call did not free the segmenter");
+    }
+
+    /// <summary>
     /// Threads that segment with one segmenter give what one does, and a
     /// <see cref="Segmenter.Dispose"/> among them fails only the calls that
     /// start after it.

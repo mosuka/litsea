@@ -6,7 +6,9 @@ namespace Litsea.Interop;
 // the free function of the C API, once: when it is disposed, or by the
 // garbage collector when its owner was not disposed. A handle that a call is
 // using is freed when the last such call returns (SafeHandle counts them), so
-// disposing an object does not wait for the calls that use it.
+// disposing an object does not wait for the calls that use it. Until then a
+// new call takes the disposed handle too, so an object whose calls overlap
+// (Segmenter) turns away the calls that start after its Dispose itself.
 //
 // The constructors without arguments are those the generated marshalling
 // code calls for an `out` handle.
