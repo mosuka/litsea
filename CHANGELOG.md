@@ -16,6 +16,15 @@
   the other figures do not change. The other models' training corpora
   are byte for byte the same in both releases, so they stay as they are.
 
+### Fixed
+
+- Go: `SegmentBatch` and `SegmentWithPOSBatch` could stop the program
+  with the runtime's fatal error "found pointer to free object" (#389).
+  They write the array of texts into memory from `C.malloc`, and while
+  the garbage collector was marking, Go's write barrier took what that
+  memory held before for Go pointers (golang/go#19928). The array is now
+  cleared before it is written.
+
 ## 0.19.0 (2026-12-21)
 
 ### Added
