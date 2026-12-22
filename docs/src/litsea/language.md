@@ -17,6 +17,7 @@ pub enum Language {
     ClassicalChinese,
     Vietnamese,
     Cantonese,
+    Lao,
 }
 ```
 
@@ -25,7 +26,7 @@ The enum is marked `#[non_exhaustive]` because new languages are expected to be 
 ### Traits
 
 - `Default` -- Returns `Language::Japanese`
-- `Display` -- Returns lowercase name (`"japanese"`, `"chinese"`, `"korean"`, `"english"`, `"thai"`, `"classical_chinese"`, `"vietnamese"`, `"cantonese"`)
+- `Display` -- Returns lowercase name (`"japanese"`, `"chinese"`, `"korean"`, `"english"`, `"thai"`, `"classical_chinese"`, `"vietnamese"`, `"cantonese"`, `"lao"`)
 - `FromStr` -- Parses from the full name or the language code (case-insensitive): the ISO 639-1 code, or the ISO 639-3 code for Classical Chinese (`lzh`) and Cantonese (`yue`), which have no ISO 639-1 code
 
 ### Parsing
@@ -42,6 +43,7 @@ let th: Language = "thai".parse().unwrap();
 let lzh: Language = "classical_chinese".parse().unwrap();
 let vi: Language = "vietnamese".parse().unwrap();
 let yue: Language = "cantonese".parse().unwrap();
+let lo: Language = "lao".parse().unwrap();
 
 // Language codes (ISO 639-1; ISO 639-3 for Classical Chinese and Cantonese)
 let ja: Language = "ja".parse().unwrap();
@@ -52,6 +54,7 @@ let th: Language = "th".parse().unwrap();
 let lzh: Language = "lzh".parse().unwrap();
 let vi: Language = "vi".parse().unwrap();
 let yue: Language = "yue".parse().unwrap();
+let lo: Language = "lo".parse().unwrap();
 
 // Case-insensitive
 let ko: Language = "KOREAN".parse().unwrap();
@@ -79,7 +82,7 @@ assert_eq!(lang.char_type('漢'), "H");
 assert_eq!(lang.char_type('@'), "O");
 ```
 
-Internally, `char_type` is a table lookup over the numeric type id returned by a private per-language function (`japanese_char_type_id`, `chinese_char_type_id`, `korean_char_type_id`, `english_char_type_id`, `thai_char_type_id`, `cantonese_char_type_id`, which falls back to `chinese_char_type_id` outside its function-word list; Classical Chinese uses `chinese_char_type_id`, and Vietnamese `english_char_type_id`), so string codes and numeric ids cannot drift apart. The classes common to all languages -- `"P"` (punctuation), `"A"` (Latin), and `"N"` (digits) -- are handled by a shared helper that is checked after the language-specific classes (English, Thai and Vietnamese widen `"P"` to cover ASCII punctuation too, and Thai widens `"N"` to Thai digits; see [English](../language-support/english.md), [Thai](../language-support/thai.md) and [Vietnamese](../language-support/vietnamese.md#character-types)).
+Internally, `char_type` is a table lookup over the numeric type id returned by a private per-language function (`japanese_char_type_id`, `chinese_char_type_id`, `korean_char_type_id`, `english_char_type_id`, `thai_char_type_id`, `cantonese_char_type_id`, which falls back to `chinese_char_type_id` outside its function-word list, `lao_char_type_id`; Classical Chinese uses `chinese_char_type_id`, and Vietnamese `english_char_type_id`), so string codes and numeric ids cannot drift apart. The classes common to all languages -- `"P"` (punctuation), `"A"` (Latin), and `"N"` (digits) -- are handled by a shared helper that is checked after the language-specific classes (English, Thai, Vietnamese and Lao widen `"P"` to cover ASCII punctuation too, and Thai and Lao widen `"N"` to their own digits; see [English](../language-support/english.md), [Thai](../language-support/thai.md), [Vietnamese](../language-support/vietnamese.md#character-types) and [Lao](../language-support/lao.md#character-types)).
 
 ## ParseLanguageError
 
@@ -93,4 +96,4 @@ assert_eq!(err.input(), "french");
 ```
 
 - `input()` -- Returns the string that failed to parse
-- The error message enumerates the supported languages: `Unsupported language: 'french'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th), classical_chinese (lzh), vietnamese (vi), cantonese (yue)`
+- The error message enumerates the supported languages: `Unsupported language: 'french'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th), classical_chinese (lzh), vietnamese (vi), cantonese (yue), lao (lo)`

@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### Added
+
+- Lao (#388): `Language::Lao` (`lao`, `lo`) in the library, the CLI, the C
+  API and the nine bindings (`LITSEA_LANGUAGE_LAO` = 9 in C, `Language.LAO`
+  in Python and Java), with Thai's nine character types, the Lao letters in
+  the classes of their Thai counterparts, and Thai's templates (the base
+  templates, `TW` and `QW`). As for Vietnamese, the segmenter decides the
+  two gaps around a space together. The models are trained on HVULao_NLP
+  (CC BY 4.0) rather than a UD treebank: `scripts/download_hvulao.sh`
+  fetches the commit they were built from, and `scripts/corpus_hvulao.py`
+  pairs its segmented sentences with its raw ones, copies the spaces of
+  the raw text onto them, and maps its 28 tags to UPOS.
+  `models/lao.model` (3.1 MB, tag-free, not pruned) scores word F1 85.36%
+  on the dataset's test split, and `models/lao_pos.model` (5.7 MB,
+  `balanced`) 85.12% and tagged word F1 77.52%. The test sentences come
+  from Lao websites that gave no stated rights to redistribute them, so
+  they are not in `resources/eval`; the script rebuilds them. The
+  `external_corpus` and `segment_into` benches run both models on
+  `resources/kotmai_aya.txt`, the Lao Criminal Law of 2005 (~251 KB,
+  wikisource.org).
+
 ### Changed
 
 - The bundled models and the gold files in `resources/eval` come from UD

@@ -393,6 +393,11 @@ typedef struct LitseaBinaryMetrics {
 #define LITSEA_LANGUAGE_CANTONESE 8
 
 /**
+ * Lao.
+ */
+#define LITSEA_LANGUAGE_LAO 9
+
+/**
  * One sentence per line, with a space between the words.
  */
 #define LITSEA_CORPUS_FORMAT_PLAIN_TEXT 0

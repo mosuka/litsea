@@ -597,8 +597,8 @@ impl TemplateSet {
 /// Returns the template groups `language` uses.
 ///
 /// Japanese, Chinese and Cantonese use the `WC*` char/type mixed
-/// templates; Korean, English, Thai, Classical Chinese and Vietnamese do
-/// not. For Korean and English, the type distributions
+/// templates; Korean, English, Thai, Classical Chinese, Vietnamese and Lao
+/// do not. For Korean and English, the type distributions
 /// are dominated by a single class (uniform Hangul syllables for Korean,
 /// lowercase Latin for English) and the whitespace signal already resolves
 /// most boundaries, so `WC*` adds noise rather than information. For Thai,
@@ -606,7 +606,7 @@ impl TemplateSet {
 /// dev split (issue #332), so the model without them, which reads fewer
 /// features, wins.
 ///
-/// Japanese, English and Thai use the `TW*` character trigrams; Chinese,
+/// Japanese, English, Thai and Lao use the `TW*` character trigrams; Chinese,
 /// Korean, Classical Chinese, Vietnamese and Cantonese do not. On the dev splits of UD r2.18 (issue #336), the trigrams
 /// raised the best Word F1 by more than one standard error for Japanese
 /// (+0.26 points), English (+0.18) and Thai (+4.76; the UD Thai-TUD train
@@ -614,7 +614,8 @@ impl TemplateSet {
 /// word knowledge). For Chinese (-0.14) and Korean (-0.01) they did not
 /// help.
 ///
-/// Thai also uses the `QW*` character 4-grams; the other languages do not.
+/// Thai and Lao also use the `QW*` character 4-grams; the other languages do
+/// not.
 /// On the same dev splits (issue #343), the 4-grams raised the best Word F1
 /// by more than one standard error for Thai (+0.90 points) and English
 /// (+0.09), but not for Japanese (-0.11), Chinese (-0.16) or Korean
@@ -649,6 +650,12 @@ impl TemplateSet {
 /// one standard error (+0.10 points, standard error 0.21), and adding
 /// `TW*` (-0.32, 0.21) or `QW*` (-0.32, 0.20) still lowered it.
 ///
+/// Lao uses Thai's groups: `TW*` and `QW*`. On the HVULao_NLP dev split
+/// (issue #388), with none of the three groups the Word F1 was 8.47
+/// points below `TW*` alone (standard error 0.32), adding `QW*` to `TW*`
+/// raised it by 0.85 points (0.16), and adding `WC*` to both was within
+/// one standard error (+0.09, 0.10).
+///
 /// The match is deliberately exhaustive (no wildcard arm), and every arm
 /// names every field: adding a language or a group must be a compile error
 /// here, so each decision is made explicitly rather than inherited silently.
@@ -678,7 +685,7 @@ pub(crate) const fn templates_for(language: Language) -> TemplateSet {
             qw: false,
             sy: false,
         },
-        Language::Thai => TemplateSet {
+        Language::Thai | Language::Lao => TemplateSet {
             wc: false,
             tw: true,
             qw: true,
@@ -709,10 +716,16 @@ pub(crate) const fn templates_for(language: Language) -> TemplateSet {
 /// single space one by one (each decision depends on the previous ones) and
 /// gets only the boundaries at the edges and in runs.
 ///
+/// Lao decides them together too (issue #388): in its training corpus, a
+/// space between two words is a token of its own and a space inside a
+/// word (the raw text has some) is part of the word, so both gaps of a
+/// space carry the same label. On the HVULao_NLP dev split, deciding them
+/// together raised the Word F1 by 0.16 points (standard error 0.03).
+///
 /// Exhaustive like [`templates_for`], for the same reason.
 pub(crate) const fn joint_spaces(language: Language) -> bool {
     match language {
-        Language::Vietnamese => true,
+        Language::Vietnamese | Language::Lao => true,
         Language::Japanese
         | Language::Chinese
         | Language::Korean
@@ -1152,6 +1165,7 @@ mod tests {
             (Language::ClassicalChinese, with(&[])),
             (Language::Vietnamese, with(&[])),
             (Language::Cantonese, with(&wc)),
+            (Language::Lao, with(&tw_qw)),
         ];
         let mut mismatched = Vec::new();
         for (language, prefixes) in expected {
@@ -1167,12 +1181,13 @@ mod tests {
         // The full set is the whole table.
         assert_eq!(TemplateSet::ALL.templates().count(), TEMPLATES.len());
         // The SY templates (#333) are outside TEMPLATES; only Vietnamese
-        // uses them, and only Vietnamese decides a space's two gaps
+        // uses them. Vietnamese and Lao (#388) decide a space's two gaps
         // together.
         for language in ALL_LANGUAGES {
             let vietnamese = language == Language::Vietnamese;
             assert_eq!(templates_for(language).sy, vietnamese, "{language}");
-            assert_eq!(joint_spaces(language), vietnamese, "{language}");
+            let joint = vietnamese || language == Language::Lao;
+            assert_eq!(joint_spaces(language), joint, "{language}");
         }
     }
 
@@ -1247,7 +1262,7 @@ mod tests {
     }
 
     /// Every language, for the tests that must hold for each of them.
-    const ALL_LANGUAGES: [Language; 8] = [
+    const ALL_LANGUAGES: [Language; 9] = [
         Language::Japanese,
         Language::Chinese,
         Language::Korean,
@@ -1256,6 +1271,7 @@ mod tests {
         Language::ClassicalChinese,
         Language::Vietnamese,
         Language::Cantonese,
+        Language::Lao,
     ];
 
     fn ctx_for(language: Language) -> Ctx {

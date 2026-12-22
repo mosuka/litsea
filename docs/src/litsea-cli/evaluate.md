@@ -24,6 +24,10 @@ test split, and the bundled Cantonese models are trained on it, so they
 score text the models have seen: 99.90% Word F1 for `cantonese.model`,
 where documents held out of training score 86.76% (see
 [Cantonese](../language-support/cantonese.md#how-the-settings-were-chosen)).
+There are no Lao files: the Lao gold comes from the test split of
+HVULao_NLP, which is not redistributed here, and
+`scripts/corpus_hvulao.py` rebuilds it (see
+[Lao](../language-support/lao.md#rebuilding-the-gold-files)).
 
 ## Usage
 
@@ -42,9 +46,9 @@ litsea evaluate [OPTIONS] <MODEL_URI> <GOLD_FILE>
 
 | Option | Default | Description |
 |--------|---------|------------|
-| `-l`, `--language <LANGUAGE>` | `japanese` | Language of the model and gold corpus. Accepts: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh`, `vietnamese` / `vi`, `cantonese` / `yue` |
+| `-l`, `--language <LANGUAGE>` | `japanese` | Language of the model and gold corpus. Accepts: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh`, `vietnamese` / `vi`, `cantonese` / `yue`, `lao` / `lo` |
 | `--pos` | off | Evaluate segmentation + POS tagging. Requires a [two-stage](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage) model (`train --pos`). Combines with `--format` below to select the gold format |
-| `--format <FORMAT>` | `space` | Gold corpus format. Without `--pos`: `space` (space-separated tokens) or `tsv` (tab-separated tokens; a token may be a literal space, as in the Korean/English/Thai/Vietnamese space-preserving corpus). With `--pos`: `space` selects `"word/POS word/POS ..."` (the two-stage training corpus format, unspaced) and `tsv` selects tab-separated `"word/POS"` tokens where a token may also be a literal space (issues #196/#198; the space-preserving format the Korean, English, Thai and Vietnamese two-stage models are now trained on, so for those languages this is the protocol that matches both training and real input) |
+| `--format <FORMAT>` | `space` | Gold corpus format. Without `--pos`: `space` (space-separated tokens) or `tsv` (tab-separated tokens; a token may be a literal space, as in the Korean/English/Thai/Vietnamese/Lao space-preserving corpus). With `--pos`: `space` selects `"word/POS word/POS ..."` (the two-stage training corpus format, unspaced) and `tsv` selects tab-separated `"word/POS"` tokens where a token may also be a literal space (issues #196/#198; the space-preserving format the Korean, English, Thai, Vietnamese and Lao two-stage models are now trained on, so for those languages this is the protocol that matches both training and real input) |
 | `--user-words <FILE>` | none | User dictionary applied during evaluation (issues #263, #264); the same file format and semantics as [`segment --user-words`](segment.md), including the tags with `--pos` |
 | `--user-words-gate <RATIO>` | none | Flip-ratio gate for `--user-words`, in `0.0..=1.0` (see `segment --user-words-gate`). Requires `--user-words` |
 
@@ -63,7 +67,7 @@ Two token sequences are compared for every sentence:
 
 Predicted and gold tokens are matched by exact character-offset spans over
 the reconstructed sentence. Pure-whitespace tokens are excluded from
-scoring, so the Korean/English/Thai/Vietnamese space-preserving protocol does not inflate
+scoring, so the Korean/English/Thai/Vietnamese/Lao space-preserving protocol does not inflate
 the numbers.
 
 | Metric | Measures | A low value means |
@@ -143,7 +147,7 @@ well, so the tagged metrics show what the tags change:
 litsea evaluate --pos --user-words words.txt -l japanese models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
 ```
 
-The Korean, English, Thai and Vietnamese two-stage models are trained on
+The Korean, English, Thai, Vietnamese and Lao two-stage models are trained on
 the space-preserving corpus (issues #198, #332 and #333), so evaluate them with `--pos
 --format tsv` against the `*_pos_spaced.tsv` gold -- that protocol matches
 both their training and the spaced text `segment --pos` receives in

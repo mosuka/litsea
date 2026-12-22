@@ -30,6 +30,7 @@
   - [Classical Chinese](language-support/classical-chinese.md)
   - [Vietnamese](language-support/vietnamese.md)
   - [Cantonese](language-support/cantonese.md)
+  - [Lao](language-support/lao.md)
   - [Adding a New Language](language-support/adding-a-new-language.md)
 
 # litsea (Library)

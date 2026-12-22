@@ -18,7 +18,7 @@ echo "text" | litsea segment [OPTIONS] <MODEL_URI>
 
 | Option | Default | Description |
 |--------|---------|------------|
-| `-l`, `--language <LANGUAGE>` | `japanese` | Language for character type classification. Accepts: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh`, `vietnamese` / `vi`, `cantonese` / `yue` |
+| `-l`, `--language <LANGUAGE>` | `japanese` | Language for character type classification. Accepts: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh`, `vietnamese` / `vi`, `cantonese` / `yue`, `lao` / `lo` |
 | `--pos` | off | Enable POS-tagged segmentation output. Requires a [two-stage](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage) model (`train --pos`) |
 | `--format <FORMAT>` | `space` | Output format (issue #358): `space` separates the tokens with single spaces; `tsv` separates them with tabs, the format that `evaluate --format tsv` and `extract --format tsv` read (see [Tab-Separated Output](#tab-separated-output---format-tsv)). With `tsv`, an input line that still contains a tab once trimmed is an error |
 | `--threads <N>` | `1` | Number of worker threads for batch segmentation (issue #185). The default keeps the single-threaded behavior; with `N > 1`, input lines are segmented in parallel and written in input order, so the output is byte-identical either way (works with and without `--pos`). Wall-clock time for large inputs drops with core count; single-line latency is unchanged. `N` must be from 1 to 65535; `--threads 0` is rejected |
@@ -125,6 +125,19 @@ echo "佢唔係我嘅朋友。" | litsea segment -l cantonese ./models/cantonese
 ```text
 佢 唔 係 我 嘅 朋友 。
 ```
+
+**Lao:**
+
+```sh
+echo "ມື້ນີ້ອາກາດດີຫຼາຍ ຂ້ອຍຈະໄປຫຼິ້ນ" | litsea segment -l lao ./models/lao.model
+```
+
+```text
+ມື້ນີ້ ອາກາດ ດີ ຫຼາຍ   ຂ້ອຍ ຈະ ໄປ ຫຼິ້ນ
+```
+
+As in Thai, the space of the input is a token of its own, printed between
+two separators.
 
 **Processing a file:**
 
@@ -269,7 +282,7 @@ Without the dictionary `japanese.model` produces `雪 だる ま を 作る` and
 tagged like any other word: `雪だるま/NOUN を/ADP 作る/VERB` here) and with
 `--threads`, whose output stays byte-identical to the sequential run.
 
-In Japanese, Chinese, Classical Chinese, Cantonese and Thai, matching is
+In Japanese, Chinese, Classical Chinese, Cantonese, Thai and Lao, matching is
 context-free: a registered word is applied wherever its characters occur,
 so a two-character fragment such as `って` registered as a word breaks
 every other word it occurs in. For dictionaries with short or ambiguous

@@ -14,6 +14,11 @@ files are **not** held out for them: they score the models on their own
 training text. The held-out numbers, from models trained without the
 scored document, are in
 [Cantonese](../../docs/src/language-support/cantonese.md).
+There are no Lao files: the Lao models are trained on HVULao_NLP, whose
+sentences come from Lao websites that gave no stated rights to
+redistribute them, so `scripts/download_hvulao.sh` and
+`scripts/corpus_hvulao.py` rebuild its test split instead (see
+[Lao](../../docs/src/language-support/lao.md#rebuilding-the-gold-files)).
 
 | File | Format | Source |
 |------|--------|--------|

@@ -193,9 +193,10 @@ raised the best Word F1 from 87.54% to 88.44%, and the held-out Word F1
 from 88.40% to 89.05% on TUD and from 79.50% to 79.82% on PUD. The gain
 needs a larger model: at 20,000 features, the size of the model before
 them, the best dev Word F1 was 87.09% with them against 87.52% without,
-so `thai.model` grew from 20,000 to 35,000 features. Thai is still the
-lowest of the seven languages with a held-out test split (Cantonese, which has no
-train split, scores lower on documents held out of training).
+so `thai.model` grew from 20,000 to 35,000 features. Of the languages
+with a held-out test split, only [Lao](lao.md) scores lower (85.36%, on
+another dataset); Cantonese, which has no train split, scores lower on
+documents held out of training.
 
 ## Example
 

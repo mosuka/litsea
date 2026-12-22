@@ -19,6 +19,7 @@
 //! - Classical Chinese (文言)
 //! - Vietnamese (Tiếng Việt)
 //! - Cantonese (粵語)
+//! - Lao (ພາສາລາວ)
 
 pub mod adaboost;
 pub mod error;

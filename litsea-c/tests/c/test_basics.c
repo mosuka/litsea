@@ -17,7 +17,7 @@ int main(void) {
     CHECK(strcmp(litsea_status_name(99), "unknown") == 0);
 
     /* Each language and each tag is read back from its name. */
-    CHECK(litsea_language_count() == LITSEA_LANGUAGE_CANTONESE);
+    CHECK(litsea_language_count() == LITSEA_LANGUAGE_LAO);
     for (i = 1; i <= litsea_language_count(); i++) {
         const char *name = litsea_language_name(i);
         CHECK(name != NULL);

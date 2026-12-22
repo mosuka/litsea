@@ -20,6 +20,9 @@ Litsea は単語分割と品詞推定の両方のデータソースとして UD 
 | ベトナム語 | UD Vietnamese-VTB | `UD_Vietnamese-VTB` |
 | 広東語 | UD Cantonese-HK（test 分割だけ） | `UD_Cantonese-HK` |
 
+ラオ語には、このような UD ツリーバンクがありません。ラオ語のモデルは代わりに
+HVULao_NLP で学習しています（[UD ツリーバンクではないデータセット](#ud-ツリーバンクではないデータセット)を参照）。
+
 ### ステップ 1: UD Treebank のダウンロード
 
 `scripts/download_udtreebank.sh` を使用して UD Treebank をダウンロードします。スクリプトは学習用 CoNLL-U ファイルのパスを標準出力に出力します（test 分割しかない `yue` では、test のファイルのパス）:
@@ -115,6 +118,27 @@ bash scripts/corpus_udtreebank.sh "$hk" hk.txt
 bash scripts/corpus_udtreebank.sh "$gsd" gsd.txt
 cat hk.txt hk.txt hk.txt hk.txt hk.txt gsd.txt > yue_corpus.txt
 ```
+
+### UD ツリーバンクではないデータセット
+
+ラオ語のモデルは [HVULao_NLP](https://github.com/HaHVU/HVULao_NLP)（issue #388）で
+学習しています。このデータセットは、10,000 文の学習用の分割と 1,000 文の test 分割を
+持ち、それぞれを生の文、分割した文、タグ付きの文として別々のファイルで、独自の
+28 個のタグとともに提供しています。`scripts/download_hvulao.sh` は同梱のモデルを
+作った commit を取得し、`scripts/corpus_hvulao.py` は空白保持 TSV コーパスを
+書き出します（`--pos` を付けると、タグを UPOS に対応付けた `word/POS` の形）:
+
+```sh
+hvu=$(bash scripts/download_hvulao.sh -o /tmp)
+scripts/corpus_hvulao.py "$hvu" lao_corpus.tsv
+scripts/corpus_hvulao.py --pos "$hvu" lao_corpus_pos.tsv
+scripts/corpus_hvulao.py --split test "$hvu" lao_test.tsv
+```
+
+スクリプトは、分割した各文をその生の文と組にし、生のテキストの空白を写します。
+生の文が見つからない文（学習用の分割で 27 文）は除き、書き出した文の数を標準
+エラー出力に報告します。[ラオ語](../language-support/lao.md#学習コーパス)を参照
+してください。
 
 ## 品詞推定用コーパス
 

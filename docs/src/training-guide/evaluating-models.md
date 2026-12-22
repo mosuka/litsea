@@ -44,7 +44,7 @@ Of the **actual** boundaries, what fraction did the model **find**. High recall 
 ## Pre-trained Model Benchmarks
 
 The bundled `japanese.model`, `chinese.model`, `korean.model`,
-`english.model`, `thai.model`, `classical_chinese.model`, `vietnamese.model` and `cantonese.model` are trained with a binary-perceptron-collapse procedure,
+`english.model`, `thai.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model` and `lao.model` are trained with a binary-perceptron-collapse procedure,
 not plain AdaBoost `-t`/`-i` training -- see [Training
 Procedure](../pre-trained-models.md#training-procedure) for the exact
 recipe. All but `cantonese.model` are evaluated on the held-out test split of each treebank they
@@ -77,9 +77,12 @@ boundaries. Its Word F1 rose from 83.54% to 88.40% when the feature
 templates gained character triples (issue #336, see
 [Thai](../language-support/thai.md#character-trigrams)), and to 89.05%
 with character 4-grams (issue #343, see
-[Thai](../language-support/thai.md#character-4-grams)), and is still the
-lowest of the seven languages with a held-out test split (Cantonese, which has no
-train split, scores lower on documents held out of training).
+[Thai](../language-support/thai.md#character-4-grams)). Of the languages
+with a held-out test split, only Lao scores lower (85.36%, on the test
+split of HVULao_NLP, whose segmentation is less consistent than UD
+Thai-TUD's; see [Lao](../language-support/lao.md#pre-trained-models));
+Cantonese, which has no train split, scores lower on documents held out
+of training.
 
 Vietnamese uses the same protocol too, but its spaces separate syllables,
 inside words as well as between them, and segmenting it is mostly deciding

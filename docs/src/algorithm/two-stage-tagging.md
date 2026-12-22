@@ -58,7 +58,7 @@ reach.
 ## Measured quality and throughput
 
 Held-out figures are from `litsea evaluate --pos` on the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK test
-splits (see [Pre-trained Models](../pre-trained-models.md)). Throughput is
+splits and the test split of HVULao_NLP (see [Pre-trained Models](../pre-trained-models.md)). Throughput is
 `cargo bench -- external_corpus` on this project's development machine
 (AMD Ryzen AI Max+ 395, pinned to one core; re-measured in issue #318,
 for Chinese in issue #331, and for Japanese, English and Thai in issue #336;
@@ -76,6 +76,7 @@ limits.
 | Classical Chinese¶ | 98.04% | 87.83% | not measured |
 | Vietnamese† | 91.08% | 80.41% | not measured |
 | Cantonese‖ | 87.12% | 74.40% | not measured |
+| Lao†† | 85.12% | 77.52% | not measured |
 
 \* Measured for issue #331 at a 1-minute load average of 2.8 to 6.6,
 alternating with the previous `chinese_pos.model` (trained on UD
@@ -132,6 +133,15 @@ segment --pos` on `zukwaa_kingtaam.txt`, 84,682 characters, the median of
 three runs), the model took 171.1M instructions to tag the text and
 1,925.3M to load, against 130.3M and 1,680.0M for `chinese_pos.model` on
 the same text.
+
+†† On the 980 sentences of the HVULao_NLP test split that the dataset
+tags, with its 28 tags mapped to UPOS (see
+[Lao](../language-support/lao.md#pos-tags)). Throughput was not measured
+with `cargo bench` in issue #388. Counted in user-space instructions
+instead (`perf stat -e instructions:u`, `litsea segment --pos` on
+`kotmai_aya.txt`, 85,103 characters, the median of three runs), the model
+took 110.8M instructions to tag the text and 891.6M to load, against
+139.7M and 640.5M for `thai_pos.model` on the same text.
 
 Two observations worth keeping in mind:
 
@@ -206,6 +216,13 @@ two gaps around a space one by one, where `vietnamese.model` decides them
 together; spaces at the edges of the sentence and in runs are tokens of
 their own in both (see
 [Vietnamese](../language-support/vietnamese.md#deciding-a-space-once)).
+Lao (issue #388) is written like Thai, and both of its models are trained
+on the space-preserving corpus too: on a dev split of HVULao_NLP, a
+segmentation model trained on the space-separated corpus scored 4.01
+points of Word F1 lower (standard error 0.25). As for Vietnamese,
+`lao.model` decides the two gaps around a space together and stage 1 of
+`lao_pos.model` decides them one by one (see
+[Lao](../language-support/lao.md#feature-templates)).
 
 ## Choosing a stage-2 feature set
 
@@ -262,6 +279,9 @@ For Cantonese (issue #382), the sets were compared on documents of UD
 Cantonese-HK held out of training: at 70 epochs `full` was 1.7 to 1.8
 points of Tagged F1 above `balanced` and `fast`, so `cantonese_pos.model`
 uses `full`, at 100 epochs (0.21 points above 70).
+For Lao (issue #388), `balanced` at 50 epochs gave the best dev Tagged F1
+(78.42%), 0.12 points above `fast` (standard error 0.05) and `full`
+(standard error 0.11) at 50 epochs, so `lao_pos.model` uses `balanced`.
 Retraining with a different
 set is a matter of re-running `extract --pos --stage2-features
 <set>` + `train --pos`; there is no need to change any other part of

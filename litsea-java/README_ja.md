@@ -1,6 +1,6 @@
 # litsea-java
 
-[Litsea](https://github.com/mosuka/litsea) の Java バインディングです。Litsea は、日本語・中国語・韓国語・英語・タイ語・漢文・ベトナム語・広東語の単語分割と品詞（POS）タグ付けを行うコンパクトなライブラリです。
+[Litsea](https://github.com/mosuka/litsea) の Java バインディングです。Litsea は、日本語・中国語・韓国語・英語・タイ語・漢文・ベトナム語・広東語・ラオ語の単語分割と品詞（POS）タグ付けを行うコンパクトなライブラリです。
 
 [English README](README.md)
 

@@ -70,7 +70,8 @@ mod tests {
                 "thai",
                 "classical_chinese",
                 "vietnamese",
-                "cantonese"
+                "cantonese",
+                "lao"
             ]
         );
     }

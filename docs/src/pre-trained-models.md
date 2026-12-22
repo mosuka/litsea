@@ -4,7 +4,7 @@ Litsea ships with several pre-trained models in the `models/` directory.
 
 ## Downloading a model
 
-The models live in the [`models/`](https://github.com/mosuka/litsea/tree/main/models) directory of the repository, and each release attaches the sixteen language models as individual assets:
+The models live in the [`models/`](https://github.com/mosuka/litsea/tree/main/models) directory of the repository, and each release attaches the eighteen language models as individual assets:
 
 ```text
 https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model
@@ -12,7 +12,7 @@ https://github.com/mosuka/litsea/releases/download/<tag>/japanese_pos.model
 ...
 ```
 
-Those URLs are stable per release, and small enough to fetch only what you need (86 KB to 16 MB each, rather than 68 MB for all sixteen). Two consequences:
+Those URLs are stable per release, and small enough to fetch only what you need (86 KB to 16 MB each, rather than 76 MB for all eighteen). Two consequences:
 
 - The CLI takes one directly (it is always built with the `remote_model` feature), and so does the library with `remote_model` enabled: `litsea segment -l japanese https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model`.
 - The [WebAssembly binding](bindings/wasm.md), which has no `fromUri`, can `fetch` one in the page and pass the bytes to `Segmenter.fromBytes`.
@@ -25,14 +25,16 @@ The word segmentation models are evaluated on the held-out test split of
 their training treebank (sentences never seen during training), except
 `cantonese.model`: its treebank has only a test split, so it is scored on
 documents held out of training (see
-[Cantonese](language-support/cantonese.md#how-the-settings-were-chosen)). **Word F1**
+[Cantonese](language-support/cantonese.md#how-the-settings-were-chosen)),
+and `lao.model`, which is scored on the test split of HVULao_NLP, a
+dataset rather than a treebank. **Word F1**
 scores exact word matches; **Boundary F1** scores individual boundary
 decisions. Note that the `train` command prints *in-sample* metrics
 (measured on the training data itself), which are higher than these
 held-out figures.
 
 **Algorithm note**: `japanese.model`, `chinese.model`, `korean.model`,
-`english.model`, `thai.model`, `classical_chinese.model`, `vietnamese.model` and `cantonese.model` are trained as a 2-class (boundary/non-boundary) Averaged Perceptron and
+`english.model`, `thai.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model` and `lao.model` are trained as a 2-class (boundary/non-boundary) Averaged Perceptron and
 then collapsed to scalar per-feature weights (issue #165) -- the file is
 still the plain AdaBoost text format the engine has always loaded, and
 `Segmenter::with_learner` / `AdaBoost::load_model_from_path` work
@@ -161,9 +163,10 @@ space-preserving corpus like Korean and English (issue #332). It keeps
 the tag-dependent templates: tag-free, it lost 0.86 points on the dev
 split (measured before `TW`, issue #332). The `TW` character trigrams
 raised its held-out Word F1 from 83.54% to 88.40% (issue #336), and the
-`QW` character 4-grams to 89.05% (issue #343); it is still the lowest of
-the seven languages with a held-out test split (Cantonese, which has no
-train split, scores lower on documents held out of training). See
+`QW` character 4-grams to 89.05% (issue #343). Of the languages with a
+held-out test split, only Lao scores lower (85.36%, on another dataset);
+Cantonese, which has no train split, scores lower on documents held out
+of training. See
 [Thai](language-support/thai.md) for the character
 types, the dev-split choices, the UD Thai-PUD figures and a comparison
 with `Intl.Segmenter`.
@@ -243,9 +246,36 @@ are trained on. See [Cantonese](language-support/cantonese.md) for the
 character types, the template comparison, the training data and the
 scores per document.
 
+### lao.model
+
+| Property | Value |
+|----------|-------|
+| Language | Lao (ພາສາລາວ) |
+| Training Corpus | HVULao_NLP train (space-preserving TSV corpus, 9,973 lines) |
+| Epochs | 10 |
+| Feature Templates | tag-free (pointwise), the base templates, the `TW` character trigrams and the `QW` character 4-grams, as for Thai: no WC features |
+| Pruned To | not pruned (94,122 features) |
+| Word F1 (held-out) | 85.36% |
+| Boundary F1 (held-out) | 94.47% |
+| File Size | ~3.1 MB |
+
+Lao is written like Thai, without spaces between most words and with
+spaces between phrases (15.38% of the word boundaries of the training
+corpus), so the model is trained and evaluated on a space-preserving
+corpus (issue #388). HVULao_NLP is not a treebank: its segmented text and
+its raw text are in separate files, and `scripts/corpus_hvulao.py` copies
+the spaces of the raw text onto the segmented one. The character types
+are Thai's codes, with the Lao letters in the classes of their Thai
+counterparts. As for Vietnamese, the segmenter decides the two gaps
+around a space together, which needs a tag-free model. The gold files are
+not in `resources/eval/`, since the dataset does not say what rights its
+source websites gave; [Lao](language-support/lao.md) gives the commands
+that rebuild them, the dev-split choices, the POS tag mapping and the
+consistency of the dataset's segmentation.
+
 ## Training Procedure
 
-`japanese.model`, `chinese.model`, `korean.model`, `english.model`, `thai.model`, `classical_chinese.model`, `vietnamese.model` and `cantonese.model` are retrained with the
+`japanese.model`, `chinese.model`, `korean.model`, `english.model`, `thai.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model` and `lao.model` are retrained with the
 binary-perceptron-collapse procedure (#165), which needs no engine changes
 but does need a few extra steps beyond plain `litsea train` (see [Training
 Models](training-guide/training-models.md) for the plain AdaBoost
@@ -255,9 +285,9 @@ procedure):
 # 1. Extract plain boundary features (the same step as before). Add
 #    --tag-free to drop the 16 tag-dependent templates and train a
 #    pointwise model (used for korean.model, english.model,
-#    classical_chinese.model, vietnamese.model and cantonese.model; see
-#    the next section).
-litsea extract -l <language> [--format tsv for Korean, English, Thai and Vietnamese] [--tag-free] <corpus> <features.txt>
+#    classical_chinese.model, vietnamese.model, cantonese.model and
+#    lao.model; see the next section).
+litsea extract -l <language> [--format tsv for Korean, English, Thai, Vietnamese and Lao] [--tag-free] <corpus> <features.txt>
 
 # 2. Remap boundary labels 1/-1 -> B/O. This is required for correctness. not
 #    cosmetic: it makes the perceptron's own tie-break (lowest class index
@@ -397,6 +427,22 @@ epochs, not pruned, reproduces `cantonese.model` byte for byte;
 cantonese` on `cantonese_corpus_pos.txt` followed by `litsea train --pos
 --num-epochs 100`.
 
+The Lao corpus is the training split of HVULao_NLP at commit ec8be4f1,
+its segmented sentences with the spaces of its raw sentences, and for
+POS with its tags mapped to UPOS (issue #388):
+
+```sh
+hvu=$(bash scripts/download_hvulao.sh -o /tmp)
+scripts/corpus_hvulao.py "$hvu" lao_corpus.tsv
+scripts/corpus_hvulao.py --pos "$hvu" lao_corpus_pos.tsv
+```
+
+With `lao_corpus.tsv`, the procedure above with `--format tsv --tag-free`
+at 10 epochs, not pruned, reproduces `lao.model` byte for byte;
+`lao_pos.model` is `litsea extract --pos --format tsv --stage2-features
+balanced -l lao` on `lao_corpus_pos.tsv` followed by `litsea train --pos
+--num-epochs 50`.
+
 ## Tag-Free (Pointwise) Models
 
 16 of the boundary feature templates (`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`) read
@@ -421,6 +467,7 @@ below the table; issue #183):
 | Thai‡ | **82.76%** | 81.90% | ~+22% measured end-to-end |
 | Classical Chinese§ | 95.21% | **95.21%** | faster (sequential pass skipped) |
 | Cantonese¶ | **86.93%** | 86.76% | faster (sequential pass skipped) |
+| Lao‖ | **86.80%** | 86.71% | faster (sequential pass skipped) |
 
 † Measured on the previous `chinese.model`, trained on UD Chinese-GSD
 alone. The row was not measured again when the model was retrained on GSD
@@ -447,7 +494,13 @@ out of training in turn, with the UD Chinese-GSD train split in the
 training data, for the best setting of each side (issue #382). The
 difference is +0.17 points, with a standard error of 0.26.
 
-Every row but Classical Chinese's and Cantonese's was measured with the templates of its
+‖ The dev split of HVULao_NLP (the last 100 lines of every 1,000
+training lines), with the `TW` and `QW` templates and, on the tag-free
+side, the joint decision of a space, for the best epoch count of each
+side (issue #388). The difference is +0.10 points before rounding, with a
+standard error of 0.14.
+
+Every row but Classical Chinese's, Cantonese's and Lao's was measured with the templates of its
 time, before the `TW` character trigrams (issue #336); the comparison has
 not been repeated with them.
 
@@ -458,6 +511,9 @@ For Classical Chinese, whose words are nearly all one character, they
 made no difference either, so `classical_chinese.model` ships tag-free.
 For Cantonese they were within one standard error, so `cantonese.model`
 ships tag-free too.
+For Lao too, so `lao.model` ships tag-free, and its segmenter decides the
+two gaps around a space together, as Vietnamese's does (see
+[Lao](language-support/lao.md#feature-templates)).
 Vietnamese is not in the table: its segmenter decides the two gaps around
 a space together, which needs a pointwise model, so `vietnamese.model`
 ships tag-free (see
@@ -488,11 +544,11 @@ Held-out rows are word / tagged-word F1 measured with `litsea evaluate
 --pos` on the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB test splits (see
 [Evaluating Models](training-guide/evaluating-models.md)); the Cantonese
 ones come from documents of UD Cantonese-HK held out of training, as for
-`cantonese.model`. Japanese, Chinese, Classical Chinese and Cantonese are
+`cantonese.model`, and the Lao ones from the test split of HVULao_NLP. Japanese, Chinese, Classical Chinese and Cantonese are
 written without spaces, so their corpus and their real input are the same
 thing. Korean and English are space-delimited, Vietnamese
-puts a space between syllables, and Thai text has spaces between phrases; all four are trained
-and evaluated on the **space-preserving** corpus (`--format tsv`, issues #198, #332 and #333), so their numbers below are likewise real-world numbers. "Stage-2 feature set" is the word-level
+puts a space between syllables, and Thai and Lao text has spaces between phrases; all five are trained
+and evaluated on the **space-preserving** corpus (`--format tsv`, issues #198, #332, #333 and #388), so their numbers below are likewise real-world numbers. "Stage-2 feature set" is the word-level
 template selection (`fast`, `balanced`, or `full`; see [Extracting
 Features](training-guide/extracting-features.md)) chosen for the bundled
 file per language, from the measured tradeoff in [Two-Stage
@@ -514,7 +570,8 @@ dev-split sweep over 10 to 100 epochs (issue #332), and
 epochs on works held out of training (issue #334), and `vietnamese_pos.model`,
 which uses 70, the best of a dev-split sweep over 10 to 100 epochs (issue #333), and
 `cantonese_pos.model`, which uses 100 from a sweep over 10 to 150 epochs on
-documents held out of training (issue #382).
+documents held out of training (issue #382). `lao_pos.model` uses 50, the
+best of a dev-split sweep over 10 to 100 epochs (issue #388).
 When retraining, a one-shot low-epoch run
 will understate the quality the architecture can reach (see the
 [methodology
@@ -691,6 +748,31 @@ Word F1 above `balanced` and `fast` at 70 epochs, and 100 epochs were
 model. The Cantonese data alone gives a model of ~1.3 MB at 70.81% Tagged
 Word F1 (`full`, 20 epochs).
 
+### lao_pos.model
+
+| Property | Value |
+|----------|-------|
+| Language | Lao (ພາສາລາວ) |
+| Training Corpus | HVULao_NLP train (9,904 lines, space-preserving TSV protocol), its 28 tags mapped to UPOS |
+| Epochs | 50 |
+| Stage-2 Feature Set | `balanced` |
+| Word F1 (held-out) | 85.12% |
+| Tagged Word F1 (held-out) | 77.52% |
+| Throughput | not measured |
+| File Size | ~5.7 MB |
+
+The feature set and the epochs were chosen on the dev split of
+`lao.model` (issue #388): `balanced` at 50 epochs was 0.12 points of
+Tagged Word F1 above `fast` (standard error 0.05) and `full` (standard
+error 0.11) at 50 epochs. HVULao_NLP tags with 28 parts of speech of its
+own; `scripts/corpus_hvulao.py --pos` maps them to UPOS following the
+UPOS that UD Thai-TUD gives the Thai cognates of the Lao function words
+(see [Lao](language-support/lao.md#pos-tags) for the table). The held-out
+figures are on the 980 test sentences that the dataset tags. Stage 1 has
+the tag-dependent templates, so it decides the two gaps of a space one by
+one; a space at the start or the end of a sentence, or in a run of
+spaces, is still a token of its own.
+
 #### Usage
 
 ```sh
@@ -713,11 +795,12 @@ Output:
 - For **Classical Chinese**, use `classical_chinese.model`
 - For **Vietnamese**, use `vietnamese.model`
 - For **Cantonese**, use `cantonese.model`
+- For **Lao**, use `lao.model`
 - For **POS tagging**, use the **two-stage** models
   (`japanese_pos.model`, `chinese_pos.model`,
   `korean_pos.model`, `english_pos.model`, `thai_pos.model`,
   `classical_chinese_pos.model`, `vietnamese_pos.model`,
-  `cantonese_pos.model`) with `segment --pos` /
+  `cantonese_pos.model`, `lao_pos.model`) with `segment --pos` /
   `evaluate --pos` (see [Two-Stage Tagging](algorithm/two-stage-tagging.md)
   for the architecture and measured figures; for English specifically,
   read the protocol note above before relying on `english_pos.model`'s
@@ -737,17 +820,21 @@ The `resources/` directory also contains sample data used for benchmarking:
 - **shiji.txt** -- 史記 (Sima Qian), ~991 KB, zh.wikisource (維基文庫點校本): 85 chapters from 卷002 to 卷108, leaving out the tables and the treatises (卷013 to 卷030) and the chapters that interleave commentary or mark text in colors (卷001, 卷006, 卷038, 卷040, 卷092); punctuation removed, as Kyoto's text has none; one paragraph per line.
 - **viet_nam_phong_tuc.txt** -- Việt Nam phong tục (Phan Kế Bính, 1915), ~707 KB, vi.wikisource: the preface and the 98 articles, in the spelling of the transcribed edition (the syllables of many compounds joined by hyphens, as in `giáo-dục`); page numbers, section separators and tables (verse metre diagrams and word lists) removed; one paragraph per line.
 - **zukwaa_kingtaam.txt** -- 俗話傾談 (邵紀棠, Qing dynasty), ~253 KB, zh.wikisource (the 番邑黃從善堂 edition): the six volumes, with the commentary notes removed; one paragraph per line. Cantonese dialogue within literary narration, in older spellings (嘅, 咗 and 喺 do not occur), so it measures speed only; no larger public-domain Cantonese text was found.
+- **kotmai_aya.txt** -- ກົດໝາຍອາຍາ (the Criminal Law of the Lao PDR, 9 November 2005), ~251 KB, wikisource.org (revision 697222): the outline copies of the headings removed; one paragraph per line. It writes the vowel am as U+0ECD U+0EB2 throughout and has almost no spaces between phrases, so it measures speed only; no public-domain Lao literary text was found in Unicode.
 
 The `wagahaiwa_nekodearu.txt`, `mujeong.txt`, `rulin_waishi.txt`,
 `pride_and_prejudice.txt`, `phraratchaphongsawadan.txt`, `shiji.txt`,
-`viet_nam_phong_tuc.txt` and `zukwaa_kingtaam.txt` corpora feed the `external_corpus` benchmark group (see [Benchmarking](advanced/benchmarking.md)).
+`viet_nam_phong_tuc.txt`, `zukwaa_kingtaam.txt` and `kotmai_aya.txt` corpora feed the `external_corpus` benchmark group (see [Benchmarking](advanced/benchmarking.md)).
 The external
 [tokenizer-speed-bench](https://github.com/mosuka/tokenizer-speed-bench)
 harness downloads the first four of them from this repository, so its
-corpora are byte-identical; it has no Thai, Classical Chinese, Vietnamese or Cantonese corpus.
+corpora are byte-identical; it has no Thai, Classical Chinese, Vietnamese, Cantonese or Lao corpus.
 All are public domain (the scan the Thai text was transcribed from is
 marked public domain in Thailand on Wikimedia Commons, and was published
 in 1912; the 史記 work page on zh.wikisource is marked `{{PD-old}}`, and
 the Việt Nam phong tục work page on vi.wikisource `{{PD-old-80}}`; Phan Kế
 Bính died in 1921; the 俗話傾談 work page on zh.wikisource is marked
-`{{清朝作品}}`, a work of the Qing dynasty).
+`{{清朝作品}}`, a work of the Qing dynasty; the Lao Criminal Law page
+carries no license template, and Wikimedia Commons' copyright rules for
+Laos list official texts of a legislative nature among the works that
+Law No. 50/NA of 2023 on Intellectual Property does not protect).

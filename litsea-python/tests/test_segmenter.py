@@ -20,6 +20,7 @@ SEGMENTATION_CASES = [
     ("classical_chinese", "classical_chinese.model", "子曰君子不器"),
     ("vietnamese", "vietnamese.model", "Hôm nay trời đẹp quá."),
     ("cantonese", "cantonese.model", "我哋今日去飲茶。"),
+    ("lao", "lao.model", "ພວກເຮົາໄປໂຮງຮຽນ"),
 ]
 
 POS_CASES = [
@@ -29,6 +30,7 @@ POS_CASES = [
     ("classical_chinese", "classical_chinese_pos.model", "子曰君子不器"),
     ("vietnamese", "vietnamese_pos.model", "Hôm nay trời đẹp quá."),
     ("cantonese", "cantonese_pos.model", "我哋今日去飲茶。"),
+    ("lao", "lao_pos.model", "ພວກເຮົາໄປໂຮງຮຽນ"),
 ]
 
 # User dictionary cases (#263): the model splits each registered word
@@ -364,6 +366,8 @@ def test_language_enum() -> None:
     assert Language.VIETNAMESE.name == "vietnamese"
     assert Language.parse("yue") == Language.CANTONESE
     assert Language.CANTONESE.name == "cantonese"
+    assert Language.parse("lo") == Language.LAO
+    assert Language.LAO.name == "lao"
     assert [language.name for language in Language.all()] == [
         "japanese",
         "chinese",
@@ -373,6 +377,7 @@ def test_language_enum() -> None:
         "classical_chinese",
         "vietnamese",
         "cantonese",
+        "lao",
     ]
 
 
