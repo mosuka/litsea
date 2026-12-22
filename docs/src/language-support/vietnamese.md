@@ -59,7 +59,9 @@ characters once: both gaps are boundaries when the sum of their margins
 (`bias + score` at each gap) is non-negative, and neither is otherwise.
 A space at the start or the end of the sentence, and every space of a run
 of two or more, is always a token of its own. Training is unchanged, gap by
-gap; only the decision is joint.
+gap; only the decision is joint. Lao, whose words can contain a space in
+its training corpus too, is segmented the same way (see
+[Lao](lao.md#feature-templates)).
 
 The joint decision needs a model without tag-dependent features, such as
 `vietnamese.model`. Stage 1 of `vietnamese_pos.model` has them: each of its

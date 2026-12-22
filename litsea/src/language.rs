@@ -15,7 +15,7 @@ use crate::normalize::is_stable_bmp;
 /// Error returned when parsing a [`Language`] from a string fails.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error(
-    "Unsupported language: '{input}'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th), classical_chinese (lzh), vietnamese (vi), cantonese (yue)"
+    "Unsupported language: '{input}'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th), classical_chinese (lzh), vietnamese (vi), cantonese (yue), lao (lo)"
 )]
 pub struct ParseLanguageError {
     input: String,
@@ -64,6 +64,11 @@ pub enum Language {
     /// [`Chinese`](Language::Chinese) except the function-word class "F",
     /// which lists Cantonese words such as 嘅, 咗 and 喺 (issue #382).
     Cantonese,
+    /// Lao (ພາສາລາວ), as segmented in HVULao_NLP: words are written without
+    /// spaces between them, and spaces mark phrase and sentence breaks, as
+    /// in [`Thai`](Language::Thai). Has Thai's character types, with the Lao
+    /// letters in the classes of their Thai counterparts (issue #388).
+    Lao,
 }
 
 impl fmt::Display for Language {
@@ -77,6 +82,7 @@ impl fmt::Display for Language {
             Language::ClassicalChinese => write!(f, "classical_chinese"),
             Language::Vietnamese => write!(f, "vietnamese"),
             Language::Cantonese => write!(f, "cantonese"),
+            Language::Lao => write!(f, "lao"),
         }
     }
 }
@@ -94,6 +100,7 @@ impl FromStr for Language {
             "classical_chinese" | "lzh" => Ok(Language::ClassicalChinese),
             "vietnamese" | "vi" => Ok(Language::Vietnamese),
             "cantonese" | "yue" => Ok(Language::Cantonese),
+            "lao" | "lo" => Ok(Language::Lao),
             _ => Err(ParseLanguageError {
                 input: s.to_string(),
             }),
@@ -128,7 +135,7 @@ impl Language {
             }
             Language::Korean => &["O", "P", "A", "N", "E", "SN", "SF", "J", "G", "H"],
             Language::English | Language::Vietnamese => &["O", "P", "A", "N", "U", "W", "Q"],
-            Language::Thai => &["O", "P", "A", "N", "C", "L", "F", "M", "W"],
+            Language::Thai | Language::Lao => &["O", "P", "A", "N", "C", "L", "F", "M", "W"],
         }
     }
 
@@ -138,7 +145,7 @@ impl Language {
     pub(crate) const fn space_type_id(self) -> Option<u8> {
         match self {
             Language::English | Language::Vietnamese => Some(5),
-            Language::Thai => Some(8),
+            Language::Thai | Language::Lao => Some(8),
             Language::Japanese
             | Language::Chinese
             | Language::Korean
@@ -158,8 +165,8 @@ impl Language {
     /// in English (EWT), all contraction splits such as `do|n't` that the
     /// model makes without a dictionary. There, an occurrence that starts or
     /// ends inside a unit (`York` in `Yorkshire`) cannot be a word. Thai,
-    /// Japanese, Chinese, Classical Chinese and Cantonese split words inside
-    /// runs of letters (64% and 83% of the Thai and Japanese gold
+    /// Lao, Japanese, Chinese, Classical Chinese and Cantonese split words
+    /// inside runs of letters (64% and 83% of the Thai and Japanese gold
     /// boundaries), so their dictionary words match anywhere.
     pub(crate) const fn user_words_at_unit_boundaries(self) -> bool {
         match self {
@@ -168,7 +175,8 @@ impl Language {
             | Language::Chinese
             | Language::ClassicalChinese
             | Language::Cantonese
-            | Language::Thai => false,
+            | Language::Thai
+            | Language::Lao => false,
         }
     }
 
@@ -218,6 +226,7 @@ impl Language {
             Language::English | Language::Vietnamese => english_char_type_id(c),
             Language::Thai => thai_char_type_id(c),
             Language::Cantonese => cantonese_char_type_id(c),
+            Language::Lao => lao_char_type_id(c),
         }
     }
 
@@ -255,7 +264,7 @@ pub(crate) const STABLE_BIT: u8 = 0x80;
 /// # Returns
 /// The table, indexed by code point.
 fn bmp_type_table(language: Language) -> &'static [u8; BMP_LEN] {
-    static TABLES: [OnceLock<Box<[u8; BMP_LEN]>>; 8] = [const { OnceLock::new() }; 8];
+    static TABLES: [OnceLock<Box<[u8; BMP_LEN]>>; 9] = [const { OnceLock::new() }; 9];
     let slot = match language {
         Language::Japanese => 0,
         Language::Chinese => 1,
@@ -265,6 +274,7 @@ fn bmp_type_table(language: Language) -> &'static [u8; BMP_LEN] {
         Language::ClassicalChinese => 5,
         Language::Vietnamese => 6,
         Language::Cantonese => 7,
+        Language::Lao => 8,
     };
     TABLES[slot].get_or_init(|| {
         // Built on the heap: a 64 KiB array is too large for some stacks
@@ -498,6 +508,59 @@ fn thai_char_type_id(c: char) -> u8 {
     }
 }
 
+/// Character type classification for Lao, returning type ids.
+///
+/// Lao uses Thai's codes, with each Lao letter in the class of its Thai
+/// counterpart (issue #388). On the HVULao_NLP dev split, the classes were
+/// level with classifying every Lao character as "O" for the full model
+/// (-0.10 points of Word F1, standard error 0.15), and 0.47 points higher
+/// (standard error 0.18) with the model pruned to 50,000 features.
+///
+/// Type codes (ids per the Lao [`Language::type_codes`] table, Thai's):
+/// - "C" (4): Consonants (the assigned code points of U+0E81..=U+0EAE, and
+///   U+0EDC..=U+0EDF: ໜ, ໝ and the two Khmu letters)
+/// - "L" (5): Leading vowels (U+0EC0..=U+0EC4)
+/// - "F" (6): Following vowels (U+0EB0, U+0EB2, U+0EB3, and the semivowel
+///   sign nyo U+0EBD)
+/// - "M" (7): Combining marks: above and below vowels, the Pali virama and
+///   the semivowel sign lo (U+0EB1, U+0EB4..=U+0EBC), tone marks, the
+///   cancellation mark, niggahita and yamakkan (U+0EC8..=U+0ECE)
+/// - "W" (8): Horizontal whitespace (space, tab, NBSP), as in Thai
+/// - "P" (1): Lao signs written apart from a syllable (U+0EAF ellipsis,
+///   U+0EC6 ko la), ASCII punctuation and General Punctuation
+///   (U+2010..=U+2027), and the shared punctuation of [`punct_latin_digit`]
+/// - "N" (3): Lao digits (U+0ED0..=U+0ED9) and the shared digits
+/// - "A" (2): Latin, via [`punct_latin_digit`]
+/// - "O" (0): Other (fallback), including the unassigned code points of the
+///   Lao block
+fn lao_char_type_id(c: char) -> u8 {
+    match c {
+        '\u{0E81}'
+        | '\u{0E82}'
+        | '\u{0E84}'
+        | '\u{0E86}'..='\u{0E8A}'
+        | '\u{0E8C}'..='\u{0EA3}'
+        | '\u{0EA5}'
+        | '\u{0EA7}'..='\u{0EAE}'
+        | '\u{0EDC}'..='\u{0EDF}' => 4, // "C"
+        '\u{0EC0}'..='\u{0EC4}' => 5,                           // "L"
+        '\u{0EB0}' | '\u{0EB2}' | '\u{0EB3}' | '\u{0EBD}' => 6, // "F"
+        '\u{0EB1}' | '\u{0EB4}'..='\u{0EBC}' | '\u{0EC8}'..='\u{0ECE}' => 7, // "M"
+        ' ' | '\t' | '\u{00A0}' => 8,                           // "W"
+        '\u{0ED0}'..='\u{0ED9}' => DIGIT_TYPE_ID,               // "N"
+        // Lao signs written apart from a syllable, ASCII punctuation and
+        // General Punctuation (U+2010..U+2027)
+        '\u{0EAF}'
+        | '\u{0EC6}'
+        | '!'..='/'
+        | ':'..='@'
+        | '['..='`'
+        | '{'..='~'
+        | '\u{2010}'..='\u{2027}' => PUNCT_TYPE_ID, // "P"
+        _ => punct_latin_digit(c).unwrap_or(OTHER_TYPE_ID),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -552,6 +615,9 @@ mod tests {
         assert_eq!("cantonese".parse::<Language>().unwrap(), Language::Cantonese);
         assert_eq!("yue".parse::<Language>().unwrap(), Language::Cantonese);
         assert_eq!("YUE".parse::<Language>().unwrap(), Language::Cantonese);
+        assert_eq!("lao".parse::<Language>().unwrap(), Language::Lao);
+        assert_eq!("lo".parse::<Language>().unwrap(), Language::Lao);
+        assert_eq!("LO".parse::<Language>().unwrap(), Language::Lao);
         assert!("french".parse::<Language>().is_err());
         assert!("".parse::<Language>().is_err());
     }
@@ -563,7 +629,7 @@ mod tests {
         let err = "french".parse::<Language>().unwrap_err();
         assert_eq!(
             err.to_string(),
-            "Unsupported language: 'french'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th), classical_chinese (lzh), vietnamese (vi), cantonese (yue)"
+            "Unsupported language: 'french'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th), classical_chinese (lzh), vietnamese (vi), cantonese (yue), lao (lo)"
         );
         assert_eq!(err.input(), "french");
     }
@@ -578,6 +644,7 @@ mod tests {
         assert_eq!(Language::ClassicalChinese.to_string(), "classical_chinese");
         assert_eq!(Language::Vietnamese.to_string(), "vietnamese");
         assert_eq!(Language::Cantonese.to_string(), "cantonese");
+        assert_eq!(Language::Lao.to_string(), "lao");
     }
 
     #[test]
@@ -587,7 +654,7 @@ mod tests {
 
     // --- Type-code table tests (#136) ---
 
-    const ALL_LANGUAGES: [Language; 8] = [
+    const ALL_LANGUAGES: [Language; 9] = [
         Language::Japanese,
         Language::Chinese,
         Language::Korean,
@@ -596,6 +663,7 @@ mod tests {
         Language::ClassicalChinese,
         Language::Vietnamese,
         Language::Cantonese,
+        Language::Lao,
     ];
 
     #[test]
@@ -936,6 +1004,59 @@ mod tests {
         assert_eq!(lang.char_type('\u{0E5C}'), "O"); // Unassigned, after the Thai block
         assert_eq!(lang.char_type('\u{2028}'), "O"); // Line separator, after the widened range
         assert_eq!(lang.char_type('\u{5B57}'), "O"); // CJK ideograph is Other in Thai
+        assert_eq!(lang.char_type('\n'), "O"); // Newline is not horizontal whitespace
+    }
+
+    // --- Lao pattern tests ---
+
+    #[test]
+    fn test_lao_char_types() {
+        let lang = Language::Lao;
+        assert_eq!(lang.type_codes(), Language::Thai.type_codes()); // Thai's codes (#388)
+        assert_eq!(lang.char_type('\u{0E81}'), "C"); // ກ, first consonant
+        assert_eq!(lang.char_type('\u{0E9A}'), "C"); // ບ
+        assert_eq!(lang.char_type('\u{0EAE}'), "C"); // ຮ, last consonant of the range
+        assert_eq!(lang.char_type('\u{0E86}'), "C"); // Pali letter (Unicode 12)
+        assert_eq!(lang.char_type('\u{0EDC}'), "C"); // ໜ (ho no)
+        assert_eq!(lang.char_type('\u{0EDD}'), "C"); // ໝ (ho mo)
+        assert_eq!(lang.char_type('\u{0EDF}'), "C"); // Khmu letter nyo
+        assert_eq!(lang.char_type('\u{0EC0}'), "L"); // ເ, leading vowel
+        assert_eq!(lang.char_type('\u{0EC4}'), "L"); // ໄ, last leading vowel
+        assert_eq!(lang.char_type('\u{0EB0}'), "F"); // ະ, following vowel
+        assert_eq!(lang.char_type('\u{0EB2}'), "F"); // າ
+        assert_eq!(lang.char_type('\u{0EB3}'), "F"); // ຳ
+        assert_eq!(lang.char_type('\u{0EBD}'), "F"); // ຽ (semivowel sign nyo)
+        assert_eq!(lang.char_type('\u{0EB1}'), "M"); // mai kan (above vowel)
+        assert_eq!(lang.char_type('\u{0EB4}'), "M"); // sign i (above vowel)
+        assert_eq!(lang.char_type('\u{0EBA}'), "M"); // Pali virama
+        assert_eq!(lang.char_type('\u{0EBC}'), "M"); // semivowel sign lo (below)
+        assert_eq!(lang.char_type('\u{0EC8}'), "M"); // mai ek (tone mark)
+        assert_eq!(lang.char_type('\u{0ECB}'), "M"); // mai catawa (tone mark)
+        assert_eq!(lang.char_type('\u{0ECD}'), "M"); // niggahita
+        assert_eq!(lang.char_type('\u{0ECE}'), "M"); // yamakkan
+        assert_eq!(lang.char_type(' '), "W"); // Space (U+0020)
+        assert_eq!(lang.char_type('\t'), "W"); // Tab
+        assert_eq!(lang.char_type('\u{00A0}'), "W"); // No-break space
+        assert_eq!(lang.char_type('\u{0ED0}'), "N"); // Lao digit zero
+        assert_eq!(lang.char_type('\u{0ED9}'), "N"); // Lao digit nine
+        assert_eq!(lang.char_type('5'), "N"); // ASCII digit via shared fallback
+        assert_eq!(lang.char_type('\u{0EAF}'), "P"); // Lao ellipsis
+        assert_eq!(lang.char_type('\u{0EC6}'), "P"); // ko la (repetition)
+        assert_eq!(lang.char_type('.'), "P"); // ASCII punctuation
+        assert_eq!(lang.char_type('@'), "P"); // '@' is "P", as for Thai
+        assert_eq!(lang.char_type('\u{2010}'), "P"); // Hyphen, first of the widened range
+        assert_eq!(lang.char_type('\u{2027}'), "P"); // Hyphenation point, last of the range
+        assert_eq!(lang.char_type('\u{3002}'), "P"); // CJK punctuation via shared fallback
+        assert_eq!(lang.char_type('A'), "A"); // Latin via shared fallback
+        // The unassigned code points of the Lao block are Other.
+        for c in ['\u{0E80}', '\u{0E83}', '\u{0E85}', '\u{0E8B}', '\u{0EA4}', '\u{0EA6}'] {
+            assert_eq!(lang.char_type(c), "O", "{c:?}");
+        }
+        for c in ['\u{0EBE}', '\u{0EC5}', '\u{0EC7}', '\u{0ECF}', '\u{0EDA}', '\u{0EE0}'] {
+            assert_eq!(lang.char_type(c), "O", "{c:?}");
+        }
+        assert_eq!(lang.char_type('\u{0E01}'), "O"); // Thai letter is Other in Lao
+        assert_eq!(lang.char_type('\u{5B57}'), "O"); // CJK ideograph is Other in Lao
         assert_eq!(lang.char_type('\n'), "O"); // Newline is not horizontal whitespace
     }
 }

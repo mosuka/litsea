@@ -2022,6 +2022,23 @@ mod tests {
     }
 
     #[test]
+    fn test_char_type_lao() {
+        // Thai's codes, with the Lao letters in the classes of their Thai
+        // counterparts (#388).
+        let segmenter = Segmenter::new(Language::Lao);
+
+        assert_eq!(segmenter.char_type('ກ'), "C"); // Consonant
+        assert_eq!(segmenter.char_type('ເ'), "L"); // Leading vowel
+        assert_eq!(segmenter.char_type('າ'), "F"); // Following vowel
+        assert_eq!(segmenter.char_type('\u{0EC8}'), "M"); // Tone mark (combining)
+        assert_eq!(segmenter.char_type(' '), "W"); // Space
+        assert_eq!(segmenter.char_type('໕'), "N"); // Lao digit
+        assert_eq!(segmenter.char_type('ໆ'), "P"); // Ko la
+        assert_eq!(segmenter.char_type('ก'), "O"); // Thai letter
+        assert_eq!(segmenter.char_type('字'), "O"); // Other
+    }
+
+    #[test]
     fn test_add_corpus_with_writer() {
         let segmenter = Segmenter::new(Language::Japanese);
         let sentence = "テスト です";
@@ -2738,6 +2755,87 @@ mod tests {
         assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
     }
 
+    /// Lao sentences for the packed-path tests (#388): Lao written without
+    /// spaces between words, with spaces between phrases, ko la (ໆ), Lao
+    /// and ASCII digits, the two spellings of the vowel am (U+0EB3, and
+    /// U+0ECD U+0EB2), a run of two spaces, a tab and a no-break space,
+    /// spaces at both ends, Latin text and a single character.
+    const LAO_SENTENCES: [&str; 9] = [
+        "ພວກເຮົາໄປໂຮງຮຽນ",
+        "ສາທາລະນະລັດ ປະຊາທິປະໄຕ ປະຊາຊົນລາວ",
+        "ເດັກໆ ຫຼິ້ນຢູ່ສະໜາມ",
+        "ກົດໝາຍອາຍາ ມາດຕາ ໑໒ ແລະ 13",
+        "ກຳລັງ ແລະ ກໍາລັງ",
+        "ສອງ  ຍະຫວ່າງ\tແທັບ\u{00A0}NBSP",
+        " ສະບາຍດີ ",
+        "ພາສາລາວ ກັບ English",
+        "ກ",
+    ];
+
+    /// Returns the words of `segmenter`'s output that start or end with
+    /// whitespace without being whitespace only. Where the two gaps of a
+    /// space are decided together (#333, #388), a space is a word of its
+    /// own or inside a word, so there are none.
+    fn half_attached_spaces(segmenter: &Segmenter, sentence: &str) -> Vec<String> {
+        segmenter
+            .segment(sentence)
+            .into_iter()
+            .filter(|w| {
+                let ends = w.starts_with(char::is_whitespace) || w.ends_with(char::is_whitespace);
+                ends && !w.chars().all(char::is_whitespace)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn test_segment_differential_lao_models() {
+        // lao.model is tag-free with TW and QW rows and no WC or SY rows,
+        // and Lao decides the two gaps of a space together (#388): the
+        // pointwise path with the joint decision of a space and without
+        // syllable features. lao_pos.model's stage 1 has the tag features:
+        // the tagged path, with TW and QW and no joint decision.
+        let segmenter = Segmenter::with_learner(Language::Lao, load_adaboost("lao.model"));
+        assert!(segmenter.with_packed(|p| {
+            !p.has_tag_features
+                && p.wc.is_empty()
+                && !p.tw.is_empty()
+                && !p.qw.is_empty()
+                && p.sy.is_empty()
+        }));
+        assert_segment_matches_reference(&segmenter, &LAO_SENTENCES);
+        assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+        assert_segment_into_matches(&segmenter, &LAO_SENTENCES);
+        let segmenter =
+            Segmenter::with_two_stage_learner(Language::Lao, load_two_stage("lao_pos.model"));
+        assert!(segmenter.with_packed(|p| p.has_tag_features && p.sy.is_empty()));
+        assert_segment_matches_reference(&segmenter, &LAO_SENTENCES);
+        assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+        assert_segment_into_matches(&segmenter, &LAO_SENTENCES);
+    }
+
+    #[test]
+    fn test_segment_differential_lao_bench_corpus() {
+        // The packed path (tie_spaces) and the string-keyed reference agree
+        // on every line of the Lao bench corpus, and lao.model never
+        // attaches a space to one side only (#388).
+        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../resources/kotmai_aya.txt");
+        let text = std::fs::read_to_string(&path).unwrap();
+        let lines: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
+        assert!(lines.len() > 600, "Lao corpus unexpectedly small: {}", lines.len());
+        let segmenter = Segmenter::with_learner(Language::Lao, load_adaboost("lao.model"));
+        let diverged = lines
+            .iter()
+            .filter(|line| segmenter.segment(line) != segmenter.segment_reference(line))
+            .count();
+        assert_eq!(diverged, 0, "{diverged} of {} lines diverged", lines.len());
+        let half: Vec<String> = lines
+            .iter()
+            .chain(&LAO_SENTENCES)
+            .flat_map(|line| half_attached_spaces(&segmenter, line))
+            .collect();
+        assert!(half.is_empty(), "{half:?}");
+    }
+
     /// Vietnamese sentences for the packed-path tests (#333): syllables
     /// separated by single spaces, punctuation attached and spaced, an
     /// uppercase headline, brackets, a run of two spaces, a tab and a
@@ -3188,6 +3286,10 @@ mod tests {
         let segmenter =
             Segmenter::with_learner(Language::Cantonese, load_adaboost("cantonese.model"));
         assert_segment_into_matches(&segmenter, &CANTONESE_SENTENCES);
+        // Pointwise fast path with TW and QW rows and the joint decision of
+        // a space: lao.model.
+        let segmenter = Segmenter::with_learner(Language::Lao, load_adaboost("lao.model"));
+        assert_segment_into_matches(&segmenter, &LAO_SENTENCES);
         // Empty input yields an empty range slice.
         let mut buf = SegmentBuffer::new();
         assert!(segmenter.segment_into("", &mut buf).is_empty());
@@ -4120,8 +4222,9 @@ mod tests {
             split(Language::Korean, &["가나"], None, "가나 다"),
             &["가나", " ", "다"],
         );
-        // Thai and Japanese words split runs of letters: no rule there.
+        // Thai, Lao and Japanese words split runs of letters: no rule there.
         check("Thai", split(Language::Thai, &["กข"], None, "คกขค"), &["ค", "กข", "ค"]);
+        check("Lao", split(Language::Lao, &["ກຂ"], None, "ຄກຂຄ"), &["ຄ", "ກຂ", "ຄ"]);
         check(
             "Japanese",
             split(Language::Japanese, &["いう"], None, "あいうえ"),
@@ -4515,6 +4618,7 @@ mod tests {
             (Language::ClassicalChinese, "classical_chinese_pos.model", "學而時習之不亦說乎"),
             (Language::Vietnamese, "vietnamese_pos.model", "Hôm nay trời đẹp quá."),
             (Language::Cantonese, "cantonese_pos.model", "佢唔係我嘅朋友。"),
+            (Language::Lao, "lao_pos.model", "ພວກເຮົາໄປໂຮງຮຽນ ແລະ ຫ້ອງສະໝຸດ."),
         ];
         for (language, model, sentence) in cases {
             let segmenter = Segmenter::with_two_stage_learner(language, load_two_stage(model));

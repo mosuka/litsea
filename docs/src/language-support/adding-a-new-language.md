@@ -1,6 +1,6 @@
 # Adding a New Language
 
-Litsea's multilingual framework is designed to be easily extensible. This guide explains how to add support for a new language. The code snippets show the addition of Thai (issue #332); the prose also draws on the additions of English (issue #194) and Classical Chinese (issue #334).
+Litsea's multilingual framework is designed to be easily extensible. This guide explains how to add support for a new language. The code snippets show the addition of Thai (issue #332); the prose also draws on the additions of English (issue #194), Classical Chinese (issue #334) and Lao (issue #388), whose data is not a UD treebank.
 
 ## Steps Overview
 
@@ -168,12 +168,12 @@ beyond the standard error -- 82.76% without vs. 82.61% with, see
 raised the best dev Word F1 by more than one standard error: Thai gained
 4.76 points, Japanese and English 0.26 and 0.18, and Chinese and Korean
 none (see [Language Support
-Overview](overview.md#why-japanese-english-and-thai-have-tw-features)).
+Overview](overview.md#why-japanese-english-thai-and-lao-have-tw-features)).
 Issue #343 adopted `QW` for Thai alone: Thai and English passed the same
 rule (by 0.90 and 0.09 points), but the English model retrained with
 `QW` scored 0.01 points higher on the test split for 14% more
 segmentation instructions, so English was left out (see [Language Support
-Overview](overview.md#why-only-thai-has-qw-features)). Issue #333 added
+Overview](overview.md#why-only-thai-and-lao-have-qw-features)). Issue #333 added
 `SY` for Vietnamese, which puts a space between syllables: it raised the
 dev Word F1 by 2.74 points (see [Language Support
 Overview](overview.md#why-only-vietnamese-has-sy-features)).
@@ -192,7 +192,7 @@ File Format](../advanced/model-file-format.md#compatibility)).
 Litsea supports two corpus protocols, and the right choice depends on whether the language is written with spaces:
 
 - **Space-separated** (the default): words joined with a single space, one sentence per line. Used for languages written without spaces (Japanese, Chinese, Classical Chinese, Cantonese) or where spacing carries no boundary signal.
-- **Space-preserving TSV** (`--format tsv`, issue #152): tab-separated tokens where a token may itself be a literal space `" "`, so the original spacing survives into training as a first-class feature. Used for languages where the space itself is the strongest boundary signal (Korean, English), for languages whose text has spaces at some boundaries (Thai), and for languages whose words can contain spaces (Vietnamese).
+- **Space-preserving TSV** (`--format tsv`, issue #152): tab-separated tokens where a token may itself be a literal space `" "`, so the original spacing survives into training as a first-class feature. Used for languages where the space itself is the strongest boundary signal (Korean, English), for languages whose text has spaces at some boundaries (Thai, Lao), and for languages whose words can contain spaces (Vietnamese).
 
 If your language is written with spaces between words (like English, unlike Korean's inter-eojeol convention but the same underlying reasoning), use the space-preserving protocol:
 
@@ -228,6 +228,10 @@ Vietnamese-VTB they always carry the same label, so `joint_spaces()` in
 `packed_model.rs` (exhaustive, like `templates_for()`) makes the segmenter
 decide them together, and a model that decides them one by one glues
 spaces to words (see [Vietnamese](vietnamese.md#deciding-a-space-once)).
+The same holds for a language whose spaces fall between phrases, if a
+space inside a word is kept as part of the word: deciding the two gaps
+together raised the Lao dev Word F1 by 0.16 points (standard error 0.03;
+see [Lao](lao.md#feature-templates)).
 Check, too, that the treebank's text looks like the real input: VTB's
 text is tokenized, with a space on both sides of every punctuation mark,
 so the Vietnamese corpus rewrites a quarter of its sentences with the
@@ -315,6 +319,15 @@ closely related language can help too: adding the UD Chinese-GSD train
 split (written Mandarin) to the Cantonese data raised the held-out Word F1
 by 5.11 points (see [Cantonese](cantonese.md#training-data)).
 
+The data need not be a UD treebank. Lao is trained on HVULao_NLP, which
+gives the raw sentences and the segmented ones in separate files, with
+a tag set of its own: `scripts/corpus_hvulao.py` pairs the two, copies
+the spaces of the raw text onto the segmented one, and maps the tags to
+UPOS, the tag set of the POS models (see
+[Lao](lao.md#training-corpus)). Such a data set comes without a dev
+split; carve one out of the training data in contiguous blocks, so that
+neighbouring sentences of one article do not land on both sides.
+
 ## Step 8: Optionally Train a Two-Stage POS Model
 
 If UPOS-tagged data is available for the language, you can additionally
@@ -328,8 +341,8 @@ litsea train --pos --num-epochs 50 pos_features models/english_pos.model
 ```
 
 Sweep `--stage2-features` (`fast`/`balanced`/`full`) on a dev split the
-same way as the epoch sweep above; the eight bundled POS models picked
-`fast` (Japanese), `balanced` (Chinese and Classical Chinese), and `full` (Korean, English, Thai, Vietnamese and Cantonese)
+same way as the epoch sweep above; the nine bundled POS models picked
+`fast` (Japanese), `balanced` (Chinese, Classical Chinese and Lao), and `full` (Korean, English, Thai, Vietnamese and Cantonese)
 (see [Choosing a stage-2 feature
 set](../algorithm/two-stage-tagging.md#choosing-a-stage-2-feature-set)).
 
@@ -377,6 +390,11 @@ space-delimited language, the unspaced `_test_pos.txt` file measures the
 older unspaced protocol (Korean and English keep theirs only to reproduce
 earlier numbers; see `resources/eval/README.md`); for a language written
 without spaces it is the POS gold file.
+
+If the license of the data does not allow redistributing its sentences,
+leave the gold files out and document the commands that rebuild them
+instead, as for Lao, whose source websites gave no stated rights (see
+[Lao](lao.md#rebuilding-the-gold-files)).
 
 Update `resources/eval/README.md` with the new file(s) and their
 provenance/license (UD treebanks are typically CC BY-SA 4.0, distinct from

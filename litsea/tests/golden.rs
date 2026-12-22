@@ -317,6 +317,40 @@ fn golden_segment_vietnamese() {
 // ---------------------------------------------------------------------------
 
 #[test]
+fn golden_segment_lao() {
+    // Pins the current output of lao.model (issue #388), trained on
+    // HVULao_NLP. Spaces between phrases come back as their own tokens, as
+    // for Thai.
+    let segmenter = adaboost_segmenter(Language::Lao, "lao.model");
+    assert_segment(
+        &segmenter,
+        &[
+            ("ພວກເຮົາໄປໂຮງຮຽນ", &["ພວກເຮົາ", "ໄປ", "ໂຮງຮຽນ"]),
+            (
+                "ມື້ນີ້ອາກາດດີຫຼາຍ ຂ້ອຍຈະໄປຫຼິ້ນ",
+                &["ມື້ນີ້", "ອາກາດ", "ດີ", "ຫຼາຍ", " ", "ຂ້ອຍ", "ຈະ", "ໄປ", "ຫຼິ້ນ"],
+            ),
+            (
+                "ວຽງຈັນ ເປັນນະຄອນຫຼວງຂອງປະເທດລາວ",
+                &["ວຽງຈັນ", " ", "ເປັນ", "ນະຄອນຫຼວງ", "ຂອງ", "ປະເທດ", "ລາວ"],
+            ),
+            // Ko la (ໆ) stays on its word.
+            ("ເດັກໆ ຫຼິ້ນກັນຢູ່ໃນສະໜາມ", &["ເດັກໆ", " ", "ຫຼິ້ນກັນ", "ຢູ່", "ໃນ", "ສະໜາມ"]),
+            // ASCII and Lao digits.
+            (
+                "ລາຄາ 1,000 ກີບ ຫຼື ໑໐໐໐ ກີບ",
+                &["ລາຄາ", " ", "1,000", " ", "ກີບ", " ", "ຫຼື", " ", "໑໐໐໐", " ", "ກີບ"],
+            ),
+            // The two spellings of the vowel am: U+0EB3, and U+0ECD U+0EB2.
+            ("ກຳລັງ ແລະ ກໍາລັງ", &["ກຳລັງ", " ", "ແລະ", " ", "ກໍາລັງ"]),
+            // Edge case: a single character.
+            ("ກ", &["ກ"]),
+        ],
+    );
+    assert!(segmenter.segment("").is_empty());
+}
+
+#[test]
 fn golden_segment_with_pos_japanese_two_stage() {
     let segmenter = two_stage_segmenter(Language::Japanese, "japanese_pos.model");
     assert_segment_with_pos(
@@ -805,6 +839,62 @@ fn golden_segment_with_pos_vietnamese_two_stage() {
 // Model file round-trip: load -> save -> load must preserve predictions.
 // Guards the on-disk model format compatibility across refactoring.
 // ---------------------------------------------------------------------------
+
+#[test]
+fn golden_segment_with_pos_lao_two_stage() {
+    // Pins the current output of lao_pos.model (issue #388), trained on
+    // the space-preserving TSV corpus of HVULao_NLP with its tags mapped to
+    // UPOS.
+    let segmenter = two_stage_segmenter(Language::Lao, "lao_pos.model");
+    assert_segment_with_pos(
+        &segmenter,
+        &[
+            (
+                "ມື້ນີ້ອາກາດດີຫຼາຍ ຂ້ອຍຈະໄປຫຼິ້ນ",
+                &[
+                    ("ມື້ນີ້", "NOUN"),
+                    ("ອາກາດ", "NOUN"),
+                    ("ດີ", "ADJ"),
+                    ("ຫຼາຍ", "ADJ"),
+                    (" ", "X"),
+                    ("ຂ້ອຍ", "PRON"),
+                    ("ຈະ", "AUX"),
+                    ("ໄປ", "VERB"),
+                    ("ຫຼິ້ນ", "VERB"),
+                ],
+            ),
+            (
+                "ວຽງຈັນ ເປັນນະຄອນຫຼວງຂອງປະເທດລາວ",
+                &[
+                    ("ວຽງຈັນ", "NOUN"),
+                    (" ", "X"),
+                    ("ເປັນ", "VERB"),
+                    ("ນະຄອນຫຼວງ", "NOUN"),
+                    ("ຂອງ", "ADP"),
+                    ("ປະເທດ", "NOUN"),
+                    ("ລາວ", "PRON"),
+                ],
+            ),
+            (
+                "ລາຄາ 1,000 ກີບ ຫຼື ໑໐໐໐ ກີບ",
+                &[
+                    ("ລາຄາ", "NOUN"),
+                    (" ", "X"),
+                    ("1,000", "NUM"),
+                    (" ", "X"),
+                    ("ກີບ", "ADJ"),
+                    (" ", "X"),
+                    ("ຫຼື", "CCONJ"),
+                    (" ", "X"),
+                    ("໑໐໐໐", "NUM"),
+                    (" ", "X"),
+                    ("ກີບ", "ADJ"),
+                ],
+            ),
+        ],
+    );
+    assert!(segmenter.segment_with_pos("").expect("two-stage learner is set").is_empty());
+}
 
 #[test]
 fn roundtrip_adaboost_model() {

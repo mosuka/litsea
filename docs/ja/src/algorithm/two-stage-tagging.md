@@ -53,7 +53,7 @@ dev split でのスイープにより 20 エポックを選んでいます
 
 ## 実測の品質とスループット
 
-held-out の数値は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK test split に対する `litsea evaluate --pos`
+held-out の数値は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK test split と HVULao_NLP の test split に対する `litsea evaluate --pos`
 （[事前学習済みモデル](../pre-trained-models.md)を参照）です。スループットは
 本プロジェクトの開発機（AMD Ryzen AI Max+ 395、1 コアに固定。issue #318 で
 測り直し、中国語は issue #331 で、日本語・英語・タイ語は issue #336 で測り直し）での `cargo bench -- external_corpus` で、
@@ -71,6 +71,7 @@ held-out の数値は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK test split に対す�
 | 古典中国語¶ | 98.04% | 87.83% | 未計測 |
 | ベトナム語† | 91.08% | 80.41% | 未計測 |
 | 広東語‖ | 87.12% | 74.40% | 未計測 |
+| ラオ語†† | 85.12% | 77.52% | 未計測 |
 
 \* issue #331 で、1 分間の load average が 2.8〜6.6 のときに、以前の
 `chinese_pos.model`（UD Chinese-GSD だけで学習）と交互に測った値です。以前のモデルは
@@ -124,6 +125,15 @@ test split は train split と作品を共有しています。学習から除�
 `zukwaa_kingtaam.txt` の 84,682 文字に対する `litsea segment --pos`、3 回の
 中央値）、このモデルはテキストのタグ付けに 171.1M 命令、読み込みに 1,925.3M
 命令を要し、同じテキストで `chinese_pos.model` は 130.3M と 1,680.0M でした。
+
+†† HVULao_NLP の test split のうち、データセットがタグを付けている 980 文での
+値で、28 個のタグを UPOS に対応付けています
+（[ラオ語](../language-support/lao.md#品詞タグ)を参照）。スループットは
+issue #388 では `cargo bench` で計測していません。代わりにユーザー空間の
+命令数で数えると（`perf stat -e instructions:u`、`kotmai_aya.txt` の
+85,103 文字に対する `litsea segment --pos`、3 回の中央値）、このモデルは
+テキストのタグ付けに 110.8M 命令、読み込みに 891.6M 命令を要し、同じテキストで
+`thai_pos.model` は 139.7M と 640.5M でした。
 
 留意すべき 2 つの観察:
 
@@ -195,6 +205,12 @@ trigram で学習し直してからは（issue #336）、どちらも 98.59% で
 判定します。文の端にある空白と連続する空白は、どちらのモデルでもそれだけで
 1 つのトークンになります
 （[ベトナム語](../language-support/vietnamese.md#空白を-1-回で判定する)を参照）。
+ラオ語（issue #388）はタイ語と同じように書き、2 つのモデルはどちらも空白保持
+コーパスで学習しています: HVULao_NLP の dev split では、空白区切りコーパスで
+学習した分割モデルは Word F1 が 4.01 ポイント低くなりました（標準誤差 0.25）。
+ベトナム語と同じく、`lao.model` は空白の前後の 2 つのすき間をまとめて判定し、
+`lao_pos.model` の stage 1 は 1 つずつ判定します
+（[ラオ語](../language-support/lao.md#特徴量テンプレート)を参照）。
 
 ## stage-2 特徴量セットの選び方
 
@@ -250,6 +266,9 @@ UD Chinese-GSD と Chinese-GSDSimp の dev split で測った数値です。issu
 70 エポックで `full` は `balanced` と `fast` を Tagged F1 で 1.7〜1.8 ポイント
 上回ったため、`cantonese_pos.model` は `full` を 100 エポック（70 エポックより
 0.21 ポイント上）で使用しています。
+ラオ語（issue #388）では、50 エポックの `balanced` が dev の Tagged F1 で最良
+（78.42%）で、50 エポックの `fast`（標準誤差 0.05）と `full`（標準誤差 0.11）を
+0.12 ポイント上回ったため、`lao_pos.model` は `balanced` を使用しています。
 別の特徴量セットで再学習するには
 `extract --pos --stage2-features <set>` + `train --pos` を再実行するだけで、
 パイプラインの他の部分を変更する必要はありません。

@@ -42,7 +42,7 @@ Recall = TP / (TP + FN)
 
 ## 事前学習済みモデルのベンチマーク
 
-同梱の `japanese.model`、`chinese.model`、`korean.model`、`english.model`、`thai.model`、`classical_chinese.model`、`vietnamese.model`、`cantonese.model` は、
+同梱の `japanese.model`、`chinese.model`、`korean.model`、`english.model`、`thai.model`、`classical_chinese.model`、`vietnamese.model`、`cantonese.model`、`lao.model` は、
 通常の AdaBoost `-t`/`-i` 学習ではなく binary-perceptron 畳み込み手順で
 学習しています -- 正確な手順は[学習手順](../pre-trained-models.md#学習手順)を参照してください。
 `cantonese.model` 以外は、学習に使った各ツリーバンクの held-out テスト分割で評価しています。**単語 F1** は
@@ -70,9 +70,11 @@ Recall = TP / (TP + FN)
 train 分割では語境界の 11.3%）、空白で決まる境界は多くありません。単語 F1 は、
 特徴量テンプレートが文字の 3 つ組を読むようになって 83.54% から 88.40% に
 （issue #336。[タイ語](../language-support/thai.md#文字-trigram)を参照）、
-文字の 4-gram を読むようになって 89.05% に上がりましたが（issue #343。
-[タイ語](../language-support/thai.md#文字-4-gram)を参照）、いまも held-out の test 分割を持つ
-7 言語の中で最も低い値です（train 分割のない広東語は、学習から除いた文書でこれより低い値です）。
+文字の 4-gram を読むようになって 89.05% に上がりました（issue #343。
+[タイ語](../language-support/thai.md#文字-4-gram)を参照）。held-out の test 分割を持つ
+言語のうち、これより低いのはラオ語だけです（85.36%、HVULao_NLP の test 分割での値で、
+その分割は UD Thai-TUD より一貫性が低いものです。[ラオ語](../language-support/lao.md#学習済みモデル)を参照）。
+train 分割のない広東語は、学習から除いた文書でこれより低い値です。
 
 ベトナム語も同じプロトコルを使いますが、その空白は音節を区切るもので、語と語の
 間だけでなく語の中にもあります。ベトナム語の単語分割は、ほとんどがどの空白を

@@ -17,7 +17,7 @@ use crate::error::{CoreError, CoreResult};
 /// [`Language`] is `#[non_exhaustive]`, so adding a language upstream does
 /// not break this crate — but this constant must then be extended, which is
 /// checked by `test_supported_languages_round_trip`.
-pub const SUPPORTED_LANGUAGES: [Language; 8] = [
+pub const SUPPORTED_LANGUAGES: [Language; 9] = [
     Language::Japanese,
     Language::Chinese,
     Language::Korean,
@@ -26,6 +26,7 @@ pub const SUPPORTED_LANGUAGES: [Language; 8] = [
     Language::ClassicalChinese,
     Language::Vietnamese,
     Language::Cantonese,
+    Language::Lao,
 ];
 
 /// Parses a language name into a [`Language`].
@@ -91,6 +92,8 @@ mod tests {
         assert_eq!(parse_language("VI").unwrap(), Language::Vietnamese);
         assert_eq!(parse_language("cantonese").unwrap(), Language::Cantonese);
         assert_eq!(parse_language("YUE").unwrap(), Language::Cantonese);
+        assert_eq!(parse_language("lao").unwrap(), Language::Lao);
+        assert_eq!(parse_language("LO").unwrap(), Language::Lao);
     }
 
     #[test]
@@ -125,7 +128,8 @@ mod tests {
                 "thai",
                 "classical_chinese",
                 "vietnamese",
-                "cantonese"
+                "cantonese",
+                "lao"
             ]
         );
     }

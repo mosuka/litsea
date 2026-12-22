@@ -20,6 +20,10 @@ Litsea uses UD Treebanks as the data source for both word segmentation and POS t
 | Vietnamese | UD Vietnamese-VTB | `UD_Vietnamese-VTB` |
 | Cantonese | UD Cantonese-HK (a test split only) | `UD_Cantonese-HK` |
 
+Lao has no UD treebank of this kind; its models are trained on
+HVULao_NLP instead (see [A Data Set That Is Not a UD
+Treebank](#a-data-set-that-is-not-a-ud-treebank)).
+
 ### Step 1: Download a UD Treebank
 
 Use `scripts/download_udtreebank.sh` to download a UD Treebank. It prints the path to the training CoNLL-U file to stdout (for `yue`, whose treebank has only a test split, the path to the test file):
@@ -157,6 +161,29 @@ bash scripts/corpus_udtreebank.sh "$hk" hk.txt
 bash scripts/corpus_udtreebank.sh "$gsd" gsd.txt
 cat hk.txt hk.txt hk.txt hk.txt hk.txt gsd.txt > yue_corpus.txt
 ```
+
+### A Data Set That Is Not a UD Treebank
+
+The Lao models are trained on
+[HVULao_NLP](https://github.com/HaHVU/HVULao_NLP) (issue #388), which
+has a training split of 10,000 sentences and a test split of 1,000, each
+as raw sentences, segmented sentences and tagged sentences in separate
+files, with 28 tags of its own. `scripts/download_hvulao.sh` fetches the
+commit the bundled models were built from, and `scripts/corpus_hvulao.py`
+writes the space-preserving TSV corpus (with `--pos`, its `word/POS`
+form, the tags mapped to UPOS):
+
+```sh
+hvu=$(bash scripts/download_hvulao.sh -o /tmp)
+scripts/corpus_hvulao.py "$hvu" lao_corpus.tsv
+scripts/corpus_hvulao.py --pos "$hvu" lao_corpus_pos.tsv
+scripts/corpus_hvulao.py --split test "$hvu" lao_test.tsv
+```
+
+The script pairs each segmented sentence with its raw sentence and copies
+the spaces of the raw text onto it; sentences without a raw counterpart
+(27 of the training split) are left out, and it reports on standard
+error how many it wrote. See [Lao](../language-support/lao.md#training-corpus).
 
 ## Corpus for POS Tagging
 

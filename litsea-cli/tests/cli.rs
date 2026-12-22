@@ -170,9 +170,34 @@ fn test_segment_vietnamese_golden_output() {
     );
 }
 
+/// Pins Lao word-segmentation and POS output (same model outputs as the
+/// golden test suite) and the `-l lo` and `-l lao` wiring (issue #388). A
+/// space token between two words, joined by the separator, comes out as
+/// three spaces.
+#[test]
+fn test_segment_lao_golden_output() {
+    let sentence = "ວຽງຈັນ ເປັນນະຄອນຫຼວງຂອງປະເທດລາວ\n";
+    let output = run_litsea(
+        &["segment", "-l", "lo", model_path("lao.model").to_str().unwrap()],
+        Some(sentence),
+    );
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout), "ວຽງຈັນ   ເປັນ ນະຄອນຫຼວງ ຂອງ ປະເທດ ລາວ\n");
+
+    let output = run_litsea(
+        &["segment", "--pos", "-l", "lao", model_path("lao_pos.model").to_str().unwrap()],
+        Some(sentence),
+    );
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "ວຽງຈັນ/NOUN  /X ເປັນ/VERB ນະຄອນຫຼວງ/NOUN ຂອງ/ADP ປະເທດ/NOUN ລາວ/PRON\n"
+    );
+}
+
 /// The bundled models with the bench corpora they are measured on
 /// (`litsea/benches/bench.rs`), as `(language, model, corpus, pos)`.
-const BUNDLED_MODELS: [(&str, &str, &str, bool); 16] = [
+const BUNDLED_MODELS: [(&str, &str, &str, bool); 18] = [
     ("japanese", "japanese.model", "wagahaiwa_nekodearu.txt", false),
     ("japanese", "japanese_pos.model", "wagahaiwa_nekodearu.txt", true),
     ("chinese", "chinese.model", "rulin_waishi.txt", false),
@@ -189,6 +214,8 @@ const BUNDLED_MODELS: [(&str, &str, &str, bool); 16] = [
     ("vietnamese", "vietnamese_pos.model", "viet_nam_phong_tuc.txt", true),
     ("cantonese", "cantonese.model", "zukwaa_kingtaam.txt", false),
     ("cantonese", "cantonese_pos.model", "zukwaa_kingtaam.txt", true),
+    ("lao", "lao.model", "kotmai_aya.txt", false),
+    ("lao", "lao_pos.model", "kotmai_aya.txt", true),
 ];
 
 /// Returns the first `n` lines of a bench corpus in `resources/`, each with

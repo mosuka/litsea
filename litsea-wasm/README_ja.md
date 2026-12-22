@@ -1,6 +1,6 @@
 # litsea-wasm
 
-[Litsea](https://github.com/mosuka/litsea) の WebAssembly バインディングです。Litsea は日本語・中国語・韓国語・英語・タイ語・古典中国語（漢文）・ベトナム語・広東語に対応した、コンパクトな単語分割と品詞（POS）タグ付けのライブラリです。ブラウザ・Deno・各種バンドラで動作します。
+[Litsea](https://github.com/mosuka/litsea) の WebAssembly バインディングです。Litsea は日本語・中国語・韓国語・英語・タイ語・古典中国語（漢文）・ベトナム語・広東語・ラオ語に対応した、コンパクトな単語分割と品詞（POS）タグ付けのライブラリです。ブラウザ・Deno・各種バンドラで動作します。
 
 [English README](README.md)
 

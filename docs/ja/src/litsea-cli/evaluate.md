@@ -21,6 +21,9 @@ train 分割（ベトナム語のモデルは train 分割と dev 分割）で�
 モデルはこれで学習しているため、モデルが学習で見たテキストを採点することに
 なります: `cantonese.model` の単語 F1 はここでは 99.90% で、学習から除いた
 文書では 86.76% です（[広東語](../language-support/cantonese.md#設定の選び方)を参照）。
+ラオ語のファイルはありません: ラオ語のゴールドは HVULao_NLP の test 分割から
+作りますが、ここでは再配布しておらず、`scripts/corpus_hvulao.py` が作り直します
+（[ラオ語](../language-support/lao.md#ゴールドファイルの作り直し)を参照）。
 
 ## 使い方
 
@@ -39,9 +42,9 @@ litsea evaluate [OPTIONS] <MODEL_URI> <GOLD_FILE>
 
 | Option | Default | Description |
 |--------|---------|------------|
-| `-l`, `--language <LANGUAGE>` | `japanese` | モデルとゴールドコーパスの言語。指定可能な値: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh`, `vietnamese` / `vi`, `cantonese` / `yue` |
+| `-l`, `--language <LANGUAGE>` | `japanese` | モデルとゴールドコーパスの言語。指定可能な値: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh`, `vietnamese` / `vi`, `cantonese` / `yue`, `lao` / `lo` |
 | `--pos` | off | 単語分割と品詞推定を同時に評価します。[二段構成](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage)モデル（`train --pos`）が必要です。ゴールド形式は下記の `--format` と組み合わせて選択します |
-| `--format <FORMAT>` | `space` | ゴールドコーパスの形式。`--pos` なしの場合: `space`（スペース区切りトークン）または `tsv`（タブ区切りトークン。韓国語/英語/タイ語/ベトナム語の空白保持コーパスのように、トークンとして空白文字そのものを含められます）。`--pos` ありの場合: `space` は `"word/POS word/POS ..."`（二段構成の学習コーパス形式、無空白）を、`tsv` はタブ区切りの `"word/POS"` トークン（トークンは空白文字も可）を選択します（issue #196/#198。韓国語・英語・タイ語・ベトナム語の二段構成モデルが現在学習に使っている空白保持形式であり、これらの言語では学習時と実際の入力の双方に一致するプロトコルです） |
+| `--format <FORMAT>` | `space` | ゴールドコーパスの形式。`--pos` なしの場合: `space`（スペース区切りトークン）または `tsv`（タブ区切りトークン。韓国語/英語/タイ語/ベトナム語/ラオ語の空白保持コーパスのように、トークンとして空白文字そのものを含められます）。`--pos` ありの場合: `space` は `"word/POS word/POS ..."`（二段構成の学習コーパス形式、無空白）を、`tsv` はタブ区切りの `"word/POS"` トークン（トークンは空白文字も可）を選択します（issue #196/#198。韓国語・英語・タイ語・ベトナム語・ラオ語の二段構成モデルが現在学習に使っている空白保持形式であり、これらの言語では学習時と実際の入力の双方に一致するプロトコルです） |
 | `--user-words <FILE>` | なし | 評価時に適用するユーザー辞書（issue #263、#264）。ファイル形式と意味論は [`segment --user-words`](segment.md) と同じで、`--pos` ではタグも適用します |
 | `--user-words-gate <RATIO>` | なし | `--user-words` の flip ratio による gate（`0.0..=1.0`。`segment --user-words-gate` 参照）。`--user-words` が必要です |
 
@@ -58,7 +61,7 @@ litsea evaluate [OPTIONS] <MODEL_URI> <GOLD_FILE>
 
 予測トークンとゴールドトークンは、復元した文上の文字オフセットスパンの
 完全一致で対応付けます。空白のみのトークンはスコア計算から除外されるため、
-韓国語/英語/タイ語/ベトナム語の空白保持プロトコルが数値を押し上げることはありません。
+韓国語/英語/タイ語/ベトナム語/ラオ語の空白保持プロトコルが数値を押し上げることはありません。
 
 | メトリクス | 測るもの | 低い場合の意味 |
 |--------|----------|-------------------|
@@ -135,7 +138,7 @@ litsea evaluate --user-words words.txt --user-words-gate 0.5 -l japanese models/
 litsea evaluate --pos --user-words words.txt -l japanese models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
 ```
 
-韓国語・英語・タイ語・ベトナム語の二段構成モデルは空白保持コーパスで学習しているため
+韓国語・英語・タイ語・ベトナム語・ラオ語の二段構成モデルは空白保持コーパスで学習しているため
 （issue #198、#332、#333）、`--pos --format tsv` を `*_pos_spaced.tsv` のゴールドに対して
 実行して評価してください -- このプロトコルは、学習時と、`segment --pos` が実際に受け取る
 スペース付きのテキストの双方に一致します:

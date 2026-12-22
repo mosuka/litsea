@@ -29,10 +29,12 @@ pub const LITSEA_LANGUAGE_CLASSICAL_CHINESE: LitseaLanguage = 6;
 pub const LITSEA_LANGUAGE_VIETNAMESE: LitseaLanguage = 7;
 /// Cantonese.
 pub const LITSEA_LANGUAGE_CANTONESE: LitseaLanguage = 8;
+/// Lao.
+pub const LITSEA_LANGUAGE_LAO: LitseaLanguage = 9;
 
 /// Each language with its number and its name. The
 /// number of a language is its place here, from 1.
-const LANGUAGES: [(LitseaLanguage, Language, &CStr); 8] = [
+const LANGUAGES: [(LitseaLanguage, Language, &CStr); 9] = [
     (LITSEA_LANGUAGE_JAPANESE, Language::Japanese, c"japanese"),
     (LITSEA_LANGUAGE_CHINESE, Language::Chinese, c"chinese"),
     (LITSEA_LANGUAGE_KOREAN, Language::Korean, c"korean"),
@@ -45,6 +47,7 @@ const LANGUAGES: [(LitseaLanguage, Language, &CStr); 8] = [
     ),
     (LITSEA_LANGUAGE_VIETNAMESE, Language::Vietnamese, c"vietnamese"),
     (LITSEA_LANGUAGE_CANTONESE, Language::Cantonese, c"cantonese"),
+    (LITSEA_LANGUAGE_LAO, Language::Lao, c"lao"),
 ];
 
 /// Reads the language a caller passed.
@@ -162,6 +165,7 @@ mod tests {
             ("lzh", LITSEA_LANGUAGE_CLASSICAL_CHINESE),
             ("VI", LITSEA_LANGUAGE_VIETNAMESE),
             ("yue", LITSEA_LANGUAGE_CANTONESE),
+            ("lo", LITSEA_LANGUAGE_LAO),
         ] {
             let mut language = 0;
             // SAFETY: the pointers are those of this test.

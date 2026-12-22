@@ -28,6 +28,9 @@ public enum Language
 
     /// <summary>Cantonese.</summary>
     Cantonese = 8,
+
+    /// <summary>Lao.</summary>
+    Lao = 9,
 }
 
 /// <summary>The languages of the library, and their names.</summary>

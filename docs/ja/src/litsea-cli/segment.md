@@ -18,7 +18,7 @@ echo "text" | litsea segment [OPTIONS] <MODEL_URI>
 
 | Option | Default | Description |
 |--------|---------|------------|
-| `-l`, `--language <LANGUAGE>` | `japanese` | 文字タイプ分類に使用する言語。指定可能な値: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh`, `vietnamese` / `vi`, `cantonese` / `yue` |
+| `-l`, `--language <LANGUAGE>` | `japanese` | 文字タイプ分類に使用する言語。指定可能な値: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh`, `vietnamese` / `vi`, `cantonese` / `yue`, `lao` / `lo` |
 | `--pos` | off | 品詞推定付き分割を有効にします。[二段構成](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage)モデル（`train --pos`）が必要です |
 | `--format <FORMAT>` | `space` | 出力形式（issue #358）。`space` はトークンを空白 1 つで区切り、`tsv` はタブで区切ります。`tsv` は `evaluate --format tsv` と `extract --format tsv` が読む形式です（[タブ区切りの出力](#タブ区切りの出力--format-tsv)を参照）。`tsv` では、前後の空白を除いた後もタブを含む入力行はエラーになります |
 | `--threads <N>` | `1` | バッチ分割のワーカースレッド数（issue #185）。既定値では従来どおりのシングルスレッド動作。`N > 1` では入力行を並列に分割しつつ**入力順で**出力するため、出力はどちらでもバイト単位で同一です（`--pos` の有無を問わず使用可）。大きな入力の実時間はコア数に応じて短縮されますが、1 行あたりのレイテンシは変わりません。`N` は 1 から 65535 までで、`--threads 0` はエラーになります |
@@ -113,6 +113,19 @@ echo "佢唔係我嘅朋友。" | litsea segment -l cantonese ./models/cantonese
 ```text
 佢 唔 係 我 嘅 朋友 。
 ```
+
+**ラオ語:**
+
+```sh
+echo "ມື້ນີ້ອາກາດດີຫຼາຍ ຂ້ອຍຈະໄປຫຼິ້ນ" | litsea segment -l lao ./models/lao.model
+```
+
+```text
+ມື້ນີ້ ອາກາດ ດີ ຫຼາຍ   ຂ້ອຍ ຈະ ໄປ ຫຼິ້ນ
+```
+
+タイ語と同じく、入力の空白はそれだけで 1 トークンになり、2 つの区切りの間に
+出力されます。
 
 **ファイルの処理:**
 
@@ -253,7 +266,7 @@ printf '雪だるまを作る\n新幹線で帰る\n' \
 されます。この例では `雪だるま/NOUN を/ADP 作る/VERB`）、`--threads` でも
 出力は逐次実行とバイト単位で同一です。
 
-日本語・中国語・漢文・広東語・タイ語では、照合は文脈を見ません。登録語はその文字列が
+日本語・中国語・漢文・広東語・タイ語・ラオ語では、照合は文脈を見ません。登録語はその文字列が
 現れる場所すべてに適用されるため、`って` のような 2 文字の断片を語として登録
 すると、それを含む他の語をすべて壊します。短い語や曖昧な語を含む辞書には
 `--user-words-gate RATIO` を使うと、語が覆すモデルの margin の割合が `RATIO`

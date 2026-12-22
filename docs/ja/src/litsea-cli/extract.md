@@ -19,7 +19,7 @@ litsea extract [OPTIONS] <CORPUS_FILE> <FEATURES_FILE>
 
 | Option | Default | Description |
 |--------|---------|------------|
-| `-l`, `--language <LANGUAGE>` | `japanese` | 文字タイプ分類に使用する言語。指定可能な値: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh`, `vietnamese` / `vi`, `cantonese` / `yue` |
+| `-l`, `--language <LANGUAGE>` | `japanese` | 文字タイプ分類に使用する言語。指定可能な値: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh`, `vietnamese` / `vi`, `cantonese` / `yue`, `lao` / `lo` |
 | `--format <FORMAT>` | `space` | コーパスの形式: `space`（スペース区切りの単語）または `tsv`（タブ区切りのトークン。トークンは空白文字そのものでもよく、元の空白を保持できます）。`--pos` と併用でき（issue #198）、空白保持の `word/POS` コーパスから二段構成の特徴量を抽出できます |
 | `--pos` | off | [二段構成](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage)の学習用特徴量を抽出します。入力には品詞付きコーパスが必要です |
 | `--stage2-features <SET>` | `fast` | `--pos` 用の stage-2 単語特徴セット: `full`（品質最優先）、`balanced`、`fast`（速度最優先） |
@@ -86,6 +86,9 @@ litsea extract -l vi --format tsv --tag-free ./corpus_vi.tsv ./features_vi.txt
 
 # Cantonese (the bundled model is tag-free)
 litsea extract -l yue --tag-free ./corpus_yue.txt ./features_yue.txt
+
+# Lao (space-preserving TSV; the bundled model is tag-free)
+litsea extract -l lo --format tsv --tag-free ./corpus_lo.tsv ./features_lo.txt
 ```
 
 成功時のstderr出力:

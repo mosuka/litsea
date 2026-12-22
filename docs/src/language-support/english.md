@@ -136,7 +136,7 @@ standard error, but the model retrained with them (20 epochs, pruned to
 20,000 features) scored 98.60% on the test split against this model's
 98.59%, for 14% more segmentation instructions and twice the file size.
 See [Language Support
-Overview](overview.md#why-only-thai-has-qw-features).
+Overview](overview.md#why-only-thai-and-lao-have-qw-features).
 
 Held-out metrics are computed on the original spaced text with space
 tokens excluded from scoring.

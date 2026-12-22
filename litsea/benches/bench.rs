@@ -54,6 +54,7 @@ fn bench_segment_short(c: &mut Criterion) {
         ("classical_chinese", Language::ClassicalChinese, "classical_chinese.model"),
         ("vietnamese", Language::Vietnamese, "vietnamese.model"),
         ("cantonese", Language::Cantonese, "cantonese.model"),
+        ("lao", Language::Lao, "lao.model"),
     ];
 
     let inputs: &[(&str, &str)] = &[
@@ -65,6 +66,7 @@ fn bench_segment_short(c: &mut Criterion) {
         ("classical_chinese", "學而時習之不亦說乎"),
         ("vietnamese", "Hôm nay trời đẹp quá."),
         ("cantonese", "我哋今日去飲茶。"),
+        ("lao", "ພວກເຮົາໄປໂຮງຮຽນ"),
     ];
 
     let mut group = c.benchmark_group("segment_short");
@@ -153,6 +155,7 @@ fn bench_external_corpus(c: &mut Criterion) {
         ),
         ("vietnamese", Language::Vietnamese, "vietnamese.model", "viet_nam_phong_tuc.txt"),
         ("cantonese", Language::Cantonese, "cantonese.model", "zukwaa_kingtaam.txt"),
+        ("lao", Language::Lao, "lao.model", "kotmai_aya.txt"),
     ];
     for (id, language, model, corpus) in segment_cases {
         let (lines, chars) = load_corpus_lines(corpus);
@@ -202,6 +205,7 @@ fn bench_external_corpus(c: &mut Criterion) {
             "cantonese_pos.model",
             "zukwaa_kingtaam.txt",
         ),
+        ("lao-two-stage", Language::Lao, "lao_pos.model", "kotmai_aya.txt"),
     ];
     for (id, language, model, corpus) in two_stage_cases {
         let (lines, chars) = load_corpus_lines(corpus);
@@ -293,6 +297,7 @@ fn bench_segment_into(c: &mut Criterion) {
         ),
         ("vietnamese", Language::Vietnamese, "vietnamese.model", "viet_nam_phong_tuc.txt"),
         ("cantonese", Language::Cantonese, "cantonese.model", "zukwaa_kingtaam.txt"),
+        ("lao", Language::Lao, "lao.model", "kotmai_aya.txt"),
     ];
     for (id, language, model, corpus) in cases {
         let (lines, chars) = load_corpus_lines(corpus);
@@ -335,6 +340,7 @@ fn bench_segment_into(c: &mut Criterion) {
             "viet_nam_phong_tuc.txt",
         ),
         ("cantonese", Language::Cantonese, "cantonese_pos.model", "zukwaa_kingtaam.txt"),
+        ("lao", Language::Lao, "lao_pos.model", "kotmai_aya.txt"),
     ];
     for (id, language, model, corpus) in two_stage_cases {
         let (lines, chars) = load_corpus_lines(corpus);

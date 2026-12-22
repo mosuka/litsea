@@ -130,8 +130,8 @@ on earlier boundary decisions:
    skipped loads would each add `0.0`); only the serial dependency between
    positions disappears.
 
-For Vietnamese, where a word can contain spaces, one more step runs
-between the two passes (issue #333; see [Vietnamese: Deciding a Space
+For Vietnamese and Lao, where a word can contain spaces, one more step runs
+between the two passes (issues #333 and #388; see [Vietnamese: Deciding a Space
 Once](../language-support/vietnamese.md#deciding-a-space-once)). On a
 pointwise model, it rewrites the static scores so that the two gaps of a
 single space between two other characters share one decision: both get
@@ -139,7 +139,7 @@ single space between two other characters share one decision: both get
 two margins. Every gap of a space at the edge of the sentence, or of a
 run of two or more spaces, has its margin raised to at least zero: a
 boundary. A tag-dependent model, such as stage 1 of
-`vietnamese_pos.model`, decides the two gaps of a single space one by one
+`vietnamese_pos.model` or `lao_pos.model`, decides the two gaps of a single space one by one
 in the sequential pass, and the boundaries at the edges and in runs are
 forced decisions there, set after the user dictionary's. The other
 languages skip the step after one check per sentence.
@@ -230,7 +230,7 @@ With a user dictionary set (`Segmenter::with_user_dictionary` or
    no boundary (`O`) inside it. The other positions are decided by the
    model as above; on a tag-dependent model, a forced decision enters the
    tag history like a model decision.
-4. For Vietnamese (issue #333), on a pointwise model, a decision forced on
+4. For Vietnamese and Lao (issues #333 and #388), on a pointwise model, a decision forced on
    one gap of a single space is copied to its other gap, so the two gaps
    stay one decision. The gate's unconstrained scores are the joint ones.
    On a tag-dependent model, the boundaries at the edges and in runs of
@@ -278,6 +278,6 @@ The segmentation algorithm is **linear** in the length of the input:
 
 - Each character position is visited once: O(n)
 - Feature lookup at each position: O(1) (a fixed number of templates, scored through merged-table probes and direct array loads; no per-template keys or strings are built)
-- Prediction at each position: O(f) where f is the number of active features (~38-46, or 16 fewer for a tag-free model), but with families merged -- the static pass costs ~2 hash probes (`UW`, `BW`; 3 with `TW`, 4 with `TW` and `QW`) plus a handful of direct vector loads per character, and with `SY` three string probes per run of spaces, and the sequential pass is 4 direct loads from the folded tables, skipped entirely for a tag-free model (the bundled `korean.model`, `english.model`, `classical_chinese.model` and `vietnamese.model`)
+- Prediction at each position: O(f) where f is the number of active features (~38-46, or 16 fewer for a tag-free model), but with families merged -- the static pass costs ~2 hash probes (`UW`, `BW`; 3 with `TW`, 4 with `TW` and `QW`) plus a handful of direct vector loads per character, and with `SY` three string probes per run of spaces, and the sequential pass is 4 direct loads from the folded tables, skipped entirely for a tag-free model (the bundled `korean.model`, `english.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model` and `lao.model`)
 - Total: O(n * f) which is effectively O(n)
 - Allocation profile: the packed context stores no slices of the input, only flat `u32`/`u8` arrays and per-character byte offsets in a reusable `SegmentBuffer`, the bias is cached, and no strings are built anywhere in the hot loop (the packed table itself is compiled once per model load, off the hot path)

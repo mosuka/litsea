@@ -421,6 +421,7 @@ mod tests {
             (Language::ClassicalChinese, "學而時習之，不亦說乎"),
             (Language::Vietnamese, "Đại học Bách khoa, năm 1956"),
             (Language::Cantonese, "佢唔係我嘅朋友，的了㗎"),
+            (Language::Lao, "ເດັກໆ ໄປ ໓ ຄົນ"),
         ] {
             let (sent, type_ids) = context(language, text);
             for start in 0..sent.len() {
