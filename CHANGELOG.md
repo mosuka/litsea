@@ -4,6 +4,14 @@
 
 ### Added
 
+- An Android library (#393): `litsea-android` builds the AAR
+  `io.github.mosuka:litsea-android`, for apps in Kotlin or Java on
+  Android 8.0 (API level 26) and later, with the native library for
+  `arm64-v8a`, `armeabi-v7a`, `x86_64` and `x86`. It compiles the Java
+  sources and the crate of `litsea-java`, so the API is the same, but for
+  `http(s)://` model URIs, which it does not fetch: an app passes the bytes
+  of a model to `Segmenter.fromBytes`. The 64-bit libraries support memory
+  pages of 16 KB, and the AAR carries the R8 rules the library needs.
 - Lao (#388): `Language::Lao` (`lao`, `lo`) in the library, the CLI, the C
   API and the nine bindings (`LITSEA_LANGUAGE_LAO` = 9 in C, `Language.LAO`
   in Python and Java), with Thai's nine character types, the Lao letters in

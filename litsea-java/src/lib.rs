@@ -1,7 +1,8 @@
 //! The JNI layer of the Java binding of Litsea (`io.github.mosuka:litsea`).
 //!
 //! The Java library (`src/main/java/io/github/mosuka/litsea/`) loads this
-//! library with `System.load`, and `JNI_OnLoad` registers the native methods
+//! library with `System.load`, or on Android (`litsea-android/`) with
+//! `System.loadLibrary`, and `JNI_OnLoad` registers the native methods
 //! of the class `io.github.mosuka.litsea.Native` from the table of this
 //! crate: a method of the table that Java does not declare, with its
 //! signature, fails the load, with its name, rather than its first call. A
@@ -31,7 +32,7 @@ use std::ffi::c_void;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use jni::objects::JClass;
-use jni::sys::{JNI_OK, JNI_VERSION_1_8, JavaVM, jint};
+use jni::sys::{JNI_OK, JNI_VERSION_1_6, JavaVM, jint};
 use jni::{Env, EnvUnowned, NativeMethod, jni_sig, jni_str, native_method};
 
 use crate::error::ThrowLitseaException;
@@ -52,6 +53,10 @@ use crate::trainer::{
 use crate::values::{
     language_count, language_name, language_parse, tag_count, tag_name, tag_parse,
 };
+
+/// The version of JNI this library asks for: it uses nothing newer, and 1.6
+/// is the newest that Android takes.
+const JNI_VERSION: jint = JNI_VERSION_1_6;
 
 /// The class whose native methods the table registers.
 const NATIVE_CLASS: &str = "io/github/mosuka/litsea/Native";
@@ -248,7 +253,7 @@ pub unsafe extern "system" fn JNI_OnLoad(vm: *mut JavaVM, _reserved: *mut c_void
         let mut env_ptr: *mut c_void = std::ptr::null_mut();
         // SAFETY: the JVM passes its JavaVM, whose function table has GetEnv
         // (JNI 1.2 and later); the thread that runs JNI_OnLoad is attached.
-        let status = unsafe { ((*(*vm)).v1_2.GetEnv)(vm, &mut env_ptr, JNI_VERSION_1_8) };
+        let status = unsafe { ((*(*vm)).v1_2.GetEnv)(vm, &mut env_ptr, JNI_VERSION) };
         if status != JNI_OK || env_ptr.is_null() {
             return;
         }
@@ -266,7 +271,7 @@ pub unsafe extern "system" fn JNI_OnLoad(vm: *mut JavaVM, _reserved: *mut c_void
             Ok(())
         });
     }));
-    JNI_VERSION_1_8
+    JNI_VERSION
 }
 
 /// The work of `JNI_OnLoad`, with its failure as a message.

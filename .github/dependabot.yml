@@ -106,6 +106,22 @@ updates:
           - "minor"
           - "patch"
 
+  # The plugins and the dependencies of litsea-android, and the Gradle of its
+  # wrapper.
+  - package-ecosystem: "gradle"
+    directory: "/litsea-android"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    groups:
+      # Same batching rationale as the cargo ecosystem above.
+      gradle-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

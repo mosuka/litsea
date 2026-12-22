@@ -44,3 +44,8 @@ docs/ja/src/bindings/dotnet.md text eol=lf
 # which needs LF; and mvnw.cmd, which cmd.exe runs, CRLF.
 litsea-java/mvnw text eol=lf
 litsea-java/mvnw.cmd text eol=crlf
+
+# The Gradle Wrapper of litsea-android, as the Maven Wrapper.
+litsea-android/gradlew text eol=lf
+litsea-android/gradlew.bat text eol=crlf
+*.jar binary

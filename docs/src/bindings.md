@@ -1,6 +1,6 @@
 # Language Bindings
 
-Litsea is a Rust library, but it is also usable from other languages. The bindings live in this repository, and are versioned and released together with `litsea` itself. All but `litsea-go` and `litsea-dotnet`, a Go module and a .NET package over `litsea-c`, are members of the Cargo workspace.
+Litsea is a Rust library, but it is also usable from other languages. The bindings live in this repository, and are versioned and released together with `litsea` itself. All are members of the Cargo workspace but `litsea-go` and `litsea-dotnet`, a Go module and a .NET package over `litsea-c`, and `litsea-android`, the Android build of `litsea-java`.
 
 ## Crates
 
@@ -16,6 +16,7 @@ Litsea is a Rust library, but it is also usable from other languages. The bindin
 | [`litsea-go`](bindings/go.md) | Go 1.26+ | cgo, over `litsea-c` | Available |
 | [`litsea-dotnet`](bindings/dotnet.md) | .NET 10+ | P/Invoke (`LibraryImport`), over `litsea-c` | Available |
 | [`litsea-java`](bindings/java.md) | Java 21+ | JNI (`jni` crate) | Available |
+| [`litsea-android`](bindings/android.md) | Android 8.0+ (API level 26) | JNI, from the sources of `litsea-java` | Available |
 
 ## Capabilities
 
@@ -32,6 +33,7 @@ Every binding segments, tags and takes a user dictionary, but not every host all
 | `litsea-go` | Bytes, path, `file://`, `http(s)://` | Yes, blocking the goroutine | Yes: when its `context.Context` is done |
 | `litsea-dotnet` | Bytes, path, `file://`, `http(s)://` | Yes, blocking the thread | Yes: when its `CancellationToken` is cancelled |
 | `litsea-java` | Bytes, path, `file://`, `http(s)://` | Yes, blocking the thread | Yes: from another thread, with a `CancelToken` |
+| `litsea-android` | Bytes, path, `file://` | Yes, blocking the thread | Yes: from another thread, with a `CancelToken` |
 
 ## Design principles
 
@@ -39,7 +41,7 @@ These apply to every binding.
 
 ### Models are never embedded
 
-A binding package ships code only. The caller supplies a model as raw bytes, a filesystem path, a `file://` path, or an `http(s)://` URL; `litsea-wasm` takes raw bytes only, and the page fetches the model. The bundled models range from 86 KB to 16 MB each, so embedding all nine languages would push a wheel or npm package past 70 MB; keeping models external also means a model can be updated without republishing the binding.
+A binding package ships code only. The caller supplies a model as raw bytes, a filesystem path, a `file://` path, or an `http(s)://` URL; `litsea-wasm` takes raw bytes only, and the page fetches the model; `litsea-android` takes no URL, and the app fetches the model. The bundled models range from 86 KB to 16 MB each, so embedding all nine languages would push a wheel or npm package past 70 MB; keeping models external also means a model can be updated without republishing the binding.
 
 See [Pre-trained Models](pre-trained-models.md) for where to get a model.
 

@@ -25,6 +25,7 @@ Litsea is usable from other languages through bindings that live in this reposit
 | [`litsea-go`](litsea-go/README.md) (Go: `github.com/mosuka/litsea/litsea-go`, with `litsea-c`) | Go 1.26+ | Available |
 | [`litsea-dotnet`](litsea-dotnet/README.md) (NuGet: `Litsea`) | .NET 10+ | Available |
 | [`litsea-java`](litsea-java/README.md) (Maven Central: `io.github.mosuka:litsea`) | Java 21+ | Available |
+| [`litsea-android`](litsea-android/README.md) (Maven Central: `io.github.mosuka:litsea-android`) | Android 8.0+ | Available |
 
 Bindings ship code only; models are supplied by the caller as a path, bytes, or URL. `litsea-binding-core` holds the logic they share.
 

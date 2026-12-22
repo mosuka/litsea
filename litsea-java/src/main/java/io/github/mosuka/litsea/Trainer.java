@@ -36,7 +36,9 @@ public final class Trainer implements AutoCloseable {
 
   /**
    * Starts from a model instead of from nothing: a path, {@code file://} followed by a path, or an
-   * {@code http(s)://} URL, which is fetched before this method returns.
+   * {@code http(s)://} URL, which is fetched before this method returns. The Android library
+   * fetches no URL, and throws a {@link LitseaException} of the kind {@link
+   * LitseaException.Kind#UNSUPPORTED}.
    *
    * @param uri the URI of the model
    * @throws NullPointerException {@code uri} is null

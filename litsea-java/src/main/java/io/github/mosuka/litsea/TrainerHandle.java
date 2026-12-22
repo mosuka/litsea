@@ -1,6 +1,5 @@
 package io.github.mosuka.litsea;
 
-import java.lang.ref.Cleaner;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.LongFunction;
 import org.jspecify.annotations.Nullable;
@@ -18,7 +17,7 @@ final class TrainerHandle {
   }
 
   private final NativeHandle handle;
-  private final Cleaner.Cleanable cleanable;
+  private final Cleanable cleanable;
   private final ReentrantLock lock = new ReentrantLock();
 
   /** The handle of a trainer the native library made, closed when its owner is unreachable. */

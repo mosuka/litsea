@@ -304,7 +304,7 @@ litsea evaluate -l english --pos --format tsv models/english_pos.model resources
 - `litsea-c/src/language.rs`: 次の番号の定数 `LITSEA_LANGUAGE_*` と、表の行。`litsea-c/tests/c/layout.c` の最後の言語の検査と `litsea-c/tests/c/test_basics.c` の件数も直し、`make header-litsea-c` で `litsea-c/include/litsea.h` を作り直す
 - `litsea-go/language.go`: 新しい `Language` の定数（無ければ `TestThePackageUsesTheWholeCAPI` が失敗する）と、`litsea-go/values_test.go` の `TestLanguages` に載せる名前
 - `litsea-dotnet/src/Litsea/Values.cs`: `Language` の新しいメンバー（無ければ `litsea-dotnet/tests/Litsea.Tests/CApiTests.cs` の `Every_constant_of_the_header_has_its_value_in_the_package` と `The_names_of_the_values` が失敗する）
-- `litsea-java/src/values.rs`: `LANGUAGES` に、その言語と `LITSEA_LANGUAGE_*` の定数の番号（無ければ `every_supported_language_has_a_number` が失敗する）。`litsea-java/src/main/java/io/github/mosuka/litsea/Language.java`: その番号と名前を持つ新しい定数（無ければ `LibraryTest` の `theLanguagesAreThoseOfTheLibrary` が失敗する）。`a_number_of_no_language_is_refused` と `LibraryTest` の `aNumberOfNoLanguageOrTagIsRefused` の、最後の言語の次の番号
+- `litsea-java/src/values.rs`: `LANGUAGES` に、その言語と `LITSEA_LANGUAGE_*` の定数の番号（無ければ `every_supported_language_has_a_number` が失敗する）。`litsea-java/src/main/java/io/github/mosuka/litsea/Language.java`: その番号と名前を持つ新しい定数（無ければ `LibraryTest` の `theLanguagesAreThoseOfTheLibrary` が失敗する）。`a_number_of_no_language_is_refused` と `LibraryTest` の `aNumberOfNoLanguageOrTagIsRefused` の、最後の言語の次の番号。`litsea-android` は同じソースをコンパイルするので、直すものは無い
 
 **モデルに依存するテスト（先に学習済みモデルが必要）:**
 

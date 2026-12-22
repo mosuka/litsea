@@ -1,7 +1,5 @@
 package io.github.mosuka.litsea;
 
-import java.lang.ref.Cleaner;
-
 /**
  * A token that stops a training early: pass it to {@code train}, and call {@link #cancel()} from
  * another thread. The AdaBoost trainer checks it once per round, the perceptron trainers per epoch
@@ -13,7 +11,7 @@ import java.lang.ref.Cleaner;
  */
 public final class CancelToken implements AutoCloseable {
   private final NativeHandle handle;
-  private final Cleaner.Cleanable cleanable;
+  private final Cleanable cleanable;
 
   /** A token in the state that lets a training run. */
   public CancelToken() {

@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+#
+# Runs the tests of litsea-android, the Android library (#393), on the
+# devices and the emulators that adb lists.
+#
+# Usage:
+#   scripts/test_litsea_android.sh
+#
+# It runs, in litsea-android:
+#
+#   - the test of the documentation, on this machine;
+#   - the tests of the library (src/androidTest), on each device, with the
+#     crate litsea-java built for the ABIs of the devices with the feature
+#     `test-hooks`, whose native methods the tests call;
+#   - the test of the example (example/), an app that R8 shrank, on each
+#     device;
+#   - the files of a release, with the AAR for every ABI, made and checked
+#     (scripts/package_litsea_android.sh).
+#
+# The results are counted here: Gradle ends with success when the process of
+# the tests of an app crashes before the first test. A test that fails or is
+# skipped, or a device that ran none, fails the run.
+#
+# Needs a JDK (17 or later), cargo-ndk, the Rust targets of the four ABIs and
+# the Android SDK (ANDROID_HOME) with what litsea-android/build.gradle.kts
+# names, and a device or an emulator of API level 26 or later. Runs from the
+# workspace root.
+#
+# Environment:
+#   ANDROID_SERIAL           The devices to run the tests on, by the serial
+#                            numbers of adb, with commas between them.
+#                            Default: every device.
+#   LITSEA_ANDROID_PACKAGES  The directory of the files of a release, which
+#                            release.yml publishes. Default:
+#                            target/android-packages.
+
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+if [ -z "${ANDROID_HOME:-}" ]; then
+  echo "error: ANDROID_HOME, the directory of the Android SDK, is not set" >&2
+  exit 1
+fi
+adb="$ANDROID_HOME/platform-tools/adb"
+
+# The devices Gradle runs the tests on: those of ANDROID_SERIAL, or all.
+serials="$(tr ',' '\n' <<< "${ANDROID_SERIAL:-}")"
+if [ -z "$serials" ]; then
+  serials="$("$adb" devices | awk '$2 == "device" { print $1 }')"
+fi
+if [ -z "$serials" ]; then
+  "$adb" devices >&2
+  echo "error: no device or emulator is connected" >&2
+  exit 1
+fi
+devices=0
+abis=""
+while IFS= read -r serial; do
+  abi="$("$adb" -s "$serial" shell getprop ro.product.cpu.abi < /dev/null | tr -d '\r')"
+  api="$("$adb" -s "$serial" shell getprop ro.build.version.sdk < /dev/null | tr -d '\r')"
+  echo "--- $serial: API level $api, $abi ---"
+  devices=$((devices + 1))
+  case ",$abis," in
+  *",$abi,"*) ;;
+  *) abis="${abis:+$abis,}$abi" ;;
+  esac
+done <<< "$serials"
+
+gradle() {
+  litsea-android/gradlew -p litsea-android --console=plain "$@"
+}
+
+# The results of an earlier run would be counted with those of this one.
+results=(
+  "litsea-android/build/test-results/testDebugUnitTest"
+  "litsea-android/build/outputs/androidTest-results/connected"
+  "litsea-android/example/build/outputs/androidTest-results/connected"
+)
+rm -rf "${results[@]}"
+
+# Counts the tests of a directory of results, which are of <runs> runs.
+count() { # <what> <directory> <runs>
+  python3 - "$@" <<'PYTHON'
+import pathlib
+import sys
+import xml.etree.ElementTree as ET
+
+what, directory, runs = sys.argv[1], pathlib.Path(sys.argv[2]), int(sys.argv[3])
+files = sorted(directory.rglob("TEST-*.xml"))
+if len(files) != runs:
+    sys.exit(f"error: {what}: {len(files)} files of results in {directory}, not {runs}")
+total = 0
+for file in files:
+    cases = list(ET.parse(file).getroot().iter("testcase"))
+    if not cases:
+        sys.exit(f"error: {what}: no test ran ({file.name})")
+    for case in cases:
+        for problem in ("failure", "error", "skipped"):
+            found = case.find(problem)
+            if found is not None:
+                name = f"{case.get('classname')}.{case.get('name')}"
+                sys.exit(f"error: {what}: {name}: {problem} ({file.name})\n{found.text or ''}")
+    total += len(cases)
+print(f"--- {what}: {total} tests passed, in {runs} runs ---")
+PYTHON
+}
+
+# The Gradle builds end with an error for a test that fails; the results are
+# counted all the same, which says which.
+status=0
+gradle -Plitsea.abis="$abis" testDebugUnitTest connectedDebugAndroidTest || status=$?
+count "the documentation" "${results[0]}" 1
+count "the library" "${results[1]}" "$devices"
+[ "$status" = 0 ] || exit "$status"
+
+gradle -Plitsea.abis="$abis" :example:connectedReleaseAndroidTest || status=$?
+count "the example" "${results[2]}" "$devices"
+[ "$status" = 0 ] || exit "$status"
+
+# The files of a release, with the AAR for every ABI.
+scripts/package_litsea_android.sh "${LITSEA_ANDROID_PACKAGES:-target/android-packages}"

@@ -67,6 +67,7 @@
   - [Go](bindings/go.md)
   - [.NET](bindings/dotnet.md)
   - [Java](bindings/java.md)
+  - [Android](bindings/android.md)
 
 # トレーニングガイド
 

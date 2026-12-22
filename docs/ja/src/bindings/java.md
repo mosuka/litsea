@@ -1,6 +1,6 @@
 # Java
 
-`litsea-java` は、`litsea-binding-core` を JNI で呼び出す Java のライブラリです（`litsea-java/src/*.rs`）。**Java 21 以降**が必要です。[C API](c.md) は経由しません。JNI を使わずに C API を呼び出すには Java 22 以降が必要になるためです。
+`litsea-java` は、`litsea-binding-core` を JNI で呼び出す Java のライブラリです（`litsea-java/src/*.rs`）。**Java 21 以降**が必要です。[C API](c.md) は経由しません。JNI を使わずに C API を呼び出すには Java 22 以降が必要になるためです。Android アプリ向けには、同じソースから作る [`litsea-android`](android.md) があります。
 
 実験的なもので、Litsea のマイナーバージョンで変わることがあります。
 
@@ -239,5 +239,7 @@ make lint-litsea-java        # clippy と Spotless（google-java-format）
 make format-litsea-java      # Spotless
 make check-docs-litsea-java  # Javadoc（警告をエラーとして扱う）
 ```
+
+`src/main/java` は [`litsea-android`](android.md) もコンパイルするので、Java 17 と、Android の API レベル 26 にあるものだけを使います。`src/desktop/java` には、Android が独自のものを持つ 2 つのクラス（`NativeLibrary` と `Cleaners`）があります。
 
 ビルドでは、`javac` の警告をエラーとして扱います。テストは、feature `test-hooks` を付けてビルドしたライブラリに対して `-Xcheck:jni` の下で動かし、その後、独立したプロジェクトに jar を追加して例を実行します。ライブラリが登録するメソッドを `Native` が宣言していなければ読み込みが失敗し、`Native` の `native` メソッドをライブラリが登録していなければテストが失敗します。
