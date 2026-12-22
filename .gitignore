@@ -69,3 +69,9 @@ Gemfile.lock
 # build with other settings writes)
 litsea-dotnet/**/bin/
 litsea-dotnet/**/obj/
+# litsea-android: the builds of Gradle, and the path of the SDK of the machine
+litsea-android/.gradle/
+litsea-android/.kotlin/
+litsea-android/build/
+litsea-android/example/build/
+litsea-android/local.properties

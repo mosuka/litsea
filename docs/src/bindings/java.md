@@ -1,6 +1,6 @@
 # Java
 
-`litsea-java` is a Java library over `litsea-binding-core`, which it calls through JNI (`litsea-java/src/*.rs`). It requires **Java 21 or later**. It does not go through the [C API](c.md): calling one without JNI needs Java 22 or later.
+`litsea-java` is a Java library over `litsea-binding-core`, which it calls through JNI (`litsea-java/src/*.rs`). It requires **Java 21 or later**. It does not go through the [C API](c.md): calling one without JNI needs Java 22 or later. For Android apps there is [`litsea-android`](android.md), built from the same sources.
 
 The binding is experimental: it can change in a minor version of Litsea.
 
@@ -239,5 +239,7 @@ make lint-litsea-java        # clippy and Spotless (google-java-format)
 make format-litsea-java      # Spotless
 make check-docs-litsea-java  # the Javadoc, with its warnings as errors
 ```
+
+`src/main/java` is compiled by [`litsea-android`](android.md) too, so it keeps to Java 17 and to what Android has from API level 26; `src/desktop/java` has the two classes of which Android has its own, `NativeLibrary` and `Cleaners`.
 
 The build treats the warnings of `javac` as errors. The tests run under `-Xcheck:jni` against the library built with the feature `test-hooks`, and then a project of its own adds the jar and runs the example. A method the library registers that `Native` does not declare fails the load, and a `native` method of `Native` that the library does not register fails a test.

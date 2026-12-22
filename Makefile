@@ -23,6 +23,11 @@ CARGO_WITH_RBCONFIG = ruby -rrbconfig -e 'RbConfig::CONFIG.each { |k, v| ENV["RB
 CBINDGEN_VERSION = 0.29.4
 CARGO_C_VERSION = 0.10.28
 
+# The version of cargo-ndk, which builds the crate litsea-java for the ABIs of
+# Android (litsea-android/build.gradle.kts calls it).
+# .github/actions/setup-litsea-android reads it from here.
+CARGO_NDK_VERSION = 4.1.2
+
 # Runs the C tests a second time with AddressSanitizer and
 # UndefinedBehaviorSanitizer (scripts/test_litsea_c.sh). On Linux only: the
 # leak check of AddressSanitizer is not in Apple's Clang.
@@ -38,8 +43,11 @@ help: ## Show help
 	@echo "Available targets:"
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-24s %s\n", $$1, $$2}'
 
-clean: clean-litsea-c clean-litsea-dotnet clean-litsea-java clean-litsea-python clean-litsea-nodejs clean-litsea-php clean-litsea-ruby clean-litsea-wasm ## Clean the project
+clean: clean-litsea-android clean-litsea-c clean-litsea-dotnet clean-litsea-java clean-litsea-python clean-litsea-nodejs clean-litsea-php clean-litsea-ruby clean-litsea-wasm ## Clean the project
 	cargo clean
+
+clean-litsea-android: ## Clean litsea-android build artifacts (the Gradle builds; the native libraries are in target/)
+	rm -rf litsea-android/build litsea-android/example/build litsea-android/.gradle litsea-android/.kotlin target/android-packages
 
 clean-litsea-c: ## Clean litsea-c, litsea-go and litsea-dotnet build artifacts in target/capi (the installed libraries, the C, the Go and the .NET tests)
 	rm -rf target/capi
@@ -143,6 +151,20 @@ format-litsea-java: ## Format litsea-java (Spotless with google-java-format)
 check-docs-litsea-java: ## Build the Javadoc of litsea-java with its warnings as errors, as CI does
 	scripts/fetch_maven.sh
 	cd litsea-java && ./mvnw -B -ntp -q javadoc:javadoc
+
+# The targets of litsea-android need the Android SDK (ANDROID_HOME), and those
+# that build the library cargo-ndk and the Rust targets of the ABIs.
+test-litsea-android: ## Test litsea-android (on the connected devices and emulators, and the AAR; needs the Android SDK)
+	scripts/test_litsea_android.sh
+
+lint-litsea-android: ## Lint litsea-android (Android lint + Spotless with google-java-format and ktfmt)
+	litsea-android/gradlew -p litsea-android --console=plain spotlessCheck lintRelease :example:lintRelease
+
+format-litsea-android: ## Format litsea-android (Spotless with google-java-format and ktfmt)
+	litsea-android/gradlew -p litsea-android --console=plain spotlessApply
+
+check-docs-litsea-android: ## Build the Javadoc of litsea-android with its warnings as errors, as CI does
+	litsea-android/gradlew -p litsea-android --console=plain javadoc
 
 $(PYTHON_VENV_DIR):
 	python3 -m venv $(PYTHON_VENV_DIR)

@@ -1,6 +1,5 @@
 package io.github.mosuka.litsea;
 
-import java.lang.ref.Cleaner;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -27,7 +26,7 @@ public final class Segmenter implements AutoCloseable {
   private static final int INTS_PER_TOKEN = 5;
 
   private final NativeHandle handle;
-  private final Cleaner.Cleanable cleanable;
+  private final Cleanable cleanable;
   private final Language language;
   private final boolean hasPos;
 
@@ -125,7 +124,9 @@ public final class Segmenter implements AutoCloseable {
 
   /**
    * A segmenter from a model URI: a path, {@code file://} followed by a path, or an {@code
-   * http(s)://} URL. A URL is fetched before this method returns, on the calling thread.
+   * http(s)://} URL. A URL is fetched before this method returns, on the calling thread. The
+   * Android library fetches no URL, and throws a {@link LitseaException} of the kind {@link
+   * LitseaException.Kind#UNSUPPORTED}.
    *
    * @param language the language the model was trained for
    * @param uri the URI of the model

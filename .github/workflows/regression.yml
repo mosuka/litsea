@@ -16,8 +16,8 @@ jobs:
   # or test reads the content of a Markdown file (the manifests and the gemspec
   # only need some of them to exist), so every filter leaves Markdown out; under
   # `some-with-excludes` an exclusion is final. The exceptions are the pages of
-  # the C API and of the Go, .NET and Java bindings, which have the filters
-  # c_docs, go_docs, dotnet_docs and java_docs.
+  # the C API and of the Go, .NET, Java and Android bindings, which have the
+  # filters c_docs, go_docs, dotnet_docs, java_docs and android_docs.
   #
   # Only pull requests are filtered. A push to main and a manual run set every
   # output to true and run every job, so a filter that misses something a job
@@ -37,6 +37,7 @@ jobs:
       go: ${{ steps.resolve.outputs.go }}
       dotnet: ${{ steps.resolve.outputs.dotnet }}
       java: ${{ steps.resolve.outputs.java }}
+      android: ${{ steps.resolve.outputs.android }}
       python: ${{ steps.resolve.outputs.python }}
       nodejs: ${{ steps.resolve.outputs.nodejs }}
       php: ${{ steps.resolve.outputs.php }}
@@ -154,6 +155,24 @@ jobs:
               - 'docs/src/bindings/java.md'
               - 'docs/ja/src/bindings/java.md'
               - 'litsea-java/*.md'
+            # android: the Android tests, which build the crate and the Java
+            # sources of litsea-java (its Maven build and its tests are not
+            # read), compare the tokens with the fixtures of litsea-wasm and
+            # train on the corpora of litsea-c.
+            android:
+              - *libs
+              - 'litsea-java/src/*.rs'
+              - 'litsea-java/src/main/**'
+              - 'litsea-android/**'
+              - 'litsea-wasm/tests/fixtures.tsv'
+              - 'litsea-c/tests/corpora/**'
+              - 'scripts/*litsea_android*.sh'
+            # android_docs: the pages a test of litsea-android compares with
+            # the code it runs, as c_docs.
+            android_docs:
+              - 'docs/src/bindings/android.md'
+              - 'docs/ja/src/bindings/android.md'
+              - 'litsea-android/*.md'
             python:
               - *libs
               - 'litsea-python/**'
@@ -190,6 +209,8 @@ jobs:
           DOTNET_DOCS: ${{ steps.filter.outputs.dotnet_docs }}
           JAVA: ${{ steps.filter.outputs.java }}
           JAVA_DOCS: ${{ steps.filter.outputs.java_docs }}
+          ANDROID: ${{ steps.filter.outputs.android }}
+          ANDROID_DOCS: ${{ steps.filter.outputs.android_docs }}
           PYTHON: ${{ steps.filter.outputs.python }}
           NODEJS: ${{ steps.filter.outputs.nodejs }}
           PHP: ${{ steps.filter.outputs.php }}
@@ -206,6 +227,8 @@ jobs:
           echo "dotnet=${DOTNET:-true}" >> "$GITHUB_OUTPUT"
           if [ "$JAVA_DOCS" = "true" ]; then JAVA=true; fi
           echo "java=${JAVA:-true}" >> "$GITHUB_OUTPUT"
+          if [ "$ANDROID_DOCS" = "true" ]; then ANDROID=true; fi
+          echo "android=${ANDROID:-true}" >> "$GITHUB_OUTPUT"
           echo "python=${PYTHON:-true}" >> "$GITHUB_OUTPUT"
           echo "nodejs=${NODEJS:-true}" >> "$GITHUB_OUTPUT"
           echo "php=${PHP:-true}" >> "$GITHUB_OUTPUT"
@@ -592,6 +615,95 @@ jobs:
             ~/.m2/repository
             ~/.m2/wrapper
           key: ${{ steps.maven-cache.outputs.cache-primary-key }}
+
+  test-litsea-android:
+    name: Test litsea-android (${{ matrix.platform.name }})
+    needs: [changes, format]
+    if: ${{ !failure() && !cancelled() && needs.changes.outputs.android == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          # The oldest Android the library supports, and the newest, with
+          # memory pages of 16 KB. The emulator is of x86_64: the libraries
+          # of the other ABIs are built and checked, and not run.
+          - name: API level 26
+            api: '26'
+            target: default
+          - name: API level 37, 16 KB pages
+            api: '37.0'
+            target: google_apis_ps16k
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: stable
+
+      - name: Cache Cargo
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-android-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Set up the tools of litsea-android
+        uses: ./.github/actions/setup-litsea-android
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      # What Gradle downloads: itself, the plugins and the dependencies. One
+      # of the jobs lints and checks the docs, which fetches what the other
+      # does not, so each keeps a cache of its own.
+      - name: Restore the Gradle cache
+        id: gradle-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-api${{ matrix.platform.api }}-${{ hashFiles('litsea-android/**/*.gradle.kts', 'litsea-android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-api${{ matrix.platform.api }}-
+
+      # Android lint, google-java-format, ktfmt and Javadoc do not depend on
+      # the emulator, so one of the jobs checks.
+      - name: Run lint
+        if: matrix.platform.api == '26'
+        run: make lint-litsea-android
+
+      - name: Check the docs
+        if: matrix.platform.api == '26'
+        run: make check-docs-litsea-android
+
+      - name: Run the Android tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.platform.api }}
+          target: ${{ matrix.platform.target }}
+          arch: x86_64
+          script: make test-litsea-android
+
+      # Saved when the job succeeds and its key was not found, as the Maven
+      # cache of test-litsea-java.
+      - name: Save the Gradle cache
+        if: steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
 
   test-litsea-go:
     name: Test litsea-go (${{ matrix.platform.name }})

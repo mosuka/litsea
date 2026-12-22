@@ -113,6 +113,27 @@
           </execution>
         </executions>
       </plugin>
+      <!-- src/desktop/java: the classes the Android library (litsea-android)
+           has its own versions of, for loading the native library and for the
+           Cleaner. src/main/java is compiled by both. -->
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>build-helper-maven-plugin</artifactId>
+        <version>3.9.0</version>
+        <executions>
+          <execution>
+            <id>desktop</id>
+            <goals>
+              <goal>add-source</goal>
+            </goals>
+            <configuration>
+              <sources>
+                <source>${project.basedir}/src/desktop/java</source>
+              </sources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
@@ -205,6 +226,7 @@
           <java>
             <includes>
               <include>src/main/java/**/*.java</include>
+              <include>src/desktop/java/**/*.java</include>
               <include>src/main/java-templates/**/*.java</include>
               <include>src/test/java/**/*.java</include>
               <include>examples/**/*.java</include>

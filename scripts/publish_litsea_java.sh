@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 #
-# Signs the jars of litsea-java that scripts/package_litsea_native.sh made,
-# and uploads them to Maven Central through the Publisher API of the Central
-# Portal (#369). The files are those that release.yml checked: nothing is
-# built again.
+# Signs the jars of litsea-java that scripts/package_litsea_native.sh made
+# and the AAR of litsea-android that scripts/package_litsea_android.sh made,
+# and uploads them, in one bundle, to Maven Central through the Publisher API
+# of the Central Portal (#369, #393). The files are those that release.yml
+# checked: nothing is built again.
 #
 # Usage:
 #   scripts/publish_litsea_java.sh <dir> <version> AUTOMATIC|USER_MANAGED [drop]
@@ -14,8 +15,9 @@
 #   scripts/publish_litsea_java.sh packages/maven 1.2.3 USER_MANAGED drop
 #   scripts/publish_litsea_java.sh packages/maven 1.2.3 bundle bundle.zip
 #
-# <dir> has litsea-<version>.jar, -sources.jar, -javadoc.jar and .pom. The
-# third argument is:
+# <dir> has litsea-<version>.jar, -sources.jar, -javadoc.jar and .pom, and
+# litsea-android-<version>.aar, -sources.jar, -javadoc.jar and .pom. The third
+# argument is:
 #
 #   AUTOMATIC     A release: the Central Portal publishes the deployment once
 #                 it is validated, and the script waits until it is published.
@@ -27,7 +29,7 @@
 #   bundle        The bundle alone, written to <bundle zip>, and nothing is
 #                 uploaded: to see what would be.
 #
-# A version that Maven Central has already is not uploaded again, so that a
+# What Maven Central has already of a version is not uploaded again, so that a
 # release can run again.
 #
 # Environment:
@@ -76,64 +78,73 @@ done
 
 # The version without the v of a tag.
 version="${version#v}"
-path="io/github/mosuka/litsea/$version"
-files=("litsea-$version.pom" "litsea-$version.jar" "litsea-$version-sources.jar" "litsea-$version-javadoc.jar")
-for file in "${files[@]}"; do
-  if [ ! -f "$directory/$file" ]; then
-    ls -la "$directory" >&2 || true
-    echo "error: $directory has no $file" >&2
-    exit 1
-  fi
-done
-# The pom is that of the version: a tag of another version would publish
-# the jars under a name they are not.
-if ! grep -q "^  <version>$version</version>\$" "$directory/litsea-$version.pom"; then
-  echo "error: litsea-$version.pom is not the pom of the version $version" >&2
-  exit 1
-fi
-
-# A version that Maven Central serves is not uploaded again.
-if [ "$publishing" != bundle ] &&
-  curl -fsS -o /dev/null "https://repo1.maven.org/maven2/$path/litsea-$version.pom" 2> /dev/null; then
-  echo "--- Maven Central has io.github.mosuka:litsea:$version already: nothing is uploaded ---"
-  exit 0
-fi
-
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-mkdir -p "$work/bundle/$path"
-for file in "${files[@]}"; do
-  cp "$directory/$file" "$work/bundle/$path/"
+# The files to upload, in the layout of a Maven repository.
+files=()
+for artifact in litsea:jar litsea-android:aar; do
+  name="${artifact%:*}"
+  path="io/github/mosuka/$name/$version"
+  for suffix in .pom ".${artifact#*:}" -sources.jar -javadoc.jar; do
+    if [ ! -f "$directory/$name-$version$suffix" ]; then
+      ls -la "$directory" >&2 || true
+      echo "error: $directory has no $name-$version$suffix" >&2
+      exit 1
+    fi
+  done
+  # The pom is that of the version: a tag of another version would publish
+  # the files under a name they are not.
+  if ! grep -q "^  <version>$version</version>\$" "$directory/$name-$version.pom"; then
+    echo "error: $name-$version.pom is not the pom of the version $version" >&2
+    exit 1
+  fi
+  # What Maven Central serves is not uploaded again.
+  if [ "$publishing" != bundle ] &&
+    curl -fsS -o /dev/null "https://repo1.maven.org/maven2/$path/$name-$version.pom" 2> /dev/null; then
+    echo "--- Maven Central has io.github.mosuka:$name:$version already ---"
+    continue
+  fi
+  mkdir -p "$work/bundle/$path"
+  for suffix in .pom ".${artifact#*:}" -sources.jar -javadoc.jar; do
+    cp "$directory/$name-$version$suffix" "$work/bundle/$path/"
+    files+=("$path/$name-$version$suffix")
+  done
 done
+if [ "${#files[@]}" -eq 0 ]; then
+  echo "--- nothing is uploaded ---"
+  exit 0
+fi
 
 # The signature and the checksums of each file, which Maven Central asks for.
 for file in "${files[@]}"; do
   gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --armor --detach-sign \
-    --output "$work/bundle/$path/$file.asc" "$work/bundle/$path/$file" <<< "$MAVEN_GPG_PASSPHRASE"
-  gpg --batch --verify "$work/bundle/$path/$file.asc" "$work/bundle/$path/$file" 2> /dev/null
+    --output "$work/bundle/$file.asc" "$work/bundle/$file" <<< "$MAVEN_GPG_PASSPHRASE"
+  gpg --batch --verify "$work/bundle/$file.asc" "$work/bundle/$file" 2> /dev/null
 done
-python3 - "$work/bundle/$path" "$work/bundle.zip" "$work/bundle" <<'PYTHON'
+python3 - "$work/bundle.zip" "$work/bundle" <<'PYTHON'
 import hashlib
 import pathlib
 import sys
 import zipfile
 
-directory, archive, root = (pathlib.Path(a) for a in sys.argv[1:])
-for file in sorted(directory.iterdir()):
-    if file.suffix in {".asc", ".md5", ".sha1"}:
+archive, root = (pathlib.Path(a) for a in sys.argv[1:])
+for file in sorted(root.rglob("*")):
+    if file.is_dir() or file.suffix in {".asc", ".md5", ".sha1"}:
         continue
     data = file.read_bytes()
     pathlib.Path(f"{file}.md5").write_text(hashlib.md5(data).hexdigest())
     pathlib.Path(f"{file}.sha1").write_text(hashlib.sha1(data).hexdigest())
 with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
-    for file in sorted(directory.iterdir()):
+    for file in sorted(root.rglob("*")):
+        if file.is_dir():
+            continue
         bundle.write(file, file.relative_to(root).as_posix())
         print(f"  {file.relative_to(root).as_posix()}")
 PYTHON
 
 if [ "$publishing" = bundle ]; then
   cp "$work/bundle.zip" "$fourth"
-  echo "--- the bundle of io.github.mosuka:litsea:$version is $fourth: nothing is uploaded ---"
+  echo "--- the bundle of $version is $fourth: nothing is uploaded ---"
   exit 0
 fi
 drop=$fourth

@@ -461,6 +461,77 @@ jobs:
       - name: Run the Java tests
         run: make test-litsea-java
 
+  # The Android library, tested on an emulator of the oldest Android it
+  # supports, as test-litsea-java tests the jar; the regression workflow
+  # tests the newest too. The test makes the files a release publishes
+  # (scripts/package_litsea_android.sh) and checks the AAR;
+  # publish-maven-central publishes them from this artifact, so that what is
+  # published is what was checked.
+  test-litsea-android:
+    name: Test litsea-android
+    needs: [format]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: stable
+
+      - name: Cache Cargo
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-android-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Set up the tools of litsea-android
+        uses: ./.github/actions/setup-litsea-android
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      # The cache the job of the regression workflow with API level 26 keeps,
+      # read only: a release saves no cache.
+      - name: Restore the Gradle cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-api26-${{ hashFiles('litsea-android/**/*.gradle.kts', 'litsea-android/gradle/wrapper/gradle-wrapper.properties') }}
+
+      - name: Run lint
+        run: make lint-litsea-android
+
+      - name: Check the docs
+        run: make check-docs-litsea-android
+
+      - name: Run the Android tests
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          LITSEA_ANDROID_PACKAGES: packages/android
+        with:
+          api-level: 26
+          target: default
+          arch: x86_64
+          script: make test-litsea-android
+
+      - name: Upload the AAR
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-package
+          path: packages/android/
+          if-no-files-found: error
+
   create-release:
     name: Create Release
     needs:
@@ -475,6 +546,7 @@ jobs:
         test-litsea-go,
         test-litsea-dotnet,
         test-litsea-java,
+        test-litsea-android,
       ]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
@@ -1039,8 +1111,9 @@ jobs:
           done
           echo "::warning::nuget.org does not serve Litsea ${VERSION} yet: ${url}"
 
-  # The jars of package-native, which check-native checked, signed and
-  # uploaded to Maven Central through the Publisher API of the Central Portal
+  # The jars of package-native, which check-native checked, and the AAR of
+  # test-litsea-android, signed and uploaded to Maven Central in one bundle
+  # through the Publisher API of the Central Portal
   # (scripts/publish_litsea_java.sh), once the crates are published. The
   # Central Portal publishes them once it has validated them, and a version
   # it has published cannot be removed.
@@ -1055,7 +1128,7 @@ jobs:
   # try-maven-central checks them on workflow_dispatch.
   publish-maven-central:
     name: Publish to Maven Central
-    needs: [publish-crates, check-native]
+    needs: [publish-crates, check-native, test-litsea-android]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -1072,6 +1145,12 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: maven-package
+          path: ${{ runner.temp }}/maven
+
+      - name: Download the AAR
+        uses: actions/download-artifact@v8
+        with:
+          name: android-package
           path: ${{ runner.temp }}/maven
 
       - name: Upload and publish
@@ -1126,14 +1205,14 @@ jobs:
           echo "nuget.org gave a key for ${NUGET_USER}; nothing is pushed."
 
   # A try of the release workflow (workflow_dispatch) uploads the jars that
-  # check-native checked as publish-maven-central does, but for the
+  # check-native checked and the AAR as publish-maven-central does, but for the
   # maintainer to publish (USER_MANAGED), waits until the Central Portal has
   # validated them, and drops them: the namespace, the token, the key and
   # the files are checked before a tag, and nothing is published. Without
   # the secrets, it says so and does nothing.
   try-maven-central:
     name: Try the upload to Maven Central
-    needs: [check-native]
+    needs: [check-native, test-litsea-android]
     if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -1150,6 +1229,12 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: maven-package
+          path: ${{ runner.temp }}/maven
+
+      - name: Download the AAR
+        uses: actions/download-artifact@v8
+        with:
+          name: android-package
           path: ${{ runner.temp }}/maven
 
       - name: Upload, validate and drop

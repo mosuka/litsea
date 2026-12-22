@@ -27,10 +27,12 @@
 #                                       library and its native library compare
 #   litsea-java/README{,_ja}.md         the dependency snippet of the jar
 #   litsea-java/.../litsea/Litsea.java  the example version in its Javadoc
+#   litsea-android/README{,_ja}.md      the dependency snippet of the AAR, whose
+#                                       own version Gradle reads in Cargo.toml
 #   litsea-{c,go}/README{,_ja}.md       the archive of the C library on the
 #                                       release, and the tag of the Go module
 #   docs/{src,ja/src}/...               dependency snippets and the archives of
-#                                       the release, 8 files per language
+#                                       the release, 9 files per language
 #   CHANGELOG.md                        `## Unreleased` -> `## <version> (<date>)`
 #
 # Three bindings need no edit and are deliberately absent from the list:
@@ -65,6 +67,8 @@ readonly FILES=(
   "litsea-java/README.md"
   "litsea-java/README_ja.md"
   "litsea-java/src/main/java/io/github/mosuka/litsea/Litsea.java"
+  "litsea-android/README.md"
+  "litsea-android/README_ja.md"
   "litsea-c/README.md"
   "litsea-c/README_ja.md"
   "litsea-go/README.md"
@@ -75,6 +79,7 @@ readonly FILES=(
   "docs/src/getting-started/installation.md"
   "docs/src/advanced/remote-model-loading.md"
   "docs/src/bindings/java.md"
+  "docs/src/bindings/android.md"
   "docs/src/bindings/c.md"
   "docs/src/bindings/go.md"
   "docs/ja/src/litsea.md"
@@ -83,6 +88,7 @@ readonly FILES=(
   "docs/ja/src/getting-started/installation.md"
   "docs/ja/src/advanced/remote-model-loading.md"
   "docs/ja/src/bindings/java.md"
+  "docs/ja/src/bindings/android.md"
   "docs/ja/src/bindings/c.md"
   "docs/ja/src/bindings/go.md"
 )

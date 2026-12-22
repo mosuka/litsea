@@ -1,6 +1,6 @@
 # 言語バインディング
 
-Litsea は Rust のライブラリですが、他の言語からも利用できます。バインディングは本リポジトリで管理されており、`litsea` 本体と同じバージョンでリリースされます。`litsea-c` を呼び出す Go のモジュール `litsea-go` と .NET のパッケージ `litsea-dotnet` を除き、Cargo ワークスペースのメンバーです。
+Litsea は Rust のライブラリですが、他の言語からも利用できます。バインディングは本リポジトリで管理されており、`litsea` 本体と同じバージョンでリリースされます。`litsea-c` を呼び出す Go のモジュール `litsea-go` と .NET のパッケージ `litsea-dotnet`、`litsea-java` を Android 向けにビルドする `litsea-android` を除き、Cargo ワークスペースのメンバーです。
 
 ## クレート一覧
 
@@ -16,6 +16,7 @@ Litsea は Rust のライブラリですが、他の言語からも利用でき�
 | [`litsea-go`](bindings/go.md) | Go 1.26+ | cgo（`litsea-c` を使用） | 提供済み |
 | [`litsea-dotnet`](bindings/dotnet.md) | .NET 10+ | P/Invoke（`LibraryImport`。`litsea-c` を使用） | 提供済み |
 | [`litsea-java`](bindings/java.md) | Java 21+ | JNI（`jni` クレート） | 提供済み |
+| [`litsea-android`](bindings/android.md) | Android 8.0+（API レベル 26） | JNI（`litsea-java` のソースを使用） | 提供済み |
 
 ## 機能の違い
 
@@ -32,6 +33,7 @@ Litsea は Rust のライブラリですが、他の言語からも利用でき�
 | `litsea-go` | バイト列・パス・`file://`・`http(s)://` | 可（goroutine をブロックします） | 可（`context.Context` が終わると止まります） |
 | `litsea-dotnet` | バイト列・パス・`file://`・`http(s)://` | 可（スレッドをブロックします） | 可（`CancellationToken` が取り消されると止まります） |
 | `litsea-java` | バイト列・パス・`file://`・`http(s)://` | 可（スレッドをブロックします） | 可（別のスレッドから `CancelToken` で止めます） |
+| `litsea-android` | バイト列・パス・`file://` | 可（スレッドをブロックします） | 可（別のスレッドから `CancelToken` で止めます） |
 
 ## 設計方針
 
@@ -39,7 +41,7 @@ Litsea は Rust のライブラリですが、他の言語からも利用でき�
 
 ### モデルは同梱しない
 
-バインディングのパッケージにはコードのみを含めます。モデルは呼び出し側がバイト列・ファイルパス・`file://` パス・`http(s)://` URL のいずれかで渡します。ただし `litsea-wasm` が受け取るのはバイト列だけで、モデルはページ側で取得します。同梱モデルは 1 つあたり 86KB〜16MB あり、9 言語分を埋め込むと wheel や npm パッケージが 70MB を超えてしまうためです。外部に置くことで、バインディングを再公開せずにモデルだけを更新できるという利点もあります。
+バインディングのパッケージにはコードのみを含めます。モデルは呼び出し側がバイト列・ファイルパス・`file://` パス・`http(s)://` URL のいずれかで渡します。ただし `litsea-wasm` が受け取るのはバイト列だけで、モデルはページ側で取得します。`litsea-android` は URL を受け取らないので、モデルはアプリ側で取得します。同梱モデルは 1 つあたり 86KB〜16MB あり、9 言語分を埋め込むと wheel や npm パッケージが 70MB を超えてしまうためです。外部に置くことで、バインディングを再公開せずにモデルだけを更新できるという利点もあります。
 
 モデルの入手方法は[事前学習済みモデル](pre-trained-models.md)を参照してください。
 
