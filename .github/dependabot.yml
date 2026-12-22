@@ -49,8 +49,9 @@ updates:
           - "minor"
           - "patch"
 
+  # The composer.json of litsea-php is at the root, where Packagist reads it.
   - package-ecosystem: "composer"
-    directory: "/litsea-php"
+    directory: "/"
     schedule:
       interval: "weekly"
     commit-message:
