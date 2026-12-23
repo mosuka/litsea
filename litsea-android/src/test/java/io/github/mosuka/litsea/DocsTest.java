@@ -63,7 +63,7 @@ public class DocsTest {
         new String[] {
           tests + "kotlin/" + classes + "DocsExamplesTest.kt",
           tests + "java/" + classes + "DocsJavaExamplesTest.java",
-          "litsea-android/example/src/main/kotlin/" + classes + "example/MainActivity.kt",
+          "litsea-android/example/src/main/kotlin/" + classes + "example/DemoViewModel.kt",
         }) {
       sources.add(trimmedLines(read(source)));
     }

@@ -31,6 +31,19 @@ class DocsExamplesTest {
     }
 
     @Test
+    fun tags() {
+        val printed = TestFiles.printed {
+            val model = context.assets.open("japanese_pos.model").use { it.readBytes() }
+            Segmenter.fromBytes(Language.JAPANESE, model).use { segmenter ->
+                for (token in segmenter.segmentWithPos("これはテストです。")) {
+                    println("${token.start()}-${token.end()} ${token.surface()} ${token.pos()}")
+                }
+            }
+        }
+        assertEquals("0-2 これ PRON\n2-3 は ADP\n3-6 テスト NOUN\n6-8 です AUX\n8-9 。 PUNCT\n", printed)
+    }
+
+    @Test
     fun userWords() {
         val model = TestFiles.bytes("japanese.model")
         val printed = TestFiles.printed {

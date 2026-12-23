@@ -12,8 +12,8 @@
 #   - the tests of the library (src/androidTest), on each device, with the
 #     crate litsea-java built for the ABIs of the devices with the feature
 #     `test-hooks`, whose native methods the tests call;
-#   - the test of the example (example/), an app that R8 shrank, on each
-#     device;
+#   - the tests of the example (example/), an app that R8 shrank, on each
+#     device, from an app of their own (example-test/);
 #   - the files of a release, with the AAR for every ABI, made and checked
 #     (scripts/package_litsea_android.sh).
 #
@@ -75,7 +75,7 @@ gradle() {
 results=(
   "litsea-android/build/test-results/testDebugUnitTest"
   "litsea-android/build/outputs/androidTest-results/connected"
-  "litsea-android/example/build/outputs/androidTest-results/connected"
+  "litsea-android/example-test/build/outputs/androidTest-results/connected"
 )
 rm -rf "${results[@]}"
 
@@ -109,14 +109,15 @@ PYTHON
 # The Gradle builds end with an error for a test that fails; the results are
 # counted all the same, which says which.
 status=0
-gradle -Plitsea.abis="$abis" testDebugUnitTest connectedDebugAndroidTest || status=$?
+gradle -Plitsea.abis="$abis" :testDebugUnitTest :connectedDebugAndroidTest || status=$?
 count "the documentation" "${results[0]}" 1
 count "the library" "${results[1]}" "$devices"
 [ "$status" = 0 ] || exit "$status"
 
-# An older Android does not install the app over one that is there, such as
-# one that example/README.md had a developer install.
-gradle -Plitsea.abis="$abis" :example:uninstallRelease :example:connectedReleaseAndroidTest || status=$?
+# An older Android does not install the app, or that of its tests, over one
+# that is there: one that example/README.md had a developer install, or that a
+# run cut short left.
+gradle -Plitsea.abis="$abis" :example:uninstallRelease :example-test:uninstallRelease :example-test:connectedReleaseAndroidTest || status=$?
 count "the example" "${results[2]}" "$devices"
 [ "$status" = 0 ] || exit "$status"
 

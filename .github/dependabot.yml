@@ -115,6 +115,10 @@ updates:
   # wrapper.
   - package-ecosystem: "gradle"
     directory: "/litsea-android"
+    ignore:
+      # The compiler of Compose is a plugin of the compiler of Kotlin, which AGP
+      # brings: it has to be of the same version, and moves with AGP.
+      - dependency-name: "org.jetbrains.kotlin.plugin.compose"
     schedule:
       interval: "weekly"
     commit-message:

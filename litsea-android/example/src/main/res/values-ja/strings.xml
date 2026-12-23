@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tagline">端末の中だけで動く単語分割と品詞付け</string>
+    <string name="text">テキスト</string>
+    <string name="clear">テキストを消す</string>
+    <string name="empty">テキストを入力すると、単語に分けて表示します。</string>
+    <plurals name="statistics">
+        <item quantity="other">%1$d トークン、%2$.2f ミリ秒</item>
+    </plurals>
+    <string name="position">文字 %1$d–%2$d、バイト %3$d–%4$d</string>
+    <string name="group_nouns">名詞</string>
+    <string name="group_verbs">動詞</string>
+    <string name="group_modifiers">修飾語</string>
+    <string name="group_function_words">機能語</string>
+    <string name="group_other">その他</string>
+    <string name="tag_adj">形容詞</string>
+    <string name="tag_adp">接置詞</string>
+    <string name="tag_adv">副詞</string>
+    <string name="tag_aux">助動詞</string>
+    <string name="tag_cconj">等位接続詞</string>
+    <string name="tag_det">限定詞</string>
+    <string name="tag_intj">間投詞</string>
+    <string name="tag_noun">名詞</string>
+    <string name="tag_num">数詞</string>
+    <string name="tag_part">助詞</string>
+    <string name="tag_pron">代名詞</string>
+    <string name="tag_propn">固有名詞</string>
+    <string name="tag_punct">句読点</string>
+    <string name="tag_sconj">従属接続詞</string>
+    <string name="tag_sym">記号</string>
+    <string name="tag_verb">動詞</string>
+    <string name="tag_x">その他</string>
+</resources>

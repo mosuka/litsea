@@ -1,18 +1,18 @@
 # litsea-android の例
 
-[`litsea-android`](../README_ja.md) を使う小さな Android アプリです（Kotlin）。assets に入れたモデルで `これはテストです。` にタグを付け、テキストの中の位置、トークン、タグを 1 行ずつ表示します。
+[`litsea-android`](../README_ja.md) でできることを見せるアプリです（Kotlin、Jetpack Compose）。入力したテキストを、Litsea が対応する 9 言語で単語に分け、品詞を付けて表示します。処理はすべて端末の中で行います。
 
 [English README](README.md)
 
-```text
-0-2 これ PRON
-2-3 は ADP
-3-6 テスト NOUN
-6-8 です AUX
-8-9 。 PUNCT
-```
+| 明るいテーマ | 暗いテーマ |
+|-------------|-----------|
+| ![日本語の文が、色の付いた単語に分かれている](screenshots/light.png) | ![英語の文と、タップした単語の説明が出ている](screenshots/dark.png) |
 
-コードは [`MainActivity.kt`](src/main/kotlin/io/github/mosuka/litsea/example/MainActivity.kt) にあります。
+- 言語を選ぶと、そのモデルを読み込み、見本の文を表示します。
+- テキストを入力すると、そのつど単語に分けます。単語は種類ごとに色が付き、[品詞タグ](https://universaldependencies.org/u/pos/)の名前が出ます。
+- 単語をタップすると、タグの意味と、テキストの中の位置（文字数とバイト数）を表示します。
+
+トークン数は表示している単語の数、時間はライブラリの呼び出しにかかった時間です。画面の文言は、端末の言語に合わせて英語か日本語になります。
 
 ## 必要なもの
 
@@ -67,7 +67,7 @@ litsea-android/gradlew -p litsea-android :example:installRelease
 "$ANDROID_HOME/platform-tools/adb" shell am start -n io.github.mosuka.litsea.example/.MainActivity
 ```
 
-1 行目でアプリをビルドし、接続しているすべての端末にインストールします。2 行目で起動します。アプリの一覧にある「Litsea example」からも起動できます。
+1 行目でアプリをビルドし、接続しているすべての端末にインストールします。2 行目で起動します。アプリの一覧にある「Litsea」からも起動できます。
 
 アンインストールするには、次を実行します。
 
@@ -75,15 +75,21 @@ litsea-android/gradlew -p litsea-android :example:installRelease
 litsea-android/gradlew -p litsea-android :example:uninstallRelease
 ```
 
-## 変えてみる
+## コード
 
-- **テキスト**：`MainActivity.kt` にあります。変えたら、[動かす](#動かす)の 2 つのコマンドをもう一度実行します。アプリが起動したままなら、`am start` の後に `-S` を付けると起動し直します。
-- **モデル**：[`build.gradle.kts`](build.gradle.kts) の `copyModel` が、`models/japanese_pos.model` をアプリの assets にコピーします。別の[モデル](../../models)を使うには、ここのファイル名と、`MainActivity.kt` のファイル名と言語を変えます。
+| ファイル | 内容 |
+|---------|------|
+| [`DemoViewModel.kt`](src/main/kotlin/io/github/mosuka/litsea/example/DemoViewModel.kt) | Litsea を使う部分。メインスレッドの外で、言語のモデルを読み込み、テキストを分割する |
+| [`Sample.kt`](src/main/kotlin/io/github/mosuka/litsea/example/Sample.kt) | 言語ごとのモデルと見本の文 |
+| [`DemoScreen.kt`](src/main/kotlin/io/github/mosuka/litsea/example/DemoScreen.kt) | 画面 |
+| [`DemoTheme.kt`](src/main/kotlin/io/github/mosuka/litsea/example/DemoTheme.kt) | 色と、品詞タグの名前 |
+
+品詞タグ付けの[モデル](../../models)は、ビルドのときにアプリの assets にコピーします（[`build.gradle.kts`](build.gradle.kts) の `copyModels`）。1 つの言語だけのアプリなら、モデルは 1 つで足ります。コードを変えたら、[動かす](#動かす)の 2 つのコマンドをもう一度実行します。アプリが起動したままなら、`am start` の後に `-S` を付けると起動し直します。
 
 ## テスト
 
 ```sh
-litsea-android/gradlew -p litsea-android :example:uninstallRelease :example:connectedReleaseAndroidTest
+litsea-android/gradlew -p litsea-android :example:uninstallRelease :example-test:uninstallRelease :example-test:connectedReleaseAndroidTest
 ```
 
-接続している端末でアプリを起動し、表示された内容を確かめます。終わるとアプリは削除されます。先に `uninstallRelease` を実行するのは、古い Android では、すでに入っているアプリの上にテスト用のアプリをインストールできず、Gradle がテストをしないまま成功で終わるためです。アプリは R8 で縮小した release ビルドなので、ライブラリに含まれる R8 の規則も確かめられます。`make test-litsea-android` では、ライブラリのテストと一緒に実行されます。
+テストは [`example-test`](../example-test) という別のアプリで、接続している端末で、人が使うのと同じようにこのアプリを操作します。このアプリは R8 で縮小した release ビルドで、規則はライブラリに含まれるものだけを使います。そのため、ライブラリの規則も一緒に確かめられます。先に 2 つの `uninstallRelease` を実行するのは、古い Android では、入っているアプリの上にインストールできず、Gradle がテストをしないまま成功で終わるためです。`make test-litsea-android` では、ライブラリのテストと一緒に実行されます。

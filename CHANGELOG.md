@@ -12,6 +12,8 @@
   `http(s)://` model URIs, which it does not fetch: an app passes the bytes
   of a model to `Segmenter.fromBytes`. The 64-bit libraries support memory
   pages of 16 KB, and the AAR carries the R8 rules the library needs.
+  `litsea-android/example` is an app to show it with (#402): it segments
+  and tags what one types, in the nine languages.
 - Lao (#388): `Language::Lao` (`lao`, `lo`) in the library, the CLI, the C
   API and the nine bindings (`LITSEA_LANGUAGE_LAO` = 9 in C, `Language.LAO`
   in Python and Java), with Thai's nine character types, the Lao letters in

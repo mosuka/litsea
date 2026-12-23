@@ -1,4 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Litsea example</string>
+    <string name="app_name" translatable="false">Litsea</string>
+    <string name="tagline">Word segmentation and tagging, on the device</string>
+    <string name="text">Text</string>
+    <string name="clear">Clear the text</string>
+    <string name="empty">Type a text to see its words.</string>
+    <plurals name="statistics">
+        <item quantity="one">%1$d token in %2$.2f ms</item>
+        <item quantity="other">%1$d tokens in %2$.2f ms</item>
+    </plurals>
+    <string name="position">Characters %1$d–%2$d, bytes %3$d–%4$d</string>
+    <string name="group_nouns">Nouns</string>
+    <string name="group_verbs">Verbs</string>
+    <string name="group_modifiers">Modifiers</string>
+    <string name="group_function_words">Function words</string>
+    <string name="group_other">Other</string>
+    <string name="tag_adj">Adjective</string>
+    <string name="tag_adp">Adposition</string>
+    <string name="tag_adv">Adverb</string>
+    <string name="tag_aux">Auxiliary</string>
+    <string name="tag_cconj">Coordinating conjunction</string>
+    <string name="tag_det">Determiner</string>
+    <string name="tag_intj">Interjection</string>
+    <string name="tag_noun">Noun</string>
+    <string name="tag_num">Numeral</string>
+    <string name="tag_part">Particle</string>
+    <string name="tag_pron">Pronoun</string>
+    <string name="tag_propn">Proper noun</string>
+    <string name="tag_punct">Punctuation</string>
+    <string name="tag_sconj">Subordinating conjunction</string>
+    <string name="tag_sym">Symbol</string>
+    <string name="tag_verb">Verb</string>
+    <string name="tag_x">Other</string>
 </resources>

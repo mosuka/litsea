@@ -259,11 +259,11 @@ spotless {
         ktfmt().kotlinlangStyle()
     }
     kotlinGradle {
-        target("*.gradle.kts", "example/*.gradle.kts")
+        target("*.gradle.kts", "example/*.gradle.kts", "example-test/*.gradle.kts")
         ktfmt().kotlinlangStyle()
     }
     java {
-        target("src/*/java/**/*.java", "example/src/*/java/**/*.java")
+        target("src/*/java/**/*.java", "example-test/src/*/java/**/*.java")
         googleJavaFormat("2.0.0")
     }
 }

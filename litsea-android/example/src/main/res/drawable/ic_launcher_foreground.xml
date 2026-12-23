@@ -1,0 +1,19 @@
+<!-- A line of text cut into words, and one of them tagged. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#D6E4FF"
+        android:pathData="M31,36h20a4,4 0 0 1 4,4v10a4,4 0 0 1 -4,4h-20a4,4 0 0 1 -4,-4v-10a4,4 0 0 1 4,-4z" />
+    <path
+        android:fillColor="#E6DCF8"
+        android:pathData="M63,36h14a4,4 0 0 1 4,4v10a4,4 0 0 1 -4,4h-14a4,4 0 0 1 -4,-4v-10a4,4 0 0 1 4,-4z" />
+    <path
+        android:fillColor="#FFEDB8"
+        android:pathData="M31,58h10a4,4 0 0 1 4,4v10a4,4 0 0 1 -4,4h-10a4,4 0 0 1 -4,-4v-10a4,4 0 0 1 4,-4z" />
+    <path
+        android:fillColor="#FFDCD0"
+        android:pathData="M53,58h24a4,4 0 0 1 4,4v10a4,4 0 0 1 -4,4h-24a4,4 0 0 1 -4,-4v-10a4,4 0 0 1 4,-4z" />
+</vector>

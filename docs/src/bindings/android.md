@@ -67,20 +67,14 @@ try (Segmenter segmenter = Segmenter.fromBytes(Language.JAPANESE, model.toByteAr
 }
 ```
 
-Loading a model takes a while, and segmenting a long text too: do both off the main thread. A `Segmenter` is loaded once and kept as long as the app needs it; `close()` frees it. `litsea-android/example` is an app that tags a text with a model of its assets:
+With a model that tags (`hasPos()`), `segmentWithPos` gives each token its tag and where it is in the text:
 
 ```kotlin
-// Loading a model takes a while: not on the main thread.
-thread {
-    val model = assets.open("japanese_pos.model").use { it.readBytes() }
-    // `use` closes the segmenter, which frees the memory of the library.
-    val lines =
-        Segmenter.fromBytes(Language.JAPANESE, model).use { segmenter ->
-            segmenter.segmentWithPos("これはテストです。").map { token ->
-                "${token.start()}-${token.end()} ${token.surface()} ${token.pos()}"
-            }
-        }
-    runOnUiThread { view.text = lines.joinToString("\n") }
+val model = context.assets.open("japanese_pos.model").use { it.readBytes() }
+Segmenter.fromBytes(Language.JAPANESE, model).use { segmenter ->
+    for (token in segmenter.segmentWithPos("これはテストです。")) {
+        println("${token.start()}-${token.end()} ${token.surface()} ${token.pos()}")
+    }
 }
 ```
 
@@ -90,6 +84,29 @@ thread {
 3-6 テスト NOUN
 6-8 です AUX
 8-9 。 PUNCT
+```
+
+Loading a model takes a while, and segmenting a long text too: do both off the main thread. A `Segmenter` is loaded once and kept as long as the app needs it; `close()` frees it. [`litsea-android/example`](https://github.com/mosuka/litsea/tree/main/litsea-android/example) is an app that shows the words of what one types, in the nine languages, with the models in its assets. Its view model loads the model of the language that is chosen, and segments the text each time it changes:
+
+```kotlin
+// Loading a model and segmenting a long text take a while: not on the main thread.
+viewModelScope.launch(Dispatchers.Default) {
+    snapshotFlow { sample }
+        .collectLatest { sample ->
+            val model = assets.open(sample.model).use { it.readBytes() }
+            // `use` closes the segmenter when another language is chosen or the app ends.
+            Segmenter.fromBytes(sample.language, model).use { segmenter ->
+                // The last text alone counts, however fast one types.
+                snapshotFlow { text }
+                    .conflate()
+                    .collect { text ->
+                        val start = System.nanoTime()
+                        val tokens = segmenter.segmentWithPos(text)
+                        lastResult = Result(sample, tokens, System.nanoTime() - start)
+                    }
+            }
+        }
+}
 ```
 
 `Segmenter.open` loads a model from a file of the app, by its `java.nio.file.Path`. The [page of the Java library](java.md#segmentation-and-pos-tagging) has the other methods and the offsets of a `Token`.
