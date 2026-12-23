@@ -114,7 +114,9 @@ count "the documentation" "${results[0]}" 1
 count "the library" "${results[1]}" "$devices"
 [ "$status" = 0 ] || exit "$status"
 
-gradle -Plitsea.abis="$abis" :example:connectedReleaseAndroidTest || status=$?
+# An older Android does not install the app over one that is there, such as
+# one that example/README.md had a developer install.
+gradle -Plitsea.abis="$abis" :example:uninstallRelease :example:connectedReleaseAndroidTest || status=$?
 count "the example" "${results[2]}" "$devices"
 [ "$status" = 0 ] || exit "$status"
 
