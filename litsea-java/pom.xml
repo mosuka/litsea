@@ -7,7 +7,7 @@
   <groupId>io.github.mosuka</groupId>
   <artifactId>litsea</artifactId>
   <!-- The version of Litsea: scripts/bump_up_version.sh writes it. -->
-  <version>0.19.0</version>
+  <version>0.20.0</version>
   <packaging>jar</packaging>
 
   <name>Litsea</name>
