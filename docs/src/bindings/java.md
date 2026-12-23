@@ -12,7 +12,7 @@ The library is the jar `io.github.mosuka:litsea`, on Maven Central. It holds the
 <dependency>
   <groupId>io.github.mosuka</groupId>
   <artifactId>litsea</artifactId>
-  <version>0.19.0</version>
+  <version>0.20.0</version>
 </dependency>
 ```
 
@@ -34,7 +34,7 @@ cd litsea-java
 ./mvnw install -DskipTests -Dlitsea.native.dir="$PWD/../native"
 ```
 
-The library is `target/release/liblitsea_java.dylib` in `native/macos-aarch64/` on macOS (arm64), and `target/release/litsea_java.dll` in `native/windows-x86_64/` on Windows (x64). `install` puts the jar in the local Maven repository, from which a project adds it as above. The jar is also `litsea-java/target/litsea-0.19.0.jar`.
+The library is `target/release/liblitsea_java.dylib` in `native/macos-aarch64/` on macOS (arm64), and `target/release/litsea_java.dll` in `native/windows-x86_64/` on Windows (x64). `install` puts the jar in the local Maven repository, from which a project adds it as above. The jar is also `litsea-java/target/litsea-0.20.0.jar`.
 
 ## Getting a model
 
@@ -87,12 +87,12 @@ public final class Segment {
 }
 ```
 
-With the jar of Maven Central, from the root of the repository (or with `litsea-java/target/litsea-0.19.0.jar`, after a build from the sources):
+With the jar of Maven Central, from the root of the repository (or with `litsea-java/target/litsea-0.20.0.jar`, after a build from the sources):
 
 ```sh
-curl -LO https://repo1.maven.org/maven2/io/github/mosuka/litsea/0.19.0/litsea-0.19.0.jar
-javac -cp litsea-0.19.0.jar -d target/example litsea-java/examples/segment/Segment.java
-java --enable-native-access=ALL-UNNAMED -cp "litsea-0.19.0.jar:target/example" Segment japanese models/japanese_pos.model "これはテストです。"
+curl -LO https://repo1.maven.org/maven2/io/github/mosuka/litsea/0.20.0/litsea-0.20.0.jar
+javac -cp litsea-0.20.0.jar -d target/example litsea-java/examples/segment/Segment.java
+java --enable-native-access=ALL-UNNAMED -cp "litsea-0.20.0.jar:target/example" Segment japanese models/japanese_pos.model "これはテストです。"
 ```
 
 ```text

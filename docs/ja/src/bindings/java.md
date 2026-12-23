@@ -12,7 +12,7 @@
 <dependency>
   <groupId>io.github.mosuka</groupId>
   <artifactId>litsea</artifactId>
-  <version>0.19.0</version>
+  <version>0.20.0</version>
 </dependency>
 ```
 
@@ -34,7 +34,7 @@ cd litsea-java
 ./mvnw install -DskipTests -Dlitsea.native.dir="$PWD/../native"
 ```
 
-ライブラリは、macOS（arm64）では `target/release/liblitsea_java.dylib` を `native/macos-aarch64/` に、Windows（x64）では `target/release/litsea_java.dll` を `native/windows-x86_64/` に置きます。`install` は jar をローカルの Maven リポジトリに入れるので、プロジェクトには上と同じように追加します。jar は `litsea-java/target/litsea-0.19.0.jar` にもあります。
+ライブラリは、macOS（arm64）では `target/release/liblitsea_java.dylib` を `native/macos-aarch64/` に、Windows（x64）では `target/release/litsea_java.dll` を `native/windows-x86_64/` に置きます。`install` は jar をローカルの Maven リポジトリに入れるので、プロジェクトには上と同じように追加します。jar は `litsea-java/target/litsea-0.20.0.jar` にもあります。
 
 ## モデルの入手
 
@@ -87,12 +87,12 @@ public final class Segment {
 }
 ```
 
-Maven Central の jar を使い、リポジトリのルートで次を実行します（ソースからビルドしたときは `litsea-java/target/litsea-0.19.0.jar` を使います）。
+Maven Central の jar を使い、リポジトリのルートで次を実行します（ソースからビルドしたときは `litsea-java/target/litsea-0.20.0.jar` を使います）。
 
 ```sh
-curl -LO https://repo1.maven.org/maven2/io/github/mosuka/litsea/0.19.0/litsea-0.19.0.jar
-javac -cp litsea-0.19.0.jar -d target/example litsea-java/examples/segment/Segment.java
-java --enable-native-access=ALL-UNNAMED -cp "litsea-0.19.0.jar:target/example" Segment japanese models/japanese_pos.model "これはテストです。"
+curl -LO https://repo1.maven.org/maven2/io/github/mosuka/litsea/0.20.0/litsea-0.20.0.jar
+javac -cp litsea-0.20.0.jar -d target/example litsea-java/examples/segment/Segment.java
+java --enable-native-access=ALL-UNNAMED -cp "litsea-0.20.0.jar:target/example" Segment japanese models/japanese_pos.model "これはテストです。"
 ```
 
 ```text

@@ -11,16 +11,16 @@
 Go 1.26 以降と C コンパイラー（Windows では MinGW-w64 の gcc）、Linux と macOS では pkg-config が必要です。C API のライブラリは、モジュールと同じバージョンの、そのシステム向けの[リリースのアーカイブ](https://github.com/mosuka/litsea/releases)を使います。Linux x86_64 では次のとおりです。
 
 ```sh
-curl -LO https://github.com/mosuka/litsea/releases/download/v0.19.0/litsea-c-x86_64-unknown-linux-gnu-v0.19.0.zip
-unzip litsea-c-x86_64-unknown-linux-gnu-v0.19.0.zip
-mv litsea-c-x86_64-unknown-linux-gnu-v0.19.0 dist
+curl -LO https://github.com/mosuka/litsea/releases/download/v0.20.0/litsea-c-x86_64-unknown-linux-gnu-v0.20.0.zip
+unzip litsea-c-x86_64-unknown-linux-gnu-v0.20.0.zip
+mv litsea-c-x86_64-unknown-linux-gnu-v0.20.0 dist
 export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
 ```
 
 自分のモジュールで次を実行します。
 
 ```sh
-go get github.com/mosuka/litsea/litsea-go@v0.19.0
+go get github.com/mosuka/litsea/litsea-go@v0.20.0
 go build
 ```
 
