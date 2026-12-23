@@ -944,6 +944,9 @@ jobs:
           distribution: temurin
           java-version: "25"
 
+      # The regression workflow keeps no cache for Linux on arm64 and macOS on
+      # Intel. What Maven downloads does not depend on the architecture, so
+      # they take the cache of the other architecture of their system.
       - name: Restore the Maven cache
         uses: actions/cache/restore@v6
         with:
@@ -951,6 +954,8 @@ jobs:
             ~/.m2/repository
             ~/.m2/wrapper
           key: maven-${{ runner.os }}-${{ runner.arch }}-java25-${{ hashFiles('litsea-java/pom.xml', 'litsea-java/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: |
+            maven-${{ runner.os }}-
 
       - name: Check the archive of litsea-c
         run: scripts/check_litsea_c_archive.sh native/litsea-c-"$TARGET"-*.zip "$TARGET" run
