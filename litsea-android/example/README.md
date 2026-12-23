@@ -1,18 +1,18 @@
 # litsea-android example
 
-A small Android app in Kotlin that uses [`litsea-android`](../README.md). It tags the text `これはテストです。` with a model it carries in its assets, and shows a line for each token: where it is in the text, the token and its tag.
+An app, in Kotlin with Jetpack Compose, that shows what [`litsea-android`](../README.md) does: it splits what you type into words and tags them, on the device, in the nine languages of Litsea.
 
 [日本語のREADME](README_ja.md)
 
-```text
-0-2 これ PRON
-2-3 は ADP
-3-6 テスト NOUN
-6-8 です AUX
-8-9 。 PUNCT
-```
+| Light theme | Dark theme |
+|-------------|------------|
+| ![The app in the light theme, with a Japanese sentence split into coloured words](screenshots/light.png) | ![The app in the dark theme, with an English sentence, and a card about the word that is tapped](screenshots/dark.png) |
 
-The code is in [`MainActivity.kt`](src/main/kotlin/io/github/mosuka/litsea/example/MainActivity.kt).
+- Choose a language: the app loads its model and shows a sentence.
+- Type a text: its words follow as you type. A word has the colour of its kind and the name of its [tag](https://universaldependencies.org/u/pos/).
+- Tap a word: a card says what the tag means, and where the word is in the text, in characters and in bytes.
+
+The number of tokens is that of the words shown, and the time is that of the call to the library. The texts of the app are in English and in Japanese, as the device is.
 
 ## What you need
 
@@ -67,7 +67,7 @@ litsea-android/gradlew -p litsea-android :example:installRelease
 "$ANDROID_HOME/platform-tools/adb" shell am start -n io.github.mosuka.litsea.example/.MainActivity
 ```
 
-The first command builds the app and installs it on every connected device; the second starts it. It is also in the list of apps, as "Litsea example".
+The first command builds the app and installs it on every connected device; the second starts it. It is also in the list of apps, as "Litsea".
 
 To remove it:
 
@@ -75,15 +75,21 @@ To remove it:
 litsea-android/gradlew -p litsea-android :example:uninstallRelease
 ```
 
-## Change it
+## The code
 
-- **The text**: it is in `MainActivity.kt`. Run the two commands of [Run](#run) again after a change, with `-S` after `am start` to restart an app that is running.
-- **The model**: `copyModel` in [`build.gradle.kts`](build.gradle.kts) copies `models/japanese_pos.model` to the assets of the app. Name another [model](../../models) there, and the same file and its language in `MainActivity.kt`.
+| File | What it has |
+|------|-------------|
+| [`DemoViewModel.kt`](src/main/kotlin/io/github/mosuka/litsea/example/DemoViewModel.kt) | The use of Litsea: loads the model of a language and segments the text, off the main thread |
+| [`Sample.kt`](src/main/kotlin/io/github/mosuka/litsea/example/Sample.kt) | The languages, their models and the sentences to start with |
+| [`DemoScreen.kt`](src/main/kotlin/io/github/mosuka/litsea/example/DemoScreen.kt) | The screen |
+| [`DemoTheme.kt`](src/main/kotlin/io/github/mosuka/litsea/example/DemoTheme.kt) | The colours, and the names of the tags |
+
+The build copies the [models](../../models) that tag to the assets of the app (`copyModels` in [`build.gradle.kts`](build.gradle.kts)). An app of one language needs one of them. After a change, run the two commands of [Run](#run) again, with `-S` after `am start` to restart the app when it is running.
 
 ## Test
 
 ```sh
-litsea-android/gradlew -p litsea-android :example:uninstallRelease :example:connectedReleaseAndroidTest
+litsea-android/gradlew -p litsea-android :example:uninstallRelease :example-test:uninstallRelease :example-test:connectedReleaseAndroidTest
 ```
 
-The test starts the app on the connected devices and reads what it shows, and removes the app when it ends. `uninstallRelease` comes first because older versions of Android do not install the app of the test over one that is there, and Gradle then ends with success without a test. The app is a release build that R8 shrinks, so the test also checks the R8 rules that the library carries. `make test-litsea-android` runs it with the tests of the library.
+The tests are an app of their own, [`example-test`](../example-test), which uses the example as a person does, on the connected devices. The example is a release build that R8 shrinks, with the rules that the library carries and none of its own, so the tests check those rules too. The two `uninstallRelease` come first because older versions of Android do not install an app over one that is there, and Gradle then ends with success without a test. `make test-litsea-android` runs them with the tests of the library.

@@ -47,7 +47,7 @@ clean: clean-litsea-android clean-litsea-c clean-litsea-dotnet clean-litsea-java
 	cargo clean
 
 clean-litsea-android: ## Clean litsea-android build artifacts (the Gradle builds; the native libraries are in target/)
-	rm -rf litsea-android/build litsea-android/example/build litsea-android/.gradle litsea-android/.kotlin target/android-packages
+	rm -rf litsea-android/build litsea-android/example/build litsea-android/example-test/build litsea-android/.gradle litsea-android/.kotlin target/android-packages
 
 clean-litsea-c: ## Clean litsea-c, litsea-go and litsea-dotnet build artifacts in target/capi (the installed libraries, the C, the Go and the .NET tests)
 	rm -rf target/capi

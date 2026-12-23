@@ -67,20 +67,14 @@ try (Segmenter segmenter = Segmenter.fromBytes(Language.JAPANESE, model.toByteAr
 }
 ```
 
-モデルの読み込みと長いテキストの分割には時間がかかるので、メインスレッドの外で行ってください。`Segmenter` は 1 回だけ読み込み、使う間は保持します。`close()` で解放します。`litsea-android/example` は、assets のモデルでテキストにタグを付けるアプリです。
+タグ付けできるモデル（`hasPos()`）では、`segmentWithPos` が各トークンのタグとテキストの中の位置を返します。
 
 ```kotlin
-// Loading a model takes a while: not on the main thread.
-thread {
-    val model = assets.open("japanese_pos.model").use { it.readBytes() }
-    // `use` closes the segmenter, which frees the memory of the library.
-    val lines =
-        Segmenter.fromBytes(Language.JAPANESE, model).use { segmenter ->
-            segmenter.segmentWithPos("これはテストです。").map { token ->
-                "${token.start()}-${token.end()} ${token.surface()} ${token.pos()}"
-            }
-        }
-    runOnUiThread { view.text = lines.joinToString("\n") }
+val model = context.assets.open("japanese_pos.model").use { it.readBytes() }
+Segmenter.fromBytes(Language.JAPANESE, model).use { segmenter ->
+    for (token in segmenter.segmentWithPos("これはテストです。")) {
+        println("${token.start()}-${token.end()} ${token.surface()} ${token.pos()}")
+    }
 }
 ```
 
@@ -90,6 +84,29 @@ thread {
 3-6 テスト NOUN
 6-8 です AUX
 8-9 。 PUNCT
+```
+
+モデルの読み込みと長いテキストの分割には時間がかかるので、メインスレッドの外で行ってください。`Segmenter` は 1 回だけ読み込み、使う間は保持します。`close()` で解放します。[`litsea-android/example`](https://github.com/mosuka/litsea/tree/main/litsea-android/example) は、assets に入れたモデルを使い、9 言語のテキストを入力するそばから単語に分けて表示するアプリです。ViewModel は、選ばれた言語のモデルを読み込み、テキストが変わるたびに分割します。
+
+```kotlin
+// Loading a model and segmenting a long text take a while: not on the main thread.
+viewModelScope.launch(Dispatchers.Default) {
+    snapshotFlow { sample }
+        .collectLatest { sample ->
+            val model = assets.open(sample.model).use { it.readBytes() }
+            // `use` closes the segmenter when another language is chosen or the app ends.
+            Segmenter.fromBytes(sample.language, model).use { segmenter ->
+                // The last text alone counts, however fast one types.
+                snapshotFlow { text }
+                    .conflate()
+                    .collect { text ->
+                        val start = System.nanoTime()
+                        val tokens = segmenter.segmentWithPos(text)
+                        lastResult = Result(sample, tokens, System.nanoTime() - start)
+                    }
+            }
+        }
+}
 ```
 
 `Segmenter.open` は、アプリのファイルのモデルを `java.nio.file.Path` で読み込みます。ほかのメソッドと `Token` のオフセットは、[Java ライブラリのページ](java.md#分割と品詞タグ付け)にあります。

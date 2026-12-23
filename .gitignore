@@ -74,4 +74,5 @@ litsea-android/.gradle/
 litsea-android/.kotlin/
 litsea-android/build/
 litsea-android/example/build/
+litsea-android/example-test/build/
 litsea-android/local.properties
