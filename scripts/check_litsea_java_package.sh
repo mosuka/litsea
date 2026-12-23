@@ -215,6 +215,10 @@ cat > "$work/program/pom.xml" <<XML
 </project>
 XML
 cp litsea-java/examples/segment/Segment.java "$work/program/src/main/java/"
+# The settings of Maven for litsea-java, which are read from the directory of
+# the project: Maven asks again when Maven Central refuses a request.
+mkdir -p "$work/program/.mvn"
+cp litsea-java/.mvn/maven.config "$work/program/.mvn/"
 maven "$work/program" package dependency:copy-dependencies > "$work/program.log" 2>&1 || {
   cat "$work/program.log"
   echo "error: the example did not build with the jar" >&2
