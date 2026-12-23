@@ -13,6 +13,9 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         val view = TextView(this)
         view.id = android.R.id.text1
+        // Android 15 and later draw an app under the bars of the system: keep the text clear of
+        // them.
+        view.fitsSystemWindows = true
         setContentView(view)
 
         // Loading a model takes a while: not on the main thread.

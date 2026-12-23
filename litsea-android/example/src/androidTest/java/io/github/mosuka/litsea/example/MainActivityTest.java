@@ -1,10 +1,12 @@
 package io.github.mosuka.litsea.example;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.Intent;
+import android.view.View;
 import android.widget.TextView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -31,5 +33,20 @@ public class MainActivityTest {
       instrumentation.runOnMainSync(() -> shown[0] = view.getText().toString());
     }
     assertEquals("0-2 これ PRON\n2-3 は ADP\n3-6 テスト NOUN\n6-8 です AUX\n8-9 。 PUNCT", shown[0]);
+
+    // Android 15 and later draw an app under the bars of the system: the first line is below them.
+    int id = activity.getResources().getIdentifier("action_bar_container", "id", "android");
+    View bar = activity.findViewById(id);
+    int[] barAt = new int[2];
+    int[] viewAt = new int[2];
+    instrumentation.runOnMainSync(() -> {
+      bar.getLocationOnScreen(barAt);
+      view.getLocationOnScreen(viewAt);
+    });
+    int barBottom = barAt[1] + bar.getHeight();
+    int textTop = viewAt[1] + view.getTotalPaddingTop();
+    assertTrue(
+        "the text starts at " + textTop + ", under the bar, which ends at " + barBottom,
+        textTop >= barBottom);
   }
 }
