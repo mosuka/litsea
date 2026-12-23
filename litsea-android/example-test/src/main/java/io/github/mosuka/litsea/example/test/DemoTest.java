@@ -53,6 +53,16 @@ public class DemoTest {
     device.unfreezeRotation();
   }
 
+  /** The part of the app that scrolls, or null while the app is not there. */
+  private UiObject2 screen() {
+    UiObject2 screen = device.findObject(By.res("screen").pkg(APP));
+    if (screen != null) {
+      // A swipe that starts at the edge of a small screen is a gesture for the system.
+      screen.setGestureMarginPercentage(0.25f);
+    }
+    return screen;
+  }
+
   /** What a selector finds, down the screen when it is below its end. */
   private UiObject2 find(BySelector selector) {
     long deadline = System.nanoTime() + TIMEOUT * 1_000_000;
@@ -64,7 +74,7 @@ public class DemoTest {
         return found;
       }
       assertTrue("the app does not show " + inApp, System.nanoTime() < deadline);
-      UiObject2 screen = device.findObject(By.res("screen").pkg(APP));
+      UiObject2 screen = screen();
       if (screen == null) {
         continue;
       }
@@ -83,7 +93,7 @@ public class DemoTest {
   }
 
   private void top() {
-    device.findObject(By.res("screen").pkg(APP)).scroll(Direction.UP, 5f);
+    screen().scroll(Direction.UP, 5f);
   }
 
   private void choose(String language) {
