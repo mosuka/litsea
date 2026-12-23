@@ -33,9 +33,20 @@ CARGO_NDK_VERSION = 4.1.2
 # leak check of AddressSanitizer is not in Apple's Clang.
 LITSEA_C_SANITIZE ?= $(if $(filter Linux,$(shell uname -s)),1,0)
 
-USER_AGENT ?= $(shell curl --version | head -n1 | awk '{print $1"/"$2}')
-USER ?= $(shell whoami)
-HOSTNAME ?= $(shell hostname)
+# Publishes the crate $(1) at the version $(2), unless crates.io has that
+# version already. crates.io is asked in the recipe, not in an `ifeq`: make
+# evaluates an `ifeq` whenever it reads this file, so every target would send
+# the requests. The User-Agent names the caller, as crates.io asks, and
+# nothing about the user or the machine.
+define publish_crate
+	@if curl -s -A litsea-makefile https://crates.io/api/v1/crates/$(1) \
+		| jq -r 'select(.versions != null) | .versions[].num' 2>/dev/null \
+		| grep -Fx "$(2)" >/dev/null; then \
+		echo "$(1) $(2) is on crates.io already"; \
+	else \
+		(cd $(1) && cargo package && cargo publish) && sleep 10; \
+	fi
+endef
 
 .DEFAULT_GOAL := help
 
@@ -338,14 +349,6 @@ tag: ## Make a new tag for the current version
 	git push origin v$(LITSEA_VERSION)
 
 publish: ## Publish the crate to crates.io
-ifeq ($(shell curl -s -XGET -H "User-Agent: $(USER_AGENT) ($(USER)@$(HOSTNAME))" https://crates.io/api/v1/crates/litsea | jq -r 'select(.versions != null) | .versions[].num' 2>/dev/null | grep -Fx "$(LITSEA_VERSION)"),)
-	(cd litsea && cargo package && cargo publish)
-	sleep 10
-endif
-ifeq ($(shell curl -s -XGET -H "User-Agent: $(USER_AGENT) ($(USER)@$(HOSTNAME))" https://crates.io/api/v1/crates/litsea-binding-core | jq -r 'select(.versions != null) | .versions[].num' 2>/dev/null | grep -Fx "$(LITSEA_BINDING_CORE_VERSION)"),)
-	(cd litsea-binding-core && cargo package && cargo publish)
-	sleep 10
-endif
-ifeq ($(shell curl -s -XGET -H "User-Agent: $(USER_AGENT) ($(USER)@$(HOSTNAME))" https://crates.io/api/v1/crates/litsea-cli | jq -r 'select(.versions != null) | .versions[].num' 2>/dev/null | grep -Fx "$(LITSEA_CLI_VERSION)"),)
-	(cd litsea-cli && cargo package && cargo publish)
-endif
+	$(call publish_crate,litsea,$(LITSEA_VERSION))
+	$(call publish_crate,litsea-binding-core,$(LITSEA_BINDING_CORE_VERSION))
+	$(call publish_crate,litsea-cli,$(LITSEA_CLI_VERSION))
