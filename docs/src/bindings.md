@@ -9,7 +9,7 @@ Litsea is a Rust library, but it is also usable from other languages. The bindin
 | [`litsea-binding-core`](bindings/binding-core.md) | (shared, no FFI) | — | Available |
 | [`litsea-python`](bindings/python.md) | Python 3.10+ | PyO3 + maturin | Available |
 | [`litsea-nodejs`](bindings/nodejs.md) | Node.js 20+ | napi-rs | Available |
-| [`litsea-php`](bindings/php.md) | PHP 8.1+ | ext-php-rs | Available |
+| [`litsea-php`](bindings/php.md) | PHP 8.3+ | ext-php-rs | Available |
 | [`litsea-ruby`](bindings/ruby.md) | Ruby 3.1+ | magnus + rb-sys | Available |
 | [`litsea-wasm`](bindings/wasm.md) | Browser / Deno | wasm-bindgen | Available |
 | [`litsea-c`](bindings/c.md) | C / C++ | cbindgen + cargo-c | Available |
