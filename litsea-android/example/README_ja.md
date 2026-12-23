@@ -30,10 +30,11 @@
 
    ```sh
    "$ANDROID_HOME/cmdline-tools/latest/bin/android" sdk install \
-     platform-tools platforms/android-37.0 build-tools/37.0.0 ndk/30.0.16248370
+     platform-tools platforms/android-37.0 platforms/android-37.1 \
+     build-tools/37.0.0 ndk/30.0.16248370
    ```
 
-   版は [`litsea-android/build.gradle.kts`](../build.gradle.kts) に書かれているものです。
+   版は [`litsea-android/build.gradle.kts`](../build.gradle.kts) に書かれているものです。プラットフォーム 37.1 は、[アプリ](build.gradle.kts)のビルドに使います。
 
 2. Rust の Android 向けターゲットと、ネイティブライブラリをビルドする cargo-ndk をインストールします。
 
