@@ -30,10 +30,11 @@ Run the commands of this page in the root of the repository.
 
    ```sh
    "$ANDROID_HOME/cmdline-tools/latest/bin/android" sdk install \
-     platform-tools platforms/android-37.0 build-tools/37.0.0 ndk/30.0.16248370
+     platform-tools platforms/android-37.0 platforms/android-37.1 \
+     build-tools/37.0.0 ndk/30.0.16248370
    ```
 
-   The versions are those that [`litsea-android/build.gradle.kts`](../build.gradle.kts) names.
+   The versions are those that [`litsea-android/build.gradle.kts`](../build.gradle.kts) names, and the platform 37.1 is the one that [the app](build.gradle.kts) is built with.
 
 2. Install the Rust targets of Android, and cargo-ndk, which builds the native library:
 
