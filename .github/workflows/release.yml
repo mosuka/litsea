@@ -177,7 +177,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        php-version: ["8.1", "8.3", "8.5"]
+        php-version: ["8.3", "8.4", "8.5"]
     steps:
       - name: Run checkout
         uses: actions/checkout@v7
@@ -1269,7 +1269,7 @@ jobs:
       # failure.
       fail-fast: false
       matrix:
-        php-version: ["8.1", "8.2", "8.3", "8.4", "8.5"]
+        php-version: ["8.3", "8.4", "8.5"]
         ts: [nts, zts]
         platform:
           # arch / os / libc are the segments PIE puts in the asset name

@@ -1,6 +1,6 @@
 # PHP
 
-`litsea-php` exposes Litsea to PHP 8.1+ through [ext-php-rs](https://github.com/davidcole1340/ext-php-rs). It is published on Packagist as `mosuka/litsea` and installed with [PIE](https://github.com/php/pie); the extension registers as `litsea`.
+`litsea-php` exposes Litsea to PHP 8.3+ through [ext-php-rs](https://github.com/davidcole1340/ext-php-rs). It is published on Packagist as `mosuka/litsea` and installed with [PIE](https://github.com/php/pie); the extension registers as `litsea`.
 
 ## Installation
 
@@ -10,7 +10,7 @@ A PHP extension is a shared object built against a specific PHP ABI, so a prebui
 pie install mosuka/litsea
 ```
 
-PIE 1.4 or later downloads a prebuilt `litsea.so` from the GitHub release for PHP 8.1 to 8.5 (NTS or ZTS) on Linux x86_64 / arm64 (glibc 2.35 or newer) and macOS on Apple silicon, installs it into the extension directory and enables it; no Rust toolchain is involved (`--with-php-config=...` selects another PHP). Other combinations (musl such as Alpine, older glibc, Intel Macs, PIE before 1.4) fall back to a source build, which needs a Rust toolchain, libclang (with several LLVM versions installed, see [Several LLVM versions](#several-llvm-versions)) and PIE's build tools (`autoconf`, `libtool`, `make`); Windows is not supported. Composer itself ignores `php-ext` packages, so `composer require mosuka/litsea` is not an installation route.
+PIE 1.4 or later downloads a prebuilt `litsea.so` from the GitHub release for PHP 8.3 to 8.5 (NTS or ZTS) on Linux x86_64 / arm64 (glibc 2.35 or newer) and macOS on Apple silicon, installs it into the extension directory and enables it; no Rust toolchain is involved (`--with-php-config=...` selects another PHP). Other combinations (musl such as Alpine, older glibc, Intel Macs, PIE before 1.4) fall back to a source build, which needs a Rust toolchain, libclang (with several LLVM versions installed, see [Several LLVM versions](#several-llvm-versions)) and PIE's build tools (`autoconf`, `libtool`, `make`); Windows is not supported. Composer itself ignores `php-ext` packages, so `composer require mosuka/litsea` is not an installation route.
 
 Without PIE, build and load the library yourself:
 

@@ -53,7 +53,7 @@ updates:
   - package-ecosystem: "composer"
     directory: "/"
     # Add a new major version to a requirement, and keep the older ones: the
-    # tests run on PHP 8.1, and the newest PHPUnit does not. By default
+    # tests run on PHP 8.3, and the newest PHPUnit does not. By default
     # Dependabot does so for the type "library" alone; this one is "php-ext".
     versioning-strategy: "widen"
     schedule:

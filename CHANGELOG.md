@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Changed (breaking)
+
+- PHP: `litsea-php` needs PHP 8.3 or later (#411). PHP 8.1 has had no
+  security fixes since the end of 2025, and PHP 8.2 has none after the end
+  of 2026. Releases carry prebuilt extensions for PHP 8.3 to 8.5; 0.20.0 is
+  the last version for PHP 8.1 and 8.2.
+
 ## 0.20.0 (2026-12-23)
 
 ### Added
