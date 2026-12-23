@@ -52,6 +52,10 @@ updates:
   # The composer.json of litsea-php is at the root, where Packagist reads it.
   - package-ecosystem: "composer"
     directory: "/"
+    # Add a new major version to a requirement, and keep the older ones: the
+    # tests run on PHP 8.1, and the newest PHPUnit does not. By default
+    # Dependabot does so for the type "library" alone; this one is "php-ext".
+    versioning-strategy: "widen"
     schedule:
       interval: "weekly"
     commit-message:
