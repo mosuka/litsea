@@ -422,6 +422,7 @@ mod tests {
             (Language::Vietnamese, "Đại học Bách khoa, năm 1956"),
             (Language::Cantonese, "佢唔係我嘅朋友，的了㗎"),
             (Language::Lao, "ເດັກໆ ໄປ ໓ ຄົນ"),
+            (Language::French, "« L’École » a 1\u{202F}000 élèves\u{202F}!"),
         ] {
             let (sent, type_ids) = context(language, text);
             for start in 0..sent.len() {

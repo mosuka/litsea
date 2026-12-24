@@ -1705,7 +1705,7 @@ mod tests {
         assert!(pointwise.fold.p2_types.is_empty() && pointwise.fold.p3_types.is_empty());
         let tagged = build("UW3:あ\t0.5\nBQ1:BII\t-0.1\n0.0\n");
         assert_eq!(tagged.fold.p2_types.len(), 3 * 8usize.pow(4));
-        assert!(tagged.fold.p2_types.iter().any(|&w| w == -0.1));
+        assert!(tagged.fold.p2_types.contains(&-0.1));
     }
 
     #[test]

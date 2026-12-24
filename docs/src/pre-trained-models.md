@@ -4,7 +4,7 @@ Litsea ships with several pre-trained models in the `models/` directory.
 
 ## Downloading a model
 
-The models live in the [`models/`](https://github.com/mosuka/litsea/tree/main/models) directory of the repository, and each release attaches the eighteen language models as individual assets:
+The models live in the [`models/`](https://github.com/mosuka/litsea/tree/main/models) directory of the repository, and each release attaches the twenty language models as individual assets:
 
 ```text
 https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model
@@ -12,7 +12,7 @@ https://github.com/mosuka/litsea/releases/download/<tag>/japanese_pos.model
 ...
 ```
 
-Those URLs are stable per release, and small enough to fetch only what you need (86 KB to 16 MB each, rather than 76 MB for all eighteen). Two consequences:
+Those URLs are stable per release, and small enough to fetch only what you need (86 KB to 16 MB each, rather than 81 MB for all twenty). Two consequences:
 
 - The CLI takes one directly (it is always built with the `remote_model` feature), and so does the library with `remote_model` enabled: `litsea segment -l japanese https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model`.
 - The [WebAssembly binding](bindings/wasm.md), which has no `fromUri`, can `fetch` one in the page and pass the bytes to `Segmenter.fromBytes`.

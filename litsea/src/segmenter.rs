@@ -4635,6 +4635,7 @@ mod tests {
             (Language::Vietnamese, "vietnamese_pos.model", "Hôm nay trời đẹp quá."),
             (Language::Cantonese, "cantonese_pos.model", "佢唔係我嘅朋友。"),
             (Language::Lao, "lao_pos.model", "ພວກເຮົາໄປໂຮງຮຽນ ແລະ ຫ້ອງສະໝຸດ."),
+            (Language::French, "french_pos.model", "Je suis allé au marché."),
         ];
         for (language, model, sentence) in cases {
             let segmenter = Segmenter::with_two_stage_learner(language, load_two_stage(model));

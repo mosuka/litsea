@@ -195,9 +195,42 @@ fn test_segment_lao_golden_output() {
     );
 }
 
+/// Pins French word-segmentation and POS output (same model outputs as the
+/// golden test suite) and the `-l fr` and `-l french` wiring (issue #437):
+/// the elided article stays apart from its noun.
+#[test]
+fn test_segment_french_golden_output() {
+    let sentence = "L’école est fermée aujourd’hui.\n";
+    let output = run_litsea(
+        &["segment", "-l", "fr", model_path("french.model").to_str().unwrap()],
+        Some(sentence),
+    );
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "L’ école   est   fermée   aujourd’hui .\n"
+    );
+
+    let output = run_litsea(
+        &[
+            "segment",
+            "--pos",
+            "-l",
+            "french",
+            model_path("french_pos.model").to_str().unwrap(),
+        ],
+        Some(sentence),
+    );
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "L’/DET école/NOUN  /X est/AUX  /X fermée/VERB  /X aujourd’hui/ADV ./PUNCT\n"
+    );
+}
+
 /// The bundled models with the bench corpora they are measured on
 /// (`litsea/benches/bench.rs`), as `(language, model, corpus, pos)`.
-const BUNDLED_MODELS: [(&str, &str, &str, bool); 18] = [
+const BUNDLED_MODELS: [(&str, &str, &str, bool); 20] = [
     ("japanese", "japanese.model", "wagahaiwa_nekodearu.txt", false),
     ("japanese", "japanese_pos.model", "wagahaiwa_nekodearu.txt", true),
     ("chinese", "chinese.model", "rulin_waishi.txt", false),
@@ -216,6 +249,8 @@ const BUNDLED_MODELS: [(&str, &str, &str, bool); 18] = [
     ("cantonese", "cantonese_pos.model", "zukwaa_kingtaam.txt", true),
     ("lao", "lao.model", "kotmai_aya.txt", false),
     ("lao", "lao_pos.model", "kotmai_aya.txt", true),
+    ("french", "french.model", "madame_bovary.txt", false),
+    ("french", "french_pos.model", "madame_bovary.txt", true),
 ];
 
 /// Returns the first `n` lines of a bench corpus in `resources/`, each with

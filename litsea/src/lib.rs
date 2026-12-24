@@ -20,6 +20,7 @@
 //! - Vietnamese (Tiếng Việt)
 //! - Cantonese (粵語)
 //! - Lao (ພາສາລາວ)
+//! - French (français)
 
 pub mod adaboost;
 pub mod error;
