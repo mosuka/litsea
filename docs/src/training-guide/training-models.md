@@ -16,7 +16,7 @@ litsea train -t 0.0001 -i 20000 ./features.txt ./models/my_model.model
 
 This is a generic example of plain AdaBoost training. The bundled
 `japanese.model`, `chinese.model`, `korean.model`, `english.model`, `thai.model`,
-`classical_chinese.model`, `vietnamese.model`, `cantonese.model` and `lao.model` are **not** produced
+`classical_chinese.model`, `vietnamese.model`, `cantonese.model`, `lao.model` and `french.model` are **not** produced
 this way -- see [Training Procedure](../pre-trained-models.md#training-procedure)
 for the procedure actually used for those files.
 
@@ -47,9 +47,9 @@ flowchart TD
 
 **Note**: these are generic starting points for training a plain AdaBoost
 model from scratch. The bundled `japanese.model`, `chinese.model`,
-`korean.model`, `english.model`, `thai.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model` and `lao.model` are produced by a different procedure
+`korean.model`, `english.model`, `thai.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model`, `lao.model` and `french.model` are produced by a different procedure
 -- a 2-class Averaged Perceptron collapsed to AdaBoost weights, with
-per-language epoch counts and, for all but Korean, Vietnamese, Cantonese and Lao, pruning -- see [Training
+per-language epoch counts and, for all but Korean, Vietnamese, Cantonese, Lao and French, pruning -- see [Training
 Procedure](../pre-trained-models.md#training-procedure) in Pre-trained
 Models for how those files are actually made.
 

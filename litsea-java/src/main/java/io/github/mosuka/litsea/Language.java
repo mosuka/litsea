@@ -25,7 +25,9 @@ public enum Language {
   /** Cantonese. */
   CANTONESE(8, "cantonese"),
   /** Lao. */
-  LAO(9, "lao");
+  LAO(9, "lao"),
+  /** French. */
+  FRENCH(10, "french");
 
   private static final List<Language> ALL = List.of(values());
 

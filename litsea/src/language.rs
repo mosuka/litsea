@@ -17,9 +17,11 @@ mod char_class;
 mod chinese;
 mod classical_chinese;
 mod english;
+mod french;
 mod japanese;
 mod korean;
 mod lao;
+mod latin;
 mod spec;
 mod thai;
 mod vietnamese;
@@ -94,6 +96,12 @@ pub enum Language {
     /// in [`Thai`](Language::Thai). Has Thai's character types, with the Lao
     /// letters in the classes of their Thai counterparts (issue #388).
     Lao,
+    /// French (français): words are written with spaces between them. The
+    /// letters with diacritics are letters, and the guillemets and the narrow
+    /// no-break space of typeset text get classes of their own (issue #437).
+    /// A token such as `du` (`de` + `le`), which UD splits into words that
+    /// do not spell it, is kept whole.
+    French,
 }
 
 impl fmt::Display for Language {
@@ -121,7 +129,7 @@ impl FromStr for Language {
 
 impl Language {
     /// Every language, in the order of the variants.
-    pub(crate) const ALL: [Language; 9] = [
+    pub(crate) const ALL: [Language; 10] = [
         Language::Japanese,
         Language::Chinese,
         Language::Korean,
@@ -131,6 +139,7 @@ impl Language {
         Language::Vietnamese,
         Language::Cantonese,
         Language::Lao,
+        Language::French,
     ];
 
     /// Returns the settings of the language.
@@ -148,6 +157,7 @@ impl Language {
             Language::Vietnamese => &vietnamese::SPEC,
             Language::Cantonese => &cantonese::SPEC,
             Language::Lao => &lao::SPEC,
+            Language::French => &french::SPEC,
         }
     }
 
@@ -369,7 +379,10 @@ mod tests {
         assert_eq!("lao".parse::<Language>().unwrap(), Language::Lao);
         assert_eq!("lo".parse::<Language>().unwrap(), Language::Lao);
         assert_eq!("LO".parse::<Language>().unwrap(), Language::Lao);
-        assert!("french".parse::<Language>().is_err());
+        assert_eq!("french".parse::<Language>().unwrap(), Language::French);
+        assert_eq!("fr".parse::<Language>().unwrap(), Language::French);
+        assert_eq!("FR".parse::<Language>().unwrap(), Language::French);
+        assert!("klingon".parse::<Language>().is_err());
         assert!("".parse::<Language>().is_err());
     }
 
@@ -377,12 +390,12 @@ mod tests {
     fn test_parse_language_error_message() {
         // #128: the typed parse error must render the exact message the CLI
         // shows through clap (pinned end-to-end by the CLI integration test).
-        let err = "french".parse::<Language>().unwrap_err();
+        let err = "klingon".parse::<Language>().unwrap_err();
         assert_eq!(
             err.to_string(),
-            "Unsupported language: 'french'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th), classical_chinese (lzh), vietnamese (vi), cantonese (yue), lao (lo)"
+            "Unsupported language: 'klingon'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th), classical_chinese (lzh), vietnamese (vi), cantonese (yue), lao (lo), french (fr)"
         );
-        assert_eq!(err.input(), "french");
+        assert_eq!(err.input(), "klingon");
     }
 
     #[test]
@@ -396,6 +409,7 @@ mod tests {
         assert_eq!(Language::Vietnamese.to_string(), "vietnamese");
         assert_eq!(Language::Cantonese.to_string(), "cantonese");
         assert_eq!(Language::Lao.to_string(), "lao");
+        assert_eq!(Language::French.to_string(), "french");
     }
 
     #[test]

@@ -53,6 +53,7 @@ class LibraryTest {
     assertSame(Language.VIETNAMESE, Language.parse("VI"));
     assertSame(Language.CANTONESE, Language.parse("yue"));
     assertSame(Language.LAO, Language.parse("lo"));
+    assertSame(Language.FRENCH, Language.parse("FR"));
   }
 
   @Test
@@ -84,7 +85,7 @@ class LibraryTest {
 
   @Test
   void aNumberOfNoLanguageOrTagIsRefused() {
-    for (int number : new int[] {0, 10, -1}) {
+    for (int number : new int[] {0, 11, -1}) {
       LitseaException error =
           assertThrows(LitseaException.class, () -> Native.languageName(number));
       assertEquals(LitseaException.Kind.INVALID_ARGUMENT, error.kind());

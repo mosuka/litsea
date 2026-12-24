@@ -26,7 +26,7 @@ For each character position *i* in the input, the segmenter extracts features fr
 | Category | IDs | Description | Count | Languages |
 |----------|-----|-------------|-------|-----------|
 | **WC** (Word+Char-type) | WC1--WC4 | Character + type code mixed features | 4 | Japanese, Chinese, Cantonese |
-| **TW** (Trigram Word) | TW1--TW4 | Character triples | 4 | Japanese, English, Thai, Lao |
+| **TW** (Trigram Word) | TW1--TW4 | Character triples | 4 | Japanese, English, Thai, Lao, French |
 | **QW** (Quadrigram Word) | QW1--QW3 | Character 4-grams | 3 | Thai, Lao |
 | **SY** (Syllable) | SY1--SY3 | The units around a space | 3 | Vietnamese |
 
@@ -66,7 +66,7 @@ gap of `Hôm nay`, `SY1:hôm`, `SY2:nay` and `SY3:hôm nay`.
 
 > **Why no WC for Korean, English and Thai?** Korean Hangul syllables are classified into only three types (E for six frequent particles, SN and SF), so WC features would add noise rather than useful signal. English measured the same outcome directly: a dev-split comparison scored 98.68% Word F1 with the 38 base templates versus 98.65% with the 38 plus WC -- see [English](../language-support/english.md#no-wc-features). For Thai the difference was within the standard error on the UD Thai-TUD dev split (82.76% without, 82.61% with) -- see [Thai](../language-support/thai.md#no-wc-features).
 >
-> **Why TW for Japanese, English, Thai and Lao only?** The character trigrams were tried in every language of the time on the UD r2.18 dev splits, with the same epoch and pruning grids with and without them (issue #336). They raised the best Word F1 by more than one standard error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai (82.76% to 87.52%). For Chinese (90.19% to 90.05%) and Korean (99.88% to 99.87%) they did not help, so those two languages do not use them. Thai gains most: the UD Thai-TUD train split has only 148 distinct characters, so character pairs carry little word knowledge.
+> **Why TW for Japanese, English, Thai, Lao and French only?** The character trigrams were tried in every language of the time on the UD r2.18 dev splits, with the same epoch and pruning grids with and without them (issue #336). They raised the best Word F1 by more than one standard error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai (82.76% to 87.52%). For Chinese (90.19% to 90.05%) and Korean (99.88% to 99.87%) they did not help, so those two languages do not use them. Thai gains most: the UD Thai-TUD train split has only 148 distinct characters, so character pairs carry little word knowledge.
 >
 > **Why QW for Thai and Lao only?** The character 4-grams were tried in every language of the time on the same dev splits, on top of each language's other templates and with the same grids with and without them (issue #343). They raised the best Word F1 by more than one standard error for Thai (87.54% to 88.44%) and English (98.86% to 98.95%), but not for Japanese (96.82% to 96.71%), Chinese (90.25% to 90.09%) or Korean (99.88% to 99.87%). On the test split, the English model retrained with them scored 98.60% against 98.59% without, for 14% more segmentation instructions and twice the file size, so English does not use them. Their gain comes with larger models: at the feature counts of the models trained without them (10,000 for English, 20,000 for Thai), they did not help.
 >
@@ -77,6 +77,8 @@ gap of `Hôm nay`, `SY1:hôm`, `SY2:nay` and `SY3:hôm nay`.
 > **Why Chinese's templates for Cantonese?** Cantonese (issue #382) was tried with each group on documents of UD Cantonese-HK held out of training, since the treebank has only a test split. On the Cantonese data alone, dropping `WC` lowered the Word F1 by 0.79 points (standard error 0.29); with the UD Chinese-GSD train split in the training data, as for the bundled models, `TW` and `QW` each lowered it by 0.32 points. So Cantonese uses Chinese's templates, the base templates and `WC` -- see [Cantonese](../language-support/cantonese.md#feature-templates).
 >
 > **Why Thai's templates for Lao?** Lao (issue #388) is written like Thai, and was tried with each group on a dev split of HVULao_NLP. Without any of them the Word F1 was 8.47 points below the model with `TW` alone (standard error 0.32), and `QW` on top of `TW` raised it by 0.85 points (0.16); `WC` on top of both was within one standard error (+0.09, 0.10). So Lao uses Thai's templates, the base templates, `TW` and `QW` -- see [Lao](../language-support/lao.md#feature-templates).
+>
+> **Why English's templates for French?** French (issue #437) is written like English, with spaces between words. It uses English's templates, the base templates and `TW`, without `WC`, `QW` or `SY` -- see [French](../language-support/french.md#how-the-settings-were-chosen) for how they were chosen.
 
 ### Total Feature Count
 
@@ -91,13 +93,14 @@ gap of `Hôm nay`, `SY1:hôm`, `SY2:nay` and `SY3:hôm nay`.
 | Vietnamese | 38 | 0 | 0 | 0 | 3 | **41** |
 | Cantonese | 38 | 4 | 0 | 0 | 0 | **42** |
 | Lao | 38 | 0 | 4 | 3 | 0 | **45** |
+| French | 38 | 0 | 4 | 0 | 0 | **42** |
 
 The Vietnamese `SY` features occur only at the gaps next to a space;
 every other gap has the 38 base features.
 
 A model with `TW*` features starts with the line `litsea-segmentation v2`, one with `QW*` features with `litsea-segmentation v3`, and one with `SY*` features with `litsea-segmentation v4`. litsea 0.16.0 and earlier refuse to load any of them (see [Model File Format](../advanced/model-file-format.md)).
 
-With `litsea extract --tag-free` (boundary pipeline only; it cannot be combined with `--pos`), the 16 tag-dependent templates (`UP*`, `BP*`, `UQ*`, `BQ*`, `TQ*`) are dropped, leaving 30 templates for Japanese, 29 for Thai and Lao, 26 for Chinese, English and Cantonese, 25 for Vietnamese (22 and the 3 `SY` templates), and 22 for Korean and Classical Chinese. A model trained on such features is pointwise, so `segment()` skips its sequential scoring pass (see [Prediction Pipeline](prediction-pipeline.md)). The bundled `korean.model`, `english.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model` and `lao.model` are trained this way.
+With `litsea extract --tag-free` (boundary pipeline only; it cannot be combined with `--pos`), the 16 tag-dependent templates (`UP*`, `BP*`, `UQ*`, `BQ*`, `TQ*`) are dropped, leaving 30 templates for Japanese, 29 for Thai and Lao, 26 for Chinese, English, Cantonese and French, 25 for Vietnamese (22 and the 3 `SY` templates), and 22 for Korean and Classical Chinese. A model trained on such features is pointwise, so `segment()` skips its sequential scoring pass (see [Prediction Pipeline](prediction-pipeline.md)). The bundled `korean.model`, `english.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model`, `lao.model` and `french.model` are trained this way.
 
 ## Single Source of Truth
 

@@ -72,6 +72,7 @@ held-out の数値は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK test split と HVULao_
 | ベトナム語† | 91.08% | 80.41% | 未計測 |
 | 広東語‖ | 87.12% | 74.40% | 未計測 |
 | ラオ語†† | 85.12% | 77.52% | 未計測 |
+| フランス語‡‡ | 99.77% | 94.76% | 未計測 |
 
 \* issue #331 で、1 分間の load average が 2.8〜6.6 のときに、以前の
 `chinese_pos.model`（UD Chinese-GSD だけで学習）と交互に測った値です。以前のモデルは
@@ -134,6 +135,9 @@ issue #388 では `cargo bench` で計測していません。代わりにユー
 85,103 文字に対する `litsea segment --pos`、3 回の中央値）、このモデルは
 テキストのタグ付けに 110.8M 命令、読み込みに 891.6M 命令を要し、同じテキストで
 `thai_pos.model` は 139.7M と 640.5M でした。
+
+‡‡ UD French-GSD の test split での値です（ParisStories と Rhapsodie の
+test split は[フランス語](../language-support/french.md#学習済みモデル)を参照）。
 
 留意すべき 2 つの観察:
 
@@ -211,6 +215,9 @@ trigram で学習し直してからは（issue #336）、どちらも 98.59% で
 ベトナム語と同じく、`lao.model` は空白の前後の 2 つのすき間をまとめて判定し、
 `lao_pos.model` の stage 1 は 1 つずつ判定します
 （[ラオ語](../language-support/lao.md#特徴量テンプレート)を参照）。
+フランス語（issue #437）は英語と同じく語の間に空白を入れて書き、2 つの
+モデルはどちらも同じく空白保持コーパスで学習しています
+（[フランス語](../language-support/french.md)を参照）。
 
 ## stage-2 特徴量セットの選び方
 
@@ -269,6 +276,8 @@ UD Chinese-GSD と Chinese-GSDSimp の dev split で測った数値です。issu
 ラオ語（issue #388）では、50 エポックの `balanced` が dev の Tagged F1 で最良
 （78.42%）で、50 エポックの `fast`（標準誤差 0.05）と `full`（標準誤差 0.11）を
 0.12 ポイント上回ったため、`lao_pos.model` は `balanced` を使用しています。
+フランス語（issue #437）では、`french_pos.model` は `full` を 20 エポックで
+使用しています（[フランス語](../language-support/french.md#設定の選び方)を参照）。
 別の特徴量セットで再学習するには
 `extract --pos --stage2-features <set>` + `train --pos` を再実行するだけで、
 パイプラインの他の部分を変更する必要はありません。

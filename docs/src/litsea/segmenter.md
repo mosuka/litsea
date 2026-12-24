@@ -219,7 +219,7 @@ Tab-separated variants of `add_corpus` / `add_corpus_with_writer`: tokens
 are separated by tab characters, and a token may be a literal space `" "`.
 This preserves the original spacing of the sentence in the training text so
 the model can learn from space characters as boundary context (used for the
-Korean, English, Thai, Vietnamese and Lao models; issue #152). Like `add_corpus` /
+Korean, English, Thai, Vietnamese, Lao and French models; issue #152). Like `add_corpus` /
 `add_corpus_with_writer`, they skip the first character position.
 
 ```rust
@@ -238,7 +238,7 @@ pub fn learner_mut(&mut self) -> &mut AdaBoost
 Provide access to the segmenter's language and its internal learner (for a
 two-stage segmenter, the stage-1 boundary classifier).
 
-> Feature extraction for a character position (38 features for Korean and Classical Chinese, 38 plus 3 next to a space for Vietnamese, 42 for Chinese, English and Cantonese, 45 for Thai and Lao, 46 for Japanese) is an internal detail; the former `get_attributes` method is now private.
+> Feature extraction for a character position (38 features for Korean and Classical Chinese, 38 plus 3 next to a space for Vietnamese, 42 for Chinese, English, Cantonese and French, 45 for Thai and Lao, 46 for Japanese) is an internal detail; the former `get_attributes` method is now private.
 
 ## POS-Mode API
 
@@ -408,7 +408,7 @@ the tone marks moved the same way, so `hoà` and `hòa` are one word
 for that, and two words that become one count once in `len`). `contains`
 and `pos` compare the same way. There is no case folding and no width
 normalization. A word may contain a space; for languages whose models emit spaces as
-tokens (Korean, English, Thai, Vietnamese, Lao) such a word becomes one token containing the
+tokens (Korean, English, Thai, Vietnamese, Lao, French) such a word becomes one token containing the
 space. Words of one character have no inside to keep together, so `add`
 does not store them and returns `false`, while `add_with_pos` stores them
 as tag-only entries (see [One-Character Entries](#one-character-entries));
@@ -436,7 +436,7 @@ as `litsea::UserDictionary`.
 - Overlapping occurrences are resolved leftmost-longest: scanning from
   the left, the longest registered word starting at the current position
   wins and matching resumes after it.
-- In English, Vietnamese and Korean an occurrence must start and end at a
+- In English, Vietnamese, Korean and French an occurrence must start and end at a
   unit boundary (issue #357). A unit is a maximal run of letters, digits
   and combining marks (U+0300–U+036F), so a unit boundary is the start or
   the end of the sentence, or a position next to a space, punctuation or
@@ -460,7 +460,7 @@ as `litsea::UserDictionary`.
   the stage-2 tagger's full argmax. A tag registered with `add_with_pos`
   overrides both (see [Tags](#tags)).
 - An empty dictionary, one whose words never occur (or, in English,
-  Vietnamese and Korean, occur only inside units), or one with only
+  Vietnamese, Korean and French, occur only inside units), or one with only
   one-character entries leaves the output of `segment` byte-identical to
   segmentation without a dictionary.
 
@@ -507,7 +507,7 @@ token's tag.
 - Without a gate, in Japanese, Chinese, Classical Chinese, Cantonese, Thai and Lao, the
   tagged tokens are exactly the occurrences the dictionary forces.
 - An occurrence the gate rejects, or one inside a unit that English,
-  Vietnamese and Korean refuse, is still tagged if the model emits it
+  Vietnamese, Korean and French refuse, is still tagged if the model emits it
   exactly as registered anyway — for example because the forced boundary
   of an accepted neighboring word completes it, or because
   `english_pos.model` splits `don't` into `do n't` by itself, so `do`

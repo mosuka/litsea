@@ -5,8 +5,8 @@ lang="${LANG_CODE:-ja}"
 output_dir="."
 # The UD release the bundled POS models (models/*_pos.model),
 # models/chinese.model, models/thai.model, models/classical_chinese.model,
-# models/vietnamese.model, models/cantonese.model and the gold files in
-# resources/eval were built from.
+# models/vietnamese.model, models/cantonese.model, models/french.model and the
+# gold files in resources/eval were built from.
 # A treebank's default branch moves on with each release, so cloning it would
 # not reproduce them (issues #321, #331).
 default_release="r2.19"
@@ -22,7 +22,8 @@ usage() {
     echo "Download a UD Treebank release and print the path to the training CoNLL-U file"
     echo "(for yue, whose treebank has only a test split, the path to the test file)."
     echo ""
-    echo "  -l lang        Language code: ja, ko, zh, zh-hans, en, th, lzh, vi, yue (default: ja)."
+    echo "  -l lang        Language code: ja, ko, zh, zh-hans, en, th, lzh, vi, yue, fr,"
+    echo "                 fr-parisstories, fr-rhapsodie (default: ja)."
     echo "                 zh is UD Chinese-GSD (Traditional characters) and zh-hans"
     echo "                 is UD Chinese-GSDSimp (the same sentences in Simplified"
     echo "                 characters); the bundled Chinese models are trained on both."
@@ -31,11 +32,14 @@ usage() {
     echo "                 train file; the bundled Vietnamese models are trained on both)."
     echo "                 yue is UD Cantonese-HK (the bundled Cantonese models are"
     echo "                 trained on it and on the train split of zh)."
+    echo "                 fr is UD French-GSD, fr-parisstories UD French-ParisStories"
+    echo "                 and fr-rhapsodie UD French-Rhapsodie (spoken French); the"
+    echo "                 bundled French models are trained on the three."
     echo "  -o output_dir  Directory to clone the treebank into (default: current directory)"
     echo "  -r release     UD release tag to clone (default: ${default_release}, which the"
     echo "                 bundled *_pos.model files, chinese.model, thai.model,"
-    echo "                 classical_chinese.model, vietnamese.model, cantonese.model and"
-    echo "                 resources/eval were built from)"
+    echo "                 classical_chinese.model, vietnamese.model, cantonese.model,"
+    echo "                 french.model and resources/eval were built from)"
     echo ""
     echo "An existing treebank directory is reused only if it is a checkout of the"
     echo "release; otherwise the script stops without changing it."
@@ -104,8 +108,20 @@ case "$lang" in
         # Only a test split is released (see the treebank's README).
         ud_split="test"
         ;;
+    fr)
+        ud_repo="UD_French-GSD"
+        ud_prefix="fr_gsd-ud"
+        ;;
+    fr-parisstories)
+        ud_repo="UD_French-ParisStories"
+        ud_prefix="fr_parisstories-ud"
+        ;;
+    fr-rhapsodie)
+        ud_repo="UD_French-Rhapsodie"
+        ud_prefix="fr_rhapsodie-ud"
+        ;;
     *)
-        echo "Error: Unsupported language '${lang}'. Supported: ja, ko, zh, zh-hans, en, th, lzh, vi, yue" >&2
+        echo "Error: Unsupported language '${lang}'. Supported: ja, ko, zh, zh-hans, en, th, lzh, vi, yue, fr, fr-parisstories, fr-rhapsodie" >&2
         exit 1
         ;;
 esac

@@ -19,6 +19,7 @@ Litsea uses UD Treebanks as the data source for both word segmentation and POS t
 | Classical Chinese | UD Classical_Chinese-Kyoto | `UD_Classical_Chinese-Kyoto` |
 | Vietnamese | UD Vietnamese-VTB | `UD_Vietnamese-VTB` |
 | Cantonese | UD Cantonese-HK (a test split only) | `UD_Cantonese-HK` |
+| French | UD French-GSD, UD French-ParisStories and UD French-Rhapsodie | `UD_French-GSD`, `UD_French-ParisStories`, `UD_French-Rhapsodie` |
 
 Lao has no UD treebank of this kind; its models are trained on
 HVULao_NLP instead (see [A Data Set That Is Not a UD
@@ -32,9 +33,9 @@ Use `scripts/download_udtreebank.sh` to download a UD Treebank. It prints the pa
 conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
 ```
 
-Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English), `th` (Thai, UD Thai-TUD), `lzh` (Classical Chinese, UD Classical_Chinese-Kyoto), `vi` (Vietnamese, UD Vietnamese-VTB), `yue` (Cantonese, UD Cantonese-HK). Without `-l`, the `LANG_CODE` environment variable, when set, replaces the `ja` default. Use `-o` to specify the output directory (default: current directory).
+Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English), `th` (Thai, UD Thai-TUD), `lzh` (Classical Chinese, UD Classical_Chinese-Kyoto), `vi` (Vietnamese, UD Vietnamese-VTB), `yue` (Cantonese, UD Cantonese-HK), `fr` (French, UD French-GSD), `fr-parisstories` (French, UD French-ParisStories), `fr-rhapsodie` (French, UD French-Rhapsodie). Without `-l`, the `LANG_CODE` environment variable, when set, replaces the `ja` default. Use `-o` to specify the output directory (default: current directory).
 
-The script clones UD release r2.19 of the treebank, the release the bundled POS models (`models/*_pos.model`), `models/chinese.model`, `models/thai.model`, `models/classical_chinese.model`, `models/vietnamese.model`, `models/cantonese.model` and the gold files in `resources/eval/` were built from. A treebank's default branch moves on with each release, and releases differ: r2.18, for example, tags three words of the Korean-GSD test split differently, so the Korean POS gold built from it does not match `resources/eval/`. Use `-r` to clone another release tag, such as `-r r2.18`. If the treebank directory already exists in the output directory, the script reuses it only when it is a checkout of that release; otherwise it stops with an error and leaves the directory as it is. Remove the directory or pass another `-o` to download the release.
+The script clones UD release r2.19 of the treebank, the release the bundled POS models (`models/*_pos.model`), `models/chinese.model`, `models/thai.model`, `models/classical_chinese.model`, `models/vietnamese.model`, `models/cantonese.model`, `models/french.model` and the gold files in `resources/eval/` were built from. A treebank's default branch moves on with each release, and releases differ: r2.18, for example, tags three words of the Korean-GSD test split differently, so the Korean POS gold built from it does not match `resources/eval/`. Use `-r` to clone another release tag, such as `-r r2.18`. If the treebank directory already exists in the output directory, the script reuses it only when it is a checkout of that release; otherwise it stops with an error and leaves the directory as it is. Remove the directory or pass another `-o` to download the release.
 
 ## Corpus for Word Segmentation
 
@@ -61,12 +62,12 @@ bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 
 This converts the CoNLL-U data into space-separated words (one sentence per line).
 
-### Space-Preserving TSV Corpus (Korean, English, Thai, Vietnamese)
+### Space-Preserving TSV Corpus (Korean, English, Thai, Vietnamese, French)
 
 The space-separated format above discards the original spacing of the
 sentence: the words are later concatenated without spaces for training. For
-Korean and English this loses the strongest boundary signal (Korean's
-inter-eojeol space, English's inter-word space), for Thai the spaces
+Korean, English and French this loses the strongest boundary signal
+(Korean's inter-eojeol space, the inter-word space of English and French), for Thai the spaces
 between phrases (11.3% of the word boundaries in the UD Thai-TUD train
 split), and for Vietnamese the spaces between syllables, which are inside
 words as well as between them (it would split `sinh viên` into two words),
@@ -95,7 +96,11 @@ lines): the range's member words are joined with no space token between
 them, and the range's own `SpaceAfter` annotation is applied after the
 last member word. See
 [English](../language-support/english.md#space-preserving-training) for
-the details.
+the details. A multiword token whose words do not spell it, such as
+French `du` (`de` + `le`), is kept whole as one token, with the tag of its
+first word under `-p` (issue #437; see
+[French](../language-support/french.md#contractions)); this holds without
+`-s` too.
 
 Extract features from a TSV corpus with `litsea extract --format tsv`. The
 `-s` combines with `-p` to emit a space-preserving TSV of `word/POS`
@@ -121,6 +126,29 @@ of the lines rewritten (issue #333; see
 ```sh
 scripts/attach_punctuation.py --fraction 0.25 --seed 1 vi_corpus.tsv vi_corpus_attached.tsv
 ```
+
+### Typeset Apostrophes and Spaces (French)
+
+The UD French treebanks write every apostrophe as U+0027 and every space
+as U+0020, while typeset French writes U+2019 for the apostrophe and a
+no-break space (U+00A0 or U+202F) before `:` `;` `!` `?` `%`, inside the
+guillemets and inside numbers. `scripts/typeset_french.py` rewrites a
+space-preserving TSV corpus in one of those styles: `--style` rewrites
+every line in one style, and `--fraction` rewrites each line with that
+probability, in the `curly`, `nbsp` or `nnbsp` style with equal chance,
+from a generator seeded with `--seed`; `--pos` reads `word/POS` tokens
+(`-p -s`). The French models are trained on GSD, ParisStories and
+Rhapsodie with half of the lines rewritten (issue #437; see
+[French](../language-support/french.md#typography)):
+
+```sh
+fr=$(bash scripts/download_udtreebank.sh -l fr -o /tmp)
+bash scripts/corpus_udtreebank.sh -s "$fr" fr_corpus.tsv
+scripts/typeset_french.py --fraction 0.5 --seed 1 fr_corpus.tsv fr_corpus_typeset.tsv
+```
+
+[Pre-trained Models](../pre-trained-models.md#training-procedure) gives the
+commands for all three treebanks.
 
 ### One Paragraph per Line
 

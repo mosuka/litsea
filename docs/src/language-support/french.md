@@ -1,0 +1,189 @@
+# French
+
+Litsea supports French (français) word segmentation and POS tagging,
+trained on three treebanks of Universal Dependencies r2.19 (issue #437).
+The language is `Language::French`, named `french` or, by its ISO 639-1
+code, `fr`.
+
+French is written with spaces between words, so most boundaries are
+given. The model decides the others: after an elided word (`l’école`,
+`qu’il`), before a pronoun joined by a hyphen (`Est-ce`, `demanda-t-il`),
+and around punctuation, which typeset French separates with no-break
+spaces.
+
+| Treebank | Text | Train sentences | Train words |
+|----------|------|----------------:|------------:|
+| UD French-GSD | Written: news, blogs, Wikipedia, reviews | 14,450 | 354,486 |
+| UD French-ParisStories | Spoken: monologues and dialogues of speakers in the Paris region | 1,387 | 22,229 |
+| UD French-Rhapsodie | Spoken French | 1,288 | 19,138 |
+
+UD French-ALTS (legal text in old spellings such as `dudit`) is not used,
+and UD French-PUD and UD French-PoitevinDIVITAL have no train split.
+
+## Contractions
+
+UD splits a contraction into the words it stands for: `du` into `de` +
+`le`, `au` into `à` + `le`, `des` into `de` + `les`, `aux` into `à` +
+`les`. Their words do not spell the token, so the token cannot be cut
+into them. `scripts/corpus_udtreebank.sh` keeps such a token whole, with
+the tag of its first word: `du/ADP`. In the GSD train split there are
+9,521 of them, and the first word of each is `ADP` (9,479 `ADP` + `DET`,
+42 `ADP` + `PRON`). A tag that joins the two (`ADP+DET`) is not possible:
+UPOS has 17 tags, and litsea's models tag with them only.
+
+A multiword token whose words do spell it, such as English `don't`
+(`do` and `n't`), is still split into its words (see
+[English](english.md#space-preserving-training)). The rule is the same
+for every language; no bundled treebank before French had a multiword
+token whose words do not spell it.
+
+## Typography
+
+The treebanks write every apostrophe as U+0027 and every space as U+0020.
+Typeset French writes U+2019 for the apostrophe and puts a no-break space
+before `:` `;` `!` `?` `%`, inside guillemets (`« Bonjour »`) and between
+the digit groups of a number (`10 000`): U+00A0 in word processors, and
+U+202F (narrow no-break space) before `;` `!` `?` `%` and in numbers in
+typeset text. Some text has no space next to the marks at all
+(`Bonjour!`). None of these occurs in the training text, so
+`scripts/typeset_french.py` rewrites half of the training sentences
+(each with a chance of 0.5, drawn from a generator with seed 1) in one
+of three styles, chosen with equal chance:
+
+| Style | Apostrophe | Before `:` | Before `;` `!` `?` `%` | Inside guillemets | In numbers |
+|-------|-----------|-----------|------------------------|-------------------|-----------|
+| `curly` | U+2019 | U+0020 | U+0020 | U+0020 | U+0020 |
+| `nbsp` | U+2019 | U+00A0 | U+00A0 | U+00A0 | U+00A0 |
+| `nnbsp` | U+2019 | U+00A0 | U+202F | U+00A0 | U+202F |
+
+A fourth style, `tight` (no space next to the marks, except before `%`),
+is used for scoring only; adding it to the training data did not help.
+
+## Character Types
+
+French uses English's seven codes (see
+[English](english.md#character-types)), with three changes:
+
+| Code | Change | Characters |
+|------|--------|------------|
+| **A** / **U** | Accented Latin letters are letters, lower or upper case by `char::is_uppercase` | U+00C0--U+024F without `×` and `÷`, U+1E00--U+1EFF |
+| **P** | Guillemets are punctuation | `«`, `»` |
+| **W** | The narrow no-break space is a space | U+202F |
+
+English puts all of them in `O`. The classification is in
+`litsea/src/language/latin.rs`, for other Latin-script languages to
+reuse. Segmentation Word F1 on the dev splits, trained on GSD alone, 10
+epochs:
+
+| Character types | GSD dev | GSD dev, `nnbsp` | GSD dev, `tight` | ParisStories dev |
+|-----------------|--------:|-----------------:|-----------------:|-----------------:|
+| English's | 99.81% | 99.50% | 99.38% | 99.45% |
+| Accented letters only | 99.82% | 99.55% | 99.58% | 99.38% |
+| All three changes | 99.81% | 99.79% | 99.81% | 99.41% |
+
+Accented letters alone change little; the punctuation and space classes
+recover typeset text.
+
+## How the Settings Were Chosen
+
+The settings were chosen on the dev splits of the three treebanks, and on
+the GSD dev split rewritten in each style. A difference is given with
+the standard error of the paired difference over the sentences (SE). The
+test splits were used once, to score the bundled models.
+
+Segmentation, all three treebanks with half the sentences rewritten
+(Word F1):
+
+| Templates | Epochs | GSD dev | `nnbsp` | `tight` | ParisStories | Rhapsodie | Size |
+|-----------|-------:|--------:|--------:|--------:|-------------:|----------:|-----:|
+| Base only | 10 | 99.80% | 99.82% | 99.79% | 99.75% | 99.73% | 89 KB |
+| With `WC` | 10 | 99.79% | 99.82% | 99.77% | 99.76% | 99.78% | 108 KB |
+| With `TW` | 20 | **99.84%** | 99.84% | 99.82% | 99.81% | 99.80% | 246 KB |
+| With `TW` and `QW` | 20 | 99.84% | 99.85% | 99.84% | 99.81% | 99.84% | 390 KB |
+
+`TW` was 0.04 points above the base templates on GSD dev (SE 0.02) and
+0.05 above `WC` (SE 0.02). `QW` on top of it gained 0.00 (SE 0.01) for a
+model 58% larger. Deciding the two gaps around a space together
+(`joint_spaces`) gave the same scores, so it is off. With `TW`, GSD dev
+stays between 99.82% and 99.84% from 5 to 100 epochs.
+
+POS, all three treebanks with half the sentences rewritten (Tagged Word
+F1):
+
+| Stage-2 features | Templates | Epochs | GSD dev | `nnbsp` | ParisStories | Rhapsodie | Size |
+|------------------|-----------|-------:|--------:|--------:|-------------:|----------:|-----:|
+| `full` | `TW` | 10 | 95.23% | 95.21% | 95.21% | 95.53% | 4.39 MB |
+| `full` | `TW` | 20 | **95.29%** | 95.26% | 95.41% | 95.71% | 4.70 MB |
+| `full` | `TW` | 50 | 95.26% | 95.24% | 95.53% | 95.72% | 5.00 MB |
+| `full` | Base only | 20 | 95.24% | 95.25% | 95.36% | 95.67% | 4.56 MB |
+| `balanced` | `TW` | 20 | 94.17% | 94.17% | 92.76% | 93.48% | 4.57 MB |
+| `fast` | `TW` | 20 | 94.12% | 94.12% | 92.80% | 93.33% | 4.52 MB |
+
+`full` was 1.12 points above `balanced` on GSD dev (SE 0.09). 20 epochs
+were 0.06 above 10 on GSD dev (SE 0.03) and 0.20 on ParisStories (SE
+0.07); 50 epochs were level on GSD dev and Rhapsodie and 0.12 above 20
+on ParisStories (SE 0.06), for a model 6% larger.
+
+Training on the spoken treebanks too raised Tagged Word F1 by 5.42
+points on ParisStories dev (SE 0.25) and 5.23 on Rhapsodie dev (SE
+0.24), and changed GSD dev by -0.02 (SE 0.04).
+
+## Pre-trained Models
+
+Both models are trained on the train splits of the three treebanks, half
+of each rewritten as above (17,125 sentences), and scored on the test
+splits with `litsea evaluate --format tsv`, space tokens excluded from
+scoring. "Rule" splits at spaces and around each punctuation or symbol
+character, without a model. The GSD rows below the first are the same
+test split rewritten in each style.
+
+| Test split | Sentences | Rule | `french.model` Word F1 | `french_pos.model` Word F1 | Tagged Word F1 |
+|------------|----------:|-----:|-----------------------:|---------------------------:|---------------:|
+| GSD | 416 | 90.22% | 99.77% | 99.77% | 94.76% |
+| GSD, `curly` | 416 | 90.22% | 99.79% | 99.77% | 94.74% |
+| GSD, `nbsp` | 416 | 90.22% | 99.79% | 99.77% | 94.72% |
+| GSD, `nnbsp` | 416 | 90.22% | 99.79% | 99.76% | 94.72% |
+| GSD, `tight` | 416 | 90.22% | 99.76% | 99.76% | 94.70% |
+| ParisStories | 697 | 91.58% | 99.68% | 99.74% | 95.17% |
+| Rhapsodie | 840 | 88.94% | 99.64% | 99.66% | 94.97% |
+
+The GSD test split is in `resources/eval/` (`french_gsd_test.tsv` and
+`french_gsd_test_pos_spaced.tsv`).
+
+### french.model
+
+- **Training corpus**: the three train splits, half rewritten (17,125
+  lines, space-preserving TSV corpus)
+- **Training options**: `--format tsv --tag-free`, the base templates and
+  `TW`, 20 epochs of Averaged Perceptron training, collapsed to AdaBoost
+  scalar weights, not pruned (9,120 features) -- see
+  [Training Procedure](../pre-trained-models.md#training-procedure)
+- **Word F1 (held-out)**: 99.77% on GSD (precision 99.75%, recall 99.79%)
+- **Boundary F1 (held-out)**: 99.89% on GSD
+- **File size**: ~246 KB
+
+### french_pos.model
+
+- **Algorithm**: two-stage segmentation + POS tagging
+- **Stage-2 feature set**: `full`, stage 1 with `TW`, 20 epochs
+- **Word F1 (held-out)**: 99.77% on GSD
+- **Tagged Word F1 (held-out)**: 94.76% on GSD
+- **File size**: ~4.7 MB
+- **Details**: see [Pre-trained Models](../pre-trained-models.md#french_posmodel)
+
+## License of the Training Data
+
+The three treebanks are licensed under CC BY-SA 4.0. The README of
+UD French-GSD, like those of UD Japanese-GSD and UD Korean-GSD, says that
+Google licenses the annotations and claims no ownership of or copyright
+over the underlying sentences (see [License](../license.md)).
+
+## Example
+
+```sh
+echo "L’école est fermée aujourd’hui, mais le marché du samedi reste ouvert." | litsea segment -l french ./models/french.model
+# L’ école   est   fermée   aujourd’hui ,   mais   le   marché   du   samedi   reste   ouvert .
+
+echo "Je suis allé au marché avec des amis." | litsea segment --pos -l fr ./models/french_pos.model
+# Je/PRON  /X suis/AUX  /X allé/VERB  /X au/ADP  /X marché/NOUN  /X avec/ADP  /X des/DET  /X amis/NOUN ./PUNCT
+```

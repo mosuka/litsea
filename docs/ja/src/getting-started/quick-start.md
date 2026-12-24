@@ -67,6 +67,12 @@ echo "佢唔係我嘅朋友。" | litsea segment -l cantonese ./models/cantonese
 echo "ມື້ນີ້ອາກາດດີຫຼາຍ ຂ້ອຍຈະໄປຫຼິ້ນ" | litsea segment -l lao ./models/lao.model
 ```
 
+**フランス語:**
+
+```sh
+echo "Je suis allé au marché." | litsea segment -l french ./models/french.model
+```
+
 ### 品詞推定付き分割
 
 Litsea は[二段構成](../algorithm/two-stage-tagging.md)モデルを使って、単語分割と品詞推定を行うことができます。`segment` コマンドに `--pos` フラグを追加します:

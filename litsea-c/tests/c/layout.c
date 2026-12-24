@@ -63,7 +63,7 @@ _Static_assert(sizeof(LitseaCorpusFormat) == 4, "LitseaCorpusFormat");
 
 /* The constants a program in another language copies. */
 _Static_assert(LITSEA_STATUS_OK == 0 && LITSEA_STATUS_PANIC == 8, "the statuses");
-_Static_assert(LITSEA_LANGUAGE_JAPANESE == 1 && LITSEA_LANGUAGE_LAO == 9, "the languages");
+_Static_assert(LITSEA_LANGUAGE_JAPANESE == 1 && LITSEA_LANGUAGE_FRENCH == 10, "the languages");
 _Static_assert(LITSEA_UPOS_NONE == 0 && LITSEA_UPOS_ADJ == 1 && LITSEA_UPOS_X == 17, "the tags");
 _Static_assert(LITSEA_CORPUS_FORMAT_PLAIN_TEXT == 0 && LITSEA_CORPUS_FORMAT_TSV == 1, "the corpus formats");
 _Static_assert(LITSEA_FEATURE_SET_FULL == 1 && LITSEA_FEATURE_SET_BALANCED == 2 &&

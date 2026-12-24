@@ -19,6 +19,7 @@ Litsea は単語分割と品詞推定の両方のデータソースとして UD 
 | 古典中国語 | UD Classical_Chinese-Kyoto | `UD_Classical_Chinese-Kyoto` |
 | ベトナム語 | UD Vietnamese-VTB | `UD_Vietnamese-VTB` |
 | 広東語 | UD Cantonese-HK（test 分割だけ） | `UD_Cantonese-HK` |
+| フランス語 | UD French-GSD、UD French-ParisStories、UD French-Rhapsodie | `UD_French-GSD`, `UD_French-ParisStories`, `UD_French-Rhapsodie` |
 
 ラオ語には、このような UD ツリーバンクがありません。ラオ語のモデルは代わりに
 HVULao_NLP で学習しています（[UD ツリーバンクではないデータセット](#ud-ツリーバンクではないデータセット)を参照）。
@@ -31,9 +32,9 @@ HVULao_NLP で学習しています（[UD ツリーバンクではないデー�
 conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
 ```
 
-対応言語: `ja`（日本語、デフォルト）、`ko`（韓国語）、`zh`（中国語、UD Chinese-GSD）、`zh-hans`（中国語、UD Chinese-GSDSimp）、`en`（英語）、`th`（タイ語、UD Thai-TUD）、`lzh`（古典中国語、UD Classical_Chinese-Kyoto）、`vi`（ベトナム語、UD Vietnamese-VTB）、`yue`（広東語、UD Cantonese-HK）。`-l` を指定しない場合、環境変数 `LANG_CODE` が設定されていれば、その値がデフォルトの `ja` に代わります。`-o` で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。
+対応言語: `ja`（日本語、デフォルト）、`ko`（韓国語）、`zh`（中国語、UD Chinese-GSD）、`zh-hans`（中国語、UD Chinese-GSDSimp）、`en`（英語）、`th`（タイ語、UD Thai-TUD）、`lzh`（古典中国語、UD Classical_Chinese-Kyoto）、`vi`（ベトナム語、UD Vietnamese-VTB）、`yue`（広東語、UD Cantonese-HK）、`fr`（フランス語、UD French-GSD）、`fr-parisstories`（フランス語、UD French-ParisStories）、`fr-rhapsodie`（フランス語、UD French-Rhapsodie）。`-l` を指定しない場合、環境変数 `LANG_CODE` が設定されていれば、その値がデフォルトの `ja` に代わります。`-o` で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。
 
-スクリプトは、ツリーバンクの UD リリース r2.19 を clone します。同梱の品詞のモデル（`models/*_pos.model`）、`models/chinese.model`、`models/thai.model`、`models/classical_chinese.model`、`models/vietnamese.model`、`models/cantonese.model`、`resources/eval/` の gold ファイルを作ったリリースです。ツリーバンクのデフォルトブランチはリリースのたびに進み、リリースどうしでも中身が違います。たとえば r2.18 では Korean-GSD の test split で 3 語の品詞が違っていて、そこから作った韓国語の品詞の gold は `resources/eval/` と一致しません。別のリリースのタグを clone するには、`-r r2.18` のように `-r` を指定します。出力ディレクトリにツリーバンクのディレクトリがすでにある場合、スクリプトはそれがそのリリースの checkout のときだけ使い回します。そうでなければ、ディレクトリに手を加えずにエラーで止まります。そのリリースをダウンロードするには、ディレクトリを削除するか、別の `-o` を指定してください。
+スクリプトは、ツリーバンクの UD リリース r2.19 を clone します。同梱の品詞のモデル（`models/*_pos.model`）、`models/chinese.model`、`models/thai.model`、`models/classical_chinese.model`、`models/vietnamese.model`、`models/cantonese.model`、`models/french.model`、`resources/eval/` の gold ファイルを作ったリリースです。ツリーバンクのデフォルトブランチはリリースのたびに進み、リリースどうしでも中身が違います。たとえば r2.18 では Korean-GSD の test split で 3 語の品詞が違っていて、そこから作った韓国語の品詞の gold は `resources/eval/` と一致しません。別のリリースのタグを clone するには、`-r r2.18` のように `-r` を指定します。出力ディレクトリにツリーバンクのディレクトリがすでにある場合、スクリプトはそれがそのリリースの checkout のときだけ使い回します。そうでなければ、ディレクトリに手を加えずにエラーで止まります。そのリリースをダウンロードするには、ディレクトリを削除するか、別の `-o` を指定してください。
 
 ## 単語分割用コーパス
 
@@ -60,9 +61,9 @@ bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 
 これにより、CoNLL-U データがスペース区切りの単語（1行1文）に変換されます。
 
-### 空白保持 TSV コーパス（韓国語、英語、タイ語、ベトナム語）
+### 空白保持 TSV コーパス（韓国語、英語、タイ語、ベトナム語、フランス語）
 
-上記のスペース区切り形式では、元の文の空白情報は失われます（学習時には単語が空白なしで連結されます）。韓国語と英語ではこれにより最も強力な境界シグナル（韓国語の語節間の空白、英語の単語間の空白）が失われ、タイ語では句と句の間の空白（UD Thai-TUD の train split の語境界の 11.3%）が失われ、ベトナム語では語と語の間だけでなく語の中にもある音節間の空白が失われてしまう（スペース区切り形式では `sinh viên` が 2 語に分かれてしまいます）ため、代わりに `-s` フラグを使用します。このフラグは、（ツリーバンクの `SpaceAfter` アノテーションから復元した）元の各空白を独立したトークンとして保持する **タブ区切りコーパス** を出力します:
+上記のスペース区切り形式では、元の文の空白情報は失われます（学習時には単語が空白なしで連結されます）。韓国語、英語、フランス語ではこれにより最も強力な境界シグナル（韓国語の語節間の空白、英語とフランス語の単語間の空白）が失われ、タイ語では句と句の間の空白（UD Thai-TUD の train split の語境界の 11.3%）が失われ、ベトナム語では語と語の間だけでなく語の中にもある音節間の空白が失われてしまう（スペース区切り形式では `sinh viên` が 2 語に分かれてしまいます）ため、代わりに `-s` フラグを使用します。このフラグは、（ツリーバンクの `SpaceAfter` アノテーションから復元した）元の各空白を独立したトークンとして保持する **タブ区切りコーパス** を出力します:
 
 ```sh
 conllu_file=$(bash scripts/download_udtreebank.sh -l ko -o /tmp)
@@ -78,7 +79,7 @@ conllu_file=$(bash scripts/download_udtreebank.sh -l vi -o /tmp)
 bash scripts/corpus_udtreebank.sh -s "$conllu_file" vi_corpus.tsv
 ```
 
-英語に特有の点として、`-s` は複合語トークン（`don't` のような短縮形。CoNLL-U では 2 つの単語行にまたがる範囲行として表現されます）も処理します: 範囲に属する単語同士は間に空白トークンを挟まずに連結され、範囲自体の `SpaceAfter` アノテーションは最後の構成単語の後に適用されます。詳細は[英語](../language-support/english.md#空白保持学習space-preserving-training)を参照してください。
+英語に特有の点として、`-s` は複合語トークン（`don't` のような短縮形。CoNLL-U では 2 つの単語行にまたがる範囲行として表現されます）も処理します: 範囲に属する単語同士は間に空白トークンを挟まずに連結され、範囲自体の `SpaceAfter` アノテーションは最後の構成単語の後に適用されます。詳細は[英語](../language-support/english.md#空白保持学習space-preserving-training)を参照してください。語を連結しても綴りにならない複数語トークン（フランス語の `du`（`de` + `le`）など）は、分けずに 1 トークンとして残し、`-p` では最初の語のタグを付けます（issue #437。[フランス語](../language-support/french.md#縮約形)を参照）。これは `-s` なしでも同じです。
 
 TSV コーパスからの特徴量抽出には `litsea extract --format tsv` を使用します。`-s` は `-p` と併用でき、`単語/品詞` トークンの空白保持 TSV を出力します -- これがスペース区切りの言語における二段構成 POS の学習コーパスであり（issue #198）、`litsea extract --pos --format tsv` で読み込みます。
 
@@ -89,6 +90,18 @@ UD Vietnamese-VTB のテキストはトークン化されていて、すべて�
 ```sh
 scripts/attach_punctuation.py --fraction 0.25 --seed 1 vi_corpus.tsv vi_corpus_attached.tsv
 ```
+
+### 組版のアポストロフィと空白（フランス語）
+
+UD のフランス語のツリーバンクは、アポストロフィをすべて U+0027 で、空白をすべて U+0020 で書いています。一方、組版したフランス語は、アポストロフィに U+2019 を使い、`:` `;` `!` `?` `%` の前、ギユメの内側、数の中にノーブレークスペース（U+00A0 か U+202F）を入れます。`scripts/typeset_french.py` は、空白保持 TSV コーパスをそれらのスタイルで書き換えます: `--style` はすべての行を 1 つのスタイルで書き換え、`--fraction` は各行をその確率で、等しい確率で選んだ `curly`、`nbsp`、`nnbsp` のどれかのスタイルで書き換えます（乱数生成器のシードは `--seed` で指定します）。`--pos` を付けると `word/POS` トークン（`-p -s` の出力）を読みます。フランス語のモデルは、GSD、ParisStories、Rhapsodie の行の半分を書き換えたもので学習しています（issue #437。[フランス語](../language-support/french.md#組版)を参照）:
+
+```sh
+fr=$(bash scripts/download_udtreebank.sh -l fr -o /tmp)
+bash scripts/corpus_udtreebank.sh -s "$fr" fr_corpus.tsv
+scripts/typeset_french.py --fraction 0.5 --seed 1 fr_corpus.tsv fr_corpus_typeset.tsv
+```
+
+3 つのツリーバンクすべてのコマンドは[事前学習済みモデル](../pre-trained-models.md#学習手順)にあります。
 
 ### 1行1段落
 

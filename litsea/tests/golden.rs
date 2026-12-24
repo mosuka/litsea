@@ -351,6 +351,84 @@ fn golden_segment_lao() {
 }
 
 #[test]
+fn golden_segment_french() {
+    // Pins the current output of french.model (issue #437), trained on UD
+    // French-GSD, ParisStories and Rhapsodie with half the sentences
+    // rewritten in a typeset style. Spaces, including U+00A0 and U+202F,
+    // come back as their own tokens, as for English.
+    let segmenter = adaboost_segmenter(Language::French, "french.model");
+    assert_segment(
+        &segmenter,
+        &[
+            // `au` (`à` + `le`) stays whole, as in the corpus.
+            (
+                "Je suis allé au marché.",
+                &["Je", " ", "suis", " ", "allé", " ", "au", " ", "marché", "."],
+            ),
+            // Elision with U+2019 and with U+0027.
+            (
+                "L’école est fermée aujourd’hui.",
+                &["L’", "école", " ", "est", " ", "fermée", " ", "aujourd’hui", "."],
+            ),
+            (
+                "L'école est fermée aujourd'hui.",
+                &["L'", "école", " ", "est", " ", "fermée", " ", "aujourd'hui", "."],
+            ),
+            // Typeset: U+00A0 before the colon and inside the guillemets,
+            // U+202F before the exclamation mark.
+            (
+                "Il a dit\u{00A0}:\u{00A0}«\u{00A0}Bonjour\u{202F}!\u{00A0}»",
+                &[
+                    "Il", " ", "a", " ", "dit", "\u{00A0}", ":", "\u{00A0}", "«", "\u{00A0}",
+                    "Bonjour", "\u{202F}", "!", "\u{00A0}", "»",
+                ],
+            ),
+            // Tight, with no space around the punctuation.
+            (
+                "Il a dit: «Bonjour!»",
+                &["Il", " ", "a", " ", "dit", ":", " ", "«", "Bonjour", "!", "»"],
+            ),
+            // U+202F between the digit groups and before the percent sign.
+            (
+                "Il coûte 1\u{202F}000 euros, soit 25\u{202F}% de plus.",
+                &[
+                    "Il",
+                    " ",
+                    "coûte",
+                    " ",
+                    "1\u{202F}000",
+                    " ",
+                    "euros",
+                    ",",
+                    " ",
+                    "soit",
+                    " ",
+                    "25",
+                    "\u{202F}",
+                    "%",
+                    " ",
+                    "de",
+                    " ",
+                    "plus",
+                    ".",
+                ],
+            ),
+            // Inversion: the hyphen starts the pronoun.
+            (
+                "Est-ce que tu viens ? demanda-t-il.",
+                &[
+                    "Est", "-ce", " ", "que", " ", "tu", " ", "viens", " ", "?", " ", "demanda",
+                    "-t-il", ".",
+                ],
+            ),
+            // Edge case: single word (whole sentence is one token).
+            ("mot", &["mot"]),
+        ],
+    );
+    assert!(segmenter.segment("").is_empty());
+}
+
+#[test]
 fn golden_segment_with_pos_japanese_two_stage() {
     let segmenter = two_stage_segmenter(Language::Japanese, "japanese_pos.model");
     assert_segment_with_pos(
@@ -889,6 +967,72 @@ fn golden_segment_with_pos_lao_two_stage() {
                     ("໑໐໐໐", "NUM"),
                     (" ", "X"),
                     ("ກີບ", "ADJ"),
+                ],
+            ),
+        ],
+    );
+    assert!(segmenter.segment_with_pos("").expect("two-stage learner is set").is_empty());
+}
+
+#[test]
+fn golden_segment_with_pos_french_two_stage() {
+    // Pins the current output of french_pos.model (issue #437), trained
+    // like french.model on the space-preserving TSV corpora. A contraction
+    // such as `du` (`de` + `le`) is one token with the tag of its first
+    // word, as in the corpus.
+    let segmenter = two_stage_segmenter(Language::French, "french_pos.model");
+    assert_segment_with_pos(
+        &segmenter,
+        &[
+            (
+                "Le prix du pain a augmenté.",
+                &[
+                    ("Le", "DET"),
+                    (" ", "X"),
+                    ("prix", "NOUN"),
+                    (" ", "X"),
+                    ("du", "ADP"),
+                    (" ", "X"),
+                    ("pain", "NOUN"),
+                    (" ", "X"),
+                    ("a", "AUX"),
+                    (" ", "X"),
+                    ("augmenté", "VERB"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            (
+                "L’école est fermée aujourd’hui.",
+                &[
+                    ("L’", "DET"),
+                    ("école", "NOUN"),
+                    (" ", "X"),
+                    ("est", "AUX"),
+                    (" ", "X"),
+                    ("fermée", "VERB"),
+                    (" ", "X"),
+                    ("aujourd’hui", "ADV"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            (
+                "Il a dit\u{00A0}:\u{00A0}«\u{00A0}Bonjour\u{202F}!\u{00A0}»",
+                &[
+                    ("Il", "PRON"),
+                    (" ", "X"),
+                    ("a", "AUX"),
+                    (" ", "X"),
+                    ("dit", "VERB"),
+                    ("\u{00A0}", "X"),
+                    (":", "PUNCT"),
+                    ("\u{00A0}", "X"),
+                    ("«", "PUNCT"),
+                    ("\u{00A0}", "X"),
+                    ("Bonjour", "INTJ"),
+                    ("\u{202F}", "X"),
+                    ("!", "PUNCT"),
+                    ("\u{00A0}", "X"),
+                    ("»", "PUNCT"),
                 ],
             ),
         ],

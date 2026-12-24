@@ -72,8 +72,14 @@ fi
 #
 # Skips:
 #   - Comment lines (starting with '#')
-#   - Multi-word token range lines (ID contains '-', e.g. "1-2"; but see
-#     the spaced argument below for how their surface spacing is handled)
+#   - Multi-word token (MWT) range lines (ID contains '-', e.g. "1-2"):
+#     their member words are the tokens if concatenating the member FORMs
+#     reproduces the range FORM, as for every MWT in UD English EWT
+#     ("don't" = "do" + "n't"). Otherwise the range FORM is a single token
+#     with the UPOS of its first member word, as for French "du" = "de" +
+#     "le" (ADP), which a segmenter cutting between characters could not
+#     produce (issue #437). See the spaced argument below for how their
+#     surface spacing is handled.
 #   - Empty nodes (ID contains '.', e.g. "1.1")
 #   - Tokens with unannotated UPOS ('_')
 # Blank lines mark sentence boundaries.
@@ -87,11 +93,9 @@ fi
 #           (i.e. the previous token's MISC lacks SpaceAfter=No).
 #           Multi-word token (MWT) ranges like "3-4 don't" carry the
 #           surface spacing: member words are emitted with no space
-#           tokens between them (concatenating the member FORMs must
-#           reproduce the range FORM -- true for every MWT in UD English
-#           EWT; if a future treebank violates this, fall back to
-#           emitting the range FORM as a single token), and the range
-#           line's own SpaceAfter applies after the last member word.
+#           tokens between them, and the range line's own SpaceAfter
+#           applies after the last member word (or after the range FORM,
+#           when it is kept whole).
 #           Known limitation: a rare MISC field, SpacesAfter=<escaped>,
 #           can specify a non-space separator (e.g. a no-break space);
 #           this script always inserts an ordinary U+0020 space token,
@@ -147,7 +151,20 @@ convert_conllu() {
         paragraphs++
         para = ""
     }
-    BEGIN { sentence = ""; para = ""; para_space = 0; count = 0; paragraphs = 0; prev_space = 0; in_mwt = 0; mwt_end = 0; mwt_space = 0 }
+    # Appends a token to the sentence; with spaced, after a space token if
+    # space is set.
+    function add(token, space) {
+        if (sentence == "") {
+            sentence = token
+        } else if (spaced != "true") {
+            sentence = sentence " " token
+        } else if (space) {
+            sentence = sentence "\t \t" token
+        } else {
+            sentence = sentence "\t" token
+        }
+    }
+    BEGIN { sentence = ""; para = ""; para_space = 0; count = 0; paragraphs = 0; prev_space = 0; in_mwt = 0; mwt_end = 0; mwt_space = 0; mwt_form = ""; mwt_concat = ""; mwt_n = 0; mwt_upos = "" }
     /^[[:space:]]*$/ {
         # Blank line = sentence boundary
         end_sentence()
@@ -164,44 +181,42 @@ convert_conllu() {
         if (NF < 4) next
         id = $1; form = $2; upos = $4
         if (index(id, "-") > 0) {
-            if (spaced == "true") {
-                # Multi-word token range (e.g. a contraction spanning ids
-                # 3-4): the surface spacing belongs to this line. Member
-                # words join with no space tokens in between; the SpaceAfter
-                # of the range applies after the last member word.
-                split(id, range, "-")
-                mwt_end = range[2] + 0
-                mwt_space = (index($10, "SpaceAfter=No") == 0) ? 1 : 0
-                in_mwt = 1
-            }
+            # Multi-word token range (e.g. a contraction spanning ids 3-4):
+            # its member words are kept until the last one, and the surface
+            # spacing belongs to this line.
+            split(id, range, "-")
+            mwt_end = range[2] + 0
+            mwt_form = form
+            mwt_space = (index($10, "SpaceAfter=No") == 0) ? 1 : 0
+            mwt_concat = ""
+            mwt_n = 0
+            in_mwt = 1
             next
         }
         if (index(id, ".") > 0) next
-        if (upos == "_") next
-        token = (pos == "true") ? form "/" upos : form
-        if (spaced == "true") {
-            if (sentence == "") {
-                sentence = token
-            } else if (prev_space) {
-                sentence = sentence "\t \t" token
-            } else {
-                sentence = sentence "\t" token
+        if (in_mwt) {
+            mwt_concat = mwt_concat form
+            if (upos != "_") {
+                mwt_tokens[++mwt_n] = (pos == "true") ? form "/" upos : form
+                if (mwt_n == 1) mwt_upos = upos
             }
-            if (in_mwt) {
-                if (id + 0 == mwt_end) {
-                    prev_space = mwt_space
-                    in_mwt = 0
-                } else {
-                    prev_space = 0
-                }
-            } else {
-                prev_space = (index($10, "SpaceAfter=No") == 0) ? 1 : 0
+            if (id + 0 < mwt_end) next
+            in_mwt = 0
+            if (mwt_concat == mwt_form) {
+                # The member words spell the token: they are the tokens,
+                # with no space tokens between them.
+                for (i = 1; i <= mwt_n; i++) add(mwt_tokens[i], i == 1 ? prev_space : 0)
+            } else if (mwt_n > 0) {
+                # They do not (French du = de + le): the token is kept whole,
+                # with the tag of its first word.
+                add((pos == "true") ? mwt_form "/" mwt_upos : mwt_form, prev_space)
             }
-        } else if (sentence == "") {
-            sentence = token
-        } else {
-            sentence = sentence " " token
+            prev_space = mwt_space
+            next
         }
+        if (upos == "_") next
+        add((pos == "true") ? form "/" upos : form, prev_space)
+        prev_space = (index($10, "SpaceAfter=No") == 0) ? 1 : 0
     }
     END {
         # Handle remaining tokens at end of file (files without trailing newline)

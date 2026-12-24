@@ -20,7 +20,7 @@ make bench
 
 | ベンチマーク | 説明 |
 |-----------|------------|
-| `segment_short/adaboost/{japanese,chinese,korean,english,thai,classical_chinese,vietnamese,cantonese,lao}` | 短い文の分割（AdaBoost） |
+| `segment_short/adaboost/{japanese,chinese,korean,english,thai,classical_chinese,vietnamese,cantonese,lao,french}` | 短い文の分割（AdaBoost） |
 | `segment_long_japanese/adaboost` | 坊っちゃん全文の処理（約 314 KB） |
 | `external_corpus/*` | tokenizer-speed-bench と同一のコーパススループット計測（後述） |
 | `segment_into/*` | `external_corpus` と同じコーパスでの `segment()` とバッファ再利用の `segment_into()`、`segment_with_pos()` と `segment_with_pos_into()` の比較（後述） |
@@ -36,9 +36,9 @@ make bench
 [tokenizer-speed-bench](https://github.com/mosuka/tokenizer-speed-bench)
 にある litsea のベンチをリポジトリ内で再現します。これにより、
 スループットの回帰を `cargo bench` だけで検出できます。下記のケースのうち
-タイ語、古典中国語、ベトナム語、広東語、ラオ語のものを除くすべてに、同じモデルを同じ
+タイ語、古典中国語、ベトナム語、広東語、ラオ語、フランス語のものを除くすべてに、同じモデルを同じ
 コーパスで計測する対応ベンチが外部ハーネスにあります（外部ハーネスにはタイ語、
-古典中国語、ベトナム語、広東語、ラオ語のコーパスがありません）:
+古典中国語、ベトナム語、広東語、ラオ語、フランス語のコーパスがありません）:
 
 ```sh
 cargo bench --bench bench -- external_corpus
@@ -64,6 +64,8 @@ cargo bench --bench bench -- external_corpus
 | `cantonese-two-stage` | cantonese_pos.model | zukwaa_kingtaam.txt |
 | `lao` | lao.model | kotmai_aya.txt |
 | `lao-two-stage` | lao_pos.model | kotmai_aya.txt |
+| `french` | french.model | madame_bovary.txt |
+| `french-two-stage` | french_pos.model | madame_bovary.txt |
 
 `*-two-stage` ベンチは[二段構成アーキテクチャ](../algorithm/two-stage-tagging.md)
 （#147/#169）と合わせて追加したものです。
@@ -85,6 +87,7 @@ Criterion の `elem/s` 表示がそのまま **chars/sec** として読めます
 | viet_nam_phong_tuc.txt | 約 707 KB | Việt Nam phong tục（Phan Kế Bính、1915）、序文と 98 の記事、vi.wikisource、パブリックドメイン — 音節の間にスペースを入れたベトナム語の散文で、翻刻した版の綴りのまま（`giáo-dục` のように、多くの複合語の音節をハイフンでつなぐ）。表は除いている |
 | zukwaa_kingtaam.txt | 約 253 KB | 俗話傾談（邵紀棠、清代）、全 6 巻、zh.wikisource、パブリックドメイン — 文語寄りの地の文に広東語の会話を含み、古い綴りで書かれている（嘅・咗・喺 は出てこない）。より大きいパブリックドメインの広東語のテキストが見つからなかったため、ほかのコーパスより小さい |
 | kotmai_aya.txt | 約 251 KB | ກົດໝາຍອາຍາ（ラオス人民民主共和国の刑法、2005 年 11 月 9 日）、wikisource.org の版 697222（見出しのアウトライン用の写しを除いたもの）— Wikimedia Commons のラオスの著作権の規則によると、ラオスでは立法の性質を持つ公式のテキストは著作権で保護されない（知的財産に関する 2023 年の法律第 50/NA 号）。法律そのものは確認していない。母音 am を一貫して U+0ECD U+0EB2 で書き、句の間にスペースがほとんどないため、速度の計測にだけ使う。Unicode で書かれたパブリックドメインのラオ語の文学テキストは見つからなかった |
+| madame_bovary.txt | 約 713 KB | Madame Bovary（Gustave Flaubert、1857）、Project Gutenberg の eBook #14155、パブリックドメイン — 小説の最初の文から最後の文までのテキストで、1 行に 1 段落、部と章の見出しと斜体の印の `_` を除いたもの。アポストロフィを U+2019 で書き、`;` `:` `!` `?` の前にスペースを置かない。[フランス語](../language-support/french.md#組版)の `tight` のスタイル |
 
 数値は公表されている tokenizer-speed-bench の値と比較可能ですが、方法論の違いに
 より完全には一致しません: Criterion はプロセス内のウォームアップ + サンプリング
@@ -95,16 +98,16 @@ Criterion の `elem/s` 表示がそのまま **chars/sec** として読めます
 ## API 比較（`segment_into`）
 
 `segment_into` グループは、所有出力の `segment()` API とバッファ再利用の
-`segment_into()` API（issue #184）を、`external_corpus` と同じ 9 つの
+`segment_into()` API（issue #184）を、`external_corpus` と同じ 10 個の
 分割コーパス（同じ行単位ワークロード、`Throughput::Elements` による
 chars/sec 表示）でペア比較します:
 
 | ベンチ ID | API |
 |----------|-----|
-| `japanese-strings` / `korean-strings` / `chinese-strings` / `english-strings` / `thai-strings` / `classical_chinese-strings` / `vietnamese-strings` / `cantonese-strings` / `lao-strings` | `segment()`（トークンごとに `String` 1 つ、呼び出しごとに新規スクラッチ） |
-| `japanese-ranges` / `korean-ranges` / `chinese-ranges` / `english-ranges` / `thai-ranges` / `classical_chinese-ranges` / `vietnamese-ranges` / `cantonese-ranges` / `lao-ranges` | 1 つの `SegmentBuffer` を再利用する `segment_into()` |
-| `japanese-two-stage-strings` / `korean-two-stage-strings` / `chinese-two-stage-strings` / `english-two-stage-strings` / `thai-two-stage-strings` / `classical_chinese-two-stage-strings` / `vietnamese-two-stage-strings` / `cantonese-two-stage-strings` / `lao-two-stage-strings` | その言語の `*_pos.model` での `segment_with_pos()` |
-| `japanese-two-stage-ranges` / `korean-two-stage-ranges` / `chinese-two-stage-ranges` / `english-two-stage-ranges` / `thai-two-stage-ranges` / `classical_chinese-two-stage-ranges` / `vietnamese-two-stage-ranges` / `cantonese-two-stage-ranges` / `lao-two-stage-ranges` | 1 つの `SegmentBuffer` を再利用する `segment_with_pos_into()`（issue #318） |
+| `japanese-strings` / `korean-strings` / `chinese-strings` / `english-strings` / `thai-strings` / `classical_chinese-strings` / `vietnamese-strings` / `cantonese-strings` / `lao-strings` / `french-strings` | `segment()`（トークンごとに `String` 1 つ、呼び出しごとに新規スクラッチ） |
+| `japanese-ranges` / `korean-ranges` / `chinese-ranges` / `english-ranges` / `thai-ranges` / `classical_chinese-ranges` / `vietnamese-ranges` / `cantonese-ranges` / `lao-ranges` / `french-ranges` | 1 つの `SegmentBuffer` を再利用する `segment_into()` |
+| `japanese-two-stage-strings` / `korean-two-stage-strings` / `chinese-two-stage-strings` / `english-two-stage-strings` / `thai-two-stage-strings` / `classical_chinese-two-stage-strings` / `vietnamese-two-stage-strings` / `cantonese-two-stage-strings` / `lao-two-stage-strings` / `french-two-stage-strings` | その言語の `*_pos.model` での `segment_with_pos()` |
+| `japanese-two-stage-ranges` / `korean-two-stage-ranges` / `chinese-two-stage-ranges` / `english-two-stage-ranges` / `thai-two-stage-ranges` / `classical_chinese-two-stage-ranges` / `vietnamese-two-stage-ranges` / `cantonese-two-stage-ranges` / `lao-two-stage-ranges` / `french-two-stage-ranges` | 1 つの `SegmentBuffer` を再利用する `segment_with_pos_into()`（issue #318） |
 
 同一 run 内で同じ言語の 2 つの ID を比較してください: その差が、バッファ
 再利用 API が取り除く呼び出しごとのアロケーションコストです。採点処理は
@@ -164,5 +167,5 @@ target/criterion/report/index.html
 
 - **分割処理**は入力長に対して線形（O(n)）
 - **文字種分類**は、U+FFFF 以下の文字では表の参照（言語ごとに 64 KiB の表を、その言語の最初の参照のときに 1 回だけ作る）、それより上の文字では文字範囲に対する `match` で行われる
-- 各位置での**予測**は特徴量テンプレートの数に依存し、その数はモデルごとに一定（日本語は 46 個、タイ語・ラオ語は 45 個、中国語・英語・広東語は 42 個、ベトナム語は 41 個（3 個の `SY` テンプレートは空白の隣だけ）、韓国語・古典中国語は 38 個。タグなしモデルではタグ依存のパスをスキップするため 16 個少ない。同梱の `korean.model`・`english.model`・`classical_chinese.model`・`vietnamese.model`・`cantonese.model`・`lao.model` はタグなしなので 22 個、26 個、22 個、25 個、26 個、29 個）
+- 各位置での**予測**は特徴量テンプレートの数に依存し、その数はモデルごとに一定（日本語は 46 個、タイ語・ラオ語は 45 個、中国語・英語・広東語・フランス語は 42 個、ベトナム語は 41 個（3 個の `SY` テンプレートは空白の隣だけ）、韓国語・古典中国語は 38 個。タグなしモデルではタグ依存のパスをスキップするため 16 個少ない。同梱の `korean.model`・`english.model`・`classical_chinese.model`・`vietnamese.model`・`cantonese.model`・`lao.model`・`french.model` はタグなしなので 22 個、26 個、22 個、25 個、26 個、29 個、26 個）
 - **モデル読み込み**時間はモデルファイルサイズに比例

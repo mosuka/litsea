@@ -18,7 +18,7 @@ echo "text" | litsea segment [OPTIONS] <MODEL_URI>
 
 | Option | Default | Description |
 |--------|---------|------------|
-| `-l`, `--language <LANGUAGE>` | `japanese` | Language for character type classification. Accepts: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh`, `vietnamese` / `vi`, `cantonese` / `yue`, `lao` / `lo` |
+| `-l`, `--language <LANGUAGE>` | `japanese` | Language for character type classification. Accepts: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh`, `vietnamese` / `vi`, `cantonese` / `yue`, `lao` / `lo`, `french` / `fr` |
 | `--pos` | off | Enable POS-tagged segmentation output. Requires a [two-stage](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage) model (`train --pos`) |
 | `--format <FORMAT>` | `space` | Output format (issue #358): `space` separates the tokens with single spaces; `tsv` separates them with tabs, the format that `evaluate --format tsv` and `extract --format tsv` read (see [Tab-Separated Output](#tab-separated-output---format-tsv)). With `tsv`, an input line that still contains a tab once trimmed is an error |
 | `--threads <N>` | `1` | Number of worker threads for batch segmentation (issue #185). The default keeps the single-threaded behavior; with `N > 1`, input lines are segmented in parallel and written in input order, so the output is byte-identical either way (works with and without `--pos`). Wall-clock time for large inputs drops with core count; single-line latency is unchanged. `N` must be from 1 to 65535; `--threads 0` is rejected |
@@ -134,6 +134,16 @@ echo "ມື້ນີ້ອາກາດດີຫຼາຍ ຂ້ອຍຈະໄ�
 
 ```text
 ມື້ນີ້ ອາກາດ ດີ ຫຼາຍ   ຂ້ອຍ ຈະ ໄປ ຫຼິ້ນ
+```
+
+**French:**
+
+```sh
+echo "L’école est fermée aujourd’hui." | litsea segment -l french ./models/french.model
+```
+
+```text
+L’ école   est   fermée   aujourd’hui .
 ```
 
 As in Thai, the space of the input is a token of its own, printed between
@@ -291,7 +301,7 @@ of the model's margin it would overturn is at most `RATIO`. With
 `--user-words-gate 0` the example above comes out as the model's own
 `雪 だる ま を 作る`, because the model disagrees with the word there.
 
-In English, Vietnamese and Korean, whose words are made of whole runs of
+In English, Vietnamese, Korean and French, whose words are made of whole runs of
 letters, digits and combining marks, an occurrence must start and end at
 the edge of such a run (issue #357): `New York` is applied next to a comma
 but not inside `New Yorkshire`.
@@ -332,7 +342,7 @@ printf 'チャットGPTに聞く\nポケモンを集める\n雪だるまを作�
 
 Registered without tags, `チャットGPT` and `ポケモン` come out as `NOUN`.
 An occurrence that `--user-words-gate` rejects, or that English,
-Vietnamese and Korean refuse inside a unit, still gets its tag if the
+Vietnamese, Korean and French refuse inside a unit, still gets its tag if the
 model emits it exactly as registered anyway.
 
 A tagged word of one character (issue #276) changes no boundary: only a

@@ -20,7 +20,7 @@ The benchmarks are defined in `litsea/benches/bench.rs`:
 
 | Benchmark | Description |
 |-----------|------------|
-| `segment_short/adaboost/{japanese,chinese,korean,english,thai,classical_chinese,vietnamese,cantonese,lao}` | Segment a short sentence (AdaBoost) |
+| `segment_short/adaboost/{japanese,chinese,korean,english,thai,classical_chinese,vietnamese,cantonese,lao,french}` | Segment a short sentence (AdaBoost) |
 | `segment_long_japanese/adaboost` | Process the full Bocchan novel (~314 KB) |
 | `external_corpus/*` | Corpus throughput, mirroring tokenizer-speed-bench (see below) |
 | `segment_into/*` | `segment()` vs. the buffer-reusing `segment_into()`, and `segment_with_pos()` vs. `segment_with_pos_into()`, on the `external_corpus` corpora (see below) |
@@ -36,9 +36,9 @@ The `external_corpus` group reproduces the litsea benches of the
 external [tokenizer-speed-bench](https://github.com/mosuka/tokenizer-speed-bench)
 harness in-repo, so throughput regressions can be caught with
 `cargo bench` alone. Every case below except the Thai, Classical Chinese,
-Vietnamese, Cantonese and Lao ones has a counterpart there that measures
+Vietnamese, Cantonese, Lao and French ones has a counterpart there that measures
 the same model on the same corpus (the external harness has no Thai,
-Classical Chinese, Vietnamese, Cantonese or Lao corpus):
+Classical Chinese, Vietnamese, Cantonese, Lao or French corpus):
 
 ```sh
 cargo bench --bench bench -- external_corpus
@@ -64,6 +64,8 @@ cargo bench --bench bench -- external_corpus
 | `cantonese-two-stage` | cantonese_pos.model | zukwaa_kingtaam.txt |
 | `lao` | lao.model | kotmai_aya.txt |
 | `lao-two-stage` | lao_pos.model | kotmai_aya.txt |
+| `french` | french.model | madame_bovary.txt |
+| `french-two-stage` | french_pos.model | madame_bovary.txt |
 
 The `*-two-stage` benches were added alongside the [two-stage
 architecture](../algorithm/two-stage-tagging.md) (#147/#169).
@@ -87,6 +89,7 @@ external harness:
 | viet_nam_phong_tuc.txt | ~707 KB | Việt Nam phong tục (Phan Kế Bính, 1915), the preface and the 98 articles, vi.wikisource, public domain — Vietnamese prose with a space between syllables, in the spelling of the transcribed edition (the syllables of many compounds joined by hyphens, as in `giáo-dục`); tables left out |
 | zukwaa_kingtaam.txt | ~253 KB | 俗話傾談 (邵紀棠, Qing dynasty), the six volumes, zh.wikisource, public domain — Cantonese dialogue within literary narration, in older spellings (嘅, 咗 and 喺 do not occur); smaller than the other corpora, as no larger public-domain Cantonese text was found |
 | kotmai_aya.txt | ~251 KB | ກົດໝາຍອາຍາ (the Criminal Law of the Lao PDR, 9 November 2005), wikisource.org revision 697222 (the outline copies of the headings removed) — official texts of a legislative nature are not protected by copyright in Laos, according to Wikimedia Commons' copyright rules for Laos (Law No. 50/NA of 2023 on Intellectual Property); the law itself was not consulted. It writes the vowel am as U+0ECD U+0EB2 throughout and has almost no spaces between phrases, so it measures speed only; no public-domain Lao literary text was found in Unicode |
+| madame_bovary.txt | ~713 KB | Madame Bovary (Gustave Flaubert, 1857), Project Gutenberg eBook #14155, public domain — the novel from its first sentence to its last, one paragraph per line, with the part and chapter headings and the `_` italic marks removed. It writes the apostrophe as U+2019 and puts no space before `;` `:` `!` `?`, the `tight` style of [French](../language-support/french.md#typography) |
 
 Numbers are comparable to, but not identical with, the published
 tokenizer-speed-bench figures, for two methodological reasons: Criterion
@@ -98,16 +101,16 @@ the default release profile.
 ## API Comparison (`segment_into`)
 
 The `segment_into` group pairs the owned-output `segment()` API against
-the buffer-reusing `segment_into()` API (issue #184) on the same nine
+the buffer-reusing `segment_into()` API (issue #184) on the same ten
 segmentation corpora as `external_corpus` (same per-line workload,
 chars/sec via `Throughput::Elements`):
 
 | Bench ID | API |
 |----------|-----|
-| `japanese-strings` / `korean-strings` / `chinese-strings` / `english-strings` / `thai-strings` / `classical_chinese-strings` / `vietnamese-strings` / `cantonese-strings` / `lao-strings` | `segment()` (one `String` per token, fresh scratch per call) |
-| `japanese-ranges` / `korean-ranges` / `chinese-ranges` / `english-ranges` / `thai-ranges` / `classical_chinese-ranges` / `vietnamese-ranges` / `cantonese-ranges` / `lao-ranges` | `segment_into()` with one reused `SegmentBuffer` |
-| `japanese-two-stage-strings` / `korean-two-stage-strings` / `chinese-two-stage-strings` / `english-two-stage-strings` / `thai-two-stage-strings` / `classical_chinese-two-stage-strings` / `vietnamese-two-stage-strings` / `cantonese-two-stage-strings` / `lao-two-stage-strings` | `segment_with_pos()` with the `*_pos.model` of the language |
-| `japanese-two-stage-ranges` / `korean-two-stage-ranges` / `chinese-two-stage-ranges` / `english-two-stage-ranges` / `thai-two-stage-ranges` / `classical_chinese-two-stage-ranges` / `vietnamese-two-stage-ranges` / `cantonese-two-stage-ranges` / `lao-two-stage-ranges` | `segment_with_pos_into()` with one reused `SegmentBuffer` (issue #318) |
+| `japanese-strings` / `korean-strings` / `chinese-strings` / `english-strings` / `thai-strings` / `classical_chinese-strings` / `vietnamese-strings` / `cantonese-strings` / `lao-strings` / `french-strings` | `segment()` (one `String` per token, fresh scratch per call) |
+| `japanese-ranges` / `korean-ranges` / `chinese-ranges` / `english-ranges` / `thai-ranges` / `classical_chinese-ranges` / `vietnamese-ranges` / `cantonese-ranges` / `lao-ranges` / `french-ranges` | `segment_into()` with one reused `SegmentBuffer` |
+| `japanese-two-stage-strings` / `korean-two-stage-strings` / `chinese-two-stage-strings` / `english-two-stage-strings` / `thai-two-stage-strings` / `classical_chinese-two-stage-strings` / `vietnamese-two-stage-strings` / `cantonese-two-stage-strings` / `lao-two-stage-strings` / `french-two-stage-strings` | `segment_with_pos()` with the `*_pos.model` of the language |
+| `japanese-two-stage-ranges` / `korean-two-stage-ranges` / `chinese-two-stage-ranges` / `english-two-stage-ranges` / `thai-two-stage-ranges` / `classical_chinese-two-stage-ranges` / `vietnamese-two-stage-ranges` / `cantonese-two-stage-ranges` / `lao-two-stage-ranges` / `french-two-stage-ranges` | `segment_with_pos_into()` with one reused `SegmentBuffer` (issue #318) |
 
 Compare the two ids of a language within one run: their difference is the
 per-call allocation cost the buffer-reusing API removes. The scoring work
@@ -174,5 +177,5 @@ Key performance factors:
 
 - **Segmentation** is linear in input length (O(n))
 - **Character classification** is a table lookup for characters up to U+FFFF (the 64 KiB table of each language is built once, on its first lookup) and a `match` on character ranges above
-- **Prediction** at each position depends on the number of feature templates, which is constant per model: 46 for Japanese, 45 for Thai and Lao, 42 for Chinese/English/Cantonese, 41 for Vietnamese (the 3 `SY` templates only next to a space), 38 for Korean and Classical Chinese, and 16 fewer for a tag-free model, whose tag-dependent pass is skipped (the bundled `korean.model`, `english.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model` and `lao.model` are tag-free, so they score 22, 26, 22, 25, 26 and 29)
+- **Prediction** at each position depends on the number of feature templates, which is constant per model: 46 for Japanese, 45 for Thai and Lao, 42 for Chinese/English/Cantonese/French, 41 for Vietnamese (the 3 `SY` templates only next to a space), 38 for Korean and Classical Chinese, and 16 fewer for a tag-free model, whose tag-dependent pass is skipped (the bundled `korean.model`, `english.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model`, `lao.model` and `french.model` are tag-free, so they score 22, 26, 22, 25, 26, 29 and 26)
 - **Model loading** time is proportional to the model file size

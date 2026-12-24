@@ -49,16 +49,17 @@ flowchart TD
 
 ## 空白保持（TSV）コーパス形式
 
-文の元の空白を保持したコーパス --- 韓国語モデルおよび英語モデル
+文の元の空白を保持したコーパス --- 韓国語、英語、フランス語のモデル
 （単語間の空白がこれらの言語における最も強力な境界シグナルであるため）と、
 句と句の間に空白があるタイ語とラオ語のモデル、語が空白を含むことがあるベトナム語の
 モデルの学習に使用（詳細は
 [韓国語](../language-support/korean.md#空白保持学習space-preserving-training)、
 [英語](../language-support/english.md#空白保持学習space-preserving-training)、
 [タイ語](../language-support/thai.md#空白保持学習space-preserving-training)、
-[ベトナム語](../language-support/vietnamese.md#空白を含む語)
-および
+[ベトナム語](../language-support/vietnamese.md#空白を含む語)、
 [ラオ語](../language-support/lao.md#学習コーパス)
+および
+[フランス語](../language-support/french.md)
 を参照）
 --- から抽出するには、既定のスペース区切り形式の代わりに `--format tsv` を
 指定します:
@@ -69,6 +70,7 @@ litsea extract --format tsv --tag-free -l english ./en_corpus.tsv ./en_features.
 litsea extract --format tsv -l thai ./th_corpus.tsv ./th_features.txt
 litsea extract --format tsv --tag-free -l vietnamese ./vi_corpus.tsv ./vi_features.txt
 litsea extract --format tsv --tag-free -l lao ./lo_corpus.tsv ./lo_features.txt
+litsea extract --format tsv --tag-free -l french ./fr_corpus.tsv ./fr_features.txt
 ```
 
 入力はタブ区切りのコーパス（1行1文、トークンをタブで区切る）で、トークンとして
@@ -114,7 +116,7 @@ litsea extract --pos -l japanese ./pos_corpus.txt ./pos_features
 | `<FEATURES_PREFIX>.lexicon` | 候補タグ語彙表（`surface\tTAG:count[,TAG:count...]`、出現頻度の高い順） |
 
 `litsea train --pos` は同じプレフィックスから3ファイルすべてを読み込みます。
-コーパスが `corpus_udtreebank.sh -p -s` の出力する空白保持の `word/POS` TSV である場合は `--format tsv` を併用してください（issue #198）-- 同梱の韓国語・英語・タイ語・ベトナム語・ラオ語の二段構成モデルが学習に使っているプロトコルです（ラオ語のコーパスは、代わりに `scripts/corpus_hvulao.py --pos` で作ります）。
+コーパスが `corpus_udtreebank.sh -p -s` の出力する空白保持の `word/POS` TSV である場合は `--format tsv` を併用してください（issue #198）-- 同梱の韓国語・英語・タイ語・ベトナム語・ラオ語・フランス語の二段構成モデルが学習に使っているプロトコルです（ラオ語のコーパスは、代わりに `scripts/corpus_hvulao.py --pos` で作ります）。
 
 ### `--stage2-features` の選び方
 

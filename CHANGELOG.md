@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+### Added
+
+- French (#437): `Language::French` (`french`, `fr`) in the library, the
+  CLI, the C API and the ten bindings (`LITSEA_LANGUAGE_FRENCH` = 10 in C,
+  `Language.FRENCH` in Python and Java), with English's seven character
+  types plus accented Latin letters as letters, the guillemets as
+  punctuation and U+202F as a space (`litsea/src/language/latin.rs`, for
+  other Latin-script languages), and English's templates (the base
+  templates and `TW`). A user-dictionary word must start and end at the
+  edge of a run of letters, as in English. The models are trained on the
+  train splits of UD French-GSD, French-ParisStories and French-Rhapsodie
+  (CC BY-SA 4.0), half of the sentences rewritten by the new
+  `scripts/typeset_french.py` with U+2019 apostrophes and the no-break
+  spaces of typeset French. `models/french.model` (246 KB, tag-free, not
+  pruned) scores word F1 99.77% on the GSD test split, 99.68% on
+  ParisStories' and 99.64% on Rhapsodie's, and `models/french_pos.model`
+  (4.7 MB, `full`) 99.77% and tagged word F1 94.76% on GSD. The GSD test
+  split is in `resources/eval`. `scripts/download_udtreebank.sh` takes
+  `fr`, `fr-parisstories` and `fr-rhapsodie`. The `external_corpus` and
+  `segment_into` benches run both models on `resources/madame_bovary.txt`
+  (Flaubert, ~713 KB, Project Gutenberg).
+
+### Changed
+
+- `scripts/corpus_udtreebank.sh` keeps a multiword token whole when its
+  words do not spell it, such as French `du` (`de` + `le`), with the tag
+  of its first word, and handles multiword tokens the same way in every
+  mode (#437). Before, it wrote the words of such a token, whose text is
+  not that of the sentence. No treebank of the earlier bundled languages
+  has such a token, so their corpora and gold files are unchanged.
+
 ### Changed (breaking)
 
 - PHP: `litsea-php` needs PHP 8.3 or later (#411). PHP 8.1 has had no

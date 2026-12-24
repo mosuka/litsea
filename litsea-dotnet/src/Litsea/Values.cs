@@ -31,6 +31,9 @@ public enum Language
 
     /// <summary>Lao.</summary>
     Lao = 9,
+
+    /// <summary>French.</summary>
+    French = 10,
 }
 
 /// <summary>The languages of the library, and their names.</summary>

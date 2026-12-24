@@ -1,6 +1,6 @@
 # litsea-android
 
-[Litsea](https://github.com/mosuka/litsea) for Android: a compact word segmentation and POS (Part-of-Speech) tagging library for Japanese, Chinese, Korean, English, Thai, Classical Chinese, Vietnamese, Cantonese, and Lao.
+[Litsea](https://github.com/mosuka/litsea) for Android: a compact word segmentation and POS (Part-of-Speech) tagging library for Japanese, Chinese, Korean, English, Thai, Classical Chinese, Vietnamese, Cantonese, Lao, and French.
 
 [日本語のREADME](README_ja.md)
 

@@ -98,7 +98,9 @@ the sentence "I don't know." becomes the token sequence `I`, ` `, `do`,
 `n't`, ` `, `know`, `.` -- matching `english.model`'s actual output (see
 the example below). This invariant — concatenating a range's member word
 forms reproduces the range's own surface form — holds for every multiword
-token in UD English-EWT.
+token in UD English-EWT. A range whose words do not spell it, such as
+French `du` (`de` + `le`), is kept whole instead (see
+[French](french.md#contractions)).
 
 Because each space is its own single-character token, the character-level
 labeling marks two separate boundaries around it, exactly as for Korean:

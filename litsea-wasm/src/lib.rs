@@ -71,7 +71,8 @@ mod tests {
                 "classical_chinese",
                 "vietnamese",
                 "cantonese",
-                "lao"
+                "lao",
+                "french"
             ]
         );
     }

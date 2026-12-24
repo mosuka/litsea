@@ -20,6 +20,7 @@ const SEGMENTATION_CASES = [
   ['vietnamese', 'vietnamese.model', 'Hôm nay trời đẹp quá.'],
   ['cantonese', 'cantonese.model', '我哋今日去飲茶。'],
   ['lao', 'lao.model', 'ພວກເຮົາໄປໂຮງຮຽນ'],
+  ['french', 'french.model', 'Je suis allé au marché.'],
 ]
 
 const POS_CASES = [
@@ -30,6 +31,7 @@ const POS_CASES = [
   ['vietnamese', 'vietnamese_pos.model', 'Hôm nay trời đẹp quá.'],
   ['cantonese', 'cantonese_pos.model', '我哋今日去飲茶。'],
   ['lao', 'lao_pos.model', 'ພວກເຮົາໄປໂຮງຮຽນ'],
+  ['french', 'french_pos.model', 'Je suis allé au marché.'],
 ]
 
 // User dictionary cases (#263): the model splits each registered word
@@ -356,5 +358,6 @@ test('version and supportedLanguages', () => {
     'vietnamese',
     'cantonese',
     'lao',
+    'french',
   ])
 })

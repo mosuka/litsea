@@ -72,7 +72,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
 |-------|-----------------|
 | `name`, `code` | The names `FromStr` accepts. `Display` writes `name`. `code` is the ISO 639-1 code, or the ISO 639-3 code for a language without one |
 | `type_codes`, `classify`, `space_type_id` | The character types (Steps 3 and 4) |
-| `user_words_at_unit_boundaries` | Whether a word of the user dictionary must start and end at the edge of a run of letters. True for languages whose words are made of whole units, such as English, Korean and Vietnamese |
+| `user_words_at_unit_boundaries` | Whether a word of the user dictionary must start and end at the edge of a run of letters. True for languages whose words are made of whole units, such as English, Korean, Vietnamese and French |
 | `templates` | The optional template groups (Step 5) |
 | `joint_spaces` | Whether the two gaps around a space are decided together (Step 6) |
 
@@ -172,7 +172,7 @@ beyond the standard error -- 82.76% without vs. 82.61% with, see
 raised the best dev Word F1 by more than one standard error: Thai gained
 4.76 points, Japanese and English 0.26 and 0.18, and Chinese and Korean
 none (see [Language Support
-Overview](overview.md#why-japanese-english-thai-and-lao-have-tw-features)).
+Overview](overview.md#why-japanese-english-thai-lao-and-french-have-tw-features)).
 Issue #343 adopted `QW` for Thai alone: Thai and English passed the same
 rule (by 0.90 and 0.09 points), but the English model retrained with
 `QW` scored 0.01 points higher on the test split for 14% more
@@ -196,7 +196,7 @@ File Format](../advanced/model-file-format.md#compatibility)).
 Litsea supports two corpus protocols, and the right choice depends on whether the language is written with spaces:
 
 - **Space-separated** (the default): words joined with a single space, one sentence per line. Used for languages written without spaces (Japanese, Chinese, Classical Chinese, Cantonese) or where spacing carries no boundary signal.
-- **Space-preserving TSV** (`--format tsv`, issue #152): tab-separated tokens where a token may itself be a literal space `" "`, so the original spacing survives into training as a first-class feature. Used for languages where the space itself is the strongest boundary signal (Korean, English), for languages whose text has spaces at some boundaries (Thai, Lao), and for languages whose words can contain spaces (Vietnamese).
+- **Space-preserving TSV** (`--format tsv`, issue #152): tab-separated tokens where a token may itself be a literal space `" "`, so the original spacing survives into training as a first-class feature. Used for languages where the space itself is the strongest boundary signal (Korean, English, French), for languages whose text has spaces at some boundaries (Thai, Lao), and for languages whose words can contain spaces (Vietnamese).
 
 If your language is written with spaces between words (like English, unlike Korean's inter-eojeol convention but the same underlying reasoning), use the space-preserving protocol:
 
@@ -242,22 +242,31 @@ so the Vietnamese corpus rewrites a quarter of its sentences with the
 punctuation attached (`scripts/attach_punctuation.py`; see
 [Vietnamese](vietnamese.md#punctuation)).
 
-`scripts/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no `r2.19` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK, which has only a test split, it prints the path of the test split.
+`scripts/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`, `fr`, `fr-parisstories`, `fr-rhapsodie`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no `r2.19` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK, which has only a test split, it prints the path of the test split.
 
 **If the source treebank has multiword tokens (contractions, clitics),
-verify `corpus_udtreebank.sh -s` handles them correctly before trusting
-the corpus.** UD CoNLL-U represents a contraction like English's `don't`
-as a *range* line (e.g. `3-4  don't`) covering two word lines (`do`,
-`n't`) that carry no space between them. `corpus_udtreebank.sh -s` treats
-a range line specially: it emits no token of its own, suppresses space
-insertion *between* the range's member words, and applies the range's own
-`SpaceAfter` annotation only after the last member word. The invariant to
-check for a new treebank is: **concatenating a range's member word forms
-must reproduce the range's own surface form.** This held for every
-multiword token in UD English-EWT (verified by scripting a comparison
-across the full corpus before training); if it does not hold for your
-treebank, the safe fallback is to emit the range's own form as a single
-token instead of expanding its members. As a second, independent check,
+check how many of them `corpus_udtreebank.sh` keeps whole.** UD CoNLL-U
+represents a contraction like English's `don't` as a *range* line (e.g.
+`3-4  don't`) covering two word lines (`do`, `n't`) that carry no space
+between them. `corpus_udtreebank.sh` treats a range line specially, in
+every mode, by one rule for all languages:
+
+- When its member word forms, concatenated, spell the range's own form
+  (`do` + `n't` = `don't`), it emits the members as tokens, with no space
+  between them, and applies the range's own `SpaceAfter` annotation after
+  the last one.
+- When they do not (French `du` = `de` + `le`), the text cannot be cut
+  into them, so it emits the range's form as one token, tagged with the
+  UPOS of its first member (`du/ADP`), followed by the range's
+  `SpaceAfter`.
+
+A tag that joins the members' tags (`ADP+DET`) is not possible, since a
+model tags with the 17 UPOS tags only. Every multiword token of the
+treebanks bundled before French spells its range; French-GSD has 9,521
+that do not, all with an `ADP` first member (see
+[French](french.md#contractions)). If a new treebank has many tokens
+kept whole whose first member is not the word that matters for its
+tag, say so in its page. As a second, independent check,
 reconstruct each sentence by concatenating its TSV tokens (space tokens
 included) and diff the result against the CoNLL-U file's `# text =`
 metadata line for that sentence -- this catches any spacing bug the
@@ -345,8 +354,8 @@ litsea train --pos --num-epochs 50 pos_features models/english_pos.model
 ```
 
 Sweep `--stage2-features` (`fast`/`balanced`/`full`) on a dev split the
-same way as the epoch sweep above; the nine bundled POS models picked
-`fast` (Japanese), `balanced` (Chinese, Classical Chinese and Lao), and `full` (Korean, English, Thai, Vietnamese and Cantonese)
+same way as the epoch sweep above; the ten bundled POS models picked
+`fast` (Japanese), `balanced` (Chinese, Classical Chinese and Lao), and `full` (Korean, English, Thai, Vietnamese, Cantonese and French)
 (see [Choosing a stage-2 feature
 set](../algorithm/two-stage-tagging.md#choosing-a-stage-2-feature-set)).
 

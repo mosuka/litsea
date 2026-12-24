@@ -218,7 +218,7 @@ With a user dictionary set (`Segmenter::with_user_dictionary` or
 (issue #263):
 
 1. Occurrences of registered words of two or more characters are found in
-   the sentence. In English, Vietnamese and Korean only those that neither
+   the sentence. In English, Vietnamese, Korean and French only those that neither
    start nor end inside a run of letters, digits and combining marks are
    kept (issue #357). Overlapping occurrences are resolved
    leftmost-longest.
@@ -278,6 +278,6 @@ The segmentation algorithm is **linear** in the length of the input:
 
 - Each character position is visited once: O(n)
 - Feature lookup at each position: O(1) (a fixed number of templates, scored through merged-table probes and direct array loads; no per-template keys or strings are built)
-- Prediction at each position: O(f) where f is the number of active features (~38-46, or 16 fewer for a tag-free model), but with families merged -- the static pass costs ~2 hash probes (`UW`, `BW`; 3 with `TW`, 4 with `TW` and `QW`) plus a handful of direct vector loads per character, and with `SY` three string probes per run of spaces, and the sequential pass is 4 direct loads from the folded tables, skipped entirely for a tag-free model (the bundled `korean.model`, `english.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model` and `lao.model`)
+- Prediction at each position: O(f) where f is the number of active features (~38-46, or 16 fewer for a tag-free model), but with families merged -- the static pass costs ~2 hash probes (`UW`, `BW`; 3 with `TW`, 4 with `TW` and `QW`) plus a handful of direct vector loads per character, and with `SY` three string probes per run of spaces, and the sequential pass is 4 direct loads from the folded tables, skipped entirely for a tag-free model (the bundled `korean.model`, `english.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model`, `lao.model` and `french.model`)
 - Total: O(n * f) which is effectively O(n)
 - Allocation profile: the packed context stores no slices of the input, only flat `u32`/`u8` arrays and per-character byte offsets in a reusable `SegmentBuffer`, the bias is cached, and no strings are built anywhere in the hot loop (the packed table itself is compiled once per model load, off the hot path)

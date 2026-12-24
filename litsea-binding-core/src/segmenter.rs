@@ -476,6 +476,7 @@ mod tests {
             (Language::Vietnamese, "vietnamese.model", "Hôm nay trời đẹp quá."),
             (Language::Cantonese, "cantonese.model", "我哋今日去飲茶。"),
             (Language::Lao, "lao.model", "ພວກເຮົາໄປໂຮງຮຽນ"),
+            (Language::French, "french.model", "Je suis allé au marché."),
         ]
     }
 
@@ -553,6 +554,7 @@ mod tests {
             (Language::Vietnamese, "vietnamese_pos.model", "Hôm nay  trời đẹp quá."),
             (Language::Cantonese, "cantonese_pos.model", "佢\u{20FEA}咗一聲"),
             (Language::Lao, "lao_pos.model", "ວຽງຈັນ ເປັນນະຄອນຫຼວງຂອງປະເທດລາວ"),
+            (Language::French, "french_pos.model", "Je suis allé au marché."),
         ] {
             let core = CoreSegmenter::from_path(language, &model_path(model)).unwrap();
             assert!(core.has_pos());
