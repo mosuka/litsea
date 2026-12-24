@@ -6,7 +6,7 @@ Each language in Litsea defines a set of **character type patterns** that classi
 
 `Language::char_type(c: char) -> &'static str` classifies a character with a direct `match` expression on Unicode character ranges — no regex, no allocation. Match arms are tried top to bottom, so the **first matching arm** determines the type code. If no arm matches, the character is classified as `"O"` (Other).
 
-Each language has a classification function returning a numeric type id (`japanese_char_type_id`, `chinese_char_type_id`, `korean_char_type_id`, `english_char_type_id`, `thai_char_type_id`, `cantonese_char_type_id`, `lao_char_type_id`; Classical Chinese shares `chinese_char_type_id`, and Vietnamese `english_char_type_id`); `char_type` is a table lookup over the returned id, so string codes and numeric ids stay consistent by construction. The classes shared by all languages — `"P"` (punctuation), `"A"` (Latin), `"N"` (digits) — live in a common `punct_latin_digit()` helper that is checked after the language-specific classes. Each function is in the language's file under `litsea/src/language/`, and the shared helper in `char_class.rs` there. Logic beyond plain ranges is expressed with extra code inside an arm body (e.g., Korean's codepoint test for Hangul syllable structure).
+Each language has a classification function returning a numeric type id (`japanese_char_type_id`, `chinese_char_type_id`, `korean_char_type_id`, `english_char_type_id`, `thai_char_type_id`, `cantonese_char_type_id`, `lao_char_type_id`, `latin_char_type_id`; Classical Chinese shares `chinese_char_type_id`, Vietnamese `english_char_type_id`, and French uses `latin_char_type_id`); `char_type` is a table lookup over the returned id, so string codes and numeric ids stay consistent by construction. The classes shared by all languages — `"P"` (punctuation), `"A"` (Latin), `"N"` (digits) — live in a common `punct_latin_digit()` helper that is checked after the language-specific classes. Each function is in the language's file under `litsea/src/language/`, and the shared helper in `char_class.rs` there. Logic beyond plain ranges is expressed with extra code inside an arm body (e.g., Korean's codepoint test for Hangul syllable structure).
 
 At run time, characters of the Basic Multilingual Plane (U+0000–U+FFFF) are not classified through the `match` on every call: each language has a 64 KiB table of type ids for the BMP, built from its classification function on the language's first lookup, and characters above U+FFFF go through the function directly (issue #318). The table holds what the function returns, so the type ids are the same either way.
 
@@ -87,8 +87,8 @@ This distinction is important because the presence of a final consonant (받침)
 
 Unlike Japanese, Chinese and Korean, English classifies ASCII punctuation
 (minus the apostrophe) as `"P"` rather than leaving it as `"O"` — a
-deliberate difference that Thai, Vietnamese and Lao share (`char_type('@')` is `"O"` for
-Japanese, Chinese, Korean, Classical Chinese and Cantonese but `"P"` for English, Thai, Vietnamese and Lao). The apostrophe is split out into its own
+deliberate difference that Thai, Vietnamese, Lao and French share (`char_type('@')` is `"O"` for
+Japanese, Chinese, Korean, Classical Chinese and Cantonese but `"P"` for English, Thai, Vietnamese, Lao and French). The apostrophe is split out into its own
 type (`"Q"`) because it is the character-level marker of contractions and
 possessives (`do` + `n't`, `Google` + `'s`), and uppercase gets its own
 type (`"U"`) because it correlates with sentence-initial and proper-noun
@@ -184,12 +184,31 @@ but at 50,000 features the Lao classes were 0.47 points of Word F1
 higher (standard error 0.18, issue #388); see
 [Lao](../language-support/lao.md#character-types).
 
+## French Character Types
+
+French (`latin_char_type_id`, in `litsea/src/language/latin.rs`, for
+other Latin-script languages to reuse) uses English's seven codes and
+falls back to `english_char_type_id`, after classifying three groups of
+characters that English leaves as `"O"`:
+
+| Code | Characters | Examples |
+|------|------------|----------|
+| **A** / **U** | Accented Latin letters, U+00C0-U+024F without U+00D7 and U+00F7, and U+1E00-U+1EFF, upper case (`char::is_uppercase`) as `"U"` | é, à, ç, É, Œ |
+| **P** | The guillemets U+00AB and U+00BB | `«`, `»` |
+| **W** | The narrow no-break space U+202F | |
+
+The guillemets and U+202F are what typeset French puts around quotes
+and before `;` `!` `?`. On the GSD dev split rewritten with U+202F,
+these classes raised the Word F1 of a model trained on GSD from 99.50%
+to 99.79%, and left the split as written level (issue #437); see
+[French](../language-support/french.md#character-types).
+
 ## Cross-Language Comparison
 
-| Feature | Japanese | Chinese | Korean | English | Thai | Classical Chinese | Vietnamese | Cantonese | Lao |
-|---------|----------|---------|--------|---------|------|-------------------|------------|-----------|-----|
-| Total types | 8 | 9 | 10 | 7 | 9 | 9 | 7 | 9 | 9 |
-| Unique types | M, H, I, K | F, C, X, R, B | E, SN, SF, J, G | U, W, Q | C, L, F, M (W shared with EN) | none | none | none | none |
-| Shared types | P, A, N, O | P, A, N, O | P, A, N, O (H shared with JP) | P, A, N, O (P widened to all ASCII punct) | P, A, N, O (P widened as for English, plus Thai signs; N adds Thai digits) | all nine of Chinese's | all seven of English's | all nine of Chinese's (F lists Cantonese characters) | all nine of Thai's (with Lao letters, signs and digits) |
-| Matching method | Range match | Range match | Range match + codepoint test | Range match | Range match | Range match | Range match | Range match | Range match |
-| WC features used | Yes | Yes | No | No | No | No | No | Yes | No |
+| Feature | Japanese | Chinese | Korean | English | Thai | Classical Chinese | Vietnamese | Cantonese | Lao | French |
+|---------|----------|---------|--------|---------|------|-------------------|------------|-----------|-----|--------|
+| Total types | 8 | 9 | 10 | 7 | 9 | 9 | 7 | 9 | 9 | 7 |
+| Unique types | M, H, I, K | F, C, X, R, B | E, SN, SF, J, G | U, W, Q | C, L, F, M (W shared with EN) | none | none | none | none | none |
+| Shared types | P, A, N, O | P, A, N, O | P, A, N, O (H shared with JP) | P, A, N, O (P widened to all ASCII punct) | P, A, N, O (P widened as for English, plus Thai signs; N adds Thai digits) | all nine of Chinese's | all seven of English's | all nine of Chinese's (F lists Cantonese characters) | all nine of Thai's (with Lao letters, signs and digits) | all seven of English's (A and U with accented letters, P with guillemets, W with U+202F) |
+| Matching method | Range match | Range match | Range match + codepoint test | Range match | Range match | Range match | Range match | Range match | Range match | Range match |
+| WC features used | Yes | Yes | No | No | No | No | No | Yes | No | No |

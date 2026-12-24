@@ -398,6 +398,11 @@ typedef struct LitseaBinaryMetrics {
 #define LITSEA_LANGUAGE_LAO 9
 
 /**
+ * French.
+ */
+#define LITSEA_LANGUAGE_FRENCH 10
+
+/**
  * One sentence per line, with a space between the words.
  */
 #define LITSEA_CORPUS_FORMAT_PLAIN_TEXT 0

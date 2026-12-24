@@ -18,7 +18,7 @@ echo "text" | litsea segment [OPTIONS] <MODEL_URI>
 
 | Option | Default | Description |
 |--------|---------|------------|
-| `-l`, `--language <LANGUAGE>` | `japanese` | 文字タイプ分類に使用する言語。指定可能な値: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh`, `vietnamese` / `vi`, `cantonese` / `yue`, `lao` / `lo` |
+| `-l`, `--language <LANGUAGE>` | `japanese` | 文字タイプ分類に使用する言語。指定可能な値: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh`, `vietnamese` / `vi`, `cantonese` / `yue`, `lao` / `lo`, `french` / `fr` |
 | `--pos` | off | 品詞推定付き分割を有効にします。[二段構成](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage)モデル（`train --pos`）が必要です |
 | `--format <FORMAT>` | `space` | 出力形式（issue #358）。`space` はトークンを空白 1 つで区切り、`tsv` はタブで区切ります。`tsv` は `evaluate --format tsv` と `extract --format tsv` が読む形式です（[タブ区切りの出力](#タブ区切りの出力--format-tsv)を参照）。`tsv` では、前後の空白を除いた後もタブを含む入力行はエラーになります |
 | `--threads <N>` | `1` | バッチ分割のワーカースレッド数（issue #185）。既定値では従来どおりのシングルスレッド動作。`N > 1` では入力行を並列に分割しつつ**入力順で**出力するため、出力はどちらでもバイト単位で同一です（`--pos` の有無を問わず使用可）。大きな入力の実時間はコア数に応じて短縮されますが、1 行あたりのレイテンシは変わりません。`N` は 1 から 65535 までで、`--threads 0` はエラーになります |
@@ -122,6 +122,16 @@ echo "ມື້ນີ້ອາກາດດີຫຼາຍ ຂ້ອຍຈະໄ�
 
 ```text
 ມື້ນີ້ ອາກາດ ດີ ຫຼາຍ   ຂ້ອຍ ຈະ ໄປ ຫຼິ້ນ
+```
+
+**フランス語:**
+
+```sh
+echo "L’école est fermée aujourd’hui." | litsea segment -l french ./models/french.model
+```
+
+```text
+L’ école   est   fermée   aujourd’hui .
 ```
 
 タイ語と同じく、入力の空白はそれだけで 1 トークンになり、2 つの区切りの間に
@@ -274,7 +284,7 @@ printf '雪だるまを作る\n新幹線で帰る\n' \
 自身の `雪 だる ま を 作る` になります。そこではモデルがこの語に同意していない
 ためです。
 
-英語・ベトナム語・韓国語では、語が文字・数字・結合文字の連なりを丸ごと組み
+英語・ベトナム語・韓国語・フランス語では、語が文字・数字・結合文字の連なりを丸ごと組み
 合わせたものなので、出現はそうした連なりの端で始まり、端で終わる必要があります
 （issue #357）。`New York` は読点の前では適用されますが、`New Yorkshire` の
 中では適用されません。
@@ -314,7 +324,7 @@ printf 'チャットGPTに聞く\nポケモンを集める\n雪だるまを作�
 ```
 
 タグなしで登録すると、`チャットGPT` と `ポケモン` は `NOUN` になります。
-`--user-words-gate` が却下した出現箇所や、英語・ベトナム語・韓国語で単位の
+`--user-words-gate` が却下した出現箇所や、英語・ベトナム語・韓国語・フランス語で単位の
 中にあるため候補にならない出現箇所でも、モデルが結局登録どおりに切り出せば
 タグが付きます。
 

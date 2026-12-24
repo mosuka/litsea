@@ -30,7 +30,7 @@ https://github.com/mosuka/litsea/releases/download/<tag>/japanese_pos.model
 ください。
 
 **アルゴリズムについての注記**: `japanese.model`、`chinese.model`、
-`korean.model`、`english.model`、`thai.model`、`classical_chinese.model`、`vietnamese.model`、`cantonese.model`、`lao.model` は 2 クラス（境界／非境界）の Averaged Perceptron として学習した後、
+`korean.model`、`english.model`、`thai.model`、`classical_chinese.model`、`vietnamese.model`、`cantonese.model`、`lao.model`、`french.model` は 2 クラス（境界／非境界）の Averaged Perceptron として学習した後、
 スカラーの特徴量重みへ畳み込んでいます（issue #165）。ファイル自体は従来どおり
 プレーンな AdaBoost テキスト形式のままで、`Segmenter::with_learner` /
 `AdaBoost::load_model_from_path` は無変更で動作します。この畳み込みは
@@ -248,9 +248,32 @@ held-out の単語 F1 は 5.11 ポイント上がりました。機能語のク�
 ありません。それを作り直すコマンド、dev 分割での選択、品詞タグの対応付け、
 データセットの分割の一貫性は[ラオ語](language-support/lao.md)を参照してください。
 
+### french.model
+
+| プロパティ | 値 |
+|----------|-------|
+| 言語 | フランス語（français） |
+| 学習コーパス | UD French-GSD、French-ParisStories、French-Rhapsodie の train（空白保持 TSV コーパス、17,125 行）、文の半分を組版のスタイルで書き換え |
+| エポック数 | 20 |
+| 特徴量テンプレート | タグなし（pointwise）、英語と同じくベーステンプレートと `TW` 文字 trigram: WC 特徴量なし |
+| 剪定後の特徴量数 | 剪定なし（9,120 特徴量） |
+| 単語 F1（held-out） | 99.77%（GSD）、99.68%（ParisStories）、99.64%（Rhapsodie） |
+| 境界 F1（held-out） | 99.89%（GSD） |
+| ファイルサイズ | 約 246 KB |
+
+フランス語は語の間に空白を入れて書くため、このモデルは英語と同じく空白保持
+コーパスで学習・評価しています（issue #437）。文字タイプは英語のコードで、
+アクセント付きのラテン文字を文字に、ギユメを句読点に、U+202F を空白に入れます。
+`scripts/typeset_french.py` は、学習用の文の半分を、ツリーバンクにない U+2019 の
+アポストロフィと、組版したフランス語のノーブレークスペースで書き換えます。
+これらのスタイルで書き換えた GSD の test 分割でも、単語 F1 は 99.76%〜99.79% に
+収まります。`du`（`de` + `le`）のような縮約形は 1 トークンです。GSD の test 分割の
+ゴールドファイルは `resources/eval/` にあります。dev 分割での選択とスタイルごとの
+スコアは[フランス語](language-support/french.md)を参照してください。
+
 ## 学習手順
 
-`japanese.model`、`chinese.model`、`korean.model`、`english.model`、`thai.model`、`classical_chinese.model`、`vietnamese.model`、`cantonese.model`、`lao.model` は binary-perceptron 畳み込み手順
+`japanese.model`、`chinese.model`、`korean.model`、`english.model`、`thai.model`、`classical_chinese.model`、`vietnamese.model`、`cantonese.model`、`lao.model`、`french.model` は binary-perceptron 畳み込み手順
 （issue #165）で再学習しています。エンジンの変更は不要ですが、通常の
 `litsea train` に加えて数ステップが必要です（通常の AdaBoost 手順は
 [モデルの学習](training-guide/training-models.md)を参照してください）:
@@ -259,8 +282,9 @@ held-out の単語 F1 は 5.11 ポイント上がりました。機能語のク�
 # 1. プレーンな境界特徴量を抽出（従来と同じステップ）。--tag-free を付けると
 #    16 個のタグ依存テンプレートを除外して pointwise モデルを学習できる
 #    （korean.model、english.model、classical_chinese.model、
-#    vietnamese.model、cantonese.model、lao.model で使用。次節を参照）。
-litsea extract -l <language> [韓国語・英語・タイ語・ベトナム語・ラオ語なら --format tsv] [--tag-free] <corpus> <features.txt>
+#    vietnamese.model、cantonese.model、lao.model、french.model で使用。
+#    次節を参照）。
+litsea extract -l <language> [韓国語・英語・タイ語・ベトナム語・ラオ語・フランス語なら --format tsv] [--tag-free] <corpus> <features.txt>
 
 # 2. 境界ラベル 1/-1 を B/O にリマップする。これは見た目の問題ではなく
 #    正しさのために必須: perceptron 自身のタイブレーク（クラスインデックスが
@@ -412,6 +436,27 @@ scripts/corpus_hvulao.py --pos "$hvu" lao_corpus_pos.tsv
 `lao_corpus_pos.tsv` に対する `litsea extract --pos --format tsv --stage2-features
 balanced -l lao` と、それに続く `litsea train --pos --num-epochs 50` で作ります。
 
+フランス語のコーパスは、UD French-GSD、French-ParisStories、French-Rhapsodie の
+学習用の分割で、それぞれ文の半分を組版のスタイルで書き換えたものです（issue #437）:
+
+```sh
+for t in fr fr-parisstories fr-rhapsodie; do
+  train=$(bash scripts/download_udtreebank.sh -l "$t" -o /tmp)
+  bash scripts/corpus_udtreebank.sh -s "$train" "/tmp/$t.tsv"
+  bash scripts/corpus_udtreebank.sh -p -s "$train" "/tmp/${t}_pos.tsv"
+  scripts/typeset_french.py --fraction 0.5 --seed 1 "/tmp/$t.tsv" "/tmp/${t}_typeset.tsv"
+  scripts/typeset_french.py --pos --fraction 0.5 --seed 1 "/tmp/${t}_pos.tsv" "/tmp/${t}_pos_typeset.tsv"
+done
+cat /tmp/fr_typeset.tsv /tmp/fr-parisstories_typeset.tsv /tmp/fr-rhapsodie_typeset.tsv > french_corpus.tsv
+cat /tmp/fr_pos_typeset.tsv /tmp/fr-parisstories_pos_typeset.tsv /tmp/fr-rhapsodie_pos_typeset.tsv > french_corpus_pos.tsv
+```
+
+`french_corpus.tsv` に上の手順を `--format tsv --tag-free` 付きで 20 エポック・
+剪定なしで適用すると、`french.model` がバイト単位で再現されます。
+`french_pos.model` は、`french_corpus_pos.tsv` に対する `litsea extract --pos
+--format tsv --stage2-features full -l french` と、それに続く
+`litsea train --pos --num-epochs 20` で作ります。
+
 ## タグなし（pointwise）モデル
 
 境界特徴量テンプレートのうち 16 個（`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`）は、
@@ -477,6 +522,9 @@ UD Chinese-GSD の train 分割を学習データに含め、それぞれの側�
 ラオ語でも同じだったため、`lao.model` もタグなしで同梱しており、そのセグメンターは
 ベトナム語と同じく空白の前後の 2 つのすき間をまとめて判定します
 （[ラオ語](language-support/lao.md#特徴量テンプレート)を参照）。
+フランス語は表にありません: `french.model` は英語と同じくタグなしで同梱しており、
+設定はタグなしのモデルの中だけで選びました
+（[フランス語](language-support/french.md#設定の選び方)を参照）。
 ベトナム語は表にありません: セグメンターが空白の前後の 2 つのすき間を
 まとめて判定し、それには pointwise のモデルが必要なため、`vietnamese.model`
 はタグなしで同梱しています
@@ -504,10 +552,10 @@ UD Chinese-GSD の train 分割を学習データに含め、それぞれの側�
 held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して `litsea evaluate --pos` で測定した
 単語 / タグ付き単語 F1 です（[モデルの評価](training-guide/evaluating-models.md)を
 参照）。広東語の行は、`cantonese.model` と同じく、UD Cantonese-HK の文書を学習から
-除いて測ったもので、ラオ語の行は HVULao_NLP の test 分割で測ったものです。日本語・中国語・古典中国語・広東語は空白を使わずに表記される
-ため、コーパスと実際の入力は同一のものです。韓国語と英語はスペース区切りで、ベトナム語は音節と
-音節の間に空白を入れ、タイ語とラオ語のテキストには句と句の間に空白があります。5 つとも
-**空白保持**コーパス（`--format tsv`、issue #198、#332、#333、#388）で学習・評価して
+除いて測ったもので、ラオ語の行は HVULao_NLP の test 分割で、フランス語の行は UD French-GSD の test 分割で測ったものです。日本語・中国語・古典中国語・広東語は空白を使わずに表記される
+ため、コーパスと実際の入力は同一のものです。韓国語、英語、フランス語はスペース区切りで、ベトナム語は音節と
+音節の間に空白を入れ、タイ語とラオ語のテキストには句と句の間に空白があります。6 つとも
+**空白保持**コーパス（`--format tsv`、issue #198、#332、#333、#388、#437）で学習・評価して
 いるため、以下の数値も同様に実運用の数値です。
 「stage-2 特徴量セット」は単語単位テンプレートの選択
 （`fast`、`balanced`、`full`。[特徴量の抽出](training-guide/extracting-features.md)を参照）
@@ -532,7 +580,8 @@ held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して `li
 最良だった 70 エポックを使います（issue #333）。`cantonese_pos.model` も例外で、
 学習から除いた文書での 10〜150 エポックのスイープから 100 エポックを選びました
 （issue #382）。`lao_pos.model` は、10〜100 エポックの dev 分割でのスイープで
-最良だった 50 エポックを使います（issue #388）。再学習の際、
+最良だった 50 エポックを使います（issue #388）。`french_pos.model` は、10、20、50
+エポックの dev 分割でのスイープから 20 エポックを使います（issue #437）。再学習の際、
 一発の低エポック実行ではこのアーキテクチャの到達可能な品質を過小評価する
 ことになります
 （[方法論についての注記](algorithm/two-stage-tagging.md#方法論についての注記-十分な学習エポック数を使う)を参照）。
@@ -731,6 +780,30 @@ stage 1 はタグ依存のテンプレートを持つため、空白の 2 つの
 します。文頭・文末の空白と連続する空白は、こちらでもそれだけで 1 トークンに
 なります。
 
+### french_pos.model
+
+| プロパティ | 値 |
+|----------|-------|
+| 言語 | フランス語（français） |
+| 学習コーパス | UD French-GSD、French-ParisStories、French-Rhapsodie の train（17,125 行、空白保持 TSV プロトコル）、文の半分を組版のスタイルで書き換え |
+| エポック数 | 20 |
+| stage-2 特徴量セット | `full` |
+| 単語 F1（held-out） | 99.77%（GSD） |
+| タグ付き単語 F1（held-out） | 94.76%（GSD）、95.17%（ParisStories）、94.97%（Rhapsodie） |
+| スループット | 未計測 |
+| ファイルサイズ | 約 4.7 MB |
+
+特徴量セットとエポック数は、3 つのツリーバンクの dev 分割で選びました
+（issue #437）: GSD の dev 分割で、`full` は `balanced` をタグ付き単語 F1 で
+1.12 ポイント上回り（標準誤差 0.09）、20 エポックは 10 エポックを 0.06 ポイント
+上回りました（標準誤差 0.03）。50 エポックは GSD では互角で、ParisStories では
+20 エポックを 0.12 ポイント上回りましたが（標準誤差 0.06）、モデルが 6% 大きく
+なります。stage 1 は `TW` を使います。`du`（`de` + `le`）のような縮約形は、
+学習コーパスと同じく、最初の語のタグ（`ADP`）を持つ 1 トークンです。同じ特徴量
+セットとエポック数で、GSD だけを書かれたとおりに `TW` なしで学習したモデルは、
+ParisStories の test 分割で 89.08%、Rhapsodie の test 分割で 92.02% でした。
+[フランス語](language-support/french.md#学習済みモデル)を参照してください。
+
 #### 使用方法
 
 ```sh
@@ -754,9 +827,10 @@ echo "これはテストです。" | litsea segment --pos -l japanese models/jap
 - **ベトナム語**には `vietnamese.model` を使用
 - **広東語**には `cantonese.model` を使用
 - **ラオ語**には `lao.model` を使用
+- **フランス語**には `french.model` を使用
 - **品詞推定**には**二段構成**モデル（`japanese_pos.model`、
   `chinese_pos.model`、`korean_pos.model`、`english_pos.model`、`thai_pos.model`、
-  `classical_chinese_pos.model`、`vietnamese_pos.model`、`cantonese_pos.model`、`lao_pos.model`）を
+  `classical_chinese_pos.model`、`vietnamese_pos.model`、`cantonese_pos.model`、`lao_pos.model`、`french_pos.model`）を
   `segment --pos` / `evaluate --pos` とともに使用してください
   （アーキテクチャと実測値は
   [二段構成タグ付け](algorithm/two-stage-tagging.md)を参照。英語については
@@ -778,14 +852,15 @@ echo "これはテストです。" | litsea segment --pos -l japanese models/jap
 - **viet_nam_phong_tuc.txt** -- Việt Nam phong tục（Phan Kế Bính、1915）、約 707 KB、vi.wikisource。序文と 98 篇の記事で、翻刻した版の綴りのまま（多くの複合語の音節は `giáo-dục` のようにハイフンでつながる）。ページ番号、節の区切り、表（詩の韻律の図と語の一覧）を除去し、1 行 1 段落に整形。
 - **zukwaa_kingtaam.txt** -- 俗話傾談（邵紀棠、清代）、約 253 KB、zh.wikisource（番邑黃從善堂本）。全 6 巻で、評語の注を除去し、1 行 1 段落に整形。文語寄りの地の文に広東語の会話を含み、古い綴りで書かれている（嘅・咗・喺 は出てこない）ため、速さの計測だけに使う。より大きいパブリックドメインの広東語のテキストは見つからなかった。
 - **kotmai_aya.txt** -- ກົດໝາຍອາຍາ（ラオス人民民主共和国の刑法、2005 年 11 月 9 日）、約 251 KB、wikisource.org（版 697222）。見出しのアウトライン用の写しを除去し、1 行 1 段落に整形。母音 am を一貫して U+0ECD U+0EB2 で書き、句の間にスペースがほとんどないため、速さの計測だけに使う。Unicode で書かれたパブリックドメインのラオ語の文学テキストは見つからなかった。
+- **madame_bovary.txt** -- Madame Bovary（Gustave Flaubert、1857）、約 713 KB、Project Gutenberg の eBook #14155。小説の最初の文から最後の文までで、部と章の見出しと斜体の印の `_` を除き、1 行 1 段落に整形。アポストロフィを U+2019 で書き、`;` `:` `!` `?` の前にスペースを置かない。
 
 `wagahaiwa_nekodearu.txt`／`mujeong.txt`／`rulin_waishi.txt`／
 `pride_and_prejudice.txt`／`phraratchaphongsawadan.txt`／`shiji.txt`／
-`viet_nam_phong_tuc.txt`／`zukwaa_kingtaam.txt`／`kotmai_aya.txt` の 9 つは
+`viet_nam_phong_tuc.txt`／`zukwaa_kingtaam.txt`／`kotmai_aya.txt`／`madame_bovary.txt` の 10 個は
 `external_corpus` ベンチマークグループが使用します（[ベンチマーク](advanced/benchmarking.md)を参照）。外部の
 [tokenizer-speed-bench](https://github.com/mosuka/tokenizer-speed-bench)
 はこのうち最初の 4 ファイルをこのリポジトリから取得するため、コーパスはバイト同一です。
-外部ハーネスにはタイ語、古典中国語、ベトナム語、広東語、ラオ語のコーパスはありません。
+外部ハーネスにはタイ語、古典中国語、ベトナム語、広東語、ラオ語、フランス語のコーパスはありません。
 いずれもパブリックドメインです（タイ語のテキストの元になったスキャンは、
 Wikimedia Commons でタイにおけるパブリックドメインと表示されており、1912 年に
 刊行されたものです。

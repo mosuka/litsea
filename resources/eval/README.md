@@ -2,7 +2,7 @@
 
 Gold-standard segmentation and POS corpora for `litsea evaluate`, converted
 from the **test** splits of the Universal Dependencies GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK
-treebanks, release r2.19 (the bundled models are trained on the
+treebanks and UD French-GSD, release r2.19 (the bundled models are trained on the
 corresponding **train** splits, and the Vietnamese ones on the train and
 **dev** splits of VTB, so these files are held-out for them).
 UD Classical_Chinese-Kyoto cuts its test split from the same works as its
@@ -39,6 +39,8 @@ redistribute them, so `scripts/download_hvulao.sh` and
 | `vietnamese_vtb_test_pos_spaced.tsv` | space-preserving TSV of `word/POS` tokens | UD_Vietnamese-VTB `vi_vtb-ud-test.conllu` |
 | `cantonese_hk_test.txt` | space-separated words | [UD_Cantonese-HK](https://github.com/UniversalDependencies/UD_Cantonese-HK) `yue_hk-ud-test.conllu` (the whole treebank, Traditional characters) |
 | `cantonese_hk_test_pos.txt` | `word/POS` | same source |
+| `french_gsd_test.tsv` | space-preserving TSV | [UD_French-GSD](https://github.com/UniversalDependencies/UD_French-GSD) `fr_gsd-ud-test.conllu` |
+| `french_gsd_test_pos_spaced.tsv` | space-preserving TSV of `word/POS` tokens | UD_French-GSD `fr_gsd-ud-test.conllu` |
 
 The `*_pos_spaced.tsv` files evaluate the Korean and English two-stage POS
 models via `litsea evaluate --pos --format tsv`. Since issue #198 those
@@ -67,11 +69,19 @@ between syllables, and a word can span several of them (`sinh viên`), so
 only a format that separates the tokens with tabs keeps such a word whole.
 A space between two words is a token of its own there, as in the Korean,
 English and Thai files.
+French has only the `.tsv` files too (issue #437), like English. A token
+such as `du` (`de` + `le`), which UD splits into words that do not spell
+it, is one token in them, with the tag of its first word (`du/ADP`), as
+`scripts/corpus_udtreebank.sh` writes it. The French models are also
+trained on UD French-ParisStories and UD French-Rhapsodie (spoken French),
+whose test-split numbers are in
+[French](../../docs/src/language-support/french.md); their files are not
+here.
 
 ## License
 
 Unlike the rest of this repository (MIT), the files in this
-directory are derived from the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK treebanks and are licensed under
+directory are derived from the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK and French-GSD treebanks and are licensed under
 **CC BY-SA 4.0** (<https://creativecommons.org/licenses/by-sa/4.0/>), the
 license of the source treebanks. See each treebank's repository for the
 full attribution history. UD Classical_Chinese-Kyoto's `LICENSE.txt` is
@@ -80,11 +90,11 @@ files here follow `LICENSE.txt`.
 
 ## Regenerating
 
-With a UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK checkout of release r2.19 (e.g. via
+With a UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK/French-GSD checkout of release r2.19 (e.g. via
 `scripts/download_udtreebank.sh`, which clones that release unless `-r`
 names another; `-l zh-hans` clones GSDSimp, `-l th` clones TUD,
-`-l lzh` clones Kyoto, `-l vi` clones VTB and `-l yue` clones
-Cantonese-HK), these commands rebuild the
+`-l lzh` clones Kyoto, `-l vi` clones VTB, `-l yue` clones
+Cantonese-HK and `-l fr` clones French-GSD), these commands rebuild the
 files byte for byte. Other
 releases need not: r2.18 tags three words of the Korean-GSD test split
 differently, which changes `korean_gsd_test_pos.txt` and
@@ -111,6 +121,8 @@ bash scripts/corpus_udtreebank.sh -s    <ud>/vi_vtb-ud-test.conllu resources/eva
 bash scripts/corpus_udtreebank.sh -p -s <ud>/vi_vtb-ud-test.conllu resources/eval/vietnamese_vtb_test_pos_spaced.tsv
 bash scripts/corpus_udtreebank.sh       <ud>/yue_hk-ud-test.conllu resources/eval/cantonese_hk_test.txt
 bash scripts/corpus_udtreebank.sh -p    <ud>/yue_hk-ud-test.conllu resources/eval/cantonese_hk_test_pos.txt
+bash scripts/corpus_udtreebank.sh -s    <ud>/fr_gsd-ud-test.conllu resources/eval/french_gsd_test.tsv
+bash scripts/corpus_udtreebank.sh -p -s <ud>/fr_gsd-ud-test.conllu resources/eval/french_gsd_test_pos_spaced.tsv
 # The same -p -s mode produces the *training* corpora for the Korean,
 # English and Thai POS models, and -s the one for thai.model; run them
 # over the train split instead (issues #198 and #332). The Vietnamese

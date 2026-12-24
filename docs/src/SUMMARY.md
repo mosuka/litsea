@@ -31,6 +31,7 @@
   - [Vietnamese](language-support/vietnamese.md)
   - [Cantonese](language-support/cantonese.md)
   - [Lao](language-support/lao.md)
+  - [French](language-support/french.md)
   - [Adding a New Language](language-support/adding-a-new-language.md)
 
 # litsea (Library)

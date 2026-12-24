@@ -51,4 +51,5 @@ enum class Sample(
     ),
     CANTONESE(Language.CANTONESE, "粵語", "zh-Hant-HK", "cantonese_pos.model", "我哋今日去飲茶。"),
     LAO(Language.LAO, "ລາວ", "lo", "lao_pos.model", "ພວກເຮົາໄປໂຮງຮຽນ"),
+    FRENCH(Language.FRENCH, "Français", "fr", "french_pos.model", "Je suis allé au marché."),
 }

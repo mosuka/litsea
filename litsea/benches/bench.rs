@@ -55,6 +55,7 @@ fn bench_segment_short(c: &mut Criterion) {
         ("vietnamese", Language::Vietnamese, "vietnamese.model"),
         ("cantonese", Language::Cantonese, "cantonese.model"),
         ("lao", Language::Lao, "lao.model"),
+        ("french", Language::French, "french.model"),
     ];
 
     let inputs: &[(&str, &str)] = &[
@@ -67,6 +68,7 @@ fn bench_segment_short(c: &mut Criterion) {
         ("vietnamese", "Hôm nay trời đẹp quá."),
         ("cantonese", "我哋今日去飲茶。"),
         ("lao", "ພວກເຮົາໄປໂຮງຮຽນ"),
+        ("french", "Aujourd’hui, c’est la fête\u{202F}!"),
     ];
 
     let mut group = c.benchmark_group("segment_short");
@@ -156,6 +158,7 @@ fn bench_external_corpus(c: &mut Criterion) {
         ("vietnamese", Language::Vietnamese, "vietnamese.model", "viet_nam_phong_tuc.txt"),
         ("cantonese", Language::Cantonese, "cantonese.model", "zukwaa_kingtaam.txt"),
         ("lao", Language::Lao, "lao.model", "kotmai_aya.txt"),
+        ("french", Language::French, "french.model", "madame_bovary.txt"),
     ];
     for (id, language, model, corpus) in segment_cases {
         let (lines, chars) = load_corpus_lines(corpus);
@@ -206,6 +209,7 @@ fn bench_external_corpus(c: &mut Criterion) {
             "zukwaa_kingtaam.txt",
         ),
         ("lao-two-stage", Language::Lao, "lao_pos.model", "kotmai_aya.txt"),
+        ("french-two-stage", Language::French, "french_pos.model", "madame_bovary.txt"),
     ];
     for (id, language, model, corpus) in two_stage_cases {
         let (lines, chars) = load_corpus_lines(corpus);
@@ -298,6 +302,7 @@ fn bench_segment_into(c: &mut Criterion) {
         ("vietnamese", Language::Vietnamese, "vietnamese.model", "viet_nam_phong_tuc.txt"),
         ("cantonese", Language::Cantonese, "cantonese.model", "zukwaa_kingtaam.txt"),
         ("lao", Language::Lao, "lao.model", "kotmai_aya.txt"),
+        ("french", Language::French, "french.model", "madame_bovary.txt"),
     ];
     for (id, language, model, corpus) in cases {
         let (lines, chars) = load_corpus_lines(corpus);
@@ -341,6 +346,7 @@ fn bench_segment_into(c: &mut Criterion) {
         ),
         ("cantonese", Language::Cantonese, "cantonese_pos.model", "zukwaa_kingtaam.txt"),
         ("lao", Language::Lao, "lao_pos.model", "kotmai_aya.txt"),
+        ("french", Language::French, "french_pos.model", "madame_bovary.txt"),
     ];
     for (id, language, model, corpus) in two_stage_cases {
         let (lines, chars) = load_corpus_lines(corpus);

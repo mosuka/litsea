@@ -19,19 +19,21 @@ Both workflows use [Universal Dependencies (UD)](https://universaldependencies.o
 ## Per-Language Differences
 
 The pipeline (prepare → extract → train) and the scripts are shared by all
-nine languages. Only two things are language-specific:
+ten languages. Only two things are language-specific:
 
 1. **The `-l` flag on `extract`** selects the language's character-type
    classification and feature templates (Japanese 8 types, Chinese 9,
    Korean 10, English 7, Thai 9, Classical Chinese Chinese's 9,
    Vietnamese English's 7, Cantonese Chinese's 9 with its own function
-   words, Lao Thai's 9 with Lao letters; Korean, English, Thai, Classical
-   Chinese, Vietnamese and Lao use no WC features, and Vietnamese alone uses the `SY`
+   words, Lao Thai's 9 with Lao letters, French English's 7 with accented
+   Latin letters; Korean, English, Thai, Classical Chinese, Vietnamese, Lao
+   and French use no WC features, and Vietnamese alone uses the `SY`
    syllable features — see the
    [language support overview](language-support/overview.md)). Models are
    therefore language-specific.
-2. **Korean, English, Thai, Vietnamese and Lao use the space-preserving
-   TSV corpus format.** Korean and English are written with spaces between
+2. **Korean, English, Thai, Vietnamese, Lao and French use the
+   space-preserving TSV corpus format.** Korean, English and French are
+   written with spaces between
    words, and those spaces are the strongest boundary signal; Thai and Lao
    have spaces between phrases; Vietnamese puts a space between syllables,
    inside words as well as between them. Their corpora keep the spaces as
@@ -45,8 +47,11 @@ nine languages. Only two things are language-specific:
    punctuation attached (`attach_punctuation.py`; see [Preparing a
    Corpus](training-guide/preparing-corpus.md#punctuation-attached-to-words)),
    the Cantonese corpus is UD Cantonese-HK five times followed by the
-   UD Chinese-GSD train split, and the Lao corpus comes from HVULao_NLP
-   through `scripts/corpus_hvulao.py` rather than `corpus_udtreebank.sh`
+   UD Chinese-GSD train split, the Lao corpus comes from HVULao_NLP
+   through `scripts/corpus_hvulao.py` rather than `corpus_udtreebank.sh`,
+   and the French corpus joins three treebanks and rewrites half of its
+   sentences in typeset styles (`scripts/typeset_french.py`; see
+   [French](language-support/french.md#typography))
    (see [Training Procedure](pre-trained-models.md#training-procedure)).
 
 ```sh
@@ -54,18 +59,18 @@ nine languages. Only two things are language-specific:
 bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 litsea extract -l japanese corpus.txt features.txt
 
-# Korean / English / Thai / Vietnamese / Lao: space-preserving TSV corpus
+# Korean / English / Thai / Vietnamese / Lao / French: space-preserving TSV corpus
 bash scripts/corpus_udtreebank.sh -s "$conllu_file" corpus.tsv
 litsea extract -l korean --format tsv corpus.tsv features.txt
 ```
 
-The `train` step's command shape is the same for all nine languages, but
+The `train` step's command shape is the same for all ten languages, but
 the actual hyperparameters differ. `-t 0.0001 -i 20000` (see [Training
 Models](training-guide/training-models.md)) is a good starting point when
 training a plain AdaBoost model from scratch with `litsea train`, but it is
-not what the bundled `japanese`/`chinese`/`korean`/`english`/`thai`/`classical_chinese`/`vietnamese`/`cantonese`/`lao` models use --
+not what the bundled `japanese`/`chinese`/`korean`/`english`/`thai`/`classical_chinese`/`vietnamese`/`cantonese`/`lao`/`french` models use --
 those go through a different procedure with per-language epoch counts and,
-for all but Korean, Vietnamese, Cantonese and Lao, pruning. See [Training Procedure](pre-trained-models.md#training-procedure)
+for all but Korean, Vietnamese, Cantonese, Lao and French, pruning. See [Training Procedure](pre-trained-models.md#training-procedure)
 for the actual recipe.
 
 ## Additional Topics

@@ -1026,6 +1026,7 @@ mod tests {
             (Language::Vietnamese, with(&[])),
             (Language::Cantonese, with(&wc)),
             (Language::Lao, with(&tw_qw)),
+            (Language::French, with(&tw)),
         ];
         let mut mismatched = Vec::new();
         for (language, prefixes) in expected {

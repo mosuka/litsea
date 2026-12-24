@@ -66,7 +66,7 @@ For space-delimited languages the whitespace is returned as its own token, so th
 | `has_pos()` | `bool`, whether the loaded model supports POS tagging |
 | `segmenter()` | `&Arc<Segmenter>`, the wrapped `litsea` segmenter, for the parts of the `litsea` API this facade does not wrap |
 
-Byte offsets are exact: tokens tile the input without gaps or overlaps, so `&text[token.byte_start..token.byte_end] == token.surface` holds for every token, including for space-preserving languages such as Korean, English, Thai, Vietnamese and Lao.
+Byte offsets are exact: tokens tile the input without gaps or overlaps, so `&text[token.byte_start..token.byte_end] == token.surface` holds for every token, including for space-preserving languages such as Korean, English, Thai, Vietnamese, Lao and French.
 
 ## Model loading
 

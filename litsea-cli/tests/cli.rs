@@ -1598,12 +1598,12 @@ fn test_missing_model_error() {
 #[test]
 fn test_unsupported_language_error() {
     let output = run_litsea(
-        &["segment", "-l", "french", model_path("japanese.model").to_str().unwrap()],
+        &["segment", "-l", "klingon", model_path("japanese.model").to_str().unwrap()],
         Some("x\n"),
     );
     assert!(!output.status.success());
     assert!(
-        String::from_utf8_lossy(&output.stderr).contains("Unsupported language: 'french'"),
+        String::from_utf8_lossy(&output.stderr).contains("Unsupported language: 'klingon'"),
         "stderr: {}",
         String::from_utf8_lossy(&output.stderr)
     );

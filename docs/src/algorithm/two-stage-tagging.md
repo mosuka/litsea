@@ -77,6 +77,7 @@ limits.
 | Vietnamese† | 91.08% | 80.41% | not measured |
 | Cantonese‖ | 87.12% | 74.40% | not measured |
 | Lao†† | 85.12% | 77.52% | not measured |
+| French‡‡ | 99.77% | 94.76% | not measured |
 
 \* Measured for issue #331 at a 1-minute load average of 2.8 to 6.6,
 alternating with the previous `chinese_pos.model` (trained on UD
@@ -142,6 +143,10 @@ instead (`perf stat -e instructions:u`, `litsea segment --pos` on
 `kotmai_aya.txt`, 85,103 characters, the median of three runs), the model
 took 110.8M instructions to tag the text and 891.6M to load, against
 139.7M and 640.5M for `thai_pos.model` on the same text.
+
+‡‡ On the UD French-GSD test split (see
+[French](../language-support/french.md#pre-trained-models) for the
+ParisStories and Rhapsodie test splits).
 
 Two observations worth keeping in mind:
 
@@ -223,6 +228,9 @@ points of Word F1 lower (standard error 0.25). As for Vietnamese,
 `lao.model` decides the two gaps around a space together and stage 1 of
 `lao_pos.model` decides them one by one (see
 [Lao](../language-support/lao.md#feature-templates)).
+French (issue #437) is written with spaces between words, like English,
+and both of its models are trained on the space-preserving corpus too
+(see [French](../language-support/french.md)).
 
 ## Choosing a stage-2 feature set
 
@@ -282,6 +290,8 @@ uses `full`, at 100 epochs (0.21 points above 70).
 For Lao (issue #388), `balanced` at 50 epochs gave the best dev Tagged F1
 (78.42%), 0.12 points above `fast` (standard error 0.05) and `full`
 (standard error 0.11) at 50 epochs, so `lao_pos.model` uses `balanced`.
+For French (issue #437), `french_pos.model` uses `full`, at 20 epochs
+(see [French](../language-support/french.md#how-the-settings-were-chosen)).
 Retraining with a different
 set is a matter of re-running `extract --pos --stage2-features
 <set>` + `train --pos`; there is no need to change any other part of

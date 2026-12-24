@@ -6,7 +6,7 @@ Litsea is an extremely compact word segmentation and POS (Part-of-Speech) taggin
 
 - **Word Segmentation** using AdaBoost binary classification on character n-gram features
 - **POS Tagging** with the UPOS (Universal POS) tagset from [Universal Dependencies](https://universaldependencies.org/u/pos/) (17 tags), via a two-stage architecture: a binary boundary classifier plus a word-level tagger with a candidate-tag lexicon (`--pos`)
-- **Multilingual Support** for Japanese, Korean, Chinese, English, Thai, Classical Chinese, Vietnamese, Cantonese, and Lao
+- **Multilingual Support** for Japanese, Korean, Chinese, English, Thai, Classical Chinese, Vietnamese, Cantonese, Lao, and French
 - **User Dictionary** — force words of your choice into single tokens at runtime, without retraining, and optionally fix their POS tags (`--user-words`, with an optional confidence gate)
 - **Backward Compatible** — existing segmentation-only workflows continue to work as before
 
@@ -95,7 +95,7 @@ Prepare a corpus with words separated by spaces in advance.
 
     ```
 
-Extract the information and features from the corpus. Use the `-l` flag to specify the language (`japanese`, `korean`, `chinese`, `english`, `thai`, `classical_chinese`, `vietnamese`, `cantonese`, or `lao`):
+Extract the information and features from the corpus. Use the `-l` flag to specify the language (`japanese`, `korean`, `chinese`, `english`, `thai`, `classical_chinese`, `vietnamese`, `cantonese`, `lao`, or `french`):
 
 ```sh
 ./target/release/litsea extract -l japanese ./corpus.txt ./features.txt
@@ -113,7 +113,7 @@ Train the features output by the above command using AdaBoost. Use `-t` to set t
 ./target/release/litsea train -t 0.0001 -i 20000 ./features.txt ./models/my_model.model
 ```
 
-(The bundled `japanese.model`/`chinese.model`/`korean.model`/`english.model`/`thai.model`/`classical_chinese.model`/`vietnamese.model`/`cantonese.model`/`lao.model` are *not* produced this way — see [Pre-trained models](#pre-trained-models) below for their actual training procedure.)
+(The bundled `japanese.model`/`chinese.model`/`korean.model`/`english.model`/`thai.model`/`classical_chinese.model`/`vietnamese.model`/`cantonese.model`/`lao.model`/`french.model` are *not* produced this way — see [Pre-trained models](#pre-trained-models) below for their actual training procedure.)
 
 The `train` command reports metrics computed on the training data (with enough iterations the model can fit the training corpus almost perfectly; evaluate on held-out text for a realistic quality estimate):
 
@@ -143,7 +143,7 @@ The output is:
 Litsea は Tiny Segmenter を 参考 に 開発 さ れ た 、 Rust で 実装 さ れ た 極めて コンパクト な 単語 分割 ソフトウェア です 。
 ```
 
-For Korean, Chinese, English, Thai, Classical Chinese, Vietnamese, Cantonese, and Lao:
+For Korean, Chinese, English, Thai, Classical Chinese, Vietnamese, Cantonese, Lao, and French:
 
 ```sh
 echo "한국어 단어 분할 테스트입니다." | ./target/release/litsea segment -l korean ./models/korean.model
@@ -154,9 +154,10 @@ echo "學而時習之不亦說乎" | ./target/release/litsea segment -l classica
 echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." | ./target/release/litsea segment -l vietnamese ./models/vietnamese.model
 echo "佢唔係我嘅朋友。" | ./target/release/litsea segment -l cantonese ./models/cantonese.model
 echo "ມື້ນີ້ອາກາດດີຫຼາຍ ຂ້ອຍຈະໄປຫຼິ້ນ" | ./target/release/litsea segment -l lao ./models/lao.model
+echo "Je suis allé au marché." | ./target/release/litsea segment -l french ./models/french.model
 ```
 
-The tokens are separated by spaces, so with the Korean, English, Thai, Vietnamese and Lao models a space token between two words prints as three spaces, and a space inside a Vietnamese word as one. Add `--format tsv` to separate the tokens with tabs instead (see [segment](https://mosuka.github.io/litsea/en/litsea-cli/segment.html#tab-separated-output---format-tsv)).
+The tokens are separated by spaces, so with the Korean, English, Thai, Vietnamese, Lao and French models a space token between two words prints as three spaces, and a space inside a Vietnamese word as one. Add `--format tsv` to separate the tokens with tabs instead (see [segment](https://mosuka.github.io/litsea/en/litsea-cli/segment.html#tab-separated-output---format-tsv)).
 
 To keep specific words together without retraining, pass a user dictionary (a UTF-8 file with one word per line) with `--user-words`:
 
@@ -207,9 +208,9 @@ bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 bash scripts/corpus_udtreebank.sh -p "$conllu_file" pos_corpus.txt
 ```
 
-Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, Traditional characters), `zh-hans` (Chinese, Simplified characters), `en` (English), `th` (Thai), `lzh` (Classical Chinese), `vi` (Vietnamese), `yue` (Cantonese; UD Cantonese-HK has only a test split). The Lao corpora come from HVULao_NLP instead, through `scripts/download_hvulao.sh` and `scripts/corpus_hvulao.py` (see [Lao](docs/src/language-support/lao.md)). The script clones UD release r2.19, the release the bundled POS models (`models/*_pos.model`) were trained on; pass `-r` to clone another release tag.
+Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, Traditional characters), `zh-hans` (Chinese, Simplified characters), `en` (English), `th` (Thai), `lzh` (Classical Chinese), `vi` (Vietnamese), `yue` (Cantonese; UD Cantonese-HK has only a test split), `fr` (French, UD French-GSD), `fr-parisstories` (UD French-ParisStories), `fr-rhapsodie` (UD French-Rhapsodie). The Lao corpora come from HVULao_NLP instead, through `scripts/download_hvulao.sh` and `scripts/corpus_hvulao.py` (see [Lao](docs/src/language-support/lao.md)). The script clones UD release r2.19, the release the bundled POS models (`models/*_pos.model`) were trained on; pass `-r` to clone another release tag.
 
-For Korean, English, Thai, and Vietnamese, add `-s` when generating the POS corpus so it keeps a literal space token wherever the original text had one. The bundled `korean_pos.model`, `english_pos.model`, `thai_pos.model`, and `vietnamese_pos.model` are trained on this space-preserving corpus (issues #198, #332 and #333):
+For Korean, English, Thai, Vietnamese, and French, add `-s` when generating the POS corpus so it keeps a literal space token wherever the original text had one. The bundled `korean_pos.model`, `english_pos.model`, `thai_pos.model`, `vietnamese_pos.model`, and `french_pos.model` are trained on this space-preserving corpus (issues #198, #332, #333 and #437):
 
 ```sh
 conllu_file=$(bash scripts/download_udtreebank.sh -l en -o /tmp)
@@ -224,7 +225,7 @@ Use the `--pos` flag with the `extract` command to extract the three feature fil
 ./target/release/litsea extract --pos -l japanese ./pos_corpus.txt ./pos_features
 ```
 
-For the space-preserving corpus, add `--format tsv` so `extract --pos` reads its tab-separated `word/POS` tokens. The bundled Korean, English, Thai, and Vietnamese models also use the `full` stage-2 feature set (see [Extracting Features](docs/src/training-guide/extracting-features.md#two-stage-feature-extraction)):
+For the space-preserving corpus, add `--format tsv` so `extract --pos` reads its tab-separated `word/POS` tokens. The bundled Korean, English, Thai, Vietnamese, and French models also use the `full` stage-2 feature set (see [Extracting Features](docs/src/training-guide/extracting-features.md#two-stage-feature-extraction)):
 
 ```sh
 ./target/release/litsea extract --pos --format tsv --stage2-features full -l english ./pos_corpus.tsv ./pos_features
@@ -232,7 +233,7 @@ For the space-preserving corpus, add `--format tsv` so `extract --pos` reads its
 
 ### Step 3: Train the two-stage model
 
-Use the `--pos` flag with the `train` command to train a binary boundary classifier (stage 1) plus a word-level tagger (stage 2), assembled with the candidate-tag lexicon into a single `litsea-two-stage` model file (its first line declares format `v1` to `v4`, the version its stage-1 features need). Use `--num-epochs` to set the number of training epochs (the bundled models use 50, except `korean_pos.model` and `thai_pos.model`, which use 20, `classical_chinese_pos.model`, which uses 7, `vietnamese_pos.model`, which uses 70, and `cantonese_pos.model`, which uses 100 — see [Pre-trained Models](docs/src/pre-trained-models.md#two-stage-pos-tagging-models)):
+Use the `--pos` flag with the `train` command to train a binary boundary classifier (stage 1) plus a word-level tagger (stage 2), assembled with the candidate-tag lexicon into a single `litsea-two-stage` model file (its first line declares format `v1` to `v4`, the version its stage-1 features need). Use `--num-epochs` to set the number of training epochs (the bundled models use 50, except `korean_pos.model`, `thai_pos.model` and `french_pos.model`, which use 20, `classical_chinese_pos.model`, which uses 7, `vietnamese_pos.model`, which uses 70, and `cantonese_pos.model`, which uses 100 — see [Pre-trained Models](docs/src/pre-trained-models.md#two-stage-pos-tagging-models)):
 
 ```sh
 ./target/release/litsea train --pos --num-epochs 50 ./pos_features ./models/japanese_pos.model
@@ -286,8 +287,11 @@ The output will look like:
 - **lao.model**
   Trained on the training split of [HVULao_NLP](https://github.com/HaHVU/HVULao_NLP) (CC BY 4.0) with a space-preserving corpus, same collapsed-perceptron procedure as above but tag-free, with Thai's character types and templates (the character trigram and 4-gram templates, no `WC`). As for Vietnamese, the segmenter decides the two gaps around a space together. Held-out word F1: 85.36% on the test split of HVULao_NLP, which is not redistributed here (see [Lao](docs/src/language-support/lao.md) for the commands that rebuild it).
 
-- **japanese_pos.model** / **chinese_pos.model** / **korean_pos.model** / **english_pos.model** / **thai_pos.model** / **classical_chinese_pos.model** / **vietnamese_pos.model** / **cantonese_pos.model** / **lao_pos.model**
-  Two-stage word segmentation and POS tagging models trained on the UD GSD/EWT/TUD/Kyoto/VTB/HK Treebanks, for Chinese also on UD Chinese-GSDSimp, for Cantonese also on UD Chinese-GSD, and for Lao on HVULao_NLP, its tags mapped to UPOS (see [How to train two-stage POS models](#how-to-train-two-stage-pos-models)). Held-out word/tagged-word F1: Japanese 97.11% / 93.20%, Chinese 90.70% / 81.99% on GSD and 90.79% / 82.04% on GSDSimp, Korean 99.88% / 94.00%, English 98.59% / 90.82%, Thai 89.09% / 77.79%, Classical Chinese 98.04% / 87.83% (95.10% / 80.71% on works held out of training), Vietnamese 91.08% / 80.41%, Cantonese 87.12% / 74.40% (pooled over three documents of UD Cantonese-HK, each held out of training in turn; 85.11% / 73.25% on the fourth), Lao 85.12% / 77.52%. Korean, English, Thai, Vietnamese, and Lao are trained and evaluated on the same space-preserving corpus as `korean.model`, `english.model`, `thai.model`, `vietnamese.model`, and `lao.model` above (issues #198, #332, #333 and #388), so their word F1 is directly comparable to those models' — see [docs/src/pre-trained-models.md](docs/src/pre-trained-models.md#two-stage-pos-tagging-models) for the protocol notes and the pre-#198 history.
+- **french.model**
+  Trained on the train splits of the [UD French-GSD](https://github.com/UniversalDependencies/UD_French-GSD), [UD French-ParisStories](https://github.com/UniversalDependencies/UD_French-ParisStories) and [UD French-Rhapsodie](https://github.com/UniversalDependencies/UD_French-Rhapsodie) Treebanks with a space-preserving corpus, half of its sentences rewritten in typeset styles, same collapsed-perceptron procedure as above but tag-free, with English's seven character types and its templates (the character trigram templates, no `WC`). Held-out word F1: 99.77% on GSD, 99.68% on ParisStories, 99.64% on Rhapsodie (see [French](docs/src/language-support/french.md)).
+
+- **japanese_pos.model** / **chinese_pos.model** / **korean_pos.model** / **english_pos.model** / **thai_pos.model** / **classical_chinese_pos.model** / **vietnamese_pos.model** / **cantonese_pos.model** / **lao_pos.model** / **french_pos.model**
+  Two-stage word segmentation and POS tagging models trained on the UD GSD/EWT/TUD/Kyoto/VTB/HK Treebanks, for Chinese also on UD Chinese-GSDSimp, for Cantonese also on UD Chinese-GSD, for Lao on HVULao_NLP, its tags mapped to UPOS, and for French on UD French-GSD, French-ParisStories and French-Rhapsodie (see [How to train two-stage POS models](#how-to-train-two-stage-pos-models)). Held-out word/tagged-word F1: Japanese 97.11% / 93.20%, Chinese 90.70% / 81.99% on GSD and 90.79% / 82.04% on GSDSimp, Korean 99.88% / 94.00%, English 98.59% / 90.82%, Thai 89.09% / 77.79%, Classical Chinese 98.04% / 87.83% (95.10% / 80.71% on works held out of training), Vietnamese 91.08% / 80.41%, Cantonese 87.12% / 74.40% (pooled over three documents of UD Cantonese-HK, each held out of training in turn; 85.11% / 73.25% on the fourth), Lao 85.12% / 77.52%, French 99.77% / 94.76% on GSD. Korean, English, Thai, Vietnamese, Lao, and French are trained and evaluated on the same space-preserving corpus as `korean.model`, `english.model`, `thai.model`, `vietnamese.model`, `lao.model`, and `french.model` above (issues #198, #332, #333, #388 and #437), so their word F1 is directly comparable to those models' — see [docs/src/pre-trained-models.md](docs/src/pre-trained-models.md#two-stage-pos-tagging-models) for the protocol notes and the pre-#198 history.
 
 ## How to retrain existing models
 
@@ -297,7 +301,7 @@ You can further improve performance by resuming training from an existing model 
 ./target/release/litsea train -t 0.0001 -i 20000 -m ./models/my_model.model ./new_features.txt ./models/my_model.model
 ```
 
-(This incremental-retraining path applies to plain AdaBoost models. The bundled `japanese.model`/`chinese.model`/`korean.model`/`english.model`/`thai.model`/`classical_chinese.model`/`vietnamese.model`/`cantonese.model`/`lao.model` are retrained from scratch via the collapsed-perceptron procedure instead, not incrementally. `train --pos` does not support `-m`/incremental training at all.)
+(This incremental-retraining path applies to plain AdaBoost models. The bundled `japanese.model`/`chinese.model`/`korean.model`/`english.model`/`thai.model`/`classical_chinese.model`/`vietnamese.model`/`cantonese.model`/`lao.model`/`french.model` are retrained from scratch via the collapsed-perceptron procedure instead, not incrementally. `train --pos` does not support `-m`/incremental training at all.)
 
 ## License
 

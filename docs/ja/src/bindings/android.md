@@ -86,7 +86,7 @@ Segmenter.fromBytes(Language.JAPANESE, model).use { segmenter ->
 8-9 。 PUNCT
 ```
 
-モデルの読み込みと長いテキストの分割には時間がかかるので、メインスレッドの外で行ってください。`Segmenter` は 1 回だけ読み込み、使う間は保持します。`close()` で解放します。[`litsea-android/example`](https://github.com/mosuka/litsea/tree/main/litsea-android/example) は、assets に入れたモデルを使い、9 言語のテキストを入力するそばから単語に分けて表示するアプリです。ViewModel は、選ばれた言語のモデルを読み込み、テキストが変わるたびに分割します。
+モデルの読み込みと長いテキストの分割には時間がかかるので、メインスレッドの外で行ってください。`Segmenter` は 1 回だけ読み込み、使う間は保持します。`close()` で解放します。[`litsea-android/example`](https://github.com/mosuka/litsea/tree/main/litsea-android/example) は、assets に入れたモデルを使い、10 言語のテキストを入力するそばから単語に分けて表示するアプリです。ViewModel は、選ばれた言語のモデルを読み込み、テキストが変わるたびに分割します。
 
 ```kotlin
 // Loading a model and segmenting a long text take a while: not on the main thread.

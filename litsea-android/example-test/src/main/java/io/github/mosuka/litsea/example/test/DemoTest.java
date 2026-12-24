@@ -166,6 +166,8 @@ public class DemoTest {
     assertShows("我哋/PRON  今日/NOUN  去/VERB  飲茶/VERB  。/PUNCT");
     choose("ລາວ");
     assertShows("ພວກເຮົາ/PRON  ໄປ/VERB  ໂຮງຮຽນ/NOUN");
+    choose("Français");
+    assertShows("Je/PRON  suis/AUX  allé/VERB  au/ADP  marché/NOUN  ./PUNCT");
   }
 
   @Test

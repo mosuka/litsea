@@ -1,6 +1,6 @@
 # Language Support Overview
 
-Litsea supports word segmentation for nine languages through a unified framework based on the `Language` enum.
+Litsea supports word segmentation for ten languages through a unified framework based on the `Language` enum.
 
 ## Supported Languages
 
@@ -15,8 +15,9 @@ Litsea supports word segmentation for nine languages through a unified framework
 | Vietnamese | `Language::Vietnamese` | `vietnamese`, `vi` | 41 | 91.07% |
 | Cantonese | `Language::Cantonese` | `cantonese`, `yue` | 42 | 86.76% on documents held out of training (85.22% on a document held out of every choice) |
 | Lao | `Language::Lao` | `lao`, `lo` | 45 | 85.36% (HVULao_NLP) |
+| French | `Language::French` | `french`, `fr` | 42 | 99.77% (GSD); 99.68% (ParisStories), 99.64% (Rhapsodie) |
 
-"Feature Templates" is the number of feature templates the language can use (the `templates` of its settings under `litsea/src/language/`), not the number of features in a model. The bundled `korean.model`, `english.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model` and `lao.model` are trained tag-free (`--tag-free`), so they use only the templates that do not read previous boundary decisions: 22 of Korean's 38, 26 of English's 42, 22 of Classical Chinese's 38, 25 of Vietnamese's 41, 26 of Cantonese's 42 and 29 of Lao's 45.
+"Feature Templates" is the number of feature templates the language can use (the `templates` of its settings under `litsea/src/language/`), not the number of features in a model. The bundled `korean.model`, `english.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model`, `lao.model` and `french.model` are trained tag-free (`--tag-free`), so they use only the templates that do not read previous boundary decisions: 22 of Korean's 38, 26 of English's 42, 22 of Classical Chinese's 38, 25 of Vietnamese's 41, 26 of Cantonese's 42, 29 of Lao's 45 and 26 of French's 42.
 
 The Classical Chinese test split shares its works with the train split, so its score is higher than what the model gets on other text; the figure in parentheses is the mean over the train split's 8 works, each held out of training in turn (see [Classical Chinese](classical-chinese.md#how-the-settings-were-chosen)).
 
@@ -25,6 +26,8 @@ The Vietnamese models are trained on the train and dev splits of UD Vietnamese-V
 UD Cantonese-HK has only a test split, and the bundled Cantonese models are trained on all of it, so the Cantonese figure comes from models trained the same way on part of it: pooled over three of its four documents, each held out of training in turn, and in parentheses on the fourth, held out of every choice (see [Cantonese](cantonese.md#how-the-settings-were-chosen)).
 
 The Lao models are trained on HVULao_NLP, a segmented and tagged dataset rather than a UD treebank, and scored on its test split, whose segmentation is less consistent than that of the UD treebanks (see [Lao](lao.md#pre-trained-models)).
+
+The French models are trained on three UD treebanks, one written (GSD) and two spoken (ParisStories and Rhapsodie), and scored on each test split (see [French](french.md#pre-trained-models)).
 
 ## The Language Enum
 
@@ -42,6 +45,7 @@ pub enum Language {
     Vietnamese,
     Cantonese,
     Lao,
+    French,
 }
 ```
 
@@ -61,22 +65,23 @@ let ko: Language = "Korean".parse().unwrap();   // case-insensitive
 let lzh: Language = "lzh".parse().unwrap();     // Classical Chinese
 let yue: Language = "yue".parse().unwrap();     // Cantonese
 let lo: Language = "lo".parse().unwrap();       // Lao
-let err = "french".parse::<Language>();          // Err(...)
+let fr: Language = "fr".parse().unwrap();       // French
+let err = "klingon".parse::<Language>();         // Err(...)
 ```
 
 ## How Languages Differ
 
 Each language defines its own **character type patterns** that classify characters into type codes. These type codes are used as features for the AdaBoost classifier.
 
-| Aspect | Japanese | Chinese | Korean | English | Thai | Classical Chinese | Vietnamese | Cantonese | Lao |
-|--------|----------|---------|--------|---------|------|-------------------|------------|-----------|-----|
-| Character types | 8 (M, H, I, K, P, A, N, O) | 9 (F, C, X, R, P, B, A, N, O) | 10 (E, SN, SF, J, G, H, P, A, N, O) | 7 (U, W, Q, P, A, N, O) | 9 (C, L, F, M, W, P, A, N, O) | Chinese's 9 | English's 7 | Chinese's 9, its own `F` | Thai's 9, with Lao letters |
-| WC features | Yes (4 extra) | Yes (4 extra) | No | No | No | No | No | Yes (4 extra) | No |
-| TW features | Yes (4 extra) | No | No | Yes (4 extra) | Yes (4 extra) | No | No | No | Yes (4 extra) |
-| QW features | No | No | No | No | Yes (3 extra) | No | No | No | Yes (3 extra) |
-| SY features | No | No | No | No | No | No | Yes (3 extra) | No | No |
-| Feature templates | 46 | 42 | 38 | 42 | 45 | 38 | 41 | 42 | 45 |
-| Matching method | `match` on char ranges | `match` on char ranges | `match` on char ranges + codepoint test | `match` on char ranges | `match` on char ranges | Chinese's function | English's function | `match` on its `F` list, then Chinese's function | `match` on char ranges |
+| Aspect | Japanese | Chinese | Korean | English | Thai | Classical Chinese | Vietnamese | Cantonese | Lao | French |
+|--------|----------|---------|--------|---------|------|-------------------|------------|-----------|-----|--------|
+| Character types | 8 (M, H, I, K, P, A, N, O) | 9 (F, C, X, R, P, B, A, N, O) | 10 (E, SN, SF, J, G, H, P, A, N, O) | 7 (U, W, Q, P, A, N, O) | 9 (C, L, F, M, W, P, A, N, O) | Chinese's 9 | English's 7 | Chinese's 9, its own `F` | Thai's 9, with Lao letters | English's 7, with accented letters, guillemets and U+202F |
+| WC features | Yes (4 extra) | Yes (4 extra) | No | No | No | No | No | Yes (4 extra) | No | No |
+| TW features | Yes (4 extra) | No | No | Yes (4 extra) | Yes (4 extra) | No | No | No | Yes (4 extra) | Yes (4 extra) |
+| QW features | No | No | No | No | Yes (3 extra) | No | No | No | Yes (3 extra) | No |
+| SY features | No | No | No | No | No | No | Yes (3 extra) | No | No | No |
+| Feature templates | 46 | 42 | 38 | 42 | 45 | 38 | 41 | 42 | 45 | 42 |
+| Matching method | `match` on char ranges | `match` on char ranges | `match` on char ranges + codepoint test | `match` on char ranges | `match` on char ranges | Chinese's function | English's function | `match` on its `F` list, then Chinese's function | `match` on char ranges | `match` on its letters, guillemets and U+202F, then English's function |
 
 ### Why Korean, English and Thai Have No WC Features
 
@@ -93,7 +98,7 @@ Thai-TUD dev split (82.76% Word F1 without it, 82.61% with it), so the
 model without them, which reads fewer features, was kept. See
 [Thai](thai.md#no-wc-features).
 
-### Why Japanese, English, Thai and Lao Have TW Features
+### Why Japanese, English, Thai, Lao and French Have TW Features
 
 The `TW` character trigrams (issue #336) were tried in every language of the time on
 the UD r2.18 dev splits, with the same epoch and pruning grids with and
@@ -101,7 +106,8 @@ without them. They raised the best Word F1 by more than one standard
 error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai
 (82.76% to 87.52%), and did not help Chinese (90.19% to 90.05%) or Korean
 (99.88% to 99.87%). Lao, added later, uses them as Thai does (see
-[Why Lao Uses Thai's Templates](#why-lao-uses-thais-templates)). See [Feature
+[Why Lao Uses Thai's Templates](#why-lao-uses-thais-templates)), and so
+does French (see [Why French Sorts Characters Differently](#why-french-sorts-characters-differently)). See [Feature
 Extraction](../algorithm/feature-extraction.md#language-specific-features).
 
 ### Why Only Thai and Lao Have QW Features
@@ -164,3 +170,17 @@ them the Word F1 was 8.47 points below the model with `TW` alone
 (standard error 0.16), and `WC` on top of both was within one standard
 error. Like `vietnamese.model`, `lao.model` is tag-free and decides the
 two gaps around a space together. See [Lao](lao.md#feature-templates).
+
+### Why French Sorts Characters Differently
+
+French (issue #437) is written like English, with spaces between words,
+and uses English's type codes and templates, but English's types put
+accented letters, the guillemets `«` `»` and the narrow no-break space
+U+202F in `O`. Typeset French has all three, while the training
+treebanks have none of the punctuation and spaces of typeset text. With
+the accented letters as letters, the guillemets as punctuation and U+202F
+as a space, and half the training sentences rewritten in a typeset style,
+the Word F1 on typeset text matches that on the text as written. On top
+of the base templates, `TW` raised the dev Word F1 by 0.04 points
+(standard error 0.02), and `QW` and `WC` did not help. See
+[French](french.md#character-types).

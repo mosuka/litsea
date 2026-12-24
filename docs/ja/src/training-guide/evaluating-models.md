@@ -42,7 +42,7 @@ Recall = TP / (TP + FN)
 
 ## 事前学習済みモデルのベンチマーク
 
-同梱の `japanese.model`、`chinese.model`、`korean.model`、`english.model`、`thai.model`、`classical_chinese.model`、`vietnamese.model`、`cantonese.model`、`lao.model` は、
+同梱の `japanese.model`、`chinese.model`、`korean.model`、`english.model`、`thai.model`、`classical_chinese.model`、`vietnamese.model`、`cantonese.model`、`lao.model`、`french.model` は、
 通常の AdaBoost `-t`/`-i` 学習ではなく binary-perceptron 畳み込み手順で
 学習しています -- 正確な手順は[学習手順](../pre-trained-models.md#学習手順)を参照してください。
 `cantonese.model` 以外は、学習に使った各ツリーバンクの held-out テスト分割で評価しています。**単語 F1** は
@@ -58,6 +58,7 @@ Recall = TP / (TP + FN)
 | thai.model | 89.05% | 95.82% | UD Thai-TUD |
 | classical_chinese.model | 98.31% | 99.28% | UD Classical_Chinese-Kyoto |
 | vietnamese.model | 91.07% | 96.55% | UD Vietnamese-VTB（train と dev） |
+| french.model（GSD で評価） | 99.77% | 99.89% | UD French-GSD + French-ParisStories + French-Rhapsodie |
 
 韓国語と英語は、元の空白を保持したテキスト（空白保持 TSV コーパス。空白
 トークンは F1 の計算から除外）で学習・評価しています。この 2 言語では空白が
@@ -82,6 +83,13 @@ train 分割のない広東語は、学習から除いた文書でこれより�
 なります。`vietnamese.model` は UD Vietnamese-VTB の train 分割**と dev 分割**で
 学習しているため、held-out のデータは test 分割だけです
 （[ベトナム語](../language-support/vietnamese.md#train-と-dev-での学習)を参照）。
+
+フランス語も同じプロトコルを使い、UD French-GSD、French-ParisStories、
+French-Rhapsodie の 3 つのツリーバンクの train 分割で学習しています。表では、
+`resources/eval/` にゴールドファイルがある唯一の分割である GSD の test 分割で
+採点しています。ParisStories と Rhapsodie の test 分割では、`french.model` の
+単語 F1 は 99.68% と 99.64% です
+（[フランス語](../language-support/french.md#学習済みモデル)を参照）。
 
 古典中国語はここでは文ごとに採点しています。その test 分割は train 分割と作品を
 共有しているため、このスコアはモデルが学習で見た作品に対するものです。学習から
@@ -112,6 +120,7 @@ litsea evaluate -l english --format tsv models/english.model resources/eval/engl
 litsea evaluate -l thai --format tsv models/thai.model resources/eval/thai_tud_test.tsv
 litsea evaluate -l classical_chinese models/classical_chinese.model resources/eval/classical_chinese_kyoto_test.txt
 litsea evaluate -l vietnamese --format tsv models/vietnamese.model resources/eval/vietnamese_vtb_test.tsv
+litsea evaluate -l french --format tsv models/french.model resources/eval/french_gsd_test.tsv
 ```
 
 古典中国語のゴールドは、実際のテキストの形である段落ごとのものもあります
@@ -131,13 +140,14 @@ litsea evaluate -l vietnamese --format tsv models/vietnamese.model resources/eva
 litsea evaluate --pos -l japanese models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
 litsea evaluate --pos -l classical_chinese models/classical_chinese_pos.model resources/eval/classical_chinese_kyoto_test_pos.txt
 
-# 韓国語・英語・タイ語・ベトナム語: 空白保持コーパスで学習しているため
-# （issue #198、#332、#333）、--format tsv で空白保持の POS ゴールドに対して
+# 韓国語・英語・タイ語・ベトナム語・フランス語: 空白保持コーパスで学習しているため
+# （issue #198、#332、#333、#437）、--format tsv で空白保持の POS ゴールドに対して
 # 評価します。
 litsea evaluate --pos --format tsv -l korean models/korean_pos.model resources/eval/korean_gsd_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l english models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l thai models/thai_pos.model resources/eval/thai_tud_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l vietnamese models/vietnamese_pos.model resources/eval/vietnamese_vtb_test_pos_spaced.tsv
+litsea evaluate --pos --format tsv -l french models/french_pos.model resources/eval/french_gsd_test_pos_spaced.tsv
 ```
 
 韓国語・英語向けの `*_test_pos.txt` ファイル（空白トークンなし）も引き続き

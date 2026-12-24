@@ -4153,8 +4153,8 @@ mod tests {
 
     #[test]
     fn test_user_dictionary_at_unit_boundaries() {
-        // #357: in English, Vietnamese and Korean an occurrence must start
-        // and end at a unit boundary; SPLIT_ALL makes every character a
+        // #357: in English, Vietnamese, Korean and French (#437) an
+        // occurrence must start and end at a unit boundary; SPLIT_ALL makes every character a
         // token, so an applied word is the only multi-character token.
         let split = |language: Language, words: &[&str], gate: Option<f64>, text: &str| {
             let segmenter = synthetic_segmenter(language, SPLIT_ALL)
@@ -4167,7 +4167,7 @@ mod tests {
                 failures.push(format!("{label}: got {got:?}, expected {expected:?}"));
             }
         };
-        for language in [Language::English, Language::Vietnamese] {
+        for language in [Language::English, Language::Vietnamese, Language::French] {
             let tag = format!("{language:?}");
             // At the sentence edges, next to spaces and punctuation: applied.
             check(&format!("{tag} edges"), split(language, &["ab"], None, "ab"), &["ab"]);
@@ -4206,6 +4206,23 @@ mod tests {
                 &["ab", " ", "a", "b", "c", "d"],
             );
         }
+        // French: an accented letter is a letter of the unit; an elided
+        // word's apostrophe and a narrow no-break space are not.
+        check(
+            "French accented letter",
+            split(Language::French, &["ab"], None, "éab abé"),
+            &["é", "a", "b", " ", "a", "b", "é"],
+        );
+        check(
+            "French elision",
+            split(Language::French, &["ab"], None, "l’ab"),
+            &["l", "’", "ab"],
+        );
+        check(
+            "French narrow no-break space",
+            split(Language::French, &["ab"], None, "ab\u{202F}!"),
+            &["ab", "\u{202F}", "!"],
+        );
         check(
             "Korean start",
             split(Language::Korean, &["가나"], None, "다가나"),

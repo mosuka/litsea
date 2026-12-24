@@ -31,6 +31,7 @@
   - [ベトナム語](language-support/vietnamese.md)
   - [広東語](language-support/cantonese.md)
   - [ラオ語](language-support/lao.md)
+  - [フランス語](language-support/french.md)
   - [新しい言語の追加](language-support/adding-a-new-language.md)
 
 # litsea (ライブラリ)

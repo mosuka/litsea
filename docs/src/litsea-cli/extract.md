@@ -19,7 +19,7 @@ litsea extract [OPTIONS] <CORPUS_FILE> <FEATURES_FILE>
 
 | Option | Default | Description |
 |--------|---------|------------|
-| `-l`, `--language <LANGUAGE>` | `japanese` | Language for character type classification. Accepts: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh`, `vietnamese` / `vi`, `cantonese` / `yue`, `lao` / `lo` |
+| `-l`, `--language <LANGUAGE>` | `japanese` | Language for character type classification. Accepts: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh`, `vietnamese` / `vi`, `cantonese` / `yue`, `lao` / `lo`, `french` / `fr` |
 | `--format <FORMAT>` | `space` | Corpus format: `space` (space-separated words) or `tsv` (tab-separated tokens; a token may be a literal space, preserving the original spacing). Combines with `--pos` (issue #198) to extract two-stage features from a space-preserving `word/POS` corpus |
 | `--pos` | off | Extract [two-stage](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage) training features. Requires a POS corpus as input |
 | `--stage2-features <SET>` | `fast` | Stage-2 word-feature set for `--pos`: `full` (best quality), `balanced`, or `fast` (best throughput) |
@@ -98,6 +98,9 @@ litsea extract -l yue --tag-free ./corpus_yue.txt ./features_yue.txt
 
 # Lao (space-preserving TSV; the bundled model is tag-free)
 litsea extract -l lo --format tsv --tag-free ./corpus_lo.tsv ./features_lo.txt
+
+# French (space-preserving TSV; the bundled model is tag-free)
+litsea extract -l fr --format tsv --tag-free ./corpus_fr.tsv ./features_fr.txt
 ```
 
 Output to stderr on success:
@@ -152,8 +155,8 @@ bash scripts/corpus_udtreebank.sh -p -s "$conllu_file" ./pos_corpus.tsv
 litsea extract --pos --format tsv -l english --stage2-features full ./pos_corpus.tsv ./pos_features
 ```
 
-This is how the bundled `korean_pos.model`, `english_pos.model` and
-`thai_pos.model` are trained. Training on the unspaced corpus instead costs Korean ~5.9pt and
+This is how the bundled `korean_pos.model`, `english_pos.model`,
+`thai_pos.model` and `french_pos.model` are trained. Training on the unspaced corpus instead costs Korean ~5.9pt and
 English ~20.8pt of held-out Word F1, because stage 1 never sees the spaces
 that mark most word boundaries and stage 2's context features see
 different neighbours than they will at inference.

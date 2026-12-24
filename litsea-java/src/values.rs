@@ -15,7 +15,7 @@ use crate::error::{NativeError, NativeResult, code};
 use crate::text::utf8;
 
 /// Each language with its number, which is that of the C API.
-const LANGUAGES: [(i32, Language); 9] = [
+const LANGUAGES: [(i32, Language); 10] = [
     (1, Language::Japanese),
     (2, Language::Chinese),
     (3, Language::Korean),
@@ -25,6 +25,7 @@ const LANGUAGES: [(i32, Language); 9] = [
     (7, Language::Vietnamese),
     (8, Language::Cantonese),
     (9, Language::Lao),
+    (10, Language::French),
 ];
 
 /// The number of no tag: a token of a segmenter that does not tag.
@@ -198,7 +199,7 @@ mod tests {
 
     #[test]
     fn a_number_of_no_language_is_refused() {
-        for number in [0, 10, -1] {
+        for number in [0, 11, -1] {
             assert!(language_arg(number).is_err(), "{number}");
         }
     }

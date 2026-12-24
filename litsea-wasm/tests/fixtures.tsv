@@ -7,6 +7,7 @@ classical_chinese	classical_chinese.model	seg	-	子曰君子不器	子 曰 君�
 vietnamese	vietnamese.model	seg	-	Hôm nay trời đẹp quá.	Hôm nay   trời   đẹp   quá .
 cantonese	cantonese.model	seg	-	我哋今日去飲茶。	我哋 今日 去 飲茶 。
 lao	lao.model	seg	-	ພວກເຮົາໄປໂຮງຮຽນ	ພວກເຮົາ ໄປ ໂຮງຮຽນ
+french	french.model	seg	-	Je suis allé au marché.	Je   suis   allé   au   marché .
 japanese	japanese_pos.model	pos	-	これはテストです。	これ/PRON は/ADP テスト/NOUN です/AUX 。/PUNCT
 korean	korean_pos.model	pos	-	안녕하세요 반갑습니다	안녕하세요/VERB  /X 반갑습니다/VERB
 thai	thai_pos.model	pos	-	วันนี้อากาศดีมาก ฉันจะไปเดินเล่น	วัน/NOUN นี้/DET อากาศ/NOUN ดี/VERB มาก/ADV  /X ฉัน/PRON จะ/AUX ไป/VERB เดิน/VERB เล่น/VERB
@@ -14,6 +15,7 @@ classical_chinese	classical_chinese_pos.model	pos	-	子曰君子不器	子/NOUN 
 vietnamese	vietnamese_pos.model	pos	-	Hôm nay trời đẹp quá.	Hôm nay/NOUN  /X trời/NOUN  /X đẹp/ADJ  /X quá/ADV ./PUNCT
 cantonese	cantonese_pos.model	pos	-	我哋今日去飲茶。	我哋/PRON 今日/NOUN 去/VERB 飲茶/VERB 。/PUNCT
 lao	lao_pos.model	pos	-	ພວກເຮົາໄປໂຮງຮຽນ	ພວກເຮົາ/PRON ໄປ/VERB ໂຮງຮຽນ/NOUN
+french	french_pos.model	pos	-	Je suis allé au marché.	Je/PRON  /X suis/AUX  /X allé/VERB  /X au/ADP  /X marché/NOUN ./PUNCT
 japanese	japanese.model	seg	雪だるま,新幹線	雪だるまを作る	雪だるま を 作る
 japanese	japanese.model	seg	雪だるま,新幹線	新幹線で帰る	新幹線 で 帰る
 english	english.model	seg	New York	I live in New York.	I   live   in   New York .

@@ -34,7 +34,7 @@ decisions. Note that the `train` command prints *in-sample* metrics
 held-out figures.
 
 **Algorithm note**: `japanese.model`, `chinese.model`, `korean.model`,
-`english.model`, `thai.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model` and `lao.model` are trained as a 2-class (boundary/non-boundary) Averaged Perceptron and
+`english.model`, `thai.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model`, `lao.model` and `french.model` are trained as a 2-class (boundary/non-boundary) Averaged Perceptron and
 then collapsed to scalar per-feature weights (issue #165) -- the file is
 still the plain AdaBoost text format the engine has always loaded, and
 `Segmenter::with_learner` / `AdaBoost::load_model_from_path` work
@@ -273,9 +273,34 @@ source websites gave; [Lao](language-support/lao.md) gives the commands
 that rebuild them, the dev-split choices, the POS tag mapping and the
 consistency of the dataset's segmentation.
 
+### french.model
+
+| Property | Value |
+|----------|-------|
+| Language | French (français) |
+| Training Corpus | UD French-GSD, French-ParisStories and French-Rhapsodie train (space-preserving TSV corpus, 17,125 lines), half the sentences rewritten in typeset styles |
+| Epochs | 20 |
+| Feature Templates | tag-free (pointwise), the base templates and the `TW` character trigrams, as for English: no WC features |
+| Pruned To | not pruned (9,120 features) |
+| Word F1 (held-out) | 99.77% (GSD); 99.68% (ParisStories), 99.64% (Rhapsodie) |
+| Boundary F1 (held-out) | 99.89% (GSD) |
+| File Size | ~246 KB |
+
+French is written with spaces between words, so the model is trained and
+evaluated on the space-preserving corpus like English (issue #437). The
+character types are English's codes, with the accented Latin letters as
+letters, the guillemets as punctuation and U+202F as a space, and
+`scripts/typeset_french.py` rewrites half the training sentences with
+U+2019 apostrophes and the no-break spaces of typeset French, which the
+treebanks do not have; on the GSD test split rewritten in those styles,
+the Word F1 stays between 99.76% and 99.79%. A contraction such as `du`
+(`de` + `le`) is one token. The gold files of the GSD test split are in
+`resources/eval/`; see [French](language-support/french.md) for the
+dev-split choices and the scores per style.
+
 ## Training Procedure
 
-`japanese.model`, `chinese.model`, `korean.model`, `english.model`, `thai.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model` and `lao.model` are retrained with the
+`japanese.model`, `chinese.model`, `korean.model`, `english.model`, `thai.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model`, `lao.model` and `french.model` are retrained with the
 binary-perceptron-collapse procedure (#165), which needs no engine changes
 but does need a few extra steps beyond plain `litsea train` (see [Training
 Models](training-guide/training-models.md) for the plain AdaBoost
@@ -285,9 +310,9 @@ procedure):
 # 1. Extract plain boundary features (the same step as before). Add
 #    --tag-free to drop the 16 tag-dependent templates and train a
 #    pointwise model (used for korean.model, english.model,
-#    classical_chinese.model, vietnamese.model, cantonese.model and
-#    lao.model; see the next section).
-litsea extract -l <language> [--format tsv for Korean, English, Thai, Vietnamese and Lao] [--tag-free] <corpus> <features.txt>
+#    classical_chinese.model, vietnamese.model, cantonese.model,
+#    lao.model and french.model; see the next section).
+litsea extract -l <language> [--format tsv for Korean, English, Thai, Vietnamese, Lao and French] [--tag-free] <corpus> <features.txt>
 
 # 2. Remap boundary labels 1/-1 -> B/O. This is required for correctness. not
 #    cosmetic: it makes the perceptron's own tie-break (lowest class index
@@ -443,6 +468,28 @@ at 10 epochs, not pruned, reproduces `lao.model` byte for byte;
 balanced -l lao` on `lao_corpus_pos.tsv` followed by `litsea train --pos
 --num-epochs 50`.
 
+The French corpus is the train splits of UD French-GSD, French-ParisStories
+and French-Rhapsodie, each with half its sentences rewritten in a typeset
+style (issue #437):
+
+```sh
+for t in fr fr-parisstories fr-rhapsodie; do
+  train=$(bash scripts/download_udtreebank.sh -l "$t" -o /tmp)
+  bash scripts/corpus_udtreebank.sh -s "$train" "/tmp/$t.tsv"
+  bash scripts/corpus_udtreebank.sh -p -s "$train" "/tmp/${t}_pos.tsv"
+  scripts/typeset_french.py --fraction 0.5 --seed 1 "/tmp/$t.tsv" "/tmp/${t}_typeset.tsv"
+  scripts/typeset_french.py --pos --fraction 0.5 --seed 1 "/tmp/${t}_pos.tsv" "/tmp/${t}_pos_typeset.tsv"
+done
+cat /tmp/fr_typeset.tsv /tmp/fr-parisstories_typeset.tsv /tmp/fr-rhapsodie_typeset.tsv > french_corpus.tsv
+cat /tmp/fr_pos_typeset.tsv /tmp/fr-parisstories_pos_typeset.tsv /tmp/fr-rhapsodie_pos_typeset.tsv > french_corpus_pos.tsv
+```
+
+With `french_corpus.tsv`, the procedure above with `--format tsv
+--tag-free` at 20 epochs, not pruned, reproduces `french.model` byte for
+byte; `french_pos.model` is `litsea extract --pos --format tsv
+--stage2-features full -l french` on `french_corpus_pos.tsv` followed by
+`litsea train --pos --num-epochs 20`.
+
 ## Tag-Free (Pointwise) Models
 
 16 of the boundary feature templates (`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`) read
@@ -514,6 +561,9 @@ ships tag-free too.
 For Lao too, so `lao.model` ships tag-free, and its segmenter decides the
 two gaps around a space together, as Vietnamese's does (see
 [Lao](language-support/lao.md#feature-templates)).
+French is not in the table: `french.model` ships tag-free as English's
+does, and its settings were chosen among tag-free models only (see
+[French](language-support/french.md#how-the-settings-were-chosen)).
 Vietnamese is not in the table: its segmenter decides the two gaps around
 a space together, which needs a pointwise model, so `vietnamese.model`
 ships tag-free (see
@@ -544,11 +594,12 @@ Held-out rows are word / tagged-word F1 measured with `litsea evaluate
 --pos` on the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB test splits (see
 [Evaluating Models](training-guide/evaluating-models.md)); the Cantonese
 ones come from documents of UD Cantonese-HK held out of training, as for
-`cantonese.model`, and the Lao ones from the test split of HVULao_NLP. Japanese, Chinese, Classical Chinese and Cantonese are
+`cantonese.model`, the Lao ones from the test split of HVULao_NLP, and
+the French ones from the test split of UD French-GSD. Japanese, Chinese, Classical Chinese and Cantonese are
 written without spaces, so their corpus and their real input are the same
-thing. Korean and English are space-delimited, Vietnamese
-puts a space between syllables, and Thai and Lao text has spaces between phrases; all five are trained
-and evaluated on the **space-preserving** corpus (`--format tsv`, issues #198, #332, #333 and #388), so their numbers below are likewise real-world numbers. "Stage-2 feature set" is the word-level
+thing. Korean, English and French are space-delimited, Vietnamese
+puts a space between syllables, and Thai and Lao text has spaces between phrases; all six are trained
+and evaluated on the **space-preserving** corpus (`--format tsv`, issues #198, #332, #333, #388 and #437), so their numbers below are likewise real-world numbers. "Stage-2 feature set" is the word-level
 template selection (`fast`, `balanced`, or `full`; see [Extracting
 Features](training-guide/extracting-features.md)) chosen for the bundled
 file per language, from the measured tradeoff in [Two-Stage
@@ -572,6 +623,8 @@ which uses 70, the best of a dev-split sweep over 10 to 100 epochs (issue #333),
 `cantonese_pos.model`, which uses 100 from a sweep over 10 to 150 epochs on
 documents held out of training (issue #382). `lao_pos.model` uses 50, the
 best of a dev-split sweep over 10 to 100 epochs (issue #388).
+`french_pos.model` uses 20, from a dev-split sweep over 10, 20 and 50
+epochs (issue #437).
 When retraining, a one-shot low-epoch run
 will understate the quality the architecture can reach (see the
 [methodology
@@ -773,6 +826,30 @@ the tag-dependent templates, so it decides the two gaps of a space one by
 one; a space at the start or the end of a sentence, or in a run of
 spaces, is still a token of its own.
 
+### french_pos.model
+
+| Property | Value |
+|----------|-------|
+| Language | French (français) |
+| Training Corpus | UD French-GSD, French-ParisStories and French-Rhapsodie train (17,125 lines, space-preserving TSV protocol), half the sentences rewritten in typeset styles |
+| Epochs | 20 |
+| Stage-2 Feature Set | `full` |
+| Word F1 (held-out) | 99.77% (GSD) |
+| Tagged Word F1 (held-out) | 94.76% (GSD); 95.17% (ParisStories), 94.97% (Rhapsodie) |
+| Throughput | not measured |
+| File Size | ~4.7 MB |
+
+The feature set and the epochs were chosen on the dev splits of the three
+treebanks (issue #437): `full` was 1.12 points of Tagged Word F1 above
+`balanced` on the GSD dev split (standard error 0.09), and 20 epochs were
+0.06 above 10 (standard error 0.03); 50 were level on GSD and 0.12 above
+20 on ParisStories (standard error 0.06), for a model 6% larger. Stage 1
+uses `TW`. A contraction such as `du` (`de` + `le`) is one token with the
+tag of its first word (`ADP`), as in the training corpus. A model with
+the same feature set and epochs trained on GSD alone, as written and
+without `TW`, scored 89.08% on the ParisStories test split and 92.02% on
+Rhapsodie's; see [French](language-support/french.md#pre-trained-models).
+
 #### Usage
 
 ```sh
@@ -796,11 +873,12 @@ Output:
 - For **Vietnamese**, use `vietnamese.model`
 - For **Cantonese**, use `cantonese.model`
 - For **Lao**, use `lao.model`
+- For **French**, use `french.model`
 - For **POS tagging**, use the **two-stage** models
   (`japanese_pos.model`, `chinese_pos.model`,
   `korean_pos.model`, `english_pos.model`, `thai_pos.model`,
   `classical_chinese_pos.model`, `vietnamese_pos.model`,
-  `cantonese_pos.model`, `lao_pos.model`) with `segment --pos` /
+  `cantonese_pos.model`, `lao_pos.model`, `french_pos.model`) with `segment --pos` /
   `evaluate --pos` (see [Two-Stage Tagging](algorithm/two-stage-tagging.md)
   for the architecture and measured figures; for English specifically,
   read the protocol note above before relying on `english_pos.model`'s
@@ -821,14 +899,15 @@ The `resources/` directory also contains sample data used for benchmarking:
 - **viet_nam_phong_tuc.txt** -- Việt Nam phong tục (Phan Kế Bính, 1915), ~707 KB, vi.wikisource: the preface and the 98 articles, in the spelling of the transcribed edition (the syllables of many compounds joined by hyphens, as in `giáo-dục`); page numbers, section separators and tables (verse metre diagrams and word lists) removed; one paragraph per line.
 - **zukwaa_kingtaam.txt** -- 俗話傾談 (邵紀棠, Qing dynasty), ~253 KB, zh.wikisource (the 番邑黃從善堂 edition): the six volumes, with the commentary notes removed; one paragraph per line. Cantonese dialogue within literary narration, in older spellings (嘅, 咗 and 喺 do not occur), so it measures speed only; no larger public-domain Cantonese text was found.
 - **kotmai_aya.txt** -- ກົດໝາຍອາຍາ (the Criminal Law of the Lao PDR, 9 November 2005), ~251 KB, wikisource.org (revision 697222): the outline copies of the headings removed; one paragraph per line. It writes the vowel am as U+0ECD U+0EB2 throughout and has almost no spaces between phrases, so it measures speed only; no public-domain Lao literary text was found in Unicode.
+- **madame_bovary.txt** -- Madame Bovary (Gustave Flaubert, 1857), ~713 KB, Project Gutenberg eBook #14155: the novel from its first sentence to its last, without the part and chapter headings and the `_` italic marks; one paragraph per line. It writes the apostrophe as U+2019 and puts no space before `;` `:` `!` `?`.
 
 The `wagahaiwa_nekodearu.txt`, `mujeong.txt`, `rulin_waishi.txt`,
 `pride_and_prejudice.txt`, `phraratchaphongsawadan.txt`, `shiji.txt`,
-`viet_nam_phong_tuc.txt`, `zukwaa_kingtaam.txt` and `kotmai_aya.txt` corpora feed the `external_corpus` benchmark group (see [Benchmarking](advanced/benchmarking.md)).
+`viet_nam_phong_tuc.txt`, `zukwaa_kingtaam.txt`, `kotmai_aya.txt` and `madame_bovary.txt` corpora feed the `external_corpus` benchmark group (see [Benchmarking](advanced/benchmarking.md)).
 The external
 [tokenizer-speed-bench](https://github.com/mosuka/tokenizer-speed-bench)
 harness downloads the first four of them from this repository, so its
-corpora are byte-identical; it has no Thai, Classical Chinese, Vietnamese, Cantonese or Lao corpus.
+corpora are byte-identical; it has no Thai, Classical Chinese, Vietnamese, Cantonese, Lao or French corpus.
 All are public domain (the scan the Thai text was transcribed from is
 marked public domain in Thailand on Wikimedia Commons, and was published
 in 1912; the 史記 work page on zh.wikisource is marked `{{PD-old}}`, and
