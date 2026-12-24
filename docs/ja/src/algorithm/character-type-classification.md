@@ -6,7 +6,7 @@ Litsea の各言語は、個々の文字を言語学的に意味のあるカテ�
 
 `Language::char_type(c: char) -> &'static str` は、Unicode 文字範囲に対する `match` 式で文字を直接分類します（正規表現・アロケーションなし）。matchアームは上から順に評価され、**最初にマッチしたアーム**が種別コードを決定します。どのアームにもマッチしない場合、その文字は `"O"`（Other）に分類されます。
 
-言語ごとに数値の type id を返す分類関数（`japanese_char_type_id`・`chinese_char_type_id`・`korean_char_type_id`・`english_char_type_id`・`thai_char_type_id`・`cantonese_char_type_id`・`lao_char_type_id`。古典中国語は `chinese_char_type_id` を中国語と、ベトナム語は `english_char_type_id` を英語と共有する）があり、`char_type` は返された id に対するテーブル参照であるため、文字列コードと数値 id は構造上ずれることがありません。全言語で共通のクラス `"P"`（句読点）・`"A"`（ラテン文字）・`"N"`（数字）は、言語固有クラスの後に評価される共有ヘルパー `punct_latin_digit()` にまとめられています。単純な範囲を超えるロジックはアーム本体内の追加コードで表現します（例: 韓国語のハングル音節構造に対するコードポイント判定）。
+言語ごとに数値の type id を返す分類関数（`japanese_char_type_id`・`chinese_char_type_id`・`korean_char_type_id`・`english_char_type_id`・`thai_char_type_id`・`cantonese_char_type_id`・`lao_char_type_id`。古典中国語は `chinese_char_type_id` を中国語と、ベトナム語は `english_char_type_id` を英語と共有する）があり、`char_type` は返された id に対するテーブル参照であるため、文字列コードと数値 id は構造上ずれることがありません。全言語で共通のクラス `"P"`（句読点）・`"A"`（ラテン文字）・`"N"`（数字）は、言語固有クラスの後に評価される共有ヘルパー `punct_latin_digit()` にまとめられています。各関数は `litsea/src/language/` にあるその言語のファイルに、共有ヘルパーは同じ場所の `char_class.rs` にあります。単純な範囲を超えるロジックはアーム本体内の追加コードで表現します（例: 韓国語のハングル音節構造に対するコードポイント判定）。
 
 実行時には、基本多言語面（BMP、U+0000〜U+FFFF）の文字を呼び出しのたびに `match` で分類しません。言語ごとに BMP の type id を並べた 64 KiB の表を持ち、その言語の最初の参照のときに分類関数から作ります。U+FFFF を超える文字は分類関数で直接分類します（issue #318）。表は分類関数が返す値をそのまま持つので、どちらの経路でも type id は同じです。
 

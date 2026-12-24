@@ -4,10 +4,10 @@ Litsea's multilingual framework is designed to be easily extensible. This guide 
 
 ## Steps Overview
 
-1. Add a variant to the `Language` enum
-2. Implement `Display` and `FromStr` match arms
+1. Add the language to `language.rs`
+2. Create the language's file with its settings
 3. Create a character classification function
-4. Register the classification function
+4. Define the type codes
 5. Decide on WC, TW, QW and SY feature inclusion
 6. Choose a corpus protocol (space-separated or space-preserving TSV)
 7. Train the bundled segmentation model (binary-perceptron-collapse recipe)
@@ -15,11 +15,13 @@ Litsea's multilingual framework is designed to be easily extensible. This guide 
 9. Add held-out evaluation gold files
 10. Add tests
 
-## Step 1: Add a Variant to `Language`
+## Step 1: Add the Language to `language.rs`
 
-In `litsea/src/language.rs`, add a new variant to the `Language` enum:
+All a language needs is in a file of its own under `litsea/src/language/` (Step 2). `litsea/src/language.rs` only lists the languages. Add the `mod` line, a variant at the end of the `Language` enum, an entry at the end of `Language::ALL`, and an arm of `Language::spec()`:
 
 ```rust
+mod thai;                                   // ← the file of Step 2
+
 #[non_exhaustive]
 pub enum Language {
     #[default]
@@ -27,29 +29,58 @@ pub enum Language {
     Chinese,
     Korean,
     English,
-    Thai,       // ← new language
+    Thai,                                   // ← new language
+}
+
+impl Language {
+    pub(crate) const ALL: [Language; 5] = [ // ← one more
+        // ...
+        Language::Thai,                     // ← new language
+    ];
+
+    fn spec(self) -> &'static LanguageSpec {
+        match self {
+            // ...
+            Language::Thai => &thai::SPEC,  // ← new language
+        }
+    }
 }
 ```
 
-The enum is marked `#[non_exhaustive]` precisely because new languages are expected to be added, so adding a variant is not a breaking change for downstream crates.
+- The enum is marked `#[non_exhaustive]` precisely because new languages are expected to be added, so adding a variant is not a breaking change for downstream crates.
+- `Display`, `FromStr` and the message of `ParseLanguageError` are built from `ALL`. Its order must be that of the variants, which is checked at compile time.
+- `spec()` has no wildcard arm, so a variant without settings does not compile. A language missing in `ALL` does compile; the test `check_listed()` of Step 10 catches it.
 
-## Step 2: Implement Display and FromStr
+## Step 2: Create the Language's File
 
-Add match arms for the new language:
+Create `litsea/src/language/<language>.rs` with the settings of the language, a `LanguageSpec`:
 
 ```rust
-// In Display impl
-Language::Thai => write!(f, "thai"),
-
-// In FromStr impl
-"thai" | "th" => Ok(Language::Thai),
+pub(super) static SPEC: LanguageSpec = LanguageSpec {
+    name: "thai",
+    code: "th",
+    type_codes: TYPE_CODES,
+    classify: thai_char_type_id,
+    space_type_id: Some(8),
+    user_words_at_unit_boundaries: false,
+    templates: TemplateSet { wc: false, tw: true, qw: true, sy: false },
+    joint_spaces: false,
+};
 ```
 
-Also update the `ParseLanguageError` message in `language.rs`: it enumerates the supported languages (`Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th)`) and is pinned by a unit test, so both the message and the test must include the new language.
+| Field | What it decides |
+|-------|-----------------|
+| `name`, `code` | The names `FromStr` accepts. `Display` writes `name`. `code` is the ISO 639-1 code, or the ISO 639-3 code for a language without one |
+| `type_codes`, `classify`, `space_type_id` | The character types (Steps 3 and 4) |
+| `user_words_at_unit_boundaries` | Whether a word of the user dictionary must start and end at the edge of a run of letters. True for languages whose words are made of whole units, such as English, Korean and Vietnamese |
+| `templates` | The optional template groups (Step 5) |
+| `joint_spaces` | Whether the two gaps around a space are decided together (Step 6) |
+
+`LanguageSpec` has no default values, so a field left out is a compile error, not a silent default. Write the reason for each choice, with the measurement, in a comment next to the field.
 
 ## Step 3: Create a Character Classification Function
 
-Define a function that classifies a `char` into a **type id** for the new language. Ids are indices into the language's ordered `type_codes()` table (Step 4): the shared classes occupy fixed indices ("O" = 0, "P" = 1, "A" = 2, "N" = 3) and language-specific classes follow from 4. Classification is a direct `match` on character ranges (no regex), so each class is an arm; the **first matching arm wins**:
+Define a function that classifies a `char` into a **type id** for the new language. Ids are indices into the language's ordered table of type codes (Step 4): the shared classes occupy fixed indices ("O" = 0, "P" = 1, "A" = 2, "N" = 3) and language-specific classes follow from 4. Classification is a direct `match` on character ranges (no regex), so each class is an arm; the **first matching arm wins**:
 
 ```rust
 fn thai_char_type_id(c: char) -> u8 {
@@ -98,36 +129,17 @@ English's `english_char_type_id` is another in-tree example of the same pattern,
 - Reuse the shared `punct_latin_digit()` helper for the common "P"/"A"/"N" classes
 - **Keep the code set prefix-free** -- no code may be a prefix of another (Korean's `SN`/`SF` work because `S` alone is not a code; a bare `"S"` is therefore rejected for **every** language by a unit test, not just Korean). The model loader decodes concatenated codes left to right when compiling packed feature keys, and prefix-freeness is what makes that decoding unambiguous
 - **The type table needs at least 7 codes.** A shared test context (`packed_model.rs`'s `ctx_for`) asserts `codes.len() >= 7`; English's 7-code table is the current minimum. **At most 16 codes**: the stage-2 word features of a two-stage model pack each type id into 4 bits (`ts_payload` in `word_features.rs`). Below that bound, the dense feature tables (`BC`/`UC`/`TC`/`BQ`/`TQ`) scale roughly with `type_count^2` to `type_count^3`, so a larger table trades model size and load time for classification granularity
-- **A language may reuse another's classification.** Classical Chinese (issue #334) uses `chinese_char_type_id` and Chinese's `type_codes()` unchanged, with its own templates and models; it still needs its own slot in `bmp_type_table()`. Measure the alternatives as for any other choice: a classical function-word list as `F` made no difference there. Cantonese (issue #382) uses Chinese's `type_codes()` and classification with its own `F` list (`cantonese_char_type_id` checks the list, then falls back to `chinese_char_type_id`): the Cantonese list raised the held-out Word F1 by 0.89 points over Chinese's (see [Cantonese](cantonese.md#character-types))
+- **A language may reuse another's classification.** Classical Chinese (issue #334) uses `chinese_char_type_id` and Chinese's type codes unchanged, with its own templates and models: its file imports both from `super::chinese`, and holds only its settings and tests. Measure the alternatives as for any other choice: a classical function-word list as `F` made no difference there. Cantonese (issue #382) uses Chinese's type codes and classification with its own `F` list (`cantonese_char_type_id` checks the list, then falls back to `chinese_char_type_id`): the Cantonese list raised the held-out Word F1 by 0.89 points over Chinese's (see [Cantonese](cantonese.md#character-types))
 
-## Step 4: Register the Type-Code Table and Classification Function
+## Step 4: Define the Type Codes
 
-Add the language's ordered code table to `Language::type_codes()` (index = type id; shared codes first), a dispatch arm in `Language::char_type_id_by_range()`, and a slot for the language's BMP table in `bmp_type_table()`. `Language::char_type_id()` reads that table for characters up to U+FFFF (built from `char_type_id_by_range()` on first use) and calls `char_type_id_by_range()` above it, and `char_type()` is derived from `char_type_id()` and `type_codes()`, so string codes and numeric ids cannot drift apart:
+Define the ordered table of the type codes in the language's file (index = type id; shared codes first), and name it in `type_codes`. `space_type_id` is the index of `"W"`, or `None` if the language has no such class:
 
 ```rust
-pub(crate) fn type_codes(self) -> &'static [&'static str] {
-    match self {
-        // ...
-        Language::Thai => &["O", "P", "A", "N", "C", "L", "F", "M", "W"],    // ← new
-    }
-}
-
-fn char_type_id_by_range(self, c: char) -> u8 {
-    match self {
-        // ...
-        Language::Thai => thai_char_type_id(c),    // ← new
-    }
-}
-
-fn bmp_type_table(language: Language) -> &'static [u8; BMP_LEN] {
-    static TABLES: [OnceLock<Box<[u8; BMP_LEN]>>; 5] = [const { OnceLock::new() }; 5]; // ← one more
-    let slot = match language {
-        // ...
-        Language::Thai => 4,    // ← new
-    };
-    // ...
-}
+const TYPE_CODES: &[&str] = &["O", "P", "A", "N", "C", "L", "F", "M", "W"];
 ```
+
+`Language::char_type_id()` reads a table of the BMP for characters up to U+FFFF, built from the classification function on first use, and calls the function above it. `char_type()` is derived from `char_type_id()` and the type codes, so string codes and numeric ids cannot drift apart.
 
 ## Step 5: Decide on WC, TW, QW and SY Feature Inclusion
 
@@ -136,26 +148,18 @@ The feature templates are defined once in `packed_model.rs` (`TEMPLATES`):
 `WC1`--`WC4` char/type mixed templates, the `TW1`--`TW4` character
 trigram templates (issue #336), the `QW1`--`QW3` character 4-gram
 templates (issue #343) and the `SY1`--`SY3` syllable templates
-(issue #333), which read the whole units around a space. `templates_for()`
-decides which optional groups a language uses:
+(issue #333), which read the whole units around a space. The `templates`
+field of the language's settings decides which optional groups it uses.
+Thai's, for example:
 
 ```rust
-pub(crate) const fn templates_for(language: Language) -> TemplateSet {
-    match language {
-        Language::Japanese => TemplateSet { wc: true, tw: true, qw: false, sy: false },
-        Language::Chinese => TemplateSet { wc: true, tw: false, qw: false, sy: false },
-        Language::Korean => TemplateSet { wc: false, tw: false, qw: false, sy: false },
-        Language::English => TemplateSet { wc: false, tw: true, qw: false, sy: false },
-        Language::Thai => TemplateSet { wc: false, tw: true, qw: true, sy: false },    // ← new
-    }
-}
+templates: TemplateSet { wc: false, tw: true, qw: true, sy: false },
 ```
 
-This match is deliberately **exhaustive, with no wildcard arm**, and
-every arm names every field -- adding a variant without an arm, or a
-template group without a field in every arm, is a compile error, not a
-silent default. This is intentional: an earlier version of this match had
-a wildcard fallback, which meant a new language got the 38-template (no
+Every language names every group -- adding a template group without a
+field in every language's settings is a compile error, not a silent
+default. This is intentional: an earlier version had a wildcard fallback,
+which meant a new language got the 38-template (no
 WC) configuration without anyone deciding that on purpose. Make each
 decision explicitly, and back them with a measurement rather than an
 assumption: train models with and without each group on a held-out dev
@@ -224,8 +228,8 @@ by the paragraphs.
 If a word can contain a space, as in Vietnamese (`sinh viên`), only the
 space-preserving corpus keeps it one token; the space-separated one splits
 it. Look at both gaps around each space in the treebank: in UD
-Vietnamese-VTB they always carry the same label, so `joint_spaces()` in
-`packed_model.rs` (exhaustive, like `templates_for()`) makes the segmenter
+Vietnamese-VTB they always carry the same label, so `joint_spaces: true` in
+the language's settings makes the segmenter
 decide them together, and a model that decides them one by one glues
 spaces to words (see [Vietnamese](vietnamese.md#deciding-a-space-once)).
 The same holds for a language whose spaces fall between phrases, if a
@@ -406,13 +410,14 @@ held-out numbers you get from `litsea evaluate` -- not numbers from
 ## Step 10: Add Tests and Documentation
 
 This is the step most likely to be under-scoped: a new language touches
-more test files than just `language.rs`/`segmenter.rs`. Work through this
+more test files than just its own and `segmenter.rs`. Work through this
 checklist:
 
 **Code tests:**
 
-- `litsea/src/language.rs`: `ALL_LANGUAGES` (bump the array size), `test_language_from_str`, `test_parse_language_error_message` (new full error string), `test_language_display`, and a new `test_<language>_char_types` covering every type code plus a couple of shared-class and "O" cases
-- `litsea/src/packed_model.rs`: `test_templates_for_language_gating` (add the new language's expected templates: the 38 base templates plus its `WC`, `TW`, `QW` and `SY` groups), and the test module's `ALL_LANGUAGES` (bump the array size; `test_pack_parse_roundtrip_unique_and_injective`, `test_dense_index_consistent_with_key_decode` and the template-gating test loop over it)
+- `litsea/src/language/<language>.rs`: `test_<language>_is_listed`, which calls `check_listed()` with the variant, the name and the code, and `test_<language>_char_types`, covering every type code plus a couple of shared-class and "O" cases
+- `litsea/src/language.rs`: `test_parse_language_error_message` (new full error string). The other tests there loop over `Language::ALL` or need no change
+- `litsea/src/packed_model.rs`: `test_templates_for_language_gating` (add the new language's expected templates: the 38 base templates plus its `WC`, `TW`, `QW` and `SY` groups)
 - `litsea/src/segmenter.rs`: a new `test_char_type_<language>` (mirroring the existing per-language ones)
 - `litsea/src/word_features.rs`: add a case to the round-trip sample list (cheap, catches type-code encoding bugs early)
 - `litsea-cli/src/main.rs`: the three `--language` help strings

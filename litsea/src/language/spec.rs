@@ -1,0 +1,47 @@
+//! The settings of a language.
+
+use crate::packed_model::TemplateSet;
+
+/// Everything the segmenter needs to know about a language. Each language
+/// has one in its own file.
+///
+/// There are no default values, on purpose: a field left out is a compile
+/// error, so adding a language or a setting makes each decision explicitly
+/// rather than inheriting it silently. The files give the reasons.
+pub(crate) struct LanguageSpec {
+    /// The full name, as `Display` writes it and `FromStr` reads it.
+    pub(super) name: &'static str,
+    /// The language code: ISO 639-1, or ISO 639-3 for a language without one.
+    pub(super) code: &'static str,
+    /// The type codes the language can produce. The index of a code is its
+    /// type id. The shared codes come first ("O" = 0, "P" = 1, "A" = 2,
+    /// "N" = 3); the language's own follow from index 4.
+    pub(super) type_codes: &'static [&'static str],
+    /// Classifies a character into a type id with a `match` on character
+    /// ranges. The table of `Language::char_type_id` is built from it.
+    pub(super) classify: fn(char) -> u8,
+    /// The type id of the whitespace class ("W"), or `None` if the language
+    /// has none (its spaces fall into another class).
+    pub(super) space_type_id: Option<u8>,
+    /// Whether a user-dictionary occurrence must start and end at a unit
+    /// boundary (issue #357), that is, not between two characters of a run
+    /// of letters, digits and combining marks (the units of
+    /// `crate::syllable`).
+    ///
+    /// True for the languages whose words are made of whole units. There, an
+    /// occurrence that starts or ends inside a unit (`York` in `Yorkshire`)
+    /// cannot be a word.
+    pub(super) user_words_at_unit_boundaries: bool,
+    /// The template groups the language uses, beyond the base templates
+    /// every language uses.
+    pub(super) templates: TemplateSet,
+    /// Whether the two gaps around a space are decided together (issue
+    /// #333), for a language in which both always carry the same label. The
+    /// segmenter then decides a single space between two other characters by
+    /// the sum of the margins of its two gaps, and puts a boundary on every
+    /// gap of a space at the edge of the sentence or of a run of spaces. A
+    /// model with tag-dependent features decides the two gaps of a single
+    /// space one by one (each decision depends on the previous ones) and
+    /// gets only the boundaries at the edges and in runs.
+    pub(super) joint_spaces: bool,
+}

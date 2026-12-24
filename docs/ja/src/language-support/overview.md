@@ -16,7 +16,7 @@ Litseaは、`Language` 列挙型に基づく統一的なフレームワークを
 | 広東語 | `Language::Cantonese` | `cantonese`, `yue` | 42 | 学習から除いた文書で 86.76%（どの選択にも使わなかった文書では 85.22%） |
 | ラオ語 | `Language::Lao` | `lao`, `lo` | 45 | 85.36%（HVULao_NLP） |
 
-「Feature Templates」は、その言語が使える特徴テンプレートの数（`packed_model.rs` の `templates_for()`）で、モデルに含まれる特徴量の数ではありません。同梱の `korean.model`、`english.model`、`classical_chinese.model`、`vietnamese.model`、`cantonese.model`、`lao.model` は tag-free（`--tag-free`）で学習しているため、直前の境界判定を読まないテンプレートだけを使います: 韓国語は 38 テンプレートのうち 22、英語は 42 テンプレートのうち 26、古典中国語は 38 テンプレートのうち 22、ベトナム語は 41 テンプレートのうち 25、広東語は 42 テンプレートのうち 26、ラオ語は 45 テンプレートのうち 29 です。
+「Feature Templates」は、その言語が使える特徴テンプレートの数（`litsea/src/language/` にある、その言語の設定の `templates`）で、モデルに含まれる特徴量の数ではありません。同梱の `korean.model`、`english.model`、`classical_chinese.model`、`vietnamese.model`、`cantonese.model`、`lao.model` は tag-free（`--tag-free`）で学習しているため、直前の境界判定を読まないテンプレートだけを使います: 韓国語は 38 テンプレートのうち 22、英語は 42 テンプレートのうち 26、古典中国語は 38 テンプレートのうち 22、ベトナム語は 41 テンプレートのうち 25、広東語は 42 テンプレートのうち 26、ラオ語は 45 テンプレートのうち 29 です。
 
 古典中国語の test split は train split と作品を共有しているため、そのスコアは、ほかのテキストに対するモデルのスコアより高くなります。括弧内の値は、train split の 8 作品を 1 つずつ学習から除いて測った値の平均です（[古典中国語](classical-chinese.md#設定の選び方)を参照）。
 

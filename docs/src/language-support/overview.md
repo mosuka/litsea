@@ -16,7 +16,7 @@ Litsea supports word segmentation for nine languages through a unified framework
 | Cantonese | `Language::Cantonese` | `cantonese`, `yue` | 42 | 86.76% on documents held out of training (85.22% on a document held out of every choice) |
 | Lao | `Language::Lao` | `lao`, `lo` | 45 | 85.36% (HVULao_NLP) |
 
-"Feature Templates" is the number of feature templates the language can use (`templates_for()` in `packed_model.rs`), not the number of features in a model. The bundled `korean.model`, `english.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model` and `lao.model` are trained tag-free (`--tag-free`), so they use only the templates that do not read previous boundary decisions: 22 of Korean's 38, 26 of English's 42, 22 of Classical Chinese's 38, 25 of Vietnamese's 41, 26 of Cantonese's 42 and 29 of Lao's 45.
+"Feature Templates" is the number of feature templates the language can use (the `templates` of its settings under `litsea/src/language/`), not the number of features in a model. The bundled `korean.model`, `english.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model` and `lao.model` are trained tag-free (`--tag-free`), so they use only the templates that do not read previous boundary decisions: 22 of Korean's 38, 26 of English's 42, 22 of Classical Chinese's 38, 25 of Vietnamese's 41, 26 of Cantonese's 42 and 29 of Lao's 45.
 
 The Classical Chinese test split shares its works with the train split, so its score is higher than what the model gets on other text; the figure in parentheses is the mean over the train split's 8 works, each held out of training in turn (see [Classical Chinese](classical-chinese.md#how-the-settings-were-chosen)).
 

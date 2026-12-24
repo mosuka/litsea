@@ -4,10 +4,10 @@ Litseaの多言語フレームワークは、容易に拡張できるよう設�
 
 ## 手順の概要
 
-1. `Language` 列挙型にバリアントを追加
-2. `Display` および `FromStr` のmatchアームを実装
+1. `language.rs` に言語を追加
+2. 言語のファイルを作り、設定を書く
 3. 文字タイプ判定関数を作成
-4. 分類関数を登録
+4. 種別コードを定義
 5. WC・TW・QW・SY特徴量の有無を決定
 6. コーパスプロトコルを選択（スペース区切りまたは空白保持 TSV）
 7. 同梱分割モデルを学習（binary-perceptron 畳み込み手順）
@@ -15,11 +15,13 @@ Litseaの多言語フレームワークは、容易に拡張できるよう設�
 9. held-out 評価用ゴールドファイルを追加
 10. テストを追加
 
-## 手順1: `Language` にバリアントを追加
+## 手順1: `language.rs` に言語を追加
 
-`litsea/src/language.rs` で、`Language` 列挙型に新しいバリアントを追加します。
+言語に必要なものは、すべて `litsea/src/language/` の下にあるその言語のファイル（手順 2）に書きます。`litsea/src/language.rs` は言語を並べるだけです。`mod` の行、`Language` 列挙型の末尾のバリアント、`Language::ALL` の末尾の要素、`Language::spec()` のアームを追加します。
 
 ```rust
+mod thai;                                   // ← 手順2のファイル
+
 #[non_exhaustive]
 pub enum Language {
     #[default]
@@ -27,29 +29,58 @@ pub enum Language {
     Chinese,
     Korean,
     English,
-    Thai,       // ← new language
+    Thai,                                   // ← new language
+}
+
+impl Language {
+    pub(crate) const ALL: [Language; 5] = [ // ← 1 つ増やす
+        // ...
+        Language::Thai,                     // ← new language
+    ];
+
+    fn spec(self) -> &'static LanguageSpec {
+        match self {
+            // ...
+            Language::Thai => &thai::SPEC,  // ← new language
+        }
+    }
 }
 ```
 
-この列挙型に `#[non_exhaustive]` が付いているのは、まさに新しい言語の追加が想定されているためです。したがってバリアントの追加は、下流クレートにとって破壊的変更にはなりません。
+- この列挙型に `#[non_exhaustive]` が付いているのは、まさに新しい言語の追加が想定されているためです。したがってバリアントの追加は、下流クレートにとって破壊的変更にはなりません。
+- `Display`、`FromStr`、`ParseLanguageError` のメッセージは `ALL` から作られます。`ALL` の順序はバリアントの順序と同じでなければならず、コンパイル時に確かめられます。
+- `spec()` にはワイルドカードアームがないため、設定のないバリアントはコンパイルできません。`ALL` に書き忘れた言語はコンパイルが通るので、手順 10 のテスト `check_listed()` で検出します。
 
-## 手順2: Display と FromStr を実装
+## 手順2: 言語のファイルを作成
 
-新しい言語のmatchアームを追加します。
+`litsea/src/language/<language>.rs` を作り、その言語の設定（`LanguageSpec`）を書きます。
 
 ```rust
-// In Display impl
-Language::Thai => write!(f, "thai"),
-
-// In FromStr impl
-"thai" | "th" => Ok(Language::Thai),
+pub(super) static SPEC: LanguageSpec = LanguageSpec {
+    name: "thai",
+    code: "th",
+    type_codes: TYPE_CODES,
+    classify: thai_char_type_id,
+    space_type_id: Some(8),
+    user_words_at_unit_boundaries: false,
+    templates: TemplateSet { wc: false, tw: true, qw: true, sy: false },
+    joint_spaces: false,
+};
 ```
 
-あわせて `language.rs` の `ParseLanguageError` のメッセージも更新してください。このメッセージはサポート言語を列挙しており（`Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th)`）、ユニットテストで固定されているため、メッセージとテストの両方に新しい言語を含める必要があります。
+| フィールド | 決めること |
+|-----------|-----------|
+| `name`、`code` | `FromStr` が受け付ける名前。`Display` は `name` を出力する。`code` は ISO 639-1 のコードで、ない言語では ISO 639-3 のコード |
+| `type_codes`、`classify`、`space_type_id` | 文字種（手順 3 と 4） |
+| `user_words_at_unit_boundaries` | ユーザー辞書の語が、文字の連なりの端で始まり端で終わる必要があるか。英語・韓国語・ベトナム語のように、語が単位の全体からなる言語では true |
+| `templates` | 省略可能なテンプレートのグループ（手順 5） |
+| `joint_spaces` | 空白の前後の 2 つのすき間をまとめて判定するか（手順 6） |
+
+`LanguageSpec` には既定値がないため、フィールドを書き忘れるとコンパイルエラーになり、暗黙のデフォルトにはなりません。それぞれを選んだ理由と計測の結果を、フィールドの横のコメントに書いてください。
 
 ## 手順3: 文字タイプ判定関数を作成
 
-新しい言語の文字を**種別 ID**（type id）に分類する関数を定義します。ID は言語の順序付き `type_codes()` テーブル（手順 4）へのインデックスです: 共通クラスは固定インデックス（"O" = 0、"P" = 1、"A" = 2、"N" = 3）を占め、言語固有クラスは 4 から続きます。分類は文字範囲に対する `match` 式で直接行います（正規表現は使いません）。**最初にマッチしたアーム**が種別を決定します。
+新しい言語の文字を**種別 ID**（type id）に分類する関数を定義します。ID は言語の種別コードの順序付きテーブル（手順 4）へのインデックスです: 共通クラスは固定インデックス（"O" = 0、"P" = 1、"A" = 2、"N" = 3）を占め、言語固有クラスは 4 から続きます。分類は文字範囲に対する `match` 式で直接行います（正規表現は使いません）。**最初にマッチしたアーム**が種別を決定します。
 
 ```rust
 fn thai_char_type_id(c: char) -> u8 {
@@ -97,54 +128,27 @@ fn thai_char_type_id(c: char) -> u8 {
 - 共通の「P」/「A」/「N」クラスには、共有ヘルパー `punct_latin_digit()` を再利用する
 - **コード集合は prefix-free に保つ** -- どのコードも他のコードのプレフィックスであってはならない（韓国語の `SN`/`SF` が成立するのは `S` 単独がコードでないためであり、そのため裸の `"S"` は韓国語に限らず**すべての**言語についてユニットテストで拒否されます）。モデルローダは packed 特徴キーへのコンパイル時に連結された種別コードを左から右へデコードするため、prefix-free 性がデコードの一意性を保証します
 - **種別テーブルは最低 7 個のコードが必要です。** 共有テストコンテキスト（`packed_model.rs` の `ctx_for`）が `codes.len() >= 7` をアサートしており、英語の 7 コードのテーブルが現状の最小値です。**上限は 16 個です**: 二段構成モデルの stage-2 の単語特徴量は、各 type id を 4 ビットに詰めます（`word_features.rs` の `ts_payload`）。この上限の内側でも、密な特徴量テーブル（`BC`/`UC`/`TC`/`BQ`/`TQ`）はおおよそ `type_count^2` から `type_count^3` に比例して大きくなるため、テーブルを大きくすると分類の粒度と引き換えにモデルサイズとロード時間が増加します
-- **ほかの言語の分類を再利用してもよい。** 古典中国語（issue #334）は `chinese_char_type_id` と中国語の `type_codes()` をそのまま使い、テンプレートとモデルは独自のものを持ちます。それでも `bmp_type_table()` には専用のスロットが必要です。代案はほかの判断と同じく計測で比べてください: 古典中国語では、古典語の機能語の一覧を `F` にしても差はありませんでした。広東語（issue #382）は、中国語の `type_codes()` と分類を、独自の `F` の一覧とともに使います（`cantonese_char_type_id` が一覧を確かめ、なければ `chinese_char_type_id` に任せます）: 広東語の一覧は、中国語の一覧より held-out の単語 F1 を 0.89 ポイント上げました（[広東語](cantonese.md#文字タイプ)を参照）
+- **ほかの言語の分類を再利用してもよい。** 古典中国語（issue #334）は `chinese_char_type_id` と中国語の種別コードをそのまま使い、テンプレートとモデルは独自のものを持ちます: そのファイルは両方を `super::chinese` から取り込み、設定とテストだけを持ちます。代案はほかの判断と同じく計測で比べてください: 古典中国語では、古典語の機能語の一覧を `F` にしても差はありませんでした。広東語（issue #382）は、中国語の種別コードと分類を、独自の `F` の一覧とともに使います（`cantonese_char_type_id` が一覧を確かめ、なければ `chinese_char_type_id` に任せます）: 広東語の一覧は、中国語の一覧より held-out の単語 F1 を 0.89 ポイント上げました（[広東語](cantonese.md#文字タイプ)を参照）
 
-## 手順4: 種別コードテーブルと分類関数を登録
+## 手順4: 種別コードを定義
 
-言語の順序付きコードテーブルを `Language::type_codes()` に（インデックス = 種別 ID、共通コードが先頭）、ディスパッチアームを `Language::char_type_id_by_range()` に、その言語の BMP の表の枠を `bmp_type_table()` に追加します。`Language::char_type_id()` は、U+FFFF 以下の文字ではこの表（最初の参照のときに `char_type_id_by_range()` から作る）を読み、それより上では `char_type_id_by_range()` を呼びます。`char_type()` は `char_type_id()` と `type_codes()` から導出されるため、文字列コードと数値 ID が乖離することはありません。
+種別コードの順序付きテーブルを言語のファイルに定義し（インデックス = 種別 ID、共通コードが先頭）、`type_codes` に指定します。`space_type_id` は `"W"` のインデックスで、このクラスのない言語では `None` です。
 
 ```rust
-pub(crate) fn type_codes(self) -> &'static [&'static str] {
-    match self {
-        // ...
-        Language::Thai => &["O", "P", "A", "N", "C", "L", "F", "M", "W"],    // ← new
-    }
-}
-
-fn char_type_id_by_range(self, c: char) -> u8 {
-    match self {
-        // ...
-        Language::Thai => thai_char_type_id(c),    // ← new
-    }
-}
-
-fn bmp_type_table(language: Language) -> &'static [u8; BMP_LEN] {
-    static TABLES: [OnceLock<Box<[u8; BMP_LEN]>>; 5] = [const { OnceLock::new() }; 5]; // ← 1 つ増やす
-    let slot = match language {
-        // ...
-        Language::Thai => 4,    // ← new
-    };
-    // ...
-}
+const TYPE_CODES: &[&str] = &["O", "P", "A", "N", "C", "L", "F", "M", "W"];
 ```
+
+`Language::char_type_id()` は、U+FFFF 以下の文字では BMP の表（最初の参照のときに分類関数から作る）を読み、それより上では分類関数を呼びます。`char_type()` は `char_type_id()` と種別コードから導出されるため、文字列コードと数値 ID が乖離することはありません。
 
 ## 手順5: WC・TW・QW・SY特徴量の有無を決定
 
-特徴テンプレートは `packed_model.rs`（`TEMPLATES`）に一度だけ定義されています: すべての言語が使う 38 個の基本テンプレートと、省略可能な 4 つのグループ、`WC1`--`WC4`（文字/種別混合テンプレート）、`TW1`--`TW4`（文字 trigram テンプレート、issue #336）、`QW1`--`QW3`（文字 4-gram テンプレート、issue #343）、`SY1`--`SY3`（空白の前後の単位全体を読む音節テンプレート、issue #333）です。`templates_for()` が、言語がどの省略可能なグループを使用するかを決定します。
+特徴テンプレートは `packed_model.rs`（`TEMPLATES`）に一度だけ定義されています: すべての言語が使う 38 個の基本テンプレートと、省略可能な 4 つのグループ、`WC1`--`WC4`（文字/種別混合テンプレート）、`TW1`--`TW4`（文字 trigram テンプレート、issue #336）、`QW1`--`QW3`（文字 4-gram テンプレート、issue #343）、`SY1`--`SY3`（空白の前後の単位全体を読む音節テンプレート、issue #333）です。言語の設定の `templates` が、どの省略可能なグループを使用するかを決定します。タイ語の例:
 
 ```rust
-pub(crate) const fn templates_for(language: Language) -> TemplateSet {
-    match language {
-        Language::Japanese => TemplateSet { wc: true, tw: true, qw: false, sy: false },
-        Language::Chinese => TemplateSet { wc: true, tw: false, qw: false, sy: false },
-        Language::Korean => TemplateSet { wc: false, tw: false, qw: false, sy: false },
-        Language::English => TemplateSet { wc: false, tw: true, qw: false, sy: false },
-        Language::Thai => TemplateSet { wc: false, tw: true, qw: true, sy: false },    // ← new
-    }
-}
+templates: TemplateSet { wc: false, tw: true, qw: true, sy: false },
 ```
 
-この match 式は意図的に**ワイルドカードアームを持たない網羅的（exhaustive）な match**にしてあり、どのアームもすべてのフィールドを書きます -- アームを持たないバリアントや、どれかのアームにフィールドのないテンプレートグループを追加するとコンパイルエラーになり、暗黙のデフォルトにはなりません。これは意図的な設計です: 以前のバージョンのこの match にはワイルドカードのフォールバックがあり、新しい言語は誰も意図的に決めないまま 38 テンプレート（WCなし）構成になってしまっていました。どの判断も明示的に行い、推測ではなく計測で裏付けてください: held-out の dev split で、各グループのありとなしのモデルを同じエポック数と剪定の範囲で学習し、単語 F1 を比較します（英語での WC の比較は[英語](english.md#wc特徴量なし)に記載されており、WC は「役に立たない」どころか実測で「悪化させる」ことが確認されました -- WCなし 98.68% に対し WCあり 98.65%。タイ語の比較では標準誤差を超える差はありませんでした -- WCなし 82.76% に対し WCあり 82.61%。[タイ語](thai.md#wc特徴量なし)を参照）。issue #336 は、dev の最良の単語 F1 を 1 標準誤差より大きく上げた言語でだけ `TW` を採用しました: タイ語は 4.76 ポイント、日本語と英語は 0.26 と 0.18 ポイント上がり、中国語と韓国語は上がりませんでした（[言語サポート概要](overview.md#日本語英語タイ語ラオ語にtw特徴量がある理由)を参照）。issue #343 は `QW` をタイ語だけで採用しました: 同じ規則を満たしたのはタイ語と英語（0.90 ポイントと 0.09 ポイント）でしたが、`QW` で学習し直した英語のモデルは test split で 0.01 ポイントしか上がらず、分割の命令数が 14% 増えるため、英語では採用しませんでした（[言語サポート概要](overview.md#タイ語ラオ語だけにqw特徴量がある理由)を参照）。issue #333 は、音節と音節の間に空白を入れて書くベトナム語に `SY` を加えました: dev の単語 F1 は 2.74 ポイント上がりました（[言語サポート概要](overview.md#ベトナム語だけにsy特徴量がある理由)を参照）。出発点となるヒューリスティックとして: 対象言語の文字タイプに十分な多様性があり WC 特徴量が有益になりそうであれば含める、韓国語や英語の「SN」/「A」や空白が支配的なような低エントロピーなタイプ体系であれば除外する。`TW` と `QW` が最も効くのは、タイ語のように語が長く、少ない種類の文字から組み立てられる言語です -- ただし、どちらを選ぶ場合も同梱モデルにコミットする前に数値で検証してください。`TW`、`QW`、`SY` の特徴量を持つモデルには 0.16.0 より新しい litsea が必要です（[モデルファイル形式](../advanced/model-file-format.md#互換性)を参照）。
+どの言語もすべてのグループを書きます -- どれかの言語の設定にフィールドのないテンプレートグループを追加するとコンパイルエラーになり、暗黙のデフォルトにはなりません。これは意図的な設計です: 以前のバージョンにはワイルドカードのフォールバックがあり、新しい言語は誰も意図的に決めないまま 38 テンプレート（WCなし）構成になってしまっていました。どの判断も明示的に行い、推測ではなく計測で裏付けてください: held-out の dev split で、各グループのありとなしのモデルを同じエポック数と剪定の範囲で学習し、単語 F1 を比較します（英語での WC の比較は[英語](english.md#wc特徴量なし)に記載されており、WC は「役に立たない」どころか実測で「悪化させる」ことが確認されました -- WCなし 98.68% に対し WCあり 98.65%。タイ語の比較では標準誤差を超える差はありませんでした -- WCなし 82.76% に対し WCあり 82.61%。[タイ語](thai.md#wc特徴量なし)を参照）。issue #336 は、dev の最良の単語 F1 を 1 標準誤差より大きく上げた言語でだけ `TW` を採用しました: タイ語は 4.76 ポイント、日本語と英語は 0.26 と 0.18 ポイント上がり、中国語と韓国語は上がりませんでした（[言語サポート概要](overview.md#日本語英語タイ語ラオ語にtw特徴量がある理由)を参照）。issue #343 は `QW` をタイ語だけで採用しました: 同じ規則を満たしたのはタイ語と英語（0.90 ポイントと 0.09 ポイント）でしたが、`QW` で学習し直した英語のモデルは test split で 0.01 ポイントしか上がらず、分割の命令数が 14% 増えるため、英語では採用しませんでした（[言語サポート概要](overview.md#タイ語ラオ語だけにqw特徴量がある理由)を参照）。issue #333 は、音節と音節の間に空白を入れて書くベトナム語に `SY` を加えました: dev の単語 F1 は 2.74 ポイント上がりました（[言語サポート概要](overview.md#ベトナム語だけにsy特徴量がある理由)を参照）。出発点となるヒューリスティックとして: 対象言語の文字タイプに十分な多様性があり WC 特徴量が有益になりそうであれば含める、韓国語や英語の「SN」/「A」や空白が支配的なような低エントロピーなタイプ体系であれば除外する。`TW` と `QW` が最も効くのは、タイ語のように語が長く、少ない種類の文字から組み立てられる言語です -- ただし、どちらを選ぶ場合も同梱モデルにコミットする前に数値で検証してください。`TW`、`QW`、`SY` の特徴量を持つモデルには 0.16.0 より新しい litsea が必要です（[モデルファイル形式](../advanced/model-file-format.md#互換性)を参照）。
 
 ## 手順6: コーパスプロトコルを選択
 
@@ -182,8 +186,8 @@ Classical_Chinese-Kyoto はテキストを平均 5.21 文字の文に分けて�
 1 トークンのまま保てるのは空白保持コーパスだけで、スペース区切りのコーパス
 では分かれてしまいます。ツリーバンクの各スペースの前後の 2 つのすき間を
 調べてください: UD Vietnamese-VTB では 2 つのすき間に常に同じラベルが付く
-ため、`packed_model.rs` の `joint_spaces()`（`templates_for()` と同じく
-網羅的な match）がセグメンターにそれらをまとめて判定させます。1 つずつ判定
+ため、言語の設定の `joint_spaces: true`
+がセグメンターにそれらをまとめて判定させます。1 つずつ判定
 するモデルはスペースを語にくっつけてしまいます
 （[ベトナム語](vietnamese.md#空白を-1-回で判定する)を参照）。
 句と句の間にスペースを入れる言語でも、語の中のスペースを語の一部として
@@ -284,12 +288,13 @@ litsea evaluate -l english --pos --format tsv models/english_pos.model resources
 
 ## 手順10: テストとドキュメントを追加
 
-この手順はスコープを狭く見積もりがちです: 新しい言語は `language.rs`/`segmenter.rs` だけでなく、もっと多くのテストファイルに影響します。以下のチェックリストに沿って確認してください。
+この手順はスコープを狭く見積もりがちです: 新しい言語は、その言語のファイルと `segmenter.rs` だけでなく、もっと多くのテストファイルに影響します。以下のチェックリストに沿って確認してください。
 
 **コードテスト:**
 
-- `litsea/src/language.rs`: `ALL_LANGUAGES`（配列サイズを増やす）、`test_language_from_str`、`test_parse_language_error_message`（新しい完全なエラー文字列）、`test_language_display`、および全ての種別コードと共通クラス・「O」のケースをいくつかカバーする新しい `test_<language>_char_types`
-- `litsea/src/packed_model.rs`: `test_templates_for_language_gating`（新しい言語が使うテンプレートの期待値を追加する: 38 個の基本テンプレートに、その言語の `WC`・`TW`・`QW`・`SY` のグループを加えたもの）、およびテストモジュールの `ALL_LANGUAGES`（配列サイズを増やす。`test_pack_parse_roundtrip_unique_and_injective`・`test_dense_index_consistent_with_key_decode`・テンプレートのゲーティングのテストがこれをループする）
+- `litsea/src/language/<language>.rs`: バリアント・名前・コードを渡して `check_listed()` を呼ぶ `test_<language>_is_listed` と、全ての種別コードと共通クラス・「O」のケースをいくつかカバーする `test_<language>_char_types`
+- `litsea/src/language.rs`: `test_parse_language_error_message`（新しい完全なエラー文字列）。ここにあるほかのテストは `Language::ALL` をループするか、変更が要らない
+- `litsea/src/packed_model.rs`: `test_templates_for_language_gating`（新しい言語が使うテンプレートの期待値を追加する: 38 個の基本テンプレートに、その言語の `WC`・`TW`・`QW`・`SY` のグループを加えたもの）
 - `litsea/src/segmenter.rs`: 新しい `test_char_type_<language>`（既存の言語ごとのテストを踏襲）
 - `litsea/src/word_features.rs`: ラウンドトリップのサンプルリストにケースを追加（低コストで、型コードのエンコーディングのバグを早期に検出できる）
 - `litsea-cli/src/main.rs`: `--language` のヘルプ文字列3箇所
