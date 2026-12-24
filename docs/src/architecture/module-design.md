@@ -89,6 +89,14 @@ Defines the `Language` enum and character type classification.
   - Implements `Display` (outputs lowercase name)
   - `char_type(c: char) -> &'static str` -- Classifies a character as a table lookup over the numeric type id returned by the private `char_type_id()`, which reads a per-language 64 KiB table for characters up to U+FFFF and otherwise dispatches to a per-language function (`japanese_char_type_id`, etc.) implemented as a `match` on character ranges (no regex); the table is built from the same function on the language's first lookup. The language-specific functions share a `punct_latin_digit()` helper for the common `"P"`/`"A"`/`"N"` classes.
 
+What differs between languages is in the private modules under `language/` (issue #484):
+
+- `spec.rs` -- `LanguageSpec`, the settings of a language: name and code, type codes and classification function, template groups, and how it treats spaces and user words. It has no default values
+- `char_class.rs` -- the classes all languages share
+- one file for each language (`japanese.rs`, `chinese.rs`, ...) -- its `SPEC`, with the reasons for the choices, its classification function if it does not share another language's, and its tests
+
+`Language::spec()` maps a variant to its settings with one exhaustive `match`, and `Language::ALL` lists the languages for `Display`, `FromStr` and the error message.
+
 ### `segmenter.rs` -- Word Segmentation and POS Tagging
 
 The main user-facing module.

@@ -14,8 +14,7 @@ use crate::error::{LitseaError, Result};
 use crate::language::{Language, OTHER_TYPE_ID, STABLE_BIT};
 use crate::normalize::{is_nfc_marked, move_vietnamese_tones, nfc_with_starts};
 use crate::packed_model::{
-    PackedModel, SENTINEL_BASE, Slot, TAG_B, TAG_O, TAG_U, TemplateSet, joint_spaces, qw_key,
-    templates_for, tw_key,
+    PackedModel, SENTINEL_BASE, Slot, TAG_B, TAG_O, TAG_U, TemplateSet, qw_key, tw_key,
 };
 use crate::packed_two_stage::{PackedTwoStageModel, SegmentedSentence};
 use crate::syllable::{
@@ -446,7 +445,7 @@ fn fill_forced(forced: &mut Vec<u8>, candidates: &[(usize, usize)], n: usize, m:
 #[derive(Debug)]
 pub struct Segmenter {
     language: Language,
-    /// The feature templates the language uses ([`templates_for`]): what
+    /// The feature templates the language uses ([`Language::templates`]): what
     /// [`write_attributes`](Self::write_attributes) renders for training
     /// and what [`PackedModel::build`] compiles for scoring, so the two
     /// agree by construction. Fixed at construction.
@@ -531,7 +530,7 @@ impl Segmenter {
     /// # Returns
     /// A new Segmenter instance with the specified language and learner.
     pub fn with_learner(language: Language, learner: AdaBoost) -> Self {
-        Self::with_learner_and_templates(language, templates_for(language), learner)
+        Self::with_learner_and_templates(language, language.templates(), learner)
     }
 
     /// [`with_learner`](Self::with_learner) with an explicit template set,
@@ -576,7 +575,7 @@ impl Segmenter {
         // parts are dropped after compilation: the packed model contains
         // everything the tagging path needs, and there is no mutation path
         // that would require rebuilding it (see the `two_stage` field doc).
-        let templates = templates_for(language);
+        let templates = language.templates();
         let packed = RwLock::new(Some(PackedModel::build(language, templates, &stage1)));
         let two_stage = PackedTwoStageModel::build(language, &stage2, &lexicon, dominance);
         Segmenter {
@@ -1363,7 +1362,7 @@ impl Segmenter {
             }
             // Joint decision of the two gaps around a space (#333), on
             // pointwise models (see tie_spaces).
-            let joint = joint_spaces(self.language) && !packed.has_tag_features;
+            let joint = self.language.joint_spaces() && !packed.has_tag_features;
             if joint && let Some(space) = space_type {
                 tie_spaces(space, type_ids, bias, static_scores);
             }
@@ -1490,7 +1489,7 @@ impl Segmenter {
             // the edge of the sentence or in a run is still a token of its
             // own (#333): forced, after the user dictionary.
             if packed.has_tag_features
-                && joint_spaces(self.language)
+                && self.language.joint_spaces()
                 && let Some(space) = space_type
             {
                 has_forced = force_space_boundaries(space, type_ids, &mut buf.forced, has_forced);
@@ -1591,7 +1590,7 @@ impl Segmenter {
         let bias = learner.bias();
         // Joint decision of the two gaps around a space (#333), on
         // pointwise models: every margin first, then the ties.
-        let joint = joint_spaces(self.language) && !self.with_packed(|p| p.has_tag_features);
+        let joint = self.language.joint_spaces() && !self.with_packed(|p| p.has_tag_features);
         if joint && let Some(space) = self.language.space_type_id() {
             let n = chars.len();
             let space_code = self.language.type_codes()[usize::from(space)];
@@ -1630,7 +1629,7 @@ impl Segmenter {
         // On a tag-dependent model, a space at the edge of the sentence or
         // in a run of spaces is still a boundary (#333).
         let mut forced_boundary = vec![false; chars.len()];
-        if joint_spaces(self.language)
+        if self.language.joint_spaces()
             && let Some(space) = self.language.space_type_id()
         {
             let space_code = self.language.type_codes()[usize::from(space)];
@@ -1847,7 +1846,7 @@ impl Segmenter {
     /// passes it to `sink`. The feature template itself is defined once in
     /// [`crate::packed_model::TEMPLATES`]; this renders each template of the
     /// segmenter's [`TemplateSet`] (the language's, from
-    /// [`crate::packed_model::templates_for`]) as `{prefix}:{slot values}`
+    /// [`Language::templates`]) as `{prefix}:{slot values}`
     /// via plain `push_str` (no `core::fmt`), in table order.
     ///
     /// # Panics
@@ -3070,7 +3069,7 @@ mod tests {
         // is not a language fails. A syllable feature (#333) is kept by
         // string when the set has `SY*`, as `PackedModel::build` does.
         fn unparsed_features(language: Language, learner: &AdaBoost) -> Vec<String> {
-            let set = templates_for(language);
+            let set = language.templates();
             let mut keys = Vec::new();
             let mut unparsed = Vec::new();
             for (feature, _) in learner.feature_weights() {

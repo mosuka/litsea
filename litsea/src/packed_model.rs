@@ -24,7 +24,7 @@
 //! divergence across all bundled models and corpora). The language-gated
 //! groups (`WC1`..`WC4`, `TW1`..`TW4`, then `QW1`..`QW3`) sit after the
 //! base templates;
-//! a language's [`TemplateSet`] (from [`templates_for`]) filters the table
+//! a language's [`TemplateSet`] (from [`Language::templates`]) filters the table
 //! and keeps its order.
 //!
 //! The table also decides which model-format version a feature needs
@@ -200,7 +200,7 @@ pub(crate) const TEMPLATES: [Template; 49] = [
     t(35, "TQ2", &[Tag(1), Typ(1), Typ(2), Typ(3)]),
     t(36, "TQ3", &[Tag(2), Typ(0), Typ(1), Typ(2)]),
     t(37, "TQ4", &[Tag(2), Typ(1), Typ(2), Typ(3)]),
-    // Language-gated groups (see templates_for), after the base templates.
+    // Language-gated groups (see Language::templates), after the base templates.
     // Char + char-type mixed features.
     g(Wc, 38, "WC1", &[Chr(2), Typ(3)]),
     g(Wc, 39, "WC2", &[Typ(2), Chr(3)]),
@@ -550,7 +550,9 @@ pub(crate) fn feature_format_version(feature: &str) -> u32 {
 }
 
 /// The template groups a language uses, beyond the [`TemplateGroup::Base`]
-/// templates every language uses. Chosen per language by [`templates_for`].
+/// templates every language uses. Each language chooses its set, with the
+/// reasons, in its file under `language/`; read it with
+/// [`Language::templates`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct TemplateSet {
     /// Whether the `WC*` templates are used.
@@ -591,148 +593,6 @@ impl TemplateSet {
     pub(crate) fn templates(self) -> impl Iterator<Item = &'static Template> + Clone {
         let all: &'static [Template] = &TEMPLATES;
         all.iter().filter(move |t| self.contains(t))
-    }
-}
-
-/// Returns the template groups `language` uses.
-///
-/// Japanese, Chinese and Cantonese use the `WC*` char/type mixed
-/// templates; Korean, English, Thai, Classical Chinese, Vietnamese and Lao
-/// do not. For Korean and English, the type distributions
-/// are dominated by a single class (uniform Hangul syllables for Korean,
-/// lowercase Latin for English) and the whitespace signal already resolves
-/// most boundaries, so `WC*` adds noise rather than information. For Thai,
-/// `WC*` made no difference beyond the standard error on the UD Thai-TUD
-/// dev split (issue #332), so the model without them, which reads fewer
-/// features, wins.
-///
-/// Japanese, English, Thai and Lao use the `TW*` character trigrams; Chinese,
-/// Korean, Classical Chinese, Vietnamese and Cantonese do not. On the dev splits of UD r2.18 (issue #336), the trigrams
-/// raised the best Word F1 by more than one standard error for Japanese
-/// (+0.26 points), English (+0.18) and Thai (+4.76; the UD Thai-TUD train
-/// split has only 148 distinct characters, so character pairs carry little
-/// word knowledge). For Chinese (-0.14) and Korean (-0.01) they did not
-/// help.
-///
-/// Thai and Lao also use the `QW*` character 4-grams; the other languages do
-/// not.
-/// On the same dev splits (issue #343), the 4-grams raised the best Word F1
-/// by more than one standard error for Thai (+0.90 points) and English
-/// (+0.09), but not for Japanese (-0.11), Chinese (-0.16) or Korean
-/// (-0.01). On the test split, the English model retrained with them gained
-/// 0.01 points, for 14% more segmentation instructions and twice the file
-/// size, so English does not use them. Their gain comes with larger models:
-/// at the feature counts of the models trained without them, they did not
-/// help.
-///
-/// Classical Chinese uses none of the three groups. On leave-one-document-out
-/// over the eight works of the UD Classical_Chinese-Kyoto train split
-/// (issue #334), none of them raised the best Word F1: `WC*` -0.06 points,
-/// `TW*` -0.01 and `QW*` -0.02, each within one standard error. Kyoto's dev
-/// split shares most of its works with train, so the choice was made on
-/// held-out works rather than dev, where the groups did not help either.
-///
-/// Vietnamese uses the `SY*` syllable templates and none of the three
-/// groups; the other languages do not use `SY*`. On the UD Vietnamese-VTB
-/// dev split (issue #333), the syllable templates raised the Word F1 by
-/// 2.74 points (standard error 0.18); on top of them, `TW*` lowered it by
-/// 0.44 points (0.13), and `QW*` (+0.03) and `WC*` (-0.02 and +0.06 with
-/// the final syllable settings) were within one standard error. The other
-/// languages do not separate syllables with spaces and were not tried with
-/// `SY*`.
-///
-/// Cantonese uses Chinese's groups: `WC*` only. On leave-one-document-out
-/// over three of the four documents of UD Cantonese-HK (issue #382),
-/// training on them alone, dropping `WC*` lowered the pooled Word F1 by
-/// 0.79 points (standard error 0.29), and adding `TW*`, `QW*` or both
-/// lowered it by 1.0 to 2.0 points. With UD Chinese-GSD's train split in
-/// the training data, as for the bundled models, dropping `WC*` was within
-/// one standard error (+0.10 points, standard error 0.21), and adding
-/// `TW*` (-0.32, 0.21) or `QW*` (-0.32, 0.20) still lowered it.
-///
-/// Lao uses Thai's groups: `TW*` and `QW*`. On the HVULao_NLP dev split
-/// (issue #388), with none of the three groups the Word F1 was 8.47
-/// points below `TW*` alone (standard error 0.32), adding `QW*` to `TW*`
-/// raised it by 0.85 points (0.16), and adding `WC*` to both was within
-/// one standard error (+0.09, 0.10).
-///
-/// The match is deliberately exhaustive (no wildcard arm), and every arm
-/// names every field: adding a language or a group must be a compile error
-/// here, so each decision is made explicitly rather than inherited silently.
-pub(crate) const fn templates_for(language: Language) -> TemplateSet {
-    match language {
-        Language::Japanese => TemplateSet {
-            wc: true,
-            tw: true,
-            qw: false,
-            sy: false,
-        },
-        Language::Chinese | Language::Cantonese => TemplateSet {
-            wc: true,
-            tw: false,
-            qw: false,
-            sy: false,
-        },
-        Language::Korean => TemplateSet {
-            wc: false,
-            tw: false,
-            qw: false,
-            sy: false,
-        },
-        Language::English => TemplateSet {
-            wc: false,
-            tw: true,
-            qw: false,
-            sy: false,
-        },
-        Language::Thai | Language::Lao => TemplateSet {
-            wc: false,
-            tw: true,
-            qw: true,
-            sy: false,
-        },
-        Language::ClassicalChinese => TemplateSet {
-            wc: false,
-            tw: false,
-            qw: false,
-            sy: false,
-        },
-        Language::Vietnamese => TemplateSet {
-            wc: false,
-            tw: false,
-            qw: false,
-            sy: true,
-        },
-    }
-}
-
-/// Returns whether `language` decides the two gaps around a space
-/// together (issue #333): for Vietnamese, a space separates syllables and
-/// is either inside a word or between two, so both gaps always carry the
-/// same label. The segmenter then decides a single space between two other
-/// characters by the sum of the margins of its two gaps, and puts a
-/// boundary on every gap of a space at the edge of the sentence or of a run
-/// of spaces. A model with tag-dependent features decides the two gaps of a
-/// single space one by one (each decision depends on the previous ones) and
-/// gets only the boundaries at the edges and in runs.
-///
-/// Lao decides them together too (issue #388): in its training corpus, a
-/// space between two words is a token of its own and a space inside a
-/// word (the raw text has some) is part of the word, so both gaps of a
-/// space carry the same label. On the HVULao_NLP dev split, deciding them
-/// together raised the Word F1 by 0.16 points (standard error 0.03).
-///
-/// Exhaustive like [`templates_for`], for the same reason.
-pub(crate) const fn joint_spaces(language: Language) -> bool {
-    match language {
-        Language::Vietnamese | Language::Lao => true,
-        Language::Japanese
-        | Language::Chinese
-        | Language::Korean
-        | Language::English
-        | Language::Thai
-        | Language::ClassicalChinese
-        | Language::Cantonese => false,
     }
 }
 
@@ -990,7 +850,7 @@ impl PackedModel {
     /// # Arguments
     /// * `language` - The language whose type codes to compile with.
     /// * `set` - The templates to compile (the language's, from
-    ///   [`templates_for`], outside tests).
+    ///   [`Language::templates`], outside tests).
     /// * `learner` - The learner whose feature weights to compile.
     ///
     /// # Returns
@@ -1169,7 +1029,7 @@ mod tests {
         ];
         let mut mismatched = Vec::new();
         for (language, prefixes) in expected {
-            let set = templates_for(language);
+            let set = language.templates();
             let got: Vec<&str> = set.templates().map(|t| t.prefix).collect();
             if got != prefixes {
                 mismatched.push(language);
@@ -1183,11 +1043,11 @@ mod tests {
         // The SY templates (#333) are outside TEMPLATES; only Vietnamese
         // uses them. Vietnamese and Lao (#388) decide a space's two gaps
         // together.
-        for language in ALL_LANGUAGES {
+        for language in Language::ALL {
             let vietnamese = language == Language::Vietnamese;
-            assert_eq!(templates_for(language).sy, vietnamese, "{language}");
+            assert_eq!(language.templates().sy, vietnamese, "{language}");
             let joint = vietnamese || language == Language::Lao;
-            assert_eq!(joint_spaces(language), joint, "{language}");
+            assert_eq!(language.joint_spaces(), joint, "{language}");
         }
     }
 
@@ -1261,19 +1121,6 @@ mod tests {
         type_ids: [u8; 7],
     }
 
-    /// Every language, for the tests that must hold for each of them.
-    const ALL_LANGUAGES: [Language; 9] = [
-        Language::Japanese,
-        Language::Chinese,
-        Language::Korean,
-        Language::English,
-        Language::Thai,
-        Language::ClassicalChinese,
-        Language::Vietnamese,
-        Language::Cantonese,
-        Language::Lao,
-    ];
-
     fn ctx_for(language: Language) -> Ctx {
         // Type ids 1..=6 exist for every language (all tables have >= 7
         // codes; English has exactly 7); index 0 stays "O".
@@ -1343,7 +1190,7 @@ mod tests {
         // this context as "TW2:B1B1", which is also (B, 1, sentinel B1);
         // QW1 as "QW1:B2B1B1" (three readings), QW2 as "QW2:B1B1漢" and QW3
         // as "QW3:B1漢E1" (two each).
-        for language in ALL_LANGUAGES {
+        for language in Language::ALL {
             let ctx = ctx_for(language);
             let mut seen: FxHashMap<PackedKey, String> = FxHashMap::default();
             for template in TemplateSet::ALL.templates() {
@@ -1481,7 +1328,7 @@ mod tests {
             // single slot, one char: real 'B'
             ("UW1:B", key(5, u128::from('B'))),
         ];
-        let set = templates_for(Language::Japanese);
+        let set = Language::Japanese.templates();
         for (feature, expected) in cases {
             let mut keys = Vec::new();
             parse_feature_keys(Language::Japanese, set, feature, &mut keys);
@@ -1500,7 +1347,7 @@ mod tests {
             ("TC1:SNSFE", key(23, (5 << 16) | (6 << 8) | 4)),
             ("UQ1:USN", key(27, (u128::from(TAG_U) << 8) | 5)),
         ];
-        let set = templates_for(Language::Korean);
+        let set = Language::Korean.templates();
         for (feature, expected) in cases {
             let mut keys = Vec::new();
             parse_feature_keys(Language::Korean, set, feature, &mut keys);
@@ -1542,7 +1389,7 @@ mod tests {
         ];
         for (language, feature) in unparseable {
             let mut keys = Vec::new();
-            parse_feature_keys(language, templates_for(language), feature, &mut keys);
+            parse_feature_keys(language, language.templates(), feature, &mut keys);
             assert!(keys.is_empty(), "{language}: {feature:?} should not parse");
         }
     }
@@ -1554,7 +1401,7 @@ mod tests {
         learner.load_model_from_reader(model.as_bytes()).unwrap();
 
         let packed =
-            PackedModel::build(Language::Japanese, templates_for(Language::Japanese), &learner);
+            PackedModel::build(Language::Japanese, Language::Japanese.templates(), &learner);
         // UW4:い (char-bearing) lands in the merged uw table at family slot
         // 3; BC2:OI (tag/type-only) lands in its dense table; UC1:SN (Korean
         // code) and ZZZ:x parse for no Japanese template and are skipped.
@@ -1607,7 +1454,7 @@ mod tests {
         let mut learner = AdaBoost::new(0.01, 100);
         learner.load_model_from_reader(model.as_bytes()).unwrap();
         let packed =
-            PackedModel::build(Language::Vietnamese, templates_for(Language::Vietnamese), &learner);
+            PackedModel::build(Language::Vietnamese, Language::Vietnamese.templates(), &learner);
         assert_eq!(packed.sy.len(), 3);
         assert_eq!(packed.sy.get("SY1:hôm"), Some(&0.5));
         assert_eq!(packed.sy.get("SY3:hôm nay"), Some(&0.25));
@@ -1615,7 +1462,7 @@ mod tests {
         assert_eq!(packed.uw.len(), 1);
         let without = TemplateSet {
             sy: false,
-            ..templates_for(Language::Vietnamese)
+            ..Language::Vietnamese.templates()
         };
         let packed = PackedModel::build(Language::Vietnamese, without, &learner);
         assert!(packed.sy.is_empty());
@@ -1645,7 +1492,7 @@ mod tests {
         fn build(model: &str) -> PackedModel {
             let mut learner = AdaBoost::new(0.01, 100);
             learner.load_model_from_reader(model.as_bytes()).unwrap();
-            PackedModel::build(Language::Japanese, templates_for(Language::Japanese), &learner)
+            PackedModel::build(Language::Japanese, Language::Japanese.templates(), &learner)
         }
 
         // Tag-free model: only static-pass families -> pointwise.
@@ -1704,7 +1551,7 @@ mod tests {
         // For every dense template and language: the scorer's directly
         // computed index equals the index decoded from the packed key (the
         // builder's path), and both are within the table.
-        for language in ALL_LANGUAGES {
+        for language in Language::ALL {
             let type_radix = language.type_codes().len();
             let ctx = ctx_for(language);
             for template in TemplateSet::ALL.templates() {
@@ -1801,7 +1648,7 @@ mod tests {
         // in f64 and the comparison does not depend on the order of the
         // additions; they vary along every index, so a swapped or shifted
         // index reads a different value.
-        for language in ALL_LANGUAGES {
+        for language in Language::ALL {
             let t = language.type_codes().len();
             let mut dense: Vec<Vec<f64>> = TEMPLATES
                 .iter()
@@ -1851,7 +1698,7 @@ mod tests {
         let build = |model: &str| {
             let mut learner = AdaBoost::new(0.01, 100);
             learner.load_model_from_reader(model.as_bytes()).unwrap();
-            PackedModel::build(Language::Japanese, templates_for(Language::Japanese), &learner)
+            PackedModel::build(Language::Japanese, Language::Japanese.templates(), &learner)
         };
         let pointwise = build("UW3:あ\t0.5\nBC2:OI\t-0.25\n0.0\n");
         assert!(pointwise.fold.p2_types.is_empty() && pointwise.fold.p3_types.is_empty());
@@ -1952,7 +1799,7 @@ mod tests {
         let mut learner = AdaBoost::new(0.01, 100);
         learner.load_model_from_reader(model.as_bytes()).unwrap();
         let packed =
-            PackedModel::build(Language::Japanese, templates_for(Language::Japanese), &learner);
+            PackedModel::build(Language::Japanese, Language::Japanese.templates(), &learner);
         let t = 8usize;
         // Japanese ids: I=6, H=5, K=7. UC3 = family slot 2; BC2 = slot 1;
         // TC4 = slot 3.
@@ -1972,7 +1819,7 @@ mod tests {
         let mut learner = AdaBoost::new(0.01, 100);
         learner.load_model_from_reader(model.as_bytes()).unwrap();
         let packed =
-            PackedModel::build(Language::Japanese, templates_for(Language::Japanese), &learner);
+            PackedModel::build(Language::Japanese, Language::Japanese.templates(), &learner);
 
         let b1 = SENTINEL_BASE + 2;
         let b2 = SENTINEL_BASE + 1;
