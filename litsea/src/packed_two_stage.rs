@@ -776,6 +776,7 @@ mod tests {
             (Language::Vietnamese, "vietnamese_pos.model", "viet_nam_phong_tuc.txt"),
             (Language::Cantonese, "cantonese_pos.model", "zukwaa_kingtaam.txt"),
             (Language::Lao, "lao_pos.model", "kotmai_aya.txt"),
+            (Language::French, "french_pos.model", "madame_bovary.txt"),
         ];
         for (language, model, corpus) in cases {
             let load = || {

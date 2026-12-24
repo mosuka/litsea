@@ -4,7 +4,7 @@ Litsea は `models/` ディレクトリに複数の事前学習済みモデル�
 
 ## モデルの入手
 
-モデルはリポジトリの [`models/`](https://github.com/mosuka/litsea/tree/main/models) ディレクトリにあります。加えて、各リリースでは 18 個の言語モデルを個別のアセットとして添付しています。
+モデルはリポジトリの [`models/`](https://github.com/mosuka/litsea/tree/main/models) ディレクトリにあります。加えて、各リリースでは 20 個の言語モデルを個別のアセットとして添付しています。
 
 ```text
 https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model
@@ -12,7 +12,7 @@ https://github.com/mosuka/litsea/releases/download/<tag>/japanese_pos.model
 ...
 ```
 
-これらの URL はリリースごとに固定で、必要な言語だけを取得できます（18 個すべてで 76MB に対し、1 つあたり 86KB〜16MB）。これにより次の 2 つが可能になります。
+これらの URL はリリースごとに固定で、必要な言語だけを取得できます（20 個すべてで 81MB に対し、1 つあたり 86KB〜16MB）。これにより次の 2 つが可能になります。
 
 - CLI は URL を直接受け取れます（CLI は常に `remote_model` feature 付きでビルドされます）。ライブラリも `remote_model` feature を有効にすれば受け取れます: `litsea segment -l japanese https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model`
 - `fromUri` を持たない [WebAssembly バインディング](bindings/wasm.md)でも、ページ側で `fetch` してバイト列を `Segmenter.fromBytes` に渡せます
