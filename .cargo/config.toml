@@ -1,0 +1,12 @@
+# windows-sys before 0.61 (through windows-targets) links an import library
+# that is a file of a crate: windows.0.52.0.lib or windows.0.53.0.lib. A
+# program that links the static library of litsea-c (litsea.lib) would need
+# that file too, and nobody but cargo has it. With this cfg, rustc makes the
+# imports itself (`raw-dylib`), as windows-sys 0.61 always does.
+#
+# Cargo.lock can go back to such a version with any update: the crates that
+# need windows-sys take a range that starts at 0.48, 0.52 or 0.60.
+#
+# RUSTFLAGS in the environment takes the place of this setting.
+[target.'cfg(windows)']
+rustflags = ["--cfg", "windows_raw_dylib"]
