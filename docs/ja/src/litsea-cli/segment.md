@@ -137,6 +137,16 @@ L’ école   est   fermée   aujourd’hui .
 タイ語と同じく、入力の空白はそれだけで 1 トークンになり、2 つの区切りの間に
 出力されます。
 
+**古典チベット語:**
+
+```sh
+echo "འདི་སྐད་བདག་གིས་ཐོས་པའི་དུས་གཅིག་ན།" | litsea segment -l classical_tibetan ./models/classical_tibetan.model
+```
+
+```text
+འདི་ སྐད་ བདག་ གིས་ ཐོས་པ འི་ དུས་ གཅིག་ ན །
+```
+
 **ファイルの処理:**
 
 ```sh

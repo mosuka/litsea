@@ -16,6 +16,7 @@ mod cantonese;
 mod char_class;
 mod chinese;
 mod classical_chinese;
+mod classical_tibetan;
 mod english;
 mod french;
 mod japanese;
@@ -31,6 +32,7 @@ use spec::LanguageSpec;
 
 use crate::normalize::is_stable_bmp;
 use crate::packed_model::TemplateSet;
+use crate::syllable::SyllableSeparator;
 
 /// Error returned when parsing a [`Language`] from a string fails.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -105,6 +107,11 @@ pub enum Language {
     /// A token such as `du` (`de` + `le`), which UD splits into words that
     /// do not spell it, is kept whole.
     French,
+    /// Classical Tibetan (written with a mark, the tsheg, between syllables
+    /// and none between words), as segmented in the corpus of the project
+    /// Tibetan in Digital Communication: texts from about the 9th century to
+    /// 1505, not modern Tibetan.
+    ClassicalTibetan,
 }
 
 impl fmt::Display for Language {
@@ -147,6 +154,7 @@ impl Language {
         Language::Cantonese,
         Language::Lao,
         Language::French,
+        Language::ClassicalTibetan,
     ];
 
     /// Returns the settings of the language.
@@ -165,6 +173,7 @@ impl Language {
             Language::Cantonese => &cantonese::SPEC,
             Language::Lao => &lao::SPEC,
             Language::French => &french::SPEC,
+            Language::ClassicalTibetan => &classical_tibetan::SPEC,
         }
     }
 
@@ -183,6 +192,17 @@ impl Language {
     /// class).
     pub(crate) fn space_type_id(self) -> Option<u8> {
         self.spec().space_type_id
+    }
+
+    /// Returns what separates the syllables of the language, for the
+    /// syllable templates: its spaces, or a mark (see
+    /// [`LanguageSpec::syllable_mark_type_id`]).
+    pub(crate) fn syllable_separator(self) -> SyllableSeparator {
+        let spec = self.spec();
+        SyllableSeparator {
+            space: spec.space_type_id,
+            mark: spec.syllable_mark_type_id,
+        }
     }
 
     /// Returns whether a user-dictionary occurrence must start and end at a
@@ -417,6 +437,20 @@ mod tests {
         }
         assert_eq!(Language::Vietnamese.space_type_id(), Some(5));
         assert_eq!(Language::Japanese.space_type_id(), None);
+    }
+
+    #[test]
+    fn test_syllable_separator() {
+        // #416: the tsheg separates the syllables of Classical Tibetan; no
+        // other language has such a mark, so its spaces do, if it has any.
+        for &lang in Language::ALL {
+            let separator = lang.syllable_separator();
+            assert_eq!(separator.space, lang.space_type_id(), "{lang}");
+            let tibetan = lang == Language::ClassicalTibetan;
+            assert_eq!(separator.mark.is_some(), tibetan, "{lang}");
+        }
+        let mark = Language::ClassicalTibetan.syllable_separator().mark;
+        assert_eq!(mark, Some(Language::ClassicalTibetan.char_type_id('\u{0F0B}')));
     }
 
     #[test]

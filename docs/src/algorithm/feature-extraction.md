@@ -28,7 +28,8 @@ For each character position *i* in the input, the segmenter extracts features fr
 | **WC** (Word+Char-type) | WC1--WC4 | Character + type code mixed features | 4 |
 | **TW** (Trigram Word) | TW1--TW4 | Character triples | 4 |
 | **QW** (Quadrigram Word) | QW1--QW3 | Character 4-grams | 3 |
-| **SY** (Syllable) | SY1--SY3 | The units around a space | 3 |
+| **SY** (Syllable) | SY1--SY3 | The units around a space, or on both sides of a tsheg | 3 |
+| **SY**, wide | SY4--SY7 | The second unit on each side | 4 |
 
 The table of [How Languages Differ](../language-support/overview.md#how-languages-differ) shows which language uses which group.
 
@@ -49,6 +50,10 @@ The table of [How Languages Differ](../language-support/overview.md#how-language
 - `SY1`: the unit before the space next to the gap at i
 - `SY2`: the unit after that space
 - `SY3`: both units, separated by a space
+- `SY4`: the second unit before the gap
+- `SY5`: the second unit after it
+- `SY6`: the two units before the gap, separated by a space
+- `SY7`: the two units after it, separated by a space
 
 The `TW` windows are those of `TC1`--`TC4`, over characters instead of
 type codes. The `QW` windows are the three four-character windows of the
@@ -66,30 +71,40 @@ two gaps around a space -- for a run of spaces, at the gap before the run
 and the gap after it -- and give both gaps the same features: at either
 gap of `Hôm nay`, `SY1:hôm`, `SY2:nay` and `SY3:hôm nay`.
 
+In Classical Tibetan, a mark ends each syllable, the tsheg (`་`), and the
+`SY` templates fire at the gap after it instead. The tsheg is not part of a unit, and neither is a space. The
+letters, signs and digits of the Tibetan block count as letters. Only
+Classical Tibetan uses `SY4` to `SY7`, which read one unit further on each
+side: at the gap between `ཐོས་པའི་` and `དུས་གཅིག་`, `SY1:པའི`, `SY2:དུས`,
+`SY4:ཐོས` and `SY5:གཅིག`.
+
 > **Why no WC for Korean, English and Thai?** Korean Hangul syllables are classified into only three types (E for six frequent particles, SN and SF), so WC features would add noise rather than useful signal. English measured the same outcome directly: a dev-split comparison scored 98.68% Word F1 with the 38 base templates versus 98.65% with the 38 plus WC -- see [English](../language-support/english.md#no-wc-features). For Thai the difference was within the standard error on the UD Thai-TUD dev split (82.76% without, 82.61% with) -- see [Thai](../language-support/thai.md#no-wc-features).
 >
-> **Why TW for Japanese, English, Thai, Lao and French only?** The character trigrams were tried in every language of the time on the UD r2.18 dev splits, with the same epoch and pruning grids with and without them (issue #336). They raised the best Word F1 by more than one standard error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai (82.76% to 87.52%). For Chinese (90.19% to 90.05%) and Korean (99.88% to 99.87%) they did not help, so those two languages do not use them. Thai gains most: the UD Thai-TUD train split has only 148 distinct characters, so character pairs carry little word knowledge.
+> **Which languages use TW?** The character trigrams were tried in every language of the time on the UD r2.18 dev splits, with the same epoch and pruning grids with and without them (issue #336). They raised the best Word F1 by more than one standard error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai (82.76% to 87.52%). For Chinese (90.19% to 90.05%) and Korean (99.88% to 99.87%) they did not help, so those two languages do not use them. Thai gains most: the UD Thai-TUD train split has only 148 distinct characters, so character pairs carry little word knowledge. Lao, French and Classical Tibetan, added later, use them too (see below).
 >
 > **Why QW for Thai and Lao only?** The character 4-grams were tried in every language of the time on the same dev splits, on top of each language's other templates and with the same grids with and without them (issue #343). They raised the best Word F1 by more than one standard error for Thai (87.54% to 88.44%) and English (98.86% to 98.95%), but not for Japanese (96.82% to 96.71%), Chinese (90.25% to 90.09%) or Korean (99.88% to 99.87%). On the test split, the English model retrained with them scored 98.60% against 98.59% without, for 14% more segmentation instructions and twice the file size, so English does not use them. Their gain comes with larger models: at the feature counts of the models trained without them (10,000 for English, 20,000 for Thai), they did not help.
 >
 > **Why none of them for Classical Chinese?** Classical Chinese (issue #334) was tried with each group on works held out of training rather than on the dev split, which mostly holds works the train split also has. None of `WC`, `TW` and `QW` raised the Word F1 of the tag-free base templates (95.21%) by more than one standard error (-0.06, -0.01 and -0.02 points), so it uses the base templates only -- see [Classical Chinese](../language-support/classical-chinese.md#feature-templates).
 >
-> **Why SY for Vietnamese only?** Vietnamese (issue #333) puts a space between syllables, and a word can span several of them, so the question at most spaces is whether the syllables around it form a word. A three-character window sees a syllable only in part. On the UD Vietnamese-VTB dev split, the `SY` templates raised the Word F1 by 2.74 points (standard error 0.18). The other languages do not separate syllables with spaces and were not tried with them. On the settings finally chosen, none of `WC`, `TW` and `QW` raised the Vietnamese dev Word F1 by more than one standard error (`TW` lowered it by 0.44 points), so Vietnamese uses none of them -- see [Vietnamese](../language-support/vietnamese.md#how-the-settings-were-chosen).
+> **Why SY for Vietnamese?** Vietnamese (issue #333) puts a space between syllables, and a word can span several of them, so the question at most spaces is whether the syllables around it form a word. A three-character window sees a syllable only in part. On the UD Vietnamese-VTB dev split, the `SY` templates raised the Word F1 by 2.74 points (standard error 0.18). On the settings finally chosen, none of `WC`, `TW` and `QW` raised the Vietnamese dev Word F1 by more than one standard error (`TW` lowered it by 0.44 points), so Vietnamese uses none of them -- see [Vietnamese](../language-support/vietnamese.md#how-the-settings-were-chosen).
 >
 > **Why Chinese's templates for Cantonese?** Cantonese (issue #382) was tried with each group on documents of UD Cantonese-HK held out of training, since the treebank has only a test split. On the Cantonese data alone, dropping `WC` lowered the Word F1 by 0.79 points (standard error 0.29); with the UD Chinese-GSD train split in the training data, as for the bundled models, `TW` and `QW` each lowered it by 0.32 points. So Cantonese uses Chinese's templates, the base templates and `WC` -- see [Cantonese](../language-support/cantonese.md#feature-templates).
 >
 > **Why Thai's templates for Lao?** Lao (issue #388) is written like Thai, and was tried with each group on a dev split of HVULao_NLP. Without any of them the Word F1 was 8.47 points below the model with `TW` alone (standard error 0.32), and `QW` on top of `TW` raised it by 0.85 points (0.16); `WC` on top of both was within one standard error (+0.09, 0.10). So Lao uses Thai's templates, the base templates, `TW` and `QW` -- see [Lao](../language-support/lao.md#feature-templates).
 >
 > **Why English's templates for French?** French (issue #437) is written like English, with spaces between words. It uses English's templates, the base templates and `TW`, without `WC`, `QW` or `SY` -- see [French](../language-support/french.md#how-the-settings-were-chosen) for how they were chosen.
+>
+> **Why SY and TW for Classical Tibetan?** Classical Tibetan (issue #416) writes a mark after each syllable, which takes one of the three characters a template sees before the gap. On texts held out of training, the best settings without `SY` scored 90.03% Word F1, with `SY1` to `SY3` 91.61%, and with `SY1` to `SY7` 93.01%. On top of those, leaving out `TW` lowered it by 0.35 points (standard error 0.04), and `QW` and `WC` did not raise it -- see [Classical Tibetan](../language-support/classical-tibetan.md#how-the-settings-were-chosen). The languages that do not mark the ends of syllables were not tried with `SY`.
 
 ### Total Feature Count
 
 A language has the 38 base templates and those of the groups it uses: 46 for Japanese (38, 4 `WC` and 4 `TW`), 38 for Korean, which uses none. [Supported Languages](../language-support/overview.md#supported-languages) has the total of every language.
 
 The Vietnamese `SY` features occur only at the gaps next to a space;
-every other gap has the 38 base features.
+every other gap has the 38 base features. Those of Classical Tibetan occur
+only at the gap after a tsheg.
 
-A model with `TW*` features starts with the line `litsea-segmentation v2`, one with `QW*` features with `litsea-segmentation v3`, and one with `SY*` features with `litsea-segmentation v4`. litsea 0.16.0 and earlier refuse to load any of them (see [Model File Format](../advanced/model-file-format.md)).
+A model with `TW*` features starts with the line `litsea-segmentation v2`, one with `QW*` features with `litsea-segmentation v3`, one with `SY1` to `SY3` features with `litsea-segmentation v4`, and one with `SY4` to `SY7` features with `litsea-segmentation v5`. litsea 0.16.0 and earlier refuse to load any of them, and litsea 0.20.0 and earlier refuse v5 (see [Model File Format](../advanced/model-file-format.md)).
 
 With `litsea extract --tag-free` (boundary pipeline only; it cannot be combined with `--pos`), the 16 tag-dependent templates (`UP*`, `BP*`, `UQ*`, `BQ*`, `TQ*`) are dropped, leaving 30 templates for Japanese, for example, and 22 for Korean. A model trained on such features is pointwise, so `segment()` skips its sequential scoring pass (see [Prediction Pipeline](prediction-pipeline.md)). Many of the bundled segmentation models, such as `korean.model` and `english.model`, are trained this way (see [How Languages Differ](../language-support/overview.md#how-languages-differ)).
 
@@ -130,6 +145,7 @@ UP3:B         ← The previous boundary decision was "B" (boundary)
 WC1:はK       ← Character "は" combined with type "K"
 TW3:はテス    ← The characters at positions i-1..i+1 are "はテス"
 SY3:hôm nay   ← The units around the space are "hôm" and "nay" (Vietnamese)
+SY6:ཐོས པའི   ← The two units before the tsheg's gap are "ཐོས" and "པའི" (Classical Tibetan)
 ```
 
 ## Sliding Window Layout

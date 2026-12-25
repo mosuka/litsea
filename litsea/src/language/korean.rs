@@ -11,6 +11,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     type_codes: TYPE_CODES,
     classify: korean_char_type_id,
     space_type_id: None,
+    syllable_mark_type_id: None,
     // In the UD Korean-GSD test split no word boundary falls inside a unit (a
     // whole eojeol).
     user_words_at_unit_boundaries: true,
@@ -24,6 +25,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         tw: false,
         qw: false,
         sy: false,
+        sy_wide: false,
     },
     joint_spaces: false,
 };

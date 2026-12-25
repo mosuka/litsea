@@ -39,6 +39,7 @@ sentences=(
   $'cantonese\t我哋今日去飲茶。'
   $'lao\tພວກເຮົາໄປໂຮງຮຽນ'
   $'french\tJe suis allé au marché.'
+  $'classical_tibetan\tའདི་སྐད་བདག་གིས་ཐོས་པའི་དུས་གཅིག་ན།'
 )
 
 # language <TAB> model <TAB> mode <TAB> words <TAB> sentence, where mode is

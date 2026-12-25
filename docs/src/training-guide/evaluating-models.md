@@ -46,7 +46,7 @@ Of the **actual** boundaries, what fraction did the model **find**. High recall 
 The bundled segmentation models (`<language>.model`) are trained with a
 binary-perceptron-collapse procedure, not plain AdaBoost `-t`/`-i` training
 -- see [Training Procedure](../pre-trained-models.md#training-procedure) for
-the exact recipe. All but `cantonese.model` are evaluated on the held-out
+the exact recipe. All but `cantonese.model` and `classical_tibetan.model` are evaluated on the held-out
 test split of each treebank they are trained on. **Word F1** scores exact
 word matches; **Boundary F1** scores individual boundary decisions.
 
@@ -113,6 +113,15 @@ training, models trained the same way score 86.76% Word F1 pooled over
 three documents and 85.22% on a fourth, held out of every choice, below
 Thai (see
 [Cantonese](../language-support/cantonese.md#how-the-settings-were-chosen)).
+
+Classical Tibetan is not in the table either. `classical_tibetan.model` is
+trained on the whole of its corpus, so its gold files in `resources/eval/`
+(`classical_tibetan_tidc_test.tsv` and
+`classical_tibetan_tidc_test_pos_spaced.tsv`), the last fifth of the pages of
+each text, score text the model has seen: 97.62% Word F1. Models trained the
+same way without the texts they are scored on get 91.47% on these pages,
+from 87.75% to 96.71% per group of texts (see
+[Classical Tibetan](../language-support/classical-tibetan.md#pre-trained-models)).
 
 ### Reproducing the Benchmarks
 

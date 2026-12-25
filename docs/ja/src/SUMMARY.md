@@ -32,6 +32,7 @@
   - [広東語](language-support/cantonese.md)
   - [ラオ語](language-support/lao.md)
   - [フランス語](language-support/french.md)
+  - [古典チベット語](language-support/classical-tibetan.md)
   - [新しい言語の追加](language-support/adding-a-new-language.md)
 
 # litsea (ライブラリ)

@@ -12,7 +12,7 @@ litsea-segmentation v<N>      <- optional, only for N >= 2
 <bias>
 ```
 
-- The optional **first line** `litsea-segmentation v<N>` declares the model format version the file needs; a file without it is version 1. `save_model` writes it only when a feature with a non-zero weight needs version 2 or later, and then with the highest version its features need: 2 for the `TW*` character trigram features (issue #336), 3 for the `QW*` character 4-gram features (issue #343), 4 for the `SY*` syllable features (issue #333). The templates of the language decide the version of a bundled model (see [How Languages Differ](../language-support/overview.md#how-languages-differ)): `vietnamese.model`, for example, starts with `litsea-segmentation v4`, `thai.model` with `litsea-segmentation v3` and `japanese.model` with `litsea-segmentation v2`, while `chinese.model` has no version line
+- The optional **first line** `litsea-segmentation v<N>` declares the model format version the file needs; a file without it is version 1. `save_model` writes it only when a feature with a non-zero weight needs version 2 or later, and then with the highest version its features need: 2 for the `TW*` character trigram features (issue #336), 3 for the `QW*` character 4-gram features (issue #343), 4 for the `SY1` to `SY3` syllable features (issue #333), 5 for `SY4` to `SY7` (issue #416). The templates of the language decide the version of a bundled model (see [How Languages Differ](../language-support/overview.md#how-languages-differ)): `classical_tibetan.model`, for example, starts with `litsea-segmentation v5`, `vietnamese.model` with `litsea-segmentation v4`, `thai.model` with `litsea-segmentation v3` and `japanese.model` with `litsea-segmentation v2`, while `chinese.model` has no version line
 - Each other line (except the last) contains a **feature name** and its **weight**, separated by a tab character
 - **Zero-weight features** are omitted to keep the file compact
 - The **last line** contains the bias term as a single number
@@ -104,8 +104,9 @@ dominance\t0.99
 ```
 
 - The magic line's `<N>` is the format version the `[stage1]` section needs:
-  `v4` when stage 1 has `SY*` features, as in the bundled
-  `vietnamese_pos.model`, `v3` when it has `QW*` features but no `SY*`
+  `v5` when stage 1 has `SY4` to `SY7` features, as in the bundled
+  `classical_tibetan_pos.model`, `v4` when it has `SY*` features but none of
+  those, as in `vietnamese_pos.model`, `v3` when it has `QW*` features but no `SY*`
   features, as in `thai_pos.model`, `v2` when it has `TW*` features but
   neither, as in `japanese_pos.model`, and `v1` otherwise, as in
   `chinese_pos.model`. It equals the version line of the `[stage1]` section,
@@ -169,6 +170,7 @@ Model file sizes vary considerably by model type and language:
 | cantonese.model | ~3.7 MB | UD Cantonese-HK + Chinese-GSD |
 | lao.model | ~3.1 MB | HVULao_NLP |
 | french.model | ~246 KB | UD French-GSD + French-ParisStories + French-Rhapsodie |
+| classical_tibetan.model | ~3.7 MB | Tibetan in Digital Communication |
 | japanese_pos.model | ~8.2 MB | UD Japanese-GSD (two-stage) |
 | chinese_pos.model | ~12 MB | UD Chinese-GSD + Chinese-GSDSimp (two-stage) |
 | korean_pos.model | ~4.1 MB | UD Korean-GSD (two-stage) |
@@ -179,6 +181,7 @@ Model file sizes vary considerably by model type and language:
 | cantonese_pos.model | ~15.6 MB | UD Cantonese-HK + Chinese-GSD (two-stage) |
 | lao_pos.model | ~5.7 MB | HVULao_NLP (two-stage) |
 | french_pos.model | ~4.7 MB | UD French-GSD + French-ParisStories + French-Rhapsodie (two-stage) |
+| classical_tibetan_pos.model | ~6.7 MB | Tibetan in Digital Communication (two-stage) |
 
 The segmentation models (`<language>.model`; see [Pre-trained Models](../pre-trained-models.md)) are ~86 KB-3.7 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte two-stage (`*_pos.model`) models, which are larger because they carry per-class and per-stage weights.
 
@@ -188,3 +191,4 @@ The segmentation models (`<language>.model`; see [Pre-trained Models](../pre-tra
 - The format is **deterministic** for the usual training workflow: `save_model` writes features in the learner's feature order, which is sorted (via `BTreeMap`) for learners initialized from a features file or loaded from disk. A learner populated only via `add_instance()` writes features in insertion order instead
 - Models are **forward-compatible** -- new features in the input that are not in the model are simply ignored during prediction
 - A model with `TW*` features (format version 2, issue #336), `QW*` features (format version 3, issue #343) or `SY*` features (format version 4, issue #333) needs a litsea newer than 0.16.0. litsea 0.16.0 and earlier refuse it rather than load it without those features: a segmentation model fails with `Invalid bias at line 1` (the version line is not a number), a two-stage model with `unsupported two-stage model version: 'litsea-two-stage v2'` (or `v3`, `v4`). Models with none of them, such as the bundled `chinese.model` and `korean.model`, remain version 1 and load in both
+- A model with `SY4` to `SY7` features (format version 5, issue #416), such as the bundled `classical_tibetan.model`, needs a litsea newer than 0.20.0. Versions 0.17.0 to 0.20.0 refuse it with an error that names the version, and earlier ones as above

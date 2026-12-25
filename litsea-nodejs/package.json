@@ -64,7 +64,8 @@
     "vietnamese",
     "cantonese",
     "lao",
-    "french"
+    "french",
+    "classical-tibetan"
   ],
   "devDependencies": {
     "@napi-rs/cli": "3.12.0",

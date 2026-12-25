@@ -101,9 +101,11 @@ fn test_the_documentation_has_every_language() {
             .iter()
             .map(|language| {
                 let spec = language.spec();
-                // The three `SY` templates are not in the table of templates.
-                let templates =
-                    spec.templates.templates().count() + 3 * usize::from(spec.templates.sy);
+                // The `SY` templates, three and the four wide ones, are not in
+                // the table of templates.
+                let templates = spec.templates.templates().count()
+                    + 3 * usize::from(spec.templates.sy)
+                    + 4 * usize::from(spec.templates.sy_wide);
                 format!(
                     "| `Language::{language:?}` | `{}`, `{}` | {templates} |",
                     spec.name, spec.code

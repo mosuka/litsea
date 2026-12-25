@@ -65,6 +65,8 @@ cargo bench --bench bench -- external_corpus
 | `lao-two-stage` | lao_pos.model | kotmai_aya.txt |
 | `french` | french.model | madame_bovary.txt |
 | `french-two-stage` | french_pos.model | madame_bovary.txt |
+| `classical_tibetan` | classical_tibetan.model | jatakanidana.txt |
+| `classical_tibetan-two-stage` | classical_tibetan_pos.model | jatakanidana.txt |
 
 The `*-two-stage` benches were added alongside the [two-stage
 architecture](../algorithm/two-stage-tagging.md) (#147/#169).
@@ -89,6 +91,7 @@ external harness:
 | zukwaa_kingtaam.txt | ~253 KB | 俗話傾談 (邵紀棠, Qing dynasty), the six volumes, zh.wikisource, public domain — Cantonese dialogue within literary narration, in older spellings (嘅, 咗 and 喺 do not occur); smaller than the other corpora, as no larger public-domain Cantonese text was found |
 | kotmai_aya.txt | ~251 KB | ກົດໝາຍອາຍາ (the Criminal Law of the Lao PDR, 9 November 2005), wikisource.org revision 697222 (the outline copies of the headings removed) — official texts of a legislative nature are not protected by copyright in Laos, according to Wikimedia Commons' copyright rules for Laos (Law No. 50/NA of 2023 on Intellectual Property); the law itself was not consulted. It writes the vowel am as U+0ECD U+0EB2 throughout and has almost no spaces between phrases, so it measures speed only; no public-domain Lao literary text was found in Unicode |
 | madame_bovary.txt | ~713 KB | Madame Bovary (Gustave Flaubert, 1857), Project Gutenberg eBook #14155, public domain — the novel from its first sentence to its last, one paragraph per line, with the part and chapter headings and the `_` italic marks removed. It writes the apostrophe as U+2019 and puts no space before `;` `:` `!` `?`, the `tight` style of [French](../language-support/french.md#typography) |
+| jatakanidana.txt | ~659 KB | The Jātaka-nidāna in Tibetan (D32), volume 34 of the Derge Kangyur, from [Esukhia's derge-kangyur](https://github.com/Esukhia/derge-kangyur) at commit a582cf47, whose README puts the text in the public domain — one side of a folio per line, 135 lines, with the page and line numbers removed and, where the edition gives two readings, the suggested one. It is not one of the training texts of classical_tibetan.model |
 
 Numbers are comparable to, but not identical with, the published
 tokenizer-speed-bench figures, for two methodological reasons: Criterion
@@ -176,5 +179,5 @@ Key performance factors:
 
 - **Segmentation** is linear in input length (O(n))
 - **Character classification** is a table lookup for characters up to U+FFFF (the 64 KiB table of each language is built once, on its first lookup) and a `match` on character ranges above
-- **Prediction** at each position depends on the number of feature templates, which is constant per model: that of the language (46 for Japanese; see [Supported Languages](../language-support/overview.md#supported-languages)), and 16 fewer for a tag-free model, whose tag-dependent pass is skipped (22 for `korean.model`; see [How Languages Differ](../language-support/overview.md#how-languages-differ)). Vietnamese's 3 `SY` templates count only next to a space
+- **Prediction** at each position depends on the number of feature templates, which is constant per model: that of the language (46 for Japanese; see [Supported Languages](../language-support/overview.md#supported-languages)), and 16 fewer for a tag-free model, whose tag-dependent pass is skipped (22 for `korean.model`; see [How Languages Differ](../language-support/overview.md#how-languages-differ)). Vietnamese's 3 `SY` templates count only next to a space, and Classical Tibetan's 7 only after a tsheg
 - **Model loading** time is proportional to the model file size

@@ -17,6 +17,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     type_codes: TYPE_CODES,
     classify: latin_char_type_id,
     space_type_id: Some(5),
+    syllable_mark_type_id: None,
     // In the UD French-GSD test split 0.06% of the word boundaries fall
     // inside a unit, all in times such as `18h45`.
     user_words_at_unit_boundaries: true,
@@ -30,6 +31,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         tw: true,
         qw: false,
         sy: false,
+        sy_wide: false,
     },
     // A space is always a word boundary in French, except inside numbers
     // such as `10 000`; deciding both gaps together gave the same scores as

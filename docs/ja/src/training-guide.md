@@ -37,7 +37,8 @@
    （`attach_punctuation.py`。[コーパスの準備](training-guide/preparing-corpus.md#句読点を語に付ける)を参照）。
    広東語のコーパスは、UD Cantonese-HK を 5 回繰り返した後に UD Chinese-GSD の
    train 分割を続けたもので、ラオ語のコーパスは `corpus_udtreebank.sh` ではなく
-   `scripts/corpus_hvulao.py` で HVULao_NLP から作り、フランス語のコーパスは 3 つのツリーバンクを
+   `scripts/corpus_hvulao.py` で HVULao_NLP から作り、古典チベット語のコーパスは
+   `scripts/corpus_tibetan.py` で Tibetan in Digital Communication から作り、フランス語のコーパスは 3 つのツリーバンクを
    つないで、文の半分を組版のスタイルで書き換えます（`scripts/typeset_french.py`。
    [フランス語](language-support/french.md#組版)と[学習手順](pre-trained-models.md#学習手順)を参照）
 

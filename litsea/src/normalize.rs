@@ -12,9 +12,9 @@
 //!   of stable characters is NFC; any other goes through
 //!   [`is_nfc_marked`], the NFC quick check.
 //! * [`nfc_with_starts`] normalizes a sentence that is not NFC, run by run
-//!   (a run is a stable character and the characters after it that are
-//!   not), and gives every character of the result the byte offset in the
-//!   input that a word range should use.
+//!   (a run starts at a character that nothing before it can combine with,
+//!   [`starts_run`]), and gives every character of the result the byte
+//!   offset in the input that a word range should use.
 //! * [`move_vietnamese_tones`] moves the tone mark of the second vowel to the
 //!   first, in place: it changes no character count.
 
@@ -79,6 +79,30 @@ fn thai_mark_class(c: char) -> Option<u8> {
         '\u{0E3A}' => Some(9),
         '\u{0E48}'..='\u{0E4B}' => Some(107),
         _ => None,
+    }
+}
+
+/// Returns whether a run of [`nfc_with_starts`] starts at a character: it is
+/// stable, or its canonical decomposition starts with a stable character.
+///
+/// The second kind are characters NFC always replaces, such as the Tibetan
+/// letter U+0F57 (U+0F56 U+0FB7, issue #416) and the CJK compatibility
+/// ideographs: nothing before one combines with it, so they need not share
+/// a run, whose later characters would lose their own offsets.
+///
+/// # Arguments
+/// * `c` - The character.
+///
+/// # Returns
+/// `true` if normalization never moves, removes or combines across the gap
+/// before `c`.
+fn starts_run(c: char) -> bool {
+    let mut first = None;
+    is_stable(c) || {
+        decompose_canonical(c, |d| {
+            first.get_or_insert(d);
+        });
+        first.is_some_and(is_stable)
     }
 }
 
@@ -168,7 +192,7 @@ pub(crate) fn nfc_with_starts(text: &str, mut push: impl FnMut(char, usize)) -> 
     };
     let mut run_start = 0;
     for (i, ch) in text.char_indices() {
-        if i > run_start && is_stable(ch) {
+        if i > run_start && starts_run(ch) {
             flush(run_start, i, &mut push);
             run_start = i;
         }
@@ -364,6 +388,8 @@ mod tests {
             "\u{212B}ngstr\u{00F6}m",
             "\u{0E01}\u{0E48}\u{0E38}",
             "already NFC: hòa bình",
+            "ང་\u{0F57}་\u{0F52}\u{0F62}\u{0FA8}\u{0F73}\u{0F43}",
+            "漢\u{FA47}\u{FA47}字",
         ];
         for text in samples {
             let (out, starts, changed) = nfc(text);
@@ -391,11 +417,50 @@ mod tests {
         assert_eq!(out, "x\u{1EA1}\u{0301}y");
         assert_eq!(starts, vec![0, 1, 6, 6]);
 
+        // #416: a character NFC replaces starts a run of its own when nothing
+        // before it combines with it, and keeps its offset: a Tibetan letter
+        // that decomposes into two, and a CJK compatibility ideograph.
+        let (out, starts, _) = nfc("་\u{0F57}་");
+        assert_eq!(out, "་\u{0F56}\u{0FB7}་");
+        assert_eq!(starts, vec![0, 3, 6, 6]);
+        let (out, starts, _) = nfc("字\u{FA47}字");
+        assert_eq!(out, "字\u{6F22}字");
+        assert_eq!(starts, vec![0, 3, 6]);
+
         // An NFC text keeps every offset.
         let (out, starts, changed) = nfc("hòa");
         assert_eq!(out, "hòa");
         assert_eq!(starts, vec![0, 1, 3]);
         assert!(!changed);
+    }
+
+    #[test]
+    fn test_starts_run_never_splits_a_combination() {
+        // Every character that starts a run without being stable, after
+        // characters a composition could start with: NFC of the pair is the
+        // two forms side by side.
+        let mut seen = 0;
+        for c in (0..=0x10FFFFu32).filter_map(char::from_u32) {
+            if is_stable(c) || !starts_run(c) {
+                continue;
+            }
+            seen += 1;
+            let alone: String = once(c).nfc().collect();
+            for before in ['a', 'か', '\u{1100}', '\u{AC00}', '\u{0F40}', '\u{0301}', '\u{0F71}'] {
+                let pair: String = [before, c].into_iter().nfc().collect();
+                let first: String = once(before).nfc().collect();
+                assert_eq!(pair, first + &alone, "U+{:04X} after {before:?}", u32::from(c));
+            }
+        }
+        // The six Tibetan letters and the compatibility ideographs are there.
+        assert!(seen > 1000, "{seen}");
+        for c in "\u{0F43}\u{0F4D}\u{0F52}\u{0F57}\u{0F5C}\u{0F69}\u{FA47}".chars() {
+            assert!(!is_stable(c) && starts_run(c), "U+{:04X}", u32::from(c));
+        }
+        // A mark that combines with the character before it does not.
+        for c in "\u{3099}\u{0301}\u{0F73}\u{1161}".chars() {
+            assert!(!starts_run(c), "U+{:04X}", u32::from(c));
+        }
     }
 
     #[test]

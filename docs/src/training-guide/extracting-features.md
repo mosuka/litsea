@@ -69,6 +69,7 @@ litsea extract --format tsv -l thai ./th_corpus.tsv ./th_features.txt
 litsea extract --format tsv --tag-free -l vietnamese ./vi_corpus.tsv ./vi_features.txt
 litsea extract --format tsv --tag-free -l lao ./lo_corpus.tsv ./lo_features.txt
 litsea extract --format tsv --tag-free -l french ./fr_corpus.tsv ./fr_features.txt
+litsea extract --format tsv --tag-free -l classical_tibetan ./xct_corpus.tsv ./xct_features.txt
 ```
 
 The input is a tab-separated corpus (one sentence per line, tokens
@@ -120,7 +121,8 @@ Combine with `--format tsv` (issue #198) when the corpus is the
 space-preserving `word/POS` TSV that `corpus_udtreebank.sh -p -s` emits —
 the protocol the bundled two-stage models of languages whose text has spaces
 are trained on (the Lao corpus comes from `scripts/corpus_hvulao.py --pos`
-instead).
+instead, and the Classical Tibetan one from `scripts/corpus_tibetan.py
+--pos`).
 
 ### Choosing `--stage2-features`
 

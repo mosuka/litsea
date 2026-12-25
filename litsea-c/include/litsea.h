@@ -403,6 +403,11 @@ typedef struct LitseaBinaryMetrics {
 #define LITSEA_LANGUAGE_FRENCH 10
 
 /**
+ * Classical Tibetan.
+ */
+#define LITSEA_LANGUAGE_CLASSICAL_TIBETAN 11
+
+/**
  * One sentence per line, with a space between the words.
  */
 #define LITSEA_CORPUS_FORMAT_PLAIN_TEXT 0

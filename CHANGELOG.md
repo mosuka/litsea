@@ -24,6 +24,26 @@
   `segment_into` benches run both models on `resources/madame_bovary.txt`
   (Flaubert, ~713 KB, Project Gutenberg).
 
+- Classical Tibetan (#416): `Language::ClassicalTibetan`
+  (`classical_tibetan`, `xct`) in the library, the CLI, the C API and the
+  ten bindings (`LITSEA_LANGUAGE_CLASSICAL_TIBETAN` = 11 in C,
+  `Language.CLASSICAL_TIBETAN` in Python and Java), with seven character
+  types, `TW`, and the syllable templates. The `SY1` to `SY3` templates,
+  which Vietnamese uses around a space, also work after a mark that ends
+  each syllable, the tsheg, and the new `SY4` to `SY7` read the second
+  syllable on each side. A model with them has format version 5, which
+  litsea 0.20.0 and earlier refuse to load; the other bundled models are
+  unchanged. The models are trained on the four texts of the corpus of
+  Tibetan in Digital Communication (CC BY 4.0), which
+  `scripts/download_tibetan.sh` and `scripts/corpus_tibetan.py` prepare.
+  `models/classical_tibetan.model` (3.7 MB, tag-free, not pruned) scores
+  word F1 91.47% on texts held out of training, and
+  `models/classical_tibetan_pos.model` (6.7 MB, `full`) 91.67% and tagged
+  word F1 87.01%. The last fifth of the pages is in `resources/eval`; the
+  bundled models are trained on it too. The `external_corpus` and
+  `segment_into` benches run both models on `resources/jatakanidana.txt`
+  (the Jātaka-nidāna of the Derge Kangyur, ~659 KB, public domain).
+
 - `Language::ALL`, every supported language in the order of the variants
   (#489).
 
@@ -62,6 +82,14 @@
   security fixes since the end of 2025, and PHP 8.2 has none after the end
   of 2026. Releases carry prebuilt extensions for PHP 8.3 to 8.5; 0.20.0 is
   the last version for PHP 8.1 and 8.2.
+
+### Fixed
+
+- A character that NFC replaces by others or by another one, such as the
+  Tibetan letter U+0F57 or a CJK compatibility ideograph, keeps the word
+  boundary before it (#416). Before, the boundary moved behind the
+  character: `japanese.model` split `は` and U+FA47 (`漢`) `字` as `は漢`,
+  `字`.
 
 ## 0.20.0 (2026-12-23)
 

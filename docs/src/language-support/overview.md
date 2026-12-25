@@ -16,6 +16,7 @@ Litsea supports word segmentation and POS tagging for the languages below throug
 | Cantonese | `Language::Cantonese` | `cantonese`, `yue` | 42 | 86.76% on documents held out of training (85.22% on a document held out of every choice) |
 | Lao | `Language::Lao` | `lao`, `lo` | 45 | 85.36% (HVULao_NLP) |
 | French | `Language::French` | `french`, `fr` | 42 | 99.77% (GSD); 99.68% (ParisStories), 99.64% (Rhapsodie) |
+| Classical Tibetan | `Language::ClassicalTibetan` | `classical_tibetan`, `xct` | 49 | 91.47% on parts of the texts held out of training |
 
 "Feature Templates" is the number of feature templates the language can use (the `templates` of its settings under `litsea/src/language/`), not the number of features in a model. A model trained tag-free uses 16 fewer, since it leaves out the templates that read previous boundary decisions; [How Languages Differ](#how-languages-differ) lists which bundled models are.
 
@@ -28,6 +29,8 @@ UD Cantonese-HK has only a test split, and the bundled Cantonese models are trai
 The Lao models are trained on HVULao_NLP, a segmented and tagged dataset rather than a UD treebank, and scored on its test split, whose segmentation is less consistent than that of the UD treebanks (see [Lao](lao.md#pre-trained-models)).
 
 The French models are trained on three UD treebanks, one written (GSD) and two spoken (ParisStories and Rhapsodie), and scored on each test split (see [French](french.md#pre-trained-models)).
+
+The Classical Tibetan models are trained on the whole of a corpus of four texts, so the figure comes from models trained the same way on part of it: each group of texts (three groups, two of the texts having one author) is scored by a model trained on the others, on the last fifth of its pages (see [Classical Tibetan](classical-tibetan.md#pre-trained-models)). The models are for Classical, not modern, Tibetan.
 
 ## The Language Enum
 
@@ -44,7 +47,7 @@ pub enum Language {
 
 - **Default** is `Japanese`
 - Marked `#[non_exhaustive]` -- new languages can be added without a breaking change, so external `match` expressions need a wildcard arm
-- Implements `FromStr` -- parses from the full name or the language code (case-insensitive): the ISO 639-1 code, or the ISO 639-3 code for Classical Chinese (`lzh`) and Cantonese (`yue`), which have no ISO 639-1 code
+- Implements `FromStr` -- parses from the full name or the language code (case-insensitive): the ISO 639-1 code, or the ISO 639-3 code for Classical Chinese (`lzh`), Cantonese (`yue`) and Classical Tibetan (`xct`), which have no ISO 639-1 code
 - Implements `Display` -- outputs the lowercase full name
 
 ### Parsing Examples
@@ -76,6 +79,7 @@ Each language defines its own **character type patterns** that classify characte
 | `cantonese` | 9 (Chinese's, with its own `F`) | `match` on its `F` list, then Chinese's function |
 | `lao` | 9 (Thai's, with Lao letters) | `match` on char ranges |
 | `french` | 7 (English's, with accented letters, guillemets and U+202F) | `match` on its letters, guillemets and U+202F, then English's function |
+| `classical_tibetan` | 7 (C, T, W, P, A, N, O) | `match` on char ranges |
 
 The languages also differ in the feature templates they use, in how they apply a user dictionary, and in how their bundled models are trained:
 
@@ -91,8 +95,9 @@ The languages also differ in the feature templates they use, in how they apply a
 | `cantonese` | Yes | No | No | No | No | No | Yes |
 | `lao` | No | Yes | Yes | No | No | Yes | Yes |
 | `french` | No | Yes | No | No | Yes | Yes | Yes |
+| `classical_tibetan` | No | Yes | No | Yes | No | Yes | Yes |
 
-- **`WC`, `TW`, `QW`, `SY`**: the groups of feature templates that the language adds to the 38 base templates: 4, 4, 3 and 3 templates (see [Feature Extraction](../algorithm/feature-extraction.md))
+- **`WC`, `TW`, `QW`, `SY`**: the groups of feature templates that the language adds to the 38 base templates: 4, 4, 3 and 3 templates, and 7 for the `SY` of Classical Tibetan (see [Feature Extraction](../algorithm/feature-extraction.md))
 - **User words at unit boundaries**: a registered word applies only where it starts and ends at the edge of a run of letters, digits and combining marks (issue #357). In the other languages it applies wherever its characters occur (see [User Dictionary](../litsea/segmenter.md#user-dictionary))
 - **Space-preserving corpus**: the text of the language has spaces, and the bundled models are trained on a corpus that keeps them as tokens (`--format tsv`), so the models emit a space as a token of its own. The text of the other languages has no spaces (see [Preparing a Corpus](../training-guide/preparing-corpus.md))
 - **Tag-free `<language>.model`**: the bundled segmentation model is trained with `--tag-free`, without the 16 templates that read previous boundary decisions (see [Tag-Free (Pointwise) Models](../pre-trained-models.md#tag-free-pointwise-models)). The `<language>_pos.model` of every language has them
@@ -112,7 +117,7 @@ Thai-TUD dev split (82.76% Word F1 without it, 82.61% with it), so the
 model without them, which reads fewer features, was kept. See
 [Thai](thai.md#no-wc-features).
 
-### Why Japanese, English, Thai, Lao and French Have TW Features
+### Which Languages Have TW Features
 
 The `TW` character trigrams (issue #336) were tried in every language of the time on
 the UD r2.18 dev splits, with the same epoch and pruning grids with and
@@ -121,7 +126,9 @@ error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai
 (82.76% to 87.52%), and did not help Chinese (90.19% to 90.05%) or Korean
 (99.88% to 99.87%). Lao, added later, uses them as Thai does (see
 [Why Lao Uses Thai's Templates](#why-lao-uses-thais-templates)), and so
-does French (see [Why French Sorts Characters Differently](#why-french-sorts-characters-differently)). See [Feature
+does French (see [Why French Sorts Characters Differently](#why-french-sorts-characters-differently)). For
+Classical Tibetan they raised the Word F1 by 0.35 points on top of `SY`
+(standard error 0.04). See [Feature
 Extraction](../algorithm/feature-extraction.md#language-specific-features).
 
 ### Why Only Thai and Lao Have QW Features
@@ -146,7 +153,7 @@ not the tag features either, raised the Word F1 of the tag-free base
 templates (95.21%) by more than one standard error. See
 [Classical Chinese](classical-chinese.md#feature-templates).
 
-### Why Only Vietnamese Has SY Features
+### Why Vietnamese and Classical Tibetan Have SY Features
 
 Vietnamese (issue #333) puts a space between syllables, and segmenting it
 is mostly deciding which spaces are word boundaries. A character template
@@ -156,9 +163,20 @@ the whole syllables on both sides of a space. They raised the dev Word F1
 by 2.74 points (standard error 0.18). On top of them, `TW` lowered it by
 0.44 points (standard error 0.13), and `QW` and `WC` made no difference
 beyond one standard error with the final `SY` settings, so Vietnamese uses
-none of the three. The
-other languages do not separate syllables with spaces and were not tried
-with `SY`. See [Vietnamese](vietnamese.md#how-the-settings-were-chosen).
+none of the three.
+See [Vietnamese](vietnamese.md#how-the-settings-were-chosen).
+
+Classical Tibetan (issue #416) separates syllables too, with a mark, the
+tsheg (`་`), and does not mark words at all. The mark takes one of the
+three characters before the gap. There the `SY` templates fire at the gap
+after a tsheg, and four more of them (`SY4` to `SY7`) read the second
+syllable on each side. Of the best settings tried, those without `SY`
+scored 90.03% Word F1 on texts held out of training, those with `SY1` to
+`SY3` 91.61% and those with all seven 93.01%. See [Classical
+Tibetan](classical-tibetan.md#syllable-features).
+
+The other languages do not mark the ends of syllables and were not tried
+with `SY`.
 
 ### Why Cantonese Has Its Own Function Words
 

@@ -62,8 +62,9 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     type_codes: TYPE_CODES,
     classify: thai_char_type_id,
     space_type_id: Some(8),
+    syllable_mark_type_id: None,
     user_words_at_unit_boundaries: false,
-    templates: TemplateSet { wc: false, tw: true, qw: true, sy: false },
+    templates: TemplateSet { wc: false, tw: true, qw: true, sy: false, sy_wide: false },
     joint_spaces: false,
 };
 ```
@@ -72,6 +73,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
 |-------|-----------------|
 | `name`, `code` | The names `FromStr` accepts. `Display` writes `name`. `code` is the ISO 639-1 code, or the ISO 639-3 code for a language without one |
 | `type_codes`, `classify`, `space_type_id` | The character types (Steps 3 and 4) |
+| `syllable_mark_type_id` | The type of the mark written after each syllable, such as the tsheg of Tibetan. The `SY` templates then fire at the gap after the mark instead of around a space. `None` for a language without one |
 | `user_words_at_unit_boundaries` | Whether a word of the user dictionary must start and end at the edge of a run of letters. True for languages whose words are made of whole units, such as English and Korean |
 | `templates` | The optional template groups (Step 5) |
 | `joint_spaces` | Whether the two gaps around a space are decided together (Step 6) |
@@ -148,12 +150,14 @@ The feature templates are defined once in `packed_model.rs` (`TEMPLATES`):
 `WC1`--`WC4` char/type mixed templates, the `TW1`--`TW4` character
 trigram templates (issue #336), the `QW1`--`QW3` character 4-gram
 templates (issue #343) and the `SY1`--`SY3` syllable templates
-(issue #333), which read the whole units around a space. The `templates`
-field of the language's settings decides which optional groups it uses.
+(issue #333), which read the whole units around a space, or on both sides
+of a mark that ends each syllable (`syllable_mark_type_id`). `sy_wide` adds
+`SY4`--`SY7` (issue #416), which read the second unit on each side. The
+`templates` field of the language's settings decides which optional groups it uses.
 Thai's, for example:
 
 ```rust
-templates: TemplateSet { wc: false, tw: true, qw: true, sy: false },
+templates: TemplateSet { wc: false, tw: true, qw: true, sy: false, sy_wide: false },
 ```
 
 Every language names every group -- adding a template group without a
@@ -172,15 +176,18 @@ beyond the standard error -- 82.76% without vs. 82.61% with, see
 raised the best dev Word F1 by more than one standard error: Thai gained
 4.76 points, Japanese and English 0.26 and 0.18, and Chinese and Korean
 none (see [Language Support
-Overview](overview.md#why-japanese-english-thai-lao-and-french-have-tw-features)).
+Overview](overview.md#which-languages-have-tw-features)).
 Issue #343 adopted `QW` for Thai alone: Thai and English passed the same
 rule (by 0.90 and 0.09 points), but the English model retrained with
 `QW` scored 0.01 points higher on the test split for 14% more
 segmentation instructions, so English was left out (see [Language Support
 Overview](overview.md#why-only-thai-and-lao-have-qw-features)). Issue #333 added
 `SY` for Vietnamese, which puts a space between syllables: it raised the
-dev Word F1 by 2.74 points (see [Language Support
-Overview](overview.md#why-only-vietnamese-has-sy-features)).
+dev Word F1 by 2.74 points. Issue #416 added it, with `sy_wide`, for
+Classical Tibetan, which writes a mark after each syllable: it raised the
+Word F1 on texts held out of training by about 3 points (see [Language
+Support
+Overview](overview.md#why-vietnamese-and-classical-tibetan-have-sy-features)).
 As a starting heuristic: if your language's character types have enough
 variety to make WC features informative, include them; if your type
 system is low-entropy (like Korean's/English's dominant "SN"/"A" or
@@ -188,7 +195,7 @@ whitespace-dominated distribution), exclude them. `TW` and `QW` help most
 where words are long and built from few distinct characters, as in
 Thai -- but verify with numbers before committing bundled models to either
 choice. A model with `TW`, `QW` or `SY` features needs a litsea newer than
-0.16.0 (see [Model
+0.16.0, and one with `SY4`--`SY7` features a litsea newer than 0.20.0 (see [Model
 File Format](../advanced/model-file-format.md#compatibility)).
 
 ## Step 6: Choose a Corpus Protocol
@@ -300,7 +307,7 @@ Do not guess the epoch count or the tag-free/WC/TW/QW/SY decisions -- run a
 sweep on a held-out **dev** split (never the test split, which should be
 touched only once at the end) across a handful of epoch counts, and compare
 tag-free vs. tagged and (per Step 5) WC vs. no-WC, TW vs. no-TW, QW vs.
-no-QW and, for a language that separates syllables with spaces, SY vs.
+no-QW and, for a language that separates syllables with spaces or a mark, SY vs.
 no-SY at the best epoch count for each. English's sweep before `TW`, for example, found
 quality peaking at 20 epochs and degrading slightly beyond it, and with
 `TW` (issue #336) the pick moved to 100 epochs pruned to 10,000 features

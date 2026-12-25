@@ -23,6 +23,11 @@ pub(crate) struct LanguageSpec {
     /// The type id of the whitespace class ("W"), or `None` if the language
     /// has none (its spaces fall into another class).
     pub(super) space_type_id: Option<u8>,
+    /// The type id of the mark that separates the language's syllables (the
+    /// tsheg of Tibetan, issue #416), or `None` if it has no such mark. The
+    /// `SY*` templates read the syllables at the gap after the mark; without
+    /// one, those around a space.
+    pub(super) syllable_mark_type_id: Option<u8>,
     /// Whether a user-dictionary occurrence must start and end at a unit
     /// boundary (issue #357), that is, not between two characters of a run
     /// of letters, digits and combining marks (the units of

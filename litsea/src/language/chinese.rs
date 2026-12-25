@@ -11,6 +11,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     type_codes: TYPE_CODES,
     classify: chinese_char_type_id,
     space_type_id: None,
+    syllable_mark_type_id: None,
     // Words split inside runs of letters, so dictionary words match anywhere.
     user_words_at_unit_boundaries: false,
     // On the dev split of UD r2.18, neither `TW*` (-0.14 points, issue #336)
@@ -20,6 +21,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         tw: false,
         qw: false,
         sy: false,
+        sy_wide: false,
     },
     joint_spaces: false,
 };

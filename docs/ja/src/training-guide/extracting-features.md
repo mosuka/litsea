@@ -66,6 +66,7 @@ litsea extract --format tsv -l thai ./th_corpus.tsv ./th_features.txt
 litsea extract --format tsv --tag-free -l vietnamese ./vi_corpus.tsv ./vi_features.txt
 litsea extract --format tsv --tag-free -l lao ./lo_corpus.tsv ./lo_features.txt
 litsea extract --format tsv --tag-free -l french ./fr_corpus.tsv ./fr_features.txt
+litsea extract --format tsv --tag-free -l classical_tibetan ./xct_corpus.tsv ./xct_features.txt
 ```
 
 入力はタブ区切りのコーパス（1行1文、トークンをタブで区切る）で、トークンとして
@@ -111,7 +112,7 @@ litsea extract --pos -l japanese ./pos_corpus.txt ./pos_features
 | `<FEATURES_PREFIX>.lexicon` | 候補タグ語彙表（`surface\tTAG:count[,TAG:count...]`、出現頻度の高い順） |
 
 `litsea train --pos` は同じプレフィックスから3ファイルすべてを読み込みます。
-コーパスが `corpus_udtreebank.sh -p -s` の出力する空白保持の `word/POS` TSV である場合は `--format tsv` を併用してください（issue #198）-- テキストに空白がある言語の同梱の二段構成モデルが学習に使っているプロトコルです（ラオ語のコーパスは、代わりに `scripts/corpus_hvulao.py --pos` で作ります）。
+コーパスが `corpus_udtreebank.sh -p -s` の出力する空白保持の `word/POS` TSV である場合は `--format tsv` を併用してください（issue #198）-- テキストに空白がある言語の同梱の二段構成モデルが学習に使っているプロトコルです（ラオ語のコーパスは代わりに `scripts/corpus_hvulao.py --pos` で、古典チベット語のコーパスは `scripts/corpus_tibetan.py --pos` で作ります）。
 
 ### `--stage2-features` の選び方
 

@@ -11,6 +11,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     type_codes: TYPE_CODES,
     classify: english_char_type_id,
     space_type_id: Some(5),
+    syllable_mark_type_id: None,
     // In the UD Vietnamese-VTB test split no word boundary falls inside a unit
     // (a whole syllable).
     user_words_at_unit_boundaries: true,
@@ -25,6 +26,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         tw: false,
         qw: false,
         sy: true,
+        sy_wide: false,
     },
     // A space separates syllables and is either inside a word or between two,
     // so both gaps around it always carry the same label (issue #333).

@@ -73,6 +73,7 @@ held-out の数値は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK test split と HVULao_
 | 広東語‖ | 87.12% | 74.40% | 未計測 |
 | ラオ語†† | 85.12% | 77.52% | 未計測 |
 | フランス語‡‡ | 99.77% | 94.76% | 未計測 |
+| 古典チベット語§§ | 91.67% | 87.01% | 未計測 |
 
 \* issue #331 で、1 分間の load average が 2.8〜6.6 のときに、以前の
 `chinese_pos.model`（UD Chinese-GSD だけで学習）と交互に測った値です。以前のモデルは
@@ -138,6 +139,14 @@ issue #388 では `cargo bench` で計測していません。代わりにユー
 
 ‡‡ UD French-GSD の test split での値です（ParisStories と Rhapsodie の
 test split は[フランス語](../language-support/french.md#学習済みモデル)を参照）。
+
+§§ 3 組のテキストそれぞれの末尾 5 分の 1 のページを合わせた値です。各組は、同梱の
+モデルと同じ方法でほかの組から学習したモデルで採点しています
+（[古典チベット語](../language-support/classical-tibetan.md#学習済みモデル)を参照）。
+スループットは issue #416 では `cargo bench` で計測していません。代わりにユーザー
+空間の命令数で数えると（`perf stat -e instructions:u`、`jatakanidana.txt` の
+222,234 文字に対する `litsea segment --pos`、3 回の中央値）、このモデルはテキストの
+タグ付けに 458.5M 命令、読み込みに 800.0M 命令を要しました。
 
 留意すべき 2 つの観察:
 
@@ -217,6 +226,9 @@ trigram で学習し直してからは（issue #336）、どちらも 98.59% で
 フランス語（issue #437）は英語と同じく語の間に空白を入れて書き、2 つの
 モデルはどちらも同じく空白保持コーパスで学習しています
 （[フランス語](../language-support/french.md)を参照）。
+古典チベット語（issue #416）は、ほとんどの句の後に空白があり、2 つのモデルは
+どちらもやはり空白保持コーパスで学習しています
+（[古典チベット語](../language-support/classical-tibetan.md#学習コーパス)を参照）。
 
 ## stage-2 特徴量セットの選び方
 
@@ -277,6 +289,10 @@ UD Chinese-GSD と Chinese-GSDSimp の dev split で測った数値です。issu
 0.12 ポイント上回ったため、`lao_pos.model` は `balanced` を使用しています。
 フランス語（issue #437）では、`french_pos.model` は `full` を 20 エポックで
 使用しています（[フランス語](../language-support/french.md#設定の選び方)を参照）。
+古典チベット語（issue #416）では、学習から除いたテキストの 3 組の平均で、20 エポックの
+`full` の Tagged F1 が最良（88.36%）で、同じエポック数の `balanced` を 1.4 ポイント、
+`fast` を 1.6 ポイント上回ったため、`classical_tibetan_pos.model` は `full` を使用して
+います。
 別の特徴量セットで再学習するには
 `extract --pos --stage2-features <set>` + `train --pos` を再実行するだけで、
 パイプラインの他の部分を変更する必要はありません。

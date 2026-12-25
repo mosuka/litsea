@@ -149,6 +149,16 @@ L’ école   est   fermée   aujourd’hui .
 As in Thai, the space of the input is a token of its own, printed between
 two separators.
 
+**Classical Tibetan:**
+
+```sh
+echo "འདི་སྐད་བདག་གིས་ཐོས་པའི་དུས་གཅིག་ན།" | litsea segment -l classical_tibetan ./models/classical_tibetan.model
+```
+
+```text
+འདི་ སྐད་ བདག་ གིས་ ཐོས་པ འི་ དུས་ གཅིག་ ན །
+```
+
 **Processing a file:**
 
 ```sh

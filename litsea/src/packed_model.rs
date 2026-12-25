@@ -36,7 +36,7 @@ use rustc_hash::FxHashMap;
 
 use crate::adaboost::AdaBoost;
 use crate::language::Language;
-use crate::syllable::is_syllable_feature;
+use crate::syllable::syllable_feature_group;
 
 /// Boundary-tag id for "U" (unknown / padding).
 pub(crate) const TAG_U: u8 = 0;
@@ -96,10 +96,13 @@ pub(crate) enum TemplateGroup {
     Tw,
     /// `QW*`: character 4-grams (#343).
     Qw,
-    /// `SY*`: the syllables around a space (#333). Not slot templates:
-    /// they are rendered and scored by `crate::syllable`, outside
-    /// [`TEMPLATES`].
+    /// `SY1..SY3`: the syllables around a space (#333) or after a mark that
+    /// separates syllables (#416). Not slot templates: they are rendered and
+    /// scored by `crate::syllable`, outside [`TEMPLATES`].
     Sy,
+    /// `SY4..SY7`: the second syllable on each side (#416), alone and with
+    /// the first. Outside [`TEMPLATES`], as `Sy`.
+    SyWide,
 }
 
 impl TemplateGroup {
@@ -115,6 +118,7 @@ impl TemplateGroup {
             TemplateGroup::Tw => 2,
             TemplateGroup::Qw => 3,
             TemplateGroup::Sy => 4,
+            TemplateGroup::SyWide => 5,
         }
     }
 }
@@ -224,7 +228,7 @@ pub(crate) const TEMPLATES: [Template; 49] = [
 /// version this engine reads.
 pub(crate) const MAX_FORMAT_VERSION: u32 = {
     // The syllable templates are not in TEMPLATES.
-    let mut version = TemplateGroup::Sy.format_version();
+    let mut version = TemplateGroup::SyWide.format_version();
     let mut i = 0;
     while i < TEMPLATES.len() {
         let v = TEMPLATES[i].group.format_version();
@@ -537,8 +541,8 @@ fn renders(template: &Template, feature: &str) -> bool {
 /// [`TemplateGroup::format_version`] of its template. A string of no
 /// template needs version 1: every engine ignores strings it cannot parse.
 pub(crate) fn feature_format_version(feature: &str) -> u32 {
-    if is_syllable_feature(feature) {
-        return TemplateGroup::Sy.format_version();
+    if let Some(group) = syllable_feature_group(feature) {
+        return group.format_version();
     }
     VERSIONED_IDS
         .iter()
@@ -561,9 +565,12 @@ pub(crate) struct TemplateSet {
     pub(crate) tw: bool,
     /// Whether the `QW*` templates are used.
     pub(crate) qw: bool,
-    /// Whether the `SY*` syllable templates are used (rendered by
+    /// Whether the `SY1..SY3` syllable templates are used (rendered by
     /// `crate::syllable`, not by [`TemplateSet::templates`]).
     pub(crate) sy: bool,
+    /// Whether the `SY4..SY7` syllable templates are used too. Only read
+    /// when `sy` is true.
+    pub(crate) sy_wide: bool,
 }
 
 impl TemplateSet {
@@ -575,16 +582,23 @@ impl TemplateSet {
         tw: true,
         qw: true,
         sy: true,
+        sy_wide: true,
     };
 
     /// Returns true when `template`'s group is in this set.
     pub(crate) fn contains(self, template: &Template) -> bool {
-        match template.group {
+        self.contains_group(template.group)
+    }
+
+    /// Returns true when `group` is in this set.
+    pub(crate) fn contains_group(self, group: TemplateGroup) -> bool {
+        match group {
             TemplateGroup::Base => true,
             TemplateGroup::Wc => self.wc,
             TemplateGroup::Tw => self.tw,
             TemplateGroup::Qw => self.qw,
             TemplateGroup::Sy => self.sy,
+            TemplateGroup::SyWide => self.sy && self.sy_wide,
         }
     }
 
@@ -738,6 +752,9 @@ pub(crate) struct PackedModel {
     /// the scorer renders each string and probes it. Empty unless the
     /// language uses `SY*`.
     pub(crate) sy: FxHashMap<String, f64>,
+    /// Whether `sy` has a weight of a wide template (`SY4..SY7`, #416); the
+    /// scorer renders those strings only then.
+    pub(crate) sy_wide: bool,
     /// Type id -> `[UC1..UC6]` weights: the scatter twin of the `UC*`
     /// dense tables (one direct index per position).
     pub(crate) uc: Vec<[f64; 6]>,
@@ -864,14 +881,18 @@ impl PackedModel {
         let mut tw: FxHashMap<u64, [f64; 4]> = FxHashMap::default();
         let mut qw: FxHashMap<u128, [f64; 3]> = FxHashMap::default();
         let mut sy: FxHashMap<String, f64> = FxHashMap::default();
+        let mut sy_wide = false;
         let mut dense: Vec<Vec<f64>> = TEMPLATES
             .iter()
             .map(|t| if t.is_dense() { vec![0.0; t.dense_size(type_radix)] } else { Vec::new() })
             .collect();
         let mut keys = Vec::new();
         for (feature, weight) in learner.feature_weights() {
-            if set.sy && is_syllable_feature(feature) {
-                sy.insert(feature.to_string(), weight);
+            if let Some(group) = syllable_feature_group(feature) {
+                if set.contains_group(group) {
+                    sy_wide |= group == TemplateGroup::SyWide;
+                    sy.insert(feature.to_string(), weight);
+                }
                 continue;
             }
             keys.clear();
@@ -952,6 +973,7 @@ impl PackedModel {
             tw,
             qw,
             sy,
+            sy_wide,
             uc,
             bc,
             tc,
@@ -1027,6 +1049,7 @@ mod tests {
             (Language::Cantonese, with(&wc)),
             (Language::Lao, with(&tw_qw)),
             (Language::French, with(&tw)),
+            (Language::ClassicalTibetan, with(&tw)),
         ];
         let languages: Vec<Language> = expected.iter().map(|(language, _)| *language).collect();
         assert_eq!(languages, Language::ALL, "a language has no expected templates");
@@ -1044,11 +1067,14 @@ mod tests {
         // The full set is the whole table.
         assert_eq!(TemplateSet::ALL.templates().count(), TEMPLATES.len());
         // The SY templates (#333) are outside TEMPLATES; only Vietnamese
-        // uses them. Vietnamese and Lao (#388) decide a space's two gaps
+        // and Classical Tibetan (#416) use them, and only the latter the
+        // wide ones. Vietnamese and Lao (#388) decide a space's two gaps
         // together.
         for &language in Language::ALL {
             let vietnamese = language == Language::Vietnamese;
-            assert_eq!(language.templates().sy, vietnamese, "{language}");
+            let tibetan = language == Language::ClassicalTibetan;
+            assert_eq!(language.templates().sy, vietnamese || tibetan, "{language}");
+            assert_eq!(language.templates().sy_wide, tibetan, "{language}");
             let joint = vietnamese || language == Language::Lao;
             assert_eq!(language.joint_spaces(), joint, "{language}");
         }
@@ -1067,13 +1093,16 @@ mod tests {
             let version = match group {
                 TemplateGroup::Tw => 2,
                 TemplateGroup::Qw => 3,
-                TemplateGroup::Sy => unreachable!("SY templates are not in TEMPLATES"),
+                TemplateGroup::Sy | TemplateGroup::SyWide => {
+                    unreachable!("SY templates are not in TEMPLATES")
+                }
                 TemplateGroup::Base | TemplateGroup::Wc => 1,
             };
             assert_eq!(group.format_version(), version, "{}", template.prefix);
         }
         assert_eq!(TemplateGroup::Sy.format_version(), 4);
-        assert_eq!(MAX_FORMAT_VERSION, 4);
+        assert_eq!(TemplateGroup::SyWide.format_version(), 5);
+        assert_eq!(MAX_FORMAT_VERSION, 5);
         assert_eq!(VERSIONED_IDS.to_vec(), TW_IDS.chain(QW_IDS).collect::<Vec<_>>());
     }
 
@@ -1088,6 +1117,9 @@ mod tests {
         for f in ["SY1:hôm", "SY2:</s>", "SY3:<s> nay", "SY1:", "SY3:a b\t0.5"] {
             assert_eq!(feature_format_version(f), 4, "{f}");
         }
+        for f in ["SY4:<s>", "SY5:ང", "SY6:ང ས", "SY7:ང ས\t0.5"] {
+            assert_eq!(feature_format_version(f), 5, "{f}");
+        }
         // Templates of version 1, strings of no template, and near-misses
         // without the ':' separator or with another prefix need version 1.
         for f in [
@@ -1101,7 +1133,8 @@ mod tests {
             "QW4:abcd",
             "XQW1:abcd",
             "SY1",
-            "SY4:hôm",
+            "SY4",
+            "SY8:hôm",
             "SY0:hôm",
             "XSY1:hôm",
             "sy1:hôm",
@@ -1436,6 +1469,7 @@ mod tests {
                     tw,
                     qw,
                     sy: false,
+                    sy_wide: false,
                 },
                 &learner,
             );
@@ -1470,6 +1504,31 @@ mod tests {
         let packed = PackedModel::build(Language::Vietnamese, without, &learner);
         assert!(packed.sy.is_empty());
         assert_eq!(packed.uw.len(), 1);
+    }
+
+    #[test]
+    fn test_packed_model_build_keeps_wide_syllable_features_of_the_set() {
+        // SY4..SY7 lines (#416) are kept for a set with the wide templates
+        // only, and the model says whether it has any.
+        let model = "litsea-segmentation v5\nSY1:ང\t0.5\nSY4:ས\t0.25\nSY7:ང ས\t0.125\n0.0\n";
+        let mut learner = AdaBoost::new(0.01, 100);
+        learner.load_model_from_reader(model.as_bytes()).unwrap();
+        let tibetan = Language::ClassicalTibetan;
+        let packed = PackedModel::build(tibetan, tibetan.templates(), &learner);
+        assert_eq!(packed.sy.len(), 3);
+        assert!(packed.sy_wide);
+        let near = TemplateSet {
+            sy_wide: false,
+            ..tibetan.templates()
+        };
+        let packed = PackedModel::build(tibetan, near, &learner);
+        assert_eq!(packed.sy.keys().collect::<Vec<_>>(), ["SY1:ང"]);
+        assert!(!packed.sy_wide);
+        let none = TemplateSet {
+            sy: false,
+            ..tibetan.templates()
+        };
+        assert!(PackedModel::build(tibetan, none, &learner).sy.is_empty());
     }
 
     #[test]

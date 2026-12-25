@@ -99,9 +99,10 @@ for the start and the end of the sentence. Units are lowercased. The
 features fire at both gaps of a space; for a run of spaces, at the gap
 before the run and the gap after it.
 
-`SY` is only enabled for Vietnamese (see
+Only [Classical Tibetan](classical-tibetan.md#syllable-features) uses `SY`
+besides Vietnamese, after the mark that ends each of its syllables (see
 [Feature Extraction](../algorithm/feature-extraction.md#language-specific-features)).
-A model with `SY` features is format v4 and declares it in its header
+A model with these `SY` features is format v4 and declares it in its header
 (see [Model File Format](../advanced/model-file-format.md)).
 
 ## Character Types

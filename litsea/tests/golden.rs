@@ -429,6 +429,44 @@ fn golden_segment_french() {
 }
 
 #[test]
+fn golden_segment_classical_tibetan() {
+    // Pins the current output of classical_tibetan.model (issue #416),
+    // trained on the four texts of Tibetan in Digital Communication. The
+    // tsheg stays with the syllable before it.
+    let segmenter = adaboost_segmenter(Language::ClassicalTibetan, "classical_tibetan.model");
+    assert_segment(
+        &segmenter,
+        &[
+            // A particle written without a tsheg before it is a word (`འི་`).
+            (
+                "འདི་སྐད་བདག་གིས་ཐོས་པའི་དུས་གཅིག་ན།",
+                &["འདི་", "སྐད་", "བདག་", "གིས་", "ཐོས་པ", "འི་", "དུས་", "གཅིག་", "ན", "།"],
+            ),
+            // Two shads with a space between them.
+            (
+                "སངས་རྒྱས་དང་བྱང་ཆུབ་སེམས་དཔའ་ཐམས་ཅད་ལ་ཕྱག་འཚལ་ལོ། །",
+                &[
+                    "སངས་རྒྱས་",
+                    "དང་",
+                    "བྱང་ཆུབ་སེམས་དཔའ་",
+                    "ཐམས་ཅད་",
+                    "ལ་",
+                    "ཕྱག་",
+                    "འཚལ་",
+                    "ལོ",
+                    "།",
+                    " ",
+                    "།",
+                ],
+            ),
+            // Edge case: one syllable.
+            ("ང་", &["ང་"]),
+        ],
+    );
+    assert!(segmenter.segment("").is_empty());
+}
+
+#[test]
 fn golden_segment_with_pos_japanese_two_stage() {
     let segmenter = two_stage_segmenter(Language::Japanese, "japanese_pos.model");
     assert_segment_with_pos(
@@ -1033,6 +1071,47 @@ fn golden_segment_with_pos_french_two_stage() {
                     ("!", "PUNCT"),
                     ("\u{00A0}", "X"),
                     ("»", "PUNCT"),
+                ],
+            ),
+        ],
+    );
+    assert!(segmenter.segment_with_pos("").expect("two-stage learner is set").is_empty());
+}
+
+#[test]
+fn golden_segment_with_pos_classical_tibetan_two_stage() {
+    // Pins the current output of classical_tibetan_pos.model (issue #416),
+    // trained on the same texts as classical_tibetan.model.
+    let segmenter = two_stage_segmenter(Language::ClassicalTibetan, "classical_tibetan_pos.model");
+    assert_segment_with_pos(
+        &segmenter,
+        &[
+            (
+                "འདི་སྐད་བདག་གིས་ཐོས་པའི་དུས་གཅིག་ན།",
+                &[
+                    ("འདི་", "DET"),
+                    ("སྐད་", "NOUN"),
+                    ("བདག་", "PRON"),
+                    ("གིས་", "ADP"),
+                    ("ཐོས་པ", "VERB"),
+                    ("འི་", "ADP"),
+                    ("དུས་", "NOUN"),
+                    ("གཅིག་", "NUM"),
+                    ("ན", "ADP"),
+                    ("།", "PUNCT"),
+                ],
+            ),
+            (
+                "སངས་རྒྱས་ལ་ཕྱག་འཚལ་ལོ། །",
+                &[
+                    ("སངས་རྒྱས་", "NOUN"),
+                    ("ལ་", "ADP"),
+                    ("ཕྱག་", "NOUN"),
+                    ("འཚལ་", "VERB"),
+                    ("ལོ", "PART"),
+                    ("།", "PUNCT"),
+                    (" ", "X"),
+                    ("།", "PUNCT"),
                 ],
             ),
         ],
