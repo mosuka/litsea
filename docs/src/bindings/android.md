@@ -86,23 +86,22 @@ Segmenter.fromBytes(Language.JAPANESE, model).use { segmenter ->
 8-9 。 PUNCT
 ```
 
-Loading a model takes a while, and segmenting a long text too: do both off the main thread. A `Segmenter` is loaded once and kept as long as the app needs it; `close()` frees it. [`litsea-android/example`](https://github.com/mosuka/litsea/tree/main/litsea-android/example) is an app that shows the words of what one types, in every supported language, with the models in its assets. Its view model loads the model of the language that is chosen, and segments the text each time it changes:
+Loading a model takes a while, and segmenting a long text too: do both off the main thread. A `Segmenter` is loaded once and kept as long as the app needs it; `close()` frees it. [`litsea-android/example`](https://github.com/mosuka/litsea/tree/main/litsea-android/example) is an app that shows the words of what one types, in every supported language, and downloads the model of a language when it is first chosen. Its view model loads the model of the language that is chosen, or loads it again when one tries again after a failure, and segments the text each time it changes:
 
 ```kotlin
 // Loading a model and segmenting a long text take a while: not on the main thread.
 viewModelScope.launch(Dispatchers.Default) {
-    snapshotFlow { sample }
-        .collectLatest { sample ->
-            val model = assets.open(sample.model).use { it.readBytes() }
+    snapshotFlow { choice }
+        .collectLatest { choice ->
             // `use` closes the segmenter when another language is chosen or the app ends.
-            Segmenter.fromBytes(sample.language, model).use { segmenter ->
+            load(choice)?.use { segmenter ->
                 // The last text alone counts, however fast one types.
                 snapshotFlow { text }
                     .conflate()
                     .collect { text ->
                         val start = System.nanoTime()
                         val tokens = segmenter.segmentWithPos(text)
-                        lastResult = Result(sample, tokens, System.nanoTime() - start)
+                        choice.state = Result(tokens, System.nanoTime() - start)
                     }
             }
         }
@@ -113,7 +112,7 @@ viewModelScope.launch(Dispatchers.Default) {
 
 ### Models from a URL
 
-The Android library does not download: `Segmenter.fromUri` and `loadModel` take a path or a `file://` path, and throw a `LitseaException` of the kind `UNSUPPORTED` for an `http(s)://` URL. Fetch the model with what the app uses for its requests, and pass its bytes to `Segmenter.fromBytes`.
+The Android library does not download: `Segmenter.fromUri` and `loadModel` take a path or a `file://` path, and throw a `LitseaException` of the kind `UNSUPPORTED` for an `http(s)://` URL. Fetch the model with what the app uses for its requests, and pass its bytes to `Segmenter.fromBytes`. The example does so without another library: its [`ModelStore.kt`](https://github.com/mosuka/litsea/blob/main/litsea-android/example/src/main/kotlin/io/github/mosuka/litsea/example/ModelStore.kt) downloads a model of a [release](https://github.com/mosuka/litsea/releases) with `HttpURLConnection`, and keeps it in the cache directory of the app. An app that downloads needs the permission `android.permission.INTERNET`.
 
 ## User dictionary
 

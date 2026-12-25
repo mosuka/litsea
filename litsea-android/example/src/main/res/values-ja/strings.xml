@@ -4,6 +4,9 @@
     <string name="text">テキスト</string>
     <string name="clear">テキストを消す</string>
     <string name="empty">テキストを入力すると、単語に分けて表示します。</string>
+    <string name="missing">この版の Litsea には、この言語のモデルがありません。</string>
+    <string name="failed">モデルをダウンロードできませんでした。</string>
+    <string name="again">もう一度試す</string>
     <plurals name="statistics">
         <item quantity="other">%1$d トークン、%2$.2f ミリ秒</item>
     </plurals>

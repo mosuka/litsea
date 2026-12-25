@@ -1,53 +1,77 @@
 package io.github.mosuka.litsea.example
 
 import android.app.Application
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.mosuka.litsea.LitseaException
 import io.github.mosuka.litsea.Segmenter
 import io.github.mosuka.litsea.Token
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
 
-/** The tokens of a text, with the language of the model and the time the call took. */
-data class Result(val sample: Sample, val tokens: List<Token>, val nanoseconds: Long)
+/** What there is to show for a language. */
+sealed interface State
+
+/** The model loads: the part of it that is downloaded, from 0 to 1, or null when none is yet. */
+data class Loading(val progress: Float? = null) : State
+
+/** There is no model: the server does not have it ([isMissing]), or it did not get here. */
+data class Failure(val isMissing: Boolean) : State
+
+/** The tokens of the text, with the time the call took. */
+data class Result(val tokens: List<Token>, val nanoseconds: Long) : State
 
 /** The language, the text and its tokens, which outlive a rotation of the device. */
 class DemoViewModel(application: Application) : AndroidViewModel(application) {
+    /**
+     * A language that was chosen, or tried again. Each has a state of its own, so that what an
+     * earlier one still does is not shown.
+     */
+    private class Choice(val sample: Sample) {
+        var state by mutableStateOf<State>(Loading())
+    }
+
+    private var choice by mutableStateOf(Choice(Sample.JAPANESE))
+
     /** The language chosen. */
-    var sample by mutableStateOf(Sample.JAPANESE)
-        private set
+    val sample: Sample
+        get() = choice.sample
+
+    /** What there is to show for it. */
+    val state: State
+        get() = choice.state
 
     /** The text of the field. */
     var text by mutableStateOf(sample.text)
 
-    private var lastResult by mutableStateOf<Result?>(null)
-
-    /** The tokens of the text, or null while the model of the language loads. */
-    val result: Result?
-        get() = lastResult?.takeIf { it.sample == sample }
+    private val models =
+        ModelStore(
+            application.cacheDir.resolve("models/${BuildConfig.VERSION_NAME}"),
+            BuildConfig.MODELS_URL,
+        )
 
     init {
-        val assets = application.assets
         // Loading a model and segmenting a long text take a while: not on the main thread.
         viewModelScope.launch(Dispatchers.Default) {
-            snapshotFlow { sample }
-                .collectLatest { sample ->
-                    val model = assets.open(sample.model).use { it.readBytes() }
+            snapshotFlow { choice }
+                .collectLatest { choice ->
                     // `use` closes the segmenter when another language is chosen or the app ends.
-                    Segmenter.fromBytes(sample.language, model).use { segmenter ->
+                    load(choice)?.use { segmenter ->
                         // The last text alone counts, however fast one types.
                         snapshotFlow { text }
                             .conflate()
                             .collect { text ->
                                 val start = System.nanoTime()
                                 val tokens = segmenter.segmentWithPos(text)
-                                lastResult = Result(sample, tokens, System.nanoTime() - start)
+                                choice.state = Result(tokens, System.nanoTime() - start)
                             }
                     }
                 }
@@ -56,7 +80,30 @@ class DemoViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Chooses a language, with its text. */
     fun choose(sample: Sample) {
-        this.sample = sample
+        choice = Choice(sample)
         text = sample.text
     }
+
+    /** Loads the model again, after a [Failure]. */
+    fun tryAgain() {
+        choice = Choice(choice.sample)
+    }
+
+    /** The segmenter of a language, or null after a failure, which the screen then shows. */
+    private suspend fun load(choice: Choice): Segmenter? =
+        try {
+            val model = models.load(choice.sample.model) { choice.state = Loading(it) }
+            Segmenter.fromBytes(choice.sample.language, model)
+        } catch (e: IOException) {
+            // (Android leaves the stack trace of an unknown host out.)
+            Log.w("Litsea", "The model is not there: $e", e)
+            choice.state = Failure(isMissing = e is NoSuchModelException)
+            null
+        } catch (e: LitseaException) {
+            // Something else than a model came, such as the page of a network that asks to log in.
+            Log.w("Litsea", "The model cannot be loaded", e)
+            models.remove(choice.sample.model)
+            choice.state = Failure(isMissing = false)
+            null
+        }
 }

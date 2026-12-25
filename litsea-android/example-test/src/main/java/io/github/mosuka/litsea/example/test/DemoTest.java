@@ -3,6 +3,7 @@ package io.github.mosuka.litsea.example.test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
@@ -17,7 +18,9 @@ import androidx.test.uiautomator.Direction;
 import androidx.test.uiautomator.UiDevice;
 import androidx.test.uiautomator.UiObject2;
 import androidx.test.uiautomator.Until;
+import io.github.mosuka.litsea.example.test.ModelServer.Answer;
 import java.io.IOException;
+import java.util.List;
 import java.util.regex.Pattern;
 import org.junit.After;
 import org.junit.Before;
@@ -32,19 +35,42 @@ public class DemoTest {
   /** How long a model may take to load, and a screen to change, in milliseconds. */
   private static final long TIMEOUT = 20_000;
 
+  /** The words of the sample in English. */
+  private static final String ENGLISH =
+      "The/DET  quick/ADJ  brown/NOUN  fox/NOUN  jumps/VERB  over/ADP  the/DET  lazy/ADJ  dog/NOUN"
+          + "  ./PUNCT";
+
+  private final Context context = InstrumentationRegistry.getInstrumentation().getContext();
   private final UiDevice device =
       UiDevice.getInstance(InstrumentationRegistry.getInstrumentation());
 
+  private ModelServer server;
+
   @Before
   public void start() throws IOException {
-    // Not on the screen that the test before left.
-    device.executeShellCommand("am force-stop " + APP);
-    Context context = InstrumentationRegistry.getInstrumentation().getContext();
+    server = new ModelServer(context.getAssets());
+    // Neither on the screen that the test before left, nor with its models.
+    device.executeShellCommand("pm clear " + APP);
+    open();
+    find(By.res("statistics"));
+    assertEquals(
+        "the example is to be built with " + ModelServer.OPTION,
+        List.of("japanese_pos.model"),
+        server.requests());
+  }
+
+  private void open() {
     context.startActivity(
         new Intent(Intent.ACTION_MAIN)
             .setClassName(APP, APP + ".MainActivity")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
-    find(By.res("statistics"));
+  }
+
+  @After
+  public void stop() throws IOException {
+    if (server != null) {
+      server.close();
+    }
   }
 
   @After
@@ -141,33 +167,96 @@ public class DemoTest {
         String.valueOf(words), find(By.res("statistics")).getText().replaceFirst("\\D.*", ""));
   }
 
+  /**
+   * A language with words of one character and more, one that writes spaces, and one with marks.
+   * The tests of the library compare every model with the command.
+   */
   @Test
-  public void everyLanguageTagsItsSample() {
+  public void aLanguageTagsItsSample() {
     assertShows(
         "昨日/ADV  、/PUNCT  友達/NOUN  と/ADP  新しい/ADJ  レストラン/NOUN  で/ADP  食事/NOUN  を/ADP  し/VERB"
             + "  た/AUX  。/PUNCT");
-    choose("中文");
-    assertShows("我/PRON  喜欢/VERB  吃/VERB  中国/PROPN  菜/PART  。/PUNCT");
-    choose("한국어");
-    assertShows("나는/PRON  어제/NOUN  친구와/ADV  영화를/NOUN  보았다/VERB  ./PUNCT");
     choose("English");
-    assertShows(
-        "The/DET  quick/ADJ  brown/NOUN  fox/NOUN  jumps/VERB  over/ADP  the/DET  lazy/ADJ  dog/NOUN"
-            + "  ./PUNCT");
+    assertShows(ENGLISH);
     choose("ไทย");
     assertShows(
         "วัน/NOUN  นี้/DET  อากาศ/NOUN  ดี/VERB  มาก/ADV  ฉัน/PRON  จะ/AUX  ไป/VERB  เดิน/VERB"
             + "  เล่น/VERB");
-    choose("文言");
-    assertShows("學/VERB  而/CCONJ  時/NOUN  習/VERB  之/SCONJ  不/ADV  亦/ADV  說/VERB  乎/PART");
-    choose("Tiếng Việt");
-    assertShows("Hôm nay/NOUN  trời/NOUN  đẹp/ADJ  quá/ADV  ./PUNCT");
-    choose("粵語");
-    assertShows("我哋/PRON  今日/NOUN  去/VERB  飲茶/VERB  。/PUNCT");
-    choose("ລາວ");
-    assertShows("ພວກເຮົາ/PRON  ໄປ/VERB  ໂຮງຮຽນ/NOUN");
-    choose("Français");
-    assertShows("Je/PRON  suis/AUX  allé/VERB  au/ADP  marché/NOUN  ./PUNCT");
+  }
+
+  @Test
+  public void aModelIsDownloadedOnce() throws IOException {
+    choose("English");
+    card("fox", "NOUN");
+    server.close();
+    device.executeShellCommand("am force-stop " + APP);
+    open();
+    card("レストラン", "NOUN");
+    choose("English");
+    card("fox", "NOUN");
+    // The server is not there for the others.
+    choose("ไทย");
+    find(By.res("failed"));
+  }
+
+  @Test
+  public void aDownloadThatBreaksOffCanBeTriedAgain() {
+    server.answer(Answer.HALF);
+    choose("English");
+    find(By.res("failed"));
+    server.answer(Answer.MODEL);
+    find(By.res("again")).click();
+    assertShows(ENGLISH);
+  }
+
+  /** As the models of a language that is newer than the release. */
+  @Test
+  public void aModelThatIsNotThereIsNamedSo() {
+    server.answer(Answer.NOT_FOUND);
+    choose("English");
+    find(By.res("missing"));
+    choose("日本語");
+    card("レストラン", "NOUN");
+  }
+
+  @Test
+  public void anotherLanguageDoesNotWaitForADownload() {
+    server.answer(Answer.STALL);
+    choose("English");
+    find(By.res("progress"));
+    server.waitForRequests(2);
+    server.answer(Answer.MODEL);
+    choose("ไทย");
+    card("อากาศ", "NOUN");
+    // Half of a model is not taken for one.
+    choose("English");
+    assertShows(ENGLISH);
+  }
+
+  @Test
+  public void anErrorIsNotShownForALaterDownload() {
+    server.answer(Answer.HALF);
+    choose("English");
+    find(By.res("failed"));
+    server.answer(Answer.SILENCE);
+    choose("ไทย");
+    server.waitForRequests(3);
+    choose("English");
+    server.waitForRequests(4);
+    device.waitForIdle();
+    find(By.res("progress"));
+    assertNull(
+        "the error of the first download is shown", device.findObject(By.res("failed").pkg(APP)));
+  }
+
+  @Test
+  public void whatIsNoModelIsNotKept() {
+    server.answer(Answer.PAGE);
+    choose("English");
+    find(By.res("failed"));
+    server.answer(Answer.MODEL);
+    find(By.res("again")).click();
+    assertShows(ENGLISH);
   }
 
   @Test

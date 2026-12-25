@@ -5,6 +5,9 @@
     <string name="text">Text</string>
     <string name="clear">Clear the text</string>
     <string name="empty">Type a text to see its words.</string>
+    <string name="missing">This version of Litsea has no model for this language to download.</string>
+    <string name="failed">The model could not be downloaded.</string>
+    <string name="again">Try again</string>
     <plurals name="statistics">
         <item quantity="one">%1$d token in %2$.2f ms</item>
         <item quantity="other">%1$d tokens in %2$.2f ms</item>

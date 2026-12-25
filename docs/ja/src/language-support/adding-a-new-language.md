@@ -312,7 +312,7 @@ litsea evaluate -l english --pos --format tsv models/english_pos.model resources
 | `litsea-python/src/language.rs` | `PyLanguage` のメンバーと、2 つの `From` 実装それぞれのアーム | `test_every_supported_language_has_a_member` |
 | `litsea-python/python/litsea/_litsea.pyi` | `ClassVar` | `test_type_stub_has_every_language` |
 | `litsea-nodejs/package.json` | キーワード | `test_the_npm_package_has_every_language_as_a_keyword` |
-| Android のサンプルアプリの `Sample.kt` と `DemoTest.java` | サンプルと、期待する単語 | `test_the_android_example_has_every_language` |
+| Android のサンプルアプリの `Sample.kt` | サンプルと、品詞モデルの名前 | `test_the_android_example_has_every_language` |
 | `language-support/overview.md`（英語と日本語） | 3 つの表の、言語の行 | `test_the_documentation_has_every_language`、`test_the_documentation_has_the_character_types_of_every_language`、`test_the_documentation_has_the_properties_of_every_language` |
 | `algorithm/character-type-classification.md`（英語と日本語） | 「言語間の比較」の、言語の行 | `test_the_documentation_has_the_character_types_of_every_language` |
 | `pre-trained-models.md`（英語と日本語） | モデルごとの節 | `test_the_documentation_has_every_model` |

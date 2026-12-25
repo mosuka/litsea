@@ -86,23 +86,22 @@ Segmenter.fromBytes(Language.JAPANESE, model).use { segmenter ->
 8-9 。 PUNCT
 ```
 
-モデルの読み込みと長いテキストの分割には時間がかかるので、メインスレッドの外で行ってください。`Segmenter` は 1 回だけ読み込み、使う間は保持します。`close()` で解放します。[`litsea-android/example`](https://github.com/mosuka/litsea/tree/main/litsea-android/example) は、assets に入れたモデルを使い、対応するすべての言語のテキストを入力するそばから単語に分けて表示するアプリです。ViewModel は、選ばれた言語のモデルを読み込み、テキストが変わるたびに分割します。
+モデルの読み込みと長いテキストの分割には時間がかかるので、メインスレッドの外で行ってください。`Segmenter` は 1 回だけ読み込み、使う間は保持します。`close()` で解放します。[`litsea-android/example`](https://github.com/mosuka/litsea/tree/main/litsea-android/example) は、対応するすべての言語のテキストを、入力するそばから単語に分けて表示するアプリです。モデルは、その言語を初めて選んだときにダウンロードします。ViewModel は、選ばれた言語のモデルを読み込み（失敗の後に再試行したときは読み込み直し）、テキストが変わるたびに分割します。
 
 ```kotlin
 // Loading a model and segmenting a long text take a while: not on the main thread.
 viewModelScope.launch(Dispatchers.Default) {
-    snapshotFlow { sample }
-        .collectLatest { sample ->
-            val model = assets.open(sample.model).use { it.readBytes() }
+    snapshotFlow { choice }
+        .collectLatest { choice ->
             // `use` closes the segmenter when another language is chosen or the app ends.
-            Segmenter.fromBytes(sample.language, model).use { segmenter ->
+            load(choice)?.use { segmenter ->
                 // The last text alone counts, however fast one types.
                 snapshotFlow { text }
                     .conflate()
                     .collect { text ->
                         val start = System.nanoTime()
                         val tokens = segmenter.segmentWithPos(text)
-                        lastResult = Result(sample, tokens, System.nanoTime() - start)
+                        choice.state = Result(tokens, System.nanoTime() - start)
                     }
             }
         }
@@ -113,7 +112,7 @@ viewModelScope.launch(Dispatchers.Default) {
 
 ### URL のモデル
 
-Android のライブラリはダウンロードをしません。`Segmenter.fromUri` と `loadModel` が受け取るのはパスと `file://` パスで、`http(s)://` URL を渡すと、種別が `UNSUPPORTED` の `LitseaException` を投げます。モデルはアプリの通信の仕組みで取得し、バイト列を `Segmenter.fromBytes` に渡してください。
+Android のライブラリはダウンロードをしません。`Segmenter.fromUri` と `loadModel` が受け取るのはパスと `file://` パスで、`http(s)://` URL を渡すと、種別が `UNSUPPORTED` の `LitseaException` を投げます。モデルはアプリの通信の仕組みで取得し、バイト列を `Segmenter.fromBytes` に渡してください。サンプルアプリの [`ModelStore.kt`](https://github.com/mosuka/litsea/blob/main/litsea-android/example/src/main/kotlin/io/github/mosuka/litsea/example/ModelStore.kt) は、ほかのライブラリを使わずにこれを行う例です。[リリース](https://github.com/mosuka/litsea/releases)のモデルを `HttpURLConnection` でダウンロードし、アプリのキャッシュディレクトリに保存します。ダウンロードするアプリには、権限 `android.permission.INTERNET` が必要です。
 
 ## ユーザー辞書
 
