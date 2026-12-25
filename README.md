@@ -2,6 +2,11 @@
 
 Litsea is an extremely compact word segmentation and POS (Part-of-Speech) tagging software implemented in Rust, inspired by [TinySegmenter](http://chasen.org/~taku/software/TinySegmenter/) and [TinySegmenterMaker](https://github.com/shogo82148/TinySegmenterMaker). Unlike traditional morphological analyzers such as [MeCab](https://taku910.github.io/mecab/) and [Lindera](https://github.com/lindera/lindera), Litsea does not rely on large-scale dictionaries but instead performs segmentation and POS tagging using compact pre-trained models. It features a fast and safe Rust implementation along with learners designed to be simple and highly extensible.
 
+## Documentation
+
+- [English Documentation](https://mosuka.github.io/litsea/en/)
+- [Japanese Documentation (日本語ドキュメント)](https://mosuka.github.io/litsea/ja/)
+
 ## Key Features
 
 - **Word Segmentation** using AdaBoost binary classification on character n-gram features
