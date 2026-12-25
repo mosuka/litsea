@@ -1028,6 +1028,8 @@ mod tests {
             (Language::Lao, with(&tw_qw)),
             (Language::French, with(&tw)),
         ];
+        let languages: Vec<Language> = expected.iter().map(|(language, _)| *language).collect();
+        assert_eq!(languages, Language::ALL, "a language has no expected templates");
         let mut mismatched = Vec::new();
         for (language, prefixes) in expected {
             let set = language.templates();
@@ -1044,7 +1046,7 @@ mod tests {
         // The SY templates (#333) are outside TEMPLATES; only Vietnamese
         // uses them. Vietnamese and Lao (#388) decide a space's two gaps
         // together.
-        for language in Language::ALL {
+        for &language in Language::ALL {
             let vietnamese = language == Language::Vietnamese;
             assert_eq!(language.templates().sy, vietnamese, "{language}");
             let joint = vietnamese || language == Language::Lao;
@@ -1191,7 +1193,7 @@ mod tests {
         // this context as "TW2:B1B1", which is also (B, 1, sentinel B1);
         // QW1 as "QW1:B2B1B1" (three readings), QW2 as "QW2:B1B1漢" and QW3
         // as "QW3:B1漢E1" (two each).
-        for language in Language::ALL {
+        for &language in Language::ALL {
             let ctx = ctx_for(language);
             let mut seen: FxHashMap<PackedKey, String> = FxHashMap::default();
             for template in TemplateSet::ALL.templates() {
@@ -1552,7 +1554,7 @@ mod tests {
         // For every dense template and language: the scorer's directly
         // computed index equals the index decoded from the packed key (the
         // builder's path), and both are within the table.
-        for language in Language::ALL {
+        for &language in Language::ALL {
             let type_radix = language.type_codes().len();
             let ctx = ctx_for(language);
             for template in TemplateSet::ALL.templates() {
@@ -1649,7 +1651,7 @@ mod tests {
         // in f64 and the comparison does not depend on the order of the
         // additions; they vary along every index, so a swapped or shifted
         // index reads a different value.
-        for language in Language::ALL {
+        for &language in Language::ALL {
             let t = language.type_codes().len();
             let mut dense: Vec<Vec<f64>> = TEMPLATES
                 .iter()

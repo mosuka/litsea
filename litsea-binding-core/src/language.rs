@@ -1,34 +1,13 @@
 //! Language-name handling shared by the bindings.
 //!
-//! [`litsea::Language`] exposes `Display` and `FromStr` but no list of the
-//! supported languages and no `as_str()`, so every binding would otherwise
-//! reimplement "which languages are there" and "how do I report an unknown
-//! one". Both live here instead.
+//! Every binding names the languages and reports an unknown one the same
+//! way, so both live here.
 
 use std::str::FromStr;
 
 use litsea::Language;
 
 use crate::error::{CoreError, CoreResult};
-
-/// Every language the bundled models support, in the order the
-/// documentation lists them.
-///
-/// [`Language`] is `#[non_exhaustive]`, so adding a language upstream does
-/// not break this crate — but this constant must then be extended, which is
-/// checked by `test_supported_languages_round_trip`.
-pub const SUPPORTED_LANGUAGES: [Language; 10] = [
-    Language::Japanese,
-    Language::Chinese,
-    Language::Korean,
-    Language::English,
-    Language::Thai,
-    Language::ClassicalChinese,
-    Language::Vietnamese,
-    Language::Cantonese,
-    Language::Lao,
-    Language::French,
-];
 
 /// Parses a language name into a [`Language`].
 ///
@@ -68,10 +47,10 @@ pub fn language_name(language: Language) -> String {
 /// languages without hardcoding them.
 ///
 /// # Returns
-/// The names of [`SUPPORTED_LANGUAGES`], in the same order.
+/// The names of [`Language::ALL`], in the same order.
 #[must_use]
 pub fn supported_language_names() -> Vec<String> {
-    SUPPORTED_LANGUAGES.iter().map(|l| l.to_string()).collect()
+    Language::ALL.iter().map(Language::to_string).collect()
 }
 
 #[cfg(test)]
@@ -117,24 +96,11 @@ mod tests {
 
     #[test]
     fn test_supported_languages_round_trip() {
-        for language in SUPPORTED_LANGUAGES {
-            let name = language_name(language);
-            assert_eq!(parse_language(&name).unwrap(), language, "{name} did not round-trip");
+        let names = supported_language_names();
+        assert_eq!(names.len(), Language::ALL.len());
+        for (name, &language) in names.iter().zip(Language::ALL) {
+            assert_eq!(*name, language_name(language));
+            assert_eq!(parse_language(name).unwrap(), language, "{name} did not round-trip");
         }
-        assert_eq!(
-            supported_language_names(),
-            vec![
-                "japanese",
-                "chinese",
-                "korean",
-                "english",
-                "thai",
-                "classical_chinese",
-                "vietnamese",
-                "cantonese",
-                "lao",
-                "french"
-            ]
-        );
     }
 }

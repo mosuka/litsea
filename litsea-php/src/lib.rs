@@ -100,20 +100,7 @@ mod tests {
 
     #[test]
     fn test_supported_languages() {
-        assert_eq!(
-            supported_languages(),
-            vec![
-                "japanese",
-                "chinese",
-                "korean",
-                "english",
-                "thai",
-                "classical_chinese",
-                "vietnamese",
-                "cantonese",
-                "lao",
-                "french"
-            ]
-        );
+        let names: Vec<String> = litsea::Language::ALL.iter().map(ToString::to_string).collect();
+        assert_eq!(supported_languages(), names);
     }
 }

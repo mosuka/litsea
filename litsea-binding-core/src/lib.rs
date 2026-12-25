@@ -55,7 +55,7 @@ pub mod trainer;
 
 pub use cancel::CancelToken;
 pub use error::{CoreError, CoreResult, ErrorKind};
-pub use language::{SUPPORTED_LANGUAGES, language_name, parse_language, supported_language_names};
+pub use language::{language_name, parse_language, supported_language_names};
 #[cfg(not(target_arch = "wasm32"))]
 pub use model::read_model_file;
 pub use model::{
@@ -95,3 +95,10 @@ mod tests {
         assert_eq!(version(), litsea::version());
     }
 }
+
+#[cfg(test)]
+use litsea::Language;
+
+#[cfg(test)]
+#[path = "../../litsea/tests/common/bundled.rs"]
+mod bundled;

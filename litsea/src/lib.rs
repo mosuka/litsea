@@ -11,16 +11,8 @@
 //! [`two_stage`] module).
 //!
 //! # Supported Languages
-//! - Japanese
-//! - Chinese (Simplified and Traditional)
-//! - Korean
-//! - English
-//! - Thai
-//! - Classical Chinese (文言)
-//! - Vietnamese (Tiếng Việt)
-//! - Cantonese (粵語)
-//! - Lao (ພາສາລາວ)
-//! - French (français)
+//! Japanese, Chinese, Korean, English and others: [`Language`] has a variant
+//! for each, and [`Language::ALL`] lists them.
 
 pub mod adaboost;
 pub mod error;
@@ -40,6 +32,10 @@ pub mod two_stage;
 pub mod upos;
 pub mod user_dictionary;
 mod word_features;
+
+#[cfg(test)]
+#[path = "../tests/common/bundled.rs"]
+mod bundled;
 
 pub use adaboost::AdaBoost;
 pub use error::{LitseaError, Result};

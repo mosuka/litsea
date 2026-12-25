@@ -7,32 +7,11 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { Segmenter, supportedLanguages, version } from '../index.js'
-import { modelPath, runCli } from './helpers.mjs'
+import { bundledCases, modelPath, runCli } from './helpers.mjs'
 
-// One sentence per language, with the model that handles it.
-const SEGMENTATION_CASES = [
-  ['japanese', 'japanese.model', 'これはテストです。'],
-  ['chinese', 'chinese.model', '我喜欢吃中国菜。'],
-  ['korean', 'korean.model', '안녕하세요 반갑습니다'],
-  ['english', 'english.model', 'The quick brown fox jumps over the lazy dog.'],
-  ['thai', 'thai.model', 'วันนี้อากาศดีมาก ฉันจะไปเดินเล่น'],
-  ['classical_chinese', 'classical_chinese.model', '子曰君子不器'],
-  ['vietnamese', 'vietnamese.model', 'Hôm nay trời đẹp quá.'],
-  ['cantonese', 'cantonese.model', '我哋今日去飲茶。'],
-  ['lao', 'lao.model', 'ພວກເຮົາໄປໂຮງຮຽນ'],
-  ['french', 'french.model', 'Je suis allé au marché.'],
-]
-
-const POS_CASES = [
-  ['japanese', 'japanese_pos.model', 'これはテストです。'],
-  ['korean', 'korean_pos.model', '안녕하세요 반갑습니다'],
-  ['thai', 'thai_pos.model', 'วันนี้อากาศดีมาก ฉันจะไปเดินเล่น'],
-  ['classical_chinese', 'classical_chinese_pos.model', '子曰君子不器'],
-  ['vietnamese', 'vietnamese_pos.model', 'Hôm nay trời đẹp quá.'],
-  ['cantonese', 'cantonese_pos.model', '我哋今日去飲茶。'],
-  ['lao', 'lao_pos.model', 'ພວກເຮົາໄປໂຮງຮຽນ'],
-  ['french', 'french_pos.model', 'Je suis allé au marché.'],
-]
+// One sentence per language, with each of its models.
+const SEGMENTATION_CASES = bundledCases('seg')
+const POS_CASES = bundledCases('pos')
 
 // User dictionary cases (#263): the model splits each registered word
 // without the dictionary, and the English word contains a space.
@@ -348,16 +327,6 @@ test('a rejected promise carries the same code as a thrown error', async () => {
 
 test('version and supportedLanguages', () => {
   assert.match(version(), /^\d+\.\d+\.\d+$/)
-  assert.deepEqual(supportedLanguages(), [
-    'japanese',
-    'chinese',
-    'korean',
-    'english',
-    'thai',
-    'classical_chinese',
-    'vietnamese',
-    'cantonese',
-    'lao',
-    'french',
-  ])
+  const names = SEGMENTATION_CASES.map(([language]) => language)
+  assert.deepEqual(supportedLanguages(), names)
 })

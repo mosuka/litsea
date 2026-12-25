@@ -17,7 +17,8 @@ jobs:
   # only need some of them to exist), so every filter leaves Markdown out; under
   # `some-with-excludes` an exclusion is final. The exceptions are the pages of
   # the C API and of the Go, .NET, Java and Android bindings, which have the
-  # filters c_docs, go_docs, dotnet_docs, java_docs and android_docs.
+  # filters c_docs, go_docs, dotnet_docs, java_docs and android_docs, and the
+  # two pages that list every language and every model, which have core_docs.
   #
   # Only pull requests are filtered. A push to main and a manual run set every
   # output to true and run every job, so a filter that misses something a job
@@ -87,10 +88,23 @@ jobs:
               - 'litsea-cli/**'
               - 'litsea-binding-core/**'
               - 'models/**'
-            # core: Test and Feature check. The unit tests read resources/.
+            # core: Test and Feature check. The unit tests read resources/ and
+            # the fixtures of litsea-wasm, and check that the lists of
+            # languages kept by hand miss none
+            # (litsea/src/language/bundled_tests.rs).
             core:
               - *libs
               - 'resources/**'
+              - 'litsea-wasm/tests/fixtures.tsv'
+              - 'litsea-nodejs/package.json'
+              - 'litsea-android/example/src/main/kotlin/**/Sample.kt'
+              - 'litsea-android/example-test/src/main/java/**/DemoTest.java'
+            # core_docs: the pages those checks read, as c_docs below.
+            core_docs:
+              - 'docs/src/language-support/overview.md'
+              - 'docs/src/pre-trained-models.md'
+              - 'docs/ja/src/language-support/overview.md'
+              - 'docs/ja/src/pre-trained-models.md'
             # c: the C tests and the archive of a release, which holds the
             # root LICENSE. The parity test reads the fixtures of litsea-wasm.
             c:
@@ -173,22 +187,28 @@ jobs:
               - 'docs/src/bindings/android.md'
               - 'docs/ja/src/bindings/android.md'
               - 'litsea-android/*.md'
+            # python, nodejs, php, ruby: the parity tests take their cases
+            # from the fixtures of litsea-wasm.
             python:
               - *libs
               - 'litsea-python/**'
+              - 'litsea-wasm/tests/fixtures.tsv'
             nodejs:
               - *libs
               - 'litsea-nodejs/**'
+              - 'litsea-wasm/tests/fixtures.tsv'
             # php: both PHP jobs. `make test-litsea-php` validates and installs
             # the root composer.json.
             php:
               - *libs
               - 'litsea-php/**'
+              - 'litsea-wasm/tests/fixtures.tsv'
               - 'composer.json'
             # ruby: both Ruby jobs. The gem build copies the root LICENSE.
             ruby:
               - *libs
               - 'litsea-ruby/**'
+              - 'litsea-wasm/tests/fixtures.tsv'
               - 'LICENSE'
             wasm:
               - *libs
@@ -201,6 +221,7 @@ jobs:
         env:
           CODE: ${{ steps.filter.outputs.code }}
           CORE: ${{ steps.filter.outputs.core }}
+          CORE_DOCS: ${{ steps.filter.outputs.core_docs }}
           C: ${{ steps.filter.outputs.c }}
           C_DOCS: ${{ steps.filter.outputs.c_docs }}
           GO: ${{ steps.filter.outputs.go }}
@@ -218,6 +239,7 @@ jobs:
           WASM: ${{ steps.filter.outputs.wasm }}
         run: |
           echo "code=${CODE:-true}" >> "$GITHUB_OUTPUT"
+          if [ "$CORE_DOCS" = "true" ]; then CORE=true; fi
           echo "core=${CORE:-true}" >> "$GITHUB_OUTPUT"
           if [ "$C_DOCS" = "true" ]; then C=true; fi
           echo "c=${C:-true}" >> "$GITHUB_OUTPUT"

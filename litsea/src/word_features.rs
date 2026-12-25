@@ -411,7 +411,7 @@ mod tests {
     /// sentinels) and multi-char Korean type codes.
     #[test]
     fn test_writer_parser_round_trip() {
-        for (language, text) in [
+        let cases = [
             (Language::Japanese, "これは犬です"),
             (Language::Japanese, "3匹のネコ"),
             (Language::Korean, "고양이가 3마리"),
@@ -423,7 +423,11 @@ mod tests {
             (Language::Cantonese, "佢唔係我嘅朋友，的了㗎"),
             (Language::Lao, "ເດັກໆ ໄປ ໓ ຄົນ"),
             (Language::French, "« L’École » a 1\u{202F}000 élèves\u{202F}!"),
-        ] {
+        ];
+        for language in Language::ALL {
+            assert!(cases.iter().any(|(known, _)| known == language), "no text for {language}");
+        }
+        for (language, text) in cases {
             let (sent, type_ids) = context(language, text);
             for start in 0..sent.len() {
                 for end in start + 1..=sent.len() {

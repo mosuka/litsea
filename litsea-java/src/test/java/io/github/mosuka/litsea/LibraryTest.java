@@ -85,7 +85,7 @@ class LibraryTest {
 
   @Test
   void aNumberOfNoLanguageOrTagIsRefused() {
-    for (int number : new int[] {0, 11, -1}) {
+    for (int number : new int[] {0, Native.languageCount() + 1, -1}) {
       LitseaException error =
           assertThrows(LitseaException.class, () -> Native.languageName(number));
       assertEquals(LitseaException.Kind.INVALID_ARGUMENT, error.kind());

@@ -9,6 +9,20 @@ require 'litsea'
 class LitseaTest < Minitest::Test
   REPO_ROOT = File.expand_path('../..', __dir__)
 
+  # A case for each bundled model of a kind (+'seg'+ for the segmentation
+  # models, +'pos'+ for the models that tag): the language, the file name of
+  # the model and a sentence.
+  #
+  # They come from the fixtures of the WebAssembly binding, which have every
+  # bundled model, in the order of the languages: a test of the `litsea`
+  # crate fails otherwise.
+  def self.bundled_cases(mode)
+    path = File.join(REPO_ROOT, 'litsea-wasm', 'tests', 'fixtures.tsv')
+    rows = File.readlines(path, chomp: true, encoding: 'UTF-8').map { |line| line.split("\t") }
+    # The columns: language, model, mode, user words, sentence, output.
+    rows.select { |row| row[2] == mode && row[3] == '-' }.map { |row| row.values_at(0, 1, 4) }
+  end
+
   # Absolute path to a bundled model.
   def model_path(name)
     File.join(REPO_ROOT, 'models', name)

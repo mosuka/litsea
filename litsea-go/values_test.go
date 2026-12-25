@@ -4,23 +4,35 @@ import (
 	"errors"
 	"os"
 	"regexp"
+	"strings"
 	"testing"
 )
 
+// languageConstant is a constant of language.go: its name, and the end of the
+// name of the constant of the C API it is.
+var languageConstant = regexp.MustCompile(`(?m)^\t(\w+) +Language = C\.LITSEA_LANGUAGE_(\w+)$`)
+
 func TestLanguages(t *testing.T) {
-	names := map[Language]string{
-		Japanese: "japanese", Chinese: "chinese", Korean: "korean", English: "english", Thai: "thai",
-		ClassicalChinese: "classical_chinese", Vietnamese: "vietnamese", Cantonese: "cantonese",
-		Lao: "lao", French: "french",
+	// The constants of the package, by the name of the constant of the C API
+	// each is, which TestThePackageUsesTheWholeCAPI compares with the header.
+	source, err := os.ReadFile("litsea-go/language.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	constants := map[string]string{}
+	for _, match := range languageConstant.FindAllSubmatch(source, -1) {
+		constants[string(match[2])] = string(match[1])
 	}
 	languages := Languages()
-	if len(languages) != len(names) {
-		t.Errorf("the library has %d languages, and the package %d", len(languages), len(names))
+	if len(languages) == 0 || len(languages) != len(constants) {
+		t.Errorf("the library has %d languages, and the package %d", len(languages), len(constants))
 	}
 	for _, language := range languages {
 		name := language.String()
-		if name != names[language] {
-			t.Errorf("the language %d is %q, want %q", uint32(language), name, names[language])
+		// ClassicalChinese is classical_chinese.
+		want := strings.ReplaceAll(name, "_", "")
+		if constant := constants[strings.ToUpper(name)]; strings.ToLower(constant) != want {
+			t.Errorf("the constant of %q is %q", name, constant)
 		}
 		if parsed, err := ParseLanguage(name); err != nil || parsed != language {
 			t.Errorf("%q is read as %v, %v", name, parsed, err)
@@ -29,7 +41,7 @@ func TestLanguages(t *testing.T) {
 	if parsed, err := ParseLanguage("JA"); err != nil || parsed != Japanese {
 		t.Errorf("JA is read as %v, %v", parsed, err)
 	}
-	_, err := ParseLanguage("klingon")
+	_, err = ParseLanguage("klingon")
 	wantKind(t, err, ErrInvalidArgument)
 	if name := Language(99).String(); name != "Language(99)" {
 		t.Errorf("a number that is no language is %q", name)

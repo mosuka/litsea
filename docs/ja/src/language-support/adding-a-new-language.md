@@ -33,7 +33,7 @@ pub enum Language {
 }
 
 impl Language {
-    pub(crate) const ALL: [Language; 5] = [ // ← 1 つ増やす
+    pub const ALL: &'static [Language] = &[
         // ...
         Language::Thai,                     // ← new language
     ];
@@ -48,7 +48,7 @@ impl Language {
 ```
 
 - この列挙型に `#[non_exhaustive]` が付いているのは、まさに新しい言語の追加が想定されているためです。したがってバリアントの追加は、下流クレートにとって破壊的変更にはなりません。
-- `Display`、`FromStr`、`ParseLanguageError` のメッセージは `ALL` から作られます。`ALL` の順序はバリアントの順序と同じでなければならず、コンパイル時に確かめられます。
+- `Display`、`FromStr`、`ParseLanguageError` のメッセージに加え、バインディングの言語の一覧と CLI のヘルプも `ALL` から作られます。`ALL` の順序はバリアントの順序と同じでなければならず、コンパイル時に確かめられます。必ず末尾に追加してください。C・Go・.NET・Java のバインディングは言語をその位置で番号付けしており、公開した番号は変えられません。
 - `spec()` にはワイルドカードアームがないため、設定のないバリアントはコンパイルできません。`ALL` に書き忘れた言語はコンパイルが通るので、手順 10 のテスト `check_listed()` で検出します。
 
 ## 手順2: 言語のファイルを作成
@@ -293,39 +293,38 @@ litsea evaluate -l english --pos --format tsv models/english_pos.model resources
 
 ## 手順10: テストとドキュメントを追加
 
-この手順はスコープを狭く見積もりがちです: 新しい言語は、その言語のファイルと `segmenter.rs` だけでなく、もっと多くのテストファイルに影響します。以下のチェックリストに沿って確認してください。
+言語とモデルの一覧の多くは、`Language::ALL` と `models/` のファイルから作られます。以下の一覧は、今も手で書きます。ほとんどの一覧にはテストがあり、言語を追加するまで、足りないものの名前を示して失敗します。どのテストかは表に示します。
 
-**コードテスト:**
+**編集するファイルと、それを検査するもの:**
+
+| ファイル | 追加するもの | 検査するもの |
+|------|-------------|------------|
+| `litsea-wasm/tests/generate_fixtures.sh` | `sentences` に例文を 1 つ。続けてスクリプトを実行し、`fixtures.tsv` を書き出す。全バインディングのテストがここからケースを読む | `test_the_fixtures_have_every_model_in_the_order_of_the_languages` と、スクリプト自身 |
+| `litsea-wasm/tests/web.rs` | `MODELS` に名前 | ブラウザのテスト |
+| `litsea/tests/common/bundled.rs` | ベンチマークのコーパス。`resources/` 配下のファイル（ほかの言語と同程度のサイズのパブリックドメインのテキスト）で、ベンチマークと実際のテキストを使うテストが読む | POS モデルがある場合は `test_tag_differential_bundled_models` |
+| `litsea/tests/golden.rs` | モデルごとの golden テスト（下記を参照） | `test_every_model_has_a_golden_test` |
+| `litsea/src/packed_model.rs` | `test_templates_for_language_gating` に、期待するテンプレート（38 個の基本テンプレートに `WC`・`TW`・`QW` のグループを加えたもの）。`SY` と、空白の 2 つの境界をまとめて決める設定は、末尾のループにある | そのテスト自身 |
+| `litsea/src/word_features.rs` | `test_writer_parser_round_trip` にテキスト | そのテスト自身 |
+| `litsea-c/src/language.rs` | 次の番号の定数 `LITSEA_LANGUAGE_*`。続けて `make header-litsea-c` を実行する | `the_header_has_the_constant_of_every_language` |
+| `litsea-go/language.go` | `Language` の定数 | `TestThePackageUsesTheWholeCAPI`、`TestLanguages` |
+| `litsea-dotnet/src/Litsea/Values.cs` | `Language` のメンバー | `CApiTests` |
+| `litsea-java/src/main/java/io/github/mosuka/litsea/Language.java` | 番号と名前を持つ定数。`litsea-android` も同じファイルをコンパイルする | `LibraryTest` の `theLanguagesAreThoseOfTheLibrary` |
+| `litsea-python/src/language.rs` | `PyLanguage` のメンバーと、2 つの `From` 実装それぞれのアーム | `test_every_supported_language_has_a_member` |
+| `litsea-python/python/litsea/_litsea.pyi` | `ClassVar` | `test_type_stub_has_every_language` |
+| `litsea-nodejs/package.json` | キーワード | `test_the_npm_package_has_every_language_as_a_keyword` |
+| Android のサンプルアプリの `Sample.kt` と `DemoTest.java` | サンプルと、期待する単語 | `test_the_android_example_has_every_language` |
+| `overview.md` と `pre-trained-models.md`（英語と日本語） | 言語の行と、モデルごとの節 | `test_the_documentation_has_every_language`、`test_the_documentation_has_every_model` |
+
+**その言語のために書くテスト**（書かなくても、ほかのテストは失敗しません）:
 
 - `litsea/src/language/<language>.rs`: バリアント・名前・コードを渡して `check_listed()` を呼ぶ `test_<language>_is_listed` と、全ての種別コードと共通クラス・「O」のケースをいくつかカバーする `test_<language>_char_types`
-- `litsea/src/language.rs`: `test_parse_language_error_message`（新しい完全なエラー文字列）。ここにあるほかのテストは `Language::ALL` をループするか、変更が要らない
-- `litsea/src/packed_model.rs`: `test_templates_for_language_gating`（新しい言語が使うテンプレートの期待値を追加する: 38 個の基本テンプレートに、その言語の `WC`・`TW`・`QW`・`SY` のグループを加えたもの）
-- `litsea/src/segmenter.rs`: 新しい `test_char_type_<language>`（既存の言語ごとのテストを踏襲）
-- `litsea/src/word_features.rs`: ラウンドトリップのサンプルリストにケースを追加（低コストで、型コードのエンコーディングのバグを早期に検出できる）
-- `litsea-cli/src/main.rs`: `--language` のヘルプ文字列3箇所
-- `scripts/download_udtreebank.sh`（手順6）と `.github/workflows/release.yml`（`files:` の一覧が、リリースに添付するすべてのモデルを列挙している）
+- `litsea/src/segmenter.rs`: `test_char_type_<language>`、packed スコアラーと文字列キーの参照実装を比較する差分テスト（`test_segment_differential_<language>_model`）、`test_segment_into_tiles_and_matches_segment` のケース
+- `litsea-cli/tests/cli.rs`: CLI の出力をエンドツーエンドで固定する分割のスモークテストを最低 1 つ
 
-**バインディング**（各バインディングがサポート言語の一覧を持っています）:
+**モデルと golden テスト:**
 
-- `litsea-binding-core/src/language.rs`: `SUPPORTED_LANGUAGES` に言語を追加し（配列サイズを増やす。各バインディングの `supported_languages()` / `Language.all()` はこれを使う）、`test_supported_languages_round_trip` の期待する名前の一覧と、`test_parse_language_accepts_names_and_codes` にも言語の名前とコードを追加する
-- `litsea-python/src/language.rs`: `PyLanguage` の新しいメンバー（例: `#[pyo3(name = "THAI")] Thai`。型のドキュメントコメントにも名前を書く）と、2 つの `From` 実装それぞれのアーム。`From<Language> for PyLanguage` には未知の言語を日本語に対応付けるワイルドカードアームがあるため、メンバーがなくてもコンパイルは通り、`test_every_supported_language_has_a_member` だけがそれを検出する
-- `litsea-python/python/litsea/_litsea.pyi`: 対応する `ClassVar`（例: `THAI: ClassVar[Language]`）
-- `litsea-nodejs/src/lib.rs`・`litsea-ruby/src/lib.rs`・`litsea-php/src/lib.rs`・`litsea-wasm/src/lib.rs` の `test_supported_languages` と、バインディングのテストスイート（`litsea-python/tests/test_segmenter.py` の `test_language_enum`、`litsea-nodejs/tests/test-segmenter.mjs` の `supportedLanguages()` のテスト、`litsea-ruby/test/test_segmenter.rb` の `test_module_functions`、`litsea-wasm/tests/web.rs` の `module_functions`）にあるハードコードされた言語の一覧
-- `litsea-c/src/language.rs`: 次の番号の定数 `LITSEA_LANGUAGE_*` と、表の行。`litsea-c/tests/c/layout.c` の最後の言語の検査と `litsea-c/tests/c/test_basics.c` の件数も直し、`make header-litsea-c` で `litsea-c/include/litsea.h` を作り直す
-- `litsea-go/language.go`: 新しい `Language` の定数（無ければ `TestThePackageUsesTheWholeCAPI` が失敗する）と、`litsea-go/values_test.go` の `TestLanguages` に載せる名前
-- `litsea-dotnet/src/Litsea/Values.cs`: `Language` の新しいメンバー（無ければ `litsea-dotnet/tests/Litsea.Tests/CApiTests.cs` の `Every_constant_of_the_header_has_its_value_in_the_package` と `The_names_of_the_values` が失敗する）
-- `litsea-java/src/values.rs`: `LANGUAGES` に、その言語と `LITSEA_LANGUAGE_*` の定数の番号（無ければ `every_supported_language_has_a_number` が失敗する）。`litsea-java/src/main/java/io/github/mosuka/litsea/Language.java`: その番号と名前を持つ新しい定数（無ければ `LibraryTest` の `theLanguagesAreThoseOfTheLibrary` が失敗する）。`a_number_of_no_language_is_refused` と `LibraryTest` の `aNumberOfNoLanguageOrTagIsRefused` の、最後の言語の次の番号。`litsea-android` は同じソースをコンパイルするので、直すものは無い
-
-**モデルに依存するテスト（先に学習済みモデルが必要）:**
-
-- モデルファイルの名前は `<name>.model` と `<name>_pos.model` にする（`<name>` は言語の `Display` の名前）。`litsea/src/segmenter.rs` の `test_bundled_models_parse_in_their_template_sets` と `test_bundled_models_declare_the_version_their_features_need` は、`models/` のすべての `*.model` を、ファイル名からパースした言語で検査する。そのため新しい言語のモデルのためにそこへケースを足す必要はなく、`FromStr` が受け付けないファイル名ではこれらのテストが失敗する
-- `litsea/tests/golden.rs`: 新しい `golden_segment_<language>`（POS モデルも学習した場合は `golden_segment_with_pos_<language>_two_stage` も）。**理想化した出力ではなく、モデルの実際の出力を固定してください** -- まず実際の出力を `println!` で出力するテストを書き、その出力をアサーションにコピーしてから、デバッグ出力を削除します。直後に**サボタージュ検証**を行ってください: 期待値の1つを一時的に間違った値に変更し、テストが RED になることを確認してから、正しい値に戻します。作成時に一度も失敗しなかった golden テストは、何かを守っていることを証明していません
-- `litsea/src/segmenter.rs`: packed スコアラーと文字列キーの参照実装を比較する差分テスト（`test_segment_differential_<language>_model`）、`test_segment_into_tiles_and_matches_segment` のケース、POS モデルがある場合は `test_segment_with_pos_into_ranges_are_segment_into` のケース
-- `litsea/src/packed_two_stage.rs`: POS モデルがある場合は `test_tag_differential_bundled_models` のケース
-- `litsea-binding-core/src/segmenter.rs`: `segmentation_cases` のケース（`test_segment_matches_litsea_for_every_language` と `test_segment_tokens_offsets_slice_the_input` が読む）、POS モデルがある場合は `test_pos_offsets_slice_the_input` のケース
-- バインディングのテストスイートの分割と POS のケース（`litsea-python/tests/test_segmenter.py`、`litsea-nodejs/tests/test-segmenter.mjs`、`litsea-ruby/test/test_segmenter.rb`、`litsea-php/tests/SegmenterTest.php`）。WASM では、`litsea-wasm/tests/web.rs` の `include_bytes!` と `model_bytes` のアーム、`litsea-wasm/tests/generate_fixtures.sh` の行、そのスクリプトで再生成した `litsea-wasm/tests/fixtures.tsv`
-- `litsea/benches/bench.rs`: 6つの言語ごとのリストすべてに新しい言語を追加します: `bench_segment_short` の `cases` と `inputs`（`inputs` のエントリがない `cases` のエントリは `unwrap()` で panic します）、`bench_external_corpus` の `segment_cases` と `two_stage_cases`、`bench_segment_into` の `cases` と `two_stage_cases` です。これには `resources/` 配下にコーパスファイル（既存の言語ごとのコーパスと同程度のサイズのパブリックドメインのテキスト）が必要です
-- `litsea-cli/tests/cli.rs`: CLI の出力をエンドツーエンドで固定する分割のスモークテストを最低1つ
+- モデルファイルの名前は `<name>.model` と `<name>_pos.model` にする（`<name>` は言語の `Display` の名前）。テストは `models/` のすべての `*.model` を、ファイル名が示す言語で検査し、言語でない名前のファイルがあれば失敗する。リリースには `models/` のすべてのモデルが添付される
+- `litsea/tests/golden.rs` に `golden_segment_<language>` と、POS モデルがある場合は `golden_segment_with_pos_<language>_two_stage` を書く。**理想化した出力ではなく、モデルの実際の出力を固定してください** -- まず実際の出力を `println!` で出力するテストを書き、その出力をアサーションにコピーしてから、デバッグ出力を削除します。直後に**サボタージュ検証**を行ってください: 期待値の1つを一時的に間違った値に変更し、テストが RED になることを確認してから、正しい値に戻します。作成時に一度も失敗しなかった golden テストは、何かを守っていることを証明していません
 
 **検証コマンド**（言語の対応が完了したとみなす前に、すべて実行してください）:
 
@@ -344,9 +343,9 @@ mdbook build docs/ja
 **ドキュメント**（本プロジェクトのドキュメント方針に従い、英語のソースを先に、その後 `docs/ja/src/` 配下の日本語ミラーを更新します）:
 
 - 新しい `language-support/<language>.md` ページ（[英語](english.md)または[韓国語](korean.md)をテンプレートとして使用）と `docs/src/SUMMARY.md` のエントリ（および `docs/ja/src/SUMMARY.md` のミラー）
-- `language-support/overview.md` と `algorithm/character-type-classification.md` -- どちらも言語ごとのテーブル/セクションを拡張する必要があります
-- `pre-trained-models.md` -- 同梱モデルごとのモデルカードに加え、該当する場合は「タグなし（pointwise）モデル」と「二段構成の品詞推定モデル」の比較表
-- ルートの `README.md`、バインディングの README（`litsea-*/README.md`）、言語名を含むパッケージのメタデータ（`litsea-nodejs/package.json` の keywords、`litsea-ruby/litsea.gemspec` の description）、`litsea/src/lib.rs` のクレートレベルドキュメント
+- `algorithm/character-type-classification.md` -- その言語の節
+- `pre-trained-models.md` -- モデルカードに加え、該当する場合は「タグなし（pointwise）モデル」と「二段構成の品詞推定モデル」の比較表
+- `scripts/download_udtreebank.sh` -- コーパスが UD ツリーバンクの場合は、そのヘルプ（手順6）
 - `license.md` -- `resources/eval/` のゴールドファイルの出典であるツリーバンクの一覧
 - `CHANGELOG.md` -- 未リリースのバージョンの項目
 - スイープが完了したとみなす前に `grep -rln "<既存の言語名>" docs/src docs/ja/src` を実行し、見つかった全ファイルを確認してください -- 言語を列挙しているドキュメントは見落としやすいです（本プロジェクト自身の経験: issue #165 はこの確認を一度スキップしてしまい、14 箇所の古い記述が後続の PR でのクリーンアップ待ちになりました）

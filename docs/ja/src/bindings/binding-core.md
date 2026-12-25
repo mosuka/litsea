@@ -16,7 +16,7 @@ graph LR
     A["litsea_binding_core::segmenter"] --- B["CoreSegmenter"]
     C["litsea_binding_core::model"] --- D["build_segmenter, build_segmenter_with, build_user_dictionary, build_user_dictionary_with_tags, read_model_file, read_model_uri"]
     E["litsea_binding_core::token"] --- F["TokenView"]
-    G["litsea_binding_core::language"] --- H["parse_language, language_name, supported_language_names, SUPPORTED_LANGUAGES"]
+    G["litsea_binding_core::language"] --- H["parse_language, language_name, supported_language_names"]
     I["litsea_binding_core::trainer"] --- J["CoreExtractor, CoreTrainer, CorePerceptronTrainer, CoreTwoStageTrainer, CorpusFormat, parse_feature_set"]
     K["litsea_binding_core::cancel"] --- L["CancelToken"]
     M["litsea_binding_core::error"] --- N["CoreError, ErrorKind, CoreResult"]
@@ -28,7 +28,7 @@ graph LR
 | `segmenter` | `CoreSegmenter` | 分割と POS タグ付け（単発・バッチ）。バッファを再利用する |
 | `model` | `BuiltSegmenter`, `build_segmenter`, `build_segmenter_with`, `build_user_dictionary`, `build_user_dictionary_with_tags` | モデルの読み込みと種別判定、バインディングが取り付けるユーザー辞書 |
 | `token` | `TokenView` | 表層形・バイトオフセット・UPOS タグ（任意）を持つトークン |
-| `language` | `SUPPORTED_LANGUAGES`, `parse_language`, `language_name`, `supported_language_names` | 言語名のパースと列挙 |
+| `language` | `parse_language`, `language_name`, `supported_language_names` | 言語名のパースと列挙 |
 | `trainer` | `CoreExtractor`, `CoreTrainer`, `CorePerceptronTrainer`, `CoreTwoStageTrainer`, `CorpusFormat`, `parse_feature_set` | 特徴量抽出と学習（ネイティブターゲットのみ）。`CorpusFormat` は `PlainText` か `Tsv`、`parse_feature_set` は `"full"`・`"balanced"`・`"fast"` を受け付ける |
 | `cancel` | `CancelToken` | 学習の協調的キャンセル |
 | `error` | `CoreError`, `ErrorKind`, `CoreResult` | 各言語の例外へ写像するためのエラー分類 |

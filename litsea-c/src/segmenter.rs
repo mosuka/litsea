@@ -185,8 +185,7 @@ pub unsafe extern "C" fn litsea_segmenter_language(
     guard_or!(0, {
         // SAFETY: by the contract of this function.
         unsafe { segmenter.as_ref() }
-            .and_then(|segmenter| number_of(segmenter.segmenter.language()).ok())
-            .unwrap_or(0)
+            .map_or(0, |segmenter| number_of(segmenter.segmenter.language()))
     })
 }
 
@@ -447,8 +446,7 @@ mod tests {
                     }
                 }
                 let path = model_path(model);
-                let language =
-                    number_of(litsea_binding_core::parse_language(language).unwrap()).unwrap();
+                let language = number_of(litsea_binding_core::parse_language(language).unwrap());
                 let mut segmenter = std::ptr::null_mut();
                 succeeds(|error| {
                     litsea_segmenter_from_path(

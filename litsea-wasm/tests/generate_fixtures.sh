@@ -25,31 +25,52 @@ cargo build --quiet -p litsea-cli --manifest-path "${repo_root}/Cargo.toml"
 words_file="$(mktemp)"
 trap 'rm -f "${words_file}"' EXIT
 
+# One example sentence for each language, in the order of Language::ALL: each
+# bundled model of the language gets a row with it. The tests of the other
+# bindings read the languages and their cases from the output.
+sentences=(
+  $'japanese\tこれはテストです。'
+  $'chinese\t我喜欢吃中国菜。'
+  $'korean\t안녕하세요 반갑습니다'
+  $'english\tThe quick brown fox jumps over the lazy dog.'
+  $'thai\tวันนี้อากาศดีมาก ฉันจะไปเดินเล่น'
+  $'classical_chinese\t子曰君子不器'
+  $'vietnamese\tHôm nay trời đẹp quá.'
+  $'cantonese\t我哋今日去飲茶。'
+  $'lao\tພວກເຮົາໄປໂຮງຮຽນ'
+  $'french\tJe suis allé au marché.'
+)
+
 # language <TAB> model <TAB> mode <TAB> words <TAB> sentence, where mode is
 # "seg" or "pos" and words is a comma-separated user dictionary (#263), with
 # `word=TAG` for a word that carries a UPOS tag (#264; written to the CLI's
 # file as `word<TAB>TAG`), or "-" for none. Explicit tokens rather than
 # empty fields: tab counts as whitespace for IFS, so `read` collapses
 # consecutive tabs and an empty field would shift every column after it.
-cases=(
-  $'japanese\tjapanese.model\tseg\t-\tこれはテストです。'
-  $'chinese\tchinese.model\tseg\t-\t我喜欢吃中国菜。'
-  $'korean\tkorean.model\tseg\t-\t안녕하세요 반갑습니다'
-  $'english\tenglish.model\tseg\t-\tThe quick brown fox jumps over the lazy dog.'
-  $'thai\tthai.model\tseg\t-\tวันนี้อากาศดีมาก ฉันจะไปเดินเล่น'
-  $'classical_chinese\tclassical_chinese.model\tseg\t-\t子曰君子不器'
-  $'vietnamese\tvietnamese.model\tseg\t-\tHôm nay trời đẹp quá.'
-  $'cantonese\tcantonese.model\tseg\t-\t我哋今日去飲茶。'
-  $'lao\tlao.model\tseg\t-\tພວກເຮົາໄປໂຮງຮຽນ'
-  $'french\tfrench.model\tseg\t-\tJe suis allé au marché.'
-  $'japanese\tjapanese_pos.model\tpos\t-\tこれはテストです。'
-  $'korean\tkorean_pos.model\tpos\t-\t안녕하세요 반갑습니다'
-  $'thai\tthai_pos.model\tpos\t-\tวันนี้อากาศดีมาก ฉันจะไปเดินเล่น'
-  $'classical_chinese\tclassical_chinese_pos.model\tpos\t-\t子曰君子不器'
-  $'vietnamese\tvietnamese_pos.model\tpos\t-\tHôm nay trời đẹp quá.'
-  $'cantonese\tcantonese_pos.model\tpos\t-\t我哋今日去飲茶。'
-  $'lao\tlao_pos.model\tpos\t-\tພວກເຮົາໄປໂຮງຮຽນ'
-  $'french\tfrench_pos.model\tpos\t-\tJe suis allé au marché.'
+cases=()
+for mode in seg pos; do
+  suffix=""
+  [ "${mode}" = "pos" ] && suffix="_pos"
+  for row in "${sentences[@]}"; do
+    language="${row%%$'\t'*}"
+    model="${language}${suffix}.model"
+    if [ -e "${repo_root}/models/${model}" ]; then
+      cases+=("${language}"$'\t'"${model}"$'\t'"${mode}"$'\t-\t'"${row#*$'\t'}")
+    fi
+  done
+done
+
+# A model without a sentence is an error, not a gap in the tests.
+for path in "${repo_root}"/models/*.model; do
+  model="$(basename "${path}")"
+  if ! printf '%s\n' "${cases[@]}" | cut -f 2 | grep -Fx "${model}" > /dev/null; then
+    echo "error: ${model} has no sentence in ${BASH_SOURCE[0]}" >&2
+    exit 1
+  fi
+done
+
+# The user dictionaries.
+cases+=(
   $'japanese\tjapanese.model\tseg\t雪だるま,新幹線\t雪だるまを作る'
   $'japanese\tjapanese.model\tseg\t雪だるま,新幹線\t新幹線で帰る'
   $'english\tenglish.model\tseg\tNew York\tI live in New York.'

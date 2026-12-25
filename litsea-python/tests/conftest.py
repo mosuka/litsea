@@ -16,6 +16,26 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 MODELS_DIR = REPO_ROOT / "models"
 
 
+def bundled_cases(mode: str) -> list[tuple[str, str, str]]:
+    """Return a case for each bundled model of a kind.
+
+    They come from the fixtures of the WebAssembly binding, which have every
+    bundled model, in the order of the languages: a test of the ``litsea``
+    crate fails otherwise.
+
+    Args:
+        mode: ``"seg"`` for the segmentation models, ``"pos"`` for the models
+            that tag.
+
+    Returns:
+        The language, the file name of the model and a sentence.
+    """
+    fixtures = REPO_ROOT / "litsea-wasm" / "tests" / "fixtures.tsv"
+    rows = [line.split("\t") for line in fixtures.read_text(encoding="utf-8").splitlines()]
+    # The columns: language, model, mode, user words, sentence, output.
+    return [(row[0], row[1], row[4]) for row in rows if row[2] == mode and row[3] == "-"]
+
+
 @pytest.fixture(scope="session")
 def models_dir() -> Path:
     """Return the directory holding the bundled models."""

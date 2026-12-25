@@ -41,10 +41,13 @@ pub struct ParseLanguageError {
 
 /// The supported languages with their codes, for [`ParseLanguageError`].
 fn supported() -> String {
-    let names = Language::ALL.map(|language| {
-        let spec = language.spec();
-        format!("{} ({})", spec.name, spec.code)
-    });
+    let names: Vec<String> = Language::ALL
+        .iter()
+        .map(|language| {
+            let spec = language.spec();
+            format!("{} ({})", spec.name, spec.code)
+        })
+        .collect();
     names.join(", ")
 }
 
@@ -116,7 +119,8 @@ impl FromStr for Language {
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let lower = s.to_lowercase();
         Language::ALL
-            .into_iter()
+            .iter()
+            .copied()
             .find(|language| {
                 let spec = language.spec();
                 lower == spec.name || lower == spec.code
@@ -128,8 +132,11 @@ impl FromStr for Language {
 }
 
 impl Language {
-    /// Every language, in the order of the variants.
-    pub(crate) const ALL: [Language; 10] = [
+    /// All languages, in the order in which they were added.
+    ///
+    /// A new language is added at the end: the bindings number the languages
+    /// by their place here.
+    pub const ALL: &'static [Language] = &[
         Language::Japanese,
         Language::Chinese,
         Language::Korean,
@@ -300,6 +307,9 @@ fn bmp_type_table(language: Language) -> &'static [u8; BMP_LEN] {
 }
 
 #[cfg(test)]
+mod bundled_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -319,7 +329,7 @@ mod tests {
         // `FromStr` takes the first match, so a name or code used twice
         // would hide a language.
         let mut seen = std::collections::HashSet::new();
-        for language in Language::ALL {
+        for &language in Language::ALL {
             let spec = language.spec();
             assert!(seen.insert(spec.name), "{} is used twice", spec.name);
             assert!(seen.insert(spec.code), "{} is used twice", spec.code);
@@ -334,7 +344,7 @@ mod tests {
         // take the match ("O" in every language), not the table entry of
         // their low 16 bits (A, あ, 一, Ａ and U+FFFF here).
         let above_bmp = ['\u{10041}', '\u{13042}', '\u{14E00}', '\u{1FF21}', '\u{10FFFF}'];
-        for language in Language::ALL {
+        for &language in Language::ALL {
             for c in (0..=0xFFFF).filter_map(char::from_u32).chain(above_bmp) {
                 assert_eq!(
                     language.char_type_id(c),
@@ -352,64 +362,36 @@ mod tests {
 
     #[test]
     fn test_language_from_str() {
-        assert_eq!("japanese".parse::<Language>().unwrap(), Language::Japanese);
-        assert_eq!("ja".parse::<Language>().unwrap(), Language::Japanese);
-        assert_eq!("Japanese".parse::<Language>().unwrap(), Language::Japanese);
-        assert_eq!("chinese".parse::<Language>().unwrap(), Language::Chinese);
-        assert_eq!("zh".parse::<Language>().unwrap(), Language::Chinese);
-        assert_eq!("Chinese".parse::<Language>().unwrap(), Language::Chinese);
-        assert_eq!("korean".parse::<Language>().unwrap(), Language::Korean);
-        assert_eq!("ko".parse::<Language>().unwrap(), Language::Korean);
-        assert_eq!("KOREAN".parse::<Language>().unwrap(), Language::Korean);
-        assert_eq!("english".parse::<Language>().unwrap(), Language::English);
-        assert_eq!("en".parse::<Language>().unwrap(), Language::English);
-        assert_eq!("English".parse::<Language>().unwrap(), Language::English);
-        assert_eq!("thai".parse::<Language>().unwrap(), Language::Thai);
-        assert_eq!("th".parse::<Language>().unwrap(), Language::Thai);
-        assert_eq!("Thai".parse::<Language>().unwrap(), Language::Thai);
-        assert_eq!("classical_chinese".parse::<Language>().unwrap(), Language::ClassicalChinese);
-        assert_eq!("lzh".parse::<Language>().unwrap(), Language::ClassicalChinese);
-        assert_eq!("LZH".parse::<Language>().unwrap(), Language::ClassicalChinese);
-        assert_eq!("vietnamese".parse::<Language>().unwrap(), Language::Vietnamese);
-        assert_eq!("vi".parse::<Language>().unwrap(), Language::Vietnamese);
-        assert_eq!("VI".parse::<Language>().unwrap(), Language::Vietnamese);
-        assert_eq!("cantonese".parse::<Language>().unwrap(), Language::Cantonese);
-        assert_eq!("yue".parse::<Language>().unwrap(), Language::Cantonese);
-        assert_eq!("YUE".parse::<Language>().unwrap(), Language::Cantonese);
-        assert_eq!("lao".parse::<Language>().unwrap(), Language::Lao);
-        assert_eq!("lo".parse::<Language>().unwrap(), Language::Lao);
-        assert_eq!("LO".parse::<Language>().unwrap(), Language::Lao);
-        assert_eq!("french".parse::<Language>().unwrap(), Language::French);
-        assert_eq!("fr".parse::<Language>().unwrap(), Language::French);
-        assert_eq!("FR".parse::<Language>().unwrap(), Language::French);
+        // The names and codes of each language are checked in its own file.
+        for s in ["japanese", "ja", "Japanese", "JA"] {
+            assert_eq!(s.parse::<Language>().unwrap(), Language::Japanese, "{s}");
+        }
+        for s in ["classical_chinese", "lzh", "LZH"] {
+            assert_eq!(s.parse::<Language>().unwrap(), Language::ClassicalChinese, "{s}");
+        }
         assert!("klingon".parse::<Language>().is_err());
         assert!("".parse::<Language>().is_err());
     }
 
     #[test]
     fn test_parse_language_error_message() {
-        // #128: the typed parse error must render the exact message the CLI
-        // shows through clap (pinned end-to-end by the CLI integration test).
+        // #128: the CLI shows the message of the typed parse error through
+        // clap. It lists every language with its code.
         let err = "klingon".parse::<Language>().unwrap_err();
-        assert_eq!(
-            err.to_string(),
-            "Unsupported language: 'klingon'. Supported: japanese (ja), chinese (zh), korean (ko), english (en), thai (th), classical_chinese (lzh), vietnamese (vi), cantonese (yue), lao (lo), french (fr)"
-        );
+        let message = err.to_string();
+        let list = message
+            .strip_prefix("Unsupported language: 'klingon'. Supported: ")
+            .unwrap_or_else(|| panic!("{message}"));
+        assert!(list.starts_with("japanese (ja), chinese (zh), "), "{list}");
+        let languages: Vec<&str> = list.split(", ").collect();
+        assert_eq!(languages.len(), Language::ALL.len(), "{list}");
         assert_eq!(err.input(), "klingon");
     }
 
     #[test]
     fn test_language_display() {
         assert_eq!(Language::Japanese.to_string(), "japanese");
-        assert_eq!(Language::Chinese.to_string(), "chinese");
-        assert_eq!(Language::Korean.to_string(), "korean");
-        assert_eq!(Language::English.to_string(), "english");
-        assert_eq!(Language::Thai.to_string(), "thai");
         assert_eq!(Language::ClassicalChinese.to_string(), "classical_chinese");
-        assert_eq!(Language::Vietnamese.to_string(), "vietnamese");
-        assert_eq!(Language::Cantonese.to_string(), "cantonese");
-        assert_eq!(Language::Lao.to_string(), "lao");
-        assert_eq!(Language::French.to_string(), "french");
     }
 
     #[test]
@@ -424,7 +406,7 @@ mod tests {
         // space_type_id (#333) names the "W" class where a language has
         // one, and a space, a tab and a no-break space fall into it;
         // languages without "W" return None.
-        for lang in Language::ALL {
+        for &lang in Language::ALL {
             let w = lang.type_codes().iter().position(|&code| code == "W");
             assert_eq!(lang.space_type_id().map(usize::from), w, "{lang}");
             if let Some(id) = lang.space_type_id() {
@@ -442,7 +424,7 @@ mod tests {
         // The packed-key encoding relies on ids (table indices) mapping
         // one-to-one to codes, and on the shared codes sitting at fixed
         // indices so punct_latin_digit can stay language-agnostic.
-        for lang in Language::ALL {
+        for &lang in Language::ALL {
             let codes = lang.type_codes();
             for (i, a) in codes.iter().enumerate() {
                 for b in &codes[i + 1..] {
@@ -462,7 +444,7 @@ mod tests {
         // to right; that is deterministic only while no code is a prefix of
         // another. In particular "S" alone must not be a Korean code (SN/SF
         // are the only multi-character codes).
-        for lang in Language::ALL {
+        for &lang in Language::ALL {
             let codes = lang.type_codes();
             for (i, a) in codes.iter().enumerate() {
                 for (j, b) in codes.iter().enumerate() {
@@ -483,7 +465,7 @@ mod tests {
             'あ', 'ア', '漢', '的', '中', '는', '한', '가', 'A', 't', '5', '。', '@', ' ', '\'',
             'ก', 'เ', 'า', '\u{0E48}', '๕',
         ];
-        for lang in Language::ALL {
+        for &lang in Language::ALL {
             for c in samples {
                 let id = lang.char_type_id(c) as usize;
                 assert!(id < lang.type_codes().len());

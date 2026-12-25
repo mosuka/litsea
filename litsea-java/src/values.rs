@@ -11,22 +11,8 @@ use jni::sys::jint;
 use litsea::{Language, Upos};
 use litsea_binding_core::parse_language;
 
-use crate::error::{NativeError, NativeResult, code};
+use crate::error::{NativeError, NativeResult};
 use crate::text::utf8;
-
-/// Each language with its number, which is that of the C API.
-const LANGUAGES: [(i32, Language); 10] = [
-    (1, Language::Japanese),
-    (2, Language::Chinese),
-    (3, Language::Korean),
-    (4, Language::English),
-    (5, Language::Thai),
-    (6, Language::ClassicalChinese),
-    (7, Language::Vietnamese),
-    (8, Language::Cantonese),
-    (9, Language::Lao),
-    (10, Language::French),
-];
 
 /// The number of no tag: a token of a segmenter that does not tag.
 pub(crate) const NO_TAG: i32 = 0;
@@ -45,14 +31,15 @@ pub(crate) const NO_TAG: i32 = 0;
 ///
 /// An invalid-argument error when the number is that of no language.
 pub(crate) fn language_arg(number: jint) -> NativeResult<Language> {
-    LANGUAGES
-        .iter()
-        .find(|(known, _)| *known == number)
-        .map(|(_, language)| *language)
+    usize::try_from(number)
+        .ok()
+        .and_then(|number| number.checked_sub(1))
+        .and_then(|index| Language::ALL.get(index).copied())
         .ok_or_else(|| NativeError::invalid_argument(format!("{number} is not a language")))
 }
 
-/// The number of a language.
+/// The number of a language: its place in [`Language::ALL`], from 1, as in
+/// the C API.
 ///
 /// # Arguments
 ///
@@ -61,23 +48,9 @@ pub(crate) fn language_arg(number: jint) -> NativeResult<Language> {
 /// # Returns
 ///
 /// The number.
-///
-/// # Errors
-///
-/// A runtime error for a language this crate does not know (`Language` is
-/// `#[non_exhaustive]`; a test checks that it knows each one Litsea
-/// supports).
-pub(crate) fn language_number(language: Language) -> NativeResult<jint> {
-    LANGUAGES
-        .iter()
-        .find(|(_, known)| *known == language)
-        .map(|(number, _)| *number)
-        .ok_or_else(|| {
-            NativeError::new(
-                code::RUNTIME,
-                format!("the Java library has no number for {language}"),
-            )
-        })
+pub(crate) fn language_number(language: Language) -> jint {
+    let index = Language::ALL.iter().position(|known| *known == language);
+    index.expect("Language::ALL has every language") as jint + 1
 }
 
 /// The number of a tag: its place in [`Upos::ALL`], from 1, as in the C API.
@@ -125,7 +98,7 @@ pub(crate) fn language_parse<'local>(
     name: JByteArray<'local>,
 ) -> NativeResult<jint> {
     let name = utf8(env, &name, "name")?;
-    language_number(parse_language(&name)?)
+    Ok(language_number(parse_language(&name)?))
 }
 
 /// `Native.languageName(int)`: the name of a language.
@@ -144,7 +117,7 @@ pub(crate) fn language_count<'local>(
     _env: &mut Env<'local>,
     _class: JClass<'local>,
 ) -> NativeResult<jint> {
-    Ok(LANGUAGES.len() as jint)
+    Ok(Language::ALL.len() as jint)
 }
 
 /// `Native.tagParse(byte[])`: the number of a tag by its name.
@@ -184,22 +157,20 @@ pub(crate) fn tag_count<'local>(
 
 #[cfg(test)]
 mod tests {
-    use litsea_binding_core::SUPPORTED_LANGUAGES;
-
     use super::*;
 
     #[test]
     fn every_supported_language_has_a_number() {
-        for language in SUPPORTED_LANGUAGES {
-            let number = language_number(language).unwrap();
+        for (&language, expected) in Language::ALL.iter().zip(1..) {
+            let number = language_number(language);
+            assert_eq!(number, expected, "{language}");
             assert_eq!(language_arg(number).unwrap(), language);
         }
-        assert_eq!(LANGUAGES.len(), SUPPORTED_LANGUAGES.len());
     }
 
     #[test]
     fn a_number_of_no_language_is_refused() {
-        for number in [0, 11, -1] {
+        for number in [0, Language::ALL.len() as jint + 1, -1] {
             assert!(language_arg(number).is_err(), "{number}");
         }
     }

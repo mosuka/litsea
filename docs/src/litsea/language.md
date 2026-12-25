@@ -24,6 +24,10 @@ pub enum Language {
 
 The enum is marked `#[non_exhaustive]` because new languages are expected to be added without a breaking change; external `match` expressions over `Language` therefore need a wildcard arm (`_ => ...`).
 
+### Constants
+
+- `Language::ALL` -- Every supported language, as a slice in the order of the variants. A new language is added at the end
+
 ### Traits
 
 - `Default` -- Returns `Language::Japanese`

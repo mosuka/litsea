@@ -22,33 +22,13 @@ final class SegmenterTest extends LitseaTestCase
     /** @return array<string, array{string, string, string}> */
     public static function segmentationCases(): array
     {
-        return [
-            'japanese' => ['japanese', 'japanese.model', 'これはテストです。'],
-            'chinese' => ['chinese', 'chinese.model', '我喜欢吃中国菜。'],
-            'korean' => ['korean', 'korean.model', '안녕하세요 반갑습니다'],
-            'english' => ['english', 'english.model', 'The quick brown fox jumps over the lazy dog.'],
-            'thai' => ['thai', 'thai.model', 'วันนี้อากาศดีมาก ฉันจะไปเดินเล่น'],
-            'classical_chinese' => ['classical_chinese', 'classical_chinese.model', '子曰君子不器'],
-            'vietnamese' => ['vietnamese', 'vietnamese.model', 'Hôm nay trời đẹp quá.'],
-            'cantonese' => ['cantonese', 'cantonese.model', '我哋今日去飲茶。'],
-            'lao' => ['lao', 'lao.model', 'ພວກເຮົາໄປໂຮງຮຽນ'],
-            'french' => ['french', 'french.model', 'Je suis allé au marché.'],
-        ];
+        return self::bundledCases('seg');
     }
 
     /** @return array<string, array{string, string, string}> */
     public static function posCases(): array
     {
-        return [
-            'japanese' => ['japanese', 'japanese_pos.model', 'これはテストです。'],
-            'korean' => ['korean', 'korean_pos.model', '안녕하세요 반갑습니다'],
-            'thai' => ['thai', 'thai_pos.model', 'วันนี้อากาศดีมาก ฉันจะไปเดินเล่น'],
-            'classical_chinese' => ['classical_chinese', 'classical_chinese_pos.model', '子曰君子不器'],
-            'vietnamese' => ['vietnamese', 'vietnamese_pos.model', 'Hôm nay trời đẹp quá.'],
-            'cantonese' => ['cantonese', 'cantonese_pos.model', '我哋今日去飲茶。'],
-            'lao' => ['lao', 'lao_pos.model', 'ພວກເຮົາໄປໂຮງຮຽນ'],
-            'french' => ['french', 'french_pos.model', 'Je suis allé au marché.'],
-        ];
+        return self::bundledCases('pos');
     }
 
     /**

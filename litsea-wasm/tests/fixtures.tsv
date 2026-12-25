@@ -9,7 +9,9 @@ cantonese	cantonese.model	seg	-	我哋今日去飲茶。	我哋 今日 去 飲�
 lao	lao.model	seg	-	ພວກເຮົາໄປໂຮງຮຽນ	ພວກເຮົາ ໄປ ໂຮງຮຽນ
 french	french.model	seg	-	Je suis allé au marché.	Je   suis   allé   au   marché .
 japanese	japanese_pos.model	pos	-	これはテストです。	これ/PRON は/ADP テスト/NOUN です/AUX 。/PUNCT
+chinese	chinese_pos.model	pos	-	我喜欢吃中国菜。	我/PRON 喜欢/VERB 吃/VERB 中国/PROPN 菜/PART 。/PUNCT
 korean	korean_pos.model	pos	-	안녕하세요 반갑습니다	안녕하세요/VERB  /X 반갑습니다/VERB
+english	english_pos.model	pos	-	The quick brown fox jumps over the lazy dog.	The/DET  /X quick/ADJ  /X brown/NOUN  /X fox/NOUN  /X jumps/VERB  /X over/ADP  /X the/DET  /X lazy/ADJ  /X dog/NOUN ./PUNCT
 thai	thai_pos.model	pos	-	วันนี้อากาศดีมาก ฉันจะไปเดินเล่น	วัน/NOUN นี้/DET อากาศ/NOUN ดี/VERB มาก/ADV  /X ฉัน/PRON จะ/AUX ไป/VERB เดิน/VERB เล่น/VERB
 classical_chinese	classical_chinese_pos.model	pos	-	子曰君子不器	子/NOUN 曰/VERB 君子/NOUN 不/ADV 器/NOUN
 vietnamese	vietnamese_pos.model	pos	-	Hôm nay trời đẹp quá.	Hôm nay/NOUN  /X trời/NOUN  /X đẹp/ADJ  /X quá/ADV ./PUNCT

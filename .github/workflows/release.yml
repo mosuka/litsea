@@ -569,30 +569,13 @@ jobs:
           # each has a stable download URL: `litsea segment -m <url>` (with
           # the `remote_model` feature) and the WebAssembly binding's
           # fetch-then-`fromBytes` flow can point straight at one, and a
-          # caller downloads only the language they need rather than 81 MB.
-          # Listed explicitly rather than globbed, so a file added to
-          # models/ is attached only once it is listed here.
-          files: |
-            models/cantonese.model
-            models/cantonese_pos.model
-            models/chinese.model
-            models/chinese_pos.model
-            models/classical_chinese.model
-            models/classical_chinese_pos.model
-            models/english.model
-            models/english_pos.model
-            models/french.model
-            models/french_pos.model
-            models/japanese.model
-            models/japanese_pos.model
-            models/korean.model
-            models/korean_pos.model
-            models/lao.model
-            models/lao_pos.model
-            models/thai.model
-            models/thai_pos.model
-            models/vietnamese.model
-            models/vietnamese_pos.model
+          # caller downloads only the language they need rather than all.
+          #
+          # A pattern, because the tests this job needs fail for a model in
+          # models/ that is not named after a language, and for a language
+          # without a model (litsea/src/language/bundled_tests.rs).
+          files: models/*.model
+          fail_on_unmatched_files: true
 
   release:
     name: Build
