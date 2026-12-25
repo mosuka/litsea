@@ -20,6 +20,13 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = rootProject.version.toString()
+
+        // Where the models are: in the release of this version, or where `-Plitsea.modelsUrl` says.
+        val modelsUrl =
+            providers
+                .gradleProperty("litsea.modelsUrl")
+                .getOrElse("https://github.com/mosuka/litsea/releases/download/v$versionName")
+        buildConfigField("String", "MODELS_URL", "\"$modelsUrl\"")
     }
 
     buildTypes {
@@ -37,7 +44,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        buildConfig = true
+        compose = true
+    }
 
     lint {
         warningsAsErrors = true
@@ -54,34 +64,4 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.13.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
-}
-
-/** The models of the app, out of the models of the repository. */
-abstract class ModelsTask : DefaultTask() {
-    @get:InputFiles
-    @get:PathSensitive(PathSensitivity.NAME_ONLY)
-    abstract val models: ConfigurableFileCollection
-
-    @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
-
-    @TaskAction
-    fun copy() {
-        val output = outputDirectory.get().asFile
-        output.deleteRecursively()
-        for (model in models) {
-            model.copyTo(output.resolve(model.name))
-        }
-    }
-}
-
-val copyModels =
-    tasks.register<ModelsTask>("copyModels") {
-        // Those that tag, of every language (Sample.kt names them).
-        models.from(fileTree("../../models") { include("*_pos.model") })
-    }
-
-androidComponents {
-    onVariants { variant ->
-        variant.sources.assets?.addGeneratedSourceDirectory(copyModels, ModelsTask::outputDirectory)
-    }
 }

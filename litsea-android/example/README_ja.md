@@ -8,7 +8,7 @@
 |-------------|-----------|
 | ![日本語の文が、色の付いた単語に分かれている](screenshots/light.png) | ![英語の文と、タップした単語の説明が出ている](screenshots/dark.png) |
 
-- 言語を選ぶと、そのモデルを読み込み、見本の文を表示します。
+- 言語を選ぶと、見本の文を表示します。モデルは初めて選んだときにダウンロードし、端末に保存します。
 - テキストを入力すると、そのつど単語に分けます。単語は種類ごとに色が付き、[品詞タグ](https://universaldependencies.org/u/pos/)の名前が出ます。
 - 単語をタップすると、タグの意味と、テキストの中の位置（文字数とバイト数）を表示します。
 
@@ -81,16 +81,36 @@ litsea-android/gradlew -p litsea-android :example:uninstallRelease
 | ファイル | 内容 |
 |---------|------|
 | [`DemoViewModel.kt`](src/main/kotlin/io/github/mosuka/litsea/example/DemoViewModel.kt) | Litsea を使う部分。メインスレッドの外で、言語のモデルを読み込み、テキストを分割する |
+| [`ModelStore.kt`](src/main/kotlin/io/github/mosuka/litsea/example/ModelStore.kt) | モデルの取得と保存。初めて使うときにダウンロードする |
 | [`Sample.kt`](src/main/kotlin/io/github/mosuka/litsea/example/Sample.kt) | 言語ごとのモデルと見本の文 |
 | [`DemoScreen.kt`](src/main/kotlin/io/github/mosuka/litsea/example/DemoScreen.kt) | 画面 |
 | [`DemoTheme.kt`](src/main/kotlin/io/github/mosuka/litsea/example/DemoTheme.kt) | 色と、品詞タグの名前 |
 
-品詞タグ付けの[モデル](../../models)は、ビルドのときにアプリの assets にコピーします（[`build.gradle.kts`](build.gradle.kts) の `copyModels`）。1 つの言語だけのアプリなら、モデルは 1 つで足ります。コードを変えたら、[動かす](#動かす)の 2 つのコマンドをもう一度実行します。アプリが起動したままなら、`am start` の後に `-S` を付けると起動し直します。
+コードを変えたら、[動かす](#動かす)の 2 つのコマンドをもう一度実行します。アプリが起動したままなら、`am start` の後に `-S` を付けると起動し直します。
+
+## モデル
+
+アプリの中にモデルは入っていません。ビルドに使った Litsea のバージョンの[リリース](https://github.com/mosuka/litsea/releases)からダウンロードし、アプリのキャッシュディレクトリに保存します。空き容量が足りなくなると、Android が消すことがあります。そのリリースより新しい言語のモデルはまだリリースにないので、アプリはその旨を表示します。
+
+`-Plitsea.modelsUrl=<URL>` を付けてビルドすると、取得元を変えられます。モデルのファイル名は、この URL の後に続きます。リポジトリの[モデル](../../models)を使うには、手元のマシンで配信します。
+
+```sh
+python3 -m http.server --bind localhost --directory models 8000
+```
+
+別のターミナルで、Android の端末の `localhost` からこのサーバーに届くようにし、その URL でビルドしたアプリをインストールします。
+
+```sh
+"$ANDROID_HOME/platform-tools/adb" reverse tcp:8000 tcp:8000
+litsea-android/gradlew -p litsea-android -Plitsea.modelsUrl=http://localhost:8000 :example:installRelease
+```
+
+TLS を使わない URL は、`localhost` だけを許しています（[`network_security_config.xml`](src/main/res/xml/network_security_config.xml)）。URL だけを変えたときは、保存済みのモデルをそのまま使います。消すには `adb shell pm clear io.github.mosuka.litsea.example` を実行します。
 
 ## テスト
 
 ```sh
-litsea-android/gradlew -p litsea-android :example:uninstallRelease :example-test:uninstallRelease :example-test:connectedReleaseAndroidTest
+litsea-android/gradlew -p litsea-android -Plitsea.modelsUrl=http://localhost:8765 :example:uninstallRelease :example-test:uninstallRelease :example-test:connectedReleaseAndroidTest
 ```
 
-テストは [`example-test`](../example-test) という別のアプリで、接続している端末で、人が使うのと同じようにこのアプリを操作します。このアプリは R8 で縮小した release ビルドで、規則はライブラリに含まれるものだけを使います。そのため、ライブラリの規則も一緒に確かめられます。先に 2 つの `uninstallRelease` を実行するのは、古い Android では、入っているアプリの上にインストールできず、Gradle がテストをしないまま成功で終わるためです。`make test-litsea-android` では、ライブラリのテストと一緒に実行されます。
+テストは [`example-test`](../example-test) という別のアプリで、接続している端末で、人が使うのと同じようにこのアプリを操作します。このアプリは R8 で縮小した release ビルドで、規則はライブラリに含まれるものだけを使います。そのため、ライブラリの規則も一緒に確かめられます。モデルは、テストのアプリが端末の中で、コマンドに書いた URL で配信します。ダウンロードの失敗も、これで試しています。先に 2 つの `uninstallRelease` を実行するのは、古い Android では、入っているアプリの上にインストールできず、Gradle がテストをしないまま成功で終わるためです。`make test-litsea-android` では、ライブラリのテストと一緒に実行されます。

@@ -13,7 +13,8 @@
 #     crate litsea-java built for the ABIs of the devices with the feature
 #     `test-hooks`, whose native methods the tests call;
 #   - the tests of the example (example/), an app that R8 shrank, on each
-#     device, from an app of their own (example-test/);
+#     device, from an app of their own (example-test/), which serves the
+#     models to the example;
 #   - the files of a release, with the AAR for every ABI, made and checked
 #     (scripts/package_litsea_android.sh).
 #
@@ -117,7 +118,7 @@ count "the library" "${results[1]}" "$devices"
 # An older Android does not install the app, or that of its tests, over one
 # that is there: one that example/README.md had a developer install, or that a
 # run cut short left.
-gradle -Plitsea.abis="$abis" :example:uninstallRelease :example-test:uninstallRelease :example-test:connectedReleaseAndroidTest || status=$?
+gradle -Plitsea.abis="$abis" -Plitsea.modelsUrl=http://localhost:8765 :example:uninstallRelease :example-test:uninstallRelease :example-test:connectedReleaseAndroidTest || status=$?
 count "the example" "${results[2]}" "$devices"
 [ "$status" = 0 ] || exit "$status"
 

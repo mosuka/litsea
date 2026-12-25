@@ -440,7 +440,7 @@ language is added; the table says which.
 | `litsea-python/src/language.rs` | A member of `PyLanguage`, and an arm in both `From` impls | `test_every_supported_language_has_a_member` |
 | `litsea-python/python/litsea/_litsea.pyi` | A `ClassVar` | `test_type_stub_has_every_language` |
 | `litsea-nodejs/package.json` | A keyword | `test_the_npm_package_has_every_language_as_a_keyword` |
-| `Sample.kt` and `DemoTest.java` of the Android example app | A sample, and the words expected for it | `test_the_android_example_has_every_language` |
+| `Sample.kt` of the Android example app | A sample, with the POS model | `test_the_android_example_has_every_language` |
 | `language-support/overview.md`, in English and Japanese | The row of the language in the three tables | `test_the_documentation_has_every_language`, `test_the_documentation_has_the_character_types_of_every_language`, `test_the_documentation_has_the_properties_of_every_language` |
 | `algorithm/character-type-classification.md`, in English and Japanese | The row of the language in "Cross-Language Comparison" | `test_the_documentation_has_the_character_types_of_every_language` |
 | `pre-trained-models.md`, in English and Japanese | A section for each model | `test_the_documentation_has_every_model` |

@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -80,11 +81,10 @@ fun DemoScreen(demo: DemoViewModel = viewModel()) {
                 demo.choose(it)
             }
             Field(demo.text, { demo.text = it }, demo.sample, Modifier.padding(horizontal = Margin))
-            val result = demo.result
-            if (result == null) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = Margin))
-            } else {
-                Words(result, Modifier.padding(horizontal = Margin))
+            when (val state = demo.state) {
+                is Loading -> Progress(state.progress, Modifier.padding(horizontal = Margin))
+                is Failure -> Failed(state, demo::tryAgain, Modifier.padding(horizontal = Margin))
+                is Result -> Words(state, demo.sample, Modifier.padding(horizontal = Margin))
             }
             Legend(Modifier.padding(horizontal = Margin))
             Text(
@@ -152,9 +152,33 @@ private fun Field(text: String, change: (String) -> Unit, sample: Sample, modifi
     )
 }
 
+/** The part of the model that is downloaded, when it is known. */
+@Composable
+private fun Progress(progress: Float?, modifier: Modifier) {
+    val bar = modifier.fillMaxWidth().testTag("progress")
+    if (progress == null) {
+        LinearProgressIndicator(bar)
+    } else {
+        LinearProgressIndicator({ progress }, bar)
+    }
+}
+
+/** Why there are no words, with a way to try again. */
+@Composable
+private fun Failed(failure: Failure, tryAgain: () -> Unit, modifier: Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            stringResource(if (failure.isMissing) R.string.missing else R.string.failed),
+            Modifier.testTag(if (failure.isMissing) "missing" else "failed"),
+            color = MaterialTheme.colorScheme.error,
+        )
+        Button(tryAgain, Modifier.testTag("again")) { Text(stringResource(R.string.again)) }
+    }
+}
+
 /** The words as cards, what is known of the one that is tapped, and the time of the call. */
 @Composable
-private fun Words(result: Result, modifier: Modifier) {
+private fun Words(result: Result, sample: Sample, modifier: Modifier) {
     // In a language that writes spaces, a space is a token too, with nothing to show.
     val words = remember(result) { result.tokens.filter { it.surface().isNotBlank() } }
     var tapped by remember(result) { mutableStateOf<Token?>(null) }
@@ -172,10 +196,10 @@ private fun Words(result: Result, modifier: Modifier) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         for (word in words) {
-            Word(word, result.sample, word == tapped) { tapped = word.takeIf { it != tapped } }
+            Word(word, sample, word == tapped) { tapped = word.takeIf { it != tapped } }
         }
     }
-    tapped?.let { Details(it, result.sample, modifier) }
+    tapped?.let { Details(it, sample, modifier) }
     Text(
         pluralStringResource(
             R.plurals.statistics,

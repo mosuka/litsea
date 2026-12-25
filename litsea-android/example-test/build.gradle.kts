@@ -32,3 +32,35 @@ dependencies {
     implementation("androidx.test.ext:junit:1.3.0")
     implementation("androidx.test.uiautomator:uiautomator:2.4.1")
 }
+
+/** The models that the tests serve to the example, out of the models of the repository. */
+abstract class ModelsTask : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val models: ConfigurableFileCollection
+
+    @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val output = outputDirectory.get().asFile
+        output.deleteRecursively()
+        for (model in models) {
+            model.copyTo(output.resolve(model.name))
+        }
+    }
+}
+
+val copyModels =
+    tasks.register<ModelsTask>("copyModels") {
+        // The languages of DemoTest.java.
+        models.from(
+            listOf("japanese", "english", "thai").map { "../../models/${it}_pos.model" },
+        )
+    }
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(copyModels, ModelsTask::outputDirectory)
+    }
+}

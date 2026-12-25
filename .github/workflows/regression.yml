@@ -98,7 +98,6 @@ jobs:
               - 'litsea-wasm/tests/fixtures.tsv'
               - 'litsea-nodejs/package.json'
               - 'litsea-android/example/src/main/kotlin/**/Sample.kt'
-              - 'litsea-android/example-test/src/main/java/**/DemoTest.java'
             # core_docs: the pages those checks read, as c_docs below.
             core_docs:
               - 'docs/src/algorithm/character-type-classification.md'

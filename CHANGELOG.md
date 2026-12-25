@@ -47,6 +47,13 @@
   not that of the sentence. No treebank of the earlier bundled languages
   has such a token, so their corpora and gold files are unchanged.
 
+- The Android example app downloads the model of a language when it is
+  first chosen, from the release of its version, and keeps it, instead of
+  carrying every model (#496). It shows the progress, and a failure with a
+  button to try again; `-Plitsea.modelsUrl` builds it with another source.
+  A new language needs one entry in `Sample.kt`, and no expected words in
+  the tests of the app, which serve a few models to it on the device.
+
 ### Changed (breaking)
 
 - `litsea-binding-core`: `SUPPORTED_LANGUAGES` is removed (#489). Use

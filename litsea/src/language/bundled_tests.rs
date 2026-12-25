@@ -64,31 +64,18 @@ fn test_every_model_has_a_golden_test() {
 
 #[test]
 fn test_the_android_example_has_every_language() {
-    let sample_path =
-        "litsea-android/example/src/main/kotlin/io/github/mosuka/litsea/example/Sample.kt";
-    let test_path = "litsea-android/example-test/src/main/java/io/github/mosuka/litsea/example/test/DemoTest.java";
-    let samples = bundled::read(sample_path);
-    let test = bundled::read(test_path);
-    let mut missing_samples = Vec::new();
-    let mut missing_tests = Vec::new();
-    for model in bundled::models().iter().filter(|m| m.pos) {
-        let language = format!("Language.{},", model.language.to_string().to_uppercase());
-        // The name of the language in the app is the string that follows.
-        let label = samples.split_once(&language).and_then(|(_, rest)| rest.split('"').nth(1));
-        match label {
-            Some(label) if samples.contains(&format!("\"{}\"", model.name)) => {
-                // The app starts with the first language, so its test does
-                // not choose it.
-                let choice = format!("choose(\"{label}\")");
-                if model.language != Language::ALL[0] && !test.contains(&choice) {
-                    missing_tests.push(choice);
-                }
-            }
-            _ => missing_samples.push(format!("{language} with {}", model.name)),
-        }
-    }
-    assert_complete(sample_path, &missing_samples);
-    assert_complete(test_path, &missing_tests);
+    let path = "litsea-android/example/src/main/kotlin/io/github/mosuka/litsea/example/Sample.kt";
+    let samples = bundled::read(path);
+    let missing: Vec<String> = bundled::models()
+        .iter()
+        .filter(|model| model.pos)
+        .flat_map(|model| {
+            let language = format!("Language.{},", model.language.to_string().to_uppercase());
+            [language, format!("\"{}\"", model.name)]
+        })
+        .filter(|entry| !samples.contains(entry.as_str()))
+        .collect();
+    assert_complete(path, &missing);
 }
 
 #[test]
