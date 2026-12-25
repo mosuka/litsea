@@ -10,7 +10,7 @@ The library provides the following key modules:
 - `two_stage` — Two-stage POS model: boundary classifier + candidate-tag lexicon + word-level tagger
 - `perceptron` — Averaged Perceptron, the training-side learner behind both two-stage stages
 - `upos` — UPOS (Universal POS) tagset enum (17 tags from [Universal Dependencies](https://universaldependencies.org/u/pos/))
-- `language` — Language enum (Japanese, Korean, Chinese)
+- `language` — Language enum, with every supported language
 
 There is a small plant called Litsea cubeba (Aomoji) in the same camphoraceae family as Lindera (Kuromoji). This is the origin of the name Litsea.
 
@@ -142,7 +142,7 @@ The result is a `Vec<(String, Upos)>` where each element is a word paired with i
 
 ## Pre-trained models
 
-The repository's `models/` directory holds the bundled segmentation models (`japanese.model`, `chinese.model`, `korean.model`, `english.model`) and two-stage POS models (`*_pos.model`). See [Pre-trained Models](https://mosuka.github.io/litsea/en/pre-trained-models.html) for their training corpora and held-out accuracy.
+The repository's `models/` directory holds the bundled segmentation models (`<language>.model`) and two-stage POS models (`<language>_pos.model`). See [Pre-trained Models](https://mosuka.github.io/litsea/en/pre-trained-models.html) for their training corpora and held-out accuracy.
 
 ## How to retrain existing models
 

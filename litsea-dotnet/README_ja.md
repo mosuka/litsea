@@ -1,6 +1,6 @@
 # litsea-dotnet
 
-[Litsea](https://github.com/mosuka/litsea) の .NET バインディングです。Litsea は日本語・中国語・韓国語・英語・タイ語・古典中国語（漢文）・ベトナム語・広東語・ラオ語・フランス語に対応した、コンパクトな単語分割と品詞（POS）タグ付けのライブラリです。
+[Litsea](https://github.com/mosuka/litsea) の .NET バインディングです。Litsea は日本語・中国語・韓国語・英語など（[対応言語](https://mosuka.github.io/litsea/ja/language-support/overview.html)）に対応した、コンパクトな単語分割と品詞（POS）タグ付けのライブラリです。
 
 [English README](README.md)
 

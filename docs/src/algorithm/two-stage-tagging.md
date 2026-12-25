@@ -204,33 +204,30 @@ single-candidate and therefore tagged `X` through the fixed-tag path
 without invoking the classifier — deterministic, and cheaper than the
 full-argmax guess the previous models fell back to.
 
-Japanese, Chinese, Classical Chinese and Cantonese are unaffected by all of this:
-their text has no spaces, so the space-separated corpus already matched
-their real input.
-Thai, added later (issue #332), is written without spaces between most
-words but has them between phrases, and was trained on the
-space-preserving corpus from the start: on the UD Thai-TUD dev split, a
-segmentation model trained on the space-separated corpus scored 6.5
-points of Word F1 lower on the real, spaced text (see
-[Thai](../language-support/thai.md#space-preserving-training)).
-Vietnamese (issue #333) puts a space between syllables, and a word can
-contain spaces (`sinh viên`), so only the space-preserving corpus keeps
-its words whole; both of its models are trained on it. Stage 1 of
-`vietnamese_pos.model` has the tag-dependent templates, so it decides the
-two gaps around a space one by one, where `vietnamese.model` decides them
-together; spaces at the edges of the sentence and in runs are tokens of
-their own in both (see
-[Vietnamese](../language-support/vietnamese.md#deciding-a-space-once)).
-Lao (issue #388) is written like Thai, and both of its models are trained
-on the space-preserving corpus too: on a dev split of HVULao_NLP, a
-segmentation model trained on the space-separated corpus scored 4.01
-points of Word F1 lower (standard error 0.25). As for Vietnamese,
-`lao.model` decides the two gaps around a space together and stage 1 of
-`lao_pos.model` decides them one by one (see
-[Lao](../language-support/lao.md#feature-templates)).
-French (issue #437) is written with spaces between words, like English,
-and both of its models are trained on the space-preserving corpus too
-(see [French](../language-support/french.md)).
+Languages written without spaces, such as Japanese and Chinese, are
+unaffected by all of this: the space-separated corpus already matched their
+real input. Thai, added later (issue #332), is
+written without spaces between most words but has them between phrases, and
+was trained on the space-preserving corpus from the start: on the UD
+Thai-TUD dev split, a segmentation model trained on the space-separated
+corpus scored 6.5 points of Word F1 lower on the real, spaced text (see
+[Thai](../language-support/thai.md#space-preserving-training)). Vietnamese
+(issue #333) puts a space between syllables, and a word can contain spaces
+(`sinh viên`), so only the space-preserving corpus keeps its words whole;
+both of its models are trained on it. Stage 1 of `vietnamese_pos.model` has
+the tag-dependent templates, so it decides the two gaps around a space one
+by one, where `vietnamese.model` decides them together; spaces at the edges
+of the sentence and in runs are tokens of their own in both (see
+[Vietnamese](../language-support/vietnamese.md#deciding-a-space-once)). Lao
+(issue #388) is written like Thai, and both of its models are trained on the
+space-preserving corpus too: on a dev split of HVULao_NLP, a segmentation
+model trained on the space-separated corpus scored 4.01 points of Word F1
+lower (standard error 0.25). As for Vietnamese, `lao.model` decides the two
+gaps around a space together and stage 1 of `lao_pos.model` decides them one
+by one (see [Lao](../language-support/lao.md#feature-templates)). French
+(issue #437) is written with spaces between words, like English, and both of
+its models are trained on the space-preserving corpus too (see
+[French](../language-support/french.md)).
 
 ## Choosing a stage-2 feature set
 

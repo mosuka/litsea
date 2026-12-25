@@ -12,7 +12,7 @@ litsea-segmentation v<N>      <- 省略可能。N >= 2 のときだけ
 <bias>
 ```
 
-- 省略可能な **1 行目** `litsea-segmentation v<N>` は、ファイルが必要とするモデル形式のバージョンを宣言する。この行が無いファイルはバージョン 1 になる。`save_model` がこの行を書くのは、重みがゼロでない特徴量のどれかがバージョン 2 以上を必要とするときだけで、そのときは特徴量が必要とする最も高いバージョンを書く: `TW*` の文字 trigram 特徴量（issue #336）は 2、`QW*` の文字 4-gram 特徴量（issue #343）は 3、`SY*` の音節の特徴量（issue #333）は 4。同梱の `vietnamese.model` は `litsea-segmentation v4` で、`thai.model` と `lao.model` は `litsea-segmentation v3` で、`japanese.model`、`english.model`、`french.model` は `litsea-segmentation v2` で始まり、`chinese.model`、`korean.model`、`classical_chinese.model`、`cantonese.model` にはバージョン行が無い
+- 省略可能な **1 行目** `litsea-segmentation v<N>` は、ファイルが必要とするモデル形式のバージョンを宣言する。この行が無いファイルはバージョン 1 になる。`save_model` がこの行を書くのは、重みがゼロでない特徴量のどれかがバージョン 2 以上を必要とするときだけで、そのときは特徴量が必要とする最も高いバージョンを書く: `TW*` の文字 trigram 特徴量（issue #336）は 2、`QW*` の文字 4-gram 特徴量（issue #343）は 3、`SY*` の音節の特徴量（issue #333）は 4。同梱のモデルのバージョンは、言語が使うテンプレートで決まる（[言語間の違い](../language-support/overview.md#言語間の違い)を参照）。たとえば `vietnamese.model` は `litsea-segmentation v4` で、`thai.model` は `litsea-segmentation v3` で、`japanese.model` は `litsea-segmentation v2` で始まり、`chinese.model` にはバージョン行が無い
 - それ以外の各行（最終行を除く）は、タブ文字で区切られた**特徴量名**と**重み**を含む
 - **重みがゼロの特徴量**は、ファイルをコンパクトに保つために省略される
 - **最終行**はバイアス項を単一の数値として含む
@@ -102,10 +102,9 @@ dominance\t0.99
 
 - マジック行の `<N>` は、`[stage1]` セクションが必要とする形式バージョンです:
   stage 1 に `SY*` 特徴量があるとき（同梱の `vietnamese_pos.model` がそうです）は
-  `v4`、`SY*` 特徴量が無く `QW*` 特徴量があるとき（`thai_pos.model`・`lao_pos.model` がそうです）は
-  `v3`、そのどちらも無く `TW*` 特徴量があるとき（`japanese_pos.model`・
-  `english_pos.model`・`french_pos.model` がそうです）は `v2`、それ以外（`chinese_pos.model`・
-  `korean_pos.model`・`classical_chinese_pos.model`・`cantonese_pos.model` がそうです）は `v1` です。これは `[stage1]` セクションのバージョン行と等しく、バージョン行は
+  `v4`、`SY*` 特徴量が無く `QW*` 特徴量があるとき（`thai_pos.model` がそうです）は
+  `v3`、そのどちらも無く `TW*` 特徴量があるとき（`japanese_pos.model` が
+  そうです）は `v2`、それ以外（`chinese_pos.model` がそうです）は `v1` です。これは `[stage1]` セクションのバージョン行と等しく、バージョン行は
   1 より大きいバージョンのときだけ書かれます。
 - `[stage1]` と `[stage2]` セクションには、上で説明した既存の形式がそのまま
   埋め込まれ、既存のローダーで解析されます。
@@ -172,7 +171,7 @@ Averaged Perceptron ファイル、それ以外（`litsea-segmentation` のバ�
 | lao_pos.model | 約 5.7 MB | HVULao_NLP（二段構成） |
 | french_pos.model | 約 4.7 MB | UD French-GSD + French-ParisStories + French-Rhapsodie（二段構成） |
 
-単語分割モデル `japanese.model`・`chinese.model`・`korean.model`・`english.model`・`thai.model`・`classical_chinese.model`・`vietnamese.model`・`cantonese.model`・`lao.model`・`french.model`（[事前学習済みモデル](../pre-trained-models.md)を参照）は約 86 KB〜3.7 MB で、アプリケーションへの直接埋め込みや HTTP 配信に十分な小ささです。二段構成モデル（`*_pos.model`）の数メガバイトに比べても小さく、後者はクラスごと・ステージごとの重みを保持するためサイズが大きくなります。
+単語分割モデル（`<language>.model`。[事前学習済みモデル](../pre-trained-models.md)を参照）は約 86 KB〜3.7 MB で、アプリケーションへの直接埋め込みや HTTP 配信に十分な小ささです。二段構成モデル（`*_pos.model`）の数メガバイトに比べても小さく、後者はクラスごと・ステージごとの重みを保持するためサイズが大きくなります。
 
 ## 互換性
 

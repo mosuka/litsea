@@ -1,6 +1,6 @@
 # litsea-android の例
 
-[`litsea-android`](../README_ja.md) でできることを見せるアプリです（Kotlin、Jetpack Compose）。入力したテキストを、Litsea が対応する 10 言語で単語に分け、品詞を付けて表示します。処理はすべて端末の中で行います。
+[`litsea-android`](../README_ja.md) でできることを見せるアプリです（Kotlin、Jetpack Compose）。入力したテキストを、Litsea が対応するすべての言語で単語に分け、品詞を付けて表示します。処理はすべて端末の中で行います。
 
 [English README](README.md)
 

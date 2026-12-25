@@ -66,7 +66,7 @@ assert_eq!(
 | `has_pos()` | `bool`（読み込んだモデルが POS タグ付けに対応しているか） |
 | `segmenter()` | `&Arc<Segmenter>`（ラップしている `litsea` のセグメンタ。このファサードがラップしていない `litsea` の API に使う） |
 
-バイトオフセットは厳密です。トークンは入力を隙間も重複もなく覆うため、すべてのトークンについて `&text[token.byte_start..token.byte_end] == token.surface` が成り立ちます。空白を保持する韓国語・英語・タイ語・ベトナム語・ラオ語・フランス語でも同様です。
+バイトオフセットは厳密です。トークンは入力を隙間も重複もなく覆うため、すべてのトークンについて `&text[token.byte_start..token.byte_end] == token.surface` が成り立ちます。韓国語や英語のように空白を保持する言語でも同様です。
 
 ## モデルの読み込み
 

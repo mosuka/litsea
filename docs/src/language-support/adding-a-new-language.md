@@ -72,7 +72,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
 |-------|-----------------|
 | `name`, `code` | The names `FromStr` accepts. `Display` writes `name`. `code` is the ISO 639-1 code, or the ISO 639-3 code for a language without one |
 | `type_codes`, `classify`, `space_type_id` | The character types (Steps 3 and 4) |
-| `user_words_at_unit_boundaries` | Whether a word of the user dictionary must start and end at the edge of a run of letters. True for languages whose words are made of whole units, such as English, Korean, Vietnamese and French |
+| `user_words_at_unit_boundaries` | Whether a word of the user dictionary must start and end at the edge of a run of letters. True for languages whose words are made of whole units, such as English and Korean |
 | `templates` | The optional template groups (Step 5) |
 | `joint_spaces` | Whether the two gaps around a space are decided together (Step 6) |
 
@@ -195,8 +195,8 @@ File Format](../advanced/model-file-format.md#compatibility)).
 
 Litsea supports two corpus protocols, and the right choice depends on whether the language is written with spaces:
 
-- **Space-separated** (the default): words joined with a single space, one sentence per line. Used for languages written without spaces (Japanese, Chinese, Classical Chinese, Cantonese) or where spacing carries no boundary signal.
-- **Space-preserving TSV** (`--format tsv`, issue #152): tab-separated tokens where a token may itself be a literal space `" "`, so the original spacing survives into training as a first-class feature. Used for languages where the space itself is the strongest boundary signal (Korean, English, French), for languages whose text has spaces at some boundaries (Thai, Lao), and for languages whose words can contain spaces (Vietnamese).
+- **Space-separated** (the default): words joined with a single space, one sentence per line. Used for languages written without spaces (such as Japanese and Chinese) or where spacing carries no boundary signal.
+- **Space-preserving TSV** (`--format tsv`, issue #152): tab-separated tokens where a token may itself be a literal space `" "`, so the original spacing survives into training as a first-class feature. Used for languages where the space itself is the strongest boundary signal (such as Korean and English), for languages whose text has spaces at some boundaries (such as Thai), and for languages whose words can contain spaces (such as Vietnamese).
 
 If your language is written with spaces between words (like English, unlike Korean's inter-eojeol convention but the same underlying reasoning), use the space-preserving protocol:
 
@@ -353,10 +353,10 @@ litsea extract --pos --format tsv -l english --stage2-features full pos_corpus.t
 litsea train --pos --num-epochs 50 pos_features models/english_pos.model
 ```
 
-Sweep `--stage2-features` (`fast`/`balanced`/`full`) on a dev split the
-same way as the epoch sweep above; the ten bundled POS models picked
-`fast` (Japanese), `balanced` (Chinese, Classical Chinese and Lao), and `full` (Korean, English, Thai, Vietnamese, Cantonese and French)
-(see [Choosing a stage-2 feature
+Sweep `--stage2-features` (`fast`/`balanced`/`full`) on a dev split the same
+way as the epoch sweep above; each set won for some language: `fast` for
+Japanese, `balanced` for Chinese, `full` for Korean (see [Choosing a stage-2
+feature
 set](../algorithm/two-stage-tagging.md#choosing-a-stage-2-feature-set)).
 
 **For a space-delimited language, train two-stage on the space-preserving
@@ -374,9 +374,9 @@ them single-candidate and therefore tagged deterministically through the
 packed model's fixed-tag path — also skipping the classifier for ~43% of
 tokens, which is a throughput win.
 
-For a language written without spaces (Japanese, Chinese, Classical
-Chinese, Cantonese), use the plain `-p` corpus and omit `--format tsv`: there is no spacing to preserve, and
-the space-separated format already matches the real input.
+For a language written without spaces, such as Japanese or Chinese, use the
+plain `-p` corpus and omit `--format tsv`: there is no spacing to preserve,
+and the space-separated format already matches the real input.
 
 ## Step 9: Add Held-out Evaluation Gold Files
 
@@ -441,7 +441,9 @@ language is added; the table says which.
 | `litsea-python/python/litsea/_litsea.pyi` | A `ClassVar` | `test_type_stub_has_every_language` |
 | `litsea-nodejs/package.json` | A keyword | `test_the_npm_package_has_every_language_as_a_keyword` |
 | `Sample.kt` and `DemoTest.java` of the Android example app | A sample, and the words expected for it | `test_the_android_example_has_every_language` |
-| `overview.md` and `pre-trained-models.md`, in English and Japanese | The row of the language, and a section for each model | `test_the_documentation_has_every_language`, `test_the_documentation_has_every_model` |
+| `language-support/overview.md`, in English and Japanese | The row of the language in the three tables | `test_the_documentation_has_every_language`, `test_the_documentation_has_the_character_types_of_every_language`, `test_the_documentation_has_the_properties_of_every_language` |
+| `algorithm/character-type-classification.md`, in English and Japanese | The row of the language in "Cross-Language Comparison" | `test_the_documentation_has_the_character_types_of_every_language` |
+| `pre-trained-models.md`, in English and Japanese | A section for each model | `test_the_documentation_has_every_model` |
 
 **Tests to write for the language itself** (nothing else asks for them):
 
@@ -476,4 +478,6 @@ mdbook build docs/ja
 - `scripts/download_udtreebank.sh` -- its help, if the corpus is a UD treebank (Step 6)
 - `license.md` -- the list of treebanks the gold files in `resources/eval/` come from
 - `CHANGELOG.md` -- an entry under the unreleased version
-- Before considering the sweep complete, run `grep -rln "<an existing language's name>" docs/src docs/ja/src` and check every file it finds -- language-enumerating docs are easy to miss (this project's own experience: issue #165 skipped this check once and left 14 stale mentions for a later PR to clean up)
+- The tables of measured results, if you measured the language: `advanced/benchmarking.md`, `advanced/model-file-format.md`, `algorithm/two-stage-tagging.md` and `training-guide/evaluating-models.md`; and the treebanks of `training-guide/preparing-corpus.md`
+
+**Do not name every language anywhere else.** The [Language Support Overview](overview.md) is the reference: another page or a README names a few languages as examples and links to it, or writes `<language>.model`. A list repeated in many places goes stale with each new language, and nothing checks it (issue #489).

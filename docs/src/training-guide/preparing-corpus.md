@@ -62,19 +62,20 @@ bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 
 This converts the CoNLL-U data into space-separated words (one sentence per line).
 
-### Space-Preserving TSV Corpus (Korean, English, Thai, Vietnamese, French)
+### Space-Preserving TSV Corpus
 
 The space-separated format above discards the original spacing of the
 sentence: the words are later concatenated without spaces for training. For
 Korean, English and French this loses the strongest boundary signal
-(Korean's inter-eojeol space, the inter-word space of English and French), for Thai the spaces
-between phrases (11.3% of the word boundaries in the UD Thai-TUD train
-split), and for Vietnamese the spaces between syllables, which are inside
-words as well as between them (it would split `sinh viên` into two words),
-so use the `-s` flag
-instead, which emits a **tab-separated corpus** in which every original
-space (reconstructed from the treebank's `SpaceAfter` annotations) is kept
-as its own token:
+(Korean's inter-eojeol space, the inter-word space of English and French),
+for Thai the spaces between phrases (11.3% of the word boundaries in the UD
+Thai-TUD train split), and for Vietnamese the spaces between syllables,
+which are inside words as well as between them (it would split `sinh viên`
+into two words), so for a language whose text has spaces ([How Languages
+Differ](../language-support/overview.md#how-languages-differ) lists them)
+use the `-s` flag instead, which emits a **tab-separated corpus** in which
+every original space (reconstructed from the treebank's `SpaceAfter`
+annotations) is kept as its own token:
 
 ```sh
 conllu_file=$(bash scripts/download_udtreebank.sh -l ko -o /tmp)
@@ -257,7 +258,7 @@ bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 bash scripts/corpus_udtreebank.sh -p "$conllu_file" pos_corpus.txt
 ```
 
-Supported languages for `download_udtreebank.sh`: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English), `th` (Thai, UD Thai-TUD), `lzh` (Classical Chinese, UD Classical_Chinese-Kyoto), `vi` (Vietnamese, UD Vietnamese-VTB), `yue` (Cantonese, UD Cantonese-HK). The bundled Chinese models are trained on the `zh` corpus followed by the `zh-hans` corpus, and the Cantonese ones on the `yue` corpus five times followed by the `zh` corpus (see [Training Procedure](../pre-trained-models.md#training-procedure)).
+`download_udtreebank.sh` takes the language codes listed in [Step 1](#step-1-download-a-ud-treebank). The bundled Chinese models are trained on the `zh` corpus followed by the `zh-hans` corpus, and the Cantonese ones on the `yue` corpus five times followed by the `zh` corpus (see [Training Procedure](../pre-trained-models.md#training-procedure)).
 
 ## Corpus from Wikipedia Dump
 

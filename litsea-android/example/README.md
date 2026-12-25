@@ -1,6 +1,6 @@
 # litsea-android example
 
-An app, in Kotlin with Jetpack Compose, that shows what [`litsea-android`](../README.md) does: it splits what you type into words and tags them, on the device, in the ten languages of Litsea.
+An app, in Kotlin with Jetpack Compose, that shows what [`litsea-android`](../README.md) does: it splits what you type into words and tags them, on the device, in every language of Litsea.
 
 [日本語のREADME](README_ja.md)
 

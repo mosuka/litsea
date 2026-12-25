@@ -12,7 +12,7 @@ litsea-segmentation v<N>      <- optional, only for N >= 2
 <bias>
 ```
 
-- The optional **first line** `litsea-segmentation v<N>` declares the model format version the file needs; a file without it is version 1. `save_model` writes it only when a feature with a non-zero weight needs version 2 or later, and then with the highest version its features need: 2 for the `TW*` character trigram features (issue #336), 3 for the `QW*` character 4-gram features (issue #343), 4 for the `SY*` syllable features (issue #333). The bundled `vietnamese.model` starts with `litsea-segmentation v4`, `thai.model` and `lao.model` with `litsea-segmentation v3`, `japanese.model`, `english.model` and `french.model` with `litsea-segmentation v2`; `chinese.model`, `korean.model`, `classical_chinese.model` and `cantonese.model` have no version line
+- The optional **first line** `litsea-segmentation v<N>` declares the model format version the file needs; a file without it is version 1. `save_model` writes it only when a feature with a non-zero weight needs version 2 or later, and then with the highest version its features need: 2 for the `TW*` character trigram features (issue #336), 3 for the `QW*` character 4-gram features (issue #343), 4 for the `SY*` syllable features (issue #333). The templates of the language decide the version of a bundled model (see [How Languages Differ](../language-support/overview.md#how-languages-differ)): `vietnamese.model`, for example, starts with `litsea-segmentation v4`, `thai.model` with `litsea-segmentation v3` and `japanese.model` with `litsea-segmentation v2`, while `chinese.model` has no version line
 - Each other line (except the last) contains a **feature name** and its **weight**, separated by a tab character
 - **Zero-weight features** are omitted to keep the file compact
 - The **last line** contains the bias term as a single number
@@ -103,13 +103,12 @@ dominance\t0.99
 <Averaged Perceptron model format: class count, class names, weights>
 ```
 
-- The magic line's `<N>` is the format version the `[stage1]` section
-  needs: `v4` when stage 1 has `SY*` features, as in the bundled
+- The magic line's `<N>` is the format version the `[stage1]` section needs:
+  `v4` when stage 1 has `SY*` features, as in the bundled
   `vietnamese_pos.model`, `v3` when it has `QW*` features but no `SY*`
-  features, as in `thai_pos.model` and `lao_pos.model`, `v2` when it has `TW*` features but
-  neither, as in `japanese_pos.model`, `english_pos.model` and `french_pos.model`, and `v1`
-  otherwise, as in `chinese_pos.model`, `korean_pos.model`,
-  `classical_chinese_pos.model` and `cantonese_pos.model`. It equals the version line of the `[stage1]` section,
+  features, as in `thai_pos.model`, `v2` when it has `TW*` features but
+  neither, as in `japanese_pos.model`, and `v1` otherwise, as in
+  `chinese_pos.model`. It equals the version line of the `[stage1]` section,
   which is written only for versions above 1.
 - The `[stage1]` and `[stage2]` sections embed the existing formats
   described above verbatim and are parsed by the existing loaders.
@@ -181,7 +180,7 @@ Model file sizes vary considerably by model type and language:
 | lao_pos.model | ~5.7 MB | HVULao_NLP (two-stage) |
 | french_pos.model | ~4.7 MB | UD French-GSD + French-ParisStories + French-Rhapsodie (two-stage) |
 
-The segmentation models `japanese.model`, `chinese.model`, `korean.model`, `english.model`, `thai.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model`, `lao.model` and `french.model` (see [Pre-trained Models](../pre-trained-models.md)) are ~86 KB-3.7 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte two-stage (`*_pos.model`) models, which are larger because they carry per-class and per-stage weights.
+The segmentation models (`<language>.model`; see [Pre-trained Models](../pre-trained-models.md)) are ~86 KB-3.7 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte two-stage (`*_pos.model`) models, which are larger because they carry per-class and per-stage weights.
 
 ## Compatibility
 

@@ -1,6 +1,6 @@
 # litsea-python
 
-Python binding for [Litsea](https://github.com/mosuka/litsea), a compact word segmentation and POS (Part-of-Speech) tagging library for Japanese, Chinese, Korean, English, Thai, Classical Chinese, Vietnamese, Cantonese, Lao, and French.
+Python binding for [Litsea](https://github.com/mosuka/litsea), a compact word segmentation and POS (Part-of-Speech) tagging library for Japanese, Chinese, Korean, English and others ([supported languages](https://mosuka.github.io/litsea/en/language-support/overview.html)).
 
 [日本語のREADME](README_ja.md)
 
@@ -18,8 +18,8 @@ The package ships code only. Download a pre-trained model from the [Litsea repos
 
 | Model | Purpose | Size |
 |-------|---------|------|
-| `japanese.model`, `chinese.model`, `korean.model`, `english.model`, `thai.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model`, `lao.model`, `french.model` | Segmentation | 86 KB – 3.7 MB |
-| `japanese_pos.model`, `chinese_pos.model`, `korean_pos.model`, `english_pos.model`, `thai_pos.model`, `classical_chinese_pos.model`, `vietnamese_pos.model`, `cantonese_pos.model`, `lao_pos.model`, `french_pos.model` | Segmentation + POS | 2.4 – 16 MB |
+| `<language>.model` | Segmentation | 86 KB – 3.7 MB |
+| `<language>_pos.model` | Segmentation + POS | 2.4 – 16 MB |
 
 You never have to say which kind you have: the model file identifies itself, and `has_pos` reports what the loaded model can do.
 
@@ -72,7 +72,7 @@ for token in seg.segment_with_pos("これはテストです。"):
 # 。 PUNCT 24 27
 ```
 
-`start` and `end` are byte offsets into the input, so `text.encode()[token.start:token.end].decode()` gives the surface back. They are exact for both segmentation and POS output, including for space-preserving languages such as Korean, English, Thai, Vietnamese, Lao and French.
+`start` and `end` are byte offsets into the input, so `text.encode()[token.start:token.end].decode()` gives the surface back. They are exact for both segmentation and POS output, including for space-preserving languages such as Korean and English.
 
 Calling `segment_with_pos` on a segmentation-only model raises `PosUnavailableError`.
 
@@ -87,7 +87,7 @@ seg.segment("雪だるまを作る")
 # ['雪だるま', 'を', '作る']   (without the dictionary: ['雪', 'だる', 'ま', 'を', '作る'])
 ```
 
-In English, Vietnamese, Korean and French an occurrence must start and end at the edge of a run of letters, digits and combining marks; in the other languages matching is context-free, so a short fragment registered as a word breaks every other word it occurs in. `user_words_gate` (`0.0`-`1.0`) applies a word only where the model's margin against it is small enough: `0.0` only where the model already agrees with it.
+In some languages, such as English and Korean ([the list](https://mosuka.github.io/litsea/en/language-support/overview.html#how-languages-differ)), an occurrence must start and end at the edge of a run of letters, digits and combining marks; in the other languages matching is context-free, so a short fragment registered as a word breaks every other word it occurs in. `user_words_gate` (`0.0`-`1.0`) applies a word only where the model's margin against it is small enough: `0.0` only where the model already agrees with it.
 
 With a POS model, `user_word_tags` (a dict of words and UPOS tags) registers further words whose tokens `segment_with_pos` gives the registered tag, ahead of the model's own tagging:
 

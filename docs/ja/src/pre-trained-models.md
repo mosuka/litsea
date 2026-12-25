@@ -4,7 +4,7 @@ Litsea は `models/` ディレクトリに複数の事前学習済みモデル�
 
 ## モデルの入手
 
-モデルはリポジトリの [`models/`](https://github.com/mosuka/litsea/tree/main/models) ディレクトリにあります。加えて、各リリースでは 20 個の言語モデルを個別のアセットとして添付しています。
+モデルはリポジトリの [`models/`](https://github.com/mosuka/litsea/tree/main/models) ディレクトリにあります。加えて、各リリースでは、すべての言語モデルを個別のアセットとして添付しています。
 
 ```text
 https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model
@@ -12,7 +12,7 @@ https://github.com/mosuka/litsea/releases/download/<tag>/japanese_pos.model
 ...
 ```
 
-これらの URL はリリースごとに固定で、必要な言語だけを取得できます（20 個すべてで 81MB に対し、1 つあたり 86KB〜16MB）。これにより次の 2 つが可能になります。
+これらの URL はリリースごとに固定で、必要な言語だけを取得できます（1 つあたり 86KB〜16MB）。これにより次の 2 つが可能になります。
 
 - CLI は URL を直接受け取れます（CLI は常に `remote_model` feature 付きでビルドされます）。ライブラリも `remote_model` feature を有効にすれば受け取れます: `litsea segment -l japanese https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model`
 - `fromUri` を持たない [WebAssembly バインディング](bindings/wasm.md)でも、ページ側で `fetch` してバイト列を `Segmenter.fromBytes` に渡せます
@@ -29,8 +29,7 @@ https://github.com/mosuka/litsea/releases/download/<tag>/japanese_pos.model
 測った *in-sample* 指標であり、ここに示す held-out の値より高くなる点に注意して
 ください。
 
-**アルゴリズムについての注記**: `japanese.model`、`chinese.model`、
-`korean.model`、`english.model`、`thai.model`、`classical_chinese.model`、`vietnamese.model`、`cantonese.model`、`lao.model`、`french.model` は 2 クラス（境界／非境界）の Averaged Perceptron として学習した後、
+**アルゴリズムについての注記**: 単語分割モデル（`<language>.model`）は 2 クラス（境界／非境界）の Averaged Perceptron として学習した後、
 スカラーの特徴量重みへ畳み込んでいます（issue #165）。ファイル自体は従来どおり
 プレーンな AdaBoost テキスト形式のままで、`Segmenter::with_learner` /
 `AdaBoost::load_model_from_path` は無変更で動作します。この畳み込みは
@@ -273,7 +272,7 @@ held-out の単語 F1 は 5.11 ポイント上がりました。機能語のク�
 
 ## 学習手順
 
-`japanese.model`、`chinese.model`、`korean.model`、`english.model`、`thai.model`、`classical_chinese.model`、`vietnamese.model`、`cantonese.model`、`lao.model`、`french.model` は binary-perceptron 畳み込み手順
+単語分割モデル（`<language>.model`）は binary-perceptron 畳み込み手順
 （issue #165）で再学習しています。エンジンの変更は不要ですが、通常の
 `litsea train` に加えて数ステップが必要です（通常の AdaBoost 手順は
 [モデルの学習](training-guide/training-models.md)を参照してください）:
@@ -281,10 +280,8 @@ held-out の単語 F1 は 5.11 ポイント上がりました。機能語のク�
 ```sh
 # 1. プレーンな境界特徴量を抽出（従来と同じステップ）。--tag-free を付けると
 #    16 個のタグ依存テンプレートを除外して pointwise モデルを学習できる
-#    （korean.model、english.model、classical_chinese.model、
-#    vietnamese.model、cantonese.model、lao.model、french.model で使用。
-#    次節を参照）。
-litsea extract -l <language> [韓国語・英語・タイ語・ベトナム語・ラオ語・フランス語なら --format tsv] [--tag-free] <corpus> <features.txt>
+#    （次節を参照）。テキストに空白がある言語では --format tsv を付ける。
+litsea extract -l <language> [--format tsv] [--tag-free] <corpus> <features.txt>
 
 # 2. 境界ラベル 1/-1 を B/O にリマップする。これは見た目の問題ではなく
 #    正しさのために必須: perceptron 自身のタイブレーク（クラスインデックスが
@@ -552,10 +549,10 @@ UD Chinese-GSD の train 分割を学習データに含め、それぞれの側�
 held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して `litsea evaluate --pos` で測定した
 単語 / タグ付き単語 F1 です（[モデルの評価](training-guide/evaluating-models.md)を
 参照）。広東語の行は、`cantonese.model` と同じく、UD Cantonese-HK の文書を学習から
-除いて測ったもので、ラオ語の行は HVULao_NLP の test 分割で、フランス語の行は UD French-GSD の test 分割で測ったものです。日本語・中国語・古典中国語・広東語は空白を使わずに表記される
-ため、コーパスと実際の入力は同一のものです。韓国語、英語、フランス語はスペース区切りで、ベトナム語は音節と
-音節の間に空白を入れ、タイ語とラオ語のテキストには句と句の間に空白があります。6 つとも
-**空白保持**コーパス（`--format tsv`、issue #198、#332、#333、#388、#437）で学習・評価して
+除いて測ったもので、ラオ語の行は HVULao_NLP の test 分割で、フランス語の行は UD French-GSD の test 分割で測ったものです。日本語や中国語のような言語は空白を使わずに表記される
+ため、コーパスと実際の入力は同一のものです。ほかの言語のテキストには、語と語の間（韓国語、英語）、
+音節と音節の間（ベトナム語）、句と句の間（タイ語）などに空白があります。これらの言語（[言語間の違い](language-support/overview.md#言語間の違い)を参照）は
+**空白保持**コーパス（`--format tsv`、issue #198）で学習・評価して
 いるため、以下の数値も同様に実運用の数値です。
 「stage-2 特徴量セット」は単語単位テンプレートの選択
 （`fast`、`balanced`、`full`。[特徴量の抽出](training-guide/extracting-features.md)を参照）
@@ -818,19 +815,8 @@ echo "これはテストです。" | litsea segment --pos -l japanese models/jap
 
 ## モデルの選択
 
-- **日本語**には `japanese.model` を使用
-- **中国語**には `chinese.model` を使用
-- **韓国語**には `korean.model` を使用
-- **英語**には `english.model` を使用
-- **タイ語**には `thai.model` を使用
-- **古典中国語**には `classical_chinese.model` を使用
-- **ベトナム語**には `vietnamese.model` を使用
-- **広東語**には `cantonese.model` を使用
-- **ラオ語**には `lao.model` を使用
-- **フランス語**には `french.model` を使用
-- **品詞推定**には**二段構成**モデル（`japanese_pos.model`、
-  `chinese_pos.model`、`korean_pos.model`、`english_pos.model`、`thai_pos.model`、
-  `classical_chinese_pos.model`、`vietnamese_pos.model`、`cantonese_pos.model`、`lao_pos.model`、`french_pos.model`）を
+- **単語分割**には、テキストの言語のモデル `<language>.model` を使用（[サポート言語](language-support/overview.md#サポート言語)を参照）
+- **品詞推定**には**二段構成**モデル（`<language>_pos.model`）を
   `segment --pos` / `evaluate --pos` とともに使用してください
   （アーキテクチャと実測値は
   [二段構成タグ付け](algorithm/two-stage-tagging.md)を参照。英語については
@@ -860,7 +846,7 @@ echo "これはテストです。" | litsea segment --pos -l japanese models/jap
 `external_corpus` ベンチマークグループが使用します（[ベンチマーク](advanced/benchmarking.md)を参照）。外部の
 [tokenizer-speed-bench](https://github.com/mosuka/tokenizer-speed-bench)
 はこのうち最初の 4 ファイルをこのリポジトリから取得するため、コーパスはバイト同一です。
-外部ハーネスにはタイ語、古典中国語、ベトナム語、広東語、ラオ語、フランス語のコーパスはありません。
+外部ハーネスにほかの言語のコーパスはありません。
 いずれもパブリックドメインです（タイ語のテキストの元になったスキャンは、
 Wikimedia Commons でタイにおけるパブリックドメインと表示されており、1912 年に
 刊行されたものです。

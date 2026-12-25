@@ -46,9 +46,9 @@ litsea evaluate [OPTIONS] <MODEL_URI> <GOLD_FILE>
 
 | Option | Default | Description |
 |--------|---------|------------|
-| `-l`, `--language <LANGUAGE>` | `japanese` | Language of the model and gold corpus. Accepts: `japanese` / `ja`, `chinese` / `zh`, `korean` / `ko`, `english` / `en`, `thai` / `th`, `classical_chinese` / `lzh`, `vietnamese` / `vi`, `cantonese` / `yue`, `lao` / `lo`, `french` / `fr` |
+| `-l`, `--language <LANGUAGE>` | `japanese` | Language of the model and gold corpus. Accepts the name or the code of a [supported language](../language-support/overview.md#supported-languages), such as `japanese` / `ja`; `--help` lists them |
 | `--pos` | off | Evaluate segmentation + POS tagging. Requires a [two-stage](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage) model (`train --pos`). Combines with `--format` below to select the gold format |
-| `--format <FORMAT>` | `space` | Gold corpus format. Without `--pos`: `space` (space-separated tokens) or `tsv` (tab-separated tokens; a token may be a literal space, as in the Korean/English/Thai/Vietnamese/Lao/French space-preserving corpus). With `--pos`: `space` selects `"word/POS word/POS ..."` (the two-stage training corpus format, unspaced) and `tsv` selects tab-separated `"word/POS"` tokens where a token may also be a literal space (issues #196/#198; the space-preserving format the Korean, English, Thai, Vietnamese, Lao and French two-stage models are now trained on, so for those languages this is the protocol that matches both training and real input) |
+| `--format <FORMAT>` | `space` | Gold corpus format. Without `--pos`: `space` (space-separated tokens) or `tsv` (tab-separated tokens; a token may be a literal space, as in the space-preserving corpus of Korean or English). With `--pos`: `space` selects `"word/POS word/POS ..."` (the two-stage training corpus format, unspaced) and `tsv` selects tab-separated `"word/POS"` tokens where a token may also be a literal space (issues #196/#198; the space-preserving format that the two-stage models of languages whose text has spaces are trained on, so for those languages, listed in [How Languages Differ](../language-support/overview.md#how-languages-differ), this is the protocol that matches both training and real input) |
 | `--user-words <FILE>` | none | User dictionary applied during evaluation (issues #263, #264); the same file format and semantics as [`segment --user-words`](segment.md), including the tags with `--pos` |
 | `--user-words-gate <RATIO>` | none | Flip-ratio gate for `--user-words`, in `0.0..=1.0` (see `segment --user-words-gate`). Requires `--user-words` |
 
@@ -67,8 +67,7 @@ Two token sequences are compared for every sentence:
 
 Predicted and gold tokens are matched by exact character-offset spans over
 the reconstructed sentence. Pure-whitespace tokens are excluded from
-scoring, so the Korean/English/Thai/Vietnamese/Lao/French space-preserving protocol does not inflate
-the numbers.
+scoring, so the space-preserving protocol does not inflate the numbers.
 
 | Metric | Measures | A low value means |
 |--------|----------|-------------------|
@@ -149,11 +148,12 @@ well, so the tagged metrics show what the tags change:
 litsea evaluate --pos --user-words words.txt -l japanese models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
 ```
 
-The Korean, English, Thai, Vietnamese, Lao and French two-stage models are trained on
-the space-preserving corpus (issues #198, #332, #333 and #437), so evaluate them with `--pos
---format tsv` against the `*_pos_spaced.tsv` gold -- that protocol matches
-both their training and the spaced text `segment --pos` receives in
-practice:
+The two-stage models of languages whose text has spaces are trained on the
+space-preserving corpus (issue #198; [How Languages
+Differ](../language-support/overview.md#how-languages-differ) lists them),
+so evaluate them with `--pos --format tsv` against the `*_pos_spaced.tsv`
+gold -- that protocol matches both their training and the spaced text
+`segment --pos` receives in practice:
 
 ```sh
 litsea evaluate --pos --format tsv -l korean models/korean_pos.model resources/eval/korean_gsd_test_pos_spaced.tsv

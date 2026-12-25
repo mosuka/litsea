@@ -219,8 +219,9 @@ Tab-separated variants of `add_corpus` / `add_corpus_with_writer`: tokens
 are separated by tab characters, and a token may be a literal space `" "`.
 This preserves the original spacing of the sentence in the training text so
 the model can learn from space characters as boundary context (used for the
-Korean, English, Thai, Vietnamese, Lao and French models; issue #152). Like `add_corpus` /
-`add_corpus_with_writer`, they skip the first character position.
+models of languages whose text has spaces, such as Korean and English;
+issue #152). Like `add_corpus` / `add_corpus_with_writer`, they skip the
+first character position.
 
 ```rust
 let mut segmenter = Segmenter::new(Language::Korean);
@@ -238,7 +239,7 @@ pub fn learner_mut(&mut self) -> &mut AdaBoost
 Provide access to the segmenter's language and its internal learner (for a
 two-stage segmenter, the stage-1 boundary classifier).
 
-> Feature extraction for a character position (38 features for Korean and Classical Chinese, 38 plus 3 next to a space for Vietnamese, 42 for Chinese, English, Cantonese and French, 45 for Thai and Lao, 46 for Japanese) is an internal detail; the former `get_attributes` method is now private.
+> Feature extraction for a character position (one feature for each template of the language: 46 for Japanese, for example; see [Supported Languages](../language-support/overview.md#supported-languages)) is an internal detail; the former `get_attributes` method is now private.
 
 ## POS-Mode API
 
@@ -399,22 +400,22 @@ impl UserDictionary {
 }
 ```
 
-Words are stored in a trie keyed by Unicode scalar values, in the form
-the segmenter scores its input (see
-[Input Normalization](#input-normalization)): in NFC, so a word written in
-NFD matches NFC text and the reverse, and for a Vietnamese segmenter with
-the tone marks moved the same way, so `hoà` and `hòa` are one word
-(`with_user_dictionary` and `set_user_dictionary` rebuild the dictionary
-for that, and two words that become one count once in `len`). `contains`
-and `pos` compare the same way. There is no case folding and no width
-normalization. A word may contain a space; for languages whose models emit spaces as
-tokens (Korean, English, Thai, Vietnamese, Lao, French) such a word becomes one token containing the
-space. Words of one character have no inside to keep together, so `add`
-does not store them and returns `false`, while `add_with_pos` stores them
-as tag-only entries (see [One-Character Entries](#one-character-entries));
-both return `false` for a word that is already registered, and `len` and
-`contains` count the one-character entries too. The type is re-exported
-as `litsea::UserDictionary`.
+Words are stored in a trie keyed by Unicode scalar values, in the form the
+segmenter scores its input (see [Input
+Normalization](#input-normalization)): in NFC, so a word written in NFD
+matches NFC text and the reverse, and for a Vietnamese segmenter with the
+tone marks moved the same way, so `hoà` and `hòa` are one word
+(`with_user_dictionary` and `set_user_dictionary` rebuild the dictionary for
+that, and two words that become one count once in `len`). `contains` and
+`pos` compare the same way. There is no case folding and no width
+normalization. A word may contain a space; for languages whose models emit
+spaces as tokens, such as Korean and English, such a word becomes one token
+containing the space. Words of one character have no inside to keep
+together, so `add` does not store them and returns `false`, while
+`add_with_pos` stores them as tag-only entries (see [One-Character
+Entries](#one-character-entries)); both return `false` for a word that is
+already registered, and `len` and `contains` count the one-character entries
+too. The type is re-exported as `litsea::UserDictionary`.
 
 ### Semantics
 
@@ -436,33 +437,35 @@ as `litsea::UserDictionary`.
 - Overlapping occurrences are resolved leftmost-longest: scanning from
   the left, the longest registered word starting at the current position
   wins and matching resumes after it.
-- In English, Vietnamese, Korean and French an occurrence must start and end at a
-  unit boundary (issue #357). A unit is a maximal run of letters, digits
-  and combining marks (U+0300–U+036F), so a unit boundary is the start or
-  the end of the sentence, or a position next to a space, punctuation or
-  any other character. The words of these languages are made of whole
-  units (syllables in Vietnamese, eojeols in Korean), so an occurrence
-  inside a unit is not a candidate at all: it takes part neither in the
-  gate nor in leftmost-longest. With `New York` registered, `english.model`
-  gives `New York` as one token in `I visited New York, then left.` but
-  leaves `New Yorkshire` alone; `an ninh` does not split `ban ninh`, and
-  `현대` does not split the eojeol `현대증권`. A Korean noun registered to
-  split it from its particles (`현대` in `현대에서`) is therefore not
-  applied either.
-- In Japanese, Chinese, Classical Chinese, Cantonese, Thai and Lao, whose words split runs
-  of letters, matching is context-free: a registered word is applied
-  wherever its characters occur, so a two-character fragment such as `って`
-  or `いま` registered as a word breaks every other word it occurs in.
-  Register whole words, and consider the gate below for dictionaries that
-  contain short entries.
+- In languages whose words are made of whole units, such as English,
+  Vietnamese and Korean, an occurrence must start and end at a unit boundary
+  (issue #357; [How Languages
+  Differ](../language-support/overview.md#how-languages-differ) lists these
+  languages). A unit is a maximal run of letters, digits and combining marks
+  (U+0300–U+036F), so a unit boundary is the start or the end of the
+  sentence, or a position next to a space, punctuation or any other
+  character. The units are syllables in Vietnamese and eojeols in Korean,
+  for example, so an occurrence inside a unit is not a candidate at all: it
+  takes part neither in the gate nor in leftmost-longest. With `New York`
+  registered, `english.model` gives `New York` as one token in `I visited
+  New York, then left.` but leaves `New Yorkshire` alone; `an ninh` does not
+  split `ban ninh`, and `현대` does not split the eojeol `현대증권`. A Korean noun
+  registered to split it from its particles (`현대` in `현대에서`) is therefore
+  not applied either.
+- In the other languages, such as Japanese and Chinese, words split runs of
+  letters, and matching is context-free: a registered word is applied
+  wherever its characters occur, so a two-character fragment such as `って` or
+  `いま` registered as a word breaks every other word it occurs in. Register
+  whole words, and consider the gate below for dictionaries that contain
+  short entries.
 - A word registered without a tag is tagged by `segment_with_pos` like any
   other word: through the lexicon if it knows the surface, otherwise by
   the stage-2 tagger's full argmax. A tag registered with `add_with_pos`
   overrides both (see [Tags](#tags)).
-- An empty dictionary, one whose words never occur (or, in English,
-  Vietnamese, Korean and French, occur only inside units), or one with only
-  one-character entries leaves the output of `segment` byte-identical to
-  segmentation without a dictionary.
+- An empty dictionary, one whose words never occur (or occur only inside
+  units, in the languages with that rule), or one with only one-character
+  entries leaves the output of `segment` byte-identical to segmentation
+  without a dictionary.
 
 ### Gate
 
@@ -504,15 +507,13 @@ scores each word from its own surface and the neighboring characters,
 never from the tags of other words, so a registered tag changes no other
 token's tag.
 
-- Without a gate, in Japanese, Chinese, Classical Chinese, Cantonese, Thai and Lao, the
-  tagged tokens are exactly the occurrences the dictionary forces.
-- An occurrence the gate rejects, or one inside a unit that English,
-  Vietnamese, Korean and French refuse, is still tagged if the model emits it
-  exactly as registered anyway — for example because the forced boundary
-  of an accepted neighboring word completes it, or because
-  `english_pos.model` splits `don't` into `do n't` by itself, so `do`
-  registered as `VERB` gets its tag there. An occurrence that does not
-  come out as a token is not tagged.
+- Without a gate, in the languages where matching is context-free, the tagged tokens are exactly the occurrences the dictionary forces.
+- An occurrence the gate rejects, or one refused because it is inside a
+  unit, is still tagged if the model emits it exactly as registered anyway —
+  for example because the forced boundary of an accepted neighboring word
+  completes it, or because `english_pos.model` splits `don't` into `do n't`
+  by itself, so `do` registered as `VERB` gets its tag there. An occurrence
+  that does not come out as a token is not tagged.
 - `segment` and `segment_into` ignore tags, and `segment_with_pos` does no
   extra work for a dictionary without tags.
 

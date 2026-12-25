@@ -1,6 +1,6 @@
 # litsea-nodejs
 
-[Litsea](https://github.com/mosuka/litsea) の Node.js バインディングです。Litsea は日本語・中国語・韓国語・英語・タイ語・古典中国語（漢文）・ベトナム語・広東語・ラオ語・フランス語に対応した、コンパクトな単語分割と品詞（POS）タグ付けのライブラリです。
+[Litsea](https://github.com/mosuka/litsea) の Node.js バインディングです。Litsea は日本語・中国語・韓国語・英語など（[対応言語](https://mosuka.github.io/litsea/ja/language-support/overview.html)）に対応した、コンパクトな単語分割と品詞（POS）タグ付けのライブラリです。
 
 [English README](README.md)
 
@@ -18,8 +18,8 @@ Linux・macOS・Windows の x64 / arm64 向けにビルド済みバイナリを�
 
 | モデル | 用途 | サイズ |
 |-------|------|-------|
-| `japanese.model`, `chinese.model`, `korean.model`, `english.model`, `thai.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model`, `lao.model`, `french.model` | 分割 | 86KB〜3.7MB |
-| `japanese_pos.model`, `chinese_pos.model`, `korean_pos.model`, `english_pos.model`, `thai_pos.model`, `classical_chinese_pos.model`, `vietnamese_pos.model`, `cantonese_pos.model`, `lao_pos.model`, `french_pos.model` | 分割 + POS | 2.4〜16MB |
+| `<language>.model` | 分割 | 86KB〜3.7MB |
+| `<language>_pos.model` | 分割 + POS | 2.4〜16MB |
 
 どちらの種別かを指定する必要はありません。モデルファイル自身が種別を持っており、読み込んだモデルで何ができるかは `hasPos` が示します。
 
@@ -81,7 +81,7 @@ seg.segment('雪だるまを作る')
 // [ '雪だるま', 'を', '作る' ]   （辞書なしでは [ '雪', 'だる', 'ま', 'を', '作る' ]）
 ```
 
-英語・ベトナム語・韓国語・フランス語では、出現は文字・数字・結合文字の連なりの端で始まり、端で終わる必要があります。ほかの言語では照合は文脈を見ないため、短い断片を語として登録すると、それを含む他の語をすべて壊します。次の引数 `userWordsGate`（`0`〜`1`）は、モデルの margin が十分小さい場所にだけ語を適用します。`0` では、モデルがすでに同意している場所だけに適用します。
+英語や韓国語などの一部の言語（[一覧](https://mosuka.github.io/litsea/ja/language-support/overview.html#言語間の違い)）では、出現は文字・数字・結合文字の連なりの端で始まり、端で終わる必要があります。ほかの言語では照合は文脈を見ないため、短い断片を語として登録すると、それを含む他の語をすべて壊します。次の引数 `userWordsGate`（`0`〜`1`）は、モデルの margin が十分小さい場所にだけ語を適用します。`0` では、モデルがすでに同意している場所だけに適用します。
 
 POS モデルでは、最後の引数 `userWordTags`（語と UPOS タグのオブジェクト）で、さらに語を登録できます。`segmentWithPos` は、その語のトークンに、モデル自身のタグ付けより優先して、登録したタグを付けます:
 

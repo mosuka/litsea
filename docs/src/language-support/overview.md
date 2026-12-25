@@ -1,6 +1,6 @@
 # Language Support Overview
 
-Litsea supports word segmentation for ten languages through a unified framework based on the `Language` enum.
+Litsea supports word segmentation and POS tagging for the languages below through a unified framework based on the `Language` enum. This page is the reference for what is supported: the other pages and the READMEs name a few languages and link here.
 
 ## Supported Languages
 
@@ -17,7 +17,7 @@ Litsea supports word segmentation for ten languages through a unified framework 
 | Lao | `Language::Lao` | `lao`, `lo` | 45 | 85.36% (HVULao_NLP) |
 | French | `Language::French` | `french`, `fr` | 42 | 99.77% (GSD); 99.68% (ParisStories), 99.64% (Rhapsodie) |
 
-"Feature Templates" is the number of feature templates the language can use (the `templates` of its settings under `litsea/src/language/`), not the number of features in a model. The bundled `korean.model`, `english.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model`, `lao.model` and `french.model` are trained tag-free (`--tag-free`), so they use only the templates that do not read previous boundary decisions: 22 of Korean's 38, 26 of English's 42, 22 of Classical Chinese's 38, 25 of Vietnamese's 41, 26 of Cantonese's 42, 29 of Lao's 45 and 26 of French's 42.
+"Feature Templates" is the number of feature templates the language can use (the `templates` of its settings under `litsea/src/language/`), not the number of features in a model. A model trained tag-free uses 16 fewer, since it leaves out the templates that read previous boundary decisions; [How Languages Differ](#how-languages-differ) lists which bundled models are.
 
 The Classical Chinese test split shares its works with the train split, so its score is higher than what the model gets on other text; the figure in parentheses is the mean over the train split's 8 works, each held out of training in turn (see [Classical Chinese](classical-chinese.md#how-the-settings-were-chosen)).
 
@@ -38,14 +38,7 @@ pub enum Language {
     #[default]
     Japanese,
     Chinese,
-    Korean,
-    English,
-    Thai,
-    ClassicalChinese,
-    Vietnamese,
-    Cantonese,
-    Lao,
-    French,
+    // ... the variants of the table above
 }
 ```
 
@@ -64,8 +57,6 @@ let zh: Language = "zh".parse().unwrap();
 let ko: Language = "Korean".parse().unwrap();   // case-insensitive
 let lzh: Language = "lzh".parse().unwrap();     // Classical Chinese
 let yue: Language = "yue".parse().unwrap();     // Cantonese
-let lo: Language = "lo".parse().unwrap();       // Lao
-let fr: Language = "fr".parse().unwrap();       // French
 let err = "klingon".parse::<Language>();         // Err(...)
 ```
 
@@ -73,15 +64,38 @@ let err = "klingon".parse::<Language>();         // Err(...)
 
 Each language defines its own **character type patterns** that classify characters into type codes. These type codes are used as features for the AdaBoost classifier.
 
-| Aspect | Japanese | Chinese | Korean | English | Thai | Classical Chinese | Vietnamese | Cantonese | Lao | French |
-|--------|----------|---------|--------|---------|------|-------------------|------------|-----------|-----|--------|
-| Character types | 8 (M, H, I, K, P, A, N, O) | 9 (F, C, X, R, P, B, A, N, O) | 10 (E, SN, SF, J, G, H, P, A, N, O) | 7 (U, W, Q, P, A, N, O) | 9 (C, L, F, M, W, P, A, N, O) | Chinese's 9 | English's 7 | Chinese's 9, its own `F` | Thai's 9, with Lao letters | English's 7, with accented letters, guillemets and U+202F |
-| WC features | Yes (4 extra) | Yes (4 extra) | No | No | No | No | No | Yes (4 extra) | No | No |
-| TW features | Yes (4 extra) | No | No | Yes (4 extra) | Yes (4 extra) | No | No | No | Yes (4 extra) | Yes (4 extra) |
-| QW features | No | No | No | No | Yes (3 extra) | No | No | No | Yes (3 extra) | No |
-| SY features | No | No | No | No | No | No | Yes (3 extra) | No | No | No |
-| Feature templates | 46 | 42 | 38 | 42 | 45 | 38 | 41 | 42 | 45 | 42 |
-| Matching method | `match` on char ranges | `match` on char ranges | `match` on char ranges + codepoint test | `match` on char ranges | `match` on char ranges | Chinese's function | English's function | `match` on its `F` list, then Chinese's function | `match` on char ranges | `match` on its letters, guillemets and U+202F, then English's function |
+| Language | Character types | Matching method |
+|----------|-----------------|-----------------|
+| `japanese` | 8 (M, H, I, K, P, A, N, O) | `match` on char ranges |
+| `chinese` | 9 (F, C, X, R, P, B, A, N, O) | `match` on char ranges |
+| `korean` | 10 (E, SN, SF, J, G, H, P, A, N, O) | `match` on char ranges + codepoint test |
+| `english` | 7 (U, W, Q, P, A, N, O) | `match` on char ranges |
+| `thai` | 9 (C, L, F, M, W, P, A, N, O) | `match` on char ranges |
+| `classical_chinese` | 9 (Chinese's) | Chinese's function |
+| `vietnamese` | 7 (English's) | English's function |
+| `cantonese` | 9 (Chinese's, with its own `F`) | `match` on its `F` list, then Chinese's function |
+| `lao` | 9 (Thai's, with Lao letters) | `match` on char ranges |
+| `french` | 7 (English's, with accented letters, guillemets and U+202F) | `match` on its letters, guillemets and U+202F, then English's function |
+
+The languages also differ in the feature templates they use, in how they apply a user dictionary, and in how their bundled models are trained:
+
+| Language | `WC` | `TW` | `QW` | `SY` | User words at unit boundaries | Space-preserving corpus | Tag-free `<language>.model` |
+|---|---|---|---|---|---|---|---|
+| `japanese` | Yes | Yes | No | No | No | No | No |
+| `chinese` | Yes | No | No | No | No | No | No |
+| `korean` | No | No | No | No | Yes | Yes | Yes |
+| `english` | No | Yes | No | No | Yes | Yes | Yes |
+| `thai` | No | Yes | Yes | No | No | Yes | No |
+| `classical_chinese` | No | No | No | No | No | No | Yes |
+| `vietnamese` | No | No | No | Yes | Yes | Yes | Yes |
+| `cantonese` | Yes | No | No | No | No | No | Yes |
+| `lao` | No | Yes | Yes | No | No | Yes | Yes |
+| `french` | No | Yes | No | No | Yes | Yes | Yes |
+
+- **`WC`, `TW`, `QW`, `SY`**: the groups of feature templates that the language adds to the 38 base templates: 4, 4, 3 and 3 templates (see [Feature Extraction](../algorithm/feature-extraction.md))
+- **User words at unit boundaries**: a registered word applies only where it starts and ends at the edge of a run of letters, digits and combining marks (issue #357). In the other languages it applies wherever its characters occur (see [User Dictionary](../litsea/segmenter.md#user-dictionary))
+- **Space-preserving corpus**: the text of the language has spaces, and the bundled models are trained on a corpus that keeps them as tokens (`--format tsv`), so the models emit a space as a token of its own. The text of the other languages has no spaces (see [Preparing a Corpus](../training-guide/preparing-corpus.md))
+- **Tag-free `<language>.model`**: the bundled segmentation model is trained with `--tag-free`, without the 16 templates that read previous boundary decisions (see [Tag-Free (Pointwise) Models](../pre-trained-models.md#tag-free-pointwise-models)). The `<language>_pos.model` of every language has them
 
 ### Why Korean, English and Thai Have No WC Features
 

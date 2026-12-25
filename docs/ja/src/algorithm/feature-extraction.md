@@ -23,12 +23,14 @@ Litsea は、各単語境界候補の周辺の局所的なコンテキストを�
 
 ### 言語固有の特徴量
 
-| Category | IDs | 説明 | Count | 言語 |
-|----------|-----|------|-------|------|
-| **WC** (Word+Char-type) | WC1--WC4 | 文字と種別コードの混合特徴量 | 4 | 日本語、中国語、広東語 |
-| **TW** (Trigram Word) | TW1--TW4 | 文字のトリプル | 4 | 日本語、英語、タイ語、ラオ語、フランス語 |
-| **QW** (Quadrigram Word) | QW1--QW3 | 文字の 4-gram | 3 | タイ語、ラオ語 |
-| **SY** (Syllable) | SY1--SY3 | 空白の前後の単位 | 3 | ベトナム語 |
+| Category | IDs | 説明 | Count |
+|----------|-----|------|-------|
+| **WC** (Word+Char-type) | WC1--WC4 | 文字と種別コードの混合特徴量 | 4 |
+| **TW** (Trigram Word) | TW1--TW4 | 文字のトリプル | 4 |
+| **QW** (Quadrigram Word) | QW1--QW3 | 文字の 4-gram | 3 |
+| **SY** (Syllable) | SY1--SY3 | 空白の前後の単位 | 3 |
+
+どの言語がどのグループを使うかは、[言語間の違い](../language-support/overview.md#言語間の違い)の表にあります。
 
 - `WC1`: 位置 i-1 の文字 + 位置 i の種別コード
 - `WC2`: 位置 i-1 の種別コード + 位置 i の文字
@@ -79,25 +81,14 @@ Litsea は、各単語境界候補の周辺の局所的なコンテキストを�
 
 ### 特徴量の総数
 
-| Language | Base | WC | TW | QW | SY | Total |
-|----------|------|----|----|----|----|-------|
-| Japanese | 38 | 4 | 4 | 0 | 0 | **46** |
-| Chinese | 38 | 4 | 0 | 0 | 0 | **42** |
-| Korean | 38 | 0 | 0 | 0 | 0 | **38** |
-| English | 38 | 0 | 4 | 0 | 0 | **42** |
-| Thai | 38 | 0 | 4 | 3 | 0 | **45** |
-| Classical Chinese | 38 | 0 | 0 | 0 | 0 | **38** |
-| Vietnamese | 38 | 0 | 0 | 0 | 3 | **41** |
-| Cantonese | 38 | 4 | 0 | 0 | 0 | **42** |
-| Lao | 38 | 0 | 4 | 3 | 0 | **45** |
-| French | 38 | 0 | 4 | 0 | 0 | **42** |
+言語が使うテンプレートは、38 個のベーステンプレートと、使うグループのテンプレートです。日本語は 46 個（38 個と、`WC` の 4 個、`TW` の 4 個）で、どのグループも使わない韓国語は 38 個です。全言語の合計は[サポート言語](../language-support/overview.md#サポート言語)の表にあります。
 
 ベトナム語の `SY` 特徴量は、空白に接するすき間にだけ現れます。ほかのすき間の特徴量は、
 38 個の基本特徴量です。
 
 `TW*` 特徴量を持つモデルは `litsea-segmentation v2` の行で、`QW*` 特徴量を持つモデルは `litsea-segmentation v3` の行で、`SY*` 特徴量を持つモデルは `litsea-segmentation v4` の行で始まります。litsea 0.16.0 以前はそのどれの読み込みも拒否します（[モデルファイル形式](../advanced/model-file-format.md)を参照）。
 
-`litsea extract --tag-free`（境界パイプライン専用で、`--pos` とは併用できません）を使うと、タグに依存する 16 個のテンプレート（`UP*`、`BP*`、`UQ*`、`BQ*`、`TQ*`）が除かれ、日本語では 30 個、タイ語・ラオ語では 29 個、中国語・英語・広東語・フランス語では 26 個、ベトナム語では 25 個（22 個と 3 個の `SY` テンプレート）、韓国語・古典中国語では 22 個のテンプレートが残ります。このような特徴量で学習したモデルは pointwise になるため、`segment()` は逐次スコアリングのパスを省略します（[予測パイプライン](prediction-pipeline.md)を参照）。同梱の `korean.model`、`english.model`、`classical_chinese.model`、`vietnamese.model`、`cantonese.model`、`lao.model`、`french.model` はこの方法で学習されています。
+`litsea extract --tag-free`（境界パイプライン専用で、`--pos` とは併用できません）を使うと、タグに依存する 16 個のテンプレート（`UP*`、`BP*`、`UQ*`、`BQ*`、`TQ*`）が除かれ、たとえば日本語では 30 個、韓国語では 22 個のテンプレートが残ります。このような特徴量で学習したモデルは pointwise になるため、`segment()` は逐次スコアリングのパスを省略します（[予測パイプライン](prediction-pipeline.md)を参照）。`korean.model` や `english.model` など、同梱の単語分割モデルの多くはこの方法で学習されています（[言語間の違い](../language-support/overview.md#言語間の違い)を参照）。
 
 ## 単一の真実の源
 

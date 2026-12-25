@@ -72,21 +72,22 @@ on earlier boundary decisions:
    - Each adjacent pair makes one merged `BW` probe and one direct `BC`
      vector load (three values each), and each triple one direct `TC`
      vector load (four values).
-   - For Japanese/Chinese, each character makes one merged `WC` row probe
-     (the row is direct-indexed by type id and scatter-added to the two
-     decision positions the character feeds); the block is skipped
-     entirely for models without `WC` features.
-   - For Japanese, English and Thai, each character triple makes one
-     merged `TW` probe (three char codes -> `[TW1..TW4]` weights),
-     scatter-adding the four values to the four decision positions it
-     feeds; the block is skipped entirely for models without `TW`
+   - In languages with the `WC` templates, such as Japanese, each character
+     makes one merged `WC` row probe (the row is direct-indexed by type id
+     and scatter-added to the two decision positions the character feeds);
+     the block is skipped entirely for models without `WC` features.
+   - In languages with the `TW` templates, such as Japanese, each character
+     triple makes one merged `TW` probe (three char codes -> `[TW1..TW4]`
+     weights), scatter-adding the four values to the four decision positions
+     it feeds; the block is skipped entirely for models without `TW`
      features.
-   - For Thai, each four-character window makes one merged `QW` probe
-     (four char codes -> `[QW1..QW3]` weights), scatter-adding the three
-     values to the three decision positions it feeds. The loop is a
-     separate function the static pass calls only for a model with
-     `QW` features: written inline, it made every other model segment
-     with about 1% more instructions, though it never ran for them.
+   - In languages with the `QW` templates, such as Thai, each four-character
+     window makes one merged `QW` probe (four char codes -> `[QW1..QW3]`
+     weights), scatter-adding the three values to the three decision
+     positions it feeds. The loop is a separate function the static pass
+     calls only for a model with `QW` features: written inline, it made
+     every other model segment with about 1% more instructions, though it
+     never ran for them.
    - For Vietnamese, the `SY` weights go to the two gaps around each run
      of spaces: the gap before its first space and the gap after its
      last. One pass finds the sentence's units (a maximal run of letters,
@@ -218,10 +219,11 @@ With a user dictionary set (`Segmenter::with_user_dictionary` or
 (issue #263):
 
 1. Occurrences of registered words of two or more characters are found in
-   the sentence. In English, Vietnamese, Korean and French only those that neither
-   start nor end inside a run of letters, digits and combining marks are
-   kept (issue #357). Overlapping occurrences are resolved
-   leftmost-longest.
+   the sentence. In some languages, such as English and Korean, only those
+   that neither start nor end inside a run of letters, digits and combining
+   marks are kept (issue #357; see [How Languages
+   Differ](../language-support/overview.md#how-languages-differ)).
+   Overlapping occurrences are resolved leftmost-longest.
 2. With a gate, an occurrence is applied only if its flip ratio (the sum of
    the absolute unconstrained scores at the positions it would flip,
    divided by the sum over all positions it constrains) is at most the
@@ -278,6 +280,6 @@ The segmentation algorithm is **linear** in the length of the input:
 
 - Each character position is visited once: O(n)
 - Feature lookup at each position: O(1) (a fixed number of templates, scored through merged-table probes and direct array loads; no per-template keys or strings are built)
-- Prediction at each position: O(f) where f is the number of active features (~38-46, or 16 fewer for a tag-free model), but with families merged -- the static pass costs ~2 hash probes (`UW`, `BW`; 3 with `TW`, 4 with `TW` and `QW`) plus a handful of direct vector loads per character, and with `SY` three string probes per run of spaces, and the sequential pass is 4 direct loads from the folded tables, skipped entirely for a tag-free model (the bundled `korean.model`, `english.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model`, `lao.model` and `french.model`)
+- Prediction at each position: O(f) where f is the number of active features (~38-46, or 16 fewer for a tag-free model), but with families merged -- the static pass costs ~2 hash probes (`UW`, `BW`; 3 with `TW`, 4 with `TW` and `QW`) plus a handful of direct vector loads per character, and with `SY` three string probes per run of spaces, and the sequential pass is 4 direct loads from the folded tables, skipped entirely for a tag-free model (such as the bundled `korean.model` and `english.model`)
 - Total: O(n * f) which is effectively O(n)
 - Allocation profile: the packed context stores no slices of the input, only flat `u32`/`u8` arrays and per-character byte offsets in a reusable `SegmentBuffer`, the bias is cached, and no strings are built anywhere in the hot loop (the packed table itself is compiled once per model load, off the hot path)
