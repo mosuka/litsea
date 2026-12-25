@@ -16,7 +16,7 @@ graph LR
     A["litsea_binding_core::segmenter"] --- B["CoreSegmenter"]
     C["litsea_binding_core::model"] --- D["build_segmenter, build_segmenter_with, build_user_dictionary, build_user_dictionary_with_tags, read_model_file, read_model_uri"]
     E["litsea_binding_core::token"] --- F["TokenView"]
-    G["litsea_binding_core::language"] --- H["parse_language, language_name, supported_language_names, SUPPORTED_LANGUAGES"]
+    G["litsea_binding_core::language"] --- H["parse_language, language_name, supported_language_names"]
     I["litsea_binding_core::trainer"] --- J["CoreExtractor, CoreTrainer, CorePerceptronTrainer, CoreTwoStageTrainer, CorpusFormat, parse_feature_set"]
     K["litsea_binding_core::cancel"] --- L["CancelToken"]
     M["litsea_binding_core::error"] --- N["CoreError, ErrorKind, CoreResult"]
@@ -28,7 +28,7 @@ graph LR
 | `segmenter` | `CoreSegmenter` | Segmentation and POS tagging, single and batch, with a reusable buffer |
 | `model` | `BuiltSegmenter`, `build_segmenter`, `build_segmenter_with`, `build_user_dictionary`, `build_user_dictionary_with_tags` | Model loading, model-kind detection, and the user dictionary the bindings attach |
 | `token` | `TokenView` | Token with surface, byte offsets, and optional UPOS tag |
-| `language` | `SUPPORTED_LANGUAGES`, `parse_language`, `language_name`, `supported_language_names` | Language-name parsing and enumeration |
+| `language` | `parse_language`, `language_name`, `supported_language_names` | Language-name parsing and enumeration |
 | `trainer` | `CoreExtractor`, `CoreTrainer`, `CorePerceptronTrainer`, `CoreTwoStageTrainer`, `CorpusFormat`, `parse_feature_set` | Feature extraction and training (native targets only); `CorpusFormat` is `PlainText` or `Tsv`, and `parse_feature_set` accepts `"full"`, `"balanced"`, or `"fast"` |
 | `cancel` | `CancelToken` | Cooperative cancellation of training |
 | `error` | `CoreError`, `ErrorKind`, `CoreResult` | Error categories the bindings map to exceptions |

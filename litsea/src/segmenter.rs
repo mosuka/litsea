@@ -1914,6 +1914,7 @@ mod tests {
 
     use unicode_normalization::UnicodeNormalization;
 
+    use crate::bundled;
     use crate::packed_model::TEMPLATES;
     use crate::perceptron::AveragedPerceptron;
 
@@ -3037,26 +3038,6 @@ mod tests {
         assert!(!attrs.iter().any(|a| a.starts_with("SY")), "{attrs:?}");
     }
 
-    /// Returns `models/` and the sorted names of the `*.model` files in it,
-    /// the bundled segmentation models (`<language>.model`) and POS models
-    /// (`<language>_pos.model`). Panics unless both kinds are present.
-    fn bundled_model_names() -> (PathBuf, Vec<String>) {
-        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../models");
-        let mut names: Vec<String> = std::fs::read_dir(&dir)
-            .unwrap()
-            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
-            .filter(|name| name.ends_with(".model"))
-            .collect();
-        names.sort();
-        assert!(
-            names.iter().any(|n| n.ends_with("_pos.model"))
-                && names.iter().any(|n| !n.ends_with("_pos.model")),
-            "expected segmentation and POS models in {}: {names:?}",
-            dir.display()
-        );
-        (dir, names)
-    }
-
     #[test]
     fn test_bundled_models_parse_in_their_template_sets() {
         // #336: every feature of a bundled segmentation model, and of a
@@ -3085,24 +3066,11 @@ mod tests {
             unparsed
         }
 
-        let (dir, names) = bundled_model_names();
         // Every failure is collected, so one run names every wrong model.
         let mut wrong = Vec::new();
-        for name in &names {
-            let path = dir.join(name);
-            let stem = name.strip_suffix(".model").unwrap();
-            let (language_name, pos) = match stem.strip_suffix("_pos") {
-                Some(language_name) => (language_name, true),
-                None => (stem, false),
-            };
-            let language = match language_name.parse::<Language>() {
-                Ok(language) => language,
-                Err(e) => {
-                    wrong.push(format!("{name}: the name is not a language: {e}"));
-                    continue;
-                }
-            };
-            let unparsed = if pos {
+        for bundled in &bundled::models() {
+            let (language, name, path) = (bundled.language, &bundled.name, bundled.path());
+            let unparsed = if bundled.pos {
                 let mut learner = TwoStageLearner::new();
                 learner
                     .load_model_from_path(&path)
@@ -3135,7 +3103,6 @@ mod tests {
         // only older versions refuse a model they could read: litsea 0.16.0
         // refuses any version line. Every `*.model` in `models/` is checked,
         // so a new language's models need no case here.
-        let (dir, names) = bundled_model_names();
 
         // The version line that a segmentation model, or the `[stage1]`
         // section of a two-stage model, starts with: none below version 2.
@@ -3148,11 +3115,11 @@ mod tests {
 
         // Every mismatch is collected, so one run names every wrong model.
         let mut wrong = Vec::new();
-        for name in &names {
-            let path = dir.join(name);
+        for bundled in &bundled::models() {
+            let (name, path) = (&bundled.name, bundled.path());
             let text = std::fs::read_to_string(&path).unwrap();
             let lines: Vec<&str> = text.lines().collect();
-            if name.ends_with("_pos.model") {
+            if bundled.pos {
                 let mut learner = TwoStageLearner::new();
                 if let Err(e) = learner.load_model_from_path(&path) {
                     wrong.push(format!("{name}: does not load: {e}"));
@@ -4621,24 +4588,12 @@ mod tests {
         // Tagging leaves stage 1 alone: the ranges are exactly those of
         // segment_into (which tile the sentence and match segment), with
         // one tag per range.
-        let cases = [
-            (
-                Language::Japanese,
-                "japanese_pos.model",
-                "これはテストです。東京都に住んでいます。",
-            ),
-            (Language::Chinese, "chinese_pos.model", "我喜欢吃中国菜。"),
-            (Language::Korean, "korean_pos.model", "나는 학교에 갑니다."),
-            (Language::English, "english_pos.model", "I live in New York."),
-            (Language::Thai, "thai_pos.model", "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น"),
-            (Language::ClassicalChinese, "classical_chinese_pos.model", "學而時習之不亦說乎"),
-            (Language::Vietnamese, "vietnamese_pos.model", "Hôm nay trời đẹp quá."),
-            (Language::Cantonese, "cantonese_pos.model", "佢唔係我嘅朋友。"),
-            (Language::Lao, "lao_pos.model", "ພວກເຮົາໄປໂຮງຮຽນ ແລະ ຫ້ອງສະໝຸດ."),
-            (Language::French, "french_pos.model", "Je suis allé au marché."),
-        ];
-        for (language, model, sentence) in cases {
-            let segmenter = Segmenter::with_two_stage_learner(language, load_two_stage(model));
+        for bundled in bundled::models().iter().filter(|m| m.pos) {
+            let model = &bundled.name;
+            let sentence = bundled::sentence(bundled.language);
+            let sentence = sentence.as_str();
+            let segmenter =
+                Segmenter::with_two_stage_learner(bundled.language, load_two_stage(model));
             assert_segment_into_matches(&segmenter, &[sentence]);
             let mut buf = SegmentBuffer::new();
             let (ranges, tags) = segmenter.segment_with_pos_into(sentence, &mut buf).unwrap();

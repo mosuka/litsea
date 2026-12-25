@@ -10,26 +10,38 @@ use wasm_bindgen_test::*;
 
 wasm_bindgen_test_configure!(run_in_browser);
 
-/// The bundled models, compiled into the test binary because a browser
-/// cannot read files. They are not part of the shipped package.
-const JAPANESE: &[u8] = include_bytes!("../../models/japanese.model");
-const CHINESE: &[u8] = include_bytes!("../../models/chinese.model");
-const KOREAN: &[u8] = include_bytes!("../../models/korean.model");
-const ENGLISH: &[u8] = include_bytes!("../../models/english.model");
-const THAI: &[u8] = include_bytes!("../../models/thai.model");
-const CLASSICAL_CHINESE: &[u8] = include_bytes!("../../models/classical_chinese.model");
-const VIETNAMESE: &[u8] = include_bytes!("../../models/vietnamese.model");
-const CANTONESE: &[u8] = include_bytes!("../../models/cantonese.model");
-const LAO: &[u8] = include_bytes!("../../models/lao.model");
-const FRENCH: &[u8] = include_bytes!("../../models/french.model");
-const JAPANESE_POS: &[u8] = include_bytes!("../../models/japanese_pos.model");
-const KOREAN_POS: &[u8] = include_bytes!("../../models/korean_pos.model");
-const THAI_POS: &[u8] = include_bytes!("../../models/thai_pos.model");
-const CLASSICAL_CHINESE_POS: &[u8] = include_bytes!("../../models/classical_chinese_pos.model");
-const VIETNAMESE_POS: &[u8] = include_bytes!("../../models/vietnamese_pos.model");
-const CANTONESE_POS: &[u8] = include_bytes!("../../models/cantonese_pos.model");
-const LAO_POS: &[u8] = include_bytes!("../../models/lao_pos.model");
-const FRENCH_POS: &[u8] = include_bytes!("../../models/french_pos.model");
+/// Compiles in both bundled models of each language, as `(name, bytes)`:
+/// these tests run in a browser and cannot read files. They are not part of
+/// the shipped package.
+macro_rules! bundled_models {
+    ($($language:literal),+ $(,)?) => {
+        &[$(
+            (
+                concat!($language, ".model"),
+                include_bytes!(concat!("../../models/", $language, ".model")),
+            ),
+            (
+                concat!($language, "_pos.model"),
+                include_bytes!(concat!("../../models/", $language, "_pos.model")),
+            ),
+        )+]
+    };
+}
+
+/// The bundled models. A model of the fixtures that is not here fails the
+/// tests that read them.
+const MODELS: &[(&str, &[u8])] = bundled_models![
+    "japanese",
+    "chinese",
+    "korean",
+    "english",
+    "thai",
+    "classical_chinese",
+    "vietnamese",
+    "cantonese",
+    "lao",
+    "french",
+];
 
 /// Expected output, produced by the `litsea` CLI (see
 /// `tests/generate_fixtures.sh`) so the reference implementation decides
@@ -40,7 +52,7 @@ const FRENCH_POS: &[u8] = include_bytes!("../../models/french_pos.model");
 /// regenerates it and fails on a diff.
 const FIXTURES: &str = include_str!("fixtures.tsv");
 
-/// Returns the model bytes for a fixture row.
+/// Returns the bytes of a bundled model.
 ///
 /// # Arguments
 /// * `model` - The model file name.
@@ -48,27 +60,11 @@ const FIXTURES: &str = include_str!("fixtures.tsv");
 /// # Returns
 /// The compiled-in bytes.
 fn model_bytes(model: &str) -> &'static [u8] {
-    match model {
-        "japanese.model" => JAPANESE,
-        "chinese.model" => CHINESE,
-        "korean.model" => KOREAN,
-        "english.model" => ENGLISH,
-        "thai.model" => THAI,
-        "classical_chinese.model" => CLASSICAL_CHINESE,
-        "vietnamese.model" => VIETNAMESE,
-        "cantonese.model" => CANTONESE,
-        "lao.model" => LAO,
-        "french.model" => FRENCH,
-        "japanese_pos.model" => JAPANESE_POS,
-        "korean_pos.model" => KOREAN_POS,
-        "thai_pos.model" => THAI_POS,
-        "classical_chinese_pos.model" => CLASSICAL_CHINESE_POS,
-        "vietnamese_pos.model" => VIETNAMESE_POS,
-        "cantonese_pos.model" => CANTONESE_POS,
-        "lao_pos.model" => LAO_POS,
-        "french_pos.model" => FRENCH_POS,
-        other => panic!("unknown fixture model: {other}"),
-    }
+    MODELS
+        .iter()
+        .find(|(name, _)| *name == model)
+        .map(|(_, bytes)| *bytes)
+        .unwrap_or_else(|| panic!("{model} is not compiled in: add its language to MODELS"))
 }
 
 /// One row of `fixtures.tsv`.
@@ -281,23 +277,40 @@ fn user_words_change_the_output() {
 #[wasm_bindgen_test]
 fn user_words_gate() {
     let words = || Some(vec![String::from("雪だるま")]);
-    let plain = Segmenter::from_bytes("japanese", JAPANESE, None, None, None)
+    let plain = Segmenter::from_bytes("japanese", model_bytes("japanese.model"), None, None, None)
         .unwrap()
         .segment("雪だるまを作る");
     // Gate 0 applies a word only where the model already agrees with it.
-    let gated = Segmenter::from_bytes("japanese", JAPANESE, words(), Some(0.0), None).unwrap();
+    let gated =
+        Segmenter::from_bytes("japanese", model_bytes("japanese.model"), words(), Some(0.0), None)
+            .unwrap();
     assert_eq!(gated.segment("雪だるまを作る"), plain);
-    let open = Segmenter::from_bytes("japanese", JAPANESE, words(), Some(1.0), None).unwrap();
+    let open =
+        Segmenter::from_bytes("japanese", model_bytes("japanese.model"), words(), Some(1.0), None)
+            .unwrap();
     assert_eq!(open.segment("雪だるまを作る"), vec!["雪だるま", "を", "作る"]);
     // An empty list is no dictionary at all.
-    let empty = Segmenter::from_bytes("japanese", JAPANESE, Some(Vec::new()), None, None).unwrap();
+    let empty = Segmenter::from_bytes(
+        "japanese",
+        model_bytes("japanese.model"),
+        Some(Vec::new()),
+        None,
+        None,
+    )
+    .unwrap();
     assert_eq!(empty.segment("雪だるまを作る"), plain);
 }
 
 #[wasm_bindgen_test]
 fn an_out_of_range_user_words_gate_throws_with_a_code() {
     for words in [Some(vec![String::from("雪だるま")]), None] {
-        let error = expect_err(Segmenter::from_bytes("japanese", JAPANESE, words, Some(1.5), None));
+        let error = expect_err(Segmenter::from_bytes(
+            "japanese",
+            model_bytes("japanese.model"),
+            words,
+            Some(1.5),
+            None,
+        ));
         assert_eq!(error_code(&error).as_deref(), Some("invalid_argument"));
     }
 }
@@ -308,8 +321,14 @@ fn user_word_tags_override_the_tagger() {
     // the registered tag wins, also without `userWords`, and segmentation
     // alone ignores it.
     let tags = [(String::from("チャットGPT"), String::from("PROPN"))];
-    let segmenter =
-        Segmenter::from_bytes("japanese", JAPANESE_POS, None, None, tag_object(&tags)).unwrap();
+    let segmenter = Segmenter::from_bytes(
+        "japanese",
+        model_bytes("japanese_pos.model"),
+        None,
+        None,
+        tag_object(&tags),
+    )
+    .unwrap();
     let tokens = segmenter.segment_with_pos("チャットGPTに聞く").unwrap();
     assert_eq!(tokens[0].surface(), "チャットGPT");
     assert_eq!(tokens[0].pos().as_deref(), Some("PROPN"));
@@ -319,14 +338,24 @@ fn user_word_tags_override_the_tagger() {
 #[wasm_bindgen_test]
 fn an_invalid_user_word_tag_throws_with_a_code() {
     let tags = [(String::from("ポケモン"), String::from("Noun"))];
-    let error =
-        expect_err(Segmenter::from_bytes("japanese", JAPANESE_POS, None, None, tag_object(&tags)));
+    let error = expect_err(Segmenter::from_bytes(
+        "japanese",
+        model_bytes("japanese_pos.model"),
+        None,
+        None,
+        tag_object(&tags),
+    ));
     assert_eq!(error_code(&error).as_deref(), Some("invalid_argument"));
     // A tag that is not a string is rejected before it is parsed.
     let object = Object::new();
     Reflect::set(&object, &JsValue::from_str("ポケモン"), &JsValue::from_f64(1.0)).unwrap();
-    let error =
-        expect_err(Segmenter::from_bytes("japanese", JAPANESE_POS, None, None, Some(object)));
+    let error = expect_err(Segmenter::from_bytes(
+        "japanese",
+        model_bytes("japanese_pos.model"),
+        None,
+        None,
+        Some(object),
+    ));
     assert_eq!(error_code(&error).as_deref(), Some("invalid_argument"));
 }
 
@@ -358,7 +387,8 @@ fn byte_offsets_tile_the_input() {
 
 #[wasm_bindgen_test]
 fn whitespace_is_its_own_token() {
-    let segmenter = Segmenter::from_bytes("korean", KOREAN, None, None, None).unwrap();
+    let segmenter =
+        Segmenter::from_bytes("korean", model_bytes("korean.model"), None, None, None).unwrap();
     assert_eq!(
         segmenter.segment("안녕하세요 반갑습니다"),
         vec!["안녕하세요", " ", "반갑습니다"]
@@ -367,18 +397,27 @@ fn whitespace_is_its_own_token() {
 
 #[wasm_bindgen_test]
 fn model_kind_is_detected() {
-    assert!(!Segmenter::from_bytes("ja", JAPANESE, None, None, None).unwrap().has_pos());
-    assert!(Segmenter::from_bytes("ja", JAPANESE_POS, None, None, None).unwrap().has_pos());
+    assert!(
+        !Segmenter::from_bytes("ja", model_bytes("japanese.model"), None, None, None)
+            .unwrap()
+            .has_pos()
+    );
+    assert!(
+        Segmenter::from_bytes("ja", model_bytes("japanese_pos.model"), None, None, None)
+            .unwrap()
+            .has_pos()
+    );
 }
 
 #[wasm_bindgen_test]
 fn language_names_and_codes_are_interchangeable() {
-    let expected = Segmenter::from_bytes("japanese", JAPANESE, None, None, None)
-        .unwrap()
-        .segment("これはテストです。");
+    let expected =
+        Segmenter::from_bytes("japanese", model_bytes("japanese.model"), None, None, None)
+            .unwrap()
+            .segment("これはテストです。");
     for name in ["ja", "JA", "Japanese"] {
         assert_eq!(
-            Segmenter::from_bytes(name, JAPANESE, None, None, None)
+            Segmenter::from_bytes(name, model_bytes("japanese.model"), None, None, None)
                 .unwrap()
                 .segment("これはテストです。"),
             expected,
@@ -389,14 +428,21 @@ fn language_names_and_codes_are_interchangeable() {
 
 #[wasm_bindgen_test]
 fn pos_on_a_segmentation_model_throws_with_a_code() {
-    let segmenter = Segmenter::from_bytes("japanese", JAPANESE, None, None, None).unwrap();
+    let segmenter =
+        Segmenter::from_bytes("japanese", model_bytes("japanese.model"), None, None, None).unwrap();
     let error = expect_err(segmenter.segment_with_pos("これはテストです。"));
     assert_eq!(error_code(&error).as_deref(), Some("pos_unavailable"));
 }
 
 #[wasm_bindgen_test]
 fn an_unknown_language_throws_with_a_code() {
-    let error = expect_err(Segmenter::from_bytes("klingon", JAPANESE, None, None, None));
+    let error = expect_err(Segmenter::from_bytes(
+        "klingon",
+        model_bytes("japanese.model"),
+        None,
+        None,
+        None,
+    ));
     assert_eq!(error_code(&error).as_deref(), Some("invalid_argument"));
 }
 
@@ -417,19 +463,8 @@ fn a_malformed_model_throws_with_a_code() {
 #[wasm_bindgen_test]
 fn module_functions() {
     assert_eq!(litsea_wasm::version(), litsea::version());
-    assert_eq!(
-        litsea_wasm::supported_languages(),
-        vec![
-            "japanese",
-            "chinese",
-            "korean",
-            "english",
-            "thai",
-            "classical_chinese",
-            "vietnamese",
-            "cantonese",
-            "lao",
-            "french"
-        ]
-    );
+    // The fixtures have a row of each language, in the same order.
+    let mut languages: Vec<&str> = fixtures().iter().map(|fixture| fixture.language).collect();
+    languages.truncate(litsea_wasm::supported_languages().len());
+    assert_eq!(litsea_wasm::supported_languages(), languages);
 }

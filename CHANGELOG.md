@@ -24,8 +24,16 @@
   `segment_into` benches run both models on `resources/madame_bovary.txt`
   (Flaubert, ~713 KB, Project Gutenberg).
 
+- `Language::ALL`, every supported language in the order of the variants
+  (#489).
+
 ### Changed
 
+- The lists of languages and of bundled models in the bindings, the CLI,
+  the benchmarks and the tests are built from `Language::ALL` and from the
+  files in `models/`, and tests check the lists still written by hand, so a
+  new language that misses one fails a test (#489). The tests of every
+  binding now also run `chinese_pos.model` and `english_pos.model`.
 - `scripts/corpus_udtreebank.sh` keeps a multiword token whole when its
   words do not spell it, such as French `du` (`de` + `le`), with the tag
   of its first word, and handles multiword tokens the same way in every
@@ -35,6 +43,8 @@
 
 ### Changed (breaking)
 
+- `litsea-binding-core`: `SUPPORTED_LANGUAGES` is removed (#489). Use
+  `litsea::Language::ALL`, which has the same languages in the same order.
 - PHP: `litsea-php` needs PHP 8.3 or later (#411). PHP 8.1 has had no
   security fixes since the end of 2025, and PHP 8.2 has none after the end
   of 2026. Releases carry prebuilt extensions for PHP 8.3 to 8.5; 0.20.0 is

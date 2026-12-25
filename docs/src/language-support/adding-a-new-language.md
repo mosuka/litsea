@@ -33,7 +33,7 @@ pub enum Language {
 }
 
 impl Language {
-    pub(crate) const ALL: [Language; 5] = [ // ← one more
+    pub const ALL: &'static [Language] = &[
         // ...
         Language::Thai,                     // ← new language
     ];
@@ -48,7 +48,7 @@ impl Language {
 ```
 
 - The enum is marked `#[non_exhaustive]` precisely because new languages are expected to be added, so adding a variant is not a breaking change for downstream crates.
-- `Display`, `FromStr` and the message of `ParseLanguageError` are built from `ALL`. Its order must be that of the variants, which is checked at compile time.
+- `Display`, `FromStr` and the message of `ParseLanguageError` are built from `ALL`, and so are the languages of the bindings and the help of the CLI. Its order must be that of the variants, which is checked at compile time. Always add at the end: the C, Go, .NET and Java bindings number the languages by their place, and a published number must not change.
 - `spec()` has no wildcard arm, so a variant without settings does not compile. A language missing in `ALL` does compile; the test `check_listed()` of Step 10 catches it.
 
 ## Step 2: Create the Language's File
@@ -418,41 +418,41 @@ held-out numbers you get from `litsea evaluate` -- not numbers from
 
 ## Step 10: Add Tests and Documentation
 
-This is the step most likely to be under-scoped: a new language touches
-more test files than just its own and `segmenter.rs`. Work through this
-checklist:
+Most lists of languages and models are built from `Language::ALL` and from
+the files in `models/`. The lists below are still written by hand. Nearly
+all of them have a test that fails, and names what is missing, until the
+language is added; the table says which.
 
-**Code tests:**
+**Files to edit, and what checks them:**
+
+| File | What to add | Checked by |
+|------|-------------|------------|
+| `litsea-wasm/tests/generate_fixtures.sh` | One example sentence in `sentences`; then run the script, which writes `fixtures.tsv`. The tests of every binding read their cases from it | `test_the_fixtures_have_every_model_in_the_order_of_the_languages`, and the script itself |
+| `litsea-wasm/tests/web.rs` | The name in `MODELS` | The browser tests |
+| `litsea/tests/common/bundled.rs` | The benchmark corpus, a file under `resources/` (a public-domain text of a similar size to the others). The benchmarks and the tests on real text use it | `test_tag_differential_bundled_models`, with a POS model |
+| `litsea/tests/golden.rs` | A golden test for each model (see below) | `test_every_model_has_a_golden_test` |
+| `litsea/src/packed_model.rs` | The expected templates in `test_templates_for_language_gating`: the 38 base templates plus the `WC`, `TW` and `QW` groups; `SY` and the joint decision of spaces are in the loop at its end | The test itself |
+| `litsea/src/word_features.rs` | A text in `test_writer_parser_round_trip` | The test itself |
+| `litsea-c/src/language.rs` | The next `LITSEA_LANGUAGE_*` constant; then run `make header-litsea-c` | `the_header_has_the_constant_of_every_language` |
+| `litsea-go/language.go` | A `Language` constant | `TestThePackageUsesTheWholeCAPI`, `TestLanguages` |
+| `litsea-dotnet/src/Litsea/Values.cs` | A member of `Language` | `CApiTests` |
+| `litsea-java/src/main/java/io/github/mosuka/litsea/Language.java` | A constant with the number and the name. `litsea-android` compiles the same file | `theLanguagesAreThoseOfTheLibrary` of `LibraryTest` |
+| `litsea-python/src/language.rs` | A member of `PyLanguage`, and an arm in both `From` impls | `test_every_supported_language_has_a_member` |
+| `litsea-python/python/litsea/_litsea.pyi` | A `ClassVar` | `test_type_stub_has_every_language` |
+| `litsea-nodejs/package.json` | A keyword | `test_the_npm_package_has_every_language_as_a_keyword` |
+| `Sample.kt` and `DemoTest.java` of the Android example app | A sample, and the words expected for it | `test_the_android_example_has_every_language` |
+| `overview.md` and `pre-trained-models.md`, in English and Japanese | The row of the language, and a section for each model | `test_the_documentation_has_every_language`, `test_the_documentation_has_every_model` |
+
+**Tests to write for the language itself** (nothing else asks for them):
 
 - `litsea/src/language/<language>.rs`: `test_<language>_is_listed`, which calls `check_listed()` with the variant, the name and the code, and `test_<language>_char_types`, covering every type code plus a couple of shared-class and "O" cases
-- `litsea/src/language.rs`: `test_parse_language_error_message` (new full error string). The other tests there loop over `Language::ALL` or need no change
-- `litsea/src/packed_model.rs`: `test_templates_for_language_gating` (add the new language's expected templates: the 38 base templates plus its `WC`, `TW`, `QW` and `SY` groups)
-- `litsea/src/segmenter.rs`: a new `test_char_type_<language>` (mirroring the existing per-language ones)
-- `litsea/src/word_features.rs`: add a case to the round-trip sample list (cheap, catches type-code encoding bugs early)
-- `litsea-cli/src/main.rs`: the three `--language` help strings
-- `scripts/download_udtreebank.sh` (Step 6) and `.github/workflows/release.yml`, whose `files:` list names every model attached to a release
-
-**Bindings** (each binding lists the supported languages):
-
-- `litsea-binding-core/src/language.rs`: add the language to `SUPPORTED_LANGUAGES` (bump the array size; every binding's `supported_languages()` / `Language.all()` comes from it), to the expected name list in `test_supported_languages_round_trip`, and its name and code to `test_parse_language_accepts_names_and_codes`
-- `litsea-python/src/language.rs`: a new `PyLanguage` member (e.g. `#[pyo3(name = "THAI")] Thai`, also named in the type's doc comment) and an arm in both `From` impls. `From<Language> for PyLanguage` has a wildcard arm that maps an unknown language to Japanese, so a missing member compiles and is caught only by `test_every_supported_language_has_a_member`
-- `litsea-python/python/litsea/_litsea.pyi`: the matching `ClassVar` (e.g. `THAI: ClassVar[Language]`)
-- The hard-coded language lists in `test_supported_languages` of `litsea-nodejs/src/lib.rs`, `litsea-ruby/src/lib.rs`, `litsea-php/src/lib.rs` and `litsea-wasm/src/lib.rs`, and in the binding test suites: `test_language_enum` in `litsea-python/tests/test_segmenter.py`, the `supportedLanguages()` test in `litsea-nodejs/tests/test-segmenter.mjs`, `test_module_functions` in `litsea-ruby/test/test_segmenter.rb`, and `module_functions` in `litsea-wasm/tests/web.rs`
-- `litsea-c/src/language.rs`: a new `LITSEA_LANGUAGE_*` constant with the next number, and its row in the table; the assertion on the last language in `litsea-c/tests/c/layout.c` and the count in `litsea-c/tests/c/test_basics.c`; then `make header-litsea-c` to make `litsea-c/include/litsea.h` again
-- `litsea-go/language.go`: a new `Language` constant, which `TestThePackageUsesTheWholeCAPI` asks for, and its name in `TestLanguages` of `litsea-go/values_test.go`
-- `litsea-dotnet/src/Litsea/Values.cs`: a new member of `Language`, which `Every_constant_of_the_header_has_its_value_in_the_package` and `The_names_of_the_values` of `litsea-dotnet/tests/Litsea.Tests/CApiTests.cs` ask for
-- `litsea-java/src/values.rs`: the language with the number of its `LITSEA_LANGUAGE_*` constant in `LANGUAGES`, which `every_supported_language_has_a_number` asks for; and `litsea-java/src/main/java/io/github/mosuka/litsea/Language.java`: a new constant with that number and the name, which `theLanguagesAreThoseOfTheLibrary` of `LibraryTest` asks for; and the number past the last language in `a_number_of_no_language_is_refused` and in `aNumberOfNoLanguageOrTagIsRefused` of `LibraryTest`. `litsea-android` compiles the same sources, and needs no edit
-
-**Model-dependent tests (need a trained model first):**
-
-- Name the model files `<name>.model` and `<name>_pos.model`, where `<name>` is the language's `Display` name. `test_bundled_models_parse_in_their_template_sets` and `test_bundled_models_declare_the_version_their_features_need` in `litsea/src/segmenter.rs` check every `*.model` in `models/` with the language parsed from its file name, so a new language's models need no case there, and a file name `FromStr` does not accept fails them
-- `litsea/tests/golden.rs`: a new `golden_segment_<language>` (and, if you trained a POS model, `golden_segment_with_pos_<language>_two_stage`). **Pin the model's actual output, not an idealized one** -- write the test with a `println!` of the real output first, copy that into the assertion, then delete the debug print. Immediately after, **sabotage-check it**: temporarily change one expected value to something wrong, confirm the test goes RED, then restore the correct value. A golden test that never failed during its own creation has not proven it protects anything
-- `litsea/src/segmenter.rs`: a differential test (`test_segment_differential_<language>_model`) comparing the packed scorer against the string-keyed reference, a case in `test_segment_into_tiles_and_matches_segment`, and, with a POS model, one in `test_segment_with_pos_into_ranges_are_segment_into`
-- `litsea/src/packed_two_stage.rs`: with a POS model, a case in `test_tag_differential_bundled_models`
-- `litsea-binding-core/src/segmenter.rs`: a case in `segmentation_cases` (read by `test_segment_matches_litsea_for_every_language` and `test_segment_tokens_offsets_slice_the_input`) and, with a POS model, in `test_pos_offsets_slice_the_input`
-- The binding test suites' segmentation and POS cases (`litsea-python/tests/test_segmenter.py`, `litsea-nodejs/tests/test-segmenter.mjs`, `litsea-ruby/test/test_segmenter.rb`, `litsea-php/tests/SegmenterTest.php`), and for WASM: the `include_bytes!` and `model_bytes` arms in `litsea-wasm/tests/web.rs`, rows in `litsea-wasm/tests/generate_fixtures.sh`, and `litsea-wasm/tests/fixtures.tsv` regenerated with that script
-- `litsea/benches/bench.rs`: add the new language to all six per-language lists: `bench_segment_short`'s `cases` and `inputs` (a `cases` entry without an `inputs` entry panics at its `unwrap()`), `bench_external_corpus`'s `segment_cases` and `two_stage_cases`, and `bench_segment_into`'s `cases` and `two_stage_cases`. This requires a corpus file under `resources/` (a public-domain text of a similar size to the existing per-language corpora)
+- `litsea/src/segmenter.rs`: a `test_char_type_<language>`, a differential test (`test_segment_differential_<language>_model`) comparing the packed scorer against the string-keyed reference, and a case in `test_segment_into_tiles_and_matches_segment`
 - `litsea-cli/tests/cli.rs`: at least one segmentation smoke test pinning CLI output end-to-end
+
+**The models and their golden tests:**
+
+- Name the model files `<name>.model` and `<name>_pos.model`, where `<name>` is the language's `Display` name. The tests check every `*.model` in `models/` with the language its name gives, and fail for a name that is not a language. A release attaches every model in `models/`
+- In `litsea/tests/golden.rs`, write a `golden_segment_<language>` and, with a POS model, a `golden_segment_with_pos_<language>_two_stage`. **Pin the model's actual output, not an idealized one** -- write the test with a `println!` of the real output first, copy that into the assertion, then delete the debug print. Immediately after, **sabotage-check it**: temporarily change one expected value to something wrong, confirm the test goes RED, then restore the correct value. A golden test that never failed during its own creation has not proven it protects anything
 
 **Verification commands** (run all of these before considering the language done):
 
@@ -471,9 +471,9 @@ mdbook build docs/ja
 **Documentation** (English source first, then the Japanese mirror under `docs/ja/src/`, per this project's documentation policy):
 
 - A new `language-support/<language>.md` page (use [English](english.md) or [Korean](korean.md) as the template) plus a `docs/src/SUMMARY.md` entry (and its `docs/ja/src/SUMMARY.md` mirror)
-- `language-support/overview.md` and `algorithm/character-type-classification.md` -- both have a per-language table/section to extend
-- `pre-trained-models.md` -- a model card per bundled model, plus the "Tag-Free (Pointwise) Models" and "Two-Stage POS Tagging Models" comparison tables if applicable
-- Root `README.md`, the binding READMEs (`litsea-*/README.md`), the package metadata that names the languages (`litsea-nodejs/package.json` keywords, the `litsea-ruby/litsea.gemspec` description), and the crate-level docs in `litsea/src/lib.rs`
+- `algorithm/character-type-classification.md` -- a section for the language
+- `pre-trained-models.md` -- besides the model cards, the "Tag-Free (Pointwise) Models" and "Two-Stage POS Tagging Models" comparison tables if applicable
+- `scripts/download_udtreebank.sh` -- its help, if the corpus is a UD treebank (Step 6)
 - `license.md` -- the list of treebanks the gold files in `resources/eval/` come from
 - `CHANGELOG.md` -- an entry under the unreleased version
 - Before considering the sweep complete, run `grep -rln "<an existing language's name>" docs/src docs/ja/src` and check every file it finds -- language-enumerating docs are easy to miss (this project's own experience: issue #165 skipped this check once and left 14 stale mentions for a later PR to clean up)

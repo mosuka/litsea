@@ -23,6 +23,34 @@ abstract class LitseaTestCase extends TestCase
         return self::repoRoot() . '/models/' . $name;
     }
 
+    /**
+     * A case for each bundled model of a kind, by the name of its language:
+     * the language, the file name of the model and a sentence.
+     *
+     * They come from the fixtures of the WebAssembly binding, which have
+     * every bundled model, in the order of the languages: a test of the
+     * `litsea` crate fails otherwise.
+     *
+     * @param string $mode 'seg' for the segmentation models, 'pos' for the
+     *                     models that tag
+     *
+     * @return array<string, array{string, string, string}>
+     */
+    protected static function bundledCases(string $mode): array
+    {
+        $lines = file(self::repoRoot() . '/litsea-wasm/tests/fixtures.tsv', FILE_IGNORE_NEW_LINES);
+        self::assertIsArray($lines);
+        $cases = [];
+        foreach ($lines as $line) {
+            [$language, $model, $rowMode, $words, $sentence] = explode("\t", $line);
+            if ($rowMode === $mode && $words === '-') {
+                $cases[$language] = [$language, $model, $sentence];
+            }
+        }
+
+        return $cases;
+    }
+
     /** Whether this process has already built the CLI. */
     private static bool $cliBuilt = false;
 

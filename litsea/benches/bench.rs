@@ -7,7 +7,6 @@
 //! a handful of internal component benchmarks (character-type
 //! classification, corpus ingestion, single-instance AdaBoost prediction).
 
-use std::fs;
 use std::hint::black_box;
 use std::path::PathBuf;
 
@@ -17,6 +16,11 @@ use litsea::adaboost::AdaBoost;
 use litsea::language::Language;
 use litsea::segmenter::{SegmentBuffer, Segmenter};
 use litsea::two_stage::TwoStageLearner;
+
+#[path = "../tests/common/bundled.rs"]
+mod bundled;
+
+use bundled::BundledModel;
 
 /// Load an AdaBoost model file from the models directory.
 fn load_adaboost_model(model_name: &str) -> AdaBoost {
@@ -28,58 +32,58 @@ fn load_adaboost_model(model_name: &str) -> AdaBoost {
     learner
 }
 
-/// Load a two-stage model file from the models directory.
-fn load_two_stage_model(model_name: &str) -> TwoStageLearner {
-    let model_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../models").join(model_name);
+/// The bundled models of one kind, one for each language that has it.
+///
+/// # Arguments
+/// * `pos` - Whether to return the two-stage models.
+fn models(pos: bool) -> impl Iterator<Item = BundledModel> {
+    bundled::models().into_iter().filter(move |model| model.pos == pos)
+}
+
+/// Builds the segmenter of a segmentation model.
+fn adaboost_segmenter(model: &BundledModel) -> Segmenter {
+    Segmenter::with_learner(model.language, load_adaboost_model(&model.name))
+}
+
+/// Builds the segmenter of a two-stage model.
+fn two_stage_segmenter(model: &BundledModel) -> Segmenter {
     let mut learner = TwoStageLearner::new();
     learner
-        .load_model_from_path(&model_path)
-        .unwrap_or_else(|e| panic!("Failed to load model {}: {}", model_path.display(), e));
-    learner
+        .load_model_from_path(&model.path())
+        .unwrap_or_else(|e| panic!("Failed to load model {}: {}", model.name, e));
+    Segmenter::with_two_stage_learner(model.language, learner)
 }
 
 // ---------------------------------------------------------------------------
 // Segmentation micro-benchmarks
 // ---------------------------------------------------------------------------
 
+/// The input of [`bench_segment_short`]: the example sentence of the
+/// language in the tests, except where the benchmark had a sentence of its
+/// own first, which is kept so that the results stay comparable.
+fn short_input(language: Language) -> String {
+    match language {
+        Language::Chinese => "这是一个测试。".to_string(),
+        Language::Korean => "이것은테스트입니다.".to_string(),
+        Language::English => "This is a test.".to_string(),
+        Language::Thai => "นี่คือการทดสอบ".to_string(),
+        Language::ClassicalChinese => "學而時習之不亦說乎".to_string(),
+        Language::French => "Aujourd’hui, c’est la fête\u{202F}!".to_string(),
+        _ => bundled::sentence(language),
+    }
+}
+
 /// Benchmarks AdaBoost-format `segment()` on a short sentence for each
 /// language.
 fn bench_segment_short(c: &mut Criterion) {
-    let cases: &[(&str, Language, &str)] = &[
-        ("japanese", Language::Japanese, "japanese.model"),
-        ("chinese", Language::Chinese, "chinese.model"),
-        ("korean", Language::Korean, "korean.model"),
-        ("english", Language::English, "english.model"),
-        ("thai", Language::Thai, "thai.model"),
-        ("classical_chinese", Language::ClassicalChinese, "classical_chinese.model"),
-        ("vietnamese", Language::Vietnamese, "vietnamese.model"),
-        ("cantonese", Language::Cantonese, "cantonese.model"),
-        ("lao", Language::Lao, "lao.model"),
-        ("french", Language::French, "french.model"),
-    ];
-
-    let inputs: &[(&str, &str)] = &[
-        ("japanese", "これはテストです。"),
-        ("chinese", "这是一个测试。"),
-        ("korean", "이것은테스트입니다."),
-        ("english", "This is a test."),
-        ("thai", "นี่คือการทดสอบ"),
-        ("classical_chinese", "學而時習之不亦說乎"),
-        ("vietnamese", "Hôm nay trời đẹp quá."),
-        ("cantonese", "我哋今日去飲茶。"),
-        ("lao", "ພວກເຮົາໄປໂຮງຮຽນ"),
-        ("french", "Aujourd’hui, c’est la fête\u{202F}!"),
-    ];
-
     let mut group = c.benchmark_group("segment_short");
 
-    for (lang, language, ada_model) in cases {
-        let input = inputs.iter().find(|(l, _)| l == lang).unwrap().1;
-
-        let ada_learner = load_adaboost_model(ada_model);
-        let ada_segmenter = Segmenter::with_learner(*language, ada_learner);
-        group.bench_with_input(BenchmarkId::new("adaboost", lang), &input, |b, &text| {
-            b.iter(|| black_box(ada_segmenter.segment(black_box(text))));
+    for model in models(false) {
+        let input = short_input(model.language);
+        let segmenter = adaboost_segmenter(&model);
+        let id = BenchmarkId::new("adaboost", model.language);
+        group.bench_with_input(id, input.as_str(), |b, text| {
+            b.iter(|| black_box(segmenter.segment(black_box(text))));
         });
     }
 
@@ -89,11 +93,7 @@ fn bench_segment_short(c: &mut Criterion) {
 /// Benchmarks AdaBoost-format `segment()` on a long text (bocchan.txt) for
 /// Japanese.
 fn bench_segment_long(c: &mut Criterion) {
-    let text_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../resources")
-        .join("bocchan.txt");
-    let text = fs::read_to_string(&text_path)
-        .unwrap_or_else(|e| panic!("Failed to read {}: {}", text_path.display(), e));
+    let text = bundled::read("resources/bocchan.txt");
     let lines: Vec<&str> = text.lines().map(|l| l.trim()).filter(|l| !l.is_empty()).collect();
 
     let mut group = c.benchmark_group("segment_long_japanese");
@@ -115,24 +115,23 @@ fn bench_segment_long(c: &mut Criterion) {
 // External-corpus throughput benchmarks (tokenizer-speed-bench parity)
 // ---------------------------------------------------------------------------
 
-/// Reads a benchmark corpus as unfiltered lines (no trimming, no empty-line
-/// filtering — the same workload as tokenizer-speed-bench) and returns the
-/// lines together with their total character count (newline-free, the same
-/// chars/sec definition as the external harness).
-fn load_corpus_lines(corpus_name: &str) -> (Vec<String>, u64) {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../resources").join(corpus_name);
-    let text = fs::read_to_string(&path)
-        .unwrap_or_else(|e| panic!("Failed to read {}: {}", path.display(), e));
+/// Reads the benchmark corpus of a language as unfiltered lines (no
+/// trimming, no empty-line filtering — the same workload as
+/// tokenizer-speed-bench) and returns the lines together with their total
+/// character count (newline-free, the same chars/sec definition as the
+/// external harness).
+fn load_corpus_lines(language: Language) -> (Vec<String>, u64) {
+    let text = bundled::corpus_text(language);
     let lines: Vec<String> = text.lines().map(|l| l.to_string()).collect();
     let chars = lines.iter().map(|l| l.chars().count() as u64).sum();
     (lines, chars)
 }
 
-/// Runs twelve benches: six segmentation cases plus six `*-two-stage` POS
-/// cases (issues #169, #332 and #334). The Japanese, Korean, Chinese and
-/// English cases reproduce a litsea bench of the external
-/// tokenizer-speed-bench harness in-repo, on the same model and corpus; the
-/// Thai and Classical Chinese cases have no counterpart there.
+/// Runs a segmentation case and a `*-two-stage` POS case for each language
+/// (issues #169, #332 and #334). The Japanese, Korean, Chinese and English
+/// cases reproduce a litsea bench of the external tokenizer-speed-bench
+/// harness in-repo, on the same model and corpus; the others have no
+/// counterpart there.
 /// One iteration segments every line of the corpus, and criterion's
 /// `Throughput::Elements` makes the report read as chars/sec. Methodology
 /// differences from the external harness (criterion sampling instead of
@@ -142,29 +141,11 @@ fn bench_external_corpus(c: &mut Criterion) {
     let mut group = c.benchmark_group("external_corpus");
     group.sample_size(30);
 
-    // (bench id, language, AdaBoost-format model, corpus)
-    let segment_cases: &[(&str, Language, &str, &str)] = &[
-        ("japanese", Language::Japanese, "japanese.model", "wagahaiwa_nekodearu.txt"),
-        ("korean", Language::Korean, "korean.model", "mujeong.txt"),
-        ("chinese", Language::Chinese, "chinese.model", "rulin_waishi.txt"),
-        ("english", Language::English, "english.model", "pride_and_prejudice.txt"),
-        ("thai", Language::Thai, "thai.model", "phraratchaphongsawadan.txt"),
-        (
-            "classical_chinese",
-            Language::ClassicalChinese,
-            "classical_chinese.model",
-            "shiji.txt",
-        ),
-        ("vietnamese", Language::Vietnamese, "vietnamese.model", "viet_nam_phong_tuc.txt"),
-        ("cantonese", Language::Cantonese, "cantonese.model", "zukwaa_kingtaam.txt"),
-        ("lao", Language::Lao, "lao.model", "kotmai_aya.txt"),
-        ("french", Language::French, "french.model", "madame_bovary.txt"),
-    ];
-    for (id, language, model, corpus) in segment_cases {
-        let (lines, chars) = load_corpus_lines(corpus);
-        let segmenter = Segmenter::with_learner(*language, load_adaboost_model(model));
+    for model in models(false) {
+        let (lines, chars) = load_corpus_lines(model.language);
+        let segmenter = adaboost_segmenter(&model);
         group.throughput(Throughput::Elements(chars));
-        group.bench_function(*id, |b| {
+        group.bench_function(model.language.to_string(), |b| {
             b.iter(|| {
                 for line in &lines {
                     black_box(segmenter.segment(black_box(line)));
@@ -173,49 +154,12 @@ fn bench_external_corpus(c: &mut Criterion) {
         });
     }
 
-    // (bench id, language, two-stage model, corpus) -- issue #147/#169
-    let two_stage_cases: &[(&str, Language, &str, &str)] = &[
-        (
-            "japanese-two-stage",
-            Language::Japanese,
-            "japanese_pos.model",
-            "wagahaiwa_nekodearu.txt",
-        ),
-        ("korean-two-stage", Language::Korean, "korean_pos.model", "mujeong.txt"),
-        ("chinese-two-stage", Language::Chinese, "chinese_pos.model", "rulin_waishi.txt"),
-        (
-            "english-two-stage",
-            Language::English,
-            "english_pos.model",
-            "pride_and_prejudice.txt",
-        ),
-        ("thai-two-stage", Language::Thai, "thai_pos.model", "phraratchaphongsawadan.txt"),
-        (
-            "classical_chinese-two-stage",
-            Language::ClassicalChinese,
-            "classical_chinese_pos.model",
-            "shiji.txt",
-        ),
-        (
-            "vietnamese-two-stage",
-            Language::Vietnamese,
-            "vietnamese_pos.model",
-            "viet_nam_phong_tuc.txt",
-        ),
-        (
-            "cantonese-two-stage",
-            Language::Cantonese,
-            "cantonese_pos.model",
-            "zukwaa_kingtaam.txt",
-        ),
-        ("lao-two-stage", Language::Lao, "lao_pos.model", "kotmai_aya.txt"),
-        ("french-two-stage", Language::French, "french_pos.model", "madame_bovary.txt"),
-    ];
-    for (id, language, model, corpus) in two_stage_cases {
-        let (lines, chars) = load_corpus_lines(corpus);
-        let segmenter = Segmenter::with_two_stage_learner(*language, load_two_stage_model(model));
+    // Issues #147 and #169.
+    for model in models(true) {
+        let (lines, chars) = load_corpus_lines(model.language);
+        let segmenter = two_stage_segmenter(&model);
         group.throughput(Throughput::Elements(chars));
-        group.bench_function(*id, |b| {
+        group.bench_function(format!("{}-two-stage", model.language), |b| {
             b.iter(|| {
                 for line in &lines {
                     black_box(segmenter.segment_with_pos(black_box(line)).unwrap());
@@ -273,10 +217,9 @@ fn bench_predict_adaboost(c: &mut Criterion) {
 }
 
 /// Paired comparison of the owned-output `segment()` API against the
-/// buffer-reusing `segment_into()` API (issue #184) on the same seven
-/// segmentation corpora as `external_corpus` (same per-line iteration,
-/// chars/sec via `Throughput::Elements`). The
-/// `*-strings` ids are the `segment()` baseline; the `*-ranges` ids reuse
+/// buffer-reusing `segment_into()` API (issue #184) on the same
+/// corpora as `external_corpus` (same per-line iteration, chars/sec via
+/// `Throughput::Elements`). The `*-strings` ids are the `segment()` baseline; the `*-ranges` ids reuse
 /// one `SegmentBuffer` across the whole corpus, so their difference is the
 /// per-call allocation cost the new API removes. The `*-two-stage-strings`
 /// / `*-two-stage-ranges` ids pair `segment_with_pos()` with
@@ -287,26 +230,10 @@ fn bench_segment_into(c: &mut Criterion) {
     let mut group = c.benchmark_group("segment_into");
     group.sample_size(30);
 
-    let cases: &[(&str, Language, &str, &str)] = &[
-        ("japanese", Language::Japanese, "japanese.model", "wagahaiwa_nekodearu.txt"),
-        ("korean", Language::Korean, "korean.model", "mujeong.txt"),
-        ("chinese", Language::Chinese, "chinese.model", "rulin_waishi.txt"),
-        ("english", Language::English, "english.model", "pride_and_prejudice.txt"),
-        ("thai", Language::Thai, "thai.model", "phraratchaphongsawadan.txt"),
-        (
-            "classical_chinese",
-            Language::ClassicalChinese,
-            "classical_chinese.model",
-            "shiji.txt",
-        ),
-        ("vietnamese", Language::Vietnamese, "vietnamese.model", "viet_nam_phong_tuc.txt"),
-        ("cantonese", Language::Cantonese, "cantonese.model", "zukwaa_kingtaam.txt"),
-        ("lao", Language::Lao, "lao.model", "kotmai_aya.txt"),
-        ("french", Language::French, "french.model", "madame_bovary.txt"),
-    ];
-    for (id, language, model, corpus) in cases {
-        let (lines, chars) = load_corpus_lines(corpus);
-        let segmenter = Segmenter::with_learner(*language, load_adaboost_model(model));
+    for model in models(false) {
+        let id = model.language;
+        let (lines, chars) = load_corpus_lines(model.language);
+        let segmenter = adaboost_segmenter(&model);
         group.throughput(Throughput::Elements(chars));
         group.bench_function(format!("{id}-strings"), |b| {
             b.iter(|| {
@@ -325,32 +252,11 @@ fn bench_segment_into(c: &mut Criterion) {
         });
     }
 
-    // (bench id prefix, language, two-stage model, corpus) -- issue #318
-    let two_stage_cases: &[(&str, Language, &str, &str)] = &[
-        ("japanese", Language::Japanese, "japanese_pos.model", "wagahaiwa_nekodearu.txt"),
-        ("korean", Language::Korean, "korean_pos.model", "mujeong.txt"),
-        ("chinese", Language::Chinese, "chinese_pos.model", "rulin_waishi.txt"),
-        ("english", Language::English, "english_pos.model", "pride_and_prejudice.txt"),
-        ("thai", Language::Thai, "thai_pos.model", "phraratchaphongsawadan.txt"),
-        (
-            "classical_chinese",
-            Language::ClassicalChinese,
-            "classical_chinese_pos.model",
-            "shiji.txt",
-        ),
-        (
-            "vietnamese",
-            Language::Vietnamese,
-            "vietnamese_pos.model",
-            "viet_nam_phong_tuc.txt",
-        ),
-        ("cantonese", Language::Cantonese, "cantonese_pos.model", "zukwaa_kingtaam.txt"),
-        ("lao", Language::Lao, "lao_pos.model", "kotmai_aya.txt"),
-        ("french", Language::French, "french_pos.model", "madame_bovary.txt"),
-    ];
-    for (id, language, model, corpus) in two_stage_cases {
-        let (lines, chars) = load_corpus_lines(corpus);
-        let segmenter = Segmenter::with_two_stage_learner(*language, load_two_stage_model(model));
+    // Issue #318.
+    for model in models(true) {
+        let id = model.language;
+        let (lines, chars) = load_corpus_lines(model.language);
+        let segmenter = two_stage_segmenter(&model);
         group.throughput(Throughput::Elements(chars));
         group.bench_function(format!("{id}-two-stage-strings"), |b| {
             b.iter(|| {

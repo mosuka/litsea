@@ -27,12 +27,34 @@ use litsea::{
     evaluation,
 };
 
+/// The help text of a `--language` option: what the language is of, and the
+/// names of all languages.
+///
+/// # Arguments
+/// * `of` - What the language is of, such as `"Language of the corpus"`.
+///
+/// # Returns
+/// The text, such as `"Language of the corpus (japanese, chinese, or korean)"`.
+fn language_help(of: &str) -> String {
+    let names: Vec<String> = Language::ALL.iter().map(Language::to_string).collect();
+    match names.split_last() {
+        Some((last, rest)) => format!("{of} ({}, or {last})", rest.join(", ")),
+        None => of.to_string(),
+    }
+}
+
 /// Arguments for the extract command.
 #[derive(Debug, Args)]
 #[command(about = "Extract features from a corpus")]
 struct ExtractArgs {
-    /// Language of the corpus (japanese, chinese, korean, english, thai, classical_chinese, vietnamese, cantonese, lao, or french)
-    #[arg(short, long, default_value = "japanese", value_parser = Language::from_str)]
+    /// Language of the corpus
+    #[arg(
+        short,
+        long,
+        default_value = "japanese",
+        value_parser = Language::from_str,
+        help = language_help("Language of the corpus")
+    )]
     language: Language,
 
     /// Corpus format: "space" (space-separated words) or "tsv" (tab-separated
@@ -126,8 +148,14 @@ struct TrainArgs {
 #[derive(Debug, Args)]
 #[command(about = "Segment a sentence")]
 struct SegmentArgs {
-    /// Language of the input text (japanese, chinese, korean, english, thai, classical_chinese, vietnamese, cantonese, lao, or french)
-    #[arg(short, long, default_value = "japanese", value_parser = Language::from_str)]
+    /// Language of the input text
+    #[arg(
+        short,
+        long,
+        default_value = "japanese",
+        value_parser = Language::from_str,
+        help = language_help("Language of the input text")
+    )]
     language: Language,
 
     /// Segment with POS tagging (requires a two-stage model, from
@@ -178,8 +206,14 @@ struct SegmentArgs {
 #[derive(Debug, Args)]
 #[command(about = "Evaluate a model against a held-out gold corpus")]
 struct EvaluateArgs {
-    /// Language of the model and gold corpus (japanese, chinese, korean, english, thai, classical_chinese, vietnamese, cantonese, lao, or french)
-    #[arg(short, long, default_value = "japanese", value_parser = Language::from_str)]
+    /// Language of the model and gold corpus
+    #[arg(
+        short,
+        long,
+        default_value = "japanese",
+        value_parser = Language::from_str,
+        help = language_help("Language of the model and gold corpus")
+    )]
     language: Language,
 
     /// Evaluate segmentation + POS tagging; requires a two-stage model

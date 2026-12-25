@@ -4,29 +4,9 @@ require_relative 'test_helper'
 
 # Segmentation, POS tagging, and the exception hierarchy.
 class TestSegmenter < LitseaTest
-  SEGMENTATION_CASES = [
-    ['japanese', 'japanese.model', 'これはテストです。'],
-    ['chinese', 'chinese.model', '我喜欢吃中国菜。'],
-    ['korean', 'korean.model', '안녕하세요 반갑습니다'],
-    ['english', 'english.model', 'The quick brown fox jumps over the lazy dog.'],
-    ['thai', 'thai.model', 'วันนี้อากาศดีมาก ฉันจะไปเดินเล่น'],
-    ['classical_chinese', 'classical_chinese.model', '子曰君子不器'],
-    ['vietnamese', 'vietnamese.model', 'Hôm nay trời đẹp quá.'],
-    ['cantonese', 'cantonese.model', '我哋今日去飲茶。'],
-    ['lao', 'lao.model', 'ພວກເຮົາໄປໂຮງຮຽນ'],
-    ['french', 'french.model', 'Je suis allé au marché.']
-  ].freeze
-
-  POS_CASES = [
-    ['japanese', 'japanese_pos.model', 'これはテストです。'],
-    ['korean', 'korean_pos.model', '안녕하세요 반갑습니다'],
-    ['thai', 'thai_pos.model', 'วันนี้อากาศดีมาก ฉันจะไปเดินเล่น'],
-    ['classical_chinese', 'classical_chinese_pos.model', '子曰君子不器'],
-    ['vietnamese', 'vietnamese_pos.model', 'Hôm nay trời đẹp quá.'],
-    ['cantonese', 'cantonese_pos.model', '我哋今日去飲茶。'],
-    ['lao', 'lao_pos.model', 'ພວກເຮົາໄປໂຮງຮຽນ'],
-    ['french', 'french_pos.model', 'Je suis allé au marché.']
-  ].freeze
+  # One sentence per language, with each of its models.
+  SEGMENTATION_CASES = bundled_cases('seg').freeze
+  POS_CASES = bundled_cases('pos').freeze
 
   # User dictionary cases (#263): the model splits each registered word
   # without the dictionary, and the English word contains a space.
@@ -319,8 +299,7 @@ class TestSegmenter < LitseaTest
 
   def test_module_functions
     assert_match(/\A\d+\.\d+\.\d+\z/, Litsea.version)
-    assert_equal %w[japanese chinese korean english thai classical_chinese vietnamese cantonese lao french],
-                 Litsea.supported_languages
+    assert_equal SEGMENTATION_CASES.map(&:first), Litsea.supported_languages
     assert_equal Litsea::VERSION, Litsea.version
   end
 end

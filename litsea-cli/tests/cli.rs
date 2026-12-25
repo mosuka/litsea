@@ -4,6 +4,11 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
 
+use litsea::Language;
+
+#[path = "../../litsea/tests/common/bundled.rs"]
+mod bundled;
+
 fn model_path(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../models").join(name)
 }
@@ -228,36 +233,10 @@ fn test_segment_french_golden_output() {
     );
 }
 
-/// The bundled models with the bench corpora they are measured on
-/// (`litsea/benches/bench.rs`), as `(language, model, corpus, pos)`.
-const BUNDLED_MODELS: [(&str, &str, &str, bool); 20] = [
-    ("japanese", "japanese.model", "wagahaiwa_nekodearu.txt", false),
-    ("japanese", "japanese_pos.model", "wagahaiwa_nekodearu.txt", true),
-    ("chinese", "chinese.model", "rulin_waishi.txt", false),
-    ("chinese", "chinese_pos.model", "rulin_waishi.txt", true),
-    ("korean", "korean.model", "mujeong.txt", false),
-    ("korean", "korean_pos.model", "mujeong.txt", true),
-    ("english", "english.model", "pride_and_prejudice.txt", false),
-    ("english", "english_pos.model", "pride_and_prejudice.txt", true),
-    ("thai", "thai.model", "phraratchaphongsawadan.txt", false),
-    ("thai", "thai_pos.model", "phraratchaphongsawadan.txt", true),
-    ("classical_chinese", "classical_chinese.model", "shiji.txt", false),
-    ("classical_chinese", "classical_chinese_pos.model", "shiji.txt", true),
-    ("vietnamese", "vietnamese.model", "viet_nam_phong_tuc.txt", false),
-    ("vietnamese", "vietnamese_pos.model", "viet_nam_phong_tuc.txt", true),
-    ("cantonese", "cantonese.model", "zukwaa_kingtaam.txt", false),
-    ("cantonese", "cantonese_pos.model", "zukwaa_kingtaam.txt", true),
-    ("lao", "lao.model", "kotmai_aya.txt", false),
-    ("lao", "lao_pos.model", "kotmai_aya.txt", true),
-    ("french", "french.model", "madame_bovary.txt", false),
-    ("french", "french_pos.model", "madame_bovary.txt", true),
-];
-
-/// Returns the first `n` lines of a bench corpus in `resources/`, each with
-/// its newline.
-fn corpus_head(name: &str, n: usize) -> String {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../resources").join(name);
-    let text = std::fs::read_to_string(&path).expect("read corpus");
+/// Returns the first `n` lines of the benchmark corpus of a language, each
+/// with its newline.
+fn corpus_head(language: Language, n: usize) -> String {
+    let text = bundled::corpus_text(language);
     text.lines().take(n).map(|line| format!("{line}\n")).collect()
 }
 
@@ -330,9 +309,10 @@ fn test_segment_tsv_vietnamese_golden_output() {
 #[test]
 fn test_segment_tsv_same_tokens_as_space() {
     let mut failures = Vec::new();
-    for (language, model, corpus, pos) in BUNDLED_MODELS {
-        let input = corpus_head(corpus, 30);
-        let model_owned = model_path(model);
+    for bundled in &bundled::models() {
+        let (language, model, pos) = (&*bundled.language.to_string(), &bundled.name, bundled.pos);
+        let input = corpus_head(bundled.language, 30);
+        let model_owned = bundled.path();
         let model_str = model_owned.to_str().unwrap();
         let space = run_litsea(&segment_args(language, pos, &[], model_str), Some(&input));
         let tsv =
@@ -376,7 +356,7 @@ fn test_segment_tsv_same_tokens_as_space() {
 fn test_segment_tsv_threads_output_identical() {
     // Corpus lines with empty, whitespace-only and padded lines between.
     let mut input = String::new();
-    for (i, line) in corpus_head("viet_nam_phong_tuc.txt", 120).lines().enumerate() {
+    for (i, line) in corpus_head(Language::Vietnamese, 120).lines().enumerate() {
         match i % 4 {
             0 => input.push_str(&format!("{line}\n\n")),
             1 => input.push_str(&format!("  {line}  \n")),
@@ -460,15 +440,16 @@ fn test_segment_tsv_rejects_tabs() {
 fn test_segment_tsv_round_trip_through_evaluate() {
     let dir = tempfile::tempdir().expect("tempdir");
     let mut failures = Vec::new();
-    for (language, model, corpus, pos) in BUNDLED_MODELS {
-        if language != "japanese" && language != "vietnamese" {
+    for bundled in &bundled::models() {
+        if !matches!(bundled.language, Language::Japanese | Language::Vietnamese) {
             continue;
         }
-        let model_owned = model_path(model);
+        let (language, model, pos) = (&*bundled.language.to_string(), &bundled.name, bundled.pos);
+        let model_owned = bundled.path();
         let model_str = model_owned.to_str().unwrap();
         let output = run_litsea(
             &segment_args(language, pos, &["--format", "tsv"], model_str),
-            Some(&corpus_head(corpus, 20)),
+            Some(&corpus_head(bundled.language, 20)),
         );
         assert!(output.status.success(), "{model}: {}", String::from_utf8_lossy(&output.stderr));
         let gold = dir.path().join(format!("{model}.tsv"));

@@ -1,9 +1,10 @@
 //! Languages, as numbers and as names.
 
-use std::ffi::{CStr, c_char};
+use std::ffi::{CString, c_char};
+use std::sync::LazyLock;
 
 use litsea::Language;
-use litsea_binding_core::{CoreError, CoreResult, parse_language};
+use litsea_binding_core::{CoreError, CoreResult, parse_language, supported_language_names};
 
 use crate::error::{LitseaError, LitseaStatus};
 use crate::handle::Out;
@@ -34,24 +35,27 @@ pub const LITSEA_LANGUAGE_LAO: LitseaLanguage = 9;
 /// French.
 pub const LITSEA_LANGUAGE_FRENCH: LitseaLanguage = 10;
 
-/// Each language with its number and its name. The
-/// number of a language is its place here, from 1.
-const LANGUAGES: [(LitseaLanguage, Language, &CStr); 10] = [
-    (LITSEA_LANGUAGE_JAPANESE, Language::Japanese, c"japanese"),
-    (LITSEA_LANGUAGE_CHINESE, Language::Chinese, c"chinese"),
-    (LITSEA_LANGUAGE_KOREAN, Language::Korean, c"korean"),
-    (LITSEA_LANGUAGE_ENGLISH, Language::English, c"english"),
-    (LITSEA_LANGUAGE_THAI, Language::Thai, c"thai"),
-    (
-        LITSEA_LANGUAGE_CLASSICAL_CHINESE,
-        Language::ClassicalChinese,
-        c"classical_chinese",
-    ),
-    (LITSEA_LANGUAGE_VIETNAMESE, Language::Vietnamese, c"vietnamese"),
-    (LITSEA_LANGUAGE_CANTONESE, Language::Cantonese, c"cantonese"),
-    (LITSEA_LANGUAGE_LAO, Language::Lao, c"lao"),
-    (LITSEA_LANGUAGE_FRENCH, Language::French, c"french"),
-];
+/// The names of the languages, as text that ends with a NUL, in the order of
+/// their numbers.
+static NAMES: LazyLock<Vec<CString>> = LazyLock::new(|| {
+    supported_language_names()
+        .into_iter()
+        .map(|name| CString::new(name).expect("the name of a language has no NUL"))
+        .collect()
+});
+
+/// The index of a language in a list: its number less 1.
+///
+/// # Arguments
+///
+/// * `language` - The number.
+///
+/// # Returns
+///
+/// The index, or `None` for 0.
+fn index_of(language: LitseaLanguage) -> Option<usize> {
+    usize::try_from(language).ok()?.checked_sub(1)
+}
 
 /// Reads the language a caller passed.
 ///
@@ -64,14 +68,13 @@ const LANGUAGES: [(LitseaLanguage, Language, &CStr); 10] = [
 /// The language, or an invalid-argument error when the number is that of
 /// none.
 pub(crate) fn language_arg(language: LitseaLanguage) -> CoreResult<Language> {
-    LANGUAGES
-        .iter()
-        .find(|(number, _, _)| *number == language)
-        .map(|(_, language, _)| *language)
+    index_of(language)
+        .and_then(|index| Language::ALL.get(index).copied())
         .ok_or_else(|| CoreError::invalid_argument(format!("{language} is not a language")))
 }
 
-/// The number of a language.
+/// The number of a language: its place in [`Language::ALL`], from 1. A test
+/// checks that the `LITSEA_LANGUAGE_*` constants are these numbers.
 ///
 /// # Arguments
 ///
@@ -79,20 +82,16 @@ pub(crate) fn language_arg(language: LitseaLanguage) -> CoreResult<Language> {
 ///
 /// # Returns
 ///
-/// The number, or a runtime error for a language this crate does not know
-/// (`Language` is `#[non_exhaustive]`; a test checks that it knows each).
-pub(crate) fn number_of(language: Language) -> CoreResult<LitseaLanguage> {
-    LANGUAGES
-        .iter()
-        .find(|(_, known, _)| *known == language)
-        .map(|(number, _, _)| *number)
-        .ok_or_else(|| CoreError::runtime(format!("the C API has no number for {language}")))
+/// The number.
+pub(crate) fn number_of(language: Language) -> LitseaLanguage {
+    let index = Language::ALL.iter().position(|known| *known == language);
+    index.expect("Language::ALL has every language") as LitseaLanguage + 1
 }
 
 /// The number of languages: their numbers run from 1 to it.
 #[unsafe(no_mangle)]
 pub extern "C" fn litsea_language_count() -> u32 {
-    guard_or!(0, { LANGUAGES.len() as u32 })
+    guard_or!(0, { Language::ALL.len() as u32 })
 }
 
 /// The name of a language (`"japanese"`), as text that ends with a NUL and is
@@ -100,10 +99,9 @@ pub extern "C" fn litsea_language_count() -> u32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn litsea_language_name(language: LitseaLanguage) -> *const c_char {
     guard_or!(std::ptr::null(), {
-        LANGUAGES
-            .iter()
-            .find(|(number, _, _)| *number == language)
-            .map_or(std::ptr::null(), |(_, _, name)| name.as_ptr())
+        index_of(language)
+            .and_then(|index| NAMES.get(index))
+            .map_or(std::ptr::null(), |name| name.as_ptr())
     })
 }
 
@@ -125,7 +123,7 @@ pub unsafe extern "C" fn litsea_language_parse(
     guard_status!(error, {
         // SAFETY: by the contract of this function.
         let name = unsafe { text_arg("name", name, name_len) }?;
-        let number = number_of(parse_language(name)?)?;
+        let number = number_of(parse_language(name)?);
         // SAFETY: by the contract of this function.
         unsafe { Out::new("out", out) }?.store(number);
         Ok(())
@@ -134,7 +132,9 @@ pub unsafe extern "C" fn litsea_language_parse(
 
 #[cfg(test)]
 mod tests {
-    use litsea_binding_core::{SUPPORTED_LANGUAGES, language_name};
+    use std::ffi::CStr;
+
+    use litsea_binding_core::language_name;
 
     use super::*;
     use crate::error::{LITSEA_STATUS_INVALID_ARGUMENT, LITSEA_STATUS_OK};
@@ -142,15 +142,35 @@ mod tests {
 
     #[test]
     fn every_supported_language_has_a_number_and_its_name() {
-        assert_eq!(litsea_language_count() as usize, SUPPORTED_LANGUAGES.len());
-        for (index, language) in SUPPORTED_LANGUAGES.into_iter().enumerate() {
-            let number = number_of(language).unwrap();
+        assert_eq!(litsea_language_count() as usize, Language::ALL.len());
+        for (index, &language) in Language::ALL.iter().enumerate() {
+            let number = number_of(language);
             assert_eq!(number as usize, index + 1, "{language}");
             assert_eq!(language_arg(number).unwrap(), language);
             // SAFETY: the function returns static text that ends with a NUL.
             let name = unsafe { CStr::from_ptr(litsea_language_name(number)) };
             assert_eq!(name.to_str().unwrap(), language_name(language));
         }
+    }
+
+    /// The constants are the C API, so each is written by hand, and a number
+    /// that was published does not change: this fails for a language with no
+    /// constant, and for a language that is not added at the end.
+    #[test]
+    fn the_header_has_the_constant_of_every_language() {
+        let header = include_str!("../include/litsea.h");
+        let constants: Vec<(&str, u32)> = header
+            .lines()
+            .filter_map(|line| line.strip_prefix("#define LITSEA_LANGUAGE_"))
+            .map(|line| {
+                let (name, number) = line.split_once(' ').expect("a name and a number");
+                (name, number.trim().parse().expect("a number"))
+            })
+            .collect();
+        let names: Vec<String> =
+            supported_language_names().iter().map(|name| name.to_uppercase()).collect();
+        let expected: Vec<(&str, u32)> = names.iter().map(String::as_str).zip(1..).collect();
+        assert_eq!(constants, expected);
     }
 
     #[test]

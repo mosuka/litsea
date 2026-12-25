@@ -502,9 +502,8 @@ impl PackedTwoStageModel {
 mod tests {
     use super::*;
 
-    use std::path::PathBuf;
-
     use crate::adaboost::AdaBoost;
+    use crate::bundled;
     use crate::segmenter::Segmenter;
     use crate::two_stage::TwoStageLearner;
     use crate::word_features::{T_CL1, T_CR1, T_FT, T_LT, T_WL, T_WS, write_word_features};
@@ -765,28 +764,16 @@ mod tests {
         // language's bench corpus and on the stress sentences. This pins
         // the packed keys, rows and candidate masks to the training-side
         // feature strings, whatever their layout (#318).
-        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
-        let cases = [
-            (Language::Japanese, "japanese_pos.model", "wagahaiwa_nekodearu.txt"),
-            (Language::Korean, "korean_pos.model", "mujeong.txt"),
-            (Language::Chinese, "chinese_pos.model", "rulin_waishi.txt"),
-            (Language::English, "english_pos.model", "pride_and_prejudice.txt"),
-            (Language::Thai, "thai_pos.model", "phraratchaphongsawadan.txt"),
-            (Language::ClassicalChinese, "classical_chinese_pos.model", "shiji.txt"),
-            (Language::Vietnamese, "vietnamese_pos.model", "viet_nam_phong_tuc.txt"),
-            (Language::Cantonese, "cantonese_pos.model", "zukwaa_kingtaam.txt"),
-            (Language::Lao, "lao_pos.model", "kotmai_aya.txt"),
-            (Language::French, "french_pos.model", "madame_bovary.txt"),
-        ];
-        for (language, model, corpus) in cases {
+        for bundled in bundled::models().iter().filter(|m| m.pos) {
+            let (language, model) = (bundled.language, &bundled.name);
             let load = || {
                 let mut learner = TwoStageLearner::new();
-                learner.load_model_from_path(&root.join("models").join(model)).unwrap();
+                learner.load_model_from_path(&bundled.path()).unwrap();
                 learner
             };
             let learner = load();
             let segmenter = Segmenter::with_two_stage_learner(language, load());
-            let text = std::fs::read_to_string(root.join("resources").join(corpus)).unwrap();
+            let text = bundled::corpus_text(language);
             let lines = text.lines().filter(|line| !line.is_empty()).take(100);
             let mut scored = 0;
             for sentence in lines.chain(STAGE2_STRESS) {

@@ -163,7 +163,7 @@ pub(crate) fn segmenter_language<'local>(
 ) -> NativeResult<jint> {
     // SAFETY: the Java library passes the address of a live segmenter.
     let segmenter = unsafe { borrow::<CoreSegmenter>(handle, "segmenter") }?;
-    language_number(segmenter.language())
+    Ok(language_number(segmenter.language()))
 }
 
 /// `Native.segmenterHasPos(long)`: whether the segmenter tags.

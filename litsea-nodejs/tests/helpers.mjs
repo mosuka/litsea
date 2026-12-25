@@ -1,7 +1,7 @@
 /** Shared helpers for the Node.js binding tests. */
 
 import { execFileSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -16,6 +16,28 @@ export const MODELS_DIR = join(REPO_ROOT, 'models')
  */
 export function modelPath(name) {
   return join(MODELS_DIR, name)
+}
+
+/**
+ * Returns a case for each bundled model of a kind.
+ *
+ * They come from the fixtures of the WebAssembly binding, which have every
+ * bundled model, in the order of the languages: a test of the `litsea` crate
+ * fails otherwise.
+ *
+ * @param {'seg' | 'pos'} mode - The segmentation models, or the models that
+ *   tag.
+ * @returns {[string, string, string][]} The language, the file name of the
+ *   model and a sentence.
+ */
+export function bundledCases(mode) {
+  const fixtures = readFileSync(join(REPO_ROOT, 'litsea-wasm', 'tests', 'fixtures.tsv'), 'utf8')
+  // The columns: language, model, mode, user words, sentence, output.
+  return fixtures
+    .split(/\r?\n/)
+    .map((line) => line.split('\t'))
+    .filter((row) => row[2] === mode && row[3] === '-')
+    .map((row) => [row[0], row[1], row[4]])
 }
 
 /** Whether this process has already built the CLI. */

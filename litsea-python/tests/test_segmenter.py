@@ -2,38 +2,19 @@
 
 from __future__ import annotations
 
+import ast
 import enum
 import threading
 from pathlib import Path
 
+import litsea
 import pytest
-from conftest import run_cli
+from conftest import bundled_cases, run_cli
 from litsea import InvalidArgumentError, Language, PosUnavailableError, Segmenter, Token, Upos
 
-# One sentence per language, with the segmentation model that handles it.
-SEGMENTATION_CASES = [
-    ("japanese", "japanese.model", "これはテストです。"),
-    ("chinese", "chinese.model", "我喜欢吃中国菜。"),
-    ("korean", "korean.model", "안녕하세요 반갑습니다"),
-    ("english", "english.model", "The quick brown fox jumps over the lazy dog."),
-    ("thai", "thai.model", "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น"),
-    ("classical_chinese", "classical_chinese.model", "子曰君子不器"),
-    ("vietnamese", "vietnamese.model", "Hôm nay trời đẹp quá."),
-    ("cantonese", "cantonese.model", "我哋今日去飲茶。"),
-    ("lao", "lao.model", "ພວກເຮົາໄປໂຮງຮຽນ"),
-    ("french", "french.model", "Je suis allé au marché."),
-]
-
-POS_CASES = [
-    ("japanese", "japanese_pos.model", "これはテストです。"),
-    ("korean", "korean_pos.model", "안녕하세요 반갑습니다"),
-    ("thai", "thai_pos.model", "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น"),
-    ("classical_chinese", "classical_chinese_pos.model", "子曰君子不器"),
-    ("vietnamese", "vietnamese_pos.model", "Hôm nay trời đẹp quá."),
-    ("cantonese", "cantonese_pos.model", "我哋今日去飲茶。"),
-    ("lao", "lao_pos.model", "ພວກເຮົາໄປໂຮງຮຽນ"),
-    ("french", "french_pos.model", "Je suis allé au marché."),
-]
+# One sentence per language, with each of its models.
+SEGMENTATION_CASES = bundled_cases("seg")
+POS_CASES = bundled_cases("pos")
 
 # User dictionary cases (#263): the model splits each registered word
 # without the dictionary, and the English word contains a space.
@@ -372,18 +353,26 @@ def test_language_enum() -> None:
     assert Language.LAO.name == "lao"
     assert Language.parse("FR") == Language.FRENCH
     assert Language.FRENCH.name == "french"
-    assert [language.name for language in Language.all()] == [
-        "japanese",
-        "chinese",
-        "korean",
-        "english",
-        "thai",
-        "classical_chinese",
-        "vietnamese",
-        "cantonese",
-        "lao",
-        "french",
+    names = [language.name for language in Language.all()]
+    assert names == [language for language, _, _ in SEGMENTATION_CASES]
+
+
+def test_type_stub_has_every_language() -> None:
+    """The type stub is written by hand, so it can miss a member."""
+    stub = Path(litsea.__file__).parent / "_litsea.pyi"
+    classes = [
+        node
+        for node in ast.parse(stub.read_text(encoding="utf-8")).body
+        if isinstance(node, ast.ClassDef) and node.name == "Language"
     ]
+    members = [
+        node.target.id
+        for node in classes[0].body
+        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name)
+    ]
+    assert members == [language.name.upper() for language in Language.all()]
+    for member, language in zip(members, Language.all(), strict=True):
+        assert getattr(Language, member) == language
 
 
 def test_enums_are_not_python_enums() -> None:

@@ -450,6 +450,7 @@ impl CoreSegmenter {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::bundled;
 
     /// Path to a bundled model in the repository's `models/` directory.
     fn model_path(name: &str) -> std::path::PathBuf {
@@ -460,37 +461,76 @@ mod tests {
             .join(name)
     }
 
-    /// The bundled segmentation models and a sentence for each.
-    fn segmentation_cases() -> Vec<(Language, &'static str, &'static str)> {
-        vec![
-            (Language::Japanese, "japanese.model", "すもももももももものうち"),
-            (Language::Chinese, "chinese.model", "我喜欢吃中国菜。"),
-            (Language::Korean, "korean.model", "안녕하세요 반갑습니다"),
-            (
-                Language::English,
-                "english.model",
-                "The quick brown fox jumps over the lazy dog.",
-            ),
-            (Language::Thai, "thai.model", "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น"),
-            (Language::ClassicalChinese, "classical_chinese.model", "子曰君子不器"),
-            (Language::Vietnamese, "vietnamese.model", "Hôm nay trời đẹp quá."),
-            (Language::Cantonese, "cantonese.model", "我哋今日去飲茶。"),
-            (Language::Lao, "lao.model", "ພວກເຮົາໄປໂຮງຮຽນ"),
-            (Language::French, "french.model", "Je suis allé au marché."),
-        ]
+    /// Sentences besides the example of each language, for what an offset can
+    /// get wrong: repeated characters, a 4-byte character, a run of two
+    /// spaces, and a space inside a sentence of a language written without
+    /// them.
+    const MORE_SENTENCES: [(Language, &str); 5] = [
+        (Language::Japanese, "すもももももももものうち"),
+        (Language::ClassicalChinese, "其\u{2365C}也子曰"),
+        (Language::Vietnamese, "Hôm nay  trời đẹp quá."),
+        (Language::Cantonese, "佢\u{20FEA}咗一聲"),
+        (Language::Lao, "ວຽງຈັນ ເປັນນະຄອນຫຼວງຂອງປະເທດລາວ"),
+    ];
+
+    /// Loads each bundled model of a kind.
+    ///
+    /// # Arguments
+    /// * `pos` - Whether to load the two-stage models.
+    ///
+    /// # Returns
+    /// The language, the segmenter and the sentences for it.
+    fn bundled_segmenters(
+        pos: bool,
+    ) -> impl Iterator<Item = (Language, CoreSegmenter, Vec<String>)> {
+        bundled::models()
+            .into_iter()
+            .filter(move |model| model.pos == pos)
+            .map(|model| {
+                let language = model.language;
+                let core = CoreSegmenter::from_path(language, &model.path()).unwrap();
+                let more = MORE_SENTENCES.iter().filter(|(known, _)| *known == language);
+                let sentences = std::iter::once(bundled::sentence(language))
+                    .chain(more.map(|(_, sentence)| sentence.to_string()))
+                    .collect();
+                (language, core, sentences)
+            })
+    }
+
+    /// Fails unless the tokens follow each other without a gap, cover the
+    /// sentence, and have offsets that give back their surfaces.
+    ///
+    /// # Arguments
+    /// * `language` - The language, for the message.
+    /// * `sentence` - The input.
+    /// * `tokens` - The tokens of it.
+    fn assert_tiles(language: Language, sentence: &str, tokens: &[TokenView]) {
+        assert!(!tokens.is_empty(), "{language}: {sentence:?} has no tokens");
+        let mut expected_start = 0;
+        for token in tokens {
+            assert_eq!(token.byte_start, expected_start, "{language}: a gap in {sentence:?}");
+            assert_eq!(
+                &sentence[token.byte_start..token.byte_end],
+                token.surface,
+                "{language}: offsets must slice back to the surface"
+            );
+            expected_start = token.byte_end;
+        }
+        assert_eq!(expected_start, sentence.len(), "{language}: the end of {sentence:?}");
     }
 
     #[test]
     fn test_segment_matches_litsea_for_every_language() {
-        for (language, model, sentence) in segmentation_cases() {
-            let core = CoreSegmenter::from_path(language, &model_path(model)).unwrap();
-            let expected = core.segmenter().segment(sentence);
-            assert_eq!(
-                core.segment(sentence),
-                expected,
-                "{language} output diverged from Segmenter::segment"
-            );
-            assert!(!core.has_pos(), "{model} is a segmentation-only model");
+        for (language, core, sentences) in bundled_segmenters(false) {
+            for sentence in &sentences {
+                let expected = core.segmenter().segment(sentence);
+                assert_eq!(
+                    core.segment(sentence),
+                    expected,
+                    "{language} output diverged from Segmenter::segment"
+                );
+            }
+            assert!(!core.has_pos(), "{language}: a segmentation-only model");
             assert_eq!(core.language(), language);
         }
     }
@@ -515,65 +555,25 @@ mod tests {
 
     #[test]
     fn test_segment_tokens_offsets_slice_the_input() {
-        for (language, model, sentence) in segmentation_cases() {
-            let core = CoreSegmenter::from_path(language, &model_path(model)).unwrap();
-            let tokens = core.segment_tokens(sentence);
-
-            let mut expected_start = 0;
-            for token in &tokens {
-                assert_eq!(
-                    token.byte_start, expected_start,
-                    "{language}: tokens must tile the input without gaps"
-                );
-                assert_eq!(
-                    &sentence[token.byte_start..token.byte_end],
-                    token.surface,
-                    "{language}: offsets must slice back to the surface"
-                );
-                expected_start = token.byte_end;
+        for (language, core, sentences) in bundled_segmenters(false) {
+            for sentence in &sentences {
+                assert_tiles(language, sentence, &core.segment_tokens(sentence));
             }
-            assert_eq!(
-                expected_start,
-                sentence.len(),
-                "{language}: tokens must cover the whole sentence"
-            );
         }
     }
 
     #[test]
     fn test_pos_offsets_slice_the_input() {
-        // Korean, Thai and Vietnamese are the interesting cases: their
-        // corpora preserve spaces, so a drifting offset would show up here
-        // first; the Vietnamese sentence also has a run of two spaces. The
-        // Classical Chinese and Cantonese sentences hold a 4-byte character.
-        for (language, model, sentence) in [
-            (Language::Japanese, "japanese_pos.model", "すもももももももものうち"),
-            (Language::Korean, "korean_pos.model", "안녕하세요 반갑습니다"),
-            (Language::Thai, "thai_pos.model", "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น"),
-            (Language::ClassicalChinese, "classical_chinese_pos.model", "其\u{2365C}也子曰"),
-            (Language::Vietnamese, "vietnamese_pos.model", "Hôm nay  trời đẹp quá."),
-            (Language::Cantonese, "cantonese_pos.model", "佢\u{20FEA}咗一聲"),
-            (Language::Lao, "lao_pos.model", "ວຽງຈັນ ເປັນນະຄອນຫຼວງຂອງປະເທດລາວ"),
-            (Language::French, "french_pos.model", "Je suis allé au marché."),
-        ] {
-            let core = CoreSegmenter::from_path(language, &model_path(model)).unwrap();
+        for (language, core, sentences) in bundled_segmenters(true) {
             assert!(core.has_pos());
-
-            let tokens = core.segment_with_pos(sentence).unwrap();
-            assert!(!tokens.is_empty());
-
-            let mut expected_start = 0;
-            for token in &tokens {
-                assert_eq!(token.byte_start, expected_start, "{language}: gap in offsets");
-                assert_eq!(
-                    &sentence[token.byte_start..token.byte_end],
-                    token.surface,
-                    "{language}: offsets must slice back to the surface"
+            for sentence in &sentences {
+                let tokens = core.segment_with_pos(sentence).unwrap();
+                assert_tiles(language, sentence, &tokens);
+                assert!(
+                    tokens.iter().all(|token| token.pos.is_some()),
+                    "{language}: every token must be tagged"
                 );
-                assert!(token.pos.is_some(), "{language}: every token must be tagged");
-                expected_start = token.byte_end;
             }
-            assert_eq!(expected_start, sentence.len());
         }
     }
 

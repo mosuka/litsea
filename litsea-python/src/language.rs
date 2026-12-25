@@ -1,17 +1,16 @@
 //! The `Language` enum and string coercion.
 
 use litsea::Language;
-use litsea_binding_core::{SUPPORTED_LANGUAGES, parse_language};
+use litsea_binding_core::parse_language;
 use pyo3::prelude::*;
 
 use crate::error::map_err;
 
 /// A language supported by Litsea's models.
 ///
-/// Exposed to Python as `litsea.Language`, with the members `JAPANESE`,
-/// `CHINESE`, `KOREAN`, `ENGLISH`, `THAI`, `CLASSICAL_CHINESE`,
-/// `VIETNAMESE`, `CANTONESE`, `LAO`, and `FRENCH`. Anywhere a `Language` is accepted, the equivalent string
-/// works too (`"japanese"` or `"ja"`, case-insensitive).
+/// Exposed to Python as `litsea.Language`, with one member for each language
+/// (`JAPANESE`, `CHINESE`, ...). Anywhere a `Language` is accepted, the
+/// equivalent string works too (`"japanese"` or `"ja"`, case-insensitive).
 // `eq_int` is deliberately not enabled: it would make `Language.JAPANESE == 0`
 // true, which surprises callers who never see the discriminants.
 #[pyclass(name = "Language", eq, frozen, hash, from_py_object, module = "litsea")]
@@ -82,7 +81,7 @@ impl PyLanguage {
     /// The supported languages, in documentation order.
     #[staticmethod]
     fn all() -> Vec<Self> {
-        SUPPORTED_LANGUAGES.into_iter().map(Self::from).collect()
+        Language::ALL.iter().copied().map(Self::from).collect()
     }
 
     /// Returns the canonical lowercase name.
@@ -183,7 +182,7 @@ mod tests {
 
     #[test]
     fn test_every_supported_language_has_a_member() {
-        for language in SUPPORTED_LANGUAGES {
+        for &language in Language::ALL {
             let member = PyLanguage::from(language);
             assert_eq!(
                 Language::from(member),
@@ -195,7 +194,7 @@ mod tests {
 
     #[test]
     fn test_names_round_trip() {
-        for language in SUPPORTED_LANGUAGES {
+        for &language in Language::ALL {
             let member = PyLanguage::from(language);
             assert_eq!(member.name(), language.to_string());
         }
