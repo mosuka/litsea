@@ -23,12 +23,14 @@ For each character position *i* in the input, the segmenter extracts features fr
 
 ### Language-Specific Features
 
-| Category | IDs | Description | Count | Languages |
-|----------|-----|-------------|-------|-----------|
-| **WC** (Word+Char-type) | WC1--WC4 | Character + type code mixed features | 4 | Japanese, Chinese, Cantonese |
-| **TW** (Trigram Word) | TW1--TW4 | Character triples | 4 | Japanese, English, Thai, Lao, French |
-| **QW** (Quadrigram Word) | QW1--QW3 | Character 4-grams | 3 | Thai, Lao |
-| **SY** (Syllable) | SY1--SY3 | The units around a space | 3 | Vietnamese |
+| Category | IDs | Description | Count |
+|----------|-----|-------------|-------|
+| **WC** (Word+Char-type) | WC1--WC4 | Character + type code mixed features | 4 |
+| **TW** (Trigram Word) | TW1--TW4 | Character triples | 4 |
+| **QW** (Quadrigram Word) | QW1--QW3 | Character 4-grams | 3 |
+| **SY** (Syllable) | SY1--SY3 | The units around a space | 3 |
+
+The table of [How Languages Differ](../language-support/overview.md#how-languages-differ) shows which language uses which group.
 
 - `WC1`: character at i-1 + type code at i
 - `WC2`: type code at i-1 + character at i
@@ -82,25 +84,14 @@ gap of `Hôm nay`, `SY1:hôm`, `SY2:nay` and `SY3:hôm nay`.
 
 ### Total Feature Count
 
-| Language | Base | WC | TW | QW | SY | Total |
-|----------|------|----|----|----|----|-------|
-| Japanese | 38 | 4 | 4 | 0 | 0 | **46** |
-| Chinese | 38 | 4 | 0 | 0 | 0 | **42** |
-| Korean | 38 | 0 | 0 | 0 | 0 | **38** |
-| English | 38 | 0 | 4 | 0 | 0 | **42** |
-| Thai | 38 | 0 | 4 | 3 | 0 | **45** |
-| Classical Chinese | 38 | 0 | 0 | 0 | 0 | **38** |
-| Vietnamese | 38 | 0 | 0 | 0 | 3 | **41** |
-| Cantonese | 38 | 4 | 0 | 0 | 0 | **42** |
-| Lao | 38 | 0 | 4 | 3 | 0 | **45** |
-| French | 38 | 0 | 4 | 0 | 0 | **42** |
+A language has the 38 base templates and those of the groups it uses: 46 for Japanese (38, 4 `WC` and 4 `TW`), 38 for Korean, which uses none. [Supported Languages](../language-support/overview.md#supported-languages) has the total of every language.
 
 The Vietnamese `SY` features occur only at the gaps next to a space;
 every other gap has the 38 base features.
 
 A model with `TW*` features starts with the line `litsea-segmentation v2`, one with `QW*` features with `litsea-segmentation v3`, and one with `SY*` features with `litsea-segmentation v4`. litsea 0.16.0 and earlier refuse to load any of them (see [Model File Format](../advanced/model-file-format.md)).
 
-With `litsea extract --tag-free` (boundary pipeline only; it cannot be combined with `--pos`), the 16 tag-dependent templates (`UP*`, `BP*`, `UQ*`, `BQ*`, `TQ*`) are dropped, leaving 30 templates for Japanese, 29 for Thai and Lao, 26 for Chinese, English, Cantonese and French, 25 for Vietnamese (22 and the 3 `SY` templates), and 22 for Korean and Classical Chinese. A model trained on such features is pointwise, so `segment()` skips its sequential scoring pass (see [Prediction Pipeline](prediction-pipeline.md)). The bundled `korean.model`, `english.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model`, `lao.model` and `french.model` are trained this way.
+With `litsea extract --tag-free` (boundary pipeline only; it cannot be combined with `--pos`), the 16 tag-dependent templates (`UP*`, `BP*`, `UQ*`, `BQ*`, `TQ*`) are dropped, leaving 30 templates for Japanese, for example, and 22 for Korean. A model trained on such features is pointwise, so `segment()` skips its sequential scoring pass (see [Prediction Pipeline](prediction-pipeline.md)). Many of the bundled segmentation models, such as `korean.model` and `english.model`, are trained this way (see [How Languages Differ](../language-support/overview.md#how-languages-differ)).
 
 ## Single Source of Truth
 

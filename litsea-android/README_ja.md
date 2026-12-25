@@ -1,6 +1,6 @@
 # litsea-android
 
-Android 向けの [Litsea](https://github.com/mosuka/litsea) です。Litsea は、日本語・中国語・韓国語・英語・タイ語・漢文・ベトナム語・広東語・ラオ語・フランス語の単語分割と品詞（POS）タグ付けを行うコンパクトなライブラリです。
+Android 向けの [Litsea](https://github.com/mosuka/litsea) です。Litsea は、日本語・中国語・韓国語・英語など（[対応言語](https://mosuka.github.io/litsea/ja/language-support/overview.html)）の単語分割と品詞（POS）タグ付けを行うコンパクトなライブラリです。
 
 [English README](README.md)
 

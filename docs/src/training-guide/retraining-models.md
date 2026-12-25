@@ -52,9 +52,9 @@ flowchart LR
   `train --pos` does **not** support `-m`/`--load-model-uri` -- incremental training of a
   two-stage model is not supported, so if you need to update one you must
   retrain it from scratch with `train --pos`
-- The bundled `japanese.model`, `chinese.model`, `korean.model`,
-  `english.model`, `thai.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model`, `lao.model` and `french.model` are not produced with this plain `-m` recipe -- they go through the
-  perceptron-collapse procedure described in [Training
+- The bundled segmentation models (`<language>.model`) are not produced with
+  this plain `-m` recipe -- they go through the perceptron-collapse
+  procedure described in [Training
   Procedure](../pre-trained-models.md#training-procedure). Running further
   incremental AdaBoost training on top of one of them with `-m` would mix
   the two approaches; to update one of the bundled models, retrain it from

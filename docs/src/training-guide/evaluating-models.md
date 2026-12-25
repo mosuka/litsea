@@ -43,13 +43,12 @@ Of the **actual** boundaries, what fraction did the model **find**. High recall 
 
 ## Pre-trained Model Benchmarks
 
-The bundled `japanese.model`, `chinese.model`, `korean.model`,
-`english.model`, `thai.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model`, `lao.model` and `french.model` are trained with a binary-perceptron-collapse procedure,
-not plain AdaBoost `-t`/`-i` training -- see [Training
-Procedure](../pre-trained-models.md#training-procedure) for the exact
-recipe. All but `cantonese.model` are evaluated on the held-out test split of each treebank they
-are trained on. **Word F1** scores exact word matches; **Boundary F1** scores
-individual boundary decisions.
+The bundled segmentation models (`<language>.model`) are trained with a
+binary-perceptron-collapse procedure, not plain AdaBoost `-t`/`-i` training
+-- see [Training Procedure](../pre-trained-models.md#training-procedure) for
+the exact recipe. All but `cantonese.model` are evaluated on the held-out
+test split of each treebank they are trained on. **Word F1** scores exact
+word matches; **Boundary F1** scores individual boundary decisions.
 
 | Model | Word F1 | Boundary F1 | Training Corpus |
 |-------|---------|-------------|-----------------|
@@ -145,14 +144,14 @@ Which gold file to use depends on how the model was trained, and the two
 groups differ:
 
 ```sh
-# Japanese / Chinese / Classical Chinese: real text has no spaces, so the
+# Text without spaces, such as Japanese and Classical Chinese: the
 # space-separated `word/POS` gold is also the real-world protocol.
 litsea evaluate --pos -l japanese models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
 litsea evaluate --pos -l classical_chinese models/classical_chinese_pos.model resources/eval/classical_chinese_kyoto_test_pos.txt
 
-# Korean / English / Thai / Vietnamese / French: trained on the space-preserving
-# corpus (issues #198, #332, #333, #437), so evaluate against the space-preserving POS gold
-# with --format tsv.
+# Text with spaces, such as Korean and English: trained on the
+# space-preserving corpus (issue #198), so evaluate against the
+# space-preserving POS gold with --format tsv.
 litsea evaluate --pos --format tsv -l korean models/korean_pos.model resources/eval/korean_gsd_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l english models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l thai models/thai_pos.model resources/eval/thai_tud_test_pos_spaced.tsv

@@ -72,7 +72,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
 |-----------|-----------|
 | `name`、`code` | `FromStr` が受け付ける名前。`Display` は `name` を出力する。`code` は ISO 639-1 のコードで、ない言語では ISO 639-3 のコード |
 | `type_codes`、`classify`、`space_type_id` | 文字種（手順 3 と 4） |
-| `user_words_at_unit_boundaries` | ユーザー辞書の語が、文字の連なりの端で始まり端で終わる必要があるか。英語・韓国語・ベトナム語・フランス語のように、語が単位の全体からなる言語では true |
+| `user_words_at_unit_boundaries` | ユーザー辞書の語が、文字の連なりの端で始まり端で終わる必要があるか。英語や韓国語のように、語が単位の全体からなる言語では true |
 | `templates` | 省略可能なテンプレートのグループ（手順 5） |
 | `joint_spaces` | 空白の前後の 2 つのすき間をまとめて判定するか（手順 6） |
 
@@ -154,8 +154,8 @@ templates: TemplateSet { wc: false, tw: true, qw: true, sy: false },
 
 Litseaは2種類のコーパスプロトコルをサポートしており、どちらを選ぶかは対象言語がスペース区切りで表記されるかどうかで決まります:
 
-- **スペース区切り**（デフォルト）: 単語を1個のスペースでつなぎ、1行1文とする形式。スペースなしで表記される言語（日本語、中国語、古典中国語、広東語）や、スペースが境界シグナルを持たない場合に使用します。
-- **空白保持 TSV**（`--format tsv`、issue #152）: トークンをタブで区切り、トークン自体がリテラルなスペース `" "` になり得る形式で、元の空白がそのまま学習用の一級特徴量として残ります。スペース自体が最も強い境界シグナルとなる言語（韓国語、英語、フランス語）と、一部の境界にスペースがあるテキストの言語（タイ語、ラオ語）、語がスペースを含みうる言語（ベトナム語）に使用します。
+- **スペース区切り**（デフォルト）: 単語を1個のスペースでつなぎ、1行1文とする形式。スペースなしで表記される言語（日本語、中国語など）や、スペースが境界シグナルを持たない場合に使用します。
+- **空白保持 TSV**（`--format tsv`、issue #152）: トークンをタブで区切り、トークン自体がリテラルなスペース `" "` になり得る形式で、元の空白がそのまま学習用の一級特徴量として残ります。スペース自体が最も強い境界シグナルとなる言語（韓国語、英語など）と、一部の境界にスペースがあるテキストの言語（タイ語など）、語がスペースを含みうる言語（ベトナム語など）に使用します。
 
 対象言語が単語間にスペースを入れて表記される場合（英語のように。韓国語の語節間の慣習とは異なりますが、根底にある理由は同じです）は、空白保持プロトコルを使用します:
 
@@ -261,13 +261,13 @@ litsea extract --pos --format tsv -l english --stage2-features full pos_corpus.t
 litsea train --pos --num-epochs 50 pos_features models/english_pos.model
 ```
 
-上記のエポックスイープと同様に、dev split で `--stage2-features`（`fast`/`balanced`/`full`）をスイープしてください。同梱の 10 個の品詞モデルは、`fast`（日本語）、`balanced`（中国語・古典中国語・ラオ語）、`full`（韓国語・英語・タイ語・ベトナム語・広東語・フランス語）を選んでいます（[stage-2 特徴量セットの選び方](../algorithm/two-stage-tagging.md#stage-2-特徴量セットの選び方)を参照）。
+上記のエポックスイープと同様に、dev split で `--stage2-features`（`fast`/`balanced`/`full`）をスイープしてください。どのセットにも、最良になった言語があります: `fast` は日本語、`balanced` は中国語、`full` は韓国語です（[stage-2 特徴量セットの選び方](../algorithm/two-stage-tagging.md#stage-2-特徴量セットの選び方)を参照）。
 
 **スペース区切りの言語では、二段構成モデルも空白保持コーパスで学習してください**（issue #198）。上のコマンドのとおり、コーパスは `corpus_udtreebank.sh -p -s` で生成し、`--pos --format tsv` で抽出します。
 
 これは見た目以上に大きな影響があります。空白なしで連結したコーパスで学習すると、単語 F1 は韓国語で約 5.9 ポイント、英語で約 20.8 ポイント低下します。学習と推論の不一致が同時に 2 つ生じるためです: stage-1 はほとんどの語境界を示すスペースを一度も目にせず、stage-2 のコンテキスト特徴量（`L*`/`R*`/`cl*`/`cr*`）は学習時と推論時とで異なる隣接要素を見ることになります。空白トークンには stage-2 の学習行が与えられません（スペース付きコーパスでは行の約 43% を占め、退化した 1 クラスの学習になってしまうため）が、語彙表エントリは与えられます。これにより候補が1つだけになり、packed モデルの固定タグのパスを通じて決定的にタグ付けされます -- トークンの約 43% で分類器をスキップできるため、スループット面でも有利です。
 
-スペースを使わずに表記される言語（日本語、中国語、古典中国語、広東語）では、素の `-p` コーパスを使い、`--format tsv` を付けないでください: 保持すべき空白がなく、スペース区切りの形式がすでに実際の入力と一致しています。
+スペースを使わずに表記される言語（日本語、中国語など）では、素の `-p` コーパスを使い、`--format tsv` を付けないでください: 保持すべき空白がなく、スペース区切りの形式がすでに実際の入力と一致しています。
 
 ## 手順9: held-out 評価用ゴールドファイルを追加
 
@@ -313,7 +313,9 @@ litsea evaluate -l english --pos --format tsv models/english_pos.model resources
 | `litsea-python/python/litsea/_litsea.pyi` | `ClassVar` | `test_type_stub_has_every_language` |
 | `litsea-nodejs/package.json` | キーワード | `test_the_npm_package_has_every_language_as_a_keyword` |
 | Android のサンプルアプリの `Sample.kt` と `DemoTest.java` | サンプルと、期待する単語 | `test_the_android_example_has_every_language` |
-| `overview.md` と `pre-trained-models.md`（英語と日本語） | 言語の行と、モデルごとの節 | `test_the_documentation_has_every_language`、`test_the_documentation_has_every_model` |
+| `language-support/overview.md`（英語と日本語） | 3 つの表の、言語の行 | `test_the_documentation_has_every_language`、`test_the_documentation_has_the_character_types_of_every_language`、`test_the_documentation_has_the_properties_of_every_language` |
+| `algorithm/character-type-classification.md`（英語と日本語） | 「言語間の比較」の、言語の行 | `test_the_documentation_has_the_character_types_of_every_language` |
+| `pre-trained-models.md`（英語と日本語） | モデルごとの節 | `test_the_documentation_has_every_model` |
 
 **その言語のために書くテスト**（書かなくても、ほかのテストは失敗しません）:
 
@@ -348,4 +350,6 @@ mdbook build docs/ja
 - `scripts/download_udtreebank.sh` -- コーパスが UD ツリーバンクの場合は、そのヘルプ（手順6）
 - `license.md` -- `resources/eval/` のゴールドファイルの出典であるツリーバンクの一覧
 - `CHANGELOG.md` -- 未リリースのバージョンの項目
-- スイープが完了したとみなす前に `grep -rln "<既存の言語名>" docs/src docs/ja/src` を実行し、見つかった全ファイルを確認してください -- 言語を列挙しているドキュメントは見落としやすいです（本プロジェクト自身の経験: issue #165 はこの確認を一度スキップしてしまい、14 箇所の古い記述が後続の PR でのクリーンアップ待ちになりました）
+- 言語を計測したときは、計測結果の表: `advanced/benchmarking.md`、`advanced/model-file-format.md`、`algorithm/two-stage-tagging.md`、`training-guide/evaluating-models.md`。加えて、`training-guide/preparing-corpus.md` のツリーバンクの表
+
+**ほかの場所で全言語を列挙しないでください。** 対応言語の正本は[言語サポート概要](overview.md)です。ほかのページと README は、いくつかの言語を例として挙げてこのページへリンクするか、`<language>.model` のように書きます。多くの場所に繰り返した一覧は、言語を足すたびに古くなり、検査するものもありません（issue #489）。

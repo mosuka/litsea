@@ -1,6 +1,6 @@
 # 言語サポート概要
 
-Litseaは、`Language` 列挙型に基づく統一的なフレームワークを通じて、10の言語の単語分割をサポートしています。
+Litseaは、`Language` 列挙型に基づく統一的なフレームワークを通じて、下の言語の単語分割と品詞タグ付けをサポートしています。対応言語についてはこのページが正本です。ほかのページと README は、いくつかの言語だけを挙げてこのページへリンクします。
 
 ## サポート言語
 
@@ -17,7 +17,7 @@ Litseaは、`Language` 列挙型に基づく統一的なフレームワークを
 | ラオ語 | `Language::Lao` | `lao`, `lo` | 45 | 85.36%（HVULao_NLP） |
 | フランス語 | `Language::French` | `french`, `fr` | 42 | 99.77%（GSD）、99.68%（ParisStories）、99.64%（Rhapsodie） |
 
-「Feature Templates」は、その言語が使える特徴テンプレートの数（`litsea/src/language/` にある、その言語の設定の `templates`）で、モデルに含まれる特徴量の数ではありません。同梱の `korean.model`、`english.model`、`classical_chinese.model`、`vietnamese.model`、`cantonese.model`、`lao.model`、`french.model` は tag-free（`--tag-free`）で学習しているため、直前の境界判定を読まないテンプレートだけを使います: 韓国語は 38 テンプレートのうち 22、英語は 42 テンプレートのうち 26、古典中国語は 38 テンプレートのうち 22、ベトナム語は 41 テンプレートのうち 25、広東語は 42 テンプレートのうち 26、ラオ語は 45 テンプレートのうち 29、フランス語は 42 テンプレートのうち 26 です。
+「Feature Templates」は、その言語が使える特徴テンプレートの数（`litsea/src/language/` にある、その言語の設定の `templates`）で、モデルに含まれる特徴量の数ではありません。tag-free（`--tag-free`）で学習したモデルは、直前の境界判定を読むテンプレートを使わないので、これより 16 個少なくなります。同梱のどのモデルが tag-free かは、[言語間の違い](#言語間の違い)の表にあります。
 
 古典中国語の test split は train split と作品を共有しているため、そのスコアは、ほかのテキストに対するモデルのスコアより高くなります。括弧内の値は、train split の 8 作品を 1 つずつ学習から除いて測った値の平均です（[古典中国語](classical-chinese.md#設定の選び方)を参照）。
 
@@ -38,14 +38,7 @@ pub enum Language {
     #[default]
     Japanese,
     Chinese,
-    Korean,
-    English,
-    Thai,
-    ClassicalChinese,
-    Vietnamese,
-    Cantonese,
-    Lao,
-    French,
+    // ... 上の表のバリアント
 }
 ```
 
@@ -64,8 +57,6 @@ let zh: Language = "zh".parse().unwrap();
 let ko: Language = "Korean".parse().unwrap();   // case-insensitive
 let lzh: Language = "lzh".parse().unwrap();     // Classical Chinese
 let yue: Language = "yue".parse().unwrap();     // Cantonese
-let lo: Language = "lo".parse().unwrap();       // Lao
-let fr: Language = "fr".parse().unwrap();       // French
 let err = "klingon".parse::<Language>();         // Err(...)
 ```
 
@@ -73,15 +64,38 @@ let err = "klingon".parse::<Language>();         // Err(...)
 
 各言語は独自の**文字タイプパターン**を定義しており、文字をタイプコードに分類します。これらのタイプコードはAdaBoost分類器の特徴量として使用されます。
 
-| Aspect | Japanese | Chinese | Korean | English | Thai | Classical Chinese | Vietnamese | Cantonese | Lao | French |
-|--------|----------|---------|--------|---------|------|-------------------|------------|-----------|-----|--------|
-| 文字タイプ数 | 8 (M, H, I, K, P, A, N, O) | 9 (F, C, X, R, P, B, A, N, O) | 10 (E, SN, SF, J, G, H, P, A, N, O) | 7 (U, W, Q, P, A, N, O) | 9 (C, L, F, M, W, P, A, N, O) | 中国語の 9 | 英語の 7 | 中国語の 9（`F` は独自） | タイ語の 9（ラオ文字で） | 英語の 7（アクセント付きの文字、ギユメ、U+202F を加える） |
-| WC特徴量 | あり（4個追加） | あり（4個追加） | なし | なし | なし | なし | なし | あり（4個追加） | なし | なし |
-| TW特徴量 | あり（4個追加） | なし | なし | あり（4個追加） | あり（4個追加） | なし | なし | なし | あり（4個追加） | あり（4個追加） |
-| QW特徴量 | なし | なし | なし | なし | あり（3個追加） | なし | なし | なし | あり（3個追加） | なし |
-| SY特徴量 | なし | なし | なし | なし | なし | なし | あり（3個追加） | なし | なし | なし |
-| 特徴テンプレート数 | 46 | 42 | 38 | 42 | 45 | 38 | 41 | 42 | 45 | 42 |
-| マッチング方式 | `match`（文字範囲） | `match`（文字範囲） | `match`（文字範囲）+ コードポイント判定 | `match`（文字範囲） | `match`（文字範囲） | 中国語の関数 | 英語の関数 | `match`（`F` の一覧）の後に中国語の関数 | `match`（文字範囲） | `match`（文字、ギユメ、U+202F）の後に英語の関数 |
+| 言語 | 文字タイプ数 | マッチング方式 |
+|------|--------------|----------------|
+| `japanese` | 8 (M, H, I, K, P, A, N, O) | `match`（文字範囲） |
+| `chinese` | 9 (F, C, X, R, P, B, A, N, O) | `match`（文字範囲） |
+| `korean` | 10 (E, SN, SF, J, G, H, P, A, N, O) | `match`（文字範囲）+ コードポイント判定 |
+| `english` | 7 (U, W, Q, P, A, N, O) | `match`（文字範囲） |
+| `thai` | 9 (C, L, F, M, W, P, A, N, O) | `match`（文字範囲） |
+| `classical_chinese` | 9（中国語と同じ） | 中国語の関数 |
+| `vietnamese` | 7（英語と同じ） | 英語の関数 |
+| `cantonese` | 9（中国語と同じで、`F` は独自） | `match`（`F` の一覧）の後に中国語の関数 |
+| `lao` | 9（タイ語と同じで、ラオ文字が対象） | `match`（文字範囲） |
+| `french` | 7（英語と同じで、アクセント付きの文字、ギユメ、U+202F を加える） | `match`（文字、ギユメ、U+202F）の後に英語の関数 |
+
+使う特徴テンプレート、ユーザー辞書の適用のしかた、同梱のモデルの学習のしかたも、言語によって違います。
+
+| 言語 | `WC` | `TW` | `QW` | `SY` | 登録語は単位の境界だけ | 空白保持コーパス | タグなしの `<language>.model` |
+|---|---|---|---|---|---|---|---|
+| `japanese` | はい | はい | いいえ | いいえ | いいえ | いいえ | いいえ |
+| `chinese` | はい | いいえ | いいえ | いいえ | いいえ | いいえ | いいえ |
+| `korean` | いいえ | いいえ | いいえ | いいえ | はい | はい | はい |
+| `english` | いいえ | はい | いいえ | いいえ | はい | はい | はい |
+| `thai` | いいえ | はい | はい | いいえ | いいえ | はい | いいえ |
+| `classical_chinese` | いいえ | いいえ | いいえ | いいえ | いいえ | いいえ | はい |
+| `vietnamese` | いいえ | いいえ | いいえ | はい | はい | はい | はい |
+| `cantonese` | はい | いいえ | いいえ | いいえ | いいえ | いいえ | はい |
+| `lao` | いいえ | はい | はい | いいえ | いいえ | はい | はい |
+| `french` | いいえ | はい | いいえ | いいえ | はい | はい | はい |
+
+- **`WC`、`TW`、`QW`、`SY`**: その言語が 38 個のベーステンプレートに加える特徴テンプレートのグループ。それぞれ 4 個、4 個、3 個、3 個のテンプレートを持つ（[特徴量抽出](../algorithm/feature-extraction.md)を参照）
+- **登録語は単位の境界だけ**: ユーザー辞書の登録語を、文字・数字・結合文字の連なりの端で始まり、端で終わる箇所だけに適用する（issue #357）。ほかの言語では、その文字列が現れる場所すべてに適用する（[ユーザー辞書](../litsea/segmenter.md#ユーザー辞書)を参照）
+- **空白保持コーパス**: その言語のテキストには空白があり、同梱のモデルは、空白をトークンとして残したコーパス（`--format tsv`）で学習している。そのため、モデルは空白を 1 つのトークンとして出力する。ほかの言語のテキストには空白がない（[コーパスの準備](../training-guide/preparing-corpus.md)を参照）
+- **タグなしの `<language>.model`**: 同梱の単語分割モデルを `--tag-free` で、つまり直前の境界判定を読む 16 個のテンプレートを使わずに学習している（[タグなし（pointwise）モデル](../pre-trained-models.md#タグなしpointwiseモデル)を参照）。`<language>_pos.model` は、どの言語でもこれらのテンプレートを使う
 
 ### 韓国語・英語・タイ語にWC特徴量がない理由
 

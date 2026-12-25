@@ -62,9 +62,8 @@ Result Metrics:
 litsea train -t 0.0001 -i 20000 ./features.txt ./models/my_model.model
 ```
 
-これは通常の AdaBoost 学習の一般的な例です。同梱の `japanese.model`、
-`chinese.model`、`korean.model`、`english.model`、`thai.model`、
-`classical_chinese.model`、`vietnamese.model`、`cantonese.model`、`lao.model`、`french.model` は別の手順を使っています --
+これは通常の AdaBoost 学習の一般的な例です。同梱の
+単語分割モデル（`<language>.model`）は別の手順を使っています --
 [学習手順](../pre-trained-models.md#学習手順)を参照してください。
 
 高精度な学習（低い閾値、多い反復回数）:

@@ -34,6 +34,12 @@
   files in `models/`, and tests check the lists still written by hand, so a
   new language that misses one fails a test (#489). The tests of every
   binding now also run `chinese_pos.model` and `english_pos.model`.
+- The documentation and the READMEs no longer name every language in many
+  places: they link to the language support overview, whose tables now have
+  one row for each language and say which languages use which templates,
+  match user words at unit boundaries, are trained on a space-preserving
+  corpus and have a tag-free segmentation model. Tests check these tables
+  (#489).
 - `scripts/corpus_udtreebank.sh` keeps a multiword token whole when its
   words do not spell it, such as French `du` (`de` + `le`), with the tag
   of its first word, and handles multiword tokens the same way in every

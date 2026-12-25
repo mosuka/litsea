@@ -129,6 +129,79 @@ fn test_the_documentation_has_every_language() {
 }
 
 #[test]
+fn test_the_documentation_has_the_character_types_of_every_language() {
+    for path in [
+        "docs/src/language-support/overview.md",
+        "docs/ja/src/language-support/overview.md",
+        "docs/src/algorithm/character-type-classification.md",
+        "docs/ja/src/algorithm/character-type-classification.md",
+    ] {
+        let page = bundled::read(path);
+        let missing: Vec<String> = Language::ALL
+            .iter()
+            .map(|language| format!("| `{language}` | {}", language.spec().type_codes.len()))
+            // The rest of the cell can say which types they are.
+            .filter(|row| {
+                !page.lines().any(|line| {
+                    line.strip_prefix(row.as_str())
+                        .is_some_and(|rest| !rest.starts_with(|c: char| c.is_ascii_digit()))
+                })
+            })
+            .collect();
+        assert_complete(path, &missing);
+    }
+}
+
+/// Whether a line of a model is the weight of a feature that reads previous
+/// boundary decisions. A model trained with `--tag-free` has none.
+///
+/// # Arguments
+/// * `line` - A line of the model file.
+///
+/// # Returns
+/// `true` for the `UP*`, `BP*`, `UQ*`, `BQ*` and `TQ*` features.
+fn is_tag_dependent(line: &str) -> bool {
+    ["UP", "BP", "UQ", "BQ", "TQ"].iter().any(|group| {
+        line.strip_prefix(group)
+            .is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_digit()))
+    })
+}
+
+#[test]
+fn test_the_documentation_has_the_properties_of_every_language() {
+    // The other pages link to this table instead of naming the languages. The
+    // properties come from the settings and from the bundled models: a space
+    // is a word of the lexicon only if the training corpus kept the spaces.
+    for (path, yes, no) in [
+        ("docs/src/language-support/overview.md", "Yes", "No"),
+        ("docs/ja/src/language-support/overview.md", "はい", "いいえ"),
+    ] {
+        let page = bundled::read(path);
+        let missing: Vec<String> = Language::ALL
+            .iter()
+            .map(|language| {
+                let spec = language.spec();
+                let segmentation = bundled::read(&format!("models/{language}.model"));
+                let two_stage = bundled::read(&format!("models/{language}_pos.model"));
+                let cells = [
+                    spec.templates.wc,
+                    spec.templates.tw,
+                    spec.templates.qw,
+                    spec.templates.sy,
+                    spec.user_words_at_unit_boundaries,
+                    two_stage.lines().any(|line| line.starts_with(" \t")),
+                    !segmentation.lines().any(is_tag_dependent),
+                ]
+                .map(|cell| if cell { yes } else { no });
+                format!("| `{language}` | {} |", cells.join(" | "))
+            })
+            .filter(|row| !page.lines().any(|line| line == row))
+            .collect();
+        assert_complete(path, &missing);
+    }
+}
+
+#[test]
 fn test_the_documentation_has_every_model() {
     for path in ["docs/src/pre-trained-models.md", "docs/ja/src/pre-trained-models.md"] {
         // By line: a checkout on Windows can have CRLF line endings.

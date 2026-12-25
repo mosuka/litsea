@@ -20,7 +20,7 @@ The benchmarks are defined in `litsea/benches/bench.rs`:
 
 | Benchmark | Description |
 |-----------|------------|
-| `segment_short/adaboost/{japanese,chinese,korean,english,thai,classical_chinese,vietnamese,cantonese,lao,french}` | Segment a short sentence (AdaBoost) |
+| `segment_short/adaboost/<language>` | Segment a short sentence (AdaBoost), one case for each language |
 | `segment_long_japanese/adaboost` | Process the full Bocchan novel (~314 KB) |
 | `external_corpus/*` | Corpus throughput, mirroring tokenizer-speed-bench (see below) |
 | `segment_into/*` | `segment()` vs. the buffer-reusing `segment_into()`, and `segment_with_pos()` vs. `segment_with_pos_into()`, on the `external_corpus` corpora (see below) |
@@ -32,13 +32,12 @@ Models are loaded synchronously with `load_model_from_path` — no async runtime
 
 ## Corpus Throughput (`external_corpus`)
 
-The `external_corpus` group reproduces the litsea benches of the
-external [tokenizer-speed-bench](https://github.com/mosuka/tokenizer-speed-bench)
-harness in-repo, so throughput regressions can be caught with
-`cargo bench` alone. Every case below except the Thai, Classical Chinese,
-Vietnamese, Cantonese, Lao and French ones has a counterpart there that measures
-the same model on the same corpus (the external harness has no Thai,
-Classical Chinese, Vietnamese, Cantonese, Lao or French corpus):
+The `external_corpus` group reproduces the litsea benches of the external
+[tokenizer-speed-bench](https://github.com/mosuka/tokenizer-speed-bench)
+harness in-repo, so throughput regressions can be caught with `cargo bench`
+alone. The Japanese, Korean, Chinese and English cases below have a
+counterpart there that measures the same model on the same corpus (the
+external harness has no corpus of the other languages):
 
 ```sh
 cargo bench --bench bench -- external_corpus
@@ -107,10 +106,10 @@ chars/sec via `Throughput::Elements`):
 
 | Bench ID | API |
 |----------|-----|
-| `japanese-strings` / `korean-strings` / `chinese-strings` / `english-strings` / `thai-strings` / `classical_chinese-strings` / `vietnamese-strings` / `cantonese-strings` / `lao-strings` / `french-strings` | `segment()` (one `String` per token, fresh scratch per call) |
-| `japanese-ranges` / `korean-ranges` / `chinese-ranges` / `english-ranges` / `thai-ranges` / `classical_chinese-ranges` / `vietnamese-ranges` / `cantonese-ranges` / `lao-ranges` / `french-ranges` | `segment_into()` with one reused `SegmentBuffer` |
-| `japanese-two-stage-strings` / `korean-two-stage-strings` / `chinese-two-stage-strings` / `english-two-stage-strings` / `thai-two-stage-strings` / `classical_chinese-two-stage-strings` / `vietnamese-two-stage-strings` / `cantonese-two-stage-strings` / `lao-two-stage-strings` / `french-two-stage-strings` | `segment_with_pos()` with the `*_pos.model` of the language |
-| `japanese-two-stage-ranges` / `korean-two-stage-ranges` / `chinese-two-stage-ranges` / `english-two-stage-ranges` / `thai-two-stage-ranges` / `classical_chinese-two-stage-ranges` / `vietnamese-two-stage-ranges` / `cantonese-two-stage-ranges` / `lao-two-stage-ranges` / `french-two-stage-ranges` | `segment_with_pos_into()` with one reused `SegmentBuffer` (issue #318) |
+| `<language>-strings` | `segment()` (one `String` per token, fresh scratch per call) |
+| `<language>-ranges` | `segment_into()` with one reused `SegmentBuffer` |
+| `<language>-two-stage-strings` | `segment_with_pos()` with the `*_pos.model` of the language |
+| `<language>-two-stage-ranges` | `segment_with_pos_into()` with one reused `SegmentBuffer` (issue #318) |
 
 Compare the two ids of a language within one run: their difference is the
 per-call allocation cost the buffer-reusing API removes. The scoring work
@@ -177,5 +176,5 @@ Key performance factors:
 
 - **Segmentation** is linear in input length (O(n))
 - **Character classification** is a table lookup for characters up to U+FFFF (the 64 KiB table of each language is built once, on its first lookup) and a `match` on character ranges above
-- **Prediction** at each position depends on the number of feature templates, which is constant per model: 46 for Japanese, 45 for Thai and Lao, 42 for Chinese/English/Cantonese/French, 41 for Vietnamese (the 3 `SY` templates only next to a space), 38 for Korean and Classical Chinese, and 16 fewer for a tag-free model, whose tag-dependent pass is skipped (the bundled `korean.model`, `english.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model`, `lao.model` and `french.model` are tag-free, so they score 22, 26, 22, 25, 26, 29 and 26)
+- **Prediction** at each position depends on the number of feature templates, which is constant per model: that of the language (46 for Japanese; see [Supported Languages](../language-support/overview.md#supported-languages)), and 16 fewer for a tag-free model, whose tag-dependent pass is skipped (22 for `korean.model`; see [How Languages Differ](../language-support/overview.md#how-languages-differ)). Vietnamese's 3 `SY` templates count only next to a space
 - **Model loading** time is proportional to the model file size

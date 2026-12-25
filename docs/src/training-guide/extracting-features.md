@@ -50,17 +50,16 @@ Each line represents one character position. For the corpus line `これ は テ
 ## Space-Preserving (TSV) Corpus Format
 
 For a corpus that preserves the original spacing of the sentence -- used to
-train the Korean, English and French models, since inter-word spaces are
-their strongest boundary signal, the Thai and Lao models, whose text has spaces
-between phrases, and the Vietnamese models, whose words can contain spaces
-(see
-[Korean](../language-support/korean.md#space-preserving-training),
-[English](../language-support/english.md#space-preserving-training),
-[Thai](../language-support/thai.md#space-preserving-training),
-[Vietnamese](../language-support/vietnamese.md#words-that-contain-spaces),
-[Lao](../language-support/lao.md#training-corpus) and
-[French](../language-support/french.md))
--- pass `--format tsv` instead of extracting from the default
+train the models of every language whose text has spaces: between words,
+where they are the strongest boundary signal (see
+[Korean](../language-support/korean.md#space-preserving-training) and
+[English](../language-support/english.md#space-preserving-training)),
+between phrases (see
+[Thai](../language-support/thai.md#space-preserving-training)) or inside
+words too (see
+[Vietnamese](../language-support/vietnamese.md#words-that-contain-spaces));
+[How Languages Differ](../language-support/overview.md#how-languages-differ)
+lists them -- pass `--format tsv` instead of extracting from the default
 space-separated format:
 
 ```sh
@@ -116,8 +115,12 @@ litsea extract --pos -l japanese ./pos_corpus.txt ./pos_features
 | `<FEATURES_PREFIX>.stage2` | Word-level features (label a UPOS tag), the templates selected by `--stage2-features` |
 | `<FEATURES_PREFIX>.lexicon` | The candidate-tag lexicon (`surface\tTAG:count[,TAG:count...]`, most-frequent-first) |
 
-`litsea train --pos` reads all three files back from the same
-prefix. Combine with `--format tsv` (issue #198) when the corpus is the space-preserving `word/POS` TSV that `corpus_udtreebank.sh -p -s` emits — the protocol the bundled Korean, English, Thai, Vietnamese, Lao and French two-stage models are trained on (the Lao corpus comes from `scripts/corpus_hvulao.py --pos` instead).
+`litsea train --pos` reads all three files back from the same prefix.
+Combine with `--format tsv` (issue #198) when the corpus is the
+space-preserving `word/POS` TSV that `corpus_udtreebank.sh -p -s` emits —
+the protocol the bundled two-stage models of languages whose text has spaces
+are trained on (the Lao corpus comes from `scripts/corpus_hvulao.py --pos`
+instead).
 
 ### Choosing `--stage2-features`
 

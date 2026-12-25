@@ -4,7 +4,7 @@ Litsea ships with several pre-trained models in the `models/` directory.
 
 ## Downloading a model
 
-The models live in the [`models/`](https://github.com/mosuka/litsea/tree/main/models) directory of the repository, and each release attaches the twenty language models as individual assets:
+The models live in the [`models/`](https://github.com/mosuka/litsea/tree/main/models) directory of the repository, and each release attaches every language model as an individual asset:
 
 ```text
 https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model
@@ -12,7 +12,7 @@ https://github.com/mosuka/litsea/releases/download/<tag>/japanese_pos.model
 ...
 ```
 
-Those URLs are stable per release, and small enough to fetch only what you need (86 KB to 16 MB each, rather than 81 MB for all twenty). Two consequences:
+Those URLs are stable per release, and small enough to fetch only what you need (86 KB to 16 MB each). Two consequences:
 
 - The CLI takes one directly (it is always built with the `remote_model` feature), and so does the library with `remote_model` enabled: `litsea segment -l japanese https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model`.
 - The [WebAssembly binding](bindings/wasm.md), which has no `fromUri`, can `fetch` one in the page and pass the bytes to `Segmenter.fromBytes`.
@@ -33,19 +33,19 @@ decisions. Note that the `train` command prints *in-sample* metrics
 (measured on the training data itself), which are higher than these
 held-out figures.
 
-**Algorithm note**: `japanese.model`, `chinese.model`, `korean.model`,
-`english.model`, `thai.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model`, `lao.model` and `french.model` are trained as a 2-class (boundary/non-boundary) Averaged Perceptron and
-then collapsed to scalar per-feature weights (issue #165) -- the file is
-still the plain AdaBoost text format the engine has always loaded, and
-`Segmenter::with_learner` / `AdaBoost::load_model_from_path` work
-unchanged. The collapse is a lossless transform (see
-`scripts/collapse_binary_perceptron.py`'s docstring for the derivation),
-not an approximation: a perceptron trained this way reaches substantially
-higher held-out quality than AdaBoost's presence-stump weak learners on the
-same corpus and templates, at the cost of a larger model file (more
-distinct features get non-zero weight) and a training procedure that goes
-through `train --perceptron` (see [Training Procedure](#training-procedure)
-below) rather than plain `train`.
+**Algorithm note**: the segmentation models (`<language>.model`) are trained
+as a 2-class (boundary/non-boundary) Averaged Perceptron and then collapsed
+to scalar per-feature weights (issue #165) -- the file is still the plain
+AdaBoost text format the engine has always loaded, and
+`Segmenter::with_learner` / `AdaBoost::load_model_from_path` work unchanged.
+The collapse is a lossless transform (see
+`scripts/collapse_binary_perceptron.py`'s docstring for the derivation), not
+an approximation: a perceptron trained this way reaches substantially higher
+held-out quality than AdaBoost's presence-stump weak learners on the same
+corpus and templates, at the cost of a larger model file (more distinct
+features get non-zero weight) and a training procedure that goes through
+`train --perceptron` (see [Training Procedure](#training-procedure) below)
+rather than plain `train`.
 
 ### japanese.model
 
@@ -300,7 +300,7 @@ dev-split choices and the scores per style.
 
 ## Training Procedure
 
-`japanese.model`, `chinese.model`, `korean.model`, `english.model`, `thai.model`, `classical_chinese.model`, `vietnamese.model`, `cantonese.model`, `lao.model` and `french.model` are retrained with the
+The segmentation models (`<language>.model`) are retrained with the
 binary-perceptron-collapse procedure (#165), which needs no engine changes
 but does need a few extra steps beyond plain `litsea train` (see [Training
 Models](training-guide/training-models.md) for the plain AdaBoost
@@ -309,10 +309,9 @@ procedure):
 ```sh
 # 1. Extract plain boundary features (the same step as before). Add
 #    --tag-free to drop the 16 tag-dependent templates and train a
-#    pointwise model (used for korean.model, english.model,
-#    classical_chinese.model, vietnamese.model, cantonese.model,
-#    lao.model and french.model; see the next section).
-litsea extract -l <language> [--format tsv for Korean, English, Thai, Vietnamese, Lao and French] [--tag-free] <corpus> <features.txt>
+#    pointwise model (see the next section). Add --format tsv for a
+#    language whose text has spaces.
+litsea extract -l <language> [--format tsv] [--tag-free] <corpus> <features.txt>
 
 # 2. Remap boundary labels 1/-1 -> B/O. This is required for correctness. not
 #    cosmetic: it makes the perceptron's own tie-break (lowest class index
@@ -591,18 +590,21 @@ through a candidate-tag lexicon plus a word-level tagger, instead of
 scoring every UPOS class at every character position.
 
 Held-out rows are word / tagged-word F1 measured with `litsea evaluate
---pos` on the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB test splits (see
-[Evaluating Models](training-guide/evaluating-models.md)); the Cantonese
-ones come from documents of UD Cantonese-HK held out of training, as for
-`cantonese.model`, the Lao ones from the test split of HVULao_NLP, and
-the French ones from the test split of UD French-GSD. Japanese, Chinese, Classical Chinese and Cantonese are
-written without spaces, so their corpus and their real input are the same
-thing. Korean, English and French are space-delimited, Vietnamese
-puts a space between syllables, and Thai and Lao text has spaces between phrases; all six are trained
-and evaluated on the **space-preserving** corpus (`--format tsv`, issues #198, #332, #333, #388 and #437), so their numbers below are likewise real-world numbers. "Stage-2 feature set" is the word-level
-template selection (`fast`, `balanced`, or `full`; see [Extracting
-Features](training-guide/extracting-features.md)) chosen for the bundled
-file per language, from the measured tradeoff in [Two-Stage
+--pos` on the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB test splits (see [Evaluating
+Models](training-guide/evaluating-models.md)); the Cantonese ones come from
+documents of UD Cantonese-HK held out of training, as for `cantonese.model`,
+the Lao ones from the test split of HVULao_NLP, and the French ones from the
+test split of UD French-GSD. Some languages, such as Japanese and Chinese,
+are written without spaces, so their corpus and their real input are the
+same thing. The text of the others has spaces: between words (Korean,
+English), between syllables (Vietnamese) or between phrases (Thai). These
+are trained and evaluated on the **space-preserving** corpus (`--format
+tsv`, issue #198; [How Languages
+Differ](language-support/overview.md#how-languages-differ) lists them), so
+their numbers below are likewise real-world numbers. "Stage-2 feature set"
+is the word-level template selection (`fast`, `balanced`, or `full`; see
+[Extracting Features](training-guide/extracting-features.md)) chosen for the
+bundled file per language, from the measured tradeoff in [Two-Stage
 Tagging](algorithm/two-stage-tagging.md#choosing-a-stage-2-feature-set).
 Throughput is from `cargo bench -- external_corpus` on the same corpora as
 the [Benchmarking](advanced/benchmarking.md) page, run on this project's
@@ -864,25 +866,12 @@ Output:
 
 ## Choosing a Model
 
-- For **Japanese**, use `japanese.model`
-- For **Chinese**, use `chinese.model`
-- For **Korean**, use `korean.model`
-- For **English**, use `english.model`
-- For **Thai**, use `thai.model`
-- For **Classical Chinese**, use `classical_chinese.model`
-- For **Vietnamese**, use `vietnamese.model`
-- For **Cantonese**, use `cantonese.model`
-- For **Lao**, use `lao.model`
-- For **French**, use `french.model`
-- For **POS tagging**, use the **two-stage** models
-  (`japanese_pos.model`, `chinese_pos.model`,
-  `korean_pos.model`, `english_pos.model`, `thai_pos.model`,
-  `classical_chinese_pos.model`, `vietnamese_pos.model`,
-  `cantonese_pos.model`, `lao_pos.model`, `french_pos.model`) with `segment --pos` /
-  `evaluate --pos` (see [Two-Stage Tagging](algorithm/two-stage-tagging.md)
-  for the architecture and measured figures; for English specifically,
-  read the protocol note above before relying on `english_pos.model`'s
-  segmentation quality).
+- For **word segmentation**, use `<language>.model`, the model of the language of the text (see [Supported Languages](language-support/overview.md#supported-languages))
+- For **POS tagging**, use the **two-stage** models (`<language>_pos.model`)
+  with `segment --pos` / `evaluate --pos` (see [Two-Stage
+  Tagging](algorithm/two-stage-tagging.md) for the architecture and measured
+  figures; for English specifically, read the protocol note above before
+  relying on `english_pos.model`'s segmentation quality).
 - For **domain-specific** needs, consider [training your own model](training-guide/preparing-corpus.md) or [retraining](training-guide/retraining-models.md) an existing one
 
 ## Sample Data
@@ -903,17 +892,18 @@ The `resources/` directory also contains sample data used for benchmarking:
 
 The `wagahaiwa_nekodearu.txt`, `mujeong.txt`, `rulin_waishi.txt`,
 `pride_and_prejudice.txt`, `phraratchaphongsawadan.txt`, `shiji.txt`,
-`viet_nam_phong_tuc.txt`, `zukwaa_kingtaam.txt`, `kotmai_aya.txt` and `madame_bovary.txt` corpora feed the `external_corpus` benchmark group (see [Benchmarking](advanced/benchmarking.md)).
-The external
+`viet_nam_phong_tuc.txt`, `zukwaa_kingtaam.txt`, `kotmai_aya.txt` and
+`madame_bovary.txt` corpora feed the `external_corpus` benchmark group (see
+[Benchmarking](advanced/benchmarking.md)). The external
 [tokenizer-speed-bench](https://github.com/mosuka/tokenizer-speed-bench)
 harness downloads the first four of them from this repository, so its
-corpora are byte-identical; it has no Thai, Classical Chinese, Vietnamese, Cantonese, Lao or French corpus.
-All are public domain (the scan the Thai text was transcribed from is
-marked public domain in Thailand on Wikimedia Commons, and was published
-in 1912; the 史記 work page on zh.wikisource is marked `{{PD-old}}`, and
-the Việt Nam phong tục work page on vi.wikisource `{{PD-old-80}}`; Phan Kế
-Bính died in 1921; the 俗話傾談 work page on zh.wikisource is marked
-`{{清朝作品}}`, a work of the Qing dynasty; the Lao Criminal Law page
-carries no license template, and Wikimedia Commons' copyright rules for
-Laos list official texts of a legislative nature among the works that
-Law No. 50/NA of 2023 on Intellectual Property does not protect).
+corpora are byte-identical; it has no corpus of the other languages. All are
+public domain (the scan the Thai text was transcribed from is marked public
+domain in Thailand on Wikimedia Commons, and was published in 1912; the 史記
+work page on zh.wikisource is marked `{{PD-old}}`, and the Việt Nam phong
+tục work page on vi.wikisource `{{PD-old-80}}`; Phan Kế Bính died in 1921;
+the 俗話傾談 work page on zh.wikisource is marked `{{清朝作品}}`, a work of the Qing
+dynasty; the Lao Criminal Law page carries no license template, and
+Wikimedia Commons' copyright rules for Laos list official texts of a
+legislative nature among the works that Law No. 50/NA of 2023 on
+Intellectual Property does not protect).

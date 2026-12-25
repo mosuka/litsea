@@ -61,9 +61,9 @@ bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 
 これにより、CoNLL-U データがスペース区切りの単語（1行1文）に変換されます。
 
-### 空白保持 TSV コーパス（韓国語、英語、タイ語、ベトナム語、フランス語）
+### 空白保持 TSV コーパス
 
-上記のスペース区切り形式では、元の文の空白情報は失われます（学習時には単語が空白なしで連結されます）。韓国語、英語、フランス語ではこれにより最も強力な境界シグナル（韓国語の語節間の空白、英語とフランス語の単語間の空白）が失われ、タイ語では句と句の間の空白（UD Thai-TUD の train split の語境界の 11.3%）が失われ、ベトナム語では語と語の間だけでなく語の中にもある音節間の空白が失われてしまう（スペース区切り形式では `sinh viên` が 2 語に分かれてしまいます）ため、代わりに `-s` フラグを使用します。このフラグは、（ツリーバンクの `SpaceAfter` アノテーションから復元した）元の各空白を独立したトークンとして保持する **タブ区切りコーパス** を出力します:
+上記のスペース区切り形式では、元の文の空白情報は失われます（学習時には単語が空白なしで連結されます）。韓国語、英語、フランス語ではこれにより最も強力な境界シグナル（韓国語の語節間の空白、英語とフランス語の単語間の空白）が失われ、タイ語では句と句の間の空白（UD Thai-TUD の train split の語境界の 11.3%）が失われ、ベトナム語では語と語の間だけでなく語の中にもある音節間の空白が失われてしまう（スペース区切り形式では `sinh viên` が 2 語に分かれてしまいます）ため、テキストに空白がある言語（[言語間の違い](../language-support/overview.md#言語間の違い)を参照）では、代わりに `-s` フラグを使用します。このフラグは、（ツリーバンクの `SpaceAfter` アノテーションから復元した）元の各空白を独立したトークンとして保持する **タブ区切りコーパス** を出力します:
 
 ```sh
 conllu_file=$(bash scripts/download_udtreebank.sh -l ko -o /tmp)
@@ -197,7 +197,7 @@ bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 bash scripts/corpus_udtreebank.sh -p "$conllu_file" pos_corpus.txt
 ```
 
-`download_udtreebank.sh` の対応言語: `ja`（日本語、デフォルト）、`ko`（韓国語）、`zh`（中国語、UD Chinese-GSD）、`zh-hans`（中国語、UD Chinese-GSDSimp）、`en`（英語）、`th`（タイ語、UD Thai-TUD）、`lzh`（古典中国語、UD Classical_Chinese-Kyoto）、`vi`（ベトナム語、UD Vietnamese-VTB）、`yue`（広東語、UD Cantonese-HK）。同梱の中国語のモデルは、`zh` のコーパスの後に `zh-hans` のコーパスをつないで、広東語のモデルは `yue` のコーパスを 5 回繰り返した後に `zh` のコーパスをつないで学習しています（[学習手順](../pre-trained-models.md#学習手順)を参照）。
+`download_udtreebank.sh` に指定できる言語コードは、[ステップ 1](#ステップ-1-ud-treebank-のダウンロード)にあります。同梱の中国語のモデルは、`zh` のコーパスの後に `zh-hans` のコーパスをつないで、広東語のモデルは `yue` のコーパスを 5 回繰り返した後に `zh` のコーパスをつないで学習しています（[学習手順](../pre-trained-models.md#学習手順)を参照）。
 
 ## Wikipedia ダンプからのコーパス作成
 

@@ -86,7 +86,7 @@ Segmenter.fromBytes(Language.JAPANESE, model).use { segmenter ->
 8-9 。 PUNCT
 ```
 
-Loading a model takes a while, and segmenting a long text too: do both off the main thread. A `Segmenter` is loaded once and kept as long as the app needs it; `close()` frees it. [`litsea-android/example`](https://github.com/mosuka/litsea/tree/main/litsea-android/example) is an app that shows the words of what one types, in the ten languages, with the models in its assets. Its view model loads the model of the language that is chosen, and segments the text each time it changes:
+Loading a model takes a while, and segmenting a long text too: do both off the main thread. A `Segmenter` is loaded once and kept as long as the app needs it; `close()` frees it. [`litsea-android/example`](https://github.com/mosuka/litsea/tree/main/litsea-android/example) is an app that shows the words of what one types, in every supported language, with the models in its assets. Its view model loads the model of the language that is chosen, and segments the text each time it changes:
 
 ```kotlin
 // Loading a model and segmenting a long text take a while: not on the main thread.

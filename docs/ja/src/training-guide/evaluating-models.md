@@ -42,7 +42,7 @@ Recall = TP / (TP + FN)
 
 ## 事前学習済みモデルのベンチマーク
 
-同梱の `japanese.model`、`chinese.model`、`korean.model`、`english.model`、`thai.model`、`classical_chinese.model`、`vietnamese.model`、`cantonese.model`、`lao.model`、`french.model` は、
+同梱の単語分割モデル（`<language>.model`）は、
 通常の AdaBoost `-t`/`-i` 学習ではなく binary-perceptron 畳み込み手順で
 学習しています -- 正確な手順は[学習手順](../pre-trained-models.md#学習手順)を参照してください。
 `cantonese.model` 以外は、学習に使った各ツリーバンクの held-out テスト分割で評価しています。**単語 F1** は
@@ -135,13 +135,13 @@ litsea evaluate -l french --format tsv models/french.model resources/eval/french
 グループで異なります:
 
 ```sh
-# 日本語・中国語・古典中国語: 実際のテキストにスペースがないため、スペース
+# 日本語や古典中国語のような言語: 実際のテキストにスペースがないため、スペース
 # 区切りの `word/POS` ゴールドがそのまま実運用のプロトコルになります。
 litsea evaluate --pos -l japanese models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
 litsea evaluate --pos -l classical_chinese models/classical_chinese_pos.model resources/eval/classical_chinese_kyoto_test_pos.txt
 
-# 韓国語・英語・タイ語・ベトナム語・フランス語: 空白保持コーパスで学習しているため
-# （issue #198、#332、#333、#437）、--format tsv で空白保持の POS ゴールドに対して
+# 韓国語や英語のようにテキストに空白がある言語: 空白保持コーパスで
+# 学習しているため（issue #198）、--format tsv で空白保持の POS ゴールドに対して
 # 評価します。
 litsea evaluate --pos --format tsv -l korean models/korean_pos.model resources/eval/korean_gsd_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l english models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv

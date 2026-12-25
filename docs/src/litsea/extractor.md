@@ -81,8 +81,10 @@ pub fn extract_tsv(
 Reads a tab-separated corpus file (tokens separated by tabs, one sentence
 per line; a token may be a literal space `" "`) and writes the extracted
 features. The preserved spaces let the model learn from space characters as
-boundary context — used to train the Korean, English, Thai, Vietnamese, Lao and French models (issue #152).
-Output format is identical to `extract`.
+boundary context — used to train the models of languages whose text has
+spaces, such as Korean and English (issue #152; see [How Languages
+Differ](../language-support/overview.md#how-languages-differ)). Output
+format is identical to `extract`.
 
 ```rust
 use std::path::Path;
@@ -111,15 +113,14 @@ pub fn extract_tsv_tag_free(
 
 The tag-free variants of `extract` / `extract_tsv` (issue #183): identical
 input and output formats, but the 16 tag-dependent templates
-(`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`, which read the previous boundary
-decisions) are dropped from every row. A model trained on these features
-is *pointwise*, so `segment()` skips its sequential scoring pass entirely.
-The bundled `korean.model`, `english.model`, `classical_chinese.model`,
-`vietnamese.model`, `cantonese.model`, `lao.model` and `french.model` are trained this way; see
-[Tag-Free (Pointwise)
-Models](../pre-trained-models.md#tag-free-pointwise-models) for the
-measured per-language quality/speed trade-off. These back the CLI's
-`extract --tag-free`.
+(`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`, which read the previous boundary decisions)
+are dropped from every row. A model trained on these features is
+*pointwise*, so `segment()` skips its sequential scoring pass entirely. Many
+of the bundled segmentation models, such as `korean.model` and
+`english.model`, are trained this way; see [Tag-Free (Pointwise)
+Models](../pre-trained-models.md#tag-free-pointwise-models) for the measured
+per-language quality/speed trade-off. These back the CLI's `extract
+--tag-free`.
 
 ### `extract_two_stage`
 
@@ -175,12 +176,12 @@ pub fn extract_two_stage_tsv(
 
 The tab-separated variant of `extract_two_stage` (issue #198), as
 `extract_tsv` is of `extract`: the `word/POS` tokens are separated by tabs,
-and a token may be a literal space `" "` with no `/POS` suffix. It writes the
-same three files from `output_prefix`. Whitespace tokens get no stage-2 row,
-but they do get a lexicon entry and do advance the character offset, so the
-context features of the neighbouring words include the space. This is the
-format for languages whose text has spaces, such as Korean, English, Thai, Vietnamese, Lao and French; it backs
-the CLI's `extract --pos --format tsv`.
+and a token may be a literal space `" "` with no `/POS` suffix. It writes
+the same three files from `output_prefix`. Whitespace tokens get no stage-2
+row, but they do get a lexicon entry and do advance the character offset, so
+the context features of the neighbouring words include the space. This is
+the format for languages whose text has spaces, such as Korean and English;
+it backs the CLI's `extract --pos --format tsv`.
 
 ## In-memory extraction
 

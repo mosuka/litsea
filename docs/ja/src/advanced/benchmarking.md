@@ -20,7 +20,7 @@ make bench
 
 | ベンチマーク | 説明 |
 |-----------|------------|
-| `segment_short/adaboost/{japanese,chinese,korean,english,thai,classical_chinese,vietnamese,cantonese,lao,french}` | 短い文の分割（AdaBoost） |
+| `segment_short/adaboost/<language>` | 短い文の分割（AdaBoost）。言語ごとに 1 ケース |
 | `segment_long_japanese/adaboost` | 坊っちゃん全文の処理（約 314 KB） |
 | `external_corpus/*` | tokenizer-speed-bench と同一のコーパススループット計測（後述） |
 | `segment_into/*` | `external_corpus` と同じコーパスでの `segment()` とバッファ再利用の `segment_into()`、`segment_with_pos()` と `segment_with_pos_into()` の比較（後述） |
@@ -36,9 +36,8 @@ make bench
 [tokenizer-speed-bench](https://github.com/mosuka/tokenizer-speed-bench)
 にある litsea のベンチをリポジトリ内で再現します。これにより、
 スループットの回帰を `cargo bench` だけで検出できます。下記のケースのうち
-タイ語、古典中国語、ベトナム語、広東語、ラオ語、フランス語のものを除くすべてに、同じモデルを同じ
-コーパスで計測する対応ベンチが外部ハーネスにあります（外部ハーネスにはタイ語、
-古典中国語、ベトナム語、広東語、ラオ語、フランス語のコーパスがありません）:
+日本語、韓国語、中国語、英語のものには、同じモデルを同じコーパスで計測する
+対応ベンチが外部ハーネスにあります（外部ハーネスにはほかの言語のコーパスがありません）:
 
 ```sh
 cargo bench --bench bench -- external_corpus
@@ -104,10 +103,10 @@ chars/sec 表示）でペア比較します:
 
 | ベンチ ID | API |
 |----------|-----|
-| `japanese-strings` / `korean-strings` / `chinese-strings` / `english-strings` / `thai-strings` / `classical_chinese-strings` / `vietnamese-strings` / `cantonese-strings` / `lao-strings` / `french-strings` | `segment()`（トークンごとに `String` 1 つ、呼び出しごとに新規スクラッチ） |
-| `japanese-ranges` / `korean-ranges` / `chinese-ranges` / `english-ranges` / `thai-ranges` / `classical_chinese-ranges` / `vietnamese-ranges` / `cantonese-ranges` / `lao-ranges` / `french-ranges` | 1 つの `SegmentBuffer` を再利用する `segment_into()` |
-| `japanese-two-stage-strings` / `korean-two-stage-strings` / `chinese-two-stage-strings` / `english-two-stage-strings` / `thai-two-stage-strings` / `classical_chinese-two-stage-strings` / `vietnamese-two-stage-strings` / `cantonese-two-stage-strings` / `lao-two-stage-strings` / `french-two-stage-strings` | その言語の `*_pos.model` での `segment_with_pos()` |
-| `japanese-two-stage-ranges` / `korean-two-stage-ranges` / `chinese-two-stage-ranges` / `english-two-stage-ranges` / `thai-two-stage-ranges` / `classical_chinese-two-stage-ranges` / `vietnamese-two-stage-ranges` / `cantonese-two-stage-ranges` / `lao-two-stage-ranges` / `french-two-stage-ranges` | 1 つの `SegmentBuffer` を再利用する `segment_with_pos_into()`（issue #318） |
+| `<language>-strings` | `segment()`（トークンごとに `String` 1 つ、呼び出しごとに新規スクラッチ） |
+| `<language>-ranges` | 1 つの `SegmentBuffer` を再利用する `segment_into()` |
+| `<language>-two-stage-strings` | その言語の `*_pos.model` での `segment_with_pos()` |
+| `<language>-two-stage-ranges` | 1 つの `SegmentBuffer` を再利用する `segment_with_pos_into()`（issue #318） |
 
 同一 run 内で同じ言語の 2 つの ID を比較してください: その差が、バッファ
 再利用 API が取り除く呼び出しごとのアロケーションコストです。採点処理は
@@ -167,5 +166,5 @@ target/criterion/report/index.html
 
 - **分割処理**は入力長に対して線形（O(n)）
 - **文字種分類**は、U+FFFF 以下の文字では表の参照（言語ごとに 64 KiB の表を、その言語の最初の参照のときに 1 回だけ作る）、それより上の文字では文字範囲に対する `match` で行われる
-- 各位置での**予測**は特徴量テンプレートの数に依存し、その数はモデルごとに一定（日本語は 46 個、タイ語・ラオ語は 45 個、中国語・英語・広東語・フランス語は 42 個、ベトナム語は 41 個（3 個の `SY` テンプレートは空白の隣だけ）、韓国語・古典中国語は 38 個。タグなしモデルではタグ依存のパスをスキップするため 16 個少ない。同梱の `korean.model`・`english.model`・`classical_chinese.model`・`vietnamese.model`・`cantonese.model`・`lao.model`・`french.model` はタグなしなので 22 個、26 個、22 個、25 個、26 個、29 個、26 個）
+- 各位置での**予測**は特徴量テンプレートの数に依存し、その数はモデルごとに一定。言語のテンプレートの数（日本語なら 46 個。[サポート言語](../language-support/overview.md#サポート言語)を参照）で、タグなしモデルではタグ依存のパスをスキップするため 16 個少ない（`korean.model` なら 22 個。[言語間の違い](../language-support/overview.md#言語間の違い)を参照）。ベトナム語の 3 個の `SY` テンプレートは空白の隣だけで数える
 - **モデル読み込み**時間はモデルファイルサイズに比例

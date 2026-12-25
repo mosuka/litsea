@@ -33,13 +33,13 @@ pub struct PosMetrics {
 
 Both are re-exported at the crate root. Tokens are matched by exact
 character-offset spans over the concatenation of the gold tokens;
-pure-whitespace tokens are excluded from scoring (the Korean/English/Thai/Vietnamese/Lao/French
-space-preserving protocol; a no-op for languages written without spaces).
-The word metrics count exact span matches; the boundary metrics score the
-start offset of each token except the sentence start (offset 0).
-`gold_words` and `predicted_words` count non-whitespace tokens only. A
-percentage whose denominator is zero is `0.0`, and so is an F1 whose
-precision and recall are both zero.
+pure-whitespace tokens are excluded from scoring (the space-preserving
+protocol of languages whose text has spaces, such as Korean and English; a
+no-op for languages written without spaces). The word metrics count exact
+span matches; the boundary metrics score the start offset of each token
+except the sentence start (offset 0). `gold_words` and `predicted_words`
+count non-whitespace tokens only. A percentage whose denominator is zero is
+`0.0`, and so is an F1 whose precision and recall are both zero.
 
 ## Functions
 
