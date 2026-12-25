@@ -7,7 +7,7 @@
 //! is missing, so one run names every entry to add.
 
 use super::Language;
-use crate::bundled::{self, BundledModel};
+use crate::bundled;
 
 /// Fails if anything is missing in a file.
 ///
@@ -16,21 +16,6 @@ use crate::bundled::{self, BundledModel};
 /// * `missing` - What it misses.
 fn assert_complete(path: &str, missing: &[String]) {
     assert!(missing.is_empty(), "{path} misses:\n{}", missing.join("\n"));
-}
-
-/// Checks that a file has a text for each bundled model.
-///
-/// # Arguments
-/// * `path` - The file.
-/// * `entry` - Gives the text for a model.
-fn check_models(path: &str, entry: impl Fn(&BundledModel) -> String) {
-    let text = bundled::read(path);
-    let missing: Vec<String> = bundled::models()
-        .iter()
-        .map(entry)
-        .filter(|entry| !text.contains(entry.as_str()))
-        .collect();
-    assert_complete(path, &missing);
 }
 
 #[test]
@@ -67,9 +52,14 @@ fn test_the_fixtures_have_every_model_in_the_order_of_the_languages() {
 
 #[test]
 fn test_every_model_has_a_golden_test() {
-    check_models("litsea/tests/golden.rs", |model| {
-        format!("segmenter(Language::{:?}, \"{}\")", model.language, model.name)
-    });
+    let path = "litsea/tests/golden.rs";
+    let tests = bundled::read(path);
+    let missing: Vec<String> = bundled::models()
+        .iter()
+        .map(|model| format!("segmenter(Language::{:?}, \"{}\")", model.language, model.name))
+        .filter(|call| !tests.contains(call.as_str()))
+        .collect();
+    assert_complete(path, &missing);
 }
 
 #[test]
@@ -141,6 +131,13 @@ fn test_the_documentation_has_every_language() {
 #[test]
 fn test_the_documentation_has_every_model() {
     for path in ["docs/src/pre-trained-models.md", "docs/ja/src/pre-trained-models.md"] {
-        check_models(path, |model| format!("\n### {}\n", model.name));
+        // By line: a checkout on Windows can have CRLF line endings.
+        let page = bundled::read(path);
+        let missing: Vec<String> = bundled::models()
+            .iter()
+            .map(|model| format!("### {}", model.name))
+            .filter(|heading| !page.lines().any(|line| line == heading))
+            .collect();
+        assert_complete(path, &missing);
     }
 }
