@@ -48,7 +48,8 @@ The pipeline (prepare → extract → train) and the scripts are shared by all l
    `scripts/corpus_tibetan.py`, and the French corpus joins three treebanks and rewrites half of its sentences in
    typeset styles (`scripts/typeset_french.py`; see
    [French](language-support/french.md#typography)), as the Spanish corpus does
-   with two (`scripts/typeset_spanish.py`) (see [Training
+   with two (`scripts/typeset_spanish.py`); the Portuguese corpus joins six
+   treebanks as they are (see [Training
    Procedure](pre-trained-models.md#training-procedure)).
 
 ```sh

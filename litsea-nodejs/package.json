@@ -66,7 +66,8 @@
     "lao",
     "french",
     "classical-tibetan",
-    "spanish"
+    "spanish",
+    "portuguese"
   ],
   "devDependencies": {
     "@napi-rs/cli": "3.12.0",

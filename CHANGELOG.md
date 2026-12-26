@@ -61,6 +61,25 @@
   `resources/los_pazos_de_ulloa.txt` (Pardo Bazán, ~505 KB, Project
   Gutenberg).
 
+- Portuguese (#465): `Language::Portuguese` (`portuguese`, `pt`) in the
+  library, the CLI, the C API and the ten bindings
+  (`LITSEA_LANGUAGE_PORTUGUESE` = 13 in C, `Language.PORTUGUESE` in Python
+  and Java), with French's character types and templates. `do`, `na` and
+  other contractions are one word each, `ao` is two (`a`, `o`), and a
+  pronoun after a hyphen is a word of its own (`tornou`, `-se`). The models
+  are trained on the train splits of UD Portuguese-Porttinari, -PetroGold,
+  -PortJur, -DANTEStocks, -Alienista and, of -Bosque, the sentences from
+  Folha de S. Paulo; see the License chapter of the documentation for what
+  is known of the rights to the texts. `models/portuguese.model` (402 KB,
+  tag-free, not pruned) scores word F1 99.80% on the Alienista test split
+  and 99.92% on Porttinari's, and `models/portuguese_pos.model` (5.2 MB,
+  `full`) tagged word F1 92.47% and 94.91%. The Alienista test split is in
+  `resources/eval`. `scripts/download_udtreebank.sh` takes `pt`,
+  `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks` and
+  `pt-alienista`. The `external_corpus` and `segment_into` benches run both
+  models on `resources/dom_casmurro.txt` (Machado de Assis, ~379 KB, Project
+  Gutenberg).
+
 - `Language::ALL`, every supported language in the order of the variants
   (#489).
 
@@ -94,6 +113,10 @@
   (`situando` + `se`), at the same places, and keeps the accent:
   `situándo`, `se` (#474). The corpora of the other bundled languages are
   unchanged.
+- `scripts/corpus_udtreebank.sh` cuts a pronoun after a hyphen off its verb,
+  with the hyphen, when they are the words of a multiword token, as in
+  Portuguese `achá-la` (`achar` + `la`): `achá`, `-la` (#465). The corpora
+  of the other bundled languages are unchanged.
 
 - The Android example app downloads the model of a language when it is
   first chosen, from the release of its version, and keeps it, instead of

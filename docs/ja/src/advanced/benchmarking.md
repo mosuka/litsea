@@ -69,6 +69,8 @@ cargo bench --bench bench -- external_corpus
 | `classical_tibetan-two-stage` | classical_tibetan_pos.model | jatakanidana.txt |
 | `spanish` | spanish.model | los_pazos_de_ulloa.txt |
 | `spanish-two-stage` | spanish_pos.model | los_pazos_de_ulloa.txt |
+| `portuguese` | portuguese.model | dom_casmurro.txt |
+| `portuguese-two-stage` | portuguese_pos.model | dom_casmurro.txt |
 
 `*-two-stage` ベンチは[二段構成アーキテクチャ](../algorithm/two-stage-tagging.md)
 （#147/#169）と合わせて追加したものです。
@@ -93,6 +95,7 @@ Criterion の `elem/s` 表示がそのまま **chars/sec** として読めます
 | madame_bovary.txt | 約 713 KB | Madame Bovary（Gustave Flaubert、1857）、Project Gutenberg の eBook #14155、パブリックドメイン — 小説の最初の文から最後の文までのテキストで、1 行に 1 段落、部と章の見出しと斜体の印の `_` を除いたもの。アポストロフィを U+2019 で書き、`;` `:` `!` `?` の前にスペースを置かない。[フランス語](../language-support/french.md#組版)の `tight` のスタイル |
 | jatakanidana.txt | 約 659 KB | 『ジャータカ・ニダーナ』のチベット語訳（D32）、デルゲ版カンギュル第 34 巻、[Esukhia の derge-kangyur](https://github.com/Esukhia/derge-kangyur) の commit a582cf47。README はテキストをパブリックドメインとしている — 1 行に葉の片面を収めた 135 行で、ページ番号と行番号を除き、版が 2 つの読みを示す箇所では提案された読みを採った。classical_tibetan.model の学習テキストには含まれない |
 | los_pazos_de_ulloa.txt | 約 505 KB | Los pazos de Ulloa（Emilia Pardo Bazán、1886）、Project Gutenberg の eBook #18005、パブリックドメイン — 小説の最初の文から最後の文までを 1 行 1 段落に収め、巻と章の見出しと斜体の印の `_` を除き、転写の `--` をエムダッシュに変えた |
+| dom_casmurro.txt | 約 379 KB | Dom Casmurro（Machado de Assis、1899）、Project Gutenberg の eBook #55752、パブリックドメイン — 148 の章を 1 行 1 段落に収め、章の番号と題、`_` と `**` の印を除き、転写の `--` をエムダッシュに変えた。当時の綴り（`elle`、`commigo`）のままなので、速度の計測にだけ使う |
 
 数値は公表されている tokenizer-speed-bench の値と比較可能ですが、方法論の違いに
 より完全には一致しません: Criterion はプロセス内のウォームアップ + サンプリング
@@ -103,7 +106,7 @@ Criterion の `elem/s` 表示がそのまま **chars/sec** として読めます
 ## API 比較（`segment_into`）
 
 `segment_into` グループは、所有出力の `segment()` API とバッファ再利用の
-`segment_into()` API（issue #184）を、`external_corpus` と同じ 10 個の
+`segment_into()` API（issue #184）を、`external_corpus` と同じ
 分割コーパス（同じ行単位ワークロード、`Throughput::Elements` による
 chars/sec 表示）でペア比較します:
 

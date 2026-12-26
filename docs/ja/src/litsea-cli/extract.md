@@ -98,6 +98,9 @@ litsea extract -l xct --format tsv --tag-free ./corpus_xct.tsv ./features_xct.tx
 
 # Spanish (space-preserving TSV; the bundled model is tag-free)
 litsea extract -l es --format tsv --tag-free ./corpus_es.tsv ./features_es.txt
+
+# Portuguese (space-preserving TSV; the bundled model is tag-free)
+litsea extract -l pt --format tsv --tag-free ./corpus_pt.tsv ./features_pt.txt
 ```
 
 成功時のstderr出力:

@@ -18,6 +18,7 @@ Litsea supports word segmentation and POS tagging for the languages below throug
 | French | `Language::French` | `french`, `fr` | 42 | 99.77% (GSD); 99.73% (ParisStories), 99.61% (Rhapsodie) |
 | Classical Tibetan | `Language::ClassicalTibetan` | `classical_tibetan`, `xct` | 49 | 91.47% on parts of the texts held out of training |
 | Spanish | `Language::Spanish` | `spanish`, `es` | 42 | 99.81% (GSD); 99.94% (AnCora) |
+| Portuguese | `Language::Portuguese` | `portuguese`, `pt` | 42 | 99.80% (Alienista); 99.92% (Porttinari) |
 
 "Feature Templates" is the number of feature templates the language can use (the `templates` of its settings under `litsea/src/language/`), not the number of features in a model. A model trained tag-free uses 16 fewer, since it leaves out the templates that read previous boundary decisions; [How Languages Differ](#how-languages-differ) lists which bundled models are.
 
@@ -32,6 +33,8 @@ The Lao models are trained on HVULao_NLP, a segmented and tagged dataset rather 
 The French models are trained on three UD treebanks, one written (GSD) and two spoken (ParisStories and Rhapsodie), and scored on each test split (see [French](french.md#pre-trained-models)).
 
 The Spanish models are trained on two UD treebanks and scored on the test split of each; those of two more, which they are not trained on, are in [Spanish](spanish.md#pre-trained-models).
+
+The Portuguese models are trained on six UD treebanks, nearly all of them Brazilian; their scores on the test split of each, and on treebanks they are not trained on, are in [Portuguese](portuguese.md#pre-trained-models).
 
 The Classical Tibetan models are trained on the whole of a corpus of four texts, so the figure comes from models trained the same way on part of it: each group of texts (three groups, two of the texts having one author) is scored by a model trained on the others, on the last fifth of its pages (see [Classical Tibetan](classical-tibetan.md#pre-trained-models)). The models are for Classical, not modern, Tibetan.
 
@@ -84,6 +87,7 @@ Each language defines its own **character type patterns** that classify characte
 | `french` | 7 (English's, with accented letters, guillemets and U+202F) | `match` on its letters, guillemets and U+202F, then English's function |
 | `classical_tibetan` | 7 (C, T, W, P, A, N, O) | `match` on char ranges |
 | `spanish` | 7 (French's) | French's function |
+| `portuguese` | 7 (French's) | French's function |
 
 The languages also differ in the feature templates they use, in how they apply a user dictionary, and in how their bundled models are trained:
 
@@ -101,6 +105,7 @@ The languages also differ in the feature templates they use, in how they apply a
 | `french` | No | Yes | No | No | Yes | Yes | Yes |
 | `classical_tibetan` | No | Yes | No | Yes | No | Yes | Yes |
 | `spanish` | No | Yes | No | No | Yes | Yes | Yes |
+| `portuguese` | No | Yes | No | No | Yes | Yes | Yes |
 
 - **`WC`, `TW`, `QW`, `SY`**: the groups of feature templates that the language adds to the 38 base templates: 4, 4, 3 and 3 templates, and 7 for the `SY` of Classical Tibetan (see [Feature Extraction](../algorithm/feature-extraction.md))
 - **User words at unit boundaries**: a registered word applies only where it starts and ends at the edge of a run of letters, digits and combining marks (issue #357). In the other languages it applies wherever its characters occur (see [User Dictionary](../litsea/segmenter.md#user-dictionary))
@@ -131,7 +136,7 @@ error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai
 (82.76% to 87.52%), and did not help Chinese (90.19% to 90.05%) or Korean
 (99.88% to 99.87%). Lao, added later, uses them as Thai does (see
 [Why Lao Uses Thai's Templates](#why-lao-uses-thais-templates)), and so
-do French (see [Why French Sorts Characters Differently](#why-french-sorts-characters-differently)) and Spanish. For
+do French (see [Why French Sorts Characters Differently](#why-french-sorts-characters-differently)), Spanish and Portuguese. For
 Classical Tibetan they raised the Word F1 by 0.35 points on top of `SY`
 (standard error 0.04). See [Feature
 Extraction](../algorithm/feature-extraction.md#language-specific-features).
@@ -220,5 +225,7 @@ as a space, and half the training sentences rewritten in a typeset style,
 the Word F1 on typeset text matches that on the text as written. On top
 of the base templates, `TW` raised the dev Word F1 by 0.04 points
 (standard error 0.02), and `QW` and `WC` did not help. See
-[French](french.md#character-types). Spanish (issue #474) shares the types
-and the templates; see [Spanish](spanish.md#character-types).
+[French](french.md#character-types). Spanish (issue #474) and Portuguese
+(issue #465) share the types and the templates; see
+[Spanish](spanish.md#character-types) and
+[Portuguese](portuguese.md#character-types).

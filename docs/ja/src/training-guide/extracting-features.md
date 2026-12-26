@@ -68,6 +68,7 @@ litsea extract --format tsv --tag-free -l lao ./lo_corpus.tsv ./lo_features.txt
 litsea extract --format tsv --tag-free -l french ./fr_corpus.tsv ./fr_features.txt
 litsea extract --format tsv --tag-free -l classical_tibetan ./xct_corpus.tsv ./xct_features.txt
 litsea extract --format tsv --tag-free -l spanish ./es_corpus.tsv ./es_features.txt
+litsea extract --format tsv --tag-free -l portuguese ./pt_corpus.tsv ./pt_features.txt
 ```
 
 入力はタブ区切りのコーパス（1行1文、トークンをタブで区切る）で、トークンとして

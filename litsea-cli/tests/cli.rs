@@ -299,6 +299,39 @@ fn test_segment_spanish_golden_output() {
     );
 }
 
+/// Pins Portuguese word-segmentation and POS output (same model outputs as the
+/// golden test suite) and the `-l pt` and `-l portuguese` wiring (issue #465):
+/// a pronoun after a hyphen is a word of its own, with the hyphen.
+#[test]
+fn test_segment_portuguese_golden_output() {
+    let sentence = "Ela tornou-se médica em 2010.\n";
+    let output = run_litsea(
+        &["segment", "-l", "pt", model_path("portuguese.model").to_str().unwrap()],
+        Some(sentence),
+    );
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "Ela   tornou -se   médica   em   2010 .\n"
+    );
+
+    let output = run_litsea(
+        &[
+            "segment",
+            "--pos",
+            "-l",
+            "portuguese",
+            model_path("portuguese_pos.model").to_str().unwrap(),
+        ],
+        Some(sentence),
+    );
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "Ela/PRON  /X tornou/VERB -se/PRON  /X médica/ADJ  /X em/ADP  /X 2010/NUM ./PUNCT\n"
+    );
+}
+
 /// Returns the first `n` lines of the benchmark corpus of a language, each
 /// with its newline.
 fn corpus_head(language: Language, n: usize) -> String {

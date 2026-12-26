@@ -149,6 +149,18 @@ Voy   a   comprar lo   mañana .
 
 動詞に付く代名詞は、それだけで 1 トークンになります。
 
+**ポルトガル語:**
+
+```sh
+echo "Ela tornou-se médica em 2010." | litsea segment -l portuguese ./models/portuguese.model
+```
+
+```text
+Ela   tornou -se   médica   em   2010 .
+```
+
+ハイフンの後の代名詞は、ハイフンを含めて 1 トークンになります。
+
 **古典チベット語:**
 
 ```sh

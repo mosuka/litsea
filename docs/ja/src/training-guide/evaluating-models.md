@@ -61,6 +61,7 @@ Recall = TP / (TP + FN)
 | french.model（GSD で評価） | 99.79% | 99.90% | UD French-GSD + French-ParisStories + French-Rhapsodie |
 | spanish.model（GSD で評価） | 99.81% | 99.93% | UD Spanish-AnCora + Spanish-GSD |
 | spanish.model（AnCora で評価） | 99.94% | 99.98% | UD Spanish-AnCora + Spanish-GSD |
+| portuguese.model（Alienista で評価） | 99.80% | 99.93% | UD Portuguese の 6 つのツリーバンク（下を参照） |
 
 韓国語と英語は、元の空白を保持したテキスト（空白保持 TSV コーパス。空白
 トークンは F1 の計算から除外）で学習・評価しています。この 2 言語では空白が
@@ -98,6 +99,12 @@ French-Rhapsodie の 3 つのツリーバンクの train 分割で学習して�
 です。AnCora のものを作り直すコマンドは
 [スペイン語](../language-support/spanish.md#学習済みモデル)にあります。
 
+ポルトガル語も同じプロトコルを使い、6 つのツリーバンクの train 分割で学習しています:
+UD Portuguese-Bosque（Folha de S. Paulo 紙の文だけ）、-Porttinari、-PetroGold、
+-PortJur、-DANTEStocks、-Alienista です。`resources/eval/` にゴールドファイルがあるのは
+Alienista の test 分割だけです。ほかのツリーバンクでのスコアと、ファイルを作り直す
+コマンドは[ポルトガル語](../language-support/portuguese.md#学習済みモデル)にあります。
+
 古典中国語はここでは文ごとに採点しています。その test 分割は train 分割と作品を
 共有しているため、このスコアはモデルが学習で見た作品に対するものです。学習から
 除いた作品では、`classical_chinese.model` は平均 95.21%、作品ごとには 81.69% から
@@ -123,7 +130,7 @@ F1 は、3 つの文書を合わせて 86.76%、どの選択にも使わなか�
 
 ### ベンチマークの再現
 
-上の表の、AnCora での `spanish.model` を除くすべての数値は、同梱のゴールドデータ（`resources/eval/`、UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB の
+上の表の、AnCora での `spanish.model` を除くすべての数値は、同梱のゴールドデータ（`resources/eval/`、UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/Alienista の
 **test** 分割から変換。同梱モデルは train 分割（ベトナム語のモデルは train 分割と
 dev 分割）で学習しているため held-out にあたります）を使って、それぞれ 1 コマンドで
 再現できます:
@@ -138,6 +145,7 @@ litsea evaluate -l classical_chinese models/classical_chinese.model resources/ev
 litsea evaluate -l vietnamese --format tsv models/vietnamese.model resources/eval/vietnamese_vtb_test.tsv
 litsea evaluate -l french --format tsv models/french.model resources/eval/french_gsd_test.tsv
 litsea evaluate -l spanish --format tsv models/spanish.model resources/eval/spanish_gsd_test.tsv
+litsea evaluate -l portuguese --format tsv models/portuguese.model resources/eval/portuguese_alienista_test.tsv
 ```
 
 古典中国語のゴールドは、実際のテキストの形である段落ごとのものもあります
@@ -178,6 +186,7 @@ litsea evaluate --pos --format tsv -l thai models/thai_pos.model resources/eval/
 litsea evaluate --pos --format tsv -l vietnamese models/vietnamese_pos.model resources/eval/vietnamese_vtb_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l french models/french_pos.model resources/eval/french_gsd_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l spanish models/spanish_pos.model resources/eval/spanish_gsd_test_pos_spaced.tsv
+litsea evaluate --pos --format tsv -l portuguese models/portuguese_pos.model resources/eval/portuguese_alienista_test_pos_spaced.tsv
 ```
 
 韓国語・英語向けの `*_test_pos.txt` ファイル（空白トークンなし）も引き続き

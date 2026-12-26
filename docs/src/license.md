@@ -24,7 +24,7 @@ All rights reserved.
 
 ## Evaluation Data (CC BY-SA 4.0)
 
-The held-out gold files in `resources/eval/` are derived from the test splits of the UD Japanese-GSD, Chinese-GSD, Chinese-GSDSimp, Korean-GSD, English-EWT, Thai-TUD, Classical_Chinese-Kyoto, Vietnamese-VTB, French-GSD and Spanish-GSD treebanks, and from the whole of the UD Cantonese-HK treebank, which has only a test split (the bundled Cantonese models are trained on it, so its gold files are not held out). Except for the Classical Tibetan files (see below), they are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the license of the source treebanks, not under the licenses above. For Classical_Chinese-Kyoto, the treebank's `LICENSE.txt` is CC BY-SA 4.0 while the metadata in its README says "License: PD"; its gold files follow `LICENSE.txt`. See [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md).
+The held-out gold files in `resources/eval/` are derived from the test splits of the UD Japanese-GSD, Chinese-GSD, Chinese-GSDSimp, Korean-GSD, English-EWT, Thai-TUD, Classical_Chinese-Kyoto, Vietnamese-VTB, French-GSD, Spanish-GSD and Portuguese-Alienista treebanks, and from the whole of the UD Cantonese-HK treebank, which has only a test split (the bundled Cantonese models are trained on it, so its gold files are not held out). Except for the Classical Tibetan files (see below), they are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the license of the source treebanks, not under the licenses above. For Classical_Chinese-Kyoto, the treebank's `LICENSE.txt` is CC BY-SA 4.0 while the metadata in its README says "License: PD"; its gold files follow `LICENSE.txt`. See [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md).
 
 ## French Training Data (CC BY-SA 4.0)
 
@@ -37,6 +37,19 @@ The bundled Spanish models (`spanish.model`, `spanish_pos.model`) are trained on
 UD Spanish-GSD is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and its README makes the same statement on the underlying sentences as that of French-GSD.
 
 UD Spanish-AnCora, converted from the AnCora corpus of the University of Barcelona, is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) since UD v2.9. According to the paper on the corpus (M. Taulé, M. A. Martí and M. Recasens, "AnCora: Multilevel Annotated Corpora for Catalan and Spanish", LREC 2008), its text comes from the news agency EFE (225,000 words), the newspaper El Periódico (200,000 words) and the Lexesp corpus (75,000 words). Three points are unclear as of December 2026: the DOI that the UD README cites for the license (10.5281/zenodo.4762030) is that of the Catalan corpus, AnCora Catalan 2.0.0; the [page of the Spanish corpus](https://huggingface.co/datasets/CLiC-UB/AnCora-ES) of the same university gives `cc-by-4.0` as its license, while its text says "This data is delivered under GNU Public License and you may use it freely"; and no statement on the rights to the news texts themselves was found. So no gold file made from AnCora is in `resources/eval/`: the scripts rebuild it from the treebank (see [Spanish](language-support/spanish.md#pre-trained-models)).
+
+## Portuguese Training Data (CC BY-SA 4.0 and CC BY 4.0)
+
+The bundled Portuguese models (`portuguese.model`, `portuguese_pos.model`) are trained on the train splits of six UD treebanks. UD Portuguese-Bosque, -PetroGold, -PortJur and -Alienista are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and -Porttinari and -DANTEStocks under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). What was found, as of December 2026, on the rights to the texts themselves:
+
+- **Bosque**: its sentences come from two newspapers. Those of PÚBLICO are from the corpus CETEMPúblico, whose [terms](https://www.linguateca.pt/CETEMPublico/cetempublico/Readme.html) say that "direct commercial exploitation [...] is forbidden", and no statement was found that reconciles this with the license in UD, so they are not in the training data. Those of Folha de S. Paulo are from the corpus CETENFolha, for which no such terms were found; the models are trained on them.
+- **Porttinari**: texts of Folha de S. Paulo too, by way of a Kaggle data set that a third party labeled CC0. No statement of the newspaper was found.
+- **PetroGold**: theses on oil and gas. No statement on the rights to the texts was found.
+- **PortJur**: laws and court decisions, which article 8, IV of the Brazilian copyright law (Lei 9.610/1998) excludes from its protection.
+- **DANTEStocks**: posts from Twitter. The rights to them were not looked into.
+- **Alienista**: *O Alienista* by Machado de Assis, who died in 1908.
+
+Only the test split of Alienista is in `resources/eval/`. Those of the others are not, for the unclear rights above and, for PortJur, because its court decisions name private persons; the scripts rebuild them from the treebanks (see [Portuguese](language-support/portuguese.md#pre-trained-models)).
 
 ## Lao Training Data (CC BY 4.0)
 

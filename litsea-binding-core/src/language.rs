@@ -80,6 +80,8 @@ mod tests {
         assert_eq!(parse_language("XCT").unwrap(), Language::ClassicalTibetan);
         assert_eq!(parse_language("spanish").unwrap(), Language::Spanish);
         assert_eq!(parse_language("ES").unwrap(), Language::Spanish);
+        assert_eq!(parse_language("portuguese").unwrap(), Language::Portuguese);
+        assert_eq!(parse_language("PT").unwrap(), Language::Portuguese);
     }
 
     #[test]

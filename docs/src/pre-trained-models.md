@@ -354,6 +354,28 @@ test split are in `resources/eval/`; see
 dev-split choices and the scores on treebanks the model is not trained
 on.
 
+### portuguese.model
+
+| Property | Value |
+|----------|-------|
+| Language | Portuguese (português) |
+| Training Corpus | UD Portuguese-Bosque (the sentences from Folha de S. Paulo only), -Porttinari, -PetroGold, -PortJur, -DANTEStocks and -Alienista train (space-preserving TSV corpus, 21,070 sentences), 940 sentences added for titles and initials, some joined into one line (17,394 lines) |
+| Epochs | 20 |
+| Feature Templates | tag-free (pointwise), the base templates and the `TW` character trigrams, as for French: no WC features |
+| Pruned To | not pruned (14,918 features) |
+| Word F1 (held-out) | 99.80% (Alienista); 99.92% (Porttinari) |
+| Boundary F1 (held-out) | 99.93% (Alienista); 99.97% (Porttinari) |
+| File Size | ~402 KB |
+
+Portuguese is written with spaces between words, so the model is trained and
+evaluated on the space-preserving corpus like French, with the same
+character types (issue #465). A pronoun after a hyphen is a word of its own,
+with the hyphen (`tornou` + `-se`); contractions such as `do` and `na` are
+one token, while `ao` is `a` + `o`. The gold files of the Alienista test
+split are in `resources/eval/`; see
+[Portuguese](language-support/portuguese.md) for the scores on nine other
+test sets, the dev-split choices and the sources of the text.
+
 ## Training Procedure
 
 The segmentation models (`<language>.model`) are retrained with the
@@ -402,13 +424,14 @@ number.
 
 The corpora below come from UD release r2.19, which
 `scripts/download_udtreebank.sh` clones by default. The Korean, English,
-Vietnamese, French and Spanish models were trained on it (issue #501).
+Vietnamese, French and Spanish models were trained on it (issue #501), and
+so were the Portuguese ones (issue #465).
 The other models were trained on release r2.18, whose corpora for
 them are byte for byte the same as r2.19's, so the commands below give
 the same models from either release (the corpora were compared; these
 models were not retrained).
 
-The corpora of those five languages pass through
+The corpora of those six languages pass through
 `scripts/join_sentences.py` last, which joins some of the sentences into
 one line, and all but the Korean one through
 `scripts/add_abbreviations.py` before it, which adds sentences for titles
@@ -630,6 +653,37 @@ byte; `spanish_pos.model` is `litsea extract --pos --format tsv
 --stage2-features full -l spanish` on `spanish_corpus_pos.tsv` followed by
 `litsea train --pos --num-epochs 10`.
 
+The Portuguese corpus is the train splits of six treebanks, of UD
+Portuguese-Bosque only the sentences from Folha de S. Paulo (issue #465),
+with sentences added for titles and initials and some sentences joined:
+
+```sh
+for t in pt-bosque pt pt-petrogold pt-portjur pt-dantestocks pt-alienista; do
+  train=$(bash scripts/download_udtreebank.sh -l "$t" -o /tmp)
+  if [ "$t" = pt-bosque ]; then
+    # Only the sentences from Folha de S. Paulo (see License)
+    awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = CF/' "$train" > /tmp/bosque_folha.conllu
+    train=/tmp/bosque_folha.conllu
+  fi
+  bash scripts/corpus_udtreebank.sh -s "$train" "/tmp/$t.tsv"
+  bash scripts/corpus_udtreebank.sh -p -s "$train" "/tmp/${t}_pos.tsv"
+done
+cat /tmp/pt-bosque.tsv /tmp/pt.tsv /tmp/pt-petrogold.tsv /tmp/pt-portjur.tsv \
+  /tmp/pt-dantestocks.tsv /tmp/pt-alienista.tsv > /tmp/portuguese.tsv
+cat /tmp/pt-bosque_pos.tsv /tmp/pt_pos.tsv /tmp/pt-petrogold_pos.tsv /tmp/pt-portjur_pos.tsv \
+  /tmp/pt-dantestocks_pos.tsv /tmp/pt-alienista_pos.tsv > /tmp/portuguese_pos.tsv
+scripts/add_abbreviations.py -l portuguese --seed 1 /tmp/portuguese.tsv /tmp/portuguese_abbr.tsv
+scripts/add_abbreviations.py --pos -l portuguese --seed 1 /tmp/portuguese_pos.tsv /tmp/portuguese_pos_abbr.tsv
+scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/portuguese_abbr.tsv portuguese_corpus.tsv
+scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/portuguese_pos_abbr.tsv portuguese_corpus_pos.tsv
+```
+
+With `portuguese_corpus.tsv`, the procedure above with `--format tsv
+--tag-free` at 20 epochs, not pruned, reproduces `portuguese.model` byte for
+byte; `portuguese_pos.model` is `litsea extract --pos --format tsv
+--stage2-features full -l portuguese` on `portuguese_corpus_pos.tsv` followed
+by `litsea train --pos --num-epochs 20`.
+
 ## Tag-Free (Pointwise) Models
 
 16 of the boundary feature templates (`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`) read
@@ -704,9 +758,9 @@ two gaps around a space together, as Vietnamese's does (see
 French is not in the table: `french.model` ships tag-free as English's
 does, and its settings were chosen among tag-free models only (see
 [French](language-support/french.md#how-the-settings-were-chosen)).
-The same holds for Classical Tibetan and Spanish: `classical_tibetan.model`
-and `spanish.model` ship tag-free, and their settings were chosen among
-tag-free models only.
+The same holds for Classical Tibetan, Spanish and Portuguese:
+`classical_tibetan.model`, `spanish.model` and `portuguese.model` ship
+tag-free, and their settings were chosen among tag-free models only.
 Vietnamese is not in the table: its segmenter decides the two gaps around
 a space together, which needs a pointwise model, so `vietnamese.model`
 ships tag-free (see
@@ -739,7 +793,8 @@ Models](training-guide/evaluating-models.md)); the Cantonese ones come from
 documents of UD Cantonese-HK held out of training, as for `cantonese.model`,
 the Lao ones from the test split of HVULao_NLP, the French ones from the
 test split of UD French-GSD, the Spanish ones from the test splits of UD
-Spanish-GSD and Spanish-AnCora, and the Classical Tibetan ones from texts held
+Spanish-GSD and Spanish-AnCora, the Portuguese ones from those of UD
+Portuguese-Alienista and -Porttinari, and the Classical Tibetan ones from texts held
 out of training, as for `classical_tibetan.model`. Some languages, such as Japanese and Chinese,
 are written without spaces, so their corpus and their real input are the
 same thing. The text of the others has spaces: between words (Korean,
@@ -776,6 +831,8 @@ epochs (issue #437).
 `classical_tibetan_pos.model` uses 20 too, the best of a sweep over 5 to 50
 epochs on texts held out of training (issue #416). `spanish_pos.model` uses
 10: on the dev splits, 20 and 50 epochs were level with it (issue #474).
+`portuguese_pos.model` uses 20, from a dev-split sweep over 5 to 50 epochs
+(issue #465).
 When retraining, a one-shot low-epoch run
 will understate the quality the architecture can reach (see the
 [methodology
@@ -1045,6 +1102,27 @@ other; training on both costs 0.24
 points on AnCora and 0.46 on GSD against the model of that treebank alone.
 See [Spanish](language-support/spanish.md#two-treebanks).
 
+### portuguese_pos.model
+
+| Property | Value |
+|----------|-------|
+| Language | Portuguese (português) |
+| Training Corpus | the six train splits of `portuguese.model` (21,070 sentences and 940 added, in 17,394 lines, space-preserving TSV protocol) |
+| Epochs | 20 |
+| Stage-2 Feature Set | `full` |
+| Word F1 (held-out) | 99.80% (Alienista); 99.93% (Porttinari) |
+| Tagged Word F1 (held-out) | 92.47% (Alienista); 94.91% (Porttinari) |
+| Throughput | not measured |
+| File Size | ~5.2 MB |
+
+The feature set and the epochs were chosen on dev data (issue #465): `full`
+was 0.6 to 1.4 points of Tagged Word F1 above `balanced` on each treebank,
+and 20 epochs were 0.49 points above 10 on DANTEStocks (standard error 0.11)
+and level on the others. Stage 1 uses `TW`. UD Portuguese-GSD is not in the
+training data, since it tags frequent words such as `que` unlike the other
+treebanks; the model scores 91.68% on its test split. See
+[Portuguese](language-support/portuguese.md#which-treebanks).
+
 #### Usage
 
 ```sh
@@ -1084,11 +1162,13 @@ The `resources/` directory also contains sample data used for benchmarking:
 - **madame_bovary.txt** -- Madame Bovary (Gustave Flaubert, 1857), ~713 KB, Project Gutenberg eBook #14155: the novel from its first sentence to its last, without the part and chapter headings and the `_` italic marks; one paragraph per line. It writes the apostrophe as U+2019 and puts no space before `;` `:` `!` `?`.
 - **jatakanidana.txt** -- the Jātaka-nidāna in Tibetan (D32, Derge Kangyur vol. 34), ~659 KB, [Esukhia's derge-kangyur](https://github.com/Esukhia/derge-kangyur) at commit a582cf47: one side of a folio per line, without the page and line numbers, and with the suggested one of two readings where the edition gives both.
 - **los_pazos_de_ulloa.txt** -- Los pazos de Ulloa (Emilia Pardo Bazán, 1886), ~505 KB, Project Gutenberg eBook #18005: the novel from its first sentence to its last, without the volume and chapter headings and the `_` italic marks, and with an em dash for the `--` of the transcription; one paragraph per line.
+- **dom_casmurro.txt** -- Dom Casmurro (Machado de Assis, 1899), ~379 KB, Project Gutenberg eBook #55752: the 148 chapters, without their numbers and titles and the `_` and `**` marks, and with an em dash for the `--` of the transcription; one paragraph per line. It is in the spelling of its time (`elle`, `commigo`), so it measures speed only.
 
 The `wagahaiwa_nekodearu.txt`, `mujeong.txt`, `rulin_waishi.txt`,
 `pride_and_prejudice.txt`, `phraratchaphongsawadan.txt`, `shiji.txt`,
 `viet_nam_phong_tuc.txt`, `zukwaa_kingtaam.txt`, `kotmai_aya.txt`,
-`madame_bovary.txt`, `jatakanidana.txt` and `los_pazos_de_ulloa.txt` corpora feed the `external_corpus` benchmark group (see
+`madame_bovary.txt`, `jatakanidana.txt`, `los_pazos_de_ulloa.txt` and
+`dom_casmurro.txt` corpora feed the `external_corpus` benchmark group (see
 [Benchmarking](advanced/benchmarking.md)). The external
 [tokenizer-speed-bench](https://github.com/mosuka/tokenizer-speed-bench)
 harness downloads the first four of them from this repository, so its

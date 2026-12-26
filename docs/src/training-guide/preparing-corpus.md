@@ -21,6 +21,7 @@ Litsea uses UD Treebanks as the data source for both word segmentation and POS t
 | Cantonese | UD Cantonese-HK (a test split only) | `UD_Cantonese-HK` |
 | French | UD French-GSD, UD French-ParisStories and UD French-Rhapsodie | `UD_French-GSD`, `UD_French-ParisStories`, `UD_French-Rhapsodie` |
 | Spanish | UD Spanish-AnCora and UD Spanish-GSD | `UD_Spanish-AnCora`, `UD_Spanish-GSD` |
+| Portuguese | UD Portuguese-Bosque, -Porttinari, -PetroGold, -PortJur, -DANTEStocks and -Alienista | `UD_Portuguese-Bosque`, `UD_Portuguese-Porttinari`, `UD_Portuguese-PetroGold`, `UD_Portuguese-PortJur`, `UD_Portuguese-DANTEStocks`, `UD_Portuguese-Alienista` |
 
 Lao has no UD treebank of this kind; its models are trained on
 HVULao_NLP instead (see [A Data Set That Is Not a UD
@@ -36,9 +37,9 @@ Use `scripts/download_udtreebank.sh` to download a UD Treebank. It prints the pa
 conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
 ```
 
-Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English), `th` (Thai, UD Thai-TUD), `lzh` (Classical Chinese, UD Classical_Chinese-Kyoto), `vi` (Vietnamese, UD Vietnamese-VTB), `yue` (Cantonese, UD Cantonese-HK), `fr` (French, UD French-GSD), `fr-parisstories` (French, UD French-ParisStories), `fr-rhapsodie` (French, UD French-Rhapsodie), `es` (Spanish, UD Spanish-AnCora), `es-gsd` (Spanish, UD Spanish-GSD). Without `-l`, the `LANG_CODE` environment variable, when set, replaces the `ja` default. Use `-o` to specify the output directory (default: current directory).
+Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English), `th` (Thai, UD Thai-TUD), `lzh` (Classical Chinese, UD Classical_Chinese-Kyoto), `vi` (Vietnamese, UD Vietnamese-VTB), `yue` (Cantonese, UD Cantonese-HK), `fr` (French, UD French-GSD), `fr-parisstories` (French, UD French-ParisStories), `fr-rhapsodie` (French, UD French-Rhapsodie), `es` (Spanish, UD Spanish-AnCora), `es-gsd` (Spanish, UD Spanish-GSD), `pt` (Portuguese, UD Portuguese-Porttinari), `pt-bosque` (Portuguese, UD Portuguese-Bosque), `pt-petrogold` (Portuguese, UD Portuguese-PetroGold), `pt-portjur` (Portuguese, UD Portuguese-PortJur), `pt-dantestocks` (Portuguese, UD Portuguese-DANTEStocks), `pt-alienista` (Portuguese, UD Portuguese-Alienista). Without `-l`, the `LANG_CODE` environment variable, when set, replaces the `ja` default. Use `-o` to specify the output directory (default: current directory).
 
-The script clones UD release r2.19 of the treebank, the release the bundled POS models (`models/*_pos.model`), `models/chinese.model`, `models/thai.model`, `models/classical_chinese.model`, `models/vietnamese.model`, `models/cantonese.model`, `models/french.model`, `models/spanish.model` and the gold files in `resources/eval/` were built from. A treebank's default branch moves on with each release, and releases differ: r2.18, for example, tags three words of the Korean-GSD test split differently, so the Korean POS gold built from it does not match `resources/eval/`. Use `-r` to clone another release tag, such as `-r r2.18`. If the treebank directory already exists in the output directory, the script reuses it only when it is a checkout of that release; otherwise it stops with an error and leaves the directory as it is. Remove the directory or pass another `-o` to download the release.
+The script clones UD release r2.19 of the treebank, the release the bundled POS models (`models/*_pos.model`), `models/chinese.model`, `models/thai.model`, `models/classical_chinese.model`, `models/vietnamese.model`, `models/cantonese.model`, `models/french.model`, `models/spanish.model`, `models/portuguese.model` and the gold files in `resources/eval/` were built from. A treebank's default branch moves on with each release, and releases differ: r2.18, for example, tags three words of the Korean-GSD test split differently, so the Korean POS gold built from it does not match `resources/eval/`. Use `-r` to clone another release tag, such as `-r r2.18`. If the treebank directory already exists in the output directory, the script reuses it only when it is a checkout of that release; otherwise it stops with an error and leaves the directory as it is. Remove the directory or pass another `-o` to download the release.
 
 ## Corpus for Word Segmentation
 
@@ -69,8 +70,9 @@ This converts the CoNLL-U data into space-separated words (one sentence per line
 
 The space-separated format above discards the original spacing of the
 sentence: the words are later concatenated without spaces for training. For
-Korean, English, French and Spanish this loses the strongest boundary signal
-(Korean's inter-eojeol space, the inter-word space of the other three),
+Korean, English, French, Spanish and Portuguese this loses the strongest
+boundary signal (Korean's inter-eojeol space, the inter-word space of the
+other four),
 for Thai the spaces between phrases (11.3% of the word boundaries in the UD
 Thai-TUD train split), and for Vietnamese the spaces between syllables,
 which are inside words as well as between them (it would split `sinh viên`
@@ -108,7 +110,10 @@ accent of its first word keeps the words from spelling it, as in Spanish
 `situándose` (`situando` + `se`), it is cut and keeps the accent:
 `situándo`, `se` (issue #474; see
 [Spanish](../language-support/spanish.md#contractions-and-attached-pronouns)).
-Both hold without `-s` too.
+A pronoun after a hyphen, as in Portuguese `achá-la` (`achar` + `la`), is cut
+off with its hyphen: `achá`, `-la` (issue #465; see
+[Portuguese](../language-support/portuguese.md#contractions-and-pronouns)).
+All three hold without `-s` too.
 
 Extract features from a TSV corpus with `litsea extract --format tsv`. The
 `-s` combines with `-p` to emit a space-preserving TSV of `word/POS`
@@ -195,8 +200,8 @@ sentence unless the corpus shows that the word is an abbreviation, and
 treebanks have common titles rarely or never: UD English-EWT has `Mr.` 46
 times, `Mrs.` once and `Prof.` not at all before a name.
 `scripts/add_abbreviations.py`, run before joining, adds sentences for each
-abbreviation of its table: titles in English, French, Spanish and
-Vietnamese, initials (`J.`) in English and French, and `a.m.` and `p.m.` in
+abbreviation of its table: titles in English, French, Spanish, Portuguese and
+Vietnamese, initials (`J.`) in English, French and Portuguese, and `a.m.` and `p.m.` in
 English. Ten of them (`--copies`) are copies of sentences that have a
 frequent title, with the title and the name after it replaced, half of them
 starting at the title. As many again have a sentence end after a word that
@@ -214,6 +219,10 @@ titles:
 scripts/add_abbreviations.py -l english --seed 1 en_corpus.tsv en_corpus_abbr.tsv
 scripts/join_sentences.py --fraction 0.25 --seed 1 en_corpus_abbr.tsv en_corpus_joined.tsv
 ```
+
+The Portuguese models, added later (issue #465), are trained on such a corpus
+too; the numbers below do not include them (see
+[Portuguese](../language-support/portuguese.md#abbreviations)).
 
 Word F1 of the segmentation models on the test splits, trained without and
 with the two scripts (Korean with the second alone); "joined" is the same
@@ -249,8 +258,9 @@ period before a name. Two limits remain:
 - An abbreviation that is not in the table, and that the training corpus has
   rarely or never before a capitalized word, can lose its period there:
   `Inc.` (`Google Inc. CEO`), `Blvd.` and `Wed.` in English, initials
-  (`N. V. Linh`) in Vietnamese, `a. C.` and `Srta.` in Spanish. `Srta.` is
-  not in the table because its last three letters are those of `puerta.`.
+  (`N. V. Linh`) in Vietnamese, `a. C.` and `Srta.` in Spanish, `Srta.`,
+  `dra.` and `Ltda.` in Portuguese. `Srta.` is not in the table because its last
+  three letters are those of `puerta.` and `aberta.`.
   PUD, a treebank the Spanish models are not trained on, writes `a. C.` with
   a space, which is why its score fell. A user dictionary
   ([`--user-words`](../litsea-cli/segment.md#user-dictionary---user-words))

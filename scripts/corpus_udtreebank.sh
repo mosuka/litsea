@@ -78,11 +78,16 @@ fi
 #     ("don't" = "do" + "n't"). If they reproduce it except for the acute
 #     accents of the first member, the range FORM is cut at the same places:
 #     Spanish "situándose" = "situando" + "se" gives "situándo" and "se",
-#     as "hacerse" gives "hacer" and "se" (issue #474). Otherwise the range
-#     FORM is a single token with the UPOS of its first member word, as for
-#     French "du" = "de" + "le" (ADP), which a segmenter cutting between
-#     characters could not produce (issue #437). See the spaced argument
-#     below for how their surface spacing is handled.
+#     as "hacerse" gives "hacer" and "se" (issue #474). If the first member
+#     is a verb (VERB or AUX) and the range FORM ends with the other members,
+#     each after a hyphen, it is cut before each of those hyphens: Portuguese
+#     "tornou-se" = "tornou" + "se" gives "tornou" and "-se", and "achá-la" =
+#     "achar" + "la" gives "achá" and "-la"; the compound "norte-sul" stays
+#     whole, as "sexta-feira", which UD does not split (issue #465).
+#     Otherwise the range FORM is a single token with the UPOS of its first
+#     member word, as for French "du" = "de" + "le" (ADP), which a segmenter
+#     cutting between characters could not produce (issue #437). See the
+#     spaced argument below for how their surface spacing is handled.
 #   - Empty nodes (ID contains '.', e.g. "1.1")
 #   - Tokens with unannotated UPOS ('_')
 # Blank lines mark sentence boundaries.
@@ -184,7 +189,18 @@ convert_conllu() {
         if (stem rest != form || unaccent(stem) != unaccent(first)) return ""
         return stem
     }
-    BEGIN { sentence = ""; para = ""; para_space = 0; count = 0; paragraphs = 0; prev_space = 0; in_mwt = 0; mwt_end = 0; mwt_space = 0; mwt_form = ""; mwt_concat = ""; mwt_first = ""; mwt_n = 0; mwt_words = 0; mwt_upos = "" }
+    # The verb of a range FORM, if the first member is one (upos) and the FORM
+    # is a verb form that starts with the same letter followed by the other
+    # member words, each after a hyphen (rest). Otherwise an empty string.
+    function hyphen_part(form, first, upos, rest,    stem) {
+        if (upos != "VERB" && upos != "AUX") return ""
+        if (rest == "" || length(form) <= length(rest)) return ""
+        stem = substr(form, 1, length(form) - length(rest))
+        if (stem rest != form) return ""
+        if (tolower(substr(stem, 1, 1)) != tolower(substr(first, 1, 1))) return ""
+        return stem
+    }
+    BEGIN { sentence = ""; para = ""; para_space = 0; count = 0; paragraphs = 0; prev_space = 0; in_mwt = 0; mwt_end = 0; mwt_space = 0; mwt_form = ""; mwt_concat = ""; mwt_first = ""; mwt_hyphens = ""; mwt_n = 0; mwt_words = 0; mwt_upos = "" }
     /^[[:space:]]*$/ {
         # Blank line = sentence boundary
         end_sentence()
@@ -210,6 +226,7 @@ convert_conllu() {
             mwt_space = (index($10, "SpaceAfter=No") == 0) ? 1 : 0
             mwt_concat = ""
             mwt_first = ""
+            mwt_hyphens = ""
             mwt_n = 0
             mwt_words = 0
             in_mwt = 1
@@ -219,6 +236,7 @@ convert_conllu() {
         if (in_mwt) {
             mwt_concat = mwt_concat form
             if (++mwt_words == 1) mwt_first = form
+            else mwt_hyphens = mwt_hyphens "-" form
             if (upos != "_") {
                 mwt_tokens[++mwt_n] = (pos == "true") ? form "/" upos : form
                 if (mwt_n == 1) mwt_upos = upos
@@ -232,11 +250,21 @@ convert_conllu() {
                 if (stem != "") {
                     mwt_tokens[1] = (pos == "true") ? stem "/" mwt_upos : stem
                     mwt_concat = mwt_form
+                } else {
+                    # Portuguese tornou-se = tornou + se: the token is cut
+                    # before the hyphens.
+                    stem = hyphen_part(mwt_form, mwt_first, mwt_upos, mwt_hyphens)
+                    if (stem != "") {
+                        mwt_tokens[1] = (pos == "true") ? stem "/" mwt_upos : stem
+                        for (i = 2; i <= mwt_n; i++) mwt_tokens[i] = "-" mwt_tokens[i]
+                        mwt_concat = mwt_form
+                    }
                 }
             }
             if (mwt_concat == mwt_form) {
-                # The member words spell the token: they are the tokens,
-                # with no space tokens between them.
+                # The member words (or the parts of the two cases above) spell
+                # the token: they are the tokens, with no space tokens between
+                # them.
                 for (i = 1; i <= mwt_n; i++) add(mwt_tokens[i], i == 1 ? prev_space : 0)
             } else if (mwt_n > 0) {
                 # They do not (French du = de + le): the token is kept whole,

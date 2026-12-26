@@ -52,6 +52,9 @@ pub enum PyLanguage {
     /// Spanish (`"spanish"` or `"es"`).
     #[pyo3(name = "SPANISH")]
     Spanish,
+    /// Portuguese (`"portuguese"` or `"pt"`).
+    #[pyo3(name = "PORTUGUESE")]
+    Portuguese,
 }
 
 #[pymethods]
@@ -121,6 +124,7 @@ impl From<PyLanguage> for Language {
             PyLanguage::French => Language::French,
             PyLanguage::ClassicalTibetan => Language::ClassicalTibetan,
             PyLanguage::Spanish => Language::Spanish,
+            PyLanguage::Portuguese => Language::Portuguese,
         }
     }
 }
@@ -152,6 +156,7 @@ impl From<Language> for PyLanguage {
             Language::French => PyLanguage::French,
             Language::ClassicalTibetan => PyLanguage::ClassicalTibetan,
             Language::Spanish => PyLanguage::Spanish,
+            Language::Portuguese => PyLanguage::Portuguese,
             _ => PyLanguage::Japanese,
         }
     }
