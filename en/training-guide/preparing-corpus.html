@@ -1,0 +1,646 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Preparing a Corpus - Litsea Documentation</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Documentation for Litsea - a compact word segmentation library in Rust">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-a0354201.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-78a80210.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/src/training-guide/preparing-corpus.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="preparing-a-corpus"><a class="header" href="#preparing-a-corpus">Preparing a Corpus</a></h1>
+<p>A good training corpus is essential for model accuracy. This guide explains how to prepare one using <a href="https://universaldependencies.org/">Universal Dependencies (UD)</a> Treebanks.</p>
+<h2 id="data-source-ud-treebanks"><a class="header" href="#data-source-ud-treebanks">Data Source: UD Treebanks</a></h2>
+<p>Litsea uses UD Treebanks as the data source for both word segmentation and POS tagging. UD Treebanks provide high-quality, manually annotated data in CoNLL-U format for many languages.</p>
+<h3 id="available-treebanks"><a class="header" href="#available-treebanks">Available Treebanks</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Language</th><th>Treebank</th><th>Repository</th></tr>
+</thead>
+<tbody>
+<tr><td>Japanese</td><td>UD Japanese-GSD</td><td><code>UD_Japanese-GSD</code></td></tr>
+<tr><td>Chinese (Traditional)</td><td>UD Chinese-GSD</td><td><code>UD_Chinese-GSD</code></td></tr>
+<tr><td>Chinese (Simplified)</td><td>UD Chinese-GSDSimp (the sentences of GSD in Simplified characters)</td><td><code>UD_Chinese-GSDSimp</code></td></tr>
+<tr><td>Korean</td><td>UD Korean-GSD</td><td><code>UD_Korean-GSD</code></td></tr>
+<tr><td>English</td><td>UD English-EWT</td><td><code>UD_English-EWT</code></td></tr>
+<tr><td>Thai</td><td>UD Thai-TUD</td><td><code>UD_Thai-TUD</code></td></tr>
+<tr><td>Classical Chinese</td><td>UD Classical_Chinese-Kyoto</td><td><code>UD_Classical_Chinese-Kyoto</code></td></tr>
+<tr><td>Vietnamese</td><td>UD Vietnamese-VTB</td><td><code>UD_Vietnamese-VTB</code></td></tr>
+<tr><td>Cantonese</td><td>UD Cantonese-HK (a test split only)</td><td><code>UD_Cantonese-HK</code></td></tr>
+<tr><td>French</td><td>UD French-GSD, UD French-ParisStories and UD French-Rhapsodie</td><td><code>UD_French-GSD</code>, <code>UD_French-ParisStories</code>, <code>UD_French-Rhapsodie</code></td></tr>
+<tr><td>Spanish</td><td>UD Spanish-AnCora and UD Spanish-GSD</td><td><code>UD_Spanish-AnCora</code>, <code>UD_Spanish-GSD</code></td></tr>
+<tr><td>Portuguese</td><td>UD Portuguese-Bosque, -Porttinari, -PetroGold, -PortJur, -DANTEStocks and -Alienista</td><td><code>UD_Portuguese-Bosque</code>, <code>UD_Portuguese-Porttinari</code>, <code>UD_Portuguese-PetroGold</code>, <code>UD_Portuguese-PortJur</code>, <code>UD_Portuguese-DANTEStocks</code>, <code>UD_Portuguese-Alienista</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Lao has no UD treebank of this kind; its models are trained on
+HVULao_NLP instead (see <a href="#a-data-set-that-is-not-a-ud-treebank">A Data Set That Is Not a UD
+Treebank</a>).
+Classical Tibetan has none either; its models are trained on the corpus of
+the project Tibetan in Digital Communication (see the same section).</p>
+<h3 id="step-1-download-a-ud-treebank"><a class="header" href="#step-1-download-a-ud-treebank">Step 1: Download a UD Treebank</a></h3>
+<p>Use <code>scripts/download_udtreebank.sh</code> to download a UD Treebank. It prints the path to the training CoNLL-U file to stdout (for <code>yue</code>, whose treebank has only a test split, the path to the test file):</p>
+<pre><code class="language-sh">conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
+</code></pre>
+<p>Supported languages: <code>ja</code> (Japanese, default), <code>ko</code> (Korean), <code>zh</code> (Chinese, UD Chinese-GSD), <code>zh-hans</code> (Chinese, UD Chinese-GSDSimp), <code>en</code> (English), <code>th</code> (Thai, UD Thai-TUD), <code>lzh</code> (Classical Chinese, UD Classical_Chinese-Kyoto), <code>vi</code> (Vietnamese, UD Vietnamese-VTB), <code>yue</code> (Cantonese, UD Cantonese-HK), <code>fr</code> (French, UD French-GSD), <code>fr-parisstories</code> (French, UD French-ParisStories), <code>fr-rhapsodie</code> (French, UD French-Rhapsodie), <code>es</code> (Spanish, UD Spanish-AnCora), <code>es-gsd</code> (Spanish, UD Spanish-GSD), <code>pt</code> (Portuguese, UD Portuguese-Porttinari), <code>pt-bosque</code> (Portuguese, UD Portuguese-Bosque), <code>pt-petrogold</code> (Portuguese, UD Portuguese-PetroGold), <code>pt-portjur</code> (Portuguese, UD Portuguese-PortJur), <code>pt-dantestocks</code> (Portuguese, UD Portuguese-DANTEStocks), <code>pt-alienista</code> (Portuguese, UD Portuguese-Alienista). Without <code>-l</code>, the <code>LANG_CODE</code> environment variable, when set, replaces the <code>ja</code> default. Use <code>-o</code> to specify the output directory (default: current directory).</p>
+<p>The script clones UD release r2.19 of the treebank, the release the bundled POS models (<code>models/*_pos.model</code>), <code>models/chinese.model</code>, <code>models/thai.model</code>, <code>models/classical_chinese.model</code>, <code>models/vietnamese.model</code>, <code>models/cantonese.model</code>, <code>models/french.model</code>, <code>models/spanish.model</code>, <code>models/portuguese.model</code> and the gold files in <code>resources/eval/</code> were built from. A treebank’s default branch moves on with each release, and releases differ: r2.18, for example, tags three words of the Korean-GSD test split differently, so the Korean POS gold built from it does not match <code>resources/eval/</code>. Use <code>-r</code> to clone another release tag, such as <code>-r r2.18</code>. If the treebank directory already exists in the output directory, the script reuses it only when it is a checkout of that release; otherwise it stops with an error and leaves the directory as it is. Remove the directory or pass another <code>-o</code> to download the release.</p>
+<h2 id="corpus-for-word-segmentation"><a class="header" href="#corpus-for-word-segmentation">Corpus for Word Segmentation</a></h2>
+<p>For word segmentation (AdaBoost), the corpus must be a plain text file with:</p>
+<ul>
+<li><strong>One sentence per line</strong> (or a few: see <a href="#several-sentences-per-line">Several Sentences per Line</a>)</li>
+<li><strong>Words separated by spaces</strong></li>
+</ul>
+<pre><code class="language-text">太郎 は 走っ た 。
+Litsea は コンパクト な 単語 分割 ソフトウェア です 。
+</code></pre>
+<p>A byte order mark at the start of the file, which some editors write when saving as “UTF-8 with BOM”, is ignored, in this format and in the TSV and POS formats below (issue #281).</p>
+<h3 id="convert-conll-u-to-word-segmentation-corpus"><a class="header" href="#convert-conll-u-to-word-segmentation-corpus">Convert CoNLL-U to Word Segmentation Corpus</a></h3>
+<p>Use <code>scripts/corpus_udtreebank.sh</code> to convert a CoNLL-U file to corpus format:</p>
+<pre><code class="language-sh">conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
+bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
+</code></pre>
+<p>This converts the CoNLL-U data into space-separated words (one sentence per line).</p>
+<h3 id="space-preserving-tsv-corpus"><a class="header" href="#space-preserving-tsv-corpus">Space-Preserving TSV Corpus</a></h3>
+<p>The space-separated format above discards the original spacing of the
+sentence: the words are later concatenated without spaces for training. For
+Korean, English, French, Spanish and Portuguese this loses the strongest
+boundary signal (Korean’s inter-eojeol space, the inter-word space of the
+other four),
+for Thai the spaces between phrases (11.3% of the word boundaries in the UD
+Thai-TUD train split), and for Vietnamese the spaces between syllables,
+which are inside words as well as between them (it would split <code>sinh viên</code>
+into two words), so for a language whose text has spaces (<a href="../language-support/overview.html#how-languages-differ">How Languages
+Differ</a> lists them)
+use the <code>-s</code> flag instead, which emits a <strong>tab-separated corpus</strong> in which
+every original space (reconstructed from the treebank’s <code>SpaceAfter</code>
+annotations) is kept as its own token:</p>
+<pre><code class="language-sh">conllu_file=$(bash scripts/download_udtreebank.sh -l ko -o /tmp)
+bash scripts/corpus_udtreebank.sh -s "$conllu_file" ko_corpus.tsv
+
+conllu_file=$(bash scripts/download_udtreebank.sh -l en -o /tmp)
+bash scripts/corpus_udtreebank.sh -s "$conllu_file" en_corpus.tsv
+
+conllu_file=$(bash scripts/download_udtreebank.sh -l th -o /tmp)
+bash scripts/corpus_udtreebank.sh -s "$conllu_file" th_corpus.tsv
+
+conllu_file=$(bash scripts/download_udtreebank.sh -l vi -o /tmp)
+bash scripts/corpus_udtreebank.sh -s "$conllu_file" vi_corpus.tsv
+</code></pre>
+<p>For English specifically, <code>-s</code> also handles multiword tokens (contractions
+like <code>don't</code>, represented in CoNLL-U as a range line covering two word
+lines): the range’s member words are joined with no space token between
+them, and the range’s own <code>SpaceAfter</code> annotation is applied after the
+last member word. See
+<a href="../language-support/english.html#space-preserving-training">English</a> for
+the details. A multiword token whose words do not spell it, such as
+French <code>du</code> (<code>de</code> + <code>le</code>), is kept whole as one token, with the tag of its
+first word under <code>-p</code> (issue #437; see
+<a href="../language-support/french.html#contractions">French</a>). If only an acute
+accent of its first word keeps the words from spelling it, as in Spanish
+<code>situándose</code> (<code>situando</code> + <code>se</code>), it is cut and keeps the accent:
+<code>situándo</code>, <code>se</code> (issue #474; see
+<a href="../language-support/spanish.html#contractions-and-attached-pronouns">Spanish</a>).
+A pronoun after a hyphen, as in Portuguese <code>achá-la</code> (<code>achar</code> + <code>la</code>), is cut
+off with its hyphen: <code>achá</code>, <code>-la</code> (issue #465; see
+<a href="../language-support/portuguese.html#contractions-and-pronouns">Portuguese</a>).
+All three hold without <code>-s</code> too.</p>
+<p>Extract features from a TSV corpus with <code>litsea extract --format tsv</code>. The
+<code>-s</code> combines with <code>-p</code> to emit a space-preserving TSV of <code>word/POS</code>
+tokens — the two-stage POS training corpus for space-delimited languages
+(issue #198), consumed by <code>litsea extract --pos --format tsv</code>.</p>
+<h3 id="punctuation-attached-to-words"><a class="header" href="#punctuation-attached-to-words">Punctuation Attached to Words</a></h3>
+<p>UD Vietnamese-VTB’s text is tokenized, with a space on both sides of every
+punctuation mark (<code>... 40 gia đình .</code>), while running text attaches the
+mark to the word next to it (<code>gia đình.</code>). <code>scripts/attach_punctuation.py</code>
+rewrites a space-preserving TSV corpus the way running text writes it:
+the space token before <code>,</code> <code>.</code> <code>:</code> <code>;</code> <code>?</code> <code>!</code> <code>...</code> <code>)</code> and after <code>(</code> is
+removed, and straight double quotes, alternating between opening and
+closing within a line, lose the space on their inner side (a line with an
+odd number of them keeps its quotes as they are). <code>--fraction</code>
+rewrites each line with that probability, from a generator seeded with
+<code>--seed</code>, and copies the other lines unchanged; <code>--pos</code> reads <code>word/POS</code>
+tokens (<code>-p -s</code>). The Vietnamese models are trained on VTB with a quarter
+of the lines rewritten (issue #333; see
+<a href="../language-support/vietnamese.html#punctuation">Vietnamese</a>):</p>
+<pre><code class="language-sh">scripts/attach_punctuation.py --fraction 0.25 --seed 1 vi_corpus.tsv vi_corpus_attached.tsv
+</code></pre>
+<h3 id="typeset-apostrophes-and-spaces-french"><a class="header" href="#typeset-apostrophes-and-spaces-french">Typeset Apostrophes and Spaces (French)</a></h3>
+<p>The UD French treebanks write every apostrophe as U+0027 and every space
+as U+0020, while typeset French writes U+2019 for the apostrophe and a
+no-break space (U+00A0 or U+202F) before <code>:</code> <code>;</code> <code>!</code> <code>?</code> <code>%</code>, inside the
+guillemets and inside numbers. <code>scripts/typeset_french.py</code> rewrites a
+space-preserving TSV corpus in one of those styles: <code>--style</code> rewrites
+every line in one style, and <code>--fraction</code> rewrites each line with that
+probability, in the <code>curly</code>, <code>nbsp</code> or <code>nnbsp</code> style with equal chance,
+from a generator seeded with <code>--seed</code>; <code>--pos</code> reads <code>word/POS</code> tokens
+(<code>-p -s</code>). The French models are trained on GSD, ParisStories and
+Rhapsodie with half of the lines rewritten (issue #437; see
+<a href="../language-support/french.html#typography">French</a>):</p>
+<pre><code class="language-sh">fr=$(bash scripts/download_udtreebank.sh -l fr -o /tmp)
+bash scripts/corpus_udtreebank.sh -s "$fr" fr_corpus.tsv
+scripts/typeset_french.py --fraction 0.5 --seed 1 fr_corpus.tsv fr_corpus_typeset.tsv
+</code></pre>
+<p><a href="../pre-trained-models.html#training-procedure">Pre-trained Models</a> gives the
+commands for all three treebanks.</p>
+<h3 id="typeset-quotation-marks-and-dashes-spanish"><a class="header" href="#typeset-quotation-marks-and-dashes-spanish">Typeset Quotation Marks and Dashes (Spanish)</a></h3>
+<p><code>scripts/typeset_spanish.py</code> does the same for Spanish, whose treebanks
+have few or none of the marks of typeset text: it writes guillemets or
+curly quotation marks for <code>"</code>, an em dash for a hyphen next to a space, <code>…</code>
+for <code>...</code>, and a space before <code>%</code> and between the digit groups of a number.
+Its styles are <code>curly</code>, <code>angle</code> and <code>thin</code>, and its options are those of
+<code>typeset_french.py</code>. The Spanish models are trained on AnCora and GSD with
+half of the lines rewritten (issue #474; see
+<a href="../language-support/spanish.html#typography">Spanish</a>):</p>
+<pre><code class="language-sh">es=$(bash scripts/download_udtreebank.sh -l es -o /tmp)
+bash scripts/corpus_udtreebank.sh -s "$es" es_corpus.tsv
+scripts/typeset_spanish.py --fraction 0.5 --seed 1 es_corpus.tsv es_corpus_typeset.tsv
+</code></pre>
+<h3 id="several-sentences-per-line"><a class="header" href="#several-sentences-per-line">Several Sentences per Line</a></h3>
+<p>A treebank corpus has one sentence per line, so the period that ends a
+sentence is nearly always at the end of a line, and a period before a space
+is nearly always that of an abbreviation (<code>Mrs.</code>). A model trained on it
+leaves the period of a sentence end inside a line in the word before it
+(<code>home.</code> in <code>I went home. She stayed.</code>). <code>scripts/join_sentences.py</code> appends
+a sentence to the line before it, after a space token, when that line ends
+with a sentence-final mark (<code>.</code> <code>?</code> <code>!</code> <code>…</code>, their full-width forms, maybe
+before closing quotation marks or brackets). <code>--fraction</code> is the probability
+of it for each sentence, from a generator seeded with <code>--seed</code>; <code>--pos</code>
+reads <code>word/POS</code> tokens (<code>-p -s</code>); <code>--max-sentences</code> limits the sentences of
+a line. Run it last, after the scripts above and after concatenating the
+treebanks.</p>
+<p>A model trained this way takes the period before a space for the end of a
+sentence unless the corpus shows that the word is an abbreviation, and
+treebanks have common titles rarely or never: UD English-EWT has <code>Mr.</code> 46
+times, <code>Mrs.</code> once and <code>Prof.</code> not at all before a name.
+<code>scripts/add_abbreviations.py</code>, run before joining, adds sentences for each
+abbreviation of its table: titles in English, French, Spanish, Portuguese and
+Vietnamese, initials (<code>J.</code>) in English, French and Portuguese, and <code>a.m.</code> and <code>p.m.</code> in
+English. Ten of them (<code>--copies</code>) are copies of sentences that have a
+frequent title, with the title and the name after it replaced, half of them
+starting at the title. As many again have a sentence end after a word that
+looks like the abbreviation, such as <code>of</code> or <code>proof</code> for <code>Prof.</code> and <code>TV</code> for
+<code>TS.</code>: a model sees only the three characters before the period, and with
+the copies alone it left the period of <code>made of. She</code> in its word. The
+additions are spread over the corpus, since training averages the weights
+over it in order and mostly forgets a block at the end.</p>
+<p>The Korean, English, Vietnamese, French and Spanish models are trained on a
+corpus joined this way (issue #501), all but the Korean one with added
+titles:</p>
+<pre><code class="language-sh">scripts/add_abbreviations.py -l english --seed 1 en_corpus.tsv en_corpus_abbr.tsv
+scripts/join_sentences.py --fraction 0.25 --seed 1 en_corpus_abbr.tsv en_corpus_joined.tsv
+</code></pre>
+<p>The Portuguese models, added later (issue #465), are trained on such a corpus
+too; the numbers below do not include them (see
+<a href="../language-support/portuguese.html#abbreviations">Portuguese</a>).</p>
+<p>Word F1 of the segmentation models on the test splits, trained without and
+with the two scripts (Korean with the second alone); “joined” is the same
+split with up to five sentences per line (<code>--fraction 1 --max-sentences 5</code>),
+and the last columns count the periods before a space there that end a
+sentence and are cut from their word:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Test split</th><th style="text-align: right">One sentence per line: without</th><th style="text-align: right">with</th><th style="text-align: right">Joined: without</th><th style="text-align: right">with</th><th style="text-align: right">Periods cut: without</th><th style="text-align: right">with</th></tr>
+</thead>
+<tbody>
+<tr><td>English, EWT</td><td style="text-align: right">98.59%</td><td style="text-align: right">98.55%</td><td style="text-align: right">94.54%</td><td style="text-align: right">98.51%</td><td style="text-align: right">303 of 965</td><td style="text-align: right">958</td></tr>
+<tr><td>Korean, GSD</td><td style="text-align: right">99.91%</td><td style="text-align: right">99.88%</td><td style="text-align: right">99.82%</td><td style="text-align: right">99.88%</td><td style="text-align: right">615 of 620</td><td style="text-align: right">620</td></tr>
+<tr><td>Vietnamese, VTB (punctuation attached when joined)</td><td style="text-align: right">91.07%</td><td style="text-align: right">90.88%</td><td style="text-align: right">90.42%</td><td style="text-align: right">90.83%</td><td style="text-align: right">513 of 563</td><td style="text-align: right">561</td></tr>
+<tr><td>French, GSD</td><td style="text-align: right">99.77%</td><td style="text-align: right">99.77%</td><td style="text-align: right">97.79%</td><td style="text-align: right">99.76%</td><td style="text-align: right">157 of 285</td><td style="text-align: right">285</td></tr>
+<tr><td>Spanish, GSD</td><td style="text-align: right">99.81%</td><td style="text-align: right">99.81%</td><td style="text-align: right">99.03%</td><td style="text-align: right">99.80%</td><td style="text-align: right">259 of 320</td><td style="text-align: right">319</td></tr>
+</tbody>
+</table>
+</div>
+<p>On lines of one sentence, five scores of the ten models fell by more than one
+standard error (SE): Word F1 of <code>korean.model</code> (by 0.03 points, SE 0.03),
+<code>korean_pos.model</code> (0.04, SE 0.03), <code>french_pos.model</code> on ParisStories (0.06,
+SE 0.05), <code>spanish.model</code> on UD Spanish-PUD (0.09, SE 0.03) and
+<code>vietnamese_pos.model</code> (0.39, SE 0.26). No Tagged Word F1 did.</p>
+<p>The fraction was chosen on the dev splits, before titles were added: from
+10% to 90%, the scores were within about two standard errors of each other
+in English (98.65% to 98.79% on lines of one sentence), and 25% changes the
+corpus least of those that cut 99% of the periods or more in the three
+languages compared (English, French and Spanish). The models read no new
+features, and segmenting the bench corpora takes at most 1.0% more
+instructions.</p>
+<p>Without the added titles, <code>Prof.</code>, <code>Capt.</code>, <code>Sra.</code> and <code>Mme.</code> lost their
+period before a name. Two limits remain:</p>
+<ul>
+<li>An abbreviation that is not in the table, and that the training corpus has
+rarely or never before a capitalized word, can lose its period there:
+<code>Inc.</code> (<code>Google Inc. CEO</code>), <code>Blvd.</code> and <code>Wed.</code> in English, initials
+(<code>N. V. Linh</code>) in Vietnamese, <code>a. C.</code> and <code>Srta.</code> in Spanish, <code>Srta.</code>,
+<code>dra.</code> and <code>Ltda.</code> in Portuguese. <code>Srta.</code> is not in the table because its last
+three letters are those of <code>puerta.</code> and <code>aberta.</code>.
+PUD, a treebank the Spanish models are not trained on, writes <code>a. C.</code> with
+a space, which is why its score fell. A user dictionary
+(<a href="../litsea-cli/segment.html#user-dictionary---user-words"><code>--user-words</code></a>)
+with those abbreviations keeps them whole.</li>
+<li>A sentence end can still keep its period after a single capital letter
+(<code>vitamin C. It helped.</code>, <code>So did I. They left.</code>), as an initial does, or
+after a rarer word that ends like a title (<code>Hard to adapt. She left.</code>, from
+<code>Capt.</code>).</li>
+</ul>
+<p>Languages that put no space after a sentence-final mark do not need this:
+joined, the Word F1 of the Japanese, Chinese, Thai and Classical Chinese
+segmentation models on the dev splits changes by 0.13 points at most.</p>
+<h3 id="one-paragraph-per-line"><a class="header" href="#one-paragraph-per-line">One Paragraph per Line</a></h3>
+<p>The <code>-j</code> flag writes one paragraph per line instead of one sentence per
+line: the sentences of a paragraph are joined, and a paragraph starts at a
+<code># newpar</code> or <code># newdoc</code> comment of the CoNLL-U file. Sentences join with
+a space, so the words stay separated; with <code>-s</code>, a space token is written
+only where the original text had a space. <code>-j</code> combines with <code>-p</code> and
+<code>-s</code>.</p>
+<p>It is for treebanks whose sentences are much shorter than the text a model
+will see. The sentences of UD Classical_Chinese-Kyoto average 5.21
+characters, and its paragraphs 96.70 (train split), so the bundled
+Classical Chinese models are trained on the sentences followed by the
+paragraphs (issue #334; see
+<a href="../language-support/classical-chinese.html#sentences-and-paragraphs">Classical Chinese</a>):</p>
+<pre><code class="language-sh">conllu_file=$(bash scripts/download_udtreebank.sh -l lzh -o /tmp)
+bash scripts/corpus_udtreebank.sh "$conllu_file" lzh_sentences.txt
+bash scripts/corpus_udtreebank.sh -j "$conllu_file" lzh_paragraphs.txt
+cat lzh_sentences.txt lzh_paragraphs.txt &gt; lzh_corpus.txt
+</code></pre>
+<h3 id="a-treebank-with-only-a-test-split"><a class="header" href="#a-treebank-with-only-a-test-split">A Treebank with Only a Test Split</a></h3>
+<p>UD Cantonese-HK has only a test split (1,004 sentences and 13,918 words),
+so <code>download_udtreebank.sh -l yue</code> prints the path of its test file. The
+bundled Cantonese models are trained on the whole treebank five times,
+followed by the train split of UD Chinese-GSD, which raised the Word F1 on
+documents held out of training by 5.11 points (issue #382; see
+<a href="../language-support/cantonese.html#training-data">Cantonese</a>):</p>
+<pre><code class="language-sh">hk=$(bash scripts/download_udtreebank.sh -l yue -o /tmp)
+gsd=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
+bash scripts/corpus_udtreebank.sh "$hk" hk.txt
+bash scripts/corpus_udtreebank.sh "$gsd" gsd.txt
+cat hk.txt hk.txt hk.txt hk.txt hk.txt gsd.txt &gt; yue_corpus.txt
+</code></pre>
+<h3 id="a-data-set-that-is-not-a-ud-treebank"><a class="header" href="#a-data-set-that-is-not-a-ud-treebank">A Data Set That Is Not a UD Treebank</a></h3>
+<p>The Lao models are trained on
+<a href="https://github.com/HaHVU/HVULao_NLP">HVULao_NLP</a> (issue #388), which
+has a training split of 10,000 sentences and a test split of 1,000, each
+as raw sentences, segmented sentences and tagged sentences in separate
+files, with 28 tags of its own. <code>scripts/download_hvulao.sh</code> fetches the
+commit the bundled models were built from, and <code>scripts/corpus_hvulao.py</code>
+writes the space-preserving TSV corpus (with <code>--pos</code>, its <code>word/POS</code>
+form, the tags mapped to UPOS):</p>
+<pre><code class="language-sh">hvu=$(bash scripts/download_hvulao.sh -o /tmp)
+scripts/corpus_hvulao.py "$hvu" lao_corpus.tsv
+scripts/corpus_hvulao.py --pos "$hvu" lao_corpus_pos.tsv
+scripts/corpus_hvulao.py --split test "$hvu" lao_test.tsv
+</code></pre>
+<p>The script pairs each segmented sentence with its raw sentence and copies
+the spaces of the raw text onto it; sentences without a raw counterpart
+(27 of the training split) are left out, and it reports on standard
+error how many it wrote. See <a href="../language-support/lao.html#training-corpus">Lao</a>.</p>
+<p>The Classical Tibetan models are trained on
+<a href="https://github.com/tibetan-nlp/classical-tibetan-corpus">classical-tibetan-corpus</a>
+(issue #416), four texts in CoNLL-U with UPOS tags. The spaces of the text
+are missing from the CoNLL-U files, so <code>scripts/corpus_tibetan.py</code> copies
+them from the raw text of the same repository. <code>scripts/download_tibetan.sh</code>
+fetches the commit the bundled models were built from:</p>
+<pre><code class="language-sh">tib=$(bash scripts/download_tibetan.sh -o /tmp)
+scripts/corpus_tibetan.py "$tib" tibetan_corpus.tsv
+scripts/corpus_tibetan.py --pos "$tib" tibetan_corpus_pos.tsv
+</code></pre>
+<p>The corpus has each text twice: cut at the spaces after a shad, and as
+whole pages. <code>--part head</code> and <code>--part tail</code> write the first four fifths and
+the last fifth of the pages of each text, <code>--lines units</code> and <code>--lines pages</code>
+one of the two forms, and <code>--text</code> a single text. See
+<a href="../language-support/classical-tibetan.html#training-corpus">Classical Tibetan</a>.</p>
+<h2 id="corpus-for-pos-tagging"><a class="header" href="#corpus-for-pos-tagging">Corpus for POS Tagging</a></h2>
+<p>For POS tagging, each word must be annotated with its POS tag. POS tags come from the two-stage model: stage 1 is a binary boundary classifier that labels each character position <code>B</code> (a word starts here) or <code>O</code> (continuation), and stage 2 tags each resulting word with one of the 17 UPOS tags. The earlier joint model, which predicted one of 18 <code>B-&lt;UPOS&gt;</code> / <code>O</code> labels per character, was removed; loading such a model file as a POS model fails with an error that asks you to retrain with <code>litsea train --pos</code>.</p>
+<h3 id="pos-corpus-format"><a class="header" href="#pos-corpus-format">POS Corpus Format</a></h3>
+<p>Each line represents one sentence, with words annotated as <code>word/POS</code> pairs separated by spaces:</p>
+<pre><code class="language-text">これ/PRON は/ADP テスト/NOUN です/AUX 。/PUNCT
+Litsea/PROPN は/ADP 単語/NOUN 分割/NOUN ソフトウェア/NOUN です/AUX 。/PUNCT
+</code></pre>
+<p>The POS tags follow the <a href="https://universaldependencies.org/u/pos/">Universal POS (UPOS)</a> tagset with 17 categories: ADJ, ADP, ADV, AUX, CCONJ, DET, INTJ, NOUN, NUM, PART, PRON, PROPN, PUNCT, SCONJ, SYM, VERB, X.</p>
+<h3 id="convert-conll-u-to-pos-corpus"><a class="header" href="#convert-conll-u-to-pos-corpus">Convert CoNLL-U to POS Corpus</a></h3>
+<p>Use <code>scripts/corpus_udtreebank.sh</code> with the <code>-p</code> flag to produce a POS corpus:</p>
+<pre><code class="language-sh">conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
+bash scripts/corpus_udtreebank.sh -p "$conllu_file" pos_corpus.txt
+</code></pre>
+<p>Multi-word tokens and empty nodes are automatically handled during conversion.</p>
+<h2 id="automated-corpus-preparation"><a class="header" href="#automated-corpus-preparation">Automated Corpus Preparation</a></h2>
+<p>Litsea includes helper scripts in the <code>scripts/</code> directory that automate the UD Treebank download and conversion:</p>
+<ul>
+<li><strong><code>scripts/download_udtreebank.sh</code></strong> – Downloads a UD Treebank release (r2.19 unless <code>-r</code> names another) and prints the path to the training CoNLL-U file</li>
+<li><strong><code>scripts/corpus_udtreebank.sh</code></strong> – Converts a CoNLL-U file to Litsea corpus format</li>
+</ul>
+<pre><code class="language-sh"># Download UD Treebank and get CoNLL-U file path
+conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
+
+# Generate word segmentation corpus
+bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
+
+# Generate POS corpus
+bash scripts/corpus_udtreebank.sh -p "$conllu_file" pos_corpus.txt
+</code></pre>
+<p><code>download_udtreebank.sh</code> takes the language codes listed in <a href="#step-1-download-a-ud-treebank">Step 1</a>. The bundled Chinese models are trained on the <code>zh</code> corpus followed by the <code>zh-hans</code> corpus, and the Cantonese ones on the <code>yue</code> corpus five times followed by the <code>zh</code> corpus (see <a href="../pre-trained-models.html#training-procedure">Training Procedure</a>).</p>
+<h2 id="corpus-from-wikipedia-dump"><a class="header" href="#corpus-from-wikipedia-dump">Corpus from Wikipedia Dump</a></h2>
+<p>For larger-scale training, you can build a corpus from a full Wikipedia dump using <code>scripts/corpus_wikidump.sh</code>. This extracts plain text with <a href="https://github.com/mosuka/wicket">wicket</a>, filters for actual sentences, and tokenizes with <a href="https://github.com/lindera/lindera">lindera</a>.</p>
+<h3 id="usage"><a class="header" href="#usage">Usage</a></h3>
+<p>Download a dump with <code>scripts/download_wikidump.sh</code> (<code>-l lang</code>: <code>ja</code>, <code>ko</code> or <code>zh</code>, default <code>ja</code>, or <code>LANG_CODE</code> when set; <code>-o output_dir</code>, default the current directory). It saves <code>&lt;lang&gt;wiki-latest-pages-articles.xml.bz2</code> from <code>dumps.wikimedia.org</code>, skips the download if that file already exists, and prints the file’s path:</p>
+<pre><code class="language-sh">dump_file=$(bash scripts/download_wikidump.sh -l ja -o /tmp)
+bash scripts/corpus_wikidump.sh "$dump_file" corpus_ja.txt
+</code></pre>
+<p>Or pass a dump file you already have:</p>
+<pre><code class="language-sh"># Japanese (default)
+bash scripts/corpus_wikidump.sh jawiki-latest-pages-articles.xml.bz2 corpus_ja.txt
+
+# Korean
+bash scripts/corpus_wikidump.sh -l ko kowiki-latest-pages-articles.xml.bz2 corpus_ko.txt
+
+# Chinese
+bash scripts/corpus_wikidump.sh -l zh zhwiki-latest-pages-articles.xml.bz2 corpus_zh.txt
+</code></pre>
+<h3 id="options"><a class="header" href="#options">Options</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Option</th><th>Description</th><th>Default</th></tr>
+</thead>
+<tbody>
+<tr><td><code>-l lang</code></td><td>Language code: <code>ja</code>, <code>ko</code>, <code>zh</code></td><td><code>ja</code></td></tr>
+<tr><td><code>-n max_lines</code></td><td>Maximum sentence lines to process (0 = unlimited)</td><td><code>100000</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>The script needs <code>wicket</code>, <code>shuf</code> and bash 4 or later, and a <code>lindera</code> on <code>PATH</code> that embeds the dictionary of the language (the table below): a plain <code>cargo install lindera-cli</code> has none, so install it with <code>--features embed-unidic</code> for <code>ja</code>, <code>embed-ko-dic</code> for <code>ko</code> or <code>embed-cc-cedict</code> for <code>zh</code>. It concatenates wicket’s output files in random order (<code>shuf</code>) before the filters and the <code>-n</code> limit, so a limited corpus is a random sample of the dump and differs from run to run.</p>
+<h3 id="sentence-filtering"><a class="header" href="#sentence-filtering">Sentence Filtering</a></h3>
+<p>The script applies two filters to keep only well-formed sentences:</p>
+<ol>
+<li><strong>Sentence-ending punctuation</strong> – Lines must end with <code>。</code>, <code>.</code>, <code>!</code>, or <code>?</code>. This excludes section headers (e.g., “参考文献”), list items, and metadata.</li>
+<li><strong>Minimum length</strong> – Lines must be at least 20 characters, as measured by <code>awk</code>’s <code>length</code>: characters with a multibyte-aware awk (such as gawk under a UTF-8 locale), but bytes with an awk that has no multibyte support, where 20 bytes is about 7 CJK characters. This excludes short fragments and isolated labels.</li>
+</ol>
+<h3 id="tokenizer-dictionaries"><a class="header" href="#tokenizer-dictionaries">Tokenizer Dictionaries</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Language</th><th>Dictionary</th><th>Token Filter</th></tr>
+</thead>
+<tbody>
+<tr><td>Japanese (<code>ja</code>)</td><td><code>embedded://unidic</code></td><td><code>japanese_compound_word</code> (numeral compound)</td></tr>
+<tr><td>Korean (<code>ko</code>)</td><td><code>embedded://ko-dic</code></td><td>None</td></tr>
+<tr><td>Chinese (<code>zh</code>)</td><td><code>embedded://cc-cedict</code></td><td>None</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="corpus-size-guidelines"><a class="header" href="#corpus-size-guidelines">Corpus Size Guidelines</a></h2>
+<p>The recommended corpus size depends on your use case:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Size (sentence lines)</th><th>Use Case</th></tr>
+</thead>
+<tbody>
+<tr><td>~10,000</td><td>Minimum for prototyping and smoke tests</td></tr>
+<tr><td>50,000 – 100,000</td><td>Practical range for model training</td></tr>
+<tr><td>100,000 – 500,000</td><td>High-quality, robust models</td></tr>
+<tr><td>Unlimited</td><td>Use full dump for maximum accuracy</td></tr>
+</tbody>
+</table>
+</div>
+<p>The default <code>max_lines=100000</code> in <code>corpus_wikidump.sh</code> targets the practical-to-high-quality range.</p>
+<h2 id="corpus-quality-tips"><a class="header" href="#corpus-quality-tips">Corpus Quality Tips</a></h2>
+<ul>
+<li><strong>Diversity</strong> – Include text from various domains (news, literature, web, etc.)</li>
+<li><strong>Size</strong> – See <a href="#corpus-size-guidelines">Corpus Size Guidelines</a> above for recommended sizes</li>
+<li><strong>Consistency</strong> – Ensure consistent tokenization throughout the corpus</li>
+<li><strong>Deduplication</strong> – Remove duplicate sentences to avoid bias</li>
+<li><strong>Cleaning</strong> – Remove HTML tags, special formatting, and non-text content</li>
+</ul>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../training-guide.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../training-guide/extracting-features.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../training-guide.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../training-guide/extracting-features.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../mermaid-eefea253.min.js"></script>
+        <script src="../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

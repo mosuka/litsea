@@ -1,0 +1,1432 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Pre-trained Models - Litsea Documentation</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Documentation for Litsea - a compact word segmentation library in Rust">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-a0354201.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-78a80210.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/src/pre-trained-models.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="pre-trained-models"><a class="header" href="#pre-trained-models">Pre-trained Models</a></h1>
+<p>Litsea ships with several pre-trained models in the <code>models/</code> directory.</p>
+<h2 id="downloading-a-model"><a class="header" href="#downloading-a-model">Downloading a model</a></h2>
+<p>The models live in the <a href="https://github.com/mosuka/litsea/tree/main/models"><code>models/</code></a> directory of the repository, and each release attaches every language model as an individual asset:</p>
+<pre><code class="language-text">https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese.model
+https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese_pos.model
+...
+</code></pre>
+<p>Those URLs are stable per release, and small enough to fetch only what you need (86 KB to 16 MB each). Two consequences:</p>
+<ul>
+<li>The CLI takes one directly (it is always built with the <code>remote_model</code> feature), and so does the library with <code>remote_model</code> enabled: <code>litsea segment -l japanese https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/japanese.model</code>.</li>
+<li>The <a href="bindings/wasm.html">WebAssembly binding</a>, which has no <code>fromUri</code>, can <code>fetch</code> one in the page and pass the bytes to <code>Segmenter.fromBytes</code>.</li>
+</ul>
+<p>Pinning a release tag rather than <code>main</code> keeps a deployment on one set of model weights; the models are retrained between releases, and held-out scores move with them.</p>
+<h2 id="model-catalog"><a class="header" href="#model-catalog">Model Catalog</a></h2>
+<p>The word segmentation models are evaluated on the held-out test split of
+their training treebank (sentences never seen during training), except
+<code>cantonese.model</code>: its treebank has only a test split, so it is scored on
+documents held out of training (see
+<a href="language-support/cantonese.html#how-the-settings-were-chosen">Cantonese</a>),
+<code>classical_tibetan.model</code>, whose corpus has no test split either (see
+<a href="language-support/classical-tibetan.html#pre-trained-models">Classical Tibetan</a>),
+and <code>lao.model</code>, which is scored on the test split of HVULao_NLP, a
+dataset rather than a treebank. <strong>Word F1</strong>
+scores exact word matches; <strong>Boundary F1</strong> scores individual boundary
+decisions. Note that the <code>train</code> command prints <em>in-sample</em> metrics
+(measured on the training data itself), which are higher than these
+held-out figures.</p>
+<p><strong>Algorithm note</strong>: the segmentation models (<code>&lt;language&gt;.model</code>) are trained
+as a 2-class (boundary/non-boundary) Averaged Perceptron and then collapsed
+to scalar per-feature weights (issue #165) – the file is still the plain
+AdaBoost text format the engine has always loaded, and
+<code>Segmenter::with_learner</code> / <code>AdaBoost::load_model_from_path</code> work unchanged.
+The collapse is a lossless transform (see
+<code>scripts/collapse_binary_perceptron.py</code>’s docstring for the derivation), not
+an approximation: a perceptron trained this way reaches substantially higher
+held-out quality than AdaBoost’s presence-stump weak learners on the same
+corpus and templates, at the cost of a larger model file (more distinct
+features get non-zero weight) and a training procedure that goes through
+<code>train --perceptron</code> (see <a href="#training-procedure">Training Procedure</a> below)
+rather than plain <code>train</code>.</p>
+<h3 id="japanesemodel"><a class="header" href="#japanesemodel">japanese.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>Japanese</td></tr>
+<tr><td>Training Corpus</td><td>UD Japanese-GSD</td></tr>
+<tr><td>Epochs</td><td>100</td></tr>
+<tr><td>Feature Templates</td><td>all 46, including <code>WC</code> and the <code>TW</code> character trigrams (issue #336)</td></tr>
+<tr><td>Pruned To</td><td>top 80,000 features by |weight|</td></tr>
+<tr><td>Word F1 (held-out)</td><td>97.20%</td></tr>
+<tr><td>Boundary F1 (held-out)</td><td>98.79%</td></tr>
+<tr><td>File Size</td><td>~2.5 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>Retrained with the <code>TW</code> character trigrams (issue #336): held-out Word F1
+rose from 96.70% to 97.20%. Of the settings within one standard error of
+the best dev score, 100 epochs pruned to 80,000 features is the smallest.</p>
+<h3 id="koreanmodel"><a class="header" href="#koreanmodel">korean.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>Korean</td></tr>
+<tr><td>Training Corpus</td><td>UD Korean-GSD (space-preserving TSV corpus), some sentences joined into one line (3,611 lines)</td></tr>
+<tr><td>Epochs</td><td>30</td></tr>
+<tr><td>Feature Templates</td><td>tag-free (pointwise, issue #183)</td></tr>
+<tr><td>Pruned To</td><td>not pruned (3,112 features)</td></tr>
+<tr><td>Word F1 (held-out)</td><td>99.88%</td></tr>
+<tr><td>Boundary F1 (held-out)</td><td>99.95%</td></tr>
+<tr><td>File Size</td><td>~85 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>The Korean model is trained and evaluated on text that preserves the
+original inter-eojeol spaces (each space is its own token; space tokens are
+excluded from the F1 computation). Spaces mark most word boundaries in
+Korean, so a model that sees them during training resolves the UD
+Korean-GSD standard almost deterministically – this is also why Korean’s
+feature count and file size stay small (there is little ambiguity left for
+the model to learn). Japanese and Chinese are written without spaces, so
+their protocol is unchanged.</p>
+<p>The Korean model is additionally trained <strong>without the 16 tag-dependent
+feature templates</strong> (<code>UP*</code>/<code>BP*</code>/<code>UQ*</code>/<code>BQ*</code>/<code>TQ*</code>, which read the
+boundary decisions at the previous one to three positions): with the space
+signal available, those templates measured as contributing nothing (99.91%
+tag-free vs. 99.90% with them, with ~22% fewer features). A model with no
+tag-dependent features is <em>pointwise</em> – every position’s decision depends
+only on the input text – so <code>segment()</code> skips its sequential scoring pass
+entirely (issue #183). See <a href="#tag-free-pointwise-models">Tag-Free (Pointwise)
+Models</a> below for the trade-off in the other
+languages.</p>
+<h3 id="englishmodel"><a class="header" href="#englishmodel">english.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>English</td></tr>
+<tr><td>Training Corpus</td><td>UD English-EWT (space-preserving TSV corpus), 800 sentences added for titles and initials, some sentences joined into one line (10,567 lines)</td></tr>
+<tr><td>Epochs</td><td>100</td></tr>
+<tr><td>Feature Templates</td><td>tag-free (pointwise, issue #183), no WC features, with the <code>TW</code> character trigrams (issue #336)</td></tr>
+<tr><td>Pruned To</td><td>top 10,000 features by |weight|</td></tr>
+<tr><td>Word F1 (held-out)</td><td>98.55%</td></tr>
+<tr><td>Boundary F1 (held-out)</td><td>99.26%</td></tr>
+<tr><td>File Size</td><td>~265 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>Like <code>korean.model</code>, <code>english.model</code> is trained and evaluated on text that
+preserves the original spaces (each space is its own token, excluded from
+the F1 computation); see <a href="language-support/english.html">English</a> for the
+space-preserving training protocol, the multiword-token (contraction)
+handling, and the sweeps that picked the tag-free / no-WC configuration
+(issue #183) and, with <code>TW</code>, 100 epochs and 10,000 features (issue #336).
+<code>TW</code> raised held-out Word F1 from 98.31% to 98.59%. Joining some of the
+training sentences (issue #501) then changed it to 98.55%, and raised it from
+94.54% to 98.51% on lines of several sentences (see
+<a href="training-guide/preparing-corpus.html#several-sentences-per-line">Preparing a Corpus</a>).
+English’s residual boundary ambiguity (contractions,
+hyphenated compounds, abbreviations like “U.S.”) is why its held-out Word
+F1 sits below Korean’s near-deterministic 99.88%, even though both share
+the same space-preserving recipe.</p>
+<h3 id="chinesemodel"><a class="header" href="#chinesemodel">chinese.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>Chinese (Simplified &amp; Traditional)</td></tr>
+<tr><td>Training Corpus</td><td>UD Chinese-GSD + UD Chinese-GSDSimp</td></tr>
+<tr><td>Epochs</td><td>150</td></tr>
+<tr><td>Pruned To</td><td>top 80,000 features by |weight|</td></tr>
+<tr><td>Word F1 (held-out)</td><td>90.46% (GSD, Traditional) / 90.33% (GSDSimp, Simplified)</td></tr>
+<tr><td>Boundary F1 (held-out)</td><td>95.52% / 95.50%</td></tr>
+<tr><td>File Size</td><td>~2.3 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>UD Chinese-GSDSimp holds the sentences of UD Chinese-GSD converted to
+Simplified characters, so the Chinese models are trained on both train
+splits and evaluated on both test splits (issue #331; see <a href="#training-procedure">Training
+Procedure</a> for the corpus). Trained on GSD alone, the
+previous <code>chinese.model</code> scored 90.69% Word F1 on GSD but 80.68% on
+GSDSimp. The combined model has more distinct features, and pruning it to
+the previous 70,000 cost 0.9 to 1.6 points on the dev splits; at 150
+epochs, every pruning level from 80,000 up stayed within one standard error
+(about 0.27 points) of the best dev score.</p>
+<h3 id="thaimodel"><a class="header" href="#thaimodel">thai.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>Thai</td></tr>
+<tr><td>Training Corpus</td><td>UD Thai-TUD (space-preserving TSV corpus)</td></tr>
+<tr><td>Epochs</td><td>10</td></tr>
+<tr><td>Feature Templates</td><td>with the tag features, the <code>TW</code> character trigrams (issue #336) and the <code>QW</code> character 4-grams (issue #343), no WC features</td></tr>
+<tr><td>Pruned To</td><td>top 35,000 features by |weight|</td></tr>
+<tr><td>Word F1 (held-out)</td><td>89.05%</td></tr>
+<tr><td>Boundary F1 (held-out)</td><td>95.82%</td></tr>
+<tr><td>File Size</td><td>~1.2 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>Thai is written without spaces between most words, but its text has
+spaces between phrases and sentences (11.3% of the word boundaries in the
+TUD train split), so the model is trained and evaluated on the
+space-preserving corpus like Korean and English (issue #332). It keeps
+the tag-dependent templates: tag-free, it lost 0.86 points on the dev
+split (measured before <code>TW</code>, issue #332). The <code>TW</code> character trigrams
+raised its held-out Word F1 from 83.54% to 88.40% (issue #336), and the
+<code>QW</code> character 4-grams to 89.05% (issue #343). Of the languages with a
+held-out test split, only Lao scores lower (85.36%, on another dataset);
+Cantonese, which has no train split, scores lower on documents held out
+of training. See
+<a href="language-support/thai.html">Thai</a> for the character
+types, the dev-split choices, the UD Thai-PUD figures and a comparison
+with <code>Intl.Segmenter</code>.</p>
+<h3 id="classical_chinesemodel"><a class="header" href="#classical_chinesemodel">classical_chinese.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>Classical Chinese (文言)</td></tr>
+<tr><td>Training Corpus</td><td>UD Classical_Chinese-Kyoto, as sentences followed by paragraphs</td></tr>
+<tr><td>Epochs</td><td>20</td></tr>
+<tr><td>Feature Templates</td><td>tag-free (pointwise), base templates only: no WC, <code>TW</code> or <code>QW</code> (22 of the 38 templates)</td></tr>
+<tr><td>Pruned To</td><td>top 40,000 features by |weight|</td></tr>
+<tr><td>Word F1 (held-out)</td><td>98.31% per sentence, 98.16% per paragraph (test); 95.21% on works held out of training</td></tr>
+<tr><td>Boundary F1 (held-out)</td><td>99.28% / 99.37% (test)</td></tr>
+<tr><td>File Size</td><td>~1.2 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>Kyoto’s dev and test splits are cut from the same works as its train
+split, so the settings were chosen by leave-one-document-out over the 8
+works of the train split instead of on the dev split (issue #334): each
+work is held out of training in turn and scored per paragraph. The mean
+over the 8 works is 95.21% Word F1, and the works range from 81.69%
+(金剛般若波羅蜜經) to 99.15% (禮記); read the test score as one for works
+the model has seen. See
+<a href="language-support/classical-chinese.html">Classical Chinese</a> for the
+character types, the template comparison and the scores per work.</p>
+<h3 id="vietnamesemodel"><a class="header" href="#vietnamesemodel">vietnamese.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>Vietnamese</td></tr>
+<tr><td>Training Corpus</td><td>UD Vietnamese-VTB train and dev (space-preserving TSV corpus), 25% of the sentences with their punctuation attached, 140 sentences added for titles, some sentences joined into one line (2,008 lines)</td></tr>
+<tr><td>Epochs</td><td>20</td></tr>
+<tr><td>Feature Templates</td><td>tag-free (pointwise), the base templates and the <code>SY</code> syllable templates (issue #333): no WC, <code>TW</code> or <code>QW</code> (25 of the 41 templates)</td></tr>
+<tr><td>Pruned To</td><td>not pruned (22,922 features)</td></tr>
+<tr><td>Word F1 (held-out)</td><td>90.88% (test); 87.43% on UD Vietnamese-TueCL</td></tr>
+<tr><td>Boundary F1 (held-out)</td><td>96.48% (test)</td></tr>
+<tr><td>File Size</td><td>~729 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>Vietnamese puts a space between syllables, and a word can contain spaces
+(<code>sinh viên</code>), so the model is trained and evaluated on the
+space-preserving corpus, and the segmenter decides the two gaps around a
+single space together (issue #333). Unlike the other bundled models, it is
+trained on the train and dev splits: VTB’s train split is smaller than its
+dev split, and the dev score was still rising with the share of train
+used. Every setting was fixed on dev beforehand, with models trained on
+train alone, and the test split was used only to score the bundled models. Looking up the pair of
+syllables around each space in the same training data scores 90.75% on
+the test split, and 80.03% on TueCL, whose punctuation is attached to the
+words. See <a href="language-support/vietnamese.html">Vietnamese</a> for the joint
+decision, the syllable features, the punctuation step and the dev-split
+choices.</p>
+<h3 id="cantonesemodel"><a class="header" href="#cantonesemodel">cantonese.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>Cantonese (粵語)</td></tr>
+<tr><td>Training Corpus</td><td>UD Cantonese-HK five times, then the UD Chinese-GSD train split</td></tr>
+<tr><td>Epochs</td><td>30</td></tr>
+<tr><td>Feature Templates</td><td>tag-free (pointwise), the base templates and <code>WC</code>, as for Chinese: no <code>TW</code> or <code>QW</code></td></tr>
+<tr><td>Pruned To</td><td>not pruned (125,367 features)</td></tr>
+<tr><td>Word F1 (held-out)</td><td>86.76% pooled over three documents, each held out of training in turn; 85.22% on a fourth, held out of every choice</td></tr>
+<tr><td>File Size</td><td>~3.7 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>UD Cantonese-HK has only a test split, so the bundled models are trained
+on the whole treebank, and the held-out figures come from models trained
+the same way on part of it: the settings were chosen by
+leave-one-document-out over three of its four documents, and models
+trained on those three scored the fourth once (issue #382). Adding the
+train split of UD Chinese-GSD (written Mandarin in Traditional
+characters) raised the held-out Word F1 by 5.11 points. The function-word
+class <code>F</code> lists Cantonese words (嘅, 咗, 喺, …) in place of Chinese’s. The
+gold files in <code>resources/eval/</code> are the whole treebank, which the models
+are trained on. See <a href="language-support/cantonese.html">Cantonese</a> for the
+character types, the template comparison, the training data and the
+scores per document.</p>
+<h3 id="laomodel"><a class="header" href="#laomodel">lao.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>Lao (ພາສາລາວ)</td></tr>
+<tr><td>Training Corpus</td><td>HVULao_NLP train (space-preserving TSV corpus, 9,973 lines)</td></tr>
+<tr><td>Epochs</td><td>10</td></tr>
+<tr><td>Feature Templates</td><td>tag-free (pointwise), the base templates, the <code>TW</code> character trigrams and the <code>QW</code> character 4-grams, as for Thai: no WC features</td></tr>
+<tr><td>Pruned To</td><td>not pruned (94,122 features)</td></tr>
+<tr><td>Word F1 (held-out)</td><td>85.36%</td></tr>
+<tr><td>Boundary F1 (held-out)</td><td>94.47%</td></tr>
+<tr><td>File Size</td><td>~3.1 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>Lao is written like Thai, without spaces between most words and with
+spaces between phrases (15.38% of the word boundaries of the training
+corpus), so the model is trained and evaluated on a space-preserving
+corpus (issue #388). HVULao_NLP is not a treebank: its segmented text and
+its raw text are in separate files, and <code>scripts/corpus_hvulao.py</code> copies
+the spaces of the raw text onto the segmented one. The character types
+are Thai’s codes, with the Lao letters in the classes of their Thai
+counterparts. As for Vietnamese, the segmenter decides the two gaps
+around a space together, which needs a tag-free model. The gold files are
+not in <code>resources/eval/</code>, since the dataset does not say what rights its
+source websites gave; <a href="language-support/lao.html">Lao</a> gives the commands
+that rebuild them, the dev-split choices, the POS tag mapping and the
+consistency of the dataset’s segmentation.</p>
+<h3 id="frenchmodel"><a class="header" href="#frenchmodel">french.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>French (français)</td></tr>
+<tr><td>Training Corpus</td><td>UD French-GSD, French-ParisStories and French-Rhapsodie train (space-preserving TSV corpus, 17,125 sentences), half the sentences rewritten in typeset styles, 580 sentences added for titles and initials, some joined into one line (13,333 lines)</td></tr>
+<tr><td>Epochs</td><td>20</td></tr>
+<tr><td>Feature Templates</td><td>tag-free (pointwise), the base templates and the <code>TW</code> character trigrams, as for English: no WC features</td></tr>
+<tr><td>Pruned To</td><td>not pruned (9,733 features)</td></tr>
+<tr><td>Word F1 (held-out)</td><td>99.77% (GSD); 99.73% (ParisStories), 99.61% (Rhapsodie)</td></tr>
+<tr><td>Boundary F1 (held-out)</td><td>99.89% (GSD)</td></tr>
+<tr><td>File Size</td><td>~263 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>French is written with spaces between words, so the model is trained and
+evaluated on the space-preserving corpus like English (issue #437). The
+character types are English’s codes, with the accented Latin letters as
+letters, the guillemets as punctuation and U+202F as a space, and
+<code>scripts/typeset_french.py</code> rewrites half the training sentences with
+U+2019 apostrophes and the no-break spaces of typeset French, which the
+treebanks do not have; on the GSD test split rewritten in those styles,
+the Word F1 is the same, 99.77%. A contraction such as <code>du</code>
+(<code>de</code> + <code>le</code>) is one token. The gold files of the GSD test split are in
+<code>resources/eval/</code>; see <a href="language-support/french.html">French</a> for the
+dev-split choices and the scores per style.</p>
+<h3 id="classical_tibetanmodel"><a class="header" href="#classical_tibetanmodel">classical_tibetan.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>Classical Tibetan (ཆོས་སྐད།)</td></tr>
+<tr><td>Training Corpus</td><td>Tibetan in Digital Communication, four texts (space-preserving TSV corpus, 32,302 lines)</td></tr>
+<tr><td>Epochs</td><td>20</td></tr>
+<tr><td>Feature Templates</td><td>tag-free (pointwise), the base templates, the <code>TW</code> character trigrams and the <code>SY1</code> to <code>SY7</code> syllable templates: no WC features</td></tr>
+<tr><td>Pruned To</td><td>not pruned (91,086 features)</td></tr>
+<tr><td>Word F1 (held-out)</td><td>91.47% pooled over three groups of texts; 96.71%, 87.75% and 88.75% per group</td></tr>
+<tr><td>Boundary F1 (held-out)</td><td>98.73%, 94.71% and 95.64% per group</td></tr>
+<tr><td>File Size</td><td>~3.7 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>Classical Tibetan writes a mark after each syllable, the tsheg, and does
+not mark words (issue #416). The <code>SY</code> templates read the two whole
+syllables on each side of a tsheg; with <code>SY4</code> to <code>SY7</code> the model has the
+format <code>v5</code>, which litsea 0.20.0 and earlier refuse to load. The corpus has
+no test split and the bundled model is trained on all of it, so the held-out
+figures come from models trained the same way on two of the three groups of
+texts and scored on the last fifth of the pages of the third. These pages
+are the gold files in <code>resources/eval/</code>, which are <strong>not</strong> held out for the
+bundled models. The model is for Classical, not modern, Tibetan. See
+<a href="language-support/classical-tibetan.html">Classical Tibetan</a> for the choices
+and the sources.</p>
+<h3 id="spanishmodel"><a class="header" href="#spanishmodel">spanish.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>Spanish (español)</td></tr>
+<tr><td>Training Corpus</td><td>UD Spanish-AnCora and Spanish-GSD train (space-preserving TSV corpus, 28,473 sentences), half the sentences rewritten in typeset styles, 140 sentences added for titles, some joined into one line (21,535 lines)</td></tr>
+<tr><td>Epochs</td><td>10</td></tr>
+<tr><td>Feature Templates</td><td>tag-free (pointwise), the base templates and the <code>TW</code> character trigrams, as for French: no WC features</td></tr>
+<tr><td>Pruned To</td><td>not pruned (7,609 features)</td></tr>
+<tr><td>Word F1 (held-out)</td><td>99.81% (GSD); 99.94% (AnCora)</td></tr>
+<tr><td>Boundary F1 (held-out)</td><td>99.93% (GSD); 99.98% (AnCora)</td></tr>
+<tr><td>File Size</td><td>~206 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>Spanish is written with spaces between words, so the model is trained and
+evaluated on the space-preserving corpus like French, with the same
+character types (issue #474). A pronoun attached to its verb is a word of
+its own (<code>hacer</code> + <code>se</code>, <code>situándo</code> + <code>se</code>); the contractions <code>del</code> and
+<code>al</code> are one token. <code>scripts/typeset_spanish.py</code> rewrites half the
+training sentences with guillemets or curly quotation marks, dashes and
+no-break spaces, which AnCora does not have. The gold files of the GSD
+test split are in <code>resources/eval/</code>; see
+<a href="language-support/spanish.html">Spanish</a> for how to rebuild AnCora’s, the
+dev-split choices and the scores on treebanks the model is not trained
+on.</p>
+<h3 id="portuguesemodel"><a class="header" href="#portuguesemodel">portuguese.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>Portuguese (português)</td></tr>
+<tr><td>Training Corpus</td><td>UD Portuguese-Bosque (the sentences from Folha de S. Paulo only), -Porttinari, -PetroGold, -PortJur, -DANTEStocks and -Alienista train (space-preserving TSV corpus, 21,070 sentences), 940 sentences added for titles and initials, some joined into one line (17,394 lines)</td></tr>
+<tr><td>Epochs</td><td>20</td></tr>
+<tr><td>Feature Templates</td><td>tag-free (pointwise), the base templates and the <code>TW</code> character trigrams, as for French: no WC features</td></tr>
+<tr><td>Pruned To</td><td>not pruned (14,918 features)</td></tr>
+<tr><td>Word F1 (held-out)</td><td>99.80% (Alienista); 99.92% (Porttinari)</td></tr>
+<tr><td>Boundary F1 (held-out)</td><td>99.93% (Alienista); 99.97% (Porttinari)</td></tr>
+<tr><td>File Size</td><td>~402 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>Portuguese is written with spaces between words, so the model is trained and
+evaluated on the space-preserving corpus like French, with the same
+character types (issue #465). A pronoun after a hyphen is a word of its own,
+with the hyphen (<code>tornou</code> + <code>-se</code>); contractions such as <code>do</code> and <code>na</code> are
+one token, while <code>ao</code> is <code>a</code> + <code>o</code>. The gold files of the Alienista test
+split are in <code>resources/eval/</code>; see
+<a href="language-support/portuguese.html">Portuguese</a> for the scores on nine other
+test sets, the dev-split choices and the sources of the text.</p>
+<h2 id="training-procedure"><a class="header" href="#training-procedure">Training Procedure</a></h2>
+<p>The segmentation models (<code>&lt;language&gt;.model</code>) are retrained with the
+binary-perceptron-collapse procedure (#165), which needs no engine changes
+but does need a few extra steps beyond plain <code>litsea train</code> (see <a href="training-guide/training-models.html">Training
+Models</a> for the plain AdaBoost
+procedure):</p>
+<pre><code class="language-sh"># 1. Extract plain boundary features (the same step as before). Add
+#    --tag-free to drop the 16 tag-dependent templates and train a
+#    pointwise model (see the next section). Add --format tsv for a
+#    language whose text has spaces.
+litsea extract -l &lt;language&gt; [--format tsv] [--tag-free] &lt;corpus&gt; &lt;features.txt&gt;
+
+# 2. Remap boundary labels 1/-1 -&gt; B/O. This is required for correctness. not
+#    cosmetic: it makes the perceptron's own tie-break (lowest class index
+#    wins) agree with AdaBoost's "score &gt;= 0.0 favors boundary" convention.
+#    Training directly on "1"/"-1" would silently invert what ties resolve to.
+sed -i 's/^1\t/B\t/; s/^-1\t/O\t/' &lt;features.txt&gt;
+
+# 3. Train a 2-class Averaged Perceptron. --perceptron is the generic
+#    trainer (PerceptronTrainer treats labels as opaque strings).
+litsea train --perceptron --num-epochs &lt;N&gt; &lt;features.txt&gt; &lt;perceptron.model&gt;
+
+# 4. Collapse to the plain AdaBoost model format (lossless -- see the
+#    script's docstring for the derivation).
+scripts/collapse_binary_perceptron.py &lt;perceptron.model&gt; &lt;collapsed.model&gt;
+
+# 5. Optional: if the larger feature count regresses `cargo bench --
+#    external_corpus` throughput more than acceptable, prune to the top-N
+#    features by magnitude and re-check both held-out quality and speed.
+scripts/prune_adaboost_model.py &lt;collapsed.model&gt; &lt;pruned.model&gt; &lt;n&gt;
+</code></pre>
+<p>Epoch count and pruning threshold are per-language tuning knobs, not fixed
+constants – pick them from an epoch sweep and a quality-vs-throughput
+sweep on held-out data, the same way the bundled models above were chosen
+(see the issue for the full sweep data). As a general shape: quality keeps
+improving well past a handful of epochs and eventually plateaus (or
+mildly overfits, as Thai does past ~30 epochs) rather than needing a
+single “correct” epoch count; pruning quality tends to degrade gracefully
+until a language-specific cliff, so sweep a few pruning levels around
+where <code>cargo bench</code> throughput starts recovering rather than guessing one
+number.</p>
+<p>The corpora below come from UD release r2.19, which
+<code>scripts/download_udtreebank.sh</code> clones by default. The Korean, English,
+Vietnamese, French and Spanish models were trained on it (issue #501), and
+so were the Portuguese ones (issue #465).
+The other models were trained on release r2.18, whose corpora for
+them are byte for byte the same as r2.19’s, so the commands below give
+the same models from either release (the corpora were compared; these
+models were not retrained).</p>
+<p>The corpora of those six languages pass through
+<code>scripts/join_sentences.py</code> last, which joins some of the sentences into
+one line, and all but the Korean one through
+<code>scripts/add_abbreviations.py</code> before it, which adds sentences for titles
+such as <code>Prof.</code> (issue #501, see <a href="training-guide/preparing-corpus.html#several-sentences-per-line">Preparing a
+Corpus</a>). The
+epochs, the pruning and the feature sets were chosen before that, on corpora of one
+sentence per line, and were not chosen again.</p>
+<p>The Korean and English corpora are the train splits of UD Korean-GSD and
+English-EWT, the English one with sentences added for titles and initials:</p>
+<pre><code class="language-sh">for t in ko en; do
+  train=$(bash scripts/download_udtreebank.sh -l "$t" -o /tmp)
+  bash scripts/corpus_udtreebank.sh -s "$train" "/tmp/$t.tsv"
+  bash scripts/corpus_udtreebank.sh -p -s "$train" "/tmp/${t}_pos.tsv"
+done
+scripts/add_abbreviations.py -l english --seed 1 /tmp/en.tsv /tmp/en_abbr.tsv
+scripts/add_abbreviations.py --pos -l english --seed 1 /tmp/en_pos.tsv /tmp/en_pos_abbr.tsv
+scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/ko.tsv ko_corpus.tsv
+scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/ko_pos.tsv ko_corpus_pos.tsv
+scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/en_abbr.tsv en_corpus.tsv
+scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/en_pos_abbr.tsv en_corpus_pos.tsv
+</code></pre>
+<p>With <code>ko_corpus.tsv</code>, the procedure above with <code>--format tsv --tag-free</code> at
+30 epochs, not pruned, reproduces <code>korean.model</code> byte for byte; with
+<code>en_corpus.tsv</code>, at 100 epochs and pruned to 10,000 features, it reproduces
+<code>english.model</code>. <code>korean_pos.model</code> and <code>english_pos.model</code> are <code>litsea extract --pos --format tsv --stage2-features full</code> on <code>ko_corpus_pos.tsv</code>
+and <code>en_corpus_pos.tsv</code> followed by <code>litsea train --pos</code> with
+<code>--num-epochs 20</code> and <code>--num-epochs 50</code>.</p>
+<p>The Chinese corpus is the UD Chinese-GSD train split (Traditional
+characters) followed by the UD Chinese-GSDSimp train split (the same
+sentences in Simplified characters), both from release r2.19 (issue #331):</p>
+<pre><code class="language-sh">gsd=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
+gsdsimp=$(bash scripts/download_udtreebank.sh -l zh-hans -o /tmp)
+bash scripts/corpus_udtreebank.sh "$gsd" /tmp/gsd.txt
+bash scripts/corpus_udtreebank.sh "$gsdsimp" /tmp/gsdsimp.txt
+cat /tmp/gsd.txt /tmp/gsdsimp.txt &gt; chinese_corpus.txt
+</code></pre>
+<p>With this corpus, the procedure above at 150 epochs and pruned to 80,000
+features reproduces <code>chinese.model</code> byte for byte. The
+<a href="#two-stage-pos-tagging-models">two-stage</a> <code>chinese_pos.model</code> is trained on
+the same two splits, written with <code>corpus_udtreebank.sh -p</code>.</p>
+<p>The Thai corpus is the UD Thai-TUD train split of release r2.19, written
+with its spaces (issue #332):</p>
+<pre><code class="language-sh">tud=$(bash scripts/download_udtreebank.sh -l th -o /tmp)
+bash scripts/corpus_udtreebank.sh -s "$tud" thai_corpus.tsv
+bash scripts/corpus_udtreebank.sh -p -s "$tud" thai_corpus_pos.tsv
+</code></pre>
+<p>With <code>thai_corpus.tsv</code>, the procedure above (<code>--format tsv</code>, no
+<code>--tag-free</code>) at 10 epochs, pruned to 35,000 features, reproduces
+<code>thai.model</code> byte for byte; <code>thai_pos.model</code> is <code>litsea extract --pos --format tsv --stage2-features full -l thai</code> on <code>thai_corpus_pos.tsv</code> followed by
+<code>litsea train --pos --num-epochs 20</code>.</p>
+<p>The Classical Chinese corpus is the UD Classical_Chinese-Kyoto train split
+of release r2.19, as its sentences followed by its paragraphs (<code>-j</code>,
+issue #334):</p>
+<pre><code class="language-sh">kyoto=$(bash scripts/download_udtreebank.sh -l lzh -o /tmp)
+bash scripts/corpus_udtreebank.sh "$kyoto" /tmp/kyoto.txt
+bash scripts/corpus_udtreebank.sh -j "$kyoto" /tmp/kyoto_par.txt
+cat /tmp/kyoto.txt /tmp/kyoto_par.txt &gt; classical_chinese_corpus.txt
+bash scripts/corpus_udtreebank.sh -p "$kyoto" /tmp/kyoto_pos.txt
+bash scripts/corpus_udtreebank.sh -p -j "$kyoto" /tmp/kyoto_par_pos.txt
+cat /tmp/kyoto_pos.txt /tmp/kyoto_par_pos.txt &gt; classical_chinese_corpus_pos.txt
+</code></pre>
+<p>With <code>classical_chinese_corpus.txt</code>, the procedure above with
+<code>--tag-free</code> at 20 epochs, pruned to 40,000 features, reproduces
+<code>classical_chinese.model</code> byte for byte; <code>classical_chinese_pos.model</code> is
+<code>litsea extract --pos --stage2-features balanced -l classical_chinese</code> on
+<code>classical_chinese_corpus_pos.txt</code> followed by <code>litsea train --pos --num-epochs 7</code>.</p>
+<p>The Vietnamese corpus is the UD Vietnamese-VTB train and dev splits of
+release r2.19, written with their spaces, with the 161 <code>LBKT</code> and <code>RBKT</code>
+tokens of dev mapped back to <code>(</code> and <code>)</code>, and with a quarter of the
+sentences rewritten with their punctuation attached (<code>attach_punctuation.py</code>,
+issue #333), then with sentences added for titles and some sentences joined:</p>
+<pre><code class="language-sh">vtb=$(bash scripts/download_udtreebank.sh -l vi -o /tmp)
+for split in train dev; do
+    bash scripts/corpus_udtreebank.sh -s "${vtb%train.conllu}${split}.conllu" "/tmp/vtb_${split}.tsv"
+    bash scripts/corpus_udtreebank.sh -p -s "${vtb%train.conllu}${split}.conllu" "/tmp/vtb_${split}_pos.tsv"
+done
+perl -pi -e 's/(?&lt;![^\t])LBKT(?=[\t\/]|$)/(/g; s/(?&lt;![^\t])RBKT(?=[\t\/]|$)/)/g' /tmp/vtb_dev.tsv /tmp/vtb_dev_pos.tsv
+cat /tmp/vtb_train.tsv /tmp/vtb_dev.tsv &gt; /tmp/vtb.tsv
+cat /tmp/vtb_train_pos.tsv /tmp/vtb_dev_pos.tsv &gt; /tmp/vtb_pos.tsv
+scripts/attach_punctuation.py --fraction 0.25 --seed 1 /tmp/vtb.tsv /tmp/vtb_attached.tsv
+scripts/attach_punctuation.py --pos --fraction 0.25 --seed 1 /tmp/vtb_pos.tsv /tmp/vtb_pos_attached.tsv
+scripts/add_abbreviations.py -l vietnamese --seed 1 /tmp/vtb_attached.tsv /tmp/vtb_attached_abbr.tsv
+scripts/add_abbreviations.py --pos -l vietnamese --seed 1 /tmp/vtb_pos_attached.tsv /tmp/vtb_pos_attached_abbr.tsv
+scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/vtb_attached_abbr.tsv vietnamese_corpus.tsv
+scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/vtb_pos_attached_abbr.tsv vietnamese_corpus_pos.tsv
+</code></pre>
+<p>With <code>vietnamese_corpus.tsv</code>, the procedure above with <code>--format tsv --tag-free</code> at 20 epochs, not pruned, reproduces <code>vietnamese.model</code> byte
+for byte; <code>vietnamese_pos.model</code> is <code>litsea extract --pos --format tsv --stage2-features full -l vietnamese</code> on <code>vietnamese_corpus_pos.tsv</code>
+followed by <code>litsea train --pos --num-epochs 70</code>.</p>
+<p>The Cantonese corpus is the whole UD Cantonese-HK treebank of release
+r2.19, which has only a test split, five times, followed by the UD
+Chinese-GSD train split of the same release (issue #382):</p>
+<pre><code class="language-sh">hk=$(bash scripts/download_udtreebank.sh -l yue -o /tmp)
+gsd=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
+bash scripts/corpus_udtreebank.sh "$hk" /tmp/hk.txt
+bash scripts/corpus_udtreebank.sh "$gsd" /tmp/gsd.txt
+cat /tmp/hk.txt /tmp/hk.txt /tmp/hk.txt /tmp/hk.txt /tmp/hk.txt /tmp/gsd.txt &gt; cantonese_corpus.txt
+bash scripts/corpus_udtreebank.sh -p "$hk" /tmp/hk_pos.txt
+bash scripts/corpus_udtreebank.sh -p "$gsd" /tmp/gsd_pos.txt
+cat /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/gsd_pos.txt &gt; cantonese_corpus_pos.txt
+</code></pre>
+<p>With <code>cantonese_corpus.txt</code>, the procedure above with <code>--tag-free</code> at 30
+epochs, not pruned, reproduces <code>cantonese.model</code> byte for byte;
+<code>cantonese_pos.model</code> is <code>litsea extract --pos --stage2-features full -l cantonese</code> on <code>cantonese_corpus_pos.txt</code> followed by <code>litsea train --pos --num-epochs 100</code>.</p>
+<p>The Lao corpus is the training split of HVULao_NLP at commit ec8be4f1,
+its segmented sentences with the spaces of its raw sentences, and for
+POS with its tags mapped to UPOS (issue #388):</p>
+<pre><code class="language-sh">hvu=$(bash scripts/download_hvulao.sh -o /tmp)
+scripts/corpus_hvulao.py "$hvu" lao_corpus.tsv
+scripts/corpus_hvulao.py --pos "$hvu" lao_corpus_pos.tsv
+</code></pre>
+<p>With <code>lao_corpus.tsv</code>, the procedure above with <code>--format tsv --tag-free</code>
+at 10 epochs, not pruned, reproduces <code>lao.model</code> byte for byte;
+<code>lao_pos.model</code> is <code>litsea extract --pos --format tsv --stage2-features balanced -l lao</code> on <code>lao_corpus_pos.tsv</code> followed by <code>litsea train --pos --num-epochs 50</code>.</p>
+<p>The French corpus is the train splits of UD French-GSD, French-ParisStories
+and French-Rhapsodie, each with half its sentences rewritten in a typeset
+style (issue #437), then with sentences added for titles and initials and
+some sentences joined:</p>
+<pre><code class="language-sh">for t in fr fr-parisstories fr-rhapsodie; do
+  train=$(bash scripts/download_udtreebank.sh -l "$t" -o /tmp)
+  bash scripts/corpus_udtreebank.sh -s "$train" "/tmp/$t.tsv"
+  bash scripts/corpus_udtreebank.sh -p -s "$train" "/tmp/${t}_pos.tsv"
+  scripts/typeset_french.py --fraction 0.5 --seed 1 "/tmp/$t.tsv" "/tmp/${t}_typeset.tsv"
+  scripts/typeset_french.py --pos --fraction 0.5 --seed 1 "/tmp/${t}_pos.tsv" "/tmp/${t}_pos_typeset.tsv"
+done
+cat /tmp/fr_typeset.tsv /tmp/fr-parisstories_typeset.tsv /tmp/fr-rhapsodie_typeset.tsv &gt; /tmp/french.tsv
+cat /tmp/fr_pos_typeset.tsv /tmp/fr-parisstories_pos_typeset.tsv /tmp/fr-rhapsodie_pos_typeset.tsv &gt; /tmp/french_pos.tsv
+scripts/add_abbreviations.py -l french --seed 1 /tmp/french.tsv /tmp/french_abbr.tsv
+scripts/add_abbreviations.py --pos -l french --seed 1 /tmp/french_pos.tsv /tmp/french_pos_abbr.tsv
+scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/french_abbr.tsv french_corpus.tsv
+scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/french_pos_abbr.tsv french_corpus_pos.tsv
+</code></pre>
+<p>With <code>french_corpus.tsv</code>, the procedure above with <code>--format tsv --tag-free</code> at 20 epochs, not pruned, reproduces <code>french.model</code> byte for
+byte; <code>french_pos.model</code> is <code>litsea extract --pos --format tsv --stage2-features full -l french</code> on <code>french_corpus_pos.tsv</code> followed by
+<code>litsea train --pos --num-epochs 20</code>.</p>
+<p>The Classical Tibetan corpus is the four texts of classical-tibetan-corpus
+at commit ef1be0ab, with the spaces of its raw text (issue #416):</p>
+<pre><code class="language-sh">tib=$(bash scripts/download_tibetan.sh -o /tmp)
+scripts/corpus_tibetan.py "$tib" tibetan_corpus.tsv
+scripts/corpus_tibetan.py --pos "$tib" tibetan_corpus_pos.tsv
+</code></pre>
+<p>With <code>tibetan_corpus.tsv</code>, the procedure above with <code>--format tsv --tag-free</code> at 20 epochs, not pruned, reproduces <code>classical_tibetan.model</code>
+byte for byte; <code>classical_tibetan_pos.model</code> is <code>litsea extract --pos --format tsv --stage2-features full -l classical_tibetan</code> on
+<code>tibetan_corpus_pos.tsv</code> followed by <code>litsea train --pos --num-epochs 20</code>.</p>
+<p>The Spanish corpus is the train splits of UD Spanish-AnCora and
+Spanish-GSD, each with half its sentences rewritten in a typeset style
+(issue #474), then with sentences added for titles and some sentences
+joined:</p>
+<pre><code class="language-sh">for t in es es-gsd; do
+  train=$(bash scripts/download_udtreebank.sh -l "$t" -o /tmp)
+  bash scripts/corpus_udtreebank.sh -s "$train" "/tmp/$t.tsv"
+  bash scripts/corpus_udtreebank.sh -p -s "$train" "/tmp/${t}_pos.tsv"
+  scripts/typeset_spanish.py --fraction 0.5 --seed 1 "/tmp/$t.tsv" "/tmp/${t}_typeset.tsv"
+  scripts/typeset_spanish.py --pos --fraction 0.5 --seed 1 "/tmp/${t}_pos.tsv" "/tmp/${t}_pos_typeset.tsv"
+done
+cat /tmp/es_typeset.tsv /tmp/es-gsd_typeset.tsv &gt; /tmp/spanish.tsv
+cat /tmp/es_pos_typeset.tsv /tmp/es-gsd_pos_typeset.tsv &gt; /tmp/spanish_pos.tsv
+scripts/add_abbreviations.py -l spanish --seed 1 /tmp/spanish.tsv /tmp/spanish_abbr.tsv
+scripts/add_abbreviations.py --pos -l spanish --seed 1 /tmp/spanish_pos.tsv /tmp/spanish_pos_abbr.tsv
+scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/spanish_abbr.tsv spanish_corpus.tsv
+scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/spanish_pos_abbr.tsv spanish_corpus_pos.tsv
+</code></pre>
+<p>With <code>spanish_corpus.tsv</code>, the procedure above with <code>--format tsv --tag-free</code> at 10 epochs, not pruned, reproduces <code>spanish.model</code> byte for
+byte; <code>spanish_pos.model</code> is <code>litsea extract --pos --format tsv --stage2-features full -l spanish</code> on <code>spanish_corpus_pos.tsv</code> followed by
+<code>litsea train --pos --num-epochs 10</code>.</p>
+<p>The Portuguese corpus is the train splits of six treebanks, of UD
+Portuguese-Bosque only the sentences from Folha de S. Paulo (issue #465),
+with sentences added for titles and initials and some sentences joined:</p>
+<pre><code class="language-sh">for t in pt-bosque pt pt-petrogold pt-portjur pt-dantestocks pt-alienista; do
+  train=$(bash scripts/download_udtreebank.sh -l "$t" -o /tmp)
+  if [ "$t" = pt-bosque ]; then
+    # Only the sentences from Folha de S. Paulo (see License)
+    awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = CF/' "$train" &gt; /tmp/bosque_folha.conllu
+    train=/tmp/bosque_folha.conllu
+  fi
+  bash scripts/corpus_udtreebank.sh -s "$train" "/tmp/$t.tsv"
+  bash scripts/corpus_udtreebank.sh -p -s "$train" "/tmp/${t}_pos.tsv"
+done
+cat /tmp/pt-bosque.tsv /tmp/pt.tsv /tmp/pt-petrogold.tsv /tmp/pt-portjur.tsv \
+  /tmp/pt-dantestocks.tsv /tmp/pt-alienista.tsv &gt; /tmp/portuguese.tsv
+cat /tmp/pt-bosque_pos.tsv /tmp/pt_pos.tsv /tmp/pt-petrogold_pos.tsv /tmp/pt-portjur_pos.tsv \
+  /tmp/pt-dantestocks_pos.tsv /tmp/pt-alienista_pos.tsv &gt; /tmp/portuguese_pos.tsv
+scripts/add_abbreviations.py -l portuguese --seed 1 /tmp/portuguese.tsv /tmp/portuguese_abbr.tsv
+scripts/add_abbreviations.py --pos -l portuguese --seed 1 /tmp/portuguese_pos.tsv /tmp/portuguese_pos_abbr.tsv
+scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/portuguese_abbr.tsv portuguese_corpus.tsv
+scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/portuguese_pos_abbr.tsv portuguese_corpus_pos.tsv
+</code></pre>
+<p>With <code>portuguese_corpus.tsv</code>, the procedure above with <code>--format tsv --tag-free</code> at 20 epochs, not pruned, reproduces <code>portuguese.model</code> byte for
+byte; <code>portuguese_pos.model</code> is <code>litsea extract --pos --format tsv --stage2-features full -l portuguese</code> on <code>portuguese_corpus_pos.tsv</code> followed
+by <code>litsea train --pos --num-epochs 20</code>.</p>
+<h2 id="tag-free-pointwise-models"><a class="header" href="#tag-free-pointwise-models">Tag-Free (Pointwise) Models</a></h2>
+<p>16 of the boundary feature templates (<code>UP*</code>/<code>BP*</code>/<code>UQ*</code>/<code>BQ*</code>/<code>TQ*</code>) read
+the model’s own boundary decisions at the previous one to three positions.
+They chain each decision to the previous ones, which forces <code>segment()</code>’s
+scoring into a strictly sequential pass. A model trained <strong>without</strong> them
+(<code>litsea extract --tag-free</code>) is <em>pointwise</em> – every position depends
+only on the input text – and <code>segment()</code> detects this at model-load time
+and skips the sequential pass entirely (issue #183).</p>
+<p>What the tag features are worth differs sharply by language (Korean,
+Japanese and Chinese figures from converged epoch sweeps on the UD GSD test
+splits; English figures from the UD English-EWT dev split, see the note
+below the table; issue #183):</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Language</th><th>Word F1 with tags</th><th>Word F1 tag-free</th><th>Throughput change</th></tr>
+</thead>
+<tbody>
+<tr><td>Korean</td><td>99.90%</td><td><strong>99.91%</strong></td><td>faster (sequential pass skipped)</td></tr>
+<tr><td>English</td><td>98.71%</td><td><strong>98.68%</strong>*</td><td>faster (sequential pass skipped)</td></tr>
+<tr><td>Japanese</td><td><strong>96.70%</strong></td><td>96.33%</td><td>~+45-50% measured end-to-end</td></tr>
+<tr><td>Chinese†</td><td><strong>90.69%</strong></td><td>90.18%</td><td>~+12% measured end-to-end</td></tr>
+<tr><td>Thai‡</td><td><strong>82.76%</strong></td><td>81.90%</td><td>~+22% measured end-to-end</td></tr>
+<tr><td>Classical Chinese§</td><td>95.21%</td><td><strong>95.21%</strong></td><td>faster (sequential pass skipped)</td></tr>
+<tr><td>Cantonese¶</td><td><strong>86.93%</strong></td><td>86.76%</td><td>faster (sequential pass skipped)</td></tr>
+<tr><td>Lao‖</td><td><strong>86.80%</strong></td><td>86.71%</td><td>faster (sequential pass skipped)</td></tr>
+</tbody>
+</table>
+</div>
+<p>† Measured on the previous <code>chinese.model</code>, trained on UD Chinese-GSD
+alone. The row was not measured again when the model was retrained on GSD
+and GSDSimp (issue #331).</p>
+<p>* English’s dev-split comparison (98.71% with tags vs. 98.68% tag-free, a
+0.03pt difference) is close enough that either choice is defensible; the
+bundled model ships tag-free for the same throughput reason as Korean. The
+held-out test-split figure of the <code>english.model</code> of that time (98.31%)
+was measured only once, at the end of the sweep, and is not directly
+comparable to this dev-split pair.</p>
+<p>‡ UD Thai-TUD dev split, 30 epochs (issue #332). The throughput change is
+<code>litsea segment</code> on the TUD train text, pinned to one core (34.6M against
+42.2M characters per second).</p>
+<p>§ The mean over the 8 works of the UD Classical_Chinese-Kyoto train
+split, each held out of training in turn, for the best setting of each
+side (issue #334). The difference is -0.00 points, with a standard error
+of 0.02.</p>
+<p>¶ Pooled over three of the four documents of UD Cantonese-HK, each held
+out of training in turn, with the UD Chinese-GSD train split in the
+training data, for the best setting of each side (issue #382). The
+difference is +0.17 points, with a standard error of 0.26.</p>
+<p>‖ The dev split of HVULao_NLP (the last 100 lines of every 1,000
+training lines), with the <code>TW</code> and <code>QW</code> templates and, on the tag-free
+side, the joint decision of a space, for the best epoch count of each
+side (issue #388). The difference is +0.10 points before rounding, with a
+standard error of 0.14.</p>
+<p>Every row but Classical Chinese’s, Cantonese’s and Lao’s was measured with the templates of its
+time, before the <code>TW</code> character trigrams (issue #336); the comparison has
+not been repeated with them.</p>
+<p>With the inter-eojeol space signal available, Korean’s tag features
+contribute nothing, so <code>korean.model</code> ships tag-free (and ~22% smaller).
+English is close behind for the same reason (dominant whitespace signal).
+For Classical Chinese, whose words are nearly all one character, they
+made no difference either, so <code>classical_chinese.model</code> ships tag-free.
+For Cantonese they were within one standard error, so <code>cantonese.model</code>
+ships tag-free too.
+For Lao too, so <code>lao.model</code> ships tag-free, and its segmenter decides the
+two gaps around a space together, as Vietnamese’s does (see
+<a href="language-support/lao.html#feature-templates">Lao</a>).
+French is not in the table: <code>french.model</code> ships tag-free as English’s
+does, and its settings were chosen among tag-free models only (see
+<a href="language-support/french.html#how-the-settings-were-chosen">French</a>).
+The same holds for Classical Tibetan, Spanish and Portuguese:
+<code>classical_tibetan.model</code>, <code>spanish.model</code> and <code>portuguese.model</code> ship
+tag-free, and their settings were chosen among tag-free models only.
+Vietnamese is not in the table: its segmenter decides the two gaps around
+a space together, which needs a pointwise model, so <code>vietnamese.model</code>
+ships tag-free (see
+<a href="language-support/vietnamese.html#deciding-a-space-once">Vietnamese</a>).
+For Japanese, Chinese and Thai they still buy 0.37-0.86pt of Word F1, so the
+bundled models keep them – quality stays the default. If your workload
+prefers speed, retrain with the same procedure above plus <code>--tag-free</code> on
+the extract step; the throughput numbers were measured on this project’s
+development machine with the paired methodology of
+<a href="advanced/benchmarking.html">Benchmarking</a>, so expect the ratio, not the
+absolute numbers, to carry over.</p>
+<p>The Japanese and Chinese throughput changes were measured in issue #183.
+Issue #318 then folded the sequential pass into four tables and made
+<code>segment()</code> with the bundled <code>japanese.model</code> and <code>chinese.model</code> 1.18
+and 1.30 times as fast (one core, the <code>external_corpus</code> corpora), so the
+gain of retraining tag-free is likely smaller today; it has not been
+measured again.</p>
+<h2 id="two-stage-pos-tagging-models"><a class="header" href="#two-stage-pos-tagging-models">Two-Stage POS Tagging Models</a></h2>
+<p>The <a href="algorithm/two-stage-tagging.html">two-stage architecture</a> (issue #147)
+segments with a binary boundary classifier and tags each resulting word
+through a candidate-tag lexicon plus a word-level tagger, instead of
+scoring every UPOS class at every character position.</p>
+<p>Held-out rows are word / tagged-word F1 measured with <code>litsea evaluate --pos</code> on the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB test splits (see <a href="training-guide/evaluating-models.html">Evaluating
+Models</a>); the Cantonese ones come from
+documents of UD Cantonese-HK held out of training, as for <code>cantonese.model</code>,
+the Lao ones from the test split of HVULao_NLP, the French ones from the
+test split of UD French-GSD, the Spanish ones from the test splits of UD
+Spanish-GSD and Spanish-AnCora, the Portuguese ones from those of UD
+Portuguese-Alienista and -Porttinari, and the Classical Tibetan ones from texts held
+out of training, as for <code>classical_tibetan.model</code>. Some languages, such as Japanese and Chinese,
+are written without spaces, so their corpus and their real input are the
+same thing. The text of the others has spaces: between words (Korean,
+English), between syllables (Vietnamese) or between phrases (Thai). These
+are trained and evaluated on the <strong>space-preserving</strong> corpus (<code>--format tsv</code>, issue #198; <a href="language-support/overview.html#how-languages-differ">How Languages
+Differ</a> lists them), so
+their numbers below are likewise real-world numbers. “Stage-2 feature set”
+is the word-level template selection (<code>fast</code>, <code>balanced</code>, or <code>full</code>; see
+<a href="training-guide/extracting-features.html">Extracting Features</a>) chosen for the
+bundled file per language, from the measured tradeoff in <a href="algorithm/two-stage-tagging.html#choosing-a-stage-2-feature-set">Two-Stage
+Tagging</a>.
+Throughput is from <code>cargo bench -- external_corpus</code> on the same corpora as
+the <a href="advanced/benchmarking.html">Benchmarking</a> page, run on this project’s
+development machine (not dedicated, idle hardware – see that page’s
+methodology note).</p>
+<p><strong>Epoch note</strong>: an epoch sweep during two-stage bundling (10 to 150
+epochs) found that stage 1’s <em>segmentation</em> quality specifically continues
+improving well past 10 epochs and plateaus around 50 – the bundled
+two-stage models below use 50 epochs, chosen from that sweep, except
+<code>korean_pos.model</code>: when it was retrained on the space-preserving corpus
+(issue #198), a dev-split sweep on the new corpus settled on 20 (see the
+Korean protocol note below), <code>thai_pos.model</code>, which uses 20 from a
+dev-split sweep over 10 to 100 epochs (issue #332), and
+<code>classical_chinese_pos.model</code>, which uses 7 from a sweep over 3 to 50
+epochs on works held out of training (issue #334), and <code>vietnamese_pos.model</code>,
+which uses 70, the best of a dev-split sweep over 10 to 100 epochs (issue #333), and
+<code>cantonese_pos.model</code>, which uses 100 from a sweep over 10 to 150 epochs on
+documents held out of training (issue #382). <code>lao_pos.model</code> uses 50, the
+best of a dev-split sweep over 10 to 100 epochs (issue #388).
+<code>french_pos.model</code> uses 20, from a dev-split sweep over 10, 20 and 50
+epochs (issue #437).
+<code>classical_tibetan_pos.model</code> uses 20 too, the best of a sweep over 5 to 50
+epochs on texts held out of training (issue #416). <code>spanish_pos.model</code> uses
+10: on the dev splits, 20 and 50 epochs were level with it (issue #474).
+<code>portuguese_pos.model</code> uses 20, from a dev-split sweep over 5 to 50 epochs
+(issue #465).
+When retraining, a one-shot low-epoch run
+will understate the quality the architecture can reach (see the
+<a href="algorithm/two-stage-tagging.html#a-methodology-note-use-enough-training-epochs">methodology
+note</a>).</p>
+<h3 id="japanese_posmodel"><a class="header" href="#japanese_posmodel">japanese_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>Japanese</td></tr>
+<tr><td>Training Corpus</td><td>UD Japanese-GSD (7,050 sentences)</td></tr>
+<tr><td>Epochs</td><td>50</td></tr>
+<tr><td>Stage-2 Feature Set</td><td><code>fast</code></td></tr>
+<tr><td>Word F1 (held-out)</td><td>97.11%</td></tr>
+<tr><td>Tagged Word F1 (held-out)</td><td>93.20%</td></tr>
+<tr><td>Throughput</td><td>8.44M chars/s (the previous model: 9.84M in the same runs; issue #336)</td></tr>
+<tr><td>File Size</td><td>~8.2 MB</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="chinese_posmodel"><a class="header" href="#chinese_posmodel">chinese_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>Chinese (Simplified &amp; Traditional)</td></tr>
+<tr><td>Training Corpus</td><td>UD Chinese-GSD + UD Chinese-GSDSimp (3,997 sentences each)</td></tr>
+<tr><td>Epochs</td><td>50</td></tr>
+<tr><td>Stage-2 Feature Set</td><td><code>balanced</code></td></tr>
+<tr><td>Word F1 (held-out)</td><td>90.70% (GSD, Traditional) / 90.79% (GSDSimp, Simplified)</td></tr>
+<tr><td>Tagged Word F1 (held-out)</td><td>81.99% / 82.04%</td></tr>
+<tr><td>Throughput</td><td>8.72M chars/s (the previous model: 8.99M in the same runs; issue #331)</td></tr>
+<tr><td>File Size</td><td>~12 MB</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="korean_posmodel"><a class="header" href="#korean_posmodel">korean_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>Korean</td></tr>
+<tr><td>Training Corpus</td><td>UD Korean-GSD (4,400 sentences in 3,611 lines, space-preserving TSV protocol)</td></tr>
+<tr><td>Epochs</td><td>20</td></tr>
+<tr><td>Stage-2 Feature Set</td><td><code>full</code></td></tr>
+<tr><td>Word F1 (held-out)</td><td>99.84%</td></tr>
+<tr><td>Tagged Word F1 (held-out)</td><td>93.89%</td></tr>
+<tr><td>Throughput</td><td>11.27M chars/s</td></tr>
+<tr><td>File Size</td><td>~4.1 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>Korean’s throughput profile traces to its lexicon: held-out text is 34.5%
+unknown words (surfaces never seen in training), and unknown words always
+take the full stage-2 classifier fallback rather than the cheap
+dominance-skip or candidate-masked paths, so a larger share of Korean’s
+words pay the full stage-2 cost than in Japanese or Chinese.</p>
+<p><strong>Korean protocol note</strong>: <code>korean_pos.model</code> is trained on the
+space-preserving TSV corpus (issue #198), the same protocol <code>korean.model</code>
+uses, so its Word F1 (99.84%) is directly comparable to <code>korean.model</code>’s
+99.88% – the two-stage stage-1 classifier now essentially matches the
+dedicated segmentation model. Until #198 it was trained on the unspaced
+<code>word/POS</code> corpus and scored 94.01% on real spaced input; switching the
+training protocol gained <strong>+5.9pt Word F1 and +10.8pt tagged-word F1</strong>.
+Retraining also moved the stage-2 feature set from <code>balanced</code> to <code>full</code>
+and the epoch count from 50 to 20, both re-chosen from a dev-split sweep
+on the new corpus.</p>
+<h3 id="english_posmodel"><a class="header" href="#english_posmodel">english_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>English</td></tr>
+<tr><td>Training Corpus</td><td>UD English-EWT (12,544 sentences and 800 added, in 10,567 lines, space-preserving TSV protocol)</td></tr>
+<tr><td>Epochs</td><td>50</td></tr>
+<tr><td>Stage-2 Feature Set</td><td><code>full</code></td></tr>
+<tr><td>Word F1 (held-out)</td><td>98.58%</td></tr>
+<tr><td>Tagged Word F1 (held-out)</td><td>90.78%</td></tr>
+<tr><td>Throughput</td><td>13.89M chars/s (the previous model: 16.07M in the same runs; issue #336)</td></tr>
+<tr><td>File Size</td><td>~3.4 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>English protocol note</strong>: <code>english_pos.model</code> is trained on the
+space-preserving TSV corpus (issue #198), so its Word F1 (98.58%) is
+directly comparable to <code>english.model</code>’s 98.55% – the two-stage stage-1
+classifier matches the dedicated segmentation model.</p>
+<p>This is the single largest quality change in the model catalog. Until
+#198 the two-stage pipeline trained on an unspaced concatenation of the
+corpus, discarding the spaces English text actually contains, and the
+model scored <strong>70.33%</strong> on that unspaced protocol and <strong>77.55%</strong> on real
+spaced input. Training on the spacing the input really has gained
+<strong>+20.8pt Word F1 and +20.7pt tagged-word F1</strong>, and made inference ~3.6x
+faster (2.05M -&gt; 7.32M chars/s, as measured then): whitespace now has a
+single-candidate lexicon entry, so ~43% of tokens are tagged through the
+packed model’s fixed-tag path instead of the stage-2 classifier.</p>
+<p>The change fixed two distinct train/inference mismatches at once. Stage 1
+never saw the space characters that mark almost every English word
+boundary. Stage 2’s context features (<code>L*</code>/<code>R*</code>/<code>cl*</code>/<code>cr*</code>) were also
+affected: at inference a word’s neighbour is usually a space, but in
+unspaced training it was the next word’s character instead. Both now match
+what <code>segment --pos</code> actually computes.</p>
+<h3 id="thai_posmodel"><a class="header" href="#thai_posmodel">thai_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>Thai</td></tr>
+<tr><td>Training Corpus</td><td>UD Thai-TUD (2,902 sentences, space-preserving TSV protocol)</td></tr>
+<tr><td>Epochs</td><td>20</td></tr>
+<tr><td>Stage-2 Feature Set</td><td><code>full</code></td></tr>
+<tr><td>Word F1 (held-out)</td><td>89.09%</td></tr>
+<tr><td>Tagged Word F1 (held-out)</td><td>77.79%</td></tr>
+<tr><td>Throughput</td><td>12.12M chars/s (the model without <code>QW</code>: 13.46M in the same runs; issue #343)</td></tr>
+<tr><td>File Size</td><td>~4.3 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>thai_pos.model</code> is trained on the same space-preserving corpus as
+<code>thai.model</code> (issue #332), and its Word F1 (89.09%) matches
+<code>thai.model</code>’s 89.05% within the standard error. About 87% of the
+correctly segmented words also get the right tag, so segmentation, not
+tagging, is what holds the tagged score down (see <a href="language-support/thai.html#character-trigrams">Thai</a>).</p>
+<h3 id="classical_chinese_posmodel"><a class="header" href="#classical_chinese_posmodel">classical_chinese_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>Classical Chinese (文言)</td></tr>
+<tr><td>Training Corpus</td><td>UD Classical_Chinese-Kyoto (74,609 sentences, then the same text as 4,020 paragraphs)</td></tr>
+<tr><td>Epochs</td><td>7</td></tr>
+<tr><td>Stage-2 Feature Set</td><td><code>balanced</code></td></tr>
+<tr><td>Word F1 (held-out)</td><td>98.04% per sentence, 98.02% per paragraph (test); 95.10% on works held out of training</td></tr>
+<tr><td>Tagged Word F1 (held-out)</td><td>87.83% / 86.58% (test); 80.71% on works held out of training</td></tr>
+<tr><td>Throughput</td><td>not measured; on the same text, 1.11 times the tagging instructions of <code>chinese_pos.model</code> and 0.48 times its load instructions (see <a href="algorithm/two-stage-tagging.html#measured-quality-and-throughput">Two-Stage Tagging</a>)</td></tr>
+<tr><td>File Size</td><td>~5.8 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>The epochs and the feature set were chosen on works held out of training,
+as for <code>classical_chinese.model</code>: tagging on unseen works got worse with
+more epochs in every feature set, while the dev split, which mostly holds
+works the train split also has, kept improving up to 20 or 30 epochs.
+Kyoto’s text has no punctuation, so the model tags most punctuation
+marks as if they were words, often <code>VERB</code> (see
+<a href="language-support/classical-chinese.html#punctuation">Classical Chinese</a>).</p>
+<h3 id="vietnamese_posmodel"><a class="header" href="#vietnamese_posmodel">vietnamese_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>Vietnamese</td></tr>
+<tr><td>Training Corpus</td><td>UD Vietnamese-VTB train and dev (2,523 sentences and 140 added, in 2,008 lines, space-preserving TSV protocol), 25% of the sentences with their punctuation attached</td></tr>
+<tr><td>Epochs</td><td>70</td></tr>
+<tr><td>Stage-2 Feature Set</td><td><code>full</code></td></tr>
+<tr><td>Word F1 (held-out)</td><td>90.69% (test); 88.21% on UD Vietnamese-TueCL</td></tr>
+<tr><td>Tagged Word F1 (held-out)</td><td>80.17% (test); 70.75% on TueCL</td></tr>
+<tr><td>Throughput</td><td>not measured; on the same text, 1.07 times the tagging instructions of <code>english_pos.model</code> and 0.70 times its load instructions (see <a href="algorithm/two-stage-tagging.html#measured-quality-and-throughput">Two-Stage Tagging</a>)</td></tr>
+<tr><td>File Size</td><td>~2.5 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>Stage 1 of the model has the tag-dependent templates, so it decides the
+two gaps of a space one by one rather than together; it still segments the
+VTB test split as well as <code>vietnamese.model</code> (90.69% and 90.88% Word F1).
+A space at the start or the end of a sentence, or in a run of spaces, is
+still a token of its own (see
+<a href="language-support/vietnamese.html#deciding-a-space-once">Vietnamese</a>).</p>
+<h3 id="cantonese_posmodel"><a class="header" href="#cantonese_posmodel">cantonese_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>Cantonese (粵語)</td></tr>
+<tr><td>Training Corpus</td><td>UD Cantonese-HK (1,004 sentences) five times, then the UD Chinese-GSD train split (3,997 sentences)</td></tr>
+<tr><td>Epochs</td><td>100</td></tr>
+<tr><td>Stage-2 Feature Set</td><td><code>full</code></td></tr>
+<tr><td>Word F1 (held-out)</td><td>87.12% pooled over three documents held out of training in turn; 85.11% on a fourth</td></tr>
+<tr><td>Tagged Word F1 (held-out)</td><td>74.40% pooled; 73.25% on the fourth</td></tr>
+<tr><td>Throughput</td><td>not measured; on the same text, 1.31 times the tagging instructions of <code>chinese_pos.model</code> and 1.15 times its load instructions (see <a href="algorithm/two-stage-tagging.html#measured-quality-and-throughput">Two-Stage Tagging</a>)</td></tr>
+<tr><td>File Size</td><td>~15.6 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>The feature set and the epochs were chosen on the documents held out of
+training, as for <code>cantonese.model</code>. <code>full</code> was 1.7 to 1.8 points of Tagged
+Word F1 above <code>balanced</code> and <code>fast</code> at 70 epochs, and 100 epochs were
+0.21 points above 70; 150 gave the same as 100. It is the largest bundled
+model. The Cantonese data alone gives a model of ~1.3 MB at 70.81% Tagged
+Word F1 (<code>full</code>, 20 epochs).</p>
+<h3 id="lao_posmodel"><a class="header" href="#lao_posmodel">lao_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>Lao (ພາສາລາວ)</td></tr>
+<tr><td>Training Corpus</td><td>HVULao_NLP train (9,904 lines, space-preserving TSV protocol), its 28 tags mapped to UPOS</td></tr>
+<tr><td>Epochs</td><td>50</td></tr>
+<tr><td>Stage-2 Feature Set</td><td><code>balanced</code></td></tr>
+<tr><td>Word F1 (held-out)</td><td>85.12%</td></tr>
+<tr><td>Tagged Word F1 (held-out)</td><td>77.52%</td></tr>
+<tr><td>Throughput</td><td>not measured</td></tr>
+<tr><td>File Size</td><td>~5.7 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>The feature set and the epochs were chosen on the dev split of
+<code>lao.model</code> (issue #388): <code>balanced</code> at 50 epochs was 0.12 points of
+Tagged Word F1 above <code>fast</code> (standard error 0.05) and <code>full</code> (standard
+error 0.11) at 50 epochs. HVULao_NLP tags with 28 parts of speech of its
+own; <code>scripts/corpus_hvulao.py --pos</code> maps them to UPOS following the
+UPOS that UD Thai-TUD gives the Thai cognates of the Lao function words
+(see <a href="language-support/lao.html#pos-tags">Lao</a> for the table). The held-out
+figures are on the 980 test sentences that the dataset tags. Stage 1 has
+the tag-dependent templates, so it decides the two gaps of a space one by
+one; a space at the start or the end of a sentence, or in a run of
+spaces, is still a token of its own.</p>
+<h3 id="french_posmodel"><a class="header" href="#french_posmodel">french_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>French (français)</td></tr>
+<tr><td>Training Corpus</td><td>UD French-GSD, French-ParisStories and French-Rhapsodie train (17,125 sentences and 580 added, in 13,333 lines, space-preserving TSV protocol), half the sentences rewritten in typeset styles</td></tr>
+<tr><td>Epochs</td><td>20</td></tr>
+<tr><td>Stage-2 Feature Set</td><td><code>full</code></td></tr>
+<tr><td>Word F1 (held-out)</td><td>99.79% (GSD)</td></tr>
+<tr><td>Tagged Word F1 (held-out)</td><td>94.78% (GSD); 95.00% (ParisStories), 94.87% (Rhapsodie)</td></tr>
+<tr><td>Throughput</td><td>not measured</td></tr>
+<tr><td>File Size</td><td>~4.8 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>The feature set and the epochs were chosen on the dev splits of the three
+treebanks (issue #437): <code>full</code> was 1.12 points of Tagged Word F1 above
+<code>balanced</code> on the GSD dev split (standard error 0.09), and 20 epochs were
+0.06 above 10 (standard error 0.03); 50 were level on GSD and 0.12 above
+20 on ParisStories (standard error 0.06), for a model 6% larger. Stage 1
+uses <code>TW</code>. A contraction such as <code>du</code> (<code>de</code> + <code>le</code>) is one token with the
+tag of its first word (<code>ADP</code>), as in the training corpus. A model with
+the same feature set and epochs trained on GSD alone, as written and
+without <code>TW</code>, scored 89.08% on the ParisStories test split and 92.02% on
+Rhapsodie’s; see <a href="language-support/french.html#pre-trained-models">French</a>.</p>
+<h3 id="classical_tibetan_posmodel"><a class="header" href="#classical_tibetan_posmodel">classical_tibetan_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>Classical Tibetan (ཆོས་སྐད།)</td></tr>
+<tr><td>Training Corpus</td><td>Tibetan in Digital Communication, four texts (32,302 lines, space-preserving TSV protocol)</td></tr>
+<tr><td>Epochs</td><td>20</td></tr>
+<tr><td>Stage-2 Feature Set</td><td><code>full</code></td></tr>
+<tr><td>Word F1 (held-out)</td><td>91.67% pooled over three groups of texts; 97.00%, 87.89% and 88.89% per group</td></tr>
+<tr><td>Tagged Word F1 (held-out)</td><td>87.01% pooled; 92.93%, 83.05% and 83.72% per group</td></tr>
+<tr><td>Throughput</td><td>not measured</td></tr>
+<tr><td>File Size</td><td>~6.7 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>The feature set and the epochs were chosen on three folds of texts held out
+of training (issue #416): the mean Tagged Word F1 of <code>full</code> was 88.36% at 20
+epochs, 1.43 points above <code>balanced</code> and 1.63 above <code>fast</code>, and it was the
+best on every fold. The corpus has UPOS tags; its 294 words without one get
+the tag <code>X</code>. Proper nouns are the weak point: on the last fifth of <code>bu_ston</code>
+a model trained on the other texts tags 16% of them as such. See
+<a href="language-support/classical-tibetan.html#pre-trained-models">Classical Tibetan</a>.</p>
+<h3 id="spanish_posmodel"><a class="header" href="#spanish_posmodel">spanish_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>Spanish (español)</td></tr>
+<tr><td>Training Corpus</td><td>UD Spanish-AnCora and Spanish-GSD train (28,473 sentences and 140 added, in 21,535 lines, space-preserving TSV protocol), half the sentences rewritten in typeset styles</td></tr>
+<tr><td>Epochs</td><td>10</td></tr>
+<tr><td>Stage-2 Feature Set</td><td><code>full</code></td></tr>
+<tr><td>Word F1 (held-out)</td><td>99.81% (GSD); 99.94% (AnCora)</td></tr>
+<tr><td>Tagged Word F1 (held-out)</td><td>93.25% (GSD); 96.13% (AnCora)</td></tr>
+<tr><td>Throughput</td><td>not measured</td></tr>
+<tr><td>File Size</td><td>~6.1 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>The feature set and the epochs were chosen on the dev splits of the two
+treebanks (issue #474): <code>full</code> was 1.46 points of Tagged Word F1 above
+<code>balanced</code> on AnCora (standard error 0.08) and 0.86 on GSD (standard error
+0.08), and 20 and 50 epochs were level with 10. Stage 1 uses <code>TW</code>. The two
+treebanks tag participles and years differently, so on the dev splits
+a model of one of them is more than 2 points below that of the other on the
+other; training on both costs 0.24
+points on AnCora and 0.46 on GSD against the model of that treebank alone.
+See <a href="language-support/spanish.html#two-treebanks">Spanish</a>.</p>
+<h3 id="portuguese_posmodel"><a class="header" href="#portuguese_posmodel">portuguese_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Property</th><th>Value</th></tr>
+</thead>
+<tbody>
+<tr><td>Language</td><td>Portuguese (português)</td></tr>
+<tr><td>Training Corpus</td><td>the six train splits of <code>portuguese.model</code> (21,070 sentences and 940 added, in 17,394 lines, space-preserving TSV protocol)</td></tr>
+<tr><td>Epochs</td><td>20</td></tr>
+<tr><td>Stage-2 Feature Set</td><td><code>full</code></td></tr>
+<tr><td>Word F1 (held-out)</td><td>99.80% (Alienista); 99.93% (Porttinari)</td></tr>
+<tr><td>Tagged Word F1 (held-out)</td><td>92.47% (Alienista); 94.91% (Porttinari)</td></tr>
+<tr><td>Throughput</td><td>not measured</td></tr>
+<tr><td>File Size</td><td>~5.2 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>The feature set and the epochs were chosen on dev data (issue #465): <code>full</code>
+was 0.6 to 1.4 points of Tagged Word F1 above <code>balanced</code> on each treebank,
+and 20 epochs were 0.49 points above 10 on DANTEStocks (standard error 0.11)
+and level on the others. Stage 1 uses <code>TW</code>. UD Portuguese-GSD is not in the
+training data, since it tags frequent words such as <code>que</code> unlike the other
+treebanks; the model scores 91.68% on its test split. See
+<a href="language-support/portuguese.html#which-treebanks">Portuguese</a>.</p>
+<h4 id="usage"><a class="header" href="#usage">Usage</a></h4>
+<pre><code class="language-sh">echo "これはテストです。" | litsea segment --pos -l japanese models/japanese_pos.model
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">これ/PRON は/ADP テスト/NOUN です/AUX 。/PUNCT
+</code></pre>
+<h2 id="choosing-a-model"><a class="header" href="#choosing-a-model">Choosing a Model</a></h2>
+<ul>
+<li>For <strong>word segmentation</strong>, use <code>&lt;language&gt;.model</code>, the model of the language of the text (see <a href="language-support/overview.html#supported-languages">Supported Languages</a>)</li>
+<li>For <strong>POS tagging</strong>, use the <strong>two-stage</strong> models (<code>&lt;language&gt;_pos.model</code>)
+with <code>segment --pos</code> / <code>evaluate --pos</code> (see <a href="algorithm/two-stage-tagging.html">Two-Stage
+Tagging</a> for the architecture and measured
+figures; for English specifically, read the protocol note above before
+relying on <code>english_pos.model</code>’s segmentation quality).</li>
+<li>For <strong>domain-specific</strong> needs, consider <a href="training-guide/preparing-corpus.html">training your own model</a> or <a href="training-guide/retraining-models.html">retraining</a> an existing one</li>
+</ul>
+<h2 id="sample-data"><a class="header" href="#sample-data">Sample Data</a></h2>
+<p>The <code>resources/</code> directory also contains sample data used for benchmarking:</p>
+<ul>
+<li><strong>bocchan.txt</strong> – 坊っちゃん (Natsume Soseki), ~314 KB. Used by the <code>segment_long_japanese</code> benchmarks and differential tests.</li>
+<li><strong>wagahaiwa_nekodearu.txt</strong> – 吾輩は猫である (Natsume Soseki), ~1.1 MB, Aozora Bunko.</li>
+<li><strong>mujeong.txt</strong> – 무정 (Yi Kwang-su, 1917), ~786 KB, ko.wikisource.</li>
+<li><strong>rulin_waishi.txt</strong> – 儒林外史 (Wu Jingzi), ~985 KB, zh.wikisource.</li>
+<li><strong>pride_and_prejudice.txt</strong> – Pride and Prejudice (Jane Austen), ~688 KB, Project Gutenberg eBook #1342 (header, footer, and illustration captions stripped; one paragraph per line).</li>
+<li><strong>phraratchaphongsawadan.txt</strong> – พระราชพงศาวดาร ฉบับพระราชหัตถเลขา (the Royal Autograph Chronicle), part 1 as printed in 1912 by the History Club of Siam (โบราณคดีสโมสร), ~979 KB, th.wikisource (the chronicle chapters only; editorial footnotes, chapter headings and page headers stripped; one paragraph per line).</li>
+<li><strong>shiji.txt</strong> – 史記 (Sima Qian), ~991 KB, zh.wikisource (維基文庫點校本): 85 chapters from 卷002 to 卷108, leaving out the tables and the treatises (卷013 to 卷030) and the chapters that interleave commentary or mark text in colors (卷001, 卷006, 卷038, 卷040, 卷092); punctuation removed, as Kyoto’s text has none; one paragraph per line.</li>
+<li><strong>viet_nam_phong_tuc.txt</strong> – Việt Nam phong tục (Phan Kế Bính, 1915), ~707 KB, vi.wikisource: the preface and the 98 articles, in the spelling of the transcribed edition (the syllables of many compounds joined by hyphens, as in <code>giáo-dục</code>); page numbers, section separators and tables (verse metre diagrams and word lists) removed; one paragraph per line.</li>
+<li><strong>zukwaa_kingtaam.txt</strong> – 俗話傾談 (邵紀棠, Qing dynasty), ~253 KB, zh.wikisource (the 番邑黃從善堂 edition): the six volumes, with the commentary notes removed; one paragraph per line. Cantonese dialogue within literary narration, in older spellings (嘅, 咗 and 喺 do not occur), so it measures speed only; no larger public-domain Cantonese text was found.</li>
+<li><strong>kotmai_aya.txt</strong> – ກົດໝາຍອາຍາ (the Criminal Law of the Lao PDR, 9 November 2005), ~251 KB, wikisource.org (revision 697222): the outline copies of the headings removed; one paragraph per line. It writes the vowel am as U+0ECD U+0EB2 throughout and has almost no spaces between phrases, so it measures speed only; no public-domain Lao literary text was found in Unicode.</li>
+<li><strong>madame_bovary.txt</strong> – Madame Bovary (Gustave Flaubert, 1857), ~713 KB, Project Gutenberg eBook #14155: the novel from its first sentence to its last, without the part and chapter headings and the <code>_</code> italic marks; one paragraph per line. It writes the apostrophe as U+2019 and puts no space before <code>;</code> <code>:</code> <code>!</code> <code>?</code>.</li>
+<li><strong>jatakanidana.txt</strong> – the Jātaka-nidāna in Tibetan (D32, Derge Kangyur vol. 34), ~659 KB, <a href="https://github.com/Esukhia/derge-kangyur">Esukhia’s derge-kangyur</a> at commit a582cf47: one side of a folio per line, without the page and line numbers, and with the suggested one of two readings where the edition gives both.</li>
+<li><strong>los_pazos_de_ulloa.txt</strong> – Los pazos de Ulloa (Emilia Pardo Bazán, 1886), ~505 KB, Project Gutenberg eBook #18005: the novel from its first sentence to its last, without the volume and chapter headings and the <code>_</code> italic marks, and with an em dash for the <code>--</code> of the transcription; one paragraph per line.</li>
+<li><strong>dom_casmurro.txt</strong> – Dom Casmurro (Machado de Assis, 1899), ~379 KB, Project Gutenberg eBook #55752: the 148 chapters, without their numbers and titles and the <code>_</code> and <code>**</code> marks, and with an em dash for the <code>--</code> of the transcription; one paragraph per line. It is in the spelling of its time (<code>elle</code>, <code>commigo</code>), so it measures speed only.</li>
+</ul>
+<p>The <code>wagahaiwa_nekodearu.txt</code>, <code>mujeong.txt</code>, <code>rulin_waishi.txt</code>,
+<code>pride_and_prejudice.txt</code>, <code>phraratchaphongsawadan.txt</code>, <code>shiji.txt</code>,
+<code>viet_nam_phong_tuc.txt</code>, <code>zukwaa_kingtaam.txt</code>, <code>kotmai_aya.txt</code>,
+<code>madame_bovary.txt</code>, <code>jatakanidana.txt</code>, <code>los_pazos_de_ulloa.txt</code> and
+<code>dom_casmurro.txt</code> corpora feed the <code>external_corpus</code> benchmark group (see
+<a href="advanced/benchmarking.html">Benchmarking</a>). The external
+<a href="https://github.com/mosuka/tokenizer-speed-bench">tokenizer-speed-bench</a>
+harness downloads the first four of them from this repository, so its
+corpora are byte-identical; it has no corpus of the other languages. All are
+public domain (the scan the Thai text was transcribed from is marked public
+domain in Thailand on Wikimedia Commons, and was published in 1912; the 史記
+work page on zh.wikisource is marked <code>{{PD-old}}</code>, and the Việt Nam phong
+tục work page on vi.wikisource <code>{{PD-old-80}}</code>; Phan Kế Bính died in 1921;
+the 俗話傾談 work page on zh.wikisource is marked <code>{{清朝作品}}</code>, a work of the Qing
+dynasty; the Lao Criminal Law page carries no license template, and
+Wikimedia Commons’ copyright rules for Laos list official texts of a
+legislative nature among the works that Law No. 50/NA of 2023 on
+Intellectual Property does not protect; the README of derge-kangyur puts its
+text in the public domain).</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="advanced/benchmarking.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="license.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="advanced/benchmarking.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="license.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="mermaid-eefea253.min.js"></script>
+        <script src="mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

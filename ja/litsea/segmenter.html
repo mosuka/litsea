@@ -1,0 +1,632 @@
+<!DOCTYPE HTML>
+<html lang="ja" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Segmenter - Litsea ドキュメント</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Litsea - Rust製コンパクト単語分割ライブラリのドキュメント">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-a21446d3.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-5aea642e.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea ドキュメント</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/ja/src/litsea/segmenter.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="segmenter"><a class="header" href="#segmenter">Segmenter</a></h1>
+<p><code>Segmenter</code> 構造体は、単語分割のための主要なインターフェースです。</p>
+<h2 id="定義"><a class="header" href="#定義">定義</a></h2>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub struct Segmenter {
+    // private: language: Language,
+    // private: learner: AdaBoost,
+    // private: two_stage: Option&lt;PackedTwoStageModel&gt;（コンパイル済み stage-2 モデル）
+    // private: user_dictionary: Option&lt;UserDictionary&gt;
+    // internal: packed cache (see below)
+}
+<span class="boring">}</span></code></pre>
+<p>フィールドは非公開です。アクセサメソッド <code>language()</code>、<code>learner()</code>、<code>learner_mut()</code>、<code>user_dictionary()</code> を使ってアクセスしてください。ユーザー辞書は <code>with_user_dictionary</code> か <code>set_user_dictionary</code> で設定します（<a href="#ユーザー辞書">ユーザー辞書</a>を参照）。</p>
+<p>これらに加えて、構造体は <code>packed</code> も保持しています。これは学習器の重みを <code>segment()</code> が採点に使う整数インデックスのテーブル群へコンパイルした、遅延再構築されるキャッシュです（<a href="../algorithm/prediction-pipeline.html#コンパイル済みスコアリングテーブル">予測パイプライン</a>を参照）。これは内部実装の詳細でありアクセサはなく、学習器が変更されると自動的に無効化されます。<code>two_stage</code> は <a href="#with_two_stage_learner"><code>with_two_stage_learner</code></a>（後述）が設定するコンパイル済み stage-2 タグ付けモデルを保持します。二段構成モデルから作成された Segmenter でなければ <code>None</code> です。キャッシュとは異なり、保持された学習器から導出されるものではありません — 生の stage-2 パーツはコンパイル後に破棄され、このフィールドへの変更経路は存在しません。</p>
+<h2 id="コンストラクタ"><a class="header" href="#コンストラクタ">コンストラクタ</a></h2>
+<h3 id="segmenternew"><a class="header" href="#segmenternew"><code>Segmenter::new</code></a></h3>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub fn new(language: Language) -&gt; Self
+<span class="boring">}</span></code></pre>
+<p>デフォルト（未学習）の <code>AdaBoost</code> 学習器を持つ Segmenter を作成します。学習や特徴量抽出に適しています。モデルが読み込まれるか学習データが追加されるまでは、<code>segment</code> は文字ごとに1単語を返します。二段構成モデルは未設定のままで、<code>segment_with_pos</code> は空でない文に対して <code>Err(LitseaError::PosLearnerNotSet)</code> を返します — 単語分割と品詞タグ付けを行うには <a href="#with_two_stage_learner"><code>with_two_stage_learner</code></a> を使用してください。</p>
+<h3 id="segmenterwith_learner"><a class="header" href="#segmenterwith_learner"><code>Segmenter::with_learner</code></a></h3>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub fn with_learner(language: Language, learner: AdaBoost) -&gt; Self
+<span class="boring">}</span></code></pre>
+<p>指定した学習器を使って Segmenter を作成します。通常は学習済みモデルを読み込んだ学習器を渡します。</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use litsea::language::Language;
+use litsea::segmenter::Segmenter;
+
+// With a pre-trained model
+let segmenter = Segmenter::with_learner(Language::Japanese, learner);
+
+// Without a model (for training or feature extraction)
+let segmenter = Segmenter::new(Language::Japanese);
+<span class="boring">}</span></code></pre>
+<h2 id="メソッド"><a class="header" href="#メソッド">メソッド</a></h2>
+<h3 id="segment"><a class="header" href="#segment"><code>segment</code></a></h3>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub fn segment(&amp;self, sentence: &amp;str) -&gt; Vec&lt;String&gt;
+<span class="boring">}</span></code></pre>
+<p>文を単語に分割します。空の入力に対しては空のベクターを返します。</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>let tokens = segmenter.segment("これはテストです。");
+// ["これ", "は", "テスト", "です", "。"]
+<span class="boring">}</span></code></pre>
+<p>内部的には <a href="#segment_into--segmentbuffer"><code>segment_into</code></a> の薄いラッパーで、
+呼び出しごとに新しいバッファを使い、各 range を所有 <code>String</code> として
+実体化します — 採点実装は 1 つだけです。</p>
+<h3 id="segment_into--segmentbuffer"><a class="header" href="#segment_into--segmentbuffer"><code>segment_into</code> / <code>SegmentBuffer</code></a></h3>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub struct SegmentBuffer { /* 内部のスクラッチ + 出力ストレージ */ }
+
+impl SegmentBuffer {
+    pub fn new() -&gt; Self
+}
+
+impl Segmenter {
+    pub fn segment_into&lt;'b&gt;(
+        &amp;self,
+        sentence: &amp;str,
+        buf: &amp;'b mut SegmentBuffer,
+    ) -&gt; &amp;'b [(usize, usize)]
+}
+<span class="boring">}</span></code></pre>
+<p><code>segment</code> のアロケーションフリー版です（issue #184）。返される各
+<code>(start, end)</code> ペアは <code>sentence</code> へのバイト範囲（<code>&amp;sentence[start..end]</code>
+がトークン）で、出現順に並び、文を過不足なく敷き詰めます。バッファは
+呼び出しごとに必要なアロケーション（コンテキスト配列・スコアバッファ・
+タグスクラッチ・出力 range）をすべて所有するため、バッチ処理で 1 つの
+バッファを使い回すと、定常状態では分割が一切アロケートしなくなります。
+空の入力には空のスライスを返します。</p>
+<p>公開スループット水準ではこれが効きます: <code>segment</code> はトークンごとに
+<code>String</code> を 1 つ確保し（バッチ処理では毎秒数百万個）、さらに呼び出し
+ごとのスクラッチも確保します — 計測ではバッチプロファイルの約 1/4 が
+アロケータ系でした。バッファは借用を持たないプレーンなデータなので、
+文・モデル・言語をまたいで再利用できます。並列処理ではスレッドごとに
+1 つのバッファを使ってください。</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use litsea::segmenter::{SegmentBuffer, Segmenter};
+
+let mut buf = SegmentBuffer::new();
+for line in lines {
+    for &amp;(start, end) in segmenter.segment_into(line, &amp;mut buf) {
+        let token: &amp;str = &amp;line[start..end];
+        // アロケーションなしでトークンを参照・出力
+    }
+}
+<span class="boring">}</span></code></pre>
+<h3 id="入力の正規化"><a class="header" href="#入力の正規化">入力の正規化</a></h3>
+<p>同梱のモデルは Unicode NFC のテキストで学習しています。ベトナム語のモデルは
+VTB で学習しており、VTB は <code>oa</code>・<code>oe</code>・<code>uy</code> で終わる音節の声調記号を 1 つ目の
+母音に置きます（<code>hòa</code>、<code>khỏe</code>、<code>thủy</code>）。<code>segment_into</code>（したがって
+<code>segment</code>、<code>segment_with_pos</code>、すべてのバインディング）は、各文をこの形にして
+から採点します（issue #359）。</p>
+<ul>
+<li>NFC でない文は、採点の前に NFC に正規化します。正規化しないと、分解された
+文字（<code>e</code> と結合アクセント）はモデルにとって別の文字になり、NFD のテキストは
+ばらばらに分かれます。</li>
+<li>ベトナム語の Segmenter は、<code>oa</code>・<code>oe</code>・<code>uy</code>（<code>q</code> の後の <code>uy</code> を除く）で
+終わる開音節の声調記号を、2 つ目の母音から 1 つ目の母音に移します（<code>hoà</code> を
+<code>hòa</code> に、<code>khoẻ</code> を <code>khỏe</code> に、<code>thuỷ</code> を <code>thủy</code> に）。</li>
+</ul>
+<p>入力そのものは書き換えません。範囲は呼び出し元の文字列を指し、トークンは入力の
+文字のままです。合成で入力の複数の文字が 1 文字になるときは、その結果を含む
+トークンが元の文字をすべて含みます。モデルがそのまとまりの中に境界を置いた
+ときは、境界をまとまりの終わりに移します。もとから NFC で、移す声調記号も無い
+文は、そのまま採点され、これまでと同じに分かれます。</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>// vietnamese.model。結合記号で書いた（NFD の）"Việt" も、NFC と同じく
+// 1 語になり、トークンは入力の文字のままです。
+segmenter.segment("Vie\u{0302}\u{0323}t Nam là một quốc gia .");
+// ["Vie\u{0302}\u{0323}t Nam", " ", "là", " ", "một", " ", "quốc gia", " ", "."]
+segmenter.segment("Học sinh khoẻ mạnh .");
+// ["Học sinh", " ", "khoẻ mạnh", " ", "."]
+<span class="boring">}</span></code></pre>
+<p>大文字・小文字と、全角・半角は正規化しません。</p>
+<h3 id="char_type"><a class="header" href="#char_type"><code>char_type</code></a></h3>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub fn char_type(&amp;self, c: char) -&gt; &amp;'static str
+<span class="boring">}</span></code></pre>
+<p>文字を言語固有の文字種コードに分類します（<code>Language::char_type</code> に委譲します）。</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>let segmenter = Segmenter::new(Language::Japanese);
+assert_eq!(segmenter.char_type('あ'), "I");  // Hiragana
+assert_eq!(segmenter.char_type('漢'), "H");  // Kanji
+assert_eq!(segmenter.char_type('A'), "A");   // ASCII
+<span class="boring">}</span></code></pre>
+<h3 id="add_corpus"><a class="header" href="#add_corpus"><code>add_corpus</code></a></h3>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub fn add_corpus(&amp;mut self, corpus: &amp;str)
+<span class="boring">}</span></code></pre>
+<p>スペース区切りのコーパスを処理し、先頭を除く文字位置ごとに 1 つずつ、内部の AdaBoost 学習器にインスタンスを追加します。</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>let mut segmenter = Segmenter::new(Language::Japanese);
+segmenter.add_corpus("テスト です");
+<span class="boring">}</span></code></pre>
+<h3 id="add_corpus_with_writer"><a class="header" href="#add_corpus_with_writer"><code>add_corpus_with_writer</code></a></h3>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub fn add_corpus_with_writer&lt;F&gt;(&amp;self, corpus: &amp;str, writer: F)
+where
+    F: FnMut(HashSet&lt;String&gt;, i8),
+<span class="boring">}</span></code></pre>
+<p>コーパスを処理し、先頭を除く各文字位置の特徴量セットと境界ラベル（<code>1</code> = 単語の開始、<code>-1</code> = 単語の続き）をコールバックに渡します。先頭の位置のラベルは常に単語の開始なので渡しません。例えば <code>"テスト です"</code> は 5 文字なので、コールバックは 4 回呼ばれます。</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>segmenter.add_corpus_with_writer("テスト です", |attrs, label| {
+    println!("Features: {:?}, Label: {}", attrs, label);
+});
+<span class="boring">}</span></code></pre>
+<h3 id="add_corpus_tsv--add_corpus_tsv_with_writer"><a class="header" href="#add_corpus_tsv--add_corpus_tsv_with_writer"><code>add_corpus_tsv</code> / <code>add_corpus_tsv_with_writer</code></a></h3>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub fn add_corpus_tsv(&amp;mut self, corpus: &amp;str)
+pub fn add_corpus_tsv_with_writer&lt;F&gt;(&amp;self, corpus: &amp;str, writer: F)
+where
+    F: FnMut(HashSet&lt;String&gt;, i8),
+<span class="boring">}</span></code></pre>
+<p><code>add_corpus</code> / <code>add_corpus_with_writer</code> のタブ区切りバリアントです。トークンはタブ文字で区切られ、トークンとして空白文字そのもの（<code>" "</code>）を含められます。これにより学習テキスト内に元の文の空白が保持され、モデルは空白文字を境界のコンテキストとして学習できます（韓国語や英語のようにテキストに空白がある言語のモデルで使用。issue #152）。<code>add_corpus</code> / <code>add_corpus_with_writer</code> と同じく、先頭の文字位置は除きます。</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>let mut segmenter = Segmenter::new(Language::Korean);
+segmenter.add_corpus_tsv("나는\t \t고양이");
+<span class="boring">}</span></code></pre>
+<h3 id="アクセサ"><a class="header" href="#アクセサ">アクセサ</a></h3>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub fn language(&amp;self) -&gt; Language
+pub fn learner(&amp;self) -&gt; &amp;AdaBoost
+pub fn learner_mut(&amp;mut self) -&gt; &amp;mut AdaBoost
+<span class="boring">}</span></code></pre>
+<p>Segmenter の言語と内部の学習器（二段構成の Segmenter では stage-1 境界分類器）へのアクセスを提供します。</p>
+<blockquote>
+<p>文字位置ごとの特徴量抽出（言語のテンプレート 1 つにつき 1 個で、日本語なら 46 個。<a href="../language-support/overview.html#サポート言語">サポート言語</a>を参照）は内部実装の詳細です。以前の <code>get_attributes</code> メソッドは非公開になりました。</p>
+</blockquote>
+<h2 id="pos-mode-api"><a class="header" href="#pos-mode-api">POS-Mode API</a></h2>
+<p>Segmenter は、二段構成モデル（issue #147）を使った <strong>単語分割と品詞タグ付け</strong> もサポートしています。</p>
+<h3 id="with_two_stage_learner"><a class="header" href="#with_two_stage_learner"><code>with_two_stage_learner</code></a></h3>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub fn with_two_stage_learner(language: Language, learner: TwoStageLearner) -&gt; Self
+<span class="boring">}</span></code></pre>
+<p>二段構成モデル（<code>litsea-two-stage</code> ファイルを読み込んだ <code>TwoStageLearner</code>）を持つ
+Segmenter を作成します。モデルの stage-1 境界分類器はそのまま Segmenter の
+AdaBoost 経路の学習器になり（<code>segment</code> は自然に動作します）、<code>segment_with_pos</code> は
+分割された各単語を候補タグ語彙表（lexicon）でタグ付けします — 単一候補・優勢候補の
+表層は分類器を完全にスキップし、曖昧な表層は候補マスク付き argmax、未知の表層は
+全クラスの argmax を stage-2 の単語単位タガーが決定します。
+二段構成形式については<a href="../advanced/model-file-format.html">モデルファイル形式</a>を
+参照してください。</p>
+<h3 id="segment_with_pos"><a class="header" href="#segment_with_pos"><code>segment_with_pos</code></a></h3>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub fn segment_with_pos(&amp;self, sentence: &amp;str) -&gt; Result&lt;Vec&lt;(String, Upos)&gt;&gt;
+<span class="boring">}</span></code></pre>
+<p>stage-1 境界分類器で文を単語に分割し（<code>segment</code> と全く同じ）、二段構成のタグ付け経路で各単語に UPOS タグを付与します。ユーザー辞書がタグ付きで登録した語には、代わりにそのタグを付けます（<a href="#タグ">タグ</a>を参照）。空の文に対しては、空のベクターを持つ <code>Ok</code> を返します。</p>
+<p><strong>エラー</strong>: 二段構成学習器が設定されておらず、文が空でない場合は <code>LitseaError::PosLearnerNotSet</code> を返します（空の文には、学習器を確かめる前に空のベクターを持つ <code>Ok</code> を返します） — まず <code>with_two_stage_learner()</code> で Segmenter を作成してください。</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use std::path::Path;
+
+use litsea::language::Language;
+use litsea::segmenter::Segmenter;
+use litsea::two_stage::TwoStageLearner;
+
+let mut learner = TwoStageLearner::new();
+learner.load_model_from_path(Path::new("./models/japanese_pos.model"))?;
+
+let segmenter = Segmenter::with_two_stage_learner(Language::Japanese, learner);
+let tokens = segmenter.segment_with_pos("これはテストです。")?;
+// [("これ", Upos::PRON), ("は", Upos::ADP), ("テスト", Upos::NOUN),
+//  ("です", Upos::AUX), ("。", Upos::PUNCT)]
+<span class="boring">}</span></code></pre>
+<p><code>segment_with_pos</code> は、<code>segment</code> が <code>segment_into</code> を包むのと同じく、呼び出しごとに新しいバッファで下の <code>segment_with_pos_into</code> を呼ぶ薄い包みです。</p>
+<h3 id="segment_with_pos_into"><a class="header" href="#segment_with_pos_into"><code>segment_with_pos_into</code></a></h3>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub fn segment_with_pos_into&lt;'b&gt;(
+    &amp;self,
+    sentence: &amp;str,
+    buf: &amp;'b mut SegmentBuffer,
+) -&gt; Result&lt;(&amp;'b [(usize, usize)], &amp;'b [Upos])&gt;
+<span class="boring">}</span></code></pre>
+<p><code>segment_with_pos</code> のアロケーションフリー版です（issue #318）。<code>segment_into</code> が <code>segment</code> に対してそうであるのと同じ関係です。<code>segment_into</code> と同じトークンのバイト範囲（出現順に並び、文を過不足なく敷き詰める）と、範囲ごとに 1 つのタグを、どちらもバッファから借用して返します。タグは、ユーザー辞書のタグも含めて <code>segment_with_pos</code> と同じです。タグ付けは、境界分類器がバッファに残した文字と文字種を読み、所有された単語から作り直しません。1 つのバッファをバッチ処理で使い回すと、定常状態ではタグ付けも一切アロケートしなくなります。<code>litsea segment --pos</code> コマンドは、スレッドごとに 1 つのバッファでこれを使います。</p>
+<p><strong>エラー</strong>: <code>segment_with_pos</code> と同じく、二段構成学習器が設定されておらず、文が空でない場合は <code>LitseaError::PosLearnerNotSet</code> を返します。空の文には、空のスライス 2 つを持つ <code>Ok</code> を返します。</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use litsea::segmenter::{SegmentBuffer, Segmenter};
+
+let mut buf = SegmentBuffer::new();
+for line in lines {
+    let (ranges, tags) = segmenter.segment_with_pos_into(line, &amp;mut buf)?;
+    for (&amp;(start, end), tag) in ranges.iter().zip(tags) {
+        let token: &amp;str = &amp;line[start..end];
+        // トークンとタグをアロケーションなしで書き出し・検査
+    }
+}
+<span class="boring">}</span></code></pre>
+<h3 id="add_corpus_with_pos_writer"><a class="header" href="#add_corpus_with_pos_writer"><code>add_corpus_with_pos_writer</code></a></h3>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub fn add_corpus_with_pos_writer&lt;F&gt;(&amp;self, corpus: &amp;str, writer: F)
+where
+    F: FnMut(HashSet&lt;String&gt;, SegmentLabel)
+<span class="boring">}</span></code></pre>
+<p>POS タグ付きコーパス（<code>word/POS word/POS ...</code>）の文字レベル学習用特徴量を、最初の位置を含めて、Segmenter を変更することなくカスタムライターへストリーミングします。これは <code>Extractor::extract_two_stage</code> が stage-1 境界特徴量を構築する際の基盤となっています。</p>
+<h3 id="add_corpus_tsv_with_pos_writer"><a class="header" href="#add_corpus_tsv_with_pos_writer"><code>add_corpus_tsv_with_pos_writer</code></a></h3>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub fn add_corpus_tsv_with_pos_writer&lt;F&gt;(&amp;self, corpus: &amp;str, writer: F)
+where
+    F: FnMut(HashSet&lt;String&gt;, SegmentLabel)
+<span class="boring">}</span></code></pre>
+<p><code>add_corpus_with_pos_writer</code> のタブ区切りバリアントです（<code>word/POS\tword/POS\t...</code>、issue #198）。トークンとして空白文字そのもの（<code>" "</code>）を含められるため、学習テキストに元の空白が残ります。空白のトークンには <code>/POS</code> が付かないので <code>B(Upos::X)</code> のラベルになります。二段構成の extractor は stage-1 のラベルをすべて <code>B</code>/<code>O</code> にまとめるので、空白に付いたタグはそこでは効きません。スペース区切り版と同じく、最初の位置を含み、Segmenter を変更しません。<code>Extractor::extract_two_stage</code> は、タブ区切りのコーパスにこのメソッドを使います。</p>
+<h2 id="ユーザー辞書"><a class="header" href="#ユーザー辞書">ユーザー辞書</a></h2>
+<p><code>UserDictionary</code>（issue #263）は、入力に現れた場所で 1 トークンとして出力する語の集合で、任意に設定できます。モデルを変えるものではなく、境界判定への制約です。モデルは引き続きすべての位置を採点し、辞書は出現箇所の両端（境界を強制）と内側（非境界を強制）の判定を上書きします。語には、<code>segment_with_pos</code> がそのトークンに付ける UPOS タグを持たせることもできます（issue #264、<a href="#タグ">タグ</a>を参照）。本節の出力例は <code>japanese.model</code> によるもので、タグの例は <code>japanese_pos.model</code> によるものです。</p>
+<h3 id="userdictionary"><a class="header" href="#userdictionary"><code>UserDictionary</code></a></h3>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub struct UserDictionary { /* private */ }
+
+impl UserDictionary {
+    pub fn new() -&gt; Self
+    pub fn from_words&lt;I, S&gt;(words: I) -&gt; Self
+    where
+        I: IntoIterator&lt;Item = S&gt;,
+        S: AsRef&lt;str&gt;
+    pub fn add(&amp;mut self, word: &amp;str) -&gt; bool
+    pub fn add_with_pos(&amp;mut self, word: &amp;str, pos: Upos) -&gt; bool
+    pub fn contains(&amp;self, word: &amp;str) -&gt; bool
+    pub fn pos(&amp;self, word: &amp;str) -&gt; Option&lt;Upos&gt;
+    pub fn len(&amp;self) -&gt; usize
+    pub fn is_empty(&amp;self) -&gt; bool
+    pub fn set_gate(&amp;mut self, gate: Option&lt;f64&gt;) -&gt; Result&lt;()&gt;
+    pub fn gate(&amp;self) -&gt; Option&lt;f64&gt;
+}
+<span class="boring">}</span></code></pre>
+<p>語は Unicode スカラー値をキーとする trie に、Segmenter が入力を採点するときの形で格納されます（<a href="#入力の正規化">入力の正規化</a>を参照）。NFC にそろえるので、NFD で書いた語も NFC のテキストに当たり、その逆も当たります。ベトナム語の Segmenter では声調記号も同じように移すので、<code>hoà</code> と <code>hòa</code> は 1 つの語です（そのために <code>with_user_dictionary</code> と <code>set_user_dictionary</code> が辞書を作り直し、1 つになった 2 語は <code>len</code> で 1 つと数えます）。<code>contains</code> と <code>pos</code> も同じように比べます。大文字小文字の同一視と、全角半角の正規化は行いません。語に空白を含めることもできます。韓国語や英語のように、モデルが空白をトークンとして出力する言語では、そのような語は空白を含む 1 トークンになります。1 文字の語には結合すべき内側がないため、<code>add</code> は格納せずに <code>false</code> を返し、<code>add_with_pos</code> はタグだけのエントリとして格納します（<a href="#1-文字のエントリ">1 文字のエントリ</a>を参照）。どちらも、登録済みの語に対しては <code>false</code> を返します。<code>len</code> と <code>contains</code> は 1 文字のエントリも数えます。この型は <code>litsea::UserDictionary</code> として再エクスポートされています。</p>
+<h3 id="意味論"><a class="header" href="#意味論">意味論</a></h3>
+<ul>
+<li>登録語の出現箇所は厳密に 1 トークンとして出力されます。先頭文字の前と末尾文字の後に境界を強制し、内側には境界を置きません。</li>
+<li>強制した判定は、モデルの判定と全く同じようにモデルの境界タグ履歴（<code>UP*</code>/<code>BP*</code>/<code>UQ*</code>/<code>BQ*</code>/<code>TQ*</code> 特徴量）に入るため、語の後ろの位置は一貫した特徴量で採点されます。<code>korean.model</code> や <code>english.model</code> のようなタグ非依存（pointwise）モデルでは、辞書の影響は出現箇所そのものに限られます。ただしベトナム語は例外で、1 つだけの空白の一方のすき間に強制した判定をもう一方のすき間にも写すので、2 つのすき間は 1 つの判定のままです（<a href="../language-support/vietnamese.html#空白を-1-回で判定する">ベトナム語: 空白を 1 回で判定する</a>を参照）。また、ベトナム語のモデルが文の端にある空白や連続する空白に置く境界よりも、辞書の判定が優先します。</li>
+<li>重なった出現箇所は leftmost-longest で解決します。左から走査し、現在位置から始まる最長の登録語が勝ち、その後ろから照合を再開します。</li>
+<li>英語・ベトナム語・韓国語のように、語が単位を丸ごと組み合わせたものである言語では、出現箇所は単位の境界で始まり、単位の境界で終わる必要があります（issue #357。どの言語かは<a href="../language-support/overview.html#言語間の違い">言語間の違い</a>にあります）。単位は文字・数字・結合文字（U+0300〜U+036F）の最長の連なりで、単位の境界は文の先頭と末尾、および空白・句読点などの他の文字に接する位置です。単位は、たとえばベトナム語では音節、韓国語では語節なので、単位の中の出現はそもそも候補になりません。gate の比較にも leftmost-longest にも加わりません。<code>New York</code> を登録すると、<code>english.model</code> は <code>I visited New York, then left.</code> では <code>New York</code> を 1 トークンにしますが、<code>New Yorkshire</code> には手を付けません。<code>an ninh</code> は <code>ban ninh</code> を分けず、<code>현대</code> は語節 <code>현대증권</code> を分けません。そのため、韓国語の名詞を助詞から切り離すための登録（<code>현대에서</code> の中の <code>현대</code>）も適用されません。</li>
+<li>日本語や中国語などのほかの言語では、語が文字の連なりの中で分かれるため、照合は文脈を見ません。登録語はその文字列が現れる場所すべてに適用されるため、<code>って</code> や <code>いま</code> のような 2 文字の断片を語として登録すると、それを含む他の語をすべて壊します。語全体を登録し、短い語を含む辞書では後述の gate を検討してください。</li>
+<li>タグなしで登録した語は、<code>segment_with_pos</code> で他の語と同じようにタグ付けされます。語彙表がその表層を知っていれば語彙表で、知らなければ stage-2 タガーの全候補 argmax で決まります。<code>add_with_pos</code> で登録したタグは、そのどちらよりも優先します（<a href="#タグ">タグ</a>を参照）。</li>
+<li>空の辞書、登録語が一度も現れない（単位の境界の規則がある言語では、単位の中にしか現れない）辞書、1 文字のエントリだけの辞書では、<code>segment</code> の出力は辞書なしの分割とバイト単位で同一です。</li>
+</ul>
+<h3 id="gate"><a class="header" href="#gate">Gate</a></h3>
+<p><code>set_gate(Some(ratio))</code> を設定すると、出現箇所は <strong>flip ratio</strong> が <code>ratio</code> 以下のときだけ適用されます。flip ratio は、語が制約する位置のうち制約なしの判定を覆す位置のモデルスコアの絶対値の和を、語が制約するすべての位置の絶対値の和で割ったものです。<code>0.0..=1.0</code> に収まり、モデルごとの調整は不要です。<code>0.0</code> はモデルがすでに同意している場所だけに語を適用し、<code>1.0</code> はすべてに適用し、<code>None</code>（既定）は判定を省きます。<code>0.0..=1.0</code> の外の値（または NaN）は <code>LitseaError::InvalidInput</code> で拒否されます。</p>
+<p>gate は短い語や曖昧な語を含む辞書のためのものです。<code>中野</code> を登録して gate を <code>0.0</code> にすると、<code>山中野球部</code> は <code>山中 | 野球 | 部</code> のまま（そこではモデルの <code>中野</code> に対する margin が大きい）ですが、<code>私の名前は中野です</code> では引き続き <code>中野</code> が 1 トークンになります（モデルが同意している）。gate なしでは両方の文に語が適用されます。</p>
+<p>タグ依存モデルでは、候補を含む文に限り逐次採点パスが 1 回余分にかかります — 比較対象となる制約なしの判定は、前の位置が強制するかもしれない語を考慮せずに計算されるため、近似であることを明記しておきます。pointwise モデルでは追加コストはありません。</p>
+<h3 id="タグ"><a class="header" href="#タグ">タグ</a></h3>
+<p><code>add_with_pos(word, pos)</code> は、2 文字以上の語を <code>add</code> と全く同じように登録し（分割への制約も同じです）、その語に UPOS タグを付けます（issue #264）。1 文字の語はタグだけのエントリになります（<a href="#1-文字のエントリ">1 文字のエントリ</a>を参照）。登録済みの語に対して呼ぶとタグを設定し、前のタグがあれば置き換えます。<code>add</code> がタグを消すことはありません。<code>pos(word)</code> は登録されたタグを返し、未登録の語やタグなしの語には <code>None</code> を返します。</p>
+<p><code>segment_with_pos</code> では、表層がタグ付きの語と一致するトークンすべてに、登録されたタグを付けます。語彙表の固定タグと stage-2 タガーのどちらよりも優先し、それ以外のトークンはタガーのタグのままです。stage-2 タガーは各語を、その語自身の表層と前後の文字から採点し、他の語のタグは使わないため、登録したタグが他のトークンのタグを変えることはありません。</p>
+<ul>
+<li>照合が文脈を見ない言語では、gate なしなら、タグが付くトークンは、辞書が強制した出現箇所とちょうど一致します。</li>
+<li>gate が却下した出現箇所や、単位の中にあるため候補にならない出現箇所でも、モデルが結局登録どおりに切り出せばタグが付きます。たとえば、受理された隣の語の強制した境界で、その語が切り出される場合や、<code>english_pos.model</code> が <code>don't</code> を自分で <code>do n't</code> に分けるので、<code>VERB</code> として登録した <code>do</code> にそこでタグが付く場合です。トークンとして出てこない出現箇所にはタグは付きません。</li>
+<li><code>segment</code> と <code>segment_into</code> はタグを無視します。タグを持たない辞書では、<code>segment_with_pos</code> の処理は増えません。</li>
+</ul>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use std::path::Path;
+
+use litsea::language::Language;
+use litsea::segmenter::Segmenter;
+use litsea::two_stage::TwoStageLearner;
+use litsea::upos::Upos;
+use litsea::user_dictionary::UserDictionary;
+
+let mut learner = TwoStageLearner::new();
+learner.load_model_from_path(Path::new("./models/japanese_pos.model"))?;
+
+let mut dictionary = UserDictionary::new();
+dictionary.add_with_pos("チャットGPT", Upos::PROPN);
+let segmenter = Segmenter::with_two_stage_learner(Language::Japanese, learner)
+    .with_user_dictionary(dictionary);
+let tokens = segmenter.segment_with_pos("チャットGPTに聞く")?;
+// [("チャットGPT", Upos::PROPN), ("に", Upos::ADP), ("聞く", Upos::VERB)]
+// タグなしで登録すると ("チャットGPT", Upos::NOUN)、
+// 辞書なしでは ("チャット", Upos::NOUN), ("GPT", Upos::NOUN) になります。
+<span class="boring">}</span></code></pre>
+<h3 id="1-文字のエントリ"><a class="header" href="#1-文字のエントリ">1 文字のエントリ</a></h3>
+<p>1 文字の語には結合すべき内側がないので、分割を制約できず、<code>add</code> は無視します。<code>add_with_pos</code> は、タグだけのエントリとして登録します（issue #276）。</p>
+<ul>
+<li>照合の対象になりません。境界を強制せず、<code>segment</code> と <code>segment_into</code> の出力はエントリがない場合と同じで、gate も関係しません。</li>
+<li><code>segment_with_pos</code> では、その 1 文字ちょうどのトークンに登録したタグが付きます。長いトークンの中にある同じ文字はタガーのタグのままです。そのため、エントリが効くかどうかは、モデルがその文字を 1 トークンとして切り出すかで決まります。</li>
+<li>ほかのタグと同じく文脈を見ないので、文によってタグが変わらない語に向いています。1 文字の名前や、学習データにない記号がその例です。<code>で</code> や <code>に</code> のような機能語を登録すると、文の中での役割にかかわらず、すべての出現のタグが置き換わります。UD の test セットからこの方法でタグを選ぶと、held-out の文では効果がなく、中国語と韓国語ではタグの正しいトークンが減りました（issue #276）。</li>
+</ul>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use std::path::Path;
+
+use litsea::language::Language;
+use litsea::segmenter::Segmenter;
+use litsea::two_stage::TwoStageLearner;
+use litsea::upos::Upos;
+use litsea::user_dictionary::UserDictionary;
+
+let mut learner = TwoStageLearner::new();
+learner.load_model_from_path(Path::new("./models/japanese_pos.model"))?;
+
+// 上の例と同じ準備で、辞書だけをこれに替えた場合:
+let mut dictionary = UserDictionary::new();
+dictionary.add_with_pos("楓", Upos::PROPN);
+let segmenter = Segmenter::with_two_stage_learner(Language::Japanese, learner)
+    .with_user_dictionary(dictionary);
+let tokens = segmenter.segment_with_pos("楓が笑った。")?;
+// [("楓", Upos::PROPN), ("が", Upos::ADP), ("笑っ", Upos::VERB),
+//  ("た", Upos::AUX), ("。", Upos::PUNCT)]
+// エントリがなければ、名前は ("楓", Upos::NOUN) になります。
+<span class="boring">}</span></code></pre>
+<h3 id="with_user_dictionary--set_user_dictionary--user_dictionary"><a class="header" href="#with_user_dictionary--set_user_dictionary--user_dictionary"><code>with_user_dictionary</code> / <code>set_user_dictionary</code> / <code>user_dictionary</code></a></h3>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub fn with_user_dictionary(self, dictionary: UserDictionary) -&gt; Self
+pub fn set_user_dictionary(&amp;mut self, dictionary: Option&lt;UserDictionary&gt;)
+pub fn user_dictionary(&amp;self) -&gt; Option&lt;&amp;UserDictionary&gt;
+<span class="boring">}</span></code></pre>
+<p>辞書の設定・差し替え・解除と参照を行います。コンパイル済みのスコア表には関与しないためいつでも低コストで変更でき、辞書なしの分割ホットパスは 1 文につき 1 回の判定だけです。</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use std::path::Path;
+
+use litsea::adaboost::AdaBoost;
+use litsea::language::Language;
+use litsea::segmenter::Segmenter;
+use litsea::user_dictionary::UserDictionary;
+
+let mut learner = AdaBoost::new(0.01, 100);
+learner.load_model_from_path(Path::new("./models/japanese.model"))?;
+
+let segmenter = Segmenter::with_learner(Language::Japanese, learner)
+    .with_user_dictionary(UserDictionary::from_words(["雪だるま", "新幹線"]));
+let tokens = segmenter.segment("雪だるまを作る");
+// ["雪だるま", "を", "作る"]   （辞書なしでは ["雪", "だる", "ま", "を", "作る"]）
+<span class="boring">}</span></code></pre>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../litsea.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../litsea/extractor.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../litsea.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../litsea/extractor.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../mermaid-eefea253.min.js"></script>
+        <script src="../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

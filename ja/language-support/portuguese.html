@@ -1,0 +1,484 @@
+<!DOCTYPE HTML>
+<html lang="ja" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>ポルトガル語 - Litsea ドキュメント</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Litsea - Rust製コンパクト単語分割ライブラリのドキュメント">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-a21446d3.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-5aea642e.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea ドキュメント</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/ja/src/language-support/portuguese.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="ポルトガル語"><a class="header" href="#ポルトガル語">ポルトガル語</a></h1>
+<p>Litseaは、Universal Dependencies r2.19 の 6 つのツリーバンクで学習した、
+ポルトガル語（português）の単語分割と品詞推定をサポートしています（issue #465）。
+言語は <code>Language::Portuguese</code> で、名前は <code>portuguese</code>、ISO 639-1 コードでは <code>pt</code> です。</p>
+<p>ポルトガル語は語の間に空白を入れて書くため、ほとんどの境界は与えられています。
+残りはモデルが判定します: 動詞の後にハイフンで続く代名詞の前（<code>tornou-se</code> は
+<code>tornou</code> と <code>-se</code>）、<code>ao</code>（<code>a</code> + <code>o</code>）の中、句読点の前後です。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>ツリーバンク</th><th>テキスト</th><th style="text-align: right">学習用の文</th><th style="text-align: right">学習用の語</th></tr>
+</thead>
+<tbody>
+<tr><td>UD Portuguese-Bosque のうち、Folha de S. Paulo 紙の文</td><td>ニュース</td><td style="text-align: right">3,163</td><td style="text-align: right">64,746</td></tr>
+<tr><td>UD Portuguese-Porttinari</td><td>ニュース</td><td style="text-align: right">5,893</td><td style="text-align: right">117,972</td></tr>
+<tr><td>UD Portuguese-PetroGold</td><td>石油・ガスの学位論文</td><td style="text-align: right">7,170</td><td style="text-align: right">198,771</td></tr>
+<tr><td>UD Portuguese-PortJur</td><td>法令、判決</td><td style="text-align: right">1,403</td><td style="text-align: right">71,518</td></tr>
+<tr><td>UD Portuguese-DANTEStocks</td><td>株式市場についての Twitter の投稿</td><td style="text-align: right">3,040</td><td style="text-align: right">60,933</td></tr>
+<tr><td>UD Portuguese-Alienista</td><td>1882 年の中編小説</td><td style="text-align: right">401</td><td style="text-align: right">10,629</td></tr>
+</tbody>
+</table>
+</div>
+<p>ほとんどがブラジルのポルトガル語です。Bosque のうち、ポルトガルの新聞 PÚBLICO の文は
+利用条件のために除き（<a href="#学習データのライセンス">下</a>を参照）、UD Portuguese-GSD は
+よく出る語の品詞の付け方が違うために使っていません
+（<a href="#どのツリーバンクを使うか">どのツリーバンクを使うか</a>を参照）。</p>
+<h2 id="縮約形と代名詞"><a class="header" href="#縮約形と代名詞">縮約形と代名詞</a></h2>
+<p>UD は、2 種類の書かれた語を、それが表す語に分けます: <code>do</code>（<code>de</code> + <code>o</code>）のような
+前置詞の縮約形と、ハイフンの後に代名詞が続く動詞（<code>tornou-se</code> = <code>tornou</code> + <code>se</code>、
+<code>achá-la</code> = <code>achar</code> + <code>la</code>）です。<code>scripts/corpus_udtreebank.sh</code> は、これらを次の
+ように扱います:</p>
+<ul>
+<li>語がトークンの綴りにならない<strong>縮約形</strong>は、分けずに最初の語のタグを付けて残します:
+<code>do/ADP</code>、<code>na/ADP</code>、<code>à/ADP</code>、<code>pelo/ADP</code>。フランス語の <code>du</code> と同じです
+（<a href="french.html#縮約形">フランス語</a>を参照）。</li>
+<li><code>ao</code> と <code>aos</code> は、語がトークンの綴りになるので、その語に切ります: <code>a/ADP o/DET</code>。</li>
+<li><strong>ハイフンの後の代名詞</strong>は、ハイフンを含めて 1 語です: <code>tornou/VERB -se/PRON</code>、
+<code>achá/VERB -la/PRON</code>。動詞は、テキストに書かれた形のまま残ります。</li>
+<li>代名詞が中に入った動詞（<code>far-se-á</code>）は、分けずに <code>VERB</code> として残します。</li>
+</ul>
+<p>ハイフンの規則は、どの言語でも同じです: 最初の語が動詞（<code>VERB</code> か <code>AUX</code>）で、2 語目
+以降のそれぞれの前にハイフンを付けてつないだものがトークンの末尾と一致し、残りの最初の
+文字が最初の語と同じなら、そのハイフンの前で切ります。UD が <code>norte</code> と <code>sul</code> に分ける
+<code>norte-sul</code> のような複合語は、UD が分けない <code>sexta-feira</code> と同じく 1 語のままです。ほかの同梱のツリーバンクにはこうしたトークンがないため、
+それらのコーパスは変わりません。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>train split の複数語トークン</th><th style="text-align: right"></th></tr>
+</thead>
+<tbody>
+<tr><td>分けずに残す</td><td style="text-align: right">32,500</td></tr>
+<tr><td>うち <code>ADP</code> + <code>DET</code></td><td style="text-align: right">31,499</td></tr>
+<tr><td>切る（語がトークンの綴りになる）</td><td style="text-align: right">2,291</td></tr>
+<tr><td>切る（ハイフンの前）</td><td style="text-align: right">1,569</td></tr>
+</tbody>
+</table>
+</div>
+<p>1 人称と 2 人称の代名詞は学習用のテキストに少なく、モデルが切らずに残すことが
+あります: <code>Dá-me</code> は 1 語のままで、タグも誤ります。test split のハイフンの後の代名詞の
+うち、<code>portuguese_pos.model</code> が切るのは、PetroGold で 223 個のうち 223 個、Porttinari で
+50 個のうち 49 個、PortJur で 72 個のうち 71 個、Alienista で 129 個のうち 121 個です。
+モデルの学習に使っていない UD Portuguese-PPrincipe では 207 個のうち 152 個で、残りの
+55 個のうち 48 個は <code>-me</code> と <code>-te</code> です。</p>
+<p><code>ao</code> を切るため、同じ文字で始まり、学習用のテキストにない語も切れることがあります:
+<code>aorta</code> は <code>a</code> と <code>orta</code> になります。その語を登録した
+<a href="../litsea-cli/segment.html#ユーザー辞書--user-words">ユーザー辞書</a>を使えば、1 語のまま残り
+ます。</p>
+<h2 id="略語"><a class="header" href="#略語">略語</a></h2>
+<p>行の途中にある文末のピリオドは語から切り、<code>Sr.</code>、<code>Dra.</code>、<code>Prof.</code>、<code>dr.</code> のような敬称と
+イニシャルのピリオドは残します
+（<a href="../training-guide/preparing-corpus.html#1-行に複数の文">コーパスの準備</a>を参照）。
+ほかの略語は、空白の前でピリオドが切れることがあります。<code>Srta.</code>、<code>dra.</code>、
+<code>Ltda.</code> のほか、文脈によっては <code>a.C.</code> と <code>d.C.</code> もそうです。<code>Srta.</code> と <code>dra.</code> は、最後の
+3 文字が <code>aberta</code> や <code>pedra</code> のようなよく出る語と同じなので、コーパスに足す敬称に入れていません。こうした略語を
+登録した<a href="../litsea-cli/segment.html#ユーザー辞書--user-words">ユーザー辞書</a>を使えば、
+1 語のまま残ります。</p>
+<h2 id="文字タイプ"><a class="header" href="#文字タイプ">文字タイプ</a></h2>
+<p>ポルトガル語は、フランス語と同じ文字タイプを使います: 英語の 7 つのコードで、
+アクセント付きのラテン文字（<code>ã</code>、<code>ç</code>、<code>ê</code>）を文字に、ギユメを句読点に、U+202F を
+空白に入れます（<a href="french.html#文字タイプ">フランス語</a>を参照）。序数の記号 <code>º</code> と <code>ª</code> は
+<code>O</code> です。</p>
+<h2 id="設定の選び方"><a class="header" href="#設定の選び方">設定の選び方</a></h2>
+<p>設定は dev split で選びました。Alienista には dev split がないため、この節では
+train split の半分（201 文）を学習から除いて使っています。差には、文に対する対に
+した差の標準誤差（SE）を付けています。test split は、同梱のモデルの採点だけに使い
+ました。断りのない限り、この節の表は、PÚBLICO の文を除く前、文の一部を 1 行に
+つなぐ前のものです。どの表も、後から行ったコーパスの 2 つの修正の前のものです:
+<code>norte-sul</code> のような複合語をまだ切っていて、小文字の敬称（<code>dr.</code>）を足していません。
+同梱のモデルの設定では、修正による dev の変化は、分割の単語 F1 で 0.06 ポイント以下、
+タグ付き単語 F1 で -0.10〜+0.24 ポイントでした。</p>
+<p>分割。6 つのツリーバンクで学習しています（単語 F1）:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>文字タイプ</th><th>テンプレート</th><th style="text-align: right">エポック</th><th style="text-align: right">Bosque</th><th style="text-align: right">Porttinari</th><th style="text-align: right">PetroGold</th><th style="text-align: right">PortJur</th><th style="text-align: right">DANTEStocks</th><th style="text-align: right">サイズ</th></tr>
+</thead>
+<tbody>
+<tr><td>フランス語のもの</td><td>ベーステンプレートのみ</td><td style="text-align: right">10</td><td style="text-align: right">99.825%</td><td style="text-align: right">99.971%</td><td style="text-align: right">99.647%</td><td style="text-align: right">99.718%</td><td style="text-align: right">97.009%</td><td style="text-align: right">138 KB</td></tr>
+<tr><td>フランス語のもの</td><td><code>WC</code> あり</td><td style="text-align: right">10</td><td style="text-align: right">99.825%</td><td style="text-align: right">99.923%</td><td style="text-align: right">99.582%</td><td style="text-align: right">99.683%</td><td style="text-align: right">97.090%</td><td style="text-align: right">160 KB</td></tr>
+<tr><td>フランス語のもの</td><td><code>TW</code> あり</td><td style="text-align: right">10</td><td style="text-align: right">99.850%</td><td style="text-align: right">99.978%</td><td style="text-align: right">99.734%</td><td style="text-align: right">99.804%</td><td style="text-align: right">98.154%</td><td style="text-align: right">404 KB</td></tr>
+<tr><td>フランス語のもの</td><td><code>TW</code> と <code>QW</code> あり</td><td style="text-align: right">10</td><td style="text-align: right">99.838%</td><td style="text-align: right">99.978%</td><td style="text-align: right">99.736%</td><td style="text-align: right">99.862%</td><td style="text-align: right">98.823%</td><td style="text-align: right">676 KB</td></tr>
+<tr><td>英語のもの</td><td><code>TW</code> あり</td><td style="text-align: right">10</td><td style="text-align: right">99.844%</td><td style="text-align: right">99.958%</td><td style="text-align: right">99.733%</td><td style="text-align: right">99.804%</td><td style="text-align: right">98.791%</td><td style="text-align: right">425 KB</td></tr>
+<tr><td><strong>フランス語のもの</strong></td><td><strong><code>TW</code> あり</strong></td><td style="text-align: right"><strong>20</strong></td><td style="text-align: right">99.829%</td><td style="text-align: right">99.968%</td><td style="text-align: right">99.707%</td><td style="text-align: right">99.879%</td><td style="text-align: right">98.996%</td><td style="text-align: right">433 KB</td></tr>
+<tr><td>フランス語のもの</td><td><code>TW</code> あり</td><td style="text-align: right">50</td><td style="text-align: right">99.835%</td><td style="text-align: right">99.949%</td><td style="text-align: right">99.657%</td><td style="text-align: right">99.896%</td><td style="text-align: right">99.122%</td><td style="text-align: right">458 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>TW</code> は、ベーステンプレートを PetroGold で 0.09 ポイント（SE 0.03）、DANTEStocks で
+1.15 ポイント（SE 0.17）上回りました。<code>QW</code> を加えて上がったのは DANTEStocks だけ
+（0.67 ポイント、SE 0.13）で、モデルは 67% 大きくなります。英語の文字タイプは、
+10 エポックの DANTEStocks で 0.64 ポイント高く（SE 0.12）、ほかでは互角でした。組版した
+テキストの記号のための分類があるフランス語の文字タイプを使います。空白の前後の
+2 つのすき間をまとめて判定する（<code>joint_spaces</code>）と同じスコアになったため、使って
+いません。</p>
+<p>品詞。6 つのツリーバンクで学習しています（タグ付き単語 F1）:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>stage-2 特徴量</th><th style="text-align: right">エポック</th><th style="text-align: right">Bosque</th><th style="text-align: right">Porttinari</th><th style="text-align: right">PetroGold</th><th style="text-align: right">PortJur</th><th style="text-align: right">DANTEStocks</th><th style="text-align: right">サイズ</th></tr>
+</thead>
+<tbody>
+<tr><td><code>full</code></td><td style="text-align: right">10</td><td style="text-align: right">92.61%</td><td style="text-align: right">94.51%</td><td style="text-align: right">95.45%</td><td style="text-align: right">95.65%</td><td style="text-align: right">91.83%</td><td style="text-align: right">5.38 MB</td></tr>
+<tr><td><strong><code>full</code></strong></td><td style="text-align: right"><strong>20</strong></td><td style="text-align: right">92.68%</td><td style="text-align: right">94.51%</td><td style="text-align: right">95.52%</td><td style="text-align: right">95.77%</td><td style="text-align: right">92.33%</td><td style="text-align: right">5.72 MB</td></tr>
+<tr><td><code>balanced</code></td><td style="text-align: right">10</td><td style="text-align: right">91.44%</td><td style="text-align: right">93.15%</td><td style="text-align: right">94.74%</td><td style="text-align: right">94.49%</td><td style="text-align: right">90.60%</td><td style="text-align: right">5.13 MB</td></tr>
+<tr><td><code>fast</code></td><td style="text-align: right">10</td><td style="text-align: right">91.40%</td><td style="text-align: right">93.22%</td><td style="text-align: right">94.67%</td><td style="text-align: right">94.43%</td><td style="text-align: right">90.57%</td><td style="text-align: right">5.16 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>20 エポックは、DANTEStocks で 10 エポックを 0.49 ポイント上回りました（SE 0.11）。
+文をつないだコーパスでは、50 エポックにしても 20 エポックからはっきりした伸びは
+ありませんでした。</p>
+<p>フランス語やスペイン語のように学習用の文の半分を組版のスタイルで書き換えても、
+単語 F1 の変化は、DANTEStocks（0.17 ポイント、SE 0.09）を除いて 0.04 ポイント以下
+でした。Bosque にはギユメがすでにある（使った 3,163 文のうち 558 文）ため、
+ポルトガル語のコーパスは書き換えていません。</p>
+<h3 id="どのツリーバンクを使うか"><a class="header" href="#どのツリーバンクを使うか">どのツリーバンクを使うか</a></h3>
+<p>UD Portuguese-GSD は、特によく出る語のいくつかに、ほかと違うタグを付けます: <code>que</code> を
+<code>SCONJ</code> とするのは GSD では 7% ですが、Bosque、Porttinari、PetroGold、PortJur では
+36%〜43% です。<code>pode</code> を <code>AUX</code> とするのは GSD では 86%、ほかでは 0% です。Bosque、
+Porttinari、PetroGold、PortJur に GSD を加えると、タグ付き単語 F1 は GSD 自身の
+dev split で 1.04 ポイント上がり（SE 0.10）、PetroGold で 0.24（SE 0.08）、PortJur で
+0.55（SE 0.17）、DANTEStocks で 0.49 ポイント（SE 0.19）下がりました。</p>
+<p>Bosque の train split の 7,018 文のうち、PÚBLICO の 3,855 文は、利用条件のために
+除いています。それによる低下は次のとおりです。設定と文のつなぎ方は同梱のモデルと
+同じです（タグ付き単語 F1、Alienista の半分は学習から除いています）:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>学習データ</th><th style="text-align: right">Bosque、Folha</th><th style="text-align: right">Bosque、PÚBLICO</th><th style="text-align: right">Porttinari</th><th style="text-align: right">PetroGold</th><th style="text-align: right">PortJur</th><th style="text-align: right">DANTEStocks</th><th style="text-align: right">Alienista</th></tr>
+</thead>
+<tbody>
+<tr><td>6 つのツリーバンク</td><td style="text-align: right">93.62%</td><td style="text-align: right">92.12%</td><td style="text-align: right">94.55%</td><td style="text-align: right">95.55%</td><td style="text-align: right">96.05%</td><td style="text-align: right">92.85%</td><td style="text-align: right">92.15%</td></tr>
+<tr><td><strong>PÚBLICO の文を除く</strong></td><td style="text-align: right">93.27%</td><td style="text-align: right">91.41%</td><td style="text-align: right">94.52%</td><td style="text-align: right">95.42%</td><td style="text-align: right">96.26%</td><td style="text-align: right">92.81%</td><td style="text-align: right">91.88%</td></tr>
+</tbody>
+</table>
+</div>
+<p>PÚBLICO の文で 0.71 ポイント（SE 0.11）、Folha の文で 0.35 ポイント（SE 0.10）下がり
+ます。分割の単語 F1 の変化は 0.10 ポイント以下です。</p>
+<h2 id="学習済みモデル"><a class="header" href="#学習済みモデル">学習済みモデル</a></h2>
+<p>どちらのモデルも、上の train split（21,070 文）に、敬称とイニシャルのための文を 940
+足し、一部の文を 1 行につないだもの（17,394 行。
+<a href="../training-guide/preparing-corpus.html#1-行に複数の文">コーパスの準備</a>を参照）で学習し、
+test split に対して、空白トークンをスコアリングから除外した
+<code>litsea evaluate --format tsv</code> で採点しています。「規則」は、モデルを使わずに、空白と、
+句読点・記号の各文字の前後で分割したものです。「連結」は、1 行に最大 5 文をつないだ
+ときの <code>portuguese.model</code> の単語 F1 です。最後の 4 つは、モデルの学習に使って
+いません。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>test split</th><th style="text-align: right">文</th><th style="text-align: right">規則</th><th style="text-align: right"><code>portuguese.model</code> の単語 F1</th><th style="text-align: right">連結</th><th style="text-align: right"><code>portuguese_pos.model</code> の単語 F1</th><th style="text-align: right">タグ付き単語 F1</th></tr>
+</thead>
+<tbody>
+<tr><td>Alienista</td><td style="text-align: right">400</td><td style="text-align: right">95.50%</td><td style="text-align: right">99.80%</td><td style="text-align: right">99.80%</td><td style="text-align: right">99.80%</td><td style="text-align: right">92.47%</td></tr>
+<tr><td>Bosque、Folha</td><td style="text-align: right">521</td><td style="text-align: right">96.55%</td><td style="text-align: right">99.81%</td><td style="text-align: right">99.78%</td><td style="text-align: right">99.79%</td><td style="text-align: right">92.88%</td></tr>
+<tr><td>Porttinari</td><td style="text-align: right">1,683</td><td style="text-align: right">97.54%</td><td style="text-align: right">99.92%</td><td style="text-align: right">99.92%</td><td style="text-align: right">99.93%</td><td style="text-align: right">94.91%</td></tr>
+<tr><td>PetroGold</td><td style="text-align: right">1,039</td><td style="text-align: right">94.04%</td><td style="text-align: right">99.66%</td><td style="text-align: right">99.63%</td><td style="text-align: right">99.67%</td><td style="text-align: right">95.75%</td></tr>
+<tr><td>PortJur</td><td style="text-align: right">401</td><td style="text-align: right">95.49%</td><td style="text-align: right">99.76%</td><td style="text-align: right">99.76%</td><td style="text-align: right">99.78%</td><td style="text-align: right">96.19%</td></tr>
+<tr><td>DANTEStocks</td><td style="text-align: right">501</td><td style="text-align: right">69.37%</td><td style="text-align: right">99.07%</td><td style="text-align: right">99.07%</td><td style="text-align: right">99.35%</td><td style="text-align: right">93.04%</td></tr>
+<tr><td>Bosque、PÚBLICO</td><td style="text-align: right">646</td><td style="text-align: right">95.85%</td><td style="text-align: right">99.84%</td><td style="text-align: right">99.81%</td><td style="text-align: right">99.84%</td><td style="text-align: right">91.32%</td></tr>
+<tr><td>GSD</td><td style="text-align: right">1,200</td><td style="text-align: right">97.56%</td><td style="text-align: right">99.87%</td><td style="text-align: right">99.86%</td><td style="text-align: right">99.85%</td><td style="text-align: right">91.68%</td></tr>
+<tr><td>PUD</td><td style="text-align: right">1,000</td><td style="text-align: right">98.06%</td><td style="text-align: right">99.45%</td><td style="text-align: right">99.42%</td><td style="text-align: right">99.50%</td><td style="text-align: right">89.57%</td></tr>
+<tr><td>PPrincipe</td><td style="text-align: right">1,527</td><td style="text-align: right">94.49%</td><td style="text-align: right">99.46%</td><td style="text-align: right">99.42%</td><td style="text-align: right">99.44%</td><td style="text-align: right">91.34%</td></tr>
+</tbody>
+</table>
+</div>
+<p>PUD は、学習データのツリーバンクと違い、<code>tornou-se</code> を 3 語（<code>tornou</code>、<code>-</code>、<code>se</code>）に
+切ります。PUD で最も多い食い違いがこれです。</p>
+<p>Alienista の test split は <code>resources/eval/</code> にあります
+（<code>portuguese_alienista_test.tsv</code> と <code>portuguese_alienista_test_pos_spaced.tsv</code>）。
+ほかのものはありません（<a href="#学習データのライセンス">下</a>を参照）。次のコマンドで PortJur の
+ものを作り直し、モデルを採点できます。<code>pt</code>、<code>pt-petrogold</code>、<code>pt-dantestocks</code> も同じ
+手順です:</p>
+<pre><code class="language-sh">train=$(bash scripts/download_udtreebank.sh -l pt-portjur -o /tmp)
+test="${train%-train.conllu}-test.conllu"
+bash scripts/corpus_udtreebank.sh -s "$test" /tmp/portuguese_test.tsv
+bash scripts/corpus_udtreebank.sh -p -s "$test" /tmp/portuguese_test_pos_spaced.tsv
+litsea evaluate -l portuguese --format tsv models/portuguese.model /tmp/portuguese_test.tsv
+litsea evaluate --pos --format tsv -l portuguese models/portuguese_pos.model /tmp/portuguese_test_pos_spaced.tsv
+</code></pre>
+<p>Bosque（<code>pt-bosque</code>）では、先に Folha の文を取り出し、そのファイルを変換します
+（PÚBLICO の文なら <code>CP</code>）:</p>
+<pre><code class="language-sh">awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = CF/' "$test" &gt; /tmp/bosque_folha_test.conllu
+</code></pre>
+<h3 id="portuguesemodel"><a class="header" href="#portuguesemodel">portuguese.model</a></h3>
+<ul>
+<li><strong>学習コーパス</strong>: 6 つの train split に、敬称とイニシャルのための文を足し、一部の文を
+つないだもの（17,394 行、空白保持 TSV コーパス）</li>
+<li><strong>学習オプション</strong>: <code>--format tsv --tag-free</code>、ベーステンプレートと <code>TW</code>、
+Averaged Perceptron を 20 エポック学習、AdaBoost のスカラー重みへ畳み込み、
+剪定なし（14,918 特徴量） – 詳しい手順は
+<a href="../pre-trained-models.html#学習手順">学習手順</a>を参照</li>
+<li><strong>単語 F1（held-out）</strong>: Alienista で 99.80%（適合率 99.82%、再現率 99.77%）、
+Porttinari で 99.92%</li>
+<li><strong>境界 F1（held-out）</strong>: Alienista で 99.93%、Porttinari で 99.97%</li>
+<li><strong>ファイルサイズ</strong>: 約 402 KB</li>
+</ul>
+<h3 id="portuguese_posmodel"><a class="header" href="#portuguese_posmodel">portuguese_pos.model</a></h3>
+<ul>
+<li><strong>アルゴリズム</strong>: 二段構成の単語分割＋品詞推定</li>
+<li><strong>stage-2 特徴量セット</strong>: <code>full</code>、stage 1 は <code>TW</code> あり、20 エポック</li>
+<li><strong>単語 F1（held-out）</strong>: Alienista で 99.80%、Porttinari で 99.93%</li>
+<li><strong>タグ付き単語 F1（held-out）</strong>: Alienista で 92.47%、Porttinari で 94.91%</li>
+<li><strong>ファイルサイズ</strong>: 約 5.2 MB</li>
+<li><strong>詳細</strong>: <a href="../pre-trained-models.html#portuguese_posmodel">事前学習済みモデル</a>を参照</li>
+</ul>
+<h2 id="学習データのライセンス"><a class="header" href="#学習データのライセンス">学習データのライセンス</a></h2>
+<p>UD Portuguese-Bosque、-PetroGold、-PortJur、-Alienista は CC BY-SA 4.0 で、
+-Porttinari と -DANTEStocks は CC BY 4.0 でライセンスされています。テキストそのものの
+権利について分かっていることはツリーバンクごとに違うため、PÚBLICO の文は学習データに
+入れず、このリポジトリには、Machado de Assis（1839–1908）の中編小説である Alienista の
+test split だけを入れています。
+<a href="../license.html#ポルトガル語の学習データcc-by-sa-40-と-cc-by-40">ライセンス</a>を参照して
+ください。</p>
+<h2 id="使用例"><a class="header" href="#使用例">使用例</a></h2>
+<pre><code class="language-sh">echo "Os alunos sentaram-se. A aula do Dr. Costa começou." | litsea segment -l portuguese ./models/portuguese.model
+# Os   alunos   sentaram -se .   A   aula   do   Dr.   Costa   começou .
+
+echo "Vou comprá-lo amanhã no mercado do bairro." | litsea segment --pos -l pt ./models/portuguese_pos.model
+# Vou/AUX  /X comprá/VERB -lo/PRON  /X amanhã/NOUN  /X no/ADP  /X mercado/NOUN  /X do/ADP  /X bairro/NOUN ./PUNCT
+</code></pre>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../language-support/spanish.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../language-support/adding-a-new-language.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../language-support/spanish.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../language-support/adding-a-new-language.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../mermaid-eefea253.min.js"></script>
+        <script src="../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

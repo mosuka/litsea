@@ -1,0 +1,457 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Language Support - Litsea Documentation</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Documentation for Litsea - a compact word segmentation library in Rust">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-a0354201.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-78a80210.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/src/language-support/overview.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="language-support-overview"><a class="header" href="#language-support-overview">Language Support Overview</a></h1>
+<p>Litsea supports word segmentation and POS tagging for the languages below through a unified framework based on the <code>Language</code> enum. This page is the reference for what is supported: the other pages and the READMEs name a few languages and link here.</p>
+<h2 id="supported-languages"><a class="header" href="#supported-languages">Supported Languages</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Language</th><th>Enum Variant</th><th>CLI Values</th><th>Feature Templates</th><th>Word F1 (held-out)</th></tr>
+</thead>
+<tbody>
+<tr><td>Japanese</td><td><code>Language::Japanese</code></td><td><code>japanese</code>, <code>ja</code></td><td>46</td><td>97.20%</td></tr>
+<tr><td>Chinese</td><td><code>Language::Chinese</code></td><td><code>chinese</code>, <code>zh</code></td><td>42</td><td>90.46% (Traditional) / 90.33% (Simplified)</td></tr>
+<tr><td>Korean</td><td><code>Language::Korean</code></td><td><code>korean</code>, <code>ko</code></td><td>38</td><td>99.88%</td></tr>
+<tr><td>English</td><td><code>Language::English</code></td><td><code>english</code>, <code>en</code></td><td>42</td><td>98.55%</td></tr>
+<tr><td>Thai</td><td><code>Language::Thai</code></td><td><code>thai</code>, <code>th</code></td><td>45</td><td>89.05%</td></tr>
+<tr><td>Classical Chinese</td><td><code>Language::ClassicalChinese</code></td><td><code>classical_chinese</code>, <code>lzh</code></td><td>38</td><td>98.31% (95.21% on works held out of training)</td></tr>
+<tr><td>Vietnamese</td><td><code>Language::Vietnamese</code></td><td><code>vietnamese</code>, <code>vi</code></td><td>41</td><td>90.88%</td></tr>
+<tr><td>Cantonese</td><td><code>Language::Cantonese</code></td><td><code>cantonese</code>, <code>yue</code></td><td>42</td><td>86.76% on documents held out of training (85.22% on a document held out of every choice)</td></tr>
+<tr><td>Lao</td><td><code>Language::Lao</code></td><td><code>lao</code>, <code>lo</code></td><td>45</td><td>85.36% (HVULao_NLP)</td></tr>
+<tr><td>French</td><td><code>Language::French</code></td><td><code>french</code>, <code>fr</code></td><td>42</td><td>99.77% (GSD); 99.73% (ParisStories), 99.61% (Rhapsodie)</td></tr>
+<tr><td>Classical Tibetan</td><td><code>Language::ClassicalTibetan</code></td><td><code>classical_tibetan</code>, <code>xct</code></td><td>49</td><td>91.47% on parts of the texts held out of training</td></tr>
+<tr><td>Spanish</td><td><code>Language::Spanish</code></td><td><code>spanish</code>, <code>es</code></td><td>42</td><td>99.81% (GSD); 99.94% (AnCora)</td></tr>
+<tr><td>Portuguese</td><td><code>Language::Portuguese</code></td><td><code>portuguese</code>, <code>pt</code></td><td>42</td><td>99.80% (Alienista); 99.92% (Porttinari)</td></tr>
+</tbody>
+</table>
+</div>
+<p>“Feature Templates” is the number of feature templates the language can use (the <code>templates</code> of its settings under <code>litsea/src/language/</code>), not the number of features in a model. A model trained tag-free uses 16 fewer, since it leaves out the templates that read previous boundary decisions; <a href="#how-languages-differ">How Languages Differ</a> lists which bundled models are.</p>
+<p>The Classical Chinese test split shares its works with the train split, so its score is higher than what the model gets on other text; the figure in parentheses is the mean over the train split’s 8 works, each held out of training in turn (see <a href="classical-chinese.html#how-the-settings-were-chosen">Classical Chinese</a>).</p>
+<p>The Vietnamese models are trained on the train and dev splits of UD Vietnamese-VTB, so its test split is their only held-out data (see <a href="vietnamese.html#training-on-train-and-dev">Vietnamese</a>).</p>
+<p>UD Cantonese-HK has only a test split, and the bundled Cantonese models are trained on all of it, so the Cantonese figure comes from models trained the same way on part of it: pooled over three of its four documents, each held out of training in turn, and in parentheses on the fourth, held out of every choice (see <a href="cantonese.html#how-the-settings-were-chosen">Cantonese</a>).</p>
+<p>The Lao models are trained on HVULao_NLP, a segmented and tagged dataset rather than a UD treebank, and scored on its test split, whose segmentation is less consistent than that of the UD treebanks (see <a href="lao.html#pre-trained-models">Lao</a>).</p>
+<p>The French models are trained on three UD treebanks, one written (GSD) and two spoken (ParisStories and Rhapsodie), and scored on each test split (see <a href="french.html#pre-trained-models">French</a>).</p>
+<p>The Spanish models are trained on two UD treebanks and scored on the test split of each; those of two more, which they are not trained on, are in <a href="spanish.html#pre-trained-models">Spanish</a>.</p>
+<p>The Portuguese models are trained on six UD treebanks, nearly all of them Brazilian; their scores on the test split of each, and on treebanks they are not trained on, are in <a href="portuguese.html#pre-trained-models">Portuguese</a>.</p>
+<p>The Classical Tibetan models are trained on the whole of a corpus of four texts, so the figure comes from models trained the same way on part of it: each group of texts (three groups, two of the texts having one author) is scored by a model trained on the others, on the last fifth of its pages (see <a href="classical-tibetan.html#pre-trained-models">Classical Tibetan</a>). The models are for Classical, not modern, Tibetan.</p>
+<h2 id="the-language-enum"><a class="header" href="#the-language-enum">The Language Enum</a></h2>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[non_exhaustive]
+pub enum Language {
+    #[default]
+    Japanese,
+    Chinese,
+    // ... the variants of the table above
+}
+<span class="boring">}</span></code></pre>
+<ul>
+<li><strong>Default</strong> is <code>Japanese</code></li>
+<li>Marked <code>#[non_exhaustive]</code> – new languages can be added without a breaking change, so external <code>match</code> expressions need a wildcard arm</li>
+<li>Implements <code>FromStr</code> – parses from the full name or the language code (case-insensitive): the ISO 639-1 code, or the ISO 639-3 code for Classical Chinese (<code>lzh</code>), Cantonese (<code>yue</code>) and Classical Tibetan (<code>xct</code>), which have no ISO 639-1 code</li>
+<li>Implements <code>Display</code> – outputs the lowercase full name</li>
+</ul>
+<h3 id="parsing-examples"><a class="header" href="#parsing-examples">Parsing Examples</a></h3>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>use litsea::language::Language;
+
+let ja: Language = "japanese".parse().unwrap();
+let zh: Language = "zh".parse().unwrap();
+let ko: Language = "Korean".parse().unwrap();   // case-insensitive
+let lzh: Language = "lzh".parse().unwrap();     // Classical Chinese
+let yue: Language = "yue".parse().unwrap();     // Cantonese
+let err = "klingon".parse::&lt;Language&gt;();         // Err(...)
+<span class="boring">}</span></code></pre>
+<h2 id="how-languages-differ"><a class="header" href="#how-languages-differ">How Languages Differ</a></h2>
+<p>Each language defines its own <strong>character type patterns</strong> that classify characters into type codes. These type codes are used as features for the AdaBoost classifier.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Language</th><th>Character types</th><th>Matching method</th></tr>
+</thead>
+<tbody>
+<tr><td><code>japanese</code></td><td>8 (M, H, I, K, P, A, N, O)</td><td><code>match</code> on char ranges</td></tr>
+<tr><td><code>chinese</code></td><td>9 (F, C, X, R, P, B, A, N, O)</td><td><code>match</code> on char ranges</td></tr>
+<tr><td><code>korean</code></td><td>10 (E, SN, SF, J, G, H, P, A, N, O)</td><td><code>match</code> on char ranges + codepoint test</td></tr>
+<tr><td><code>english</code></td><td>7 (U, W, Q, P, A, N, O)</td><td><code>match</code> on char ranges</td></tr>
+<tr><td><code>thai</code></td><td>9 (C, L, F, M, W, P, A, N, O)</td><td><code>match</code> on char ranges</td></tr>
+<tr><td><code>classical_chinese</code></td><td>9 (Chinese’s)</td><td>Chinese’s function</td></tr>
+<tr><td><code>vietnamese</code></td><td>7 (English’s)</td><td>English’s function</td></tr>
+<tr><td><code>cantonese</code></td><td>9 (Chinese’s, with its own <code>F</code>)</td><td><code>match</code> on its <code>F</code> list, then Chinese’s function</td></tr>
+<tr><td><code>lao</code></td><td>9 (Thai’s, with Lao letters)</td><td><code>match</code> on char ranges</td></tr>
+<tr><td><code>french</code></td><td>7 (English’s, with accented letters, guillemets and U+202F)</td><td><code>match</code> on its letters, guillemets and U+202F, then English’s function</td></tr>
+<tr><td><code>classical_tibetan</code></td><td>7 (C, T, W, P, A, N, O)</td><td><code>match</code> on char ranges</td></tr>
+<tr><td><code>spanish</code></td><td>7 (French’s)</td><td>French’s function</td></tr>
+<tr><td><code>portuguese</code></td><td>7 (French’s)</td><td>French’s function</td></tr>
+</tbody>
+</table>
+</div>
+<p>The languages also differ in the feature templates they use, in how they apply a user dictionary, and in how their bundled models are trained:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Language</th><th><code>WC</code></th><th><code>TW</code></th><th><code>QW</code></th><th><code>SY</code></th><th>User words at unit boundaries</th><th>Space-preserving corpus</th><th>Tag-free <code>&lt;language&gt;.model</code></th></tr>
+</thead>
+<tbody>
+<tr><td><code>japanese</code></td><td>Yes</td><td>Yes</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+<tr><td><code>chinese</code></td><td>Yes</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+<tr><td><code>korean</code></td><td>No</td><td>No</td><td>No</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td><code>english</code></td><td>No</td><td>Yes</td><td>No</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td><code>thai</code></td><td>No</td><td>Yes</td><td>Yes</td><td>No</td><td>No</td><td>Yes</td><td>No</td></tr>
+<tr><td><code>classical_chinese</code></td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Yes</td></tr>
+<tr><td><code>vietnamese</code></td><td>No</td><td>No</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td><code>cantonese</code></td><td>Yes</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Yes</td></tr>
+<tr><td><code>lao</code></td><td>No</td><td>Yes</td><td>Yes</td><td>No</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+<tr><td><code>french</code></td><td>No</td><td>Yes</td><td>No</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td><code>classical_tibetan</code></td><td>No</td><td>Yes</td><td>No</td><td>Yes</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+<tr><td><code>spanish</code></td><td>No</td><td>Yes</td><td>No</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td><code>portuguese</code></td><td>No</td><td>Yes</td><td>No</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong><code>WC</code>, <code>TW</code>, <code>QW</code>, <code>SY</code></strong>: the groups of feature templates that the language adds to the 38 base templates: 4, 4, 3 and 3 templates, and 7 for the <code>SY</code> of Classical Tibetan (see <a href="../algorithm/feature-extraction.html">Feature Extraction</a>)</li>
+<li><strong>User words at unit boundaries</strong>: a registered word applies only where it starts and ends at the edge of a run of letters, digits and combining marks (issue #357). In the other languages it applies wherever its characters occur (see <a href="../litsea/segmenter.html#user-dictionary">User Dictionary</a>)</li>
+<li><strong>Space-preserving corpus</strong>: the text of the language has spaces, and the bundled models are trained on a corpus that keeps them as tokens (<code>--format tsv</code>), so the models emit a space as a token of its own. The text of the other languages has no spaces (see <a href="../training-guide/preparing-corpus.html">Preparing a Corpus</a>)</li>
+<li><strong>Tag-free <code>&lt;language&gt;.model</code></strong>: the bundled segmentation model is trained with <code>--tag-free</code>, without the 16 templates that read previous boundary decisions (see <a href="../pre-trained-models.html#tag-free-pointwise-models">Tag-Free (Pointwise) Models</a>). The <code>&lt;language&gt;_pos.model</code> of every language has them</li>
+</ul>
+<h3 id="why-korean-english-and-thai-have-no-wc-features"><a class="header" href="#why-korean-english-and-thai-have-no-wc-features">Why Korean, English and Thai Have No WC Features</a></h3>
+<p>Korean Hangul syllables are classified into only two types: <strong>SN</strong> (without 받침/final consonant) and <strong>SF</strong> (with 받침). This binary distinction means WC features (word + character-type combinations) would produce redundant information with little discriminative power. Excluding them reduces noise and keeps the model compact.</p>
+<p>English shares the same conclusion for a related reason: the dominant
+boundary signal is whitespace, and a dev-split comparison measured the
+38-template (no WC) tag-free model at 98.68% Word F1 versus 98.65% with
+the 38 plus <code>WC1</code>–<code>WC4</code> — WC features measured <em>worse</em>, not just unhelpful. See
+<a href="english.html#no-wc-features">English</a> for the full comparison.</p>
+<p>For Thai, <code>WC</code> made no difference beyond the standard error on the UD
+Thai-TUD dev split (82.76% Word F1 without it, 82.61% with it), so the
+model without them, which reads fewer features, was kept. See
+<a href="thai.html#no-wc-features">Thai</a>.</p>
+<h3 id="which-languages-have-tw-features"><a class="header" href="#which-languages-have-tw-features">Which Languages Have TW Features</a></h3>
+<p>The <code>TW</code> character trigrams (issue #336) were tried in every language of the time on
+the UD r2.18 dev splits, with the same epoch and pruning grids with and
+without them. They raised the best Word F1 by more than one standard
+error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai
+(82.76% to 87.52%), and did not help Chinese (90.19% to 90.05%) or Korean
+(99.88% to 99.87%). Lao, added later, uses them as Thai does (see
+<a href="#why-lao-uses-thais-templates">Why Lao Uses Thai’s Templates</a>), and so
+do French (see <a href="#why-french-sorts-characters-differently">Why French Sorts Characters Differently</a>), Spanish and Portuguese. For
+Classical Tibetan they raised the Word F1 by 0.35 points on top of <code>SY</code>
+(standard error 0.04). See <a href="../algorithm/feature-extraction.html#language-specific-features">Feature
+Extraction</a>.</p>
+<h3 id="why-only-thai-and-lao-have-qw-features"><a class="header" href="#why-only-thai-and-lao-have-qw-features">Why Only Thai and Lao Have QW Features</a></h3>
+<p>The <code>QW</code> character 4-grams (issue #343) were tried the same way, on top
+of each language’s other templates. They raised the best dev Word F1 by
+more than one standard error for Thai (87.54% to 88.44%) and English
+(98.86% to 98.95%), and did not help Japanese (96.82% to 96.71%), Chinese
+(90.25% to 90.09%) or Korean (99.88% to 99.87%). On the test split, the
+Thai model retrained with them rose from 88.40% to 89.05% Word F1, but
+the English one only from 98.59% to 98.60%, for 14% more segmentation
+instructions and twice the file size, so English does not use them. See
+<a href="thai.html#character-4-grams">Thai</a>.</p>
+<h3 id="why-classical-chinese-uses-only-the-base-templates"><a class="header" href="#why-classical-chinese-uses-only-the-base-templates">Why Classical Chinese Uses Only the Base Templates</a></h3>
+<p>Classical Chinese (issue #334) shares Chinese’s character types but not
+its templates. Its settings were chosen on works held out of training
+rather than on the dev split, because Kyoto’s dev split mostly holds
+works the train split also has. There, none of <code>WC</code>, <code>TW</code> and <code>QW</code>, and
+not the tag features either, raised the Word F1 of the tag-free base
+templates (95.21%) by more than one standard error. See
+<a href="classical-chinese.html#feature-templates">Classical Chinese</a>.</p>
+<h3 id="why-vietnamese-and-classical-tibetan-have-sy-features"><a class="header" href="#why-vietnamese-and-classical-tibetan-have-sy-features">Why Vietnamese and Classical Tibetan Have SY Features</a></h3>
+<p>Vietnamese (issue #333) puts a space between syllables, and segmenting it
+is mostly deciding which spaces are word boundaries. A character template
+sees at most three characters on each side of a gap, which can cover a
+syllable only in part, so Vietnamese adds the <code>SY</code> templates, which read
+the whole syllables on both sides of a space. They raised the dev Word F1
+by 2.74 points (standard error 0.18). On top of them, <code>TW</code> lowered it by
+0.44 points (standard error 0.13), and <code>QW</code> and <code>WC</code> made no difference
+beyond one standard error with the final <code>SY</code> settings, so Vietnamese uses
+none of the three.
+See <a href="vietnamese.html#how-the-settings-were-chosen">Vietnamese</a>.</p>
+<p>Classical Tibetan (issue #416) separates syllables too, with a mark, the
+tsheg (<code>་</code>), and does not mark words at all. The mark takes one of the
+three characters before the gap. There the <code>SY</code> templates fire at the gap
+after a tsheg, and four more of them (<code>SY4</code> to <code>SY7</code>) read the second
+syllable on each side. Of the best settings tried, those without <code>SY</code>
+scored 90.03% Word F1 on texts held out of training, those with <code>SY1</code> to
+<code>SY3</code> 91.61% and those with all seven 93.01%. See <a href="classical-tibetan.html#syllable-features">Classical
+Tibetan</a>.</p>
+<p>The other languages do not mark the ends of syllables and were not tried
+with <code>SY</code>.</p>
+<h3 id="why-cantonese-has-its-own-function-words"><a class="header" href="#why-cantonese-has-its-own-function-words">Why Cantonese Has Its Own Function Words</a></h3>
+<p>Cantonese (issue #382) uses Chinese’s character types and templates, but
+its function-word class <code>F</code> lists 36 Cantonese characters (嘅, 咗, 喺, …)
+in place of Chinese’s 36 Mandarin ones. UD Cantonese-HK has only a test
+split, so its settings were chosen by leave-one-document-out over three of
+its four documents. On the Cantonese data alone, the Cantonese list raised
+the held-out Word F1 by 0.89 points over Chinese’s (standard error 0.30),
+and dropping <code>WC</code> lowered it by 0.79 (standard error 0.29). With UD
+Chinese-GSD in the training data, as for the bundled models, <code>TW</code> and <code>QW</code>
+each lowered it by 0.32 points. See
+<a href="cantonese.html#character-types">Cantonese</a>.</p>
+<h3 id="why-lao-uses-thais-templates"><a class="header" href="#why-lao-uses-thais-templates">Why Lao Uses Thai’s Templates</a></h3>
+<p>Lao (issue #388) is written like Thai, without spaces between most words
+and with spaces between phrases, so it has Thai’s character types, with
+the Lao letters in the classes of their Thai counterparts, and was tried
+with each template group on a dev split of HVULao_NLP. Without any of
+them the Word F1 was 8.47 points below the model with <code>TW</code> alone
+(standard error 0.32), <code>QW</code> on top of <code>TW</code> raised it by 0.85 points
+(standard error 0.16), and <code>WC</code> on top of both was within one standard
+error. Like <code>vietnamese.model</code>, <code>lao.model</code> is tag-free and decides the
+two gaps around a space together. See <a href="lao.html#feature-templates">Lao</a>.</p>
+<h3 id="why-french-sorts-characters-differently"><a class="header" href="#why-french-sorts-characters-differently">Why French Sorts Characters Differently</a></h3>
+<p>French (issue #437) is written like English, with spaces between words,
+and uses English’s type codes and templates, but English’s types put
+accented letters, the guillemets <code>«</code> <code>»</code> and the narrow no-break space
+U+202F in <code>O</code>. Typeset French has all three, while the training
+treebanks have none of the punctuation and spaces of typeset text. With
+the accented letters as letters, the guillemets as punctuation and U+202F
+as a space, and half the training sentences rewritten in a typeset style,
+the Word F1 on typeset text matches that on the text as written. On top
+of the base templates, <code>TW</code> raised the dev Word F1 by 0.04 points
+(standard error 0.02), and <code>QW</code> and <code>WC</code> did not help. See
+<a href="french.html#character-types">French</a>. Spanish (issue #474) and Portuguese
+(issue #465) share the types and the templates; see
+<a href="spanish.html#character-types">Spanish</a> and
+<a href="portuguese.html#character-types">Portuguese</a>.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../algorithm/two-stage-tagging.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../language-support/japanese.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../algorithm/two-stage-tagging.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../language-support/japanese.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../mermaid-eefea253.min.js"></script>
+        <script src="../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

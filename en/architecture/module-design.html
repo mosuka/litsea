@@ -1,0 +1,512 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Module Design - Litsea Documentation</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Documentation for Litsea - a compact word segmentation library in Rust">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-a0354201.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-78a80210.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/src/architecture/module-design.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="module-design"><a class="header" href="#module-design">Module Design</a></h1>
+<p>The <code>litsea</code> library crate is organized into focused modules, each with a clear responsibility.</p>
+<h2 id="module-dependency-graph"><a class="header" href="#module-dependency-graph">Module Dependency Graph</a></h2>
+<p>An arrow <code>A --&gt; B</code> means that module <code>B</code> uses module <code>A</code> in its non-test code. Modules marked (private) are not <code>pub</code> in <code>lib.rs</code>.</p>
+<pre><code class="language-mermaid">graph TD
+    language["language.rs&lt;br/&gt;Character classification"]
+    segmenter["segmenter.rs&lt;br/&gt;Segmentation + POS tagging"]
+    adaboost["adaboost.rs&lt;br/&gt;AdaBoost (boundaries)"]
+    perceptron["perceptron.rs&lt;br/&gt;Averaged Perceptron (POS)"]
+    upos["upos.rs&lt;br/&gt;UPOS tags and labels"]
+    extractor["extractor.rs&lt;br/&gt;Feature extraction"]
+    trainer["trainer.rs&lt;br/&gt;Training orchestration"]
+    two_stage["two_stage.rs&lt;br/&gt;Two-stage model container"]
+    user_dictionary["user_dictionary.rs&lt;br/&gt;User dictionary"]
+    word_features["word_features.rs (private)&lt;br/&gt;Stage-2 word feature templates"]
+    packed_model["packed_model.rs (private)&lt;br/&gt;Feature templates + packed AdaBoost tables"]
+    packed_two_stage["packed_two_stage.rs (private)&lt;br/&gt;Packed two-stage tagging tables"]
+    normalize["normalize.rs (private)&lt;br/&gt;Input normalization"]
+    model_io["model_io.rs&lt;br/&gt;Model URI loading"]
+    error["error.rs&lt;br/&gt;LitseaError / Result"]
+    metrics["metrics.rs&lt;br/&gt;Evaluation metrics (in-sample)"]
+    evaluation["evaluation.rs&lt;br/&gt;Held-out quality metrics"]
+
+    language --&gt; segmenter
+    upos --&gt; segmenter
+    adaboost --&gt; segmenter
+    packed_model --&gt; segmenter
+    packed_two_stage --&gt; segmenter
+    two_stage --&gt; segmenter
+    user_dictionary --&gt; segmenter
+    normalize --&gt; segmenter
+    normalize --&gt; user_dictionary
+    normalize --&gt; language
+    segmenter --&gt; extractor
+    two_stage --&gt; extractor
+    word_features --&gt; extractor
+    evaluation --&gt; extractor
+    language --&gt; extractor
+    upos --&gt; extractor
+    packed_model --&gt; extractor
+    adaboost --&gt; trainer
+    perceptron --&gt; trainer
+    two_stage --&gt; trainer
+    upos --&gt; trainer
+    adaboost --&gt; two_stage
+    perceptron --&gt; two_stage
+    upos --&gt; two_stage
+    word_features --&gt; two_stage
+    model_io --&gt; two_stage
+    language --&gt; word_features
+    word_features --&gt; packed_two_stage
+    language --&gt; packed_two_stage
+    perceptron --&gt; packed_two_stage
+    upos --&gt; packed_two_stage
+    adaboost --&gt; packed_model
+    language --&gt; packed_model
+    upos --&gt; user_dictionary
+    model_io --&gt; adaboost
+    model_io --&gt; perceptron
+    metrics --&gt; adaboost
+    metrics --&gt; perceptron
+    metrics --&gt; trainer
+    segmenter --&gt; evaluation
+    upos --&gt; evaluation
+    error --&gt; adaboost
+    error --&gt; perceptron
+    error --&gt; segmenter
+    error --&gt; extractor
+    error --&gt; evaluation
+    error --&gt; trainer
+    error --&gt; two_stage
+    error --&gt; model_io
+    error --&gt; user_dictionary
+</code></pre>
+<h2 id="module-details"><a class="header" href="#module-details">Module Details</a></h2>
+<h3 id="languagers--language-definitions"><a class="header" href="#languagers--language-definitions"><code>language.rs</code> – Language Definitions</a></h3>
+<p>Defines the <code>Language</code> enum and character type classification.</p>
+<ul>
+<li><strong><code>Language</code></strong> – Enum with a variant for each language, such as <code>Japanese</code> (see <a href="../language-support/overview.html#supported-languages">Supported Languages</a>)
+<ul>
+<li>Implements <code>FromStr</code> (parses the name, such as <code>"japanese"</code>, or the code, such as <code>"ja"</code>)</li>
+<li>Implements <code>Display</code> (outputs lowercase name)</li>
+<li><code>char_type(c: char) -&gt; &amp;'static str</code> – Classifies a character as a table lookup over the numeric type id returned by the private <code>char_type_id()</code>, which reads a per-language 64 KiB table for characters up to U+FFFF and otherwise dispatches to a per-language function (<code>japanese_char_type_id</code>, etc.) implemented as a <code>match</code> on character ranges (no regex); the table is built from the same function on the language’s first lookup. The language-specific functions share a <code>punct_latin_digit()</code> helper for the common <code>"P"</code>/<code>"A"</code>/<code>"N"</code> classes.</li>
+</ul>
+</li>
+</ul>
+<p>What differs between languages is in the private modules under <code>language/</code> (issue #484):</p>
+<ul>
+<li><code>spec.rs</code> – <code>LanguageSpec</code>, the settings of a language: name and code, type codes and classification function, template groups, and how it treats spaces and user words. It has no default values</li>
+<li><code>char_class.rs</code> – the classes all languages share</li>
+<li>one file for each language (<code>japanese.rs</code>, <code>chinese.rs</code>, …) – its <code>SPEC</code>, with the reasons for the choices, its classification function if it does not share another language’s, and its tests</li>
+</ul>
+<p><code>Language::spec()</code> maps a variant to its settings with one exhaustive <code>match</code>, and <code>Language::ALL</code> lists the languages for <code>Display</code>, <code>FromStr</code> and the error message.</p>
+<h3 id="segmenterrs--word-segmentation-and-pos-tagging"><a class="header" href="#segmenterrs--word-segmentation-and-pos-tagging"><code>segmenter.rs</code> – Word Segmentation and POS Tagging</a></h3>
+<p>The main user-facing module.</p>
+<ul>
+<li><strong><code>Segmenter</code></strong> – Holds a <code>Language</code> and an <code>AdaBoost</code> learner (fields are private; use <code>language()</code>, <code>learner()</code>, <code>learner_mut()</code>), plus an internal cache for the compiled scoring tables (<code>packed</code>) that back <code>segment()</code>, and an optional compiled two-stage tagging model (set by <code>with_two_stage_learner</code>, backing <code>segment_with_pos()</code>; unlike the cache it is the stage-2 model itself – the raw learner parts are dropped after compilation), and an optional <code>UserDictionary</code> (issue #263)
+<ul>
+<li><code>new(language)</code> – Create a segmenter with a default (empty) AdaBoost learner</li>
+<li><code>with_learner(language, learner)</code> – Create a segmenter with a pre-configured AdaBoost learner (e.g. one that has loaded a pre-trained model)</li>
+<li><code>with_two_stage_learner(language, learner)</code> – Create a segmenter for two-stage segmentation + POS tagging from a <code>TwoStageLearner</code></li>
+<li><code>with_user_dictionary(dictionary)</code> / <code>set_user_dictionary(dictionary)</code> / <code>user_dictionary()</code> – Attach a <code>UserDictionary</code> (builder style), set or clear it (<code>Option&lt;UserDictionary&gt;</code>), and read it back. Its words are emitted as single tokens by <code>segment()</code>, <code>segment_into()</code> and <code>segment_with_pos()</code>, and its tagged words get their registered tag in <code>segment_with_pos()</code></li>
+<li><code>segment(sentence)</code> – Segment text into words, returns <code>Vec&lt;String&gt;</code></li>
+<li><code>segment_into(sentence, buf)</code> – Allocation-free variant (#184): returns token byte ranges borrowed from a reusable <code>SegmentBuffer</code></li>
+<li><code>segment_with_pos(sentence)</code> – Segment and tag, returns <code>Result&lt;Vec&lt;(String, Upos)&gt;&gt;</code> (<code>PosLearnerNotSet</code> unless a two-stage learner is set)</li>
+<li><code>char_type(ch)</code> – Classify a single character into its type code</li>
+<li><code>add_corpus(corpus)</code> / <code>add_corpus_tsv(corpus)</code> – Add training data (space-separated, or tab-separated/space-preserving; the latter is used for languages whose text has spaces, see issue #152)</li>
+<li><code>add_corpus_with_writer(corpus, callback)</code> / <code>add_corpus_with_pos_writer(corpus, callback)</code> / <code>add_corpus_tsv_with_writer(corpus, callback)</code> / <code>add_corpus_tsv_with_pos_writer(corpus, callback)</code> – Process a corpus with a custom callback (the POS-writer variants feed two-stage stage-1 feature extraction; the TSV one reads the space-preserving <code>word/POS</code> corpus, issue #198)</li>
+</ul>
+</li>
+</ul>
+<h3 id="user_dictionaryrs--user-dictionary"><a class="header" href="#user_dictionaryrs--user-dictionary"><code>user_dictionary.rs</code> – User Dictionary</a></h3>
+<p>Words the segmenter must emit as single tokens (issue #263), optionally with a UPOS tag for POS tagging (issue #264).</p>
+<ul>
+<li><strong><code>UserDictionary</code></strong> – A set of registered words, stored in a trie. An occurrence of a registered word becomes exactly one token; overlapping occurrences are resolved leftmost-longest; words are matched as given (no case folding or normalization)
+<ul>
+<li><code>new()</code> / <code>from_words(words)</code> – Create an empty dictionary, or one holding every word of two or more characters from an iterator</li>
+<li><code>add(word)</code> – Register a word of two or more characters (a one-character word is not stored)</li>
+<li><code>add_with_pos(word, pos)</code> – Register a word with the <code>Upos</code> tag that <code>segment_with_pos()</code> gives its tokens; a one-character word becomes a tag-only entry that changes no boundary (issue #276)</li>
+<li><code>contains(word)</code> / <code>pos(word)</code> / <code>len()</code> / <code>is_empty()</code> – Query the dictionary</li>
+<li><code>set_gate(gate)</code> / <code>gate()</code> – Optional flip-ratio gate in <code>0.0..=1.0</code>: an occurrence is applied only if the share of the model’s margin it overturns is at most the gate (no gate: every occurrence is applied)</li>
+</ul>
+</li>
+</ul>
+<h3 id="adaboostrs--adaboost-algorithm"><a class="header" href="#adaboostrs--adaboost-algorithm"><code>adaboost.rs</code> – AdaBoost Algorithm</a></h3>
+<p>The binary classifier used for word boundary decisions.</p>
+<ul>
+<li><strong><code>AdaBoost</code></strong>
+<ul>
+<li><code>new(threshold, num_iterations)</code> – Create with training parameters</li>
+<li><code>initialize_features(path)</code> / <code>initialize_instances(path)</code> – Load training data</li>
+<li><code>train(running)</code> – Run the AdaBoost training loop</li>
+<li><code>predict(&amp;attributes)</code> – Predict boundary (+1) or non-boundary (-1)</li>
+<li><code>load_model(uri)</code> (async) / <code>load_model_from_path(path)</code> / <code>load_model_from_reader(reader)</code> – Load model weights</li>
+<li><code>save_model(path)</code> – Save model weights to a file</li>
+<li><code>metrics()</code> – Calculate accuracy, precision, and recall (<code>BinaryMetrics</code>)</li>
+<li><code>bias()</code> – Get the model’s bias term</li>
+</ul>
+</li>
+</ul>
+<h3 id="perceptronrs--averaged-perceptron"><a class="header" href="#perceptronrs--averaged-perceptron"><code>perceptron.rs</code> – Averaged Perceptron</a></h3>
+<p>The multiclass classifier behind two-stage training (both stages) and the bundled segmentation models’ collapse recipe.</p>
+<ul>
+<li><strong><code>AveragedPerceptron</code></strong>
+<ul>
+<li><code>add_instance(features, label)</code> – Add a training instance</li>
+<li><code>train(num_epochs, running)</code> – Train with weight averaging (<code>running: &amp;AtomicBool</code>)</li>
+<li><code>predict(&amp;features)</code> – Predict the best class label</li>
+<li><code>load_model(uri)</code> (async) / <code>load_model_from_path(path)</code> / <code>load_model_from_reader(reader)</code> – Load model weights</li>
+<li><code>save_model(path)</code> – Save model weights</li>
+<li><code>metrics()</code> – Macro-averaged evaluation (<code>MulticlassMetrics</code>)</li>
+</ul>
+</li>
+<li>Weights are stored in a feature → per-class vector layout for fast inference.</li>
+</ul>
+<h3 id="uposrs--universal-pos-tags"><a class="header" href="#uposrs--universal-pos-tags"><code>upos.rs</code> – Universal POS Tags</a></h3>
+<ul>
+<li><strong><code>Upos</code></strong> – The 17 Universal Dependencies POS tags (<code>NOUN</code>, <code>VERB</code>, …)</li>
+<li><strong><code>SegmentLabel</code></strong> – Combined segmentation + POS label per character position (<code>B(Upos)</code> or <code>O</code>), with <code>Display</code>/<code>FromStr</code> for the <code>"B-NOUN"</code> / <code>"O"</code> string form</li>
+</ul>
+<h3 id="extractorrs--feature-extraction"><a class="header" href="#extractorrs--feature-extraction"><code>extractor.rs</code> – Feature Extraction</a></h3>
+<p>Extracts features from a corpus for model training.</p>
+<ul>
+<li><strong><code>Extractor</code></strong> – Wraps a <code>Segmenter</code> to process corpus files
+<ul>
+<li><code>new(language)</code> – Create an extractor for a specific language</li>
+<li><code>extract(corpus_path, features_path)</code> – Read a corpus, write a features file</li>
+<li><code>extract_tsv(corpus_path, features_path)</code> – Same for tab-separated, space-preserving corpora (issue #152, used for languages whose text has spaces)</li>
+<li><code>extract_tag_free(corpus_path, features_path)</code> / <code>extract_tsv_tag_free(corpus_path, features_path)</code> – Same as <code>extract</code> / <code>extract_tsv</code>, but without the 16 tag-dependent templates, so the trained model is pointwise (issue #183; the bundled <code>english.model</code>, for example, uses <code>extract_tsv_tag_free</code>, and <code>classical_chinese.model</code> <code>extract_tag_free</code>)</li>
+<li><code>extract_two_stage(corpus_path, output_prefix, feature_set)</code> – Extract two-stage training features (issue #147) from a POS-tagged corpus: writes <code>{output_prefix}.stage1</code> (boundary features), <code>.stage2</code> (word-level features), and <code>.lexicon</code></li>
+<li><code>extract_two_stage_tsv(corpus_path, output_prefix, feature_set)</code> – Same for a space-preserving TSV corpus of <code>word/POS</code> tokens (issue #198, used for languages whose text has spaces)</li>
+<li>Each path-based method has an in-memory twin that reads the corpus from a string and writes to writers (<code>extract_to_writer</code>, <code>extract_tsv_to_writer</code>, <code>extract_tag_free_to_writer</code>, <code>extract_tsv_tag_free_to_writer</code>, <code>extract_two_stage_to_writers</code>, <code>extract_two_stage_tsv_to_writers</code>); the path-based methods are not available on wasm32</li>
+</ul>
+</li>
+</ul>
+<h3 id="trainerrs--training-orchestration"><a class="header" href="#trainerrs--training-orchestration"><code>trainer.rs</code> – Training Orchestration</a></h3>
+<p>High-level training workflows.</p>
+<ul>
+<li><strong><code>Trainer</code></strong> – Segmentation model training (AdaBoost)
+<ul>
+<li><code>new(threshold, num_iterations, features_path)</code> – Initialize from a features file</li>
+<li><code>load_model(uri)</code> – Optionally load an existing model for incremental training (async)</li>
+<li><code>train(running, model_path)</code> – Train and save, returns <code>BinaryMetrics</code></li>
+</ul>
+</li>
+<li><strong><code>PerceptronTrainer</code></strong> – Generic Averaged Perceptron training over opaque string labels (the training step of the bundled segmentation models’ collapse recipe)
+<ul>
+<li><code>new(num_epochs, features_path)</code> / <code>load_model(uri)</code> / <code>train(running, model_path)</code> returning <code>MulticlassMetrics</code></li>
+</ul>
+</li>
+<li><strong><code>TwoStageTrainer</code></strong> – Two-stage model training (issue #147): trains a stage-1 boundary <code>AveragedPerceptron</code> and a stage-2 word tagger from the files <code>Extractor::extract_two_stage</code> (or <code>extract_two_stage_tsv</code>) writes, then collapses stage 1 to AdaBoost format and assembles a <code>TwoStageLearner</code>
+<ul>
+<li><code>new(num_epochs, dominance, features_prefix)</code> / <code>train(running, model_path)</code> returning <code>TwoStageMetrics</code> (see <a href="../litsea/trainer.html">Trainer</a> for the full API)</li>
+</ul>
+</li>
+<li><strong><code>TwoStageMetrics</code></strong> – One <code>MulticlassMetrics</code> per stage of a <code>TwoStageTrainer::train</code> run (<code>stage1</code>, <code>stage2</code>)</li>
+</ul>
+<h3 id="two_stagers--two-stage-model-container"><a class="header" href="#two_stagers--two-stage-model-container"><code>two_stage.rs</code> – Two-Stage Model Container</a></h3>
+<p>Defines the <code>litsea-two-stage</code> file format (see <a href="../advanced/model-file-format.html">Model File Format</a>) and the types that hold a two-stage model in memory (issue #147).</p>
+<ul>
+<li><strong><code>TwoStageLearner</code></strong> – Bundles a stage-1 boundary <code>AdaBoost</code> model, a stage-2 <code>AveragedPerceptron</code> word tagger, and a candidate-tag lexicon; <code>new()</code> / <code>from_parts(...)</code> / <code>load_model_from_path(path)</code> / <code>save_model(path)</code> mirror the single-learner types’ API</li>
+<li><strong><code>TwoStageFeatureSet</code></strong> – Enum selecting the stage-2 word-level template subset (<code>Fast</code>, <code>Balanced</code>, <code>Full</code>)</li>
+<li><strong><code>ModelKind</code></strong> – Detect a model file’s format from its first line (<code>AdaBoost</code>, standalone <code>AveragedPerceptron</code>, or <code>TwoStage</code>); used to give wrong-kind files precise loader errors</li>
+</ul>
+<h3 id="errorrs--error-handling"><a class="header" href="#errorrs--error-handling"><code>error.rs</code> – Error Handling</a></h3>
+<ul>
+<li><strong><code>LitseaError</code></strong> – Error enum (<code>Io</code>, <code>InvalidData</code>, <code>InvalidInput</code>, <code>Unsupported</code>, <code>PosLearnerNotSet</code>, and <code>Download</code> with the <code>remote_model</code> feature). Marked <code>#[non_exhaustive]</code>, so downstream <code>match</code> expressions need a wildcard arm</li>
+<li><strong><code>Result&lt;T&gt;</code></strong> – Alias used by every fallible API</li>
+</ul>
+<h3 id="metricsrs--evaluation-metrics"><a class="header" href="#metricsrs--evaluation-metrics"><code>metrics.rs</code> – Evaluation Metrics</a></h3>
+<ul>
+<li><strong><code>BinaryMetrics</code></strong> – Accuracy, precision, recall, confusion matrix (AdaBoost)</li>
+<li><strong><code>MulticlassMetrics</code></strong> – Accuracy and macro-averaged precision/recall (Averaged Perceptron)</li>
+</ul>
+<h3 id="evaluationrs--held-out-evaluation-metrics"><a class="header" href="#evaluationrs--held-out-evaluation-metrics"><code>evaluation.rs</code> – Held-Out Evaluation Metrics</a></h3>
+<p>While <code>metrics.rs</code> reports in-sample quality (measured on the training data itself, as printed by <code>train</code>), this module computes held-out quality: it compares a <code>Segmenter</code>’s output against a gold corpus using character-offset spans, so predicted and gold tokens can be matched exactly regardless of tokenization differences elsewhere in the sentence.</p>
+<ul>
+<li><strong><code>SegmentationMetrics</code></strong> – Word and boundary precision/recall/F1 for word segmentation, produced by <code>evaluate_segmentation(segmenter, gold)</code></li>
+<li><strong><code>PosMetrics</code></strong> – Wraps a <code>SegmentationMetrics</code> plus tagged-word precision/recall/F1, produced by <code>evaluate_pos(segmenter, gold)</code> (fallible: propagates <code>segment_with_pos</code> errors)</li>
+<li><strong><code>parse_gold_line(line, tsv)</code></strong> / <strong><code>parse_gold_pos_line(line, tsv)</code></strong> – Parse a gold corpus line into tokens (plain or POS-tagged; <code>tsv</code> selects the tab-separated, space-preserving format); <code>parse_gold_pos_line</code> is also used by the two-stage extractor</li>
+<li>Backs the CLI’s <code>litsea evaluate</code> subcommand</li>
+</ul>
+<h3 id="packed_modelrs--feature-templates-and-packed-adaboost-tables-private"><a class="header" href="#packed_modelrs--feature-templates-and-packed-adaboost-tables-private"><code>packed_model.rs</code> – Feature Templates and Packed AdaBoost Tables (private)</a></h3>
+<p>Internal module holding the declarative feature-template table (<code>TEMPLATES</code>, the single source of truth for all feature consumers), the load-time parser that converts model feature strings into packed integer keys, and <code>PackedModel</code> – the AdaBoost weights compiled into the merged/direct-indexed tables read by <code>segment()</code>’s two-pass scorer, with the tag-dependent templates folded into four sequential-pass tables. Not part of the public API.</p>
+<h3 id="packed_two_stagers--packed-two-stage-tagging-tables-private"><a class="header" href="#packed_two_stagers--packed-two-stage-tagging-tables-private"><code>packed_two_stage.rs</code> – Packed Two-Stage Tagging Tables (private)</a></h3>
+<p>Internal module that compiles a <code>TwoStageLearner</code>’s stage-2 tagger and lexicon into the dense scoring tables <code>segment_with_pos()</code> reads, mirroring what <code>packed_model.rs</code> does for the AdaBoost learner: a surface map covering the lexicon and dominance-skip tags (surfaces of up to three characters keyed by their packed character codes), dense per-class rows in one arena for the word-surface weights and the char-valued word-feature templates (from <code>word_features.rs</code>), and dense tables for the type-valued and word-length templates. The tagger reads the sentence’s characters and types from the <code>SegmentBuffer</code> the boundary pass filled. Not part of the public API.</p>
+<h3 id="normalizers--input-normalization-private"><a class="header" href="#normalizers--input-normalization-private"><code>normalize.rs</code> – Input Normalization (private)</a></h3>
+<p>Internal module that brings a sentence to the form the bundled models were trained on (issue #359), without rewriting the caller’s string: a table of the characters that are stable under NFC (NFC_QC=Yes with combining class 0), whose bit <code>language.rs</code> folds into its type table so the segmenter tests a whole sentence after reading it; the NFC quick check for the rest; normalization run by run, giving every character of the result the byte offset in the input that a word range should use; and the move of a Vietnamese tone mark from the second vowel of <code>oa</code>, <code>oe</code> or <code>uy</code> to the first. <code>segmenter.rs</code> applies them to each sentence and <code>user_dictionary.rs</code> to each word. Not part of the public API.</p>
+<h3 id="word_featuresrs--stage-2-word-feature-templates-private"><a class="header" href="#word_featuresrs--stage-2-word-feature-templates-private"><code>word_features.rs</code> – Stage-2 Word Feature Templates (private)</a></h3>
+<p>Internal module defining the word-level feature templates used by the two-stage tagger’s stage 2 (surface, word length, first/last char and type, context chars/types/bigrams, …). It is the single source of truth for the template set: the training extractor (via <code>extract_two_stage</code>) writes feature strings with <code>write_word_features</code>, and <code>packed_two_stage.rs</code> compiles the same strings back into integer keys with <code>parse_word_feature</code>, pinned against each other by a round-trip test. Not part of the public API.</p>
+<h3 id="model_iors--model-loading-io"><a class="header" href="#model_iors--model-loading-io"><code>model_io.rs</code> – Model Loading I/O</a></h3>
+<p>Public module that resolves a model URI (plain path, <code>file://</code>, or <code>http(s)://</code> with the <code>remote_model</code> feature) and returns the raw model bytes through <code>read_model_bytes(uri)</code> (async). The learners’ <code>load_model(uri)</code> methods use it; parsing the bytes is left to each learner.</p>
+<h2 id="public-exports"><a class="header" href="#public-exports">Public Exports</a></h2>
+<p>The library’s <code>lib.rs</code> exposes the public modules and re-exports the main types:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub mod adaboost;
+pub mod error;
+pub mod evaluation;
+pub mod extractor;
+pub mod language;
+pub mod metrics;
+pub mod model_io;
+mod packed_model;
+mod packed_two_stage;
+pub mod perceptron;
+pub mod segmenter;
+pub mod trainer;
+pub mod two_stage;
+pub mod upos;
+pub mod user_dictionary;
+mod word_features;
+
+pub use adaboost::AdaBoost;
+pub use error::{LitseaError, Result};
+pub use evaluation::{PosMetrics, SegmentationMetrics};
+pub use extractor::Extractor;
+pub use language::{Language, ParseLanguageError};
+pub use metrics::{BinaryMetrics, MulticlassMetrics};
+pub use perceptron::AveragedPerceptron;
+pub use segmenter::{SegmentBuffer, Segmenter};
+pub use trainer::{PerceptronTrainer, Trainer, TwoStageMetrics, TwoStageTrainer};
+pub use two_stage::{
+    ModelKind, ParseTwoStageFeatureSetError, TwoStageFeatureSet, TwoStageLearner,
+};
+pub use upos::{ParseSegmentLabelError, ParseUposError, SegmentLabel, Upos};
+pub use user_dictionary::UserDictionary;
+
+pub fn version() -&gt; &amp;'static str { ... }
+<span class="boring">}</span></code></pre>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../architecture/overview.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../algorithm/adaboost.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../architecture/overview.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../algorithm/adaboost.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../mermaid-eefea253.min.js"></script>
+        <script src="../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

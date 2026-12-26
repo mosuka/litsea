@@ -1,0 +1,558 @@
+<!DOCTYPE HTML>
+<html lang="ja" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>コーパスの準備 - Litsea ドキュメント</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Litsea - Rust製コンパクト単語分割ライブラリのドキュメント">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-a21446d3.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-5aea642e.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea ドキュメント</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/ja/src/training-guide/preparing-corpus.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="コーパスの準備"><a class="header" href="#コーパスの準備">コーパスの準備</a></h1>
+<p>良質な学習コーパスは、モデルの精度にとって不可欠です。このガイドでは、<a href="https://universaldependencies.org/">Universal Dependencies (UD)</a> Treebanks を使用したコーパスの準備方法を説明します。</p>
+<h2 id="データソース-ud-treebanks"><a class="header" href="#データソース-ud-treebanks">データソース: UD Treebanks</a></h2>
+<p>Litsea は単語分割と品詞推定の両方のデータソースとして UD Treebanks を使用します。UD Treebanks は、多くの言語に対して CoNLL-U 形式の高品質な手動アノテーション済みデータを提供しています。</p>
+<h3 id="利用可能な-treebanks"><a class="header" href="#利用可能な-treebanks">利用可能な Treebanks</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>言語</th><th>ツリーバンク</th><th>リポジトリ</th></tr>
+</thead>
+<tbody>
+<tr><td>日本語</td><td>UD Japanese-GSD</td><td><code>UD_Japanese-GSD</code></td></tr>
+<tr><td>中国語（繁体字）</td><td>UD Chinese-GSD</td><td><code>UD_Chinese-GSD</code></td></tr>
+<tr><td>中国語（簡体字）</td><td>UD Chinese-GSDSimp（GSD の文を簡体字にしたもの）</td><td><code>UD_Chinese-GSDSimp</code></td></tr>
+<tr><td>韓国語</td><td>UD Korean-GSD</td><td><code>UD_Korean-GSD</code></td></tr>
+<tr><td>英語</td><td>UD English-EWT</td><td><code>UD_English-EWT</code></td></tr>
+<tr><td>タイ語</td><td>UD Thai-TUD</td><td><code>UD_Thai-TUD</code></td></tr>
+<tr><td>古典中国語</td><td>UD Classical_Chinese-Kyoto</td><td><code>UD_Classical_Chinese-Kyoto</code></td></tr>
+<tr><td>ベトナム語</td><td>UD Vietnamese-VTB</td><td><code>UD_Vietnamese-VTB</code></td></tr>
+<tr><td>広東語</td><td>UD Cantonese-HK（test 分割だけ）</td><td><code>UD_Cantonese-HK</code></td></tr>
+<tr><td>フランス語</td><td>UD French-GSD、UD French-ParisStories、UD French-Rhapsodie</td><td><code>UD_French-GSD</code>, <code>UD_French-ParisStories</code>, <code>UD_French-Rhapsodie</code></td></tr>
+<tr><td>スペイン語</td><td>UD Spanish-AnCora、UD Spanish-GSD</td><td><code>UD_Spanish-AnCora</code>, <code>UD_Spanish-GSD</code></td></tr>
+<tr><td>ポルトガル語</td><td>UD Portuguese-Bosque、-Porttinari、-PetroGold、-PortJur、-DANTEStocks、-Alienista</td><td><code>UD_Portuguese-Bosque</code>, <code>UD_Portuguese-Porttinari</code>, <code>UD_Portuguese-PetroGold</code>, <code>UD_Portuguese-PortJur</code>, <code>UD_Portuguese-DANTEStocks</code>, <code>UD_Portuguese-Alienista</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>ラオ語には、このような UD ツリーバンクがありません。ラオ語のモデルは代わりに
+HVULao_NLP で学習しています（<a href="#ud-ツリーバンクではないデータセット">UD ツリーバンクではないデータセット</a>を参照）。
+古典チベット語にもなく、Tibetan in Digital Communication というプロジェクトの
+コーパスで学習しています（同じ節を参照）。</p>
+<h3 id="ステップ-1-ud-treebank-のダウンロード"><a class="header" href="#ステップ-1-ud-treebank-のダウンロード">ステップ 1: UD Treebank のダウンロード</a></h3>
+<p><code>scripts/download_udtreebank.sh</code> を使用して UD Treebank をダウンロードします。スクリプトは学習用 CoNLL-U ファイルのパスを標準出力に出力します（test 分割しかない <code>yue</code> では、test のファイルのパス）:</p>
+<pre><code class="language-sh">conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
+</code></pre>
+<p>対応言語: <code>ja</code>（日本語、デフォルト）、<code>ko</code>（韓国語）、<code>zh</code>（中国語、UD Chinese-GSD）、<code>zh-hans</code>（中国語、UD Chinese-GSDSimp）、<code>en</code>（英語）、<code>th</code>（タイ語、UD Thai-TUD）、<code>lzh</code>（古典中国語、UD Classical_Chinese-Kyoto）、<code>vi</code>（ベトナム語、UD Vietnamese-VTB）、<code>yue</code>（広東語、UD Cantonese-HK）、<code>fr</code>（フランス語、UD French-GSD）、<code>fr-parisstories</code>（フランス語、UD French-ParisStories）、<code>fr-rhapsodie</code>（フランス語、UD French-Rhapsodie）、<code>es</code>（スペイン語、UD Spanish-AnCora）、<code>es-gsd</code>（スペイン語、UD Spanish-GSD）、<code>pt</code>（ポルトガル語、UD Portuguese-Porttinari）、<code>pt-bosque</code>（ポルトガル語、UD Portuguese-Bosque）、<code>pt-petrogold</code>（ポルトガル語、UD Portuguese-PetroGold）、<code>pt-portjur</code>（ポルトガル語、UD Portuguese-PortJur）、<code>pt-dantestocks</code>（ポルトガル語、UD Portuguese-DANTEStocks）、<code>pt-alienista</code>（ポルトガル語、UD Portuguese-Alienista）。<code>-l</code> を指定しない場合、環境変数 <code>LANG_CODE</code> が設定されていれば、その値がデフォルトの <code>ja</code> に代わります。<code>-o</code> で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。</p>
+<p>スクリプトは、ツリーバンクの UD リリース r2.19 を clone します。同梱の品詞のモデル（<code>models/*_pos.model</code>）、<code>models/chinese.model</code>、<code>models/thai.model</code>、<code>models/classical_chinese.model</code>、<code>models/vietnamese.model</code>、<code>models/cantonese.model</code>、<code>models/french.model</code>、<code>models/spanish.model</code>、<code>models/portuguese.model</code>、<code>resources/eval/</code> の gold ファイルを作ったリリースです。ツリーバンクのデフォルトブランチはリリースのたびに進み、リリースどうしでも中身が違います。たとえば r2.18 では Korean-GSD の test split で 3 語の品詞が違っていて、そこから作った韓国語の品詞の gold は <code>resources/eval/</code> と一致しません。別のリリースのタグを clone するには、<code>-r r2.18</code> のように <code>-r</code> を指定します。出力ディレクトリにツリーバンクのディレクトリがすでにある場合、スクリプトはそれがそのリリースの checkout のときだけ使い回します。そうでなければ、ディレクトリに手を加えずにエラーで止まります。そのリリースをダウンロードするには、ディレクトリを削除するか、別の <code>-o</code> を指定してください。</p>
+<h2 id="単語分割用コーパス"><a class="header" href="#単語分割用コーパス">単語分割用コーパス</a></h2>
+<p>単語分割（AdaBoost）用のコーパスは以下の条件を満たすプレーンテキストファイルである必要があります:</p>
+<ul>
+<li><strong>1行1文</strong>（複数の文があってもよい: <a href="#1-行に複数の文">1 行に複数の文</a>を参照）</li>
+<li><strong>単語をスペースで区切る</strong></li>
+</ul>
+<pre><code class="language-text">太郎 は 走っ た 。
+Litsea は コンパクト な 単語 分割 ソフトウェア です 。
+</code></pre>
+<p>ファイル先頭のバイトオーダーマーク（BOM。エディタで「UTF-8 (BOM 付き)」として保存すると付く）は無視します。この形式だけでなく、以下の TSV 形式や品詞付きの形式でも同じです（issue #281）。</p>
+<h3 id="conll-u-から単語分割用コーパスに変換"><a class="header" href="#conll-u-から単語分割用コーパスに変換">CoNLL-U から単語分割用コーパスに変換</a></h3>
+<p><code>scripts/corpus_udtreebank.sh</code> を使用して、CoNLL-U ファイルからスペース区切りの単語を抽出します:</p>
+<pre><code class="language-sh">conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
+bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
+</code></pre>
+<p>これにより、CoNLL-U データがスペース区切りの単語（1行1文）に変換されます。</p>
+<h3 id="空白保持-tsv-コーパス"><a class="header" href="#空白保持-tsv-コーパス">空白保持 TSV コーパス</a></h3>
+<p>上記のスペース区切り形式では、元の文の空白情報は失われます（学習時には単語が空白なしで連結されます）。韓国語、英語、フランス語、スペイン語、ポルトガル語ではこれにより最も強力な境界シグナル（韓国語の語節間の空白、ほかの 4 言語の単語間の空白）が失われ、タイ語では句と句の間の空白（UD Thai-TUD の train split の語境界の 11.3%）が失われ、ベトナム語では語と語の間だけでなく語の中にもある音節間の空白が失われてしまう（スペース区切り形式では <code>sinh viên</code> が 2 語に分かれてしまいます）ため、テキストに空白がある言語（<a href="../language-support/overview.html#言語間の違い">言語間の違い</a>を参照）では、代わりに <code>-s</code> フラグを使用します。このフラグは、（ツリーバンクの <code>SpaceAfter</code> アノテーションから復元した）元の各空白を独立したトークンとして保持する <strong>タブ区切りコーパス</strong> を出力します:</p>
+<pre><code class="language-sh">conllu_file=$(bash scripts/download_udtreebank.sh -l ko -o /tmp)
+bash scripts/corpus_udtreebank.sh -s "$conllu_file" ko_corpus.tsv
+
+conllu_file=$(bash scripts/download_udtreebank.sh -l en -o /tmp)
+bash scripts/corpus_udtreebank.sh -s "$conllu_file" en_corpus.tsv
+
+conllu_file=$(bash scripts/download_udtreebank.sh -l th -o /tmp)
+bash scripts/corpus_udtreebank.sh -s "$conllu_file" th_corpus.tsv
+
+conllu_file=$(bash scripts/download_udtreebank.sh -l vi -o /tmp)
+bash scripts/corpus_udtreebank.sh -s "$conllu_file" vi_corpus.tsv
+</code></pre>
+<p>英語に特有の点として、<code>-s</code> は複合語トークン（<code>don't</code> のような短縮形。CoNLL-U では 2 つの単語行にまたがる範囲行として表現されます）も処理します: 範囲に属する単語同士は間に空白トークンを挟まずに連結され、範囲自体の <code>SpaceAfter</code> アノテーションは最後の構成単語の後に適用されます。詳細は<a href="../language-support/english.html#空白保持学習space-preserving-training">英語</a>を参照してください。語を連結しても綴りにならない複数語トークン（フランス語の <code>du</code>（<code>de</code> + <code>le</code>）など）は、分けずに 1 トークンとして残し、<code>-p</code> では最初の語のタグを付けます（issue #437。<a href="../language-support/french.html#縮約形">フランス語</a>を参照）。これは <code>-s</code> なしでも同じです。</p>
+<p>TSV コーパスからの特徴量抽出には <code>litsea extract --format tsv</code> を使用します。<code>-s</code> は <code>-p</code> と併用でき、<code>単語/品詞</code> トークンの空白保持 TSV を出力します – これがスペース区切りの言語における二段構成 POS の学習コーパスであり（issue #198）、<code>litsea extract --pos --format tsv</code> で読み込みます。</p>
+<h3 id="句読点を語に付ける"><a class="header" href="#句読点を語に付ける">句読点を語に付ける</a></h3>
+<p>UD Vietnamese-VTB のテキストはトークン化されていて、すべての句読点の両側に空白があります（<code>... 40 gia đình .</code>）。一方、実際の文章では句読点を隣の語に付けて書きます（<code>gia đình.</code>）。<code>scripts/attach_punctuation.py</code> は、空白保持 TSV コーパスを実際の文章の書き方に書き換えます: <code>,</code> <code>.</code> <code>:</code> <code>;</code> <code>?</code> <code>!</code> <code>...</code> <code>)</code> の前と <code>(</code> の後の空白トークンを取り除き、ストレートの二重引用符は、1 行の中で開きと閉じが交互に現れるものとして、内側の空白を取り除きます（引用符の数が奇数の行は、引用符をそのまま残します）。<code>--fraction</code> は各行をその確率で書き換え（乱数生成器のシードは <code>--seed</code> で指定します）、ほかの行は変えずに写します。<code>--pos</code> を付けると <code>word/POS</code> トークン（<code>-p -s</code> の出力）を読みます。ベトナム語のモデルは、VTB の行の 4 分の 1 を書き換えたコーパスで学習しています（issue #333。<a href="../language-support/vietnamese.html#句読点">ベトナム語</a>を参照）:</p>
+<pre><code class="language-sh">scripts/attach_punctuation.py --fraction 0.25 --seed 1 vi_corpus.tsv vi_corpus_attached.tsv
+</code></pre>
+<h3 id="組版のアポストロフィと空白フランス語"><a class="header" href="#組版のアポストロフィと空白フランス語">組版のアポストロフィと空白（フランス語）</a></h3>
+<p>UD のフランス語のツリーバンクは、アポストロフィをすべて U+0027 で、空白をすべて U+0020 で書いています。一方、組版したフランス語は、アポストロフィに U+2019 を使い、<code>:</code> <code>;</code> <code>!</code> <code>?</code> <code>%</code> の前、ギユメの内側、数の中にノーブレークスペース（U+00A0 か U+202F）を入れます。<code>scripts/typeset_french.py</code> は、空白保持 TSV コーパスをそれらのスタイルで書き換えます: <code>--style</code> はすべての行を 1 つのスタイルで書き換え、<code>--fraction</code> は各行をその確率で、等しい確率で選んだ <code>curly</code>、<code>nbsp</code>、<code>nnbsp</code> のどれかのスタイルで書き換えます（乱数生成器のシードは <code>--seed</code> で指定します）。<code>--pos</code> を付けると <code>word/POS</code> トークン（<code>-p -s</code> の出力）を読みます。フランス語のモデルは、GSD、ParisStories、Rhapsodie の行の半分を書き換えたもので学習しています（issue #437。<a href="../language-support/french.html#組版">フランス語</a>を参照）:</p>
+<pre><code class="language-sh">fr=$(bash scripts/download_udtreebank.sh -l fr -o /tmp)
+bash scripts/corpus_udtreebank.sh -s "$fr" fr_corpus.tsv
+scripts/typeset_french.py --fraction 0.5 --seed 1 fr_corpus.tsv fr_corpus_typeset.tsv
+</code></pre>
+<p>3 つのツリーバンクすべてのコマンドは<a href="../pre-trained-models.html#学習手順">事前学習済みモデル</a>にあります。</p>
+<h3 id="組版の引用符とダッシュスペイン語"><a class="header" href="#組版の引用符とダッシュスペイン語">組版の引用符とダッシュ（スペイン語）</a></h3>
+<p><code>scripts/typeset_spanish.py</code> は、スペイン語で同じことをします。スペイン語のツリーバンクには、組版したテキストの記号がほとんど、またはまったくないためです: <code>"</code> をギユメか曲がった引用符で、空白の隣にあるハイフンをエムダッシュで、<code>...</code> を <code>…</code> で書き、<code>%</code> の前と数の桁の区切りに空白を入れます。スタイルは <code>curly</code>、<code>angle</code>、<code>thin</code> で、オプションは <code>typeset_french.py</code> と同じです。スペイン語のモデルは、AnCora と GSD の行の半分を書き換えたもので学習しています（issue #474。<a href="../language-support/spanish.html#組版">スペイン語</a>を参照）:</p>
+<pre><code class="language-sh">es=$(bash scripts/download_udtreebank.sh -l es -o /tmp)
+bash scripts/corpus_udtreebank.sh -s "$es" es_corpus.tsv
+scripts/typeset_spanish.py --fraction 0.5 --seed 1 es_corpus.tsv es_corpus_typeset.tsv
+</code></pre>
+<h3 id="1-行に複数の文"><a class="header" href="#1-行に複数の文">1 行に複数の文</a></h3>
+<p>ツリーバンクのコーパスは 1 行 1 文なので、文末のピリオドはほとんどが行の終わりに
+あり、空白の前のピリオドはほとんどが略語のもの（<code>Mrs.</code>）です。そのまま学習した
+モデルは、行の途中にある文末のピリオドを前の語に付けたままにします
+（<code>I went home. She stayed.</code> の <code>home.</code>）。<code>scripts/join_sentences.py</code> は、前の行が
+文末の記号（<code>.</code> <code>?</code> <code>!</code> <code>…</code> とその全角の形。後ろに閉じ引用符や閉じ括弧があっても
+よい）で終わるとき、空白トークンを挟んで文を前の行につなぎます。<code>--fraction</code> は
+各文をつなぐ確率で、乱数生成器のシードは <code>--seed</code> で指定します。<code>--pos</code> は
+<code>word/POS</code> トークン（<code>-p -s</code> の出力）を読み、<code>--max-sentences</code> は 1 行の文の数を
+制限します。上のスクリプトとツリーバンクの連結の後、最後に実行してください。</p>
+<p>こうして学習したモデルは、略語だと分かる例がコーパスにない限り、空白の前の
+ピリオドを文末とみなします。ところが、ツリーバンクにはよく使う敬称もほとんど
+出てきません。名前の前にある敬称は、UD English-EWT では <code>Mr.</code> が 46 回、<code>Mrs.</code> が
+1 回で、<code>Prof.</code> は 1 回もありません。</p>
+<p><code>scripts/add_abbreviations.py</code> は、文をつなぐ前に実行し、表にある略語ごとに文を
+足します。表にあるのは、英語、フランス語、スペイン語、ポルトガル語、
+ベトナム語の敬称、英語、フランス語、ポルトガル語のイニシャル（<code>J.</code>）、英語の <code>a.m.</code> と <code>p.m.</code> です。足す文のうち 10 文
+（<code>--copies</code>）は、よく出てくる敬称のある文を写し、敬称と後ろの名前を置き換えたもの
+で、半分は敬称から始まります。さらに同じ数だけ、略語に似た語で終わる文を足します。
+<code>Prof.</code> なら <code>of</code> や <code>proof</code>、<code>TS.</code> なら <code>TV</code> です。モデルに見えるのはピリオドの前の
+3 文字だけなので、敬称の文だけを足すと、<code>made of. She</code> のピリオドまで前の語に付いた
+ままになりました。学習はコーパスを順に読んで重みを平均するため、末尾にまとめて
+置いた文はほとんど効きません。そのため、足す文はコーパス全体に散らします。</p>
+<p>韓国語、英語、ベトナム語、フランス語、スペイン語のモデルは、こうしてつないだ
+コーパスで学習しています（issue #501）。韓国語以外は敬称も足しています:</p>
+<pre><code class="language-sh">scripts/add_abbreviations.py -l english --seed 1 en_corpus.tsv en_corpus_abbr.tsv
+scripts/join_sentences.py --fraction 0.25 --seed 1 en_corpus_abbr.tsv en_corpus_joined.tsv
+</code></pre>
+<p>後から加えたポルトガル語のモデル（issue #465）も、こうしたコーパスで学習しています。
+下の数字には含まれていません
+（<a href="../language-support/portuguese.html#略語">ポルトガル語</a>を参照）。</p>
+<p>次の表は、2 つのスクリプトを使わない場合と使った場合（韓国語は文をつなぐだけ）の、
+分割モデルの test 分割での単語 F1 です。「つないだ行」は、同じ test 分割を 1 行に
+最大 5 文までつないだもの（<code>--fraction 1 --max-sentences 5</code>）です。最後の 2 列は、
+そこで空白の前にある文末のピリオドのうち、前の語から切れたものの数です:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>test 分割</th><th style="text-align: right">1 行 1 文: 使わない</th><th style="text-align: right">使う</th><th style="text-align: right">つないだ行: 使わない</th><th style="text-align: right">使う</th><th style="text-align: right">切れたピリオド: 使わない</th><th style="text-align: right">使う</th></tr>
+</thead>
+<tbody>
+<tr><td>英語、EWT</td><td style="text-align: right">98.59%</td><td style="text-align: right">98.55%</td><td style="text-align: right">94.54%</td><td style="text-align: right">98.51%</td><td style="text-align: right">965 個のうち 303</td><td style="text-align: right">958</td></tr>
+<tr><td>韓国語、GSD</td><td style="text-align: right">99.91%</td><td style="text-align: right">99.88%</td><td style="text-align: right">99.82%</td><td style="text-align: right">99.88%</td><td style="text-align: right">620 個のうち 615</td><td style="text-align: right">620</td></tr>
+<tr><td>ベトナム語、VTB（つないだ行では句読点を語に付ける）</td><td style="text-align: right">91.07%</td><td style="text-align: right">90.88%</td><td style="text-align: right">90.42%</td><td style="text-align: right">90.83%</td><td style="text-align: right">563 個のうち 513</td><td style="text-align: right">561</td></tr>
+<tr><td>フランス語、GSD</td><td style="text-align: right">99.77%</td><td style="text-align: right">99.77%</td><td style="text-align: right">97.79%</td><td style="text-align: right">99.76%</td><td style="text-align: right">285 個のうち 157</td><td style="text-align: right">285</td></tr>
+<tr><td>スペイン語、GSD</td><td style="text-align: right">99.81%</td><td style="text-align: right">99.81%</td><td style="text-align: right">99.03%</td><td style="text-align: right">99.80%</td><td style="text-align: right">320 個のうち 259</td><td style="text-align: right">319</td></tr>
+</tbody>
+</table>
+</div>
+<p>1 行 1 文では、10 本のモデルの点のうち 5 つが、標準誤差（SE）を超えて下がりました。
+単語 F1 で、<code>korean.model</code>（0.03 ポイント、SE 0.03）、<code>korean_pos.model</code>（0.04、
+SE 0.03）、ParisStories での <code>french_pos.model</code>（0.06、SE 0.05）、UD Spanish-PUD での
+<code>spanish.model</code>（0.09、SE 0.03）、<code>vietnamese_pos.model</code>（0.39、SE 0.26）です。
+タグ付き単語 F1 で標準誤差を超えて下がったものはありません。</p>
+<p>つなぐ確率は、敬称を足す前に dev 分割で選びました。英語では、10% から 90% までの点の
+差は標準誤差の 2 倍ほどに収まりました（1 行 1 文で 98.65%〜98.79%）。比べた 3 つの
+言語（英語、フランス語、スペイン語）のすべてでピリオドの 99% 以上を切る確率のうち、
+コーパスを変える量が最も少ないのが 25% でした。モデルが読む特徴量の種類は変わらず、
+ベンチマークのコーパスを分割する命令数の増加は最大で 1.0% です。</p>
+<p>敬称を足さないと、<code>Prof.</code>、<code>Capt.</code>、<code>Sra.</code>、<code>Mme.</code> は名前の前でピリオドが切れました。
+足した後も、次の 2 つの制限が残ります:</p>
+<ul>
+<li>表になく、学習コーパスで大文字の語の前にほとんど出てこない略語は、そこで
+ピリオドが切れることがあります。英語の <code>Inc.</code>（<code>Google Inc. CEO</code>）、<code>Blvd.</code>、
+<code>Wed.</code>、ベトナム語のイニシャル（<code>N. V. Linh</code>）、スペイン語の <code>a. C.</code> と <code>Srta.</code>、
+ポルトガル語の <code>Srta.</code>、<code>dra.</code>、<code>Ltda.</code> がその例です。<code>Srta.</code> は、最後の 3 文字が
+<code>puerta.</code> や <code>aberta.</code> と同じなので、表に入れていません。スペイン語のモデルの学習に使っていないツリーバンクの PUD は <code>a. C.</code> と
+空白を入れて書くため、点が下がりました。そうした略語を登録したユーザー辞書
+（<a href="../litsea-cli/segment.html#ユーザー辞書--user-words"><code>--user-words</code></a>）を使えば、
+1 語のまま残ります。</li>
+<li>文末のピリオドが、語に付いたまま残ることがあります。イニシャルに見える大文字 1 字の
+後（<code>vitamin C. It helped.</code>、<code>So did I. They left.</code>）と、敬称と同じ終わり方をする、
+あまり出てこない語の後（<code>Capt.</code> に似た <code>Hard to adapt. She left.</code>）です。</li>
+</ul>
+<p>文末の記号の後に空白を置かない言語では不要です。日本語、中国語、タイ語、古典中国語の
+分割モデルでは、dev 分割の文をつないでも、単語 F1 の変化は最大で 0.13 ポイントでした。</p>
+<h3 id="1行1段落"><a class="header" href="#1行1段落">1行1段落</a></h3>
+<p><code>-j</code> フラグを付けると、1行1文ではなく1行1段落で出力します: 段落の文をつなぎ、段落は CoNLL-U ファイルの <code># newpar</code> か <code># newdoc</code> コメントで始まります。文と文はスペースでつなぐため、単語は区切られたままです。<code>-s</code> と併用すると、空白トークンは元のテキストに空白があった箇所にだけ出力されます。<code>-j</code> は <code>-p</code> とも <code>-s</code> とも併用できます。</p>
+<p>このフラグは、文がモデルの実際の入力よりずっと短いツリーバンクのためのものです。UD Classical_Chinese-Kyoto の文は平均 5.21 文字、段落は平均 96.70 文字（train split）なので、同梱の古典中国語のモデルは、文の後に段落をつないだコーパスで学習しています（issue #334。<a href="../language-support/classical-chinese.html#文と段落">古典中国語</a>を参照）:</p>
+<pre><code class="language-sh">conllu_file=$(bash scripts/download_udtreebank.sh -l lzh -o /tmp)
+bash scripts/corpus_udtreebank.sh "$conllu_file" lzh_sentences.txt
+bash scripts/corpus_udtreebank.sh -j "$conllu_file" lzh_paragraphs.txt
+cat lzh_sentences.txt lzh_paragraphs.txt &gt; lzh_corpus.txt
+</code></pre>
+<h3 id="test-分割しかないツリーバンク"><a class="header" href="#test-分割しかないツリーバンク">test 分割しかないツリーバンク</a></h3>
+<p>UD Cantonese-HK には test 分割しかない（1,004 文、13,918 語）ため、
+<code>download_udtreebank.sh -l yue</code> は test のファイルのパスを出力します。同梱の
+広東語のモデルは、このツリーバンク全体を 5 回繰り返した後に UD Chinese-GSD の
+train 分割を続けたもので学習しています。GSD を加えると、学習から除いた文書での
+単語 F1 は 5.11 ポイント上がりました（issue #382。<a href="../language-support/cantonese.html#学習データ">広東語</a>を参照）:</p>
+<pre><code class="language-sh">hk=$(bash scripts/download_udtreebank.sh -l yue -o /tmp)
+gsd=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
+bash scripts/corpus_udtreebank.sh "$hk" hk.txt
+bash scripts/corpus_udtreebank.sh "$gsd" gsd.txt
+cat hk.txt hk.txt hk.txt hk.txt hk.txt gsd.txt &gt; yue_corpus.txt
+</code></pre>
+<h3 id="ud-ツリーバンクではないデータセット"><a class="header" href="#ud-ツリーバンクではないデータセット">UD ツリーバンクではないデータセット</a></h3>
+<p>ラオ語のモデルは <a href="https://github.com/HaHVU/HVULao_NLP">HVULao_NLP</a>（issue #388）で
+学習しています。このデータセットは、10,000 文の学習用の分割と 1,000 文の test 分割を
+持ち、それぞれを生の文、分割した文、タグ付きの文として別々のファイルで、独自の
+28 個のタグとともに提供しています。<code>scripts/download_hvulao.sh</code> は同梱のモデルを
+作った commit を取得し、<code>scripts/corpus_hvulao.py</code> は空白保持 TSV コーパスを
+書き出します（<code>--pos</code> を付けると、タグを UPOS に対応付けた <code>word/POS</code> の形）:</p>
+<pre><code class="language-sh">hvu=$(bash scripts/download_hvulao.sh -o /tmp)
+scripts/corpus_hvulao.py "$hvu" lao_corpus.tsv
+scripts/corpus_hvulao.py --pos "$hvu" lao_corpus_pos.tsv
+scripts/corpus_hvulao.py --split test "$hvu" lao_test.tsv
+</code></pre>
+<p>スクリプトは、分割した各文をその生の文と組にし、生のテキストの空白を写します。
+生の文が見つからない文（学習用の分割で 27 文）は除き、書き出した文の数を標準
+エラー出力に報告します。<a href="../language-support/lao.html#学習コーパス">ラオ語</a>を参照
+してください。</p>
+<p>古典チベット語のモデルは
+<a href="https://github.com/tibetan-nlp/classical-tibetan-corpus">classical-tibetan-corpus</a>
+（issue #416）で学習しています。UPOS タグの付いた 4 つのテキストを CoNLL-U で
+収めたものです。CoNLL-U のファイルにはテキストの空白が欠けているため、
+<code>scripts/corpus_tibetan.py</code> が、同じリポジトリの生のテキストから空白を写します。
+<code>scripts/download_tibetan.sh</code> は、同梱のモデルを作った commit を取得します:</p>
+<pre><code class="language-sh">tib=$(bash scripts/download_tibetan.sh -o /tmp)
+scripts/corpus_tibetan.py "$tib" tibetan_corpus.tsv
+scripts/corpus_tibetan.py --pos "$tib" tibetan_corpus_pos.tsv
+</code></pre>
+<p>コーパスは各テキストを 2 回含みます: shad の後の空白で切ったものと、ページ全体
+です。<code>--part head</code> と <code>--part tail</code> は各テキストの最初の 5 分の 4 と最後の 5 分の 1 の
+ページを、<code>--lines units</code> と <code>--lines pages</code> は 2 つの形の片方を、<code>--text</code> は 1 つの
+テキストだけを書き出します。
+<a href="../language-support/classical-tibetan.html#学習コーパス">古典チベット語</a>を参照して
+ください。</p>
+<h2 id="品詞推定用コーパス"><a class="header" href="#品詞推定用コーパス">品詞推定用コーパス</a></h2>
+<p>品詞推定を行う場合、各単語に品詞タグを付与した形式のコーパスを使用します。品詞タグは二段構成モデルが付けます。stage 1 は二値の境界分類器で、各文字位置に <code>B</code>（ここで単語が始まる）か <code>O</code>（単語の続き）を付けます。stage 2 は、分割された各単語に 17 個の UPOS タグのどれかを付けます。文字ごとに 18 個の <code>B-&lt;UPOS&gt;</code> / <code>O</code> ラベルのどれかを予測していた以前の joint モデルは削除されました。そのモデルファイルを品詞モデルとして読み込むと、<code>litsea train --pos</code> で学習し直すよう求めるエラーになります。</p>
+<h3 id="品詞付きコーパスの形式"><a class="header" href="#品詞付きコーパスの形式">品詞付きコーパスの形式</a></h3>
+<p>1行1文で、各単語を <code>単語/品詞</code> の形式でスペース区切りに記述します:</p>
+<pre><code class="language-text">これ/PRON は/ADP テスト/NOUN です/AUX 。/PUNCT
+Litsea/PROPN は/ADP 単語/NOUN 分割/NOUN ソフトウェア/NOUN です/AUX 。/PUNCT
+</code></pre>
+<p>品詞タグは <a href="https://universaldependencies.org/u/pos/">Universal POS (UPOS)</a> タグセットに準拠し、17カテゴリで構成されます: ADJ, ADP, ADV, AUX, CCONJ, DET, INTJ, NOUN, NUM, PART, PRON, PROPN, PUNCT, SCONJ, SYM, VERB, X。</p>
+<h3 id="conll-u-から品詞付きコーパスに変換"><a class="header" href="#conll-u-から品詞付きコーパスに変換">CoNLL-U から品詞付きコーパスに変換</a></h3>
+<p><code>scripts/corpus_udtreebank.sh</code> に <code>-p</code> オプションを指定して、CoNLL-U ファイルを <code>単語/品詞</code> 形式に変換します:</p>
+<pre><code class="language-sh">conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
+bash scripts/corpus_udtreebank.sh -p "$conllu_file" pos_corpus.txt
+</code></pre>
+<p>複合語トークンや空ノードは変換時に自動的に処理されます。</p>
+<h2 id="コーパスの自動作成"><a class="header" href="#コーパスの自動作成">コーパスの自動作成</a></h2>
+<p>Litsea には、UD Treebank のダウンロードと変換を自動化するヘルパースクリプトが <code>scripts/</code> ディレクトリに用意されています:</p>
+<ul>
+<li><strong><code>scripts/download_udtreebank.sh</code></strong> – UD Treebank のリリース（<code>-r</code> で指定しなければ r2.19）をダウンロードし、学習用 CoNLL-U ファイルのパスを出力します</li>
+<li><strong><code>scripts/corpus_udtreebank.sh</code></strong> – CoNLL-U ファイルを Litsea のコーパス形式に変換します</li>
+</ul>
+<pre><code class="language-sh"># UD Treebank をダウンロードして CoNLL-U ファイルのパスを取得
+conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
+
+# 単語分割用コーパスを生成
+bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
+
+# 品詞付きコーパスを生成
+bash scripts/corpus_udtreebank.sh -p "$conllu_file" pos_corpus.txt
+</code></pre>
+<p><code>download_udtreebank.sh</code> に指定できる言語コードは、<a href="#ステップ-1-ud-treebank-のダウンロード">ステップ 1</a>にあります。同梱の中国語のモデルは、<code>zh</code> のコーパスの後に <code>zh-hans</code> のコーパスをつないで、広東語のモデルは <code>yue</code> のコーパスを 5 回繰り返した後に <code>zh</code> のコーパスをつないで学習しています（<a href="../pre-trained-models.html#学習手順">学習手順</a>を参照）。</p>
+<h2 id="wikipedia-ダンプからのコーパス作成"><a class="header" href="#wikipedia-ダンプからのコーパス作成">Wikipedia ダンプからのコーパス作成</a></h2>
+<p>大規模な学習データが必要な場合、Wikipedia の全文ダンプから <code>scripts/corpus_wikidump.sh</code> を使ってコーパスを作成できます。このスクリプトは <a href="https://github.com/mosuka/wicket">wicket</a> でプレーンテキストを抽出し、文章のみをフィルタリングした後、<a href="https://github.com/lindera/lindera">lindera</a> でトークナイズします。</p>
+<h3 id="使い方"><a class="header" href="#使い方">使い方</a></h3>
+<p>ダンプは <code>scripts/download_wikidump.sh</code> でダウンロードできます（<code>-l lang</code>: <code>ja</code>、<code>ko</code>、<code>zh</code>。デフォルトは <code>ja</code> で、<code>LANG_CODE</code> が設定されていればその値。<code>-o output_dir</code>: デフォルトはカレントディレクトリ）。このスクリプトは <code>dumps.wikimedia.org</code> から <code>&lt;lang&gt;wiki-latest-pages-articles.xml.bz2</code> を保存し、そのファイルが既にあればダウンロードを省略して、ファイルのパスを出力します:</p>
+<pre><code class="language-sh">dump_file=$(bash scripts/download_wikidump.sh -l ja -o /tmp)
+bash scripts/corpus_wikidump.sh "$dump_file" corpus_ja.txt
+</code></pre>
+<p>手元にあるダンプファイルを渡すこともできます:</p>
+<pre><code class="language-sh"># 日本語（デフォルト）
+bash scripts/corpus_wikidump.sh jawiki-latest-pages-articles.xml.bz2 corpus_ja.txt
+
+# 韓国語
+bash scripts/corpus_wikidump.sh -l ko kowiki-latest-pages-articles.xml.bz2 corpus_ko.txt
+
+# 中国語
+bash scripts/corpus_wikidump.sh -l zh zhwiki-latest-pages-articles.xml.bz2 corpus_zh.txt
+</code></pre>
+<h3 id="オプション"><a class="header" href="#オプション">オプション</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>オプション</th><th>説明</th><th>デフォルト</th></tr>
+</thead>
+<tbody>
+<tr><td><code>-l lang</code></td><td>言語コード: <code>ja</code>, <code>ko</code>, <code>zh</code></td><td><code>ja</code></td></tr>
+<tr><td><code>-n max_lines</code></td><td>処理する最大文数（0 = 無制限）</td><td><code>100000</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>このスクリプトには、<code>wicket</code>、<code>shuf</code>、bash 4 以降と、言語の辞書（下の表）を埋め込んだ <code>lindera</code> が <code>PATH</code> 上に必要です。<code>cargo install lindera-cli</code> だけでは辞書が埋め込まれないため、<code>ja</code> なら <code>--features embed-unidic</code>、<code>ko</code> なら <code>embed-ko-dic</code>、<code>zh</code> なら <code>embed-cc-cedict</code> を付けてインストールしてください。wicket の出力ファイルは、フィルタと <code>-n</code> の上限を適用する前にランダムな順序（<code>shuf</code>）で連結されます。そのため上限を付けたコーパスはダンプからのランダムな抽出になり、実行のたびに変わります。</p>
+<h3 id="文章フィルタリング"><a class="header" href="#文章フィルタリング">文章フィルタリング</a></h3>
+<p>スクリプトは以下の2つのフィルタを適用し、整形された文章のみを抽出します:</p>
+<ol>
+<li><strong>文末記号</strong> – 行が <code>。</code>、<code>.</code>、<code>!</code>、<code>?</code> で終わる必要があります。これにより、セクション見出し（例: 「参考文献」）、箇条書き項目、メタデータが除外されます。</li>
+<li><strong>最小文字数</strong> – 行は20文字以上である必要があります。長さは <code>awk</code> の <code>length</code> で測ります: マルチバイト対応の awk（UTF-8 ロケールの gawk など）では文字数ですが、マルチバイトに対応していない awk ではバイト数になり、20 バイトは CJK の文字でおよそ 7 文字です。これにより、短い断片や孤立したラベルが除外されます。</li>
+</ol>
+<h3 id="トークナイザー辞書"><a class="header" href="#トークナイザー辞書">トークナイザー辞書</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>言語</th><th>辞書</th><th>トークンフィルタ</th></tr>
+</thead>
+<tbody>
+<tr><td>日本語 (<code>ja</code>)</td><td><code>embedded://unidic</code></td><td><code>japanese_compound_word</code>（数詞複合語）</td></tr>
+<tr><td>韓国語 (<code>ko</code>)</td><td><code>embedded://ko-dic</code></td><td>なし</td></tr>
+<tr><td>中国語 (<code>zh</code>)</td><td><code>embedded://cc-cedict</code></td><td>なし</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="コーパスサイズのガイドライン"><a class="header" href="#コーパスサイズのガイドライン">コーパスサイズのガイドライン</a></h2>
+<p>推奨されるコーパスサイズは用途によって異なります:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>サイズ（文数）</th><th>用途</th></tr>
+</thead>
+<tbody>
+<tr><td>~10,000</td><td>プロトタイピングや動作確認の最小限</td></tr>
+<tr><td>50,000 – 100,000</td><td>モデル学習の実用的な範囲</td></tr>
+<tr><td>100,000 – 500,000</td><td>高品質でロバストなモデル</td></tr>
+<tr><td>無制限</td><td>最大精度を目指す場合は全量使用</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>corpus_wikidump.sh</code> のデフォルト <code>max_lines=100000</code> は、実用〜高品質の範囲を想定しています。</p>
+<h2 id="コーパスの品質に関するヒント"><a class="header" href="#コーパスの品質に関するヒント">コーパスの品質に関するヒント</a></h2>
+<ul>
+<li><strong>多様性</strong> – さまざまな分野のテキストを含める（ニュース、文学、ウェブなど）</li>
+<li><strong>データ量</strong> – 推奨サイズは<a href="#コーパスサイズのガイドライン">コーパスサイズのガイドライン</a>を参照</li>
+<li><strong>一貫性</strong> – コーパス全体で一貫したトークン化を確保する</li>
+<li><strong>重複排除</strong> – 偏りを避けるために重複文を除去する</li>
+<li><strong>クリーニング</strong> – HTML タグ、特殊なフォーマット、非テキストコンテンツを除去する</li>
+</ul>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../training-guide.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../training-guide/extracting-features.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../training-guide.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../training-guide/extracting-features.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../mermaid-eefea253.min.js"></script>
+        <script src="../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

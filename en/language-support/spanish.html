@@ -1,0 +1,510 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Spanish - Litsea Documentation</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Documentation for Litsea - a compact word segmentation library in Rust">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-a0354201.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-78a80210.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/src/language-support/spanish.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="spanish"><a class="header" href="#spanish">Spanish</a></h1>
+<p>Litsea supports Spanish (español) word segmentation and POS tagging,
+trained on two treebanks of Universal Dependencies r2.19 (issue #474).
+The language is <code>Language::Spanish</code>, named <code>spanish</code> or, by its ISO 639-1
+code, <code>es</code>.</p>
+<p>Spanish is written with spaces between words, so most boundaries are
+given. The model decides the others: before a pronoun written together
+with its verb (<code>comprarlo</code> is <code>comprar</code> and <code>lo</code>), and around punctuation,
+such as the inverted marks <code>¿</code> and <code>¡</code>, the guillemets and the dash of a
+dialogue.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Treebank</th><th>Text</th><th style="text-align: right">Train sentences</th><th style="text-align: right">Train words</th></tr>
+</thead>
+<tbody>
+<tr><td>UD Spanish-AnCora</td><td>News, some literature</td><td style="text-align: right">14,287</td><td style="text-align: right">453,040</td></tr>
+<tr><td>UD Spanish-GSD</td><td>Blogs, news, reviews, Wikipedia</td><td style="text-align: right">14,186</td><td style="text-align: right">382,556</td></tr>
+</tbody>
+</table>
+</div>
+<p>UD Spanish-PUD (news, Wikipedia) and UD Spanish-COSER (rural speech) have
+only a test split, which is used for scoring.</p>
+<h2 id="contractions-and-attached-pronouns"><a class="header" href="#contractions-and-attached-pronouns">Contractions and Attached Pronouns</a></h2>
+<p>UD splits two kinds of written word into the words they stand for: the
+contractions <code>del</code> (<code>de</code> + <code>el</code>) and <code>al</code> (<code>a</code> + <code>el</code>), and a verb with
+the pronouns attached to it (<code>hacerse</code> = <code>hacer</code> + <code>se</code>, <code>decírselo</code> =
+<code>decir</code> + <code>se</code> + <code>lo</code>). <code>scripts/corpus_udtreebank.sh</code> treats them as
+follows:</p>
+<ul>
+<li>A <strong>contraction</strong> is kept whole, with the tag of its first word:
+<code>del/ADP</code>. Its words do not spell it, so it cannot be cut into them, as
+for French <code>du</code> (see <a href="french.html#contractions">French</a>).</li>
+<li>An <strong>attached pronoun</strong> is a word of its own: <code>hacer/VERB se/PRON</code>.</li>
+<li>The same holds where the verb has an accent that it lacks alone. UD’s
+words for <code>situándose</code> are <code>situando</code> and <code>se</code>, which spell
+<code>situandose</code>. The token is cut before the pronoun and the verb keeps
+its accent: <code>situándo/VERB se/PRON</code>. Without this rule a verb would be
+cut from its pronouns or not according to its accent.</li>
+</ul>
+<p>The rule for accents is the same for every language: if the words after
+the first one end the token, and the rest differs from the first word
+only by acute accents (<code>á</code> <code>é</code> <code>í</code> <code>ó</code> <code>ú</code>), the token is cut there. No
+other bundled treebank has such a token, so their corpora are unchanged.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Multiword tokens of the train split</th><th style="text-align: right">AnCora</th><th style="text-align: right">GSD</th></tr>
+</thead>
+<tbody>
+<tr><td>Kept whole</td><td style="text-align: right">8,603</td><td style="text-align: right">6,331</td></tr>
+<tr><td>of which <code>ADP</code> + <code>DET</code></td><td style="text-align: right">8,602</td><td style="text-align: right">6,326</td></tr>
+<tr><td>Cut, spelled by their words</td><td style="text-align: right">1,375</td><td style="text-align: right">938</td></tr>
+<tr><td>Cut, but for an accent</td><td style="text-align: right">152</td><td style="text-align: right">215</td></tr>
+</tbody>
+</table>
+</div>
+<p>The six others that are kept whole are verbs whose spelling changes in
+another way (<code>Sentaos</code> = <code>Sentad</code> + <code>os</code>) or is misspelled.</p>
+<p>A pronoun after an imperative is rare in the training text, and the
+models often leave it attached: <code>Dámelo</code> (<code>da</code> + <code>me</code> + <code>lo</code>) stays one
+word. Over all verbs, a two-stage model with the settings of the bundled
+one cuts 172 of the 175 attached pronouns of the AnCora dev split and 100
+of the 106 of the GSD dev split.</p>
+<h2 id="typography"><a class="header" href="#typography">Typography</a></h2>
+<p>AnCora writes every quotation mark as U+0022 and has no <code>«</code>, <code>»</code>, <code>“</code>,
+<code>”</code>, <code>—</code> or <code>…</code>. It writes <code>40%</code> and <code>19.100</code>, while other text also
+writes <code>40 %</code> and <code>19 100</code>, often with a no-break space.
+<code>scripts/typeset_spanish.py</code> rewrites half of the training sentences
+(each with a chance of 0.5, drawn from a generator with seed 1) in one of
+three styles, chosen with equal chance:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Style</th><th>Quotation marks</th><th>Before <code>%</code> and in numbers</th></tr>
+</thead>
+<tbody>
+<tr><td><code>curly</code></td><td><code>“</code> <code>”</code></td><td>U+0020</td></tr>
+<tr><td><code>angle</code></td><td><code>«</code> <code>»</code></td><td>U+00A0</td></tr>
+<tr><td><code>thin</code></td><td><code>«</code> <code>»</code></td><td>U+202F</td></tr>
+</tbody>
+</table>
+</div>
+<p>All three write U+2019 for the apostrophe, <code>…</code> for <code>...</code> and <code>—</code> for a
+hyphen next to a space. A number is regrouped only if it has five digits
+or more.</p>
+<p>A number with plain spaces between its groups can still be cut after a
+first group of one digit: <code>spanish.model</code> cuts <code>1 013 000</code> after the <code>1</code>,
+while it keeps <code>1 500 000</code> whole. With no-break spaces it keeps both.</p>
+<p>A mark written against another with no space, such as the <code>:¿</code> of
+<code>dijo:¿Vienes?</code>, can stay in one word: the training text rarely has such
+sequences.</p>
+<p>An abbreviation that the training text does not have can lose its period
+before a space: <code>a. C.</code>, <code>d. C.</code> and <code>EE. UU.</code> are cut after the <code>a</code>, the
+<code>d</code> and the <code>EE</code>, and <code>Srta.</code> before its period, while <code>Sr.</code>, <code>Sra.</code> and
+<code>EE.UU.</code> stay whole. On the test split of UD Spanish-PUD, which writes
+<code>a. C.</code> with a space, <code>spanish.model</code> keeps 5 of the 22 abbreviations before
+a space. A <a href="../litsea-cli/segment.html#user-dictionary---user-words">user dictionary</a>
+with <code>a.</code>, <code>d.</code>, <code>EE.</code> and <code>Srta.</code> keeps them; add <code>EE.UU.</code> too, or the <code>EE.</code>
+cuts it. This is the price of cutting the period that ends a sentence inside
+a line (see <a href="../training-guide/preparing-corpus.html#several-sentences-per-line">Preparing a
+Corpus</a>).</p>
+<h2 id="character-types"><a class="header" href="#character-types">Character Types</a></h2>
+<p>Spanish shares the character types of French: English’s seven codes, with
+the accented Latin letters (<code>ñ</code>, <code>á</code>, <code>ü</code>) as letters, the guillemets as
+punctuation and U+202F as a space (see
+<a href="french.html#character-types">French</a>). The inverted marks <code>¿</code> and <code>¡</code> are
+in <code>O</code>; as punctuation they changed the dev Word F1 by less than 0.02
+points either way.</p>
+<h2 id="how-the-settings-were-chosen"><a class="header" href="#how-the-settings-were-chosen">How the Settings Were Chosen</a></h2>
+<p>The settings were chosen on the dev splits of the two treebanks, as
+written and rewritten in each style. A difference is given with the
+standard error of the paired difference over the sentences (SE). The test
+splits were used only to score the bundled models.</p>
+<p>The tables of this section are from before some of the training sentences
+were joined into one line (issue #501), and before two fixes to
+<code>typeset_spanish.py</code>: numbers such as <code>1.500.000</code>, and closing quotation
+marks whose opening one is in an earlier sentence. The bundled models were
+trained again after the fixes, with the same settings; with the fixes, the
+dev Word F1 changed by 0.02 points or less and the dev Tagged Word F1 by 0.04 or less.</p>
+<p>Segmentation, both treebanks with half the sentences rewritten, 10 epochs
+(Word F1; “<code>¿</code> in <code>P</code>” counts <code>¿</code> and <code>¡</code> as punctuation):</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Character types</th><th>Templates</th><th style="text-align: right">AnCora dev</th><th style="text-align: right">AnCora dev, <code>angle</code></th><th style="text-align: right">GSD dev</th><th style="text-align: right">Size</th></tr>
+</thead>
+<tbody>
+<tr><td>French’s, <code>¿</code> in <code>P</code></td><td>Base only</td><td style="text-align: right">99.927%</td><td style="text-align: right">99.924%</td><td style="text-align: right">99.837%</td><td style="text-align: right">75 KB</td></tr>
+<tr><td>French’s, <code>¿</code> in <code>P</code></td><td>With <code>WC</code></td><td style="text-align: right">99.922%</td><td style="text-align: right">99.915%</td><td style="text-align: right">99.828%</td><td style="text-align: right">91 KB</td></tr>
+<tr><td>French’s, <code>¿</code> in <code>P</code></td><td>With <code>TW</code></td><td style="text-align: right">99.949%</td><td style="text-align: right">99.951%</td><td style="text-align: right">99.851%</td><td style="text-align: right">188 KB</td></tr>
+<tr><td>French’s, <code>¿</code> in <code>P</code></td><td>With <code>TW</code> and <code>QW</code></td><td style="text-align: right">99.947%</td><td style="text-align: right">99.947%</td><td style="text-align: right">99.845%</td><td style="text-align: right">302 KB</td></tr>
+<tr><td><strong>French’s</strong></td><td><strong>With <code>TW</code></strong></td><td style="text-align: right">99.951%</td><td style="text-align: right">99.950%</td><td style="text-align: right">99.856%</td><td style="text-align: right">196 KB</td></tr>
+<tr><td>English’s</td><td>With <code>TW</code></td><td style="text-align: right">99.957%</td><td style="text-align: right">99.957%</td><td style="text-align: right">99.856%</td><td style="text-align: right">214 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>TW</code> was 0.02 points above the base templates on AnCora dev (SE 0.01) and
+0.01 on GSD dev (SE 0.01). Deciding the two gaps around a space together
+(<code>joint_spaces</code>) gave the same scores, so it is off. AnCora dev stays
+between 99.94% and 99.96% from 5 to 100 epochs.</p>
+<p>With half the sentences rewritten, English’s types do as well as
+French’s. They depend on that rewriting, though: trained on AnCora as
+written, French’s types were 2.01 points above English’s on AnCora dev in
+the <code>angle</code> style (SE 0.11). French’s were kept, since real text has
+marks and spaces that the three styles do not cover.</p>
+<p>Rewriting half the sentences raised the Word F1 on AnCora dev in <code>angle</code>
+by 0.13 points (SE 0.02) for segmentation and the Tagged Word F1 by 0.23
+(SE 0.03), and changed the splits as written by 0.02 or less.</p>
+<p>POS, both treebanks with half the sentences rewritten (Tagged Word F1; the
+rows marked * count <code>¿</code> and <code>¡</code> as punctuation, which changed the score by
+0.01, SE 0.02):</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Stage-2 features</th><th>Templates</th><th style="text-align: right">Epochs</th><th style="text-align: right">AnCora dev</th><th style="text-align: right">GSD dev</th><th style="text-align: right">Size</th></tr>
+</thead>
+<tbody>
+<tr><td><strong><code>full</code></strong></td><td><strong><code>TW</code></strong></td><td style="text-align: right"><strong>10</strong></td><td style="text-align: right">96.26%</td><td style="text-align: right">94.16%</td><td style="text-align: right">6.03 MB</td></tr>
+<tr><td><code>full</code></td><td><code>TW</code></td><td style="text-align: right">20</td><td style="text-align: right">96.28%</td><td style="text-align: right">94.13%</td><td style="text-align: right">6.45 MB</td></tr>
+<tr><td><code>full</code></td><td><code>TW</code></td><td style="text-align: right">50</td><td style="text-align: right">96.26%</td><td style="text-align: right">94.09%</td><td style="text-align: right">6.86 MB</td></tr>
+<tr><td><code>full</code> *</td><td>Base only</td><td style="text-align: right">20</td><td style="text-align: right">96.25%</td><td style="text-align: right">94.14%</td><td style="text-align: right">6.32 MB</td></tr>
+<tr><td><code>balanced</code> *</td><td><code>TW</code></td><td style="text-align: right">20</td><td style="text-align: right">94.81%</td><td style="text-align: right">93.29%</td><td style="text-align: right">6.26 MB</td></tr>
+<tr><td><code>fast</code> *</td><td><code>TW</code></td><td style="text-align: right">20</td><td style="text-align: right">94.71%</td><td style="text-align: right">93.28%</td><td style="text-align: right">6.23 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>full</code> was 1.46 points above <code>balanced</code> on AnCora dev (SE 0.08) and 0.86
+on GSD dev (SE 0.08). 20 epochs were level with 10 (+0.01, SE 0.02, and
+-0.03, SE 0.03), so the smaller model was kept.</p>
+<h3 id="two-treebanks"><a class="header" href="#two-treebanks">Two Treebanks</a></h3>
+<p>The two treebanks tag some words differently: a participle used like an
+adjective (<code>situada</code>) is <code>ADJ</code> in AnCora and <code>VERB</code> in GSD, and a year
+(<code>2010</code>) is now <code>NOUN</code>, now <code>NUM</code>. A model trained on one of them does
+well on that one only (Tagged Word F1, <code>full</code>, <code>TW</code>, 10 epochs):</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Training data</th><th style="text-align: right">AnCora dev</th><th style="text-align: right">GSD dev</th><th style="text-align: right">Size</th></tr>
+</thead>
+<tbody>
+<tr><td>AnCora</td><td style="text-align: right">96.52%</td><td style="text-align: right">91.91%</td><td style="text-align: right">3.4 MB</td></tr>
+<tr><td>GSD</td><td style="text-align: right">94.14%</td><td style="text-align: right">94.59%</td><td style="text-align: right">4.5 MB</td></tr>
+<tr><td><strong>Both</strong></td><td style="text-align: right">96.28%</td><td style="text-align: right">94.13%</td><td style="text-align: right">6.0 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>Training on both costs 0.24 points on AnCora dev (SE 0.05) and 0.46 on GSD
+dev (SE 0.09) against the model of that treebank alone, and gains 2.14
+(SE 0.08) and 2.22 (SE 0.11) against the model of the other one. The
+price is that the tags of participles and years vary with the context.</p>
+<h2 id="pre-trained-models"><a class="header" href="#pre-trained-models">Pre-trained Models</a></h2>
+<p>Both models are trained on the train splits of the two treebanks, half of
+each rewritten as above (28,473 sentences), with 140 sentences
+added for titles (<code>Sra.</code>) and some sentences joined into one line (21,535
+lines; issue #501, see <a href="../training-guide/preparing-corpus.html#several-sentences-per-line">Preparing a
+Corpus</a>),
+and scored on the test splits with <code>litsea evaluate --format tsv</code>, space
+tokens excluded from scoring. “Rule” splits at spaces and around each punctuation or symbol character,
+without a model. The rows with a style are the same test split rewritten
+in it. PUD and COSER are treebanks the models are not trained on.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Test split</th><th style="text-align: right">Sentences</th><th style="text-align: right">Rule</th><th style="text-align: right"><code>spanish.model</code> Word F1</th><th style="text-align: right"><code>spanish_pos.model</code> Word F1</th><th style="text-align: right">Tagged Word F1</th></tr>
+</thead>
+<tbody>
+<tr><td>GSD</td><td style="text-align: right">427</td><td style="text-align: right">98.22%</td><td style="text-align: right">99.81%</td><td style="text-align: right">99.81%</td><td style="text-align: right">93.25%</td></tr>
+<tr><td>GSD, <code>curly</code></td><td style="text-align: right">427</td><td style="text-align: right">98.32%</td><td style="text-align: right">99.80%</td><td style="text-align: right">99.80%</td><td style="text-align: right">93.23%</td></tr>
+<tr><td>GSD, <code>angle</code></td><td style="text-align: right">427</td><td style="text-align: right">98.32%</td><td style="text-align: right">99.80%</td><td style="text-align: right">99.80%</td><td style="text-align: right">93.22%</td></tr>
+<tr><td>GSD, <code>thin</code></td><td style="text-align: right">427</td><td style="text-align: right">98.32%</td><td style="text-align: right">99.80%</td><td style="text-align: right">99.80%</td><td style="text-align: right">93.22%</td></tr>
+<tr><td>AnCora</td><td style="text-align: right">1,721</td><td style="text-align: right">98.16%</td><td style="text-align: right">99.94%</td><td style="text-align: right">99.94%</td><td style="text-align: right">96.13%</td></tr>
+<tr><td>AnCora, <code>curly</code></td><td style="text-align: right">1,721</td><td style="text-align: right">98.26%</td><td style="text-align: right">99.94%</td><td style="text-align: right">99.93%</td><td style="text-align: right">96.12%</td></tr>
+<tr><td>AnCora, <code>angle</code></td><td style="text-align: right">1,721</td><td style="text-align: right">98.26%</td><td style="text-align: right">99.94%</td><td style="text-align: right">99.94%</td><td style="text-align: right">96.13%</td></tr>
+<tr><td>AnCora, <code>thin</code></td><td style="text-align: right">1,721</td><td style="text-align: right">98.26%</td><td style="text-align: right">99.94%</td><td style="text-align: right">99.94%</td><td style="text-align: right">96.13%</td></tr>
+<tr><td>PUD</td><td style="text-align: right">1,000</td><td style="text-align: right">99.02%</td><td style="text-align: right">99.69%</td><td style="text-align: right">99.70%</td><td style="text-align: right">92.28%</td></tr>
+<tr><td>COSER</td><td style="text-align: right">539</td><td style="text-align: right">96.82%</td><td style="text-align: right">99.81%</td><td style="text-align: right">99.79%</td><td style="text-align: right">89.70%</td></tr>
+</tbody>
+</table>
+</div>
+<p>The GSD test split is in <code>resources/eval/</code> (<code>spanish_gsd_test.tsv</code> and
+<code>spanish_gsd_test_pos_spaced.tsv</code>). AnCora’s is not (see
+<a href="#license-of-the-training-data">below</a>); these commands rebuild it and
+score the models on it:</p>
+<pre><code class="language-sh">train=$(bash scripts/download_udtreebank.sh -l es -o /tmp)
+test="${train%-train.conllu}-test.conllu"
+bash scripts/corpus_udtreebank.sh -s "$test" /tmp/spanish_ancora_test.tsv
+bash scripts/corpus_udtreebank.sh -p -s "$test" /tmp/spanish_ancora_test_pos_spaced.tsv
+litsea evaluate -l spanish --format tsv models/spanish.model /tmp/spanish_ancora_test.tsv
+litsea evaluate --pos --format tsv -l spanish models/spanish_pos.model /tmp/spanish_ancora_test_pos_spaced.tsv
+</code></pre>
+<h3 id="spanishmodel"><a class="header" href="#spanishmodel">spanish.model</a></h3>
+<ul>
+<li><strong>Training corpus</strong>: the two train splits, half rewritten, sentences
+added for titles, some sentences joined (21,535 lines, space-preserving TSV corpus)</li>
+<li><strong>Training options</strong>: <code>--format tsv --tag-free</code>, the base templates and
+<code>TW</code>, 10 epochs of Averaged Perceptron training, collapsed to AdaBoost
+scalar weights, not pruned (7,609 features) – see
+<a href="../pre-trained-models.html#training-procedure">Training Procedure</a></li>
+<li><strong>Word F1 (held-out)</strong>: 99.81% on GSD (precision 99.85%, recall
+99.77%), 99.94% on AnCora</li>
+<li><strong>Boundary F1 (held-out)</strong>: 99.93% on GSD, 99.98% on AnCora</li>
+<li><strong>File size</strong>: ~206 KB</li>
+</ul>
+<h3 id="spanish_posmodel"><a class="header" href="#spanish_posmodel">spanish_pos.model</a></h3>
+<ul>
+<li><strong>Algorithm</strong>: two-stage segmentation + POS tagging</li>
+<li><strong>Stage-2 feature set</strong>: <code>full</code>, stage 1 with <code>TW</code>, 10 epochs</li>
+<li><strong>Word F1 (held-out)</strong>: 99.81% on GSD, 99.94% on AnCora</li>
+<li><strong>Tagged Word F1 (held-out)</strong>: 93.25% on GSD, 96.13% on AnCora</li>
+<li><strong>File size</strong>: ~6.1 MB</li>
+<li><strong>Details</strong>: see <a href="../pre-trained-models.html#spanish_posmodel">Pre-trained Models</a></li>
+</ul>
+<h2 id="license-of-the-training-data"><a class="header" href="#license-of-the-training-data">License of the Training Data</a></h2>
+<p>UD Spanish-GSD is licensed under CC BY-SA 4.0. Its README, like that of
+UD French-GSD, says that Google claims no ownership of or copyright over
+the underlying sentences.</p>
+<p>UD Spanish-AnCora is licensed under CC BY 4.0. Its news texts come from
+the agency EFE and the newspaper El Periódico, and some points of its
+license are unclear, so no gold file made from it is in this repository
+(see <a href="../license.html#spanish-training-data-cc-by-40-and-cc-by-sa-40">License</a>).</p>
+<h2 id="example"><a class="header" href="#example">Example</a></h2>
+<pre><code class="language-sh">echo "Ana quiere decírselo a su madre." | litsea segment -l spanish ./models/spanish.model
+# Ana   quiere   decír se lo   a   su   madre .
+
+echo "Voy a comprarlo mañana al mercado del barrio." | litsea segment --pos -l es ./models/spanish_pos.model
+# Voy/VERB  /X a/ADP  /X comprar/VERB lo/PRON  /X mañana/NOUN  /X al/ADP  /X mercado/NOUN  /X del/ADP  /X barrio/NOUN ./PUNCT
+</code></pre>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../language-support/classical-tibetan.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../language-support/portuguese.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../language-support/classical-tibetan.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../language-support/portuguese.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../mermaid-eefea253.min.js"></script>
+        <script src="../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

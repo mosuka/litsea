@@ -1,0 +1,711 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Adding a New Language - Litsea Documentation</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Documentation for Litsea - a compact word segmentation library in Rust">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-a0354201.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-78a80210.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/src/language-support/adding-a-new-language.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="adding-a-new-language"><a class="header" href="#adding-a-new-language">Adding a New Language</a></h1>
+<p>Litsea’s multilingual framework is designed to be easily extensible. This guide explains how to add support for a new language. The code snippets show the addition of Thai (issue #332); the prose also draws on the additions of English (issue #194), Classical Chinese (issue #334) and Lao (issue #388), whose data is not a UD treebank.</p>
+<h2 id="steps-overview"><a class="header" href="#steps-overview">Steps Overview</a></h2>
+<ol>
+<li>Add the language to <code>language.rs</code></li>
+<li>Create the language’s file with its settings</li>
+<li>Create a character classification function</li>
+<li>Define the type codes</li>
+<li>Decide on WC, TW, QW and SY feature inclusion</li>
+<li>Choose a corpus protocol (space-separated or space-preserving TSV)</li>
+<li>Train the bundled segmentation model (binary-perceptron-collapse recipe)</li>
+<li>Optionally train a two-stage POS model</li>
+<li>Add held-out evaluation gold files</li>
+<li>Add tests</li>
+</ol>
+<h2 id="step-1-add-the-language-to-languagers"><a class="header" href="#step-1-add-the-language-to-languagers">Step 1: Add the Language to <code>language.rs</code></a></h2>
+<p>All a language needs is in a file of its own under <code>litsea/src/language/</code> (Step 2). <code>litsea/src/language.rs</code> only lists the languages. Add the <code>mod</code> line, a variant at the end of the <code>Language</code> enum, an entry at the end of <code>Language::ALL</code>, and an arm of <code>Language::spec()</code>:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>mod thai;                                   // ← the file of Step 2
+
+#[non_exhaustive]
+pub enum Language {
+    #[default]
+    Japanese,
+    Chinese,
+    Korean,
+    English,
+    Thai,                                   // ← new language
+}
+
+impl Language {
+    pub const ALL: &amp;'static [Language] = &amp;[
+        // ...
+        Language::Thai,                     // ← new language
+    ];
+
+    fn spec(self) -&gt; &amp;'static LanguageSpec {
+        match self {
+            // ...
+            Language::Thai =&gt; &amp;thai::SPEC,  // ← new language
+        }
+    }
+}
+<span class="boring">}</span></code></pre>
+<ul>
+<li>The enum is marked <code>#[non_exhaustive]</code> precisely because new languages are expected to be added, so adding a variant is not a breaking change for downstream crates.</li>
+<li><code>Display</code>, <code>FromStr</code> and the message of <code>ParseLanguageError</code> are built from <code>ALL</code>, and so are the languages of the bindings and the help of the CLI. Its order must be that of the variants, which is checked at compile time. Always add at the end: the C, Go, .NET and Java bindings number the languages by their place, and a published number must not change.</li>
+<li><code>spec()</code> has no wildcard arm, so a variant without settings does not compile. A language missing in <code>ALL</code> does compile; the test <code>check_listed()</code> of Step 10 catches it.</li>
+</ul>
+<h2 id="step-2-create-the-languages-file"><a class="header" href="#step-2-create-the-languages-file">Step 2: Create the Language’s File</a></h2>
+<p>Create <code>litsea/src/language/&lt;language&gt;.rs</code> with the settings of the language, a <code>LanguageSpec</code>:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>pub(super) static SPEC: LanguageSpec = LanguageSpec {
+    name: "thai",
+    code: "th",
+    type_codes: TYPE_CODES,
+    classify: thai_char_type_id,
+    space_type_id: Some(8),
+    syllable_mark_type_id: None,
+    user_words_at_unit_boundaries: false,
+    templates: TemplateSet { wc: false, tw: true, qw: true, sy: false, sy_wide: false },
+    joint_spaces: false,
+};
+<span class="boring">}</span></code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Field</th><th>What it decides</th></tr>
+</thead>
+<tbody>
+<tr><td><code>name</code>, <code>code</code></td><td>The names <code>FromStr</code> accepts. <code>Display</code> writes <code>name</code>. <code>code</code> is the ISO 639-1 code, or the ISO 639-3 code for a language without one</td></tr>
+<tr><td><code>type_codes</code>, <code>classify</code>, <code>space_type_id</code></td><td>The character types (Steps 3 and 4)</td></tr>
+<tr><td><code>syllable_mark_type_id</code></td><td>The type of the mark written after each syllable, such as the tsheg of Tibetan. The <code>SY</code> templates then fire at the gap after the mark instead of around a space. <code>None</code> for a language without one</td></tr>
+<tr><td><code>user_words_at_unit_boundaries</code></td><td>Whether a word of the user dictionary must start and end at the edge of a run of letters. True for languages whose words are made of whole units, such as English and Korean</td></tr>
+<tr><td><code>templates</code></td><td>The optional template groups (Step 5)</td></tr>
+<tr><td><code>joint_spaces</code></td><td>Whether the two gaps around a space are decided together (Step 6)</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>LanguageSpec</code> has no default values, so a field left out is a compile error, not a silent default. Write the reason for each choice, with the measurement, in a comment next to the field.</p>
+<h2 id="step-3-create-a-character-classification-function"><a class="header" href="#step-3-create-a-character-classification-function">Step 3: Create a Character Classification Function</a></h2>
+<p>Define a function that classifies a <code>char</code> into a <strong>type id</strong> for the new language. Ids are indices into the language’s ordered table of type codes (Step 4): the shared classes occupy fixed indices (“O” = 0, “P” = 1, “A” = 2, “N” = 3) and language-specific classes follow from 4. Classification is a direct <code>match</code> on character ranges (no regex), so each class is an arm; the <strong>first matching arm wins</strong>:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>fn thai_char_type_id(c: char) -&gt; u8 {
+    match c {
+        '\u{0E01}'..='\u{0E2E}' =&gt; 4,                           // "C"
+        '\u{0E40}'..='\u{0E44}' =&gt; 5,                           // "L"
+        '\u{0E30}' | '\u{0E32}' | '\u{0E33}' | '\u{0E45}' =&gt; 6, // "F"
+        '\u{0E31}' | '\u{0E34}'..='\u{0E3A}' | '\u{0E47}'..='\u{0E4E}' =&gt; 7, // "M"
+        ' ' | '\t' | '\u{00A0}' =&gt; 8,                           // "W"
+        '\u{0E50}'..='\u{0E59}' =&gt; DIGIT_TYPE_ID,               // "N"
+        // Thai signs written apart from a syllable, ASCII punctuation and
+        // General Punctuation (U+2010..U+2027)
+        '\u{0E2F}'
+        | '\u{0E3F}'
+        | '\u{0E46}'
+        | '\u{0E4F}'
+        | '\u{0E5A}'
+        | '\u{0E5B}'
+        | '!'..='/'
+        | ':'..='@'
+        | '['..='`'
+        | '{'..='~'
+        | '\u{2010}'..='\u{2027}' =&gt; PUNCT_TYPE_ID, // "P"
+        _ =&gt; punct_latin_digit(c).unwrap_or(OTHER_TYPE_ID),
+    }
+}
+<span class="boring">}</span></code></pre>
+<p>The Thai classes encode where a character can sit in a word: consonants
+(<code>C</code>), leading vowels (<code>L</code>, which never end a word in UD Thai-TUD),
+following vowels (<code>F</code>) and combining marks (<code>M</code>, which never start one).
+The example this guide showed before Thai was added, with two Thai
+classes (U+0E01–U+0E3A and U+0E40–U+0E4E), had only 6 codes, one fewer
+than the minimum below, and scored 0.45 points lower on the dev split (30
+epochs); see <a href="thai.html#where-a-character-sits-in-a-word">Thai</a>
+for the comparison.</p>
+<p>English’s <code>english_char_type_id</code> is another in-tree example of the same pattern, applied to a Latin-script language: it adds “U” (uppercase), “W” (whitespace), and “Q” (apostrophe) as dedicated classes, and additionally <em>widens</em> the shared “P” class to cover ASCII punctuation (which the other languages leave as “O”) – a language’s classification function is free to layer extra logic in front of <code>punct_latin_digit()</code>, not just append new classes after it.</p>
+<h3 id="design-tips-for-character-types"><a class="header" href="#design-tips-for-character-types">Design Tips for Character Types</a></h3>
+<ul>
+<li><strong>Identify linguistically distinct categories</strong> that correlate with word boundary patterns</li>
+<li><strong>Order matters</strong> – match arms are tried top to bottom, so put more specific classes before general ones</li>
+<li><strong>Consider high-frequency function words</strong> as a separate type (as Chinese does with “F”), or, for a space-delimited language, whatever punctuation/case/diacritic distinctions actually correlate with boundaries (as English does with “U”/“W”/“Q”)</li>
+<li><strong>Use extra logic inside an arm body</strong> when a plain range is not enough (as Korean does with a codepoint test to split syllables with/without 받침)</li>
+<li>Reuse the shared <code>punct_latin_digit()</code> helper for the common “P”/“A”/“N” classes</li>
+<li><strong>Keep the code set prefix-free</strong> – no code may be a prefix of another (Korean’s <code>SN</code>/<code>SF</code> work because <code>S</code> alone is not a code; a bare <code>"S"</code> is therefore rejected for <strong>every</strong> language by a unit test, not just Korean). The model loader decodes concatenated codes left to right when compiling packed feature keys, and prefix-freeness is what makes that decoding unambiguous</li>
+<li><strong>The type table needs at least 7 codes.</strong> A shared test context (<code>packed_model.rs</code>’s <code>ctx_for</code>) asserts <code>codes.len() &gt;= 7</code>; English’s 7-code table is the current minimum. <strong>At most 16 codes</strong>: the stage-2 word features of a two-stage model pack each type id into 4 bits (<code>ts_payload</code> in <code>word_features.rs</code>). Below that bound, the dense feature tables (<code>BC</code>/<code>UC</code>/<code>TC</code>/<code>BQ</code>/<code>TQ</code>) scale roughly with <code>type_count^2</code> to <code>type_count^3</code>, so a larger table trades model size and load time for classification granularity</li>
+<li><strong>A language may reuse another’s classification.</strong> Classical Chinese (issue #334) uses <code>chinese_char_type_id</code> and Chinese’s type codes unchanged, with its own templates and models: its file imports both from <code>super::chinese</code>, and holds only its settings and tests. Measure the alternatives as for any other choice: a classical function-word list as <code>F</code> made no difference there. Cantonese (issue #382) uses Chinese’s type codes and classification with its own <code>F</code> list (<code>cantonese_char_type_id</code> checks the list, then falls back to <code>chinese_char_type_id</code>): the Cantonese list raised the held-out Word F1 by 0.89 points over Chinese’s (see <a href="cantonese.html#character-types">Cantonese</a>)</li>
+</ul>
+<h2 id="step-4-define-the-type-codes"><a class="header" href="#step-4-define-the-type-codes">Step 4: Define the Type Codes</a></h2>
+<p>Define the ordered table of the type codes in the language’s file (index = type id; shared codes first), and name it in <code>type_codes</code>. <code>space_type_id</code> is the index of <code>"W"</code>, or <code>None</code> if the language has no such class:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>const TYPE_CODES: &amp;[&amp;str] = &amp;["O", "P", "A", "N", "C", "L", "F", "M", "W"];
+<span class="boring">}</span></code></pre>
+<p><code>Language::char_type_id()</code> reads a table of the BMP for characters up to U+FFFF, built from the classification function on first use, and calls the function above it. <code>char_type()</code> is derived from <code>char_type_id()</code> and the type codes, so string codes and numeric ids cannot drift apart.</p>
+<h2 id="step-5-decide-on-wc-tw-qw-and-sy-feature-inclusion"><a class="header" href="#step-5-decide-on-wc-tw-qw-and-sy-feature-inclusion">Step 5: Decide on WC, TW, QW and SY Feature Inclusion</a></h2>
+<p>The feature templates are defined once in <code>packed_model.rs</code> (<code>TEMPLATES</code>):
+38 base templates every language uses, and four optional groups, the
+<code>WC1</code>–<code>WC4</code> char/type mixed templates, the <code>TW1</code>–<code>TW4</code> character
+trigram templates (issue #336), the <code>QW1</code>–<code>QW3</code> character 4-gram
+templates (issue #343) and the <code>SY1</code>–<code>SY3</code> syllable templates
+(issue #333), which read the whole units around a space, or on both sides
+of a mark that ends each syllable (<code>syllable_mark_type_id</code>). <code>sy_wide</code> adds
+<code>SY4</code>–<code>SY7</code> (issue #416), which read the second unit on each side. The
+<code>templates</code> field of the language’s settings decides which optional groups it uses.
+Thai’s, for example:</p>
+<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
+</span><span class="boring">fn main() {
+</span>templates: TemplateSet { wc: false, tw: true, qw: true, sy: false, sy_wide: false },
+<span class="boring">}</span></code></pre>
+<p>Every language names every group – adding a template group without a
+field in every language’s settings is a compile error, not a silent
+default. This is intentional: an earlier version had a wildcard fallback,
+which meant a new language got the 38-template (no
+WC) configuration without anyone deciding that on purpose. Make each
+decision explicitly, and back them with a measurement rather than an
+assumption: train models with and without each group on a held-out dev
+split, over the same epoch and pruning grids, and compare Word F1
+(English’s WC comparison, documented in
+<a href="english.html#no-wc-features">English</a>, found WC measured <em>worse</em>, not just
+unhelpful – 98.68% without vs. 98.65% with; Thai’s found no difference
+beyond the standard error – 82.76% without vs. 82.61% with, see
+<a href="thai.html#no-wc-features">Thai</a>). Issue #336 adopted <code>TW</code> only where it
+raised the best dev Word F1 by more than one standard error: Thai gained
+4.76 points, Japanese and English 0.26 and 0.18, and Chinese and Korean
+none (see <a href="overview.html#which-languages-have-tw-features">Language Support
+Overview</a>).
+Issue #343 adopted <code>QW</code> for Thai alone: Thai and English passed the same
+rule (by 0.90 and 0.09 points), but the English model retrained with
+<code>QW</code> scored 0.01 points higher on the test split for 14% more
+segmentation instructions, so English was left out (see <a href="overview.html#why-only-thai-and-lao-have-qw-features">Language Support
+Overview</a>). Issue #333 added
+<code>SY</code> for Vietnamese, which puts a space between syllables: it raised the
+dev Word F1 by 2.74 points. Issue #416 added it, with <code>sy_wide</code>, for
+Classical Tibetan, which writes a mark after each syllable: it raised the
+Word F1 on texts held out of training by about 3 points (see <a href="overview.html#why-vietnamese-and-classical-tibetan-have-sy-features">Language
+Support
+Overview</a>).
+As a starting heuristic: if your language’s character types have enough
+variety to make WC features informative, include them; if your type
+system is low-entropy (like Korean’s/English’s dominant “SN”/“A” or
+whitespace-dominated distribution), exclude them. <code>TW</code> and <code>QW</code> help most
+where words are long and built from few distinct characters, as in
+Thai – but verify with numbers before committing bundled models to either
+choice. A model with <code>TW</code>, <code>QW</code> or <code>SY</code> features needs a litsea newer than
+0.16.0, and one with <code>SY4</code>–<code>SY7</code> features a litsea newer than 0.20.0 (see <a href="../advanced/model-file-format.html#compatibility">Model
+File Format</a>).</p>
+<h2 id="step-6-choose-a-corpus-protocol"><a class="header" href="#step-6-choose-a-corpus-protocol">Step 6: Choose a Corpus Protocol</a></h2>
+<p>Litsea supports two corpus protocols, and the right choice depends on whether the language is written with spaces:</p>
+<ul>
+<li><strong>Space-separated</strong> (the default): words joined with a single space, one sentence per line. Used for languages written without spaces (such as Japanese and Chinese) or where spacing carries no boundary signal.</li>
+<li><strong>Space-preserving TSV</strong> (<code>--format tsv</code>, issue #152): tab-separated tokens where a token may itself be a literal space <code>" "</code>, so the original spacing survives into training as a first-class feature. Used for languages where the space itself is the strongest boundary signal (such as Korean and English), for languages whose text has spaces at some boundaries (such as Thai), and for languages whose words can contain spaces (such as Vietnamese).</li>
+</ul>
+<p>If your language is written with spaces between words (like English, unlike Korean’s inter-eojeol convention but the same underlying reasoning), use the space-preserving protocol:</p>
+<pre><code class="language-sh">conllu_file=$(bash scripts/download_udtreebank.sh -l en -o /tmp)
+bash scripts/corpus_udtreebank.sh -s "$conllu_file" corpus.tsv
+litsea extract -l english --format tsv --tag-free corpus.tsv features.txt
+</code></pre>
+<p>Decide by what the real input looks like, not by whether the language
+separates <em>words</em> with spaces. Thai does not, but its text has spaces
+between phrases and sentences: 11.3% of the word boundaries in the UD
+Thai-TUD train split carry one. A Thai model trained on the space-separated
+corpus never saw a space and scored 6.5 points of Word F1 lower on the dev
+text with its spaces; it won only on input with every space removed,
+which is not what Thai text looks like (see
+<a href="thai.html#space-preserving-training">Thai</a>). Before choosing, count the
+treebank’s word boundaries that carry a space (no <code>SpaceAfter=No</code>).</p>
+<p>Compare the treebank’s sentences with the real input in length, too. UD
+Classical_Chinese-Kyoto splits its text into sentences of 5.21
+characters on average, while Classical Chinese text comes in paragraphs;
+models trained on the sentences alone scored 3.67 points of Tagged Word
+F1 lower on the dev paragraphs than on the dev sentences. <code>corpus_udtreebank.sh -j</code> writes one paragraph per line
+(see <a href="../training-guide/preparing-corpus.html#one-paragraph-per-line">Preparing a Corpus</a>),
+and the Classical Chinese models are trained on the sentences followed
+by the paragraphs.</p>
+<p>If the language puts a space after the mark that ends a sentence, as English
+does, join some of the training sentences into one line with
+<code>scripts/join_sentences.py</code> (see <a href="../training-guide/preparing-corpus.html#several-sentences-per-line">Preparing a
+Corpus</a>).
+Without it, <code>english.model</code> cut only 303 of the 965 periods that end a
+sentence inside a line of the joined test split; with it, 958. Score the
+model on joined lines as well as on lines of one sentence. Then try common
+titles before a name (<code>Prof. Lee</code>): if they lose their period, add the
+language to the table of <code>scripts/add_abbreviations.py</code>, and run it before
+joining.</p>
+<p>If a word can contain a space, as in Vietnamese (<code>sinh viên</code>), only the
+space-preserving corpus keeps it one token; the space-separated one splits
+it. Look at both gaps around each space in the treebank: in UD
+Vietnamese-VTB they always carry the same label, so <code>joint_spaces: true</code> in
+the language’s settings makes the segmenter
+decide them together, and a model that decides them one by one glues
+spaces to words (see <a href="vietnamese.html#deciding-a-space-once">Vietnamese</a>).
+The same holds for a language whose spaces fall between phrases, if a
+space inside a word is kept as part of the word: deciding the two gaps
+together raised the Lao dev Word F1 by 0.16 points (standard error 0.03;
+see <a href="lao.html#feature-templates">Lao</a>).
+Check, too, that the treebank’s text looks like the real input: VTB’s
+text is tokenized, with a space on both sides of every punctuation mark,
+so the Vietnamese corpus rewrites a quarter of its sentences with the
+punctuation attached (<code>scripts/attach_punctuation.py</code>; see
+<a href="vietnamese.html#punctuation">Vietnamese</a>).</p>
+<p><code>scripts/download_udtreebank.sh</code> knows only the treebanks it lists (<code>-l</code> <code>ja</code>, <code>ko</code>, <code>zh</code>, <code>zh-hans</code>, <code>en</code>, <code>th</code>, <code>lzh</code>, <code>vi</code>, <code>yue</code>, <code>fr</code>, <code>fr-parisstories</code>, <code>fr-rhapsodie</code>, <code>es</code>, <code>es-gsd</code>, <code>pt</code>, <code>pt-bosque</code>, <code>pt-petrogold</code>, <code>pt-portjur</code>, <code>pt-dantestocks</code>, <code>pt-alienista</code>) and rejects any other code. For a new language, add a <code>case</code> arm that sets the treebank’s <code>ud_repo</code> and <code>ud_prefix</code> and update the script’s usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no <code>r2.19</code> tag (for example, because it joined UD in a later release), pass <code>-r</code> with a release tag it has. The script prints the path of the train split (<code>&lt;ud_prefix&gt;-train.conllu</code>); the test split used in Step 9 is the <code>&lt;ud_prefix&gt;-test.conllu</code> file next to it. For UD Cantonese-HK, which has only a test split, it prints the path of the test split.</p>
+<p><strong>If the source treebank has multiword tokens (contractions, clitics),
+check how many of them <code>corpus_udtreebank.sh</code> keeps whole.</strong> UD CoNLL-U
+represents a contraction like English’s <code>don't</code> as a <em>range</em> line (e.g.
+<code>3-4  don't</code>) covering two word lines (<code>do</code>, <code>n't</code>) that carry no space
+between them. <code>corpus_udtreebank.sh</code> treats a range line specially, in
+every mode, by one rule for all languages:</p>
+<ul>
+<li>When its member word forms, concatenated, spell the range’s own form
+(<code>do</code> + <code>n't</code> = <code>don't</code>), it emits the members as tokens, with no space
+between them, and applies the range’s own <code>SpaceAfter</code> annotation after
+the last one.</li>
+<li>When they do but for acute accents of the first member (Spanish
+<code>situándose</code> = <code>situando</code> + <code>se</code>), it cuts the range’s form at the same
+places and keeps the accent: <code>situándo</code>, <code>se</code>.</li>
+<li>When the first member is a verb (<code>VERB</code> or <code>AUX</code>), the later members, each
+with a hyphen before it, end the range’s form, and the rest starts with the
+first letter of the first member (Portuguese <code>tornou-se</code> = <code>tornou</code> + <code>se</code>,
+<code>achá-la</code> = <code>achar</code> + <code>la</code>), it cuts the range’s form before those hyphens:
+<code>achá</code>, <code>-la</code>.</li>
+<li>When none of these holds (French <code>du</code> = <code>de</code> + <code>le</code>), the text cannot be cut
+into them, so it emits the range’s form as one token, tagged with the
+UPOS of its first member (<code>du/ADP</code>), followed by the range’s
+<code>SpaceAfter</code>.</li>
+</ul>
+<p>A tag that joins the members’ tags (<code>ADP+DET</code>) is not possible, since a
+model tags with the 17 UPOS tags only. Every multiword token of the
+treebanks bundled before French spells its range; French-GSD has 9,521
+that do not, all with an <code>ADP</code> first member (see
+<a href="french.html#contractions">French</a>), the two Spanish treebanks 367 that
+do but for an accent (see
+<a href="spanish.html#contractions-and-attached-pronouns">Spanish</a>), and the
+Portuguese training data 1,569 with a pronoun after a hyphen (see
+<a href="portuguese.html#contractions-and-pronouns">Portuguese</a>). If a new treebank has many tokens
+kept whole whose first member is not the word that matters for its
+tag, say so in its page. As a second, independent check,
+reconstruct each sentence by concatenating its TSV tokens (space tokens
+included) and diff the result against the CoNLL-U file’s <code># text =</code>
+metadata line for that sentence – this catches any spacing bug the
+member-concatenation check alone would miss. When you change
+<code>corpus_udtreebank.sh</code> itself, also regenerate an existing space-preserving
+gold file (e.g. <code>resources/eval/korean_gsd_test.tsv</code>) and diff it against
+the committed version – it should come out byte-identical if your change
+is additive.</p>
+<h2 id="step-7-train-the-bundled-segmentation-model"><a class="header" href="#step-7-train-the-bundled-segmentation-model">Step 7: Train the Bundled Segmentation Model</a></h2>
+<p>The bundled segmentation models are <strong>not</strong> trained with plain <code>litsea train -t/-i</code> (AdaBoost boosting). They are trained as a 2-class Averaged
+Perceptron and losslessly collapsed to the AdaBoost model format –
+see <a href="../pre-trained-models.html#training-procedure">Pre-trained Models: Training
+Procedure</a> for the full
+derivation and the exact five-step recipe
+(extract → relabel <code>1</code>/<code>-1</code> to <code>B</code>/<code>O</code> → <code>train --perceptron</code> →
+<code>scripts/collapse_binary_perceptron.py</code> → optionally prune). For a
+space-preserving-protocol language:</p>
+<pre><code class="language-sh">litsea extract -l english --format tsv --tag-free corpus.tsv features.txt
+sed -i 's/^1\t/B\t/; s/^-1\t/O\t/' features.txt
+litsea train --perceptron --num-epochs 100 features.txt perceptron.model
+scripts/collapse_binary_perceptron.py perceptron.model collapsed.model
+scripts/prune_adaboost_model.py collapsed.model models/english.model 10000
+</code></pre>
+<p>Do not guess the epoch count or the tag-free/WC/TW/QW/SY decisions – run a
+sweep on a held-out <strong>dev</strong> split (never the test split, which should be
+touched only once at the end) across a handful of epoch counts, and compare
+tag-free vs. tagged and (per Step 5) WC vs. no-WC, TW vs. no-TW, QW vs.
+no-QW and, for a language that separates syllables with spaces or a mark, SY vs.
+no-SY at the best epoch count for each. English’s sweep before <code>TW</code>, for example, found
+quality peaking at 20 epochs and degrading slightly beyond it, and with
+<code>TW</code> (issue #336) the pick moved to 100 epochs pruned to 10,000 features
+– a one-shot low-epoch run would
+have understated the model’s real quality, and a one-shot high-epoch run
+would have looked like overfitting was the ceiling rather than a
+convergence point already passed.</p>
+<p>Check first that the dev split measures what the bundled model will see.
+UD Classical_Chinese-Kyoto cuts its three splits from the same works, so
+its dev split mostly holds works the model was trained on, and choosing on
+it favored settings that memorize them. The Classical Chinese settings
+were therefore chosen by leave-one-document-out over the works of the
+train split (train on all but one work, score that one, average over the
+works); see <a href="classical-chinese.html#how-the-settings-were-chosen">Classical Chinese</a>.
+Count the documents a treebank’s splits share (by the <code>sent_id</code> prefix or
+the <code># newdoc</code> comments) before choosing. UD Cantonese-HK has only a test
+split of four documents, so the Cantonese settings were chosen by
+leave-one-document-out over three of them, and the fourth was scored once
+at the end; see <a href="cantonese.html#how-the-settings-were-chosen">Cantonese</a>.</p>
+<p>Check also whether the bundled model would gain from more data. UD
+Vietnamese-VTB’s train split is smaller than its dev split, and the dev
+Word F1 was still rising with the share of train used, so the Vietnamese
+models are trained on train and dev, with every setting fixed on dev
+beforehand and the test split kept for the final score (see
+<a href="vietnamese.html#training-on-train-and-dev">Vietnamese</a>). A treebank of a
+closely related language can help too: adding the UD Chinese-GSD train
+split (written Mandarin) to the Cantonese data raised the held-out Word F1
+by 5.11 points (see <a href="cantonese.html#training-data">Cantonese</a>).</p>
+<p>The data need not be a UD treebank. Lao is trained on HVULao_NLP, which
+gives the raw sentences and the segmented ones in separate files, with
+a tag set of its own: <code>scripts/corpus_hvulao.py</code> pairs the two, copies
+the spaces of the raw text onto the segmented one, and maps the tags to
+UPOS, the tag set of the POS models (see
+<a href="lao.html#training-corpus">Lao</a>). Such a data set comes without a dev
+split; carve one out of the training data in contiguous blocks, so that
+neighbouring sentences of one article do not land on both sides.</p>
+<h2 id="step-8-optionally-train-a-two-stage-pos-model"><a class="header" href="#step-8-optionally-train-a-two-stage-pos-model">Step 8: Optionally Train a Two-Stage POS Model</a></h2>
+<p>If UPOS-tagged data is available for the language, you can additionally
+train a <a href="../algorithm/two-stage-tagging.html">two-stage</a> model. English is
+space-delimited, so it uses the space-preserving corpus (see below):</p>
+<pre><code class="language-sh">bash scripts/corpus_udtreebank.sh -p -s "$conllu_file" pos_corpus.tsv
+litsea extract --pos --format tsv -l english --stage2-features full pos_corpus.tsv pos_features
+litsea train --pos --num-epochs 50 pos_features models/english_pos.model
+</code></pre>
+<p>Sweep <code>--stage2-features</code> (<code>fast</code>/<code>balanced</code>/<code>full</code>) on a dev split the same
+way as the epoch sweep above; each set won for some language: <code>fast</code> for
+Japanese, <code>balanced</code> for Chinese, <code>full</code> for Korean (see <a href="../algorithm/two-stage-tagging.html#choosing-a-stage-2-feature-set">Choosing a stage-2
+feature
+set</a>).</p>
+<p><strong>For a space-delimited language, train two-stage on the space-preserving
+corpus too</strong> (issue #198), as the commands above do: generate it with
+<code>corpus_udtreebank.sh -p -s</code> and extract with <code>--pos --format tsv</code>.</p>
+<p>This matters far more than it might look. Training on an unspaced
+concatenation costs Korean ~5.9pt of Word F1 and English ~20.8pt, because
+it creates two train/inference mismatches at once: stage 1 never sees the
+spaces that mark most word boundaries, and stage 2’s context features
+(<code>L*</code>/<code>R*</code>/<code>cl*</code>/<code>cr*</code>) see a different neighbour during training than at
+inference. Whitespace tokens get no stage-2 row (they would be ~43% of
+rows for one degenerate class) but do get a lexicon entry, which makes
+them single-candidate and therefore tagged deterministically through the
+packed model’s fixed-tag path — also skipping the classifier for ~43% of
+tokens, which is a throughput win.</p>
+<p>For a language written without spaces, such as Japanese or Chinese, use the
+plain <code>-p</code> corpus and omit <code>--format tsv</code>: there is no spacing to preserve,
+and the space-separated format already matches the real input.</p>
+<h2 id="step-9-add-held-out-evaluation-gold-files"><a class="header" href="#step-9-add-held-out-evaluation-gold-files">Step 9: Add Held-out Evaluation Gold Files</a></h2>
+<p>Generate held-out gold data from the treebank’s <strong>test</strong> split (touched
+only after your dev-split sweeps are done) and add it under
+<code>resources/eval/</code>, following the existing naming convention
+(<code>&lt;language&gt;_&lt;treebank&gt;_test.{txt,tsv}</code> for segmentation,
+<code>&lt;language&gt;_&lt;treebank&gt;_test_pos.txt</code> for POS, and, for a space-delimited
+language, <code>&lt;language&gt;_&lt;treebank&gt;_test_pos_spaced.tsv</code> for POS on the
+space-preserving corpus):</p>
+<pre><code class="language-sh">conllu_file_test="${conllu_file%-train.conllu}-test.conllu"
+bash scripts/corpus_udtreebank.sh -s "$conllu_file_test" resources/eval/english_ewt_test.tsv
+bash scripts/corpus_udtreebank.sh -p "$conllu_file_test" resources/eval/english_ewt_test_pos.txt
+bash scripts/corpus_udtreebank.sh -p -s "$conllu_file_test" resources/eval/english_ewt_test_pos_spaced.tsv
+litsea evaluate -l english --format tsv models/english.model resources/eval/english_ewt_test.tsv
+litsea evaluate -l english --pos --format tsv models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
+</code></pre>
+<p>A POS model trained on the space-preserving corpus (Step 8) is evaluated
+on the <code>_test_pos_spaced.tsv</code> file with <code>--pos --format tsv</code>. For a
+space-delimited language, the unspaced <code>_test_pos.txt</code> file measures the
+older unspaced protocol (Korean and English keep theirs only to reproduce
+earlier numbers; see <code>resources/eval/README.md</code>); for a language written
+without spaces it is the POS gold file.</p>
+<p>If the license of the data does not allow redistributing its sentences,
+leave the gold files out and document the commands that rebuild them
+instead, as for Lao, whose source websites gave no stated rights (see
+<a href="lao.html#rebuilding-the-gold-files">Lao</a>).</p>
+<p>Update <code>resources/eval/README.md</code> with the new file(s) and their
+provenance/license (UD treebanks are typically CC BY-SA 4.0, distinct from
+the rest of the repository’s MIT license). Record the
+held-out numbers you get from <code>litsea evaluate</code> – not numbers from
+<code>litsea train</code>’s in-sample printout – in the model’s documentation
+(Step 10 lists every doc page that needs the new numbers).</p>
+<h2 id="step-10-add-tests-and-documentation"><a class="header" href="#step-10-add-tests-and-documentation">Step 10: Add Tests and Documentation</a></h2>
+<p>Most lists of languages and models are built from <code>Language::ALL</code> and from
+the files in <code>models/</code>. The lists below are still written by hand. Nearly
+all of them have a test that fails, and names what is missing, until the
+language is added; the table says which.</p>
+<p><strong>Files to edit, and what checks them:</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>File</th><th>What to add</th><th>Checked by</th></tr>
+</thead>
+<tbody>
+<tr><td><code>litsea-wasm/tests/generate_fixtures.sh</code></td><td>One example sentence in <code>sentences</code>; then run the script, which writes <code>fixtures.tsv</code>. The tests of every binding read their cases from it</td><td><code>test_the_fixtures_have_every_model_in_the_order_of_the_languages</code>, and the script itself</td></tr>
+<tr><td><code>litsea-wasm/tests/web.rs</code></td><td>The name in <code>MODELS</code></td><td>The browser tests</td></tr>
+<tr><td><code>litsea/tests/common/bundled.rs</code></td><td>The benchmark corpus, a file under <code>resources/</code> (a public-domain text of a similar size to the others). The benchmarks and the tests on real text use it</td><td><code>test_tag_differential_bundled_models</code>, with a POS model</td></tr>
+<tr><td><code>litsea/tests/golden.rs</code></td><td>A golden test for each model (see below)</td><td><code>test_every_model_has_a_golden_test</code></td></tr>
+<tr><td><code>litsea/src/packed_model.rs</code></td><td>The expected templates in <code>test_templates_for_language_gating</code>: the 38 base templates plus the <code>WC</code>, <code>TW</code> and <code>QW</code> groups; <code>SY</code> and the joint decision of spaces are in the loop at its end</td><td>The test itself</td></tr>
+<tr><td><code>litsea/src/word_features.rs</code></td><td>A text in <code>test_writer_parser_round_trip</code></td><td>The test itself</td></tr>
+<tr><td><code>litsea-c/src/language.rs</code></td><td>The next <code>LITSEA_LANGUAGE_*</code> constant; then run <code>make header-litsea-c</code></td><td><code>the_header_has_the_constant_of_every_language</code></td></tr>
+<tr><td><code>litsea-go/language.go</code></td><td>A <code>Language</code> constant</td><td><code>TestThePackageUsesTheWholeCAPI</code>, <code>TestLanguages</code></td></tr>
+<tr><td><code>litsea-dotnet/src/Litsea/Values.cs</code></td><td>A member of <code>Language</code></td><td><code>CApiTests</code></td></tr>
+<tr><td><code>litsea-java/src/main/java/io/github/mosuka/litsea/Language.java</code></td><td>A constant with the number and the name. <code>litsea-android</code> compiles the same file</td><td><code>theLanguagesAreThoseOfTheLibrary</code> of <code>LibraryTest</code></td></tr>
+<tr><td><code>litsea-python/src/language.rs</code></td><td>A member of <code>PyLanguage</code>, and an arm in both <code>From</code> impls</td><td><code>test_every_supported_language_has_a_member</code></td></tr>
+<tr><td><code>litsea-python/python/litsea/_litsea.pyi</code></td><td>A <code>ClassVar</code></td><td><code>test_type_stub_has_every_language</code></td></tr>
+<tr><td><code>litsea-nodejs/package.json</code></td><td>A keyword</td><td><code>test_the_npm_package_has_every_language_as_a_keyword</code></td></tr>
+<tr><td><code>Sample.kt</code> of the Android example app</td><td>A sample, with the POS model</td><td><code>test_the_android_example_has_every_language</code></td></tr>
+<tr><td><code>language-support/overview.md</code>, in English and Japanese</td><td>The row of the language in the three tables</td><td><code>test_the_documentation_has_every_language</code>, <code>test_the_documentation_has_the_character_types_of_every_language</code>, <code>test_the_documentation_has_the_properties_of_every_language</code></td></tr>
+<tr><td><code>algorithm/character-type-classification.md</code>, in English and Japanese</td><td>The row of the language in “Cross-Language Comparison”</td><td><code>test_the_documentation_has_the_character_types_of_every_language</code></td></tr>
+<tr><td><code>pre-trained-models.md</code>, in English and Japanese</td><td>A section for each model</td><td><code>test_the_documentation_has_every_model</code></td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Tests to write for the language itself</strong> (nothing else asks for them):</p>
+<ul>
+<li><code>litsea/src/language/&lt;language&gt;.rs</code>: <code>test_&lt;language&gt;_is_listed</code>, which calls <code>check_listed()</code> with the variant, the name and the code, and <code>test_&lt;language&gt;_char_types</code>, covering every type code plus a couple of shared-class and “O” cases</li>
+<li><code>litsea/src/segmenter.rs</code>: a <code>test_char_type_&lt;language&gt;</code>, a differential test (<code>test_segment_differential_&lt;language&gt;_model</code>) comparing the packed scorer against the string-keyed reference, and a case in <code>test_segment_into_tiles_and_matches_segment</code></li>
+<li><code>litsea-cli/tests/cli.rs</code>: at least one segmentation smoke test pinning CLI output end-to-end</li>
+</ul>
+<p><strong>The models and their golden tests:</strong></p>
+<ul>
+<li>Name the model files <code>&lt;name&gt;.model</code> and <code>&lt;name&gt;_pos.model</code>, where <code>&lt;name&gt;</code> is the language’s <code>Display</code> name. The tests check every <code>*.model</code> in <code>models/</code> with the language its name gives, and fail for a name that is not a language. A release attaches every model in <code>models/</code></li>
+<li>In <code>litsea/tests/golden.rs</code>, write a <code>golden_segment_&lt;language&gt;</code> and, with a POS model, a <code>golden_segment_with_pos_&lt;language&gt;_two_stage</code>. <strong>Pin the model’s actual output, not an idealized one</strong> – write the test with a <code>println!</code> of the real output first, copy that into the assertion, then delete the debug print. Immediately after, <strong>sabotage-check it</strong>: temporarily change one expected value to something wrong, confirm the test goes RED, then restore the correct value. A golden test that never failed during its own creation has not proven it protects anything</li>
+</ul>
+<p><strong>Verification commands</strong> (run all of these before considering the language done):</p>
+<pre><code class="language-sh">cargo fmt --check
+cargo clippy --workspace --all-targets -- -D warnings
+RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps   # or: make check-docs
+cargo test --workspace
+cargo bench -- external_corpus   # sanity-check the new bench cases run; decide if pruning is needed
+markdownlint-cli2 "docs/src/**/*.md"
+markdownlint-cli2 "docs/ja/src/**/*.md"
+mdbook build docs
+mdbook build docs/ja
+</code></pre>
+<p><strong>Documentation</strong> (English source first, then the Japanese mirror under <code>docs/ja/src/</code>, per this project’s documentation policy):</p>
+<ul>
+<li>A new <code>language-support/&lt;language&gt;.md</code> page (use <a href="english.html">English</a> or <a href="korean.html">Korean</a> as the template) plus a <code>docs/src/SUMMARY.md</code> entry (and its <code>docs/ja/src/SUMMARY.md</code> mirror)</li>
+<li><code>algorithm/character-type-classification.md</code> – a section for the language</li>
+<li><code>pre-trained-models.md</code> – besides the model cards, the “Tag-Free (Pointwise) Models” and “Two-Stage POS Tagging Models” comparison tables if applicable</li>
+<li><code>scripts/download_udtreebank.sh</code> – its help, if the corpus is a UD treebank (Step 6)</li>
+<li><code>license.md</code> – the list of treebanks the gold files in <code>resources/eval/</code> come from</li>
+<li><code>CHANGELOG.md</code> – an entry under the unreleased version</li>
+<li>The tables of measured results, if you measured the language: <code>advanced/benchmarking.md</code>, <code>advanced/model-file-format.md</code>, <code>algorithm/two-stage-tagging.md</code> and <code>training-guide/evaluating-models.md</code>; and the treebanks of <code>training-guide/preparing-corpus.md</code></li>
+</ul>
+<p><strong>Do not name every language anywhere else.</strong> The <a href="overview.html">Language Support Overview</a> is the reference: another page or a README names a few languages as examples and links to it, or writes <code>&lt;language&gt;.model</code>. A list repeated in many places goes stale with each new language, and nothing checks it (issue #489).</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../language-support/portuguese.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../litsea.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../language-support/portuguese.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../litsea.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../mermaid-eefea253.min.js"></script>
+        <script src="../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

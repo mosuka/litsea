@@ -1,0 +1,485 @@
+<!DOCTYPE HTML>
+<html lang="ja" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>古典チベット語 - Litsea ドキュメント</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Litsea - Rust製コンパクト単語分割ライブラリのドキュメント">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-a21446d3.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-5aea642e.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea ドキュメント</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/ja/src/language-support/classical-tibetan.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="古典チベット語"><a class="header" href="#古典チベット語">古典チベット語</a></h1>
+<p>Litseaは、Tibetan in Digital Communication というプロジェクトのコーパスで学習した、
+古典チベット語（ཆོས་སྐད།）の単語分割と品詞推定をサポートしています
+（issue #416）。言語は <code>Language::ClassicalTibetan</code> で、名前は <code>classical_tibetan</code>、
+ISO 639-3 コードでは <code>xct</code> です。</p>
+<p>モデルの対象は古典チベット語で、現代チベット語ではありません。学習に使った 4 つの
+テキストは、9 世紀ごろから 1505 年までのものです。</p>
+<p>チベット語は、各音節の後に tsheg（<code>་</code>）という記号を、各句の後に 1 つか 2 つの
+shad（<code>།</code>）と空白を書きます。語の区切りは書きません。学習用のテキストでは、
+tsheg の後のすき間の 71% が語境界です。語は音節の途中で終わることもあります。
+助詞を、前に tsheg を置かずに書く場合です。<code>རྒྱལ་པོའི་</code>（「王の」）は
+<code>རྒྱལ་པོ</code> + <code>འི་</code> です。こうした境界は、学習用のテキストに 30,580 か所あります。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>テキスト</th><th>ジャンル</th><th style="text-align: right">ページ</th><th style="text-align: right">語</th></tr>
+</thead>
+<tbody>
+<tr><td><code>mdzangs_blun</code>（མཛངས་བླུན་）</td><td>経典の説話</td><td style="text-align: right">310</td><td style="text-align: right">119,676</td></tr>
+<tr><td><code>bu_ston</code>（བུ་སྟོན་ཆོས་འབྱུང་）</td><td>仏教史</td><td style="text-align: right">309</td><td style="text-align: right">90,199</td></tr>
+<tr><td><code>mila</code>（མི་ལའི་རྣམ་ཐར་）</td><td>伝記</td><td style="text-align: right">192</td><td style="text-align: right">60,537</td></tr>
+<tr><td><code>marpa</code>（མར་པའི་རྣམ་ཐར་）</td><td>伝記</td><td style="text-align: right">180</td><td style="text-align: right">47,807</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="文字タイプ"><a class="header" href="#文字タイプ">文字タイプ</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Code</th><th>Name</th><th>Pattern</th><th>Examples</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>C</strong></td><td>文字と、文字に付く記号</td><td>U+0F00, U+0F35, U+0F37, U+0F39, U+0F40–U+0F84, U+0F86–U+0FBC</td><td>子音、添足字、母音記号</td></tr>
+<tr><td><strong>T</strong></td><td>tsheg</td><td>U+0F0B, U+0F0C</td><td><code>་</code></td></tr>
+<tr><td><strong>W</strong></td><td>空白文字</td><td>スペース、タブ、ノーブレークスペース</td><td><code> </code>, <code>\t</code>, U+00A0</td></tr>
+<tr><td><strong>P</strong></td><td>句読点</td><td>チベット文字ブロックの冒頭の記号・shad・括弧、ASCII 句読点、一般句読点 U+2010–U+2027、CJK/全角</td><td><code>།</code>, <code>༄</code>, <code>༅</code>, <code>༔</code></td></tr>
+<tr><td><strong>A</strong></td><td>ASCII/ラテン文字</td><td><code>[a-zA-Zａ-ｚＡ-Ｚ]</code></td><td>A, z</td></tr>
+<tr><td><strong>N</strong></td><td>数字</td><td>チベット数字 U+0F20–U+0F33、<code>[0-9０-９]</code></td><td>༣, 5, ５</td></tr>
+<tr><td><strong>O</strong></td><td>その他</td><td>フォールバック</td><td>チベット文字ブロックのほかの記号（占星術の記号など）、CJK表意文字</td></tr>
+</tbody>
+</table>
+</div>
+<p>クラスの分け方による差は、測れるほどにはありませんでした。tsheg だけをクラスに
+しても、子音・添足字・母音記号を 3 つのクラスに分けても、文字をすべて <code>O</code> に入れても、
+学習から除いたテキストの単語 F1 の差は 0.05 ポイント以内でした。そのため単純な
+クラスを使っています。</p>
+<p>行を折り返さない tsheg（U+0F0C）は、ふつうの tsheg と同じタイプです。NFC は
+コーパスの文字を 1 つも変えません。古いチベット語のデータには、<code>བྷ</code> を 1 文字の
+U+0F57 で書くものがあります。Segmenter が
+<a href="../litsea/segmenter.html#入力の正規化">正規化</a>するので、NFC の 2 文字と同じに
+分かれます。</p>
+<h2 id="音節の特徴量"><a class="header" href="#音節の特徴量">音節の特徴量</a></h2>
+<p>ベーステンプレートは、すき間の両側の 3 文字ずつを読みます。tsheg がそのうちの
+1 文字を占めるため、その前の音節は 2 文字しか見えません。そこで古典チベット語では、
+音節を丸ごと読む <code>SY</code> テンプレートを使います。<a href="vietnamese.html">ベトナム語</a>では空白の
+前後のすき間で働きますが、ここでは tsheg の後のすき間で働き、さらに 4 つが両側の
+2 つ目の音節を読みます。すき間の前を <code>L2 L1</code>、後を <code>R1 R2</code> とすると、次のように
+なります:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>テンプレート</th><th>読むもの</th><th><code>ཐོས་པའི་</code> | <code>དུས་གཅིག་</code> のすき間での値</th></tr>
+</thead>
+<tbody>
+<tr><td><code>SY1</code></td><td><code>L1</code></td><td><code>པའི</code></td></tr>
+<tr><td><code>SY2</code></td><td><code>R1</code></td><td><code>དུས</code></td></tr>
+<tr><td><code>SY3</code></td><td><code>L1 R1</code></td><td><code>པའི དུས</code></td></tr>
+<tr><td><code>SY4</code></td><td><code>L2</code></td><td><code>ཐོས</code></td></tr>
+<tr><td><code>SY5</code></td><td><code>R2</code></td><td><code>གཅིག</code></td></tr>
+<tr><td><code>SY6</code></td><td><code>L2 L1</code></td><td><code>ཐོས པའི</code></td></tr>
+<tr><td><code>SY7</code></td><td><code>R1 R2</code></td><td><code>དུས གཅིག</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>音節は、文字・記号・数字の連なりです。shad などのほかの記号は、それだけで 1 つの
+単位になり、空白は飛ばします。入力の先頭より前と末尾より後では、値は <code>&lt;s&gt;</code> と
+<code>&lt;/s&gt;</code> です。</p>
+<p><code>SY4</code>〜<code>SY7</code> を持つモデルの形式は
+<a href="../advanced/model-file-format.html#形式の仕様"><code>v5</code></a> で、litsea 0.20.0 以前は
+読み込みを拒否します。</p>
+<p>この特徴量には時間がかかります。ベンチマーク用のコーパスの分割に要する命令数は
+（モデルの読み込みを除いて）、これらがなければ 153M、<code>SY1</code>〜<code>SY3</code> では 297M、
+7 つすべてでは 362M です。</p>
+<h2 id="設定の選び方"><a class="header" href="#設定の選び方">設定の選び方</a></h2>
+<p>コーパスには train と test の分割がありません。<code>mila</code> と <code>marpa</code> は著者が同じなので
+1 組にし、設定は 3 通りの分け方で選びました。<code>mdzangs_blun</code>、<code>bu_ston</code>、
+<code>mila</code> + <code>marpa</code> のうち 2 組で学習し、残りの 1 組のページを採点します。各テキストの
+末尾 5 分の 1 のページは、この作業のどこにも使わず、最後に 1 回だけ採点しました。</p>
+<p>分割、tag-free（単語 F1。平均は 3 組の平均）:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>テンプレート</th><th style="text-align: right">平均</th><th style="text-align: right"><code>mdzangs_blun</code></th><th style="text-align: right"><code>bu_ston</code></th><th style="text-align: right"><code>mila</code> + <code>marpa</code></th></tr>
+</thead>
+<tbody>
+<tr><td>ベーステンプレートのみ</td><td style="text-align: right">85.26%</td><td style="text-align: right">88.34%</td><td style="text-align: right">85.48%</td><td style="text-align: right">81.96%</td></tr>
+<tr><td><code>TW</code> と <code>QW</code></td><td style="text-align: right">90.03%</td><td style="text-align: right">93.94%</td><td style="text-align: right">90.08%</td><td style="text-align: right">86.07%</td></tr>
+<tr><td><code>TW</code>、<code>QW</code>、<code>SY1</code>〜<code>SY3</code></td><td style="text-align: right">91.61%</td><td style="text-align: right">95.47%</td><td style="text-align: right">91.52%</td><td style="text-align: right">87.85%</td></tr>
+<tr><td><code>TW</code>、<code>SY1</code>〜<code>SY7</code></td><td style="text-align: right"><strong>93.01%</strong></td><td style="text-align: right">96.74%</td><td style="text-align: right">92.69%</td><td style="text-align: right">89.61%</td></tr>
+</tbody>
+</table>
+</div>
+<p>これらは、いくつかの記号の扱いが違う試作で測った値です。エンジンでは、最後の行の
+設定で 93.02% になります。最後の行との差は次のとおりです（ページに対する、対にした
+bootstrap。SE は標準誤差）:</p>
+<ul>
+<li><code>TW</code> なし: -0.35（SE 0.04）</li>
+<li><code>QW</code> も加える: -0.06（SE 0.03）、<code>WC</code> と <code>QW</code> を加える: -0.04（SE 0.04）</li>
+<li>2 音節の組 <code>SY6</code> と <code>SY7</code> なし: -0.42（SE 0.03）</li>
+<li>音節の途中のすき間にも特徴量を加える: +0.13（SE 0.03）。そうしたすき間の
+すべてで表を引く必要があるため、使っていません</li>
+<li>約 61,000 個の特徴量を 40,000 個に剪定: -0.19、20,000 個に剪定: -1.92
+（30 エポックで）</li>
+</ul>
+<p>空白の前後の 2 つのすき間をまとめて判定する（<code>joint_spaces</code>）と同じスコアに
+なったため、使っていません。</p>
+<p>エンジンでの、エポック数ごとの値です:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>エポック</th><th style="text-align: right">5</th><th style="text-align: right">10</th><th style="text-align: right">20</th><th style="text-align: right">30</th></tr>
+</thead>
+<tbody>
+<tr><td>単語 F1 の平均</td><td style="text-align: right">92.93%</td><td style="text-align: right">93.00%</td><td style="text-align: right"><strong>93.02%</strong></td><td style="text-align: right">93.01%</td></tr>
+</tbody>
+</table>
+</div>
+<p>品詞（タグ付き単語 F1 の 3 組の平均）:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>stage-2 特徴量</th><th style="text-align: right">5</th><th style="text-align: right">10</th><th style="text-align: right">20</th><th style="text-align: right">30</th><th style="text-align: right">50</th></tr>
+</thead>
+<tbody>
+<tr><td><code>fast</code></td><td style="text-align: right">86.46%</td><td style="text-align: right">86.67%</td><td style="text-align: right">86.73%</td><td style="text-align: right">86.70%</td><td style="text-align: right">86.67%</td></tr>
+<tr><td><code>balanced</code></td><td style="text-align: right">86.70%</td><td style="text-align: right">86.84%</td><td style="text-align: right">86.93%</td><td style="text-align: right">86.91%</td><td style="text-align: right">86.86%</td></tr>
+<tr><td><code>full</code></td><td style="text-align: right">88.04%</td><td style="text-align: right">88.21%</td><td style="text-align: right"><strong>88.36%</strong></td><td style="text-align: right">88.33%</td><td style="text-align: right">88.28%</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>full</code> は 3 組のどれでも最良でした。</p>
+<h2 id="学習コーパス"><a class="header" href="#学習コーパス">学習コーパス</a></h2>
+<p>コーパスは
+<a href="https://github.com/tibetan-nlp/classical-tibetan-corpus">classical-tibetan-corpus</a>
+の commit ef1be0ab で、語と UPOS タグの付いた CoNLL-U のファイルと、各ページの
+生のテキストからなります。<code>scripts/download_tibetan.sh</code> がこれを取得し、
+<code>scripts/corpus_tibetan.py</code> が学習用のコーパスを作ります。</p>
+<ul>
+<li><strong>空白。</strong> CoNLL-U のファイルでは、テキストに空白がある 2 つの shad の間が
+<code>SpaceAfter=No</code> になっています。空白を除くと、991 ページのすべてで両者の文字は
+一致するため、スクリプトは生のテキストから空白を写します。結果は空白保持 TSV
+コーパスです。</li>
+<li><strong>短い単位とページ。</strong> コーパスは、shad の後の空白で切った単位（31,311 行）と、
+ページ全体（991 行）の 2 つの形で、同じテキストを 2 回含みます。単位だけで学習
+すると、ページでの単語 F1 は 0.71 ポイント下がりました（音節の特徴量なしで
+測った値）。</li>
+<li><strong><code>NOTAG</code>。</strong> 294 語にはタグがなく、<code>X</code> にしています。</li>
+<li><strong><code>taranatha</code>。</strong> リポジトリには、機械がタグを付けた 5 つ目のテキストもあります。
+そのタグ付け器は、ほかの 4 つのテキストで学習したものです
+（<a href="https://escholarship.org/uc/item/8b83z79n">Meelen and Hill 2017</a>）。そのため、
+これで学習したモデルは、採点に使うテキストの情報をいくらか見たことになります。
+加えると 3 組の単語 F1 は 0.60 ポイント上がりましたが、そのうちどれだけが本当の
+効果かは分かりません。使っていません。</li>
+</ul>
+<h2 id="学習済みモデル"><a class="header" href="#学習済みモデル">学習済みモデル</a></h2>
+<p>どちらのモデルも、4 つのテキストの全体で学習しています。採点に使えるテキストは
+残らないため、held-out の値は、同じ方法でデータの一部から学習したモデルで測った
+ものです。組ごとに、ほかの組の全体で学習したモデルで、その組の末尾 5 分の 1 の
+ページ（どの選択にも使っていません）を採点しました。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>採点した末尾 5 分の 1</th><th style="text-align: right">語</th><th style="text-align: right">単語 F1</th><th style="text-align: right"><code>_pos</code> の単語 F1</th><th style="text-align: right">タグ付き単語 F1</th></tr>
+</thead>
+<tbody>
+<tr><td><code>mdzangs_blun</code></td><td style="text-align: right">23,253</td><td style="text-align: right">96.71%</td><td style="text-align: right">97.00%</td><td style="text-align: right">92.93%</td></tr>
+<tr><td><code>bu_ston</code></td><td style="text-align: right">16,690</td><td style="text-align: right">87.75%</td><td style="text-align: right">87.89%</td><td style="text-align: right">83.05%</td></tr>
+<tr><td><code>mila</code> + <code>marpa</code></td><td style="text-align: right">20,972</td><td style="text-align: right">88.75%</td><td style="text-align: right">88.89%</td><td style="text-align: right">83.72%</td></tr>
+<tr><td>3 組の合計</td><td style="text-align: right">60,915</td><td style="text-align: right">91.47%</td><td style="text-align: right">91.67%</td><td style="text-align: right">87.01%</td></tr>
+</tbody>
+</table>
+</div>
+<p>どの設定よりも効くのは、テキストが学習用のテキストにどれだけ近いかです。<code>bu_ston</code> の
+末尾 5 分の 1 はチベットの仏教史で、人名と地名が多く、語の 9.0% が固有名詞です。
+分割のモデルが 1 語として切り出せたのはその 43%、品詞のモデルが固有名詞とタグ付け
+できたのは 16% です。書簡、医学、法律などのほかの種類のテキストでは測っていません。</p>
+<p>どちらのモデルも、数字とラテン文字の語をまとめて切り出すことを学んでいません。
+学習用のテキストにラテン文字は無く、数字を含む語は 13 語だけです。そのため、どちらも
+決まりのない位置で切れます。<code>classical_tibetan.model</code> は <code>1505</code> を <code>150</code> と <code>5</code> に、
+<code>༡༩༥༩</code> を <code>༡༩༥</code> と <code>༩</code> に分けます。これらを含むテキストでは、分割の前にその部分を
+分けておいてください。</p>
+<h3 id="classical_tibetanmodel"><a class="header" href="#classical_tibetanmodel">classical_tibetan.model</a></h3>
+<ul>
+<li><strong>学習コーパス</strong>: 4 つのテキストの、短い単位とページ（32,302 行、空白保持 TSV
+コーパス）</li>
+<li><strong>学習オプション</strong>: <code>--format tsv --tag-free</code>、ベーステンプレートと <code>TW</code>、
+<code>SY1</code>〜<code>SY7</code>、Averaged Perceptron で 20 エポック学習し、AdaBoost のスカラー重みに
+畳み込み、剪定なし（91,086 特徴量）– <a href="../pre-trained-models.html#学習手順">学習手順</a>を
+参照</li>
+<li><strong>単語 F1（held-out）</strong>: 上のとおり、3 組を合わせて 91.47%</li>
+<li><strong>ファイルサイズ</strong>: 約 3.7 MB</li>
+</ul>
+<h3 id="classical_tibetan_posmodel"><a class="header" href="#classical_tibetan_posmodel">classical_tibetan_pos.model</a></h3>
+<ul>
+<li><strong>アルゴリズム</strong>: 二段構成の単語分割 + 品詞推定</li>
+<li><strong>stage-2 特徴量セット</strong>: <code>full</code>、20 エポック</li>
+<li><strong>タグ付き単語 F1（held-out）</strong>: 上のとおり、3 組を合わせて 87.01%</li>
+<li><strong>ファイルサイズ</strong>: 約 6.7 MB</li>
+<li><strong>詳細</strong>: <a href="../pre-trained-models.html#classical_tibetan_posmodel">事前学習済みモデル</a>を
+参照</li>
+</ul>
+<h3 id="ゴールドファイル"><a class="header" href="#ゴールドファイル">ゴールドファイル</a></h3>
+<p><code>resources/eval/classical_tibetan_tidc_test.tsv</code> と
+<code>resources/eval/classical_tibetan_tidc_test_pos_spaced.tsv</code> は、4 つのテキストの末尾
+5 分の 1 を、1 行に 1 ページずつ収めています。同梱のモデルはこのページでも学習して
+いるため、ここでのスコア（単語 F1 97.62%、タグ付き単語 F1 95.07%）から、新しい
+テキストでの性能は分かりません。このファイルは、ほかのデータで学習したモデルを採点
+するためのもので、上の held-out の値もこれで測り直せます。スクリプトで次のように
+作ります:</p>
+<pre><code class="language-sh">tib=$(bash scripts/download_tibetan.sh -o /tmp)
+scripts/corpus_tibetan.py --part tail --lines pages "$tib" classical_tibetan_tidc_test.tsv
+scripts/corpus_tibetan.py --pos --part tail --lines pages "$tib" classical_tibetan_tidc_test_pos_spaced.tsv
+</code></pre>
+<h2 id="ユーザー辞書"><a class="header" href="#ユーザー辞書">ユーザー辞書</a></h2>
+<p>助詞が語の最後の音節につながることがあるため、登録した語は、タイ語やラオ語と同じく、
+その文字列が現れる場所すべてに適用します
+（<a href="../litsea/segmenter.html#ユーザー辞書">ユーザー辞書</a>を参照）。語は、後に tsheg を
+付けた形と付けない形の 2 つで登録してください（<code>བླ་མ་</code> と <code>བླ་མ</code> など）。1 つ目は
+tsheg を語に含め（<code>བླ་མ་ལ་</code> の <code>བླ་མ་</code>）、2 つ目は助詞や shad がすぐ後に続く箇所に
+適用します（<code>བླ་མས་</code> の <code>བླ་མ</code>）。2 つ目の形だけだと、<code>བླ་མ་ལ་</code> の tsheg がそれだけで
+1 トークンになることがあります。</p>
+<h2 id="学習データのライセンス"><a class="header" href="#学習データのライセンス">学習データのライセンス</a></h2>
+<p>リポジトリの README は、4 つのテキストのそれぞれを CC BY 4.0 としています。以前の版の
+<a href="https://doi.org/10.5281/zenodo.574878">Zenodo</a> の記録も同じです。コーパスの著者は
+Edward Garrett、Nathan Hill、Samyo Rode、Nikolai Solmsdorf、Sonam Wangyal です
+（<a href="../license.html">ライセンス</a>を参照）。</p>
+<h2 id="使用例"><a class="header" href="#使用例">使用例</a></h2>
+<pre><code class="language-sh">echo "འདི་སྐད་བདག་གིས་ཐོས་པའི་དུས་གཅིག་ན།" | litsea segment -l classical_tibetan ./models/classical_tibetan.model
+# འདི་ སྐད་ བདག་ གིས་ ཐོས་པ འི་ དུས་ གཅིག་ ན །
+
+echo "སངས་རྒྱས་ལ་ཕྱག་འཚལ་ལོ། །" | litsea segment --pos -l xct ./models/classical_tibetan_pos.model
+# སངས་རྒྱས་/NOUN ལ་/ADP ཕྱག་/NOUN འཚལ་/VERB ལོ/PART །/PUNCT  /X །/PUNCT
+</code></pre>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../language-support/french.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../language-support/spanish.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../language-support/french.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../language-support/spanish.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../mermaid-eefea253.min.js"></script>
+        <script src="../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>
