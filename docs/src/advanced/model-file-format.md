@@ -144,8 +144,8 @@ above, and the parameter range, and reports errors with the section name
 The standalone Averaged Perceptron format (a class-count line, the class
 names in sorted order, then `feature\tclass\tweight` lines; see [Averaged
 Perceptron](../algorithm/averaged-perceptron.md#model-file-format)) is what
-`litsea train --perceptron` writes and what a two-stage model embeds in its
-`[stage2]` section. A standalone file in this format cannot be used as a
+a two-stage model embeds in its `[stage2]` section, and what the library's
+`PerceptronTrainer` writes. A standalone file in this format cannot be used as a
 POS model: it is also the format of the removed joint POS model, so the
 two-stage loader and the language bindings reject it with an error that
 asks you to retrain with `litsea train --pos`. The bindings detect the

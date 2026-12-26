@@ -1,179 +1,156 @@
 # train
 
-AdaBoostを使用して単語分割モデルを学習します。
+コーパスからモデルを学習します。
 
 ## 使い方
 
 ```sh
-litsea train [OPTIONS] <FEATURES_FILE> <MODEL_FILE>
+litsea train [OPTIONS] --language <LANGUAGE> <CORPUS>... <MODEL>
+```
+
+1 つのコマンドがコーパスを読み、完成したモデルを書き出します。モデルは
+[`segment`](segment.md) と [`evaluate`](evaluate.md) でそのまま使えます:
+
+```sh
+litsea train -l japanese corpus.txt my.model
+echo "これはテストです。" | litsea segment -l japanese my.model
 ```
 
 ## 引数
 
 | Argument | Description |
 |----------|------------|
-| `FEATURES_FILE` | 入力特徴量ファイルのパス（`extract` の出力） |
-| `MODEL_FILE` | 出力モデルファイルのパス |
+| `CORPUS` | コーパスのファイル。複数を指定すると、1 つのファイルであるかのように、この順で学習します |
+| `MODEL` | モデルの書き出し先。すでにあるモデルは置き換えます。モデルではないファイルがあるときはエラーになるので、`MODEL` を書き忘れても、最後のコーパスは上書きされません |
 
 ## オプション
 
 | Option | Default | Description |
 |--------|---------|------------|
-| `-t`, `--threshold <THRESHOLD>` | `0.01` | 早期停止のための弱分類器精度の閾値。値を小さくするとより多くの反復が可能になる。AdaBoost のみで、`--perceptron` と `--pos` では無視される |
-| `-i`, `--num-iterations <NUM_ITERATIONS>` | `100` | ブースティング反復の最大回数。AdaBoost のみで、`--perceptron` と `--pos` では無視される |
-| `-m`, `--load-model-uri <LOAD_MODEL_URI>` | None | 学習を再開するための既存モデルのURI（ファイルパスまたはHTTP/HTTPS URL） |
-| `--perceptron` | off | 不透明な文字列ラベルに対する汎用の Averaged Perceptron を学習する（同梱分割モデルの畳み込みレシピの学習ステップ） |
-| `--num-epochs <NUM_EPOCHS>` | `10` | 学習エポック数（`--perceptron` モードおよび `--pos` モード） |
-| `--pos` | off | 代わりに[二段構成](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage)モデルを学習する。`{FEATURES_FILE}.stage1`/`.stage2`/`.lexicon`（`extract --pos` の出力）を読み込む。`--perceptron` および `-m`/`--load-model-uri`（増分学習は非対応）とは併用できない |
-| `--dominance <DOMINANCE>` | `0.99` | `--pos` 用の分類器スキップ閾値、範囲は `(0.5, 1.0]`。既知の単語のうち最頻タグが学習時の出現のこの割合以上を占めるものは、stage-2 分類器を呼ばずにタグ付けされる |
+| `-l`, `--language <LANGUAGE>` | 必須 | コーパスの言語。[サポート言語](../language-support/overview.md#サポート言語)の名前かコード（`japanese` / `ja` など）を指定します。一覧は `--help` に表示されます |
+| `--pos` | off | 語の UPOS タグも付ける[二段構成](../algorithm/two-stage-tagging.md)のモデルを学習します。タグ付きのコーパスが必要です |
+| `--epochs <N>` | `10` | コーパスを通して学習する回数 |
+| `--tag-free` | off | 直前の境界判定を参照する 16 個のテンプレートを使わずに学習します。モデルは速くなります（[タグなし（pointwise）モデル](../pre-trained-models.md#タグなしpointwiseモデル)を参照）。`--pos` とは併用できません |
+| `--prune <N>` | off | 重みの大きい `N` 個の特徴量だけを残します。`--pos` とは併用できません |
+| `--stage2-features <SET>` | `fast` | `--pos` のときの、タガーの特徴量。`full`（品質重視）、`balanced`、`fast`（速度重視）。[stage-2 特徴量セットの選び方](../algorithm/two-stage-tagging.md#stage-2-特徴量セットの選び方)を参照 |
+| `--dominance <SHARE>` | `0.99` | `--pos` のとき、最も多いタグがコーパスでの出現のこの割合以上を占める語は、分類器を使わずにそのタグを付けます。範囲は `(0.5, 1.0]` |
+| `--dev <GOLD>` | なし | エポックごとに、このコーパスでモデルを採点します（[エポック数の選び方](#エポック数の選び方)を参照） |
+| `--format <FORMAT>` | ファイルから判定 | コーパス（`--dev` のものを含む）の語の区切り: `space` か `tsv`（タブ） |
+| `--adaboost` | off | 代わりにブースティングで学習します（[ブースティング](#ブースティング)を参照） |
+| `-i`, `--iterations <N>` | `100` | `--adaboost` のときの、ブースティングの最大の回数 |
+| `-t`, `--threshold <THRESHOLD>` | `0.01` | `--adaboost` のとき、偶然をこの値以上に上回る特徴量がなくなったら終えます |
+| `-m`, `--load-model <MODEL>` | なし | `--adaboost` のとき、このモデル（パスか URL）の続きから学習します。`--adaboost` で学習したモデルを指定してください |
+
+## コーパスの形式
+
+コーパスは、1 行に 1 文を書いた UTF-8 のテキストファイルです。空行と、ファイルの
+先頭のバイトオーダーマーク（BOM）は無視します。形式はファイルの中身から判定します:
+
+- **語をスペースで区切ったもの**。空白を使わずに書く言語に使います:
+
+  ```text
+  これ は テスト です 。
+  ```
+
+- **語をタブで区切ったもの**。ファイルにタブがあれば、この形式とみなします。
+  スペースそのものを 1 つの語にできるので、文の空白が残ります。テキストに空白がある
+  言語では、この形式が必要です（[コーパスの準備](../training-guide/preparing-corpus.md)を参照）:
+
+  ```text
+  I	 	do	n't	 	know	.
+  ```
+
+- **タグ付き**。スペースを除くすべての語が、スラッシュと [UPOS タグ](../litsea/upos.md)で
+  終わるものです。タグ付きのコーパスからは、どちらの種類のモデルも学習できます。
+  `--pos` を付けなければ、タグは無視します。
+
+  ```text
+  これ/PRON は/ADP テスト/NOUN です/AUX 。/PUNCT
+  ```
+
+行によって形式が食い違うコーパスは、最初の行を示すエラーになります。半分以上の語に
+タグがあるのにタグのない語がある場合と、ほとんどの行がスペース区切りなのにタブが
+ある場合です。
+
+```text
+Error: corpus corpus.txt: invalid data: line 2: '猫' has no UPOS tag, but 3 of the 4 words of the corpus have one ('word/NOUN')
+```
 
 ## 出力
 
-学習メトリクスはstderrに出力されます。
-
-メトリクスは学習データに対して計算されます。反復回数が十分であれば、モデルは学習コーパスにほぼ完全に適合できてしまうため、現実的な品質を見積もるにはホールドアウトされたテキストで評価してください。
-
-```text
-Result Metrics:
-  Accuracy: 100.00% ( 1075868 / 1075869 )
-  Precision: 100.00% ( 161283 / 161284 )
-  Recall: 100.00% ( 161283 / 161283 )
-  Confusion Matrix:
-    True Positives: 161283
-    False Positives: 1
-    False Negatives: 0
-    True Negatives: 914585
-```
-
-## Ctrl+C のハンドリング
-
-学習は優雅な中断をサポートしています。
-
-- **1回目のCtrl+C**: 学習を停止し、現在の状態でモデルを保存する
-- **2回目のCtrl+C**: 保存せずに即座に終了する
-
-これにより、長時間の学習セッションを進捗を失うことなく停止できます。
-
-## 使用例
-
-基本的な学習:
-
-```sh
-litsea train -t 0.0001 -i 20000 ./features.txt ./models/my_model.model
-```
-
-これは通常の AdaBoost 学習の一般的な例です。同梱の
-単語分割モデル（`<language>.model`）は別の手順を使っています --
-[学習手順](../pre-trained-models.md#学習手順)を参照してください。
-
-高精度な学習（低い閾値、多い反復回数）:
-
-```sh
-litsea train -t 0.001 -i 5000 ./features.txt ./model.model
-```
-
-既存モデルからの再学習:
-
-```sh
-litsea train -t 0.0001 -i 20000 -m ./models/my_model.model \
-    ./new_features.txt ./models/my_model_v2.model
-```
-
-## ハイパーパラメータの調整
-
-| Parameter | 値を小さくした場合の効果 | 値を大きくした場合の効果 |
-|-----------|---------------------|---------------------|
-| `threshold` | 反復回数が増加、精度が向上する可能性あり、学習時間が長くなる | 反復回数が減少、学習が高速化、アンダーフィットの可能性あり |
-| `num_iterations` | ブースティングラウンドが減少、モデルが小さくなる、アンダーフィットの可能性あり | ラウンドが増加、モデルが大きくなる、精度が向上する可能性あり |
-
-## 汎用パーセプトロンの学習（`--perceptron`）
-
-`--perceptron` フラグを指定すると、AdaBoost の代わりに **Averaged
-Perceptron** アルゴリズムを使用します。ラベルは不透明な文字列として
-扱われるため、このモードは `label\tfeature\t...` 形式の特徴量ファイルから
-任意の多クラス分類器を学習できます。主な用途は、同梱分割モデルの
-畳み込みレシピにおける 2 クラス（`B`/`O`）境界パーセプトロンの学習です
-（[学習手順](../pre-trained-models.md#学習手順)を参照）。
-
-### 使い方
-
-```sh
-litsea train --perceptron [OPTIONS] <FEATURES_FILE> <MODEL_FILE>
-```
-
-### パーセプトロン学習固有のオプション
-
-| Option | Default | Description |
-|--------|---------|------------|
-| `--perceptron` | off | 汎用パーセプトロン学習モードを有効にする |
-| `--num-epochs <NUM_EPOCHS>` | `10` | 学習エポック数 |
-| `-m`, `--load-model-uri <LOAD_MODEL_URI>` | None | 学習を続けるための既存のパーセプトロンモデルの URI |
-
-### 使用例
-
-```sh
-# 2 クラスの境界パーセプトロンを学習（畳み込みレシピのステップ 3）
-litsea train --perceptron --num-epochs 50 ./features.txt ./perceptron.model
-```
-
-### 出力
-
-学習メトリクスはstderrに出力されます（マクロ平均の適合率・再現率）。
+コーパスに対するモデルの指標（剪定の前の値）を stderr に出力します。次は、同梱の
+`japanese.model` を学習したときの出力です:
 
 ```text
-Result Metrics (Perceptron):
-  Accuracy: 98.23% ( 277213 )
-  Macro Precision: 96.82%
-  Macro Recall: 93.30%
+Result Metrics (on the corpus):
+  Accuracy: 100.00% ( 270163 )
+  Macro Precision: 100.00%
+  Macro Recall: 100.00%
+  Features: 80000
 ```
 
-### Ctrl+C のハンドリング
-
-AdaBoost と同様に、パーセプトロンの学習も優雅な中断をサポートしています。1回目の Ctrl+C で学習を停止し、現在の状態でモデルを保存します。
-
-### パーセプトロンのハイパーパラメータ
-
-| Parameter | 値を小さくした場合の効果 | 値を大きくした場合の効果 |
-|-----------|---------------------|---------------------|
-| `num_epochs` | 学習が高速化、アンダーフィットの可能性あり | 精度が向上、学習時間が長くなる、オーバーフィットの可能性あり |
-
-## 二段構成モデルの学習
-
-`--pos` を指定すると、
-[二段構成モデル](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage)
-を構築します: 二値の境界分類器（stage 1）と単語単位の品詞タガー（stage 2）を、
-候補タグ語彙表とともに単一の `litsea-two-stage` ファイルに組み立てます。
-両ステージとも `--num-epochs` エポック分 Averaged Perceptron として学習し、
-その後 stage 1 は既存の AdaBoost 形式のスカラー重みに畳み込まれます
-（品質を損なわない変換 — 導出は `litsea::trainer` のモジュールドキュメントを参照）。
-これによりランタイムは通常の `segment()` モデルと全く同じ方法で採点します。
-
-### 使い方
-
-```sh
-litsea train --pos [OPTIONS] <FEATURES_PREFIX> <MODEL_FILE>
-```
-
-`FEATURES_PREFIX` は `extract --pos` に渡したものと同じプレフィックスです。
-
-### 例
-
-```sh
-litsea extract --pos -l japanese ./pos_corpus.txt ./pos_features
-litsea train --pos --num-epochs 50 ./pos_features ./models/japanese_pos.model
-```
-
-### 出力
+`--pos` では、境界とタグの 2 つに分かれます:
 
 ```text
-Result Metrics (Two-Stage):
-  Stage 1 (boundary) Accuracy: 99.86% ( 277213 )
-  Stage 1 Macro Precision: 99.85%
-  Stage 1 Macro Recall: 99.86%
+Result Metrics (on the corpus):
+  Stage 1 (boundary) Accuracy: 100.00% ( 277213 )
+  Stage 1 (boundary) Macro Precision: 100.00%
+  Stage 1 (boundary) Macro Recall: 100.00%
   Stage 2 (tagging) Accuracy: 99.09% ( 168333 )
-  Stage 2 Macro Precision: 98.96%
-  Stage 2 Macro Recall: 98.77%
+  Stage 2 (tagging) Macro Precision: 98.96%
+  Stage 2 (tagging) Macro Recall: 98.77%
 ```
 
-他のモードと同様、これらは in-sample のメトリクスです。現実的な品質を見積もるには
-`litsea evaluate --pos` でホールドアウトされたテキストを評価してください。
+モデルはこのテキストを学習しているので、これらの値から品質はほとんど分かりません。
+品質は、学習に使っていないテキストで [`litsea evaluate`](evaluate.md) を使って
+測ってください。
+
+## エポック数の選び方
+
+`--dev` を付けると、エポックごとに正解のコーパスでモデルを採点します。点は、その
+エポック数で学習したモデルを `litsea evaluate` で採点した値と同じです:
+
+```sh
+litsea train -l japanese --epochs 5 --dev dev.txt corpus.txt my.model
+```
+
+```text
+Epoch 1/5: Word F1 94.41%
+Epoch 2/5: Word F1 95.22%
+Epoch 3/5: Word F1 95.65%
+Epoch 4/5: Word F1 96.01%
+Epoch 5/5: Word F1 96.22%
+```
+
+選んだ `--epochs` で、もう一度学習してください。点はモデルに影響しません。書き出すのは
+最も点の高いモデルではなく、最後のエポックの後のモデルです。`--prune` を付けると剪定後の
+モデルを採点し、`--pos` を付けるとタグ付きの語の F1 も出力します。
+
+## Ctrl+C
+
+- **1 回目の Ctrl+C**: 学習を終え、その時点のモデルを書き出します
+- **2 回目の Ctrl+C**: モデルを書き出さずにコマンドを終えます
+
+## ブースティング
+
+`--adaboost` を付けると、[AdaBoost](../algorithm/adaboost.md) で学習します。1 回の
+ブースティングで特徴量を 1 つ選ぶので、特徴量の数はその回数を超えず、非常に小さい
+モデルになります。数メガバイトのモデルを使えるなら、パーセプトロンのほうがずっと
+良い品質になります。UD Japanese-GSD で `-i 500 -t 0.0001` とすると、特徴量 115 個、
+3 KB のモデルになり、test 分割での単語 F1 は 84.45% です:
+
+```sh
+litsea train -l japanese --adaboost -i 500 -t 0.0001 corpus.txt small.model
+```
+
+```text
+Result Metrics (on the corpus):
+  Accuracy: 93.50% ( 270163 )
+  Precision: 94.16%
+  Recall: 95.01%
+  Features: 115
+```
+
+`-i` と `-t` の既定値では、学習が早く終わります。`0.0001` のような閾値から始めて、
+モデルの大きさを `-i` で決めてください。`-m` は、この方法で学習したモデルの続きから
+学習します（[モデルの再学習](../training-guide/retraining-models.md)を参照）。

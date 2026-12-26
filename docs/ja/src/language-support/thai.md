@@ -72,8 +72,7 @@ maiyamok に専用のクラスを与えた 12 コードの変種で 82.79% で�
 [韓国語](korean.md#空白保持学習space-preserving-training)や
 [英語](english.md#空白保持学習space-preserving-training)と同様に
 **空白保持 TSV コーパス**で学習しています: コーパスは `corpus_udtreebank.sh -s`
-（品詞付きコーパスは `-p -s`）で生成し、特徴量は `litsea extract --format tsv`
-で抽出します。TUD の dev split で、12 コードの変種、タグ特徴量と `WC` あり
+（品詞付きコーパスは `-p -s`）で生成します。TUD の dev split で、12 コードの変種、タグ特徴量と `WC` あり
 （30 エポック）の場合の単語 F1 は次のとおりです:
 
 | 学習コーパス | 空白付きの dev テキスト | 空白を除いた dev の単語列 |
@@ -90,7 +89,7 @@ maiyamok に専用のクラスを与えた 12 コードの変種で 82.79% で�
 
 どちらのモデルも UD Thai-TUD r2.19 の train split（2,902 文、CC BY-SA 4.0）で
 学習し、その test split（363 文）に対して、空白トークンをスコアリングから
-除外した `litsea evaluate --format tsv` で評価しています。test split は
+除外した `litsea evaluate` で評価しています。test split は
 train split と出典の文書を共有しているため（test split の 187 ファイルのうち
 160 ファイルは train split にも文があります）、別の出典のテキストに対する値は
 下記の [PUD](#ほかのテストセット) の値です。
@@ -98,7 +97,7 @@ train split と出典の文書を共有しているため（test split の 187 �
 ### thai.model
 
 - **学習コーパス**: UD Thai-TUD（空白保持 TSV コーパス）
-- **学習オプション**: `--format tsv`、タグ特徴量、`TW` 文字 trigram（issue
+- **学習オプション**: タグ特徴量、`TW` 文字 trigram（issue
   #336）と `QW` 文字 4-gram（issue #343）あり、Averaged Perceptron を 10
   エポック学習、AdaBoost のスカラー重みへ畳み込み、`|weight|` 上位 35,000
   特徴量に剪定（剪定前は 62,075 特徴量）。35,000 に剪定したときの dev の単語

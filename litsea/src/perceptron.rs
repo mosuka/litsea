@@ -7,9 +7,9 @@
 //! architecture it serves as the stage-1 boundary classifier
 //! (`TwoStageTrainer`, trained here but collapsed into an
 //! [`AdaBoost`](crate::adaboost::AdaBoost) before inference — see
-//! `crate::trainer`'s module docs) and as the stage-2 word tagger (whose
+//! `crate::train`'s module docs) and as the stage-2 word tagger (whose
 //! weights back `crate::packed_two_stage::PackedTwoStageModel`). The same
-//! collapse (via `PerceptronTrainer` + `scripts/collapse_binary_perceptron.py`)
+//! collapse ([`train::segmentation`](crate::train::segmentation))
 //! produces the bundled AdaBoost-format segmentation models (issue #165).
 
 use std::collections::{HashMap, HashSet};
@@ -40,7 +40,7 @@ use crate::metrics::MulticlassMetrics;
 /// stay empty until training first touches the feature — model loading for
 /// inference-only use must not pay for averaging state it never needs
 /// (materializing them eagerly doubled the loaded-model memory footprint).
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct FeatureSlot {
     w: Vec<f64>,
     acc: Vec<f64>,
@@ -65,6 +65,16 @@ impl FeatureSlot {
             self.acc.resize(self.w.len(), 0.0);
             self.ts.resize(self.w.len(), 0);
         }
+    }
+
+    /// Adds the live weight of a class to its accumulator for every step
+    /// since the weight was last updated.
+    fn catch_up(&mut self, class_idx: usize, step: usize) {
+        let elapsed = step - self.ts[class_idx];
+        if elapsed > 0 {
+            self.acc[class_idx] += self.w[class_idx] * elapsed as f64;
+        }
+        self.ts[class_idx] = step;
     }
 }
 
@@ -153,10 +163,16 @@ impl AveragedPerceptron {
     /// * `features` - The feature set
     /// * `label` - The gold label
     pub fn add_instance(&mut self, features: HashSet<String>, label: String) {
+        self.add_row(features.into_iter().collect(), label);
+    }
+
+    /// [`add_instance`](Self::add_instance) with the features as a list, in
+    /// any order; a feature that is there twice counts once.
+    pub(crate) fn add_row(&mut self, mut features: Vec<String>, label: String) {
         self.ensure_class(&label);
-        let mut feats: Vec<String> = features.into_iter().collect();
-        feats.sort_unstable();
-        self.instances.push((feats, label));
+        features.sort_unstable();
+        features.dedup();
+        self.instances.push((features, label));
     }
 
     /// Returns the index of the highest-scoring class for the features,
@@ -259,12 +275,7 @@ impl AveragedPerceptron {
             }
         };
         slot.ensure_averaging();
-
-        let elapsed = self.step - slot.ts[class_idx];
-        if elapsed > 0 {
-            slot.acc[class_idx] += slot.w[class_idx] * elapsed as f64;
-        }
-        slot.ts[class_idx] = self.step;
+        slot.catch_up(class_idx, self.step);
         slot.w[class_idx] += delta;
     }
 
@@ -288,19 +299,42 @@ impl AveragedPerceptron {
     /// the result (same math as the previous per-key update_single loop,
     /// without cloning every key and re-looking each one up).
     fn average_weights(&mut self) {
-        let step_now = self.step;
-        let step = self.step.max(1) as f64;
+        let step = self.step;
         for slot in self.slots.values_mut() {
             slot.ensure_averaging();
             for class_idx in 0..slot.w.len() {
-                let elapsed = step_now - slot.ts[class_idx];
-                if elapsed > 0 {
-                    slot.acc[class_idx] += slot.w[class_idx] * elapsed as f64;
-                }
-                slot.ts[class_idx] = step_now;
-                slot.w[class_idx] = slot.acc[class_idx] / step;
+                slot.catch_up(class_idx, step);
+                slot.w[class_idx] = slot.acc[class_idx] / step.max(1) as f64;
             }
         }
+    }
+
+    /// Returns the model that training would give if it ended now, without
+    /// the training instances. Training can go on afterwards.
+    ///
+    /// # Returns
+    /// The classes with their averaged weights.
+    pub(crate) fn averaged(&self) -> AveragedPerceptron {
+        let mut averaged = AveragedPerceptron {
+            slots: self.slots.clone(),
+            step: self.step,
+            classes: self.classes.clone(),
+            instances: Vec::new(),
+        };
+        averaged.average_weights();
+        averaged
+    }
+
+    /// Ends the training: averages the weights, measures the model on the
+    /// training instances and drops them.
+    ///
+    /// # Returns
+    /// The metrics of the finished model on the training instances.
+    pub(crate) fn finish(&mut self) -> MulticlassMetrics {
+        self.average_weights();
+        let metrics = self.metrics();
+        self.instances = Vec::new();
+        metrics
     }
 
     /// Trains the model.
@@ -313,44 +347,52 @@ impl AveragedPerceptron {
             return;
         }
 
-        // Temporarily move the instances out to avoid double borrows during
-        // training (previously every instance was cloned).
-        let instances = std::mem::take(&mut self.instances);
-        // Scratch buffer reused across every prediction in the epoch loop.
-        let mut scores: Vec<f64> = Vec::new();
-
         for _epoch in 0..num_epochs {
             if !running.load(Ordering::SeqCst) {
                 break;
             }
-
-            for (features, truth) in &instances {
-                if !running.load(Ordering::SeqCst) {
-                    break;
-                }
-
-                // Invariant: instances are non-empty here, and add_instance
-                // registers a class for every instance, so classes cannot be
-                // empty; degrade gracefully instead of panicking if the
-                // invariant is ever broken.
-                let Some(guess_idx) = self.predict_idx_into(features.iter(), &mut scores) else {
-                    break;
-                };
-                // Invariant: add_instance registered the gold class.
-                let Ok(truth_idx) = self.classes.binary_search_by(|c| c.as_str().cmp(truth)) else {
-                    continue;
-                };
-                if guess_idx != truth_idx {
-                    self.update(truth_idx, guess_idx, features);
-                }
-                self.step += 1;
-            }
+            self.train_epoch(running);
         }
-
-        self.instances = instances;
 
         // Write the averaged weights into the final model
         self.average_weights();
+    }
+
+    /// Goes through the training instances once. The weights are the live
+    /// ones afterwards; see [`averaged`](Self::averaged) and
+    /// [`finish`](Self::finish) for the model.
+    ///
+    /// # Arguments
+    /// * `running` - A flag for interrupting the epoch.
+    pub(crate) fn train_epoch(&mut self, running: &AtomicBool) {
+        // Temporarily move the instances out to avoid double borrows during
+        // training (previously every instance was cloned).
+        let instances = std::mem::take(&mut self.instances);
+        // Scratch buffer reused across every prediction in the epoch.
+        let mut scores: Vec<f64> = Vec::new();
+
+        for (features, truth) in &instances {
+            if !running.load(Ordering::SeqCst) {
+                break;
+            }
+
+            // Invariant: add_instance registers a class for every instance,
+            // so classes cannot be empty here; degrade gracefully instead of
+            // panicking if the invariant is ever broken.
+            let Some(guess_idx) = self.predict_idx_into(features.iter(), &mut scores) else {
+                break;
+            };
+            // Invariant: add_instance registered the gold class.
+            let Ok(truth_idx) = self.classes.binary_search_by(|c| c.as_str().cmp(truth)) else {
+                continue;
+            };
+            if guess_idx != truth_idx {
+                self.update(truth_idx, guess_idx, features);
+            }
+            self.step += 1;
+        }
+
+        self.instances = instances;
     }
 
     /// Saves the model to a file as text (class header + TSV).
@@ -433,6 +475,13 @@ impl AveragedPerceptron {
     #[must_use]
     pub fn classes(&self) -> &[String] {
         &self.classes
+    }
+
+    /// Returns the number of features with a weight other than zero for some
+    /// class, the ones [`save_model`](Self::save_model) writes.
+    #[must_use]
+    pub fn num_features(&self) -> usize {
+        self.slots.values().filter(|slot| slot.w.iter().any(|&w| w != 0.0)).count()
     }
 
     /// Loads a model from a URI.

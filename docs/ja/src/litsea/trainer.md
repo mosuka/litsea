@@ -107,7 +107,7 @@ async fn main() -> litsea::Result<()> {
 
 ## PerceptronTrainer
 
-`PerceptronTrainer` は `Trainer` の汎用 Averaged Perceptron 版です。特徴量ファイルから、不透明な文字列ラベルに対する多クラスの **Averaged Perceptron** を学習します（`litsea train --perceptron`）。主な用途は、畳み込みレシピ（[事前学習済みモデル](../pre-trained-models.md#学習手順)を参照）が同梱の AdaBoost 形式分割モデルへ変換する、2 クラス（`B`/`O`）境界パーセプトロンの学習です。
+`PerceptronTrainer` は `Trainer` の汎用 Averaged Perceptron 版です。特徴量ファイルから、不透明な文字列ラベルに対する多クラスの **Averaged Perceptron** を学習します。コーパスから分割モデルを学習するには、代わりに [`train::segmentation`](train.md) を使ってください。
 
 ### `PerceptronTrainer::new`
 

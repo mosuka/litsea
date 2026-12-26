@@ -41,6 +41,7 @@
 
 - [Library Overview](litsea.md)
   - [Segmenter](litsea/segmenter.md)
+  - [Corpus and Training](litsea/train.md)
   - [Extractor](litsea/extractor.md)
   - [Trainer](litsea/trainer.md)
   - [AdaBoost](litsea/adaboost.md)
@@ -53,10 +54,10 @@
 # litsea-cli (CLI)
 
 - [CLI Overview](litsea-cli.md)
-  - [extract](litsea-cli/extract.md)
   - [train](litsea-cli/train.md)
   - [segment](litsea-cli/segment.md)
   - [evaluate](litsea-cli/evaluate.md)
+  - [model](litsea-cli/model.md)
 
 # Bindings
 
@@ -77,7 +78,6 @@
 
 - [Training Guide](training-guide.md)
   - [Preparing a Corpus](training-guide/preparing-corpus.md)
-  - [Extracting Features](training-guide/extracting-features.md)
   - [Training Models](training-guide/training-models.md)
   - [Evaluating Models](training-guide/evaluating-models.md)
   - [Retraining Models](training-guide/retraining-models.md)

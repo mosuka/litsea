@@ -89,6 +89,20 @@
   from which a model learns common titles (`Prof.`, `Sra.`) and initials
   (#501).
 
+- `litsea train --dev <gold>` scores the model on a gold corpus after every
+  epoch, to choose the number of epochs from one run, and `litsea train`
+  takes several corpora (#504).
+- `litsea evaluate` reads the form of the gold corpus from the file, as
+  `litsea train` does with its corpora, so it needs no `--format tsv`, and
+  scores a segmentation model on a tagged corpus (#504). Before, a corpus of
+  another form than the options said gave a score near 0% without an error.
+- `litsea model info` shows what a model file holds, and `litsea model prune`
+  keeps only the features with the largest weights (#504).
+- `litsea::corpus::Corpus` and `litsea::train` (`segmentation`, `pos`,
+  `adaboost`) train a model from a corpus in the library, without features
+  files (#504). `AdaBoost` has `pruned`, `num_features` and `is_tag_free`,
+  and `AveragedPerceptron` has `num_features`.
+
 ### Changed
 
 - The lists of languages and of bundled models in the bindings, the CLI,
@@ -144,6 +158,43 @@
 
 ### Changed (breaking)
 
+- `litsea train` makes a finished model from a corpus in one command (#504).
+  It took `litsea extract`, a `sed`, `litsea train --perceptron` and two
+  Python scripts before:
+
+  ```sh
+  # Before
+  litsea extract -l english --format tsv --tag-free corpus.tsv features.txt
+  sed -i 's/^1\t/B\t/; s/^-1\t/O\t/' features.txt
+  litsea train --perceptron --num-epochs 100 features.txt perceptron.model
+  scripts/collapse_binary_perceptron.py perceptron.model collapsed.model
+  scripts/prune_adaboost_model.py collapsed.model english.model 10000
+
+  # Now
+  litsea train -l english --tag-free --epochs 100 --prune 10000 corpus.tsv english.model
+  ```
+
+  The models have the same weights as before. What changed in the command:
+
+  - `litsea extract` is gone, and `litsea train` takes corpora, not
+    features files. `-l` is required
+  - The form of a corpus (spaces or tabs, tagged or not) is read from the
+    file. A tagged corpus also trains a segmentation model
+  - `litsea extract --pos --stage2-features <set>` followed by `litsea
+    train --pos --num-epochs <n>` is `litsea train --pos --stage2-features
+    <set> --epochs <n>`
+  - Without an option, `train` trains an averaged perceptron. Boosting,
+    which was the default, is `--adaboost`; `--num-iterations` is
+    `--iterations` and `--load-model-uri` is `--load-model` (`-i` and `-m`
+    are as before)
+  - `--perceptron`, and with it `-m` for a perceptron, are gone
+  - `scripts/collapse_binary_perceptron.py` and
+    `scripts/prune_adaboost_model.py` are gone; the second is `litsea model
+    prune`
+
+- `litsea evaluate --pos` refuses a gold corpus with a word that has no UPOS
+  tag (#504). It counted such a word as `X`.
+
 - `litsea-binding-core`: `SUPPORTED_LANGUAGES` is removed (#489). Use
   `litsea::Language::ALL`, which has the same languages in the same order.
 - PHP: `litsea-php` needs PHP 8.3 or later (#411). PHP 8.1 has had no
@@ -152,6 +203,19 @@
   the last version for PHP 8.1 and 8.2.
 
 ### Fixed
+
+- `litsea train --adaboost -m` goes on from the state that the model left
+  off with. Before, `litsea train -m` took the weights of the model but
+  weighted all positions as if no model had been loaded, so boosting for 500
+  rounds twice did not give the model of 1,000 rounds (#504). The `Trainer`
+  of the library and the bindings still does so.
+- The bias of a loaded segmentation model is the one in the file (#504). It
+  was recomputed as a sum of all weights, which left a rest such as `3.7e-12`
+  for `0`. The rest decided the positions whose score is exactly zero, those
+  of which a model knows nothing: `classical_chinese.model` left some letters
+  of an English text together, and now cuts before each, as the format says
+  (a score of zero is a boundary). The scores of the bundled models on the
+  gold files are unchanged.
 
 - A character that NFC replaces by others or by another one, such as the
   Tibetan letter U+0F57 or a CJK compatibility ideograph, keeps the word

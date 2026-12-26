@@ -109,7 +109,7 @@ The languages also differ in the feature templates they use, in how they apply a
 
 - **`WC`, `TW`, `QW`, `SY`**: the groups of feature templates that the language adds to the 38 base templates: 4, 4, 3 and 3 templates, and 7 for the `SY` of Classical Tibetan (see [Feature Extraction](../algorithm/feature-extraction.md))
 - **User words at unit boundaries**: a registered word applies only where it starts and ends at the edge of a run of letters, digits and combining marks (issue #357). In the other languages it applies wherever its characters occur (see [User Dictionary](../litsea/segmenter.md#user-dictionary))
-- **Space-preserving corpus**: the text of the language has spaces, and the bundled models are trained on a corpus that keeps them as tokens (`--format tsv`), so the models emit a space as a token of its own. The text of the other languages has no spaces (see [Preparing a Corpus](../training-guide/preparing-corpus.md))
+- **Space-preserving corpus**: the text of the language has spaces, and the bundled models are trained on a corpus that keeps them as tokens, so the models emit a space as a token of its own. The text of the other languages has no spaces (see [Preparing a Corpus](../training-guide/preparing-corpus.md))
 - **Tag-free `<language>.model`**: the bundled segmentation model is trained with `--tag-free`, without the 16 templates that read previous boundary decisions (see [Tag-Free (Pointwise) Models](../pre-trained-models.md#tag-free-pointwise-models)). The `<language>_pos.model` of every language has them
 
 ### Why Korean, English and Thai Have No WC Features

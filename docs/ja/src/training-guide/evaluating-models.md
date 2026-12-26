@@ -4,7 +4,7 @@
 
 ## メトリクス
 
-`train` コマンドは学習後に3つの主要なメトリクスを出力します。これらは
+`litsea train` は、学習の後に正解率・適合率・再現率を出力します。これらは
 **in-sample** 指標（学習データ自身で測った値）であり、未知のテキストに対する
 性能を過大評価します。実際の品質を知るには、必ず学習に使用していない held-out
 コーパスで評価してください（後述のベンチマークを参照）。
@@ -137,15 +137,15 @@ dev 分割）で学習しているため held-out にあたります）を使っ
 
 ```sh
 litsea evaluate -l japanese models/japanese.model resources/eval/japanese_gsd_test.txt
-litsea evaluate -l korean --format tsv models/korean.model resources/eval/korean_gsd_test.tsv
+litsea evaluate -l korean models/korean.model resources/eval/korean_gsd_test.tsv
 litsea evaluate -l chinese models/chinese.model resources/eval/chinese_gsd_test.txt
-litsea evaluate -l english --format tsv models/english.model resources/eval/english_ewt_test.tsv
-litsea evaluate -l thai --format tsv models/thai.model resources/eval/thai_tud_test.tsv
+litsea evaluate -l english models/english.model resources/eval/english_ewt_test.tsv
+litsea evaluate -l thai models/thai.model resources/eval/thai_tud_test.tsv
 litsea evaluate -l classical_chinese models/classical_chinese.model resources/eval/classical_chinese_kyoto_test.txt
-litsea evaluate -l vietnamese --format tsv models/vietnamese.model resources/eval/vietnamese_vtb_test.tsv
-litsea evaluate -l french --format tsv models/french.model resources/eval/french_gsd_test.tsv
-litsea evaluate -l spanish --format tsv models/spanish.model resources/eval/spanish_gsd_test.tsv
-litsea evaluate -l portuguese --format tsv models/portuguese.model resources/eval/portuguese_alienista_test.tsv
+litsea evaluate -l vietnamese models/vietnamese.model resources/eval/vietnamese_vtb_test.tsv
+litsea evaluate -l french models/french.model resources/eval/french_gsd_test.tsv
+litsea evaluate -l spanish models/spanish.model resources/eval/spanish_gsd_test.tsv
+litsea evaluate -l portuguese models/portuguese.model resources/eval/portuguese_alienista_test.tsv
 ```
 
 古典中国語のゴールドは、実際のテキストの形である段落ごとのものもあります
@@ -158,7 +158,7 @@ litsea evaluate -l portuguese --format tsv models/portuguese.model resources/eva
 
 ```sh
 scripts/join_sentences.py --fraction 1 --max-sentences 5 resources/eval/english_ewt_test.tsv /tmp/english_joined.tsv
-litsea evaluate -l english --format tsv models/english.model /tmp/english_joined.tsv
+litsea evaluate -l english models/english.model /tmp/english_joined.tsv
 ```
 
 この行での `english.model` の単語 F1 は 98.51% です。ほかの言語の値は
@@ -178,15 +178,14 @@ litsea evaluate --pos -l japanese models/japanese_pos.model resources/eval/japan
 litsea evaluate --pos -l classical_chinese models/classical_chinese_pos.model resources/eval/classical_chinese_kyoto_test_pos.txt
 
 # 韓国語や英語のようにテキストに空白がある言語: 空白保持コーパスで
-# 学習しているため（issue #198）、--format tsv で空白保持の POS ゴールドに対して
-# 評価します。
-litsea evaluate --pos --format tsv -l korean models/korean_pos.model resources/eval/korean_gsd_test_pos_spaced.tsv
-litsea evaluate --pos --format tsv -l english models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
-litsea evaluate --pos --format tsv -l thai models/thai_pos.model resources/eval/thai_tud_test_pos_spaced.tsv
-litsea evaluate --pos --format tsv -l vietnamese models/vietnamese_pos.model resources/eval/vietnamese_vtb_test_pos_spaced.tsv
-litsea evaluate --pos --format tsv -l french models/french_pos.model resources/eval/french_gsd_test_pos_spaced.tsv
-litsea evaluate --pos --format tsv -l spanish models/spanish_pos.model resources/eval/spanish_gsd_test_pos_spaced.tsv
-litsea evaluate --pos --format tsv -l portuguese models/portuguese_pos.model resources/eval/portuguese_alienista_test_pos_spaced.tsv
+# 学習しているため（issue #198）、空白保持の POS ゴールドに対して評価します。
+litsea evaluate --pos -l korean models/korean_pos.model resources/eval/korean_gsd_test_pos_spaced.tsv
+litsea evaluate --pos -l english models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
+litsea evaluate --pos -l thai models/thai_pos.model resources/eval/thai_tud_test_pos_spaced.tsv
+litsea evaluate --pos -l vietnamese models/vietnamese_pos.model resources/eval/vietnamese_vtb_test_pos_spaced.tsv
+litsea evaluate --pos -l french models/french_pos.model resources/eval/french_gsd_test_pos_spaced.tsv
+litsea evaluate --pos -l spanish models/spanish_pos.model resources/eval/spanish_gsd_test_pos_spaced.tsv
+litsea evaluate --pos -l portuguese models/portuguese_pos.model resources/eval/portuguese_alienista_test_pos_spaced.tsv
 ```
 
 韓国語・英語向けの `*_test_pos.txt` ファイル（空白トークンなし）も引き続き
@@ -198,21 +197,13 @@ litsea evaluate --pos --format tsv -l portuguese models/portuguese_pos.model res
 
 ## モデル品質の改善
 
-精度が不十分な場合は、以下を検討してください:
+品質が足りないときは、次を検討してください:
 
-1. **より多くの学習データ** -- より大規模で多様なコーパスを用意する
-2. **閾値を下げる** -- `-t 0.0001` を試して、より多くのブースティング反復を許可する
-3. **反復回数を増やす** -- `-i 20000` 以上を試す。AdaBoost は 1 反復につき弱学習器
-   （特徴）を 1 つ選択するため、反復回数がモデルの特徴数の上限になります。CLI の
-   デフォルト（`-i 100`）では非常に小さいモデルになり、held-out 精度が大幅に
-   低くなります
-4. **コーパスの品質向上** -- 一貫したトークン化とクリーンなテキストを確保する
-5. **再学習** -- 既存のモデルから開始し、追加データで学習する（[モデルの再学習](retraining-models.md)を参照）
-
-上記の閾値・反復回数のチューニングは、通常の AdaBoost 学習
-（`--perceptron`/`--pos` を付けない `litsea train`）に適用されるものです。
-同梱モデル自身が通常の AdaBoost に対して達成している +5〜13pt の held-out
-品質向上は、`-t`/`-i` のチューニングによるものではなく、2 クラスの
-Averaged Perceptron を学習してから無損失に AdaBoost の重みへ畳み込む手順に
-よるものです。段階的な改善ではなく同梱モデルと同水準の品質を目指す場合は、
-[学習手順](../pre-trained-models.md#学習手順)のレシピを参照してください。
+1. **エポック数を増やす** -- 最も良い数を `litsea train --dev` で探す
+   （[エポック数の選び方](training-models.md#エポック数の選び方)を参照）
+2. **学習データを増やす** -- モデルが扱うテキストに近い、より大規模で多様なコーパスを用意する
+3. **コーパスを良くする** -- 語の区切り方を揃え、テキストに空白がある言語では、元の空白を
+   残す（[コーパスの準備](preparing-corpus.md)を参照）
+4. **剪定をやめるか、弱める** -- `--prune` は品質を下げます
+5. **`--adaboost` を使わない** -- 同梱モデルは、AdaBoost からパーセプトロンに変えて
+   5〜13 ポイント良くなりました

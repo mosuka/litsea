@@ -1,164 +1,103 @@
 # Training Models
 
-Once features are extracted, train a model using AdaBoost.
+`litsea train` reads a corpus and writes a finished model.
 
 ## Command
 
 ```sh
-litsea train [OPTIONS] <FEATURES_FILE> <MODEL_FILE>
+litsea train -l <LANGUAGE> [OPTIONS] <CORPUS>... <MODEL>
 ```
 
-## Basic Example
+[`train`](../litsea-cli/train.md) lists all options and the corpus formats.
+
+## Word Segmentation
 
 ```sh
-litsea train -t 0.0001 -i 20000 ./features.txt ./models/my_model.model
+litsea train -l japanese --epochs 50 corpus.txt my.model
 ```
 
-This is a generic example of plain AdaBoost training. The bundled
-segmentation models (`<language>.model`) are **not** produced this way --
-see [Training Procedure](../pre-trained-models.md#training-procedure) for
-the procedure actually used for those files.
-
-## Training Process
+This trains an [Averaged Perceptron](../algorithm/averaged-perceptron.md)
+that decides for every position between two characters whether a word starts
+there, and writes its weights as a segmentation model. The bundled
+segmentation models are made with this command; [Training
+Procedure](../pre-trained-models.md#training-procedure) has the corpus and
+the options of each.
 
 ```mermaid
 flowchart TD
-    A["Initialize features<br/>(read feature names)"] --> B["Initialize instances<br/>(read labels + features)"]
-    B --> C["AdaBoost training loop"]
-    C --> D{"Converged or<br/>max iterations?"}
-    D -->|No| C
-    D -->|Yes| E["Save model"]
-    E --> F["Output metrics"]
+    A["Read the corpus"] --> B["Extract 38-46 features per position<br/>(22-30 with --tag-free)"]
+    B --> C["Go through all positions<br/>--epochs times"]
+    C --> D["Average the weights"]
+    D --> E["One weight per feature<br/>(only the N largest with --prune)"]
+    E --> F["Write the model"]
 ```
 
-1. **Initialize features** -- Reads the features file to build the feature index
-2. **Initialize instances** -- Reads again to load labeled instances and initial weights
-3. **Training loop** -- Iteratively selects the best feature, updates model weights, and reweights instances
-4. **Save model** -- Writes non-zero feature weights to the model file
-5. **Output metrics** -- Prints accuracy, precision, recall, and confusion matrix
+| Option | Guidance |
+|--------|----------|
+| `--epochs` | The default is 10. More epochs usually help up to some number, 10 to 150 for the bundled models; find it with [`--dev`](#choosing-the-number-of-epochs) |
+| `--tag-free` | For a language written with spaces, start with it: the model is faster, and in our measurements as good. For Japanese, Chinese and Thai it costs quality (see [Tag-Free (Pointwise) Models](../pre-trained-models.md#tag-free-pointwise-models)) |
+| `--prune` | Makes the model smaller and faster. Compare several sizes with [`litsea model prune`](../litsea-cli/model.md#model-prune) |
 
-## Hyperparameters
+## Word Segmentation and POS Tagging
 
-| Parameter | Flag | Default | Guidance |
-|-----------|------|---------|----------|
-| Threshold | `-t` | 0.01 | Start with 0.0001. Lower values delay early stopping but increase training time |
-| Iterations | `-i` | 100 | Start with 20000. AdaBoost selects one feature per iteration, so this caps the number of features in the model; the default produces very small models with much lower held-out accuracy |
-
-**Note**: these are generic starting points for training a plain AdaBoost
-model from scratch. The bundled segmentation models (`<language>.model`) are
-produced by a different procedure -- a 2-class Averaged Perceptron collapsed
-to AdaBoost weights, with per-language epoch counts and, for some languages,
-pruning -- see [Training
-Procedure](../pre-trained-models.md#training-procedure) in Pre-trained
-Models for how those files are actually made.
-
-## Interpreting Output
-
-Metrics are computed on the training data; with enough iterations the model can fit the training corpus almost perfectly, so evaluate on held-out text for a realistic quality estimate. The numbers below are a representative example of `train`'s output format, not the bundled `japanese.model`'s actual training log.
-
-```text
-Result Metrics:
-  Accuracy: 100.00% ( 1075868 / 1075869 )
-  Precision: 100.00% ( 161283 / 161284 )
-  Recall: 100.00% ( 161283 / 161283 )
-  Confusion Matrix:
-    True Positives: 161283
-    False Positives: 1
-    False Negatives: 0
-    True Negatives: 914585
-```
-
-- **Accuracy** -- Percentage of correct predictions (both boundaries and non-boundaries)
-- **Precision** -- Of predicted boundaries, what fraction is correct
-- **Recall** -- Of actual boundaries, what fraction was found
-- **True Positives** -- Correctly predicted boundaries
-- **False Positives** -- Predicted boundary where there is none
-- **False Negatives** -- Missed actual boundaries
-- **True Negatives** -- Correctly predicted non-boundaries
-
-## Graceful Interruption
-
-Press **Ctrl+C once** during training to stop and save the model at its current state. Press **Ctrl+C twice** to exit immediately without saving.
-
-## Generic Perceptron Training
-
-For the bundled segmentation models' collapse recipe (see [Training
-Procedure](../pre-trained-models.md#training-procedure)), use the
-`--perceptron` flag. It trains a multiclass **Averaged Perceptron** over
-opaque string labels from a `label\tfeature\t...` features file.
-
-### Perceptron Training Command
+With `--pos`, `litsea train` builds a [two-stage
+model](../algorithm/two-stage-tagging.md) from a tagged corpus: the
+boundaries as above (stage 1), and a tagger for the words between them
+(stage 2), with a lexicon of the tags that each word had in the corpus.
 
 ```sh
-litsea train --perceptron --num-epochs 50 <FEATURES_FILE> <MODEL_FILE>
+litsea train -l japanese --pos --epochs 50 corpus.txt my_pos.model
 ```
 
-### Perceptron Training Output
+| Option | Default | Guidance |
+|--------|---------|----------|
+| `--epochs` | 10 | The bundled models use 7 to 100 (see [the methodology note](../algorithm/two-stage-tagging.md#a-methodology-note-use-enough-training-epochs)) |
+| `--stage2-features` | `fast` | The features that the tagger reads. See the table below |
+| `--dominance` | 0.99 | A word that had the same tag in at least this share of its occurrences gets that tag without the classifier. A lower value is faster and relies more on the lexicon; the bundled models use the default |
 
-```text
-Result Metrics (Perceptron):
-  Accuracy: 98.23% ( 277213 )
-  Macro Precision: 96.82%
-  Macro Recall: 93.30%
-```
+| `--stage2-features` | Templates | Trade-off |
+|-------|-----------|-----------|
+| `full` | All 23 [word templates](../algorithm/feature-extraction.md#word-level-feature-templates-two-stage) | Most accurate, slowest |
+| `balanced` | A subset of `full` | Middle ground |
+| `fast` | The smallest subset | Fastest |
 
-- **Accuracy** -- Percentage of correct predictions across all classes
-- **Macro Precision** -- Average precision across all classes
-- **Macro Recall** -- Average recall across all classes
+[Choosing a stage-2 feature
+set](../algorithm/two-stage-tagging.md#choosing-a-stage-2-feature-set) has
+the measurements for each language.
 
-Press **Ctrl+C once** during perceptron training to stop and save the model at its current state. Press **Ctrl+C twice** to exit immediately without saving.
+## Choosing the Number of Epochs
 
-## Two-Stage Model Training
-
-For POS tagging, use the `--pos` flag. It
-trains a [two-stage model](../algorithm/two-stage-tagging.md) (issue #147):
-a binary boundary classifier (stage 1) plus a word-level tagger (stage 2),
-assembled with a candidate-tag lexicon into a single `litsea-two-stage`
-file. See [Two-Stage Tagging](../algorithm/two-stage-tagging.md)
-for the architecture and the measured quality/speed figures.
-
-### Two-Stage Training Command
+Give a corpus that is not trained on, such as the dev split of a treebank,
+with `--dev`. The model is scored on it after every epoch:
 
 ```sh
-litsea extract --pos <CORPUS_FILE> <FEATURES_PREFIX>
-litsea train --pos --num-epochs 50 <FEATURES_PREFIX> <MODEL_FILE>
+litsea train -l japanese --epochs 100 --dev dev.txt corpus.txt my.model
 ```
 
-`extract --pos` reads a `word/POS` corpus and
-writes three files from `FEATURES_PREFIX`; `train --pos` reads them
-back from the same prefix.
+Take the number of epochs from which on the score no longer rises, and train
+again with it. The scores do not change the model. Do not choose on the
+corpus that you will report results on: keep the test split for the end.
 
-### Two-Stage Training Example
+## The Output
 
-```sh
-litsea extract --pos -l japanese ./pos_corpus.txt ./pos_features
-litsea train --pos --num-epochs 50 ./pos_features ./models/japanese_pos.model
-```
+`litsea train` prints how many positions, and with `--pos` how many words,
+the model (before pruning) decides correctly in the training corpus. A model trained
+for enough epochs decides nearly all of them correctly, so this tells you
+that the training worked, not how good the model is. For that, see
+[Evaluating Models](evaluating-models.md).
 
-### Two-Stage Hyperparameters
+- **Accuracy** -- the share of correct decisions, and in parentheses the number of decisions
+- **Macro Precision**, **Macro Recall** -- the precision and the recall of each class, averaged over the classes
+- **Features** -- the number of features in the model
 
-| Parameter | Flag | Default | Guidance |
-|-----------|------|---------|----------|
-| Epochs | `--num-epochs` | 10 | An epoch sweep during bundling (see [the methodology note](../algorithm/two-stage-tagging.md#a-methodology-note-use-enough-training-epochs)) found segmentation quality still improving well past the default and plateauing around **50** -- the bundled models use 50, not 10, except `korean_pos.model`, whose dev-split re-sweep on the space-preserving corpus (issue #198) settled on 20 |
-| Dominance | `--dominance` | 0.99 | Classifier-skip threshold in `(0.5, 1.0]`: a known word whose most frequent tag covers at least this fraction of its training occurrences is tagged without invoking the stage-2 classifier. Lower values skip the classifier more often (faster, more reliant on the lexicon); the default matches the bundled models |
-| Stage-2 feature set | `--stage2-features` on `extract --pos` | `fast` | `full`, `balanced`, or `fast`; see [Extracting Features](extracting-features.md) and [choosing a feature set](../algorithm/two-stage-tagging.md#choosing-a-stage-2-feature-set) |
+## Interruption
 
-### Two-Stage Training Output
+Press **Ctrl+C once** to end the training and write the model as it is by
+then. Press it **twice** to end the command without a model.
 
-```text
-Result Metrics (Two-Stage):
-  Stage 1 (boundary) Accuracy: 99.86% ( 277213 )
-  Stage 1 Macro Precision: 99.85%
-  Stage 1 Macro Recall: 99.86%
-  Stage 2 (tagging) Accuracy: 99.09% ( 168333 )
-  Stage 2 Macro Precision: 98.96%
-  Stage 2 Macro Recall: 98.77%
-```
+## Very Small Models
 
-As with the other modes, these are in-sample metrics;
-evaluate on held-out text with `litsea evaluate --pos` for a realistic
-quality estimate.
-
-### Two-Stage Graceful Interruption
-
-Press **Ctrl+C once** during two-stage training to stop and save the model at its current state. Press **Ctrl+C twice** to exit immediately without saving.
+`--adaboost` trains with [AdaBoost](../algorithm/adaboost.md) instead, which
+adds one feature per round. Use it when a model may only have a few
+kilobytes: at that size it is better than a perceptron that was pruned to
+as many features. See [`train`](../litsea-cli/train.md#boosting).

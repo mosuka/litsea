@@ -113,7 +113,8 @@ pub fn extract_tsv_tag_free(
 多くはこの方法で学習されています。
 言語別の品質・速度トレードオフの実測値は
 [タグなし（pointwise）モデル](../pre-trained-models.md#タグなしpointwiseモデル)
-を参照してください。CLI の `extract --tag-free` の実体です。
+を参照してください。[`train::segmentation`](train.md) に
+`tag_free` を指定すると、同じ特徴量で学習します。
 
 ### `extract_two_stage`
 
@@ -157,7 +158,7 @@ pub fn extract_two_stage_tsv(
 ) -> litsea::Result<()>
 ```
 
-`extract_two_stage` のタブ区切り版です（issue #198）。`extract_tsv` と `extract` の関係と同じです。`word/POS` のトークンをタブで区切り、トークンとして空白文字そのもの（`" "`）を含められます。空白のトークンには `/POS` サフィックスがありません。書き出すのは `output_prefix` からの同じ 3 つのファイルです。空白のトークンには stage-2 の行を書き出しませんが、語彙表には登録し、文字オフセットも進めます。そのため、隣の単語の文脈特徴量に空白が含まれます。韓国語や英語のような、テキストに空白を含む言語のための形式で、CLI の `extract --pos --format tsv` の実体です。
+`extract_two_stage` のタブ区切り版です（issue #198）。`extract_tsv` と `extract` の関係と同じです。`word/POS` のトークンをタブで区切り、トークンとして空白文字そのもの（`" "`）を含められます。空白のトークンには `/POS` サフィックスがありません。書き出すのは `output_prefix` からの同じ 3 つのファイルです。空白のトークンには stage-2 の行を書き出しませんが、語彙表には登録し、文字オフセットも進めます。そのため、隣の単語の文脈特徴量に空白が含まれます。韓国語や英語のような、テキストに空白を含む言語のための形式です。[`train::pos`](train.md) は、同じ特徴量で学習します。
 
 ## in-memory での抽出
 
@@ -218,4 +219,4 @@ pub enum TwoStageFeatureSet {
 - `Balanced` -- `Fast` のテンプレートに加えて、先頭/末尾文字そのものと単語の文字種文字列
 - `Fast`（既定） -- 実測に基づく最小構成: 表層、単語長、先頭/末尾文字種、隣接文脈文字とその文字種、2文字の接頭辞/接尾辞
 
-`Display`（小文字: `"full"`、`"balanced"`、`"fast"`）と `FromStr`（大文字と小文字を区別せず、不正な文字列には `ParseTwoStageFeatureSetError` を返す）も実装しています -- これは `--stage2-features` CLI フラグが受け付けるのと同じ名前です。[特徴量の抽出](../training-guide/extracting-features.md)を参照してください。この enum は `#[non_exhaustive]` なので、クレートの外で `match` するときはワイルドカードの腕が必要です。
+`Display`（小文字: `"full"`、`"balanced"`、`"fast"`）と `FromStr`（大文字と小文字を区別せず、不正な文字列には `ParseTwoStageFeatureSetError` を返す）も実装しています -- これは `--stage2-features` CLI フラグが受け付けるのと同じ名前です。[モデルの学習](../training-guide/training-models.md#単語分割と品詞推定)を参照してください。この enum は `#[non_exhaustive]` なので、クレートの外で `match` するときはワイルドカードの腕が必要です。

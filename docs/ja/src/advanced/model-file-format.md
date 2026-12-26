@@ -136,8 +136,8 @@ Perceptron のクラス数としても解釈できないため、既存のロー
 
 単独の Averaged Perceptron 形式（クラス数の行、ソート順のクラス名、続いて
 `feature\tclass\tweight` の行。[Averaged Perceptron](../algorithm/averaged-perceptron.md#モデルファイル形式)
-を参照）は、`litsea train --perceptron` が書き出す形式であり、二段構成モデルの
-`[stage2]` セクションに埋め込まれる形式でもあります。この形式の単独のファイルは
+を参照）は、二段構成モデルの `[stage2]` セクションに埋め込まれる形式で、ライブラリの
+`PerceptronTrainer` が書き出す形式でもあります。この形式の単独のファイルは
 品詞タグ付けのモデルとしては使えません。削除された joint POS モデルと同じ形式なので、
 二段構成のローダーと言語バインディングは、`litsea train --pos` で学習し直すよう
 求めるエラーでこれを拒否します。バインディングはモデルの種類を 1 行目から判定します:

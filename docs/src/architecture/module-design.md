@@ -14,7 +14,9 @@ graph TD
     perceptron["perceptron.rs<br/>Averaged Perceptron (POS)"]
     upos["upos.rs<br/>UPOS tags and labels"]
     extractor["extractor.rs<br/>Feature extraction"]
-    trainer["trainer.rs<br/>Training orchestration"]
+    corpus["corpus.rs<br/>Corpora of segmented sentences"]
+    train["train.rs<br/>Training from a corpus"]
+    trainer["trainer.rs<br/>Training from features files"]
     two_stage["two_stage.rs<br/>Two-stage model container"]
     user_dictionary["user_dictionary.rs<br/>User dictionary"]
     word_features["word_features.rs (private)<br/>Stage-2 word feature templates"]
@@ -38,11 +40,25 @@ graph TD
     normalize --> language
     segmenter --> extractor
     two_stage --> extractor
-    word_features --> extractor
     evaluation --> extractor
     language --> extractor
     upos --> extractor
+    corpus --> train
+    segmenter --> train
+    language --> train
+    packed_model --> train
+    word_features --> train
+    adaboost --> train
+    perceptron --> train
+    two_stage --> train
+    metrics --> train
+    upos --> train
+    error --> train
     packed_model --> extractor
+    train --> extractor
+    train --> trainer
+    upos --> corpus
+    error --> corpus
     adaboost --> trainer
     perceptron --> trainer
     two_stage --> trainer
@@ -169,9 +185,22 @@ Extracts features from a corpus for model training.
   - `extract_two_stage_tsv(corpus_path, output_prefix, feature_set)` -- Same for a space-preserving TSV corpus of `word/POS` tokens (issue #198, used for languages whose text has spaces)
   - Each path-based method has an in-memory twin that reads the corpus from a string and writes to writers (`extract_to_writer`, `extract_tsv_to_writer`, `extract_tag_free_to_writer`, `extract_tsv_tag_free_to_writer`, `extract_two_stage_to_writers`, `extract_two_stage_tsv_to_writers`); the path-based methods are not available on wasm32
 
-### `trainer.rs` -- Training Orchestration
+### `corpus.rs` -- Corpora
 
-High-level training workflows.
+- **`Corpus`** -- A text of segmented sentences, with or without UPOS tags. `parse(text, format)` finds out the separator of the words and whether they have tags; `append(other)`, `is_tagged()`, `sentences()`
+- **`CorpusFormat`** -- What separates the words: `Space` or `Tsv`
+
+### `train.rs` -- Training from a Corpus
+
+One call from a `Corpus` to a finished model (issue #504; see [Corpus and Training](../litsea/train.md)). The features go to the learner without a file in between. Backs the CLI's `litsea train`.
+
+- **`segmentation(...)`** -- Trains a 2-class averaged perceptron and collapses it to the `AdaBoost` model of a segmenter
+- **`pos(...)`** -- Trains both stages of a `TwoStageLearner`
+- **`adaboost(...)`** -- Trains an `AdaBoost` model by boosting, optionally going on from another model
+
+### `trainer.rs` -- Training from Features Files
+
+Trains from the files that `Extractor` writes. The language bindings use it.
 
 - **`Trainer`** -- Segmentation model training (AdaBoost)
   - `new(threshold, num_iterations, features_path)` -- Initialize from a features file
@@ -181,7 +210,6 @@ High-level training workflows.
   - `new(num_epochs, features_path)` / `load_model(uri)` / `train(running, model_path)` returning `MulticlassMetrics`
 - **`TwoStageTrainer`** -- Two-stage model training (issue #147): trains a stage-1 boundary `AveragedPerceptron` and a stage-2 word tagger from the files `Extractor::extract_two_stage` (or `extract_two_stage_tsv`) writes, then collapses stage 1 to AdaBoost format and assembles a `TwoStageLearner`
   - `new(num_epochs, dominance, features_prefix)` / `train(running, model_path)` returning `TwoStageMetrics` (see [Trainer](../litsea/trainer.md) for the full API)
-- **`TwoStageMetrics`** -- One `MulticlassMetrics` per stage of a `TwoStageTrainer::train` run (`stage1`, `stage2`)
 
 ### `two_stage.rs` -- Two-Stage Model Container
 
@@ -200,6 +228,7 @@ Defines the `litsea-two-stage` file format (see [Model File Format](../advanced/
 
 - **`BinaryMetrics`** -- Accuracy, precision, recall, confusion matrix (AdaBoost)
 - **`MulticlassMetrics`** -- Accuracy and macro-averaged precision/recall (Averaged Perceptron)
+- **`TwoStageMetrics`** -- One `MulticlassMetrics` per stage of a two-stage model (`stage1`, `stage2`)
 
 ### `evaluation.rs` -- Held-Out Evaluation Metrics
 
@@ -236,16 +265,20 @@ The library's `lib.rs` exposes the public modules and re-exports the main types:
 
 ```rust
 pub mod adaboost;
+pub mod corpus;
 pub mod error;
 pub mod evaluation;
 pub mod extractor;
 pub mod language;
 pub mod metrics;
 pub mod model_io;
+mod normalize;
 mod packed_model;
 mod packed_two_stage;
 pub mod perceptron;
 pub mod segmenter;
+mod syllable;
+pub mod train;
 pub mod trainer;
 pub mod two_stage;
 pub mod upos;
@@ -253,14 +286,15 @@ pub mod user_dictionary;
 mod word_features;
 
 pub use adaboost::AdaBoost;
+pub use corpus::{Corpus, CorpusFormat, CorpusWord, ParseCorpusFormatError};
 pub use error::{LitseaError, Result};
 pub use evaluation::{PosMetrics, SegmentationMetrics};
 pub use extractor::Extractor;
 pub use language::{Language, ParseLanguageError};
-pub use metrics::{BinaryMetrics, MulticlassMetrics};
+pub use metrics::{BinaryMetrics, MulticlassMetrics, TwoStageMetrics};
 pub use perceptron::AveragedPerceptron;
 pub use segmenter::{SegmentBuffer, Segmenter};
-pub use trainer::{PerceptronTrainer, Trainer, TwoStageMetrics, TwoStageTrainer};
+pub use trainer::{PerceptronTrainer, Trainer, TwoStageTrainer};
 pub use two_stage::{
     ModelKind, ParseTwoStageFeatureSetError, TwoStageFeatureSet, TwoStageLearner,
 };

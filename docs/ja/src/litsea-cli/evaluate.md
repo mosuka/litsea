@@ -5,9 +5,9 @@ stderr に出力します（stdout には何も出力しません）。`train` �
 見ていないテキストに対する品質を測定します。
 
 **ゴールドコーパス**とは、正解が書かれたテキストファイルです: 1 行 1 文で、
-人手アノテーションにより正しいトークンへ分割済みのもの（学習用コーパスと同じ
-ファイル形式 — 空白区切り・タブ区切り、`--pos` 時は `word/POS`）。ファイル先頭の
-バイトオーダーマーク（BOM）は無視します（issue #281）。「ゴールド」は
+人手アノテーションにより正しいトークンへ分割済みのもの。形式は
+[学習用のコーパス](train.md#コーパスの形式)と同じで、語の区切り（スペースかタブ）と
+タグの有無をファイルから判定します。`--pos` を付けなければ、タグは無視します。「ゴールド」は
 モデル出力の採点基準となる正解（ゴールドスタンダード）を指します。意味のある
 **held-out** 評価にするには、モデルの学習に使っていない文で構成されている必要が
 あります — 同梱の `resources/eval/` は UD GSD（日本語・中国語・韓国語・フランス語・スペイン語）、
@@ -49,8 +49,8 @@ litsea evaluate [OPTIONS] <MODEL_URI> <GOLD_FILE>
 | Option | Default | Description |
 |--------|---------|------------|
 | `-l`, `--language <LANGUAGE>` | `japanese` | モデルとゴールドコーパスの言語。[サポート言語](../language-support/overview.md#サポート言語)の名前かコード（`japanese` / `ja` など）を指定する。一覧は `--help` に表示される |
-| `--pos` | off | 単語分割と品詞推定を同時に評価します。[二段構成](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage)モデル（`train --pos`）が必要です。ゴールド形式は下記の `--format` と組み合わせて選択します |
-| `--format <FORMAT>` | `space` | ゴールドコーパスの形式。`--pos` なしの場合: `space`（スペース区切りトークン）または `tsv`（タブ区切りトークン。韓国語や英語の空白保持コーパスのように、トークンとして空白文字そのものを含められます）。`--pos` ありの場合: `space` は `"word/POS word/POS ..."`（二段構成の学習コーパス形式、無空白）を、`tsv` はタブ区切りの `"word/POS"` トークン（トークンは空白文字も可）を選択します（issue #196/#198。テキストに空白がある言語の二段構成モデルが学習に使っている空白保持形式であり、これらの言語（[言語間の違い](../language-support/overview.md#言語間の違い)を参照）では学習時と実際の入力の双方に一致するプロトコルです） |
+| `--pos` | off | 単語分割と品詞推定を同時に評価します。[二段構成](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage)モデル（`train --pos`）と、すべての語に UPOS タグがあるゴールドコーパスが必要です |
+| `--format <FORMAT>` | ファイルから判定 | ゴールドコーパスの語の区切り: `space` か `tsv`（タブ）。指定が要るのは、タブ区切りのコーパスにタブが 1 つも無いとき、つまりどの行も 1 語のときだけです |
 | `--user-words <FILE>` | なし | 評価時に適用するユーザー辞書（issue #263、#264）。ファイル形式と意味論は [`segment --user-words`](segment.md) と同じで、`--pos` ではタグも適用します |
 | `--user-words-gate <RATIO>` | なし | `--user-words` の flip ratio による gate（`0.0..=1.0`。`segment --user-words-gate` 参照）。`--user-words` が必要です |
 
@@ -92,15 +92,15 @@ UD Classical_Chinese-Kyoto、UD Vietnamese-VTB、UD French-GSD、UD Spanish-GSD�
 
 ```sh
 litsea evaluate -l japanese models/japanese.model resources/eval/japanese_gsd_test.txt
-litsea evaluate -l korean --format tsv models/korean.model resources/eval/korean_gsd_test.tsv
+litsea evaluate -l korean models/korean.model resources/eval/korean_gsd_test.tsv
 litsea evaluate -l chinese models/chinese.model resources/eval/chinese_gsd_test.txt
-litsea evaluate -l english --format tsv models/english.model resources/eval/english_ewt_test.tsv
-litsea evaluate -l thai --format tsv models/thai.model resources/eval/thai_tud_test.tsv
+litsea evaluate -l english models/english.model resources/eval/english_ewt_test.tsv
+litsea evaluate -l thai models/thai.model resources/eval/thai_tud_test.tsv
 litsea evaluate -l classical_chinese models/classical_chinese.model resources/eval/classical_chinese_kyoto_test.txt
-litsea evaluate -l vietnamese --format tsv models/vietnamese.model resources/eval/vietnamese_vtb_test.tsv
-litsea evaluate -l french --format tsv models/french.model resources/eval/french_gsd_test.tsv
-litsea evaluate -l spanish --format tsv models/spanish.model resources/eval/spanish_gsd_test.tsv
-litsea evaluate -l portuguese --format tsv models/portuguese.model resources/eval/portuguese_alienista_test.tsv
+litsea evaluate -l vietnamese models/vietnamese.model resources/eval/vietnamese_vtb_test.tsv
+litsea evaluate -l french models/french.model resources/eval/french_gsd_test.tsv
+litsea evaluate -l spanish models/spanish.model resources/eval/spanish_gsd_test.tsv
+litsea evaluate -l portuguese models/portuguese.model resources/eval/portuguese_alienista_test.tsv
 litsea evaluate --pos -l japanese models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
 ```
 
@@ -148,18 +148,18 @@ litsea evaluate --pos --user-words words.txt -l japanese models/japanese_pos.mod
 ```
 
 テキストに空白がある言語（[言語間の違い](../language-support/overview.md#言語間の違い)を参照）の二段構成モデルは、空白保持コーパスで
-学習しているため（issue #198）、`--pos --format tsv` を `*_pos_spaced.tsv` のゴールドに対して
+学習しているため（issue #198）、`--pos` を付けて `*_pos_spaced.tsv` のゴールドに対して
 実行して評価してください -- このプロトコルは、学習時と、`segment --pos` が実際に受け取る
 スペース付きのテキストの双方に一致します:
 
 ```sh
-litsea evaluate --pos --format tsv -l korean models/korean_pos.model resources/eval/korean_gsd_test_pos_spaced.tsv
-litsea evaluate --pos --format tsv -l english models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
-litsea evaluate --pos --format tsv -l thai models/thai_pos.model resources/eval/thai_tud_test_pos_spaced.tsv
-litsea evaluate --pos --format tsv -l vietnamese models/vietnamese_pos.model resources/eval/vietnamese_vtb_test_pos_spaced.tsv
-litsea evaluate --pos --format tsv -l french models/french_pos.model resources/eval/french_gsd_test_pos_spaced.tsv
-litsea evaluate --pos --format tsv -l spanish models/spanish_pos.model resources/eval/spanish_gsd_test_pos_spaced.tsv
-litsea evaluate --pos --format tsv -l portuguese models/portuguese_pos.model resources/eval/portuguese_alienista_test_pos_spaced.tsv
+litsea evaluate --pos -l korean models/korean_pos.model resources/eval/korean_gsd_test_pos_spaced.tsv
+litsea evaluate --pos -l english models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
+litsea evaluate --pos -l thai models/thai_pos.model resources/eval/thai_tud_test_pos_spaced.tsv
+litsea evaluate --pos -l vietnamese models/vietnamese_pos.model resources/eval/vietnamese_vtb_test_pos_spaced.tsv
+litsea evaluate --pos -l french models/french_pos.model resources/eval/french_gsd_test_pos_spaced.tsv
+litsea evaluate --pos -l spanish models/spanish_pos.model resources/eval/spanish_gsd_test_pos_spaced.tsv
+litsea evaluate --pos -l portuguese models/portuguese_pos.model resources/eval/portuguese_alienista_test_pos_spaced.tsv
 ```
 
 韓国語と英語の `*_pos.txt` のゴールドは、issue #198 以前に使っていた空白非保持の

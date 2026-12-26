@@ -156,7 +156,7 @@ PÚBLICO の文で 0.71 ポイント（SE 0.11）、Folha の文で 0.35 ポイ�
 足し、一部の文を 1 行につないだもの（17,394 行。
 [コーパスの準備](../training-guide/preparing-corpus.md#1-行に複数の文)を参照）で学習し、
 test split に対して、空白トークンをスコアリングから除外した
-`litsea evaluate --format tsv` で採点しています。「規則」は、モデルを使わずに、空白と、
+`litsea evaluate` で採点しています。「規則」は、モデルを使わずに、空白と、
 句読点・記号の各文字の前後で分割したものです。「連結」は、1 行に最大 5 文をつないだ
 ときの `portuguese.model` の単語 F1 です。最後の 4 つは、モデルの学習に使って
 いません。
@@ -188,8 +188,8 @@ train=$(bash scripts/download_udtreebank.sh -l pt-portjur -o /tmp)
 test="${train%-train.conllu}-test.conllu"
 bash scripts/corpus_udtreebank.sh -s "$test" /tmp/portuguese_test.tsv
 bash scripts/corpus_udtreebank.sh -p -s "$test" /tmp/portuguese_test_pos_spaced.tsv
-litsea evaluate -l portuguese --format tsv models/portuguese.model /tmp/portuguese_test.tsv
-litsea evaluate --pos --format tsv -l portuguese models/portuguese_pos.model /tmp/portuguese_test_pos_spaced.tsv
+litsea evaluate -l portuguese models/portuguese.model /tmp/portuguese_test.tsv
+litsea evaluate --pos -l portuguese models/portuguese_pos.model /tmp/portuguese_test_pos_spaced.tsv
 ```
 
 Bosque（`pt-bosque`）では、先に Folha の文を取り出し、そのファイルを変換します
@@ -203,7 +203,7 @@ awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = CF/' "$test" > /tmp/bosque_fol
 
 - **学習コーパス**: 6 つの train split に、敬称とイニシャルのための文を足し、一部の文を
   つないだもの（17,394 行、空白保持 TSV コーパス）
-- **学習オプション**: `--format tsv --tag-free`、ベーステンプレートと `TW`、
+- **学習オプション**: `--tag-free`、ベーステンプレートと `TW`、
   Averaged Perceptron を 20 エポック学習、AdaBoost のスカラー重みへ畳み込み、
   剪定なし（14,918 特徴量） -- 詳しい手順は
   [学習手順](../pre-trained-models.md#学習手順)を参照

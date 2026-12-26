@@ -26,7 +26,7 @@ pub struct BinaryMetrics {
 /// Evaluation metrics for multiclass classification
 /// ([`crate::perceptron::AveragedPerceptron`]), using macro averages.
 ///
-/// Also used for the two-class boundary case: [`crate::trainer::TwoStageMetrics`]'s
+/// Also used for the two-class boundary case: [`TwoStageMetrics`]'s
 /// `stage1`/`stage2` fields are both `MulticlassMetrics`, including stage 1
 /// (the `B`/`O` boundary classifier), which is binary classification
 /// measured with this nominally-multiclass type.
@@ -46,4 +46,15 @@ pub struct MulticlassMetrics {
     pub predicted_per_class: HashMap<String, usize>,
     /// Gold (true) label count per class
     pub gold_per_class: HashMap<String, usize>,
+}
+
+/// Metrics of a two-stage model on its training data: one
+/// [`MulticlassMetrics`] per stage (stage 1 measured over its 2 boundary
+/// classes, stage 2 over the UPOS tags).
+#[derive(Debug, Clone)]
+pub struct TwoStageMetrics {
+    /// Metrics of the stage-1 boundary classifier.
+    pub stage1: MulticlassMetrics,
+    /// Metrics of the stage-2 word-level tagger.
+    pub stage2: MulticlassMetrics,
 }

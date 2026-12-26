@@ -100,39 +100,13 @@ Prepare a corpus with words separated by spaces in advance.
 
     ```
 
-Extract the information and features from the corpus. Use the `-l` flag to specify the language (`japanese` or its code `ja`, for example; [Supported Languages](docs/src/language-support/overview.md#supported-languages) has the values):
+Train a model from the corpus. Use the `-l` flag to specify the language (`japanese` or its code `ja`, for example; [Supported Languages](docs/src/language-support/overview.md#supported-languages) has the values), and `--epochs` to set how many times to go through the corpus:
 
 ```sh
-./target/release/litsea extract -l japanese ./corpus.txt ./features.txt
+./target/release/litsea train -l japanese --epochs 50 ./corpus.txt ./my.model
 ```
 
-The output from the `extract` command is similar to:
-
-```text
-Feature extraction completed successfully.
-```
-
-Train the features output by the above command using AdaBoost. Use `-t` to set the weak classifier accuracy threshold and `-i` to set the maximum number of iterations:
-
-```sh
-./target/release/litsea train -t 0.0001 -i 20000 ./features.txt ./models/my_model.model
-```
-
-(The bundled segmentation models (`<language>.model`) are *not* produced this way — see [Pre-trained models](#pre-trained-models) below for their actual training procedure.)
-
-The `train` command reports metrics computed on the training data (with enough iterations the model can fit the training corpus almost perfectly; evaluate on held-out text for a realistic quality estimate):
-
-```text
-Result Metrics:
-  Accuracy: 100.00% ( 1075868 / 1075869 )
-  Precision: 100.00% ( 161283 / 161284 )
-  Recall: 100.00% ( 161283 / 161283 )
-  Confusion Matrix:
-    True Positives: 161283
-    False Positives: 1
-    False Negatives: 0
-    True Negatives: 914585
-```
+`train` prints how well the model fits the corpus. Evaluate it with `litsea evaluate` on text that was not trained on for a realistic quality estimate. The bundled models are made with this command too; [Training Procedure](docs/src/pre-trained-models.md#training-procedure) has their corpora and options, and [`train`](docs/src/litsea-cli/train.md) all options.
 
 ## How to segment sentences into words
 
@@ -190,7 +164,7 @@ Litsea/PROPN は/ADP Tiny/PROPN Segmenter/NOUN を/ADP 参考/NOUN に/ADP 開�
 
 ## How to train two-stage POS models
 
-POS model training uses [Universal Dependencies](https://universaldependencies.org/) Treebanks as training data. The workflow consists of three steps: prepare corpus, extract features, and train.
+POS model training uses [Universal Dependencies](https://universaldependencies.org/) Treebanks as training data. The workflow has two steps: prepare a corpus, and train.
 
 ### Step 1: Prepare corpus from UD Treebank
 
@@ -216,27 +190,21 @@ conllu_file=$(bash scripts/download_udtreebank.sh -l en -o /tmp)
 bash scripts/corpus_udtreebank.sh -p -s "$conllu_file" pos_corpus.tsv
 ```
 
-### Step 2: Extract two-stage features
+### Step 2: Train the two-stage model
 
-Use the `--pos` flag with the `extract` command to extract the three feature files (stage-1 boundary features, stage-2 word-level features, and the candidate-tag lexicon) from the POS corpus:
-
-```sh
-./target/release/litsea extract --pos -l japanese ./pos_corpus.txt ./pos_features
-```
-
-For the space-preserving corpus, add `--format tsv` so `extract --pos` reads its tab-separated `word/POS` tokens. The bundled `english_pos.model` also uses the `full` stage-2 feature set (see [Extracting Features](docs/src/training-guide/extracting-features.md#two-stage-feature-extraction)):
+With the `--pos` flag, `train` trains a binary boundary classifier (stage 1) plus a word-level tagger (stage 2), and writes them with a lexicon of candidate tags as one model file:
 
 ```sh
-./target/release/litsea extract --pos --format tsv --stage2-features full -l english ./pos_corpus.tsv ./pos_features
+./target/release/litsea train -l japanese --pos --epochs 50 ./pos_corpus.txt ./my_pos.model
 ```
 
-### Step 3: Train the two-stage model
-
-Use the `--pos` flag with the `train` command to train a binary boundary classifier (stage 1) plus a word-level tagger (stage 2), assembled with the candidate-tag lexicon into a single `litsea-two-stage` model file (its first line declares format `v1` to `v4`, the version its stage-1 features need). Use `--num-epochs` to set the number of training epochs (the bundled `japanese_pos.model` uses 50; for the others, see [Pre-trained Models](docs/src/pre-trained-models.md#two-stage-pos-tagging-models)):
+The space-preserving corpus needs no option: `train` sees from its tabs what format it has. `--stage2-features full` gives a better but slower tagger, which most bundled models use (see [Training Models](docs/src/training-guide/training-models.md#word-segmentation-and-pos-tagging)):
 
 ```sh
-./target/release/litsea train --pos --num-epochs 50 ./pos_features ./models/japanese_pos.model
+./target/release/litsea train -l english --pos --stage2-features full --epochs 50 ./pos_corpus.tsv ./my_pos.model
 ```
+
+A tagged corpus also trains a segmentation model, without `--pos`.
 
 See [Two-Stage Tagging](docs/src/algorithm/two-stage-tagging.md) for the architecture and measured quality/speed figures.
 
@@ -263,13 +231,13 @@ The output will look like:
   Trained on the [UD Japanese-GSD](https://github.com/UniversalDependencies/UD_Japanese-GSD) Treebank as a 2-class Averaged Perceptron, losslessly collapsed to AdaBoost-format scalar weights (see [Pre-trained Models](docs/src/pre-trained-models.md) for the procedure), with the character trigram templates (issue #336). Held-out word F1: 97.20%.
 
 - **korean.model**
-  Trained on the [UD Korean-GSD](https://github.com/UniversalDependencies/UD_Korean-GSD) Treebank with a space-preserving corpus, same collapsed-perceptron procedure as above but tag-free (`extract --tag-free`), making it pointwise so `segment` skips its sequential scoring pass, and with some sentences joined into one line (issue #501). Held-out word F1: 99.88%.
+  Trained on the [UD Korean-GSD](https://github.com/UniversalDependencies/UD_Korean-GSD) Treebank with a space-preserving corpus, same collapsed-perceptron procedure as above but tag-free (`train --tag-free`), making it pointwise so `segment` skips its sequential scoring pass, and with some sentences joined into one line (issue #501). Held-out word F1: 99.88%.
 
 - **chinese.model**
   Trained on the [UD Chinese-GSD](https://github.com/UniversalDependencies/UD_Chinese-GSD) Treebank (Traditional characters) and the [UD Chinese-GSDSimp](https://github.com/UniversalDependencies/UD_Chinese-GSDSimp) Treebank (the same sentences in Simplified characters), same collapsed-perceptron procedure as above. Held-out word F1: 90.46% on GSD, 90.33% on GSDSimp.
 
 - **english.model**
-  Trained on the [UD English-EWT](https://github.com/UniversalDependencies/UD_English-EWT) Treebank with a space-preserving corpus, same collapsed-perceptron procedure as above but tag-free (`extract --tag-free`), with the character trigram templates (issue #336) and some sentences joined into one line (issue #501). Held-out word F1: 98.55%, and 98.51% on lines of up to five sentences.
+  Trained on the [UD English-EWT](https://github.com/UniversalDependencies/UD_English-EWT) Treebank with a space-preserving corpus, same collapsed-perceptron procedure as above but tag-free (`train --tag-free`), with the character trigram templates (issue #336) and some sentences joined into one line (issue #501). Held-out word F1: 98.55%, and 98.51% on lines of up to five sentences.
 
 - **thai.model**
   Trained on the [UD Thai-TUD](https://github.com/UniversalDependencies/UD_Thai-TUD) Treebank with a space-preserving corpus, same collapsed-perceptron procedure as above, keeping the tag-dependent templates, with the character trigram (issue #336) and 4-gram (issue #343) templates. Held-out word F1: 89.05%, up from 83.54% without either (see [Thai](docs/src/language-support/thai.md)).
@@ -303,13 +271,13 @@ The output will look like:
 
 ## How to retrain existing models
 
-You can further improve performance by resuming training from an existing model with new corpora:
+A model cannot be trained further. To add data, train again on the old corpus and the new one; `train` takes several files:
 
 ```sh
-./target/release/litsea train -t 0.0001 -i 20000 -m ./models/my_model.model ./new_features.txt ./models/my_model.model
+./target/release/litsea train -l japanese --epochs 50 ./corpus.txt ./new_corpus.txt ./my.model
 ```
 
-(This incremental-retraining path applies to plain AdaBoost models. The bundled segmentation models (`<language>.model`) are retrained from scratch via the collapsed-perceptron procedure instead, not incrementally. `train --pos` does not support `-m`/incremental training at all.)
+Only a model trained by boosting (`--adaboost`) can go on from an existing one, with `-m` (see [Retraining Models](docs/src/training-guide/retraining-models.md)).
 
 ## License
 

@@ -101,7 +101,7 @@ Litsea は、各単語境界候補の周辺の局所的なコンテキストを�
 
 `TW*` 特徴量を持つモデルは `litsea-segmentation v2` の行で、`QW*` 特徴量を持つモデルは `litsea-segmentation v3` の行で、`SY1`〜`SY3` 特徴量を持つモデルは `litsea-segmentation v4` の行で、`SY4`〜`SY7` 特徴量を持つモデルは `litsea-segmentation v5` の行で始まります。litsea 0.16.0 以前はそのどれの読み込みも拒否し、0.20.0 以前は v5 の読み込みを拒否します（[モデルファイル形式](../advanced/model-file-format.md)を参照）。
 
-`litsea extract --tag-free`（境界パイプライン専用で、`--pos` とは併用できません）を使うと、タグに依存する 16 個のテンプレート（`UP*`、`BP*`、`UQ*`、`BQ*`、`TQ*`）が除かれ、たとえば日本語では 30 個、韓国語では 22 個のテンプレートが残ります。このような特徴量で学習したモデルは pointwise になるため、`segment()` は逐次スコアリングのパスを省略します（[予測パイプライン](prediction-pipeline.md)を参照）。`korean.model` や `english.model` など、同梱の単語分割モデルの多くはこの方法で学習されています（[言語間の違い](../language-support/overview.md#言語間の違い)を参照）。
+`litsea train --tag-free`（分割モデル専用）を使うと、タグに依存する 16 個のテンプレート（`UP*`、`BP*`、`UQ*`、`BQ*`、`TQ*`）が除かれ、たとえば日本語では 30 個、韓国語では 22 個のテンプレートが残ります。このような特徴量で学習したモデルは pointwise になるため、`segment()` は逐次スコアリングのパスを省略します（[予測パイプライン](prediction-pipeline.md)を参照）。`korean.model` や `english.model` など、同梱の単語分割モデルの多くはこの方法で学習されています（[言語間の違い](../language-support/overview.md#言語間の違い)を参照）。
 
 ## 単一の真実の源
 
@@ -159,15 +159,15 @@ Tags:    U    U    U    U    ?    ?   ...  ?
 - **B** -- 「Boundary」タグ（単語の開始）
 - **O** -- 「Other」タグ（継続）
 
-境界（AdaBoost）パイプラインでは、特徴量は位置 4 から len-4 まで（両端を含む）抽出されます。二段構成の抽出（`extract --pos`）では、
-位置 3（最初の実際の文字）についても stage-1 の行が出力され、そのラベルは常に `B` です。これは、`segment_with_pos` が最初の単語の品詞を
+境界（AdaBoost）パイプラインでは、特徴量は位置 4 から len-4 まで（両端を含む）抽出されます。二段構成のモデルの stage 1 は、
+位置 3（最初の実際の文字）も学習に使い、そのラベルは常に `B` です。これは、`segment_with_pos` が最初の単語の品詞を
 導出するために位置 3 でも予測していた、削除済みの joint POS モデルの名残です（#100）。`segment()` も `segment_with_pos()` も、
 位置 3 は常に最初の単語の先頭なので採点しません。
 位置は 4（または 3）から len-4 まで（両端を含む）実行され、i-3 から i+2 の完全なウィンドウが利用可能です。
 
 ## 学習データの形式
 
-`extract` コマンドは以下の形式で特徴量をファイルに書き出します（コーパス行 `これ は テスト です 。` に対する実際の出力です）:
+`litsea train` は、特徴量をファイルに書き出さずに学習器へ渡します。ライブラリの [`Extractor`](../litsea/extractor.md) は、以下の形式でファイルに書き出します（コーパス行 `これ は テスト です 。` に対する実際の出力です）:
 
 ```text
 -1	BC1:OI	BC2:II	BC3:II	BP1:UU	BP2:UU	BQ1:UOI	BQ2:UII	BQ3:UOI	BQ4:UII	BW1:B1こ	...
@@ -199,4 +199,4 @@ Tags:    U    U    U    U    ?    ?   ...  ?
 
 合計23個のテンプレートです。文の範囲外の文脈位置には、文字レベルパイプラインの `B1`-`B3` / `E1`-`E3` パディング（上記参照）と同様に、開始/終了センチネル文字が使用されます。
 
-すべてのテンプレートが毎回の抽出で書き出されるわけではありません。`.stage2` 特徴量ファイルにどのサブセットが含まれるかは、抽出時の `TwoStageFeatureSet`（`full` / `balanced` / `fast`）によって制御されます -- CLI フラグと各バリアントに含まれるテンプレートについては[特徴量の抽出](../training-guide/extracting-features.md#二段構成の特徴量抽出)を参照してください。
+どのモデルもすべてのテンプレートを使うわけではありません。どの組で学習するかは `litsea train --stage2-features`（`full` / `balanced` / `fast`）で選びます。それぞれに含まれるテンプレートは[モデルの学習](../training-guide/training-models.md#単語分割と品詞推定)を参照してください。

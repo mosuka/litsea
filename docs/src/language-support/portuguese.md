@@ -170,7 +170,7 @@ Both models are trained on the train splits above (21,070 sentences), with
 940 sentences added for titles and initials and some sentences joined into
 one line (17,394 lines; see [Preparing a
 Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line)),
-and scored on the test splits with `litsea evaluate --format tsv`, space
+and scored on the test splits with `litsea evaluate`, space
 tokens excluded from scoring. "Rule" splits at spaces and around each
 punctuation or symbol character, without a model. "Joined" is the Word F1 of
 `portuguese.model` with up to five sentences per line. The models are not
@@ -204,8 +204,8 @@ train=$(bash scripts/download_udtreebank.sh -l pt-portjur -o /tmp)
 test="${train%-train.conllu}-test.conllu"
 bash scripts/corpus_udtreebank.sh -s "$test" /tmp/portuguese_test.tsv
 bash scripts/corpus_udtreebank.sh -p -s "$test" /tmp/portuguese_test_pos_spaced.tsv
-litsea evaluate -l portuguese --format tsv models/portuguese.model /tmp/portuguese_test.tsv
-litsea evaluate --pos --format tsv -l portuguese models/portuguese_pos.model /tmp/portuguese_test_pos_spaced.tsv
+litsea evaluate -l portuguese models/portuguese.model /tmp/portuguese_test.tsv
+litsea evaluate --pos -l portuguese models/portuguese_pos.model /tmp/portuguese_test_pos_spaced.tsv
 ```
 
 For Bosque (`pt-bosque`), take the sentences from Folha first and convert
@@ -219,7 +219,7 @@ awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = CF/' "$test" > /tmp/bosque_fol
 
 - **Training corpus**: the six train splits, sentences added for titles and
   initials, some sentences joined (17,394 lines, space-preserving TSV corpus)
-- **Training options**: `--format tsv --tag-free`, the base templates and
+- **Training options**: `--tag-free`, the base templates and
   `TW`, 20 epochs of Averaged Perceptron training, collapsed to AdaBoost
   scalar weights, not pruned (14,918 features) -- see
   [Training Procedure](../pre-trained-models.md#training-procedure)

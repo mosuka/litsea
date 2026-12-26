@@ -193,7 +193,7 @@ let label = learner.predict(&attrs);
 pub fn bias(&self) -> f64
 ```
 
-Returns the bias term: `-sum(all model weights) / 2.0`. The value is cached and kept in sync by every weight-mutating path, so this is O(1).
+Returns the bias term: the one in the file for a loaded model, and `-sum(all model weights) / 2.0` during training. The value is cached, so this is O(1).
 
 ## Evaluation
 

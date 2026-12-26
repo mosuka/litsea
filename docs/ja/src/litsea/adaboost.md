@@ -186,7 +186,7 @@ let label = learner.predict(&attrs);
 pub fn bias(&self) -> f64
 ```
 
-バイアス項を返します: `-sum(all model weights) / 2.0`。この値はキャッシュされ、重みを変更するすべての経路で同期されるため、この呼び出しは O(1) です。
+バイアス項を返します。読み込んだモデルではファイルのバイアスで、学習中は `-sum(all model weights) / 2.0` です。この値はキャッシュされるので、この呼び出しは O(1) です。
 
 ## 評価
 

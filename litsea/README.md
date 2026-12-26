@@ -5,6 +5,8 @@ Litsea is an extremely compact word segmentation and POS (Part-of-Speech) taggin
 The library provides the following key modules:
 
 - `segmenter` — Word segmentation (AdaBoost) and two-stage segmentation + POS tagging
+- `corpus` — Corpora of segmented sentences, with or without POS tags
+- `train` — Training a model from a corpus
 - `extractor` — Feature extraction from corpora (with or without POS annotations)
 - `adaboost` — AdaBoost binary classifier for word boundary detection
 - `two_stage` — Two-stage POS model: boundary classifier + candidate-tag lexicon + word-level tagger
@@ -68,58 +70,31 @@ Prepare a corpus with words separated by spaces in advance.
 
     ```
 
-Extract the information and features from the corpus:
+Train a model from the corpus. `-l` names the language, and `--epochs` sets how many times to go through the corpus:
 
 ```sh
-./target/release/litsea extract ./resources/corpus.txt ./resources/features.txt
+./target/release/litsea train -l japanese --epochs 50 ./corpus.txt ./my.model
 ```
 
-The output from the `extract` command is similar to:
-
-```text
-Feature extraction completed successfully.
-```
-
-Train the features output by the above command using AdaBoost. Training stops if the new weak classifier’s accuracy falls below 0.001 or after 10,000 iterations.
-
-```sh
-./target/release/litsea train -t 0.001 -i 10000 ./resources/features.txt ./resources/model
-```
-
-The output from the `train` command is similar to:
-
-```text
-finding instances...: 61 instances found
-loading instances...: 61/61 instances loaded
-Iteration 9999 - margin: 0.16068839956263622
-Result Metrics:
-  Accuracy: 100.00% ( 61 / 61 )
-  Precision: 100.00% ( 24 / 24 )
-  Recall: 100.00% ( 24 / 24 )
-  Confusion Matrix:
-    True Positives: 24
-    False Positives: 0
-    False Negatives: 0
-    True Negatives: 37
-```
+See [Training Guide](https://mosuka.github.io/litsea/en/training-guide.html) for how to prepare a corpus from a treebank.
 
 ## How to segment sentences into words
 
-Use the trained model to segment sentences:
+Use a trained model to segment sentences, here the bundled `japanese.model`:
 
 ```sh
-echo "LitseaはTinySegmenterを参考に開発された、Rustで実装された極めてコンパクトな単語分割ソフトウェアです。" | ./target/release/litsea segment ./resources/model
+echo "LitseaはTinySegmenterを参考に開発された、Rustで実装された極めてコンパクトな単語分割ソフトウェアです。" | ./target/release/litsea segment -l japanese ./models/japanese.model
 ```
 
 The output will look like:
 
 ```text
-Litsea は TinySegmenter を 参考 に 開発 さ れ た 、 Rust で 実装 さ れ た 極めて コンパクト な 単語 分割 ソフトウェア です 。
+Litsea は Tiny Segmenter を 参考 に 開発 さ れ た 、 Rust で 実装 さ れ た 極めて コンパクト な 単語 分割 ソフトウェア です 。
 ```
 
 ## How to segment sentences with POS tagging
 
-Use `Segmenter::with_two_stage_learner()` and `segment_with_pos()` for word segmentation and POS tagging with a two-stage model (`litsea-two-stage v1` format, trained with `litsea extract --pos` + `litsea train --pos`):
+Use `Segmenter::with_two_stage_learner()` and `segment_with_pos()` for word segmentation and POS tagging with a two-stage model (trained with `litsea train --pos`):
 
 ```rust
 use litsea::language::Language;
@@ -146,10 +121,10 @@ The repository's `models/` directory holds the bundled segmentation models (`<la
 
 ## How to retrain existing models
 
-You can further improve performance by resuming training from an existing model with new corpora:
+To add data, train again on the old corpus and the new one; `train` takes several files:
 
 ```sh
-./target/release/litsea train -t 0.001 -i 10000 -m ./resources/model ./resources/new_features.txt ./resources/new_model
+./target/release/litsea train -l japanese --epochs 50 ./corpus.txt ./new_corpus.txt ./my.model
 ```
 
 ## License

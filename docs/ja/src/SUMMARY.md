@@ -41,6 +41,7 @@
 
 - [ライブラリ概要](litsea.md)
   - [Segmenter](litsea/segmenter.md)
+  - [コーパスと学習](litsea/train.md)
   - [Extractor](litsea/extractor.md)
   - [Trainer](litsea/trainer.md)
   - [AdaBoost](litsea/adaboost.md)
@@ -53,10 +54,10 @@
 # litsea-cli (CLI)
 
 - [CLI 概要](litsea-cli.md)
-  - [extract](litsea-cli/extract.md)
   - [train](litsea-cli/train.md)
   - [segment](litsea-cli/segment.md)
   - [evaluate](litsea-cli/evaluate.md)
+  - [model](litsea-cli/model.md)
 
 # バインディング
 
@@ -77,7 +78,6 @@
 
 - [トレーニングガイド](training-guide.md)
   - [コーパスの準備](training-guide/preparing-corpus.md)
-  - [特徴量の抽出](training-guide/extracting-features.md)
   - [モデルの訓練](training-guide/training-models.md)
   - [モデルの評価](training-guide/evaluating-models.md)
   - [モデルの再訓練](training-guide/retraining-models.md)

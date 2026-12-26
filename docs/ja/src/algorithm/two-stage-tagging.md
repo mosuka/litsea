@@ -190,7 +190,7 @@ issue #198 までは、二段構成の extractor は空白区切りの `word/POS
 処理ですが、韓国語・英語では入力が持つ最も強い境界シグナルを
 捨ててしまっていました。
 
-代わりに空白保持コーパス（`extract --pos --format tsv`）で学習することで、
+代わりに空白保持コーパス（issue #198）で学習することで、
 両言語とも専用の分割モデルと同水準に到達しました:
 
 | 言語 | Word F1（変更前） | Word F1（変更後） | Tagged F1（変更前） | Tagged F1（変更後） |
@@ -257,9 +257,9 @@ trigram で学習し直してからは（issue #336）、どちらも 98.59%
 
 ## stage-2 特徴量セットの選び方
 
-stage 2 の単語単位タガーは 3 種類の特徴量セット（`litsea extract
---pos` の `--stage2-features`。[特徴量の抽出](../training-guide/extracting-features.md)を参照）で
-抽出でき、タグ付け品質とスループットをトレードオフできます。分割品質は
+stage 2 の単語単位タガーは 3 種類の特徴量セット（`litsea train
+--pos` の `--stage2-features`。[モデルの学習](../training-guide/training-models.md#単語分割と品詞推定)を参照）で
+学習でき、タグ付け品質とスループットをトレードオフできます。分割品質は
 影響を受けません -- 分割は stage 1 だけで決まります。以下の中国語の列は
 `chinese_pos.model` と同じ 50 エポックでの値です。各列の出どころは
 表の下の注記を参照してください。
@@ -325,6 +325,6 @@ UD Spanish-AnCora で 1.46 ポイント、Spanish-GSD で 0.86 ポイント上�
 ポルトガル語（issue #465）では、dev の Tagged F1 で `full` が `balanced` を、
 ツリーバンクごとに 0.6〜1.4 ポイント上回ったため、`portuguese_pos.model` は `full` を
 20 エポックで使用しています。
-別の特徴量セットで再学習するには
-`extract --pos --stage2-features <set>` + `train --pos` を再実行するだけで、
-パイプラインの他の部分を変更する必要はありません。
+別の特徴量セットで再学習するには、
+`litsea train --pos --stage2-features <set>` をもう一度実行します。ほかに変えるものは
+ありません。

@@ -83,8 +83,7 @@ and a few punctuation cases) those spaces mark most word boundaries. Like
 **space-preserving TSV corpus**: tokens are tab-separated and each space is
 kept as its own token, so the training text contains the space characters
 of the original sentence and the model can use them as boundary context.
-Generate the corpus with `corpus_udtreebank.sh -s` and extract features
-with `litsea extract --format tsv`. At inference no special handling is
+Generate the corpus with `corpus_udtreebank.sh -s`. At inference no special handling is
 needed: `segment()` receives the spaced text as-is and emits each space as
 its own token.
 
@@ -116,7 +115,7 @@ is a near-trivial rule for the model and does not affect held-out Word F1
   sentences added for titles (`Prof.`) and initials, some sentences
   joined into one line (issue #501, see [Preparing a
   Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line))
-- **Training options**: `--format tsv --tag-free`, with the `TW`
+- **Training options**: `--tag-free`, with the `TW`
   character trigrams (issue #336), 100 epochs of Averaged Perceptron
   training, collapsed to AdaBoost scalar weights, pruned to the top 10,000
   features by `|weight|` (chosen by a dev-split sweep over 10 to 150

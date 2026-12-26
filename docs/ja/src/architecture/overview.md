@@ -10,17 +10,18 @@ Litsea には**学習**と**分割**の 2 つの主要なワークフローが�
 
 ```mermaid
 flowchart LR
-    A["Corpus (text)"] --> B["Extractor"]
-    B --> C["Features File (.txt)"]
-    C --> D["Trainer (AdaBoost)"]
+    A["Corpus (text)"] --> B["Features of every position"]
+    B --> C["Averaged Perceptron"]
+    C --> D["One weight per feature"]
     D --> E["Model File (.model)"]
 ```
 
-1. **コーパスの準備** -- 単語をスペースで区切ったテキストを準備
-2. **特徴量抽出** -- `Extractor` がコーパスを読み込み、文字を種別に分類し、ラベル付き特徴量ベクトルを出力
-3. **モデル学習** -- `Trainer` が特徴量を AdaBoost に入力し、最も情報量の多い特徴量を反復的に選択してコンパクトなモデルを生成
+1. **コーパスの準備** -- 語をスペースかタブで区切ったテキストを準備
+2. **特徴量抽出** -- `train::segmentation`（`litsea train`）が文字を種別に分類し、文字と文字の間のすべての位置の特徴量を作る
+3. **モデル学習** -- 「境界」と「境界ではない」の 2 クラスの Averaged Perceptron が、コーパスを何度か通して学習
+4. **畳み込み** -- 特徴量ごとの 2 つの重みを、その差の 1 つにまとめる。判定は変わらない。できるモデルは、`litsea train --adaboost` が直接学習する [AdaBoost](../algorithm/adaboost.md) のモデルと同じ形式になる
 
-同梱の分割モデルは、同じモデル形式に別の経路で学習しています。2 クラスの Averaged Perceptron として学習し（`litsea train --perceptron`、`PerceptronTrainer`）、`scripts/collapse_binary_perceptron.py` で AdaBoost 形式の重みへ無損失で畳み込みます（[事前学習済みモデル](../pre-trained-models.md#学習手順)を参照）。下の分割パイプラインはどちらのモデルでも同じです。
+同梱モデルの学習の方法は[事前学習済みモデル](../pre-trained-models.md#学習手順)を参照してください。下の分割パイプラインは、どのモデルでも同じです。
 
 ### 分割パイプライン
 
@@ -38,7 +39,7 @@ flowchart LR
 
 ### 品詞付与パイプライン
 
-品詞タグは二段構成モデルが付けます。stage 1 は二値の境界分類器で、各文字位置に `B`（ここで単語が始まる）か `O`（単語の続き）を付けます。stage 2 は、分割された各単語に 17 個の UPOS タグのどれかを付けます。`litsea extract --pos` が `word/POS` コーパスから学習用ファイルを書き出し、`litsea train --pos`（`TwoStageTrainer`）がそれらから `litsea-two-stage` モデルを作り、`Segmenter::with_two_stage_learner` と `segment_with_pos()`（`litsea segment --pos`）が入力を分割して品詞を付けます（[二段構成タグ付け](../algorithm/two-stage-tagging.md)を参照）。文字ごとに 18 個の `B-<UPOS>` / `O` ラベルのどれかを予測していた以前の joint モデルは削除されました。そのモデルファイルを読み込むと、`litsea train --pos` で学習し直すよう求めるエラーになります。
+品詞タグは二段構成モデルが付けます。stage 1 は二値の境界分類器で、各文字位置に `B`（ここで単語が始まる）か `O`（単語の続き）を付けます。stage 2 は、分割された各単語に 17 個の UPOS タグのどれかを付けます。`litsea train --pos`（`train::pos`）が `word/POS` コーパスから `litsea-two-stage` モデルを作り、`Segmenter::with_two_stage_learner` と `segment_with_pos()`（`litsea segment --pos`）が入力を分割して品詞を付けます（[二段構成タグ付け](../algorithm/two-stage-tagging.md)を参照）。文字ごとに 18 個の `B-<UPOS>` / `O` ラベルのどれかを予測していた以前の joint モデルは削除されました。そのモデルファイルを読み込むと、`litsea train --pos` で学習し直すよう求めるエラーになります。
 
 ## 設計原則
 

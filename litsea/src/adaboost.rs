@@ -47,7 +47,7 @@ use rustc_hash::FxHashMap;
 
 use crate::error::{LitseaError, Result};
 use crate::metrics::BinaryMetrics;
-use crate::packed_model::{MAX_FORMAT_VERSION, feature_format_version};
+use crate::packed_model::{MAX_FORMAT_VERSION, feature_format_version, is_tag_dependent_feature};
 
 /// Name that starts the optional version line of a model file:
 /// `litsea-segmentation v<N>` (see the module docs).
@@ -93,12 +93,20 @@ impl FeaturePass {
         if line.is_empty() {
             return;
         }
-        let mut parts = line.split('\t');
         // The first column is the label; the rest are features. Empty
         // tokens are skipped ("" is the reserved bias-bucket name).
-        let _label = parts.next();
-        for h in parts.filter(|h| !h.is_empty()) {
-            self.map.entry(h.to_string()).or_insert(0.0);
+        self.observe_features(line.split('\t').skip(1).filter(|h| !h.is_empty()));
+    }
+
+    /// Records the features of one instance.
+    ///
+    /// # Arguments
+    /// * `features`: The features, none of them empty.
+    fn observe_features<'a>(&mut self, features: impl Iterator<Item = &'a str>) {
+        for h in features {
+            if !self.map.contains_key(h) {
+                self.map.insert(h.to_string(), 0.0);
+            }
             self.buf_size += 1;
         }
 
@@ -206,10 +214,88 @@ impl AdaBoost {
         self.num_iterations
     }
 
+    /// Builds a finished model, without training data, from its weights.
+    ///
+    /// # Arguments
+    /// * `weights`: The weight of each feature, in any order, every feature
+    ///   once. The bias is not one of them.
+    /// * `bias`: The bias, which [`bias`](Self::bias) then returns as it is.
+    ///
+    /// # Returns
+    /// The model, its features sorted by name after the bias bucket.
+    pub(crate) fn from_weights(mut weights: Vec<(String, f64)>, bias: f64) -> Self {
+        weights.sort_unstable_by(|a, b| a.0.cmp(&b.0));
+        let mut learner = AdaBoost::default();
+        learner.set_weights(weights, bias);
+        learner
+    }
+
+    /// Replaces the features and weights of a learner without instances;
+    /// see [`from_weights`](Self::from_weights). The weights must be sorted
+    /// by the name of the feature.
+    fn set_weights(&mut self, weights: Vec<(String, f64)>, bias: f64) {
+        // The bias is -sum(model) / 2 with the bias bucket in the sum, so the
+        // bucket is what is missing to make it so. The bias itself is kept
+        // as it is: the sum of many weights would only come near it.
+        let bucket = -bias * 2.0 - weights.iter().map(|&(_, w)| w).sum::<f64>();
+        // The bucket must be at index 0.
+        (self.features, self.model) =
+            std::iter::once((String::new(), bucket)).chain(weights).unzip();
+        self.feature_index =
+            self.features.iter().enumerate().map(|(i, f)| (f.clone(), i)).collect();
+        self.cached_bias = bias;
+    }
+
+    /// Returns the model with its `count` features of the largest absolute
+    /// weight, and without training data. Equal weights are taken in the
+    /// order of the feature names. The bias stays as it is.
+    ///
+    /// # Arguments
+    /// * `count`: How many features to keep. A model with fewer keeps all.
+    ///
+    /// # Returns
+    /// The pruned model.
+    ///
+    /// # Example
+    /// ```
+    /// use litsea::AdaBoost;
+    ///
+    /// let mut model = AdaBoost::default();
+    /// model.load_model_from_reader("UW1:a\t0.5\nUW1:b\t-2\nUW1:c\t1\n0\n".as_bytes())?;
+    /// let mut text = Vec::new();
+    /// model.pruned(2).save_model_to_writer(&mut text)?;
+    /// assert_eq!(String::from_utf8_lossy(&text), "UW1:b\t-2\nUW1:c\t1\n0\n");
+    /// # Ok::<(), litsea::LitseaError>(())
+    /// ```
+    #[must_use]
+    pub fn pruned(&self, count: usize) -> AdaBoost {
+        let mut weights: Vec<(&str, f64)> =
+            self.feature_weights().filter(|&(_, w)| w != 0.0).collect();
+        weights.sort_unstable_by(|a, b| b.1.abs().total_cmp(&a.1.abs()).then_with(|| a.0.cmp(b.0)));
+        weights.truncate(count);
+        let weights = weights.into_iter().map(|(feature, w)| (feature.to_string(), w)).collect();
+        AdaBoost::from_weights(weights, self.bias())
+    }
+
+    /// Returns the number of features with a weight other than zero, the
+    /// ones [`save_model`](Self::save_model) writes. The bias is not one.
+    #[must_use]
+    pub fn num_features(&self) -> usize {
+        self.feature_weights().filter(|&(_, w)| w != 0.0).count()
+    }
+
+    /// Returns whether a feature reads the boundaries decided before it.
+    /// Without such a feature the model decides every boundary on its own,
+    /// and [`Segmenter::segment`](crate::segmenter::Segmenter::segment)
+    /// skips a pass (issue #183).
+    #[must_use]
+    pub fn is_tag_free(&self) -> bool {
+        !self.feature_weights().any(|(f, w)| w != 0.0 && is_tag_dependent_feature(f))
+    }
+
     /// Recomputes the cached bias from the current model weights. Must be
-    /// called by every path that changes weight values (summing in model
-    /// order keeps the float result identical to the previous on-demand
-    /// computation).
+    /// called by every path that changes weight values, except for
+    /// [`set_weights`](Self::set_weights), which knows the bias.
     fn recompute_bias(&mut self) {
         self.cached_bias = -self.model.iter().sum::<f64>() / 2.0;
     }
@@ -410,27 +496,104 @@ impl AdaBoost {
             .ok_or_else(|| LitseaError::InvalidData("Missing label in instance line".to_string()))?
             .parse()
             .map_err(|e| LitseaError::InvalidData(format!("Invalid label: {}", e)))?;
-        self.labels.push(label);
-
-        let start = self.instances_buf.len();
-        let mut score = bias;
-
         // Empty tokens are skipped: "" is the bias-bucket name and must
         // never be treated as an instance feature.
-        for h in parts.filter(|h| !h.is_empty()) {
-            if let Some(&pos) = self.feature_index.get(h) {
-                self.instances_buf.push(pos);
-                score += self.model[pos];
-            }
-        }
-
-        let end = self.instances_buf.len();
-        // Sort feature indices so that binary_search in train() works correctly.
-        self.instances_buf[start..end].sort_unstable();
-        self.instances.push((start, end));
-        self.instance_weights.push((-2.0 * label as f64 * score).exp());
+        let exponent = self.ingest_instance(parts.filter(|h| !h.is_empty()), label, bias);
+        self.instance_weights.push(exponent.exp());
 
         Ok(())
+    }
+
+    /// Adds one instance to the instance set, but for its weight, which the
+    /// caller must add.
+    ///
+    /// # Arguments
+    /// * `features`: The features; those the model does not know are skipped.
+    /// * `label`: The label.
+    /// * `bias`: The model's bias, read once by the caller.
+    ///
+    /// # Returns
+    /// The natural logarithm of the weight that the present model gives the
+    /// instance: the more wrong the model is, the larger.
+    fn ingest_instance<'a>(
+        &mut self,
+        features: impl Iterator<Item = &'a str>,
+        label: Label,
+        bias: f64,
+    ) -> f64 {
+        let start = self.instances_buf.len();
+        for h in features {
+            if let Some(&pos) = self.feature_index.get(h) {
+                self.instances_buf.push(pos);
+            }
+        }
+        let instance = &mut self.instances_buf[start..];
+        // Sort feature indices so that binary_search in train() works
+        // correctly, and so that the sum below does not depend on the order
+        // of the features.
+        instance.sort_unstable();
+        let score = instance.iter().fold(bias, |score, &pos| score + self.model[pos]);
+        self.instances.push((start, self.instances_buf.len()));
+        self.labels.push(label);
+        -2.0 * label as f64 * score
+    }
+
+    /// Initializes the features and the instances from rows, the features
+    /// of each instance with its label, and goes on from a model if there
+    /// is one.
+    ///
+    /// The weights of that model are in place before the instances are
+    /// weighed, so that training starts from the mistakes it makes.
+    ///
+    /// # Arguments
+    /// * `base`: The model to go on from.
+    /// * `rows`: Calls its argument with every row. It is called twice, first
+    ///   for the names of the features, and must give the same rows.
+    ///
+    /// # Returns
+    /// A result indicating success or failure.
+    ///
+    /// # Errors
+    /// Returns [`LitseaError::InvalidData`] if no row has a feature.
+    pub(crate) fn initialize_from_rows(
+        &mut self,
+        base: Option<&AdaBoost>,
+        rows: impl Fn(&mut dyn FnMut(HashSet<String>, Label)),
+    ) -> Result<()> {
+        let mut pass = FeaturePass::default();
+        rows(&mut |features, _| pass.observe_features(features.iter().map(String::as_str)));
+        self.finish_features(pass)?;
+        if let Some(base) = base {
+            for (feature, &weight) in base.features.iter().zip(&base.model) {
+                self.merge_weight(feature, weight);
+            }
+            self.recompute_bias();
+        }
+
+        let bias = self.bias();
+        let mut exponents = Vec::with_capacity(self.num_instances);
+        rows(&mut |features, label| {
+            exponents.push(self.ingest_instance(features.iter().map(String::as_str), label, bias));
+        });
+        // Only the ratios of the weights matter. The largest is 1, since a
+        // model with large scores would give infinite ones.
+        let largest = exponents.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        self.instance_weights = exponents.iter().map(|e| (e - largest).exp()).collect();
+        Ok(())
+    }
+
+    /// Sets the weight of a feature, and appends the feature if it is new,
+    /// so that the indices of the instances stay valid. The caller must
+    /// [recompute the bias](Self::recompute_bias).
+    fn merge_weight(&mut self, feature: &str, weight: f64) {
+        if let Some(&idx) = self.feature_index.get(feature) {
+            self.model[idx] = weight;
+        } else {
+            let idx = self.features.len();
+            self.features.push(feature.to_string());
+            self.model.push(weight);
+            self.feature_index.insert(feature.to_string(), idx);
+        }
     }
 
     /// Trains the AdaBoost model.
@@ -604,17 +767,11 @@ impl AdaBoost {
         if version > 1 {
             writeln!(writer, "{} v{}", VERSION_LINE_NAME, version)?;
         }
-        let mut bias = match self.feature_index.get("") {
-            Some(&idx) => -self.model[idx],
-            None => 0.0,
-        };
-        for (h, &w) in self.features.iter().zip(self.model.iter()) {
-            if !h.is_empty() && w != 0.0 {
-                writeln!(writer, "{}\t{}", h, w)?;
-                bias -= w;
-            }
+        for (h, w) in self.feature_weights().filter(|&(_, w)| w != 0.0) {
+            writeln!(writer, "{}\t{}", h, w)?;
         }
-        writeln!(writer, "{}", bias / 2.0)?;
+        // Adding zero makes a zero of a negative one.
+        writeln!(writer, "{}", self.bias() + 0.0)?;
         Ok(())
     }
 
@@ -687,9 +844,12 @@ impl AdaBoost {
     /// bias value and the sum of all weights, so a weight line after the
     /// bias line would leave the bias inconsistent with the file.
     pub fn load_model_from_reader<R: BufRead>(&mut self, reader: R) -> Result<()> {
-        let mut m: FxHashMap<String, f64> = FxHashMap::default();
-        let mut weight_sum = 0.0;
-        let mut bias_seen = false;
+        let mut m: Vec<(String, f64)> = Vec::new();
+        // Whether every feature sorts after the one before, as save_model
+        // writes them; there is no duplicate then.
+        let mut sorted = true;
+        let mut first_weight_line = 0;
+        let mut bias = None;
         let mut any_line = false;
         // A file without a version line is version 1.
         let mut declared_version = 1;
@@ -737,7 +897,7 @@ impl AdaBoost {
             })?;
 
             if let Some(v) = parts.next() {
-                if bias_seen {
+                if bias.is_some() {
                     return Err(LitseaError::InvalidData(format!(
                         "Weight line after the bias line at line {}; the bias line must be the \
                          last line",
@@ -771,16 +931,13 @@ impl AdaBoost {
                         needed
                     )));
                 }
-                if m.insert(h.to_string(), value).is_some() {
-                    return Err(LitseaError::InvalidData(format!(
-                        "Duplicate feature at line {}: '{}'",
-                        line_num + 1,
-                        h
-                    )));
+                match m.last() {
+                    Some((last, _)) => sorted &= last.as_str() < h,
+                    None => first_weight_line = line_num + 1,
                 }
-                weight_sum += value;
+                m.push((h.to_string(), value));
             } else {
-                if bias_seen {
+                if bias.is_some() {
                     return Err(LitseaError::InvalidData(format!(
                         "Duplicate bias line at line {}",
                         line_num + 1
@@ -800,23 +957,34 @@ impl AdaBoost {
                         h
                     )));
                 }
-                bias_seen = true;
-                // Reconstruct the bias-bucket weight from the bias value and
-                // the sum of all weights (the inverse of save_model's
-                // computation). The bias line is the last line — a weight
-                // line after it is rejected above — so every weight has
-                // already been read.
-                m.insert("".to_string(), -b * 2.0 - weight_sum);
+                bias = Some(b);
             }
         }
 
         if !any_line {
             return Err(LitseaError::InvalidData("Empty model file".to_string()));
         }
-        if !bias_seen {
+        let Some(bias) = bias else {
             return Err(LitseaError::InvalidData(
                 "Model file has no bias line; the file may be truncated".to_string(),
             ));
+        };
+
+        if !sorted {
+            let mut seen = HashSet::with_capacity(m.len());
+            if let Some(index) = m.iter().position(|(h, _)| !seen.insert(h.as_str())) {
+                // The weight lines follow one another.
+                return Err(LitseaError::InvalidData(format!(
+                    "Duplicate feature at line {}: '{}'",
+                    first_weight_line + index,
+                    m[index].0
+                )));
+            }
+            m.sort_unstable_by(|a, b| a.0.cmp(&b.0));
+        }
+        // The name of the bias bucket is no feature. It sorts first.
+        if m.first().is_some_and(|(h, _)| h.is_empty()) {
+            m.remove(0);
         }
 
         // A learner is "fresh" when it holds no instances and no real
@@ -824,31 +992,19 @@ impl AdaBoost {
         // the loaded model replaces everything. Otherwise the weights are
         // merged into the existing feature index.
         if self.num_instances == 0 && self.features.len() <= 1 {
-            // Fresh load: replace everything, features sorted by name. The
-            // bias bucket "" must exist even if the file has no bias line so
-            // that it stays at index 0 (it sorts first in the BTreeMap).
-            let mut sorted: BTreeMap<_, _> = m.into_iter().collect();
-            sorted.entry(String::new()).or_insert(0.0);
-            self.features = sorted.keys().cloned().collect();
-            self.model = sorted.values().cloned().collect();
-            self.feature_index =
-                self.features.iter().enumerate().map(|(i, f)| (f.clone(), i)).collect();
+            // Fresh load: replace everything, features sorted by name.
+            self.set_weights(m, bias);
         } else {
             // Incremental load: merge weights by feature name so that indices
             // referenced by already-built instances stay valid; append
             // features that are not part of the training data.
-            for (feature, weight) in m {
-                if let Some(&idx) = self.feature_index.get(&feature) {
-                    self.model[idx] = weight;
-                } else {
-                    let idx = self.features.len();
-                    self.features.push(feature.clone());
-                    self.model.push(weight);
-                    self.feature_index.insert(feature, idx);
-                }
+            let bucket = -bias * 2.0 - m.iter().map(|&(_, w)| w).sum::<f64>();
+            self.merge_weight("", bucket);
+            for (feature, weight) in &m {
+                self.merge_weight(feature, *weight);
             }
+            self.recompute_bias();
         }
-        self.recompute_bias();
         Ok(())
     }
 
@@ -949,9 +1105,10 @@ impl AdaBoost {
     }
 
     /// Gets the bias term of the model.
-    /// The bias is calculated as the negative sum of the model weights
-    /// divided by 2. The value is cached and kept in sync by every
-    /// weight-mutating path, so this is O(1).
+    ///
+    /// For a loaded model it is the bias in the file, and during training
+    /// the negative sum of the model weights divided by 2. The value is
+    /// cached, so this is O(1).
     ///
     /// # Returns
     /// The bias term as a `f64`.
@@ -1371,6 +1528,63 @@ mod tests {
             assert_eq!(learner.model, model);
             assert_eq!(learner.bias(), bias);
         }
+    }
+
+    #[test]
+    fn test_the_bias_of_a_file_is_kept_as_it_is() -> Result<()> {
+        // The sum of these weights is not exact, and the bias must not get
+        // the rest of it (issue #504).
+        for bias in ["0", "-0.3", "1.25"] {
+            let text = format!("a\t0.1\nb\t0.2\nc\t-0.7\nd\t1000000.1\n{bias}\n");
+            let mut learner = AdaBoost::default();
+            learner.load_model_from_reader(text.as_bytes())?;
+            assert_eq!(learner.bias(), bias.parse::<f64>().unwrap());
+            let mut saved = Vec::new();
+            learner.save_model_to_writer(&mut saved)?;
+            assert_eq!(String::from_utf8(saved).unwrap(), text);
+            assert_eq!(learner.pruned(2).bias(), learner.bias());
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn test_load_model_takes_features_in_any_order_but_once() -> Result<()> {
+        let load = |text: &str| {
+            let mut learner = AdaBoost::default();
+            learner.load_model_from_reader(text.as_bytes()).map(|()| learner)
+        };
+        let learner = load("c\t1\na\t2\nb\t3\n0.5\n")?;
+        let mut saved = Vec::new();
+        learner.save_model_to_writer(&mut saved)?;
+        assert_eq!(String::from_utf8(saved).unwrap(), "a\t2\nb\t3\nc\t1\n0.5\n");
+        assert_eq!(learner.predict(&HashSet::from(["b".to_string()])), 1);
+
+        for (text, line) in [
+            ("a\t1\na\t2\n0\n", 2),
+            ("b\t1\na\t2\nc\t3\nb\t4\n0\n", 4),
+            ("litsea-segmentation v2\nb\t1\na\t2\nb\t4\n0\n", 4),
+        ] {
+            let error = load(text).expect_err("a duplicate").to_string();
+            assert!(error.contains(&format!("Duplicate feature at line {line}: ")), "{error}");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn test_pruned() -> Result<()> {
+        let mut learner = AdaBoost::default();
+        learner.load_model_from_reader("a\t1\nb\t-3\nc\t-1\nd\t0\ne\t2\n0.5\n".as_bytes())?;
+        let text = |count: usize| {
+            let mut text = Vec::new();
+            learner.pruned(count).save_model_to_writer(&mut text).expect("save");
+            String::from_utf8(text).unwrap()
+        };
+        // "a" and "c" weigh the same, and "a" sorts first.
+        assert_eq!(text(3), "a\t1\nb\t-3\ne\t2\n0.5\n");
+        assert_eq!(text(100), "a\t1\nb\t-3\nc\t-1\ne\t2\n0.5\n");
+        assert_eq!(learner.num_features(), 4);
+        assert_eq!(learner.pruned(3).num_features(), 3);
+        Ok(())
     }
 
     #[test]
