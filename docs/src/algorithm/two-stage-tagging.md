@@ -78,6 +78,7 @@ limits.
 | Cantonese‖ | 87.12% | 74.40% | not measured |
 | Lao†† | 85.12% | 77.52% | not measured |
 | French‡‡ | 99.77% | 94.76% | not measured |
+| Classical Tibetan§§ | 91.67% | 87.01% | not measured |
 
 \* Measured for issue #331 at a 1-minute load average of 2.8 to 6.6,
 alternating with the previous `chinese_pos.model` (trained on UD
@@ -147,6 +148,16 @@ took 110.8M instructions to tag the text and 891.6M to load, against
 ‡‡ On the UD French-GSD test split (see
 [French](../language-support/french.md#pre-trained-models) for the
 ParisStories and Rhapsodie test splits).
+
+§§ Pooled over the last fifth of the pages of three groups of texts, each
+scored by a model trained on the other groups the way the bundled one is
+(see [Classical
+Tibetan](../language-support/classical-tibetan.md#pre-trained-models)).
+Throughput was not measured with `cargo bench` in issue #416. Counted in
+user-space instructions instead (`perf stat -e instructions:u`, `litsea
+segment --pos` on `jatakanidana.txt`, 222,234 characters, the median of
+three runs), the model took 458.5M instructions to tag the text and 800.0M
+to load.
 
 Two observations worth keeping in mind:
 
@@ -227,7 +238,10 @@ gaps around a space together and stage 1 of `lao_pos.model` decides them one
 by one (see [Lao](../language-support/lao.md#feature-templates)). French
 (issue #437) is written with spaces between words, like English, and both of
 its models are trained on the space-preserving corpus too (see
-[French](../language-support/french.md)).
+[French](../language-support/french.md)). Classical
+Tibetan (issue #416) has a space after most phrases, and its models are
+trained on the space-preserving corpus as well (see
+[Classical Tibetan](../language-support/classical-tibetan.md#training-corpus)).
 
 ## Choosing a stage-2 feature set
 
@@ -289,6 +303,10 @@ For Lao (issue #388), `balanced` at 50 epochs gave the best dev Tagged F1
 (standard error 0.11) at 50 epochs, so `lao_pos.model` uses `balanced`.
 For French (issue #437), `french_pos.model` uses `full`, at 20 epochs
 (see [French](../language-support/french.md#how-the-settings-were-chosen)).
+For Classical Tibetan (issue #416), `full` at 20 epochs gave the best mean
+Tagged F1 over three folds of texts held out of training (88.36%), 1.4
+points above `balanced` and 1.6 above `fast` at the same epochs, so
+`classical_tibetan_pos.model` uses `full`.
 Retraining with a different
 set is a matter of re-running `extract --pos --stage2-features
 <set>` + `train --pos`; there is no need to change any other part of

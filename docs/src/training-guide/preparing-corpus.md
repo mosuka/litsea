@@ -24,6 +24,8 @@ Litsea uses UD Treebanks as the data source for both word segmentation and POS t
 Lao has no UD treebank of this kind; its models are trained on
 HVULao_NLP instead (see [A Data Set That Is Not a UD
 Treebank](#a-data-set-that-is-not-a-ud-treebank)).
+Classical Tibetan has none either; its models are trained on the corpus of
+the project Tibetan in Digital Communication (see the same section).
 
 ### Step 1: Download a UD Treebank
 
@@ -213,6 +215,25 @@ The script pairs each segmented sentence with its raw sentence and copies
 the spaces of the raw text onto it; sentences without a raw counterpart
 (27 of the training split) are left out, and it reports on standard
 error how many it wrote. See [Lao](../language-support/lao.md#training-corpus).
+
+The Classical Tibetan models are trained on
+[classical-tibetan-corpus](https://github.com/tibetan-nlp/classical-tibetan-corpus)
+(issue #416), four texts in CoNLL-U with UPOS tags. The spaces of the text
+are missing from the CoNLL-U files, so `scripts/corpus_tibetan.py` copies
+them from the raw text of the same repository. `scripts/download_tibetan.sh`
+fetches the commit the bundled models were built from:
+
+```sh
+tib=$(bash scripts/download_tibetan.sh -o /tmp)
+scripts/corpus_tibetan.py "$tib" tibetan_corpus.tsv
+scripts/corpus_tibetan.py --pos "$tib" tibetan_corpus_pos.tsv
+```
+
+The corpus has each text twice: cut at the spaces after a shad, and as
+whole pages. `--part head` and `--part tail` write the first four fifths and
+the last fifth of the pages of each text, `--lines units` and `--lines pages`
+one of the two forms, and `--text` a single text. See
+[Classical Tibetan](../language-support/classical-tibetan.md#training-corpus).
 
 ## Corpus for POS Tagging
 

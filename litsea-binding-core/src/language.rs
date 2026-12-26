@@ -76,6 +76,8 @@ mod tests {
         assert_eq!(parse_language("LO").unwrap(), Language::Lao);
         assert_eq!(parse_language("french").unwrap(), Language::French);
         assert_eq!(parse_language("FR").unwrap(), Language::French);
+        assert_eq!(parse_language("classical_tibetan").unwrap(), Language::ClassicalTibetan);
+        assert_eq!(parse_language("XCT").unwrap(), Language::ClassicalTibetan);
     }
 
     #[test]

@@ -23,6 +23,8 @@ Litsea は単語分割と品詞推定の両方のデータソースとして UD 
 
 ラオ語には、このような UD ツリーバンクがありません。ラオ語のモデルは代わりに
 HVULao_NLP で学習しています（[UD ツリーバンクではないデータセット](#ud-ツリーバンクではないデータセット)を参照）。
+古典チベット語にもなく、Tibetan in Digital Communication というプロジェクトの
+コーパスで学習しています（同じ節を参照）。
 
 ### ステップ 1: UD Treebank のダウンロード
 
@@ -152,6 +154,26 @@ scripts/corpus_hvulao.py --split test "$hvu" lao_test.tsv
 生の文が見つからない文（学習用の分割で 27 文）は除き、書き出した文の数を標準
 エラー出力に報告します。[ラオ語](../language-support/lao.md#学習コーパス)を参照
 してください。
+
+古典チベット語のモデルは
+[classical-tibetan-corpus](https://github.com/tibetan-nlp/classical-tibetan-corpus)
+（issue #416）で学習しています。UPOS タグの付いた 4 つのテキストを CoNLL-U で
+収めたものです。CoNLL-U のファイルにはテキストの空白が欠けているため、
+`scripts/corpus_tibetan.py` が、同じリポジトリの生のテキストから空白を写します。
+`scripts/download_tibetan.sh` は、同梱のモデルを作った commit を取得します:
+
+```sh
+tib=$(bash scripts/download_tibetan.sh -o /tmp)
+scripts/corpus_tibetan.py "$tib" tibetan_corpus.tsv
+scripts/corpus_tibetan.py --pos "$tib" tibetan_corpus_pos.tsv
+```
+
+コーパスは各テキストを 2 回含みます: shad の後の空白で切ったものと、ページ全体
+です。`--part head` と `--part tail` は各テキストの最初の 5 分の 4 と最後の 5 分の 1 の
+ページを、`--lines units` と `--lines pages` は 2 つの形の片方を、`--text` は 1 つの
+テキストだけを書き出します。
+[古典チベット語](../language-support/classical-tibetan.md#学習コーパス)を参照して
+ください。
 
 ## 品詞推定用コーパス
 

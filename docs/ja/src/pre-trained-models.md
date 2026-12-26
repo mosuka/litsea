@@ -24,6 +24,8 @@ https://github.com/mosuka/litsea/releases/download/<tag>/japanese_pos.model
 単語分割モデルは、学習コーパスの held-out テスト分割（学習に使用していない文）で
 評価しています。ただし `cantonese.model` のツリーバンクには test 分割しかないため、
 学習から除いた文書で評価しています（[広東語](language-support/cantonese.md#設定の選び方)を参照）。
+同じく test 分割のないコーパスで学習した `classical_tibetan.model` は、学習から除いた
+テキストで評価しています（[古典チベット語](language-support/classical-tibetan.md#学習済みモデル)を参照）。
 `lao.model` は、ツリーバンクではなくデータセットである HVULao_NLP の test 分割で評価しています。**単語 F1（Word F1）** は単語の完全一致、**境界 F1（Boundary F1）**
 は個々の境界判定のスコアです。なお `train` コマンドが出力するのは学習データ自身で
 測った *in-sample* 指標であり、ここに示す held-out の値より高くなる点に注意して
@@ -270,6 +272,29 @@ held-out の単語 F1 は 5.11 ポイント上がりました。機能語のク�
 ゴールドファイルは `resources/eval/` にあります。dev 分割での選択とスタイルごとの
 スコアは[フランス語](language-support/french.md)を参照してください。
 
+### classical_tibetan.model
+
+| プロパティ | 値 |
+|----------|-------|
+| 言語 | 古典チベット語（ཆོས་སྐད།） |
+| 学習コーパス | Tibetan in Digital Communication の 4 つのテキスト（空白保持 TSV コーパス、32,302 行） |
+| エポック数 | 20 |
+| 特徴量テンプレート | タグなし（pointwise）、ベーステンプレート、`TW` 文字 trigram、`SY1`〜`SY7` 音節テンプレート: WC 特徴量なし |
+| 剪定後の特徴量数 | 剪定なし（91,086 特徴量） |
+| 単語 F1（held-out） | 3 組のテキストを合わせて 91.47%。組ごとには 96.71%、87.75%、88.75% |
+| 境界 F1（held-out） | 組ごとに 98.73%、94.71%、95.64% |
+| ファイルサイズ | 約 3.7 MB |
+
+古典チベット語は各音節の後に tsheg という記号を書き、語の区切りは書きません
+（issue #416）。`SY` テンプレートは、tsheg の両側の 2 つずつの音節を丸ごと読みます。
+`SY4`〜`SY7` があるため、モデルの形式は `v5` で、litsea 0.20.0 以前は読み込みを拒否
+します。コーパスには test 分割がなく、同梱のモデルはその全体で学習しているため、
+held-out の値は、3 組のテキストのうち 2 組から同じ方法で学習したモデルを、残りの
+1 組の末尾 5 分の 1 のページで採点したものです。このページは `resources/eval/` の
+ゴールドファイルと同じもので、同梱のモデルにとっては held-out では**ありません**。
+対象は古典チベット語で、現代チベット語ではありません。設定の選び方と出典は
+[古典チベット語](language-support/classical-tibetan.md)を参照してください。
+
 ## 学習手順
 
 単語分割モデル（`<language>.model`）は binary-perceptron 畳み込み手順
@@ -454,6 +479,21 @@ cat /tmp/fr_pos_typeset.tsv /tmp/fr-parisstories_pos_typeset.tsv /tmp/fr-rhapsod
 --format tsv --stage2-features full -l french` と、それに続く
 `litsea train --pos --num-epochs 20` で作ります。
 
+古典チベット語のコーパスは、classical-tibetan-corpus の commit ef1be0ab の 4 つの
+テキストに、生のテキストの空白を戻したものです（issue #416）:
+
+```sh
+tib=$(bash scripts/download_tibetan.sh -o /tmp)
+scripts/corpus_tibetan.py "$tib" tibetan_corpus.tsv
+scripts/corpus_tibetan.py --pos "$tib" tibetan_corpus_pos.tsv
+```
+
+`tibetan_corpus.tsv` に上の手順を `--format tsv --tag-free` 付きで 20 エポック・
+剪定なしで適用すると、`classical_tibetan.model` がバイト単位で再現されます。
+`classical_tibetan_pos.model` は、`tibetan_corpus_pos.tsv` に対する `litsea extract
+--pos --format tsv --stage2-features full -l classical_tibetan` と、それに続く
+`litsea train --pos --num-epochs 20` で作ります。
+
 ## タグなし（pointwise）モデル
 
 境界特徴量テンプレートのうち 16 個（`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`）は、
@@ -522,6 +562,8 @@ UD Chinese-GSD の train 分割を学習データに含め、それぞれの側�
 フランス語は表にありません: `french.model` は英語と同じくタグなしで同梱しており、
 設定はタグなしのモデルの中だけで選びました
 （[フランス語](language-support/french.md#設定の選び方)を参照）。
+古典チベット語も同じで、`classical_tibetan.model` はタグなしで同梱しており、設定は
+タグなしのモデルの中だけで選びました。
 ベトナム語は表にありません: セグメンターが空白の前後の 2 つのすき間を
 まとめて判定し、それには pointwise のモデルが必要なため、`vietnamese.model`
 はタグなしで同梱しています
@@ -549,7 +591,7 @@ UD Chinese-GSD の train 分割を学習データに含め、それぞれの側�
 held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して `litsea evaluate --pos` で測定した
 単語 / タグ付き単語 F1 です（[モデルの評価](training-guide/evaluating-models.md)を
 参照）。広東語の行は、`cantonese.model` と同じく、UD Cantonese-HK の文書を学習から
-除いて測ったもので、ラオ語の行は HVULao_NLP の test 分割で、フランス語の行は UD French-GSD の test 分割で測ったものです。日本語や中国語のような言語は空白を使わずに表記される
+除いて測ったもので、ラオ語の行は HVULao_NLP の test 分割で、フランス語の行は UD French-GSD の test 分割で、古典チベット語の行は `classical_tibetan.model` と同じく学習から除いたテキストで測ったものです。日本語や中国語のような言語は空白を使わずに表記される
 ため、コーパスと実際の入力は同一のものです。ほかの言語のテキストには、語と語の間（韓国語、英語）、
 音節と音節の間（ベトナム語）、句と句の間（タイ語）などに空白があります。これらの言語（[言語間の違い](language-support/overview.md#言語間の違い)を参照）は
 **空白保持**コーパス（`--format tsv`、issue #198）で学習・評価して
@@ -578,7 +620,9 @@ held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して `li
 学習から除いた文書での 10〜150 エポックのスイープから 100 エポックを選びました
 （issue #382）。`lao_pos.model` は、10〜100 エポックの dev 分割でのスイープで
 最良だった 50 エポックを使います（issue #388）。`french_pos.model` は、10、20、50
-エポックの dev 分割でのスイープから 20 エポックを使います（issue #437）。再学習の際、
+エポックの dev 分割でのスイープから 20 エポックを使います（issue #437）。
+`classical_tibetan_pos.model` も、学習から除いたテキストでの 5〜50 エポックの
+スイープで最良だった 20 エポックを使います（issue #416）。再学習の際、
 一発の低エポック実行ではこのアーキテクチャの到達可能な品質を過小評価する
 ことになります
 （[方法論についての注記](algorithm/two-stage-tagging.md#方法論についての注記-十分な学習エポック数を使う)を参照）。
@@ -801,6 +845,28 @@ stage 1 はタグ依存のテンプレートを持つため、空白の 2 つの
 ParisStories の test 分割で 89.08%、Rhapsodie の test 分割で 92.02% でした。
 [フランス語](language-support/french.md#学習済みモデル)を参照してください。
 
+### classical_tibetan_pos.model
+
+| プロパティ | 値 |
+|----------|-------|
+| 言語 | 古典チベット語（ཆོས་སྐད།） |
+| 学習コーパス | Tibetan in Digital Communication の 4 つのテキスト（32,302 行、空白保持 TSV プロトコル） |
+| エポック数 | 20 |
+| stage-2 特徴量セット | `full` |
+| 単語 F1（held-out） | 3 組のテキストを合わせて 91.67%。組ごとには 97.00%、87.89%、88.89% |
+| タグ付き単語 F1（held-out） | 合わせて 87.01%。組ごとには 92.93%、83.05%、83.72% |
+| スループット | 未計測 |
+| ファイルサイズ | 約 6.7 MB |
+
+特徴量セットとエポック数は、学習から除いたテキストの 3 組で選びました
+（issue #416）: 20 エポックの `full` のタグ付き単語 F1 は平均 88.36% で、
+`balanced` を 1.43 ポイント、`fast` を 1.63 ポイント上回り、どの組でも最良でした。
+コーパスには UPOS タグが付いており、タグのない 294 語にはタグ `X` を付けています。
+苦手なのは固有名詞で、`bu_ston` の末尾 5 分の 1 では、ほかの
+テキストで学習したモデルが固有名詞とタグ付けできたのは 16% です。
+[古典チベット語](language-support/classical-tibetan.md#学習済みモデル)を参照して
+ください。
+
 #### 使用方法
 
 ```sh
@@ -839,10 +905,11 @@ echo "これはテストです。" | litsea segment --pos -l japanese models/jap
 - **zukwaa_kingtaam.txt** -- 俗話傾談（邵紀棠、清代）、約 253 KB、zh.wikisource（番邑黃從善堂本）。全 6 巻で、評語の注を除去し、1 行 1 段落に整形。文語寄りの地の文に広東語の会話を含み、古い綴りで書かれている（嘅・咗・喺 は出てこない）ため、速さの計測だけに使う。より大きいパブリックドメインの広東語のテキストは見つからなかった。
 - **kotmai_aya.txt** -- ກົດໝາຍອາຍາ（ラオス人民民主共和国の刑法、2005 年 11 月 9 日）、約 251 KB、wikisource.org（版 697222）。見出しのアウトライン用の写しを除去し、1 行 1 段落に整形。母音 am を一貫して U+0ECD U+0EB2 で書き、句の間にスペースがほとんどないため、速さの計測だけに使う。Unicode で書かれたパブリックドメインのラオ語の文学テキストは見つからなかった。
 - **madame_bovary.txt** -- Madame Bovary（Gustave Flaubert、1857）、約 713 KB、Project Gutenberg の eBook #14155。小説の最初の文から最後の文までで、部と章の見出しと斜体の印の `_` を除き、1 行 1 段落に整形。アポストロフィを U+2019 で書き、`;` `:` `!` `?` の前にスペースを置かない。
+- **jatakanidana.txt** -- 『ジャータカ・ニダーナ』のチベット語訳（D32、デルゲ版カンギュル第 34 巻）、約 659 KB、[Esukhia の derge-kangyur](https://github.com/Esukhia/derge-kangyur) の commit a582cf47。1 行に葉の片面を収め、ページ番号と行番号を除き、版が 2 つの読みを示す箇所では提案された読みを採った。
 
 `wagahaiwa_nekodearu.txt`／`mujeong.txt`／`rulin_waishi.txt`／
 `pride_and_prejudice.txt`／`phraratchaphongsawadan.txt`／`shiji.txt`／
-`viet_nam_phong_tuc.txt`／`zukwaa_kingtaam.txt`／`kotmai_aya.txt`／`madame_bovary.txt` の 10 個は
+`viet_nam_phong_tuc.txt`／`zukwaa_kingtaam.txt`／`kotmai_aya.txt`／`madame_bovary.txt`／`jatakanidana.txt` の 11 個は
 `external_corpus` ベンチマークグループが使用します（[ベンチマーク](advanced/benchmarking.md)を参照）。外部の
 [tokenizer-speed-bench](https://github.com/mosuka/tokenizer-speed-bench)
 はこのうち最初の 4 ファイルをこのリポジトリから取得するため、コーパスはバイト同一です。
@@ -856,4 +923,5 @@ Bính は 1921 年に没しています。zh.wikisource の俗話傾談の作品
 作品であることを示す `{{清朝作品}}` が付いています。ラオ語の刑法のページには
 ライセンスのテンプレートが付いていませんが、Wikimedia Commons のラオスの著作権の
 規則は、立法の性質を持つ公式のテキストを、知的財産に関する 2023 年の法律
-第 50/NA 号が保護しない著作物に挙げています）。
+第 50/NA 号が保護しない著作物に挙げています。derge-kangyur の README は、その
+テキストをパブリックドメインとしています）。

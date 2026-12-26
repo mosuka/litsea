@@ -423,6 +423,7 @@ mod tests {
             (Language::Cantonese, "佢唔係我嘅朋友，的了㗎"),
             (Language::Lao, "ເດັກໆ ໄປ ໓ ຄົນ"),
             (Language::French, "« L’École » a 1\u{202F}000 élèves\u{202F}!"),
+            (Language::ClassicalTibetan, "༄༅། །ལོ་ ༡༢ ལ་སོང་།"),
         ];
         for language in Language::ALL {
             assert!(cases.iter().any(|(known, _)| known == language), "no text for {language}");

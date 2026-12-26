@@ -12,6 +12,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     type_codes: TYPE_CODES,
     classify: cantonese_char_type_id,
     space_type_id: None,
+    syllable_mark_type_id: None,
     // Words split inside runs of letters, so dictionary words match anywhere.
     user_words_at_unit_boundaries: false,
     // Chinese's groups. On leave-one-document-out over three of the four
@@ -27,6 +28,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         tw: false,
         qw: false,
         sy: false,
+        sy_wide: false,
     },
     joint_spaces: false,
 };

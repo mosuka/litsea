@@ -43,8 +43,9 @@ The pipeline (prepare → extract → train) and the scripts are shared by all l
    Corpus](training-guide/preparing-corpus.md#punctuation-attached-to-words)),
    the Cantonese corpus is UD Cantonese-HK five times followed by the UD
    Chinese-GSD train split, the Lao corpus comes from HVULao_NLP through
-   `scripts/corpus_hvulao.py` rather than `corpus_udtreebank.sh`, and the
-   French corpus joins three treebanks and rewrites half of its sentences in
+   `scripts/corpus_hvulao.py` rather than `corpus_udtreebank.sh`, the
+   Classical Tibetan corpus from Tibetan in Digital Communication through
+   `scripts/corpus_tibetan.py`, and the French corpus joins three treebanks and rewrites half of its sentences in
    typeset styles (`scripts/typeset_french.py`; see
    [French](language-support/french.md#typography)) (see [Training
    Procedure](pre-trained-models.md#training-procedure)).

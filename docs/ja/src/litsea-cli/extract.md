@@ -92,6 +92,9 @@ litsea extract -l lo --format tsv --tag-free ./corpus_lo.tsv ./features_lo.txt
 
 # French (space-preserving TSV; the bundled model is tag-free)
 litsea extract -l fr --format tsv --tag-free ./corpus_fr.tsv ./features_fr.txt
+
+# Classical Tibetan (space-preserving TSV; the bundled model is tag-free)
+litsea extract -l xct --format tsv --tag-free ./corpus_xct.tsv ./features_xct.txt
 ```
 
 成功時のstderr出力:

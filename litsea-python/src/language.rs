@@ -46,6 +46,9 @@ pub enum PyLanguage {
     /// French (`"french"` or `"fr"`).
     #[pyo3(name = "FRENCH")]
     French,
+    /// Classical Tibetan (`"classical_tibetan"` or `"xct"`).
+    #[pyo3(name = "CLASSICAL_TIBETAN")]
+    ClassicalTibetan,
 }
 
 #[pymethods]
@@ -113,6 +116,7 @@ impl From<PyLanguage> for Language {
             PyLanguage::Cantonese => Language::Cantonese,
             PyLanguage::Lao => Language::Lao,
             PyLanguage::French => Language::French,
+            PyLanguage::ClassicalTibetan => Language::ClassicalTibetan,
         }
     }
 }
@@ -142,6 +146,7 @@ impl From<Language> for PyLanguage {
             Language::Cantonese => PyLanguage::Cantonese,
             Language::Lao => PyLanguage::Lao,
             Language::French => PyLanguage::French,
+            Language::ClassicalTibetan => PyLanguage::ClassicalTibetan,
             _ => PyLanguage::Japanese,
         }
     }

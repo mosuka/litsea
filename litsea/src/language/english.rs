@@ -11,6 +11,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     type_codes: TYPE_CODES,
     classify: english_char_type_id,
     space_type_id: Some(5),
+    syllable_mark_type_id: None,
     // In the UD English-EWT test split 0.40% of the word boundaries fall
     // inside a unit, all contraction splits such as `do|n't` that the model
     // makes without a dictionary.
@@ -29,6 +30,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         tw: true,
         qw: false,
         sy: false,
+        sy_wide: false,
     },
     joint_spaces: false,
 };

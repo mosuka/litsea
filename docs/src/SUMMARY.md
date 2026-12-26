@@ -32,6 +32,7 @@
   - [Cantonese](language-support/cantonese.md)
   - [Lao](language-support/lao.md)
   - [French](language-support/french.md)
+  - [Classical Tibetan](language-support/classical-tibetan.md)
   - [Adding a New Language](language-support/adding-a-new-language.md)
 
 # litsea (Library)

@@ -19,6 +19,12 @@ sentences come from Lao websites that gave no stated rights to
 redistribute them, so `scripts/download_hvulao.sh` and
 `scripts/corpus_hvulao.py` rebuild its test split instead (see
 [Lao](../../docs/src/language-support/lao.md#rebuilding-the-gold-files)).
+The Classical Tibetan files are not from a UD treebank but from the corpus
+of the project Tibetan in Digital Communication: the last fifth of the pages
+of its four texts. The bundled models are trained on the whole corpus, so
+these files are **not** held out for them either. The held-out numbers, from
+models trained without the scored texts, are in
+[Classical Tibetan](../../docs/src/language-support/classical-tibetan.md#pre-trained-models).
 
 | File | Format | Source |
 |------|--------|--------|
@@ -41,6 +47,8 @@ redistribute them, so `scripts/download_hvulao.sh` and
 | `cantonese_hk_test_pos.txt` | `word/POS` | same source |
 | `french_gsd_test.tsv` | space-preserving TSV | [UD_French-GSD](https://github.com/UniversalDependencies/UD_French-GSD) `fr_gsd-ud-test.conllu` |
 | `french_gsd_test_pos_spaced.tsv` | space-preserving TSV of `word/POS` tokens | UD_French-GSD `fr_gsd-ud-test.conllu` |
+| `classical_tibetan_tidc_test.tsv` | space-preserving TSV, one page per line | [classical-tibetan-corpus](https://github.com/tibetan-nlp/classical-tibetan-corpus) at commit ef1be0ab (`mdzangs_blun`, `bu_ston`, `mila`, `marpa`) |
+| `classical_tibetan_tidc_test_pos_spaced.tsv` | space-preserving TSV of `word/POS` tokens, one page per line | same source |
 
 The `*_pos_spaced.tsv` files evaluate the Korean and English two-stage POS
 models via `litsea evaluate --pos --format tsv`. Since issue #198 those
@@ -81,12 +89,20 @@ here.
 ## License
 
 Unlike the rest of this repository (MIT), the files in this
-directory are derived from the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK and French-GSD treebanks and are licensed under
+directory, but for the Classical Tibetan ones, are derived from the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK and French-GSD treebanks and are licensed under
 **CC BY-SA 4.0** (<https://creativecommons.org/licenses/by-sa/4.0/>), the
 license of the source treebanks. See each treebank's repository for the
 full attribution history. UD Classical_Chinese-Kyoto's `LICENSE.txt` is
 CC BY-SA 4.0, while the metadata in its README says "License: PD"; its
 files here follow `LICENSE.txt`.
+
+The two Classical Tibetan files are made from the classical-tibetan-corpus
+of Edward Garrett, Nathan Hill, Samyo Rode, Nikolai Solmsdorf and Sonam
+Wangyal and are licensed under **CC BY 4.0**
+(<https://creativecommons.org/licenses/by/4.0/>), the license its README
+gives. The changes: the CoNLL-U files are converted to tab-separated tokens,
+the spaces of the raw text are put back, and words without a tag get the tag
+`X`.
 
 ## Regenerating
 
@@ -128,4 +144,12 @@ bash scripts/corpus_udtreebank.sh -p -s <ud>/fr_gsd-ud-test.conllu resources/eva
 # over the train split instead (issues #198 and #332). The Vietnamese
 # training corpora take the train and dev splits and two more steps
 # (issue #333, see Pre-trained Models).
+```
+
+The Classical Tibetan files come from their own scripts:
+
+```sh
+tib=$(bash scripts/download_tibetan.sh -o /tmp)
+scripts/corpus_tibetan.py --part tail --lines pages "$tib" resources/eval/classical_tibetan_tidc_test.tsv
+scripts/corpus_tibetan.py --pos --part tail --lines pages "$tib" resources/eval/classical_tibetan_tidc_test_pos_spaced.tsv
 ```

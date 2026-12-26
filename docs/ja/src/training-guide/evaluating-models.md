@@ -105,6 +105,15 @@ F1 は、3 つの文書を合わせて 86.76%、どの選択にも使わなか�
 85.22% で、タイ語より低い値です
 （[広東語](../language-support/cantonese.md#設定の選び方)を参照）。
 
+古典チベット語も表にありません。`classical_tibetan.model` はコーパスの全体で学習
+しているため、`resources/eval/` のゴールドファイル
+（`classical_tibetan_tidc_test.tsv` と
+`classical_tibetan_tidc_test_pos_spaced.tsv`。各テキストの末尾 5 分の 1 のページ）は、
+モデルが学習で見たテキストを採点します: 単語 F1 は 97.62% です。採点するテキストを
+除いて同じ方法で学習したモデルの単語 F1 は、これらのページで 91.47%、テキストの組
+ごとには 87.75% から 96.71% です
+（[古典チベット語](../language-support/classical-tibetan.md#学習済みモデル)を参照）。
+
 ### ベンチマークの再現
 
 上の表のすべての数値は、同梱のゴールドデータ（`resources/eval/`、UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB の

@@ -34,6 +34,8 @@ pub const LITSEA_LANGUAGE_CANTONESE: LitseaLanguage = 8;
 pub const LITSEA_LANGUAGE_LAO: LitseaLanguage = 9;
 /// French.
 pub const LITSEA_LANGUAGE_FRENCH: LitseaLanguage = 10;
+/// Classical Tibetan.
+pub const LITSEA_LANGUAGE_CLASSICAL_TIBETAN: LitseaLanguage = 11;
 
 /// The names of the languages, as text that ends with a NUL, in the order of
 /// their numbers.
@@ -190,6 +192,7 @@ mod tests {
             ("yue", LITSEA_LANGUAGE_CANTONESE),
             ("lo", LITSEA_LANGUAGE_LAO),
             ("FR", LITSEA_LANGUAGE_FRENCH),
+            ("xct", LITSEA_LANGUAGE_CLASSICAL_TIBETAN),
         ] {
             let mut language = 0;
             // SAFETY: the pointers are those of this test.

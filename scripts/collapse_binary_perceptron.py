@@ -27,10 +27,11 @@ A model with a feature of a template added after the format was first fixed
 starts with a version line, as litsea's own writer does: "litsea-segmentation
 v2" for the TW1..TW4 character trigrams (issue #336), "litsea-segmentation
 v3" for the QW1..QW3 character 4-grams (issue #343), "litsea-segmentation
-v4" for the SY1..SY3 syllable templates (issue #333), the highest version any
-feature needs. litsea refuses such a feature in a file without the line (or
-with a lower version), and engines that read only lower versions refuse the
-line instead of scoring the model without those features. The rule mirrors
+v4" for the SY1..SY3 syllable templates (issue #333), "litsea-segmentation
+v5" for the SY4..SY7 ones (issue #416), the highest version any feature
+needs. litsea refuses such a feature in a file without the line (or with a
+lower version), and engines that read only lower versions refuse the line
+instead of scoring the model without those features. The rule mirrors
 `format_version` of the templates in litsea/src/packed_model.rs.
 
 Usage:
@@ -49,6 +50,7 @@ FORMAT_VERSIONS = {
     "TW1": 2, "TW2": 2, "TW3": 2, "TW4": 2,  # TemplateGroup::Tw
     "QW1": 3, "QW2": 3, "QW3": 3,  # TemplateGroup::Qw
     "SY1": 4, "SY2": 4, "SY3": 4,  # TemplateGroup::Sy
+    "SY4": 5, "SY5": 5, "SY6": 5, "SY7": 5,  # TemplateGroup::SyWide
 }
 
 

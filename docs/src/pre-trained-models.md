@@ -26,6 +26,8 @@ their training treebank (sentences never seen during training), except
 `cantonese.model`: its treebank has only a test split, so it is scored on
 documents held out of training (see
 [Cantonese](language-support/cantonese.md#how-the-settings-were-chosen)),
+`classical_tibetan.model`, whose corpus has no test split either (see
+[Classical Tibetan](language-support/classical-tibetan.md#pre-trained-models)),
 and `lao.model`, which is scored on the test split of HVULao_NLP, a
 dataset rather than a treebank. **Word F1**
 scores exact word matches; **Boundary F1** scores individual boundary
@@ -298,6 +300,31 @@ the Word F1 stays between 99.76% and 99.79%. A contraction such as `du`
 `resources/eval/`; see [French](language-support/french.md) for the
 dev-split choices and the scores per style.
 
+### classical_tibetan.model
+
+| Property | Value |
+|----------|-------|
+| Language | Classical Tibetan (ཆོས་སྐད།) |
+| Training Corpus | Tibetan in Digital Communication, four texts (space-preserving TSV corpus, 32,302 lines) |
+| Epochs | 20 |
+| Feature Templates | tag-free (pointwise), the base templates, the `TW` character trigrams and the `SY1` to `SY7` syllable templates: no WC features |
+| Pruned To | not pruned (91,086 features) |
+| Word F1 (held-out) | 91.47% pooled over three groups of texts; 96.71%, 87.75% and 88.75% per group |
+| Boundary F1 (held-out) | 98.73%, 94.71% and 95.64% per group |
+| File Size | ~3.7 MB |
+
+Classical Tibetan writes a mark after each syllable, the tsheg, and does
+not mark words (issue #416). The `SY` templates read the two whole
+syllables on each side of a tsheg; with `SY4` to `SY7` the model has the
+format `v5`, which litsea 0.20.0 and earlier refuse to load. The corpus has
+no test split and the bundled model is trained on all of it, so the held-out
+figures come from models trained the same way on two of the three groups of
+texts and scored on the last fifth of the pages of the third. These pages
+are the gold files in `resources/eval/`, which are **not** held out for the
+bundled models. The model is for Classical, not modern, Tibetan. See
+[Classical Tibetan](language-support/classical-tibetan.md) for the choices
+and the sources.
+
 ## Training Procedure
 
 The segmentation models (`<language>.model`) are retrained with the
@@ -489,6 +516,21 @@ byte; `french_pos.model` is `litsea extract --pos --format tsv
 --stage2-features full -l french` on `french_corpus_pos.tsv` followed by
 `litsea train --pos --num-epochs 20`.
 
+The Classical Tibetan corpus is the four texts of classical-tibetan-corpus
+at commit ef1be0ab, with the spaces of its raw text (issue #416):
+
+```sh
+tib=$(bash scripts/download_tibetan.sh -o /tmp)
+scripts/corpus_tibetan.py "$tib" tibetan_corpus.tsv
+scripts/corpus_tibetan.py --pos "$tib" tibetan_corpus_pos.tsv
+```
+
+With `tibetan_corpus.tsv`, the procedure above with `--format tsv
+--tag-free` at 20 epochs, not pruned, reproduces `classical_tibetan.model`
+byte for byte; `classical_tibetan_pos.model` is `litsea extract --pos
+--format tsv --stage2-features full -l classical_tibetan` on
+`tibetan_corpus_pos.tsv` followed by `litsea train --pos --num-epochs 20`.
+
 ## Tag-Free (Pointwise) Models
 
 16 of the boundary feature templates (`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`) read
@@ -563,6 +605,8 @@ two gaps around a space together, as Vietnamese's does (see
 French is not in the table: `french.model` ships tag-free as English's
 does, and its settings were chosen among tag-free models only (see
 [French](language-support/french.md#how-the-settings-were-chosen)).
+The same holds for Classical Tibetan: `classical_tibetan.model` ships
+tag-free, and its settings were chosen among tag-free models only.
 Vietnamese is not in the table: its segmenter decides the two gaps around
 a space together, which needs a pointwise model, so `vietnamese.model`
 ships tag-free (see
@@ -593,8 +637,9 @@ Held-out rows are word / tagged-word F1 measured with `litsea evaluate
 --pos` on the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB test splits (see [Evaluating
 Models](training-guide/evaluating-models.md)); the Cantonese ones come from
 documents of UD Cantonese-HK held out of training, as for `cantonese.model`,
-the Lao ones from the test split of HVULao_NLP, and the French ones from the
-test split of UD French-GSD. Some languages, such as Japanese and Chinese,
+the Lao ones from the test split of HVULao_NLP, the French ones from the
+test split of UD French-GSD, and the Classical Tibetan ones from texts held
+out of training, as for `classical_tibetan.model`. Some languages, such as Japanese and Chinese,
 are written without spaces, so their corpus and their real input are the
 same thing. The text of the others has spaces: between words (Korean,
 English), between syllables (Vietnamese) or between phrases (Thai). These
@@ -627,6 +672,8 @@ documents held out of training (issue #382). `lao_pos.model` uses 50, the
 best of a dev-split sweep over 10 to 100 epochs (issue #388).
 `french_pos.model` uses 20, from a dev-split sweep over 10, 20 and 50
 epochs (issue #437).
+`classical_tibetan_pos.model` uses 20 too, the best of a sweep over 5 to 50
+epochs on texts held out of training (issue #416).
 When retraining, a one-shot low-epoch run
 will understate the quality the architecture can reach (see the
 [methodology
@@ -852,6 +899,27 @@ the same feature set and epochs trained on GSD alone, as written and
 without `TW`, scored 89.08% on the ParisStories test split and 92.02% on
 Rhapsodie's; see [French](language-support/french.md#pre-trained-models).
 
+### classical_tibetan_pos.model
+
+| Property | Value |
+|----------|-------|
+| Language | Classical Tibetan (ཆོས་སྐད།) |
+| Training Corpus | Tibetan in Digital Communication, four texts (32,302 lines, space-preserving TSV protocol) |
+| Epochs | 20 |
+| Stage-2 Feature Set | `full` |
+| Word F1 (held-out) | 91.67% pooled over three groups of texts; 97.00%, 87.89% and 88.89% per group |
+| Tagged Word F1 (held-out) | 87.01% pooled; 92.93%, 83.05% and 83.72% per group |
+| Throughput | not measured |
+| File Size | ~6.7 MB |
+
+The feature set and the epochs were chosen on three folds of texts held out
+of training (issue #416): the mean Tagged Word F1 of `full` was 88.36% at 20
+epochs, 1.43 points above `balanced` and 1.63 above `fast`, and it was the
+best on every fold. The corpus has UPOS tags; its 294 words without one get
+the tag `X`. Proper nouns are the weak point: on the last fifth of `bu_ston`
+a model trained on the other texts tags 16% of them as such. See
+[Classical Tibetan](language-support/classical-tibetan.md#pre-trained-models).
+
 #### Usage
 
 ```sh
@@ -889,11 +957,12 @@ The `resources/` directory also contains sample data used for benchmarking:
 - **zukwaa_kingtaam.txt** -- 俗話傾談 (邵紀棠, Qing dynasty), ~253 KB, zh.wikisource (the 番邑黃從善堂 edition): the six volumes, with the commentary notes removed; one paragraph per line. Cantonese dialogue within literary narration, in older spellings (嘅, 咗 and 喺 do not occur), so it measures speed only; no larger public-domain Cantonese text was found.
 - **kotmai_aya.txt** -- ກົດໝາຍອາຍາ (the Criminal Law of the Lao PDR, 9 November 2005), ~251 KB, wikisource.org (revision 697222): the outline copies of the headings removed; one paragraph per line. It writes the vowel am as U+0ECD U+0EB2 throughout and has almost no spaces between phrases, so it measures speed only; no public-domain Lao literary text was found in Unicode.
 - **madame_bovary.txt** -- Madame Bovary (Gustave Flaubert, 1857), ~713 KB, Project Gutenberg eBook #14155: the novel from its first sentence to its last, without the part and chapter headings and the `_` italic marks; one paragraph per line. It writes the apostrophe as U+2019 and puts no space before `;` `:` `!` `?`.
+- **jatakanidana.txt** -- the Jātaka-nidāna in Tibetan (D32, Derge Kangyur vol. 34), ~659 KB, [Esukhia's derge-kangyur](https://github.com/Esukhia/derge-kangyur) at commit a582cf47: one side of a folio per line, without the page and line numbers, and with the suggested one of two readings where the edition gives both.
 
 The `wagahaiwa_nekodearu.txt`, `mujeong.txt`, `rulin_waishi.txt`,
 `pride_and_prejudice.txt`, `phraratchaphongsawadan.txt`, `shiji.txt`,
-`viet_nam_phong_tuc.txt`, `zukwaa_kingtaam.txt`, `kotmai_aya.txt` and
-`madame_bovary.txt` corpora feed the `external_corpus` benchmark group (see
+`viet_nam_phong_tuc.txt`, `zukwaa_kingtaam.txt`, `kotmai_aya.txt`,
+`madame_bovary.txt` and `jatakanidana.txt` corpora feed the `external_corpus` benchmark group (see
 [Benchmarking](advanced/benchmarking.md)). The external
 [tokenizer-speed-bench](https://github.com/mosuka/tokenizer-speed-bench)
 harness downloads the first four of them from this repository, so its
@@ -906,4 +975,5 @@ the 俗話傾談 work page on zh.wikisource is marked `{{清朝作品}}`, a work
 dynasty; the Lao Criminal Law page carries no license template, and
 Wikimedia Commons' copyright rules for Laos list official texts of a
 legislative nature among the works that Law No. 50/NA of 2023 on
-Intellectual Property does not protect).
+Intellectual Property does not protect; the README of derge-kangyur puts its
+text in the public domain).

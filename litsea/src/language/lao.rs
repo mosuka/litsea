@@ -12,6 +12,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     type_codes: TYPE_CODES,
     classify: lao_char_type_id,
     space_type_id: Some(8),
+    syllable_mark_type_id: None,
     // Words split inside runs of letters, so dictionary words match anywhere.
     user_words_at_unit_boundaries: false,
     // Thai's groups. On the HVULao_NLP dev split (issue #388), with none of
@@ -23,6 +24,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         tw: true,
         qw: true,
         sy: false,
+        sy_wide: false,
     },
     // In the training corpus, a space between two words is a token of its own
     // and a space inside a word (the raw text has some) is part of the word,

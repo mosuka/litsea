@@ -1,8 +1,9 @@
-//! Syllable units around a space, for languages whose spaces separate
-//! syllables rather than words (Vietnamese, issue #333).
+//! Syllable units around a gap, for languages that separate syllables
+//! rather than words: with spaces (Vietnamese, issue #333) or with a mark
+//! (the tsheg of Tibetan, issue #416).
 //!
 //! The string-keyed attribute writer (feature extraction and the reference
-//! scorer) finds the units of one gap with [`units_around_space`]; the
+//! scorer) finds the units of one gap with [`units_around_gap`]; the
 //! packed scorer finds the units of a whole sentence in one pass with
 //! [`SentenceUnits`]. Both render the `SY*` feature strings through
 //! [`write_syllable_features`] and [`push_unit_text`], so the two produce
@@ -12,28 +13,77 @@
 //! characters at `3..n - 3`, three sentinels. Decision position `i` is the
 //! gap before context index `i`, for `i` in `4..=n - 4`.
 
+use crate::packed_model::TemplateGroup;
+
+/// What separates the syllables of a language, by the type ids of its
+/// characters.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct SyllableSeparator {
+    /// The type id of the language's spaces, if it has any.
+    pub(crate) space: Option<u8>,
+    /// The type id of the mark between syllables, or `None` if the spaces
+    /// separate them.
+    pub(crate) mark: Option<u8>,
+}
+
+impl SyllableSeparator {
+    /// The class of a real character.
+    ///
+    /// # Arguments
+    /// * `type_id` - The type id of the character.
+    /// * `c` - The character, or `None` if its code is no character.
+    #[inline]
+    pub(crate) fn class(self, type_id: u8, c: Option<char>) -> UnitClass {
+        if self.space == Some(type_id) {
+            if self.mark.is_some() { UnitClass::Blank } else { UnitClass::Space }
+        } else if self.mark == Some(type_id) {
+            UnitClass::Mark
+        } else if c.is_some_and(is_syllable_char) {
+            UnitClass::Word
+        } else {
+            UnitClass::Other
+        }
+    }
+}
+
 /// What a context index holds, as far as syllable units are concerned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum UnitClass {
     /// A sentinel: the start or the end of the sentence.
     Edge,
-    /// A character of the language's whitespace class ("W").
+    /// A space of a language whose spaces separate syllables: the gaps at
+    /// the edges of a run of them have syllable features.
     Space,
+    /// A mark that separates syllables: the gap after it has syllable
+    /// features.
+    Mark,
+    /// A space of a language whose syllables are separated by a mark. It is
+    /// no unit, and has no syllable features of its own.
+    Blank,
     /// A letter, a digit or a combining mark: part of a syllable.
     Word,
     /// Any other character (punctuation, symbols): a unit of its own.
     Other,
 }
 
-/// Returns true for the characters a syllable is made of: letters, digits
-/// and combining diacritical marks (U+0300..=U+036F), which follow a base
-/// letter in decomposed input.
+impl UnitClass {
+    /// Whether the character lies between units rather than in one.
+    fn is_between_units(self) -> bool {
+        matches!(self, UnitClass::Space | UnitClass::Mark | UnitClass::Blank)
+    }
+}
+
+/// Returns true for the characters a syllable is made of: letters, digits,
+/// combining diacritical marks (U+0300..=U+036F), which follow a base
+/// letter in decomposed input, and the signs written on Tibetan letters
+/// that Unicode does not count as alphabetic (issue #416).
 ///
-/// ASCII and the blocks of Vietnamese and Korean letters are answered
+/// ASCII and the blocks of Vietnamese, Korean and Tibetan letters are answered
 /// without `char::is_alphanumeric`, whose Unicode table search costs
 /// hundreds of instructions for the latter (issue #357); every character of
 /// these blocks is a letter, which `test_is_syllable_char_fast_paths`
 /// checks.
+#[inline]
 pub(crate) fn is_syllable_char(c: char) -> bool {
     if c.is_ascii() {
         return c.is_ascii_alphanumeric();
@@ -48,6 +98,25 @@ pub(crate) fn is_syllable_char(c: char) -> bool {
         | '\u{0300}'..='\u{036F}'
         | '\u{1E00}'..='\u{1EFF}'
         | '\u{AC00}'..='\u{D7A3}' => true,
+        _ => is_other_syllable_char(c),
+    }
+}
+
+/// [`is_syllable_char`] for the characters outside its first blocks. Out of
+/// line, so the Tibetan ranges do not keep the caller from being inlined.
+#[inline(never)]
+fn is_other_syllable_char(c: char) -> bool {
+    match c {
+        // Letters, vowel signs, subjoined letters and signs on letters (the
+        // first three are honorific marks and the tsa-phru).
+        '\u{0F35}'
+        | '\u{0F37}'
+        | '\u{0F39}'
+        | '\u{0F40}'..='\u{0F47}'
+        | '\u{0F49}'..='\u{0F6C}'
+        | '\u{0F71}'..='\u{0F84}'
+        | '\u{0F86}'..='\u{0F97}'
+        | '\u{0F99}'..='\u{0FBC}' => true,
         _ => c.is_alphanumeric(),
     }
 }
@@ -74,38 +143,41 @@ pub(crate) fn is_unit_boundary(codes: &[u32], i: usize) -> bool {
 /// sentence.
 pub(crate) type Unit = Option<(usize, usize)>;
 
-/// The units around decision position `i` when `i` is a gap at the edge of
-/// a run of spaces (the gap before its first space or after its last):
-/// `[the unit before the run, the unit after it]`. Returns `None` for every
-/// other gap.
+/// The units around decision position `i`, nearest first on each side:
+/// `[L1, R1, L2, R2]`, if `i` is a gap that has syllable features: a gap at
+/// the edge of a run of spaces (before its first space or after its last)
+/// where spaces separate the syllables, or the gap after a mark that does.
+/// Returns `None` for every other gap.
 ///
 /// A unit is a maximal run of [`UnitClass::Word`] characters or a single
-/// [`UnitClass::Other`] character; spaces between units are skipped.
+/// [`UnitClass::Other`] character; the spaces and marks between units are
+/// skipped.
 ///
 /// # Arguments
 /// * `i` - The decision position (`4..=n - 4`).
 /// * `class` - The class of each context index.
-pub(crate) fn units_around_space(
-    i: usize,
-    class: impl Fn(usize) -> UnitClass,
-) -> Option<[Unit; 2]> {
+pub(crate) fn units_around_gap(i: usize, class: impl Fn(usize) -> UnitClass) -> Option<[Unit; 4]> {
     let (left, right) = (class(i - 1), class(i));
-    let at_edge = (left == UnitClass::Space) != (right == UnitClass::Space);
-    if !at_edge {
+    let at_edge_of_spaces = (left == UnitClass::Space) != (right == UnitClass::Space);
+    if !at_edge_of_spaces && left != UnitClass::Mark {
         return None;
     }
-    Some([unit_ending_before(i, &class), unit_starting_at(i, &class)])
+    let l1 = unit_ending_before(i, &class);
+    let r1 = unit_starting_at(i, &class);
+    let l2 = l1.and_then(|(start, _)| unit_ending_before(start, &class));
+    let r2 = r1.and_then(|(_, end)| unit_starting_at(end, &class));
+    Some([l1, r1, l2, r2])
 }
 
-/// The unit that ends before context index `end`, skipping spaces.
+/// The unit that ends before context index `end`, skipping what lies between
+/// units.
 fn unit_ending_before(end: usize, class: &impl Fn(usize) -> UnitClass) -> Unit {
     let mut last = end.checked_sub(1)?;
-    while class(last) == UnitClass::Space {
+    while class(last).is_between_units() {
         last = last.checked_sub(1)?;
     }
     match class(last) {
         UnitClass::Edge => None,
-        UnitClass::Other => Some((last, last + 1)),
         UnitClass::Word => {
             let mut start = last;
             while start > 0 && class(start - 1) == UnitClass::Word {
@@ -113,19 +185,19 @@ fn unit_ending_before(end: usize, class: &impl Fn(usize) -> UnitClass) -> Unit {
             }
             Some((start, last + 1))
         }
-        UnitClass::Space => unreachable!("spaces were skipped"),
+        _ => Some((last, last + 1)),
     }
 }
 
-/// The unit that starts at context index `start`, skipping spaces.
+/// The unit that starts at context index `start`, skipping what lies between
+/// units.
 fn unit_starting_at(start: usize, class: &impl Fn(usize) -> UnitClass) -> Unit {
     let mut first = start;
-    while class(first) == UnitClass::Space {
+    while class(first).is_between_units() {
         first += 1;
     }
     match class(first) {
         UnitClass::Edge => None,
-        UnitClass::Other => Some((first, first + 1)),
         UnitClass::Word => {
             let mut end = first + 1;
             while class(end) == UnitClass::Word {
@@ -133,15 +205,26 @@ fn unit_starting_at(start: usize, class: &impl Fn(usize) -> UnitClass) -> Unit {
             }
             Some((first, end))
         }
-        UnitClass::Space => unreachable!("spaces were skipped"),
+        _ => Some((first, first + 1)),
     }
 }
 
-/// Prefixes of the syllable templates, in emission order. With `L1` the
-/// unit before a run of spaces and `R1` the unit after it: `SY1` is `L1`,
-/// `SY2` is `R1` and `SY3` is `L1 R1` (joined by one space, which no unit
-/// contains).
-pub(crate) const SYLLABLE_PREFIXES: [&str; 3] = ["SY1", "SY2", "SY3"];
+/// Number of the syllable templates that read one unit on each side of the
+/// gap: the first ones of [`SYLLABLE_PREFIXES`]. The others also read a
+/// second one.
+pub(crate) const NEAR_SYLLABLE_TEMPLATES: usize = 3;
+
+/// Prefixes of the syllable templates, in emission order. With `L1` and `L2`
+/// the first and the second unit before the gap and `R1` and `R2` the ones
+/// after it:
+///
+/// - the near templates (issue #333): `SY1` is `L1`, `SY2` is `R1` and `SY3`
+///   is `L1 R1`
+/// - the wide templates (issue #416): `SY4` is `L2`, `SY5` is `R2`, `SY6` is
+///   `L2 L1` and `SY7` is `R1 R2`
+///
+/// Two units are joined by one space, which no unit contains.
+pub(crate) const SYLLABLE_PREFIXES: [&str; 7] = ["SY1", "SY2", "SY3", "SY4", "SY5", "SY6", "SY7"];
 
 /// Marker of a unit past the start of the sentence. Contains characters of
 /// two classes, so no unit of text renders as it.
@@ -149,11 +232,16 @@ pub(crate) const START_MARKER: &str = "<s>";
 /// Marker of a unit past the end of the sentence.
 pub(crate) const END_MARKER: &str = "</s>";
 
-/// Returns true when `feature` is a string of a syllable template: one of
-/// [`SYLLABLE_PREFIXES`] followed by `':'`. Checks bytes only, as it runs
-/// on every feature of every model when a model is loaded.
-pub(crate) fn is_syllable_feature(feature: &str) -> bool {
-    matches!(feature.as_bytes(), [b'S', b'Y', b'1'..=b'3', b':', ..])
+/// Returns the group of the syllable template `feature` is a string of (one
+/// of [`SYLLABLE_PREFIXES`] followed by `':'`), or `None` if it is a string
+/// of no syllable template. Checks bytes only, as it runs on every feature
+/// of every model when a model is loaded.
+pub(crate) fn syllable_feature_group(feature: &str) -> Option<TemplateGroup> {
+    match feature.as_bytes() {
+        [b'S', b'Y', b'1'..=b'3', b':', ..] => Some(TemplateGroup::Sy),
+        [b'S', b'Y', b'4'..=b'7', b':', ..] => Some(TemplateGroup::SyWide),
+        _ => None,
+    }
 }
 
 /// Appends the text of a unit as the syllable features render it:
@@ -174,29 +262,36 @@ pub(crate) fn push_unit_text(buf: &mut String, text: &str) {
 /// passes each to `sink`.
 ///
 /// # Arguments
-/// * `units` - From [`units_around_space`], or unit ranges of another index
+/// * `units` - From [`units_around_gap`], or unit ranges of another index
 ///   space that `push_unit` understands.
+/// * `wide` - Whether to render the wide templates too.
 /// * `push_unit` - Appends the rendered text of a unit (through
 ///   [`push_unit_text`], or text it already rendered).
 /// * `buf` - Scratch; cleared before each feature.
 /// * `sink` - Receives each feature string.
 pub(crate) fn write_syllable_features(
-    units: &[Unit; 2],
+    units: &[Unit; 4],
+    wide: bool,
     push_unit: &mut dyn FnMut(&mut String, usize, usize),
     buf: &mut String,
     sink: &mut dyn FnMut(&str),
 ) {
-    let [left, right] = units;
+    let [l1, r1, l2, r2] = units;
     let mut push = |buf: &mut String, unit: &Unit, marker: &str| match *unit {
         None => buf.push_str(marker),
         Some((a, b)) => push_unit(buf, a, b),
     };
-    let parts: [&[(&Unit, &str)]; 3] = [
-        &[(left, START_MARKER)],
-        &[(right, END_MARKER)],
-        &[(left, START_MARKER), (right, END_MARKER)],
+    let parts: [&[(&Unit, &str)]; SYLLABLE_PREFIXES.len()] = [
+        &[(l1, START_MARKER)],
+        &[(r1, END_MARKER)],
+        &[(l1, START_MARKER), (r1, END_MARKER)],
+        &[(l2, START_MARKER)],
+        &[(r2, END_MARKER)],
+        &[(l2, START_MARKER), (l1, START_MARKER)],
+        &[(r1, END_MARKER), (r2, END_MARKER)],
     ];
-    for (prefix, members) in SYLLABLE_PREFIXES.iter().zip(parts) {
+    let count = if wide { parts.len() } else { NEAR_SYLLABLE_TEMPLATES };
+    for (prefix, members) in SYLLABLE_PREFIXES.iter().zip(parts).take(count) {
         buf.clear();
         buf.push_str(prefix);
         buf.push(':');
@@ -210,29 +305,32 @@ pub(crate) fn write_syllable_features(
     }
 }
 
-/// The syllable units of one sentence and the runs of spaces between them,
-/// found in one pass, so the packed scorer renders each run's features
-/// once instead of scanning for the units at every gap.
+/// The syllable units of one sentence and the gaps between them that have
+/// syllable features, found in one pass, so the packed scorer renders the
+/// features of a run of spaces once instead of scanning for the units at
+/// every gap.
 ///
-/// Gives the same units as [`units_around_space`]: a unit is a maximal run
+/// Gives the same units as [`units_around_gap`]: a unit is a maximal run
 /// of [`UnitClass::Word`] characters or a single [`UnitClass::Other`]
-/// character, and the units around a run of spaces are the ones nearest to
-/// it on either side.
+/// character, and the units around a gap are the ones nearest to it on
+/// either side.
 #[derive(Debug, Default)]
 pub(crate) struct SentenceUnits {
     /// The rendered unit texts ([`push_unit_text`]), laid end to end.
     text: String,
     /// Byte ranges of the units in `text`, in sentence order.
     units: Vec<(usize, usize)>,
-    /// Runs of spaces: first and last context index, and the index in
-    /// `units` of the first unit after the run.
-    runs: Vec<(usize, usize, usize)>,
+    /// The decision positions that share the units around them, and the
+    /// index in `units` of the first unit after them: the gap before a run
+    /// of spaces and the gap after it, or twice the gap after a mark.
+    separators: Vec<(usize, usize, usize)>,
     /// Scratch for the feature strings.
     feature: String,
 }
 
 impl SentenceUnits {
-    /// Finds the units and the runs of spaces of a sentence.
+    /// Finds the units of a sentence and the gaps that have syllable
+    /// features.
     ///
     /// # Arguments
     /// * `n` - The context length (real characters plus six sentinels).
@@ -248,7 +346,7 @@ impl SentenceUnits {
     ) {
         self.text.clear();
         self.units.clear();
-        self.runs.clear();
+        self.separators.clear();
         let end = n - 3;
         let mut q = 3;
         while q < end {
@@ -259,7 +357,14 @@ impl SentenceUnits {
                 while q < end && class(q) == UnitClass::Space {
                     q += 1;
                 }
-                self.runs.push((start, q - 1, self.units.len()));
+                self.separators.push((start, q, self.units.len()));
+                continue;
+            }
+            if c == UnitClass::Mark {
+                self.separators.push((q, q, self.units.len()));
+                continue;
+            }
+            if c == UnitClass::Blank {
                 continue;
             }
             if c == UnitClass::Word {
@@ -273,15 +378,18 @@ impl SentenceUnits {
         }
     }
 
-    /// Renders the syllable features of every run of spaces once and passes
-    /// each, with the decision positions it scores, to `f`: the gap before
-    /// the run and the gap after it, those of them in `lo..=hi`.
+    /// Renders the syllable features of every run of spaces, and of every
+    /// mark, once and passes each, with the decision positions it scores, to
+    /// `f`: the gap before the run and the gap after it, or the gap after the
+    /// mark, those of them in `lo..=hi`.
     ///
     /// # Arguments
+    /// * `wide` - Whether to render the wide templates too.
     /// * `lo`, `hi` - The decision positions of the sentence.
     /// * `f` - Receives the positions and each feature string.
     pub(crate) fn for_each_feature(
         &mut self,
+        wide: bool,
         lo: usize,
         hi: usize,
         f: &mut dyn FnMut(&[usize], &str),
@@ -289,14 +397,14 @@ impl SentenceUnits {
         let Self {
             text,
             units,
-            runs,
+            separators,
             feature,
         } = self;
-        for &(a, b, k) in runs.iter() {
+        for &(a, b, k) in separators.iter() {
             let mut gaps = [0usize; 2];
             let mut m = 0;
-            for g in [a, b + 1] {
-                if (lo..=hi).contains(&g) {
+            for g in [a, b] {
+                if (lo..=hi).contains(&g) && (m == 0 || gaps[0] != g) {
                     gaps[m] = g;
                     m += 1;
                 }
@@ -305,9 +413,12 @@ impl SentenceUnits {
                 continue;
             }
             let unit = |j: Option<usize>| j.and_then(|j| units.get(j)).copied();
-            let around = [unit(k.checked_sub(1)), unit(Some(k))];
+            let (l2, r2) =
+                if wide { (unit(k.checked_sub(2)), unit(Some(k + 1))) } else { (None, None) };
+            let around = [unit(k.checked_sub(1)), unit(Some(k)), l2, r2];
             write_syllable_features(
                 &around,
+                wide,
                 &mut |out, s, e| out.push_str(&text[s..e]),
                 feature,
                 &mut |rendered| f(&gaps[..m], rendered),
@@ -376,27 +487,56 @@ mod tests {
         (chars, n)
     }
 
-    /// The class of context index `q`: a space is [`UnitClass::Space`],
-    /// as in a language whose "W" class holds the space.
-    fn class_of(chars: &[Option<char>], q: usize) -> UnitClass {
-        match chars[q] {
-            None => UnitClass::Edge,
-            Some(' ') => UnitClass::Space,
-            Some(c) if is_syllable_char(c) => UnitClass::Word,
-            Some(_) => UnitClass::Other,
-        }
+    /// The type id of a space in these tests.
+    const SPACE: u8 = 1;
+    /// The type id of the tsheg in these tests.
+    const TSHEG: u8 = 2;
+    /// A language whose spaces separate the syllables.
+    const SPACES: SyllableSeparator = SyllableSeparator {
+        space: Some(SPACE),
+        mark: None,
+    };
+    /// A language whose tshegs separate the syllables.
+    const TSHEGS: SyllableSeparator = SyllableSeparator {
+        space: Some(SPACE),
+        mark: Some(TSHEG),
+    };
+
+    /// The class of context index `q`.
+    fn class_of(separator: SyllableSeparator, chars: &[Option<char>], q: usize) -> UnitClass {
+        let Some(c) = chars[q] else {
+            return UnitClass::Edge;
+        };
+        let type_id = match c {
+            ' ' => SPACE,
+            '\u{0F0B}' => TSHEG,
+            _ => 0,
+        };
+        separator.class(type_id, Some(c))
+    }
+
+    /// The near syllable features of decision position `i` of `text`, in a
+    /// language whose spaces separate the syllables, or `None` if `i` is not
+    /// at the edge of a run of spaces.
+    fn features_at(text: &str, i: usize) -> Option<Vec<String>> {
+        features_of(SPACES, false, text, i)
     }
 
     /// The syllable features of decision position `i` of `text`, as the
-    /// attribute writer renders them, or `None` if `i` is not at the edge of
-    /// a run of spaces.
-    fn features_at(text: &str, i: usize) -> Option<Vec<String>> {
+    /// attribute writer renders them, or `None` if the gap has none.
+    fn features_of(
+        separator: SyllableSeparator,
+        wide: bool,
+        text: &str,
+        i: usize,
+    ) -> Option<Vec<String>> {
         let (chars, _) = context(text);
-        let units = units_around_space(i, |q| class_of(&chars, q))?;
+        let units = units_around_gap(i, |q| class_of(separator, &chars, q))?;
         let mut out = Vec::new();
         let mut buf = String::new();
         write_syllable_features(
             &units,
+            wide,
             &mut |b, a, e| {
                 let text: String = chars[a..e].iter().map(|c| c.unwrap()).collect();
                 push_unit_text(b, &text);
@@ -414,12 +554,17 @@ mod tests {
     #[test]
     fn test_is_syllable_char_fast_paths() {
         // The ranges answered without the Unicode tables give the same
-        // answer as the general rule, for every Unicode scalar value.
+        // answer as the general rule, for every Unicode scalar value. The
+        // signs on Tibetan letters are not alphabetic (#416).
+        let tibetan_signs =
+            ['\u{0F35}', '\u{0F37}', '\u{0F39}', '\u{0F84}', '\u{0F86}', '\u{0F87}'];
         let differ: Vec<char> = (0..=u32::from(char::MAX))
             .filter_map(char::from_u32)
             .filter(|&c| {
                 is_syllable_char(c)
-                    != (c.is_alphanumeric() || ('\u{0300}'..='\u{036F}').contains(&c))
+                    != (c.is_alphanumeric()
+                        || ('\u{0300}'..='\u{036F}').contains(&c)
+                        || tibetan_signs.contains(&c))
             })
             .collect();
         assert!(differ.is_empty(), "{differ:?}");
@@ -486,7 +631,63 @@ mod tests {
     }
 
     #[test]
-    fn test_sentence_units_match_units_around_space() {
+    fn test_features_after_a_mark() {
+        // #416: in "བདེ་བར་ གཤེགས།" (ten syllable characters, two tshegs, a
+        // space and a shad), only the gaps after the tshegs (context indices
+        // 7 and 10) have features. The space is skipped, the shad is a unit.
+        let text = "བདེ་བར་ གཤེགས།";
+        let first = [
+            "SY1:བདེ",
+            "SY2:བར",
+            "SY3:བདེ བར",
+            "SY4:<s>",
+            "SY5:གཤེགས",
+            "SY6:<s> བདེ",
+            "SY7:བར གཤེགས",
+        ];
+        assert_eq!(features_of(TSHEGS, true, text, 7), strings(&first));
+        let second = [
+            "SY1:བར",
+            "SY2:གཤེགས",
+            "SY3:བར གཤེགས",
+            "SY4:བདེ",
+            "SY5:།",
+            "SY6:བདེ བར",
+            "SY7:གཤེགས །",
+        ];
+        assert_eq!(features_of(TSHEGS, true, text, 10), strings(&second));
+        // Without the wide templates, the first three.
+        assert_eq!(features_of(TSHEGS, false, text, 10), strings(&second[..3]));
+        let (_, n) = context(text);
+        for i in (4..=n - 4).filter(|i| ![7, 10].contains(i)) {
+            assert_eq!(features_of(TSHEGS, true, text, i), None, "position {i}");
+        }
+    }
+
+    #[test]
+    fn test_wide_features_at_the_edges_and_around_spaces() {
+        // Past the edge of the sentence there is a marker for each unit. The
+        // wide templates work around a space too.
+        assert_eq!(
+            features_of(TSHEGS, true, "ང་ས", 5),
+            strings(&[
+                "SY1:ང",
+                "SY2:ས",
+                "SY3:ང ས",
+                "SY4:<s>",
+                "SY5:</s>",
+                "SY6:<s> ང",
+                "SY7:ས </s>"
+            ])
+        );
+        assert_eq!(
+            features_of(SPACES, true, "a b  c d", 8),
+            strings(&["SY1:b", "SY2:c", "SY3:b c", "SY4:a", "SY5:d", "SY6:a b", "SY7:c d"])
+        );
+    }
+
+    #[test]
+    fn test_sentence_units_match_units_around_gap() {
         // The packed scorer's one-pass units must give every gap exactly
         // the features the attribute writer gives it.
         for text in [
@@ -497,36 +698,45 @@ mod tests {
             "a",
             "  ",
             "Vie\u{0302}\u{0323}t Nam 2024",
+            "བདེ་བར་གཤེགས་པའི་བསྟན་པ།  །ཤཱཀྱ་སེང་གེ་ལ་ཕྱག་འཚལ་ལོ། །",
+            "་་ང་ ་ས་",
         ] {
             let (chars, n) = context(text);
             let char_starts: Vec<usize> =
                 text.char_indices().map(|(b, _)| b).chain(std::iter::once(text.len())).collect();
             let mut units = SentenceUnits::default();
-            units.fill(
-                n,
-                |q| class_of(&chars, q),
-                |buf, a, e| push_unit_text(buf, &text[char_starts[a - 3]..char_starts[e - 3]]),
-            );
-            let mut by_gap: Vec<Vec<String>> = vec![Vec::new(); n];
-            units.for_each_feature(4, n - 4, &mut |gaps, f| {
-                for &i in gaps {
-                    by_gap[i].push(f.to_string());
+            for (separator, wide) in
+                [(SPACES, false), (SPACES, true), (TSHEGS, false), (TSHEGS, true)]
+            {
+                units.fill(
+                    n,
+                    |q| class_of(separator, &chars, q),
+                    |buf, a, e| push_unit_text(buf, &text[char_starts[a - 3]..char_starts[e - 3]]),
+                );
+                let mut by_gap: Vec<Vec<String>> = vec![Vec::new(); n];
+                units.for_each_feature(wide, 4, n - 4, &mut |gaps, f| {
+                    for &i in gaps {
+                        by_gap[i].push(f.to_string());
+                    }
+                });
+                for (i, got) in by_gap.iter().enumerate().take(n - 3).skip(4) {
+                    let want = features_of(separator, wide, text, i).unwrap_or_default();
+                    assert_eq!(got, &want, "{text:?} at position {i}, {separator:?}, {wide}");
                 }
-            });
-            for (i, got) in by_gap.iter().enumerate().take(n - 3).skip(4) {
-                let want = features_at(text, i).unwrap_or_default();
-                assert_eq!(got, &want, "{text:?} at position {i}");
             }
         }
     }
 
     #[test]
-    fn test_is_syllable_feature() {
+    fn test_syllable_feature_group() {
         for f in ["SY1:hôm", "SY2:</s>", "SY3:<s> nay", "SY1:"] {
-            assert!(is_syllable_feature(f), "{f}");
+            assert_eq!(syllable_feature_group(f), Some(TemplateGroup::Sy), "{f}");
         }
-        for f in ["SY1", "SY4:hôm", "SY0:a", "XSY1:a", "sy1:a", "UW1:S", ""] {
-            assert!(!is_syllable_feature(f), "{f}");
+        for f in ["SY4:<s>", "SY5:ང", "SY6:ང ས", "SY7:"] {
+            assert_eq!(syllable_feature_group(f), Some(TemplateGroup::SyWide), "{f}");
+        }
+        for f in ["SY1", "SY4", "SY8:hôm", "SY0:a", "XSY1:a", "sy1:a", "UW1:S", ""] {
+            assert_eq!(syllable_feature_group(f), None, "{f}");
         }
     }
 

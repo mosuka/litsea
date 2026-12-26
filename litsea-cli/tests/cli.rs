@@ -33,17 +33,20 @@ fn run_litsea_with_stdin(args: &[&str], stdin: Option<&[u8]>) -> Output {
         .stderr(Stdio::piped())
         .spawn()
         .expect("failed to spawn litsea");
-    if let Some(input) = stdin {
-        let mut handle = child.stdin.take().expect("stdin");
-        // A child that fails fast (e.g. a missing model) may exit before
-        // reading stdin, closing the pipe; that BrokenPipe is part of the
-        // scenario under test, not a harness error.
-        if let Err(e) = handle.write_all(input) {
-            assert_eq!(e.kind(), std::io::ErrorKind::BrokenPipe, "write stdin: {e}");
-        }
-    }
-    drop(child.stdin.take());
-    child.wait_with_output().expect("wait")
+    let mut handle = child.stdin.take().expect("stdin");
+    // Written from a thread of its own: once the output fills its pipe, the
+    // child stops reading until this process reads the output.
+    std::thread::scope(|scope| {
+        scope.spawn(move || {
+            // A child that fails fast (e.g. a missing model) may exit before
+            // reading stdin, closing the pipe; that BrokenPipe is part of the
+            // scenario under test, not a harness error.
+            if let Err(e) = handle.write_all(stdin.unwrap_or_default()) {
+                assert_eq!(e.kind(), std::io::ErrorKind::BrokenPipe, "write stdin: {e}");
+            }
+        });
+        child.wait_with_output().expect("wait")
+    })
 }
 
 /// Pins the plain word-segmentation output (same expectation as the golden
@@ -230,6 +233,39 @@ fn test_segment_french_golden_output() {
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
         "L’/DET école/NOUN  /X est/AUX  /X fermée/VERB  /X aujourd’hui/ADV ./PUNCT\n"
+    );
+}
+
+/// Pins Classical Tibetan word-segmentation and POS output (same model
+/// outputs as the golden test suite) and the `-l xct` and
+/// `-l classical_tibetan` wiring (issue #416).
+#[test]
+fn test_segment_classical_tibetan_golden_output() {
+    let sentence = "འདི་སྐད་བདག་གིས་ཐོས་པའི་དུས་གཅིག་ན།\n";
+    let output = run_litsea(
+        &["segment", "-l", "xct", model_path("classical_tibetan.model").to_str().unwrap()],
+        Some(sentence),
+    );
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "འདི་ སྐད་ བདག་ གིས་ ཐོས་པ འི་ དུས་ གཅིག་ ན །\n"
+    );
+
+    let output = run_litsea(
+        &[
+            "segment",
+            "--pos",
+            "-l",
+            "classical_tibetan",
+            model_path("classical_tibetan_pos.model").to_str().unwrap(),
+        ],
+        Some(sentence),
+    );
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "འདི་/DET སྐད་/NOUN བདག་/PRON གིས་/ADP ཐོས་པ/VERB འི་/ADP དུས་/NOUN གཅིག་/NUM ན/ADP །/PUNCT\n"
     );
 }
 

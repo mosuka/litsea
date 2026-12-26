@@ -18,8 +18,8 @@ use crate::packed_model::{
 };
 use crate::packed_two_stage::{PackedTwoStageModel, SegmentedSentence};
 use crate::syllable::{
-    SentenceUnits, Tie, UnitClass, for_each_tie, is_syllable_char, is_unit_boundary,
-    push_unit_text, units_around_space, write_syllable_features,
+    SentenceUnits, SyllableSeparator, Tie, UnitClass, for_each_tie, is_unit_boundary,
+    push_unit_text, units_around_gap, write_syllable_features,
 };
 use crate::two_stage::TwoStageLearner;
 use crate::upos::{SegmentLabel, Upos};
@@ -165,18 +165,19 @@ fn add_qw_scores(
     }
 }
 
-/// Adds a sentence's `SY*` (syllables around a space, #333) weights to its
-/// static scores. The syllable units and the runs of spaces are found in
-/// one pass; each run renders its features once and probes the model's
-/// `sy` table by string, and a weight goes to the gap before the run and
-/// the gap after it.
+/// Adds a sentence's `SY*` (syllables around a space, #333, or after a
+/// mark that separates syllables, #416) weights to its static scores. The
+/// syllable units and the gaps with syllable features are found in one pass;
+/// each run of spaces renders its features once and probes the model's `sy`
+/// table by string, and a weight goes to the gap before the run and the gap
+/// after it; a mark's go to the gap after it.
 ///
 /// The static pass calls this only for a model with `SY*` weights, and
 /// keeps it out of line for the reason given at [`add_qw_scores`].
 ///
 /// # Arguments
 /// * `packed` - The model, whose `sy` table is non-empty.
-/// * `space` - The type id of the language's spaces.
+/// * `separator` - What separates the language's syllables.
 /// * `char_codes` - The sentence's character codes, sentinels included.
 /// * `type_ids` - The sentence's type ids, sentinels included.
 /// * `sentence` - The sentence.
@@ -189,7 +190,7 @@ fn add_qw_scores(
 #[allow(clippy::too_many_arguments)]
 fn add_sy_scores(
     packed: &PackedModel,
-    space: u8,
+    separator: SyllableSeparator,
     char_codes: &[u32],
     type_ids: &[u8],
     sentence: &str,
@@ -199,15 +200,7 @@ fn add_sy_scores(
     static_scores: &mut [f64],
 ) {
     let n = char_codes.len();
-    let class = |q: usize| {
-        if type_ids[q] == space {
-            UnitClass::Space
-        } else if char::from_u32(char_codes[q]).is_some_and(is_syllable_char) {
-            UnitClass::Word
-        } else {
-            UnitClass::Other
-        }
-    };
+    let class = |q: usize| separator.class(type_ids[q], char::from_u32(char_codes[q]));
     units.fill(n, class, |buf, start, end| {
         if rewritten {
             // The characters scored are not the sentence's own (#359).
@@ -221,7 +214,7 @@ fn add_sy_scores(
             push_unit_text(buf, &sentence[char_starts[start - 3]..char_starts[end - 3]]);
         }
     });
-    units.for_each_feature(4, n - 4, &mut |gaps, feature| {
+    units.for_each_feature(packed.sy_wide, 4, n - 4, &mut |gaps, feature| {
         if let Some(w) = packed.sy.get(feature) {
             for &i in gaps {
                 static_scores[i] += w;
@@ -1341,16 +1334,14 @@ impl Segmenter {
             if !packed.qw.is_empty() {
                 add_qw_scores(packed, char_codes, lo, hi, static_scores);
             }
-            // SY templates (syllables around a space, #333), out of line
-            // (see add_sy_scores). The table is empty unless the language
-            // uses SY, so other models pay one check per sentence.
-            let space_type = self.language.space_type_id();
-            if !packed.sy.is_empty()
-                && let Some(space) = space_type
-            {
+            // SY templates (syllables around a space or after a mark, #333
+            // and #416), out of line (see add_sy_scores). The table is empty
+            // unless the language uses SY, so other models pay one check per
+            // sentence.
+            if !packed.sy.is_empty() {
                 add_sy_scores(
                     packed,
-                    space,
+                    self.language.syllable_separator(),
                     char_codes,
                     type_ids,
                     sentence,
@@ -1360,6 +1351,7 @@ impl Segmenter {
                     static_scores,
                 );
             }
+            let space_type = self.language.space_type_id();
             // Joint decision of the two gaps around a space (#333), on
             // pointwise models (see tie_spaces).
             let joint = self.language.joint_spaces() && !packed.has_tag_features;
@@ -1875,27 +1867,26 @@ impl Segmenter {
             }
             sink(&buf);
         }
-        // SY templates (#333): the syllables around a run of spaces, at
-        // the gaps on both of its sides.
-        if self.templates.sy
-            && let Some(space) = self.language.space_type_id()
-        {
-            let space_code = self.language.type_codes()[usize::from(space)];
+        // SY templates: the syllables around a run of spaces, at the gaps on
+        // both of its sides (#333), or around the gap after a mark that
+        // separates syllables (#416).
+        if self.templates.sy {
+            let separator = self.language.syllable_separator();
+            let codes = self.language.type_codes();
             let n = chars.len();
             let class = |q: usize| {
                 if q < 3 || q >= n - 3 {
-                    UnitClass::Edge
-                } else if types[q] == space_code {
-                    UnitClass::Space
-                } else if chars[q].chars().next().is_some_and(is_syllable_char) {
-                    UnitClass::Word
-                } else {
-                    UnitClass::Other
+                    return UnitClass::Edge;
                 }
+                // The writer has type codes; only the two ids matter here.
+                let is = |id: &u8| codes[usize::from(*id)] == types[q];
+                let type_id = [separator.space, separator.mark].into_iter().flatten().find(is);
+                separator.class(type_id.unwrap_or(u8::MAX), chars[q].chars().next())
             };
-            if let Some(units) = units_around_space(i, class) {
+            if let Some(units) = units_around_gap(i, class) {
                 write_syllable_features(
                     &units,
+                    self.templates.sy_wide,
                     &mut |b, a, e| chars[a..e].iter().for_each(|c| push_unit_text(b, c)),
                     &mut buf,
                     sink,
@@ -2034,6 +2025,23 @@ mod tests {
         assert_eq!(segmenter.char_type(' '), "W"); // Space
         assert_eq!(segmenter.char_type('໕'), "N"); // Lao digit
         assert_eq!(segmenter.char_type('ໆ'), "P"); // Ko la
+        assert_eq!(segmenter.char_type('ก'), "O"); // Thai letter
+        assert_eq!(segmenter.char_type('字'), "O"); // Other
+    }
+
+    #[test]
+    fn test_char_type_classical_tibetan() {
+        // The letters and the signs on them are one class; the tsheg that
+        // ends a syllable has its own (#416).
+        let segmenter = Segmenter::new(Language::ClassicalTibetan);
+
+        assert_eq!(segmenter.char_type('ཀ'), "C"); // Consonant
+        assert_eq!(segmenter.char_type('\u{0F72}'), "C"); // Vowel sign i (combining)
+        assert_eq!(segmenter.char_type('\u{0FB1}'), "C"); // Subjoined ya (combining)
+        assert_eq!(segmenter.char_type('་'), "T"); // Tsheg
+        assert_eq!(segmenter.char_type('།'), "P"); // Shad
+        assert_eq!(segmenter.char_type(' '), "W"); // Space
+        assert_eq!(segmenter.char_type('༣'), "N"); // Tibetan digit
         assert_eq!(segmenter.char_type('ก'), "O"); // Thai letter
         assert_eq!(segmenter.char_type('字'), "O"); // Other
     }
@@ -2279,6 +2287,7 @@ mod tests {
             tw: true,
             qw: false,
             sy: false,
+            sy_wide: false,
         })
         .collect_attributes(4, &tags, &chars, &types, &mut with_tw);
         let mut without_tw: Vec<String> = Vec::new();
@@ -2287,6 +2296,7 @@ mod tests {
             tw: false,
             qw: false,
             sy: false,
+            sy_wide: false,
         })
         .collect_attributes(4, &tags, &chars, &types, &mut without_tw);
 
@@ -2322,6 +2332,7 @@ mod tests {
                     tw: true,
                     qw: false,
                     sy: false,
+                    sy_wide: false,
                 },
             ),
             (
@@ -2330,12 +2341,14 @@ mod tests {
                     tw: false,
                     qw: true,
                     sy: false,
+                    sy_wide: false,
                 },
                 TemplateSet {
                     wc: false,
                     tw: false,
                     qw: false,
                     sy: false,
+                    sy_wide: false,
                 },
             ),
         ];
@@ -2836,6 +2849,72 @@ mod tests {
         assert!(half.is_empty(), "{half:?}");
     }
 
+    /// Classical Tibetan sentences for the packed-path tests (#416): shads
+    /// followed by a space, a clitic that joins the syllable before it, a
+    /// head mark, digits, tshegs and spaces at the edges and in runs, a
+    /// space after a tsheg, the tsheg that does not break (U+0F0C), a word
+    /// in Latin letters, a syllable without a tsheg and a 4-byte character.
+    const CLASSICAL_TIBETAN_SENTENCES: [&str; 10] = [
+        "འདི་སྐད་བདག་གིས་ཐོས་པའི་དུས་གཅིག་ན།",
+        "སངས་རྒྱས་དང་བྱང་ཆུབ་སེམས་དཔའ་ཐམས་ཅད་ལ་ཕྱག་འཚལ་ལོ། །",
+        "༄༅། །ལོ་ ༡༢ ལ་སོང་།",
+        "་་ང་ ་ས་",
+        " བླ་མས་  གསུངས་པ། ",
+        "བདག་\u{0F0C}གིས\u{0F0C}ཐོས་",
+        "Tibet་བོད་ཡུལ།",
+        "བོད",
+        "བོད་\u{20027}་ཡུལ་",
+        "་",
+    ];
+
+    #[test]
+    fn test_segment_differential_classical_tibetan_models() {
+        // classical_tibetan.model is tag-free with TW and the syllable
+        // features of both groups (#416): the pointwise path with those of
+        // two syllables on each side of a tsheg. classical_tibetan_pos.model
+        // has them in stage 1 next to the tag features: the tagged path.
+        let language = Language::ClassicalTibetan;
+        let segmenter = Segmenter::with_learner(language, load_adaboost("classical_tibetan.model"));
+        assert!(segmenter.with_packed(|p| {
+            !p.has_tag_features
+                && p.wc.is_empty()
+                && !p.tw.is_empty()
+                && p.qw.is_empty()
+                && !p.sy.is_empty()
+                && p.sy_wide
+        }));
+        assert_segment_matches_reference(&segmenter, &CLASSICAL_TIBETAN_SENTENCES);
+        assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+        assert_segment_into_matches(&segmenter, &CLASSICAL_TIBETAN_SENTENCES);
+        let segmenter = Segmenter::with_two_stage_learner(
+            language,
+            load_two_stage("classical_tibetan_pos.model"),
+        );
+        assert!(segmenter.with_packed(|p| p.has_tag_features && p.sy_wide));
+        assert_segment_matches_reference(&segmenter, &CLASSICAL_TIBETAN_SENTENCES);
+        assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+        assert_segment_into_matches(&segmenter, &CLASSICAL_TIBETAN_SENTENCES);
+    }
+
+    #[test]
+    fn test_segment_differential_classical_tibetan_bench_corpus() {
+        // The packed path (SentenceUnits) and the string-keyed reference
+        // (units_around_gap) agree on the Classical Tibetan bench corpus,
+        // whose lines are whole sides of a folio.
+        let text = bundled::corpus_text(Language::ClassicalTibetan);
+        let lines: Vec<&str> = text.lines().take(40).collect();
+        assert_eq!(lines.len(), 40);
+        let segmenter = Segmenter::with_learner(
+            Language::ClassicalTibetan,
+            load_adaboost("classical_tibetan.model"),
+        );
+        let diverged = lines
+            .iter()
+            .filter(|line| segmenter.segment(line) != segmenter.segment_reference(line))
+            .count();
+        assert_eq!(diverged, 0, "{diverged} of {} lines diverged", lines.len());
+    }
+
     /// Vietnamese sentences for the packed-path tests (#333): syllables
     /// separated by single spaces, punctuation attached and spaced, an
     /// uppercase headline, brackets, a run of two spaces, a tab and a
@@ -2886,7 +2965,7 @@ mod tests {
     #[test]
     fn test_segment_differential_vietnamese_bench_corpus() {
         // The packed path (SentenceUnits, tie_spaces) and the string-keyed
-        // reference (units_around_space, margins) agree on every line of
+        // reference (units_around_gap, margins) agree on every line of
         // the Vietnamese bench corpus.
         let path =
             PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../resources/viet_nam_phong_tuc.txt");
@@ -3039,6 +3118,39 @@ mod tests {
     }
 
     #[test]
+    fn test_write_attributes_syllable_strings_classical_tibetan() {
+        // #416: at the gap after a tsheg, the attributes end with SY1..SY7
+        // of the two syllables on each side; elsewhere they have none.
+        let segmenter = Segmenter::new(Language::ClassicalTibetan);
+        let (chars, types) = segmenter.sentence_context("ང་ཁ་ས་ཀ།");
+        let tags = vec!["U"; chars.len()];
+        let mut attrs = Vec::new();
+        segmenter.collect_attributes(7, &tags, &chars, &types, &mut attrs);
+        let expected = ["SY1:ཁ", "SY2:ས", "SY3:ཁ ས", "SY4:ང", "SY5:ཀ", "SY6:ང ཁ", "SY7:ས ཀ"];
+        assert_eq!(attrs[attrs.len() - 7..], expected);
+        for i in [4, 6, 8, 10] {
+            segmenter.collect_attributes(i, &tags, &chars, &types, &mut attrs);
+            assert!(!attrs.iter().any(|a| a.starts_with("SY")), "position {i}: {attrs:?}");
+        }
+    }
+
+    #[test]
+    fn test_classical_tibetan_syllable_features_decide_after_a_tsheg() {
+        // #416: one weight on each syllable template, over a bias that joins
+        // every gap. The template decides at the gap after the tsheg between
+        // its syllables, in the packed scorer and in the reference.
+        let text = "ང་ཁ་ས་ཀ་";
+        for feature in ["SY1:ཁ", "SY2:ས", "SY3:ཁ ས", "SY4:ང", "SY5:ཀ", "SY6:ང ཁ", "SY7:ས ཀ"]
+        {
+            let version = if feature < "SY4" { "v4" } else { "v5" };
+            let model = format!("litsea-segmentation {version}\n{feature}\t2.0\n-1.0\n");
+            let segmenter = synthetic_segmenter(Language::ClassicalTibetan, &model);
+            assert_eq!(segment_checked(&segmenter, text), ["ང་ཁ་", "ས་ཀ་"], "{feature}");
+            assert_segment_matches_reference(&segmenter, &[text]);
+        }
+    }
+
+    #[test]
     fn test_bundled_models_parse_in_their_template_sets() {
         // #336: every feature of a bundled segmentation model, and of a
         // bundled POS model's stage 1, parses for a template of its
@@ -3048,13 +3160,15 @@ mod tests {
         // `models/` is checked, with its language taken from its file name,
         // so a new language's models need no case here; a file whose name
         // is not a language fails. A syllable feature (#333) is kept by
-        // string when the set has `SY*`, as `PackedModel::build` does.
+        // string when the set has its group, as `PackedModel::build` does.
         fn unparsed_features(language: Language, learner: &AdaBoost) -> Vec<String> {
             let set = language.templates();
             let mut keys = Vec::new();
             let mut unparsed = Vec::new();
             for (feature, _) in learner.feature_weights() {
-                if set.sy && crate::syllable::is_syllable_feature(feature) {
+                if crate::syllable::syllable_feature_group(feature)
+                    .is_some_and(|group| set.contains_group(group))
+                {
                     continue;
                 }
                 keys.clear();
@@ -3522,6 +3636,7 @@ mod tests {
                     tw: true,
                     qw: false,
                     sy: false,
+                    sy_wide: false,
                 },
             ),
         ];
@@ -3576,6 +3691,7 @@ mod tests {
                     tw: true,
                     qw: true,
                     sy: false,
+                    sy_wide: false,
                 },
             ),
             (
@@ -3586,6 +3702,7 @@ mod tests {
                     tw: false,
                     qw: true,
                     sy: false,
+                    sy_wide: false,
                 },
             ),
         ];
@@ -3952,6 +4069,7 @@ mod tests {
             tw: false,
             qw: false,
             sy: false,
+            sy_wide: false,
         };
         let plain =
             Segmenter::with_learner_and_templates(Language::Japanese, without_tw, learner())
@@ -3988,6 +4106,7 @@ mod tests {
             tw: true,
             qw: false,
             sy: false,
+            sy_wide: false,
         };
         let plain =
             Segmenter::with_learner_and_templates(Language::Japanese, without_qw, learner())
@@ -4208,6 +4327,12 @@ mod tests {
         // Thai, Lao and Japanese words split runs of letters: no rule there.
         check("Thai", split(Language::Thai, &["กข"], None, "คกขค"), &["ค", "กข", "ค"]);
         check("Lao", split(Language::Lao, &["ກຂ"], None, "ຄກຂຄ"), &["ຄ", "ກຂ", "ຄ"]);
+        // A particle can join the last syllable of a Tibetan word (#416).
+        check(
+            "Classical Tibetan",
+            split(Language::ClassicalTibetan, &["ཁ་པ"], None, "ང་ཁ་པས་"),
+            &["ང", "་", "ཁ་པ", "ས", "་"],
+        );
         check(
             "Japanese",
             split(Language::Japanese, &["いう"], None, "あいうえ"),
@@ -5007,6 +5132,30 @@ mod tests {
             let got = segment_checked(&segmenter, sentence);
             if got != expected {
                 failures.push(format!("{language:?} {sentence:?}: {got:?}, expected {expected:?}"));
+            }
+        }
+        assert!(failures.is_empty(), "{failures:#?}");
+    }
+
+    #[test]
+    fn test_precomposed_tibetan_letters_segment_like_nfc() {
+        // #416: the six letters NFC decomposes, which older texts have. The
+        // boundary before such a letter stays before it.
+        let segmenter = Segmenter::with_learner(
+            Language::ClassicalTibetan,
+            load_adaboost("classical_tibetan.model"),
+        );
+        let mut failures = Vec::new();
+        for letter in ['\u{0F43}', '\u{0F4D}', '\u{0F52}', '\u{0F57}', '\u{0F5C}', '\u{0F69}'] {
+            for sentence in [format!("རི་བོ་{letter}་ག་བཞིན་"), format!("།  །{letter}རྨ་ཏ་ཤཱི་ལ་")]
+            {
+                let nfc: String = sentence.nfc().collect();
+                assert_ne!(nfc, sentence);
+                let expected = segment_checked(&segmenter, &nfc);
+                let got = nfc_tokens(&segmenter, &sentence);
+                if got != expected {
+                    failures.push(format!("{sentence:?}: {got:?}, expected {expected:?}"));
+                }
             }
         }
         assert!(failures.is_empty(), "{failures:#?}");

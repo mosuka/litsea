@@ -65,6 +65,8 @@ cargo bench --bench bench -- external_corpus
 | `lao-two-stage` | lao_pos.model | kotmai_aya.txt |
 | `french` | french.model | madame_bovary.txt |
 | `french-two-stage` | french_pos.model | madame_bovary.txt |
+| `classical_tibetan` | classical_tibetan.model | jatakanidana.txt |
+| `classical_tibetan-two-stage` | classical_tibetan_pos.model | jatakanidana.txt |
 
 `*-two-stage` ベンチは[二段構成アーキテクチャ](../algorithm/two-stage-tagging.md)
 （#147/#169）と合わせて追加したものです。
@@ -87,6 +89,7 @@ Criterion の `elem/s` 表示がそのまま **chars/sec** として読めます
 | zukwaa_kingtaam.txt | 約 253 KB | 俗話傾談（邵紀棠、清代）、全 6 巻、zh.wikisource、パブリックドメイン — 文語寄りの地の文に広東語の会話を含み、古い綴りで書かれている（嘅・咗・喺 は出てこない）。より大きいパブリックドメインの広東語のテキストが見つからなかったため、ほかのコーパスより小さい |
 | kotmai_aya.txt | 約 251 KB | ກົດໝາຍອາຍາ（ラオス人民民主共和国の刑法、2005 年 11 月 9 日）、wikisource.org の版 697222（見出しのアウトライン用の写しを除いたもの）— Wikimedia Commons のラオスの著作権の規則によると、ラオスでは立法の性質を持つ公式のテキストは著作権で保護されない（知的財産に関する 2023 年の法律第 50/NA 号）。法律そのものは確認していない。母音 am を一貫して U+0ECD U+0EB2 で書き、句の間にスペースがほとんどないため、速度の計測にだけ使う。Unicode で書かれたパブリックドメインのラオ語の文学テキストは見つからなかった |
 | madame_bovary.txt | 約 713 KB | Madame Bovary（Gustave Flaubert、1857）、Project Gutenberg の eBook #14155、パブリックドメイン — 小説の最初の文から最後の文までのテキストで、1 行に 1 段落、部と章の見出しと斜体の印の `_` を除いたもの。アポストロフィを U+2019 で書き、`;` `:` `!` `?` の前にスペースを置かない。[フランス語](../language-support/french.md#組版)の `tight` のスタイル |
+| jatakanidana.txt | 約 659 KB | 『ジャータカ・ニダーナ』のチベット語訳（D32）、デルゲ版カンギュル第 34 巻、[Esukhia の derge-kangyur](https://github.com/Esukhia/derge-kangyur) の commit a582cf47。README はテキストをパブリックドメインとしている — 1 行に葉の片面を収めた 135 行で、ページ番号と行番号を除き、版が 2 つの読みを示す箇所では提案された読みを採った。classical_tibetan.model の学習テキストには含まれない |
 
 数値は公表されている tokenizer-speed-bench の値と比較可能ですが、方法論の違いに
 より完全には一致しません: Criterion はプロセス内のウォームアップ + サンプリング
@@ -166,5 +169,5 @@ target/criterion/report/index.html
 
 - **分割処理**は入力長に対して線形（O(n)）
 - **文字種分類**は、U+FFFF 以下の文字では表の参照（言語ごとに 64 KiB の表を、その言語の最初の参照のときに 1 回だけ作る）、それより上の文字では文字範囲に対する `match` で行われる
-- 各位置での**予測**は特徴量テンプレートの数に依存し、その数はモデルごとに一定。言語のテンプレートの数（日本語なら 46 個。[サポート言語](../language-support/overview.md#サポート言語)を参照）で、タグなしモデルではタグ依存のパスをスキップするため 16 個少ない（`korean.model` なら 22 個。[言語間の違い](../language-support/overview.md#言語間の違い)を参照）。ベトナム語の 3 個の `SY` テンプレートは空白の隣だけで数える
+- 各位置での**予測**は特徴量テンプレートの数に依存し、その数はモデルごとに一定。言語のテンプレートの数（日本語なら 46 個。[サポート言語](../language-support/overview.md#サポート言語)を参照）で、タグなしモデルではタグ依存のパスをスキップするため 16 個少ない（`korean.model` なら 22 個。[言語間の違い](../language-support/overview.md#言語間の違い)を参照）。ベトナム語の 3 個の `SY` テンプレートは空白の隣だけで、古典チベット語の 7 個は tsheg の後だけで数える
 - **モデル読み込み**時間はモデルファイルサイズに比例

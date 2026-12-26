@@ -87,8 +87,8 @@ This distinction is important because the presence of a final consonant (받침)
 
 Unlike Japanese, Chinese and Korean, English classifies ASCII punctuation
 (minus the apostrophe) as `"P"` rather than leaving it as `"O"` — a
-deliberate difference that Thai, Vietnamese, Lao and French share (`char_type('@')` is `"O"` for
-Japanese, Chinese, Korean, Classical Chinese and Cantonese but `"P"` for English, Thai, Vietnamese, Lao and French). The apostrophe is split out into its own
+deliberate difference that Thai, Vietnamese, Lao, French and Classical Tibetan share (`char_type('@')` is `"O"` for
+Japanese, Chinese, Korean, Classical Chinese and Cantonese but `"P"` for English, Thai, Vietnamese, Lao, French and Classical Tibetan). The apostrophe is split out into its own
 type (`"Q"`) because it is the character-level marker of contractions and
 possessives (`do` + `n't`, `Google` + `'s`), and uppercase gets its own
 type (`"U"`) because it correlates with sentence-initial and proper-noun
@@ -203,6 +203,26 @@ these classes raised the Word F1 of a model trained on GSD from 99.50%
 to 99.79%, and left the split as written level (issue #437); see
 [French](../language-support/french.md#character-types).
 
+## Classical Tibetan Character Types
+
+Classical Tibetan (`classical_tibetan_char_type_id`) has seven types:
+
+| Code | Name | Pattern / Range | Examples |
+|------|------|-----------------|----------|
+| **C** | Letters and the signs on them | U+0F00, U+0F35, U+0F37, U+0F39, U+0F40--U+0F84, U+0F86--U+0FBC | consonants, subjoined letters, vowel signs |
+| **T** | Tsheg | U+0F0B, U+0F0C | the mark between syllables |
+| **W** | Whitespace | Space, tab, no-break space | ` `, `\t`, U+00A0 |
+| **P** | Punctuation | Head marks, shads and brackets of the Tibetan block, ASCII punctuation, General Punctuation U+2010--U+2027, CJK/full-width | `།`, `༄`, `.` |
+| **A** | ASCII/Latin | `[a-zA-Zａ-ｚＡ-Ｚ]` | A, z |
+| **N** | Digits | U+0F20--U+0F33, `[0-9０-９]` | ༣, 5 |
+| **O** | Other | Fallback, including the other signs of the Tibetan block | astrological signs, 字 |
+
+Finer classes for the letters made no difference (within 0.05 points of
+Word F1 on texts held out of training, issue #416): the syllable features
+([`SY`](feature-extraction.md#language-specific-features)) read the letters
+themselves. See
+[Classical Tibetan](../language-support/classical-tibetan.md#character-types).
+
 ## Cross-Language Comparison
 
 | Language | Total types | Unique types | Shared types |
@@ -217,5 +237,6 @@ to 99.79%, and left the split as written level (issue #437); see
 | `cantonese` | 9 | none | all nine of Chinese's (F lists Cantonese characters) |
 | `lao` | 9 | none | all nine of Thai's (with Lao letters, signs and digits) |
 | `french` | 7 | none | all seven of English's (A and U with accented letters, P with guillemets, W with U+202F) |
+| `classical_tibetan` | 7 | T | C, W, P, A, N, O (C holds every letter and sign, W shared with EN; P adds Tibetan marks, N Tibetan digits) |
 
 For how each language matches its characters and which feature templates it uses, see [How Languages Differ](../language-support/overview.md#how-languages-differ).

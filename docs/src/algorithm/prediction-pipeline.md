@@ -97,6 +97,10 @@ on earlier boundary decisions:
      string-keyed table, adding each weight to both gaps. Like the `QW`
      loop, it is a separate function, called only for a model with `SY`
      features.
+   - For Classical Tibetan, the same function goes from tsheg to tsheg
+     instead: at the gap after each one, it takes the units on both sides
+     and probes for the three strings, and for a model with `SY4` to `SY7`
+     features for those four too, so a gap costs seven string probes.
 2. **Sequential pass** -- at each position *i*, the score starts from the
    bias plus the precomputed static score, adds the weights of the 16
    tag-dependent templates (`UP*`, `BP*`, `UQ*`, `BQ*`, `TQ*`), and
@@ -176,7 +180,7 @@ The compiled model splits by key-space size and tag dependence:
   stay below 2^21). `QW1..3` collapse into one
   `(char, char, char, char) -> [f64; 3]` table, keyed by the four code
   points packed the same way into 84 bits.
-- **A string-keyed hash table** for the `SY1..3` syllable templates, whose
+- **A string-keyed hash table** for the `SY1..7` syllable templates, whose
   units have no fixed length: the feature strings themselves, as the
   model file writes them, map to their weights.
 - **Dense arrays** for tag/type-only templates: during compilation each of
@@ -280,6 +284,6 @@ The segmentation algorithm is **linear** in the length of the input:
 
 - Each character position is visited once: O(n)
 - Feature lookup at each position: O(1) (a fixed number of templates, scored through merged-table probes and direct array loads; no per-template keys or strings are built)
-- Prediction at each position: O(f) where f is the number of active features (~38-46, or 16 fewer for a tag-free model), but with families merged -- the static pass costs ~2 hash probes (`UW`, `BW`; 3 with `TW`, 4 with `TW` and `QW`) plus a handful of direct vector loads per character, and with `SY` three string probes per run of spaces, and the sequential pass is 4 direct loads from the folded tables, skipped entirely for a tag-free model (such as the bundled `korean.model` and `english.model`)
+- Prediction at each position: O(f) where f is the number of active features (~38-46, or 16 fewer for a tag-free model), but with families merged -- the static pass costs ~2 hash probes (`UW`, `BW`; 3 with `TW`, 4 with `TW` and `QW`) plus a handful of direct vector loads per character, and with `SY` three string probes per run of spaces (seven per tsheg in Classical Tibetan), and the sequential pass is 4 direct loads from the folded tables, skipped entirely for a tag-free model (such as the bundled `korean.model` and `english.model`)
 - Total: O(n * f) which is effectively O(n)
 - Allocation profile: the packed context stores no slices of the input, only flat `u32`/`u8` arrays and per-character byte offsets in a reusable `SegmentBuffer`, the bias is cached, and no strings are built anywhere in the hot loop (the packed table itself is compiled once per model load, off the hot path)
