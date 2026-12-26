@@ -44,6 +44,23 @@
   `segment_into` benches run both models on `resources/jatakanidana.txt`
   (the Jātaka-nidāna of the Derge Kangyur, ~659 KB, public domain).
 
+- Spanish (#474): `Language::Spanish` (`spanish`, `es`) in the library, the
+  CLI, the C API and the ten bindings (`LITSEA_LANGUAGE_SPANISH` = 12 in C,
+  `Language.SPANISH` in Python and Java), with French's character types and
+  templates. `del` and `al` are one word each, and a pronoun attached to its
+  verb is a word of its own (`hacer`, `se`). The models are trained on the
+  train splits of UD Spanish-AnCora (CC BY 4.0) and Spanish-GSD (CC BY-SA
+  4.0), half of the sentences rewritten by the new
+  `scripts/typeset_spanish.py` with guillemets or curly quotation marks,
+  dashes and no-break spaces. `models/spanish.model` (195 KB, tag-free, not
+  pruned) scores word F1 99.81% on the GSD test split and 99.94% on
+  AnCora's, and `models/spanish_pos.model` (6.0 MB, `full`) tagged word F1
+  93.20% and 96.16%. The GSD test split is in `resources/eval`.
+  `scripts/download_udtreebank.sh` takes `es` and `es-gsd`. The
+  `external_corpus` and `segment_into` benches run both models on
+  `resources/los_pazos_de_ulloa.txt` (Pardo Bazán, ~505 KB, Project
+  Gutenberg).
+
 - `Language::ALL`, every supported language in the order of the variants
   (#489).
 
@@ -66,6 +83,11 @@
   mode (#437). Before, it wrote the words of such a token, whose text is
   not that of the sentence. No treebank of the earlier bundled languages
   has such a token, so their corpora and gold files are unchanged.
+- `scripts/corpus_udtreebank.sh` cuts a multiword token whose words spell it
+  but for acute accents of the first one, such as Spanish `situándose`
+  (`situando` + `se`), at the same places, and keeps the accent:
+  `situándo`, `se` (#474). The corpora of the other bundled languages are
+  unchanged.
 
 - The Android example app downloads the model of a language when it is
   first chosen, from the release of its version, and keeps it, instead of

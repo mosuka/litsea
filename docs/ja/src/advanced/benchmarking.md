@@ -67,6 +67,8 @@ cargo bench --bench bench -- external_corpus
 | `french-two-stage` | french_pos.model | madame_bovary.txt |
 | `classical_tibetan` | classical_tibetan.model | jatakanidana.txt |
 | `classical_tibetan-two-stage` | classical_tibetan_pos.model | jatakanidana.txt |
+| `spanish` | spanish.model | los_pazos_de_ulloa.txt |
+| `spanish-two-stage` | spanish_pos.model | los_pazos_de_ulloa.txt |
 
 `*-two-stage` ベンチは[二段構成アーキテクチャ](../algorithm/two-stage-tagging.md)
 （#147/#169）と合わせて追加したものです。
@@ -90,6 +92,7 @@ Criterion の `elem/s` 表示がそのまま **chars/sec** として読めます
 | kotmai_aya.txt | 約 251 KB | ກົດໝາຍອາຍາ（ラオス人民民主共和国の刑法、2005 年 11 月 9 日）、wikisource.org の版 697222（見出しのアウトライン用の写しを除いたもの）— Wikimedia Commons のラオスの著作権の規則によると、ラオスでは立法の性質を持つ公式のテキストは著作権で保護されない（知的財産に関する 2023 年の法律第 50/NA 号）。法律そのものは確認していない。母音 am を一貫して U+0ECD U+0EB2 で書き、句の間にスペースがほとんどないため、速度の計測にだけ使う。Unicode で書かれたパブリックドメインのラオ語の文学テキストは見つからなかった |
 | madame_bovary.txt | 約 713 KB | Madame Bovary（Gustave Flaubert、1857）、Project Gutenberg の eBook #14155、パブリックドメイン — 小説の最初の文から最後の文までのテキストで、1 行に 1 段落、部と章の見出しと斜体の印の `_` を除いたもの。アポストロフィを U+2019 で書き、`;` `:` `!` `?` の前にスペースを置かない。[フランス語](../language-support/french.md#組版)の `tight` のスタイル |
 | jatakanidana.txt | 約 659 KB | 『ジャータカ・ニダーナ』のチベット語訳（D32）、デルゲ版カンギュル第 34 巻、[Esukhia の derge-kangyur](https://github.com/Esukhia/derge-kangyur) の commit a582cf47。README はテキストをパブリックドメインとしている — 1 行に葉の片面を収めた 135 行で、ページ番号と行番号を除き、版が 2 つの読みを示す箇所では提案された読みを採った。classical_tibetan.model の学習テキストには含まれない |
+| los_pazos_de_ulloa.txt | 約 505 KB | Los pazos de Ulloa（Emilia Pardo Bazán、1886）、Project Gutenberg の eBook #18005、パブリックドメイン — 小説の最初の文から最後の文までを 1 行 1 段落に収め、巻と章の見出しと斜体の印の `_` を除き、転写の `--` をエムダッシュに変えた |
 
 数値は公表されている tokenizer-speed-bench の値と比較可能ですが、方法論の違いに
 より完全には一致しません: Criterion はプロセス内のウォームアップ + サンプリング

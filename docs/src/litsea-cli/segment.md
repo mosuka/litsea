@@ -149,6 +149,18 @@ L’ école   est   fermée   aujourd’hui .
 As in Thai, the space of the input is a token of its own, printed between
 two separators.
 
+**Spanish:**
+
+```sh
+echo "Voy a comprarlo mañana." | litsea segment -l spanish ./models/spanish.model
+```
+
+```text
+Voy   a   comprar lo   mañana .
+```
+
+A pronoun attached to its verb is a token of its own.
+
 **Classical Tibetan:**
 
 ```sh

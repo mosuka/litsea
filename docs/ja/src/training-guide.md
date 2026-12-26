@@ -40,7 +40,9 @@
    `scripts/corpus_hvulao.py` で HVULao_NLP から作り、古典チベット語のコーパスは
    `scripts/corpus_tibetan.py` で Tibetan in Digital Communication から作り、フランス語のコーパスは 3 つのツリーバンクを
    つないで、文の半分を組版のスタイルで書き換えます（`scripts/typeset_french.py`。
-   [フランス語](language-support/french.md#組版)と[学習手順](pre-trained-models.md#学習手順)を参照）
+   [フランス語](language-support/french.md#組版)を参照）。スペイン語のコーパスも、2 つの
+   ツリーバンクで同じことをします（`scripts/typeset_spanish.py`）
+   （[学習手順](pre-trained-models.md#学習手順)を参照）
 
 ```sh
 # Text without spaces, such as Japanese: space-separated corpus

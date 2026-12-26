@@ -75,11 +75,14 @@ fi
 #   - Multi-word token (MWT) range lines (ID contains '-', e.g. "1-2"):
 #     their member words are the tokens if concatenating the member FORMs
 #     reproduces the range FORM, as for every MWT in UD English EWT
-#     ("don't" = "do" + "n't"). Otherwise the range FORM is a single token
-#     with the UPOS of its first member word, as for French "du" = "de" +
-#     "le" (ADP), which a segmenter cutting between characters could not
-#     produce (issue #437). See the spaced argument below for how their
-#     surface spacing is handled.
+#     ("don't" = "do" + "n't"). If they reproduce it except for the acute
+#     accents of the first member, the range FORM is cut at the same places:
+#     Spanish "situándose" = "situando" + "se" gives "situándo" and "se",
+#     as "hacerse" gives "hacer" and "se" (issue #474). Otherwise the range
+#     FORM is a single token with the UPOS of its first member word, as for
+#     French "du" = "de" + "le" (ADP), which a segmenter cutting between
+#     characters could not produce (issue #437). See the spaced argument
+#     below for how their surface spacing is handled.
 #   - Empty nodes (ID contains '.', e.g. "1.1")
 #   - Tokens with unannotated UPOS ('_')
 # Blank lines mark sentence boundaries.
@@ -164,7 +167,24 @@ convert_conllu() {
             sentence = sentence "\t" token
         }
     }
-    BEGIN { sentence = ""; para = ""; para_space = 0; count = 0; paragraphs = 0; prev_space = 0; in_mwt = 0; mwt_end = 0; mwt_space = 0; mwt_form = ""; mwt_concat = ""; mwt_n = 0; mwt_upos = "" }
+    # The word without its acute accents.
+    function unaccent(word) {
+        gsub(/á/, "a", word); gsub(/é/, "e", word); gsub(/í/, "i", word)
+        gsub(/ó/, "o", word); gsub(/ú/, "u", word)
+        gsub(/Á/, "A", word); gsub(/É/, "E", word); gsub(/Í/, "I", word)
+        gsub(/Ó/, "O", word); gsub(/Ú/, "U", word)
+        return word
+    }
+    # The part of a range FORM that its first member word stands for, if the
+    # other member words (rest) end the FORM and the part differs from the
+    # first member at most by acute accents. Otherwise an empty string.
+    function first_part(form, first, rest,    stem) {
+        if (rest == "" || length(form) <= length(rest)) return ""
+        stem = substr(form, 1, length(form) - length(rest))
+        if (stem rest != form || unaccent(stem) != unaccent(first)) return ""
+        return stem
+    }
+    BEGIN { sentence = ""; para = ""; para_space = 0; count = 0; paragraphs = 0; prev_space = 0; in_mwt = 0; mwt_end = 0; mwt_space = 0; mwt_form = ""; mwt_concat = ""; mwt_first = ""; mwt_n = 0; mwt_words = 0; mwt_upos = "" }
     /^[[:space:]]*$/ {
         # Blank line = sentence boundary
         end_sentence()
@@ -189,19 +209,31 @@ convert_conllu() {
             mwt_form = form
             mwt_space = (index($10, "SpaceAfter=No") == 0) ? 1 : 0
             mwt_concat = ""
+            mwt_first = ""
             mwt_n = 0
+            mwt_words = 0
             in_mwt = 1
             next
         }
         if (index(id, ".") > 0) next
         if (in_mwt) {
             mwt_concat = mwt_concat form
+            if (++mwt_words == 1) mwt_first = form
             if (upos != "_") {
                 mwt_tokens[++mwt_n] = (pos == "true") ? form "/" upos : form
                 if (mwt_n == 1) mwt_upos = upos
             }
             if (id + 0 < mwt_end) next
             in_mwt = 0
+            if (mwt_concat != mwt_form && mwt_n == mwt_words) {
+                # Spanish situándose = situando + se: the token is cut before
+                # the other members, and keeps its accent.
+                stem = first_part(mwt_form, mwt_first, substr(mwt_concat, length(mwt_first) + 1))
+                if (stem != "") {
+                    mwt_tokens[1] = (pos == "true") ? stem "/" mwt_upos : stem
+                    mwt_concat = mwt_form
+                }
+            }
             if (mwt_concat == mwt_form) {
                 # The member words spell the token: they are the tokens,
                 # with no space tokens between them.

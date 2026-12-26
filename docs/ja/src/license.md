@@ -24,11 +24,19 @@ All rights reserved.
 
 ## 評価データ（CC BY-SA 4.0）
 
-`resources/eval/` の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD、Classical_Chinese-Kyoto、Vietnamese-VTB、French-GSD の各ツリーバンクのテスト分割と、テスト分割しかない UD Cantonese-HK ツリーバンクの全体から作成したものです（同梱の広東語のモデルはこの全体で学習しているので、そのゴールドファイルは held-out ではありません）。古典チベット語のファイル（下を参照）を除き、これらは上記のライセンスではなく、元のツリーバンクのライセンスである [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) の下でライセンスされています。Classical_Chinese-Kyoto では、ツリーバンクの `LICENSE.txt` は CC BY-SA 4.0 ですが、README のメタデータには "License: PD" とあります。そのゴールドファイルは `LICENSE.txt` に従います。詳細は [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md) を参照してください。
+`resources/eval/` の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD、Classical_Chinese-Kyoto、Vietnamese-VTB、French-GSD、Spanish-GSD の各ツリーバンクのテスト分割と、テスト分割しかない UD Cantonese-HK ツリーバンクの全体から作成したものです（同梱の広東語のモデルはこの全体で学習しているので、そのゴールドファイルは held-out ではありません）。古典チベット語のファイル（下を参照）を除き、これらは上記のライセンスではなく、元のツリーバンクのライセンスである [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) の下でライセンスされています。Classical_Chinese-Kyoto では、ツリーバンクの `LICENSE.txt` は CC BY-SA 4.0 ですが、README のメタデータには "License: PD" とあります。そのゴールドファイルは `LICENSE.txt` に従います。詳細は [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md) を参照してください。
 
 ## フランス語の学習データ（CC BY-SA 4.0）
 
 同梱のフランス語のモデル（`french.model`、`french_pos.model`）は、UD French-GSD、French-ParisStories、French-Rhapsodie の各ツリーバンクの学習分割で学習しています。いずれも [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) でライセンスされています。French-GSD の README は、Japanese-GSD や Korean-GSD の README と同じく、Google がライセンスするのは注釈だけで、元の文については所有権も著作権も主張せず、著作権の例外や黙示の許諾によって集めたと述べています。[フランス語](language-support/french.md)を参照してください。
+
+## スペイン語の学習データ（CC BY 4.0 と CC BY-SA 4.0）
+
+同梱のスペイン語のモデル（`spanish.model`、`spanish_pos.model`）は、UD Spanish-AnCora と Spanish-GSD の各ツリーバンクの学習分割で学習しています。
+
+UD Spanish-GSD は [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) でライセンスされており、元の文について、README は French-GSD のものと同じことを述べています。
+
+UD Spanish-AnCora は、バルセロナ大学の AnCora コーパスを変換したもので、UD v2.9 から [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) でライセンスされています。コーパスの論文（M. Taulé、M. A. Martí、M. Recasens、"AnCora: Multilevel Annotated Corpora for Catalan and Spanish"、LREC 2008）によると、テキストの出所は、EFE 通信（225,000 語）、El Periódico 紙（200,000 語）、Lexesp コーパス（75,000 語）です。2026 年 12 月の時点で、はっきりしない点が 3 つあります: UD の README がライセンスの根拠として引く DOI（10.5281/zenodo.4762030）は、カタルーニャ語のコーパス AnCora Catalan 2.0.0 のものです。同じ大学の[スペイン語のコーパスのページ](https://huggingface.co/datasets/CLiC-UB/AnCora-ES)は、ライセンスを `cc-by-4.0` としながら、本文には "This data is delivered under GNU Public License and you may use it freely" と書いています。ニュースの文章そのものの権利についての記述は見つかりませんでした。そのため、AnCora から作ったゴールドファイルは `resources/eval/` に入れていません: スクリプトがツリーバンクから作り直します（[スペイン語](language-support/spanish.md#学習済みモデル)を参照）。
 
 ## ラオ語の学習データ（CC BY 4.0）
 

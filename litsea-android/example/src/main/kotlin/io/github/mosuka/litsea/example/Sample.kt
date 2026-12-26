@@ -59,4 +59,5 @@ enum class Sample(
         "classical_tibetan_pos.model",
         "འདི་སྐད་བདག་གིས་ཐོས་པའི་དུས་གཅིག་ན།",
     ),
+    SPANISH(Language.SPANISH, "Español", "es", "spanish_pos.model", "Voy a comprarlo mañana."),
 }

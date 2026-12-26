@@ -171,6 +171,7 @@ Model file sizes vary considerably by model type and language:
 | lao.model | ~3.1 MB | HVULao_NLP |
 | french.model | ~246 KB | UD French-GSD + French-ParisStories + French-Rhapsodie |
 | classical_tibetan.model | ~3.7 MB | Tibetan in Digital Communication |
+| spanish.model | ~195 KB | UD Spanish-AnCora + Spanish-GSD |
 | japanese_pos.model | ~8.2 MB | UD Japanese-GSD (two-stage) |
 | chinese_pos.model | ~12 MB | UD Chinese-GSD + Chinese-GSDSimp (two-stage) |
 | korean_pos.model | ~4.1 MB | UD Korean-GSD (two-stage) |
@@ -182,6 +183,7 @@ Model file sizes vary considerably by model type and language:
 | lao_pos.model | ~5.7 MB | HVULao_NLP (two-stage) |
 | french_pos.model | ~4.7 MB | UD French-GSD + French-ParisStories + French-Rhapsodie (two-stage) |
 | classical_tibetan_pos.model | ~6.7 MB | Tibetan in Digital Communication (two-stage) |
+| spanish_pos.model | ~6.0 MB | UD Spanish-AnCora + Spanish-GSD (two-stage) |
 
 The segmentation models (`<language>.model`; see [Pre-trained Models](../pre-trained-models.md)) are ~86 KB-3.7 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte two-stage (`*_pos.model`) models, which are larger because they carry per-class and per-stage weights.
 

@@ -29,7 +29,9 @@ public enum Language {
   /** French. */
   FRENCH(10, "french"),
   /** Classical Tibetan. */
-  CLASSICAL_TIBETAN(11, "classical_tibetan");
+  CLASSICAL_TIBETAN(11, "classical_tibetan"),
+  /** Spanish. */
+  SPANISH(12, "spanish");
 
   private static final List<Language> ALL = List.of(values());
 

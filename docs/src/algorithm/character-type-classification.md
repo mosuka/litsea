@@ -87,8 +87,8 @@ This distinction is important because the presence of a final consonant (받침)
 
 Unlike Japanese, Chinese and Korean, English classifies ASCII punctuation
 (minus the apostrophe) as `"P"` rather than leaving it as `"O"` — a
-deliberate difference that Thai, Vietnamese, Lao, French and Classical Tibetan share (`char_type('@')` is `"O"` for
-Japanese, Chinese, Korean, Classical Chinese and Cantonese but `"P"` for English, Thai, Vietnamese, Lao, French and Classical Tibetan). The apostrophe is split out into its own
+deliberate difference that Thai, Vietnamese, Lao, French, Classical Tibetan and Spanish share (`char_type('@')` is `"O"` for
+Japanese, Chinese, Korean, Classical Chinese and Cantonese but `"P"` for English, Thai, Vietnamese, Lao, French, Classical Tibetan and Spanish). The apostrophe is split out into its own
 type (`"Q"`) because it is the character-level marker of contractions and
 possessives (`do` + `n't`, `Google` + `'s`), and uppercase gets its own
 type (`"U"`) because it correlates with sentence-initial and proper-noun
@@ -203,6 +203,13 @@ these classes raised the Word F1 of a model trained on GSD from 99.50%
 to 99.79%, and left the split as written level (issue #437); see
 [French](../language-support/french.md#character-types).
 
+## Spanish Character Types
+
+Spanish uses French's function and codes. The inverted marks `¿` and `¡`
+are `"O"`: counting them as punctuation changed the dev Word F1 by less
+than 0.02 points (issue #474); see
+[Spanish](../language-support/spanish.md#character-types).
+
 ## Classical Tibetan Character Types
 
 Classical Tibetan (`classical_tibetan_char_type_id`) has seven types:
@@ -238,5 +245,6 @@ themselves. See
 | `lao` | 9 | none | all nine of Thai's (with Lao letters, signs and digits) |
 | `french` | 7 | none | all seven of English's (A and U with accented letters, P with guillemets, W with U+202F) |
 | `classical_tibetan` | 7 | T | C, W, P, A, N, O (C holds every letter and sign, W shared with EN; P adds Tibetan marks, N Tibetan digits) |
+| `spanish` | 7 | none | all seven of French's |
 
 For how each language matches its characters and which feature templates it uses, see [How Languages Differ](../language-support/overview.md#how-languages-differ).

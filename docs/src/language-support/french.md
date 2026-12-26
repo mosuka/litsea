@@ -35,7 +35,8 @@ A multiword token whose words do spell it, such as English `don't`
 (`do` and `n't`), is still split into its words (see
 [English](english.md#space-preserving-training)). The rule is the same
 for every language; no bundled treebank before French had a multiword
-token whose words do not spell it.
+token whose words do not spell it. A token whose words spell it but for an
+accent is split too, which only [Spanish](spanish.md#contractions-and-attached-pronouns) has.
 
 ## Typography
 

@@ -408,6 +408,11 @@ typedef struct LitseaBinaryMetrics {
 #define LITSEA_LANGUAGE_CLASSICAL_TIBETAN 11
 
 /**
+ * Spanish.
+ */
+#define LITSEA_LANGUAGE_SPANISH 12
+
+/**
  * One sentence per line, with a space between the words.
  */
 #define LITSEA_CORPUS_FORMAT_PLAIN_TEXT 0

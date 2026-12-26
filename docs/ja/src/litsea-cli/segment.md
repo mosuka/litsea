@@ -137,6 +137,18 @@ L’ école   est   fermée   aujourd’hui .
 タイ語と同じく、入力の空白はそれだけで 1 トークンになり、2 つの区切りの間に
 出力されます。
 
+**スペイン語:**
+
+```sh
+echo "Voy a comprarlo mañana." | litsea segment -l spanish ./models/spanish.model
+```
+
+```text
+Voy   a   comprar lo   mañana .
+```
+
+動詞に付く代名詞は、それだけで 1 トークンになります。
+
 **古典チベット語:**
 
 ```sh

@@ -23,6 +23,7 @@ mod japanese;
 mod korean;
 mod lao;
 mod latin;
+mod spanish;
 mod spec;
 mod thai;
 mod vietnamese;
@@ -112,6 +113,12 @@ pub enum Language {
     /// Tibetan in Digital Communication: texts from about the 9th century to
     /// 1505, not modern Tibetan.
     ClassicalTibetan,
+    /// Spanish (español): words are written with spaces between them. Shares
+    /// the character types of [`French`](Language::French). `del` (`de` +
+    /// `el`) and `al` (`a` + `el`) are one word each; a pronoun written
+    /// together with its verb is a word of its own (`hacer|lo`,
+    /// `situándo|se`), as in UD Spanish (issue #474).
+    Spanish,
 }
 
 impl fmt::Display for Language {
@@ -155,6 +162,7 @@ impl Language {
         Language::Lao,
         Language::French,
         Language::ClassicalTibetan,
+        Language::Spanish,
     ];
 
     /// Returns the settings of the language.
@@ -174,6 +182,7 @@ impl Language {
             Language::Lao => &lao::SPEC,
             Language::French => &french::SPEC,
             Language::ClassicalTibetan => &classical_tibetan::SPEC,
+            Language::Spanish => &spanish::SPEC,
         }
     }
 

@@ -20,6 +20,7 @@ Litsea uses UD Treebanks as the data source for both word segmentation and POS t
 | Vietnamese | UD Vietnamese-VTB | `UD_Vietnamese-VTB` |
 | Cantonese | UD Cantonese-HK (a test split only) | `UD_Cantonese-HK` |
 | French | UD French-GSD, UD French-ParisStories and UD French-Rhapsodie | `UD_French-GSD`, `UD_French-ParisStories`, `UD_French-Rhapsodie` |
+| Spanish | UD Spanish-AnCora and UD Spanish-GSD | `UD_Spanish-AnCora`, `UD_Spanish-GSD` |
 
 Lao has no UD treebank of this kind; its models are trained on
 HVULao_NLP instead (see [A Data Set That Is Not a UD
@@ -35,9 +36,9 @@ Use `scripts/download_udtreebank.sh` to download a UD Treebank. It prints the pa
 conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
 ```
 
-Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English), `th` (Thai, UD Thai-TUD), `lzh` (Classical Chinese, UD Classical_Chinese-Kyoto), `vi` (Vietnamese, UD Vietnamese-VTB), `yue` (Cantonese, UD Cantonese-HK), `fr` (French, UD French-GSD), `fr-parisstories` (French, UD French-ParisStories), `fr-rhapsodie` (French, UD French-Rhapsodie). Without `-l`, the `LANG_CODE` environment variable, when set, replaces the `ja` default. Use `-o` to specify the output directory (default: current directory).
+Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English), `th` (Thai, UD Thai-TUD), `lzh` (Classical Chinese, UD Classical_Chinese-Kyoto), `vi` (Vietnamese, UD Vietnamese-VTB), `yue` (Cantonese, UD Cantonese-HK), `fr` (French, UD French-GSD), `fr-parisstories` (French, UD French-ParisStories), `fr-rhapsodie` (French, UD French-Rhapsodie), `es` (Spanish, UD Spanish-AnCora), `es-gsd` (Spanish, UD Spanish-GSD). Without `-l`, the `LANG_CODE` environment variable, when set, replaces the `ja` default. Use `-o` to specify the output directory (default: current directory).
 
-The script clones UD release r2.19 of the treebank, the release the bundled POS models (`models/*_pos.model`), `models/chinese.model`, `models/thai.model`, `models/classical_chinese.model`, `models/vietnamese.model`, `models/cantonese.model`, `models/french.model` and the gold files in `resources/eval/` were built from. A treebank's default branch moves on with each release, and releases differ: r2.18, for example, tags three words of the Korean-GSD test split differently, so the Korean POS gold built from it does not match `resources/eval/`. Use `-r` to clone another release tag, such as `-r r2.18`. If the treebank directory already exists in the output directory, the script reuses it only when it is a checkout of that release; otherwise it stops with an error and leaves the directory as it is. Remove the directory or pass another `-o` to download the release.
+The script clones UD release r2.19 of the treebank, the release the bundled POS models (`models/*_pos.model`), `models/chinese.model`, `models/thai.model`, `models/classical_chinese.model`, `models/vietnamese.model`, `models/cantonese.model`, `models/french.model`, `models/spanish.model` and the gold files in `resources/eval/` were built from. A treebank's default branch moves on with each release, and releases differ: r2.18, for example, tags three words of the Korean-GSD test split differently, so the Korean POS gold built from it does not match `resources/eval/`. Use `-r` to clone another release tag, such as `-r r2.18`. If the treebank directory already exists in the output directory, the script reuses it only when it is a checkout of that release; otherwise it stops with an error and leaves the directory as it is. Remove the directory or pass another `-o` to download the release.
 
 ## Corpus for Word Segmentation
 
@@ -68,8 +69,8 @@ This converts the CoNLL-U data into space-separated words (one sentence per line
 
 The space-separated format above discards the original spacing of the
 sentence: the words are later concatenated without spaces for training. For
-Korean, English and French this loses the strongest boundary signal
-(Korean's inter-eojeol space, the inter-word space of English and French),
+Korean, English, French and Spanish this loses the strongest boundary signal
+(Korean's inter-eojeol space, the inter-word space of the other three),
 for Thai the spaces between phrases (11.3% of the word boundaries in the UD
 Thai-TUD train split), and for Vietnamese the spaces between syllables,
 which are inside words as well as between them (it would split `sinh viên`
@@ -102,8 +103,12 @@ last member word. See
 the details. A multiword token whose words do not spell it, such as
 French `du` (`de` + `le`), is kept whole as one token, with the tag of its
 first word under `-p` (issue #437; see
-[French](../language-support/french.md#contractions)); this holds without
-`-s` too.
+[French](../language-support/french.md#contractions)). If only an acute
+accent of its first word keeps the words from spelling it, as in Spanish
+`situándose` (`situando` + `se`), it is cut and keeps the accent:
+`situándo`, `se` (issue #474; see
+[Spanish](../language-support/spanish.md#contractions-and-attached-pronouns)).
+Both hold without `-s` too.
 
 Extract features from a TSV corpus with `litsea extract --format tsv`. The
 `-s` combines with `-p` to emit a space-preserving TSV of `word/POS`
@@ -152,6 +157,23 @@ scripts/typeset_french.py --fraction 0.5 --seed 1 fr_corpus.tsv fr_corpus_typese
 
 [Pre-trained Models](../pre-trained-models.md#training-procedure) gives the
 commands for all three treebanks.
+
+### Typeset Quotation Marks and Dashes (Spanish)
+
+`scripts/typeset_spanish.py` does the same for Spanish, whose treebanks
+have few or none of the marks of typeset text: it writes guillemets or
+curly quotation marks for `"`, an em dash for a hyphen next to a space, `…`
+for `...`, and a space before `%` and between the digit groups of a number.
+Its styles are `curly`, `angle` and `thin`, and its options are those of
+`typeset_french.py`. The Spanish models are trained on AnCora and GSD with
+half of the lines rewritten (issue #474; see
+[Spanish](../language-support/spanish.md#typography)):
+
+```sh
+es=$(bash scripts/download_udtreebank.sh -l es -o /tmp)
+bash scripts/corpus_udtreebank.sh -s "$es" es_corpus.tsv
+scripts/typeset_spanish.py --fraction 0.5 --seed 1 es_corpus.tsv es_corpus_typeset.tsv
+```
 
 ### One Paragraph per Line
 

@@ -74,6 +74,7 @@ held-out の数値は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK test split と HVULao_
 | ラオ語†† | 85.12% | 77.52% | 未計測 |
 | フランス語‡‡ | 99.77% | 94.76% | 未計測 |
 | 古典チベット語§§ | 91.67% | 87.01% | 未計測 |
+| スペイン語¶¶（GSD / AnCora） | 99.81% / 99.95% | 93.20% / 96.16% | 未計測 |
 
 \* issue #331 で、1 分間の load average が 2.8〜6.6 のときに、以前の
 `chinese_pos.model`（UD Chinese-GSD だけで学習）と交互に測った値です。以前のモデルは
@@ -147,6 +148,14 @@ test split は[フランス語](../language-support/french.md#学習済みモデ
 空間の命令数で数えると（`perf stat -e instructions:u`、`jatakanidana.txt` の
 222,234 文字に対する `litsea segment --pos`、3 回の中央値）、このモデルはテキストの
 タグ付けに 458.5M 命令、読み込みに 800.0M 命令を要しました。
+
+¶¶ UD Spanish-GSD と Spanish-AnCora の test split での値です（モデルの学習に使って
+いないツリーバンクは[スペイン語](../language-support/spanish.md#学習済みモデル)を
+参照）。スループットは issue #474 では `cargo bench` で計測していません。代わりに
+ユーザー空間の命令数で数えると（`perf stat -e instructions:u`、
+`los_pazos_de_ulloa.txt` の 488,918 文字に対する `litsea segment --pos`、3 回の
+最小値）、このモデルはテキストのタグ付けに 503.6M 命令、読み込みに 780.5M 命令を
+要しました。
 
 留意すべき 2 つの観察:
 
@@ -225,7 +234,8 @@ trigram で学習し直してからは（issue #336）、どちらも 98.59% で
 （[ラオ語](../language-support/lao.md#特徴量テンプレート)を参照）。
 フランス語（issue #437）は英語と同じく語の間に空白を入れて書き、2 つの
 モデルはどちらも同じく空白保持コーパスで学習しています
-（[フランス語](../language-support/french.md)を参照）。
+（[フランス語](../language-support/french.md)を参照）。スペイン語（issue #474）の
+2 つのモデルも同じです（[スペイン語](../language-support/spanish.md)を参照）。
 古典チベット語（issue #416）は、ほとんどの句の後に空白があり、2 つのモデルは
 どちらもやはり空白保持コーパスで学習しています
 （[古典チベット語](../language-support/classical-tibetan.md#学習コーパス)を参照）。
@@ -292,6 +302,10 @@ UD Chinese-GSD と Chinese-GSDSimp の dev split で測った数値です。issu
 古典チベット語（issue #416）では、学習から除いたテキストの 3 組の平均で、20 エポックの
 `full` の Tagged F1 が最良（88.36%）で、同じエポック数の `balanced` を 1.4 ポイント、
 `fast` を 1.6 ポイント上回ったため、`classical_tibetan_pos.model` は `full` を使用して
+います。
+スペイン語（issue #474）では、dev の Tagged F1 で `full` が `balanced` を、
+UD Spanish-AnCora で 1.46 ポイント、Spanish-GSD で 0.86 ポイント上回ったため
+（標準誤差はどちらも 0.08）、`spanish_pos.model` は `full` を 10 エポックで使用して
 います。
 別の特徴量セットで再学習するには
 `extract --pos --stage2-features <set>` + `train --pos` を再実行するだけで、

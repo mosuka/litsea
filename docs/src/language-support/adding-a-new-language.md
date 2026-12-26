@@ -249,7 +249,7 @@ so the Vietnamese corpus rewrites a quarter of its sentences with the
 punctuation attached (`scripts/attach_punctuation.py`; see
 [Vietnamese](vietnamese.md#punctuation)).
 
-`scripts/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`, `fr`, `fr-parisstories`, `fr-rhapsodie`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no `r2.19` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK, which has only a test split, it prints the path of the test split.
+`scripts/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`, `fr`, `fr-parisstories`, `fr-rhapsodie`, `es`, `es-gsd`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no `r2.19` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK, which has only a test split, it prints the path of the test split.
 
 **If the source treebank has multiword tokens (contractions, clitics),
 check how many of them `corpus_udtreebank.sh` keeps whole.** UD CoNLL-U
@@ -262,6 +262,9 @@ every mode, by one rule for all languages:
   (`do` + `n't` = `don't`), it emits the members as tokens, with no space
   between them, and applies the range's own `SpaceAfter` annotation after
   the last one.
+- When they do but for acute accents of the first member (Spanish
+  `situándose` = `situando` + `se`), it cuts the range's form at the same
+  places and keeps the accent: `situándo`, `se`.
 - When they do not (French `du` = `de` + `le`), the text cannot be cut
   into them, so it emits the range's form as one token, tagged with the
   UPOS of its first member (`du/ADP`), followed by the range's
@@ -271,7 +274,9 @@ A tag that joins the members' tags (`ADP+DET`) is not possible, since a
 model tags with the 17 UPOS tags only. Every multiword token of the
 treebanks bundled before French spells its range; French-GSD has 9,521
 that do not, all with an `ADP` first member (see
-[French](french.md#contractions)). If a new treebank has many tokens
+[French](french.md#contractions)), and the two Spanish treebanks 367 that
+do but for an accent (see
+[Spanish](spanish.md#contractions-and-attached-pronouns)). If a new treebank has many tokens
 kept whole whose first member is not the word that matters for its
 tag, say so in its page. As a second, independent check,
 reconstruct each sentence by concatenating its TSV tokens (space tokens

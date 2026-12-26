@@ -79,6 +79,12 @@ echo "Je suis allé au marché." | litsea segment -l french ./models/french.mode
 echo "འདི་སྐད་བདག་གིས་ཐོས་པའི་དུས་གཅིག་ན།" | litsea segment -l classical_tibetan ./models/classical_tibetan.model
 ```
 
+**Spanish:**
+
+```sh
+echo "Voy a comprarlo mañana." | litsea segment -l spanish ./models/spanish.model
+```
+
 ### POS Tagging
 
 Litsea can perform word segmentation and POS tagging using a [two-stage](../algorithm/two-stage-tagging.md) model. Add the `--pos` flag to the `segment` command:

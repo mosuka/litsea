@@ -104,6 +104,9 @@ litsea extract -l fr --format tsv --tag-free ./corpus_fr.tsv ./features_fr.txt
 
 # Classical Tibetan (space-preserving TSV; the bundled model is tag-free)
 litsea extract -l xct --format tsv --tag-free ./corpus_xct.tsv ./features_xct.txt
+
+# Spanish (space-preserving TSV; the bundled model is tag-free)
+litsea extract -l es --format tsv --tag-free ./corpus_es.tsv ./features_es.txt
 ```
 
 Output to stderr on success:
