@@ -69,6 +69,8 @@ cargo bench --bench bench -- external_corpus
 | `classical_tibetan-two-stage` | classical_tibetan_pos.model | jatakanidana.txt |
 | `spanish` | spanish.model | los_pazos_de_ulloa.txt |
 | `spanish-two-stage` | spanish_pos.model | los_pazos_de_ulloa.txt |
+| `portuguese` | portuguese.model | dom_casmurro.txt |
+| `portuguese-two-stage` | portuguese_pos.model | dom_casmurro.txt |
 
 The `*-two-stage` benches were added alongside the [two-stage
 architecture](../algorithm/two-stage-tagging.md) (#147/#169).
@@ -95,6 +97,7 @@ external harness:
 | madame_bovary.txt | ~713 KB | Madame Bovary (Gustave Flaubert, 1857), Project Gutenberg eBook #14155, public domain — the novel from its first sentence to its last, one paragraph per line, with the part and chapter headings and the `_` italic marks removed. It writes the apostrophe as U+2019 and puts no space before `;` `:` `!` `?`, the `tight` style of [French](../language-support/french.md#typography) |
 | jatakanidana.txt | ~659 KB | The Jātaka-nidāna in Tibetan (D32), volume 34 of the Derge Kangyur, from [Esukhia's derge-kangyur](https://github.com/Esukhia/derge-kangyur) at commit a582cf47, whose README puts the text in the public domain — one side of a folio per line, 135 lines, with the page and line numbers removed and, where the edition gives two readings, the suggested one. It is not one of the training texts of classical_tibetan.model |
 | los_pazos_de_ulloa.txt | ~505 KB | Los pazos de Ulloa (Emilia Pardo Bazán, 1886), Project Gutenberg eBook #18005, public domain — the novel from its first sentence to its last, one paragraph per line, with the volume and chapter headings and the `_` italic marks removed, and an em dash for the `--` of the transcription |
+| dom_casmurro.txt | ~379 KB | Dom Casmurro (Machado de Assis, 1899), Project Gutenberg eBook #55752, public domain — the 148 chapters, one paragraph per line, without their numbers and titles and the `_` and `**` marks, and with an em dash for the `--` of the transcription. It is in the spelling of its time (`elle`, `commigo`), so it measures speed only |
 
 Numbers are comparable to, but not identical with, the published
 tokenizer-speed-bench figures, for two methodological reasons: Criterion
@@ -106,7 +109,7 @@ the default release profile.
 ## API Comparison (`segment_into`)
 
 The `segment_into` group pairs the owned-output `segment()` API against
-the buffer-reusing `segment_into()` API (issue #184) on the same ten
+the buffer-reusing `segment_into()` API (issue #184) on the same
 segmentation corpora as `external_corpus` (same per-line workload,
 chars/sec via `Throughput::Elements`):
 

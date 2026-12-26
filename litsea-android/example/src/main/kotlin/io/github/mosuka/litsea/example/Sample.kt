@@ -60,4 +60,11 @@ enum class Sample(
         "འདི་སྐད་བདག་གིས་ཐོས་པའི་དུས་གཅིག་ན།",
     ),
     SPANISH(Language.SPANISH, "Español", "es", "spanish_pos.model", "Voy a comprarlo mañana."),
+    PORTUGUESE(
+        Language.PORTUGUESE,
+        "Português",
+        "pt",
+        "portuguese_pos.model",
+        "Ela tornou-se médica em 2010.",
+    ),
 }

@@ -425,6 +425,7 @@ mod tests {
             (Language::French, "« L’École » a 1\u{202F}000 élèves\u{202F}!"),
             (Language::ClassicalTibetan, "༄༅། །ལོ་ ༡༢ ལ་སོང་།"),
             (Language::Spanish, "«¿Cuántos?», dijo: 1\u{202F}000."),
+            (Language::Portuguese, "—Não, disse-lhe «já»: 1º."),
         ];
         for language in Language::ALL {
             assert!(cases.iter().any(|(known, _)| known == language), "no text for {language}");

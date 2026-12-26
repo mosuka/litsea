@@ -24,7 +24,7 @@ All rights reserved.
 
 ## 評価データ（CC BY-SA 4.0）
 
-`resources/eval/` の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD、Classical_Chinese-Kyoto、Vietnamese-VTB、French-GSD、Spanish-GSD の各ツリーバンクのテスト分割と、テスト分割しかない UD Cantonese-HK ツリーバンクの全体から作成したものです（同梱の広東語のモデルはこの全体で学習しているので、そのゴールドファイルは held-out ではありません）。古典チベット語のファイル（下を参照）を除き、これらは上記のライセンスではなく、元のツリーバンクのライセンスである [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) の下でライセンスされています。Classical_Chinese-Kyoto では、ツリーバンクの `LICENSE.txt` は CC BY-SA 4.0 ですが、README のメタデータには "License: PD" とあります。そのゴールドファイルは `LICENSE.txt` に従います。詳細は [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md) を参照してください。
+`resources/eval/` の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD、Classical_Chinese-Kyoto、Vietnamese-VTB、French-GSD、Spanish-GSD、Portuguese-Alienista の各ツリーバンクのテスト分割と、テスト分割しかない UD Cantonese-HK ツリーバンクの全体から作成したものです（同梱の広東語のモデルはこの全体で学習しているので、そのゴールドファイルは held-out ではありません）。古典チベット語のファイル（下を参照）を除き、これらは上記のライセンスではなく、元のツリーバンクのライセンスである [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) の下でライセンスされています。Classical_Chinese-Kyoto では、ツリーバンクの `LICENSE.txt` は CC BY-SA 4.0 ですが、README のメタデータには "License: PD" とあります。そのゴールドファイルは `LICENSE.txt` に従います。詳細は [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md) を参照してください。
 
 ## フランス語の学習データ（CC BY-SA 4.0）
 
@@ -37,6 +37,19 @@ All rights reserved.
 UD Spanish-GSD は [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) でライセンスされており、元の文について、README は French-GSD のものと同じことを述べています。
 
 UD Spanish-AnCora は、バルセロナ大学の AnCora コーパスを変換したもので、UD v2.9 から [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) でライセンスされています。コーパスの論文（M. Taulé、M. A. Martí、M. Recasens、"AnCora: Multilevel Annotated Corpora for Catalan and Spanish"、LREC 2008）によると、テキストの出所は、EFE 通信（225,000 語）、El Periódico 紙（200,000 語）、Lexesp コーパス（75,000 語）です。2026 年 12 月の時点で、はっきりしない点が 3 つあります: UD の README がライセンスの根拠として引く DOI（10.5281/zenodo.4762030）は、カタルーニャ語のコーパス AnCora Catalan 2.0.0 のものです。同じ大学の[スペイン語のコーパスのページ](https://huggingface.co/datasets/CLiC-UB/AnCora-ES)は、ライセンスを `cc-by-4.0` としながら、本文には "This data is delivered under GNU Public License and you may use it freely" と書いています。ニュースの文章そのものの権利についての記述は見つかりませんでした。そのため、AnCora から作ったゴールドファイルは `resources/eval/` に入れていません: スクリプトがツリーバンクから作り直します（[スペイン語](language-support/spanish.md#学習済みモデル)を参照）。
+
+## ポルトガル語の学習データ（CC BY-SA 4.0 と CC BY 4.0）
+
+同梱のポルトガル語のモデル（`portuguese.model`、`portuguese_pos.model`）は、6 つの UD ツリーバンクの学習分割で学習しています。UD Portuguese-Bosque、-PetroGold、-PortJur、-Alienista は [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) で、-Porttinari と -DANTEStocks は [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) でライセンスされています。テキストそのものの権利について、2026 年 12 月の時点で分かったことは次のとおりです:
+
+- **Bosque**: 文の出所は 2 つの新聞です。PÚBLICO の文は CETEMPúblico コーパスのもので、その[利用条件](https://www.linguateca.pt/CETEMPublico/cetempublico/Readme.html)は「直接の商用利用を禁じる」（"direct commercial exploitation [...] is forbidden"）としています。これと UD でのライセンスとの関係を説明する記述は見つからなかったため、学習データに入れていません。Folha de S. Paulo の文は CETENFolha コーパスのもので、こうした条件は見つかりませんでした。モデルはこの文で学習しています。
+- **Porttinari**: これも Folha de S. Paulo の文章で、第三者が CC0 と表示した Kaggle のデータセットから取られています。新聞社の記述は見つかりませんでした。
+- **PetroGold**: 石油・ガスの学位論文です。文章の権利についての記述は見つかりませんでした。
+- **PortJur**: 法令と判決で、ブラジルの著作権法（Lei 9.610/1998）の第 8 条 IV が保護の対象から除いています。
+- **DANTEStocks**: Twitter の投稿です。その権利は調べていません。
+- **Alienista**: 1908 年に亡くなった Machado de Assis の *O Alienista* です。
+
+`resources/eval/` にあるのは Alienista のテスト分割だけです。ほかのものは、上のように権利がはっきりしないため、PortJur は判決に私人の名前が出てくるため、入れていません。スクリプトがツリーバンクから作り直します（[ポルトガル語](language-support/portuguese.md#学習済みモデル)を参照）。
 
 ## ラオ語の学習データ（CC BY 4.0）
 

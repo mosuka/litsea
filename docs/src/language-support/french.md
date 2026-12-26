@@ -36,7 +36,9 @@ A multiword token whose words do spell it, such as English `don't`
 [English](english.md#space-preserving-training)). The rule is the same
 for every language; no bundled treebank before French had a multiword
 token whose words do not spell it. A token whose words spell it but for an
-accent is split too, which only [Spanish](spanish.md#contractions-and-attached-pronouns) has.
+accent is split too, which only [Spanish](spanish.md#contractions-and-attached-pronouns) has,
+and so is one with a pronoun after a hyphen, which only
+[Portuguese](portuguese.md#contractions-and-pronouns) has.
 
 ## Typography
 

@@ -413,6 +413,11 @@ typedef struct LitseaBinaryMetrics {
 #define LITSEA_LANGUAGE_SPANISH 12
 
 /**
+ * Portuguese.
+ */
+#define LITSEA_LANGUAGE_PORTUGUESE 13
+
+/**
  * One sentence per line, with a space between the words.
  */
 #define LITSEA_CORPUS_FORMAT_PLAIN_TEXT 0

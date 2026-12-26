@@ -2,7 +2,7 @@
 
 Gold-standard segmentation and POS corpora for `litsea evaluate`, converted
 from the **test** splits of the Universal Dependencies GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK
-treebanks, UD French-GSD and UD Spanish-GSD, release r2.19 (the bundled models are trained on the
+treebanks, UD French-GSD, UD Spanish-GSD and UD Portuguese-Alienista, release r2.19 (the bundled models are trained on the
 corresponding **train** splits, and the Vietnamese ones on the train and
 **dev** splits of VTB, so these files are held-out for them).
 UD Classical_Chinese-Kyoto cuts its test split from the same works as its
@@ -49,6 +49,8 @@ models trained without the scored texts, are in
 | `french_gsd_test_pos_spaced.tsv` | space-preserving TSV of `word/POS` tokens | UD_French-GSD `fr_gsd-ud-test.conllu` |
 | `spanish_gsd_test.tsv` | space-preserving TSV | [UD_Spanish-GSD](https://github.com/UniversalDependencies/UD_Spanish-GSD) `es_gsd-ud-test.conllu` |
 | `spanish_gsd_test_pos_spaced.tsv` | space-preserving TSV of `word/POS` tokens | UD_Spanish-GSD `es_gsd-ud-test.conllu` |
+| `portuguese_alienista_test.tsv` | space-preserving TSV | [UD_Portuguese-Alienista](https://github.com/UniversalDependencies/UD_Portuguese-Alienista) `pt_alienista-ud-test.conllu` |
+| `portuguese_alienista_test_pos_spaced.tsv` | space-preserving TSV of `word/POS` tokens | UD_Portuguese-Alienista `pt_alienista-ud-test.conllu` |
 | `classical_tibetan_tidc_test.tsv` | space-preserving TSV, one page per line | [classical-tibetan-corpus](https://github.com/tibetan-nlp/classical-tibetan-corpus) at commit ef1be0ab (`mdzangs_blun`, `bu_ston`, `mila`, `marpa`) |
 | `classical_tibetan_tidc_test_pos_spaced.tsv` | space-preserving TSV of `word/POS` tokens, one page per line | same source |
 
@@ -94,11 +96,19 @@ The Spanish models are also trained on UD Spanish-AnCora, whose license has
 unclear points, so its files are not here;
 [Spanish](../../docs/src/language-support/spanish.md#pre-trained-models)
 gives the commands that rebuild them.
+Portuguese has only the `.tsv` files too (issue #465). Contractions such as
+`do` are one token each, as `du` is for French, and a pronoun after a hyphen
+is a token of its own, with the hyphen (`tornou`, `-se`). The Portuguese
+models are trained on five other UD treebanks as well. Their files are not
+here, since the rights to their texts are unclear or, for UD
+Portuguese-PortJur, they name private persons;
+[Portuguese](../../docs/src/language-support/portuguese.md#pre-trained-models)
+gives the commands that rebuild them.
 
 ## License
 
 Unlike the rest of this repository (MIT), the files in this
-directory, but for the Classical Tibetan ones, are derived from the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK, French-GSD and Spanish-GSD treebanks and are licensed under
+directory, but for the Classical Tibetan ones, are derived from the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK, French-GSD, Spanish-GSD and Portuguese-Alienista treebanks and are licensed under
 **CC BY-SA 4.0** (<https://creativecommons.org/licenses/by-sa/4.0/>), the
 license of the source treebanks. See each treebank's repository for the
 full attribution history. UD Classical_Chinese-Kyoto's `LICENSE.txt` is
@@ -115,12 +125,12 @@ the spaces of the raw text are put back, and words without a tag get the tag
 
 ## Regenerating
 
-With a UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK/French-GSD/Spanish-GSD checkout of release r2.19 (e.g. via
+With a UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK/French-GSD/Spanish-GSD/Portuguese-Alienista checkout of release r2.19 (e.g. via
 `scripts/download_udtreebank.sh`, which clones that release unless `-r`
 names another; `-l zh-hans` clones GSDSimp, `-l th` clones TUD,
 `-l lzh` clones Kyoto, `-l vi` clones VTB, `-l yue` clones
-Cantonese-HK, `-l fr` clones French-GSD and `-l es-gsd` clones
-Spanish-GSD), these commands rebuild the
+Cantonese-HK, `-l fr` clones French-GSD, `-l es-gsd` clones
+Spanish-GSD and `-l pt-alienista` clones Portuguese-Alienista), these commands rebuild the
 files byte for byte. Other
 releases need not: r2.18 tags three words of the Korean-GSD test split
 differently, which changes `korean_gsd_test_pos.txt` and
@@ -151,6 +161,8 @@ bash scripts/corpus_udtreebank.sh -s    <ud>/fr_gsd-ud-test.conllu resources/eva
 bash scripts/corpus_udtreebank.sh -p -s <ud>/fr_gsd-ud-test.conllu resources/eval/french_gsd_test_pos_spaced.tsv
 bash scripts/corpus_udtreebank.sh -s    <ud>/es_gsd-ud-test.conllu resources/eval/spanish_gsd_test.tsv
 bash scripts/corpus_udtreebank.sh -p -s <ud>/es_gsd-ud-test.conllu resources/eval/spanish_gsd_test_pos_spaced.tsv
+bash scripts/corpus_udtreebank.sh -s    <ud>/pt_alienista-ud-test.conllu resources/eval/portuguese_alienista_test.tsv
+bash scripts/corpus_udtreebank.sh -p -s <ud>/pt_alienista-ud-test.conllu resources/eval/portuguese_alienista_test_pos_spaced.tsv
 # The same -p -s mode produces the *training* corpora for the Korean,
 # English and Thai POS models, and -s the one for thai.model; run them
 # over the train split instead (issues #198 and #332). The Vietnamese

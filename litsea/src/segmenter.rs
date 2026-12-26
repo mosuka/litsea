@@ -2063,6 +2063,23 @@ mod tests {
     }
 
     #[test]
+    fn test_char_type_portuguese() {
+        // French's types (#465): letters with diacritics are letters, and
+        // the ordinal signs are "O".
+        let segmenter = Segmenter::new(Language::Portuguese);
+
+        assert_eq!(segmenter.char_type('ã'), "A"); // Lowercase
+        assert_eq!(segmenter.char_type('Õ'), "U"); // Uppercase
+        assert_eq!(segmenter.char_type('-'), "P"); // Hyphen
+        assert_eq!(segmenter.char_type('»'), "P"); // Guillemet
+        assert_eq!(segmenter.char_type('º'), "O"); // Ordinal sign
+        assert_eq!(segmenter.char_type('\u{00A0}'), "W"); // No-break space
+        assert_eq!(segmenter.char_type('\u{2019}'), "Q"); // Apostrophe
+        assert_eq!(segmenter.char_type('7'), "N"); // Digit
+        assert_eq!(segmenter.char_type('字'), "O"); // Other
+    }
+
+    #[test]
     fn test_add_corpus_with_writer() {
         let segmenter = Segmenter::new(Language::Japanese);
         let sentence = "テスト です";
@@ -2812,6 +2829,35 @@ mod tests {
         assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
     }
 
+    /// Portuguese sentences for the packed-path tests (#465): pronouns after
+    /// a hyphen, a verb with one inside, guillemets, a dash, an ordinal, a
+    /// title and two sentences, a run of two spaces, a tab, spaces at both
+    /// ends and a single character.
+    const PORTUGUESE_SENTENCES: [&str; 8] = [
+        "Vou ao mercado comprá-lo amanhã.",
+        "Far-se-á uma reunião na sexta-feira.",
+        "—Não, disse-lhe ele: «já».",
+        "O 1º artigo prevê 40\u{00A0}% dos R$ 10.000,00.",
+        "O Sr. Silva chegou. Ele trouxe os livros.",
+        "dois  espaços\te tabulação",
+        " AÇÃO 2010 ",
+        "é",
+    ];
+
+    #[test]
+    fn test_segment_differential_portuguese_model() {
+        // portuguese.model is tag-free with TW rows and no WC or QW rows
+        // (#465): the pointwise path with the type triples, on multi-byte
+        // Latin letters.
+        let segmenter =
+            Segmenter::with_learner(Language::Portuguese, load_adaboost("portuguese.model"));
+        assert!(segmenter.with_packed(|p| {
+            !p.has_tag_features && p.wc.is_empty() && !p.tw.is_empty() && p.qw.is_empty()
+        }));
+        assert_segment_matches_reference(&segmenter, &PORTUGUESE_SENTENCES);
+        assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+    }
+
     /// Lao sentences for the packed-path tests (#388): Lao written without
     /// spaces between words, with spaces between phrases, ko la (ໆ), Lao
     /// and ASCII digits, the two spellings of the vowel am (U+0EB3, and
@@ -3417,6 +3463,10 @@ mod tests {
         // Pointwise fast path with TW rows alone: spanish.model.
         let segmenter = Segmenter::with_learner(Language::Spanish, load_adaboost("spanish.model"));
         assert_segment_into_matches(&segmenter, &SPANISH_SENTENCES);
+        // The same with portuguese.model.
+        let segmenter =
+            Segmenter::with_learner(Language::Portuguese, load_adaboost("portuguese.model"));
+        assert_segment_into_matches(&segmenter, &PORTUGUESE_SENTENCES);
         // Empty input yields an empty range slice.
         let mut buf = SegmentBuffer::new();
         assert!(segmenter.segment_into("", &mut buf).is_empty());
@@ -4286,8 +4336,8 @@ mod tests {
 
     #[test]
     fn test_user_dictionary_at_unit_boundaries() {
-        // #357: in English, Vietnamese, Korean, French (#437) and Spanish
-        // (#474) an occurrence must start and end at a unit boundary;
+        // #357: in English, Vietnamese, Korean, French (#437), Spanish (#474)
+        // and Portuguese (#465) an occurrence must start and end at a unit boundary;
         // SPLIT_ALL makes every character a token, so an applied word is
         // the only multi-character token.
         let split = |language: Language, words: &[&str], gate: Option<f64>, text: &str| {
@@ -4301,9 +4351,13 @@ mod tests {
                 failures.push(format!("{label}: got {got:?}, expected {expected:?}"));
             }
         };
-        for language in
-            [Language::English, Language::Vietnamese, Language::French, Language::Spanish]
-        {
+        for language in [
+            Language::English,
+            Language::Vietnamese,
+            Language::French,
+            Language::Spanish,
+            Language::Portuguese,
+        ] {
             let tag = format!("{language:?}");
             // At the sentence edges, next to spaces and punctuation: applied.
             check(&format!("{tag} edges"), split(language, &["ab"], None, "ab"), &["ab"]);

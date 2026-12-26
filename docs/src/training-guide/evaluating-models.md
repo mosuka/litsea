@@ -63,6 +63,7 @@ word matches; **Boundary F1** scores individual boundary decisions.
 | french.model (on GSD) | 99.79% | 99.90% | UD French-GSD + French-ParisStories + French-Rhapsodie |
 | spanish.model (on GSD) | 99.81% | 99.93% | UD Spanish-AnCora + Spanish-GSD |
 | spanish.model (on AnCora) | 99.94% | 99.98% | UD Spanish-AnCora + Spanish-GSD |
+| portuguese.model (on Alienista) | 99.80% | 99.93% | six UD Portuguese treebanks (see below) |
 
 Korean and English are trained and evaluated on text that preserves the
 original spaces (space-preserving TSV corpus; space tokens are excluded
@@ -105,6 +106,13 @@ UD Spanish-AnCora and Spanish-GSD. Only the GSD test split has gold files
 in `resources/eval/`; [Spanish](../language-support/spanish.md#pre-trained-models)
 gives the commands that rebuild AnCora's.
 
+Portuguese uses the same protocol too, and is trained on the train splits of
+six treebanks: UD Portuguese-Bosque (the sentences from Folha de S. Paulo
+only), -Porttinari, -PetroGold, -PortJur, -DANTEStocks and -Alienista. Only
+the Alienista test split has gold files in `resources/eval/`;
+[Portuguese](../language-support/portuguese.md#pre-trained-models) has the
+scores on the others and the commands that rebuild their files.
+
 Classical Chinese is scored per sentence here. Its test split shares its
 works with the train split, so the score is that of works the model has
 seen; on works held out of training, `classical_chinese.model` scores
@@ -133,7 +141,7 @@ from 87.75% to 96.71% per group of texts (see
 ### Reproducing the Benchmarks
 
 Every figure in the table above but that of `spanish.model` on AnCora is reproducible with one command using the
-bundled gold data (`resources/eval/`, converted from the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB **test**
+bundled gold data (`resources/eval/`, converted from the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/Alienista **test**
 splits — held-out for the bundled models, which are trained on the train
 splits, the Vietnamese ones on the train and dev splits):
 
@@ -147,6 +155,7 @@ litsea evaluate -l classical_chinese models/classical_chinese.model resources/ev
 litsea evaluate -l vietnamese --format tsv models/vietnamese.model resources/eval/vietnamese_vtb_test.tsv
 litsea evaluate -l french --format tsv models/french.model resources/eval/french_gsd_test.tsv
 litsea evaluate -l spanish --format tsv models/spanish.model resources/eval/spanish_gsd_test.tsv
+litsea evaluate -l portuguese --format tsv models/portuguese.model resources/eval/portuguese_alienista_test.tsv
 ```
 
 The Classical Chinese gold also comes per paragraph
@@ -188,6 +197,7 @@ litsea evaluate --pos --format tsv -l thai models/thai_pos.model resources/eval/
 litsea evaluate --pos --format tsv -l vietnamese models/vietnamese_pos.model resources/eval/vietnamese_vtb_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l french models/french_pos.model resources/eval/french_gsd_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l spanish models/spanish_pos.model resources/eval/spanish_gsd_test_pos_spaced.tsv
+litsea evaluate --pos --format tsv -l portuguese models/portuguese_pos.model resources/eval/portuguese_alienista_test_pos_spaced.tsv
 ```
 
 The `*_test_pos.txt` files (no space tokens) are still present for Korean

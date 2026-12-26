@@ -320,6 +320,26 @@ held-out の値は、3 組のテキストのうち 2 組から同じ方法で学
 dev 分割での選択、学習に使っていないツリーバンクでのスコアは
 [スペイン語](language-support/spanish.md)を参照してください。
 
+### portuguese.model
+
+| プロパティ | 値 |
+|----------|-------|
+| 言語 | ポルトガル語（português） |
+| 学習コーパス | UD Portuguese-Bosque（Folha de S. Paulo 紙の文だけ）、-Porttinari、-PetroGold、-PortJur、-DANTEStocks、-Alienista の train（空白保持 TSV コーパス、21,070 文）に、敬称とイニシャルのための文を 940 足し、一部の文を 1 行につないだもの（17,394 行） |
+| エポック数 | 20 |
+| 特徴量テンプレート | タグなし（pointwise）、フランス語と同じくベーステンプレートと `TW` 文字 trigram: WC 特徴量なし |
+| 剪定後の特徴量数 | 剪定なし（14,918 特徴量） |
+| 単語 F1（held-out） | 99.80%（Alienista）、99.92%（Porttinari） |
+| 境界 F1（held-out） | 99.93%（Alienista）、99.97%（Porttinari） |
+| ファイルサイズ | 約 402 KB |
+
+ポルトガル語は語の間に空白を入れて書くため、このモデルはフランス語と同じく空白保持
+コーパスで学習・評価しており、文字タイプも同じです（issue #465）。ハイフンの後の
+代名詞は、ハイフンを含めて 1 語です（`tornou` + `-se`）。`do` や `na` のような縮約形は
+1 トークンで、`ao` は `a` + `o` です。Alienista の test 分割のゴールドファイルは
+`resources/eval/` にあります。ほかの 9 つの test データでのスコア、dev 分割での選択、
+テキストの出所は[ポルトガル語](language-support/portuguese.md)を参照してください。
+
 ## 学習手順
 
 単語分割モデル（`<language>.model`）は binary-perceptron 畳み込み手順
@@ -367,13 +387,14 @@ scripts/prune_adaboost_model.py <collapsed.model> <pruned.model> <n>
 
 以下のコーパスは、`scripts/download_udtreebank.sh` が既定で clone する UD
 リリース r2.19 から作ります。韓国語・英語・ベトナム語・フランス語・スペイン語の
-モデルは、このリリースで学習しました（issue #501）。
+モデル（issue #501）と、ポルトガル語のモデル（issue #465）は、このリリースで
+学習しました。
 ほかのモデルはリリース r2.18 で学習しましたが、そのコーパスは r2.18 と
 r2.19 でバイト単位で同じなので、以下のコマンドはどちらのリリースからでも
 同じモデルを作ります（コーパスは比べましたが、これらのモデルは学習し直して
 いません）。
 
-この 5 つの言語のコーパスは、最後に `scripts/join_sentences.py` を通し、一部の文を
+この 6 つの言語のコーパスは、最後に `scripts/join_sentences.py` を通し、一部の文を
 1 行につなぎます。韓国語以外は、その前に `scripts/add_abbreviations.py` を通し、
 `Prof.` などの敬称のための文を足します（issue #501。[コーパスの準備](training-guide/preparing-corpus.md#1-行に複数の文)を参照）。
 エポック数、剪定、特徴量セットは、その前に 1 行 1 文のコーパスで選んだもので、
@@ -585,6 +606,37 @@ scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/spanish_pos_abbr.t
 --format tsv --stage2-features full -l spanish` と、それに続く
 `litsea train --pos --num-epochs 10` で作ります。
 
+ポルトガル語のコーパスは、6 つのツリーバンクの学習用の分割（UD Portuguese-Bosque は
+Folha de S. Paulo 紙の文だけ。issue #465）に、敬称とイニシャルのための文を足し、
+一部の文をつないだものです:
+
+```sh
+for t in pt-bosque pt pt-petrogold pt-portjur pt-dantestocks pt-alienista; do
+  train=$(bash scripts/download_udtreebank.sh -l "$t" -o /tmp)
+  if [ "$t" = pt-bosque ]; then
+    # Only the sentences from Folha de S. Paulo (see License)
+    awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = CF/' "$train" > /tmp/bosque_folha.conllu
+    train=/tmp/bosque_folha.conllu
+  fi
+  bash scripts/corpus_udtreebank.sh -s "$train" "/tmp/$t.tsv"
+  bash scripts/corpus_udtreebank.sh -p -s "$train" "/tmp/${t}_pos.tsv"
+done
+cat /tmp/pt-bosque.tsv /tmp/pt.tsv /tmp/pt-petrogold.tsv /tmp/pt-portjur.tsv \
+  /tmp/pt-dantestocks.tsv /tmp/pt-alienista.tsv > /tmp/portuguese.tsv
+cat /tmp/pt-bosque_pos.tsv /tmp/pt_pos.tsv /tmp/pt-petrogold_pos.tsv /tmp/pt-portjur_pos.tsv \
+  /tmp/pt-dantestocks_pos.tsv /tmp/pt-alienista_pos.tsv > /tmp/portuguese_pos.tsv
+scripts/add_abbreviations.py -l portuguese --seed 1 /tmp/portuguese.tsv /tmp/portuguese_abbr.tsv
+scripts/add_abbreviations.py --pos -l portuguese --seed 1 /tmp/portuguese_pos.tsv /tmp/portuguese_pos_abbr.tsv
+scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/portuguese_abbr.tsv portuguese_corpus.tsv
+scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/portuguese_pos_abbr.tsv portuguese_corpus_pos.tsv
+```
+
+`portuguese_corpus.tsv` に上の手順を `--format tsv --tag-free` 付きで 20 エポック・
+剪定なしで適用すると、`portuguese.model` がバイト単位で再現されます。
+`portuguese_pos.model` は、`portuguese_corpus_pos.tsv` に対する `litsea extract --pos
+--format tsv --stage2-features full -l portuguese` と、それに続く
+`litsea train --pos --num-epochs 20` で作ります。
+
 ## タグなし（pointwise）モデル
 
 境界特徴量テンプレートのうち 16 個（`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`）は、
@@ -653,8 +705,8 @@ UD Chinese-GSD の train 分割を学習データに含め、それぞれの側�
 フランス語は表にありません: `french.model` は英語と同じくタグなしで同梱しており、
 設定はタグなしのモデルの中だけで選びました
 （[フランス語](language-support/french.md#設定の選び方)を参照）。
-古典チベット語とスペイン語も同じで、`classical_tibetan.model` と `spanish.model` は
-タグなしで同梱しており、設定はタグなしのモデルの中だけで選びました。
+古典チベット語、スペイン語、ポルトガル語も同じで、`classical_tibetan.model`、
+`spanish.model`、`portuguese.model` はタグなしで同梱しており、設定はタグなしのモデルの中だけで選びました。
 ベトナム語は表にありません: セグメンターが空白の前後の 2 つのすき間を
 まとめて判定し、それには pointwise のモデルが必要なため、`vietnamese.model`
 はタグなしで同梱しています
@@ -682,7 +734,7 @@ UD Chinese-GSD の train 分割を学習データに含め、それぞれの側�
 held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して `litsea evaluate --pos` で測定した
 単語 / タグ付き単語 F1 です（[モデルの評価](training-guide/evaluating-models.md)を
 参照）。広東語の行は、`cantonese.model` と同じく、UD Cantonese-HK の文書を学習から
-除いて測ったもので、ラオ語の行は HVULao_NLP の test 分割で、フランス語の行は UD French-GSD の test 分割で、スペイン語の行は UD Spanish-GSD と Spanish-AnCora の test 分割で、古典チベット語の行は `classical_tibetan.model` と同じく学習から除いたテキストで測ったものです。日本語や中国語のような言語は空白を使わずに表記される
+除いて測ったもので、ラオ語の行は HVULao_NLP の test 分割で、フランス語の行は UD French-GSD の test 分割で、スペイン語の行は UD Spanish-GSD と Spanish-AnCora の test 分割で、ポルトガル語の行は UD Portuguese-Alienista と -Porttinari の test 分割で、古典チベット語の行は `classical_tibetan.model` と同じく学習から除いたテキストで測ったものです。日本語や中国語のような言語は空白を使わずに表記される
 ため、コーパスと実際の入力は同一のものです。ほかの言語のテキストには、語と語の間（韓国語、英語）、
 音節と音節の間（ベトナム語）、句と句の間（タイ語）などに空白があります。これらの言語（[言語間の違い](language-support/overview.md#言語間の違い)を参照）は
 **空白保持**コーパス（`--format tsv`、issue #198）で学習・評価して
@@ -715,7 +767,8 @@ held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して `li
 `classical_tibetan_pos.model` も、学習から除いたテキストでの 5〜50 エポックの
 スイープで最良だった 20 エポックを使います（issue #416）。`spanish_pos.model` は
 10 エポックを使います。dev 分割では、20 エポックと 50 エポックも互角でした
-（issue #474）。再学習の際、
+（issue #474）。`portuguese_pos.model` は、5〜50 エポックの dev 分割でのスイープから
+20 エポックを使います（issue #465）。再学習の際、
 一発の低エポック実行ではこのアーキテクチャの到達可能な品質を過小評価する
 ことになります
 （[方法論についての注記](algorithm/two-stage-tagging.md#方法論についての注記-十分な学習エポック数を使う)を参照）。
@@ -982,6 +1035,26 @@ ParisStories の test 分割で 89.08%、Rhapsodie の test 分割で 92.02% で
 AnCora で 0.24 ポイント、GSD で 0.46 ポイント下がります。
 [スペイン語](language-support/spanish.md#2-つのツリーバンク)を参照してください。
 
+### portuguese_pos.model
+
+| プロパティ | 値 |
+|----------|-------|
+| 言語 | ポルトガル語（português） |
+| 学習コーパス | `portuguese.model` と同じ 6 つの train（21,070 文に 940 文を足した 17,394 行、空白保持 TSV プロトコル） |
+| エポック数 | 20 |
+| stage-2 特徴量セット | `full` |
+| 単語 F1（held-out） | 99.80%（Alienista）、99.93%（Porttinari） |
+| タグ付き単語 F1（held-out） | 92.47%（Alienista）、94.91%（Porttinari） |
+| スループット | 未計測 |
+| ファイルサイズ | 約 5.2 MB |
+
+特徴量セットとエポック数は、dev のデータで選びました（issue #465）: `full` は `balanced` を、
+タグ付き単語 F1 でツリーバンクごとに 0.6〜1.4 ポイント上回り、20 エポックは 10 エポックを
+DANTEStocks で 0.49 ポイント（標準誤差 0.11）上回り、ほかでは互角でした。stage 1 は `TW` を
+使います。UD Portuguese-GSD は、`que` のようなよく出る語のタグの付け方がほかの
+ツリーバンクと違うため、学習に使っていません。その test 分割でのスコアは 91.68% です。
+[ポルトガル語](language-support/portuguese.md#どのツリーバンクを使うか)を参照してください。
+
 #### 使用方法
 
 ```sh
@@ -1022,10 +1095,11 @@ echo "これはテストです。" | litsea segment --pos -l japanese models/jap
 - **madame_bovary.txt** -- Madame Bovary（Gustave Flaubert、1857）、約 713 KB、Project Gutenberg の eBook #14155。小説の最初の文から最後の文までで、部と章の見出しと斜体の印の `_` を除き、1 行 1 段落に整形。アポストロフィを U+2019 で書き、`;` `:` `!` `?` の前にスペースを置かない。
 - **jatakanidana.txt** -- 『ジャータカ・ニダーナ』のチベット語訳（D32、デルゲ版カンギュル第 34 巻）、約 659 KB、[Esukhia の derge-kangyur](https://github.com/Esukhia/derge-kangyur) の commit a582cf47。1 行に葉の片面を収め、ページ番号と行番号を除き、版が 2 つの読みを示す箇所では提案された読みを採った。
 - **los_pazos_de_ulloa.txt** -- Los pazos de Ulloa（Emilia Pardo Bazán、1886）、約 505 KB、Project Gutenberg の eBook #18005。小説の最初の文から最後の文までで、巻と章の見出しと斜体の印の `_` を除き、転写の `--` をエムダッシュに変え、1 行 1 段落に整形。
+- **dom_casmurro.txt** -- Dom Casmurro（Machado de Assis、1899）、約 379 KB、Project Gutenberg の eBook #55752。148 の章で、章の番号と題、`_` と `**` の印を除き、転写の `--` をエムダッシュに変え、1 行 1 段落に整形。当時の綴り（`elle`、`commigo`）のままなので、速さの計測だけに使う。
 
 `wagahaiwa_nekodearu.txt`／`mujeong.txt`／`rulin_waishi.txt`／
 `pride_and_prejudice.txt`／`phraratchaphongsawadan.txt`／`shiji.txt`／
-`viet_nam_phong_tuc.txt`／`zukwaa_kingtaam.txt`／`kotmai_aya.txt`／`madame_bovary.txt`／`jatakanidana.txt`／`los_pazos_de_ulloa.txt` の 12 個は
+`viet_nam_phong_tuc.txt`／`zukwaa_kingtaam.txt`／`kotmai_aya.txt`／`madame_bovary.txt`／`jatakanidana.txt`／`los_pazos_de_ulloa.txt`／`dom_casmurro.txt` の 13 個は
 `external_corpus` ベンチマークグループが使用します（[ベンチマーク](advanced/benchmarking.md)を参照）。外部の
 [tokenizer-speed-bench](https://github.com/mosuka/tokenizer-speed-bench)
 はこのうち最初の 4 ファイルをこのリポジトリから取得するため、コーパスはバイト同一です。

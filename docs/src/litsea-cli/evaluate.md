@@ -13,8 +13,8 @@ gold standard the model's output is judged against. For a meaningful
 **held-out** evaluation it must contain sentences that were *not* used to
 train the model — the bundled files in `resources/eval/` are the **test**
 splits of UD GSD (Japanese, Chinese, Korean, French, Spanish), UD English-EWT (English),
-UD Thai-TUD (Thai), UD Classical_Chinese-Kyoto (Classical Chinese) and UD
-Vietnamese-VTB (Vietnamese), while the bundled models are trained on the
+UD Thai-TUD (Thai), UD Classical_Chinese-Kyoto (Classical Chinese), UD
+Vietnamese-VTB (Vietnamese) and UD Portuguese-Alienista (Portuguese), while the bundled models are trained on the
 train splits (the Vietnamese ones on the train and dev splits). Kyoto's test split
 shares its works with the train split, though, so it scores Classical
 Chinese text the model has seen (see
@@ -95,8 +95,8 @@ can come out higher. `Sentences` is the number of evaluated (non-empty) gold sen
 
 Reproduce the documented held-out figures with the bundled gold data
 (`resources/eval/`, converted from the UD GSD, UD English-EWT, UD
-Thai-TUD, UD Classical_Chinese-Kyoto, UD Vietnamese-VTB, UD French-GSD and UD Spanish-GSD
-test splits):
+Thai-TUD, UD Classical_Chinese-Kyoto, UD Vietnamese-VTB, UD French-GSD, UD Spanish-GSD and
+UD Portuguese-Alienista test splits):
 
 ```sh
 litsea evaluate -l japanese models/japanese.model resources/eval/japanese_gsd_test.txt
@@ -108,6 +108,7 @@ litsea evaluate -l classical_chinese models/classical_chinese.model resources/ev
 litsea evaluate -l vietnamese --format tsv models/vietnamese.model resources/eval/vietnamese_vtb_test.tsv
 litsea evaluate -l french --format tsv models/french.model resources/eval/french_gsd_test.tsv
 litsea evaluate -l spanish --format tsv models/spanish.model resources/eval/spanish_gsd_test.tsv
+litsea evaluate -l portuguese --format tsv models/portuguese.model resources/eval/portuguese_alienista_test.tsv
 litsea evaluate --pos -l japanese models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
 ```
 
@@ -168,6 +169,7 @@ litsea evaluate --pos --format tsv -l thai models/thai_pos.model resources/eval/
 litsea evaluate --pos --format tsv -l vietnamese models/vietnamese_pos.model resources/eval/vietnamese_vtb_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l french models/french_pos.model resources/eval/french_gsd_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l spanish models/spanish_pos.model resources/eval/spanish_gsd_test_pos_spaced.tsv
+litsea evaluate --pos --format tsv -l portuguese models/portuguese_pos.model resources/eval/portuguese_alienista_test_pos_spaced.tsv
 ```
 
 The `*_pos.txt` gold for Korean and English measures the unspaced

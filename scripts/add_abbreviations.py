@@ -17,7 +17,8 @@ of them the script therefore adds a sentence cut after a word that looks like
 the abbreviation ("of", "proof"; for one that ends in a capital letter, words
 such as "TV" and "I"), a period, and another sentence. An abbreviation whose
 last three letters are those of common words cannot be told from them and is
-not in the table: "Mlle." ("belle."), "Srta." ("puerta."), "Sres." ("tres.").
+not in the table: "Mlle." ("belle."), "Srta." ("puerta.", "aberta."), "Sres." ("tres."),
+"dra." ("pedra.").
 
 The choices come from a generator seeded with --seed. The additions are spread
 over the corpus, whose own lines are unchanged and in the same order.
@@ -54,6 +55,16 @@ ABBREVIATIONS = {
     ],
     "spanish": [
         (["Sr.", "Dr."], "Sr. Sra. Dr. Dra. Dña. Prof. Lic. Ing.".split(), "NOUN"),
+    ],
+    "portuguese": [
+        (
+            ["Sr.", "Dr."],
+            "Sr. Sra. Srs. Dr. Dra. Prof. Profa. Eng. Exmo. "
+            "Dep. Sen. Gov. Gen. Cel. Cap. Des. Min. Pe. "
+            "sr. sra. srs. dr. prof.".split(),
+            "NOUN",
+        ),
+        (INITIALS, INITIALS, "PROPN"),
     ],
     "vietnamese": [(["TP.", "tp."], "TS. ThS. GS. PGS. BS. KS. LS.".split(), "NOUN")],
 }

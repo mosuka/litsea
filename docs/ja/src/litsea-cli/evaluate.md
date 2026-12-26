@@ -12,7 +12,8 @@ stderr に出力します（stdout には何も出力しません）。`train` �
 **held-out** 評価にするには、モデルの学習に使っていない文で構成されている必要が
 あります — 同梱の `resources/eval/` は UD GSD（日本語・中国語・韓国語・フランス語・スペイン語）、
 UD English-EWT（英語）、UD Thai-TUD（タイ語）、UD Classical_Chinese-Kyoto
-（古典中国語）、UD Vietnamese-VTB（ベトナム語）の **test** 分割で、同梱モデルは
+（古典中国語）、UD Vietnamese-VTB（ベトナム語）、UD Portuguese-Alienista
+（ポルトガル語）の **test** 分割で、同梱モデルは
 train 分割（ベトナム語のモデルは train 分割と dev 分割）で学習されているため、
 この条件を満たします。ただし Kyoto の test 分割は train 分割と作品を共有して
 いるため、モデルが学習で見た古典中国語のテキストを採点することになります
@@ -87,7 +88,7 @@ litsea evaluate [OPTIONS] <MODEL_URI> <GOLD_FILE>
 ## 使用例
 
 同梱のゴールドデータ（`resources/eval/`、UD GSD、UD English-EWT、UD Thai-TUD、
-UD Classical_Chinese-Kyoto、UD Vietnamese-VTB、UD French-GSD、UD Spanish-GSD のテスト分割から変換）を使って、ドキュメントに記載の held-out の数値を再現します:
+UD Classical_Chinese-Kyoto、UD Vietnamese-VTB、UD French-GSD、UD Spanish-GSD、UD Portuguese-Alienista のテスト分割から変換）を使って、ドキュメントに記載の held-out の数値を再現します:
 
 ```sh
 litsea evaluate -l japanese models/japanese.model resources/eval/japanese_gsd_test.txt
@@ -99,6 +100,7 @@ litsea evaluate -l classical_chinese models/classical_chinese.model resources/ev
 litsea evaluate -l vietnamese --format tsv models/vietnamese.model resources/eval/vietnamese_vtb_test.tsv
 litsea evaluate -l french --format tsv models/french.model resources/eval/french_gsd_test.tsv
 litsea evaluate -l spanish --format tsv models/spanish.model resources/eval/spanish_gsd_test.tsv
+litsea evaluate -l portuguese --format tsv models/portuguese.model resources/eval/portuguese_alienista_test.tsv
 litsea evaluate --pos -l japanese models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
 ```
 
@@ -157,6 +159,7 @@ litsea evaluate --pos --format tsv -l thai models/thai_pos.model resources/eval/
 litsea evaluate --pos --format tsv -l vietnamese models/vietnamese_pos.model resources/eval/vietnamese_vtb_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l french models/french_pos.model resources/eval/french_gsd_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l spanish models/spanish_pos.model resources/eval/spanish_gsd_test_pos_spaced.tsv
+litsea evaluate --pos --format tsv -l portuguese models/portuguese_pos.model resources/eval/portuguese_alienista_test_pos_spaced.tsv
 ```
 
 韓国語と英語の `*_pos.txt` のゴールドは、issue #198 以前に使っていた空白非保持の

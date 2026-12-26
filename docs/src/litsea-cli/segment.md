@@ -162,6 +162,18 @@ Voy   a   comprar lo   mañana .
 
 A pronoun attached to its verb is a token of its own.
 
+**Portuguese:**
+
+```sh
+echo "Ela tornou-se médica em 2010." | litsea segment -l portuguese ./models/portuguese.model
+```
+
+```text
+Ela   tornou -se   médica   em   2010 .
+```
+
+A pronoun after a hyphen is a token of its own, with the hyphen.
+
 **Classical Tibetan:**
 
 ```sh

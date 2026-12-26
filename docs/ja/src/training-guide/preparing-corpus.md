@@ -21,6 +21,7 @@ Litsea は単語分割と品詞推定の両方のデータソースとして UD 
 | 広東語 | UD Cantonese-HK（test 分割だけ） | `UD_Cantonese-HK` |
 | フランス語 | UD French-GSD、UD French-ParisStories、UD French-Rhapsodie | `UD_French-GSD`, `UD_French-ParisStories`, `UD_French-Rhapsodie` |
 | スペイン語 | UD Spanish-AnCora、UD Spanish-GSD | `UD_Spanish-AnCora`, `UD_Spanish-GSD` |
+| ポルトガル語 | UD Portuguese-Bosque、-Porttinari、-PetroGold、-PortJur、-DANTEStocks、-Alienista | `UD_Portuguese-Bosque`, `UD_Portuguese-Porttinari`, `UD_Portuguese-PetroGold`, `UD_Portuguese-PortJur`, `UD_Portuguese-DANTEStocks`, `UD_Portuguese-Alienista` |
 
 ラオ語には、このような UD ツリーバンクがありません。ラオ語のモデルは代わりに
 HVULao_NLP で学習しています（[UD ツリーバンクではないデータセット](#ud-ツリーバンクではないデータセット)を参照）。
@@ -35,9 +36,9 @@ HVULao_NLP で学習しています（[UD ツリーバンクではないデー�
 conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
 ```
 
-対応言語: `ja`（日本語、デフォルト）、`ko`（韓国語）、`zh`（中国語、UD Chinese-GSD）、`zh-hans`（中国語、UD Chinese-GSDSimp）、`en`（英語）、`th`（タイ語、UD Thai-TUD）、`lzh`（古典中国語、UD Classical_Chinese-Kyoto）、`vi`（ベトナム語、UD Vietnamese-VTB）、`yue`（広東語、UD Cantonese-HK）、`fr`（フランス語、UD French-GSD）、`fr-parisstories`（フランス語、UD French-ParisStories）、`fr-rhapsodie`（フランス語、UD French-Rhapsodie）、`es`（スペイン語、UD Spanish-AnCora）、`es-gsd`（スペイン語、UD Spanish-GSD）。`-l` を指定しない場合、環境変数 `LANG_CODE` が設定されていれば、その値がデフォルトの `ja` に代わります。`-o` で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。
+対応言語: `ja`（日本語、デフォルト）、`ko`（韓国語）、`zh`（中国語、UD Chinese-GSD）、`zh-hans`（中国語、UD Chinese-GSDSimp）、`en`（英語）、`th`（タイ語、UD Thai-TUD）、`lzh`（古典中国語、UD Classical_Chinese-Kyoto）、`vi`（ベトナム語、UD Vietnamese-VTB）、`yue`（広東語、UD Cantonese-HK）、`fr`（フランス語、UD French-GSD）、`fr-parisstories`（フランス語、UD French-ParisStories）、`fr-rhapsodie`（フランス語、UD French-Rhapsodie）、`es`（スペイン語、UD Spanish-AnCora）、`es-gsd`（スペイン語、UD Spanish-GSD）、`pt`（ポルトガル語、UD Portuguese-Porttinari）、`pt-bosque`（ポルトガル語、UD Portuguese-Bosque）、`pt-petrogold`（ポルトガル語、UD Portuguese-PetroGold）、`pt-portjur`（ポルトガル語、UD Portuguese-PortJur）、`pt-dantestocks`（ポルトガル語、UD Portuguese-DANTEStocks）、`pt-alienista`（ポルトガル語、UD Portuguese-Alienista）。`-l` を指定しない場合、環境変数 `LANG_CODE` が設定されていれば、その値がデフォルトの `ja` に代わります。`-o` で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。
 
-スクリプトは、ツリーバンクの UD リリース r2.19 を clone します。同梱の品詞のモデル（`models/*_pos.model`）、`models/chinese.model`、`models/thai.model`、`models/classical_chinese.model`、`models/vietnamese.model`、`models/cantonese.model`、`models/french.model`、`models/spanish.model`、`resources/eval/` の gold ファイルを作ったリリースです。ツリーバンクのデフォルトブランチはリリースのたびに進み、リリースどうしでも中身が違います。たとえば r2.18 では Korean-GSD の test split で 3 語の品詞が違っていて、そこから作った韓国語の品詞の gold は `resources/eval/` と一致しません。別のリリースのタグを clone するには、`-r r2.18` のように `-r` を指定します。出力ディレクトリにツリーバンクのディレクトリがすでにある場合、スクリプトはそれがそのリリースの checkout のときだけ使い回します。そうでなければ、ディレクトリに手を加えずにエラーで止まります。そのリリースをダウンロードするには、ディレクトリを削除するか、別の `-o` を指定してください。
+スクリプトは、ツリーバンクの UD リリース r2.19 を clone します。同梱の品詞のモデル（`models/*_pos.model`）、`models/chinese.model`、`models/thai.model`、`models/classical_chinese.model`、`models/vietnamese.model`、`models/cantonese.model`、`models/french.model`、`models/spanish.model`、`models/portuguese.model`、`resources/eval/` の gold ファイルを作ったリリースです。ツリーバンクのデフォルトブランチはリリースのたびに進み、リリースどうしでも中身が違います。たとえば r2.18 では Korean-GSD の test split で 3 語の品詞が違っていて、そこから作った韓国語の品詞の gold は `resources/eval/` と一致しません。別のリリースのタグを clone するには、`-r r2.18` のように `-r` を指定します。出力ディレクトリにツリーバンクのディレクトリがすでにある場合、スクリプトはそれがそのリリースの checkout のときだけ使い回します。そうでなければ、ディレクトリに手を加えずにエラーで止まります。そのリリースをダウンロードするには、ディレクトリを削除するか、別の `-o` を指定してください。
 
 ## 単語分割用コーパス
 
@@ -66,7 +67,7 @@ bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
 
 ### 空白保持 TSV コーパス
 
-上記のスペース区切り形式では、元の文の空白情報は失われます（学習時には単語が空白なしで連結されます）。韓国語、英語、フランス語、スペイン語ではこれにより最も強力な境界シグナル（韓国語の語節間の空白、ほかの 3 言語の単語間の空白）が失われ、タイ語では句と句の間の空白（UD Thai-TUD の train split の語境界の 11.3%）が失われ、ベトナム語では語と語の間だけでなく語の中にもある音節間の空白が失われてしまう（スペース区切り形式では `sinh viên` が 2 語に分かれてしまいます）ため、テキストに空白がある言語（[言語間の違い](../language-support/overview.md#言語間の違い)を参照）では、代わりに `-s` フラグを使用します。このフラグは、（ツリーバンクの `SpaceAfter` アノテーションから復元した）元の各空白を独立したトークンとして保持する **タブ区切りコーパス** を出力します:
+上記のスペース区切り形式では、元の文の空白情報は失われます（学習時には単語が空白なしで連結されます）。韓国語、英語、フランス語、スペイン語、ポルトガル語ではこれにより最も強力な境界シグナル（韓国語の語節間の空白、ほかの 4 言語の単語間の空白）が失われ、タイ語では句と句の間の空白（UD Thai-TUD の train split の語境界の 11.3%）が失われ、ベトナム語では語と語の間だけでなく語の中にもある音節間の空白が失われてしまう（スペース区切り形式では `sinh viên` が 2 語に分かれてしまいます）ため、テキストに空白がある言語（[言語間の違い](../language-support/overview.md#言語間の違い)を参照）では、代わりに `-s` フラグを使用します。このフラグは、（ツリーバンクの `SpaceAfter` アノテーションから復元した）元の各空白を独立したトークンとして保持する **タブ区切りコーパス** を出力します:
 
 ```sh
 conllu_file=$(bash scripts/download_udtreebank.sh -l ko -o /tmp)
@@ -134,8 +135,8 @@ scripts/typeset_spanish.py --fraction 0.5 --seed 1 es_corpus.tsv es_corpus_types
 1 回で、`Prof.` は 1 回もありません。
 
 `scripts/add_abbreviations.py` は、文をつなぐ前に実行し、表にある略語ごとに文を
-足します。表にあるのは、英語、フランス語、スペイン語、ベトナム語の敬称、英語と
-フランス語のイニシャル（`J.`）、英語の `a.m.` と `p.m.` です。足す文のうち 10 文
+足します。表にあるのは、英語、フランス語、スペイン語、ポルトガル語、
+ベトナム語の敬称、英語、フランス語、ポルトガル語のイニシャル（`J.`）、英語の `a.m.` と `p.m.` です。足す文のうち 10 文
 （`--copies`）は、よく出てくる敬称のある文を写し、敬称と後ろの名前を置き換えたもの
 で、半分は敬称から始まります。さらに同じ数だけ、略語に似た語で終わる文を足します。
 `Prof.` なら `of` や `proof`、`TS.` なら `TV` です。モデルに見えるのはピリオドの前の
@@ -150,6 +151,10 @@ scripts/typeset_spanish.py --fraction 0.5 --seed 1 es_corpus.tsv es_corpus_types
 scripts/add_abbreviations.py -l english --seed 1 en_corpus.tsv en_corpus_abbr.tsv
 scripts/join_sentences.py --fraction 0.25 --seed 1 en_corpus_abbr.tsv en_corpus_joined.tsv
 ```
+
+後から加えたポルトガル語のモデル（issue #465）も、こうしたコーパスで学習しています。
+下の数字には含まれていません
+（[ポルトガル語](../language-support/portuguese.md#略語)を参照）。
 
 次の表は、2 つのスクリプトを使わない場合と使った場合（韓国語は文をつなぐだけ）の、
 分割モデルの test 分割での単語 F1 です。「つないだ行」は、同じ test 分割を 1 行に
@@ -181,9 +186,9 @@ SE 0.03）、ParisStories での `french_pos.model`（0.06、SE 0.05）、UD Spa
 
 - 表になく、学習コーパスで大文字の語の前にほとんど出てこない略語は、そこで
   ピリオドが切れることがあります。英語の `Inc.`（`Google Inc. CEO`）、`Blvd.`、
-  `Wed.`、ベトナム語のイニシャル（`N. V. Linh`）、スペイン語の `a. C.` と `Srta.` が
-  その例です。`Srta.` は、最後の 3 文字が `puerta.` と同じなので、表に入れて
-  いません。スペイン語のモデルの学習に使っていないツリーバンクの PUD は `a. C.` と
+  `Wed.`、ベトナム語のイニシャル（`N. V. Linh`）、スペイン語の `a. C.` と `Srta.`、
+  ポルトガル語の `Srta.`、`dra.`、`Ltda.` がその例です。`Srta.` は、最後の 3 文字が
+  `puerta.` や `aberta.` と同じなので、表に入れていません。スペイン語のモデルの学習に使っていないツリーバンクの PUD は `a. C.` と
   空白を入れて書くため、点が下がりました。そうした略語を登録したユーザー辞書
   （[`--user-words`](../litsea-cli/segment.md#ユーザー辞書--user-words)）を使えば、
   1 語のまま残ります。

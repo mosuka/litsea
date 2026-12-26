@@ -23,6 +23,7 @@ mod japanese;
 mod korean;
 mod lao;
 mod latin;
+mod portuguese;
 mod spanish;
 mod spec;
 mod thai;
@@ -119,6 +120,11 @@ pub enum Language {
     /// together with its verb is a word of its own (`hacer|lo`,
     /// `situándo|se`), as in UD Spanish (issue #474).
     Spanish,
+    /// Portuguese (português): words are written with spaces between them.
+    /// Shares French's character types. `do` and `na` stay one word, `ao` is
+    /// cut into `a` and `o`, and the pronouns after a hyphen are cut off with
+    /// the hyphen (`tornou|-se`), as the words of UD Portuguese (issue #465).
+    Portuguese,
 }
 
 impl fmt::Display for Language {
@@ -163,6 +169,7 @@ impl Language {
         Language::French,
         Language::ClassicalTibetan,
         Language::Spanish,
+        Language::Portuguese,
     ];
 
     /// Returns the settings of the language.
@@ -183,6 +190,7 @@ impl Language {
             Language::French => &french::SPEC,
             Language::ClassicalTibetan => &classical_tibetan::SPEC,
             Language::Spanish => &spanish::SPEC,
+            Language::Portuguese => &portuguese::SPEC,
         }
     }
 

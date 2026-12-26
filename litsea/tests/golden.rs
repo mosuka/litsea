@@ -652,6 +652,129 @@ fn golden_segment_spanish() {
 }
 
 #[test]
+fn golden_segment_portuguese() {
+    // Pins the current output of portuguese.model (issue #465), trained on
+    // UD Portuguese-Bosque (the Folha sentences), Porttinari, PetroGold,
+    // PortJur, DANTEStocks and Alienista. Spaces come back as their own
+    // tokens, as for French.
+    let segmenter = adaboost_segmenter(Language::Portuguese, "portuguese.model");
+    assert_segment(
+        &segmenter,
+        &[
+            // A pronoun after a hyphen is cut off with the hyphen.
+            (
+                "Ela tornou-se médica em 2010.",
+                &["Ela", " ", "tornou", "-se", " ", "médica", " ", "em", " ", "2010", "."],
+            ),
+            // Also where the verb loses its last letter (`comprar`); `ao` is cut
+            // into `a` and `o`, which spell it.
+            (
+                "Vou ao mercado comprá-lo amanhã.",
+                &["Vou", " ", "a", "o", " ", "mercado", " ", "comprá", "-lo", " ", "amanhã", "."],
+            ),
+            // `na` and `à` stay whole, and so does a word with a hyphen that is
+            // not a pronoun's.
+            (
+                "Disse-lhe a verdade na sexta-feira à noite.",
+                &[
+                    "Disse",
+                    "-lhe",
+                    " ",
+                    "a",
+                    " ",
+                    "verdade",
+                    " ",
+                    "na",
+                    " ",
+                    "sexta-feira",
+                    " ",
+                    "à",
+                    " ",
+                    "noite",
+                    ".",
+                ],
+            ),
+            // A verb with the pronoun inside stays whole, as in the corpus.
+            ("Far-se-á uma reunião.", &["Far-se-á", " ", "uma", " ", "reunião", "."]),
+            // Letters with diacritics inside the words.
+            (
+                "A situação do médico é difícil.",
+                &["A", " ", "situação", " ", "do", " ", "médico", " ", "é", " ", "difícil", "."],
+            ),
+            // A compound with a hyphen, and a title in lowercase.
+            (
+                "O dr. Lima abriu o eixo norte-sul.",
+                &[
+                    "O",
+                    " ",
+                    "dr.",
+                    " ",
+                    "Lima",
+                    " ",
+                    "abriu",
+                    " ",
+                    "o",
+                    " ",
+                    "eixo",
+                    " ",
+                    "norte-sul",
+                    ".",
+                ],
+            ),
+            // Guillemets.
+            (
+                "«Vens?», perguntou a Ana.",
+                &["«", "Vens", "?", "»", ",", " ", "perguntou", " ", "a", " ", "Ana", "."],
+            ),
+            // An ordinal, a percent sign and an amount of money.
+            (
+                "O 1º artigo prevê 40 % dos R$ 10.000,00.",
+                &[
+                    "O",
+                    " ",
+                    "1º",
+                    " ",
+                    "artigo",
+                    " ",
+                    "prevê",
+                    " ",
+                    "40",
+                    " ",
+                    "%",
+                    " ",
+                    "dos",
+                    " ",
+                    "R$",
+                    " ",
+                    "10.000,00",
+                    ".",
+                ],
+            ),
+            // Sentences inside a line: each keeps its final period apart.
+            // `Sr.` keeps its period.
+            (
+                "O Sr. Silva chegou. Ele trouxe os livros.",
+                &[
+                    "O", " ", "Sr.", " ", "Silva", " ", "chegou", ".", " ", "Ele", " ", "trouxe",
+                    " ", "os", " ", "livros", ".",
+                ],
+            ),
+            // The same after a pronoun, and with another title.
+            (
+                "Os alunos sentaram-se. A aula do Dr. Costa começou.",
+                &[
+                    "Os", " ", "alunos", " ", "sentaram", "-se", ".", " ", "A", " ", "aula", " ",
+                    "do", " ", "Dr.", " ", "Costa", " ", "começou", ".",
+                ],
+            ),
+            // Edge case: single word (whole sentence is one token).
+            ("palavra", &["palavra"]),
+        ],
+    );
+    assert!(segmenter.segment("").is_empty());
+}
+
+#[test]
 fn golden_segment_with_pos_japanese_two_stage() {
     let segmenter = two_stage_segmenter(Language::Japanese, "japanese_pos.model");
     assert_segment_with_pos(
@@ -1521,6 +1644,113 @@ fn golden_segment_with_pos_spanish_two_stage() {
                     (".", "PUNCT"),
                     (" ", "X"),
                     ("Llueve", "PROPN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+        ],
+    );
+    assert!(segmenter.segment_with_pos("").expect("two-stage learner is set").is_empty());
+}
+
+#[test]
+fn golden_segment_with_pos_portuguese_two_stage() {
+    // Pins the current output of portuguese_pos.model (issue #465), trained
+    // like portuguese.model on the space-preserving TSV corpora. A token
+    // such as `na` (`em` + `a`) has the tag of its first word, as in the
+    // corpus, and a pronoun after a hyphen has its own.
+    let segmenter = two_stage_segmenter(Language::Portuguese, "portuguese_pos.model");
+    assert_segment_with_pos(
+        &segmenter,
+        &[
+            (
+                "Ela tornou-se médica em 2010.",
+                &[
+                    ("Ela", "PRON"),
+                    (" ", "X"),
+                    ("tornou", "VERB"),
+                    ("-se", "PRON"),
+                    (" ", "X"),
+                    ("médica", "ADJ"),
+                    (" ", "X"),
+                    ("em", "ADP"),
+                    (" ", "X"),
+                    ("2010", "NUM"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            (
+                "A situação do médico é difícil.",
+                &[
+                    ("A", "DET"),
+                    (" ", "X"),
+                    ("situação", "NOUN"),
+                    (" ", "X"),
+                    ("do", "ADP"),
+                    (" ", "X"),
+                    ("médico", "NOUN"),
+                    (" ", "X"),
+                    ("é", "AUX"),
+                    (" ", "X"),
+                    ("difícil", "ADJ"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            (
+                "Vou ao mercado comprá-lo amanhã.",
+                &[
+                    ("Vou", "AUX"),
+                    (" ", "X"),
+                    ("a", "ADP"),
+                    ("o", "DET"),
+                    (" ", "X"),
+                    ("mercado", "NOUN"),
+                    (" ", "X"),
+                    ("comprá", "VERB"),
+                    ("-lo", "PRON"),
+                    (" ", "X"),
+                    ("amanhã", "NOUN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            (
+                "Disse-lhe a verdade na sexta-feira à noite.",
+                &[
+                    ("Disse", "VERB"),
+                    ("-lhe", "PRON"),
+                    (" ", "X"),
+                    ("a", "DET"),
+                    (" ", "X"),
+                    ("verdade", "NOUN"),
+                    (" ", "X"),
+                    ("na", "ADP"),
+                    (" ", "X"),
+                    ("sexta-feira", "NOUN"),
+                    (" ", "X"),
+                    ("à", "ADP"),
+                    (" ", "X"),
+                    ("noite", "NOUN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            (
+                "O Sr. Silva chegou. Ele trouxe os livros.",
+                &[
+                    ("O", "DET"),
+                    (" ", "X"),
+                    ("Sr.", "NOUN"),
+                    (" ", "X"),
+                    ("Silva", "PROPN"),
+                    (" ", "X"),
+                    ("chegou", "VERB"),
+                    (".", "PUNCT"),
+                    (" ", "X"),
+                    ("Ele", "PRON"),
+                    (" ", "X"),
+                    ("trouxe", "VERB"),
+                    (" ", "X"),
+                    ("os", "DET"),
+                    (" ", "X"),
+                    ("livros", "NOUN"),
                     (".", "PUNCT"),
                 ],
             ),

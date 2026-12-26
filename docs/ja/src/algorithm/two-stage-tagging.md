@@ -77,6 +77,7 @@ held-out の数値は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK test split と HVULao_
 | フランス語‡‡ | 99.79% | 94.78% | 未計測 |
 | 古典チベット語§§ | 91.67% | 87.01% | 未計測 |
 | スペイン語¶¶（GSD / AnCora） | 99.81% / 99.94% | 93.25% / 96.13% | 未計測 |
+| ポルトガル語‖‖（Alienista / Porttinari） | 99.80% / 99.93% | 92.47% / 94.91% | 未計測 |
 
 \* issue #331 で、1 分間の load average が 2.8〜6.6 のときに、以前の
 `chinese_pos.model`（UD Chinese-GSD だけで学習）と交互に測った値です。以前のモデルは
@@ -159,6 +160,14 @@ test split は[フランス語](../language-support/french.md#学習済みモデ
 最小値）、このモデルはテキストのタグ付けに 503.6M 命令、読み込みに 780.5M 命令を
 要しました。
 
+‖‖ UD Portuguese-Alienista と -Porttinari の test split での値です（ほかの
+ツリーバンクは[ポルトガル語](../language-support/portuguese.md#学習済みモデル)を
+参照）。スループットは issue #465 では `cargo bench` で計測していません。代わりに
+ユーザー空間の命令数で数えると（`perf stat -e instructions:u`、
+`dom_casmurro.txt` の 367,535 文字に対する `litsea segment --pos`、3 回の
+最小値）、このモデルはテキストのタグ付けに 420.1M 命令、読み込みに 664.5M 命令を
+要しました。
+
 留意すべき 2 つの観察:
 
 - **候補タグ制限は実在する品質レバーです。** 既知単語の候補を実際に
@@ -238,8 +247,10 @@ trigram で学習し直してからは（issue #336）、どちらも 98.59%
 （[ラオ語](../language-support/lao.md#特徴量テンプレート)を参照）。
 フランス語（issue #437）は英語と同じく語の間に空白を入れて書き、2 つの
 モデルはどちらも同じく空白保持コーパスで学習しています
-（[フランス語](../language-support/french.md)を参照）。スペイン語（issue #474）の
-2 つのモデルも同じです（[スペイン語](../language-support/spanish.md)を参照）。
+（[フランス語](../language-support/french.md)を参照）。スペイン語（issue #474）と
+ポルトガル語（issue #465）のモデルも同じです
+（[スペイン語](../language-support/spanish.md)と
+[ポルトガル語](../language-support/portuguese.md)を参照）。
 古典チベット語（issue #416）は、ほとんどの句の後に空白があり、2 つのモデルは
 どちらもやはり空白保持コーパスで学習しています
 （[古典チベット語](../language-support/classical-tibetan.md#学習コーパス)を参照）。
@@ -311,6 +322,9 @@ UD Chinese-GSD と Chinese-GSDSimp の dev split で測った数値です。issu
 UD Spanish-AnCora で 1.46 ポイント、Spanish-GSD で 0.86 ポイント上回ったため
 （標準誤差はどちらも 0.08）、`spanish_pos.model` は `full` を 10 エポックで使用して
 います。
+ポルトガル語（issue #465）では、dev の Tagged F1 で `full` が `balanced` を、
+ツリーバンクごとに 0.6〜1.4 ポイント上回ったため、`portuguese_pos.model` は `full` を
+20 エポックで使用しています。
 別の特徴量セットで再学習するには
 `extract --pos --stage2-features <set>` + `train --pos` を再実行するだけで、
 パイプラインの他の部分を変更する必要はありません。

@@ -5,7 +5,7 @@
 //! scalar values, the same `u32` codes that `Segmenter::segment_into` packs
 //! into its context buffer, so matching walks the packed codes directly
 //! without decoding the sentence again. The matching semantics (in English,
-//! Vietnamese, Korean, French and Spanish only occurrences at unit
+//! Vietnamese, Korean, French, Spanish and Portuguese only occurrences at unit
 //! boundaries, both edges of an occurrence forced to be boundaries, no
 //! boundary inside it, leftmost-longest resolution of overlapping
 //! occurrences, and the optional gate) and the tag semantics are documented on [`UserDictionary`] and
@@ -41,7 +41,7 @@ fn single_char(word: &str) -> Option<char> {
 ///
 /// # Semantics
 ///
-/// - In English, Vietnamese, Korean, French and Spanish an occurrence must
+/// - In English, Vietnamese, Korean, French, Spanish and Portuguese an occurrence must
 ///   start and end at a unit boundary (issue #357): not between two characters of a run of
 ///   letters, digits and combining marks (U+0300–U+036F). Their words are
 ///   made of whole runs, so `York` is not applied inside `Yorkshire`, while
