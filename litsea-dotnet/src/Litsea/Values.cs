@@ -37,6 +37,9 @@ public enum Language
 
     /// <summary>Classical Tibetan.</summary>
     ClassicalTibetan = 11,
+
+    /// <summary>Spanish.</summary>
+    Spanish = 12,
 }
 
 /// <summary>The languages of the library, and their names.</summary>

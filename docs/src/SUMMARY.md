@@ -33,6 +33,7 @@
   - [Lao](language-support/lao.md)
   - [French](language-support/french.md)
   - [Classical Tibetan](language-support/classical-tibetan.md)
+  - [Spanish](language-support/spanish.md)
   - [Adding a New Language](language-support/adding-a-new-language.md)
 
 # litsea (Library)

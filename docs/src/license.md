@@ -24,11 +24,19 @@ All rights reserved.
 
 ## Evaluation Data (CC BY-SA 4.0)
 
-The held-out gold files in `resources/eval/` are derived from the test splits of the UD Japanese-GSD, Chinese-GSD, Chinese-GSDSimp, Korean-GSD, English-EWT, Thai-TUD, Classical_Chinese-Kyoto, Vietnamese-VTB and French-GSD treebanks, and from the whole of the UD Cantonese-HK treebank, which has only a test split (the bundled Cantonese models are trained on it, so its gold files are not held out). Except for the Classical Tibetan files (see below), they are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the license of the source treebanks, not under the licenses above. For Classical_Chinese-Kyoto, the treebank's `LICENSE.txt` is CC BY-SA 4.0 while the metadata in its README says "License: PD"; its gold files follow `LICENSE.txt`. See [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md).
+The held-out gold files in `resources/eval/` are derived from the test splits of the UD Japanese-GSD, Chinese-GSD, Chinese-GSDSimp, Korean-GSD, English-EWT, Thai-TUD, Classical_Chinese-Kyoto, Vietnamese-VTB, French-GSD and Spanish-GSD treebanks, and from the whole of the UD Cantonese-HK treebank, which has only a test split (the bundled Cantonese models are trained on it, so its gold files are not held out). Except for the Classical Tibetan files (see below), they are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the license of the source treebanks, not under the licenses above. For Classical_Chinese-Kyoto, the treebank's `LICENSE.txt` is CC BY-SA 4.0 while the metadata in its README says "License: PD"; its gold files follow `LICENSE.txt`. See [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md).
 
 ## French Training Data (CC BY-SA 4.0)
 
 The bundled French models (`french.model`, `french_pos.model`) are trained on the train splits of the UD French-GSD, French-ParisStories and French-Rhapsodie treebanks, each licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The README of French-GSD, like those of Japanese-GSD and Korean-GSD, says that Google licenses the annotations and claims no ownership of or copyright over the underlying sentences, which it collected under exceptions to copyright or implied license rights. See [French](language-support/french.md).
+
+## Spanish Training Data (CC BY 4.0 and CC BY-SA 4.0)
+
+The bundled Spanish models (`spanish.model`, `spanish_pos.model`) are trained on the train splits of the UD Spanish-AnCora and Spanish-GSD treebanks.
+
+UD Spanish-GSD is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and its README makes the same statement on the underlying sentences as that of French-GSD.
+
+UD Spanish-AnCora, converted from the AnCora corpus of the University of Barcelona, is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) since UD v2.9. According to the paper on the corpus (M. Taulé, M. A. Martí and M. Recasens, "AnCora: Multilevel Annotated Corpora for Catalan and Spanish", LREC 2008), its text comes from the news agency EFE (225,000 words), the newspaper El Periódico (200,000 words) and the Lexesp corpus (75,000 words). Three points are unclear as of December 2026: the DOI that the UD README cites for the license (10.5281/zenodo.4762030) is that of the Catalan corpus, AnCora Catalan 2.0.0; the [page of the Spanish corpus](https://huggingface.co/datasets/CLiC-UB/AnCora-ES) of the same university gives `cc-by-4.0` as its license, while its text says "This data is delivered under GNU Public License and you may use it freely"; and no statement on the rights to the news texts themselves was found. So no gold file made from AnCora is in `resources/eval/`: the scripts rebuild it from the treebank (see [Spanish](language-support/spanish.md#pre-trained-models)).
 
 ## Lao Training Data (CC BY 4.0)
 

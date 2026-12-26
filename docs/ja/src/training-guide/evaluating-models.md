@@ -59,6 +59,8 @@ Recall = TP / (TP + FN)
 | classical_chinese.model | 98.31% | 99.28% | UD Classical_Chinese-Kyoto |
 | vietnamese.model | 91.07% | 96.55% | UD Vietnamese-VTB（train と dev） |
 | french.model（GSD で評価） | 99.77% | 99.89% | UD French-GSD + French-ParisStories + French-Rhapsodie |
+| spanish.model（GSD で評価） | 99.81% | 99.93% | UD Spanish-AnCora + Spanish-GSD |
+| spanish.model（AnCora で評価） | 99.94% | 99.98% | UD Spanish-AnCora + Spanish-GSD |
 
 韓国語と英語は、元の空白を保持したテキスト（空白保持 TSV コーパス。空白
 トークンは F1 の計算から除外）で学習・評価しています。この 2 言語では空白が
@@ -91,6 +93,11 @@ French-Rhapsodie の 3 つのツリーバンクの train 分割で学習して�
 単語 F1 は 99.68% と 99.64% です
 （[フランス語](../language-support/french.md#学習済みモデル)を参照）。
 
+スペイン語も同じプロトコルを使い、UD Spanish-AnCora と Spanish-GSD の train 分割で
+学習しています。`resources/eval/` にゴールドファイルがあるのは GSD の test 分割だけ
+です。AnCora のものを作り直すコマンドは
+[スペイン語](../language-support/spanish.md#学習済みモデル)にあります。
+
 古典中国語はここでは文ごとに採点しています。その test 分割は train 分割と作品を
 共有しているため、このスコアはモデルが学習で見た作品に対するものです。学習から
 除いた作品では、`classical_chinese.model` は平均 95.21%、作品ごとには 81.69% から
@@ -116,7 +123,7 @@ F1 は、3 つの文書を合わせて 86.76%、どの選択にも使わなか�
 
 ### ベンチマークの再現
 
-上の表のすべての数値は、同梱のゴールドデータ（`resources/eval/`、UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB の
+上の表の、AnCora での `spanish.model` を除くすべての数値は、同梱のゴールドデータ（`resources/eval/`、UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB の
 **test** 分割から変換。同梱モデルは train 分割（ベトナム語のモデルは train 分割と
 dev 分割）で学習しているため held-out にあたります）を使って、それぞれ 1 コマンドで
 再現できます:
@@ -130,6 +137,7 @@ litsea evaluate -l thai --format tsv models/thai.model resources/eval/thai_tud_t
 litsea evaluate -l classical_chinese models/classical_chinese.model resources/eval/classical_chinese_kyoto_test.txt
 litsea evaluate -l vietnamese --format tsv models/vietnamese.model resources/eval/vietnamese_vtb_test.tsv
 litsea evaluate -l french --format tsv models/french.model resources/eval/french_gsd_test.tsv
+litsea evaluate -l spanish --format tsv models/spanish.model resources/eval/spanish_gsd_test.tsv
 ```
 
 古典中国語のゴールドは、実際のテキストの形である段落ごとのものもあります
@@ -157,6 +165,7 @@ litsea evaluate --pos --format tsv -l english models/english_pos.model resources
 litsea evaluate --pos --format tsv -l thai models/thai_pos.model resources/eval/thai_tud_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l vietnamese models/vietnamese_pos.model resources/eval/vietnamese_vtb_test_pos_spaced.tsv
 litsea evaluate --pos --format tsv -l french models/french_pos.model resources/eval/french_gsd_test_pos_spaced.tsv
+litsea evaluate --pos --format tsv -l spanish models/spanish_pos.model resources/eval/spanish_gsd_test_pos_spaced.tsv
 ```
 
 韓国語・英語向けの `*_test_pos.txt` ファイル（空白トークンなし）も引き続き

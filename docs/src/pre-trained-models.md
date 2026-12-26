@@ -325,6 +325,31 @@ bundled models. The model is for Classical, not modern, Tibetan. See
 [Classical Tibetan](language-support/classical-tibetan.md) for the choices
 and the sources.
 
+### spanish.model
+
+| Property | Value |
+|----------|-------|
+| Language | Spanish (español) |
+| Training Corpus | UD Spanish-AnCora and Spanish-GSD train (space-preserving TSV corpus, 28,473 lines), half the sentences rewritten in typeset styles |
+| Epochs | 10 |
+| Feature Templates | tag-free (pointwise), the base templates and the `TW` character trigrams, as for French: no WC features |
+| Pruned To | not pruned (7,211 features) |
+| Word F1 (held-out) | 99.81% (GSD); 99.94% (AnCora) |
+| Boundary F1 (held-out) | 99.93% (GSD); 99.98% (AnCora) |
+| File Size | ~195 KB |
+
+Spanish is written with spaces between words, so the model is trained and
+evaluated on the space-preserving corpus like French, with the same
+character types (issue #474). A pronoun attached to its verb is a word of
+its own (`hacer` + `se`, `situándo` + `se`); the contractions `del` and
+`al` are one token. `scripts/typeset_spanish.py` rewrites half the
+training sentences with guillemets or curly quotation marks, dashes and
+no-break spaces, which AnCora does not have. The gold files of the GSD
+test split are in `resources/eval/`; see
+[Spanish](language-support/spanish.md) for how to rebuild AnCora's, the
+dev-split choices and the scores on treebanks the model is not trained
+on.
+
 ## Training Procedure
 
 The segmentation models (`<language>.model`) are retrained with the
@@ -531,6 +556,28 @@ byte for byte; `classical_tibetan_pos.model` is `litsea extract --pos
 --format tsv --stage2-features full -l classical_tibetan` on
 `tibetan_corpus_pos.tsv` followed by `litsea train --pos --num-epochs 20`.
 
+The Spanish corpus is the train splits of UD Spanish-AnCora and
+Spanish-GSD, each with half its sentences rewritten in a typeset style
+(issue #474):
+
+```sh
+for t in es es-gsd; do
+  train=$(bash scripts/download_udtreebank.sh -l "$t" -o /tmp)
+  bash scripts/corpus_udtreebank.sh -s "$train" "/tmp/$t.tsv"
+  bash scripts/corpus_udtreebank.sh -p -s "$train" "/tmp/${t}_pos.tsv"
+  scripts/typeset_spanish.py --fraction 0.5 --seed 1 "/tmp/$t.tsv" "/tmp/${t}_typeset.tsv"
+  scripts/typeset_spanish.py --pos --fraction 0.5 --seed 1 "/tmp/${t}_pos.tsv" "/tmp/${t}_pos_typeset.tsv"
+done
+cat /tmp/es_typeset.tsv /tmp/es-gsd_typeset.tsv > spanish_corpus.tsv
+cat /tmp/es_pos_typeset.tsv /tmp/es-gsd_pos_typeset.tsv > spanish_corpus_pos.tsv
+```
+
+With `spanish_corpus.tsv`, the procedure above with `--format tsv
+--tag-free` at 10 epochs, not pruned, reproduces `spanish.model` byte for
+byte; `spanish_pos.model` is `litsea extract --pos --format tsv
+--stage2-features full -l spanish` on `spanish_corpus_pos.tsv` followed by
+`litsea train --pos --num-epochs 10`.
+
 ## Tag-Free (Pointwise) Models
 
 16 of the boundary feature templates (`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`) read
@@ -605,8 +652,9 @@ two gaps around a space together, as Vietnamese's does (see
 French is not in the table: `french.model` ships tag-free as English's
 does, and its settings were chosen among tag-free models only (see
 [French](language-support/french.md#how-the-settings-were-chosen)).
-The same holds for Classical Tibetan: `classical_tibetan.model` ships
-tag-free, and its settings were chosen among tag-free models only.
+The same holds for Classical Tibetan and Spanish: `classical_tibetan.model`
+and `spanish.model` ship tag-free, and their settings were chosen among
+tag-free models only.
 Vietnamese is not in the table: its segmenter decides the two gaps around
 a space together, which needs a pointwise model, so `vietnamese.model`
 ships tag-free (see
@@ -638,7 +686,8 @@ Held-out rows are word / tagged-word F1 measured with `litsea evaluate
 Models](training-guide/evaluating-models.md)); the Cantonese ones come from
 documents of UD Cantonese-HK held out of training, as for `cantonese.model`,
 the Lao ones from the test split of HVULao_NLP, the French ones from the
-test split of UD French-GSD, and the Classical Tibetan ones from texts held
+test split of UD French-GSD, the Spanish ones from the test splits of UD
+Spanish-GSD and Spanish-AnCora, and the Classical Tibetan ones from texts held
 out of training, as for `classical_tibetan.model`. Some languages, such as Japanese and Chinese,
 are written without spaces, so their corpus and their real input are the
 same thing. The text of the others has spaces: between words (Korean,
@@ -673,7 +722,8 @@ best of a dev-split sweep over 10 to 100 epochs (issue #388).
 `french_pos.model` uses 20, from a dev-split sweep over 10, 20 and 50
 epochs (issue #437).
 `classical_tibetan_pos.model` uses 20 too, the best of a sweep over 5 to 50
-epochs on texts held out of training (issue #416).
+epochs on texts held out of training (issue #416). `spanish_pos.model` uses
+10: on the dev splits, 20 and 50 epochs were level with it (issue #474).
 When retraining, a one-shot low-epoch run
 will understate the quality the architecture can reach (see the
 [methodology
@@ -920,6 +970,29 @@ the tag `X`. Proper nouns are the weak point: on the last fifth of `bu_ston`
 a model trained on the other texts tags 16% of them as such. See
 [Classical Tibetan](language-support/classical-tibetan.md#pre-trained-models).
 
+### spanish_pos.model
+
+| Property | Value |
+|----------|-------|
+| Language | Spanish (español) |
+| Training Corpus | UD Spanish-AnCora and Spanish-GSD train (28,473 lines, space-preserving TSV protocol), half the sentences rewritten in typeset styles |
+| Epochs | 10 |
+| Stage-2 Feature Set | `full` |
+| Word F1 (held-out) | 99.81% (GSD); 99.95% (AnCora) |
+| Tagged Word F1 (held-out) | 93.20% (GSD); 96.16% (AnCora) |
+| Throughput | not measured |
+| File Size | ~6.0 MB |
+
+The feature set and the epochs were chosen on the dev splits of the two
+treebanks (issue #474): `full` was 1.46 points of Tagged Word F1 above
+`balanced` on AnCora (standard error 0.08) and 0.86 on GSD (standard error
+0.08), and 20 and 50 epochs were level with 10. Stage 1 uses `TW`. The two
+treebanks tag participles and years differently, so on the dev splits
+a model of one of them is more than 2 points below that of the other on the
+other; training on both costs 0.24
+points on AnCora and 0.46 on GSD against the model of that treebank alone.
+See [Spanish](language-support/spanish.md#two-treebanks).
+
 #### Usage
 
 ```sh
@@ -958,11 +1031,12 @@ The `resources/` directory also contains sample data used for benchmarking:
 - **kotmai_aya.txt** -- ກົດໝາຍອາຍາ (the Criminal Law of the Lao PDR, 9 November 2005), ~251 KB, wikisource.org (revision 697222): the outline copies of the headings removed; one paragraph per line. It writes the vowel am as U+0ECD U+0EB2 throughout and has almost no spaces between phrases, so it measures speed only; no public-domain Lao literary text was found in Unicode.
 - **madame_bovary.txt** -- Madame Bovary (Gustave Flaubert, 1857), ~713 KB, Project Gutenberg eBook #14155: the novel from its first sentence to its last, without the part and chapter headings and the `_` italic marks; one paragraph per line. It writes the apostrophe as U+2019 and puts no space before `;` `:` `!` `?`.
 - **jatakanidana.txt** -- the Jātaka-nidāna in Tibetan (D32, Derge Kangyur vol. 34), ~659 KB, [Esukhia's derge-kangyur](https://github.com/Esukhia/derge-kangyur) at commit a582cf47: one side of a folio per line, without the page and line numbers, and with the suggested one of two readings where the edition gives both.
+- **los_pazos_de_ulloa.txt** -- Los pazos de Ulloa (Emilia Pardo Bazán, 1886), ~505 KB, Project Gutenberg eBook #18005: the novel from its first sentence to its last, without the volume and chapter headings and the `_` italic marks, and with an em dash for the `--` of the transcription; one paragraph per line.
 
 The `wagahaiwa_nekodearu.txt`, `mujeong.txt`, `rulin_waishi.txt`,
 `pride_and_prejudice.txt`, `phraratchaphongsawadan.txt`, `shiji.txt`,
 `viet_nam_phong_tuc.txt`, `zukwaa_kingtaam.txt`, `kotmai_aya.txt`,
-`madame_bovary.txt` and `jatakanidana.txt` corpora feed the `external_corpus` benchmark group (see
+`madame_bovary.txt`, `jatakanidana.txt` and `los_pazos_de_ulloa.txt` corpora feed the `external_corpus` benchmark group (see
 [Benchmarking](advanced/benchmarking.md)). The external
 [tokenizer-speed-bench](https://github.com/mosuka/tokenizer-speed-bench)
 harness downloads the first four of them from this repository, so its

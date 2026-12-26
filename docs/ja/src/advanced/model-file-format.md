@@ -162,6 +162,7 @@ Averaged Perceptron ファイル、それ以外（`litsea-segmentation` のバ�
 | lao.model | 約 3.1 MB | HVULao_NLP |
 | french.model | 約 246 KB | UD French-GSD + French-ParisStories + French-Rhapsodie |
 | classical_tibetan.model | 約 3.7 MB | Tibetan in Digital Communication |
+| spanish.model | 約 195 KB | UD Spanish-AnCora + Spanish-GSD |
 | japanese_pos.model | 約 8.2 MB | UD Japanese-GSD（二段構成） |
 | chinese_pos.model | 約 12 MB | UD Chinese-GSD + Chinese-GSDSimp（二段構成） |
 | korean_pos.model | 約 4.1 MB | UD Korean-GSD（二段構成） |
@@ -173,6 +174,7 @@ Averaged Perceptron ファイル、それ以外（`litsea-segmentation` のバ�
 | lao_pos.model | 約 5.7 MB | HVULao_NLP（二段構成） |
 | french_pos.model | 約 4.7 MB | UD French-GSD + French-ParisStories + French-Rhapsodie（二段構成） |
 | classical_tibetan_pos.model | 約 6.7 MB | Tibetan in Digital Communication（二段構成） |
+| spanish_pos.model | 約 6.0 MB | UD Spanish-AnCora + Spanish-GSD（二段構成） |
 
 単語分割モデル（`<language>.model`。[事前学習済みモデル](../pre-trained-models.md)を参照）は約 86 KB〜3.7 MB で、アプリケーションへの直接埋め込みや HTTP 配信に十分な小ささです。二段構成モデル（`*_pos.model`）の数メガバイトに比べても小さく、後者はクラスごと・ステージごとの重みを保持するためサイズが大きくなります。
 

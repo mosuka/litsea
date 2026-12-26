@@ -467,6 +467,108 @@ fn golden_segment_classical_tibetan() {
 }
 
 #[test]
+fn golden_segment_spanish() {
+    // Pins the current output of spanish.model (issue #474), trained on UD
+    // Spanish-AnCora and GSD with half the sentences rewritten in a typeset
+    // style. Spaces, including U+00A0 and U+202F, come back as their own
+    // tokens, as for French.
+    let segmenter = adaboost_segmenter(Language::Spanish, "spanish.model");
+    assert_segment(
+        &segmenter,
+        &[
+            // A pronoun written together with its verb is cut off.
+            (
+                "Voy a comprarlo mañana.",
+                &["Voy", " ", "a", " ", "comprar", "lo", " ", "mañana", "."],
+            ),
+            // Also where the verb has an accent that it lacks alone; `al` and
+            // `del` stay whole, as in the corpus.
+            (
+                "El niño está situándose al lado del árbol.",
+                &[
+                    "El",
+                    " ",
+                    "niño",
+                    " ",
+                    "está",
+                    " ",
+                    "situándo",
+                    "se",
+                    " ",
+                    "al",
+                    " ",
+                    "lado",
+                    " ",
+                    "del",
+                    " ",
+                    "árbol",
+                    ".",
+                ],
+            ),
+            // Two pronouns.
+            (
+                "Quiere decírselo a su madre.",
+                &["Quiere", " ", "decír", "se", "lo", " ", "a", " ", "su", " ", "madre", "."],
+            ),
+            // Inverted marks and guillemets.
+            (
+                "«¿Vienes?», preguntó Ana.",
+                &["«", "¿", "Vienes", "?", "»", ",", " ", "preguntó", " ", "Ana", "."],
+            ),
+            // The raya of a dialogue.
+            (
+                "—¡Claro que sí! —respondió él.",
+                &[
+                    "—",
+                    "¡",
+                    "Claro",
+                    " ",
+                    "que",
+                    " ",
+                    "sí",
+                    "!",
+                    " ",
+                    "—",
+                    "respondió",
+                    " ",
+                    "él",
+                    ".",
+                ],
+            ),
+            // U+00A0 before the percent sign, U+202F between digit groups.
+            (
+                "El 40\u{00A0}% de los 10\u{202F}000 vecinos votó en 2010.",
+                &[
+                    "El",
+                    " ",
+                    "40",
+                    "\u{00A0}",
+                    "%",
+                    " ",
+                    "de",
+                    " ",
+                    "los",
+                    " ",
+                    "10\u{202F}000",
+                    " ",
+                    "vecinos",
+                    " ",
+                    "votó",
+                    " ",
+                    "en",
+                    " ",
+                    "2010",
+                    ".",
+                ],
+            ),
+            // Edge case: single word (whole sentence is one token).
+            ("palabra", &["palabra"]),
+        ],
+    );
+    assert!(segmenter.segment("").is_empty());
+}
+
+#[test]
 fn golden_segment_with_pos_japanese_two_stage() {
     let segmenter = two_stage_segmenter(Language::Japanese, "japanese_pos.model");
     assert_segment_with_pos(
@@ -1112,6 +1214,82 @@ fn golden_segment_with_pos_classical_tibetan_two_stage() {
                     ("།", "PUNCT"),
                     (" ", "X"),
                     ("།", "PUNCT"),
+                ],
+            ),
+        ],
+    );
+    assert!(segmenter.segment_with_pos("").expect("two-stage learner is set").is_empty());
+}
+
+#[test]
+fn golden_segment_with_pos_spanish_two_stage() {
+    // Pins the current output of spanish_pos.model (issue #474), trained
+    // like spanish.model on the space-preserving TSV corpora. `al` (`a` +
+    // `el`) and `del` (`de` + `el`) are one token each with the tag of
+    // their first word, as in the corpus.
+    let segmenter = two_stage_segmenter(Language::Spanish, "spanish_pos.model");
+    assert_segment_with_pos(
+        &segmenter,
+        &[
+            (
+                "Voy a comprarlo mañana.",
+                &[
+                    ("Voy", "VERB"),
+                    (" ", "X"),
+                    ("a", "ADP"),
+                    (" ", "X"),
+                    ("comprar", "VERB"),
+                    ("lo", "PRON"),
+                    (" ", "X"),
+                    ("mañana", "NOUN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            (
+                "El niño está situándose al lado del árbol.",
+                &[
+                    ("El", "DET"),
+                    (" ", "X"),
+                    ("niño", "NOUN"),
+                    (" ", "X"),
+                    ("está", "AUX"),
+                    (" ", "X"),
+                    ("situándo", "VERB"),
+                    ("se", "PRON"),
+                    (" ", "X"),
+                    ("al", "ADP"),
+                    (" ", "X"),
+                    ("lado", "NOUN"),
+                    (" ", "X"),
+                    ("del", "ADP"),
+                    (" ", "X"),
+                    ("árbol", "NOUN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            (
+                "El 40\u{00A0}% de los 10\u{202F}000 vecinos votó en 2010.",
+                &[
+                    ("El", "DET"),
+                    (" ", "X"),
+                    ("40", "NUM"),
+                    ("\u{00A0}", "X"),
+                    ("%", "SYM"),
+                    (" ", "X"),
+                    ("de", "ADP"),
+                    (" ", "X"),
+                    ("los", "DET"),
+                    (" ", "X"),
+                    ("10\u{202F}000", "NUM"),
+                    (" ", "X"),
+                    ("vecinos", "NOUN"),
+                    (" ", "X"),
+                    ("votó", "VERB"),
+                    (" ", "X"),
+                    ("en", "ADP"),
+                    (" ", "X"),
+                    ("2010", "NUM"),
+                    (".", "PUNCT"),
                 ],
             ),
         ],

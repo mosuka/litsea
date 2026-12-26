@@ -269,6 +269,36 @@ fn test_segment_classical_tibetan_golden_output() {
     );
 }
 
+/// Pins Spanish word-segmentation and POS output (same model outputs as the
+/// golden test suite) and the `-l es` and `-l spanish` wiring (issue #474):
+/// a pronoun written together with its verb is a word of its own.
+#[test]
+fn test_segment_spanish_golden_output() {
+    let sentence = "Voy a comprarlo mañana.\n";
+    let output = run_litsea(
+        &["segment", "-l", "es", model_path("spanish.model").to_str().unwrap()],
+        Some(sentence),
+    );
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(String::from_utf8_lossy(&output.stdout), "Voy   a   comprar lo   mañana .\n");
+
+    let output = run_litsea(
+        &[
+            "segment",
+            "--pos",
+            "-l",
+            "spanish",
+            model_path("spanish_pos.model").to_str().unwrap(),
+        ],
+        Some(sentence),
+    );
+    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "Voy/VERB  /X a/ADP  /X comprar/VERB lo/PRON  /X mañana/NOUN ./PUNCT\n"
+    );
+}
+
 /// Returns the first `n` lines of the benchmark corpus of a language, each
 /// with its newline.
 fn corpus_head(language: Language, n: usize) -> String {

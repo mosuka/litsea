@@ -1050,6 +1050,7 @@ mod tests {
             (Language::Lao, with(&tw_qw)),
             (Language::French, with(&tw)),
             (Language::ClassicalTibetan, with(&tw)),
+            (Language::Spanish, with(&tw)),
         ];
         let languages: Vec<Language> = expected.iter().map(|(language, _)| *language).collect();
         assert_eq!(languages, Language::ALL, "a language has no expected templates");

@@ -79,6 +79,7 @@ limits.
 | Lao†† | 85.12% | 77.52% | not measured |
 | French‡‡ | 99.77% | 94.76% | not measured |
 | Classical Tibetan§§ | 91.67% | 87.01% | not measured |
+| Spanish¶¶ (GSD / AnCora) | 99.81% / 99.95% | 93.20% / 96.16% | not measured |
 
 \* Measured for issue #331 at a 1-minute load average of 2.8 to 6.6,
 alternating with the previous `chinese_pos.model` (trained on UD
@@ -159,6 +160,14 @@ segment --pos` on `jatakanidana.txt`, 222,234 characters, the median of
 three runs), the model took 458.5M instructions to tag the text and 800.0M
 to load.
 
+¶¶ On the test splits of UD Spanish-GSD and Spanish-AnCora (see
+[Spanish](../language-support/spanish.md#pre-trained-models) for treebanks
+the model is not trained on). Throughput was not measured with `cargo
+bench` in issue #474. Counted in user-space instructions instead (`perf
+stat -e instructions:u`, `litsea segment --pos` on
+`los_pazos_de_ulloa.txt`, 488,918 characters, the least of three runs), the
+model took 503.6M instructions to tag the text and 780.5M to load.
+
 Two observations worth keeping in mind:
 
 - **Candidate-tag restriction is a real quality lever.** Restricting a
@@ -238,7 +247,8 @@ gaps around a space together and stage 1 of `lao_pos.model` decides them one
 by one (see [Lao](../language-support/lao.md#feature-templates)). French
 (issue #437) is written with spaces between words, like English, and both of
 its models are trained on the space-preserving corpus too (see
-[French](../language-support/french.md)). Classical
+[French](../language-support/french.md)), as are those of
+Spanish (issue #474; see [Spanish](../language-support/spanish.md)). Classical
 Tibetan (issue #416) has a space after most phrases, and its models are
 trained on the space-preserving corpus as well (see
 [Classical Tibetan](../language-support/classical-tibetan.md#training-corpus)).
@@ -307,6 +317,9 @@ For Classical Tibetan (issue #416), `full` at 20 epochs gave the best mean
 Tagged F1 over three folds of texts held out of training (88.36%), 1.4
 points above `balanced` and 1.6 above `fast` at the same epochs, so
 `classical_tibetan_pos.model` uses `full`.
+For Spanish (issue #474), `full` was 1.46 points of dev Tagged F1 above
+`balanced` on UD Spanish-AnCora and 0.86 on Spanish-GSD (standard error
+0.08 each), so `spanish_pos.model` uses `full`, at 10 epochs.
 Retraining with a different
 set is a matter of re-running `extract --pos --stage2-features
 <set>` + `train --pos`; there is no need to change any other part of

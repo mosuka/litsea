@@ -26,6 +26,7 @@ const (
 	Lao              Language = C.LITSEA_LANGUAGE_LAO
 	French           Language = C.LITSEA_LANGUAGE_FRENCH
 	ClassicalTibetan Language = C.LITSEA_LANGUAGE_CLASSICAL_TIBETAN
+	Spanish          Language = C.LITSEA_LANGUAGE_SPANISH
 )
 
 // Languages returns every language of the library.
