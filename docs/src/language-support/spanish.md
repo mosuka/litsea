@@ -78,20 +78,23 @@ hyphen next to a space. A number is regrouped only if it has five digits
 or more.
 
 A number with plain spaces between its groups can still be cut after a
-first group of one digit: `spanish.model` cuts `1 500 000` after the `1`,
-while it keeps `2 500 000` whole. With no-break spaces it keeps both.
+first group of one digit: `spanish.model` cuts `1 013 000` after the `1`,
+while it keeps `1 500 000` whole. With no-break spaces it keeps both.
 
 A mark written against another with no space, such as the `:¿` of
 `dijo:¿Vienes?`, can stay in one word: the training text rarely has such
 sequences.
 
-The training text has one sentence per line, so a period in the middle of
-a line is mostly that of an abbreviation there. In running text with
-several sentences per line, the period that ends a sentence can stay with
-its word (`Rita.`): in the bench corpus, `los_pazos_de_ulloa.txt`, this
-happens at 15% of the 1,647 sentence ends inside a line (words of three
-letters or more, a period, a space and a capital letter). Splitting the
-text into sentences first avoids it.
+An abbreviation that the training text does not have can lose its period
+before a space: `a. C.`, `d. C.` and `EE. UU.` are cut after the `a`, the
+`d` and the `EE`, and `Srta.` before its period, while `Sr.`, `Sra.` and
+`EE.UU.` stay whole. On the test split of UD Spanish-PUD, which writes
+`a. C.` with a space, `spanish.model` keeps 5 of the 22 abbreviations before
+a space. A [user dictionary](../litsea-cli/segment.md#user-dictionary---user-words)
+with `a.`, `d.`, `EE.` and `Srta.` keeps them; add `EE.UU.` too, or the `EE.`
+cuts it. This is the price of cutting the period that ends a sentence inside
+a line (see [Preparing a
+Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line)).
 
 ## Character Types
 
@@ -109,11 +112,12 @@ written and rewritten in each style. A difference is given with the
 standard error of the paired difference over the sentences (SE). The test
 splits were used only to score the bundled models.
 
-The tables of this section are from before two fixes to
+The tables of this section are from before some of the training sentences
+were joined into one line (issue #501), and before two fixes to
 `typeset_spanish.py`: numbers such as `1.500.000`, and closing quotation
 marks whose opening one is in an earlier sentence. The bundled models were
-trained again after the fixes, with the same settings; the dev Word F1
-changed by 0.02 points or less and the dev Tagged Word F1 by 0.04 or less.
+trained again after the fixes, with the same settings; with the fixes, the
+dev Word F1 changed by 0.02 points or less and the dev Tagged Word F1 by 0.04 or less.
 
 Segmentation, both treebanks with half the sentences rewritten, 10 epochs
 (Word F1; "`¿` in `P`" counts `¿` and `¡` as punctuation):
@@ -180,24 +184,27 @@ price is that the tags of participles and years vary with the context.
 ## Pre-trained Models
 
 Both models are trained on the train splits of the two treebanks, half of
-each rewritten as above (28,473 sentences), and scored on the test splits
-with `litsea evaluate --format tsv`, space tokens excluded from scoring.
-"Rule" splits at spaces and around each punctuation or symbol character,
+each rewritten as above (28,473 sentences), with 140 sentences
+added for titles (`Sra.`) and some sentences joined into one line (21,535
+lines; issue #501, see [Preparing a
+Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line)),
+and scored on the test splits with `litsea evaluate --format tsv`, space
+tokens excluded from scoring. "Rule" splits at spaces and around each punctuation or symbol character,
 without a model. The rows with a style are the same test split rewritten
 in it. PUD and COSER are treebanks the models are not trained on.
 
 | Test split | Sentences | Rule | `spanish.model` Word F1 | `spanish_pos.model` Word F1 | Tagged Word F1 |
 |------------|----------:|-----:|------------------------:|----------------------------:|---------------:|
-| GSD | 427 | 98.22% | 99.81% | 99.81% | 93.20% |
-| GSD, `curly` | 427 | 98.32% | 99.78% | 99.80% | 93.19% |
-| GSD, `angle` | 427 | 98.32% | 99.81% | 99.80% | 93.17% |
-| GSD, `thin` | 427 | 98.32% | 99.81% | 99.80% | 93.16% |
-| AnCora | 1,721 | 98.16% | 99.94% | 99.95% | 96.16% |
-| AnCora, `curly` | 1,721 | 98.26% | 99.95% | 99.93% | 96.14% |
-| AnCora, `angle` | 1,721 | 98.26% | 99.95% | 99.94% | 96.15% |
-| AnCora, `thin` | 1,721 | 98.26% | 99.95% | 99.94% | 96.15% |
-| PUD | 1,000 | 99.02% | 99.78% | 99.73% | 92.25% |
-| COSER | 539 | 96.82% | 99.79% | 99.83% | 89.68% |
+| GSD | 427 | 98.22% | 99.81% | 99.81% | 93.25% |
+| GSD, `curly` | 427 | 98.32% | 99.80% | 99.80% | 93.23% |
+| GSD, `angle` | 427 | 98.32% | 99.80% | 99.80% | 93.22% |
+| GSD, `thin` | 427 | 98.32% | 99.80% | 99.80% | 93.22% |
+| AnCora | 1,721 | 98.16% | 99.94% | 99.94% | 96.13% |
+| AnCora, `curly` | 1,721 | 98.26% | 99.94% | 99.93% | 96.12% |
+| AnCora, `angle` | 1,721 | 98.26% | 99.94% | 99.94% | 96.13% |
+| AnCora, `thin` | 1,721 | 98.26% | 99.94% | 99.94% | 96.13% |
+| PUD | 1,000 | 99.02% | 99.69% | 99.70% | 92.28% |
+| COSER | 539 | 96.82% | 99.81% | 99.79% | 89.70% |
 
 The GSD test split is in `resources/eval/` (`spanish_gsd_test.tsv` and
 `spanish_gsd_test_pos_spaced.tsv`). AnCora's is not (see
@@ -215,24 +222,24 @@ litsea evaluate --pos --format tsv -l spanish models/spanish_pos.model /tmp/span
 
 ### spanish.model
 
-- **Training corpus**: the two train splits, half rewritten (28,473
-  lines, space-preserving TSV corpus)
+- **Training corpus**: the two train splits, half rewritten, sentences
+  added for titles, some sentences joined (21,535 lines, space-preserving TSV corpus)
 - **Training options**: `--format tsv --tag-free`, the base templates and
   `TW`, 10 epochs of Averaged Perceptron training, collapsed to AdaBoost
-  scalar weights, not pruned (7,211 features) -- see
+  scalar weights, not pruned (7,609 features) -- see
   [Training Procedure](../pre-trained-models.md#training-procedure)
 - **Word F1 (held-out)**: 99.81% on GSD (precision 99.85%, recall
   99.77%), 99.94% on AnCora
 - **Boundary F1 (held-out)**: 99.93% on GSD, 99.98% on AnCora
-- **File size**: ~195 KB
+- **File size**: ~206 KB
 
 ### spanish_pos.model
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `full`, stage 1 with `TW`, 10 epochs
-- **Word F1 (held-out)**: 99.81% on GSD, 99.95% on AnCora
-- **Tagged Word F1 (held-out)**: 93.20% on GSD, 96.16% on AnCora
-- **File size**: ~6.0 MB
+- **Word F1 (held-out)**: 99.81% on GSD, 99.94% on AnCora
+- **Tagged Word F1 (held-out)**: 93.25% on GSD, 96.13% on AnCora
+- **File size**: ~6.1 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#spanish_posmodel)
 
 ## License of the Training Data

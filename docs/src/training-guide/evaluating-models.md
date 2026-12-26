@@ -53,14 +53,14 @@ word matches; **Boundary F1** scores individual boundary decisions.
 | Model | Word F1 | Boundary F1 | Training Corpus |
 |-------|---------|-------------|-----------------|
 | japanese.model | 97.20% | 98.79% | UD Japanese-GSD |
-| korean.model | 99.91% | 99.96% | UD Korean-GSD |
+| korean.model | 99.88% | 99.95% | UD Korean-GSD |
 | chinese.model (on GSD, Traditional) | 90.46% | 95.52% | UD Chinese-GSD + Chinese-GSDSimp |
 | chinese.model (on GSDSimp, Simplified) | 90.33% | 95.50% | UD Chinese-GSD + Chinese-GSDSimp |
-| english.model | 98.59% | 99.30% | UD English-EWT |
+| english.model | 98.55% | 99.26% | UD English-EWT |
 | thai.model | 89.05% | 95.82% | UD Thai-TUD |
 | classical_chinese.model | 98.31% | 99.28% | UD Classical_Chinese-Kyoto |
-| vietnamese.model | 91.07% | 96.55% | UD Vietnamese-VTB (train and dev) |
-| french.model (on GSD) | 99.77% | 99.89% | UD French-GSD + French-ParisStories + French-Rhapsodie |
+| vietnamese.model | 90.88% | 96.48% | UD Vietnamese-VTB (train and dev) |
+| french.model (on GSD) | 99.79% | 99.90% | UD French-GSD + French-ParisStories + French-Rhapsodie |
 | spanish.model (on GSD) | 99.81% | 99.93% | UD Spanish-AnCora + Spanish-GSD |
 | spanish.model (on AnCora) | 99.94% | 99.98% | UD Spanish-AnCora + Spanish-GSD |
 
@@ -69,8 +69,8 @@ original spaces (space-preserving TSV corpus; space tokens are excluded
 from the F1 computation). Since spaces mark most word boundaries in these
 two languages, this makes the task easier than for Japanese and Chinese,
 which are written without spaces — the scores are not directly comparable
-across languages. Korean's near-deterministic 99.91% and English's lower
-98.59% both come from this same space-preserving protocol; the remaining
+across languages. Korean's near-deterministic 99.88% and English's lower
+98.55% both come from this same space-preserving protocol; the remaining
 gap is residual ambiguity English keeps even with spaces present
 (contractions, hyphenated compounds, abbreviations). Thai uses the same
 protocol, but its text has spaces only between phrases (11.3% of the word
@@ -97,7 +97,7 @@ French uses the same protocol, and is trained on the train splits of
 three treebanks, UD French-GSD, French-ParisStories and
 French-Rhapsodie. The table scores it on the GSD test split, the only
 one with gold files in `resources/eval/`; on the ParisStories and
-Rhapsodie test splits `french.model` scores 99.68% and 99.64% Word F1
+Rhapsodie test splits `french.model` scores 99.73% and 99.61% Word F1
 (see [French](../language-support/french.md#pre-trained-models)).
 
 Spanish uses the same protocol too, and is trained on the train splits of
@@ -152,6 +152,19 @@ litsea evaluate -l spanish --format tsv models/spanish.model resources/eval/span
 The Classical Chinese gold also comes per paragraph
 (`classical_chinese_kyoto_test_par.txt` and
 `classical_chinese_kyoto_test_par_pos.txt`), the shape of real text.
+
+The other gold files have one sentence per line. For a language with a space
+after the period, score lines of several sentences too, since a model can do
+well on the first and leave the periods inside a line uncut (issue #501):
+
+```sh
+scripts/join_sentences.py --fraction 1 --max-sentences 5 resources/eval/english_ewt_test.tsv /tmp/english_joined.tsv
+litsea evaluate -l english --format tsv models/english.model /tmp/english_joined.tsv
+```
+
+`english.model` scores 98.51% Word F1 there; [Preparing a
+Corpus](preparing-corpus.md#several-sentences-per-line) has the figures of
+the other languages.
 
 See [evaluate](../litsea-cli/evaluate.md) for the command reference. POS
 models are evaluated with `--pos`; their held-out figures are listed in

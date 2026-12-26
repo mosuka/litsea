@@ -51,14 +51,14 @@ Recall = TP / (TP + FN)
 | モデル | 単語 F1 | 境界 F1 | 学習コーパス |
 |-------|---------|---------|-----------------|
 | japanese.model | 97.20% | 98.79% | UD Japanese-GSD |
-| korean.model | 99.91% | 99.96% | UD Korean-GSD |
+| korean.model | 99.88% | 99.95% | UD Korean-GSD |
 | chinese.model（GSD、繁体字で評価） | 90.46% | 95.52% | UD Chinese-GSD + Chinese-GSDSimp |
 | chinese.model（GSDSimp、簡体字で評価） | 90.33% | 95.50% | UD Chinese-GSD + Chinese-GSDSimp |
-| english.model | 98.59% | 99.30% | UD English-EWT |
+| english.model | 98.55% | 99.26% | UD English-EWT |
 | thai.model | 89.05% | 95.82% | UD Thai-TUD |
 | classical_chinese.model | 98.31% | 99.28% | UD Classical_Chinese-Kyoto |
-| vietnamese.model | 91.07% | 96.55% | UD Vietnamese-VTB（train と dev） |
-| french.model（GSD で評価） | 99.77% | 99.89% | UD French-GSD + French-ParisStories + French-Rhapsodie |
+| vietnamese.model | 90.88% | 96.48% | UD Vietnamese-VTB（train と dev） |
+| french.model（GSD で評価） | 99.79% | 99.90% | UD French-GSD + French-ParisStories + French-Rhapsodie |
 | spanish.model（GSD で評価） | 99.81% | 99.93% | UD Spanish-AnCora + Spanish-GSD |
 | spanish.model（AnCora で評価） | 99.94% | 99.98% | UD Spanish-AnCora + Spanish-GSD |
 
@@ -66,7 +66,7 @@ Recall = TP / (TP + FN)
 トークンは F1 の計算から除外）で学習・評価しています。この 2 言語では空白が
 ほとんどの語境界を示すため、空白を使わずに表記される日本語・中国語に比べて
 タスクが容易になります — このスコアは言語間で直接比較できません。韓国語の
-ほぼ決定論的な 99.91% と、それより低い英語の 98.59% はどちらもこの同じ
+ほぼ決定論的な 99.88% と、それより低い英語の 98.55% はどちらもこの同じ
 空白保持プロトコルによるものですが、両者の差は空白があってもなお英語に残る
 曖昧性（短縮形、ハイフン付き複合語、省略語）に由来します。タイ語も同じ
 プロトコルを使いますが、テキストの空白は句と句の間にしかなく（UD Thai-TUD の
@@ -90,7 +90,7 @@ train 分割のない広東語は、学習から除いた文書でこれより�
 French-Rhapsodie の 3 つのツリーバンクの train 分割で学習しています。表では、
 `resources/eval/` にゴールドファイルがある唯一の分割である GSD の test 分割で
 採点しています。ParisStories と Rhapsodie の test 分割では、`french.model` の
-単語 F1 は 99.68% と 99.64% です
+単語 F1 は 99.73% と 99.61% です
 （[フランス語](../language-support/french.md#学習済みモデル)を参照）。
 
 スペイン語も同じプロトコルを使い、UD Spanish-AnCora と Spanish-GSD の train 分割で
@@ -143,6 +143,18 @@ litsea evaluate -l spanish --format tsv models/spanish.model resources/eval/span
 古典中国語のゴールドは、実際のテキストの形である段落ごとのものもあります
 （`classical_chinese_kyoto_test_par.txt` と
 `classical_chinese_kyoto_test_par_pos.txt`）。
+
+ほかのゴールドファイルは 1 行 1 文です。ピリオドの後に空白を置く言語では、1 行に
+複数の文がある行でも採点してください。1 行 1 文の点が高くても、行の途中の文末の
+ピリオドを切らないモデルがありうるためです（issue #501）:
+
+```sh
+scripts/join_sentences.py --fraction 1 --max-sentences 5 resources/eval/english_ewt_test.tsv /tmp/english_joined.tsv
+litsea evaluate -l english --format tsv models/english.model /tmp/english_joined.tsv
+```
+
+この行での `english.model` の単語 F1 は 98.51% です。ほかの言語の値は
+[コーパスの準備](preparing-corpus.md#1-行に複数の文)にあります。
 
 コマンドリファレンスは [evaluate](../litsea-cli/evaluate.md) を参照して
 ください。POS モデルは `--pos` で評価し、その held-out の数値は

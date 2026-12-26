@@ -64,13 +64,13 @@ docstring を参照）近似ではありません: この方法で学習した p
 | プロパティ | 値 |
 |----------|-------|
 | 言語 | 韓国語 |
-| 学習コーパス | UD Korean-GSD（空白保持 TSV コーパス） |
+| 学習コーパス | UD Korean-GSD（空白保持 TSV コーパス）。一部の文を 1 行につないだもの（3,611 行） |
 | エポック数 | 30 |
 | 特徴量テンプレート | タグなし（pointwise、issue #183） |
-| 剪定後の特徴量数 | 剪定なし（3,132 特徴量） |
-| 単語 F1（held-out） | 99.91% |
-| 境界 F1（held-out） | 99.96% |
-| ファイルサイズ | 約 86 KB |
+| 剪定後の特徴量数 | 剪定なし（3,112 特徴量） |
+| 単語 F1（held-out） | 99.88% |
+| 境界 F1（held-out） | 99.95% |
+| ファイルサイズ | 約 85 KB |
 
 韓国語モデルは、元の語節（어절）間の空白を保持したテキストで学習・評価して
 います（各空白は独立したトークンとして扱い、空白トークンは F1 の計算から
@@ -95,13 +95,13 @@ docstring を参照）近似ではありません: この方法で学習した p
 | プロパティ | 値 |
 |----------|-------|
 | 言語 | 英語 |
-| 学習コーパス | UD English-EWT（空白保持 TSV コーパス） |
+| 学習コーパス | UD English-EWT（空白保持 TSV コーパス）。敬称とイニシャルのための文を 800 足し、一部の文を 1 行につないだもの（10,567 行） |
 | エポック数 | 100 |
 | 特徴量テンプレート | タグなし（pointwise、issue #183）、WC 特徴量なし、`TW` 文字 trigram あり（issue #336） |
 | 剪定後の特徴量数 | \|重み\| 上位 10,000 |
-| 単語 F1（held-out） | 98.59% |
-| 境界 F1（held-out） | 99.30% |
-| ファイルサイズ | 約 266 KB |
+| 単語 F1（held-out） | 98.55% |
+| 境界 F1（held-out） | 99.26% |
+| ファイルサイズ | 約 265 KB |
 
 `korean.model` と同様に `english.model` も、元の空白を保持したテキストで
 学習・評価しています（各空白は独立したトークンとして扱い、F1 の計算からは
@@ -109,10 +109,13 @@ docstring を参照）近似ではありません: この方法で学習した p
 タグなし／WC 特徴量なしの構成（issue #183）と、`TW` ありでの 100 エポック・
 10,000 特徴量（issue #336）を選んだスイープについては
 [English](language-support/english.md) を参照してください。`TW` により
-held-out の単語 F1 は 98.31% から 98.59% に上がりました。英語には短縮形
+held-out の単語 F1 は 98.31% から 98.59% に上がりました。その後、学習用の文の
+一部を 1 行につなぐと（issue #501）98.55% になり、1 行に複数の文がある行では
+94.54% から 98.51% に上がりました（[コーパスの準備](training-guide/preparing-corpus.md#1-行に複数の文)
+を参照）。英語には短縮形
 （contraction）、ハイフンでつながる複合語、"U.S." のような略語といった
 境界の曖昧性が残っているため、同じ空白保持レシピを共有していても、
-held-out の単語 F1 は韓国語のほぼ決定的な 99.91% を下回ります。
+held-out の単語 F1 は韓国語のほぼ決定的な 99.88% を下回ります。
 
 ### chinese.model
 
@@ -182,13 +185,13 @@ Kyoto の dev 分割と test 分割は train 分割と同じ作品から切り�
 | プロパティ | 値 |
 |----------|-------|
 | 言語 | ベトナム語 |
-| 学習コーパス | UD Vietnamese-VTB の train と dev（空白保持 TSV コーパス）。文の 25% は句読点を語に付けたもの |
+| 学習コーパス | UD Vietnamese-VTB の train と dev（空白保持 TSV コーパス）。文の 25% は句読点を語に付け、敬称のための文を 140 足し、一部の文を 1 行につないだもの（2,008 行） |
 | エポック数 | 20 |
 | 特徴量テンプレート | タグなし（pointwise）、ベーステンプレートと `SY` 音節テンプレート（issue #333）: WC、`TW`、`QW` なし（41 個のうち 25 個） |
-| 剪定後の特徴量数 | 剪定なし（22,747 特徴量） |
-| 単語 F1（held-out） | 91.07%（test）。UD Vietnamese-TueCL では 87.66% |
-| 境界 F1（held-out） | 96.55%（test） |
-| ファイルサイズ | 約 725 KB |
+| 剪定後の特徴量数 | 剪定なし（22,922 特徴量） |
+| 単語 F1（held-out） | 90.88%（test）。UD Vietnamese-TueCL では 87.43% |
+| 境界 F1（held-out） | 96.48%（test） |
+| ファイルサイズ | 約 729 KB |
 
 ベトナム語は音節と音節の間に空白を入れて書き、語が空白を含むことがあるため
 （`sinh viên`）、このモデルは空白保持コーパスで学習・評価しており、
@@ -196,7 +199,7 @@ Kyoto の dev 分割と test 分割は train 分割と同じ作品から切り�
 （issue #333）。ほかの同梱モデルと違い、train 分割と dev 分割で学習して
 います: VTB の train 分割は dev 分割より小さく、dev のスコアは使う train の
 割合とともにまだ上がり続けていたためです。設定はすべて、train だけで学習した
-モデルを使って事前に dev で決め、test 分割は 1 回だけ採点しました。同じ
+モデルを使って事前に dev で決め、test 分割は同梱のモデルの採点だけに使いました。同じ
 学習データで各空白の前後の音節の組を引くと、test 分割で 90.75%、句読点が語に
 付いている TueCL で 80.03% です。まとめての判定、音節の特徴量、句読点の処理、
 dev 分割での選択は[ベトナム語](language-support/vietnamese.md)を参照してください。
@@ -254,21 +257,21 @@ held-out の単語 F1 は 5.11 ポイント上がりました。機能語のク�
 | プロパティ | 値 |
 |----------|-------|
 | 言語 | フランス語（français） |
-| 学習コーパス | UD French-GSD、French-ParisStories、French-Rhapsodie の train（空白保持 TSV コーパス、17,125 行）、文の半分を組版のスタイルで書き換え |
+| 学習コーパス | UD French-GSD、French-ParisStories、French-Rhapsodie の train（空白保持 TSV コーパス、17,125 文）、文の半分を組版のスタイルで書き換え、敬称とイニシャルのための文を 580 足し、一部の文を 1 行につないだもの（13,333 行） |
 | エポック数 | 20 |
 | 特徴量テンプレート | タグなし（pointwise）、英語と同じくベーステンプレートと `TW` 文字 trigram: WC 特徴量なし |
-| 剪定後の特徴量数 | 剪定なし（9,120 特徴量） |
-| 単語 F1（held-out） | 99.77%（GSD）、99.68%（ParisStories）、99.64%（Rhapsodie） |
+| 剪定後の特徴量数 | 剪定なし（9,733 特徴量） |
+| 単語 F1（held-out） | 99.77%（GSD）、99.73%（ParisStories）、99.61%（Rhapsodie） |
 | 境界 F1（held-out） | 99.89%（GSD） |
-| ファイルサイズ | 約 246 KB |
+| ファイルサイズ | 約 263 KB |
 
 フランス語は語の間に空白を入れて書くため、このモデルは英語と同じく空白保持
 コーパスで学習・評価しています（issue #437）。文字タイプは英語のコードで、
 アクセント付きのラテン文字を文字に、ギユメを句読点に、U+202F を空白に入れます。
 `scripts/typeset_french.py` は、学習用の文の半分を、ツリーバンクにない U+2019 の
 アポストロフィと、組版したフランス語のノーブレークスペースで書き換えます。
-これらのスタイルで書き換えた GSD の test 分割でも、単語 F1 は 99.76%〜99.79% に
-収まります。`du`（`de` + `le`）のような縮約形は 1 トークンです。GSD の test 分割の
+これらのスタイルで書き換えた GSD の test 分割でも、単語 F1 は同じ
+99.77% です。`du`（`de` + `le`）のような縮約形は 1 トークンです。GSD の test 分割の
 ゴールドファイルは `resources/eval/` にあります。dev 分割での選択とスタイルごとの
 スコアは[フランス語](language-support/french.md)を参照してください。
 
@@ -300,13 +303,13 @@ held-out の値は、3 組のテキストのうち 2 組から同じ方法で学
 | プロパティ | 値 |
 |----------|-------|
 | 言語 | スペイン語（español） |
-| 学習コーパス | UD Spanish-AnCora と Spanish-GSD の train（空白保持 TSV コーパス、28,473 行）、文の半分を組版のスタイルで書き換え |
+| 学習コーパス | UD Spanish-AnCora と Spanish-GSD の train（空白保持 TSV コーパス、28,473 文）、文の半分を組版のスタイルで書き換え、敬称のための文を 140 足し、一部の文を 1 行につないだもの（21,535 行） |
 | エポック数 | 10 |
 | 特徴量テンプレート | タグなし（pointwise）、フランス語と同じくベーステンプレートと `TW` 文字 trigram: WC 特徴量なし |
-| 剪定後の特徴量数 | 剪定なし（7,211 特徴量） |
+| 剪定後の特徴量数 | 剪定なし（7,609 特徴量） |
 | 単語 F1（held-out） | 99.81%（GSD）、99.94%（AnCora） |
 | 境界 F1（held-out） | 99.93%（GSD）、99.98%（AnCora） |
-| ファイルサイズ | 約 195 KB |
+| ファイルサイズ | 約 206 KB |
 
 スペイン語は語の間に空白を入れて書くため、このモデルはフランス語と同じく空白保持
 コーパスで学習・評価しており、文字タイプも同じです（issue #474）。動詞に付く代名詞は
@@ -363,12 +366,42 @@ scripts/prune_adaboost_model.py <collapsed.model> <pruned.model> <n>
 いくつか試してください。
 
 以下のコーパスは、`scripts/download_udtreebank.sh` が既定で clone する UD
-リリース r2.19 から作ります。`korean.model`・`korean_pos.model`・
-`english_pos.model` は、このリリースで学習し直しました（issue #387）。
+リリース r2.19 から作ります。韓国語・英語・ベトナム語・フランス語・スペイン語の
+モデルは、このリリースで学習しました（issue #501）。
 ほかのモデルはリリース r2.18 で学習しましたが、そのコーパスは r2.18 と
 r2.19 でバイト単位で同じなので、以下のコマンドはどちらのリリースからでも
 同じモデルを作ります（コーパスは比べましたが、これらのモデルは学習し直して
 いません）。
+
+この 5 つの言語のコーパスは、最後に `scripts/join_sentences.py` を通し、一部の文を
+1 行につなぎます。韓国語以外は、その前に `scripts/add_abbreviations.py` を通し、
+`Prof.` などの敬称のための文を足します（issue #501。[コーパスの準備](training-guide/preparing-corpus.md#1-行に複数の文)を参照）。
+エポック数、剪定、特徴量セットは、その前に 1 行 1 文のコーパスで選んだもので、
+選び直していません。
+
+韓国語と英語のコーパスは、UD Korean-GSD と English-EWT の train 分割です。英語には
+敬称とイニシャルのための文を足します:
+
+```sh
+for t in ko en; do
+  train=$(bash scripts/download_udtreebank.sh -l "$t" -o /tmp)
+  bash scripts/corpus_udtreebank.sh -s "$train" "/tmp/$t.tsv"
+  bash scripts/corpus_udtreebank.sh -p -s "$train" "/tmp/${t}_pos.tsv"
+done
+scripts/add_abbreviations.py -l english --seed 1 /tmp/en.tsv /tmp/en_abbr.tsv
+scripts/add_abbreviations.py --pos -l english --seed 1 /tmp/en_pos.tsv /tmp/en_pos_abbr.tsv
+scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/ko.tsv ko_corpus.tsv
+scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/ko_pos.tsv ko_corpus_pos.tsv
+scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/en_abbr.tsv en_corpus.tsv
+scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/en_pos_abbr.tsv en_corpus_pos.tsv
+```
+
+`ko_corpus.tsv` に上の手順を `--format tsv --tag-free` 付きで 30 エポック・剪定なしで
+適用すると `korean.model` が、`en_corpus.tsv` に 100 エポック・10,000 特徴量への剪定で
+適用すると `english.model` が、バイト単位で再現されます。`korean_pos.model` と
+`english_pos.model` は、`ko_corpus_pos.tsv` と `en_corpus_pos.tsv` に対する `litsea
+extract --pos --format tsv --stage2-features full` と、それに続く `litsea train --pos`
+（`--num-epochs 20` と `--num-epochs 50`）で作ります。
 
 中国語のコーパスは、UD Chinese-GSD の train 分割（繁体字）の後に、UD
 Chinese-GSDSimp の train 分割（同じ文の簡体字）をつないだものです。どちらも
@@ -424,7 +457,8 @@ cat /tmp/kyoto_pos.txt /tmp/kyoto_par_pos.txt > classical_chinese_corpus_pos.txt
 ベトナム語のコーパスは、リリース r2.19 の UD Vietnamese-VTB の train 分割と
 dev 分割を空白を保持して書き出し、dev の 161 個の `LBKT` と `RBKT` の
 トークンを `(` と `)` に戻し、文の 4 分の 1 を句読点を語に付けた形に
-書き換えたものです（`attach_punctuation.py`、issue #333）:
+書き換え（`attach_punctuation.py`、issue #333）、敬称のための文を足してから、一部の文を
+1 行につないだものです:
 
 ```sh
 vtb=$(bash scripts/download_udtreebank.sh -l vi -o /tmp)
@@ -435,8 +469,12 @@ done
 perl -pi -e 's/(?<![^\t])LBKT(?=[\t\/]|$)/(/g; s/(?<![^\t])RBKT(?=[\t\/]|$)/)/g' /tmp/vtb_dev.tsv /tmp/vtb_dev_pos.tsv
 cat /tmp/vtb_train.tsv /tmp/vtb_dev.tsv > /tmp/vtb.tsv
 cat /tmp/vtb_train_pos.tsv /tmp/vtb_dev_pos.tsv > /tmp/vtb_pos.tsv
-scripts/attach_punctuation.py --fraction 0.25 --seed 1 /tmp/vtb.tsv vietnamese_corpus.tsv
-scripts/attach_punctuation.py --pos --fraction 0.25 --seed 1 /tmp/vtb_pos.tsv vietnamese_corpus_pos.tsv
+scripts/attach_punctuation.py --fraction 0.25 --seed 1 /tmp/vtb.tsv /tmp/vtb_attached.tsv
+scripts/attach_punctuation.py --pos --fraction 0.25 --seed 1 /tmp/vtb_pos.tsv /tmp/vtb_pos_attached.tsv
+scripts/add_abbreviations.py -l vietnamese --seed 1 /tmp/vtb_attached.tsv /tmp/vtb_attached_abbr.tsv
+scripts/add_abbreviations.py --pos -l vietnamese --seed 1 /tmp/vtb_pos_attached.tsv /tmp/vtb_pos_attached_abbr.tsv
+scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/vtb_attached_abbr.tsv vietnamese_corpus.tsv
+scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/vtb_pos_attached_abbr.tsv vietnamese_corpus_pos.tsv
 ```
 
 `vietnamese_corpus.tsv` に上の手順を `--format tsv --tag-free` 付きで
@@ -481,7 +519,8 @@ scripts/corpus_hvulao.py --pos "$hvu" lao_corpus_pos.tsv
 balanced -l lao` と、それに続く `litsea train --pos --num-epochs 50` で作ります。
 
 フランス語のコーパスは、UD French-GSD、French-ParisStories、French-Rhapsodie の
-学習用の分割で、それぞれ文の半分を組版のスタイルで書き換えたものです（issue #437）:
+学習用の分割で、それぞれ文の半分を組版のスタイルで書き換え（issue #437）、連結し、
+敬称とイニシャルのための文を足してから、一部の文を 1 行につないだものです:
 
 ```sh
 for t in fr fr-parisstories fr-rhapsodie; do
@@ -491,8 +530,12 @@ for t in fr fr-parisstories fr-rhapsodie; do
   scripts/typeset_french.py --fraction 0.5 --seed 1 "/tmp/$t.tsv" "/tmp/${t}_typeset.tsv"
   scripts/typeset_french.py --pos --fraction 0.5 --seed 1 "/tmp/${t}_pos.tsv" "/tmp/${t}_pos_typeset.tsv"
 done
-cat /tmp/fr_typeset.tsv /tmp/fr-parisstories_typeset.tsv /tmp/fr-rhapsodie_typeset.tsv > french_corpus.tsv
-cat /tmp/fr_pos_typeset.tsv /tmp/fr-parisstories_pos_typeset.tsv /tmp/fr-rhapsodie_pos_typeset.tsv > french_corpus_pos.tsv
+cat /tmp/fr_typeset.tsv /tmp/fr-parisstories_typeset.tsv /tmp/fr-rhapsodie_typeset.tsv > /tmp/french.tsv
+cat /tmp/fr_pos_typeset.tsv /tmp/fr-parisstories_pos_typeset.tsv /tmp/fr-rhapsodie_pos_typeset.tsv > /tmp/french_pos.tsv
+scripts/add_abbreviations.py -l french --seed 1 /tmp/french.tsv /tmp/french_abbr.tsv
+scripts/add_abbreviations.py --pos -l french --seed 1 /tmp/french_pos.tsv /tmp/french_pos_abbr.tsv
+scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/french_abbr.tsv french_corpus.tsv
+scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/french_pos_abbr.tsv french_corpus_pos.tsv
 ```
 
 `french_corpus.tsv` に上の手順を `--format tsv --tag-free` 付きで 20 エポック・
@@ -517,7 +560,8 @@ scripts/corpus_tibetan.py --pos "$tib" tibetan_corpus_pos.tsv
 `litsea train --pos --num-epochs 20` で作ります。
 
 スペイン語のコーパスは、UD Spanish-AnCora と Spanish-GSD の学習用の分割で、それぞれ
-文の半分を組版のスタイルで書き換えたものです（issue #474）:
+文の半分を組版のスタイルで書き換え（issue #474）、連結し、敬称のための文を足してから、
+一部の文を 1 行につないだものです:
 
 ```sh
 for t in es es-gsd; do
@@ -527,8 +571,12 @@ for t in es es-gsd; do
   scripts/typeset_spanish.py --fraction 0.5 --seed 1 "/tmp/$t.tsv" "/tmp/${t}_typeset.tsv"
   scripts/typeset_spanish.py --pos --fraction 0.5 --seed 1 "/tmp/${t}_pos.tsv" "/tmp/${t}_pos_typeset.tsv"
 done
-cat /tmp/es_typeset.tsv /tmp/es-gsd_typeset.tsv > spanish_corpus.tsv
-cat /tmp/es_pos_typeset.tsv /tmp/es-gsd_pos_typeset.tsv > spanish_corpus_pos.tsv
+cat /tmp/es_typeset.tsv /tmp/es-gsd_typeset.tsv > /tmp/spanish.tsv
+cat /tmp/es_pos_typeset.tsv /tmp/es-gsd_pos_typeset.tsv > /tmp/spanish_pos.tsv
+scripts/add_abbreviations.py -l spanish --seed 1 /tmp/spanish.tsv /tmp/spanish_abbr.tsv
+scripts/add_abbreviations.py --pos -l spanish --seed 1 /tmp/spanish_pos.tsv /tmp/spanish_pos_abbr.tsv
+scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/spanish_abbr.tsv spanish_corpus.tsv
+scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/spanish_pos_abbr.tsv spanish_corpus_pos.tsv
 ```
 
 `spanish_corpus.tsv` に上の手順を `--format tsv --tag-free` 付きで 10 エポック・
@@ -703,11 +751,11 @@ held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して `li
 | プロパティ | 値 |
 |----------|-------|
 | 言語 | 韓国語 |
-| 学習コーパス | UD Korean-GSD（4,400 文、空白保持 TSV プロトコル） |
+| 学習コーパス | UD Korean-GSD（4,400 文、3,611 行、空白保持 TSV プロトコル） |
 | エポック数 | 20 |
 | stage-2 特徴量セット | `full` |
-| 単語 F1（held-out） | 99.88% |
-| タグ付き単語 F1（held-out） | 94.00% |
+| 単語 F1（held-out） | 99.84% |
+| タグ付き単語 F1（held-out） | 93.89% |
 | スループット | 11.27M chars/s |
 | ファイルサイズ | 約 4.1 MB |
 
@@ -719,7 +767,7 @@ stage 2 の全クラスフォールバックを払うことになり、安価な
 
 **韓国語のプロトコルについての注記**: `korean_pos.model` は空白保持 TSV
 コーパス（issue #198）で学習しており、これは `korean.model` が使うのと
-同じプロトコルです。そのため単語 F1（99.88%）は `korean.model` の 99.91%
+同じプロトコルです。そのため単語 F1（99.84%）は `korean.model` の 99.88%
 と直接比較でき、二段構成の stage 1 分類器はいまや専用の分割モデルと
 ほぼ同等に達しています。issue #198 までは空白非保持の `word/POS`
 コーパスで学習しており、実際のスペース付き入力に対するスコアは 94.01%
@@ -734,17 +782,17 @@ stage 2 の全クラスフォールバックを払うことになり、安価な
 | プロパティ | 値 |
 |----------|-------|
 | 言語 | 英語 |
-| 学習コーパス | UD English-EWT（12,544 文、空白保持 TSV プロトコル） |
+| 学習コーパス | UD English-EWT（12,544 文に 800 文を足した 10,567 行、空白保持 TSV プロトコル） |
 | エポック数 | 50 |
 | stage-2 特徴量セット | `full` |
-| 単語 F1（held-out） | 98.59% |
-| タグ付き単語 F1（held-out） | 90.82% |
+| 単語 F1（held-out） | 98.58% |
+| タグ付き単語 F1（held-out） | 90.78% |
 | スループット | 13.89M chars/s（同じ実行で以前のモデルは 16.07M。issue #336） |
 | ファイルサイズ | 約 3.4 MB |
 
 **英語のプロトコルについての注記**: `english_pos.model` は空白保持 TSV
-コーパス（issue #198）で学習しているため、単語 F1（98.59%）は
-`english.model` の 98.59% と直接比較でき、二段構成の stage 1 分類器は
+コーパス（issue #198）で学習しているため、単語 F1（98.58%）は
+`english.model` の 98.55% と直接比較でき、二段構成の stage 1 分類器は
 専用の分割モデルと同等です。
 
 これはモデルカタログの中で最大の品質変化です。issue #198 までは、
@@ -808,17 +856,17 @@ dev 分割では、20〜30 エポックまで向上し続けました。Kyoto �
 | プロパティ | 値 |
 |----------|-------|
 | 言語 | ベトナム語 |
-| 学習コーパス | UD Vietnamese-VTB の train と dev（2,523 文、空白保持 TSV プロトコル）。文の 25% は句読点を語に付けたもの |
+| 学習コーパス | UD Vietnamese-VTB の train と dev（2,523 文に 140 文を足した 2,008 行、空白保持 TSV プロトコル）。文の 25% は句読点を語に付けたもの |
 | エポック数 | 70 |
 | stage-2 特徴量セット | `full` |
-| 単語 F1（held-out） | 91.08%（test）。UD Vietnamese-TueCL では 87.82% |
-| タグ付き単語 F1（held-out） | 80.41%（test）。TueCL では 70.78% |
+| 単語 F1（held-out） | 90.69%（test）。UD Vietnamese-TueCL では 88.21% |
+| タグ付き単語 F1（held-out） | 80.17%（test）。TueCL では 70.75% |
 | スループット | 未計測。同じテキストで、タグ付けの命令数は `english_pos.model` の 1.07 倍、読み込みの命令数は 0.70 倍（[二段構成タグ付け](algorithm/two-stage-tagging.md#実測の品質とスループット)を参照） |
-| ファイルサイズ | 約 2.4 MB |
+| ファイルサイズ | 約 2.5 MB |
 
 このモデルの stage 1 はタグ依存テンプレートを持つため、空白の 2 つのすき間を
 まとめてではなく 1 つずつ判定します。それでも VTB の test 分割を
-`vietnamese.model` と同じ程度に分割します（単語 F1 91.08% と 91.07%）。
+`vietnamese.model` と同じ程度に分割します（単語 F1 90.69% と 90.88%）。
 文頭・文末の空白と連続する空白は、こちらでもそれだけで 1 トークンになります
 （[ベトナム語](language-support/vietnamese.md#空白を-1-回で判定する)を参照）。
 
@@ -871,13 +919,13 @@ stage 1 はタグ依存のテンプレートを持つため、空白の 2 つの
 | プロパティ | 値 |
 |----------|-------|
 | 言語 | フランス語（français） |
-| 学習コーパス | UD French-GSD、French-ParisStories、French-Rhapsodie の train（17,125 行、空白保持 TSV プロトコル）、文の半分を組版のスタイルで書き換え |
+| 学習コーパス | UD French-GSD、French-ParisStories、French-Rhapsodie の train（17,125 文に 580 文を足した 13,333 行、空白保持 TSV プロトコル）、文の半分を組版のスタイルで書き換え |
 | エポック数 | 20 |
 | stage-2 特徴量セット | `full` |
-| 単語 F1（held-out） | 99.77%（GSD） |
-| タグ付き単語 F1（held-out） | 94.76%（GSD）、95.17%（ParisStories）、94.97%（Rhapsodie） |
+| 単語 F1（held-out） | 99.79%（GSD） |
+| タグ付き単語 F1（held-out） | 94.78%（GSD）、95.00%（ParisStories）、94.87%（Rhapsodie） |
 | スループット | 未計測 |
-| ファイルサイズ | 約 4.7 MB |
+| ファイルサイズ | 約 4.8 MB |
 
 特徴量セットとエポック数は、3 つのツリーバンクの dev 分割で選びました
 （issue #437）: GSD の dev 分割で、`full` は `balanced` をタグ付き単語 F1 で
@@ -917,13 +965,13 @@ ParisStories の test 分割で 89.08%、Rhapsodie の test 分割で 92.02% で
 | プロパティ | 値 |
 |----------|-------|
 | 言語 | スペイン語（español） |
-| 学習コーパス | UD Spanish-AnCora と Spanish-GSD の train（28,473 行、空白保持 TSV プロトコル）、文の半分を組版のスタイルで書き換え |
+| 学習コーパス | UD Spanish-AnCora と Spanish-GSD の train（28,473 文に 140 文を足した 21,535 行、空白保持 TSV プロトコル）、文の半分を組版のスタイルで書き換え |
 | エポック数 | 10 |
 | stage-2 特徴量セット | `full` |
-| 単語 F1（held-out） | 99.81%（GSD）、99.95%（AnCora） |
-| タグ付き単語 F1（held-out） | 93.20%（GSD）、96.16%（AnCora） |
+| 単語 F1（held-out） | 99.81%（GSD）、99.94%（AnCora） |
+| タグ付き単語 F1（held-out） | 93.25%（GSD）、96.13%（AnCora） |
 | スループット | 未計測 |
-| ファイルサイズ | 約 6.0 MB |
+| ファイルサイズ | 約 6.1 MB |
 
 特徴量セットとエポック数は、2 つのツリーバンクの dev 分割で選びました
 （issue #474）: `full` は `balanced` を、タグ付き単語 F1 で AnCora では 1.46 ポイント

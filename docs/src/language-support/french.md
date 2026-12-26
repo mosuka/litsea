@@ -90,7 +90,9 @@ recover typeset text.
 The settings were chosen on the dev splits of the three treebanks, and on
 the GSD dev split rewritten in each style. A difference is given with
 the standard error of the paired difference over the sentences (SE). The
-test splits were used once, to score the bundled models.
+test splits were used only to score the bundled models. These choices were
+made before some of the training sentences were joined into one line (issue
+\#501).
 
 Segmentation, all three treebanks with half the sentences rewritten
 (Word F1):
@@ -132,44 +134,47 @@ points on ParisStories dev (SE 0.25) and 5.23 on Rhapsodie dev (SE
 ## Pre-trained Models
 
 Both models are trained on the train splits of the three treebanks, half
-of each rewritten as above (17,125 sentences), and scored on the test
-splits with `litsea evaluate --format tsv`, space tokens excluded from
-scoring. "Rule" splits at spaces and around each punctuation or symbol
+of each rewritten as above (17,125 sentences), with 580 sentences added
+for titles (`Mme.`) and initials and some sentences joined into one line
+(13,333 lines; issue #501, see [Preparing a
+Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line)),
+and scored on the test splits with `litsea evaluate --format tsv`, space
+tokens excluded from scoring. "Rule" splits at spaces and around each punctuation or symbol
 character, without a model. The GSD rows below the first are the same
 test split rewritten in each style.
 
 | Test split | Sentences | Rule | `french.model` Word F1 | `french_pos.model` Word F1 | Tagged Word F1 |
 |------------|----------:|-----:|-----------------------:|---------------------------:|---------------:|
-| GSD | 416 | 90.22% | 99.77% | 99.77% | 94.76% |
-| GSD, `curly` | 416 | 90.22% | 99.79% | 99.77% | 94.74% |
-| GSD, `nbsp` | 416 | 90.22% | 99.79% | 99.77% | 94.72% |
-| GSD, `nnbsp` | 416 | 90.22% | 99.79% | 99.76% | 94.72% |
-| GSD, `tight` | 416 | 90.22% | 99.76% | 99.76% | 94.70% |
-| ParisStories | 697 | 91.58% | 99.68% | 99.74% | 95.17% |
-| Rhapsodie | 840 | 88.94% | 99.64% | 99.66% | 94.97% |
+| GSD | 416 | 90.22% | 99.77% | 99.79% | 94.78% |
+| GSD, `curly` | 416 | 90.22% | 99.77% | 99.79% | 94.75% |
+| GSD, `nbsp` | 416 | 90.22% | 99.77% | 99.79% | 94.75% |
+| GSD, `nnbsp` | 416 | 90.22% | 99.77% | 99.79% | 94.76% |
+| GSD, `tight` | 416 | 90.22% | 99.77% | 99.79% | 94.74% |
+| ParisStories | 697 | 91.58% | 99.73% | 99.68% | 95.00% |
+| Rhapsodie | 840 | 88.94% | 99.61% | 99.62% | 94.87% |
 
 The GSD test split is in `resources/eval/` (`french_gsd_test.tsv` and
 `french_gsd_test_pos_spaced.tsv`).
 
 ### french.model
 
-- **Training corpus**: the three train splits, half rewritten (17,125
-  lines, space-preserving TSV corpus)
+- **Training corpus**: the three train splits, half rewritten, sentences
+  added for titles and initials, some sentences joined (13,333 lines, space-preserving TSV corpus)
 - **Training options**: `--format tsv --tag-free`, the base templates and
   `TW`, 20 epochs of Averaged Perceptron training, collapsed to AdaBoost
-  scalar weights, not pruned (9,120 features) -- see
+  scalar weights, not pruned (9,733 features) -- see
   [Training Procedure](../pre-trained-models.md#training-procedure)
-- **Word F1 (held-out)**: 99.77% on GSD (precision 99.75%, recall 99.79%)
+- **Word F1 (held-out)**: 99.77% on GSD (precision 99.76%, recall 99.78%)
 - **Boundary F1 (held-out)**: 99.89% on GSD
-- **File size**: ~246 KB
+- **File size**: ~263 KB
 
 ### french_pos.model
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `full`, stage 1 with `TW`, 20 epochs
-- **Word F1 (held-out)**: 99.77% on GSD
-- **Tagged Word F1 (held-out)**: 94.76% on GSD
-- **File size**: ~4.7 MB
+- **Word F1 (held-out)**: 99.79% on GSD
+- **Tagged Word F1 (held-out)**: 94.78% on GSD
+- **File size**: ~4.8 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#french_posmodel)
 
 ## License of the Training Data

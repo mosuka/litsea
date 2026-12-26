@@ -44,7 +44,7 @@ The script clones UD release r2.19 of the treebank, the release the bundled POS 
 
 For word segmentation (AdaBoost), the corpus must be a plain text file with:
 
-- **One sentence per line**
+- **One sentence per line** (or a few: see [Several Sentences per Line](#several-sentences-per-line))
 - **Words separated by spaces**
 
 ```text
@@ -174,6 +174,95 @@ es=$(bash scripts/download_udtreebank.sh -l es -o /tmp)
 bash scripts/corpus_udtreebank.sh -s "$es" es_corpus.tsv
 scripts/typeset_spanish.py --fraction 0.5 --seed 1 es_corpus.tsv es_corpus_typeset.tsv
 ```
+
+### Several Sentences per Line
+
+A treebank corpus has one sentence per line, so the period that ends a
+sentence is nearly always at the end of a line, and a period before a space
+is nearly always that of an abbreviation (`Mrs.`). A model trained on it
+leaves the period of a sentence end inside a line in the word before it
+(`home.` in `I went home. She stayed.`). `scripts/join_sentences.py` appends
+a sentence to the line before it, after a space token, when that line ends
+with a sentence-final mark (`.` `?` `!` `…`, their full-width forms, maybe
+before closing quotation marks or brackets). `--fraction` is the probability
+of it for each sentence, from a generator seeded with `--seed`; `--pos`
+reads `word/POS` tokens (`-p -s`); `--max-sentences` limits the sentences of
+a line. Run it last, after the scripts above and after concatenating the
+treebanks.
+
+A model trained this way takes the period before a space for the end of a
+sentence unless the corpus shows that the word is an abbreviation, and
+treebanks have common titles rarely or never: UD English-EWT has `Mr.` 46
+times, `Mrs.` once and `Prof.` not at all before a name.
+`scripts/add_abbreviations.py`, run before joining, adds sentences for each
+abbreviation of its table: titles in English, French, Spanish and
+Vietnamese, initials (`J.`) in English and French, and `a.m.` and `p.m.` in
+English. Ten of them (`--copies`) are copies of sentences that have a
+frequent title, with the title and the name after it replaced, half of them
+starting at the title. As many again have a sentence end after a word that
+looks like the abbreviation, such as `of` or `proof` for `Prof.` and `TV` for
+`TS.`: a model sees only the three characters before the period, and with
+the copies alone it left the period of `made of. She` in its word. The
+additions are spread over the corpus, since training averages the weights
+over it in order and mostly forgets a block at the end.
+
+The Korean, English, Vietnamese, French and Spanish models are trained on a
+corpus joined this way (issue #501), all but the Korean one with added
+titles:
+
+```sh
+scripts/add_abbreviations.py -l english --seed 1 en_corpus.tsv en_corpus_abbr.tsv
+scripts/join_sentences.py --fraction 0.25 --seed 1 en_corpus_abbr.tsv en_corpus_joined.tsv
+```
+
+Word F1 of the segmentation models on the test splits, trained without and
+with the two scripts (Korean with the second alone); "joined" is the same
+split with up to five sentences per line (`--fraction 1 --max-sentences 5`),
+and the last columns count the periods before a space there that end a
+sentence and are cut from their word:
+
+| Test split | One sentence per line: without | with | Joined: without | with | Periods cut: without | with |
+|------------|------:|------:|------:|------:|------:|------:|
+| English, EWT | 98.59% | 98.55% | 94.54% | 98.51% | 303 of 965 | 958 |
+| Korean, GSD | 99.91% | 99.88% | 99.82% | 99.88% | 615 of 620 | 620 |
+| Vietnamese, VTB (punctuation attached when joined) | 91.07% | 90.88% | 90.42% | 90.83% | 513 of 563 | 561 |
+| French, GSD | 99.77% | 99.77% | 97.79% | 99.76% | 157 of 285 | 285 |
+| Spanish, GSD | 99.81% | 99.81% | 99.03% | 99.80% | 259 of 320 | 319 |
+
+On lines of one sentence, five scores of the ten models fell by more than one
+standard error (SE): Word F1 of `korean.model` (by 0.03 points, SE 0.03),
+`korean_pos.model` (0.04, SE 0.03), `french_pos.model` on ParisStories (0.06,
+SE 0.05), `spanish.model` on UD Spanish-PUD (0.09, SE 0.03) and
+`vietnamese_pos.model` (0.39, SE 0.26). No Tagged Word F1 did.
+
+The fraction was chosen on the dev splits, before titles were added: from
+10% to 90%, the scores were within about two standard errors of each other
+in English (98.65% to 98.79% on lines of one sentence), and 25% changes the
+corpus least of those that cut 99% of the periods or more in the three
+languages compared (English, French and Spanish). The models read no new
+features, and segmenting the bench corpora takes at most 1.0% more
+instructions.
+
+Without the added titles, `Prof.`, `Capt.`, `Sra.` and `Mme.` lost their
+period before a name. Two limits remain:
+
+- An abbreviation that is not in the table, and that the training corpus has
+  rarely or never before a capitalized word, can lose its period there:
+  `Inc.` (`Google Inc. CEO`), `Blvd.` and `Wed.` in English, initials
+  (`N. V. Linh`) in Vietnamese, `a. C.` and `Srta.` in Spanish. `Srta.` is
+  not in the table because its last three letters are those of `puerta.`.
+  PUD, a treebank the Spanish models are not trained on, writes `a. C.` with
+  a space, which is why its score fell. A user dictionary
+  ([`--user-words`](../litsea-cli/segment.md#user-dictionary---user-words))
+  with those abbreviations keeps them whole.
+- A sentence end can still keep its period after a single capital letter
+  (`vitamin C. It helped.`, `So did I. They left.`), as an initial does, or
+  after a rarer word that ends like a title (`Hard to adapt. She left.`, from
+  `Capt.`).
+
+Languages that put no space after a sentence-final mark do not need this:
+joined, the Word F1 of the Japanese, Chinese, Thai and Classical Chinese
+segmentation models on the dev splits changes by 0.13 points at most.
 
 ### One Paragraph per Line
 

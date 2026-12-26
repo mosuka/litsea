@@ -1114,7 +1114,7 @@ fn test_segment_user_words_at_unit_boundaries() {
 
 /// Pins input normalization (issue #359): a decomposed `が` (`か` and the
 /// combining voiced sound mark) segments like the precomposed one, and
-/// Vietnamese `thuỷ` like `thủy`; the output keeps the input's own
+/// Vietnamese `khoẻ` like `khỏe`; the output keeps the input's own
 /// characters.
 #[test]
 fn test_segment_normalizes_input() {
@@ -1128,8 +1128,8 @@ fn test_segment_normalizes_input() {
         (
             "vietnamese",
             "vietnamese.model",
-            "Phong tục ấy kỳ thuỷ hoặc bởi\n",
-            "Phong tục   ấy   kỳ thuỷ   hoặc   bởi\n",
+            "Ông ấy vẫn khoẻ mạnh và vui vẻ.\n",
+            "Ông   ấy   vẫn   khoẻ mạnh   và   vui vẻ .\n",
         ),
     ];
     for (language, model, input, expected) in cases {

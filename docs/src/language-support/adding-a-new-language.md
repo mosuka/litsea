@@ -232,6 +232,17 @@ F1 lower on the dev paragraphs than on the dev sentences. `corpus_udtreebank.sh 
 and the Classical Chinese models are trained on the sentences followed
 by the paragraphs.
 
+If the language puts a space after the mark that ends a sentence, as English
+does, join some of the training sentences into one line with
+`scripts/join_sentences.py` (see [Preparing a
+Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line)).
+Without it, `english.model` cut only 303 of the 965 periods that end a
+sentence inside a line of the joined test split; with it, 958. Score the
+model on joined lines as well as on lines of one sentence. Then try common
+titles before a name (`Prof. Lee`): if they lose their period, add the
+language to the table of `scripts/add_abbreviations.py`, and run it before
+joining.
+
 If a word can contain a space, as in Vietnamese (`sinh viên`), only the
 space-preserving corpus keeps it one token; the space-separated one splits
 it. Look at both gaps around each space in the treebank: in UD

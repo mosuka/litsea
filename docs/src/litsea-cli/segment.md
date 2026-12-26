@@ -27,7 +27,8 @@ echo "text" | litsea segment [OPTIONS] <MODEL_URI>
 
 ## Input / Output
 
-- **Input**: Reads from stdin, one sentence per line. A byte order mark at
+- **Input**: Reads from stdin line by line; a line can hold one sentence or
+  several. A byte order mark at
   the start of the input is ignored (issue #281). Each line is trimmed of
   leading and trailing whitespace; empty and whitespace-only lines are
   skipped.

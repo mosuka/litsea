@@ -11,10 +11,10 @@ mostly deciding which spaces are word boundaries, as about 80% of them are
 (79.82% in the train split). On the VTB test split, cutting at every space
 scores 75.25% Word F1; looking up each pair of syllables around a space in
 the training data (train and dev, lowercased; unseen pairs cut) scores
-90.75%; and `vietnamese.model` scores 91.07%. On text whose punctuation
+90.75%; and `vietnamese.model` scores 90.88%. On text whose punctuation
 is attached to the words, the lookup cannot split the punctuation: on the
 UD Vietnamese-TueCL test split, it scores 80.03% and `vietnamese.model`
-87.66%.
+87.43%.
 
 ## Words That Contain Spaces
 
@@ -162,8 +162,8 @@ the settings of its time (the results comment of issue #333 lists them):
 
 The bundled models are trained on train and dev, which leaves no data to
 choose a pruning level for them. The 10,000 of the last row were chosen
-for a model of 14,286 features, while the one trained on train and dev has
-22,747, and on TueCL that model gained 0.98 points (SE 0.64) from the dev
+for a model of 14,286 features, while the one trained on train and dev had
+22,747 (before some sentences were joined, issue #501), and on TueCL that model gained 0.98 points (SE 0.64) from the dev
 data when not pruned, but none when pruned to 10,000 features (−0.20, SE
 0.71). So `vietnamese.model` is not pruned.
 
@@ -189,43 +189,52 @@ the train **and dev** splits, with every setting fixed on dev beforehand.
 Dev cannot measure them any more; on TueCL, training on train and dev
 gained 0.98 points of Word F1 for segmentation (SE 0.64, unpruned) and
 2.06 points of Tagged Word F1 for POS (SE 0.75). The test split stays
-held out, and was scored once, for the figures below.
+held out, and is used only for the figures below.
 
 ## Pre-trained Models
 
 Both models are trained on the train and dev splits of UD Vietnamese-VTB
 r2.19 (2,523 sentences, the 161 `LBKT`/`RBKT` tokens of dev mapped back to
 `(` and `)`), of which 619 sentences are rewritten with their punctuation
-attached. The test split is in `resources/eval/`.
+attached; 140 sentences are added for titles (`TS.`, `ThS.`), and some
+sentences are joined into one line (2,008 lines; issue #501, see [Preparing a
+Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line)).
+The test split is in `resources/eval/`.
 
 ### vietnamese.model
 
 - **Training corpus**: VTB train and dev, space-preserving TSV, 25% of the
-  sentences with punctuation attached
+  sentences with punctuation attached, sentences added for titles, some
+  sentences joined into one line
 - **Training options**: tag-free, the 22 tag-free base templates and
   `SY1`–`SY3`, 20 epochs of Averaged Perceptron training, collapsed to
-  AdaBoost scalar weights, not pruned (22,747 features) -- see
+  AdaBoost scalar weights, not pruned (22,922 features) -- see
   [Training Procedure](../pre-trained-models.md#training-procedure)
-- **Word F1 (test)**: 91.07% (precision 90.72%, recall 91.42%)
-- **Boundary F1 (test)**: 96.55%
-- **Word F1 (TueCL test)**: 87.66%
+- **Word F1 (test)**: 90.88% (precision 90.52%, recall 91.24%)
+- **Boundary F1 (test)**: 96.48%
+- **Word F1 (TueCL test)**: 87.43%
 - **Cost**: 526.1M user-space instructions to segment the bench corpus
   `viet_nam_phong_tuc.txt` (528,883 characters), 1.78 times
   `english.model` on the same text (`perf stat -e instructions:u`);
-  throughput not measured
-- **File size**: ~725 KB
+  throughput not measured. Counted before some sentences were joined, which
+  changed the instructions of the whole command by 0.15%
+- **File size**: ~729 KB
 
 ### vietnamese_pos.model
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `full`, 70 epochs
-- **Word F1 / Tagged Word F1 (test)**: 91.08% / 80.41%
-- **Word F1 / Tagged Word F1 (TueCL test)**: 87.82% / 70.78%
-- **File size**: ~2.4 MB
+- **Word F1 / Tagged Word F1 (test)**: 90.69% / 80.17%
+- **Word F1 / Tagged Word F1 (TueCL test)**: 88.21% / 70.75%
+- **File size**: ~2.5 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#vietnamese_posmodel)
 
 ## Input Text
 
+- Titles before a name (`TS.`, `ThS.`, `GS.`) keep their period, but an
+  initial can lose it (`N. V. Linh`, with `vietnamese.model`). A user
+  dictionary keeps it (see [Preparing a
+  Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line)).
 - The models are trained on text in Unicode NFC, without combining marks.
   The segmenter normalizes input that is not NFC before scoring it, so
   decomposed letters segment like precomposed ones (see
@@ -253,5 +262,5 @@ echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." | litsea
 # Tôi   là   sinh viên   trường   Đại học   Bách khoa   Hà Nội .
 
 echo "Ngày 2 tháng 9 năm 1945, Việt Nam tuyên bố độc lập." | litsea segment --pos -l vietnamese ./models/vietnamese_pos.model
-# Ngày/NOUN  /X 2/NUM  /X tháng/NOUN  /X 9/NUM  /X năm/NOUN  /X 1945/NUM ,/PUNCT  /X Việt Nam/PROPN  /X tuyên bố/VERB  /X độc lập/ADJ ./PUNCT
+# Ngày/NOUN  /X 2/NUM  /X tháng/NOUN  /X 9/NUM  /X năm/NOUN  /X 1945/NUM ,/PUNCT  /X Việt Nam/NOUN  /X tuyên bố/VERB  /X độc lập/ADJ ./PUNCT
 ```

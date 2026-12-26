@@ -73,13 +73,15 @@ scoring (see [Evaluation](../litsea/evaluation.md)).
 
 ### korean.model
 
-- **Training corpus**: UD Korean-GSD (space-preserving TSV corpus)
+- **Training corpus**: UD Korean-GSD (space-preserving TSV corpus), some
+  sentences joined into one line (issue #501, see [Preparing a
+  Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line))
 - **Training options**: `--format tsv --tag-free`, 30 epochs of Averaged
   Perceptron training, collapsed to AdaBoost scalar weights, not pruned
-  (3,132 features) -- see [Training
+  (3,112 features) -- see [Training
   Procedure](../pre-trained-models.md#training-procedure) for the full recipe
-- **Word F1 (held-out)**: 99.91%
-- **Boundary F1 (held-out)**: 99.96%
+- **Word F1 (held-out)**: 99.88%
+- **Boundary F1 (held-out)**: 99.95%
 
 The model is trained without the 16 tag-dependent feature templates
 (`--tag-free`, issue #183): with the space signal available they measured
@@ -98,11 +100,11 @@ excluded from scoring.
   fast/balanced/full on the space-preserving corpus in issue #198,
   replacing `balanced`), 20 epochs (from the same issue's dev-split epoch
   sweep, replacing 50)
-- **Word F1 (held-out)**: 99.88%
-- **Tagged Word F1 (held-out)**: 94.00%
+- **Word F1 (held-out)**: 99.84%
+- **Tagged Word F1 (held-out)**: 93.89%
 - **Note**: this model is trained on the **same space-preserving corpus**
-  as `korean.model` (issue #198), so its Word F1 sits 0.03pt from
-  `korean.model`'s 99.91%. Until #198 the two-stage pipeline trained on
+  as `korean.model` (issue #198), so its Word F1 sits 0.04pt from
+  `korean.model`'s 99.88%. Until #198 the two-stage pipeline trained on
   the unspaced `word/POS` corpus and scored 94.01% on real spaced input;
   switching protocols gained +5.9pt Word F1 and +10.8pt tagged-word F1.
   Spaces are re-emitted as their own tokens tagged `X`, deterministically,

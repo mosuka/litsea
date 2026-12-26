@@ -5109,50 +5109,16 @@ mod tests {
 
     #[test]
     fn test_vietnamese_tone_placement_segments_like_vtb() {
-        // `thuỷ` (tone on the second vowel) segments like VTB's `thủy`, and
+        // `khoẻ` (tone on the second vowel) segments like VTB's `khỏe`, and
         // keeps its own spelling in the output.
         let segmenter =
             Segmenter::with_learner(Language::Vietnamese, load_adaboost("vietnamese.model"));
-        assert_eq!(
-            segment_checked(&segmenter, "Phong tục ấy kỳ thủy hoặc bởi tự một vài người"),
-            vec![
-                "Phong tục",
-                " ",
-                "ấy",
-                " ",
-                "kỳ thủy",
-                " ",
-                "hoặc",
-                " ",
-                "bởi",
-                " ",
-                "tự",
-                " ",
-                "một vài",
-                " ",
-                "người"
-            ]
-        );
-        assert_eq!(
-            segment_checked(&segmenter, "Phong tục ấy kỳ thuỷ hoặc bởi tự một vài người"),
-            vec![
-                "Phong tục",
-                " ",
-                "ấy",
-                " ",
-                "kỳ thuỷ",
-                " ",
-                "hoặc",
-                " ",
-                "bởi",
-                " ",
-                "tự",
-                " ",
-                "một vài",
-                " ",
-                "người"
-            ]
-        );
+        for word in ["khỏe mạnh", "khoẻ mạnh"] {
+            assert_eq!(
+                segment_checked(&segmenter, &format!("Ông ấy vẫn {word} và vui vẻ.")),
+                vec!["Ông", " ", "ấy", " ", "vẫn", " ", word, " ", "và", " ", "vui vẻ", "."]
+            );
+        }
         // Other languages keep the spelling as given.
         let english = synthetic_segmenter(Language::English, JOIN_ALL);
         let mut buf = SegmentBuffer::new();

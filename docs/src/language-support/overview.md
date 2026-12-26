@@ -8,14 +8,14 @@ Litsea supports word segmentation and POS tagging for the languages below throug
 |----------|-------------|------------|-------------------|--------------------|
 | Japanese | `Language::Japanese` | `japanese`, `ja` | 46 | 97.20% |
 | Chinese | `Language::Chinese` | `chinese`, `zh` | 42 | 90.46% (Traditional) / 90.33% (Simplified) |
-| Korean | `Language::Korean` | `korean`, `ko` | 38 | 99.91% |
-| English | `Language::English` | `english`, `en` | 42 | 98.59% |
+| Korean | `Language::Korean` | `korean`, `ko` | 38 | 99.88% |
+| English | `Language::English` | `english`, `en` | 42 | 98.55% |
 | Thai | `Language::Thai` | `thai`, `th` | 45 | 89.05% |
 | Classical Chinese | `Language::ClassicalChinese` | `classical_chinese`, `lzh` | 38 | 98.31% (95.21% on works held out of training) |
-| Vietnamese | `Language::Vietnamese` | `vietnamese`, `vi` | 41 | 91.07% |
+| Vietnamese | `Language::Vietnamese` | `vietnamese`, `vi` | 41 | 90.88% |
 | Cantonese | `Language::Cantonese` | `cantonese`, `yue` | 42 | 86.76% on documents held out of training (85.22% on a document held out of every choice) |
 | Lao | `Language::Lao` | `lao`, `lo` | 45 | 85.36% (HVULao_NLP) |
-| French | `Language::French` | `french`, `fr` | 42 | 99.77% (GSD); 99.68% (ParisStories), 99.64% (Rhapsodie) |
+| French | `Language::French` | `french`, `fr` | 42 | 99.77% (GSD); 99.73% (ParisStories), 99.61% (Rhapsodie) |
 | Classical Tibetan | `Language::ClassicalTibetan` | `classical_tibetan`, `xct` | 49 | 91.47% on parts of the texts held out of training |
 | Spanish | `Language::Spanish` | `spanish`, `es` | 42 | 99.81% (GSD); 99.94% (AnCora) |
 
