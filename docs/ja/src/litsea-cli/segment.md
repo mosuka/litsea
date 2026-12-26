@@ -20,7 +20,7 @@ echo "text" | litsea segment [OPTIONS] <MODEL_URI>
 |--------|---------|------------|
 | `-l`, `--language <LANGUAGE>` | `japanese` | 文字タイプ分類に使用する言語。[サポート言語](../language-support/overview.md#サポート言語)の名前かコード（`japanese` / `ja` など）を指定する。一覧は `--help` に表示される |
 | `--pos` | off | 品詞推定付き分割を有効にします。[二段構成](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage)モデル（`train --pos`）が必要です |
-| `--format <FORMAT>` | `space` | 出力形式（issue #358）。`space` はトークンを空白 1 つで区切り、`tsv` はタブで区切ります。`tsv` は `evaluate --format tsv` と `extract --format tsv` が読む形式です（[タブ区切りの出力](#タブ区切りの出力--format-tsv)を参照）。`tsv` では、前後の空白を除いた後もタブを含む入力行はエラーになります |
+| `--format <FORMAT>` | `space` | 出力形式（issue #358）。`space` はトークンを空白 1 つで区切り、`tsv` はタブで区切ります。`tsv` は `evaluate` と `train` が読む形式です（[タブ区切りの出力](#タブ区切りの出力--format-tsv)を参照）。`tsv` では、前後の空白を除いた後もタブを含む入力行はエラーになります |
 | `--threads <N>` | `1` | バッチ分割のワーカースレッド数（issue #185）。既定値では従来どおりのシングルスレッド動作。`N > 1` では入力行を並列に分割しつつ**入力順で**出力するため、出力はどちらでもバイト単位で同一です（`--pos` の有無を問わず使用可）。大きな入力の実時間はコア数に応じて短縮されますが、1 行あたりのレイテンシは変わりません。`N` は 1 から 65535 までで、`--threads 0` はエラーになります |
 | `--user-words <FILE>` | なし | ユーザー辞書（issue #263、#264、#276）。1 行 1 語の UTF-8 ファイルで、語の後ろに TAB と UPOS タグを続けることもできます。登録語の出現箇所はすべて 1 トークンとして出力されます — 両端に境界を置き、内側には置きません。重なった出現箇所は leftmost-longest で解決します。`--pos` では、タグ付きの語のトークンに登録されたタグを付けます。タグ付きの 1 文字の語は境界を変えず、その 1 文字ちょうどのトークンのタグだけを置き換えます。タグのない 1 文字の語と空行は無視されます |
 | `--user-words-gate <RATIO>` | なし | `--user-words` の flip ratio による gate（`0.0..=1.0`）。語が覆すモデルの margin の割合が `RATIO` 以下のときだけ出現箇所を適用します（`0` = モデルがすでに同意している場所だけ、`1` = 常に）。`--user-words` が必要です |
@@ -244,9 +244,9 @@ echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." \
 Tôi/PRON| /X|là/AUX| /X|sinh viên/NOUN| /X|trường/NOUN| /X|Đại học/NOUN| /X|Bách khoa/PROPN| /X|Hà Nội/PROPN|./PUNCT
 ```
 
-この出力は、[`evaluate --format tsv`](evaluate.md) と
-[`extract --format tsv`](extract.md) が読む空白保持 TSV そのものです
-（`--pos` では、それぞれの `--pos` の形式）。モデルの出力を、そのまま
+この出力は、[`evaluate`](evaluate.md) と
+[`train`](train.md) が読む空白保持 TSV そのものです
+（`--pos` では、タグ付きの形式）。モデルの出力を、そのまま
 ゴールドとして採点したり、直してゴールドや学習用のコーパスにしたりできます。
 
 トークンの中にタブは書けず、litsea のどのコーパス形式もタブを含むトークンを

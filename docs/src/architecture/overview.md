@@ -10,17 +10,18 @@ Litsea has two main workflows: **training** and **segmentation**. POS tagging ru
 
 ```mermaid
 flowchart LR
-    A["Corpus (text)"] --> B["Extractor"]
-    B --> C["Features File (.txt)"]
-    C --> D["Trainer (AdaBoost)"]
+    A["Corpus (text)"] --> B["Features of every position"]
+    B --> C["Averaged Perceptron"]
+    C --> D["One weight per feature"]
     D --> E["Model File (.model)"]
 ```
 
-1. **Corpus preparation** -- Prepare text with words separated by spaces
-2. **Feature extraction** -- The `Extractor` reads the corpus, classifies characters by type, and outputs labeled feature vectors
-3. **Model training** -- The `Trainer` feeds features into AdaBoost, which iteratively selects the most informative features and produces a compact model
+1. **Corpus preparation** -- Prepare text whose words are separated by spaces or tabs
+2. **Feature extraction** -- `train::segmentation` (`litsea train`) classifies the characters by type and builds the features of every position between two characters
+3. **Model training** -- An averaged perceptron with the classes "boundary" and "no boundary" goes through the corpus several times
+4. **Collapse** -- The two weights of a feature become one, their difference, which decides the same way. The result has the model format of [AdaBoost](../algorithm/adaboost.md), which `litsea train --adaboost` trains directly
 
-The bundled segmentation models reach the same model format by a different training route: they are trained as a 2-class Averaged Perceptron (`litsea train --perceptron`, `PerceptronTrainer`) and losslessly collapsed into AdaBoost-format weights by `scripts/collapse_binary_perceptron.py` (see [Pre-trained Models](../pre-trained-models.md#training-procedure)). The segmentation pipeline below is the same for both.
+See [Pre-trained Models](../pre-trained-models.md#training-procedure) for how the bundled models were trained. The segmentation pipeline below is the same for all of them.
 
 ### Segmentation Pipeline
 
@@ -38,7 +39,7 @@ flowchart LR
 
 ### POS Tagging Pipeline
 
-POS tags come from the two-stage model: stage 1 is a binary boundary classifier that labels each character position `B` (a word starts here) or `O` (continuation), and stage 2 tags each resulting word with one of the 17 UPOS tags. `litsea extract --pos` writes the training files from a `word/POS` corpus, `litsea train --pos` (`TwoStageTrainer`) builds a `litsea-two-stage` model from them, and `Segmenter::with_two_stage_learner` with `segment_with_pos()` (`litsea segment --pos`) segments and tags the input (see [Two-Stage Tagging](../algorithm/two-stage-tagging.md)). The earlier joint model, which predicted one of 18 `B-<UPOS>` / `O` labels per character, was removed; loading such a model file fails with an error that asks you to retrain with `litsea train --pos`.
+POS tags come from the two-stage model: stage 1 is a binary boundary classifier that labels each character position `B` (a word starts here) or `O` (continuation), and stage 2 tags each resulting word with one of the 17 UPOS tags. `litsea train --pos` (`train::pos`) builds a `litsea-two-stage` model from a `word/POS` corpus, and `Segmenter::with_two_stage_learner` with `segment_with_pos()` (`litsea segment --pos`) segments and tags the input (see [Two-Stage Tagging](../algorithm/two-stage-tagging.md)). The earlier joint model, which predicted one of 18 `B-<UPOS>` / `O` labels per character, was removed; loading such a model file fails with an error that asks you to retrain with `litsea train --pos`.
 
 ## Design Principles
 

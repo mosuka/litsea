@@ -175,7 +175,7 @@ SE 0.02 です）:
 書き換え（28,473 文）、敬称（`Sra.`）のための文を 140 足し、一部の文を 1 行につないだ
 もの（21,535 行。issue #501。
 [コーパスの準備](../training-guide/preparing-corpus.md#1-行に複数の文)を参照）で学習し、test split に対して、空白トークンを
-スコアリングから除外した `litsea evaluate --format tsv` で採点しています。
+スコアリングから除外した `litsea evaluate` で採点しています。
 「規則」は、モデルを使わずに、空白と、句読点・記号の各文字の前後で分割したもの
 です。スタイルを書いた行は、同じ test split をそのスタイルで書き換えたものです。
 PUD と COSER は、モデルの学習に使っていないツリーバンクです。
@@ -202,15 +202,15 @@ train=$(bash scripts/download_udtreebank.sh -l es -o /tmp)
 test="${train%-train.conllu}-test.conllu"
 bash scripts/corpus_udtreebank.sh -s "$test" /tmp/spanish_ancora_test.tsv
 bash scripts/corpus_udtreebank.sh -p -s "$test" /tmp/spanish_ancora_test_pos_spaced.tsv
-litsea evaluate -l spanish --format tsv models/spanish.model /tmp/spanish_ancora_test.tsv
-litsea evaluate --pos --format tsv -l spanish models/spanish_pos.model /tmp/spanish_ancora_test_pos_spaced.tsv
+litsea evaluate -l spanish models/spanish.model /tmp/spanish_ancora_test.tsv
+litsea evaluate --pos -l spanish models/spanish_pos.model /tmp/spanish_ancora_test_pos_spaced.tsv
 ```
 
 ### spanish.model
 
 - **学習コーパス**: 2 つの train split、半分を書き換え、一部の文を
   つないだもの（敬称のための文を含めて 21,535 行、空白保持 TSV コーパス）
-- **学習オプション**: `--format tsv --tag-free`、ベーステンプレートと `TW`、
+- **学習オプション**: `--tag-free`、ベーステンプレートと `TW`、
   Averaged Perceptron を 10 エポック学習、AdaBoost のスカラー重みへ畳み込み、
   剪定なし（7,609 特徴量） -- 詳しい手順は
   [学習手順](../pre-trained-models.md#学習手順)を参照

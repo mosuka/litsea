@@ -140,7 +140,7 @@ of each rewritten as above (17,125 sentences), with 580 sentences added
 for titles (`Mme.`) and initials and some sentences joined into one line
 (13,333 lines; issue #501, see [Preparing a
 Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line)),
-and scored on the test splits with `litsea evaluate --format tsv`, space
+and scored on the test splits with `litsea evaluate`, space
 tokens excluded from scoring. "Rule" splits at spaces and around each punctuation or symbol
 character, without a model. The GSD rows below the first are the same
 test split rewritten in each style.
@@ -162,7 +162,7 @@ The GSD test split is in `resources/eval/` (`french_gsd_test.tsv` and
 
 - **Training corpus**: the three train splits, half rewritten, sentences
   added for titles and initials, some sentences joined (13,333 lines, space-preserving TSV corpus)
-- **Training options**: `--format tsv --tag-free`, the base templates and
+- **Training options**: `--tag-free`, the base templates and
   `TW`, 20 epochs of Averaged Perceptron training, collapsed to AdaBoost
   scalar weights, not pruned (9,733 features) -- see
   [Training Procedure](../pre-trained-models.md#training-procedure)

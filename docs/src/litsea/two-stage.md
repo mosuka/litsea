@@ -153,7 +153,7 @@ first line to identify its format — a dispatch heuristic, not full
 validation. `AdaBoost` is the plain segmentation format, with or without its
 `litsea-segmentation v<N>` version line (also the format of a collapsed
 two-stage stage 1); `AveragedPerceptron` is a standalone
-perceptron file (the output of `train --perceptron` and the payload format
+perceptron file (the output of `PerceptronTrainer` and the payload format
 of the `[stage2]` section — this was the removed joint POS model format,
 and is not loadable as a POS model); `TwoStage` is the `litsea-two-stage`
 container.

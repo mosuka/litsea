@@ -157,7 +157,7 @@ pub enum ModelKind {
 `litsea-segmentation v<N>` のバージョン行の有無を問いません（畳み込み済みの
 二段構成 stage 1 の形式でもあります）。
 `AveragedPerceptron` はスタンドアロンのパーセプトロンファイル
-（`train --perceptron` の出力であり、`[stage2]` セクションのペイロード
+（`PerceptronTrainer` の出力であり、`[stage2]` セクションのペイロード
 形式。これは削除された joint POS モデル形式であり、POS モデルとしては
 読み込めません）、`TwoStage` は `litsea-two-stage` コンテナです。
 

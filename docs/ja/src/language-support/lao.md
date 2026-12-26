@@ -160,14 +160,14 @@ UPOS に従って対応付けます: 関係詞の ທີ່（タイ語の ท�
 
 どちらのモデルも HVULao_NLP（commit ec8be4f1）の学習用の split 全体で学習し、
 その test split に対して、空白トークンをスコアリングから除外した
-`litsea evaluate --format tsv` で採点しています。ゴールドファイルはリポジトリに
+`litsea evaluate` で採点しています。ゴールドファイルはリポジトリに
 ありません（[学習データのライセンス](#学習データのライセンス)を参照）。
 [ゴールドファイルの作り直し](#ゴールドファイルの作り直し)のコマンドで作れます。
 
 ### lao.model
 
 - **学習コーパス**: HVULao_NLP の train（9,973 行、空白保持 TSV コーパス）
-- **学習オプション**: `--format tsv --tag-free`、ベーステンプレートと `TW`、`QW`、
+- **学習オプション**: `--tag-free`、ベーステンプレートと `TW`、`QW`、
   空白のまとめた判定、Averaged Perceptron を 10 エポック学習、AdaBoost の
   スカラー重みへ畳み込み、剪定なし（94,122 特徴量） -- 詳しい手順は
   [学習手順](../pre-trained-models.md#学習手順)を参照
@@ -200,8 +200,8 @@ test split は、学習用の split とまったく同じ基準では分割さ�
 hvu=$(bash scripts/download_hvulao.sh -o /tmp)
 scripts/corpus_hvulao.py --split test "$hvu" lao_hvulao_test.tsv
 scripts/corpus_hvulao.py --pos --split test "$hvu" lao_hvulao_test_pos.tsv
-litsea evaluate -l lao --format tsv ./models/lao.model lao_hvulao_test.tsv
-litsea evaluate -l lao --pos --format tsv ./models/lao_pos.model lao_hvulao_test_pos.tsv
+litsea evaluate -l lao ./models/lao.model lao_hvulao_test.tsv
+litsea evaluate -l lao --pos ./models/lao_pos.model lao_hvulao_test_pos.tsv
 ```
 
 ## 学習データのライセンス

@@ -25,12 +25,14 @@ graph LR
     A["litsea::segmenter"] --- B["Segmenter"]
     C["litsea::adaboost"] --- D["AdaBoost"]
     E["litsea::language"] --- F["Language"]
+    A2["litsea::corpus"] --- B2["Corpus, CorpusFormat"]
+    C2["litsea::train"] --- D2["segmentation, pos, adaboost"]
     G["litsea::extractor"] --- H["Extractor"]
-    I["litsea::trainer"] --- J["Trainer, PerceptronTrainer, TwoStageTrainer, TwoStageMetrics"]
+    I["litsea::trainer"] --- J["Trainer, PerceptronTrainer, TwoStageTrainer"]
     K["litsea::error"] --- L["LitseaError, Result"]
     M["litsea::perceptron"] --- N["AveragedPerceptron"]
     O["litsea::upos"] --- P["Upos, SegmentLabel"]
-    Q["litsea::metrics"] --- R["BinaryMetrics, MulticlassMetrics"]
+    Q["litsea::metrics"] --- R["BinaryMetrics, MulticlassMetrics, TwoStageMetrics"]
     S["litsea::evaluation"] --- T["PosMetrics, SegmentationMetrics"]
     U["litsea::two_stage"] --- V["ModelKind, TwoStageFeatureSet, TwoStageLearner"]
     W["litsea::user_dictionary"] --- X["UserDictionary"]
@@ -45,10 +47,12 @@ graph LR
 | `litsea::perceptron` | `AveragedPerceptron` | Multiclass classification (two-stage training), model I/O |
 | `litsea::upos` | `Upos`, `SegmentLabel` | UPOS POS tags, segment labels |
 | `litsea::language` | `Language` | Language definitions, character classification |
-| `litsea::extractor` | `Extractor` | Feature extraction from corpus |
-| `litsea::trainer` | `Trainer`, `PerceptronTrainer`, `TwoStageTrainer`, `TwoStageMetrics` | Training orchestration |
+| `litsea::corpus` | `Corpus`, `CorpusFormat` | Corpora of segmented sentences (see [Corpus and Training](litsea/train.md)) |
+| `litsea::train` | `segmentation`, `pos`, `adaboost` | Training a model from a corpus |
+| `litsea::extractor` | `Extractor` | Writing features files |
+| `litsea::trainer` | `Trainer`, `PerceptronTrainer`, `TwoStageTrainer` | Training from features files |
 | `litsea::error` | `LitseaError`, `Result` | Error type and result alias |
-| `litsea::metrics` | `BinaryMetrics`, `MulticlassMetrics` | Evaluation metrics (in-sample) |
+| `litsea::metrics` | `BinaryMetrics`, `MulticlassMetrics`, `TwoStageMetrics` | Evaluation metrics (in-sample) |
 | `litsea::evaluation` | `PosMetrics`, `SegmentationMetrics` | Held-out evaluation against a gold corpus |
 | `litsea::two_stage` | `ModelKind`, `TwoStageFeatureSet`, `TwoStageLearner` | Two-stage model container and model-kind detection |
 | `litsea::model_io` | `read_model_bytes` | Resolves a model URI (path, `file://`, or `http(s)://` with the `remote_model` feature) to raw bytes (async) |

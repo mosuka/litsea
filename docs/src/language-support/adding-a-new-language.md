@@ -203,14 +203,14 @@ File Format](../advanced/model-file-format.md#compatibility)).
 Litsea supports two corpus protocols, and the right choice depends on whether the language is written with spaces:
 
 - **Space-separated** (the default): words joined with a single space, one sentence per line. Used for languages written without spaces (such as Japanese and Chinese) or where spacing carries no boundary signal.
-- **Space-preserving TSV** (`--format tsv`, issue #152): tab-separated tokens where a token may itself be a literal space `" "`, so the original spacing survives into training as a first-class feature. Used for languages where the space itself is the strongest boundary signal (such as Korean and English), for languages whose text has spaces at some boundaries (such as Thai), and for languages whose words can contain spaces (such as Vietnamese).
+- **Space-preserving TSV** (issue #152): tab-separated tokens where a token may itself be a literal space `" "`, so the original spacing survives into training as a first-class feature. Used for languages where the space itself is the strongest boundary signal (such as Korean and English), for languages whose text has spaces at some boundaries (such as Thai), and for languages whose words can contain spaces (such as Vietnamese).
 
 If your language is written with spaces between words (like English, unlike Korean's inter-eojeol convention but the same underlying reasoning), use the space-preserving protocol:
 
 ```sh
 conllu_file=$(bash scripts/download_udtreebank.sh -l en -o /tmp)
 bash scripts/corpus_udtreebank.sh -s "$conllu_file" corpus.tsv
-litsea extract -l english --format tsv --tag-free corpus.tsv features.txt
+litsea train -l english --tag-free corpus.tsv my.model
 ```
 
 Decide by what the real input looks like, not by whether the language
@@ -308,27 +308,20 @@ is additive.
 
 ## Step 7: Train the Bundled Segmentation Model
 
-The bundled segmentation models are **not** trained with plain `litsea
-train -t/-i` (AdaBoost boosting). They are trained as a 2-class Averaged
-Perceptron and losslessly collapsed to the AdaBoost model format --
-see [Pre-trained Models: Training
-Procedure](../pre-trained-models.md#training-procedure) for the full
-derivation and the exact five-step recipe
-(extract → relabel `1`/`-1` to `B`/`O` → `train --perceptron` →
-`scripts/collapse_binary_perceptron.py` → optionally prune). For a
-space-preserving-protocol language:
+`litsea train` makes the model from the corpus. For a language whose text
+has spaces, for example:
 
 ```sh
-litsea extract -l english --format tsv --tag-free corpus.tsv features.txt
-sed -i 's/^1\t/B\t/; s/^-1\t/O\t/' features.txt
-litsea train --perceptron --num-epochs 100 features.txt perceptron.model
-scripts/collapse_binary_perceptron.py perceptron.model collapsed.model
-scripts/prune_adaboost_model.py collapsed.model models/english.model 10000
+litsea train -l english --tag-free --epochs 100 --prune 10000 corpus.tsv models/english.model
 ```
+
+[Training Procedure](../pre-trained-models.md#training-procedure) has the
+command of every bundled model.
 
 Do not guess the epoch count or the tag-free/WC/TW/QW/SY decisions -- run a
 sweep on a held-out **dev** split (never the test split, which should be
-touched only once at the end) across a handful of epoch counts, and compare
+touched only once at the end). `litsea train --dev` scores every epoch count
+in one run, and `litsea model prune` makes several sizes of one model. Compare
 tag-free vs. tagged and (per Step 5) WC vs. no-WC, TW vs. no-TW, QW vs.
 no-QW and, for a language that separates syllables with spaces or a mark, SY vs.
 no-SY at the best epoch count for each. English's sweep before `TW`, for example, found
@@ -379,8 +372,7 @@ space-delimited, so it uses the space-preserving corpus (see below):
 
 ```sh
 bash scripts/corpus_udtreebank.sh -p -s "$conllu_file" pos_corpus.tsv
-litsea extract --pos --format tsv -l english --stage2-features full pos_corpus.tsv pos_features
-litsea train --pos --num-epochs 50 pos_features models/english_pos.model
+litsea train -l english --pos --stage2-features full --epochs 50 pos_corpus.tsv models/english_pos.model
 ```
 
 Sweep `--stage2-features` (`fast`/`balanced`/`full`) on a dev split the same
@@ -391,7 +383,7 @@ set](../algorithm/two-stage-tagging.md#choosing-a-stage-2-feature-set)).
 
 **For a space-delimited language, train two-stage on the space-preserving
 corpus too** (issue #198), as the commands above do: generate it with
-`corpus_udtreebank.sh -p -s` and extract with `--pos --format tsv`.
+`corpus_udtreebank.sh -p -s`.
 
 This matters far more than it might look. Training on an unspaced
 concatenation costs Korean ~5.9pt of Word F1 and English ~20.8pt, because
@@ -405,7 +397,7 @@ packed model's fixed-tag path — also skipping the classifier for ~43% of
 tokens, which is a throughput win.
 
 For a language written without spaces, such as Japanese or Chinese, use the
-plain `-p` corpus and omit `--format tsv`: there is no spacing to preserve,
+plain `-p` corpus, without `-s`: there is no spacing to preserve,
 and the space-separated format already matches the real input.
 
 ## Step 9: Add Held-out Evaluation Gold Files
@@ -423,12 +415,12 @@ conllu_file_test="${conllu_file%-train.conllu}-test.conllu"
 bash scripts/corpus_udtreebank.sh -s "$conllu_file_test" resources/eval/english_ewt_test.tsv
 bash scripts/corpus_udtreebank.sh -p "$conllu_file_test" resources/eval/english_ewt_test_pos.txt
 bash scripts/corpus_udtreebank.sh -p -s "$conllu_file_test" resources/eval/english_ewt_test_pos_spaced.tsv
-litsea evaluate -l english --format tsv models/english.model resources/eval/english_ewt_test.tsv
-litsea evaluate -l english --pos --format tsv models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
+litsea evaluate -l english models/english.model resources/eval/english_ewt_test.tsv
+litsea evaluate -l english --pos models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
 ```
 
 A POS model trained on the space-preserving corpus (Step 8) is evaluated
-on the `_test_pos_spaced.tsv` file with `--pos --format tsv`. For a
+on the `_test_pos_spaced.tsv` file with `--pos`. For a
 space-delimited language, the unspaced `_test_pos.txt` file measures the
 older unspaced protocol (Korean and English keep theirs only to reproduce
 earlier numbers; see `resources/eval/README.md`); for a language written

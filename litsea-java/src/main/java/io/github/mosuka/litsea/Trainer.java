@@ -6,7 +6,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Trains a segmentation model with AdaBoost, from the features of {@link FeatureExtractor#extract}:
- * the model of {@code litsea train}.
+ * the model of {@code litsea train --adaboost}.
  *
  * <p>The calls on one trainer take turns. {@link #close} frees the trainer, now or when the call
  * that is running returns. A trainer that is not closed is freed when it is no longer reachable.
@@ -18,8 +18,8 @@ public final class Trainer implements AutoCloseable {
    * A trainer that reads a features file.
    *
    * @param threshold the training stops when the error rate of the best weak classifier of a round
-   *     is within this of 0.5 ({@code litsea train} uses 0.01)
-   * @param iterations the most rounds of boosting ({@code litsea train} uses 100)
+   *     is within this of 0.5 ({@code litsea train --adaboost} uses 0.01)
+   * @param iterations the most rounds of boosting ({@code litsea train --adaboost} uses 100)
    * @param features the path of the features
    * @throws NullPointerException {@code features} is null
    * @throws IllegalArgumentException the path has a lone surrogate

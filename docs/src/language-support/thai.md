@@ -74,8 +74,7 @@ use them only if it saw them in training. The Thai models are therefore
 trained on the **space-preserving TSV corpus**, like
 [Korean](korean.md#space-preserving-training) and
 [English](english.md#space-preserving-training): generate it with
-`corpus_udtreebank.sh -s` (or `-p -s` for the POS corpus) and extract
-features with `litsea extract --format tsv`. On the TUD dev split, with the
+`corpus_udtreebank.sh -s` (or `-p -s` for the POS corpus). On the TUD dev split, with the
 12-code variant, tag features and `WC` (30 epochs):
 
 | Training corpus | Dev text with spaces | Dev words without spaces |
@@ -92,7 +91,7 @@ the text as-is and emits each space as its own token.
 
 Both models are trained on the train split of UD Thai-TUD r2.19 (2,902
 sentences, CC BY-SA 4.0) and evaluated on its test split (363 sentences)
-with `litsea evaluate --format tsv`, space tokens excluded from scoring. The
+with `litsea evaluate`, space tokens excluded from scoring. The
 test split shares source documents with the train split (160 of its 187
 files also have sentences in the train split), so the
 [PUD](#other-test-sets) values below are the ones for text from elsewhere.
@@ -100,7 +99,7 @@ files also have sentences in the train split), so the
 ### thai.model
 
 - **Training corpus**: UD Thai-TUD (space-preserving TSV corpus)
-- **Training options**: `--format tsv` with the tag features, the `TW`
+- **Training options**: with the tag features, the `TW`
   character trigrams (issue #336) and the `QW` character 4-grams (issue
   #343), 10 epochs of Averaged Perceptron training, collapsed to AdaBoost
   scalar weights, pruned to the top 35,000 features by `|weight|` (62,075

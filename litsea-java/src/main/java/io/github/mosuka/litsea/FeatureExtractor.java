@@ -7,7 +7,7 @@ import java.util.Objects;
  * Extracts the features of a training corpus, which a trainer reads: {@link #extract} for {@link
  * Trainer} and {@link PerceptronTrainer}, {@link #extractTwoStage} for {@link TwoStageTrainer}.
  *
- * <p>A corpus has the formats of {@code litsea extract}: the words separated by spaces, or, with
+ * <p>A corpus has the formats of {@code litsea train}: the words separated by spaces, or, with
  * {@code tsv}, the space-preserving TSV format, which keeps the spaces of the text as tokens (as
  * the corpora of Korean, English, Thai and Vietnamese do). The training guide of the documentation
  * describes both.

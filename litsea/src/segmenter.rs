@@ -824,7 +824,7 @@ impl Segmenter {
     /// (issue #306) made Japanese and Chinese slightly worse on the UD dev
     /// splits at their bundled epoch counts and left Korean and English
     /// unchanged.
-    fn process_tokens<'a, L, I, F>(
+    pub(crate) fn process_tokens<'a, L, I, F>(
         &self,
         tokens: I,
         cont_label: L,

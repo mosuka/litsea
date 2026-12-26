@@ -1,6 +1,6 @@
 # Averaged Perceptron
 
-The `AveragedPerceptron` struct implements multiclass classification over opaque string labels. It is the training-side learner behind both stages of the two-stage POS architecture and the bundled segmentation models' collapse recipe (`litsea train --perceptron`).
+The `AveragedPerceptron` struct implements multiclass classification over opaque string labels. It is the training-side learner behind both stages of the two-stage POS architecture and the segmentation models (see [Corpus and Training](train.md)).
 
 ## Definition
 

@@ -109,11 +109,8 @@ async fn main() -> litsea::Result<()> {
 
 `PerceptronTrainer` is the generic Averaged Perceptron counterpart of
 `Trainer`: it trains a multiclass **Averaged Perceptron** over opaque
-string labels from a features file (`litsea train --perceptron`). Its main
-use is training the 2-class (`B`/`O`) boundary perceptron that the collapse
-recipe (see [Pre-trained
-Models](../pre-trained-models.md#training-procedure)) turns into the
-bundled AdaBoost-format segmentation models.
+string labels from a features file. To train a segmentation model from a
+corpus, use [`train::segmentation`](train.md) instead.
 
 ### `PerceptronTrainer::new`
 

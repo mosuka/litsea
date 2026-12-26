@@ -181,7 +181,7 @@ segmenting a text that has them.
 
 - **Training corpus**: the four texts, units and pages (32,302 lines,
   space-preserving TSV corpus)
-- **Training options**: `--format tsv --tag-free`, the base templates, `TW`
+- **Training options**: `--tag-free`, the base templates, `TW`
   and `SY1` to `SY7`, 20 epochs of Averaged Perceptron training, collapsed to
   AdaBoost scalar weights, not pruned (91,086 features) -- see
   [Training Procedure](../pre-trained-models.md#training-procedure)

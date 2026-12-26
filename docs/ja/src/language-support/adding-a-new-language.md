@@ -157,14 +157,14 @@ templates: TemplateSet { wc: false, tw: true, qw: true, sy: false, sy_wide: fals
 Litseaは2種類のコーパスプロトコルをサポートしており、どちらを選ぶかは対象言語がスペース区切りで表記されるかどうかで決まります:
 
 - **スペース区切り**（デフォルト）: 単語を1個のスペースでつなぎ、1行1文とする形式。スペースなしで表記される言語（日本語、中国語など）や、スペースが境界シグナルを持たない場合に使用します。
-- **空白保持 TSV**（`--format tsv`、issue #152）: トークンをタブで区切り、トークン自体がリテラルなスペース `" "` になり得る形式で、元の空白がそのまま学習用の一級特徴量として残ります。スペース自体が最も強い境界シグナルとなる言語（韓国語、英語など）と、一部の境界にスペースがあるテキストの言語（タイ語など）、語がスペースを含みうる言語（ベトナム語など）に使用します。
+- **空白保持 TSV**（issue #152）: トークンをタブで区切り、トークン自体がリテラルなスペース `" "` になり得る形式で、元の空白がそのまま学習用の一級特徴量として残ります。スペース自体が最も強い境界シグナルとなる言語（韓国語、英語など）と、一部の境界にスペースがあるテキストの言語（タイ語など）、語がスペースを含みうる言語（ベトナム語など）に使用します。
 
 対象言語が単語間にスペースを入れて表記される場合（英語のように。韓国語の語節間の慣習とは異なりますが、根底にある理由は同じです）は、空白保持プロトコルを使用します:
 
 ```sh
 conllu_file=$(bash scripts/download_udtreebank.sh -l en -o /tmp)
 bash scripts/corpus_udtreebank.sh -s "$conllu_file" corpus.tsv
-litsea extract -l english --format tsv --tag-free corpus.tsv features.txt
+litsea train -l english --tag-free corpus.tsv my.model
 ```
 
 言語が*単語*をスペースで区切るかどうかではなく、実際の入力がどのような形かで
@@ -222,17 +222,15 @@ dev の単語 F1 は 0.16 ポイント上がりました（標準誤差 0.03。
 
 ## 手順7: 同梱分割モデルを学習
 
-同梱の分割モデルは、プレーンな `litsea train -t/-i`（AdaBoost ブースティング）では学習して**いません**。2クラスの Averaged Perceptron として学習し、無損失で AdaBoost モデル形式へ畳み込んでいます -- 導出の全体と正確な5ステップの手順（抽出 → 境界ラベル `1`/`-1` を `B`/`O` にリマップ → `train --perceptron` → `scripts/collapse_binary_perceptron.py` → 任意で剪定）は[事前学習済みモデル: 学習手順](../pre-trained-models.md#学習手順)を参照してください。空白保持プロトコルの言語の場合:
+`litsea train` が、コーパスからモデルを作ります。たとえば、テキストに空白がある言語の場合:
 
 ```sh
-litsea extract -l english --format tsv --tag-free corpus.tsv features.txt
-sed -i 's/^1\t/B\t/; s/^-1\t/O\t/' features.txt
-litsea train --perceptron --num-epochs 100 features.txt perceptron.model
-scripts/collapse_binary_perceptron.py perceptron.model collapsed.model
-scripts/prune_adaboost_model.py collapsed.model models/english.model 10000
+litsea train -l english --tag-free --epochs 100 --prune 10000 corpus.tsv models/english.model
 ```
 
-エポック数や tag-free/WC/TW/QW/SY の判断を推測で決めないでください -- held-out の**dev** split（最後に一度だけ触れるべき test split には触れない）でいくつかのエポック数のスイープを行い、それぞれの最良エポック数で tag-free とタグありの比較、および（手順5に従って）WC ありとなし、TW ありとなし、QW ありとなし、音節を空白や記号で区切る言語では SY ありとなしの比較を行ってください。例えば `TW` 導入前の英語のスイープでは、品質は20エポックでピークに達し、それ以降はわずかに悪化することがわかりました。`TW` を加えた後（issue #336）は、選ばれた設定が 100 エポック・10,000 特徴量への剪定に移りました -- 一発だけの低エポック実行ではモデルの実際の品質を過小評価してしまい、一発だけの高エポック実行では、すでに通り過ぎた収束点ではなく過学習が天井であるかのように見えてしまいます。
+同梱モデルそれぞれのコマンドは、[学習手順](../pre-trained-models.md#学習手順)にあります。
+
+エポック数や tag-free/WC/TW/QW/SY の判断を推測で決めないでください -- held-out の**dev** split（最後に一度だけ触れるべき test split には触れない）でスイープを行ってください。`litsea train --dev` は 1 回の学習ですべてのエポック数を採点し、`litsea model prune` は 1 つのモデルからいくつかの大きさを作ります。それぞれの最良エポック数で tag-free とタグありの比較、および（手順5に従って）WC ありとなし、TW ありとなし、QW ありとなし、音節を空白や記号で区切る言語では SY ありとなしの比較を行ってください。例えば `TW` 導入前の英語のスイープでは、品質は20エポックでピークに達し、それ以降はわずかに悪化することがわかりました。`TW` を加えた後（issue #336）は、選ばれた設定が 100 エポック・10,000 特徴量への剪定に移りました -- 一発だけの低エポック実行ではモデルの実際の品質を過小評価してしまい、一発だけの高エポック実行では、すでに通り過ぎた収束点ではなく過学習が天井であるかのように見えてしまいます。
 
 まず、dev split が同梱モデルの実際の入力を測れているかを確かめてください。
 UD Classical_Chinese-Kyoto は 3 つの split を同じ作品から切り出しているため、
@@ -269,17 +267,16 @@ UPOS に対応付けます（[ラオ語](lao.md#学習コーパス)を参照）�
 
 ```sh
 bash scripts/corpus_udtreebank.sh -p -s "$conllu_file" pos_corpus.tsv
-litsea extract --pos --format tsv -l english --stage2-features full pos_corpus.tsv pos_features
-litsea train --pos --num-epochs 50 pos_features models/english_pos.model
+litsea train -l english --pos --stage2-features full --epochs 50 pos_corpus.tsv models/english_pos.model
 ```
 
 上記のエポックスイープと同様に、dev split で `--stage2-features`（`fast`/`balanced`/`full`）をスイープしてください。どのセットにも、最良になった言語があります: `fast` は日本語、`balanced` は中国語、`full` は韓国語です（[stage-2 特徴量セットの選び方](../algorithm/two-stage-tagging.md#stage-2-特徴量セットの選び方)を参照）。
 
-**スペース区切りの言語では、二段構成モデルも空白保持コーパスで学習してください**（issue #198）。上のコマンドのとおり、コーパスは `corpus_udtreebank.sh -p -s` で生成し、`--pos --format tsv` で抽出します。
+**スペース区切りの言語では、二段構成モデルも空白保持コーパスで学習してください**（issue #198）。上のコマンドのとおり、コーパスは `corpus_udtreebank.sh -p -s` で生成します。
 
 これは見た目以上に大きな影響があります。空白なしで連結したコーパスで学習すると、単語 F1 は韓国語で約 5.9 ポイント、英語で約 20.8 ポイント低下します。学習と推論の不一致が同時に 2 つ生じるためです: stage-1 はほとんどの語境界を示すスペースを一度も目にせず、stage-2 のコンテキスト特徴量（`L*`/`R*`/`cl*`/`cr*`）は学習時と推論時とで異なる隣接要素を見ることになります。空白トークンには stage-2 の学習行が与えられません（スペース付きコーパスでは行の約 43% を占め、退化した 1 クラスの学習になってしまうため）が、語彙表エントリは与えられます。これにより候補が1つだけになり、packed モデルの固定タグのパスを通じて決定的にタグ付けされます -- トークンの約 43% で分類器をスキップできるため、スループット面でも有利です。
 
-スペースを使わずに表記される言語（日本語、中国語など）では、素の `-p` コーパスを使い、`--format tsv` を付けないでください: 保持すべき空白がなく、スペース区切りの形式がすでに実際の入力と一致しています。
+スペースを使わずに表記される言語（日本語、中国語など）では、`-s` を付けない `-p` のコーパスを使ってください: 保持すべき空白がなく、スペース区切りの形式がすでに実際の入力と一致しています。
 
 ## 手順9: held-out 評価用ゴールドファイルを追加
 
@@ -290,11 +287,11 @@ conllu_file_test="${conllu_file%-train.conllu}-test.conllu"
 bash scripts/corpus_udtreebank.sh -s "$conllu_file_test" resources/eval/english_ewt_test.tsv
 bash scripts/corpus_udtreebank.sh -p "$conllu_file_test" resources/eval/english_ewt_test_pos.txt
 bash scripts/corpus_udtreebank.sh -p -s "$conllu_file_test" resources/eval/english_ewt_test_pos_spaced.tsv
-litsea evaluate -l english --format tsv models/english.model resources/eval/english_ewt_test.tsv
-litsea evaluate -l english --pos --format tsv models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
+litsea evaluate -l english models/english.model resources/eval/english_ewt_test.tsv
+litsea evaluate -l english --pos models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
 ```
 
-空白保持コーパスで学習した品詞モデル（手順8）は、`_test_pos_spaced.tsv` ファイルに対して `--pos --format tsv` で評価します。スペース区切りの言語では、空白なしの `_test_pos.txt` ファイルは以前の空白非保持プロトコルを測るもので、韓国語と英語では以前の数値を再現するためだけに残しています（`resources/eval/README.md` を参照）。スペースを使わずに表記される言語では、これが品詞用のゴールドファイルです。
+空白保持コーパスで学習した品詞モデル（手順8）は、`_test_pos_spaced.tsv` ファイルに対して `--pos` で評価します。スペース区切りの言語では、空白なしの `_test_pos.txt` ファイルは以前の空白非保持プロトコルを測るもので、韓国語と英語では以前の数値を再現するためだけに残しています（`resources/eval/README.md` を参照）。スペースを使わずに表記される言語では、これが品詞用のゴールドファイルです。
 
 データのライセンスが文の再配布を認めていない場合は、ゴールドファイルを含めず、
 代わりにそれを作り直すコマンドを文書に書いてください。出典のウェブサイトが

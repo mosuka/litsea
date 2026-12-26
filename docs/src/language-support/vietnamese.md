@@ -42,7 +42,7 @@ instead, and the two read apart without counting (see
 
 Training and gold corpora must keep the spaces as tokens: the
 space-preserving TSV that `corpus_udtreebank.sh -s` writes (`-p -s` with
-POS tags), read with `--format tsv`. A space-separated corpus would split
+POS tags). A space-separated corpus would split
 `sinh viên` into two words.
 
 ## Deciding a Space Once

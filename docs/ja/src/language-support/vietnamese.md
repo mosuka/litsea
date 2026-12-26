@@ -39,8 +39,8 @@ Tôi/PRON  /X là/AUX  /X sinh viên/NOUN  /X trường/NOUN  /X Đại học/NO
 空白を数えなくても 2 つを区別できます（[タブ区切りの出力](../litsea-cli/segment.md#タブ区切りの出力--format-tsv)を参照）。
 
 学習コーパスとゴールドのコーパスは、空白をトークンとして残す必要があります:
-`corpus_udtreebank.sh -s`（品詞タグ付きは `-p -s`）が書き出す空白保持 TSV を、
-`--format tsv` で読みます。空白区切りのコーパスでは、`sinh viên` が 2 語に
+`corpus_udtreebank.sh -s`（品詞タグ付きは `-p -s`）が書き出す空白保持 TSV を
+使ってください。空白区切りのコーパスでは、`sinh viên` が 2 語に
 分かれてしまいます。
 
 ## 空白を 1 回で判定する

@@ -21,18 +21,16 @@ use std::io::{self, BufRead};
 #[cfg(not(target_arch = "wasm32"))]
 use std::path::Path;
 
-use rustc_hash::FxHashMap;
-
 use crate::error::Result;
 use crate::evaluation::parse_gold_pos_line;
 use crate::language::Language;
 use crate::segmenter::Segmenter;
-use crate::two_stage::{TwoStageFeatureSet, sort_lexicon_entry, write_lexicon};
+use crate::train::{LexiconCounts, word_rows};
+use crate::two_stage::{TwoStageFeatureSet, write_lexicon};
 // Only the path-based two-stage extractor derives the three file names.
 #[cfg(not(target_arch = "wasm32"))]
 use crate::two_stage::two_stage_paths;
-use crate::upos::{SegmentLabel, Upos};
-use crate::word_features::write_word_features;
+use crate::upos::SegmentLabel;
 
 /// Extractor struct for processing text data and extracting features.
 /// It reads pre-segmented sentences from a corpus file (the word boundaries
@@ -59,52 +57,6 @@ impl Default for Extractor {
     fn default() -> Self {
         Self::new(Language::default())
     }
-}
-
-/// Accumulates the surface-to-tag counts that become the lexicon file.
-///
-/// Kept in memory for the whole corpus (as it always has been) and
-/// serialized once at the end, so the path-based and in-memory extractors
-/// share both the accumulation and the ordering rules.
-#[derive(Default)]
-struct LexiconCounts {
-    /// Surface form to per-tag occurrence counts.
-    counts: FxHashMap<String, FxHashMap<Upos, u32>>,
-}
-
-impl LexiconCounts {
-    /// Records one occurrence of a surface with a tag.
-    ///
-    /// # Arguments
-    /// * `surface` - The word's surface form.
-    /// * `tag` - Its UPOS tag.
-    fn observe(&mut self, surface: &str, tag: Upos) {
-        *self.counts.entry(surface.to_string()).or_default().entry(tag).or_insert(0) += 1;
-    }
-
-    /// Converts the counts into the sorted form the lexicon file stores.
-    ///
-    /// # Returns
-    /// Each surface's tags, most frequent first (ties by tag name).
-    fn finish(self) -> FxHashMap<String, Vec<(Upos, u32)>> {
-        self.counts
-            .into_iter()
-            .map(|(surface, counts)| {
-                let mut entry: Vec<(Upos, u32)> = counts.into_iter().collect();
-                sort_lexicon_entry(&mut entry);
-                (surface, entry)
-            })
-            .collect()
-    }
-}
-
-/// Scratch buffers reused across corpus lines by the two-stage extractor.
-#[derive(Default)]
-struct TwoStageLineState {
-    /// Formatted stage-1 rows for the current line.
-    stage1_rows: Vec<String>,
-    /// Stage-2 word features for the current word.
-    stage2_feats: Vec<String>,
 }
 
 /// The byte order mark (U+FEFF) that editors saving "UTF-8 with BOM" put
@@ -378,7 +330,7 @@ impl Extractor {
     ///
     /// Corpus format: `"word/POS word/POS ..."`, parsed with
     /// [`crate::evaluation::parse_gold_pos_line`] (last-`/`-wins, a
-    /// slash-less token gets [`Upos::X`]).
+    /// slash-less token gets [`Upos::X`](crate::Upos::X)).
     ///
     /// # Arguments
     /// * `corpus_path` - The path to the POS-tagged corpus file.
@@ -468,7 +420,7 @@ impl Extractor {
     /// them at inference.
     ///
     /// Whitespace tokens get **no stage-2 row** — they are ~43% of tokens in
-    /// a spaced corpus and would form one degenerate [`Upos::X`] class,
+    /// a spaced corpus and would form one degenerate [`Upos::X`](crate::Upos::X) class,
     /// distorting the in-sample stage-2 metrics — but they **do** get a
     /// lexicon entry, and they **do** advance the character offset so
     /// neighbouring words' context features include the space. The
@@ -569,7 +521,6 @@ impl Extractor {
         let mut stage2_out = io::BufWriter::new(File::create(stage2_path)?);
         let mut lexicon = LexiconCounts::default();
 
-        let mut state = TwoStageLineState::default();
         for line in lines_without_bom(corpus) {
             let line = line?;
             self.extract_two_stage_line(
@@ -577,7 +528,6 @@ impl Extractor {
                 &mut stage1_out,
                 &mut stage2_out,
                 &mut lexicon,
-                &mut state,
                 feature_set,
                 tsv,
             )?;
@@ -624,7 +574,6 @@ impl Extractor {
         W3: Write,
     {
         let mut lexicon = LexiconCounts::default();
-        let mut state = TwoStageLineState::default();
 
         for line in strip_bom(corpus).lines() {
             self.extract_two_stage_line(
@@ -632,7 +581,6 @@ impl Extractor {
                 stage1_out,
                 stage2_out,
                 &mut lexicon,
-                &mut state,
                 feature_set,
                 tsv,
             )?;
@@ -648,7 +596,6 @@ impl Extractor {
     /// * `stage1_out` - Where to write the stage-1 rows.
     /// * `stage2_out` - Where to write the stage-2 rows.
     /// * `lexicon` - The lexicon counts accumulated so far.
-    /// * `state` - Reusable scratch buffers.
     /// * `feature_set` - Which stage-2 word templates to write.
     /// * `tsv` - Whether the corpus is in the space-preserving TSV format.
     ///
@@ -664,7 +611,6 @@ impl Extractor {
         stage1_out: &mut W1,
         stage2_out: &mut W2,
         lexicon: &mut LexiconCounts,
-        state: &mut TwoStageLineState,
         feature_set: TwoStageFeatureSet,
         tsv: bool,
     ) -> Result<()>
@@ -678,10 +624,7 @@ impl Extractor {
 
         let segmenter = &self.segmenter;
         let language = segmenter.language();
-        let TwoStageLineState {
-            stage1_rows,
-            stage2_feats,
-        } = state;
+        let mut stage1_rows: Vec<String> = Vec::new();
 
         // Stage 1: character-level attribute generation over the POS-tagged
         // corpus, with the label collapsed to the boundary class.
@@ -697,42 +640,21 @@ impl Extractor {
         } else {
             segmenter.add_corpus_with_pos_writer(line, collect_stage1);
         }
-        for row in stage1_rows.drain(..) {
+        for row in stage1_rows {
             writeln!(stage1_out, "{}", row)?;
         }
 
         // Stage 2 + lexicon: one row per word, keyed by its UPOS tag.
-        // Parsed with the same separator stage 1 just used, so `sent` and
-        // the offsets below match the stage-1 training text exactly.
+        // Parsed with the same separator stage 1 just used, so the text is
+        // the stage-1 training text exactly.
+        let mut stage2_rows: Vec<String> = Vec::new();
         let tokens = parse_gold_pos_line(line, tsv);
-        let sent: Vec<char> = tokens.iter().flat_map(|(w, _)| w.chars()).collect();
-        let type_ids: Vec<u8> = sent.iter().map(|&c| language.char_type_id(c)).collect();
-        let mut start = 0usize;
-        for (surface, tag) in &tokens {
-            let wlen = surface.chars().count();
-            if wlen == 0 {
-                continue;
-            }
-            let end = start + wlen;
-            // Whitespace tokens get no stage-2 row (they would form one
-            // degenerate class and distort the in-sample metrics) but do get
-            // a lexicon entry, and do advance the offset so neighbouring
-            // words' context features include the space.
-            if !surface.chars().all(char::is_whitespace) {
-                stage2_feats.clear();
-                write_word_features(
-                    language,
-                    &sent,
-                    &type_ids,
-                    start,
-                    end,
-                    |tid| feature_set.includes(tid),
-                    &mut |f| stage2_feats.push(f),
-                );
-                writeln!(stage2_out, "{}\t{}", tag, stage2_feats.join("\t"))?;
-            }
-            lexicon.observe(surface, *tag);
-            start = end;
+        let tokens = tokens.iter().map(|(word, tag)| (word.as_str(), *tag));
+        word_rows(language, tokens, feature_set, lexicon, |tag, features| {
+            stage2_rows.push(format!("{}\t{}", tag, features.join("\t")));
+        });
+        for row in stage2_rows {
+            writeln!(stage2_out, "{}", row)?;
         }
 
         Ok(())

@@ -4,7 +4,7 @@ Understanding model quality is essential for producing good segmentation results
 
 ## Metrics
 
-The `train` command outputs three key metrics after training. These are
+`litsea train` prints accuracy, precision and recall after training. These are
 **in-sample** metrics: they are measured on the training data itself, so
 they overestimate how the model performs on unseen text. For a realistic
 picture, always evaluate on a held-out corpus that was not used for
@@ -147,15 +147,15 @@ splits, the Vietnamese ones on the train and dev splits):
 
 ```sh
 litsea evaluate -l japanese models/japanese.model resources/eval/japanese_gsd_test.txt
-litsea evaluate -l korean --format tsv models/korean.model resources/eval/korean_gsd_test.tsv
+litsea evaluate -l korean models/korean.model resources/eval/korean_gsd_test.tsv
 litsea evaluate -l chinese models/chinese.model resources/eval/chinese_gsd_test.txt
-litsea evaluate -l english --format tsv models/english.model resources/eval/english_ewt_test.tsv
-litsea evaluate -l thai --format tsv models/thai.model resources/eval/thai_tud_test.tsv
+litsea evaluate -l english models/english.model resources/eval/english_ewt_test.tsv
+litsea evaluate -l thai models/thai.model resources/eval/thai_tud_test.tsv
 litsea evaluate -l classical_chinese models/classical_chinese.model resources/eval/classical_chinese_kyoto_test.txt
-litsea evaluate -l vietnamese --format tsv models/vietnamese.model resources/eval/vietnamese_vtb_test.tsv
-litsea evaluate -l french --format tsv models/french.model resources/eval/french_gsd_test.tsv
-litsea evaluate -l spanish --format tsv models/spanish.model resources/eval/spanish_gsd_test.tsv
-litsea evaluate -l portuguese --format tsv models/portuguese.model resources/eval/portuguese_alienista_test.tsv
+litsea evaluate -l vietnamese models/vietnamese.model resources/eval/vietnamese_vtb_test.tsv
+litsea evaluate -l french models/french.model resources/eval/french_gsd_test.tsv
+litsea evaluate -l spanish models/spanish.model resources/eval/spanish_gsd_test.tsv
+litsea evaluate -l portuguese models/portuguese.model resources/eval/portuguese_alienista_test.tsv
 ```
 
 The Classical Chinese gold also comes per paragraph
@@ -168,7 +168,7 @@ well on the first and leave the periods inside a line uncut (issue #501):
 
 ```sh
 scripts/join_sentences.py --fraction 1 --max-sentences 5 resources/eval/english_ewt_test.tsv /tmp/english_joined.tsv
-litsea evaluate -l english --format tsv models/english.model /tmp/english_joined.tsv
+litsea evaluate -l english models/english.model /tmp/english_joined.tsv
 ```
 
 `english.model` scores 98.51% Word F1 there; [Preparing a
@@ -190,14 +190,14 @@ litsea evaluate --pos -l classical_chinese models/classical_chinese_pos.model re
 
 # Text with spaces, such as Korean and English: trained on the
 # space-preserving corpus (issue #198), so evaluate against the
-# space-preserving POS gold with --format tsv.
-litsea evaluate --pos --format tsv -l korean models/korean_pos.model resources/eval/korean_gsd_test_pos_spaced.tsv
-litsea evaluate --pos --format tsv -l english models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
-litsea evaluate --pos --format tsv -l thai models/thai_pos.model resources/eval/thai_tud_test_pos_spaced.tsv
-litsea evaluate --pos --format tsv -l vietnamese models/vietnamese_pos.model resources/eval/vietnamese_vtb_test_pos_spaced.tsv
-litsea evaluate --pos --format tsv -l french models/french_pos.model resources/eval/french_gsd_test_pos_spaced.tsv
-litsea evaluate --pos --format tsv -l spanish models/spanish_pos.model resources/eval/spanish_gsd_test_pos_spaced.tsv
-litsea evaluate --pos --format tsv -l portuguese models/portuguese_pos.model resources/eval/portuguese_alienista_test_pos_spaced.tsv
+# space-preserving POS gold.
+litsea evaluate --pos -l korean models/korean_pos.model resources/eval/korean_gsd_test_pos_spaced.tsv
+litsea evaluate --pos -l english models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
+litsea evaluate --pos -l thai models/thai_pos.model resources/eval/thai_tud_test_pos_spaced.tsv
+litsea evaluate --pos -l vietnamese models/vietnamese_pos.model resources/eval/vietnamese_vtb_test_pos_spaced.tsv
+litsea evaluate --pos -l french models/french_pos.model resources/eval/french_gsd_test_pos_spaced.tsv
+litsea evaluate --pos -l spanish models/spanish_pos.model resources/eval/spanish_gsd_test_pos_spaced.tsv
+litsea evaluate --pos -l portuguese models/portuguese_pos.model resources/eval/portuguese_alienista_test_pos_spaced.tsv
 ```
 
 The `*_test_pos.txt` files (no space tokens) are still present for Korean
@@ -209,22 +209,15 @@ receives in practice.
 
 ## Improving Model Quality
 
-If accuracy is unsatisfactory, consider:
+If the quality is not good enough, consider:
 
-1. **More training data** -- A larger and more diverse corpus
-2. **Lower threshold** -- Try `-t 0.0001` to allow more boosting iterations
-3. **More iterations** -- Try `-i 20000` or higher. AdaBoost selects one
-   weak learner (feature) per iteration, so the number of iterations caps
-   how many features the model can use; the CLI default (`-i 100`) produces
-   very small models with much lower held-out accuracy
-4. **Better corpus quality** -- Ensure consistent tokenization and clean text
-5. **Retraining** -- Start from an existing model and train with additional data (see [Retraining Models](retraining-models.md))
-
-The threshold/iteration tuning above applies to plain AdaBoost training
-(`litsea train` without `--perceptron`/`--pos`). The bundled models' own
-+5-13pt held-out quality gains over plain AdaBoost did not come from
-tuning `-t`/`-i` -- they came from training a 2-class Averaged Perceptron
-and collapsing it losslessly to AdaBoost weights instead. If you are
-chasing bundled-model-level quality rather than incremental gains, see
-[Training Procedure](../pre-trained-models.md#training-procedure) for that
-recipe.
+1. **More epochs** -- find the best number with `litsea train --dev` (see
+   [Choosing the Number of Epochs](training-models.md#choosing-the-number-of-epochs))
+2. **More training data** -- a larger and more diverse corpus, closer to the
+   text that the model will see
+3. **A better corpus** -- consistent word boundaries, and the spaces of the
+   original text for a language that has them (see [Preparing a
+   Corpus](preparing-corpus.md))
+4. **No pruning, or less** -- `--prune` costs quality
+5. **Not `--adaboost`** -- the bundled models gained 5 to 13 points when
+   they moved from AdaBoost to the perceptron

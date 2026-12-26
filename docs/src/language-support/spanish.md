@@ -188,7 +188,7 @@ each rewritten as above (28,473 sentences), with 140 sentences
 added for titles (`Sra.`) and some sentences joined into one line (21,535
 lines; issue #501, see [Preparing a
 Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line)),
-and scored on the test splits with `litsea evaluate --format tsv`, space
+and scored on the test splits with `litsea evaluate`, space
 tokens excluded from scoring. "Rule" splits at spaces and around each punctuation or symbol character,
 without a model. The rows with a style are the same test split rewritten
 in it. PUD and COSER are treebanks the models are not trained on.
@@ -216,15 +216,15 @@ train=$(bash scripts/download_udtreebank.sh -l es -o /tmp)
 test="${train%-train.conllu}-test.conllu"
 bash scripts/corpus_udtreebank.sh -s "$test" /tmp/spanish_ancora_test.tsv
 bash scripts/corpus_udtreebank.sh -p -s "$test" /tmp/spanish_ancora_test_pos_spaced.tsv
-litsea evaluate -l spanish --format tsv models/spanish.model /tmp/spanish_ancora_test.tsv
-litsea evaluate --pos --format tsv -l spanish models/spanish_pos.model /tmp/spanish_ancora_test_pos_spaced.tsv
+litsea evaluate -l spanish models/spanish.model /tmp/spanish_ancora_test.tsv
+litsea evaluate --pos -l spanish models/spanish_pos.model /tmp/spanish_ancora_test_pos_spaced.tsv
 ```
 
 ### spanish.model
 
 - **Training corpus**: the two train splits, half rewritten, sentences
   added for titles, some sentences joined (21,535 lines, space-preserving TSV corpus)
-- **Training options**: `--format tsv --tag-free`, the base templates and
+- **Training options**: `--tag-free`, the base templates and
   `TW`, 10 epochs of Averaged Perceptron training, collapsed to AdaBoost
   scalar weights, not pruned (7,609 features) -- see
   [Training Procedure](../pre-trained-models.md#training-procedure)

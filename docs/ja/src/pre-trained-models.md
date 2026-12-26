@@ -32,15 +32,15 @@ https://github.com/mosuka/litsea/releases/download/<tag>/japanese_pos.model
 ください。
 
 **アルゴリズムについての注記**: 単語分割モデル（`<language>.model`）は 2 クラス（境界／非境界）の Averaged Perceptron として学習した後、
-スカラーの特徴量重みへ畳み込んでいます（issue #165）。ファイル自体は従来どおり
+特徴量ごとの 2 つの重みを 1 つに畳み込んでいます（issue #165）。ファイル自体は従来どおり
 プレーンな AdaBoost テキスト形式のままで、`Segmenter::with_learner` /
-`AdaBoost::load_model_from_path` は無変更で動作します。この畳み込みは
-無損失な変換であり（導出は `scripts/collapse_binary_perceptron.py` の
-docstring を参照）近似ではありません: この方法で学習した perceptron は、
+`AdaBoost::load_model_from_path` は無変更で動作します。この畳み込みで判定は変わりません:
+境界のクラスの重みがもう一方の重み以上なら、その位置から語が始まるので、意味を持つのは
+2 つの重みの差だけです。この方法で学習した perceptron は、
 同じコーパス・同じテンプレートで AdaBoost の presence-stump 弱学習器より
-大幅に高い held-out 品質に達します。代わりにモデルファイルは大きくなり
-（非ゼロ重みを持つ特徴量が増えるため）、学習手順も通常の `train` ではなく
-`train --perceptron` を経由します（詳細は下記の[学習手順](#学習手順)を参照）。
+大幅に高い held-out 品質に達します。代わりにモデルファイルは大きくなります
+（非ゼロ重みを持つ特徴量が増えるため）。ここまでのすべてを `litsea train` が行います
+（下記の[学習手順](#学習手順)を参照）。
 
 ### japanese.model
 
@@ -342,48 +342,56 @@ dev 分割での選択、学習に使っていないツリーバンクでのス�
 
 ## 学習手順
 
-単語分割モデル（`<language>.model`）は binary-perceptron 畳み込み手順
-（issue #165）で再学習しています。エンジンの変更は不要ですが、通常の
-`litsea train` に加えて数ステップが必要です（通常の AdaBoost 手順は
-[モデルの学習](training-guide/training-models.md)を参照してください）:
+同梱モデルは、どれも 1 つのコマンドでコーパスから作ります:
 
 ```sh
-# 1. プレーンな境界特徴量を抽出（従来と同じステップ）。--tag-free を付けると
-#    16 個のタグ依存テンプレートを除外して pointwise モデルを学習できる
-#    （次節を参照）。テキストに空白がある言語では --format tsv を付ける。
-litsea extract -l <language> [--format tsv] [--tag-free] <corpus> <features.txt>
+# <language>.model
+litsea train -l <language> --epochs <N> [--tag-free] [--prune <N>] <corpus> <language>.model
 
-# 2. 境界ラベル 1/-1 を B/O にリマップする。これは見た目の問題ではなく
-#    正しさのために必須: perceptron 自身のタイブレーク（クラスインデックスが
-#    小さい方が勝つ）を、AdaBoost の「score >= 0.0 は境界を優先する」という
-#    規約と一致させるためのもの。"1"/"-1" のまま学習すると、タイの解決方向が
-#    黙って逆転してしまう。
-sed -i 's/^1\t/B\t/; s/^-1\t/O\t/' <features.txt>
-
-# 3. 2 クラスの Averaged Perceptron として学習する。--perceptron は
-#    汎用のトレーナー（PerceptronTrainer はラベルを不透明な文字列として
-#    扱う）。
-litsea train --perceptron --num-epochs <N> <features.txt> <perceptron.model>
-
-# 4. プレーンな AdaBoost モデル形式へ畳み込む（無損失 -- 導出はスクリプトの
-#    docstring を参照）。
-scripts/collapse_binary_perceptron.py <perceptron.model> <collapsed.model>
-
-# 5. 任意: 特徴量数の増加が `cargo bench -- external_corpus` のスループットを
-#    許容範囲を超えて悪化させる場合、上位 N 特徴量に剪定し held-out 品質と
-#    速度の両方を再確認する。
-scripts/prune_adaboost_model.py <collapsed.model> <pruned.model> <n>
+# <language>_pos.model
+litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <language>_pos.model
 ```
 
-エポック数と剪定閾値は固定値ではなく言語ごとのチューニング項目です --
-上記の同梱モデルを選んだのと同じように、エポックスイープと品質・スループットの
-トレードオフスイープから決めてください（スイープの全データは issue を参照）。
+| 言語 | 分割モデル | 品詞モデル |
+|----------|--------------------|-----------|
+| 日本語 | `--epochs 100 --prune 80000` | `--epochs 50 --stage2-features fast` |
+| 韓国語 | `--epochs 30 --tag-free` | `--epochs 20 --stage2-features full` |
+| 英語 | `--epochs 100 --tag-free --prune 10000` | `--epochs 50 --stage2-features full` |
+| 中国語 | `--epochs 150 --prune 80000` | `--epochs 50 --stage2-features balanced` |
+| タイ語 | `--epochs 10 --prune 35000` | `--epochs 20 --stage2-features full` |
+| 古典中国語 | `--epochs 20 --tag-free --prune 40000` | `--epochs 7 --stage2-features balanced` |
+| ベトナム語 | `--epochs 20 --tag-free` | `--epochs 70 --stage2-features full` |
+| 広東語 | `--epochs 30 --tag-free` | `--epochs 100 --stage2-features full` |
+| ラオ語 | `--epochs 10 --tag-free` | `--epochs 50 --stage2-features balanced` |
+| 古典チベット語 | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
+| フランス語 | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
+| スペイン語 | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
+| ポルトガル語 | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
+
+以下のタグ付きのコーパスは、タグなしのコーパスと同じ文でできているので、`litsea train` は
+どちらからも同じ分割モデルを作ります。文が違うのは、ラオ語の 2 つのコーパスだけです。
+
+以下のコーパスにこれらのコマンドを使うと、同梱モデルと同じ重みのモデルができます。
+ファイルはバイト単位では同じになりません。同梱モデルは以前の版で書き出したもので、一部の
+数の書き方が違い（`5` を `5.0` と書く）、品詞モデルのバイアスが `0` ではなく、ほぼ 0 の値
+（`3.7e-12` など）になっているためです（issue #504）。
+
+エポック数と剪定は、言語ごとに、held-out のデータでのエポック数のスイープ
+（`litsea train --dev`）と、品質とスループットのスイープ（`litsea model prune`）で選びます。
 大まかな傾向として、品質は少数のエポックを大きく超えて向上し続け、最終的には
 プラトーに達するか（タイ語は約 30 エポックを超えると軽度のオーバーフィットが
 見られます）、単一の「正しい」エポック数があるわけではありません。剪定による
 品質劣化は言語固有の崖に達するまで緩やかに進む傾向があるため、数値を推測するの
-ではなく、`cargo bench` のスループットが回復し始める付近の剪定レベルを
+ではなく、`cargo bench -- external_corpus` のスループットが回復し始める付近の剪定レベルを
 いくつか試してください。
+
+日本語のコーパスは、UD Japanese-GSD の train 分割です:
+
+```sh
+train=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
+bash scripts/corpus_udtreebank.sh "$train" japanese_corpus.txt
+bash scripts/corpus_udtreebank.sh -p "$train" japanese_corpus_pos.txt
+```
 
 以下のコーパスは、`scripts/download_udtreebank.sh` が既定で clone する UD
 リリース r2.19 から作ります。韓国語・英語・ベトナム語・フランス語・スペイン語の
@@ -417,13 +425,6 @@ scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/en_abbr.tsv en_corpus.ts
 scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/en_pos_abbr.tsv en_corpus_pos.tsv
 ```
 
-`ko_corpus.tsv` に上の手順を `--format tsv --tag-free` 付きで 30 エポック・剪定なしで
-適用すると `korean.model` が、`en_corpus.tsv` に 100 エポック・10,000 特徴量への剪定で
-適用すると `english.model` が、バイト単位で再現されます。`korean_pos.model` と
-`english_pos.model` は、`ko_corpus_pos.tsv` と `en_corpus_pos.tsv` に対する `litsea
-extract --pos --format tsv --stage2-features full` と、それに続く `litsea train --pos`
-（`--num-epochs 20` と `--num-epochs 50`）で作ります。
-
 中国語のコーパスは、UD Chinese-GSD の train 分割（繁体字）の後に、UD
 Chinese-GSDSimp の train 分割（同じ文の簡体字）をつないだものです。どちらも
 リリース r2.19 から作ります（issue #331）:
@@ -434,12 +435,10 @@ gsdsimp=$(bash scripts/download_udtreebank.sh -l zh-hans -o /tmp)
 bash scripts/corpus_udtreebank.sh "$gsd" /tmp/gsd.txt
 bash scripts/corpus_udtreebank.sh "$gsdsimp" /tmp/gsdsimp.txt
 cat /tmp/gsd.txt /tmp/gsdsimp.txt > chinese_corpus.txt
+bash scripts/corpus_udtreebank.sh -p "$gsd" /tmp/gsd_pos.txt
+bash scripts/corpus_udtreebank.sh -p "$gsdsimp" /tmp/gsdsimp_pos.txt
+cat /tmp/gsd_pos.txt /tmp/gsdsimp_pos.txt > chinese_corpus_pos.txt
 ```
-
-このコーパスに上の手順を 150 エポックで適用し、80,000 特徴量に剪定すると、
-`chinese.model` がバイト単位で再現されます。[二段構成](#二段構成の品詞推定モデル)
-の `chinese_pos.model` も同じ 2 つの分割で学習します（`corpus_udtreebank.sh -p`
-で書き出したもの）。
 
 タイ語のコーパスは、リリース r2.19 の UD Thai-TUD の train 分割を、空白を
 保持して書き出したものです（issue #332）:
@@ -449,12 +448,6 @@ tud=$(bash scripts/download_udtreebank.sh -l th -o /tmp)
 bash scripts/corpus_udtreebank.sh -s "$tud" thai_corpus.tsv
 bash scripts/corpus_udtreebank.sh -p -s "$tud" thai_corpus_pos.tsv
 ```
-
-`thai_corpus.tsv` に上の手順（`--format tsv`、`--tag-free` なし）を 10 エポック・
-35,000 特徴量への剪定で適用すると、`thai.model` がバイト単位で再現されます。`thai_pos.model`
-は、`thai_corpus_pos.tsv` に対する `litsea extract --pos --format tsv
---stage2-features full -l thai` と、それに続く `litsea train --pos --num-epochs 20`
-で作ります。
 
 古典中国語のコーパスは、リリース r2.19 の UD Classical_Chinese-Kyoto の train
 分割を、文の後に段落をつないで書き出したものです（`-j`、issue #334）:
@@ -468,12 +461,6 @@ bash scripts/corpus_udtreebank.sh -p "$kyoto" /tmp/kyoto_pos.txt
 bash scripts/corpus_udtreebank.sh -p -j "$kyoto" /tmp/kyoto_par_pos.txt
 cat /tmp/kyoto_pos.txt /tmp/kyoto_par_pos.txt > classical_chinese_corpus_pos.txt
 ```
-
-`classical_chinese_corpus.txt` に上の手順を `--tag-free` 付きで 20 エポック・
-40,000 特徴量への剪定で適用すると、`classical_chinese.model` がバイト単位で
-再現されます。`classical_chinese_pos.model` は、`classical_chinese_corpus_pos.txt`
-に対する `litsea extract --pos --stage2-features balanced -l classical_chinese` と、
-それに続く `litsea train --pos --num-epochs 7` で作ります。
 
 ベトナム語のコーパスは、リリース r2.19 の UD Vietnamese-VTB の train 分割と
 dev 分割を空白を保持して書き出し、dev の 161 個の `LBKT` と `RBKT` の
@@ -498,12 +485,6 @@ scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/vtb_attached_abbr.tsv vi
 scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/vtb_pos_attached_abbr.tsv vietnamese_corpus_pos.tsv
 ```
 
-`vietnamese_corpus.tsv` に上の手順を `--format tsv --tag-free` 付きで
-20 エポック・剪定なしで適用すると、`vietnamese.model` がバイト単位で
-再現されます。`vietnamese_pos.model` は、`vietnamese_corpus_pos.tsv` に対する
-`litsea extract --pos --format tsv --stage2-features full -l vietnamese` と、
-それに続く `litsea train --pos --num-epochs 70` で作ります。
-
 広東語のコーパスは、test 分割しかないリリース r2.19 の UD Cantonese-HK
 ツリーバンク全体を 5 回繰り返し、同じリリースの UD Chinese-GSD の train 分割を
 続けたものです（issue #382）:
@@ -519,11 +500,6 @@ bash scripts/corpus_udtreebank.sh -p "$gsd" /tmp/gsd_pos.txt
 cat /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/gsd_pos.txt > cantonese_corpus_pos.txt
 ```
 
-`cantonese_corpus.txt` に上の手順を `--tag-free` 付きで 30 エポック・剪定なしで
-適用すると、`cantonese.model` がバイト単位で再現されます。`cantonese_pos.model`
-は、`cantonese_corpus_pos.txt` に対する `litsea extract --pos --stage2-features
-full -l cantonese` と、それに続く `litsea train --pos --num-epochs 100` で作ります。
-
 ラオ語のコーパスは、commit ec8be4f1 の HVULao_NLP の学習用の分割で、分割した文に
 生の文の空白を写したもの、品詞用にはそのタグを UPOS に対応付けたものです
 （issue #388）:
@@ -533,11 +509,6 @@ hvu=$(bash scripts/download_hvulao.sh -o /tmp)
 scripts/corpus_hvulao.py "$hvu" lao_corpus.tsv
 scripts/corpus_hvulao.py --pos "$hvu" lao_corpus_pos.tsv
 ```
-
-`lao_corpus.tsv` に上の手順を `--format tsv --tag-free` 付きで 10 エポック・剪定
-なしで適用すると、`lao.model` がバイト単位で再現されます。`lao_pos.model` は、
-`lao_corpus_pos.tsv` に対する `litsea extract --pos --format tsv --stage2-features
-balanced -l lao` と、それに続く `litsea train --pos --num-epochs 50` で作ります。
 
 フランス語のコーパスは、UD French-GSD、French-ParisStories、French-Rhapsodie の
 学習用の分割で、それぞれ文の半分を組版のスタイルで書き換え（issue #437）、連結し、
@@ -559,12 +530,6 @@ scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/french_abbr.tsv french_c
 scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/french_pos_abbr.tsv french_corpus_pos.tsv
 ```
 
-`french_corpus.tsv` に上の手順を `--format tsv --tag-free` 付きで 20 エポック・
-剪定なしで適用すると、`french.model` がバイト単位で再現されます。
-`french_pos.model` は、`french_corpus_pos.tsv` に対する `litsea extract --pos
---format tsv --stage2-features full -l french` と、それに続く
-`litsea train --pos --num-epochs 20` で作ります。
-
 古典チベット語のコーパスは、classical-tibetan-corpus の commit ef1be0ab の 4 つの
 テキストに、生のテキストの空白を戻したものです（issue #416）:
 
@@ -573,12 +538,6 @@ tib=$(bash scripts/download_tibetan.sh -o /tmp)
 scripts/corpus_tibetan.py "$tib" tibetan_corpus.tsv
 scripts/corpus_tibetan.py --pos "$tib" tibetan_corpus_pos.tsv
 ```
-
-`tibetan_corpus.tsv` に上の手順を `--format tsv --tag-free` 付きで 20 エポック・
-剪定なしで適用すると、`classical_tibetan.model` がバイト単位で再現されます。
-`classical_tibetan_pos.model` は、`tibetan_corpus_pos.tsv` に対する `litsea extract
---pos --format tsv --stage2-features full -l classical_tibetan` と、それに続く
-`litsea train --pos --num-epochs 20` で作ります。
 
 スペイン語のコーパスは、UD Spanish-AnCora と Spanish-GSD の学習用の分割で、それぞれ
 文の半分を組版のスタイルで書き換え（issue #474）、連結し、敬称のための文を足してから、
@@ -599,12 +558,6 @@ scripts/add_abbreviations.py --pos -l spanish --seed 1 /tmp/spanish_pos.tsv /tmp
 scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/spanish_abbr.tsv spanish_corpus.tsv
 scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/spanish_pos_abbr.tsv spanish_corpus_pos.tsv
 ```
-
-`spanish_corpus.tsv` に上の手順を `--format tsv --tag-free` 付きで 10 エポック・
-剪定なしで適用すると、`spanish.model` がバイト単位で再現されます。
-`spanish_pos.model` は、`spanish_corpus_pos.tsv` に対する `litsea extract --pos
---format tsv --stage2-features full -l spanish` と、それに続く
-`litsea train --pos --num-epochs 10` で作ります。
 
 ポルトガル語のコーパスは、6 つのツリーバンクの学習用の分割（UD Portuguese-Bosque は
 Folha de S. Paulo 紙の文だけ。issue #465）に、敬称とイニシャルのための文を足し、
@@ -631,19 +584,13 @@ scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/portuguese_abbr.tsv port
 scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/portuguese_pos_abbr.tsv portuguese_corpus_pos.tsv
 ```
 
-`portuguese_corpus.tsv` に上の手順を `--format tsv --tag-free` 付きで 20 エポック・
-剪定なしで適用すると、`portuguese.model` がバイト単位で再現されます。
-`portuguese_pos.model` は、`portuguese_corpus_pos.tsv` に対する `litsea extract --pos
---format tsv --stage2-features full -l portuguese` と、それに続く
-`litsea train --pos --num-epochs 20` で作ります。
-
 ## タグなし（pointwise）モデル
 
 境界特徴量テンプレートのうち 16 個（`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`）は、
 モデル自身が直前 1〜3 文字で下した境界判定の結果を参照します。これは
 各判定を直前の判定に連鎖させるため、`segment()` のスコアリングを厳密に
 逐次的なパスへ縛り付けます。これらを**使わずに**学習したモデル
-（`litsea extract --tag-free`）は *pointwise* -- 各位置が入力テキスト
+（`litsea train --tag-free`）は *pointwise* -- 各位置が入力テキスト
 のみに依存する -- になり、`segment()` はモデルのロード時にこれを検出して
 逐次パスを丸ごとスキップします（issue #183）。
 
@@ -737,10 +684,10 @@ held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して `li
 除いて測ったもので、ラオ語の行は HVULao_NLP の test 分割で、フランス語の行は UD French-GSD の test 分割で、スペイン語の行は UD Spanish-GSD と Spanish-AnCora の test 分割で、ポルトガル語の行は UD Portuguese-Alienista と -Porttinari の test 分割で、古典チベット語の行は `classical_tibetan.model` と同じく学習から除いたテキストで測ったものです。日本語や中国語のような言語は空白を使わずに表記される
 ため、コーパスと実際の入力は同一のものです。ほかの言語のテキストには、語と語の間（韓国語、英語）、
 音節と音節の間（ベトナム語）、句と句の間（タイ語）などに空白があります。これらの言語（[言語間の違い](language-support/overview.md#言語間の違い)を参照）は
-**空白保持**コーパス（`--format tsv`、issue #198）で学習・評価して
+**空白保持**コーパス（issue #198）で学習・評価して
 いるため、以下の数値も同様に実運用の数値です。
 「stage-2 特徴量セット」は単語単位テンプレートの選択
-（`fast`、`balanced`、`full`。[特徴量の抽出](training-guide/extracting-features.md)を参照）
+（`fast`、`balanced`、`full`。[モデルの学習](training-guide/training-models.md#単語分割と品詞推定)を参照）
 で、[二段構成タグ付け](algorithm/two-stage-tagging.md#stage-2-特徴量セットの選び方)の
 実測トレードオフから言語ごとに同梱モデル用に選定しています。スループットは
 [ベンチマーク](advanced/benchmarking.md)ページと同じコーパスに対する

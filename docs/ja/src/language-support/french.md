@@ -134,7 +134,7 @@ GSD dev では -0.02 ポイント（SE 0.04）変わりました。
 書き換え（17,125 文）、敬称（`Mme.`）とイニシャルのための文を 580 足し、一部の文を
 1 行につないだもの（13,333 行。issue #501。
 [コーパスの準備](../training-guide/preparing-corpus.md#1-行に複数の文)を参照）で学習し、test split に対して、空白トークンを
-スコアリングから除外した `litsea evaluate --format tsv` で採点しています。
+スコアリングから除外した `litsea evaluate` で採点しています。
 「規則」は、モデルを使わずに、空白と、句読点・記号の各文字の前後で分割したもの
 です。GSD の 2 行目以降は、同じ test split をそれぞれのスタイルで書き換えたもの
 です。
@@ -156,7 +156,7 @@ GSD の test split は `resources/eval/` にあります（`french_gsd_test.tsv`
 
 - **学習コーパス**: 3 つの train split、半分を書き換え、一部の文を
   つないだもの（敬称のための文を含めて 13,333 行、空白保持 TSV コーパス）
-- **学習オプション**: `--format tsv --tag-free`、ベーステンプレートと `TW`、
+- **学習オプション**: `--tag-free`、ベーステンプレートと `TW`、
   Averaged Perceptron を 20 エポック学習、AdaBoost のスカラー重みへ畳み込み、
   剪定なし（9,733 特徴量） -- 詳しい手順は
   [学習手順](../pre-trained-models.md#学習手順)を参照

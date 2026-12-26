@@ -115,10 +115,9 @@ off with its hyphen: `achá`, `-la` (issue #465; see
 [Portuguese](../language-support/portuguese.md#contractions-and-pronouns)).
 All three hold without `-s` too.
 
-Extract features from a TSV corpus with `litsea extract --format tsv`. The
-`-s` combines with `-p` to emit a space-preserving TSV of `word/POS`
-tokens — the two-stage POS training corpus for space-delimited languages
-(issue #198), consumed by `litsea extract --pos --format tsv`.
+`litsea train` sees from the tabs that a corpus has this format. `-s`
+combines with `-p` to write `word/POS` tokens, which train both kinds of
+model (issue #198).
 
 ### Punctuation Attached to Words
 

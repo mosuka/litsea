@@ -14,10 +14,10 @@ litsea <COMMAND> [OPTIONS] [ARGS]
 
 | Command | Description |
 |---------|------------|
-| [`extract`](litsea-cli/extract.md) | Extract features from a corpus for training |
-| [`train`](litsea-cli/train.md) | Train a word segmentation model |
+| [`train`](litsea-cli/train.md) | Train a model from a corpus |
 | [`segment`](litsea-cli/segment.md) | Segment text into words using a trained model |
 | [`evaluate`](litsea-cli/evaluate.md) | Evaluate a model against a held-out gold corpus |
+| [`model`](litsea-cli/model.md) | Show what a model file holds, or prune it |
 
 ## Global Options
 
@@ -31,45 +31,27 @@ litsea <COMMAND> [OPTIONS] [ARGS]
 | Status | Meaning |
 |--------|---------|
 | `0` | Success, including `--help`, `--version`, and a downstream pipe that closes early while `segment` is writing |
-| `1` | The command failed while running; the message is printed to stderr as `Error: <message>` (for example a missing model file, an invalid `--user-words` file, a `--user-words-gate` outside `0.0..=1.0`, `--pos` combined with `--perceptron`, or an input line with a tab inside for `segment --format tsv`) |
-| `2` | The arguments could not be parsed (for example an unknown option, an unsupported `--language`, `--threads 0`, or `--user-words-gate` without `--user-words`); the parser prints the error to stderr |
+| `1` | The command failed while running; the message is printed to stderr as `Error: <message>` (for example a missing model file, an invalid `--user-words` file, a `--user-words-gate` outside `0.0..=1.0`, a corpus with a broken line, or an input line with a tab inside for `segment --format tsv`) |
+| `2` | The arguments could not be parsed (for example an unknown option, an unsupported `--language`, `train` without `--language`, `--threads 0`, or `--user-words-gate` without `--user-words`); the parser prints the error to stderr |
 
 ## Typical Workflow
-
-### AdaBoost Workflow (Word Segmentation Only)
 
 ```mermaid
 flowchart LR
     A["1. scripts/download_udtreebank.sh"] --> B["2. scripts/corpus_udtreebank.sh"]
-    B --> C["3. litsea extract"]
-    C --> D["4. litsea train"]
+    B --> C["3. litsea train"]
+    C --> D["4. litsea evaluate"]
     D --> E["5. litsea segment"]
 ```
 
-1. Download a UD Treebank: `conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)`
-2. Convert to corpus format: `bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt`
-3. Extract features: `litsea extract -l japanese corpus.txt features.txt`
-4. Train a model: `litsea train -t 0.0001 -i 20000 features.txt model.model`
-5. Segment text: `echo "text" | litsea segment -l japanese model.model`
+1. Download a UD treebank: `conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)`
+2. Convert it to a corpus: `bash scripts/corpus_udtreebank.sh -p "$conllu_file" corpus.txt`
+3. Train a model: `litsea train -l japanese --epochs 50 corpus.txt my.model`
+4. Score it on text that was not trained on: `litsea evaluate -l japanese my.model gold.txt`
+5. Segment text: `echo "text" | litsea segment -l japanese my.model`
 
-### Two-Stage Workflow (Word Segmentation with POS Tagging)
-
-```mermaid
-flowchart LR
-    A["1. scripts/download_udtreebank.sh"] --> B["2. scripts/corpus_udtreebank.sh -p"]
-    B --> C["3. litsea extract --pos"]
-    C --> D["4. litsea train --pos"]
-    D --> E["5. litsea segment --pos"]
-```
-
-1. Download a UD Treebank: `conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)`
-2. Convert to POS corpus format: `bash scripts/corpus_udtreebank.sh -p "$conllu_file" pos_corpus.txt`
-3. Extract two-stage features: `litsea extract --pos -l japanese pos_corpus.txt features_prefix`
-4. Train a two-stage model: `litsea train --pos --num-epochs 50 features_prefix model.model`
-5. Segment with POS tags: `echo "text" | litsea segment --pos -l japanese model.model`
-
-See [Two-Stage Tagging](algorithm/two-stage-tagging.md) for the
-architecture, and [Training
-Models](training-guide/training-models.md#two-stage-model-training) or
-[`train`](litsea-cli/train.md#two-stage-model-training) for the full flag
-reference.
+For a model that also tags the words, add `--pos` to steps 3 to 5; the gold
+corpus of step 4 then needs tags too, as `corpus_udtreebank.sh -p` writes
+them. See [Two-Stage Tagging](algorithm/two-stage-tagging.md) for the
+architecture, and the [Training Guide](training-guide.md) for more about
+every step.

@@ -14,10 +14,10 @@ litsea <COMMAND> [OPTIONS] [ARGS]
 
 | Command | Description |
 |---------|------------|
-| [`extract`](litsea-cli/extract.md) | 学習用にコーパスから特徴量を抽出 |
-| [`train`](litsea-cli/train.md) | 単語分割モデルを学習 |
+| [`train`](litsea-cli/train.md) | コーパスからモデルを学習 |
 | [`segment`](litsea-cli/segment.md) | 学習済みモデルを使用してテキストを単語に分割 |
 | [`evaluate`](litsea-cli/evaluate.md) | held-out のゴールドコーパスに対してモデルを評価 |
+| [`model`](litsea-cli/model.md) | モデルファイルの中身の表示、モデルの剪定 |
 
 ## グローバルオプション
 
@@ -31,45 +31,26 @@ litsea <COMMAND> [OPTIONS] [ARGS]
 | Status | Meaning |
 |--------|---------|
 | `0` | 成功。`--help`、`--version`、`segment` の出力中に後段がパイプを早期に閉じた場合も含みます |
-| `1` | 実行中にコマンドが失敗しました。メッセージは `Error: <message>` の形で stderr に出力されます（例: モデルファイルがない、`--user-words` のファイルが不正、`--user-words-gate` が `0.0..=1.0` の範囲外、`--pos` と `--perceptron` の併用、`segment --format tsv` で途中にタブを含む入力行） |
-| `2` | 引数を解析できませんでした（例: 未知のオプション、未対応の `--language`、`--threads 0`、`--user-words` なしの `--user-words-gate`）。パーサーがエラーを stderr に出力します |
+| `1` | 実行中にコマンドが失敗しました。メッセージは `Error: <message>` の形で stderr に出力されます（例: モデルファイルがない、`--user-words` のファイルが不正、`--user-words-gate` が `0.0..=1.0` の範囲外、壊れた行のあるコーパス、`segment --format tsv` で途中にタブを含む入力行） |
+| `2` | 引数を解析できませんでした（例: 未知のオプション、未対応の `--language`、`--language` のない `train`、`--threads 0`、`--user-words` なしの `--user-words-gate`）。パーサーがエラーを stderr に出力します |
 
 ## 一般的なワークフロー
-
-### AdaBoost ワークフロー（単語分割のみ）
 
 ```mermaid
 flowchart LR
     A["1. scripts/download_udtreebank.sh"] --> B["2. scripts/corpus_udtreebank.sh"]
-    B --> C["3. litsea extract"]
-    C --> D["4. litsea train"]
+    B --> C["3. litsea train"]
+    C --> D["4. litsea evaluate"]
     D --> E["5. litsea segment"]
 ```
 
-1. UD Treebank をダウンロードする: `conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)`
-2. コーパスを準備する: `bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt`
-3. 特徴量を抽出する: `litsea extract -l japanese corpus.txt features.txt`
-4. モデルを学習する: `litsea train -t 0.0001 -i 20000 features.txt model.model`
-5. テキストを分割する: `echo "text" | litsea segment -l japanese model.model`
+1. UD ツリーバンクをダウンロードする: `conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)`
+2. コーパスに変換する: `bash scripts/corpus_udtreebank.sh -p "$conllu_file" corpus.txt`
+3. モデルを学習する: `litsea train -l japanese --epochs 50 corpus.txt my.model`
+4. 学習に使っていないテキストで採点する: `litsea evaluate -l japanese my.model gold.txt`
+5. テキストを分割する: `echo "text" | litsea segment -l japanese my.model`
 
-### 二段構成ワークフロー（品詞推定付き単語分割）
-
-```mermaid
-flowchart LR
-    A["1. scripts/download_udtreebank.sh"] --> B["2. scripts/corpus_udtreebank.sh -p"]
-    B --> C["3. litsea extract --pos"]
-    C --> D["4. litsea train --pos"]
-    D --> E["5. litsea segment --pos"]
-```
-
-1. UD Treebank をダウンロードする: `conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)`
-2. 品詞付きコーパスを準備する: `bash scripts/corpus_udtreebank.sh -p "$conllu_file" pos_corpus.txt`
-3. 二段構成の特徴量を抽出する: `litsea extract --pos -l japanese pos_corpus.txt features_prefix`
-4. 二段構成モデルを学習する: `litsea train --pos --num-epochs 50 features_prefix model.model`
-5. 品詞推定付き分割: `echo "text" | litsea segment --pos -l japanese model.model`
-
-アーキテクチャについては
-[二段構成タグ付け](algorithm/two-stage-tagging.md)を、フラグの
-完全なリファレンスは
-[モデルの学習](training-guide/training-models.md#二段構成モデルの学習)や
-[`train`](litsea-cli/train.md#二段構成モデルの学習)を参照してください。
+品詞も付けるモデルでは、手順 3〜5 に `--pos` を付けます。このとき、手順 4 の正解の
+コーパスにも、`corpus_udtreebank.sh -p` が付けるようなタグが必要です。アーキテクチャは
+[二段構成タグ付け](algorithm/two-stage-tagging.md)を、各手順の詳細は
+[トレーニングガイド](training-guide.md)を参照してください。

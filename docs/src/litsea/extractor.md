@@ -119,8 +119,8 @@ are dropped from every row. A model trained on these features is
 of the bundled segmentation models, such as `korean.model` and
 `english.model`, are trained this way; see [Tag-Free (Pointwise)
 Models](../pre-trained-models.md#tag-free-pointwise-models) for the measured
-per-language quality/speed trade-off. These back the CLI's `extract
---tag-free`.
+per-language quality/speed trade-off. [`train::segmentation`](train.md) with
+`tag_free` trains on the same features.
 
 ### `extract_two_stage`
 
@@ -181,7 +181,8 @@ the same three files from `output_prefix`. Whitespace tokens get no stage-2
 row, but they do get a lexicon entry and do advance the character offset, so
 the context features of the neighbouring words include the space. This is
 the format for languages whose text has spaces, such as Korean and English;
-it backs the CLI's `extract --pos --format tsv`.
+[`train::pos`](train.md)
+trains on the same features.
 
 ## In-memory extraction
 
@@ -250,6 +251,6 @@ catalog), trading tagging quality for throughput:
 Also implements `Display` (lowercase: `"full"`, `"balanced"`, `"fast"`) and
 `FromStr` (case-insensitive; returns `ParseTwoStageFeatureSetError` for
 invalid strings) -- the same names the `--stage2-features` CLI flag accepts;
-see [Extracting Features](../training-guide/extracting-features.md). The enum
+see [Training Models](../training-guide/training-models.md#word-segmentation-and-pos-tagging). The enum
 is `#[non_exhaustive]`, so a `match` on it outside the crate needs a
 wildcard arm.

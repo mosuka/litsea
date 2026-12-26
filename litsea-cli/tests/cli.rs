@@ -779,249 +779,381 @@ fn test_segment_bom() {
     }
 }
 
-/// Pins the extract output format: each line is a boundary label (1 / -1)
-/// followed by tab-separated features.
-#[test]
-fn test_extract_features_format() {
-    let dir = tempfile::tempdir().expect("tempdir");
-    let corpus = dir.path().join("corpus.txt");
-    std::fs::write(&corpus, "これ は テスト です 。\n").expect("write corpus");
-    let features = dir.path().join("features.txt");
+/// A tagged corpus of a few sentences, for training.
+const TAGGED: &str = "これ/PRON は/ADP テスト/NOUN です/AUX 。/PUNCT\n\
+                      それ/PRON は/ADP 猫/NOUN です/AUX 。/PUNCT\n\
+                      この/DET ペン/NOUN は/ADP 長い/ADJ です/AUX 。/PUNCT\n";
 
-    let output = run_litsea(
-        &[
-            "extract",
-            "-l",
-            "japanese",
-            corpus.to_str().unwrap(),
-            features.to_str().unwrap(),
-        ],
-        None,
-    );
-    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+/// The words of [`TAGGED`] without their tags.
+const UNTAGGED: &str = "これ は テスト です 。\nそれ は 猫 です 。\nこの ペン は 長い です 。\n";
 
-    let content = std::fs::read_to_string(&features).expect("read features");
-    assert!(!content.is_empty());
-    for line in content.lines() {
-        let mut fields = line.split('\t');
-        let label = fields.next().expect("label");
-        assert!(label == "1" || label == "-1", "unexpected label {label:?} in {line:?}");
-        assert!(fields.next().is_some(), "line has no features: {line:?}");
+/// A directory for the files of a training test.
+struct TrainDir(tempfile::TempDir);
+
+impl TrainDir {
+    fn new() -> Self {
+        TrainDir(tempfile::tempdir().expect("tempdir"))
+    }
+
+    /// The path of a file in the directory.
+    fn path(&self, name: &str) -> String {
+        self.0.path().join(name).to_str().expect("UTF-8").to_string()
+    }
+
+    /// Writes a file and returns its path.
+    fn write(&self, name: &str, content: &str) -> String {
+        std::fs::write(self.0.path().join(name), content).expect("write");
+        self.path(name)
+    }
+
+    /// The names of the files in the directory.
+    fn names(&self) -> Vec<String> {
+        let entries = std::fs::read_dir(self.0.path()).expect("read_dir");
+        let mut names: Vec<String> = entries
+            .map(|entry| entry.expect("entry").file_name().into_string().expect("UTF-8"))
+            .collect();
+        names.sort();
+        names
+    }
+
+    fn read(&self, name: &str) -> String {
+        std::fs::read_to_string(self.0.path().join(name)).expect("read")
+    }
+
+    /// Trains a model of the name `model` and returns its text and what
+    /// the command said.
+    fn train(&self, options: &[&str], corpora: &[&str], model: &str) -> (String, String) {
+        let model_path = self.path(model);
+        let mut args = vec!["train"];
+        args.extend_from_slice(options);
+        args.extend_from_slice(corpora);
+        args.push(&model_path);
+        let output = run_litsea(&args, None);
+        let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
+        assert!(output.status.success(), "{args:?}: {stderr}");
+        (self.read(model), stderr)
     }
 }
 
-/// Pins extract's `--tag-free` routing (issue #183): the output must
-/// contain no tag-dependent (UP*/BP*/UQ*/BQ*/TQ*) feature columns.
-#[test]
-fn test_extract_tag_free_format() {
-    let dir = tempfile::tempdir().expect("tempdir");
-    let corpus = dir.path().join("corpus.txt");
-    std::fs::write(&corpus, "これ は テスト です 。\n").expect("write corpus");
-    let features = dir.path().join("features.txt");
+/// Runs a command that must fail, and returns what it says.
+fn run_failing(args: &[&str]) -> String {
+    let output = run_litsea(args, None);
+    assert!(!output.status.success(), "expected {args:?} to fail");
+    String::from_utf8_lossy(&output.stderr).into_owned()
+}
 
+/// Issue #504: one command makes a model of a corpus that `segment` takes.
+/// A tagged corpus gives the same segmentation model as its words alone,
+/// and with `--pos` a model that tags.
+#[test]
+fn test_train_from_a_corpus() {
+    let dir = TrainDir::new();
+    let tagged = dir.write("tagged.txt", TAGGED);
+    let untagged = dir.write("untagged.txt", UNTAGGED);
+
+    let (model, stderr) = dir.train(&["-l", "japanese"], &[&untagged], "words.model");
+    assert!(stderr.contains("Accuracy: 100.00%"), "{stderr}");
+    assert_eq!(dir.train(&["-l", "japanese"], &[&tagged], "tagged.model").0, model);
     let output = run_litsea(
-        &[
-            "extract",
-            "--tag-free",
-            "-l",
-            "japanese",
-            corpus.to_str().unwrap(),
-            features.to_str().unwrap(),
-        ],
+        &["segment", "-l", "japanese", &dir.path("words.model")],
+        Some("これはペンです。\n"),
+    );
+    assert_eq!(String::from_utf8_lossy(&output.stdout), "これ は ペン です 。\n");
+
+    let (_, stderr) = dir.train(&["-l", "japanese", "--pos"], &[&tagged], "pos.model");
+    assert!(stderr.contains("Stage 2 (tagging) Accuracy: 100.00%"), "{stderr}");
+    let output = run_litsea(
+        &["segment", "-l", "japanese", "--pos", &dir.path("pos.model")],
+        Some("これはペンです。\n"),
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "これ/PRON は/ADP ペン/NOUN です/AUX 。/PUNCT\n"
+    );
+}
+
+/// A corpus with tabs keeps the spaces of its sentences without an option
+/// for it, and `--format` states the form where the file does not show it.
+#[test]
+fn test_train_reads_the_form_of_the_corpus() {
+    let dir = TrainDir::new();
+    let tsv = dir.write("corpus.tsv", "나는\t \t봄\t.\n봄\t \t나는\t.\n");
+    let (model, _) = dir.train(&["-l", "korean"], &[&tsv], "tsv.model");
+    let has_space =
+        |model: &str| model.lines().any(|line| line.starts_with("UW") && line.contains(": \t"));
+    assert!(has_space(&model), "expected a feature with the space character: {model}");
+    let (stated, _) = dir.train(&["-l", "korean", "--format", "tsv"], &[&tsv], "stated.model");
+    assert_eq!(stated, model);
+
+    let message =
+        run_failing(&["train", "-l", "ko", "--format", "space", &tsv, &dir.path("space.model")]);
+    assert!(message.contains("corpus.tsv: invalid data: line 1 has a tab"), "{message}");
+}
+
+/// Several corpora are trained on as if they were one file, in their order,
+/// whatever the form of each. A byte order mark at the start of a corpus is
+/// no part of its first word (issue #281).
+#[test]
+fn test_train_on_several_corpora() {
+    let dir = TrainDir::new();
+    let (first, rest) = TAGGED.split_once('\n').expect("two lines");
+    let whole = dir.write("whole.txt", TAGGED);
+    let first = dir.write("first.tsv", &format!("\u{FEFF}{}\n", first.replace(' ', "\t")));
+    let rest = dir.write("rest.txt", rest);
+    for options in [&["-l", "ja"][..], &["-l", "ja", "--pos"]] {
+        let (expected, _) = dir.train(options, &[&whole], "whole.model");
+        let (model, _) = dir.train(options, &[&first, &rest], "parts.model");
+        assert_eq!(model, expected, "{options:?}");
+    }
+}
+
+/// `--tag-free` and `--prune` shape the model, `model info` shows it, and
+/// `model prune` gives what `train --prune` gives.
+#[test]
+fn test_train_tag_free_and_prune() {
+    let dir = TrainDir::new();
+    let corpus = dir.write("corpus.txt", UNTAGGED);
+    let info = |name: &str| {
+        let output = run_litsea(&["model", "info", &dir.path(name)], None);
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        String::from_utf8_lossy(&output.stdout).into_owned()
+    };
+
+    dir.train(&["-l", "ja"], &[&corpus], "whole.model");
+    assert!(info("whole.model").contains("Tag-free: no\n"), "{}", info("whole.model"));
+    dir.train(&["-l", "ja", "--tag-free"], &[&corpus], "tag_free.model");
+    assert!(info("tag_free.model").contains("Tag-free: yes\n"), "{}", info("tag_free.model"));
+
+    let (pruned, _) = dir.train(&["-l", "ja", "--prune", "6"], &[&corpus], "pruned.model");
+    let shown = info("pruned.model");
+    assert!(shown.starts_with("Kind: segmentation\nFeatures: 6\n"), "{shown}");
+    let output = run_litsea(
+        &["model", "prune", "-n", "6", &dir.path("whole.model"), &dir.path("later.model")],
         None,
     );
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+    assert_eq!(dir.read("later.model"), pruned);
+}
 
-    let content = std::fs::read_to_string(&features).expect("read features");
-    assert!(!content.is_empty());
-    let tag_prefixes = ["UP", "BP", "UQ", "BQ", "TQ"];
-    for line in content.lines() {
-        let mut fields = line.split('\t');
-        let label = fields.next().expect("label");
-        assert!(label == "1" || label == "-1", "unexpected label {label:?} in {line:?}");
-        let mut has_features = false;
-        for feature in fields {
-            has_features = true;
-            let is_tag = tag_prefixes.iter().any(|p| {
-                feature.starts_with(p)
-                    && feature[p.len()..].starts_with(|c: char| c.is_ascii_digit())
-            });
-            assert!(!is_tag, "tag-dependent feature {feature:?} in {line:?}");
+/// `--dev` prints a score for every epoch, and changes nothing in the
+/// model.
+#[test]
+fn test_train_dev() {
+    let dir = TrainDir::new();
+    let corpus = dir.write("corpus.txt", TAGGED);
+    let dev = dir.write("dev.txt", "これ/PRON は/ADP 猫/NOUN です/AUX 。/PUNCT\n");
+    for (options, score) in [
+        (&["-l", "ja", "--epochs", "3"][..], "Epoch 3/3: Word F1 100.00%\n"),
+        (
+            &["-l", "ja", "--epochs", "3", "--pos"],
+            "Epoch 3/3: Word F1 100.00%, Tagged Word F1 100.00%\n",
+        ),
+    ] {
+        let (expected, stderr) = dir.train(options, &[&corpus], "without.model");
+        assert!(!stderr.contains("Epoch"), "{stderr}");
+        let mut options = options.to_vec();
+        options.extend(["--dev", &dev]);
+        let (model, stderr) = dir.train(&options, &[&corpus], "with.model");
+        assert_eq!(stderr.matches("Epoch ").count(), 3, "{stderr}");
+        assert!(stderr.contains(score), "{stderr}");
+        assert_eq!(model, expected, "{options:?}");
+    }
+
+    // `--format` is for the dev corpus as well: without a tab in it, only
+    // the option tells that "Hà Nội" is one word.
+    let corpus = dir.write("corpus.tsv", "Hà Nội\t \tđẹp\nđẹp\t \tHà Nội\n");
+    let dev = dir.write("dev.tsv", "Hà Nội\n");
+    let options = ["-l", "vi", "--epochs", "5", "--format", "tsv", "--dev", &dev];
+    let (_, stderr) = dir.train(&options, &[&corpus], "tsv.model");
+    assert!(stderr.contains("Epoch 5/5: Word F1 100.00%\n"), "{stderr}");
+}
+
+/// `--adaboost` boosts, and `-m` goes on from a model: five rounds after
+/// five give the features of ten.
+#[test]
+fn test_train_adaboost() {
+    let dir = TrainDir::new();
+    let corpus = dir.write("corpus.txt", UNTAGGED);
+    let boost = |iterations: &str, base: Option<&str>, model: &str| {
+        let mut options = vec!["-l", "ja", "--adaboost", "-i", iterations, "-t", "0.0001"];
+        if let Some(base) = base {
+            options.extend(["-m", base]);
         }
-        assert!(has_features, "line has no features: {line:?}");
+        dir.train(&options, &[&corpus], model).0
+    };
+    let features = |model: &str| -> Vec<String> {
+        model
+            .lines()
+            .filter_map(|line| line.split_once('\t'))
+            .map(|(f, _)| f.into())
+            .collect()
+    };
+    let five = boost("5", None, "five.model");
+    let ten = boost("10", None, "ten.model");
+    assert!(features(&five).len() <= 5, "{five}");
+    assert_ne!(features(&five), features(&ten));
+    let resumed = boost("5", Some(&dir.path("five.model")), "resumed.model");
+    assert_eq!(features(&resumed), features(&ten));
+}
+
+/// Options that make no sense together are refused, and so is a missing
+/// language.
+#[test]
+fn test_train_rejects_options() {
+    let dir = TrainDir::new();
+    let corpus = dir.write("corpus.txt", TAGGED);
+    let model = dir.path("out.model");
+    for options in [
+        &["--pos", "--tag-free"][..],
+        &["--pos", "--prune", "5"],
+        &["--pos", "--adaboost"],
+        &["--adaboost", "--epochs", "5"],
+        &["--adaboost", "--prune", "5"],
+        &["--adaboost", "--dev", "dev.txt"],
+        &["--iterations", "5"],
+        &["--threshold", "0.1"],
+        &["--load-model", "base.model"],
+        &["--stage2-features", "full"],
+        &["--dominance", "0.9"],
+    ] {
+        let mut args = vec!["train", "-l", "ja"];
+        args.extend_from_slice(options);
+        args.extend([corpus.as_str(), model.as_str()]);
+        let message = run_failing(&args);
+        assert!(
+            message.contains("cannot be used with") || message.contains("required arguments"),
+            "{options:?}: {message}"
+        );
     }
+    for options in [&["--epochs", "0"][..], &["--prune", "0"]] {
+        let mut args = vec!["train", "-l", "ja"];
+        args.extend_from_slice(options);
+        args.extend([corpus.as_str(), model.as_str()]);
+        let message = run_failing(&args);
+        assert!(message.contains("0 is not in 1.."), "{options:?}: {message}");
+    }
+    let message = run_failing(&["train", &corpus, &model]);
+    assert!(message.contains("--language <LANGUAGE>"), "{message}");
+    assert!(!std::path::Path::new(&model).exists());
 }
 
-/// Pins the `--tag-free` conflict rule: it is a boundary-pipeline flag and
-/// must be rejected together with --pos.
+/// A mistake in a corpus or in a path is named before the training starts.
 #[test]
-fn test_extract_tag_free_rejects_pos() {
-    let dir = tempfile::tempdir().expect("tempdir");
-    let corpus = dir.path().join("corpus.txt");
-    std::fs::write(&corpus, "これ/PRON は/ADP\n").expect("write corpus");
-    let features = dir.path().join("features.txt");
+fn test_train_errors() {
+    let dir = TrainDir::new();
+    let tagged = dir.write("tagged.txt", TAGGED);
+    let untagged = dir.write("untagged.txt", UNTAGGED);
+    let broken = dir.write("broken.txt", &TAGGED.replace("猫/NOUN", "猫"));
+    let model = dir.path("out.model");
 
-    let output = run_litsea(
-        &[
-            "extract",
-            "--tag-free",
-            "--pos",
-            "-l",
-            "japanese",
-            corpus.to_str().unwrap(),
-            features.to_str().unwrap(),
-        ],
-        None,
-    );
-    assert!(!output.status.success(), "expected --tag-free --pos to fail");
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("cannot be combined"), "unexpected stderr: {stderr}");
-}
-
-/// Pins the removal of the old flag spelling: `--two-stage` is not accepted
-/// (no alias), so clap rejects it at argument parsing.
-#[test]
-fn test_extract_rejects_removed_two_stage_flag() {
-    let dir = tempfile::tempdir().expect("tempdir");
-    let corpus = dir.path().join("corpus.txt");
-    std::fs::write(&corpus, "これ/PRON は/ADP\n").expect("write corpus");
-    let features = dir.path().join("features.txt");
-
-    let output = run_litsea(
-        &[
-            "extract",
-            "--two-stage",
-            "-l",
-            "japanese",
-            corpus.to_str().unwrap(),
-            features.to_str().unwrap(),
-        ],
-        None,
-    );
-    assert!(!output.status.success(), "expected --two-stage to be rejected");
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("unexpected argument"), "unexpected stderr: {stderr}");
-}
-
-/// Pins extract's `--format tsv` routing: tab-separated tokens with a
-/// literal space token are accepted, and the preserved space shows up
-/// inside character-context features (issue #152).
-#[test]
-fn test_extract_tsv_format() {
-    let dir = tempfile::tempdir().expect("tempdir");
-    let corpus = dir.path().join("corpus.tsv");
-    std::fs::write(&corpus, "나는\t \t봄\t.\n").expect("write corpus");
-    let features = dir.path().join("features.txt");
-
-    let output = run_litsea(
-        &[
-            "extract",
-            "-l",
-            "korean",
-            "--format",
-            "tsv",
-            corpus.to_str().unwrap(),
-            features.to_str().unwrap(),
-        ],
-        None,
-    );
-    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
-
-    let content = std::fs::read_to_string(&features).expect("read features");
-    // "나는 봄." = 5 chars -> 4 rows (first position skipped).
-    assert_eq!(content.lines().count(), 4);
-    let has_space_feature = content
-        .lines()
-        .flat_map(|l| l.split('\t').skip(1))
-        .any(|f| f.starts_with("UW") && f.ends_with(' '));
-    assert!(has_space_feature, "expected a UW feature containing the space character");
-}
-
-/// Pins `extract --pos --format tsv` (issue #198): a space-preserving POS
-/// corpus produces stage-1 rows covering the spaces, no stage-2 row for the
-/// space token, and a lexicon entry recording it.
-#[test]
-fn test_extract_pos_tsv_format() {
-    let dir = tempfile::tempdir().expect("tempdir");
-    let corpus = dir.path().join("corpus_pos.tsv");
-    std::fs::write(&corpus, "나는/PRON\t \t봄/NOUN\t./PUNCT\n").expect("write corpus");
-    let prefix = dir.path().join("features");
-
-    let output = run_litsea(
-        &[
-            "extract",
-            "--pos",
-            "-l",
-            "korean",
-            "--format",
-            "tsv",
-            corpus.to_str().unwrap(),
-            prefix.to_str().unwrap(),
-        ],
-        None,
-    );
-    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
-
-    let stage1 = std::fs::read_to_string(dir.path().join("features.stage1")).expect("stage1");
-    let stage2 = std::fs::read_to_string(dir.path().join("features.stage2")).expect("stage2");
-    let lexicon = std::fs::read_to_string(dir.path().join("features.lexicon")).expect("lexicon");
-
-    // "나는 봄." = 5 chars including the space; the POS pipeline emits a row
-    // at every position including the first.
-    assert_eq!(stage1.lines().count(), 5);
-    // One stage-2 row per non-whitespace word (나는 / 봄 / .), not per token.
-    assert_eq!(stage2.lines().count(), 3, "the space token must not get a stage-2 row");
-    // The space is still recorded in the lexicon, as a single-candidate
-    // entry so the packed model tags it without the classifier.
+    let message = run_failing(&["train", "-l", "ja", &broken, &model]);
     assert!(
-        lexicon.lines().any(|l| l.starts_with(" \t")),
-        "lexicon should record the space surface: {lexicon:?}"
+        message.contains("broken.txt: invalid data: line 2: '猫' has no UPOS"),
+        "{message}"
     );
+    // The corpus without tags is named, not the other one.
+    let message = run_failing(&["train", "-l", "ja", "--pos", &tagged, &untagged, &model]);
+    assert!(message.contains("untagged.txt: --pos needs a UPOS tag"), "{message}");
+    let dev = ["train", "-l", "ja", "--pos", "--dev", &untagged, &tagged, &model];
+    let message = run_failing(&dev);
+    assert!(message.contains("untagged.txt: --pos needs a UPOS tag"), "{message}");
+    let message = run_failing(&["train", "-l", "ja", "/nonexistent.txt", &model]);
+    assert!(message.contains("cannot read corpus /nonexistent.txt"), "{message}");
+    assert!(!std::path::Path::new(&model).exists());
+
+    std::fs::create_dir(dir.path("directory")).expect("create_dir");
+    for place in ["no/out.model", "directory", "new/"] {
+        let message = run_failing(&["train", "-l", "ja", &tagged, &dir.path(place)]);
+        assert!(message.contains("cannot write"), "{place:?}: {message}");
+        assert!(!message.contains("Result Metrics"), "{place:?}: {message}");
+    }
+    assert_eq!(dir.names(), ["broken.txt", "directory", "tagged.txt", "untagged.txt"]);
 }
 
-/// Pins issue #281: a byte order mark at the start of the corpus is ignored
-/// in every corpus format, so the output files equal those of the same
-/// corpus without it.
+/// A model that cannot be written, here for a limit on the size of files,
+/// leaves the one that was there before, and nothing else.
+#[cfg(unix)]
 #[test]
-fn test_extract_bom() {
-    let dir = tempfile::tempdir().expect("tempdir");
-    let two_stage: &[&str] = &[".stage1", ".stage2", ".lexicon"];
-    let cases: [(&[&str], &str, &[&str]); 4] = [
-        (&["-l", "japanese"], "これ は テスト です 。\n", &[""]),
-        (&["-l", "korean", "--format", "tsv"], "나는\t \t봄\t.\n", &[""]),
-        (
-            &["--pos", "-l", "japanese"],
-            "これ/PRON は/ADP テスト/NOUN です/AUX 。/PUNCT\n",
-            two_stage,
-        ),
-        (
-            &["--pos", "-l", "korean", "--format", "tsv"],
-            "나는/PRON\t \t봄/NOUN\t./PUNCT\n",
-            two_stage,
-        ),
-    ];
-    for (options, corpus, suffixes) in cases {
-        let extract = |content: &str, name: &str| -> Vec<String> {
-            let corpus_path = dir.path().join(format!("{name}.txt"));
-            std::fs::write(&corpus_path, content).expect("write corpus");
-            let out = dir.path().join(name);
-            let mut args = vec!["extract"];
-            args.extend_from_slice(options);
-            args.push(corpus_path.to_str().unwrap());
-            args.push(out.to_str().unwrap());
-            let output = run_litsea(&args, None);
-            assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
-            suffixes
-                .iter()
-                .map(|suffix| {
-                    std::fs::read_to_string(format!("{}{suffix}", out.display())).expect("read")
-                })
-                .collect()
-        };
-        let expected = extract(corpus, "plain");
-        assert!(expected.iter().all(|file| !file.is_empty()), "{options:?}: empty output");
-        assert_eq!(extract(&format!("\u{FEFF}{corpus}"), "bom"), expected, "{options:?}");
+fn test_a_failed_write_keeps_the_model() {
+    let dir = TrainDir::new();
+    let corpus = dir.write("corpus.txt", TAGGED);
+    let (before, _) = dir.train(&["-l", "ja", "--epochs", "1"], &[&corpus], "out.model");
+    let output = Command::new("sh")
+        .args(["-c", "trap '' XFSZ; ulimit -f 1; exec \"$@\"", "sh"])
+        .args([env!("CARGO_BIN_EXE_litsea"), "train", "-l", "ja", &corpus])
+        .arg(dir.path("out.model"))
+        .output()
+        .expect("sh");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(!output.status.success(), "{stderr}");
+    assert!(stderr.contains("Result Metrics"), "{stderr}");
+    assert!(stderr.contains("cannot write"), "{stderr}");
+    assert_eq!(dir.read("out.model"), before);
+    assert_eq!(dir.names(), ["corpus.txt", "out.model"]);
+}
+
+/// With the model forgotten, the last corpus is where the model goes: it
+/// must stay as it is. A model can be written again.
+#[test]
+fn test_train_does_not_overwrite_a_corpus() {
+    let dir = TrainDir::new();
+    let first = dir.write("first.txt", TAGGED);
+    let last = dir.write("last.txt", UNTAGGED);
+    let message = run_failing(&["train", "-l", "ja", &first, &last]);
+    assert!(message.contains("last.txt exists and is not a model"), "{message}");
+    assert_eq!(dir.read("last.txt"), UNTAGGED);
+
+    for options in [&["-l", "ja"][..], &["-l", "ja", "--pos"], &["-l", "ja"]] {
+        dir.train(options, &[&first], "out.model");
     }
+}
+
+/// `model info` on the bundled models of both kinds, and `model prune` on
+/// the kind that it cannot prune.
+#[test]
+fn test_model_info() {
+    let info = |name: &str| {
+        let output = run_litsea(&["model", "info", model_path(name).to_str().unwrap()], None);
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        String::from_utf8_lossy(&output.stdout).into_owned()
+    };
+    let segmentation = info("japanese.model");
+    assert_eq!(segmentation, "Kind: segmentation\nFeatures: 80000\nTag-free: no\nBias: 0\n");
+    assert!(info("korean.model").contains("Tag-free: yes\n"));
+    let pos = info("japanese_pos.model");
+    assert!(pos.starts_with("Kind: pos\nStage 1 features: "), "{pos}");
+    assert!(pos.contains("\nTags: ADJ ADP ADV AUX CCONJ "), "{pos}");
+    assert!(pos.ends_with("\nDominance: 0.99\n"), "{pos}");
+
+    let dir = TrainDir::new();
+    let model = model_path("japanese_pos.model");
+    let out = dir.path("out.model");
+    let message = run_failing(&["model", "prune", "-n", "5", model.to_str().unwrap(), &out]);
+    assert!(message.contains("only a segmentation model can be pruned"), "{message}");
+}
+
+/// A reader that closes the pipe early, such as `grep -q`, is no error for
+/// `model info`.
+#[test]
+fn test_model_info_into_a_closed_pipe() {
+    let (reader, writer) = std::io::pipe().expect("pipe");
+    drop(reader);
+    let output = Command::new(env!("CARGO_BIN_EXE_litsea"))
+        .args(["model", "info"])
+        .arg(model_path("korean.model"))
+        .stdout(writer)
+        .output()
+        .expect("failed to spawn litsea");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{:?}: {stderr}", output.status);
+    assert_eq!(stderr, "");
+}
+
+/// The command of the features files is gone (issue #504).
+#[test]
+fn test_extract_is_gone() {
+    let message = run_failing(&["extract", "corpus.txt", "features.txt"]);
+    assert!(message.contains("unrecognized subcommand 'extract'"), "{message}");
 }
 
 /// Pins `--user-words` (issue #263): a registered word comes out as one
@@ -1542,6 +1674,34 @@ fn test_evaluate_tsv_format() {
     assert!(stderr.contains("Word F1: 100.00%"), "unexpected output: {stderr}");
 }
 
+/// `evaluate` reads the form of the gold corpus from the file, as `train`
+/// does (issue #504): tabs without `--format`, and tags that a segmentation
+/// model has no use for. With `--pos`, a gold corpus without tags is an
+/// error.
+#[test]
+fn test_evaluate_reads_the_form_of_the_gold_corpus() {
+    let dir = TrainDir::new();
+    let japanese = model_path("japanese.model");
+    let korean = model_path("korean.model");
+    let evaluate = |language: &str, model: &std::path::Path, gold: &str| {
+        let output = run_litsea(&["evaluate", "-l", language, model.to_str().unwrap(), gold], None);
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        String::from_utf8(output.stderr).unwrap()
+    };
+    let tagged = dir.write("tagged.txt", "これ/PRON は/ADP テスト/NOUN です/AUX 。/PUNCT\n");
+    let metrics = evaluate("ja", &japanese, &tagged);
+    assert!(metrics.contains("  Word F1: 100.00%"), "{metrics}");
+    let tsv = dir.write("gold.tsv", "이것은\t \t테스트입니다\t.\n");
+    let metrics = evaluate("ko", &korean, &tsv);
+    assert!(metrics.contains("  Word F1: 100.00%"), "{metrics}");
+
+    let plain = dir.write("plain.txt", "これ は テスト です 。\n");
+    let pos_model = model_path("japanese_pos.model");
+    let message =
+        run_failing(&["evaluate", "-l", "ja", "--pos", pos_model.to_str().unwrap(), &plain]);
+    assert!(message.contains("plain.txt: --pos needs a UPOS tag"), "{message}");
+}
+
 /// Pins evaluate's `--pos` routing: POS gold + two-stage model prints the
 /// tagged-word metrics block.
 #[test]
@@ -1657,44 +1817,6 @@ fn test_evaluate_bom() {
             "{model}: second BOM"
         );
     }
-}
-
-/// Smoke-tests both train modes end to end: metrics are reported on stderr
-/// and a model file is written.
-#[test]
-fn test_train_smoke() {
-    let dir = tempfile::tempdir().expect("tempdir");
-
-    // Plain AdaBoost training on separable data.
-    let features = dir.path().join("features.txt");
-    std::fs::write(&features, "1\tfa\n-1\tfb\n1\tfa\n-1\tfb\n1\tfa\n-1\tfb\n")
-        .expect("write features");
-    let model = dir.path().join("out.model");
-    let output = run_litsea(&["train", features.to_str().unwrap(), model.to_str().unwrap()], None);
-    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
-    assert!(String::from_utf8_lossy(&output.stderr).contains("Result Metrics"));
-    assert!(model.exists() && std::fs::metadata(&model).unwrap().len() > 0);
-
-    // Generic Averaged Perceptron training routes to the other learner
-    // (labels are opaque strings; B/O mirrors the collapse recipe).
-    let perceptron_features = dir.path().join("perceptron_features.txt");
-    std::fs::write(&perceptron_features, "B\tf1\nO\tf2\nB\tf3\nO\tf4\n")
-        .expect("write perceptron features");
-    let perceptron_model = dir.path().join("out_perceptron.model");
-    let output = run_litsea(
-        &[
-            "train",
-            "--perceptron",
-            "--num-epochs",
-            "3",
-            perceptron_features.to_str().unwrap(),
-            perceptron_model.to_str().unwrap(),
-        ],
-        None,
-    );
-    assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
-    assert!(String::from_utf8_lossy(&output.stderr).contains("Result Metrics (Perceptron)"));
-    assert!(perceptron_model.exists() && std::fs::metadata(&perceptron_model).unwrap().len() > 0);
 }
 
 /// A missing model path must exit non-zero with an `Error:` line on stderr.

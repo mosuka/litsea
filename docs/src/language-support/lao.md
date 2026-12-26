@@ -169,8 +169,8 @@ with stage 1 trained with `TW`, `QW` and the Lao classes:
 ## Pre-trained Models
 
 Both models are trained on the whole training split of HVULao_NLP (commit
-ec8be4f1) and scored on its test split with `litsea evaluate --format
-tsv`, space tokens excluded from scoring. The gold files are not in the
+ec8be4f1) and scored on its test split with `litsea
+evaluate`, space tokens excluded from scoring. The gold files are not in the
 repository (see [License of the Training Data](#license-of-the-training-data));
 [Rebuilding the Gold Files](#rebuilding-the-gold-files) makes them.
 
@@ -178,7 +178,7 @@ repository (see [License of the Training Data](#license-of-the-training-data));
 
 - **Training corpus**: HVULao_NLP train (9,973 lines, space-preserving TSV
   corpus)
-- **Training options**: `--format tsv --tag-free`, the base templates,
+- **Training options**: `--tag-free`, the base templates,
   `TW` and `QW`, the joint decision of a space, 10 epochs of Averaged
   Perceptron training, collapsed to AdaBoost scalar weights, not pruned
   (94,122 features) -- see
@@ -212,8 +212,8 @@ inter-annotator segmentation F1 of 0.80 on 500 sentences annotated twice.
 hvu=$(bash scripts/download_hvulao.sh -o /tmp)
 scripts/corpus_hvulao.py --split test "$hvu" lao_hvulao_test.tsv
 scripts/corpus_hvulao.py --pos --split test "$hvu" lao_hvulao_test_pos.tsv
-litsea evaluate -l lao --format tsv ./models/lao.model lao_hvulao_test.tsv
-litsea evaluate -l lao --pos --format tsv ./models/lao_pos.model lao_hvulao_test_pos.tsv
+litsea evaluate -l lao ./models/lao.model lao_hvulao_test.tsv
+litsea evaluate -l lao --pos ./models/lao_pos.model lao_hvulao_test_pos.tsv
 ```
 
 ## License of the Training Data

@@ -55,7 +55,7 @@ models trained without the scored texts, are in
 | `classical_tibetan_tidc_test_pos_spaced.tsv` | space-preserving TSV of `word/POS` tokens, one page per line | same source |
 
 The `*_pos_spaced.tsv` files evaluate the Korean and English two-stage POS
-models via `litsea evaluate --pos --format tsv`. Since issue #198 those
+models via `litsea evaluate --pos`. Since issue #198 those
 models are also *trained* on this space-preserving protocol, so these are
 the gold files that match both their training and their real input -- use
 them for current quality. The `*_gsd_test_pos.txt` / `english_ewt_test_pos.txt`

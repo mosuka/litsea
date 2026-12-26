@@ -106,7 +106,7 @@ only at the gap after a tsheg.
 
 A model with `TW*` features starts with the line `litsea-segmentation v2`, one with `QW*` features with `litsea-segmentation v3`, one with `SY1` to `SY3` features with `litsea-segmentation v4`, and one with `SY4` to `SY7` features with `litsea-segmentation v5`. litsea 0.16.0 and earlier refuse to load any of them, and litsea 0.20.0 and earlier refuse v5 (see [Model File Format](../advanced/model-file-format.md)).
 
-With `litsea extract --tag-free` (boundary pipeline only; it cannot be combined with `--pos`), the 16 tag-dependent templates (`UP*`, `BP*`, `UQ*`, `BQ*`, `TQ*`) are dropped, leaving 30 templates for Japanese, for example, and 22 for Korean. A model trained on such features is pointwise, so `segment()` skips its sequential scoring pass (see [Prediction Pipeline](prediction-pipeline.md)). Many of the bundled segmentation models, such as `korean.model` and `english.model`, are trained this way (see [How Languages Differ](../language-support/overview.md#how-languages-differ)).
+With `litsea train --tag-free` (segmentation models only), the 16 tag-dependent templates (`UP*`, `BP*`, `UQ*`, `BQ*`, `TQ*`) are dropped, leaving 30 templates for Japanese, for example, and 22 for Korean. A model trained on such features is pointwise, so `segment()` skips its sequential scoring pass (see [Prediction Pipeline](prediction-pipeline.md)). Many of the bundled segmentation models, such as `korean.model` and `english.model`, are trained this way (see [How Languages Differ](../language-support/overview.md#how-languages-differ)).
 
 ## Single Source of Truth
 
@@ -166,11 +166,11 @@ Tags:    U    U    U    U    ?    ?   ...  ?
 - **B** -- "Boundary" tag (word start)
 - **O** -- "Other" tag (continuation)
 
-Features are extracted for positions 4 through len-4 (inclusive) for the boundary (AdaBoost) pipeline; the two-stage extraction (`extract --pos`) also emits stage-1 rows for position 3, the first real character, always labelled `B`. This is a leftover of the removed joint POS model, whose `segment_with_pos` predicted there to derive the first word's POS (#100); `segment()` and `segment_with_pos()` never score position 3, because it always starts the first word. Positions run 4 (or 3) through len-4 (inclusive), where the full window of i-3 to i+2 is available.
+Features are extracted for positions 4 through len-4 (inclusive) for the boundary (AdaBoost) pipeline; stage 1 of a two-stage model is also trained on position 3, the first real character, always labelled `B`. This is a leftover of the removed joint POS model, whose `segment_with_pos` predicted there to derive the first word's POS (#100); `segment()` and `segment_with_pos()` never score position 3, because it always starts the first word. Positions run 4 (or 3) through len-4 (inclusive), where the full window of i-3 to i+2 is available.
 
 ## Training Data Format
 
-The `extract` command writes features to a file in this format (real output for the corpus line `これ は テスト です 。`):
+`litsea train` hands the features to the learner without writing them. The library's [`Extractor`](../litsea/extractor.md) writes them to a file in this format (real output for the corpus line `これ は テスト です 。`):
 
 ```text
 -1	BC1:OI	BC2:II	BC3:II	BP1:UU	BP2:UU	BQ1:UOI	BQ2:UII	BQ3:UOI	BQ4:UII	BW1:B1こ	...
@@ -212,8 +212,8 @@ That is 23 templates in total. Context positions beyond the sentence use
 begin/end sentinel characters, analogous to the character-level pipeline's
 `B1`-`B3` / `E1`-`E3` padding above.
 
-Not every template is written on every extraction: which subset lands in
-the `.stage2` feature file is controlled by `TwoStageFeatureSet`
-(`full` / `balanced` / `fast`) at extraction time -- see [Extracting
-Features](../training-guide/extracting-features.md#two-stage-feature-extraction)
-for the CLI flag and what each variant includes.
+Not every model reads all of them: which subset it is trained with is
+chosen with `litsea train --stage2-features` (`full` / `balanced` /
+`fast`) -- see [Training
+Models](../training-guide/training-models.md#word-segmentation-and-pos-tagging)
+for what each variant includes.

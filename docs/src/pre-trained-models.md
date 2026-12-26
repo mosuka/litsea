@@ -36,18 +36,17 @@ decisions. Note that the `train` command prints *in-sample* metrics
 held-out figures.
 
 **Algorithm note**: the segmentation models (`<language>.model`) are trained
-as a 2-class (boundary/non-boundary) Averaged Perceptron and then collapsed
-to scalar per-feature weights (issue #165) -- the file is still the plain
-AdaBoost text format the engine has always loaded, and
+as a 2-class (boundary/non-boundary) Averaged Perceptron, whose two weights
+per feature are then collapsed to one (issue #165) -- the file is still the
+plain AdaBoost text format the engine has always loaded, and
 `Segmenter::with_learner` / `AdaBoost::load_model_from_path` work unchanged.
-The collapse is a lossless transform (see
-`scripts/collapse_binary_perceptron.py`'s docstring for the derivation), not
-an approximation: a perceptron trained this way reaches substantially higher
-held-out quality than AdaBoost's presence-stump weak learners on the same
-corpus and templates, at the cost of a larger model file (more distinct
-features get non-zero weight) and a training procedure that goes through
-`train --perceptron` (see [Training Procedure](#training-procedure) below)
-rather than plain `train`.
+The collapse changes no decision: a position starts a word if the weight of
+the boundary class is at least that of the other, so the difference of the
+two weights is all that counts. A perceptron trained this way reaches
+substantially higher held-out quality than AdaBoost's presence-stump weak
+learners on the same corpus and templates, at the cost of a larger model
+file (more distinct features get non-zero weight). `litsea train` does all
+of it (see [Training Procedure](#training-procedure) below).
 
 ### japanese.model
 
@@ -378,49 +377,59 @@ test sets, the dev-split choices and the sources of the text.
 
 ## Training Procedure
 
-The segmentation models (`<language>.model`) are retrained with the
-binary-perceptron-collapse procedure (#165), which needs no engine changes
-but does need a few extra steps beyond plain `litsea train` (see [Training
-Models](training-guide/training-models.md) for the plain AdaBoost
-procedure):
+Every bundled model is made by one command from a corpus:
 
 ```sh
-# 1. Extract plain boundary features (the same step as before). Add
-#    --tag-free to drop the 16 tag-dependent templates and train a
-#    pointwise model (see the next section). Add --format tsv for a
-#    language whose text has spaces.
-litsea extract -l <language> [--format tsv] [--tag-free] <corpus> <features.txt>
+# <language>.model
+litsea train -l <language> --epochs <N> [--tag-free] [--prune <N>] <corpus> <language>.model
 
-# 2. Remap boundary labels 1/-1 -> B/O. This is required for correctness. not
-#    cosmetic: it makes the perceptron's own tie-break (lowest class index
-#    wins) agree with AdaBoost's "score >= 0.0 favors boundary" convention.
-#    Training directly on "1"/"-1" would silently invert what ties resolve to.
-sed -i 's/^1\t/B\t/; s/^-1\t/O\t/' <features.txt>
-
-# 3. Train a 2-class Averaged Perceptron. --perceptron is the generic
-#    trainer (PerceptronTrainer treats labels as opaque strings).
-litsea train --perceptron --num-epochs <N> <features.txt> <perceptron.model>
-
-# 4. Collapse to the plain AdaBoost model format (lossless -- see the
-#    script's docstring for the derivation).
-scripts/collapse_binary_perceptron.py <perceptron.model> <collapsed.model>
-
-# 5. Optional: if the larger feature count regresses `cargo bench --
-#    external_corpus` throughput more than acceptable, prune to the top-N
-#    features by magnitude and re-check both held-out quality and speed.
-scripts/prune_adaboost_model.py <collapsed.model> <pruned.model> <n>
+# <language>_pos.model
+litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <language>_pos.model
 ```
 
-Epoch count and pruning threshold are per-language tuning knobs, not fixed
-constants -- pick them from an epoch sweep and a quality-vs-throughput
-sweep on held-out data, the same way the bundled models above were chosen
-(see the issue for the full sweep data). As a general shape: quality keeps
-improving well past a handful of epochs and eventually plateaus (or
-mildly overfits, as Thai does past ~30 epochs) rather than needing a
-single "correct" epoch count; pruning quality tends to degrade gracefully
-until a language-specific cliff, so sweep a few pruning levels around
-where `cargo bench` throughput starts recovering rather than guessing one
-number.
+| Language | Segmentation model | POS model |
+|----------|--------------------|-----------|
+| Japanese | `--epochs 100 --prune 80000` | `--epochs 50 --stage2-features fast` |
+| Korean | `--epochs 30 --tag-free` | `--epochs 20 --stage2-features full` |
+| English | `--epochs 100 --tag-free --prune 10000` | `--epochs 50 --stage2-features full` |
+| Chinese | `--epochs 150 --prune 80000` | `--epochs 50 --stage2-features balanced` |
+| Thai | `--epochs 10 --prune 35000` | `--epochs 20 --stage2-features full` |
+| Classical Chinese | `--epochs 20 --tag-free --prune 40000` | `--epochs 7 --stage2-features balanced` |
+| Vietnamese | `--epochs 20 --tag-free` | `--epochs 70 --stage2-features full` |
+| Cantonese | `--epochs 30 --tag-free` | `--epochs 100 --stage2-features full` |
+| Lao | `--epochs 10 --tag-free` | `--epochs 50 --stage2-features balanced` |
+| Classical Tibetan | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
+| French | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
+| Spanish | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
+| Portuguese | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
+
+The tagged corpora below hold the same sentences as the untagged ones, so
+`litsea train` makes the same segmentation model from either. Only the two
+Lao corpora differ in their sentences.
+
+With the corpora below, these commands make models with the weights of the
+bundled ones. The files are not the same byte for byte: the bundled ones
+were written by earlier versions, which wrote some numbers differently
+(`5.0` for `5`) and in a POS model a bias of nearly zero (`3.7e-12`, for
+example) instead of `0` (issue #504).
+
+The epochs and the pruning are chosen per language, from an epoch sweep
+(`litsea train --dev`) and a quality-vs-throughput sweep (`litsea model
+prune`) on held-out data. As a general shape: quality keeps improving well
+past a handful of epochs and eventually plateaus (or mildly overfits, as
+Thai does past ~30 epochs) rather than needing a single "correct" epoch
+count; pruning quality tends to degrade gracefully until a
+language-specific cliff, so sweep a few pruning levels around where
+`cargo bench -- external_corpus` throughput starts recovering rather than
+guessing one number.
+
+The Japanese corpus is the train split of UD Japanese-GSD:
+
+```sh
+train=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
+bash scripts/corpus_udtreebank.sh "$train" japanese_corpus.txt
+bash scripts/corpus_udtreebank.sh -p "$train" japanese_corpus_pos.txt
+```
 
 The corpora below come from UD release r2.19, which
 `scripts/download_udtreebank.sh` clones by default. The Korean, English,
@@ -457,14 +466,6 @@ scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/en_abbr.tsv en_corpus.ts
 scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/en_pos_abbr.tsv en_corpus_pos.tsv
 ```
 
-With `ko_corpus.tsv`, the procedure above with `--format tsv --tag-free` at
-30 epochs, not pruned, reproduces `korean.model` byte for byte; with
-`en_corpus.tsv`, at 100 epochs and pruned to 10,000 features, it reproduces
-`english.model`. `korean_pos.model` and `english_pos.model` are `litsea
-extract --pos --format tsv --stage2-features full` on `ko_corpus_pos.tsv`
-and `en_corpus_pos.tsv` followed by `litsea train --pos` with
-`--num-epochs 20` and `--num-epochs 50`.
-
 The Chinese corpus is the UD Chinese-GSD train split (Traditional
 characters) followed by the UD Chinese-GSDSimp train split (the same
 sentences in Simplified characters), both from release r2.19 (issue #331):
@@ -475,12 +476,10 @@ gsdsimp=$(bash scripts/download_udtreebank.sh -l zh-hans -o /tmp)
 bash scripts/corpus_udtreebank.sh "$gsd" /tmp/gsd.txt
 bash scripts/corpus_udtreebank.sh "$gsdsimp" /tmp/gsdsimp.txt
 cat /tmp/gsd.txt /tmp/gsdsimp.txt > chinese_corpus.txt
+bash scripts/corpus_udtreebank.sh -p "$gsd" /tmp/gsd_pos.txt
+bash scripts/corpus_udtreebank.sh -p "$gsdsimp" /tmp/gsdsimp_pos.txt
+cat /tmp/gsd_pos.txt /tmp/gsdsimp_pos.txt > chinese_corpus_pos.txt
 ```
-
-With this corpus, the procedure above at 150 epochs and pruned to 80,000
-features reproduces `chinese.model` byte for byte. The
-[two-stage](#two-stage-pos-tagging-models) `chinese_pos.model` is trained on
-the same two splits, written with `corpus_udtreebank.sh -p`.
 
 The Thai corpus is the UD Thai-TUD train split of release r2.19, written
 with its spaces (issue #332):
@@ -490,12 +489,6 @@ tud=$(bash scripts/download_udtreebank.sh -l th -o /tmp)
 bash scripts/corpus_udtreebank.sh -s "$tud" thai_corpus.tsv
 bash scripts/corpus_udtreebank.sh -p -s "$tud" thai_corpus_pos.tsv
 ```
-
-With `thai_corpus.tsv`, the procedure above (`--format tsv`, no
-`--tag-free`) at 10 epochs, pruned to 35,000 features, reproduces
-`thai.model` byte for byte; `thai_pos.model` is `litsea extract --pos --format tsv
---stage2-features full -l thai` on `thai_corpus_pos.tsv` followed by
-`litsea train --pos --num-epochs 20`.
 
 The Classical Chinese corpus is the UD Classical_Chinese-Kyoto train split
 of release r2.19, as its sentences followed by its paragraphs (`-j`,
@@ -510,13 +503,6 @@ bash scripts/corpus_udtreebank.sh -p "$kyoto" /tmp/kyoto_pos.txt
 bash scripts/corpus_udtreebank.sh -p -j "$kyoto" /tmp/kyoto_par_pos.txt
 cat /tmp/kyoto_pos.txt /tmp/kyoto_par_pos.txt > classical_chinese_corpus_pos.txt
 ```
-
-With `classical_chinese_corpus.txt`, the procedure above with
-`--tag-free` at 20 epochs, pruned to 40,000 features, reproduces
-`classical_chinese.model` byte for byte; `classical_chinese_pos.model` is
-`litsea extract --pos --stage2-features balanced -l classical_chinese` on
-`classical_chinese_corpus_pos.txt` followed by `litsea train --pos
---num-epochs 7`.
 
 The Vietnamese corpus is the UD Vietnamese-VTB train and dev splits of
 release r2.19, written with their spaces, with the 161 `LBKT` and `RBKT`
@@ -541,12 +527,6 @@ scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/vtb_attached_abbr.tsv vi
 scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/vtb_pos_attached_abbr.tsv vietnamese_corpus_pos.tsv
 ```
 
-With `vietnamese_corpus.tsv`, the procedure above with `--format tsv
---tag-free` at 20 epochs, not pruned, reproduces `vietnamese.model` byte
-for byte; `vietnamese_pos.model` is `litsea extract --pos --format tsv
---stage2-features full -l vietnamese` on `vietnamese_corpus_pos.tsv`
-followed by `litsea train --pos --num-epochs 70`.
-
 The Cantonese corpus is the whole UD Cantonese-HK treebank of release
 r2.19, which has only a test split, five times, followed by the UD
 Chinese-GSD train split of the same release (issue #382):
@@ -562,12 +542,6 @@ bash scripts/corpus_udtreebank.sh -p "$gsd" /tmp/gsd_pos.txt
 cat /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/gsd_pos.txt > cantonese_corpus_pos.txt
 ```
 
-With `cantonese_corpus.txt`, the procedure above with `--tag-free` at 30
-epochs, not pruned, reproduces `cantonese.model` byte for byte;
-`cantonese_pos.model` is `litsea extract --pos --stage2-features full -l
-cantonese` on `cantonese_corpus_pos.txt` followed by `litsea train --pos
---num-epochs 100`.
-
 The Lao corpus is the training split of HVULao_NLP at commit ec8be4f1,
 its segmented sentences with the spaces of its raw sentences, and for
 POS with its tags mapped to UPOS (issue #388):
@@ -577,12 +551,6 @@ hvu=$(bash scripts/download_hvulao.sh -o /tmp)
 scripts/corpus_hvulao.py "$hvu" lao_corpus.tsv
 scripts/corpus_hvulao.py --pos "$hvu" lao_corpus_pos.tsv
 ```
-
-With `lao_corpus.tsv`, the procedure above with `--format tsv --tag-free`
-at 10 epochs, not pruned, reproduces `lao.model` byte for byte;
-`lao_pos.model` is `litsea extract --pos --format tsv --stage2-features
-balanced -l lao` on `lao_corpus_pos.tsv` followed by `litsea train --pos
---num-epochs 50`.
 
 The French corpus is the train splits of UD French-GSD, French-ParisStories
 and French-Rhapsodie, each with half its sentences rewritten in a typeset
@@ -605,12 +573,6 @@ scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/french_abbr.tsv french_c
 scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/french_pos_abbr.tsv french_corpus_pos.tsv
 ```
 
-With `french_corpus.tsv`, the procedure above with `--format tsv
---tag-free` at 20 epochs, not pruned, reproduces `french.model` byte for
-byte; `french_pos.model` is `litsea extract --pos --format tsv
---stage2-features full -l french` on `french_corpus_pos.tsv` followed by
-`litsea train --pos --num-epochs 20`.
-
 The Classical Tibetan corpus is the four texts of classical-tibetan-corpus
 at commit ef1be0ab, with the spaces of its raw text (issue #416):
 
@@ -619,12 +581,6 @@ tib=$(bash scripts/download_tibetan.sh -o /tmp)
 scripts/corpus_tibetan.py "$tib" tibetan_corpus.tsv
 scripts/corpus_tibetan.py --pos "$tib" tibetan_corpus_pos.tsv
 ```
-
-With `tibetan_corpus.tsv`, the procedure above with `--format tsv
---tag-free` at 20 epochs, not pruned, reproduces `classical_tibetan.model`
-byte for byte; `classical_tibetan_pos.model` is `litsea extract --pos
---format tsv --stage2-features full -l classical_tibetan` on
-`tibetan_corpus_pos.tsv` followed by `litsea train --pos --num-epochs 20`.
 
 The Spanish corpus is the train splits of UD Spanish-AnCora and
 Spanish-GSD, each with half its sentences rewritten in a typeset style
@@ -646,12 +602,6 @@ scripts/add_abbreviations.py --pos -l spanish --seed 1 /tmp/spanish_pos.tsv /tmp
 scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/spanish_abbr.tsv spanish_corpus.tsv
 scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/spanish_pos_abbr.tsv spanish_corpus_pos.tsv
 ```
-
-With `spanish_corpus.tsv`, the procedure above with `--format tsv
---tag-free` at 10 epochs, not pruned, reproduces `spanish.model` byte for
-byte; `spanish_pos.model` is `litsea extract --pos --format tsv
---stage2-features full -l spanish` on `spanish_corpus_pos.tsv` followed by
-`litsea train --pos --num-epochs 10`.
 
 The Portuguese corpus is the train splits of six treebanks, of UD
 Portuguese-Bosque only the sentences from Folha de S. Paulo (issue #465),
@@ -678,19 +628,13 @@ scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/portuguese_abbr.tsv port
 scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/portuguese_pos_abbr.tsv portuguese_corpus_pos.tsv
 ```
 
-With `portuguese_corpus.tsv`, the procedure above with `--format tsv
---tag-free` at 20 epochs, not pruned, reproduces `portuguese.model` byte for
-byte; `portuguese_pos.model` is `litsea extract --pos --format tsv
---stage2-features full -l portuguese` on `portuguese_corpus_pos.tsv` followed
-by `litsea train --pos --num-epochs 20`.
-
 ## Tag-Free (Pointwise) Models
 
 16 of the boundary feature templates (`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`) read
 the model's own boundary decisions at the previous one to three positions.
 They chain each decision to the previous ones, which forces `segment()`'s
 scoring into a strictly sequential pass. A model trained **without** them
-(`litsea extract --tag-free`) is *pointwise* -- every position depends
+(`litsea train --tag-free`) is *pointwise* -- every position depends
 only on the input text -- and `segment()` detects this at model-load time
 and skips the sequential pass entirely (issue #183).
 
@@ -799,12 +743,11 @@ out of training, as for `classical_tibetan.model`. Some languages, such as Japan
 are written without spaces, so their corpus and their real input are the
 same thing. The text of the others has spaces: between words (Korean,
 English), between syllables (Vietnamese) or between phrases (Thai). These
-are trained and evaluated on the **space-preserving** corpus (`--format
-tsv`, issue #198; [How Languages
+are trained and evaluated on the **space-preserving** corpus (issue #198; [How Languages
 Differ](language-support/overview.md#how-languages-differ) lists them), so
 their numbers below are likewise real-world numbers. "Stage-2 feature set"
 is the word-level template selection (`fast`, `balanced`, or `full`; see
-[Extracting Features](training-guide/extracting-features.md)) chosen for the
+[Training Models](training-guide/training-models.md#word-segmentation-and-pos-tagging)) chosen for the
 bundled file per language, from the measured tradeoff in [Two-Stage
 Tagging](algorithm/two-stage-tagging.md#choosing-a-stage-2-feature-set).
 Throughput is from `cargo bench -- external_corpus` on the same corpora as

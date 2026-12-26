@@ -202,8 +202,7 @@ corpus and reconstructed each sentence by concatenating word forms with
 no spaces, but for Korean and English it threw away the single strongest
 boundary signal their input carries.
 
-Training on the space-preserving corpus instead (`extract --pos --format
-tsv`) moved both languages onto their dedicated segmentation models'
+Training on the space-preserving corpus instead (issue #198) moved both languages onto their dedicated segmentation models'
 level:
 
 | Language | Word F1 before | Word F1 after | Tagged F1 before | Tagged F1 after |
@@ -271,9 +270,10 @@ trained on the space-preserving corpus as well (see
 
 ## Choosing a stage-2 feature set
 
-Stage 2's word-level tagger can be extracted with three feature sets
-(`--stage2-features` on `litsea extract --pos`; see [Extracting
-Features](../training-guide/extracting-features.md)), trading tagging
+Stage 2's word-level tagger can be trained with three feature sets
+(`--stage2-features` on `litsea train --pos`; see [Training
+Models](../training-guide/training-models.md#word-segmentation-and-pos-tagging)),
+trading tagging
 quality for throughput. Segmentation quality is unaffected -- it is
 decided entirely by stage 1. The Chinese column below is at 50 epochs,
 matching `chinese_pos.model`; the note under the table explains where the
@@ -340,6 +340,5 @@ For Portuguese (issue #465), `full` was 0.6 to 1.4 points of dev Tagged F1
 above `balanced` on each treebank, so `portuguese_pos.model` uses `full`, at
 20 epochs.
 Retraining with a different
-set is a matter of re-running `extract --pos --stage2-features
-<set>` + `train --pos`; there is no need to change any other part of
-the pipeline.
+set is a matter of running `litsea train --pos --stage2-features <set>`
+again; nothing else changes.

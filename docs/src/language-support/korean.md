@@ -53,8 +53,8 @@ a **space-preserving TSV corpus**: tokens are tab-separated and each
 inter-eojeol space is kept as its own token, so the training text contains
 the space characters of the original sentence and the model can use them as
 boundary context. Generate the corpus with `corpus_udtreebank.sh -s`
-(which reconstructs spacing from the treebank's `SpaceAfter` annotations)
-and extract features with `litsea extract --format tsv`. At inference no
+(which reconstructs spacing from the treebank's `SpaceAfter` annotations).
+At inference no
 special handling is needed: `segment()` receives the spaced text as-is and
 emits each space as its own token.
 
@@ -76,7 +76,7 @@ scoring (see [Evaluation](../litsea/evaluation.md)).
 - **Training corpus**: UD Korean-GSD (space-preserving TSV corpus), some
   sentences joined into one line (issue #501, see [Preparing a
   Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line))
-- **Training options**: `--format tsv --tag-free`, 30 epochs of Averaged
+- **Training options**: `--tag-free`, 30 epochs of Averaged
   Perceptron training, collapsed to AdaBoost scalar weights, not pruned
   (3,112 features) -- see [Training
   Procedure](../pre-trained-models.md#training-procedure) for the full recipe

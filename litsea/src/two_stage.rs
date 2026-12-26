@@ -135,7 +135,7 @@ pub enum ModelKind {
     /// into this same format.
     AdaBoost,
     /// Standalone Averaged Perceptron model (class-count header): the
-    /// output of `litsea train --perceptron` and the payload format of a
+    /// output of `PerceptronTrainer` and the payload format of a
     /// two-stage model's `[stage2]` section. Not loadable as a POS model —
     /// this was the removed joint POS model format.
     AveragedPerceptron,
@@ -291,12 +291,7 @@ impl TwoStageLearner {
         lexicon: impl IntoIterator<Item = (String, LexiconEntry)>,
         dominance: f64,
     ) -> Result<Self> {
-        if !(dominance > 0.5 && dominance <= 1.0) {
-            return Err(LitseaError::InvalidInput(format!(
-                "dominance must be in (0.5, 1.0], got {}",
-                dominance
-            )));
-        }
+        check_dominance(dominance)?;
         for class in stage2.classes() {
             if Upos::from_str(class).is_err() {
                 return Err(LitseaError::InvalidInput(format!(
@@ -616,6 +611,20 @@ impl TwoStageLearner {
         self.dominance = dominance;
         Ok(())
     }
+}
+
+/// Checks a dominance threshold.
+///
+/// # Errors
+/// Returns [`LitseaError::InvalidInput`] if it is not in `(0.5, 1.0]`.
+pub(crate) fn check_dominance(dominance: f64) -> Result<()> {
+    if !(dominance > 0.5 && dominance <= 1.0) {
+        return Err(LitseaError::InvalidInput(format!(
+            "dominance must be in (0.5, 1.0], got {}",
+            dominance
+        )));
+    }
+    Ok(())
 }
 
 /// Sorts a lexicon entry into the canonical order: count descending, ties

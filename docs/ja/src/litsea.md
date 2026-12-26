@@ -25,12 +25,14 @@ graph LR
     A["litsea::segmenter"] --- B["Segmenter"]
     C["litsea::adaboost"] --- D["AdaBoost"]
     E["litsea::language"] --- F["Language"]
+    A2["litsea::corpus"] --- B2["Corpus, CorpusFormat"]
+    C2["litsea::train"] --- D2["segmentation, pos, adaboost"]
     G["litsea::extractor"] --- H["Extractor"]
-    I["litsea::trainer"] --- J["Trainer, PerceptronTrainer, TwoStageTrainer, TwoStageMetrics"]
+    I["litsea::trainer"] --- J["Trainer, PerceptronTrainer, TwoStageTrainer"]
     K["litsea::error"] --- L["LitseaError, Result"]
     M["litsea::perceptron"] --- N["AveragedPerceptron"]
     O["litsea::upos"] --- P["Upos, SegmentLabel"]
-    Q["litsea::metrics"] --- R["BinaryMetrics, MulticlassMetrics"]
+    Q["litsea::metrics"] --- R["BinaryMetrics, MulticlassMetrics, TwoStageMetrics"]
     S["litsea::evaluation"] --- T["PosMetrics, SegmentationMetrics"]
     U["litsea::two_stage"] --- V["ModelKind, TwoStageFeatureSet, TwoStageLearner"]
     W["litsea::user_dictionary"] --- X["UserDictionary"]
@@ -45,10 +47,12 @@ graph LR
 | `litsea::perceptron` | `AveragedPerceptron` | 多クラス分類（二段構成の学習）、モデルの入出力 |
 | `litsea::upos` | `Upos`, `SegmentLabel` | UPOS 品詞タグ、セグメントラベル |
 | `litsea::language` | `Language` | 言語定義、文字分類 |
-| `litsea::extractor` | `Extractor` | コーパスからの特徴量抽出 |
-| `litsea::trainer` | `Trainer`, `PerceptronTrainer`, `TwoStageTrainer`, `TwoStageMetrics` | 学習パイプラインの制御 |
+| `litsea::corpus` | `Corpus`, `CorpusFormat` | 語に分割した文のコーパス（[コーパスと学習](litsea/train.md)を参照） |
+| `litsea::train` | `segmentation`, `pos`, `adaboost` | コーパスからのモデルの学習 |
+| `litsea::extractor` | `Extractor` | 特徴量ファイルの書き出し |
+| `litsea::trainer` | `Trainer`, `PerceptronTrainer`, `TwoStageTrainer` | 特徴量ファイルからの学習 |
 | `litsea::error` | `LitseaError`, `Result` | エラー型と `Result` エイリアス |
-| `litsea::metrics` | `BinaryMetrics`, `MulticlassMetrics` | 学習結果の評価指標(in-sample) |
+| `litsea::metrics` | `BinaryMetrics`, `MulticlassMetrics`, `TwoStageMetrics` | 学習結果の評価指標(in-sample) |
 | `litsea::evaluation` | `PosMetrics`, `SegmentationMetrics` | gold コーパスに対する held-out 評価 |
 | `litsea::two_stage` | `ModelKind`, `TwoStageFeatureSet`, `TwoStageLearner` | 二段構成モデルのコンテナとモデル種別の判定 |
 | `litsea::model_io` | `read_model_bytes` | モデル URI（パス・`file://`・`remote_model` フィーチャを有効にしたときの `http(s)://`）をバイト列へ解決する（async） |

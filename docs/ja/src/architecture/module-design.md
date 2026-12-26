@@ -14,7 +14,9 @@ graph TD
     perceptron["perceptron.rs<br/>Averaged Perceptron（品詞）"]
     upos["upos.rs<br/>UPOSタグとラベル"]
     extractor["extractor.rs<br/>特徴量抽出"]
-    trainer["trainer.rs<br/>学習オーケストレーション"]
+    corpus["corpus.rs<br/>分割済みの文のコーパス"]
+    train["train.rs<br/>コーパスからの学習"]
+    trainer["trainer.rs<br/>特徴量ファイルからの学習"]
     two_stage["two_stage.rs<br/>二段構成モデルのコンテナ"]
     user_dictionary["user_dictionary.rs<br/>ユーザー辞書"]
     word_features["word_features.rs（非公開）<br/>stage-2 単語特徴テンプレート"]
@@ -38,11 +40,25 @@ graph TD
     normalize --> language
     segmenter --> extractor
     two_stage --> extractor
-    word_features --> extractor
     evaluation --> extractor
     language --> extractor
     upos --> extractor
     packed_model --> extractor
+    corpus --> train
+    segmenter --> train
+    language --> train
+    packed_model --> train
+    word_features --> train
+    adaboost --> train
+    perceptron --> train
+    two_stage --> train
+    metrics --> train
+    upos --> train
+    error --> train
+    train --> extractor
+    train --> trainer
+    upos --> corpus
+    error --> corpus
     adaboost --> trainer
     perceptron --> trainer
     two_stage --> trainer
@@ -169,9 +185,22 @@ graph TD
   - `extract_two_stage_tsv(corpus_path, output_prefix, feature_set)` -- 同じことを `word/POS` トークンの空白保持 TSV コーパスに対して行う（issue #198、テキストに空白がある言語で使用）
   - パスを受け取る各メソッドには、コーパスを文字列から読んで writer へ書き出すインメモリ版がある（`extract_to_writer`・`extract_tsv_to_writer`・`extract_tag_free_to_writer`・`extract_tsv_tag_free_to_writer`・`extract_two_stage_to_writers`・`extract_two_stage_tsv_to_writers`）。パスを受け取るメソッドは wasm32 では使えない
 
-### `trainer.rs` -- 学習オーケストレーション
+### `corpus.rs` -- コーパス
 
-高レベルの学習ワークフローです。
+- **`Corpus`** -- 語に分割した文のテキスト。UPOS タグの有無はどちらでもよい。`parse(text, format)` が語の区切りとタグの有無を判定する。ほかに `append(other)`、`is_tagged()`、`sentences()`
+- **`CorpusFormat`** -- 語の区切り: `Space` か `Tsv`
+
+### `train.rs` -- コーパスからの学習
+
+1 回の呼び出しで、`Corpus` から完成したモデルを作る（issue #504。[コーパスと学習](../litsea/train.md)を参照）。特徴量はファイルを経ずに学習器へ渡す。CLI の `litsea train` の実体。
+
+- **`segmentation(...)`** -- 2 クラスの Averaged Perceptron を学習し、分割に使う `AdaBoost` のモデルへ畳み込む
+- **`pos(...)`** -- `TwoStageLearner` の両方のステージを学習する
+- **`adaboost(...)`** -- ブースティングで `AdaBoost` のモデルを学習する。別のモデルの続きからも学習できる
+
+### `trainer.rs` -- 特徴量ファイルからの学習
+
+`Extractor` が書き出したファイルから学習する。言語バインディングが使う。
 
 - **`Trainer`** -- 分割モデルの学習（AdaBoost）
   - `new(threshold, num_iterations, features_path)` -- 特徴量ファイルから初期化
@@ -181,7 +210,6 @@ graph TD
   - `new(num_epochs, features_path)` / `load_model(uri)` / `train(running, model_path)`（`MulticlassMetrics` を返す）
 - **`TwoStageTrainer`** -- 二段構成モデルの学習（issue #147）: `Extractor::extract_two_stage`（または `extract_two_stage_tsv`）が書き出したファイルから stage-1 境界分類器（`AveragedPerceptron`）と stage-2 単語タガーを学習し、stage-1 を AdaBoost 形式へ畳み込んでから `TwoStageLearner` を組み立てる
   - `new(num_epochs, dominance, features_prefix)` / `train(running, model_path)`（`TwoStageMetrics` を返す。完全な API は[Trainer](../litsea/trainer.md)を参照）
-- **`TwoStageMetrics`** -- `TwoStageTrainer::train` 実行のステージごとの `MulticlassMetrics`（`stage1`・`stage2`）
 
 ### `two_stage.rs` -- 二段構成モデルのコンテナ
 
@@ -200,6 +228,7 @@ graph TD
 
 - **`BinaryMetrics`** -- 正解率・適合率・再現率・混同行列（AdaBoost）
 - **`MulticlassMetrics`** -- 正解率とマクロ平均適合率/再現率（Averaged Perceptron）
+- **`TwoStageMetrics`** -- 二段構成のモデルのステージごとの `MulticlassMetrics`（`stage1`・`stage2`）
 
 ### `evaluation.rs` -- held-out 評価指標
 
@@ -236,16 +265,20 @@ graph TD
 
 ```rust
 pub mod adaboost;
+pub mod corpus;
 pub mod error;
 pub mod evaluation;
 pub mod extractor;
 pub mod language;
 pub mod metrics;
 pub mod model_io;
+mod normalize;
 mod packed_model;
 mod packed_two_stage;
 pub mod perceptron;
 pub mod segmenter;
+mod syllable;
+pub mod train;
 pub mod trainer;
 pub mod two_stage;
 pub mod upos;
@@ -253,14 +286,15 @@ pub mod user_dictionary;
 mod word_features;
 
 pub use adaboost::AdaBoost;
+pub use corpus::{Corpus, CorpusFormat, CorpusWord, ParseCorpusFormatError};
 pub use error::{LitseaError, Result};
 pub use evaluation::{PosMetrics, SegmentationMetrics};
 pub use extractor::Extractor;
 pub use language::{Language, ParseLanguageError};
-pub use metrics::{BinaryMetrics, MulticlassMetrics};
+pub use metrics::{BinaryMetrics, MulticlassMetrics, TwoStageMetrics};
 pub use perceptron::AveragedPerceptron;
 pub use segmenter::{SegmentBuffer, Segmenter};
-pub use trainer::{PerceptronTrainer, Trainer, TwoStageMetrics, TwoStageTrainer};
+pub use trainer::{PerceptronTrainer, Trainer, TwoStageTrainer};
 pub use two_stage::{
     ModelKind, ParseTwoStageFeatureSetError, TwoStageFeatureSet, TwoStageLearner,
 };
