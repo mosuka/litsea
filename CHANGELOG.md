@@ -15,10 +15,10 @@
   train splits of UD French-GSD, French-ParisStories and French-Rhapsodie
   (CC BY-SA 4.0), half of the sentences rewritten by the new
   `scripts/typeset_french.py` with U+2019 apostrophes and the no-break
-  spaces of typeset French. `models/french.model` (246 KB, tag-free, not
-  pruned) scores word F1 99.77% on the GSD test split, 99.68% on
-  ParisStories' and 99.64% on Rhapsodie's, and `models/french_pos.model`
-  (4.7 MB, `full`) 99.77% and tagged word F1 94.76% on GSD. The GSD test
+  spaces of typeset French. `models/french.model` (263 KB, tag-free, not
+  pruned) scores word F1 99.77% on the GSD test split, 99.73% on
+  ParisStories' and 99.61% on Rhapsodie's, and `models/french_pos.model`
+  (4.8 MB, `full`) 99.79% and tagged word F1 94.78% on GSD. The GSD test
   split is in `resources/eval`. `scripts/download_udtreebank.sh` takes
   `fr`, `fr-parisstories` and `fr-rhapsodie`. The `external_corpus` and
   `segment_into` benches run both models on `resources/madame_bovary.txt`
@@ -52,10 +52,10 @@
   train splits of UD Spanish-AnCora (CC BY 4.0) and Spanish-GSD (CC BY-SA
   4.0), half of the sentences rewritten by the new
   `scripts/typeset_spanish.py` with guillemets or curly quotation marks,
-  dashes and no-break spaces. `models/spanish.model` (195 KB, tag-free, not
+  dashes and no-break spaces. `models/spanish.model` (206 KB, tag-free, not
   pruned) scores word F1 99.81% on the GSD test split and 99.94% on
-  AnCora's, and `models/spanish_pos.model` (6.0 MB, `full`) tagged word F1
-  93.20% and 96.16%. The GSD test split is in `resources/eval`.
+  AnCora's, and `models/spanish_pos.model` (6.1 MB, `full`) tagged word F1
+  93.25% and 96.13%. The GSD test split is in `resources/eval`.
   `scripts/download_udtreebank.sh` takes `es` and `es-gsd`. The
   `external_corpus` and `segment_into` benches run both models on
   `resources/los_pazos_de_ulloa.txt` (Pardo Bazán, ~505 KB, Project
@@ -63,6 +63,12 @@
 
 - `Language::ALL`, every supported language in the order of the variants
   (#489).
+
+- `scripts/join_sentences.py` joins some sentences of a space-preserving
+  corpus into one line, for training, or for scoring a model on lines of
+  several sentences, and `scripts/add_abbreviations.py` adds sentences to it
+  from which a model learns common titles (`Prof.`, `Sra.`) and initials
+  (#501).
 
 ### Changed
 
@@ -95,6 +101,23 @@
   button to try again; `-Plitsea.modelsUrl` builds it with another source.
   A new language needs one entry in `Sample.kt`, and no expected words in
   the tests of the app, which serve a few models to it on the device.
+
+- The English, Korean and Vietnamese models, for segmentation and POS, are
+  retrained with some of the training sentences joined into one line, as
+  are the new French and Spanish ones (#501), and cut the period that ends
+  a sentence inside a line: `english.model` split `I went home. She
+  stayed.` with `home.` as one word. On the test splits with up to five
+  sentences per line, word F1 rose from 94.54% to 98.51% in English, from
+  99.82% to 99.88% in Korean and from 90.42% to 90.83% in Vietnamese. On
+  lines of one sentence it is 98.55% (98.59%), 99.88% (99.91%) and 90.88%
+  (91.07%), and word and tagged word F1 of the POS models are 98.58% and
+  90.78% (98.59% and 90.82%), 99.84% and 93.89% (99.88% and 94.00%), and
+  90.69% and 80.17% (91.08% and 80.41%). Common titles (`Mrs.`, `Prof.`)
+  stay whole, but another abbreviation that the training corpus has rarely
+  or never before a capitalized word (`Inc.` in English, initials in
+  Vietnamese) can lose its period there; a user dictionary
+  (`--user-words`) keeps it whole. A sentence that ends with a single
+  capital letter (`So did I.`) can still keep its period in the word.
 
 ### Changed (breaking)
 

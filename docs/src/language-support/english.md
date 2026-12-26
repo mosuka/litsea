@@ -112,7 +112,10 @@ is a near-trivial rule for the model and does not affect held-out Word F1
 
 ### english.model
 
-- **Training corpus**: UD English-EWT (space-preserving TSV corpus)
+- **Training corpus**: UD English-EWT (space-preserving TSV corpus), 800
+  sentences added for titles (`Prof.`) and initials, some sentences
+  joined into one line (issue #501, see [Preparing a
+  Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line))
 - **Training options**: `--format tsv --tag-free`, with the `TW`
   character trigrams (issue #336), 100 epochs of Averaged Perceptron
   training, collapsed to AdaBoost scalar weights, pruned to the top 10,000
@@ -120,9 +123,12 @@ is a near-trivial rule for the model and does not affect held-out Word F1
   epochs and 5,000 to 12,000 features or none: the smallest setting within
   one standard error of the best) — see [Training
   Procedure](../pre-trained-models.md#training-procedure) for the full recipe
-- **Word F1 (held-out)**: 98.59% (98.31% before `TW`)
-- **Boundary F1 (held-out)**: 99.30%
-- **File size**: ~266 KB
+- **Word F1 (held-out)**: 98.55% (98.31% before `TW`, 98.59% before some
+  sentences were joined)
+- **Word F1 (held-out, up to five sentences per line)**: 98.51% (94.54%
+  before)
+- **Boundary F1 (held-out)**: 99.26%
+- **File size**: ~265 KB
 
 The model is trained without the 16 tag-dependent feature templates
 (`--tag-free`, issue #183). A dev-split comparison, before `TW`, confirmed
@@ -135,10 +141,17 @@ Models](../pre-trained-models.md#tag-free-pointwise-models).
 English does not use the `QW` character 4-grams (issue #343). They
 raised the best dev Word F1 from 98.86% to 98.95%, more than one
 standard error, but the model retrained with them (20 epochs, pruned to
-20,000 features) scored 98.60% on the test split against this model's
-98.59%, for 14% more segmentation instructions and twice the file size.
+20,000 features) scored 98.60% on the test split against 98.59% for this
+model as it was then, for 14% more segmentation instructions and twice the file size.
 See [Language Support
 Overview](overview.md#why-only-thai-and-lao-have-qw-features).
+
+An abbreviation that the training corpus rarely has before a capitalized
+word can lose its period there, such as `Inc.` in `Google Inc. CEO`, and a
+sentence that ends with a single capital letter (`So did I.`) can keep it.
+[Preparing a
+Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line)
+lists these limits; a user dictionary keeps an abbreviation whole.
 
 Held-out metrics are computed on the original spaced text with space
 tokens excluded from scoring.
@@ -149,14 +162,14 @@ tokens excluded from scoring.
   classifier plus a word-level tagger with a candidate-tag lexicon)
 - **Stage-2 feature set**: `full` (chosen by a dev-split sweep over
   fast/balanced/full; full gave the best tagged-word accuracy), 50 epochs
-- **Word F1 (held-out)**: 98.59%
-- **Tagged Word F1 (held-out)**: 90.82%
+- **Word F1 (held-out)**: 98.58%
+- **Tagged Word F1 (held-out)**: 90.78%
 - **File size**: ~3.4 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#english_posmodel)
 
 > **This model is trained on the same space-preserving corpus as
-> `english.model`** (issue #198), so its Word F1 (98.59%) matches
-> `english.model`'s 98.59% — the two-stage stage-1 classifier is as good
+> `english.model`** (issue #198), so its Word F1 (98.58%) matches
+> `english.model`'s 98.55% — the two-stage stage-1 classifier is as good
 > at finding English word boundaries as the dedicated segmentation model.
 >
 > That was not always true, and the history is worth knowing if you are

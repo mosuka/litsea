@@ -10,10 +10,10 @@ Litseaは、UD Vietnamese-VTB のアノテーションに従ったベトナム�
 どの空白が語境界かを判定することです。空白の約 80% は語境界です（train split
 で 79.82%）。VTB の test split で、すべての空白で区切ると単語 F1 は 75.25%、
 空白の前後の音節の組を学習データ（train と dev、小文字に変換。学習データにない
-組では区切る）で引くと 90.75%、`vietnamese.model` は 91.07% です。句読点が
+組では区切る）で引くと 90.75%、`vietnamese.model` は 90.88% です。句読点が
 語に付いたテキストでは、この引き当ては句読点を切り離せません: UD
 Vietnamese-TueCL の test split で、引き当ては 80.03%、`vietnamese.model` は
-87.66% です。
+87.43% です。
 
 ## 空白を含む語
 
@@ -153,7 +153,7 @@ dev はスクリプト自身の規則に従っているため、この 2 つの�
 
 同梱モデルは train と dev で学習しているため、剪定のレベルを選ぶための
 データが残りません。最後の行の 10,000 は 14,286 特徴量のモデルに対して
-選んだ値で、train と dev で学習したモデルは 22,747 特徴量あります。TueCL
+選んだ値で、train と dev で学習したモデルは 22,747 特徴量ありました（一部の文をつなぐ前。issue #501）。TueCL
 では、dev のデータを足すと、剪定しないモデルは 0.98 ポイント（SE 0.64）
 上がり、10,000 特徴量に剪定したモデルは上がりませんでした（−0.20、SE 0.71）。
 そのため `vietnamese.model` は剪定していません。
@@ -180,42 +180,48 @@ split で学習しています。設定はすべて、事前に dev で決めま
 もうこれらのモデルを測れません。TueCL では、train と dev で学習すると、
 分割の単語 F1 が 0.98 ポイント（SE 0.64、剪定なし）、品詞のタグ付き単語 F1
 が 2.06 ポイント（SE 0.75）上がりました。test split は held-out のまま残し、
-下の値のために 1 回だけ採点しました。
+下の値のためだけに使います。
 
 ## 学習済みモデル
 
 どちらのモデルも、UD Vietnamese-VTB r2.19 の train split と dev split
 （2,523 文。dev の 161 個の `LBKT`/`RBKT` トークンは `(` と `)` に戻したもの）
-で学習しており、そのうち 619 文は句読点を語に付けて書き換えています。test
-split は `resources/eval/` にあります。
+で学習しており、そのうち 619 文は句読点を語に付けて書き換え、敬称（`TS.`、`ThS.`）の
+ための文を 140 足し、一部の文は 1 行につないでいます（2,008 行。issue #501。
+[コーパスの準備](../training-guide/preparing-corpus.md#1-行に複数の文)を参照）。test split は `resources/eval/` にあります。
 
 ### vietnamese.model
 
 - **学習コーパス**: VTB の train と dev、空白保持 TSV、文の 25% は句読点を語に
-  付けたもの
+  付け、敬称のための文を足し、一部の文を 1 行につないだもの
 - **学習オプション**: tag-free、22 個の tag-free のベーステンプレートと
   `SY1`–`SY3`、Averaged Perceptron を 20 エポック学習、AdaBoost のスカラー
-  重みへ畳み込み、剪定なし（22,747 特徴量） -- 詳しい手順は
+  重みへ畳み込み、剪定なし（22,922 特徴量） -- 詳しい手順は
   [学習手順](../pre-trained-models.md#学習手順)を参照
-- **単語 F1（test）**: 91.07%（適合率 90.72%、再現率 91.42%）
-- **境界 F1（test）**: 96.55%
-- **単語 F1（TueCL の test）**: 87.66%
+- **単語 F1（test）**: 90.88%（適合率 90.52%、再現率 91.24%）
+- **境界 F1（test）**: 96.48%
+- **単語 F1（TueCL の test）**: 87.43%
 - **コスト**: ベンチマークのコーパス `viet_nam_phong_tuc.txt`（528,883 文字）の
   分割にユーザー空間の命令 526.1M 個で、同じテキストで `english.model` の
-  1.78 倍（`perf stat -e instructions:u`）。スループットは未計測
-- **ファイルサイズ**: 約 725 KB
+  1.78 倍（`perf stat -e instructions:u`）。スループットは未計測。
+  一部の文をつなぐ前に数えた値で、つないだ後、コマンド全体の命令数は 0.15%
+  変わりました
+- **ファイルサイズ**: 約 729 KB
 
 ### vietnamese_pos.model
 
 - **アルゴリズム**: 二段構成の単語分割＋品詞推定
 - **stage-2 特徴量セット**: `full`、70 エポック
-- **単語 F1 / タグ付き単語 F1（test）**: 91.08% / 80.41%
-- **単語 F1 / タグ付き単語 F1（TueCL の test）**: 87.82% / 70.78%
-- **ファイルサイズ**: 約 2.4 MB
+- **単語 F1 / タグ付き単語 F1（test）**: 90.69% / 80.17%
+- **単語 F1 / タグ付き単語 F1（TueCL の test）**: 88.21% / 70.75%
+- **ファイルサイズ**: 約 2.5 MB
 - **詳細**: [事前学習済みモデル](../pre-trained-models.md#vietnamese_posmodel)を参照
 
 ## 入力テキスト
 
+- 名前の前の敬称（`TS.`、`ThS.`、`GS.`）はピリオドが付いたまま残りますが、イニシャルは
+  切れることがあります（`vietnamese.model` での `N. V. Linh`）。ユーザー辞書に登録すれば
+  残ります（[コーパスの準備](../training-guide/preparing-corpus.md#1-行に複数の文)を参照）。
 - モデルは、結合記号を含まない Unicode NFC のテキストで学習しています。
   Segmenter は、NFC でない入力を採点の前に正規化するので、分解された文字も
   合成済みの文字と同じに分かれます（[入力の正規化](../litsea/segmenter.md#入力の正規化)を参照）。
@@ -242,5 +248,5 @@ echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." | litsea
 # Tôi   là   sinh viên   trường   Đại học   Bách khoa   Hà Nội .
 
 echo "Ngày 2 tháng 9 năm 1945, Việt Nam tuyên bố độc lập." | litsea segment --pos -l vietnamese ./models/vietnamese_pos.model
-# Ngày/NOUN  /X 2/NUM  /X tháng/NOUN  /X 9/NUM  /X năm/NOUN  /X 1945/NUM ,/PUNCT  /X Việt Nam/PROPN  /X tuyên bố/VERB  /X độc lập/ADJ ./PUNCT
+# Ngày/NOUN  /X 2/NUM  /X tháng/NOUN  /X 9/NUM  /X năm/NOUN  /X 1945/NUM ,/PUNCT  /X Việt Nam/NOUN  /X tuyên bố/VERB  /X độc lập/ADJ ./PUNCT
 ```

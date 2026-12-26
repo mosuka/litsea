@@ -62,7 +62,10 @@ splits and the test split of HVULao_NLP (see [Pre-trained Models](../pre-trained
 `cargo bench -- external_corpus` on this project's development machine
 (AMD Ryzen AI Max+ 395, pinned to one core; re-measured in issue #318,
 for Chinese in issue #331, and for Japanese, English and Thai in issue #336;
-not dedicated, idle hardware); run-to-run spread is noticeable -- see
+not dedicated, idle hardware), and was not measured again when the Korean,
+English, Vietnamese, French and Spanish models were retrained in issue
+\#501, which changed the instructions of `litsea segment --pos` on their
+bench corpora by 0.6% at most; run-to-run spread is noticeable -- see
 [Benchmarking](../advanced/benchmarking.md) for the methodology and its
 limits.
 
@@ -70,16 +73,16 @@ limits.
 |----------|---------|-----------|------------|
 | Japanese | 97.11% | 93.20% | 8.44M chars/s‡ |
 | Chinese (GSD / GSDSimp) | 90.70% / 90.79% | 81.99% / 82.04% | 8.72M chars/s\* |
-| Korean | 99.88% | 94.00% | 11.27M chars/s |
-| English | 98.59% | 90.82% | 13.89M chars/s‡ |
+| Korean | 99.84% | 93.89% | 11.27M chars/s |
+| English | 98.58% | 90.78% | 13.89M chars/s‡ |
 | Thai | 89.09% | 77.79% | 12.12M chars/s§ |
 | Classical Chinese¶ | 98.04% | 87.83% | not measured |
-| Vietnamese† | 91.08% | 80.41% | not measured |
+| Vietnamese† | 90.69% | 80.17% | not measured |
 | Cantonese‖ | 87.12% | 74.40% | not measured |
 | Lao†† | 85.12% | 77.52% | not measured |
-| French‡‡ | 99.77% | 94.76% | not measured |
+| French‡‡ | 99.79% | 94.78% | not measured |
 | Classical Tibetan§§ | 91.67% | 87.01% | not measured |
-| Spanish¶¶ (GSD / AnCora) | 99.81% / 99.95% | 93.20% / 96.16% | not measured |
+| Spanish¶¶ (GSD / AnCora) | 99.81% / 99.94% | 93.25% / 96.13% | not measured |
 
 \* Measured for issue #331 at a 1-minute load average of 2.8 to 6.6,
 alternating with the previous `chinese_pos.model` (trained on UD
@@ -201,10 +204,12 @@ level:
 
 (The "before" column is the real-world/spaced measurement from issue #196,
 not the unspaced-protocol figure, so it is an apples-to-apples comparison
-of what a user actually got.) Korean now sits 0.03pt from `korean.model`'s
+of what a user actually got.) Korean sat 0.03pt from `korean.model`'s
 99.91%. English sat 0.01pt from the `english.model` of that time (98.31%);
 since both were retrained with the `TW` character trigrams (issue #336),
-they score the same, 98.59%.
+they scored the same, 98.59%. With some training sentences joined into one
+line (issue #501), the figures are 99.84% against 99.88% in Korean and
+98.58% against 98.55% in English.
 
 The unspaced corpus caused **two** distinct train/inference mismatches,
 and both are now fixed:

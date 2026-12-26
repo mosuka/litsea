@@ -117,6 +117,12 @@ fn golden_segment_korean() {
             ("한국어 형태소 분석기.", &["한국어", " ", "형태소", " ", "분석기", "."]),
             ("글", &["글"]),
             ("2024년 봄.", &["2024년", " ", "봄", "."]),
+            // Sentences inside a line: each keeps its final period apart
+            // (issue #501).
+            (
+                "웃기부터 하였네. 나는 집에 갔다.",
+                &["웃기부터", " ", "하였네", ".", " ", "나는", " ", "집에", " ", "갔다", "."],
+            ),
         ],
     );
     assert!(segmenter.segment("").is_empty());
@@ -141,6 +147,26 @@ fn golden_segment_english() {
             ),
             // Edge case: single word (whole sentence is one token).
             ("word", &["word"]),
+            // Sentences inside a line: each keeps its final period apart
+            // (issue #501).
+            (
+                "I went home. She stayed at work. We met later.",
+                &[
+                    "I", " ", "went", " ", "home", ".", " ", "She", " ", "stayed", " ", "at", " ",
+                    "work", ".", " ", "We", " ", "met", " ", "later", ".",
+                ],
+            ),
+            // A title keeps its period, a word that ends like one does not
+            // (issue #501).
+            (
+                "Prof. Lee met Mrs. Hill at 5 p.m. Monday. What was it made of? He had proof. She left.",
+                &[
+                    "Prof.", " ", "Lee", " ", "met", " ", "Mrs.", " ", "Hill", " ", "at", " ", "5",
+                    " ", "p.m.", " ", "Monday", ".", " ", "What", " ", "was", " ", "it", " ",
+                    "made", " ", "of", "?", " ", "He", " ", "had", " ", "proof", ".", " ", "She",
+                    " ", "left", ".",
+                ],
+            ),
         ],
     );
     assert!(segmenter.segment("").is_empty());
@@ -299,6 +325,25 @@ fn golden_segment_vietnamese() {
             (" Hà  Nội ", &[" ", "Hà", " ", " ", "Nội", " "]),
             // Edge case: a single syllable.
             ("ừ", &["ừ"]),
+            // Sentences inside a line: each keeps its final period apart
+            // (issue #501).
+            (
+                "Gọi mẹ là Me. Còn các nhà khác thì không.",
+                &[
+                    "Gọi", " ", "mẹ", " ", "là", " ", "Me", ".", " ", "Còn", " ", "các", " ",
+                    "nhà", " ", "khác", " ", "thì", " ", "không", ".",
+                ],
+            ),
+            // A title keeps its period, a word that ends like one does not
+            // (issue #501).
+            (
+                "ThS. Nam gặp GS. Lan ở nhà. Họ xem TV. Cô ấy đi ngủ.",
+                &[
+                    "ThS.", " ", "Nam", " ", "gặp", " ", "GS.", " ", "Lan", " ", "ở", " ", "nhà",
+                    ".", " ", "Họ", " ", "xem", " ", "TV", ".", " ", "Cô", " ", "ấy", " ", "đi",
+                    " ", "ngủ", ".",
+                ],
+            ),
         ],
     );
     assert!(segmenter.segment("").is_empty());
@@ -423,6 +468,25 @@ fn golden_segment_french() {
             ),
             // Edge case: single word (whole sentence is one token).
             ("mot", &["mot"]),
+            // Sentences inside a line: each keeps its final period apart
+            // (issue #501).
+            // `M.` keeps its period.
+            (
+                "M. Dupont n'est pas venu. Je ne le vois plus. Il pleut.",
+                &[
+                    "M.", " ", "Dupont", " ", "n'", "est", " ", "pas", " ", "venu", ".", " ", "Je",
+                    " ", "ne", " ", "le", " ", "vois", " ", "plus", ".", " ", "Il", " ", "pleut",
+                    ".",
+                ],
+            ),
+            // Titles keep their period (issue #501).
+            (
+                "Mme. Roux est là. Elle a vu le Dr. Petit hier.",
+                &[
+                    "Mme.", " ", "Roux", " ", "est", " ", "là", ".", " ", "Elle", " ", "a", " ",
+                    "vu", " ", "le", " ", "Dr.", " ", "Petit", " ", "hier", ".",
+                ],
+            ),
         ],
     );
     assert!(segmenter.segment("").is_empty());
@@ -563,6 +627,25 @@ fn golden_segment_spanish() {
             ),
             // Edge case: single word (whole sentence is one token).
             ("palabra", &["palabra"]),
+            // Sentences inside a line: each keeps its final period apart
+            // (issue #501).
+            // `Sr.` keeps its period.
+            (
+                "Vino con Rita. El Sr. López no quiso ninguna. Llueve.",
+                &[
+                    "Vino", " ", "con", " ", "Rita", ".", " ", "El", " ", "Sr.", " ", "López", " ",
+                    "no", " ", "quiso", " ", "ninguna", ".", " ", "Llueve", ".",
+                ],
+            ),
+            // A title keeps its period, a word that ends like one does not
+            // (issue #501).
+            (
+                "Dr. Ruiz vino ayer. La Sra. López y la Dra. Gil salieron.",
+                &[
+                    "Dr.", " ", "Ruiz", " ", "vino", " ", "ayer", ".", " ", "La", " ", "Sra.", " ",
+                    "López", " ", "y", " ", "la", " ", "Dra.", " ", "Gil", " ", "salieron", ".",
+                ],
+            ),
         ],
     );
     assert!(segmenter.segment("").is_empty());
@@ -749,6 +832,24 @@ fn golden_segment_with_pos_korean_two_stage() {
             ),
             ("글", &[("글", "NOUN")]),
             ("2024년 봄.", &[("2024년", "NOUN"), (" ", "X"), ("봄", "NOUN"), (".", "PUNCT")]),
+            // Sentences inside a line: each keeps its final period apart
+            // (issue #501).
+            (
+                "웃기부터 하였네. 나는 집에 갔다.",
+                &[
+                    ("웃기부터", "ADV"),
+                    (" ", "X"),
+                    ("하였네", "NOUN"),
+                    (".", "PUNCT"),
+                    (" ", "X"),
+                    ("나는", "PRON"),
+                    (" ", "X"),
+                    ("집에", "ADV"),
+                    (" ", "X"),
+                    ("갔다", "VERB"),
+                    (".", "PUNCT"),
+                ],
+            ),
         ],
     );
     assert!(segmenter.segment_with_pos("").expect("two-stage learner is set").is_empty());
@@ -761,7 +862,7 @@ fn golden_segment_with_pos_english_two_stage() {
     // carries. Before that it trained on an unspaced concatenation and
     // scored ~70.3% held-out Word F1, badly mis-segmenting real input --
     // this very test used to pin "a test" merged into one ADV token. It now
-    // reaches 98.59%, the same as english.model (issue #336).
+    // reaches 98.58%, close to english.model's 98.55% (issues #336, #501).
     //
     // Spaces come back tagged `X` deterministically: the corpus gives them a
     // single-candidate lexicon entry, so the packed model takes its
@@ -794,6 +895,35 @@ fn golden_segment_with_pos_english_two_stage() {
                     ("n't", "PART"),
                     (" ", "X"),
                     ("know", "VERB"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Sentences inside a line: each keeps its final period apart
+            // (issue #501).
+            (
+                "I went home. She stayed at work. We met later.",
+                &[
+                    ("I", "PRON"),
+                    (" ", "X"),
+                    ("went", "VERB"),
+                    (" ", "X"),
+                    ("home", "NOUN"),
+                    (".", "PUNCT"),
+                    (" ", "X"),
+                    ("She", "PRON"),
+                    (" ", "X"),
+                    ("stayed", "VERB"),
+                    (" ", "X"),
+                    ("at", "ADP"),
+                    (" ", "X"),
+                    ("work", "NOUN"),
+                    (".", "PUNCT"),
+                    (" ", "X"),
+                    ("We", "PRON"),
+                    (" ", "X"),
+                    ("met", "VERB"),
+                    (" ", "X"),
+                    ("later", "ADV"),
                     (".", "PUNCT"),
                 ],
             ),
@@ -1036,7 +1166,7 @@ fn golden_segment_with_pos_vietnamese_two_stage() {
                     ("1945", "NUM"),
                     (",", "PUNCT"),
                     (" ", "X"),
-                    ("Việt Nam", "PROPN"),
+                    ("Việt Nam", "NOUN"),
                     (" ", "X"),
                     ("tuyên bố", "VERB"),
                     (" ", "X"),
@@ -1047,6 +1177,43 @@ fn golden_segment_with_pos_vietnamese_two_stage() {
             (
                 " Hà  Nội ",
                 &[(" ", "X"), ("Hà", "PROPN"), (" ", "X"), (" ", "X"), ("Nội", "NOUN"), (" ", "X")],
+            ),
+            // Sentences inside a line: each keeps its final period apart
+            // (issue #501).
+            (
+                "Thọ cần giấu Thu cuộc gặp gỡ hôm nay. Sáng hôm sau, Cường gặp riêng Thọ.",
+                &[
+                    ("Thọ", "NOUN"),
+                    (" ", "X"),
+                    ("cần", "AUX"),
+                    (" ", "X"),
+                    ("giấu", "VERB"),
+                    (" ", "X"),
+                    ("Thu", "PROPN"),
+                    (" ", "X"),
+                    ("cuộc", "NOUN"),
+                    (" ", "X"),
+                    ("gặp gỡ", "VERB"),
+                    (" ", "X"),
+                    ("hôm nay", "NOUN"),
+                    (".", "PUNCT"),
+                    (" ", "X"),
+                    ("Sáng", "NOUN"),
+                    (" ", "X"),
+                    ("hôm", "NOUN"),
+                    (" ", "X"),
+                    ("sau", "NOUN"),
+                    (",", "PUNCT"),
+                    (" ", "X"),
+                    ("Cường", "PROPN"),
+                    (" ", "X"),
+                    ("gặp", "VERB"),
+                    (" ", "X"),
+                    ("riêng", "ADJ"),
+                    (" ", "X"),
+                    ("Thọ", "PROPN"),
+                    (".", "PUNCT"),
+                ],
             ),
         ],
     );
@@ -1175,6 +1342,41 @@ fn golden_segment_with_pos_french_two_stage() {
                     ("»", "PUNCT"),
                 ],
             ),
+            // Sentences inside a line: each keeps its final period apart
+            // (issue #501).
+            // `M.` keeps its period.
+            (
+                "M. Dupont n'est pas venu. Je ne le vois plus. Il pleut.",
+                &[
+                    ("M.", "NOUN"),
+                    (" ", "X"),
+                    ("Dupont", "PROPN"),
+                    (" ", "X"),
+                    ("n'", "ADV"),
+                    ("est", "AUX"),
+                    (" ", "X"),
+                    ("pas", "ADV"),
+                    (" ", "X"),
+                    ("venu", "VERB"),
+                    (".", "PUNCT"),
+                    (" ", "X"),
+                    ("Je", "PRON"),
+                    (" ", "X"),
+                    ("ne", "ADV"),
+                    (" ", "X"),
+                    ("le", "DET"),
+                    (" ", "X"),
+                    ("vois", "VERB"),
+                    (" ", "X"),
+                    ("plus", "ADV"),
+                    (".", "PUNCT"),
+                    (" ", "X"),
+                    ("Il", "PRON"),
+                    (" ", "X"),
+                    ("pleut", "VERB"),
+                    (".", "PUNCT"),
+                ],
+            ),
         ],
     );
     assert!(segmenter.segment_with_pos("").expect("two-stage learner is set").is_empty());
@@ -1289,6 +1491,36 @@ fn golden_segment_with_pos_spanish_two_stage() {
                     ("en", "ADP"),
                     (" ", "X"),
                     ("2010", "NUM"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Sentences inside a line: each keeps its final period apart
+            // (issue #501).
+            // `Sr.` keeps its period.
+            (
+                "Vino con Rita. El Sr. López no quiso ninguna. Llueve.",
+                &[
+                    ("Vino", "PROPN"),
+                    (" ", "X"),
+                    ("con", "ADP"),
+                    (" ", "X"),
+                    ("Rita", "PROPN"),
+                    (".", "PUNCT"),
+                    (" ", "X"),
+                    ("El", "DET"),
+                    (" ", "X"),
+                    ("Sr.", "NOUN"),
+                    (" ", "X"),
+                    ("López", "PROPN"),
+                    (" ", "X"),
+                    ("no", "ADV"),
+                    (" ", "X"),
+                    ("quiso", "VERB"),
+                    (" ", "X"),
+                    ("ninguna", "PRON"),
+                    (".", "PUNCT"),
+                    (" ", "X"),
+                    ("Llueve", "PROPN"),
                     (".", "PUNCT"),
                 ],
             ),

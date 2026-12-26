@@ -8,14 +8,14 @@ Litseaは、`Language` 列挙型に基づく統一的なフレームワークを
 |----------|-------------|------------|-------------------|---------------------|
 | 日本語 | `Language::Japanese` | `japanese`, `ja` | 46 | 97.20% |
 | 中国語 | `Language::Chinese` | `chinese`, `zh` | 42 | 90.46%（繁体字）/ 90.33%（簡体字） |
-| 韓国語 | `Language::Korean` | `korean`, `ko` | 38 | 99.91% |
-| 英語 | `Language::English` | `english`, `en` | 42 | 98.59% |
+| 韓国語 | `Language::Korean` | `korean`, `ko` | 38 | 99.88% |
+| 英語 | `Language::English` | `english`, `en` | 42 | 98.55% |
 | タイ語 | `Language::Thai` | `thai`, `th` | 45 | 89.05% |
 | 古典中国語 | `Language::ClassicalChinese` | `classical_chinese`, `lzh` | 38 | 98.31%（学習から除いた作品では 95.21%） |
-| ベトナム語 | `Language::Vietnamese` | `vietnamese`, `vi` | 41 | 91.07% |
+| ベトナム語 | `Language::Vietnamese` | `vietnamese`, `vi` | 41 | 90.88% |
 | 広東語 | `Language::Cantonese` | `cantonese`, `yue` | 42 | 学習から除いた文書で 86.76%（どの選択にも使わなかった文書では 85.22%） |
 | ラオ語 | `Language::Lao` | `lao`, `lo` | 45 | 85.36%（HVULao_NLP） |
-| フランス語 | `Language::French` | `french`, `fr` | 42 | 99.77%（GSD）、99.68%（ParisStories）、99.64%（Rhapsodie） |
+| フランス語 | `Language::French` | `french`, `fr` | 42 | 99.77%（GSD）、99.73%（ParisStories）、99.61%（Rhapsodie） |
 | 古典チベット語 | `Language::ClassicalTibetan` | `classical_tibetan`, `xct` | 49 | 学習から除いたテキストの一部で 91.47% |
 | スペイン語 | `Language::Spanish` | `spanish`, `es` | 42 | 99.81%（GSD）、99.94%（AnCora） |
 

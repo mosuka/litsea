@@ -162,30 +162,30 @@ Model file sizes vary considerably by model type and language:
 |-------|------|----------|
 | japanese.model | ~2.5 MB | UD Japanese-GSD |
 | chinese.model | ~2.3 MB | UD Chinese-GSD + Chinese-GSDSimp |
-| korean.model | ~86 KB | UD Korean-GSD |
-| english.model | ~266 KB | UD English-EWT |
+| korean.model | ~85 KB | UD Korean-GSD |
+| english.model | ~265 KB | UD English-EWT |
 | thai.model | ~1.2 MB | UD Thai-TUD |
 | classical_chinese.model | ~1.2 MB | UD Classical_Chinese-Kyoto |
-| vietnamese.model | ~725 KB | UD Vietnamese-VTB |
+| vietnamese.model | ~729 KB | UD Vietnamese-VTB |
 | cantonese.model | ~3.7 MB | UD Cantonese-HK + Chinese-GSD |
 | lao.model | ~3.1 MB | HVULao_NLP |
-| french.model | ~246 KB | UD French-GSD + French-ParisStories + French-Rhapsodie |
+| french.model | ~263 KB | UD French-GSD + French-ParisStories + French-Rhapsodie |
 | classical_tibetan.model | ~3.7 MB | Tibetan in Digital Communication |
-| spanish.model | ~195 KB | UD Spanish-AnCora + Spanish-GSD |
+| spanish.model | ~206 KB | UD Spanish-AnCora + Spanish-GSD |
 | japanese_pos.model | ~8.2 MB | UD Japanese-GSD (two-stage) |
 | chinese_pos.model | ~12 MB | UD Chinese-GSD + Chinese-GSDSimp (two-stage) |
 | korean_pos.model | ~4.1 MB | UD Korean-GSD (two-stage) |
 | english_pos.model | ~3.4 MB | UD English-EWT (two-stage) |
 | thai_pos.model | ~4.3 MB | UD Thai-TUD (two-stage) |
 | classical_chinese_pos.model | ~5.8 MB | UD Classical_Chinese-Kyoto (two-stage) |
-| vietnamese_pos.model | ~2.4 MB | UD Vietnamese-VTB (two-stage) |
+| vietnamese_pos.model | ~2.5 MB | UD Vietnamese-VTB (two-stage) |
 | cantonese_pos.model | ~15.6 MB | UD Cantonese-HK + Chinese-GSD (two-stage) |
 | lao_pos.model | ~5.7 MB | HVULao_NLP (two-stage) |
-| french_pos.model | ~4.7 MB | UD French-GSD + French-ParisStories + French-Rhapsodie (two-stage) |
+| french_pos.model | ~4.8 MB | UD French-GSD + French-ParisStories + French-Rhapsodie (two-stage) |
 | classical_tibetan_pos.model | ~6.7 MB | Tibetan in Digital Communication (two-stage) |
-| spanish_pos.model | ~6.0 MB | UD Spanish-AnCora + Spanish-GSD (two-stage) |
+| spanish_pos.model | ~6.1 MB | UD Spanish-AnCora + Spanish-GSD (two-stage) |
 
-The segmentation models (`<language>.model`; see [Pre-trained Models](../pre-trained-models.md)) are ~86 KB-3.7 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte two-stage (`*_pos.model`) models, which are larger because they carry per-class and per-stage weights.
+The segmentation models (`<language>.model`; see [Pre-trained Models](../pre-trained-models.md)) are ~85 KB-3.7 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte two-stage (`*_pos.model`) models, which are larger because they carry per-class and per-stage weights.
 
 ## Compatibility
 
