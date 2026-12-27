@@ -41,9 +41,11 @@ docs/src/bindings/dotnet.md text eol=lf
 docs/ja/src/bindings/dotnet.md text eol=lf
 
 # The Maven Wrapper of litsea-java is a script that Git Bash runs on Windows,
-# which needs LF; and mvnw.cmd, which cmd.exe runs, CRLF.
+# which needs LF; and mvnw.cmd, which cmd.exe runs, CRLF. Dependabot commits
+# mvnw.cmd as the wrapper's release has it, with CRLF. With "text", which asks
+# for LF in the repository, Git would show it as changed in every checkout.
 litsea-java/mvnw text eol=lf
-litsea-java/mvnw.cmd text eol=crlf
+litsea-java/mvnw.cmd -text
 
 # The Gradle Wrapper of litsea-android, as the Maven Wrapper.
 litsea-android/gradlew text eol=lf
