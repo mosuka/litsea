@@ -26,7 +26,7 @@ Litseaは、Universal Dependencies r2.19 の 6 つのツリーバンクで学習
 
 UD は、2 種類の書かれた語を、それが表す語に分けます: `do`（`de` + `o`）のような
 前置詞の縮約形と、ハイフンの後に代名詞が続く動詞（`tornou-se` = `tornou` + `se`、
-`achá-la` = `achar` + `la`）です。`scripts/corpus_udtreebank.sh` は、これらを次の
+`achá-la` = `achar` + `la`）です。`litsea corpus convert` は、これらを次の
 ように扱います:
 
 - 語がトークンの綴りにならない**縮約形**は、分けずに最初の語のタグを付けて残します:
@@ -186,10 +186,9 @@ Alienista の test split は `resources/eval/` にあります
 ```sh
 train=$(bash scripts/download_udtreebank.sh -l pt-portjur -o /tmp)
 test="${train%-train.conllu}-test.conllu"
-bash scripts/corpus_udtreebank.sh -s "$test" /tmp/portuguese_test.tsv
-bash scripts/corpus_udtreebank.sh -p -s "$test" /tmp/portuguese_test_pos_spaced.tsv
+litsea corpus convert "$test" /tmp/portuguese_test.tsv
 litsea evaluate models/portuguese.model /tmp/portuguese_test.tsv
-litsea evaluate models/portuguese_pos.model /tmp/portuguese_test_pos_spaced.tsv
+litsea evaluate models/portuguese_pos.model /tmp/portuguese_test.tsv
 ```
 
 Bosque（`pt-bosque`）では、先に Folha の文を取り出し、そのファイルを変換します

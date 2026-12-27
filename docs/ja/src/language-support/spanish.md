@@ -21,7 +21,7 @@ test split しかないため、採点に使います。
 
 UD は、2 種類の書かれた語を、それが表す語に分けます: 縮約形の `del`（`de` + `el`）と
 `al`（`a` + `el`）、そして代名詞を付けた動詞（`hacerse` = `hacer` + `se`、
-`decírselo` = `decir` + `se` + `lo`）です。`scripts/corpus_udtreebank.sh` は、
+`decírselo` = `decir` + `se` + `lo`）です。`litsea corpus convert` は、
 これらを次のように扱います:
 
 - **縮約形**は、分けずに最初の語のタグを付けて残します: `del/ADP`。語がトークンの
@@ -59,9 +59,9 @@ UD は、2 種類の書かれた語を、それが表す語に分けます: 縮�
 AnCora は、引用符をすべて U+0022 で書き、`«`、`»`、`“`、`”`、`—`、`…` を使いません。
 また、`40%` や `19.100` と書きますが、ほかのテキストには `40 %` や `19 100` という
 書き方もあり、間の空白はノーブレークスペースのことがよくあります。
-`scripts/typeset_spanish.py` は、学習用の文の半分を（各文を確率 0.5 で、seed 1 の
-乱数生成器で選びます）、等しい確率で選んだ次の 3 つのスタイルのどれかで書き換え
-ます:
+[`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment) は、学習用の文の半分を
+（各文を確率 0.5 で選びます）、等しい確率で選んだ次の 3 つのスタイルのどれかで
+書き換えます:
 
 | スタイル | 引用符 | `%` の前と数の中 |
 |----------|--------|------------------|
@@ -102,7 +102,7 @@ AnCora は、引用符をすべて U+0022 で書き、`«`、`»`、`“`、`”
 ました。
 
 この節の表は、学習用の文の一部を 1 行につなぐ前（issue #501）で、さらに
-`typeset_spanish.py` の 2 つの修正の前のものです: `1.500.000` のような
+書き換えの 2 つの修正の前のものです: `1.500.000` のような
 数と、開く側が前の文にある閉じ引用符です。同梱のモデルは、修正の後に同じ設定で学習し
 直しました。修正による dev の単語 F1 の変化は 0.02 ポイント以下、dev のタグ付き単語 F1 の変化は
 0.04 ポイント以下でした。
@@ -200,10 +200,9 @@ GSD の test split は `resources/eval/` にあります（`spanish_gsd_test.tsv
 ```sh
 train=$(bash scripts/download_udtreebank.sh -l es -o /tmp)
 test="${train%-train.conllu}-test.conllu"
-bash scripts/corpus_udtreebank.sh -s "$test" /tmp/spanish_ancora_test.tsv
-bash scripts/corpus_udtreebank.sh -p -s "$test" /tmp/spanish_ancora_test_pos_spaced.tsv
+litsea corpus convert "$test" /tmp/spanish_ancora_test.tsv
 litsea evaluate models/spanish.model /tmp/spanish_ancora_test.tsv
-litsea evaluate models/spanish_pos.model /tmp/spanish_ancora_test_pos_spaced.tsv
+litsea evaluate models/spanish_pos.model /tmp/spanish_ancora_test.tsv
 ```
 
 ### spanish.model

@@ -167,7 +167,7 @@ after the period, score lines of several sentences too, since a model can do
 well on the first and leave the periods inside a line uncut (issue #501):
 
 ```sh
-scripts/join_sentences.py --fraction 1 --max-sentences 5 resources/eval/english_ewt_test.tsv /tmp/english_joined.tsv
+litsea corpus join --fraction 1 --max-sentences 5 resources/eval/english_ewt_test.tsv /tmp/english_joined.tsv
 litsea evaluate models/english.model /tmp/english_joined.tsv
 ```
 

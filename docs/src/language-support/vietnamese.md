@@ -41,8 +41,8 @@ instead, and the two read apart without counting (see
 [Tab-Separated Output](../litsea-cli/segment.md#tab-separated-output---format-tsv)).
 
 Training and gold corpora must keep the spaces as tokens: the
-space-preserving TSV that `corpus_udtreebank.sh -s` writes (`-p -s` with
-POS tags). A space-separated corpus would split
+space-preserving TSV that `litsea corpus convert` writes. A
+space-separated corpus would split
 `sinh viên` into two words.
 
 ## Deciding a Space Once
@@ -119,9 +119,9 @@ syllable features see the letters anyway.
 VTB's text is tokenized, with a space on both sides of every punctuation
 mark (`... 40 gia đình .`). In running text, punctuation is attached to the
 word next to it, and a model that never saw a boundary without a space
-does not split it (`nay.` stays one token). The training corpus therefore
-passes each sentence, with probability 0.25 from a fixed seed, through
-`scripts/attach_punctuation.py`:
+does not split it (`nay.` stays one token). [`litsea corpus
+augment`](../litsea-cli/corpus.md#corpus-augment) therefore rewrites each
+sentence of the training corpus with probability 0.25:
 
 - `,` `.` `:` `;` `?` `!` `...` `)` lose the space before them, and `(`
   the space after it;
@@ -130,10 +130,10 @@ passes each sentence, with probability 0.25 from a fixed seed, through
   a sentence with an odd number of them keeps its quotes as they are.
 
 Trained on the train split only (20 epochs, not pruned), without the
-rewritten sentences, a model scored 69.24% Word F1 on dev rewritten by the
-same script; with them,
+rewritten sentences, a model scored 69.24% Word F1 on dev rewritten in the
+same way; with them,
 85.86%. Plain dev did not change (86.03% and 85.99%). The rewritten dev
-follows the script's own rule, so these two figures are a reference only;
+follows the rule of the rewriting, so these two figures are a reference only;
 on TueCL, whose punctuation is attached by its annotators, the model
 trained with them scored 86.68% against 79.05%.
 

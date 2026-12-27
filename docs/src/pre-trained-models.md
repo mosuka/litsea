@@ -292,8 +292,8 @@ consistency of the dataset's segmentation.
 French is written with spaces between words, so the model is trained and
 evaluated on the space-preserving corpus like English (issue #437). The
 character types are English's codes, with the accented Latin letters as
-letters, the guillemets as punctuation and U+202F as a space, and
-`scripts/typeset_french.py` rewrites half the training sentences with
+letters, the guillemets as punctuation and U+202F as a space, and half the
+training sentences are rewritten with
 U+2019 apostrophes and the no-break spaces of typeset French, which the
 treebanks do not have; on the GSD test split rewritten in those styles,
 the Word F1 is the same, 99.77%. A contraction such as `du`
@@ -342,9 +342,9 @@ Spanish is written with spaces between words, so the model is trained and
 evaluated on the space-preserving corpus like French, with the same
 character types (issue #474). A pronoun attached to its verb is a word of
 its own (`hacer` + `se`, `situándo` + `se`); the contractions `del` and
-`al` are one token. `scripts/typeset_spanish.py` rewrites half the
-training sentences with guillemets or curly quotation marks, dashes and
-no-break spaces, which AnCora does not have. The gold files of the GSD
+`al` are one token. Half the
+training sentences are rewritten with guillemets or curly quotation marks,
+dashes and no-break spaces, which AnCora does not have. The gold files of the GSD
 test split are in `resources/eval/`; see
 [Spanish](language-support/spanish.md) for how to rebuild AnCora's, the
 dev-split choices and the scores on treebanks the model is not trained
@@ -400,15 +400,22 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 | Spanish | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
 | Portuguese | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
 
-The tagged corpora below hold the same sentences as the untagged ones, so
-`litsea train` makes the same segmentation model from either. Only the two
-Lao corpora differ in their sentences.
+One corpus makes both models of a language: without `--pos`, `litsea train`
+leaves the tags out. Only Lao has two corpora, whose sentences differ.
 
 With the corpora below, these commands make models with the weights of the
-bundled ones. The files are not the same byte for byte: the bundled ones
+bundled ones for Japanese, Chinese, Thai, Classical Chinese, Cantonese, Lao and
+Classical Tibetan. The files are not the same byte for byte: the bundled ones
 were written by earlier versions, which wrote some numbers differently
 (`5.0` for `5`) and in a POS model a bias of nearly zero (`3.7e-12`, for
 example) instead of `0` (issue #504).
+
+For the other six languages, whose corpora have random choices, they make
+models that are close to the bundled ones but not the same: the corpora of the
+bundled ones were made by scripts that `litsea corpus` replaced, and that chose
+other sentences. Of segmentation models made with the seeds 0 and 1, the Word
+F1 on the gold files of `resources/eval/` was within 0.08 points of the
+bundled ones.
 
 The epochs and the pruning are chosen per language, from an epoch sweep
 (`litsea train --dev`) and a quality-vs-throughput sweep (`litsea model
@@ -424,8 +431,7 @@ The Japanese corpus is the train split of UD Japanese-GSD:
 
 ```sh
 train=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
-bash scripts/corpus_udtreebank.sh "$train" japanese_corpus.txt
-bash scripts/corpus_udtreebank.sh -p "$train" japanese_corpus_pos.txt
+litsea corpus convert --format space "$train" japanese_corpus.txt
 ```
 
 The corpora below come from UD release r2.19, which
@@ -437,30 +443,29 @@ them are byte for byte the same as r2.19's, so the commands below give
 the same models from either release (the corpora were compared; these
 models were not retrained).
 
-The corpora of those six languages pass through
-`scripts/join_sentences.py` last, which joins some of the sentences into
-one line, and all but the Korean one through
-`scripts/add_abbreviations.py` before it, which adds sentences for titles
-such as `Prof.` (issue #501, see [Preparing a
-Corpus](training-guide/preparing-corpus.md#several-sentences-per-line)). The
-epochs, the pruning and the feature sets were chosen before that, on corpora of one
-sentence per line, and were not chosen again.
+The corpora of those six languages pass through [`litsea corpus
+join`](litsea-cli/corpus.md#corpus-join) last, which joins some of the
+sentences into one line, and all but the Korean one through [`litsea corpus
+augment`](litsea-cli/corpus.md#corpus-augment) before it, which rewrites some
+of the sentences and adds others for titles such as `Prof.` (issue #501, see
+[Preparing a
+Corpus](training-guide/preparing-corpus.md#what-treebanks-do-not-show)). The
+epochs, the pruning and the feature sets were chosen before the sentences were
+joined and those for titles added, on corpora of one sentence per line, and
+were not chosen again.
 
 The Korean and English corpora are the train splits of UD Korean-GSD and
 English-EWT, the English one with sentences added for titles and initials:
 
 ```sh
-for t in ko en; do
-  train=$(bash scripts/download_udtreebank.sh -l "$t" -o /tmp)
-  bash scripts/corpus_udtreebank.sh -s "$train" "/tmp/$t.tsv"
-  bash scripts/corpus_udtreebank.sh -p -s "$train" "/tmp/${t}_pos.tsv"
-done
-scripts/add_abbreviations.py -l english --seed 1 /tmp/en.tsv /tmp/en_abbr.tsv
-scripts/add_abbreviations.py --pos -l english --seed 1 /tmp/en_pos.tsv /tmp/en_pos_abbr.tsv
-scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/ko.tsv ko_corpus.tsv
-scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/ko_pos.tsv ko_corpus_pos.tsv
-scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/en_abbr.tsv en_corpus.tsv
-scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/en_pos_abbr.tsv en_corpus_pos.tsv
+ko=$(bash scripts/download_udtreebank.sh -l ko -o /tmp)
+litsea corpus convert "$ko" /tmp/ko.tsv
+litsea corpus join /tmp/ko.tsv korean_corpus.tsv
+
+en=$(bash scripts/download_udtreebank.sh -l en -o /tmp)
+litsea corpus convert "$en" /tmp/en.tsv
+litsea corpus augment -l english /tmp/en.tsv /tmp/en_augmented.tsv
+litsea corpus join /tmp/en_augmented.tsv english_corpus.tsv
 ```
 
 The Chinese corpus is the UD Chinese-GSD train split (Traditional
@@ -470,12 +475,7 @@ sentences in Simplified characters), both from release r2.19 (issue #331):
 ```sh
 gsd=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
 gsdsimp=$(bash scripts/download_udtreebank.sh -l zh-hans -o /tmp)
-bash scripts/corpus_udtreebank.sh "$gsd" /tmp/gsd.txt
-bash scripts/corpus_udtreebank.sh "$gsdsimp" /tmp/gsdsimp.txt
-cat /tmp/gsd.txt /tmp/gsdsimp.txt > chinese_corpus.txt
-bash scripts/corpus_udtreebank.sh -p "$gsd" /tmp/gsd_pos.txt
-bash scripts/corpus_udtreebank.sh -p "$gsdsimp" /tmp/gsdsimp_pos.txt
-cat /tmp/gsd_pos.txt /tmp/gsdsimp_pos.txt > chinese_corpus_pos.txt
+litsea corpus convert --format space "$gsd" "$gsdsimp" chinese_corpus.txt
 ```
 
 The Thai corpus is the UD Thai-TUD train split of release r2.19, written
@@ -483,45 +483,31 @@ with its spaces (issue #332):
 
 ```sh
 tud=$(bash scripts/download_udtreebank.sh -l th -o /tmp)
-bash scripts/corpus_udtreebank.sh -s "$tud" thai_corpus.tsv
-bash scripts/corpus_udtreebank.sh -p -s "$tud" thai_corpus_pos.tsv
+litsea corpus convert "$tud" thai_corpus.tsv
 ```
 
 The Classical Chinese corpus is the UD Classical_Chinese-Kyoto train split
-of release r2.19, as its sentences followed by its paragraphs (`-j`,
-issue #334):
+of release r2.19, as its sentences followed by its paragraphs (issue #334):
 
 ```sh
 kyoto=$(bash scripts/download_udtreebank.sh -l lzh -o /tmp)
-bash scripts/corpus_udtreebank.sh "$kyoto" /tmp/kyoto.txt
-bash scripts/corpus_udtreebank.sh -j "$kyoto" /tmp/kyoto_par.txt
+litsea corpus convert --format space "$kyoto" /tmp/kyoto.txt
+litsea corpus convert --format space --paragraphs "$kyoto" /tmp/kyoto_par.txt
 cat /tmp/kyoto.txt /tmp/kyoto_par.txt > classical_chinese_corpus.txt
-bash scripts/corpus_udtreebank.sh -p "$kyoto" /tmp/kyoto_pos.txt
-bash scripts/corpus_udtreebank.sh -p -j "$kyoto" /tmp/kyoto_par_pos.txt
-cat /tmp/kyoto_pos.txt /tmp/kyoto_par_pos.txt > classical_chinese_corpus_pos.txt
 ```
 
 The Vietnamese corpus is the UD Vietnamese-VTB train and dev splits of
 release r2.19, written with their spaces, with the 161 `LBKT` and `RBKT`
-tokens of dev mapped back to `(` and `)`, and with a quarter of the
-sentences rewritten with their punctuation attached (`attach_punctuation.py`,
-issue #333), then with sentences added for titles and some sentences joined:
+tokens of dev mapped back to `(` and `)`, with a quarter of the
+sentences rewritten with their punctuation attached (issue #333), with
+sentences added for titles, and with some sentences joined:
 
 ```sh
 vtb=$(bash scripts/download_udtreebank.sh -l vi -o /tmp)
-for split in train dev; do
-    bash scripts/corpus_udtreebank.sh -s "${vtb%train.conllu}${split}.conllu" "/tmp/vtb_${split}.tsv"
-    bash scripts/corpus_udtreebank.sh -p -s "${vtb%train.conllu}${split}.conllu" "/tmp/vtb_${split}_pos.tsv"
-done
-perl -pi -e 's/(?<![^\t])LBKT(?=[\t\/]|$)/(/g; s/(?<![^\t])RBKT(?=[\t\/]|$)/)/g' /tmp/vtb_dev.tsv /tmp/vtb_dev_pos.tsv
-cat /tmp/vtb_train.tsv /tmp/vtb_dev.tsv > /tmp/vtb.tsv
-cat /tmp/vtb_train_pos.tsv /tmp/vtb_dev_pos.tsv > /tmp/vtb_pos.tsv
-scripts/attach_punctuation.py --fraction 0.25 --seed 1 /tmp/vtb.tsv /tmp/vtb_attached.tsv
-scripts/attach_punctuation.py --pos --fraction 0.25 --seed 1 /tmp/vtb_pos.tsv /tmp/vtb_pos_attached.tsv
-scripts/add_abbreviations.py -l vietnamese --seed 1 /tmp/vtb_attached.tsv /tmp/vtb_attached_abbr.tsv
-scripts/add_abbreviations.py --pos -l vietnamese --seed 1 /tmp/vtb_pos_attached.tsv /tmp/vtb_pos_attached_abbr.tsv
-scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/vtb_attached_abbr.tsv vietnamese_corpus.tsv
-scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/vtb_pos_attached_abbr.tsv vietnamese_corpus_pos.tsv
+litsea corpus convert "$vtb" "${vtb%train.conllu}dev.conllu" /tmp/vi.tsv
+perl -pi -e 's{(?<![^\t])LBKT/}{(/}g; s{(?<![^\t])RBKT/}{)/}g' /tmp/vi.tsv
+litsea corpus augment -l vietnamese /tmp/vi.tsv /tmp/vi_augmented.tsv
+litsea corpus join /tmp/vi_augmented.tsv vietnamese_corpus.tsv
 ```
 
 The Cantonese corpus is the whole UD Cantonese-HK treebank of release
@@ -531,12 +517,7 @@ Chinese-GSD train split of the same release (issue #382):
 ```sh
 hk=$(bash scripts/download_udtreebank.sh -l yue -o /tmp)
 gsd=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
-bash scripts/corpus_udtreebank.sh "$hk" /tmp/hk.txt
-bash scripts/corpus_udtreebank.sh "$gsd" /tmp/gsd.txt
-cat /tmp/hk.txt /tmp/hk.txt /tmp/hk.txt /tmp/hk.txt /tmp/hk.txt /tmp/gsd.txt > cantonese_corpus.txt
-bash scripts/corpus_udtreebank.sh -p "$hk" /tmp/hk_pos.txt
-bash scripts/corpus_udtreebank.sh -p "$gsd" /tmp/gsd_pos.txt
-cat /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/gsd_pos.txt > cantonese_corpus_pos.txt
+litsea corpus convert --format space "$hk" "$hk" "$hk" "$hk" "$hk" "$gsd" cantonese_corpus.txt
 ```
 
 The Lao corpus is the training split of HVULao_NLP at commit ec8be4f1,
@@ -550,24 +531,17 @@ scripts/corpus_hvulao.py --pos "$hvu" lao_corpus_pos.tsv
 ```
 
 The French corpus is the train splits of UD French-GSD, French-ParisStories
-and French-Rhapsodie, each with half its sentences rewritten in a typeset
-style (issue #437), then with sentences added for titles and initials and
+and French-Rhapsodie, with half the sentences rewritten in a typeset
+style (issue #437), with sentences added for titles and initials, and with
 some sentences joined:
 
 ```sh
-for t in fr fr-parisstories fr-rhapsodie; do
-  train=$(bash scripts/download_udtreebank.sh -l "$t" -o /tmp)
-  bash scripts/corpus_udtreebank.sh -s "$train" "/tmp/$t.tsv"
-  bash scripts/corpus_udtreebank.sh -p -s "$train" "/tmp/${t}_pos.tsv"
-  scripts/typeset_french.py --fraction 0.5 --seed 1 "/tmp/$t.tsv" "/tmp/${t}_typeset.tsv"
-  scripts/typeset_french.py --pos --fraction 0.5 --seed 1 "/tmp/${t}_pos.tsv" "/tmp/${t}_pos_typeset.tsv"
-done
-cat /tmp/fr_typeset.tsv /tmp/fr-parisstories_typeset.tsv /tmp/fr-rhapsodie_typeset.tsv > /tmp/french.tsv
-cat /tmp/fr_pos_typeset.tsv /tmp/fr-parisstories_pos_typeset.tsv /tmp/fr-rhapsodie_pos_typeset.tsv > /tmp/french_pos.tsv
-scripts/add_abbreviations.py -l french --seed 1 /tmp/french.tsv /tmp/french_abbr.tsv
-scripts/add_abbreviations.py --pos -l french --seed 1 /tmp/french_pos.tsv /tmp/french_pos_abbr.tsv
-scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/french_abbr.tsv french_corpus.tsv
-scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/french_pos_abbr.tsv french_corpus_pos.tsv
+gsd=$(bash scripts/download_udtreebank.sh -l fr -o /tmp)
+parisstories=$(bash scripts/download_udtreebank.sh -l fr-parisstories -o /tmp)
+rhapsodie=$(bash scripts/download_udtreebank.sh -l fr-rhapsodie -o /tmp)
+litsea corpus convert "$gsd" "$parisstories" "$rhapsodie" /tmp/fr.tsv
+litsea corpus augment -l french /tmp/fr.tsv /tmp/fr_augmented.tsv
+litsea corpus join /tmp/fr_augmented.tsv french_corpus.tsv
 ```
 
 The Classical Tibetan corpus is the four texts of classical-tibetan-corpus
@@ -575,29 +549,20 @@ at commit ef1be0ab, with the spaces of its raw text (issue #416):
 
 ```sh
 tib=$(bash scripts/download_tibetan.sh -o /tmp)
-scripts/corpus_tibetan.py "$tib" tibetan_corpus.tsv
-scripts/corpus_tibetan.py --pos "$tib" tibetan_corpus_pos.tsv
+scripts/corpus_tibetan.py --pos "$tib" classical_tibetan_corpus.tsv
 ```
 
 The Spanish corpus is the train splits of UD Spanish-AnCora and
-Spanish-GSD, each with half its sentences rewritten in a typeset style
-(issue #474), then with sentences added for titles and some sentences
+Spanish-GSD, with half the sentences rewritten in a typeset style
+(issue #474), with sentences added for titles, and with some sentences
 joined:
 
 ```sh
-for t in es es-gsd; do
-  train=$(bash scripts/download_udtreebank.sh -l "$t" -o /tmp)
-  bash scripts/corpus_udtreebank.sh -s "$train" "/tmp/$t.tsv"
-  bash scripts/corpus_udtreebank.sh -p -s "$train" "/tmp/${t}_pos.tsv"
-  scripts/typeset_spanish.py --fraction 0.5 --seed 1 "/tmp/$t.tsv" "/tmp/${t}_typeset.tsv"
-  scripts/typeset_spanish.py --pos --fraction 0.5 --seed 1 "/tmp/${t}_pos.tsv" "/tmp/${t}_pos_typeset.tsv"
-done
-cat /tmp/es_typeset.tsv /tmp/es-gsd_typeset.tsv > /tmp/spanish.tsv
-cat /tmp/es_pos_typeset.tsv /tmp/es-gsd_pos_typeset.tsv > /tmp/spanish_pos.tsv
-scripts/add_abbreviations.py -l spanish --seed 1 /tmp/spanish.tsv /tmp/spanish_abbr.tsv
-scripts/add_abbreviations.py --pos -l spanish --seed 1 /tmp/spanish_pos.tsv /tmp/spanish_pos_abbr.tsv
-scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/spanish_abbr.tsv spanish_corpus.tsv
-scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/spanish_pos_abbr.tsv spanish_corpus_pos.tsv
+ancora=$(bash scripts/download_udtreebank.sh -l es -o /tmp)
+gsd=$(bash scripts/download_udtreebank.sh -l es-gsd -o /tmp)
+litsea corpus convert "$ancora" "$gsd" /tmp/es.tsv
+litsea corpus augment -l spanish /tmp/es.tsv /tmp/es_augmented.tsv
+litsea corpus join /tmp/es_augmented.tsv spanish_corpus.tsv
 ```
 
 The Portuguese corpus is the train splits of six treebanks, of UD
@@ -605,24 +570,18 @@ Portuguese-Bosque only the sentences from Folha de S. Paulo (issue #465),
 with sentences added for titles and initials and some sentences joined:
 
 ```sh
-for t in pt-bosque pt pt-petrogold pt-portjur pt-dantestocks pt-alienista; do
-  train=$(bash scripts/download_udtreebank.sh -l "$t" -o /tmp)
-  if [ "$t" = pt-bosque ]; then
-    # Only the sentences from Folha de S. Paulo (see License)
-    awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = CF/' "$train" > /tmp/bosque_folha.conllu
-    train=/tmp/bosque_folha.conllu
-  fi
-  bash scripts/corpus_udtreebank.sh -s "$train" "/tmp/$t.tsv"
-  bash scripts/corpus_udtreebank.sh -p -s "$train" "/tmp/${t}_pos.tsv"
-done
-cat /tmp/pt-bosque.tsv /tmp/pt.tsv /tmp/pt-petrogold.tsv /tmp/pt-portjur.tsv \
-  /tmp/pt-dantestocks.tsv /tmp/pt-alienista.tsv > /tmp/portuguese.tsv
-cat /tmp/pt-bosque_pos.tsv /tmp/pt_pos.tsv /tmp/pt-petrogold_pos.tsv /tmp/pt-portjur_pos.tsv \
-  /tmp/pt-dantestocks_pos.tsv /tmp/pt-alienista_pos.tsv > /tmp/portuguese_pos.tsv
-scripts/add_abbreviations.py -l portuguese --seed 1 /tmp/portuguese.tsv /tmp/portuguese_abbr.tsv
-scripts/add_abbreviations.py --pos -l portuguese --seed 1 /tmp/portuguese_pos.tsv /tmp/portuguese_pos_abbr.tsv
-scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/portuguese_abbr.tsv portuguese_corpus.tsv
-scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/portuguese_pos_abbr.tsv portuguese_corpus_pos.tsv
+bosque=$(bash scripts/download_udtreebank.sh -l pt-bosque -o /tmp)
+porttinari=$(bash scripts/download_udtreebank.sh -l pt -o /tmp)
+petrogold=$(bash scripts/download_udtreebank.sh -l pt-petrogold -o /tmp)
+portjur=$(bash scripts/download_udtreebank.sh -l pt-portjur -o /tmp)
+dantestocks=$(bash scripts/download_udtreebank.sh -l pt-dantestocks -o /tmp)
+alienista=$(bash scripts/download_udtreebank.sh -l pt-alienista -o /tmp)
+# Only the sentences from Folha de S. Paulo (see License)
+awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = CF/' "$bosque" > /tmp/bosque_folha.conllu
+litsea corpus convert /tmp/bosque_folha.conllu "$porttinari" "$petrogold" "$portjur" \
+  "$dantestocks" "$alienista" /tmp/pt.tsv
+litsea corpus augment -l portuguese /tmp/pt.tsv /tmp/pt_augmented.tsv
+litsea corpus join /tmp/pt_augmented.tsv portuguese_corpus.tsv
 ```
 
 ## Tag-Free (Pointwise) Models

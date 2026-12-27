@@ -30,7 +30,7 @@ Treebanks](#which-treebanks)).
 UD splits two kinds of written word into the words they stand for:
 contractions of a preposition, such as `do` (`de` + `o`), and a verb with a
 pronoun after a hyphen (`tornou-se` = `tornou` + `se`, `achá-la` = `achar` +
-`la`). `scripts/corpus_udtreebank.sh` treats them as follows:
+`la`). `litsea corpus convert` treats them as follows:
 
 - A **contraction** that its words do not spell is kept whole, with the tag
   of its first word: `do/ADP`, `na/ADP`, `à/ADP`, `pelo/ADP`, as French `du`
@@ -202,10 +202,9 @@ work the same way:
 ```sh
 train=$(bash scripts/download_udtreebank.sh -l pt-portjur -o /tmp)
 test="${train%-train.conllu}-test.conllu"
-bash scripts/corpus_udtreebank.sh -s "$test" /tmp/portuguese_test.tsv
-bash scripts/corpus_udtreebank.sh -p -s "$test" /tmp/portuguese_test_pos_spaced.tsv
+litsea corpus convert "$test" /tmp/portuguese_test.tsv
 litsea evaluate models/portuguese.model /tmp/portuguese_test.tsv
-litsea evaluate models/portuguese_pos.model /tmp/portuguese_test_pos_spaced.tsv
+litsea evaluate models/portuguese_pos.model /tmp/portuguese_test.tsv
 ```
 
 For Bosque (`pt-bosque`), take the sentences from Folha first and convert

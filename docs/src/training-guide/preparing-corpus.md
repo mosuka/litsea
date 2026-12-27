@@ -41,71 +41,85 @@ Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD 
 
 The script clones UD release r2.19 of the treebank, the release the bundled POS models (`models/*_pos.model`), `models/chinese.model`, `models/thai.model`, `models/classical_chinese.model`, `models/vietnamese.model`, `models/cantonese.model`, `models/french.model`, `models/spanish.model`, `models/portuguese.model` and the gold files in `resources/eval/` were built from. A treebank's default branch moves on with each release, and releases differ: r2.18, for example, tags three words of the Korean-GSD test split differently, so the Korean POS gold built from it does not match `resources/eval/`. Use `-r` to clone another release tag, such as `-r r2.18`. If the treebank directory already exists in the output directory, the script reuses it only when it is a checkout of that release; otherwise it stops with an error and leaves the directory as it is. Remove the directory or pass another `-o` to download the release.
 
-## Corpus for Word Segmentation
+### Step 2: Convert It to a Corpus
 
-For word segmentation (AdaBoost), the corpus must be a plain text file with:
+[`litsea corpus convert`](../litsea-cli/corpus.md#corpus-convert) makes a corpus from the CoNLL-U files of a treebank:
 
-- **One sentence per line** (or a few: see [Several Sentences per Line](#several-sentences-per-line))
-- **Words separated by spaces**
+```sh
+# Text with spaces, such as English
+conllu_file=$(bash scripts/download_udtreebank.sh -l en -o /tmp)
+litsea corpus convert "$conllu_file" en_corpus.tsv
+
+# Text without spaces, such as Japanese
+conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
+litsea corpus convert --format space "$conllu_file" ja_corpus.txt
+```
+
+Several files become one corpus, in the order given. The Chinese models, for
+example, are trained on the treebanks of both scripts:
+
+```sh
+traditional=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
+simplified=$(bash scripts/download_udtreebank.sh -l zh-hans -o /tmp)
+litsea corpus convert --format space "$traditional" "$simplified" zh_corpus.txt
+```
+
+The following sections say what the two formats are, and what else the corpus of some languages needs.
+
+## Corpus Format
+
+A corpus is a text file with one sentence per line (or a few: see [Several Sentences per Line](#several-sentences-per-line)). Every word ends with its POS tag:
+
+```text
+これ/PRON は/ADP テスト/NOUN です/AUX 。/PUNCT
+Litsea/PROPN は/ADP 単語/NOUN 分割/NOUN ソフトウェア/NOUN です/AUX 。/PUNCT
+```
+
+The tags are the 17 of the [Universal POS (UPOS)](https://universaldependencies.org/u/pos/) tagset: ADJ, ADP, ADV, AUX, CCONJ, DET, INTJ, NOUN, NUM, PART, PRON, PROPN, PUNCT, SCONJ, SYM, VERB, X.
+
+Such a corpus trains both kinds of model: `litsea train` uses the words alone for a segmentation model, and the tags too with `--pos`. A corpus may also have no tags at all, and then trains segmentation models only:
 
 ```text
 太郎 は 走っ た 。
 Litsea は コンパクト な 単語 分割 ソフトウェア です 。
 ```
 
-A byte order mark at the start of the file, which some editors write when saving as "UTF-8 with BOM", is ignored, in this format and in the TSV and POS formats below (issue #281).
-
-### Convert CoNLL-U to Word Segmentation Corpus
-
-Use `scripts/corpus_udtreebank.sh` to convert a CoNLL-U file to corpus format:
-
-```sh
-conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
-bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
-```
-
-This converts the CoNLL-U data into space-separated words (one sentence per line).
+`litsea train` sees from the file whether it has tags and what separates the words. A byte order mark at the start of the file, which some editors write when saving as "UTF-8 with BOM", is ignored (issue #281).
 
 ### Space-Preserving TSV Corpus
 
-The space-separated format above discards the original spacing of the
-sentence: the words are later concatenated without spaces for training. For
+The words are separated by spaces, as above, or by tabs. A corpus separated
+by spaces loses the spacing of the text: the words are put next to each other
+for training. For
 Korean, English, French, Spanish and Portuguese this loses the strongest
 boundary signal (Korean's inter-eojeol space, the inter-word space of the
 other four),
 for Thai the spaces between phrases (11.3% of the word boundaries in the UD
 Thai-TUD train split), and for Vietnamese the spaces between syllables,
 which are inside words as well as between them (it would split `sinh viên`
-into two words), so for a language whose text has spaces ([How Languages
-Differ](../language-support/overview.md#how-languages-differ) lists them)
-use the `-s` flag instead, which emits a **tab-separated corpus** in which
-every original space (reconstructed from the treebank's `SpaceAfter`
-annotations) is kept as its own token:
+into two words). For a language whose text has spaces ([How Languages
+Differ](../language-support/overview.md#how-languages-differ) lists them) the
+corpus is therefore separated by tabs, and every space of the text, which
+the treebank's `SpaceAfter` annotations tell, is a word of its own without a
+tag. This is what `litsea corpus convert` writes by default. With `→` for a
+tab:
 
-```sh
-conllu_file=$(bash scripts/download_udtreebank.sh -l ko -o /tmp)
-bash scripts/corpus_udtreebank.sh -s "$conllu_file" ko_corpus.tsv
-
-conllu_file=$(bash scripts/download_udtreebank.sh -l en -o /tmp)
-bash scripts/corpus_udtreebank.sh -s "$conllu_file" en_corpus.tsv
-
-conllu_file=$(bash scripts/download_udtreebank.sh -l th -o /tmp)
-bash scripts/corpus_udtreebank.sh -s "$conllu_file" th_corpus.tsv
-
-conllu_file=$(bash scripts/download_udtreebank.sh -l vi -o /tmp)
-bash scripts/corpus_udtreebank.sh -s "$conllu_file" vi_corpus.tsv
+```text
+I/PRON→ →do/AUX→n't/PART→ →know/VERB→./PUNCT
 ```
 
-For English specifically, `-s` also handles multiword tokens (contractions
-like `don't`, represented in CoNLL-U as a range line covering two word
-lines): the range's member words are joined with no space token between
-them, and the range's own `SpaceAfter` annotation is applied after the
-last member word. See
-[English](../language-support/english.md#space-preserving-training) for
-the details. A multiword token whose words do not spell it, such as
-French `du` (`de` + `le`), is kept whole as one token, with the tag of its
-first word under `-p` (issue #437; see
-[French](../language-support/french.md#contractions)). If only an acute
+For a language written without spaces, use `--format space`: there is no
+spacing to preserve.
+
+### Multiword Tokens
+
+CoNLL-U represents a contraction such as English `don't` as one token that
+stands for two words. The corpus has the two words, with no space between
+them, and the space after the token comes after the last one (see
+[English](../language-support/english.md#space-preserving-training)). A
+multiword token whose words do not spell it, such as French `du` (`de` +
+`le`), is kept whole as one word, with the tag of its first word (issue #437;
+see [French](../language-support/french.md#contractions)). If only an acute
 accent of its first word keeps the words from spelling it, as in Spanish
 `situándose` (`situando` + `se`), it is cut and keeps the accent:
 `situándo`, `se` (issue #474; see
@@ -113,95 +127,65 @@ accent of its first word keeps the words from spelling it, as in Spanish
 A pronoun after a hyphen, as in Portuguese `achá-la` (`achar` + `la`), is cut
 off with its hyphen: `achá`, `-la` (issue #465; see
 [Portuguese](../language-support/portuguese.md#contractions-and-pronouns)).
-All three hold without `-s` too.
 
-`litsea train` sees from the tabs that a corpus has this format. `-s`
-combines with `-p` to write `word/POS` tokens, which train both kinds of
-model (issue #198).
+## What Treebanks Do Not Show
+
+A model knows only what its training corpus shows, and the text of a treebank
+differs from the text a model will see. For five languages written with
+spaces, [`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment)
+rewrites some of the sentences and adds others:
+
+```sh
+litsea corpus augment -l english en_corpus.tsv en_augmented.tsv
+```
+
+By default it does what the bundled models are trained with. Its options
+change how much, and `--seed` which of the sentences.
 
 ### Punctuation Attached to Words
 
 UD Vietnamese-VTB's text is tokenized, with a space on both sides of every
 punctuation mark (`... 40 gia đình .`), while running text attaches the
-mark to the word next to it (`gia đình.`). `scripts/attach_punctuation.py`
-rewrites a space-preserving TSV corpus the way running text writes it:
-the space token before `,` `.` `:` `;` `?` `!` `...` `)` and after `(` is
+mark to the word next to it (`gia đình.`). With `-l vietnamese`, a quarter of
+the sentences (`--punctuation`) are rewritten the way running text writes
+them: the space before `,` `.` `:` `;` `?` `!` `...` `)` and after `(` is
 removed, and straight double quotes, alternating between opening and
 closing within a line, lose the space on their inner side (a line with an
-odd number of them keeps its quotes as they are). `--fraction`
-rewrites each line with that probability, from a generator seeded with
-`--seed`, and copies the other lines unchanged; `--pos` reads `word/POS`
-tokens (`-p -s`). The Vietnamese models are trained on VTB with a quarter
-of the lines rewritten (issue #333; see
-[Vietnamese](../language-support/vietnamese.md#punctuation)):
-
-```sh
-scripts/attach_punctuation.py --fraction 0.25 --seed 1 vi_corpus.tsv vi_corpus_attached.tsv
-```
+odd number of them keeps its quotes as they are). See issue #333 and
+[Vietnamese](../language-support/vietnamese.md#punctuation).
 
 ### Typeset Apostrophes and Spaces (French)
 
 The UD French treebanks write every apostrophe as U+0027 and every space
 as U+0020, while typeset French writes U+2019 for the apostrophe and a
 no-break space (U+00A0 or U+202F) before `:` `;` `!` `?` `%`, inside the
-guillemets and inside numbers. `scripts/typeset_french.py` rewrites a
-space-preserving TSV corpus in one of those styles: `--style` rewrites
-every line in one style, and `--fraction` rewrites each line with that
-probability, in the `curly`, `nbsp` or `nnbsp` style with equal chance,
-from a generator seeded with `--seed`; `--pos` reads `word/POS` tokens
-(`-p -s`). The French models are trained on GSD, ParisStories and
-Rhapsodie with half of the lines rewritten (issue #437; see
-[French](../language-support/french.md#typography)):
-
-```sh
-fr=$(bash scripts/download_udtreebank.sh -l fr -o /tmp)
-bash scripts/corpus_udtreebank.sh -s "$fr" fr_corpus.tsv
-scripts/typeset_french.py --fraction 0.5 --seed 1 fr_corpus.tsv fr_corpus_typeset.tsv
-```
-
-[Pre-trained Models](../pre-trained-models.md#training-procedure) gives the
-commands for all three treebanks.
+guillemets and inside numbers. With `-l french`, half of the sentences
+(`--typeset`) are rewritten, each in the `curly`, `nbsp` or `nnbsp` style with
+equal chance. `--style` rewrites them all in one style, such as `tight`,
+which is for scoring only. See issue #437 and
+[French](../language-support/french.md#typography).
 
 ### Typeset Quotation Marks and Dashes (Spanish)
 
-`scripts/typeset_spanish.py` does the same for Spanish, whose treebanks
+`-l spanish` does the same for Spanish, whose treebanks
 have few or none of the marks of typeset text: it writes guillemets or
 curly quotation marks for `"`, an em dash for a hyphen next to a space, `…`
 for `...`, and a space before `%` and between the digit groups of a number.
-Its styles are `curly`, `angle` and `thin`, and its options are those of
-`typeset_french.py`. The Spanish models are trained on AnCora and GSD with
-half of the lines rewritten (issue #474; see
-[Spanish](../language-support/spanish.md#typography)):
+Its styles are `curly`, `angle` and `thin`. See issue #474 and
+[Spanish](../language-support/spanish.md#typography).
 
-```sh
-es=$(bash scripts/download_udtreebank.sh -l es -o /tmp)
-bash scripts/corpus_udtreebank.sh -s "$es" es_corpus.tsv
-scripts/typeset_spanish.py --fraction 0.5 --seed 1 es_corpus.tsv es_corpus_typeset.tsv
-```
+### Abbreviations
 
-### Several Sentences per Line
-
-A treebank corpus has one sentence per line, so the period that ends a
-sentence is nearly always at the end of a line, and a period before a space
-is nearly always that of an abbreviation (`Mrs.`). A model trained on it
-leaves the period of a sentence end inside a line in the word before it
-(`home.` in `I went home. She stayed.`). `scripts/join_sentences.py` appends
-a sentence to the line before it, after a space token, when that line ends
-with a sentence-final mark (`.` `?` `!` `…`, their full-width forms, maybe
-before closing quotation marks or brackets). `--fraction` is the probability
-of it for each sentence, from a generator seeded with `--seed`; `--pos`
-reads `word/POS` tokens (`-p -s`); `--max-sentences` limits the sentences of
-a line. Run it last, after the scripts above and after concatenating the
-treebanks.
-
-A model trained this way takes the period before a space for the end of a
-sentence unless the corpus shows that the word is an abbreviation, and
+A period before a space ends a sentence or belongs to an abbreviation, and
 treebanks have common titles rarely or never: UD English-EWT has `Mr.` 46
-times, `Mrs.` once and `Prof.` not at all before a name.
-`scripts/add_abbreviations.py`, run before joining, adds sentences for each
-abbreviation of its table: titles in English, French, Spanish, Portuguese and
-Vietnamese, initials (`J.`) in English, French and Portuguese, and `a.m.` and `p.m.` in
-English. Ten of them (`--copies`) are copies of sentences that have a
+times, `Mrs.` once and `Prof.` not at all before a name. A model trained on
+[several sentences per line](#several-sentences-per-line) takes such a period
+for the end of a sentence unless the corpus shows that the word is an
+abbreviation. For all five languages, sentences are added
+for each abbreviation of a table: titles in English, French, Spanish,
+Portuguese and Vietnamese, initials (`J.`) in English, French and Portuguese,
+and `a.m.` and `p.m.` in
+English. Ten of them (`--abbreviations`) are copies of sentences that have a
 frequent title, with the title and the name after it replaced, half of them
 starting at the title. As many again have a sentence end after a word that
 looks like the abbreviation, such as `of` or `proof` for `Prof.` and `TV` for
@@ -210,21 +194,33 @@ the copies alone it left the period of `made of. She` in its word. The
 additions are spread over the corpus, since training averages the weights
 over it in order and mostly forgets a block at the end.
 
-The Korean, English, Vietnamese, French and Spanish models are trained on a
-corpus joined this way (issue #501), all but the Korean one with added
-titles:
+## Several Sentences per Line
+
+A treebank corpus has one sentence per line, so the period that ends a
+sentence is nearly always at the end of a line, and a period before a space
+is nearly always that of an abbreviation (`Mrs.`). A model trained on it
+leaves the period of a sentence end inside a line in the word before it
+(`home.` in `I went home. She stayed.`).
+[`litsea corpus join`](../litsea-cli/corpus.md#corpus-join) puts a quarter of
+the sentences (`--fraction`), chosen at random, into one line with the one
+before, after a space, if that one ends with a sentence-final mark (`.` `?`
+`!` `…`, their full-width forms, maybe
+before closing quotation marks or brackets). `--max-sentences` limits the
+sentences of a line. Run it last:
 
 ```sh
-scripts/add_abbreviations.py -l english --seed 1 en_corpus.tsv en_corpus_abbr.tsv
-scripts/join_sentences.py --fraction 0.25 --seed 1 en_corpus_abbr.tsv en_corpus_joined.tsv
+litsea corpus join en_augmented.tsv en_joined.tsv
 ```
 
+The Korean, English, Vietnamese, French and Spanish models are trained on a
+corpus joined this way (issue #501), all but the Korean one with sentences
+added for [abbreviations](#abbreviations).
 The Portuguese models, added later (issue #465), are trained on such a corpus
 too; the numbers below do not include them (see
 [Portuguese](../language-support/portuguese.md#abbreviations)).
 
 Word F1 of the segmentation models on the test splits, trained without and
-with the two scripts (Korean with the second alone); "joined" is the same
+with the two steps (Korean with joining alone); "joined" is the same
 split with up to five sentences per line (`--fraction 1 --max-sentences 5`),
 and the last columns count the periods before a space there that end a
 sentence and are cut from their word:
@@ -273,14 +269,12 @@ Languages that put no space after a sentence-final mark do not need this:
 joined, the Word F1 of the Japanese, Chinese, Thai and Classical Chinese
 segmentation models on the dev splits changes by 0.13 points at most.
 
-### One Paragraph per Line
+## One Paragraph per Line
 
-The `-j` flag writes one paragraph per line instead of one sentence per
-line: the sentences of a paragraph are joined, and a paragraph starts at a
-`# newpar` or `# newdoc` comment of the CoNLL-U file. Sentences join with
-a space, so the words stay separated; with `-s`, a space token is written
-only where the original text had a space. `-j` combines with `-p` and
-`-s`.
+With `--paragraphs`, `litsea corpus convert` writes one paragraph per line
+instead of one sentence per line. A paragraph starts at a `# newpar` or
+`# newdoc` comment of the CoNLL-U file, and its sentences are joined with the
+space that the text has between them.
 
 It is for treebanks whose sentences are much shorter than the text a model
 will see. The sentences of UD Classical_Chinese-Kyoto average 5.21
@@ -291,12 +285,12 @@ paragraphs (issue #334; see
 
 ```sh
 conllu_file=$(bash scripts/download_udtreebank.sh -l lzh -o /tmp)
-bash scripts/corpus_udtreebank.sh "$conllu_file" lzh_sentences.txt
-bash scripts/corpus_udtreebank.sh -j "$conllu_file" lzh_paragraphs.txt
-cat lzh_sentences.txt lzh_paragraphs.txt > lzh_corpus.txt
+litsea corpus convert --format space "$conllu_file" lzh_sentences.txt
+litsea corpus convert --format space --paragraphs "$conllu_file" lzh_paragraphs.txt
+litsea train -l classical_chinese --epochs 20 lzh_sentences.txt lzh_paragraphs.txt my.model
 ```
 
-### A Treebank with Only a Test Split
+## A Treebank with Only a Test Split
 
 UD Cantonese-HK has only a test split (1,004 sentences and 13,918 words),
 so `download_udtreebank.sh -l yue` prints the path of its test file. The
@@ -308,12 +302,10 @@ documents held out of training by 5.11 points (issue #382; see
 ```sh
 hk=$(bash scripts/download_udtreebank.sh -l yue -o /tmp)
 gsd=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
-bash scripts/corpus_udtreebank.sh "$hk" hk.txt
-bash scripts/corpus_udtreebank.sh "$gsd" gsd.txt
-cat hk.txt hk.txt hk.txt hk.txt hk.txt gsd.txt > yue_corpus.txt
+litsea corpus convert --format space "$hk" "$hk" "$hk" "$hk" "$hk" "$gsd" yue_corpus.txt
 ```
 
-### A Data Set That Is Not a UD Treebank
+## A Data Set That Is Not a UD Treebank
 
 The Lao models are trained on
 [HVULao_NLP](https://github.com/HaHVU/HVULao_NLP) (issue #388), which
@@ -354,52 +346,6 @@ whole pages. `--part head` and `--part tail` write the first four fifths and
 the last fifth of the pages of each text, `--lines units` and `--lines pages`
 one of the two forms, and `--text` a single text. See
 [Classical Tibetan](../language-support/classical-tibetan.md#training-corpus).
-
-## Corpus for POS Tagging
-
-For POS tagging, each word must be annotated with its POS tag. POS tags come from the two-stage model: stage 1 is a binary boundary classifier that labels each character position `B` (a word starts here) or `O` (continuation), and stage 2 tags each resulting word with one of the 17 UPOS tags.
-
-### POS Corpus Format
-
-Each line represents one sentence, with words annotated as `word/POS` pairs separated by spaces:
-
-```text
-これ/PRON は/ADP テスト/NOUN です/AUX 。/PUNCT
-Litsea/PROPN は/ADP 単語/NOUN 分割/NOUN ソフトウェア/NOUN です/AUX 。/PUNCT
-```
-
-The POS tags follow the [Universal POS (UPOS)](https://universaldependencies.org/u/pos/) tagset with 17 categories: ADJ, ADP, ADV, AUX, CCONJ, DET, INTJ, NOUN, NUM, PART, PRON, PROPN, PUNCT, SCONJ, SYM, VERB, X.
-
-### Convert CoNLL-U to POS Corpus
-
-Use `scripts/corpus_udtreebank.sh` with the `-p` flag to produce a POS corpus:
-
-```sh
-conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
-bash scripts/corpus_udtreebank.sh -p "$conllu_file" pos_corpus.txt
-```
-
-Multi-word tokens and empty nodes are automatically handled during conversion.
-
-## Automated Corpus Preparation
-
-Litsea includes helper scripts in the `scripts/` directory that automate the UD Treebank download and conversion:
-
-- **`scripts/download_udtreebank.sh`** -- Downloads a UD Treebank release (r2.19 unless `-r` names another) and prints the path to the training CoNLL-U file
-- **`scripts/corpus_udtreebank.sh`** -- Converts a CoNLL-U file to Litsea corpus format
-
-```sh
-# Download UD Treebank and get CoNLL-U file path
-conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
-
-# Generate word segmentation corpus
-bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
-
-# Generate POS corpus
-bash scripts/corpus_udtreebank.sh -p "$conllu_file" pos_corpus.txt
-```
-
-`download_udtreebank.sh` takes the language codes listed in [Step 1](#step-1-download-a-ud-treebank). The bundled Chinese models are trained on the `zh` corpus followed by the `zh-hans` corpus, and the Cantonese ones on the `yue` corpus five times followed by the `zh` corpus (see [Training Procedure](../pre-trained-models.md#training-procedure)).
 
 ## Corpus from Wikipedia Dump
 

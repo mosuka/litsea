@@ -1,0 +1,146 @@
+# corpus
+
+Make a training corpus from a treebank. `convert` reads the treebank;
+`augment` and `join` then change some of the sentences of a language written
+with spaces, so that the corpus looks more like the text a model will see.
+
+```sh
+litsea corpus convert treebank.conllu corpus.tsv
+litsea corpus augment -l english corpus.tsv augmented.tsv
+litsea corpus join augmented.tsv joined.tsv
+litsea train -l english --epochs 100 joined.tsv my.model
+```
+
+[Preparing a Corpus](../training-guide/preparing-corpus.md) explains which of
+them a language needs, and [Training
+Procedure](../pre-trained-models.md#training-procedure) has the commands for
+every bundled model.
+
+## corpus convert
+
+```sh
+litsea corpus convert [OPTIONS] <CONLLU>... <CORPUS>
+```
+
+Makes one corpus from [CoNLL-U](https://universaldependencies.org/format.html)
+files, the format of the Universal Dependencies treebanks. Every word gets its
+UPOS tag, so the corpus trains both kinds of model.
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| `--format <FORMAT>` | What separates the words: `tsv` (tabs, with a word `" "` for every space of the text) or `space` (the spaces of the text are lost) | `tsv` |
+| `--paragraphs` | Write one paragraph per line instead of one sentence. A paragraph starts at a `# newpar` or `# newdoc` comment | |
+
+For a treebank with this sentence:
+
+```text
+# text = He was out.
+1	He	he	PRON	_	_	3	nsubj	_	_
+2	was	be	AUX	_	_	3	cop	_	_
+3	out	out	ADV	_	_	0	root	_	SpaceAfter=No
+4	.	.	PUNCT	_	_	3	punct	_	_
+```
+
+the corpus has this line, here with `→` for a tab, and a space between two
+of them for a space of the text:
+
+```text
+He/PRON→ →was/AUX→ →out/ADV→./PUNCT
+```
+
+and with `--format space`, for a language written without spaces, this one:
+
+```text
+He/PRON was/AUX out/ADV ./PUNCT
+```
+
+A multiword token such as `don't` (`do` + `n't`) is cut into its words where
+they spell it, and is one word where they do not, such as French `du` (`de` +
+`le`); see [Adding a New
+Language](../language-support/adding-a-new-language.md#step-6-choose-a-corpus-protocol)
+for the rules.
+
+The command stops at a line that is not CoNLL-U and at a word without a UPOS
+tag, and names the line. With `--format space` it stops at a word that has a
+space. It does not write the corpus over a CoNLL-U file, which is what the
+last argument would be if the corpus were forgotten.
+
+## corpus augment
+
+```sh
+litsea corpus augment [OPTIONS] --language <LANGUAGE> <CORPUS> <OUTPUT>
+```
+
+Rewrites some of the sentences and adds others, for what the text of a
+language has and its treebanks do not:
+
+| Language | Sentences rewritten as typeset text | Sentences with their punctuation attached | Sentences added for abbreviations |
+|----------|-----------:|-----------:|-----------|
+| `english` | | | Titles (`Prof.`), initials (`J.`), `a.m.` and `p.m.` |
+| `french` | 50% | | Titles (`Mme.`), initials |
+| `spanish` | 50% | | Titles (`Sra.`) |
+| `portuguese` | | | Titles (`Exmo.`), initials |
+| `vietnamese` | | 25% | Titles (`TS.`) |
+
+These are the amounts that the bundled models are trained with. For any other
+language there is nothing to do, and the command is an error.
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| `-l`, `--language <LANGUAGE>` | Language of the corpus (required) | |
+| `--typeset <SHARE>` | Share of the sentences to rewrite as typeset text, in `0.0..=1.0` (French, Spanish) | `0.5` |
+| `--style <STYLE>` | Rewrite them all in this style, instead of each in a random one: `curly`, `nbsp`, `nnbsp` or `tight` for French, and `curly`, `angle` or `thin` for Spanish. `tight` is used only if it is named | |
+| `--punctuation <SHARE>` | Share of the sentences to attach the punctuation in, in `0.0..=1.0` (Vietnamese) | `0.25` |
+| `--abbreviations <N>` | Sentences to add for each abbreviation; as many more show the end of a sentence after a word like it. `0` adds none | `10` |
+| `--seed <N>` | Seed of the random choices. The same seed gives the same corpus | `0` |
+
+What the styles write is in [French](../language-support/french.md#typography)
+and [Spanish](../language-support/spanish.md#typography), and what attaching
+punctuation does in [Vietnamese](../language-support/vietnamese.md#punctuation).
+[Preparing a
+Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line) says
+why abbreviations are needed.
+
+To score a model on typeset text, rewrite the whole gold corpus in one style:
+
+```sh
+litsea corpus augment -l french --typeset 1 --style nnbsp --abbreviations 0 gold.tsv typeset.tsv
+litsea evaluate my.model typeset.tsv
+```
+
+The command says how many sentences it changed and added. A sentence that is
+chosen but has nothing to rewrite is not counted. For the train split of
+UD French-GSD:
+
+```text
+Sentences: 14450
+Typeset: 4560
+Added: 580
+```
+
+## corpus join
+
+```sh
+litsea corpus join [OPTIONS] <CORPUS> <OUTPUT>
+```
+
+Puts some of the sentences into one line with the one before, with a space
+between them. A model trained on one sentence per line never sees a period
+that ends a sentence inside a line, and leaves it in the word before it
+(`home.` in `I went home. She stayed.`). Run it last.
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| `--fraction <SHARE>` | Share of the sentences to put after the one before, in `0.0..=1.0` | `0.25` |
+| `--max-sentences <N>` | The most sentences of the corpus in one line | no limit |
+| `--seed <N>` | Seed of the random choices. The same seed gives the same corpus | `0` |
+
+A sentence is put only after one that ends with `.` `?` `!` `…` or the
+full-width form of one of the first three, maybe before closing quotation
+marks or brackets.
+
+`--fraction 1 --max-sentences 5` makes lines of five sentences of a gold
+corpus, to score a model on.
+
+`augment` and `join` need a corpus separated by tabs, as `convert` writes it
+by default, with tags or without. They write each line with the tags it had.

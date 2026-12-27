@@ -84,7 +84,7 @@ English and Thai files.
 French has only the `.tsv` files too (issue #437), like English. A token
 such as `du` (`de` + `le`), which UD splits into words that do not spell
 it, is one token in them, with the tag of its first word (`du/ADP`), as
-`scripts/corpus_udtreebank.sh` writes it. The French models are also
+`litsea corpus convert` writes it. The French models are also
 trained on UD French-ParisStories and UD French-Rhapsodie (spoken French),
 whose test-split numbers are in
 [French](../../docs/src/language-support/french.md); their files are not
@@ -137,37 +137,34 @@ differently, which changes `korean_gsd_test_pos.txt` and
 `korean_gsd_test_pos_spaced.tsv` (issue #387).
 
 ```sh
-bash scripts/corpus_udtreebank.sh    <ud>/ja_gsd-ud-test.conllu resources/eval/japanese_gsd_test.txt
-bash scripts/corpus_udtreebank.sh    <ud>/zh_gsd-ud-test.conllu resources/eval/chinese_gsd_test.txt
-bash scripts/corpus_udtreebank.sh    <ud>/zh_gsdsimp-ud-test.conllu resources/eval/chinese_gsdsimp_test.txt
-bash scripts/corpus_udtreebank.sh -s <ud>/ko_gsd-ud-test.conllu resources/eval/korean_gsd_test.tsv
-bash scripts/corpus_udtreebank.sh -s <ud>/en_ewt-ud-test.conllu resources/eval/english_ewt_test.tsv
-bash scripts/corpus_udtreebank.sh -s <ud>/th_tud-ud-test.conllu resources/eval/thai_tud_test.tsv
-bash scripts/corpus_udtreebank.sh -p <ud>/ja_gsd-ud-test.conllu resources/eval/japanese_gsd_test_pos.txt
-# (likewise -p for zh / zh_gsdsimp / ko / en, the last two writing
-# chinese_gsdsimp_test_pos.txt and english_ewt_test_pos.txt)
-bash scripts/corpus_udtreebank.sh -p -s <ud>/ko_gsd-ud-test.conllu resources/eval/korean_gsd_test_pos_spaced.tsv
-bash scripts/corpus_udtreebank.sh -p -s <ud>/en_ewt-ud-test.conllu resources/eval/english_ewt_test_pos_spaced.tsv
-bash scripts/corpus_udtreebank.sh -p -s <ud>/th_tud-ud-test.conllu resources/eval/thai_tud_test_pos_spaced.tsv
-bash scripts/corpus_udtreebank.sh       <ud>/lzh_kyoto-ud-test.conllu resources/eval/classical_chinese_kyoto_test.txt
-bash scripts/corpus_udtreebank.sh -p    <ud>/lzh_kyoto-ud-test.conllu resources/eval/classical_chinese_kyoto_test_pos.txt
-bash scripts/corpus_udtreebank.sh -j    <ud>/lzh_kyoto-ud-test.conllu resources/eval/classical_chinese_kyoto_test_par.txt
-bash scripts/corpus_udtreebank.sh -p -j <ud>/lzh_kyoto-ud-test.conllu resources/eval/classical_chinese_kyoto_test_par_pos.txt
-bash scripts/corpus_udtreebank.sh -s    <ud>/vi_vtb-ud-test.conllu resources/eval/vietnamese_vtb_test.tsv
-bash scripts/corpus_udtreebank.sh -p -s <ud>/vi_vtb-ud-test.conllu resources/eval/vietnamese_vtb_test_pos_spaced.tsv
-bash scripts/corpus_udtreebank.sh       <ud>/yue_hk-ud-test.conllu resources/eval/cantonese_hk_test.txt
-bash scripts/corpus_udtreebank.sh -p    <ud>/yue_hk-ud-test.conllu resources/eval/cantonese_hk_test_pos.txt
-bash scripts/corpus_udtreebank.sh -s    <ud>/fr_gsd-ud-test.conllu resources/eval/french_gsd_test.tsv
-bash scripts/corpus_udtreebank.sh -p -s <ud>/fr_gsd-ud-test.conllu resources/eval/french_gsd_test_pos_spaced.tsv
-bash scripts/corpus_udtreebank.sh -s    <ud>/es_gsd-ud-test.conllu resources/eval/spanish_gsd_test.tsv
-bash scripts/corpus_udtreebank.sh -p -s <ud>/es_gsd-ud-test.conllu resources/eval/spanish_gsd_test_pos_spaced.tsv
-bash scripts/corpus_udtreebank.sh -s    <ud>/pt_alienista-ud-test.conllu resources/eval/portuguese_alienista_test.tsv
-bash scripts/corpus_udtreebank.sh -p -s <ud>/pt_alienista-ud-test.conllu resources/eval/portuguese_alienista_test_pos_spaced.tsv
-# The same -p -s mode produces the *training* corpora for the Korean,
-# English and Thai POS models, and -s the one for thai.model; run them
-# over the train split instead (issues #198 and #332). The Vietnamese
-# training corpora take the train and dev splits and two more steps
-# (issue #333, see Pre-trained Models).
+# Text without spaces
+litsea corpus convert --format space <ud>/ja_gsd-ud-test.conllu resources/eval/japanese_gsd_test_pos.txt
+litsea corpus convert --format space <ud>/zh_gsd-ud-test.conllu resources/eval/chinese_gsd_test_pos.txt
+litsea corpus convert --format space <ud>/zh_gsdsimp-ud-test.conllu resources/eval/chinese_gsdsimp_test_pos.txt
+litsea corpus convert --format space <ud>/lzh_kyoto-ud-test.conllu resources/eval/classical_chinese_kyoto_test_pos.txt
+litsea corpus convert --format space --paragraphs <ud>/lzh_kyoto-ud-test.conllu resources/eval/classical_chinese_kyoto_test_par_pos.txt
+litsea corpus convert --format space <ud>/yue_hk-ud-test.conllu resources/eval/cantonese_hk_test_pos.txt
+# Text with spaces
+litsea corpus convert <ud>/ko_gsd-ud-test.conllu resources/eval/korean_gsd_test_pos_spaced.tsv
+litsea corpus convert <ud>/en_ewt-ud-test.conllu resources/eval/english_ewt_test_pos_spaced.tsv
+litsea corpus convert <ud>/th_tud-ud-test.conllu resources/eval/thai_tud_test_pos_spaced.tsv
+litsea corpus convert <ud>/vi_vtb-ud-test.conllu resources/eval/vietnamese_vtb_test_pos_spaced.tsv
+litsea corpus convert <ud>/fr_gsd-ud-test.conllu resources/eval/french_gsd_test_pos_spaced.tsv
+litsea corpus convert <ud>/es_gsd-ud-test.conllu resources/eval/spanish_gsd_test_pos_spaced.tsv
+litsea corpus convert <ud>/pt_alienista-ud-test.conllu resources/eval/portuguese_alienista_test_pos_spaced.tsv
+# The older protocol for Korean and English
+litsea corpus convert --format space <ud>/ko_gsd-ud-test.conllu resources/eval/korean_gsd_test_pos.txt
+litsea corpus convert --format space <ud>/en_ewt-ud-test.conllu resources/eval/english_ewt_test_pos.txt
+
+# The files without tags are the ones above with the tags cut off.
+untag() { perl -pe 's{/[A-Z]+(?=\s)}{}g' "resources/eval/$1" > "resources/eval/$2"; }
+for f in japanese_gsd chinese_gsd chinese_gsdsimp classical_chinese_kyoto cantonese_hk; do
+  untag "${f}_test_pos.txt" "${f}_test.txt"
+done
+untag classical_chinese_kyoto_test_par_pos.txt classical_chinese_kyoto_test_par.txt
+for f in korean_gsd english_ewt thai_tud vietnamese_vtb french_gsd spanish_gsd portuguese_alienista; do
+  untag "${f}_test_pos_spaced.tsv" "${f}_test.tsv"
+done
 ```
 
 The Classical Tibetan files come from their own scripts:

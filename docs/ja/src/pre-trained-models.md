@@ -266,8 +266,8 @@ held-out の単語 F1 は 5.11 ポイント上がりました。機能語のク�
 フランス語は語の間に空白を入れて書くため、このモデルは英語と同じく空白保持
 コーパスで学習・評価しています（issue #437）。文字タイプは英語のコードで、
 アクセント付きのラテン文字を文字に、ギユメを句読点に、U+202F を空白に入れます。
-`scripts/typeset_french.py` は、学習用の文の半分を、ツリーバンクにない U+2019 の
-アポストロフィと、組版したフランス語のノーブレークスペースで書き換えます。
+学習用の文の半分は、ツリーバンクにない U+2019 の
+アポストロフィと、組版したフランス語のノーブレークスペースで書き換えたものです。
 これらのスタイルで書き換えた GSD の test 分割でも、単語 F1 は同じ
 99.77% です。`du`（`de` + `le`）のような縮約形は 1 トークンです。GSD の test 分割の
 ゴールドファイルは `resources/eval/` にあります。dev 分割での選択とスタイルごとの
@@ -311,8 +311,8 @@ held-out の値は、3 組のテキストのうち 2 組から同じ方法で学
 スペイン語は語の間に空白を入れて書くため、このモデルはフランス語と同じく空白保持
 コーパスで学習・評価しており、文字タイプも同じです（issue #474）。動詞に付く代名詞は
 それだけで 1 語です（`hacer` + `se`、`situándo` + `se`）。縮約形の `del` と `al` は
-1 トークンです。`scripts/typeset_spanish.py` は、学習用の文の半分を、AnCora にない
-ギユメか曲がった引用符、ダッシュ、ノーブレークスペースで書き換えます。GSD の test
+1 トークンです。学習用の文の半分は、AnCora にない
+ギユメか曲がった引用符、ダッシュ、ノーブレークスペースで書き換えたものです。GSD の test
 分割のゴールドファイルは `resources/eval/` にあります。AnCora のものの作り直し方、
 dev 分割での選択、学習に使っていないツリーバンクでのスコアは
 [スペイン語](language-support/spanish.md)を参照してください。
@@ -365,13 +365,20 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 | スペイン語 | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
 | ポルトガル語 | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
 
-以下のタグ付きのコーパスは、タグなしのコーパスと同じ文でできているので、`litsea train` は
-どちらからも同じ分割モデルを作ります。文が違うのは、ラオ語の 2 つのコーパスだけです。
+1 つのコーパスから、その言語の両方のモデルができます。`--pos` を付けなければ、
+`litsea train` はタグを使いません。ラオ語だけは、含む文の違う 2 つのコーパスがあります。
 
-以下のコーパスにこれらのコマンドを使うと、同梱モデルと同じ重みのモデルができます。
+日本語、中国語、タイ語、古典中国語、広東語、ラオ語、古典チベット語では、以下のコーパスに
+これらのコマンドを使うと、同梱モデルと同じ重みのモデルができます。
 ファイルはバイト単位では同じになりません。同梱モデルは以前の版で書き出したもので、一部の
 数の書き方が違い（`5` を `5.0` と書く）、品詞モデルのバイアスが `0` ではなく、ほぼ 0 の値
 （`3.7e-12` など）になっているためです（issue #504）。
+
+ほかの 6 つの言語のコーパスは、無作為に選ぶ手順を含みます。できるのは、同梱モデルに
+近いモデルで、同じものではありません。同梱モデルのコーパスは、`litsea corpus` に置き
+換わる前のスクリプトで作ったもので、選んだ文が違うためです。シード 0 と 1 で作った
+分割モデルでは、`resources/eval/` のゴールドファイルでの単語 F1 の差は、同梱モデルと
+0.08 ポイント以内でした。
 
 エポック数と剪定は、言語ごとに、held-out のデータでのエポック数のスイープ
 （`litsea train --dev`）と、品質とスループットのスイープ（`litsea model prune`）で選びます。
@@ -386,8 +393,7 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 
 ```sh
 train=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
-bash scripts/corpus_udtreebank.sh "$train" japanese_corpus.txt
-bash scripts/corpus_udtreebank.sh -p "$train" japanese_corpus_pos.txt
+litsea corpus convert --format space "$train" japanese_corpus.txt
 ```
 
 以下のコーパスは、`scripts/download_udtreebank.sh` が既定で clone する UD
@@ -399,27 +405,25 @@ r2.19 でバイト単位で同じなので、以下のコマンドはどちら�
 同じモデルを作ります（コーパスは比べましたが、これらのモデルは学習し直して
 いません）。
 
-この 6 つの言語のコーパスは、最後に `scripts/join_sentences.py` を通し、一部の文を
-1 行につなぎます。韓国語以外は、その前に `scripts/add_abbreviations.py` を通し、
-`Prof.` などの敬称のための文を足します（issue #501。[コーパスの準備](training-guide/preparing-corpus.md#1-行に複数の文)を参照）。
-エポック数、剪定、特徴量セットは、その前に 1 行 1 文のコーパスで選んだもので、
-選び直していません。
+この 6 つの言語のコーパスは、最後に [`litsea corpus join`](litsea-cli/corpus.md#corpus-join)
+を通し、一部の文を 1 行につなぎます。韓国語以外は、その前に
+[`litsea corpus augment`](litsea-cli/corpus.md#corpus-augment) を通し、一部の文を
+書き換え、`Prof.` などの敬称のための文を足します（issue #501。[コーパスの準備](training-guide/preparing-corpus.md#ツリーバンクにないもの)を参照）。
+エポック数、剪定、特徴量セットは、文をつなぎ、敬称のための文を足す前に、1 行 1 文の
+コーパスで選んだもので、選び直していません。
 
 韓国語と英語のコーパスは、UD Korean-GSD と English-EWT の train 分割です。英語には
 敬称とイニシャルのための文を足します:
 
 ```sh
-for t in ko en; do
-  train=$(bash scripts/download_udtreebank.sh -l "$t" -o /tmp)
-  bash scripts/corpus_udtreebank.sh -s "$train" "/tmp/$t.tsv"
-  bash scripts/corpus_udtreebank.sh -p -s "$train" "/tmp/${t}_pos.tsv"
-done
-scripts/add_abbreviations.py -l english --seed 1 /tmp/en.tsv /tmp/en_abbr.tsv
-scripts/add_abbreviations.py --pos -l english --seed 1 /tmp/en_pos.tsv /tmp/en_pos_abbr.tsv
-scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/ko.tsv ko_corpus.tsv
-scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/ko_pos.tsv ko_corpus_pos.tsv
-scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/en_abbr.tsv en_corpus.tsv
-scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/en_pos_abbr.tsv en_corpus_pos.tsv
+ko=$(bash scripts/download_udtreebank.sh -l ko -o /tmp)
+litsea corpus convert "$ko" /tmp/ko.tsv
+litsea corpus join /tmp/ko.tsv korean_corpus.tsv
+
+en=$(bash scripts/download_udtreebank.sh -l en -o /tmp)
+litsea corpus convert "$en" /tmp/en.tsv
+litsea corpus augment -l english /tmp/en.tsv /tmp/en_augmented.tsv
+litsea corpus join /tmp/en_augmented.tsv english_corpus.tsv
 ```
 
 中国語のコーパスは、UD Chinese-GSD の train 分割（繁体字）の後に、UD
@@ -429,12 +433,7 @@ Chinese-GSDSimp の train 分割（同じ文の簡体字）をつないだもの
 ```sh
 gsd=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
 gsdsimp=$(bash scripts/download_udtreebank.sh -l zh-hans -o /tmp)
-bash scripts/corpus_udtreebank.sh "$gsd" /tmp/gsd.txt
-bash scripts/corpus_udtreebank.sh "$gsdsimp" /tmp/gsdsimp.txt
-cat /tmp/gsd.txt /tmp/gsdsimp.txt > chinese_corpus.txt
-bash scripts/corpus_udtreebank.sh -p "$gsd" /tmp/gsd_pos.txt
-bash scripts/corpus_udtreebank.sh -p "$gsdsimp" /tmp/gsdsimp_pos.txt
-cat /tmp/gsd_pos.txt /tmp/gsdsimp_pos.txt > chinese_corpus_pos.txt
+litsea corpus convert --format space "$gsd" "$gsdsimp" chinese_corpus.txt
 ```
 
 タイ語のコーパスは、リリース r2.19 の UD Thai-TUD の train 分割を、空白を
@@ -442,44 +441,30 @@ cat /tmp/gsd_pos.txt /tmp/gsdsimp_pos.txt > chinese_corpus_pos.txt
 
 ```sh
 tud=$(bash scripts/download_udtreebank.sh -l th -o /tmp)
-bash scripts/corpus_udtreebank.sh -s "$tud" thai_corpus.tsv
-bash scripts/corpus_udtreebank.sh -p -s "$tud" thai_corpus_pos.tsv
+litsea corpus convert "$tud" thai_corpus.tsv
 ```
 
 古典中国語のコーパスは、リリース r2.19 の UD Classical_Chinese-Kyoto の train
-分割を、文の後に段落をつないで書き出したものです（`-j`、issue #334）:
+分割を、文の後に段落をつないで書き出したものです（issue #334）:
 
 ```sh
 kyoto=$(bash scripts/download_udtreebank.sh -l lzh -o /tmp)
-bash scripts/corpus_udtreebank.sh "$kyoto" /tmp/kyoto.txt
-bash scripts/corpus_udtreebank.sh -j "$kyoto" /tmp/kyoto_par.txt
+litsea corpus convert --format space "$kyoto" /tmp/kyoto.txt
+litsea corpus convert --format space --paragraphs "$kyoto" /tmp/kyoto_par.txt
 cat /tmp/kyoto.txt /tmp/kyoto_par.txt > classical_chinese_corpus.txt
-bash scripts/corpus_udtreebank.sh -p "$kyoto" /tmp/kyoto_pos.txt
-bash scripts/corpus_udtreebank.sh -p -j "$kyoto" /tmp/kyoto_par_pos.txt
-cat /tmp/kyoto_pos.txt /tmp/kyoto_par_pos.txt > classical_chinese_corpus_pos.txt
 ```
 
 ベトナム語のコーパスは、リリース r2.19 の UD Vietnamese-VTB の train 分割と
 dev 分割を空白を保持して書き出し、dev の 161 個の `LBKT` と `RBKT` の
 トークンを `(` と `)` に戻し、文の 4 分の 1 を句読点を語に付けた形に
-書き換え（`attach_punctuation.py`、issue #333）、敬称のための文を足してから、一部の文を
-1 行につないだものです:
+書き換え（issue #333）、敬称のための文を足してから、一部の文を 1 行につないだものです:
 
 ```sh
 vtb=$(bash scripts/download_udtreebank.sh -l vi -o /tmp)
-for split in train dev; do
-    bash scripts/corpus_udtreebank.sh -s "${vtb%train.conllu}${split}.conllu" "/tmp/vtb_${split}.tsv"
-    bash scripts/corpus_udtreebank.sh -p -s "${vtb%train.conllu}${split}.conllu" "/tmp/vtb_${split}_pos.tsv"
-done
-perl -pi -e 's/(?<![^\t])LBKT(?=[\t\/]|$)/(/g; s/(?<![^\t])RBKT(?=[\t\/]|$)/)/g' /tmp/vtb_dev.tsv /tmp/vtb_dev_pos.tsv
-cat /tmp/vtb_train.tsv /tmp/vtb_dev.tsv > /tmp/vtb.tsv
-cat /tmp/vtb_train_pos.tsv /tmp/vtb_dev_pos.tsv > /tmp/vtb_pos.tsv
-scripts/attach_punctuation.py --fraction 0.25 --seed 1 /tmp/vtb.tsv /tmp/vtb_attached.tsv
-scripts/attach_punctuation.py --pos --fraction 0.25 --seed 1 /tmp/vtb_pos.tsv /tmp/vtb_pos_attached.tsv
-scripts/add_abbreviations.py -l vietnamese --seed 1 /tmp/vtb_attached.tsv /tmp/vtb_attached_abbr.tsv
-scripts/add_abbreviations.py --pos -l vietnamese --seed 1 /tmp/vtb_pos_attached.tsv /tmp/vtb_pos_attached_abbr.tsv
-scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/vtb_attached_abbr.tsv vietnamese_corpus.tsv
-scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/vtb_pos_attached_abbr.tsv vietnamese_corpus_pos.tsv
+litsea corpus convert "$vtb" "${vtb%train.conllu}dev.conllu" /tmp/vi.tsv
+perl -pi -e 's{(?<![^\t])LBKT/}{(/}g; s{(?<![^\t])RBKT/}{)/}g' /tmp/vi.tsv
+litsea corpus augment -l vietnamese /tmp/vi.tsv /tmp/vi_augmented.tsv
+litsea corpus join /tmp/vi_augmented.tsv vietnamese_corpus.tsv
 ```
 
 広東語のコーパスは、test 分割しかないリリース r2.19 の UD Cantonese-HK
@@ -489,12 +474,7 @@ scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/vtb_pos_attached_a
 ```sh
 hk=$(bash scripts/download_udtreebank.sh -l yue -o /tmp)
 gsd=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
-bash scripts/corpus_udtreebank.sh "$hk" /tmp/hk.txt
-bash scripts/corpus_udtreebank.sh "$gsd" /tmp/gsd.txt
-cat /tmp/hk.txt /tmp/hk.txt /tmp/hk.txt /tmp/hk.txt /tmp/hk.txt /tmp/gsd.txt > cantonese_corpus.txt
-bash scripts/corpus_udtreebank.sh -p "$hk" /tmp/hk_pos.txt
-bash scripts/corpus_udtreebank.sh -p "$gsd" /tmp/gsd_pos.txt
-cat /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/gsd_pos.txt > cantonese_corpus_pos.txt
+litsea corpus convert --format space "$hk" "$hk" "$hk" "$hk" "$hk" "$gsd" cantonese_corpus.txt
 ```
 
 ラオ語のコーパスは、commit ec8be4f1 の HVULao_NLP の学習用の分割で、分割した文に
@@ -508,23 +488,16 @@ scripts/corpus_hvulao.py --pos "$hvu" lao_corpus_pos.tsv
 ```
 
 フランス語のコーパスは、UD French-GSD、French-ParisStories、French-Rhapsodie の
-学習用の分割で、それぞれ文の半分を組版のスタイルで書き換え（issue #437）、連結し、
-敬称とイニシャルのための文を足してから、一部の文を 1 行につないだものです:
+学習用の分割で、文の半分を組版のスタイルで書き換え（issue #437）、敬称とイニシャルの
+ための文を足してから、一部の文を 1 行につないだものです:
 
 ```sh
-for t in fr fr-parisstories fr-rhapsodie; do
-  train=$(bash scripts/download_udtreebank.sh -l "$t" -o /tmp)
-  bash scripts/corpus_udtreebank.sh -s "$train" "/tmp/$t.tsv"
-  bash scripts/corpus_udtreebank.sh -p -s "$train" "/tmp/${t}_pos.tsv"
-  scripts/typeset_french.py --fraction 0.5 --seed 1 "/tmp/$t.tsv" "/tmp/${t}_typeset.tsv"
-  scripts/typeset_french.py --pos --fraction 0.5 --seed 1 "/tmp/${t}_pos.tsv" "/tmp/${t}_pos_typeset.tsv"
-done
-cat /tmp/fr_typeset.tsv /tmp/fr-parisstories_typeset.tsv /tmp/fr-rhapsodie_typeset.tsv > /tmp/french.tsv
-cat /tmp/fr_pos_typeset.tsv /tmp/fr-parisstories_pos_typeset.tsv /tmp/fr-rhapsodie_pos_typeset.tsv > /tmp/french_pos.tsv
-scripts/add_abbreviations.py -l french --seed 1 /tmp/french.tsv /tmp/french_abbr.tsv
-scripts/add_abbreviations.py --pos -l french --seed 1 /tmp/french_pos.tsv /tmp/french_pos_abbr.tsv
-scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/french_abbr.tsv french_corpus.tsv
-scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/french_pos_abbr.tsv french_corpus_pos.tsv
+gsd=$(bash scripts/download_udtreebank.sh -l fr -o /tmp)
+parisstories=$(bash scripts/download_udtreebank.sh -l fr-parisstories -o /tmp)
+rhapsodie=$(bash scripts/download_udtreebank.sh -l fr-rhapsodie -o /tmp)
+litsea corpus convert "$gsd" "$parisstories" "$rhapsodie" /tmp/fr.tsv
+litsea corpus augment -l french /tmp/fr.tsv /tmp/fr_augmented.tsv
+litsea corpus join /tmp/fr_augmented.tsv french_corpus.tsv
 ```
 
 古典チベット語のコーパスは、classical-tibetan-corpus の commit ef1be0ab の 4 つの
@@ -532,53 +505,38 @@ scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/french_pos_abbr.ts
 
 ```sh
 tib=$(bash scripts/download_tibetan.sh -o /tmp)
-scripts/corpus_tibetan.py "$tib" tibetan_corpus.tsv
-scripts/corpus_tibetan.py --pos "$tib" tibetan_corpus_pos.tsv
+scripts/corpus_tibetan.py --pos "$tib" classical_tibetan_corpus.tsv
 ```
 
-スペイン語のコーパスは、UD Spanish-AnCora と Spanish-GSD の学習用の分割で、それぞれ
-文の半分を組版のスタイルで書き換え（issue #474）、連結し、敬称のための文を足してから、
+スペイン語のコーパスは、UD Spanish-AnCora と Spanish-GSD の学習用の分割で、
+文の半分を組版のスタイルで書き換え（issue #474）、敬称のための文を足してから、
 一部の文を 1 行につないだものです:
 
 ```sh
-for t in es es-gsd; do
-  train=$(bash scripts/download_udtreebank.sh -l "$t" -o /tmp)
-  bash scripts/corpus_udtreebank.sh -s "$train" "/tmp/$t.tsv"
-  bash scripts/corpus_udtreebank.sh -p -s "$train" "/tmp/${t}_pos.tsv"
-  scripts/typeset_spanish.py --fraction 0.5 --seed 1 "/tmp/$t.tsv" "/tmp/${t}_typeset.tsv"
-  scripts/typeset_spanish.py --pos --fraction 0.5 --seed 1 "/tmp/${t}_pos.tsv" "/tmp/${t}_pos_typeset.tsv"
-done
-cat /tmp/es_typeset.tsv /tmp/es-gsd_typeset.tsv > /tmp/spanish.tsv
-cat /tmp/es_pos_typeset.tsv /tmp/es-gsd_pos_typeset.tsv > /tmp/spanish_pos.tsv
-scripts/add_abbreviations.py -l spanish --seed 1 /tmp/spanish.tsv /tmp/spanish_abbr.tsv
-scripts/add_abbreviations.py --pos -l spanish --seed 1 /tmp/spanish_pos.tsv /tmp/spanish_pos_abbr.tsv
-scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/spanish_abbr.tsv spanish_corpus.tsv
-scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/spanish_pos_abbr.tsv spanish_corpus_pos.tsv
+ancora=$(bash scripts/download_udtreebank.sh -l es -o /tmp)
+gsd=$(bash scripts/download_udtreebank.sh -l es-gsd -o /tmp)
+litsea corpus convert "$ancora" "$gsd" /tmp/es.tsv
+litsea corpus augment -l spanish /tmp/es.tsv /tmp/es_augmented.tsv
+litsea corpus join /tmp/es_augmented.tsv spanish_corpus.tsv
 ```
 
-ポルトガル語のコーパスは、6 つのツリーバンクの学習用の分割（UD Portuguese-Bosque は
-Folha de S. Paulo 紙の文だけ。issue #465）に、敬称とイニシャルのための文を足し、
-一部の文をつないだものです:
+ポルトガル語のコーパスは、6 つのツリーバンクの学習用の分割で、UD Portuguese-Bosque
+からは Folha de S. Paulo の文だけを使います（issue #465）。敬称とイニシャルのための
+文を足してから、一部の文を 1 行につなぎます:
 
 ```sh
-for t in pt-bosque pt pt-petrogold pt-portjur pt-dantestocks pt-alienista; do
-  train=$(bash scripts/download_udtreebank.sh -l "$t" -o /tmp)
-  if [ "$t" = pt-bosque ]; then
-    # Only the sentences from Folha de S. Paulo (see License)
-    awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = CF/' "$train" > /tmp/bosque_folha.conllu
-    train=/tmp/bosque_folha.conllu
-  fi
-  bash scripts/corpus_udtreebank.sh -s "$train" "/tmp/$t.tsv"
-  bash scripts/corpus_udtreebank.sh -p -s "$train" "/tmp/${t}_pos.tsv"
-done
-cat /tmp/pt-bosque.tsv /tmp/pt.tsv /tmp/pt-petrogold.tsv /tmp/pt-portjur.tsv \
-  /tmp/pt-dantestocks.tsv /tmp/pt-alienista.tsv > /tmp/portuguese.tsv
-cat /tmp/pt-bosque_pos.tsv /tmp/pt_pos.tsv /tmp/pt-petrogold_pos.tsv /tmp/pt-portjur_pos.tsv \
-  /tmp/pt-dantestocks_pos.tsv /tmp/pt-alienista_pos.tsv > /tmp/portuguese_pos.tsv
-scripts/add_abbreviations.py -l portuguese --seed 1 /tmp/portuguese.tsv /tmp/portuguese_abbr.tsv
-scripts/add_abbreviations.py --pos -l portuguese --seed 1 /tmp/portuguese_pos.tsv /tmp/portuguese_pos_abbr.tsv
-scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/portuguese_abbr.tsv portuguese_corpus.tsv
-scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/portuguese_pos_abbr.tsv portuguese_corpus_pos.tsv
+bosque=$(bash scripts/download_udtreebank.sh -l pt-bosque -o /tmp)
+porttinari=$(bash scripts/download_udtreebank.sh -l pt -o /tmp)
+petrogold=$(bash scripts/download_udtreebank.sh -l pt-petrogold -o /tmp)
+portjur=$(bash scripts/download_udtreebank.sh -l pt-portjur -o /tmp)
+dantestocks=$(bash scripts/download_udtreebank.sh -l pt-dantestocks -o /tmp)
+alienista=$(bash scripts/download_udtreebank.sh -l pt-alienista -o /tmp)
+# Folha de S. Paulo の文だけ（ライセンスの節を参照）
+awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = CF/' "$bosque" > /tmp/bosque_folha.conllu
+litsea corpus convert /tmp/bosque_folha.conllu "$porttinari" "$petrogold" "$portjur" \
+  "$dantestocks" "$alienista" /tmp/pt.tsv
+litsea corpus augment -l portuguese /tmp/pt.tsv /tmp/pt_augmented.tsv
+litsea corpus join /tmp/pt_augmented.tsv portuguese_corpus.tsv
 ```
 
 ## タグなし（pointwise）モデル

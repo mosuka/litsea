@@ -24,7 +24,7 @@ only a test split, which is used for scoring.
 UD splits two kinds of written word into the words they stand for: the
 contractions `del` (`de` + `el`) and `al` (`a` + `el`), and a verb with
 the pronouns attached to it (`hacerse` = `hacer` + `se`, `decírselo` =
-`decir` + `se` + `lo`). `scripts/corpus_udtreebank.sh` treats them as
+`decir` + `se` + `lo`). `litsea corpus convert` treats them as
 follows:
 
 - A **contraction** is kept whole, with the tag of its first word:
@@ -63,9 +63,9 @@ of the 106 of the GSD dev split.
 AnCora writes every quotation mark as U+0022 and has no `«`, `»`, `“`,
 `”`, `—` or `…`. It writes `40%` and `19.100`, while other text also
 writes `40 %` and `19 100`, often with a no-break space.
-`scripts/typeset_spanish.py` rewrites half of the training sentences
-(each with a chance of 0.5, drawn from a generator with seed 1) in one of
-three styles, chosen with equal chance:
+[`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment) rewrites half
+of the training sentences (each with a chance of 0.5) in one of three styles,
+chosen with equal chance:
 
 | Style | Quotation marks | Before `%` and in numbers |
 |-------|-----------------|---------------------------|
@@ -114,7 +114,7 @@ splits were used only to score the bundled models.
 
 The tables of this section are from before some of the training sentences
 were joined into one line (issue #501), and before two fixes to
-`typeset_spanish.py`: numbers such as `1.500.000`, and closing quotation
+the rewriting: numbers such as `1.500.000`, and closing quotation
 marks whose opening one is in an earlier sentence. The bundled models were
 trained again after the fixes, with the same settings; with the fixes, the
 dev Word F1 changed by 0.02 points or less and the dev Tagged Word F1 by 0.04 or less.
@@ -214,10 +214,9 @@ score the models on it:
 ```sh
 train=$(bash scripts/download_udtreebank.sh -l es -o /tmp)
 test="${train%-train.conllu}-test.conllu"
-bash scripts/corpus_udtreebank.sh -s "$test" /tmp/spanish_ancora_test.tsv
-bash scripts/corpus_udtreebank.sh -p -s "$test" /tmp/spanish_ancora_test_pos_spaced.tsv
+litsea corpus convert "$test" /tmp/spanish_ancora_test.tsv
 litsea evaluate models/spanish.model /tmp/spanish_ancora_test.tsv
-litsea evaluate models/spanish_pos.model /tmp/spanish_ancora_test_pos_spaced.tsv
+litsea evaluate models/spanish_pos.model /tmp/spanish_ancora_test.tsv
 ```
 
 ### spanish.model

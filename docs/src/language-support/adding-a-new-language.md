@@ -202,14 +202,14 @@ File Format](../advanced/model-file-format.md#compatibility)).
 
 Litsea supports two corpus protocols, and the right choice depends on whether the language is written with spaces:
 
-- **Space-separated** (the default): words joined with a single space, one sentence per line. Used for languages written without spaces (such as Japanese and Chinese) or where spacing carries no boundary signal.
-- **Space-preserving TSV** (issue #152): tab-separated tokens where a token may itself be a literal space `" "`, so the original spacing survives into training as a first-class feature. Used for languages where the space itself is the strongest boundary signal (such as Korean and English), for languages whose text has spaces at some boundaries (such as Thai), and for languages whose words can contain spaces (such as Vietnamese).
+- **Space-separated** (`litsea corpus convert --format space`): words joined with a single space, one sentence per line. Used for languages written without spaces (such as Japanese and Chinese) or where spacing carries no boundary signal.
+- **Space-preserving TSV** (the default of `litsea corpus convert`, issue #152): tab-separated tokens where a token may itself be a literal space `" "`, so the original spacing survives into training as a first-class feature. Used for languages where the space itself is the strongest boundary signal (such as Korean and English), for languages whose text has spaces at some boundaries (such as Thai), and for languages whose words can contain spaces (such as Vietnamese).
 
 If your language is written with spaces between words (like English, unlike Korean's inter-eojeol convention but the same underlying reasoning), use the space-preserving protocol:
 
 ```sh
 conllu_file=$(bash scripts/download_udtreebank.sh -l en -o /tmp)
-bash scripts/corpus_udtreebank.sh -s "$conllu_file" corpus.tsv
+litsea corpus convert "$conllu_file" corpus.tsv
 litsea train -l english --tag-free corpus.tsv my.model
 ```
 
@@ -227,21 +227,21 @@ Compare the treebank's sentences with the real input in length, too. UD
 Classical_Chinese-Kyoto splits its text into sentences of 5.21
 characters on average, while Classical Chinese text comes in paragraphs;
 models trained on the sentences alone scored 3.67 points of Tagged Word
-F1 lower on the dev paragraphs than on the dev sentences. `corpus_udtreebank.sh -j` writes one paragraph per line
+F1 lower on the dev paragraphs than on the dev sentences. `litsea corpus convert --paragraphs` writes one paragraph per line
 (see [Preparing a Corpus](../training-guide/preparing-corpus.md#one-paragraph-per-line)),
 and the Classical Chinese models are trained on the sentences followed
 by the paragraphs.
 
 If the language puts a space after the mark that ends a sentence, as English
 does, join some of the training sentences into one line with
-`scripts/join_sentences.py` (see [Preparing a
+`litsea corpus join` (see [Preparing a
 Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line)).
 Without it, `english.model` cut only 303 of the 965 periods that end a
 sentence inside a line of the joined test split; with it, 958. Score the
 model on joined lines as well as on lines of one sentence. Then try common
 titles before a name (`Prof. Lee`): if they lose their period, add the
-language to the table of `scripts/add_abbreviations.py`, and run it before
-joining.
+language to the tables of `litsea corpus augment`
+(`litsea-cli/src/corpus/abbreviations.rs`), and run it before joining.
 
 If a word can contain a space, as in Vietnamese (`sinh viên`), only the
 space-preserving corpus keeps it one token; the space-separated one splits
@@ -257,17 +257,16 @@ see [Lao](lao.md#feature-templates)).
 Check, too, that the treebank's text looks like the real input: VTB's
 text is tokenized, with a space on both sides of every punctuation mark,
 so the Vietnamese corpus rewrites a quarter of its sentences with the
-punctuation attached (`scripts/attach_punctuation.py`; see
+punctuation attached (`litsea corpus augment`; see
 [Vietnamese](vietnamese.md#punctuation)).
 
 `scripts/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`, `fr`, `fr-parisstories`, `fr-rhapsodie`, `es`, `es-gsd`, `pt`, `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks`, `pt-alienista`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no `r2.19` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK, which has only a test split, it prints the path of the test split.
 
 **If the source treebank has multiword tokens (contractions, clitics),
-check how many of them `corpus_udtreebank.sh` keeps whole.** UD CoNLL-U
+check how many of them `litsea corpus convert` keeps whole.** UD CoNLL-U
 represents a contraction like English's `don't` as a *range* line (e.g.
 `3-4  don't`) covering two word lines (`do`, `n't`) that carry no space
-between them. `corpus_udtreebank.sh` treats a range line specially, in
-every mode, by one rule for all languages:
+between them. `litsea corpus convert` treats a range line specially, by one rule for all languages:
 
 - When its member word forms, concatenated, spell the range's own form
   (`do` + `n't` = `don't`), it emits the members as tokens, with no space
@@ -301,9 +300,9 @@ reconstruct each sentence by concatenating its TSV tokens (space tokens
 included) and diff the result against the CoNLL-U file's `# text =`
 metadata line for that sentence -- this catches any spacing bug the
 member-concatenation check alone would miss. When you change
-`corpus_udtreebank.sh` itself, also regenerate an existing space-preserving
-gold file (e.g. `resources/eval/korean_gsd_test.tsv`) and diff it against
-the committed version -- it should come out byte-identical if your change
+`litsea corpus convert` itself, also regenerate an existing space-preserving
+gold file (e.g. `resources/eval/korean_gsd_test_pos_spaced.tsv`) and diff it
+against the committed version -- it should come out byte-identical if your change
 is additive.
 
 ## Step 7: Train the Bundled Segmentation Model
@@ -368,11 +367,11 @@ neighbouring sentences of one article do not land on both sides.
 
 If UPOS-tagged data is available for the language, you can additionally
 train a [two-stage](../algorithm/two-stage-tagging.md) model. English is
-space-delimited, so it uses the space-preserving corpus (see below):
+space-delimited, so it uses the space-preserving corpus (see below), which is
+the corpus of the segmentation model:
 
 ```sh
-bash scripts/corpus_udtreebank.sh -p -s "$conllu_file" pos_corpus.tsv
-litsea train -l english --pos --stage2-features full --epochs 50 pos_corpus.tsv models/english_pos.model
+litsea train -l english --pos --stage2-features full --epochs 50 corpus.tsv models/english_pos.model
 ```
 
 Sweep `--stage2-features` (`fast`/`balanced`/`full`) on a dev split the same
@@ -382,8 +381,7 @@ feature
 set](../algorithm/two-stage-tagging.md#choosing-a-stage-2-feature-set)).
 
 **For a space-delimited language, train two-stage on the space-preserving
-corpus too** (issue #198), as the commands above do: generate it with
-`corpus_udtreebank.sh -p -s`.
+corpus too** (issue #198), as the command above does.
 
 This matters far more than it might look. Training on an unspaced
 concatenation costs Korean ~5.9pt of Word F1 and English ~20.8pt, because
@@ -396,8 +394,8 @@ them single-candidate and therefore tagged deterministically through the
 packed model's fixed-tag path — also skipping the classifier for ~43% of
 tokens, which is a throughput win.
 
-For a language written without spaces, such as Japanese or Chinese, use the
-plain `-p` corpus, without `-s`: there is no spacing to preserve,
+For a language written without spaces, such as Japanese or Chinese, use a
+corpus made with `--format space`: there is no spacing to preserve,
 and the space-separated format already matches the real input.
 
 ## Step 9: Add Held-out Evaluation Gold Files
@@ -412,9 +410,9 @@ space-preserving corpus):
 
 ```sh
 conllu_file_test="${conllu_file%-train.conllu}-test.conllu"
-bash scripts/corpus_udtreebank.sh -s "$conllu_file_test" resources/eval/english_ewt_test.tsv
-bash scripts/corpus_udtreebank.sh -p "$conllu_file_test" resources/eval/english_ewt_test_pos.txt
-bash scripts/corpus_udtreebank.sh -p -s "$conllu_file_test" resources/eval/english_ewt_test_pos_spaced.tsv
+litsea corpus convert "$conllu_file_test" resources/eval/english_ewt_test_pos_spaced.tsv
+# The same without tags, for the segmentation model
+perl -pe 's{/[A-Z]+(?=\s)}{}g' resources/eval/english_ewt_test_pos_spaced.tsv > resources/eval/english_ewt_test.tsv
 litsea evaluate models/english.model resources/eval/english_ewt_test.tsv
 litsea evaluate models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
 ```

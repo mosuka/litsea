@@ -156,14 +156,14 @@ templates: TemplateSet { wc: false, tw: true, qw: true, sy: false, sy_wide: fals
 
 Litseaは2種類のコーパスプロトコルをサポートしており、どちらを選ぶかは対象言語がスペース区切りで表記されるかどうかで決まります:
 
-- **スペース区切り**（デフォルト）: 単語を1個のスペースでつなぎ、1行1文とする形式。スペースなしで表記される言語（日本語、中国語など）や、スペースが境界シグナルを持たない場合に使用します。
-- **空白保持 TSV**（issue #152）: トークンをタブで区切り、トークン自体がリテラルなスペース `" "` になり得る形式で、元の空白がそのまま学習用の一級特徴量として残ります。スペース自体が最も強い境界シグナルとなる言語（韓国語、英語など）と、一部の境界にスペースがあるテキストの言語（タイ語など）、語がスペースを含みうる言語（ベトナム語など）に使用します。
+- **スペース区切り**（`litsea corpus convert --format space`）: 単語を1個のスペースでつなぎ、1行1文とする形式。スペースなしで表記される言語（日本語、中国語など）や、スペースが境界シグナルを持たない場合に使用します。
+- **空白保持 TSV**（`litsea corpus convert` のデフォルト。issue #152）: トークンをタブで区切り、トークン自体がリテラルなスペース `" "` になり得る形式で、元の空白がそのまま学習用の一級特徴量として残ります。スペース自体が最も強い境界シグナルとなる言語（韓国語、英語など）と、一部の境界にスペースがあるテキストの言語（タイ語など）、語がスペースを含みうる言語（ベトナム語など）に使用します。
 
 対象言語が単語間にスペースを入れて表記される場合（英語のように。韓国語の語節間の慣習とは異なりますが、根底にある理由は同じです）は、空白保持プロトコルを使用します:
 
 ```sh
 conllu_file=$(bash scripts/download_udtreebank.sh -l en -o /tmp)
-bash scripts/corpus_udtreebank.sh -s "$conllu_file" corpus.tsv
+litsea corpus convert "$conllu_file" corpus.tsv
 litsea train -l english --tag-free corpus.tsv my.model
 ```
 
@@ -180,17 +180,18 @@ litsea train -l english --tag-free corpus.tsv my.model
 ツリーバンクの文の長さも、実際の入力と比べてください。UD
 Classical_Chinese-Kyoto はテキストを平均 5.21 文字の文に分けていますが、
 古典中国語のテキストは段落の形で現れます。文だけで学習したモデルは、dev の
-段落では dev の文よりタグ付き単語 F1 が 3.67 ポイント低くなりました。`corpus_udtreebank.sh -j` は1行1段落で出力します
+段落では dev の文よりタグ付き単語 F1 が 3.67 ポイント低くなりました。`litsea corpus convert --paragraphs` は1行1段落で出力します
 （[コーパスの準備](../training-guide/preparing-corpus.md#1行1段落)を参照）。
 古典中国語のモデルは、文の後に段落をつないだコーパスで学習しています。
 
-英語のように文末の記号の後に空白を置く言語では、`scripts/join_sentences.py` で学習用の
+英語のように文末の記号の後に空白を置く言語では、`litsea corpus join` で学習用の
 文の一部を 1 行につないでください（[コーパスの準備](../training-guide/preparing-corpus.md#1-行に複数の文)を
 参照）。つながずに学習した `english.model` は、つないだ test 分割で、行の途中にある
 文末のピリオド 965 個のうち 303 個しか切りませんでした。つないで学習すると 958 個に
 なります。モデルは、1 行 1 文に加えて、つないだ行でも採点してください。そのうえで、
 名前の前の敬称（`Prof. Lee`）を試し、ピリオドが切れるなら、
-`scripts/add_abbreviations.py` の表にその言語を足し、文をつなぐ前に実行してください。
+`litsea corpus augment` の表（`litsea-cli/src/corpus/abbreviations.rs`）にその言語を足し、
+文をつなぐ前に実行してください。
 
 ベトナム語（`sinh viên`）のように語がスペースを含みうる場合、その語を
 1 トークンのまま保てるのは空白保持コーパスだけで、スペース区切りのコーパス
@@ -207,18 +208,18 @@ dev の単語 F1 は 0.16 ポイント上がりました（標準誤差 0.03。
 ツリーバンクのテキストが実際の入力と同じ形かも確かめてください: VTB のテキストはトークン化
 されており、すべての句読点の両側にスペースがあるため、ベトナム語のコーパスでは
 文の 4 分の 1 を、句読点を語に付けた形に書き換えています
-（`scripts/attach_punctuation.py`。[ベトナム語](vietnamese.md#句読点)を参照）。
+（`litsea corpus augment`。[ベトナム語](vietnamese.md#句読点)を参照）。
 
 `scripts/download_udtreebank.sh` が扱えるのは、スクリプトに列挙されたツリーバンク（`-l` の `ja`・`ko`・`zh`・`zh-hans`・`en`・`th`・`lzh`・`vi`・`yue`・`fr`・`fr-parisstories`・`fr-rhapsodie`・`es`・`es-gsd`・`pt`・`pt-bosque`・`pt-petrogold`・`pt-portjur`・`pt-dantestocks`・`pt-alienista`）だけで、それ以外のコードは拒否します。新しい言語では、そのツリーバンクの `ud_repo` と `ud_prefix` を設定する `case` アームを追加し、スクリプトの使い方とエラーのメッセージを更新するか、UD ツリーバンクを自分で clone して CoNLL-U ファイルを直接使ってください。スクリプトは、列挙したどのツリーバンクでもリリース r2.19 を clone します。新しいツリーバンクに `r2.19` のタグがない場合（後のリリースで UD に加わった場合など）は、そのツリーバンクにあるリリースのタグを `-r` で指定してください。スクリプトが出力するのは train split のパス（`<ud_prefix>-train.conllu`）です。手順9で使う test split は、同じディレクトリにある `<ud_prefix>-test.conllu` です。test split しかない UD Cantonese-HK では、test split のパスを出力します。
 
-**元のツリーバンクに複数語トークン（短縮形、接語）が含まれる場合は、そのうちいくつを `corpus_udtreebank.sh` が分けずに 1 トークンのまま残すかを確認してください。** UD CoNLL-U では、英語の `don't` のような短縮形を、間にスペースを持たない2つの単語行（`do`、`n't`）をカバーする*範囲*行（例: `3-4  don't`）として表現します。`corpus_udtreebank.sh` は、どのモードでも、全言語に共通の 1 つの規則で範囲行を特別扱いします:
+**元のツリーバンクに複数語トークン（短縮形、接語）が含まれる場合は、そのうちいくつを `litsea corpus convert` が分けずに 1 トークンのまま残すかを確認してください。** UD CoNLL-U では、英語の `don't` のような短縮形を、間にスペースを持たない2つの単語行（`do`、`n't`）をカバーする*範囲*行（例: `3-4  don't`）として表現します。`litsea corpus convert` は、全言語に共通の 1 つの規則で範囲行を特別扱いします:
 
 - 範囲を構成する単語形を連結すると範囲自身の表層形になる場合（`do` + `n't` = `don't`）は、構成単語をトークンとして、間にスペースを入れずに出力し、範囲自身の `SpaceAfter` アノテーションを最後の構成単語の後に適用します。
 - 違いが最初の構成単語のアキュートアクセントだけの場合（スペイン語の `situándose` = `situando` + `se`）は、範囲の表層形を同じ場所で切り、アクセント記号を残します: `situándo`、`se`。
 - 最初の構成単語が動詞（`VERB` か `AUX`）で、2 つ目以降の構成単語のそれぞれの前にハイフンを付けてつないだものが範囲の表層形の末尾と一致し、残りの最初の文字が最初の構成単語と同じ場合（ポルトガル語の `tornou-se` = `tornou` + `se`、`achá-la` = `achar` + `la`）は、範囲の表層形をそのハイフンの前で切ります: `achá`、`-la`。
 - どれにも当てはまらない場合（フランス語の `du` = `de` + `le`）は、テキストを構成単語に切り分けられないため、範囲の表層形を 1 つのトークンとして出力し、最初の構成単語の UPOS でタグ付けして（`du/ADP`）、その後に範囲の `SpaceAfter` を続けます。
 
-構成単語のタグをつないだタグ（`ADP+DET`）は使えません。モデルは 17 個の UPOS タグだけでタグ付けするためです。フランス語より前に同梱したツリーバンクでは、どの複数語トークンも構成単語の連結が範囲の表層形になります。French-GSD にはそうならないものが 9,521 個あり、どれも最初の構成単語が `ADP` です（[フランス語](french.md#縮約形)を参照）。スペイン語の 2 つのツリーバンクには、違いがアクセント記号だけのものが 367 個あります（[スペイン語](spanish.md#縮約形と動詞に付く代名詞)を参照）。ポルトガル語の学習データには、ハイフンの後に代名詞が続くものが 1,569 個あります（[ポルトガル語](portuguese.md#縮約形と代名詞)を参照）。新しいツリーバンクで、1 トークンのまま残すもののうち、最初の構成単語がタグを決める語でないものが多い場合は、その言語のページにそう書いてください。もう1つの独立したチェックとして、各文の TSV トークン（スペーストークンを含む）を連結して文を再構成し、その結果を CoNLL-U ファイルのその文に対応する `# text =` メタデータ行と diff してください -- これにより、構成単語の連結チェックだけでは見逃すスペースのバグを検出できます。`corpus_udtreebank.sh` 自体を変更した場合は、既存の空白保持ゴールドファイル（例: `resources/eval/korean_gsd_test.tsv`）も再生成し、コミット済みのバージョンと diff してください -- 変更が加法的であれば、バイト単位で同一になるはずです。
+構成単語のタグをつないだタグ（`ADP+DET`）は使えません。モデルは 17 個の UPOS タグだけでタグ付けするためです。フランス語より前に同梱したツリーバンクでは、どの複数語トークンも構成単語の連結が範囲の表層形になります。French-GSD にはそうならないものが 9,521 個あり、どれも最初の構成単語が `ADP` です（[フランス語](french.md#縮約形)を参照）。スペイン語の 2 つのツリーバンクには、違いがアクセント記号だけのものが 367 個あります（[スペイン語](spanish.md#縮約形と動詞に付く代名詞)を参照）。ポルトガル語の学習データには、ハイフンの後に代名詞が続くものが 1,569 個あります（[ポルトガル語](portuguese.md#縮約形と代名詞)を参照）。新しいツリーバンクで、1 トークンのまま残すもののうち、最初の構成単語がタグを決める語でないものが多い場合は、その言語のページにそう書いてください。もう1つの独立したチェックとして、各文の TSV トークン（スペーストークンを含む）を連結して文を再構成し、その結果を CoNLL-U ファイルのその文に対応する `# text =` メタデータ行と diff してください -- これにより、構成単語の連結チェックだけでは見逃すスペースのバグを検出できます。`litsea corpus convert` 自体を変更した場合は、既存の空白保持ゴールドファイル（例: `resources/eval/korean_gsd_test_pos_spaced.tsv`）も再生成し、コミット済みのバージョンと diff してください -- 変更が加法的であれば、バイト単位で同一になるはずです。
 
 ## 手順7: 同梱分割モデルを学習
 
@@ -263,20 +264,19 @@ UPOS に対応付けます（[ラオ語](lao.md#学習コーパス)を参照）�
 
 ## 手順8: 任意で二段構成 POS モデルを学習
 
-言語に UPOS タグ付きデータが利用可能な場合は、追加で[二段構成](../algorithm/two-stage-tagging.md)モデルを学習できます。英語はスペース区切りの言語なので、空白保持コーパスを使います（下記を参照）:
+言語に UPOS タグ付きデータが利用可能な場合は、追加で[二段構成](../algorithm/two-stage-tagging.md)モデルを学習できます。英語はスペース区切りの言語なので、空白保持コーパスを使います（下記を参照）。分割モデルのコーパスと同じものです:
 
 ```sh
-bash scripts/corpus_udtreebank.sh -p -s "$conllu_file" pos_corpus.tsv
-litsea train -l english --pos --stage2-features full --epochs 50 pos_corpus.tsv models/english_pos.model
+litsea train -l english --pos --stage2-features full --epochs 50 corpus.tsv models/english_pos.model
 ```
 
 上記のエポックスイープと同様に、dev split で `--stage2-features`（`fast`/`balanced`/`full`）をスイープしてください。どのセットにも、最良になった言語があります: `fast` は日本語、`balanced` は中国語、`full` は韓国語です（[stage-2 特徴量セットの選び方](../algorithm/two-stage-tagging.md#stage-2-特徴量セットの選び方)を参照）。
 
-**スペース区切りの言語では、二段構成モデルも空白保持コーパスで学習してください**（issue #198）。上のコマンドのとおり、コーパスは `corpus_udtreebank.sh -p -s` で生成します。
+**スペース区切りの言語では、二段構成モデルも空白保持コーパスで学習してください**（issue #198）。上のコマンドはそうしています。
 
 これは見た目以上に大きな影響があります。空白なしで連結したコーパスで学習すると、単語 F1 は韓国語で約 5.9 ポイント、英語で約 20.8 ポイント低下します。学習と推論の不一致が同時に 2 つ生じるためです: stage-1 はほとんどの語境界を示すスペースを一度も目にせず、stage-2 のコンテキスト特徴量（`L*`/`R*`/`cl*`/`cr*`）は学習時と推論時とで異なる隣接要素を見ることになります。空白トークンには stage-2 の学習行が与えられません（スペース付きコーパスでは行の約 43% を占め、退化した 1 クラスの学習になってしまうため）が、語彙表エントリは与えられます。これにより候補が1つだけになり、packed モデルの固定タグのパスを通じて決定的にタグ付けされます -- トークンの約 43% で分類器をスキップできるため、スループット面でも有利です。
 
-スペースを使わずに表記される言語（日本語、中国語など）では、`-s` を付けない `-p` のコーパスを使ってください: 保持すべき空白がなく、スペース区切りの形式がすでに実際の入力と一致しています。
+スペースを使わずに表記される言語（日本語、中国語など）では、`--format space` で作ったコーパスを使ってください: 保持すべき空白がなく、スペース区切りの形式がすでに実際の入力と一致しています。
 
 ## 手順9: held-out 評価用ゴールドファイルを追加
 
@@ -284,9 +284,9 @@ litsea train -l english --pos --stage2-features full --epochs 50 pos_corpus.tsv 
 
 ```sh
 conllu_file_test="${conllu_file%-train.conllu}-test.conllu"
-bash scripts/corpus_udtreebank.sh -s "$conllu_file_test" resources/eval/english_ewt_test.tsv
-bash scripts/corpus_udtreebank.sh -p "$conllu_file_test" resources/eval/english_ewt_test_pos.txt
-bash scripts/corpus_udtreebank.sh -p -s "$conllu_file_test" resources/eval/english_ewt_test_pos_spaced.tsv
+litsea corpus convert "$conllu_file_test" resources/eval/english_ewt_test_pos_spaced.tsv
+# 分割モデル用の、タグのない同じコーパス
+perl -pe 's{/[A-Z]+(?=\s)}{}g' resources/eval/english_ewt_test_pos_spaced.tsv > resources/eval/english_ewt_test.tsv
 litsea evaluate models/english.model resources/eval/english_ewt_test.tsv
 litsea evaluate models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
 ```

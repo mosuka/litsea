@@ -13,9 +13,8 @@
   templates and `TW`). A user-dictionary word must start and end at the
   edge of a run of letters, as in English. The models are trained on the
   train splits of UD French-GSD, French-ParisStories and French-Rhapsodie
-  (CC BY-SA 4.0), half of the sentences rewritten by the new
-  `scripts/typeset_french.py` with U+2019 apostrophes and the no-break
-  spaces of typeset French. `models/french.model` (263 KB, tag-free, not
+  (CC BY-SA 4.0), half of the sentences rewritten with U+2019 apostrophes
+  and the no-break spaces of typeset French. `models/french.model` (263 KB, tag-free, not
   pruned) scores word F1 99.77% on the GSD test split, 99.73% on
   ParisStories' and 99.61% on Rhapsodie's, and `models/french_pos.model`
   (4.8 MB, `full`) 99.79% and tagged word F1 94.78% on GSD. The GSD test
@@ -48,9 +47,8 @@
   templates. `del` and `al` are one word each, and a pronoun attached to its
   verb is a word of its own (`hacer`, `se`). The models are trained on the
   train splits of UD Spanish-AnCora (CC BY 4.0) and Spanish-GSD (CC BY-SA
-  4.0), half of the sentences rewritten by the new
-  `scripts/typeset_spanish.py` with guillemets or curly quotation marks,
-  dashes and no-break spaces. `models/spanish.model` (206 KB, tag-free, not
+  4.0), half of the sentences rewritten with guillemets or curly quotation
+  marks, dashes and no-break spaces. `models/spanish.model` (206 KB, tag-free, not
   pruned) scores word F1 99.81% on the GSD test split and 99.94% on
   AnCora's, and `models/spanish_pos.model` (6.1 MB, `full`) tagged word F1
   93.25% and 96.13%. The GSD test split is in `resources/eval`.
@@ -81,11 +79,18 @@
 - `Language::ALL`, every supported language in the order of the variants
   (#489).
 
-- `scripts/join_sentences.py` joins some sentences of a space-preserving
-  corpus into one line, for training, or for scoring a model on lines of
-  several sentences, and `scripts/add_abbreviations.py` adds sentences to it
-  from which a model learns common titles (`Prof.`, `Sra.`) and initials
-  (#501).
+- `litsea corpus` makes a training corpus from a treebank (#504), in place of
+  the scripts that did (see below):
+
+  - `convert` reads one or more CoNLL-U files. It names the line of a file
+    that is not CoNLL-U, and does not write over a treebank
+  - `augment` makes the corpus of a language written with spaces more like
+    real text: it attaches the punctuation of tokenized text (Vietnamese),
+    rewrites sentences as typeset text (French, Spanish), and adds sentences
+    from which a model learns common titles (`Prof.`, `Sra.`) and initials
+    (#501)
+  - `join` puts some sentences into one line, for training, or for scoring a
+    model on lines of several sentences (#501)
 
 - `litsea train --dev <gold>` scores the model on a gold corpus after every
   epoch, to choose the number of epochs from one run, and `litsea train`
@@ -115,18 +120,18 @@
   match user words at unit boundaries, are trained on a space-preserving
   corpus and have a tag-free segmentation model. Tests check these tables
   (#489).
-- `scripts/corpus_udtreebank.sh` keeps a multiword token whole when its
+- The conversion of a treebank keeps a multiword token whole when its
   words do not spell it, such as French `du` (`de` + `le`), with the tag
   of its first word, and handles multiword tokens the same way in every
   mode (#437). Before, it wrote the words of such a token, whose text is
   not that of the sentence. No treebank of the earlier bundled languages
   has such a token, so their corpora and gold files are unchanged.
-- `scripts/corpus_udtreebank.sh` cuts a multiword token whose words spell it
+- The conversion of a treebank cuts a multiword token whose words spell it
   but for acute accents of the first one, such as Spanish `situándose`
   (`situando` + `se`), at the same places, and keeps the accent:
   `situándo`, `se` (#474). The corpora of the other bundled languages are
   unchanged.
-- `scripts/corpus_udtreebank.sh` cuts a pronoun after a hyphen off its verb,
+- The conversion of a treebank cuts a pronoun after a hyphen off its verb,
   with the hyphen, when they are the words of a multiword token, as in
   Portuguese `achá-la` (`achar` + `la`): `achá`, `-la` (#465). The corpora
   of the other bundled languages are unchanged.
@@ -273,6 +278,26 @@
     `scripts/prune_adaboost_model.py` are gone; the second is `litsea model
     prune`
 
+- `scripts/corpus_udtreebank.sh` and `scripts/attach_punctuation.py` are
+  gone (#504). Use `litsea corpus`:
+
+  ```sh
+  # Before
+  bash scripts/corpus_udtreebank.sh -p treebank.conllu corpus.txt
+  bash scripts/corpus_udtreebank.sh -p -s treebank.conllu corpus.tsv
+  scripts/attach_punctuation.py --pos --fraction 0.25 corpus.tsv attached.tsv
+
+  # Now
+  litsea corpus convert --format space treebank.conllu corpus.txt
+  litsea corpus convert treebank.conllu corpus.tsv
+  litsea corpus augment -l vietnamese --abbreviations 0 corpus.tsv attached.tsv
+  ```
+
+  - A corpus always has the tags, since `litsea train` makes a segmentation
+    model from one too
+  - `-j` is `--paragraphs`
+  - The random choices differ from those of the scripts, for every seed
+
 - The bindings train a finished model from a corpus in one call, with the
   options of `litsea train` (#504). The extractors and the trainers, which
   worked on features files, are gone. In Python:
@@ -327,6 +352,12 @@
 
 ### Fixed
 
+- The conversion of a treebank keeps the space of the text after a word with
+  `CorrectSpaceAfter=No`, which says that the space is a mistake of the text
+  (#504). `scripts/corpus_udtreebank.sh -s` took it for `SpaceAfter=No` and
+  left the space out. Of the treebanks of the bundled models, 14 sentences of
+  French-GSD and one of Portuguese-DANTEStocks have such a word in the train
+  split.
 - `litsea train --adaboost -m` goes on from the state that the model left
   off with, and so does the boosting of the bindings. Before, `litsea train
   -m` and the `Trainer` of the library and the bindings took the weights of

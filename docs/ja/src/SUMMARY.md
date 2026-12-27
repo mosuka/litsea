@@ -54,6 +54,7 @@
   - [segment](litsea-cli/segment.md)
   - [evaluate](litsea-cli/evaluate.md)
   - [model](litsea-cli/model.md)
+  - [corpus](litsea-cli/corpus.md)
 
 # バインディング
 

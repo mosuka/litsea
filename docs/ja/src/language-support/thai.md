@@ -71,8 +71,8 @@ maiyamok に専用のクラスを与えた 12 コードの変種で 82.79% で�
 空白を使えるのは学習で空白を見た場合だけです。そのためタイ語のモデルは、
 [韓国語](korean.md#空白保持学習space-preserving-training)や
 [英語](english.md#空白保持学習space-preserving-training)と同様に
-**空白保持 TSV コーパス**で学習しています: コーパスは `corpus_udtreebank.sh -s`
-（品詞付きコーパスは `-p -s`）で生成します。TUD の dev split で、12 コードの変種、タグ特徴量と `WC` あり
+**空白保持 TSV コーパス**で学習しています: コーパスは `litsea corpus convert`
+で生成します。TUD の dev split で、12 コードの変種、タグ特徴量と `WC` あり
 （30 エポック）の場合の単語 F1 は次のとおりです:
 
 | 学習コーパス | 空白付きの dev テキスト | 空白を除いた dev の単語列 |
@@ -145,8 +145,7 @@ UD Thai-PUD r2.18 の test split（タイ語に翻訳したニュースと Wikip
 
 ```sh
 git clone --depth 1 --branch r2.18 https://github.com/UniversalDependencies/UD_Thai-PUD.git
-bash scripts/corpus_udtreebank.sh -s UD_Thai-PUD/th_pud-ud-test.conllu thai_pud_test.tsv
-bash scripts/corpus_udtreebank.sh -p -s UD_Thai-PUD/th_pud-ud-test.conllu thai_pud_test_pos_spaced.tsv
+litsea corpus convert UD_Thai-PUD/th_pud-ud-test.conllu thai_pud_test.tsv
 ```
 
 | モデル | 単語 F1 | 境界 F1 | タグ付き単語 F1 |

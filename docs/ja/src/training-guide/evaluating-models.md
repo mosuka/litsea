@@ -157,7 +157,7 @@ litsea evaluate models/portuguese.model resources/eval/portuguese_alienista_test
 ピリオドを切らないモデルがありうるためです（issue #501）:
 
 ```sh
-scripts/join_sentences.py --fraction 1 --max-sentences 5 resources/eval/english_ewt_test.tsv /tmp/english_joined.tsv
+litsea corpus join --fraction 1 --max-sentences 5 resources/eval/english_ewt_test.tsv /tmp/english_joined.tsv
 litsea evaluate models/english.model /tmp/english_joined.tsv
 ```
 

@@ -83,14 +83,14 @@ and a few punctuation cases) those spaces mark most word boundaries. Like
 **space-preserving TSV corpus**: tokens are tab-separated and each space is
 kept as its own token, so the training text contains the space characters
 of the original sentence and the model can use them as boundary context.
-Generate the corpus with `corpus_udtreebank.sh -s`. At inference no special handling is
+Generate the corpus with `litsea corpus convert`. At inference no special handling is
 needed: `segment()` receives the spaced text as-is and emits each space as
 its own token.
 
 **Multiword tokens (contractions).** UD English-EWT represents a
 contraction such as `don't` as a *range* line (e.g. ids `3-4`) covering two
-word lines (`do`, `n't`) with no space between them. `corpus_udtreebank.sh
--s` treats a range line specially: it emits no token of its own, suppresses
+word lines (`do`, `n't`) with no space between them. `litsea corpus
+convert` treats a range line specially: it emits no token of its own, suppresses
 space insertion *between* the range's member words, and applies the
 range's own `SpaceAfter` annotation after the last member word. Concretely,
 the sentence "I don't know." becomes the token sequence `I`, ` `, `do`,
