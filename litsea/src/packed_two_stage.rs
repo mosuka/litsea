@@ -1,8 +1,8 @@
 //! Packed scoring tables for the two-stage POS tagger (issue #147).
 //!
-//! [`PackedTwoStageModel`] compiles a two-stage model's stage-2 tagger
-//! (a string-keyed [`AveragedPerceptron`] over the word-level templates of
-//! [`crate::word_features`]) and its candidate-tag lexicon into the
+//! [`PackedTwoStageModel`] compiles the [`TaggerModel`] of a POS model (the
+//! string-keyed weights of the word-level templates of
+//! [`crate::word_features`], and the candidate-tag lexicon) into the
 //! structures the tagging hot loop needs:
 //!
 //! - a **surface map**: one hash probe per word covering the lexicon
@@ -34,7 +34,7 @@
 use rustc_hash::FxHashMap;
 
 use crate::language::Language;
-use crate::perceptron::AveragedPerceptron;
+use crate::model::tagger::TaggerModel;
 use crate::upos::Upos;
 use crate::word_features::{
     BOS_CODE, CONTEXT_WINDOW, EOS_CODE, F_CL1, F_CR1, F_FT, F_LT, N_TYPE_FAMILIES,
@@ -134,12 +134,12 @@ pub(crate) struct SegmentedSentence<'a> {
     pub(crate) rewritten: bool,
 }
 
-/// The compiled two-stage tagging tables. Built once per model (re)load by
+/// The compiled two-stage tagging tables. Built once per segmenter by
 /// [`build`](Self::build); consulted by
 /// [`crate::segmenter::Segmenter::segment_with_pos_into`].
 #[derive(Debug)]
 pub(crate) struct PackedTwoStageModel {
-    /// Class index -> UPOS tag (the stage-2 class order).
+    /// Class index -> UPOS tag (the stage-2 class order); not empty.
     classes: Box<[Upos]>,
     /// Number of stage-2 classes.
     n_classes: usize,
@@ -173,31 +173,17 @@ pub(crate) struct PackedTwoStageModel {
 
 impl PackedTwoStageModel {
     /// Compiles the stage-2 tagger and lexicon into packed tables for
-    /// `language`. Called once per model (re)load, not on the hot path.
+    /// `language`. Called once per segmenter, not on the hot path.
     ///
     /// # Arguments
     /// * `language` - The language whose type codes to compile for.
-    /// * `stage2` - The stage-2 word-level tagger (classes are UPOS tags,
-    ///   validated by [`crate::two_stage::TwoStageLearner`]).
-    /// * `lexicon` - Surface -> observed `(tag, count)` candidates, most
-    ///   frequent first (the [`crate::two_stage::TwoStageLearner`]
-    ///   invariant).
-    /// * `dominance` - The classifier-skip threshold in `(0.5, 1.0]`.
+    /// * `tagger` - The tagger.
     ///
     /// # Returns
     /// The compiled model.
-    pub(crate) fn build(
-        language: Language,
-        stage2: &AveragedPerceptron,
-        lexicon: &FxHashMap<String, Vec<(Upos, u32)>>,
-        dominance: f64,
-    ) -> Self {
-        let class_names = stage2.class_names();
-        let n = class_names.len();
-        // TwoStageLearner validates every class name as a UPOS tag; the
-        // parse fallback is defensive only.
-        let classes: Box<[Upos]> =
-            class_names.iter().map(|c| c.parse().unwrap_or(Upos::X)).collect();
+    pub(crate) fn build(language: Language, tagger: &TaggerModel) -> Self {
+        let classes: Box<[Upos]> = tagger.tags().into();
+        let n = classes.len();
         let type_stride = language.type_codes().len() + 2;
 
         let mut words: FxHashMap<String, WordEntryBuild> = FxHashMap::default();
@@ -208,7 +194,7 @@ impl PackedTwoStageModel {
         let mut dense_t = vec![0.0f64; N_TYPE_FAMILIES * type_stride * n].into_boxed_slice();
         let mut t_used = [false; N_TYPE_FAMILIES];
 
-        for (feature, class_weights) in stage2.feature_class_weights() {
+        for (feature, class_weights) in tagger.weights() {
             let sparse = || {
                 class_weights
                     .iter()
@@ -243,13 +229,12 @@ impl PackedTwoStageModel {
             }
         }
 
-        for (surface, entry) in lexicon {
+        for (surface, entry) in tagger.lexicon() {
             let slot = words.entry(surface.clone()).or_default();
             // The entry is sorted most-frequent-first with a deterministic
-            // tie-break (TwoStageLearner invariant), so entry[0] is the
-            // dominant candidate.
+            // tie-break, so entry[0] is the dominant candidate.
             let total: u32 = entry.iter().map(|(_, count)| count).sum();
-            if entry.len() == 1 || f64::from(entry[0].1) / f64::from(total) >= dominance {
+            if entry.len() == 1 || f64::from(entry[0].1) / f64::from(total) >= tagger.dominance() {
                 slot.0 = Some(entry[0].0);
             }
             let mut candidates: Vec<u16> = entry
@@ -420,10 +405,6 @@ impl PackedTwoStageModel {
                 out.push(tag);
                 continue;
             }
-            if n == 0 {
-                out.push(Upos::X);
-                continue;
-            }
 
             // A word with candidates accumulates only their scores, in
             // candidate order; any other word accumulates every class.
@@ -502,23 +483,25 @@ impl PackedTwoStageModel {
 mod tests {
     use super::*;
 
-    use crate::adaboost::AdaBoost;
     use crate::bundled;
+    use crate::model::Model;
+    use crate::model::boundary::BoundaryModel;
+    use crate::model::tagger::LexiconEntry;
     use crate::segmenter::Segmenter;
-    use crate::two_stage::TwoStageLearner;
     use crate::word_features::{T_CL1, T_CR1, T_FT, T_LT, T_WL, T_WS, write_word_features};
 
-    fn stage2(model: &str) -> AveragedPerceptron {
-        let mut p = AveragedPerceptron::new();
-        p.load_model_from_reader(model.as_bytes()).unwrap();
-        p
+    /// Makes a tagger for nouns and verbs of the weights of its features, one
+    /// per tag, and of the words of its lexicon.
+    fn tagger(weights: &[(&str, [f64; 2])], lexicon: &[(&str, &[(Upos, u32)])]) -> TaggerModel {
+        let lexicon: Vec<(String, LexiconEntry)> = lexicon
+            .iter()
+            .map(|(word, entry)| ((*word).to_string(), entry.to_vec()))
+            .collect();
+        let rows = weights.iter().map(|(feature, weights)| (*feature, &weights[..]));
+        TaggerModel::new(vec![Upos::NOUN, Upos::VERB], rows, lexicon, 0.99)
     }
 
-    fn lexicon(entries: &[(&str, &[(Upos, u32)])]) -> FxHashMap<String, Vec<(Upos, u32)>> {
-        entries.iter().map(|(s, e)| (s.to_string(), e.to_vec())).collect()
-    }
-
-    const MODEL: &str = "2\nNOUN\nVERB\nL1:あ\tVERB\t1\nWS:x\tNOUN\t0.6\nWS:x\tVERB\t0.5";
+    const WEIGHTS: [(&str, [f64; 2]); 2] = [("L1:あ", [0.0, 1.0]), ("WS:x", [0.6, 0.5])];
 
     /// Tags `words` as one Japanese sentence, building the context arrays
     /// stage 1 would leave in its buffer from the concatenated words.
@@ -552,23 +535,26 @@ mod tests {
 
     #[test]
     fn test_fixed_tags_skip_scoring() {
-        let lex = lexicon(&[
-            // Single candidate: always fixed.
-            ("y", &[(Upos::NOUN, 1)]),
-            // Dominant candidate: 100/101 >= 0.99.
-            ("w", &[(Upos::VERB, 100), (Upos::NOUN, 1)]),
-            // Non-dominant: 3/5 < 0.99, classifier decides.
-            ("x", &[(Upos::NOUN, 3), (Upos::VERB, 2)]),
-        ]);
-        let model = PackedTwoStageModel::build(Language::Japanese, &stage2(MODEL), &lex, 0.99);
+        let tagger = tagger(
+            &WEIGHTS,
+            &[
+                // Single candidate: always fixed.
+                ("y", &[(Upos::NOUN, 1)]),
+                // Dominant candidate: 100/101 >= 0.99.
+                ("w", &[(Upos::NOUN, 1), (Upos::VERB, 100)]),
+                // Non-dominant: 3/5 < 0.99, classifier decides.
+                ("x", &[(Upos::NOUN, 3), (Upos::VERB, 2)]),
+            ],
+        );
+        let model = PackedTwoStageModel::build(Language::Japanese, &tagger);
         // "y" and "w" are fixed; "x" is scored: WS gives NOUN 0.6 > VERB 0.5.
         assert_eq!(tag(&model, &["y", "w", "x"]), [Upos::NOUN, Upos::VERB, Upos::NOUN]);
     }
 
     #[test]
     fn test_context_feature_flips_masked_argmax() {
-        let lex = lexicon(&[("x", &[(Upos::NOUN, 3), (Upos::VERB, 2)])]);
-        let model = PackedTwoStageModel::build(Language::Japanese, &stage2(MODEL), &lex, 0.99);
+        let tagger = tagger(&WEIGHTS, &[("x", &[(Upos::NOUN, 3), (Upos::VERB, 2)])]);
+        let model = PackedTwoStageModel::build(Language::Japanese, &tagger);
         // Preceded by 'あ', the L1 context feature adds VERB +1:
         // VERB 1.5 > NOUN 0.6. ('あ' itself is unknown: all-zero scores,
         // first-wins tie-break picks class 0 = NOUN.)
@@ -582,8 +568,9 @@ mod tests {
         // Candidates outside the classifier's classes are unusable for
         // masking: with none left the word falls back to the full argmax,
         // but a *dominant* out-of-class tag is still assigned via `fixed`.
-        let lex = lexicon(&[("z", &[(Upos::ADP, 5), (Upos::PART, 4)]), ("q", &[(Upos::SYM, 1)])]);
-        let model = PackedTwoStageModel::build(Language::Japanese, &stage2(MODEL), &lex, 0.99);
+        let lexicon: [(&str, &[(Upos, u32)]); 2] =
+            [("z", &[(Upos::ADP, 5), (Upos::PART, 4)]), ("q", &[(Upos::SYM, 1)])];
+        let model = PackedTwoStageModel::build(Language::Japanese, &tagger(&WEIGHTS, &lexicon));
         // "z": both candidates unknown to the classifier, not dominant ->
         // full argmax over all-zero scores -> class 0 (NOUN).
         // "q": single candidate -> fixed SYM even though the classifier
@@ -592,29 +579,11 @@ mod tests {
     }
 
     #[test]
-    fn test_empty_stage2_yields_x_for_unknown() {
-        // A single-class degenerate model cannot be built (the perceptron
-        // format requires classes), so exercise the n_classes == 0 guard
-        // through an empty perceptron.
-        let lex = lexicon(&[("y", &[(Upos::NOUN, 1)])]);
-        let model =
-            PackedTwoStageModel::build(Language::Japanese, &AveragedPerceptron::new(), &lex, 0.99);
-        assert_eq!(tag(&model, &["y", "??"]), [Upos::NOUN, Upos::X]);
-    }
-
-    #[test]
     fn test_segmenter_two_stage_integration() {
-        // The default (empty) stage-1 AdaBoost segments one char per word,
-        // which makes the boundary behavior deterministic for this test.
-        let lex = vec![("こ".to_string(), vec![(Upos::NOUN, 1)])];
-        let learner = TwoStageLearner::from_parts(
-            AdaBoost::default(),
-            stage2("2\nNOUN\nVERB\nL1:こ\tVERB\t1"),
-            lex,
-            0.99,
-        )
-        .unwrap();
-        let segmenter = Segmenter::with_two_stage_learner(Language::Japanese, learner);
+        // Without a feature every character is a word.
+        let tagger = tagger(&[("L1:こ", [0.0, 1.0])], &[("こ", &[(Upos::NOUN, 1)])]);
+        let boundary = BoundaryModel::new(Vec::new(), 0.0);
+        let segmenter = Segmenter::new(Model::new(Language::Japanese, boundary, Some(tagger)));
 
         // segment() runs stage-1 only.
         assert_eq!(segmenter.segment("これ"), ["こ", "れ"]);
@@ -622,9 +591,6 @@ mod tests {
         // and the L1 context feature ('こ') pushes it to VERB.
         let tagged = segmenter.segment_with_pos("これ").unwrap();
         assert_eq!(tagged, [("こ".to_string(), Upos::NOUN), ("れ".to_string(), Upos::VERB)]);
-        // Words always concatenate back to the input.
-        let text: String = tagged.iter().map(|(w, _)| w.as_str()).collect();
-        assert_eq!(text, "これ");
         // Empty input stays empty.
         assert!(segmenter.segment_with_pos("").unwrap().is_empty());
     }
@@ -677,23 +643,24 @@ mod tests {
 
     /// String-keyed reference of the stage-2 tagger: renders each word's
     /// features with `write_word_features` (the training-side twin of the
-    /// packed keys), looks up the perceptron's weight rows by feature
+    /// packed keys), looks up the tagger's weight rows by feature
     /// string, and adds each row over every class in the order `tag_into`
     /// adds the templates. A full row adds 0.0 where the packed tables
     /// store nothing, which leaves every sum unchanged, so the tags must
     /// agree exactly. The lexicon rules (fixed tag, candidate mask) are
-    /// re-derived from the learner's public view.
+    /// derived again from the lexicon.
     ///
     /// # Returns
     /// The tags, and how many words were scored (not lexicon-fixed).
     fn reference_tags(
         language: Language,
-        learner: &TwoStageLearner,
+        tagger: &TaggerModel,
         words: &[String],
     ) -> (Vec<Upos>, usize) {
-        let stage2 = learner.stage2();
-        let weights: FxHashMap<&str, &[f64]> = stage2.feature_class_weights().collect();
-        let classes: Vec<Upos> = stage2.class_names().iter().map(|c| c.parse().unwrap()).collect();
+        let weights: FxHashMap<&str, &[f64]> = tagger.weights().collect();
+        let known: FxHashMap<&str, &LexiconEntry> =
+            tagger.lexicon().iter().map(|(word, entry)| (word.as_str(), entry)).collect();
+        let classes = tagger.tags();
         let sent: Vec<char> = words.iter().flat_map(|w| w.chars()).collect();
         let type_ids: Vec<u8> = sent.iter().map(|&c| language.char_type_id(c)).collect();
         let mut tags = Vec::with_capacity(words.len());
@@ -701,11 +668,10 @@ mod tests {
         let mut start = 0;
         for word in words {
             let end = start + word.chars().count();
-            let lexicon = learner.lexicon_entry(word).unwrap_or(&[]);
+            let lexicon = known.get(word.as_str()).map_or(&[][..], |entry| entry.as_slice());
             let total: u32 = lexicon.iter().map(|&(_, count)| count).sum();
             if let Some(&(top, count)) = lexicon.first() {
-                if lexicon.len() == 1 || f64::from(count) / f64::from(total) >= learner.dominance()
-                {
+                if lexicon.len() == 1 || f64::from(count) / f64::from(total) >= tagger.dominance() {
                     tags.push(top);
                     start = end;
                     continue;
@@ -766,20 +732,16 @@ mod tests {
         // feature strings, whatever their layout (#318).
         for bundled in bundled::models().iter().filter(|m| m.pos) {
             let (language, model) = (bundled.language, &bundled.name);
-            let load = || {
-                let mut learner = TwoStageLearner::new();
-                learner.load_model_from_path(&bundled.path()).unwrap();
-                learner
-            };
-            let learner = load();
-            let segmenter = Segmenter::with_two_stage_learner(language, load());
+            let loaded = Model::open(&bundled.path()).unwrap();
+            let segmenter = Segmenter::new(loaded.clone());
+            let tagger = loaded.tagger().unwrap();
             let text = bundled::corpus_text(language);
             let lines = text.lines().filter(|line| !line.is_empty()).take(100);
             let mut scored = 0;
             for sentence in lines.chain(STAGE2_STRESS) {
                 let (words, tags): (Vec<String>, Vec<Upos>) =
                     segmenter.segment_with_pos(sentence).unwrap().into_iter().unzip();
-                let (want, n) = reference_tags(language, &learner, &words);
+                let (want, n) = reference_tags(language, tagger, &words);
                 assert_eq!(tags, want, "{model}: {sentence:?} segmented as {words:?}");
                 scored += n;
             }

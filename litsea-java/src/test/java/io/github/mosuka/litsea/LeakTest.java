@@ -97,8 +97,7 @@ class LeakTest {
 
   @Test
   void theResultsAreFreed() throws Exception {
-    try (Segmenter segmenter =
-        Segmenter.open(Language.JAPANESE, TestSupport.model("japanese_pos.model"))) {
+    try (Segmenter segmenter = Segmenter.open(TestSupport.model("japanese_pos.model"))) {
       // Enough calls that a leak of the numbers of each result passes the limit.
       assertFreed("the results", 20000, 16 * MEBIBYTE, () -> segmenter.segmentWithPos(TEXT));
     }
@@ -106,8 +105,7 @@ class LeakTest {
 
   @Test
   void theResultsOfBatchesAreFreed() throws Exception {
-    try (Segmenter segmenter =
-        Segmenter.open(Language.JAPANESE, TestSupport.model("japanese_pos.model"))) {
+    try (Segmenter segmenter = Segmenter.open(TestSupport.model("japanese_pos.model"))) {
       List<String> texts = List.of(TEXT, TEXT, TEXT, TEXT);
       assertFreed(
           "the results of batches",
@@ -124,13 +122,19 @@ class LeakTest {
   void theErrorsAreFreed() throws Exception {
     // An error that is not freed takes some tens of bytes: 200000 of them grow the memory by more
     // than the limit.
-    FeatureExtractor extractor = new FeatureExtractor(Language.JAPANESE);
-    Path missing = Path.of("");
+    Path model = temp.resolve("japanese.model");
     assertFreed(
         "the errors",
         200_000,
         8 * MEBIBYTE,
-        () -> failing(() -> extractor.extract(missing, missing)));
+        () ->
+            failing(() ->
+                Trainer.trainSegmentation(
+                    Language.JAPANESE,
+                    List.of(),
+                    model,
+                    SegmentationTrainingOptions.defaults(),
+                    null)));
   }
 
   @Test
@@ -148,8 +152,8 @@ class LeakTest {
         500,
         64 * MEBIBYTE,
         () -> {
-          failing(() -> Segmenter.fromBytes(Language.JAPANESE, new byte[0], options));
-          failing(() -> Segmenter.fromBytes(Language.JAPANESE, new byte[0], refused));
+          failing(() -> Segmenter.fromBytes(new byte[0], options));
+          failing(() -> Segmenter.fromBytes(new byte[0], refused));
         });
   }
 
@@ -161,7 +165,7 @@ class LeakTest {
         60,
         64 * MEBIBYTE,
         () -> {
-          try (Segmenter segmenter = Segmenter.fromBytes(Language.JAPANESE, model)) {
+          try (Segmenter segmenter = Segmenter.fromBytes(model)) {
             segmenter.segment("東京");
           }
         });
@@ -179,41 +183,42 @@ class LeakTest {
         60,
         64 * MEBIBYTE,
         () -> {
-          Segmenter.fromBytes(Language.JAPANESE, model).segment("東京");
+          Segmenter.fromBytes(model).segment("東京");
           collect();
         });
   }
 
   @Test
-  void theTrainersAndTheTokensAreFreed() throws Exception {
-    Path prefix = temp.resolve("features");
-    new FeatureExtractor(Language.JAPANESE)
-        .extractTwoStage(
-            TestSupport.repositoryFile("litsea-c/tests/corpora/corpus_pos.txt"), prefix);
+  void theCancelTokensAreFreed() throws Exception {
+    // A token takes some tens of bytes. A million of them do not fit in the memory that earlier
+    // tests gave back to the allocator.
     assertFreed(
-        "the trainers",
-        400,
-        8 * MEBIBYTE,
+        "the cancel tokens",
+        1_000_000,
+        32 * MEBIBYTE,
         () -> {
-          try (TwoStageTrainer trainer = new TwoStageTrainer(1, prefix);
-              CancelToken cancel = new CancelToken()) {
+          try (CancelToken cancel = new CancelToken()) {
             cancel.cancel();
-            assertTrue(trainer.isAvailable());
           }
         });
   }
 
   @Test
-  void theMetricsAreFreed() throws Exception {
-    Path features = temp.resolve("features.txt");
-    new FeatureExtractor(Language.JAPANESE)
-        .extract(TestSupport.repositoryFile("litsea-c/tests/corpora/corpus.txt"), features);
-    Path model = temp.resolve("model");
-    try (PerceptronTrainer trainer = new PerceptronTrainer(0, features)) {
-      // The metrics of a training take about a KiB: 10000 of them grow the memory by some MiB
-      // past the limit when they are not freed. A training is a short call that the JVM compiles
-      // after some thousands of calls: the first 20000 calls take that growth.
-      assertFreed("the metrics", 20_000, 10_000, 4 * MEBIBYTE, () -> trainer.train(model));
-    }
+  void theTrainingsAreFreed() throws Exception {
+    // So small that a training is over at once. Its metrics, with every tag, take about 2 KiB, and
+    // what it learns more.
+    Path corpus =
+        Files.writeString(
+            temp.resolve("corpus.txt"),
+            "ab/ADJ b/ADP c/ADV d/AUX e/CCONJ f/DET g/INTJ h/NOUN i/NUM j/PART k/PRON l/PROPN"
+                + " m/PUNCT n/SCONJ o/SYM p/VERB q/X\n");
+    Path model = temp.resolve("english.model");
+    PosTrainingOptions options = PosTrainingOptions.builder().epochs(1).build();
+    assertFreed(
+        "the trainings",
+        6000,
+        6000,
+        8 * MEBIBYTE,
+        () -> Trainer.trainPos(Language.ENGLISH, corpus, model, options));
   }
 }

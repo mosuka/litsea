@@ -52,7 +52,7 @@ pub struct ParseException;
 #[derive(Default)]
 pub struct UnsupportedException;
 
-/// POS tagging was requested from a segmentation-only model.
+/// POS tagging was requested from a segmentation model.
 #[php_class]
 #[php(name = "Litsea\\PosUnavailableException")]
 #[php(extends(LitseaException))]

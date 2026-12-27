@@ -4,10 +4,11 @@
 use std::path::Path;
 use std::sync::{Arc, Mutex, TryLockError};
 
-use litsea::{Language, SegmentBuffer, Segmenter, Upos, UserDictionary};
+use litsea::{Language, Model, ModelKind, SegmentBuffer, Segmenter, Upos, UserDictionary};
 
 use crate::error::CoreResult;
-use crate::model::{BuiltSegmenter, build_segmenter_with, read_model_uri};
+#[cfg(not(target_arch = "wasm32"))]
+use crate::error::{CoreError, ErrorKind};
 use crate::token::TokenView;
 
 /// A ready-to-use segmenter with a reusable scratch buffer.
@@ -33,8 +34,6 @@ pub struct CoreSegmenter {
     /// Scratch storage reused by [`Segmenter::segment_into`] and
     /// [`Segmenter::segment_with_pos_into`] while no other call holds it.
     buffer: Mutex<SegmentBuffer>,
-    /// Whether the loaded model supports POS tagging.
-    has_pos: bool,
 }
 
 // `#[pyclass]` (PyO3) and napi class wrappers require `Send + Sync`; keep
@@ -45,67 +44,78 @@ const _: fn() = || {
 };
 
 impl CoreSegmenter {
-    /// Builds a segmenter from raw model bytes, detecting the model kind.
+    /// Builds a segmenter from a model.
     ///
     /// # Arguments
-    /// * `language` - The language the model was trained for.
+    /// * `model` - The model, which says what language it is for and whether
+    ///   it gives tags.
+    /// * `dictionary` - Words to emit as single tokens (see
+    ///   [`crate::build_user_dictionary`]), or `None`.
+    ///
+    /// # Returns
+    /// The new [`CoreSegmenter`] with the dictionary attached.
+    #[must_use]
+    pub fn new(model: Model, dictionary: Option<UserDictionary>) -> Self {
+        let mut segmenter = Segmenter::new(model);
+        segmenter.set_user_dictionary(dictionary);
+        Self {
+            segmenter: Arc::new(segmenter),
+            buffer: Mutex::new(SegmentBuffer::new()),
+        }
+    }
+
+    /// Builds a segmenter from the content of a model file.
+    ///
+    /// # Arguments
     /// * `bytes` - The raw model file contents.
     ///
     /// # Returns
     /// The new [`CoreSegmenter`].
     ///
     /// # Errors
-    /// Returns the error from [`build_segmenter_with`] if the bytes are not
-    /// a supported model.
-    pub fn from_bytes(language: Language, bytes: &[u8]) -> CoreResult<Self> {
-        Self::from_bytes_with(language, bytes, None)
+    /// Returns an [`crate::ErrorKind::Parse`] error if the bytes are not a
+    /// model that this version can read.
+    pub fn from_bytes(bytes: &[u8]) -> CoreResult<Self> {
+        Self::from_bytes_with(bytes, None)
     }
 
-    /// Builds a segmenter from raw model bytes with an optional user
-    /// dictionary (issue #263).
+    /// Builds a segmenter from the content of a model file with an optional
+    /// user dictionary (issue #263).
     ///
     /// # Arguments
-    /// * `language` - The language the model was trained for.
     /// * `bytes` - The raw model file contents.
     /// * `dictionary` - Words to emit as single tokens (see
-    ///   [`crate::model::build_user_dictionary`]), or `None`.
+    ///   [`crate::build_user_dictionary`]), or `None`.
     ///
     /// # Returns
     /// The new [`CoreSegmenter`] with the dictionary attached.
     ///
     /// # Errors
-    /// Returns the error from [`build_segmenter_with`] if the bytes are not
-    /// a supported model.
-    pub fn from_bytes_with(
-        language: Language,
-        bytes: &[u8],
-        dictionary: Option<UserDictionary>,
-    ) -> CoreResult<Self> {
-        Ok(Self::from_built(build_segmenter_with(language, bytes, dictionary)?))
+    /// The same errors as [`CoreSegmenter::from_bytes`].
+    pub fn from_bytes_with(bytes: &[u8], dictionary: Option<UserDictionary>) -> CoreResult<Self> {
+        Ok(Self::new(Model::from_bytes(bytes)?, dictionary))
     }
 
     /// Builds a segmenter from a model file on the local filesystem.
     ///
     /// # Arguments
-    /// * `language` - The language the model was trained for.
     /// * `path` - Path to the model file.
     ///
     /// # Returns
     /// The new [`CoreSegmenter`].
     ///
     /// # Errors
-    /// Returns an I/O error if the file cannot be read, or the error from
-    /// [`build_segmenter_with`] if its contents are not a supported model.
+    /// Returns an [`crate::ErrorKind::Io`] error naming the file if it cannot
+    /// be read, or the errors of [`CoreSegmenter::from_bytes`].
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn from_path(language: Language, path: &Path) -> CoreResult<Self> {
-        Self::from_path_with(language, path, None)
+    pub fn from_path(path: &Path) -> CoreResult<Self> {
+        Self::from_path_with(path, None)
     }
 
     /// Builds a segmenter from a model file with an optional user
     /// dictionary (issue #263).
     ///
     /// # Arguments
-    /// * `language` - The language the model was trained for.
     /// * `path` - Path to the model file.
     /// * `dictionary` - Words to emit as single tokens, or `None`.
     ///
@@ -115,40 +125,39 @@ impl CoreSegmenter {
     /// # Errors
     /// The same errors as [`CoreSegmenter::from_path`].
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn from_path_with(
-        language: Language,
-        path: &Path,
-        dictionary: Option<UserDictionary>,
-    ) -> CoreResult<Self> {
-        let bytes = crate::model::read_model_file(path)?;
-        Self::from_bytes_with(language, &bytes, dictionary)
+    pub fn from_path_with(path: &Path, dictionary: Option<UserDictionary>) -> CoreResult<Self> {
+        let bytes = std::fs::read(path).map_err(|e| {
+            CoreError::new(
+                ErrorKind::Io,
+                format!("failed to read model file {}: {}", path.display(), e),
+            )
+        })?;
+        Self::from_bytes_with(&bytes, dictionary)
     }
 
     /// Builds a segmenter from a model URI.
     ///
-    /// Accepts a filesystem path, `file://<path>`, or - with the
-    /// `remote_model` feature - an `http(s)://` URL. The bytes are fetched
-    /// once and then dispatched on the detected model kind.
-    ///
     /// # Arguments
-    /// * `language` - The language the model was trained for.
-    /// * `uri` - The model URI.
+    /// * `uri` - A filesystem path, `file://<path>`, or - with the
+    ///   `remote_model` feature - an `http(s)://` URL.
     ///
     /// # Returns
     /// The new [`CoreSegmenter`].
     ///
     /// # Errors
-    /// Returns an error if the URI cannot be resolved or its contents are
-    /// not a supported model.
-    pub async fn from_uri(language: Language, uri: &str) -> CoreResult<Self> {
-        Self::from_uri_with(language, uri, None).await
+    /// Returns an [`crate::ErrorKind::InvalidArgument`] error for an unknown
+    /// scheme, [`crate::ErrorKind::Unsupported`] for one that this build does
+    /// not have, [`crate::ErrorKind::Model`] for a failed download,
+    /// [`crate::ErrorKind::Io`] for a file that cannot be read, or the errors
+    /// of [`CoreSegmenter::from_bytes`].
+    pub async fn from_uri(uri: &str) -> CoreResult<Self> {
+        Self::from_uri_with(uri, None).await
     }
 
     /// Builds a segmenter from a model URI with an optional user dictionary
     /// (issue #263).
     ///
     /// # Arguments
-    /// * `language` - The language the model was trained for.
     /// * `uri` - The model URI.
     /// * `dictionary` - Words to emit as single tokens, or `None`.
     ///
@@ -157,13 +166,8 @@ impl CoreSegmenter {
     ///
     /// # Errors
     /// The same errors as [`CoreSegmenter::from_uri`].
-    pub async fn from_uri_with(
-        language: Language,
-        uri: &str,
-        dictionary: Option<UserDictionary>,
-    ) -> CoreResult<Self> {
-        let bytes = read_model_uri(uri).await?;
-        Self::from_bytes_with(language, &bytes, dictionary)
+    pub async fn from_uri_with(uri: &str, dictionary: Option<UserDictionary>) -> CoreResult<Self> {
+        Ok(Self::new(Model::load(uri).await?, dictionary))
     }
 
     /// Builds a segmenter from a model URI, blocking until it is loaded.
@@ -172,25 +176,23 @@ impl CoreSegmenter {
     /// (Node.js, WASM) should await [`CoreSegmenter::from_uri`] instead.
     ///
     /// # Arguments
-    /// * `language` - The language the model was trained for.
     /// * `uri` - The model URI.
     ///
     /// # Returns
     /// The new [`CoreSegmenter`].
     ///
     /// # Errors
-    /// Returns an error if called from inside an async runtime, if the URI
-    /// cannot be resolved, or if its contents are not a supported model.
+    /// Returns an error if called from inside an async runtime, or the errors
+    /// of [`CoreSegmenter::from_uri`].
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn from_uri_blocking(language: Language, uri: &str) -> CoreResult<Self> {
-        Self::from_uri_blocking_with(language, uri, None)
+    pub fn from_uri_blocking(uri: &str) -> CoreResult<Self> {
+        Self::from_uri_blocking_with(uri, None)
     }
 
     /// Builds a segmenter from a model URI with an optional user dictionary
     /// (issue #263), blocking until it is loaded.
     ///
     /// # Arguments
-    /// * `language` - The language the model was trained for.
     /// * `uri` - The model URI.
     /// * `dictionary` - Words to emit as single tokens, or `None`.
     ///
@@ -201,32 +203,16 @@ impl CoreSegmenter {
     /// The same errors as [`CoreSegmenter::from_uri_blocking`].
     #[cfg(not(target_arch = "wasm32"))]
     pub fn from_uri_blocking_with(
-        language: Language,
         uri: &str,
         dictionary: Option<UserDictionary>,
     ) -> CoreResult<Self> {
-        crate::runtime::block_on(Self::from_uri_with(language, uri, dictionary))?
+        crate::runtime::block_on(Self::from_uri_with(uri, dictionary))?
     }
 
-    /// Wraps an already-built segmenter.
-    ///
-    /// # Arguments
-    /// * `built` - The segmenter and its POS capability.
+    /// Returns the language of the model.
     ///
     /// # Returns
-    /// The new [`CoreSegmenter`].
-    fn from_built(built: BuiltSegmenter) -> Self {
-        Self {
-            segmenter: Arc::new(built.segmenter),
-            buffer: Mutex::new(SegmentBuffer::new()),
-            has_pos: built.has_pos,
-        }
-    }
-
-    /// Returns the language this segmenter was built for.
-    ///
-    /// # Returns
-    /// The [`Language`] passed at construction time.
+    /// The [`Language`] the model names.
     #[must_use]
     pub fn language(&self) -> Language {
         self.segmenter.language()
@@ -235,10 +221,10 @@ impl CoreSegmenter {
     /// Returns whether POS tagging is available.
     ///
     /// # Returns
-    /// `true` when the loaded model is a two-stage POS model.
+    /// `true` when the loaded model is a POS model.
     #[must_use]
     pub fn has_pos(&self) -> bool {
-        self.has_pos
+        self.segmenter.kind() == ModelKind::Pos
     }
 
     /// Returns the underlying segmenter.
@@ -323,7 +309,7 @@ impl CoreSegmenter {
     ///
     /// # Errors
     /// Returns an [`crate::ErrorKind::PosUnavailable`] error when the
-    /// segmenter was built from a segmentation-only model.
+    /// segmenter was built from a segmentation model.
     pub fn segment_with_pos(&self, text: &str) -> CoreResult<Vec<TokenView>> {
         self.with_buffer(|segmenter, buffer| Self::tagged_views(segmenter, text, buffer))
     }
@@ -338,7 +324,7 @@ impl CoreSegmenter {
     ///
     /// # Errors
     /// Returns an [`crate::ErrorKind::PosUnavailable`] error when the
-    /// segmenter was built from a segmentation-only model.
+    /// segmenter was built from a segmentation model.
     pub fn segment_with_pos_batch<S: AsRef<str>>(
         &self,
         texts: &[S],
@@ -370,7 +356,7 @@ impl CoreSegmenter {
     ///
     /// # Errors
     /// Returns an [`crate::ErrorKind::PosUnavailable`] error when `with_pos`
-    /// is `true` and the segmenter was built from a segmentation-only model.
+    /// is `true` and the segmenter was built from a segmentation model.
     pub fn visit_tokens<S: AsRef<str>>(
         &self,
         texts: &[S],
@@ -407,7 +393,7 @@ impl CoreSegmenter {
     ///
     /// # Errors
     /// Returns an [`crate::ErrorKind::PosUnavailable`] error when the
-    /// segmenter was built from a segmentation-only model.
+    /// segmenter was built from a segmentation model.
     fn tagged_views(
         segmenter: &Segmenter,
         text: &str,
@@ -476,7 +462,7 @@ mod tests {
     /// Loads each bundled model of a kind.
     ///
     /// # Arguments
-    /// * `pos` - Whether to load the two-stage models.
+    /// * `pos` - Whether to load the POS models.
     ///
     /// # Returns
     /// The language, the segmenter and the sentences for it.
@@ -488,7 +474,7 @@ mod tests {
             .filter(move |model| model.pos == pos)
             .map(|model| {
                 let language = model.language;
-                let core = CoreSegmenter::from_path(language, &model.path()).unwrap();
+                let core = CoreSegmenter::from_path(&model.path()).unwrap();
                 let more = MORE_SENTENCES.iter().filter(|(known, _)| *known == language);
                 let sentences = std::iter::once(bundled::sentence(language))
                     .chain(more.map(|(_, sentence)| sentence.to_string()))
@@ -530,15 +516,14 @@ mod tests {
                     "{language} output diverged from Segmenter::segment"
                 );
             }
-            assert!(!core.has_pos(), "{language}: a segmentation-only model");
+            assert!(!core.has_pos(), "{language}: a segmentation model");
             assert_eq!(core.language(), language);
         }
     }
 
     #[test]
     fn test_segment_batch_matches_single_calls() {
-        let core =
-            CoreSegmenter::from_path(Language::Japanese, &model_path("japanese.model")).unwrap();
+        let core = CoreSegmenter::from_path(&model_path("japanese.model")).unwrap();
         let sentences = [
             "すもももももももものうち",
             "隣の客はよく柿食う客だ",
@@ -566,6 +551,7 @@ mod tests {
     fn test_pos_offsets_slice_the_input() {
         for (language, core, sentences) in bundled_segmenters(true) {
             assert!(core.has_pos());
+            assert_eq!(core.language(), language);
             for sentence in &sentences {
                 let tokens = core.segment_with_pos(sentence).unwrap();
                 assert_tiles(language, sentence, &tokens);
@@ -579,8 +565,7 @@ mod tests {
 
     #[test]
     fn test_pos_output_matches_litsea() {
-        let core = CoreSegmenter::from_path(Language::Japanese, &model_path("japanese_pos.model"))
-            .unwrap();
+        let core = CoreSegmenter::from_path(&model_path("japanese_pos.model")).unwrap();
         let sentence = "すもももももももものうち";
 
         let expected = core.segmenter().segment_with_pos(sentence).unwrap();
@@ -595,16 +580,14 @@ mod tests {
 
     #[test]
     fn test_pos_on_segmentation_model_is_a_typed_error() {
-        let core =
-            CoreSegmenter::from_path(Language::Japanese, &model_path("japanese.model")).unwrap();
+        let core = CoreSegmenter::from_path(&model_path("japanese.model")).unwrap();
         let error = core.segment_with_pos("すもも").unwrap_err();
         assert_eq!(error.kind(), crate::ErrorKind::PosUnavailable);
     }
 
     #[test]
     fn test_pos_batch_matches_single_calls() {
-        let core = CoreSegmenter::from_path(Language::Japanese, &model_path("japanese_pos.model"))
-            .unwrap();
+        let core = CoreSegmenter::from_path(&model_path("japanese_pos.model")).unwrap();
         let sentences = ["すもももももももものうち", "隣の客はよく柿食う客だ"];
 
         let batched = core.segment_with_pos_batch(&sentences).unwrap();
@@ -619,22 +602,46 @@ mod tests {
         let path = model_path("japanese.model");
         let sentence = "すもももももももものうち";
 
-        let from_path = CoreSegmenter::from_path(Language::Japanese, &path).unwrap();
+        let from_path = CoreSegmenter::from_path(&path).unwrap();
         let bytes = std::fs::read(&path).unwrap();
-        let from_bytes = CoreSegmenter::from_bytes(Language::Japanese, &bytes).unwrap();
-        let from_uri =
-            CoreSegmenter::from_uri_blocking(Language::Japanese, &path.display().to_string())
-                .unwrap();
+        let from_bytes = CoreSegmenter::from_bytes(&bytes).unwrap();
+        let from_uri = CoreSegmenter::from_uri_blocking(&path.display().to_string()).unwrap();
 
         assert_eq!(from_path.segment(sentence), from_bytes.segment(sentence));
         assert_eq!(from_path.segment(sentence), from_uri.segment(sentence));
     }
 
     #[test]
+    fn test_the_errors_of_a_model_that_cannot_be_read() {
+        let kind = |result: CoreResult<CoreSegmenter>| result.unwrap_err().kind();
+        for bytes in [&b""[..], b"UW4:a\t0.5\n0\n", b"17\nfoo\t1.0\n", &[0xff, 0xfe, b'\n']] {
+            assert_eq!(kind(CoreSegmenter::from_bytes(bytes)), ErrorKind::Parse, "{bytes:?}");
+        }
+        let missing = CoreSegmenter::from_path("/nonexistent/x.model".as_ref()).unwrap_err();
+        assert_eq!(missing.kind(), ErrorKind::Io);
+        assert!(missing.message().contains("/nonexistent/x.model"), "{missing}");
+        let missing = CoreSegmenter::from_uri_blocking("/nonexistent/x.model");
+        assert_eq!(kind(missing), ErrorKind::Io);
+        let scheme = CoreSegmenter::from_uri_blocking("ftp://example.com/x.model");
+        assert_eq!(kind(scheme), ErrorKind::InvalidArgument);
+    }
+
+    /// A model of litsea 0.20 or earlier, with no language, is not opened,
+    /// and the error says what to do instead (issue #504).
+    #[test]
+    fn test_an_old_model_is_not_read() {
+        for bytes in [&b"UW4:a\t0.5\n0\n"[..], b"litsea-two-stage v1\n[params]\n"] {
+            let error = CoreSegmenter::from_bytes(bytes).unwrap_err();
+            assert!(
+                error.message().contains("use the model that was released with this version"),
+                "{error}"
+            );
+        }
+    }
+
+    #[test]
     fn test_shared_across_threads() {
-        let core = Arc::new(
-            CoreSegmenter::from_path(Language::Japanese, &model_path("japanese.model")).unwrap(),
-        );
+        let core = Arc::new(CoreSegmenter::from_path(&model_path("japanese.model")).unwrap());
         let sentence = "すもももももももものうち";
         let expected = core.segment(sentence);
 
@@ -684,8 +691,7 @@ mod tests {
 
     #[test]
     fn test_visit_tokens_matches_the_owned_tokens() {
-        let core = CoreSegmenter::from_path(Language::Japanese, &model_path("japanese_pos.model"))
-            .unwrap();
+        let core = CoreSegmenter::from_path(&model_path("japanese_pos.model")).unwrap();
         // An empty sentence is visited too, with no ranges.
         let sentences = ["隣の客はよく柿食う客だ", "", "すもも"];
 
@@ -701,8 +707,7 @@ mod tests {
 
     #[test]
     fn test_visit_tokens_with_pos_on_segmentation_model_is_a_typed_error() {
-        let core =
-            CoreSegmenter::from_path(Language::Japanese, &model_path("japanese.model")).unwrap();
+        let core = CoreSegmenter::from_path(&model_path("japanese.model")).unwrap();
         let error = visited(&core, &["すもも"], true).unwrap_err();
         assert_eq!(error.kind(), crate::ErrorKind::PosUnavailable);
         assert_eq!(visited(&core, &["すもも"], false).unwrap().len(), 1);
@@ -741,10 +746,7 @@ mod tests {
 
     #[test]
     fn test_calls_do_not_wait_for_a_held_buffer() {
-        let core = Arc::new(
-            CoreSegmenter::from_path(Language::Japanese, &model_path("japanese_pos.model"))
-                .unwrap(),
-        );
+        let core = Arc::new(CoreSegmenter::from_path(&model_path("japanese_pos.model")).unwrap());
         let calls = buffer_calls();
         let expected: Vec<String> = calls.iter().map(|(_, call)| call(&core)).collect();
 
@@ -790,8 +792,7 @@ mod tests {
 
     #[test]
     fn test_poisoned_buffer_still_serves_calls() {
-        let core = CoreSegmenter::from_path(Language::Japanese, &model_path("japanese_pos.model"))
-            .unwrap();
+        let core = CoreSegmenter::from_path(&model_path("japanese_pos.model")).unwrap();
         let calls = buffer_calls();
         let expected: Vec<String> = calls.iter().map(|(_, call)| call(&core)).collect();
 
@@ -819,20 +820,15 @@ mod tests {
         let path = model_path("japanese.model");
         let words = ["雪だるま", "新幹線"];
         let sentence = "雪だるまと新幹線";
-        let dictionary = || crate::model::build_user_dictionary(&words, None).unwrap();
+        let dictionary = || crate::build_user_dictionary(&words, None).unwrap();
 
-        let plain = CoreSegmenter::from_path(Language::Japanese, &path).unwrap();
-        let from_path =
-            CoreSegmenter::from_path_with(Language::Japanese, &path, dictionary()).unwrap();
+        let plain = CoreSegmenter::from_path(&path).unwrap();
+        let from_path = CoreSegmenter::from_path_with(&path, dictionary()).unwrap();
         let bytes = std::fs::read(&path).unwrap();
-        let from_bytes =
-            CoreSegmenter::from_bytes_with(Language::Japanese, &bytes, dictionary()).unwrap();
-        let from_uri = CoreSegmenter::from_uri_blocking_with(
-            Language::Japanese,
-            &path.display().to_string(),
-            dictionary(),
-        )
-        .unwrap();
+        let from_bytes = CoreSegmenter::from_bytes_with(&bytes, dictionary()).unwrap();
+        let from_uri =
+            CoreSegmenter::from_uri_blocking_with(&path.display().to_string(), dictionary())
+                .unwrap();
 
         let expected = from_path.segmenter().segment(sentence);
         assert!(expected.iter().any(|w| w == "雪だるま"), "{expected:?}");
@@ -848,13 +844,9 @@ mod tests {
 
     #[test]
     fn test_user_dictionary_applies_to_pos_model() {
-        let dictionary = crate::model::build_user_dictionary(&["雪だるま"], None).unwrap();
-        let core = CoreSegmenter::from_path_with(
-            Language::Japanese,
-            &model_path("japanese_pos.model"),
-            dictionary,
-        )
-        .unwrap();
+        let dictionary = crate::build_user_dictionary(&["雪だるま"], None).unwrap();
+        let core =
+            CoreSegmenter::from_path_with(&model_path("japanese_pos.model"), dictionary).unwrap();
         assert!(core.has_pos());
         let tokens = core.segment_with_pos("雪だるまを作る").unwrap();
         assert_eq!(tokens[0].surface, "雪だるま");
@@ -868,13 +860,10 @@ mod tests {
         // litsea::Segmenter returns them.
         let word_tags = [("チャットGPT", "PROPN"), ("ポケモン", "PROPN")];
         let dictionary =
-            || crate::model::build_user_dictionary_with_tags::<&str, _, _>(&[], &word_tags, None);
+            || crate::build_user_dictionary_with_tags::<&str, _, _>(&[], &word_tags, None);
         let path = model_path("japanese_pos.model");
-        let core = CoreSegmenter::from_path_with(Language::Japanese, &path, dictionary().unwrap())
-            .unwrap();
-        let mut learner = litsea::TwoStageLearner::new();
-        learner.load_model_from_path(&path).unwrap();
-        let reference = litsea::Segmenter::with_two_stage_learner(Language::Japanese, learner)
+        let core = CoreSegmenter::from_path_with(&path, dictionary().unwrap()).unwrap();
+        let reference = Segmenter::new(Model::open(&path).unwrap())
             .with_user_dictionary(dictionary().unwrap().unwrap());
         for sentence in ["チャットGPTに聞く", "ポケモンを集める", "これはテストです。"]
         {
@@ -895,17 +884,15 @@ mod tests {
         // japanese.model splits 雪だるま, so the output stays the model's.
         let path = model_path("japanese.model");
         let sentence = "雪だるまを作る";
-        let plain = CoreSegmenter::from_path(Language::Japanese, &path).unwrap();
+        let plain = CoreSegmenter::from_path(&path).unwrap();
         let gated = CoreSegmenter::from_path_with(
-            Language::Japanese,
             &path,
-            crate::model::build_user_dictionary(&["雪だるま"], Some(0.0)).unwrap(),
+            crate::build_user_dictionary(&["雪だるま"], Some(0.0)).unwrap(),
         )
         .unwrap();
         let open = CoreSegmenter::from_path_with(
-            Language::Japanese,
             &path,
-            crate::model::build_user_dictionary(&["雪だるま"], None).unwrap(),
+            crate::build_user_dictionary(&["雪だるま"], None).unwrap(),
         )
         .unwrap();
         assert_eq!(gated.segment(sentence), plain.segment(sentence));

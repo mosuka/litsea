@@ -10,7 +10,6 @@ use magnus::{Module, Object, RArray, RModule, RString, Ruby, TryConvert, Value, 
 
 use crate::error::map_err;
 use crate::gvl::without_gvl;
-use crate::language::language_from_value;
 use crate::token::Token;
 
 /// The keyword arguments every constructor accepts (issues #263, #264): the
@@ -53,22 +52,20 @@ impl UserWordsArgs {
 ///
 /// magnus cannot express optional keyword arguments in a `function!`
 /// arity, so the constructors take their arguments through `scan_args`,
-/// as the trainers do.
+/// as the trainings do.
 ///
 /// # Arguments
 /// * `args` - The raw Ruby arguments.
 ///
 /// # Returns
-/// The language value, the model source, and the keyword arguments.
+/// The model source and the keyword arguments.
 ///
 /// # Errors
 /// Returns a Ruby `ArgumentError` for a wrong argument count or an unknown
 /// keyword, or a `TypeError` if an argument has the wrong type.
-fn scan_constructor_args<T: TryConvert>(
-    args: &[Value],
-) -> Result<(Value, T, UserWordsArgs), Error> {
-    let args = scan_args::<(Value, T), (), (), (), _, ()>(args)?;
-    let (language, source) = args.required;
+fn scan_constructor_args<T: TryConvert>(args: &[Value]) -> Result<(T, UserWordsArgs), Error> {
+    let args = scan_args::<(T,), (), (), (), _, ()>(args)?;
+    let (source,) = args.required;
     let kwargs = get_kwargs::<
         _,
         (),
@@ -81,7 +78,6 @@ fn scan_constructor_args<T: TryConvert>(
     >(args.keywords, &[], &["user_words", "user_words_gate", "user_word_tags"])?;
     let (user_words, user_words_gate, user_word_tags) = kwargs.optional;
     Ok((
-        language,
         source,
         UserWordsArgs {
             user_words: user_words.flatten(),
@@ -94,9 +90,9 @@ fn scan_constructor_args<T: TryConvert>(
 /// A word segmenter, optionally with POS tagging.
 ///
 /// Build one with `Segmenter.open`, `Segmenter.from_bytes`, or
-/// `Segmenter.from_uri`. The kind of model is detected from the file itself,
-/// so `has_pos?` describes what was loaded rather than something the caller
-/// declares. Every constructor accepts the keyword arguments `user_words:`,
+/// `Segmenter.from_uri`. The model says what language it is for and whether
+/// it tags, so `language` and `has_pos?` describe what was loaded. Every
+/// constructor accepts the keyword arguments `user_words:`,
 /// an array of words to emit as single tokens; `user_words_gate:`, a flip
 /// ratio in `0.0..=1.0` that applies a word only where the model's margin
 /// against it is small enough; and `user_word_tags:`, a Hash mapping further
@@ -111,25 +107,22 @@ impl Segmenter {
     /// Loads a model from a filesystem path.
     ///
     /// # Arguments
-    /// * `args` - `language` (a language name or code, as a String
-    ///   or Symbol), `path` (the model file), and the optional
-    ///   `user_words:` / `user_words_gate:` / `user_word_tags:` keywords.
+    /// * `args` - `path` (the model file) and the optional `user_words:` /
+    ///   `user_words_gate:` / `user_word_tags:` keywords.
     ///
     /// # Returns
     /// The new segmenter.
     ///
     /// # Errors
-    /// Raises `Litsea::InvalidArgumentError` (also for a tag that is not a
-    /// UPOS tag or a gate outside `0.0..=1.0`), `Litsea::IoError`,
-    /// `Litsea::ParseError`, or `Litsea::ModelError`.
+    /// Raises `Litsea::InvalidArgumentError` (for a tag that is not a UPOS
+    /// tag or a gate outside `0.0..=1.0`), `Litsea::IoError`, or
+    /// `Litsea::ParseError`.
     fn open(args: &[Value]) -> Result<Self, Error> {
-        let (language, path, user_words): (_, String, _) = scan_constructor_args(args)?;
-        let language = language_from_value(language)?;
+        let (path, user_words): (String, _) = scan_constructor_args(args)?;
         let dictionary = user_words.dictionary()?;
         // Reading and compiling a model is measurable work; let other Ruby
         // threads run while it happens.
-        let inner =
-            without_gvl(|| CoreSegmenter::from_path_with(language, Path::new(&path), dictionary));
+        let inner = without_gvl(|| CoreSegmenter::from_path_with(Path::new(&path), dictionary));
         Ok(Self {
             inner: map_err(inner)?,
         })
@@ -141,27 +134,24 @@ impl Segmenter {
     /// (ASCII-8BIT) works as well as one read as UTF-8.
     ///
     /// # Arguments
-    /// * `args` - `language` (a language name or code, as a String
-    ///   or Symbol), `data` (the model file contents), and the optional
+    /// * `args` - `data` (the model file contents) and the optional
     ///   `user_words:` / `user_words_gate:` / `user_word_tags:` keywords.
     ///
     /// # Returns
     /// The new segmenter.
     ///
     /// # Errors
-    /// Raises `Litsea::InvalidArgumentError` (also for a tag that is not a
-    /// UPOS tag or a gate outside `0.0..=1.0`), `Litsea::ParseError`, or
-    /// `Litsea::ModelError`.
+    /// Raises `Litsea::InvalidArgumentError` (for a tag that is not a UPOS
+    /// tag or a gate outside `0.0..=1.0`) or `Litsea::ParseError`.
     fn from_bytes(args: &[Value]) -> Result<Self, Error> {
-        let (language, data, user_words): (_, RString, _) = scan_constructor_args(args)?;
-        let language = language_from_value(language)?;
+        let (data, user_words): (RString, _) = scan_constructor_args(args)?;
         let dictionary = user_words.dictionary()?;
         // SAFETY: the slice is used only within this call, and nothing here
         // runs Ruby code that could move or free the string in the meantime
         // (`from_bytes_with` parses into owned Rust structures).
         let bytes = unsafe { data.as_slice() };
         Ok(Self {
-            inner: map_err(CoreSegmenter::from_bytes_with(language, bytes, dictionary))?,
+            inner: map_err(CoreSegmenter::from_bytes_with(bytes, dictionary))?,
         })
     }
 
@@ -171,8 +161,7 @@ impl Segmenter {
     /// The GVL is released while the model is fetched.
     ///
     /// # Arguments
-    /// * `args` - `language` (a language name or code, as a String
-    ///   or Symbol), `uri` (the model URI), and the optional `user_words:` /
+    /// * `args` - `uri` (the model URI) and the optional `user_words:` /
     ///   `user_words_gate:` / `user_word_tags:` keywords.
     ///
     /// # Returns
@@ -182,17 +171,15 @@ impl Segmenter {
     /// Raises `Litsea::ModelError` if the download fails, plus the same
     /// errors as `open`.
     fn from_uri(args: &[Value]) -> Result<Self, Error> {
-        let (language, uri, user_words): (_, String, _) = scan_constructor_args(args)?;
-        let language = language_from_value(language)?;
+        let (uri, user_words): (String, _) = scan_constructor_args(args)?;
         let dictionary = user_words.dictionary()?;
-        let inner =
-            without_gvl(|| CoreSegmenter::from_uri_blocking_with(language, &uri, dictionary));
+        let inner = without_gvl(|| CoreSegmenter::from_uri_blocking_with(&uri, dictionary));
         Ok(Self {
             inner: map_err(inner)?,
         })
     }
 
-    /// Returns the language this segmenter was built for.
+    /// Returns the language of the model.
     ///
     /// # Returns
     /// The canonical language name, for example `"japanese"`.
@@ -203,7 +190,7 @@ impl Segmenter {
     /// Returns whether this segmenter can tag parts of speech.
     ///
     /// # Returns
-    /// `true` when a two-stage POS model was loaded.
+    /// `true` when a POS model was loaded.
     fn has_pos(&self) -> bool {
         self.inner.has_pos()
     }
@@ -255,7 +242,7 @@ impl Segmenter {
     ///
     /// # Errors
     /// Raises `Litsea::PosUnavailableError` when this segmenter was built
-    /// from a segmentation-only model.
+    /// from a segmentation model.
     fn segment_with_pos(ruby: &Ruby, rb_self: &Self, text: String) -> Result<RArray, Error> {
         let tokens = map_err(rb_self.inner.segment_with_pos(&text))?;
         tokens_to_array(ruby, tokens)
@@ -271,7 +258,7 @@ impl Segmenter {
     ///
     /// # Errors
     /// Raises `Litsea::PosUnavailableError` when this segmenter was built
-    /// from a segmentation-only model.
+    /// from a segmentation model.
     fn segment_with_pos_batch(
         ruby: &Ruby,
         rb_self: &Self,

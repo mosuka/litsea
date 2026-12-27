@@ -23,7 +23,7 @@ await init()
 
 // The page fetches the model and passes the bytes.
 const bytes = new Uint8Array(await (await fetch('/models/japanese.model')).arrayBuffer())
-const seg = Segmenter.fromBytes('japanese', bytes)
+const seg = Segmenter.fromBytes(bytes)
 
 seg.segment('これはテストです。')
 // [ 'これ', 'は', 'テスト', 'です', '。' ]
@@ -33,13 +33,13 @@ seg.free()   // WebAssembly objects are not garbage collected
 
 There is **no `fromUri`**: reqwest's wasm backend cannot build with the timeouts Litsea sets, and having the page fetch the model is the better shape anyway — caching, CORS, progress, and retries stay where the application can control them.
 
-The language name and its code are interchangeable (`'ja'`, `'japanese'`): the ISO 639-1 code (`'vi'` for Vietnamese), or the ISO 639-3 code for Classical Chinese (`'lzh'`) and Cantonese (`'yue'`).
+The model says its language and whether it tags; `language` and `hasPos` report them.
 
 ### POS tagging
 
 ```js
 const posBytes = new Uint8Array(await (await fetch('/models/japanese_pos.model')).arrayBuffer())
-const seg = Segmenter.fromBytes('japanese', posBytes)
+const seg = Segmenter.fromBytes(posBytes)
 
 seg.segmentWithPos('これはテストです。')
 // [ Token { surface: 'これ', pos: 'PRON', start: 0, end: 6 }, ... ]
@@ -52,14 +52,14 @@ const bytes = new TextEncoder().encode(text)
 new TextDecoder().decode(bytes.subarray(token.start, token.end))   // === token.surface
 ```
 
-Calling `segmentWithPos` on a segmentation-only model throws an error with `code === 'pos_unavailable'`. The model file identifies its own kind, so `hasPos` reports what was loaded.
+Calling `segmentWithPos` on a segmentation model throws an error with `code === 'pos_unavailable'`.
 
 ### User dictionary
 
 Words passed as `userWords` are emitted as single tokens where they occur, without retraining; `fromBytes` accepts them as an optional trailing argument.
 
 ```js
-const seg = Segmenter.fromBytes('japanese', bytes, ['雪だるま', '新幹線'])
+const seg = Segmenter.fromBytes(bytes, ['雪だるま', '新幹線'])
 
 seg.segment('雪だるまを作る')
 // [ '雪だるま', 'を', '作る' ]   (without the dictionary: [ '雪', 'だる', 'ま', 'を', '作る' ])
@@ -70,7 +70,7 @@ In some languages, such as English and Korean ([the list](https://mosuka.github.
 With a POS model, the last argument, `userWordTags` (an object of words and UPOS tags), registers further words whose tokens `segmentWithPos` gives the registered tag, ahead of the model's own tagging:
 
 ```js
-const tagged = Segmenter.fromBytes('japanese', posBytes, undefined, undefined, { チャットGPT: 'PROPN' })
+const tagged = Segmenter.fromBytes(posBytes, undefined, undefined, { チャットGPT: 'PROPN' })
 
 tagged.segmentWithPos('チャットGPTに聞く').map((t) => `${t.surface}/${t.pos}`)
 // [ 'チャットGPT/PROPN', 'に/ADP', '聞く/VERB' ]   (in userWords instead: 'チャットGPT/NOUN')
@@ -97,7 +97,7 @@ It falls back to a plain fetch when Cache Storage is unavailable (an insecure co
 | | Why |
 |---|---|
 | No `fromUri` | reqwest's wasm backend cannot build with Litsea's timeouts; fetch in JS instead |
-| No training | A deliberate scope decision ([#221](https://github.com/mosuka/litsea/issues/221)), not a technical limit: `litsea` has filesystem-free extract/train APIs since [#218](https://github.com/mosuka/litsea/issues/218). A browser tab would hold the corpus, its features, and the model at once, and `lindera-wasm` does not train either |
+| No training | A deliberate scope decision ([#221](https://github.com/mosuka/litsea/issues/221)), not a technical limit: the training of `litsea` needs no filesystem. A browser tab would hold the corpus, its features, and the model at once, and `lindera-wasm` does not train either |
 | No `CancelToken` | With no training there is nothing to cancel |
 
 ## Errors
@@ -106,10 +106,9 @@ Every error carries a `code`, matching the Node.js binding:
 
 | `err.code` | Raised when |
 |-----------|-------------|
-| `invalid_argument` | Unknown language name, `userWordsGate` outside `0`-`1`, a `userWordTags` value that is not a UPOS tag (or not a string) |
-| `model` | The file is a legacy joint POS model |
-| `parse` | The model is malformed or not UTF-8 |
-| `pos_unavailable` | POS tagging requested from a segmentation-only model |
+| `invalid_argument` | `userWordsGate` outside `0`-`1`, a `userWordTags` value that is not a UPOS tag (or not a string) |
+| `parse` | The model is malformed, not UTF-8, or one of Litsea 0.20 or earlier |
+| `pos_unavailable` | POS tagging requested from a segmentation model |
 
 ## Development
 

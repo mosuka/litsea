@@ -10,7 +10,7 @@ Litsea には `models/` ディレクトリに学習済みモデルが同梱さ�
 
 ```sh
 echo "LitseaはTinySegmenterを参考に開発された、Rustで実装された極めてコンパクトな単語分割ソフトウェアです。" \
-  | litsea segment -l japanese ./models/japanese.model
+  | litsea segment ./models/japanese.model
 ```
 
 出力:
@@ -22,82 +22,82 @@ Litsea は Tiny Segmenter を 参考 に 開発 さ れ た 、 Rust で 実装 
 **中国語:**
 
 ```sh
-echo "中文分词测试。" | litsea segment -l chinese ./models/chinese.model
+echo "中文分词测试。" | litsea segment ./models/chinese.model
 ```
 
 **韓国語:**
 
 ```sh
-echo "한국어 단어 분할 테스트입니다." | litsea segment -l korean ./models/korean.model
+echo "한국어 단어 분할 테스트입니다." | litsea segment ./models/korean.model
 ```
 
 **英語:**
 
 ```sh
-echo "I don't know." | litsea segment -l english ./models/english.model
+echo "I don't know." | litsea segment ./models/english.model
 ```
 
 **タイ語:**
 
 ```sh
-echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment -l thai ./models/thai.model
+echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment ./models/thai.model
 ```
 
 **古典中国語:**
 
 ```sh
-echo "學而時習之不亦說乎" | litsea segment -l classical_chinese ./models/classical_chinese.model
+echo "學而時習之不亦說乎" | litsea segment ./models/classical_chinese.model
 ```
 
 **ベトナム語:**
 
 ```sh
-echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." | litsea segment -l vietnamese ./models/vietnamese.model
+echo "Tôi là sinh viên trường Đại học Kinh tế Hà Nội." | litsea segment ./models/vietnamese.model
 ```
 
 **広東語:**
 
 ```sh
-echo "佢唔係我嘅朋友。" | litsea segment -l cantonese ./models/cantonese.model
+echo "佢唔係我嘅朋友。" | litsea segment ./models/cantonese.model
 ```
 
 **ラオ語:**
 
 ```sh
-echo "ມື້ນີ້ອາກາດດີຫຼາຍ ຂ້ອຍຈະໄປຫຼິ້ນ" | litsea segment -l lao ./models/lao.model
+echo "ມື້ນີ້ອາກາດດີຫຼາຍ ຂ້ອຍຈະໄປຫຼິ້ນ" | litsea segment ./models/lao.model
 ```
 
 **フランス語:**
 
 ```sh
-echo "Je suis allé au marché." | litsea segment -l french ./models/french.model
+echo "Je suis allé au marché." | litsea segment ./models/french.model
 ```
 
 **古典チベット語:**
 
 ```sh
-echo "འདི་སྐད་བདག་གིས་ཐོས་པའི་དུས་གཅིག་ན།" | litsea segment -l classical_tibetan ./models/classical_tibetan.model
+echo "འདི་སྐད་བདག་གིས་ཐོས་པའི་དུས་གཅིག་ན།" | litsea segment ./models/classical_tibetan.model
 ```
 
 **スペイン語:**
 
 ```sh
-echo "Voy a comprarlo mañana." | litsea segment -l spanish ./models/spanish.model
+echo "Voy a comprarlo mañana." | litsea segment ./models/spanish.model
 ```
 
 **ポルトガル語:**
 
 ```sh
-echo "Ela tornou-se médica em 2010." | litsea segment -l portuguese ./models/portuguese.model
+echo "Ela tornou-se médica em 2010." | litsea segment ./models/portuguese.model
 ```
 
 ### 品詞推定付き分割
 
-Litsea は[二段構成](../algorithm/two-stage-tagging.md)モデルを使って、単語分割と品詞推定を行うことができます。`segment` コマンドに `--pos` フラグを追加します:
+[品詞モデル](../algorithm/two-stage-tagging.md)（`<language>_pos.model`）を使うと、`segment` は語に品詞タグも付けます:
 
 ```sh
 echo "今日はいい天気ですね。" \
-  | litsea segment --pos -l japanese ./models/japanese_pos.model
+  | litsea segment ./models/japanese_pos.model
 ```
 
 出力:
@@ -115,17 +115,14 @@ echo "今日はいい天気ですね。" \
 ```rust
 use std::path::Path;
 
-use litsea::adaboost::AdaBoost;
-use litsea::language::Language;
-use litsea::segmenter::Segmenter;
+use litsea::{Model, Segmenter};
 
 fn main() -> litsea::Result<()> {
     // Load the pre-trained model
-    let mut learner = AdaBoost::new(0.01, 100);
-    learner.load_model_from_path(Path::new("./models/japanese.model"))?;
+    let model = Model::open(Path::new("./models/japanese.model"))?;
 
     // Create a segmenter
-    let segmenter = Segmenter::with_learner(Language::Japanese, learner);
+    let segmenter = Segmenter::new(model);
 
     // Segment text
     let tokens = segmenter.segment("これはテストです。");
@@ -143,17 +140,14 @@ POS モデルを読み込み、品詞タグ付きでテキストを分割する�
 ```rust
 use std::path::Path;
 
-use litsea::language::Language;
-use litsea::segmenter::Segmenter;
-use litsea::two_stage::TwoStageLearner;
+use litsea::{Model, Segmenter};
 
 fn main() -> litsea::Result<()> {
-    // Load the pre-trained two-stage POS model
-    let mut learner = TwoStageLearner::new();
-    learner.load_model_from_path(Path::new("./models/japanese_pos.model"))?;
+    // Load the pre-trained POS model
+    let model = Model::open(Path::new("./models/japanese_pos.model"))?;
 
-    // Create a segmenter with POS support
-    let segmenter = Segmenter::with_two_stage_learner(Language::Japanese, learner);
+    // Create a segmenter
+    let segmenter = Segmenter::new(model);
 
     // Segment text with POS tags
     let tokens = segmenter.segment_with_pos("今日はいい天気ですね。")?;

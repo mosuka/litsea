@@ -10,7 +10,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Reads the metrics of a training from the bytes the native library gives (the format is in {@code
- * litsea-java/src/trainer.rs}), in little-endian order.
+ * litsea-java/src/train.rs}), in little-endian order.
  */
 final class MetricsReader {
   private final ByteBuffer buffer;
@@ -19,7 +19,7 @@ final class MetricsReader {
     this.buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
   }
 
-  /** The metrics of {@link Trainer}. */
+  /** The metrics of {@link Trainer#trainAdaBoost}. */
   static BinaryMetrics binary(byte[] bytes) {
     MetricsReader reader = new MetricsReader(bytes);
     try {
@@ -40,7 +40,7 @@ final class MetricsReader {
     }
   }
 
-  /** The metrics of {@link PerceptronTrainer}. */
+  /** The metrics of {@link Trainer#trainSegmentation}. */
   static MulticlassMetrics multiclass(byte[] bytes) {
     MetricsReader reader = new MetricsReader(bytes);
     try {
@@ -52,7 +52,7 @@ final class MetricsReader {
     }
   }
 
-  /** The metrics of {@link TwoStageTrainer}. */
+  /** The metrics of {@link Trainer#trainPos}. */
   static TwoStageMetrics twoStage(byte[] bytes) {
     MetricsReader reader = new MetricsReader(bytes);
     try {

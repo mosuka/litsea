@@ -9,11 +9,11 @@ Litsea is an extremely compact word segmentation and POS (Part-of-Speech) taggin
 
 ## Key Features
 
-- **Word Segmentation** using AdaBoost binary classification on character n-gram features
-- **POS Tagging** with the UPOS (Universal POS) tagset from [Universal Dependencies](https://universaldependencies.org/u/pos/) (17 tags), via a two-stage architecture: a binary boundary classifier plus a word-level tagger with a candidate-tag lexicon (`--pos`)
+- **Word Segmentation** with a linear classifier on character n-gram features
+- **POS Tagging** with the UPOS (Universal POS) tagset from [Universal Dependencies](https://universaldependencies.org/u/pos/) (17 tags), via a two-stage architecture: a binary boundary classifier plus a word-level tagger with a candidate-tag lexicon
 - **Multilingual Support** for Japanese, Chinese, Korean, English and others (see [Supported Languages](docs/src/language-support/overview.md#supported-languages))
 - **User Dictionary** — force words of your choice into single tokens at runtime, without retraining, and optionally fix their POS tags (`--user-words`, with an optional confidence gate)
-- **Backward Compatible** — existing segmentation-only workflows continue to work as before
+- **Self-describing Models** — a model file names its language and says whether it tags, so the file is all you give
 
 ## Language bindings
 
@@ -35,9 +35,9 @@ Litsea is usable from other languages through bindings that live in this reposit
 Bindings ship code only; models are supplied by the caller as a path, bytes, or URL. `litsea-binding-core` holds the logic they share.
 
 ```python
-from litsea import Language, Segmenter
+from litsea import Segmenter
 
-seg = Segmenter.open(Language.JAPANESE, "models/japanese.model")
+seg = Segmenter.open("models/japanese.model")
 seg.segment("これはテストです。")
 # ['これ', 'は', 'テスト', 'です', '。']
 ```
@@ -110,10 +110,10 @@ Train a model from the corpus. Use the `-l` flag to specify the language (`japan
 
 ## How to segment sentences into words
 
-Use a trained model to segment sentences. Specify the language with `-l` and the model file. Here we use the bundled `japanese.model`:
+Use a trained model to segment sentences, here the bundled `japanese.model`:
 
 ```sh
-echo "LitseaはTinySegmenterを参考に開発された、Rustで実装された極めてコンパクトな単語分割ソフトウェアです。" | ./target/release/litsea segment -l japanese ./models/japanese.model
+echo "LitseaはTinySegmenterを参考に開発された、Rustで実装された極めてコンパクトな単語分割ソフトウェアです。" | ./target/release/litsea segment ./models/japanese.model
 ```
 
 The output is:
@@ -122,12 +122,12 @@ The output is:
 Litsea は Tiny Segmenter を 参考 に 開発 さ れ た 、 Rust で 実装 さ れ た 極めて コンパクト な 単語 分割 ソフトウェア です 。
 ```
 
-For another language, name the language and its model:
+For another language, give its model:
 
 ```sh
-echo "한국어 단어 분할 테스트입니다." | ./target/release/litsea segment -l korean ./models/korean.model
-echo "中文分词测试。" | ./target/release/litsea segment -l chinese ./models/chinese.model
-echo "I don't know." | ./target/release/litsea segment -l english ./models/english.model
+echo "한국어 단어 분할 테스트입니다." | ./target/release/litsea segment ./models/korean.model
+echo "中文分词测试。" | ./target/release/litsea segment ./models/chinese.model
+echo "I don't know." | ./target/release/litsea segment ./models/english.model
 ```
 
 The tokens are separated by spaces, so with the model of a language whose text has spaces, such as Korean or English, a space token between two words prints as three spaces, and a space inside a Vietnamese word as one. Add `--format tsv` to separate the tokens with tabs instead (see [segment](https://mosuka.github.io/litsea/en/litsea-cli/segment.html#tab-separated-output---format-tsv)).
@@ -136,7 +136,7 @@ To keep specific words together without retraining, pass a user dictionary (a UT
 
 ```sh
 printf '雪だるま\n新幹線\n' > words.txt
-printf '雪だるまを作る\n新幹線で帰る\n' | ./target/release/litsea segment --user-words words.txt -l japanese ./models/japanese.model
+printf '雪だるまを作る\n新幹線で帰る\n' | ./target/release/litsea segment --user-words words.txt ./models/japanese.model
 ```
 
 ```text
@@ -144,16 +144,16 @@ printf '雪だるまを作る\n新幹線で帰る\n' | ./target/release/litsea s
 新幹線 で 帰る
 ```
 
-Without the dictionary, `japanese.model` splits these as `雪 だる ま を 作る` and `新 幹線 で 帰る`. With `--pos`, a word may also carry a UPOS tag after a TAB (`チャットGPT<TAB>PROPN`), which its tokens then get instead of the tagger's. See the [segment](https://mosuka.github.io/litsea/en/litsea-cli/segment.html) documentation for the semantics, the tags and the optional `--user-words-gate`.
+Without the dictionary, `japanese.model` splits these as `雪 だる ま を 作る` and `新 幹線 で 帰る`. With a model that tags, a word may also carry a UPOS tag after a TAB (`チャットGPT<TAB>PROPN`), which its tokens then get instead of the tagger's. See the [segment](https://mosuka.github.io/litsea/en/litsea-cli/segment.html) documentation for the semantics, the tags and the optional `--user-words-gate`.
 
 ## How to segment sentences with POS tagging
 
-Litsea supports word segmentation and POS tagging using the `--pos` flag with a two-stage model (`*_pos.model`). POS tags follow the [UPOS tagset](https://universaldependencies.org/u/pos/) from Universal Dependencies (17 tags).
+With a POS model (`*_pos.model`), `segment` tags the words too; `--no-pos` leaves the tags out. POS tags follow the [UPOS tagset](https://universaldependencies.org/u/pos/) from Universal Dependencies (17 tags).
 
-Use the pre-trained two-stage model to segment sentences with POS tags:
+Here with the bundled `japanese_pos.model`:
 
 ```sh
-echo "LitseaはTinySegmenterを参考に開発された、Rustで実装された極めてコンパクトな単語分割ソフトウェアです。" | ./target/release/litsea segment --pos -l japanese ./models/japanese_pos.model
+echo "LitseaはTinySegmenterを参考に開発された、Rustで実装された極めてコンパクトな単語分割ソフトウェアです。" | ./target/release/litsea segment ./models/japanese_pos.model
 ```
 
 The output is:
@@ -168,27 +168,26 @@ POS model training uses [Universal Dependencies](https://universaldependencies.o
 
 ### Step 1: Prepare corpus from UD Treebank
 
-Use `scripts/download_udtreebank.sh` to download a UD Treebank and `scripts/corpus_udtreebank.sh` to convert it to Litsea corpus format:
+Use `scripts/download_udtreebank.sh` to download a UD Treebank and `litsea corpus convert` to make a corpus from it:
 
 ```sh
 # Download UD Treebank and get CoNLL-U file path
 conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
 
-# Generate word segmentation corpus
-bash scripts/corpus_udtreebank.sh "$conllu_file" corpus.txt
-
-# Generate POS corpus
-bash scripts/corpus_udtreebank.sh -p "$conllu_file" pos_corpus.txt
+# Make a corpus
+./target/release/litsea corpus convert --format space "$conllu_file" ./pos_corpus.txt
 ```
 
 `-l` takes the code of a language, such as `ja` (the default) or `en`; [Preparing a Corpus](docs/src/training-guide/preparing-corpus.md) has the codes and the treebanks. The Lao corpora come from HVULao_NLP instead, through `scripts/download_hvulao.sh` and `scripts/corpus_hvulao.py` (see [Lao](docs/src/language-support/lao.md)), and the Classical Tibetan ones from Tibetan in Digital Communication, through `scripts/download_tibetan.sh` and `scripts/corpus_tibetan.py` (see [Classical Tibetan](docs/src/language-support/classical-tibetan.md)). The script clones UD release r2.19, the release the bundled POS models (`models/*_pos.model`) were trained on; pass `-r` to clone another release tag.
 
-For a language whose text has spaces, such as Korean or English, add `-s` when generating the POS corpus so it keeps a literal space token wherever the original text had one. The bundled models of these languages are trained on this space-preserving corpus (issue #198; [How Languages Differ](docs/src/language-support/overview.md#how-languages-differ) lists them):
+`--format space` is for a language written without spaces. For a language whose text has spaces, such as Korean or English, leave it out: the corpus then has tabs between the words, and a literal space token wherever the original text had one. The bundled models of these languages are trained on this space-preserving corpus (issue #198; [How Languages Differ](docs/src/language-support/overview.md#how-languages-differ) lists them):
 
 ```sh
 conllu_file=$(bash scripts/download_udtreebank.sh -l en -o /tmp)
-bash scripts/corpus_udtreebank.sh -p -s "$conllu_file" pos_corpus.tsv
+./target/release/litsea corpus convert "$conllu_file" ./pos_corpus.tsv
 ```
+
+`litsea corpus augment` and `litsea corpus join` then make such a corpus more like real text, with titles such as `Prof.` and several sentences per line (see [Preparing a Corpus](docs/src/training-guide/preparing-corpus.md#what-treebanks-do-not-show)).
 
 ### Step 2: Train the two-stage model
 
@@ -228,25 +227,25 @@ The output will look like:
 ## Pre-trained models
 
 - **japanese.model**
-  Trained on the [UD Japanese-GSD](https://github.com/UniversalDependencies/UD_Japanese-GSD) Treebank as a 2-class Averaged Perceptron, losslessly collapsed to AdaBoost-format scalar weights (see [Pre-trained Models](docs/src/pre-trained-models.md) for the procedure), with the character trigram templates (issue #336). Held-out word F1: 97.20%.
+  Trained on the [UD Japanese-GSD](https://github.com/UniversalDependencies/UD_Japanese-GSD) Treebank as a 2-class Averaged Perceptron, losslessly collapsed to one weight per feature (see [Pre-trained Models](docs/src/pre-trained-models.md) for the procedure), with the character trigram templates (issue #336). Held-out word F1: 97.16%.
 
 - **korean.model**
-  Trained on the [UD Korean-GSD](https://github.com/UniversalDependencies/UD_Korean-GSD) Treebank with a space-preserving corpus, same collapsed-perceptron procedure as above but tag-free (`train --tag-free`), making it pointwise so `segment` skips its sequential scoring pass, and with some sentences joined into one line (issue #501). Held-out word F1: 99.88%.
+  Trained on the [UD Korean-GSD](https://github.com/UniversalDependencies/UD_Korean-GSD) Treebank with a space-preserving corpus, same collapsed-perceptron procedure as above but tag-free (`train --tag-free`), making it pointwise so `segment` skips its sequential scoring pass, and with some sentences joined into one line (issue #501). Held-out word F1: 99.90%.
 
 - **chinese.model**
-  Trained on the [UD Chinese-GSD](https://github.com/UniversalDependencies/UD_Chinese-GSD) Treebank (Traditional characters) and the [UD Chinese-GSDSimp](https://github.com/UniversalDependencies/UD_Chinese-GSDSimp) Treebank (the same sentences in Simplified characters), same collapsed-perceptron procedure as above. Held-out word F1: 90.46% on GSD, 90.33% on GSDSimp.
+  Trained on the [UD Chinese-GSD](https://github.com/UniversalDependencies/UD_Chinese-GSD) Treebank (Traditional characters) and the [UD Chinese-GSDSimp](https://github.com/UniversalDependencies/UD_Chinese-GSDSimp) Treebank (the same sentences in Simplified characters), same collapsed-perceptron procedure as above. Held-out word F1: 90.73% on GSD, 90.62% on GSDSimp.
 
 - **english.model**
-  Trained on the [UD English-EWT](https://github.com/UniversalDependencies/UD_English-EWT) Treebank with a space-preserving corpus, same collapsed-perceptron procedure as above but tag-free (`train --tag-free`), with the character trigram templates (issue #336) and some sentences joined into one line (issue #501). Held-out word F1: 98.55%, and 98.51% on lines of up to five sentences.
+  Trained on the [UD English-EWT](https://github.com/UniversalDependencies/UD_English-EWT) Treebank with a space-preserving corpus, same collapsed-perceptron procedure as above but tag-free (`train --tag-free`), with the character trigram templates (issue #336) and some sentences joined into one line (issue #501). Held-out word F1: 98.55%, and 98.50% on lines of up to five sentences.
 
 - **thai.model**
-  Trained on the [UD Thai-TUD](https://github.com/UniversalDependencies/UD_Thai-TUD) Treebank with a space-preserving corpus, same collapsed-perceptron procedure as above, keeping the tag-dependent templates, with the character trigram (issue #336) and 4-gram (issue #343) templates. Held-out word F1: 89.05%, up from 83.54% without either (see [Thai](docs/src/language-support/thai.md)).
+  Trained on the [UD Thai-TUD](https://github.com/UniversalDependencies/UD_Thai-TUD) Treebank with a space-preserving corpus, same collapsed-perceptron procedure as above, keeping the tag-dependent templates, with the character trigram (issue #336) and 4-gram (issue #343) templates. Held-out word F1: 89.00%, up from 83.54% without either (see [Thai](docs/src/language-support/thai.md)).
 
 - **classical_chinese.model**
-  Trained on the [UD Classical_Chinese-Kyoto](https://github.com/UniversalDependencies/UD_Classical_Chinese-Kyoto) Treebank, as its sentences followed by its paragraphs, same collapsed-perceptron procedure as above but tag-free, with the base templates only (no `WC`, `TW` or `QW`). Kyoto's test split shares its works with the train split: held-out word F1 is 98.31% on it, and 95.21% on average over the train split's 8 works, each held out of training in turn (81.69% to 99.15% per work; see [Classical Chinese](docs/src/language-support/classical-chinese.md)).
+  Trained on the [UD Classical_Chinese-Kyoto](https://github.com/UniversalDependencies/UD_Classical_Chinese-Kyoto) Treebank, as its sentences followed by its paragraphs, same collapsed-perceptron procedure as above but tag-free, with the base templates only (no `WC`, `TW` or `QW`). Kyoto's test split shares its works with the train split: held-out word F1 is 98.25% on it, and 95.16% on average over the train split's 8 works, each held out of training in turn (81.59% to 99.07% per work; see [Classical Chinese](docs/src/language-support/classical-chinese.md)).
 
 - **vietnamese.model**
-  Trained on the train and dev splits of the [UD Vietnamese-VTB](https://github.com/UniversalDependencies/UD_Vietnamese-VTB) Treebank with a space-preserving corpus, a quarter of its sentences with the punctuation attached and some joined into one line, same collapsed-perceptron procedure as above but tag-free, with the syllable templates (issue #333). Vietnamese words can contain spaces (`sinh viên`), and the segmenter decides the two gaps around a space together. Held-out word F1: 90.88% on the test split (see [Vietnamese](docs/src/language-support/vietnamese.md)).
+  Trained on the train and dev splits of the [UD Vietnamese-VTB](https://github.com/UniversalDependencies/UD_Vietnamese-VTB) Treebank with a space-preserving corpus, a quarter of its sentences with the punctuation attached and some joined into one line, same collapsed-perceptron procedure as above but tag-free, with the syllable templates (issue #333). Vietnamese words can contain spaces (`sinh viên`), and the segmenter decides the two gaps around a space together. Held-out word F1: 90.93% on the test split (see [Vietnamese](docs/src/language-support/vietnamese.md)).
 
 - **cantonese.model**
   Trained on the [UD Cantonese-HK](https://github.com/UniversalDependencies/UD_Cantonese-HK) Treebank, which has only a test split, five times, followed by the train split of UD Chinese-GSD, same collapsed-perceptron procedure as above but tag-free, with Chinese's templates (the base templates and `WC`) and a function-word class `F` of Cantonese words. Held-out word F1: 86.76% pooled over three of the treebank's four documents, each held out of training in turn, and 85.22% on the fourth, held out of every choice (see [Cantonese](docs/src/language-support/cantonese.md)).
@@ -255,19 +254,19 @@ The output will look like:
   Trained on the training split of [HVULao_NLP](https://github.com/HaHVU/HVULao_NLP) (CC BY 4.0) with a space-preserving corpus, same collapsed-perceptron procedure as above but tag-free, with Thai's character types and templates (the character trigram and 4-gram templates, no `WC`). As for Vietnamese, the segmenter decides the two gaps around a space together. Held-out word F1: 85.36% on the test split of HVULao_NLP, which is not redistributed here (see [Lao](docs/src/language-support/lao.md) for the commands that rebuild it).
 
 - **french.model**
-  Trained on the train splits of the [UD French-GSD](https://github.com/UniversalDependencies/UD_French-GSD), [UD French-ParisStories](https://github.com/UniversalDependencies/UD_French-ParisStories) and [UD French-Rhapsodie](https://github.com/UniversalDependencies/UD_French-Rhapsodie) Treebanks with a space-preserving corpus, half of its sentences rewritten in typeset styles and some joined into one line, same collapsed-perceptron procedure as above but tag-free, with English's seven character types and its templates (the character trigram templates, no `WC`). Held-out word F1: 99.77% on GSD, 99.73% on ParisStories, 99.61% on Rhapsodie (see [French](docs/src/language-support/french.md)).
+  Trained on the train splits of the [UD French-GSD](https://github.com/UniversalDependencies/UD_French-GSD), [UD French-ParisStories](https://github.com/UniversalDependencies/UD_French-ParisStories) and [UD French-Rhapsodie](https://github.com/UniversalDependencies/UD_French-Rhapsodie) Treebanks with a space-preserving corpus, half of its sentences rewritten in typeset styles and some joined into one line, same collapsed-perceptron procedure as above but tag-free, with English's seven character types and its templates (the character trigram templates, no `WC`). Held-out word F1: 99.78% on GSD, 99.61% on ParisStories, 99.59% on Rhapsodie (see [French](docs/src/language-support/french.md)).
 
 - **classical_tibetan.model**
   Trained on the four texts of the [Classical Tibetan corpus](https://github.com/tibetan-nlp/classical-tibetan-corpus) of the project Tibetan in Digital Communication (CC BY 4.0) with a space-preserving corpus, same collapsed-perceptron procedure as above but tag-free, with the character trigram templates and syllable templates that read two syllables on each side of a tsheg (issue #416). The corpus has no test split: models trained the same way score word F1 91.47% on texts held out of training, 96.71%, 87.75% and 88.75% on its three groups of texts. For Classical, not modern, Tibetan (see [Classical Tibetan](docs/src/language-support/classical-tibetan.md)).
 
 - **spanish.model**
-  Trained on the train splits of the [UD Spanish-AnCora](https://github.com/UniversalDependencies/UD_Spanish-AnCora) and [UD Spanish-GSD](https://github.com/UniversalDependencies/UD_Spanish-GSD) Treebanks with a space-preserving corpus, half of its sentences rewritten in typeset styles and some joined into one line, same collapsed-perceptron procedure as above but tag-free, with French's character types and templates. Held-out word F1: 99.81% on GSD, 99.94% on AnCora (see [Spanish](docs/src/language-support/spanish.md)).
+  Trained on the train splits of the [UD Spanish-AnCora](https://github.com/UniversalDependencies/UD_Spanish-AnCora) and [UD Spanish-GSD](https://github.com/UniversalDependencies/UD_Spanish-GSD) Treebanks with a space-preserving corpus, half of its sentences rewritten in typeset styles and some joined into one line, same collapsed-perceptron procedure as above but tag-free, with French's character types and templates. Held-out word F1: 99.80% on GSD, 99.94% on AnCora (see [Spanish](docs/src/language-support/spanish.md)).
 
 - **portuguese.model**
-  Trained on the train splits of the UD Portuguese-[Bosque](https://github.com/UniversalDependencies/UD_Portuguese-Bosque) (the sentences from Folha de S. Paulo only), [Porttinari](https://github.com/UniversalDependencies/UD_Portuguese-Porttinari), [PetroGold](https://github.com/UniversalDependencies/UD_Portuguese-PetroGold), [PortJur](https://github.com/UniversalDependencies/UD_Portuguese-PortJur), [DANTEStocks](https://github.com/UniversalDependencies/UD_Portuguese-DANTEStocks) and [Alienista](https://github.com/UniversalDependencies/UD_Portuguese-Alienista) Treebanks with a space-preserving corpus, some of its sentences joined into one line, same collapsed-perceptron procedure as above but tag-free, with French's character types and templates. Held-out word F1: 99.80% on Alienista, 99.92% on Porttinari (see [Portuguese](docs/src/language-support/portuguese.md)).
+  Trained on the train splits of the UD Portuguese-[Bosque](https://github.com/UniversalDependencies/UD_Portuguese-Bosque) (the sentences from Folha de S. Paulo only), [Porttinari](https://github.com/UniversalDependencies/UD_Portuguese-Porttinari), [PetroGold](https://github.com/UniversalDependencies/UD_Portuguese-PetroGold), [PortJur](https://github.com/UniversalDependencies/UD_Portuguese-PortJur), [DANTEStocks](https://github.com/UniversalDependencies/UD_Portuguese-DANTEStocks) and [Alienista](https://github.com/UniversalDependencies/UD_Portuguese-Alienista) Treebanks with a space-preserving corpus, some of its sentences joined into one line, same collapsed-perceptron procedure as above but tag-free, with French's character types and templates. Held-out word F1: 99.78% on Alienista, 99.92% on Porttinari (see [Portuguese](docs/src/language-support/portuguese.md)).
 
 - **`<language>_pos.model`**, one for each language
-  Two-stage word segmentation and POS tagging models trained on the UD GSD/EWT/TUD/Kyoto/VTB/HK Treebanks, for Chinese also on UD Chinese-GSDSimp, for Cantonese also on UD Chinese-GSD, for Lao on HVULao_NLP, its tags mapped to UPOS, for French on UD French-GSD, French-ParisStories and French-Rhapsodie, for Spanish on UD Spanish-AnCora and Spanish-GSD, for Portuguese on the six treebanks of its segmentation model, and for Classical Tibetan on the corpus of its segmentation model (see [How to train two-stage POS models](#how-to-train-two-stage-pos-models)). Held-out word/tagged-word F1: Japanese 97.11% / 93.20%, Chinese 90.70% / 81.99% on GSD and 90.79% / 82.04% on GSDSimp, Korean 99.84% / 93.89%, English 98.58% / 90.78%, Thai 89.09% / 77.79%, Classical Chinese 98.04% / 87.83% (95.10% / 80.71% on works held out of training), Vietnamese 90.69% / 80.17%, Cantonese 87.12% / 74.40% (pooled over three documents of UD Cantonese-HK, each held out of training in turn; 85.11% / 73.25% on the fourth), Lao 85.12% / 77.52%, French 99.79% / 94.78% on GSD, Classical Tibetan 91.67% / 87.01% (on texts held out of training), Spanish 99.81% / 93.25% on GSD and 99.94% / 96.13% on AnCora, Portuguese 99.80% / 92.47% on Alienista and 99.93% / 94.91% on Porttinari. The models of languages whose text has spaces are trained and evaluated on the same space-preserving corpus as their segmentation models above (issue #198), so their word F1 is directly comparable to those models' — see [docs/src/pre-trained-models.md](docs/src/pre-trained-models.md#two-stage-pos-tagging-models) for the protocol notes and the pre-#198 history.
+  Two-stage word segmentation and POS tagging models trained on the UD GSD/EWT/TUD/Kyoto/VTB/HK Treebanks, for Chinese also on UD Chinese-GSDSimp, for Cantonese also on UD Chinese-GSD, for Lao on HVULao_NLP, its tags mapped to UPOS, for French on UD French-GSD, French-ParisStories and French-Rhapsodie, for Spanish on UD Spanish-AnCora and Spanish-GSD, for Portuguese on the six treebanks of its segmentation model, and for Classical Tibetan on the corpus of its segmentation model (see [How to train two-stage POS models](#how-to-train-two-stage-pos-models)). Held-out word/tagged-word F1: Japanese 97.11% / 93.20%, Chinese 90.70% / 81.99% on GSD and 90.79% / 82.04% on GSDSimp, Korean 99.88% / 94.06%, English 98.59% / 90.79%, Thai 89.09% / 77.79%, Classical Chinese 98.04% / 87.83% (95.10% / 80.71% on works held out of training), Vietnamese 91.14% / 80.43%, Cantonese 87.12% / 74.40% (pooled over three documents of UD Cantonese-HK, each held out of training in turn; 85.11% / 73.25% on the fourth), Lao 85.12% / 77.52%, French 99.81% / 94.77% on GSD, Classical Tibetan 91.67% / 87.01% (on texts held out of training), Spanish 99.80% / 93.23% on GSD and 99.93% / 96.12% on AnCora, Portuguese 99.80% / 92.49% on Alienista and 99.93% / 94.89% on Porttinari. The models of languages whose text has spaces are trained and evaluated on the same space-preserving corpus as their segmentation models above (issue #198), so their word F1 is directly comparable to those models' — see [docs/src/pre-trained-models.md](docs/src/pre-trained-models.md#two-stage-pos-tagging-models) for the protocol notes and the pre-#198 history.
 
 ## How to retrain existing models
 

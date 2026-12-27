@@ -22,13 +22,12 @@ Java 21 以降が必要です。jar の `io.github.mosuka:litsea` は、対応�
 
 ## モデルは同梱していません
 
-jar にはコードだけが入っています。学習済みモデルは [Litsea のリポジトリ](https://github.com/mosuka/litsea/tree/main/models)からダウンロードし、そのパスを渡してください。モデルの種別はファイルから判定し、タグ付けできるかは `hasPos()` で分かります。
+jar にはコードだけが入っています。学習済みモデルは [Litsea のリポジトリ](https://github.com/mosuka/litsea/tree/main/models)からダウンロードし、そのパスを渡してください。言語と種別はモデルが持っていて、タグ付けできるかは `hasPos()` で分かります。
 
 ## 使い方
 
 ```java
-try (Segmenter segmenter =
-    Segmenter.open(Language.JAPANESE, Path.of("models/japanese.model"))) {
+try (Segmenter segmenter = Segmenter.open(Path.of("models/japanese.model"))) {
   System.out.println(String.join(" / ", segmenter.segment("これはテストです。")));
 }
 ```
@@ -40,8 +39,7 @@ try (Segmenter segmenter =
 タグ付けできるモデルでは、`segmentWithPos` が各トークンのタグと文字列の中の位置を返します。
 
 ```java
-try (Segmenter tagger =
-    Segmenter.open(Language.JAPANESE, Path.of("models/japanese_pos.model"))) {
+try (Segmenter tagger = Segmenter.open(Path.of("models/japanese_pos.model"))) {
   for (Token token : tagger.segmentWithPos("これはテストです。")) {
     System.out.println(
         token.start() + "-" + token.end() + "\t" + token.surface() + "\t" + token.pos());

@@ -1,51 +1,25 @@
 # Segmenter
 
-`Segmenter` 構造体は、単語分割のための主要なインターフェースです。
-
-## 定義
+`Segmenter` は、[`Model`](model.md) を使ってテキストを語に分けます。品詞モデルなら、UPOS タグも付けます。
 
 ```rust
-pub struct Segmenter {
-    // private: language: Language,
-    // private: learner: AdaBoost,
-    // private: two_stage: Option<PackedTwoStageModel>（コンパイル済み stage-2 モデル）
-    // private: user_dictionary: Option<UserDictionary>
-    // internal: packed cache (see below)
-}
+use std::path::Path;
+
+use litsea::{Model, Segmenter};
+
+let segmenter = Segmenter::new(Model::open(Path::new("./models/japanese.model"))?);
+assert_eq!(segmenter.segment("これはテストです。"), ["これ", "は", "テスト", "です", "。"]);
 ```
-
-フィールドは非公開です。アクセサメソッド `language()`、`learner()`、`learner_mut()`、`user_dictionary()` を使ってアクセスしてください。ユーザー辞書は `with_user_dictionary` か `set_user_dictionary` で設定します（[ユーザー辞書](#ユーザー辞書)を参照）。
-
-これらに加えて、構造体は `packed` も保持しています。これは学習器の重みを `segment()` が採点に使う整数インデックスのテーブル群へコンパイルした、遅延再構築されるキャッシュです（[予測パイプライン](../algorithm/prediction-pipeline.md#コンパイル済みスコアリングテーブル)を参照）。これは内部実装の詳細でありアクセサはなく、学習器が変更されると自動的に無効化されます。`two_stage` は [`with_two_stage_learner`](#with_two_stage_learner)（後述）が設定するコンパイル済み stage-2 タグ付けモデルを保持します。二段構成モデルから作成された Segmenter でなければ `None` です。キャッシュとは異なり、保持された学習器から導出されるものではありません — 生の stage-2 パーツはコンパイル後に破棄され、このフィールドへの変更経路は存在しません。
 
 ## コンストラクタ
 
 ### `Segmenter::new`
 
 ```rust
-pub fn new(language: Language) -> Self
+pub fn new(model: Model) -> Self
 ```
 
-デフォルト（未学習）の `AdaBoost` 学習器を持つ Segmenter を作成します。学習や特徴量抽出に適しています。モデルが読み込まれるか学習データが追加されるまでは、`segment` は文字ごとに1単語を返します。二段構成モデルは未設定のままで、`segment_with_pos` は空でない文に対して `Err(LitseaError::PosLearnerNotSet)` を返します — 単語分割と品詞タグ付けを行うには [`with_two_stage_learner`](#with_two_stage_learner) を使用してください。
-
-### `Segmenter::with_learner`
-
-```rust
-pub fn with_learner(language: Language, learner: AdaBoost) -> Self
-```
-
-指定した学習器を使って Segmenter を作成します。通常は学習済みモデルを読み込んだ学習器を渡します。
-
-```rust
-use litsea::language::Language;
-use litsea::segmenter::Segmenter;
-
-// With a pre-trained model
-let segmenter = Segmenter::with_learner(Language::Japanese, learner);
-
-// Without a model (for training or feature extraction)
-let segmenter = Segmenter::new(Language::Japanese);
-```
+モデルの言語の Segmenter を作ります。このとき、重みを `segment` が読む表へ変換します（[予測パイプライン](../algorithm/prediction-pipeline.md#コンパイル済みスコアリングテーブル)を参照）。Segmenter は 1 つだけ作り、すべてのテキストに使ってください。分割しても変化しないので、スレッド間で共有できます。
 
 ## メソッド
 
@@ -152,87 +126,22 @@ pub fn char_type(&self, c: char) -> &'static str
 文字を言語固有の文字種コードに分類します（`Language::char_type` に委譲します）。
 
 ```rust
-let segmenter = Segmenter::new(Language::Japanese);
+// japanese.model
 assert_eq!(segmenter.char_type('あ'), "I");  // Hiragana
 assert_eq!(segmenter.char_type('漢'), "H");  // Kanji
 assert_eq!(segmenter.char_type('A'), "A");   // ASCII
-```
-
-### `add_corpus`
-
-```rust
-pub fn add_corpus(&mut self, corpus: &str)
-```
-
-スペース区切りのコーパスを処理し、先頭を除く文字位置ごとに 1 つずつ、内部の AdaBoost 学習器にインスタンスを追加します。
-
-```rust
-let mut segmenter = Segmenter::new(Language::Japanese);
-segmenter.add_corpus("テスト です");
-```
-
-### `add_corpus_with_writer`
-
-```rust
-pub fn add_corpus_with_writer<F>(&self, corpus: &str, writer: F)
-where
-    F: FnMut(HashSet<String>, i8),
-```
-
-コーパスを処理し、先頭を除く各文字位置の特徴量セットと境界ラベル（`1` = 単語の開始、`-1` = 単語の続き）をコールバックに渡します。先頭の位置のラベルは常に単語の開始なので渡しません。例えば `"テスト です"` は 5 文字なので、コールバックは 4 回呼ばれます。
-
-```rust
-segmenter.add_corpus_with_writer("テスト です", |attrs, label| {
-    println!("Features: {:?}, Label: {}", attrs, label);
-});
-```
-
-### `add_corpus_tsv` / `add_corpus_tsv_with_writer`
-
-```rust
-pub fn add_corpus_tsv(&mut self, corpus: &str)
-pub fn add_corpus_tsv_with_writer<F>(&self, corpus: &str, writer: F)
-where
-    F: FnMut(HashSet<String>, i8),
-```
-
-`add_corpus` / `add_corpus_with_writer` のタブ区切りバリアントです。トークンはタブ文字で区切られ、トークンとして空白文字そのもの（`" "`）を含められます。これにより学習テキスト内に元の文の空白が保持され、モデルは空白文字を境界のコンテキストとして学習できます（韓国語や英語のようにテキストに空白がある言語のモデルで使用。issue #152）。`add_corpus` / `add_corpus_with_writer` と同じく、先頭の文字位置は除きます。
-
-```rust
-let mut segmenter = Segmenter::new(Language::Korean);
-segmenter.add_corpus_tsv("나는\t \t고양이");
 ```
 
 ### アクセサ
 
 ```rust
 pub fn language(&self) -> Language
-pub fn learner(&self) -> &AdaBoost
-pub fn learner_mut(&mut self) -> &mut AdaBoost
+pub fn kind(&self) -> ModelKind
 ```
 
-Segmenter の言語と内部の学習器（二段構成の Segmenter では stage-1 境界分類器）へのアクセスを提供します。
+モデルの言語と種類を返します。語に品詞を付けられるのは、種類が `ModelKind::Pos` の Segmenter だけです。
 
-> 文字位置ごとの特徴量抽出（言語のテンプレート 1 つにつき 1 個で、日本語なら 46 個。[サポート言語](../language-support/overview.md#サポート言語)を参照）は内部実装の詳細です。以前の `get_attributes` メソッドは非公開になりました。
-
-## POS-Mode API
-
-Segmenter は、二段構成モデル（issue #147）を使った **単語分割と品詞タグ付け** もサポートしています。
-
-### `with_two_stage_learner`
-
-```rust
-pub fn with_two_stage_learner(language: Language, learner: TwoStageLearner) -> Self
-```
-
-二段構成モデル（`litsea-two-stage` ファイルを読み込んだ `TwoStageLearner`）を持つ
-Segmenter を作成します。モデルの stage-1 境界分類器はそのまま Segmenter の
-AdaBoost 経路の学習器になり（`segment` は自然に動作します）、`segment_with_pos` は
-分割された各単語を候補タグ語彙表（lexicon）でタグ付けします — 単一候補・優勢候補の
-表層は分類器を完全にスキップし、曖昧な表層は候補マスク付き argmax、未知の表層は
-全クラスの argmax を stage-2 の単語単位タガーが決定します。
-二段構成形式については[モデルファイル形式](../advanced/model-file-format.md)を
-参照してください。
+## 品詞タグ付け
 
 ### `segment_with_pos`
 
@@ -240,21 +149,16 @@ AdaBoost 経路の学習器になり（`segment` は自然に動作します）�
 pub fn segment_with_pos(&self, sentence: &str) -> Result<Vec<(String, Upos)>>
 ```
 
-stage-1 境界分類器で文を単語に分割し（`segment` と全く同じ）、二段構成のタグ付け経路で各単語に UPOS タグを付与します。ユーザー辞書がタグ付きで登録した語には、代わりにそのタグを付けます（[タグ](#タグ)を参照）。空の文に対しては、空のベクターを持つ `Ok` を返します。
+`segment` とまったく同じように文を語に分け、それぞれに UPOS タグを付けます（[二段構成タグ付け](../algorithm/two-stage-tagging.md)を参照）。ユーザー辞書がタグ付きで登録した語には、代わりにそのタグを付けます（[タグ](#タグ)を参照）。
 
-**エラー**: 二段構成学習器が設定されておらず、文が空でない場合は `LitseaError::PosLearnerNotSet` を返します（空の文には、学習器を確かめる前に空のベクターを持つ `Ok` を返します） — まず `with_two_stage_learner()` で Segmenter を作成してください。
+**エラー**: モデルが分割モデルなら `LitseaError::PosUnavailable` を返します。空の文には、どのモデルでも空のベクターを持つ `Ok` を返します。
 
 ```rust
 use std::path::Path;
 
-use litsea::language::Language;
-use litsea::segmenter::Segmenter;
-use litsea::two_stage::TwoStageLearner;
+use litsea::{Model, Segmenter};
 
-let mut learner = TwoStageLearner::new();
-learner.load_model_from_path(Path::new("./models/japanese_pos.model"))?;
-
-let segmenter = Segmenter::with_two_stage_learner(Language::Japanese, learner);
+let segmenter = Segmenter::new(Model::open(Path::new("./models/japanese_pos.model"))?);
 let tokens = segmenter.segment_with_pos("これはテストです。")?;
 // [("これ", Upos::PRON), ("は", Upos::ADP), ("テスト", Upos::NOUN),
 //  ("です", Upos::AUX), ("。", Upos::PUNCT)]
@@ -272,9 +176,9 @@ pub fn segment_with_pos_into<'b>(
 ) -> Result<(&'b [(usize, usize)], &'b [Upos])>
 ```
 
-`segment_with_pos` のアロケーションフリー版です（issue #318）。`segment_into` が `segment` に対してそうであるのと同じ関係です。`segment_into` と同じトークンのバイト範囲（出現順に並び、文を過不足なく敷き詰める）と、範囲ごとに 1 つのタグを、どちらもバッファから借用して返します。タグは、ユーザー辞書のタグも含めて `segment_with_pos` と同じです。タグ付けは、境界分類器がバッファに残した文字と文字種を読み、所有された単語から作り直しません。1 つのバッファをバッチ処理で使い回すと、定常状態ではタグ付けも一切アロケートしなくなります。`litsea segment --pos` コマンドは、スレッドごとに 1 つのバッファでこれを使います。
+`segment_with_pos` のアロケーションフリー版です（issue #318）。`segment_into` が `segment` に対してそうであるのと同じ関係です。`segment_into` と同じトークンのバイト範囲（出現順に並び、文を過不足なく敷き詰める）と、範囲ごとに 1 つのタグを、どちらもバッファから借用して返します。タグは、ユーザー辞書のタグも含めて `segment_with_pos` と同じです。タグ付けは、境界分類器がバッファに残した文字と文字種を読み、所有された単語から作り直しません。1 つのバッファをバッチ処理で使い回すと、定常状態ではタグ付けも一切アロケートしなくなります。`litsea segment` コマンドは、スレッドごとに 1 つのバッファでこれを使います。
 
-**エラー**: `segment_with_pos` と同じく、二段構成学習器が設定されておらず、文が空でない場合は `LitseaError::PosLearnerNotSet` を返します。空の文には、空のスライス 2 つを持つ `Ok` を返します。
+**エラー**: `segment_with_pos` と同じく、モデルが分割モデルなら `LitseaError::PosUnavailable` を返します。空の文には、空のスライス 2 つを持つ `Ok` を返します。
 
 ```rust
 use litsea::segmenter::{SegmentBuffer, Segmenter};
@@ -288,26 +192,6 @@ for line in lines {
     }
 }
 ```
-
-### `add_corpus_with_pos_writer`
-
-```rust
-pub fn add_corpus_with_pos_writer<F>(&self, corpus: &str, writer: F)
-where
-    F: FnMut(HashSet<String>, SegmentLabel)
-```
-
-POS タグ付きコーパス（`word/POS word/POS ...`）の文字レベル学習用特徴量を、最初の位置を含めて、Segmenter を変更することなくカスタムライターへストリーミングします。これは `Extractor::extract_two_stage` が stage-1 境界特徴量を構築する際の基盤となっています。
-
-### `add_corpus_tsv_with_pos_writer`
-
-```rust
-pub fn add_corpus_tsv_with_pos_writer<F>(&self, corpus: &str, writer: F)
-where
-    F: FnMut(HashSet<String>, SegmentLabel)
-```
-
-`add_corpus_with_pos_writer` のタブ区切りバリアントです（`word/POS\tword/POS\t...`、issue #198）。トークンとして空白文字そのもの（`" "`）を含められるため、学習テキストに元の空白が残ります。空白のトークンには `/POS` が付かないので `B(Upos::X)` のラベルになります。二段構成の extractor は stage-1 のラベルをすべて `B`/`O` にまとめるので、空白に付いたタグはそこでは効きません。スペース区切り版と同じく、最初の位置を含み、Segmenter を変更しません。`Extractor::extract_two_stage` は、タブ区切りのコーパスにこのメソッドを使います。
 
 ## ユーザー辞書
 
@@ -368,19 +252,13 @@ gate は短い語や曖昧な語を含む辞書のためのものです。`中�
 ```rust
 use std::path::Path;
 
-use litsea::language::Language;
-use litsea::segmenter::Segmenter;
-use litsea::two_stage::TwoStageLearner;
-use litsea::upos::Upos;
-use litsea::user_dictionary::UserDictionary;
+use litsea::{Model, Segmenter, Upos, UserDictionary};
 
-let mut learner = TwoStageLearner::new();
-learner.load_model_from_path(Path::new("./models/japanese_pos.model"))?;
+let model = Model::open(Path::new("./models/japanese_pos.model"))?;
 
 let mut dictionary = UserDictionary::new();
 dictionary.add_with_pos("チャットGPT", Upos::PROPN);
-let segmenter = Segmenter::with_two_stage_learner(Language::Japanese, learner)
-    .with_user_dictionary(dictionary);
+let segmenter = Segmenter::new(model).with_user_dictionary(dictionary);
 let tokens = segmenter.segment_with_pos("チャットGPTに聞く")?;
 // [("チャットGPT", Upos::PROPN), ("に", Upos::ADP), ("聞く", Upos::VERB)]
 // タグなしで登録すると ("チャットGPT", Upos::NOUN)、
@@ -398,20 +276,14 @@ let tokens = segmenter.segment_with_pos("チャットGPTに聞く")?;
 ```rust
 use std::path::Path;
 
-use litsea::language::Language;
-use litsea::segmenter::Segmenter;
-use litsea::two_stage::TwoStageLearner;
-use litsea::upos::Upos;
-use litsea::user_dictionary::UserDictionary;
+use litsea::{Model, Segmenter, Upos, UserDictionary};
 
-let mut learner = TwoStageLearner::new();
-learner.load_model_from_path(Path::new("./models/japanese_pos.model"))?;
+let model = Model::open(Path::new("./models/japanese_pos.model"))?;
 
 // 上の例と同じ準備で、辞書だけをこれに替えた場合:
 let mut dictionary = UserDictionary::new();
 dictionary.add_with_pos("楓", Upos::PROPN);
-let segmenter = Segmenter::with_two_stage_learner(Language::Japanese, learner)
-    .with_user_dictionary(dictionary);
+let segmenter = Segmenter::new(model).with_user_dictionary(dictionary);
 let tokens = segmenter.segment_with_pos("楓が笑った。")?;
 // [("楓", Upos::PROPN), ("が", Upos::ADP), ("笑っ", Upos::VERB),
 //  ("た", Upos::AUX), ("。", Upos::PUNCT)]
@@ -431,15 +303,10 @@ pub fn user_dictionary(&self) -> Option<&UserDictionary>
 ```rust
 use std::path::Path;
 
-use litsea::adaboost::AdaBoost;
-use litsea::language::Language;
-use litsea::segmenter::Segmenter;
-use litsea::user_dictionary::UserDictionary;
+use litsea::{Model, Segmenter, UserDictionary};
 
-let mut learner = AdaBoost::new(0.01, 100);
-learner.load_model_from_path(Path::new("./models/japanese.model"))?;
-
-let segmenter = Segmenter::with_learner(Language::Japanese, learner)
+let model = Model::open(Path::new("./models/japanese.model"))?;
+let segmenter = Segmenter::new(model)
     .with_user_dictionary(UserDictionary::from_words(["雪だるま", "新幹線"]));
 let tokens = segmenter.segment("雪だるまを作る");
 // ["雪だるま", "を", "作る"]   （辞書なしでは ["雪", "だる", "ま", "を", "作る"]）

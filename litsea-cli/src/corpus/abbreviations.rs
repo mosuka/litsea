@@ -1,0 +1,464 @@
+//! Adding sentences with abbreviations that a treebank has rarely or never.
+//!
+//! A model trained on lines of several sentences (`corpus join`) cuts a
+//! period before a space unless the corpus shows that the word before it is
+//! an abbreviation (issue #501). Treebanks have `Mr.` and `Dr.`, but `Prof.`
+//! rarely or never. For each abbreviation, sentences with a frequent one
+//! before a name (`Mr. Smith`) are copied with both replaced (`Prof. Jones`).
+//!
+//! A model sees three characters before the period, so these copies alone
+//! teach it to leave the period of `It was made of. She` in its word as
+//! well. As many sentences are therefore added that end after a word like the
+//! abbreviation (`of`, `proof`), with another sentence after them. An
+//! abbreviation whose last three letters are those of common words cannot be
+//! told from them and is not in the tables: `Mlle.` (`belle.`), `Srta.`
+//! (`puerta.`, `aberta.`), `Sres.` (`tres.`), `dra.` (`pedra.`).
+
+use std::collections::{BTreeMap, HashSet};
+
+use litsea::Upos;
+
+use super::random::Random;
+use super::{Line, Token};
+
+/// Abbreviations that stand at the same places of a sentence.
+#[derive(Debug)]
+pub(super) struct Group {
+    /// The frequent ones, which the copied sentences have.
+    frequent: &'static [&'static str],
+    /// The ones to add.
+    add: &'static [&'static str],
+    /// Which of `add` to leave out, since they are also something else.
+    except: &'static [&'static str],
+    tag: Upos,
+}
+
+const INITIALS: &[&str] = &[
+    "A.", "B.", "C.", "D.", "E.", "F.", "G.", "H.", "I.", "J.", "K.", "L.", "M.", "N.", "O.", "P.",
+    "Q.", "R.", "S.", "T.", "U.", "V.", "W.", "X.", "Y.", "Z.",
+];
+
+pub(super) const ENGLISH: &[Group] = &[
+    Group {
+        frequent: &["Dr.", "Mr."],
+        add: &[
+            "Mr.", "Mrs.", "Ms.", "Dr.", "Prof.", "Capt.", "Sgt.", "Gen.", "Sen.", "Rep.", "Rev.",
+            "Lt.", "Col.", "Maj.", "Gov.", "Hon.",
+        ],
+        except: &[],
+        tag: Upos::PROPN,
+    },
+    Group {
+        frequent: INITIALS,
+        add: INITIALS,
+        // Also ends sentences ("So did I.").
+        except: &["I."],
+        tag: Upos::PROPN,
+    },
+    Group {
+        frequent: &["a.m.", "p.m."],
+        add: &["a.m.", "p.m."],
+        except: &[],
+        tag: Upos::NOUN,
+    },
+];
+
+pub(super) const FRENCH: &[Group] = &[
+    Group {
+        frequent: &["Dr.", "M."],
+        add: &["M.", "Mme.", "MM.", "Dr.", "Pr."],
+        except: &[],
+        tag: Upos::NOUN,
+    },
+    Group {
+        frequent: INITIALS,
+        add: INITIALS,
+        // The title above.
+        except: &["M."],
+        tag: Upos::PROPN,
+    },
+];
+
+pub(super) const SPANISH: &[Group] = &[Group {
+    frequent: &["Dr.", "Sr."],
+    add: &["Sr.", "Sra.", "Dr.", "Dra.", "Dña.", "Prof.", "Lic.", "Ing."],
+    except: &[],
+    tag: Upos::NOUN,
+}];
+
+pub(super) const PORTUGUESE: &[Group] = &[
+    Group {
+        frequent: &["Dr.", "Sr."],
+        add: &[
+            "Sr.", "Sra.", "Srs.", "Dr.", "Dra.", "Prof.", "Profa.", "Eng.", "Exmo.", "Dep.",
+            "Sen.", "Gov.", "Gen.", "Cel.", "Cap.", "Des.", "Min.", "Pe.", "sr.", "sra.", "srs.",
+            "dr.", "prof.",
+        ],
+        except: &[],
+        tag: Upos::NOUN,
+    },
+    Group {
+        frequent: INITIALS,
+        add: INITIALS,
+        except: &[],
+        tag: Upos::PROPN,
+    },
+];
+
+pub(super) const VIETNAMESE: &[Group] = &[Group {
+    frequent: &["TP.", "tp."],
+    add: &["TS.", "ThS.", "GS.", "PGS.", "BS.", "KS.", "LS."],
+    except: &[],
+    tag: Upos::NOUN,
+}];
+
+/// The place of a word: its line and its index there.
+type Place = (usize, usize);
+
+/// Makes the sentences to add to a corpus from its own ones.
+///
+/// # Arguments
+/// * `lines` - The corpus.
+/// * `groups` - The abbreviations.
+/// * `copies` - How many sentences to add with each abbreviation, every other
+///   one from the abbreviation on. As many end after a word like it, if the
+///   corpus has one.
+/// * `tagged` - Whether the words of the corpus have tags.
+/// * `random` - Makes the choices, which do not depend on the tags.
+///
+/// # Returns
+/// The sentences to add.
+///
+/// # Errors
+/// Returns a message if the corpus lacks what the sentences are made of.
+pub(super) fn additions<'a>(
+    lines: &[Line<'a>],
+    groups: &[Group],
+    copies: usize,
+    tagged: bool,
+    random: &mut Random,
+) -> Result<Vec<Line<'a>>, String> {
+    let names = places(lines, is_name);
+    // Sentences that end with a period, and those that start with a capital
+    // letter too.
+    let ends: Vec<usize> = (0..lines.len())
+        .filter(|&n| lines[n].len() > 1 && lines[n].last().is_some_and(|token| token.word == "."))
+        .collect();
+    let starts: Vec<usize> =
+        ends.iter().copied().filter(|&n| is_capitalized(&lines[n][0].word)).collect();
+    if starts.is_empty() {
+        return Err("no sentence starts with a capital letter and ends with a period".to_string());
+    }
+    if names.is_empty() {
+        return Err("no sentence has a name after a word in lower case".to_string());
+    }
+
+    // Some texts have the abbreviations without their periods (`PGS`). To cut
+    // the period after one of these would teach the opposite.
+    let stems: HashSet<&str> = groups
+        .iter()
+        .flat_map(|group| group.frequent.iter().chain(group.add))
+        .filter_map(|word| word.strip_suffix('.'))
+        .filter(|stem| stem.chars().count() > 1)
+        .collect();
+
+    let mut added = Vec::new();
+    for group in groups {
+        let frequent = places(lines, |line, index| {
+            group.frequent.contains(&&*line[index].word) && is_before_capitalized(line, index)
+        });
+        if frequent.is_empty() {
+            return Err(format!("no sentence has {} before a name", group.frequent.join(" or ")));
+        }
+        for abbreviation in group.add.iter().filter(|word| !group.except.contains(word)) {
+            for copy in 0..copies {
+                let &(line, index) = random.choice(&frequent);
+                let &(name_line, name) = random.choice(&names);
+                let mut tokens = lines[line].clone();
+                tokens[index] = Token::new(*abbreviation, tagged.then_some(group.tag));
+                tokens[index + 2] = lines[name_line][name].clone();
+                if copy % 2 == 1 {
+                    tokens.drain(..index);
+                }
+                added.push(tokens);
+            }
+
+            let mut alike: BTreeMap<&str, Vec<Place>> = BTreeMap::new();
+            for (line, index) in places(lines, |line, index| {
+                index > 0
+                    && line.get(index + 1).is_some_and(Token::is_whitespace)
+                    && !stems.contains(&*line[index].word)
+                    && is_like(&line[index].word, abbreviation)
+            }) {
+                alike.entry(&lines[line][index].word).or_default().push((line, index));
+            }
+            let words: Vec<&str> = alike.keys().copied().collect();
+            for _ in 0..if words.is_empty() { 0 } else { copies } {
+                let word = *random.choice(&words);
+                let &(line, index) = random.choice(&alike[word]);
+                let period = lines[*random.choice(&ends)].last().expect("a period");
+                let next = &lines[*random.choice(&starts)];
+                let mut tokens = lines[line][..=index].to_vec();
+                tokens.extend([period.clone(), lines[line][index + 1].clone()]);
+                tokens.extend_from_slice(next);
+                added.push(tokens);
+            }
+        }
+    }
+    Ok(added)
+}
+
+/// Puts the added sentences at random places of a corpus, whose own lines
+/// stay in the same order. Training reads the corpus in order and averages
+/// the weights over it, so most of what a block at the end teaches would be
+/// averaged away.
+pub(super) fn spread<'a>(
+    lines: Vec<Line<'a>>,
+    added: Vec<Line<'a>>,
+    random: &mut Random,
+) -> Vec<Line<'a>> {
+    let mut places: Vec<usize> = added.iter().map(|_| random.below(lines.len() + 1)).collect();
+    places.sort_unstable();
+    let mut added = places.into_iter().zip(random.shuffled(added)).peekable();
+    let mut result = Vec::with_capacity(lines.len() + added.len());
+    for (index, line) in lines.into_iter().enumerate() {
+        while let Some((_, line)) = added.next_if(|(place, _)| *place == index) {
+            result.push(line);
+        }
+        result.push(line);
+    }
+    result.extend(added.map(|(_, line)| line));
+    result
+}
+
+/// Returns the places of the words that a condition holds for.
+fn places<'a>(lines: &[Line<'a>], holds: impl Fn(&Line<'a>, usize) -> bool) -> Vec<Place> {
+    lines
+        .iter()
+        .enumerate()
+        .flat_map(|(n, line)| (0..line.len()).map(move |index| (n, index)))
+        .filter(|&(n, index)| holds(&lines[n], index))
+        .collect()
+}
+
+fn is_capitalized(word: &str) -> bool {
+    word.starts_with(char::is_uppercase)
+}
+
+fn is_letters(word: &str) -> bool {
+    !word.is_empty() && word.chars().all(char::is_alphabetic)
+}
+
+/// Whether a space and a capitalized word follow.
+fn is_before_capitalized(line: &Line<'_>, index: usize) -> bool {
+    match line.get(index + 1..index + 3) {
+        Some([space, next]) => space.is_whitespace() && is_capitalized(&next.word),
+        _ => false,
+    }
+}
+
+/// Whether the word is most likely a name: capitalized, of three letters or
+/// more, after a word in lower case.
+fn is_name(line: &Line<'_>, index: usize) -> bool {
+    let word = &*line[index].word;
+    if index < 2 || !is_capitalized(word) || !is_letters(word) || word.chars().count() < 3 {
+        return false;
+    }
+    let before = &*line[index - 2].word;
+    line[index - 1].is_whitespace()
+        && is_letters(before)
+        && before.contains(char::is_lowercase)
+        && !before.contains(char::is_uppercase)
+}
+
+/// Whether a word before the period of a sentence end looks like an
+/// abbreviation: it has the same last two letters. For an abbreviation that
+/// ends with a capital letter, any word does that ends with one (`TV`, `I`).
+fn is_like(word: &str, abbreviation: &str) -> bool {
+    /// The last two characters in reverse order.
+    fn ending(word: &str) -> Vec<char> {
+        word.chars().rev().take(2).collect()
+    }
+    let stem = abbreviation.strip_suffix('.').unwrap_or(abbreviation);
+    let last_is = |word: &str, is: fn(char) -> bool| word.ends_with(is);
+    if last_is(stem, char::is_uppercase) {
+        return last_is(word, char::is_uppercase) && (word.chars().count() > 1 || word == "I");
+    }
+    last_is(word, char::is_alphabetic) && ending(word) == ending(stem)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::corpus::testing::{line, text};
+
+    /// A corpus line of a sentence whose period is a word of its own, as are
+    /// its spaces.
+    fn sentence(text: &str) -> String {
+        let words = text.strip_suffix('.').expect("a period").replace(' ', "\t \t");
+        format!("{words}\t.")
+    }
+
+    const TITLE: &[Group] = &[Group {
+        frequent: &["Mr."],
+        add: &["Mr.", "Prof."],
+        except: &["Mr."],
+        tag: Upos::PROPN,
+    }];
+
+    fn added(sentences: &[&str], copies: usize) -> Result<Vec<String>, String> {
+        let corpus: Vec<String> = sentences.iter().map(|text| sentence(text)).collect();
+        let lines: Vec<Line> = corpus.iter().map(|text| line(text)).collect();
+        let mut random = Random::new(0, "test");
+        let added = additions(&lines, TITLE, copies, false, &mut random)?;
+        Ok(added.iter().map(|line| text(line).replace('\t', "")).collect())
+    }
+
+    /// With one sentence of each kind there is only one choice: the title and
+    /// the name are replaced, every other copy starts at the title, and as
+    /// many sentences end after the word that looks like it.
+    #[test]
+    fn test_additions() {
+        let corpus = ["then Mr. Smith left.", "a lot of tea.", "we saw Mary."];
+        let message = added(&corpus, 2).expect_err("no sentence to go on with");
+        assert!(message.contains("starts with a capital letter"), "{message}");
+
+        let corpus = ["then Mr. Smith left.", "a lot of tea.", "She saw Mary."];
+        let expected = [
+            "then Prof. Mary left.",
+            "Prof. Mary left.",
+            "a lot of. She saw Mary.",
+            "a lot of. She saw Mary.",
+        ];
+        assert_eq!(added(&corpus, 2).expect("sentences"), expected);
+        assert_eq!(added(&corpus, 0).expect("sentences"), [""; 0]);
+
+        // No word like the title.
+        let corpus = ["then Mr. Smith left.", "She saw Mary."];
+        assert_eq!(added(&corpus, 1).expect("sentences"), ["then Prof. Mary left."]);
+
+        let message = added(&["She saw Mary."], 1).expect_err("no title");
+        assert_eq!(message, "no sentence has Mr. before a name");
+        let message = added(&["She saw Mr. Smith."], 1).expect_err("no name");
+        assert_eq!(message, "no sentence has a name after a word in lower case");
+    }
+
+    /// The tags of the additions are those of the words they are made of, and
+    /// the tag of the group for the abbreviation.
+    #[test]
+    fn test_additions_tags() {
+        let corpus = [
+            "then/ADV\t \tMr./PROPN\t \tSmith/PROPN\t./PUNCT",
+            "She/PRON\t \tof/ADP\t \tMary/X\t./PUNCT",
+        ];
+        let lines: Vec<Line> = corpus.iter().map(|text| line(text)).collect();
+        let added = additions(&lines, TITLE, 1, true, &mut Random::new(0, "test"));
+        let added: Vec<String> = added.expect("sentences").iter().map(text).collect();
+        assert_eq!(added[0], "then/ADV\t \tProf./PROPN\t \tMary/X\t./PUNCT");
+        let end = "She/PRON\t \tof/ADP\t./PUNCT\t \tShe/PRON\t \tof/ADP\t \tMary/X\t./PUNCT";
+        assert_eq!(added[1..], [end]);
+    }
+
+    /// The sentences that go on after a word like an abbreviation do not have
+    /// one of the abbreviations themselves there.
+    #[test]
+    fn test_an_abbreviation_is_not_like_another() {
+        let ends = |groups: &[&'static [&'static str]], corpus: &[&str]| {
+            let groups: Vec<Group> = groups
+                .iter()
+                .map(|&add| Group {
+                    frequent: &["TP."],
+                    add,
+                    except: &[],
+                    tag: Upos::NOUN,
+                })
+                .collect();
+            let corpus: Vec<String> = corpus.iter().map(|text| sentence(text)).collect();
+            let lines: Vec<Line> = corpus.iter().map(|text| line(text)).collect();
+            let mut random = Random::new(0, "test");
+            let added = additions(&lines, &groups, 20, false, &mut random).expect("sentences");
+            let mut ends: Vec<String> = added
+                .iter()
+                .map(|line| text(line).replace('\t', ""))
+                .filter_map(|line| line.strip_suffix(". She saw Mary.").map(str::to_string))
+                .collect();
+            assert_eq!(ends.len(), 20 * groups.iter().map(|group| group.add.len()).sum::<usize>());
+            ends.dedup();
+            ends
+        };
+        let corpus = [
+            "in TP. Hue now.",
+            "with PGS at Ten Gen here.",
+            "on TV TP then.",
+            "She saw Mary.",
+        ];
+        // For `TS.`, for `Gen.`, and for `PGS.`.
+        let expected = ["on TV", "with PGS at Ten", "on TV"];
+        assert_eq!(ends(&[&["TS.", "Gen."], &["PGS."]], &corpus), expected);
+        // `I` is a word, whatever `I.` is.
+        let corpus = ["in TP. Hue now.", "as did I then.", "She saw Mary."];
+        assert_eq!(ends(&[&["J.", "I."]], &corpus), ["as did I"]);
+    }
+
+    #[test]
+    fn test_is_like() {
+        let mut failures = Vec::new();
+        for (word, abbreviation, expected) in [
+            ("of", "Prof.", true),
+            ("proof", "Prof.", true),
+            ("if", "Prof.", false),
+            ("f", "Prof.", false),
+            ("TV", "TS.", true),
+            ("I", "J.", true),
+            ("A", "J.", false),
+            ("Tv", "TS.", false),
+            // The period of "p.m" is one of its last two characters.
+            ("am", "a.m.", false),
+            ("ña", "Dña.", true),
+        ] {
+            if is_like(word, abbreviation) != expected {
+                failures.push(format!("{word} for {abbreviation}: not {expected}"));
+            }
+        }
+        assert!(failures.is_empty(), "{failures:#?}");
+    }
+
+    #[test]
+    fn test_is_name() {
+        let names = |sentence: &str| -> Vec<String> {
+            let words = sentence.replace(' ', "\t \t");
+            let line = line(&words);
+            (0..line.len())
+                .filter(|&index| is_name(&line, index))
+                .map(|index| line[index].word.to_string())
+                .collect()
+        };
+        assert_eq!(names("Then he met Mary and Éva"), ["Mary", "Éva"]);
+        // After a capitalized word, too short, not of letters only, and after
+        // a word that is not of letters only.
+        assert_eq!(names("met Mary Smith and Al or B2B at 5 Avenue"), ["Mary"]);
+        // The second word of a line, with no word before the space.
+        assert!(!is_name(&line(" \tMary"), 1));
+    }
+
+    /// The lines of the corpus stay in order, and all the added ones are in.
+    #[test]
+    fn test_spread() {
+        let own: Vec<String> = (0..100).map(|n| format!("own{n}")).collect();
+        let new: Vec<String> = (0..50).map(|n| format!("new{n}")).collect();
+        let lines = |texts: &[String]| -> Vec<Line<'static>> {
+            texts.iter().map(|text| vec![Token::new(text.clone(), None)]).collect()
+        };
+        let result = spread(lines(&own), lines(&new), &mut Random::new(0, "test"));
+        let words: Vec<String> = result.iter().map(text).collect();
+        let (mut added, kept): (Vec<String>, Vec<String>) =
+            words.iter().cloned().partition(|word| word.starts_with("new"));
+        assert_eq!(kept, own);
+        assert_ne!(added, new);
+        added.sort_by_key(|word| word[3..].parse::<usize>().expect("a number"));
+        assert_eq!(added, new);
+        // Not in one block.
+        let first_half = words[..75].iter().filter(|word| word.starts_with("new")).count();
+        assert!((10..=40).contains(&first_half), "{first_half}");
+    }
+}

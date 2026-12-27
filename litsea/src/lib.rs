@@ -1,36 +1,46 @@
 //! Litsea is an extremely compact word segmentation and POS tagging library implemented in Rust.
 //!
-//! It performs word segmentation using a compact pre-trained model in the
-//! [`AdaBoost`] text format, inspired by TinySegmenter and
-//! TinySegmenterMaker; the bundled segmentation models are trained via a
-//! lossless Averaged Perceptron collapse rather than AdaBoost boosting (see
-//! the [`train`] module docs), but the format and inference path are
-//! unchanged. It also supports word segmentation and POS (Part-of-Speech)
-//! tagging with Universal POS (UPOS) tags through a two-stage architecture:
-//! a binary boundary classifier plus a word-level tagger (see the
-//! [`two_stage`] module).
+//! A [`Segmenter`] finds the words of a text with a [`Model`], and with a POS
+//! model also their Universal POS (UPOS) tags. The model says which language
+//! it is for. Litsea comes with models for every language it supports, and
+//! [`train`] makes new ones from a [`Corpus`].
+//!
+//! ```
+//! use std::path::Path;
+//!
+//! use litsea::{Model, Segmenter};
+//!
+//! let models = Path::new(env!("CARGO_MANIFEST_DIR")).join("../models");
+//! let segmenter = Segmenter::new(Model::open(&models.join("japanese_pos.model"))?);
+//! assert_eq!(segmenter.segment("これはテストです。"), ["これ", "は", "テスト", "です", "。"]);
+//! for (word, tag) in segmenter.segment_with_pos("これはテストです。")? {
+//!     println!("{word}\t{tag}");
+//! }
+//! # Ok::<(), litsea::LitseaError>(())
+//! ```
 //!
 //! # Supported Languages
 //! Japanese, Chinese, Korean, English and others: [`Language`] has a variant
 //! for each, and [`Language::ALL`] lists them.
 
-pub mod adaboost;
+mod adaboost;
 pub mod corpus;
 pub mod error;
 pub mod evaluation;
-pub mod extractor;
+mod features;
 pub mod language;
 pub mod metrics;
-pub mod model_io;
+pub mod model;
+#[cfg(not(target_arch = "wasm32"))]
+mod model_file;
+mod model_io;
 mod normalize;
 mod packed_model;
 mod packed_two_stage;
-pub mod perceptron;
+mod perceptron;
 pub mod segmenter;
 mod syllable;
 pub mod train;
-pub mod trainer;
-pub mod two_stage;
 pub mod upos;
 pub mod user_dictionary;
 mod word_features;
@@ -39,18 +49,15 @@ mod word_features;
 #[path = "../tests/common/bundled.rs"]
 mod bundled;
 
-pub use adaboost::AdaBoost;
 pub use corpus::{Corpus, CorpusFormat, CorpusWord, ParseCorpusFormatError};
 pub use error::{LitseaError, Result};
 pub use evaluation::{PosMetrics, SegmentationMetrics};
-pub use extractor::Extractor;
 pub use language::{Language, ParseLanguageError};
 pub use metrics::{BinaryMetrics, MulticlassMetrics, TwoStageMetrics};
-pub use perceptron::AveragedPerceptron;
+pub use model::{Model, ModelKind};
 pub use segmenter::{SegmentBuffer, Segmenter};
-pub use trainer::{PerceptronTrainer, Trainer, TwoStageTrainer};
-pub use two_stage::{ModelKind, ParseTwoStageFeatureSetError, TwoStageFeatureSet, TwoStageLearner};
-pub use upos::{ParseSegmentLabelError, ParseUposError, SegmentLabel, Upos};
+pub use train::{ParseTwoStageFeatureSetError, TwoStageFeatureSet};
+pub use upos::{ParseUposError, Upos};
 pub use user_dictionary::UserDictionary;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");

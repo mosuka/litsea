@@ -3,7 +3,7 @@
 /// Errors returned by litsea operations.
 ///
 /// Marked `#[non_exhaustive]`: new variants are added as the library grows
-/// (e.g. `Download` and `PosLearnerNotSet` were later additions), so
+/// (e.g. `Download` and `NothingLearned` were later additions), so
 /// external matches must carry a wildcard arm.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
@@ -16,8 +16,8 @@ pub enum LitseaError {
     #[error("invalid data: {0}")]
     InvalidData(String),
 
-    /// Invalid caller input, such as an unknown URI scheme or an attempt to
-    /// save an empty model.
+    /// Invalid caller input, such as an unknown URI scheme or an option that
+    /// is out of range.
     #[error("invalid input: {0}")]
     InvalidInput(String),
 
@@ -31,10 +31,15 @@ pub enum LitseaError {
     #[error("unsupported: {0}")]
     Unsupported(&'static str),
 
-    /// `segment_with_pos` was called on a segmenter without a two-stage
-    /// learner.
-    #[error("POS learner is not set; build the segmenter with with_two_stage_learner()")]
-    PosLearnerNotSet,
+    /// A training ended before the model learned anything: it was stopped at
+    /// once, or no feature was better than chance.
+    #[error("the training ended before the model learned anything, so there is no model")]
+    NothingLearned,
+
+    /// Tags were asked of a [`Segmenter`](crate::Segmenter) whose model finds
+    /// only the words.
+    #[error("the model is a segmentation model, which gives words no tags; use a POS model")]
+    PosUnavailable,
 
     /// Downloading a remote model failed.
     #[cfg(feature = "remote_model")]

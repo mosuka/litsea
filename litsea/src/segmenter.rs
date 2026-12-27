@@ -1,28 +1,26 @@
 //! Text segmentation engine.
 //!
-//! Defines [`Segmenter`], which performs word segmentation (AdaBoost) and
-//! two-stage segmentation + POS tagging (boundary classifier + lexicon +
-//! word-level tagger, issue #147), scoring through the packed tables of
-//! `crate::packed_model` / `crate::packed_two_stage`.
-//! Also hosts the corpus-processing pipeline used to build training features.
+//! Defines [`Segmenter`], which finds the words of a text with a [`Model`],
+//! and with a POS model their UPOS tags too. It scores through the packed
+//! tables of `crate::packed_model` and `crate::packed_two_stage`, which it
+//! compiles from the weights of the model.
 
-use std::collections::HashSet;
-use std::sync::{PoisonError, RwLock};
-
-use crate::adaboost::AdaBoost;
 use crate::error::{LitseaError, Result};
+#[cfg(test)]
+use crate::features::FeatureWriter;
 use crate::language::{Language, OTHER_TYPE_ID, STABLE_BIT};
+#[cfg(test)]
+use crate::model::boundary::BoundaryModel;
+use crate::model::{Model, ModelKind};
 use crate::normalize::{is_nfc_marked, move_vietnamese_tones, nfc_with_starts};
 use crate::packed_model::{
-    PackedModel, SENTINEL_BASE, Slot, TAG_B, TAG_O, TAG_U, TemplateSet, qw_key, tw_key,
+    PackedModel, SENTINEL_BASE, TAG_B, TAG_O, TAG_U, TemplateSet, qw_key, tw_key,
 };
 use crate::packed_two_stage::{PackedTwoStageModel, SegmentedSentence};
 use crate::syllable::{
-    SentenceUnits, SyllableSeparator, Tie, UnitClass, for_each_tie, is_unit_boundary,
-    push_unit_text, units_around_gap, write_syllable_features,
+    SentenceUnits, SyllableSeparator, Tie, for_each_tie, is_unit_boundary, push_unit_text,
 };
-use crate::two_stage::TwoStageLearner;
-use crate::upos::{SegmentLabel, Upos};
+use crate::upos::Upos;
 use crate::user_dictionary::UserDictionary;
 
 /// `SegmentBuffer::forced` value: the model decides this position.
@@ -426,53 +424,48 @@ fn fill_forced(forced: &mut Vec<u8>, candidates: &[(usize, usize)], n: usize, m:
     selected
 }
 
-/// Text segmenter supporting two modes: word segmentation via AdaBoost
-/// binary classification, and two-stage word segmentation + POS tagging via
-/// a boundary classifier, lexicon, and word-level tagger (see
-/// [`with_two_stage_learner`](Self::with_two_stage_learner)). Word
-/// segmentation and POS tagging are dispatched through
-/// [`segment`](Self::segment) and
-/// [`segment_with_pos`](Self::segment_with_pos) respectively. Characters are
-/// classified into language-specific type codes with direct `match`-based
-/// rules ([`Language::char_type`]).
+/// Finds the words of a text with a [`Model`], and with a POS model their
+/// UPOS tags too: [`segment`](Self::segment) gives the words, and
+/// [`segment_with_pos`](Self::segment_with_pos) the words and the tags.
+///
+/// # Example
+/// ```
+/// use std::path::Path;
+///
+/// use litsea::{Model, Segmenter};
+///
+/// let models = Path::new(env!("CARGO_MANIFEST_DIR")).join("../models");
+/// let segmenter = Segmenter::new(Model::open(&models.join("japanese.model"))?);
+/// assert_eq!(segmenter.segment("これはテストです。"), ["これ", "は", "テスト", "です", "。"]);
+/// # Ok::<(), litsea::LitseaError>(())
+/// ```
 #[derive(Debug)]
 pub struct Segmenter {
     language: Language,
-    /// The feature templates the language uses ([`Language::templates`]): what
-    /// [`write_attributes`](Self::write_attributes) renders for training
-    /// and what [`PackedModel::build`] compiles for scoring, so the two
-    /// agree by construction. Fixed at construction.
-    templates: TemplateSet,
-    /// The AdaBoost learner (for a two-stage segmenter, this is the stage-1
-    /// boundary classifier — a collapsed perceptron stored in AdaBoost
-    /// format, not a boosted model). All mutation must flow through
-    /// [`learner_mut`](Self::learner_mut) (as [`add_corpus`](Self::add_corpus)
-    /// does) so that `packed` is invalidated alongside.
-    learner: AdaBoost,
-    /// The learner's weights compiled to packed integer keys for
-    /// [`segment`](Self::segment)'s hot loop. `None` after a learner
-    /// mutation; lazily rebuilt on the next `segment` call.
-    packed: RwLock<Option<PackedModel>>,
-    /// The stage-2 half of a two-stage model, compiled into packed tagging
-    /// tables by [`with_two_stage_learner`](Self::with_two_stage_learner)
-    /// (the stage-1 half lives in `learner`). When present,
-    /// [`segment_with_pos`](Self::segment_with_pos) runs the two-stage
-    /// tagging path.
-    ///
-    /// Unlike `packed` this is not a lazily-rebuilt cache of some other
-    /// field — it *is* the stage-2 model; the raw [`TwoStageLearner`] parts
-    /// are dropped after compilation, and there is no mutable accessor for
-    /// it. If in-place two-stage mutation is ever added, follow the
-    /// [`learner_mut`](Self::learner_mut) shape (keep the learner, cache the
-    /// compilation, invalidate on mutation) rather than mutating this field
-    /// directly.
+    /// The weights that decide where words start.
+    packed: PackedModel,
+    /// The bias of these weights.
+    bias: f64,
+    /// The weights and the lexicon that give words their tags. Only of a POS
+    /// model.
     two_stage: Option<PackedTwoStageModel>,
     /// Optional user dictionary (#263): registered words that
     /// [`segment_into`](Self::segment_into) emits as single tokens by
     /// forcing the boundary decisions at their edges and inside them.
-    /// `None` (or an empty dictionary) leaves the hot path untouched. It
-    /// is independent of `packed`, so setting it invalidates nothing.
+    /// `None` (or an empty dictionary) leaves the hot path untouched.
     user_dictionary: Option<UserDictionary>,
+    /// What `packed` is compiled from.
+    #[cfg(test)]
+    reference: Reference,
+}
+
+/// The features and their weights as strings: what the packed tables must
+/// score alike.
+#[cfg(test)]
+#[derive(Debug)]
+struct Reference {
+    writer: FeatureWriter,
+    model: BoundaryModel,
 }
 
 // Compile-time assertion: parallel batch callers (e.g. the CLI's
@@ -487,124 +480,50 @@ const _: fn() = || {
 };
 
 impl Segmenter {
-    /// Creates a new instance of [`Segmenter`] with a default (untrained)
-    /// AdaBoost learner.
-    ///
-    /// The default learner has no trained weights, so [`segment`](Self::segment)
-    /// returns one word per character until a model is loaded (via
-    /// [`learner_mut`](Self::learner_mut)) or training data is added with
-    /// [`add_corpus`](Self::add_corpus). To start from a trained learner, use
-    /// [`with_learner`](Self::with_learner).
+    /// Makes a segmenter of a model.
     ///
     /// # Arguments
-    /// * `language` - The language to use for character type classification.
+    /// * `model` - The model.
     ///
     /// # Returns
-    /// A new Segmenter instance with the specified language.
-    ///
-    /// # Example
-    /// ```
-    /// use litsea::language::Language;
-    /// use litsea::segmenter::Segmenter;
-    ///
-    /// let segmenter = Segmenter::new(Language::Japanese);
-    /// ```
-    pub fn new(language: Language) -> Self {
-        Self::with_learner(language, AdaBoost::default())
+    /// A segmenter for the language of the model, without a user dictionary.
+    #[must_use]
+    pub fn new(model: Model) -> Self {
+        Self::with_templates(model.language().templates(), &model)
     }
 
-    /// Creates a new instance of [`Segmenter`] with the given AdaBoost
-    /// learner (typically one that has loaded a trained model).
-    ///
-    /// # Arguments
-    /// * `language` - The language to use for character type classification.
-    /// * `learner` - The AdaBoost learner to segment with.
-    ///
-    /// # Returns
-    /// A new Segmenter instance with the specified language and learner.
-    pub fn with_learner(language: Language, learner: AdaBoost) -> Self {
-        Self::with_learner_and_templates(language, language.templates(), learner)
-    }
-
-    /// [`with_learner`](Self::with_learner) with an explicit template set,
-    /// so tests can score template groups whatever the languages use.
-    fn with_learner_and_templates(
-        language: Language,
-        templates: TemplateSet,
-        learner: AdaBoost,
-    ) -> Self {
-        // Compile the packed scoring table eagerly so the common
-        // load-then-segment path never rebuilds mid-stream.
-        let packed = RwLock::new(Some(PackedModel::build(language, templates, &learner)));
+    /// [`new`](Self::new) with other templates than those of the language, so
+    /// that tests can score template groups whatever the languages use.
+    fn with_templates(templates: TemplateSet, model: &Model) -> Self {
+        let language = model.language();
         Segmenter {
             language,
-            templates,
-            learner,
-            packed,
-            two_stage: None,
+            packed: PackedModel::build(language, templates, model.boundary()),
+            bias: model.bias(),
+            two_stage: model.tagger().map(|tagger| PackedTwoStageModel::build(language, tagger)),
             user_dictionary: None,
+            #[cfg(test)]
+            reference: Reference {
+                writer: FeatureWriter::with_templates(language, templates),
+                model: model.boundary().clone(),
+            },
         }
     }
 
-    /// Creates a new instance of [`Segmenter`] with a two-stage model
-    /// (issue #147): the learner's stage-1 boundary classifier becomes the
-    /// segmenter's AdaBoost-path learner (so [`segment`](Self::segment)
-    /// works naturally), and [`segment_with_pos`](Self::segment_with_pos)
-    /// tags each segmented word through the lexicon (candidate
-    /// restriction, dominance skip) and the stage-2 word-level tagger.
-    ///
-    /// # Arguments
-    /// * `language` - The language to use for character type classification.
-    /// * `learner` - The two-stage learner (typically one that has loaded
-    ///   a `litsea-two-stage v1` model).
-    ///
-    /// # Returns
-    /// A new Segmenter instance configured for two-stage segmentation +
-    /// POS tagging.
-    pub fn with_two_stage_learner(language: Language, learner: TwoStageLearner) -> Self {
-        let (stage1, stage2, lexicon, dominance) = learner.into_parts();
-        // Compile both packed tables eagerly so the common
-        // load-then-segment path never rebuilds mid-stream. The raw stage-2
-        // parts are dropped after compilation: the packed model contains
-        // everything the tagging path needs, and there is no mutation path
-        // that would require rebuilding it (see the `two_stage` field doc).
-        let templates = language.templates();
-        let packed = RwLock::new(Some(PackedModel::build(language, templates, &stage1)));
-        let two_stage = PackedTwoStageModel::build(language, &stage2, &lexicon, dominance);
-        Segmenter {
-            language,
-            templates,
-            learner: stage1,
-            packed,
-            two_stage: Some(two_stage),
-            user_dictionary: None,
-        }
-    }
-
-    /// Returns the language this segmenter was created for.
+    /// Returns the language of the model.
     #[must_use]
     pub fn language(&self) -> Language {
         self.language
     }
 
-    /// Returns a reference to the AdaBoost learner used for segmentation
-    /// (for a two-stage segmenter, this is the stage-1 boundary classifier).
+    /// Returns the kind of the model: only with [`ModelKind::Pos`] can the
+    /// segmenter [tag words](Self::segment_with_pos).
     #[must_use]
-    pub fn learner(&self) -> &AdaBoost {
-        &self.learner
-    }
-
-    /// Returns a mutable reference to the AdaBoost learner used for
-    /// segmentation (for a two-stage segmenter, this is the stage-1
-    /// boundary classifier).
-    ///
-    /// The caller may mutate the learner (load a model, add instances,
-    /// train), so the compiled packed scoring table is dropped here; the
-    /// next [`segment`](Self::segment) call rebuilds it from the learner's
-    /// then-current weights.
-    pub fn learner_mut(&mut self) -> &mut AdaBoost {
-        *self.packed.get_mut().unwrap_or_else(PoisonError::into_inner) = None;
-        &mut self.learner
+    pub fn kind(&self) -> ModelKind {
+        match self.two_stage {
+            None => ModelKind::Segmentation,
+            Some(_) => ModelKind::Pos,
+        }
     }
 
     /// Attaches a user dictionary (issue #263) and returns the segmenter,
@@ -619,15 +538,17 @@ impl Segmenter {
     ///
     /// # Example
     /// ```
-    /// use litsea::language::Language;
-    /// use litsea::segmenter::Segmenter;
-    /// use litsea::user_dictionary::UserDictionary;
+    /// use std::path::Path;
     ///
-    /// // The untrained default learner splits after every character; the
-    /// // registered word is still emitted whole.
-    /// let segmenter = Segmenter::new(Language::Japanese)
-    ///     .with_user_dictionary(UserDictionary::from_words(["雪だるま"]));
-    /// assert_eq!(segmenter.segment("雪だるまを作る"), vec!["雪だるま", "を", "作", "る"]);
+    /// use litsea::{Model, Segmenter, UserDictionary};
+    ///
+    /// let models = Path::new(env!("CARGO_MANIFEST_DIR")).join("../models");
+    /// let segmenter = Segmenter::new(Model::open(&models.join("japanese.model"))?);
+    /// assert_eq!(segmenter.segment("雪だるまを作る"), ["雪", "だる", "ま", "を", "作る"]);
+    ///
+    /// let segmenter = segmenter.with_user_dictionary(UserDictionary::from_words(["雪だるま"]));
+    /// assert_eq!(segmenter.segment("雪だるまを作る"), ["雪だるま", "を", "作る"]);
+    /// # Ok::<(), litsea::LitseaError>(())
     /// ```
     #[must_use]
     pub fn with_user_dictionary(mut self, dictionary: UserDictionary) -> Self {
@@ -673,49 +594,18 @@ impl Segmenter {
         self.user_dictionary.as_ref()
     }
 
-    /// Gets the type of a character based on language-specific rules
-    /// (delegates to [`Language::char_type`]).
+    /// Returns the type of a character in the language of the model
+    /// ([`Language::char_type`]).
     ///
     /// # Arguments
     /// * `c` - The character to classify.
     ///
     /// # Returns
-    /// The language-specific type code of the character. Returns "O"
-    /// (Other) if no rule matches.
-    ///
-    /// # Example
-    /// ```
-    /// use litsea::language::Language;
-    /// use litsea::segmenter::Segmenter;
-    ///
-    /// let segmenter = Segmenter::new(Language::Japanese);
-    /// let char_type = segmenter.char_type('あ');
-    /// assert_eq!(char_type, "I"); // Hiragana
-    /// ```
+    /// The type code of the character; `"O"` (other) if no class of the
+    /// language has it.
     #[must_use]
     pub fn char_type(&self, c: char) -> &'static str {
         self.language.char_type(c)
-    }
-
-    /// Builds the padded character and character-type arrays for a text.
-    ///
-    /// Returns `(chars, types)` where the first three entries are the B3/B2/B1
-    /// head sentinels and the last three are the E1/E2/E3 tail sentinels, so
-    /// real characters occupy indices `3..chars.len() - 3`. Characters borrow
-    /// directly from `text` (no per-character allocation); the byte length is
-    /// used as a capacity upper bound.
-    fn sentence_context<'a>(&self, text: &'a str) -> (Vec<&'a str>, Vec<&'static str>) {
-        let mut chars: Vec<&str> = Vec::with_capacity(text.len() + 6);
-        let mut types: Vec<&'static str> = Vec::with_capacity(text.len() + 6);
-        chars.extend_from_slice(&["B3", "B2", "B1"]);
-        types.extend_from_slice(&["O"; 3]);
-        for (i, ch) in text.char_indices() {
-            types.push(self.language.char_type(ch));
-            chars.push(&text[i..i + ch.len_utf8()]);
-        }
-        chars.extend_from_slice(&["E1", "E2", "E3"]);
-        types.extend_from_slice(&["O", "O", "O"]);
-        (chars, types)
     }
 
     /// Fills `buf`'s context arrays for [`segment_into`](Self::segment_into):
@@ -786,314 +676,6 @@ impl Segmenter {
         buf.type_ids.extend_from_slice(&[OTHER_TYPE_ID; 3]);
     }
 
-    /// Runs `f` with the packed scoring table, rebuilding it first if a
-    /// learner mutation invalidated it. The fast path takes only an
-    /// uncontended read lock (one per sentence).
-    fn with_packed<R>(&self, f: impl FnOnce(&PackedModel) -> R) -> R {
-        {
-            let guard = self.packed.read().unwrap_or_else(PoisonError::into_inner);
-            if let Some(packed) = guard.as_ref() {
-                return f(packed);
-            }
-        }
-        let mut guard = self.packed.write().unwrap_or_else(PoisonError::into_inner);
-        // get_or_insert_with covers the race where another thread rebuilt
-        // the table between the two lock acquisitions.
-        let packed = guard.get_or_insert_with(|| {
-            PackedModel::build(self.language, self.templates, &self.learner)
-        });
-        f(packed)
-    }
-
-    /// Shared corpus-processing pipeline behind `process_corpus` and
-    /// `process_corpus_with_pos`.
-    ///
-    /// `tokens` yields `(word, label)` pairs where `label` is assigned to the
-    /// first character of the word; continuation characters receive
-    /// `cont_label`. Builds the padded context arrays and invokes `callback`
-    /// with the feature set and label for each character position.
-    ///
-    /// When `include_first` is false the first character position is skipped:
-    /// for the boundary (AdaBoost) pipeline its label is degenerate (always a
-    /// word start). The POS pipeline passes true, a leftover of the removed
-    /// joint POS model, which predicted the first word's POS at that position
-    /// (issue #100). Its only caller now, stage 1 of the two-stage extractor,
-    /// collapses the labels to `B`/`O`, so the first-position row it gets is
-    /// the same always-`B` row that the boundary pipeline skips. It is kept on
-    /// purpose: retraining the four bundled two-stage models without it
-    /// (issue #306) made Japanese and Chinese slightly worse on the UD dev
-    /// splits at their bundled epoch counts and left Korean and English
-    /// unchanged.
-    pub(crate) fn process_tokens<'a, L, I, F>(
-        &self,
-        tokens: I,
-        cont_label: L,
-        include_first: bool,
-        mut callback: F,
-    ) where
-        L: Clone,
-        I: Iterator<Item = (&'a str, L)>,
-        F: FnMut(HashSet<String>, L),
-    {
-        // Padding for lookback: tags[i-3], tags[i-2], tags[i-1] are referenced by
-        // the attribute builder. The real characters' tags follow the padding.
-        let mut tags: Vec<&'static str> = vec!["U"; 3];
-        let mut labels: Vec<L> = Vec::new();
-        let mut text = String::new();
-
-        for (word, label) in tokens {
-            let char_count = word.chars().count();
-            if char_count == 0 {
-                continue;
-            }
-            tags.push("B");
-            labels.push(label);
-            for _ in 1..char_count {
-                tags.push("O");
-                labels.push(cont_label.clone());
-            }
-            text.push_str(word);
-        }
-
-        if tags.len() < 4 {
-            return;
-        }
-        // Override the first real character's tag to "U" (Unknown) instead of "B",
-        // because there is no preceding word boundary decision to reference at position 0.
-        tags[3] = "U";
-
-        let (chars, types) = self.sentence_context(&text);
-
-        let first = if include_first { 3 } else { 4 };
-        for i in first..(chars.len() - 3) {
-            let attrs = self.get_attributes(i, &tags, &chars, &types);
-            callback(attrs, labels[i - 3].clone());
-        }
-    }
-
-    /// Processes a corpus string ("word word ..."), calling the callback for
-    /// each character position except the first with its attributes and
-    /// boundary label (1 = word start, -1 = continuation).
-    fn process_corpus<F>(&self, corpus: &str, callback: F)
-    where
-        F: FnMut(HashSet<String>, i8),
-    {
-        self.process_tokens(corpus.split(' ').map(|word| (word, 1i8)), -1i8, false, callback);
-    }
-
-    /// Processes a tab-separated corpus line ("word\tword\t..."), calling the
-    /// callback for each character position except the first with its
-    /// attributes and boundary label (1 = word start, -1 = continuation).
-    ///
-    /// Unlike [`process_corpus`](Self::process_corpus), a token may be a
-    /// literal space `" "` (e.g. the inter-eojeol space in Korean), so the
-    /// training text preserves the original spacing of the sentence. Empty
-    /// tokens are ignored by the shared pipeline.
-    fn process_corpus_tsv<F>(&self, corpus: &str, callback: F)
-    where
-        F: FnMut(HashSet<String>, i8),
-    {
-        self.process_tokens(corpus.split('\t').map(|word| (word, 1i8)), -1i8, false, callback);
-    }
-
-    /// Processes a POS-tagged corpus, yielding the attributes and
-    /// SegmentLabel for every character position, including the first one,
-    /// whose label carries the first word's POS (see `process_tokens` for
-    /// why the first position is included).
-    ///
-    /// `sep` selects the token separator: `' '` for the classic
-    /// "word/POS word/POS ..." corpus, `'\t'` for the space-preserving TSV
-    /// corpus (issue #198), where a token may be a literal space `" "` and
-    /// therefore carries no `/POS` suffix (it gets [`Upos::X`], which the
-    /// two-stage extractor discards along with every other POS when it
-    /// collapses stage-1 labels to `B`/`O`).
-    ///
-    /// Example (`sep = ' '`): "これ/PRON は/ADP テスト/NOUN です/AUX 。/PUNCT"
-    fn process_corpus_with_pos<F>(&self, corpus: &str, sep: char, callback: F)
-    where
-        F: FnMut(HashSet<String>, SegmentLabel),
-    {
-        let tokens = corpus.split(sep).map(|token| {
-            // Parse "word/POS" (no slash means the POS defaults to X)
-            let (word, pos) = match token.rfind('/') {
-                Some(idx) => (&token[..idx], token[idx + 1..].parse().unwrap_or(Upos::X)),
-                None => (token, Upos::X),
-            };
-            (word, SegmentLabel::B(pos))
-        });
-        self.process_tokens(tokens, SegmentLabel::O, true, callback);
-    }
-
-    /// Adds a corpus to the segmenter with a custom writer function.
-    ///
-    /// # Arguments
-    /// * `corpus` - A string slice representing the corpus to be added.
-    /// * `writer` - A closure that takes a HashSet of attributes and a label (i8) and writes them.
-    ///
-    /// # Note
-    /// The writer function is called once for each character position in the
-    /// corpus except the first (whose boundary label is degenerate: it always
-    /// starts a word), receiving the position's attribute set and boundary
-    /// label (1 = word start, -1 = continuation). For example, "テスト です"
-    /// has five characters, so the writer is invoked four times.
-    ///
-    /// # Example
-    /// ```
-    /// use litsea::language::Language;
-    /// use litsea::segmenter::Segmenter;
-    ///
-    /// let segmenter = Segmenter::new(Language::Japanese);
-    /// segmenter.add_corpus_with_writer("テスト です", |attrs, label| {
-    ///    println!("Attributes: {:?}, Label: {}", attrs, label);
-    /// });
-    /// ```
-    ///
-    /// This will process the corpus and call the writer function for each
-    /// character position except the first, passing the attributes and label.
-    pub fn add_corpus_with_writer<F>(&self, corpus: &str, writer: F)
-    where
-        F: FnMut(HashSet<String>, i8),
-    {
-        self.process_corpus(corpus, writer);
-    }
-
-    /// Adds a corpus to the segmenter.
-    ///
-    /// # Arguments
-    /// * `corpus` - A string slice representing the corpus to be added.
-    ///
-    /// This method processes the corpus, extracts features, and adds instances to the AdaBoost learner.
-    /// If the corpus is empty, it does nothing.
-    ///
-    /// # Example
-    /// ```
-    /// use litsea::language::Language;
-    /// use litsea::segmenter::Segmenter;
-    ///
-    /// let mut segmenter = Segmenter::new(Language::Japanese);
-    /// segmenter.add_corpus("テスト です");
-    /// ```
-    /// This will process the corpus and add instances to the segmenter.
-    pub fn add_corpus(&mut self, corpus: &str) {
-        let mut instances = Vec::new();
-        self.process_corpus(corpus, |attrs, label| {
-            instances.push((attrs, label));
-        });
-        // Mutate through learner_mut() so the packed scoring table is
-        // invalidated alongside the learner change.
-        let learner = self.learner_mut();
-        for (attrs, label) in instances {
-            learner.add_instance(attrs, label);
-        }
-    }
-
-    /// Adds a tab-separated corpus line to the segmenter with a custom
-    /// writer function.
-    ///
-    /// Corpus format: tokens separated by tab characters. A token may be a
-    /// literal space `" "` (e.g. the inter-eojeol space in Korean), which
-    /// lets the training text preserve the original spacing so the model can
-    /// learn from space characters as boundary context (issue #152).
-    ///
-    /// # Arguments
-    /// * `corpus` - A tab-separated corpus line ("word\tword\t...").
-    /// * `writer` - A closure that receives each character position's
-    ///   attribute set and boundary label (1 = word start, -1 = continuation).
-    ///
-    /// # Note
-    /// Like [`add_corpus_with_writer`](Self::add_corpus_with_writer), the
-    /// writer is called once for each character position except the first.
-    ///
-    /// # Example
-    /// ```
-    /// use litsea::language::Language;
-    /// use litsea::segmenter::Segmenter;
-    ///
-    /// let segmenter = Segmenter::new(Language::Korean);
-    /// segmenter.add_corpus_tsv_with_writer("나는\t \t고양이", |attrs, label| {
-    ///    println!("Attributes: {:?}, Label: {}", attrs, label);
-    /// });
-    /// ```
-    pub fn add_corpus_tsv_with_writer<F>(&self, corpus: &str, writer: F)
-    where
-        F: FnMut(HashSet<String>, i8),
-    {
-        self.process_corpus_tsv(corpus, writer);
-    }
-
-    /// Adds a tab-separated corpus line to the segmenter.
-    ///
-    /// Corpus format: tokens separated by tab characters; a token may be a
-    /// literal space `" "` (see
-    /// [`add_corpus_tsv_with_writer`](Self::add_corpus_tsv_with_writer)).
-    ///
-    /// # Arguments
-    /// * `corpus` - A tab-separated corpus line ("word\tword\t...").
-    ///
-    /// This method processes the corpus, extracts features, and adds
-    /// instances to the AdaBoost learner. If the corpus is empty, it does
-    /// nothing.
-    ///
-    /// # Example
-    /// ```
-    /// use litsea::language::Language;
-    /// use litsea::segmenter::Segmenter;
-    ///
-    /// let mut segmenter = Segmenter::new(Language::Korean);
-    /// segmenter.add_corpus_tsv("나는\t \t고양이");
-    /// ```
-    pub fn add_corpus_tsv(&mut self, corpus: &str) {
-        let mut instances = Vec::new();
-        self.process_corpus_tsv(corpus, |attrs, label| {
-            instances.push((attrs, label));
-        });
-        // Mutate through learner_mut() so the packed scoring table is
-        // invalidated alongside the learner change.
-        let learner = self.learner_mut();
-        for (attrs, label) in instances {
-            learner.add_instance(attrs, label);
-        }
-    }
-
-    /// Processes a POS-tagged corpus's features with a custom writer.
-    ///
-    /// # Arguments
-    /// * `corpus` - A POS-tagged corpus ("word/POS word/POS ..." format)
-    /// * `writer` - A closure receiving the attribute set and SegmentLabel for each character position
-    pub fn add_corpus_with_pos_writer<F>(&self, corpus: &str, writer: F)
-    where
-        F: FnMut(HashSet<String>, SegmentLabel),
-    {
-        self.process_corpus_with_pos(corpus, ' ', writer);
-    }
-
-    /// Tab-separated variant of
-    /// [`add_corpus_with_pos_writer`](Self::add_corpus_with_pos_writer)
-    /// (issue #198).
-    ///
-    /// Tokens are separated by tabs and a token may be a literal space
-    /// `" "`, so the training text preserves the original spacing of the
-    /// sentence — the POS-pipeline counterpart of
-    /// [`add_corpus_tsv_with_writer`](Self::add_corpus_tsv_with_writer).
-    /// For space-delimited languages (Korean, English) this is what lets a
-    /// two-stage model learn from the space characters its input actually
-    /// contains, instead of from an unspaced concatenation it never sees at
-    /// inference.
-    ///
-    /// A literal-space token has no `/POS` suffix and is therefore labeled
-    /// `B(`[`Upos::X`]`)`; the two-stage extractor collapses every stage-1
-    /// label to `B`/`O`, so the tag on a space is inert there.
-    ///
-    /// # Arguments
-    /// * `corpus` - A tab-separated POS-tagged corpus ("word/POS\tword/POS\t..." format)
-    /// * `writer` - A closure receiving the attribute set and SegmentLabel for each character position
-    pub fn add_corpus_tsv_with_pos_writer<F>(&self, corpus: &str, writer: F)
-    where
-        F: FnMut(HashSet<String>, SegmentLabel),
-    {
-        self.process_corpus_with_pos(corpus, '\t', writer);
-    }
-
     /// Segments a sentence into words.
     ///
     /// # Arguments
@@ -1116,30 +698,20 @@ impl Segmenter {
     /// occurrences of registered words override the decisions at their
     /// edges and inside them (see [`UserDictionary`]); without one, or
     /// when no registered word occurs, the decisions are the model's alone.
-    /// No attribute strings are constructed:
-    /// the AdaBoost learner (for a two-stage segmenter, a collapsed
-    /// perceptron stored in AdaBoost format) is only consulted for its bias
-    /// term and to (re)build the packed table after a learner mutation.
+    /// No attribute strings are constructed.
     /// If the sentence is empty, it returns an empty vector.
     ///
     /// # Example
     /// ```
-    /// use std::path::PathBuf;
+    /// use std::path::Path;
     ///
-    /// use litsea::adaboost::AdaBoost;
-    /// use litsea::language::Language;
-    /// use litsea::segmenter::Segmenter;
+    /// use litsea::{Model, Segmenter};
     ///
-    /// let model_file =
-    ///     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../models").join("japanese.model");
-    /// let mut learner = AdaBoost::new(0.01, 100);
-    /// learner.load_model_from_path(&model_file).unwrap();
-    ///
-    /// let segmenter = Segmenter::with_learner(Language::Japanese, learner);
-    /// let result = segmenter.segment("これはテストです。");
-    /// assert_eq!(result, vec!["これ", "は", "テスト", "です", "。"]);
+    /// let models = Path::new(env!("CARGO_MANIFEST_DIR")).join("../models");
+    /// let segmenter = Segmenter::new(Model::open(&models.join("japanese.model"))?);
+    /// assert_eq!(segmenter.segment("これはテストです。"), ["これ", "は", "テスト", "です", "。"]);
+    /// # Ok::<(), litsea::LitseaError>(())
     /// ```
-    /// This will segment the sentence into words and return them as a vector of strings.
     #[must_use]
     pub fn segment(&self, sentence: &str) -> Vec<String> {
         // Thin wrapper over segment_into (issue #184): a fresh buffer per
@@ -1183,17 +755,12 @@ impl Segmenter {
     ///
     /// # Example
     /// ```
-    /// use std::path::PathBuf;
+    /// use std::path::Path;
     ///
-    /// use litsea::adaboost::AdaBoost;
-    /// use litsea::language::Language;
-    /// use litsea::segmenter::{SegmentBuffer, Segmenter};
+    /// use litsea::{Model, SegmentBuffer, Segmenter};
     ///
-    /// let model_file =
-    ///     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../models").join("japanese.model");
-    /// let mut learner = AdaBoost::new(0.01, 100);
-    /// learner.load_model_from_path(&model_file).unwrap();
-    /// let segmenter = Segmenter::with_learner(Language::Japanese, learner);
+    /// let models = Path::new(env!("CARGO_MANIFEST_DIR")).join("../models");
+    /// let segmenter = Segmenter::new(Model::open(&models.join("japanese.model"))?);
     ///
     /// let sentence = "これはテストです。";
     /// let mut buf = SegmentBuffer::new();
@@ -1202,7 +769,8 @@ impl Segmenter {
     ///     .iter()
     ///     .map(|&(start, end)| &sentence[start..end])
     ///     .collect();
-    /// assert_eq!(tokens, vec!["これ", "は", "テスト", "です", "。"]);
+    /// assert_eq!(tokens, ["これ", "は", "テスト", "です", "。"]);
+    /// # Ok::<(), litsea::LitseaError>(())
     /// ```
     pub fn segment_into<'b>(
         &self,
@@ -1215,11 +783,9 @@ impl Segmenter {
         }
         self.packed_context_into(sentence, buf);
 
-        // The bias is a sum over all model weights; compute it once per
-        // sentence instead of once per character.
-        let bias = self.learner.bias();
-
-        self.with_packed(|packed| {
+        let bias = self.bias;
+        let packed = &self.packed;
+        {
             let char_codes = &buf.char_codes;
             let type_ids = &buf.type_ids;
             let char_starts = &buf.char_starts;
@@ -1556,7 +1122,7 @@ impl Segmenter {
                 }
             }
             ranges.push((char_starts[word_start], char_starts[n - 6]));
-        });
+        }
         if buf.rewritten {
             // A boundary inside a run that NFC changed maps to the run's end
             // (#359), so a word made only of the run's later characters spans
@@ -1577,12 +1143,12 @@ impl Segmenter {
         if sentence.is_empty() {
             return Vec::new();
         }
-        let learner = &self.learner;
-        let (chars, types) = self.sentence_context(sentence);
-        let bias = learner.bias();
+        let Reference { writer, model } = &self.reference;
+        let (chars, types) = writer.sentence_context(sentence);
+        let bias = model.bias();
         // Joint decision of the two gaps around a space (#333), on
         // pointwise models: every margin first, then the ties.
-        let joint = self.language.joint_spaces() && !self.with_packed(|p| p.has_tag_features);
+        let joint = self.language.joint_spaces() && !self.packed.has_tag_features;
         if joint && let Some(space) = self.language.space_type_id() {
             let n = chars.len();
             let space_code = self.language.type_codes()[usize::from(space)];
@@ -1590,8 +1156,8 @@ impl Segmenter {
             let mut margins = vec![0.0f64; n];
             for (i, margin) in margins.iter_mut().enumerate().take(n - 3).skip(4) {
                 let mut score = bias;
-                self.write_attributes(i, &tags, &chars, &types, &mut |attr| {
-                    score += learner.weight(attr);
+                writer.write_attributes(i, &tags, &chars, &types, &mut |attr| {
+                    score += model.weight(attr);
                 });
                 *margin = score;
             }
@@ -1642,8 +1208,8 @@ impl Segmenter {
         let mut word = chars[3].to_string();
         for (i, ch) in chars.iter().enumerate().take(chars.len() - 3).skip(4) {
             let mut score = bias;
-            self.write_attributes(i, &tags, &chars, &types, &mut |attr| {
-                score += learner.weight(attr);
+            writer.write_attributes(i, &tags, &chars, &types, &mut |attr| {
+                score += model.weight(attr);
             });
             if forced_boundary[i] || score >= 0.0 {
                 result.push(std::mem::take(&mut word));
@@ -1680,9 +1246,8 @@ impl Segmenter {
     /// An empty sentence yields `Ok` with an empty vector.
     ///
     /// # Errors
-    /// Returns [`LitseaError::PosLearnerNotSet`] if no two-stage learner is
-    /// set. Build the segmenter with
-    /// [`with_two_stage_learner`](Self::with_two_stage_learner) beforehand.
+    /// Returns [`LitseaError::PosUnavailable`] if the model is not a POS model
+    /// ([`kind`](Self::kind)) and the sentence is not empty.
     pub fn segment_with_pos(&self, sentence: &str) -> Result<Vec<(String, Upos)>> {
         // Thin wrapper over segment_with_pos_into (issue #318), as segment
         // is over segment_into: a fresh buffer per call, with each range
@@ -1718,35 +1283,31 @@ impl Segmenter {
     /// # Returns
     /// The token byte ranges and one tag per range, both borrowed from
     /// `buf` (valid until the next use of `buf`). Both are empty for an
-    /// empty sentence, whether or not a two-stage learner is set.
+    /// empty sentence, whatever the kind of the model.
     ///
     /// # Errors
-    /// Returns [`LitseaError::PosLearnerNotSet`] if no two-stage learner is
-    /// set and the sentence is not empty.
+    /// Returns [`LitseaError::PosUnavailable`] if the model is not a POS model
+    /// ([`kind`](Self::kind)) and the sentence is not empty.
     ///
     /// # Example
     /// ```
-    /// use std::path::PathBuf;
+    /// use std::path::Path;
     ///
-    /// use litsea::language::Language;
-    /// use litsea::segmenter::{SegmentBuffer, Segmenter};
-    /// use litsea::two_stage::TwoStageLearner;
+    /// use litsea::{Model, SegmentBuffer, Segmenter};
     ///
-    /// let model_file =
-    ///     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../models").join("japanese_pos.model");
-    /// let mut learner = TwoStageLearner::new();
-    /// learner.load_model_from_path(&model_file).unwrap();
-    /// let segmenter = Segmenter::with_two_stage_learner(Language::Japanese, learner);
+    /// let models = Path::new(env!("CARGO_MANIFEST_DIR")).join("../models");
+    /// let segmenter = Segmenter::new(Model::open(&models.join("japanese_pos.model"))?);
     ///
     /// let sentence = "これはテストです。";
     /// let mut buf = SegmentBuffer::new();
-    /// let (ranges, tags) = segmenter.segment_with_pos_into(sentence, &mut buf).unwrap();
+    /// let (ranges, tags) = segmenter.segment_with_pos_into(sentence, &mut buf)?;
     /// let tagged: Vec<String> = ranges
     ///     .iter()
     ///     .zip(tags)
     ///     .map(|(&(start, end), tag)| format!("{}/{}", &sentence[start..end], tag))
     ///     .collect();
     /// assert_eq!(tagged, ["これ/PRON", "は/ADP", "テスト/NOUN", "です/AUX", "。/PUNCT"]);
+    /// # Ok::<(), litsea::LitseaError>(())
     /// ```
     // The plain pair of borrowed slices reads better in the signature than
     // a public alias would.
@@ -1761,7 +1322,7 @@ impl Segmenter {
             buf.pos_tags.clear();
             return Ok((&buf.ranges, &buf.pos_tags));
         }
-        let packed = self.two_stage.as_ref().ok_or(LitseaError::PosLearnerNotSet)?;
+        let packed = self.two_stage.as_ref().ok_or(LitseaError::PosUnavailable)?;
         self.segment_into(sentence, buf);
         // Real characters sit between the three head and three tail
         // sentinels of the context arrays.
@@ -1789,111 +1350,6 @@ impl Segmenter {
         }
         Ok((&buf.ranges, &buf.pos_tags))
     }
-
-    /// Builds the attribute set for a specific index (used by the corpus
-    /// processing pipeline, where the public callbacks expect a `HashSet`).
-    fn get_attributes(
-        &self,
-        i: usize,
-        tags: &[&'static str],
-        chars: &[&str],
-        types: &[&'static str],
-    ) -> HashSet<String> {
-        let mut attrs = HashSet::with_capacity(48);
-        self.write_attributes(i, tags, chars, types, &mut |attr| {
-            attrs.insert(attr.to_string());
-        });
-        attrs
-    }
-
-    /// Collects the attributes for a position into a reusable `Vec<String>`,
-    /// reusing the existing string allocations where possible.
-    ///
-    /// Test-only since the packed POS scorer (issue #143): kept as part of
-    /// the string-keyed reference path
-    /// ([`segment_with_pos_reference`](Self::segment_with_pos_reference)).
-    #[cfg(test)]
-    fn collect_attributes(
-        &self,
-        i: usize,
-        tags: &[&'static str],
-        chars: &[&str],
-        types: &[&'static str],
-        out: &mut Vec<String>,
-    ) {
-        let mut idx = 0;
-        self.write_attributes(i, tags, chars, types, &mut |attr| {
-            if idx < out.len() {
-                out[idx].clear();
-                out[idx].push_str(attr);
-            } else {
-                out.push(attr.to_string());
-            }
-            idx += 1;
-        });
-        out.truncate(idx);
-    }
-
-    /// Writes each attribute for position `i` into a reusable buffer and
-    /// passes it to `sink`. The feature template itself is defined once in
-    /// [`crate::packed_model::TEMPLATES`]; this renders each template of the
-    /// segmenter's [`TemplateSet`] (the language's, from
-    /// [`Language::templates`]) as `{prefix}:{slot values}`
-    /// via plain `push_str` (no `core::fmt`), in table order.
-    ///
-    /// # Panics
-    /// Panics if `i` is less than 3 or if `i + 2` exceeds the length of
-    /// `chars` or `types`. Callers must ensure that `i` is within the valid
-    /// range `[3, chars.len() - 3)`.
-    fn write_attributes(
-        &self,
-        i: usize,
-        tags: &[&'static str],
-        chars: &[&str],
-        types: &[&'static str],
-        sink: &mut dyn FnMut(&str),
-    ) {
-        let mut buf = String::with_capacity(32);
-        for template in self.templates.templates() {
-            buf.clear();
-            buf.push_str(template.prefix);
-            buf.push(':');
-            for slot in template.slots {
-                buf.push_str(match *slot {
-                    Slot::Tag(d) => tags[i - 3 + d as usize],
-                    Slot::Chr(d) => chars[i - 3 + d as usize],
-                    Slot::Typ(d) => types[i - 3 + d as usize],
-                });
-            }
-            sink(&buf);
-        }
-        // SY templates: the syllables around a run of spaces, at the gaps on
-        // both of its sides (#333), or around the gap after a mark that
-        // separates syllables (#416).
-        if self.templates.sy {
-            let separator = self.language.syllable_separator();
-            let codes = self.language.type_codes();
-            let n = chars.len();
-            let class = |q: usize| {
-                if q < 3 || q >= n - 3 {
-                    return UnitClass::Edge;
-                }
-                // The writer has type codes; only the two ids matter here.
-                let is = |id: &u8| codes[usize::from(*id)] == types[q];
-                let type_id = [separator.space, separator.mark].into_iter().flatten().find(is);
-                separator.class(type_id.unwrap_or(u8::MAX), chars[q].chars().next())
-            };
-            if let Some(units) = units_around_gap(i, class) {
-                write_syllable_features(
-                    &units,
-                    self.templates.sy_wide,
-                    &mut |b, a, e| chars[a..e].iter().for_each(|c| push_unit_text(b, c)),
-                    &mut buf,
-                    sink,
-                );
-            }
-        }
-    }
 }
 
 #[cfg(test)]
@@ -1901,17 +1357,21 @@ mod tests {
     use super::*;
 
     use std::path::PathBuf;
-    use std::sync::atomic::AtomicBool;
 
     use unicode_normalization::UnicodeNormalization;
 
     use crate::bundled;
-    use crate::packed_model::TEMPLATES;
-    use crate::perceptron::AveragedPerceptron;
+    use crate::model::tagger::{LexiconEntry, TaggerModel};
+    use crate::packed_model::{Slot, TEMPLATES};
+
+    /// A segmenter without a feature: every character is a word.
+    fn untrained(language: Language) -> Segmenter {
+        synthetic_segmenter(language, "0.0\n")
+    }
 
     #[test]
     fn test_char_type_japanese() {
-        let segmenter = Segmenter::new(Language::Japanese);
+        let segmenter = untrained(Language::Japanese);
 
         assert_eq!(segmenter.char_type('あ'), "I"); // Hiragana
         assert_eq!(segmenter.char_type('漢'), "H"); // Kanji
@@ -1923,7 +1383,7 @@ mod tests {
 
     #[test]
     fn test_char_type_chinese() {
-        let segmenter = Segmenter::new(Language::Chinese);
+        let segmenter = untrained(Language::Chinese);
 
         assert_eq!(segmenter.char_type('的'), "F"); // Function word
         assert_eq!(segmenter.char_type('中'), "C"); // CJK Unified
@@ -1936,7 +1396,7 @@ mod tests {
 
     #[test]
     fn test_char_type_korean() {
-        let segmenter = Segmenter::new(Language::Korean);
+        let segmenter = untrained(Language::Korean);
 
         assert_eq!(segmenter.char_type('는'), "E"); // Particle (topic marker)
         assert_eq!(segmenter.char_type('가'), "SN"); // Hangul Syllable without 받침
@@ -1950,7 +1410,7 @@ mod tests {
 
     #[test]
     fn test_char_type_english() {
-        let segmenter = Segmenter::new(Language::English);
+        let segmenter = untrained(Language::English);
 
         assert_eq!(segmenter.char_type('T'), "U"); // Uppercase
         assert_eq!(segmenter.char_type('t'), "A"); // Lowercase
@@ -1963,7 +1423,7 @@ mod tests {
 
     #[test]
     fn test_char_type_thai() {
-        let segmenter = Segmenter::new(Language::Thai);
+        let segmenter = untrained(Language::Thai);
 
         assert_eq!(segmenter.char_type('ก'), "C"); // Consonant
         assert_eq!(segmenter.char_type('เ'), "L"); // Leading vowel
@@ -1978,7 +1438,7 @@ mod tests {
     #[test]
     fn test_char_type_vietnamese() {
         // English's types (#333).
-        let segmenter = Segmenter::new(Language::Vietnamese);
+        let segmenter = untrained(Language::Vietnamese);
 
         assert_eq!(segmenter.char_type('V'), "U"); // ASCII uppercase
         assert_eq!(segmenter.char_type('a'), "A"); // ASCII lowercase
@@ -1990,7 +1450,7 @@ mod tests {
     #[test]
     fn test_char_type_classical_chinese() {
         // Chinese's types (#334).
-        let segmenter = Segmenter::new(Language::ClassicalChinese);
+        let segmenter = untrained(Language::ClassicalChinese);
 
         assert_eq!(segmenter.char_type('不'), "F"); // Modern function word
         assert_eq!(segmenter.char_type('之'), "C"); // CJK Unified
@@ -2002,7 +1462,7 @@ mod tests {
     #[test]
     fn test_char_type_cantonese() {
         // Chinese's types with Cantonese function words in "F" (#382).
-        let segmenter = Segmenter::new(Language::Cantonese);
+        let segmenter = untrained(Language::Cantonese);
 
         assert_eq!(segmenter.char_type('嘅'), "F"); // Cantonese function word
         assert_eq!(segmenter.char_type('㗎'), "F"); // Function word in Extension A
@@ -2016,7 +1476,7 @@ mod tests {
     fn test_char_type_lao() {
         // Thai's codes, with the Lao letters in the classes of their Thai
         // counterparts (#388).
-        let segmenter = Segmenter::new(Language::Lao);
+        let segmenter = untrained(Language::Lao);
 
         assert_eq!(segmenter.char_type('ກ'), "C"); // Consonant
         assert_eq!(segmenter.char_type('ເ'), "L"); // Leading vowel
@@ -2033,7 +1493,7 @@ mod tests {
     fn test_char_type_classical_tibetan() {
         // The letters and the signs on them are one class; the tsheg that
         // ends a syllable has its own (#416).
-        let segmenter = Segmenter::new(Language::ClassicalTibetan);
+        let segmenter = untrained(Language::ClassicalTibetan);
 
         assert_eq!(segmenter.char_type('ཀ'), "C"); // Consonant
         assert_eq!(segmenter.char_type('\u{0F72}'), "C"); // Vowel sign i (combining)
@@ -2050,7 +1510,7 @@ mod tests {
     fn test_char_type_spanish() {
         // French's types (#474): letters with diacritics are letters, and
         // the inverted marks are "O".
-        let segmenter = Segmenter::new(Language::Spanish);
+        let segmenter = untrained(Language::Spanish);
 
         assert_eq!(segmenter.char_type('ñ'), "A"); // Lowercase
         assert_eq!(segmenter.char_type('Á'), "U"); // Uppercase
@@ -2066,7 +1526,7 @@ mod tests {
     fn test_char_type_portuguese() {
         // French's types (#465): letters with diacritics are letters, and
         // the ordinal signs are "O".
-        let segmenter = Segmenter::new(Language::Portuguese);
+        let segmenter = untrained(Language::Portuguese);
 
         assert_eq!(segmenter.char_type('ã'), "A"); // Lowercase
         assert_eq!(segmenter.char_type('Õ'), "U"); // Uppercase
@@ -2080,94 +1540,10 @@ mod tests {
     }
 
     #[test]
-    fn test_add_corpus_with_writer() {
-        let segmenter = Segmenter::new(Language::Japanese);
-        let sentence = "テスト です";
-        let mut collected = Vec::new();
-
-        segmenter.add_corpus_with_writer(sentence, |attrs, label| {
-            collected.push((attrs, label));
-        });
-
-        // "テスト です" has 5 characters; the callback loop runs for indices 4..8
-        // (skipping the first character at index 3), producing 4 instances.
-        assert_eq!(collected.len(), 4);
-
-        // Exactly one word boundary (at "で", start of second word "です")
-        let positive_count = collected.iter().filter(|(_, label)| *label == 1).count();
-        let negative_count = collected.iter().filter(|(_, label)| *label == -1).count();
-        assert_eq!(positive_count, 1);
-        assert_eq!(negative_count, 3);
-
-        // Check that attributes contain expected keys
-        let (attrs, _) = &collected[0];
-        assert!(attrs.iter().any(|a| a.starts_with("UW")));
-        assert!(attrs.iter().any(|a| a.starts_with("UC")));
-    }
-
-    #[test]
-    fn test_add_corpus_tsv_with_writer() {
-        let segmenter = Segmenter::new(Language::Korean);
-        // Space-preserving TSV corpus: 나는 + inter-eojeol space + 봄 + period.
-        // Training text is "나는 봄." (5 chars); the callback skips the first
-        // character, producing 4 instances: 는, ' ', 봄, '.'.
-        let sentence = "나는\t \t봄\t.";
-        let mut collected = Vec::new();
-
-        segmenter.add_corpus_tsv_with_writer(sentence, |attrs, label| {
-            collected.push((attrs, label));
-        });
-
-        assert_eq!(collected.len(), 4);
-
-        // Per-position boundary labels: 는 is a continuation of 나는; the
-        // space, 봄, and '.' each start a token.
-        let labels: Vec<i8> = collected.iter().map(|(_, label)| *label).collect();
-        assert_eq!(labels, vec![-1, 1, 1, 1]);
-
-        // The space character must appear inside UW context features, proving
-        // the training text preserved it.
-        let has_space_feature = collected
-            .iter()
-            .any(|(attrs, _)| attrs.iter().any(|a| a.starts_with("UW") && a.ends_with(' ')));
-        assert!(has_space_feature, "expected a UW feature whose value is the space character");
-    }
-
-    #[test]
-    fn test_add_corpus_tsv_ignores_empty_tokens() {
-        let segmenter = Segmenter::new(Language::Korean);
-        let mut with_empty = Vec::new();
-        segmenter.add_corpus_tsv_with_writer("나는\t\t봄", |attrs, label| {
-            with_empty.push((attrs, label));
-        });
-        let mut without_empty = Vec::new();
-        segmenter.add_corpus_tsv_with_writer("나는\t봄", |attrs, label| {
-            without_empty.push((attrs, label));
-        });
-        // The empty token contributes no characters, so both corpora are
-        // identical to the pipeline.
-        assert_eq!(with_empty, without_empty);
-    }
-
-    #[test]
-    fn test_add_corpus() {
-        let mut segmenter = Segmenter::new(Language::Japanese);
-        let sentence = "テスト です";
-        segmenter.add_corpus(sentence);
-        // Should not panic or add anything, just a smoke test
-    }
-
-    #[test]
     fn test_segment() {
         let sentence = "これはテストです。";
 
-        let model_file = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../models")
-            .join("japanese.model");
-        let mut learner = AdaBoost::new(0.01, 100);
-        learner.load_model_from_path(&model_file).unwrap();
-
-        let segmenter = Segmenter::with_learner(Language::Japanese, learner);
+        let segmenter = Segmenter::new(open("japanese.model"));
 
         let result = segmenter.segment(sentence);
 
@@ -2183,424 +1559,10 @@ mod tests {
     }
 
     #[test]
-    fn test_add_sentence_empty() {
-        let mut segmenter = Segmenter::new(Language::Japanese);
-        segmenter.add_corpus("");
-        // Should not panic or add anything
-    }
-
-    #[test]
     fn test_segment_empty_sentence() {
-        let segmenter = Segmenter::new(Language::Japanese);
+        let segmenter = untrained(Language::Japanese);
         let result = segmenter.segment("");
         assert!(result.is_empty());
-    }
-
-    #[test]
-    fn test_get_attributes() {
-        let segmenter = Segmenter::new(Language::Japanese);
-
-        let tags: Vec<&'static str> = vec!["U"; 7];
-
-        let chars = vec![
-            "B3", // index 0
-            "B2", // index 1
-            "B1", // index 2
-            "あ", // index 3
-            "い", // index 4
-            "う", // index 5
-            "E1", // index 6
-        ];
-
-        let types: Vec<&'static str> = vec!["O", "O", "O", "O", "I", "I", "O"];
-
-        let attrs = segmenter.get_attributes(4, &tags, &chars, &types);
-        assert!(attrs.contains("UW4:い"));
-        assert!(attrs.contains("UC4:I"));
-        assert!(attrs.contains("UP3:U"));
-        // Language-specific WC features (Japanese includes them)
-        assert!(attrs.contains("WC1:あI")); // w3 + c4
-        assert!(attrs.contains("WC2:Oい")); // c3 + w4
-        assert!(attrs.contains("WC3:あO")); // w3 + c3
-        assert!(attrs.contains("WC4:いI")); // w4 + c4
-        // Character trigrams (Japanese, English and Thai include them)
-        assert!(attrs.contains("TW1:B2B1あ")); // w1 + w2 + w3
-        assert!(attrs.contains("TW4:いうE1")); // w4 + w5 + w6
-        // 38 base features (UP/BP/UW/BW/UC/BC/TC/UQ/BQ/TQ) + 4 WC + 4 TW features
-        assert_eq!(attrs.len(), 46);
-    }
-
-    #[test]
-    fn test_write_attributes_exact_strings_japanese() {
-        // Pin test for issue #136: the exact attribute strings AND their
-        // emission order are load-bearing. The strings are the model's feature
-        // keys, and segment() sums f64 weights in emission order (float
-        // addition is not associative), so neither may change. Every slot in
-        // the fixture holds a distinct value so that any slot-mapping mistake
-        // changes the output.
-        let segmenter = Segmenter::new(Language::Japanese);
-        let tags: Vec<&'static str> = vec!["U", "B", "O", "U", "B", "O", "U"];
-        let chars = vec!["B3", "B2", "B1", "あ", "い", "う", "E1"];
-        let types: Vec<&'static str> = vec!["O", "P", "A", "N", "I", "H", "K"];
-
-        let mut attrs: Vec<String> = Vec::new();
-        segmenter.collect_attributes(4, &tags, &chars, &types, &mut attrs);
-
-        let expected = [
-            "UP1:B",
-            "UP2:O",
-            "UP3:U",
-            "BP1:BO",
-            "BP2:OU",
-            "UW1:B2",
-            "UW2:B1",
-            "UW3:あ",
-            "UW4:い",
-            "UW5:う",
-            "UW6:E1",
-            "BW1:B1あ",
-            "BW2:あい",
-            "BW3:いう",
-            "UC1:P",
-            "UC2:A",
-            "UC3:N",
-            "UC4:I",
-            "UC5:H",
-            "UC6:K",
-            "BC1:AN",
-            "BC2:NI",
-            "BC3:IH",
-            "TC1:PAN",
-            "TC2:ANI",
-            "TC3:NIH",
-            "TC4:IHK",
-            "UQ1:BP",
-            "UQ2:OA",
-            "UQ3:UN",
-            "BQ1:OAN",
-            "BQ2:ONI",
-            "BQ3:UAN",
-            "BQ4:UNI",
-            "TQ1:OPAN",
-            "TQ2:OANI",
-            "TQ3:UPAN",
-            "TQ4:UANI",
-            "WC1:あI",
-            "WC2:Nい",
-            "WC3:あN",
-            "WC4:いI",
-            "TW1:B2B1あ",
-            "TW2:B1あい",
-            "TW3:あいう",
-            "TW4:いうE1",
-        ];
-        assert_eq!(attrs, expected);
-    }
-
-    #[test]
-    fn test_write_attributes_exact_strings_with_tw() {
-        // A segmenter writes the strings of its own template set: with the
-        // TW* templates in the set (#336), the strings of the set without
-        // them are followed by the four character trigrams, sentinels
-        // included: TW(k+1) reads context indices i-3+k..=i-1+k.
-        let with_set = |templates| {
-            Segmenter::with_learner_and_templates(
-                Language::Japanese,
-                templates,
-                AdaBoost::default(),
-            )
-        };
-        let tags: Vec<&'static str> = vec!["U", "B", "O", "U", "B", "O", "U"];
-        let chars = vec!["B3", "B2", "B1", "あ", "い", "う", "E1"];
-        let types: Vec<&'static str> = vec!["O", "P", "A", "N", "I", "H", "K"];
-
-        let mut with_tw: Vec<String> = Vec::new();
-        with_set(TemplateSet {
-            wc: true,
-            tw: true,
-            qw: false,
-            sy: false,
-            sy_wide: false,
-        })
-        .collect_attributes(4, &tags, &chars, &types, &mut with_tw);
-        let mut without_tw: Vec<String> = Vec::new();
-        with_set(TemplateSet {
-            wc: true,
-            tw: false,
-            qw: false,
-            sy: false,
-            sy_wide: false,
-        })
-        .collect_attributes(4, &tags, &chars, &types, &mut without_tw);
-
-        let tw = ["TW1:B2B1あ", "TW2:B1あい", "TW3:あいう", "TW4:いうE1"];
-        assert_eq!(with_tw[..without_tw.len()], without_tw[..]);
-        assert_eq!(with_tw[without_tw.len()..], tw);
-    }
-
-    #[test]
-    fn test_write_attributes_exact_strings_with_qw() {
-        // With the QW* templates in the set (#343), the strings of the set
-        // without them are followed by the three character 4-grams,
-        // sentinels included: QW(k+1) reads context indices i-3+k..=i+k.
-        // The same holds for a set with QW* but no TW* (as Korean would
-        // have it), where the 4-grams follow the base templates.
-        let with_set = |templates| {
-            Segmenter::with_learner_and_templates(
-                Language::Japanese,
-                templates,
-                AdaBoost::default(),
-            )
-        };
-        let tags: Vec<&'static str> = vec!["U", "B", "O", "U", "B", "O", "U"];
-        let chars = vec!["B3", "B2", "B1", "あ", "い", "う", "E1"];
-        let types: Vec<&'static str> = vec!["O", "P", "A", "N", "I", "H", "K"];
-        let qw = ["QW1:B2B1あい", "QW2:B1あいう", "QW3:あいうE1"];
-
-        let pairs = [
-            (
-                TemplateSet::ALL,
-                TemplateSet {
-                    wc: true,
-                    tw: true,
-                    qw: false,
-                    sy: false,
-                    sy_wide: false,
-                },
-            ),
-            (
-                TemplateSet {
-                    wc: false,
-                    tw: false,
-                    qw: true,
-                    sy: false,
-                    sy_wide: false,
-                },
-                TemplateSet {
-                    wc: false,
-                    tw: false,
-                    qw: false,
-                    sy: false,
-                    sy_wide: false,
-                },
-            ),
-        ];
-        for (with, without) in pairs {
-            let mut with_qw: Vec<String> = Vec::new();
-            with_set(with).collect_attributes(4, &tags, &chars, &types, &mut with_qw);
-            let mut without_qw: Vec<String> = Vec::new();
-            with_set(without).collect_attributes(4, &tags, &chars, &types, &mut without_qw);
-            assert_eq!(with_qw[..without_qw.len()], without_qw[..], "{with:?}");
-            assert_eq!(with_qw[without_qw.len()..], qw, "{with:?}");
-        }
-    }
-
-    #[test]
-    fn test_write_attributes_exact_strings_korean() {
-        // Korean counterpart of the pin test above: 38 features (no WC*), and
-        // the two-character type codes SN/SF concatenate without separators.
-        let segmenter = Segmenter::new(Language::Korean);
-        let tags: Vec<&'static str> = vec!["U", "B", "O", "U", "B", "O", "U"];
-        let chars = vec!["B3", "B2", "B1", "한", "국", "어", "E1"];
-        let types: Vec<&'static str> = vec!["O", "E", "SN", "SF", "J", "G", "H"];
-
-        let mut attrs: Vec<String> = Vec::new();
-        segmenter.collect_attributes(4, &tags, &chars, &types, &mut attrs);
-
-        let expected = [
-            "UP1:B",
-            "UP2:O",
-            "UP3:U",
-            "BP1:BO",
-            "BP2:OU",
-            "UW1:B2",
-            "UW2:B1",
-            "UW3:한",
-            "UW4:국",
-            "UW5:어",
-            "UW6:E1",
-            "BW1:B1한",
-            "BW2:한국",
-            "BW3:국어",
-            "UC1:E",
-            "UC2:SN",
-            "UC3:SF",
-            "UC4:J",
-            "UC5:G",
-            "UC6:H",
-            "BC1:SNSF",
-            "BC2:SFJ",
-            "BC3:JG",
-            "TC1:ESNSF",
-            "TC2:SNSFJ",
-            "TC3:SFJG",
-            "TC4:JGH",
-            "UQ1:BE",
-            "UQ2:OSN",
-            "UQ3:USF",
-            "BQ1:OSNSF",
-            "BQ2:OSFJ",
-            "BQ3:USNSF",
-            "BQ4:USFJ",
-            "TQ1:OESNSF",
-            "TQ2:OSNSFJ",
-            "TQ3:UESNSF",
-            "TQ4:USNSFJ",
-        ];
-        assert_eq!(attrs, expected);
-    }
-
-    #[test]
-    fn test_collect_attributes_reuses_buffer() {
-        let segmenter = Segmenter::new(Language::Japanese);
-        let tags: Vec<&'static str> = vec!["U"; 7];
-        let chars = vec!["B3", "B2", "B1", "あ", "い", "う", "E1"];
-        let types: Vec<&'static str> = vec!["O", "O", "O", "O", "I", "I", "O"];
-
-        let mut buf: Vec<String> = Vec::new();
-        segmenter.collect_attributes(4, &tags, &chars, &types, &mut buf);
-        assert_eq!(buf.len(), 46);
-        // The slice contents must match the HashSet variant.
-        let set = segmenter.get_attributes(4, &tags, &chars, &types);
-        for attr in &buf {
-            assert!(set.contains(attr), "missing from set: {}", attr);
-        }
-        // A second collection reuses the buffer and yields the same result.
-        segmenter.collect_attributes(4, &tags, &chars, &types, &mut buf);
-        assert_eq!(buf.len(), 46);
-    }
-
-    #[test]
-    #[should_panic]
-    fn test_get_attributes_panics_index_too_low() {
-        let segmenter = Segmenter::new(Language::Japanese);
-        let tags: Vec<&'static str> = vec!["U"; 7];
-        let chars = vec!["B3", "B2", "B1", "あ", "い", "う", "E1"];
-        let types: Vec<&'static str> = vec!["O"; 7];
-        // i=2 is out of valid range [3, chars.len()-3); should panic on chars[i-3]
-        let _ = segmenter.get_attributes(2, &tags, &chars, &types);
-    }
-
-    #[test]
-    #[should_panic]
-    fn test_get_attributes_panics_index_too_high() {
-        let segmenter = Segmenter::new(Language::Japanese);
-        let tags: Vec<&'static str> = vec!["U"; 7];
-        let chars = vec!["B3", "B2", "B1", "あ", "い", "う", "E1"];
-        let types: Vec<&'static str> = vec!["O"; 7];
-        // i=5 means i+2=7 which exceeds chars.len()=7; should panic on chars[i+2]
-        let _ = segmenter.get_attributes(5, &tags, &chars, &types);
-    }
-
-    #[test]
-    fn test_get_attributes_korean() {
-        let segmenter = Segmenter::new(Language::Korean);
-
-        let tags: Vec<&'static str> = vec!["U"; 7];
-
-        let chars = vec![
-            "B3", // index 0
-            "B2", // index 1
-            "B1", // index 2
-            "한", // index 3
-            "국", // index 4
-            "어", // index 5
-            "E1", // index 6
-        ];
-
-        let types: Vec<&'static str> = vec!["O", "O", "O", "SF", "SF", "SN", "O"];
-
-        let attrs = segmenter.get_attributes(4, &tags, &chars, &types);
-        assert!(attrs.contains("UW4:국"));
-        assert!(attrs.contains("UC4:SF"));
-        // Korean does NOT include WC features
-        assert!(!attrs.contains("WC1:한SF"));
-        assert!(!attrs.contains("WC2:SF국"));
-        // 38 base features only (Korean does not include WC word-character features)
-        assert_eq!(attrs.len(), 38);
-    }
-
-    // --- POS corpus pipeline tests ---
-
-    #[test]
-    fn test_add_corpus_with_pos_writer() {
-        let segmenter = Segmenter::new(Language::Japanese);
-        let corpus = "テスト/NOUN です/AUX";
-        let mut collected = Vec::new();
-
-        segmenter.add_corpus_with_pos_writer(corpus, |attrs, label| {
-            collected.push((attrs, label));
-        });
-
-        // "テストです" has 5 characters; the POS pipeline emits every
-        // position including the first one (i=3..8), producing 5 instances:
-        // テ=B-NOUN, ス=O, ト=O, で=B-AUX, す=O.
-        assert_eq!(collected.len(), 5);
-        assert_eq!(collected[0].1, SegmentLabel::B(Upos::NOUN));
-
-        let boundary_count = collected.iter().filter(|(_, l)| l.is_boundary()).count();
-        assert_eq!(boundary_count, 2); // B-NOUN at "テ" and B-AUX at "で"
-
-        // Check the B-AUX label
-        let b_aux = collected.iter().find(|(_, l)| *l == SegmentLabel::B(Upos::AUX));
-        assert!(b_aux.is_some());
-    }
-
-    #[test]
-    fn test_add_corpus_tsv_with_pos_writer() {
-        // Space-preserving POS corpus (issue #198): the literal-space token
-        // becomes one B-labeled position of its own, and the space character
-        // reaches the training text so neighbouring positions see it.
-        let segmenter = Segmenter::new(Language::English);
-        let corpus = "do/AUX\t \tit/PRON";
-        let mut collected = Vec::new();
-
-        segmenter.add_corpus_tsv_with_pos_writer(corpus, |attrs, label| {
-            collected.push((attrs, label));
-        });
-
-        // "do it" has 5 characters, the space included: d=B-AUX, o=O,
-        // " "=B-X, i=B-PRON, t=O.
-        assert_eq!(collected.len(), 5);
-        assert_eq!(collected[0].1, SegmentLabel::B(Upos::AUX));
-        // The space token has no /POS suffix, so it is labeled B-X; the
-        // two-stage extractor collapses every stage-1 label to B/O, making
-        // the tag itself inert there.
-        assert_eq!(collected[2].1, SegmentLabel::B(Upos::X));
-        assert_eq!(collected[3].1, SegmentLabel::B(Upos::PRON));
-
-        let boundary_count = collected.iter().filter(|(_, l)| l.is_boundary()).count();
-        assert_eq!(boundary_count, 3); // "do", the space, and "it"
-
-        // The space character must be visible in the feature context -- this
-        // is the whole reason the TSV variant exists.
-        assert!(
-            collected.iter().any(|(attrs, _)| attrs.contains("UW4: ")),
-            "the space character must reach the training features"
-        );
-    }
-
-    #[test]
-    fn test_pos_writer_emits_first_position() {
-        // Regression test for #100: the POS pipeline must emit the first
-        // character position (its label carries the first word's POS, which
-        // segment_with_pos predicts at inference), while the AdaBoost
-        // boundary pipeline keeps skipping it (the boundary label at the
-        // first position is degenerate — always a word start).
-        let segmenter = Segmenter::new(Language::Japanese);
-
-        let mut pos_labels = Vec::new();
-        segmenter.add_corpus_with_pos_writer("テスト/NOUN です/AUX", |_, label| {
-            pos_labels.push(label);
-        });
-        assert_eq!(pos_labels.len(), 5);
-        assert_eq!(pos_labels[0], SegmentLabel::B(Upos::NOUN));
-
-        let mut boundary_instances = 0;
-        segmenter.add_corpus_with_writer("テスト です", |_, _| {
-            boundary_instances += 1;
-        });
-        assert_eq!(boundary_instances, 4); // AdaBoost path still starts at i=4
     }
 
     // --- Packed scoring path tests (#136) ---
@@ -2619,11 +1581,9 @@ mod tests {
         "漢字とtestと123。",
     ];
 
-    fn load_adaboost(model: &str) -> AdaBoost {
-        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../models").join(model);
-        let mut learner = AdaBoost::new(0.01, 100);
-        learner.load_model_from_path(&path).unwrap();
-        learner
+    /// Opens a bundled model.
+    fn open(name: &str) -> Model {
+        Model::open(&bundled::root().join("models").join(name)).unwrap()
     }
 
     /// The reference reads its input as given, while `segment` scores the
@@ -2657,22 +1617,18 @@ mod tests {
         // japanese.model exercises the WC merged rows and the TW triples;
         // its WC-free and TW-free copies exercise the skip of an empty WC
         // or TW table.
-        let full = Segmenter::with_learner(Language::Japanese, load_adaboost("japanese.model"));
-        assert!(full.with_packed(|p| !p.wc.is_empty() && !p.tw.is_empty()));
-        let without_wc = Segmenter::with_learner(
-            Language::Japanese,
-            load_adaboost_without("japanese.model", crate::packed_model::WC_IDS),
-        );
+        let full = Segmenter::new(open("japanese.model"));
+        assert!(!full.packed.wc.is_empty() && !full.packed.tw.is_empty());
+        let without_wc =
+            Segmenter::new(open_without("japanese.model", crate::packed_model::WC_IDS));
         assert!(
-            without_wc.with_packed(|p| p.wc.is_empty() && !p.tw.is_empty()),
+            without_wc.packed.wc.is_empty() && !without_wc.packed.tw.is_empty(),
             "WC features must be filtered out"
         );
-        let without_tw = Segmenter::with_learner(
-            Language::Japanese,
-            load_adaboost_without("japanese.model", crate::packed_model::TW_IDS),
-        );
+        let without_tw =
+            Segmenter::new(open_without("japanese.model", crate::packed_model::TW_IDS));
         assert!(
-            without_tw.with_packed(|p| !p.wc.is_empty() && p.tw.is_empty()),
+            !without_tw.packed.wc.is_empty() && without_tw.packed.tw.is_empty(),
             "TW features must be filtered out"
         );
         for segmenter in [&full, &without_wc, &without_tw] {
@@ -2685,8 +1641,8 @@ mod tests {
     fn test_segment_differential_chinese_model() {
         let sentences =
             ["这是一个测试。", "我喜欢吃中国菜。", "他在北京工作。", "好", "2024年的春天。"];
-        let segmenter = Segmenter::with_learner(Language::Chinese, load_adaboost("chinese.model"));
-        assert!(segmenter.with_packed(|p| !p.wc.is_empty() && p.tw.is_empty()));
+        let segmenter = Segmenter::new(open("chinese.model"));
+        assert!(!segmenter.packed.wc.is_empty() && segmenter.packed.tw.is_empty());
         assert_segment_matches_reference(&segmenter, &sentences);
         assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
     }
@@ -2695,7 +1651,7 @@ mod tests {
     fn test_segment_differential_korean_model() {
         let sentences =
             ["이것은 테스트입니다.", "나는 고양이를 좋아한다.", "한국어 형태소 분석기.", "글"];
-        let segmenter = Segmenter::with_learner(Language::Korean, load_adaboost("korean.model"));
+        let segmenter = Segmenter::new(open("korean.model"));
         assert_segment_matches_reference(&segmenter, &sentences);
         assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
     }
@@ -2710,8 +1666,8 @@ mod tests {
             "word",
         ];
         // english.model is tag-free and has TW rows (issue #336).
-        let segmenter = Segmenter::with_learner(Language::English, load_adaboost("english.model"));
-        assert!(segmenter.with_packed(|p| !p.has_tag_features && !p.tw.is_empty()));
+        let segmenter = Segmenter::new(open("english.model"));
+        assert!(!segmenter.packed.has_tag_features && !segmenter.packed.tw.is_empty());
         assert_segment_matches_reference(&segmenter, &sentences);
         assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
     }
@@ -2734,10 +1690,9 @@ mod tests {
         // path with multi-byte Thai characters and literal space tokens,
         // with TW and QW rows and without WC rows (Thai uses the 38 base
         // templates, TW and QW).
-        let segmenter = Segmenter::with_learner(Language::Thai, load_adaboost("thai.model"));
-        assert!(segmenter.with_packed(|p| {
-            p.has_tag_features && p.wc.is_empty() && !p.tw.is_empty() && !p.qw.is_empty()
-        }));
+        let segmenter = Segmenter::new(open("thai.model"));
+        let p = &segmenter.packed;
+        assert!(p.has_tag_features && p.wc.is_empty() && !p.tw.is_empty() && !p.qw.is_empty());
         assert_segment_matches_reference(&segmenter, &THAI_SENTENCES);
         assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
     }
@@ -2761,13 +1716,9 @@ mod tests {
         // classical_chinese.model is tag-free and has the base templates
         // only (#334), so this exercises the pointwise path with no WC, TW
         // or QW rows.
-        let segmenter = Segmenter::with_learner(
-            Language::ClassicalChinese,
-            load_adaboost("classical_chinese.model"),
-        );
-        assert!(segmenter.with_packed(|p| {
-            !p.has_tag_features && p.wc.is_empty() && p.tw.is_empty() && p.qw.is_empty()
-        }));
+        let segmenter = Segmenter::new(open("classical_chinese.model"));
+        let p = &segmenter.packed;
+        assert!(!p.has_tag_features && p.wc.is_empty() && p.tw.is_empty() && p.qw.is_empty());
         assert_segment_matches_reference(&segmenter, &CLASSICAL_CHINESE_SENTENCES);
         assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
     }
@@ -2792,11 +1743,9 @@ mod tests {
         // cantonese.model is tag-free with WC rows and no TW or QW rows
         // (#382), so this exercises the pointwise path with the merged
         // char/type rows.
-        let segmenter =
-            Segmenter::with_learner(Language::Cantonese, load_adaboost("cantonese.model"));
-        assert!(segmenter.with_packed(|p| {
-            !p.has_tag_features && !p.wc.is_empty() && p.tw.is_empty() && p.qw.is_empty()
-        }));
+        let segmenter = Segmenter::new(open("cantonese.model"));
+        let p = &segmenter.packed;
+        assert!(!p.has_tag_features && !p.wc.is_empty() && p.tw.is_empty() && p.qw.is_empty());
         assert_segment_matches_reference(&segmenter, &CANTONESE_SENTENCES);
         assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
     }
@@ -2821,10 +1770,9 @@ mod tests {
         // spanish.model is tag-free with TW rows and no WC or QW rows
         // (#474): the pointwise path with the type triples, on multi-byte
         // Latin letters.
-        let segmenter = Segmenter::with_learner(Language::Spanish, load_adaboost("spanish.model"));
-        assert!(segmenter.with_packed(|p| {
-            !p.has_tag_features && p.wc.is_empty() && !p.tw.is_empty() && p.qw.is_empty()
-        }));
+        let segmenter = Segmenter::new(open("spanish.model"));
+        let p = &segmenter.packed;
+        assert!(!p.has_tag_features && p.wc.is_empty() && !p.tw.is_empty() && p.qw.is_empty());
         assert_segment_matches_reference(&segmenter, &SPANISH_SENTENCES);
         assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
     }
@@ -2849,11 +1797,9 @@ mod tests {
         // portuguese.model is tag-free with TW rows and no WC or QW rows
         // (#465): the pointwise path with the type triples, on multi-byte
         // Latin letters.
-        let segmenter =
-            Segmenter::with_learner(Language::Portuguese, load_adaboost("portuguese.model"));
-        assert!(segmenter.with_packed(|p| {
-            !p.has_tag_features && p.wc.is_empty() && !p.tw.is_empty() && p.qw.is_empty()
-        }));
+        let segmenter = Segmenter::new(open("portuguese.model"));
+        let p = &segmenter.packed;
+        assert!(!p.has_tag_features && p.wc.is_empty() && !p.tw.is_empty() && p.qw.is_empty());
         assert_segment_matches_reference(&segmenter, &PORTUGUESE_SENTENCES);
         assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
     }
@@ -2897,20 +1843,20 @@ mod tests {
         // pointwise path with the joint decision of a space and without
         // syllable features. lao_pos.model's stage 1 has the tag features:
         // the tagged path, with TW and QW and no joint decision.
-        let segmenter = Segmenter::with_learner(Language::Lao, load_adaboost("lao.model"));
-        assert!(segmenter.with_packed(|p| {
+        let segmenter = Segmenter::new(open("lao.model"));
+        let p = &segmenter.packed;
+        assert!(
             !p.has_tag_features
                 && p.wc.is_empty()
                 && !p.tw.is_empty()
                 && !p.qw.is_empty()
                 && p.sy.is_empty()
-        }));
+        );
         assert_segment_matches_reference(&segmenter, &LAO_SENTENCES);
         assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
         assert_segment_into_matches(&segmenter, &LAO_SENTENCES);
-        let segmenter =
-            Segmenter::with_two_stage_learner(Language::Lao, load_two_stage("lao_pos.model"));
-        assert!(segmenter.with_packed(|p| p.has_tag_features && p.sy.is_empty()));
+        let segmenter = Segmenter::new(open("lao_pos.model"));
+        assert!(segmenter.packed.has_tag_features && segmenter.packed.sy.is_empty());
         assert_segment_matches_reference(&segmenter, &LAO_SENTENCES);
         assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
         assert_segment_into_matches(&segmenter, &LAO_SENTENCES);
@@ -2925,7 +1871,7 @@ mod tests {
         let text = std::fs::read_to_string(&path).unwrap();
         let lines: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
         assert!(lines.len() > 600, "Lao corpus unexpectedly small: {}", lines.len());
-        let segmenter = Segmenter::with_learner(Language::Lao, load_adaboost("lao.model"));
+        let segmenter = Segmenter::new(open("lao.model"));
         let diverged = lines
             .iter()
             .filter(|line| segmenter.segment(line) != segmenter.segment_reference(line))
@@ -2963,24 +1909,21 @@ mod tests {
         // features of both groups (#416): the pointwise path with those of
         // two syllables on each side of a tsheg. classical_tibetan_pos.model
         // has them in stage 1 next to the tag features: the tagged path.
-        let language = Language::ClassicalTibetan;
-        let segmenter = Segmenter::with_learner(language, load_adaboost("classical_tibetan.model"));
-        assert!(segmenter.with_packed(|p| {
+        let segmenter = Segmenter::new(open("classical_tibetan.model"));
+        let p = &segmenter.packed;
+        assert!(
             !p.has_tag_features
                 && p.wc.is_empty()
                 && !p.tw.is_empty()
                 && p.qw.is_empty()
                 && !p.sy.is_empty()
                 && p.sy_wide
-        }));
+        );
         assert_segment_matches_reference(&segmenter, &CLASSICAL_TIBETAN_SENTENCES);
         assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
         assert_segment_into_matches(&segmenter, &CLASSICAL_TIBETAN_SENTENCES);
-        let segmenter = Segmenter::with_two_stage_learner(
-            language,
-            load_two_stage("classical_tibetan_pos.model"),
-        );
-        assert!(segmenter.with_packed(|p| p.has_tag_features && p.sy_wide));
+        let segmenter = Segmenter::new(open("classical_tibetan_pos.model"));
+        assert!(segmenter.packed.has_tag_features && segmenter.packed.sy_wide);
         assert_segment_matches_reference(&segmenter, &CLASSICAL_TIBETAN_SENTENCES);
         assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
         assert_segment_into_matches(&segmenter, &CLASSICAL_TIBETAN_SENTENCES);
@@ -2994,10 +1937,7 @@ mod tests {
         let text = bundled::corpus_text(Language::ClassicalTibetan);
         let lines: Vec<&str> = text.lines().take(40).collect();
         assert_eq!(lines.len(), 40);
-        let segmenter = Segmenter::with_learner(
-            Language::ClassicalTibetan,
-            load_adaboost("classical_tibetan.model"),
-        );
+        let segmenter = Segmenter::new(open("classical_tibetan.model"));
         let diverged = lines
             .iter()
             .filter(|line| segmenter.segment(line) != segmenter.segment_reference(line))
@@ -3030,23 +1970,20 @@ mod tests {
         // (#333): the pointwise path with syllable features and the joint
         // decision of a space. vietnamese_pos.model's stage 1 has the tag
         // features and SY: the tagged path, with SY and no joint decision.
-        let segmenter =
-            Segmenter::with_learner(Language::Vietnamese, load_adaboost("vietnamese.model"));
-        assert!(segmenter.with_packed(|p| {
+        let segmenter = Segmenter::new(open("vietnamese.model"));
+        let p = &segmenter.packed;
+        assert!(
             !p.has_tag_features
                 && p.wc.is_empty()
                 && p.tw.is_empty()
                 && p.qw.is_empty()
                 && !p.sy.is_empty()
-        }));
+        );
         assert_segment_matches_reference(&segmenter, &VIETNAMESE_SENTENCES);
         assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
         assert_segment_into_matches(&segmenter, &VIETNAMESE_SENTENCES);
-        let segmenter = Segmenter::with_two_stage_learner(
-            Language::Vietnamese,
-            load_two_stage("vietnamese_pos.model"),
-        );
-        assert!(segmenter.with_packed(|p| p.has_tag_features && !p.sy.is_empty()));
+        let segmenter = Segmenter::new(open("vietnamese_pos.model"));
+        assert!(segmenter.packed.has_tag_features && !segmenter.packed.sy.is_empty());
         assert_segment_matches_reference(&segmenter, &VIETNAMESE_SENTENCES);
         assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
         assert_segment_into_matches(&segmenter, &VIETNAMESE_SENTENCES);
@@ -3062,8 +1999,7 @@ mod tests {
         let text = std::fs::read_to_string(&path).unwrap();
         let lines: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
         assert!(lines.len() > 400, "Vietnamese corpus unexpectedly small: {}", lines.len());
-        let segmenter =
-            Segmenter::with_learner(Language::Vietnamese, load_adaboost("vietnamese.model"));
+        let segmenter = Segmenter::new(open("vietnamese.model"));
         let diverged = lines
             .iter()
             .filter(|line| segmenter.segment(line) != segmenter.segment_reference(line))
@@ -3185,46 +2121,6 @@ mod tests {
     }
 
     #[test]
-    fn test_write_attributes_syllable_strings_vietnamese() {
-        // #333: at the gaps on both sides of a space, the Vietnamese
-        // attributes end with SY1..SY3 of the syllables around it,
-        // lowercased; elsewhere they have none. English never writes them.
-        let segmenter = Segmenter::new(Language::Vietnamese);
-        let (chars, types) = segmenter.sentence_context("Hôm Nay trời");
-        let tags = vec!["U"; chars.len()];
-        let mut attrs = Vec::new();
-        let expected = ["SY1:hôm", "SY2:nay", "SY3:hôm nay"];
-        for i in [6, 7] {
-            segmenter.collect_attributes(i, &tags, &chars, &types, &mut attrs);
-            assert_eq!(attrs[attrs.len() - 3..], expected, "position {i}");
-        }
-        for i in [4, 5, 8, 9] {
-            segmenter.collect_attributes(i, &tags, &chars, &types, &mut attrs);
-            assert!(!attrs.iter().any(|a| a.starts_with("SY")), "position {i}: {attrs:?}");
-        }
-        let english = Segmenter::new(Language::English);
-        english.collect_attributes(6, &tags, &chars, &types, &mut attrs);
-        assert!(!attrs.iter().any(|a| a.starts_with("SY")), "{attrs:?}");
-    }
-
-    #[test]
-    fn test_write_attributes_syllable_strings_classical_tibetan() {
-        // #416: at the gap after a tsheg, the attributes end with SY1..SY7
-        // of the two syllables on each side; elsewhere they have none.
-        let segmenter = Segmenter::new(Language::ClassicalTibetan);
-        let (chars, types) = segmenter.sentence_context("ང་ཁ་ས་ཀ།");
-        let tags = vec!["U"; chars.len()];
-        let mut attrs = Vec::new();
-        segmenter.collect_attributes(7, &tags, &chars, &types, &mut attrs);
-        let expected = ["SY1:ཁ", "SY2:ས", "SY3:ཁ ས", "SY4:ང", "SY5:ཀ", "SY6:ང ཁ", "SY7:ས ཀ"];
-        assert_eq!(attrs[attrs.len() - 7..], expected);
-        for i in [4, 6, 8, 10] {
-            segmenter.collect_attributes(i, &tags, &chars, &types, &mut attrs);
-            assert!(!attrs.iter().any(|a| a.starts_with("SY")), "position {i}: {attrs:?}");
-        }
-    }
-
-    #[test]
     fn test_classical_tibetan_syllable_features_decide_after_a_tsheg() {
         // #416: one weight on each syllable template, over a bias that joins
         // every gap. The template decides at the gap after the tsheg between
@@ -3232,139 +2128,11 @@ mod tests {
         let text = "ང་ཁ་ས་ཀ་";
         for feature in ["SY1:ཁ", "SY2:ས", "SY3:ཁ ས", "SY4:ང", "SY5:ཀ", "SY6:ང ཁ", "SY7:ས ཀ"]
         {
-            let version = if feature < "SY4" { "v4" } else { "v5" };
-            let model = format!("litsea-segmentation {version}\n{feature}\t2.0\n-1.0\n");
+            let model = format!("{feature}\t2.0\n-1.0\n");
             let segmenter = synthetic_segmenter(Language::ClassicalTibetan, &model);
             assert_eq!(segment_checked(&segmenter, text), ["ང་ཁ་", "ས་ཀ་"], "{feature}");
             assert_segment_matches_reference(&segmenter, &[text]);
         }
-    }
-
-    #[test]
-    fn test_bundled_models_parse_in_their_template_sets() {
-        // #336: every feature of a bundled segmentation model, and of a
-        // bundled POS model's stage 1, parses for a template of its
-        // language's set. A model trained with templates the language does
-        // not use (an experiment's build, say) would otherwise lose those
-        // weights at load without an error. #349: every `*.model` in
-        // `models/` is checked, with its language taken from its file name,
-        // so a new language's models need no case here; a file whose name
-        // is not a language fails. A syllable feature (#333) is kept by
-        // string when the set has its group, as `PackedModel::build` does.
-        fn unparsed_features(language: Language, learner: &AdaBoost) -> Vec<String> {
-            let set = language.templates();
-            let mut keys = Vec::new();
-            let mut unparsed = Vec::new();
-            for (feature, _) in learner.feature_weights() {
-                if crate::syllable::syllable_feature_group(feature)
-                    .is_some_and(|group| set.contains_group(group))
-                {
-                    continue;
-                }
-                keys.clear();
-                crate::packed_model::parse_feature_keys(language, set, feature, &mut keys);
-                if keys.is_empty() {
-                    unparsed.push(feature.to_string());
-                }
-            }
-            unparsed
-        }
-
-        // Every failure is collected, so one run names every wrong model.
-        let mut wrong = Vec::new();
-        for bundled in &bundled::models() {
-            let (language, name, path) = (bundled.language, &bundled.name, bundled.path());
-            let unparsed = if bundled.pos {
-                let mut learner = TwoStageLearner::new();
-                learner
-                    .load_model_from_path(&path)
-                    .map(|()| unparsed_features(language, learner.stage1()))
-            } else {
-                let mut learner = AdaBoost::new(0.01, 100);
-                learner
-                    .load_model_from_path(&path)
-                    .map(|()| unparsed_features(language, &learner))
-            };
-            match unparsed {
-                Err(e) => wrong.push(format!("{name}: does not load: {e}")),
-                Ok(unparsed) if !unparsed.is_empty() => wrong.push(format!(
-                    "{name}: {} features parse for no {language} template, e.g. {:?}",
-                    unparsed.len(),
-                    &unparsed[..unparsed.len().min(5)]
-                )),
-                Ok(_) => {}
-            }
-        }
-        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
-    }
-
-    #[test]
-    fn test_bundled_models_declare_the_version_their_features_need() {
-        // #347: every bundled model declares exactly the format version its
-        // non-zero features need, in the lines the writers would write for
-        // it. Declaring less fails at load. Declaring more, or a `v1` line
-        // (which the writers never write), loads, but then engines that read
-        // only older versions refuse a model they could read: litsea 0.16.0
-        // refuses any version line. Every `*.model` in `models/` is checked,
-        // so a new language's models need no case here.
-
-        // The version line that a segmentation model, or the `[stage1]`
-        // section of a two-stage model, starts with: none below version 2.
-        let expected_line =
-            |version: u32| (version > 1).then(|| format!("litsea-segmentation v{version}"));
-        // The version line a model or section starts with, if any.
-        let declared_line = |first: Option<&str>| {
-            first.filter(|line| line.starts_with("litsea-segmentation")).map(str::to_string)
-        };
-
-        // Every mismatch is collected, so one run names every wrong model.
-        let mut wrong = Vec::new();
-        for bundled in &bundled::models() {
-            let (name, path) = (&bundled.name, bundled.path());
-            let text = std::fs::read_to_string(&path).unwrap();
-            let lines: Vec<&str> = text.lines().collect();
-            if bundled.pos {
-                let mut learner = TwoStageLearner::new();
-                if let Err(e) = learner.load_model_from_path(&path) {
-                    wrong.push(format!("{name}: does not load: {e}"));
-                    continue;
-                }
-                let needed = learner.stage1().required_format_version();
-                let magic = format!("litsea-two-stage v{needed}");
-                if lines.first() != Some(&magic.as_str()) {
-                    wrong.push(format!(
-                        "{name}: magic line {:?}, expected {magic:?}",
-                        lines.first()
-                    ));
-                }
-                let stage1_first = lines
-                    .iter()
-                    .position(|line| *line == "[stage1]")
-                    .and_then(|i| lines.get(i + 1).copied());
-                let declared = declared_line(stage1_first);
-                if declared != expected_line(needed) {
-                    wrong.push(format!(
-                        "{name}: [stage1] version line {declared:?}, expected {:?}",
-                        expected_line(needed)
-                    ));
-                }
-            } else {
-                let mut learner = AdaBoost::new(0.01, 100);
-                if let Err(e) = learner.load_model_from_path(&path) {
-                    wrong.push(format!("{name}: does not load: {e}"));
-                    continue;
-                }
-                let needed = learner.required_format_version();
-                let declared = declared_line(lines.first().copied());
-                if declared != expected_line(needed) {
-                    wrong.push(format!(
-                        "{name}: version line {declared:?}, expected {:?}",
-                        expected_line(needed)
-                    ));
-                }
-            }
-        }
-        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 
     #[test]
@@ -3375,8 +2143,7 @@ mod tests {
         let text = std::fs::read_to_string(&path).unwrap();
         let lines: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).take(100).collect();
         assert!(!lines.is_empty());
-        let segmenter =
-            Segmenter::with_learner(Language::Japanese, load_adaboost("japanese.model"));
+        let segmenter = Segmenter::new(open("japanese.model"));
         assert_segment_matches_reference(&segmenter, &lines);
     }
 
@@ -3418,54 +2185,49 @@ mod tests {
         ];
         // Tagged path, with and without the WC merged rows and the TW
         // triples.
-        for learner in [
-            load_adaboost("japanese.model"),
-            load_adaboost_without("japanese.model", crate::packed_model::WC_IDS),
-            load_adaboost_without("japanese.model", crate::packed_model::TW_IDS),
+        for model in [
+            open("japanese.model"),
+            open_without("japanese.model", crate::packed_model::WC_IDS),
+            open_without("japanese.model", crate::packed_model::TW_IDS),
         ] {
-            let segmenter = Segmenter::with_learner(Language::Japanese, learner);
+            let segmenter = Segmenter::new(model);
             assert_segment_into_matches(&segmenter, &sentences);
             assert_segment_into_matches(&segmenter, &STRESS_SENTENCES);
         }
         // Tagged path without WC rows: thai.model, with multi-byte Thai
         // characters and literal space tokens.
-        let segmenter = Segmenter::with_learner(Language::Thai, load_adaboost("thai.model"));
+        let segmenter = Segmenter::new(open("thai.model"));
         assert_segment_into_matches(&segmenter, &THAI_SENTENCES);
         // Pointwise fast path (#183): korean.model is tag-free, and its
         // corpus contains multi-byte Hangul plus literal space tokens.
-        let segmenter = Segmenter::with_learner(Language::Korean, load_adaboost("korean.model"));
+        let segmenter = Segmenter::new(open("korean.model"));
         assert_segment_into_matches(
             &segmenter,
             &["이것은 테스트입니다.", "나는 고양이를 좋아한다.", "글", "2024년 봄."],
         );
         // Pointwise fast path: english.model is tag-free too, with literal
         // space tokens and ASCII text.
-        let segmenter = Segmenter::with_learner(Language::English, load_adaboost("english.model"));
+        let segmenter = Segmenter::new(open("english.model"));
         assert_segment_into_matches(
             &segmenter,
             &["This is a test.", "I don't know.", "Google's search engine.", "word"],
         );
         // Pointwise fast path with the base templates only:
         // classical_chinese.model, with a 4-byte character.
-        let segmenter = Segmenter::with_learner(
-            Language::ClassicalChinese,
-            load_adaboost("classical_chinese.model"),
-        );
+        let segmenter = Segmenter::new(open("classical_chinese.model"));
         assert_segment_into_matches(&segmenter, &CLASSICAL_CHINESE_SENTENCES);
         // Pointwise fast path with WC rows: cantonese.model.
-        let segmenter =
-            Segmenter::with_learner(Language::Cantonese, load_adaboost("cantonese.model"));
+        let segmenter = Segmenter::new(open("cantonese.model"));
         assert_segment_into_matches(&segmenter, &CANTONESE_SENTENCES);
         // Pointwise fast path with TW and QW rows and the joint decision of
         // a space: lao.model.
-        let segmenter = Segmenter::with_learner(Language::Lao, load_adaboost("lao.model"));
+        let segmenter = Segmenter::new(open("lao.model"));
         assert_segment_into_matches(&segmenter, &LAO_SENTENCES);
         // Pointwise fast path with TW rows alone: spanish.model.
-        let segmenter = Segmenter::with_learner(Language::Spanish, load_adaboost("spanish.model"));
+        let segmenter = Segmenter::new(open("spanish.model"));
         assert_segment_into_matches(&segmenter, &SPANISH_SENTENCES);
         // The same with portuguese.model.
-        let segmenter =
-            Segmenter::with_learner(Language::Portuguese, load_adaboost("portuguese.model"));
+        let segmenter = Segmenter::new(open("portuguese.model"));
         assert_segment_into_matches(&segmenter, &PORTUGUESE_SENTENCES);
         // Empty input yields an empty range slice.
         let mut buf = SegmentBuffer::new();
@@ -3479,9 +2241,8 @@ mod tests {
         // long -> short -> long again, across models with and without tag
         // features. This is the load-bearing test for the clear/refill
         // logic — stale range, tag, or score entries would surface here.
-        let tagged = Segmenter::with_learner(Language::Japanese, load_adaboost("japanese.model"));
-        let pointwise =
-            Segmenter::with_learner(Language::Japanese, load_adaboost_tag_free("japanese.model"));
+        let tagged = Segmenter::new(open("japanese.model"));
+        let pointwise = Segmenter::new(open_tag_free("japanese.model"));
         let sequence = [
             "東京都に住んでいます。価格は1000円です。これはテストです。",
             "字",
@@ -3502,39 +2263,34 @@ mod tests {
         }
     }
 
-    /// Loads a bundled model with its tag-dependent (`UP*`/`BP*`/`UQ*`/
-    /// `BQ*`/`TQ*`) feature lines filtered out, producing a pointwise model
-    /// that exercises `segment()`'s tag-free fast path (#183).
-    fn load_adaboost_tag_free(model: &str) -> AdaBoost {
-        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../models").join(model);
-        let text = std::fs::read_to_string(&path).unwrap();
-        let filtered: String = text
-            .lines()
-            .filter(|l| !crate::packed_model::is_tag_dependent_feature(l))
-            .collect::<Vec<_>>()
-            .join("\n");
-        let mut learner = AdaBoost::default();
-        learner.load_model_from_reader(filtered.as_bytes()).unwrap();
-        learner
+    /// Opens a bundled segmentation model without the features that `drop`
+    /// chooses.
+    fn open_filtered(name: &str, drop: impl Fn(&str) -> bool) -> Model {
+        let model = open(name);
+        assert!(model.tagger().is_none());
+        let weights = model.boundary().weights().filter(|(feature, _)| !drop(feature));
+        let weights = weights.map(|(feature, weight)| (feature.to_string(), weight)).collect();
+        Model::new(model.language(), BoundaryModel::new(weights, model.bias()), None)
     }
 
-    /// Loads a bundled model with the feature lines of the templates `ids`
-    /// (for example `WC_IDS` or `TW_IDS`) filtered out. Every bundled
-    /// Japanese model carries `WC*` and `TW*` weights, so these filtered
-    /// models are what exercise `segment()`'s skip of an empty `WC` or `TW`
-    /// table for a language that uses those templates.
-    fn load_adaboost_without(model: &str, ids: std::ops::Range<usize>) -> AdaBoost {
-        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../models").join(model);
-        let text = std::fs::read_to_string(&path).unwrap();
-        let excluded = |line: &str| {
-            crate::packed_model::TEMPLATES[ids.clone()]
+    /// Opens a bundled model without its tag-dependent (`UP*`/`BP*`/`UQ*`/
+    /// `BQ*`/`TQ*`) features: a pointwise model that exercises `segment()`'s
+    /// tag-free fast path (#183).
+    fn open_tag_free(name: &str) -> Model {
+        open_filtered(name, crate::packed_model::is_tag_dependent_feature)
+    }
+
+    /// Opens a bundled model without the features of the templates `ids` (for
+    /// example `WC_IDS` or `TW_IDS`). Every bundled Japanese model carries
+    /// `WC*` and `TW*` weights, so these filtered models are what exercise
+    /// `segment()`'s skip of an empty `WC` or `TW` table for a language that
+    /// uses those templates.
+    fn open_without(name: &str, ids: std::ops::Range<usize>) -> Model {
+        open_filtered(name, |feature| {
+            TEMPLATES[ids.clone()]
                 .iter()
-                .any(|t| line.strip_prefix(t.prefix).is_some_and(|rest| rest.starts_with(':')))
-        };
-        let filtered: String = text.lines().filter(|l| !excluded(l)).collect::<Vec<_>>().join("\n");
-        let mut learner = AdaBoost::default();
-        learner.load_model_from_reader(filtered.as_bytes()).unwrap();
-        learner
+                .any(|t| feature.strip_prefix(t.prefix).is_some_and(|rest| rest.starts_with(':')))
+        })
     }
 
     #[test]
@@ -3544,10 +2300,9 @@ mod tests {
         // bundled model, confirm the gate actually fires, and run the same
         // differential coverage as the tagged path gets: fixed sentences,
         // stress sentences, and real bocchan text.
-        let segmenter =
-            Segmenter::with_learner(Language::Japanese, load_adaboost_tag_free("japanese.model"));
+        let segmenter = Segmenter::new(open_tag_free("japanese.model"));
         assert!(
-            segmenter.with_packed(|p| !p.has_tag_features),
+            !segmenter.packed.has_tag_features,
             "tag-filtered model must take the pointwise fast path"
         );
         let sentences = [
@@ -3568,8 +2323,8 @@ mod tests {
         assert_segment_matches_reference(&segmenter, &lines);
 
         // Control: the unfiltered bundled model takes the tagged path.
-        let tagged = Segmenter::with_learner(Language::Japanese, load_adaboost("japanese.model"));
-        assert!(tagged.with_packed(|p| p.has_tag_features));
+        let tagged = Segmenter::new(open("japanese.model"));
+        assert!(tagged.packed.has_tag_features);
     }
 
     #[test]
@@ -3578,9 +2333,7 @@ mod tests {
         // each of these strings its own key so scoring matches the
         // string-keyed reference on inputs that generate them.
         let model = "BW1:B1x\t0.5\nUW1:B1\t0.4\nBW2:B1\t0.3\nUW4:x\t-0.2\n0.0\n";
-        let mut learner = AdaBoost::new(0.01, 100);
-        learner.load_model_from_reader(model.as_bytes()).unwrap();
-        let segmenter = Segmenter::with_learner(Language::Japanese, learner);
+        let segmenter = synthetic_segmenter(Language::Japanese, model);
         assert_segment_matches_reference(&segmenter, &["xyz", "B1x", "xB1", "B1", "x"]);
     }
 
@@ -3610,9 +2363,7 @@ mod tests {
         let inputs =
             ["あ", "あい", "あいう", "xあいうy", "ああああ", "あいあい", "いいあ", "あ漢い"];
         for model in single_feature_models {
-            let mut learner = AdaBoost::new(0.01, 100);
-            learner.load_model_from_reader(model.as_bytes()).unwrap();
-            let segmenter = Segmenter::with_learner(Language::Japanese, learner);
+            let segmenter = synthetic_segmenter(Language::Japanese, model);
             for input in inputs {
                 assert_eq!(
                     segmenter.segment(input),
@@ -3670,11 +2421,8 @@ mod tests {
                 TEMPLATES.iter().filter(|t| t.is_dense() && t.has_tag_slot()).collect();
             assert_eq!(templates.len(), 16);
             for template in templates {
-                let mut learner = AdaBoost::new(0.01, 100);
-                learner
-                    .load_model_from_reader(all_values_model(language, template).as_bytes())
-                    .unwrap();
-                let segmenter = Segmenter::with_learner(language, learner);
+                let segmenter =
+                    synthetic_segmenter(language, &all_values_model(language, template));
                 for sentence in &sentences {
                     assert_eq!(
                         segmenter.segment(sentence),
@@ -3690,9 +2438,8 @@ mod tests {
     /// A synthetic model for one character n-gram template (`TW*`, #336;
     /// `QW*`, #343), n being its slot count: a weight on every character
     /// n-gram of `sentences`, the sentinels at both ends included, with
-    /// bias 0 and the version line the template's group needs. The weights
-    /// are half-integers between -6.5 and 5.5 that vary from n-gram to
-    /// n-gram.
+    /// bias 0. The weights are half-integers between -6.5 and 5.5 that vary
+    /// from n-gram to n-gram.
     fn ngram_model(template: &crate::packed_model::Template, sentences: &[&str]) -> String {
         let mut ngrams = std::collections::BTreeSet::new();
         for sentence in sentences {
@@ -3706,7 +2453,7 @@ mod tests {
                 ngrams.insert(ngram.concat());
             }
         }
-        let mut model = format!("litsea-segmentation v{}\n", template.group.format_version());
+        let mut model = String::new();
         for (k, ngram) in ngrams.iter().enumerate() {
             let weight = ((k * 7 + 3) % 13) as f64 - 6.5;
             model.push_str(&format!("{}:{ngram}\t{weight}\n", template.prefix));
@@ -3743,12 +2490,9 @@ mod tests {
                 text.lines().filter(|line| !line.is_empty()).take(20).collect();
             sentences.extend(STRESS_SENTENCES);
             for template in &TEMPLATES[crate::packed_model::TW_IDS] {
-                let mut learner = AdaBoost::new(0.01, 100);
-                learner
-                    .load_model_from_reader(ngram_model(template, &sentences).as_bytes())
-                    .unwrap();
-                let segmenter = Segmenter::with_learner_and_templates(language, set, learner);
-                assert!(segmenter.with_packed(|p| !p.tw.is_empty()));
+                let model = ngram_model(template, &sentences);
+                let segmenter = synthetic_segmenter_with(language, set, &model);
+                assert!(!segmenter.packed.tw.is_empty());
                 let mut joined = 0;
                 for sentence in &sentences {
                     let got = segmenter.segment(sentence);
@@ -3809,12 +2553,9 @@ mod tests {
                 text.lines().filter(|line| !line.is_empty()).take(20).collect();
             sentences.extend(STRESS_SENTENCES);
             for template in &TEMPLATES[crate::packed_model::QW_IDS] {
-                let mut learner = AdaBoost::new(0.01, 100);
-                learner
-                    .load_model_from_reader(ngram_model(template, &sentences).as_bytes())
-                    .unwrap();
-                let segmenter = Segmenter::with_learner_and_templates(language, set, learner);
-                assert!(segmenter.with_packed(|p| !p.qw.is_empty() && p.tw.is_empty()));
+                let model = ngram_model(template, &sentences);
+                let segmenter = synthetic_segmenter_with(language, set, &model);
+                assert!(!segmenter.packed.qw.is_empty() && segmenter.packed.tw.is_empty());
                 let mut joined = 0;
                 for sentence in &sentences {
                     let got = segmenter.segment(sentence);
@@ -3842,12 +2583,9 @@ mod tests {
         // "TW3:E1E1" both (sentinel E1, 'E', '1') and ('E', '1', sentinel
         // E1). Only one reading of each occurs in a sentence; the packed
         // table keeps both, so the weight applies whichever it is.
-        let model = "litsea-segmentation v2\nTW1:B1B1\t-5\nTW2:B1B1\t-5\nTW3:E1E1\t-5\n\
+        let model = "TW1:B1B1\t-5\nTW2:B1B1\t-5\nTW3:E1E1\t-5\n\
                      TW4:E1E1\t-5\n1.0\n";
-        let mut learner = AdaBoost::new(0.01, 100);
-        learner.load_model_from_reader(model.as_bytes()).unwrap();
-        let segmenter =
-            Segmenter::with_learner_and_templates(Language::Japanese, TemplateSet::ALL, learner);
+        let segmenter = synthetic_segmenter_with(Language::Japanese, TemplateSet::ALL, model);
         let sentences = ["B1xy", "xyE1", "B1E1", "B1B1", "E1E1", "xB1E1y"];
         assert_segment_matches_reference(&segmenter, &sentences);
         // Bias 1 splits every character; the weights join the start of
@@ -3864,12 +2602,9 @@ mod tests {
         // produces, "QW3:E1E1E2" is ('E', '1', E1, E2) and two more. The
         // packed table keeps every reading, so the weight applies to the
         // one that occurs.
-        let model = "litsea-segmentation v3\nQW1:B2B1B1\t-5\nQW2:B1B1x\t-5\n\
+        let model = "QW1:B2B1B1\t-5\nQW2:B1B1x\t-5\n\
                      QW2:yE1E1\t-5\nQW3:E1E1E2\t-5\n1.0\n";
-        let mut learner = AdaBoost::new(0.01, 100);
-        learner.load_model_from_reader(model.as_bytes()).unwrap();
-        let segmenter =
-            Segmenter::with_learner_and_templates(Language::Japanese, TemplateSet::ALL, learner);
+        let segmenter = synthetic_segmenter_with(Language::Japanese, TemplateSet::ALL, model);
         let sentences = ["B1xy", "xyE1", "B1E1", "B1B1", "E1E1", "xB1E1y"];
         assert_segment_matches_reference(&segmenter, &sentences);
         // Bias 1 splits every character; the weights join the start of
@@ -3880,82 +2615,40 @@ mod tests {
     }
 
     #[test]
-    fn test_segment_cache_invalidated_by_learner_mut() {
-        // Loading another model through learner_mut() must drop the compiled
-        // table. Note load_model_from_reader MERGES into an already-populated
-        // learner, so the correct oracle is the string-keyed reference (which
-        // always reads the learner's current weights), not a fresh segmenter.
-        let sentence = "これはテストです。";
-        let mut segmenter =
-            Segmenter::with_learner(Language::Japanese, load_adaboost("japanese.model"));
-        let before = segmenter.segment(sentence);
-
-        // A one-feature model whose weight forbids a boundary before "テ",
-        // so the merged learner must segment the sentence differently.
-        let model = "UW4:テ\t-1000000\n0\n";
-        segmenter.learner_mut().load_model_from_reader(model.as_bytes()).unwrap();
-        let after = segmenter.segment(sentence);
-
-        assert_eq!(after, segmenter.segment_reference(sentence));
-        assert_ne!(before, after, "the merged model must actually disagree on this sentence");
-    }
-
-    #[test]
-    fn test_segment_cache_invalidated_by_add_corpus_and_train() {
-        // The add_corpus + learner_mut().train() workflow must also
-        // invalidate: afterwards segment() must equal the string-keyed
-        // reference (which always reads current weights).
-        let mut segmenter = Segmenter::new(Language::Japanese);
-        let _ = segmenter.segment("テストです");
-        for _ in 0..10 {
-            segmenter.add_corpus("テスト です");
-        }
-        let running = AtomicBool::new(true);
-        segmenter.learner_mut().train(&running);
-        assert_segment_matches_reference(&segmenter, &["テストです", "これはテストです。"]);
-    }
-
-    #[test]
     fn test_debug_impls() {
         // #129: user-facing types are debuggable.
-        let segmenter = Segmenter::new(Language::Japanese);
+        let segmenter = untrained(Language::Japanese);
         assert!(!format!("{:?}", segmenter).is_empty());
-        let extractor = crate::extractor::Extractor::new(Language::Japanese);
-        assert!(!format!("{:?}", extractor).is_empty());
         // #263: the user dictionary shows up in the segmenter's Debug output.
         let segmenter = segmenter.with_user_dictionary(UserDictionary::from_words(["あい"]));
         assert!(format!("{segmenter:?}").contains("user_dictionary: Some("));
     }
 
     #[test]
-    fn test_segment_with_pos_without_learner_errors() {
-        // #127: calling segment_with_pos without a two-stage learner returns
-        // a recoverable error instead of panicking.
-        let segmenter = Segmenter::new(Language::Japanese);
+    fn test_segment_with_pos_of_a_segmentation_model_errors() {
+        // #127: calling segment_with_pos with a model that has no tags
+        // returns a recoverable error instead of panicking.
+        let segmenter = untrained(Language::Japanese);
         let result = segmenter.segment_with_pos("これはテストです。");
-        assert!(matches!(result, Err(LitseaError::PosLearnerNotSet)));
-        // The empty sentence stays Ok regardless of learner state.
+        assert!(matches!(result, Err(LitseaError::PosUnavailable)));
+        // The empty sentence stays Ok with any model.
         assert!(segmenter.segment_with_pos("").unwrap().is_empty());
-    }
-
-    #[test]
-    fn test_process_corpus_with_pos_empty() {
-        let segmenter = Segmenter::new(Language::Japanese);
-        let mut called = false;
-        segmenter.add_corpus_with_pos_writer("", |_, _| {
-            called = true;
-        });
-        assert!(!called);
     }
 
     // ---- User dictionary (#263) ----
 
-    /// Builds a segmenter from an inline model text (the format of
-    /// `load_model_from_reader`: `feature\tweight` lines, then the bias).
-    fn synthetic_segmenter(language: Language, model: &str) -> Segmenter {
-        let mut learner = AdaBoost::default();
-        learner.load_model_from_reader(model.as_bytes()).unwrap();
-        Segmenter::with_learner(language, learner)
+    /// Builds a segmenter from an inline boundary section: `feature\tweight`
+    /// lines and the bias.
+    fn synthetic_segmenter(language: Language, boundary: &str) -> Segmenter {
+        Segmenter::new(Model::new(language, BoundaryModel::from_text(boundary), None))
+    }
+
+    /// The same with the templates of `set` instead of those of the language.
+    fn synthetic_segmenter_with(language: Language, set: TemplateSet, boundary: &str) -> Segmenter {
+        Segmenter::with_templates(
+            set,
+            &Model::new(language, BoundaryModel::from_text(boundary), None),
+        )
     }
 
     /// Bias −1 and no feature: every decision is O (pointwise), so the
@@ -3998,7 +2691,7 @@ mod tests {
 
     #[test]
     fn test_user_dictionary_accessors() {
-        let mut segmenter = Segmenter::new(Language::Japanese);
+        let mut segmenter = untrained(Language::Japanese);
         assert!(segmenter.user_dictionary().is_none());
         segmenter.set_user_dictionary(Some(dictionary(&["あい"], Some(0.5))));
         let dictionary = segmenter.user_dictionary().unwrap();
@@ -4143,14 +2836,9 @@ mod tests {
         // puts a boundary before い in `あいうえ`: あ | いうえ. `いう` then
         // flips one of its three constrained positions (its end), ratio
         // 1/3; without the TW weight it would flip two, ratio 2/3.
-        let learner = || {
-            let mut learner = AdaBoost::default();
-            let model = "litsea-segmentation v2\nTW2:B1あい\t2.0\n-1.0\n";
-            learner.load_model_from_reader(model.as_bytes()).unwrap();
-            learner
-        };
+        let model = "TW2:B1あい\t2.0\n-1.0\n";
         let tw = |words: &[&str], gate| {
-            Segmenter::with_learner_and_templates(Language::Japanese, TemplateSet::ALL, learner())
+            synthetic_segmenter_with(Language::Japanese, TemplateSet::ALL, model)
                 .with_user_dictionary(dictionary(words, gate))
         };
         assert_eq!(segment_checked(&tw(&[], None), "あいうえ"), vec!["あ", "いうえ"]);
@@ -4168,9 +2856,8 @@ mod tests {
             sy: false,
             sy_wide: false,
         };
-        let plain =
-            Segmenter::with_learner_and_templates(Language::Japanese, without_tw, learner())
-                .with_user_dictionary(dictionary(&["いう"], Some(0.5)));
+        let plain = synthetic_segmenter_with(Language::Japanese, without_tw, model)
+            .with_user_dictionary(dictionary(&["いう"], Some(0.5)));
         assert_eq!(segment_checked(&plain, "あいうえ"), vec!["あいうえ"]);
     }
 
@@ -4180,14 +2867,9 @@ mod tests {
         // characters at i-2..=i+1 and so fires before い too: あ | いうえ,
         // and `いう` flips one of three constrained positions (ratio 1/3)
         // instead of two.
-        let learner = || {
-            let mut learner = AdaBoost::default();
-            let model = "litsea-segmentation v3\nQW2:B1あいう\t2.0\n-1.0\n";
-            learner.load_model_from_reader(model.as_bytes()).unwrap();
-            learner
-        };
+        let model = "QW2:B1あいう\t2.0\n-1.0\n";
         let qw = |words: &[&str], gate| {
-            Segmenter::with_learner_and_templates(Language::Japanese, TemplateSet::ALL, learner())
+            synthetic_segmenter_with(Language::Japanese, TemplateSet::ALL, model)
                 .with_user_dictionary(dictionary(words, gate))
         };
         assert_eq!(segment_checked(&qw(&[], None), "あいうえ"), vec!["あ", "いうえ"]);
@@ -4205,9 +2887,8 @@ mod tests {
             sy: false,
             sy_wide: false,
         };
-        let plain =
-            Segmenter::with_learner_and_templates(Language::Japanese, without_qw, learner())
-                .with_user_dictionary(dictionary(&["いう"], Some(0.5)));
+        let plain = synthetic_segmenter_with(Language::Japanese, without_qw, model)
+            .with_user_dictionary(dictionary(&["いう"], Some(0.5)));
         assert_eq!(segment_checked(&plain, "あいうえ"), vec!["あいうえ"]);
     }
 
@@ -4228,12 +2909,12 @@ mod tests {
     fn test_user_dictionary_empty_or_absent_equals_no_dictionary() {
         let sentences =
             ["これはテストです。", "東京都に住んでいます。", "価格は1000円です。", "字"];
-        let loaders: [fn(&str) -> AdaBoost; 2] = [load_adaboost, load_adaboost_tag_free];
+        let loaders: [fn(&str) -> Model; 2] = [open, open_tag_free];
         for load in loaders {
-            let plain = Segmenter::with_learner(Language::Japanese, load("japanese.model"));
-            let empty = Segmenter::with_learner(Language::Japanese, load("japanese.model"))
+            let plain = Segmenter::new(load("japanese.model"));
+            let empty = Segmenter::new(load("japanese.model"))
                 .with_user_dictionary(UserDictionary::default());
-            let absent = Segmenter::with_learner(Language::Japanese, load("japanese.model"))
+            let absent = Segmenter::new(load("japanese.model"))
                 .with_user_dictionary(dictionary(&["存在しない語", "xyzzy"], Some(0.5)));
             for sentence in sentences.iter().chain(STRESS_SENTENCES.iter()) {
                 let want = plain.segment(sentence);
@@ -4261,10 +2942,10 @@ mod tests {
         let words = ["雪だるま", "新幹線"];
         let sequence =
             ["雪だるまを作る", "こんにちは", "東京の新幹線と雪だるま", "", "雪だるま", "字"];
-        let loaders: [fn(&str) -> AdaBoost; 2] = [load_adaboost, load_adaboost_tag_free];
+        let loaders: [fn(&str) -> Model; 2] = [open, open_tag_free];
         for load in loaders {
             for gate in [None, Some(0.5)] {
-                let segmenter = Segmenter::with_learner(Language::Japanese, load("japanese.model"))
+                let segmenter = Segmenter::new(load("japanese.model"))
                     .with_user_dictionary(dictionary(&words, gate));
                 let mut reused = SegmentBuffer::new();
                 for sentence in sequence {
@@ -4287,12 +2968,7 @@ mod tests {
 
     #[test]
     fn test_user_dictionary_applies_to_segment_with_pos() {
-        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../models")
-            .join("japanese_pos.model");
-        let mut learner = TwoStageLearner::new();
-        learner.load_model_from_path(&path).unwrap();
-        let segmenter = Segmenter::with_two_stage_learner(Language::Japanese, learner)
+        let segmenter = Segmenter::new(open("japanese_pos.model"))
             .with_user_dictionary(dictionary(&["雪だるま"], None));
         let tagged = segmenter.segment_with_pos("雪だるまを作る").unwrap();
         let words: Vec<&str> = tagged.iter().map(|(word, _)| word.as_str()).collect();
@@ -4302,8 +2978,7 @@ mod tests {
 
     #[test]
     fn test_user_dictionary_with_bundled_model() {
-        let segmenter =
-            Segmenter::with_learner(Language::Japanese, load_adaboost("japanese.model"));
+        let segmenter = Segmenter::new(open("japanese.model"));
         // Baselines pinned so the dictionary cases below are meaningful.
         assert_eq!(
             segment_checked(&segmenter, "雪だるまを作る"),
@@ -4451,22 +3126,20 @@ mod tests {
         // that would start or end inside a unit leaves the output as it is
         // without the dictionary; the same word at unit boundaries applies.
         let mut failures = Vec::new();
-        /// Language, model, words, text, output without and with them.
-        type Case = (Language, &'static str, &'static [&'static str], &'static str, Outputs);
+        /// Model, words, text, output without and with them.
+        type Case = (&'static str, &'static [&'static str], &'static str, Outputs);
         type Outputs = (&'static [&'static str], &'static [&'static str]);
         let cases: [Case; 5] = [
             (
-                Language::Vietnamese,
                 "vietnamese.model",
                 &["an ninh"],
                 "Công an ninh Bình bắt ban ninh.",
                 (
-                    &["Công an ninh", " ", "Bình", " ", "bắt", " ", "ban ninh", "."],
-                    &["Công", " ", "an ninh", " ", "Bình", " ", "bắt", " ", "ban ninh", "."],
+                    &["Công an ninh", " ", "Bình", " ", "bắt ban ninh", "."],
+                    &["Công", " ", "an ninh", " ", "Bình", " ", "bắt ban ninh", "."],
                 ),
             ),
             (
-                Language::English,
                 "english.model",
                 &["New York"],
                 "I visited New Yorkshire.",
@@ -4476,7 +3149,6 @@ mod tests {
                 ),
             ),
             (
-                Language::English,
                 "english.model",
                 &["New York"],
                 "I visited New York, then left.",
@@ -4489,7 +3161,6 @@ mod tests {
                 ),
             ),
             (
-                Language::Korean,
                 "korean.model",
                 &["현대 자동차", "현대"],
                 "현대증권 현대 자동차를 샀다.",
@@ -4499,15 +3170,14 @@ mod tests {
                 ),
             ),
             (
-                Language::Korean,
                 "korean.model",
                 &["현대 자동차"],
                 "현대 자동차 샀다.",
                 (&["현대", " ", "자동차", " ", "샀다", "."], &["현대 자동차", " ", "샀다", "."]),
             ),
         ];
-        for (language, model, words, text, (without, with)) in cases {
-            let segmenter = Segmenter::with_learner(language, load_adaboost(model));
+        for (model, words, text, (without, with)) in cases {
+            let segmenter = Segmenter::new(open(model));
             let got = segment_checked(&segmenter, text);
             if got != without {
                 failures.push(format!("{model} {text:?} without: {got:?}"));
@@ -4523,27 +3193,36 @@ mod tests {
 
     // ---- User dictionary tags (#264) ----
 
-    /// Stage-2 tagger for the tag tests: classes NOUN and VERB, with
-    /// surface features that lean `うえ` and `おか` to VERB. Any other
-    /// unknown word scores all zeros and gets class 0 (NOUN).
-    const TAG_STAGE2: &str = "2\nNOUN\nVERB\nWS:うえ\tVERB\t1\nWS:おか\tVERB\t1\n";
+    /// A POS model with the boundary section `boundary` and a classifier of
+    /// the tags NOUN and VERB, whose surface features lean the words `verbs`
+    /// to VERB. Any other word that `lexicon` does not have scores zero for
+    /// both and gets the first (NOUN).
+    fn pos_model(
+        language: Language,
+        boundary: &str,
+        verbs: &[&str],
+        lexicon: &[(&str, &[(Upos, u32)])],
+    ) -> Model {
+        let rows: Vec<String> = verbs.iter().map(|word| format!("WS:{word}")).collect();
+        let lexicon = lexicon.iter().map(|&(word, tags)| (word.to_string(), tags.to_vec()));
+        let tagger = TaggerModel::new(
+            vec![Upos::NOUN, Upos::VERB],
+            rows.iter().map(|feature| (feature.as_str(), &[0.0, 1.0][..])),
+            lexicon.collect::<Vec<(String, LexiconEntry)>>(),
+            0.99,
+        );
+        Model::new(language, BoundaryModel::from_text(boundary), Some(tagger))
+    }
 
-    /// A synthetic two-stage segmenter over the stage-1 model `stage1`
+    /// A synthetic two-stage segmenter over the boundary section `stage1`
     /// whose stage 2 reaches every tagging path on `あいうえおか`: `あい`
     /// is lexicon-fixed (NOUN), `うえ` is ambiguous in the lexicon and
     /// decided by the candidate-masked argmax (VERB), and `おか` is
     /// unknown and decided by the full argmax (VERB).
     fn two_stage_segmenter(stage1: &str) -> Segmenter {
-        let mut stage1_learner = AdaBoost::default();
-        stage1_learner.load_model_from_reader(stage1.as_bytes()).unwrap();
-        let mut stage2 = AveragedPerceptron::new();
-        stage2.load_model_from_reader(TAG_STAGE2.as_bytes()).unwrap();
-        let lexicon = vec![
-            ("あい".to_string(), vec![(Upos::NOUN, 1)]),
-            ("うえ".to_string(), vec![(Upos::NOUN, 3), (Upos::VERB, 2)]),
-        ];
-        let learner = TwoStageLearner::from_parts(stage1_learner, stage2, lexicon, 0.99).unwrap();
-        Segmenter::with_two_stage_learner(Language::Japanese, learner)
+        let lexicon: [(&str, &[(Upos, u32)]); 2] =
+            [("あい", &[(Upos::NOUN, 1)]), ("うえ", &[(Upos::NOUN, 3), (Upos::VERB, 2)])];
+        Segmenter::new(pos_model(Language::Japanese, stage1, &["うえ", "おか"], &lexicon))
     }
 
     /// A dictionary of untagged `words` and `tagged` words with their tags.
@@ -4570,13 +3249,6 @@ mod tests {
 
     fn owned(pairs: &[(&str, Upos)]) -> Vec<(String, Upos)> {
         pairs.iter().map(|&(word, pos)| (word.to_string(), pos)).collect()
-    }
-
-    fn load_two_stage(model: &str) -> TwoStageLearner {
-        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../models").join(model);
-        let mut learner = TwoStageLearner::new();
-        learner.load_model_from_path(&path).unwrap();
-        learner
     }
 
     #[test]
@@ -4697,16 +3369,10 @@ mod tests {
             [("山嵐", Upos::PROPN), ("赤シャツ", Upos::PROPN), ("うらなり", Upos::PROPN)];
         let words: Vec<&str> = tagged_words.iter().map(|&(word, _)| word).collect();
         let all_words: Vec<&str> = words.iter().copied().chain(["無鉄砲"]).collect();
-        let untagged = Segmenter::with_two_stage_learner(
-            Language::Japanese,
-            load_two_stage("japanese_pos.model"),
-        )
-        .with_user_dictionary(dictionary(&all_words, None));
-        let tagged = Segmenter::with_two_stage_learner(
-            Language::Japanese,
-            load_two_stage("japanese_pos.model"),
-        )
-        .with_user_dictionary(tagged_dictionary(&["無鉄砲"], &tagged_words, None));
+        let untagged = Segmenter::new(open("japanese_pos.model"))
+            .with_user_dictionary(dictionary(&all_words, None));
+        let tagged = Segmenter::new(open("japanese_pos.model"))
+            .with_user_dictionary(tagged_dictionary(&["無鉄砲"], &tagged_words, None));
 
         let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../resources/bocchan.txt");
         let text = std::fs::read_to_string(&path).unwrap();
@@ -4740,11 +3406,7 @@ mod tests {
     #[test]
     fn test_user_dictionary_tags_with_bundled_models() {
         let japanese = |dictionary: UserDictionary| {
-            Segmenter::with_two_stage_learner(
-                Language::Japanese,
-                load_two_stage("japanese_pos.model"),
-            )
-            .with_user_dictionary(dictionary)
+            Segmenter::new(open("japanese_pos.model")).with_user_dictionary(dictionary)
         };
         // Baselines: `ポケモン` is lexicon-fixed to NOUN, and `チャットGPT`
         // is unknown to the lexicon and gets NOUN from the full argmax.
@@ -4774,11 +3436,7 @@ mod tests {
         // A word containing a space is looked up whole. The tagger already
         // says PROPN for `New York`, so a different tag shows the override.
         let english = |dictionary: UserDictionary| {
-            Segmenter::with_two_stage_learner(
-                Language::English,
-                load_two_stage("english_pos.model"),
-            )
-            .with_user_dictionary(dictionary)
+            Segmenter::new(open("english_pos.model")).with_user_dictionary(dictionary)
         };
         let untagged = english(dictionary(&["New York"], None));
         let tagged = english(tagged_dictionary(&[], &[("New York", Upos::NOUN)], None));
@@ -4821,8 +3479,7 @@ mod tests {
             let model = &bundled.name;
             let sentence = bundled::sentence(bundled.language);
             let sentence = sentence.as_str();
-            let segmenter =
-                Segmenter::with_two_stage_learner(bundled.language, load_two_stage(model));
+            let segmenter = Segmenter::new(open(model));
             assert_segment_into_matches(&segmenter, &[sentence]);
             let mut buf = SegmentBuffer::new();
             let (ranges, tags) = segmenter.segment_with_pos_into(sentence, &mut buf).unwrap();
@@ -4843,19 +3500,11 @@ mod tests {
         // what a fresh buffer gives (segment_with_pos uses one per call),
         // with and without user-dictionary tags and across models. Stale
         // tags or scores would surface here.
-        let japanese = || {
-            Segmenter::with_two_stage_learner(
-                Language::Japanese,
-                load_two_stage("japanese_pos.model"),
-            )
-        };
+        let japanese = || Segmenter::new(open("japanese_pos.model"));
         let plain = japanese();
         let tagged =
             japanese().with_user_dictionary(tagged_dictionary(&[], &[("猫", Upos::VERB)], None));
-        let chinese = Segmenter::with_two_stage_learner(
-            Language::Chinese,
-            load_two_stage("chinese_pos.model"),
-        );
+        let chinese = Segmenter::new(open("chinese_pos.model"));
         let sequence = [
             "東京都に住んでいます。価格は1000円です。私の猫は可愛い。",
             "字",
@@ -4884,16 +3533,12 @@ mod tests {
     }
 
     #[test]
-    fn test_segment_with_pos_into_learner_contract() {
+    fn test_segment_with_pos_into_contract() {
         // Same contract as segment_with_pos: the empty sentence gives empty
-        // ranges and tags whatever the learner state (and whatever the
-        // buffer held before); otherwise no two-stage learner is an error.
-        let two_stage = Segmenter::with_two_stage_learner(
-            Language::Japanese,
-            load_two_stage("japanese_pos.model"),
-        );
-        let boundary_only =
-            Segmenter::with_learner(Language::Japanese, load_adaboost("japanese.model"));
+        // ranges and tags whatever the model (and whatever the buffer held
+        // before); otherwise a segmentation model is an error.
+        let two_stage = Segmenter::new(open("japanese_pos.model"));
+        let boundary_only = Segmenter::new(open("japanese.model"));
         let mut buf = SegmentBuffer::new();
         for segmenter in [&two_stage, &boundary_only] {
             two_stage.segment_with_pos_into("これはテストです。", &mut buf).unwrap();
@@ -4901,7 +3546,7 @@ mod tests {
             assert!(ranges.is_empty() && tags.is_empty(), "{ranges:?} {tags:?}");
         }
         let result = boundary_only.segment_with_pos_into("これはテストです。", &mut buf);
-        assert!(matches!(result, Err(LitseaError::PosLearnerNotSet)));
+        assert!(matches!(result, Err(LitseaError::PosUnavailable)));
     }
 
     #[test]
@@ -4909,9 +3554,9 @@ mod tests {
         // `segment` ignores tags: a tagged and an untagged dictionary give
         // the same tokens, and `segment_with_pos` still needs a two-stage
         // model.
-        let untagged = Segmenter::with_learner(Language::Japanese, load_adaboost("japanese.model"))
+        let untagged = Segmenter::new(open("japanese.model"))
             .with_user_dictionary(dictionary(&["雪だるま"], None));
-        let tagged = Segmenter::with_learner(Language::Japanese, load_adaboost("japanese.model"))
+        let tagged = Segmenter::new(open("japanese.model"))
             .with_user_dictionary(tagged_dictionary(&[], &[("雪だるま", Upos::PROPN)], None));
         for sentence in
             ["雪だるまを作る", "これはテストです。"].iter().chain(STRESS_SENTENCES.iter())
@@ -4920,7 +3565,7 @@ mod tests {
         }
         assert!(matches!(
             tagged.segment_with_pos("雪だるまを作る"),
-            Err(LitseaError::PosLearnerNotSet)
+            Err(LitseaError::PosUnavailable)
         ));
     }
 
@@ -4932,18 +3577,9 @@ mod tests {
     /// decided by the candidate-masked argmax (VERB), and `う` is unknown
     /// and decided by the full argmax (VERB).
     fn one_character_two_stage_segmenter() -> Segmenter {
-        let mut stage1 = AdaBoost::default();
-        stage1.load_model_from_reader(SPLIT_ALL.as_bytes()).unwrap();
-        let mut stage2 = AveragedPerceptron::new();
-        stage2
-            .load_model_from_reader("2\nNOUN\nVERB\nWS:い\tVERB\t1\nWS:う\tVERB\t1\n".as_bytes())
-            .unwrap();
-        let lexicon = vec![
-            ("あ".to_string(), vec![(Upos::NOUN, 1)]),
-            ("い".to_string(), vec![(Upos::NOUN, 3), (Upos::VERB, 2)]),
-        ];
-        let learner = TwoStageLearner::from_parts(stage1, stage2, lexicon, 0.99).unwrap();
-        Segmenter::with_two_stage_learner(Language::Japanese, learner)
+        let lexicon: [(&str, &[(Upos, u32)]); 2] =
+            [("あ", &[(Upos::NOUN, 1)]), ("い", &[(Upos::NOUN, 3), (Upos::VERB, 2)])];
+        Segmenter::new(pos_model(Language::Japanese, SPLIT_ALL, &["い", "う"], &lexicon))
     }
 
     #[test]
@@ -5031,15 +3667,9 @@ mod tests {
         // registered character. `で` is a function word whose tag depends
         // on the context, so the override is visible there.
         let entries = [("楓", Upos::PROPN), ("★", Upos::SYM), ("で", Upos::AUX)];
-        let plain = Segmenter::with_two_stage_learner(
-            Language::Japanese,
-            load_two_stage("japanese_pos.model"),
-        );
-        let tagged = Segmenter::with_two_stage_learner(
-            Language::Japanese,
-            load_two_stage("japanese_pos.model"),
-        )
-        .with_user_dictionary(tagged_dictionary(&[], &entries, None));
+        let plain = Segmenter::new(open("japanese_pos.model"));
+        let tagged = Segmenter::new(open("japanese_pos.model"))
+            .with_user_dictionary(tagged_dictionary(&[], &entries, None));
 
         let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../resources/bocchan.txt");
         let text = std::fs::read_to_string(&path).unwrap();
@@ -5090,7 +3720,7 @@ mod tests {
     #[test]
     #[ignore = "full-corpus sweep (slow with the string-keyed reference); run explicitly with --ignored"]
     fn test_segment_differential_bocchan_full() {
-        // Full-corpus differential net for the packed AdaBoost scorer:
+        // Full-corpus differential net for the packed scorer:
         // every non-empty bocchan line must match the string-keyed
         // reference exactly. Added with the WC merged-row restructuring
         // (#157); japanese.model exercises the WC scatter path (6153 WC
@@ -5101,25 +3731,25 @@ mod tests {
         let text = std::fs::read_to_string(&path).unwrap();
         let lines: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
         assert!(lines.len() > 400, "bocchan corpus unexpectedly small: {}", lines.len());
-        for (model, learner) in [
-            ("japanese.model", load_adaboost("japanese.model")),
+        for (name, model) in [
+            ("japanese.model", open("japanese.model")),
             (
                 "japanese.model without WC",
-                load_adaboost_without("japanese.model", crate::packed_model::WC_IDS),
+                open_without("japanese.model", crate::packed_model::WC_IDS),
             ),
             (
                 "japanese.model without TW",
-                load_adaboost_without("japanese.model", crate::packed_model::TW_IDS),
+                open_without("japanese.model", crate::packed_model::TW_IDS),
             ),
         ] {
-            let segmenter = Segmenter::with_learner(Language::Japanese, learner);
+            let segmenter = Segmenter::new(model);
             let mut diverged = 0usize;
             for line in &lines {
                 if segmenter.segment(line) != segmenter.segment_reference(line) {
                     diverged += 1;
                 }
             }
-            assert_eq!(diverged, 0, "{model}: {diverged} of {} lines diverged", lines.len());
+            assert_eq!(diverged, 0, "{name}: {diverged} of {} lines diverged", lines.len());
         }
     }
 
@@ -5137,16 +3767,12 @@ mod tests {
         // NFC, are the tokens of the NFC input.
         let mut failures = Vec::new();
         let cases = [
-            (Language::Japanese, "japanese.model", "彼が学校へ行きました。"),
-            (Language::Korean, "korean.model", "안녕하세요 반갑습니다"),
-            (
-                Language::Vietnamese,
-                "vietnamese.model",
-                "Hai nước ký hiệp định hòa bình và hợp tác .",
-            ),
+            ("japanese.model", "彼が学校へ行きました。"),
+            ("korean.model", "안녕하세요 반갑습니다"),
+            ("vietnamese.model", "Hai nước ký hiệp định hòa bình và hợp tác ."),
         ];
-        for (language, model, nfc) in cases {
-            let segmenter = Segmenter::with_learner(language, load_adaboost(model));
+        for (model, nfc) in cases {
+            let segmenter = Segmenter::new(open(model));
             let nfd: String = nfc.nfd().collect();
             assert_ne!(nfd, nfc, "{model}: the example has no decomposable character");
             let expected = segment_checked(&segmenter, nfc);
@@ -5165,8 +3791,7 @@ mod tests {
     fn test_vietnamese_tone_placement_segments_like_vtb() {
         // `khoẻ` (tone on the second vowel) segments like VTB's `khỏe`, and
         // keeps its own spelling in the output.
-        let segmenter =
-            Segmenter::with_learner(Language::Vietnamese, load_adaboost("vietnamese.model"));
+        let segmenter = Segmenter::new(open("vietnamese.model"));
         for word in ["khỏe mạnh", "khoẻ mạnh"] {
             assert_eq!(
                 segment_checked(&segmenter, &format!("Ông ấy vẫn {word} và vui vẻ.")),
@@ -5211,10 +3836,7 @@ mod tests {
     fn test_precomposed_tibetan_letters_segment_like_nfc() {
         // #416: the six letters NFC decomposes, which older texts have. The
         // boundary before such a letter stays before it.
-        let segmenter = Segmenter::with_learner(
-            Language::ClassicalTibetan,
-            load_adaboost("classical_tibetan.model"),
-        );
+        let segmenter = Segmenter::new(open("classical_tibetan.model"));
         let mut failures = Vec::new();
         for letter in ['\u{0F43}', '\u{0F4D}', '\u{0F52}', '\u{0F57}', '\u{0F5C}', '\u{0F69}'] {
             for sentence in [format!("རི་བོ་{letter}་ག་བཞིན་"), format!("།  །{letter}རྨ་ཏ་ཤཱི་ལ་")]
@@ -5235,16 +3857,9 @@ mod tests {
     /// the tag of a long word (`がぎぐげ`, `INTJ`) and of `y` (`SYM`); the
     /// stage-2 model only knows `NOUN` and `VERB`.
     fn two_stage_with_lexicon(language: Language, stage1: &str) -> Segmenter {
-        let mut stage1_learner = AdaBoost::default();
-        stage1_learner.load_model_from_reader(stage1.as_bytes()).unwrap();
-        let mut stage2 = AveragedPerceptron::new();
-        stage2.load_model_from_reader(TAG_STAGE2.as_bytes()).unwrap();
-        let lexicon = vec![
-            ("がぎぐげ".to_string(), vec![(Upos::INTJ, 5)]),
-            ("y".to_string(), vec![(Upos::SYM, 5)]),
-        ];
-        let learner = TwoStageLearner::from_parts(stage1_learner, stage2, lexicon, 0.99).unwrap();
-        Segmenter::with_two_stage_learner(language, learner)
+        let lexicon: [(&str, &[(Upos, u32)]); 2] =
+            [("がぎぐげ", &[(Upos::INTJ, 5)]), ("y", &[(Upos::SYM, 5)])];
+        Segmenter::new(pos_model(language, stage1, &["うえ", "おか"], &lexicon))
     }
 
     #[test]
@@ -5260,8 +3875,7 @@ mod tests {
         let tagged = pos_checked(&split, "xa\u{0301}\u{0323}y");
         assert_eq!(tagged.last(), Some(&("y".to_string(), Upos::SYM)), "{tagged:?}");
         // The bundled Korean model tags NFD input like NFC input.
-        let korean =
-            Segmenter::with_two_stage_learner(Language::Korean, load_two_stage("korean_pos.model"));
+        let korean = Segmenter::new(open("korean_pos.model"));
         let sentence = "안녕하세요 반갑습니다";
         let nfc_tags: Vec<Upos> =
             pos_checked(&korean, sentence).into_iter().map(|(_, t)| t).collect();

@@ -57,7 +57,7 @@ UD Spanish-AnCora は、バルセロナ大学の AnCora コーパスを変換し
 
 ## 古典チベット語のデータ（CC BY 4.0）
 
-同梱の古典チベット語のモデル（`classical_tibetan.model`、`classical_tibetan_pos.model`）と、`resources/eval/` のゴールドファイル `classical_tibetan_tidc_test.tsv`、`classical_tibetan_tidc_test_pos_spaced.tsv` は、Edward Garrett、Nathan Hill、Samyo Rode、Nikolai Solmsdorf、Sonam Wangyal による [classical-tibetan-corpus](https://github.com/tibetan-nlp/classical-tibetan-corpus) から作ったもので、このコーパスは [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) でライセンスされています。加えた変更は、CoNLL-U のファイルをタブ区切りのトークンに変換したこと、生のテキストの空白を戻したこと、タグのない語にタグ `X` を付けたことです。[古典チベット語](language-support/classical-tibetan.md)を参照してください。
+同梱の古典チベット語のモデル（`classical_tibetan.model`、`classical_tibetan_pos.model`）と、`resources/eval/` のゴールドファイル `classical_tibetan_tidc_test.tsv` は、Edward Garrett、Nathan Hill、Samyo Rode、Nikolai Solmsdorf、Sonam Wangyal による [classical-tibetan-corpus](https://github.com/tibetan-nlp/classical-tibetan-corpus) から作ったもので、このコーパスは [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) でライセンスされています。加えた変更は、CoNLL-U のファイルをタブ区切りのトークンに変換したこと、生のテキストの空白を戻したこと、タグのない語にタグ `X` を付けたことです。[古典チベット語](language-support/classical-tibetan.md)を参照してください。
 
 ## ライセンス全文
 

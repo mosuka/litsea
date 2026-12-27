@@ -35,7 +35,7 @@ cd litsea-android
 
 ## モデルの入手
 
-AAR にモデルは含まれません。[`models/`](https://github.com/mosuka/litsea/tree/main/models) ディレクトリからダウンロードし（[事前学習済みモデル](../pre-trained-models.md)を参照）、アプリの assets（`src/main/assets/`）に入れるか、アプリで取得してください。モデルの種別はファイルから判定するので、フラグは不要です。読み込んだモデルの種別は `hasPos()` で分かります。
+AAR にモデルは含まれません。[`models/`](https://github.com/mosuka/litsea/tree/main/models) ディレクトリからダウンロードし（[事前学習済みモデル](../pre-trained-models.md)を参照）、アプリの assets（`src/main/assets/`）に入れるか、アプリで取得してください。言語と種別はモデルが持っているので、指定は不要です。タグ付けに対応しているかは `hasPos()` で分かります。
 
 ## 分割と品詞タグ付け
 
@@ -43,7 +43,7 @@ assets はファイルではないので、バイト列を `Segmenter.fromBytes`
 
 ```kotlin
 val model = context.assets.open("japanese.model").use { it.readBytes() }
-Segmenter.fromBytes(Language.JAPANESE, model).use { segmenter ->
+Segmenter.fromBytes(model).use { segmenter ->
     println(segmenter.segment("東京都に住んでいます。").joinToString(" / "))
 }
 ```
@@ -62,7 +62,7 @@ try (InputStream in = context.getAssets().open("japanese.model")) {
     model.write(buffer, 0, read);
   }
 }
-try (Segmenter segmenter = Segmenter.fromBytes(Language.JAPANESE, model.toByteArray())) {
+try (Segmenter segmenter = Segmenter.fromBytes(model.toByteArray())) {
   System.out.println(String.join(" / ", segmenter.segment("東京都に住んでいます。")));
 }
 ```
@@ -71,7 +71,7 @@ try (Segmenter segmenter = Segmenter.fromBytes(Language.JAPANESE, model.toByteAr
 
 ```kotlin
 val model = context.assets.open("japanese_pos.model").use { it.readBytes() }
-Segmenter.fromBytes(Language.JAPANESE, model).use { segmenter ->
+Segmenter.fromBytes(model).use { segmenter ->
     for (token in segmenter.segmentWithPos("これはテストです。")) {
         println("${token.start()}-${token.end()} ${token.surface()} ${token.pos()}")
     }
@@ -120,7 +120,7 @@ Android のライブラリはダウンロードをしません。`Segmenter.from
 
 ```kotlin
 val options = SegmenterOptions.builder().userWords(listOf("雪だるま", "新幹線")).build()
-Segmenter.fromBytes(Language.JAPANESE, model, options).use { segmenter ->
+Segmenter.fromBytes(model, options).use { segmenter ->
     println(segmenter.segment("雪だるまを作る").joinToString(" / "))
 }
 ```
@@ -137,16 +137,11 @@ Segmenter.fromBytes(Language.JAPANESE, model, options).use { segmenter ->
 
 ```kotlin
 val corpus = File(filesDir, "corpus.txt").toPath()
-val features = File(filesDir, "features.txt").toPath()
-FeatureExtractor(Language.JAPANESE).extract(corpus, features)
-// At most 100 rounds.
-Trainer(0.01, 100, features).use { trainer ->
-    val metrics = trainer.train(model)
-    println("Accuracy: ${metrics.accuracy()}%")
-}
+val metrics = Trainer.trainSegmentation(Language.JAPANESE, corpus, model)
+println("Accuracy: ${metrics.accuracy()}%")
 ```
 
-ほかのトレーナーと学習の止め方は、[Java ライブラリのページ](java.md#学習)を参照してください。
+ほかの学習のメソッド、オプション、学習の止め方は、[Java ライブラリのページ](java.md#学習)を参照してください。
 
 ## エラー・寿命・スレッド
 
@@ -154,7 +149,7 @@ Trainer(0.01, 100, features).use { trainer ->
 
 ```kotlin
 try {
-    Segmenter.fromBytes(Language.JAPANESE, model).use { it.segment("これはテストです。") }
+    Segmenter.fromBytes(model).use { it.segment("これはテストです。") }
 } catch (e: LitseaException) {
     println(e.kind())
 }

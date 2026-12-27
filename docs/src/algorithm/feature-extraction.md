@@ -166,28 +166,25 @@ Tags:    U    U    U    U    ?    ?   ...  ?
 - **B** -- "Boundary" tag (word start)
 - **O** -- "Other" tag (continuation)
 
-Features are extracted for positions 4 through len-4 (inclusive) for the boundary (AdaBoost) pipeline; stage 1 of a two-stage model is also trained on position 3, the first real character, always labelled `B`. This is a leftover of the removed joint POS model, whose `segment_with_pos` predicted there to derive the first word's POS (#100); `segment()` and `segment_with_pos()` never score position 3, because it always starts the first word. Positions run 4 (or 3) through len-4 (inclusive), where the full window of i-3 to i+2 is available.
+A segmentation model is trained on positions 4 through len-4 (inclusive); stage 1 of a POS model is also trained on position 3, the first real character, always labelled `B`. This is a leftover of the removed joint POS model, whose `segment_with_pos` predicted there to derive the first word's POS (#100); `segment()` and `segment_with_pos()` never score position 3, because it always starts the first word. Positions run 4 (or 3) through len-4 (inclusive), where the full window of i-3 to i+2 is available.
 
-## Training Data Format
+## Training Rows
 
-`litsea train` hands the features to the learner without writing them. The library's [`Extractor`](../litsea/extractor.md) writes them to a file in this format (real output for the corpus line `これ は テスト です 。`):
+[Training](../litsea/train.md) makes a row of each position of a corpus: a label, and the features that fire there. The rows go to the learner one by one, without a file in between. For the corpus line `これ は テスト です 。`, the first two are:
 
 ```text
 -1	BC1:OI	BC2:II	BC3:II	BP1:UU	BP2:UU	BQ1:UOI	BQ2:UII	BQ3:UOI	BQ4:UII	BW1:B1こ	...
 1	BC1:II	BC2:II	BC3:IK	BP1:UU	BP2:UO	BQ1:UII	BQ2:UII	BQ3:OII	BQ4:OII	BW1:これ	...
 ```
 
-Each line contains:
-
-1. A label (`1` for boundary, `-1` for non-boundary)
-2. Tab-separated feature strings, written in alphabetically sorted order (not template emission order), so each line starts with the `BC1:` feature
+The label is `1` for a boundary and `-1` for any other position. The features are shown in alphabetical order, not in the order of the templates.
 
 ## Word-Level Feature Templates (Two-Stage)
 
 Everything above is the character-level template set scored at each
 boundary decision. [Two-stage POS tagging](two-stage-tagging.md)'s stage-2
 word tagger scores a separate, unrelated template set defined in
-`litsea::word_features` (`N_WORD_TEMPLATES = 23`) -- one row of features
+`word_features.rs` (`N_WORD_TEMPLATES = 23`) -- one row of features
 per already-segmented *word*, not per character position. It is a
 different declarative table from `packed_model::TEMPLATES` above, compiled
 into its own runtime, `packed_two_stage::PackedTwoStageModel` (see

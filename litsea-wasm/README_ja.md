@@ -23,7 +23,7 @@ await init()
 
 // モデルの取得はページ側で行い、バイト列を渡します。
 const bytes = new Uint8Array(await (await fetch('/models/japanese.model')).arrayBuffer())
-const seg = Segmenter.fromBytes('japanese', bytes)
+const seg = Segmenter.fromBytes(bytes)
 
 seg.segment('これはテストです。')
 // [ 'これ', 'は', 'テスト', 'です', '。' ]
@@ -33,13 +33,13 @@ seg.free()   // WebAssembly のオブジェクトは GC されません
 
 **`fromUri` はありません。** reqwest の wasm バックエンドは Litsea が設定するタイムアウトを扱えずビルドできないためです。またページ側で取得する方が設計として素直です（キャッシュ・CORS・進捗・リトライをアプリケーションが制御できます）。
 
-言語名と言語コードのどちらも使えます（`'ja'` / `'japanese'`）。言語コードは ISO 639-1 のコード（ベトナム語は `'vi'`）で、古典中国語と広東語は ISO 639-3 のコード（`'lzh'`、`'yue'`）です。
+言語と種別はモデルが持っているので、指定は不要です。`language` と `hasPos` で分かります。
 
 ### POS タグ付け
 
 ```js
 const posBytes = new Uint8Array(await (await fetch('/models/japanese_pos.model')).arrayBuffer())
-const seg = Segmenter.fromBytes('japanese', posBytes)
+const seg = Segmenter.fromBytes(posBytes)
 
 seg.segmentWithPos('これはテストです。')
 // [ Token { surface: 'これ', pos: 'PRON', start: 0, end: 6 }, ... ]
@@ -52,14 +52,14 @@ const bytes = new TextEncoder().encode(text)
 new TextDecoder().decode(bytes.subarray(token.start, token.end))   // === token.surface
 ```
 
-分割専用モデルに対して `segmentWithPos` を呼ぶと `code === 'pos_unavailable'` のエラーが送出されます。モデルファイル自身が種別を持つため、読み込んだモデルで何ができるかは `hasPos` が示します。
+分割モデルに対して `segmentWithPos` を呼ぶと `code === 'pos_unavailable'` のエラーが送出されます。
 
 ### ユーザー辞書
 
 `userWords` に渡した語は、再学習なしで、現れた場所で 1 トークンとして出力されます。`fromBytes` が、省略可能な末尾の引数として受け取ります。
 
 ```js
-const seg = Segmenter.fromBytes('japanese', bytes, ['雪だるま', '新幹線'])
+const seg = Segmenter.fromBytes(bytes, ['雪だるま', '新幹線'])
 
 seg.segment('雪だるまを作る')
 // [ '雪だるま', 'を', '作る' ]   （辞書なしでは [ '雪', 'だる', 'ま', 'を', '作る' ]）
@@ -70,7 +70,7 @@ seg.segment('雪だるまを作る')
 POS モデルでは、最後の引数 `userWordTags`（語と UPOS タグのオブジェクト）で、さらに語を登録できます。`segmentWithPos` は、その語のトークンに、モデル自身のタグ付けより優先して、登録したタグを付けます:
 
 ```js
-const tagged = Segmenter.fromBytes('japanese', posBytes, undefined, undefined, { チャットGPT: 'PROPN' })
+const tagged = Segmenter.fromBytes(posBytes, undefined, undefined, { チャットGPT: 'PROPN' })
 
 tagged.segmentWithPos('チャットGPTに聞く').map((t) => `${t.surface}/${t.pos}`)
 // [ 'チャットGPT/PROPN', 'に/ADP', '聞く/VERB' ]   （userWords に入れた場合は 'チャットGPT/NOUN'）
@@ -97,7 +97,7 @@ Cache Storage が使えない環境（非セキュアコンテキストなど）
 | | 理由 |
 |---|---|
 | `fromUri` なし | reqwest の wasm バックエンドが Litsea のタイムアウト設定でビルドできない。JS 側で fetch する |
-| 学習なし | 技術的な制約ではなく方針判断（[#221](https://github.com/mosuka/litsea/issues/221)）。[#218](https://github.com/mosuka/litsea/issues/218) 以降 `litsea` にはファイルシステム非依存の extract/train API があるが、ブラウザのタブがコーパス・特徴量・モデルを同時に抱えることになり、参照実装の `lindera-wasm` も学習を持たない |
+| 学習なし | 技術的な制約ではなく方針判断（[#221](https://github.com/mosuka/litsea/issues/221)）。`litsea` の学習はファイルシステムを必要としないが、ブラウザのタブがコーパス・特徴量・モデルを同時に抱えることになり、参照実装の `lindera-wasm` も学習を持たない |
 | `CancelToken` なし | 学習が無い以上、キャンセル対象が存在しない |
 
 ## エラー
@@ -106,10 +106,9 @@ Cache Storage が使えない環境（非セキュアコンテキストなど）
 
 | `err.code` | 発生条件 |
 |-----------|---------|
-| `invalid_argument` | 未知の言語名、`0`〜`1` の外の `userWordsGate`、UPOS タグでない（または文字列でない）`userWordTags` の値 |
-| `model` | 旧 joint POS モデル |
-| `parse` | モデルの形式不正、または UTF-8 でない |
-| `pos_unavailable` | 分割専用モデルに対する POS タグ付けの要求 |
+| `invalid_argument` | `0`〜`1` の外の `userWordsGate`、UPOS タグでない（または文字列でない）`userWordTags` の値 |
+| `parse` | モデルの形式が不正、UTF-8 でない、または Litsea 0.20 以前のモデル |
+| `pos_unavailable` | 分割モデルに対する POS タグ付けの要求 |
 
 ## 開発
 

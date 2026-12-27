@@ -7,7 +7,6 @@ use crate::error::{
     LITSEA_STATUS_OK, LitseaError, LitseaStatus, litsea_error_free, litsea_error_message,
     litsea_error_status,
 };
-use crate::language::LitseaLanguage;
 use crate::segmenter::{LitseaSegmenter, litsea_segmenter_from_path};
 
 /// The path of a bundled model, as text.
@@ -87,20 +86,18 @@ pub(crate) fn succeeds(call: impl FnOnce(*mut *mut LitseaError) -> LitseaStatus)
 ///
 /// # Arguments
 ///
-/// * `language` - The language of the model.
 /// * `model` - The name of its file.
 ///
 /// # Returns
 ///
 /// The segmenter, which the caller frees.
-pub(crate) fn open(language: LitseaLanguage, model: &str) -> *mut LitseaSegmenter {
+pub(crate) fn open(model: &str) -> *mut LitseaSegmenter {
     let path = model_path(model);
     let mut segmenter = std::ptr::null_mut();
     succeeds(|error| {
         // SAFETY: the pointers are those of this function.
         unsafe {
             litsea_segmenter_from_path(
-                language,
                 path.as_ptr(),
                 path.len(),
                 std::ptr::null(),

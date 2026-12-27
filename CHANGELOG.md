@@ -13,12 +13,11 @@
   templates and `TW`). A user-dictionary word must start and end at the
   edge of a run of letters, as in English. The models are trained on the
   train splits of UD French-GSD, French-ParisStories and French-Rhapsodie
-  (CC BY-SA 4.0), half of the sentences rewritten by the new
-  `scripts/typeset_french.py` with U+2019 apostrophes and the no-break
-  spaces of typeset French. `models/french.model` (263 KB, tag-free, not
-  pruned) scores word F1 99.77% on the GSD test split, 99.73% on
-  ParisStories' and 99.61% on Rhapsodie's, and `models/french_pos.model`
-  (4.8 MB, `full`) 99.79% and tagged word F1 94.78% on GSD. The GSD test
+  (CC BY-SA 4.0), half of the sentences rewritten with U+2019 apostrophes
+  and the no-break spaces of typeset French. `models/french.model` (255 KB, tag-free, not
+  pruned) scores word F1 99.78% on the GSD test split, 99.61% on
+  ParisStories' and 99.59% on Rhapsodie's, and `models/french_pos.model`
+  (4.8 MB, `full`) 99.81% and tagged word F1 94.77% on GSD. The GSD test
   split is in `resources/eval`. `scripts/download_udtreebank.sh` takes
   `fr`, `fr-parisstories` and `fr-rhapsodie`. The `external_corpus` and
   `segment_into` benches run both models on `resources/madame_bovary.txt`
@@ -31,10 +30,8 @@
   types, `TW`, and the syllable templates. The `SY1` to `SY3` templates,
   which Vietnamese uses around a space, also work after a mark that ends
   each syllable, the tsheg, and the new `SY4` to `SY7` read the second
-  syllable on each side. A model with them has format version 5, which
-  litsea 0.20.0 and earlier refuse to load; the other bundled models are
-  unchanged. The models are trained on the four texts of the corpus of
-  Tibetan in Digital Communication (CC BY 4.0), which
+  syllable on each side. The models are trained on the four texts of the
+  corpus of Tibetan in Digital Communication (CC BY 4.0), which
   `scripts/download_tibetan.sh` and `scripts/corpus_tibetan.py` prepare.
   `models/classical_tibetan.model` (3.7 MB, tag-free, not pruned) scores
   word F1 91.47% on texts held out of training, and
@@ -50,12 +47,11 @@
   templates. `del` and `al` are one word each, and a pronoun attached to its
   verb is a word of its own (`hacer`, `se`). The models are trained on the
   train splits of UD Spanish-AnCora (CC BY 4.0) and Spanish-GSD (CC BY-SA
-  4.0), half of the sentences rewritten by the new
-  `scripts/typeset_spanish.py` with guillemets or curly quotation marks,
-  dashes and no-break spaces. `models/spanish.model` (206 KB, tag-free, not
-  pruned) scores word F1 99.81% on the GSD test split and 99.94% on
+  4.0), half of the sentences rewritten with guillemets or curly quotation
+  marks, dashes and no-break spaces. `models/spanish.model` (208 KB, tag-free, not
+  pruned) scores word F1 99.80% on the GSD test split and 99.94% on
   AnCora's, and `models/spanish_pos.model` (6.1 MB, `full`) tagged word F1
-  93.25% and 96.13%. The GSD test split is in `resources/eval`.
+  93.23% and 96.12%. The GSD test split is in `resources/eval`.
   `scripts/download_udtreebank.sh` takes `es` and `es-gsd`. The
   `external_corpus` and `segment_into` benches run both models on
   `resources/los_pazos_de_ulloa.txt` (Pardo Bazán, ~505 KB, Project
@@ -70,10 +66,10 @@
   are trained on the train splits of UD Portuguese-Porttinari, -PetroGold,
   -PortJur, -DANTEStocks, -Alienista and, of -Bosque, the sentences from
   Folha de S. Paulo; see the License chapter of the documentation for what
-  is known of the rights to the texts. `models/portuguese.model` (402 KB,
-  tag-free, not pruned) scores word F1 99.80% on the Alienista test split
+  is known of the rights to the texts. `models/portuguese.model` (399 KB,
+  tag-free, not pruned) scores word F1 99.78% on the Alienista test split
   and 99.92% on Porttinari's, and `models/portuguese_pos.model` (5.2 MB,
-  `full`) tagged word F1 92.47% and 94.91%. The Alienista test split is in
+  `full`) tagged word F1 92.49% and 94.89%. The Alienista test split is in
   `resources/eval`. `scripts/download_udtreebank.sh` takes `pt`,
   `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks` and
   `pt-alienista`. The `external_corpus` and `segment_into` benches run both
@@ -83,11 +79,18 @@
 - `Language::ALL`, every supported language in the order of the variants
   (#489).
 
-- `scripts/join_sentences.py` joins some sentences of a space-preserving
-  corpus into one line, for training, or for scoring a model on lines of
-  several sentences, and `scripts/add_abbreviations.py` adds sentences to it
-  from which a model learns common titles (`Prof.`, `Sra.`) and initials
-  (#501).
+- `litsea corpus` makes a training corpus from a treebank (#504), in place of
+  the scripts that did (see below):
+
+  - `convert` reads one or more CoNLL-U files. It names the line of a file
+    that is not CoNLL-U, and does not write over a treebank
+  - `augment` makes the corpus of a language written with spaces more like
+    real text: it attaches the punctuation of tokenized text (Vietnamese),
+    rewrites sentences as typeset text (French, Spanish), and adds sentences
+    from which a model learns common titles (`Prof.`, `Sra.`) and initials
+    (#501)
+  - `join` puts some sentences into one line, for training, or for scoring a
+    model on lines of several sentences (#501)
 
 - `litsea train --dev <gold>` scores the model on a gold corpus after every
   epoch, to choose the number of epochs from one run, and `litsea train`
@@ -98,10 +101,16 @@
   another form than the options said gave a score near 0% without an error.
 - `litsea model info` shows what a model file holds, and `litsea model prune`
   keeps only the features with the largest weights (#504).
-- `litsea::corpus::Corpus` and `litsea::train` (`segmentation`, `pos`,
-  `adaboost`) train a model from a corpus in the library, without features
-  files (#504). `AdaBoost` has `pruned`, `num_features` and `is_tag_free`,
-  and `AveragedPerceptron` has `num_features`.
+- `litsea train --prune <N>` and the `prune` option of the bindings and of
+  `litsea::train` make a smaller segmentation model (#504). They train a
+  second time with the features that are kept alone, so half of the features
+  can give the same quality: on the dev split of UD Japanese-GSD, 40,000
+  features score word F1 96.94%, and 96.30% without the second training.
+- `litsea::Corpus` and `litsea::train` (`segmentation`, `pos`, `adaboost`)
+  train a model from a corpus in the library, without features files (#504).
+- `litsea::Model` is a model as its file holds it: its language, its kind and
+  its size can be asked for, and it can be pruned and written (#504). A model
+  that is written takes the place of an older file when it is complete.
 
 ### Changed
 
@@ -116,18 +125,18 @@
   match user words at unit boundaries, are trained on a space-preserving
   corpus and have a tag-free segmentation model. Tests check these tables
   (#489).
-- `scripts/corpus_udtreebank.sh` keeps a multiword token whole when its
+- The conversion of a treebank keeps a multiword token whole when its
   words do not spell it, such as French `du` (`de` + `le`), with the tag
   of its first word, and handles multiword tokens the same way in every
   mode (#437). Before, it wrote the words of such a token, whose text is
   not that of the sentence. No treebank of the earlier bundled languages
   has such a token, so their corpora and gold files are unchanged.
-- `scripts/corpus_udtreebank.sh` cuts a multiword token whose words spell it
+- The conversion of a treebank cuts a multiword token whose words spell it
   but for acute accents of the first one, such as Spanish `situándose`
   (`situando` + `se`), at the same places, and keeps the accent:
   `situándo`, `se` (#474). The corpora of the other bundled languages are
   unchanged.
-- `scripts/corpus_udtreebank.sh` cuts a pronoun after a hyphen off its verb,
+- The conversion of a treebank cuts a pronoun after a hyphen off its verb,
   with the hyphen, when they are the words of a multiword token, as in
   Portuguese `achá-la` (`achar` + `la`): `achá`, `-la` (#465). The corpora
   of the other bundled languages are unchanged.
@@ -139,24 +148,129 @@
   A new language needs one entry in `Sample.kt`, and no expected words in
   the tests of the app, which serve a few models to it on the device.
 
+- The bundled models are trained again with `litsea corpus` and `litsea
+  train` (#504), and the commands of the documentation give the same files
+  byte for byte. The five segmentation models that are pruned are smaller:
+
+  | Model | File size | Word F1 on the test split |
+  |-------|-----------|---------------------------|
+  | `japanese.model` | 1.2 MB (2.5 MB) | 97.16% (97.20%) |
+  | `chinese.model` | 1.7 MB (2.3 MB) | 90.73% (90.46%), Simplified 90.62% (90.33%) |
+  | `english.model` | 196 KB (266 KB) | 98.55% (98.59%) |
+  | `thai.model` | 581 KB (1.2 MB) | 89.00% (89.05%) |
+  | `classical_chinese.model` | 564 KB (1.2 MB) | 98.25% (98.31%) |
+
+  In parentheses are the values of 0.20.0. The Cantonese, Lao, Japanese POS,
+  Chinese POS, Thai POS and Classical Chinese POS models have the weights
+  that they had.
+
 - The English, Korean and Vietnamese models, for segmentation and POS, are
-  retrained with some of the training sentences joined into one line, as
-  are the new French and Spanish ones (#501), and cut the period that ends
-  a sentence inside a line: `english.model` split `I went home. She
+  trained with some of the training sentences joined into one line, as
+  are the new French, Spanish and Portuguese ones (#501), and cut the period
+  that ends a sentence inside a line: `english.model` split `I went home. She
   stayed.` with `home.` as one word. On the test splits with up to five
-  sentences per line, word F1 rose from 94.54% to 98.51% in English, from
-  99.82% to 99.88% in Korean and from 90.42% to 90.83% in Vietnamese. On
-  lines of one sentence it is 98.55% (98.59%), 99.88% (99.91%) and 90.88%
-  (91.07%), and word and tagged word F1 of the POS models are 98.58% and
-  90.78% (98.59% and 90.82%), 99.84% and 93.89% (99.88% and 94.00%), and
-  90.69% and 80.17% (91.08% and 80.41%). Common titles (`Mrs.`, `Prof.`)
+  sentences per line, word F1 rose from 94.54% to 98.50% in English, from
+  99.82% to 99.90% in Korean and from 90.42% to 90.96% in Vietnamese. On
+  lines of one sentence it is 98.55% (98.59%), 99.90% (99.91%) and 90.93%
+  (91.07%), and word and tagged word F1 of the POS models are 98.59% and
+  90.79% (98.59% and 90.82%), 99.88% and 94.06% (99.88% and 94.00%), and
+  91.14% and 80.43% (91.08% and 80.41%). Common titles (`Mrs.`, `Prof.`)
   stay whole, but another abbreviation that the training corpus has rarely
   or never before a capitalized word (`Inc.` in English, initials in
   Vietnamese) can lose its period there; a user dictionary
   (`--user-words`) keeps it whole. A sentence that ends with a single
   capital letter (`So did I.`) can still keep its period in the word.
 
+- Each gold corpus of `resources/eval` is one tagged file, such as
+  `english_ewt_test.tsv`, for both kinds of models (#504). The files with
+  `_pos` or `_pos_spaced` in their names are gone: the tagged words are now in
+  the file without it. So are `korean_gsd_test_pos.txt` and
+  `english_ewt_test_pos.txt`, which had no spaces and served only to measure
+  the models from before #198.
+
 ### Changed (breaking)
+
+- A model file names its language and says whether it gives POS tags, so
+  nothing else has to be told to use it (#504). Before, a model used with
+  another language than its own segmented badly without an error.
+
+  - There is one [format](docs/src/advanced/model-file-format.md) for both
+    kinds of models, which starts with the line `litsea-model v1`. The
+    bundled models are in it
+  - The models of litsea 0.20 and earlier do not load: the error says to use
+    the model released with this version, or to train again. Nor does an
+    earlier litsea load the new ones
+  - A model with a feature that its language does not have does not load,
+    instead of segmenting without it. Nor does a file that was cut off:
+    a POS model of 0.20 that was cut off in its last section gave worse tags
+    without an error
+
+- `litsea segment` and `litsea evaluate` have no `-l` and no `--pos` (#504):
+
+  ```sh
+  # Before
+  litsea segment -l japanese --pos japanese_pos.model
+  litsea evaluate -l japanese --pos japanese_pos.model gold_pos.txt
+
+  # Now
+  litsea segment japanese_pos.model
+  litsea evaluate japanese_pos.model gold_pos.txt
+  ```
+
+  - `segment` tags the words when the model can; `--no-pos` leaves the tags
+    out. Before, it left them out without `--pos`
+  - `evaluate` scores the tags when the model gives them and the gold corpus
+    has them
+
+- The bindings load a model without its language (#504). The trainings still
+  take one:
+
+  ```python
+  # Before
+  litsea.Segmenter.open("japanese", "japanese.model")
+
+  # Now
+  litsea.Segmenter.open("japanese.model")
+  ```
+
+  - It is so for every way to load a model (`open`, `from_bytes`, `from_uri`
+    and their like) in every binding, and for `litsea_segmenter_from_path`,
+    `_from_bytes` and `_from_uri` in C. The `language` of a segmenter is that
+    of the model
+  - The error for a failed download (`ModelError` in Python, `model` in
+    Node.js) is for nothing else now. A model of an earlier litsea is a
+    `ParseError`
+  - `litsea-wasm/cache.js` keeps the models in a new cache and removes the
+    one of the earlier versions, whose models no longer load
+
+- The library has one type for a model, `Model`, and `Segmenter::new` takes
+  it (#504):
+
+  ```rust
+  // Before
+  let mut learner = AdaBoost::new(0.01, 100);
+  learner.load_model("japanese.model").await?;
+  let segmenter = Segmenter::with_learner(Language::Japanese, learner);
+
+  // Now
+  let segmenter = Segmenter::new(Model::open("japanese.model".as_ref())?);
+  ```
+
+  - `Model::load` reads a model from a path or a URL, and `Model::from_bytes`
+    from memory
+  - `Segmenter::with_two_stage_learner` is `Segmenter::new` too, and
+    `segment_with_pos` with a model that gives no tags is the error
+    `LitseaError::PosUnavailable` (`PosLearnerNotSet` before)
+  - `AdaBoost`, `AveragedPerceptron`, `TwoStageLearner` and `SegmentLabel`
+    are private, and so are the modules `adaboost`, `perceptron`,
+    `two_stage` and `model_io`. `Segmenter` has no `learner`, `learner_mut`
+    and `add_corpus` with its variants. `litsea::train` trains the models
+  - `evaluate_segmentation` and `evaluate_pos` take a `Corpus`, which
+    `Corpus::read` and `Corpus::parse` make, in place of the sentences that
+    `parse_gold_line` and `parse_gold_pos_line` made
+  - `litsea-binding-core`: the constructors of `CoreSegmenter` take no
+    language, `build_segmenter` and `build_segmenter_with` are gone, and the
+    module `model` is `dictionary`
 
 - `litsea train` makes a finished model from a corpus in one command (#504).
   It took `litsea extract`, a `sed`, `litsea train --perceptron` and two
@@ -174,7 +288,9 @@
   litsea train -l english --tag-free --epochs 100 --prune 10000 corpus.tsv english.model
   ```
 
-  The models have the same weights as before. What changed in the command:
+  The models have the same weights as before, except with `--prune`: it
+  keeps the features that the script kept, and trains again with them. What
+  changed in the command:
 
   - `litsea extract` is gone, and `litsea train` takes corpora, not
     features files. `-l` is required
@@ -190,10 +306,72 @@
   - `--perceptron`, and with it `-m` for a perceptron, are gone
   - `scripts/collapse_binary_perceptron.py` and
     `scripts/prune_adaboost_model.py` are gone; the second is `litsea model
-    prune`
+    prune`, or `litsea train --prune` for a better model of the same size
 
-- `litsea evaluate --pos` refuses a gold corpus with a word that has no UPOS
-  tag (#504). It counted such a word as `X`.
+- `scripts/corpus_udtreebank.sh` and `scripts/attach_punctuation.py` are
+  gone (#504). Use `litsea corpus`:
+
+  ```sh
+  # Before
+  bash scripts/corpus_udtreebank.sh -p treebank.conllu corpus.txt
+  bash scripts/corpus_udtreebank.sh -p -s treebank.conllu corpus.tsv
+  scripts/attach_punctuation.py --pos --fraction 0.25 corpus.tsv attached.tsv
+
+  # Now
+  litsea corpus convert --format space treebank.conllu corpus.txt
+  litsea corpus convert treebank.conllu corpus.tsv
+  litsea corpus augment -l vietnamese --abbreviations 0 corpus.tsv attached.tsv
+  ```
+
+  - A corpus always has the tags, since `litsea train` makes a segmentation
+    model from one too
+  - `-j` is `--paragraphs`
+  - The random choices differ from those of the scripts, for every seed
+
+- The bindings train a finished model from a corpus in one call, with the
+  options of `litsea train` (#504). The extractors and the trainers, which
+  worked on features files, are gone. In Python:
+
+  ```python
+  # Before
+  litsea.Extractor("japanese").extract("corpus.txt", "features.txt")
+  metrics = litsea.Trainer(0.01, 10000, "features.txt").train("japanese.model")
+
+  # Now, trained as the bundled models are
+  metrics = litsea.train_segmentation("japanese", "corpus.txt", "japanese.model")
+  # Now, by boosting as before
+  metrics = litsea.train_adaboost("japanese", "corpus.txt", "japanese.model", iterations=10000)
+  ```
+
+  | Binding | Functions |
+  |---------|-----------|
+  | Python, Ruby (`Litsea.`), PHP (`Litsea\`) | `train_segmentation`, `train_pos`, `train_adaboost` |
+  | Node.js | `trainSegmentation`, `trainPos`, `trainAdaBoost` |
+  | C | `litsea_train_segmentation`, `litsea_train_pos`, `litsea_train_adaboost` |
+  | Go | `TrainSegmentation`, `TrainPOS`, `TrainAdaBoost` |
+  | .NET (`Trainer.`) | `TrainSegmentation`, `TrainPos`, `TrainAdaBoost` |
+  | Java, Android (`Trainer.`) | `trainSegmentation`, `trainPos`, `trainAdaBoost` |
+
+  - `PerceptronTrainer` with a script that collapsed its model is
+    `train_segmentation`, and `TwoStageTrainer` is `train_pos`
+  - They take one corpus or several, and find out the form of each
+  - A model file that is already there stays until the new model is complete
+  - A training that is cancelled before it has learned anything fails, and
+    writes no model. It wrote an empty one before. A training that is
+    cancelled later still writes the model as far as it was trained
+  - PHP: `Litsea\CancelToken` is gone. No PHP code runs during a training, so
+    it could only be cancelled before it started
+  - C: `LITSEA_ABI_VERSION` is 2
+
+- `litsea::extractor` (`Extractor`) and `litsea::trainer` (`Trainer`,
+  `PerceptronTrainer`, `TwoStageTrainer`) are removed, and so are
+  `initialize_features` and `initialize_instances` of `AdaBoost` with their
+  `_from_str` forms (#504). Use `litsea::train`. In `litsea-binding-core`,
+  `TrainingFiles` and `train_segmentation`, `train_pos` and `train_adaboost`
+  take the place of `CoreExtractor` and the three `Core*Trainer`.
+
+- `litsea evaluate` refuses a gold corpus in which at least half of the words
+  have a UPOS tag but not all (#504). It counted a word without one as `X`.
 
 - `litsea-binding-core`: `SUPPORTED_LANGUAGES` is removed (#489). Use
   `litsea::Language::ALL`, which has the same languages in the same order.
@@ -204,11 +382,18 @@
 
 ### Fixed
 
+- The conversion of a treebank keeps the space of the text after a word with
+  `CorrectSpaceAfter=No`, which says that the space is a mistake of the text
+  (#504). `scripts/corpus_udtreebank.sh -s` took it for `SpaceAfter=No` and
+  left the space out. Of the treebanks of the bundled models, 14 sentences of
+  French-GSD and one of Portuguese-DANTEStocks have such a word in the train
+  split.
 - `litsea train --adaboost -m` goes on from the state that the model left
-  off with. Before, `litsea train -m` took the weights of the model but
-  weighted all positions as if no model had been loaded, so boosting for 500
-  rounds twice did not give the model of 1,000 rounds (#504). The `Trainer`
-  of the library and the bindings still does so.
+  off with, and so does the boosting of the bindings. Before, `litsea train
+  -m` and the `Trainer` of the library and the bindings took the weights of
+  the model but weighted all positions as if no model had been loaded, so
+  boosting for 500 rounds twice did not give the model of 1,000 rounds
+  (#504).
 - The bias of a loaded segmentation model is the one in the file (#504). It
   was recomputed as a sum of all weights, which left a rest such as `3.7e-12`
   for `0`. The rest decided the positions whose score is exactly zero, those
@@ -222,6 +407,12 @@
   boundary before it (#416). Before, the boundary moved behind the
   character: `japanese.model` split `は` and U+FA47 (`漢`) `字` as `は漢`,
   `字`.
+
+- The download of a model stops as soon as more than 256 MiB have arrived
+  (#510). From a server that sends no `Content-Length`, the whole body was
+  read into memory before its size was compared with the limit, so that only
+  the timeout of 60 seconds bounded it. This applies to `Model::load`, the
+  CLI and the bindings.
 
 ## 0.20.0 (2026-12-23)
 

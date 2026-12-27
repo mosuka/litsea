@@ -38,7 +38,7 @@ cd litsea-java
 
 ## モデルの入手
 
-jar にモデルは含まれません。[`models/`](https://github.com/mosuka/litsea/tree/main/models) ディレクトリからダウンロードし、そのパスを渡してください（[事前学習済みモデル](../pre-trained-models.md)を参照）。モデルの種別はファイルから判定するので、フラグは不要です。読み込んだモデルの種別は `hasPos()` で分かります。
+jar にモデルは含まれません。[`models/`](https://github.com/mosuka/litsea/tree/main/models) ディレクトリからダウンロードし、そのパスを渡してください（[事前学習済みモデル](../pre-trained-models.md)を参照）。言語と種別はモデルが持っているので、指定は不要です。タグ付けに対応しているかは `hasPos()` で分かります。
 
 ## 分割と品詞タグ付け
 
@@ -48,11 +48,10 @@ jar にモデルは含まれません。[`models/`](https://github.com/mosuka/li
 // Segments a text with a model and, when the model is one for tagging, tags
 // its tokens.
 //
-//     java --enable-native-access=ALL-UNNAMED Segment <language> <model> [<text>]
+//     java --enable-native-access=ALL-UNNAMED Segment <model> [<text>]
 //
 // Prints a token per line: where it is in the string, the token and its tag.
 
-import io.github.mosuka.litsea.Language;
 import io.github.mosuka.litsea.LitseaException;
 import io.github.mosuka.litsea.Segmenter;
 import io.github.mosuka.litsea.Token;
@@ -62,15 +61,15 @@ import java.util.List;
 
 public final class Segment {
   public static void main(String[] args) {
-    if (args.length < 2 || args.length > 3) {
-      System.err.println("usage: Segment <language> <model> [<text>]");
+    if (args.length < 1 || args.length > 2) {
+      System.err.println("usage: Segment <model> [<text>]");
       System.exit(2);
     }
-    String text = args.length > 2 ? args[2] : "これはテストです。";
+    String text = args.length > 1 ? args[1] : "これはテストです。";
 
     // try-with-resources closes the segmenter, which frees the memory of the
     // library.
-    try (Segmenter segmenter = Segmenter.open(Language.parse(args[0]), Path.of(args[1]))) {
+    try (Segmenter segmenter = Segmenter.open(Path.of(args[0]))) {
       // The tokens are Java values: there is nothing to free after them.
       List<Token> tokens =
           segmenter.hasPos() ? segmenter.segmentWithPos(text) : segmenter.segmentTokens(text);
@@ -92,7 +91,7 @@ Maven Central の jar を使い、リポジトリのルートで次を実行し�
 ```sh
 curl -LO https://repo1.maven.org/maven2/io/github/mosuka/litsea/0.20.0/litsea-0.20.0.jar
 javac -cp litsea-0.20.0.jar -d target/example litsea-java/examples/segment/Segment.java
-java --enable-native-access=ALL-UNNAMED -cp "litsea-0.20.0.jar:target/example" Segment japanese models/japanese_pos.model "これはテストです。"
+java --enable-native-access=ALL-UNNAMED -cp "litsea-0.20.0.jar:target/example" Segment models/japanese_pos.model "これはテストです。"
 ```
 
 ```text
@@ -106,8 +105,7 @@ java --enable-native-access=ALL-UNNAMED -cp "litsea-0.20.0.jar:target/example" S
 `Token` は、表層形（`surface()`）、タグ（`pos()`。タグ付けしないときは `null`）、2 種類の範囲を持ちます。`start()` と `end()` は文字列のインデックス（UTF-16 のコード単位）で、`text.substring(token.start(), token.end())` で切り出せます。`byteStart()` と `byteEnd()` は UTF-8 でのオフセットです。基本多言語面の外の文字は、2 コード単位・4 バイトになります。
 
 ```java
-try (Segmenter segmenter =
-    Segmenter.open(Language.JAPANESE, Path.of("models/japanese_pos.model"))) {
+try (Segmenter segmenter = Segmenter.open(Path.of("models/japanese_pos.model"))) {
   for (Token token : segmenter.segmentTokens("𠮷野家で食べた")) {
     System.out.println(
         token.surface()
@@ -140,7 +138,7 @@ try (Segmenter segmenter =
 | `segmentWithPos(text)` | 単語とオフセットとタグ |
 | `segmentBatch(texts)`、`segmentWithPosBatch(texts)` | 複数のテキストを 1 回の呼び出しで処理した結果 |
 
-`Segmenter.fromBytes` はモデルのバイト列から、`Segmenter.fromUri` はパス・`file://` パス・`http(s)://` URL からモデルを読み込みます。`Language.parse` は、CLI と同じく言語の名前かコード（`japanese`、`ja`）から言語を読みます。
+`Segmenter.fromBytes` はモデルのバイト列から、`Segmenter.fromUri` はパス・`file://` パス・`http(s)://` URL からモデルを読み込みます。
 
 ## ユーザー辞書
 
@@ -149,8 +147,7 @@ try (Segmenter segmenter =
 ```java
 SegmenterOptions options =
     SegmenterOptions.builder().userWords(List.of("雪だるま", "新幹線")).build();
-try (Segmenter segmenter =
-    Segmenter.open(Language.JAPANESE, Path.of("models/japanese.model"), options)) {
+try (Segmenter segmenter = Segmenter.open(Path.of("models/japanese.model"), options)) {
   System.out.println(String.join(" / ", segmenter.segment("雪だるまを作る")));
 }
 ```
@@ -170,20 +167,34 @@ SegmenterOptions options =
 
 ## 学習
 
-`FeatureExtractor.extract` がコーパスの特徴量を書き出し、`Trainer` がそれを使って分割モデルを学習します。
+`Trainer.trainSegmentation` はコーパスを読み、完成したモデルを書き出して、コーパスへの当てはまりの指標を返します。
 
 ```java
-new FeatureExtractor(Language.JAPANESE).extract(corpus, features);
-// At most 100 rounds.
-try (Trainer trainer = new Trainer(0.01, 100, features)) {
-  BinaryMetrics metrics = trainer.train(model);
-  System.out.printf(Locale.ROOT, "Accuracy: %.2f%%%n", metrics.accuracy());
-}
+MulticlassMetrics metrics = Trainer.trainSegmentation(Language.JAPANESE, corpus, model);
+System.out.printf(Locale.ROOT, "Accuracy: %.2f%%%n", metrics.accuracy());
 ```
 
-分割と品詞タグ付けを行うモデルは、`FeatureExtractor.extractTwoStage` と `TwoStageTrainer` で学習します。二段構成のトレーナーが学習できるのは 1 回だけで、まだ学習できるかは `isAvailable()` で分かります。`PerceptronTrainer` は多クラスのモデルを学習します。`Trainer` と `PerceptronTrainer` の `loadModel` は、続きから学習するモデルを読み込みます。
+学習のメソッドは 3 つあり、どれも `Trainer` の静的メソッドです。
 
-`extract` と `extractTwoStage` のほかの引数は次の 3 つです。単語をタブで区切ったコーパスには `tsv`、小さくて速い分割モデルには `tagFree` を使い、`FeatureSet` は第 2 段の特徴量を設定します。`TwoStageTrainer` の `dominance` は、語のタグを 1 つに固定する割合を設定します。
+| メソッド | 学習するモデル | オプションと既定値 |
+|----------|----------------|--------------------|
+| `trainSegmentation` | 分割モデル。同梱のモデルと同じ方法 | `SegmentationTrainingOptions`: `epochs`（10）、`tagFree`（`false`）、`prune`（0。すべての特徴量を残す） |
+| `trainPos` | 分割と品詞タグ付けを行うモデル。コーパスの全単語に UPOS タグが必要 | `PosTrainingOptions`: `epochs`（10）、`featureSet`（`FeatureSet.FAST`）、`dominance`（0.99） |
+| `trainAdaBoost` | 数キロバイトの分割モデル。ブースティングで学習する | `AdaBoostTrainingOptions`: `iterations`（100）、`threshold`（0.01）、`tagFree`（`false`）、続きから学習するモデルのパスか URL を渡す `baseModel` |
+
+オプションは builder で作ります。
+
+```java
+PosTrainingOptions options =
+    PosTrainingOptions.builder().epochs(20).featureSet(FeatureSet.FULL).build();
+TwoStageMetrics metrics = Trainer.trainPos(Language.JAPANESE, corpus, model, options);
+```
+
+`Language.parse` は、CLI と同じく言語の名前かコード（`japanese`、`ja`）から言語を読みます。
+
+どのメソッドも、単語の区切りが空白かタブかをコーパスごとに読み取ります。オプションの `format` で指定することもできます。コーパスが複数あるときは `List<Path>` で渡します。この形のメソッドは、オプションと `CancelToken` も受け取ります。
+
+オプションは [`litsea train`](../litsea-cli/train.md) と同じもので、コーパスとオプションが同じなら同じモデルができます。選び方は[モデルの学習](../training-guide/training-models.md)を参照してください。
 
 ### 学習を止める
 
@@ -192,20 +203,22 @@ try (Trainer trainer = new Trainer(0.01, 100, features)) {
 ```java
 // When another thread calls cancel.cancel(), the training stops,
 // and the model is written as far as it was trained.
-MulticlassMetrics metrics = trainer.train(model, cancel);
+MulticlassMetrics metrics =
+    Trainer.trainSegmentation(
+        Language.JAPANESE, List.of(corpus), model, options, cancel);
 if (cancel.isCancelled()) {
   System.out.println("The training was cut short.");
 }
 ```
 
-途中で止めることは例外では**ありません**。学習は次のチェックポイントで止まり、そこまでのモデルを書き出して指標を返します。途中で止まったことはトークンで分かります。`reset()` でトークンを再び使えるようになります。時間の上限には、`cancel()` を呼ぶ `ScheduledExecutorService` を使います。
+途中で止めることは例外では**ありません**。学習は次のチェックポイントで止まり、そこまでのモデルを書き出して指標を返します。途中で止まったことはトークンで分かります。例外を投げるのは、何も学習しないうちに取り消した場合だけです。書き出すモデルがないので、種別が `RUNTIME` の `LitseaException` になります。`reset()` でトークンを再び使えるようになります。時間の上限には、`cancel()` を呼ぶ `ScheduledExecutorService` を使います。
 
 ## エラー
 
 ライブラリの失敗は非検査例外の `LitseaException` で、何が失敗したかは `kind()` で分かります。
 
 ```java
-try (Segmenter segmenter = Segmenter.open(Language.JAPANESE, Path.of("no/such.model"))) {
+try (Segmenter segmenter = Segmenter.open(Path.of("no/such.model"))) {
   segmenter.segment("これはテストです。");
 } catch (LitseaException e) {
   System.out.println(e.kind());
@@ -214,12 +227,12 @@ try (Segmenter segmenter = Segmenter.open(Language.JAPANESE, Path.of("no/such.mo
 
 | `LitseaException.Kind` | 投げる場合 |
 |------------------------|-----------|
-| `INVALID_ARGUMENT` | 未知の言語・タグ、`0.0`〜`1.0` の範囲外の gate、負のラウンド数・エポック数、学習済みの二段構成トレーナー |
-| `MODEL` | ダウンロードに失敗した、またはファイルが旧形式の joint POS モデル |
+| `INVALID_ARGUMENT` | 未知の言語・タグ、`0.0`〜`1.0` の範囲外の gate、学習に使えないコーパスやオプション |
+| `MODEL` | モデルをダウンロードできなかった |
 | `IO` | ファイルを読み書きできない |
-| `PARSE` | モデルまたは学習データの形式が不正 |
+| `PARSE` | モデルまたはコーパスの形式が不正、または Litsea 0.20 以前のモデル |
 | `UNSUPPORTED` | このビルドのライブラリでは使えない操作 |
-| `POS_UNAVAILABLE` | 分割専用モデルで品詞タグ付けを要求した |
+| `POS_UNAVAILABLE` | 分割モデルで品詞タグ付けを要求した |
 | `RUNTIME` | 上のどれにも当てはまらない失敗 |
 | `PANIC` | ライブラリの不具合 |
 
@@ -227,9 +240,9 @@ try (Segmenter segmenter = Segmenter.open(Language.JAPANESE, Path.of("no/such.mo
 
 ## 寿命とスレッド
 
-`Segmenter`、トレーナー、`CancelToken` は、ガベージコレクターから見えないメモリを持つので、使い終わったら `close()`（try-with-resources）してください。参照されなくなったものも、`Cleaner` が解放します。ほかのスレッドが使っている間に `close()` しても構いません。実行中の呼び出しは最後まで動き、最後の 1 つが終わると解放されます。
+`Segmenter` と `CancelToken` は、ガベージコレクターから見えないメモリを持つので、使い終わったら `close()`（try-with-resources）してください。参照されなくなったものも、`Cleaner` が解放します。ほかのスレッドが使っている間に `close()` しても構いません。実行中の呼び出しは最後まで動き、最後の 1 つが終わると解放されます。
 
-1 つの `Segmenter` を複数のスレッドから同時に使えます。呼び出しは並列に動き、互いに待ちません。1 つのトレーナーに対する呼び出しは、順番に 1 つずつ動きます。
+1 つの `Segmenter` を複数のスレッドから同時に使えます。呼び出しは並列に動き、互いに待ちません。学習も、書き出すモデルのファイルが別なら同時に動かせます。
 
 ## 開発
 

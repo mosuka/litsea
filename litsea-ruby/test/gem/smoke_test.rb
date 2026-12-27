@@ -4,7 +4,7 @@
 # RubyGems and compiled against the litsea crate of its own version, then
 # segments and tags the README example with it.
 #
-# Usage: ruby smoke_test.rb MODEL   (a two-stage POS model: models/japanese_pos.model)
+# Usage: ruby smoke_test.rb MODEL   (a POS model: models/japanese_pos.model)
 #
 # Run by install_and_test.sh; `rake test` does not pick it up.
 
@@ -19,7 +19,7 @@ puts "litsea gem #{spec.version} (#{spec.full_gem_path}), Litsea.version #{Litse
 abort "the gem #{spec.version} was compiled against litsea #{Litsea.version}" unless Litsea.version == spec.version.to_s
 
 model = ARGV.fetch(0) { abort 'usage: ruby smoke_test.rb MODEL' }
-segmenter = Litsea::Segmenter.open(:japanese, model)
+segmenter = Litsea::Segmenter.open(model)
 text = 'これはテストです。'
 
 tokens = segmenter.segment(text)

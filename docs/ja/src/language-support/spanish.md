@@ -21,7 +21,7 @@ test split しかないため、採点に使います。
 
 UD は、2 種類の書かれた語を、それが表す語に分けます: 縮約形の `del`（`de` + `el`）と
 `al`（`a` + `el`）、そして代名詞を付けた動詞（`hacerse` = `hacer` + `se`、
-`decírselo` = `decir` + `se` + `lo`）です。`scripts/corpus_udtreebank.sh` は、
+`decírselo` = `decir` + `se` + `lo`）です。`litsea corpus convert` は、
 これらを次のように扱います:
 
 - **縮約形**は、分けずに最初の語のタグを付けて残します: `del/ADP`。語がトークンの
@@ -59,9 +59,9 @@ UD は、2 種類の書かれた語を、それが表す語に分けます: 縮�
 AnCora は、引用符をすべて U+0022 で書き、`«`、`»`、`“`、`”`、`—`、`…` を使いません。
 また、`40%` や `19.100` と書きますが、ほかのテキストには `40 %` や `19 100` という
 書き方もあり、間の空白はノーブレークスペースのことがよくあります。
-`scripts/typeset_spanish.py` は、学習用の文の半分を（各文を確率 0.5 で、seed 1 の
-乱数生成器で選びます）、等しい確率で選んだ次の 3 つのスタイルのどれかで書き換え
-ます:
+[`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment) は、学習用の文の半分を
+（各文を確率 0.5 で選びます）、等しい確率で選んだ次の 3 つのスタイルのどれかで
+書き換えます:
 
 | スタイル | 引用符 | `%` の前と数の中 |
 |----------|--------|------------------|
@@ -76,7 +76,7 @@ AnCora は、引用符をすべて U+0022 で書き、`«`、`»`、`“`、`”
 `spanish.model` は `1 013 000` を `1` の後で切りますが、`1 500 000` は切りません。
 ノーブレークスペースなら、どちらも 1 語のままです。
 
-`dijo:¿Vienes?` の `:¿` のように、記号どうしを空白なしで続けると、1 語のまま残る
+`Pero,¿vienes?` の `,¿` のように、記号どうしを空白なしで続けると、1 語のまま残る
 ことがあります。学習用のテキストにこうした並びがほとんどないためです。
 
 学習用のテキストにない略語は、空白の前でピリオドが切れることがあります: `a. C.`、
@@ -102,7 +102,7 @@ AnCora は、引用符をすべて U+0022 で書き、`«`、`»`、`“`、`”
 ました。
 
 この節の表は、学習用の文の一部を 1 行につなぐ前（issue #501）で、さらに
-`typeset_spanish.py` の 2 つの修正の前のものです: `1.500.000` のような
+書き換えの 2 つの修正の前のものです: `1.500.000` のような
 数と、開く側が前の文にある閉じ引用符です。同梱のモデルは、修正の後に同じ設定で学習し
 直しました。修正による dev の単語 F1 の変化は 0.02 ポイント以下、dev のタグ付き単語 F1 の変化は
 0.04 ポイント以下でした。
@@ -173,7 +173,7 @@ SE 0.02 です）:
 
 どちらのモデルも、2 つのツリーバンクの train split で、それぞれの半分を上のように
 書き換え（28,473 文）、敬称（`Sra.`）のための文を 140 足し、一部の文を 1 行につないだ
-もの（21,535 行。issue #501。
+もの（21,592 行。issue #501。
 [コーパスの準備](../training-guide/preparing-corpus.md#1-行に複数の文)を参照）で学習し、test split に対して、空白トークンを
 スコアリングから除外した `litsea evaluate` で採点しています。
 「規則」は、モデルを使わずに、空白と、句読点・記号の各文字の前後で分割したもの
@@ -182,49 +182,48 @@ PUD と COSER は、モデルの学習に使っていないツリーバンクで
 
 | test split | 文 | 規則 | `spanish.model` の単語 F1 | `spanish_pos.model` の単語 F1 | タグ付き単語 F1 |
 |------------|---:|-----:|--------------------------:|------------------------------:|----------------:|
-| GSD | 427 | 98.22% | 99.81% | 99.81% | 93.25% |
-| GSD、`curly` | 427 | 98.32% | 99.80% | 99.80% | 93.23% |
-| GSD、`angle` | 427 | 98.32% | 99.80% | 99.80% | 93.22% |
-| GSD、`thin` | 427 | 98.32% | 99.80% | 99.80% | 93.22% |
-| AnCora | 1,721 | 98.16% | 99.94% | 99.94% | 96.13% |
+| GSD | 427 | 98.22% | 99.80% | 99.80% | 93.23% |
+| GSD、`curly` | 427 | 98.32% | 99.79% | 99.79% | 93.20% |
+| GSD、`angle` | 427 | 98.32% | 99.80% | 99.79% | 93.21% |
+| GSD、`thin` | 427 | 98.32% | 99.80% | 99.79% | 93.21% |
+| AnCora | 1,721 | 98.16% | 99.94% | 99.93% | 96.12% |
 | AnCora、`curly` | 1,721 | 98.26% | 99.94% | 99.93% | 96.12% |
-| AnCora、`angle` | 1,721 | 98.26% | 99.94% | 99.94% | 96.13% |
-| AnCora、`thin` | 1,721 | 98.26% | 99.94% | 99.94% | 96.13% |
-| PUD | 1,000 | 99.02% | 99.69% | 99.70% | 92.28% |
-| COSER | 539 | 96.82% | 99.81% | 99.79% | 89.70% |
+| AnCora、`angle` | 1,721 | 98.26% | 99.95% | 99.93% | 96.12% |
+| AnCora、`thin` | 1,721 | 98.26% | 99.95% | 99.93% | 96.12% |
+| PUD | 1,000 | 99.02% | 99.69% | 99.70% | 92.29% |
+| COSER | 539 | 96.82% | 99.79% | 99.75% | 89.69% |
 
-GSD の test split は `resources/eval/` にあります（`spanish_gsd_test.tsv` と
-`spanish_gsd_test_pos_spaced.tsv`）。AnCora のものはありません（[下](#学習データのライセンス)
+GSD の test split は `resources/eval/` にあります（`spanish_gsd_test.tsv`）。
+AnCora のものはありません（[下](#学習データのライセンス)
 を参照）。次のコマンドで作り直し、モデルを採点できます:
 
 ```sh
 train=$(bash scripts/download_udtreebank.sh -l es -o /tmp)
 test="${train%-train.conllu}-test.conllu"
-bash scripts/corpus_udtreebank.sh -s "$test" /tmp/spanish_ancora_test.tsv
-bash scripts/corpus_udtreebank.sh -p -s "$test" /tmp/spanish_ancora_test_pos_spaced.tsv
-litsea evaluate -l spanish models/spanish.model /tmp/spanish_ancora_test.tsv
-litsea evaluate --pos -l spanish models/spanish_pos.model /tmp/spanish_ancora_test_pos_spaced.tsv
+litsea corpus convert "$test" /tmp/spanish_ancora_test.tsv
+litsea evaluate models/spanish.model /tmp/spanish_ancora_test.tsv
+litsea evaluate models/spanish_pos.model /tmp/spanish_ancora_test.tsv
 ```
 
 ### spanish.model
 
 - **学習コーパス**: 2 つの train split、半分を書き換え、一部の文を
-  つないだもの（敬称のための文を含めて 21,535 行、空白保持 TSV コーパス）
+  つないだもの（敬称のための文を含めて 21,592 行、空白保持 TSV コーパス）
 - **学習オプション**: `--tag-free`、ベーステンプレートと `TW`、
-  Averaged Perceptron を 10 エポック学習、AdaBoost のスカラー重みへ畳み込み、
-  剪定なし（7,609 特徴量） -- 詳しい手順は
+  Averaged Perceptron を 10 エポック学習、特徴量ごとに 1 つの重みへ畳み込み、
+  剪定なし（7,692 特徴量） -- 詳しい手順は
   [学習手順](../pre-trained-models.md#学習手順)を参照
-- **単語 F1（held-out）**: GSD で 99.81%（適合率 99.85%、再現率 99.77%）、AnCora で
+- **単語 F1（held-out）**: GSD で 99.80%（適合率 99.84%、再現率 99.77%）、AnCora で
   99.94%
 - **境界 F1（held-out）**: GSD で 99.93%、AnCora で 99.98%
-- **ファイルサイズ**: 約 206 KB
+- **ファイルサイズ**: 約 208 KB
 
 ### spanish_pos.model
 
 - **アルゴリズム**: 二段構成の単語分割＋品詞推定
 - **stage-2 特徴量セット**: `full`、stage 1 は `TW` あり、10 エポック
-- **単語 F1（held-out）**: GSD で 99.81%、AnCora で 99.94%
-- **タグ付き単語 F1（held-out）**: GSD で 93.25%、AnCora で 96.13%
+- **単語 F1（held-out）**: GSD で 99.80%、AnCora で 99.93%
+- **タグ付き単語 F1（held-out）**: GSD で 93.23%、AnCora で 96.12%
 - **ファイルサイズ**: 約 6.1 MB
 - **詳細**: [事前学習済みモデル](../pre-trained-models.md#spanish_posmodel)を参照
 
@@ -242,9 +241,9 @@ El Periódico 紙のもので、ライセンスにはっきりしない点があ
 ## 使用例
 
 ```sh
-echo "Ana quiere decírselo a su madre." | litsea segment -l spanish ./models/spanish.model
+echo "Ana quiere decírselo a su madre." | litsea segment ./models/spanish.model
 # Ana   quiere   decír se lo   a   su   madre .
 
-echo "Voy a comprarlo mañana al mercado del barrio." | litsea segment --pos -l es ./models/spanish_pos.model
+echo "Voy a comprarlo mañana al mercado del barrio." | litsea segment ./models/spanish_pos.model
 # Voy/VERB  /X a/ADP  /X comprar/VERB lo/PRON  /X mañana/NOUN  /X al/ADP  /X mercado/NOUN  /X del/ADP  /X barrio/NOUN ./PUNCT
 ```

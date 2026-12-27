@@ -1,0 +1,137 @@
+# corpus
+
+ツリーバンクから学習用のコーパスを作ります。`convert` がツリーバンクを読み、`augment` と
+`join` が、空白を入れて書く言語のコーパスの一部の文を書き換えて、モデルが実際に受け取る
+テキストに近づけます。
+
+```sh
+litsea corpus convert treebank.conllu corpus.tsv
+litsea corpus augment -l english corpus.tsv augmented.tsv
+litsea corpus join augmented.tsv joined.tsv
+litsea train -l english --epochs 100 joined.tsv my.model
+```
+
+どの言語にどれが必要かは[コーパスの準備](../training-guide/preparing-corpus.md)に、同梱モデル
+それぞれのコマンドは[学習手順](../pre-trained-models.md#学習手順)にあります。
+
+## corpus convert
+
+```sh
+litsea corpus convert [OPTIONS] <CONLLU>... <CORPUS>
+```
+
+Universal Dependencies のツリーバンクの形式である
+[CoNLL-U](https://universaldependencies.org/format.html) のファイルから、1 つのコーパスを
+作ります。どの単語にも UPOS タグが付くので、このコーパスからどちらの種類のモデルも学習
+できます。
+
+| オプション | 説明 | デフォルト |
+|--------|-------------|---------|
+| `--format <FORMAT>` | 単語を区切るもの。`tsv`（タブ。テキストの空白は 1 つずつ単語 `" "` になる）か `space`（テキストの空白は失われる） | `tsv` |
+| `--paragraphs` | 1 行に 1 文ではなく 1 段落を書く。段落は `# newpar` か `# newdoc` のコメントで始まる | |
+
+次の文を持つツリーバンクからは:
+
+```text
+# text = He was out.
+1	He	he	PRON	_	_	3	nsubj	_	_
+2	was	be	AUX	_	_	3	cop	_	_
+3	out	out	ADV	_	_	0	root	_	SpaceAfter=No
+4	.	.	PUNCT	_	_	3	punct	_	_
+```
+
+次の行ができます。ここではタブを `→` で表しています。`→` に挟まれた空白が、テキストの空白です:
+
+```text
+He/PRON→ →was/AUX→ →out/ADV→./PUNCT
+```
+
+空白を入れずに書く言語のための `--format space` では、次の行になります:
+
+```text
+He/PRON was/AUX out/ADV ./PUNCT
+```
+
+`don't`（`do` + `n't`）のような複数語トークンは、語をつなぐとトークンの綴りになるときは語に
+分け、フランス語の `du`（`de` + `le`）のようにならないときは 1 語のまま残します。規則は
+[新しい言語の追加](../language-support/adding-a-new-language.md#手順6-コーパスプロトコルを選択)
+にあります。
+
+CoNLL-U ではない行と、UPOS タグのない単語があると、その行の番号を示して止まります。
+`--format space` では、空白を含む単語でも止まります。CoNLL-U のファイルにコーパスを上書きする
+ことはありません。コーパスの指定を忘れると、最後のツリーバンクが書き出し先になってしまうため
+です。
+
+## corpus augment
+
+```sh
+litsea corpus augment [OPTIONS] --language <LANGUAGE> <CORPUS> <OUTPUT>
+```
+
+その言語のテキストにあってツリーバンクにないもののために、一部の文を書き換え、別の文を
+足します:
+
+| 言語 | 組版のスタイルに書き換える文 | 句読点を語に付ける文 | 略語のために足す文 |
+|----------|-----------:|-----------:|-----------|
+| `english` | | | 敬称（`Prof.`）、イニシャル（`J.`）、`a.m.` と `p.m.` |
+| `french` | 50% | | 敬称（`Mme.`）、イニシャル |
+| `spanish` | 50% | | 敬称（`Sra.`） |
+| `portuguese` | | | 敬称（`Exmo.`）、イニシャル |
+| `vietnamese` | | 25% | 敬称（`TS.`） |
+
+これは、同梱モデルの学習に使った量です。ほかの言語にはすることがないので、エラーになります。
+
+| オプション | 説明 | デフォルト |
+|--------|-------------|---------|
+| `-l`, `--language <LANGUAGE>` | コーパスの言語（必須） | |
+| `--typeset <SHARE>` | 組版のスタイルに書き換える文の割合。`0.0..=1.0`（フランス語、スペイン語） | `0.5` |
+| `--style <STYLE>` | 文ごとに無作為に選ぶ代わりに、すべてをこのスタイルにする。フランス語は `curly`、`nbsp`、`nnbsp`、`tight`、スペイン語は `curly`、`angle`、`thin`。`tight` は、ここで指定したときだけ使う | |
+| `--punctuation <SHARE>` | 句読点を語に付ける文の割合。`0.0..=1.0`（ベトナム語） | `0.25` |
+| `--abbreviations <N>` | 略語ごとに足す文の数。略語に似た語で終わる文も、同じ数だけ足す。`0` なら足さない | `10` |
+| `--seed <N>` | 乱数のシード。同じシードからは同じコーパスができる | `0` |
+
+各スタイルの書き方は[フランス語](../language-support/french.md#組版)と
+[スペイン語](../language-support/spanish.md#組版)に、句読点の付け方は
+[ベトナム語](../language-support/vietnamese.md#句読点)にあります。略語のための文が必要な
+理由は[コーパスの準備](../training-guide/preparing-corpus.md#略語)にあります。
+
+組版したテキストでモデルを採点するには、ゴールドのコーパス全体を 1 つのスタイルに書き換えます:
+
+```sh
+litsea corpus augment -l french --typeset 1 --style nnbsp --abbreviations 0 gold.tsv typeset.tsv
+litsea evaluate my.model typeset.tsv
+```
+
+コマンドは、書き換えた文と足した文の数を表示します。選んだ文に書き換えるものがなければ、
+数に入れません。UD French-GSD の train 分割では次のようになります:
+
+```text
+Sentences: 14450
+Typeset: 4560
+Added: 580
+```
+
+## corpus join
+
+```sh
+litsea corpus join [OPTIONS] <CORPUS> <OUTPUT>
+```
+
+一部の文を、空白を挟んで前の文と同じ行につなぎます。1 行 1 文のコーパスで学習したモデルは、
+行の途中にある文末のピリオドを一度も見ないので、前の語に付けたままにします
+（`I went home. She stayed.` の `home.`）。最後に実行してください。
+
+| オプション | 説明 | デフォルト |
+|--------|-------------|---------|
+| `--fraction <SHARE>` | 前の文につなぐ文の割合。`0.0..=1.0` | `0.25` |
+| `--max-sentences <N>` | 1 行に入れるコーパスの文の数の上限 | 上限なし |
+| `--seed <N>` | 乱数のシード。同じシードからは同じコーパスができる | `0` |
+
+つなぐのは、前の文が `.` `?` `!` `…` か、最初の 3 つの全角の形で終わるときだけです。後ろに
+閉じ引用符や閉じ括弧があってもかまいません。
+
+`--fraction 1 --max-sentences 5` は、ゴールドのコーパスから 5 文ずつの行を作ります。モデルの
+採点に使います。
+
+`augment` と `join` には、`convert` が既定で書き出す、タブで区切ったコーパスが必要です。タグは
+あってもなくてもかまわず、元の行にあったタグを保って書き出します。

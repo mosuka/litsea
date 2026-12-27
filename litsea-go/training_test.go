@@ -2,7 +2,8 @@ package litsea
 
 import (
 	"context"
-	"errors"
+	"crypto/sha256"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,21 +16,11 @@ const (
 	corpusPOS = "litsea-c/tests/corpora/corpus_pos.txt"
 )
 
-// extracted is the file of the features of the corpus.
-func extracted(t testing.TB, opts ...ExtractOption) string {
-	t.Helper()
-	features := filepath.Join(t.TempDir(), "features.txt")
-	if err := Extract(Japanese, corpus, features, opts...); err != nil {
-		t.Fatal(err)
-	}
-	return features
-}
-
 // wantModel fails the test unless the file is a model that segments and, when
 // withPOS is set, tags.
 func wantModel(t testing.TB, path string, withPOS bool) {
 	t.Helper()
-	segmenter, err := Open(Japanese, path)
+	segmenter, err := Open(path)
 	if err != nil {
 		t.Error(err)
 		return
@@ -41,17 +32,164 @@ func wantModel(t testing.TB, path string, withPOS bool) {
 	}
 }
 
+// readFile is the content of a file.
+func readFile(t testing.TB, path string) string {
+	t.Helper()
+	content, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(content)
+}
+
+// wantModelOfTheCLI fails the test unless the file is, byte for byte, the
+// model the CLI trains under a name of litsea-c/tests/corpora/models.tsv.
+func wantModelOfTheCLI(t *testing.T, path, name string) {
+	t.Helper()
+	for _, line := range strings.Split(readFile(t, "litsea-c/tests/corpora/models.tsv"), "\n") {
+		columns := strings.Split(strings.TrimRight(line, "\r"), "\t")
+		if columns[0] != name {
+			continue
+		}
+		if got := fmt.Sprintf("%x", sha256.Sum256([]byte(readFile(t, path)))); got != columns[3] {
+			t.Errorf("the model is not that of `litsea train %s`", columns[2])
+		}
+		return
+	}
+	t.Errorf("models.tsv has no %q", name)
+}
+
 func TestTrainingASegmentationModel(t *testing.T) {
-	trainer, err := NewTrainer(0.01, 50, extracted(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer trainer.Close()
+	ctx := context.Background()
 	model := filepath.Join(t.TempDir(), "japanese.model")
-	metrics, err := trainer.Train(context.Background(), model)
+	metrics, err := TrainSegmentation(ctx, Japanese, []string{corpus}, model)
 	if err != nil {
 		t.Fatal(err)
 	}
+	wantModelOfTheCLI(t, model, "segmentation")
+	wantModel(t, model, false)
+	wantStage(t, *metrics, []string{"B", "O"})
+
+	// The defaults, written out.
+	_, err = TrainSegmentation(ctx, Japanese, []string{corpus}, model, nil,
+		WithEpochs(10), WithPrune(0), WithCorpusFormat(CorpusAuto))
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantModelOfTheCLI(t, model, "segmentation")
+
+	_, err = TrainSegmentation(ctx, Japanese, []string{corpus}, model,
+		WithEpochs(3), WithPrune(40), WithTagFree(), WithCorpusFormat(CorpusSpace))
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantModelOfTheCLI(t, model, "segmentation_options")
+	wantModel(t, model, false)
+}
+
+// The corpora are trained on together, in their order, and each can have a
+// format of its own.
+func TestTrainingOnSeveralCorpora(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	model := filepath.Join(dir, "japanese.model")
+	lines := strings.SplitAfter(readFile(t, corpus), "\n")
+	parts := []string{filepath.Join(dir, "1.txt"), filepath.Join(dir, "2.tsv")}
+	for i, text := range []string{
+		strings.Join(lines[:7], ""),
+		strings.ReplaceAll(strings.Join(lines[7:], ""), " ", "\t"),
+	} {
+		if err := os.WriteFile(parts[i], []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := TrainSegmentation(ctx, Japanese, parts, model); err != nil {
+		t.Fatal(err)
+	}
+	wantModelOfTheCLI(t, model, "segmentation")
+
+	// With tabs, a line that has none is one word.
+	if _, err := TrainSegmentation(ctx, Japanese, parts, model, WithCorpusFormat(CorpusTSV)); err != nil {
+		t.Fatal(err)
+	}
+	tabs := readFile(t, model)
+	if _, err := TrainSegmentation(ctx, Japanese, parts, model); err != nil {
+		t.Fatal(err)
+	}
+	if readFile(t, model) == tabs {
+		t.Error("WithCorpusFormat does not change how the corpora are read")
+	}
+}
+
+func TestTrainingAPOSModel(t *testing.T) {
+	ctx := context.Background()
+	model := filepath.Join(t.TempDir(), "japanese_pos.model")
+	metrics, err := TrainPOS(ctx, Japanese, []string{corpusPOS}, model)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantModelOfTheCLI(t, model, "pos")
+	wantModel(t, model, true)
+	wantStage(t, metrics.Segmentation, []string{"B", "O"})
+	var tags []string
+	for _, class := range metrics.Tagging.Classes {
+		tags = append(tags, class.Label)
+	}
+	if len(tags) < 3 {
+		t.Errorf("the classes of the tagging are %q", tags)
+	}
+	wantStage(t, metrics.Tagging, tags)
+
+	// The defaults, written out.
+	_, err = TrainPOS(ctx, Japanese, []string{corpusPOS}, model, nil,
+		WithEpochs(10), WithFeatureSet(FeatureSetFast), WithDominance(0.99), WithCorpusFormat(CorpusAuto))
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantModelOfTheCLI(t, model, "pos")
+
+	_, err = TrainPOS(ctx, Japanese, []string{corpusPOS}, model,
+		WithEpochs(3), WithFeatureSet(FeatureSetFull), WithDominance(0.8), WithCorpusFormat(CorpusSpace))
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantModelOfTheCLI(t, model, "pos_options")
+	wantModel(t, model, true)
+}
+
+// wantStage fails the test unless the metrics are of these classes and add up.
+func wantStage(t *testing.T, stage MulticlassMetrics, labels []string) {
+	t.Helper()
+	gold := 0
+	for i, class := range stage.Classes {
+		gold += class.Gold
+		if class.Correct > class.Predicted || class.Correct > class.Gold {
+			t.Errorf("the numbers of a class do not fit: %+v", class)
+		}
+		if i >= len(labels) || class.Label != labels[i] {
+			t.Errorf("class %d is %q, want %q", i, class.Label, labels)
+		}
+	}
+	if len(stage.Classes) != len(labels) || gold == 0 || gold != stage.NumInstances ||
+		stage.Accuracy <= 90 || stage.MacroPrecision <= 0 || stage.MacroRecall <= 0 {
+		t.Errorf("the metrics do not fit: %+v", stage)
+	}
+}
+
+func TestTrainingABoostedModel(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	model := filepath.Join(dir, "boosted.model")
+	train := func(opts ...AdaBoostOption) (string, *BinaryMetrics) {
+		t.Helper()
+		metrics, err := TrainAdaBoost(ctx, Japanese, []string{corpus}, model, opts...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return readFile(t, model), metrics
+	}
+	boosted, metrics := train()
+	wantModel(t, model, false)
 	sum := metrics.TruePositives + metrics.FalsePositives + metrics.FalseNegatives + metrics.TrueNegatives
 	if metrics.NumInstances == 0 || sum != metrics.NumInstances {
 		t.Errorf("the metrics do not add up: %+v", metrics)
@@ -61,168 +199,106 @@ func TestTrainingASegmentationModel(t *testing.T) {
 			t.Errorf("a share is not a percentage of a model that learned: %+v", metrics)
 		}
 	}
-	wantModel(t, model, false)
-
-	// On from the model.
-	if err := trainer.LoadModel(model); err != nil {
-		t.Fatal(err)
-	}
-	again := filepath.Join(t.TempDir(), "again.model")
-	if _, err := trainer.Train(context.Background(), again); err != nil {
-		t.Fatal(err)
-	}
-	wantModel(t, again, false)
-
-	wantKind(t, trainer.LoadModel("no/such.model"), ErrIO)
-	_, err = trainer.Train(context.Background(), "no/such/directory/japanese.model")
-	wantKind(t, err, ErrIO)
-}
-
-func TestTrainingATwoStageModel(t *testing.T) {
-	prefix := filepath.Join(t.TempDir(), "features")
-	if err := ExtractTwoStage(Japanese, corpusPOS, prefix); err != nil {
-		t.Fatal(err)
-	}
-	trainer, err := NewTwoStageTrainer(5, prefix)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer trainer.Close()
-	if !trainer.Available() {
-		t.Error("a new trainer cannot train")
-	}
-	model := filepath.Join(t.TempDir(), "japanese_pos.model")
-	metrics, err := trainer.Train(context.Background(), model)
-	if err != nil {
-		t.Fatal(err)
-	}
-	classes := metrics.Segmentation.Classes
-	if len(classes) != 2 || classes[0].Label != "B" || classes[1].Label != "O" {
-		t.Errorf("the classes of the segmentation are %+v", classes)
-	}
-	if len(metrics.Tagging.Classes) < 3 {
-		t.Errorf("the classes of the tagging are %+v", metrics.Tagging.Classes)
-	}
-	for _, stage := range []MulticlassMetrics{metrics.Segmentation, metrics.Tagging} {
-		gold := 0
-		for _, class := range stage.Classes {
-			gold += class.Gold
-			if class.Correct > class.Predicted || class.Correct > class.Gold {
-				t.Errorf("the numbers of a class do not fit: %+v", class)
-			}
-		}
-		if gold != stage.NumInstances || stage.Accuracy <= 50 || stage.MacroPrecision <= 0 || stage.MacroRecall <= 0 {
-			t.Errorf("the metrics of a stage do not fit: %+v", stage)
-		}
-	}
-	wantModel(t, model, true)
-
-	if trainer.Available() {
-		t.Error("a trainer that has trained can train again")
-	}
-	_, err = trainer.Train(context.Background(), model)
-	wantKind(t, err, ErrInvalidArgument)
-}
-
-// Each option reaches the library: it changes the features, or fails the
-// call.
-func TestTheOptionsOfATraining(t *testing.T) {
-	read := func(path string) string {
-		t.Helper()
-		content, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return string(content)
-	}
-	plain := read(extracted(t))
-	if tagFree := read(extracted(t, nil, WithTagFree())); tagFree == plain || tagFree == "" {
-		t.Error("WithTagFree does not change the features")
+	if again, _ := train(nil, WithIterations(100), WithThreshold(0.01), WithCorpusFormat(CorpusAuto)); again != boosted {
+		t.Error("the defaults are not those the options say")
 	}
 
-	// The corpus with tabs between its words has the same features.
-	tabs := filepath.Join(t.TempDir(), "corpus.tsv")
-	if err := os.WriteFile(tabs, []byte(strings.ReplaceAll(read(corpus), " ", "\t")), 0o600); err != nil {
+	// Each option changes the model.
+	three, _ := train(WithIterations(3))
+	if strings.Count(three, "\n") >= strings.Count(boosted, "\n") {
+		t.Error("WithIterations(3) does not make a smaller model")
+	}
+	if high, _ := train(WithThreshold(0.1)); strings.Count(high, "\n") >= strings.Count(boosted, "\n") {
+		t.Error("WithThreshold(0.1) does not make a smaller model")
+	}
+	if tagFree, _ := train(WithTagFree()); tagFree == boosted {
+		t.Error("WithTagFree does not change the model")
+	}
+	base := filepath.Join(dir, "base.model")
+	if err := os.WriteFile(base, []byte(three), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	features := filepath.Join(t.TempDir(), "features.txt")
-	if err := Extract(Japanese, tabs, features, WithCorpusFormat(CorpusTSV)); err != nil {
-		t.Fatal(err)
+	if further, _ := train(WithIterations(3), WithBaseModel(base)); strings.Count(further, "\n") <= strings.Count(three, "\n") {
+		t.Error("WithBaseModel does not go on from the model")
 	}
-	if read(features) != plain {
-		t.Error("the features of a corpus with tabs are not those of the one with spaces")
+	// An empty name, as of a variable that is not set, is not no model.
+	for _, uri := range []string{"no/such.model", ""} {
+		_, err := TrainAdaBoost(ctx, Japanese, []string{corpus}, model, WithBaseModel(uri))
+		wantKind(t, err, ErrIO)
 	}
-
-	stage2 := func(opts ...ExtractTwoStageOption) string {
-		t.Helper()
-		prefix := filepath.Join(t.TempDir(), "features")
-		if err := ExtractTwoStage(Japanese, corpusPOS, prefix, opts...); err != nil {
-			t.Fatal(err)
-		}
-		return read(prefix + ".stage2")
-	}
-	fast := stage2()
-	if stage2(WithFeatureSet(FeatureSetFast), WithCorpusFormat(CorpusPlainText)) != fast {
-		t.Error("the default feature set is not FeatureSetFast")
-	}
-	if len(stage2(WithFeatureSet(FeatureSetFull))) <= len(fast) {
-		t.Error("FeatureSetFull does not write more features than FeatureSetFast")
-	}
-
-	prefix := filepath.Join(t.TempDir(), "features")
-	if err := ExtractTwoStage(Japanese, corpusPOS, prefix); err != nil {
-		t.Fatal(err)
-	}
-	_, err := NewTwoStageTrainer(1, prefix, WithDominance(0.4))
-	wantKind(t, err, ErrInvalidArgument)
-	trainer, err := NewTwoStageTrainer(1, prefix, nil, WithDominance(1))
-	if err != nil {
-		t.Fatal(err)
-	}
-	trainer.Close()
 }
 
 func TestTrainingsThatCannotStart(t *testing.T) {
-	features := filepath.Join(t.TempDir(), "features.txt")
-	wantKind(t, Extract(Japanese, "no/such.txt", features), ErrIO)
-	wantKind(t, Extract(Language(99), corpus, features), ErrInvalidArgument)
-	wantKind(t, Extract(Japanese, corpus, features, WithCorpusFormat(9)), ErrInvalidArgument)
-	wantKind(t, ExtractTwoStage(Japanese, "no/such.txt", features), ErrIO)
-	wantKind(t, ExtractTwoStage(Japanese, corpusPOS, features, WithFeatureSet(9)), ErrInvalidArgument)
-	for _, path := range []string{"no/such.txt", "\xff"} {
-		want := ErrIO
-		if path == "\xff" {
-			want = ErrInvalidArgument
-		}
-		_, err := NewTrainer(0.01, 1, path)
-		wantKind(t, err, want)
-		_, err = NewPerceptronTrainer(1, path)
-		wantKind(t, err, want)
-		_, err = NewTwoStageTrainer(1, path)
-		wantKind(t, err, want)
-	}
-	_, err := NewTrainer(0.01, -1, features)
-	wantKind(t, err, ErrInvalidArgument)
-	_, err = NewPerceptronTrainer(-1, features)
-	wantKind(t, err, ErrInvalidArgument)
-	_, err = NewTwoStageTrainer(-1, features)
-	wantKind(t, err, ErrInvalidArgument)
-}
-
-// A context that is done stops a training that would go on for days. The
-// model is written, and the call is no failure.
-func TestAContextStopsATraining(t *testing.T) {
-	model := filepath.Join(t.TempDir(), "perceptron.model")
-	trainer, err := NewPerceptronTrainer(1_000_000_000, extracted(t))
-	if err != nil {
+	ctx := context.Background()
+	dir := t.TempDir()
+	model := filepath.Join(dir, "japanese.model")
+	mixed := filepath.Join(dir, "mixed.txt")
+	if err := os.WriteFile(mixed, []byte("これ/PRON は/ADP\nテスト です/AUX\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	defer trainer.Close()
+	type arguments struct {
+		language Language
+		corpora  []string
+		model    string
+	}
+	for _, c := range []struct {
+		arguments
+		want error
+	}{
+		{arguments{Japanese, []string{corpusPOS, "no/such.txt"}, model}, ErrIO},
+		{arguments{Japanese, []string{corpusPOS, "\xff"}, model}, ErrInvalidArgument},
+		{arguments{Japanese, nil, model}, ErrInvalidArgument},
+		{arguments{Language(99), []string{corpusPOS}, model}, ErrInvalidArgument},
+		{arguments{Japanese, []string{mixed}, model}, ErrParse},
+		{arguments{Japanese, []string{corpusPOS}, filepath.Join(dir, "no", "such.model")}, ErrIO},
+		// A file that is no model is not replaced.
+		{arguments{Japanese, []string{corpusPOS}, mixed}, ErrInvalidArgument},
+	} {
+		_, err := TrainSegmentation(ctx, c.language, c.corpora, c.model)
+		wantKind(t, err, c.want)
+		_, err = TrainPOS(ctx, c.language, c.corpora, c.model)
+		wantKind(t, err, c.want)
+		_, err = TrainAdaBoost(ctx, c.language, c.corpora, c.model)
+		wantKind(t, err, c.want)
+	}
 
-	// Before the training: it does not start, and there is no model.
+	// The corpus has no tags.
+	_, err := TrainPOS(ctx, Japanese, []string{corpus}, model)
+	wantKind(t, err, ErrInvalidArgument)
+
+	for _, opt := range []SegmentationOption{WithEpochs(-1), WithEpochs(0), WithPrune(-1), WithCorpusFormat(9)} {
+		_, err := TrainSegmentation(ctx, Japanese, []string{corpus}, model, opt)
+		wantKind(t, err, ErrInvalidArgument)
+	}
+	for _, opt := range []POSOption{WithEpochs(-1), WithEpochs(0), WithFeatureSet(9), WithDominance(0.4), WithCorpusFormat(9)} {
+		_, err := TrainPOS(ctx, Japanese, []string{corpusPOS}, model, opt)
+		wantKind(t, err, ErrInvalidArgument)
+	}
+	for _, opt := range []AdaBoostOption{WithIterations(-1), WithCorpusFormat(9)} {
+		_, err := TrainAdaBoost(ctx, Japanese, []string{corpus}, model, opt)
+		wantKind(t, err, ErrInvalidArgument)
+	}
+	if _, err := os.Stat(model); err == nil {
+		t.Error("a training that did not start wrote a model")
+	}
+}
+
+// A context that is done stops a training that would go on for days. The model
+// is written, and the call is no failure.
+func TestAContextStopsATraining(t *testing.T) {
+	model := filepath.Join(t.TempDir(), "japanese.model")
+
+	// Before the training: it does not start, so the error is that of the
+	// context alone, and there is no model.
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if metrics, err := trainer.Train(ctx, model); metrics != nil || !errors.Is(err, context.Canceled) {
+	if metrics, err := TrainSegmentation(ctx, Japanese, []string{corpus}, model); metrics != nil || err != context.Canceled {
+		t.Errorf("with a context that is done the training gives %+v, %v", metrics, err)
+	}
+	if metrics, err := TrainPOS(ctx, Japanese, []string{corpusPOS}, model); metrics != nil || err != context.Canceled {
+		t.Errorf("with a context that is done the training gives %+v, %v", metrics, err)
+	}
+	if metrics, err := TrainAdaBoost(ctx, Japanese, []string{corpus}, model); metrics != nil || err != context.Canceled {
 		t.Errorf("with a context that is done the training gives %+v, %v", metrics, err)
 	}
 	if _, err := os.Stat(model); err == nil {
@@ -230,134 +306,29 @@ func TestAContextStopsATraining(t *testing.T) {
 	}
 
 	// While it trains.
-	ctx, cancel = context.WithTimeout(context.Background(), 500*time.Millisecond)
-	defer cancel()
-	type outcome struct {
-		metrics *MulticlassMetrics
-		err     error
-	}
-	done := make(chan outcome, 1)
-	go func() {
-		metrics, err := trainer.Train(ctx, model)
-		done <- outcome{metrics, err}
-	}()
-	select {
-	case got := <-done:
-		if got.err != nil || got.metrics == nil || ctx.Err() == nil {
-			t.Errorf("the training gives %+v, %v, and the context is done: %v", got.metrics, got.err, ctx.Err())
+	for name, train := range map[string]func(ctx context.Context, model string) error{
+		"segmentation": func(ctx context.Context, model string) error {
+			_, err := TrainSegmentation(ctx, Japanese, []string{corpus}, model, WithEpochs(1_000_000_000))
+			return err
+		},
+		"pos": func(ctx context.Context, model string) error {
+			_, err := TrainPOS(ctx, Japanese, []string{corpusPOS}, model, WithEpochs(1_000_000_000))
+			return err
+		},
+	} {
+		ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+		defer cancel()
+		model := filepath.Join(t.TempDir(), name+".model")
+		done := make(chan error, 1)
+		go func() { done <- train(ctx, model) }()
+		select {
+		case err := <-done:
+			if err != nil || ctx.Err() == nil {
+				t.Errorf("%s: the training gives %v, and the context is done: %v", name, err, ctx.Err())
+			}
+			wantModel(t, model, name == "pos")
+		case <-time.After(time.Minute):
+			t.Fatalf("%s: the training did not stop in a minute", name)
 		}
-		if _, err := os.Stat(model); err != nil {
-			t.Errorf("the model was not written: %v", err)
-		}
-	case <-time.After(time.Minute):
-		t.Fatal("the training did not stop in a minute")
-	}
-}
-
-// The calls on a trainer take turns, and a Close does not wait for the one
-// that trains, which goes on to its end.
-func TestTheCallsOnATrainerTakeTurns(t *testing.T) {
-	model := filepath.Join(t.TempDir(), "perceptron.model")
-	trainer, err := NewPerceptronTrainer(1_000_000_000, extracted(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer trainer.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
-	defer cancel()
-	trained := make(chan error, 1)
-	go func() {
-		_, err := trainer.Train(ctx, model)
-		trained <- err
-	}()
-	training := func() bool {
-		trainer.object.mu.Lock()
-		defer trainer.object.mu.Unlock()
-		return trainer.object.uses == 1
-	}
-	for !training() {
-		if ctx.Err() != nil {
-			t.Fatal("the training did not start in a minute")
-		}
-		time.Sleep(time.Millisecond)
-	}
-
-	loaded := make(chan error, 1)
-	go func() { loaded <- trainer.LoadModel("no/such.model") }()
-	select {
-	case err := <-loaded:
-		t.Errorf("a call did not wait for the one that trains: %v", err)
-	case <-time.After(200 * time.Millisecond):
-	}
-	trainer.Close()
-	if !training() {
-		t.Error("a Close ended the training")
-	}
-	cancel()
-	select {
-	case err := <-trained:
-		if err != nil {
-			t.Errorf("the training that a Close came in fails: %v", err)
-		}
-	case <-time.After(time.Minute):
-		t.Fatal("the training did not stop in a minute")
-	}
-	select {
-	case err := <-loaded:
-		if !errors.Is(err, ErrClosed) {
-			t.Errorf("the call that waited gives %v, want ErrClosed", err)
-		}
-	default:
-	}
-	if _, err := os.Stat(model); err != nil {
-		t.Errorf("the model was not written: %v", err)
-	}
-}
-
-// The trainers take a model to go on from, and fail after Close.
-func TestTrainersThatAreClosed(t *testing.T) {
-	ctx := context.Background()
-	features := extracted(t)
-	model := filepath.Join(t.TempDir(), "model")
-
-	binary, err := NewTrainer(0.01, 1, features)
-	if err != nil {
-		t.Fatal(err)
-	}
-	perceptron, err := NewPerceptronTrainer(1, features)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := perceptron.Train(ctx, model); err != nil {
-		t.Fatal(err)
-	}
-	if err := perceptron.LoadModel(model); err != nil {
-		t.Fatal(err)
-	}
-	wantKind(t, perceptron.LoadModel("no/such.model"), ErrIO)
-	prefix := filepath.Join(t.TempDir(), "features")
-	if err := ExtractTwoStage(Japanese, corpusPOS, prefix); err != nil {
-		t.Fatal(err)
-	}
-	twoStage, err := NewTwoStageTrainer(1, prefix)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	for range 2 {
-		if err := errors.Join(binary.Close(), perceptron.Close(), twoStage.Close()); err != nil {
-			t.Error(err)
-		}
-	}
-	_, err1 := binary.Train(ctx, model)
-	_, err2 := perceptron.Train(ctx, model)
-	_, err3 := twoStage.Train(ctx, model)
-	for i, err := range []error{err1, err2, err3, binary.LoadModel(model), perceptron.LoadModel(model)} {
-		if !errors.Is(err, ErrClosed) {
-			t.Errorf("call %d: the error is %v", i+1, err)
-		}
-	}
-	if twoStage.Available() {
-		t.Error("a trainer that is closed can train")
 	}
 }

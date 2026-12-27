@@ -36,7 +36,7 @@ dotnet add package Litsea --source /path/to/litsea/feed
 
 ## Getting a model
 
-The package contains no models. Download one from the [`models/`](https://github.com/mosuka/litsea/tree/main/models) directory and pass its path — see [Pre-trained Models](../pre-trained-models.md). The model identifies its own kind, so `HasPos` reports what was loaded and no flag is needed.
+The package contains no models. Download one from the [`models/`](https://github.com/mosuka/litsea/tree/main/models) directory and pass its path — see [Pre-trained Models](../pre-trained-models.md). The model says its language and whether it tags; `HasPos` reports the latter.
 
 ## Segmentation and POS tagging
 
@@ -46,27 +46,26 @@ The package contains no models. Download one from the [`models/`](https://github
 // Segments a text with a model and, when the model is one for tagging, tags
 // its tokens.
 //
-//     Segment <language> <model> <text>
+//     Segment <model> <text>
 //
 // Prints a token per line: where it is in the string, the token and its tag.
 
 using Litsea;
 
-if (args.Length != 3)
+if (args.Length != 2)
 {
-    Console.Error.WriteLine("usage: Segment <language> <model> <text>");
+    Console.Error.WriteLine("usage: Segment <model> <text>");
     return 2;
 }
 
 try
 {
-    Language language = Languages.Parse(args[0]);
-    using Segmenter segmenter = Segmenter.Open(language, args[1]);
+    using Segmenter segmenter = Segmenter.Open(args[0]);
 
     // The tokens are .NET values: there is nothing to free after them.
     IReadOnlyList<Token> tokens = segmenter.HasPos
-        ? segmenter.SegmentWithPos(args[2])
-        : segmenter.SegmentTokens(args[2]);
+        ? segmenter.SegmentWithPos(args[1])
+        : segmenter.SegmentTokens(args[1]);
     foreach (Token token in tokens)
     {
         string tag = UposTags.GetName(token.Pos) ?? "-";
@@ -84,7 +83,7 @@ catch (LitseaException e)
 The example refers to the project of the repository, which holds no library: run it from the root of the repository, with the library of the [C API](c.md#installation) in `dist/`:
 
 ```sh
-LITSEA_LIBRARY_FILE="$PWD/dist/lib/liblitsea.so" dotnet run --project litsea-dotnet/examples/Segment -- japanese models/japanese_pos.model "これはテストです。"
+LITSEA_LIBRARY_FILE="$PWD/dist/lib/liblitsea.so" dotnet run --project litsea-dotnet/examples/Segment -- models/japanese_pos.model "これはテストです。"
 ```
 
 ```text
@@ -98,7 +97,7 @@ LITSEA_LIBRARY_FILE="$PWD/dist/lib/liblitsea.so" dotnet run --project litsea-dot
 A `Token` has its `Surface`, its tag (`Pos`, `Upos.None` without tagging) and two ranges: `Start` and `End` are indexes of the string (UTF-16 code units), as `text[token.Start..token.End]` takes, and `ByteStart` and `ByteEnd` are offsets in its UTF-8. A character outside the Basic Multilingual Plane takes two code units and four bytes:
 
 ```csharp
-using Segmenter segmenter = Segmenter.Open(Language.Japanese, "models/japanese_pos.model");
+using Segmenter segmenter = Segmenter.Open("models/japanese_pos.model");
 foreach (Token token in segmenter.SegmentTokens("𠮷野家で食べた"))
 {
     Console.WriteLine($"{token.Surface}\t{token.Start}-{token.End}\t{token.ByteStart}-{token.ByteEnd}");
@@ -130,7 +129,7 @@ Words that are to be single tokens are options of the methods that load a model:
 
 ```csharp
 var options = new SegmenterOptions { UserWords = { "雪だるま", "新幹線" } };
-using Segmenter segmenter = Segmenter.Open(Language.Japanese, "models/japanese.model", options);
+using Segmenter segmenter = Segmenter.Open("models/japanese.model", options);
 Console.WriteLine(string.Join(" / ", segmenter.Segment("雪だるまを作る")));
 ```
 
@@ -148,19 +147,24 @@ var options = new SegmenterOptions { UserWordTags = { ["チャットGPT"] = Upos
 
 ## Training
 
-`FeatureExtractor.Extract` writes the features of a corpus, and a `Trainer` trains a segmentation model from them:
+`Trainer.TrainSegmentation` reads corpora, writes a finished model, and returns how well it fits the corpora:
 
 ```csharp
-FeatureExtractor.Extract(Language.Japanese, corpus, features);
-// At most 100 rounds.
-using var trainer = new Trainer(0.01, 100, features);
-BinaryMetrics metrics = trainer.Train(model);
+MulticlassMetrics metrics = Trainer.TrainSegmentation(Language.Japanese, [corpus], model);
 Console.WriteLine($"Accuracy: {metrics.Accuracy:F2}%");
 ```
 
-`FeatureExtractor.ExtractTwoStage` and a `TwoStageTrainer` do the same for a model that segments and tags. A two-stage trainer trains once; `IsAvailable` tells whether it still can. `PerceptronTrainer` trains a multiclass model. `LoadModel` of a `Trainer` and of a `PerceptronTrainer` loads a model for the training to go on from.
+There are three trainings, all static methods of `Trainer`:
 
-The other arguments are `CorpusFormat.Tsv` for a corpus with tabs between its words, `tagFree` for a smaller and faster segmentation model, `featureSet` for the features of the second stage, and `dominance` for the share at which a word always gets one tag.
+| Method | Trains | Options and their defaults |
+|--------|--------|----------------------------|
+| `TrainSegmentation` | A segmentation model, as the bundled ones | `epochs` (10), `prune` (0, which keeps every feature), `tagFree` (`false`) |
+| `TrainPos` | A model that segments and tags. Every word of the corpora needs a UPOS tag | `epochs` (10), `featureSet` (`FeatureSet.Fast`), `dominance` (0.99) |
+| `TrainAdaBoost` | A segmentation model of a few kilobytes, by boosting | `iterations` (100), `threshold` (0.01), `tagFree` (`false`), `baseModel` for a model to go on from |
+
+All three read from each corpus whether spaces or tabs separate its words; `format` says it instead.
+
+The options are those of [`litsea train`](../litsea-cli/train.md), and the same corpora and options give the same model. [Training Models](../training-guide/training-models.md) says how to choose them.
 
 ### Stopping a training
 
@@ -169,7 +173,8 @@ A training blocks the thread that calls it, and stops when its `CancellationToke
 ```csharp
 // When the token is cancelled, the training stops, and the model is
 // written as far as it was trained.
-var metrics = trainer.Train(model, cancellationToken);
+var metrics = Trainer.TrainSegmentation(
+    Language.Japanese, [corpus], model, epochs: epochs, cancellationToken: cancellationToken);
 if (cancellationToken.IsCancellationRequested)
 {
     Console.WriteLine("The training was cut short.");
@@ -185,7 +190,7 @@ A failure of the library is a `LitseaException`, whose `Kind` tells what failed:
 ```csharp
 try
 {
-    using Segmenter segmenter = Segmenter.Open(Language.Japanese, "no/such.model");
+    using Segmenter segmenter = Segmenter.Open("no/such.model");
 }
 catch (LitseaException e)
 {
@@ -195,12 +200,12 @@ catch (LitseaException e)
 
 | `LitseaErrorKind` | Thrown when |
 |-------------------|-------------|
-| `InvalidArgument` | An unknown language, tag or feature set, a gate outside `0.0`–`1.0`, a two-stage trainer that has trained |
-| `Model` | Download failed, or the file is a legacy joint POS model |
+| `InvalidArgument` | An unknown language, tag or feature set, a gate outside `0.0`–`1.0`, an option or a corpus that a training cannot use |
+| `Model` | The model could not be downloaded |
 | `IO` | A file could not be read or written |
-| `Parse` | The model or training data is malformed |
+| `Parse` | The model or the corpus is malformed, or the model is one of Litsea 0.20 or earlier |
 | `Unsupported` | The operation is unavailable in this build of the library |
-| `PosUnavailable` | POS tagging requested from a segmentation-only model |
+| `PosUnavailable` | POS tagging requested from a segmentation model |
 | `Runtime` | A failure that fits none of the above |
 | `Panic` | A bug in the library |
 | `IncompatibleLibrary` | The library that was loaded has another interface than the one the package is written for |
@@ -209,9 +214,9 @@ The arguments are checked by .NET's own exceptions: `ArgumentNullException` for 
 
 ## Lifetimes and threads
 
-A `Segmenter` and the trainers hold memory the garbage collector does not see, so `Dispose` them (`using`) when they are no longer needed. One that is no longer reachable is freed too, by its finalizer. `Dispose` may come while other threads use the object: their calls go on to their end, and the last one frees it.
+A `Segmenter` holds memory the garbage collector does not see, so `Dispose` it (`using`) when it is no longer needed. One that is no longer reachable is freed too, by its finalizer. `Dispose` may come while other threads use the segmenter: their calls go on to their end, and the last one frees it.
 
-Threads may use one `Segmenter` at the same time. Their calls run in parallel, and none waits for another. The calls on one trainer take turns.
+Threads may use one `Segmenter` at the same time. Their calls run in parallel, and none waits for another. Trainings run at the same time too, each with a model file of its own.
 
 ## Development
 

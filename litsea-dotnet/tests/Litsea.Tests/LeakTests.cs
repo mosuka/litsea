@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using static Litsea.Tests.TestSupport;
 
 namespace Litsea.Tests;
@@ -7,19 +8,14 @@ namespace Litsea.Tests;
 /// <summary>
 /// The memory of the library is not seen by the garbage collector of .NET:
 /// an object the package forgets to free stays for good. These tests call
-/// what makes such objects many times, and fail when the resident memory of
-/// the process has grown by what the objects would take if none were freed.
-/// They read it from /proc, so they run on Linux. (As in
-/// litsea-go/leak_linux_test.go.)
+/// what makes such objects many times, and fail when the memory in use from
+/// malloc has grown by more than a few MiB, which is less than what the objects
+/// would take if none were freed. They ask glibc for that memory, so they run on
+/// Linux. (As in litsea-go/leak_linux_test.go.) They run alone, so that the
+/// other tests do not grow the memory meanwhile.
 /// </summary>
-/// <remarks>
-/// What is compared is the growth of the resident memory less that of the
-/// memory the garbage collector holds, which is not memory of the library.
-/// The tests run alone, so that the other tests do not grow the memory
-/// meanwhile.
-/// </remarks>
 [Collection(nameof(MeasuresTheMemory))]
-public sealed class LeakTests(ITestOutputHelper output) : IDisposable
+public sealed partial class LeakTests(ITestOutputHelper output) : IDisposable
 {
     private const long Mebibyte = 1 << 20;
 
@@ -27,10 +23,21 @@ public sealed class LeakTests(ITestOutputHelper output) : IDisposable
 
     public void Dispose() => temp.Dispose();
 
-    private static long ResidentMemory()
+    /// <summary>The <c>struct mallinfo2</c> of glibc.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MallocInfo
     {
-        string[] fields = File.ReadAllText("/proc/self/statm").Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return long.Parse(fields[1], CultureInfo.InvariantCulture) * Environment.SystemPageSize;
+        public nuint Arena, OrdBlks, SmBlks, HBlks, HBlkHd, USmBlks, FSmBlks, UOrdBlks, FOrdBlks, KeepCost;
+    }
+
+    [LibraryImport("libc.so.6")]
+    private static partial MallocInfo mallinfo2();
+
+    /// <summary>The bytes the process holds from malloc, which the garbage collector does not use for its heap.</summary>
+    private static long MallocInUse()
+    {
+        MallocInfo info = mallinfo2();
+        return (long)(info.UOrdBlks + info.HBlkHd);
     }
 
     private static void Collect()
@@ -43,38 +50,43 @@ public sealed class LeakTests(ITestOutputHelper output) : IDisposable
         GC.Collect();
     }
 
-    /// <summary>The memory the garbage collector holds for its heap.</summary>
-    private static long CollectorMemory() => GC.GetGCMemoryInfo().TotalCommittedBytes;
-
     /// <summary>
-    /// Asserts that the resident memory grows by less than
-    /// <paramref name="limit"/> over the calls, less the growth of the memory
-    /// of the garbage collector. A tenth as many calls run first, which make
-    /// what is made once (the buffers of the library).
+    /// Asserts that what the calls make is freed: a round of calls grows the
+    /// memory in use by less than 2 MiB. What is made once (the buffers of the
+    /// library, the code the runtime compiles) can grow it by more, at any
+    /// time, so there are up to three rounds: what is not freed grows it in
+    /// each. A tenth as many calls run first, which make most of what is made
+    /// once.
     /// </summary>
-    private void AssertFreed(string what, int calls, long limit, Action call)
+    private void AssertFreed(string what, int calls, Action call)
     {
         if (!OperatingSystem.IsLinux())
         {
-            Assert.Skip("the resident memory is read from /proc");
+            Assert.Skip("the memory in use is read from glibc");
         }
-        var watch = Stopwatch.StartNew();
         for (int i = 0; i < calls / 10; i++)
         {
             call();
         }
         Collect();
-        long before = ResidentMemory();
-        long collectorBefore = CollectorMemory();
-        for (int i = 0; i < calls; i++)
+        long grown = 0;
+        for (int round = 0; round < 3; round++)
         {
-            call();
+            var watch = Stopwatch.StartNew();
+            long before = MallocInUse();
+            for (int i = 0; i < calls; i++)
+            {
+                call();
+            }
+            Collect();
+            grown = MallocInUse() - before;
+            output.WriteLine($"{what}: the memory grew by {grown / (double)Mebibyte:F1} MiB over {calls} calls ({watch.ElapsedMilliseconds} ms)");
+            if (grown < 2 * Mebibyte)
+            {
+                return;
+            }
         }
-        Collect();
-        long collectorGrowth = Math.Max(0, CollectorMemory() - collectorBefore);
-        long grown = ResidentMemory() - before - collectorGrowth;
-        output.WriteLine($"{what}: the memory grew by {grown / (double)Mebibyte:F1} MiB over {calls} calls ({watch.ElapsedMilliseconds} ms)");
-        Assert.True(grown < limit, $"the memory grew by {grown / (double)Mebibyte:F1} MiB over {calls} calls: {what} are not freed");
+        Assert.Fail($"the memory grew by {grown / (double)Mebibyte:F1} MiB over {calls} calls: {what} are not freed");
     }
 
     /// <summary>Runs a call that fails with a failure of the library.</summary>
@@ -94,24 +106,23 @@ public sealed class LeakTests(ITestOutputHelper output) : IDisposable
     [Fact]
     public void The_results_are_freed()
     {
-        using Segmenter segmenter = Segmenter.Open(Language.Japanese, JapanesePosModel);
-        AssertFreed("the results", 5000, 16 * Mebibyte, () => segmenter.SegmentWithPos(Text));
+        using Segmenter segmenter = Segmenter.Open(JapanesePosModel);
+        AssertFreed("the results", 1000, () => segmenter.SegmentWithPos(Text));
     }
 
     [Fact]
     public void The_results_of_batches_are_freed()
     {
-        using Segmenter segmenter = Segmenter.Open(Language.Japanese, JapanesePosModel);
+        using Segmenter segmenter = Segmenter.Open(JapanesePosModel);
         string[] texts = [Text, Text, Text, Text];
-        AssertFreed("the results of batches", 1500, 16 * Mebibyte, () => segmenter.SegmentBatch(texts));
+        AssertFreed("the results of batches", 300, () => segmenter.SegmentBatch(texts));
     }
 
     [Fact]
     public void The_errors_are_freed()
     {
-        // An error that is not freed takes some tens of bytes: 200000 of them
-        // grow the memory by more than the limit.
-        AssertFreed("the errors", 200000, 8 * Mebibyte, () => Failing(() => FeatureExtractor.Extract(Language.Japanese, "", "")));
+        // An error that is not freed takes some tens of bytes.
+        AssertFreed("the errors", 100000, () => Failing(() => Languages.Parse("klingon")));
     }
 
     [Fact]
@@ -129,10 +140,10 @@ public sealed class LeakTests(ITestOutputHelper output) : IDisposable
         }
         // The model is refused after the dictionary is made, and the gate
         // after the words are added.
-        AssertFreed("the user dictionaries", 500, 64 * Mebibyte, () =>
+        AssertFreed("the user dictionaries", 50, () =>
         {
-            Failing(() => Segmenter.OpenBytes(Language.Japanese, [], options));
-            Failing(() => Segmenter.OpenBytes(Language.Japanese, [], refused));
+            Failing(() => Segmenter.OpenBytes([], options));
+            Failing(() => Segmenter.OpenBytes([], refused));
         });
     }
 
@@ -140,9 +151,9 @@ public sealed class LeakTests(ITestOutputHelper output) : IDisposable
     public void The_segmenters_are_freed()
     {
         byte[] model = File.ReadAllBytes(JapaneseModel);
-        AssertFreed("the segmenters", 60, 64 * Mebibyte, () =>
+        AssertFreed("the segmenters", 10, () =>
         {
-            using Segmenter segmenter = Segmenter.OpenBytes(Language.Japanese, model);
+            using Segmenter segmenter = Segmenter.OpenBytes(model);
         });
     }
 
@@ -152,36 +163,31 @@ public sealed class LeakTests(ITestOutputHelper output) : IDisposable
         // The garbage collector does not see the memory of the library, so it
         // would let many segmenters wait for their finalizers, and their peak
         // would be measured: a collection after each call leaves one at a
-        // time, as Dispose does. A segmenter that is not freed takes some
-        // MiB, so 60 of them grow the memory far past the limit.
+        // time, as Dispose does.
         byte[] model = File.ReadAllBytes(JapaneseModel);
-        AssertFreed("the segmenters left to the garbage collector", 60, 64 * Mebibyte, () =>
+        AssertFreed("the segmenters left to the garbage collector", 10, () =>
         {
-            Segmenter.OpenBytes(Language.Japanese, model).Segment(JapaneseText);
+            Segmenter.OpenBytes(model).Segment(JapaneseText);
             Collect();
         });
     }
 
     [Fact]
-    public void The_trainers_are_freed()
+    public void The_cancel_tokens_are_freed()
     {
-        string prefix = temp.File("features");
-        FeatureExtractor.ExtractTwoStage(Language.Japanese, CorpusPos, prefix);
-        AssertFreed("the trainers", 400, 8 * Mebibyte, () =>
-        {
-            using var trainer = new TwoStageTrainer(1, prefix);
-        });
+        // The training is refused, and leaves its token, of some tens of bytes.
+        string model = temp.File("japanese.model");
+        AssertFreed("the cancel tokens", 100000, () => Failing(() => Trainer.TrainSegmentation(Language.Japanese, [], model)));
     }
 
     [Fact]
     public void The_metrics_are_freed()
     {
-        string features = temp.File("features.txt");
-        FeatureExtractor.Extract(Language.Japanese, Corpus, features);
-        string model = temp.File("model");
-        using var trainer = new PerceptronTrainer(0, features);
-        // The metrics of a training take about a KiB: 30000 of them grow the
-        // memory by some tens of MiB when they are not freed.
-        AssertFreed("the metrics", 30000, 4 * Mebibyte, () => trainer.Train(model, TestContext.Current.CancellationToken));
+        // So small that a training is over at once. Its metrics, with every
+        // tag, take about 2 KiB.
+        string corpus = temp.File("corpus.txt");
+        File.WriteAllText(corpus, "ab/ADJ b/ADP c/ADV d/AUX e/CCONJ f/DET g/INTJ h/NOUN i/NUM j/PART k/PRON l/PROPN m/PUNCT n/SCONJ o/SYM p/VERB q/X\n");
+        string model = temp.File("english.model");
+        AssertFreed("the metrics", 4000, () => Trainer.TrainPos(Language.English, [corpus], model, epochs: 1));
     }
 }

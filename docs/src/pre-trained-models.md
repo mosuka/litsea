@@ -14,10 +14,10 @@ https://github.com/mosuka/litsea/releases/download/<tag>/japanese_pos.model
 
 Those URLs are stable per release, and small enough to fetch only what you need (86 KB to 16 MB each). Two consequences:
 
-- The CLI takes one directly (it is always built with the `remote_model` feature), and so does the library with `remote_model` enabled: `litsea segment -l japanese https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model`.
+- The CLI takes one directly (it is always built with the `remote_model` feature), and so does the library with `remote_model` enabled: `litsea segment https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model`.
 - The [WebAssembly binding](bindings/wasm.md), which has no `fromUri`, can `fetch` one in the page and pass the bytes to `Segmenter.fromBytes`.
 
-Pinning a release tag rather than `main` keeps a deployment on one set of model weights; the models are retrained between releases, and held-out scores move with them.
+Take the models of the release that you use Litsea from: the model format can change between releases, and a model of Litsea 0.20 or earlier is refused (see [Compatibility](advanced/model-file-format.md#compatibility)). Pinning a release tag rather than `main` also keeps a deployment on one set of model weights; the models are retrained between releases, and held-out scores move with them.
 
 ## Model Catalog
 
@@ -37,9 +37,7 @@ held-out figures.
 
 **Algorithm note**: the segmentation models (`<language>.model`) are trained
 as a 2-class (boundary/non-boundary) Averaged Perceptron, whose two weights
-per feature are then collapsed to one (issue #165) -- the file is still the
-plain AdaBoost text format the engine has always loaded, and
-`Segmenter::with_learner` / `AdaBoost::load_model_from_path` work unchanged.
+per feature are then collapsed to one (issue #165).
 The collapse changes no decision: a position starts a word if the weight of
 the boundary class is at least that of the other, so the difference of the
 two weights is all that counts. A perceptron trained this way reaches
@@ -56,27 +54,28 @@ of it (see [Training Procedure](#training-procedure) below).
 | Training Corpus | UD Japanese-GSD |
 | Epochs | 100 |
 | Feature Templates | all 46, including `WC` and the `TW` character trigrams (issue #336) |
-| Pruned To | top 80,000 features by \|weight\| |
-| Word F1 (held-out) | 97.20% |
+| Pruned To | top 40,000 features by \|weight\| (39,501 after the second training) |
+| Word F1 (held-out) | 97.16% |
 | Boundary F1 (held-out) | 98.79% |
-| File Size | ~2.5 MB |
+| File Size | ~1.2 MB |
 
-Retrained with the `TW` character trigrams (issue #336): held-out Word F1
-rose from 96.70% to 97.20%. Of the settings within one standard error of
-the best dev score, 100 epochs pruned to 80,000 features is the smallest.
+The `TW` character trigrams raised the held-out Word F1 from 96.70% to
+97.20% (issue #336). That model had 80,000 features. Since `--prune` trains
+a second time, half of them are enough (issue #504; see
+[Pruning](training-guide/training-models.md#pruning)).
 
 ### korean.model
 
 | Property | Value |
 |----------|-------|
 | Language | Korean |
-| Training Corpus | UD Korean-GSD (space-preserving TSV corpus), some sentences joined into one line (3,611 lines) |
+| Training Corpus | UD Korean-GSD (space-preserving TSV corpus), some sentences joined into one line (3,628 lines) |
 | Epochs | 30 |
 | Feature Templates | tag-free (pointwise, issue #183) |
-| Pruned To | not pruned (3,112 features) |
-| Word F1 (held-out) | 99.88% |
-| Boundary F1 (held-out) | 99.95% |
-| File Size | ~85 KB |
+| Pruned To | not pruned (3,133 features) |
+| Word F1 (held-out) | 99.90% |
+| Boundary F1 (held-out) | 99.96% |
+| File Size | ~86 KB |
 
 The Korean model is trained and evaluated on text that preserves the
 original inter-eojeol spaces (each space is its own token; space tokens are
@@ -103,27 +102,28 @@ languages.
 | Property | Value |
 |----------|-------|
 | Language | English |
-| Training Corpus | UD English-EWT (space-preserving TSV corpus), 800 sentences added for titles and initials, some sentences joined into one line (10,567 lines) |
+| Training Corpus | UD English-EWT (space-preserving TSV corpus), 800 sentences added for titles and initials, some sentences joined into one line (10,640 lines) |
 | Epochs | 100 |
 | Feature Templates | tag-free (pointwise, issue #183), no WC features, with the `TW` character trigrams (issue #336) |
-| Pruned To | top 10,000 features by \|weight\| |
+| Pruned To | top 7,500 features by \|weight\| (7,373 after the second training) |
 | Word F1 (held-out) | 98.55% |
-| Boundary F1 (held-out) | 99.26% |
-| File Size | ~265 KB |
+| Boundary F1 (held-out) | 99.27% |
+| File Size | ~196 KB |
 
 Like `korean.model`, `english.model` is trained and evaluated on text that
 preserves the original spaces (each space is its own token, excluded from
 the F1 computation); see [English](language-support/english.md) for the
 space-preserving training protocol, the multiword-token (contraction)
 handling, and the sweeps that picked the tag-free / no-WC configuration
-(issue #183) and, with `TW`, 100 epochs and 10,000 features (issue #336).
+(issue #183) and, with `TW`, 100 epochs and 10,000 features (issue #336),
+7,500 since `--prune` trains a second time (issue #504).
 `TW` raised held-out Word F1 from 98.31% to 98.59%. Joining some of the
 training sentences (issue #501) then changed it to 98.55%, and raised it from
 94.54% to 98.51% on lines of several sentences (see
 [Preparing a Corpus](training-guide/preparing-corpus.md#several-sentences-per-line)).
 English's residual boundary ambiguity (contractions,
 hyphenated compounds, abbreviations like "U.S.") is why its held-out Word
-F1 sits below Korean's near-deterministic 99.88%, even though both share
+F1 sits below Korean's near-deterministic 99.90%, even though both share
 the same space-preserving recipe.
 
 ### chinese.model
@@ -133,20 +133,21 @@ the same space-preserving recipe.
 | Language | Chinese (Simplified & Traditional) |
 | Training Corpus | UD Chinese-GSD + UD Chinese-GSDSimp |
 | Epochs | 150 |
-| Pruned To | top 80,000 features by \|weight\| |
-| Word F1 (held-out) | 90.46% (GSD, Traditional) / 90.33% (GSDSimp, Simplified) |
-| Boundary F1 (held-out) | 95.52% / 95.50% |
-| File Size | ~2.3 MB |
+| Pruned To | top 60,000 features by \|weight\| (58,880 after the second training) |
+| Word F1 (held-out) | 90.73% (GSD, Traditional) / 90.62% (GSDSimp, Simplified) |
+| Boundary F1 (held-out) | 95.64% / 95.60% |
+| File Size | ~1.7 MB |
 
 UD Chinese-GSDSimp holds the sentences of UD Chinese-GSD converted to
 Simplified characters, so the Chinese models are trained on both train
 splits and evaluated on both test splits (issue #331; see [Training
 Procedure](#training-procedure) for the corpus). Trained on GSD alone, the
 previous `chinese.model` scored 90.69% Word F1 on GSD but 80.68% on
-GSDSimp. The combined model has more distinct features, and pruning it to
-the previous 70,000 cost 0.9 to 1.6 points on the dev splits; at 150
-epochs, every pruning level from 80,000 up stayed within one standard error
-(about 0.27 points) of the best dev score.
+GSDSimp. The combined model has more distinct features, and pruned to
+80,000 of them it scored 90.46% and 90.33%. Since `--prune` trains a second
+time, 60,000 are within one standard error (about 0.27 points) of the best
+dev score (issue #504; see
+[Pruning](training-guide/training-models.md#pruning)).
 
 ### thai.model
 
@@ -156,10 +157,10 @@ epochs, every pruning level from 80,000 up stayed within one standard error
 | Training Corpus | UD Thai-TUD (space-preserving TSV corpus) |
 | Epochs | 10 |
 | Feature Templates | with the tag features, the `TW` character trigrams (issue #336) and the `QW` character 4-grams (issue #343), no WC features |
-| Pruned To | top 35,000 features by \|weight\| |
-| Word F1 (held-out) | 89.05% |
-| Boundary F1 (held-out) | 95.82% |
-| File Size | ~1.2 MB |
+| Pruned To | top 17,500 features by \|weight\| (17,271 after the second training) |
+| Word F1 (held-out) | 89.00% |
+| Boundary F1 (held-out) | 95.81% |
+| File Size | ~581 KB |
 
 Thai is written without spaces between most words, but its text has
 spaces between phrases and sentences (11.3% of the word boundaries in the
@@ -168,7 +169,9 @@ space-preserving corpus like Korean and English (issue #332). It keeps
 the tag-dependent templates: tag-free, it lost 0.86 points on the dev
 split (measured before `TW`, issue #332). The `TW` character trigrams
 raised its held-out Word F1 from 83.54% to 88.40% (issue #336), and the
-`QW` character 4-grams to 89.05% (issue #343). Of the languages with a
+`QW` character 4-grams to 89.05% (issue #343), with 35,000 features. Since
+`--prune` trains a second time, half of them are enough (issue #504). Of the
+languages with a
 held-out test split, only Lao scores lower (85.36%, on another dataset);
 Cantonese, which has no train split, scores lower on documents held out
 of training. See
@@ -184,17 +187,17 @@ with `Intl.Segmenter`.
 | Training Corpus | UD Classical_Chinese-Kyoto, as sentences followed by paragraphs |
 | Epochs | 20 |
 | Feature Templates | tag-free (pointwise), base templates only: no WC, `TW` or `QW` (22 of the 38 templates) |
-| Pruned To | top 40,000 features by \|weight\| |
-| Word F1 (held-out) | 98.31% per sentence, 98.16% per paragraph (test); 95.21% on works held out of training |
-| Boundary F1 (held-out) | 99.28% / 99.37% (test) |
-| File Size | ~1.2 MB |
+| Pruned To | top 20,000 features by \|weight\| (19,418 after the second training) |
+| Word F1 (held-out) | 98.25% per sentence, 98.12% per paragraph (test); 95.16% on works held out of training |
+| Boundary F1 (held-out) | 99.26% / 99.36% (test) |
+| File Size | ~564 KB |
 
 Kyoto's dev and test splits are cut from the same works as its train
 split, so the settings were chosen by leave-one-document-out over the 8
 works of the train split instead of on the dev split (issue #334): each
 work is held out of training in turn and scored per paragraph. The mean
-over the 8 works is 95.21% Word F1, and the works range from 81.69%
-(金剛般若波羅蜜經) to 99.15% (禮記); read the test score as one for works
+over the 8 works is 95.16% Word F1, and the works range from 81.59%
+(金剛般若波羅蜜經) to 99.07% (禮記); read the test score as one for works
 the model has seen. See
 [Classical Chinese](language-support/classical-chinese.md) for the
 character types, the template comparison and the scores per work.
@@ -204,13 +207,13 @@ character types, the template comparison and the scores per work.
 | Property | Value |
 |----------|-------|
 | Language | Vietnamese |
-| Training Corpus | UD Vietnamese-VTB train and dev (space-preserving TSV corpus), 25% of the sentences with their punctuation attached, 140 sentences added for titles, some sentences joined into one line (2,008 lines) |
+| Training Corpus | UD Vietnamese-VTB train and dev (space-preserving TSV corpus), 25% of the sentences with their punctuation attached, 140 sentences added for titles, some sentences joined into one line (2,000 lines) |
 | Epochs | 20 |
 | Feature Templates | tag-free (pointwise), the base templates and the `SY` syllable templates (issue #333): no WC, `TW` or `QW` (25 of the 41 templates) |
-| Pruned To | not pruned (22,922 features) |
-| Word F1 (held-out) | 90.88% (test); 87.43% on UD Vietnamese-TueCL |
-| Boundary F1 (held-out) | 96.48% (test) |
-| File Size | ~729 KB |
+| Pruned To | not pruned (22,995 features) |
+| Word F1 (held-out) | 90.93% (test); 87.41% on UD Vietnamese-TueCL |
+| Boundary F1 (held-out) | 96.50% (test) |
+| File Size | ~731 KB |
 
 Vietnamese puts a space between syllables, and a word can contain spaces
 (`sinh viên`), so the model is trained and evaluated on the
@@ -246,7 +249,7 @@ trained on those three scored the fourth once (issue #382). Adding the
 train split of UD Chinese-GSD (written Mandarin in Traditional
 characters) raised the held-out Word F1 by 5.11 points. The function-word
 class `F` lists Cantonese words (嘅, 咗, 喺, …) in place of Chinese's. The
-gold files in `resources/eval/` are the whole treebank, which the models
+gold file in `resources/eval/` is the whole treebank, which the models
 are trained on. See [Cantonese](language-support/cantonese.md) for the
 character types, the template comparison, the training data and the
 scores per document.
@@ -283,23 +286,23 @@ consistency of the dataset's segmentation.
 | Property | Value |
 |----------|-------|
 | Language | French (français) |
-| Training Corpus | UD French-GSD, French-ParisStories and French-Rhapsodie train (space-preserving TSV corpus, 17,125 sentences), half the sentences rewritten in typeset styles, 580 sentences added for titles and initials, some joined into one line (13,333 lines) |
+| Training Corpus | UD French-GSD, French-ParisStories and French-Rhapsodie train (space-preserving TSV corpus, 17,125 sentences), half the sentences rewritten in typeset styles, 580 sentences added for titles and initials, some joined into one line (13,421 lines) |
 | Epochs | 20 |
 | Feature Templates | tag-free (pointwise), the base templates and the `TW` character trigrams, as for English: no WC features |
-| Pruned To | not pruned (9,733 features) |
-| Word F1 (held-out) | 99.77% (GSD); 99.73% (ParisStories), 99.61% (Rhapsodie) |
+| Pruned To | not pruned (9,458 features) |
+| Word F1 (held-out) | 99.78% (GSD); 99.61% (ParisStories), 99.59% (Rhapsodie) |
 | Boundary F1 (held-out) | 99.89% (GSD) |
-| File Size | ~263 KB |
+| File Size | ~255 KB |
 
 French is written with spaces between words, so the model is trained and
 evaluated on the space-preserving corpus like English (issue #437). The
 character types are English's codes, with the accented Latin letters as
-letters, the guillemets as punctuation and U+202F as a space, and
-`scripts/typeset_french.py` rewrites half the training sentences with
+letters, the guillemets as punctuation and U+202F as a space, and half the
+training sentences are rewritten with
 U+2019 apostrophes and the no-break spaces of typeset French, which the
 treebanks do not have; on the GSD test split rewritten in those styles,
-the Word F1 is the same, 99.77%. A contraction such as `du`
-(`de` + `le`) is one token. The gold files of the GSD test split are in
+the Word F1 is 99.75% to 99.78%. A contraction such as `du`
+(`de` + `le`) is one token. The gold file of the GSD test split is in
 `resources/eval/`; see [French](language-support/french.md) for the
 dev-split choices and the scores per style.
 
@@ -318,12 +321,11 @@ dev-split choices and the scores per style.
 
 Classical Tibetan writes a mark after each syllable, the tsheg, and does
 not mark words (issue #416). The `SY` templates read the two whole
-syllables on each side of a tsheg; with `SY4` to `SY7` the model has the
-format `v5`, which litsea 0.20.0 and earlier refuse to load. The corpus has
+syllables on each side of a tsheg; `SY4` to `SY7` are for Tibetan alone. The corpus has
 no test split and the bundled model is trained on all of it, so the held-out
 figures come from models trained the same way on two of the three groups of
 texts and scored on the last fifth of the pages of the third. These pages
-are the gold files in `resources/eval/`, which are **not** held out for the
+are the gold file in `resources/eval/`, which is **not** held out for the
 bundled models. The model is for Classical, not modern, Tibetan. See
 [Classical Tibetan](language-support/classical-tibetan.md) for the choices
 and the sources.
@@ -333,22 +335,22 @@ and the sources.
 | Property | Value |
 |----------|-------|
 | Language | Spanish (español) |
-| Training Corpus | UD Spanish-AnCora and Spanish-GSD train (space-preserving TSV corpus, 28,473 sentences), half the sentences rewritten in typeset styles, 140 sentences added for titles, some joined into one line (21,535 lines) |
+| Training Corpus | UD Spanish-AnCora and Spanish-GSD train (space-preserving TSV corpus, 28,473 sentences), half the sentences rewritten in typeset styles, 140 sentences added for titles, some joined into one line (21,592 lines) |
 | Epochs | 10 |
 | Feature Templates | tag-free (pointwise), the base templates and the `TW` character trigrams, as for French: no WC features |
-| Pruned To | not pruned (7,609 features) |
-| Word F1 (held-out) | 99.81% (GSD); 99.94% (AnCora) |
+| Pruned To | not pruned (7,692 features) |
+| Word F1 (held-out) | 99.80% (GSD); 99.94% (AnCora) |
 | Boundary F1 (held-out) | 99.93% (GSD); 99.98% (AnCora) |
-| File Size | ~206 KB |
+| File Size | ~208 KB |
 
 Spanish is written with spaces between words, so the model is trained and
 evaluated on the space-preserving corpus like French, with the same
 character types (issue #474). A pronoun attached to its verb is a word of
 its own (`hacer` + `se`, `situándo` + `se`); the contractions `del` and
-`al` are one token. `scripts/typeset_spanish.py` rewrites half the
-training sentences with guillemets or curly quotation marks, dashes and
-no-break spaces, which AnCora does not have. The gold files of the GSD
-test split are in `resources/eval/`; see
+`al` are one token. Half the
+training sentences are rewritten with guillemets or curly quotation marks,
+dashes and no-break spaces, which AnCora does not have. The gold file of the GSD
+test split is in `resources/eval/`; see
 [Spanish](language-support/spanish.md) for how to rebuild AnCora's, the
 dev-split choices and the scores on treebanks the model is not trained
 on.
@@ -358,20 +360,20 @@ on.
 | Property | Value |
 |----------|-------|
 | Language | Portuguese (português) |
-| Training Corpus | UD Portuguese-Bosque (the sentences from Folha de S. Paulo only), -Porttinari, -PetroGold, -PortJur, -DANTEStocks and -Alienista train (space-preserving TSV corpus, 21,070 sentences), 940 sentences added for titles and initials, some joined into one line (17,394 lines) |
+| Training Corpus | UD Portuguese-Bosque (the sentences from Folha de S. Paulo only), -Porttinari, -PetroGold, -PortJur, -DANTEStocks and -Alienista train (space-preserving TSV corpus, 21,070 sentences), 940 sentences added for titles and initials, some joined into one line (17,427 lines) |
 | Epochs | 20 |
 | Feature Templates | tag-free (pointwise), the base templates and the `TW` character trigrams, as for French: no WC features |
-| Pruned To | not pruned (14,918 features) |
-| Word F1 (held-out) | 99.80% (Alienista); 99.92% (Porttinari) |
-| Boundary F1 (held-out) | 99.93% (Alienista); 99.97% (Porttinari) |
-| File Size | ~402 KB |
+| Pruned To | not pruned (14,801 features) |
+| Word F1 (held-out) | 99.78% (Alienista); 99.92% (Porttinari) |
+| Boundary F1 (held-out) | 99.92% (Alienista); 99.97% (Porttinari) |
+| File Size | ~399 KB |
 
 Portuguese is written with spaces between words, so the model is trained and
 evaluated on the space-preserving corpus like French, with the same
 character types (issue #465). A pronoun after a hyphen is a word of its own,
 with the hyphen (`tornou` + `-se`); contractions such as `do` and `na` are
-one token, while `ao` is `a` + `o`. The gold files of the Alienista test
-split are in `resources/eval/`; see
+one token, while `ao` is `a` + `o`. The gold file of the Alienista test
+split is in `resources/eval/`; see
 [Portuguese](language-support/portuguese.md) for the scores on nine other
 test sets, the dev-split choices and the sources of the text.
 
@@ -389,12 +391,12 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 
 | Language | Segmentation model | POS model |
 |----------|--------------------|-----------|
-| Japanese | `--epochs 100 --prune 80000` | `--epochs 50 --stage2-features fast` |
+| Japanese | `--epochs 100 --prune 40000` | `--epochs 50 --stage2-features fast` |
 | Korean | `--epochs 30 --tag-free` | `--epochs 20 --stage2-features full` |
-| English | `--epochs 100 --tag-free --prune 10000` | `--epochs 50 --stage2-features full` |
-| Chinese | `--epochs 150 --prune 80000` | `--epochs 50 --stage2-features balanced` |
-| Thai | `--epochs 10 --prune 35000` | `--epochs 20 --stage2-features full` |
-| Classical Chinese | `--epochs 20 --tag-free --prune 40000` | `--epochs 7 --stage2-features balanced` |
+| English | `--epochs 100 --tag-free --prune 7500` | `--epochs 50 --stage2-features full` |
+| Chinese | `--epochs 150 --prune 60000` | `--epochs 50 --stage2-features balanced` |
+| Thai | `--epochs 10 --prune 17500` | `--epochs 20 --stage2-features full` |
+| Classical Chinese | `--epochs 20 --tag-free --prune 20000` | `--epochs 7 --stage2-features balanced` |
 | Vietnamese | `--epochs 20 --tag-free` | `--epochs 70 --stage2-features full` |
 | Cantonese | `--epochs 30 --tag-free` | `--epochs 100 --stage2-features full` |
 | Lao | `--epochs 10 --tag-free` | `--epochs 50 --stage2-features balanced` |
@@ -403,67 +405,58 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 | Spanish | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
 | Portuguese | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
 
-The tagged corpora below hold the same sentences as the untagged ones, so
-`litsea train` makes the same segmentation model from either. Only the two
-Lao corpora differ in their sentences.
+One corpus makes both models of a language: without `--pos`, `litsea train`
+leaves the tags out. Only Lao has two corpora, whose sentences differ.
 
-With the corpora below, these commands make models with the weights of the
-bundled ones. The files are not the same byte for byte: the bundled ones
-were written by earlier versions, which wrote some numbers differently
-(`5.0` for `5`) and in a POS model a bias of nearly zero (`3.7e-12`, for
-example) instead of `0` (issue #504).
+With the corpora below, these commands made the bundled models, and make the
+same files again, byte for byte (issue #504, on Linux). The random choices in
+the corpora of six languages follow a seed, which is 0 if none is given. With
+another seed, the scores change a little: with the seeds 0 to 7, the Word F1
+of `vietnamese.model` on its test split was 90.79% to 90.94%.
 
-The epochs and the pruning are chosen per language, from an epoch sweep
-(`litsea train --dev`) and a quality-vs-throughput sweep (`litsea model
-prune`) on held-out data. As a general shape: quality keeps improving well
-past a handful of epochs and eventually plateaus (or mildly overfits, as
-Thai does past ~30 epochs) rather than needing a single "correct" epoch
-count; pruning quality tends to degrade gracefully until a
-language-specific cliff, so sweep a few pruning levels around where
-`cargo bench -- external_corpus` throughput starts recovering rather than
-guessing one number.
+The epochs and the pruning are chosen per language, from sweeps on held-out
+data: with `litsea train --dev` for the epochs, and with several sizes of
+`litsea train --prune` for the pruning (see
+[Pruning](training-guide/training-models.md#pruning)). As a general shape,
+quality keeps improving well past a handful of epochs and eventually
+plateaus (or mildly overfits, as Thai does past ~30 epochs) rather than
+needing a single "correct" epoch count. A pruned model has the smallest size
+tried whose score was within one standard error of the best.
 
 The Japanese corpus is the train split of UD Japanese-GSD:
 
 ```sh
 train=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
-bash scripts/corpus_udtreebank.sh "$train" japanese_corpus.txt
-bash scripts/corpus_udtreebank.sh -p "$train" japanese_corpus_pos.txt
+litsea corpus convert --format space "$train" japanese_corpus.txt
 ```
 
-The corpora below come from UD release r2.19, which
-`scripts/download_udtreebank.sh` clones by default. The Korean, English,
-Vietnamese, French and Spanish models were trained on it (issue #501), and
-so were the Portuguese ones (issue #465).
-The other models were trained on release r2.18, whose corpora for
-them are byte for byte the same as r2.19's, so the commands below give
-the same models from either release (the corpora were compared; these
-models were not retrained).
+The corpora below, but for those of Lao and Classical Tibetan, come from UD
+release r2.19, which `scripts/download_udtreebank.sh` clones by default.
 
-The corpora of those six languages pass through
-`scripts/join_sentences.py` last, which joins some of the sentences into
-one line, and all but the Korean one through
-`scripts/add_abbreviations.py` before it, which adds sentences for titles
-such as `Prof.` (issue #501, see [Preparing a
-Corpus](training-guide/preparing-corpus.md#several-sentences-per-line)). The
-epochs, the pruning and the feature sets were chosen before that, on corpora of one
-sentence per line, and were not chosen again.
+The Korean, English, Vietnamese, French, Spanish and Portuguese corpora pass
+through [`litsea corpus
+join`](litsea-cli/corpus.md#corpus-join) last, which joins some of the
+sentences into one line, and all but the Korean one through [`litsea corpus
+augment`](litsea-cli/corpus.md#corpus-augment) before it, which rewrites some
+of the sentences and adds others for titles such as `Prof.` (issue #501, see
+[Preparing a
+Corpus](training-guide/preparing-corpus.md#what-treebanks-do-not-show)). The
+epochs and the feature sets were chosen before the sentences were
+joined and those for titles added, on corpora of one sentence per line, and
+were not chosen again.
 
 The Korean and English corpora are the train splits of UD Korean-GSD and
 English-EWT, the English one with sentences added for titles and initials:
 
 ```sh
-for t in ko en; do
-  train=$(bash scripts/download_udtreebank.sh -l "$t" -o /tmp)
-  bash scripts/corpus_udtreebank.sh -s "$train" "/tmp/$t.tsv"
-  bash scripts/corpus_udtreebank.sh -p -s "$train" "/tmp/${t}_pos.tsv"
-done
-scripts/add_abbreviations.py -l english --seed 1 /tmp/en.tsv /tmp/en_abbr.tsv
-scripts/add_abbreviations.py --pos -l english --seed 1 /tmp/en_pos.tsv /tmp/en_pos_abbr.tsv
-scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/ko.tsv ko_corpus.tsv
-scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/ko_pos.tsv ko_corpus_pos.tsv
-scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/en_abbr.tsv en_corpus.tsv
-scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/en_pos_abbr.tsv en_corpus_pos.tsv
+ko=$(bash scripts/download_udtreebank.sh -l ko -o /tmp)
+litsea corpus convert "$ko" /tmp/ko.tsv
+litsea corpus join /tmp/ko.tsv korean_corpus.tsv
+
+en=$(bash scripts/download_udtreebank.sh -l en -o /tmp)
+litsea corpus convert "$en" /tmp/en.tsv
+litsea corpus augment -l english /tmp/en.tsv /tmp/en_augmented.tsv
+litsea corpus join /tmp/en_augmented.tsv english_corpus.tsv
 ```
 
 The Chinese corpus is the UD Chinese-GSD train split (Traditional
@@ -473,12 +466,7 @@ sentences in Simplified characters), both from release r2.19 (issue #331):
 ```sh
 gsd=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
 gsdsimp=$(bash scripts/download_udtreebank.sh -l zh-hans -o /tmp)
-bash scripts/corpus_udtreebank.sh "$gsd" /tmp/gsd.txt
-bash scripts/corpus_udtreebank.sh "$gsdsimp" /tmp/gsdsimp.txt
-cat /tmp/gsd.txt /tmp/gsdsimp.txt > chinese_corpus.txt
-bash scripts/corpus_udtreebank.sh -p "$gsd" /tmp/gsd_pos.txt
-bash scripts/corpus_udtreebank.sh -p "$gsdsimp" /tmp/gsdsimp_pos.txt
-cat /tmp/gsd_pos.txt /tmp/gsdsimp_pos.txt > chinese_corpus_pos.txt
+litsea corpus convert --format space "$gsd" "$gsdsimp" chinese_corpus.txt
 ```
 
 The Thai corpus is the UD Thai-TUD train split of release r2.19, written
@@ -486,45 +474,31 @@ with its spaces (issue #332):
 
 ```sh
 tud=$(bash scripts/download_udtreebank.sh -l th -o /tmp)
-bash scripts/corpus_udtreebank.sh -s "$tud" thai_corpus.tsv
-bash scripts/corpus_udtreebank.sh -p -s "$tud" thai_corpus_pos.tsv
+litsea corpus convert "$tud" thai_corpus.tsv
 ```
 
 The Classical Chinese corpus is the UD Classical_Chinese-Kyoto train split
-of release r2.19, as its sentences followed by its paragraphs (`-j`,
-issue #334):
+of release r2.19, as its sentences followed by its paragraphs (issue #334):
 
 ```sh
 kyoto=$(bash scripts/download_udtreebank.sh -l lzh -o /tmp)
-bash scripts/corpus_udtreebank.sh "$kyoto" /tmp/kyoto.txt
-bash scripts/corpus_udtreebank.sh -j "$kyoto" /tmp/kyoto_par.txt
+litsea corpus convert --format space "$kyoto" /tmp/kyoto.txt
+litsea corpus convert --format space --paragraphs "$kyoto" /tmp/kyoto_par.txt
 cat /tmp/kyoto.txt /tmp/kyoto_par.txt > classical_chinese_corpus.txt
-bash scripts/corpus_udtreebank.sh -p "$kyoto" /tmp/kyoto_pos.txt
-bash scripts/corpus_udtreebank.sh -p -j "$kyoto" /tmp/kyoto_par_pos.txt
-cat /tmp/kyoto_pos.txt /tmp/kyoto_par_pos.txt > classical_chinese_corpus_pos.txt
 ```
 
 The Vietnamese corpus is the UD Vietnamese-VTB train and dev splits of
 release r2.19, written with their spaces, with the 161 `LBKT` and `RBKT`
-tokens of dev mapped back to `(` and `)`, and with a quarter of the
-sentences rewritten with their punctuation attached (`attach_punctuation.py`,
-issue #333), then with sentences added for titles and some sentences joined:
+tokens of dev mapped back to `(` and `)`, with a quarter of the
+sentences rewritten with their punctuation attached (issue #333), with
+sentences added for titles, and with some sentences joined:
 
 ```sh
 vtb=$(bash scripts/download_udtreebank.sh -l vi -o /tmp)
-for split in train dev; do
-    bash scripts/corpus_udtreebank.sh -s "${vtb%train.conllu}${split}.conllu" "/tmp/vtb_${split}.tsv"
-    bash scripts/corpus_udtreebank.sh -p -s "${vtb%train.conllu}${split}.conllu" "/tmp/vtb_${split}_pos.tsv"
-done
-perl -pi -e 's/(?<![^\t])LBKT(?=[\t\/]|$)/(/g; s/(?<![^\t])RBKT(?=[\t\/]|$)/)/g' /tmp/vtb_dev.tsv /tmp/vtb_dev_pos.tsv
-cat /tmp/vtb_train.tsv /tmp/vtb_dev.tsv > /tmp/vtb.tsv
-cat /tmp/vtb_train_pos.tsv /tmp/vtb_dev_pos.tsv > /tmp/vtb_pos.tsv
-scripts/attach_punctuation.py --fraction 0.25 --seed 1 /tmp/vtb.tsv /tmp/vtb_attached.tsv
-scripts/attach_punctuation.py --pos --fraction 0.25 --seed 1 /tmp/vtb_pos.tsv /tmp/vtb_pos_attached.tsv
-scripts/add_abbreviations.py -l vietnamese --seed 1 /tmp/vtb_attached.tsv /tmp/vtb_attached_abbr.tsv
-scripts/add_abbreviations.py --pos -l vietnamese --seed 1 /tmp/vtb_pos_attached.tsv /tmp/vtb_pos_attached_abbr.tsv
-scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/vtb_attached_abbr.tsv vietnamese_corpus.tsv
-scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/vtb_pos_attached_abbr.tsv vietnamese_corpus_pos.tsv
+litsea corpus convert "$vtb" "${vtb%train.conllu}dev.conllu" /tmp/vi.tsv
+perl -pi -e 's{(?<![^\t])LBKT/}{(/}g; s{(?<![^\t])RBKT/}{)/}g' /tmp/vi.tsv
+litsea corpus augment -l vietnamese /tmp/vi.tsv /tmp/vi_augmented.tsv
+litsea corpus join /tmp/vi_augmented.tsv vietnamese_corpus.tsv
 ```
 
 The Cantonese corpus is the whole UD Cantonese-HK treebank of release
@@ -534,12 +508,7 @@ Chinese-GSD train split of the same release (issue #382):
 ```sh
 hk=$(bash scripts/download_udtreebank.sh -l yue -o /tmp)
 gsd=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
-bash scripts/corpus_udtreebank.sh "$hk" /tmp/hk.txt
-bash scripts/corpus_udtreebank.sh "$gsd" /tmp/gsd.txt
-cat /tmp/hk.txt /tmp/hk.txt /tmp/hk.txt /tmp/hk.txt /tmp/hk.txt /tmp/gsd.txt > cantonese_corpus.txt
-bash scripts/corpus_udtreebank.sh -p "$hk" /tmp/hk_pos.txt
-bash scripts/corpus_udtreebank.sh -p "$gsd" /tmp/gsd_pos.txt
-cat /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/hk_pos.txt /tmp/gsd_pos.txt > cantonese_corpus_pos.txt
+litsea corpus convert --format space "$hk" "$hk" "$hk" "$hk" "$hk" "$gsd" cantonese_corpus.txt
 ```
 
 The Lao corpus is the training split of HVULao_NLP at commit ec8be4f1,
@@ -553,24 +522,17 @@ scripts/corpus_hvulao.py --pos "$hvu" lao_corpus_pos.tsv
 ```
 
 The French corpus is the train splits of UD French-GSD, French-ParisStories
-and French-Rhapsodie, each with half its sentences rewritten in a typeset
-style (issue #437), then with sentences added for titles and initials and
+and French-Rhapsodie, with half the sentences rewritten in a typeset
+style (issue #437), with sentences added for titles and initials, and with
 some sentences joined:
 
 ```sh
-for t in fr fr-parisstories fr-rhapsodie; do
-  train=$(bash scripts/download_udtreebank.sh -l "$t" -o /tmp)
-  bash scripts/corpus_udtreebank.sh -s "$train" "/tmp/$t.tsv"
-  bash scripts/corpus_udtreebank.sh -p -s "$train" "/tmp/${t}_pos.tsv"
-  scripts/typeset_french.py --fraction 0.5 --seed 1 "/tmp/$t.tsv" "/tmp/${t}_typeset.tsv"
-  scripts/typeset_french.py --pos --fraction 0.5 --seed 1 "/tmp/${t}_pos.tsv" "/tmp/${t}_pos_typeset.tsv"
-done
-cat /tmp/fr_typeset.tsv /tmp/fr-parisstories_typeset.tsv /tmp/fr-rhapsodie_typeset.tsv > /tmp/french.tsv
-cat /tmp/fr_pos_typeset.tsv /tmp/fr-parisstories_pos_typeset.tsv /tmp/fr-rhapsodie_pos_typeset.tsv > /tmp/french_pos.tsv
-scripts/add_abbreviations.py -l french --seed 1 /tmp/french.tsv /tmp/french_abbr.tsv
-scripts/add_abbreviations.py --pos -l french --seed 1 /tmp/french_pos.tsv /tmp/french_pos_abbr.tsv
-scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/french_abbr.tsv french_corpus.tsv
-scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/french_pos_abbr.tsv french_corpus_pos.tsv
+gsd=$(bash scripts/download_udtreebank.sh -l fr -o /tmp)
+parisstories=$(bash scripts/download_udtreebank.sh -l fr-parisstories -o /tmp)
+rhapsodie=$(bash scripts/download_udtreebank.sh -l fr-rhapsodie -o /tmp)
+litsea corpus convert "$gsd" "$parisstories" "$rhapsodie" /tmp/fr.tsv
+litsea corpus augment -l french /tmp/fr.tsv /tmp/fr_augmented.tsv
+litsea corpus join /tmp/fr_augmented.tsv french_corpus.tsv
 ```
 
 The Classical Tibetan corpus is the four texts of classical-tibetan-corpus
@@ -578,29 +540,20 @@ at commit ef1be0ab, with the spaces of its raw text (issue #416):
 
 ```sh
 tib=$(bash scripts/download_tibetan.sh -o /tmp)
-scripts/corpus_tibetan.py "$tib" tibetan_corpus.tsv
-scripts/corpus_tibetan.py --pos "$tib" tibetan_corpus_pos.tsv
+scripts/corpus_tibetan.py --pos "$tib" classical_tibetan_corpus.tsv
 ```
 
 The Spanish corpus is the train splits of UD Spanish-AnCora and
-Spanish-GSD, each with half its sentences rewritten in a typeset style
-(issue #474), then with sentences added for titles and some sentences
+Spanish-GSD, with half the sentences rewritten in a typeset style
+(issue #474), with sentences added for titles, and with some sentences
 joined:
 
 ```sh
-for t in es es-gsd; do
-  train=$(bash scripts/download_udtreebank.sh -l "$t" -o /tmp)
-  bash scripts/corpus_udtreebank.sh -s "$train" "/tmp/$t.tsv"
-  bash scripts/corpus_udtreebank.sh -p -s "$train" "/tmp/${t}_pos.tsv"
-  scripts/typeset_spanish.py --fraction 0.5 --seed 1 "/tmp/$t.tsv" "/tmp/${t}_typeset.tsv"
-  scripts/typeset_spanish.py --pos --fraction 0.5 --seed 1 "/tmp/${t}_pos.tsv" "/tmp/${t}_pos_typeset.tsv"
-done
-cat /tmp/es_typeset.tsv /tmp/es-gsd_typeset.tsv > /tmp/spanish.tsv
-cat /tmp/es_pos_typeset.tsv /tmp/es-gsd_pos_typeset.tsv > /tmp/spanish_pos.tsv
-scripts/add_abbreviations.py -l spanish --seed 1 /tmp/spanish.tsv /tmp/spanish_abbr.tsv
-scripts/add_abbreviations.py --pos -l spanish --seed 1 /tmp/spanish_pos.tsv /tmp/spanish_pos_abbr.tsv
-scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/spanish_abbr.tsv spanish_corpus.tsv
-scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/spanish_pos_abbr.tsv spanish_corpus_pos.tsv
+ancora=$(bash scripts/download_udtreebank.sh -l es -o /tmp)
+gsd=$(bash scripts/download_udtreebank.sh -l es-gsd -o /tmp)
+litsea corpus convert "$ancora" "$gsd" /tmp/es.tsv
+litsea corpus augment -l spanish /tmp/es.tsv /tmp/es_augmented.tsv
+litsea corpus join /tmp/es_augmented.tsv spanish_corpus.tsv
 ```
 
 The Portuguese corpus is the train splits of six treebanks, of UD
@@ -608,24 +561,18 @@ Portuguese-Bosque only the sentences from Folha de S. Paulo (issue #465),
 with sentences added for titles and initials and some sentences joined:
 
 ```sh
-for t in pt-bosque pt pt-petrogold pt-portjur pt-dantestocks pt-alienista; do
-  train=$(bash scripts/download_udtreebank.sh -l "$t" -o /tmp)
-  if [ "$t" = pt-bosque ]; then
-    # Only the sentences from Folha de S. Paulo (see License)
-    awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = CF/' "$train" > /tmp/bosque_folha.conllu
-    train=/tmp/bosque_folha.conllu
-  fi
-  bash scripts/corpus_udtreebank.sh -s "$train" "/tmp/$t.tsv"
-  bash scripts/corpus_udtreebank.sh -p -s "$train" "/tmp/${t}_pos.tsv"
-done
-cat /tmp/pt-bosque.tsv /tmp/pt.tsv /tmp/pt-petrogold.tsv /tmp/pt-portjur.tsv \
-  /tmp/pt-dantestocks.tsv /tmp/pt-alienista.tsv > /tmp/portuguese.tsv
-cat /tmp/pt-bosque_pos.tsv /tmp/pt_pos.tsv /tmp/pt-petrogold_pos.tsv /tmp/pt-portjur_pos.tsv \
-  /tmp/pt-dantestocks_pos.tsv /tmp/pt-alienista_pos.tsv > /tmp/portuguese_pos.tsv
-scripts/add_abbreviations.py -l portuguese --seed 1 /tmp/portuguese.tsv /tmp/portuguese_abbr.tsv
-scripts/add_abbreviations.py --pos -l portuguese --seed 1 /tmp/portuguese_pos.tsv /tmp/portuguese_pos_abbr.tsv
-scripts/join_sentences.py --fraction 0.25 --seed 1 /tmp/portuguese_abbr.tsv portuguese_corpus.tsv
-scripts/join_sentences.py --pos --fraction 0.25 --seed 1 /tmp/portuguese_pos_abbr.tsv portuguese_corpus_pos.tsv
+bosque=$(bash scripts/download_udtreebank.sh -l pt-bosque -o /tmp)
+porttinari=$(bash scripts/download_udtreebank.sh -l pt -o /tmp)
+petrogold=$(bash scripts/download_udtreebank.sh -l pt-petrogold -o /tmp)
+portjur=$(bash scripts/download_udtreebank.sh -l pt-portjur -o /tmp)
+dantestocks=$(bash scripts/download_udtreebank.sh -l pt-dantestocks -o /tmp)
+alienista=$(bash scripts/download_udtreebank.sh -l pt-alienista -o /tmp)
+# Only the sentences from Folha de S. Paulo (see License)
+awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = CF/' "$bosque" > /tmp/bosque_folha.conllu
+litsea corpus convert /tmp/bosque_folha.conllu "$porttinari" "$petrogold" "$portjur" \
+  "$dantestocks" "$alienista" /tmp/pt.tsv
+litsea corpus augment -l portuguese /tmp/pt.tsv /tmp/pt_augmented.tsv
+litsea corpus join /tmp/pt_augmented.tsv portuguese_corpus.tsv
 ```
 
 ## Tag-Free (Pointwise) Models
@@ -711,8 +658,8 @@ ships tag-free (see
 [Vietnamese](language-support/vietnamese.md#deciding-a-space-once)).
 For Japanese, Chinese and Thai they still buy 0.37-0.86pt of Word F1, so the
 bundled models keep them -- quality stays the default. If your workload
-prefers speed, retrain with the same procedure above plus `--tag-free` on
-the extract step; the throughput numbers were measured on this project's
+prefers speed, retrain with the same procedure above plus `litsea train
+--tag-free`; the throughput numbers were measured on this project's
 development machine with the paired methodology of
 [Benchmarking](advanced/benchmarking.md), so expect the ratio, not the
 absolute numbers, to carry over.
@@ -731,8 +678,8 @@ segments with a binary boundary classifier and tags each resulting word
 through a candidate-tag lexicon plus a word-level tagger, instead of
 scoring every UPOS class at every character position.
 
-Held-out rows are word / tagged-word F1 measured with `litsea evaluate
---pos` on the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB test splits (see [Evaluating
+Held-out rows are word / tagged-word F1 measured with `litsea
+evaluate` on the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB test splits (see [Evaluating
 Models](training-guide/evaluating-models.md)); the Cantonese ones come from
 documents of UD Cantonese-HK held out of training, as for `cantonese.model`,
 the Lao ones from the test split of HVULao_NLP, the French ones from the
@@ -812,11 +759,11 @@ note](algorithm/two-stage-tagging.md#a-methodology-note-use-enough-training-epoc
 | Property | Value |
 |----------|-------|
 | Language | Korean |
-| Training Corpus | UD Korean-GSD (4,400 sentences in 3,611 lines, space-preserving TSV protocol) |
+| Training Corpus | UD Korean-GSD (4,400 sentences in 3,628 lines, space-preserving TSV protocol) |
 | Epochs | 20 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 99.84% |
-| Tagged Word F1 (held-out) | 93.89% |
+| Word F1 (held-out) | 99.88% |
+| Tagged Word F1 (held-out) | 94.06% |
 | Throughput | 11.27M chars/s |
 | File Size | ~4.1 MB |
 
@@ -828,8 +775,8 @@ words pay the full stage-2 cost than in Japanese or Chinese.
 
 **Korean protocol note**: `korean_pos.model` is trained on the
 space-preserving TSV corpus (issue #198), the same protocol `korean.model`
-uses, so its Word F1 (99.84%) is directly comparable to `korean.model`'s
-99.88% -- the two-stage stage-1 classifier now essentially matches the
+uses, so its Word F1 (99.88%) is directly comparable to `korean.model`'s
+99.90% -- the two-stage stage-1 classifier now essentially matches the
 dedicated segmentation model. Until #198 it was trained on the unspaced
 `word/POS` corpus and scored 94.01% on real spaced input; switching the
 training protocol gained **+5.9pt Word F1 and +10.8pt tagged-word F1**.
@@ -842,16 +789,16 @@ on the new corpus.
 | Property | Value |
 |----------|-------|
 | Language | English |
-| Training Corpus | UD English-EWT (12,544 sentences and 800 added, in 10,567 lines, space-preserving TSV protocol) |
+| Training Corpus | UD English-EWT (12,544 sentences and 800 added, in 10,640 lines, space-preserving TSV protocol) |
 | Epochs | 50 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 98.58% |
-| Tagged Word F1 (held-out) | 90.78% |
+| Word F1 (held-out) | 98.59% |
+| Tagged Word F1 (held-out) | 90.79% |
 | Throughput | 13.89M chars/s (the previous model: 16.07M in the same runs; issue #336) |
 | File Size | ~3.4 MB |
 
 **English protocol note**: `english_pos.model` is trained on the
-space-preserving TSV corpus (issue #198), so its Word F1 (98.58%) is
+space-preserving TSV corpus (issue #198), so its Word F1 (98.59%) is
 directly comparable to `english.model`'s 98.55% -- the two-stage stage-1
 classifier matches the dedicated segmentation model.
 
@@ -870,7 +817,7 @@ never saw the space characters that mark almost every English word
 boundary. Stage 2's context features (`L*`/`R*`/`cl*`/`cr*`) were also
 affected: at inference a word's neighbour is usually a space, but in
 unspaced training it was the next word's character instead. Both now match
-what `segment --pos` actually computes.
+what `segment` actually computes.
 
 ### thai_pos.model
 
@@ -887,7 +834,7 @@ what `segment --pos` actually computes.
 
 `thai_pos.model` is trained on the same space-preserving corpus as
 `thai.model` (issue #332), and its Word F1 (89.09%) matches
-`thai.model`'s 89.05% within the standard error. About 87% of the
+`thai.model`'s 89.00% within the standard error. About 87% of the
 correctly segmented words also get the right tag, so segmentation, not
 tagging, is what holds the tagged score down (see [Thai](language-support/thai.md#character-trigrams)).
 
@@ -917,17 +864,17 @@ marks as if they were words, often `VERB` (see
 | Property | Value |
 |----------|-------|
 | Language | Vietnamese |
-| Training Corpus | UD Vietnamese-VTB train and dev (2,523 sentences and 140 added, in 2,008 lines, space-preserving TSV protocol), 25% of the sentences with their punctuation attached |
+| Training Corpus | UD Vietnamese-VTB train and dev (2,523 sentences and 140 added, in 2,000 lines, space-preserving TSV protocol), 25% of the sentences with their punctuation attached |
 | Epochs | 70 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 90.69% (test); 88.21% on UD Vietnamese-TueCL |
-| Tagged Word F1 (held-out) | 80.17% (test); 70.75% on TueCL |
+| Word F1 (held-out) | 91.14% (test); 87.51% on UD Vietnamese-TueCL |
+| Tagged Word F1 (held-out) | 80.43% (test); 70.57% on TueCL |
 | Throughput | not measured; on the same text, 1.07 times the tagging instructions of `english_pos.model` and 0.70 times its load instructions (see [Two-Stage Tagging](algorithm/two-stage-tagging.md#measured-quality-and-throughput)) |
 | File Size | ~2.5 MB |
 
 Stage 1 of the model has the tag-dependent templates, so it decides the
 two gaps of a space one by one rather than together; it still segments the
-VTB test split as well as `vietnamese.model` (90.69% and 90.88% Word F1).
+VTB test split as well as `vietnamese.model` (91.14% and 90.93% Word F1).
 A space at the start or the end of a sentence, or in a run of spaces, is
 still a token of its own (see
 [Vietnamese](language-support/vietnamese.md#deciding-a-space-once)).
@@ -982,11 +929,11 @@ spaces, is still a token of its own.
 | Property | Value |
 |----------|-------|
 | Language | French (français) |
-| Training Corpus | UD French-GSD, French-ParisStories and French-Rhapsodie train (17,125 sentences and 580 added, in 13,333 lines, space-preserving TSV protocol), half the sentences rewritten in typeset styles |
+| Training Corpus | UD French-GSD, French-ParisStories and French-Rhapsodie train (17,125 sentences and 580 added, in 13,421 lines, space-preserving TSV protocol), half the sentences rewritten in typeset styles |
 | Epochs | 20 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 99.79% (GSD) |
-| Tagged Word F1 (held-out) | 94.78% (GSD); 95.00% (ParisStories), 94.87% (Rhapsodie) |
+| Word F1 (held-out) | 99.81% (GSD) |
+| Tagged Word F1 (held-out) | 94.77% (GSD); 94.98% (ParisStories), 94.88% (Rhapsodie) |
 | Throughput | not measured |
 | File Size | ~4.8 MB |
 
@@ -1027,11 +974,11 @@ a model trained on the other texts tags 16% of them as such. See
 | Property | Value |
 |----------|-------|
 | Language | Spanish (español) |
-| Training Corpus | UD Spanish-AnCora and Spanish-GSD train (28,473 sentences and 140 added, in 21,535 lines, space-preserving TSV protocol), half the sentences rewritten in typeset styles |
+| Training Corpus | UD Spanish-AnCora and Spanish-GSD train (28,473 sentences and 140 added, in 21,592 lines, space-preserving TSV protocol), half the sentences rewritten in typeset styles |
 | Epochs | 10 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 99.81% (GSD); 99.94% (AnCora) |
-| Tagged Word F1 (held-out) | 93.25% (GSD); 96.13% (AnCora) |
+| Word F1 (held-out) | 99.80% (GSD); 99.93% (AnCora) |
+| Tagged Word F1 (held-out) | 93.23% (GSD); 96.12% (AnCora) |
 | Throughput | not measured |
 | File Size | ~6.1 MB |
 
@@ -1050,11 +997,11 @@ See [Spanish](language-support/spanish.md#two-treebanks).
 | Property | Value |
 |----------|-------|
 | Language | Portuguese (português) |
-| Training Corpus | the six train splits of `portuguese.model` (21,070 sentences and 940 added, in 17,394 lines, space-preserving TSV protocol) |
+| Training Corpus | the six train splits of `portuguese.model` (21,070 sentences and 940 added, in 17,427 lines, space-preserving TSV protocol) |
 | Epochs | 20 |
 | Stage-2 Feature Set | `full` |
 | Word F1 (held-out) | 99.80% (Alienista); 99.93% (Porttinari) |
-| Tagged Word F1 (held-out) | 92.47% (Alienista); 94.91% (Porttinari) |
+| Tagged Word F1 (held-out) | 92.49% (Alienista); 94.89% (Porttinari) |
 | Throughput | not measured |
 | File Size | ~5.2 MB |
 
@@ -1063,13 +1010,13 @@ was 0.6 to 1.4 points of Tagged Word F1 above `balanced` on each treebank,
 and 20 epochs were 0.49 points above 10 on DANTEStocks (standard error 0.11)
 and level on the others. Stage 1 uses `TW`. UD Portuguese-GSD is not in the
 training data, since it tags frequent words such as `que` unlike the other
-treebanks; the model scores 91.68% on its test split. See
+treebanks; the model scores 91.69% on its test split. See
 [Portuguese](language-support/portuguese.md#which-treebanks).
 
 #### Usage
 
 ```sh
-echo "これはテストです。" | litsea segment --pos -l japanese models/japanese_pos.model
+echo "これはテストです。" | litsea segment models/japanese_pos.model
 ```
 
 Output:
@@ -1081,8 +1028,7 @@ Output:
 ## Choosing a Model
 
 - For **word segmentation**, use `<language>.model`, the model of the language of the text (see [Supported Languages](language-support/overview.md#supported-languages))
-- For **POS tagging**, use the **two-stage** models (`<language>_pos.model`)
-  with `segment --pos` / `evaluate --pos` (see [Two-Stage
+- For **POS tagging**, use `<language>_pos.model` (see [Two-Stage
   Tagging](algorithm/two-stage-tagging.md) for the architecture and measured
   figures; for English specifically, read the protocol note above before
   relying on `english_pos.model`'s segmentation quality).

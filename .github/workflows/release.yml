@@ -295,7 +295,7 @@ jobs:
         # `make test-litsea-wasm` regenerates them; a diff means the CLI's
         # output changed (a retrained model, say) without the committed
         # expectation being refreshed.
-        run: git diff --exit-code litsea-wasm/tests/fixtures.tsv
+        run: git diff --exit-code litsea-wasm/tests/fixtures.tsv litsea-c/tests/corpora/models.tsv
 
   # The four libraries of #364 (litsea-c, litsea-go, litsea-dotnet,
   # litsea-java), tested on Linux as the other bindings are here: the

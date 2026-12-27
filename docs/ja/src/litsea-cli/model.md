@@ -15,8 +15,9 @@ litsea model info models/japanese.model
 ```
 
 ```text
+Language: japanese
 Kind: segmentation
-Features: 80000
+Features: 39501
 Tag-free: no
 Bias: 0
 ```
@@ -31,6 +32,7 @@ litsea model info models/japanese_pos.model
 ```
 
 ```text
+Language: japanese
 Kind: pos
 Stage 1 features: 139931
 Stage 2 features: 36196
@@ -46,16 +48,13 @@ litsea model prune -n <N> <MODEL> <OUTPUT>
 ```
 
 分割モデルの特徴量のうち、重みの絶対値が大きい `N` 個だけを残し、`OUTPUT` に
-書き出します。`litsea train --prune <N>` が学習の後にすることと同じなので、学習を
-やり直さずに、いくつかの大きさを比べられます:
+書き出します:
 
 ```sh
-litsea train -l japanese --epochs 100 corpus.txt whole.model
-for n in 160000 80000 40000; do
-  litsea model prune -n $n whole.model pruned_$n.model
-  litsea evaluate -l japanese pruned_$n.model dev.txt
-done
+litsea model prune -n 100000 whole.model pruned.model
 ```
 
-小さいモデルは、読み込みも実行も速くなります。品質は、はじめはゆっくり、ある大きさから
-急に下がります。品詞モデルは剪定できません。
+コーパスは要りません。コーパスがあるなら、代わりに
+[`litsea train --prune`](train.md#オプション)を使ってください。同じ特徴量を残しますが、
+その特徴量だけで学習し直すので、同じ品質のまま、ずっと小さいモデルにできます
+（[剪定](../training-guide/training-models.md#剪定)を参照）。品詞モデルは剪定できません。

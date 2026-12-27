@@ -40,16 +40,12 @@
 # litsea (ライブラリ)
 
 - [ライブラリ概要](litsea.md)
+  - [Model](litsea/model.md)
   - [Segmenter](litsea/segmenter.md)
   - [コーパスと学習](litsea/train.md)
-  - [Extractor](litsea/extractor.md)
-  - [Trainer](litsea/trainer.md)
-  - [AdaBoost](litsea/adaboost.md)
-  - [Averaged Perceptron](litsea/averaged-perceptron.md)
-  - [UPOS](litsea/upos.md)
-  - [Language](litsea/language.md)
   - [評価](litsea/evaluation.md)
-  - [二段構成モデル](litsea/two-stage.md)
+  - [Language](litsea/language.md)
+  - [UPOS](litsea/upos.md)
 
 # litsea-cli (CLI)
 
@@ -58,6 +54,7 @@
   - [segment](litsea-cli/segment.md)
   - [evaluate](litsea-cli/evaluate.md)
   - [model](litsea-cli/model.md)
+  - [corpus](litsea-cli/corpus.md)
 
 # バインディング
 

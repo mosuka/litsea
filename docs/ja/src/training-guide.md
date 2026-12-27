@@ -14,7 +14,7 @@
 
 ```sh
 conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
-bash scripts/corpus_udtreebank.sh -p "$conllu_file" corpus.txt
+litsea corpus convert --format space "$conllu_file" corpus.txt
 
 # Word segmentation
 litsea train -l japanese --epochs 50 corpus.txt my.model
@@ -23,8 +23,8 @@ litsea train -l japanese --epochs 50 corpus.txt my.model
 litsea train -l japanese --pos --epochs 50 corpus.txt my_pos.model
 ```
 
-`-p` は、コーパスの各語に UPOS タグを付けます。タグ付きのコーパス 1 つから、どちらの
-種類のモデルも学習できます。
+コーパスのどの語にも UPOS タグが付き、1 つのコーパスから、どちらの種類のモデルも
+学習できます。
 
 ## 言語ごとの違い
 
@@ -39,35 +39,38 @@ litsea train -l japanese --pos --epochs 50 corpus.txt my_pos.model
    たとえば韓国語と英語は語と語の間に空白を入れて書くので、空白が最も強い境界の手がかりに
    なります。タイ語は句と句の間に空白を入れます。ベトナム語は音節と音節の間に空白を入れ、
    その空白は語と語の間だけでなく語の中にもあります。これらのコーパスは、空白をトークンと
-   して残し（`corpus_udtreebank.sh -s`）、トークンをタブで区切ります。`litsea train` は、
-   タブの有無からコーパスの形式を判定します
+   して残し、トークンをタブで区切ります。`litsea corpus convert` は、`--format space` を
+   付けなければこの形式を書き出します。`litsea train` は、タブの有無からコーパスの形式を
+   判定します
 
 ```sh
 # Text without spaces, such as Japanese
-bash scripts/corpus_udtreebank.sh -p "$conllu_file" corpus.txt
+litsea corpus convert --format space "$conllu_file" corpus.txt
 litsea train -l japanese corpus.txt my.model
 
 # Text with spaces, such as Korean
-bash scripts/corpus_udtreebank.sh -p -s "$conllu_file" corpus.tsv
+litsea corpus convert "$conllu_file" corpus.tsv
 litsea train -l korean corpus.tsv my.model
 ```
 
 同梱モデルのコーパスには、さらに手順を加えたものがあります:
 
+- 英語、ベトナム語、フランス語、スペイン語、ポルトガル語のコーパスは
+  `litsea corpus augment` を通します。ベトナム語の文の 4 分の 1 を句読点を語に付けた形に、
+  フランス語とスペイン語の文の半分を組版のスタイルに書き換え、5 言語のすべてに `Prof.`
+  などの敬称のための文を足します
+  （[コーパスの準備](training-guide/preparing-corpus.md#ツリーバンクにないもの)を参照）
+- この 5 言語と韓国語のコーパスは、その後 `litsea corpus join` を通し、一部の文を 1 行に
+  つなぎます（[コーパスの準備](training-guide/preparing-corpus.md#1-行に複数の文)を参照）
 - 古典中国語のコーパスには、文の後に同じテキストを段落にしたものを加えます
-  （`corpus_udtreebank.sh -j`。[コーパスの準備](training-guide/preparing-corpus.md#1行1段落)を参照）
-- ベトナム語のコーパスは、文の 4 分の 1 を、句読点を語に付けた形に書き換えます
-  （`attach_punctuation.py`。[コーパスの準備](training-guide/preparing-corpus.md#句読点を語に付ける)を参照）
+  （`litsea corpus convert --paragraphs`。[コーパスの準備](training-guide/preparing-corpus.md#1行1段落)を参照）
+- いくつかのツリーバンクをつないだコーパスもあります。中国語とスペイン語は 2 つ、
+  フランス語は 3 つ、ポルトガル語は 6 つです
 - 広東語のコーパスは、UD Cantonese-HK を 5 回繰り返した後に、UD Chinese-GSD の train
   分割を続けたものです
 - ラオ語のコーパスは `scripts/corpus_hvulao.py` で HVULao_NLP から、古典チベット語の
   コーパスは `scripts/corpus_tibetan.py` で Tibetan in Digital Communication から作ります。
   どちらもツリーバンクではありません
-- フランス語のコーパスは、3 つのツリーバンクをつなぎ、文の半分を組版のスタイルで
-  書き換えます（`scripts/typeset_french.py`。[フランス語](language-support/french.md#組版)を参照）。
-  スペイン語のコーパスも、2 つのツリーバンクで同じことをします
-  （`scripts/typeset_spanish.py`）。ポルトガル語のコーパスは、6 つのツリーバンクを
-  書き換えずにつなぎます
 
 同梱モデルそれぞれのコマンドと設定は、[学習手順](pre-trained-models.md#学習手順)に
 あります。

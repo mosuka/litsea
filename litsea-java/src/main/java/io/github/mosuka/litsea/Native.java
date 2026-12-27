@@ -1,5 +1,7 @@
 package io.github.mosuka.litsea;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * The native methods of the library, which the native library registers when it is loaded ({@code
  * JNI_OnLoad} in {@code litsea-java/src/lib.rs}): a method the library registers that is not
@@ -45,27 +47,15 @@ final class Native {
 
   /** A segmenter from a model file, with a user dictionary. */
   static native long segmenterOpen(
-      int language,
-      byte[] model,
-      byte[] words,
-      int[] ends,
-      int[] tags,
-      boolean hasGate,
-      double gate);
+      byte[] model, byte[] words, int[] ends, int[] tags, boolean hasGate, double gate);
 
   /** A segmenter from the bytes of a model, with a user dictionary. */
   static native long segmenterOpenBytes(
-      int language,
-      byte[] model,
-      byte[] words,
-      int[] ends,
-      int[] tags,
-      boolean hasGate,
-      double gate);
+      byte[] model, byte[] words, int[] ends, int[] tags, boolean hasGate, double gate);
 
   /** A segmenter from a model URI, with a user dictionary. */
   static native long segmenterOpenUri(
-      int language, byte[] uri, byte[] words, int[] ends, int[] tags, boolean hasGate, double gate);
+      byte[] uri, byte[] words, int[] ends, int[] tags, boolean hasGate, double gate);
 
   /** Frees a segmenter. */
   static native void segmenterFree(long handle);
@@ -83,14 +73,6 @@ final class Native {
   static native int[][] segmenterSegmentBatch(
       long handle, byte[] texts, int[] ends, boolean withPos);
 
-  /** Extracts the features of a corpus. */
-  static native void extract(
-      int language, byte[] corpus, byte[] features, boolean tsv, boolean tagFree);
-
-  /** Extracts the two-stage features of a corpus. */
-  static native void extractTwoStage(
-      int language, byte[] corpus, byte[] prefix, int featureSet, boolean tsv);
-
   /** A token that cancels a training. */
   static native long cancelNew();
 
@@ -106,41 +88,45 @@ final class Native {
   /** Whether a token is cancelled. */
   static native boolean cancelIsCancelled(long handle);
 
-  /** An AdaBoost trainer. */
-  static native long trainerNew(double threshold, int iterations, byte[] features);
+  /**
+   * Trains a segmentation model, and gives its metrics ({@link MetricsReader}). The corpora are
+   * their paths ({@link Utf8.Texts}), and {@code cancel} is the address of a token or 0.
+   */
+  static native byte[] trainSegmentationModel(
+      int language,
+      byte[] corpora,
+      int[] ends,
+      int format,
+      byte[] model,
+      int epochs,
+      int prune,
+      boolean tagFree,
+      long cancel);
 
-  /** Frees an AdaBoost trainer. */
-  static native void trainerFree(long handle);
+  /** Trains a model that segments and tags, and gives its metrics. */
+  static native byte[] trainPosModel(
+      int language,
+      byte[] corpora,
+      int[] ends,
+      int format,
+      byte[] model,
+      int epochs,
+      int featureSet,
+      double dominance,
+      long cancel);
 
-  /** Starts an AdaBoost trainer from a model. */
-  static native void trainerLoadModel(long handle, byte[] uri);
-
-  /** Trains an AdaBoost model, and gives its metrics ({@link MetricsReader}). */
-  static native byte[] trainerTrain(long handle, long cancel, byte[] model);
-
-  /** A perceptron trainer. */
-  static native long perceptronNew(int epochs, byte[] features);
-
-  /** Frees a perceptron trainer. */
-  static native void perceptronFree(long handle);
-
-  /** Starts a perceptron trainer from a model. */
-  static native void perceptronLoadModel(long handle, byte[] uri);
-
-  /** Trains a perceptron model, and gives its metrics. */
-  static native byte[] perceptronTrain(long handle, long cancel, byte[] model);
-
-  /** A two-stage trainer. */
-  static native long twoStageNew(int epochs, double dominance, byte[] prefix);
-
-  /** Frees a two-stage trainer. */
-  static native void twoStageFree(long handle);
-
-  /** Whether a two-stage trainer can still train. */
-  static native boolean twoStageAvailable(long handle);
-
-  /** Trains a two-stage model, and gives its metrics. */
-  static native byte[] twoStageTrain(long handle, long cancel, byte[] model);
+  /** Trains a segmentation model by boosting, from a base model or null, and gives its metrics. */
+  static native byte[] trainAdaBoostModel(
+      int language,
+      byte[] corpora,
+      int[] ends,
+      int format,
+      byte[] model,
+      int iterations,
+      double threshold,
+      boolean tagFree,
+      byte @Nullable [] baseModel,
+      long cancel);
 
   /** Panics with a message. */
   static native void testPanic(byte[] message);

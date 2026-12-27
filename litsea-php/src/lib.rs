@@ -6,9 +6,8 @@
 //!
 //! Unlike the Python and Node.js bindings, nothing here runs in the
 //! background: a PHP request is single-threaded and cannot execute code
-//! while a native call blocks. A `CancelToken` therefore only takes effect
-//! when it is cancelled *before* `train()` is called - see
-//! [`trainer`] for the details.
+//! while a native call blocks. A training therefore cannot be cancelled - see
+//! [`train`] for the details.
 //!
 //! ```php
 //! use Litsea\Segmenter;
@@ -21,7 +20,7 @@ pub mod error;
 pub mod metrics;
 pub mod segmenter;
 pub mod token;
-pub mod trainer;
+pub mod train;
 
 use ext_php_rs::prelude::*;
 
@@ -61,7 +60,7 @@ pub fn supported_languages() -> Vec<String> {
 /// The builder with every class and function registered.
 #[php_module]
 pub fn get_module(module: ModuleBuilder) -> ModuleBuilder {
-    module
+    let module = module
         .name("litsea")
         // Exceptions: the base class must be registered before its subclasses.
         .class::<error::LitseaException>()
@@ -78,15 +77,11 @@ pub fn get_module(module: ModuleBuilder) -> ModuleBuilder {
         .class::<metrics::PhpTwoStageMetrics>()
         // Behaviour.
         .class::<segmenter::Segmenter>()
-        .class::<trainer::CancelToken>()
-        .class::<trainer::Extractor>()
-        .class::<trainer::Trainer>()
-        .class::<trainer::PerceptronTrainer>()
-        .class::<trainer::TwoStageTrainer>()
         // Functions must be registered explicitly; only classes are picked
         // up by the builder on their own.
         .function(wrap_function!(version))
-        .function(wrap_function!(supported_languages))
+        .function(wrap_function!(supported_languages));
+    train::register(module)
 }
 
 #[cfg(test)]

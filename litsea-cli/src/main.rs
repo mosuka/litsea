@@ -3,8 +3,10 @@
 //! - `train` trains a model from a corpus;
 //! - `segment` segments sentences from standard input with a model;
 //! - `evaluate` measures a model against a gold corpus;
-//! - `model` shows what a model file holds, and prunes it.
+//! - `model` shows what a model file holds, and prunes it;
+//! - `corpus` makes a training corpus from a treebank.
 
+mod corpus;
 mod evaluate;
 mod input;
 mod model;
@@ -19,16 +21,15 @@ use clap::{Parser, Subcommand};
 use litsea::version;
 
 /// Subcommands for litsea CLI.
+//
+// The arguments of each have its help. A doc comment here would replace it.
 #[derive(Debug, Subcommand)]
 enum Commands {
-    /// Train a model from a corpus
     Train(train::TrainArgs),
-    /// Segment a sentence
     Segment(segment::SegmentArgs),
-    /// Evaluate a model against a held-out gold corpus
     Evaluate(evaluate::EvaluateArgs),
-    /// Show what a model file holds, or prune it
     Model(model::ModelArgs),
+    Corpus(corpus::CorpusArgs),
 }
 
 /// Arguments for the litsea command.
@@ -58,6 +59,7 @@ async fn run() -> Result<(), Box<dyn Error>> {
         Commands::Segment(args) => segment::segment(args).await,
         Commands::Evaluate(args) => evaluate::evaluate(args).await,
         Commands::Model(args) => model::model(args).await,
+        Commands::Corpus(args) => corpus::corpus(args),
     }
 }
 

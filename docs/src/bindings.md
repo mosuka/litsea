@@ -26,7 +26,7 @@ Every binding segments, tags and takes a user dictionary, but not every host all
 |-------|-------------|----------|-------------------------------------|
 | `litsea-python` | Bytes, path, `file://`, `http(s)://` | Yes | Yes: the GIL is released |
 | `litsea-nodejs` | Bytes, path, `file://`, `http(s)://` | Yes, returning a Promise | Yes: training runs on the libuv threadpool |
-| `litsea-php` | Bytes, path, `file://`, `http(s)://` | Yes, blocking | No: a token takes effect only if cancelled before `train()` |
+| `litsea-php` | Bytes, path, `file://`, `http(s)://` | Yes, blocking | No: no PHP code runs while it trains |
 | `litsea-ruby` | Bytes, path, `file://`, `http(s)://` | Yes | Yes: the GVL is released |
 | `litsea-wasm` | Bytes only | No | — |
 | `litsea-c` | Bytes, path, `file://`, `http(s)://` | Yes, on the calling thread | Yes: from another thread |
@@ -45,14 +45,20 @@ A binding package ships code only. The caller supplies a model as raw bytes, a f
 
 See [Pre-trained Models](pre-trained-models.md) for where to get a model.
 
-### The model kind is detected, not declared
+### The model says what it is
 
-The CLI needs `--pos` to know whether it is loading a segmentation model or a two-stage POS model. Bindings do not: they read the model bytes once and dispatch on the detected kind, so `has_pos` is a property of the loaded model rather than something the caller has to get right.
+A model names its language and its kind. The caller passes the model alone, and `language` and `has_pos` are properties of the loaded model rather than something the caller has to get right.
 
 ### Cancellation is explicit
 
-Training can run for a long time, and `litsea`'s trainers stop early when their `running` flag is cleared. The CLI drives that flag from a Ctrl-C handler, but a library must not install one: signal handling is process-global and the host language usually owns it already. The bindings that train therefore expose a cancellation token that the caller triggers (in Go, a `context.Context`, and in .NET, a `CancellationToken`); `litsea-wasm` has no training and so no token, and in PHP the token takes effect only when it is cancelled before `train()`.
+Training can run for a long time, and the trainings of `litsea` stop early when their `running` flag is cleared. The CLI drives that flag from a Ctrl-C handler, but a library must not install one: signal handling is process-global and the host language usually owns it already. The bindings that train therefore expose a cancellation token that the caller triggers (in Go, a `context.Context`, and in .NET, a `CancellationToken`); `litsea-wasm` has no training and so no token, and `litsea-php` has none either, since no PHP code could cancel it while a training runs.
+
+Cancelling is not an error: the model is written as far as it was trained. Only a training that has learned nothing yet has no model to write, and fails. A POS model has a part that finds the words and a part that tags them, and both must have learned something.
+
+### Training is one call
+
+A binding trains as [`litsea train`](litsea-cli/train.md) does: one call reads the corpora, trains, and writes a finished model. There is a function for each kind of model — a segmentation model, a model that also tags, and a segmentation model by boosting — with the options of the command, and it gives the same model as the command, byte for byte.
 
 ### Shared logic lives in one crate
 
-Everything that is not FFI-specific — language-name parsing, model loading and kind detection, token offsets, trainer orchestration, error categories — lives in [`litsea-binding-core`](bindings/binding-core.md). Each binding only maps that surface onto its host language's types and exception model.
+Everything that is not FFI-specific — language-name parsing, model loading and kind detection, token offsets, training, error categories — lives in [`litsea-binding-core`](bindings/binding-core.md). Each binding only maps that surface onto its host language's types and exception model.

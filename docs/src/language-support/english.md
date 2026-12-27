@@ -83,14 +83,14 @@ and a few punctuation cases) those spaces mark most word boundaries. Like
 **space-preserving TSV corpus**: tokens are tab-separated and each space is
 kept as its own token, so the training text contains the space characters
 of the original sentence and the model can use them as boundary context.
-Generate the corpus with `corpus_udtreebank.sh -s`. At inference no special handling is
+Generate the corpus with `litsea corpus convert`. At inference no special handling is
 needed: `segment()` receives the spaced text as-is and emits each space as
 its own token.
 
 **Multiword tokens (contractions).** UD English-EWT represents a
 contraction such as `don't` as a *range* line (e.g. ids `3-4`) covering two
-word lines (`do`, `n't`) with no space between them. `corpus_udtreebank.sh
--s` treats a range line specially: it emits no token of its own, suppresses
+word lines (`do`, `n't`) with no space between them. `litsea corpus
+convert` treats a range line specially: it emits no token of its own, suppresses
 space insertion *between* the range's member words, and applies the
 range's own `SpaceAfter` annotation after the last member word. Concretely,
 the sentence "I don't know." becomes the token sequence `I`, ` `, `do`,
@@ -117,17 +117,18 @@ is a near-trivial rule for the model and does not affect held-out Word F1
   Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line))
 - **Training options**: `--tag-free`, with the `TW`
   character trigrams (issue #336), 100 epochs of Averaged Perceptron
-  training, collapsed to AdaBoost scalar weights, pruned to the top 10,000
-  features by `|weight|` (chosen by a dev-split sweep over 10 to 150
-  epochs and 5,000 to 12,000 features or none: the smallest setting within
-  one standard error of the best) — see [Training
+  training, collapsed to one weight per feature, pruned to the top 7,500
+  features by `|weight|` and trained again with them (the epochs were chosen
+  by a dev-split sweep over 10 to 150 epochs and 5,000 to 12,000 features or
+  none, which gave 10,000 features; with the second training of issue #504,
+  7,500 are the smallest size within one standard error of the best) — see [Training
   Procedure](../pre-trained-models.md#training-procedure) for the full recipe
 - **Word F1 (held-out)**: 98.55% (98.31% before `TW`, 98.59% before some
   sentences were joined)
-- **Word F1 (held-out, up to five sentences per line)**: 98.51% (94.54%
+- **Word F1 (held-out, up to five sentences per line)**: 98.50% (94.54%
   before)
-- **Boundary F1 (held-out)**: 99.26%
-- **File size**: ~265 KB
+- **Boundary F1 (held-out)**: 99.27%
+- **File size**: ~196 KB
 
 The model is trained without the 16 tag-dependent feature templates
 (`--tag-free`, issue #183). A dev-split comparison, before `TW`, confirmed
@@ -161,13 +162,13 @@ tokens excluded from scoring.
   classifier plus a word-level tagger with a candidate-tag lexicon)
 - **Stage-2 feature set**: `full` (chosen by a dev-split sweep over
   fast/balanced/full; full gave the best tagged-word accuracy), 50 epochs
-- **Word F1 (held-out)**: 98.58%
-- **Tagged Word F1 (held-out)**: 90.78%
+- **Word F1 (held-out)**: 98.59%
+- **Tagged Word F1 (held-out)**: 90.79%
 - **File size**: ~3.4 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#english_posmodel)
 
 > **This model is trained on the same space-preserving corpus as
-> `english.model`** (issue #198), so its Word F1 (98.58%) matches
+> `english.model`** (issue #198), so its Word F1 (98.59%) matches
 > `english.model`'s 98.55% — the two-stage stage-1 classifier is as good
 > at finding English word boundaries as the dedicated segmentation model.
 >
@@ -185,7 +186,7 @@ tokens excluded from scoring.
 > boundary. Stage 2's context features (`L*`/`R*`/`cl*`/`cr*`) were hit
 > too: at inference a word's neighbour is usually a space, but during
 > unspaced training it was the next word's character. Both now match what
-> `segment --pos` computes.
+> `segment` computes.
 >
 > Spaces are re-emitted as their own tokens and tagged `X` — the corpus
 > gives whitespace a single-candidate lexicon entry, so the packed model
@@ -196,6 +197,6 @@ tokens excluded from scoring.
 ## Example
 
 ```sh
-echo "I don't know." | litsea segment -l english ./models/english.model
+echo "I don't know." | litsea segment ./models/english.model
 # I   do n't   know .
 ```

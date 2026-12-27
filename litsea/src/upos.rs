@@ -1,18 +1,14 @@
-//! Universal POS tags and segmentation labels.
-//!
-//! Defines [`Upos`], the 17 part-of-speech categories of Universal
-//! Dependencies, and [`SegmentLabel`], the per-character label
-//! ("B-\<POS\>" / "O") used by the POS-tagged corpus pipeline (two-stage
-//! stage-1 feature extraction), together with their string parsing and
-//! formatting.
+//! Universal POS tags: [`Upos`], the 17 part-of-speech categories of
+//! Universal Dependencies.
 
 use std::fmt;
 use std::str::FromStr;
 
 /// Universal POS (UPOS) tag.
-/// The 17 part-of-speech categories defined by Universal Dependencies.
+/// The 17 part-of-speech categories defined by Universal Dependencies, in the
+/// order of their names.
 /// <https://universaldependencies.org/u/pos/>
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Upos {
     /// Adjective
     ADJ,
@@ -142,79 +138,6 @@ impl FromStr for Upos {
     }
 }
 
-/// Combined segmentation + POS label assigned to each character position.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum SegmentLabel {
-    /// First character of a word (boundary), carrying the POS tag.
-    B(Upos),
-    /// Continuation character of a word (non-boundary).
-    O,
-}
-
-impl fmt::Display for SegmentLabel {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            SegmentLabel::B(pos) => write!(f, "B-{}", pos),
-            SegmentLabel::O => f.write_str("O"),
-        }
-    }
-}
-
-/// Error returned when parsing a [`SegmentLabel`] from a string fails.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-pub enum ParseSegmentLabelError {
-    /// The input is neither `O` nor of the form `B-<UPOS>`.
-    #[error("Invalid segment label: '{input}'. Expected 'O' or 'B-<UPOS>'")]
-    InvalidFormat {
-        /// The string that failed to parse.
-        input: String,
-    },
-    /// The `B-` prefix carried an unknown UPOS tag; the inner error message
-    /// is propagated unchanged.
-    #[error(transparent)]
-    InvalidPos(#[from] ParseUposError),
-}
-
-impl FromStr for SegmentLabel {
-    type Err = ParseSegmentLabelError;
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        if s == "O" {
-            Ok(SegmentLabel::O)
-        } else if let Some(pos_str) = s.strip_prefix("B-") {
-            let pos: Upos = pos_str.parse()?;
-            Ok(SegmentLabel::B(pos))
-        } else {
-            Err(ParseSegmentLabelError::InvalidFormat {
-                input: s.to_string(),
-            })
-        }
-    }
-}
-
-impl SegmentLabel {
-    /// Returns all labels (B-ADJ, B-ADP, ..., B-X, O).
-    pub fn all_labels() -> Vec<SegmentLabel> {
-        let mut labels: Vec<SegmentLabel> =
-            Upos::ALL.iter().map(|&pos| SegmentLabel::B(pos)).collect();
-        labels.push(SegmentLabel::O);
-        labels
-    }
-
-    /// Returns true if this is a boundary label.
-    pub fn is_boundary(&self) -> bool {
-        matches!(self, SegmentLabel::B(_))
-    }
-
-    /// Returns the POS tag, or None for the non-boundary label (O).
-    pub fn pos(&self) -> Option<Upos> {
-        match self {
-            SegmentLabel::B(pos) => Some(*pos),
-            SegmentLabel::O => None,
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -237,18 +160,6 @@ mod tests {
     }
 
     #[test]
-    fn test_parse_segment_label_error_messages() {
-        // #128: the invalid-format case keeps its own message...
-        let err = "Z-NOUN".parse::<SegmentLabel>().unwrap_err();
-        assert_eq!(err.to_string(), "Invalid segment label: 'Z-NOUN'. Expected 'O' or 'B-<UPOS>'");
-        // ...and B-<invalid> transparently propagates the Upos message, as
-        // the former `?` on a String error did.
-        let err = "B-FOO".parse::<SegmentLabel>().unwrap_err();
-        assert_eq!(err.to_string(), "Unknown UPOS tag: 'FOO'");
-        assert!(matches!(err, ParseSegmentLabelError::InvalidPos(_)));
-    }
-
-    #[test]
     fn test_upos_parse_error() {
         assert!("UNKNOWN".parse::<Upos>().is_err());
         assert!("noun".parse::<Upos>().is_err()); // upper case only
@@ -256,43 +167,9 @@ mod tests {
     }
 
     #[test]
-    fn test_segment_label_display_and_parse() {
-        // B-<POS> label
-        let label = SegmentLabel::B(Upos::NOUN);
-        assert_eq!(label.to_string(), "B-NOUN");
-        assert_eq!("B-NOUN".parse::<SegmentLabel>().unwrap(), label);
-
-        // O label
-        let label_o = SegmentLabel::O;
-        assert_eq!(label_o.to_string(), "O");
-        assert_eq!("O".parse::<SegmentLabel>().unwrap(), label_o);
-    }
-
-    #[test]
-    fn test_segment_label_parse_error() {
-        assert!("B-UNKNOWN".parse::<SegmentLabel>().is_err());
-        assert!("I-NOUN".parse::<SegmentLabel>().is_err());
-        assert!("".parse::<SegmentLabel>().is_err());
-    }
-
-    #[test]
-    fn test_all_labels() {
-        let labels = SegmentLabel::all_labels();
-        // 17 B-<POS> labels + O = 18 labels
-        assert_eq!(labels.len(), 18);
-        assert!(labels.last().unwrap() == &SegmentLabel::O);
-        assert!(labels[0].is_boundary());
-        assert!(!labels.last().unwrap().is_boundary());
-    }
-
-    #[test]
-    fn test_segment_label_pos() {
-        assert_eq!(SegmentLabel::B(Upos::VERB).pos(), Some(Upos::VERB));
-        assert_eq!(SegmentLabel::O.pos(), None);
-    }
-
-    #[test]
-    fn test_upos_all_count() {
+    fn test_upos_all() {
         assert_eq!(Upos::ALL.len(), 17);
+        // In the order of the names, which a model file has too.
+        assert!(Upos::ALL.is_sorted_by(|a, b| a < b && a.to_string() < b.to_string()));
     }
 }

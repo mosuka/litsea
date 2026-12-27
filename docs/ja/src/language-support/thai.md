@@ -71,8 +71,8 @@ maiyamok に専用のクラスを与えた 12 コードの変種で 82.79% で�
 空白を使えるのは学習で空白を見た場合だけです。そのためタイ語のモデルは、
 [韓国語](korean.md#空白保持学習space-preserving-training)や
 [英語](english.md#空白保持学習space-preserving-training)と同様に
-**空白保持 TSV コーパス**で学習しています: コーパスは `corpus_udtreebank.sh -s`
-（品詞付きコーパスは `-p -s`）で生成します。TUD の dev split で、12 コードの変種、タグ特徴量と `WC` あり
+**空白保持 TSV コーパス**で学習しています: コーパスは `litsea corpus convert`
+で生成します。TUD の dev split で、12 コードの変種、タグ特徴量と `WC` あり
 （30 エポック）の場合の単語 F1 は次のとおりです:
 
 | 学習コーパス | 空白付きの dev テキスト | 空白を除いた dev の単語列 |
@@ -99,16 +99,18 @@ train split と出典の文書を共有しているため（test split の 187 �
 - **学習コーパス**: UD Thai-TUD（空白保持 TSV コーパス）
 - **学習オプション**: タグ特徴量、`TW` 文字 trigram（issue
   #336）と `QW` 文字 4-gram（issue #343）あり、Averaged Perceptron を 10
-  エポック学習、AdaBoost のスカラー重みへ畳み込み、`|weight|` 上位 35,000
-  特徴量に剪定（剪定前は 62,075 特徴量）。35,000 に剪定したときの dev の単語
-  F1 は、5、10、20、30、50、100、150 エポックで 87.52%、88.20%、88.09%、
-  88.24%、88.22%、88.00%、87.84% で、10 エポックで 35,000 特徴量は、最良値
-  から 1 標準誤差（0.37 ポイント）以内でいちばん小さいモデルです -- 詳しい
-  手順は[学習手順](../pre-trained-models.md#学習手順)を参照
-- **単語 F1（held-out）**: 89.05%（適合率 88.31%、再現率 89.80%。`QW` 導入前は
-  88.40%、`TW` 導入前は 83.54%）
-- **境界 F1（held-out）**: 95.82%
-- **ファイルサイズ**: 約 1.2 MB
+  エポック学習、特徴量ごとに 1 つの重みへ畳み込み、`|weight|` 上位 17,500
+  特徴量に剪定（剪定前は 62,075 特徴量）した後、その特徴量だけで学習し直し
+  -- 詳しい手順は[学習手順](../pre-trained-models.md#学習手順)を参照。
+  エポック数は、2 回目の学習をしないときに選びました。35,000 に剪定したときの
+  dev の単語 F1 は、5、10、20、30、50、100、150 エポックで 87.52%、88.20%、
+  88.09%、88.24%、88.22%、88.00%、87.84% で、10 エポックで 35,000 特徴量は、
+  最良値から 1 標準誤差（0.37 ポイント）以内でいちばん小さいモデルでした。
+  学習し直すと、17,500 特徴量で 88.13% になります（issue #504）
+- **単語 F1（held-out）**: 89.00%（適合率 88.73%、再現率 89.28%。35,000 特徴量
+  では 89.05%、`QW` 導入前は 88.40%、`TW` 導入前は 83.54%）
+- **境界 F1（held-out）**: 95.81%
+- **ファイルサイズ**: 約 581 KB
 
 このモデルは 16 個のタグ依存特徴量テンプレートを残しています。`TW` 導入前
 （issue #332）には、tag-free のモデルは dev split で 81.90%（30 エポック）で、タグありの 82.76% に対して
@@ -139,26 +141,25 @@ train split と出典の文書を共有しているため（test split の 187 �
 
 ### ほかのテストセット
 
-UD Thai-PUD r2.18 の test split（タイ語に翻訳したニュースと Wikipedia の
+UD Thai-PUD r2.19 の test split（タイ語に翻訳したニュースと Wikipedia の
 テキスト 1,000 文、CC BY-SA 3.0）はリポジトリに含めていません。ゴールド
 ファイルは次のコマンドで作り直せます:
 
 ```sh
-git clone --depth 1 --branch r2.18 https://github.com/UniversalDependencies/UD_Thai-PUD.git
-bash scripts/corpus_udtreebank.sh -s UD_Thai-PUD/th_pud-ud-test.conllu thai_pud_test.tsv
-bash scripts/corpus_udtreebank.sh -p -s UD_Thai-PUD/th_pud-ud-test.conllu thai_pud_test_pos_spaced.tsv
+git clone --depth 1 --branch r2.19 https://github.com/UniversalDependencies/UD_Thai-PUD.git
+litsea corpus convert UD_Thai-PUD/th_pud-ud-test.conllu thai_pud_test.tsv
 ```
 
 | モデル | 単語 F1 | 境界 F1 | タグ付き単語 F1 |
 |--------|--------:|--------:|----------------:|
-| thai.model | 79.82% | 92.11% | -- |
+| thai.model | 80.26% | 92.25% | -- |
 | thai_pos.model | 80.12% | -- | 60.65% |
 
 issue #343 で `QW` を導入する前の値は、`thai.model` が 79.50% と 91.96%、
 `thai_pos.model` が 79.44% と 60.20% で、issue #336 で `TW` を導入する前は
 75.94% と 90.13%、76.02% と 57.36% でした。どちらのモデルも、PUD の
-ゴールドスタンダードより多く分割します（`thai.model` の単語適合率 77.14%、
-再現率 82.70%）。
+ゴールドスタンダードより多く分割します（`thai.model` の単語適合率 77.94%、
+再現率 82.72%）。
 
 ### Intl.Segmenter との比較
 
@@ -168,8 +169,8 @@ issue #343 で `QW` を導入する前の値は、`thai.model` が 79.50% と 91
 
 | ゴールド | Intl.Segmenter の単語 F1 | thai.model の単語 F1 |
 |----------|-------------------------:|---------------------:|
-| UD Thai-TUD test | 82.34% | 89.05% |
-| UD Thai-PUD test | 75.87% | 79.82% |
+| UD Thai-TUD test | 82.34% | 89.00% |
+| UD Thai-PUD test | 75.87% | 80.26% |
 
 ### 文字 trigram
 
@@ -188,14 +189,15 @@ dev の最良の単語 F1 は 82.76% から 87.52% に、held-out の単語 F1 �
 79.82% に上げました。この効果には大きいモデルが必要です: `QW` 導入前のモデル
 の大きさである 20,000 特徴量では、dev の最良の単語 F1 は `QW` ありで 87.09%、
 なしで 87.52% でした。そのため `thai.model` は 20,000 から 35,000 特徴量に
-増えました。held-out の test 分割を持つ言語のうち、これより低いのは[ラオ語](lao.md)だけです（85.36%、別のデータセットでの値）。train 分割のない広東語は、学習から除いた文書でこれより低い値です。
+増えました。`--prune` が 2 回目の学習をするようになってからは 17,500 個です
+（issue #504）。held-out の test 分割を持つ言語のうち、これより低いのは[ラオ語](lao.md)だけです（85.36%、別のデータセットでの値）。train 分割のない広東語は、学習から除いた文書でこれより低い値です。
 
 ## 使用例
 
 ```sh
-echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment -l thai ./models/thai.model
+echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment ./models/thai.model
 # วัน นี้ อากาศ ดี มาก   ฉัน จะ ไป เดิน เล่น
 
-echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment --pos -l thai ./models/thai_pos.model
+echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment ./models/thai_pos.model
 # วัน/NOUN นี้/DET อากาศ/NOUN ดี/VERB มาก/ADV  /X ฉัน/PRON จะ/AUX ไป/VERB เดิน/VERB เล่น/VERB
 ```

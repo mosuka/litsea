@@ -21,7 +21,7 @@ The package ships code only. Download a pre-trained model from the [Litsea repos
 | `<language>.model` | Segmentation | 86 KB – 3.7 MB |
 | `<language>_pos.model` | Segmentation + POS | 2.4 – 16 MB |
 
-You never have to say which kind you have: the model file identifies itself, and `hasPos` reports what the loaded model can do.
+You never have to say which language or which kind you have: the model says both, and `hasPos` reports whether it tags.
 
 ## Usage
 
@@ -30,7 +30,7 @@ You never have to say which kind you have: the model file identifies itself, and
 ```js
 import { Segmenter } from 'litsea'
 
-const seg = Segmenter.open('japanese', 'models/japanese.model')
+const seg = Segmenter.open('models/japanese.model')
 
 seg.segment('これはテストです。')
 // [ 'これ', 'は', 'テスト', 'です', '。' ]
@@ -40,19 +40,17 @@ seg.segmentBatch(['これはテストです。', '東京都から神奈川県へ
 //   [ '東京', '都', 'から', '神奈川', '県', 'へ', '引っ越し', 'た' ] ]
 ```
 
-Both the language name and its code work: `Segmenter.open('ja', …)`. The code is the ISO 639-1 code (`'vi'` for Vietnamese), or the ISO 639-3 code for Classical Chinese (`'lzh'`) and Cantonese (`'yue'`).
-
 For space-delimited languages the whitespace comes back as its own token, so the tokens always reconstruct the input:
 
 ```js
-Segmenter.open('ko', 'models/korean.model').segment('안녕하세요 반갑습니다')
+Segmenter.open('models/korean.model').segment('안녕하세요 반갑습니다')
 // [ '안녕하세요', ' ', '반갑습니다' ]
 ```
 
 ### POS tagging
 
 ```js
-const seg = Segmenter.open('japanese', 'models/japanese_pos.model')
+const seg = Segmenter.open('models/japanese_pos.model')
 
 seg.segmentWithPos('これはテストです。')
 // [ { surface: 'これ', start: 0, end: 6, pos: 'PRON' },
@@ -68,14 +66,14 @@ seg.segmentWithPos('これはテストです。')
 Buffer.from(text).subarray(token.start, token.end).toString()   // === token.surface
 ```
 
-Calling `segmentWithPos` on a segmentation-only model throws an error with `code === 'pos_unavailable'`.
+Calling `segmentWithPos` on a segmentation model throws an error with `code === 'pos_unavailable'`.
 
 ### User dictionary
 
 Words passed as `userWords` are emitted as single tokens where they occur, without retraining; every constructor accepts it as an optional trailing argument.
 
 ```js
-const seg = Segmenter.open('japanese', 'models/japanese.model', ['雪だるま', '新幹線'])
+const seg = Segmenter.open('models/japanese.model', ['雪だるま', '新幹線'])
 
 seg.segment('雪だるまを作る')
 // [ '雪だるま', 'を', '作る' ]   (without the dictionary: [ '雪', 'だる', 'ま', 'を', '作る' ])
@@ -86,7 +84,7 @@ In some languages, such as English and Korean ([the list](https://mosuka.github.
 With a POS model, the last argument, `userWordTags` (an object of words and UPOS tags), registers further words whose tokens `segmentWithPos` gives the registered tag, ahead of the model's own tagging:
 
 ```js
-const tagged = Segmenter.open('japanese', 'models/japanese_pos.model', undefined, undefined, { チャットGPT: 'PROPN' })
+const tagged = Segmenter.open('models/japanese_pos.model', undefined, undefined, { チャットGPT: 'PROPN' })
 
 tagged.segmentWithPos('チャットGPTに聞く').map((t) => `${t.surface}/${t.pos}`)
 // [ 'チャットGPT/PROPN', 'に/ADP', '聞く/VERB' ]   (in userWords instead: 'チャットGPT/NOUN')
@@ -95,50 +93,41 @@ tagged.segmentWithPos('チャットGPTに聞く').map((t) => `${t.surface}/${t.p
 ### Other model sources
 
 ```js
-Segmenter.fromBytes('korean', readFileSync('korean.model'))
-await Segmenter.fromUri('chinese', 'https://example.com/chinese.model')   // downloads off the event loop
+Segmenter.fromBytes(readFileSync('korean.model'))
+await Segmenter.fromUri('https://example.com/chinese.model')   // downloads off the event loop
 ```
 
 ### Training
 
-Extraction and training return promises and run on a worker thread, so the event loop keeps turning:
+A training reads a corpus and writes a finished model. It returns a promise and runs on a worker thread, so the event loop keeps turning:
 
 ```js
-import { Extractor, Trainer } from 'litsea'
+import { trainPos, trainSegmentation } from 'litsea'
 
-await new Extractor('japanese').extract('corpus.txt', 'features.txt')
-
-const metrics = await new Trainer(0.01, 10_000, 'features.txt').train('japanese.model')
+const metrics = await trainSegmentation('japanese', 'corpus.txt', 'japanese.model')
 console.log(`accuracy: ${metrics.accuracy.toFixed(2)}%`)
+
+// A model that also tags needs a corpus whose words have UPOS tags.
+const pos = await trainPos('japanese', 'corpus_pos.txt', 'japanese_pos.model', { epochs: 20 })
+console.log(pos.stage1.accuracy, pos.stage2.accuracy)
 ```
 
-Two-stage (segmentation + POS) training:
+The language is its name or its code (`'japanese'`, `'ja'`): the ISO 639-1 code (`'vi'` for Vietnamese), or the ISO 639-3 code for Classical Chinese (`'lzh'`) and Cantonese (`'yue'`). `trainAdaBoost` makes a segmentation model of a few kilobytes. The options are those of the `litsea train` command, and give the same model.
 
-```js
-import { Extractor, TwoStageTrainer } from 'litsea'
-
-await new Extractor('japanese').extractTwoStage('corpus_pos.txt', 'features', 'fast')
-
-const metrics = await new TwoStageTrainer(10, 'features').train('japanese_pos.model')
-console.log(metrics.stage1.accuracy, metrics.stage2.accuracy)
-```
-
-A `TwoStageTrainer` can only be used once — training collapses stage 1 into an AdaBoost model, which consumes it. `available` reports whether it can still run, and a second `train()` rejects with `code === 'invalid_argument'`.
-
-### Cancelling a training run
+### Cancelling a training
 
 Because training is off the event loop, JavaScript can stop it while it runs:
 
 ```js
-import { CancelToken, Trainer } from 'litsea'
+import { CancelToken, trainSegmentation } from 'litsea'
 
 const cancel = new CancelToken()
 setTimeout(() => cancel.cancel(), 60_000)
 
-const metrics = await new Trainer(0.01, 100_000, 'features.txt').train('japanese.model', cancel)
+const metrics = await trainSegmentation('japanese', 'corpus.txt', 'japanese.model', { epochs: 20 }, cancel)
 ```
 
-Cancelling is **not** an error: training stops at its next check point, still writes the partially trained model, and resolves with its metrics. The binding never installs a signal handler.
+Cancelling is **not** an error: training stops at its next check point, still writes the partially trained model, and resolves with its metrics. Only a training that is cancelled before it has learned anything has no model to write, and rejects with the code `runtime`. The binding never installs a signal handler.
 
 ## Errors
 
@@ -146,12 +135,12 @@ Every error carries a `code`:
 
 | `err.code` | Raised when |
 |-----------|-------------|
-| `invalid_argument` | Unknown language name, unknown feature set, reused trainer, `userWordsGate` outside `0`-`1`, a `userWordTags` value that is not a UPOS tag |
-| `model` | Download failed, or the file is a legacy joint POS model |
+| `invalid_argument` | Unknown language name, unknown feature set or corpus format, an option out of its range, `userWordsGate` outside `0`-`1`, a `userWordTags` value that is not a UPOS tag |
+| `model` | The model could not be downloaded |
 | `io` | A file could not be read or written |
-| `parse` | The model or training data is malformed |
+| `parse` | The model or the corpus is malformed, or the model is one of Litsea 0.20 or earlier |
 | `unsupported` | The scheme or operation is unavailable in this build |
-| `pos_unavailable` | POS tagging requested from a segmentation-only model |
+| `pos_unavailable` | POS tagging requested from a segmentation model |
 
 Rejected promises carry the same codes as thrown errors.
 

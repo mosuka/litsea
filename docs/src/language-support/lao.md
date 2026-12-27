@@ -180,7 +180,7 @@ repository (see [License of the Training Data](#license-of-the-training-data));
   corpus)
 - **Training options**: `--tag-free`, the base templates,
   `TW` and `QW`, the joint decision of a space, 10 epochs of Averaged
-  Perceptron training, collapsed to AdaBoost scalar weights, not pruned
+  Perceptron training, collapsed to one weight per feature, not pruned
   (94,122 features) -- see
   [Training Procedure](../pre-trained-models.md#training-procedure)
 - **Word F1 (held-out)**: 85.36% (precision 85.54%, recall 85.17%)
@@ -212,8 +212,8 @@ inter-annotator segmentation F1 of 0.80 on 500 sentences annotated twice.
 hvu=$(bash scripts/download_hvulao.sh -o /tmp)
 scripts/corpus_hvulao.py --split test "$hvu" lao_hvulao_test.tsv
 scripts/corpus_hvulao.py --pos --split test "$hvu" lao_hvulao_test_pos.tsv
-litsea evaluate -l lao ./models/lao.model lao_hvulao_test.tsv
-litsea evaluate -l lao --pos ./models/lao_pos.model lao_hvulao_test_pos.tsv
+litsea evaluate ./models/lao.model lao_hvulao_test.tsv
+litsea evaluate ./models/lao_pos.model lao_hvulao_test_pos.tsv
 ```
 
 ## License of the Training Data
@@ -228,9 +228,9 @@ from the dataset (see [License](../license.md)).
 ## Example
 
 ```sh
-echo "ພວກເຮົາໄປໂຮງຮຽນ ແລະ ຫ້ອງສະໝຸດ" | litsea segment -l lao ./models/lao.model
+echo "ພວກເຮົາໄປໂຮງຮຽນ ແລະ ຫ້ອງສະໝຸດ" | litsea segment ./models/lao.model
 # ພວກເຮົາ ໄປ ໂຮງຮຽນ   ແລະ   ຫ້ອງສະໝຸດ
 
-echo "ມື້ນີ້ອາກາດດີຫຼາຍ ຂ້ອຍຈະໄປຫຼິ້ນ" | litsea segment --pos -l lo ./models/lao_pos.model
+echo "ມື້ນີ້ອາກາດດີຫຼາຍ ຂ້ອຍຈະໄປຫຼິ້ນ" | litsea segment ./models/lao_pos.model
 # ມື້ນີ້/NOUN ອາກາດ/NOUN ດີ/ADJ ຫຼາຍ/ADJ  /X ຂ້ອຍ/PRON ຈະ/AUX ໄປ/VERB ຫຼິ້ນ/VERB
 ```

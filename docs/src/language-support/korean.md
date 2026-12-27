@@ -52,7 +52,7 @@ spaces mark most word boundaries. The Korean model is therefore trained on
 a **space-preserving TSV corpus**: tokens are tab-separated and each
 inter-eojeol space is kept as its own token, so the training text contains
 the space characters of the original sentence and the model can use them as
-boundary context. Generate the corpus with `corpus_udtreebank.sh -s`
+boundary context. Generate the corpus with `litsea corpus convert`
 (which reconstructs spacing from the treebank's `SpaceAfter` annotations).
 At inference no
 special handling is needed: `segment()` receives the spaced text as-is and
@@ -77,11 +77,11 @@ scoring (see [Evaluation](../litsea/evaluation.md)).
   sentences joined into one line (issue #501, see [Preparing a
   Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line))
 - **Training options**: `--tag-free`, 30 epochs of Averaged
-  Perceptron training, collapsed to AdaBoost scalar weights, not pruned
-  (3,112 features) -- see [Training
+  Perceptron training, collapsed to one weight per feature, not pruned
+  (3,133 features) -- see [Training
   Procedure](../pre-trained-models.md#training-procedure) for the full recipe
-- **Word F1 (held-out)**: 99.88%
-- **Boundary F1 (held-out)**: 99.95%
+- **Word F1 (held-out)**: 99.90%
+- **Boundary F1 (held-out)**: 99.96%
 
 The model is trained without the 16 tag-dependent feature templates
 (`--tag-free`, issue #183): with the space signal available they measured
@@ -100,11 +100,11 @@ excluded from scoring.
   fast/balanced/full on the space-preserving corpus in issue #198,
   replacing `balanced`), 20 epochs (from the same issue's dev-split epoch
   sweep, replacing 50)
-- **Word F1 (held-out)**: 99.84%
-- **Tagged Word F1 (held-out)**: 93.89%
+- **Word F1 (held-out)**: 99.88%
+- **Tagged Word F1 (held-out)**: 94.06%
 - **Note**: this model is trained on the **same space-preserving corpus**
-  as `korean.model` (issue #198), so its Word F1 sits 0.04pt from
-  `korean.model`'s 99.88%. Until #198 the two-stage pipeline trained on
+  as `korean.model` (issue #198), so its Word F1 sits 0.02pt from
+  `korean.model`'s 99.90%. Until #198 the two-stage pipeline trained on
   the unspaced `word/POS` corpus and scored 94.01% on real spaced input;
   switching protocols gained +5.9pt Word F1 and +10.8pt tagged-word F1.
   Spaces are re-emitted as their own tokens tagged `X`, deterministically,
@@ -117,5 +117,5 @@ excluded from scoring.
 ## Example
 
 ```sh
-echo "한국어 단어 분할 테스트입니다." | litsea segment -l korean ./models/korean.model
+echo "한국어 단어 분할 테스트입니다." | litsea segment ./models/korean.model
 ```

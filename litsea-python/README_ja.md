@@ -21,16 +21,16 @@ wheel は安定 ABI（abi3）でビルドされており、CPython 3.10 以降�
 | `<language>.model` | 分割 | 86KB〜3.7MB |
 | `<language>_pos.model` | 分割 + POS | 2.4〜16MB |
 
-どちらの種別かを指定する必要はありません。モデルファイル自身が種別を持っており、読み込んだモデルで何ができるかは `has_pos` が示します。
+言語も種別も、指定する必要はありません。どちらもモデルが持っていて、タグ付けに対応しているかは `has_pos` で分かります。
 
 ## 使い方
 
 ### 分割
 
 ```python
-from litsea import Language, Segmenter
+from litsea import Segmenter
 
-seg = Segmenter.open(Language.JAPANESE, "models/japanese.model")
+seg = Segmenter.open("models/japanese.model")
 
 seg.segment("これはテストです。")
 # ['これ', 'は', 'テスト', 'です', '。']
@@ -43,23 +43,16 @@ seg.segment_batch(["これはテストです。", "東京都から神奈川県�
 空白区切りの言語では空白自体が 1 トークンとして返るため、トークンを連結すると常に入力が復元されます。
 
 ```python
-Segmenter.open("ko", "models/korean.model").segment("안녕하세요 반갑습니다")
+Segmenter.open("models/korean.model").segment("안녕하세요 반갑습니다")
 # ['안녕하세요', ' ', '반갑습니다']
-```
-
-`Language` を受け取る箇所では言語名の文字列も使えます。
-
-```python
-Segmenter.open("ja", "models/japanese.model")
-Segmenter.open("japanese", "models/japanese.model")
 ```
 
 ### POS タグ付け
 
 ```python
-from litsea import Language, Segmenter
+from litsea import Segmenter
 
-seg = Segmenter.open(Language.JAPANESE, "models/japanese_pos.model")
+seg = Segmenter.open("models/japanese_pos.model")
 seg.has_pos
 # True
 
@@ -74,14 +67,14 @@ for token in seg.segment_with_pos("これはテストです。"):
 
 `start` と `end` は入力文字列に対するバイトオフセットです。`text.encode()[token.start:token.end].decode()` で表層形が復元できます。分割・POS のどちらの出力でも正確で、韓国語や英語のように空白を保持する言語でも同様です。
 
-分割専用モデルに対して `segment_with_pos` を呼ぶと `PosUnavailableError` が送出されます。
+分割モデルに対して `segment_with_pos` を呼ぶと `PosUnavailableError` が送出されます。
 
 ### ユーザー辞書
 
 `user_words` に渡した語は、再学習なしで、現れた場所で 1 トークンとして出力されます。すべてのコンストラクタが、キーワード専用の引数として受け取ります。
 
 ```python
-seg = Segmenter.open(Language.JAPANESE, "models/japanese.model", user_words=["雪だるま", "新幹線"])
+seg = Segmenter.open("models/japanese.model", user_words=["雪だるま", "新幹線"])
 
 seg.segment("雪だるまを作る")
 # ['雪だるま', 'を', '作る']   （辞書なしでは ['雪', 'だる', 'ま', 'を', '作る']）
@@ -92,7 +85,7 @@ seg.segment("雪だるまを作る")
 POS モデルでは、`user_word_tags`（語と UPOS タグの dict）で、さらに語を登録できます。`segment_with_pos` は、その語のトークンに、モデル自身のタグ付けより優先して、登録したタグを付けます:
 
 ```python
-seg = Segmenter.open(Language.JAPANESE, "models/japanese_pos.model", user_word_tags={"チャットGPT": "PROPN"})
+seg = Segmenter.open("models/japanese_pos.model", user_word_tags={"チャットGPT": "PROPN"})
 
 [f"{t.surface}/{t.pos.name}" for t in seg.segment_with_pos("チャットGPTに聞く")]
 # ['チャットGPT/PROPN', 'に/ADP', '聞く/VERB']   （user_words に入れた場合は 'チャットGPT/NOUN'）
@@ -101,33 +94,28 @@ seg = Segmenter.open(Language.JAPANESE, "models/japanese_pos.model", user_word_t
 ### その他のモデル読み込み方法
 
 ```python
-Segmenter.from_bytes(Language.KOREAN, open("korean.model", "rb").read())
-Segmenter.from_uri(Language.CHINESE, "https://example.com/chinese.model")
+Segmenter.from_bytes(open("korean.model", "rb").read())
+Segmenter.from_uri("https://example.com/chinese.model")
 ```
 
 ### 学習
 
+学習の関数は、コーパスを読んで完成したモデルを書き出します。
+
 ```python
-from litsea import Extractor, Language, Trainer
+from litsea import Language, train_pos, train_segmentation
 
-Extractor(Language.JAPANESE).extract("corpus.txt", "features.txt")
-
-metrics = Trainer(0.01, 10_000, "features.txt").train("japanese.model")
+metrics = train_segmentation(Language.JAPANESE, "corpus.txt", "japanese.model")
 print(f"accuracy: {metrics.accuracy:.2f}%")
-```
 
-二段構成（分割 + POS）の学習:
-
-```python
-from litsea import Extractor, Language, TwoStageTrainer
-
-Extractor(Language.JAPANESE).extract_two_stage("corpus_pos.txt", "features", feature_set="fast")
-
-metrics = TwoStageTrainer(10, "features").train("japanese_pos.model")
+# A model that also tags needs a corpus whose words have UPOS tags.
+metrics = train_pos(Language.JAPANESE, "corpus_pos.txt", "japanese_pos.model", epochs=20)
 print(metrics.stage1.accuracy, metrics.stage2.accuracy)
 ```
 
-`TwoStageTrainer` は 1 度しか使えません。学習時に stage 1 が AdaBoost モデルへ collapse され、トレーナが消費されるためです。再利用可能かどうかは `available` で確認できます。
+`Language` を受け取る箇所では、言語名と言語コードの文字列も使えます。`"japanese"` と `"ja"` は `Language.JAPANESE` と同じです。
+
+`train_adaboost` は、数キロバイトの分割モデルを作ります。オプションは `litsea train` コマンドと同じもので、同じモデルができます。
 
 ### 学習のキャンセル
 
@@ -135,16 +123,14 @@ print(metrics.stage1.accuracy, metrics.stage2.accuracy)
 
 ```python
 import threading
-from litsea import CancelToken, Trainer
+from litsea import CancelToken, Language, train_segmentation
 
 cancel = CancelToken()
-trainer = Trainer(0.01, 100_000, "features.txt")
-
 threading.Timer(60.0, cancel.cancel).start()
-metrics = trainer.train("japanese.model", cancel=cancel)
+metrics = train_segmentation(Language.JAPANESE, "corpus.txt", "japanese.model", epochs=20, cancel=cancel)
 ```
 
-キャンセルは**エラーではありません**。次のチェックポイントで停止し、部分的に学習されたモデルを保存してメトリクスを返します。
+キャンセルは**エラーではありません**。次のチェックポイントで停止し、部分的に学習されたモデルを保存してメトリクスを返します。例外は、何も学習しないうちにキャンセルした場合です。書き出すモデルがないので、`LitseaError` を送出します。
 
 バインディング側でシグナルハンドラを登録することはないため、Ctrl-C の扱いはアプリケーション側の裁量のままです。
 
@@ -154,16 +140,16 @@ metrics = trainer.train("japanese.model", cancel=cancel)
 
 | 例外 | 発生条件 |
 |------|---------|
-| `InvalidArgumentError` | 未知の言語名、未知の feature set、使用済みトレーナ、`0.0`〜`1.0` の外の `user_words_gate`、UPOS タグでない `user_word_tags` の値 |
-| `ModelError` | ダウンロード失敗、または旧 joint POS モデル |
+| `InvalidArgumentError` | 未知の言語名、未知の feature set やコーパスの形式、範囲外のオプション、`0.0`〜`1.0` の外の `user_words_gate`、UPOS タグでない `user_word_tags` の値 |
+| `ModelError` | モデルをダウンロードできなかった |
 | `IoError` | ファイルの読み書き失敗 |
-| `ParseError` | モデルまたは学習データの形式不正 |
+| `ParseError` | モデルまたはコーパスの形式が不正、または Litsea 0.20 以前のモデル |
 | `UnsupportedError` | このビルドでは利用できないスキームや操作 |
-| `PosUnavailableError` | 分割専用モデルに対する POS タグ付けの要求 |
+| `PosUnavailableError` | 分割モデルに対する POS タグ付けの要求 |
 
 ## スレッド
 
-`Segmenter` はイミュータブルで、スレッド間で共有できます。`segment_batch`・`segment_with_pos_batch`・`extract`・各 `train` は GIL を解放します。単文の `segment` / `segment_with_pos` は GIL を保持します。解放するには入力文字列のコピーが必要で、そのコストが 1 文の分割コストを上回るためです。
+`Segmenter` はイミュータブルで、スレッド間で共有できます。`segment_batch`・`segment_with_pos_batch`・学習の関数は GIL を解放します。単文の `segment` / `segment_with_pos` は GIL を保持します。解放するには入力文字列のコピーが必要で、そのコストが 1 文の分割コストを上回るためです。
 
 ## 開発
 

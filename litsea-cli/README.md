@@ -71,7 +71,7 @@ See [Training Guide](https://mosuka.github.io/litsea/en/training-guide.html) for
 Use a trained model to segment sentences, here the bundled `japanese.model`:
 
 ```sh
-echo "LitseaはTinySegmenterを参考に開発された、Rustで実装された極めてコンパクトな単語分割ソフトウェアです。" | ./target/release/litsea segment -l japanese ./models/japanese.model
+echo "LitseaはTinySegmenterを参考に開発された、Rustで実装された極めてコンパクトな単語分割ソフトウェアです。" | ./target/release/litsea segment ./models/japanese.model
 ```
 
 The output will look like:
@@ -82,10 +82,10 @@ Litsea は Tiny Segmenter を 参考 に 開発 さ れ た 、 Rust で 実装 
 
 ## How to segment sentences with POS tagging
 
-Use the `--pos` flag with the `segment` command and a two-stage model to perform word segmentation and POS tagging:
+With a POS model, `segment` tags the words too:
 
 ```sh
-echo "LitseaはTinySegmenterを参考に開発された、Rustで実装された極めてコンパクトな単語分割ソフトウェアです。" | ./target/release/litsea segment --pos -l japanese ./models/japanese_pos.model
+echo "LitseaはTinySegmenterを参考に開発された、Rustで実装された極めてコンパクトな単語分割ソフトウェアです。" | ./target/release/litsea segment ./models/japanese_pos.model
 ```
 
 The output will look like:

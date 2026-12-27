@@ -13,7 +13,7 @@ One command reads the corpus and writes the finished model, which
 
 ```sh
 litsea train -l japanese corpus.txt my.model
-echo "これはテストです。" | litsea segment -l japanese my.model
+echo "これはテストです。" | litsea segment my.model
 ```
 
 ## Arguments
@@ -31,7 +31,7 @@ echo "これはテストです。" | litsea segment -l japanese my.model
 | `--pos` | off | Train a [two-stage](../algorithm/two-stage-tagging.md) model, which also gives the UPOS tags of the words. Needs a tagged corpus |
 | `--epochs <N>` | `10` | How many times to go through the corpus |
 | `--tag-free` | off | Leave out the 16 templates that read the boundaries decided before, which makes the model faster (see [Tag-Free (Pointwise) Models](../pre-trained-models.md#tag-free-pointwise-models)). Not with `--pos` |
-| `--prune <N>` | off | Keep only the `N` features with the largest weights. Not with `--pos` |
+| `--prune <N>` | off | Keep only the `N` features with the largest weights, and train a second time, for as many epochs, with these alone (see [Pruning](../training-guide/training-models.md#pruning)). Not with `--pos` |
 | `--stage2-features <SET>` | `fast` | With `--pos`, the features of the tagger: `full` (best quality), `balanced`, or `fast` (best throughput). See [Choosing a stage-2 feature set](../algorithm/two-stage-tagging.md#choosing-a-stage-2-feature-set) |
 | `--dominance <SHARE>` | `0.99` | With `--pos`, tag a word without the classifier if its most frequent tag has at least this share of its occurrences in the corpus, in `(0.5, 1.0]` |
 | `--dev <GOLD>` | none | Score the model on this corpus after every epoch (see [Choosing the Number of Epochs](#choosing-the-number-of-epochs)) |
@@ -80,7 +80,7 @@ Error: corpus corpus.txt: invalid data: line 2: '猫' has no UPOS tag, but 3 of 
 
 ## Output
 
-The measures of the model on the corpus, before pruning, go to stderr. This
+The measures of the model on the corpus go to stderr. This
 is the output for the bundled `japanese.model`:
 
 ```text
@@ -88,7 +88,7 @@ Result Metrics (on the corpus):
   Accuracy: 100.00% ( 270163 )
   Macro Precision: 100.00%
   Macro Recall: 100.00%
-  Features: 80000
+  Features: 39501
 ```
 
 With `--pos` there are two parts, the boundaries and the tags:
@@ -125,12 +125,13 @@ Epoch 5/5: Word F1 96.22%
 
 Then train again with the `--epochs` that you chose. The scores do not
 change the model: it is the one after the last epoch, not the best. With
-`--prune`, the pruned model is scored; with `--pos`, the F1 of the tagged
-words is printed too.
+`--prune`, the epochs of the second training are scored, not those of the
+first; with `--pos`, the F1 of the tagged words is printed too.
 
 ## Ctrl+C
 
-- **First Ctrl+C**: ends the training and writes the model as it is by then
+- **First Ctrl+C**: ends the training and writes the model as it is by then.
+  With `--prune`, it has at most `N` features even then
 - **Second Ctrl+C**: ends the command without writing a model
 
 ## Boosting

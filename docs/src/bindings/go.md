@@ -36,7 +36,7 @@ The paths are absolute. The go command does not notice that the library has chan
 
 ## Getting a model
 
-The module contains no models. Download one from the [`models/`](https://github.com/mosuka/litsea/tree/main/models) directory and pass its path — see [Pre-trained Models](../pre-trained-models.md). The model identifies its own kind, so `HasPOS` reports what was loaded and no flag is needed.
+The module contains no models. Download one from the [`models/`](https://github.com/mosuka/litsea/tree/main/models) directory and pass its path — see [Pre-trained Models](../pre-trained-models.md). The model says its language and whether it tags; `HasPOS` reports the latter.
 
 ## Segmentation and POS tagging
 
@@ -46,7 +46,7 @@ The module contains no models. Download one from the [`models/`](https://github.
 // Segments a text with a model and, when the model is one for tagging, tags
 // its tokens.
 //
-//	segment <language> <model> <text>
+//	segment <model> <text>
 //
 // Prints a token per line: where it is in the text, in bytes, the token and
 // its tag.
@@ -60,22 +60,18 @@ import (
 )
 
 func main() {
-	if len(os.Args) != 4 {
-		fmt.Fprintln(os.Stderr, "usage: segment <language> <model> <text>")
+	if len(os.Args) != 3 {
+		fmt.Fprintln(os.Stderr, "usage: segment <model> <text>")
 		os.Exit(2)
 	}
-	if err := run(os.Args[1], os.Args[2], os.Args[3]); err != nil {
+	if err := run(os.Args[1], os.Args[2]); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-func run(languageName, model, text string) error {
-	language, err := litsea.ParseLanguage(languageName)
-	if err != nil {
-		return err
-	}
-	segmenter, err := litsea.Open(language, model)
+func run(model, text string) error {
+	segmenter, err := litsea.Open(model)
 	if err != nil {
 		return err
 	}
@@ -103,7 +99,7 @@ func run(languageName, model, text string) error {
 With the settings of the installation, in `litsea-go/`:
 
 ```sh
-go run ./examples/segment japanese ../models/japanese_pos.model "これはテストです。"
+go run ./examples/segment ../models/japanese_pos.model "これはテストです。"
 ```
 
 ```text
@@ -130,14 +126,14 @@ The offsets are **byte** offsets, as Go indexes a string. The tokens cover the t
 Words that are to be single tokens are options of the functions that load a model:
 
 ```go
-segmenter, err := litsea.Open(litsea.Japanese, "models/japanese.model",
+segmenter, err := litsea.Open("models/japanese.model",
 	litsea.WithUserWords("雪だるま", "新幹線"))
 ```
 
 `雪だるまを作る` is then `雪だるま` / `を` / `作る`; without the words it is `雪` / `だる` / `ま` / `を` / `作る`. `WithUserWordTags` also fixes the tag `SegmentWithPOS` gives a word:
 
 ```go
-segmenter, err := litsea.Open(litsea.Japanese, "models/japanese_pos.model",
+segmenter, err := litsea.Open("models/japanese_pos.model",
 	litsea.WithUserWordTags(map[string]litsea.UPOS{"チャットGPT": litsea.UPOSPropn}))
 ```
 
@@ -145,27 +141,26 @@ segmenter, err := litsea.Open(litsea.Japanese, "models/japanese_pos.model",
 
 ## Training
 
-`Extract` writes the features of a corpus, and a `Trainer` trains a segmentation model from them:
+`TrainSegmentation` reads corpora, writes a finished model, and returns how well it fits the corpora:
 
 ```go
-if err := litsea.Extract(litsea.Japanese, corpus, features); err != nil {
-	return err
-}
-// At most 100 rounds.
-trainer, err := litsea.NewTrainer(0.01, 100, features)
-if err != nil {
-	return err
-}
-defer trainer.Close()
-metrics, err := trainer.Train(context.Background(), model)
+metrics, err := litsea.TrainSegmentation(context.Background(), litsea.Japanese, corpora, model)
 if err != nil {
 	return err
 }
 ```
 
-`ExtractTwoStage` and a `TwoStageTrainer` do the same for a model that segments and tags. A two-stage trainer trains once; `Available` tells whether it still can. `PerceptronTrainer` trains a multiclass model. `LoadModel` of a `Trainer` and of a `PerceptronTrainer` loads a model for the training to go on from.
+There are three trainings:
 
-The options are `WithCorpusFormat(litsea.CorpusTSV)` for a corpus with tabs between its words, `WithTagFree()` for a smaller and faster segmentation model, `WithFeatureSet` for the features of the second stage, and `WithDominance` for the share at which a word always gets one tag.
+| Function | Trains | Options and their defaults |
+|----------|--------|----------------------------|
+| `TrainSegmentation` | A segmentation model, as the bundled ones | `WithEpochs` (10), `WithPrune` (0, which keeps every feature), `WithTagFree` |
+| `TrainPOS` | A model that segments and tags. Every word of the corpora needs a UPOS tag | `WithEpochs` (10), `WithFeatureSet` (`FeatureSetFast`), `WithDominance` (0.99) |
+| `TrainAdaBoost` | A segmentation model of a few kilobytes, by boosting | `WithIterations` (100), `WithThreshold` (0.01), `WithTagFree`, `WithBaseModel` for a model to go on from |
+
+All three read from each corpus whether spaces or tabs separate its words; `WithCorpusFormat` says it instead.
+
+The options are those of [`litsea train`](../litsea-cli/train.md), and the same corpora and options give the same model. [Training Models](../training-guide/training-models.md) says how to choose them.
 
 ### Stopping a training
 
@@ -176,7 +171,7 @@ A training blocks the goroutine that calls it, and stops when its context is don
 // it was trained.
 ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 defer cancel()
-metrics, err := trainer.Train(ctx, model)
+metrics, err := litsea.TrainPOS(ctx, litsea.Japanese, corpora, model, litsea.WithEpochs(20))
 if err != nil {
 	return err
 }
@@ -192,7 +187,7 @@ Stopping is **not** an error: training stops at its next check point, still writ
 An error of the library is a `*litsea.Error` with a `Kind` and a `Message`, and `errors.Is` tells its kind:
 
 ```go
-_, err := litsea.Open(litsea.Japanese, "no/such.model")
+_, err := litsea.Open("no/such.model")
 fmt.Println(errors.Is(err, litsea.ErrIO))
 
 var failure *litsea.Error
@@ -203,12 +198,12 @@ if errors.As(err, &failure) {
 
 | Error | Returned when |
 |-------|---------------|
-| `ErrInvalidArgument` | Text or a path that is not UTF-8, an unknown language, tag or feature set, a gate outside `0.0`–`1.0`, a two-stage trainer that has trained |
-| `ErrModel` | Download failed, or the file is a legacy joint POS model |
+| `ErrInvalidArgument` | Text or a path that is not UTF-8, an unknown language, tag or feature set, a gate outside `0.0`–`1.0`, an option or a corpus that a training cannot use |
+| `ErrModel` | The model could not be downloaded |
 | `ErrIO` | A file could not be read or written |
-| `ErrParse` | The model or training data is malformed |
+| `ErrParse` | The model or the corpus is malformed, or the model is one of Litsea 0.20 or earlier |
 | `ErrUnsupported` | The operation is unavailable in this build of the library |
-| `ErrPOSUnavailable` | POS tagging requested from a segmentation-only model |
+| `ErrPOSUnavailable` | POS tagging requested from a segmentation model |
 | `ErrRuntime` | A failure that fits none of the above |
 | `ErrPanic` | A bug in the library |
 | `ErrClosed` | The object was closed |
@@ -218,9 +213,9 @@ The last two are not a `*litsea.Error`.
 
 ## Lifetimes and goroutines
 
-A `Segmenter` and the trainers hold memory the garbage collector does not see, so `Close` them when they are no longer needed. One that is no longer reachable is freed too, at some time after a collection. `Close` may come while other goroutines use the object: their calls go on to their end, and the last one frees it.
+A `Segmenter` holds memory the garbage collector does not see, so `Close` it when it is no longer needed. One that is no longer reachable is freed too, at some time after a collection. `Close` may come while other goroutines use the segmenter: their calls go on to their end, and the last one frees it.
 
-Goroutines may use one `Segmenter` at the same time. Their calls run in parallel, and none waits for another. The calls on one trainer take turns.
+Goroutines may use one `Segmenter` at the same time. Their calls run in parallel, and none waits for another. Trainings run at the same time too, each with a model file of its own.
 
 ## Development
 

@@ -1,27 +1,26 @@
 // Segments a text with a model and, when the model is one for tagging, tags
 // its tokens.
 //
-//     Segment <language> <model> <text>
+//     Segment <model> <text>
 //
 // Prints a token per line: where it is in the string, the token and its tag.
 
 using Litsea;
 
-if (args.Length != 3)
+if (args.Length != 2)
 {
-    Console.Error.WriteLine("usage: Segment <language> <model> <text>");
+    Console.Error.WriteLine("usage: Segment <model> <text>");
     return 2;
 }
 
 try
 {
-    Language language = Languages.Parse(args[0]);
-    using Segmenter segmenter = Segmenter.Open(language, args[1]);
+    using Segmenter segmenter = Segmenter.Open(args[0]);
 
     // The tokens are .NET values: there is nothing to free after them.
     IReadOnlyList<Token> tokens = segmenter.HasPos
-        ? segmenter.SegmentWithPos(args[2])
-        : segmenter.SegmentTokens(args[2]);
+        ? segmenter.SegmentWithPos(args[1])
+        : segmenter.SegmentTokens(args[1]);
     foreach (Token token in tokens)
     {
         string tag = UposTags.GetName(token.Pos) ?? "-";

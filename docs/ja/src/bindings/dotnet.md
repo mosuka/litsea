@@ -36,7 +36,7 @@ dotnet add package Litsea --source /path/to/litsea/feed
 
 ## モデルの入手
 
-パッケージにモデルは含まれません。[`models/`](https://github.com/mosuka/litsea/tree/main/models) ディレクトリからダウンロードし、そのパスを渡してください（[事前学習済みモデル](../pre-trained-models.md)を参照）。モデルの種別はファイルから判定するので、フラグは不要です。読み込んだモデルの種別は `HasPos` で分かります。
+パッケージにモデルは含まれません。[`models/`](https://github.com/mosuka/litsea/tree/main/models) ディレクトリからダウンロードし、そのパスを渡してください（[事前学習済みモデル](../pre-trained-models.md)を参照）。言語と種別はモデルが持っているので、指定は不要です。タグ付けに対応しているかは `HasPos` で分かります。
 
 ## 分割と品詞タグ付け
 
@@ -46,27 +46,26 @@ dotnet add package Litsea --source /path/to/litsea/feed
 // Segments a text with a model and, when the model is one for tagging, tags
 // its tokens.
 //
-//     Segment <language> <model> <text>
+//     Segment <model> <text>
 //
 // Prints a token per line: where it is in the string, the token and its tag.
 
 using Litsea;
 
-if (args.Length != 3)
+if (args.Length != 2)
 {
-    Console.Error.WriteLine("usage: Segment <language> <model> <text>");
+    Console.Error.WriteLine("usage: Segment <model> <text>");
     return 2;
 }
 
 try
 {
-    Language language = Languages.Parse(args[0]);
-    using Segmenter segmenter = Segmenter.Open(language, args[1]);
+    using Segmenter segmenter = Segmenter.Open(args[0]);
 
     // The tokens are .NET values: there is nothing to free after them.
     IReadOnlyList<Token> tokens = segmenter.HasPos
-        ? segmenter.SegmentWithPos(args[2])
-        : segmenter.SegmentTokens(args[2]);
+        ? segmenter.SegmentWithPos(args[1])
+        : segmenter.SegmentTokens(args[1]);
     foreach (Token token in tokens)
     {
         string tag = UposTags.GetName(token.Pos) ?? "-";
@@ -84,7 +83,7 @@ catch (LitseaException e)
 この例はリポジトリのプロジェクトを参照していて、そのプロジェクトはライブラリを含みません。[C API](c.md#インストール) のライブラリを `dist/` に置き、リポジトリのルートで次を実行します。
 
 ```sh
-LITSEA_LIBRARY_FILE="$PWD/dist/lib/liblitsea.so" dotnet run --project litsea-dotnet/examples/Segment -- japanese models/japanese_pos.model "これはテストです。"
+LITSEA_LIBRARY_FILE="$PWD/dist/lib/liblitsea.so" dotnet run --project litsea-dotnet/examples/Segment -- models/japanese_pos.model "これはテストです。"
 ```
 
 ```text
@@ -98,7 +97,7 @@ LITSEA_LIBRARY_FILE="$PWD/dist/lib/liblitsea.so" dotnet run --project litsea-dot
 `Token` は、表層形（`Surface`）、タグ（`Pos`。タグ付けしないときは `Upos.None`）、2 種類の範囲を持ちます。`Start` と `End` は文字列のインデックス（UTF-16 のコード単位）で、`text[token.Start..token.End]` で切り出せます。`ByteStart` と `ByteEnd` は UTF-8 でのオフセットです。基本多言語面の外の文字は、2 コード単位・4 バイトになります。
 
 ```csharp
-using Segmenter segmenter = Segmenter.Open(Language.Japanese, "models/japanese_pos.model");
+using Segmenter segmenter = Segmenter.Open("models/japanese_pos.model");
 foreach (Token token in segmenter.SegmentTokens("𠮷野家で食べた"))
 {
     Console.WriteLine($"{token.Surface}\t{token.Start}-{token.End}\t{token.ByteStart}-{token.ByteEnd}");
@@ -130,7 +129,7 @@ foreach (Token token in segmenter.SegmentTokens("𠮷野家で食べた"))
 
 ```csharp
 var options = new SegmenterOptions { UserWords = { "雪だるま", "新幹線" } };
-using Segmenter segmenter = Segmenter.Open(Language.Japanese, "models/japanese.model", options);
+using Segmenter segmenter = Segmenter.Open("models/japanese.model", options);
 Console.WriteLine(string.Join(" / ", segmenter.Segment("雪だるまを作る")));
 ```
 
@@ -148,19 +147,24 @@ var options = new SegmenterOptions { UserWordTags = { ["チャットGPT"] = Upos
 
 ## 学習
 
-`FeatureExtractor.Extract` がコーパスの特徴量を書き出し、`Trainer` がそれを使って分割モデルを学習します。
+`Trainer.TrainSegmentation` はコーパスを読み、完成したモデルを書き出して、コーパスへの当てはまりの指標を返します。
 
 ```csharp
-FeatureExtractor.Extract(Language.Japanese, corpus, features);
-// At most 100 rounds.
-using var trainer = new Trainer(0.01, 100, features);
-BinaryMetrics metrics = trainer.Train(model);
+MulticlassMetrics metrics = Trainer.TrainSegmentation(Language.Japanese, [corpus], model);
 Console.WriteLine($"Accuracy: {metrics.Accuracy:F2}%");
 ```
 
-分割と品詞タグ付けを行うモデルは、`FeatureExtractor.ExtractTwoStage` と `TwoStageTrainer` で学習します。二段構成のトレーナーが学習できるのは 1 回だけで、まだ学習できるかは `IsAvailable` で分かります。`PerceptronTrainer` は多クラスのモデルを学習します。`Trainer` と `PerceptronTrainer` の `LoadModel` は、続きから学習するモデルを読み込みます。
+学習のメソッドは 3 つあり、どれも `Trainer` の静的メソッドです。
 
-ほかの引数は次の 4 つです。単語をタブで区切ったコーパスには `CorpusFormat.Tsv`、小さくて速い分割モデルには `tagFree` を使います。`featureSet` は第 2 段の特徴量を、`dominance` は語のタグを 1 つに固定する割合を設定します。
+| メソッド | 学習するモデル | オプションと既定値 |
+|----------|----------------|--------------------|
+| `TrainSegmentation` | 分割モデル。同梱のモデルと同じ方法 | `epochs`（10）、`prune`（0。すべての特徴量を残す）、`tagFree`（`false`） |
+| `TrainPos` | 分割と品詞タグ付けを行うモデル。コーパスの全単語に UPOS タグが必要 | `epochs`（10）、`featureSet`（`FeatureSet.Fast`）、`dominance`（0.99） |
+| `TrainAdaBoost` | 数キロバイトの分割モデル。ブースティングで学習する | `iterations`（100）、`threshold`（0.01）、`tagFree`（`false`）、続きから学習するモデルを渡す `baseModel` |
+
+どのメソッドも、単語の区切りが空白かタブかをコーパスごとに読み取ります。`format` で指定することもできます。
+
+オプションは [`litsea train`](../litsea-cli/train.md) と同じもので、コーパスとオプションが同じなら同じモデルができます。選び方は[モデルの学習](../training-guide/training-models.md)を参照してください。
 
 ### 学習を止める
 
@@ -169,7 +173,8 @@ Console.WriteLine($"Accuracy: {metrics.Accuracy:F2}%");
 ```csharp
 // When the token is cancelled, the training stops, and the model is
 // written as far as it was trained.
-var metrics = trainer.Train(model, cancellationToken);
+var metrics = Trainer.TrainSegmentation(
+    Language.Japanese, [corpus], model, epochs: epochs, cancellationToken: cancellationToken);
 if (cancellationToken.IsCancellationRequested)
 {
     Console.WriteLine("The training was cut short.");
@@ -185,7 +190,7 @@ if (cancellationToken.IsCancellationRequested)
 ```csharp
 try
 {
-    using Segmenter segmenter = Segmenter.Open(Language.Japanese, "no/such.model");
+    using Segmenter segmenter = Segmenter.Open("no/such.model");
 }
 catch (LitseaException e)
 {
@@ -195,12 +200,12 @@ catch (LitseaException e)
 
 | `LitseaErrorKind` | 投げる場合 |
 |-------------------|-----------|
-| `InvalidArgument` | 未知の言語・タグ・特徴量セット、`0.0`〜`1.0` の範囲外の gate、学習済みの二段構成トレーナー |
-| `Model` | ダウンロードに失敗した、またはファイルが旧形式の joint POS モデル |
+| `InvalidArgument` | 未知の言語・タグ・特徴量セット、`0.0`〜`1.0` の範囲外の gate、学習に使えないオプションやコーパス |
+| `Model` | モデルをダウンロードできなかった |
 | `IO` | ファイルを読み書きできない |
-| `Parse` | モデルまたは学習データの形式が不正 |
+| `Parse` | モデルまたはコーパスの形式が不正、または Litsea 0.20 以前のモデル |
 | `Unsupported` | このビルドのライブラリでは使えない操作 |
-| `PosUnavailable` | 分割専用モデルで品詞タグ付けを要求した |
+| `PosUnavailable` | 分割モデルで品詞タグ付けを要求した |
 | `Runtime` | 上のどれにも当てはまらない失敗 |
 | `Panic` | ライブラリの不具合 |
 | `IncompatibleLibrary` | 読み込んだライブラリのインターフェースが、パッケージの前提と違う |
@@ -209,9 +214,9 @@ catch (LitseaException e)
 
 ## 寿命とスレッド
 
-`Segmenter` とトレーナーは、ガベージコレクターから見えないメモリを持つので、使い終わったら `Dispose`（`using`）してください。参照されなくなったものも、ファイナライザーが解放します。ほかのスレッドが使っている間に `Dispose` しても構いません。実行中の呼び出しは最後まで動き、最後の 1 つが終わると解放されます。
+`Segmenter` は、ガベージコレクターから見えないメモリを持つので、使い終わったら `Dispose`（`using`）してください。参照されなくなったものも、ファイナライザーが解放します。ほかのスレッドが使っている間に `Dispose` しても構いません。実行中の呼び出しは最後まで動き、最後の 1 つが終わると解放されます。
 
-1 つの `Segmenter` を複数のスレッドから同時に使えます。呼び出しは並列に動き、互いに待ちません。1 つのトレーナーに対する呼び出しは、順番に 1 つずつ動きます。
+1 つの `Segmenter` を複数のスレッドから同時に使えます。呼び出しは並列に動き、互いに待ちません。学習も、書き出すモデルのファイルが別なら、同時に動かせます。
 
 ## 開発
 

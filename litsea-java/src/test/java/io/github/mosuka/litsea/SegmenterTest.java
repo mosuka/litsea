@@ -58,8 +58,8 @@ class SegmenterTest {
       assertEquals(6, columns.length, line);
       Language language = Language.parse(columns[0]);
       String text = columns[4];
-      try (Segmenter segmenter =
-          Segmenter.open(language, model(columns[1]), userWords(columns[3]))) {
+      try (Segmenter segmenter = Segmenter.open(model(columns[1]), userWords(columns[3]))) {
+        assertEquals(language, segmenter.language());
         List<String> got =
             switch (columns[2]) {
               case "seg" -> segmenter.segment(text);
@@ -83,28 +83,28 @@ class SegmenterTest {
     Path path = model("japanese.model");
     String text = "すもももももももものうち";
     List<String> expected;
-    try (Segmenter segmenter = Segmenter.open(Language.JAPANESE, path)) {
+    try (Segmenter segmenter = Segmenter.open(path)) {
       expected = segmenter.segment(text);
       assertSame(Language.JAPANESE, segmenter.language());
       assertFalse(segmenter.hasPos());
     }
-    try (Segmenter segmenter = Segmenter.fromBytes(Language.JAPANESE, Files.readAllBytes(path))) {
+    try (Segmenter segmenter = Segmenter.fromBytes(Files.readAllBytes(path))) {
       assertEquals(expected, segmenter.segment(text));
     }
-    try (Segmenter segmenter = Segmenter.fromUri(Language.JAPANESE, path.toString())) {
+    try (Segmenter segmenter = Segmenter.fromUri(path.toString())) {
       assertEquals(expected, segmenter.segment(text));
     }
     // `file://` and the path, as Litsea reads it: not the URI of Path.toUri, whose file:///C:/...
     // is no path on Windows.
     String uri = "file://" + path.toAbsolutePath().toString().replace('\\', '/');
-    try (Segmenter segmenter = Segmenter.fromUri(Language.JAPANESE, uri)) {
+    try (Segmenter segmenter = Segmenter.fromUri(uri)) {
       assertEquals(expected, segmenter.segment(text));
     }
   }
 
   @Test
   void aTaggingModelTags() {
-    try (Segmenter segmenter = Segmenter.open(Language.JAPANESE, model("japanese_pos.model"))) {
+    try (Segmenter segmenter = Segmenter.open(model("japanese_pos.model"))) {
       assertTrue(segmenter.hasPos());
       List<Token> tokens = segmenter.segmentWithPos("これはテストです。");
       assertFalse(tokens.isEmpty());
@@ -119,7 +119,7 @@ class SegmenterTest {
 
   @Test
   void aSegmentingModelDoesNotTag() {
-    try (Segmenter segmenter = Segmenter.open(Language.JAPANESE, model("japanese.model"))) {
+    try (Segmenter segmenter = Segmenter.open(model("japanese.model"))) {
       LitseaException error =
           assertThrows(LitseaException.class, () -> segmenter.segmentWithPos("テスト"));
       assertEquals(LitseaException.Kind.POS_UNAVAILABLE, error.kind());
@@ -138,7 +138,7 @@ class SegmenterTest {
   void theRangesAreInUtf16AndInBytes() {
     String text = "I 😀 café\u0301 and ナイーブ  tests.";
     byte[] utf8 = text.getBytes(StandardCharsets.UTF_8);
-    try (Segmenter segmenter = Segmenter.open(Language.ENGLISH, model("english_pos.model"))) {
+    try (Segmenter segmenter = Segmenter.open(model("english_pos.model"))) {
       for (List<Token> tokens :
           List.of(segmenter.segmentTokens(text), segmenter.segmentWithPos(text))) {
         int start = 0;
@@ -166,7 +166,7 @@ class SegmenterTest {
   @Test
   void aBatchGivesWhatEachTextGives() {
     List<String> texts = List.of("これはテストです。", "", "すもももももももものうち", "東京都に住む");
-    try (Segmenter segmenter = Segmenter.open(Language.JAPANESE, model("japanese_pos.model"))) {
+    try (Segmenter segmenter = Segmenter.open(model("japanese_pos.model"))) {
       List<List<String>> words = segmenter.segmentBatch(texts);
       List<List<Token>> tokens = segmenter.segmentWithPosBatch(texts);
       assertEquals(texts.size(), words.size());
@@ -181,7 +181,7 @@ class SegmenterTest {
 
   @Test
   void anEmptyTextHasNoToken() {
-    try (Segmenter segmenter = Segmenter.open(Language.JAPANESE, model("japanese.model"))) {
+    try (Segmenter segmenter = Segmenter.open(model("japanese.model"))) {
       assertEquals(List.of(), segmenter.segment(""));
       assertEquals(List.of(), segmenter.segmentTokens(""));
     }
@@ -190,10 +190,9 @@ class SegmenterTest {
   @Test
   void aUserWordIsOneToken() {
     String text = "雪だるまを作った";
-    try (Segmenter plain = Segmenter.open(Language.JAPANESE, model("japanese.model"));
+    try (Segmenter plain = Segmenter.open(model("japanese.model"));
         Segmenter withWords =
             Segmenter.open(
-                Language.JAPANESE,
                 model("japanese.model"),
                 SegmenterOptions.builder().userWords(List.of("雪だるま")).build())) {
       assertFalse(plain.segment(text).contains("雪だるま"), plain.segment(text).toString());
@@ -205,7 +204,6 @@ class SegmenterTest {
   void aTaggedUserWordHasItsTag() {
     try (Segmenter segmenter =
         Segmenter.open(
-            Language.JAPANESE,
             model("japanese_pos.model"),
             SegmenterOptions.builder().userWordTags(Map.of("雪だるま", Upos.PROPN)).build())) {
       Token token = segmenter.segmentWithPos("雪だるまを作った").get(0);
@@ -221,18 +219,14 @@ class SegmenterTest {
           SegmenterOptions.builder().userWords(List.of("雪だるま")).userWordsGate(gate).build();
       LitseaException error =
           assertThrows(
-              LitseaException.class,
-              () -> Segmenter.open(Language.JAPANESE, model("japanese.model"), options));
+              LitseaException.class, () -> Segmenter.open(model("japanese.model"), options));
       assertEquals(LitseaException.Kind.INVALID_ARGUMENT, error.kind(), Double.toString(gate));
     }
     // Also without a word: a bad gate is never ignored.
     SegmenterOptions options = SegmenterOptions.builder().userWordsGate(2).build();
-    assertThrows(
-        LitseaException.class,
-        () -> Segmenter.open(Language.JAPANESE, model("japanese.model"), options));
+    assertThrows(LitseaException.class, () -> Segmenter.open(model("japanese.model"), options));
     try (Segmenter segmenter =
         Segmenter.open(
-            Language.JAPANESE,
             model("japanese.model"),
             SegmenterOptions.builder().userWords(List.of("雪だるま")).userWordsGate(0.5).build())) {
       assertFalse(segmenter.segment("雪だるま").isEmpty());
@@ -242,26 +236,26 @@ class SegmenterTest {
   @Test
   void aModelThatCannotBeReadIsRefused(@TempDir Path directory) throws IOException {
     LitseaException missing =
-        assertThrows(
-            LitseaException.class,
-            () -> Segmenter.open(Language.JAPANESE, directory.resolve("none.model")));
+        assertThrows(LitseaException.class, () -> Segmenter.open(directory.resolve("none.model")));
     assertEquals(LitseaException.Kind.IO, missing.kind());
 
     Path text = directory.resolve("text.model");
     Files.writeString(text, "this is not a model\n");
-    assertThrows(LitseaException.class, () -> Segmenter.open(Language.JAPANESE, text));
-    assertThrows(
-        LitseaException.class,
-        () -> Segmenter.fromBytes(Language.JAPANESE, new byte[] {(byte) 0xff, 0x00}));
+    assertThrows(LitseaException.class, () -> Segmenter.open(text));
+
+    byte[] old = "litsea-segmentation v2\nUW4:a\t0.5\n0\n".getBytes(StandardCharsets.UTF_8);
+    LitseaException earlier = assertThrows(LitseaException.class, () -> Segmenter.fromBytes(old));
+    assertEquals(LitseaException.Kind.PARSE, earlier.kind());
+    assertTrue(earlier.getMessage().contains("litsea 0.20 or earlier"), earlier.getMessage());
+    assertThrows(LitseaException.class, () -> Segmenter.fromBytes(new byte[] {(byte) 0xff, 0x00}));
   }
 
   @Test
   void theArgumentsAreCheckedByJava() {
     Path path = model("japanese.model");
-    assertThrows(NullPointerException.class, () -> Segmenter.open(null, path));
-    assertThrows(NullPointerException.class, () -> Segmenter.open(Language.JAPANESE, null));
-    assertThrows(NullPointerException.class, () -> Segmenter.open(Language.JAPANESE, path, null));
-    try (Segmenter segmenter = Segmenter.open(Language.JAPANESE, path)) {
+    assertThrows(NullPointerException.class, () -> Segmenter.open(null));
+    assertThrows(NullPointerException.class, () -> Segmenter.open(path, null));
+    try (Segmenter segmenter = Segmenter.open(path)) {
       assertThrows(NullPointerException.class, () -> segmenter.segment(null));
       assertThrows(IllegalArgumentException.class, () -> segmenter.segment("a\ud800b"));
       List<String> withNull = new ArrayList<>();
@@ -276,7 +270,7 @@ class SegmenterTest {
 
   @Test
   void aClosedSegmenterRefusesCalls() {
-    Segmenter segmenter = Segmenter.open(Language.JAPANESE, model("japanese.model"));
+    Segmenter segmenter = Segmenter.open(model("japanese.model"));
     segmenter.close();
     segmenter.close();
     assertThrows(IllegalStateException.class, () -> segmenter.segment("テスト"));

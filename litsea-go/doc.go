@@ -11,7 +11,7 @@
 //
 // [Open] loads a model, and the [Segmenter] splits texts with it:
 //
-//	segmenter, err := litsea.Open(litsea.Japanese, "models/japanese.model")
+//	segmenter, err := litsea.Open("models/japanese.model")
 //	if err != nil {
 //		return err
 //	}
@@ -25,22 +25,23 @@
 //
 // # Training
 //
-// [Extract] writes the features of a corpus, and a [Trainer] trains a
-// segmentation model from them. [ExtractTwoStage] and a [TwoStageTrainer] do
-// the same for a model that segments and tags. A training stops early when
-// its context is done.
+// [TrainSegmentation] trains a segmentation model from corpora, and writes it
+// to a file. [TrainPOS] does the same for a model that segments and tags, and
+// [TrainAdaBoost] for a segmentation model of a few kilobytes. A training stops
+// early when its context is done.
 //
 // # Lifetimes
 //
-// A [Segmenter] and the trainers hold memory of the library, which Close
-// frees. One that is no longer reachable is freed when the garbage collector
-// finds it, but a program that makes many of them should close them. Tokens
-// and metrics are Go values, and need no Close.
+// A [Segmenter] holds memory of the library, which Close frees. One that is no
+// longer reachable is freed when the garbage collector finds it, but a program
+// that makes many of them should close them. Tokens and metrics are Go values,
+// and need no Close.
 //
 // # Goroutines
 //
 // Goroutines may use one [Segmenter] at the same time: their calls run in
-// parallel, and none waits for another. The calls on one trainer take turns.
+// parallel, and none waits for another. So do trainings, each with a model
+// file of its own.
 //
 // # Errors
 //

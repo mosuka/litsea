@@ -93,7 +93,7 @@ class DemoViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun load(choice: Choice): Segmenter? =
         try {
             val model = models.load(choice.sample.model) { choice.state = Loading(it) }
-            Segmenter.fromBytes(choice.sample.language, model)
+            Segmenter.fromBytes(model)
         } catch (e: IOException) {
             // (Android leaves the stack trace of an unknown host out.)
             Log.w("Litsea", "The model is not there: $e", e)

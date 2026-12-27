@@ -1,7 +1,7 @@
 package io.github.mosuka.litsea;
 
 /**
- * The metrics of a training of {@link Trainer} on its training data, whose instances are the
+ * How well a model of {@link Trainer#trainAdaBoost} fits its corpora, whose instances are the
  * positions of the characters, each a word boundary or not.
  *
  * @param accuracy the accuracy, as a percentage

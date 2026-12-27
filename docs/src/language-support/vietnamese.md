@@ -11,10 +11,10 @@ mostly deciding which spaces are word boundaries, as about 80% of them are
 (79.82% in the train split). On the VTB test split, cutting at every space
 scores 75.25% Word F1; looking up each pair of syllables around a space in
 the training data (train and dev, lowercased; unseen pairs cut) scores
-90.75%; and `vietnamese.model` scores 90.88%. On text whose punctuation
+90.75%; and `vietnamese.model` scores 90.93%. On text whose punctuation
 is attached to the words, the lookup cannot split the punctuation: on the
 UD Vietnamese-TueCL test split, it scores 80.03% and `vietnamese.model`
-87.43%.
+87.41%.
 
 ## Words That Contain Spaces
 
@@ -23,17 +23,17 @@ each space between two words as a token of its own (`" "`), as for
 Korean, English and Thai:
 
 ```text
-["Tôi", " ", "là", " ", "sinh viên", " ", "trường", " ", "Đại học", " ", "Bách khoa", " ", "Hà Nội", "."]
+["Tôi", " ", "là", " ", "sinh viên", " ", "trường", " ", "Đại học", " ", "Kinh tế", " ", "Hà Nội", "."]
 ```
 
 `litsea segment` joins the tokens with one space, so a space inside a
 word prints as one space and a space token between two words as three.
-With `--pos`, the tag after each word marks where it ends; the space
+With a POS model, the tag after each word marks where it ends; the space
 tokens are tagged `X`:
 
 ```text
-Tôi   là   sinh viên   trường   Đại học   Bách khoa   Hà Nội .
-Tôi/PRON  /X là/AUX  /X sinh viên/NOUN  /X trường/NOUN  /X Đại học/NOUN  /X Bách khoa/PROPN  /X Hà Nội/PROPN ./PUNCT
+Tôi   là   sinh viên   trường   Đại học   Kinh tế   Hà Nội .
+Tôi/PRON  /X là/AUX  /X sinh viên/NOUN  /X trường/NOUN  /X Đại học/NOUN  /X Kinh tế/PROPN  /X Hà Nội/PROPN ./PUNCT
 ```
 
 With `--format tsv`, `litsea segment` separates the tokens with tabs
@@ -41,8 +41,8 @@ instead, and the two read apart without counting (see
 [Tab-Separated Output](../litsea-cli/segment.md#tab-separated-output---format-tsv)).
 
 Training and gold corpora must keep the spaces as tokens: the
-space-preserving TSV that `corpus_udtreebank.sh -s` writes (`-p -s` with
-POS tags). A space-separated corpus would split
+space-preserving TSV that `litsea corpus convert` writes. A
+space-separated corpus would split
 `sinh viên` into two words.
 
 ## Deciding a Space Once
@@ -119,9 +119,9 @@ syllable features see the letters anyway.
 VTB's text is tokenized, with a space on both sides of every punctuation
 mark (`... 40 gia đình .`). In running text, punctuation is attached to the
 word next to it, and a model that never saw a boundary without a space
-does not split it (`nay.` stays one token). The training corpus therefore
-passes each sentence, with probability 0.25 from a fixed seed, through
-`scripts/attach_punctuation.py`:
+does not split it (`nay.` stays one token). [`litsea corpus
+augment`](../litsea-cli/corpus.md#corpus-augment) therefore rewrites each
+sentence of the training corpus with probability 0.25:
 
 - `,` `.` `:` `;` `?` `!` `...` `)` lose the space before them, and `(`
   the space after it;
@@ -130,10 +130,10 @@ passes each sentence, with probability 0.25 from a fixed seed, through
   a sentence with an odd number of them keeps its quotes as they are.
 
 Trained on the train split only (20 epochs, not pruned), without the
-rewritten sentences, a model scored 69.24% Word F1 on dev rewritten by the
-same script; with them,
+rewritten sentences, a model scored 69.24% Word F1 on dev rewritten in the
+same way; with them,
 85.86%. Plain dev did not change (86.03% and 85.99%). The rewritten dev
-follows the script's own rule, so these two figures are a reference only;
+follows the rule of the rewriting, so these two figures are a reference only;
 on TueCL, whose punctuation is attached by its annotators, the model
 trained with them scored 86.68% against 79.05%.
 
@@ -168,7 +168,7 @@ data when not pruned, but none when pruned to 10,000 features (−0.20, SE
 0.71). So `vietnamese.model` is not pruned.
 
 For the POS model, the stage-1 templates are those above plus the
-tag-dependent ones that `--pos` adds. Of the stage-2 feature sets
+tag-dependent ones, which every POS model has. Of the stage-2 feature sets
 `fast`, `balanced` and `full` at 10 to 50 epochs (`full` up to 100),
 `full` at 70 epochs gave the best dev Tagged Word F1, 73.93%; at 50
 epochs, `full` was ahead of `fast` by 0.32 points (SE 0.14) and of
@@ -197,7 +197,7 @@ Both models are trained on the train and dev splits of UD Vietnamese-VTB
 r2.19 (2,523 sentences, the 161 `LBKT`/`RBKT` tokens of dev mapped back to
 `(` and `)`), of which 619 sentences are rewritten with their punctuation
 attached; 140 sentences are added for titles (`TS.`, `ThS.`), and some
-sentences are joined into one line (2,008 lines; issue #501, see [Preparing a
+sentences are joined into one line (2,000 lines; issue #501, see [Preparing a
 Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line)).
 The test split is in `resources/eval/`.
 
@@ -208,24 +208,25 @@ The test split is in `resources/eval/`.
   sentences joined into one line
 - **Training options**: tag-free, the 22 tag-free base templates and
   `SY1`–`SY3`, 20 epochs of Averaged Perceptron training, collapsed to
-  AdaBoost scalar weights, not pruned (22,922 features) -- see
+  one weight per feature, not pruned (22,995 features) -- see
   [Training Procedure](../pre-trained-models.md#training-procedure)
-- **Word F1 (test)**: 90.88% (precision 90.52%, recall 91.24%)
-- **Boundary F1 (test)**: 96.48%
-- **Word F1 (TueCL test)**: 87.43%
+- **Word F1 (test)**: 90.93% (precision 90.55%, recall 91.32%). With other
+  seeds of the random choices in the corpus (0 to 7), 90.79% to 90.94%
+- **Boundary F1 (test)**: 96.50%
+- **Word F1 (TueCL test)**: 87.41% (87.22% to 87.91% with these seeds)
 - **Cost**: 526.1M user-space instructions to segment the bench corpus
   `viet_nam_phong_tuc.txt` (528,883 characters), 1.78 times
   `english.model` on the same text (`perf stat -e instructions:u`);
   throughput not measured. Counted before some sentences were joined, which
   changed the instructions of the whole command by 0.15%
-- **File size**: ~729 KB
+- **File size**: ~731 KB
 
 ### vietnamese_pos.model
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `full`, 70 epochs
-- **Word F1 / Tagged Word F1 (test)**: 90.69% / 80.17%
-- **Word F1 / Tagged Word F1 (TueCL test)**: 88.21% / 70.75%
+- **Word F1 / Tagged Word F1 (test)**: 91.14% / 80.43%
+- **Word F1 / Tagged Word F1 (TueCL test)**: 87.51% / 70.57%
 - **File size**: ~2.5 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#vietnamese_posmodel)
 
@@ -250,7 +251,7 @@ The test split is in `resources/eval/`.
 ## License of the Training Data
 
 UD Vietnamese-VTB and UD Vietnamese-TueCL are licensed under CC BY-SA 4.0.
-The gold files from the VTB test split in `resources/eval/` are distributed
+The gold file from the VTB test split in `resources/eval/` is distributed
 under CC BY-SA 4.0, like the other treebanks' (see
 [License](../license.md#evaluation-data-cc-by-sa-40)). TueCL was used for
 evaluation only and is not distributed.
@@ -258,9 +259,9 @@ evaluation only and is not distributed.
 ## Example
 
 ```sh
-echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." | litsea segment -l vi ./models/vietnamese.model
-# Tôi   là   sinh viên   trường   Đại học   Bách khoa   Hà Nội .
+echo "Tôi là sinh viên trường Đại học Kinh tế Hà Nội." | litsea segment ./models/vietnamese.model
+# Tôi   là   sinh viên   trường   Đại học   Kinh tế   Hà Nội .
 
-echo "Ngày 2 tháng 9 năm 1945, Việt Nam tuyên bố độc lập." | litsea segment --pos -l vietnamese ./models/vietnamese_pos.model
-# Ngày/NOUN  /X 2/NUM  /X tháng/NOUN  /X 9/NUM  /X năm/NOUN  /X 1945/NUM ,/PUNCT  /X Việt Nam/NOUN  /X tuyên bố/VERB  /X độc lập/ADJ ./PUNCT
+echo "Ngày 2 tháng 9 năm 1945, Việt Nam tuyên bố độc lập." | litsea segment ./models/vietnamese_pos.model
+# Ngày/NOUN  /X 2/NUM  /X tháng/NOUN  /X 9/NUM  /X năm/NOUN  /X 1945/NUM ,/PUNCT  /X Việt Nam/PROPN  /X tuyên bố/VERB  /X độc lập/ADJ ./PUNCT
 ```

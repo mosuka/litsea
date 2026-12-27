@@ -18,12 +18,12 @@ The [documentation](https://mosuka.github.io/litsea/en/bindings/dotnet.html) sho
 
 ## Models are not bundled
 
-The package ships code only. Download a pre-trained model from the [Litsea repository](https://github.com/mosuka/litsea/tree/main/models) and pass its path. The model file identifies itself, and `HasPos` reports whether it tags.
+The package ships code only. Download a pre-trained model from the [Litsea repository](https://github.com/mosuka/litsea/tree/main/models) and pass its path. The model names its language, and `HasPos` reports whether it tags.
 
 ## Usage
 
 ```csharp
-using Segmenter segmenter = Segmenter.Open(Language.Japanese, "models/japanese.model");
+using Segmenter segmenter = Segmenter.Open("models/japanese.model");
 Console.WriteLine(string.Join(" / ", segmenter.Segment("これはテストです。")));
 ```
 
@@ -34,7 +34,7 @@ Console.WriteLine(string.Join(" / ", segmenter.Segment("これはテストです
 With a model that tags, `SegmentWithPos` gives each token its tag and where it is in the string:
 
 ```csharp
-using Segmenter tagger = Segmenter.Open(Language.Japanese, "models/japanese_pos.model");
+using Segmenter tagger = Segmenter.Open("models/japanese_pos.model");
 foreach (Token token in tagger.SegmentWithPos("これはテストです。"))
 {
     Console.WriteLine($"{token.Start}-{token.End}\t{token.Surface}\t{UposTags.GetName(token.Pos)}");

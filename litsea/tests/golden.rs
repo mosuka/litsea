@@ -1,7 +1,6 @@
 //! Golden tests: snapshot the segmentation output of every pre-trained
-//! model in `models/` — the AdaBoost-format segmentation models and the
-//! two-stage models — so that refactoring can be verified to preserve
-//! behavior.
+//! model in `models/` — the segmentation models and the POS models — so that
+//! refactoring can be verified to preserve behavior.
 //!
 //! These snapshots capture the current behavior of the bundled models. If a
 //! behavior change is intentional (e.g. retraining a model), update the
@@ -10,30 +9,18 @@
 
 use std::path::PathBuf;
 
-use litsea::adaboost::AdaBoost;
-use litsea::language::Language;
-use litsea::segmenter::Segmenter;
-use litsea::two_stage::TwoStageLearner;
-use litsea::upos::Upos;
+use litsea::{Language, Model, Segmenter, Upos};
 
 fn model_path(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../models").join(name)
 }
 
-fn adaboost_segmenter(language: Language, model: &str) -> Segmenter {
-    let mut learner = AdaBoost::new(0.01, 100);
-    learner
-        .load_model_from_path(&model_path(model))
-        .unwrap_or_else(|e| panic!("failed to load {}: {}", model, e));
-    Segmenter::with_learner(language, learner)
-}
-
-fn two_stage_segmenter(language: Language, model: &str) -> Segmenter {
-    let mut learner = TwoStageLearner::new();
-    learner
-        .load_model_from_path(&model_path(model))
-        .unwrap_or_else(|e| panic!("failed to load {}: {}", model, e));
-    Segmenter::with_two_stage_learner(language, learner)
+/// Opens a bundled model, which has to name its language.
+fn segmenter(language: Language, name: &str) -> Segmenter {
+    let model =
+        Model::open(&model_path(name)).unwrap_or_else(|e| panic!("failed to load {name}: {e}"));
+    assert_eq!(model.language(), language, "{name}");
+    Segmenter::new(model)
 }
 
 fn assert_segment(segmenter: &Segmenter, cases: &[(&str, &[&str])]) {
@@ -45,8 +32,7 @@ fn assert_segment(segmenter: &Segmenter, cases: &[(&str, &[&str])]) {
 
 fn assert_segment_with_pos(segmenter: &Segmenter, cases: &[(&str, &[(&str, &str)])]) {
     for (input, expected) in cases {
-        let actual: Vec<(String, Upos)> =
-            segmenter.segment_with_pos(input).expect("POS learner is set");
+        let actual: Vec<(String, Upos)> = segmenter.segment_with_pos(input).expect("a POS model");
         let actual_str: Vec<(String, String)> =
             actual.into_iter().map(|(w, p)| (w, p.to_string())).collect();
         let expected_owned: Vec<(String, String)> =
@@ -60,14 +46,12 @@ fn assert_segment_with_pos(segmenter: &Segmenter, cases: &[(&str, &[(&str, &str)
 }
 
 // ---------------------------------------------------------------------------
-// Word segmentation (AdaBoost-format models — japanese.model, chinese.model,
-// and korean.model are a 2-class Averaged Perceptron losslessly collapsed to
-// AdaBoost-format scalar weights, per issue #165)
+// Word segmentation (the segmentation models)
 // ---------------------------------------------------------------------------
 
 #[test]
 fn golden_segment_japanese() {
-    let segmenter = adaboost_segmenter(Language::Japanese, "japanese.model");
+    let segmenter = segmenter(Language::Japanese, "japanese.model");
     assert_segment(
         &segmenter,
         &[
@@ -90,7 +74,7 @@ fn golden_segment_japanese() {
 
 #[test]
 fn golden_segment_chinese() {
-    let segmenter = adaboost_segmenter(Language::Chinese, "chinese.model");
+    let segmenter = segmenter(Language::Chinese, "chinese.model");
     assert_segment(
         &segmenter,
         &[
@@ -108,7 +92,7 @@ fn golden_segment_chinese() {
 
 #[test]
 fn golden_segment_korean() {
-    let segmenter = adaboost_segmenter(Language::Korean, "korean.model");
+    let segmenter = segmenter(Language::Korean, "korean.model");
     assert_segment(
         &segmenter,
         &[
@@ -130,7 +114,7 @@ fn golden_segment_korean() {
 
 #[test]
 fn golden_segment_english() {
-    let segmenter = adaboost_segmenter(Language::English, "english.model");
+    let segmenter = segmenter(Language::English, "english.model");
     assert_segment(
         &segmenter,
         &[
@@ -176,7 +160,7 @@ fn golden_segment_english() {
 fn golden_segment_thai() {
     // Pins the current output of thai.model (issue #332). Spaces between
     // phrases come back as their own tokens, as for Korean and English.
-    let segmenter = adaboost_segmenter(Language::Thai, "thai.model");
+    let segmenter = segmenter(Language::Thai, "thai.model");
     assert_segment(
         &segmenter,
         &[
@@ -204,7 +188,7 @@ fn golden_segment_thai() {
 fn golden_segment_classical_chinese() {
     // Pins the current output of classical_chinese.model (issue #334),
     // trained on UD Classical_Chinese-Kyoto, whose text is unpunctuated.
-    let segmenter = adaboost_segmenter(Language::ClassicalChinese, "classical_chinese.model");
+    let segmenter = segmenter(Language::ClassicalChinese, "classical_chinese.model");
     assert_segment(
         &segmenter,
         &[
@@ -231,7 +215,7 @@ fn golden_segment_classical_chinese() {
 fn golden_segment_cantonese() {
     // Pins the current output of cantonese.model (issue #382), trained on
     // UD Cantonese-HK and UD Chinese-GSD.
-    let segmenter = adaboost_segmenter(Language::Cantonese, "cantonese.model");
+    let segmenter = segmenter(Language::Cantonese, "cantonese.model");
     assert_segment(
         &segmenter,
         &[
@@ -254,7 +238,7 @@ fn golden_segment_vietnamese() {
     // UD Vietnamese-VTB. A space between the syllables of a word stays
     // inside the word; a space between two words is a token of its own,
     // and so is every space at the edge of the sentence or in a run.
-    let segmenter = adaboost_segmenter(Language::Vietnamese, "vietnamese.model");
+    let segmenter = segmenter(Language::Vietnamese, "vietnamese.model");
     assert_segment(
         &segmenter,
         &[
@@ -272,9 +256,7 @@ fn golden_segment_vietnamese() {
                     " ",
                     "Đại học",
                     " ",
-                    "Bách khoa",
-                    " ",
-                    "Hà Nội",
+                    "Bách khoa Hà Nội",
                     ".",
                 ],
             ),
@@ -366,7 +348,7 @@ fn golden_segment_lao() {
     // Pins the current output of lao.model (issue #388), trained on
     // HVULao_NLP. Spaces between phrases come back as their own tokens, as
     // for Thai.
-    let segmenter = adaboost_segmenter(Language::Lao, "lao.model");
+    let segmenter = segmenter(Language::Lao, "lao.model");
     assert_segment(
         &segmenter,
         &[
@@ -401,7 +383,7 @@ fn golden_segment_french() {
     // French-GSD, ParisStories and Rhapsodie with half the sentences
     // rewritten in a typeset style. Spaces, including U+00A0 and U+202F,
     // come back as their own tokens, as for English.
-    let segmenter = adaboost_segmenter(Language::French, "french.model");
+    let segmenter = segmenter(Language::French, "french.model");
     assert_segment(
         &segmenter,
         &[
@@ -497,7 +479,7 @@ fn golden_segment_classical_tibetan() {
     // Pins the current output of classical_tibetan.model (issue #416),
     // trained on the four texts of Tibetan in Digital Communication. The
     // tsheg stays with the syllable before it.
-    let segmenter = adaboost_segmenter(Language::ClassicalTibetan, "classical_tibetan.model");
+    let segmenter = segmenter(Language::ClassicalTibetan, "classical_tibetan.model");
     assert_segment(
         &segmenter,
         &[
@@ -536,7 +518,7 @@ fn golden_segment_spanish() {
     // Spanish-AnCora and GSD with half the sentences rewritten in a typeset
     // style. Spaces, including U+00A0 and U+202F, come back as their own
     // tokens, as for French.
-    let segmenter = adaboost_segmenter(Language::Spanish, "spanish.model");
+    let segmenter = segmenter(Language::Spanish, "spanish.model");
     assert_segment(
         &segmenter,
         &[
@@ -657,7 +639,7 @@ fn golden_segment_portuguese() {
     // UD Portuguese-Bosque (the Folha sentences), Porttinari, PetroGold,
     // PortJur, DANTEStocks and Alienista. Spaces come back as their own
     // tokens, as for French.
-    let segmenter = adaboost_segmenter(Language::Portuguese, "portuguese.model");
+    let segmenter = segmenter(Language::Portuguese, "portuguese.model");
     assert_segment(
         &segmenter,
         &[
@@ -776,7 +758,7 @@ fn golden_segment_portuguese() {
 
 #[test]
 fn golden_segment_with_pos_japanese_two_stage() {
-    let segmenter = two_stage_segmenter(Language::Japanese, "japanese_pos.model");
+    let segmenter = segmenter(Language::Japanese, "japanese_pos.model");
     assert_segment_with_pos(
         &segmenter,
         &[
@@ -844,12 +826,12 @@ fn golden_segment_with_pos_japanese_two_stage() {
             ),
         ],
     );
-    assert!(segmenter.segment_with_pos("").expect("two-stage learner is set").is_empty());
+    assert!(segmenter.segment_with_pos("").expect("a POS model").is_empty());
 }
 
 #[test]
 fn golden_segment_with_pos_chinese_two_stage() {
-    let segmenter = two_stage_segmenter(Language::Chinese, "chinese_pos.model");
+    let segmenter = segmenter(Language::Chinese, "chinese_pos.model");
     assert_segment_with_pos(
         &segmenter,
         &[
@@ -910,7 +892,7 @@ fn golden_segment_with_pos_chinese_two_stage() {
             ),
         ],
     );
-    assert!(segmenter.segment_with_pos("").expect("two-stage learner is set").is_empty());
+    assert!(segmenter.segment_with_pos("").expect("a POS model").is_empty());
 }
 
 #[test]
@@ -923,7 +905,7 @@ fn golden_segment_with_pos_korean_two_stage() {
     // takes its fixed-tag path instead of guessing with the classifier
     // (before #198 the same spaces came back as `PUNCT` -- full-argmax
     // noise, not a decision).
-    let segmenter = two_stage_segmenter(Language::Korean, "korean_pos.model");
+    let segmenter = segmenter(Language::Korean, "korean_pos.model");
     assert_segment_with_pos(
         &segmenter,
         &[
@@ -975,7 +957,7 @@ fn golden_segment_with_pos_korean_two_stage() {
             ),
         ],
     );
-    assert!(segmenter.segment_with_pos("").expect("two-stage learner is set").is_empty());
+    assert!(segmenter.segment_with_pos("").expect("a POS model").is_empty());
 }
 
 #[test]
@@ -985,14 +967,14 @@ fn golden_segment_with_pos_english_two_stage() {
     // carries. Before that it trained on an unspaced concatenation and
     // scored ~70.3% held-out Word F1, badly mis-segmenting real input --
     // this very test used to pin "a test" merged into one ADV token. It now
-    // reaches 98.58%, close to english.model's 98.55% (issues #336, #501).
+    // reaches 98.59%, close to english.model's 98.55% (issues #336, #501).
     //
     // Spaces come back tagged `X` deterministically: the corpus gives them a
     // single-candidate lexicon entry, so the packed model takes its
     // fixed-tag path rather than guessing with the classifier (the old
     // model returned `PUNCT`/`PART`/`AUX` for different spaces in the same
     // sentence -- full-argmax noise).
-    let segmenter = two_stage_segmenter(Language::English, "english_pos.model");
+    let segmenter = segmenter(Language::English, "english_pos.model");
     assert_segment_with_pos(
         &segmenter,
         &[
@@ -1052,14 +1034,14 @@ fn golden_segment_with_pos_english_two_stage() {
             ),
         ],
     );
-    assert!(segmenter.segment_with_pos("").expect("two-stage learner is set").is_empty());
+    assert!(segmenter.segment_with_pos("").expect("a POS model").is_empty());
 }
 
 #[test]
 fn golden_segment_with_pos_thai_two_stage() {
     // Pins the current output of thai_pos.model (issue #332), trained on the
     // space-preserving TSV corpus like the Korean and English models.
-    let segmenter = two_stage_segmenter(Language::Thai, "thai_pos.model");
+    let segmenter = segmenter(Language::Thai, "thai_pos.model");
     assert_segment_with_pos(
         &segmenter,
         &[
@@ -1111,7 +1093,7 @@ fn golden_segment_with_pos_thai_two_stage() {
             ),
         ],
     );
-    assert!(segmenter.segment_with_pos("").expect("two-stage learner is set").is_empty());
+    assert!(segmenter.segment_with_pos("").expect("a POS model").is_empty());
 }
 
 #[test]
@@ -1120,7 +1102,7 @@ fn golden_segment_with_pos_classical_chinese_two_stage() {
     // Its training text has almost no punctuation (5 words tagged PUNCT in
     // the UD Classical_Chinese-Kyoto train split), so the punctuated case
     // pins the tags it gives punctuation now.
-    let segmenter = two_stage_segmenter(Language::ClassicalChinese, "classical_chinese_pos.model");
+    let segmenter = segmenter(Language::ClassicalChinese, "classical_chinese_pos.model");
     assert_segment_with_pos(
         &segmenter,
         &[
@@ -1173,13 +1155,13 @@ fn golden_segment_with_pos_classical_chinese_two_stage() {
             ("仁", &[("仁", "NOUN")]),
         ],
     );
-    assert!(segmenter.segment_with_pos("").expect("two-stage learner is set").is_empty());
+    assert!(segmenter.segment_with_pos("").expect("a POS model").is_empty());
 }
 
 #[test]
 fn golden_segment_with_pos_cantonese_two_stage() {
     // Pins the current output of cantonese_pos.model (issue #382).
-    let segmenter = two_stage_segmenter(Language::Cantonese, "cantonese_pos.model");
+    let segmenter = segmenter(Language::Cantonese, "cantonese_pos.model");
     assert_segment_with_pos(
         &segmenter,
         &[
@@ -1242,7 +1224,7 @@ fn golden_segment_with_pos_cantonese_two_stage() {
             ("嘅", &[("嘅", "PART")]),
         ],
     );
-    assert!(segmenter.segment_with_pos("").expect("two-stage learner is set").is_empty());
+    assert!(segmenter.segment_with_pos("").expect("a POS model").is_empty());
 }
 
 #[test]
@@ -1250,7 +1232,7 @@ fn golden_segment_with_pos_vietnamese_two_stage() {
     // Pins the current output of vietnamese_pos.model (issue #333). Its
     // stage 1 decides the two gaps of a space one by one; the spaces at the
     // edges and in runs are tokens of their own.
-    let segmenter = two_stage_segmenter(Language::Vietnamese, "vietnamese_pos.model");
+    let segmenter = segmenter(Language::Vietnamese, "vietnamese_pos.model");
     assert_segment_with_pos(
         &segmenter,
         &[
@@ -1269,7 +1251,7 @@ fn golden_segment_with_pos_vietnamese_two_stage() {
                     (" ", "X"),
                     ("Bách khoa", "PROPN"),
                     (" ", "X"),
-                    ("Hà Nội", "PROPN"),
+                    ("Hà Nội", "NOUN"),
                     (".", "PUNCT"),
                 ],
             ),
@@ -1289,7 +1271,7 @@ fn golden_segment_with_pos_vietnamese_two_stage() {
                     ("1945", "NUM"),
                     (",", "PUNCT"),
                     (" ", "X"),
-                    ("Việt Nam", "NOUN"),
+                    ("Việt Nam", "PROPN"),
                     (" ", "X"),
                     ("tuyên bố", "VERB"),
                     (" ", "X"),
@@ -1340,7 +1322,7 @@ fn golden_segment_with_pos_vietnamese_two_stage() {
             ),
         ],
     );
-    assert!(segmenter.segment_with_pos("").expect("two-stage learner is set").is_empty());
+    assert!(segmenter.segment_with_pos("").expect("a POS model").is_empty());
 }
 
 // ---------------------------------------------------------------------------
@@ -1353,7 +1335,7 @@ fn golden_segment_with_pos_lao_two_stage() {
     // Pins the current output of lao_pos.model (issue #388), trained on
     // the space-preserving TSV corpus of HVULao_NLP with its tags mapped to
     // UPOS.
-    let segmenter = two_stage_segmenter(Language::Lao, "lao_pos.model");
+    let segmenter = segmenter(Language::Lao, "lao_pos.model");
     assert_segment_with_pos(
         &segmenter,
         &[
@@ -1401,7 +1383,7 @@ fn golden_segment_with_pos_lao_two_stage() {
             ),
         ],
     );
-    assert!(segmenter.segment_with_pos("").expect("two-stage learner is set").is_empty());
+    assert!(segmenter.segment_with_pos("").expect("a POS model").is_empty());
 }
 
 #[test]
@@ -1410,7 +1392,7 @@ fn golden_segment_with_pos_french_two_stage() {
     // like french.model on the space-preserving TSV corpora. A contraction
     // such as `du` (`de` + `le`) is one token with the tag of its first
     // word, as in the corpus.
-    let segmenter = two_stage_segmenter(Language::French, "french_pos.model");
+    let segmenter = segmenter(Language::French, "french_pos.model");
     assert_segment_with_pos(
         &segmenter,
         &[
@@ -1502,14 +1484,14 @@ fn golden_segment_with_pos_french_two_stage() {
             ),
         ],
     );
-    assert!(segmenter.segment_with_pos("").expect("two-stage learner is set").is_empty());
+    assert!(segmenter.segment_with_pos("").expect("a POS model").is_empty());
 }
 
 #[test]
 fn golden_segment_with_pos_classical_tibetan_two_stage() {
     // Pins the current output of classical_tibetan_pos.model (issue #416),
     // trained on the same texts as classical_tibetan.model.
-    let segmenter = two_stage_segmenter(Language::ClassicalTibetan, "classical_tibetan_pos.model");
+    let segmenter = segmenter(Language::ClassicalTibetan, "classical_tibetan_pos.model");
     assert_segment_with_pos(
         &segmenter,
         &[
@@ -1543,7 +1525,7 @@ fn golden_segment_with_pos_classical_tibetan_two_stage() {
             ),
         ],
     );
-    assert!(segmenter.segment_with_pos("").expect("two-stage learner is set").is_empty());
+    assert!(segmenter.segment_with_pos("").expect("a POS model").is_empty());
 }
 
 #[test]
@@ -1552,7 +1534,7 @@ fn golden_segment_with_pos_spanish_two_stage() {
     // like spanish.model on the space-preserving TSV corpora. `al` (`a` +
     // `el`) and `del` (`de` + `el`) are one token each with the tag of
     // their first word, as in the corpus.
-    let segmenter = two_stage_segmenter(Language::Spanish, "spanish_pos.model");
+    let segmenter = segmenter(Language::Spanish, "spanish_pos.model");
     assert_segment_with_pos(
         &segmenter,
         &[
@@ -1649,7 +1631,7 @@ fn golden_segment_with_pos_spanish_two_stage() {
             ),
         ],
     );
-    assert!(segmenter.segment_with_pos("").expect("two-stage learner is set").is_empty());
+    assert!(segmenter.segment_with_pos("").expect("a POS model").is_empty());
 }
 
 #[test]
@@ -1658,7 +1640,7 @@ fn golden_segment_with_pos_portuguese_two_stage() {
     // like portuguese.model on the space-preserving TSV corpora. A token
     // such as `na` (`em` + `a`) has the tag of its first word, as in the
     // corpus, and a pronoun after a hyphen has its own.
-    let segmenter = two_stage_segmenter(Language::Portuguese, "portuguese_pos.model");
+    let segmenter = segmenter(Language::Portuguese, "portuguese_pos.model");
     assert_segment_with_pos(
         &segmenter,
         &[
@@ -1756,55 +1738,29 @@ fn golden_segment_with_pos_portuguese_two_stage() {
             ),
         ],
     );
-    assert!(segmenter.segment_with_pos("").expect("two-stage learner is set").is_empty());
+    assert!(segmenter.segment_with_pos("").expect("a POS model").is_empty());
 }
 
+/// Writing a bundled model gives the bytes of its file, so a model that is
+/// read and written has every weight.
 #[test]
-fn roundtrip_adaboost_model() {
-    let sentences = ["これはテストです。", "私の猫は可愛い。", "価格は1000円です。", "こんにちは"];
-
-    let mut original = AdaBoost::new(0.01, 100);
-    original.load_model_from_path(&model_path("japanese.model")).unwrap();
-
-    let temp = tempfile::NamedTempFile::new().unwrap();
-    original.save_model(temp.path()).unwrap();
-
-    let mut reloaded = AdaBoost::new(0.01, 100);
-    reloaded.load_model_from_path(temp.path()).unwrap();
-
-    let seg_original = Segmenter::with_learner(Language::Japanese, original);
-    let seg_reloaded = Segmenter::with_learner(Language::Japanese, reloaded);
-    for s in sentences {
-        assert_eq!(
-            seg_original.segment(s),
-            seg_reloaded.segment(s),
-            "round-tripped AdaBoost model diverged on {:?}",
-            s
-        );
+fn roundtrip_bundled_models() {
+    let mut failures = Vec::new();
+    let mut count = 0;
+    for entry in std::fs::read_dir(model_path("")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_none_or(|extension| extension != "model") {
+            continue;
+        }
+        let mut written = Vec::new();
+        Model::open(&path).unwrap().write_to(&mut written).unwrap();
+        // A checkout on Windows can have CRLF line endings.
+        let content = std::fs::read_to_string(&path).unwrap().replace("\r\n", "\n");
+        if written != content.as_bytes() {
+            failures.push(path);
+        }
+        count += 1;
     }
-}
-
-#[test]
-fn roundtrip_two_stage_model() {
-    let sentences = ["これはテストです。", "私の猫は可愛い。", "価格は1000円です。", "こんにちは"];
-
-    let mut original = TwoStageLearner::new();
-    original.load_model_from_path(&model_path("japanese_pos.model")).unwrap();
-
-    let temp = tempfile::NamedTempFile::new().unwrap();
-    original.save_model(temp.path()).unwrap();
-
-    let mut reloaded = TwoStageLearner::new();
-    reloaded.load_model_from_path(temp.path()).unwrap();
-
-    let seg_original = Segmenter::with_two_stage_learner(Language::Japanese, original);
-    let seg_reloaded = Segmenter::with_two_stage_learner(Language::Japanese, reloaded);
-    for s in sentences {
-        assert_eq!(
-            seg_original.segment_with_pos(s).expect("two-stage learner is set"),
-            seg_reloaded.segment_with_pos(s).expect("two-stage learner is set"),
-            "round-tripped two-stage model diverged on {:?}",
-            s
-        );
-    }
+    assert!(failures.is_empty(), "{failures:?}");
+    assert_eq!(count, 2 * Language::ALL.len());
 }

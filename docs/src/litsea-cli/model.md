@@ -15,8 +15,9 @@ litsea model info models/japanese.model
 ```
 
 ```text
+Language: japanese
 Kind: segmentation
-Features: 80000
+Features: 39501
 Tag-free: no
 Bias: 0
 ```
@@ -32,6 +33,7 @@ litsea model info models/japanese_pos.model
 ```
 
 ```text
+Language: japanese
 Kind: pos
 Stage 1 features: 139931
 Stage 2 features: 36196
@@ -47,17 +49,14 @@ litsea model prune -n <N> <MODEL> <OUTPUT>
 ```
 
 Keeps only the `N` features of a segmentation model with the largest
-weights, by absolute value, and writes the result to `OUTPUT`. This is what
-`litsea train --prune <N>` does after training, so several sizes can be
-compared without training again:
+weights, by absolute value, and writes the result to `OUTPUT`:
 
 ```sh
-litsea train -l japanese --epochs 100 corpus.txt whole.model
-for n in 160000 80000 40000; do
-  litsea model prune -n $n whole.model pruned_$n.model
-  litsea evaluate -l japanese pruned_$n.model dev.txt
-done
+litsea model prune -n 100000 whole.model pruned.model
 ```
 
-A smaller model is faster to load and to run. Its quality falls slowly at
-first, and then fast. A POS model cannot be pruned.
+This needs no corpus. If you have the corpus, use [`litsea train
+--prune`](train.md#options) instead: it keeps the same features but trains
+again with these alone, and the model can then be much smaller at the same
+quality (see [Pruning](../training-guide/training-models.md#pruning)). A POS
+model cannot be pruned.

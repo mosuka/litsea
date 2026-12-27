@@ -9,9 +9,9 @@ Litsea は、二段構成品詞推定アーキテクチャの両ステージと�
 - **2 個の境界ラベル**（文字レベルのテンプレートを使用）: `B`（この文字位置で単語が始まる）と `O`（現在の単語の継続）
 - **17 個の [Universal POS (UPOS)](https://universaldependencies.org/u/pos/) タグ**（単語レベルのテンプレートを使用し、単語ごとに 1 タグ）: `ADJ`, `ADP`, `ADV`, `AUX`, `CCONJ`, `DET`, `INTJ`, `NOUN`, `NUM`, `PART`, `PRON`, `PROPN`, `PUNCT`, `SCONJ`, `SYM`, `VERB`, `X`
 
-品詞タグは二段構成モデルが付けます。stage 1 は二値の境界分類器で、各文字位置に `B`（ここで単語が始まる）か `O`（単語の続き）を付けます。stage 2 は、分割された各単語に 17 個の UPOS タグのどれかを付けます。文字ごとに 18 個の `B-<UPOS>` / `O` ラベルのどれかを予測していた以前の joint モデルは削除されました。そのモデルファイルを読み込むと、`litsea train --pos` で学習し直すよう求めるエラーになります。
+品詞タグは二段構成モデルが付けます。stage 1 は二値の境界分類器で、各文字位置に `B`（ここで単語が始まる）か `O`（単語の続き）を付けます。stage 2 は、分割された各単語に 17 個の UPOS タグのどれかを付けます。
 
-Averaged Perceptron を 2 クラスモード（`B`/`O` ラベルのみ）で使うと、実際には同梱の単語分割モデル（`<language>.model`）を学習しています。学習後、推論用に AdaBoost モデル形式へ無損失で畳み込まれます — 完全な導出は[事前学習済みモデル: 学習手順](../pre-trained-models.md#学習手順)を参照してください。同じ畳み込みが[二段構成アーキテクチャ](two-stage-tagging.md)の stage-1 境界分類器の学習にも使われ、多クラス形式は stage-2 単語タガーのアルゴリズムです。
+Averaged Perceptron を 2 クラスモード（`B`/`O` ラベルのみ）で使うと、実際には同梱の単語分割モデル（`<language>.model`）を学習しています。学習後、特徴量ごとの 2 つの重みを、推論用に 1 つへ無損失で畳み込みます — 完全な導出は[事前学習済みモデル: 学習手順](../pre-trained-models.md#学習手順)を参照してください。同じ畳み込みが[二段構成アーキテクチャ](two-stage-tagging.md)の stage-1 境界分類器の学習にも使われ、多クラス形式は stage-2 単語タガーのアルゴリズムです。
 
 ## アルゴリズム
 
@@ -89,55 +89,24 @@ For each epoch (1 to num_epochs):
         accumulate weights for averaging
 ```
 
-`AtomicBool` フラグにより、Ctrl+C などで学習を中断し、その時点でのモデルを保存することも可能です。
-
-```rust
-use std::sync::atomic::AtomicBool;
-use litsea::perceptron::AveragedPerceptron;
-
-let mut perceptron = AveragedPerceptron::new();
-// ... add instances ...
-let running = AtomicBool::new(true);
-perceptron.train(10, &running);  // 10 epochs
-```
-
-## モデルファイル形式
-
-Averaged Perceptron のモデルは、以下の構造を持つテキストファイルとして保存されます（この例は、同梱の `japanese_pos.model` の `[stage2]` セクションの先頭です。このタガーは 16 個の UPOS タグを持ちます）:
-
-```text
-16
-ADJ
-ADP
-...
-VERB
-feature1\tclass1\tweight1
-feature2\tclass2\tweight2
-...
-```
-
-- **1行目**: クラス数 *N*（境界パーセプトロンでは 2、同梱の stage-2 タガーでは 16 または 17）
-- **2 行目から N+1 行目**: クラス名（1行に1つ、ソート順。境界パーセプトロンは `B`、`O` の順に書き出す）
-- **残りの行**: 特徴量の重み、タブ区切り `feature\tclass\tweight`
-- 重みがゼロのエントリは省略される
-- 重みの行は特徴量のソート順で書き出されるため、同じモデルを保存すると常にバイト単位で同一のファイルになる。
-  読み込み時は順序に依存しない
+この学習は [`train::segmentation` と `train::pos`](../litsea/train.md) が実行します。学習の
+途中で止めることもでき、そのときは、それまでに学習した内容のモデルを返します。
 
 ## AdaBoost との比較
 
 | 項目 | AdaBoost | Averaged Perceptron |
 |------|----------|---------------------|
 | 分類方式 | 二値分類（+1 / -1） | 多クラス分類（`B`/`O` の 2 クラス、または最大 17 個の UPOS タグ） |
-| 出力 | 単語境界のみ | 単語境界（`B`/`O`。AdaBoost 形式へ畳み込む）または単語ごとに 1 つの UPOS タグ |
+| 出力 | 単語境界のみ | 単語境界（`B`/`O`。特徴量ごとに 1 つの重みへ畳み込む）または単語ごとに 1 つの UPOS タグ |
 | 弱学習器 | 特徴量の決定株 | なし（線形分類器） |
 | 重みの管理 | 特徴量ごとに1つの重み | クラス×特徴量の重み行列 |
 | 汎化手法 | アンサンブル | 重みの平均化 |
 | 学習方式 | サンプル再重み付けによる反復ブースティング | 重み平均化によるオンライン学習 |
 | モデルサイズ | 約 86 KB〜3.7 MB（`<language>.model`） | 約 2.4-16 MB（二段構成モデル） |
-| ハイパーパラメータ | `threshold`, `num_iterations` | `num_epochs` |
+| ハイパーパラメータ | `threshold`, `iterations` | `epochs` |
 
 ## ハイパーパラメータ
 
 | パラメータ | デフォルト値 | 説明 |
 |-----------|------------|------|
-| `num_epochs` | 10 | 学習エポック数。高い値は精度を向上させる可能性があるが、過学習のリスクがある |
+| `epochs` | 10 | 学習エポック数。高い値は精度を向上させる可能性があるが、過学習のリスクがある |

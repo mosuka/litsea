@@ -11,7 +11,7 @@ import java.util.Objects;
  * tagger, tags them.
  *
  * <pre>{@code
- * try (Segmenter segmenter = Segmenter.open(Language.JAPANESE, Path.of("japanese.model"))) {
+ * try (Segmenter segmenter = Segmenter.open(Path.of("japanese.model"))) {
  *   List<String> words = segmenter.segment("すもももももももものうち");
  * }
  * }</pre>
@@ -38,41 +38,36 @@ public final class Segmenter implements AutoCloseable {
   }
 
   /**
-   * A segmenter from a model file.
+   * A segmenter from a model file. The model says what language it is for, and whether it tags.
    *
-   * @param language the language the model was trained for
    * @param model the path of the model
    * @return the segmenter
    * @throws NullPointerException an argument is null
    * @throws LitseaException the model cannot be read ({@link LitseaException.Kind#IO}) or is not a
-   *     model of a kind Litsea loads ({@link LitseaException.Kind#PARSE}, {@link
-   *     LitseaException.Kind#MODEL})
+   *     model that this version of Litsea reads ({@link LitseaException.Kind#PARSE})
    */
-  public static Segmenter open(Language language, Path model) {
-    return open(language, model, SegmenterOptions.none());
+  public static Segmenter open(Path model) {
+    return open(model, SegmenterOptions.none());
   }
 
   /**
    * A segmenter from a model file, with options.
    *
-   * @param language the language the model was trained for
    * @param model the path of the model
    * @param options the user dictionary
    * @return the segmenter
    * @throws NullPointerException an argument is null
    * @throws IllegalArgumentException a path or a word has a lone surrogate
-   * @throws LitseaException as {@link #open(Language, Path)}, and of the kind {@link
+   * @throws LitseaException as {@link #open(Path)}, and of the kind {@link
    *     LitseaException.Kind#INVALID_ARGUMENT} for a gate the library refuses
    */
-  public static Segmenter open(Language language, Path model, SegmenterOptions options) {
-    Objects.requireNonNull(language, "language");
+  public static Segmenter open(Path model, SegmenterOptions options) {
     Objects.requireNonNull(model, "model");
     Objects.requireNonNull(options, "options");
     byte[] path = Utf8.encode(model.toString(), "The path of the model");
     Utf8.Texts words = options.words();
     return new Segmenter(
         Native.segmenterOpen(
-            language.number(),
             path,
             words.bytes(),
             words.ends(),
@@ -84,36 +79,31 @@ public final class Segmenter implements AutoCloseable {
   /**
    * A segmenter from the bytes of a model.
    *
-   * @param language the language the model was trained for
    * @param model the bytes of the model
    * @return the segmenter
    * @throws NullPointerException an argument is null
-   * @throws LitseaException the bytes are not a model of a kind Litsea loads
+   * @throws LitseaException the bytes are not a model that this version of Litsea reads
    */
-  public static Segmenter fromBytes(Language language, byte[] model) {
-    return fromBytes(language, model, SegmenterOptions.none());
+  public static Segmenter fromBytes(byte[] model) {
+    return fromBytes(model, SegmenterOptions.none());
   }
 
   /**
    * A segmenter from the bytes of a model, with options.
    *
-   * @param language the language the model was trained for
    * @param model the bytes of the model
    * @param options the user dictionary
    * @return the segmenter
    * @throws NullPointerException an argument is null
    * @throws IllegalArgumentException a word has a lone surrogate
-   * @throws LitseaException as {@link #fromBytes(Language, byte[])}, and for a gate the library
-   *     refuses
+   * @throws LitseaException as {@link #fromBytes(byte[])}, and for a gate the library refuses
    */
-  public static Segmenter fromBytes(Language language, byte[] model, SegmenterOptions options) {
-    Objects.requireNonNull(language, "language");
+  public static Segmenter fromBytes(byte[] model, SegmenterOptions options) {
     Objects.requireNonNull(model, "model");
     Objects.requireNonNull(options, "options");
     Utf8.Texts words = options.words();
     return new Segmenter(
         Native.segmenterOpenBytes(
-            language.number(),
             model,
             words.bytes(),
             words.ends(),
@@ -128,38 +118,33 @@ public final class Segmenter implements AutoCloseable {
    * Android library fetches no URL, and throws a {@link LitseaException} of the kind {@link
    * LitseaException.Kind#UNSUPPORTED}.
    *
-   * @param language the language the model was trained for
    * @param uri the URI of the model
    * @return the segmenter
    * @throws NullPointerException an argument is null
-   * @throws LitseaException the model cannot be fetched or read, or is not a model of a kind Litsea
-   *     loads
+   * @throws LitseaException the model cannot be fetched or read, or is not a model that this
+   *     version of Litsea reads
    */
-  public static Segmenter fromUri(Language language, String uri) {
-    return fromUri(language, uri, SegmenterOptions.none());
+  public static Segmenter fromUri(String uri) {
+    return fromUri(uri, SegmenterOptions.none());
   }
 
   /**
    * A segmenter from a model URI, with options.
    *
-   * @param language the language the model was trained for
    * @param uri the URI of the model
    * @param options the user dictionary
    * @return the segmenter
    * @throws NullPointerException an argument is null
    * @throws IllegalArgumentException the URI or a word has a lone surrogate
-   * @throws LitseaException as {@link #fromUri(Language, String)}, and for a gate the library
-   *     refuses
+   * @throws LitseaException as {@link #fromUri(String)}, and for a gate the library refuses
    */
-  public static Segmenter fromUri(Language language, String uri, SegmenterOptions options) {
-    Objects.requireNonNull(language, "language");
+  public static Segmenter fromUri(String uri, SegmenterOptions options) {
     Objects.requireNonNull(uri, "uri");
     Objects.requireNonNull(options, "options");
     byte[] bytes = Utf8.encode(uri, "The URI of the model");
     Utf8.Texts words = options.words();
     return new Segmenter(
         Native.segmenterOpenUri(
-            language.number(),
             bytes,
             words.bytes(),
             words.ends(),
@@ -178,7 +163,7 @@ public final class Segmenter implements AutoCloseable {
   }
 
   /**
-   * Whether the model tags: a two-stage model does, an AdaBoost model only segments.
+   * Whether the model tags: a POS model does, a segmentation model only segments.
    *
    * @return whether {@link #segmentWithPos} can be called
    */

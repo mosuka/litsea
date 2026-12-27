@@ -1,12 +1,12 @@
 package io.github.mosuka.litsea;
 
-/** The feature templates the tagger of a two-stage model is trained with. */
+/** The features of the tagger of a model that {@link Trainer#trainPos} trains. */
 public enum FeatureSet {
-  /** Every template: the most accurate, and the slowest. */
+  /** Every feature: the best quality. */
   FULL(1),
-  /** Fewer templates, between {@link #FULL} and {@link #FAST}. */
+  /** The features of {@link #FAST} and some more. */
   BALANCED(2),
-  /** The fewest templates, and the default. */
+  /** The fewest features: the best throughput, and the default. */
   FAST(3);
 
   /** The number of the feature set in the native library, which is that of the C API. */

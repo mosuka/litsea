@@ -1,24 +1,19 @@
 # Two-Stage Tagging
 
-Litsea's `segment_with_pos()` is backed by the **two-stage** model
-(`--pos`, `Segmenter::with_two_stage_learner`, issue #147). The model
-file's `litsea-two-stage v<N>` header identifies the format (see [Model File
-Format](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage)),
-and the method returns `Result<Vec<(String, Upos)>>` word/tag pairs (it
-fails with `LitseaError::PosLearnerNotSet` when the segmenter was not built
-with a two-stage model).
+A POS model decides in **two stages** (issue #147): first where the words
+start, and then the tag of each word. `litsea train --pos` makes one, and
+[`segment_with_pos()`](../litsea/segmenter.md#segment_with_pos) uses it.
 
 ## How it works
 
 Two-stage tagging never scores POS classes at the character level:
 
-1. **Stage 1** segments with a binary boundary classifier -- structurally
-   the same scalar-weight AdaBoost format `segment()` uses, so it runs at
-   the same speed.
+1. **Stage 1** segments with a binary boundary classifier -- one weight per
+   feature, as in a segmentation model, so it runs at the same speed.
 2. **Stage 2** tags each *word* stage 1 produces, using a candidate-tag
    lexicon built from the training corpus plus a word-level classifier
-   (see [Model File
-   Format](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage)):
+   (the `[lexicon]` and `[tagger]` sections of the [model
+   file](../advanced/model-file-format.md#format-specification)):
    - A surface with a single observed tag, or one that covers at least the
      `dominance` fraction of its training occurrences, is tagged with **no
      classifier call at all**.
@@ -38,8 +33,7 @@ small fraction of per-character multiclass scoring. This is what makes the
 POS path nearly as fast as plain segmentation: the historical joint
 architecture (removed in favor of two-stage) scored every one of its 18
 `B-<UPOS>` / `O` labels at every character position and ran 1.8-2.8x slower
-on the same corpora. Loading one of its model files now fails with an error
-that asks you to retrain with `litsea train --pos`.
+on the same corpora.
 
 ## A methodology note: use enough training epochs
 
@@ -57,14 +51,14 @@ reach.
 
 ## Measured quality and throughput
 
-Held-out figures are from `litsea evaluate --pos` on the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK test
+Held-out figures are from `litsea evaluate` on the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK test
 splits and the test split of HVULao_NLP (see [Pre-trained Models](../pre-trained-models.md)). Throughput is
 `cargo bench -- external_corpus` on this project's development machine
 (AMD Ryzen AI Max+ 395, pinned to one core; re-measured in issue #318,
 for Chinese in issue #331, and for Japanese, English and Thai in issue #336;
 not dedicated, idle hardware), and was not measured again when the Korean,
 English, Vietnamese, French and Spanish models were retrained in issue
-\#501, which changed the instructions of `litsea segment --pos` on their
+\#501, which changed the instructions of `litsea segment` on their
 bench corpora by 0.6% at most; run-to-run spread is noticeable -- see
 [Benchmarking](../advanced/benchmarking.md) for the methodology and its
 limits.
@@ -73,17 +67,17 @@ limits.
 |----------|---------|-----------|------------|
 | Japanese | 97.11% | 93.20% | 8.44M chars/s‡ |
 | Chinese (GSD / GSDSimp) | 90.70% / 90.79% | 81.99% / 82.04% | 8.72M chars/s\* |
-| Korean | 99.84% | 93.89% | 11.27M chars/s |
-| English | 98.58% | 90.78% | 13.89M chars/s‡ |
+| Korean | 99.88% | 94.06% | 11.27M chars/s |
+| English | 98.59% | 90.79% | 13.89M chars/s‡ |
 | Thai | 89.09% | 77.79% | 12.12M chars/s§ |
 | Classical Chinese¶ | 98.04% | 87.83% | not measured |
-| Vietnamese† | 90.69% | 80.17% | not measured |
+| Vietnamese† | 91.14% | 80.43% | not measured |
 | Cantonese‖ | 87.12% | 74.40% | not measured |
 | Lao†† | 85.12% | 77.52% | not measured |
-| French‡‡ | 99.79% | 94.78% | not measured |
+| French‡‡ | 99.81% | 94.77% | not measured |
 | Classical Tibetan§§ | 91.67% | 87.01% | not measured |
-| Spanish¶¶ (GSD / AnCora) | 99.81% / 99.94% | 93.25% / 96.13% | not measured |
-| Portuguese‖‖ (Alienista / Porttinari) | 99.80% / 99.93% | 92.47% / 94.91% | not measured |
+| Spanish¶¶ (GSD / AnCora) | 99.80% / 99.93% | 93.23% / 96.12% | not measured |
+| Portuguese‖‖ (Alienista / Porttinari) | 99.80% / 99.93% | 92.49% / 94.89% | not measured |
 
 \* Measured for issue #331 at a 1-minute load average of 2.8 to 6.6,
 alternating with the previous `chinese_pos.model` (trained on UD
@@ -114,7 +108,7 @@ Throughput was not measured: during issue #334 the development machine
 was busy (1-minute load average 25 to 33), and `chinese-two-stage` ran at
 2.84M chars/s in the same runs, a third of its figure above. Counted in
 user-space instructions instead (`perf stat -e instructions:u`, `litsea
-segment --pos` on Kyoto's dev paragraphs, 333,200 characters), the model
+segment` on Kyoto's dev paragraphs, 333,200 characters), the model
 took 584.0M instructions to tag the text and 814.0M to load, against
 525.8M and 1,679.7M for `chinese_pos.model` on the same text.
 
@@ -124,7 +118,7 @@ split is its only held-out data (see
 Throughput was not measured with `cargo bench`: during issue #333 the
 development machine was running other work (1-minute load average 5 to
 9). Counted in user-space instructions instead (`perf stat -e
-instructions:u`, `litsea segment --pos` on `viet_nam_phong_tuc.txt`,
+instructions:u`, `litsea segment` on `viet_nam_phong_tuc.txt`,
 528,883 characters), the model took 801.4M instructions to tag the text
 and 296.8M to load, against 746.2M and 424.9M for `english_pos.model` on
 the same text.
@@ -136,7 +130,7 @@ of every choice, the model scores 85.11% Word F1 and 73.25% Tagged F1 (see
 [Cantonese](../language-support/cantonese.md#how-the-settings-were-chosen)).
 Throughput was not measured with `cargo bench` in issue #382. Counted in
 user-space instructions instead (`perf stat -e instructions:u`, `litsea
-segment --pos` on `zukwaa_kingtaam.txt`, 84,682 characters, the median of
+segment` on `zukwaa_kingtaam.txt`, 84,682 characters, the median of
 three runs), the model took 171.1M instructions to tag the text and
 1,925.3M to load, against 130.3M and 1,680.0M for `chinese_pos.model` on
 the same text.
@@ -145,7 +139,7 @@ the same text.
 tags, with its 28 tags mapped to UPOS (see
 [Lao](../language-support/lao.md#pos-tags)). Throughput was not measured
 with `cargo bench` in issue #388. Counted in user-space instructions
-instead (`perf stat -e instructions:u`, `litsea segment --pos` on
+instead (`perf stat -e instructions:u`, `litsea segment` on
 `kotmai_aya.txt`, 85,103 characters, the median of three runs), the model
 took 110.8M instructions to tag the text and 891.6M to load, against
 139.7M and 640.5M for `thai_pos.model` on the same text.
@@ -160,7 +154,7 @@ scored by a model trained on the other groups the way the bundled one is
 Tibetan](../language-support/classical-tibetan.md#pre-trained-models)).
 Throughput was not measured with `cargo bench` in issue #416. Counted in
 user-space instructions instead (`perf stat -e instructions:u`, `litsea
-segment --pos` on `jatakanidana.txt`, 222,234 characters, the median of
+segment` on `jatakanidana.txt`, 222,234 characters, the median of
 three runs), the model took 458.5M instructions to tag the text and 800.0M
 to load.
 
@@ -168,7 +162,7 @@ to load.
 [Spanish](../language-support/spanish.md#pre-trained-models) for treebanks
 the model is not trained on). Throughput was not measured with `cargo
 bench` in issue #474. Counted in user-space instructions instead (`perf
-stat -e instructions:u`, `litsea segment --pos` on
+stat -e instructions:u`, `litsea segment` on
 `los_pazos_de_ulloa.txt`, 488,918 characters, the least of three runs), the
 model took 503.6M instructions to tag the text and 780.5M to load.
 
@@ -176,7 +170,7 @@ model took 503.6M instructions to tag the text and 780.5M to load.
 [Portuguese](../language-support/portuguese.md#pre-trained-models) for the
 other treebanks). Throughput was not measured with `cargo bench` in issue
 \#465. Counted in user-space instructions instead (`perf stat -e
-instructions:u`, `litsea segment --pos` on `dom_casmurro.txt`, 367,535
+instructions:u`, `litsea segment` on `dom_casmurro.txt`, 367,535
 characters, the least of three runs), the model took 420.1M instructions to
 tag the text and 664.5M to load.
 
@@ -196,7 +190,7 @@ Two observations worth keeping in mind:
 ### Corpus protocol matters more than anything else here (issue #198)
 
 The stage-1 classifier is only as good as the text it trained on. Until
-issue #198 the two-stage extractor read a space-separated `word/POS`
+issue #198 the two-stage training read a space-separated `word/POS`
 corpus and reconstructed each sentence by concatenating word forms with
 **no separator** — correct for Japanese and Chinese, whose real text has
 no spaces, but for Korean and English it threw away the single strongest
@@ -215,9 +209,9 @@ not the unspaced-protocol figure, so it is an apples-to-apples comparison
 of what a user actually got.) Korean sat 0.03pt from `korean.model`'s
 99.91%. English sat 0.01pt from the `english.model` of that time (98.31%);
 since both were retrained with the `TW` character trigrams (issue #336),
-they scored the same, 98.59%. With some training sentences joined into one
-line (issue #501), the figures are 99.84% against 99.88% in Korean and
-98.58% against 98.55% in English.
+they scored the same, 98.59%. The present models, trained with some sentences
+joined into one line (issue #501), score 99.88% against 99.90% in Korean and
+98.59% against 98.55% in English.
 
 The unspaced corpus caused **two** distinct train/inference mismatches,
 and both are now fixed:
@@ -301,7 +295,7 @@ For Japanese, `fast` alone reached 92.95% held-out tagged F1 (93.20%
 since stage 1 gained `TW`, issue #336), so the bundled
 `japanese_pos.model` uses it. For Chinese, `balanced` gives most of
 `full`'s gain over `fast` (81.51% vs. 82.06% on GSD, 81.42% vs. 81.96% on
-GSDSimp) at about twice `full`'s throughput (`litsea segment --pos` pinned
+GSDSimp) at about twice `full`'s throughput (`litsea segment` pinned
 to one core, issue #331), so `chinese_pos.model` uses `balanced` rather
 than `full`. For Korean and
 English on the space-preserving corpus, `full` is the clear winner
@@ -309,8 +303,8 @@ English on the space-preserving corpus, `full` is the clear winner
 either alternative), so both `korean_pos.model` and `english_pos.model`
 use `full`. For Thai, `full` is about 1 point above `fast` and `balanced`
 (about twice the standard error of the dev split), at 0.72 times
-`balanced`'s throughput (13.3M against 18.4M chars/s with `litsea segment
---pos` pinned to one core, 30-epoch models), so `thai_pos.model` also uses
+`balanced`'s throughput (13.3M against 18.4M chars/s with `litsea segment`
+pinned to one core, 30-epoch models), so `thai_pos.model` also uses
 `full`. For Classical Chinese (issue #334), the sets were compared on
 works held out of training rather than on the dev split: `balanced` at 7
 epochs scored 80.71% Tagged F1, `fast` at 7 epochs 80.63% (more than one

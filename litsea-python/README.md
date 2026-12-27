@@ -21,16 +21,16 @@ The package ships code only. Download a pre-trained model from the [Litsea repos
 | `<language>.model` | Segmentation | 86 KB – 3.7 MB |
 | `<language>_pos.model` | Segmentation + POS | 2.4 – 16 MB |
 
-You never have to say which kind you have: the model file identifies itself, and `has_pos` reports what the loaded model can do.
+You never have to say which language or which kind you have: the model says both, and `has_pos` reports whether it tags.
 
 ## Usage
 
 ### Segmentation
 
 ```python
-from litsea import Language, Segmenter
+from litsea import Segmenter
 
-seg = Segmenter.open(Language.JAPANESE, "models/japanese.model")
+seg = Segmenter.open("models/japanese.model")
 
 seg.segment("これはテストです。")
 # ['これ', 'は', 'テスト', 'です', '。']
@@ -43,23 +43,16 @@ seg.segment_batch(["これはテストです。", "東京都から神奈川県�
 For space-delimited languages the whitespace comes back as its own token, so the tokens always reconstruct the input:
 
 ```python
-Segmenter.open("ko", "models/korean.model").segment("안녕하세요 반갑습니다")
+Segmenter.open("models/korean.model").segment("안녕하세요 반갑습니다")
 # ['안녕하세요', ' ', '반갑습니다']
-```
-
-Language names work anywhere a `Language` does:
-
-```python
-Segmenter.open("ja", "models/japanese.model")
-Segmenter.open("japanese", "models/japanese.model")
 ```
 
 ### POS tagging
 
 ```python
-from litsea import Language, Segmenter
+from litsea import Segmenter
 
-seg = Segmenter.open(Language.JAPANESE, "models/japanese_pos.model")
+seg = Segmenter.open("models/japanese_pos.model")
 seg.has_pos
 # True
 
@@ -74,14 +67,14 @@ for token in seg.segment_with_pos("これはテストです。"):
 
 `start` and `end` are byte offsets into the input, so `text.encode()[token.start:token.end].decode()` gives the surface back. They are exact for both segmentation and POS output, including for space-preserving languages such as Korean and English.
 
-Calling `segment_with_pos` on a segmentation-only model raises `PosUnavailableError`.
+Calling `segment_with_pos` on a segmentation model raises `PosUnavailableError`.
 
 ### User dictionary
 
 Words passed as `user_words` are emitted as single tokens where they occur, without retraining; every constructor accepts it as a keyword argument.
 
 ```python
-seg = Segmenter.open(Language.JAPANESE, "models/japanese.model", user_words=["雪だるま", "新幹線"])
+seg = Segmenter.open("models/japanese.model", user_words=["雪だるま", "新幹線"])
 
 seg.segment("雪だるまを作る")
 # ['雪だるま', 'を', '作る']   (without the dictionary: ['雪', 'だる', 'ま', 'を', '作る'])
@@ -92,7 +85,7 @@ In some languages, such as English and Korean ([the list](https://mosuka.github.
 With a POS model, `user_word_tags` (a dict of words and UPOS tags) registers further words whose tokens `segment_with_pos` gives the registered tag, ahead of the model's own tagging:
 
 ```python
-seg = Segmenter.open(Language.JAPANESE, "models/japanese_pos.model", user_word_tags={"チャットGPT": "PROPN"})
+seg = Segmenter.open("models/japanese_pos.model", user_word_tags={"チャットGPT": "PROPN"})
 
 [f"{t.surface}/{t.pos.name}" for t in seg.segment_with_pos("チャットGPTに聞く")]
 # ['チャットGPT/PROPN', 'に/ADP', '聞く/VERB']   (in user_words instead: 'チャットGPT/NOUN')
@@ -101,50 +94,41 @@ seg = Segmenter.open(Language.JAPANESE, "models/japanese_pos.model", user_word_t
 ### Other model sources
 
 ```python
-Segmenter.from_bytes(Language.KOREAN, open("korean.model", "rb").read())
-Segmenter.from_uri(Language.CHINESE, "https://example.com/chinese.model")
+Segmenter.from_bytes(open("korean.model", "rb").read())
+Segmenter.from_uri("https://example.com/chinese.model")
 ```
 
 ### Training
 
+A training reads a corpus and writes a finished model:
+
 ```python
-from litsea import CancelToken, Extractor, Language, Trainer
+from litsea import Language, train_pos, train_segmentation
 
-Extractor(Language.JAPANESE).extract("corpus.txt", "features.txt")
-
-metrics = Trainer(0.01, 10_000, "features.txt").train("japanese.model")
+metrics = train_segmentation(Language.JAPANESE, "corpus.txt", "japanese.model")
 print(f"accuracy: {metrics.accuracy:.2f}%")
-```
 
-Two-stage (segmentation + POS) training:
-
-```python
-from litsea import Extractor, Language, TwoStageTrainer
-
-Extractor(Language.JAPANESE).extract_two_stage("corpus_pos.txt", "features", feature_set="fast")
-
-metrics = TwoStageTrainer(10, "features").train("japanese_pos.model")
+# A model that also tags needs a corpus whose words have UPOS tags.
+metrics = train_pos(Language.JAPANESE, "corpus_pos.txt", "japanese_pos.model", epochs=20)
 print(metrics.stage1.accuracy, metrics.stage2.accuracy)
 ```
 
-A `TwoStageTrainer` can only be used once — training collapses stage 1 into an AdaBoost model, which consumes the trainer. `available` reports whether it can still run.
+A language name or code works anywhere a `Language` does: `"japanese"` and `"ja"` are `Language.JAPANESE`. `train_adaboost` makes a segmentation model of a few kilobytes. The options are those of the `litsea train` command, and give the same model.
 
-### Cancelling a training run
+### Cancelling a training
 
 Training releases the GIL, so another thread can stop it:
 
 ```python
 import threading
-from litsea import CancelToken, Trainer
+from litsea import CancelToken, Language, train_segmentation
 
 cancel = CancelToken()
-trainer = Trainer(0.01, 100_000, "features.txt")
-
 threading.Timer(60.0, cancel.cancel).start()
-metrics = trainer.train("japanese.model", cancel=cancel)
+metrics = train_segmentation(Language.JAPANESE, "corpus.txt", "japanese.model", epochs=20, cancel=cancel)
 ```
 
-Cancelling is **not** an error: training stops at its next check point, still writes the partially trained model, and returns its metrics.
+Cancelling is **not** an error: training stops at its next check point, still writes the partially trained model, and returns its metrics. Only a training that is cancelled before it has learned anything has no model to write, and raises `LitseaError`.
 
 The binding never installs a signal handler, so Ctrl-C handling stays yours.
 
@@ -154,16 +138,16 @@ Every exception derives from `LitseaError`, so one `except` clause catches them 
 
 | Exception | Raised when |
 |-----------|-------------|
-| `InvalidArgumentError` | Unknown language name, unknown feature set, reused trainer, `user_words_gate` outside `0.0`-`1.0`, a `user_word_tags` value that is not a UPOS tag |
-| `ModelError` | Download failed, or the file is a legacy joint POS model |
+| `InvalidArgumentError` | Unknown language name, unknown feature set or corpus format, an option out of its range, `user_words_gate` outside `0.0`-`1.0`, a `user_word_tags` value that is not a UPOS tag |
+| `ModelError` | The model could not be downloaded |
 | `IoError` | A file could not be read or written |
-| `ParseError` | The model or training data is malformed |
+| `ParseError` | The model or the corpus is malformed, or the model is one of Litsea 0.20 or earlier |
 | `UnsupportedError` | The scheme or operation is unavailable in this build |
-| `PosUnavailableError` | POS tagging requested from a segmentation-only model |
+| `PosUnavailableError` | POS tagging requested from a segmentation model |
 
 ## Threading
 
-A `Segmenter` is immutable and safe to share between threads. `segment_batch`, `segment_with_pos_batch`, `extract`, and every `train` release the GIL. Single-sentence `segment` and `segment_with_pos` keep it: releasing would require copying the input string, which costs more than segmenting one sentence.
+A `Segmenter` is immutable and safe to share between threads. `segment_batch`, `segment_with_pos_batch`, and the trainings release the GIL. Single-sentence `segment` and `segment_with_pos` keep it: releasing would require copying the input string, which costs more than segmenting one sentence.
 
 ## Development
 

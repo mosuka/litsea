@@ -35,7 +35,7 @@ An app that has `mavenLocal()` in its repositories then adds it as above, with t
 
 ## Getting a model
 
-The AAR contains no models. Download one from the [`models/`](https://github.com/mosuka/litsea/tree/main/models) directory — see [Pre-trained Models](../pre-trained-models.md) — and put it in the assets of the app (`src/main/assets/`), or let the app fetch it. The model identifies its own kind, so `hasPos()` reports what was loaded and no flag is needed.
+The AAR contains no models. Download one from the [`models/`](https://github.com/mosuka/litsea/tree/main/models) directory — see [Pre-trained Models](../pre-trained-models.md) — and put it in the assets of the app (`src/main/assets/`), or let the app fetch it. The model says its language and whether it tags; `hasPos()` reports the latter.
 
 ## Segmentation and POS tagging
 
@@ -43,7 +43,7 @@ An asset is not a file, so its bytes go to `Segmenter.fromBytes`. In Kotlin:
 
 ```kotlin
 val model = context.assets.open("japanese.model").use { it.readBytes() }
-Segmenter.fromBytes(Language.JAPANESE, model).use { segmenter ->
+Segmenter.fromBytes(model).use { segmenter ->
     println(segmenter.segment("東京都に住んでいます。").joinToString(" / "))
 }
 ```
@@ -62,7 +62,7 @@ try (InputStream in = context.getAssets().open("japanese.model")) {
     model.write(buffer, 0, read);
   }
 }
-try (Segmenter segmenter = Segmenter.fromBytes(Language.JAPANESE, model.toByteArray())) {
+try (Segmenter segmenter = Segmenter.fromBytes(model.toByteArray())) {
   System.out.println(String.join(" / ", segmenter.segment("東京都に住んでいます。")));
 }
 ```
@@ -71,7 +71,7 @@ With a model that tags (`hasPos()`), `segmentWithPos` gives each token its tag a
 
 ```kotlin
 val model = context.assets.open("japanese_pos.model").use { it.readBytes() }
-Segmenter.fromBytes(Language.JAPANESE, model).use { segmenter ->
+Segmenter.fromBytes(model).use { segmenter ->
     for (token in segmenter.segmentWithPos("これはテストです。")) {
         println("${token.start()}-${token.end()} ${token.surface()} ${token.pos()}")
     }
@@ -120,7 +120,7 @@ Words that are to be single tokens are options of the methods that load a model:
 
 ```kotlin
 val options = SegmenterOptions.builder().userWords(listOf("雪だるま", "新幹線")).build()
-Segmenter.fromBytes(Language.JAPANESE, model, options).use { segmenter ->
+Segmenter.fromBytes(model, options).use { segmenter ->
     println(segmenter.segment("雪だるまを作る").joinToString(" / "))
 }
 ```
@@ -137,16 +137,11 @@ The library trains on a device as it does on the desktop, with files of the app,
 
 ```kotlin
 val corpus = File(filesDir, "corpus.txt").toPath()
-val features = File(filesDir, "features.txt").toPath()
-FeatureExtractor(Language.JAPANESE).extract(corpus, features)
-// At most 100 rounds.
-Trainer(0.01, 100, features).use { trainer ->
-    val metrics = trainer.train(model)
-    println("Accuracy: ${metrics.accuracy()}%")
-}
+val metrics = Trainer.trainSegmentation(Language.JAPANESE, corpus, model)
+println("Accuracy: ${metrics.accuracy()}%")
 ```
 
-See the [page of the Java library](java.md#training) for the other trainers and for stopping a training.
+See the [page of the Java library](java.md#training) for the other trainings, their options and stopping them.
 
 ## Errors, lifetimes and threads
 
@@ -154,7 +149,7 @@ They are those of the [Java library](java.md#errors). A failure is a `LitseaExce
 
 ```kotlin
 try {
-    Segmenter.fromBytes(Language.JAPANESE, model).use { it.segment("これはテストです。") }
+    Segmenter.fromBytes(model).use { it.segment("これはテストです。") }
 } catch (e: LitseaException) {
     println(e.kind())
 }

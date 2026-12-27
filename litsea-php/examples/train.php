@@ -24,18 +24,11 @@ if ($argc !== 3) {
 
 [, $corpus, $model] = $argv;
 
-$workDir = sys_get_temp_dir() . '/litsea-' . bin2hex(random_bytes(6));
-mkdir($workDir, 0o700, true);
-$features = $workDir . '/features.txt';
-
-printf("extracting features from %s ...\n", $corpus);
-(new Litsea\Extractor('japanese'))->extract($corpus, $features);
-
-echo "training ...\n";
-$metrics = (new Litsea\Trainer(0.01, 10000, $features))->train($model);
+printf("training on %s ...\n", $corpus);
+$metrics = Litsea\train_segmentation('japanese', $corpus, $model, epochs: 20);
 
 printf("wrote %s\n", $model);
 printf("  accuracy:  %.2f%%\n", $metrics->accuracy);
-printf("  precision: %.2f%%\n", $metrics->precision);
-printf("  recall:    %.2f%%\n", $metrics->recall);
+printf("  precision: %.2f%%\n", $metrics->macroPrecision);
+printf("  recall:    %.2f%%\n", $metrics->macroRecall);
 printf("  instances: %d\n", $metrics->numInstances);

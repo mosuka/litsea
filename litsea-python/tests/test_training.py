@@ -1,163 +1,230 @@
-"""Feature extraction, training, and cancellation."""
+"""Training and cancellation."""
 
 from __future__ import annotations
 
+import re
+import subprocess
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
-from conftest import run_cli
+from conftest import REPO_ROOT
 from litsea import (
     CancelToken,
-    Extractor,
     InvalidArgumentError,
+    IoError,
     Language,
-    PerceptronTrainer,
+    LitseaError,
+    MulticlassMetrics,
+    ParseError,
     Segmenter,
-    Trainer,
-    TwoStageTrainer,
+    train_adaboost,
+    train_pos,
+    train_segmentation,
 )
 
-SENTENCES = [
-    "これ は テスト です 。",
-    "隣 の 客 は よく 柿 食う 客 だ",
-    "東京 都 から 神奈川 県 へ 引っ越し た",
+CORPORA = REPO_ROOT / "litsea-c" / "tests" / "corpora"
+CORPUS = CORPORA / "corpus.txt"
+CORPUS_POS = CORPORA / "corpus_pos.txt"
+
+
+def train_with_cli(binary: Path, args: list[str], corpora: list[Path], model: Path) -> bytes:
+    """Train a model with the CLI and return it."""
+    subprocess.run(
+        [str(binary), "train", "-l", "japanese", *args, *map(str, corpora), str(model)],
+        check=True,
+        capture_output=True,
+    )
+    return model.read_bytes()
+
+
+# Each option on its own, next to the option of the CLI: one that is dropped,
+# or given in the place of another, makes another model.
+OPTIONS: list[tuple[Callable[..., Any], dict[str, Any], list[str]]] = [
+    (train_segmentation, {}, []),
+    (train_segmentation, {"epochs": 3}, ["--epochs", "3"]),
+    (train_segmentation, {"tag_free": True}, ["--tag-free"]),
+    (train_segmentation, {"prune": 40}, ["--prune", "40"]),
+    (train_segmentation, {"format": "tsv"}, ["--format", "tsv"]),
+    (train_pos, {}, ["--pos"]),
+    (train_pos, {"epochs": 3}, ["--pos", "--epochs", "3"]),
+    (train_pos, {"feature_set": "full"}, ["--pos", "--stage2-features", "full"]),
+    (train_pos, {"dominance": 0.8}, ["--pos", "--dominance", "0.8"]),
+    (train_adaboost, {}, ["--adaboost"]),
+    (train_adaboost, {"iterations": 3}, ["--adaboost", "--iterations", "3"]),
+    (train_adaboost, {"threshold": 0.1}, ["--adaboost", "--threshold", "0.1"]),
+    (train_adaboost, {"tag_free": True}, ["--adaboost", "--tag-free"]),
+    (train_adaboost, {"format": "tsv"}, ["--adaboost", "--format", "tsv"]),
 ]
 
-POS_SENTENCES = [
-    "これ/PRON は/ADP テスト/NOUN です/AUX 。/PUNCT",
-    "隣/NOUN の/ADP 客/NOUN は/ADP よく/ADV 柿/NOUN 食う/VERB 客/NOUN だ/AUX",
-    "東京/PROPN 都/NOUN から/ADP 神奈川/PROPN 県/NOUN へ/ADP 引っ越し/VERB た/AUX",
-]
+
+@pytest.mark.parametrize(
+    ("train", "options", "args"),
+    OPTIONS,
+    ids=lambda value: getattr(value, "__name__", None) or " ".join(map(str, value)) or "defaults",
+)
+def test_trains_the_model_of_the_cli(
+    tmp_path: Path, litsea_cli: Path, train: Callable[..., Any], options: dict[str, Any], args: list[str]
+) -> None:
+    """A function and `litsea train` make the same model, byte for byte."""
+    corpora = [CORPUS_POS if train is train_pos else CORPUS]
+    if "format" in options:
+        # One corpus with tabs, where every line of the other is then a word.
+        tabs = tmp_path / "corpus.tsv"
+        tabs.write_text(CORPUS.read_text(encoding="utf-8").replace(" ", "\t"), encoding="utf-8")
+        corpora.append(tabs)
+    model = tmp_path / "python.model"
+
+    train(Language.JAPANESE, corpora, model, **options)
+
+    assert model.read_bytes() == train_with_cli(litsea_cli, args, corpora, tmp_path / "cli.model")
+    if options:
+        train(Language.JAPANESE, corpora, model)
+        assert model.read_bytes() != (tmp_path / "cli.model").read_bytes(), "the option changes nothing"
 
 
-def write_corpus(path: Path, sentences: list[str], repeats: int = 20) -> Path:
-    """Write a small corpus, repeated so training has something to learn."""
-    path.write_text("\n".join(sentences * repeats) + "\n")
-    return path
+def test_goes_on_from_a_base_model(tmp_path: Path, litsea_cli: Path) -> None:
+    """`base_model` is the model the boosting goes on from."""
+    base = tmp_path / "base.model"
+    model = tmp_path / "python.model"
+    train_adaboost("ja", CORPUS, base, iterations=3)
+
+    train_adaboost("ja", CORPUS, model, iterations=3, base_model=str(base))
+
+    args = ["--adaboost", "--iterations", "3", "--load-model", str(base)]
+    assert model.read_bytes() == train_with_cli(litsea_cli, args, [CORPUS], tmp_path / "cli.model")
+    assert len(model.read_text().splitlines()) > len(base.read_text().splitlines())
+    with pytest.raises(IoError):
+        train_adaboost("ja", CORPUS, model, base_model=str(tmp_path / "missing.model"))
 
 
-def test_extract_then_train_round_trip(tmp_path: Path, litsea_cli: Path) -> None:
-    """A model trained from Python must load in the Rust CLI."""
-    corpus = write_corpus(tmp_path / "corpus.txt", SENTENCES)
-    features = tmp_path / "features.txt"
-    model = tmp_path / "trained.model"
+def test_reads_one_corpus_or_several(tmp_path: Path) -> None:
+    """A path is one corpus; the files of a sequence are read in its order."""
+    lines = CORPUS.read_text(encoding="utf-8").splitlines(keepends=True)
+    parts = [tmp_path / "1.txt", tmp_path / "2.txt"]
+    parts[0].write_text("".join(lines[:7]), encoding="utf-8")
+    parts[1].write_text("".join(lines[7:]), encoding="utf-8")
 
-    Extractor(Language.JAPANESE).extract(corpus, features)
-    assert features.exists()
+    def trained(corpus: Any) -> bytes:
+        model = tmp_path / "trained.model"
+        train_segmentation(Language.JAPANESE, corpus, model)
+        return model.read_bytes()
 
-    metrics = Trainer(0.01, 20, features).train(model)
-    assert metrics.num_instances > 0
-    assert 0.0 <= metrics.accuracy <= 100.0
-    assert "accuracy" in repr(metrics)
-
-    # The CLI is the independent check that the file is a valid model.
-    output = run_cli(litsea_cli, ["segment", "-l", "japanese", str(model)], "これはテストです。\n")
-    assert output and output[0]
-
-    # And the binding agrees with the CLI on the freshly trained model.
-    assert Segmenter.open(Language.JAPANESE, model).segment("これはテストです。") == output[0].split(" ")
-
-
-def test_tag_free_extraction_is_smaller(tmp_path: Path) -> None:
-    """`tag_free=True` drops the tag-dependent templates."""
-    corpus = write_corpus(tmp_path / "corpus.txt", SENTENCES)
-    extractor = Extractor(Language.JAPANESE)
-
-    full = tmp_path / "full.txt"
-    lean = tmp_path / "lean.txt"
-    extractor.extract(corpus, full)
-    extractor.extract(corpus, lean, tag_free=True)
-
-    assert lean.stat().st_size < full.stat().st_size
+    one = trained(CORPUS)
+    assert trained(str(CORPUS)) == one
+    assert trained([str(CORPUS)]) == one
+    assert trained(tuple(parts)) == one
+    assert trained(parts[::-1]) != one
+    with pytest.raises(TypeError):
+        trained(1)
 
 
-def test_two_stage_training_round_trip(tmp_path: Path) -> None:
-    """Two-stage training produces a POS-capable model."""
-    corpus = write_corpus(tmp_path / "corpus_pos.txt", POS_SENTENCES)
-    prefix = tmp_path / "features"
-    model = tmp_path / "two_stage.model"
+def check_stage(metrics: MulticlassMetrics) -> None:
+    """Check that the numbers of the metrics fit each other."""
+    assert sum(metrics.gold_per_class.values()) == metrics.num_instances > 0
+    assert sum(metrics.predicted_per_class.values()) == metrics.num_instances
+    correct = sum(metrics.correct_per_class.values())
+    assert metrics.accuracy == pytest.approx(100.0 * correct / metrics.num_instances)
+    assert metrics.accuracy > 90.0
 
-    Extractor(Language.JAPANESE).extract_two_stage(corpus, prefix, feature_set="fast")
-    for suffix in ("stage1", "stage2", "lexicon"):
-        assert (tmp_path / f"features.{suffix}").exists()
 
-    trainer = TwoStageTrainer(3, prefix)
-    assert trainer.available
-    metrics = trainer.train(model)
-    assert metrics.stage1.num_instances > 0
-    assert metrics.stage2.num_instances > 0
+def test_metrics_and_models(tmp_path: Path) -> None:
+    """The metrics are those of the training, and the models load."""
+    model = tmp_path / "japanese.model"
+    segmentation = train_segmentation(Language.JAPANESE, CORPUS, model)
+    check_stage(segmentation)
+    assert set(segmentation.gold_per_class) == {"B", "O"}
+    seg = Segmenter.open(model)
+    assert not seg.has_pos
+    assert "".join(seg.segment("これはテストです。")) == "これはテストです。"
 
-    seg = Segmenter.open(Language.JAPANESE, model)
+    pos = train_pos(Language.JAPANESE, CORPUS_POS, model)
+    check_stage(pos.stage1)
+    check_stage(pos.stage2)
+    assert set(pos.stage1.gold_per_class) == {"B", "O"}
+    assert "NOUN" in pos.stage2.gold_per_class
+    seg = Segmenter.open(model)
     assert seg.has_pos
-    tokens = seg.segment_with_pos("これはテストです。")
-    assert tokens
-    assert all(token.pos is not None for token in tokens)
+    assert all(token.pos is not None for token in seg.segment_with_pos("これはテストです。"))
+
+    boosted = train_adaboost(Language.JAPANESE, CORPUS, model)
+    places = [boosted.true_positives, boosted.false_positives, boosted.false_negatives, boosted.true_negatives]
+    assert sum(places) == boosted.num_instances > 0
+    assert boosted.accuracy > 90.0
+    assert "accuracy" in repr(boosted)
 
 
-def test_two_stage_trainer_cannot_be_reused(tmp_path: Path) -> None:
-    """The trainer is consumed by training, and says so."""
-    corpus = write_corpus(tmp_path / "corpus_pos.txt", POS_SENTENCES)
-    prefix = tmp_path / "features"
-    model = tmp_path / "two_stage.model"
+@pytest.mark.parametrize("train", [train_segmentation, train_pos, train_adaboost])
+def test_refused_trainings(tmp_path: Path, train: Callable[..., Any]) -> None:
+    """A training that cannot start raises, and leaves the files alone."""
+    model = tmp_path / "trained.model"
+    mixed = tmp_path / "mixed.txt"
+    mixed.write_text("これ/PRON は/ADP\nテスト です/AUX\n", encoding="utf-8")
 
-    Extractor(Language.JAPANESE).extract_two_stage(corpus, prefix)
-    trainer = TwoStageTrainer(1, prefix)
-    trainer.train(model)
+    with pytest.raises(IoError):
+        train("ja", [CORPUS_POS, tmp_path / "missing.txt"], model)
+    with pytest.raises(IoError):
+        train("ja", CORPUS_POS, tmp_path / "missing" / "trained.model")
+    with pytest.raises(ParseError):
+        train("ja", mixed, model)
+    with pytest.raises(InvalidArgumentError):
+        train("ja", [], model)
+    with pytest.raises(InvalidArgumentError, match="klingon"):
+        train("klingon", CORPUS_POS, model)
+    with pytest.raises(InvalidArgumentError, match="csv"):
+        train("ja", CORPUS_POS, model, format="csv")
+    with pytest.raises(InvalidArgumentError, match=re.escape(mixed.name)):
+        train("ja", CORPUS_POS, mixed)
 
-    assert not trainer.available
-    with pytest.raises(InvalidArgumentError, match="already been used"):
-        trainer.train(model)
-
-
-def test_perceptron_trainer(tmp_path: Path) -> None:
-    """The perceptron trainer trains from stage-2 features."""
-    corpus = write_corpus(tmp_path / "corpus_pos.txt", POS_SENTENCES)
-    prefix = tmp_path / "features"
-    model = tmp_path / "perceptron.model"
-
-    Extractor(Language.JAPANESE).extract_two_stage(corpus, prefix)
-    metrics = PerceptronTrainer(2, tmp_path / "features.stage2").train(model)
-
-    assert metrics.num_instances > 0
-    assert metrics.gold_per_class
-    assert model.exists()
+    assert mixed.read_text(encoding="utf-8").startswith("これ/PRON")
+    assert not model.exists()
 
 
-def test_cancel_before_training_still_writes_a_model(tmp_path: Path) -> None:
-    """Cancelling is cooperative: it is not an error."""
-    corpus = write_corpus(tmp_path / "corpus.txt", SENTENCES)
-    features = tmp_path / "features.txt"
+def test_refused_options(tmp_path: Path) -> None:
+    """An option out of its range is refused, by its name."""
+    model = tmp_path / "trained.model"
+    with pytest.raises(InvalidArgumentError, match="epoch"):
+        train_segmentation("ja", CORPUS, model, epochs=0)
+    with pytest.raises(InvalidArgumentError, match="epoch"):
+        train_pos("ja", CORPUS_POS, model, epochs=0)
+    with pytest.raises(InvalidArgumentError, match="turbo"):
+        train_pos("ja", CORPUS_POS, model, feature_set="turbo")
+    with pytest.raises(InvalidArgumentError, match="dominance"):
+        train_pos("ja", CORPUS_POS, model, dominance=1.5)
+    with pytest.raises(InvalidArgumentError, match="tag"):
+        train_pos("ja", CORPUS, model)
+    assert not model.exists()
+
+
+@pytest.mark.parametrize("train", [train_segmentation, train_pos, train_adaboost])
+def test_cancel_before_training(tmp_path: Path, train: Callable[..., Any]) -> None:
+    """A training that has learned nothing has no model to write."""
     model = tmp_path / "cancelled.model"
-
-    Extractor(Language.JAPANESE).extract(corpus, features)
-
     cancel = CancelToken()
     cancel.cancel()
     assert cancel.cancelled
 
-    metrics = Trainer(0.01, 100_000, features).train(model, cancel=cancel)
-    assert metrics.num_instances > 0
-    assert model.exists()
+    with pytest.raises(LitseaError) as excinfo:
+        train(Language.JAPANESE, CORPUS_POS, model, cancel=cancel)
+
+    # No subclass: nothing is wrong with the arguments.
+    assert excinfo.type is LitseaError
+    assert not model.exists()
 
 
 def test_training_releases_the_gil(tmp_path: Path) -> None:
     """Another Python thread must be able to run while training does.
 
-    If `train` held the GIL, the canceller thread could not execute until
-    training returned, so its timestamp would land after training finished.
+    If the training held the GIL, the canceller thread could not execute
+    until it returned, so its timestamp would land after training finished.
 
-    The iteration count is bounded (~35 ms per iteration on this corpus, so
-    ~7 s uncancelled) so that a regression fails the assertion instead of
-    hanging the suite.
+    The number of epochs is bounded, to some seconds without the cancelling,
+    so that a regression fails the assertion instead of hanging the suite.
     """
-    corpus = write_corpus(tmp_path / "corpus.txt", SENTENCES, repeats=400)
-    features = tmp_path / "features.txt"
     model = tmp_path / "cancelled.model"
-
-    Extractor(Language.JAPANESE).extract(corpus, features)
-
     cancel = CancelToken()
     started = threading.Event()
     cancelled_at: list[float] = []
@@ -171,10 +238,9 @@ def test_training_releases_the_gil(tmp_path: Path) -> None:
     thread = threading.Thread(target=canceller)
     thread.start()
 
-    trainer = Trainer(0.0, 200, features)
     started.set()
     train_started = time.monotonic()
-    metrics = trainer.train(model, cancel=cancel)
+    metrics = train_segmentation(Language.JAPANESE, CORPUS, model, epochs=3_000, cancel=cancel)
     train_finished = time.monotonic()
     thread.join(timeout=30.0)
 
@@ -182,5 +248,6 @@ def test_training_releases_the_gil(tmp_path: Path) -> None:
     assert train_started < cancelled_at[0] < train_finished, (
         "the canceller ran outside the training window, so the GIL was not released"
     )
-    assert metrics.num_instances > 0
-    assert model.exists()
+    # Cancelling is no error: the model is written as far as it was trained.
+    check_stage(metrics)
+    assert Segmenter.open(model).segment("これはテストです。")

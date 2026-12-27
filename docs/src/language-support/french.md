@@ -25,7 +25,7 @@ and UD French-PUD and UD French-PoitevinDIVITAL have no train split.
 UD splits a contraction into the words it stands for: `du` into `de` +
 `le`, `au` into `à` + `le`, `des` into `de` + `les`, `aux` into `à` +
 `les`. Their words do not spell the token, so the token cannot be cut
-into them. `scripts/corpus_udtreebank.sh` keeps such a token whole, with
+into them. `litsea corpus convert` keeps such a token whole, with
 the tag of its first word: `du/ADP`. In the GSD train split there are
 9,521 of them, and the first word of each is `ADP` (9,479 `ADP` + `DET`,
 42 `ADP` + `PRON`). A tag that joins the two (`ADP+DET`) is not possible:
@@ -49,9 +49,9 @@ the digit groups of a number (`10 000`): U+00A0 in word processors, and
 U+202F (narrow no-break space) before `;` `!` `?` `%` and in numbers in
 typeset text. Some text has no space next to the marks at all
 (`Bonjour!`). None of these occurs in the training text, so
-`scripts/typeset_french.py` rewrites half of the training sentences
-(each with a chance of 0.5, drawn from a generator with seed 1) in one
-of three styles, chosen with equal chance:
+[`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment) rewrites half
+of the training sentences (each with a chance of 0.5) in one of three styles,
+chosen with equal chance:
 
 | Style | Apostrophe | Before `:` | Before `;` `!` `?` `%` | Inside guillemets | In numbers |
 |-------|-----------|-----------|------------------------|-------------------|-----------|
@@ -60,7 +60,8 @@ of three styles, chosen with equal chance:
 | `nnbsp` | U+2019 | U+00A0 | U+202F | U+00A0 | U+202F |
 
 A fourth style, `tight` (no space next to the marks, except before `%`),
-is used for scoring only; adding it to the training data did not help.
+is used for scoring only (`--typeset 1 --style tight`); adding it to the
+training data did not help.
 
 ## Character Types
 
@@ -138,7 +139,7 @@ points on ParisStories dev (SE 0.25) and 5.23 on Rhapsodie dev (SE
 Both models are trained on the train splits of the three treebanks, half
 of each rewritten as above (17,125 sentences), with 580 sentences added
 for titles (`Mme.`) and initials and some sentences joined into one line
-(13,333 lines; issue #501, see [Preparing a
+(13,421 lines; issue #501, see [Preparing a
 Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line)),
 and scored on the test splits with `litsea evaluate`, space
 tokens excluded from scoring. "Rule" splits at spaces and around each punctuation or symbol
@@ -147,35 +148,38 @@ test split rewritten in each style.
 
 | Test split | Sentences | Rule | `french.model` Word F1 | `french_pos.model` Word F1 | Tagged Word F1 |
 |------------|----------:|-----:|-----------------------:|---------------------------:|---------------:|
-| GSD | 416 | 90.22% | 99.77% | 99.79% | 94.78% |
-| GSD, `curly` | 416 | 90.22% | 99.77% | 99.79% | 94.75% |
-| GSD, `nbsp` | 416 | 90.22% | 99.77% | 99.79% | 94.75% |
-| GSD, `nnbsp` | 416 | 90.22% | 99.77% | 99.79% | 94.76% |
-| GSD, `tight` | 416 | 90.22% | 99.77% | 99.79% | 94.74% |
-| ParisStories | 697 | 91.58% | 99.73% | 99.68% | 95.00% |
-| Rhapsodie | 840 | 88.94% | 99.61% | 99.62% | 94.87% |
+| GSD | 416 | 90.22% | 99.78% | 99.81% | 94.77% |
+| GSD, `curly` | 416 | 90.22% | 99.78% | 99.81% | 94.78% |
+| GSD, `nbsp` | 416 | 90.22% | 99.77% | 99.81% | 94.77% |
+| GSD, `nnbsp` | 416 | 90.22% | 99.78% | 99.81% | 94.77% |
+| GSD, `tight` | 416 | 90.22% | 99.75% | 99.79% | 94.71% |
+| ParisStories | 697 | 91.58% | 99.61% | 99.66% | 94.98% |
+| Rhapsodie | 840 | 88.94% | 99.59% | 99.62% | 94.88% |
 
-The GSD test split is in `resources/eval/` (`french_gsd_test.tsv` and
-`french_gsd_test_pos_spaced.tsv`).
+With other seeds of the random choices in the corpus (0 to 7), the Word F1
+of `french.model` is 99.74% to 99.79% on GSD and 99.61% to 99.74% on
+ParisStories.
+
+The GSD test split is in `resources/eval/` (`french_gsd_test.tsv`).
 
 ### french.model
 
 - **Training corpus**: the three train splits, half rewritten, sentences
-  added for titles and initials, some sentences joined (13,333 lines, space-preserving TSV corpus)
+  added for titles and initials, some sentences joined (13,421 lines, space-preserving TSV corpus)
 - **Training options**: `--tag-free`, the base templates and
-  `TW`, 20 epochs of Averaged Perceptron training, collapsed to AdaBoost
-  scalar weights, not pruned (9,733 features) -- see
+  `TW`, 20 epochs of Averaged Perceptron training, collapsed to one
+  weight per feature, not pruned (9,458 features) -- see
   [Training Procedure](../pre-trained-models.md#training-procedure)
-- **Word F1 (held-out)**: 99.77% on GSD (precision 99.76%, recall 99.78%)
+- **Word F1 (held-out)**: 99.78% on GSD (precision 99.76%, recall 99.80%)
 - **Boundary F1 (held-out)**: 99.89% on GSD
-- **File size**: ~263 KB
+- **File size**: ~255 KB
 
 ### french_pos.model
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `full`, stage 1 with `TW`, 20 epochs
-- **Word F1 (held-out)**: 99.79% on GSD
-- **Tagged Word F1 (held-out)**: 94.78% on GSD
+- **Word F1 (held-out)**: 99.81% on GSD
+- **Tagged Word F1 (held-out)**: 94.77% on GSD
 - **File size**: ~4.8 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#french_posmodel)
 
@@ -189,9 +193,9 @@ over the underlying sentences (see [License](../license.md)).
 ## Example
 
 ```sh
-echo "L’école est fermée aujourd’hui, mais le marché du samedi reste ouvert." | litsea segment -l french ./models/french.model
+echo "L’école est fermée aujourd’hui, mais le marché du samedi reste ouvert." | litsea segment ./models/french.model
 # L’ école   est   fermée   aujourd’hui ,   mais   le   marché   du   samedi   reste   ouvert .
 
-echo "Je suis allé au marché avec des amis." | litsea segment --pos -l fr ./models/french_pos.model
+echo "Je suis allé au marché avec des amis." | litsea segment ./models/french_pos.model
 # Je/PRON  /X suis/AUX  /X allé/VERB  /X au/ADP  /X marché/NOUN  /X avec/ADP  /X des/DET  /X amis/NOUN ./PUNCT
 ```

@@ -16,7 +16,7 @@ import (
 // are. The documentation quotes their lines (TestTheDocumentationQuotesCodeThatRuns).
 
 func Example() {
-	segmenter, err := litsea.Open(litsea.Japanese, "models/japanese.model")
+	segmenter, err := litsea.Open("models/japanese.model")
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -32,7 +32,7 @@ func Example() {
 }
 
 func ExampleSegmenter_SegmentWithPOS() {
-	segmenter, err := litsea.Open(litsea.Japanese, "models/japanese_pos.model")
+	segmenter, err := litsea.Open("models/japanese_pos.model")
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -54,7 +54,7 @@ func ExampleSegmenter_SegmentWithPOS() {
 }
 
 func ExampleSegmenter_SegmentBatch() {
-	segmenter, err := litsea.Open(litsea.English, "models/english.model")
+	segmenter, err := litsea.Open("models/english.model")
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func ExampleOpenBytes() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	segmenter, err := litsea.OpenBytes(litsea.Japanese, model)
+	segmenter, err := litsea.OpenBytes(model)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -88,7 +88,7 @@ func ExampleOpenBytes() {
 }
 
 func ExampleWithUserWords() {
-	segmenter, err := litsea.Open(litsea.Japanese, "models/japanese.model",
+	segmenter, err := litsea.Open("models/japanese.model",
 		litsea.WithUserWords("雪だるま", "新幹線"))
 	if err != nil {
 		log.Fatal(err)
@@ -105,7 +105,7 @@ func ExampleWithUserWords() {
 }
 
 func ExampleWithUserWordTags() {
-	segmenter, err := litsea.Open(litsea.Japanese, "models/japanese_pos.model",
+	segmenter, err := litsea.Open("models/japanese_pos.model",
 		litsea.WithUserWordTags(map[string]litsea.UPOS{"チャットGPT": litsea.UPOSPropn}))
 	if err != nil {
 		log.Fatal(err)
@@ -122,7 +122,7 @@ func ExampleWithUserWordTags() {
 }
 
 func ExampleError() {
-	_, err := litsea.Open(litsea.Japanese, "no/such.model")
+	_, err := litsea.Open("no/such.model")
 	fmt.Println(errors.Is(err, litsea.ErrIO))
 
 	var failure *litsea.Error
@@ -136,28 +136,18 @@ func ExampleError() {
 
 // trainSegmentation trains a segmentation model in a directory.
 func trainSegmentation(dir string) error {
-	corpus := "litsea-c/tests/corpora/corpus.txt"
-	features := filepath.Join(dir, "features.txt")
+	corpora := []string{"litsea-c/tests/corpora/corpus.txt"}
 	model := filepath.Join(dir, "japanese.model")
 
-	if err := litsea.Extract(litsea.Japanese, corpus, features); err != nil {
-		return err
-	}
-	// At most 100 rounds.
-	trainer, err := litsea.NewTrainer(0.01, 100, features)
+	metrics, err := litsea.TrainSegmentation(context.Background(), litsea.Japanese, corpora, model)
 	if err != nil {
 		return err
 	}
-	defer trainer.Close()
-	metrics, err := trainer.Train(context.Background(), model)
-	if err != nil {
-		return err
-	}
-	fmt.Println(metrics.Accuracy > 50)
+	fmt.Println(metrics.Accuracy > 90)
 	return nil
 }
 
-func ExampleTrainer() {
+func ExampleTrainSegmentation() {
 	dir, err := os.MkdirTemp("", "litsea")
 	if err != nil {
 		log.Fatal(err)
@@ -173,35 +163,25 @@ func ExampleTrainer() {
 // trainTagging trains a model that segments and tags in a directory, for as
 // long as a minute.
 func trainTagging(dir string) error {
-	corpus := "litsea-c/tests/corpora/corpus_pos.txt"
-	prefix := filepath.Join(dir, "features")
+	corpora := []string{"litsea-c/tests/corpora/corpus_pos.txt"}
 	model := filepath.Join(dir, "japanese_pos.model")
-
-	if err := litsea.ExtractTwoStage(litsea.Japanese, corpus, prefix); err != nil {
-		return err
-	}
-	trainer, err := litsea.NewTwoStageTrainer(10, prefix)
-	if err != nil {
-		return err
-	}
-	defer trainer.Close()
 
 	// After a minute the training stops, and the model is written as far as
 	// it was trained.
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
-	metrics, err := trainer.Train(ctx, model)
+	metrics, err := litsea.TrainPOS(ctx, litsea.Japanese, corpora, model, litsea.WithEpochs(20))
 	if err != nil {
 		return err
 	}
 	if ctx.Err() != nil {
 		fmt.Println("the training was cut short")
 	}
-	fmt.Println(metrics.Segmentation.Accuracy > 50, metrics.Tagging.Accuracy > 50)
+	fmt.Println(metrics.Segmentation.Accuracy > 90, metrics.Tagging.Accuracy > 90)
 	return nil
 }
 
-func ExampleTwoStageTrainer() {
+func ExampleTrainPOS() {
 	dir, err := os.MkdirTemp("", "litsea")
 	if err != nil {
 		log.Fatal(err)

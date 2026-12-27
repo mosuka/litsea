@@ -44,8 +44,8 @@ foreach(variant IN ITEMS shared static)
     file(MAKE_DIRECTORY "${output}")
     litsea_add_example(${variant} segment
         "0-6\tこれ\tPRON\n6-9\tは\tADP\n9-18\tテスト\tNOUN\n18-24\tです\tAUX\n24-27\t。\tPUNCT\n"
-        japanese "${LITSEA_EXAMPLE_MODEL}" "これはテストです。")
+        "${LITSEA_EXAMPLE_MODEL}" "これはテストです。")
     litsea_add_example(${variant} train
         "これ\nは\nテスト\nです\n。\n"
-        "${LITSEA_EXAMPLE_CORPUS}" "${output}/features.txt" "${output}/trained.model")
+        "${LITSEA_EXAMPLE_CORPUS}" "${output}/trained.model")
 endforeach()

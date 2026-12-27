@@ -60,22 +60,4 @@ class LitseaTest < Minitest::Test
 
     stdout.split("\n").reject(&:empty?)
   end
-
-  # Writes a small corpus, repeated so training has something to learn.
-  def write_corpus(path, sentences, repeats: 20)
-    File.write(path, "#{(sentences * repeats).join("\n")}\n")
-    path
-  end
-
-  SENTENCES = [
-    'これ は テスト です 。',
-    '隣 の 客 は よく 柿 食う 客 だ',
-    '東京 都 から 神奈川 県 へ 引っ越し た'
-  ].freeze
-
-  POS_SENTENCES = [
-    'これ/PRON は/ADP テスト/NOUN です/AUX 。/PUNCT',
-    '隣/NOUN の/ADP 客/NOUN は/ADP よく/ADV 柿/NOUN 食う/VERB 客/NOUN だ/AUX',
-    '東京/PROPN 都/NOUN から/ADP 神奈川/PROPN 県/NOUN へ/ADP 引っ越し/VERB た/AUX'
-  ].freeze
 end

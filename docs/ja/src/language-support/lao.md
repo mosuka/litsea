@@ -168,8 +168,8 @@ UPOS に従って対応付けます: 関係詞の ທີ່（タイ語の ท�
 
 - **学習コーパス**: HVULao_NLP の train（9,973 行、空白保持 TSV コーパス）
 - **学習オプション**: `--tag-free`、ベーステンプレートと `TW`、`QW`、
-  空白のまとめた判定、Averaged Perceptron を 10 エポック学習、AdaBoost の
-  スカラー重みへ畳み込み、剪定なし（94,122 特徴量） -- 詳しい手順は
+  空白のまとめた判定、Averaged Perceptron を 10 エポック学習、特徴量ごとに
+  1 つの重みへ畳み込み、剪定なし（94,122 特徴量） -- 詳しい手順は
   [学習手順](../pre-trained-models.md#学習手順)を参照
 - **単語 F1（held-out）**: 85.36%（適合率 85.54%、再現率 85.17%）
 - **境界 F1（held-out）**: 94.47%
@@ -200,8 +200,8 @@ test split は、学習用の split とまったく同じ基準では分割さ�
 hvu=$(bash scripts/download_hvulao.sh -o /tmp)
 scripts/corpus_hvulao.py --split test "$hvu" lao_hvulao_test.tsv
 scripts/corpus_hvulao.py --pos --split test "$hvu" lao_hvulao_test_pos.tsv
-litsea evaluate -l lao ./models/lao.model lao_hvulao_test.tsv
-litsea evaluate -l lao --pos ./models/lao_pos.model lao_hvulao_test_pos.tsv
+litsea evaluate ./models/lao.model lao_hvulao_test.tsv
+litsea evaluate ./models/lao_pos.model lao_hvulao_test_pos.tsv
 ```
 
 ## 学習データのライセンス
@@ -216,9 +216,9 @@ CC BY 4.0 で公開されており、同梱のモデルはこれで学習して�
 ## 使用例
 
 ```sh
-echo "ພວກເຮົາໄປໂຮງຮຽນ ແລະ ຫ້ອງສະໝຸດ" | litsea segment -l lao ./models/lao.model
+echo "ພວກເຮົາໄປໂຮງຮຽນ ແລະ ຫ້ອງສະໝຸດ" | litsea segment ./models/lao.model
 # ພວກເຮົາ ໄປ ໂຮງຮຽນ   ແລະ   ຫ້ອງສະໝຸດ
 
-echo "ມື້ນີ້ອາກາດດີຫຼາຍ ຂ້ອຍຈະໄປຫຼິ້ນ" | litsea segment --pos -l lo ./models/lao_pos.model
+echo "ມື້ນີ້ອາກາດດີຫຼາຍ ຂ້ອຍຈະໄປຫຼິ້ນ" | litsea segment ./models/lao_pos.model
 # ມື້ນີ້/NOUN ອາກາດ/NOUN ດີ/ADJ ຫຼາຍ/ADJ  /X ຂ້ອຍ/PRON ຈະ/AUX ໄປ/VERB ຫຼິ້ນ/VERB
 ```

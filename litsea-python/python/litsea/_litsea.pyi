@@ -103,13 +103,13 @@ class Token:
     def end(self) -> int: ...
 
 LanguageArg: TypeAlias = Language | str
+CorpusArg: TypeAlias = str | os.PathLike[str] | Sequence[str | os.PathLike[str]]
 
 class Segmenter:
     """A word segmenter, optionally with POS tagging."""
 
     @staticmethod
     def open(
-        language: LanguageArg,
         path: str | os.PathLike[str],
         *,
         user_words: Sequence[str] | None = None,
@@ -117,6 +117,9 @@ class Segmenter:
         user_word_tags: dict[str, str] | None = None,
     ) -> Segmenter:
         """Load a model from a filesystem path.
+
+        The model says what language it is for and whether it tags: see
+        ``language`` and ``has_pos``.
 
         ``user_words`` are emitted as single tokens where they occur;
         ``user_words_gate`` (``0.0``-``1.0``) applies a word only where the
@@ -128,7 +131,6 @@ class Segmenter:
 
     @staticmethod
     def from_bytes(
-        language: LanguageArg,
         data: bytes,
         *,
         user_words: Sequence[str] | None = None,
@@ -139,7 +141,6 @@ class Segmenter:
 
     @staticmethod
     def from_uri(
-        language: LanguageArg,
         uri: str,
         *,
         user_words: Sequence[str] | None = None,
@@ -149,9 +150,13 @@ class Segmenter:
         """Load a model from a path, ``file://`` path, or ``http(s)://`` URL."""
 
     @property
-    def language(self) -> Language: ...
+    def language(self) -> Language:
+        """The language of the model."""
+
     @property
-    def has_pos(self) -> bool: ...
+    def has_pos(self) -> bool:
+        """Whether the model tags parts of speech."""
+
     def segment(self, text: str) -> list[str]:
         """Split a sentence into tokens."""
 
@@ -168,7 +173,7 @@ class Segmenter:
         """Split and tag several sentences, releasing the GIL."""
 
 class CancelToken:
-    """A flag that asks a running training job to stop."""
+    """A flag that asks a running training to stop."""
 
     def __init__(self) -> None: ...
     def cancel(self) -> None: ...
@@ -177,7 +182,7 @@ class CancelToken:
     def cancelled(self) -> bool: ...
 
 class BinaryMetrics:
-    """Metrics from training a binary (segmentation) model."""
+    """How well a model of :func:`train_adaboost` fits its corpora."""
 
     @property
     def accuracy(self) -> float: ...
@@ -197,7 +202,7 @@ class BinaryMetrics:
     def true_negatives(self) -> int: ...
 
 class MulticlassMetrics:
-    """Metrics from training a multiclass model."""
+    """How well a model with several classes fits its corpora."""
 
     @property
     def accuracy(self) -> float: ...
@@ -215,84 +220,111 @@ class MulticlassMetrics:
     def gold_per_class(self) -> Mapping[str, int]: ...
 
 class TwoStageMetrics:
-    """Metrics from training a two-stage model."""
+    """How well each stage of a model of :func:`train_pos` fits its corpora."""
 
     @property
     def stage1(self) -> MulticlassMetrics: ...
     @property
     def stage2(self) -> MulticlassMetrics: ...
 
-class Extractor:
-    """Extracts training features from a corpus."""
+def train_segmentation(
+    language: LanguageArg,
+    corpus: CorpusArg,
+    model: str | os.PathLike[str],
+    *,
+    epochs: int = 10,
+    tag_free: bool = False,
+    prune: int | None = None,
+    format: str | None = None,
+    cancel: CancelToken | None = None,
+) -> MulticlassMetrics:
+    """Train a segmentation model from corpora.
 
-    def __init__(self, language: LanguageArg) -> None: ...
-    def extract(
-        self,
-        corpus_path: str | os.PathLike[str],
-        features_path: str | os.PathLike[str],
-        *,
-        tsv: bool = False,
-        tag_free: bool = False,
-    ) -> None: ...
-    def extract_two_stage(
-        self,
-        corpus_path: str | os.PathLike[str],
-        output_prefix: str | os.PathLike[str],
-        *,
-        feature_set: str = "fast",
-        tsv: bool = False,
-    ) -> None: ...
+    Args:
+        language: The language of the corpora.
+        corpus: The path of a corpus, or a sequence of them.
+        model: Where to write the model.
+        epochs: How many times to go through the corpora.
+        tag_free: Leave out the features that read the boundaries decided
+            before. The model is then faster, and for a language written with
+            spaces about as good.
+        prune: How many features to keep, those with the largest weights. The
+            model is then trained a second time, with these alone. ``None``
+            keeps all of them.
+        format: What separates the words of the corpora: ``"space"`` or
+            ``"tsv"``. ``None`` reads it from each corpus.
+        cancel: Ends the training early. The model is then written as far as
+            it was trained.
 
-class Trainer:
-    """Trains a segmentation model."""
-
-    def __init__(
-        self,
-        threshold: float,
-        num_iterations: int,
-        features_path: str | os.PathLike[str],
-    ) -> None: ...
-    def load_model(self, model_uri: str) -> None: ...
-    def train(
-        self,
-        model_path: str | os.PathLike[str],
-        *,
-        cancel: CancelToken | None = None,
-    ) -> BinaryMetrics: ...
-
-class PerceptronTrainer:
-    """Trains a label-agnostic Averaged Perceptron model."""
-
-    def __init__(self, num_epochs: int, features_path: str | os.PathLike[str]) -> None: ...
-    def load_model(self, model_uri: str) -> None: ...
-    def train(
-        self,
-        model_path: str | os.PathLike[str],
-        *,
-        cancel: CancelToken | None = None,
-    ) -> MulticlassMetrics: ...
-
-class TwoStageTrainer:
-    """Trains a two-stage segmentation + POS model.
-
-    A trainer can only be used once; check ``available`` before reusing one.
+    Returns:
+        How well the model fits the corpora. The classes are ``"B"``, a place
+        where a word begins, and ``"O"``, any other place.
     """
 
-    def __init__(
-        self,
-        num_epochs: int,
-        features_prefix: str | os.PathLike[str],
-        *,
-        dominance: float = 0.99,
-    ) -> None: ...
-    @property
-    def available(self) -> bool: ...
-    def train(
-        self,
-        model_path: str | os.PathLike[str],
-        *,
-        cancel: CancelToken | None = None,
-    ) -> TwoStageMetrics: ...
+def train_pos(
+    language: LanguageArg,
+    corpus: CorpusArg,
+    model: str | os.PathLike[str],
+    *,
+    epochs: int = 10,
+    feature_set: str = "fast",
+    dominance: float = 0.99,
+    format: str | None = None,
+    cancel: CancelToken | None = None,
+) -> TwoStageMetrics:
+    """Train a model that segments and tags.
+
+    Every word of the corpora must have a UPOS tag (``word/NOUN``).
+
+    Args:
+        language: As for :func:`train_segmentation`.
+        corpus: As for :func:`train_segmentation`.
+        model: As for :func:`train_segmentation`.
+        epochs: As for :func:`train_segmentation`.
+        feature_set: The features of the tagger: ``"fast"``, ``"balanced"``,
+            or ``"full"``.
+        dominance: The share of its occurrences, more than 0.5 and at most
+            1.0, that the most frequent tag of a word needs for the word to be
+            tagged without the classifier.
+        format: As for :func:`train_segmentation`.
+        cancel: As for :func:`train_segmentation`.
+
+    Returns:
+        How well the boundaries (``stage1``) and the tags (``stage2``) of the
+        model fit the corpora.
+    """
+
+def train_adaboost(
+    language: LanguageArg,
+    corpus: CorpusArg,
+    model: str | os.PathLike[str],
+    *,
+    iterations: int = 100,
+    threshold: float = 0.01,
+    tag_free: bool = False,
+    base_model: str | None = None,
+    format: str | None = None,
+    cancel: CancelToken | None = None,
+) -> BinaryMetrics:
+    """Train a segmentation model by boosting (AdaBoost).
+
+    Better than :func:`train_segmentation` for a model of a few kilobytes.
+
+    Args:
+        language: As for :func:`train_segmentation`.
+        corpus: As for :func:`train_segmentation`.
+        model: As for :func:`train_segmentation`.
+        iterations: The largest number of rounds, each of which adds a feature.
+        threshold: Stop when no feature is better than chance by this much.
+        tag_free: As for :func:`train_segmentation`.
+        base_model: The path or URL of a model to go on from. It must come
+            from this function: any other, as the bundled ones, gets worse.
+        format: As for :func:`train_segmentation`.
+        cancel: As for :func:`train_segmentation`.
+
+    Returns:
+        How well the model fits the corpora.
+    """
 
 class LitseaError(Exception):
     """Base class for every error raised by litsea."""

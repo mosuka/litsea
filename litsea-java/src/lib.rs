@@ -25,7 +25,7 @@ mod library;
 mod segmenter;
 mod test_hooks;
 mod text;
-mod trainer;
+mod train;
 mod values;
 
 use std::ffi::c_void;
@@ -44,11 +44,9 @@ use crate::segmenter::{
 use crate::test_hooks::{
     test_fail, test_freed_count, test_object_free, test_object_hold, test_object_new, test_panic,
 };
-use crate::trainer::{
-    cancel_cancel, cancel_free, cancel_is_cancelled, cancel_new, cancel_reset, extract,
-    extract_two_stage, perceptron_free, perceptron_load_model, perceptron_new, perceptron_train,
-    trainer_free, trainer_load_model, trainer_new, trainer_train, two_stage_available,
-    two_stage_free, two_stage_new, two_stage_train,
+use crate::train::{
+    cancel_cancel, cancel_free, cancel_is_cancelled, cancel_new, cancel_reset,
+    train_ada_boost_model, train_pos_model, train_segmentation_model,
 };
 use crate::values::{
     language_count, language_name, language_parse, tag_count, tag_name, tag_parse,
@@ -102,15 +100,15 @@ pub(crate) const NATIVES: &[NativeMethod] = &[
         error_policy = ThrowLitseaException,
     },
     native_method! {
-        static fn segmenter_open(language: jint, model: jbyte[], words: jbyte[], ends: jint[], tags: jint[], has_gate: jboolean, gate: jdouble) -> jlong,
+        static fn segmenter_open(model: jbyte[], words: jbyte[], ends: jint[], tags: jint[], has_gate: jboolean, gate: jdouble) -> jlong,
         error_policy = ThrowLitseaException,
     },
     native_method! {
-        static fn segmenter_open_bytes(language: jint, model: jbyte[], words: jbyte[], ends: jint[], tags: jint[], has_gate: jboolean, gate: jdouble) -> jlong,
+        static fn segmenter_open_bytes(model: jbyte[], words: jbyte[], ends: jint[], tags: jint[], has_gate: jboolean, gate: jdouble) -> jlong,
         error_policy = ThrowLitseaException,
     },
     native_method! {
-        static fn segmenter_open_uri(language: jint, uri: jbyte[], words: jbyte[], ends: jint[], tags: jint[], has_gate: jboolean, gate: jdouble) -> jlong,
+        static fn segmenter_open_uri(uri: jbyte[], words: jbyte[], ends: jint[], tags: jint[], has_gate: jboolean, gate: jdouble) -> jlong,
         error_policy = ThrowLitseaException,
     },
     native_method! {
@@ -134,14 +132,6 @@ pub(crate) const NATIVES: &[NativeMethod] = &[
         error_policy = ThrowLitseaException,
     },
     native_method! {
-        static fn extract(language: jint, corpus: jbyte[], features: jbyte[], tsv: jboolean, tag_free: jboolean),
-        error_policy = ThrowLitseaException,
-    },
-    native_method! {
-        static fn extract_two_stage(language: jint, corpus: jbyte[], prefix: jbyte[], feature_set: jint, tsv: jboolean),
-        error_policy = ThrowLitseaException,
-    },
-    native_method! {
         static fn cancel_new() -> jlong,
         error_policy = ThrowLitseaException,
     },
@@ -162,51 +152,15 @@ pub(crate) const NATIVES: &[NativeMethod] = &[
         error_policy = ThrowLitseaException,
     },
     native_method! {
-        static fn trainer_new(threshold: jdouble, iterations: jint, features: jbyte[]) -> jlong,
+        static fn train_segmentation_model(language: jint, corpora: jbyte[], ends: jint[], format: jint, model: jbyte[], epochs: jint, prune: jint, tag_free: jboolean, cancel: jlong) -> jbyte[],
         error_policy = ThrowLitseaException,
     },
     native_method! {
-        static fn trainer_free(handle: jlong),
+        static fn train_pos_model(language: jint, corpora: jbyte[], ends: jint[], format: jint, model: jbyte[], epochs: jint, feature_set: jint, dominance: jdouble, cancel: jlong) -> jbyte[],
         error_policy = ThrowLitseaException,
     },
     native_method! {
-        static fn trainer_load_model(handle: jlong, uri: jbyte[]),
-        error_policy = ThrowLitseaException,
-    },
-    native_method! {
-        static fn trainer_train(handle: jlong, cancel: jlong, model: jbyte[]) -> jbyte[],
-        error_policy = ThrowLitseaException,
-    },
-    native_method! {
-        static fn perceptron_new(epochs: jint, features: jbyte[]) -> jlong,
-        error_policy = ThrowLitseaException,
-    },
-    native_method! {
-        static fn perceptron_free(handle: jlong),
-        error_policy = ThrowLitseaException,
-    },
-    native_method! {
-        static fn perceptron_load_model(handle: jlong, uri: jbyte[]),
-        error_policy = ThrowLitseaException,
-    },
-    native_method! {
-        static fn perceptron_train(handle: jlong, cancel: jlong, model: jbyte[]) -> jbyte[],
-        error_policy = ThrowLitseaException,
-    },
-    native_method! {
-        static fn two_stage_new(epochs: jint, dominance: jdouble, prefix: jbyte[]) -> jlong,
-        error_policy = ThrowLitseaException,
-    },
-    native_method! {
-        static fn two_stage_free(handle: jlong),
-        error_policy = ThrowLitseaException,
-    },
-    native_method! {
-        static fn two_stage_available(handle: jlong) -> jboolean,
-        error_policy = ThrowLitseaException,
-    },
-    native_method! {
-        static fn two_stage_train(handle: jlong, cancel: jlong, model: jbyte[]) -> jbyte[],
+        static fn train_ada_boost_model(language: jint, corpora: jbyte[], ends: jint[], format: jint, model: jbyte[], iterations: jint, threshold: jdouble, tag_free: jboolean, base_model: jbyte[], cancel: jlong) -> jbyte[],
         error_policy = ThrowLitseaException,
     },
     native_method! {

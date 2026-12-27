@@ -20,15 +20,14 @@ The benchmarks are defined in `litsea/benches/bench.rs`:
 
 | Benchmark | Description |
 |-----------|------------|
-| `segment_short/adaboost/<language>` | Segment a short sentence (AdaBoost), one case for each language |
-| `segment_long_japanese/adaboost` | Process the full Bocchan novel (~314 KB) |
+| `segment_short/<language>` | Segment a short sentence, one case for each language |
+| `segment_long_japanese` | Process the full Bocchan novel (~314 KB) |
 | `external_corpus/*` | Corpus throughput, mirroring tokenizer-speed-bench (see below) |
 | `segment_into/*` | `segment()` vs. the buffer-reusing `segment_into()`, and `segment_with_pos()` vs. `segment_with_pos_into()`, on the `external_corpus` corpora (see below) |
 | `char_type_hiragana` | Character type classification |
-| `add_corpus` | Corpus ingestion for training |
-| `predict_adaboost` | Single AdaBoost prediction |
+| `train_one_sentence` | Train a segmentation model from a corpus of one sentence |
 
-Models are loaded synchronously with `load_model_from_path` — no async runtime is involved in the benchmarks.
+Models are loaded synchronously with `Model::open` — no async runtime is involved in the benchmarks.
 
 ## Corpus Throughput (`external_corpus`)
 

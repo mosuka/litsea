@@ -6,7 +6,7 @@ package litsea
 
 #include "litsea.h"
 
-#if LITSEA_ABI_VERSION != 1
+#if LITSEA_ABI_VERSION != 2
 #error "litsea-go: litsea.h is of another interface (LITSEA_ABI_VERSION) than this version of the module was written for. Install the C library of the version of Litsea the module has."
 #endif
 */

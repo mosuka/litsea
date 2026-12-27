@@ -1,68 +1,30 @@
 # Segmenter
 
-The `Segmenter` struct is the primary interface for word segmentation.
-
-## Definition
+A `Segmenter` finds the words of a text with a [`Model`](model.md), and with a
+POS model their UPOS tags too.
 
 ```rust
-pub struct Segmenter {
-    // private: language: Language,
-    // private: learner: AdaBoost,
-    // private: two_stage: Option<PackedTwoStageModel> (compiled stage-2 model)
-    // private: user_dictionary: Option<UserDictionary>
-    // internal: packed cache (see below)
-}
+use std::path::Path;
+
+use litsea::{Model, Segmenter};
+
+let segmenter = Segmenter::new(Model::open(Path::new("./models/japanese.model"))?);
+assert_eq!(segmenter.segment("これはテストです。"), ["これ", "は", "テスト", "です", "。"]);
 ```
 
-The fields are private; use the accessor methods `language()`, `learner()`, `learner_mut()`, and `user_dictionary()` to reach them. The user dictionary is set with `with_user_dictionary` or `set_user_dictionary` (see [User Dictionary](#user-dictionary)).
-
-Besides these, the struct also holds `packed`: a lazily-rebuilt cache of
-the learner's weights compiled into the integer-indexed tables `segment()`
-scores against
-(see [Prediction Pipeline](../algorithm/prediction-pipeline.md#the-compiled-scoring-tables)).
-It is internal implementation detail with no accessor of its own,
-invalidated automatically whenever the learner is mutated.
-`two_stage` holds the compiled stage-2 tagging model set by
-[`with_two_stage_learner`](#with_two_stage_learner) (see below); it is
-`None` unless the segmenter was built from a two-stage model. Unlike the
-cache it is not derived from a retained learner — the raw stage-2 parts
-are dropped after compilation and there is no mutation path for it.
-
-## Constructors
+## Constructor
 
 ### `Segmenter::new`
 
 ```rust
-pub fn new(language: Language) -> Self
+pub fn new(model: Model) -> Self
 ```
 
-Creates a segmenter with a default (untrained) `AdaBoost` learner — suitable
-for training or feature extraction. Until a model is loaded or training data
-is added, `segment` returns one word per character. No two-stage model is
-set; `segment_with_pos` returns `Err(LitseaError::PosLearnerNotSet)` for any
-non-empty sentence — use
-[`with_two_stage_learner`](#with_two_stage_learner) for segmentation + POS
-tagging.
-
-### `Segmenter::with_learner`
-
-```rust
-pub fn with_learner(language: Language, learner: AdaBoost) -> Self
-```
-
-Creates a segmenter with the given learner, typically one that has loaded a
-pre-trained model.
-
-```rust
-use litsea::language::Language;
-use litsea::segmenter::Segmenter;
-
-// With a pre-trained model
-let segmenter = Segmenter::with_learner(Language::Japanese, learner);
-
-// Without a model (for training or feature extraction)
-let segmenter = Segmenter::new(Language::Japanese);
-```
+Makes a segmenter for the language of the model. The weights are compiled into
+the tables that `segment` reads (see [Prediction
+Pipeline](../algorithm/prediction-pipeline.md#the-compiled-scoring-tables)), so
+make one segmenter and use it for all texts. It never changes while it
+segments, and threads can share it.
 
 ## Methods
 
@@ -171,96 +133,23 @@ pub fn char_type(&self, c: char) -> &'static str
 Classifies a character into its language-specific type code (delegates to `Language::char_type`).
 
 ```rust
-let segmenter = Segmenter::new(Language::Japanese);
+// japanese.model
 assert_eq!(segmenter.char_type('あ'), "I");  // Hiragana
 assert_eq!(segmenter.char_type('漢'), "H");  // Kanji
 assert_eq!(segmenter.char_type('A'), "A");   // ASCII
-```
-
-### `add_corpus`
-
-```rust
-pub fn add_corpus(&mut self, corpus: &str)
-```
-
-Processes a space-separated corpus and adds instances to the internal AdaBoost learner, one per character position except the first.
-
-```rust
-let mut segmenter = Segmenter::new(Language::Japanese);
-segmenter.add_corpus("テスト です");
-```
-
-### `add_corpus_with_writer`
-
-```rust
-pub fn add_corpus_with_writer<F>(&self, corpus: &str, writer: F)
-where
-    F: FnMut(HashSet<String>, i8),
-```
-
-Processes a corpus and calls the callback for each character position except the first (whose label is always a word start) with its feature set and boundary label (`1` = word start, `-1` = continuation). For example, `"テスト です"` has five characters, so the callback is called four times.
-
-```rust
-segmenter.add_corpus_with_writer("テスト です", |attrs, label| {
-    println!("Features: {:?}, Label: {}", attrs, label);
-});
-```
-
-### `add_corpus_tsv` / `add_corpus_tsv_with_writer`
-
-```rust
-pub fn add_corpus_tsv(&mut self, corpus: &str)
-pub fn add_corpus_tsv_with_writer<F>(&self, corpus: &str, writer: F)
-where
-    F: FnMut(HashSet<String>, i8),
-```
-
-Tab-separated variants of `add_corpus` / `add_corpus_with_writer`: tokens
-are separated by tab characters, and a token may be a literal space `" "`.
-This preserves the original spacing of the sentence in the training text so
-the model can learn from space characters as boundary context (used for the
-models of languages whose text has spaces, such as Korean and English;
-issue #152). Like `add_corpus` / `add_corpus_with_writer`, they skip the
-first character position.
-
-```rust
-let mut segmenter = Segmenter::new(Language::Korean);
-segmenter.add_corpus_tsv("나는\t \t고양이");
 ```
 
 ### Accessors
 
 ```rust
 pub fn language(&self) -> Language
-pub fn learner(&self) -> &AdaBoost
-pub fn learner_mut(&mut self) -> &mut AdaBoost
+pub fn kind(&self) -> ModelKind
 ```
 
-Provide access to the segmenter's language and its internal learner (for a
-two-stage segmenter, the stage-1 boundary classifier).
+The language and the kind of the model. Only a segmenter whose kind is
+`ModelKind::Pos` can tag words.
 
-> Feature extraction for a character position (one feature for each template of the language: 46 for Japanese, for example; see [Supported Languages](../language-support/overview.md#supported-languages)) is an internal detail; the former `get_attributes` method is now private.
-
-## POS-Mode API
-
-The segmenter also supports **word segmentation and POS tagging** with a
-two-stage model (issue #147).
-
-### `with_two_stage_learner`
-
-```rust
-pub fn with_two_stage_learner(language: Language, learner: TwoStageLearner) -> Self
-```
-
-Creates a segmenter with a two-stage model (a `litsea-two-stage` file
-loaded into a `TwoStageLearner`): the model's stage-1 boundary classifier
-becomes the segmenter's AdaBoost-path learner (so `segment` works
-naturally), and `segment_with_pos` tags each segmented word through the
-candidate-tag lexicon — single-candidate and dominant surfaces skip the
-classifier entirely — with the stage-2 word-level tagger deciding ambiguous
-surfaces (candidate-masked argmax) and unknown surfaces (full argmax over
-all classes). See [Model File Format](../advanced/model-file-format.md) for
-the two-stage format.
+## POS Tagging
 
 ### `segment_with_pos`
 
@@ -268,28 +157,20 @@ the two-stage format.
 pub fn segment_with_pos(&self, sentence: &str) -> Result<Vec<(String, Upos)>>
 ```
 
-Segments a sentence with the stage-1 boundary classifier (exactly as
-`segment`) and tags each word with its UPOS tag through the two-stage
-tagging path. A word that a user dictionary registered with a tag gets
-that tag instead (see [Tags](#tags)). An empty sentence yields `Ok` with an
-empty vector.
+Finds the words of a sentence exactly as `segment` does, and gives each its
+UPOS tag (see [Two-Stage Tagging](../algorithm/two-stage-tagging.md)). A word
+that a user dictionary registered with a tag gets that tag instead (see
+[Tags](#tags)).
 
-**Errors** with `LitseaError::PosLearnerNotSet` if no two-stage learner is
-set and the sentence is not empty (an empty sentence returns `Ok` with an
-empty vector before the learner is checked) — build the segmenter with
-`with_two_stage_learner()` first.
+**Errors** with `LitseaError::PosUnavailable` if the model is a segmentation
+model. An empty sentence yields `Ok` with an empty vector for every model.
 
 ```rust
 use std::path::Path;
 
-use litsea::language::Language;
-use litsea::segmenter::Segmenter;
-use litsea::two_stage::TwoStageLearner;
+use litsea::{Model, Segmenter};
 
-let mut learner = TwoStageLearner::new();
-learner.load_model_from_path(Path::new("./models/japanese_pos.model"))?;
-
-let segmenter = Segmenter::with_two_stage_learner(Language::Japanese, learner);
+let segmenter = Segmenter::new(Model::open(Path::new("./models/japanese_pos.model"))?);
 let tokens = segmenter.segment_with_pos("これはテストです。")?;
 // [("これ", Upos::PRON), ("は", Upos::ADP), ("テスト", Upos::NOUN),
 //  ("です", Upos::AUX), ("。", Upos::PUNCT)]
@@ -316,11 +197,10 @@ user-dictionary tags included. The tagger reads the characters and
 character types that the boundary classifier left in the buffer instead
 of rebuilding them from owned words, and a buffer reused across a batch of
 sentences reaches a steady state where tagging allocates nothing. The
-`litsea segment --pos` command uses it with one buffer per thread.
+`litsea segment` command uses it with one buffer per thread.
 
-**Errors** as `segment_with_pos`: `LitseaError::PosLearnerNotSet` if no
-two-stage learner is set and the sentence is not empty. An empty sentence
-yields `Ok` with two empty slices.
+**Errors** as `segment_with_pos`: `LitseaError::PosUnavailable` if the model
+is a segmentation model. An empty sentence yields `Ok` with two empty slices.
 
 ```rust
 use litsea::segmenter::{SegmentBuffer, Segmenter};
@@ -334,37 +214,6 @@ for line in lines {
     }
 }
 ```
-
-### `add_corpus_with_pos_writer`
-
-```rust
-pub fn add_corpus_with_pos_writer<F>(&self, corpus: &str, writer: F)
-where
-    F: FnMut(HashSet<String>, SegmentLabel)
-```
-
-Streams the character-level training features of a POS-tagged corpus
-(`word/POS word/POS ...`), including the first position, to a custom
-writer, without mutating the segmenter. This is what
-`Extractor::extract_two_stage` builds its stage-1 boundary features on.
-
-### `add_corpus_tsv_with_pos_writer`
-
-```rust
-pub fn add_corpus_tsv_with_pos_writer<F>(&self, corpus: &str, writer: F)
-where
-    F: FnMut(HashSet<String>, SegmentLabel)
-```
-
-Tab-separated variant of `add_corpus_with_pos_writer`
-(`word/POS\tword/POS\t...`, issue #198). A token may be a literal space
-`" "`, so the training text keeps the original spacing; a space token has no
-`/POS` suffix and is labeled `B(Upos::X)`; the two-stage extractor
-collapses every stage-1 label to `B`/`O`, so the tag on a space has no
-effect there. Like the
-space-separated variant, it includes the first position and does not mutate
-the segmenter. `Extractor::extract_two_stage` uses it for tab-separated
-corpora.
 
 ## User Dictionary
 
@@ -520,19 +369,13 @@ token's tag.
 ```rust
 use std::path::Path;
 
-use litsea::language::Language;
-use litsea::segmenter::Segmenter;
-use litsea::two_stage::TwoStageLearner;
-use litsea::upos::Upos;
-use litsea::user_dictionary::UserDictionary;
+use litsea::{Model, Segmenter, Upos, UserDictionary};
 
-let mut learner = TwoStageLearner::new();
-learner.load_model_from_path(Path::new("./models/japanese_pos.model"))?;
+let model = Model::open(Path::new("./models/japanese_pos.model"))?;
 
 let mut dictionary = UserDictionary::new();
 dictionary.add_with_pos("チャットGPT", Upos::PROPN);
-let segmenter = Segmenter::with_two_stage_learner(Language::Japanese, learner)
-    .with_user_dictionary(dictionary);
+let segmenter = Segmenter::new(model).with_user_dictionary(dictionary);
 let tokens = segmenter.segment_with_pos("チャットGPTに聞く")?;
 // [("チャットGPT", Upos::PROPN), ("に", Upos::ADP), ("聞く", Upos::VERB)]
 // Registered without a tag, the word comes out as ("チャットGPT", Upos::NOUN);
@@ -561,20 +404,14 @@ as a tag-only entry (issue #276):
 ```rust
 use std::path::Path;
 
-use litsea::language::Language;
-use litsea::segmenter::Segmenter;
-use litsea::two_stage::TwoStageLearner;
-use litsea::upos::Upos;
-use litsea::user_dictionary::UserDictionary;
+use litsea::{Model, Segmenter, Upos, UserDictionary};
 
-let mut learner = TwoStageLearner::new();
-learner.load_model_from_path(Path::new("./models/japanese_pos.model"))?;
+let model = Model::open(Path::new("./models/japanese_pos.model"))?;
 
 // The setup of the example above, with this dictionary instead:
 let mut dictionary = UserDictionary::new();
 dictionary.add_with_pos("楓", Upos::PROPN);
-let segmenter = Segmenter::with_two_stage_learner(Language::Japanese, learner)
-    .with_user_dictionary(dictionary);
+let segmenter = Segmenter::new(model).with_user_dictionary(dictionary);
 let tokens = segmenter.segment_with_pos("楓が笑った。")?;
 // [("楓", Upos::PROPN), ("が", Upos::ADP), ("笑っ", Upos::VERB),
 //  ("た", Upos::AUX), ("。", Upos::PUNCT)]
@@ -596,15 +433,10 @@ a dictionary the segmentation hot path is a single check per sentence.
 ```rust
 use std::path::Path;
 
-use litsea::adaboost::AdaBoost;
-use litsea::language::Language;
-use litsea::segmenter::Segmenter;
-use litsea::user_dictionary::UserDictionary;
+use litsea::{Model, Segmenter, UserDictionary};
 
-let mut learner = AdaBoost::new(0.01, 100);
-learner.load_model_from_path(Path::new("./models/japanese.model"))?;
-
-let segmenter = Segmenter::with_learner(Language::Japanese, learner)
+let model = Model::open(Path::new("./models/japanese.model"))?;
+let segmenter = Segmenter::new(model)
     .with_user_dictionary(UserDictionary::from_words(["雪だるま", "新幹線"]));
 let tokens = segmenter.segment("雪だるまを作る");
 // ["雪だるま", "を", "作る"]   (without the dictionary: ["雪", "だる", "ま", "を", "作る"])

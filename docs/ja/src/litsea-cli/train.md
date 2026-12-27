@@ -13,7 +13,7 @@ litsea train [OPTIONS] --language <LANGUAGE> <CORPUS>... <MODEL>
 
 ```sh
 litsea train -l japanese corpus.txt my.model
-echo "これはテストです。" | litsea segment -l japanese my.model
+echo "これはテストです。" | litsea segment my.model
 ```
 
 ## 引数
@@ -31,7 +31,7 @@ echo "これはテストです。" | litsea segment -l japanese my.model
 | `--pos` | off | 語の UPOS タグも付ける[二段構成](../algorithm/two-stage-tagging.md)のモデルを学習します。タグ付きのコーパスが必要です |
 | `--epochs <N>` | `10` | コーパスを通して学習する回数 |
 | `--tag-free` | off | 直前の境界判定を参照する 16 個のテンプレートを使わずに学習します。モデルは速くなります（[タグなし（pointwise）モデル](../pre-trained-models.md#タグなしpointwiseモデル)を参照）。`--pos` とは併用できません |
-| `--prune <N>` | off | 重みの大きい `N` 個の特徴量だけを残します。`--pos` とは併用できません |
+| `--prune <N>` | off | 重みの大きい `N` 個の特徴量だけを残し、それだけで、同じエポック数の 2 回目の学習をします（[剪定](../training-guide/training-models.md#剪定)を参照）。`--pos` とは併用できません |
 | `--stage2-features <SET>` | `fast` | `--pos` のときの、タガーの特徴量。`full`（品質重視）、`balanced`、`fast`（速度重視）。[stage-2 特徴量セットの選び方](../algorithm/two-stage-tagging.md#stage-2-特徴量セットの選び方)を参照 |
 | `--dominance <SHARE>` | `0.99` | `--pos` のとき、最も多いタグがコーパスでの出現のこの割合以上を占める語は、分類器を使わずにそのタグを付けます。範囲は `(0.5, 1.0]` |
 | `--dev <GOLD>` | なし | エポックごとに、このコーパスでモデルを採点します（[エポック数の選び方](#エポック数の選び方)を参照） |
@@ -78,7 +78,7 @@ Error: corpus corpus.txt: invalid data: line 2: '猫' has no UPOS tag, but 3 of 
 
 ## 出力
 
-コーパスに対するモデルの指標（剪定の前の値）を stderr に出力します。次は、同梱の
+コーパスに対するモデルの指標を stderr に出力します。次は、同梱の
 `japanese.model` を学習したときの出力です:
 
 ```text
@@ -86,7 +86,7 @@ Result Metrics (on the corpus):
   Accuracy: 100.00% ( 270163 )
   Macro Precision: 100.00%
   Macro Recall: 100.00%
-  Features: 80000
+  Features: 39501
 ```
 
 `--pos` では、境界とタグの 2 つに分かれます:
@@ -123,12 +123,14 @@ Epoch 5/5: Word F1 96.22%
 ```
 
 選んだ `--epochs` で、もう一度学習してください。点はモデルに影響しません。書き出すのは
-最も点の高いモデルではなく、最後のエポックの後のモデルです。`--prune` を付けると剪定後の
-モデルを採点し、`--pos` を付けるとタグ付きの語の F1 も出力します。
+最も点の高いモデルではなく、最後のエポックの後のモデルです。`--prune` を付けると、
+1 回目ではなく 2 回目の学習のエポックを採点します。`--pos` を付けるとタグ付きの語の
+F1 も出力します。
 
 ## Ctrl+C
 
-- **1 回目の Ctrl+C**: 学習を終え、その時点のモデルを書き出します
+- **1 回目の Ctrl+C**: 学習を終え、その時点のモデルを書き出します。`--prune` を付けた
+  ときは、その場合も特徴量は `N` 個以下です
 - **2 回目の Ctrl+C**: モデルを書き出さずにコマンドを終えます
 
 ## ブースティング

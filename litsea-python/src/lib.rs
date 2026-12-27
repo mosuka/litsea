@@ -17,7 +17,7 @@ pub mod error;
 pub mod language;
 pub mod metrics;
 pub mod segmenter;
-pub mod trainer;
+pub mod train;
 pub mod upos;
 
 use pyo3::prelude::*;
@@ -50,11 +50,10 @@ fn _litsea(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<upos::PyUpos>()?;
     m.add_class::<upos::PyToken>()?;
     m.add_class::<segmenter::PySegmenter>()?;
-    m.add_class::<trainer::PyCancelToken>()?;
-    m.add_class::<trainer::PyExtractor>()?;
-    m.add_class::<trainer::PyTrainer>()?;
-    m.add_class::<trainer::PyPerceptronTrainer>()?;
-    m.add_class::<trainer::PyTwoStageTrainer>()?;
+    m.add_class::<train::PyCancelToken>()?;
+    m.add_function(wrap_pyfunction!(train::train_segmentation, m)?)?;
+    m.add_function(wrap_pyfunction!(train::train_pos, m)?)?;
+    m.add_function(wrap_pyfunction!(train::train_adaboost, m)?)?;
     m.add_class::<metrics::PyBinaryMetrics>()?;
     m.add_class::<metrics::PyMulticlassMetrics>()?;
     m.add_class::<metrics::PyTwoStageMetrics>()?;

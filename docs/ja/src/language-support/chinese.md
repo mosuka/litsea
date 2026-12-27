@@ -35,11 +35,12 @@ Litseaは簡体字・繁体字の両方を対象とした中国語の単語分�
 ### chinese.model
 
 - **学習コーパス**: UD Chinese-GSD の後に UD Chinese-GSDSimp をつないだもの
-- **学習オプション**: Averaged Perceptron を150エポック学習し、AdaBoostのスカラー重みへ
-  畳み込んだ後、`|weight|` 上位80,000特徴量に剪定 -- 詳しい手順は
-  [学習手順](../pre-trained-models.md#学習手順)を参照
-- **単語 F1（held-out）**: 90.46%（GSD、繁体字）/ 90.33%（GSDSimp、簡体字）
-- **境界 F1（held-out）**: 95.52% / 95.50%
+- **学習オプション**: Averaged Perceptron を150エポック学習し、特徴量ごとに1つの重みへ
+  畳み込み、`|weight|` 上位60,000特徴量に剪定した後、その特徴量だけで学習し直し
+  -- 詳しい手順は[学習手順](../pre-trained-models.md#学習手順)を参照
+- **単語 F1（held-out）**: 90.73%（GSD、繁体字）/ 90.62%（GSDSimp、簡体字）
+- **境界 F1（held-out）**: 95.64% / 95.60%
+- **ファイルサイズ**: 約 1.7 MB
 
 ### chinese_pos.model
 
@@ -49,5 +50,5 @@ Litseaは簡体字・繁体字の両方を対象とした中国語の単語分�
 ## 使用例
 
 ```sh
-echo "中文分词测试。" | litsea segment -l chinese ./models/chinese.model
+echo "中文分词测试。" | litsea segment ./models/chinese.model
 ```

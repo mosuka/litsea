@@ -183,7 +183,7 @@ segmenting a text that has them.
   space-preserving TSV corpus)
 - **Training options**: `--tag-free`, the base templates, `TW`
   and `SY1` to `SY7`, 20 epochs of Averaged Perceptron training, collapsed to
-  AdaBoost scalar weights, not pruned (91,086 features) -- see
+  one weight per feature, not pruned (91,086 features) -- see
   [Training Procedure](../pre-trained-models.md#training-procedure)
 - **Word F1 (held-out)**: 91.47% pooled over the three groups, as above
 - **File size**: ~3.7 MB
@@ -200,18 +200,16 @@ segmenting a text that has them.
 
 ### The Gold Files
 
-`resources/eval/classical_tibetan_tidc_test.tsv` and
-`resources/eval/classical_tibetan_tidc_test_pos_spaced.tsv` hold the last
+`resources/eval/classical_tibetan_tidc_test.tsv` holds the last
 fifth of the four texts, one page per line. The bundled models are trained on
 these pages too, so their scores on them (97.62% Word F1, 95.07% Tagged Word
-F1) say nothing about new text. The files are for scoring models trained on
-other data, and the held-out numbers above can be measured again with them.
-The scripts write them as follows:
+F1) say nothing about new text. The file is for scoring models trained on
+other data, and the held-out numbers above can be measured again with it.
+The scripts write it as follows:
 
 ```sh
 tib=$(bash scripts/download_tibetan.sh -o /tmp)
-scripts/corpus_tibetan.py --part tail --lines pages "$tib" classical_tibetan_tidc_test.tsv
-scripts/corpus_tibetan.py --pos --part tail --lines pages "$tib" classical_tibetan_tidc_test_pos_spaced.tsv
+scripts/corpus_tibetan.py --pos --part tail --lines pages "$tib" classical_tibetan_tidc_test.tsv
 ```
 
 ## User Dictionary
@@ -236,9 +234,9 @@ Wangyal (see [License](../license.md)).
 ## Example
 
 ```sh
-echo "འདི་སྐད་བདག་གིས་ཐོས་པའི་དུས་གཅིག་ན།" | litsea segment -l classical_tibetan ./models/classical_tibetan.model
+echo "འདི་སྐད་བདག་གིས་ཐོས་པའི་དུས་གཅིག་ན།" | litsea segment ./models/classical_tibetan.model
 # འདི་ སྐད་ བདག་ གིས་ ཐོས་པ འི་ དུས་ གཅིག་ ན །
 
-echo "སངས་རྒྱས་ལ་ཕྱག་འཚལ་ལོ། །" | litsea segment --pos -l xct ./models/classical_tibetan_pos.model
+echo "སངས་རྒྱས་ལ་ཕྱག་འཚལ་ལོ། །" | litsea segment ./models/classical_tibetan_pos.model
 # སངས་རྒྱས་/NOUN ལ་/ADP ཕྱག་/NOUN འཚལ་/VERB ལོ/PART །/PUNCT  /X །/PUNCT
 ```

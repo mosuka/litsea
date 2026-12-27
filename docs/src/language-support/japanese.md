@@ -29,12 +29,13 @@ Patterns are evaluated in order. Notably:
 - **Training corpus**: UD Japanese-GSD
 - **Training options**: all 46 templates, including the `TW` character
   trigrams (issue #336), 100 epochs of Averaged Perceptron training,
-  collapsed to AdaBoost scalar weights, then pruned to the top 80,000
-  features by `|weight|` -- see [Training
+  collapsed to one weight per feature, pruned to the top 40,000
+  features by `|weight|` and trained again with them -- see [Training
   Procedure](../pre-trained-models.md#training-procedure) for the full recipe
-- **Word F1 (held-out)**: 97.20% (96.70% before `TW`)
+- **Word F1 (held-out)**: 97.16% (96.70% before `TW`; 97.20% with 80,000
+  features, before issue #504)
 - **Boundary F1 (held-out)**: 98.79%
-- **File size**: ~2.5 MB
+- **File size**: ~1.2 MB
 
 ### japanese_pos.model
 
@@ -46,7 +47,7 @@ Patterns are evaluated in order. Notably:
 
 ```sh
 echo "LitseaはTinySegmenterを参考に開発された、Rustで実装された極めてコンパクトな単語分割ソフトウェアです。" \
-  | litsea segment -l japanese ./models/japanese.model
+  | litsea segment ./models/japanese.model
 ```
 
 Output:

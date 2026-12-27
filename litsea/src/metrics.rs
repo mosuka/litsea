@@ -1,8 +1,9 @@
-//! Evaluation metrics for the learners.
+//! Metrics of a training: how well what was learned fits its corpus.
 
 use std::collections::HashMap;
 
-/// Evaluation metrics for binary classification ([`crate::adaboost::AdaBoost`]).
+/// How well AdaBoost separates the boundaries of its corpus
+/// ([`train::adaboost`](crate::train::adaboost)).
 #[derive(Debug, Clone)]
 pub struct BinaryMetrics {
     /// Accuracy in percentage (%)
@@ -23,8 +24,9 @@ pub struct BinaryMetrics {
     pub true_negatives: usize,
 }
 
-/// Evaluation metrics for multiclass classification
-/// ([`crate::perceptron::AveragedPerceptron`]), using macro averages.
+/// How well an averaged perceptron classifies the instances of its corpus
+/// ([`train::segmentation`](crate::train::segmentation) and
+/// [`train::pos`](crate::train::pos)), using macro averages.
 ///
 /// Also used for the two-class boundary case: [`TwoStageMetrics`]'s
 /// `stage1`/`stage2` fields are both `MulticlassMetrics`, including stage 1

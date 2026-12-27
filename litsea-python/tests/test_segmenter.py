@@ -43,11 +43,12 @@ def test_segment_matches_the_cli(models_dir: Path, litsea_cli: Path, language: s
     """
     expected = run_cli(
         litsea_cli,
-        ["segment", "-l", language, str(models_dir / model)],
+        ["segment", str(models_dir / model)],
         sentence + "\n",
     )[0]
 
-    seg = Segmenter.open(language, models_dir / model)
+    seg = Segmenter.open(models_dir / model)
+    assert seg.language.name == language
     assert " ".join(seg.segment(sentence)) == expected
 
 
@@ -55,14 +56,14 @@ def test_segment_matches_the_cli(models_dir: Path, litsea_cli: Path, language: s
 def test_segment_with_pos_matches_the_cli(
     models_dir: Path, litsea_cli: Path, language: str, model: str, sentence: str
 ) -> None:
-    """POS output must match `litsea segment --pos`, rendered the same way."""
+    """POS output must match `litsea segment`, rendered the same way."""
     expected = run_cli(
         litsea_cli,
-        ["segment", "-l", language, "--pos", str(models_dir / model)],
+        ["segment", str(models_dir / model)],
         sentence + "\n",
     )[0]
 
-    seg = Segmenter.open(language, models_dir / model)
+    seg = Segmenter.open(models_dir / model)
     actual = tagged(seg, sentence)
     assert actual == expected
 
@@ -80,27 +81,24 @@ def test_user_words_match_the_cli(
     """`user_words` must produce exactly what `litsea segment --user-words` does."""
     expected = run_cli(
         litsea_cli,
-        ["segment", "-l", language, "--user-words", str(write_words(tmp_path, words)), str(models_dir / model)],
+        ["segment", "--user-words", str(write_words(tmp_path, words)), str(models_dir / model)],
         sentence + "\n",
     )[0]
 
-    seg = Segmenter.open(language, models_dir / model, user_words=words)
+    seg = Segmenter.open(models_dir / model, user_words=words)
     assert " ".join(seg.segment(sentence)) == expected
     # The dictionary must actually matter for these cases.
-    assert seg.segment(sentence) != Segmenter.open(language, models_dir / model).segment(sentence)
+    assert seg.segment(sentence) != Segmenter.open(models_dir / model).segment(sentence)
 
 
 def test_user_words_with_pos_match_the_cli(models_dir: Path, litsea_cli: Path, tmp_path: Path) -> None:
-    """A dictionary word is one tagged token, as with `litsea segment --pos --user-words`."""
+    """A dictionary word is one tagged token, as with `litsea segment --user-words`."""
     sentence = "雪だるまを作る"
     words = ["雪だるま"]
     expected = run_cli(
         litsea_cli,
         [
             "segment",
-            "-l",
-            "japanese",
-            "--pos",
             "--user-words",
             str(write_words(tmp_path, words)),
             str(models_dir / "japanese_pos.model"),
@@ -108,7 +106,7 @@ def test_user_words_with_pos_match_the_cli(models_dir: Path, litsea_cli: Path, t
         sentence + "\n",
     )[0]
 
-    seg = Segmenter.open("japanese", models_dir / "japanese_pos.model", user_words=words)
+    seg = Segmenter.open(models_dir / "japanese_pos.model", user_words=words)
     actual = tagged(seg, sentence)
     assert actual == expected
     assert seg.segment_with_pos(sentence)[0].surface == "雪だるま"
@@ -120,9 +118,9 @@ def test_user_words_on_every_constructor(models_dir: Path) -> None:
     sentence = "雪だるまを作る"
     words = ("雪だるま",)  # any sequence of strings works
 
-    from_path = Segmenter.open(Language.JAPANESE, path, user_words=words)
-    from_bytes = Segmenter.from_bytes(Language.JAPANESE, path.read_bytes(), user_words=words)
-    from_uri = Segmenter.from_uri(Language.JAPANESE, str(path), user_words=words)
+    from_path = Segmenter.open(path, user_words=words)
+    from_bytes = Segmenter.from_bytes(path.read_bytes(), user_words=words)
+    from_uri = Segmenter.from_uri(str(path), user_words=words)
 
     assert from_path.segment(sentence) == ["雪だるま", "を", "作る"]
     assert from_bytes.segment(sentence) == from_path.segment(sentence)
@@ -133,14 +131,14 @@ def test_user_words_gate(models_dir: Path) -> None:
     """Gate 0 applies a word only where the model already agrees with it."""
     path = models_dir / "japanese.model"
     sentence = "雪だるまを作る"
-    plain = Segmenter.open("japanese", path).segment(sentence)
+    plain = Segmenter.open(path).segment(sentence)
 
-    gated = Segmenter.open("japanese", path, user_words=["雪だるま"], user_words_gate=0.0)
+    gated = Segmenter.open(path, user_words=["雪だるま"], user_words_gate=0.0)
     assert gated.segment(sentence) == plain
-    open_gate = Segmenter.open("japanese", path, user_words=["雪だるま"], user_words_gate=1.0)
+    open_gate = Segmenter.open(path, user_words=["雪だるま"], user_words_gate=1.0)
     assert open_gate.segment(sentence) == ["雪だるま", "を", "作る"]
     # An empty list is no dictionary at all.
-    assert Segmenter.open("japanese", path, user_words=[]).segment(sentence) == plain
+    assert Segmenter.open(path, user_words=[]).segment(sentence) == plain
 
 
 def test_user_words_invalid_arguments(models_dir: Path) -> None:
@@ -148,12 +146,12 @@ def test_user_words_invalid_arguments(models_dir: Path) -> None:
     path = models_dir / "japanese.model"
     for words in (["雪だるま"], None):
         with pytest.raises(InvalidArgumentError, match=r"0\.0\.\.=1\.0"):
-            Segmenter.open("japanese", path, user_words=words, user_words_gate=1.5)
+            Segmenter.open(path, user_words=words, user_words_gate=1.5)
     # A str is a Sequence[str] to the type checker; only the binding rejects it.
     with pytest.raises(TypeError):
-        Segmenter.open("japanese", path, user_words="雪だるま")
+        Segmenter.open(path, user_words="雪だるま")
     with pytest.raises(TypeError):
-        Segmenter.open("japanese", path, ["雪だるま"])  # type: ignore[call-arg]
+        Segmenter.open(path, ["雪だるま"])  # type: ignore[call-arg]
 
 
 # Tagged user dictionary entries (#264): the tagger gives these words NOUN
@@ -170,7 +168,7 @@ def pos_name(token: Token) -> str:
 
 
 def tagged(segmenter: Segmenter, sentence: str) -> str:
-    """Render `segment_with_pos` the way `litsea segment --pos` prints it."""
+    """Render `segment_with_pos` the way `litsea segment` prints it."""
     return " ".join(f"{token.surface}/{pos_name(token)}" for token in segmenter.segment_with_pos(sentence))
 
 
@@ -184,15 +182,15 @@ def test_user_word_tags_match_the_cli(models_dir: Path, litsea_cli: Path, tmp_pa
     )
     expected = run_cli(
         litsea_cli,
-        ["segment", "-l", "japanese", "--pos", "--user-words", str(words_file), str(model)],
+        ["segment", "--user-words", str(words_file), str(model)],
         "".join(sentence + "\n" for sentence in TAGGED_SENTENCES),
     )
 
-    seg = Segmenter.open("japanese", model, user_words=["雪だるま"], user_word_tags=USER_WORD_TAGS)
+    seg = Segmenter.open(model, user_words=["雪だるま"], user_word_tags=USER_WORD_TAGS)
     assert [tagged(seg, sentence) for sentence in TAGGED_SENTENCES] == expected
     assert tagged(seg, "チャットGPTに聞く").startswith("チャットGPT/PROPN ")
     # The tags must actually matter: untagged, the same words come out as NOUN.
-    untagged = Segmenter.open("japanese", model, user_words=["雪だるま", *USER_WORD_TAGS])
+    untagged = Segmenter.open(model, user_words=["雪だるま", *USER_WORD_TAGS])
     assert tagged(untagged, "チャットGPTに聞く").startswith("チャットGPT/NOUN ")
     assert tagged(seg, "ポケモンを集める") != tagged(untagged, "ポケモンを集める")
     assert tagged(seg, "楓が笑った。").startswith("楓/PROPN ")
@@ -204,9 +202,9 @@ def test_user_word_tags_on_every_constructor(models_dir: Path) -> None:
     path = models_dir / "japanese_pos.model"
     sentence = "チャットGPTに聞く"
 
-    from_path = Segmenter.open(Language.JAPANESE, path, user_word_tags=USER_WORD_TAGS)
-    from_bytes = Segmenter.from_bytes(Language.JAPANESE, path.read_bytes(), user_word_tags=USER_WORD_TAGS)
-    from_uri = Segmenter.from_uri(Language.JAPANESE, str(path), user_word_tags=USER_WORD_TAGS)
+    from_path = Segmenter.open(path, user_word_tags=USER_WORD_TAGS)
+    from_bytes = Segmenter.from_bytes(path.read_bytes(), user_word_tags=USER_WORD_TAGS)
+    from_uri = Segmenter.from_uri(str(path), user_word_tags=USER_WORD_TAGS)
 
     tokens = from_path.segment_with_pos(sentence)
     assert (tokens[0].surface, tokens[0].pos) == ("チャットGPT", Upos.PROPN)
@@ -220,19 +218,19 @@ def test_user_word_tags_invalid_arguments(models_dir: Path) -> None:
     """A tag that is not UPOS is an `InvalidArgumentError`; the tags must be a dict of strings."""
     path = models_dir / "japanese_pos.model"
     with pytest.raises(InvalidArgumentError, match=r'unknown UPOS tag "Noun"'):
-        Segmenter.open("japanese", path, user_word_tags={"ポケモン": "Noun"})
+        Segmenter.open(path, user_word_tags={"ポケモン": "Noun"})
     with pytest.raises(InvalidArgumentError, match=r"0\.0\.\.=1\.0"):
-        Segmenter.open("japanese", path, user_word_tags=USER_WORD_TAGS, user_words_gate=1.5)
+        Segmenter.open(path, user_word_tags=USER_WORD_TAGS, user_words_gate=1.5)
     with pytest.raises(TypeError):
-        Segmenter.open("japanese", path, user_word_tags=["ポケモン"])  # type: ignore[arg-type]
+        Segmenter.open(path, user_word_tags=["ポケモン"])  # type: ignore[arg-type]
     with pytest.raises(TypeError):
-        Segmenter.open("japanese", path, user_word_tags={"ポケモン": 1})  # type: ignore[dict-item]
+        Segmenter.open(path, user_word_tags={"ポケモン": 1})  # type: ignore[dict-item]
 
 
 @pytest.mark.parametrize(("language", "model", "sentence"), SEGMENTATION_CASES)
 def test_offsets_reconstruct_the_input(models_dir: Path, language: str, model: str, sentence: str) -> None:
     """Byte offsets must tile the input exactly, with no gaps."""
-    seg = Segmenter.open(language, models_dir / model)
+    seg = Segmenter.open(models_dir / model)
     tokens = seg.segment_tokens(sentence)
     raw = sentence.encode()
 
@@ -249,13 +247,13 @@ def test_offsets_reconstruct_the_input(models_dir: Path, language: str, model: s
 
 def test_whitespace_is_its_own_token(models_dir: Path) -> None:
     """Space-delimited languages keep the space as a token."""
-    seg = Segmenter.open(Language.KOREAN, models_dir / "korean.model")
+    seg = Segmenter.open(models_dir / "korean.model")
     assert seg.segment("안녕하세요 반갑습니다") == ["안녕하세요", " ", "반갑습니다"]
 
 
 def test_batch_matches_single_calls(models_dir: Path) -> None:
     """`segment_batch` must agree with repeated `segment` calls."""
-    seg = Segmenter.open(Language.JAPANESE, models_dir / "japanese.model")
+    seg = Segmenter.open(models_dir / "japanese.model")
     sentences = ["これはテストです。", "", "東京都から神奈川県へ引っ越した"]
 
     assert seg.segment_batch(sentences) == [seg.segment(s) for s in sentences]
@@ -264,7 +262,7 @@ def test_batch_matches_single_calls(models_dir: Path) -> None:
 
 def test_pos_batch_matches_single_calls(models_dir: Path) -> None:
     """`segment_with_pos_batch` must agree with repeated calls."""
-    seg = Segmenter.open(Language.JAPANESE, models_dir / "japanese_pos.model")
+    seg = Segmenter.open(models_dir / "japanese_pos.model")
     sentences = ["これはテストです。", "東京都から神奈川県へ引っ越した"]
 
     batched = seg.segment_with_pos_batch(sentences)
@@ -273,14 +271,14 @@ def test_pos_batch_matches_single_calls(models_dir: Path) -> None:
 
 def test_model_kind_is_detected(models_dir: Path) -> None:
     """`has_pos` reflects the model that was loaded, with no flag passed."""
-    assert not Segmenter.open("ja", models_dir / "japanese.model").has_pos
-    assert Segmenter.open("ja", models_dir / "japanese_pos.model").has_pos
+    assert not Segmenter.open(models_dir / "japanese.model").has_pos
+    assert Segmenter.open(models_dir / "japanese_pos.model").has_pos
 
 
 def test_pos_on_segmentation_model_raises(models_dir: Path) -> None:
-    """POS tagging a segmentation-only model is a typed error."""
-    seg = Segmenter.open(Language.JAPANESE, models_dir / "japanese.model")
-    with pytest.raises(PosUnavailableError, match="two-stage POS model"):
+    """POS tagging a segmentation model is a typed error."""
+    seg = Segmenter.open(models_dir / "japanese.model")
+    with pytest.raises(PosUnavailableError, match="segmentation model"):
         seg.segment_with_pos("これはテストです。")
 
 
@@ -289,27 +287,17 @@ def test_loading_sources_agree(models_dir: Path) -> None:
     path = models_dir / "japanese.model"
     sentence = "これはテストです。"
 
-    from_path = Segmenter.open(Language.JAPANESE, path)
-    from_bytes = Segmenter.from_bytes(Language.JAPANESE, path.read_bytes())
-    from_uri = Segmenter.from_uri(Language.JAPANESE, str(path))
+    from_path = Segmenter.open(path)
+    from_bytes = Segmenter.from_bytes(path.read_bytes())
+    from_uri = Segmenter.from_uri(str(path))
 
     assert from_path.segment(sentence) == from_bytes.segment(sentence)
     assert from_path.segment(sentence) == from_uri.segment(sentence)
 
 
-def test_language_argument_accepts_strings(models_dir: Path) -> None:
-    """A `Language` member and its names are interchangeable."""
-    path = models_dir / "japanese.model"
-    sentence = "これはテストです。"
-
-    expected = Segmenter.open(Language.JAPANESE, path).segment(sentence)
-    for name in ("ja", "JA", "japanese", "Japanese"):
-        assert Segmenter.open(name, path).segment(sentence) == expected
-
-
 def test_segmenter_properties(models_dir: Path) -> None:
     """`language` and `repr` report the loaded configuration."""
-    seg = Segmenter.open(Language.KOREAN, models_dir / "korean.model")
+    seg = Segmenter.open(models_dir / "korean.model")
     assert seg.language == Language.KOREAN
     assert seg.language.name == "korean"
     assert "korean" in repr(seg)
@@ -317,7 +305,7 @@ def test_segmenter_properties(models_dir: Path) -> None:
 
 def test_shared_between_threads(models_dir: Path) -> None:
     """One segmenter can serve several threads."""
-    seg = Segmenter.open(Language.JAPANESE, models_dir / "japanese.model")
+    seg = Segmenter.open(models_dir / "japanese.model")
     sentence = "これはテストです。"
     expected = seg.segment(sentence)
     results: list[list[str]] = []
@@ -413,7 +401,7 @@ def test_upos_enum() -> None:
 
 def test_token_repr_and_equality(models_dir: Path) -> None:
     """Tokens compare by value and print readably."""
-    seg = Segmenter.open(Language.JAPANESE, models_dir / "japanese_pos.model")
+    seg = Segmenter.open(models_dir / "japanese_pos.model")
     first, second = (seg.segment_with_pos("これはテストです。") for _ in range(2))
 
     assert first == second

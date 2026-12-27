@@ -141,15 +141,15 @@ beyond the standard error; five times is the best of the three.
 With GSD in their training data, the Cantonese models also segment written
 Mandarin in Traditional characters nearly as well as the Chinese models.
 On the UD Chinese-GSD test split, held out for both, `cantonese.model`
-scores 89.93% Word F1 (`chinese.model` 90.46%) and `cantonese_pos.model`
+scores 89.93% Word F1 (`chinese.model` 90.73%) and `cantonese_pos.model`
 90.43% Word F1 and 82.05% Tagged Word F1.
 
 ## Pre-trained Models
 
 Both models are trained on UD Cantonese-HK r2.19, five times, followed by
 the train split of UD Chinese-GSD r2.19. The whole treebank is in
-`resources/eval/` as `cantonese_hk_test.txt` and
-`cantonese_hk_test_pos.txt`, but the bundled models are trained on it:
+`resources/eval/` as `cantonese_hk_test.txt`, but the bundled models are
+trained on it:
 their scores there (99.90% Word F1, 99.49% Tagged Word F1) are not an
 estimate for other text. The held-out figures above are.
 
@@ -158,7 +158,7 @@ estimate for other text. The held-out figures above are.
 - **Training corpus**: UD Cantonese-HK five times, then the UD Chinese-GSD
   train split
 - **Training options**: tag-free, the base templates and `WC`, 30 epochs
-  of Averaged Perceptron training, collapsed to AdaBoost scalar weights,
+  of Averaged Perceptron training, collapsed to one weight per feature,
   not pruned (125,367 features) -- see
   [Training Procedure](../pre-trained-models.md#training-procedure)
 - **Word F1 (held-out)**: 86.76% pooled over D2 to D4, 85.22% on D1
@@ -176,16 +176,16 @@ estimate for other text. The held-out figures above are.
 ## License of the Training Data
 
 UD Cantonese-HK and UD Chinese-GSD are both licensed under CC BY-SA 4.0.
-The gold files in `resources/eval/` are distributed under CC BY-SA 4.0,
+The gold file in `resources/eval/` is distributed under CC BY-SA 4.0,
 like the other treebanks' (see
 [License](../license.md#evaluation-data-cc-by-sa-40)).
 
 ## Example
 
 ```sh
-echo "佢唔係我嘅朋友。" | litsea segment -l cantonese ./models/cantonese.model
+echo "佢唔係我嘅朋友。" | litsea segment ./models/cantonese.model
 # 佢 唔 係 我 嘅 朋友 。
 
-echo "你食咗飯未呀？" | litsea segment --pos -l yue ./models/cantonese_pos.model
+echo "你食咗飯未呀？" | litsea segment ./models/cantonese_pos.model
 # 你/PRON 食/VERB 咗/AUX 飯/NOUN 未/ADV 呀/PART ？/PUNCT
 ```

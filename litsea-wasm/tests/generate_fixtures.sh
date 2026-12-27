@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Generates the expected segmentation output for the wasm tests.
+# Generates the expected segmentation output for the wasm tests, and the
+# checksums of trained models for the bindings whose tests do not run the CLI
+# (litsea-go, litsea-dotnet, litsea-java and litsea-android).
 #
 # The wasm tests run in a browser and cannot spawn a process, so the CLI --
 # the reference implementation the other four bindings compare against -- is
@@ -14,6 +16,7 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 out="$(dirname "${BASH_SOURCE[0]}")/fixtures.tsv"
+corpora="${repo_root}/litsea-c/tests/corpora"
 cli="${repo_root}/target/debug/litsea"
 
 # Always build, even when a binary exists: one left in target/ (a CI cache
@@ -22,8 +25,9 @@ cli="${repo_root}/target/debug/litsea"
 cargo build --quiet -p litsea-cli --manifest-path "${repo_root}/Cargo.toml"
 
 # The user dictionary is written to a file for `--user-words`.
-words_file="$(mktemp)"
-trap 'rm -f "${words_file}"' EXIT
+work="$(mktemp -d)"
+trap 'rm -rf "${work}"' EXIT
+words_file="${work}/words.tsv"
 
 # One example sentence for each language, in the order of Language::ALL: each
 # bundled model of the language gets a row with it. The tests of the other
@@ -86,8 +90,7 @@ cases+=(
 : > "${out}"
 for row in "${cases[@]}"; do
   IFS=$'\t' read -r language model mode words sentence <<< "${row}"
-  args=(segment -l "${language}")
-  [ "${mode}" = "pos" ] && args+=(--pos)
+  args=(segment)
   if [ "${words}" != "-" ]; then
     entries="${words//,/$'\n'}"
     printf '%s\n' "${entries//=/$'\t'}" > "${words_file}"
@@ -99,3 +102,31 @@ for row in "${cases[@]}"; do
 done
 
 echo "wrote ${out} ($(wc -l < "${out}") cases)"
+
+# name <TAB> corpus <TAB> options of `litsea train` <TAB> SHA-256 of the model.
+# None is trained with --adaboost: its weights come from a logarithm, whose
+# last digit can depend on the system.
+sha256() {
+  if command -v sha256sum > /dev/null; then
+    sha256sum "$1"
+  else
+    shasum -a 256 "$1"
+  fi | cut -d ' ' -f 1
+}
+trainings=(
+  $'segmentation\tcorpus.txt\t'
+  $'segmentation_options\tcorpus.txt\t--epochs 3 --prune 40 --tag-free'
+  $'pos\tcorpus_pos.txt\t--pos'
+  $'pos_options\tcorpus_pos.txt\t--pos --epochs 3 --stage2-features full --dominance 0.8'
+)
+: > "${corpora}/models.tsv"
+for row in "${trainings[@]}"; do
+  name="${row%%$'\t'*}"
+  options="${row##*$'\t'}"
+  corpus="${row#*$'\t'}"
+  corpus="${corpus%%$'\t'*}"
+  # shellcheck disable=SC2086 # the options are words
+  "${cli}" train -l japanese ${options} "${corpora}/${corpus}" "${work}/${name}.model" 2> /dev/null
+  printf '%s\t%s\n' "${row}" "$(sha256 "${work}/${name}.model")" >> "${corpora}/models.tsv"
+done
+echo "wrote ${corpora}/models.tsv ($(wc -l < "${corpora}/models.tsv") models)"

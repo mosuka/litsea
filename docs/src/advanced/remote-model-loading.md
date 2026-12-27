@@ -14,19 +14,21 @@ Litsea supports loading models from HTTP/HTTPS URLs in addition to local files.
 ## CLI Usage
 
 ```sh
-echo "テスト" | litsea segment -l japanese https://example.com/japanese.model
+echo "テスト" | litsea segment https://example.com/japanese.model
 ```
 
 ## Library Usage
 
 ```rust
-let mut learner = AdaBoost::new(0.01, 100);
+use std::path::Path;
 
-// Local file
-learner.load_model_from_path(Path::new("./models/japanese.model"))?; // local, synchronous
+use litsea::Model;
+
+// Local file, synchronous
+let model = Model::open(Path::new("./models/japanese.model"))?;
 
 // HTTP URL
-learner.load_model("https://example.com/models/japanese.model").await?;
+let model = Model::load("https://example.com/models/japanese.model").await?;
 ```
 
 ## Enabling the Feature
@@ -43,8 +45,8 @@ litsea = { version = "0.20.0", features = ["remote_model"] }
 The Python, Node.js, Ruby, and PHP bindings are built with `remote_model`
 too, so their URI loaders (`Segmenter.from_uri` in Python and Ruby,
 `Segmenter.fromUri` in Node.js, `Segmenter::fromUri` in PHP) accept
-`http(s)://` URLs; the model is fetched once and its kind is detected from
-the content. The WebAssembly binding is built without it (see WASM
+`http(s)://` URLs; the model is fetched once, and says what language and
+kind it is of. The WebAssembly binding is built without it (see WASM
 Considerations below), so fetch the model in JavaScript and pass the bytes
 in. See [Language Bindings](../bindings.md).
 
@@ -52,7 +54,7 @@ in. See [Language Bindings](../bindings.md).
 
 - HTTP client: **reqwest** with **rustls** (no OpenSSL dependency)
 - Custom User-Agent: `Litsea/<version>`
-- The `load_model` method is **async** because HTTP loading requires an async runtime
+- `Model::load` is **async** because HTTP loading requires an async runtime
 - For the CLI, `tokio` provides the async runtime; the Python, PHP, and Ruby bindings block on a private current-thread `tokio` runtime, and the Node.js binding downloads off the event loop
 
 ## Limits and Failure Handling
@@ -60,13 +62,13 @@ in. See [Language Bindings](../bindings.md).
 - **Connect timeout**: 10 seconds; **overall request timeout**: 60 seconds --
   a stalled server can no longer block model loading indefinitely
 - **Maximum model size**: 256 MiB. A larger advertised `Content-Length` is
-  rejected before the body is read, and an oversized body is rejected after
+  rejected before the body is read. If the server sends none, the download
+  stops as soon as more than 256 MiB have arrived
 - **Incomplete downloads**: when the server sends a `Content-Length`, a
   shorter received body is reported as an incomplete download
 - Non-2xx responses are reported as download errors with the HTTP status
-- The model parser additionally rejects truncated files (a model without its
-  trailing bias line fails to load; see
-  [Model File Format](model-file-format.md))
+- The model parser additionally rejects files that are not a complete model
+  (see [What Is Refused](model-file-format.md#what-is-refused))
 
 ## WASM Considerations
 
@@ -78,8 +80,8 @@ The `wasm32` target is CI-checked only **without** the `remote_model` feature
   `timeout`, which reqwest's WASM client does not provide, so the
   `remote_model` feature does not build for this target
 - **Local file paths and the `file://` scheme are not supported either** --
-  file system access is unavailable, so `read_file_bytes` returns an
-  `Unsupported` error
+  file system access is unavailable, so `Model::load` returns an
+  `Unsupported` error, and `Model::open` does not exist
 
-Models must therefore be supplied by other means on `wasm32`, e.g. by calling
-`load_model_from_reader` with model bytes provided by the host environment.
+Models must therefore be supplied by other means on `wasm32`: get the bytes
+from the host environment and call `Model::from_bytes`.

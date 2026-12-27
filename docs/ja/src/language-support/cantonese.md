@@ -129,14 +129,14 @@ Chinese-HK の行では、D1 と採点する文書の翻訳を除いています
 学習データに GSD を含むため、広東語のモデルは、繁体字で書いた書き言葉の標準
 中国語も、中国語のモデルに近い精度で分割します。どちらにとっても held-out である
 UD Chinese-GSD の test split で、`cantonese.model` の単語 F1 は 89.93%
-（`chinese.model` は 90.46%）、`cantonese_pos.model` の単語 F1 は 90.43%、
+（`chinese.model` は 90.73%）、`cantonese_pos.model` の単語 F1 は 90.43%、
 タグ付き単語 F1 は 82.05% です。
 
 ## 学習済みモデル
 
 どちらのモデルも、UD Cantonese-HK r2.19 を 5 回繰り返した後に、UD Chinese-GSD
 r2.19 の train split を続けたもので学習しています。ツリーバンク全体は
-`resources/eval/` に `cantonese_hk_test.txt` と `cantonese_hk_test_pos.txt` として
+`resources/eval/` に `cantonese_hk_test.txt` として
 ありますが、同梱のモデルはこれで学習しています: そこでのスコア（単語 F1 99.90%、
 タグ付き単語 F1 99.49%）は、ほかのテキストに対する見積もりではありません。
 見積もりは上の held-out の値です。
@@ -145,7 +145,7 @@ r2.19 の train split を続けたもので学習しています。ツリーバ�
 
 - **学習コーパス**: UD Cantonese-HK を 5 回、続けて UD Chinese-GSD の train split
 - **学習オプション**: tag-free、ベーステンプレートと `WC`、Averaged Perceptron を
-  30 エポック学習、AdaBoost のスカラー重みへ畳み込み、剪定なし（125,367 特徴量）
+  30 エポック学習、特徴量ごとに 1 つの重みへ畳み込み、剪定なし（125,367 特徴量）
   -- 詳しい手順は[学習手順](../pre-trained-models.md#学習手順)を参照
 - **単語 F1（held-out）**: D2〜D4 を合わせて 86.76%、D1 で 85.22%
 - **ファイルサイズ**: 約 3.7 MB
@@ -168,9 +168,9 @@ CC BY-SA 4.0 で配布しています（[ライセンス](../license.md#評価�
 ## 使用例
 
 ```sh
-echo "佢唔係我嘅朋友。" | litsea segment -l cantonese ./models/cantonese.model
+echo "佢唔係我嘅朋友。" | litsea segment ./models/cantonese.model
 # 佢 唔 係 我 嘅 朋友 。
 
-echo "你食咗飯未呀？" | litsea segment --pos -l yue ./models/cantonese_pos.model
+echo "你食咗飯未呀？" | litsea segment ./models/cantonese_pos.model
 # 你/PRON 食/VERB 咗/AUX 飯/NOUN 未/ADV 呀/PART ？/PUNCT
 ```
