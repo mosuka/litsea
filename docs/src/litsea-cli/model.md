@@ -15,6 +15,7 @@ litsea model info models/japanese.model
 ```
 
 ```text
+Language: japanese
 Kind: segmentation
 Features: 80000
 Tag-free: no
@@ -32,6 +33,7 @@ litsea model info models/japanese_pos.model
 ```
 
 ```text
+Language: japanese
 Kind: pos
 Stage 1 features: 139931
 Stage 2 features: 36196
@@ -55,7 +57,7 @@ compared without training again:
 litsea train -l japanese --epochs 100 corpus.txt whole.model
 for n in 160000 80000 40000; do
   litsea model prune -n $n whole.model pruned_$n.model
-  litsea evaluate -l japanese pruned_$n.model dev.txt
+  litsea evaluate pruned_$n.model dev.txt
 done
 ```
 

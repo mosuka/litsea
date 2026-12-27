@@ -71,7 +71,7 @@ Download a pre-trained model from the [Litsea repository](https://github.com/mos
 | `<language>.model` | Segmentation | 86 KB – 3.7 MB |
 | `<language>_pos.model` | Segmentation + POS | 2.4 – 16 MB |
 
-You never have to say which kind you have: the model file identifies itself, and `hasPos()` reports what the loaded model can do.
+You never have to say which language or which kind you have: the model says both, and `hasPos()` reports whether it tags.
 
 ## Usage
 
@@ -80,7 +80,7 @@ You never have to say which kind you have: the model file identifies itself, and
 ```php
 use Litsea\Segmenter;
 
-$seg = Segmenter::open('japanese', 'models/japanese.model');
+$seg = Segmenter::open('models/japanese.model');
 
 $seg->segment('これはテストです。');
 // ['これ', 'は', 'テスト', 'です', '。']
@@ -88,19 +88,17 @@ $seg->segment('これはテストです。');
 $seg->segmentBatch(['これはテストです。', '東京都から神奈川県へ引っ越した']);
 ```
 
-The language name and its code are interchangeable (`'ja'`, `'japanese'`): the ISO 639-1 code (`'vi'` for Vietnamese), or the ISO 639-3 code for Classical Chinese (`'lzh'`) and Cantonese (`'yue'`).
-
 For space-delimited languages the whitespace comes back as its own token, so the tokens always reconstruct the input:
 
 ```php
-Segmenter::open('ko', 'models/korean.model')->segment('안녕하세요 반갑습니다');
+Segmenter::open('models/korean.model')->segment('안녕하세요 반갑습니다');
 // ['안녕하세요', ' ', '반갑습니다']
 ```
 
 ### POS tagging
 
 ```php
-$seg = Segmenter::open('japanese', 'models/japanese_pos.model');
+$seg = Segmenter::open('models/japanese_pos.model');
 
 foreach ($seg->segmentWithPos('これはテストです。') as $token) {
     printf("%s\t%s\t[%d:%d]\n", $token->surface, $token->pos, $token->start, $token->end);
@@ -118,14 +116,14 @@ foreach ($seg->segmentWithPos('これはテストです。') as $token) {
 substr($text, $token->start, $token->end - $token->start);   // === $token->surface
 ```
 
-Calling `segmentWithPos()` on a segmentation-only model throws `Litsea\PosUnavailableException`.
+Calling `segmentWithPos()` on a segmentation model throws `Litsea\PosUnavailableException`.
 
 ### User dictionary
 
 Words passed as `$user_words` are emitted as single tokens where they occur, without retraining; every constructor accepts it as an optional trailing argument (named arguments work too).
 
 ```php
-$seg = Segmenter::open('japanese', 'models/japanese.model', ['雪だるま', '新幹線']);
+$seg = Segmenter::open('models/japanese.model', ['雪だるま', '新幹線']);
 
 $seg->segment('雪だるまを作る');
 // ['雪だるま', 'を', '作る']   (without the dictionary: ['雪', 'だる', 'ま', 'を', '作る'])
@@ -136,7 +134,7 @@ In some languages, such as English and Korean ([the list](https://mosuka.github.
 With a POS model, `$user_word_tags` (an array of words and UPOS tags) registers further words whose tokens `segmentWithPos()` gives the registered tag, ahead of the model's own tagging:
 
 ```php
-$tagged = Segmenter::open('japanese', 'models/japanese_pos.model', user_word_tags: ['チャットGPT' => 'PROPN']);
+$tagged = Segmenter::open('models/japanese_pos.model', user_word_tags: ['チャットGPT' => 'PROPN']);
 
 array_map(fn ($t) => "{$t->surface}/{$t->pos}", $tagged->segmentWithPos('チャットGPTに聞く'));
 // ['チャットGPT/PROPN', 'に/ADP', '聞く/VERB']   (in $user_words instead: 'チャットGPT/NOUN')
@@ -145,8 +143,8 @@ array_map(fn ($t) => "{$t->surface}/{$t->pos}", $tagged->segmentWithPos('チャ�
 ### Other model sources
 
 ```php
-Segmenter::fromBytes('korean', file_get_contents('korean.model'));
-Segmenter::fromUri('chinese', 'https://example.com/chinese.model');
+Segmenter::fromBytes(file_get_contents('korean.model'));
+Segmenter::fromUri('https://example.com/chinese.model');
 ```
 
 ### Training
@@ -165,7 +163,7 @@ $metrics = train_pos('japanese', 'corpus_pos.txt', 'japanese_pos.model', epochs:
 printf("%.2f%% / %.2f%%\n", $metrics->stage1Accuracy, $metrics->stage2Accuracy);
 ```
 
-`train_adaboost` makes a segmentation model of a few kilobytes. The options are those of the `litsea train` command, and give the same model.
+The language is its name or its code (`'japanese'`, `'ja'`): the ISO 639-1 code (`'vi'` for Vietnamese), or the ISO 639-3 code for Classical Chinese (`'lzh'`) and Cantonese (`'yue'`). `train_adaboost` makes a segmentation model of a few kilobytes. The options are those of the `litsea train` command, and give the same model.
 
 **Train from the CLI SAPI.** Training blocks the process for as long as it runs, which is not something a web request should do. It cannot be cancelled, unlike in the other bindings: a PHP request is single-threaded, and `pcntl` signal handlers cannot interrupt a blocking native call, so no PHP code runs meanwhile.
 
@@ -176,11 +174,11 @@ Every exception derives from `Litsea\LitseaException`, so one `catch` handles th
 | Exception | Thrown when |
 |-----------|-------------|
 | `Litsea\InvalidArgumentException` | Unknown language name, unknown feature set or corpus format, an option out of its range, `$user_words_gate` outside `0.0`-`1.0`, a `$user_word_tags` value that is not a UPOS tag |
-| `Litsea\ModelException` | Download failed, or the file is a legacy joint POS model |
+| `Litsea\ModelException` | The model could not be downloaded |
 | `Litsea\IoException` | A file could not be read or written |
-| `Litsea\ParseException` | The model or the corpus is malformed |
+| `Litsea\ParseException` | The model or the corpus is malformed, or the model is one of Litsea 0.20 or earlier |
 | `Litsea\UnsupportedException` | The scheme or operation is unavailable in this build |
-| `Litsea\PosUnavailableException` | POS tagging requested from a segmentation-only model |
+| `Litsea\PosUnavailableException` | POS tagging requested from a segmentation model |
 
 ## Naming
 

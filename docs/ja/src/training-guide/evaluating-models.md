@@ -136,16 +136,16 @@ dev 分割）で学習しているため held-out にあたります）を使っ
 再現できます:
 
 ```sh
-litsea evaluate -l japanese models/japanese.model resources/eval/japanese_gsd_test.txt
-litsea evaluate -l korean models/korean.model resources/eval/korean_gsd_test.tsv
-litsea evaluate -l chinese models/chinese.model resources/eval/chinese_gsd_test.txt
-litsea evaluate -l english models/english.model resources/eval/english_ewt_test.tsv
-litsea evaluate -l thai models/thai.model resources/eval/thai_tud_test.tsv
-litsea evaluate -l classical_chinese models/classical_chinese.model resources/eval/classical_chinese_kyoto_test.txt
-litsea evaluate -l vietnamese models/vietnamese.model resources/eval/vietnamese_vtb_test.tsv
-litsea evaluate -l french models/french.model resources/eval/french_gsd_test.tsv
-litsea evaluate -l spanish models/spanish.model resources/eval/spanish_gsd_test.tsv
-litsea evaluate -l portuguese models/portuguese.model resources/eval/portuguese_alienista_test.tsv
+litsea evaluate models/japanese.model resources/eval/japanese_gsd_test.txt
+litsea evaluate models/korean.model resources/eval/korean_gsd_test.tsv
+litsea evaluate models/chinese.model resources/eval/chinese_gsd_test.txt
+litsea evaluate models/english.model resources/eval/english_ewt_test.tsv
+litsea evaluate models/thai.model resources/eval/thai_tud_test.tsv
+litsea evaluate models/classical_chinese.model resources/eval/classical_chinese_kyoto_test.txt
+litsea evaluate models/vietnamese.model resources/eval/vietnamese_vtb_test.tsv
+litsea evaluate models/french.model resources/eval/french_gsd_test.tsv
+litsea evaluate models/spanish.model resources/eval/spanish_gsd_test.tsv
+litsea evaluate models/portuguese.model resources/eval/portuguese_alienista_test.tsv
 ```
 
 古典中国語のゴールドは、実際のテキストの形である段落ごとのものもあります
@@ -158,15 +158,15 @@ litsea evaluate -l portuguese models/portuguese.model resources/eval/portuguese_
 
 ```sh
 scripts/join_sentences.py --fraction 1 --max-sentences 5 resources/eval/english_ewt_test.tsv /tmp/english_joined.tsv
-litsea evaluate -l english models/english.model /tmp/english_joined.tsv
+litsea evaluate models/english.model /tmp/english_joined.tsv
 ```
 
 この行での `english.model` の単語 F1 は 98.51% です。ほかの言語の値は
 [コーパスの準備](preparing-corpus.md#1-行に複数の文)にあります。
 
 コマンドリファレンスは [evaluate](../litsea-cli/evaluate.md) を参照して
-ください。POS モデルは `--pos` で評価し、その held-out の数値は
-[事前学習済みモデル](../pre-trained-models.md)に記載しています。
+ください。品詞モデルは、ゴールドファイルにタグがあれば、タグも採点します。held-out の
+数値は[事前学習済みモデル](../pre-trained-models.md)に記載しています。
 
 どのゴールドファイルを使うかはモデルの学習方法によって決まり、2 つの
 グループで異なります:
@@ -174,25 +174,25 @@ litsea evaluate -l english models/english.model /tmp/english_joined.tsv
 ```sh
 # 日本語や古典中国語のような言語: 実際のテキストにスペースがないため、スペース
 # 区切りの `word/POS` ゴールドがそのまま実運用のプロトコルになります。
-litsea evaluate --pos -l japanese models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
-litsea evaluate --pos -l classical_chinese models/classical_chinese_pos.model resources/eval/classical_chinese_kyoto_test_pos.txt
+litsea evaluate models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
+litsea evaluate models/classical_chinese_pos.model resources/eval/classical_chinese_kyoto_test_pos.txt
 
 # 韓国語や英語のようにテキストに空白がある言語: 空白保持コーパスで
 # 学習しているため（issue #198）、空白保持の POS ゴールドに対して評価します。
-litsea evaluate --pos -l korean models/korean_pos.model resources/eval/korean_gsd_test_pos_spaced.tsv
-litsea evaluate --pos -l english models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
-litsea evaluate --pos -l thai models/thai_pos.model resources/eval/thai_tud_test_pos_spaced.tsv
-litsea evaluate --pos -l vietnamese models/vietnamese_pos.model resources/eval/vietnamese_vtb_test_pos_spaced.tsv
-litsea evaluate --pos -l french models/french_pos.model resources/eval/french_gsd_test_pos_spaced.tsv
-litsea evaluate --pos -l spanish models/spanish_pos.model resources/eval/spanish_gsd_test_pos_spaced.tsv
-litsea evaluate --pos -l portuguese models/portuguese_pos.model resources/eval/portuguese_alienista_test_pos_spaced.tsv
+litsea evaluate models/korean_pos.model resources/eval/korean_gsd_test_pos_spaced.tsv
+litsea evaluate models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
+litsea evaluate models/thai_pos.model resources/eval/thai_tud_test_pos_spaced.tsv
+litsea evaluate models/vietnamese_pos.model resources/eval/vietnamese_vtb_test_pos_spaced.tsv
+litsea evaluate models/french_pos.model resources/eval/french_gsd_test_pos_spaced.tsv
+litsea evaluate models/spanish_pos.model resources/eval/spanish_gsd_test_pos_spaced.tsv
+litsea evaluate models/portuguese_pos.model resources/eval/portuguese_alienista_test_pos_spaced.tsv
 ```
 
 韓国語・英語向けの `*_test_pos.txt` ファイル（空白トークンなし）も引き続き
 同梱しています。これらは #198 以前にこれらのモデルが学習していた*空白非保持*
 プロトコルを測定するものなので、以前公開していた数値を再現する用途にのみ
 有用です -- 現在の品質を測るには、上記の `*_pos_spaced.tsv` ゴールドを
-使用してください。こちらはモデルの学習方法と、`segment --pos` が実際に
+使用してください。こちらはモデルの学習方法と、`segment` が実際に
 受け取る入力の双方に一致します。
 
 ## モデル品質の改善

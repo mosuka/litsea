@@ -100,15 +100,15 @@ pub(crate) const NATIVES: &[NativeMethod] = &[
         error_policy = ThrowLitseaException,
     },
     native_method! {
-        static fn segmenter_open(language: jint, model: jbyte[], words: jbyte[], ends: jint[], tags: jint[], has_gate: jboolean, gate: jdouble) -> jlong,
+        static fn segmenter_open(model: jbyte[], words: jbyte[], ends: jint[], tags: jint[], has_gate: jboolean, gate: jdouble) -> jlong,
         error_policy = ThrowLitseaException,
     },
     native_method! {
-        static fn segmenter_open_bytes(language: jint, model: jbyte[], words: jbyte[], ends: jint[], tags: jint[], has_gate: jboolean, gate: jdouble) -> jlong,
+        static fn segmenter_open_bytes(model: jbyte[], words: jbyte[], ends: jint[], tags: jint[], has_gate: jboolean, gate: jdouble) -> jlong,
         error_policy = ThrowLitseaException,
     },
     native_method! {
-        static fn segmenter_open_uri(language: jint, uri: jbyte[], words: jbyte[], ends: jint[], tags: jint[], has_gate: jboolean, gate: jdouble) -> jlong,
+        static fn segmenter_open_uri(uri: jbyte[], words: jbyte[], ends: jint[], tags: jint[], has_gate: jboolean, gate: jdouble) -> jlong,
         error_policy = ThrowLitseaException,
     },
     native_method! {

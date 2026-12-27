@@ -20,15 +20,14 @@ make bench
 
 | ベンチマーク | 説明 |
 |-----------|------------|
-| `segment_short/adaboost/<language>` | 短い文の分割（AdaBoost）。言語ごとに 1 ケース |
-| `segment_long_japanese/adaboost` | 坊っちゃん全文の処理（約 314 KB） |
+| `segment_short/<language>` | 短い文の分割。言語ごとに 1 ケース |
+| `segment_long_japanese` | 坊っちゃん全文の処理（約 314 KB） |
 | `external_corpus/*` | tokenizer-speed-bench と同一のコーパススループット計測（後述） |
 | `segment_into/*` | `external_corpus` と同じコーパスでの `segment()` とバッファ再利用の `segment_into()`、`segment_with_pos()` と `segment_with_pos_into()` の比較（後述） |
 | `char_type_hiragana` | 文字種分類 |
-| `add_corpus` | 学習用コーパスの取り込み |
-| `predict_adaboost` | 単一の AdaBoost 予測 |
+| `train_one_sentence` | 1 文のコーパスからの分割モデルの学習 |
 
-モデルは `load_model_from_path` で同期的に読み込まれます。ベンチマークに非同期ランタイムは関与しません。
+モデルは `Model::open` で同期的に読み込まれます。ベンチマークに非同期ランタイムは関与しません。
 
 ## コーパススループット（`external_corpus`）
 

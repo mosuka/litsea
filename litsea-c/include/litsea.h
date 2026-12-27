@@ -767,8 +767,8 @@ struct LitseaTokens litsea_result_tokens(const struct LitseaResult *result, size
 /**
  * Loads a model from a file, and stores the segmenter in `out`.
  *
- * `language` is the language the model was trained for. `user_dictionary` is
- * copied, and can be `NULL`.
+ * The model says what language it is for, and whether it gives tags.
+ * `user_dictionary` is copied, and can be `NULL`.
  *
  * # Safety
  *
@@ -777,8 +777,7 @@ struct LitseaTokens litsea_result_tokens(const struct LitseaResult *result, size
  * that nothing changes during the call. `out` and `error` are each null or a
  * pointer the function may write through.
  */
-LitseaStatus litsea_segmenter_from_path(LitseaLanguage language,
-                                        const uint8_t *path,
+LitseaStatus litsea_segmenter_from_path(const uint8_t *path,
                                         size_t path_len,
                                         const struct LitseaUserDictionary *user_dictionary,
                                         struct LitseaSegmenter **out,
@@ -795,8 +794,7 @@ LitseaStatus litsea_segmenter_from_path(LitseaLanguage language,
  * `model` is null with a `model_len` of 0, or points to `model_len` readable
  * bytes. The rest is as for `litsea_segmenter_from_path`.
  */
-LitseaStatus litsea_segmenter_from_bytes(LitseaLanguage language,
-                                         const uint8_t *model,
+LitseaStatus litsea_segmenter_from_bytes(const uint8_t *model,
                                          size_t model_len,
                                          const struct LitseaUserDictionary *user_dictionary,
                                          struct LitseaSegmenter **out,
@@ -815,8 +813,7 @@ LitseaStatus litsea_segmenter_from_bytes(LitseaLanguage language,
  * `uri` is null with a `uri_len` of 0, or points to `uri_len` readable bytes.
  * The rest is as for `litsea_segmenter_from_path`.
  */
-LitseaStatus litsea_segmenter_from_uri(LitseaLanguage language,
-                                       const uint8_t *uri,
+LitseaStatus litsea_segmenter_from_uri(const uint8_t *uri,
                                        size_t uri_len,
                                        const struct LitseaUserDictionary *user_dictionary,
                                        struct LitseaSegmenter **out,
@@ -833,7 +830,7 @@ LitseaStatus litsea_segmenter_from_uri(LitseaLanguage language,
 void litsea_segmenter_free(struct LitseaSegmenter *segmenter);
 
 /**
- * The language a segmenter was made for. 0 for null.
+ * The language of the model of a segmenter. 0 for null.
  *
  * # Safety
  *

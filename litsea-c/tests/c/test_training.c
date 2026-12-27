@@ -25,10 +25,10 @@ static int model_works(const uint8_t *path, size_t path_len, bool with_pos) {
     LitseaResult *result = NULL;
     LitseaError *error = NULL;
     LitseaTokens tokens = {NULL, 0};
-    LitseaStatus status = litsea_segmenter_from_path(LITSEA_LANGUAGE_JAPANESE, path, path_len, NULL,
-                                                     &segmenter, &error);
+    LitseaStatus status = litsea_segmenter_from_path(path, path_len, NULL, &segmenter, &error);
 
     CHECK(succeeded("litsea_segmenter_from_path", status, error));
+    CHECK(litsea_segmenter_language(segmenter) == LITSEA_LANGUAGE_JAPANESE);
     CHECK(litsea_segmenter_has_pos(segmenter) == with_pos);
     status = litsea_segmenter_segment(segmenter, UTF8("これはテストです。"), &result, &error);
     CHECK(succeeded("litsea_segmenter_segment", status, error));

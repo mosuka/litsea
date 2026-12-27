@@ -17,10 +17,15 @@ if ($argc !== 3) {
 
 [, $modelPath, $text] = $argv;
 
-// The model file identifies its own kind, so nothing here declares whether
-// this is a POS model - hasPos() reports what was loaded.
-$segmenter = Litsea\Segmenter::open('japanese', $modelPath);
-printf("model: %s (hasPos=%s)\n", $modelPath, $segmenter->hasPos() ? 'true' : 'false');
+// The model says what language it is for and whether it tags, so nothing here
+// does.
+$segmenter = Litsea\Segmenter::open($modelPath);
+printf(
+    "model: %s (language=%s, hasPos=%s)\n",
+    $modelPath,
+    $segmenter->language(),
+    $segmenter->hasPos() ? 'true' : 'false',
+);
 printf("tokens: %s\n", implode(' ', $segmenter->segment($text)));
 
 if ($segmenter->hasPos()) {

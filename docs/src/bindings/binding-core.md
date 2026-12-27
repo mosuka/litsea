@@ -14,7 +14,7 @@ litsea-binding-core = "0.20.0"
 ```mermaid
 graph LR
     A["litsea_binding_core::segmenter"] --- B["CoreSegmenter"]
-    C["litsea_binding_core::model"] --- D["build_segmenter, build_segmenter_with, build_user_dictionary, build_user_dictionary_with_tags, read_model_file, read_model_uri"]
+    C["litsea_binding_core::dictionary"] --- D["build_user_dictionary, build_user_dictionary_with_tags"]
     E["litsea_binding_core::token"] --- F["TokenView"]
     G["litsea_binding_core::language"] --- H["parse_language, language_name, supported_language_names"]
     I["litsea_binding_core::train"] --- J["TrainingFiles, train_segmentation, train_pos, train_adaboost, parse_corpus_format, parse_feature_set"]
@@ -25,8 +25,8 @@ graph LR
 
 | Module | Primary Types | Purpose |
 |--------|--------------|---------|
-| `segmenter` | `CoreSegmenter` | Segmentation and POS tagging, single and batch, with a reusable buffer |
-| `model` | `BuiltSegmenter`, `build_segmenter`, `build_segmenter_with`, `build_user_dictionary`, `build_user_dictionary_with_tags` | Model loading, model-kind detection, and the user dictionary the bindings attach |
+| `segmenter` | `CoreSegmenter` | Loading a model; segmentation and POS tagging, single and batch, with a reusable buffer |
+| `dictionary` | `build_user_dictionary`, `build_user_dictionary_with_tags` | The user dictionary the bindings attach |
 | `token` | `TokenView` | Token with surface, byte offsets, and optional UPOS tag |
 | `language` | `parse_language`, `language_name`, `supported_language_names` | Language-name parsing and enumeration |
 | `train` | `TrainingFiles`, `train_segmentation`, `train_pos`, `train_adaboost`, `parse_corpus_format`, `parse_feature_set` | Training from corpora to a model file (native targets only). `parse_corpus_format` accepts `"space"` or `"tsv"`, and `parse_feature_set` `"full"`, `"balanced"`, or `"fast"` |
@@ -39,10 +39,9 @@ The crate root also provides `version()`, which returns the `litsea-binding-core
 ## Segmentation
 
 ```rust
-use litsea::Language;
 use litsea_binding_core::CoreSegmenter;
 
-let segmenter = CoreSegmenter::from_path(Language::Japanese, "models/japanese.model".as_ref())?;
+let segmenter = CoreSegmenter::from_path("models/japanese.model".as_ref())?;
 
 assert_eq!(
     segmenter.segment("これはテストです。"),
@@ -52,7 +51,7 @@ assert_eq!(
 
 For space-delimited languages the whitespace is returned as its own token, so the tokens still reconstruct the input exactly — `korean.model` splits `"안녕하세요 반갑습니다"` into `["안녕하세요", " ", "반갑습니다"]`.
 
-`CoreSegmenter` holds an `Arc<Segmenter>` plus a `Mutex<SegmentBuffer>`. `Segmenter` is `Send + Sync` and a segmenter built from a loaded model has its packed tables already compiled, so concurrent `segment` calls take only an internal read lock. The buffer only saves allocations: a call uses it when no other call holds it and otherwise runs on a fresh buffer, so calls never wait for each other. One instance can therefore be shared across threads and reused indefinitely, which is what the bindings do.
+`CoreSegmenter` holds an `Arc<Segmenter>` plus a `Mutex<SegmentBuffer>`. `Segmenter` is `Send + Sync` and never changes while it segments, so concurrent `segment` calls take no lock. The buffer only saves allocations: a call uses it when no other call holds it and otherwise runs on a fresh buffer, so calls never wait for each other. One instance can therefore be shared across threads and reused indefinitely, which is what the bindings do.
 
 | Method | Returns |
 |--------|---------|
@@ -62,7 +61,7 @@ For space-delimited languages the whitespace is returned as its own token, so th
 | `segment_with_pos(text)` | `CoreResult<Vec<TokenView>>` with byte offsets and UPOS tags |
 | `segment_with_pos_batch(texts)` | `CoreResult<Vec<Vec<TokenView>>>`, reusing one buffer |
 | `visit_tokens(texts, with_pos, visit)` | `CoreResult<()>`; lends the byte ranges and the tags of each sentence to a closure, without making a string per token |
-| `language()` | `Language`, the language the segmenter was built for |
+| `language()` | `Language`, the language of the model |
 | `has_pos()` | `bool`, whether the loaded model supports POS tagging |
 | `segmenter()` | `&Arc<Segmenter>`, the wrapped `litsea` segmenter, for the parts of the `litsea` API this facade does not wrap |
 
@@ -72,26 +71,19 @@ Byte offsets are exact: tokens tile the input without gaps or overlaps, so `&tex
 
 | Constructor | Availability |
 |-------------|--------------|
-| `CoreSegmenter::from_bytes(language, bytes)` | Everywhere, including wasm32 |
-| `CoreSegmenter::from_path(language, path)` | Native targets |
-| `CoreSegmenter::from_uri(language, uri).await` | Everywhere (`http(s)://` needs the `remote_model` feature; on wasm32 only `http(s)://` works, and a path or `file://` is an `ErrorKind::Unsupported` error) |
-| `CoreSegmenter::from_uri_blocking(language, uri)` | Native targets |
-| `CoreSegmenter::from_bytes_with(language, bytes, dictionary)` | Everywhere, including wasm32 |
-| `CoreSegmenter::from_path_with(language, path, dictionary)` | Native targets |
-| `CoreSegmenter::from_uri_with(language, uri, dictionary).await` | Everywhere (`http(s)://` needs the `remote_model` feature; on wasm32 only `http(s)://` works, and a path or `file://` is an `ErrorKind::Unsupported` error) |
-| `CoreSegmenter::from_uri_blocking_with(language, uri, dictionary)` | Native targets |
+| `CoreSegmenter::new(model, dictionary)` | Everywhere, from a `litsea::Model` that is loaded already |
+| `CoreSegmenter::from_bytes(bytes)` | Everywhere, including wasm32 |
+| `CoreSegmenter::from_path(path)` | Native targets |
+| `CoreSegmenter::from_uri(uri).await` | Everywhere but wasm32, which has no files and on which the `remote_model` feature, needed for `http(s)://`, does not build |
+| `CoreSegmenter::from_uri_blocking(uri)` | Native targets |
+| `CoreSegmenter::from_bytes_with(bytes, dictionary)` | Everywhere, including wasm32 |
+| `CoreSegmenter::from_path_with(path, dictionary)` | Native targets |
+| `CoreSegmenter::from_uri_with(uri, dictionary).await` | Everywhere but wasm32, which has no files and on which the `remote_model` feature, needed for `http(s)://`, does not build |
+| `CoreSegmenter::from_uri_blocking_with(uri, dictionary)` | Native targets |
 
 The `*_with` constructors take an `Option<UserDictionary>` (issue #263) and attach it to the built segmenter; the plain constructors are the `None` case. `build_user_dictionary(words, gate)` is the shared helper that turns a host's word list and optional gate into that dictionary: an empty list yields `None` (so the segmenter's hot path stays untouched), and a gate outside `0.0..=1.0` is an `ErrorKind::InvalidArgument` error — also with an empty list, so a bad gate is never ignored. `build_user_dictionary_with_tags(words, word_tags, gate)` (issue #264) also takes `(word, UPOS tag)` pairs, a host's word-to-tag mapping, and registers those words with their tag (a word of one character becomes a tag-only entry, issue #276): a tag that is not one of the 17 UPOS tags is an `ErrorKind::InvalidArgument` error naming the word, the pairs are applied in sorted order so neither the result nor the error depends on the order a host map iterates in, and only two empty lists yield `None`. `build_user_dictionary` is the case without pairs. See [Segmenter](../litsea/segmenter.md) ("User Dictionary") for the semantics.
 
-All of them go through `build_segmenter_with` (`build_segmenter` is its `None` case), which decides what to build from the model file itself:
-
-| Detected kind | Result |
-|---------------|--------|
-| Two-stage model (`litsea-two-stage`) | POS-capable segmenter, `has_pos() == true` |
-| AdaBoost-format model | Segmentation-only segmenter, `has_pos() == false` |
-| Joint POS model (legacy, removed) | `ErrorKind::Model` error saying that joint POS models are no longer supported and asking you to retrain with `litsea train --pos` |
-
-Because the bytes are read once and then dispatched, a remote model is downloaded a single time.
+None of them takes a language or a kind: the model says both (see [Model File Format](../advanced/model-file-format.md)), and `language()` and `has_pos()` give them. A model of Litsea 0.20 or earlier, which does not name its language, is an `ErrorKind::Parse` error that says what to do.
 
 ## Errors
 
@@ -100,11 +92,11 @@ Because the bytes are read once and then dispatched, a remote model is downloade
 | Kind | `as_str()` | Raised when |
 |------|-----------|-------------|
 | `InvalidArgument` | `invalid_argument` | Unknown language name, unknown feature set or corpus format, a corpus or an option a training cannot use, user-dictionary gate outside `0.0..=1.0`, user-dictionary tag that is not one of the 17 UPOS tags, unknown model URI scheme |
-| `Model` | `model` | Failed download, or a model of the wrong kind |
+| `Model` | `model` | Failed download of a model |
 | `Io` | `io` | A file could not be read or written |
-| `Parse` | `parse` | Malformed model or corpus |
+| `Parse` | `parse` | Malformed model or corpus, or a model of Litsea 0.20 or earlier |
 | `Unsupported` | `unsupported` | The scheme or operation is unavailable in this build |
-| `PosUnavailable` | `pos_unavailable` | POS tagging requested from a segmentation-only model |
+| `PosUnavailable` | `pos_unavailable` | POS tagging requested from a segmentation model |
 | `Runtime` | `runtime` | Anything else, such as a training that was cancelled before it had learned anything |
 
 The set does not change when the `remote_model` feature is toggled, so a binding's exception hierarchy stays fixed.
@@ -150,7 +142,7 @@ Checks happen once per boosting iteration for AdaBoost training, and once per ep
 
 ## Platform support
 
-On `wasm32-unknown-unknown`, `train`, `runtime`, `read_model_file`, and the `CoreSegmenter` constructors `from_path`, `from_path_with`, `from_uri_blocking`, and `from_uri_blocking_with` are compiled out — wasm32 has no filesystem and no blocking runtime. WASM callers fetch the model bytes in JavaScript and use `CoreSegmenter::from_bytes`.
+On `wasm32-unknown-unknown`, `train`, `runtime`, and the `CoreSegmenter` constructors `from_path`, `from_path_with`, `from_uri_blocking`, and `from_uri_blocking_with` are compiled out — wasm32 has no filesystem and no blocking runtime. WASM callers fetch the model bytes in JavaScript and use `CoreSegmenter::from_bytes`.
 
 ## Features
 

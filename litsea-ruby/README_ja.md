@@ -27,7 +27,7 @@ gem にはコードのみが含まれます。事前学習済みモデルは [Li
 | `<language>.model` | 分割 | 86KB〜3.7MB |
 | `<language>_pos.model` | 分割 + POS | 2.4〜16MB |
 
-どちらの種別かを指定する必要はありません。モデルファイル自身が種別を持っており、読み込んだモデルで何ができるかは `has_pos?` が示します。
+言語も種別も、指定する必要はありません。どちらもモデルが持っていて、タグ付けに対応しているかは `has_pos?` で分かります。
 
 ## 使い方
 
@@ -36,7 +36,7 @@ gem にはコードのみが含まれます。事前学習済みモデルは [Li
 ```ruby
 require "litsea"
 
-seg = Litsea::Segmenter.open(:japanese, "models/japanese.model")
+seg = Litsea::Segmenter.open("models/japanese.model")
 
 seg.segment("これはテストです。")
 # => ["これ", "は", "テスト", "です", "。"]
@@ -44,19 +44,17 @@ seg.segment("これはテストです。")
 seg.segment_batch(["これはテストです。", "東京都から神奈川県へ引っ越した"])
 ```
 
-言語は Symbol でも String でも指定でき、言語コードも使えます（`:ja` / `"japanese"`）。言語コードは ISO 639-1 のコード（ベトナム語は `:vi`）で、古典中国語と広東語は ISO 639-3 のコード（`:lzh`、`:yue`）です。
-
 空白区切りの言語では空白自体が 1 トークンとして返るため、トークンを連結すると常に入力が復元されます。
 
 ```ruby
-Litsea::Segmenter.open(:korean, "models/korean.model").segment("안녕하세요 반갑습니다")
+Litsea::Segmenter.open("models/korean.model").segment("안녕하세요 반갑습니다")
 # => ["안녕하세요", " ", "반갑습니다"]
 ```
 
 ### POS タグ付け
 
 ```ruby
-seg = Litsea::Segmenter.open(:japanese, "models/japanese_pos.model")
+seg = Litsea::Segmenter.open("models/japanese_pos.model")
 
 seg.segment_with_pos("これはテストです。").each do |token|
   puts "#{token.surface}\t#{token.pos}\t[#{token.start}..#{token.end}]"
@@ -74,14 +72,14 @@ end
 text.byteslice(token.start, token.end - token.start)   # == token.surface
 ```
 
-分割専用モデルに対して `segment_with_pos` を呼ぶと `Litsea::PosUnavailableError` が発生します。
+分割モデルに対して `segment_with_pos` を呼ぶと `Litsea::PosUnavailableError` が発生します。
 
 ### ユーザー辞書
 
 `user_words:` に渡した語は、再学習なしで、現れた場所で 1 トークンとして出力されます。すべてのコンストラクタがこのキーワードを受け取ります。
 
 ```ruby
-seg = Litsea::Segmenter.open(:japanese, "models/japanese.model", user_words: ["雪だるま", "新幹線"])
+seg = Litsea::Segmenter.open("models/japanese.model", user_words: ["雪だるま", "新幹線"])
 
 seg.segment("雪だるまを作る")
 # => ["雪だるま", "を", "作る"]   （辞書なしでは ["雪", "だる", "ま", "を", "作る"]）
@@ -92,7 +90,7 @@ seg.segment("雪だるまを作る")
 POS モデルでは、`user_word_tags:`（語と UPOS タグの Hash。キーと値は String）で、さらに語を登録できます。`segment_with_pos` は、その語のトークンに、モデル自身のタグ付けより優先して、登録したタグを付けます:
 
 ```ruby
-tagged = Litsea::Segmenter.open(:japanese, "models/japanese_pos.model", user_word_tags: { "チャットGPT" => "PROPN" })
+tagged = Litsea::Segmenter.open("models/japanese_pos.model", user_word_tags: { "チャットGPT" => "PROPN" })
 
 tagged.segment_with_pos("チャットGPTに聞く").map { |t| "#{t.surface}/#{t.pos}" }
 # => ["チャットGPT/PROPN", "に/ADP", "聞く/VERB"]   （user_words: に入れた場合は "チャットGPT/NOUN"）
@@ -101,8 +99,8 @@ tagged.segment_with_pos("チャットGPTに聞く").map { |t| "#{t.surface}/#{t.
 ### その他のモデル読み込み方法
 
 ```ruby
-Litsea::Segmenter.from_bytes(:korean, File.binread("korean.model"))
-Litsea::Segmenter.from_uri(:chinese, "https://example.com/chinese.model")
+Litsea::Segmenter.from_bytes(File.binread("korean.model"))
+Litsea::Segmenter.from_uri("https://example.com/chinese.model")
 ```
 
 ### 学習
@@ -117,6 +115,8 @@ puts format("accuracy: %.2f%%", metrics.accuracy)
 metrics = Litsea.train_pos(:japanese, "corpus_pos.txt", "japanese_pos.model", epochs: 20)
 puts metrics.stage1.accuracy, metrics.stage2.accuracy
 ```
+
+言語には、言語名と言語コードのどちらも使えます（`:japanese`、`:ja`）。言語コードは ISO 639-1 コード（ベトナム語なら `:vi`）で、古典中国語と広東語は ISO 639-3 コード（`:lzh`、`:yue`）です。
 
 `train_adaboost` は、数キロバイトの分割モデルを作ります。オプションは `litsea train` コマンドと同じもので、同じモデルができます。
 
@@ -140,11 +140,11 @@ metrics = Litsea.train_segmentation(:japanese, "corpus.txt", "japanese.model", e
 | エラー | 発生条件 |
 |-------|---------|
 | `Litsea::InvalidArgumentError` | 未知の言語名、未知の feature set やコーパスの形式、範囲外のオプション、`0.0`〜`1.0` の外の `user_words_gate:`、UPOS タグでない `user_word_tags:` の値 |
-| `Litsea::ModelError` | ダウンロード失敗、または旧 joint POS モデル |
+| `Litsea::ModelError` | モデルをダウンロードできなかった |
 | `Litsea::IoError` | ファイルの読み書き失敗 |
-| `Litsea::ParseError` | モデルまたはコーパスの形式不正 |
+| `Litsea::ParseError` | モデルまたはコーパスの形式が不正、または Litsea 0.20 以前のモデル |
 | `Litsea::UnsupportedError` | このビルドでは利用できないスキームや操作 |
-| `Litsea::PosUnavailableError` | 分割専用モデルに対する POS タグ付けの要求 |
+| `Litsea::PosUnavailableError` | 分割モデルに対する POS タグ付けの要求 |
 
 ## 開発
 

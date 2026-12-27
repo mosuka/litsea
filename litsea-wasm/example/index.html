@@ -37,7 +37,7 @@
       // means caching and CORS stay under the page's control.
       status.textContent = 'Downloading the model…'
       const bytes = await fetchModel('../../models/japanese_pos.model')
-      const segmenter = Segmenter.fromBytes('japanese', bytes)
+      const segmenter = Segmenter.fromBytes(bytes)
       status.textContent = `litsea ${version()} ready (hasPos=${segmenter.hasPos})`
 
       const render = () => {

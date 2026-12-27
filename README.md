@@ -9,11 +9,11 @@ Litsea is an extremely compact word segmentation and POS (Part-of-Speech) taggin
 
 ## Key Features
 
-- **Word Segmentation** using AdaBoost binary classification on character n-gram features
-- **POS Tagging** with the UPOS (Universal POS) tagset from [Universal Dependencies](https://universaldependencies.org/u/pos/) (17 tags), via a two-stage architecture: a binary boundary classifier plus a word-level tagger with a candidate-tag lexicon (`--pos`)
+- **Word Segmentation** with a linear classifier on character n-gram features
+- **POS Tagging** with the UPOS (Universal POS) tagset from [Universal Dependencies](https://universaldependencies.org/u/pos/) (17 tags), via a two-stage architecture: a binary boundary classifier plus a word-level tagger with a candidate-tag lexicon
 - **Multilingual Support** for Japanese, Chinese, Korean, English and others (see [Supported Languages](docs/src/language-support/overview.md#supported-languages))
 - **User Dictionary** — force words of your choice into single tokens at runtime, without retraining, and optionally fix their POS tags (`--user-words`, with an optional confidence gate)
-- **Backward Compatible** — existing segmentation-only workflows continue to work as before
+- **Self-describing Models** — a model file names its language and says whether it tags, so the file is all you give
 
 ## Language bindings
 
@@ -35,9 +35,9 @@ Litsea is usable from other languages through bindings that live in this reposit
 Bindings ship code only; models are supplied by the caller as a path, bytes, or URL. `litsea-binding-core` holds the logic they share.
 
 ```python
-from litsea import Language, Segmenter
+from litsea import Segmenter
 
-seg = Segmenter.open(Language.JAPANESE, "models/japanese.model")
+seg = Segmenter.open("models/japanese.model")
 seg.segment("これはテストです。")
 # ['これ', 'は', 'テスト', 'です', '。']
 ```
@@ -110,10 +110,10 @@ Train a model from the corpus. Use the `-l` flag to specify the language (`japan
 
 ## How to segment sentences into words
 
-Use a trained model to segment sentences. Specify the language with `-l` and the model file. Here we use the bundled `japanese.model`:
+Use a trained model to segment sentences, here the bundled `japanese.model`:
 
 ```sh
-echo "LitseaはTinySegmenterを参考に開発された、Rustで実装された極めてコンパクトな単語分割ソフトウェアです。" | ./target/release/litsea segment -l japanese ./models/japanese.model
+echo "LitseaはTinySegmenterを参考に開発された、Rustで実装された極めてコンパクトな単語分割ソフトウェアです。" | ./target/release/litsea segment ./models/japanese.model
 ```
 
 The output is:
@@ -122,12 +122,12 @@ The output is:
 Litsea は Tiny Segmenter を 参考 に 開発 さ れ た 、 Rust で 実装 さ れ た 極めて コンパクト な 単語 分割 ソフトウェア です 。
 ```
 
-For another language, name the language and its model:
+For another language, give its model:
 
 ```sh
-echo "한국어 단어 분할 테스트입니다." | ./target/release/litsea segment -l korean ./models/korean.model
-echo "中文分词测试。" | ./target/release/litsea segment -l chinese ./models/chinese.model
-echo "I don't know." | ./target/release/litsea segment -l english ./models/english.model
+echo "한국어 단어 분할 테스트입니다." | ./target/release/litsea segment ./models/korean.model
+echo "中文分词测试。" | ./target/release/litsea segment ./models/chinese.model
+echo "I don't know." | ./target/release/litsea segment ./models/english.model
 ```
 
 The tokens are separated by spaces, so with the model of a language whose text has spaces, such as Korean or English, a space token between two words prints as three spaces, and a space inside a Vietnamese word as one. Add `--format tsv` to separate the tokens with tabs instead (see [segment](https://mosuka.github.io/litsea/en/litsea-cli/segment.html#tab-separated-output---format-tsv)).
@@ -136,7 +136,7 @@ To keep specific words together without retraining, pass a user dictionary (a UT
 
 ```sh
 printf '雪だるま\n新幹線\n' > words.txt
-printf '雪だるまを作る\n新幹線で帰る\n' | ./target/release/litsea segment --user-words words.txt -l japanese ./models/japanese.model
+printf '雪だるまを作る\n新幹線で帰る\n' | ./target/release/litsea segment --user-words words.txt ./models/japanese.model
 ```
 
 ```text
@@ -144,16 +144,16 @@ printf '雪だるまを作る\n新幹線で帰る\n' | ./target/release/litsea s
 新幹線 で 帰る
 ```
 
-Without the dictionary, `japanese.model` splits these as `雪 だる ま を 作る` and `新 幹線 で 帰る`. With `--pos`, a word may also carry a UPOS tag after a TAB (`チャットGPT<TAB>PROPN`), which its tokens then get instead of the tagger's. See the [segment](https://mosuka.github.io/litsea/en/litsea-cli/segment.html) documentation for the semantics, the tags and the optional `--user-words-gate`.
+Without the dictionary, `japanese.model` splits these as `雪 だる ま を 作る` and `新 幹線 で 帰る`. With a model that tags, a word may also carry a UPOS tag after a TAB (`チャットGPT<TAB>PROPN`), which its tokens then get instead of the tagger's. See the [segment](https://mosuka.github.io/litsea/en/litsea-cli/segment.html) documentation for the semantics, the tags and the optional `--user-words-gate`.
 
 ## How to segment sentences with POS tagging
 
-Litsea supports word segmentation and POS tagging using the `--pos` flag with a two-stage model (`*_pos.model`). POS tags follow the [UPOS tagset](https://universaldependencies.org/u/pos/) from Universal Dependencies (17 tags).
+With a POS model (`*_pos.model`), `segment` tags the words too; `--no-pos` leaves the tags out. POS tags follow the [UPOS tagset](https://universaldependencies.org/u/pos/) from Universal Dependencies (17 tags).
 
-Use the pre-trained two-stage model to segment sentences with POS tags:
+Here with the bundled `japanese_pos.model`:
 
 ```sh
-echo "LitseaはTinySegmenterを参考に開発された、Rustで実装された極めてコンパクトな単語分割ソフトウェアです。" | ./target/release/litsea segment --pos -l japanese ./models/japanese_pos.model
+echo "LitseaはTinySegmenterを参考に開発された、Rustで実装された極めてコンパクトな単語分割ソフトウェアです。" | ./target/release/litsea segment ./models/japanese_pos.model
 ```
 
 The output is:
@@ -228,7 +228,7 @@ The output will look like:
 ## Pre-trained models
 
 - **japanese.model**
-  Trained on the [UD Japanese-GSD](https://github.com/UniversalDependencies/UD_Japanese-GSD) Treebank as a 2-class Averaged Perceptron, losslessly collapsed to AdaBoost-format scalar weights (see [Pre-trained Models](docs/src/pre-trained-models.md) for the procedure), with the character trigram templates (issue #336). Held-out word F1: 97.20%.
+  Trained on the [UD Japanese-GSD](https://github.com/UniversalDependencies/UD_Japanese-GSD) Treebank as a 2-class Averaged Perceptron, losslessly collapsed to one weight per feature (see [Pre-trained Models](docs/src/pre-trained-models.md) for the procedure), with the character trigram templates (issue #336). Held-out word F1: 97.20%.
 
 - **korean.model**
   Trained on the [UD Korean-GSD](https://github.com/UniversalDependencies/UD_Korean-GSD) Treebank with a space-preserving corpus, same collapsed-perceptron procedure as above but tag-free (`train --tag-free`), making it pointwise so `segment` skips its sequential scoring pass, and with some sentences joined into one line (issue #501). Held-out word F1: 99.88%.

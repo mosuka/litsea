@@ -8,7 +8,7 @@ use litsea_binding_core::{CoreSegmenter, build_user_dictionary_with_tags};
 use pyo3::prelude::*;
 
 use crate::error::{PyLitseaResult, map_err};
-use crate::language::{LanguageArg, PyLanguage};
+use crate::language::PyLanguage;
 use crate::upos::PyToken;
 
 /// Builds the user dictionary from the constructors' keyword arguments
@@ -42,9 +42,9 @@ fn user_dictionary(
 /// A word segmenter, optionally with POS tagging.
 ///
 /// Construct one with `Segmenter.open`, `Segmenter.from_bytes`, or
-/// `Segmenter.from_uri`. The kind of model is detected from the file, so a
-/// two-stage POS model produces a segmenter where `has_pos` is `True` and
-/// `segment_with_pos` works; a segmentation-only model produces one where it
+/// `Segmenter.from_uri`. The model says what language it is for and whether
+/// it tags: a POS model produces a segmenter where `has_pos` is `True` and
+/// `segment_with_pos` works; a segmentation model produces one where it
 /// raises `PosUnavailableError`.
 ///
 /// Every constructor accepts the keyword-only arguments `user_words` (a
@@ -67,7 +67,6 @@ impl PySegmenter {
     /// Loads a model from a filesystem path.
     ///
     /// # Arguments
-    /// * `language` - A `Language` member or its name (`"ja"`, `"japanese"`).
     /// * `path` - Path to the model file.
     /// * `user_words` - Keyword-only: words to emit as single tokens.
     /// * `user_words_gate` - Keyword-only: the flip-ratio gate for
@@ -80,30 +79,25 @@ impl PySegmenter {
     ///
     /// # Errors
     /// Raises `IoError` if the file cannot be read, `ParseError` if it is
-    /// malformed, `ModelError` if it is a legacy joint POS model, or
-    /// `InvalidArgumentError` for an unknown language, a tag that is not a
-    /// UPOS tag, or a gate outside `0.0..=1.0`.
+    /// not a model that this version reads, or `InvalidArgumentError` for a
+    /// tag that is not a UPOS tag or a gate outside `0.0..=1.0`.
     #[staticmethod]
-    #[pyo3(signature = (language, path, *, user_words=None, user_words_gate=None, user_word_tags=None))]
+    #[pyo3(signature = (path, *, user_words=None, user_words_gate=None, user_word_tags=None))]
     fn open(
         py: Python<'_>,
-        language: LanguageArg,
         path: PathBuf,
         user_words: Option<Vec<String>>,
         user_words_gate: Option<f64>,
         user_word_tags: Option<HashMap<String, String>>,
     ) -> PyResult<Self> {
-        let language = language.resolve()?;
         let dictionary = user_dictionary(user_words, user_words_gate, user_word_tags)?;
-        let inner =
-            py.detach(|| map_err(CoreSegmenter::from_path_with(language, &path, dictionary)))?;
+        let inner = py.detach(|| map_err(CoreSegmenter::from_path_with(&path, dictionary)))?;
         Ok(Self { inner })
     }
 
     /// Loads a model from raw bytes.
     ///
     /// # Arguments
-    /// * `language` - A `Language` member or its name.
     /// * `data` - The model file contents.
     /// * `user_words` - Keyword-only: words to emit as single tokens.
     /// * `user_words_gate` - Keyword-only: the flip-ratio gate for
@@ -115,23 +109,20 @@ impl PySegmenter {
     /// The new `Segmenter`.
     ///
     /// # Errors
-    /// Raises `ParseError` if the bytes are malformed, `ModelError` if they
-    /// are a legacy joint POS model, or `InvalidArgumentError` for an
-    /// unknown language, a tag that is not a UPOS tag, or a gate outside
-    /// `0.0..=1.0`.
+    /// Raises `ParseError` if the bytes are not a model that this version
+    /// reads, or `InvalidArgumentError` for a tag that is not a UPOS tag or a
+    /// gate outside `0.0..=1.0`.
     #[staticmethod]
-    #[pyo3(signature = (language, data, *, user_words=None, user_words_gate=None, user_word_tags=None))]
+    #[pyo3(signature = (data, *, user_words=None, user_words_gate=None, user_word_tags=None))]
     fn from_bytes(
-        language: LanguageArg,
         data: &[u8],
         user_words: Option<Vec<String>>,
         user_words_gate: Option<f64>,
         user_word_tags: Option<HashMap<String, String>>,
     ) -> PyResult<Self> {
-        let language = language.resolve()?;
         let dictionary = user_dictionary(user_words, user_words_gate, user_word_tags)?;
         Ok(Self {
-            inner: map_err(CoreSegmenter::from_bytes_with(language, data, dictionary))?,
+            inner: map_err(CoreSegmenter::from_bytes_with(data, dictionary))?,
         })
     }
 
@@ -141,7 +132,6 @@ impl PySegmenter {
     /// The GIL is released while the model is fetched.
     ///
     /// # Arguments
-    /// * `language` - A `Language` member or its name.
     /// * `uri` - The model URI.
     /// * `user_words` - Keyword-only: words to emit as single tokens.
     /// * `user_words_gate` - Keyword-only: the flip-ratio gate for
@@ -156,24 +146,21 @@ impl PySegmenter {
     /// Raises `ModelError` if the download fails, plus the same errors as
     /// `Segmenter.open`.
     #[staticmethod]
-    #[pyo3(signature = (language, uri, *, user_words=None, user_words_gate=None, user_word_tags=None))]
+    #[pyo3(signature = (uri, *, user_words=None, user_words_gate=None, user_word_tags=None))]
     fn from_uri(
         py: Python<'_>,
-        language: LanguageArg,
         uri: String,
         user_words: Option<Vec<String>>,
         user_words_gate: Option<f64>,
         user_word_tags: Option<HashMap<String, String>>,
     ) -> PyResult<Self> {
-        let language = language.resolve()?;
         let dictionary = user_dictionary(user_words, user_words_gate, user_word_tags)?;
-        let inner = py.detach(|| {
-            map_err(CoreSegmenter::from_uri_blocking_with(language, &uri, dictionary))
-        })?;
+        let inner =
+            py.detach(|| map_err(CoreSegmenter::from_uri_blocking_with(&uri, dictionary)))?;
         Ok(Self { inner })
     }
 
-    /// The language this segmenter was built for.
+    /// The language of the model.
     #[getter]
     fn language(&self) -> PyLanguage {
         PyLanguage::from(self.inner.language())
@@ -233,7 +220,7 @@ impl PySegmenter {
     ///
     /// # Errors
     /// Raises `PosUnavailableError` when this segmenter was built from a
-    /// segmentation-only model.
+    /// segmentation model.
     fn segment_with_pos(&self, text: &str) -> PyResult<Vec<PyToken>> {
         Ok(map_err(self.inner.segment_with_pos(text))?
             .into_iter()
@@ -251,7 +238,7 @@ impl PySegmenter {
     ///
     /// # Errors
     /// Raises `PosUnavailableError` when this segmenter was built from a
-    /// segmentation-only model.
+    /// segmentation model.
     fn segment_with_pos_batch(
         &self,
         py: Python<'_>,

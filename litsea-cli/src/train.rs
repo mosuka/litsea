@@ -1,7 +1,6 @@
 //! The `train` command.
 
 use std::error::Error;
-use std::io::Write;
 use std::path::PathBuf;
 use std::str::FromStr;
 use std::sync::Arc;
@@ -10,12 +9,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use clap::Args;
 
 use litsea::train::{self, AdaBoostOptions, PosOptions, SegmentationOptions};
-use litsea::{
-    AdaBoost, Corpus, CorpusFormat, Language, Segmenter, TwoStageFeatureSet, TwoStageLearner,
-    evaluation, model_file,
-};
+use litsea::{Corpus, CorpusFormat, Language, Model, Segmenter, TwoStageFeatureSet, evaluation};
 
-use crate::input::{gold_tagged_words, gold_words, language_help};
+/// The help text of `--language`: the names of all languages.
+fn language_help() -> String {
+    let names: Vec<String> = Language::ALL.iter().map(Language::to_string).collect();
+    format!("Language of the corpus: {}", names.join(", "))
+}
 
 /// Arguments for the train command.
 #[derive(Debug, Args)]
@@ -35,7 +35,7 @@ pub(crate) struct TrainArgs {
         short,
         long,
         value_parser = Language::from_str,
-        help = language_help("Language of the corpus")
+        help = language_help()
     )]
     language: Language,
 
@@ -119,7 +119,7 @@ pub(crate) struct TrainArgs {
 /// # Returns
 /// Returns a Result indicating success or failure.
 pub(crate) async fn train(args: TrainArgs) -> Result<(), Box<dyn Error>> {
-    model_file::check(&args.model_file)?;
+    Model::check_destination(&args.model_file)?;
     let corpus = Corpus::read(&args.corpus_files, args.format)?;
     let dev = args.dev.as_ref().map(|path| Corpus::read(&[path], args.format)).transpose()?;
     // `train::pos` checks the corpus.
@@ -136,35 +136,32 @@ pub(crate) async fn train(args: TrainArgs) -> Result<(), Box<dyn Error>> {
         }
     })?;
 
-    let mut model = Vec::new();
-    if args.pos {
-        train_pos(&args, &corpus, dev.as_ref(), &running, &mut model)?;
+    let model = if args.pos {
+        train_pos(&args, &corpus, dev.as_ref(), &running)?
     } else if args.adaboost {
-        train_adaboost(&args, &corpus, &running, &mut model).await?;
+        train_adaboost(&args, &corpus, &running).await?
     } else {
-        train_segmentation(&args, &corpus, dev.as_ref(), &running, &mut model)?;
-    }
-    model_file::write(&args.model_file, &model)?;
+        train_segmentation(&args, &corpus, dev.as_ref(), &running)?
+    };
+    model.save(&args.model_file)?;
     Ok(())
 }
 
-/// Trains a segmentation model and writes it to `out`.
+/// Trains a segmentation model and prints its metrics.
 fn train_segmentation(
     args: &TrainArgs,
     corpus: &Corpus,
     dev: Option<&Corpus>,
     running: &AtomicBool,
-    out: &mut impl Write,
-) -> Result<(), Box<dyn Error>> {
+) -> Result<Model, Box<dyn Error>> {
     let options = SegmentationOptions {
         epochs: args.epochs as usize,
         tag_free: args.tag_free,
         prune: args.prune.map(|n| n as usize),
     };
-    let mut score = |epoch: usize, model: AdaBoost| {
+    let mut score = |epoch: usize, model: Model| {
         if let Some(dev) = dev {
-            let segmenter = Segmenter::with_learner(args.language, model);
-            let metrics = evaluation::evaluate_segmentation(&segmenter, gold_words(dev));
+            let metrics = evaluation::evaluate_segmentation(&Segmenter::new(model), dev);
             eprintln!("Epoch {}/{}: Word F1 {:.2}%", epoch, args.epochs, metrics.word_f1);
         }
         Ok(())
@@ -176,33 +173,30 @@ fn train_segmentation(
         running,
         dev.is_some().then_some(&mut score),
     )?;
-    model.save_model_to_writer(out)?;
 
     eprintln!("Result Metrics (on the corpus):");
     eprintln!("  Accuracy: {:.2}% ( {} )", metrics.accuracy, metrics.num_instances);
     eprintln!("  Macro Precision: {:.2}%", metrics.macro_precision);
     eprintln!("  Macro Recall: {:.2}%", metrics.macro_recall);
     eprintln!("  Features: {}", model.num_features());
-    Ok(())
+    Ok(model)
 }
 
-/// Trains a POS model and writes it to `out`.
+/// Trains a POS model and prints its metrics.
 fn train_pos(
     args: &TrainArgs,
     corpus: &Corpus,
     dev: Option<&Corpus>,
     running: &AtomicBool,
-    out: &mut impl Write,
-) -> Result<(), Box<dyn Error>> {
+) -> Result<Model, Box<dyn Error>> {
     let options = PosOptions {
         epochs: args.epochs as usize,
         feature_set: args.stage2_features,
         dominance: args.dominance,
     };
-    let mut score = |epoch: usize, model: TwoStageLearner| {
+    let mut score = |epoch: usize, model: Model| {
         if let Some(dev) = dev {
-            let segmenter = Segmenter::with_two_stage_learner(args.language, model);
-            let metrics = evaluation::evaluate_pos(&segmenter, gold_tagged_words(dev))?;
+            let metrics = evaluation::evaluate_pos(&Segmenter::new(model), dev)?;
             eprintln!(
                 "Epoch {}/{}: Word F1 {:.2}%, Tagged Word F1 {:.2}%",
                 epoch, args.epochs, metrics.segmentation.word_f1, metrics.tagged_f1
@@ -212,7 +206,6 @@ fn train_pos(
     };
     let (model, metrics) =
         train::pos(args.language, corpus, &options, running, dev.is_some().then_some(&mut score))?;
-    model.save_model_to_writer(out)?;
 
     eprintln!("Result Metrics (on the corpus):");
     for (stage, metrics) in
@@ -222,37 +215,31 @@ fn train_pos(
         eprintln!("  {} Macro Precision: {:.2}%", stage, metrics.macro_precision);
         eprintln!("  {} Macro Recall: {:.2}%", stage, metrics.macro_recall);
     }
-    Ok(())
+    Ok(model)
 }
 
-/// Trains a segmentation model by boosting and writes it to `out`.
+/// Trains a segmentation model by boosting and prints its metrics.
 async fn train_adaboost(
     args: &TrainArgs,
     corpus: &Corpus,
     running: &AtomicBool,
-    out: &mut impl Write,
-) -> Result<(), Box<dyn Error>> {
+) -> Result<Model, Box<dyn Error>> {
     let options = AdaBoostOptions {
         iterations: args.iterations,
         threshold: args.threshold,
         tag_free: args.tag_free,
     };
     let base = match &args.load_model {
-        Some(uri) => {
-            let mut base = AdaBoost::default();
-            base.load_model(uri).await?;
-            Some(base)
-        }
+        Some(uri) => Some(Model::load(uri).await?),
         None => None,
     };
     let (model, metrics) =
         train::adaboost(args.language, corpus, &options, base.as_ref(), running)?;
-    model.save_model_to_writer(out)?;
 
     eprintln!("Result Metrics (on the corpus):");
     eprintln!("  Accuracy: {:.2}% ( {} )", metrics.accuracy, metrics.num_instances);
     eprintln!("  Precision: {:.2}%", metrics.precision);
     eprintln!("  Recall: {:.2}%", metrics.recall);
     eprintln!("  Features: {}", model.num_features());
-    Ok(())
+    Ok(model)
 }

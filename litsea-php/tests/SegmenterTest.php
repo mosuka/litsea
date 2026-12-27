@@ -64,14 +64,14 @@ final class SegmenterTest extends LitseaTestCase
     public function testUserWordsMatchTheCli(string $language, string $model, array $words, string $sentence): void
     {
         [$expected] = self::runCli(
-            ['segment', '-l', $language, '--user-words', self::writeWords($words), self::modelPath($model)],
+            ['segment', '--user-words', self::writeWords($words), self::modelPath($model)],
             $sentence . "\n"
         );
 
-        $seg = Segmenter::open($language, self::modelPath($model), $words);
+        $seg = Segmenter::open(self::modelPath($model), $words);
         $this->assertSame($expected, implode(' ', $seg->segment($sentence)));
         // The dictionary must actually matter for these cases.
-        $this->assertNotSame(Segmenter::open($language, self::modelPath($model))->segment($sentence), $seg->segment($sentence));
+        $this->assertNotSame(Segmenter::open(self::modelPath($model))->segment($sentence), $seg->segment($sentence));
     }
 
     public function testUserWordsWithPosMatchTheCli(): void
@@ -79,11 +79,11 @@ final class SegmenterTest extends LitseaTestCase
         $sentence = '雪だるまを作る';
         $words = ['雪だるま'];
         [$expected] = self::runCli(
-            ['segment', '-l', 'japanese', '--pos', '--user-words', self::writeWords($words), self::modelPath('japanese_pos.model')],
+            ['segment', '--user-words', self::writeWords($words), self::modelPath('japanese_pos.model')],
             $sentence . "\n"
         );
 
-        $seg = Segmenter::open('japanese', self::modelPath('japanese_pos.model'), $words);
+        $seg = Segmenter::open(self::modelPath('japanese_pos.model'), $words);
         $tokens = $seg->segmentWithPos($sentence);
         $rendered = implode(' ', array_map(static fn (Token $token) => $token->surface . '/' . $token->pos, $tokens));
         $this->assertSame($expected, $rendered);
@@ -96,32 +96,32 @@ final class SegmenterTest extends LitseaTestCase
         $sentence = '雪だるまを作る';
         $expected = ['雪だるま', 'を', '作る'];
 
-        $this->assertSame($expected, Segmenter::open('japanese', $path, ['雪だるま'])->segment($sentence));
-        $this->assertSame($expected, Segmenter::fromBytes('japanese', file_get_contents($path), ['雪だるま'])->segment($sentence));
-        $this->assertSame($expected, Segmenter::fromUri('japanese', $path, ['雪だるま'])->segment($sentence));
+        $this->assertSame($expected, Segmenter::open($path, ['雪だるま'])->segment($sentence));
+        $this->assertSame($expected, Segmenter::fromBytes(file_get_contents($path), ['雪だるま'])->segment($sentence));
+        $this->assertSame($expected, Segmenter::fromUri($path, ['雪だるま'])->segment($sentence));
         // Named arguments work too.
-        $this->assertSame($expected, Segmenter::open('japanese', $path, user_words: ['雪だるま'])->segment($sentence));
+        $this->assertSame($expected, Segmenter::open($path, user_words: ['雪だるま'])->segment($sentence));
     }
 
     public function testUserWordsGate(): void
     {
         $path = self::modelPath('japanese.model');
         $sentence = '雪だるまを作る';
-        $plain = Segmenter::open('japanese', $path)->segment($sentence);
+        $plain = Segmenter::open($path)->segment($sentence);
 
         // Gate 0 applies a word only where the model already agrees with it.
-        $this->assertSame($plain, Segmenter::open('japanese', $path, ['雪だるま'], 0.0)->segment($sentence));
-        $this->assertSame(['雪だるま', 'を', '作る'], Segmenter::open('japanese', $path, ['雪だるま'], 1.0)->segment($sentence));
+        $this->assertSame($plain, Segmenter::open($path, ['雪だるま'], 0.0)->segment($sentence));
+        $this->assertSame(['雪だるま', 'を', '作る'], Segmenter::open($path, ['雪だるま'], 1.0)->segment($sentence));
         // An empty array or null is no dictionary at all.
-        $this->assertSame($plain, Segmenter::open('japanese', $path, [])->segment($sentence));
-        $this->assertSame($plain, Segmenter::open('japanese', $path, null, null)->segment($sentence));
+        $this->assertSame($plain, Segmenter::open($path, [])->segment($sentence));
+        $this->assertSame($plain, Segmenter::open($path, null, null)->segment($sentence));
     }
 
     public function testOutOfRangeUserWordsGateThrows(): void
     {
         foreach ([['雪だるま'], null] as $words) {
             try {
-                Segmenter::open('japanese', self::modelPath('japanese.model'), $words, 1.5);
+                Segmenter::open(self::modelPath('japanese.model'), $words, 1.5);
                 $this->fail('expected InvalidArgumentException');
             } catch (InvalidArgumentException $error) {
                 $this->assertMatchesRegularExpression('/0\.0\.\.=1\.0/', $error->getMessage());
@@ -138,7 +138,7 @@ final class SegmenterTest extends LitseaTestCase
 
     private const TAGGED_SENTENCES = ['チャットGPTに聞く', 'ポケモンを集める', '雪だるまを作る', '楓が笑った。'];
 
-    /** Renders `segmentWithPos()` the way `litsea segment --pos` prints it. */
+    /** Renders `segmentWithPos()` the way `litsea segment` prints it. */
     private static function tagged(Segmenter $segmenter, string $sentence): string
     {
         return implode(' ', array_map(
@@ -156,16 +156,16 @@ final class SegmenterTest extends LitseaTestCase
         }
         $lines[] = '雪だるま';
         $expected = self::runCli(
-            ['segment', '-l', 'japanese', '--pos', '--user-words', self::writeWords($lines), $model],
+            ['segment', '--user-words', self::writeWords($lines), $model],
             implode('', array_map(static fn (string $sentence) => $sentence . "\n", self::TAGGED_SENTENCES))
         );
 
-        $seg = Segmenter::open('japanese', $model, ['雪だるま'], null, self::USER_WORD_TAGS);
+        $seg = Segmenter::open($model, ['雪だるま'], null, self::USER_WORD_TAGS);
         $actual = array_map(static fn (string $sentence) => self::tagged($seg, $sentence), self::TAGGED_SENTENCES);
         $this->assertSame($expected, $actual);
         $this->assertStringStartsWith('チャットGPT/PROPN ', self::tagged($seg, 'チャットGPTに聞く'));
         // The tags must actually matter: untagged, the same words come out as NOUN.
-        $untagged = Segmenter::open('japanese', $model, ['雪だるま', ...array_keys(self::USER_WORD_TAGS)]);
+        $untagged = Segmenter::open($model, ['雪だるま', ...array_keys(self::USER_WORD_TAGS)]);
         $this->assertStringStartsWith('チャットGPT/NOUN ', self::tagged($untagged, 'チャットGPTに聞く'));
         $this->assertNotSame(self::tagged($untagged, 'ポケモンを集める'), self::tagged($seg, 'ポケモンを集める'));
         $this->assertStringStartsWith('楓/PROPN ', self::tagged($seg, '楓が笑った。'));
@@ -177,11 +177,11 @@ final class SegmenterTest extends LitseaTestCase
         $path = self::modelPath('japanese_pos.model');
         $sentence = 'チャットGPTに聞く';
 
-        $fromPath = Segmenter::open('japanese', $path, null, null, self::USER_WORD_TAGS);
-        $fromBytes = Segmenter::fromBytes('japanese', file_get_contents($path), null, null, self::USER_WORD_TAGS);
-        $fromUri = Segmenter::fromUri('japanese', $path, null, null, self::USER_WORD_TAGS);
+        $fromPath = Segmenter::open($path, null, null, self::USER_WORD_TAGS);
+        $fromBytes = Segmenter::fromBytes(file_get_contents($path), null, null, self::USER_WORD_TAGS);
+        $fromUri = Segmenter::fromUri($path, null, null, self::USER_WORD_TAGS);
         // Named arguments work too, without $user_words.
-        $named = Segmenter::open('japanese', $path, user_word_tags: self::USER_WORD_TAGS);
+        $named = Segmenter::open($path, user_word_tags: self::USER_WORD_TAGS);
 
         $tokens = $fromPath->segmentWithPos($sentence);
         $this->assertSame('チャットGPT', $tokens[0]->surface);
@@ -197,14 +197,14 @@ final class SegmenterTest extends LitseaTestCase
     {
         $path = self::modelPath('japanese_pos.model');
         try {
-            Segmenter::open('japanese', $path, user_word_tags: ['ポケモン' => 'Noun']);
+            Segmenter::open($path, user_word_tags: ['ポケモン' => 'Noun']);
             $this->fail('expected InvalidArgumentException');
         } catch (InvalidArgumentException $error) {
             $this->assertStringContainsString('unknown UPOS tag "Noun"', $error->getMessage());
         }
         // A bad gate is still reported when only tagged words are given.
         try {
-            Segmenter::open('japanese', $path, null, 1.5, self::USER_WORD_TAGS);
+            Segmenter::open($path, null, 1.5, self::USER_WORD_TAGS);
             $this->fail('expected InvalidArgumentException');
         } catch (InvalidArgumentException $error) {
             $this->assertMatchesRegularExpression('/0\.0\.\.=1\.0/', $error->getMessage());
@@ -217,9 +217,10 @@ final class SegmenterTest extends LitseaTestCase
         // Compare the rendered line rather than a re-split of it: the CLI joins
         // tokens with a space, so for Korean and English -- where whitespace is
         // its own token -- splitting the output again cannot recover them.
-        [$expected] = self::runCli(['segment', '-l', $language, self::modelPath($model)], $sentence . "\n");
+        [$expected] = self::runCli(['segment', self::modelPath($model)], $sentence . "\n");
 
-        $seg = Segmenter::open($language, self::modelPath($model));
+        $seg = Segmenter::open(self::modelPath($model));
+        $this->assertSame($language, $seg->language());
         $this->assertSame($expected, implode(' ', $seg->segment($sentence)));
     }
 
@@ -227,11 +228,11 @@ final class SegmenterTest extends LitseaTestCase
     public function testSegmentWithPosMatchesTheCli(string $language, string $model, string $sentence): void
     {
         [$expected] = self::runCli(
-            ['segment', '-l', $language, '--pos', self::modelPath($model)],
+            ['segment', self::modelPath($model)],
             $sentence . "\n"
         );
 
-        $seg = Segmenter::open($language, self::modelPath($model));
+        $seg = Segmenter::open(self::modelPath($model));
         $rendered = implode(' ', array_map(
             static fn (Token $token) => $token->surface . '/' . $token->pos,
             $seg->segmentWithPos($sentence)
@@ -242,7 +243,7 @@ final class SegmenterTest extends LitseaTestCase
     #[DataProvider('segmentationCases')]
     public function testByteOffsetsReconstructTheInput(string $language, string $model, string $sentence): void
     {
-        $seg = Segmenter::open($language, self::modelPath($model));
+        $seg = Segmenter::open(self::modelPath($model));
         $tokens = $seg->segmentTokens($sentence);
 
         $this->assertNotEmpty($tokens);
@@ -262,13 +263,13 @@ final class SegmenterTest extends LitseaTestCase
 
     public function testWhitespaceIsItsOwnToken(): void
     {
-        $seg = Segmenter::open('korean', self::modelPath('korean.model'));
+        $seg = Segmenter::open(self::modelPath('korean.model'));
         $this->assertSame(['안녕하세요', ' ', '반갑습니다'], $seg->segment('안녕하세요 반갑습니다'));
     }
 
     public function testSegmentBatchMatchesSingleCalls(): void
     {
-        $seg = Segmenter::open('japanese', self::modelPath('japanese.model'));
+        $seg = Segmenter::open(self::modelPath('japanese.model'));
         $sentences = ['これはテストです。', '', '東京都から神奈川県へ引っ越した'];
 
         $batched = $seg->segmentBatch($sentences);
@@ -278,7 +279,7 @@ final class SegmenterTest extends LitseaTestCase
 
     public function testSegmentWithPosBatchMatchesSingleCalls(): void
     {
-        $seg = Segmenter::open('japanese', self::modelPath('japanese_pos.model'));
+        $seg = Segmenter::open(self::modelPath('japanese_pos.model'));
         $sentences = ['これはテストです。', '東京都から神奈川県へ引っ越した'];
 
         $batched = $seg->segmentWithPosBatch($sentences);
@@ -298,16 +299,8 @@ final class SegmenterTest extends LitseaTestCase
 
     public function testModelKindIsDetected(): void
     {
-        $this->assertFalse(Segmenter::open('ja', self::modelPath('japanese.model'))->hasPos());
-        $this->assertTrue(Segmenter::open('ja', self::modelPath('japanese_pos.model'))->hasPos());
-    }
-
-    public function testLanguageNamesAndCodesAreInterchangeable(): void
-    {
-        $expected = Segmenter::open('japanese', self::modelPath('japanese.model'))->segment('これはテストです。');
-        foreach (['ja', 'JA', 'japanese', 'Japanese'] as $name) {
-            $this->assertSame($expected, Segmenter::open($name, self::modelPath('japanese.model'))->segment('これはテストです。'));
-        }
+        $this->assertFalse(Segmenter::open(self::modelPath('japanese.model'))->hasPos());
+        $this->assertTrue(Segmenter::open(self::modelPath('japanese_pos.model'))->hasPos());
     }
 
     public function testLoadingSourcesAgree(): void
@@ -315,9 +308,9 @@ final class SegmenterTest extends LitseaTestCase
         $path = self::modelPath('japanese.model');
         $sentence = 'これはテストです。';
 
-        $fromPath = Segmenter::open('japanese', $path);
-        $fromBytes = Segmenter::fromBytes('japanese', file_get_contents($path));
-        $fromUri = Segmenter::fromUri('japanese', $path);
+        $fromPath = Segmenter::open($path);
+        $fromBytes = Segmenter::fromBytes(file_get_contents($path));
+        $fromUri = Segmenter::fromUri($path);
 
         $this->assertSame($fromPath->segment($sentence), $fromBytes->segment($sentence));
         $this->assertSame($fromPath->segment($sentence), $fromUri->segment($sentence));
@@ -325,30 +318,23 @@ final class SegmenterTest extends LitseaTestCase
 
     public function testLanguageAccessor(): void
     {
-        $seg = Segmenter::open('korean', self::modelPath('korean.model'));
+        $seg = Segmenter::open(self::modelPath('korean.model'));
         $this->assertSame('korean', $seg->language());
     }
 
     public function testPosOnSegmentationModelThrows(): void
     {
-        $seg = Segmenter::open('japanese', self::modelPath('japanese.model'));
+        $seg = Segmenter::open(self::modelPath('japanese.model'));
 
         $this->expectException(PosUnavailableException::class);
-        $this->expectExceptionMessageMatches('/two-stage POS model/');
+        $this->expectExceptionMessageMatches('/segmentation model/');
         $seg->segmentWithPos('これはテストです。');
-    }
-
-    public function testUnknownLanguageThrows(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessageMatches('/klingon/');
-        Segmenter::open('klingon', self::modelPath('japanese.model'));
     }
 
     public function testMissingModelThrows(): void
     {
         $this->expectException(IoException::class);
-        Segmenter::open('japanese', self::modelPath('does-not-exist.model'));
+        Segmenter::open(self::modelPath('does-not-exist.model'));
     }
 
     public function testMalformedModelThrows(): void
@@ -357,18 +343,14 @@ final class SegmenterTest extends LitseaTestCase
         file_put_contents($dir . '/broken.model', "this is not a model\n");
 
         $this->expectException(ParseException::class);
-        Segmenter::open('japanese', $dir . '/broken.model');
+        Segmenter::open($dir . '/broken.model');
     }
 
-    public function testLegacyJointModelThrows(): void
+    public function testModelOfAnEarlierVersionThrows(): void
     {
-        $dir = self::tempDir();
-        // A bare integer first line is the joint class-count header.
-        file_put_contents($dir . '/joint.model', "17\nfoo\t1.0\n");
-
-        $this->expectException(ModelException::class);
-        $this->expectExceptionMessageMatches('/no longer supported/');
-        Segmenter::open('japanese', $dir . '/joint.model');
+        $this->expectException(ParseException::class);
+        $this->expectExceptionMessageMatches('/litsea 0\.20 or earlier/');
+        Segmenter::fromBytes("litsea-segmentation v2\nUW4:a\t0.5\n0\n");
     }
 
     public function testEveryExceptionDerivesFromTheBase(): void
@@ -385,6 +367,6 @@ final class SegmenterTest extends LitseaTestCase
 
         // One catch is enough for anything the binding throws.
         $this->expectException(LitseaException::class);
-        Segmenter::open('klingon', self::modelPath('japanese.model'));
+        Segmenter::open(self::modelPath('does-not-exist.model'));
     }
 }

@@ -50,7 +50,7 @@ cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dis
 
 ## モデルの入手
 
-ライブラリにモデルは含まれません。[`models/`](https://github.com/mosuka/litsea/tree/main/models) ディレクトリからダウンロードし、そのパスを渡してください（[事前学習済みモデル](../pre-trained-models.md)を参照）。モデルの種別はファイルから判定するので、フラグは不要です。読み込んだモデルの種別は `litsea_segmenter_has_pos` で分かります。
+ライブラリにモデルは含まれません。[`models/`](https://github.com/mosuka/litsea/tree/main/models) ディレクトリからダウンロードし、そのパスを渡してください（[事前学習済みモデル](../pre-trained-models.md)を参照）。言語と種別はモデルが持っているので、指定は不要です。タグ付けに対応しているかは `litsea_segmenter_has_pos` で分かります。
 
 ## 分割と品詞タグ付け
 
@@ -60,7 +60,7 @@ cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dis
 /* Segments a text with a model and, when the model is one for tagging, tags
  * its tokens.
  *
- *     segment <language> <model> <text>
+ *     segment <model> <text>
  *
  * Prints a token per line: where it is in the text, in bytes, the token and
  * its tag. */
@@ -80,7 +80,6 @@ static int fail(const char *what, LitseaStatus status, LitseaError *error) {
 }
 
 int main(int argc, char **argv) {
-    LitseaLanguage language = 0;
     LitseaSegmenter *segmenter = NULL;
     LitseaResult *result = NULL;
     LitseaError *error = NULL;
@@ -89,8 +88,8 @@ int main(int argc, char **argv) {
     const uint8_t *text = NULL;
     size_t i = 0;
 
-    if (argc != 4) {
-        fprintf(stderr, "usage: segment <language> <model> <text>\n");
+    if (argc != 3) {
+        fprintf(stderr, "usage: segment <model> <text>\n");
         return 2;
     }
     if (litsea_abi_version() != LITSEA_ABI_VERSION) {
@@ -98,21 +97,17 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    status = litsea_language_parse((const uint8_t *)argv[1], strlen(argv[1]), &language, &error);
-    if (status != LITSEA_STATUS_OK) {
-        return fail("the language", status, error);
-    }
-    status = litsea_segmenter_from_path(language, (const uint8_t *)argv[2], strlen(argv[2]), NULL,
-                                        &segmenter, &error);
+    status = litsea_segmenter_from_path((const uint8_t *)argv[1], strlen(argv[1]), NULL, &segmenter,
+                                        &error);
     if (status != LITSEA_STATUS_OK) {
         return fail("the model", status, error);
     }
 
-    text = (const uint8_t *)argv[3];
+    text = (const uint8_t *)argv[2];
     if (litsea_segmenter_has_pos(segmenter)) {
-        status = litsea_segmenter_segment_with_pos(segmenter, text, strlen(argv[3]), &result, &error);
+        status = litsea_segmenter_segment_with_pos(segmenter, text, strlen(argv[2]), &result, &error);
     } else {
-        status = litsea_segmenter_segment(segmenter, text, strlen(argv[3]), &result, &error);
+        status = litsea_segmenter_segment(segmenter, text, strlen(argv[2]), &result, &error);
     }
     litsea_segmenter_free(segmenter);
     if (status != LITSEA_STATUS_OK) {
@@ -137,7 +132,7 @@ int main(int argc, char **argv) {
 ```sh
 export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
 cc -o segment litsea-c/examples/segment.c $(pkg-config --cflags --libs litsea)
-LD_LIBRARY_PATH="$PWD/dist/lib" ./segment japanese models/japanese_pos.model "これはテストです。"
+LD_LIBRARY_PATH="$PWD/dist/lib" ./segment models/japanese_pos.model "これはテストです。"
 ```
 
 ```text
@@ -164,8 +159,7 @@ LitseaSegmenter *segmenter = NULL;
 
 litsea_user_dictionary_new(&dictionary, NULL);
 litsea_user_dictionary_add(dictionary, (const uint8_t *)word, strlen(word), NULL);
-litsea_segmenter_from_path(LITSEA_LANGUAGE_JAPANESE, (const uint8_t *)model, strlen(model),
-                           dictionary, &segmenter, NULL);
+litsea_segmenter_from_path((const uint8_t *)model, strlen(model), dictionary, &segmenter, NULL);
 litsea_user_dictionary_free(dictionary);
 /* With the word 雪だるま and japanese.model, 雪だるまを作る is 雪だるま / を / 作る.
  * Without it: 雪 / だる / ま / を / 作る. */
@@ -232,8 +226,7 @@ int main(int argc, char **argv) {
     litsea_multiclass_metrics_free(metrics);
 
     /* A text. */
-    status = litsea_segmenter_from_path(LITSEA_LANGUAGE_JAPANESE, TEXT_ARG(argv[2]), NULL,
-                                        &segmenter, &error);
+    status = litsea_segmenter_from_path(TEXT_ARG(argv[2]), NULL, &segmenter, &error);
     if (status != LITSEA_STATUS_OK) {
         return fail("the model", status, error);
     }
@@ -277,11 +270,11 @@ int main(int argc, char **argv) {
 |------|---------|
 | `LITSEA_STATUS_OK` | 成功（0） |
 | `LITSEA_STATUS_INVALID_ARGUMENT` | 許されない `NULL`、UTF-8 でないテキスト、未知の言語・タグ・特徴量セット、`0.0`〜`1.0` の範囲外の gate、学習に使えないオプションやコーパス |
-| `LITSEA_STATUS_MODEL` | ダウンロードに失敗した、またはファイルが旧形式の joint POS モデル |
+| `LITSEA_STATUS_MODEL` | モデルをダウンロードできなかった |
 | `LITSEA_STATUS_IO` | ファイルを読み書きできない |
-| `LITSEA_STATUS_PARSE` | モデルまたはコーパスの形式が不正 |
+| `LITSEA_STATUS_PARSE` | モデルまたはコーパスの形式が不正、または Litsea 0.20 以前のモデル |
 | `LITSEA_STATUS_UNSUPPORTED` | このビルドでは使えないスキームまたは操作 |
-| `LITSEA_STATUS_POS_UNAVAILABLE` | 分割専用モデルで品詞タグ付けを要求した |
+| `LITSEA_STATUS_POS_UNAVAILABLE` | 分割モデルで品詞タグ付けを要求した |
 | `LITSEA_STATUS_RUNTIME` | 上のどれにも当てはまらない失敗。何も学習しないうちにキャンセルした学習など |
 | `LITSEA_STATUS_PANIC` | ライブラリの不具合 |
 
@@ -311,7 +304,7 @@ int main(int argc, char **argv) {
 
 ```sh
 cc -o segment litsea-c/examples/segment.c $(pkg-config --cflags --libs litsea-static)
-./segment japanese models/japanese.model "これはテストです。"
+./segment models/japanese.model "これはテストです。"
 ```
 
 リリースのアーカイブには `litsea-static.pc` が入っています。ソースからビルドしたときは、`scripts/write_litsea_static_pc.sh dist` が `litsea.pc` の隣に書き出します。

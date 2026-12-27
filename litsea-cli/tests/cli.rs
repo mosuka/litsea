@@ -50,11 +50,11 @@ fn run_litsea_with_stdin(args: &[&str], stdin: Option<&[u8]>) -> Output {
 }
 
 /// Pins the plain word-segmentation output (same expectation as the golden
-/// test suite) and the `--language` wiring.
+/// test suite).
 #[test]
 fn test_segment_golden_output() {
     let output = run_litsea(
-        &["segment", "-l", "japanese", model_path("japanese.model").to_str().unwrap()],
+        &["segment", model_path("japanese.model").to_str().unwrap()],
         Some("これはテストです。\n"),
     );
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
@@ -62,11 +62,11 @@ fn test_segment_golden_output() {
 }
 
 /// Pins English word-segmentation output (same expectation as the golden
-/// test suite) and the `-l english` wiring, including the space token.
+/// test suite), including the space token.
 #[test]
 fn test_segment_english_golden_output() {
     let output = run_litsea(
-        &["segment", "-l", "english", model_path("english.model").to_str().unwrap()],
+        &["segment", model_path("english.model").to_str().unwrap()],
         Some("I don't know.\n"),
     );
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
@@ -74,11 +74,11 @@ fn test_segment_english_golden_output() {
 }
 
 /// Pins Thai word-segmentation output (same expectation as the golden test
-/// suite) and the `-l th` wiring, including the space token.
+/// suite), including the space token.
 #[test]
 fn test_segment_thai_golden_output() {
     let output = run_litsea(
-        &["segment", "-l", "th", model_path("thai.model").to_str().unwrap()],
+        &["segment", model_path("thai.model").to_str().unwrap()],
         Some("วันนี้อากาศดีมาก ฉันจะไปเดินเล่น\n"),
     );
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
@@ -86,25 +86,18 @@ fn test_segment_thai_golden_output() {
 }
 
 /// Pins Classical Chinese word-segmentation and POS output (same
-/// expectations as the golden test suite) and the `-l lzh` and
-/// `-l classical_chinese` wiring (issue #334).
+/// expectations as the golden test suite; issue #334).
 #[test]
 fn test_segment_classical_chinese_golden_output() {
     let output = run_litsea(
-        &["segment", "-l", "lzh", model_path("classical_chinese.model").to_str().unwrap()],
+        &["segment", model_path("classical_chinese.model").to_str().unwrap()],
         Some("子曰君子不器\n"),
     );
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(String::from_utf8_lossy(&output.stdout), "子 曰 君子 不 器\n");
 
     let output = run_litsea(
-        &[
-            "segment",
-            "--pos",
-            "-l",
-            "classical_chinese",
-            model_path("classical_chinese_pos.model").to_str().unwrap(),
-        ],
+        &["segment", model_path("classical_chinese_pos.model").to_str().unwrap()],
         Some("子曰君子不器\n"),
     );
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
@@ -115,25 +108,18 @@ fn test_segment_classical_chinese_golden_output() {
 }
 
 /// Pins Cantonese word-segmentation and POS output (same expectations as
-/// the golden test suite) and the `-l yue` and `-l cantonese` wiring
-/// (issue #382).
+/// the golden test suite; issue #382).
 #[test]
 fn test_segment_cantonese_golden_output() {
     let output = run_litsea(
-        &["segment", "-l", "yue", model_path("cantonese.model").to_str().unwrap()],
+        &["segment", model_path("cantonese.model").to_str().unwrap()],
         Some("佢唔係我嘅朋友。\n"),
     );
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(String::from_utf8_lossy(&output.stdout), "佢 唔 係 我 嘅 朋友 。\n");
 
     let output = run_litsea(
-        &[
-            "segment",
-            "--pos",
-            "-l",
-            "cantonese",
-            model_path("cantonese_pos.model").to_str().unwrap(),
-        ],
+        &["segment", model_path("cantonese_pos.model").to_str().unwrap()],
         Some("佢唔係我嘅朋友。\n"),
     );
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
@@ -144,16 +130,13 @@ fn test_segment_cantonese_golden_output() {
 }
 
 /// Pins Vietnamese word-segmentation and POS output (same expectations as
-/// the golden test suite) and the `-l vi` and `-l vietnamese` wiring
-/// (issue #333). A space inside a word comes out as one space; a space
+/// the golden test suite; issue #333). A space inside a word comes out as one space; a space
 /// token between two words, joined by the separator, as three.
 #[test]
 fn test_segment_vietnamese_golden_output() {
     let sentence = "Tôi là sinh viên trường Đại học Bách khoa Hà Nội.\n";
-    let output = run_litsea(
-        &["segment", "-l", "vi", model_path("vietnamese.model").to_str().unwrap()],
-        Some(sentence),
-    );
+    let output =
+        run_litsea(&["segment", model_path("vietnamese.model").to_str().unwrap()], Some(sentence));
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
@@ -161,13 +144,7 @@ fn test_segment_vietnamese_golden_output() {
     );
 
     let output = run_litsea(
-        &[
-            "segment",
-            "--pos",
-            "-l",
-            "vietnamese",
-            model_path("vietnamese_pos.model").to_str().unwrap(),
-        ],
+        &["segment", model_path("vietnamese_pos.model").to_str().unwrap()],
         Some(sentence),
     );
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
@@ -179,23 +156,19 @@ fn test_segment_vietnamese_golden_output() {
 }
 
 /// Pins Lao word-segmentation and POS output (same model outputs as the
-/// golden test suite) and the `-l lo` and `-l lao` wiring (issue #388). A
+/// golden test suite; issue #388). A
 /// space token between two words, joined by the separator, comes out as
 /// three spaces.
 #[test]
 fn test_segment_lao_golden_output() {
     let sentence = "ວຽງຈັນ ເປັນນະຄອນຫຼວງຂອງປະເທດລາວ\n";
-    let output = run_litsea(
-        &["segment", "-l", "lo", model_path("lao.model").to_str().unwrap()],
-        Some(sentence),
-    );
+    let output =
+        run_litsea(&["segment", model_path("lao.model").to_str().unwrap()], Some(sentence));
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(String::from_utf8_lossy(&output.stdout), "ວຽງຈັນ   ເປັນ ນະຄອນຫຼວງ ຂອງ ປະເທດ ລາວ\n");
 
-    let output = run_litsea(
-        &["segment", "--pos", "-l", "lao", model_path("lao_pos.model").to_str().unwrap()],
-        Some(sentence),
-    );
+    let output =
+        run_litsea(&["segment", model_path("lao_pos.model").to_str().unwrap()], Some(sentence));
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
@@ -204,31 +177,21 @@ fn test_segment_lao_golden_output() {
 }
 
 /// Pins French word-segmentation and POS output (same model outputs as the
-/// golden test suite) and the `-l fr` and `-l french` wiring (issue #437):
+/// golden test suite; issue #437):
 /// the elided article stays apart from its noun.
 #[test]
 fn test_segment_french_golden_output() {
     let sentence = "L’école est fermée aujourd’hui.\n";
-    let output = run_litsea(
-        &["segment", "-l", "fr", model_path("french.model").to_str().unwrap()],
-        Some(sentence),
-    );
+    let output =
+        run_litsea(&["segment", model_path("french.model").to_str().unwrap()], Some(sentence));
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
         "L’ école   est   fermée   aujourd’hui .\n"
     );
 
-    let output = run_litsea(
-        &[
-            "segment",
-            "--pos",
-            "-l",
-            "french",
-            model_path("french_pos.model").to_str().unwrap(),
-        ],
-        Some(sentence),
-    );
+    let output =
+        run_litsea(&["segment", model_path("french_pos.model").to_str().unwrap()], Some(sentence));
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
@@ -237,13 +200,12 @@ fn test_segment_french_golden_output() {
 }
 
 /// Pins Classical Tibetan word-segmentation and POS output (same model
-/// outputs as the golden test suite) and the `-l xct` and
-/// `-l classical_tibetan` wiring (issue #416).
+/// outputs as the golden test suite; issue #416).
 #[test]
 fn test_segment_classical_tibetan_golden_output() {
     let sentence = "འདི་སྐད་བདག་གིས་ཐོས་པའི་དུས་གཅིག་ན།\n";
     let output = run_litsea(
-        &["segment", "-l", "xct", model_path("classical_tibetan.model").to_str().unwrap()],
+        &["segment", model_path("classical_tibetan.model").to_str().unwrap()],
         Some(sentence),
     );
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
@@ -253,13 +215,7 @@ fn test_segment_classical_tibetan_golden_output() {
     );
 
     let output = run_litsea(
-        &[
-            "segment",
-            "--pos",
-            "-l",
-            "classical_tibetan",
-            model_path("classical_tibetan_pos.model").to_str().unwrap(),
-        ],
+        &["segment", model_path("classical_tibetan_pos.model").to_str().unwrap()],
         Some(sentence),
     );
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
@@ -270,28 +226,18 @@ fn test_segment_classical_tibetan_golden_output() {
 }
 
 /// Pins Spanish word-segmentation and POS output (same model outputs as the
-/// golden test suite) and the `-l es` and `-l spanish` wiring (issue #474):
+/// golden test suite; issue #474):
 /// a pronoun written together with its verb is a word of its own.
 #[test]
 fn test_segment_spanish_golden_output() {
     let sentence = "Voy a comprarlo mañana.\n";
-    let output = run_litsea(
-        &["segment", "-l", "es", model_path("spanish.model").to_str().unwrap()],
-        Some(sentence),
-    );
+    let output =
+        run_litsea(&["segment", model_path("spanish.model").to_str().unwrap()], Some(sentence));
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(String::from_utf8_lossy(&output.stdout), "Voy   a   comprar lo   mañana .\n");
 
-    let output = run_litsea(
-        &[
-            "segment",
-            "--pos",
-            "-l",
-            "spanish",
-            model_path("spanish_pos.model").to_str().unwrap(),
-        ],
-        Some(sentence),
-    );
+    let output =
+        run_litsea(&["segment", model_path("spanish_pos.model").to_str().unwrap()], Some(sentence));
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
@@ -300,15 +246,13 @@ fn test_segment_spanish_golden_output() {
 }
 
 /// Pins Portuguese word-segmentation and POS output (same model outputs as the
-/// golden test suite) and the `-l pt` and `-l portuguese` wiring (issue #465):
+/// golden test suite; issue #465):
 /// a pronoun after a hyphen is a word of its own, with the hyphen.
 #[test]
 fn test_segment_portuguese_golden_output() {
     let sentence = "Ela tornou-se médica em 2010.\n";
-    let output = run_litsea(
-        &["segment", "-l", "pt", model_path("portuguese.model").to_str().unwrap()],
-        Some(sentence),
-    );
+    let output =
+        run_litsea(&["segment", model_path("portuguese.model").to_str().unwrap()], Some(sentence));
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
@@ -316,13 +260,7 @@ fn test_segment_portuguese_golden_output() {
     );
 
     let output = run_litsea(
-        &[
-            "segment",
-            "--pos",
-            "-l",
-            "portuguese",
-            model_path("portuguese_pos.model").to_str().unwrap(),
-        ],
+        &["segment", model_path("portuguese_pos.model").to_str().unwrap()],
         Some(sentence),
     );
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
@@ -339,39 +277,15 @@ fn corpus_head(language: Language, n: usize) -> String {
     text.lines().take(n).map(|line| format!("{line}\n")).collect()
 }
 
-/// Returns the `segment` arguments for one model: the language, `--pos`
-/// for a two-stage model, the `extra` options, then the model path.
-fn segment_args<'a>(
-    language: &'a str,
-    pos: bool,
-    extra: &[&'a str],
-    model: &'a str,
-) -> Vec<&'a str> {
-    let mut args = vec!["segment", "-l", language];
-    if pos {
-        args.push("--pos");
-    }
-    args.extend_from_slice(extra);
-    args.push(model);
-    args
-}
-
 /// Pins `segment --format tsv` (issue #358) on Vietnamese: the tokens of
 /// the default output separated by tabs, so a space inside a word and a
-/// space token between two words read apart. With `--pos`, every token is
-/// `word/POS`, the space tokens included.
+/// space token between two words read apart. With a POS model, every token
+/// is `word/POS`, the space tokens included.
 #[test]
 fn test_segment_tsv_vietnamese_golden_output() {
     let sentence = "Tôi là sinh viên trường Đại học Bách khoa Hà Nội.\n";
     let output = run_litsea(
-        &[
-            "segment",
-            "--format",
-            "tsv",
-            "-l",
-            "vi",
-            model_path("vietnamese.model").to_str().unwrap(),
-        ],
+        &["segment", "--format", "tsv", model_path("vietnamese.model").to_str().unwrap()],
         Some(sentence),
     );
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
@@ -383,11 +297,8 @@ fn test_segment_tsv_vietnamese_golden_output() {
     let output = run_litsea(
         &[
             "segment",
-            "--pos",
             "--format",
             "tsv",
-            "-l",
-            "vi",
             model_path("vietnamese_pos.model").to_str().unwrap(),
         ],
         Some(sentence),
@@ -403,19 +314,18 @@ fn test_segment_tsv_vietnamese_golden_output() {
 /// Pins `segment --format tsv` (issue #358) on every bundled model: the
 /// output has the tokens of the default output, separated by tabs instead
 /// of spaces (the input has no tab, so no token holds one), and the tokens
-/// of each line, put together, give back the trimmed input line (with
-/// `--pos`, once each token's `/POS` is dropped).
+/// of each line, put together, give back the trimmed input line (with a
+/// POS model, once each token's `/POS` is dropped).
 #[test]
 fn test_segment_tsv_same_tokens_as_space() {
     let mut failures = Vec::new();
     for bundled in &bundled::models() {
-        let (language, model, pos) = (&*bundled.language.to_string(), &bundled.name, bundled.pos);
+        let (model, pos) = (&bundled.name, bundled.pos);
         let input = corpus_head(bundled.language, 30);
         let model_owned = bundled.path();
         let model_str = model_owned.to_str().unwrap();
-        let space = run_litsea(&segment_args(language, pos, &[], model_str), Some(&input));
-        let tsv =
-            run_litsea(&segment_args(language, pos, &["--format", "tsv"], model_str), Some(&input));
+        let space = run_litsea(&["segment", model_str], Some(&input));
+        let tsv = run_litsea(&["segment", "--format", "tsv", model_str], Some(&input));
         if !space.status.success() || !tsv.status.success() {
             failures.push(format!("{model}: {}", String::from_utf8_lossy(&tsv.stderr)));
             continue;
@@ -449,8 +359,8 @@ fn test_segment_tsv_same_tokens_as_space() {
 }
 
 /// Pins `--threads` with `--format tsv` (issues #185, #358): the parallel
-/// output is byte-identical to the single-threaded one, for the plain and
-/// the `--pos` pipelines.
+/// output is byte-identical to the single-threaded one, for a segmentation
+/// and a POS model.
 #[test]
 fn test_segment_tsv_threads_output_identical() {
     // Corpus lines with empty, whitespace-only and padded lines between.
@@ -463,15 +373,14 @@ fn test_segment_tsv_threads_output_identical() {
             _ => input.push_str(&format!("{line}\n")),
         }
     }
-    for (model, pos) in [("vietnamese.model", false), ("vietnamese_pos.model", true)] {
+    for model in ["vietnamese.model", "vietnamese_pos.model"] {
         let model_owned = model_path(model);
         let model_str = model_owned.to_str().unwrap();
-        let sequential =
-            run_litsea(&segment_args("vi", pos, &["--format", "tsv"], model_str), Some(&input));
+        let sequential = run_litsea(&["segment", "--format", "tsv", model_str], Some(&input));
         assert!(sequential.status.success(), "{model}");
         for threads in ["2", "4"] {
             let parallel = run_litsea(
-                &segment_args("vi", pos, &["--format", "tsv", "--threads", threads], model_str),
+                &["segment", "--format", "tsv", "--threads", threads, model_str],
                 Some(&input),
             );
             assert!(parallel.status.success(), "{model} --threads {threads}");
@@ -492,23 +401,15 @@ fn test_segment_tsv_threads_output_identical() {
 fn test_segment_tsv_rejects_tabs() {
     let input = "I am here.\n\n\tYou are there.\t\nWe\tgo.\nLast line.\n";
     let lines_before = "I am here.\n\nYou are there.\n";
-    for (model, pos) in [("english.model", false), ("english_pos.model", true)] {
+    for model in ["english.model", "english_pos.model"] {
         let model_owned = model_path(model);
         let model_str = model_owned.to_str().unwrap();
-        let expected = run_litsea(
-            &segment_args("english", pos, &["--format", "tsv"], model_str),
-            Some(lines_before),
-        );
+        let expected = run_litsea(&["segment", "--format", "tsv", model_str], Some(lines_before));
         assert!(expected.status.success(), "{model}");
         assert_eq!(String::from_utf8_lossy(&expected.stdout).lines().count(), 2, "{model}");
         for threads in ["1", "2"] {
             let output = run_litsea(
-                &segment_args(
-                    "english",
-                    pos,
-                    &["--format", "tsv", "--threads", threads],
-                    model_str,
-                ),
+                &["segment", "--format", "tsv", "--threads", threads, model_str],
                 Some(input),
             );
             let stderr = String::from_utf8_lossy(&output.stderr);
@@ -521,10 +422,8 @@ fn test_segment_tsv_rejects_tabs() {
         }
     }
 
-    let output = run_litsea(
-        &["segment", "-l", "english", model_path("english.model").to_str().unwrap()],
-        Some(input),
-    );
+    let output =
+        run_litsea(&["segment", model_path("english.model").to_str().unwrap()], Some(input));
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
@@ -534,7 +433,7 @@ fn test_segment_tsv_rejects_tabs() {
 
 /// Pins that `segment --format tsv` writes the format `evaluate --format
 /// tsv` reads (issue #358): a model's own output, used as the gold corpus,
-/// scores 100%, with and without `--pos`.
+/// scores 100%, with a segmentation and with a POS model.
 #[test]
 fn test_segment_tsv_round_trip_through_evaluate() {
     let dir = tempfile::tempdir().expect("tempdir");
@@ -543,22 +442,18 @@ fn test_segment_tsv_round_trip_through_evaluate() {
         if !matches!(bundled.language, Language::Japanese | Language::Vietnamese) {
             continue;
         }
-        let (language, model, pos) = (&*bundled.language.to_string(), &bundled.name, bundled.pos);
+        let (model, pos) = (&bundled.name, bundled.pos);
         let model_owned = bundled.path();
         let model_str = model_owned.to_str().unwrap();
         let output = run_litsea(
-            &segment_args(language, pos, &["--format", "tsv"], model_str),
+            &["segment", "--format", "tsv", model_str],
             Some(&corpus_head(bundled.language, 20)),
         );
         assert!(output.status.success(), "{model}: {}", String::from_utf8_lossy(&output.stderr));
         let gold = dir.path().join(format!("{model}.tsv"));
         std::fs::write(&gold, &output.stdout).expect("write gold");
 
-        let mut args = vec!["evaluate", "-l", language, "--format", "tsv"];
-        if pos {
-            args.push("--pos");
-        }
-        args.extend([model_str, gold.to_str().unwrap()]);
+        let args = ["evaluate", "--format", "tsv", model_str, gold.to_str().unwrap()];
         let output = run_litsea(&args, None);
         let stderr = String::from_utf8_lossy(&output.stderr);
         let expected: &[&str] = if pos {
@@ -580,14 +475,7 @@ fn test_segment_tsv_round_trip_through_evaluate() {
 #[test]
 fn test_segment_format_rejects_unknown_value() {
     let output = run_litsea(
-        &[
-            "segment",
-            "--format",
-            "json",
-            "-l",
-            "japanese",
-            model_path("japanese.model").to_str().unwrap(),
-        ],
+        &["segment", "--format", "json", model_path("japanese.model").to_str().unwrap()],
         Some("テスト\n"),
     );
     assert_eq!(output.status.code(), Some(2));
@@ -596,7 +484,7 @@ fn test_segment_format_rejects_unknown_value() {
 
 /// Pins `--threads` (issue #185): parallel output must be byte-identical
 /// to the single-threaded default, including trim/empty-line handling and
-/// input order, for both the plain and the `--pos` pipelines.
+/// input order, for a segmentation and a POS model.
 #[test]
 fn test_segment_threads_output_identical() {
     // Enough lines to split across several workers, with varied lengths,
@@ -617,11 +505,10 @@ fn test_segment_threads_output_identical() {
 
     let model_owned = model_path("japanese.model");
     let model = model_owned.to_str().unwrap();
-    let sequential = run_litsea(&["segment", "-l", "japanese", model], Some(&input));
+    let sequential = run_litsea(&["segment", model], Some(&input));
     assert!(sequential.status.success());
     for threads in ["2", "4"] {
-        let parallel =
-            run_litsea(&["segment", "--threads", threads, "-l", "japanese", model], Some(&input));
+        let parallel = run_litsea(&["segment", "--threads", threads, model], Some(&input));
         assert!(parallel.status.success());
         assert_eq!(
             parallel.stdout, sequential.stdout,
@@ -631,38 +518,29 @@ fn test_segment_threads_output_identical() {
 
     let pos_model_owned = model_path("japanese_pos.model");
     let pos_model = pos_model_owned.to_str().unwrap();
-    let sequential = run_litsea(&["segment", "--pos", "-l", "japanese", pos_model], Some(&input));
+    let sequential = run_litsea(&["segment", pos_model], Some(&input));
     assert!(sequential.status.success());
-    let parallel = run_litsea(
-        &["segment", "--pos", "--threads", "4", "-l", "japanese", pos_model],
-        Some(&input),
-    );
+    let parallel = run_litsea(&["segment", "--threads", "4", pos_model], Some(&input));
     assert!(parallel.status.success());
-    assert_eq!(parallel.stdout, sequential.stdout, "--pos --threads 4 diverged");
+    assert_eq!(parallel.stdout, sequential.stdout, "POS model: --threads 4 diverged");
 }
 
 /// Pins that `--threads` stops where the single-threaded path stops on a
 /// read error (issue #358): a line of invalid UTF-8 ends the command with
 /// exit code 1 after the lines before it are written, for any thread count
-/// and with and without `--pos`.
+/// and with a segmentation and a POS model.
 #[test]
 fn test_segment_threads_read_error_writes_lines_before() {
     let mut input = b"I am here.\nYou are there.\nBad ".to_vec();
     input.push(0xff);
     input.extend_from_slice(b" line.\nLast.\n");
-    for (model, pos) in [("english.model", false), ("english_pos.model", true)] {
+    for model in ["english.model", "english_pos.model"] {
         let model_owned = model_path(model);
         let model_str = model_owned.to_str().unwrap();
-        let expected = run_litsea(
-            &segment_args("english", pos, &[], model_str),
-            Some("I am here.\nYou are there.\n"),
-        );
+        let expected = run_litsea(&["segment", model_str], Some("I am here.\nYou are there.\n"));
         assert!(expected.status.success(), "{model}");
         for threads in ["1", "2", "4"] {
-            let output = run_litsea_bytes(
-                &segment_args("english", pos, &["--threads", threads], model_str),
-                &input,
-            );
+            let output = run_litsea_bytes(&["segment", "--threads", threads, model_str], &input);
             let stderr = String::from_utf8_lossy(&output.stderr);
             assert_eq!(output.status.code(), Some(1), "{model} --threads {threads}: {stderr}");
             assert!(stderr.contains("valid UTF-8"), "{model} --threads {threads}: {stderr}");
@@ -675,14 +553,7 @@ fn test_segment_threads_read_error_writes_lines_before() {
 #[test]
 fn test_segment_threads_rejects_zero() {
     let output = run_litsea(
-        &[
-            "segment",
-            "--threads",
-            "0",
-            "-l",
-            "japanese",
-            model_path("japanese.model").to_str().unwrap(),
-        ],
+        &["segment", "--threads", "0", model_path("japanese.model").to_str().unwrap()],
         Some("これはテストです。\n"),
     );
     assert!(!output.status.success());
@@ -690,18 +561,12 @@ fn test_segment_threads_rejects_zero() {
     assert!(stderr.contains("--threads"), "unexpected stderr: {stderr}");
 }
 
-/// Pins segment's `--pos` routing: the two-stage model must be loaded and
-/// word/POS pairs printed (same expectation as the golden suite).
+/// Pins the output of a POS model: word/POS pairs (same expectation as the
+/// golden suite).
 #[test]
 fn test_segment_pos_golden_output() {
     let output = run_litsea(
-        &[
-            "segment",
-            "--pos",
-            "-l",
-            "japanese",
-            model_path("japanese_pos.model").to_str().unwrap(),
-        ],
+        &["segment", model_path("japanese_pos.model").to_str().unwrap()],
         Some("これはテストです。\n"),
     );
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
@@ -711,29 +576,84 @@ fn test_segment_pos_golden_output() {
     );
 }
 
-/// Pins segment's `--pos` rejection of the removed joint model format: a
-/// bare Averaged Perceptron file (class-count first line) must exit
-/// non-zero with a migration hint, not be tagged with.
+/// `--no-pos` leaves out the tags of a POS model (issue #504), with every
+/// format and number of threads, and changes nothing else: the words are
+/// those of the output with tags. A segmentation model has none to leave out.
 #[test]
-fn test_segment_pos_rejects_joint_model() {
-    let dir = tempfile::tempdir().expect("tempdir");
-    let model = dir.path().join("joint.model");
-    std::fs::write(&model, "2\nNOUN\nVERB\nUW4:x\tNOUN\t0.5\n").expect("write model");
+fn test_segment_no_pos() {
+    let input = corpus_head(Language::Vietnamese, 40);
+    let segment = |options: &[&str], model: &str| {
+        let model = model_path(model);
+        let args = [&["segment"][..], options, &[model.to_str().unwrap()]].concat();
+        let output = run_litsea(&args, Some(&input));
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        String::from_utf8(output.stdout).expect("UTF-8 output")
+    };
+    let words = segment(&["--format", "tsv", "--no-pos"], "vietnamese_pos.model");
+    let tagged = segment(&["--format", "tsv"], "vietnamese_pos.model");
+    let without_tags: String = tagged
+        .lines()
+        .map(|line| {
+            let words = line.split('\t').map(|token| token.rsplit_once('/').expect("a tag").0);
+            words.collect::<Vec<_>>().join("\t") + "\n"
+        })
+        .collect();
+    assert_eq!(words, without_tags);
+    for threads in ["2", "4"] {
+        let options = ["--format", "tsv", "--no-pos", "--threads", threads];
+        assert_eq!(segment(&options, "vietnamese_pos.model"), words, "--threads {threads}");
+    }
+    assert_eq!(segment(&["--no-pos"], "vietnamese_pos.model"), words.replace('\t', " "));
+    assert_eq!(segment(&["--no-pos"], "vietnamese.model"), segment(&[], "vietnamese.model"));
+}
 
-    let output = run_litsea(
-        &["segment", "--pos", "-l", "japanese", model.to_str().unwrap()],
-        Some("テスト\n"),
-    );
-    assert!(!output.status.success(), "expected a joint-format model to be rejected");
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(
-        stderr.contains("no longer supported") && stderr.contains("train --pos"),
-        "unexpected stderr: {stderr}"
-    );
+/// The model says its language and its kind (issue #504): the commands that
+/// read one have no options for them.
+#[test]
+fn test_the_model_tells_the_language_and_the_kind() {
+    let model = model_path("japanese_pos.model");
+    let model = model.to_str().unwrap();
+    for option in [&["-l", "japanese"][..], &["--language", "japanese"], &["--pos"]] {
+        for args in [&["segment", model][..], &["evaluate", model, "gold.txt"]] {
+            let message = run_failing(&[args, option].concat());
+            let expected = format!("unexpected argument '{}' found", option[0]);
+            assert!(message.contains(&expected), "{args:?} {option:?}: {message}");
+        }
+    }
+}
+
+/// A model of litsea 0.20 or earlier is not read, and the error says what to
+/// do (issue #504). So is any other file.
+#[test]
+fn test_an_old_model_is_an_error() {
+    let dir = TrainDir::new();
+    let gold = dir.write("gold.txt", UNTAGGED);
+    let hint = "use the model that was released with this version of litsea, or train it again";
+    for (content, expected) in [
+        ("litsea-segmentation v2\nUW4:x\t0.5\n0\n", hint),
+        ("litsea-two-stage v1\n[params]\n", hint),
+        ("UW4:x\t0.5\n0\n", hint),
+        ("2\nNOUN\nVERB\nUW4:x\tNOUN\t0.5\n", "the file is not a model"),
+        (UNTAGGED, "the file is not a model"),
+    ] {
+        let model = dir.write("old.model", content);
+        let out = dir.path("out.model");
+        for args in [
+            &["segment", &model][..],
+            &["evaluate", &model, &gold],
+            &["model", "info", &model],
+            &["model", "prune", "-n", "1", &model, &out],
+            &["train", "-l", "ja", "--adaboost", "-m", &model, &gold, &out],
+        ] {
+            let message = run_failing(args);
+            assert!(message.contains(expected), "{args:?}: {message}");
+        }
+    }
+    assert_eq!(dir.names(), ["gold.txt", "old.model"]);
 }
 
 /// Pins issue #281: a byte order mark at the start of stdin is ignored on
-/// every read path (plain and `--pos`, single-threaded and `--threads`),
+/// every read path (with and without tags, single-threaded and `--threads`),
 /// and a BOM-only first line is skipped like an empty line. A U+FEFF
 /// anywhere else, including a second one at the start, is read as text.
 #[test]
@@ -744,11 +664,7 @@ fn test_segment_bom() {
     let input = "雪だるまを作る\n新幹線で帰る\n";
     for (pos, model) in [(false, &model_owned), (true, &pos_model_owned)] {
         for threads in ["1", "2"] {
-            let mut args = vec!["segment", "--threads", threads, "-l", "japanese"];
-            if pos {
-                args.push("--pos");
-            }
-            args.push(model.to_str().unwrap());
+            let args = ["segment", "--threads", threads, model.to_str().unwrap()];
             let segment = |input: &str| {
                 let output = run_litsea(&args, Some(input));
                 assert!(
@@ -758,7 +674,7 @@ fn test_segment_bom() {
                 );
                 String::from_utf8(output.stdout).unwrap()
             };
-            let case = format!("--pos {pos}, --threads {threads}");
+            let case = format!("tags: {pos}, --threads {threads}");
 
             let expected = segment(input);
             assert_eq!(segment(&format!("\u{FEFF}{input}")), expected, "{case}: BOM");
@@ -854,18 +770,12 @@ fn test_train_from_a_corpus() {
     let (model, stderr) = dir.train(&["-l", "japanese"], &[&untagged], "words.model");
     assert!(stderr.contains("Accuracy: 100.00%"), "{stderr}");
     assert_eq!(dir.train(&["-l", "japanese"], &[&tagged], "tagged.model").0, model);
-    let output = run_litsea(
-        &["segment", "-l", "japanese", &dir.path("words.model")],
-        Some("これはペンです。\n"),
-    );
+    let output = run_litsea(&["segment", &dir.path("words.model")], Some("これはペンです。\n"));
     assert_eq!(String::from_utf8_lossy(&output.stdout), "これ は ペン です 。\n");
 
     let (_, stderr) = dir.train(&["-l", "japanese", "--pos"], &[&tagged], "pos.model");
     assert!(stderr.contains("Stage 2 (tagging) Accuracy: 100.00%"), "{stderr}");
-    let output = run_litsea(
-        &["segment", "-l", "japanese", "--pos", &dir.path("pos.model")],
-        Some("これはペンです。\n"),
-    );
+    let output = run_litsea(&["segment", &dir.path("pos.model")], Some("これはペンです。\n"));
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
         "これ/PRON は/ADP ペン/NOUN です/AUX 。/PUNCT\n"
@@ -926,7 +836,10 @@ fn test_train_tag_free_and_prune() {
 
     let (pruned, _) = dir.train(&["-l", "ja", "--prune", "6"], &[&corpus], "pruned.model");
     let shown = info("pruned.model");
-    assert!(shown.starts_with("Kind: segmentation\nFeatures: 6\n"), "{shown}");
+    assert!(
+        shown.starts_with("Language: japanese\nKind: segmentation\nFeatures: 6\n"),
+        "{shown}"
+    );
     let output = run_litsea(
         &["model", "prune", "-n", "6", &dir.path("whole.model"), &dir.path("later.model")],
         None,
@@ -969,7 +882,8 @@ fn test_train_dev() {
 }
 
 /// `--adaboost` boosts, and `-m` goes on from a model: five rounds after
-/// five give the features of ten.
+/// five give the features of ten. It has to be a segmentation model of the
+/// language.
 #[test]
 fn test_train_adaboost() {
     let dir = TrainDir::new();
@@ -984,6 +898,7 @@ fn test_train_adaboost() {
     let features = |model: &str| -> Vec<String> {
         model
             .lines()
+            .skip_while(|line| *line != "[boundary]")
             .filter_map(|line| line.split_once('\t'))
             .map(|(f, _)| f.into())
             .collect()
@@ -994,6 +909,21 @@ fn test_train_adaboost() {
     assert_ne!(features(&five), features(&ten));
     let resumed = boost("5", Some(&dir.path("five.model")), "resumed.model");
     assert_eq!(features(&resumed), features(&ten));
+
+    let out = dir.path("out.model");
+    for (language, base, expected) in [
+        ("zh", dir.path("five.model"), "japanese"),
+        (
+            "ja",
+            model_path("japanese_pos.model").to_str().unwrap().to_string(),
+            "POS model",
+        ),
+    ] {
+        let args = ["train", "-l", language, "--adaboost", "-m", &base, &corpus, &out];
+        let message = run_failing(&args);
+        assert!(message.contains(expected), "{message}");
+    }
+    assert!(!std::path::Path::new(&out).exists());
 }
 
 /// Options that make no sense together are refused, and so is a missing
@@ -1051,9 +981,13 @@ fn test_train_errors() {
     // The corpus without tags is named, not the other one.
     let message = run_failing(&["train", "-l", "ja", "--pos", &tagged, &untagged, &model]);
     assert!(message.contains("untagged.txt has none"), "{message}");
-    let dev = ["train", "-l", "ja", "--pos", "--dev", &untagged, &tagged, &model];
-    let message = run_failing(&dev);
-    assert!(message.contains("untagged.txt has none"), "{message}");
+    // That of --dev is checked before the training, whose error comes later.
+    let dev = dir.write("dev.txt", UNTAGGED);
+    for corpus in [&tagged, &untagged] {
+        let args = ["train", "-l", "ja", "--pos", "--dev", &dev, corpus, &model];
+        let message = run_failing(&args);
+        assert!(message.contains("dev.txt has none"), "{message}");
+    }
     let message = run_failing(&["train", "-l", "ja", "/nonexistent.txt", &model]);
     assert!(message.contains("cannot read corpus /nonexistent.txt"), "{message}");
     assert!(!std::path::Path::new(&model).exists());
@@ -1064,7 +998,10 @@ fn test_train_errors() {
         assert!(message.contains("cannot write"), "{place:?}: {message}");
         assert!(!message.contains("Result Metrics"), "{place:?}: {message}");
     }
-    assert_eq!(dir.names(), ["broken.txt", "directory", "tagged.txt", "untagged.txt"]);
+    assert_eq!(
+        dir.names(),
+        ["broken.txt", "dev.txt", "directory", "tagged.txt", "untagged.txt"]
+    );
 }
 
 /// A model that cannot be written, here for a limit on the size of files,
@@ -1115,10 +1052,13 @@ fn test_model_info() {
         String::from_utf8_lossy(&output.stdout).into_owned()
     };
     let segmentation = info("japanese.model");
-    assert_eq!(segmentation, "Kind: segmentation\nFeatures: 80000\nTag-free: no\nBias: 0\n");
+    assert_eq!(
+        segmentation,
+        "Language: japanese\nKind: segmentation\nFeatures: 80000\nTag-free: no\nBias: 0\n"
+    );
     assert!(info("korean.model").contains("Tag-free: yes\n"));
     let pos = info("japanese_pos.model");
-    assert!(pos.starts_with("Kind: pos\nStage 1 features: "), "{pos}");
+    assert!(pos.starts_with("Language: japanese\nKind: pos\nStage 1 features: "), "{pos}");
     assert!(pos.contains("\nTags: ADJ ADP ADV AUX CCONJ "), "{pos}");
     assert!(pos.ends_with("\nDominance: 0.99\n"), "{pos}");
 
@@ -1146,6 +1086,35 @@ fn test_model_info_into_a_closed_pipe() {
     assert_eq!(stderr, "");
 }
 
+/// The help lists every command with what it does, and `--help` of a command
+/// says more than that.
+#[test]
+fn test_help() {
+    let help = |args: &[&str]| {
+        let output = run_litsea(args, None);
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        String::from_utf8(output.stdout).expect("UTF-8 output")
+    };
+    let mut failures = Vec::new();
+    for (args, expected) in [
+        (&["--help"][..], "Train a model from a corpus"),
+        (&["--help"], "Segment sentences"),
+        (&["--help"], "Evaluate a model against a held-out gold corpus"),
+        (&["--help"], "Show what a model file holds, or prune it"),
+        (&["model", "--help"], "Show what a model file holds"),
+        (&["model", "--help"], "Keep only the features with the largest weights"),
+        (&["train", "--help"], "Ctrl-C ends the training early"),
+        (&["segment", "--help"], "a POS model the words and their UPOS tags"),
+        (&["evaluate", "--help"], "A POS model is scored on its tags too"),
+        (&["model", "prune", "--help"], "the quality falls slowly at first"),
+    ] {
+        if !help(args).contains(expected) {
+            failures.push(format!("{args:?} without {expected:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
+}
+
 /// The command of the features files is gone (issue #504).
 #[test]
 fn test_extract_is_gone() {
@@ -1154,7 +1123,7 @@ fn test_extract_is_gone() {
 }
 
 /// Pins `--user-words` (issue #263): a registered word comes out as one
-/// token on the plain, `--threads`, and `--pos` paths; the file format
+/// token with a segmentation model, `--threads`, and a POS model; the file format
 /// skips empty lines, accepts CRLF, and ignores one-character words; and
 /// `--user-words-gate 0` applies a word only where the model already
 /// agrees.
@@ -1168,12 +1137,11 @@ fn test_segment_user_words() {
     let model = model_owned.to_str().unwrap();
     let input = "雪だるまを作る\n新幹線で帰る\n";
 
-    let plain = run_litsea(&["segment", "-l", "japanese", model], Some(input));
+    let plain = run_litsea(&["segment", model], Some(input));
     assert!(plain.status.success(), "stderr: {}", String::from_utf8_lossy(&plain.stderr));
     assert_eq!(String::from_utf8_lossy(&plain.stdout), "雪 だる ま を 作る\n新 幹線 で 帰る\n");
 
-    let with_words =
-        run_litsea(&["segment", "--user-words", words, "-l", "japanese", model], Some(input));
+    let with_words = run_litsea(&["segment", "--user-words", words, model], Some(input));
     assert!(
         with_words.status.success(),
         "stderr: {}",
@@ -1184,24 +1152,13 @@ fn test_segment_user_words() {
         "雪だるま を 作る\n新幹線 で 帰る\n"
     );
 
-    let parallel = run_litsea(
-        &["segment", "--threads", "2", "--user-words", words, "-l", "japanese", model],
-        Some(input),
-    );
+    let parallel =
+        run_litsea(&["segment", "--threads", "2", "--user-words", words, model], Some(input));
     assert!(parallel.status.success());
     assert_eq!(parallel.stdout, with_words.stdout, "--threads diverged with a dictionary");
 
     let gated = run_litsea(
-        &[
-            "segment",
-            "--user-words",
-            words,
-            "--user-words-gate",
-            "0",
-            "-l",
-            "japanese",
-            model,
-        ],
+        &["segment", "--user-words", words, "--user-words-gate", "0", model],
         Some(input),
     );
     assert!(gated.status.success(), "stderr: {}", String::from_utf8_lossy(&gated.stderr));
@@ -1209,10 +1166,7 @@ fn test_segment_user_words() {
 
     let pos_model_owned = model_path("japanese_pos.model");
     let pos_model = pos_model_owned.to_str().unwrap();
-    let pos = run_litsea(
-        &["segment", "--pos", "--user-words", words, "-l", "japanese", pos_model],
-        Some("雪だるまを作る\n"),
-    );
+    let pos = run_litsea(&["segment", "--user-words", words, pos_model], Some("雪だるまを作る\n"));
     assert!(pos.status.success(), "stderr: {}", String::from_utf8_lossy(&pos.stderr));
     let stdout = String::from_utf8_lossy(&pos.stdout);
     assert!(stdout.starts_with("雪だるま/"), "unexpected output: {stdout}");
@@ -1227,7 +1181,6 @@ fn test_segment_user_words_at_unit_boundaries() {
     let dir = tempfile::tempdir().expect("tempdir");
     let cases = [
         (
-            "vietnamese",
             "vietnamese.model",
             "an ninh\n",
             "Công an ninh Bình bắt ban ninh.\n",
@@ -1235,7 +1188,6 @@ fn test_segment_user_words_at_unit_boundaries() {
             "Công   an ninh   Bình   bắt   ban ninh .\n",
         ),
         (
-            "english",
             "english.model",
             "New York\n",
             "I visited New Yorkshire.\nI visited New York, then left.\n",
@@ -1243,7 +1195,6 @@ fn test_segment_user_words_at_unit_boundaries() {
             "I   visited   New   Yorkshire .\nI   visited   New York ,   then   left .\n",
         ),
         (
-            "korean",
             "korean.model",
             "현대 자동차\n현대\n",
             "현대증권 현대 자동차를 샀다.\n현대 자동차 샀다.\n",
@@ -1251,18 +1202,17 @@ fn test_segment_user_words_at_unit_boundaries() {
             "현대증권   현대   자동차를   샀다 .\n현대 자동차   샀다 .\n",
         ),
     ];
-    for (language, model, words, input, without, with) in cases {
-        let words_path = dir.path().join(format!("{language}.txt"));
+    for (model, words, input, without, with) in cases {
+        let words_path = dir.path().join("words.txt");
         std::fs::write(&words_path, words).expect("write words");
         let model_owned = model_path(model);
         let model = model_owned.to_str().unwrap();
-
-        let plain = run_litsea(&["segment", "-l", language, model], Some(input));
+        let plain = run_litsea(&["segment", model], Some(input));
         assert!(plain.status.success(), "stderr: {}", String::from_utf8_lossy(&plain.stderr));
-        assert_eq!(String::from_utf8_lossy(&plain.stdout), without, "{language} without");
+        assert_eq!(String::from_utf8_lossy(&plain.stdout), without, "{model} without");
 
         let with_words = run_litsea(
-            &["segment", "--user-words", words_path.to_str().unwrap(), "-l", language, model],
+            &["segment", "--user-words", words_path.to_str().unwrap(), model],
             Some(input),
         );
         assert!(
@@ -1270,7 +1220,7 @@ fn test_segment_user_words_at_unit_boundaries() {
             "stderr: {}",
             String::from_utf8_lossy(&with_words.stderr)
         );
-        assert_eq!(String::from_utf8_lossy(&with_words.stdout), with, "{language} with");
+        assert_eq!(String::from_utf8_lossy(&with_words.stdout), with, "{model} with");
     }
 }
 
@@ -1282,24 +1232,21 @@ fn test_segment_user_words_at_unit_boundaries() {
 fn test_segment_normalizes_input() {
     let cases = [
         (
-            "japanese",
             "japanese.model",
             "彼か\u{3099}学校へ行きました。\n",
             "彼 か\u{3099} 学校 へ 行き まし た 。\n",
         ),
         (
-            "vietnamese",
             "vietnamese.model",
             "Ông ấy vẫn khoẻ mạnh và vui vẻ.\n",
             "Ông   ấy   vẫn   khoẻ mạnh   và   vui vẻ .\n",
         ),
     ];
-    for (language, model, input, expected) in cases {
+    for (model, input, expected) in cases {
         let model_owned = model_path(model);
-        let output =
-            run_litsea(&["segment", "-l", language, model_owned.to_str().unwrap()], Some(input));
+        let output = run_litsea(&["segment", model_owned.to_str().unwrap()], Some(input));
         assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
-        assert_eq!(String::from_utf8_lossy(&output.stdout), expected, "{language}");
+        assert_eq!(String::from_utf8_lossy(&output.stdout), expected, "{model}");
     }
 }
 
@@ -1316,25 +1263,14 @@ fn test_segment_user_words_errors() {
     let model_owned = model_path("japanese.model");
     let model = model_owned.to_str().unwrap();
 
-    let output = run_litsea(
-        &["segment", "--user-words-gate", "0.5", "-l", "japanese", model],
-        Some("雪だるまを作る\n"),
-    );
+    let output =
+        run_litsea(&["segment", "--user-words-gate", "0.5", model], Some("雪だるまを作る\n"));
     assert!(!output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("--user-words"), "unexpected stderr: {stderr}");
 
     let output = run_litsea(
-        &[
-            "segment",
-            "--user-words",
-            words,
-            "--user-words-gate",
-            "1.5",
-            "-l",
-            "japanese",
-            model,
-        ],
+        &["segment", "--user-words", words, "--user-words-gate", "1.5", model],
         Some("雪だるまを作る\n"),
     );
     assert!(!output.status.success());
@@ -1342,7 +1278,7 @@ fn test_segment_user_words_errors() {
     assert!(stderr.contains("0.0..=1.0"), "unexpected stderr: {stderr}");
 
     let output = run_litsea(
-        &["segment", "--user-words", "/nonexistent/words.txt", "-l", "japanese", model],
+        &["segment", "--user-words", "/nonexistent/words.txt", model],
         Some("雪だるまを作る\n"),
     );
     assert!(!output.status.success());
@@ -1354,10 +1290,7 @@ fn test_segment_user_words_errors() {
     let invalid = dir.path().join("invalid.txt");
     std::fs::write(&invalid, b"\xe9\x9b\xaa\n\xff\xfe\n").expect("write invalid");
     let invalid = invalid.to_str().unwrap();
-    let output = run_litsea(
-        &["segment", "--user-words", invalid, "-l", "japanese", model],
-        Some("雪だるまを作る\n"),
-    );
+    let output = run_litsea(&["segment", "--user-words", invalid, model], Some("雪だるまを作る\n"));
     assert!(!output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
     let expected = format!("cannot read user dictionary {invalid}, line 2:");
@@ -1379,13 +1312,12 @@ fn test_evaluate_user_words() {
     let model_owned = model_path("japanese.model");
     let model = model_owned.to_str().unwrap();
 
-    let plain = run_litsea(&["evaluate", "-l", "japanese", model, gold], None);
+    let plain = run_litsea(&["evaluate", model, gold], None);
     assert!(plain.status.success(), "stderr: {}", String::from_utf8_lossy(&plain.stderr));
     let stderr = String::from_utf8_lossy(&plain.stderr);
     assert!(!stderr.contains("Word F1: 100.00%"), "unexpected output: {stderr}");
 
-    let with_words =
-        run_litsea(&["evaluate", "--user-words", words, "-l", "japanese", model, gold], None);
+    let with_words = run_litsea(&["evaluate", "--user-words", words, model, gold], None);
     assert!(
         with_words.status.success(),
         "stderr: {}",
@@ -1395,26 +1327,16 @@ fn test_evaluate_user_words() {
     assert!(stderr.contains("Word F1: 100.00%"), "unexpected output: {stderr}");
 
     let gated = run_litsea(
-        &[
-            "evaluate",
-            "--user-words",
-            words,
-            "--user-words-gate",
-            "0",
-            "-l",
-            "japanese",
-            model,
-            gold,
-        ],
+        &["evaluate", "--user-words", words, "--user-words-gate", "0", model, gold],
         None,
     );
     assert!(gated.status.success(), "stderr: {}", String::from_utf8_lossy(&gated.stderr));
     assert_eq!(gated.stderr, plain.stderr, "gate 0 must reproduce the plain metrics");
 }
 
-/// Pins tagged `--user-words` entries (issue #264): with `--pos`, a token
+/// Pins tagged `--user-words` entries (issue #264): with a POS model, a token
 /// that is a tagged word gets the registered tag and every other token
-/// keeps the tagger's; without `--pos` the tags change nothing. The file
+/// keeps the tagger's; with a segmentation model the tags change nothing. The file
 /// accepts a trailing space or CR after the tag and keeps a tag across an
 /// untagged repetition of the word. A tagged one-character word (issue
 /// #276) retags the token that is exactly that character and changes no
@@ -1437,9 +1359,9 @@ fn test_segment_user_words_tags() {
     let pos_model = pos_model_owned.to_str().unwrap();
 
     let run_pos = |words: &str, extra: &[&str]| {
-        let mut args = vec!["segment", "--pos", "--user-words", words];
+        let mut args = vec!["segment", "--user-words", words];
         args.extend_from_slice(extra);
-        args.extend_from_slice(&["-l", "japanese", pos_model]);
+        args.push(pos_model);
         let output = run_litsea(&args, Some(input));
         assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
         String::from_utf8(output.stdout).unwrap()
@@ -1458,9 +1380,8 @@ fn test_segment_user_words_tags() {
 
     let model_owned = model_path("japanese.model");
     let model = model_owned.to_str().unwrap();
-    let run_plain = |words: &str| {
-        run_litsea(&["segment", "--user-words", words, "-l", "japanese", model], Some(input))
-    };
+    let run_plain =
+        |words: &str| run_litsea(&["segment", "--user-words", words, model], Some(input));
     let plain_untagged = run_plain(untagged);
     let plain_tagged = run_plain(tagged);
     assert!(
@@ -1473,7 +1394,7 @@ fn test_segment_user_words_tags() {
 
 /// Pins the error cases of tagged `--user-words` entries (issue #264): each
 /// names the file's line and the offending part, and the file is validated
-/// with or without `--pos` (a one-character word's tag included).
+/// whatever the model (a one-character word's tag included).
 #[test]
 fn test_segment_user_words_tag_errors() {
     let dir = tempfile::tempdir().expect("tempdir");
@@ -1505,8 +1426,8 @@ fn test_segment_user_words_tag_errors() {
         std::fs::write(&words, content).expect("write words");
         let words = words.to_str().unwrap();
         for args in [
-            vec!["segment", "--user-words", words, "-l", "japanese", model],
-            vec!["segment", "--pos", "--user-words", words, "-l", "japanese", pos_model],
+            vec!["segment", "--user-words", words, model],
+            vec!["segment", "--user-words", words, pos_model],
         ] {
             let output = run_litsea(&args, Some("ポケモンを集める\n"));
             assert!(!output.status.success(), "{content:?} with {args:?} succeeded");
@@ -1536,15 +1457,9 @@ fn test_segment_user_words_bom() {
     let segment = |content: &str, pos: bool| {
         std::fs::write(words, content).expect("write words");
         let (args, input) = if pos {
-            (
-                vec!["segment", "--pos", "--user-words", words, "-l", "japanese", pos_model],
-                "チャットGPTに聞く\n",
-            )
+            (vec!["segment", "--user-words", words, pos_model], "チャットGPTに聞く\n")
         } else {
-            (
-                vec!["segment", "--user-words", words, "-l", "japanese", model],
-                "雪だるまを作る\n新幹線で帰る\n",
-            )
+            (vec!["segment", "--user-words", words, model], "雪だるまを作る\n新幹線で帰る\n")
         };
         let output = run_litsea(&args, Some(input));
         assert!(
@@ -1575,7 +1490,7 @@ fn test_segment_user_words_bom() {
     );
 }
 
-/// Pins `evaluate --pos --user-words` with tags (issue #264): the tag fixes
+/// Pins `evaluate --user-words` with tags (issue #264): the tag fixes
 /// the tagged metrics while the segmentation metrics stay as they are.
 #[test]
 fn test_evaluate_user_words_tags() {
@@ -1592,16 +1507,7 @@ fn test_evaluate_user_words_tags() {
 
     let evaluate = |words: &PathBuf| {
         let output = run_litsea(
-            &[
-                "evaluate",
-                "--pos",
-                "--user-words",
-                words.to_str().unwrap(),
-                "-l",
-                "japanese",
-                pos_model,
-                gold,
-            ],
+            &["evaluate", "--user-words", words.to_str().unwrap(), pos_model, gold],
             None,
         );
         assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
@@ -1629,8 +1535,6 @@ fn test_evaluate_segmentation_output() {
     let output = run_litsea(
         &[
             "evaluate",
-            "-l",
-            "japanese",
             model_path("japanese.model").to_str().unwrap(),
             gold.to_str().unwrap(),
         ],
@@ -1656,8 +1560,6 @@ fn test_evaluate_tsv_format() {
     let output = run_litsea(
         &[
             "evaluate",
-            "-l",
-            "korean",
             "--format",
             "tsv",
             model_path("korean.model").to_str().unwrap(),
@@ -1672,34 +1574,39 @@ fn test_evaluate_tsv_format() {
 }
 
 /// `evaluate` reads the form of the gold corpus from the file, as `train`
-/// does (issue #504): tabs without `--format`, and tags that a segmentation
-/// model has no use for. With `--pos`, a gold corpus without tags is an
-/// error.
+/// does (issue #504): tabs without `--format`, and tags. It scores the tags
+/// if both the model and the gold corpus have some, and the boundaries
+/// otherwise.
 #[test]
 fn test_evaluate_reads_the_form_of_the_gold_corpus() {
     let dir = TrainDir::new();
-    let japanese = model_path("japanese.model");
-    let korean = model_path("korean.model");
-    let evaluate = |language: &str, model: &std::path::Path, gold: &str| {
-        let output = run_litsea(&["evaluate", "-l", language, model.to_str().unwrap(), gold], None);
+    let evaluate = |model: &str, gold: &str| {
+        let output = run_litsea(&["evaluate", model_path(model).to_str().unwrap(), gold], None);
         assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
         String::from_utf8(output.stderr).unwrap()
     };
     let tagged = dir.write("tagged.txt", "これ/PRON は/ADP テスト/NOUN です/AUX 。/PUNCT\n");
-    let metrics = evaluate("ja", &japanese, &tagged);
-    assert!(metrics.contains("  Word F1: 100.00%"), "{metrics}");
-    let tsv = dir.write("gold.tsv", "이것은\t \t테스트입니다\t.\n");
-    let metrics = evaluate("ko", &korean, &tsv);
-    assert!(metrics.contains("  Word F1: 100.00%"), "{metrics}");
-
     let plain = dir.write("plain.txt", "これ は テスト です 。\n");
-    let pos_model = model_path("japanese_pos.model");
-    let message =
-        run_failing(&["evaluate", "-l", "ja", "--pos", pos_model.to_str().unwrap(), &plain]);
-    assert!(message.contains("plain.txt has none"), "{message}");
+    let tsv = dir.write("gold.tsv", "이것은\t \t테스트입니다\t.\n");
+    let mut failures = Vec::new();
+    for (model, gold, tags) in [
+        ("japanese.model", &tagged, false),
+        ("japanese.model", &plain, false),
+        ("japanese_pos.model", &tagged, true),
+        ("japanese_pos.model", &plain, false),
+        ("korean.model", &tsv, false),
+    ] {
+        let metrics = evaluate(model, gold);
+        let scored =
+            |metric: &str| metrics.lines().any(|line| line == format!("  {metric}: 100.00%"));
+        if !scored("Word F1") || scored("Tagged Word F1") != tags || scored("Boundary F1") == tags {
+            failures.push(format!("{model} on {gold}: {metrics}"));
+        }
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
 }
 
-/// Pins evaluate's `--pos` routing: POS gold + two-stage model prints the
+/// Pins what `evaluate` prints for a POS model and a tagged gold corpus: the
 /// tagged-word metrics block.
 #[test]
 fn test_evaluate_pos_output() {
@@ -1710,9 +1617,6 @@ fn test_evaluate_pos_output() {
     let output = run_litsea(
         &[
             "evaluate",
-            "--pos",
-            "-l",
-            "japanese",
             model_path("japanese_pos.model").to_str().unwrap(),
             gold.to_str().unwrap(),
         ],
@@ -1725,9 +1629,9 @@ fn test_evaluate_pos_output() {
     assert!(stderr.contains("Tagged Word F1: 100.00%"), "unexpected output: {stderr}");
 }
 
-/// Pins evaluate's `--pos --format tsv` routing (issue #196): a
+/// Pins evaluate's `--format tsv` with tags (issue #196): a
 /// space-preserving POS gold, for measuring real-world (spaced) quality
-/// instead of the unspaced protocol `--pos` alone uses. The gold line is
+/// instead of the unspaced protocol of a gold without spaces. The gold line is
 /// english_pos.model's own pinned real-spaced-input output for "I don't
 /// know." (golden.rs's golden_segment_with_pos_english_two_stage), so this
 /// scores 100% by construction; the space tokens carry no /POS suffix and
@@ -1742,11 +1646,8 @@ fn test_evaluate_pos_tsv_format() {
     let output = run_litsea(
         &[
             "evaluate",
-            "--pos",
             "--format",
             "tsv",
-            "-l",
-            "english",
             model_path("english_pos.model").to_str().unwrap(),
             gold.to_str().unwrap(),
         ],
@@ -1770,19 +1671,11 @@ fn test_evaluate_bom() {
     let gold = gold_owned.to_str().unwrap();
     // The golds of the tests above, which each model reproduces exactly.
     let cases: [(&[&str], &str, &str); 4] = [
-        (&["-l", "japanese"], "japanese.model", "これ は テスト です 。"),
+        (&[], "japanese.model", "これ は テスト です 。"),
+        (&["--format", "tsv"], "korean.model", "이것은\t \t테스트입니다\t."),
+        (&[], "japanese_pos.model", "これ/PRON は/ADP テスト/NOUN です/AUX 。/PUNCT"),
         (
-            &["-l", "korean", "--format", "tsv"],
-            "korean.model",
-            "이것은\t \t테스트입니다\t.",
-        ),
-        (
-            &["--pos", "-l", "japanese"],
-            "japanese_pos.model",
-            "これ/PRON は/ADP テスト/NOUN です/AUX 。/PUNCT",
-        ),
-        (
-            &["--pos", "--format", "tsv", "-l", "english"],
+            &["--format", "tsv"],
             "english_pos.model",
             "I/PRON\t \tdo/AUX\tn't/PART\t \tknow/VERB\t./PUNCT",
         ),
@@ -1819,7 +1712,7 @@ fn test_evaluate_bom() {
 /// A missing model path must exit non-zero with an `Error:` line on stderr.
 #[test]
 fn test_missing_model_error() {
-    let output = run_litsea(&["segment", "-l", "japanese", "/nonexistent/path.model"], Some("x\n"));
+    let output = run_litsea(&["segment", "/nonexistent/path.model"], Some("x\n"));
     assert!(!output.status.success());
     assert!(
         String::from_utf8_lossy(&output.stderr).contains("Error:"),
@@ -1828,19 +1721,17 @@ fn test_missing_model_error() {
     );
 }
 
-/// An unsupported language must be rejected with the FromStr message.
+/// An unsupported language must be rejected with the FromStr message, and
+/// the help names the supported ones.
 #[test]
 fn test_unsupported_language_error() {
-    let output = run_litsea(
-        &["segment", "-l", "klingon", model_path("japanese.model").to_str().unwrap()],
-        Some("x\n"),
-    );
-    assert!(!output.status.success());
-    assert!(
-        String::from_utf8_lossy(&output.stderr).contains("Unsupported language: 'klingon'"),
-        "stderr: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
+    let message = run_failing(&["train", "-l", "klingon", "corpus.txt", "out.model"]);
+    assert!(message.contains("Unsupported language: 'klingon'"), "{message}");
+    let output = run_litsea(&["train", "-h"], None);
+    let help = String::from_utf8_lossy(&output.stdout).replace('\n', " ");
+    for language in Language::ALL {
+        assert!(help.contains(&language.to_string()), "{language}: {help}");
+    }
 }
 
 /// Regression test for #102: a downstream consumer closing stdout early
@@ -1852,8 +1743,6 @@ fn test_unsupported_language_error() {
 fn test_broken_pipe_exits_zero() {
     let mut child = Command::new(env!("CARGO_BIN_EXE_litsea"))
         .arg("segment")
-        .arg("-l")
-        .arg("japanese")
         .arg(model_path("japanese.model"))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

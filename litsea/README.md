@@ -4,12 +4,12 @@ Litsea is an extremely compact word segmentation and POS (Part-of-Speech) taggin
 
 The library provides the following key modules:
 
-- `segmenter` — Word segmentation (AdaBoost) and two-stage segmentation + POS tagging
+- `model` — A model as its file holds it: its language, its kind and its weights
+- `segmenter` — Word segmentation, and POS tagging with a model that does it
+- `user_dictionary` — Words that are to stay single tokens
 - `corpus` — Corpora of segmented sentences, with or without POS tags
 - `train` — Training a model from a corpus
-- `adaboost` — AdaBoost binary classifier for word boundary detection
-- `two_stage` — Two-stage POS model: boundary classifier + candidate-tag lexicon + word-level tagger
-- `perceptron` — Averaged Perceptron, the training-side learner behind both two-stage stages
+- `evaluation` — Scoring a model on a corpus
 - `upos` — UPOS (Universal POS) tagset enum (17 tags from [Universal Dependencies](https://universaldependencies.org/u/pos/))
 - `language` — Language enum, with every supported language
 
@@ -82,7 +82,7 @@ See [Training Guide](https://mosuka.github.io/litsea/en/training-guide.html) for
 Use a trained model to segment sentences, here the bundled `japanese.model`:
 
 ```sh
-echo "LitseaはTinySegmenterを参考に開発された、Rustで実装された極めてコンパクトな単語分割ソフトウェアです。" | ./target/release/litsea segment -l japanese ./models/japanese.model
+echo "LitseaはTinySegmenterを参考に開発された、Rustで実装された極めてコンパクトな単語分割ソフトウェアです。" | ./target/release/litsea segment ./models/japanese.model
 ```
 
 The output will look like:
@@ -93,18 +93,13 @@ Litsea は Tiny Segmenter を 参考 に 開発 さ れ た 、 Rust で 実装 
 
 ## How to segment sentences with POS tagging
 
-Use `Segmenter::with_two_stage_learner()` and `segment_with_pos()` for word segmentation and POS tagging with a two-stage model (trained with `litsea train --pos`):
+Load a POS model and call `segment_with_pos()`:
 
 ```rust
-use litsea::language::Language;
-use litsea::segmenter::Segmenter;
-use litsea::two_stage::TwoStageLearner;
+use litsea::{Model, Segmenter};
 
-// Load a two-stage POS model
-let mut learner = TwoStageLearner::new();
-// learner.load_model("./models/japanese_pos.model").await?;
-
-let segmenter = Segmenter::with_two_stage_learner(Language::Japanese, learner);
+let model = Model::open("./models/japanese_pos.model".as_ref())?;
+let segmenter = Segmenter::new(model);
 
 let tokens = segmenter.segment_with_pos("これはテストです。")?;
 for (word, pos) in &tokens {

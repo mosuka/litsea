@@ -10,7 +10,14 @@
  * Cache Storage requires a secure context (https, or localhost).
  */
 
-const CACHE_NAME = 'litsea-models-v1'
+/** The cache, named anew when the model format changes. */
+const CACHE_NAME = 'litsea-models-v2'
+
+/**
+ * The caches of earlier versions. Their models do not load any more, and a
+ * page that serves the new models at the same URLs must not get the old ones.
+ */
+const OLD_CACHE_NAMES = ['litsea-models-v1']
 
 /**
  * Fetches a model, serving it from Cache Storage when possible.
@@ -35,6 +42,7 @@ export async function fetchModel(url, init) {
     return toBytes(cached, url)
   }
 
+  await Promise.all(OLD_CACHE_NAMES.map((name) => caches.delete(name)))
   const response = await fetch(url, init)
   if (!response.ok) {
     throw new Error(`failed to fetch ${url}: HTTP ${response.status}`)
@@ -53,7 +61,9 @@ export async function clearModelCache() {
   if (typeof caches === 'undefined') {
     return false
   }
-  return caches.delete(CACHE_NAME)
+  const names = [CACHE_NAME, ...OLD_CACHE_NAMES]
+  const deleted = await Promise.all(names.map((name) => caches.delete(name)))
+  return deleted.includes(true)
 }
 
 /**

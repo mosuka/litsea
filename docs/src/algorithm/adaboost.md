@@ -12,7 +12,7 @@ AdaBoost combines many **weak learners** (simple classifiers) into a strong ense
 
 ## Training Algorithm
 
-The training loop in `AdaBoost::train()` works as follows:
+[`train::adaboost`](../litsea/train.md) works as follows:
 
 ### Initialization
 
@@ -22,7 +22,7 @@ The training loop in `AdaBoost::train()` works as follows:
 
 ### Iterative Boosting
 
-For each iteration *t* (up to `num_iterations`):
+For each iteration *t* (up to `iterations`):
 
 #### Step 1: Calculate weighted errors
 
@@ -91,57 +91,22 @@ The bias is computed as:
 bias = -sum(all model weights) / 2.0
 ```
 
-The value is cached in the learner and kept in sync by every weight-mutating
-path, so reading it during inference is O(1).
+This centers the decision boundary. The bias is the last line of the
+`[boundary]` section of a [model
+file](../advanced/model-file-format.md#format-specification). When training
+goes on from another model whose bias is not that sum, the difference is kept
+as a weight of its own.
 
-This centers the decision boundary. The empty-string feature (`""`) serves as the bias bucket during training.
-It is registered at feature index 0 on every construction path (`new()`, the training from a corpus, and
-model loading), so models trained through `add_instance()` train, save, and reload correctly.
-
-### Compiled Scoring in the Segmenter
-
-`predict()` itself looks features up by string, and its semantics are
-unchanged. The `Segmenter`, however, does not call it on the hot path:
-after a model (re)load it compiles the learner's `(feature, weight)` pairs
-into integer-indexed tables and scores each sentence in two passes (see
-[Prediction Pipeline](prediction-pipeline.md#the-compiled-scoring-tables)).
-The compiled tables mirror the model exactly; only the floating-point
-accumulation order differs, and the differential test suite pins that the
-segmentation output stays identical in practice.
-
-## Model File Format
-
-The trained model is saved as a simple text file:
-
-```text
-feature1\tweight1
-feature2\tweight2
-...
-bias_value
-```
-
-- Each line contains a feature name and its weight (tab-separated)
-- Zero-weight features are omitted
-- The last line contains the bias term (a single number)
-
-Malformed files (empty, a blank line, truncated before the bias line, duplicate bias lines or
-features, a weight line after the bias line, non-finite weights) are rejected
-at load time. See
-[Model File Format](../advanced/model-file-format.md) for details.
-
-> **This page describes the AdaBoost *training algorithm*.** The file format
-> above is also how litsea stores the bundled segmentation models
-> (`<language>.model`) -- but as of issue #165, those are no longer produced
-> by boosting. They are trained as a 2-class Averaged Perceptron and
-> losslessly collapsed into this same scalar-weight format (see [Pre-trained
-> Models](../pre-trained-models.md#training-procedure) for the collapse
-> procedure). Any file `AdaBoost::load_model` can read is a valid instance
-> of this format, but that does not mean it was actually produced by the
-> boosting loop described above.
+> **The bundled segmentation models are not trained this way.** As of issue
+> #165, they are trained as a 2-class [Averaged
+> Perceptron](averaged-perceptron.md), whose two weights per feature are
+> losslessly collapsed to one (see [Pre-trained
+> Models](../pre-trained-models.md#training-procedure)). A segmentation model
+> has the same form either way.
 
 ## Hyperparameters
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `threshold` | 0.01 | Early stopping threshold. Lower values allow more iterations, potentially improving accuracy |
-| `num_iterations` | 100 | Maximum number of boosting rounds. Higher values may improve accuracy at the cost of training time and model size |
+| `iterations` | 100 | Maximum number of boosting rounds. Higher values may improve accuracy at the cost of training time and model size |

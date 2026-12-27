@@ -175,7 +175,7 @@ if [ "$with_pkg_config" -eq 1 ]; then
     fi
     if [ "$mode" = "run" ]; then
       printed="$(env -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH "$program" \
-        japanese "$root/models/japanese_pos.model" "これはテストです。")"
+        "$root/models/japanese_pos.model" "これはテストです。")"
       if ! grep -qx "0-6"$'\t'"これ"$'\t'"PRON" <<< "$printed"; then
         echo "error: the program built with litsea-static.pc did not print its tokens:" >&2
         echo "$printed" >&2

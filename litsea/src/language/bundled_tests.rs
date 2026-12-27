@@ -69,10 +69,7 @@ fn test_the_android_example_has_every_language() {
     let missing: Vec<String> = bundled::models()
         .iter()
         .filter(|model| model.pos)
-        .flat_map(|model| {
-            let language = format!("Language.{},", model.language.to_string().to_uppercase());
-            [language, format!("\"{}\"", model.name)]
-        })
+        .map(|model| format!("\"{}\"", model.name))
         .filter(|entry| !samples.contains(entry.as_str()))
         .collect();
     assert_complete(path, &missing);

@@ -236,7 +236,7 @@ program="$work/app/out/Segment.dll"
 expected="$(printf '0-2\tこれ\tPRON\n2-3\tは\tADP\n3-6\tテスト\tNOUN\n6-8\tです\tAUX\n8-9\t。\tPUNCT')"
 run_program() {
   local printed
-  printed="$("$@" japanese "$model" これはテストです。 | tr -d '\r')"
+  printed="$("$@" "$model" これはテストです。 | tr -d '\r')"
   echo "$printed"
   if [ "$printed" != "$expected" ]; then
     echo "error: the program did not print the tokens of これはテストです。 with their tags" >&2
@@ -270,7 +270,7 @@ echo "--- $name: the program published for $rid ran ---"
 # package: a file that is not there is an error that names it, and the
 # library of the archive runs.
 missing="$work/no-such-library"
-if failed="$(env LITSEA_LIBRARY_FILE="$missing" "$dotnet" "$program" japanese "$model" これはテストです。 2>&1)"; then
+if failed="$(env LITSEA_LIBRARY_FILE="$missing" "$dotnet" "$program" "$model" これはテストです。 2>&1)"; then
   echo "$failed"
   echo "error: the program ran with LITSEA_LIBRARY_FILE naming a file that is not there" >&2
   exit 1

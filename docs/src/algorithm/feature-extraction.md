@@ -166,7 +166,7 @@ Tags:    U    U    U    U    ?    ?   ...  ?
 - **B** -- "Boundary" tag (word start)
 - **O** -- "Other" tag (continuation)
 
-Features are extracted for positions 4 through len-4 (inclusive) for the boundary (AdaBoost) pipeline; stage 1 of a two-stage model is also trained on position 3, the first real character, always labelled `B`. This is a leftover of the removed joint POS model, whose `segment_with_pos` predicted there to derive the first word's POS (#100); `segment()` and `segment_with_pos()` never score position 3, because it always starts the first word. Positions run 4 (or 3) through len-4 (inclusive), where the full window of i-3 to i+2 is available.
+A segmentation model is trained on positions 4 through len-4 (inclusive); stage 1 of a POS model is also trained on position 3, the first real character, always labelled `B`. This is a leftover of the removed joint POS model, whose `segment_with_pos` predicted there to derive the first word's POS (#100); `segment()` and `segment_with_pos()` never score position 3, because it always starts the first word. Positions run 4 (or 3) through len-4 (inclusive), where the full window of i-3 to i+2 is available.
 
 ## Training Rows
 
@@ -184,7 +184,7 @@ The label is `1` for a boundary and `-1` for any other position. The features ar
 Everything above is the character-level template set scored at each
 boundary decision. [Two-stage POS tagging](two-stage-tagging.md)'s stage-2
 word tagger scores a separate, unrelated template set defined in
-`litsea::word_features` (`N_WORD_TEMPLATES = 23`) -- one row of features
+`word_features.rs` (`N_WORD_TEMPLATES = 23`) -- one row of features
 per already-segmented *word*, not per character position. It is a
 different declarative table from `packed_model::TEMPLATES` above, compiled
 into its own runtime, `packed_two_stage::PackedTwoStageModel` (see

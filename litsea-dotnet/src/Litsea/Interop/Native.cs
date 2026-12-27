@@ -87,13 +87,13 @@ internal static unsafe partial class Native
     // caller keeps its handle alive for the call.
 
     [LibraryImport(Library)]
-    internal static partial uint litsea_segmenter_from_path(uint language, byte* path, nuint pathLen, nint userDictionary, out SegmenterHandle segmenter, out nint error);
+    internal static partial uint litsea_segmenter_from_path(byte* path, nuint pathLen, nint userDictionary, out SegmenterHandle segmenter, out nint error);
 
     [LibraryImport(Library)]
-    internal static partial uint litsea_segmenter_from_bytes(uint language, byte* model, nuint modelLen, nint userDictionary, out SegmenterHandle segmenter, out nint error);
+    internal static partial uint litsea_segmenter_from_bytes(byte* model, nuint modelLen, nint userDictionary, out SegmenterHandle segmenter, out nint error);
 
     [LibraryImport(Library)]
-    internal static partial uint litsea_segmenter_from_uri(uint language, byte* uri, nuint uriLen, nint userDictionary, out SegmenterHandle segmenter, out nint error);
+    internal static partial uint litsea_segmenter_from_uri(byte* uri, nuint uriLen, nint userDictionary, out SegmenterHandle segmenter, out nint error);
 
     [LibraryImport(Library)]
     internal static partial void litsea_segmenter_free(nint segmenter);

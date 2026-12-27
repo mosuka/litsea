@@ -13,7 +13,7 @@ litsea train [OPTIONS] --language <LANGUAGE> <CORPUS>... <MODEL>
 
 ```sh
 litsea train -l japanese corpus.txt my.model
-echo "これはテストです。" | litsea segment -l japanese my.model
+echo "これはテストです。" | litsea segment my.model
 ```
 
 ## 引数

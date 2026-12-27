@@ -28,12 +28,12 @@ go build
 
 ## モデルは同梱していません
 
-モジュールに含まれるのはコードだけです。[Litsea のリポジトリ](https://github.com/mosuka/litsea/tree/main/models)から学習済みモデルをダウンロードし、そのパスを渡してください。モデルの種別はファイルから判定し、タグ付けに対応しているかは `HasPOS` で分かります。
+モジュールに含まれるのはコードだけです。[Litsea のリポジトリ](https://github.com/mosuka/litsea/tree/main/models)から学習済みモデルをダウンロードし、そのパスを渡してください。言語と種別はモデルが持っていて、タグ付けに対応しているかは `HasPOS` で分かります。
 
 ## 使い方
 
 ```go
-segmenter, err := litsea.Open(litsea.Japanese, "models/japanese.model")
+segmenter, err := litsea.Open("models/japanese.model")
 if err != nil {
 	log.Fatal(err)
 }

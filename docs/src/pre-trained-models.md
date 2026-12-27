@@ -14,10 +14,10 @@ https://github.com/mosuka/litsea/releases/download/<tag>/japanese_pos.model
 
 Those URLs are stable per release, and small enough to fetch only what you need (86 KB to 16 MB each). Two consequences:
 
-- The CLI takes one directly (it is always built with the `remote_model` feature), and so does the library with `remote_model` enabled: `litsea segment -l japanese https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model`.
+- The CLI takes one directly (it is always built with the `remote_model` feature), and so does the library with `remote_model` enabled: `litsea segment https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model`.
 - The [WebAssembly binding](bindings/wasm.md), which has no `fromUri`, can `fetch` one in the page and pass the bytes to `Segmenter.fromBytes`.
 
-Pinning a release tag rather than `main` keeps a deployment on one set of model weights; the models are retrained between releases, and held-out scores move with them.
+Take the models of the release that you use Litsea from: the model format can change between releases, and a model of Litsea 0.20 or earlier is refused (see [Compatibility](advanced/model-file-format.md#compatibility)). Pinning a release tag rather than `main` also keeps a deployment on one set of model weights; the models are retrained between releases, and held-out scores move with them.
 
 ## Model Catalog
 
@@ -37,9 +37,7 @@ held-out figures.
 
 **Algorithm note**: the segmentation models (`<language>.model`) are trained
 as a 2-class (boundary/non-boundary) Averaged Perceptron, whose two weights
-per feature are then collapsed to one (issue #165) -- the file is still the
-plain AdaBoost text format the engine has always loaded, and
-`Segmenter::with_learner` / `AdaBoost::load_model_from_path` work unchanged.
+per feature are then collapsed to one (issue #165).
 The collapse changes no decision: a position starts a word if the weight of
 the boundary class is at least that of the other, so the difference of the
 two weights is all that counts. A perceptron trained this way reaches
@@ -318,8 +316,7 @@ dev-split choices and the scores per style.
 
 Classical Tibetan writes a mark after each syllable, the tsheg, and does
 not mark words (issue #416). The `SY` templates read the two whole
-syllables on each side of a tsheg; with `SY4` to `SY7` the model has the
-format `v5`, which litsea 0.20.0 and earlier refuse to load. The corpus has
+syllables on each side of a tsheg; `SY4` to `SY7` are for Tibetan alone. The corpus has
 no test split and the bundled model is trained on all of it, so the held-out
 figures come from models trained the same way on two of the three groups of
 texts and scored on the last fifth of the pages of the third. These pages
@@ -711,8 +708,8 @@ ships tag-free (see
 [Vietnamese](language-support/vietnamese.md#deciding-a-space-once)).
 For Japanese, Chinese and Thai they still buy 0.37-0.86pt of Word F1, so the
 bundled models keep them -- quality stays the default. If your workload
-prefers speed, retrain with the same procedure above plus `--tag-free` on
-the extract step; the throughput numbers were measured on this project's
+prefers speed, retrain with the same procedure above plus `litsea train
+--tag-free`; the throughput numbers were measured on this project's
 development machine with the paired methodology of
 [Benchmarking](advanced/benchmarking.md), so expect the ratio, not the
 absolute numbers, to carry over.
@@ -731,8 +728,8 @@ segments with a binary boundary classifier and tags each resulting word
 through a candidate-tag lexicon plus a word-level tagger, instead of
 scoring every UPOS class at every character position.
 
-Held-out rows are word / tagged-word F1 measured with `litsea evaluate
---pos` on the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB test splits (see [Evaluating
+Held-out rows are word / tagged-word F1 measured with `litsea
+evaluate` on the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB test splits (see [Evaluating
 Models](training-guide/evaluating-models.md)); the Cantonese ones come from
 documents of UD Cantonese-HK held out of training, as for `cantonese.model`,
 the Lao ones from the test split of HVULao_NLP, the French ones from the
@@ -870,7 +867,7 @@ never saw the space characters that mark almost every English word
 boundary. Stage 2's context features (`L*`/`R*`/`cl*`/`cr*`) were also
 affected: at inference a word's neighbour is usually a space, but in
 unspaced training it was the next word's character instead. Both now match
-what `segment --pos` actually computes.
+what `segment` actually computes.
 
 ### thai_pos.model
 
@@ -1069,7 +1066,7 @@ treebanks; the model scores 91.68% on its test split. See
 #### Usage
 
 ```sh
-echo "これはテストです。" | litsea segment --pos -l japanese models/japanese_pos.model
+echo "これはテストです。" | litsea segment models/japanese_pos.model
 ```
 
 Output:
@@ -1081,8 +1078,7 @@ Output:
 ## Choosing a Model
 
 - For **word segmentation**, use `<language>.model`, the model of the language of the text (see [Supported Languages](language-support/overview.md#supported-languages))
-- For **POS tagging**, use the **two-stage** models (`<language>_pos.model`)
-  with `segment --pos` / `evaluate --pos` (see [Two-Stage
+- For **POS tagging**, use `<language>_pos.model` (see [Two-Stage
   Tagging](algorithm/two-stage-tagging.md) for the architecture and measured
   figures; for English specifically, read the protocol note above before
   relying on `english_pos.model`'s segmentation quality).

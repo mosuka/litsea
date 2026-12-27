@@ -1,11 +1,10 @@
 // Segments a text with a model and, when the model is one for tagging, tags
 // its tokens.
 //
-//     java --enable-native-access=ALL-UNNAMED Segment <language> <model> [<text>]
+//     java --enable-native-access=ALL-UNNAMED Segment <model> [<text>]
 //
 // Prints a token per line: where it is in the string, the token and its tag.
 
-import io.github.mosuka.litsea.Language;
 import io.github.mosuka.litsea.LitseaException;
 import io.github.mosuka.litsea.Segmenter;
 import io.github.mosuka.litsea.Token;
@@ -15,15 +14,15 @@ import java.util.List;
 
 public final class Segment {
   public static void main(String[] args) {
-    if (args.length < 2 || args.length > 3) {
-      System.err.println("usage: Segment <language> <model> [<text>]");
+    if (args.length < 1 || args.length > 2) {
+      System.err.println("usage: Segment <model> [<text>]");
       System.exit(2);
     }
-    String text = args.length > 2 ? args[2] : "これはテストです。";
+    String text = args.length > 1 ? args[1] : "これはテストです。";
 
     // try-with-resources closes the segmenter, which frees the memory of the
     // library.
-    try (Segmenter segmenter = Segmenter.open(Language.parse(args[0]), Path.of(args[1]))) {
+    try (Segmenter segmenter = Segmenter.open(Path.of(args[0]))) {
       // The tokens are Java values: there is nothing to free after them.
       List<Token> tokens =
           segmenter.hasPos() ? segmenter.segmentWithPos(text) : segmenter.segmentTokens(text);

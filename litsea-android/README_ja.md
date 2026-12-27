@@ -20,13 +20,13 @@ dependencies {
 
 ## モデルは同梱していません
 
-AAR にはコードだけが入っています。学習済みモデルは [Litsea のリポジトリ](https://github.com/mosuka/litsea/tree/main/models)からダウンロードし、アプリの assets に入れてください。モデルの種別はファイルから判定し、タグ付けできるかは `hasPos()` で分かります。
+AAR にはコードだけが入っています。学習済みモデルは [Litsea のリポジトリ](https://github.com/mosuka/litsea/tree/main/models)からダウンロードし、アプリの assets に入れてください。言語と種別はモデルが持っていて、タグ付けできるかは `hasPos()` で分かります。
 
 ## 使い方
 
 ```kotlin
 val model = context.assets.open("japanese.model").use { it.readBytes() }
-Segmenter.fromBytes(Language.JAPANESE, model).use { segmenter ->
+Segmenter.fromBytes(model).use { segmenter ->
     println(segmenter.segment("東京都に住んでいます。").joinToString(" / "))
 }
 ```

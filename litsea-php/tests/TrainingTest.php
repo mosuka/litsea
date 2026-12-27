@@ -154,7 +154,7 @@ final class TrainingTest extends LitseaTestCase
             $this->assertGreaterThan(90.0, $percent);
             $this->assertLessThanOrEqual(100.0, $percent);
         }
-        $seg = Segmenter::open('japanese', $model);
+        $seg = Segmenter::open($model);
         $this->assertFalse($seg->hasPos());
         $this->assertSame('これはテストです。', implode('', $seg->segment('これはテストです。')));
 
@@ -164,7 +164,7 @@ final class TrainingTest extends LitseaTestCase
         // The first stage decides about places, the second about words.
         $this->assertGreaterThan($pos->stage2NumInstances, $pos->stage1NumInstances);
         $this->assertGreaterThan(0, $pos->stage2NumInstances);
-        $seg = Segmenter::open('japanese', $model);
+        $seg = Segmenter::open($model);
         $this->assertTrue($seg->hasPos());
         foreach ($seg->segmentWithPos('これはテストです。') as $token) {
             $this->assertNotNull($token->pos);

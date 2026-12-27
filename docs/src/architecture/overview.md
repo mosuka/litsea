@@ -1,6 +1,6 @@
 # Architecture Overview
 
-Litsea is designed as a compact word segmentation system that needs no dictionary. It treats word segmentation as a **binary classification problem** and uses **AdaBoost** to learn word boundary patterns from character-level features.
+Litsea is designed as a compact word segmentation system that needs no dictionary. It treats word segmentation as a **binary classification problem** and learns word boundary patterns from character-level features, with one weight per feature.
 
 ## High-Level Data Flow
 
@@ -19,7 +19,7 @@ flowchart LR
 1. **Corpus preparation** -- Prepare text whose words are separated by spaces or tabs
 2. **Feature extraction** -- `train::segmentation` (`litsea train`) classifies the characters by type and builds the features of every position between two characters
 3. **Model training** -- An averaged perceptron with the classes "boundary" and "no boundary" goes through the corpus several times
-4. **Collapse** -- The two weights of a feature become one, their difference, which decides the same way. The result has the model format of [AdaBoost](../algorithm/adaboost.md), which `litsea train --adaboost` trains directly
+4. **Collapse** -- The two weights of a feature become one, their difference, which decides the same way. [AdaBoost](../algorithm/adaboost.md) (`litsea train --adaboost`) trains such a model directly
 
 See [Pre-trained Models](../pre-trained-models.md#training-procedure) for how the bundled models were trained. The segmentation pipeline below is the same for all of them.
 
@@ -27,7 +27,7 @@ See [Pre-trained Models](../pre-trained-models.md#training-procedure) for how th
 
 ```mermaid
 flowchart LR
-    F["Raw text"] --> G["Segmenter (AdaBoost)"]
+    F["Raw text"] --> G["Segmenter"]
     H["Model file"] --> G
     G --> I["Segmented words"]
 ```
@@ -35,11 +35,11 @@ flowchart LR
 1. **Model loading** -- Load a pre-trained model (from file or URL)
 2. **Character classification** -- For each character in the input, determine its type code based on language-specific patterns
 3. **Feature extraction** -- Stream character n-gram features for each position through a reused buffer using a sliding window
-4. **Prediction** -- AdaBoost predicts whether each position is a word boundary
+4. **Prediction** -- The sum of the weights of these features and the bias decides whether a word starts there
 
 ### POS Tagging Pipeline
 
-POS tags come from the two-stage model: stage 1 is a binary boundary classifier that labels each character position `B` (a word starts here) or `O` (continuation), and stage 2 tags each resulting word with one of the 17 UPOS tags. `litsea train --pos` (`train::pos`) builds a `litsea-two-stage` model from a `word/POS` corpus, and `Segmenter::with_two_stage_learner` with `segment_with_pos()` (`litsea segment --pos`) segments and tags the input (see [Two-Stage Tagging](../algorithm/two-stage-tagging.md)). The earlier joint model, which predicted one of 18 `B-<UPOS>` / `O` labels per character, was removed; loading such a model file fails with an error that asks you to retrain with `litsea train --pos`.
+POS tags come from the two-stage model: stage 1 is a binary boundary classifier that labels each character position `B` (a word starts here) or `O` (continuation), and stage 2 tags each resulting word with one of the 17 UPOS tags. `litsea train --pos` (`train::pos`) builds a POS model from a `word/POS` corpus, and `segment_with_pos()` (`litsea segment`) segments and tags the input with it (see [Two-Stage Tagging](../algorithm/two-stage-tagging.md)).
 
 ## Design Principles
 

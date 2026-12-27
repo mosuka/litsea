@@ -202,8 +202,8 @@ train=$(bash scripts/download_udtreebank.sh -l es -o /tmp)
 test="${train%-train.conllu}-test.conllu"
 bash scripts/corpus_udtreebank.sh -s "$test" /tmp/spanish_ancora_test.tsv
 bash scripts/corpus_udtreebank.sh -p -s "$test" /tmp/spanish_ancora_test_pos_spaced.tsv
-litsea evaluate -l spanish models/spanish.model /tmp/spanish_ancora_test.tsv
-litsea evaluate --pos -l spanish models/spanish_pos.model /tmp/spanish_ancora_test_pos_spaced.tsv
+litsea evaluate models/spanish.model /tmp/spanish_ancora_test.tsv
+litsea evaluate models/spanish_pos.model /tmp/spanish_ancora_test_pos_spaced.tsv
 ```
 
 ### spanish.model
@@ -242,9 +242,9 @@ El Periódico 紙のもので、ライセンスにはっきりしない点があ
 ## 使用例
 
 ```sh
-echo "Ana quiere decírselo a su madre." | litsea segment -l spanish ./models/spanish.model
+echo "Ana quiere decírselo a su madre." | litsea segment ./models/spanish.model
 # Ana   quiere   decír se lo   a   su   madre .
 
-echo "Voy a comprarlo mañana al mercado del barrio." | litsea segment --pos -l es ./models/spanish_pos.model
+echo "Voy a comprarlo mañana al mercado del barrio." | litsea segment ./models/spanish_pos.model
 # Voy/VERB  /X a/ADP  /X comprar/VERB lo/PRON  /X mañana/NOUN  /X al/ADP  /X mercado/NOUN  /X del/ADP  /X barrio/NOUN ./PUNCT
 ```

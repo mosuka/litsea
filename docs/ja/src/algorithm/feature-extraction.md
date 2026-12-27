@@ -159,7 +159,7 @@ Tags:    U    U    U    U    ?    ?   ...  ?
 - **B** -- 「Boundary」タグ（単語の開始）
 - **O** -- 「Other」タグ（継続）
 
-境界（AdaBoost）パイプラインでは、特徴量は位置 4 から len-4 まで（両端を含む）抽出されます。二段構成のモデルの stage 1 は、
+分割モデルは、位置 4 から len-4 まで（両端を含む）で学習します。品詞モデルの stage 1 は、
 位置 3（最初の実際の文字）も学習に使い、そのラベルは常に `B` です。これは、`segment_with_pos` が最初の単語の品詞を
 導出するために位置 3 でも予測していた、削除済みの joint POS モデルの名残です（#100）。`segment()` も `segment_with_pos()` も、
 位置 3 は常に最初の単語の先頭なので採点しません。
@@ -178,7 +178,7 @@ Tags:    U    U    U    U    ?    ?   ...  ?
 
 ## 単語単位の特徴量テンプレート（二段構成）
 
-ここまでは、各境界判定ごとに採点される文字レベルのテンプレート集合です。[二段構成の品詞タグ付け](two-stage-tagging.md)の stage-2 単語タガーは、これとは別の無関係なテンプレート集合を採点します。これは `litsea::word_features`（`N_WORD_TEMPLATES = 23`）で定義されており、文字位置ごとではなく、すでに分割済みの**単語**ごとに1行の特徴量を生成します。上記の `packed_model::TEMPLATES` とは別の宣言的テーブルであり、専用のランタイム `packed_two_stage::PackedTwoStageModel` へコンパイルされます（[予測パイプライン](prediction-pipeline.md#コンパイル済みスコアリングテーブル)を参照）。
+ここまでは、各境界判定ごとに採点される文字レベルのテンプレート集合です。[二段構成の品詞タグ付け](two-stage-tagging.md)の stage-2 単語タガーは、これとは別の無関係なテンプレート集合を採点します。これは `word_features.rs`（`N_WORD_TEMPLATES = 23`）で定義されており、文字位置ごとではなく、すでに分割済みの**単語**ごとに1行の特徴量を生成します。上記の `packed_model::TEMPLATES` とは別の宣言的テーブルであり、専用のランタイム `packed_two_stage::PackedTwoStageModel` へコンパイルされます（[予測パイプライン](prediction-pipeline.md#コンパイル済みスコアリングテーブル)を参照）。
 
 文中の `[start, end)` の範囲にまたがる単語（`w` = 表層、`n = end - start`）について:
 

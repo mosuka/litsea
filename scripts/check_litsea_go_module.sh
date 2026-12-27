@@ -152,7 +152,7 @@ needed_by() {
 expected="$(printf '0-6\tこれ\tPRON\n6-9\tは\tADP\n9-18\tテスト\tNOUN\n18-24\tです\tAUX\n24-27\t。\tPUNCT')"
 run_program() {
   local printed
-  printed="$("$@" japanese models/japanese_pos.model これはテストです。 | tr -d '\r')"
+  printed="$("$@" models/japanese_pos.model これはテストです。 | tr -d '\r')"
   echo "$printed"
   if [ "$printed" != "$expected" ]; then
     echo "error: the program did not print the tokens of the text with their tags:" >&2

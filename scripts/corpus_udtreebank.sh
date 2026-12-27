@@ -36,7 +36,7 @@ usage() {
     echo "                  model (issue #198),"
     echo "                  and the gold data for measuring a two-stage POS"
     echo "                  model's real-world (spaced) quality with"
-    echo "                  'litsea evaluate --pos --format tsv' (issue #196)."
+    echo "                  'litsea evaluate --format tsv' (issue #196)."
     echo "                  Space tokens carry no /POS suffix (CoNLL-U has no"
     echo "                  UPOS annotation for whitespace itself)."
     exit 1

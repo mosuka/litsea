@@ -44,32 +44,30 @@ export CLANG_PATH=/usr/lib/llvm-21/bin/clang
 
 ## Getting a model
 
-The extension contains no models. Download one from the [`models/`](https://github.com/mosuka/litsea/tree/main/models) directory and pass its path — see [Pre-trained Models](../pre-trained-models.md). The model identifies its own kind, so `hasPos()` reports what was loaded and no flag is needed.
+The extension contains no models. Download one from the [`models/`](https://github.com/mosuka/litsea/tree/main/models) directory and pass its path — see [Pre-trained Models](../pre-trained-models.md). The model says its language and whether it tags; `hasPos()` reports the latter.
 
 ## Segmentation
 
 ```php
 use Litsea\Segmenter;
 
-$seg = Segmenter::open('japanese', 'models/japanese.model');
+$seg = Segmenter::open('models/japanese.model');
 
 $seg->segment('これはテストです。');
 // ['これ', 'は', 'テスト', 'です', '。']
 ```
 
-The language name and its code are interchangeable (`'ja'`, `'japanese'`): the ISO 639-1 code (`'vi'` for Vietnamese), or the ISO 639-3 code for Classical Chinese (`'lzh'`) and Cantonese (`'yue'`).
-
 For space-delimited languages the whitespace is returned as its own token, so the tokens always reconstruct the input:
 
 ```php
-Segmenter::open('ko', 'models/korean.model')->segment('안녕하세요 반갑습니다');
+Segmenter::open('models/korean.model')->segment('안녕하세요 반갑습니다');
 // ['안녕하세요', ' ', '반갑습니다']
 ```
 
 ## POS tagging
 
 ```php
-$seg = Segmenter::open('japanese', 'models/japanese_pos.model');
+$seg = Segmenter::open('models/japanese_pos.model');
 
 foreach ($seg->segmentWithPos('これはテストです。') as $token) {
     printf("%s\t%s\t[%d:%d]\n", $token->surface, $token->pos, $token->start, $token->end);
@@ -88,18 +86,18 @@ foreach ($seg->segmentWithPos('これはテストです。') as $token) {
 Every constructor takes three optional trailing arguments ([#263](https://github.com/mosuka/litsea/issues/263), [#264](https://github.com/mosuka/litsea/issues/264)): `$user_words`, an array of words to emit as single tokens where they occur; `$user_words_gate`, a flip ratio in `0.0`–`1.0` that applies a word only where the model's margin against it is small enough; and `$user_word_tags`, an array mapping further words to the UPOS tag that `segmentWithPos()` gives them. All three default to `null` and work as named arguments too.
 
 ```php
-$seg = Segmenter::open('japanese', 'models/japanese.model', ['雪だるま', '新幹線']);
+$seg = Segmenter::open('models/japanese.model', ['雪だるま', '新幹線']);
 
 $seg->segment('雪だるまを作る');
 // ['雪だるま', 'を', '作る']   (without the dictionary: ['雪', 'だる', 'ま', 'を', '作る'])
 
-Segmenter::open('japanese', 'models/japanese.model', user_words: ['雪だるま'], user_words_gate: 0.5);
+Segmenter::open('models/japanese.model', user_words: ['雪だるま'], user_words_gate: 0.5);
 ```
 
 With a POS model, `$user_word_tags` fixes the tag of a word the tagger gets wrong:
 
 ```php
-$tagged = Segmenter::open('japanese', 'models/japanese_pos.model', user_word_tags: ['チャットGPT' => 'PROPN']);
+$tagged = Segmenter::open('models/japanese_pos.model', user_word_tags: ['チャットGPT' => 'PROPN']);
 
 array_map(fn ($t) => "{$t->surface}/{$t->pos}", $tagged->segmentWithPos('チャットGPTに聞く'));
 // ['チャットGPT/PROPN', 'に/ADP', '聞く/VERB']   (in $user_words instead: 'チャットGPT/NOUN')
@@ -111,10 +109,10 @@ A registered word gets a boundary at each edge and none inside, overlapping occu
 
 | Call | Returns |
 |------|---------|
-| `Segmenter::open($language, $path, $user_words?, $user_words_gate?, $user_word_tags?)` | A segmenter |
-| `Segmenter::fromBytes($language, $data, $user_words?, $user_words_gate?, $user_word_tags?)` | A segmenter |
-| `Segmenter::fromUri($language, $uri, $user_words?, $user_words_gate?, $user_word_tags?)` | A segmenter (blocking download) |
-| `language()` | `string`, the canonical language name |
+| `Segmenter::open($path, $user_words?, $user_words_gate?, $user_word_tags?)` | A segmenter |
+| `Segmenter::fromBytes($data, $user_words?, $user_words_gate?, $user_word_tags?)` | A segmenter |
+| `Segmenter::fromUri($uri, $user_words?, $user_words_gate?, $user_word_tags?)` | A segmenter (blocking download) |
+| `language()` | `string`, the canonical language name of the model |
 | `hasPos()` | `bool` |
 | `segment($text)` | `string[]` |
 | `segmentBatch($texts)` | `string[][]` |
@@ -152,7 +150,7 @@ The options are easiest to give as named arguments:
 Litsea\train_pos('japanese', 'corpus_pos.txt', 'japanese_pos.model', epochs: 20, feature_set: 'full');
 ```
 
-The corpus is a path or an array of them. All three read from each corpus whether spaces or tabs separate its words; `format: 'space'` or `format: 'tsv'` says it instead.
+The language is its name or its code (`'japanese'`, `'ja'`): the ISO 639-1 code (`'vi'` for Vietnamese), or the ISO 639-3 code for Classical Chinese (`'lzh'`) and Cantonese (`'yue'`). The corpus is a path or an array of them. All three read from each corpus whether spaces or tabs separate its words; `format: 'space'` or `format: 'tsv'` says it instead.
 
 The options are those of [`litsea train`](../litsea-cli/train.md), and the same corpora and options give the same model. [Training Models](../training-guide/training-models.md) says how to choose them.
 
@@ -169,11 +167,11 @@ Every exception derives from `Litsea\LitseaException`, so one `catch` handles th
 | Exception | Thrown when |
 |-----------|-------------|
 | `Litsea\InvalidArgumentException` | Unknown language name, unknown feature set or corpus format, a corpus without the tags `train_pos` needs, an option out of its range, `$user_words_gate` outside `0.0`–`1.0`, a `$user_word_tags` value that is not a UPOS tag, an unknown URI scheme |
-| `Litsea\ModelException` | Download failed, or the file is a legacy joint POS model |
+| `Litsea\ModelException` | The model could not be downloaded |
 | `Litsea\IoException` | A file could not be read or written |
-| `Litsea\ParseException` | The model or the corpus is malformed |
+| `Litsea\ParseException` | The model or the corpus is malformed, or the model is one of Litsea 0.20 or earlier |
 | `Litsea\UnsupportedException` | The scheme or operation is unavailable in this build |
-| `Litsea\PosUnavailableException` | POS tagging requested from a segmentation-only model |
+| `Litsea\PosUnavailableException` | POS tagging requested from a segmentation model |
 
 ## Development
 

@@ -1,6 +1,7 @@
 # segment
 
-学習済みモデルを使用してテキストを単語に分割します。
+学習済みモデルを使用してテキストを単語に分割します。品詞モデルなら、語に UPOS タグも
+付けます。言語と種類はモデルが持つので、オプションで指定しません。
 
 ## 使い方
 
@@ -18,11 +19,10 @@ echo "text" | litsea segment [OPTIONS] <MODEL_URI>
 
 | Option | Default | Description |
 |--------|---------|------------|
-| `-l`, `--language <LANGUAGE>` | `japanese` | 文字タイプ分類に使用する言語。[サポート言語](../language-support/overview.md#サポート言語)の名前かコード（`japanese` / `ja` など）を指定する。一覧は `--help` に表示される |
-| `--pos` | off | 品詞推定付き分割を有効にします。[二段構成](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage)モデル（`train --pos`）が必要です |
+| `--no-pos` | off | 品詞モデルのタグを付けず、語だけを出力します。分割モデルには、外すタグがありません |
 | `--format <FORMAT>` | `space` | 出力形式（issue #358）。`space` はトークンを空白 1 つで区切り、`tsv` はタブで区切ります。`tsv` は `evaluate` と `train` が読む形式です（[タブ区切りの出力](#タブ区切りの出力--format-tsv)を参照）。`tsv` では、前後の空白を除いた後もタブを含む入力行はエラーになります |
-| `--threads <N>` | `1` | バッチ分割のワーカースレッド数（issue #185）。既定値では従来どおりのシングルスレッド動作。`N > 1` では入力行を並列に分割しつつ**入力順で**出力するため、出力はどちらでもバイト単位で同一です（`--pos` の有無を問わず使用可）。大きな入力の実時間はコア数に応じて短縮されますが、1 行あたりのレイテンシは変わりません。`N` は 1 から 65535 までで、`--threads 0` はエラーになります |
-| `--user-words <FILE>` | なし | ユーザー辞書（issue #263、#264、#276）。1 行 1 語の UTF-8 ファイルで、語の後ろに TAB と UPOS タグを続けることもできます。登録語の出現箇所はすべて 1 トークンとして出力されます — 両端に境界を置き、内側には置きません。重なった出現箇所は leftmost-longest で解決します。`--pos` では、タグ付きの語のトークンに登録されたタグを付けます。タグ付きの 1 文字の語は境界を変えず、その 1 文字ちょうどのトークンのタグだけを置き換えます。タグのない 1 文字の語と空行は無視されます |
+| `--threads <N>` | `1` | バッチ分割のワーカースレッド数（issue #185）。既定値では従来どおりのシングルスレッド動作。`N > 1` では入力行を並列に分割しつつ**入力順で**出力するため、出力はどちらでもバイト単位で同一です（品詞モデルのタグも同じです）。大きな入力の実時間はコア数に応じて短縮されますが、1 行あたりのレイテンシは変わりません。`N` は 1 から 65535 までで、`--threads 0` はエラーになります |
+| `--user-words <FILE>` | なし | ユーザー辞書（issue #263、#264、#276）。1 行 1 語の UTF-8 ファイルで、語の後ろに TAB と UPOS タグを続けることもできます。登録語の出現箇所はすべて 1 トークンとして出力されます — 両端に境界を置き、内側には置きません。重なった出現箇所は leftmost-longest で解決します。品詞モデルでは、タグ付きの語のトークンに登録されたタグを付けます。タグ付きの 1 文字の語は境界を変えず、その 1 文字ちょうどのトークンのタグだけを置き換えます。タグのない 1 文字の語と空行は無視されます |
 | `--user-words-gate <RATIO>` | なし | `--user-words` の flip ratio による gate（`0.0..=1.0`）。語が覆すモデルの margin の割合が `RATIO` 以下のときだけ出現箇所を適用します（`0` = モデルがすでに同意している場所だけ、`1` = 常に）。`--user-words` が必要です |
 
 ## 入力 / 出力
@@ -39,7 +39,7 @@ echo "text" | litsea segment [OPTIONS] <MODEL_URI>
 
 ```sh
 echo "LitseaはTinySegmenterを参考に開発された。" \
-  | litsea segment -l japanese ./models/japanese.model
+  | litsea segment ./models/japanese.model
 ```
 
 ```text
@@ -49,20 +49,20 @@ Litsea は Tiny Segmenter を 参考 に 開発 さ れ た 。
 **中国語:**
 
 ```sh
-echo "中文分词测试。" | litsea segment -l chinese ./models/chinese.model
+echo "中文分词测试。" | litsea segment ./models/chinese.model
 ```
 
 **韓国語:**
 
 ```sh
 echo "한국어 단어 분할 테스트입니다." \
-  | litsea segment -l korean ./models/korean.model
+  | litsea segment ./models/korean.model
 ```
 
 **英語:**
 
 ```sh
-echo "I don't know." | litsea segment -l english ./models/english.model
+echo "I don't know." | litsea segment ./models/english.model
 ```
 
 ```text
@@ -72,7 +72,7 @@ I   do n't   know .
 **タイ語:**
 
 ```sh
-echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment -l thai ./models/thai.model
+echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment ./models/thai.model
 ```
 
 ```text
@@ -82,7 +82,7 @@ echo "วันนี้อากาศดีมาก ฉันจะไปเ�
 **古典中国語:**
 
 ```sh
-echo "學而時習之不亦說乎" | litsea segment -l classical_chinese ./models/classical_chinese.model
+echo "學而時習之不亦說乎" | litsea segment ./models/classical_chinese.model
 ```
 
 ```text
@@ -92,7 +92,7 @@ echo "學而時習之不亦說乎" | litsea segment -l classical_chinese ./model
 **ベトナム語:**
 
 ```sh
-echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." | litsea segment -l vietnamese ./models/vietnamese.model
+echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." | litsea segment ./models/vietnamese.model
 ```
 
 ```text
@@ -100,14 +100,14 @@ Tôi   là   sinh viên   trường   Đại học   Bách khoa   Hà Nội .
 ```
 
 `sinh viên`、`Đại học`、`Bách khoa`、`Hà Nội` は 2 音節の語です。語の中の空白は
-1 つ、語と語の間の空白は 3 つになります。`--pos` では、各語の後ろのタグが語の
+1 つ、語と語の間の空白は 3 つになります。品詞モデルでは、各語の後ろのタグが語の
 終わりを示します（[ベトナム語](../language-support/vietnamese.md#空白を含む語)を参照）。
 `--format tsv` では、トークンの間のタブが語の境を示します（[タブ区切りの出力](#タブ区切りの出力--format-tsv)を参照）。
 
 **広東語:**
 
 ```sh
-echo "佢唔係我嘅朋友。" | litsea segment -l cantonese ./models/cantonese.model
+echo "佢唔係我嘅朋友。" | litsea segment ./models/cantonese.model
 ```
 
 ```text
@@ -117,7 +117,7 @@ echo "佢唔係我嘅朋友。" | litsea segment -l cantonese ./models/cantonese
 **ラオ語:**
 
 ```sh
-echo "ມື້ນີ້ອາກາດດີຫຼາຍ ຂ້ອຍຈະໄປຫຼິ້ນ" | litsea segment -l lao ./models/lao.model
+echo "ມື້ນີ້ອາກາດດີຫຼາຍ ຂ້ອຍຈະໄປຫຼິ້ນ" | litsea segment ./models/lao.model
 ```
 
 ```text
@@ -127,7 +127,7 @@ echo "ມື້ນີ້ອາກາດດີຫຼາຍ ຂ້ອຍຈະໄ�
 **フランス語:**
 
 ```sh
-echo "L’école est fermée aujourd’hui." | litsea segment -l french ./models/french.model
+echo "L’école est fermée aujourd’hui." | litsea segment ./models/french.model
 ```
 
 ```text
@@ -140,7 +140,7 @@ L’ école   est   fermée   aujourd’hui .
 **スペイン語:**
 
 ```sh
-echo "Voy a comprarlo mañana." | litsea segment -l spanish ./models/spanish.model
+echo "Voy a comprarlo mañana." | litsea segment ./models/spanish.model
 ```
 
 ```text
@@ -152,7 +152,7 @@ Voy   a   comprar lo   mañana .
 **ポルトガル語:**
 
 ```sh
-echo "Ela tornou-se médica em 2010." | litsea segment -l portuguese ./models/portuguese.model
+echo "Ela tornou-se médica em 2010." | litsea segment ./models/portuguese.model
 ```
 
 ```text
@@ -164,7 +164,7 @@ Ela   tornou -se   médica   em   2010 .
 **古典チベット語:**
 
 ```sh
-echo "འདི་སྐད་བདག་གིས་ཐོས་པའི་དུས་གཅིག་ན།" | litsea segment -l classical_tibetan ./models/classical_tibetan.model
+echo "འདི་སྐད་བདག་གིས་ཐོས་པའི་དུས་གཅིག་ན།" | litsea segment ./models/classical_tibetan.model
 ```
 
 ```text
@@ -174,30 +174,20 @@ echo "འདི་སྐད་བདག་གིས་ཐོས་པའི་�
 **ファイルの処理:**
 
 ```sh
-cat input.txt | litsea segment -l japanese ./models/japanese.model > output.txt
+cat input.txt | litsea segment ./models/japanese.model > output.txt
 ```
 
 **URLからモデルを読み込み:**
 
 ```sh
 echo "テスト文です。" \
-  | litsea segment -l japanese https://example.com/models/japanese.model
+  | litsea segment https://example.com/models/japanese.model
 ```
 
-## 品詞推定付き分割（`--pos`）
+## 品詞推定付き分割
 
-`--pos` フラグを指定すると、`train --pos` で作成した
-[二段構成](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage)モデルを
-使って単語分割と品詞推定を一緒に行います。`--pos` に他の種類のモデルを
-渡すと正確なエラーで失敗します（スタンドアロンの Averaged Perceptron
-ファイル — 削除された joint POS モデル形式 — は、`train --pos` での
-再学習を促すヒント付きで拒否されます）。
-
-### 使い方
-
-```sh
-echo "text" | litsea segment --pos [OPTIONS] <MODEL_URI>
-```
+`train --pos` で作る品詞モデルは、すべての語に UPOS タグを付けます。`--no-pos` を
+付けると、語だけを出力します。
 
 ### 出力形式
 
@@ -205,17 +195,26 @@ echo "text" | litsea segment --pos [OPTIONS] <MODEL_URI>
 
 ```sh
 echo "今日はいい天気ですね。" \
-  | litsea segment --pos -l japanese ./models/japanese_pos.model
+  | litsea segment ./models/japanese_pos.model
 ```
 
 ```text
 今日/NOUN は/ADP いい/ADJ 天気/NOUN です/AUX ね/PART 。/PUNCT
 ```
 
+```sh
+echo "今日はいい天気ですね。" \
+  | litsea segment --no-pos ./models/japanese_pos.model
+```
+
+```text
+今日 は いい 天気 です ね 。
+```
+
 ### ファイルの処理
 
 ```sh
-cat input.txt | litsea segment --pos -l japanese ./models/japanese_pos.model > output.txt
+cat input.txt | litsea segment ./models/japanese_pos.model > output.txt
 ```
 
 ## タブ区切りの出力（`--format tsv`）
@@ -226,18 +225,18 @@ cat input.txt | litsea segment --pos -l japanese ./models/japanese_pos.model > o
 
 ```sh
 echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." \
-  | litsea segment --format tsv -l vietnamese ./models/vietnamese.model | tr '\t' '|'
+  | litsea segment --format tsv ./models/vietnamese.model | tr '\t' '|'
 ```
 
 ```text
 Tôi| |là| |sinh viên| |trường| |Đại học| |Bách khoa| |Hà Nội|.
 ```
 
-`--pos` では、空白トークンも含めて、すべてのトークンが `word/POS` の形になります:
+品詞モデルでは、空白トークンも含めて、すべてのトークンが `word/POS` の形になります:
 
 ```sh
 echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." \
-  | litsea segment --pos --format tsv -l vietnamese ./models/vietnamese_pos.model | tr '\t' '|'
+  | litsea segment --format tsv ./models/vietnamese_pos.model | tr '\t' '|'
 ```
 
 ```text
@@ -246,7 +245,7 @@ Tôi/PRON| /X|là/AUX| /X|sinh viên/NOUN| /X|trường/NOUN| /X|Đại học/NO
 
 この出力は、[`evaluate`](evaluate.md) と
 [`train`](train.md) が読む空白保持 TSV そのものです
-（`--pos` では、タグ付きの形式）。モデルの出力を、そのまま
+（品詞モデルでは、タグ付きの形式）。モデルの出力を、そのまま
 ゴールドとして採点したり、直してゴールドや学習用のコーパスにしたりできます。
 
 トークンの中にタブは書けず、litsea のどのコーパス形式もタブを含むトークンを
@@ -255,7 +254,7 @@ Tôi/PRON| /X|là/AUX| /X|sinh viên/NOUN| /X|trường/NOUN| /X|Đại học/NO
 `--threads` の有無にかかわらず書き出します:
 
 ```sh
-printf 'I am here.\nWe\tgo.\n' | litsea segment --format tsv -l english ./models/english.model | tr '\t' '|'
+printf 'I am here.\nWe\tgo.\n' | litsea segment --format tsv ./models/english.model | tr '\t' '|'
 ```
 
 ```text
@@ -275,7 +274,7 @@ Error: input line 2 contains a tab, which --format tsv cannot write inside a tok
 厳密に入力順で書き出します。
 
 ```sh
-litsea segment --threads 8 -l japanese ./models/japanese.model < corpus.txt > segmented.txt
+litsea segment --threads 8 ./models/japanese.model < corpus.txt > segmented.txt
 ```
 
 `--threads 1`（既定値）は従来の逐次ループそのものを使います。
@@ -291,13 +290,13 @@ litsea segment --threads 8 -l japanese ./models/japanese.model < corpus.txt > se
 無視します（issue #275）。それ以外は行末の改行だけを取り除くので語は書かれた文字を
 すべて保ちます（入力と同じく Unicode NFC で比べます。[入力の正規化](../litsea/segmenter.md#入力の正規化)を参照）。
 空行は読み飛ばし、コメント構文はありません。1 文字の語は、タグがなければ
-無視されます。語の後ろに TAB と `--pos` 用の UPOS タグを続けることもできます
+無視されます。語の後ろに TAB と、品詞モデル用の UPOS タグを続けることもできます
 （[タグ付きの語](#タグ付きの語)を参照）。
 
 ```sh
 printf '雪だるま\n新幹線\n' > words.txt
 printf '雪だるまを作る\n新幹線で帰る\n' \
-  | litsea segment --user-words words.txt -l japanese ./models/japanese.model
+  | litsea segment --user-words words.txt ./models/japanese.model
 ```
 
 ```text
@@ -306,7 +305,7 @@ printf '雪だるまを作る\n新幹線で帰る\n' \
 ```
 
 辞書なしでは `japanese.model` は `雪 だる ま を 作る` と `新 幹線 で 帰る` を
-出力します。辞書は `--pos` でも使え（タグなしの語は他の語と同じようにタグ付け
+出力します。辞書は品詞モデルでも使え（タグなしの語は他の語と同じようにタグ付け
 されます。この例では `雪だるま/NOUN を/ADP 作る/VERB`）、`--threads` でも
 出力は逐次実行とバイト単位で同一です。
 
@@ -326,7 +325,7 @@ printf '雪だるまを作る\n新幹線で帰る\n' \
 ```sh
 printf 'New York\n' > words.txt
 printf 'I visited New York, then left.\nI visited New Yorkshire.\n' \
-  | litsea segment --user-words words.txt -l english ./models/english.model
+  | litsea segment --user-words words.txt ./models/english.model
 ```
 
 ```text
@@ -340,15 +339,15 @@ I   visited   New   Yorkshire .
 ### タグ付きの語
 
 行には、TAB の後ろに UPOS タグを書けます（`語<TAB>UPOS`、issue #264）。
-`--pos` では、タグ付きの語のトークンすべてに、タガーのタグの代わりに登録された
+品詞モデルでは、タグ付きの語のトークンすべてに、タガーのタグの代わりに登録された
 タグを付けます。モデルの語彙表がタグを固定していても、タガーが決めるはずでも
-同じです。それ以外のトークンはタガーのタグのままです。`--pos` なしでは、タグは
+同じです。それ以外のトークンはタガーのタグのままです。タグを出力しないときは、登録したタグは
 何も変えません。
 
 ```sh
 printf 'チャットGPT\tPROPN\nポケモン\tPROPN\n雪だるま\n' > words.txt
 printf 'チャットGPTに聞く\nポケモンを集める\n雪だるまを作る\n' \
-  | litsea segment --pos --user-words words.txt -l japanese ./models/japanese_pos.model
+  | litsea segment --user-words words.txt ./models/japanese_pos.model
 ```
 
 ```text
@@ -368,7 +367,7 @@ printf 'チャットGPTに聞く\nポケモンを集める\n雪だるまを作�
 ```sh
 printf '楓\tPROPN\n★\tSYM\n' > words.txt
 printf '楓が笑った。\n★が三つ付いた。\n' \
-  | litsea segment --pos --user-words words.txt -l japanese ./models/japanese_pos.model
+  | litsea segment --user-words words.txt ./models/japanese_pos.model
 ```
 
 ```text
@@ -384,7 +383,7 @@ printf '楓が笑った。\n★が三つ付いた。\n' \
 受け付けます）解釈し、大文字で書いた 17 個の UPOS タグのどれかでなければなりません。
 語そのものは今までどおり書かれたとおりに扱います。同じ語を複数の行に書けますが、異なる
 タグを付けるとエラーになり、タグなしで繰り返した行はタグを保ちます。ファイルは
-`--pos` の有無にかかわらず検査し、エラーには行番号が付きます:
+どのモデルでも検査し、エラーには行番号が付きます:
 
 | 行 | エラー |
 | --- | --- |
@@ -400,7 +399,6 @@ Error: user dictionary words.txt, line 2: unknown UPOS tag "Noun" (expected one 
 
 ## 注意事項
 
-- `--language` フラグは、モデルが学習された言語と一致する必要があります
-- CLIは非同期のURI APIを通じてモデルを読み込み、TLS（rustls）を使用したHTTP/HTTPSをサポートしています。ライブラリには同期的なローカル読み込み（`load_model_from_path`）も用意されています
+- Litsea 0.20 以前のモデルは言語名を持たないので、エラーになります（[互換性](../advanced/model-file-format.md#互換性)を参照）
+- CLIは非同期のURI APIを通じてモデルを読み込み、TLS（rustls）を使用したHTTP/HTTPSをサポートしています。ライブラリには同期的なローカル読み込み（`Model::open`）も用意されています
 - モデルURIには、ファイルパス、`file://` の URI、`http://` / `https://` の URL を使えます。それ以外のスキームは `Error: invalid input: Invalid model scheme: <scheme>` で失敗します
-- `--pos` を使用する場合、モデルは `train --pos` で学習した二段構成モデルである必要があります

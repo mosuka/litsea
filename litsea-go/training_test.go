@@ -20,7 +20,7 @@ const (
 // withPOS is set, tags.
 func wantModel(t testing.TB, path string, withPOS bool) {
 	t.Helper()
-	segmenter, err := Open(Japanese, path)
+	segmenter, err := Open(path)
 	if err != nil {
 		t.Error(err)
 		return

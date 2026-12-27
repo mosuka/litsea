@@ -106,14 +106,14 @@ public sealed partial class LeakTests(ITestOutputHelper output) : IDisposable
     [Fact]
     public void The_results_are_freed()
     {
-        using Segmenter segmenter = Segmenter.Open(Language.Japanese, JapanesePosModel);
+        using Segmenter segmenter = Segmenter.Open(JapanesePosModel);
         AssertFreed("the results", 1000, () => segmenter.SegmentWithPos(Text));
     }
 
     [Fact]
     public void The_results_of_batches_are_freed()
     {
-        using Segmenter segmenter = Segmenter.Open(Language.Japanese, JapanesePosModel);
+        using Segmenter segmenter = Segmenter.Open(JapanesePosModel);
         string[] texts = [Text, Text, Text, Text];
         AssertFreed("the results of batches", 300, () => segmenter.SegmentBatch(texts));
     }
@@ -142,8 +142,8 @@ public sealed partial class LeakTests(ITestOutputHelper output) : IDisposable
         // after the words are added.
         AssertFreed("the user dictionaries", 50, () =>
         {
-            Failing(() => Segmenter.OpenBytes(Language.Japanese, [], options));
-            Failing(() => Segmenter.OpenBytes(Language.Japanese, [], refused));
+            Failing(() => Segmenter.OpenBytes([], options));
+            Failing(() => Segmenter.OpenBytes([], refused));
         });
     }
 
@@ -153,7 +153,7 @@ public sealed partial class LeakTests(ITestOutputHelper output) : IDisposable
         byte[] model = File.ReadAllBytes(JapaneseModel);
         AssertFreed("the segmenters", 10, () =>
         {
-            using Segmenter segmenter = Segmenter.OpenBytes(Language.Japanese, model);
+            using Segmenter segmenter = Segmenter.OpenBytes(model);
         });
     }
 
@@ -167,7 +167,7 @@ public sealed partial class LeakTests(ITestOutputHelper output) : IDisposable
         byte[] model = File.ReadAllBytes(JapaneseModel);
         AssertFreed("the segmenters left to the garbage collector", 10, () =>
         {
-            Segmenter.OpenBytes(Language.Japanese, model).Segment(JapaneseText);
+            Segmenter.OpenBytes(model).Segment(JapaneseText);
             Collect();
         });
     }

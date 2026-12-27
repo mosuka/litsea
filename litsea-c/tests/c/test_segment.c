@@ -57,31 +57,26 @@ static int loading(void) {
 
     bytes = read_file(MODEL, &len);
     CHECK(bytes != NULL);
-    status = litsea_segmenter_from_bytes(LITSEA_LANGUAGE_JAPANESE, bytes, len, NULL, &segmenter, &error);
+    status = litsea_segmenter_from_bytes(bytes, len, NULL, &segmenter, &error);
     /* The bytes are not needed after the call. */
     memset(bytes, 0, len);
     free(bytes);
     CHECK(succeeded("litsea_segmenter_from_bytes", status, error));
     CHECK(segments(segmenter) == 0);
 
-    status = litsea_segmenter_from_uri(LITSEA_LANGUAGE_JAPANESE, UTF8("file://" MODEL), NULL,
-                                       &segmenter, &error);
+    status = litsea_segmenter_from_uri(UTF8("file://" MODEL), NULL, &segmenter, &error);
     CHECK(succeeded("litsea_segmenter_from_uri", status, error));
     CHECK(segments(segmenter) == 0);
 
     segmenter = NULL;
-    status = litsea_segmenter_from_path(LITSEA_LANGUAGE_JAPANESE, UTF8("no/such.model"), NULL,
-                                        &segmenter, &error);
+    status = litsea_segmenter_from_path(UTF8("no/such.model"), NULL, &segmenter, &error);
     CHECK(failed_with(LITSEA_STATUS_IO, status, &error));
-    status = litsea_segmenter_from_bytes(LITSEA_LANGUAGE_JAPANESE, UTF8("not a model\n"), NULL,
-                                         &segmenter, &error);
+    status = litsea_segmenter_from_bytes(UTF8("not a model\n"), NULL, &segmenter, &error);
     CHECK(failed_with(LITSEA_STATUS_PARSE, status, &error));
-    status = litsea_segmenter_from_path(0, UTF8(MODEL), NULL, &segmenter, &error);
-    CHECK(failed_with(LITSEA_STATUS_INVALID_ARGUMENT, status, &error));
     /* A host that does not resolve: the code of the downloads is there, and
      * its failure comes back as an error. */
-    status = litsea_segmenter_from_uri(LITSEA_LANGUAGE_JAPANESE, UTF8("https://litsea.invalid/a.model"),
-                                       NULL, &segmenter, &error);
+    status = litsea_segmenter_from_uri(UTF8("https://litsea.invalid/a.model"), NULL, &segmenter,
+                                       &error);
     CHECK(failed_with(LITSEA_STATUS_MODEL, status, &error));
     CHECK(segmenter == NULL);
     return 0;

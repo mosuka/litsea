@@ -14,7 +14,7 @@ litsea-binding-core = "0.20.0"
 ```mermaid
 graph LR
     A["litsea_binding_core::segmenter"] --- B["CoreSegmenter"]
-    C["litsea_binding_core::model"] --- D["build_segmenter, build_segmenter_with, build_user_dictionary, build_user_dictionary_with_tags, read_model_file, read_model_uri"]
+    C["litsea_binding_core::dictionary"] --- D["build_user_dictionary, build_user_dictionary_with_tags"]
     E["litsea_binding_core::token"] --- F["TokenView"]
     G["litsea_binding_core::language"] --- H["parse_language, language_name, supported_language_names"]
     I["litsea_binding_core::train"] --- J["TrainingFiles, train_segmentation, train_pos, train_adaboost, parse_corpus_format, parse_feature_set"]
@@ -25,8 +25,8 @@ graph LR
 
 | モジュール | 主な型 | 役割 |
 |-----------|-------|------|
-| `segmenter` | `CoreSegmenter` | 分割と POS タグ付け（単発・バッチ）。バッファを再利用する |
-| `model` | `BuiltSegmenter`, `build_segmenter`, `build_segmenter_with`, `build_user_dictionary`, `build_user_dictionary_with_tags` | モデルの読み込みと種別判定、バインディングが取り付けるユーザー辞書 |
+| `segmenter` | `CoreSegmenter` | モデルの読み込み。分割と POS タグ付け（単発・バッチ）。バッファを再利用する |
+| `dictionary` | `build_user_dictionary`, `build_user_dictionary_with_tags` | バインディングが取り付けるユーザー辞書 |
 | `token` | `TokenView` | 表層形・バイトオフセット・UPOS タグ（任意）を持つトークン |
 | `language` | `parse_language`, `language_name`, `supported_language_names` | 言語名のパースと列挙 |
 | `train` | `TrainingFiles`, `train_segmentation`, `train_pos`, `train_adaboost`, `parse_corpus_format`, `parse_feature_set` | コーパスからモデルファイルまでの学習（ネイティブターゲットのみ）。`parse_corpus_format` は `"space"`・`"tsv"`、`parse_feature_set` は `"full"`・`"balanced"`・`"fast"` を受け付ける |
@@ -39,10 +39,9 @@ graph LR
 ## 分割
 
 ```rust
-use litsea::Language;
 use litsea_binding_core::CoreSegmenter;
 
-let segmenter = CoreSegmenter::from_path(Language::Japanese, "models/japanese.model".as_ref())?;
+let segmenter = CoreSegmenter::from_path("models/japanese.model".as_ref())?;
 
 assert_eq!(
     segmenter.segment("これはテストです。"),
@@ -52,7 +51,7 @@ assert_eq!(
 
 空白区切りの言語では空白自体が 1 トークンとして返るため、トークンを連結すると入力が正確に復元されます。例えば `korean.model` は `"안녕하세요 반갑습니다"` を `["안녕하세요", " ", "반갑습니다"]` に分割します。
 
-`CoreSegmenter` は `Arc<Segmenter>` と `Mutex<SegmentBuffer>` を保持します。`Segmenter` は `Send + Sync` であり、モデル読み込み済みのインスタンスは packed テーブルが構築済みのため、並行した `segment` 呼び出しは内部の read ロックしか取りません。バッファは確保を減らすためだけのもので、呼び出しは、ほかの呼び出しが使っていなければこのバッファを使い、使っていれば新しいバッファで処理します。そのため、呼び出しどうしが待ち合うことはありません。したがって 1 つのインスタンスをスレッド間で共有し、継続的に再利用できます（各バインディングはそのように使います）。
+`CoreSegmenter` は `Arc<Segmenter>` と `Mutex<SegmentBuffer>` を保持します。`Segmenter` は `Send + Sync` であり、分割しても変化しないため、並行した `segment` 呼び出しはロックを取りません。バッファは確保を減らすためだけのもので、呼び出しは、ほかの呼び出しが使っていなければこのバッファを使い、使っていれば新しいバッファで処理します。そのため、呼び出しどうしが待ち合うことはありません。したがって 1 つのインスタンスをスレッド間で共有し、継続的に再利用できます（各バインディングはそのように使います）。
 
 | メソッド | 戻り値 |
 |---------|-------|
@@ -62,7 +61,7 @@ assert_eq!(
 | `segment_with_pos(text)` | バイトオフセットと UPOS タグ付き `CoreResult<Vec<TokenView>>` |
 | `segment_with_pos_batch(texts)` | `CoreResult<Vec<Vec<TokenView>>>`（バッファを 1 つ再利用） |
 | `visit_tokens(texts, with_pos, visit)` | `CoreResult<()>`（文ごとのバイト範囲とタグをクロージャに貸し出す。トークンごとの文字列は作らない） |
-| `language()` | `Language`（セグメンタを構築したときの言語） |
+| `language()` | `Language`（モデルの言語） |
 | `has_pos()` | `bool`（読み込んだモデルが POS タグ付けに対応しているか） |
 | `segmenter()` | `&Arc<Segmenter>`（ラップしている `litsea` のセグメンタ。このファサードがラップしていない `litsea` の API に使う） |
 
@@ -72,26 +71,19 @@ assert_eq!(
 
 | コンストラクタ | 利用可否 |
 |---------------|---------|
-| `CoreSegmenter::from_bytes(language, bytes)` | wasm32 を含むすべての環境 |
-| `CoreSegmenter::from_path(language, path)` | ネイティブターゲット |
-| `CoreSegmenter::from_uri(language, uri).await` | すべての環境（`http(s)://` は `remote_model` feature が必要。wasm32 では `http(s)://` だけが使え、パスと `file://` は `ErrorKind::Unsupported` エラーになる） |
-| `CoreSegmenter::from_uri_blocking(language, uri)` | ネイティブターゲット |
-| `CoreSegmenter::from_bytes_with(language, bytes, dictionary)` | wasm32 を含むすべての環境 |
-| `CoreSegmenter::from_path_with(language, path, dictionary)` | ネイティブターゲット |
-| `CoreSegmenter::from_uri_with(language, uri, dictionary).await` | すべての環境（`http(s)://` は `remote_model` feature が必要。wasm32 では `http(s)://` だけが使え、パスと `file://` は `ErrorKind::Unsupported` エラーになる） |
-| `CoreSegmenter::from_uri_blocking_with(language, uri, dictionary)` | ネイティブターゲット |
+| `CoreSegmenter::new(model, dictionary)` | すべての環境。読み込み済みの `litsea::Model` から作る |
+| `CoreSegmenter::from_bytes(bytes)` | wasm32 を含むすべての環境 |
+| `CoreSegmenter::from_path(path)` | ネイティブターゲット |
+| `CoreSegmenter::from_uri(uri).await` | wasm32 以外（`http(s)://` には `remote_model` feature が必要。wasm32 にはファイルが無く、この feature もビルドできない） |
+| `CoreSegmenter::from_uri_blocking(uri)` | ネイティブターゲット |
+| `CoreSegmenter::from_bytes_with(bytes, dictionary)` | wasm32 を含むすべての環境 |
+| `CoreSegmenter::from_path_with(path, dictionary)` | ネイティブターゲット |
+| `CoreSegmenter::from_uri_with(uri, dictionary).await` | wasm32 以外（`http(s)://` には `remote_model` feature が必要。wasm32 にはファイルが無く、この feature もビルドできない） |
+| `CoreSegmenter::from_uri_blocking_with(uri, dictionary)` | ネイティブターゲット |
 
 `*_with` コンストラクタは `Option<UserDictionary>`（issue #263）を受け取り、構築したセグメンタに取り付けます。無印のコンストラクタは `None` の場合です。`build_user_dictionary(words, gate)` は、ホスト言語から受け取った語のリストと任意の gate をその辞書に変換する共通ヘルパーです。空のリストは `None` になり（セグメンタのホットパスには触れません）、`0.0..=1.0` の外の gate は `ErrorKind::InvalidArgument` エラーになります — リストが空でも同様で、不正な gate が黙って無視されることはありません。`build_user_dictionary_with_tags(words, word_tags, gate)`（issue #264）は、さらにホスト言語の語→タグのマッピングを `(語, UPOS タグ)` の組で受け取り、それらの語をタグ付きで登録します（1 文字の語はタグだけのエントリになります。issue #276）。17 個の UPOS タグ以外のタグは、その語を示す `ErrorKind::InvalidArgument` エラーになります。組は整列した順に適用するため、結果もエラーも、ホスト言語のマップを走査する順序に左右されません。両方のリストが空のときだけ `None` になります。`build_user_dictionary` は、組がない場合にあたります。意味論は [Segmenter](../litsea/segmenter.md)（「ユーザー辞書」）を参照してください。
 
-いずれも `build_segmenter_with`（`build_segmenter` はその `None` の場合）を経由し、モデルファイル自身から何を構築するかを決定します。
-
-| 判定された種別 | 結果 |
-|--------------|------|
-| 二段構成モデル（`litsea-two-stage`） | POS 対応セグメンタ、`has_pos() == true` |
-| AdaBoost 形式モデル | 分割専用セグメンタ、`has_pos() == false` |
-| joint POS モデル（旧形式、削除済み） | joint POS モデルはサポートされなくなったことを伝え、`litsea train --pos` で学習し直すよう求める `ErrorKind::Model` エラー |
-
-バイト列を 1 度読んでから分岐するため、リモートモデルのダウンロードは 1 回で済みます。
+どのコンストラクタにも、言語と種類は渡しません。どちらもモデルが持ち（[モデルファイル形式](../advanced/model-file-format.md)を参照）、`language()` と `has_pos()` で取り出せます。言語名を持たない Litsea 0.20 以前のモデルは、対処のしかたを書いた `ErrorKind::Parse` エラーになります。
 
 ## エラー
 
@@ -100,11 +92,11 @@ assert_eq!(
 | 種別 | `as_str()` | 発生条件 |
 |------|-----------|---------|
 | `InvalidArgument` | `invalid_argument` | 未知の言語名、未知の feature set やコーパスの形式、学習に使えないコーパスやオプション、`0.0..=1.0` の外のユーザー辞書 gate、17 個の UPOS タグ以外のユーザー辞書のタグ、未知のモデル URI スキーム |
-| `Model` | `model` | ダウンロード失敗、または種別の異なるモデル |
+| `Model` | `model` | モデルのダウンロード失敗 |
 | `Io` | `io` | ファイルの読み書き失敗 |
-| `Parse` | `parse` | モデルまたはコーパスの形式不正 |
+| `Parse` | `parse` | モデルまたはコーパスの形式不正、Litsea 0.20 以前のモデル |
 | `Unsupported` | `unsupported` | このビルドでは利用できないスキームや操作 |
-| `PosUnavailable` | `pos_unavailable` | 分割専用モデルに対して POS タグ付けを要求した |
+| `PosUnavailable` | `pos_unavailable` | 分割モデルに対して POS タグ付けを要求した |
 | `Runtime` | `runtime` | 上記以外。何も学習しないうちにキャンセルした学習など |
 
 この一覧は `remote_model` feature の有無で変化しないため、バインディング側の例外階層は固定できます。
@@ -150,7 +142,7 @@ println!("accuracy: {:.2}%", metrics.accuracy);
 
 ## プラットフォームサポート
 
-`wasm32-unknown-unknown` では `train`・`runtime`・`read_model_file` と、`CoreSegmenter` のコンストラクタ `from_path`・`from_path_with`・`from_uri_blocking`・`from_uri_blocking_with` はコンパイル対象から外れます。wasm32 にはファイルシステムもブロッキングランタイムも存在しないためです。WASM から使う場合は、JavaScript 側でモデルのバイト列を取得し `CoreSegmenter::from_bytes` に渡してください。
+`wasm32-unknown-unknown` では `train`・`runtime` と、`CoreSegmenter` のコンストラクタ `from_path`・`from_path_with`・`from_uri_blocking`・`from_uri_blocking_with` はコンパイル対象から外れます。wasm32 にはファイルシステムもブロッキングランタイムも存在しないためです。WASM から使う場合は、JavaScript 側でモデルのバイト列を取得し `CoreSegmenter::from_bytes` に渡してください。
 
 ## Feature
 

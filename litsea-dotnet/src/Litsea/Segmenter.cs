@@ -45,7 +45,7 @@ public sealed class Segmenter : IDisposable
         HasPos = Native.litsea_segmenter_has_pos(handle) != 0;
     }
 
-    /// <summary>The language the segmenter was made for.</summary>
+    /// <summary>The language of the model.</summary>
     public Language Language { get; }
 
     /// <summary>Whether the model tags, which <see cref="SegmentWithPos"/> needs.</summary>
@@ -55,18 +55,19 @@ public sealed class Segmenter : IDisposable
     internal SegmenterHandle Handle => handle;
 
     /// <summary>
-    /// Loads a model from a file. The language is the one the model was
-    /// trained for. The options give it a user dictionary.
+    /// Loads a model from a file. The model says what language it is for, and
+    /// whether it tags. The options give it a user dictionary.
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="path"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="path"/> or a word of the options has a lone surrogate.</exception>
     /// <exception cref="LitseaException">
     /// Of the kind <see cref="LitseaErrorKind.IO"/> when the file cannot be
-    /// read, <see cref="LitseaErrorKind.Parse"/> when it is no model, and
-    /// <see cref="LitseaErrorKind.InvalidArgument"/> for a language or an
-    /// option that is not valid.
+    /// read, <see cref="LitseaErrorKind.Parse"/> when it is no model that this
+    /// version of Litsea reads, and
+    /// <see cref="LitseaErrorKind.InvalidArgument"/> for an option that is
+    /// not valid.
     /// </exception>
-    public static Segmenter Open(Language language, string path, SegmenterOptions? options = null)
+    public static Segmenter Open(string path, SegmenterOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(path);
         LitseaLibrary.EnsureCompatible();
@@ -79,7 +80,7 @@ public sealed class Segmenter : IDisposable
         {
             fixed (byte* p = arg)
             {
-                status = Native.litsea_segmenter_from_path((uint)language, p, arg.Length, Pointer(dictionary), out handle, out error);
+                status = Native.litsea_segmenter_from_path(p, arg.Length, Pointer(dictionary), out handle, out error);
             }
         }
         return Made(status, handle, error);
@@ -91,8 +92,8 @@ public sealed class Segmenter : IDisposable
     /// <see cref="Open"/>.
     /// </summary>
     /// <exception cref="ArgumentException">A word of the options has a lone surrogate.</exception>
-    /// <exception cref="LitseaException">The bytes are no model, or the language or an option is not valid.</exception>
-    public static Segmenter OpenBytes(Language language, ReadOnlySpan<byte> model, SegmenterOptions? options = null)
+    /// <exception cref="LitseaException">The bytes are no model, or an option is not valid.</exception>
+    public static Segmenter OpenBytes(ReadOnlySpan<byte> model, SegmenterOptions? options = null)
     {
         LitseaLibrary.EnsureCompatible();
         using UserDictionaryHandle? dictionary = SegmenterOptions.MakeUserDictionary(options);
@@ -103,7 +104,7 @@ public sealed class Segmenter : IDisposable
         {
             fixed (byte* p = model)
             {
-                status = Native.litsea_segmenter_from_bytes((uint)language, p, (nuint)model.Length, Pointer(dictionary), out handle, out error);
+                status = Native.litsea_segmenter_from_bytes(p, (nuint)model.Length, Pointer(dictionary), out handle, out error);
             }
         }
         return Made(status, handle, error);
@@ -117,8 +118,8 @@ public sealed class Segmenter : IDisposable
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="uri"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="uri"/> or a word of the options has a lone surrogate.</exception>
-    /// <exception cref="LitseaException">The model cannot be obtained or is no model, or the language or an option is not valid.</exception>
-    public static Segmenter OpenUri(Language language, string uri, SegmenterOptions? options = null)
+    /// <exception cref="LitseaException">The model cannot be obtained or is no model, or an option is not valid.</exception>
+    public static Segmenter OpenUri(string uri, SegmenterOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(uri);
         LitseaLibrary.EnsureCompatible();
@@ -131,7 +132,7 @@ public sealed class Segmenter : IDisposable
         {
             fixed (byte* p = arg)
             {
-                status = Native.litsea_segmenter_from_uri((uint)language, p, arg.Length, Pointer(dictionary), out handle, out error);
+                status = Native.litsea_segmenter_from_uri(p, arg.Length, Pointer(dictionary), out handle, out error);
             }
         }
         return Made(status, handle, error);

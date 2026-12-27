@@ -28,12 +28,12 @@ The program links the static library, and runs by itself. The [documentation](ht
 
 ## Models are not bundled
 
-The module ships code only. Download a pre-trained model from the [Litsea repository](https://github.com/mosuka/litsea/tree/main/models) and pass its path. The model file identifies itself, and `HasPOS` reports whether it tags.
+The module ships code only. Download a pre-trained model from the [Litsea repository](https://github.com/mosuka/litsea/tree/main/models) and pass its path. The model names its language, and `HasPOS` reports whether it tags.
 
 ## Usage
 
 ```go
-segmenter, err := litsea.Open(litsea.Japanese, "models/japanese.model")
+segmenter, err := litsea.Open("models/japanese.model")
 if err != nil {
 	log.Fatal(err)
 }

@@ -183,9 +183,9 @@ README は、UD Japanese-GSD や UD Korean-GSD の README と同じく、Google 
 ## 使用例
 
 ```sh
-echo "L’école est fermée aujourd’hui, mais le marché du samedi reste ouvert." | litsea segment -l french ./models/french.model
+echo "L’école est fermée aujourd’hui, mais le marché du samedi reste ouvert." | litsea segment ./models/french.model
 # L’ école   est   fermée   aujourd’hui ,   mais   le   marché   du   samedi   reste   ouvert .
 
-echo "Je suis allé au marché avec des amis." | litsea segment --pos -l fr ./models/french_pos.model
+echo "Je suis allé au marché avec des amis." | litsea segment ./models/french_pos.model
 # Je/PRON  /X suis/AUX  /X allé/VERB  /X au/ADP  /X marché/NOUN  /X avec/ADP  /X des/DET  /X amis/NOUN ./PUNCT
 ```

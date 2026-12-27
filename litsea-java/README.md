@@ -22,13 +22,12 @@ Run the program with `--enable-native-access=ALL-UNNAMED`, which Java 24 and lat
 
 ## Models are not bundled
 
-The jar ships code only. Download a pre-trained model from the [Litsea repository](https://github.com/mosuka/litsea/tree/main/models) and pass its path. The model file identifies itself, and `hasPos()` reports whether it tags.
+The jar ships code only. Download a pre-trained model from the [Litsea repository](https://github.com/mosuka/litsea/tree/main/models) and pass its path. The model names its language, and `hasPos()` reports whether it tags.
 
 ## Usage
 
 ```java
-try (Segmenter segmenter =
-    Segmenter.open(Language.JAPANESE, Path.of("models/japanese.model"))) {
+try (Segmenter segmenter = Segmenter.open(Path.of("models/japanese.model"))) {
   System.out.println(String.join(" / ", segmenter.segment("これはテストです。")));
 }
 ```
@@ -40,8 +39,7 @@ try (Segmenter segmenter =
 With a model that tags, `segmentWithPos` gives each token its tag and where it is in the string:
 
 ```java
-try (Segmenter tagger =
-    Segmenter.open(Language.JAPANESE, Path.of("models/japanese_pos.model"))) {
+try (Segmenter tagger = Segmenter.open(Path.of("models/japanese_pos.model"))) {
   for (Token token : tagger.segmentWithPos("これはテストです。")) {
     System.out.println(
         token.start() + "-" + token.end() + "\t" + token.surface() + "\t" + token.pos());

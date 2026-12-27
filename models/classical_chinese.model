@@ -1,3 +1,7 @@
+litsea-model v1
+language	classical_chinese
+kind	segmentation
+[boundary]
 BC1:CC	2.0543224698601223
 BC1:CF	3.952799341752227
 BC1:CO	2.0074845633742355
@@ -39999,3 +40003,4 @@ UW6:鼻	5.137794726862949
 UW6:齒	5.670129145351125
 UW6:龜	-4.154059313848245
 0
+[end]

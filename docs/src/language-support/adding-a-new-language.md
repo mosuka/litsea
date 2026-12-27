@@ -415,12 +415,12 @@ conllu_file_test="${conllu_file%-train.conllu}-test.conllu"
 bash scripts/corpus_udtreebank.sh -s "$conllu_file_test" resources/eval/english_ewt_test.tsv
 bash scripts/corpus_udtreebank.sh -p "$conllu_file_test" resources/eval/english_ewt_test_pos.txt
 bash scripts/corpus_udtreebank.sh -p -s "$conllu_file_test" resources/eval/english_ewt_test_pos_spaced.tsv
-litsea evaluate -l english models/english.model resources/eval/english_ewt_test.tsv
-litsea evaluate -l english --pos models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
+litsea evaluate models/english.model resources/eval/english_ewt_test.tsv
+litsea evaluate models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
 ```
 
 A POS model trained on the space-preserving corpus (Step 8) is evaluated
-on the `_test_pos_spaced.tsv` file with `--pos`. For a
+on the `_test_pos_spaced.tsv` file. For a
 space-delimited language, the unspaced `_test_pos.txt` file measures the
 older unspaced protocol (Korean and English keep theirs only to reproduce
 earlier numbers; see `resources/eval/README.md`); for a language written

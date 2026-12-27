@@ -49,5 +49,5 @@ Litseaは簡体字・繁体字の両方を対象とした中国語の単語分�
 ## 使用例
 
 ```sh
-echo "中文分词测试。" | litsea segment -l chinese ./models/chinese.model
+echo "中文分词测试。" | litsea segment ./models/chinese.model
 ```

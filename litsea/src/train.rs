@@ -1,4 +1,4 @@
-//! Training: from a [`Corpus`] to a finished model in one call (issue #504).
+//! Training: from a [`Corpus`] to a [`Model`] in one call (issue #504).
 //!
 //! - [`segmentation`] trains a word-segmentation model, with an averaged
 //!   perceptron. The bundled segmentation models are trained this way.
@@ -11,25 +11,25 @@
 //! A run is a function of its input: the same corpus and options give the
 //! same model.
 //!
-//! # The lossless boundary-perceptron-to-AdaBoost collapse
+//! # From the two weights of the perceptron to one
 //!
-//! A segmentation model holds one weight per feature, in the [`AdaBoost`]
-//! text format, and so does the boundary part of a POS model. The perceptron
-//! has two, one for each of its classes `B` (a word starts here) and `O`.
-//! The two are collapsed into their difference (issue #165), which loses
-//! nothing.
+//! A model holds one weight per feature to decide where words start. The
+//! perceptron has two, one for each of its classes `B` (a word starts here)
+//! and `O`. The two are collapsed into their difference (issue #165), which
+//! loses nothing.
 //!
-//! A 2-class perceptron has no bias term, so for any feature set `f` its
-//! class scores are `score_B = sum_{feat in f} w_B[feat]` and `score_O =
+//! The perceptron has no bias term, so for any feature set `f` its class
+//! scores are `score_B = sum_{feat in f} w_B[feat]` and `score_O =
 //! sum_{feat in f} w_O[feat]`, and therefore `score_B - score_O = sum_{feat
 //! in f} (w_B[feat] - w_O[feat])`. With these differences as weights and a
-//! bias of zero, the decision rule `score >= 0.0` of the AdaBoost format is
-//! `score_B >= score_O`. This includes the tie case (an empty or
-//! entirely-unseen feature set): the perceptron's first-wins argmax picks
-//! class index 0, which is `B` because classes are always sorted, the same
-//! class as `0.0 >= 0.0` picks.
+//! bias of zero, the decision rule `score >= 0.0` of a model is `score_B >=
+//! score_O`. This includes the tie case (an empty or entirely-unseen feature
+//! set): the perceptron's first-wins argmax picks class index 0, which is `B`
+//! because classes are always sorted, the same class as `0.0 >= 0.0` picks.
 
 use std::collections::HashSet;
+use std::fmt;
+use std::str::FromStr;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use rustc_hash::FxHashMap;
@@ -37,16 +37,121 @@ use rustc_hash::FxHashMap;
 use crate::adaboost::AdaBoost;
 use crate::corpus::Corpus;
 use crate::error::{LitseaError, Result};
+use crate::features::FeatureWriter;
 use crate::language::Language;
 use crate::metrics::{BinaryMetrics, MulticlassMetrics, TwoStageMetrics};
+use crate::model::boundary::BoundaryModel;
+use crate::model::tagger::{LexiconEntry, TaggerModel, check_dominance};
+use crate::model::{Model, check_pruning};
 use crate::packed_model::is_tag_dependent_feature;
 use crate::perceptron::AveragedPerceptron;
-use crate::segmenter::Segmenter;
-use crate::two_stage::{
-    DEFAULT_DOMINANCE, TwoStageFeatureSet, TwoStageLearner, check_dominance, sort_lexicon_entry,
-};
 use crate::upos::Upos;
 use crate::word_features::write_word_features;
+
+/// The dominance threshold of [`PosOptions::default`]. The value comes from
+/// the prototype of issue #147, where 0.99 saved about 20% of the calls of the
+/// classifier at a cost of 0.02 points of tagged F1. It was not measured again
+/// with the bundled models, which are trained for more epochs.
+pub const DEFAULT_DOMINANCE: f64 = 0.99;
+
+/// Error returned when a string is not a valid two-stage feature-set name.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("invalid two-stage feature set: '{input}' (expected full, balanced, or fast)")]
+pub struct ParseTwoStageFeatureSetError {
+    /// The rejected input string.
+    input: String,
+}
+
+/// The features of the tagger that [`pos`] trains (issue #147).
+///
+/// Features that a model does not have cost nothing when it tags, so the set
+/// decides how fast and how good the model is:
+///
+/// | set | ja tagged F1 | relative throughput |
+/// |-----|--------------|---------------------|
+/// | `Full` | 93.41 | 1.0x |
+/// | `Balanced` | 92.92 | ~1.5x |
+/// | `Fast` (default) | 92.71 | ~1.7x |
+///
+/// Caveat: this table reflects the original #167 prototype sweep (10
+/// training epochs), not the bundled models (50 epochs) — for example the
+/// bundled `japanese_pos.model` uses `Fast` and reaches 93.20%
+/// tagged F1, not the 92.71% above. The rows are still useful for the
+/// *relative* full/balanced/fast comparison; for current, per-model
+/// figures see `docs/src/algorithm/two-stage-tagging.md`.
+///
+/// Segmentation quality is identical across sets (it is decided by
+/// stage 1).
+///
+/// Marked `#[non_exhaustive]`: new feature sets may be added, so external
+/// `match` expressions must carry a wildcard arm.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[non_exhaustive]
+pub enum TwoStageFeatureSet {
+    /// Every word template (quality-leaning).
+    Full,
+    /// The `Fast` templates plus first/last char identity and the word
+    /// type string.
+    Balanced,
+    /// The minimal measured set: surface, word length, first/last char
+    /// type, adjacent context char + type, 2-char prefix/suffix.
+    #[default]
+    Fast,
+}
+
+impl fmt::Display for TwoStageFeatureSet {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            TwoStageFeatureSet::Full => write!(f, "full"),
+            TwoStageFeatureSet::Balanced => write!(f, "balanced"),
+            TwoStageFeatureSet::Fast => write!(f, "fast"),
+        }
+    }
+}
+
+impl FromStr for TwoStageFeatureSet {
+    type Err = ParseTwoStageFeatureSetError;
+
+    fn from_str(s: &str) -> std::result::Result<Self, Self::Err> {
+        match s.to_lowercase().as_str() {
+            "full" => Ok(TwoStageFeatureSet::Full),
+            "balanced" => Ok(TwoStageFeatureSet::Balanced),
+            "fast" => Ok(TwoStageFeatureSet::Fast),
+            _ => Err(ParseTwoStageFeatureSetError {
+                input: s.to_string(),
+            }),
+        }
+    }
+}
+
+impl TwoStageFeatureSet {
+    /// Returns whether the word template with this id is part of the set.
+    pub(crate) fn includes(self, template_id: usize) -> bool {
+        use crate::word_features::{
+            T_CL1, T_CR1, T_FC, T_FT, T_L1, T_LC, T_LT, T_P2, T_R1, T_S2, T_TS, T_WL, T_WS,
+        };
+        match self {
+            TwoStageFeatureSet::Full => true,
+            TwoStageFeatureSet::Balanced => {
+                TwoStageFeatureSet::Fast.includes(template_id)
+                    || matches!(template_id, id if id == T_FC || id == T_LC || id == T_TS)
+            }
+            TwoStageFeatureSet::Fast => matches!(
+                template_id,
+                id if id == T_WS
+                    || id == T_WL
+                    || id == T_FT
+                    || id == T_LT
+                    || id == T_L1
+                    || id == T_R1
+                    || id == T_CL1
+                    || id == T_CR1
+                    || id == T_P2
+                    || id == T_S2
+            ),
+        }
+    }
+}
 
 /// How to train with [`segmentation`].
 #[derive(Debug, Clone, PartialEq)]
@@ -58,7 +163,7 @@ pub struct SegmentationOptions {
     /// Default: `false`.
     pub tag_free: bool,
     /// How many features to keep, those of the largest absolute weight
-    /// ([`AdaBoost::pruned`]). Default: `None`, all of them.
+    /// ([`Model::pruned`]). Default: `None`, all of them.
     pub prune: Option<usize>,
 }
 
@@ -120,7 +225,7 @@ impl Default for AdaBoostOptions {
 /// What [`segmentation`] and [`pos`] call after every epoch: with its
 /// number, counted from 1, and the model that training would give if it
 /// ended there. An error ends the training.
-pub type AfterEpoch<'a, M> = &'a mut dyn FnMut(usize, M) -> Result<()>;
+pub type AfterEpoch<'a> = &'a mut dyn FnMut(usize, Model) -> Result<()>;
 
 /// Trains a word-segmentation model with an averaged perceptron.
 ///
@@ -159,7 +264,7 @@ pub type AfterEpoch<'a, M> = &'a mut dyn FnMut(usize, M) -> Result<()>;
 ///     None,
 /// )?;
 /// assert_eq!(metrics.accuracy, 100.0);
-/// let segmenter = Segmenter::with_learner(Language::Japanese, model);
+/// let segmenter = Segmenter::new(model);
 /// assert_eq!(segmenter.segment("これはペンです"), ["これ", "は", "ペン", "です"]);
 /// # Ok::<(), litsea::LitseaError>(())
 /// ```
@@ -168,21 +273,20 @@ pub fn segmentation(
     corpus: &Corpus,
     options: &SegmentationOptions,
     running: &AtomicBool,
-    mut after_epoch: Option<AfterEpoch<'_, AdaBoost>>,
-) -> Result<(AdaBoost, MulticlassMetrics)> {
+    mut after_epoch: Option<AfterEpoch<'_>>,
+) -> Result<(Model, MulticlassMetrics)> {
     check_epochs(options.epochs)?;
-    if options.prune == Some(0) {
-        return Err(LitseaError::InvalidInput(
-            "a model needs at least one feature, got 0 to keep".to_string(),
-        ));
+    if let Some(count) = options.prune {
+        check_pruning(count)?;
     }
 
-    let finished = |perceptron: &AveragedPerceptron| -> Result<AdaBoost> {
-        let model = collapse_boundary_perceptron(perceptron)?;
-        Ok(match options.prune {
-            Some(count) => model.pruned(count),
-            None => model,
-        })
+    let finished = |perceptron: &AveragedPerceptron| -> Result<Model> {
+        let boundary = collapse_boundary_perceptron(perceptron)?;
+        let boundary = match options.prune {
+            Some(count) => boundary.pruned(count),
+            None => boundary,
+        };
+        Ok(Model::new(language, boundary, None))
     };
 
     let mut perceptron = boundary_perceptron(language, corpus, false, options.tag_free)?;
@@ -223,14 +327,14 @@ pub fn pos(
     corpus: &Corpus,
     options: &PosOptions,
     running: &AtomicBool,
-    mut after_epoch: Option<AfterEpoch<'_, TwoStageLearner>>,
-) -> Result<(TwoStageLearner, TwoStageMetrics)> {
+    mut after_epoch: Option<AfterEpoch<'_>>,
+) -> Result<(Model, TwoStageMetrics)> {
     check_epochs(options.epochs)?;
     check_dominance(options.dominance)?;
     corpus.require_tags()?;
 
     // The first position of a sentence is an instance here, and is not for
-    // `segmentation`; see `Segmenter::process_tokens`.
+    // `segmentation`; see `FeatureWriter::rows`.
     let mut stage1 = boundary_perceptron(language, corpus, true, false)?;
     let mut stage2 = AveragedPerceptron::new();
     let mut lexicon = LexiconCounts::default();
@@ -249,28 +353,45 @@ pub fn pos(
         stage1.train_epoch(running);
         stage2.train_epoch(running);
         if let Some(after_epoch) = &mut after_epoch {
-            let stage1 = collapse_boundary_perceptron(&stage1.averaged())?;
-            let stage2 = stage2.averaged();
-            after_epoch(
-                epoch,
-                TwoStageLearner::from_parts(stage1, stage2, lexicon.clone(), options.dominance)?,
-            )?;
+            let (stage1, stage2) = (stage1.averaged(), stage2.averaged());
+            let model = pos_model(language, &stage1, &stage2, lexicon.clone(), options.dominance)?;
+            after_epoch(epoch, model)?;
         }
     }
-    finished_pos(stage1, stage2, lexicon, options.dominance)
+    finished_pos(language, stage1, stage2, lexicon, options.dominance)
 }
 
-/// Makes a model for words and their tags of its two trained stages.
+/// Makes a POS model of its two stages, with the weights they have, and of
+/// its lexicon.
+fn pos_model(
+    language: Language,
+    stage1: &AveragedPerceptron,
+    stage2: &AveragedPerceptron,
+    lexicon: Vec<(String, LexiconEntry)>,
+    dominance: f64,
+) -> Result<Model> {
+    let boundary = collapse_boundary_perceptron(stage1)?;
+    let tags = stage2.class_names().iter().map(|name| {
+        name.parse()
+            .map_err(|e| LitseaError::InvalidData(format!("a class of the tagger: {e}")))
+    });
+    let tags: Vec<Upos> = tags.collect::<Result<_>>()?;
+    let tagger = TaggerModel::new(tags, stage2.feature_class_weights(), lexicon, dominance);
+    Ok(Model::new(language, boundary, Some(tagger)))
+}
+
+/// Makes a POS model of its two stages after their training.
 ///
 /// # Errors
 /// Returns [`LitseaError::NothingLearned`] if one of the stages has not been
 /// trained: the second one starts after the first epoch of the first.
 fn finished_pos(
+    language: Language,
     mut stage1: AveragedPerceptron,
     mut stage2: AveragedPerceptron,
-    lexicon: FxHashMap<String, Vec<(Upos, u32)>>,
+    lexicon: Vec<(String, LexiconEntry)>,
     dominance: f64,
-) -> Result<(TwoStageLearner, TwoStageMetrics)> {
+) -> Result<(Model, TwoStageMetrics)> {
     if !stage2.has_trained() {
         return Err(LitseaError::NothingLearned);
     }
@@ -278,8 +399,7 @@ fn finished_pos(
         stage1: stage1.finish(),
         stage2: stage2.finish(),
     };
-    let stage1 = learned(collapse_boundary_perceptron(&stage1)?)?;
-    Ok((TwoStageLearner::from_parts(stage1, stage2, lexicon, dominance)?, metrics))
+    Ok((learned(pos_model(language, &stage1, &stage2, lexicon, dominance)?)?, metrics))
 }
 
 /// Trains a word-segmentation model by boosting: each round adds weight to
@@ -289,8 +409,8 @@ fn finished_pos(
 /// * `language` - The language of the corpus.
 /// * `corpus` - The corpus. Its tags are not used.
 /// * `options` - How to train.
-/// * `base` - A model to go on from, or `None` to start anew. It must be a
-///   model of the same language that boosting gave. A model of
+/// * `base` - A segmentation model of the language to go on from, or `None`
+///   to start anew. It should be one that boosting gave. A model of
 ///   [`segmentation`], as the bundled ones are, gets worse: its scores are
 ///   so large that the few positions it gets wrong outweigh all others.
 /// * `running` - As for [`segmentation`].
@@ -299,33 +419,44 @@ fn finished_pos(
 /// The model, and its metrics on the corpus.
 ///
 /// # Errors
-/// As [`segmentation`]. [`LitseaError::NothingLearned`] can also mean that
-/// the threshold is too high.
+/// As [`segmentation`], and [`LitseaError::InvalidInput`] if `base` is a POS
+/// model or one of another language. [`LitseaError::NothingLearned`] can also
+/// mean that the threshold is too high.
 pub fn adaboost(
     language: Language,
     corpus: &Corpus,
     options: &AdaBoostOptions,
-    base: Option<&AdaBoost>,
+    base: Option<&Model>,
     running: &AtomicBool,
-) -> Result<(AdaBoost, BinaryMetrics)> {
-    let mut learner = AdaBoost::new(options.threshold, options.iterations);
+) -> Result<(Model, BinaryMetrics)> {
+    if let Some(base) = base {
+        if base.language() != language {
+            return Err(LitseaError::InvalidInput(format!(
+                "the model to go on from is one for {}, not for {language}",
+                base.language()
+            )));
+        }
+        if base.tagger().is_some() {
+            return Err(LitseaError::InvalidInput(
+                "the model to go on from is a POS model, and boosting trains a segmentation model"
+                    .to_string(),
+            ));
+        }
+    }
     check_boundaries(corpus, false)?;
-    learner.initialize_from_rows(base, |sink| {
-        boundary_rows(language, corpus, false, options.tag_free, |features, starts| {
-            sink(features, if starts { 1 } else { -1 });
-        });
-    })?;
-    learner.train(running);
+    let mut learner = AdaBoost::from_rows(base.map(Model::boundary), |sink| {
+        boundary_rows(language, corpus, false, options.tag_free, sink);
+    });
+    learner.train(options.iterations, options.threshold, running);
     let metrics = learner.metrics();
-    // Without the training data, and without the features that no round took.
-    Ok((learned(learner.pruned(usize::MAX))?, metrics))
+    Ok((learned(Model::new(language, learner.model(), None))?, metrics))
 }
 
-/// Returns a boundary model that has a feature.
+/// Returns a model that has a feature to find words with.
 ///
 /// # Errors
 /// Returns [`LitseaError::NothingLearned`] for one without.
-fn learned(model: AdaBoost) -> Result<AdaBoost> {
+fn learned(model: Model) -> Result<Model> {
     if model.num_features() == 0 {
         return Err(LitseaError::NothingLearned);
     }
@@ -383,10 +514,10 @@ fn boundary_rows(
     tag_free: bool,
     mut sink: impl FnMut(HashSet<String>, bool),
 ) {
-    let segmenter = Segmenter::new(language);
+    let writer = FeatureWriter::new(language);
     for sentence in corpus.sentences() {
-        let words = sentence.into_iter().map(|(word, _)| (word, true));
-        segmenter.process_tokens(words, false, include_first, |mut features, starts| {
+        let words = sentence.into_iter().map(|(word, _)| word);
+        writer.rows(words, include_first, |mut features, starts| {
             if tag_free {
                 features.retain(|feature| !is_tag_dependent_feature(feature));
             }
@@ -410,7 +541,8 @@ fn boundary_perceptron(
     check_boundaries(corpus, include_first)?;
     let mut perceptron = AveragedPerceptron::new();
     boundary_rows(language, corpus, include_first, tag_free, |features, starts| {
-        perceptron.add_instance(features, if starts { "B" } else { "O" }.to_string());
+        let label = if starts { "B" } else { "O" };
+        perceptron.add_row(features.into_iter().collect(), label.to_string());
     });
     Ok(perceptron)
 }
@@ -421,12 +553,9 @@ fn boundary_perceptron(
 /// # Arguments
 /// * `perceptron` - The perceptron, with its averaged weights.
 ///
-/// # Returns
-/// The model, without training data.
-///
 /// # Errors
 /// Returns [`LitseaError::InvalidData`] if a class is missing.
-pub(crate) fn collapse_boundary_perceptron(perceptron: &AveragedPerceptron) -> Result<AdaBoost> {
+fn collapse_boundary_perceptron(perceptron: &AveragedPerceptron) -> Result<BoundaryModel> {
     let classes = perceptron.class_names();
     let index = |class: &str| {
         classes.iter().position(|c| c == class).ok_or_else(|| {
@@ -436,16 +565,14 @@ pub(crate) fn collapse_boundary_perceptron(perceptron: &AveragedPerceptron) -> R
     let (b, o) = (index("B")?, index("O")?);
     let weights = perceptron
         .feature_class_weights()
-        .map(|(feature, weights)| (feature, weights[b] - weights[o]))
-        .filter(|&(_, weight)| weight != 0.0)
-        .map(|(feature, weight)| (feature.to_string(), weight))
+        .map(|(feature, weights)| (feature.to_string(), weights[b] - weights[o]))
         .collect();
-    Ok(AdaBoost::from_weights(weights, 0.0))
+    Ok(BoundaryModel::new(weights, 0.0))
 }
 
 /// How often each word of a corpus has each tag.
 #[derive(Default)]
-pub(crate) struct LexiconCounts {
+struct LexiconCounts {
     /// Surface form to per-tag occurrence counts.
     counts: FxHashMap<String, FxHashMap<Upos, u32>>,
 }
@@ -460,18 +587,11 @@ impl LexiconCounts {
         *self.counts.entry(surface.to_string()).or_default().entry(tag).or_insert(0) += 1;
     }
 
-    /// Converts the counts into the sorted form the lexicon stores.
-    ///
-    /// # Returns
-    /// Each surface's tags, most frequent first (ties by tag name).
-    pub(crate) fn finish(self) -> FxHashMap<String, Vec<(Upos, u32)>> {
+    /// Returns the words with their tags and counts, in any order.
+    fn finish(self) -> Vec<(String, LexiconEntry)> {
         self.counts
             .into_iter()
-            .map(|(surface, counts)| {
-                let mut entry: Vec<(Upos, u32)> = counts.into_iter().collect();
-                sort_lexicon_entry(&mut entry);
-                (surface, entry)
-            })
+            .map(|(surface, counts)| (surface, counts.into_iter().collect()))
             .collect()
     }
 }
@@ -489,7 +609,7 @@ impl LexiconCounts {
 /// * `feature_set` - Which word templates to render.
 /// * `lexicon` - Receives the counts.
 /// * `sink` - Receives the rows, in the order of the words.
-pub(crate) fn word_rows<'a>(
+fn word_rows<'a>(
     language: Language,
     words: impl Iterator<Item = (&'a str, Upos)> + Clone,
     feature_set: TwoStageFeatureSet,
@@ -548,33 +668,33 @@ mod tests {
         lines.join("\n") + "\n"
     }
 
-    fn text(model: &AdaBoost) -> String {
+    fn text(model: &Model) -> String {
         let mut text = Vec::new();
-        model.save_model_to_writer(&mut text).expect("save");
+        model.write_to(&mut text).expect("write");
         String::from_utf8(text).expect("UTF-8")
     }
 
-    fn pos_text(model: &TwoStageLearner) -> String {
-        let mut text = Vec::new();
-        model.save_model_to_writer(&mut text).expect("save");
-        String::from_utf8(text).expect("UTF-8")
+    /// The lines of a section of a model file.
+    fn section<'a>(model: &'a str, name: &str) -> Vec<&'a str> {
+        let lines = model.lines().skip_while(|line| *line != name).skip(1);
+        lines.take_while(|line| !line.starts_with('[')).collect()
     }
 
-    fn train_segmentation(corpus: &Corpus, options: &SegmentationOptions) -> AdaBoost {
+    fn train_segmentation(corpus: &Corpus, options: &SegmentationOptions) -> Model {
         let running = AtomicBool::new(true);
         segmentation(Language::Japanese, corpus, options, &running, None)
             .expect("train")
             .0
     }
 
-    fn train_pos(options: &PosOptions) -> TwoStageLearner {
+    fn train_pos(options: &PosOptions) -> Model {
         let running = AtomicBool::new(true);
         pos(Language::Japanese, &corpus(TAGGED), options, &running, None)
             .expect("train")
             .0
     }
 
-    fn train_adaboost(iterations: usize, base: Option<&AdaBoost>) -> AdaBoost {
+    fn train_adaboost(iterations: usize, base: Option<&Model>) -> Model {
         let options = AdaBoostOptions {
             iterations,
             ..AdaBoostOptions::default()
@@ -595,7 +715,7 @@ mod tests {
             ..SegmentationOptions::default()
         };
         let model = text(&train_segmentation(&corpus(&untagged()), &options));
-        // The bias, in the last line, is zero as it is, not the rest of a sum.
+        // The bias, the last of these lines, is zero as it is, not the rest of a sum.
         let expected = [
             "BC2:IH\t3.204301075268817",
             "BC2:II\t-3.5483870967741935",
@@ -611,7 +731,7 @@ mod tests {
             "WC4:でI\t3.2688172043010755",
             "0",
         ];
-        assert_eq!(model.lines().collect::<Vec<_>>(), expected);
+        assert_eq!(section(&model, "[boundary]"), expected);
         // The tags of a tagged corpus change nothing.
         assert_eq!(text(&train_segmentation(&corpus(TAGGED), &options)), model);
     }
@@ -635,7 +755,7 @@ mod tests {
         assert_eq!(metrics.stage1.num_instances, 28);
         assert_eq!(metrics.stage2.num_instances, 9);
 
-        let stage1 = text(&model.stage1().pruned(12));
+        let stage1 = text(&Model::new(Language::English, model.boundary().pruned(12), None));
         let expected = [
             "BC2:AA\t-4.714285714285714",
             "BQ2:BAA\t-3.738095238095238",
@@ -651,14 +771,10 @@ mod tests {
             "UW6: \t-2.9047619047619047",
             "0",
         ];
-        assert_eq!(stage1.lines().collect::<Vec<_>>(), expected);
+        assert_eq!(section(&stage1, "[boundary]"), expected);
 
-        let model = pos_text(&model);
-        assert!(model.contains("\n[params]\ndominance\t0.9\n"), "{model}");
-        let section = |name: &str| -> Vec<&str> {
-            let lines = model.lines().skip_while(|line| *line != name).skip(1);
-            lines.take_while(|line| !line.starts_with('[')).collect()
-        };
+        let model = text(&model);
+        assert!(model.contains("\ndominance\t0.9\ntags\tDET NOUN PRON PUNCT VERB\n"), "{model}");
         // Space words are in the lexicon.
         let expected = [
             " \tX:6",
@@ -668,7 +784,7 @@ mod tests {
             "saw\tNOUN:2,VERB:2",
             "the\tDET:2",
         ];
-        assert_eq!(section("[lexicon]"), expected);
+        assert_eq!(section(&model, "[lexicon]"), expected);
         // The features of the characters beside a word.
         let expected = [
             "L1:\tDET\t-0.18518518518518517",
@@ -691,7 +807,7 @@ mod tests {
             "R1:.\tNOUN\t1.4444444444444444",
             "R1:.\tVERB\t-0.5555555555555556",
         ];
-        let stage2 = section("[stage2]").into_iter();
+        let stage2 = section(&model, "[tagger]").into_iter();
         let beside = stage2.filter(|line| line.starts_with("L1:") || line.starts_with("R1:"));
         assert_eq!(beside.collect::<Vec<_>>(), expected);
         Ok(())
@@ -708,7 +824,7 @@ mod tests {
                 prune,
             };
             let mut models = Vec::new();
-            let mut after_epoch = |epoch, model: AdaBoost| {
+            let mut after_epoch = |epoch, model: Model| {
                 assert_eq!(epoch, models.len() + 1);
                 models.push(text(&model));
                 Ok(())
@@ -733,14 +849,14 @@ mod tests {
             ..PosOptions::default()
         };
         let mut models = Vec::new();
-        let mut after_epoch = |_, model: TwoStageLearner| {
-            models.push(pos_text(&model));
+        let mut after_epoch = |_, model: Model| {
+            models.push(text(&model));
             Ok(())
         };
         let japanese = Language::Japanese;
         pos(japanese, &corpus, &options(3), &running, Some(&mut after_epoch))?;
         let expected: Vec<String> =
-            (1..=3).map(|epochs| pos_text(&train_pos(&options(epochs)))).collect();
+            (1..=3).map(|epochs| text(&train_pos(&options(epochs)))).collect();
         assert_eq!(models, expected);
         Ok(())
     }
@@ -820,11 +936,12 @@ mod tests {
             boundary_perceptron(Language::Japanese, &corpus(TAGGED), true, false).expect("rows");
         stage1.train_epoch(&running);
         let mut stage2 = AveragedPerceptron::new();
-        stage2.add_row(vec!["WF:犬".to_string()], "NOUN".to_string());
+        stage2.add_row(vec!["WS:犬".to_string()], "NOUN".to_string());
         let finished = |stage1: &AveragedPerceptron, stage2: &AveragedPerceptron| {
             let mut lexicon = LexiconCounts::default();
             lexicon.observe("犬", Upos::NOUN);
-            finished_pos(stage1.averaged(), stage2.averaged(), lexicon.finish(), 0.99)
+            let (stage1, stage2) = (stage1.averaged(), stage2.averaged());
+            finished_pos(Language::Japanese, stage1, stage2, lexicon.finish(), 0.99)
         };
         // As when the training is stopped in its first epoch, before the
         // second stage.
@@ -832,8 +949,8 @@ mod tests {
         assert!(matches!(error, LitseaError::NothingLearned), "{error:?}");
         // One tag is learned without a weight.
         stage2.train_epoch(&running);
-        assert_eq!(stage2.num_features(), 0);
-        finished(&stage1, &stage2).expect("a tagger of one tag");
+        let (model, _) = finished(&stage1, &stage2).expect("a tagger of one tag");
+        assert_eq!((model.tags(), model.num_tagger_features()), (&[Upos::NOUN][..], 0));
         let error = finished(&untrained, &stage2).expect_err("no boundary model");
         assert!(matches!(error, LitseaError::NothingLearned), "{error:?}");
     }
@@ -856,7 +973,7 @@ mod tests {
         };
         let pruned = train_segmentation(&corpus, &pruned);
         assert_eq!(pruned.num_features(), 5);
-        assert_eq!(text(&pruned), text(&whole.pruned(5)));
+        assert_eq!(pruned, whole.pruned(5).expect("prune"));
     }
 
     #[test]
@@ -868,14 +985,8 @@ mod tests {
         let half = train_adaboost(5, None);
         assert_ne!(text(&half), text(&whole));
         let resumed = train_adaboost(5, Some(&half));
-        let weights = |model: &AdaBoost| {
-            let weights: Vec<(String, f64)> =
-                model.feature_weights().map(|(f, w)| (f.to_string(), w)).collect();
-            weights
-        };
-        let (whole_weights, resumed_weights) = (weights(&whole), weights(&resumed));
-        assert_eq!(whole_weights.len(), resumed_weights.len());
-        for ((f, w), (g, v)) in whole_weights.iter().zip(&resumed_weights) {
+        assert_eq!(whole.num_features(), resumed.num_features());
+        for ((f, w), (g, v)) in whole.boundary().weights().zip(resumed.boundary().weights()) {
             assert_eq!(f, g);
             assert!((w - v).abs() < 1e-9, "{f}: {w} and {v}");
         }
@@ -885,33 +996,37 @@ mod tests {
     #[test]
     fn test_adaboost_goes_on_from_a_model_with_large_scores() {
         // exp(2 * 1000) is infinite, which would end the training at once.
-        let mut base = AdaBoost::default();
-        base.load_model_from_reader("UW4:は\t-1000\n0\n".as_bytes()).expect("load");
+        let base = BoundaryModel::from_text("UW4:は\t-1000\n0\n");
+        let base = Model::new(Language::Japanese, base, None);
         assert_ne!(text(&train_adaboost(3, Some(&base))), text(&base));
     }
 
     #[test]
     fn test_adaboost_keeps_the_features_of_the_base_that_the_corpus_has_not() {
-        let mut base = AdaBoost::default();
-        base.load_model_from_reader("UW4:猿\t0.5\n-0.25\n".as_bytes()).expect("load");
+        let base = BoundaryModel::from_text("UW4:猿\t0.5\n-0.25\n");
+        let base = Model::new(Language::Japanese, base, None);
         let model = train_adaboost(3, Some(&base));
-        assert!(model.feature_weights().any(|(f, w)| f == "UW4:猿" && w == 0.5));
+        assert_eq!(model.boundary().weight("UW4:猿"), 0.5);
     }
 
     #[test]
     fn test_errors() {
         let running = AtomicBool::new(true);
         let japanese = Language::Japanese;
-        let default = SegmentationOptions::default();
+        let default_segmentation = SegmentationOptions::default();
         let error = |text: &str, options: &SegmentationOptions| {
             segmentation(japanese, &corpus(text), options, &running, None)
                 .expect_err("an error")
                 .to_string()
         };
         assert!(
-            error("これ\nそれ\n", &default).contains("no sentence of the corpus has two words")
+            error("これ\nそれ\n", &default_segmentation)
+                .contains("no sentence of the corpus has two words")
         );
-        assert!(error("猫 は\n", &default).contains("no word of the corpus has two characters"));
+        assert!(
+            error("猫 は\n", &default_segmentation)
+                .contains("no word of the corpus has two characters")
+        );
         let options = SegmentationOptions {
             epochs: 0,
             ..SegmentationOptions::default()
@@ -945,88 +1060,86 @@ mod tests {
             .expect_err("an error")
             .to_string();
         assert!(error.contains("no sentence of the corpus has two words"), "{error}");
+        // A base that does not fit is refused before anything else.
+        let segmentation = train_segmentation(&corpus(TAGGED), &default_segmentation);
+        let tagged = train_pos(&PosOptions::default());
+        for (language, base, message) in [
+            (Language::Chinese, &segmentation, "is one for japanese, not for chinese"),
+            (Language::Japanese, &tagged, "is a POS model"),
+        ] {
+            let error = adaboost(language, &corpus("これ\n"), &options, Some(base), &running)
+                .expect_err("an error");
+            assert!(matches!(error, LitseaError::InvalidInput(_)), "{error:?}");
+            assert!(error.to_string().contains(message), "{error}");
+        }
     }
 
     #[test]
-    fn test_collapse_boundary_perceptron_matches_perceptron_argmax() -> Result<()> {
-        let mut learner = AveragedPerceptron::new();
-        // Overlapping feature sets so weights end up non-trivial for both
-        // classes, including a feature shared by both.
-        learner.add_instance(
-            ["f1".to_string(), "shared".to_string()].into_iter().collect(),
-            "B".to_string(),
-        );
-        learner.add_instance(
-            ["f2".to_string(), "shared".to_string()].into_iter().collect(),
-            "O".to_string(),
-        );
-        learner.add_instance(["f3".to_string()].into_iter().collect(), "B".to_string());
-        learner.add_instance(["f4".to_string()].into_iter().collect(), "O".to_string());
-        let running = AtomicBool::new(true);
-        learner.train(5, &running);
+    fn test_the_collapsed_perceptron_decides_alike() -> Result<()> {
+        // Overlapping feature sets, so that the weights are not trivial for
+        // either class, and one feature of both classes.
+        let mut perceptron = AveragedPerceptron::new();
+        for (features, label) in [("f1 shared", "B"), ("f2 shared", "O"), ("f3", "B"), ("f4", "O")]
+        {
+            let features = features.split(' ').map(str::to_string).collect();
+            perceptron.add_row(features, label.to_string());
+        }
+        for _ in 0..5 {
+            perceptron.train_epoch(&AtomicBool::new(true));
+        }
+        perceptron.finish();
 
-        let adaboost = collapse_boundary_perceptron(&learner)?;
-
-        let check = |feats: &[&str]| {
-            let set: HashSet<String> = feats.iter().map(|s| s.to_string()).collect();
-            let perceptron_b = learner.predict(&set) == "B";
-            let adaboost_b = adaboost.predict(&set) == 1;
-            assert_eq!(
-                perceptron_b, adaboost_b,
-                "mismatch for {:?}: perceptron_b={} adaboost_b={}",
-                feats, perceptron_b, adaboost_b
-            );
-        };
-
-        check(&["f1"]);
-        check(&["f2"]);
-        check(&["f3"]);
-        check(&["f4"]);
-        check(&["f1", "f2"]);
-        check(&["shared"]);
-        check(&[]); // tie on unseen features: both must favor "B"
-        check(&["unseen_feature"]);
-
+        let model = collapse_boundary_perceptron(&perceptron)?;
+        assert_eq!(model.bias(), 0.0);
+        // Without any known feature the two classes tie, which is a "B".
+        for features in ["f1", "f2", "f3", "f4", "f1 f2", "shared", "", "unseen"] {
+            let score: f64 = features.split(' ').map(|feature| model.weight(feature)).sum();
+            let expected = if score >= 0.0 { "B" } else { "O" };
+            assert_eq!(perceptron.predict(features), expected, "{features}");
+        }
         Ok(())
     }
 
     #[test]
-    fn test_collapse_boundary_perceptron_keeps_tw_features() -> Result<()> {
-        // #336. A tie predicts B, so the O instance is the one that updates
-        // the TW weight.
-        let mut learner = AveragedPerceptron::new();
-        learner.add_instance(
-            ["TW1:abc".to_string(), "UW1:a".to_string()].into_iter().collect(),
-            "O".to_string(),
-        );
-        learner.add_instance(["UW1:b".to_string()].into_iter().collect(), "B".to_string());
-        let running = AtomicBool::new(true);
-        learner.train(5, &running);
-
-        let adaboost = collapse_boundary_perceptron(&learner)?;
-        assert!(adaboost.feature_weights().any(|(f, w)| f == "TW1:abc" && w != 0.0));
-        assert_eq!(adaboost.required_format_version(), 2);
-        Ok(())
+    fn test_feature_set_from_str_and_display() {
+        for (s, set) in [
+            ("full", TwoStageFeatureSet::Full),
+            ("Full", TwoStageFeatureSet::Full),
+            ("BALANCED", TwoStageFeatureSet::Balanced),
+            ("fast", TwoStageFeatureSet::Fast),
+        ] {
+            assert_eq!(s.parse::<TwoStageFeatureSet>().unwrap(), set);
+        }
+        assert_eq!(TwoStageFeatureSet::Full.to_string(), "full");
+        assert_eq!(TwoStageFeatureSet::Balanced.to_string(), "balanced");
+        assert_eq!(TwoStageFeatureSet::Fast.to_string(), "fast");
+        assert_eq!(TwoStageFeatureSet::default(), TwoStageFeatureSet::Fast);
+        assert!(matches!(
+            "bogus".parse::<TwoStageFeatureSet>(),
+            Err(ParseTwoStageFeatureSetError { .. })
+        ));
     }
 
     #[test]
-    fn test_collapse_boundary_perceptron_keeps_qw_features() -> Result<()> {
-        // #343: a QW* feature needs format v3, a TW* feature beside it less.
-        let mut learner = AveragedPerceptron::new();
-        learner.add_instance(
-            ["QW2:abcd".to_string(), "TW1:abc".to_string(), "UW1:a".to_string()]
-                .into_iter()
-                .collect(),
-            "O".to_string(),
-        );
-        learner.add_instance(["UW1:b".to_string()].into_iter().collect(), "B".to_string());
-        let running = AtomicBool::new(true);
-        learner.train(5, &running);
+    fn test_feature_set_includes_is_nested_and_spot_checked() {
+        use crate::word_features::{N_WORD_TEMPLATES, T_FC, T_L1, T_LB, T_LC, T_TS, T_WS};
 
-        let adaboost = collapse_boundary_perceptron(&learner)?;
-        assert!(adaboost.feature_weights().any(|(f, w)| f == "QW2:abcd" && w != 0.0));
-        assert!(adaboost.feature_weights().any(|(f, w)| f == "TW1:abc" && w != 0.0));
-        assert_eq!(adaboost.required_format_version(), 3);
-        Ok(())
+        // Fast subset of Balanced subset of Full, for every template id.
+        for tid in 0..N_WORD_TEMPLATES {
+            if TwoStageFeatureSet::Fast.includes(tid) {
+                assert!(TwoStageFeatureSet::Balanced.includes(tid), "tid {}", tid);
+            }
+            if TwoStageFeatureSet::Balanced.includes(tid) {
+                assert!(TwoStageFeatureSet::Full.includes(tid), "tid {}", tid);
+            }
+        }
+        assert!(TwoStageFeatureSet::Fast.includes(T_WS));
+        assert!(!TwoStageFeatureSet::Fast.includes(T_FC));
+        assert!(TwoStageFeatureSet::Balanced.includes(T_FC));
+        assert!(TwoStageFeatureSet::Balanced.includes(T_LC));
+        assert!(TwoStageFeatureSet::Balanced.includes(T_TS));
+        assert!(!TwoStageFeatureSet::Balanced.includes(T_L1 + 1)); // L2
+        assert!(TwoStageFeatureSet::Full.includes(T_L1 + 1));
+        assert!(TwoStageFeatureSet::Full.includes(T_LB));
     }
 }

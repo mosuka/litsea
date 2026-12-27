@@ -50,7 +50,7 @@ cargo cinstall --release -p litsea-c --target-dir target/capi --prefix "$PWD/dis
 
 ## Getting a model
 
-The library contains no models. Download one from the [`models/`](https://github.com/mosuka/litsea/tree/main/models) directory and pass its path — see [Pre-trained Models](../pre-trained-models.md). The model identifies its own kind, so `litsea_segmenter_has_pos` reports what was loaded and no flag is needed.
+The library contains no models. Download one from the [`models/`](https://github.com/mosuka/litsea/tree/main/models) directory and pass its path — see [Pre-trained Models](../pre-trained-models.md). The model says its language and whether it tags; `litsea_segmenter_has_pos` reports the latter.
 
 ## Segmentation and POS tagging
 
@@ -60,7 +60,7 @@ The library contains no models. Download one from the [`models/`](https://github
 /* Segments a text with a model and, when the model is one for tagging, tags
  * its tokens.
  *
- *     segment <language> <model> <text>
+ *     segment <model> <text>
  *
  * Prints a token per line: where it is in the text, in bytes, the token and
  * its tag. */
@@ -80,7 +80,6 @@ static int fail(const char *what, LitseaStatus status, LitseaError *error) {
 }
 
 int main(int argc, char **argv) {
-    LitseaLanguage language = 0;
     LitseaSegmenter *segmenter = NULL;
     LitseaResult *result = NULL;
     LitseaError *error = NULL;
@@ -89,8 +88,8 @@ int main(int argc, char **argv) {
     const uint8_t *text = NULL;
     size_t i = 0;
 
-    if (argc != 4) {
-        fprintf(stderr, "usage: segment <language> <model> <text>\n");
+    if (argc != 3) {
+        fprintf(stderr, "usage: segment <model> <text>\n");
         return 2;
     }
     if (litsea_abi_version() != LITSEA_ABI_VERSION) {
@@ -98,21 +97,17 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    status = litsea_language_parse((const uint8_t *)argv[1], strlen(argv[1]), &language, &error);
-    if (status != LITSEA_STATUS_OK) {
-        return fail("the language", status, error);
-    }
-    status = litsea_segmenter_from_path(language, (const uint8_t *)argv[2], strlen(argv[2]), NULL,
-                                        &segmenter, &error);
+    status = litsea_segmenter_from_path((const uint8_t *)argv[1], strlen(argv[1]), NULL, &segmenter,
+                                        &error);
     if (status != LITSEA_STATUS_OK) {
         return fail("the model", status, error);
     }
 
-    text = (const uint8_t *)argv[3];
+    text = (const uint8_t *)argv[2];
     if (litsea_segmenter_has_pos(segmenter)) {
-        status = litsea_segmenter_segment_with_pos(segmenter, text, strlen(argv[3]), &result, &error);
+        status = litsea_segmenter_segment_with_pos(segmenter, text, strlen(argv[2]), &result, &error);
     } else {
-        status = litsea_segmenter_segment(segmenter, text, strlen(argv[3]), &result, &error);
+        status = litsea_segmenter_segment(segmenter, text, strlen(argv[2]), &result, &error);
     }
     litsea_segmenter_free(segmenter);
     if (status != LITSEA_STATUS_OK) {
@@ -137,7 +132,7 @@ With the library in `dist/`:
 ```sh
 export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
 cc -o segment litsea-c/examples/segment.c $(pkg-config --cflags --libs litsea)
-LD_LIBRARY_PATH="$PWD/dist/lib" ./segment japanese models/japanese_pos.model "これはテストです。"
+LD_LIBRARY_PATH="$PWD/dist/lib" ./segment models/japanese_pos.model "これはテストです。"
 ```
 
 ```text
@@ -164,8 +159,7 @@ LitseaSegmenter *segmenter = NULL;
 
 litsea_user_dictionary_new(&dictionary, NULL);
 litsea_user_dictionary_add(dictionary, (const uint8_t *)word, strlen(word), NULL);
-litsea_segmenter_from_path(LITSEA_LANGUAGE_JAPANESE, (const uint8_t *)model, strlen(model),
-                           dictionary, &segmenter, NULL);
+litsea_segmenter_from_path((const uint8_t *)model, strlen(model), dictionary, &segmenter, NULL);
 litsea_user_dictionary_free(dictionary);
 /* With the word 雪だるま and japanese.model, 雪だるまを作る is 雪だるま / を / 作る.
  * Without it: 雪 / だる / ま / を / 作る. */
@@ -232,8 +226,7 @@ int main(int argc, char **argv) {
     litsea_multiclass_metrics_free(metrics);
 
     /* A text. */
-    status = litsea_segmenter_from_path(LITSEA_LANGUAGE_JAPANESE, TEXT_ARG(argv[2]), NULL,
-                                        &segmenter, &error);
+    status = litsea_segmenter_from_path(TEXT_ARG(argv[2]), NULL, &segmenter, &error);
     if (status != LITSEA_STATUS_OK) {
         return fail("the model", status, error);
     }
@@ -277,11 +270,11 @@ A training runs on the thread that calls it. To stop it, pass a `LitseaCancelTok
 |--------|---------------|
 | `LITSEA_STATUS_OK` | The call succeeded (0) |
 | `LITSEA_STATUS_INVALID_ARGUMENT` | A `NULL` that is not allowed, text that is not UTF-8, an unknown language, tag or feature set, a gate outside `0.0`–`1.0`, an option or a corpus that a training cannot use |
-| `LITSEA_STATUS_MODEL` | Download failed, or the file is a legacy joint POS model |
+| `LITSEA_STATUS_MODEL` | The model could not be downloaded |
 | `LITSEA_STATUS_IO` | A file could not be read or written |
-| `LITSEA_STATUS_PARSE` | The model or the corpus is malformed |
+| `LITSEA_STATUS_PARSE` | The model or the corpus is malformed, or the model is one of Litsea 0.20 or earlier |
 | `LITSEA_STATUS_UNSUPPORTED` | The scheme or operation is unavailable in this build |
-| `LITSEA_STATUS_POS_UNAVAILABLE` | POS tagging requested from a segmentation-only model |
+| `LITSEA_STATUS_POS_UNAVAILABLE` | POS tagging requested from a segmentation model |
 | `LITSEA_STATUS_RUNTIME` | A failure that fits none of the above, such as a training that is cancelled before it has learned anything |
 | `LITSEA_STATUS_PANIC` | A bug in the library |
 
@@ -311,7 +304,7 @@ Where the shared and the static library are in one directory, a linker takes the
 
 ```sh
 cc -o segment litsea-c/examples/segment.c $(pkg-config --cflags --libs litsea-static)
-./segment japanese models/japanese.model "これはテストです。"
+./segment models/japanese.model "これはテストです。"
 ```
 
 The archives of a release hold `litsea-static.pc`. After a build from the sources, `scripts/write_litsea_static_pc.sh dist` writes it beside `litsea.pc`.

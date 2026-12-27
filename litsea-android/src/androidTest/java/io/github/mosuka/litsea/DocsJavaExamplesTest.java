@@ -25,7 +25,7 @@ public class DocsJavaExamplesTest {
         model.write(buffer, 0, read);
       }
     }
-    try (Segmenter segmenter = Segmenter.fromBytes(Language.JAPANESE, model.toByteArray())) {
+    try (Segmenter segmenter = Segmenter.fromBytes(model.toByteArray())) {
       System.out.println(String.join(" / ", segmenter.segment("東京都に住んでいます。")));
     }
   }

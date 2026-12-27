@@ -18,12 +18,12 @@ dotnet add package Litsea
 
 ## モデルは同梱していません
 
-パッケージに含まれるのはコードだけです。事前学習済みモデルを [Litsea のリポジトリ](https://github.com/mosuka/litsea/tree/main/models)からダウンロードし、そのパスを渡してください。モデルの種別はファイルから判定し、タグ付けに対応するかは `HasPos` で分かります。
+パッケージに含まれるのはコードだけです。事前学習済みモデルを [Litsea のリポジトリ](https://github.com/mosuka/litsea/tree/main/models)からダウンロードし、そのパスを渡してください。言語と種別はモデルが持っていて、タグ付けに対応するかは `HasPos` で分かります。
 
 ## 使い方
 
 ```csharp
-using Segmenter segmenter = Segmenter.Open(Language.Japanese, "models/japanese.model");
+using Segmenter segmenter = Segmenter.Open("models/japanese.model");
 Console.WriteLine(string.Join(" / ", segmenter.Segment("これはテストです。")));
 ```
 
@@ -34,7 +34,7 @@ Console.WriteLine(string.Join(" / ", segmenter.Segment("これはテストです
 タグ付けに対応するモデルでは、`SegmentWithPos` が各トークンのタグと、文字列の中の位置を返します。
 
 ```csharp
-using Segmenter tagger = Segmenter.Open(Language.Japanese, "models/japanese_pos.model");
+using Segmenter tagger = Segmenter.Open("models/japanese_pos.model");
 foreach (Token token in tagger.SegmentWithPos("これはテストです。"))
 {
     Console.WriteLine($"{token.Start}-{token.End}\t{token.Surface}\t{UposTags.GetName(token.Pos)}");

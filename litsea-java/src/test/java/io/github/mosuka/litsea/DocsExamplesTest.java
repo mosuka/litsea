@@ -75,16 +75,13 @@ class DocsExamplesTest {
       Method main = loader.loadClass("Segment").getMethod("main", String[].class);
       String printed =
           printed(() ->
-              main.invoke(
-                  null,
-                  (Object) new String[] {"japanese", "models/japanese_pos.model", "これはテストです。"}));
+              main.invoke(null, (Object) new String[] {"models/japanese_pos.model", "これはテストです。"}));
       assertEquals(
           "0-2\tこれ\tPRON\n2-3\tは\tADP\n3-6\tテスト\tNOUN\n6-8\tです\tAUX\n8-9\t。\tPUNCT\n", printed);
       // Without a text, the example segments that of its source.
       assertEquals(
           "0-2\tこれ\t-\n2-3\tは\t-\n3-6\tテスト\t-\n6-8\tです\t-\n8-9\t。\t-\n",
-          printed(() ->
-              main.invoke(null, (Object) new String[] {"japanese", "models/japanese.model"})));
+          printed(() -> main.invoke(null, (Object) new String[] {"models/japanese.model"})));
     }
   }
 
@@ -92,8 +89,7 @@ class DocsExamplesTest {
   void theUsageOfTheReadme() throws Exception {
     String printed =
         printed(() -> {
-          try (Segmenter segmenter =
-              Segmenter.open(Language.JAPANESE, Path.of("models/japanese.model"))) {
+          try (Segmenter segmenter = Segmenter.open(Path.of("models/japanese.model"))) {
             System.out.println(String.join(" / ", segmenter.segment("これはテストです。")));
           }
         });
@@ -101,8 +97,7 @@ class DocsExamplesTest {
 
     printed =
         printed(() -> {
-          try (Segmenter tagger =
-              Segmenter.open(Language.JAPANESE, Path.of("models/japanese_pos.model"))) {
+          try (Segmenter tagger = Segmenter.open(Path.of("models/japanese_pos.model"))) {
             for (Token token : tagger.segmentWithPos("これはテストです。")) {
               System.out.println(
                   token.start() + "-" + token.end() + "\t" + token.surface() + "\t" + token.pos());
@@ -117,8 +112,7 @@ class DocsExamplesTest {
   void theOffsetsOfAToken() throws Exception {
     String printed =
         printed(() -> {
-          try (Segmenter segmenter =
-              Segmenter.open(Language.JAPANESE, Path.of("models/japanese_pos.model"))) {
+          try (Segmenter segmenter = Segmenter.open(Path.of("models/japanese_pos.model"))) {
             for (Token token : segmenter.segmentTokens("𠮷野家で食べた")) {
               System.out.println(
                   token.surface()
@@ -143,14 +137,13 @@ class DocsExamplesTest {
         printed(() -> {
           SegmenterOptions options =
               SegmenterOptions.builder().userWords(List.of("雪だるま", "新幹線")).build();
-          try (Segmenter segmenter =
-              Segmenter.open(Language.JAPANESE, Path.of("models/japanese.model"), options)) {
+          try (Segmenter segmenter = Segmenter.open(Path.of("models/japanese.model"), options)) {
             System.out.println(String.join(" / ", segmenter.segment("雪だるまを作る")));
           }
         });
     assertEquals("雪だるま / を / 作る\n", printed);
     // Without the words.
-    try (Segmenter plain = Segmenter.open(Language.JAPANESE, TestSupport.model("japanese.model"))) {
+    try (Segmenter plain = Segmenter.open(TestSupport.model("japanese.model"))) {
       assertEquals("雪 / だる / ま / を / 作る", String.join(" / ", plain.segment("雪だるまを作る")));
     }
   }
@@ -162,7 +155,7 @@ class DocsExamplesTest {
           SegmenterOptions options =
               SegmenterOptions.builder().userWordTags(Map.of("チャットGPT", Upos.PROPN)).build();
           try (Segmenter segmenter =
-              Segmenter.open(Language.JAPANESE, Path.of("models/japanese_pos.model"), options)) {
+              Segmenter.open(Path.of("models/japanese_pos.model"), options)) {
             for (Token token : segmenter.segmentWithPos("チャットGPTを使う")) {
               System.out.println(token.surface() + "\t" + token.pos());
             }
@@ -228,7 +221,7 @@ class DocsExamplesTest {
   void anError() throws Exception {
     String printed =
         printed(() -> {
-          try (Segmenter segmenter = Segmenter.open(Language.JAPANESE, Path.of("no/such.model"))) {
+          try (Segmenter segmenter = Segmenter.open(Path.of("no/such.model"))) {
             segmenter.segment("これはテストです。");
           } catch (LitseaException e) {
             System.out.println(e.kind());

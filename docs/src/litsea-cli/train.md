@@ -13,7 +13,7 @@ One command reads the corpus and writes the finished model, which
 
 ```sh
 litsea train -l japanese corpus.txt my.model
-echo "これはテストです。" | litsea segment -l japanese my.model
+echo "これはテストです。" | litsea segment my.model
 ```
 
 ## Arguments

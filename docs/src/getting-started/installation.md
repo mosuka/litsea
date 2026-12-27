@@ -45,7 +45,7 @@ feature if you need it:
 litsea = { version = "0.20.0", features = ["remote_model"] }
 ```
 
-> **Note:** Loading models from local files (`load_model_from_path`) is synchronous, so no async runtime is needed. An async runtime such as `tokio` is only required if you call the async `load_model` method, which every build provides for file paths and `file://` URIs; loading over HTTP/HTTPS with it additionally requires the opt-in `remote_model` feature.
+> **Note:** Loading a model from a local file (`Model::open`) is synchronous, so no async runtime is needed. An async runtime such as `tokio` is only required if you call the async `Model::load`, which every build provides for file paths and `file://` URIs; loading over HTTP/HTTPS with it additionally requires the opt-in `remote_model` feature.
 
 ## Supported Platforms
 

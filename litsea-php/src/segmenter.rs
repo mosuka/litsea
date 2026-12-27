@@ -5,7 +5,7 @@ use std::path::Path;
 
 use ext_php_rs::prelude::*;
 use litsea::UserDictionary;
-use litsea_binding_core::{CoreSegmenter, build_user_dictionary_with_tags, parse_language};
+use litsea_binding_core::{CoreSegmenter, build_user_dictionary_with_tags};
 
 use crate::error::map_err;
 use crate::token::Token;
@@ -42,9 +42,9 @@ fn user_dictionary(
 /// A word segmenter, optionally with POS tagging.
 ///
 /// Build one with `Segmenter::open`, `Segmenter::fromBytes`, or
-/// `Segmenter::fromUri`. The kind of model is detected from the file itself,
-/// so `hasPos()` describes what was loaded rather than something the caller
-/// declares. Every constructor takes three optional trailing arguments:
+/// `Segmenter::fromUri`. The model says what language it is for and whether
+/// it tags, so `language()` and `hasPos()` describe what was loaded. Every
+/// constructor takes three optional trailing arguments:
 /// `$user_words`, an array of words to emit as single tokens;
 /// `$user_words_gate`, a flip ratio in `0.0..=1.0` that applies a word only
 /// where the model's margin against it is small enough; and
@@ -62,7 +62,6 @@ impl Segmenter {
     /// Loads a model from a filesystem path.
     ///
     /// # Arguments
-    /// * `language` - A language name or code (`"japanese"`, `"ja"`).
     /// * `path` - Path to the model file.
     /// * `user_words` - Optional array of words to emit as single tokens.
     /// * `user_words_gate` - Optional flip-ratio gate for `$user_words`, in
@@ -74,22 +73,20 @@ impl Segmenter {
     /// The new `Segmenter`.
     ///
     /// # Errors
-    /// Throws `Litsea\InvalidArgumentException` (also for a tag that is not a
-    /// UPOS tag or a gate outside `0.0..=1.0`), `Litsea\IoException`,
-    /// `Litsea\ParseException`, or `Litsea\ModelException`.
+    /// Throws `Litsea\InvalidArgumentException` (for a tag that is not a UPOS
+    /// tag or a gate outside `0.0..=1.0`), `Litsea\IoException`, or
+    /// `Litsea\ParseException`.
     // A trailing `Option` argument is already optional with a `null`
     // default, so no `defaults` attribute is needed.
     pub fn open(
-        language: String,
         path: String,
         user_words: Option<Vec<String>>,
         user_words_gate: Option<f64>,
         user_word_tags: Option<HashMap<String, String>>,
     ) -> PhpResult<Self> {
-        let language = map_err(parse_language(&language))?;
         let dictionary = user_dictionary(user_words, user_words_gate, user_word_tags)?;
         Ok(Self {
-            inner: map_err(CoreSegmenter::from_path_with(language, Path::new(&path), dictionary))?,
+            inner: map_err(CoreSegmenter::from_path_with(Path::new(&path), dictionary))?,
         })
     }
 
@@ -100,7 +97,6 @@ impl Segmenter {
     /// way in.
     ///
     /// # Arguments
-    /// * `language` - A language name or code.
     /// * `data` - The model file contents.
     /// * `user_words` - Optional array of words to emit as single tokens.
     /// * `user_words_gate` - Optional flip-ratio gate for `$user_words`, in
@@ -112,20 +108,17 @@ impl Segmenter {
     /// The new `Segmenter`.
     ///
     /// # Errors
-    /// Throws `Litsea\InvalidArgumentException` (also for a tag that is not a
-    /// UPOS tag or a gate outside `0.0..=1.0`), `Litsea\ParseException`, or
-    /// `Litsea\ModelException`.
+    /// Throws `Litsea\InvalidArgumentException` (for a tag that is not a UPOS
+    /// tag or a gate outside `0.0..=1.0`) or `Litsea\ParseException`.
     pub fn from_bytes(
-        language: String,
         data: String,
         user_words: Option<Vec<String>>,
         user_words_gate: Option<f64>,
         user_word_tags: Option<HashMap<String, String>>,
     ) -> PhpResult<Self> {
-        let language = map_err(parse_language(&language))?;
         let dictionary = user_dictionary(user_words, user_words_gate, user_word_tags)?;
         Ok(Self {
-            inner: map_err(CoreSegmenter::from_bytes_with(language, data.as_bytes(), dictionary))?,
+            inner: map_err(CoreSegmenter::from_bytes_with(data.as_bytes(), dictionary))?,
         })
     }
 
@@ -136,7 +129,6 @@ impl Segmenter {
     /// background.
     ///
     /// # Arguments
-    /// * `language` - A language name or code.
     /// * `uri` - The model URI.
     /// * `user_words` - Optional array of words to emit as single tokens.
     /// * `user_words_gate` - Optional flip-ratio gate for `$user_words`, in
@@ -151,20 +143,18 @@ impl Segmenter {
     /// Throws `Litsea\ModelException` if the download fails, plus the same
     /// exceptions as `open`.
     pub fn from_uri(
-        language: String,
         uri: String,
         user_words: Option<Vec<String>>,
         user_words_gate: Option<f64>,
         user_word_tags: Option<HashMap<String, String>>,
     ) -> PhpResult<Self> {
-        let language = map_err(parse_language(&language))?;
         let dictionary = user_dictionary(user_words, user_words_gate, user_word_tags)?;
         Ok(Self {
-            inner: map_err(CoreSegmenter::from_uri_blocking_with(language, &uri, dictionary))?,
+            inner: map_err(CoreSegmenter::from_uri_blocking_with(&uri, dictionary))?,
         })
     }
 
-    /// Returns the language this segmenter was built for.
+    /// Returns the language of the model.
     ///
     /// # Returns
     /// The canonical language name, for example `"japanese"`.
@@ -175,7 +165,7 @@ impl Segmenter {
     /// Returns whether this segmenter can tag parts of speech.
     ///
     /// # Returns
-    /// `true` when a two-stage POS model was loaded.
+    /// `true` when a POS model was loaded.
     pub fn has_pos(&self) -> bool {
         self.inner.has_pos()
     }
@@ -223,7 +213,7 @@ impl Segmenter {
     ///
     /// # Errors
     /// Throws `Litsea\PosUnavailableException` when this segmenter was built
-    /// from a segmentation-only model.
+    /// from a segmentation model.
     pub fn segment_with_pos(&self, text: String) -> PhpResult<Vec<Token>> {
         Ok(map_err(self.inner.segment_with_pos(&text))?
             .into_iter()
@@ -241,7 +231,7 @@ impl Segmenter {
     ///
     /// # Errors
     /// Throws `Litsea\PosUnavailableException` when this segmenter was built
-    /// from a segmentation-only model.
+    /// from a segmentation model.
     pub fn segment_with_pos_batch(&self, texts: Vec<String>) -> PhpResult<Vec<Vec<Token>>> {
         Ok(map_err(self.inner.segment_with_pos_batch(&texts))?
             .into_iter()

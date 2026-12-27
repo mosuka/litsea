@@ -12,32 +12,30 @@ npm install litsea
 
 ## Getting a model
 
-The package contains no models. Download one from the [`models/`](https://github.com/mosuka/litsea/tree/main/models) directory and pass its path — see [Pre-trained Models](../pre-trained-models.md). The model file identifies its own kind, so `hasPos` reports what the loaded model can do and no flag is needed.
+The package contains no models. Download one from the [`models/`](https://github.com/mosuka/litsea/tree/main/models) directory and pass its path — see [Pre-trained Models](../pre-trained-models.md). The model says its language and whether it tags; `hasPos` reports the latter.
 
 ## Segmentation
 
 ```js
 import { Segmenter } from 'litsea'
 
-const seg = Segmenter.open('japanese', 'models/japanese.model')
+const seg = Segmenter.open('models/japanese.model')
 
 seg.segment('これはテストです。')
 // [ 'これ', 'は', 'テスト', 'です', '。' ]
 ```
 
-The language name and its code are interchangeable (`'ja'`, `'japanese'`): the ISO 639-1 code (`'vi'` for Vietnamese), or the ISO 639-3 code for Classical Chinese (`'lzh'`) and Cantonese (`'yue'`).
-
 For space-delimited languages the whitespace is returned as its own token, so the tokens always reconstruct the input:
 
 ```js
-Segmenter.open('ko', 'models/korean.model').segment('안녕하세요 반갑습니다')
+Segmenter.open('models/korean.model').segment('안녕하세요 반갑습니다')
 // [ '안녕하세요', ' ', '반갑습니다' ]
 ```
 
 ## POS tagging
 
 ```js
-const seg = Segmenter.open('japanese', 'models/japanese_pos.model')
+const seg = Segmenter.open('models/japanese_pos.model')
 
 seg.segmentWithPos('これはテストです。')
 // [ { surface: 'これ', start: 0, end: 6, pos: 'PRON' },
@@ -60,7 +58,7 @@ Buffer.from(text).subarray(token.start, token.end).toString()   // === token.sur
 Every constructor takes three optional trailing arguments ([#263](https://github.com/mosuka/litsea/issues/263), [#264](https://github.com/mosuka/litsea/issues/264)): `userWords`, an array of words to emit as single tokens where they occur; `userWordsGate`, a flip ratio in `0`–`1` that applies a word only where the model's margin against it is small enough; and `userWordTags`, an object mapping further words to the UPOS tag that `segmentWithPos` gives them.
 
 ```js
-const seg = Segmenter.open('japanese', 'models/japanese.model', ['雪だるま', '新幹線'])
+const seg = Segmenter.open('models/japanese.model', ['雪だるま', '新幹線'])
 
 seg.segment('雪だるまを作る')
 // [ '雪だるま', 'を', '作る' ]   (without the dictionary: [ '雪', 'だる', 'ま', 'を', '作る' ])
@@ -69,7 +67,7 @@ seg.segment('雪だるまを作る')
 With a POS model, `userWordTags` fixes the tag of a word the tagger gets wrong:
 
 ```js
-const tagged = Segmenter.open('japanese', 'models/japanese_pos.model', undefined, undefined, { チャットGPT: 'PROPN' })
+const tagged = Segmenter.open('models/japanese_pos.model', undefined, undefined, { チャットGPT: 'PROPN' })
 
 tagged.segmentWithPos('チャットGPTに聞く').map((t) => `${t.surface}/${t.pos}`)
 // [ 'チャットGPT/PROPN', 'に/ADP', '聞く/VERB' ]   (in userWords instead: 'チャットGPT/NOUN')
@@ -81,15 +79,15 @@ A registered word gets a boundary at each edge and none inside, overlapping occu
 
 | Call | Returns |
 |------|---------|
-| `Segmenter.open(language, path, userWords?, userWordsGate?, userWordTags?)` | A segmenter (synchronous) |
-| `Segmenter.fromBytes(language, buffer, userWords?, userWordsGate?, userWordTags?)` | A segmenter (synchronous) |
-| `Segmenter.fromUri(language, uri, userWords?, userWordsGate?, userWordTags?)` | `Promise<Segmenter>` — downloads off the event loop |
+| `Segmenter.open(path, userWords?, userWordsGate?, userWordTags?)` | A segmenter (synchronous) |
+| `Segmenter.fromBytes(buffer, userWords?, userWordsGate?, userWordTags?)` | A segmenter (synchronous) |
+| `Segmenter.fromUri(uri, userWords?, userWordsGate?, userWordTags?)` | `Promise<Segmenter>` — downloads off the event loop |
 | `segment(text)` | `string[]` |
 | `segmentBatch(texts)` | `string[][]` |
 | `segmentTokens(text)` | `Token[]` with byte offsets |
 | `segmentWithPos(text)` | `Token[]` with tags and offsets |
 | `segmentWithPosBatch(texts)` | `Token[][]` |
-| `language`, `hasPos` (getters) | The language name the segmenter was built for; whether the model supports POS tagging |
+| `language`, `hasPos` (getters) | The language name of the model; whether the model supports POS tagging |
 | `trainSegmentation(language, corpus, model, options?, cancel?)` | `Promise<MulticlassMetrics>` |
 | `trainPos(language, corpus, model, options?, cancel?)` | `Promise<TwoStageMetrics>` |
 | `trainAdaBoost(language, corpus, model, options?, cancel?)` | `Promise<BinaryMetrics>` |
@@ -118,7 +116,7 @@ There are three trainings:
 | `trainPos` | A model that segments and tags. Every word of the corpora needs a UPOS tag | `epochs` (10), `featureSet` (`'fast'`; or `'balanced'`, `'full'`), `dominance` (0.99) |
 | `trainAdaBoost` | A segmentation model of a few kilobytes, by boosting | `iterations` (100), `threshold` (0.01), `tagFree` (`false`), `baseModel` for the path or URL of a model to go on from |
 
-The corpus is a path or an array of them. All three read from each corpus whether spaces or tabs separate its words; the option `format` (`'space'` or `'tsv'`) says it instead.
+The language is its name or its code (`'japanese'`, `'ja'`): the ISO 639-1 code (`'vi'` for Vietnamese), or the ISO 639-3 code for Classical Chinese (`'lzh'`) and Cantonese (`'yue'`). The corpus is a path or an array of them. All three read from each corpus whether spaces or tabs separate its words; the option `format` (`'space'` or `'tsv'`) says it instead.
 
 The options are those of [`litsea train`](../litsea-cli/train.md), and the same corpora and options give the same model. [Training Models](../training-guide/training-models.md) says how to choose them.
 
@@ -148,11 +146,11 @@ Every error carries a `code`, matching the error kinds the other bindings expose
 | `err.code` | Raised when |
 |-----------|-------------|
 | `invalid_argument` | Unknown language name, unknown feature set or corpus format, a corpus without the tags `trainPos` needs, an option out of its range, `userWordsGate` outside `0`–`1`, a `userWordTags` value that is not a UPOS tag, unknown model URI scheme |
-| `model` | Download failed, or the file is a legacy joint POS model (no longer supported; retrain with `litsea train --pos`) |
+| `model` | The model could not be downloaded |
 | `io` | A file could not be read or written |
-| `parse` | The model or the corpus is malformed |
+| `parse` | The model or the corpus is malformed, or the model is one of Litsea 0.20 or earlier |
 | `unsupported` | The scheme or operation is unavailable in this build |
-| `pos_unavailable` | POS tagging requested from a segmentation-only model |
+| `pos_unavailable` | POS tagging requested from a segmentation model |
 | `runtime` | Any other failure |
 
 Because `napi::Status` is a closed enum, the code reaches JavaScript two ways: synchronous calls use napi's string-status error, and asynchronous ones rebuild the JavaScript `Error` object in `Task::reject` so the property survives the rejection.

@@ -42,7 +42,8 @@ public class SegmenterTests
             Assert.True(columns.Length == 6, $"a fixture has {columns.Length} columns: {line}");
             Language language = Languages.Parse(columns[0]);
             string text = columns[4];
-            using Segmenter segmenter = Segmenter.Open(language, Model(columns[1]), UserWords(columns[3]));
+            using Segmenter segmenter = Segmenter.Open(Model(columns[1]), UserWords(columns[3]));
+            Assert.Equal(language, segmenter.Language);
             IEnumerable<string> got = columns[2] switch
             {
                 "seg" => segmenter.Segment(text),
@@ -62,11 +63,11 @@ public class SegmenterTests
         byte[] model = File.ReadAllBytes(JapanesePosModel);
         var loads = new Dictionary<string, Func<Segmenter>>
         {
-            ["path"] = () => Segmenter.Open(Language.Japanese, JapanesePosModel),
-            ["bytes"] = () => Segmenter.OpenBytes(Language.Japanese, model),
+            ["path"] = () => Segmenter.Open(JapanesePosModel),
+            ["bytes"] = () => Segmenter.OpenBytes(model),
             // `file://` and the path, as litsea reads it (not an RFC 8089
             // URI, whose file:///C:/... is no path on Windows).
-            ["URI"] = () => Segmenter.OpenUri(Language.Japanese, "file://" + JapanesePosModel.Replace('\\', '/')),
+            ["URI"] = () => Segmenter.OpenUri("file://" + JapanesePosModel.Replace('\\', '/')),
         };
         foreach ((string name, Func<Segmenter> load) in loads)
         {
@@ -74,23 +75,24 @@ public class SegmenterTests
             Assert.True(segmenter.Language == Language.Japanese && segmenter.HasPos, name);
             Assert.Equal(["これ", "は", "テスト", "です", "。"], segmenter.Segment(JapaneseText));
         }
-        using Segmenter untagged = Segmenter.Open(Language.Japanese, JapaneseModel);
+        using Segmenter untagged = Segmenter.Open(JapaneseModel);
         Assert.False(untagged.HasPos);
     }
 
     [Fact]
     public void Models_that_cannot_be_loaded()
     {
-        AssertKind(LitseaErrorKind.IO, () => Segmenter.Open(Language.Japanese, "no/such.model"));
-        AssertKind(LitseaErrorKind.InvalidArgument, () => Segmenter.Open((Language)0, JapaneseModel));
-        AssertKind(LitseaErrorKind.Parse, () => Segmenter.OpenBytes(Language.Japanese, "no model"u8));
-        Assert.Throws<LitseaException>(() => Segmenter.OpenBytes(Language.Japanese, []));
+        AssertKind(LitseaErrorKind.IO, () => Segmenter.Open("no/such.model"));
+        AssertKind(LitseaErrorKind.Parse, () => Segmenter.OpenBytes("no model"u8));
+        // A model of Litsea 0.20 or earlier, which does not name its language.
+        AssertKind(LitseaErrorKind.Parse, () => Segmenter.OpenBytes("litsea-segmentation v2\nUW4:a\t0.5\n0\n"u8));
+        Assert.Throws<LitseaException>(() => Segmenter.OpenBytes([]));
         // Nothing listens on the port: the download fails.
-        AssertKind(LitseaErrorKind.Model, () => Segmenter.OpenUri(Language.Japanese, "http://127.0.0.1:1/japanese.model"));
-        AssertKind(LitseaErrorKind.InvalidArgument, () => Segmenter.OpenUri(Language.Japanese, "ftp://127.0.0.1/japanese.model"));
-        Assert.Throws<ArgumentNullException>(() => Segmenter.Open(Language.Japanese, null!));
-        Assert.Throws<ArgumentNullException>(() => Segmenter.OpenUri(Language.Japanese, null!));
-        Assert.Throws<ArgumentException>(() => Segmenter.Open(Language.Japanese, "models/\uD800.model"));
+        AssertKind(LitseaErrorKind.Model, () => Segmenter.OpenUri("http://127.0.0.1:1/japanese.model"));
+        AssertKind(LitseaErrorKind.InvalidArgument, () => Segmenter.OpenUri("ftp://127.0.0.1/japanese.model"));
+        Assert.Throws<ArgumentNullException>(() => Segmenter.Open(null!));
+        Assert.Throws<ArgumentNullException>(() => Segmenter.OpenUri(null!));
+        Assert.Throws<ArgumentException>(() => Segmenter.Open("models/\uD800.model"));
     }
 
     /// <summary>
@@ -99,13 +101,13 @@ public class SegmenterTests
     /// mark, and "𠮷" takes two UTF-16 code units and four bytes.
     /// </summary>
     [Theory]
-    [InlineData(Language.Japanese, "japanese_pos.model", "がくせいがテストです。")]
-    [InlineData(Language.Japanese, "japanese_pos.model", "𠮷野家でご飯を食べた。")]
-    [InlineData(Language.Vietnamese, "vietnamese_pos.model", "Hôm nay trời đẹp quá.")]
-    [InlineData(Language.English, "english_pos.model", "  I live in New York.\n")]
-    public void The_tokens_cover_the_text_that_was_passed(Language language, string model, string text)
+    [InlineData("japanese_pos.model", "がくせいがテストです。")]
+    [InlineData("japanese_pos.model", "𠮷野家でご飯を食べた。")]
+    [InlineData("vietnamese_pos.model", "Hôm nay trời đẹp quá.")]
+    [InlineData("english_pos.model", "  I live in New York.\n")]
+    public void The_tokens_cover_the_text_that_was_passed(string model, string text)
     {
-        using Segmenter segmenter = Segmenter.Open(language, Model(model));
+        using Segmenter segmenter = Segmenter.Open(Model(model));
         IReadOnlyList<Token> tokens = segmenter.SegmentWithPos(text);
         IReadOnlyList<Token> untagged = segmenter.SegmentTokens(text);
         byte[] utf8 = Encoding.UTF8.GetBytes(text);
@@ -131,7 +133,7 @@ public class SegmenterTests
     [Fact]
     public void A_batch_gives_what_a_call_for_each_text_does()
     {
-        using Segmenter segmenter = Segmenter.Open(Language.Japanese, JapanesePosModel);
+        using Segmenter segmenter = Segmenter.Open(JapanesePosModel);
         string[] texts = [JapaneseText, "", "東京都に住んでいます。", "a", "𠮷野家", ""];
         IReadOnlyList<IReadOnlyList<string>> words = segmenter.SegmentBatch(texts);
         IReadOnlyList<IReadOnlyList<Token>> tokens = segmenter.SegmentWithPosBatch(texts);
@@ -150,7 +152,7 @@ public class SegmenterTests
     [Fact]
     public void Texts_that_cannot_be_segmented()
     {
-        using Segmenter segmenter = Segmenter.Open(Language.Japanese, JapaneseModel);
+        using Segmenter segmenter = Segmenter.Open(JapaneseModel);
         Assert.Throws<ArgumentException>(() => segmenter.Segment("\uD800"));
         Assert.Throws<ArgumentException>(() => segmenter.SegmentBatch([JapaneseText, "\uDC00a"]));
         Assert.Throws<ArgumentNullException>(() => segmenter.Segment(null!));
@@ -166,7 +168,7 @@ public class SegmenterTests
         const string text = "雪だるまを作る";
         static Token First(SegmenterOptions? options)
         {
-            using Segmenter segmenter = Segmenter.Open(Language.Japanese, JapanesePosModel, options);
+            using Segmenter segmenter = Segmenter.Open(JapanesePosModel, options);
             return segmenter.SegmentWithPos(text)[0];
         }
 
@@ -180,16 +182,16 @@ public class SegmenterTests
         // Options without a word, a tag or a gate are no user dictionary.
         Assert.Equal(plain, First(new SegmenterOptions()));
 
-        AssertKind(LitseaErrorKind.InvalidArgument, () => Segmenter.Open(Language.Japanese, JapaneseModel, new SegmenterOptions { UserWordsGate = 1.5 }));
-        AssertKind(LitseaErrorKind.InvalidArgument, () => Segmenter.Open(Language.Japanese, JapaneseModel, new SegmenterOptions { UserWordTags = { ["雪だるま"] = (Upos)99 } }));
-        Assert.Throws<ArgumentException>(() => Segmenter.Open(Language.Japanese, JapaneseModel, new SegmenterOptions { UserWords = { "\uD800\uD800" } }));
-        Assert.Throws<ArgumentException>(() => Segmenter.Open(Language.Japanese, JapaneseModel, new SegmenterOptions { UserWords = { null! } }));
+        AssertKind(LitseaErrorKind.InvalidArgument, () => Segmenter.Open(JapaneseModel, new SegmenterOptions { UserWordsGate = 1.5 }));
+        AssertKind(LitseaErrorKind.InvalidArgument, () => Segmenter.Open(JapaneseModel, new SegmenterOptions { UserWordTags = { ["雪だるま"] = (Upos)99 } }));
+        Assert.Throws<ArgumentException>(() => Segmenter.Open(JapaneseModel, new SegmenterOptions { UserWords = { "\uD800\uD800" } }));
+        Assert.Throws<ArgumentException>(() => Segmenter.Open(JapaneseModel, new SegmenterOptions { UserWords = { null! } }));
     }
 
     [Fact]
     public void A_segmenter_that_is_disposed()
     {
-        var segmenter = Segmenter.Open(Language.Japanese, JapanesePosModel);
+        var segmenter = Segmenter.Open(JapanesePosModel);
         segmenter.Dispose();
         segmenter.Dispose();
         Assert.Throws<ObjectDisposedException>(() => segmenter.Segment(JapaneseText));
@@ -208,7 +210,7 @@ public class SegmenterTests
     [Fact]
     public void A_call_after_Dispose_throws_while_another_call_runs()
     {
-        var segmenter = Segmenter.Open(Language.Japanese, JapanesePosModel);
+        var segmenter = Segmenter.Open(JapanesePosModel);
         // What a call that is running holds.
         bool held = false;
         segmenter.Handle.DangerousAddRef(ref held);
@@ -240,7 +242,7 @@ public class SegmenterTests
     [Fact]
     public void Threads_share_a_segmenter()
     {
-        var segmenter = Segmenter.Open(Language.Japanese, JapanesePosModel);
+        var segmenter = Segmenter.Open(JapanesePosModel);
         string[] texts = [JapaneseText, "東京都に住んでいます。", string.Concat(Enumerable.Repeat("すもももももももものうち。", 20))];
         IReadOnlyList<IReadOnlyList<Token>> want = segmenter.SegmentWithPosBatch(texts);
         using var started = new CountdownEvent(8);

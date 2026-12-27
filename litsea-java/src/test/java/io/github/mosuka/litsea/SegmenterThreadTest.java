@@ -24,8 +24,7 @@ class SegmenterThreadTest {
   @Test
   @Timeout(120)
   void threadsSharingASegmenterGetWhatOneThreadGets() throws Exception {
-    try (Segmenter segmenter =
-        Segmenter.open(Language.JAPANESE, TestSupport.model("japanese_pos.model"))) {
+    try (Segmenter segmenter = Segmenter.open(TestSupport.model("japanese_pos.model"))) {
       List<List<Token>> expected = new ArrayList<>();
       for (String text : TEXTS) {
         expected.add(segmenter.segmentWithPos(text));
@@ -64,7 +63,7 @@ class SegmenterThreadTest {
   @Test
   @Timeout(120)
   void aCloseDuringCallsLetsThemEnd() throws Exception {
-    Segmenter segmenter = Segmenter.open(Language.JAPANESE, TestSupport.model("japanese.model"));
+    Segmenter segmenter = Segmenter.open(TestSupport.model("japanese.model"));
     String text = "東京都に住んでいます。".repeat(200);
     List<String> expected = segmenter.segment(text);
     ExecutorService executor = Executors.newFixedThreadPool(THREADS);

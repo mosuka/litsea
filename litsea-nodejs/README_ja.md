@@ -21,7 +21,7 @@ Linux・macOS・Windows の x64 / arm64 向けにビルド済みバイナリを�
 | `<language>.model` | 分割 | 86KB〜3.7MB |
 | `<language>_pos.model` | 分割 + POS | 2.4〜16MB |
 
-どちらの種別かを指定する必要はありません。モデルファイル自身が種別を持っており、読み込んだモデルで何ができるかは `hasPos` が示します。
+言語も種別も、指定する必要はありません。どちらもモデルが持っていて、タグ付けに対応しているかは `hasPos` で分かります。
 
 ## 使い方
 
@@ -30,7 +30,7 @@ Linux・macOS・Windows の x64 / arm64 向けにビルド済みバイナリを�
 ```js
 import { Segmenter } from 'litsea'
 
-const seg = Segmenter.open('japanese', 'models/japanese.model')
+const seg = Segmenter.open('models/japanese.model')
 
 seg.segment('これはテストです。')
 // [ 'これ', 'は', 'テスト', 'です', '。' ]
@@ -40,19 +40,17 @@ seg.segmentBatch(['これはテストです。', '東京都から神奈川県へ
 //   [ '東京', '都', 'から', '神奈川', '県', 'へ', '引っ越し', 'た' ] ]
 ```
 
-言語名と言語コードのどちらも使えます（`Segmenter.open('ja', …)`）。言語コードは ISO 639-1 のコード（ベトナム語は `'vi'`）で、古典中国語と広東語は ISO 639-3 のコード（`'lzh'`、`'yue'`）です。
-
 空白区切りの言語では空白自体が 1 トークンとして返るため、トークンを連結すると常に入力が復元されます。
 
 ```js
-Segmenter.open('ko', 'models/korean.model').segment('안녕하세요 반갑습니다')
+Segmenter.open('models/korean.model').segment('안녕하세요 반갑습니다')
 // [ '안녕하세요', ' ', '반갑습니다' ]
 ```
 
 ### POS タグ付け
 
 ```js
-const seg = Segmenter.open('japanese', 'models/japanese_pos.model')
+const seg = Segmenter.open('models/japanese_pos.model')
 
 seg.segmentWithPos('これはテストです。')
 // [ { surface: 'これ', start: 0, end: 6, pos: 'PRON' },
@@ -68,14 +66,14 @@ seg.segmentWithPos('これはテストです。')
 Buffer.from(text).subarray(token.start, token.end).toString()   // === token.surface
 ```
 
-分割専用モデルに対して `segmentWithPos` を呼ぶと、`code === 'pos_unavailable'` のエラーが送出されます。
+分割モデルに対して `segmentWithPos` を呼ぶと、`code === 'pos_unavailable'` のエラーが送出されます。
 
 ### ユーザー辞書
 
 `userWords` に渡した語は、再学習なしで、現れた場所で 1 トークンとして出力されます。すべてのコンストラクタが、省略可能な末尾の引数として受け取ります。
 
 ```js
-const seg = Segmenter.open('japanese', 'models/japanese.model', ['雪だるま', '新幹線'])
+const seg = Segmenter.open('models/japanese.model', ['雪だるま', '新幹線'])
 
 seg.segment('雪だるまを作る')
 // [ '雪だるま', 'を', '作る' ]   （辞書なしでは [ '雪', 'だる', 'ま', 'を', '作る' ]）
@@ -86,7 +84,7 @@ seg.segment('雪だるまを作る')
 POS モデルでは、最後の引数 `userWordTags`（語と UPOS タグのオブジェクト）で、さらに語を登録できます。`segmentWithPos` は、その語のトークンに、モデル自身のタグ付けより優先して、登録したタグを付けます:
 
 ```js
-const tagged = Segmenter.open('japanese', 'models/japanese_pos.model', undefined, undefined, { チャットGPT: 'PROPN' })
+const tagged = Segmenter.open('models/japanese_pos.model', undefined, undefined, { チャットGPT: 'PROPN' })
 
 tagged.segmentWithPos('チャットGPTに聞く').map((t) => `${t.surface}/${t.pos}`)
 // [ 'チャットGPT/PROPN', 'に/ADP', '聞く/VERB' ]   （userWords に入れた場合は 'チャットGPT/NOUN'）
@@ -95,8 +93,8 @@ tagged.segmentWithPos('チャットGPTに聞く').map((t) => `${t.surface}/${t.p
 ### その他のモデル読み込み方法
 
 ```js
-Segmenter.fromBytes('korean', readFileSync('korean.model'))
-await Segmenter.fromUri('chinese', 'https://example.com/chinese.model')   // イベントループを塞がずにダウンロード
+Segmenter.fromBytes(readFileSync('korean.model'))
+await Segmenter.fromUri('https://example.com/chinese.model')   // イベントループを塞がずにダウンロード
 ```
 
 ### 学習
@@ -113,6 +111,8 @@ console.log(`accuracy: ${metrics.accuracy.toFixed(2)}%`)
 const pos = await trainPos('japanese', 'corpus_pos.txt', 'japanese_pos.model', { epochs: 20 })
 console.log(pos.stage1.accuracy, pos.stage2.accuracy)
 ```
+
+言語には、言語名と言語コードのどちらも使えます（`'japanese'`、`'ja'`）。言語コードは ISO 639-1 コード（ベトナム語なら `'vi'`）で、古典中国語と広東語は ISO 639-3 コード（`'lzh'`、`'yue'`）です。
 
 `trainAdaBoost` は、数キロバイトの分割モデルを作ります。オプションは `litsea train` コマンドと同じもので、同じモデルができます。
 
@@ -138,11 +138,11 @@ const metrics = await trainSegmentation('japanese', 'corpus.txt', 'japanese.mode
 | `err.code` | 発生条件 |
 |-----------|---------|
 | `invalid_argument` | 未知の言語名、未知の feature set やコーパスの形式、範囲外のオプション、`0`〜`1` の外の `userWordsGate`、UPOS タグでない `userWordTags` の値 |
-| `model` | ダウンロード失敗、または旧 joint POS モデル |
+| `model` | モデルをダウンロードできなかった |
 | `io` | ファイルの読み書き失敗 |
-| `parse` | モデルまたはコーパスの形式不正 |
+| `parse` | モデルまたはコーパスの形式が不正、または Litsea 0.20 以前のモデル |
 | `unsupported` | このビルドでは利用できないスキームや操作 |
-| `pos_unavailable` | 分割専用モデルに対する POS タグ付けの要求 |
+| `pos_unavailable` | 分割モデルに対する POS タグ付けの要求 |
 
 reject された Promise も、throw されたエラーと同じ `code` を持ちます。
 

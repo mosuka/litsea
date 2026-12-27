@@ -1,4 +1,7 @@
-litsea-segmentation v3
+litsea-model v1
+language	thai
+kind	segmentation
+[boundary]
 BC1:CC	-6.271697033746792
 BC1:CL	-9.704519702182775
 BC1:CM	-4.641715071236164
@@ -35000,3 +35003,4 @@ UW6:้	6.259008812147892
 UW6:๊	-6.918375195671002
 UW6:์	-48.297282457548334
 0
+[end]

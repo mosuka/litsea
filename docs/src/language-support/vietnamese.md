@@ -28,7 +28,7 @@ Korean, English and Thai:
 
 `litsea segment` joins the tokens with one space, so a space inside a
 word prints as one space and a space token between two words as three.
-With `--pos`, the tag after each word marks where it ends; the space
+With a POS model, the tag after each word marks where it ends; the space
 tokens are tagged `X`:
 
 ```text
@@ -168,7 +168,7 @@ data when not pruned, but none when pruned to 10,000 features (−0.20, SE
 0.71). So `vietnamese.model` is not pruned.
 
 For the POS model, the stage-1 templates are those above plus the
-tag-dependent ones that `--pos` adds. Of the stage-2 feature sets
+tag-dependent ones, which every POS model has. Of the stage-2 feature sets
 `fast`, `balanced` and `full` at 10 to 50 epochs (`full` up to 100),
 `full` at 70 epochs gave the best dev Tagged Word F1, 73.93%; at 50
 epochs, `full` was ahead of `fast` by 0.32 points (SE 0.14) and of
@@ -258,9 +258,9 @@ evaluation only and is not distributed.
 ## Example
 
 ```sh
-echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." | litsea segment -l vi ./models/vietnamese.model
+echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." | litsea segment ./models/vietnamese.model
 # Tôi   là   sinh viên   trường   Đại học   Bách khoa   Hà Nội .
 
-echo "Ngày 2 tháng 9 năm 1945, Việt Nam tuyên bố độc lập." | litsea segment --pos -l vietnamese ./models/vietnamese_pos.model
+echo "Ngày 2 tháng 9 năm 1945, Việt Nam tuyên bố độc lập." | litsea segment ./models/vietnamese_pos.model
 # Ngày/NOUN  /X 2/NUM  /X tháng/NOUN  /X 9/NUM  /X năm/NOUN  /X 1945/NUM ,/PUNCT  /X Việt Nam/NOUN  /X tuyên bố/VERB  /X độc lập/ADJ ./PUNCT
 ```

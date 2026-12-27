@@ -183,9 +183,9 @@ like the other treebanks' (see
 ## Example
 
 ```sh
-echo "佢唔係我嘅朋友。" | litsea segment -l cantonese ./models/cantonese.model
+echo "佢唔係我嘅朋友。" | litsea segment ./models/cantonese.model
 # 佢 唔 係 我 嘅 朋友 。
 
-echo "你食咗飯未呀？" | litsea segment --pos -l yue ./models/cantonese_pos.model
+echo "你食咗飯未呀？" | litsea segment ./models/cantonese_pos.model
 # 你/PRON 食/VERB 咗/AUX 飯/NOUN 未/ADV 呀/PART ？/PUNCT
 ```

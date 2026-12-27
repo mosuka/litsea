@@ -17,7 +17,7 @@ public sealed class TrainingTests : IDisposable
     /// <summary>Asserts that the file is a model that segments and, when <paramref name="withPos"/> is set, tags.</summary>
     private static void AssertModel(string path, bool withPos)
     {
-        using Segmenter segmenter = Segmenter.Open(Language.Japanese, path);
+        using Segmenter segmenter = Segmenter.Open(path);
         Assert.Equal(JapaneseText, string.Concat(segmenter.Segment(JapaneseText)));
         Assert.Equal(withPos, segmenter.HasPos);
     }

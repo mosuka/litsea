@@ -109,16 +109,16 @@ class TestTraining < LitseaTest
       segmentation = Litsea.train_segmentation(:japanese, CORPUS, model)
       assert_stage segmentation
       assert_equal %w[B O], segmentation.gold_per_class.keys.sort
-      seg = Litsea::Segmenter.open(:japanese, model)
+      seg = Litsea::Segmenter.open(model)
       refute seg.has_pos?
       assert_equal 'これはテストです。', seg.segment('これはテストです。').join
 
-      pos = Litsea.train_pos(:japanese, CORPUS_POS, model)
+      pos = Litsea.train_pos('Japanese', CORPUS_POS, model)
       assert_stage pos.stage1
       assert_stage pos.stage2
       assert_equal %w[B O], pos.stage1.gold_per_class.keys.sort
       assert_includes pos.stage2.gold_per_class.keys, 'NOUN'
-      seg = Litsea::Segmenter.open(:japanese, model)
+      seg = Litsea::Segmenter.open(model)
       assert seg.has_pos?
       refute_includes seg.segment_with_pos('これはテストです。').map(&:pos), nil
 
@@ -246,7 +246,7 @@ class TestTraining < LitseaTest
       assert_operator cancelled_at, :<, finished_at
       # Cancelling is no error: the model is written as far as it was trained.
       assert_stage metrics
-      assert_equal 'これはテストです。', Litsea::Segmenter.open(:japanese, model).segment('これはテストです。').join
+      assert_equal 'これはテストです。', Litsea::Segmenter.open(model).segment('これはテストです。').join
     end
   end
 end

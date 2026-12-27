@@ -22,17 +22,17 @@ pub enum ErrorKind {
     /// The caller supplied an invalid argument, such as an unknown language
     /// name or an unsupported URI scheme.
     InvalidArgument,
-    /// A model could not be obtained or is not the kind the operation needs
-    /// (including a failed download and a legacy joint POS model).
+    /// A model could not be downloaded.
     Model,
     /// An input/output operation failed.
     Io,
-    /// Model or training data could not be parsed.
+    /// Model or training data could not be parsed (including a model of an
+    /// earlier version, which this one does not read).
     Parse,
     /// The operation is not supported in this build or environment.
     Unsupported,
-    /// POS tagging was requested from a segmenter built on a
-    /// segmentation-only model.
+    /// POS tagging was requested from a segmenter built on a segmentation
+    /// model.
     PosUnavailable,
     /// A runtime failure that does not fit a more specific category.
     Runtime,
@@ -116,17 +116,6 @@ impl CoreError {
         Self::new(ErrorKind::InvalidArgument, message)
     }
 
-    /// Creates an [`ErrorKind::Model`] error.
-    ///
-    /// # Arguments
-    /// * `message` - The human-readable message.
-    ///
-    /// # Returns
-    /// The new [`CoreError`].
-    pub fn model(message: impl Into<String>) -> Self {
-        Self::new(ErrorKind::Model, message)
-    }
-
     /// Creates an [`ErrorKind::Runtime`] error.
     ///
     /// # Arguments
@@ -160,11 +149,6 @@ impl CoreError {
 impl From<LitseaError> for CoreError {
     /// Maps a [`LitseaError`] onto a [`CoreError`].
     ///
-    /// [`LitseaError::PosLearnerNotSet`] is rewritten: its message names the
-    /// Rust constructor `with_two_stage_learner()`, which means nothing to a
-    /// Python or Ruby caller, so the binding-facing message points at the
-    /// model file instead.
-    ///
     /// # Arguments
     /// * `error` - The error to convert.
     ///
@@ -177,13 +161,7 @@ impl From<LitseaError> for CoreError {
             LitseaError::InvalidInput(_) => ErrorKind::InvalidArgument,
             LitseaError::Unsupported(_) => ErrorKind::Unsupported,
             LitseaError::NothingLearned => ErrorKind::Runtime,
-            LitseaError::PosLearnerNotSet => {
-                return Self::new(
-                    ErrorKind::PosUnavailable,
-                    "this segmenter was built from a segmentation-only model; \
-                     load a two-stage POS model (for example japanese_pos.model) to tag parts of speech",
-                );
-            }
+            LitseaError::PosUnavailable => ErrorKind::PosUnavailable,
             // `LitseaError::Download` only exists when the `remote_model`
             // feature is enabled on the `litsea` crate.
             #[cfg(feature = "remote_model")]
@@ -232,29 +210,16 @@ mod tests {
 
         let unsupported = CoreError::from(LitseaError::Unsupported("nope"));
         assert_eq!(unsupported.kind(), ErrorKind::Unsupported);
-    }
 
-    #[test]
-    fn test_pos_learner_not_set_is_rewritten() {
-        let error = CoreError::from(LitseaError::PosLearnerNotSet);
-        assert_eq!(error.kind(), ErrorKind::PosUnavailable);
-        assert!(
-            error.message().contains("two-stage POS model"),
-            "message should point at the model file, got: {}",
-            error.message()
-        );
-        assert!(
-            !error.message().contains("with_two_stage_learner"),
-            "the Rust constructor name must not leak into bindings, got: {}",
-            error.message()
-        );
+        let tags = CoreError::from(LitseaError::PosUnavailable);
+        assert_eq!(tags.kind(), ErrorKind::PosUnavailable);
+        assert!(tags.message().contains("use a POS model"), "{tags}");
     }
 
     #[test]
     fn test_constructors() {
         assert_eq!(CoreError::invalid_argument("x").kind(), ErrorKind::InvalidArgument);
-        assert_eq!(CoreError::model("x").kind(), ErrorKind::Model);
         assert_eq!(CoreError::runtime("x").kind(), ErrorKind::Runtime);
-        assert_eq!(CoreError::model("boom").to_string(), "boom");
+        assert_eq!(CoreError::runtime("boom").to_string(), "boom");
     }
 }

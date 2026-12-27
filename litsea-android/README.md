@@ -20,13 +20,13 @@ It holds the native library for `arm64-v8a`, `armeabi-v7a`, `x86_64` and `x86`.
 
 ## Models are not bundled
 
-The AAR ships code only. Download a pre-trained model from the [Litsea repository](https://github.com/mosuka/litsea/tree/main/models) and put it in the assets of the app. The model file identifies itself, and `hasPos()` reports whether it tags.
+The AAR ships code only. Download a pre-trained model from the [Litsea repository](https://github.com/mosuka/litsea/tree/main/models) and put it in the assets of the app. The model names its language, and `hasPos()` reports whether it tags.
 
 ## Usage
 
 ```kotlin
 val model = context.assets.open("japanese.model").use { it.readBytes() }
-Segmenter.fromBytes(Language.JAPANESE, model).use { segmenter ->
+Segmenter.fromBytes(model).use { segmenter ->
     println(segmenter.segment("東京都に住んでいます。").joinToString(" / "))
 }
 ```

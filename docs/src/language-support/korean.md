@@ -117,5 +117,5 @@ excluded from scoring.
 ## Example
 
 ```sh
-echo "한국어 단어 분할 테스트입니다." | litsea segment -l korean ./models/korean.model
+echo "한국어 단어 분할 테스트입니다." | litsea segment ./models/korean.model
 ```

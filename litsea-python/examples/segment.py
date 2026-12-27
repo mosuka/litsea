@@ -24,10 +24,10 @@ def main() -> int:
 
     model_path, text = sys.argv[1], sys.argv[2]
 
-    # The model file identifies its own kind, so nothing here says "this is
-    # a POS model" - `has_pos` reports what was loaded.
-    segmenter = Segmenter.open("japanese", model_path)
-    print(f"model: {model_path} (has_pos={segmenter.has_pos})")
+    # The model says what language it is for and whether it tags, so nothing
+    # here does.
+    segmenter = Segmenter.open(model_path)
+    print(f"model: {model_path} (language={segmenter.language}, has_pos={segmenter.has_pos})")
 
     print("tokens:", " ".join(segmenter.segment(text)))
 
