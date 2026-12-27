@@ -85,8 +85,8 @@ pub struct JsSegmentationOptions {
     /// model is then faster, and for a language written with spaces about as
     /// good. Defaults to `false`.
     pub tag_free: Option<bool>,
-    /// How many features to keep, those with the largest weights. Without it,
-    /// all of them.
+    /// How many features to keep, those with the largest weights. The model is
+    /// then trained a second time, with these alone. Without it, all of them.
     pub prune: Option<f64>,
     /// What separates the words of the corpora: `"space"` or `"tsv"`. Without
     /// it, that is read from each corpus.

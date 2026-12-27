@@ -3135,8 +3135,8 @@ mod tests {
                 &["an ninh"],
                 "Công an ninh Bình bắt ban ninh.",
                 (
-                    &["Công an ninh", " ", "Bình", " ", "bắt", " ", "ban ninh", "."],
-                    &["Công", " ", "an ninh", " ", "Bình", " ", "bắt", " ", "ban ninh", "."],
+                    &["Công an ninh", " ", "Bình", " ", "bắt ban ninh", "."],
+                    &["Công", " ", "an ninh", " ", "Bình", " ", "bắt ban ninh", "."],
                 ),
             ),
             (

@@ -284,8 +284,8 @@ export interface SegmentationOptions {
    */
   tagFree?: boolean
   /**
-   * How many features to keep, those with the largest weights. Without it,
-   * all of them.
+   * How many features to keep, those with the largest weights. The model is
+   * then trained a second time, with these alone. Without it, all of them.
    */
   prune?: number
   /**

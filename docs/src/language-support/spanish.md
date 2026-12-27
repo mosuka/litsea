@@ -81,8 +81,8 @@ A number with plain spaces between its groups can still be cut after a
 first group of one digit: `spanish.model` cuts `1 013 000` after the `1`,
 while it keeps `1 500 000` whole. With no-break spaces it keeps both.
 
-A mark written against another with no space, such as the `:¿` of
-`dijo:¿Vienes?`, can stay in one word: the training text rarely has such
+A mark written against another with no space, such as the `,¿` of
+`Pero,¿vienes?`, can stay in one word: the training text rarely has such
 sequences.
 
 An abbreviation that the training text does not have can lose its period
@@ -185,7 +185,7 @@ price is that the tags of participles and years vary with the context.
 
 Both models are trained on the train splits of the two treebanks, half of
 each rewritten as above (28,473 sentences), with 140 sentences
-added for titles (`Sra.`) and some sentences joined into one line (21,535
+added for titles (`Sra.`) and some sentences joined into one line (21,592
 lines; issue #501, see [Preparing a
 Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line)),
 and scored on the test splits with `litsea evaluate`, space
@@ -195,19 +195,19 @@ in it. PUD and COSER are treebanks the models are not trained on.
 
 | Test split | Sentences | Rule | `spanish.model` Word F1 | `spanish_pos.model` Word F1 | Tagged Word F1 |
 |------------|----------:|-----:|------------------------:|----------------------------:|---------------:|
-| GSD | 427 | 98.22% | 99.81% | 99.81% | 93.25% |
-| GSD, `curly` | 427 | 98.32% | 99.80% | 99.80% | 93.23% |
-| GSD, `angle` | 427 | 98.32% | 99.80% | 99.80% | 93.22% |
-| GSD, `thin` | 427 | 98.32% | 99.80% | 99.80% | 93.22% |
-| AnCora | 1,721 | 98.16% | 99.94% | 99.94% | 96.13% |
+| GSD | 427 | 98.22% | 99.80% | 99.80% | 93.23% |
+| GSD, `curly` | 427 | 98.32% | 99.79% | 99.79% | 93.20% |
+| GSD, `angle` | 427 | 98.32% | 99.80% | 99.79% | 93.21% |
+| GSD, `thin` | 427 | 98.32% | 99.80% | 99.79% | 93.21% |
+| AnCora | 1,721 | 98.16% | 99.94% | 99.93% | 96.12% |
 | AnCora, `curly` | 1,721 | 98.26% | 99.94% | 99.93% | 96.12% |
-| AnCora, `angle` | 1,721 | 98.26% | 99.94% | 99.94% | 96.13% |
-| AnCora, `thin` | 1,721 | 98.26% | 99.94% | 99.94% | 96.13% |
-| PUD | 1,000 | 99.02% | 99.69% | 99.70% | 92.28% |
-| COSER | 539 | 96.82% | 99.81% | 99.79% | 89.70% |
+| AnCora, `angle` | 1,721 | 98.26% | 99.95% | 99.93% | 96.12% |
+| AnCora, `thin` | 1,721 | 98.26% | 99.95% | 99.93% | 96.12% |
+| PUD | 1,000 | 99.02% | 99.69% | 99.70% | 92.29% |
+| COSER | 539 | 96.82% | 99.79% | 99.75% | 89.69% |
 
-The GSD test split is in `resources/eval/` (`spanish_gsd_test.tsv` and
-`spanish_gsd_test_pos_spaced.tsv`). AnCora's is not (see
+The GSD test split is in `resources/eval/` (`spanish_gsd_test.tsv`).
+AnCora's is not (see
 [below](#license-of-the-training-data)); these commands rebuild it and
 score the models on it:
 
@@ -222,22 +222,22 @@ litsea evaluate models/spanish_pos.model /tmp/spanish_ancora_test.tsv
 ### spanish.model
 
 - **Training corpus**: the two train splits, half rewritten, sentences
-  added for titles, some sentences joined (21,535 lines, space-preserving TSV corpus)
+  added for titles, some sentences joined (21,592 lines, space-preserving TSV corpus)
 - **Training options**: `--tag-free`, the base templates and
-  `TW`, 10 epochs of Averaged Perceptron training, collapsed to AdaBoost
-  scalar weights, not pruned (7,609 features) -- see
+  `TW`, 10 epochs of Averaged Perceptron training, collapsed to one
+  weight per feature, not pruned (7,692 features) -- see
   [Training Procedure](../pre-trained-models.md#training-procedure)
-- **Word F1 (held-out)**: 99.81% on GSD (precision 99.85%, recall
+- **Word F1 (held-out)**: 99.80% on GSD (precision 99.84%, recall
   99.77%), 99.94% on AnCora
 - **Boundary F1 (held-out)**: 99.93% on GSD, 99.98% on AnCora
-- **File size**: ~206 KB
+- **File size**: ~208 KB
 
 ### spanish_pos.model
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `full`, stage 1 with `TW`, 10 epochs
-- **Word F1 (held-out)**: 99.81% on GSD, 99.94% on AnCora
-- **Tagged Word F1 (held-out)**: 93.25% on GSD, 96.13% on AnCora
+- **Word F1 (held-out)**: 99.80% on GSD, 99.93% on AnCora
+- **Tagged Word F1 (held-out)**: 93.23% on GSD, 96.12% on AnCora
 - **File size**: ~6.1 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#spanish_posmodel)
 

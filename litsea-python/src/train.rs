@@ -150,7 +150,8 @@ fn run<T: Send>(
 /// * `epochs` - How many times to go through the corpora.
 /// * `tag_free` - Leave out the features that read the boundaries decided
 ///   before: faster.
-/// * `prune` - How many features to keep, or `None` for all of them.
+/// * `prune` - How many features to keep, for a second training with these
+///   alone, or `None` for all of them.
 /// * `format` - `"space"` or `"tsv"`, or `None` to read it from each corpus.
 /// * `cancel` - A `CancelToken` that ends the training early.
 ///

@@ -91,19 +91,19 @@ bias + sum(weights of the features of the position)
 
 | モデル | サイズ | コーパス |
 |-------|------|----------|
-| japanese.model | 約 2.5 MB | UD Japanese-GSD |
-| chinese.model | 約 2.3 MB | UD Chinese-GSD + Chinese-GSDSimp |
-| korean.model | 約 85 KB | UD Korean-GSD |
-| english.model | 約 265 KB | UD English-EWT |
-| thai.model | 約 1.2 MB | UD Thai-TUD |
-| classical_chinese.model | 約 1.2 MB | UD Classical_Chinese-Kyoto |
-| vietnamese.model | 約 729 KB | UD Vietnamese-VTB |
+| japanese.model | 約 1.2 MB | UD Japanese-GSD |
+| chinese.model | 約 1.7 MB | UD Chinese-GSD + Chinese-GSDSimp |
+| korean.model | 約 86 KB | UD Korean-GSD |
+| english.model | 約 196 KB | UD English-EWT |
+| thai.model | 約 581 KB | UD Thai-TUD |
+| classical_chinese.model | 約 564 KB | UD Classical_Chinese-Kyoto |
+| vietnamese.model | 約 731 KB | UD Vietnamese-VTB |
 | cantonese.model | 約 3.7 MB | UD Cantonese-HK + Chinese-GSD |
 | lao.model | 約 3.1 MB | HVULao_NLP |
-| french.model | 約 263 KB | UD French-GSD + French-ParisStories + French-Rhapsodie |
+| french.model | 約 255 KB | UD French-GSD + French-ParisStories + French-Rhapsodie |
 | classical_tibetan.model | 約 3.7 MB | Tibetan in Digital Communication |
-| spanish.model | 約 206 KB | UD Spanish-AnCora + Spanish-GSD |
-| portuguese.model | 約 402 KB | UD Portuguese-Bosque (Folha) + -Porttinari + -PetroGold + -PortJur + -DANTEStocks + -Alienista |
+| spanish.model | 約 208 KB | UD Spanish-AnCora + Spanish-GSD |
+| portuguese.model | 約 399 KB | UD Portuguese-Bosque (Folha) + -Porttinari + -PetroGold + -PortJur + -DANTEStocks + -Alienista |
 | japanese_pos.model | 約 8.2 MB | UD Japanese-GSD（品詞） |
 | chinese_pos.model | 約 12 MB | UD Chinese-GSD + Chinese-GSDSimp（品詞） |
 | korean_pos.model | 約 4.1 MB | UD Korean-GSD（品詞） |
@@ -118,7 +118,7 @@ bias + sum(weights of the features of the position)
 | spanish_pos.model | 約 6.1 MB | UD Spanish-AnCora + Spanish-GSD（品詞） |
 | portuguese_pos.model | 約 5.2 MB | UD Portuguese-Bosque (Folha) + -Porttinari + -PetroGold + -PortJur + -DANTEStocks + -Alienista（品詞） |
 
-単語分割モデル（`<language>.model`。[事前学習済みモデル](../pre-trained-models.md)を参照）は約 85 KB〜3.7 MB で、アプリケーションへの直接埋め込みや HTTP 配信に十分な小ささです。品詞モデル（`*_pos.model`）は、語彙表とタグごとの重みも持つので、数メガバイト以上になります。
+単語分割モデル（`<language>.model`。[事前学習済みモデル](../pre-trained-models.md)を参照）は約 86 KB〜3.7 MB で、アプリケーションへの直接埋め込みや HTTP 配信に十分な小ささです。品詞モデル（`*_pos.model`）は、語彙表とタグごとの重みも持つので、数メガバイト以上になります。
 
 ## 互換性
 

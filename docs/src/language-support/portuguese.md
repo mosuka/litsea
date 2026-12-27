@@ -60,9 +60,9 @@ unchanged.
 Pronouns of the first and second person are rare in the training text, and
 the models can leave them attached: `Dá-me` stays one word, with a wrong tag.
 Of the pronouns after a hyphen in the test splits, `portuguese_pos.model`
-cuts off 223 of 223 in PetroGold, 49 of 50 in Porttinari, 71 of 72 in PortJur
+cuts off 222 of 223 in PetroGold, 50 of 50 in Porttinari, 70 of 72 in PortJur
 and 121 of 129 in Alienista. In UD Portuguese-PPrincipe, which the models are
-not trained on, it cuts off 152 of 207, and 48 of the 55 others are `-me` and
+not trained on, it cuts off 151 of 207, and 46 of the 56 others are `-me` and
 `-te`.
 
 Since `ao` is cut, a word that starts with the same letters and is not in the
@@ -168,7 +168,7 @@ less.
 
 Both models are trained on the train splits above (21,070 sentences), with
 940 sentences added for titles and initials and some sentences joined into
-one line (17,394 lines; see [Preparing a
+one line (17,427 lines; see [Preparing a
 Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line)),
 and scored on the test splits with `litsea evaluate`, space
 tokens excluded from scoring. "Rule" splits at spaces and around each
@@ -178,23 +178,22 @@ trained on the last four sets.
 
 | Test split | Sentences | Rule | `portuguese.model` Word F1 | Joined | `portuguese_pos.model` Word F1 | Tagged Word F1 |
 |------------|----------:|-----:|---------------------------:|-------:|-------------------------------:|---------------:|
-| Alienista | 400 | 95.50% | 99.80% | 99.80% | 99.80% | 92.47% |
-| Bosque, Folha | 521 | 96.55% | 99.81% | 99.78% | 99.79% | 92.88% |
-| Porttinari | 1,683 | 97.54% | 99.92% | 99.92% | 99.93% | 94.91% |
-| PetroGold | 1,039 | 94.04% | 99.66% | 99.63% | 99.67% | 95.75% |
-| PortJur | 401 | 95.49% | 99.76% | 99.76% | 99.78% | 96.19% |
-| DANTEStocks | 501 | 69.37% | 99.07% | 99.07% | 99.35% | 93.04% |
-| Bosque, PÚBLICO | 646 | 95.85% | 99.84% | 99.81% | 99.84% | 91.32% |
-| GSD | 1,200 | 97.56% | 99.87% | 99.86% | 99.85% | 91.68% |
-| PUD | 1,000 | 98.06% | 99.45% | 99.42% | 99.50% | 89.57% |
-| PPrincipe | 1,527 | 94.49% | 99.46% | 99.42% | 99.44% | 91.34% |
+| Alienista | 400 | 95.50% | 99.78% | 99.78% | 99.80% | 92.49% |
+| Bosque, Folha | 521 | 96.55% | 99.78% | 99.75% | 99.78% | 92.88% |
+| Porttinari | 1,683 | 97.54% | 99.92% | 99.92% | 99.93% | 94.89% |
+| PetroGold | 1,039 | 94.04% | 99.64% | 99.61% | 99.69% | 95.79% |
+| PortJur | 401 | 95.49% | 99.83% | 99.83% | 99.80% | 96.19% |
+| DANTEStocks | 501 | 69.37% | 99.05% | 99.05% | 99.31% | 92.95% |
+| Bosque, PÚBLICO | 646 | 95.85% | 99.83% | 99.81% | 99.85% | 91.26% |
+| GSD | 1,200 | 97.56% | 99.87% | 99.85% | 99.86% | 91.69% |
+| PUD | 1,000 | 98.06% | 99.47% | 99.45% | 99.49% | 89.56% |
+| PPrincipe | 1,527 | 94.49% | 99.42% | 99.38% | 99.40% | 91.34% |
 
 PUD cuts `tornou-se` into three words (`tornou`, `-`, `se`), unlike the
 treebanks of the training data, which is the most frequent difference there.
 
 The Alienista test split is in `resources/eval/`
-(`portuguese_alienista_test.tsv` and
-`portuguese_alienista_test_pos_spaced.tsv`). The others are not (see
+(`portuguese_alienista_test.tsv`). The others are not (see
 [below](#license-of-the-training-data)). These commands rebuild that of
 PortJur and score the models on it; `pt`, `pt-petrogold` and `pt-dantestocks`
 work the same way:
@@ -217,22 +216,22 @@ awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = CF/' "$test" > /tmp/bosque_fol
 ### portuguese.model
 
 - **Training corpus**: the six train splits, sentences added for titles and
-  initials, some sentences joined (17,394 lines, space-preserving TSV corpus)
+  initials, some sentences joined (17,427 lines, space-preserving TSV corpus)
 - **Training options**: `--tag-free`, the base templates and
-  `TW`, 20 epochs of Averaged Perceptron training, collapsed to AdaBoost
-  scalar weights, not pruned (14,918 features) -- see
+  `TW`, 20 epochs of Averaged Perceptron training, collapsed to one
+  weight per feature, not pruned (14,801 features) -- see
   [Training Procedure](../pre-trained-models.md#training-procedure)
-- **Word F1 (held-out)**: 99.80% on Alienista (precision 99.82%, recall
-  99.77%), 99.92% on Porttinari
-- **Boundary F1 (held-out)**: 99.93% on Alienista, 99.97% on Porttinari
-- **File size**: ~402 KB
+- **Word F1 (held-out)**: 99.78% on Alienista (precision 99.81%, recall
+  99.75%), 99.92% on Porttinari
+- **Boundary F1 (held-out)**: 99.92% on Alienista, 99.97% on Porttinari
+- **File size**: ~399 KB
 
 ### portuguese_pos.model
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `full`, stage 1 with `TW`, 20 epochs
 - **Word F1 (held-out)**: 99.80% on Alienista, 99.93% on Porttinari
-- **Tagged Word F1 (held-out)**: 92.47% on Alienista, 94.91% on Porttinari
+- **Tagged Word F1 (held-out)**: 92.49% on Alienista, 94.89% on Porttinari
 - **File size**: ~5.2 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#portuguese_posmodel)
 

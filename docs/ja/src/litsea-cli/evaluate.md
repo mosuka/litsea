@@ -100,7 +100,7 @@ litsea evaluate models/vietnamese.model resources/eval/vietnamese_vtb_test.tsv
 litsea evaluate models/french.model resources/eval/french_gsd_test.tsv
 litsea evaluate models/spanish.model resources/eval/spanish_gsd_test.tsv
 litsea evaluate models/portuguese.model resources/eval/portuguese_alienista_test.tsv
-litsea evaluate models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
+litsea evaluate models/japanese_pos.model resources/eval/japanese_gsd_test.txt
 ```
 
 各コマンドはメトリクスを stderr に出力します。最初のコマンドの出力は次のとおりです:
@@ -108,16 +108,17 @@ litsea evaluate models/japanese_pos.model resources/eval/japanese_gsd_test_pos.t
 ```text
 Evaluation Metrics:
   Sentences: 543
-  Word Precision: 97.20%
-  Word Recall: 97.19%
-  Word F1: 97.20%
+  Word Precision: 97.17%
+  Word Recall: 97.16%
+  Word F1: 97.16%
   Boundary Precision: 98.79%
   Boundary Recall: 98.78%
   Boundary F1: 98.79%
 ```
 
-品詞モデルとタグ付きのコーパス（最後のコマンド）では境界の行は出力されず、単語メトリクスの後に
-タグ付き単語のメトリクスが続きます:
+ゴールドファイルにはタグが付いていますが、分割モデルの採点では使いません。品詞モデル
+（最後のコマンド）では境界の行は出力されず、単語メトリクスの後にタグ付き単語の
+メトリクスが続きます:
 
 ```text
 Evaluation Metrics (POS):
@@ -143,23 +144,5 @@ litsea evaluate --user-words words.txt --user-words-gate 0.5 models/japanese.mod
 メトリクスでタグの効果が分かります:
 
 ```sh
-litsea evaluate --user-words words.txt models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
+litsea evaluate --user-words words.txt models/japanese_pos.model resources/eval/japanese_gsd_test.txt
 ```
-
-テキストに空白がある言語（[言語間の違い](../language-support/overview.md#言語間の違い)を参照）の二段構成モデルは、空白保持コーパスで
-学習しているため（issue #198）、`*_pos_spaced.tsv` のゴールドで評価してください -- この
-プロトコルは、学習時と、`segment` が実際に受け取るスペース付きのテキストの双方に一致します:
-
-```sh
-litsea evaluate models/korean_pos.model resources/eval/korean_gsd_test_pos_spaced.tsv
-litsea evaluate models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
-litsea evaluate models/thai_pos.model resources/eval/thai_tud_test_pos_spaced.tsv
-litsea evaluate models/vietnamese_pos.model resources/eval/vietnamese_vtb_test_pos_spaced.tsv
-litsea evaluate models/french_pos.model resources/eval/french_gsd_test_pos_spaced.tsv
-litsea evaluate models/spanish_pos.model resources/eval/spanish_gsd_test_pos_spaced.tsv
-litsea evaluate models/portuguese_pos.model resources/eval/portuguese_alienista_test_pos_spaced.tsv
-```
-
-韓国語と英語の `*_pos.txt` のゴールドは、issue #198 以前に使っていた空白非保持の
-プロトコルを測るもので、以前に公開した数値を再現するためだけに残しています
-（[事前学習済みモデル](../pre-trained-models.md#english_posmodel) 参照）。

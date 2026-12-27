@@ -14,10 +14,10 @@
   edge of a run of letters, as in English. The models are trained on the
   train splits of UD French-GSD, French-ParisStories and French-Rhapsodie
   (CC BY-SA 4.0), half of the sentences rewritten with U+2019 apostrophes
-  and the no-break spaces of typeset French. `models/french.model` (263 KB, tag-free, not
-  pruned) scores word F1 99.77% on the GSD test split, 99.73% on
-  ParisStories' and 99.61% on Rhapsodie's, and `models/french_pos.model`
-  (4.8 MB, `full`) 99.79% and tagged word F1 94.78% on GSD. The GSD test
+  and the no-break spaces of typeset French. `models/french.model` (255 KB, tag-free, not
+  pruned) scores word F1 99.78% on the GSD test split, 99.61% on
+  ParisStories' and 99.59% on Rhapsodie's, and `models/french_pos.model`
+  (4.8 MB, `full`) 99.81% and tagged word F1 94.77% on GSD. The GSD test
   split is in `resources/eval`. `scripts/download_udtreebank.sh` takes
   `fr`, `fr-parisstories` and `fr-rhapsodie`. The `external_corpus` and
   `segment_into` benches run both models on `resources/madame_bovary.txt`
@@ -48,10 +48,10 @@
   verb is a word of its own (`hacer`, `se`). The models are trained on the
   train splits of UD Spanish-AnCora (CC BY 4.0) and Spanish-GSD (CC BY-SA
   4.0), half of the sentences rewritten with guillemets or curly quotation
-  marks, dashes and no-break spaces. `models/spanish.model` (206 KB, tag-free, not
-  pruned) scores word F1 99.81% on the GSD test split and 99.94% on
+  marks, dashes and no-break spaces. `models/spanish.model` (208 KB, tag-free, not
+  pruned) scores word F1 99.80% on the GSD test split and 99.94% on
   AnCora's, and `models/spanish_pos.model` (6.1 MB, `full`) tagged word F1
-  93.25% and 96.13%. The GSD test split is in `resources/eval`.
+  93.23% and 96.12%. The GSD test split is in `resources/eval`.
   `scripts/download_udtreebank.sh` takes `es` and `es-gsd`. The
   `external_corpus` and `segment_into` benches run both models on
   `resources/los_pazos_de_ulloa.txt` (Pardo Bazán, ~505 KB, Project
@@ -66,10 +66,10 @@
   are trained on the train splits of UD Portuguese-Porttinari, -PetroGold,
   -PortJur, -DANTEStocks, -Alienista and, of -Bosque, the sentences from
   Folha de S. Paulo; see the License chapter of the documentation for what
-  is known of the rights to the texts. `models/portuguese.model` (402 KB,
-  tag-free, not pruned) scores word F1 99.80% on the Alienista test split
+  is known of the rights to the texts. `models/portuguese.model` (399 KB,
+  tag-free, not pruned) scores word F1 99.78% on the Alienista test split
   and 99.92% on Porttinari's, and `models/portuguese_pos.model` (5.2 MB,
-  `full`) tagged word F1 92.47% and 94.91%. The Alienista test split is in
+  `full`) tagged word F1 92.49% and 94.89%. The Alienista test split is in
   `resources/eval`. `scripts/download_udtreebank.sh` takes `pt`,
   `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks` and
   `pt-alienista`. The `external_corpus` and `segment_into` benches run both
@@ -101,6 +101,11 @@
   another form than the options said gave a score near 0% without an error.
 - `litsea model info` shows what a model file holds, and `litsea model prune`
   keeps only the features with the largest weights (#504).
+- `litsea train --prune <N>` and the `prune` option of the bindings and of
+  `litsea::train` make a smaller segmentation model (#504). They train a
+  second time with the features that are kept alone, so half of the features
+  can give the same quality: on the dev split of UD Japanese-GSD, 40,000
+  features score word F1 96.94%, and 96.30% without the second training.
 - `litsea::Corpus` and `litsea::train` (`segmentation`, `pos`, `adaboost`)
   train a model from a corpus in the library, without features files (#504).
 - `litsea::Model` is a model as its file holds it: its language, its kind and
@@ -143,22 +148,45 @@
   A new language needs one entry in `Sample.kt`, and no expected words in
   the tests of the app, which serve a few models to it on the device.
 
+- The bundled models are trained again with `litsea corpus` and `litsea
+  train` (#504), and the commands of the documentation give the same files
+  byte for byte. The five segmentation models that are pruned are smaller:
+
+  | Model | File size | Word F1 on the test split |
+  |-------|-----------|---------------------------|
+  | `japanese.model` | 1.2 MB (2.5 MB) | 97.16% (97.20%) |
+  | `chinese.model` | 1.7 MB (2.3 MB) | 90.73% (90.46%), Simplified 90.62% (90.33%) |
+  | `english.model` | 196 KB (266 KB) | 98.55% (98.59%) |
+  | `thai.model` | 581 KB (1.2 MB) | 89.00% (89.05%) |
+  | `classical_chinese.model` | 564 KB (1.2 MB) | 98.25% (98.31%) |
+
+  In parentheses are the values of 0.20.0. The Cantonese, Lao, Japanese POS,
+  Chinese POS, Thai POS and Classical Chinese POS models have the weights
+  that they had.
+
 - The English, Korean and Vietnamese models, for segmentation and POS, are
-  retrained with some of the training sentences joined into one line, as
-  are the new French and Spanish ones (#501), and cut the period that ends
-  a sentence inside a line: `english.model` split `I went home. She
+  trained with some of the training sentences joined into one line, as
+  are the new French, Spanish and Portuguese ones (#501), and cut the period
+  that ends a sentence inside a line: `english.model` split `I went home. She
   stayed.` with `home.` as one word. On the test splits with up to five
-  sentences per line, word F1 rose from 94.54% to 98.51% in English, from
-  99.82% to 99.88% in Korean and from 90.42% to 90.83% in Vietnamese. On
-  lines of one sentence it is 98.55% (98.59%), 99.88% (99.91%) and 90.88%
-  (91.07%), and word and tagged word F1 of the POS models are 98.58% and
-  90.78% (98.59% and 90.82%), 99.84% and 93.89% (99.88% and 94.00%), and
-  90.69% and 80.17% (91.08% and 80.41%). Common titles (`Mrs.`, `Prof.`)
+  sentences per line, word F1 rose from 94.54% to 98.50% in English, from
+  99.82% to 99.90% in Korean and from 90.42% to 90.96% in Vietnamese. On
+  lines of one sentence it is 98.55% (98.59%), 99.90% (99.91%) and 90.93%
+  (91.07%), and word and tagged word F1 of the POS models are 98.59% and
+  90.79% (98.59% and 90.82%), 99.88% and 94.06% (99.88% and 94.00%), and
+  91.14% and 80.43% (91.08% and 80.41%). Common titles (`Mrs.`, `Prof.`)
   stay whole, but another abbreviation that the training corpus has rarely
   or never before a capitalized word (`Inc.` in English, initials in
   Vietnamese) can lose its period there; a user dictionary
   (`--user-words`) keeps it whole. A sentence that ends with a single
   capital letter (`So did I.`) can still keep its period in the word.
+
+- Each gold corpus of `resources/eval` is one tagged file, such as
+  `english_ewt_test.tsv`, for both kinds of models (#504). The files with
+  `_pos` or `_pos_spaced` in their names are gone: the tagged words are now in
+  the file without it. So are `korean_gsd_test_pos.txt` and
+  `english_ewt_test_pos.txt`, which had no spaces and served only to measure
+  the models from before #198.
 
 ### Changed (breaking)
 
@@ -168,7 +196,7 @@
 
   - There is one [format](docs/src/advanced/model-file-format.md) for both
     kinds of models, which starts with the line `litsea-model v1`. The
-    bundled models are in it, with the weights they had
+    bundled models are in it
   - The models of litsea 0.20 and earlier do not load: the error says to use
     the model released with this version, or to train again. Nor does an
     earlier litsea load the new ones
@@ -260,7 +288,9 @@
   litsea train -l english --tag-free --epochs 100 --prune 10000 corpus.tsv english.model
   ```
 
-  The models have the same weights as before. What changed in the command:
+  The models have the same weights as before, except with `--prune`: it
+  keeps the features that the script kept, and trains again with them. What
+  changed in the command:
 
   - `litsea extract` is gone, and `litsea train` takes corpora, not
     features files. `-l` is required
@@ -276,7 +306,7 @@
   - `--perceptron`, and with it `-m` for a perceptron, are gone
   - `scripts/collapse_binary_perceptron.py` and
     `scripts/prune_adaboost_model.py` are gone; the second is `litsea model
-    prune`
+    prune`, or `litsea train --prune` for a better model of the same size
 
 - `scripts/corpus_udtreebank.sh` and `scripts/attach_punctuation.py` are
   gone (#504). Use `litsea corpus`:

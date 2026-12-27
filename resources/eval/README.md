@@ -10,114 +10,89 @@ train split, so the Classical Chinese files measure text from works the
 models have seen.
 UD Cantonese-HK has only a test split, and the bundled Cantonese models
 are trained on it (with the UD Chinese-GSD train split), so the Cantonese
-files are **not** held out for them: they score the models on their own
+file is **not** held out for them: it scores the models on their own
 training text. The held-out numbers, from models trained without the
 scored document, are in
 [Cantonese](../../docs/src/language-support/cantonese.md).
-There are no Lao files: the Lao models are trained on HVULao_NLP, whose
+There is no Lao file: the Lao models are trained on HVULao_NLP, whose
 sentences come from Lao websites that gave no stated rights to
 redistribute them, so `scripts/download_hvulao.sh` and
 `scripts/corpus_hvulao.py` rebuild its test split instead (see
 [Lao](../../docs/src/language-support/lao.md#rebuilding-the-gold-files)).
-The Classical Tibetan files are not from a UD treebank but from the corpus
+The Classical Tibetan file is not from a UD treebank but from the corpus
 of the project Tibetan in Digital Communication: the last fifth of the pages
 of its four texts. The bundled models are trained on the whole corpus, so
-these files are **not** held out for them either. The held-out numbers, from
+this file is **not** held out for them either. The held-out numbers, from
 models trained without the scored texts, are in
 [Classical Tibetan](../../docs/src/language-support/classical-tibetan.md#pre-trained-models).
 
-| File | Format | Source |
-|------|--------|--------|
-| `japanese_gsd_test.txt` | space-separated words | [UD_Japanese-GSD](https://github.com/UniversalDependencies/UD_Japanese-GSD) `ja_gsd-ud-test.conllu` |
-| `chinese_gsd_test.txt` | space-separated words | [UD_Chinese-GSD](https://github.com/UniversalDependencies/UD_Chinese-GSD) `zh_gsd-ud-test.conllu` (Traditional characters) |
-| `chinese_gsdsimp_test.txt` | space-separated words | [UD_Chinese-GSDSimp](https://github.com/UniversalDependencies/UD_Chinese-GSDSimp) `zh_gsdsimp-ud-test.conllu` (the same sentences in Simplified characters) |
-| `korean_gsd_test.tsv` | space-preserving TSV | [UD_Korean-GSD](https://github.com/UniversalDependencies/UD_Korean-GSD) `ko_gsd-ud-test.conllu` |
-| `english_ewt_test.tsv` | space-preserving TSV | [UD_English-EWT](https://github.com/UniversalDependencies/UD_English-EWT) `en_ewt-ud-test.conllu` |
-| `*_gsd_test_pos.txt` / `chinese_gsdsimp_test_pos.txt` / `english_ewt_test_pos.txt` | `word/POS` | same sources |
-| `korean_gsd_test_pos_spaced.tsv` | space-preserving TSV of `word/POS` tokens | UD_Korean-GSD `ko_gsd-ud-test.conllu` |
-| `english_ewt_test_pos_spaced.tsv` | space-preserving TSV of `word/POS` tokens | UD_English-EWT `en_ewt-ud-test.conllu` |
-| `thai_tud_test.tsv` | space-preserving TSV | [UD_Thai-TUD](https://github.com/UniversalDependencies/UD_Thai-TUD) `th_tud-ud-test.conllu` |
-| `thai_tud_test_pos_spaced.tsv` | space-preserving TSV of `word/POS` tokens | UD_Thai-TUD `th_tud-ud-test.conllu` |
-| `classical_chinese_kyoto_test.txt` | space-separated words | [UD_Classical_Chinese-Kyoto](https://github.com/UniversalDependencies/UD_Classical_Chinese-Kyoto) `lzh_kyoto-ud-test.conllu` |
-| `classical_chinese_kyoto_test_pos.txt` | `word/POS` | same source |
-| `classical_chinese_kyoto_test_par.txt` / `classical_chinese_kyoto_test_par_pos.txt` | the same, one paragraph per line | same source |
-| `vietnamese_vtb_test.tsv` | space-preserving TSV | [UD_Vietnamese-VTB](https://github.com/UniversalDependencies/UD_Vietnamese-VTB) `vi_vtb-ud-test.conllu` |
-| `vietnamese_vtb_test_pos_spaced.tsv` | space-preserving TSV of `word/POS` tokens | UD_Vietnamese-VTB `vi_vtb-ud-test.conllu` |
-| `cantonese_hk_test.txt` | space-separated words | [UD_Cantonese-HK](https://github.com/UniversalDependencies/UD_Cantonese-HK) `yue_hk-ud-test.conllu` (the whole treebank, Traditional characters) |
-| `cantonese_hk_test_pos.txt` | `word/POS` | same source |
-| `french_gsd_test.tsv` | space-preserving TSV | [UD_French-GSD](https://github.com/UniversalDependencies/UD_French-GSD) `fr_gsd-ud-test.conllu` |
-| `french_gsd_test_pos_spaced.tsv` | space-preserving TSV of `word/POS` tokens | UD_French-GSD `fr_gsd-ud-test.conllu` |
-| `spanish_gsd_test.tsv` | space-preserving TSV | [UD_Spanish-GSD](https://github.com/UniversalDependencies/UD_Spanish-GSD) `es_gsd-ud-test.conllu` |
-| `spanish_gsd_test_pos_spaced.tsv` | space-preserving TSV of `word/POS` tokens | UD_Spanish-GSD `es_gsd-ud-test.conllu` |
-| `portuguese_alienista_test.tsv` | space-preserving TSV | [UD_Portuguese-Alienista](https://github.com/UniversalDependencies/UD_Portuguese-Alienista) `pt_alienista-ud-test.conllu` |
-| `portuguese_alienista_test_pos_spaced.tsv` | space-preserving TSV of `word/POS` tokens | UD_Portuguese-Alienista `pt_alienista-ud-test.conllu` |
-| `classical_tibetan_tidc_test.tsv` | space-preserving TSV, one page per line | [classical-tibetan-corpus](https://github.com/tibetan-nlp/classical-tibetan-corpus) at commit ef1be0ab (`mdzangs_blun`, `bu_ston`, `mila`, `marpa`) |
-| `classical_tibetan_tidc_test_pos_spaced.tsv` | space-preserving TSV of `word/POS` tokens, one page per line | same source |
+| File | Source |
+|------|--------|
+| `japanese_gsd_test.txt` | [UD_Japanese-GSD](https://github.com/UniversalDependencies/UD_Japanese-GSD) `ja_gsd-ud-test.conllu` |
+| `chinese_gsd_test.txt` | [UD_Chinese-GSD](https://github.com/UniversalDependencies/UD_Chinese-GSD) `zh_gsd-ud-test.conllu` (Traditional characters) |
+| `chinese_gsdsimp_test.txt` | [UD_Chinese-GSDSimp](https://github.com/UniversalDependencies/UD_Chinese-GSDSimp) `zh_gsdsimp-ud-test.conllu` (the same sentences in Simplified characters) |
+| `classical_chinese_kyoto_test.txt` | [UD_Classical_Chinese-Kyoto](https://github.com/UniversalDependencies/UD_Classical_Chinese-Kyoto) `lzh_kyoto-ud-test.conllu` |
+| `classical_chinese_kyoto_test_par.txt` | the same source, one paragraph per line |
+| `cantonese_hk_test.txt` | [UD_Cantonese-HK](https://github.com/UniversalDependencies/UD_Cantonese-HK) `yue_hk-ud-test.conllu` (the whole treebank, Traditional characters) |
+| `korean_gsd_test.tsv` | [UD_Korean-GSD](https://github.com/UniversalDependencies/UD_Korean-GSD) `ko_gsd-ud-test.conllu` |
+| `english_ewt_test.tsv` | [UD_English-EWT](https://github.com/UniversalDependencies/UD_English-EWT) `en_ewt-ud-test.conllu` |
+| `thai_tud_test.tsv` | [UD_Thai-TUD](https://github.com/UniversalDependencies/UD_Thai-TUD) `th_tud-ud-test.conllu` |
+| `vietnamese_vtb_test.tsv` | [UD_Vietnamese-VTB](https://github.com/UniversalDependencies/UD_Vietnamese-VTB) `vi_vtb-ud-test.conllu` |
+| `french_gsd_test.tsv` | [UD_French-GSD](https://github.com/UniversalDependencies/UD_French-GSD) `fr_gsd-ud-test.conllu` |
+| `spanish_gsd_test.tsv` | [UD_Spanish-GSD](https://github.com/UniversalDependencies/UD_Spanish-GSD) `es_gsd-ud-test.conllu` |
+| `portuguese_alienista_test.tsv` | [UD_Portuguese-Alienista](https://github.com/UniversalDependencies/UD_Portuguese-Alienista) `pt_alienista-ud-test.conllu` |
+| `classical_tibetan_tidc_test.tsv` | [classical-tibetan-corpus](https://github.com/tibetan-nlp/classical-tibetan-corpus) at commit ef1be0ab (`mdzangs_blun`, `bu_ston`, `mila`, `marpa`), one page per line |
 
-The `*_pos_spaced.tsv` files evaluate the Korean and English two-stage POS
-models via `litsea evaluate`. Since issue #198 those
-models are also *trained* on this space-preserving protocol, so these are
-the gold files that match both their training and their real input -- use
-them for current quality. The `*_gsd_test_pos.txt` / `english_ewt_test_pos.txt`
-files measure the older unspaced protocol and are kept for reproducing
-previously published numbers. Space tokens in the `_spaced.tsv` files
-carry no `/POS` suffix -- CoNLL-U has no UPOS annotation for whitespace,
-and they are excluded from scoring regardless (see
-[Pre-trained Models](../../docs/src/pre-trained-models.md#korean_posmodel)).
-The Thai models are trained and evaluated on the same space-preserving
-protocol (issue #332): Thai writes no space between most words, but its
-real text does have spaces, between phrases and sentences, so Thai has
-only the `.tsv` files.
-Japanese and Chinese don't need an equivalent: their real text has no
-spaces, so their existing `*_gsd_test_pos.txt` (and
-`chinese_gsdsimp_test_pos.txt`) already represents real-world usage.
-Cantonese is written without spaces too, so it has the `.txt` files only.
-Neither does Classical Chinese, but Kyoto's sentences are short (5.2
-characters on average), so its gold also comes with the sentences of a
-paragraph on one line (`*_par*.txt`, issue #334), the shape of real
-text.
-Vietnamese has only the `.tsv` files too (issue #333): it puts a space
-between syllables, and a word can span several of them (`sinh viên`), so
-only a format that separates the tokens with tabs keeps such a word whole.
-A space between two words is a token of its own there, as in the Korean,
-English and Thai files.
-French has only the `.tsv` files too (issue #437), like English. A token
-such as `du` (`de` + `le`), which UD splits into words that do not spell
-it, is one token in them, with the tag of its first word (`du/ADP`), as
-`litsea corpus convert` writes it. The French models are also
-trained on UD French-ParisStories and UD French-Rhapsodie (spoken French),
-whose test-split numbers are in
-[French](../../docs/src/language-support/french.md); their files are not
-here.
-Spanish has only the `.tsv` files too (issue #474). `del` and `al` are one
-token each, as `du` is for French, and a pronoun attached to its verb is a
-token of its own, also where the verb gains an accent (`situándo`, `se`).
-The Spanish models are also trained on UD Spanish-AnCora, whose license has
-unclear points, so its files are not here;
-[Spanish](../../docs/src/language-support/spanish.md#pre-trained-models)
-gives the commands that rebuild them.
-Portuguese has only the `.tsv` files too (issue #465). Contractions such as
-`do` are one token each, as `du` is for French, and a pronoun after a hyphen
-is a token of its own, with the hyphen (`tornou`, `-se`). The Portuguese
-models are trained on five other UD treebanks as well. Their files are not
-here, since the rights to their texts are unclear or, for UD
-Portuguese-PortJur, they name private persons;
-[Portuguese](../../docs/src/language-support/portuguese.md#pre-trained-models)
-gives the commands that rebuild them.
+Every word has a tag (`word/POS`). One file scores both models of a language:
+`litsea evaluate` leaves the tags out for a segmentation model.
+
+The `.txt` files have a space between two words, for languages that are
+written without spaces. The `.tsv` files have a tab between two tokens and
+keep the spaces of the text as tokens of their own, as the training corpora
+of these languages do. A space token has no tag, since CoNLL-U has none for
+it, and is not scored.
+
+- Thai writes no space between most words, but real text has spaces between
+  phrases and sentences (issue #332).
+- Vietnamese puts a space between syllables, and a word can span several of
+  them (`sinh viên`, issue #333).
+- The sentences of Kyoto are short (5.2 characters on average), so the
+  Classical Chinese gold also comes with the sentences of a paragraph on one
+  line, the shape of real text (issue #334).
+- A French token such as `du` (`de` + `le`), which UD splits into words that
+  do not spell it, is one token, with the tag of its first word (`du/ADP`),
+  and so are `del` in Spanish and `do` in Portuguese. A Spanish pronoun
+  attached to its verb is a token of its own, also where the verb gains an
+  accent (`situándo`, `se`), and so is a Portuguese one after a hyphen, with
+  the hyphen (`tornou`, `-se`).
+- The French, Spanish and Portuguese models are trained on other UD treebanks
+  as well, whose files are not here: UD Spanish-AnCora has a license with
+  unclear points, the rights to the texts of the Portuguese ones are unclear,
+  or, for UD Portuguese-PortJur, they name private persons.
+  [French](../../docs/src/language-support/french.md),
+  [Spanish](../../docs/src/language-support/spanish.md#pre-trained-models) and
+  [Portuguese](../../docs/src/language-support/portuguese.md#pre-trained-models)
+  have the scores on them, the last two the commands that rebuild them.
+
+Until Litsea 0.20, the files without tags and those with tags were separate
+(`*_test_pos.txt`, `*_test_pos_spaced.tsv`), and there were Korean and English
+files without the spaces of the text (`korean_gsd_test_pos.txt`,
+`english_ewt_test_pos.txt`), the shape that their POS models were trained on
+before issue #198.
 
 ## License
 
 Unlike the rest of this repository (MIT), the files in this
-directory, but for the Classical Tibetan ones, are derived from the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK, French-GSD, Spanish-GSD and Portuguese-Alienista treebanks and are licensed under
+directory, but for the Classical Tibetan one, are derived from the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK, French-GSD, Spanish-GSD and Portuguese-Alienista treebanks and are licensed under
 **CC BY-SA 4.0** (<https://creativecommons.org/licenses/by-sa/4.0/>), the
 license of the source treebanks. See each treebank's repository for the
 full attribution history. UD Classical_Chinese-Kyoto's `LICENSE.txt` is
 CC BY-SA 4.0, while the metadata in its README says "License: PD"; its
 files here follow `LICENSE.txt`.
 
-The two Classical Tibetan files are made from the classical-tibetan-corpus
+The Classical Tibetan file is made from the classical-tibetan-corpus
 of Edward Garrett, Nathan Hill, Samyo Rode, Nikolai Solmsdorf and Sonam
-Wangyal and are licensed under **CC BY 4.0**
+Wangyal and is licensed under **CC BY 4.0**
 (<https://creativecommons.org/licenses/by/4.0/>), the license its README
 gives. The changes: the CoNLL-U files are converted to tab-separated tokens,
 the spaces of the raw text are put back, and words without a tag get the tag
@@ -133,44 +108,29 @@ Cantonese-HK, `-l fr` clones French-GSD, `-l es-gsd` clones
 Spanish-GSD and `-l pt-alienista` clones Portuguese-Alienista), these commands rebuild the
 files byte for byte. Other
 releases need not: r2.18 tags three words of the Korean-GSD test split
-differently, which changes `korean_gsd_test_pos.txt` and
-`korean_gsd_test_pos_spaced.tsv` (issue #387).
+differently (issue #387).
 
 ```sh
 # Text without spaces
-litsea corpus convert --format space <ud>/ja_gsd-ud-test.conllu resources/eval/japanese_gsd_test_pos.txt
-litsea corpus convert --format space <ud>/zh_gsd-ud-test.conllu resources/eval/chinese_gsd_test_pos.txt
-litsea corpus convert --format space <ud>/zh_gsdsimp-ud-test.conllu resources/eval/chinese_gsdsimp_test_pos.txt
-litsea corpus convert --format space <ud>/lzh_kyoto-ud-test.conllu resources/eval/classical_chinese_kyoto_test_pos.txt
-litsea corpus convert --format space --paragraphs <ud>/lzh_kyoto-ud-test.conllu resources/eval/classical_chinese_kyoto_test_par_pos.txt
-litsea corpus convert --format space <ud>/yue_hk-ud-test.conllu resources/eval/cantonese_hk_test_pos.txt
+litsea corpus convert --format space <ud>/ja_gsd-ud-test.conllu resources/eval/japanese_gsd_test.txt
+litsea corpus convert --format space <ud>/zh_gsd-ud-test.conllu resources/eval/chinese_gsd_test.txt
+litsea corpus convert --format space <ud>/zh_gsdsimp-ud-test.conllu resources/eval/chinese_gsdsimp_test.txt
+litsea corpus convert --format space <ud>/lzh_kyoto-ud-test.conllu resources/eval/classical_chinese_kyoto_test.txt
+litsea corpus convert --format space --paragraphs <ud>/lzh_kyoto-ud-test.conllu resources/eval/classical_chinese_kyoto_test_par.txt
+litsea corpus convert --format space <ud>/yue_hk-ud-test.conllu resources/eval/cantonese_hk_test.txt
 # Text with spaces
-litsea corpus convert <ud>/ko_gsd-ud-test.conllu resources/eval/korean_gsd_test_pos_spaced.tsv
-litsea corpus convert <ud>/en_ewt-ud-test.conllu resources/eval/english_ewt_test_pos_spaced.tsv
-litsea corpus convert <ud>/th_tud-ud-test.conllu resources/eval/thai_tud_test_pos_spaced.tsv
-litsea corpus convert <ud>/vi_vtb-ud-test.conllu resources/eval/vietnamese_vtb_test_pos_spaced.tsv
-litsea corpus convert <ud>/fr_gsd-ud-test.conllu resources/eval/french_gsd_test_pos_spaced.tsv
-litsea corpus convert <ud>/es_gsd-ud-test.conllu resources/eval/spanish_gsd_test_pos_spaced.tsv
-litsea corpus convert <ud>/pt_alienista-ud-test.conllu resources/eval/portuguese_alienista_test_pos_spaced.tsv
-# The older protocol for Korean and English
-litsea corpus convert --format space <ud>/ko_gsd-ud-test.conllu resources/eval/korean_gsd_test_pos.txt
-litsea corpus convert --format space <ud>/en_ewt-ud-test.conllu resources/eval/english_ewt_test_pos.txt
-
-# The files without tags are the ones above with the tags cut off.
-untag() { perl -pe 's{/[A-Z]+(?=\s)}{}g' "resources/eval/$1" > "resources/eval/$2"; }
-for f in japanese_gsd chinese_gsd chinese_gsdsimp classical_chinese_kyoto cantonese_hk; do
-  untag "${f}_test_pos.txt" "${f}_test.txt"
-done
-untag classical_chinese_kyoto_test_par_pos.txt classical_chinese_kyoto_test_par.txt
-for f in korean_gsd english_ewt thai_tud vietnamese_vtb french_gsd spanish_gsd portuguese_alienista; do
-  untag "${f}_test_pos_spaced.tsv" "${f}_test.tsv"
-done
+litsea corpus convert <ud>/ko_gsd-ud-test.conllu resources/eval/korean_gsd_test.tsv
+litsea corpus convert <ud>/en_ewt-ud-test.conllu resources/eval/english_ewt_test.tsv
+litsea corpus convert <ud>/th_tud-ud-test.conllu resources/eval/thai_tud_test.tsv
+litsea corpus convert <ud>/vi_vtb-ud-test.conllu resources/eval/vietnamese_vtb_test.tsv
+litsea corpus convert <ud>/fr_gsd-ud-test.conllu resources/eval/french_gsd_test.tsv
+litsea corpus convert <ud>/es_gsd-ud-test.conllu resources/eval/spanish_gsd_test.tsv
+litsea corpus convert <ud>/pt_alienista-ud-test.conllu resources/eval/portuguese_alienista_test.tsv
 ```
 
-The Classical Tibetan files come from their own scripts:
+The Classical Tibetan file comes from its own scripts:
 
 ```sh
 tib=$(bash scripts/download_tibetan.sh -o /tmp)
-scripts/corpus_tibetan.py --part tail --lines pages "$tib" resources/eval/classical_tibetan_tidc_test.tsv
-scripts/corpus_tibetan.py --pos --part tail --lines pages "$tib" resources/eval/classical_tibetan_tidc_test_pos_spaced.tsv
+scripts/corpus_tibetan.py --pos --part tail --lines pages "$tib" resources/eval/classical_tibetan_tidc_test.tsv
 ```

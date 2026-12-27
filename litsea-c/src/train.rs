@@ -43,8 +43,8 @@ pub const LITSEA_FEATURE_SET_FAST: LitseaFeatureSet = 3;
 pub struct LitseaSegmentationOptions {
     /// How many times to go through the corpora.
     pub epochs: usize,
-    /// How many features to keep, those with the largest weights. 0 keeps
-    /// all of them.
+    /// How many features to keep, those with the largest weights. The model
+    /// is then trained a second time, with these alone. 0 keeps all of them.
     pub prune: usize,
     /// How the corpora are written.
     pub format: LitseaCorpusFormat,

@@ -64,7 +64,10 @@ The options have the defaults of the command line.
   from 1, and the model that training for that many epochs would give. Score
   it on a held-out corpus to choose `epochs`. It costs time, so pass `None`
   if you do not need it. An error that it returns ends the training
-- The metrics are those of the model on the corpus, before pruning
+- With `SegmentationOptions::prune`, the model is trained a second time, for as
+  many epochs, with the features that are kept alone. `after_epoch` is called
+  for the epochs of that training only
+- The metrics are those of the model on the corpus
 
 The functions touch no files, so they work on `wasm32-unknown-unknown` too.
 `Model::save` writes the model to a file, and `Model::check_destination` finds

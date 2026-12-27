@@ -51,6 +51,8 @@ let segmenter = Segmenter::new(model);
 ## Pruning
 
 `pruned(count)` gives a copy of a segmentation model that has only the `count`
-features with the largest weights, by absolute value. This is what
-`SegmentationOptions::prune` and [`litsea model
-prune`](../litsea-cli/model.md#model-prune) do. A POS model cannot be pruned.
+features with the largest weights, by absolute value, as [`litsea model
+prune`](../litsea-cli/model.md#model-prune) does. `SegmentationOptions::prune`
+keeps the same features, but trains again with these alone (see
+[Pruning](../training-guide/training-models.md#pruning)). A POS model cannot
+be pruned.

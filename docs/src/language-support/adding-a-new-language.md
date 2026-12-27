@@ -301,7 +301,7 @@ included) and diff the result against the CoNLL-U file's `# text =`
 metadata line for that sentence -- this catches any spacing bug the
 member-concatenation check alone would miss. When you change
 `litsea corpus convert` itself, also regenerate an existing space-preserving
-gold file (e.g. `resources/eval/korean_gsd_test_pos_spaced.tsv`) and diff it
+gold file (e.g. `resources/eval/korean_gsd_test.tsv`) and diff it
 against the committed version -- it should come out byte-identical if your change
 is additive.
 
@@ -311,7 +311,7 @@ is additive.
 has spaces, for example:
 
 ```sh
-litsea train -l english --tag-free --epochs 100 --prune 10000 corpus.tsv models/english.model
+litsea train -l english --tag-free --epochs 100 --prune 7500 corpus.tsv models/english.model
 ```
 
 [Training Procedure](../pre-trained-models.md#training-procedure) has the
@@ -320,7 +320,8 @@ command of every bundled model.
 Do not guess the epoch count or the tag-free/WC/TW/QW/SY decisions -- run a
 sweep on a held-out **dev** split (never the test split, which should be
 touched only once at the end). `litsea train --dev` scores every epoch count
-in one run, and `litsea model prune` makes several sizes of one model. Compare
+in one run; for the size, try several values of `--prune` (see
+[Pruning](../training-guide/training-models.md#pruning)). Compare
 tag-free vs. tagged and (per Step 5) WC vs. no-WC, TW vs. no-TW, QW vs.
 no-QW and, for a language that separates syllables with spaces or a mark, SY vs.
 no-SY at the best epoch count for each. English's sweep before `TW`, for example, found
@@ -402,27 +403,19 @@ and the space-separated format already matches the real input.
 
 Generate held-out gold data from the treebank's **test** split (touched
 only after your dev-split sweeps are done) and add it under
-`resources/eval/`, following the existing naming convention
-(`<language>_<treebank>_test.{txt,tsv}` for segmentation,
-`<language>_<treebank>_test_pos.txt` for POS, and, for a space-delimited
-language, `<language>_<treebank>_test_pos_spaced.tsv` for POS on the
-space-preserving corpus):
+`resources/eval/` as `<language>_<treebank>_test.tsv`. One file with tags is
+enough for both models, since `litsea evaluate` leaves the tags out for a
+segmentation model:
 
 ```sh
 conllu_file_test="${conllu_file%-train.conllu}-test.conllu"
-litsea corpus convert "$conllu_file_test" resources/eval/english_ewt_test_pos_spaced.tsv
-# The same without tags, for the segmentation model
-perl -pe 's{/[A-Z]+(?=\s)}{}g' resources/eval/english_ewt_test_pos_spaced.tsv > resources/eval/english_ewt_test.tsv
+litsea corpus convert "$conllu_file_test" resources/eval/english_ewt_test.tsv
 litsea evaluate models/english.model resources/eval/english_ewt_test.tsv
-litsea evaluate models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
+litsea evaluate models/english_pos.model resources/eval/english_ewt_test.tsv
 ```
 
-A POS model trained on the space-preserving corpus (Step 8) is evaluated
-on the `_test_pos_spaced.tsv` file. For a
-space-delimited language, the unspaced `_test_pos.txt` file measures the
-older unspaced protocol (Korean and English keep theirs only to reproduce
-earlier numbers; see `resources/eval/README.md`); for a language written
-without spaces it is the POS gold file.
+For a language written without spaces, use `--format space` as for the
+corpus, and name the file `<language>_<treebank>_test.txt`.
 
 If the license of the data does not allow redistributing its sentences,
 leave the gold files out and document the commands that rebuild them

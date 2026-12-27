@@ -14,7 +14,7 @@
 //! told from them and is not in the tables: `Mlle.` (`belle.`), `Srta.`
 //! (`puerta.`, `aberta.`), `Sres.` (`tres.`), `dra.` (`pedra.`).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 use litsea::Upos;
 
@@ -153,6 +153,15 @@ pub(super) fn additions<'a>(
         return Err("no sentence has a name after a word in lower case".to_string());
     }
 
+    // Some texts have the abbreviations without their periods (`PGS`). To cut
+    // the period after one of these would teach the opposite.
+    let stems: HashSet<&str> = groups
+        .iter()
+        .flat_map(|group| group.frequent.iter().chain(group.add))
+        .filter_map(|word| word.strip_suffix('.'))
+        .filter(|stem| stem.chars().count() > 1)
+        .collect();
+
     let mut added = Vec::new();
     for group in groups {
         let frequent = places(lines, |line, index| {
@@ -178,6 +187,7 @@ pub(super) fn additions<'a>(
             for (line, index) in places(lines, |line, index| {
                 index > 0
                     && line.get(index + 1).is_some_and(Token::is_whitespace)
+                    && !stems.contains(&*line[index].word)
                     && is_like(&line[index].word, abbreviation)
             }) {
                 alike.entry(&lines[line][index].word).or_default().push((line, index));
@@ -274,7 +284,7 @@ fn is_like(word: &str, abbreviation: &str) -> bool {
     if last_is(stem, char::is_uppercase) {
         return last_is(word, char::is_uppercase) && (word.chars().count() > 1 || word == "I");
     }
-    word != stem && last_is(word, char::is_alphabetic) && ending(word) == ending(stem)
+    last_is(word, char::is_alphabetic) && ending(word) == ending(stem)
 }
 
 #[cfg(test)]
@@ -349,6 +359,47 @@ mod tests {
         assert_eq!(added[1..], [end]);
     }
 
+    /// The sentences that go on after a word like an abbreviation do not have
+    /// one of the abbreviations themselves there.
+    #[test]
+    fn test_an_abbreviation_is_not_like_another() {
+        let ends = |groups: &[&'static [&'static str]], corpus: &[&str]| {
+            let groups: Vec<Group> = groups
+                .iter()
+                .map(|&add| Group {
+                    frequent: &["TP."],
+                    add,
+                    except: &[],
+                    tag: Upos::NOUN,
+                })
+                .collect();
+            let corpus: Vec<String> = corpus.iter().map(|text| sentence(text)).collect();
+            let lines: Vec<Line> = corpus.iter().map(|text| line(text)).collect();
+            let mut random = Random::new(0, "test");
+            let added = additions(&lines, &groups, 20, false, &mut random).expect("sentences");
+            let mut ends: Vec<String> = added
+                .iter()
+                .map(|line| text(line).replace('\t', ""))
+                .filter_map(|line| line.strip_suffix(". She saw Mary.").map(str::to_string))
+                .collect();
+            assert_eq!(ends.len(), 20 * groups.iter().map(|group| group.add.len()).sum::<usize>());
+            ends.dedup();
+            ends
+        };
+        let corpus = [
+            "in TP. Hue now.",
+            "with PGS at Ten Gen here.",
+            "on TV TP then.",
+            "She saw Mary.",
+        ];
+        // For `TS.`, for `Gen.`, and for `PGS.`.
+        let expected = ["on TV", "with PGS at Ten", "on TV"];
+        assert_eq!(ends(&[&["TS.", "Gen."], &["PGS."]], &corpus), expected);
+        // `I` is a word, whatever `I.` is.
+        let corpus = ["in TP. Hue now.", "as did I then.", "She saw Mary."];
+        assert_eq!(ends(&[&["J.", "I."]], &corpus), ["as did I"]);
+    }
+
     #[test]
     fn test_is_like() {
         let mut failures = Vec::new();
@@ -356,7 +407,6 @@ mod tests {
             ("of", "Prof.", true),
             ("proof", "Prof.", true),
             ("if", "Prof.", false),
-            ("Prof", "Prof.", false),
             ("f", "Prof.", false),
             ("TV", "TS.", true),
             ("I", "J.", true),

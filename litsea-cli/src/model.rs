@@ -40,8 +40,9 @@ struct InfoArgs {
 #[command(
     about = "Keep only the features with the largest weights",
     long_about = "Keep only the features of a segmentation model with the largest weights.\n\n\
-        Gives the same model as training with --prune. Score the pruned model with \
-        `litsea evaluate`: the quality falls slowly at first, and then fast."
+        This needs no corpus. `litsea train --prune` keeps the same features, but trains again \
+        with these alone, and the model can then be much smaller at the same quality. Score the \
+        pruned model with `litsea evaluate`."
 )]
 struct PruneArgs {
     /// How many features to keep

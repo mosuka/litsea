@@ -248,8 +248,9 @@ def train_segmentation(
         tag_free: Leave out the features that read the boundaries decided
             before. The model is then faster, and for a language written with
             spaces about as good.
-        prune: How many features to keep, those with the largest weights;
-            ``None`` keeps all of them.
+        prune: How many features to keep, those with the largest weights. The
+            model is then trained a second time, with these alone. ``None``
+            keeps all of them.
         format: What separates the words of the corpora: ``"space"`` or
             ``"tsv"``. ``None`` reads it from each corpus.
         cancel: Ends the training early. The model is then written as far as
