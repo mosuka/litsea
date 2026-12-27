@@ -1,6 +1,6 @@
 # Node.js
 
-`litsea-nodejs` は [napi-rs](https://napi.rs) を用いて Litsea を Node.js 20 以降へ公開するバインディングです。npm では `litsea` として配布し、Linux・macOS・Windows の x64 / arm64 向けにビルド済みバイナリを提供します。
+`litsea-nodejs` は [napi-rs](https://napi.rs) を用いて Litsea を Node.js 22 以降へ公開するバインディングです。npm では `litsea` として配布し、Linux・macOS・Windows の x64 / arm64 向けにビルド済みバイナリを提供します。
 
 ブラウザ向けには [`litsea-wasm`](../bindings.md) を使ってください。
 

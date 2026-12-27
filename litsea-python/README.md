@@ -10,7 +10,7 @@ Python binding for [Litsea](https://github.com/mosuka/litsea), a compact word se
 pip install litsea
 ```
 
-Wheels are built with the stable ABI (abi3) and work on CPython 3.10 and later.
+Wheels are built with the stable ABI (abi3) and work on CPython 3.11 and later.
 
 ## Models are not bundled
 

@@ -7,10 +7,10 @@ Litsea は Rust のライブラリですが、他の言語からも利用でき�
 | クレート | 対象ランタイム | FFI スタック | 状態 |
 |---------|--------------|-------------|------|
 | [`litsea-binding-core`](bindings/binding-core.md) | （共通・FFI 非依存） | — | 提供済み |
-| [`litsea-python`](bindings/python.md) | Python 3.10+ | PyO3 + maturin | 提供済み |
-| [`litsea-nodejs`](bindings/nodejs.md) | Node.js 20+ | napi-rs | 提供済み |
+| [`litsea-python`](bindings/python.md) | Python 3.11+ | PyO3 + maturin | 提供済み |
+| [`litsea-nodejs`](bindings/nodejs.md) | Node.js 22+ | napi-rs | 提供済み |
 | [`litsea-php`](bindings/php.md) | PHP 8.3+ | ext-php-rs | 提供済み |
-| [`litsea-ruby`](bindings/ruby.md) | Ruby 3.1+ | magnus + rb-sys | 提供済み |
+| [`litsea-ruby`](bindings/ruby.md) | Ruby 3.3+ | magnus + rb-sys | 提供済み |
 | [`litsea-wasm`](bindings/wasm.md) | ブラウザ / Deno | wasm-bindgen | 提供済み |
 | [`litsea-c`](bindings/c.md) | C / C++ | cbindgen + cargo-c | 提供済み |
 | [`litsea-go`](bindings/go.md) | Go 1.26+ | cgo（`litsea-c` を使用） | 提供済み |

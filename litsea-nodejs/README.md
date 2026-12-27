@@ -10,7 +10,7 @@ Node.js binding for [Litsea](https://github.com/mosuka/litsea), a compact word s
 npm install litsea
 ```
 
-Prebuilt native binaries are published for Linux, macOS, and Windows on x64 and arm64. Node.js 20 or later.
+Prebuilt native binaries are published for Linux, macOS, and Windows on x64 and arm64. Node.js 22 or later.
 
 ## Models are not bundled
 

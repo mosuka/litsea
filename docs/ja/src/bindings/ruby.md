@@ -1,6 +1,6 @@
 # Ruby
 
-`litsea-ruby` は [magnus](https://github.com/matsadler/magnus) と rb-sys を用いて Litsea を Ruby 3.1 以降へ公開するバインディングです。RubyGems では `litsea` として配布します。
+`litsea-ruby` は [magnus](https://github.com/matsadler/magnus) と rb-sys を用いて Litsea を Ruby 3.3 以降へ公開するバインディングです。RubyGems では `litsea` として配布します。
 
 ## インストール
 
@@ -10,7 +10,7 @@ gem install litsea
 
 gem はソース配布です。`gem install` の実行時に、同梱の Rust ソースからネイティブ拡張をコンパイルします（1〜2 分かかります）。次のものが必要です。
 
-- Ruby 3.1 以降と、ネイティブ gem のビルドに使うツール（C コンパイラと `make`）
+- Ruby 3.3 以降と、ネイティブ gem のビルドに使うツール（C コンパイラと `make`）
 - Rust ツールチェーン 1.87 以降（[rustup](https://rustup.rs/) でインストール）
 - libclang（rb-sys が Ruby のバインディング生成に使用）: Debian / Ubuntu は `libclang-dev`、macOS は Xcode Command Line Tools
 

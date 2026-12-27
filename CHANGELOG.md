@@ -111,6 +111,9 @@
 - `litsea::Model` is a model as its file holds it: its language, its kind and
   its size can be asked for, and it can be pruned and written (#504). A model
   that is written takes the place of an older file when it is complete.
+- The bindings are tested on Python 3.14 and 3.15, Node.js 26, Ruby 4.0,
+  PHP 8.6 and .NET 11 too, and releases carry prebuilt extensions for PHP 8.6
+  (#516).
 
 ### Changed
 
@@ -377,8 +380,14 @@
   `litsea::Language::ALL`, which has the same languages in the same order.
 - PHP: `litsea-php` needs PHP 8.3 or later (#411). PHP 8.1 has had no
   security fixes since the end of 2025, and PHP 8.2 has none after the end
-  of 2026. Releases carry prebuilt extensions for PHP 8.3 to 8.5; 0.20.0 is
+  of 2026. Releases carry prebuilt extensions for PHP 8.3 to 8.6; 0.20.0 is
   the last version for PHP 8.1 and 8.2.
+
+- Python, Node.js and Ruby: `litsea-python` needs Python 3.11 or later,
+  `litsea-nodejs` Node.js 22 or later and `litsea-ruby` Ruby 3.3 or later
+  (#516). Python 3.10, Node.js 20, Ruby 3.1 and Ruby 3.2 get no security
+  fixes any more; 0.20.0 is the last version for them. The wheels are built
+  for the stable ABI of Python 3.11 (`cp311-abi3`).
 
 ### Fixed
 

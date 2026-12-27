@@ -1,6 +1,6 @@
 # Python
 
-`litsea-python` exposes Litsea to Python 3.10+ through [PyO3](https://pyo3.rs) and [maturin](https://www.maturin.rs). It is published to PyPI as `litsea`.
+`litsea-python` exposes Litsea to Python 3.11+ through [PyO3](https://pyo3.rs) and [maturin](https://www.maturin.rs). It is published to PyPI as `litsea`.
 
 ## Installation
 
@@ -8,7 +8,7 @@
 pip install litsea
 ```
 
-Wheels are built against the stable ABI (`abi3-py310`), so one wheel per platform covers every supported Python version.
+Wheels are built against the stable ABI (`abi3-py311`), so one wheel per platform covers every supported Python version.
 
 ## Getting a model
 

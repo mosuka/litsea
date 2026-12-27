@@ -1,6 +1,6 @@
 # Ruby
 
-`litsea-ruby` exposes Litsea to Ruby 3.1+ through [magnus](https://github.com/matsadler/magnus) and rb-sys. It is published to RubyGems as `litsea`.
+`litsea-ruby` exposes Litsea to Ruby 3.3+ through [magnus](https://github.com/matsadler/magnus) and rb-sys. It is published to RubyGems as `litsea`.
 
 ## Installation
 
@@ -10,7 +10,7 @@ gem install litsea
 
 The gem is source-only: `gem install` compiles the native extension from the bundled Rust source, which takes a minute or two. It needs:
 
-- Ruby 3.1 or later, with the tools for building native gems (a C compiler and `make`)
+- Ruby 3.3 or later, with the tools for building native gems (a C compiler and `make`)
 - a Rust toolchain, 1.87 or later, installed with [rustup](https://rustup.rs/)
 - libclang, which rb-sys uses to generate its Ruby bindings: `libclang-dev` on Debian and Ubuntu, the Xcode Command Line Tools on macOS
 

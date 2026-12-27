@@ -1,6 +1,6 @@
 # Node.js
 
-`litsea-nodejs` exposes Litsea to Node.js 20+ through [napi-rs](https://napi.rs). It is published to npm as `litsea`, with prebuilt native binaries for Linux, macOS, and Windows on x64 and arm64.
+`litsea-nodejs` exposes Litsea to Node.js 22+ through [napi-rs](https://napi.rs). It is published to npm as `litsea`, with prebuilt native binaries for Linux, macOS, and Windows on x64 and arm64.
 
 For browsers, use [`litsea-wasm`](../bindings.md) instead.
 

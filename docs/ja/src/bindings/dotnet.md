@@ -226,4 +226,6 @@ make test-litsea-dotnet     # cargo-c がインストールしたライブラリ
 make lint-litsea-dotnet     # dotnet format --verify-no-changes
 ```
 
+テストは、パッケージが対象とする .NET 10 で動きます。より新しい版で動かすには、その版の SDK をインストールし、`LITSEA_DOTNET_FRAMEWORK` に `net11.0` のように指定します。
+
 ビルドでは、アナライザーの警告をエラーとして扱います。テストは、feature `test-hooks` を付けてビルドした C API のライブラリに対して動かし、その後、独立したプロジェクトにパッケージを追加して例を実行します。C API に関数や定数を追加すると、パッケージがそれを使うか、使わない理由を一覧に書くまで、テストが失敗します。

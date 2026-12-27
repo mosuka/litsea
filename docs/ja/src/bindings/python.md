@@ -1,6 +1,6 @@
 # Python
 
-`litsea-python` は [PyO3](https://pyo3.rs) と [maturin](https://www.maturin.rs) を用いて Litsea を Python 3.10 以降へ公開するバインディングです。PyPI では `litsea` という名前で配布します。
+`litsea-python` は [PyO3](https://pyo3.rs) と [maturin](https://www.maturin.rs) を用いて Litsea を Python 3.11 以降へ公開するバインディングです。PyPI では `litsea` という名前で配布します。
 
 ## インストール
 
@@ -8,7 +8,7 @@
 pip install litsea
 ```
 
-wheel は安定 ABI（`abi3-py310`）でビルドされるため、プラットフォームごとに 1 つの wheel がサポート対象の全 Python バージョンをカバーします。
+wheel は安定 ABI（`abi3-py311`）でビルドされるため、プラットフォームごとに 1 つの wheel がサポート対象の全 Python バージョンをカバーします。
 
 ## モデルの入手
 

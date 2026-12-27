@@ -10,7 +10,7 @@
 pip install litsea
 ```
 
-wheel は安定 ABI（abi3）でビルドされており、CPython 3.10 以降で動作します。
+wheel は安定 ABI（abi3）でビルドされており、CPython 3.11 以降で動作します。
 
 ## モデルは同梱されません
 

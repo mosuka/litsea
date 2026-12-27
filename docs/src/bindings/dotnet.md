@@ -226,4 +226,6 @@ make test-litsea-dotnet     # the build, the tests and the package, against the 
 make lint-litsea-dotnet     # dotnet format --verify-no-changes
 ```
 
+The tests run on .NET 10, which the package targets. To run them on a later version, set `LITSEA_DOTNET_FRAMEWORK` to it, such as `net11.0`, with its SDK installed.
+
 The build treats the warnings of the analyzers as errors. The tests run against the library of the C API built with the feature `test-hooks`, and then a project of its own adds the package and runs the example. A function or a constant the C API gains fails a test until the package uses it or lists why it does not.
