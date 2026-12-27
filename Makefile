@@ -134,7 +134,7 @@ lint-litsea-go: ## Lint litsea-go (gofmt)
 format-litsea-go: ## Format litsea-go (gofmt)
 	gofmt -w litsea-go
 
-test-litsea-dotnet: ## Test litsea-dotnet (the build, the tests and the package, against the installed library of litsea-c; needs cargo-c and the .NET SDK 10)
+test-litsea-dotnet: ## Test litsea-dotnet (the build, the tests and the package, against the installed library of litsea-c; needs cargo-c and the .NET SDK 10 or later)
 	scripts/test_litsea_dotnet.sh
 
 # The format and the style of litsea-dotnet. The analyzers (with the warnings

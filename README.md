@@ -21,10 +21,10 @@ Litsea is usable from other languages through bindings that live in this reposit
 
 | Package | Language | Status |
 |---------|----------|--------|
-| [`litsea-python`](litsea-python/README.md) (PyPI: `litsea`) | Python 3.10+ | Available |
-| [`litsea-nodejs`](litsea-nodejs/README.md) (npm: `litsea`) | Node.js 20+ | Available |
+| [`litsea-python`](litsea-python/README.md) (PyPI: `litsea`) | Python 3.11+ | Available |
+| [`litsea-nodejs`](litsea-nodejs/README.md) (npm: `litsea`) | Node.js 22+ | Available |
 | [`litsea-php`](litsea-php/README.md) (Packagist: `mosuka/litsea`, installed with PIE) | PHP 8.3+ | Available |
-| [`litsea-ruby`](litsea-ruby/README.md) (RubyGems: `litsea`) | Ruby 3.1+ | Available |
+| [`litsea-ruby`](litsea-ruby/README.md) (RubyGems: `litsea`) | Ruby 3.3+ | Available |
 | [`litsea-wasm`](litsea-wasm/README.md) (npm: `litsea-wasm`) | Browser / Deno | Available |
 | [`litsea-c`](litsea-c/README.md) (archives on the GitHub releases) | C / C++ | Available |
 | [`litsea-go`](litsea-go/README.md) (Go: `github.com/mosuka/litsea/litsea-go`, with `litsea-c`) | Go 1.26+ | Available |

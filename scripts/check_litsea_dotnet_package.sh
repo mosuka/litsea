@@ -31,13 +31,16 @@
 # with a file that is not there it must fail and name the file, and with the
 # library it must run.
 #
-# Needs the .NET SDK 10 or later, Python 3 to read the zip files, and
-# nuget.org, for the packs of .NET that publishing for a runtime may need.
-# Runs from anywhere in the repository, on Linux, on macOS and on Windows
-# (Git Bash).
+# Needs the .NET SDK and runtime of LITSEA_DOTNET_FRAMEWORK, or a later SDK
+# with that runtime, Python 3 to read the zip files, and nuget.org, for the
+# packs of .NET that publishing for a runtime may need. Runs from anywhere in
+# the repository, on Linux, on macOS and on Windows (Git Bash).
 #
 # Environment:
-#   DOTNET  The dotnet command. Default: dotnet.
+#   DOTNET                   The dotnet command. Default: dotnet.
+#   LITSEA_DOTNET_FRAMEWORK  The .NET that the program is built for and runs
+#                            on, such as net11.0. Default: net10.0, the oldest
+#                            one supported.
 
 set -euo pipefail
 
@@ -48,6 +51,7 @@ fi
 archive=$1
 target=$2
 dotnet="${DOTNET:-dotnet}"
+framework="${LITSEA_DOTNET_FRAMEWORK:-net10.0}"
 
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
 
@@ -212,7 +216,7 @@ cat > "$work/app/Segment.csproj" <<XML
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>$framework</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
@@ -244,7 +248,7 @@ run_program() {
   fi
 }
 run_program env -u LITSEA_LIBRARY_FILE -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH "$dotnet" "$program"
-echo "--- $name: a .NET program added the package and ran ---"
+echo "--- $name: a program for $framework added the package and ran ---"
 
 # Published for the runtime of the target, the program has the library next
 # to it, in one directory with the assembly of the package. On Windows,

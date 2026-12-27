@@ -10,7 +10,7 @@
 npm install litsea
 ```
 
-Linux・macOS・Windows の x64 / arm64 向けにビルド済みバイナリを配布します。Node.js 20 以降が必要です。
+Linux・macOS・Windows の x64 / arm64 向けにビルド済みバイナリを配布します。Node.js 22 以降が必要です。
 
 ## モデルは同梱されません
 

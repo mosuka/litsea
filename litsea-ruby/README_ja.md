@@ -12,7 +12,7 @@ gem install litsea
 
 インストール時にネイティブ拡張をコンパイルします（1〜2 分かかります）。次のものが必要です。
 
-- Ruby 3.1 以降と、ネイティブ gem のビルドに使う C コンパイラと `make`
+- Ruby 3.3 以降と、ネイティブ gem のビルドに使う C コンパイラと `make`
 - Rust ツールチェーン 1.87 以降
 - libclang（Debian / Ubuntu は `libclang-dev`、macOS は Xcode Command Line Tools）
 
@@ -157,7 +157,7 @@ make test-litsea-ruby-gem   # その gem をクリーンなコンテナで gem i
 
 gem は `gem build` ではなく `make package-litsea-ruby`（`bundle exec rake build`）でビルドしてください。このディレクトリの `Cargo.toml` は Cargo ワークスペースの中でしか解決できないため、このタスクは `cargo package` が正規化したクレートから gem をビルドします。
 
-パリティテストは `litsea` CLI をビルドし、その出力とバインディングの出力を突き合わせます。なお、有効な Ruby に `bundle` が入っている必要があります（rbenv なら `rbenv local 3.4.9` などで 3.1 以降を選択してください）。
+パリティテストは `litsea` CLI をビルドし、その出力とバインディングの出力を突き合わせます。なお、有効な Ruby に `bundle` が入っている必要があります（rbenv なら `rbenv local 3.4.9` などで 3.3 以降を選択してください）。
 
 ## ライセンス
 

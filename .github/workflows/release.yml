@@ -96,7 +96,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13"]
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
     steps:
       - name: Run checkout
         uses: actions/checkout@v7
@@ -135,7 +135,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node-version: ["20", "22", "24"]
+        node-version: ["22", "24", "26"]
     steps:
       - name: Run checkout
         uses: actions/checkout@v7
@@ -177,7 +177,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        php-version: ["8.3", "8.4", "8.5"]
+        php-version: ["8.3", "8.4", "8.5", "8.6"]
     steps:
       - name: Run checkout
         uses: actions/checkout@v7
@@ -220,7 +220,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        ruby-version: ["3.1", "3.3", "3.4"]
+        ruby-version: ["3.3", "3.4", "4.0"]
     steps:
       - name: Run checkout
         uses: actions/checkout@v7
@@ -375,10 +375,14 @@ jobs:
         run: make test-litsea-go
 
   test-litsea-dotnet:
-    name: Test litsea-dotnet
+    name: Test litsea-dotnet (.NET ${{ matrix.dotnet }})
     needs: [format]
+    strategy:
+      matrix:
+        dotnet: ["10", "11"]
     runs-on: ubuntu-latest
     env:
+      LITSEA_DOTNET_FRAMEWORK: net${{ matrix.dotnet }}.0
       DOTNET_CLI_TELEMETRY_OPTOUT: 1
       DOTNET_NOLOGO: 1
     steps:
@@ -405,7 +409,7 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: ${{ matrix.dotnet }}.0.x
 
       - name: Run lint
         run: make lint-litsea-dotnet
@@ -1254,7 +1258,7 @@ jobs:
       # failure.
       fail-fast: false
       matrix:
-        php-version: ["8.3", "8.4", "8.5"]
+        php-version: ["8.3", "8.4", "8.5", "8.6"]
         ts: [nts, zts]
         platform:
           # arch / os / libc are the segments PIE puts in the asset name
@@ -1502,10 +1506,10 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.10"
+          python-version: "3.11"
 
       - name: Build wheel
-        # abi3-py310, so one wheel per platform covers every supported
+        # abi3-py311, so one wheel per platform covers every supported
         # Python version.
         uses: PyO3/maturin-action@v1
         with:
@@ -1576,7 +1580,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Build addon
         working-directory: litsea-nodejs
@@ -1602,7 +1606,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "22"
           registry-url: "https://registry.npmjs.org"
 
       - name: Download addons
@@ -1661,11 +1665,10 @@ jobs:
 
   # Installs the gem the way users will once it is on RubyGems: `gem install`
   # compiles it against the crates publish-crates has just released. Linux
-  # runs in a bare ruby container, so a prerequisite missing from the docs
-  # fails it; macOS installs into an empty GEM_HOME. Both use a current Ruby
-  # and the latest stable Rust, so the documented minimums (Ruby 3.1, Rust
-  # 1.87) are not tested here. publish-ruby pushes the gem only after every
-  # leg passes.
+  # runs in a bare container of the oldest Ruby supported, so a prerequisite
+  # missing from the docs fails it; macOS installs into an empty GEM_HOME.
+  # Both use the latest stable Rust, so the documented minimum (Rust 1.87) is
+  # not tested here. publish-ruby pushes the gem only after every leg passes.
   #
   # On workflow_dispatch from a branch this is a dry run. publish-crates is
   # tag-gated and ends up `skipped`, which the implicit success() would treat
@@ -1784,7 +1787,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "22"
           registry-url: "https://registry.npmjs.org"
 
       - name: Install wasm-pack

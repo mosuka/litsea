@@ -27,17 +27,24 @@
 # again. It is built with the feature `test-hooks`, whose function a test
 # calls.
 #
-# Needs cargo-c (`make setup-litsea-c-tools`) and the .NET SDK 10 or later.
-# Runs on Linux, on macOS and on Windows (Git Bash).
+# Needs cargo-c (`make setup-litsea-c-tools`), and the .NET SDK and runtime of
+# LITSEA_DOTNET_FRAMEWORK, or a later SDK with that runtime. Runs on Linux, on
+# macOS and on Windows (Git Bash).
 #
 # Environment:
-#   DOTNET  The dotnet command. Default: dotnet.
+#   DOTNET                   The dotnet command. Default: dotnet.
+#   LITSEA_DOTNET_FRAMEWORK  The .NET that the tests and the program that adds
+#                            the package are built for and run on, such as
+#                            net11.0. The library is built for net10.0, the
+#                            oldest one supported, whatever this is.
+#                            Default: net10.0.
 
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 dotnet="${DOTNET:-dotnet}"
+framework="${LITSEA_DOTNET_FRAMEWORK:-net10.0}"
 
 case "$(uname -s)" in
 Linux) system=linux ;;
@@ -74,19 +81,21 @@ if [[ ! -f "$library" ]]; then
   exit 1
 fi
 
-echo "--- dotnet $("$dotnet" --version), $system ---"
+echo "--- dotnet $("$dotnet" --version), $framework, $system ---"
 
 # ── Build ───────────────────────────────────────────────────────────────────
 # The solution: the library, the tests (with the library of the C API copied
 # next to them) and the example.
-"$dotnet" build litsea-dotnet/Litsea.slnx -c Debug -p:LitseaNativeLibrary="$library"
+"$dotnet" build litsea-dotnet/Litsea.slnx -c Debug \
+  -p:LitseaNativeLibrary="$library" -p:LitseaTestFramework="$framework"
 echo "--- dotnet build: ok ---"
 
 # ── The tests ───────────────────────────────────────────────────────────────
 # `dotnet test` runs from litsea-dotnet, whose global.json selects
 # Microsoft.Testing.Platform.
 log="$root/$target_dir/dotnet-test.log"
-if ! (cd litsea-dotnet && "$dotnet" test --project tests/Litsea.Tests/Litsea.Tests.csproj -c Debug --no-build) > "$log" 2>&1; then
+if ! (cd litsea-dotnet && "$dotnet" test --project tests/Litsea.Tests/Litsea.Tests.csproj -c Debug --no-build \
+  -p:LitseaTestFramework="$framework") > "$log" 2>&1; then
   cat "$log"
   echo "error: the tests of litsea-dotnet failed" >&2
   exit 1
@@ -109,7 +118,7 @@ if [[ "$system" == "linux" && "$skipped" != "0" ]]; then
   echo "error: $skipped tests of litsea-dotnet were skipped" >&2
   exit 1
 fi
-echo "--- dotnet test: $succeeded passed, $skipped skipped, of $total ---"
+echo "--- dotnet test: $succeeded passed, $skipped skipped, of $total, on $framework ---"
 
 # ── The package ─────────────────────────────────────────────────────────────
 # The example, in a project of its own that adds the package made with the

@@ -12,7 +12,7 @@ gem install litsea
 
 The gem compiles the native extension on install, which takes a minute or two. It needs:
 
-- Ruby 3.1 or later, with a C compiler and `make` for building native gems
+- Ruby 3.3 or later, with a C compiler and `make` for building native gems
 - a Rust toolchain, 1.87 or later
 - libclang (`libclang-dev` on Debian and Ubuntu, the Xcode Command Line Tools on macOS)
 
@@ -155,7 +155,7 @@ make test-litsea-ruby-gem   # gem install that gem in a clean container (needs D
 
 Build the gem with `make package-litsea-ruby` (`bundle exec rake build`), not `gem build`: this directory's `Cargo.toml` only resolves inside the Cargo workspace, so the task builds the gem from the crate as `cargo package` normalizes it.
 
-The parity tests build the `litsea` CLI and compare the binding's output against it. Note that `bundle` must be available for the active Ruby; with rbenv, `rbenv local 3.4.9` (or any installed 3.1+) is enough.
+The parity tests build the `litsea` CLI and compare the binding's output against it. Note that `bundle` must be available for the active Ruby; with rbenv, `rbenv local 3.4.9` (or any installed 3.3+) is enough.
 
 ## License
 

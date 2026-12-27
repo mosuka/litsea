@@ -2,6 +2,9 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <!-- The .NET the tests run on, when it is not the oldest one, which the
+         library targets: scripts/test_litsea_dotnet.sh passes it. -->
+    <TargetFramework Condition="'$(LitseaTestFramework)' != ''">$(LitseaTestFramework)</TargetFramework>
     <IsPackable>false</IsPackable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- xUnit's names of test methods (Underscores_Like_This) and its
