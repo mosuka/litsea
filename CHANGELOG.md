@@ -408,6 +408,12 @@
   character: `japanese.model` split `は` and U+FA47 (`漢`) `字` as `は漢`,
   `字`.
 
+- The download of a model stops as soon as more than 256 MiB have arrived
+  (#510). From a server that sends no `Content-Length`, the whole body was
+  read into memory before its size was compared with the limit, so that only
+  the timeout of 60 seconds bounded it. This applies to `Model::load`, the
+  CLI and the bindings.
+
 ## 0.20.0 (2026-12-23)
 
 ### Added

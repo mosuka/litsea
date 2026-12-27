@@ -62,7 +62,8 @@ in. See [Language Bindings](../bindings.md).
 - **Connect timeout**: 10 seconds; **overall request timeout**: 60 seconds --
   a stalled server can no longer block model loading indefinitely
 - **Maximum model size**: 256 MiB. A larger advertised `Content-Length` is
-  rejected before the body is read, and an oversized body is rejected after
+  rejected before the body is read. If the server sends none, the download
+  stops as soon as more than 256 MiB have arrived
 - **Incomplete downloads**: when the server sends a `Content-Length`, a
   shorter received body is reported as an incomplete download
 - Non-2xx responses are reported as download errors with the HTTP status
