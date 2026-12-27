@@ -162,8 +162,11 @@ pub struct SegmentationOptions {
     /// boundaries decided before (issue #183). The model is then faster.
     /// Default: `false`.
     pub tag_free: bool,
-    /// How many features to keep, those of the largest absolute weight
-    /// ([`Model::pruned`]). Default: `None`, all of them.
+    /// How many features to keep, those of the largest absolute weight. The
+    /// model is then trained a second time, for as many epochs, with these
+    /// alone, so that its weights make up for the features that are gone.
+    /// [`Model::pruned`] keeps the weights of the first training. Default:
+    /// `None`, all of them.
     pub prune: Option<usize>,
 }
 
@@ -225,6 +228,9 @@ impl Default for AdaBoostOptions {
 /// What [`segmentation`] and [`pos`] call after every epoch: with its
 /// number, counted from 1, and the model that training would give if it
 /// ended there. An error ends the training.
+///
+/// With [`SegmentationOptions::prune`], these are the epochs of the second
+/// training; it is not called during the first.
 pub type AfterEpoch<'a> = &'a mut dyn FnMut(usize, Model) -> Result<()>;
 
 /// Trains a word-segmentation model with an averaged perceptron.
@@ -239,8 +245,10 @@ pub type AfterEpoch<'a> = &'a mut dyn FnMut(usize, Model) -> Result<()>;
 ///   [`AfterEpoch`].
 ///
 /// # Returns
-/// The model, and the metrics of the perceptron on the corpus, taken before
-/// the model is pruned.
+/// The model, and its metrics on the corpus. If the training was stopped
+/// before the second one with [`SegmentationOptions::prune`] had been through
+/// the corpus once, the model is the pruned one of the first training, and the
+/// metrics are those before it was pruned.
 ///
 /// # Errors
 /// Returns [`LitseaError::InvalidInput`] if an option is out of range,
@@ -280,27 +288,93 @@ pub fn segmentation(
         check_pruning(count)?;
     }
 
-    let finished = |perceptron: &AveragedPerceptron| -> Result<Model> {
-        let boundary = collapse_boundary_perceptron(perceptron)?;
-        let boundary = match options.prune {
-            Some(count) => boundary.pruned(count),
-            None => boundary,
-        };
-        Ok(Model::new(language, boundary, None))
+    let tag_free = options.tag_free;
+    let mut perceptron = boundary_perceptron(language, corpus, false, |feature| {
+        !(tag_free && is_tag_dependent_feature(feature))
+    })?;
+    // With pruning, the epochs to follow are those of the second training.
+    let followed = if options.prune.is_none() { after_epoch.take() } else { None };
+    train_boundary(language, &mut perceptron, options.epochs, running, followed)?;
+    let metrics = perceptron.finish();
+    let model = learned(boundary_model(language, &perceptron)?)?;
+    drop(perceptron);
+    let Some(count) = options.prune else {
+        return Ok((model, metrics));
     };
+    let pruned = model.pruned(count)?;
+    let retrained = retrained(&pruned, corpus, options.epochs, running, after_epoch)?;
+    Ok(retrained.unwrap_or((pruned, metrics)))
+}
 
-    let mut perceptron = boundary_perceptron(language, corpus, false, options.tag_free)?;
-    for epoch in 1..=options.epochs {
+/// Trains a segmentation model anew with the features that it has: the
+/// weights that fitted the features now pruned do not fit without them.
+///
+/// # Arguments
+/// * `model` - The pruned model.
+/// * `corpus`, `epochs`, `running`, `after_epoch` - As for [`segmentation`].
+///
+/// # Returns
+/// The new model and its metrics on the corpus. `None` if the training was
+/// stopped before it had been through the corpus once, or found no weights:
+/// `model` is the better one then.
+///
+/// # Errors
+/// The error of `after_epoch`.
+fn retrained(
+    model: &Model,
+    corpus: &Corpus,
+    epochs: usize,
+    running: &AtomicBool,
+    after_epoch: Option<AfterEpoch<'_>>,
+) -> Result<Option<(Model, MulticlassMetrics)>> {
+    let language = model.language();
+    let kept: HashSet<&str> = model.boundary().weights().map(|(feature, _)| feature).collect();
+    let mut perceptron =
+        boundary_perceptron(language, corpus, false, |feature| kept.contains(feature))?;
+    if train_boundary(language, &mut perceptron, epochs, running, after_epoch)? == 0 {
+        return Ok(None);
+    }
+    let metrics = perceptron.finish();
+    let model = boundary_model(language, &perceptron)?;
+    Ok((model.num_features() > 0).then_some((model, metrics)))
+}
+
+/// Trains a boundary perceptron.
+///
+/// # Arguments
+/// * `language` - The language of the corpus.
+/// * `perceptron` - The perceptron, with its instances.
+/// * `epochs`, `running`, `after_epoch` - As for [`segmentation`].
+///
+/// # Returns
+/// How many times it went through all instances.
+///
+/// # Errors
+/// The error of `after_epoch`.
+fn train_boundary(
+    language: Language,
+    perceptron: &mut AveragedPerceptron,
+    epochs: usize,
+    running: &AtomicBool,
+    mut after_epoch: Option<AfterEpoch<'_>>,
+) -> Result<usize> {
+    let mut whole_epochs = 0;
+    for epoch in 1..=epochs {
         if !running.load(Ordering::SeqCst) {
             break;
         }
         perceptron.train_epoch(running);
+        whole_epochs += usize::from(running.load(Ordering::SeqCst));
         if let Some(after_epoch) = &mut after_epoch {
-            after_epoch(epoch, finished(&perceptron.averaged())?)?;
+            after_epoch(epoch, boundary_model(language, &perceptron.averaged())?)?;
         }
     }
-    let metrics = perceptron.finish();
-    Ok((learned(finished(&perceptron)?)?, metrics))
+    Ok(whole_epochs)
+}
+
+/// Makes a segmentation model of a boundary perceptron.
+fn boundary_model(language: Language, perceptron: &AveragedPerceptron) -> Result<Model> {
+    Ok(Model::new(language, collapse_boundary_perceptron(perceptron)?, None))
 }
 
 /// Trains a model for words and their UPOS tags: a boundary classifier and
@@ -335,7 +409,7 @@ pub fn pos(
 
     // The first position of a sentence is an instance here, and is not for
     // `segmentation`; see `FeatureWriter::rows`.
-    let mut stage1 = boundary_perceptron(language, corpus, true, false)?;
+    let mut stage1 = boundary_perceptron(language, corpus, true, |_| true)?;
     let mut stage2 = AveragedPerceptron::new();
     let mut lexicon = LexiconCounts::default();
     for sentence in corpus.sentences() {
@@ -445,7 +519,9 @@ pub fn adaboost(
     }
     check_boundaries(corpus, false)?;
     let mut learner = AdaBoost::from_rows(base.map(Model::boundary), |sink| {
-        boundary_rows(language, corpus, false, options.tag_free, sink);
+        let tag_free = options.tag_free;
+        let keep = |feature: &str| !(tag_free && is_tag_dependent_feature(feature));
+        boundary_rows(language, corpus, false, keep, sink);
     });
     learner.train(options.iterations, options.threshold, running);
     let metrics = learner.metrics();
@@ -504,23 +580,20 @@ fn check_boundaries(corpus: &Corpus, include_first: bool) -> Result<()> {
 /// * `corpus` - The corpus.
 /// * `include_first` - Whether to include the first position of a sentence,
 ///   which always starts a word.
-/// * `tag_free` - Whether to leave out the features that read the previous
-///   boundaries.
+/// * `keep` - Whether to have a feature in the rows.
 /// * `sink` - Receives the rows, in the order of the corpus.
 fn boundary_rows(
     language: Language,
     corpus: &Corpus,
     include_first: bool,
-    tag_free: bool,
+    keep: impl Fn(&str) -> bool,
     mut sink: impl FnMut(HashSet<String>, bool),
 ) {
     let writer = FeatureWriter::new(language);
     for sentence in corpus.sentences() {
         let words = sentence.into_iter().map(|(word, _)| word);
         writer.rows(words, include_first, |mut features, starts| {
-            if tag_free {
-                features.retain(|feature| !is_tag_dependent_feature(feature));
-            }
+            features.retain(|feature| keep(feature));
             sink(features, starts);
         });
     }
@@ -536,11 +609,11 @@ fn boundary_perceptron(
     language: Language,
     corpus: &Corpus,
     include_first: bool,
-    tag_free: bool,
+    keep: impl Fn(&str) -> bool,
 ) -> Result<AveragedPerceptron> {
     check_boundaries(corpus, include_first)?;
     let mut perceptron = AveragedPerceptron::new();
-    boundary_rows(language, corpus, include_first, tag_free, |features, starts| {
+    boundary_rows(language, corpus, include_first, keep, |features, starts| {
         let label = if starts { "B" } else { "O" };
         perceptron.add_row(features.into_iter().collect(), label.to_string());
     });
@@ -711,10 +784,10 @@ mod tests {
     fn test_segmentation_weights() {
         let options = SegmentationOptions {
             epochs: 3,
-            prune: Some(12),
             ..SegmentationOptions::default()
         };
-        let model = text(&train_segmentation(&corpus(&untagged()), &options));
+        let whole = train_segmentation(&corpus(&untagged()), &options);
+        let model = text(&whole.pruned(12).expect("prune"));
         // The bias, the last of these lines, is zero as it is, not the rest of a sum.
         let expected = [
             "BC2:IH\t3.204301075268817",
@@ -733,7 +806,91 @@ mod tests {
         ];
         assert_eq!(section(&model, "[boundary]"), expected);
         // The tags of a tagged corpus change nothing.
-        assert_eq!(text(&train_segmentation(&corpus(TAGGED), &options)), model);
+        assert_eq!(train_segmentation(&corpus(TAGGED), &options), whole);
+    }
+
+    /// With pruning, the features are those of the pruned model, and the
+    /// weights those of a second training.
+    #[test]
+    fn test_pruning_trains_again() -> Result<()> {
+        let corpus = corpus(TAGGED);
+        let japanese = Language::Japanese;
+        let options = |prune| SegmentationOptions {
+            epochs: 4,
+            tag_free: true,
+            prune,
+        };
+        let train = |stop_after: usize| {
+            let running = AtomicBool::new(true);
+            let mut models = Vec::new();
+            let mut after_epoch = |epoch, model: Model| {
+                models.push(model);
+                assert_eq!(epoch, models.len());
+                running.store(epoch < stop_after, Ordering::SeqCst);
+                Ok(())
+            };
+            segmentation(japanese, &corpus, &options(Some(7)), &running, Some(&mut after_epoch))
+                .map(|(model, metrics)| (model, metrics, models))
+        };
+        let (model, metrics, models) = train(5)?;
+        let pruned = train_segmentation(&corpus, &options(None)).pruned(7)?;
+        let features = |model: &Model| -> Vec<String> {
+            model.boundary().weights().map(|(feature, _)| feature.to_string()).collect()
+        };
+        assert_eq!(features(&model), features(&pruned));
+        assert_ne!(model, pruned);
+        let expected = [
+            "BC1:II\t0.14516129032258066",
+            "BW3:です\t1.8225806451612903",
+            "UW2:は\t-1.435483870967742",
+            "UW4:で\t1.8225806451612903",
+            "UW4:は\t1.4838709677419355",
+            "UW5:す\t1.8225806451612903",
+            "WC4:はI\t1.4838709677419355",
+            "0",
+        ];
+        assert_eq!(section(&text(&model), "[boundary]"), expected);
+        // The metrics are those of the model, not of the first training.
+        let weights: FxHashMap<&str, f64> = model.boundary().weights().collect();
+        let mut right = 0;
+        boundary_rows(
+            japanese,
+            &corpus,
+            false,
+            |_| true,
+            |features, starts| {
+                let score: f64 = features.iter().filter_map(|f| weights.get(f.as_str())).sum();
+                right += u32::from((score >= 0.0) == starts);
+            },
+        );
+        assert_eq!((metrics.num_instances, right), (31, 20));
+        assert_eq!(metrics.accuracy, 20.0 / 31.0 * 100.0);
+
+        // The epochs that are followed are those of the second training.
+        assert_eq!(models.len(), 4);
+        assert_eq!(models[3], model);
+        assert_ne!(models[1], model);
+        let (stopped, _, _) = train(2)?;
+        assert_eq!(stopped, models[1]);
+        Ok(())
+    }
+
+    /// The pruned model stays if the second training gives nothing better.
+    #[test]
+    fn test_pruning_keeps_the_first_weights() -> Result<()> {
+        let corpus = corpus(TAGGED);
+        let model = train_segmentation(&corpus, &SegmentationOptions::default()).pruned(7)?;
+        let retrained = |model: &Model, running: bool| {
+            retrained(model, &corpus, 3, &AtomicBool::new(running), None)
+        };
+        assert!(retrained(&model, true)?.is_some());
+        // Stopped before the end of its first epoch.
+        assert!(retrained(&model, false)?.is_none());
+        // Its features teach it nothing.
+        let weights = vec![("UW4:犬".to_string(), 1.0)];
+        let other = Model::new(Language::Japanese, BoundaryModel::new(weights, 0.0), None);
+        assert!(retrained(&other, true)?.is_none());
+        Ok(())
     }
 
     /// Pins the weights of both stages, and the lexicon.
@@ -817,32 +974,26 @@ mod tests {
     fn test_after_epoch_gets_the_model_of_that_many_epochs() -> Result<()> {
         let running = AtomicBool::new(true);
         let corpus = corpus(TAGGED);
-        for prune in [None, Some(7)] {
-            let options = |epochs| SegmentationOptions {
-                epochs,
-                tag_free: true,
-                prune,
-            };
-            let mut models = Vec::new();
-            let mut after_epoch = |epoch, model: Model| {
-                assert_eq!(epoch, models.len() + 1);
-                models.push(text(&model));
-                Ok(())
-            };
-            let (model, _) = segmentation(
-                Language::Japanese,
-                &corpus,
-                &options(4),
-                &running,
-                Some(&mut after_epoch),
-            )?;
-            assert_eq!(models.len(), 4);
-            assert_eq!(models[3], text(&model));
-            for (epoch, found) in (1..).zip(&models) {
-                assert_eq!(*found, text(&train_segmentation(&corpus, &options(epoch))), "{epoch}");
-            }
-            assert_ne!(models[0], models[3]);
+        let japanese = Language::Japanese;
+        let options = |epochs| SegmentationOptions {
+            epochs,
+            tag_free: true,
+            prune: None,
+        };
+        let mut models = Vec::new();
+        let mut after_epoch = |epoch, model: Model| {
+            assert_eq!(epoch, models.len() + 1);
+            models.push(text(&model));
+            Ok(())
+        };
+        let (model, _) =
+            segmentation(japanese, &corpus, &options(4), &running, Some(&mut after_epoch))?;
+        assert_eq!(models.len(), 4);
+        assert_eq!(models[3], text(&model));
+        for (epoch, found) in (1..).zip(&models) {
+            assert_eq!(*found, text(&train_segmentation(&corpus, &options(epoch))), "{epoch}");
         }
+        assert_ne!(models[0], models[3]);
 
         let options = |epochs| PosOptions {
             epochs,
@@ -853,7 +1004,6 @@ mod tests {
             models.push(text(&model));
             Ok(())
         };
-        let japanese = Language::Japanese;
         pos(japanese, &corpus, &options(3), &running, Some(&mut after_epoch))?;
         let expected: Vec<String> =
             (1..=3).map(|epochs| text(&train_pos(&options(epochs)))).collect();
@@ -931,9 +1081,9 @@ mod tests {
     fn test_a_stage_that_was_not_trained_is_an_error() {
         let running = AtomicBool::new(true);
         let untrained =
-            boundary_perceptron(Language::Japanese, &corpus(TAGGED), true, false).expect("rows");
+            boundary_perceptron(Language::Japanese, &corpus(TAGGED), true, |_| true).expect("rows");
         let mut stage1 =
-            boundary_perceptron(Language::Japanese, &corpus(TAGGED), true, false).expect("rows");
+            boundary_perceptron(Language::Japanese, &corpus(TAGGED), true, |_| true).expect("rows");
         stage1.train_epoch(&running);
         let mut stage2 = AveragedPerceptron::new();
         stage2.add_row(vec!["WS:犬".to_string()], "NOUN".to_string());
@@ -973,7 +1123,23 @@ mod tests {
         };
         let pruned = train_segmentation(&corpus, &pruned);
         assert_eq!(pruned.num_features(), 5);
-        assert_eq!(pruned, whole.pruned(5).expect("prune"));
+        assert!(!pruned.is_tag_free());
+    }
+
+    #[test]
+    fn test_adaboost_tag_free() {
+        let train = |tag_free| {
+            let options = AdaBoostOptions {
+                iterations: 30,
+                tag_free,
+                ..AdaBoostOptions::default()
+            };
+            let running = AtomicBool::new(true);
+            let model = adaboost(Language::Japanese, &corpus(TAGGED), &options, None, &running);
+            model.expect("train").0
+        };
+        assert!(!train(false).is_tag_free());
+        assert!(train(true).is_tag_free());
     }
 
     #[test]
@@ -1036,7 +1202,8 @@ mod tests {
             prune: Some(0),
             ..SegmentationOptions::default()
         };
-        assert!(error(TAGGED, &options).contains("at least one feature"));
+        // Refused before the training, which would find no word to learn from.
+        assert!(error("猫 は\n", &options).contains("at least one feature"));
 
         let error = |text: &str, options: &PosOptions| {
             pos(japanese, &corpus(text), options, &running, None)

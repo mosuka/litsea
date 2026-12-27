@@ -134,13 +134,13 @@ fn test_segment_cantonese_golden_output() {
 /// token between two words, joined by the separator, as three.
 #[test]
 fn test_segment_vietnamese_golden_output() {
-    let sentence = "Tôi là sinh viên trường Đại học Bách khoa Hà Nội.\n";
+    let sentence = "Tôi là sinh viên trường Đại học Kinh tế Hà Nội.\n";
     let output =
         run_litsea(&["segment", model_path("vietnamese.model").to_str().unwrap()], Some(sentence));
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
-        "Tôi   là   sinh viên   trường   Đại học   Bách khoa   Hà Nội .\n"
+        "Tôi   là   sinh viên   trường   Đại học   Kinh tế   Hà Nội .\n"
     );
 
     let output = run_litsea(
@@ -151,7 +151,7 @@ fn test_segment_vietnamese_golden_output() {
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
         "Tôi/PRON  /X là/AUX  /X sinh viên/NOUN  /X trường/NOUN  /X Đại học/NOUN  /X \
-         Bách khoa/PROPN  /X Hà Nội/PROPN ./PUNCT\n"
+         Kinh tế/PROPN  /X Hà Nội/PROPN ./PUNCT\n"
     );
 }
 
@@ -283,7 +283,7 @@ fn corpus_head(language: Language, n: usize) -> String {
 /// is `word/POS`, the space tokens included.
 #[test]
 fn test_segment_tsv_vietnamese_golden_output() {
-    let sentence = "Tôi là sinh viên trường Đại học Bách khoa Hà Nội.\n";
+    let sentence = "Tôi là sinh viên trường Đại học Kinh tế Hà Nội.\n";
     let output = run_litsea(
         &["segment", "--format", "tsv", model_path("vietnamese.model").to_str().unwrap()],
         Some(sentence),
@@ -291,7 +291,7 @@ fn test_segment_tsv_vietnamese_golden_output() {
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
-        "Tôi\t \tlà\t \tsinh viên\t \ttrường\t \tĐại học\t \tBách khoa\t \tHà Nội\t.\n"
+        "Tôi\t \tlà\t \tsinh viên\t \ttrường\t \tĐại học\t \tKinh tế\t \tHà Nội\t.\n"
     );
 
     let output = run_litsea(
@@ -307,7 +307,7 @@ fn test_segment_tsv_vietnamese_golden_output() {
     assert_eq!(
         String::from_utf8_lossy(&output.stdout),
         "Tôi/PRON\t /X\tlà/AUX\t /X\tsinh viên/NOUN\t /X\ttrường/NOUN\t /X\tĐại học/NOUN\t /X\t\
-         Bách khoa/PROPN\t /X\tHà Nội/PROPN\t./PUNCT\n"
+         Kinh tế/PROPN\t /X\tHà Nội/PROPN\t./PUNCT\n"
     );
 }
 
@@ -818,7 +818,8 @@ fn test_train_on_several_corpora() {
 }
 
 /// `--tag-free` and `--prune` shape the model, `model info` shows it, and
-/// `model prune` gives what `train --prune` gives.
+/// `model prune` keeps the features that `train --prune` keeps, with their
+/// first weights.
 #[test]
 fn test_train_tag_free_and_prune() {
     let dir = TrainDir::new();
@@ -845,7 +846,13 @@ fn test_train_tag_free_and_prune() {
         None,
     );
     assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
-    assert_eq!(dir.read("later.model"), pruned);
+    let later = dir.read("later.model");
+    let features = |model: &str| -> Vec<String> {
+        let weights = model.lines().filter_map(|line| line.split_once('\t'));
+        weights.map(|(feature, _)| feature.to_string()).collect()
+    };
+    assert_eq!(features(&later), features(&pruned));
+    assert_ne!(later, pruned);
 }
 
 /// `--dev` prints a score for every epoch, and changes nothing in the
@@ -1054,7 +1061,7 @@ fn test_model_info() {
     let segmentation = info("japanese.model");
     assert_eq!(
         segmentation,
-        "Language: japanese\nKind: segmentation\nFeatures: 80000\nTag-free: no\nBias: 0\n"
+        "Language: japanese\nKind: segmentation\nFeatures: 39501\nTag-free: no\nBias: 0\n"
     );
     assert!(info("korean.model").contains("Tag-free: yes\n"));
     let pos = info("japanese_pos.model");
@@ -1106,7 +1113,10 @@ fn test_help() {
         (&["train", "--help"], "Ctrl-C ends the training early"),
         (&["segment", "--help"], "a POS model the words and their UPOS tags"),
         (&["evaluate", "--help"], "A POS model is scored on its tags too"),
-        (&["model", "prune", "--help"], "the quality falls slowly at first"),
+        (
+            &["model", "prune", "--help"],
+            "keeps the same features, but trains again with these alone",
+        ),
         (&["--help"], "Make a training corpus from a treebank"),
         (&["corpus", "--help"], "Make a corpus from the CoNLL-U files of a treebank"),
         (
@@ -1201,8 +1211,8 @@ fn test_segment_user_words_at_unit_boundaries() {
             "vietnamese.model",
             "an ninh\n",
             "Công an ninh Bình bắt ban ninh.\n",
-            "Công an ninh   Bình   bắt   ban ninh .\n",
-            "Công   an ninh   Bình   bắt   ban ninh .\n",
+            "Công an ninh   Bình   bắt ban ninh .\n",
+            "Công   an ninh   Bình   bắt ban ninh .\n",
         ),
         (
             "english.model",

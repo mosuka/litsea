@@ -6,19 +6,19 @@ Litsea supports word segmentation and POS tagging for the languages below throug
 
 | Language | Enum Variant | CLI Values | Feature Templates | Word F1 (held-out) |
 |----------|-------------|------------|-------------------|--------------------|
-| Japanese | `Language::Japanese` | `japanese`, `ja` | 46 | 97.20% |
-| Chinese | `Language::Chinese` | `chinese`, `zh` | 42 | 90.46% (Traditional) / 90.33% (Simplified) |
-| Korean | `Language::Korean` | `korean`, `ko` | 38 | 99.88% |
+| Japanese | `Language::Japanese` | `japanese`, `ja` | 46 | 97.16% |
+| Chinese | `Language::Chinese` | `chinese`, `zh` | 42 | 90.73% (Traditional) / 90.62% (Simplified) |
+| Korean | `Language::Korean` | `korean`, `ko` | 38 | 99.90% |
 | English | `Language::English` | `english`, `en` | 42 | 98.55% |
-| Thai | `Language::Thai` | `thai`, `th` | 45 | 89.05% |
-| Classical Chinese | `Language::ClassicalChinese` | `classical_chinese`, `lzh` | 38 | 98.31% (95.21% on works held out of training) |
-| Vietnamese | `Language::Vietnamese` | `vietnamese`, `vi` | 41 | 90.88% |
+| Thai | `Language::Thai` | `thai`, `th` | 45 | 89.00% |
+| Classical Chinese | `Language::ClassicalChinese` | `classical_chinese`, `lzh` | 38 | 98.25% (95.16% on works held out of training) |
+| Vietnamese | `Language::Vietnamese` | `vietnamese`, `vi` | 41 | 90.93% |
 | Cantonese | `Language::Cantonese` | `cantonese`, `yue` | 42 | 86.76% on documents held out of training (85.22% on a document held out of every choice) |
 | Lao | `Language::Lao` | `lao`, `lo` | 45 | 85.36% (HVULao_NLP) |
-| French | `Language::French` | `french`, `fr` | 42 | 99.77% (GSD); 99.73% (ParisStories), 99.61% (Rhapsodie) |
+| French | `Language::French` | `french`, `fr` | 42 | 99.78% (GSD); 99.61% (ParisStories), 99.59% (Rhapsodie) |
 | Classical Tibetan | `Language::ClassicalTibetan` | `classical_tibetan`, `xct` | 49 | 91.47% on parts of the texts held out of training |
-| Spanish | `Language::Spanish` | `spanish`, `es` | 42 | 99.81% (GSD); 99.94% (AnCora) |
-| Portuguese | `Language::Portuguese` | `portuguese`, `pt` | 42 | 99.80% (Alienista); 99.92% (Porttinari) |
+| Spanish | `Language::Spanish` | `spanish`, `es` | 42 | 99.80% (GSD); 99.94% (AnCora) |
+| Portuguese | `Language::Portuguese` | `portuguese`, `pt` | 42 | 99.78% (Alienista); 99.92% (Porttinari) |
 
 "Feature Templates" is the number of feature templates the language can use (the `templates` of its settings under `litsea/src/language/`), not the number of features in a model. A model trained tag-free uses 16 fewer, since it leaves out the templates that read previous boundary decisions; [How Languages Differ](#how-languages-differ) lists which bundled models are.
 

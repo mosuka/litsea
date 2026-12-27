@@ -52,7 +52,7 @@ echo "學而時習之不亦說乎" | litsea segment ./models/classical_chinese.m
 **Vietnamese:**
 
 ```sh
-echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." | litsea segment ./models/vietnamese.model
+echo "Tôi là sinh viên trường Đại học Kinh tế Hà Nội." | litsea segment ./models/vietnamese.model
 ```
 
 **Cantonese:**

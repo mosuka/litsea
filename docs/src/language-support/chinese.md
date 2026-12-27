@@ -36,11 +36,12 @@ These characters appear overwhelmingly in grammatical roles and signal word boun
 
 - **Training corpus**: UD Chinese-GSD followed by UD Chinese-GSDSimp
 - **Training options**: 150 epochs of Averaged Perceptron training,
-  collapsed to AdaBoost scalar weights, then pruned to the top 80,000
-  features by `|weight|` -- see [Training
+  collapsed to one weight per feature, pruned to the top 60,000
+  features by `|weight|` and trained again with them -- see [Training
   Procedure](../pre-trained-models.md#training-procedure) for the full recipe
-- **Word F1 (held-out)**: 90.46% (GSD, Traditional) / 90.33% (GSDSimp, Simplified)
-- **Boundary F1 (held-out)**: 95.52% / 95.50%
+- **Word F1 (held-out)**: 90.73% (GSD, Traditional) / 90.62% (GSDSimp, Simplified)
+- **Boundary F1 (held-out)**: 95.64% / 95.60%
+- **File size**: ~1.7 MB
 
 ### chinese_pos.model
 

@@ -10,10 +10,10 @@ Litseaは、UD Vietnamese-VTB のアノテーションに従ったベトナム�
 どの空白が語境界かを判定することです。空白の約 80% は語境界です（train split
 で 79.82%）。VTB の test split で、すべての空白で区切ると単語 F1 は 75.25%、
 空白の前後の音節の組を学習データ（train と dev、小文字に変換。学習データにない
-組では区切る）で引くと 90.75%、`vietnamese.model` は 90.88% です。句読点が
+組では区切る）で引くと 90.75%、`vietnamese.model` は 90.93% です。句読点が
 語に付いたテキストでは、この引き当ては句読点を切り離せません: UD
 Vietnamese-TueCL の test split で、引き当ては 80.03%、`vietnamese.model` は
-87.43% です。
+87.41% です。
 
 ## 空白を含む語
 
@@ -22,7 +22,7 @@ API は、各語を内側の空白も含めて 1 つの文字列として返し�
 タイ語と同じです:
 
 ```text
-["Tôi", " ", "là", " ", "sinh viên", " ", "trường", " ", "Đại học", " ", "Bách khoa", " ", "Hà Nội", "."]
+["Tôi", " ", "là", " ", "sinh viên", " ", "trường", " ", "Đại học", " ", "Kinh tế", " ", "Hà Nội", "."]
 ```
 
 `litsea segment` はトークンを 1 つの空白でつないで出力するため、語の中の空白は
@@ -31,8 +31,8 @@ API は、各語を内側の空白も含めて 1 つの文字列として返し�
 `X` が付きます:
 
 ```text
-Tôi   là   sinh viên   trường   Đại học   Bách khoa   Hà Nội .
-Tôi/PRON  /X là/AUX  /X sinh viên/NOUN  /X trường/NOUN  /X Đại học/NOUN  /X Bách khoa/PROPN  /X Hà Nội/PROPN ./PUNCT
+Tôi   là   sinh viên   trường   Đại học   Kinh tế   Hà Nội .
+Tôi/PRON  /X là/AUX  /X sinh viên/NOUN  /X trường/NOUN  /X Đại học/NOUN  /X Kinh tế/PROPN  /X Hà Nội/PROPN ./PUNCT
 ```
 
 `--format tsv` を付けると、`litsea segment` はトークンをタブで区切るので、
@@ -187,7 +187,7 @@ split で学習しています。設定はすべて、事前に dev で決めま
 どちらのモデルも、UD Vietnamese-VTB r2.19 の train split と dev split
 （2,523 文。dev の 161 個の `LBKT`/`RBKT` トークンは `(` と `)` に戻したもの）
 で学習しており、そのうち 619 文は句読点を語に付けて書き換え、敬称（`TS.`、`ThS.`）の
-ための文を 140 足し、一部の文は 1 行につないでいます（2,008 行。issue #501。
+ための文を 140 足し、一部の文は 1 行につないでいます（2,000 行。issue #501。
 [コーパスの準備](../training-guide/preparing-corpus.md#1-行に複数の文)を参照）。test split は `resources/eval/` にあります。
 
 ### vietnamese.model
@@ -195,25 +195,26 @@ split で学習しています。設定はすべて、事前に dev で決めま
 - **学習コーパス**: VTB の train と dev、空白保持 TSV、文の 25% は句読点を語に
   付け、敬称のための文を足し、一部の文を 1 行につないだもの
 - **学習オプション**: tag-free、22 個の tag-free のベーステンプレートと
-  `SY1`–`SY3`、Averaged Perceptron を 20 エポック学習、AdaBoost のスカラー
-  重みへ畳み込み、剪定なし（22,922 特徴量） -- 詳しい手順は
+  `SY1`–`SY3`、Averaged Perceptron を 20 エポック学習、特徴量ごとに 1 つの
+  重みへ畳み込み、剪定なし（22,995 特徴量） -- 詳しい手順は
   [学習手順](../pre-trained-models.md#学習手順)を参照
-- **単語 F1（test）**: 90.88%（適合率 90.52%、再現率 91.24%）
-- **境界 F1（test）**: 96.48%
-- **単語 F1（TueCL の test）**: 87.43%
+- **単語 F1（test）**: 90.93%（適合率 90.55%、再現率 91.32%）。コーパスの無作為な
+  選択のシードを変えると（0〜7）、90.79%〜90.94%
+- **境界 F1（test）**: 96.50%
+- **単語 F1（TueCL の test）**: 87.41%（同じシードで 87.22%〜87.91%）
 - **コスト**: ベンチマークのコーパス `viet_nam_phong_tuc.txt`（528,883 文字）の
   分割にユーザー空間の命令 526.1M 個で、同じテキストで `english.model` の
   1.78 倍（`perf stat -e instructions:u`）。スループットは未計測。
   一部の文をつなぐ前に数えた値で、つないだ後、コマンド全体の命令数は 0.15%
   変わりました
-- **ファイルサイズ**: 約 729 KB
+- **ファイルサイズ**: 約 731 KB
 
 ### vietnamese_pos.model
 
 - **アルゴリズム**: 二段構成の単語分割＋品詞推定
 - **stage-2 特徴量セット**: `full`、70 エポック
-- **単語 F1 / タグ付き単語 F1（test）**: 90.69% / 80.17%
-- **単語 F1 / タグ付き単語 F1（TueCL の test）**: 88.21% / 70.75%
+- **単語 F1 / タグ付き単語 F1（test）**: 91.14% / 80.43%
+- **単語 F1 / タグ付き単語 F1（TueCL の test）**: 87.51% / 70.57%
 - **ファイルサイズ**: 約 2.5 MB
 - **詳細**: [事前学習済みモデル](../pre-trained-models.md#vietnamese_posmodel)を参照
 
@@ -244,9 +245,9 @@ UD Vietnamese-VTB と UD Vietnamese-TueCL のライセンスは CC BY-SA 4.0 で
 ## 使用例
 
 ```sh
-echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." | litsea segment ./models/vietnamese.model
-# Tôi   là   sinh viên   trường   Đại học   Bách khoa   Hà Nội .
+echo "Tôi là sinh viên trường Đại học Kinh tế Hà Nội." | litsea segment ./models/vietnamese.model
+# Tôi   là   sinh viên   trường   Đại học   Kinh tế   Hà Nội .
 
 echo "Ngày 2 tháng 9 năm 1945, Việt Nam tuyên bố độc lập." | litsea segment ./models/vietnamese_pos.model
-# Ngày/NOUN  /X 2/NUM  /X tháng/NOUN  /X 9/NUM  /X năm/NOUN  /X 1945/NUM ,/PUNCT  /X Việt Nam/NOUN  /X tuyên bố/VERB  /X độc lập/ADJ ./PUNCT
+# Ngày/NOUN  /X 2/NUM  /X tháng/NOUN  /X 9/NUM  /X năm/NOUN  /X 1945/NUM ,/PUNCT  /X Việt Nam/PROPN  /X tuyên bố/VERB  /X độc lập/ADJ ./PUNCT
 ```

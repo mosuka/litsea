@@ -91,19 +91,19 @@ Model file sizes vary considerably by model type and language:
 
 | Model | Size | Corpus |
 |-------|------|----------|
-| japanese.model | ~2.5 MB | UD Japanese-GSD |
-| chinese.model | ~2.3 MB | UD Chinese-GSD + Chinese-GSDSimp |
-| korean.model | ~85 KB | UD Korean-GSD |
-| english.model | ~265 KB | UD English-EWT |
-| thai.model | ~1.2 MB | UD Thai-TUD |
-| classical_chinese.model | ~1.2 MB | UD Classical_Chinese-Kyoto |
-| vietnamese.model | ~729 KB | UD Vietnamese-VTB |
+| japanese.model | ~1.2 MB | UD Japanese-GSD |
+| chinese.model | ~1.7 MB | UD Chinese-GSD + Chinese-GSDSimp |
+| korean.model | ~86 KB | UD Korean-GSD |
+| english.model | ~196 KB | UD English-EWT |
+| thai.model | ~581 KB | UD Thai-TUD |
+| classical_chinese.model | ~564 KB | UD Classical_Chinese-Kyoto |
+| vietnamese.model | ~731 KB | UD Vietnamese-VTB |
 | cantonese.model | ~3.7 MB | UD Cantonese-HK + Chinese-GSD |
 | lao.model | ~3.1 MB | HVULao_NLP |
-| french.model | ~263 KB | UD French-GSD + French-ParisStories + French-Rhapsodie |
+| french.model | ~255 KB | UD French-GSD + French-ParisStories + French-Rhapsodie |
 | classical_tibetan.model | ~3.7 MB | Tibetan in Digital Communication |
-| spanish.model | ~206 KB | UD Spanish-AnCora + Spanish-GSD |
-| portuguese.model | ~402 KB | UD Portuguese-Bosque (Folha) + -Porttinari + -PetroGold + -PortJur + -DANTEStocks + -Alienista |
+| spanish.model | ~208 KB | UD Spanish-AnCora + Spanish-GSD |
+| portuguese.model | ~399 KB | UD Portuguese-Bosque (Folha) + -Porttinari + -PetroGold + -PortJur + -DANTEStocks + -Alienista |
 | japanese_pos.model | ~8.2 MB | UD Japanese-GSD (POS) |
 | chinese_pos.model | ~12 MB | UD Chinese-GSD + Chinese-GSDSimp (POS) |
 | korean_pos.model | ~4.1 MB | UD Korean-GSD (POS) |
@@ -118,7 +118,7 @@ Model file sizes vary considerably by model type and language:
 | spanish_pos.model | ~6.1 MB | UD Spanish-AnCora + Spanish-GSD (POS) |
 | portuguese_pos.model | ~5.2 MB | UD Portuguese-Bosque (Folha) + -Porttinari + -PetroGold + -PortJur + -DANTEStocks + -Alienista (POS) |
 
-The segmentation models (`<language>.model`; see [Pre-trained Models](../pre-trained-models.md)) are ~85 KB-3.7 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte POS models (`*_pos.model`), which also have the lexicon and the weights of every tag.
+The segmentation models (`<language>.model`; see [Pre-trained Models](../pre-trained-models.md)) are ~86 KB-3.7 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte POS models (`*_pos.model`), which also have the lexicon and the weights of every tag.
 
 ## Compatibility
 

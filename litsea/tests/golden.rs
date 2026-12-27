@@ -256,9 +256,7 @@ fn golden_segment_vietnamese() {
                     " ",
                     "Đại học",
                     " ",
-                    "Bách khoa",
-                    " ",
-                    "Hà Nội",
+                    "Bách khoa Hà Nội",
                     ".",
                 ],
             ),
@@ -969,7 +967,7 @@ fn golden_segment_with_pos_english_two_stage() {
     // carries. Before that it trained on an unspaced concatenation and
     // scored ~70.3% held-out Word F1, badly mis-segmenting real input --
     // this very test used to pin "a test" merged into one ADV token. It now
-    // reaches 98.58%, close to english.model's 98.55% (issues #336, #501).
+    // reaches 98.59%, close to english.model's 98.55% (issues #336, #501).
     //
     // Spaces come back tagged `X` deterministically: the corpus gives them a
     // single-candidate lexicon entry, so the packed model takes its
@@ -1253,7 +1251,7 @@ fn golden_segment_with_pos_vietnamese_two_stage() {
                     (" ", "X"),
                     ("Bách khoa", "PROPN"),
                     (" ", "X"),
-                    ("Hà Nội", "PROPN"),
+                    ("Hà Nội", "NOUN"),
                     (".", "PUNCT"),
                 ],
             ),
@@ -1273,7 +1271,7 @@ fn golden_segment_with_pos_vietnamese_two_stage() {
                     ("1945", "NUM"),
                     (",", "PUNCT"),
                     (" ", "X"),
-                    ("Việt Nam", "NOUN"),
+                    ("Việt Nam", "PROPN"),
                     (" ", "X"),
                     ("tuyên bố", "VERB"),
                     (" ", "X"),

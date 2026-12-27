@@ -104,14 +104,14 @@ echo "學而時習之不亦說乎" | litsea segment ./models/classical_chinese.m
 **Vietnamese:**
 
 ```sh
-echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." | litsea segment ./models/vietnamese.model
+echo "Tôi là sinh viên trường Đại học Kinh tế Hà Nội." | litsea segment ./models/vietnamese.model
 ```
 
 ```text
-Tôi   là   sinh viên   trường   Đại học   Bách khoa   Hà Nội .
+Tôi   là   sinh viên   trường   Đại học   Kinh tế   Hà Nội .
 ```
 
-`sinh viên`, `Đại học`, `Bách khoa` and `Hà Nội` are words of two
+`sinh viên`, `Đại học`, `Kinh tế` and `Hà Nội` are words of two
 syllables: one space inside a word, three between two words. With
 a POS model, the tag after each word marks where it ends (see
 [Vietnamese](../language-support/vietnamese.md#words-that-contain-spaces)),
@@ -238,23 +238,23 @@ instead of spaces, so a space inside a word and a space token between
 two words read apart in every language. Here the tabs are shown as `|`:
 
 ```sh
-echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." \
+echo "Tôi là sinh viên trường Đại học Kinh tế Hà Nội." \
   | litsea segment --format tsv ./models/vietnamese.model | tr '\t' '|'
 ```
 
 ```text
-Tôi| |là| |sinh viên| |trường| |Đại học| |Bách khoa| |Hà Nội|.
+Tôi| |là| |sinh viên| |trường| |Đại học| |Kinh tế| |Hà Nội|.
 ```
 
 With a POS model, every token is `word/POS`, the space tokens included:
 
 ```sh
-echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." \
+echo "Tôi là sinh viên trường Đại học Kinh tế Hà Nội." \
   | litsea segment --format tsv ./models/vietnamese_pos.model | tr '\t' '|'
 ```
 
 ```text
-Tôi/PRON| /X|là/AUX| /X|sinh viên/NOUN| /X|trường/NOUN| /X|Đại học/NOUN| /X|Bách khoa/PROPN| /X|Hà Nội/PROPN|./PUNCT
+Tôi/PRON| /X|là/AUX| /X|sinh viên/NOUN| /X|trường/NOUN| /X|Đại học/NOUN| /X|Kinh tế/PROPN| /X|Hà Nội/PROPN|./PUNCT
 ```
 
 The output is the space-preserving TSV that

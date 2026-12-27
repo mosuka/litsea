@@ -219,19 +219,19 @@ dev の単語 F1 は 0.16 ポイント上がりました（標準誤差 0.03。
 - 最初の構成単語が動詞（`VERB` か `AUX`）で、2 つ目以降の構成単語のそれぞれの前にハイフンを付けてつないだものが範囲の表層形の末尾と一致し、残りの最初の文字が最初の構成単語と同じ場合（ポルトガル語の `tornou-se` = `tornou` + `se`、`achá-la` = `achar` + `la`）は、範囲の表層形をそのハイフンの前で切ります: `achá`、`-la`。
 - どれにも当てはまらない場合（フランス語の `du` = `de` + `le`）は、テキストを構成単語に切り分けられないため、範囲の表層形を 1 つのトークンとして出力し、最初の構成単語の UPOS でタグ付けして（`du/ADP`）、その後に範囲の `SpaceAfter` を続けます。
 
-構成単語のタグをつないだタグ（`ADP+DET`）は使えません。モデルは 17 個の UPOS タグだけでタグ付けするためです。フランス語より前に同梱したツリーバンクでは、どの複数語トークンも構成単語の連結が範囲の表層形になります。French-GSD にはそうならないものが 9,521 個あり、どれも最初の構成単語が `ADP` です（[フランス語](french.md#縮約形)を参照）。スペイン語の 2 つのツリーバンクには、違いがアクセント記号だけのものが 367 個あります（[スペイン語](spanish.md#縮約形と動詞に付く代名詞)を参照）。ポルトガル語の学習データには、ハイフンの後に代名詞が続くものが 1,569 個あります（[ポルトガル語](portuguese.md#縮約形と代名詞)を参照）。新しいツリーバンクで、1 トークンのまま残すもののうち、最初の構成単語がタグを決める語でないものが多い場合は、その言語のページにそう書いてください。もう1つの独立したチェックとして、各文の TSV トークン（スペーストークンを含む）を連結して文を再構成し、その結果を CoNLL-U ファイルのその文に対応する `# text =` メタデータ行と diff してください -- これにより、構成単語の連結チェックだけでは見逃すスペースのバグを検出できます。`litsea corpus convert` 自体を変更した場合は、既存の空白保持ゴールドファイル（例: `resources/eval/korean_gsd_test_pos_spaced.tsv`）も再生成し、コミット済みのバージョンと diff してください -- 変更が加法的であれば、バイト単位で同一になるはずです。
+構成単語のタグをつないだタグ（`ADP+DET`）は使えません。モデルは 17 個の UPOS タグだけでタグ付けするためです。フランス語より前に同梱したツリーバンクでは、どの複数語トークンも構成単語の連結が範囲の表層形になります。French-GSD にはそうならないものが 9,521 個あり、どれも最初の構成単語が `ADP` です（[フランス語](french.md#縮約形)を参照）。スペイン語の 2 つのツリーバンクには、違いがアクセント記号だけのものが 367 個あります（[スペイン語](spanish.md#縮約形と動詞に付く代名詞)を参照）。ポルトガル語の学習データには、ハイフンの後に代名詞が続くものが 1,569 個あります（[ポルトガル語](portuguese.md#縮約形と代名詞)を参照）。新しいツリーバンクで、1 トークンのまま残すもののうち、最初の構成単語がタグを決める語でないものが多い場合は、その言語のページにそう書いてください。もう1つの独立したチェックとして、各文の TSV トークン（スペーストークンを含む）を連結して文を再構成し、その結果を CoNLL-U ファイルのその文に対応する `# text =` メタデータ行と diff してください -- これにより、構成単語の連結チェックだけでは見逃すスペースのバグを検出できます。`litsea corpus convert` 自体を変更した場合は、既存の空白保持ゴールドファイル（例: `resources/eval/korean_gsd_test.tsv`）も再生成し、コミット済みのバージョンと diff してください -- 変更が加法的であれば、バイト単位で同一になるはずです。
 
 ## 手順7: 同梱分割モデルを学習
 
 `litsea train` が、コーパスからモデルを作ります。たとえば、テキストに空白がある言語の場合:
 
 ```sh
-litsea train -l english --tag-free --epochs 100 --prune 10000 corpus.tsv models/english.model
+litsea train -l english --tag-free --epochs 100 --prune 7500 corpus.tsv models/english.model
 ```
 
 同梱モデルそれぞれのコマンドは、[学習手順](../pre-trained-models.md#学習手順)にあります。
 
-エポック数や tag-free/WC/TW/QW/SY の判断を推測で決めないでください -- held-out の**dev** split（最後に一度だけ触れるべき test split には触れない）でスイープを行ってください。`litsea train --dev` は 1 回の学習ですべてのエポック数を採点し、`litsea model prune` は 1 つのモデルからいくつかの大きさを作ります。それぞれの最良エポック数で tag-free とタグありの比較、および（手順5に従って）WC ありとなし、TW ありとなし、QW ありとなし、音節を空白や記号で区切る言語では SY ありとなしの比較を行ってください。例えば `TW` 導入前の英語のスイープでは、品質は20エポックでピークに達し、それ以降はわずかに悪化することがわかりました。`TW` を加えた後（issue #336）は、選ばれた設定が 100 エポック・10,000 特徴量への剪定に移りました -- 一発だけの低エポック実行ではモデルの実際の品質を過小評価してしまい、一発だけの高エポック実行では、すでに通り過ぎた収束点ではなく過学習が天井であるかのように見えてしまいます。
+エポック数や tag-free/WC/TW/QW/SY の判断を推測で決めないでください -- held-out の**dev** split（最後に一度だけ触れるべき test split には触れない）でスイープを行ってください。`litsea train --dev` は 1 回の学習ですべてのエポック数を採点します。大きさは、`--prune` の値をいくつか試してください（[剪定](../training-guide/training-models.md#剪定)を参照）。それぞれの最良エポック数で tag-free とタグありの比較、および（手順5に従って）WC ありとなし、TW ありとなし、QW ありとなし、音節を空白や記号で区切る言語では SY ありとなしの比較を行ってください。例えば `TW` 導入前の英語のスイープでは、品質は20エポックでピークに達し、それ以降はわずかに悪化することがわかりました。`TW` を加えた後（issue #336）は、選ばれた設定が 100 エポック・10,000 特徴量への剪定に移りました -- 一発だけの低エポック実行ではモデルの実際の品質を過小評価してしまい、一発だけの高エポック実行では、すでに通り過ぎた収束点ではなく過学習が天井であるかのように見えてしまいます。
 
 まず、dev split が同梱モデルの実際の入力を測れているかを確かめてください。
 UD Classical_Chinese-Kyoto は 3 つの split を同じ作品から切り出しているため、
@@ -280,18 +280,16 @@ litsea train -l english --pos --stage2-features full --epochs 50 corpus.tsv mode
 
 ## 手順9: held-out 評価用ゴールドファイルを追加
 
-ツリーバンクの**test** split（dev split のスイープが完了した後にのみ触れる）から held-out ゴールドデータを生成し、既存の命名規則（分割用は `<language>_<treebank>_test.{txt,tsv}`、POS 用は `<language>_<treebank>_test_pos.txt`、スペース区切りの言語の空白保持コーパスでの POS 用は `<language>_<treebank>_test_pos_spaced.tsv`）に従って `resources/eval/` 配下に追加します:
+ツリーバンクの**test** split（dev split のスイープが完了した後にのみ触れる）から held-out ゴールドデータを生成し、`<language>_<treebank>_test.tsv` という名前で `resources/eval/` 配下に追加します。分割モデルを評価するとき `litsea evaluate` はタグを使わないので、タグ付きの 1 ファイルが両方のモデルに使えます:
 
 ```sh
 conllu_file_test="${conllu_file%-train.conllu}-test.conllu"
-litsea corpus convert "$conllu_file_test" resources/eval/english_ewt_test_pos_spaced.tsv
-# 分割モデル用の、タグのない同じコーパス
-perl -pe 's{/[A-Z]+(?=\s)}{}g' resources/eval/english_ewt_test_pos_spaced.tsv > resources/eval/english_ewt_test.tsv
+litsea corpus convert "$conllu_file_test" resources/eval/english_ewt_test.tsv
 litsea evaluate models/english.model resources/eval/english_ewt_test.tsv
-litsea evaluate models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
+litsea evaluate models/english_pos.model resources/eval/english_ewt_test.tsv
 ```
 
-空白保持コーパスで学習した品詞モデル（手順8）は、`_test_pos_spaced.tsv` ファイルで評価します。スペース区切りの言語では、空白なしの `_test_pos.txt` ファイルは以前の空白非保持プロトコルを測るもので、韓国語と英語では以前の数値を再現するためだけに残しています（`resources/eval/README.md` を参照）。スペースを使わずに表記される言語では、これが品詞用のゴールドファイルです。
+スペースを使わずに表記される言語では、コーパスと同じく `--format space` を使い、ファイル名を `<language>_<treebank>_test.txt` にします。
 
 データのライセンスが文の再配布を認めていない場合は、ゴールドファイルを含めず、
 代わりにそれを作り直すコマンドを文書に書いてください。出典のウェブサイトが

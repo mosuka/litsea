@@ -113,7 +113,8 @@ fn run<T>(
 /// * `epochs` - How many times to go through the corpora.
 /// * `tag_free` - Leave out the features that read the boundaries decided
 ///   before: faster.
-/// * `prune` - How many features to keep; `null` keeps all of them.
+/// * `prune` - How many features to keep, for a second training with these
+///   alone; `null` keeps all of them.
 /// * `format` - `"space"` or `"tsv"`; `null` reads it from each corpus.
 ///
 /// # Returns

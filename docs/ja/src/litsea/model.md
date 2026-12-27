@@ -49,6 +49,6 @@ let segmenter = Segmenter::new(model);
 ## 剪定
 
 `pruned(count)` は、分割モデルの特徴量のうち、重みの絶対値が大きい `count` 個だけを持つ
-写しを返します。`SegmentationOptions::prune` と
-[`litsea model prune`](../litsea-cli/model.md#model-prune) も同じことをします。
-品詞モデルは剪定できません。
+写しを返します。[`litsea model prune`](../litsea-cli/model.md#model-prune) も同じことを
+します。`SegmentationOptions::prune` は、同じ特徴量を残し、それだけで学習し直します
+（[剪定](../training-guide/training-models.md#剪定)を参照）。品詞モデルは剪定できません。

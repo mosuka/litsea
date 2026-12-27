@@ -11,10 +11,10 @@ mostly deciding which spaces are word boundaries, as about 80% of them are
 (79.82% in the train split). On the VTB test split, cutting at every space
 scores 75.25% Word F1; looking up each pair of syllables around a space in
 the training data (train and dev, lowercased; unseen pairs cut) scores
-90.75%; and `vietnamese.model` scores 90.88%. On text whose punctuation
+90.75%; and `vietnamese.model` scores 90.93%. On text whose punctuation
 is attached to the words, the lookup cannot split the punctuation: on the
 UD Vietnamese-TueCL test split, it scores 80.03% and `vietnamese.model`
-87.43%.
+87.41%.
 
 ## Words That Contain Spaces
 
@@ -23,7 +23,7 @@ each space between two words as a token of its own (`" "`), as for
 Korean, English and Thai:
 
 ```text
-["Tôi", " ", "là", " ", "sinh viên", " ", "trường", " ", "Đại học", " ", "Bách khoa", " ", "Hà Nội", "."]
+["Tôi", " ", "là", " ", "sinh viên", " ", "trường", " ", "Đại học", " ", "Kinh tế", " ", "Hà Nội", "."]
 ```
 
 `litsea segment` joins the tokens with one space, so a space inside a
@@ -32,8 +32,8 @@ With a POS model, the tag after each word marks where it ends; the space
 tokens are tagged `X`:
 
 ```text
-Tôi   là   sinh viên   trường   Đại học   Bách khoa   Hà Nội .
-Tôi/PRON  /X là/AUX  /X sinh viên/NOUN  /X trường/NOUN  /X Đại học/NOUN  /X Bách khoa/PROPN  /X Hà Nội/PROPN ./PUNCT
+Tôi   là   sinh viên   trường   Đại học   Kinh tế   Hà Nội .
+Tôi/PRON  /X là/AUX  /X sinh viên/NOUN  /X trường/NOUN  /X Đại học/NOUN  /X Kinh tế/PROPN  /X Hà Nội/PROPN ./PUNCT
 ```
 
 With `--format tsv`, `litsea segment` separates the tokens with tabs
@@ -197,7 +197,7 @@ Both models are trained on the train and dev splits of UD Vietnamese-VTB
 r2.19 (2,523 sentences, the 161 `LBKT`/`RBKT` tokens of dev mapped back to
 `(` and `)`), of which 619 sentences are rewritten with their punctuation
 attached; 140 sentences are added for titles (`TS.`, `ThS.`), and some
-sentences are joined into one line (2,008 lines; issue #501, see [Preparing a
+sentences are joined into one line (2,000 lines; issue #501, see [Preparing a
 Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line)).
 The test split is in `resources/eval/`.
 
@@ -208,24 +208,25 @@ The test split is in `resources/eval/`.
   sentences joined into one line
 - **Training options**: tag-free, the 22 tag-free base templates and
   `SY1`–`SY3`, 20 epochs of Averaged Perceptron training, collapsed to
-  AdaBoost scalar weights, not pruned (22,922 features) -- see
+  one weight per feature, not pruned (22,995 features) -- see
   [Training Procedure](../pre-trained-models.md#training-procedure)
-- **Word F1 (test)**: 90.88% (precision 90.52%, recall 91.24%)
-- **Boundary F1 (test)**: 96.48%
-- **Word F1 (TueCL test)**: 87.43%
+- **Word F1 (test)**: 90.93% (precision 90.55%, recall 91.32%). With other
+  seeds of the random choices in the corpus (0 to 7), 90.79% to 90.94%
+- **Boundary F1 (test)**: 96.50%
+- **Word F1 (TueCL test)**: 87.41% (87.22% to 87.91% with these seeds)
 - **Cost**: 526.1M user-space instructions to segment the bench corpus
   `viet_nam_phong_tuc.txt` (528,883 characters), 1.78 times
   `english.model` on the same text (`perf stat -e instructions:u`);
   throughput not measured. Counted before some sentences were joined, which
   changed the instructions of the whole command by 0.15%
-- **File size**: ~729 KB
+- **File size**: ~731 KB
 
 ### vietnamese_pos.model
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `full`, 70 epochs
-- **Word F1 / Tagged Word F1 (test)**: 90.69% / 80.17%
-- **Word F1 / Tagged Word F1 (TueCL test)**: 88.21% / 70.75%
+- **Word F1 / Tagged Word F1 (test)**: 91.14% / 80.43%
+- **Word F1 / Tagged Word F1 (TueCL test)**: 87.51% / 70.57%
 - **File size**: ~2.5 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#vietnamese_posmodel)
 
@@ -250,7 +251,7 @@ The test split is in `resources/eval/`.
 ## License of the Training Data
 
 UD Vietnamese-VTB and UD Vietnamese-TueCL are licensed under CC BY-SA 4.0.
-The gold files from the VTB test split in `resources/eval/` are distributed
+The gold file from the VTB test split in `resources/eval/` is distributed
 under CC BY-SA 4.0, like the other treebanks' (see
 [License](../license.md#evaluation-data-cc-by-sa-40)). TueCL was used for
 evaluation only and is not distributed.
@@ -258,9 +259,9 @@ evaluation only and is not distributed.
 ## Example
 
 ```sh
-echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." | litsea segment ./models/vietnamese.model
-# Tôi   là   sinh viên   trường   Đại học   Bách khoa   Hà Nội .
+echo "Tôi là sinh viên trường Đại học Kinh tế Hà Nội." | litsea segment ./models/vietnamese.model
+# Tôi   là   sinh viên   trường   Đại học   Kinh tế   Hà Nội .
 
 echo "Ngày 2 tháng 9 năm 1945, Việt Nam tuyên bố độc lập." | litsea segment ./models/vietnamese_pos.model
-# Ngày/NOUN  /X 2/NUM  /X tháng/NOUN  /X 9/NUM  /X năm/NOUN  /X 1945/NUM ,/PUNCT  /X Việt Nam/NOUN  /X tuyên bố/VERB  /X độc lập/ADJ ./PUNCT
+# Ngày/NOUN  /X 2/NUM  /X tháng/NOUN  /X 9/NUM  /X năm/NOUN  /X 1945/NUM ,/PUNCT  /X Việt Nam/PROPN  /X tuyên bố/VERB  /X độc lập/ADJ ./PUNCT
 ```

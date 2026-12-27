@@ -83,7 +83,10 @@ public static class Trainer
     /// <param name="corpora">The paths of the corpora.</param>
     /// <param name="modelPath">Where to write the model.</param>
     /// <param name="epochs">How many times to go through the corpora.</param>
-    /// <param name="prune">How many features to keep, those with the largest weights. 0 keeps all of them.</param>
+    /// <param name="prune">
+    /// How many features to keep, those with the largest weights. The model is
+    /// then trained a second time, with these alone. 0 keeps all of them.
+    /// </param>
     /// <param name="tagFree">
     /// Whether to leave out the features that read the boundaries decided
     /// before. The model is then faster, and for a language written with spaces

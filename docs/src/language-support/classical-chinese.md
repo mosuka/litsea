@@ -7,7 +7,7 @@ Litsea supports word segmentation and POS tagging of Classical Chinese
 
 In Kyoto nearly every word is one character: 361,465 of the 374,560 words
 of the train split (96.50%). The modern Chinese models do not fit this
-text. On the Kyoto test split, `chinese.model` scores 45.81% Word F1 and
+text. On the Kyoto test split, `chinese.model` scores 45.18% Word F1 and
 `chinese_pos.model` 44.13% Word F1 and 18.38% Tagged Word F1, while
 cutting after every character scores 95.35%.
 
@@ -82,24 +82,24 @@ differences), the smallest model was kept.
 
 The rule matters. Choosing on the dev split would have picked a model
 with the tag features, 30 epochs pruned to 30,000 features: 0.32 points
-above the bundled model on the dev split, but 0.68 points below it on
-LODO, and worse on all 8 works.
+above the model that LODO chose (40,000 features) on the dev split, but 0.68
+points below it on LODO, and worse on all 8 works.
 
 Quality on a work the model has not seen varies widely. Per left-out work,
 for the settings of the bundled models:
 
 | Work | Words | Segmentation Word F1 | POS Word F1 | POS Tagged Word F1 |
 |------|------:|---------------------:|------------:|-------------------:|
-| 禮記 | 91,133 | 99.15% | 99.07% | 85.00% |
-| 孟子 | 23,910 | 98.69% | 98.56% | 87.48% |
+| 禮記 | 91,133 | 99.07% | 99.07% | 85.00% |
+| 孟子 | 23,910 | 98.70% | 98.56% | 87.48% |
 | 論語 | 10,460 | 98.28% | 98.15% | 86.10% |
-| 十八史略 | 95,623 | 92.37% | 92.10% | 74.18% |
-| 戰國策 | 117,263 | 97.48% | 97.23% | 85.88% |
-| 楚辭 | 10,576 | 97.70% | 97.81% | 79.01% |
-| 唐詩三百首 | 21,229 | 96.32% | 96.21% | 80.74% |
-| 金剛般若波羅蜜經 | 4,366 | 81.69% | 81.65% | 67.27% |
+| 十八史略 | 95,623 | 92.34% | 92.10% | 74.18% |
+| 戰國策 | 117,263 | 97.44% | 97.23% | 85.88% |
+| 楚辭 | 10,576 | 97.75% | 97.81% | 79.01% |
+| 唐詩三百首 | 21,229 | 96.11% | 96.21% | 80.74% |
+| 金剛般若波羅蜜經 | 4,366 | 81.59% | 81.65% | 67.27% |
 
-The means over the 8 works are 95.21% (segmentation), 95.10% and 80.71%
+The means over the 8 works are 95.16% (segmentation), 95.10% and 80.71%
 (POS). Expect a figure in this range, not the test score, on text from
 elsewhere.
 
@@ -150,14 +150,17 @@ the estimate for other text.
 - **Training corpus**: the train split, as sentences followed by
   paragraphs
 - **Training options**: tag-free, the base templates only, 20 epochs of
-  Averaged Perceptron training, collapsed to AdaBoost scalar weights,
-  pruned to the top 40,000 features by `|weight|` -- see
-  [Training Procedure](../pre-trained-models.md#training-procedure)
-- **Word F1 (LODO)**: 95.21% (81.69% to 99.15% per work)
-- **Word F1 (dev)**: 95.01% per sentence, 94.95% per paragraph
-- **Word F1 (test)**: 98.31% per sentence, 98.16% per paragraph
-- **Boundary F1 (test)**: 99.28% per sentence, 99.37% per paragraph
-- **File size**: ~1.2 MB
+  Averaged Perceptron training, collapsed to one weight per feature,
+  pruned to the top 20,000 features by `|weight|` and trained again with
+  them -- see
+  [Training Procedure](../pre-trained-models.md#training-procedure). With
+  40,000 features and no second training, before issue #504, the LODO score
+  was 95.21%
+- **Word F1 (LODO)**: 95.16% (81.59% to 99.07% per work)
+- **Word F1 (dev)**: 95.24% per sentence, 95.02% per paragraph
+- **Word F1 (test)**: 98.25% per sentence, 98.12% per paragraph
+- **Boundary F1 (test)**: 99.26% per sentence, 99.36% per paragraph
+- **File size**: ~564 KB
 
 ### classical_chinese_pos.model
 

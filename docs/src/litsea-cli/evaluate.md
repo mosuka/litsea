@@ -20,17 +20,17 @@ train splits (the Vietnamese ones on the train and dev splits). Kyoto's test spl
 shares its works with the train split, though, so it scores Classical
 Chinese text the model has seen (see
 [Classical Chinese](../language-support/classical-chinese.md#how-the-settings-were-chosen)).
-The Cantonese files are the whole of UD Cantonese-HK, which has only a
-test split, and the bundled Cantonese models are trained on it, so they
-score text the models have seen: 99.90% Word F1 for `cantonese.model`,
+The Cantonese file is the whole of UD Cantonese-HK, which has only a
+test split, and the bundled Cantonese models are trained on it, so it
+scores text the models have seen: 99.90% Word F1 for `cantonese.model`,
 where documents held out of training score 86.76% (see
 [Cantonese](../language-support/cantonese.md#how-the-settings-were-chosen)).
-There are no Lao files: the Lao gold comes from the test split of
+There is no Lao file: the Lao gold comes from the test split of
 HVULao_NLP, which is not redistributed here, and
 `scripts/corpus_hvulao.py` rebuilds it (see
 [Lao](../language-support/lao.md#rebuilding-the-gold-files)).
-The Classical Tibetan files are the last fifth of the pages of the corpus,
-and the bundled models are trained on the whole of it, so they score text
+The Classical Tibetan file is the last fifth of the pages of the corpus,
+and the bundled models are trained on the whole of it, so it scores text
 the models have seen: 97.62% Word F1 for `classical_tibetan.model`, where
 the same pages held out of training score 91.47% (see
 [Classical Tibetan](../language-support/classical-tibetan.md#the-gold-files)).
@@ -108,7 +108,7 @@ litsea evaluate models/vietnamese.model resources/eval/vietnamese_vtb_test.tsv
 litsea evaluate models/french.model resources/eval/french_gsd_test.tsv
 litsea evaluate models/spanish.model resources/eval/spanish_gsd_test.tsv
 litsea evaluate models/portuguese.model resources/eval/portuguese_alienista_test.tsv
-litsea evaluate models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
+litsea evaluate models/japanese_pos.model resources/eval/japanese_gsd_test.txt
 ```
 
 Each command writes its metrics to stderr. The first command prints:
@@ -116,15 +116,16 @@ Each command writes its metrics to stderr. The first command prints:
 ```text
 Evaluation Metrics:
   Sentences: 543
-  Word Precision: 97.20%
-  Word Recall: 97.19%
-  Word F1: 97.20%
+  Word Precision: 97.17%
+  Word Recall: 97.16%
+  Word F1: 97.16%
   Boundary Precision: 98.79%
   Boundary Recall: 98.78%
   Boundary F1: 98.79%
 ```
 
-With a POS model and a tagged corpus (the last command), the boundary lines
+The gold files have tags, which are left out when a segmentation model is
+scored. With a POS model (the last command), the boundary lines
 are not printed; the tagged-word metrics follow the word metrics instead:
 
 ```text
@@ -151,26 +152,5 @@ With a POS model, the tags of tagged entries (`word<TAB>UPOS`) are applied as
 well, so the tagged metrics show what the tags change:
 
 ```sh
-litsea evaluate --user-words words.txt models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
+litsea evaluate --user-words words.txt models/japanese_pos.model resources/eval/japanese_gsd_test.txt
 ```
-
-The two-stage models of languages whose text has spaces are trained on the
-space-preserving corpus (issue #198; [How Languages
-Differ](../language-support/overview.md#how-languages-differ) lists them),
-so evaluate them against the `*_pos_spaced.tsv` gold -- that protocol matches
-both their training and the spaced text that `segment` receives in practice:
-
-```sh
-litsea evaluate models/korean_pos.model resources/eval/korean_gsd_test_pos_spaced.tsv
-litsea evaluate models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
-litsea evaluate models/thai_pos.model resources/eval/thai_tud_test_pos_spaced.tsv
-litsea evaluate models/vietnamese_pos.model resources/eval/vietnamese_vtb_test_pos_spaced.tsv
-litsea evaluate models/french_pos.model resources/eval/french_gsd_test_pos_spaced.tsv
-litsea evaluate models/spanish_pos.model resources/eval/spanish_gsd_test_pos_spaced.tsv
-litsea evaluate models/portuguese_pos.model resources/eval/portuguese_alienista_test_pos_spaced.tsv
-```
-
-The `*_pos.txt` gold for Korean and English measures the unspaced
-protocol they used before #198; it is kept only for reproducing the older
-published numbers (see
-[Pre-trained Models](../pre-trained-models.md#english_posmodel)).

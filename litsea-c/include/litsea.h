@@ -245,8 +245,8 @@ typedef struct LitseaSegmentationOptions {
      */
     size_t epochs;
     /**
-     * How many features to keep, those with the largest weights. 0 keeps
-     * all of them.
+     * How many features to keep, those with the largest weights. The model
+     * is then trained a second time, with these alone. 0 keeps all of them.
      */
     size_t prune;
     /**

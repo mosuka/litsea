@@ -39,7 +39,7 @@ conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
 
 Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English), `th` (Thai, UD Thai-TUD), `lzh` (Classical Chinese, UD Classical_Chinese-Kyoto), `vi` (Vietnamese, UD Vietnamese-VTB), `yue` (Cantonese, UD Cantonese-HK), `fr` (French, UD French-GSD), `fr-parisstories` (French, UD French-ParisStories), `fr-rhapsodie` (French, UD French-Rhapsodie), `es` (Spanish, UD Spanish-AnCora), `es-gsd` (Spanish, UD Spanish-GSD), `pt` (Portuguese, UD Portuguese-Porttinari), `pt-bosque` (Portuguese, UD Portuguese-Bosque), `pt-petrogold` (Portuguese, UD Portuguese-PetroGold), `pt-portjur` (Portuguese, UD Portuguese-PortJur), `pt-dantestocks` (Portuguese, UD Portuguese-DANTEStocks), `pt-alienista` (Portuguese, UD Portuguese-Alienista). Without `-l`, the `LANG_CODE` environment variable, when set, replaces the `ja` default. Use `-o` to specify the output directory (default: current directory).
 
-The script clones UD release r2.19 of the treebank, the release the bundled POS models (`models/*_pos.model`), `models/chinese.model`, `models/thai.model`, `models/classical_chinese.model`, `models/vietnamese.model`, `models/cantonese.model`, `models/french.model`, `models/spanish.model`, `models/portuguese.model` and the gold files in `resources/eval/` were built from. A treebank's default branch moves on with each release, and releases differ: r2.18, for example, tags three words of the Korean-GSD test split differently, so the Korean POS gold built from it does not match `resources/eval/`. Use `-r` to clone another release tag, such as `-r r2.18`. If the treebank directory already exists in the output directory, the script reuses it only when it is a checkout of that release; otherwise it stops with an error and leaves the directory as it is. Remove the directory or pass another `-o` to download the release.
+The script clones UD release r2.19 of the treebank, the release that the bundled models and the gold files in `resources/eval/` were built from. A treebank's default branch moves on with each release, and releases differ: r2.18, for example, tags three words of the Korean-GSD test split differently, so the Korean gold file built from it does not match the one in `resources/eval/`. Use `-r` to clone another release tag, such as `-r r2.18`. If the treebank directory already exists in the output directory, the script reuses it only when it is a checkout of that release; otherwise it stops with an error and leaves the directory as it is. Remove the directory or pass another `-o` to download the release.
 
 ### Step 2: Convert It to a Corpus
 
@@ -219,8 +219,10 @@ The Portuguese models, added later (issue #465), are trained on such a corpus
 too; the numbers below do not include them (see
 [Portuguese](../language-support/portuguese.md#abbreviations)).
 
-Word F1 of the segmentation models on the test splits, trained without and
-with the two steps (Korean with joining alone); "joined" is the same
+Word F1 of segmentation models on the test splits, trained without and
+with the two steps (Korean with joining alone), as measured in issue #501; the
+bundled models were trained again since (issue #504), and their scores are in
+[Pre-trained Models](../pre-trained-models.md#model-catalog). "Joined" is the same
 split with up to five sentences per line (`--fraction 1 --max-sentences 5`),
 and the last columns count the periods before a space there that end a
 sentence and are cut from their word:
@@ -252,7 +254,7 @@ period before a name. Two limits remain:
 
 - An abbreviation that is not in the table, and that the training corpus has
   rarely or never before a capitalized word, can lose its period there:
-  `Inc.` (`Google Inc. CEO`), `Blvd.` and `Wed.` in English, initials
+  `Inc.` (`Google Inc. CEO`), `Ave.` and `Jan.` in English, initials
   (`N. V. Linh`) in Vietnamese, `a. C.` and `Srta.` in Spanish, `Srta.`,
   `dra.` and `Ltda.` in Portuguese. `Srta.` is not in the table because its last
   three letters are those of `puerta.` and `aberta.`.

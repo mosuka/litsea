@@ -38,7 +38,7 @@ conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
 
 対応言語: `ja`（日本語、デフォルト）、`ko`（韓国語）、`zh`（中国語、UD Chinese-GSD）、`zh-hans`（中国語、UD Chinese-GSDSimp）、`en`（英語）、`th`（タイ語、UD Thai-TUD）、`lzh`（古典中国語、UD Classical_Chinese-Kyoto）、`vi`（ベトナム語、UD Vietnamese-VTB）、`yue`（広東語、UD Cantonese-HK）、`fr`（フランス語、UD French-GSD）、`fr-parisstories`（フランス語、UD French-ParisStories）、`fr-rhapsodie`（フランス語、UD French-Rhapsodie）、`es`（スペイン語、UD Spanish-AnCora）、`es-gsd`（スペイン語、UD Spanish-GSD）、`pt`（ポルトガル語、UD Portuguese-Porttinari）、`pt-bosque`（ポルトガル語、UD Portuguese-Bosque）、`pt-petrogold`（ポルトガル語、UD Portuguese-PetroGold）、`pt-portjur`（ポルトガル語、UD Portuguese-PortJur）、`pt-dantestocks`（ポルトガル語、UD Portuguese-DANTEStocks）、`pt-alienista`（ポルトガル語、UD Portuguese-Alienista）。`-l` を指定しない場合、環境変数 `LANG_CODE` が設定されていれば、その値がデフォルトの `ja` に代わります。`-o` で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。
 
-スクリプトは、ツリーバンクの UD リリース r2.19 を clone します。同梱の品詞のモデル（`models/*_pos.model`）、`models/chinese.model`、`models/thai.model`、`models/classical_chinese.model`、`models/vietnamese.model`、`models/cantonese.model`、`models/french.model`、`models/spanish.model`、`models/portuguese.model`、`resources/eval/` の gold ファイルを作ったリリースです。ツリーバンクのデフォルトブランチはリリースのたびに進み、リリースどうしでも中身が違います。たとえば r2.18 では Korean-GSD の test split で 3 語の品詞が違っていて、そこから作った韓国語の品詞の gold は `resources/eval/` と一致しません。別のリリースのタグを clone するには、`-r r2.18` のように `-r` を指定します。出力ディレクトリにツリーバンクのディレクトリがすでにある場合、スクリプトはそれがそのリリースの checkout のときだけ使い回します。そうでなければ、ディレクトリに手を加えずにエラーで止まります。そのリリースをダウンロードするには、ディレクトリを削除するか、別の `-o` を指定してください。
+スクリプトは、ツリーバンクの UD リリース r2.19 を clone します。同梱モデルと、`resources/eval/` の gold ファイルを作ったリリースです。ツリーバンクのデフォルトブランチはリリースのたびに進み、リリースどうしでも中身が違います。たとえば r2.18 では Korean-GSD の test split で 3 語の品詞が違っていて、そこから作った韓国語の gold ファイルは `resources/eval/` のものと一致しません。別のリリースのタグを clone するには、`-r r2.18` のように `-r` を指定します。出力ディレクトリにツリーバンクのディレクトリがすでにある場合、スクリプトはそれがそのリリースの checkout のときだけ使い回します。そうでなければ、ディレクトリに手を加えずにエラーで止まります。そのリリースをダウンロードするには、ディレクトリを削除するか、別の `-o` を指定してください。
 
 ### ステップ 2: コーパスへの変換
 
@@ -147,7 +147,10 @@ litsea corpus join en_augmented.tsv en_joined.tsv
 （[ポルトガル語](../language-support/portuguese.md#略語)を参照）。
 
 次の表は、この 2 つの手順を使わない場合と使った場合（韓国語は文をつなぐだけ）の、
-分割モデルの test 分割での単語 F1 です。「つないだ行」は、同じ test 分割を 1 行に
+分割モデルの test 分割での単語 F1 で、issue #501 で測った値です。同梱モデルはその後に
+学習し直しており（issue #504）、そのスコアは
+[事前学習済みモデル](../pre-trained-models.md#モデルカタログ)にあります。
+「つないだ行」は、同じ test 分割を 1 行に
 最大 5 文までつないだもの（`--fraction 1 --max-sentences 5`）です。最後の 2 列は、
 そこで空白の前にある文末のピリオドのうち、前の語から切れたものの数です:
 
@@ -175,8 +178,8 @@ SE 0.03）、ParisStories での `french_pos.model`（0.06、SE 0.05）、UD Spa
 足した後も、次の 2 つの制限が残ります:
 
 - 表になく、学習コーパスで大文字の語の前にほとんど出てこない略語は、そこで
-  ピリオドが切れることがあります。英語の `Inc.`（`Google Inc. CEO`）、`Blvd.`、
-  `Wed.`、ベトナム語のイニシャル（`N. V. Linh`）、スペイン語の `a. C.` と `Srta.`、
+  ピリオドが切れることがあります。英語の `Inc.`（`Google Inc. CEO`）、`Ave.`、
+  `Jan.`、ベトナム語のイニシャル（`N. V. Linh`）、スペイン語の `a. C.` と `Srta.`、
   ポルトガル語の `Srta.`、`dra.`、`Ltda.` がその例です。`Srta.` は、最後の 3 文字が
   `puerta.` や `aberta.` と同じなので、表に入れていません。スペイン語のモデルの学習に使っていないツリーバンクの PUD は `a. C.` と
   空白を入れて書くため、点が下がりました。そうした略語を登録したユーザー辞書

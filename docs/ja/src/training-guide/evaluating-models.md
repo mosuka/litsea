@@ -50,24 +50,24 @@ Recall = TP / (TP + FN)
 
 | モデル | 単語 F1 | 境界 F1 | 学習コーパス |
 |-------|---------|---------|-----------------|
-| japanese.model | 97.20% | 98.79% | UD Japanese-GSD |
-| korean.model | 99.88% | 99.95% | UD Korean-GSD |
-| chinese.model（GSD、繁体字で評価） | 90.46% | 95.52% | UD Chinese-GSD + Chinese-GSDSimp |
-| chinese.model（GSDSimp、簡体字で評価） | 90.33% | 95.50% | UD Chinese-GSD + Chinese-GSDSimp |
-| english.model | 98.55% | 99.26% | UD English-EWT |
-| thai.model | 89.05% | 95.82% | UD Thai-TUD |
-| classical_chinese.model | 98.31% | 99.28% | UD Classical_Chinese-Kyoto |
-| vietnamese.model | 90.88% | 96.48% | UD Vietnamese-VTB（train と dev） |
-| french.model（GSD で評価） | 99.79% | 99.90% | UD French-GSD + French-ParisStories + French-Rhapsodie |
-| spanish.model（GSD で評価） | 99.81% | 99.93% | UD Spanish-AnCora + Spanish-GSD |
+| japanese.model | 97.16% | 98.79% | UD Japanese-GSD |
+| korean.model | 99.90% | 99.96% | UD Korean-GSD |
+| chinese.model（GSD、繁体字で評価） | 90.73% | 95.64% | UD Chinese-GSD + Chinese-GSDSimp |
+| chinese.model（GSDSimp、簡体字で評価） | 90.62% | 95.60% | UD Chinese-GSD + Chinese-GSDSimp |
+| english.model | 98.55% | 99.27% | UD English-EWT |
+| thai.model | 89.00% | 95.81% | UD Thai-TUD |
+| classical_chinese.model | 98.25% | 99.26% | UD Classical_Chinese-Kyoto |
+| vietnamese.model | 90.93% | 96.50% | UD Vietnamese-VTB（train と dev） |
+| french.model（GSD で評価） | 99.78% | 99.89% | UD French-GSD + French-ParisStories + French-Rhapsodie |
+| spanish.model（GSD で評価） | 99.80% | 99.93% | UD Spanish-AnCora + Spanish-GSD |
 | spanish.model（AnCora で評価） | 99.94% | 99.98% | UD Spanish-AnCora + Spanish-GSD |
-| portuguese.model（Alienista で評価） | 99.80% | 99.93% | UD Portuguese の 6 つのツリーバンク（下を参照） |
+| portuguese.model（Alienista で評価） | 99.78% | 99.92% | UD Portuguese の 6 つのツリーバンク（下を参照） |
 
 韓国語と英語は、元の空白を保持したテキスト（空白保持 TSV コーパス。空白
 トークンは F1 の計算から除外）で学習・評価しています。この 2 言語では空白が
 ほとんどの語境界を示すため、空白を使わずに表記される日本語・中国語に比べて
 タスクが容易になります — このスコアは言語間で直接比較できません。韓国語の
-ほぼ決定論的な 99.88% と、それより低い英語の 98.55% はどちらもこの同じ
+ほぼ決定論的な 99.90% と、それより低い英語の 98.55% はどちらもこの同じ
 空白保持プロトコルによるものですが、両者の差は空白があってもなお英語に残る
 曖昧性（短縮形、ハイフン付き複合語、省略語）に由来します。タイ語も同じ
 プロトコルを使いますが、テキストの空白は句と句の間にしかなく（UD Thai-TUD の
@@ -91,7 +91,7 @@ train 分割のない広東語は、学習から除いた文書でこれより�
 French-Rhapsodie の 3 つのツリーバンクの train 分割で学習しています。表では、
 `resources/eval/` にゴールドファイルがある唯一の分割である GSD の test 分割で
 採点しています。ParisStories と Rhapsodie の test 分割では、`french.model` の
-単語 F1 は 99.73% と 99.61% です
+単語 F1 は 99.61% と 99.59% です
 （[フランス語](../language-support/french.md#学習済みモデル)を参照）。
 
 スペイン語も同じプロトコルを使い、UD Spanish-AnCora と Spanish-GSD の train 分割で
@@ -107,13 +107,13 @@ Alienista の test 分割だけです。ほかのツリーバンクでのスコ�
 
 古典中国語はここでは文ごとに採点しています。その test 分割は train 分割と作品を
 共有しているため、このスコアはモデルが学習で見た作品に対するものです。学習から
-除いた作品では、`classical_chinese.model` は平均 95.21%、作品ごとには 81.69% から
-99.15% です（[古典中国語](../language-support/classical-chinese.md#設定の選び方)を参照）。
+除いた作品では、`classical_chinese.model` は平均 95.16%、作品ごとには 81.59% から
+99.07% です（[古典中国語](../language-support/classical-chinese.md#設定の選び方)を参照）。
 
 広東語は表にありません。UD Cantonese-HK には test 分割しかなく、`cantonese.model`
 はその全体で学習している（5 回繰り返した後に UD Chinese-GSD の train 分割を
-続ける）ため、`resources/eval/` のゴールドファイル（`cantonese_hk_test.txt` と
-`cantonese_hk_test_pos.txt`）は、モデルが学習で見たテキストを採点します: 単語 F1 は
+続ける）ため、`resources/eval/` のゴールドファイル（`cantonese_hk_test.txt`）は、
+モデルが学習で見たテキストを採点します: 単語 F1 は
 99.90% です。ツリーバンクの文書を学習から除くと、同じ方法で学習したモデルの単語
 F1 は、3 つの文書を合わせて 86.76%、どの選択にも使わなかった 4 つ目の文書で
 85.22% で、タイ語より低い値です
@@ -121,8 +121,7 @@ F1 は、3 つの文書を合わせて 86.76%、どの選択にも使わなか�
 
 古典チベット語も表にありません。`classical_tibetan.model` はコーパスの全体で学習
 しているため、`resources/eval/` のゴールドファイル
-（`classical_tibetan_tidc_test.tsv` と
-`classical_tibetan_tidc_test_pos_spaced.tsv`。各テキストの末尾 5 分の 1 のページ）は、
+（`classical_tibetan_tidc_test.tsv`。各テキストの末尾 5 分の 1 のページ）は、
 モデルが学習で見たテキストを採点します: 単語 F1 は 97.62% です。採点するテキストを
 除いて同じ方法で学習したモデルの単語 F1 は、これらのページで 91.47%、テキストの組
 ごとには 87.75% から 96.71% です
@@ -149,8 +148,7 @@ litsea evaluate models/portuguese.model resources/eval/portuguese_alienista_test
 ```
 
 古典中国語のゴールドは、実際のテキストの形である段落ごとのものもあります
-（`classical_chinese_kyoto_test_par.txt` と
-`classical_chinese_kyoto_test_par_pos.txt`）。
+（`classical_chinese_kyoto_test_par.txt`）。
 
 ほかのゴールドファイルは 1 行 1 文です。ピリオドの後に空白を置く言語では、1 行に
 複数の文がある行でも採点してください。1 行 1 文の点が高くても、行の途中の文末の
@@ -161,39 +159,25 @@ litsea corpus join --fraction 1 --max-sentences 5 resources/eval/english_ewt_tes
 litsea evaluate models/english.model /tmp/english_joined.tsv
 ```
 
-この行での `english.model` の単語 F1 は 98.51% です。ほかの言語の値は
+この行での `english.model` の単語 F1 は 98.50% です。ほかの言語の値は
 [コーパスの準備](preparing-corpus.md#1-行に複数の文)にあります。
 
-コマンドリファレンスは [evaluate](../litsea-cli/evaluate.md) を参照して
-ください。品詞モデルは、ゴールドファイルにタグがあれば、タグも採点します。held-out の
-数値は[事前学習済みモデル](../pre-trained-models.md)に記載しています。
-
-どのゴールドファイルを使うかはモデルの学習方法によって決まり、2 つの
-グループで異なります:
+ゴールドファイルにはタグが付いているので、同じファイルで品詞モデルも、タグを含めて
+採点できます:
 
 ```sh
-# 日本語や古典中国語のような言語: 実際のテキストにスペースがないため、スペース
-# 区切りの `word/POS` ゴールドがそのまま実運用のプロトコルになります。
-litsea evaluate models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
-litsea evaluate models/classical_chinese_pos.model resources/eval/classical_chinese_kyoto_test_pos.txt
-
-# 韓国語や英語のようにテキストに空白がある言語: 空白保持コーパスで
-# 学習しているため（issue #198）、空白保持の POS ゴールドに対して評価します。
-litsea evaluate models/korean_pos.model resources/eval/korean_gsd_test_pos_spaced.tsv
-litsea evaluate models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
-litsea evaluate models/thai_pos.model resources/eval/thai_tud_test_pos_spaced.tsv
-litsea evaluate models/vietnamese_pos.model resources/eval/vietnamese_vtb_test_pos_spaced.tsv
-litsea evaluate models/french_pos.model resources/eval/french_gsd_test_pos_spaced.tsv
-litsea evaluate models/spanish_pos.model resources/eval/spanish_gsd_test_pos_spaced.tsv
-litsea evaluate models/portuguese_pos.model resources/eval/portuguese_alienista_test_pos_spaced.tsv
+litsea evaluate models/japanese_pos.model resources/eval/japanese_gsd_test.txt
+litsea evaluate models/english_pos.model resources/eval/english_ewt_test.tsv
 ```
 
-韓国語・英語向けの `*_test_pos.txt` ファイル（空白トークンなし）も引き続き
-同梱しています。これらは #198 以前にこれらのモデルが学習していた*空白非保持*
-プロトコルを測定するものなので、以前公開していた数値を再現する用途にのみ
-有用です -- 現在の品質を測るには、上記の `*_pos_spaced.tsv` ゴールドを
-使用してください。こちらはモデルの学習方法と、`segment` が実際に
-受け取る入力の双方に一致します。
+品詞モデルの held-out の数値は
+[事前学習済みモデル](../pre-trained-models.md#二段構成の品詞推定モデル)にあります。
+コマンドの説明は [evaluate](../litsea-cli/evaluate.md) を参照してください。
+
+テキストに空白がある言語のゴールドファイル（`.tsv`）は、同梱モデルのコーパスと同じく、
+空白を残しています。モデルが実際に分割するテキストの形だからです。空白を除いたコーパスで
+学習した韓国語と英語の品詞モデルは、これらのファイルでの単語 F1 が 5.9 ポイントと
+20.8 ポイント低くなりました（issue #198）。
 
 ## モデル品質の改善
 

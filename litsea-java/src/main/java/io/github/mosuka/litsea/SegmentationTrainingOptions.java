@@ -64,7 +64,8 @@ public final class SegmentationTrainingOptions {
   }
 
   /**
-   * How many features the model keeps, those with the largest weights.
+   * How many features the model keeps, those with the largest weights. It is then trained a second
+   * time, with these alone.
    *
    * @return the number of features, or 0, the default, for all of them
    */
@@ -114,7 +115,8 @@ public final class SegmentationTrainingOptions {
     }
 
     /**
-     * How many features to keep, those with the largest weights.
+     * How many features to keep, those with the largest weights. The model is then trained a second
+     * time, with these alone.
      *
      * @param prune the number of features, or 0 for all of them
      * @return this builder

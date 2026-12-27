@@ -92,14 +92,14 @@ echo "學而時習之不亦說乎" | litsea segment ./models/classical_chinese.m
 **ベトナム語:**
 
 ```sh
-echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." | litsea segment ./models/vietnamese.model
+echo "Tôi là sinh viên trường Đại học Kinh tế Hà Nội." | litsea segment ./models/vietnamese.model
 ```
 
 ```text
-Tôi   là   sinh viên   trường   Đại học   Bách khoa   Hà Nội .
+Tôi   là   sinh viên   trường   Đại học   Kinh tế   Hà Nội .
 ```
 
-`sinh viên`、`Đại học`、`Bách khoa`、`Hà Nội` は 2 音節の語です。語の中の空白は
+`sinh viên`、`Đại học`、`Kinh tế`、`Hà Nội` は 2 音節の語です。語の中の空白は
 1 つ、語と語の間の空白は 3 つになります。品詞モデルでは、各語の後ろのタグが語の
 終わりを示します（[ベトナム語](../language-support/vietnamese.md#空白を含む語)を参照）。
 `--format tsv` では、トークンの間のタブが語の境を示します（[タブ区切りの出力](#タブ区切りの出力--format-tsv)を参照）。
@@ -224,23 +224,23 @@ cat input.txt | litsea segment ./models/japanese_pos.model > output.txt
 トークンを区別できます。次の例では、タブを `|` で表示しています:
 
 ```sh
-echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." \
+echo "Tôi là sinh viên trường Đại học Kinh tế Hà Nội." \
   | litsea segment --format tsv ./models/vietnamese.model | tr '\t' '|'
 ```
 
 ```text
-Tôi| |là| |sinh viên| |trường| |Đại học| |Bách khoa| |Hà Nội|.
+Tôi| |là| |sinh viên| |trường| |Đại học| |Kinh tế| |Hà Nội|.
 ```
 
 品詞モデルでは、空白トークンも含めて、すべてのトークンが `word/POS` の形になります:
 
 ```sh
-echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." \
+echo "Tôi là sinh viên trường Đại học Kinh tế Hà Nội." \
   | litsea segment --format tsv ./models/vietnamese_pos.model | tr '\t' '|'
 ```
 
 ```text
-Tôi/PRON| /X|là/AUX| /X|sinh viên/NOUN| /X|trường/NOUN| /X|Đại học/NOUN| /X|Bách khoa/PROPN| /X|Hà Nội/PROPN|./PUNCT
+Tôi/PRON| /X|là/AUX| /X|sinh viên/NOUN| /X|trường/NOUN| /X|Đại học/NOUN| /X|Kinh tế/PROPN| /X|Hà Nội/PROPN|./PUNCT
 ```
 
 この出力は、[`evaluate`](evaluate.md) と

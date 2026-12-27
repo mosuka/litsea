@@ -67,17 +67,17 @@ limits.
 |----------|---------|-----------|------------|
 | Japanese | 97.11% | 93.20% | 8.44M chars/s‡ |
 | Chinese (GSD / GSDSimp) | 90.70% / 90.79% | 81.99% / 82.04% | 8.72M chars/s\* |
-| Korean | 99.84% | 93.89% | 11.27M chars/s |
-| English | 98.58% | 90.78% | 13.89M chars/s‡ |
+| Korean | 99.88% | 94.06% | 11.27M chars/s |
+| English | 98.59% | 90.79% | 13.89M chars/s‡ |
 | Thai | 89.09% | 77.79% | 12.12M chars/s§ |
 | Classical Chinese¶ | 98.04% | 87.83% | not measured |
-| Vietnamese† | 90.69% | 80.17% | not measured |
+| Vietnamese† | 91.14% | 80.43% | not measured |
 | Cantonese‖ | 87.12% | 74.40% | not measured |
 | Lao†† | 85.12% | 77.52% | not measured |
-| French‡‡ | 99.79% | 94.78% | not measured |
+| French‡‡ | 99.81% | 94.77% | not measured |
 | Classical Tibetan§§ | 91.67% | 87.01% | not measured |
-| Spanish¶¶ (GSD / AnCora) | 99.81% / 99.94% | 93.25% / 96.13% | not measured |
-| Portuguese‖‖ (Alienista / Porttinari) | 99.80% / 99.93% | 92.47% / 94.91% | not measured |
+| Spanish¶¶ (GSD / AnCora) | 99.80% / 99.93% | 93.23% / 96.12% | not measured |
+| Portuguese‖‖ (Alienista / Porttinari) | 99.80% / 99.93% | 92.49% / 94.89% | not measured |
 
 \* Measured for issue #331 at a 1-minute load average of 2.8 to 6.6,
 alternating with the previous `chinese_pos.model` (trained on UD
@@ -209,9 +209,9 @@ not the unspaced-protocol figure, so it is an apples-to-apples comparison
 of what a user actually got.) Korean sat 0.03pt from `korean.model`'s
 99.91%. English sat 0.01pt from the `english.model` of that time (98.31%);
 since both were retrained with the `TW` character trigrams (issue #336),
-they scored the same, 98.59%. With some training sentences joined into one
-line (issue #501), the figures are 99.84% against 99.88% in Korean and
-98.58% against 98.55% in English.
+they scored the same, 98.59%. The present models, trained with some sentences
+joined into one line (issue #501), score 99.88% against 99.90% in Korean and
+98.59% against 98.55% in English.
 
 The unspaced corpus caused **two** distinct train/inference mismatches,
 and both are now fixed:

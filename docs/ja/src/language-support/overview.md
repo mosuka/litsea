@@ -6,19 +6,19 @@ Litseaは、`Language` 列挙型に基づく統一的なフレームワークを
 
 | Language | Enum Variant | CLI Values | Feature Templates | 単語 F1（held-out） |
 |----------|-------------|------------|-------------------|---------------------|
-| 日本語 | `Language::Japanese` | `japanese`, `ja` | 46 | 97.20% |
-| 中国語 | `Language::Chinese` | `chinese`, `zh` | 42 | 90.46%（繁体字）/ 90.33%（簡体字） |
-| 韓国語 | `Language::Korean` | `korean`, `ko` | 38 | 99.88% |
+| 日本語 | `Language::Japanese` | `japanese`, `ja` | 46 | 97.16% |
+| 中国語 | `Language::Chinese` | `chinese`, `zh` | 42 | 90.73%（繁体字）/ 90.62%（簡体字） |
+| 韓国語 | `Language::Korean` | `korean`, `ko` | 38 | 99.90% |
 | 英語 | `Language::English` | `english`, `en` | 42 | 98.55% |
-| タイ語 | `Language::Thai` | `thai`, `th` | 45 | 89.05% |
-| 古典中国語 | `Language::ClassicalChinese` | `classical_chinese`, `lzh` | 38 | 98.31%（学習から除いた作品では 95.21%） |
-| ベトナム語 | `Language::Vietnamese` | `vietnamese`, `vi` | 41 | 90.88% |
+| タイ語 | `Language::Thai` | `thai`, `th` | 45 | 89.00% |
+| 古典中国語 | `Language::ClassicalChinese` | `classical_chinese`, `lzh` | 38 | 98.25%（学習から除いた作品では 95.16%） |
+| ベトナム語 | `Language::Vietnamese` | `vietnamese`, `vi` | 41 | 90.93% |
 | 広東語 | `Language::Cantonese` | `cantonese`, `yue` | 42 | 学習から除いた文書で 86.76%（どの選択にも使わなかった文書では 85.22%） |
 | ラオ語 | `Language::Lao` | `lao`, `lo` | 45 | 85.36%（HVULao_NLP） |
-| フランス語 | `Language::French` | `french`, `fr` | 42 | 99.77%（GSD）、99.73%（ParisStories）、99.61%（Rhapsodie） |
+| フランス語 | `Language::French` | `french`, `fr` | 42 | 99.78%（GSD）、99.61%（ParisStories）、99.59%（Rhapsodie） |
 | 古典チベット語 | `Language::ClassicalTibetan` | `classical_tibetan`, `xct` | 49 | 学習から除いたテキストの一部で 91.47% |
-| スペイン語 | `Language::Spanish` | `spanish`, `es` | 42 | 99.81%（GSD）、99.94%（AnCora） |
-| ポルトガル語 | `Language::Portuguese` | `portuguese`, `pt` | 42 | 99.80%（Alienista）、99.92%（Porttinari） |
+| スペイン語 | `Language::Spanish` | `spanish`, `es` | 42 | 99.80%（GSD）、99.94%（AnCora） |
+| ポルトガル語 | `Language::Portuguese` | `portuguese`, `pt` | 42 | 99.78%（Alienista）、99.92%（Porttinari） |
 
 「Feature Templates」は、その言語が使える特徴テンプレートの数（`litsea/src/language/` にある、その言語の設定の `templates`）で、モデルに含まれる特徴量の数ではありません。tag-free（`--tag-free`）で学習したモデルは、直前の境界判定を読むテンプレートを使わないので、これより 16 個少なくなります。同梱のどのモデルが tag-free かは、[言語間の違い](#言語間の違い)の表にあります。
 

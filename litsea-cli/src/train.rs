@@ -55,7 +55,8 @@ pub(crate) struct TrainArgs {
     #[arg(long, conflicts_with = "pos")]
     tag_free: bool,
 
-    /// Keep only the N features with the largest weights
+    /// Keep only the N features with the largest weights, and train again with
+    /// these for as many epochs
     #[arg(long, value_name = "N", conflicts_with_all = ["pos", "adaboost"],
         value_parser = clap::value_parser!(u32).range(1..))]
     prune: Option<u32>,
@@ -73,7 +74,8 @@ pub(crate) struct TrainArgs {
     dominance: f64,
 
     /// Score the model on this corpus after every epoch, to choose the
-    /// number of epochs. The model does not depend on it
+    /// number of epochs; with --prune, after those of the second training.
+    /// The model does not depend on it
     #[arg(long, value_name = "GOLD", conflicts_with = "adaboost")]
     dev: Option<PathBuf>,
 

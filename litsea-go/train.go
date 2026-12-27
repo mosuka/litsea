@@ -136,8 +136,9 @@ func WithEpochs(epochs int) EpochsOption {
 	return epochsOption(func(o *trainOptions) { o.epochs = epochs })
 }
 
-// WithPrune keeps only so many features, those with the largest weights. The
-// default, 0, keeps all of them.
+// WithPrune keeps only so many features, those with the largest weights, and
+// trains the model a second time, with these alone. The default, 0, keeps all
+// of them.
 func WithPrune(features int) SegmentationOption {
 	return segmentationOption(func(o *trainOptions) { o.prune = features })
 }

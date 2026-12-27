@@ -176,7 +176,7 @@ bootstrap。SE は標準誤差）:
 - **学習コーパス**: 4 つのテキストの、短い単位とページ（32,302 行、空白保持 TSV
   コーパス）
 - **学習オプション**: `--tag-free`、ベーステンプレートと `TW`、
-  `SY1`〜`SY7`、Averaged Perceptron で 20 エポック学習し、AdaBoost のスカラー重みに
+  `SY1`〜`SY7`、Averaged Perceptron で 20 エポック学習し、特徴量ごとに 1 つの重みに
   畳み込み、剪定なし（91,086 特徴量）-- [学習手順](../pre-trained-models.md#学習手順)を
   参照
 - **単語 F1（held-out）**: 上のとおり、3 組を合わせて 91.47%
@@ -193,8 +193,7 @@ bootstrap。SE は標準誤差）:
 
 ### ゴールドファイル
 
-`resources/eval/classical_tibetan_tidc_test.tsv` と
-`resources/eval/classical_tibetan_tidc_test_pos_spaced.tsv` は、4 つのテキストの末尾
+`resources/eval/classical_tibetan_tidc_test.tsv` は、4 つのテキストの末尾
 5 分の 1 を、1 行に 1 ページずつ収めています。同梱のモデルはこのページでも学習して
 いるため、ここでのスコア（単語 F1 97.62%、タグ付き単語 F1 95.07%）から、新しい
 テキストでの性能は分かりません。このファイルは、ほかのデータで学習したモデルを採点
@@ -203,8 +202,7 @@ bootstrap。SE は標準誤差）:
 
 ```sh
 tib=$(bash scripts/download_tibetan.sh -o /tmp)
-scripts/corpus_tibetan.py --part tail --lines pages "$tib" classical_tibetan_tidc_test.tsv
-scripts/corpus_tibetan.py --pos --part tail --lines pages "$tib" classical_tibetan_tidc_test_pos_spaced.tsv
+scripts/corpus_tibetan.py --pos --part tail --lines pages "$tib" classical_tibetan_tidc_test.tsv
 ```
 
 ## ユーザー辞書
