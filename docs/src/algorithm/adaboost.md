@@ -16,7 +16,7 @@ The training loop in `AdaBoost::train()` works as follows:
 
 ### Initialization
 
-1. Load features and instances from the training file
+1. Collect the features and the instances of the training corpus
 2. Initialize each instance weight from the instance's initial score: `D[i] = exp(-2 * y[i] * score[i])`, where `score[i]` is the bias plus the weights of the instance's features (1.0 for every instance when the model starts at zero; not normalized)
 3. All model weights start at zero
 
@@ -95,7 +95,7 @@ The value is cached in the learner and kept in sync by every weight-mutating
 path, so reading it during inference is O(1).
 
 This centers the decision boundary. The empty-string feature (`""`) serves as the bias bucket during training.
-It is registered at feature index 0 on every construction path (`new()`, feature-file initialization, and
+It is registered at feature index 0 on every construction path (`new()`, the training from a corpus, and
 model loading), so models trained through `add_instance()` train, save, and reload correctly.
 
 ### Compiled Scoring in the Segmenter

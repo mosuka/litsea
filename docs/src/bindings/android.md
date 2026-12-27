@@ -137,16 +137,11 @@ The library trains on a device as it does on the desktop, with files of the app,
 
 ```kotlin
 val corpus = File(filesDir, "corpus.txt").toPath()
-val features = File(filesDir, "features.txt").toPath()
-FeatureExtractor(Language.JAPANESE).extract(corpus, features)
-// At most 100 rounds.
-Trainer(0.01, 100, features).use { trainer ->
-    val metrics = trainer.train(model)
-    println("Accuracy: ${metrics.accuracy()}%")
-}
+val metrics = Trainer.trainSegmentation(Language.JAPANESE, corpus, model)
+println("Accuracy: ${metrics.accuracy()}%")
 ```
 
-See the [page of the Java library](java.md#training) for the other trainers and for stopping a training.
+See the [page of the Java library](java.md#training) for the other trainings, their options and stopping them.
 
 ## Errors, lifetimes and threads
 

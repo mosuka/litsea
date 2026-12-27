@@ -3,7 +3,7 @@
  * languages of the JVM.
  *
  * <p>Load a model with {@link io.github.mosuka.litsea.Segmenter}, segment and tag texts with it,
- * and train models with {@link io.github.mosuka.litsea.FeatureExtractor} and the trainers.
+ * and train models with {@link io.github.mosuka.litsea.Trainer}.
  *
  * <p>The library calls Litsea through a native library, which the jar carries for each platform it
  * supports and loads when it is first used. On Java 24 and later, a program that uses it enables

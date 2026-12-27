@@ -121,35 +121,46 @@ A registered word gets a boundary at each edge and none inside, overlapping occu
 | `segmentTokens($text)` | `Token[]` with byte offsets |
 | `segmentWithPos($text)` | `Token[]` with tags and offsets |
 | `segmentWithPosBatch($texts)` | `Token[][]` |
-| `(new Extractor($language))->extract($corpus_path, $features_path, $tsv = false, $tag_free = false)` | `void` (`$tsv` reads the TSV corpus format; `$tag_free` omits the tag-dependent feature templates) |
-| `(new Extractor($language))->extractTwoStage($corpus_path, $output_prefix, $feature_set = null, $tsv = false)` | `void` (writes `{$output_prefix}.stage1`, `.stage2` and `.lexicon`; `$feature_set` is `'full'`, `'balanced'` or `'fast'`, and `null` means `'fast'`) |
-| `(new Trainer($threshold, $num_iterations, $features_path))->train($model_path, $cancel?)` | `BinaryMetrics` |
-| `(new Trainer(...))->loadModel($model_uri)` | `void` (continues training from an existing model: a path, `file://` or `http(s)://`) |
-| `(new PerceptronTrainer($num_epochs, $features_path))->train($model_path, $cancel?)` | `MulticlassMetrics` |
-| `(new TwoStageTrainer($num_epochs, $features_prefix, $dominance = 0.99))->train($model_path, $cancel?)` | `TwoStageMetrics` |
-| `(new TwoStageTrainer(...))->isAvailable()` | `bool` (`false` once `train()` has run) |
-| `(new CancelToken())->cancel()` / `reset()` / `isCancelled()` | `void` / `void` / `bool` |
+| `Litsea\train_segmentation($language, $corpus, $model, $epochs = 10, $tag_free = false, $prune = null, $format = null)` | `MulticlassMetrics` |
+| `Litsea\train_pos($language, $corpus, $model, $epochs = 10, $feature_set = null, $dominance = 0.99, $format = null)` | `TwoStageMetrics` |
+| `Litsea\train_adaboost($language, $corpus, $model, $iterations = 100, $threshold = 0.01, $tag_free = false, $base_model = null, $format = null)` | `BinaryMetrics` |
 | `Litsea\version()` | `string`, the `litsea` version |
 | `Litsea\supported_languages()` | `string[]` |
 
 ext-php-rs renames methods and properties to camelCase, so the PHP surface reads as `segmentWithPos()`, `hasPos()`, and `$metrics->numInstances`.
 
-## Cancellation is pre-call only
+## Training
 
-This is the one place where PHP differs from the other bindings, and it is a property of the host rather than a gap here.
-
-The Python binding releases the GIL and the Node.js binding runs training on a worker thread, so both can stop a run that is already going. A PHP request is single-threaded, and `pcntl` signal handlers cannot interrupt a blocking native call, so **no PHP code runs while `train()` executes**. A `CancelToken` therefore only takes effect if it was cancelled before the call:
+`Litsea\train_segmentation` reads a corpus, writes a finished model, and returns how well it fits the corpus:
 
 ```php
-$cancel = new Litsea\CancelToken();
-$cancel->cancel();
-
-$metrics = (new Litsea\Trainer(0.01, 100000, 'features.txt'))->train('japanese.model', $cancel);
+$metrics = Litsea\train_segmentation('japanese', 'corpus.txt', 'japanese.model');
+printf("accuracy: %.2f%%\n", $metrics->accuracy);
 ```
 
-Cancelling is **not** an error: training stops at its next check point, still writes the partially trained model, and returns its metrics.
+There are three trainings:
 
-Because everything blocks, run training from the CLI SAPI rather than a web request.
+| Function | Trains | Options and their defaults |
+|----------|--------|----------------------------|
+| `train_segmentation` | A segmentation model, as the bundled ones | `epochs` (10), `tag_free` (`false`), `prune` (`null`, which keeps every feature) |
+| `train_pos` | A model that segments and tags. Every word of the corpora needs a UPOS tag | `epochs` (10), `feature_set` (`null`, which is `'fast'`; or `'balanced'`, `'full'`), `dominance` (0.99) |
+| `train_adaboost` | A segmentation model of a few kilobytes, by boosting | `iterations` (100), `threshold` (0.01), `tag_free` (`false`), `base_model` for the path or URL of a model to go on from |
+
+The options are easiest to give as named arguments:
+
+```php
+Litsea\train_pos('japanese', 'corpus_pos.txt', 'japanese_pos.model', epochs: 20, feature_set: 'full');
+```
+
+The corpus is a path or an array of them. All three read from each corpus whether spaces or tabs separate its words; `format: 'space'` or `format: 'tsv'` says it instead.
+
+The options are those of [`litsea train`](../litsea-cli/train.md), and the same corpora and options give the same model. [Training Models](../training-guide/training-models.md) says how to choose them.
+
+### A training cannot be cancelled
+
+This is the one place where PHP differs from the other bindings, and it is a property of the host rather than a gap here. The others have a token that stops a training that is already going. A PHP request is single-threaded, and `pcntl` signal handlers cannot interrupt a blocking native call, so no PHP code runs while a training does, and nothing could cancel it.
+
+Run a training from the CLI SAPI rather than a web request. Ending its process stops it: a model file that is already there stays as it is until the new model is complete.
 
 ## Errors
 
@@ -157,10 +168,10 @@ Every exception derives from `Litsea\LitseaException`, so one `catch` handles th
 
 | Exception | Thrown when |
 |-----------|-------------|
-| `Litsea\InvalidArgumentException` | Unknown language name, unknown feature set, reused trainer, `$user_words_gate` outside `0.0`–`1.0`, a `$user_word_tags` value that is not a UPOS tag, `$dominance` outside (0.5, 1.0], an unknown URI scheme |
+| `Litsea\InvalidArgumentException` | Unknown language name, unknown feature set or corpus format, a corpus without the tags `train_pos` needs, an option out of its range, `$user_words_gate` outside `0.0`–`1.0`, a `$user_word_tags` value that is not a UPOS tag, an unknown URI scheme |
 | `Litsea\ModelException` | Download failed, or the file is a legacy joint POS model |
 | `Litsea\IoException` | A file could not be read or written |
-| `Litsea\ParseException` | The model or training data is malformed |
+| `Litsea\ParseException` | The model or the corpus is malformed |
 | `Litsea\UnsupportedException` | The scheme or operation is unavailable in this build |
 | `Litsea\PosUnavailableException` | POS tagging requested from a segmentation-only model |
 

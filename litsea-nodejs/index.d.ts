@@ -10,11 +10,12 @@
 export declare const __napiBindingTarget: 'native' | 'wasm32-wasi' | 'wasm32-wasip1'
 
 /**
- * A flag that asks a running training job to stop.
+ * A flag that asks a running training to stop.
  *
  * Cancelling is cooperative and is **not** an error: training stops at its
  * next check point, still writes the partially trained model, and resolves
- * with its metrics. The binding never installs a signal handler.
+ * with its metrics. Only a training that has learned nothing yet has no model
+ * to write, and rejects. The binding never installs a signal handler.
  */
 export declare class CancelToken {
   /**
@@ -32,89 +33,6 @@ export declare class CancelToken {
   get cancelled(): boolean
 }
 export type JsCancelToken = CancelToken
-
-/** Extracts training features from a corpus. */
-export declare class Extractor {
-  /**
-   * Creates an extractor for a language.
-   *
-   * # Arguments
-   * * `language` - A language name or code.
-   *
-   * # Returns
-   * The new `Extractor`.
-   *
-   * # Errors
-   * Throws an error with the `invalid_argument` code for an unknown
-   * language.
-   */
-  constructor(language: string)
-  /**
-   * Extracts boundary-classification features off the event loop.
-   *
-   * # Arguments
-   * * `corpus_path` - Path to the training corpus.
-   * * `features_path` - Path of the features file to write.
-   * * `tsv` - Read the corpus in the space-preserving TSV format.
-   * * `tag_free` - Omit tag-dependent feature templates.
-   *
-   * # Returns
-   * A promise resolving once the features file has been written.
-   */
-  extract(corpusPath: string, featuresPath: string, tsv?: boolean | undefined | null, tagFree?: boolean | undefined | null): Promise<void>
-  /**
-   * Extracts two-stage (segmentation + POS) features off the event loop.
-   *
-   * Writes `{outputPrefix}.stage1`, `.stage2`, and `.lexicon`.
-   *
-   * # Arguments
-   * * `corpus_path` - Path to the POS-tagged training corpus.
-   * * `output_prefix` - Prefix for the three output files.
-   * * `feature_set` - `"full"`, `"balanced"`, or `"fast"`; defaults to
-   *   `"fast"`.
-   * * `tsv` - Read the corpus in the space-preserving TSV format.
-   *
-   * # Returns
-   * A promise resolving once all three files have been written.
-   *
-   * # Errors
-   * Throws an error with the `invalid_argument` code for an unknown
-   * feature set.
-   */
-  extractTwoStage(corpusPath: string, outputPrefix: string, featureSet?: string | undefined | null, tsv?: boolean | undefined | null): Promise<void>
-}
-export type JsExtractor = Extractor
-
-/** Trains a label-agnostic Averaged Perceptron model. */
-export declare class PerceptronTrainer {
-  /**
-   * Loads a features file and prepares training.
-   *
-   * # Arguments
-   * * `num_epochs` - Number of passes over the training data.
-   * * `features_path` - Path to the features file.
-   *
-   * # Returns
-   * The new `PerceptronTrainer`.
-   *
-   * # Errors
-   * Throws an error with the `io` or `parse` code if the features file
-   * cannot be read.
-   */
-  constructor(numEpochs: number, featuresPath: string)
-  /**
-   * Trains the model off the event loop and writes it to `modelPath`.
-   *
-   * # Arguments
-   * * `model_path` - Path of the model file to write.
-   * * `cancel` - Optional `CancelToken`.
-   *
-   * # Returns
-   * A promise resolving to the training metrics.
-   */
-  train(modelPath: string, cancel?: CancelToken | undefined | null): Promise<MulticlassMetrics>
-}
-export type JsPerceptronTrainer = PerceptronTrainer
 
 /**
  * A word segmenter, optionally with POS tagging.
@@ -262,84 +180,35 @@ export declare class Segmenter {
 }
 export type JsSegmenter = Segmenter
 
-/** Trains a segmentation model. */
-export declare class Trainer {
+/** The options of `trainAdaBoost`, each of which can be left out. */
+export interface AdaBoostOptions {
   /**
-   * Loads a features file and prepares training.
-   *
-   * # Arguments
-   * * `threshold` - Early-stopping threshold for weak classifiers.
-   * * `num_iterations` - Maximum number of boosting iterations.
-   * * `features_path` - Path to the features file.
-   *
-   * # Returns
-   * The new `Trainer`.
-   *
-   * # Errors
-   * Throws an error with the `io` or `parse` code if the features file
-   * cannot be read.
+   * The largest number of rounds, each of which adds a feature. Defaults to
+   * 100.
    */
-  constructor(threshold: number, numIterations: number, featuresPath: string)
+  iterations?: number
   /**
-   * Trains the model off the event loop and writes it to `modelPath`.
-   *
-   * # Arguments
-   * * `model_path` - Path of the model file to write.
-   * * `cancel` - Optional `CancelToken`; cancelling stops training early
-   *   and still writes the partially trained model.
-   *
-   * # Returns
-   * A promise resolving to the training metrics.
+   * Stop when no feature is better than chance by this much. Defaults to
+   * 0.01.
    */
-  train(modelPath: string, cancel?: CancelToken | undefined | null): Promise<BinaryMetrics>
+  threshold?: number
+  /**
+   * Leave out the features that read the boundaries decided before. The
+   * model is then faster, and for a language written with spaces about as
+   * good. Defaults to `false`.
+   */
+  tagFree?: boolean
+  /**
+   * The path or URL of a model to go on from. It must come from
+   * `trainAdaBoost`: any other, as the bundled ones, gets worse.
+   */
+  baseModel?: string
+  /**
+   * What separates the words of the corpora: `"space"` or `"tsv"`. Without
+   * it, that is read from each corpus.
+   */
+  format?: string
 }
-export type JsTrainer = Trainer
-
-/**
- * Trains a two-stage segmentation + POS model.
- *
- * A trainer can only be used once: training collapses stage 1 into an
- * AdaBoost model, which consumes it. `available` reports the state, and a
- * second `train()` rejects with an `invalid_argument` error.
- */
-export declare class TwoStageTrainer {
-  /**
-   * Loads a two-stage features prefix and prepares training.
-   *
-   * # Arguments
-   * * `num_epochs` - Number of passes over the training data.
-   * * `features_prefix` - Prefix of the `.stage1` / `.stage2` /
-   *   `.lexicon` files.
-   * * `dominance` - Lexicon dominance threshold in `(0.5, 1.0]`;
-   *   defaults to 0.99.
-   *
-   * # Returns
-   * The new `TwoStageTrainer`.
-   *
-   * # Errors
-   * Throws an error with the `invalid_argument` code if `dominance` is
-   * out of range, or `io` / `parse` if the feature files cannot be read.
-   */
-  constructor(numEpochs: number, featuresPrefix: string, dominance?: number | undefined | null)
-  /** Whether this trainer can still be used. */
-  get available(): boolean
-  /**
-   * Trains both stages off the event loop and writes the model.
-   *
-   * # Arguments
-   * * `model_path` - Path of the model file to write.
-   * * `cancel` - Optional `CancelToken`.
-   *
-   * # Returns
-   * A promise resolving to the metrics of both stages.
-   *
-   * # Errors
-   * Rejects with an `invalid_argument` error if the trainer has already
-   * been used.
-   */
-  train(modelPath: string, cancel?: CancelToken | undefined | null): Promise<TwoStageMetrics>
-}
-export type JsTwoStageTrainer = TwoStageTrainer
 
 /**
  * Metrics from training a binary (segmentation) model.
@@ -388,6 +257,50 @@ export interface MulticlassMetrics {
   goldPerClass: Record<string, number>
 }
 
+/** The options of `trainPos`, each of which can be left out. */
+export interface PosOptions {
+  /** How many times to go through the corpora. Defaults to 10. */
+  epochs?: number
+  /**
+   * The features of the tagger: `"fast"` (the default), `"balanced"`, or
+   * `"full"`.
+   */
+  featureSet?: string
+  /**
+   * The share of its occurrences, more than 0.5 and at most 1.0, that the
+   * most frequent tag of a word needs for the word to be tagged without the
+   * classifier. Defaults to 0.99.
+   */
+  dominance?: number
+  /**
+   * What separates the words of the corpora: `"space"` or `"tsv"`. Without
+   * it, that is read from each corpus.
+   */
+  format?: string
+}
+
+/** The options of `trainSegmentation`, each of which can be left out. */
+export interface SegmentationOptions {
+  /** How many times to go through the corpora. Defaults to 10. */
+  epochs?: number
+  /**
+   * Leave out the features that read the boundaries decided before. The
+   * model is then faster, and for a language written with spaces about as
+   * good. Defaults to `false`.
+   */
+  tagFree?: boolean
+  /**
+   * How many features to keep, those with the largest weights. Without it,
+   * all of them.
+   */
+  prune?: number
+  /**
+   * What separates the words of the corpora: `"space"` or `"tsv"`. Without
+   * it, that is read from each corpus.
+   */
+  format?: string
+}
+
 /**
  * Returns the names of every supported language.
  *
@@ -421,6 +334,70 @@ export interface Token {
   /** Ending byte offset (exclusive) in the input string. */
   end: number
 }
+
+/**
+ * Trains a segmentation model by boosting (AdaBoost), off the event loop.
+ *
+ * Better than `trainSegmentation` for a model of a few kilobytes.
+ *
+ * # Arguments
+ * * `language` - A language name or code.
+ * * `corpus` - The path of a corpus, or an array of them.
+ * * `model` - Where to write the model.
+ * * `options` - How to train.
+ * * `cancel` - Ends the training early.
+ *
+ * # Returns
+ * A promise resolving to how well the model fits the corpora.
+ *
+ * # Errors
+ * As `trainSegmentation`; rejects too, with the `model`, `io`, or `parse`
+ * code, if the base model cannot be fetched or parsed.
+ */
+export declare function trainAdaBoost(language: string, corpus: string | Array<string>, model: string, options?: AdaBoostOptions | undefined | null, cancel?: CancelToken | undefined | null): Promise<BinaryMetrics>
+
+/**
+ * Trains a model that segments and tags, off the event loop.
+ *
+ * Every word of the corpora must have a UPOS tag (`word/NOUN`).
+ *
+ * # Arguments
+ * * `language` - A language name or code.
+ * * `corpus` - The path of a corpus, or an array of them.
+ * * `model` - Where to write the model.
+ * * `options` - How to train.
+ * * `cancel` - Ends the training early.
+ *
+ * # Returns
+ * A promise resolving to how well the boundaries (`stage1`) and the tags
+ * (`stage2`) of the model fit the corpora.
+ *
+ * # Errors
+ * As `trainSegmentation`; an unknown `featureSet` throws synchronously too.
+ */
+export declare function trainPos(language: string, corpus: string | Array<string>, model: string, options?: PosOptions | undefined | null, cancel?: CancelToken | undefined | null): Promise<TwoStageMetrics>
+
+/**
+ * Trains a segmentation model from corpora, off the event loop.
+ *
+ * # Arguments
+ * * `language` - A language name or code.
+ * * `corpus` - The path of a corpus, or an array of them.
+ * * `model` - Where to write the model.
+ * * `options` - How to train.
+ * * `cancel` - Ends the training early.
+ *
+ * # Returns
+ * A promise resolving to how well the model fits the corpora. The classes are
+ * `B`, a place where a word begins, and `O`, any other place.
+ *
+ * # Errors
+ * Throws synchronously with the `invalid_argument` code for an unknown
+ * language or format, or a count that is none; otherwise rejects with an
+ * error whose `code` is `invalid_argument`, `io`, `parse`, or, when the
+ * training learned nothing, `runtime`.
+ */
+export declare function trainSegmentation(language: string, corpus: string | Array<string>, model: string, options?: SegmentationOptions | undefined | null, cancel?: CancelToken | undefined | null): Promise<MulticlassMetrics>
 
 /** Metrics from training a two-stage model: one set per stage. */
 export interface TwoStageMetrics {

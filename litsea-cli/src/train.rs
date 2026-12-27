@@ -12,11 +12,10 @@ use clap::Args;
 use litsea::train::{self, AdaBoostOptions, PosOptions, SegmentationOptions};
 use litsea::{
     AdaBoost, Corpus, CorpusFormat, Language, Segmenter, TwoStageFeatureSet, TwoStageLearner,
-    evaluation,
+    evaluation, model_file,
 };
 
-use crate::input::{gold_tagged_words, gold_words, language_help, read_corpus};
-use crate::output::{check_model_file, write_model_file};
+use crate::input::{gold_tagged_words, gold_words, language_help};
 
 /// Arguments for the train command.
 #[derive(Debug, Args)]
@@ -120,17 +119,13 @@ pub(crate) struct TrainArgs {
 /// # Returns
 /// Returns a Result indicating success or failure.
 pub(crate) async fn train(args: TrainArgs) -> Result<(), Box<dyn Error>> {
-    check_model_file(&args.model_file)?;
-    let (first, others) = args.corpus_files.split_first().ok_or("no corpus")?;
-    let mut corpus = read_corpus(first, args.format, args.pos)?;
-    for path in others {
-        corpus.append(read_corpus(path, args.format, args.pos)?);
+    model_file::check(&args.model_file)?;
+    let corpus = Corpus::read(&args.corpus_files, args.format)?;
+    let dev = args.dev.as_ref().map(|path| Corpus::read(&[path], args.format)).transpose()?;
+    // `train::pos` checks the corpus.
+    if let (true, Some(dev)) = (args.pos, &dev) {
+        dev.require_tags()?;
     }
-    let dev = args
-        .dev
-        .as_deref()
-        .map(|path| read_corpus(path, args.format, args.pos))
-        .transpose()?;
 
     let running = Arc::new(AtomicBool::new(true));
     let r = running.clone();
@@ -149,7 +144,8 @@ pub(crate) async fn train(args: TrainArgs) -> Result<(), Box<dyn Error>> {
     } else {
         train_segmentation(&args, &corpus, dev.as_ref(), &running, &mut model)?;
     }
-    write_model_file(&args.model_file, &model)
+    model_file::write(&args.model_file, &model)?;
+    Ok(())
 }
 
 /// Trains a segmentation model and writes it to `out`.

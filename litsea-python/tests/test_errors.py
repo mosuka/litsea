@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 from litsea import (
-    Extractor,
     InvalidArgumentError,
     IoError,
     Language,
@@ -14,8 +13,6 @@ from litsea import (
     ModelError,
     ParseError,
     Segmenter,
-    Trainer,
-    TwoStageTrainer,
 )
 
 
@@ -57,27 +54,6 @@ def test_legacy_joint_pos_model(tmp_path: Path) -> None:
     with pytest.raises(ModelError) as excinfo:
         Segmenter.open(Language.JAPANESE, path)
     assert "no longer supported" in str(excinfo.value)
-
-
-def test_unknown_feature_set(tmp_path: Path) -> None:
-    """An unknown two-stage feature set names the valid values."""
-    corpus = tmp_path / "corpus.txt"
-    corpus.write_text("これ/PRON は/ADP テスト/NOUN です/AUX 。/PUNCT\n")
-    with pytest.raises(InvalidArgumentError) as excinfo:
-        Extractor(Language.JAPANESE).extract_two_stage(corpus, tmp_path / "features", feature_set="turbo")
-    assert "turbo" in str(excinfo.value)
-
-
-def test_missing_features_file(tmp_path: Path) -> None:
-    """Training without a features file is an I/O error."""
-    with pytest.raises(IoError):
-        Trainer(0.01, 10, tmp_path / "missing.txt")
-
-
-def test_dominance_out_of_range(tmp_path: Path) -> None:
-    """A dominance outside (0.5, 1.0] is rejected before any work."""
-    with pytest.raises((InvalidArgumentError, IoError)):
-        TwoStageTrainer(1, tmp_path / "features", dominance=1.5)
 
 
 def test_every_exception_derives_from_litsea_error(models_dir: Path) -> None:

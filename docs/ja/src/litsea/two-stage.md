@@ -5,8 +5,8 @@
 モデル種別の判定器（`ModelKind`）を定義します。
 アーキテクチャと計測済みの品質・速度の数値は
 [二段構成タグ付け](../algorithm/two-stage-tagging.md) を、
-モデルの新規学習は
-[`TwoStageTrainer`](trainer.md#twostagetrainer) を参照してください。
+コーパスからのモデルの学習は
+[`litsea::train::pos`](train.md#学習の関数) を参照してください。
 
 ## `TwoStageLearner`
 
@@ -117,9 +117,9 @@ pub enum TwoStageFeatureSet {
 }
 ```
 
-[`Extractor::extract_two_stage`](extractor.md#extract_two_stage) が書き出す
 23 個の単語レベル stage-2 テンプレート（[特徴量抽出](../algorithm/feature-extraction.md)
-参照）のうちどれを使うかを選択します。`Fast`（既定値）は計測済みの
+参照）のうち、タガーの学習にどれを使うかを選択します
+（[`PosOptions::feature_set`](train.md#学習の関数)）。`Fast`（既定値）は計測済みの
 最小セット——サーフェス、単語長、先頭/末尾文字タイプ、隣接文脈文字＋
 タイプ、2文字プレフィックス/サフィックス。`Balanced` はこれに
 先頭/末尾文字そのものと単語タイプコード文字列を追加します。`Full` は
@@ -157,7 +157,7 @@ pub enum ModelKind {
 `litsea-segmentation v<N>` のバージョン行の有無を問いません（畳み込み済みの
 二段構成 stage 1 の形式でもあります）。
 `AveragedPerceptron` はスタンドアロンのパーセプトロンファイル
-（`PerceptronTrainer` の出力であり、`[stage2]` セクションのペイロード
+（`AveragedPerceptron` が保存する形式であり、`[stage2]` セクションのペイロード
 形式。これは削除された joint POS モデル形式であり、POS モデルとしては
 読み込めません）、`TwoStage` は `litsea-two-stage` コンテナです。
 

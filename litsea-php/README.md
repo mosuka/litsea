@@ -151,50 +151,23 @@ Segmenter::fromUri('chinese', 'https://example.com/chinese.model');
 
 ### Training
 
+A training reads a corpus and writes a finished model:
+
 ```php
-use Litsea\Extractor;
-use Litsea\Trainer;
+use function Litsea\train_pos;
+use function Litsea\train_segmentation;
 
-(new Extractor('japanese'))->extract('corpus.txt', 'features.txt');
-
-$metrics = (new Trainer(0.01, 10000, 'features.txt'))->train('japanese.model');
+$metrics = train_segmentation('japanese', 'corpus.txt', 'japanese.model');
 printf("accuracy: %.2f%%\n", $metrics->accuracy);
-```
 
-Two-stage (segmentation + POS) training:
-
-```php
-use Litsea\Extractor;
-use Litsea\TwoStageTrainer;
-
-(new Extractor('japanese'))->extractTwoStage('corpus_pos.txt', 'features', 'fast');
-
-$metrics = (new TwoStageTrainer(10, 'features'))->train('japanese_pos.model');
+// A model that also tags needs a corpus whose words have UPOS tags.
+$metrics = train_pos('japanese', 'corpus_pos.txt', 'japanese_pos.model', epochs: 20);
 printf("%.2f%% / %.2f%%\n", $metrics->stage1Accuracy, $metrics->stage2Accuracy);
 ```
 
-A `TwoStageTrainer` can only be used once — training collapses stage 1 into an AdaBoost model, which consumes it. `isAvailable()` reports whether it can still run, and a second `train()` throws.
+`train_adaboost` makes a segmentation model of a few kilobytes. The options are those of the `litsea train` command, and give the same model.
 
-**Train from the CLI SAPI.** Training blocks the process for as long as it runs, which is not something a web request should do.
-
-## Cancellation is pre-call only in PHP
-
-The Python binding releases the GIL and the Node.js binding moves training to a worker thread, so both can cancel a run that is already going. PHP can do neither: a request is single-threaded, and `pcntl` signal handlers cannot interrupt a blocking native call.
-
-A `Litsea\CancelToken` therefore only takes effect when it is cancelled **before** `train()` is called:
-
-```php
-use Litsea\CancelToken;
-use Litsea\Trainer;
-
-$cancel = new CancelToken();
-$cancel->cancel();
-
-// Stops at the first check point and still writes the partial model.
-$metrics = (new Trainer(0.01, 100000, 'features.txt'))->train('japanese.model', $cancel);
-```
-
-Cancelling is **not** an error: training stops at its next check point, still writes the partially trained model, and returns its metrics.
+**Train from the CLI SAPI.** Training blocks the process for as long as it runs, which is not something a web request should do. It cannot be cancelled, unlike in the other bindings: a PHP request is single-threaded, and `pcntl` signal handlers cannot interrupt a blocking native call, so no PHP code runs meanwhile.
 
 ## Errors
 
@@ -202,10 +175,10 @@ Every exception derives from `Litsea\LitseaException`, so one `catch` handles th
 
 | Exception | Thrown when |
 |-----------|-------------|
-| `Litsea\InvalidArgumentException` | Unknown language name, unknown feature set, reused trainer, `$user_words_gate` outside `0.0`-`1.0`, a `$user_word_tags` value that is not a UPOS tag |
+| `Litsea\InvalidArgumentException` | Unknown language name, unknown feature set or corpus format, an option out of its range, `$user_words_gate` outside `0.0`-`1.0`, a `$user_word_tags` value that is not a UPOS tag |
 | `Litsea\ModelException` | Download failed, or the file is a legacy joint POS model |
 | `Litsea\IoException` | A file could not be read or written |
-| `Litsea\ParseException` | The model or training data is malformed |
+| `Litsea\ParseException` | The model or the corpus is malformed |
 | `Litsea\UnsupportedException` | The scheme or operation is unavailable in this build |
 | `Litsea\PosUnavailableException` | POS tagging requested from a segmentation-only model |
 

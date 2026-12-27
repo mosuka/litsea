@@ -107,23 +107,18 @@ Litsea::Segmenter.from_uri(:chinese, "https://example.com/chinese.model")
 
 ### 学習
 
-```ruby
-Litsea::Extractor.new(:japanese).extract("corpus.txt", "features.txt")
+学習のメソッドは、コーパスを読んで完成したモデルを書き出します。
 
-metrics = Litsea::Trainer.new(0.01, 10_000, "features.txt").train("japanese.model")
+```ruby
+metrics = Litsea.train_segmentation(:japanese, "corpus.txt", "japanese.model")
 puts format("accuracy: %.2f%%", metrics.accuracy)
-```
 
-二段構成（分割 + POS）の学習:
-
-```ruby
-Litsea::Extractor.new(:japanese).extract_two_stage("corpus_pos.txt", "features", feature_set: "fast")
-
-metrics = Litsea::TwoStageTrainer.new(10, "features").train("japanese_pos.model")
+# A model that also tags needs a corpus whose words have UPOS tags.
+metrics = Litsea.train_pos(:japanese, "corpus_pos.txt", "japanese_pos.model", epochs: 20)
 puts metrics.stage1.accuracy, metrics.stage2.accuracy
 ```
 
-`TwoStageTrainer` は 1 度しか使えません。学習時に stage 1 が AdaBoost モデルへ collapse され、トレーナが消費されるためです。再利用可能かどうかは `available?` が示し、2 回目の `train` は例外を発生させます。
+`train_adaboost` は、数キロバイトの分割モデルを作ります。オプションは `litsea train` コマンドと同じもので、同じモデルができます。
 
 ### 学習のキャンセル
 
@@ -133,10 +128,10 @@ puts metrics.stage1.accuracy, metrics.stage2.accuracy
 cancel = Litsea::CancelToken.new
 Thread.new { sleep 60; cancel.cancel }
 
-metrics = Litsea::Trainer.new(0.01, 100_000, "features.txt").train("japanese.model", cancel: cancel)
+metrics = Litsea.train_segmentation(:japanese, "corpus.txt", "japanese.model", epochs: 20, cancel: cancel)
 ```
 
-キャンセルは**エラーではありません**。次のチェックポイントで停止し、部分的に学習されたモデルを保存してメトリクスを返します。バインディングはシグナルハンドラを登録しません。
+キャンセルは**エラーではありません**。次のチェックポイントで停止し、部分的に学習されたモデルを保存してメトリクスを返します。例外は、何も学習しないうちにキャンセルした場合です。書き出すモデルがないので、`Litsea::Error` を送出します。バインディングはシグナルハンドラを登録しません。
 
 ## エラー
 
@@ -144,10 +139,10 @@ metrics = Litsea::Trainer.new(0.01, 100_000, "features.txt").train("japanese.mod
 
 | エラー | 発生条件 |
 |-------|---------|
-| `Litsea::InvalidArgumentError` | 未知の言語名、未知の feature set、使用済みトレーナ、`0.0`〜`1.0` の外の `user_words_gate:`、UPOS タグでない `user_word_tags:` の値 |
+| `Litsea::InvalidArgumentError` | 未知の言語名、未知の feature set やコーパスの形式、範囲外のオプション、`0.0`〜`1.0` の外の `user_words_gate:`、UPOS タグでない `user_word_tags:` の値 |
 | `Litsea::ModelError` | ダウンロード失敗、または旧 joint POS モデル |
 | `Litsea::IoError` | ファイルの読み書き失敗 |
-| `Litsea::ParseError` | モデルまたは学習データの形式不正 |
+| `Litsea::ParseError` | モデルまたはコーパスの形式不正 |
 | `Litsea::UnsupportedError` | このビルドでは利用できないスキームや操作 |
 | `Litsea::PosUnavailableError` | 分割専用モデルに対する POS タグ付けの要求 |
 

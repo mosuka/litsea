@@ -6,11 +6,9 @@ use std::str::FromStr;
 
 use clap::Args;
 
-use litsea::{AdaBoost, CorpusFormat, Language, Segmenter, TwoStageLearner, evaluation};
+use litsea::{AdaBoost, Corpus, CorpusFormat, Language, Segmenter, TwoStageLearner, evaluation};
 
-use crate::input::{
-    gold_tagged_words, gold_words, language_help, load_user_dictionary, read_corpus,
-};
+use crate::input::{gold_tagged_words, gold_words, language_help, load_user_dictionary};
 
 /// Arguments for the evaluate command.
 #[derive(Debug, Args)]
@@ -69,7 +67,10 @@ pub(crate) struct EvaluateArgs {
 /// # Returns
 /// Returns a Result indicating success or failure.
 pub(crate) async fn evaluate(args: EvaluateArgs) -> Result<(), Box<dyn Error>> {
-    let gold = read_corpus(&args.gold_file, args.format, args.pos)?;
+    let gold = Corpus::read(&[&args.gold_file], args.format)?;
+    if args.pos {
+        gold.require_tags()?;
+    }
     let dictionary = load_user_dictionary(args.user_words.as_deref(), args.user_words_gate)?;
 
     if args.pos {

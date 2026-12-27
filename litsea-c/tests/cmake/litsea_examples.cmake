@@ -47,5 +47,5 @@ foreach(variant IN ITEMS shared static)
         japanese "${LITSEA_EXAMPLE_MODEL}" "これはテストです。")
     litsea_add_example(${variant} train
         "これ\nは\nテスト\nです\n。\n"
-        "${LITSEA_EXAMPLE_CORPUS}" "${output}/features.txt" "${output}/trained.model")
+        "${LITSEA_EXAMPLE_CORPUS}" "${output}/trained.model")
 endforeach()

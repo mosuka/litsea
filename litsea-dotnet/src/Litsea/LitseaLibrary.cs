@@ -32,8 +32,7 @@ public static class LitseaLibrary
     /// Throws <see cref="LitseaException"/> of the kind
     /// <see cref="LitseaErrorKind.IncompatibleLibrary"/> when the library that
     /// was loaded has another interface than the one this package is written
-    /// for. The calls that load a model, make a trainer or extract features
-    /// call it first.
+    /// for. The calls that load a model or train call it first.
     /// </summary>
     internal static void EnsureCompatible()
     {

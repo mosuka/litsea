@@ -522,9 +522,9 @@ pub(crate) const QW_IDS: std::ops::Range<usize> = 46..49;
 /// Returns true when `feature` (a rendered attribute string such as
 /// `"UP1:U"`, or a model-file line starting with one) belongs to one of the
 /// 16 tag-dependent templates (`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`). Used by
-/// [`Extractor`](crate::extractor::Extractor)'s tag-free extraction
-/// (issue #183) to drop those features so the trained model is pointwise
-/// and [`PackedModel::has_tag_features`] stays false.
+/// tag-free training ([`crate::train`], issue #183) to drop those features
+/// so the trained model is pointwise and
+/// [`PackedModel::has_tag_features`] stays false.
 pub(crate) fn is_tag_dependent_feature(feature: &str) -> bool {
     TEMPLATES.iter().any(|t| t.has_tag_slot() && renders(t, feature))
 }
@@ -708,7 +708,7 @@ fn parse_slots(
 /// AdaBoost boosting as the training algorithm: this also compiles
 /// two-stage models' stage-1 boundary classifier, which is trained as a
 /// 2-class Averaged Perceptron and losslessly collapsed into `AdaBoost`
-/// format (see `crate::trainer`'s module docs) before it ever reaches this
+/// format (see [`crate::train`]'s module docs) before it ever reaches this
 /// builder.
 ///
 /// Char-bearing templates live in merged-vector hash tables — one probe

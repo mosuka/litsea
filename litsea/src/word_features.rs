@@ -1,7 +1,7 @@
 //! Word-level feature templates for the two-stage POS tagger (issue #147).
 //!
 //! This module is the single source of truth for the stage-2 feature
-//! inventory: the training extractor writes feature *strings* with
+//! inventory: the training writes feature *strings* with
 //! [`write_word_features`], and the packed runtime compiles the same
 //! strings back into integer keys / dense indices with
 //! [`parse_word_feature`]. The two directions are pinned against each other
@@ -255,7 +255,7 @@ fn parse_type_code(language: Language, s: &str) -> Option<(u8, &str)> {
 ///
 /// This is the training-side twin of the packed runtime's key computation;
 /// both are pinned together by the round-trip test in this module (with
-/// `select` always true — a real extractor passes
+/// `select` always true — the training passes
 /// `TwoStageFeatureSet::includes`).
 ///
 /// # Arguments

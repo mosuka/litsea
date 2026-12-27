@@ -17,7 +17,7 @@ graph LR
     C["litsea_binding_core::model"] --- D["build_segmenter, build_segmenter_with, build_user_dictionary, build_user_dictionary_with_tags, read_model_file, read_model_uri"]
     E["litsea_binding_core::token"] --- F["TokenView"]
     G["litsea_binding_core::language"] --- H["parse_language, language_name, supported_language_names"]
-    I["litsea_binding_core::trainer"] --- J["CoreExtractor, CoreTrainer, CorePerceptronTrainer, CoreTwoStageTrainer, CorpusFormat, parse_feature_set"]
+    I["litsea_binding_core::train"] --- J["TrainingFiles, train_segmentation, train_pos, train_adaboost, parse_corpus_format, parse_feature_set"]
     K["litsea_binding_core::cancel"] --- L["CancelToken"]
     M["litsea_binding_core::error"] --- N["CoreError, ErrorKind, CoreResult"]
     O["litsea_binding_core::runtime"] --- P["block_on"]
@@ -29,7 +29,7 @@ graph LR
 | `model` | `BuiltSegmenter`, `build_segmenter`, `build_segmenter_with`, `build_user_dictionary`, `build_user_dictionary_with_tags` | Model loading, model-kind detection, and the user dictionary the bindings attach |
 | `token` | `TokenView` | Token with surface, byte offsets, and optional UPOS tag |
 | `language` | `parse_language`, `language_name`, `supported_language_names` | Language-name parsing and enumeration |
-| `trainer` | `CoreExtractor`, `CoreTrainer`, `CorePerceptronTrainer`, `CoreTwoStageTrainer`, `CorpusFormat`, `parse_feature_set` | Feature extraction and training (native targets only); `CorpusFormat` is `PlainText` or `Tsv`, and `parse_feature_set` accepts `"full"`, `"balanced"`, or `"fast"` |
+| `train` | `TrainingFiles`, `train_segmentation`, `train_pos`, `train_adaboost`, `parse_corpus_format`, `parse_feature_set` | Training from corpora to a model file (native targets only). `parse_corpus_format` accepts `"space"` or `"tsv"`, and `parse_feature_set` `"full"`, `"balanced"`, or `"fast"` |
 | `cancel` | `CancelToken` | Cooperative cancellation of training |
 | `error` | `CoreError`, `ErrorKind`, `CoreResult` | Error categories the bindings map to exceptions |
 | `runtime` | `block_on` | Runs the async model loader from synchronous hosts (native targets only) |
@@ -99,53 +99,58 @@ Because the bytes are read once and then dispatched, a remote model is downloade
 
 | Kind | `as_str()` | Raised when |
 |------|-----------|-------------|
-| `InvalidArgument` | `invalid_argument` | Unknown language name, unknown feature set, unusable trainer, user-dictionary gate outside `0.0..=1.0`, user-dictionary tag that is not one of the 17 UPOS tags, unknown model URI scheme, two-stage `dominance` outside `(0.5, 1.0]` |
+| `InvalidArgument` | `invalid_argument` | Unknown language name, unknown feature set or corpus format, a corpus or an option a training cannot use, user-dictionary gate outside `0.0..=1.0`, user-dictionary tag that is not one of the 17 UPOS tags, unknown model URI scheme |
 | `Model` | `model` | Failed download, or a model of the wrong kind |
 | `Io` | `io` | A file could not be read or written |
-| `Parse` | `parse` | Malformed model or training data |
+| `Parse` | `parse` | Malformed model or corpus |
 | `Unsupported` | `unsupported` | The scheme or operation is unavailable in this build |
 | `PosUnavailable` | `pos_unavailable` | POS tagging requested from a segmentation-only model |
-| `Runtime` | `runtime` | Anything else |
+| `Runtime` | `runtime` | Anything else, such as a training that was cancelled before it had learned anything |
 
 The set does not change when the `remote_model` feature is toggled, so a binding's exception hierarchy stays fixed.
 
 ## Training
 
-Available on native targets only; feature extraction and training are file-based.
+Available on native targets only. A training reads corpora from files and writes a finished model:
 
 ```rust
 use litsea::Language;
-use litsea_binding_core::{CancelToken, CoreExtractor, CoreTrainer, CorpusFormat};
+use litsea::train::SegmentationOptions;
+use litsea_binding_core::{CancelToken, TrainingFiles, train_segmentation};
 
-CoreExtractor::new(Language::Japanese).extract(
-    "corpus.txt".as_ref(),
-    "features.txt".as_ref(),
-    CorpusFormat::PlainText,
-    false, // tag_free
-)?;
-
-let metrics = CoreTrainer::new(0.01, 10_000, "features.txt".as_ref())?
-    .train(&CancelToken::new(), "japanese.model".as_ref())?;
+let files = TrainingFiles {
+    language: Language::Japanese,
+    corpora: &["corpus.txt"],
+    format: None, // read from each corpus
+    model: "japanese.model".as_ref(),
+};
+let metrics = train_segmentation(&files, &SegmentationOptions::default(), &CancelToken::new())?;
 println!("accuracy: {:.2}%", metrics.accuracy);
 ```
 
-`CoreExtractor::extract_two_stage(corpus, output_prefix, feature_set, format)` writes the two-stage features `{output_prefix}.stage1`, `.stage2`, and `.lexicon`. `CoreTrainer` and `CorePerceptronTrainer` can continue from an existing model: call `load_model(uri).await` or `load_model_blocking(uri)` (a path, `file://`, or, with the `remote_model` feature, `http(s)://`) before `train`.
+| Function | Trains | Options | Returns |
+|----------|--------|---------|---------|
+| `train_segmentation(files, options, cancel)` | A segmentation model | `SegmentationOptions` | `MulticlassMetrics` |
+| `train_pos(files, options, cancel)` | A model that segments and tags | `PosOptions` | `TwoStageMetrics` |
+| `train_adaboost(files, options, base_model, cancel)` | A segmentation model by boosting, going on from the model at the URI `base_model` if there is one | `AdaBoostOptions` | `BinaryMetrics` |
 
-`CoreTwoStageTrainer` mirrors the CLI's `train --pos` flow. It can only be used once, because `litsea`'s `TwoStageTrainer::train` consumes the trainer (stage 1 is collapsed into an AdaBoost model and cannot be retrained in place); a second call returns an `InvalidArgument` error, and `is_available()` reports the state.
+They call the functions of [`litsea::train`](../litsea/train.md), with its options. A model file that is already there stays until the new model is complete, and a file that is no model is not replaced.
 
 ### Cancellation semantics
 
 Cancelling is cooperative and is **not** an error:
 
-- the trainer stops at its next check point,
+- the training stops at its next check point,
 - the partially trained model is still written to the destination path,
 - and its metrics are returned normally.
+
+The exception is a training that has learned nothing yet, which has no model to write: it fails with an `ErrorKind::Runtime` error, and a model that is already there stays.
 
 Checks happen once per boosting iteration for AdaBoost training, and once per epoch and per instance for perceptron training, so perceptron training reacts far faster. `CancelToken` clones share one flag, so a token handed to a background thread can stop training that another thread is driving. `cancel()` requests the stop, `is_cancelled()` reports whether it was requested, and `reset()` returns the token to the running state so it can drive another run.
 
 ## Platform support
 
-On `wasm32-unknown-unknown`, `trainer`, `runtime`, `read_model_file`, and the `CoreSegmenter` constructors `from_path`, `from_path_with`, `from_uri_blocking`, and `from_uri_blocking_with` are compiled out — wasm32 has no filesystem and no blocking runtime. WASM callers fetch the model bytes in JavaScript and use `CoreSegmenter::from_bytes`.
+On `wasm32-unknown-unknown`, `train`, `runtime`, `read_model_file`, and the `CoreSegmenter` constructors `from_path`, `from_path_with`, `from_uri_blocking`, and `from_uri_blocking_with` are compiled out — wasm32 has no filesystem and no blocking runtime. WASM callers fetch the model bytes in JavaScript and use `CoreSegmenter::from_bytes`.
 
 ## Features
 

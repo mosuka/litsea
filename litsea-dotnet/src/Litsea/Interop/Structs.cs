@@ -31,6 +31,36 @@ internal unsafe struct LitseaTokens
     public nuint Len;
 }
 
+/// <summary>A <c>LitseaSegmentationOptions</c>.</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct LitseaSegmentationOptions
+{
+    public nuint Epochs;
+    public nuint Prune;
+    public uint Format;
+    public byte TagFree;
+}
+
+/// <summary>A <c>LitseaPosOptions</c>.</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct LitseaPosOptions
+{
+    public nuint Epochs;
+    public double Dominance;
+    public uint FeatureSet;
+    public uint Format;
+}
+
+/// <summary>A <c>LitseaAdaBoostOptions</c>.</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct LitseaAdaBoostOptions
+{
+    public nuint Iterations;
+    public double Threshold;
+    public uint Format;
+    public byte TagFree;
+}
+
 /// <summary>A <c>LitseaBinaryMetrics</c>.</summary>
 [StructLayout(LayoutKind.Sequential)]
 internal struct LitseaBinaryMetrics

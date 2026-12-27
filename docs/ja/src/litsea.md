@@ -1,6 +1,6 @@
 # ライブラリ API 概要
 
-`litsea` クレートは、単語分割、モデル学習、特徴量抽出のための Rust API を提供します。
+`litsea` クレートは、単語分割、品詞タグ付け、モデル学習のための Rust API を提供します。
 
 ## インストール
 
@@ -27,8 +27,7 @@ graph LR
     E["litsea::language"] --- F["Language"]
     A2["litsea::corpus"] --- B2["Corpus, CorpusFormat"]
     C2["litsea::train"] --- D2["segmentation, pos, adaboost"]
-    G["litsea::extractor"] --- H["Extractor"]
-    I["litsea::trainer"] --- J["Trainer, PerceptronTrainer, TwoStageTrainer"]
+    G["litsea::model_file"] --- H["check, write"]
     K["litsea::error"] --- L["LitseaError, Result"]
     M["litsea::perceptron"] --- N["AveragedPerceptron"]
     O["litsea::upos"] --- P["Upos, SegmentLabel"]
@@ -49,8 +48,7 @@ graph LR
 | `litsea::language` | `Language` | 言語定義、文字分類 |
 | `litsea::corpus` | `Corpus`, `CorpusFormat` | 語に分割した文のコーパス（[コーパスと学習](litsea/train.md)を参照） |
 | `litsea::train` | `segmentation`, `pos`, `adaboost` | コーパスからのモデルの学習 |
-| `litsea::extractor` | `Extractor` | 特徴量ファイルの書き出し |
-| `litsea::trainer` | `Trainer`, `PerceptronTrainer`, `TwoStageTrainer` | 特徴量ファイルからの学習 |
+| `litsea::model_file` | `check`, `write` | モデルファイルの書き出し。書き終わってから古いファイルを置き換える（wasm32 では使えない） |
 | `litsea::error` | `LitseaError`, `Result` | エラー型と `Result` エイリアス |
 | `litsea::metrics` | `BinaryMetrics`, `MulticlassMetrics`, `TwoStageMetrics` | 学習結果の評価指標(in-sample) |
 | `litsea::evaluation` | `PosMetrics`, `SegmentationMetrics` | gold コーパスに対する held-out 評価 |

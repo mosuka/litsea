@@ -101,44 +101,35 @@ await Segmenter.fromUri('chinese', 'https://example.com/chinese.model')   // イ
 
 ### 学習
 
-特徴量抽出と学習は Promise を返し、ワーカースレッドで実行されるため、イベントループは止まりません。
+学習の関数は、コーパスを読んで完成したモデルを書き出します。Promise を返し、ワーカースレッドで実行されるため、イベントループは止まりません。
 
 ```js
-import { Extractor, Trainer } from 'litsea'
+import { trainPos, trainSegmentation } from 'litsea'
 
-await new Extractor('japanese').extract('corpus.txt', 'features.txt')
-
-const metrics = await new Trainer(0.01, 10_000, 'features.txt').train('japanese.model')
+const metrics = await trainSegmentation('japanese', 'corpus.txt', 'japanese.model')
 console.log(`accuracy: ${metrics.accuracy.toFixed(2)}%`)
+
+// A model that also tags needs a corpus whose words have UPOS tags.
+const pos = await trainPos('japanese', 'corpus_pos.txt', 'japanese_pos.model', { epochs: 20 })
+console.log(pos.stage1.accuracy, pos.stage2.accuracy)
 ```
 
-二段構成（分割 + POS）の学習:
-
-```js
-import { Extractor, TwoStageTrainer } from 'litsea'
-
-await new Extractor('japanese').extractTwoStage('corpus_pos.txt', 'features', 'fast')
-
-const metrics = await new TwoStageTrainer(10, 'features').train('japanese_pos.model')
-console.log(metrics.stage1.accuracy, metrics.stage2.accuracy)
-```
-
-`TwoStageTrainer` は 1 度しか使えません。学習時に stage 1 が AdaBoost モデルへ collapse され、トレーナが消費されるためです。再利用可能かどうかは `available` が示し、2 回目の `train()` は `code === 'invalid_argument'` で reject されます。
+`trainAdaBoost` は、数キロバイトの分割モデルを作ります。オプションは `litsea train` コマンドと同じもので、同じモデルができます。
 
 ### 学習のキャンセル
 
 学習はイベントループ外で走るため、JavaScript 側から実行中に停止できます。
 
 ```js
-import { CancelToken, Trainer } from 'litsea'
+import { CancelToken, trainSegmentation } from 'litsea'
 
 const cancel = new CancelToken()
 setTimeout(() => cancel.cancel(), 60_000)
 
-const metrics = await new Trainer(0.01, 100_000, 'features.txt').train('japanese.model', cancel)
+const metrics = await trainSegmentation('japanese', 'corpus.txt', 'japanese.model', { epochs: 20 }, cancel)
 ```
 
-キャンセルは**エラーではありません**。次のチェックポイントで停止し、部分的に学習されたモデルを保存してメトリクスで resolve します。バインディングはシグナルハンドラを登録しません。
+キャンセルは**エラーではありません**。次のチェックポイントで停止し、部分的に学習されたモデルを保存してメトリクスで resolve します。例外は、何も学習しないうちにキャンセルした場合です。書き出すモデルがないので、code が `runtime` のエラーで reject されます。バインディングはシグナルハンドラを登録しません。
 
 ## エラー
 
@@ -146,10 +137,10 @@ const metrics = await new Trainer(0.01, 100_000, 'features.txt').train('japanese
 
 | `err.code` | 発生条件 |
 |-----------|---------|
-| `invalid_argument` | 未知の言語名、未知の feature set、使用済みトレーナ、`0`〜`1` の外の `userWordsGate`、UPOS タグでない `userWordTags` の値 |
+| `invalid_argument` | 未知の言語名、未知の feature set やコーパスの形式、範囲外のオプション、`0`〜`1` の外の `userWordsGate`、UPOS タグでない `userWordTags` の値 |
 | `model` | ダウンロード失敗、または旧 joint POS モデル |
 | `io` | ファイルの読み書き失敗 |
-| `parse` | モデルまたは学習データの形式不正 |
+| `parse` | モデルまたはコーパスの形式不正 |
 | `unsupported` | このビルドでは利用できないスキームや操作 |
 | `pos_unavailable` | 分割専用モデルに対する POS タグ付けの要求 |
 

@@ -170,20 +170,32 @@ SegmenterOptions options =
 
 ## Training
 
-`FeatureExtractor.extract` writes the features of a corpus, and a `Trainer` trains a segmentation model from them:
+`Trainer.trainSegmentation` reads a corpus, writes a finished model, and returns how well it fits the corpus:
 
 ```java
-new FeatureExtractor(Language.JAPANESE).extract(corpus, features);
-// At most 100 rounds.
-try (Trainer trainer = new Trainer(0.01, 100, features)) {
-  BinaryMetrics metrics = trainer.train(model);
-  System.out.printf(Locale.ROOT, "Accuracy: %.2f%%%n", metrics.accuracy());
-}
+MulticlassMetrics metrics = Trainer.trainSegmentation(Language.JAPANESE, corpus, model);
+System.out.printf(Locale.ROOT, "Accuracy: %.2f%%%n", metrics.accuracy());
 ```
 
-`FeatureExtractor.extractTwoStage` and a `TwoStageTrainer` do the same for a model that segments and tags. A two-stage trainer trains once; `isAvailable()` tells whether it still can. `PerceptronTrainer` trains a multiclass model. `loadModel` of a `Trainer` and of a `PerceptronTrainer` loads a model for the training to go on from.
+There are three trainings, all static methods of `Trainer`:
 
-The other arguments of `extract` and `extractTwoStage` are `tsv` for a corpus with tabs between its words, `tagFree` for a smaller and faster segmentation model, and the `FeatureSet` of the second stage; that of `TwoStageTrainer` is `dominance`, the share at which a word always gets one tag.
+| Method | Trains | Options and their defaults |
+|--------|--------|----------------------------|
+| `trainSegmentation` | A segmentation model, as the bundled ones | `SegmentationTrainingOptions`: `epochs` (10), `tagFree` (`false`), `prune` (0, which keeps every feature) |
+| `trainPos` | A model that segments and tags. Every word of the corpora needs a UPOS tag | `PosTrainingOptions`: `epochs` (10), `featureSet` (`FeatureSet.FAST`), `dominance` (0.99) |
+| `trainAdaBoost` | A segmentation model of a few kilobytes, by boosting | `AdaBoostTrainingOptions`: `iterations` (100), `threshold` (0.01), `tagFree` (`false`), `baseModel` for the path or URL of a model to go on from |
+
+A builder makes the options:
+
+```java
+PosTrainingOptions options =
+    PosTrainingOptions.builder().epochs(20).featureSet(FeatureSet.FULL).build();
+TwoStageMetrics metrics = Trainer.trainPos(Language.JAPANESE, corpus, model, options);
+```
+
+All three read from each corpus whether spaces or tabs separate its words; the option `format` says it instead. Each method also takes a `List<Path>` of corpora, with the options and a `CancelToken`.
+
+The options are those of [`litsea train`](../litsea-cli/train.md), and the same corpora and options give the same model. [Training Models](../training-guide/training-models.md) says how to choose them.
 
 ### Stopping a training
 
@@ -192,13 +204,15 @@ A training blocks the thread that calls it, and stops when its `CancelToken` is 
 ```java
 // When another thread calls cancel.cancel(), the training stops,
 // and the model is written as far as it was trained.
-MulticlassMetrics metrics = trainer.train(model, cancel);
+MulticlassMetrics metrics =
+    Trainer.trainSegmentation(
+        Language.JAPANESE, List.of(corpus), model, options, cancel);
 if (cancel.isCancelled()) {
   System.out.println("The training was cut short.");
 }
 ```
 
-Stopping is **not** an exception: training stops at its next check point, still writes the partially trained model, and returns its metrics; the token tells that it was cut short. `reset()` makes a token usable again. A `ScheduledExecutorService` that calls `cancel()` gives a time limit.
+Stopping is **not** an exception: training stops at its next check point, still writes the partially trained model, and returns its metrics; the token tells that it was cut short. Only a training that is cancelled before it has learned anything has no model to write, and throws a `LitseaException` of the kind `RUNTIME`. `reset()` makes a token usable again. A `ScheduledExecutorService` that calls `cancel()` gives a time limit.
 
 ## Errors
 
@@ -214,10 +228,10 @@ try (Segmenter segmenter = Segmenter.open(Language.JAPANESE, Path.of("no/such.mo
 
 | `LitseaException.Kind` | Thrown when |
 |------------------------|-------------|
-| `INVALID_ARGUMENT` | An unknown language or tag, a gate outside `0.0`–`1.0`, a negative number of rounds or epochs, a two-stage trainer that has trained |
+| `INVALID_ARGUMENT` | An unknown language or tag, a gate outside `0.0`–`1.0`, a corpus or an option that a training cannot use |
 | `MODEL` | Download failed, or the file is a legacy joint POS model |
 | `IO` | A file could not be read or written |
-| `PARSE` | The model or training data is malformed |
+| `PARSE` | The model or the corpus is malformed |
 | `UNSUPPORTED` | The operation is unavailable in this build of the library |
 | `POS_UNAVAILABLE` | POS tagging requested from a segmentation-only model |
 | `RUNTIME` | A failure that fits none of the above |
@@ -227,9 +241,9 @@ The arguments are checked by Java's own exceptions: `NullPointerException` for a
 
 ## Lifetimes and threads
 
-A `Segmenter`, the trainers and a `CancelToken` hold memory the garbage collector does not see, so `close()` them (try-with-resources) when they are no longer needed. One that is no longer reachable is freed too, by a `Cleaner`. `close()` may come while other threads use the object: their calls go on to their end, and the last one frees it.
+A `Segmenter` and a `CancelToken` hold memory the garbage collector does not see, so `close()` them (try-with-resources) when they are no longer needed. One that is no longer reachable is freed too, by a `Cleaner`. `close()` may come while other threads use the object: their calls go on to their end, and the last one frees it.
 
-Threads may use one `Segmenter` at the same time. Their calls run in parallel, and none waits for another. The calls on one trainer take turns.
+Threads may use one `Segmenter` at the same time. Their calls run in parallel, and none waits for another. Trainings can run at the same time too, each with a model file of its own.
 
 ## Development
 

@@ -98,6 +98,8 @@
   another form than the options said gave a score near 0% without an error.
 - `litsea model info` shows what a model file holds, and `litsea model prune`
   keeps only the features with the largest weights (#504).
+- `litsea::model_file` (`check`, `write`) writes a model file that takes the
+  place of an older one when it is complete (#504).
 - `litsea::corpus::Corpus` and `litsea::train` (`segmentation`, `pos`,
   `adaboost`) train a model from a corpus in the library, without features
   files (#504). `AdaBoost` has `pruned`, `num_features` and `is_tag_free`,
@@ -192,6 +194,48 @@
     `scripts/prune_adaboost_model.py` are gone; the second is `litsea model
     prune`
 
+- The bindings train a finished model from a corpus in one call, with the
+  options of `litsea train` (#504). The extractors and the trainers, which
+  worked on features files, are gone. In Python:
+
+  ```python
+  # Before
+  litsea.Extractor("japanese").extract("corpus.txt", "features.txt")
+  metrics = litsea.Trainer(0.01, 10000, "features.txt").train("japanese.model")
+
+  # Now, trained as the bundled models are
+  metrics = litsea.train_segmentation("japanese", "corpus.txt", "japanese.model")
+  # Now, by boosting as before
+  metrics = litsea.train_adaboost("japanese", "corpus.txt", "japanese.model", iterations=10000)
+  ```
+
+  | Binding | Functions |
+  |---------|-----------|
+  | Python, Ruby (`Litsea.`), PHP (`Litsea\`) | `train_segmentation`, `train_pos`, `train_adaboost` |
+  | Node.js | `trainSegmentation`, `trainPos`, `trainAdaBoost` |
+  | C | `litsea_train_segmentation`, `litsea_train_pos`, `litsea_train_adaboost` |
+  | Go | `TrainSegmentation`, `TrainPOS`, `TrainAdaBoost` |
+  | .NET (`Trainer.`) | `TrainSegmentation`, `TrainPos`, `TrainAdaBoost` |
+  | Java, Android (`Trainer.`) | `trainSegmentation`, `trainPos`, `trainAdaBoost` |
+
+  - `PerceptronTrainer` with a script that collapsed its model is
+    `train_segmentation`, and `TwoStageTrainer` is `train_pos`
+  - They take one corpus or several, and find out the form of each
+  - A model file that is already there stays until the new model is complete
+  - A training that is cancelled before it has learned anything fails, and
+    writes no model. It wrote an empty one before. A training that is
+    cancelled later still writes the model as far as it was trained
+  - PHP: `Litsea\CancelToken` is gone. No PHP code runs during a training, so
+    it could only be cancelled before it started
+  - C: `LITSEA_ABI_VERSION` is 2
+
+- `litsea::extractor` (`Extractor`) and `litsea::trainer` (`Trainer`,
+  `PerceptronTrainer`, `TwoStageTrainer`) are removed, and so are
+  `initialize_features` and `initialize_instances` of `AdaBoost` with their
+  `_from_str` forms (#504). Use `litsea::train`. In `litsea-binding-core`,
+  `TrainingFiles` and `train_segmentation`, `train_pos` and `train_adaboost`
+  take the place of `CoreExtractor` and the three `Core*Trainer`.
+
 - `litsea evaluate --pos` refuses a gold corpus with a word that has no UPOS
   tag (#504). It counted such a word as `X`.
 
@@ -205,10 +249,11 @@
 ### Fixed
 
 - `litsea train --adaboost -m` goes on from the state that the model left
-  off with. Before, `litsea train -m` took the weights of the model but
-  weighted all positions as if no model had been loaded, so boosting for 500
-  rounds twice did not give the model of 1,000 rounds (#504). The `Trainer`
-  of the library and the bindings still does so.
+  off with, and so does the boosting of the bindings. Before, `litsea train
+  -m` and the `Trainer` of the library and the bindings took the weights of
+  the model but weighted all positions as if no model had been loaded, so
+  boosting for 500 rounds twice did not give the model of 1,000 rounds
+  (#504).
 - The bias of a loaded segmentation model is the one in the file (#504). It
   was recomputed as a sum of all weights, which left a rest such as `3.7e-12`
   for `0`. The rest decided the positions whose score is exactly zero, those

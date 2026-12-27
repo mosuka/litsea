@@ -815,11 +815,11 @@ impl Segmenter {
     ///
     /// When `include_first` is false the first character position is skipped:
     /// for the boundary (AdaBoost) pipeline its label is degenerate (always a
-    /// word start). The POS pipeline passes true, a leftover of the removed
-    /// joint POS model, which predicted the first word's POS at that position
-    /// (issue #100). Its only caller now, stage 1 of the two-stage extractor,
-    /// collapses the labels to `B`/`O`, so the first-position row it gets is
-    /// the same always-`B` row that the boundary pipeline skips. It is kept on
+    /// word start). The POS pipeline and stage 1 of a two-stage model pass
+    /// true, a leftover of the removed joint POS model, which predicted the
+    /// first word's POS at that position (issue #100). Stage 1 has the labels
+    /// `B` and `O` alone, so the first-position row it gets is the same
+    /// always-`B` row that the boundary pipeline skips. It is kept on
     /// purpose: retraining the four bundled two-stage models without it
     /// (issue #306) made Japanese and Chinese slightly worse on the UD dev
     /// splits at their bundled epoch counts and left Korean and English
@@ -904,9 +904,7 @@ impl Segmenter {
     /// `sep` selects the token separator: `' '` for the classic
     /// "word/POS word/POS ..." corpus, `'\t'` for the space-preserving TSV
     /// corpus (issue #198), where a token may be a literal space `" "` and
-    /// therefore carries no `/POS` suffix (it gets [`Upos::X`], which the
-    /// two-stage extractor discards along with every other POS when it
-    /// collapses stage-1 labels to `B`/`O`).
+    /// therefore carries no `/POS` suffix (it gets [`Upos::X`]).
     ///
     /// Example (`sep = ' '`): "これ/PRON は/ADP テスト/NOUN です/AUX 。/PUNCT"
     fn process_corpus_with_pos<F>(&self, corpus: &str, sep: char, callback: F)
@@ -1081,8 +1079,7 @@ impl Segmenter {
     /// inference.
     ///
     /// A literal-space token has no `/POS` suffix and is therefore labeled
-    /// `B(`[`Upos::X`]`)`; the two-stage extractor collapses every stage-1
-    /// label to `B`/`O`, so the tag on a space is inert there.
+    /// `B(`[`Upos::X`]`)`.
     ///
     /// # Arguments
     /// * `corpus` - A tab-separated POS-tagged corpus ("word/POS\tword/POS\t..." format)
@@ -2563,9 +2560,7 @@ mod tests {
         // " "=B-X, i=B-PRON, t=O.
         assert_eq!(collected.len(), 5);
         assert_eq!(collected[0].1, SegmentLabel::B(Upos::AUX));
-        // The space token has no /POS suffix, so it is labeled B-X; the
-        // two-stage extractor collapses every stage-1 label to B/O, making
-        // the tag itself inert there.
+        // The space token has no /POS suffix, so it is labeled B-X.
         assert_eq!(collected[2].1, SegmentLabel::B(Upos::X));
         assert_eq!(collected[3].1, SegmentLabel::B(Upos::PRON));
 
@@ -3920,8 +3915,6 @@ mod tests {
         // #129: user-facing types are debuggable.
         let segmenter = Segmenter::new(Language::Japanese);
         assert!(!format!("{:?}", segmenter).is_empty());
-        let extractor = crate::extractor::Extractor::new(Language::Japanese);
-        assert!(!format!("{:?}", extractor).is_empty());
         // #263: the user dictionary shows up in the segmenter's Debug output.
         let segmenter = segmenter.with_user_dictionary(UserDictionary::from_words(["あい"]));
         assert!(format!("{segmenter:?}").contains("user_dictionary: Some("));

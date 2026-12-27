@@ -35,7 +35,7 @@ int main(void) {
     }
     CHECK(litsea_upos_name(LITSEA_UPOS_NONE) == NULL);
     CHECK(litsea_feature_set_parse(UTF8("fast"), &set, &error) == LITSEA_STATUS_OK);
-    CHECK(set == LITSEA_DEFAULT_FEATURE_SET);
+    CHECK(set == LITSEA_FEATURE_SET_FAST);
     CHECK(strcmp(litsea_feature_set_name(set), "fast") == 0);
 
     /* An error has the status of the call and a message. */

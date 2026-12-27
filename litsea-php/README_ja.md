@@ -151,50 +151,23 @@ Segmenter::fromUri('chinese', 'https://example.com/chinese.model');
 
 ### 学習
 
+学習の関数は、コーパスを読んで完成したモデルを書き出します。
+
 ```php
-use Litsea\Extractor;
-use Litsea\Trainer;
+use function Litsea\train_pos;
+use function Litsea\train_segmentation;
 
-(new Extractor('japanese'))->extract('corpus.txt', 'features.txt');
-
-$metrics = (new Trainer(0.01, 10000, 'features.txt'))->train('japanese.model');
+$metrics = train_segmentation('japanese', 'corpus.txt', 'japanese.model');
 printf("accuracy: %.2f%%\n", $metrics->accuracy);
-```
 
-二段構成（分割 + POS）の学習:
-
-```php
-use Litsea\Extractor;
-use Litsea\TwoStageTrainer;
-
-(new Extractor('japanese'))->extractTwoStage('corpus_pos.txt', 'features', 'fast');
-
-$metrics = (new TwoStageTrainer(10, 'features'))->train('japanese_pos.model');
+// A model that also tags needs a corpus whose words have UPOS tags.
+$metrics = train_pos('japanese', 'corpus_pos.txt', 'japanese_pos.model', epochs: 20);
 printf("%.2f%% / %.2f%%\n", $metrics->stage1Accuracy, $metrics->stage2Accuracy);
 ```
 
-`TwoStageTrainer` は 1 度しか使えません。学習時に stage 1 が AdaBoost モデルへ collapse され、トレーナが消費されるためです。再利用可能かどうかは `isAvailable()` が示し、2 回目の `train()` は例外を送出します。
+`train_adaboost` は、数キロバイトの分割モデルを作ります。オプションは `litsea train` コマンドと同じもので、同じモデルができます。
 
-**学習は CLI SAPI から実行してください。** 学習中はプロセスがブロックされるため、Web リクエストで行うべき処理ではありません。
-
-## PHP ではキャンセルは呼び出し前のみ有効
-
-Python バインディングは GIL を解放し、Node.js バインディングは学習をワーカースレッドへ移すため、どちらも実行中の学習を停止できます。**PHP はどちらもできません。** リクエストはシングルスレッドであり、`pcntl` のシグナルハンドラはブロッキング中のネイティブ呼び出しを中断できないためです。
-
-したがって `Litsea\CancelToken` は、`train()` を呼ぶ**前**にキャンセルした場合のみ効果があります。
-
-```php
-use Litsea\CancelToken;
-use Litsea\Trainer;
-
-$cancel = new CancelToken();
-$cancel->cancel();
-
-// 最初のチェックポイントで停止し、部分学習済みモデルは保存されます。
-$metrics = (new Trainer(0.01, 100000, 'features.txt'))->train('japanese.model', $cancel);
-```
-
-キャンセルは**エラーではありません**。次のチェックポイントで停止し、部分的に学習されたモデルを保存してメトリクスを返します。
+**学習は CLI SAPI から実行してください。** 学習中はプロセスがブロックされるため、Web リクエストで行うべき処理ではありません。他のバインディングと違い、学習を途中で止めることはできません。PHP のリクエストはシングルスレッドであり、`pcntl` のシグナルハンドラはブロッキング中のネイティブ呼び出しを中断できないため、学習中は PHP のコードが一切動かないからです。
 
 ## エラー
 
@@ -202,10 +175,10 @@ $metrics = (new Trainer(0.01, 100000, 'features.txt'))->train('japanese.model', 
 
 | 例外 | 発生条件 |
 |------|---------|
-| `Litsea\InvalidArgumentException` | 未知の言語名、未知の feature set、使用済みトレーナ、`0.0`〜`1.0` の外の `$user_words_gate`、UPOS タグでない `$user_word_tags` の値 |
+| `Litsea\InvalidArgumentException` | 未知の言語名、未知の feature set やコーパスの形式、範囲外のオプション、`0.0`〜`1.0` の外の `$user_words_gate`、UPOS タグでない `$user_word_tags` の値 |
 | `Litsea\ModelException` | ダウンロード失敗、または旧 joint POS モデル |
 | `Litsea\IoException` | ファイルの読み書き失敗 |
-| `Litsea\ParseException` | モデルまたは学習データの形式不正 |
+| `Litsea\ParseException` | モデルまたはコーパスの形式不正 |
 | `Litsea\UnsupportedException` | このビルドでは利用できないスキームや操作 |
 | `Litsea\PosUnavailableException` | 分割専用モデルに対する POS タグ付けの要求 |
 

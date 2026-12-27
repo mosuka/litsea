@@ -1,9 +1,8 @@
 package io.github.mosuka.litsea;
 
 /**
- * A token that stops a training early: pass it to {@code train}, and call {@link #cancel()} from
- * another thread. The AdaBoost trainer checks it once per round, the perceptron trainers per epoch
- * and per instance.
+ * A token that stops a training early: pass it to a method of {@link Trainer}, and call {@link
+ * #cancel()} from another thread.
  *
  * <p>A token can be passed to several trainings; {@link #reset()} makes a cancelled token usable
  * again. Its methods may be called from any thread. A token that is not closed is freed when it is

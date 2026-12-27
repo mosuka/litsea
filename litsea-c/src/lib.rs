@@ -62,7 +62,7 @@ mod string;
 /// cbindgen:ignore
 #[cfg(feature = "test-hooks")]
 pub mod test_hooks;
-pub mod trainer;
+pub mod train;
 pub mod upos;
 pub mod user_dictionary;
 pub mod version;

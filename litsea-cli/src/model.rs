@@ -5,9 +5,9 @@ use std::path::PathBuf;
 
 use clap::{Args, Subcommand};
 
-use litsea::{AdaBoost, ModelKind, TwoStageLearner, model_io};
+use litsea::{AdaBoost, ModelKind, TwoStageLearner, model_file, model_io};
 
-use crate::output::{check_model_file, print_text, write_model_file};
+use crate::output::print_text;
 
 /// Arguments for the model command.
 #[derive(Debug, Args)]
@@ -130,7 +130,7 @@ async fn info(args: InfoArgs) -> Result<(), Box<dyn Error>> {
 
 /// Prunes a segmentation model.
 async fn prune(args: PruneArgs) -> Result<(), Box<dyn Error>> {
-    check_model_file(&args.output_file)?;
+    model_file::check(&args.output_file)?;
     let LoadedModel::Segmentation(model) = load(&args.model_uri).await? else {
         return Err(format!(
             "{} is a POS model; only a segmentation model can be pruned",
@@ -141,7 +141,7 @@ async fn prune(args: PruneArgs) -> Result<(), Box<dyn Error>> {
     let pruned = model.pruned(args.features as usize);
     let mut text = Vec::new();
     pruned.save_model_to_writer(&mut text)?;
-    write_model_file(&args.output_file, &text)?;
+    model_file::write(&args.output_file, &text)?;
     eprintln!("Features: {} of {}", pruned.num_features(), model.num_features());
     Ok(())
 }

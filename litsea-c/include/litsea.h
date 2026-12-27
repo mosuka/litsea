@@ -46,18 +46,12 @@
 #define LITSEA_VERSION "0.20.0"
 
 /**
- * The `dominance` of a two-stage trainer that the other bindings use when
- * none is given.
- */
-#define LITSEA_DEFAULT_DOMINANCE 0.99
-
-/**
  * The version of the binary interface this header describes. A library
  * agrees with the header when `litsea_abi_version` returns this value. It
  * changes when a function is removed or changes its arguments, or when a
  * struct or a constant of the header changes.
  */
-#define LITSEA_ABI_VERSION 1
+#define LITSEA_ABI_VERSION 2
 
 /**
  * Asks a training to stop. One thread passes it to the function that trains,
@@ -73,20 +67,10 @@ typedef struct LitseaCancelToken LitseaCancelToken;
 typedef struct LitseaError LitseaError;
 
 /**
- * Writes the features of a corpus, which a trainer reads.
- */
-typedef struct LitseaExtractor LitseaExtractor;
-
-/**
  * How well a model with several classes fits its training data. Freed with
  * `litsea_multiclass_metrics_free`.
  */
 typedef struct LitseaMulticlassMetrics LitseaMulticlassMetrics;
-
-/**
- * Trains a model with any labels (averaged perceptron).
- */
-typedef struct LitseaPerceptronTrainer LitseaPerceptronTrainer;
 
 /**
  * What a segmentation gives: the tokens of each text of the call. Freed with
@@ -100,16 +84,6 @@ typedef struct LitseaResult LitseaResult;
  * time, and no call waits for another.
  */
 typedef struct LitseaSegmenter LitseaSegmenter;
-
-/**
- * Trains a segmentation model (AdaBoost).
- */
-typedef struct LitseaTrainer LitseaTrainer;
-
-/**
- * Trains a two-stage model, which segments and tags. It trains once.
- */
-typedef struct LitseaTwoStageTrainer LitseaTwoStageTrainer;
 
 /**
  * Words that a segmenter gives as one token where they occur. It is passed
@@ -256,15 +230,90 @@ typedef struct LitseaTokens {
 } LitseaTokens;
 
 /**
- * The features the second stage of a two-stage model uses: one of the
+ * What separates the words of a corpus, which has one sentence per line: one
+ * of the `LITSEA_CORPUS_FORMAT_*` constants.
+ */
+typedef uint32_t LitseaCorpusFormat;
+
+/**
+ * How `litsea_train_segmentation` trains. Take the defaults from
+ * `litsea_segmentation_options_default`, and change what you need.
+ */
+typedef struct LitseaSegmentationOptions {
+    /**
+     * How many times to go through the corpora.
+     */
+    size_t epochs;
+    /**
+     * How many features to keep, those with the largest weights. 0 keeps
+     * all of them.
+     */
+    size_t prune;
+    /**
+     * How the corpora are written.
+     */
+    LitseaCorpusFormat format;
+    /**
+     * Whether to leave out the features that read the boundaries decided
+     * before. The model is then faster, and for a language written with
+     * spaces about as good.
+     */
+    bool tag_free;
+} LitseaSegmentationOptions;
+
+/**
+ * The features of the tagger of a POS model: one of the
  * `LITSEA_FEATURE_SET_*` constants.
  */
 typedef uint32_t LitseaFeatureSet;
 
 /**
- * How a corpus is written: one of the `LITSEA_CORPUS_FORMAT_*` constants.
+ * How `litsea_train_pos` trains. Take the defaults from
+ * `litsea_pos_options_default`, and change what you need.
  */
-typedef uint32_t LitseaCorpusFormat;
+typedef struct LitseaPosOptions {
+    /**
+     * How many times to go through the corpora.
+     */
+    size_t epochs;
+    /**
+     * The share of its occurrences, more than 0.5 and at most 1.0, that the
+     * most frequent tag of a word needs for the word to be tagged without
+     * the classifier.
+     */
+    double dominance;
+    /**
+     * The features of the tagger.
+     */
+    LitseaFeatureSet feature_set;
+    /**
+     * How the corpora are written.
+     */
+    LitseaCorpusFormat format;
+} LitseaPosOptions;
+
+/**
+ * How `litsea_train_adaboost` trains. Take the defaults from
+ * `litsea_adaboost_options_default`, and change what you need.
+ */
+typedef struct LitseaAdaBoostOptions {
+    /**
+     * The largest number of rounds.
+     */
+    size_t iterations;
+    /**
+     * The training stops when no feature is better than chance by this much.
+     */
+    double threshold;
+    /**
+     * How the corpora are written.
+     */
+    LitseaCorpusFormat format;
+    /**
+     * As in `LitseaSegmentationOptions`.
+     */
+    bool tag_free;
+} LitseaAdaBoostOptions;
 
 /**
  * How well a segmentation model fits its training data: each instance is a
@@ -418,18 +467,22 @@ typedef struct LitseaBinaryMetrics {
 #define LITSEA_LANGUAGE_PORTUGUESE 13
 
 /**
- * One sentence per line, with a space between the words.
+ * Read it from each file: a corpus with a tab is separated by tabs.
  */
-#define LITSEA_CORPUS_FORMAT_PLAIN_TEXT 0
+#define LITSEA_CORPUS_FORMAT_AUTO 0
 
 /**
- * One sentence per line, with a tab between the words, which can be or hold
- * spaces.
+ * A space.
  */
-#define LITSEA_CORPUS_FORMAT_TSV 1
+#define LITSEA_CORPUS_FORMAT_SPACE 1
 
 /**
- * Every feature.
+ * A tab. A word can be or hold a space.
+ */
+#define LITSEA_CORPUS_FORMAT_TSV 2
+
+/**
+ * Every feature: the best quality.
  */
 #define LITSEA_FEATURE_SET_FULL 1
 
@@ -439,14 +492,9 @@ typedef struct LitseaBinaryMetrics {
 #define LITSEA_FEATURE_SET_BALANCED 2
 
 /**
- * The fewest features.
+ * The fewest features: the best throughput.
  */
 #define LITSEA_FEATURE_SET_FAST 3
-
-/**
- * The set the other bindings use when none is given.
- */
-#define LITSEA_DEFAULT_FEATURE_SET LITSEA_FEATURE_SET_FAST
 
 /**
  * No tag: that of a token that was segmented and not tagged.
@@ -865,6 +913,21 @@ LitseaStatus litsea_segmenter_segment_with_pos_batch(const struct LitseaSegmente
                                                      struct LitseaError **error);
 
 /**
+ * The options `litsea_train_segmentation` uses for `NULL`.
+ */
+struct LitseaSegmentationOptions litsea_segmentation_options_default(void);
+
+/**
+ * The options `litsea_train_pos` uses for `NULL`.
+ */
+struct LitseaPosOptions litsea_pos_options_default(void);
+
+/**
+ * The options `litsea_train_adaboost` uses for `NULL`.
+ */
+struct LitseaAdaBoostOptions litsea_adaboost_options_default(void);
+
+/**
  * The name of a feature set (`"fast"`), as text that ends with a NUL and is
  * static. `NULL` for a number that is no set.
  */
@@ -886,243 +949,96 @@ LitseaStatus litsea_feature_set_parse(const uint8_t *name,
                                       struct LitseaError **error);
 
 /**
- * Makes an extractor for a language, and stores it in `out`.
+ * Trains a segmentation model with an averaged perceptron, and writes it to
+ * the file `model_path`. The bundled segmentation models are trained this
+ * way.
+ *
+ * `corpora` is an array of `corpora_len` paths of corpus files, trained on in
+ * this order. `options` can be `NULL`, for the defaults. New metrics of the
+ * model on the corpora, with the classes `B` (a word starts here) and `O`,
+ * are stored in `out_metrics`, which can be `NULL`.
+ *
+ * `cancel` can be `NULL`. When the token is cancelled, the training stops
+ * soon, and the model is written as far as it was trained, which is no error.
+ * When it has learned nothing by then, no model is written, and the function
+ * returns `LITSEA_STATUS_RUNTIME`.
+ *
+ * A model that is in the place of the new one stays until that is complete. A
+ * file that is no model is not replaced: `LITSEA_STATUS_INVALID_ARGUMENT`.
  *
  * # Safety
  *
- * `out` and `error` are each null or a pointer the function may write
+ * `corpora` is null with a `corpora_len` of 0, or points to `corpora_len`
+ * strings, each of which is null with a length of 0 or points to that many
+ * readable bytes. `model_path` is null with a `model_path_len` of 0, or
+ * points to `model_path_len` readable bytes. `options` is null or points to
+ * options. `cancel` is null or a token that was not freed before the call.
+ * `out_metrics` and `error` are each null or a pointer the function may write
  * through.
  */
-LitseaStatus litsea_extractor_new(LitseaLanguage language,
-                                  struct LitseaExtractor **out,
-                                  struct LitseaError **error);
-
-/**
- * Frees an extractor. Null does nothing.
- *
- * # Safety
- *
- * `extractor` is null or an extractor that was not freed.
- */
-void litsea_extractor_free(struct LitseaExtractor *extractor);
-
-/**
- * Reads the corpus at `corpus_path` and writes the features of a segmentation
- * model to the file `features_path`.
- *
- * With `tag_free`, the features that depend on the boundaries found before a
- * place are left out, which makes a smaller and faster model.
- *
- * # Safety
- *
- * `extractor` is null or an extractor that was not freed. Each path is null
- * with a length of 0, or points to that many readable bytes. `error` is null
- * or a pointer the function may write through.
- */
-LitseaStatus litsea_extractor_extract(const struct LitseaExtractor *extractor,
-                                      const uint8_t *corpus_path,
-                                      size_t corpus_path_len,
-                                      const uint8_t *features_path,
-                                      size_t features_path_len,
-                                      LitseaCorpusFormat format,
-                                      bool tag_free,
-                                      struct LitseaError **error);
-
-/**
- * Reads the tagged corpus at `corpus_path` and writes the features of a
- * two-stage model, which segments and tags, to the files
- * `<output_prefix>.stage1`, `<output_prefix>.stage2` and
- * `<output_prefix>.lexicon`.
- *
- * # Safety
- *
- * As for `litsea_extractor_extract`.
- */
-LitseaStatus litsea_extractor_extract_two_stage(const struct LitseaExtractor *extractor,
-                                                const uint8_t *corpus_path,
-                                                size_t corpus_path_len,
-                                                const uint8_t *output_prefix,
-                                                size_t output_prefix_len,
-                                                LitseaFeatureSet feature_set,
-                                                LitseaCorpusFormat format,
-                                                struct LitseaError **error);
-
-/**
- * Reads the features at `features_path`, and stores a trainer in `out`. The
- * training stops after `num_iterations` rounds, or when the best feature that
- * is left is not better than `threshold`.
- *
- * # Safety
- *
- * `features_path` is null with a `features_path_len` of 0, or points to
- * `features_path_len` readable bytes. `out` and `error` are each null or a
- * pointer the function may write through.
- */
-LitseaStatus litsea_trainer_new(double threshold,
-                                size_t num_iterations,
-                                const uint8_t *features_path,
-                                size_t features_path_len,
-                                struct LitseaTrainer **out,
-                                struct LitseaError **error);
-
-/**
- * Frees a trainer. Null does nothing.
- *
- * # Safety
- *
- * `trainer` is null or a trainer that was not freed and that no other thread
- * uses.
- */
-void litsea_trainer_free(struct LitseaTrainer *trainer);
-
-/**
- * Loads a model, from a path or a URI, for the training to go on from.
- *
- * # Safety
- *
- * `trainer` is null or a trainer that was not freed and that nothing else
- * uses during the call. `model_uri` is null with a `model_uri_len` of 0, or
- * points to `model_uri_len` readable bytes. `error` is null or a pointer the
- * function may write through.
- */
-LitseaStatus litsea_trainer_load_model(struct LitseaTrainer *trainer,
-                                       const uint8_t *model_uri,
-                                       size_t model_uri_len,
+LitseaStatus litsea_train_segmentation(LitseaLanguage language,
+                                       const struct LitseaStr *corpora,
+                                       size_t corpora_len,
+                                       const uint8_t *model_path,
+                                       size_t model_path_len,
+                                       const struct LitseaSegmentationOptions *options,
+                                       const struct LitseaCancelToken *cancel,
+                                       struct LitseaMulticlassMetrics **out_metrics,
                                        struct LitseaError **error);
 
 /**
- * Trains the model, writes it to the file `model_path`, and stores the
- * metrics in `out_metrics`, which can be `NULL`.
+ * Trains a model that segments and tags, and writes it to the file
+ * `model_path`. Every word of the corpora must have a UPOS tag (`word/NOUN`).
  *
- * `cancel` can be `NULL`. When the token is cancelled, the training stops at
- * its next round, and the model is written as far as it was trained, which is
- * no error.
+ * New metrics of the boundaries are stored in `out_stage1`, and of the tags
+ * in `out_stage2`, each of which can be `NULL`. The rest is as for
+ * `litsea_train_segmentation`.
  *
  * # Safety
  *
- * `trainer` is null or a trainer that was not freed and that nothing else
- * uses during the call. `cancel` is null or a token that was not freed before
- * the call. `model_path` is null with a `model_path_len` of 0, or points to
- * `model_path_len` readable bytes. `out_metrics` and `error` are each null or
- * a pointer the function may write through.
+ * As for `litsea_train_segmentation`.
  */
-LitseaStatus litsea_trainer_train(struct LitseaTrainer *trainer,
-                                  const struct LitseaCancelToken *cancel,
-                                  const uint8_t *model_path,
-                                  size_t model_path_len,
-                                  struct LitseaBinaryMetrics *out_metrics,
-                                  struct LitseaError **error);
+LitseaStatus litsea_train_pos(LitseaLanguage language,
+                              const struct LitseaStr *corpora,
+                              size_t corpora_len,
+                              const uint8_t *model_path,
+                              size_t model_path_len,
+                              const struct LitseaPosOptions *options,
+                              const struct LitseaCancelToken *cancel,
+                              struct LitseaMulticlassMetrics **out_stage1,
+                              struct LitseaMulticlassMetrics **out_stage2,
+                              struct LitseaError **error);
 
 /**
- * Reads the features at `features_path`, and stores a trainer in `out`. The
- * training goes over them `num_epochs` times.
+ * Trains a segmentation model by boosting (AdaBoost), one feature per round,
+ * and writes it to the file `model_path`. It is better than the other
+ * training for a model of a few kilobytes.
+ *
+ * `base_model` is a model to go on from, a path or a URI as for
+ * `litsea_segmenter_from_uri`, or `NULL` with a `base_model_len` of 0. It must
+ * come from this function: any other model, as the bundled ones, gets worse.
+ *
+ * The metrics of the model on the corpora are stored in `out_metrics`, which
+ * can be `NULL`. `cancel` is looked at once per round. The rest is as for
+ * `litsea_train_segmentation`.
  *
  * # Safety
  *
- * As for `litsea_trainer_new`.
+ * `base_model` is null with a `base_model_len` of 0, or points to
+ * `base_model_len` readable bytes. The rest is as for
+ * `litsea_train_segmentation`.
  */
-LitseaStatus litsea_perceptron_trainer_new(size_t num_epochs,
-                                           const uint8_t *features_path,
-                                           size_t features_path_len,
-                                           struct LitseaPerceptronTrainer **out,
-                                           struct LitseaError **error);
-
-/**
- * Frees a trainer. Null does nothing.
- *
- * # Safety
- *
- * As for `litsea_trainer_free`.
- */
-void litsea_perceptron_trainer_free(struct LitseaPerceptronTrainer *trainer);
-
-/**
- * Loads a model, from a path or a URI, for the training to go on from.
- *
- * # Safety
- *
- * As for `litsea_trainer_load_model`.
- */
-LitseaStatus litsea_perceptron_trainer_load_model(struct LitseaPerceptronTrainer *trainer,
-                                                  const uint8_t *model_uri,
-                                                  size_t model_uri_len,
-                                                  struct LitseaError **error);
-
-/**
- * Trains the model, writes it to the file `model_path`, and stores new
- * metrics in `out_metrics`, which can be `NULL`.
- *
- * `cancel` is as for `litsea_trainer_train`; it is looked at for each
- * instance.
- *
- * # Safety
- *
- * As for `litsea_trainer_train`.
- */
-LitseaStatus litsea_perceptron_trainer_train(struct LitseaPerceptronTrainer *trainer,
-                                             const struct LitseaCancelToken *cancel,
-                                             const uint8_t *model_path,
-                                             size_t model_path_len,
-                                             struct LitseaMulticlassMetrics **out_metrics,
-                                             struct LitseaError **error);
-
-/**
- * Reads the features `litsea_extractor_extract_two_stage` wrote with the
- * prefix `features_prefix`, and stores a trainer in `out`.
- *
- * `dominance` is more than 0.5 and at most 1.0: a word that has one tag in at
- * least this share of its places in the corpus always gets that tag
- * (`LITSEA_DEFAULT_DOMINANCE`).
- *
- * # Safety
- *
- * As for `litsea_trainer_new`.
- */
-LitseaStatus litsea_two_stage_trainer_new(size_t num_epochs,
-                                          double dominance,
-                                          const uint8_t *features_prefix,
-                                          size_t features_prefix_len,
-                                          struct LitseaTwoStageTrainer **out,
-                                          struct LitseaError **error);
-
-/**
- * Frees a trainer. Null does nothing.
- *
- * # Safety
- *
- * As for `litsea_trainer_free`.
- */
-void litsea_two_stage_trainer_free(struct LitseaTwoStageTrainer *trainer);
-
-/**
- * Tells whether a trainer can still train: `false` once it has, and for null.
- *
- * # Safety
- *
- * `trainer` is null or a trainer that was not freed and that does not train
- * during the call.
- */
-bool litsea_two_stage_trainer_is_available(const struct LitseaTwoStageTrainer *trainer);
-
-/**
- * Trains the two stages, writes the model to the file `model_path`, and
- * stores new metrics of the segmentation in `out_stage1` and of the tagging
- * in `out_stage2`, each of which can be `NULL`.
- *
- * A second call returns `LITSEA_STATUS_INVALID_ARGUMENT`: make a new trainer
- * to train again. `cancel` is as for `litsea_perceptron_trainer_train`.
- *
- * # Safety
- *
- * As for `litsea_trainer_train`.
- */
-LitseaStatus litsea_two_stage_trainer_train(struct LitseaTwoStageTrainer *trainer,
-                                            const struct LitseaCancelToken *cancel,
-                                            const uint8_t *model_path,
-                                            size_t model_path_len,
-                                            struct LitseaMulticlassMetrics **out_stage1,
-                                            struct LitseaMulticlassMetrics **out_stage2,
-                                            struct LitseaError **error);
+LitseaStatus litsea_train_adaboost(LitseaLanguage language,
+                                   const struct LitseaStr *corpora,
+                                   size_t corpora_len,
+                                   const uint8_t *model_path,
+                                   size_t model_path_len,
+                                   const struct LitseaAdaBoostOptions *options,
+                                   const uint8_t *base_model,
+                                   size_t base_model_len,
+                                   const struct LitseaCancelToken *cancel,
+                                   struct LitseaBinaryMetrics *out_metrics,
+                                   struct LitseaError **error);
 
 /**
  * The name of a tag (`"NOUN"`), as text that ends with a NUL and is static.

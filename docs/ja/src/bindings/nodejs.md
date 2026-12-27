@@ -90,37 +90,56 @@ tagged.segmentWithPos('チャットGPTに聞く').map((t) => `${t.surface}/${t.p
 | `segmentWithPos(text)` | タグとオフセット付き `Token[]` |
 | `segmentWithPosBatch(texts)` | `Token[][]` |
 | `language`・`hasPos`（getter） | セグメンタを構築したときの言語名、モデルが POS タグ付けに対応しているか |
-| `new Extractor(language).extract(corpusPath, featuresPath, tsv?, tagFree?)` | `Promise<void>` |
-| `new Extractor(language).extractTwoStage(corpusPath, outputPrefix, featureSet?, tsv?)` | `Promise<void>`。未知の `featureSet` は同期的に throw される |
-| `new Trainer(threshold, iterations, features).train(model, cancel?)` | `Promise<BinaryMetrics>` |
-| `new PerceptronTrainer(epochs, features).train(model, cancel?)` | `Promise<MulticlassMetrics>` |
-| `new TwoStageTrainer(epochs, prefix, dominance?).train(model, cancel?)` | `Promise<TwoStageMetrics>` |
-| `new CancelToken()`：`cancel()`・`reset()`・`cancelled`（getter） | `train(model, cancel)` に渡すフラグ |
+| `trainSegmentation(language, corpus, model, options?, cancel?)` | `Promise<MulticlassMetrics>` |
+| `trainPos(language, corpus, model, options?, cancel?)` | `Promise<TwoStageMetrics>` |
+| `trainAdaBoost(language, corpus, model, options?, cancel?)` | `Promise<BinaryMetrics>` |
+| `new CancelToken()`：`cancel()`・`reset()`・`cancelled`（getter） | 学習の関数に `cancel` として渡すフラグ |
 | `supportedLanguages()` | `string[]`（正規の言語名） |
 | `version()` | `string`（`litsea` のバージョン） |
 
-`featureSet` は `'full'`・`'balanced'`・`'fast'`（既定）のいずれかで、`tsv` を `true` にするとコーパスを空白を保持する TSV 形式として読みます。
+型定義は napi-rs が生成し、`index.d.ts` として同梱されます。メトリクスのオブジェクトは、そこで `BinaryMetrics`・`MulticlassMetrics`・`TwoStageMetrics` として宣言されています。TypeScript のコードからは `import type { BinaryMetrics } from 'litsea'` のように名前で参照できます。
 
-型定義は napi-rs が生成し、`index.d.ts` として同梱されます。メトリクスのオブジェクトは、そこで `BinaryMetrics`・`MulticlassMetrics`・`TwoStageMetrics` として宣言されています。TypeScript のコードからは `import type { BinaryMetrics } from 'litsea'` のように名前で参照できます。0.15.0 までは `JsBinaryMetrics`・`JsMulticlassMetrics`・`JsTwoStageMetrics` として宣言されていて、`train()` の型の書き方とは名前が違っていました。
+## 学習
+
+`trainSegmentation` はコーパスを読み、完成したモデルを書き出して、コーパスへの当てはまりの指標で resolve します。
+
+```js
+import { trainSegmentation } from 'litsea'
+
+const metrics = await trainSegmentation('japanese', 'corpus.txt', 'japanese.model')
+console.log(`accuracy: ${metrics.accuracy.toFixed(2)}%`)
+```
+
+学習の関数は 3 つあります。
+
+| 関数 | 学習するモデル | オプションと既定値 |
+|------|----------------|--------------------|
+| `trainSegmentation` | 分割モデル。同梱のモデルと同じ方法 | `epochs`（10）、`tagFree`（`false`）、`prune`（すべての特徴量を残す） |
+| `trainPos` | 分割と品詞タグ付けを行うモデル。コーパスの全単語に UPOS タグが必要 | `epochs`（10）、`featureSet`（`'fast'`。ほかに `'balanced'`・`'full'`）、`dominance`（0.99） |
+| `trainAdaBoost` | 数キロバイトの分割モデル。ブースティングで学習する | `iterations`（100）、`threshold`（0.01）、`tagFree`（`false`）、続きから学習するモデルのパスか URL を渡す `baseModel` |
+
+コーパスには、パスを 1 つか、パスの配列を渡します。どの関数も、単語の区切りが空白かタブかをコーパスごとに読み取ります。オプションの `format`（`'space'`・`'tsv'`）で指定することもできます。
+
+オプションは [`litsea train`](../litsea-cli/train.md) と同じもので、コーパスとオプションが同じなら同じモデルができます。選び方は[モデルの学習](../training-guide/training-models.md)を参照してください。
 
 ## 非同期設計
 
-モデルのダウンロード・特徴量抽出・学習はいずれも Promise を返し、libuv のスレッドプールで実行されるため、イベントループは止まりません。これがキャンセルを有効にしている理由でもあります。
+モデルのダウンロードと学習は Promise を返し、libuv のスレッドプールで実行されるため、イベントループは止まりません。これがキャンセルを有効にしている理由でもあります。
 
 ```js
-import { CancelToken, Trainer } from 'litsea'
+import { CancelToken, trainSegmentation } from 'litsea'
 
 const cancel = new CancelToken()
 setTimeout(() => cancel.cancel(), 60_000)
 
-const metrics = await new Trainer(0.01, 100_000, 'features.txt').train('japanese.model', cancel)
+const metrics = await trainSegmentation('japanese', 'corpus.txt', 'japanese.model', { epochs: 20 }, cancel)
 ```
 
-キャンセルは**エラーではありません**。次のチェックポイントで停止し、部分的に学習されたモデルを保存してメトリクスで resolve します。バインディングはシグナルハンドラを登録しません。
+キャンセルは**エラーではありません**。次のチェックポイントで停止し、部分的に学習されたモデルを保存してメトリクスで resolve します。途中で止まったことは `cancel.cancelled` で分かります。例外は、何も学習しないうちにキャンセルした場合です。書き出すモデルがないので、code が `runtime` のエラーで reject されます。バインディングはシグナルハンドラを登録しません。
+
+未知の名前（言語・コーパスの形式・feature set）はその場で throw され、それ以外の問題は Promise が reject されます。`await` を使えば、どちらも同じように捕捉できます。
 
 分割自体は同期処理です。Promise のコストの方が処理そのものより大きいためです。
-
-`TwoStageTrainer` は 1 度しか使えません。学習時に stage 1 が AdaBoost モデルへ collapse され、トレーナが消費されるためです。状態は `available` が示し、2 回目の `train()` は reject されます。
 
 ## エラー
 
@@ -128,10 +147,10 @@ const metrics = await new Trainer(0.01, 100_000, 'features.txt').train('japanese
 
 | `err.code` | 発生条件 |
 |-----------|---------|
-| `invalid_argument` | 未知の言語名、未知の feature set、使用済みトレーナ、`0`〜`1` の外の `userWordsGate`、UPOS タグでない `userWordTags` の値、`(0.5, 1.0]` の外の `dominance`、未知のモデル URI スキーム |
+| `invalid_argument` | 未知の言語名、未知の feature set やコーパスの形式、`trainPos` に必要なタグがないコーパス、範囲外のオプション、`0`〜`1` の外の `userWordsGate`、UPOS タグでない `userWordTags` の値、未知のモデル URI スキーム |
 | `model` | ダウンロード失敗、または旧 joint POS モデル（サポートされなくなったため、`litsea train --pos` で学習し直す） |
 | `io` | ファイルの読み書き失敗 |
-| `parse` | モデルまたは学習データの形式不正 |
+| `parse` | モデルまたはコーパスの形式不正 |
 | `unsupported` | このビルドでは利用できないスキームや操作 |
 | `pos_unavailable` | 分割専用モデルに対する POS タグ付けの要求 |
 | `runtime` | 上記以外の失敗 |

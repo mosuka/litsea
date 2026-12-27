@@ -41,20 +41,6 @@ internal sealed class SegmenterHandle : SafeHandle
     }
 }
 
-/// <summary>A <c>LitseaExtractor</c>, which <see cref="FeatureExtractor"/> makes for a call and disposes after it.</summary>
-internal sealed class ExtractorHandle : SafeHandle
-{
-    public ExtractorHandle() : base(IntPtr.Zero, ownsHandle: true) { }
-
-    public override bool IsInvalid => handle == IntPtr.Zero;
-
-    protected override bool ReleaseHandle()
-    {
-        Native.litsea_extractor_free(handle);
-        return true;
-    }
-}
-
 /// <summary>A <c>LitseaCancelToken</c>, which a training makes for its call and disposes after it.</summary>
 internal sealed class CancelTokenHandle : SafeHandle
 {
@@ -65,48 +51,6 @@ internal sealed class CancelTokenHandle : SafeHandle
     protected override bool ReleaseHandle()
     {
         Native.litsea_cancel_token_free(handle);
-        return true;
-    }
-}
-
-/// <summary>A <c>LitseaTrainer</c>.</summary>
-internal sealed class TrainerHandle : SafeHandle
-{
-    public TrainerHandle() : base(IntPtr.Zero, ownsHandle: true) { }
-
-    public override bool IsInvalid => handle == IntPtr.Zero;
-
-    protected override bool ReleaseHandle()
-    {
-        Native.litsea_trainer_free(handle);
-        return true;
-    }
-}
-
-/// <summary>A <c>LitseaPerceptronTrainer</c>.</summary>
-internal sealed class PerceptronTrainerHandle : SafeHandle
-{
-    public PerceptronTrainerHandle() : base(IntPtr.Zero, ownsHandle: true) { }
-
-    public override bool IsInvalid => handle == IntPtr.Zero;
-
-    protected override bool ReleaseHandle()
-    {
-        Native.litsea_perceptron_trainer_free(handle);
-        return true;
-    }
-}
-
-/// <summary>A <c>LitseaTwoStageTrainer</c>.</summary>
-internal sealed class TwoStageTrainerHandle : SafeHandle
-{
-    public TwoStageTrainerHandle() : base(IntPtr.Zero, ownsHandle: true) { }
-
-    public override bool IsInvalid => handle == IntPtr.Zero;
-
-    protected override bool ReleaseHandle()
-    {
-        Native.litsea_two_stage_trainer_free(handle);
         return true;
     }
 }

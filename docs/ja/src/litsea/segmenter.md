@@ -297,7 +297,7 @@ where
     F: FnMut(HashSet<String>, SegmentLabel)
 ```
 
-POS タグ付きコーパス（`word/POS word/POS ...`）の文字レベル学習用特徴量を、最初の位置を含めて、Segmenter を変更することなくカスタムライターへストリーミングします。これは `Extractor::extract_two_stage` が stage-1 境界特徴量を構築する際の基盤となっています。
+POS タグ付きコーパス（`word/POS word/POS ...`）の文字レベル学習用特徴量を、最初の位置を含めて、Segmenter を変更することなくカスタムライターへストリーミングします。
 
 ### `add_corpus_tsv_with_pos_writer`
 
@@ -307,7 +307,7 @@ where
     F: FnMut(HashSet<String>, SegmentLabel)
 ```
 
-`add_corpus_with_pos_writer` のタブ区切りバリアントです（`word/POS\tword/POS\t...`、issue #198）。トークンとして空白文字そのもの（`" "`）を含められるため、学習テキストに元の空白が残ります。空白のトークンには `/POS` が付かないので `B(Upos::X)` のラベルになります。二段構成の extractor は stage-1 のラベルをすべて `B`/`O` にまとめるので、空白に付いたタグはそこでは効きません。スペース区切り版と同じく、最初の位置を含み、Segmenter を変更しません。`Extractor::extract_two_stage` は、タブ区切りのコーパスにこのメソッドを使います。
+`add_corpus_with_pos_writer` のタブ区切りバリアントです（`word/POS\tword/POS\t...`、issue #198）。トークンとして空白文字そのもの（`" "`）を含められるため、学習テキストに元の空白が残ります。空白のトークンには `/POS` が付かないので `B(Upos::X)` のラベルになります。スペース区切り版と同じく、最初の位置を含み、Segmenter を変更しません。
 
 ## ユーザー辞書
 

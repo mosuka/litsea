@@ -107,44 +107,35 @@ Segmenter.from_uri(Language.CHINESE, "https://example.com/chinese.model")
 
 ### Training
 
+A training reads a corpus and writes a finished model:
+
 ```python
-from litsea import CancelToken, Extractor, Language, Trainer
+from litsea import Language, train_pos, train_segmentation
 
-Extractor(Language.JAPANESE).extract("corpus.txt", "features.txt")
-
-metrics = Trainer(0.01, 10_000, "features.txt").train("japanese.model")
+metrics = train_segmentation(Language.JAPANESE, "corpus.txt", "japanese.model")
 print(f"accuracy: {metrics.accuracy:.2f}%")
-```
 
-Two-stage (segmentation + POS) training:
-
-```python
-from litsea import Extractor, Language, TwoStageTrainer
-
-Extractor(Language.JAPANESE).extract_two_stage("corpus_pos.txt", "features", feature_set="fast")
-
-metrics = TwoStageTrainer(10, "features").train("japanese_pos.model")
+# A model that also tags needs a corpus whose words have UPOS tags.
+metrics = train_pos(Language.JAPANESE, "corpus_pos.txt", "japanese_pos.model", epochs=20)
 print(metrics.stage1.accuracy, metrics.stage2.accuracy)
 ```
 
-A `TwoStageTrainer` can only be used once — training collapses stage 1 into an AdaBoost model, which consumes the trainer. `available` reports whether it can still run.
+`train_adaboost` makes a segmentation model of a few kilobytes. The options are those of the `litsea train` command, and give the same model.
 
-### Cancelling a training run
+### Cancelling a training
 
 Training releases the GIL, so another thread can stop it:
 
 ```python
 import threading
-from litsea import CancelToken, Trainer
+from litsea import CancelToken, Language, train_segmentation
 
 cancel = CancelToken()
-trainer = Trainer(0.01, 100_000, "features.txt")
-
 threading.Timer(60.0, cancel.cancel).start()
-metrics = trainer.train("japanese.model", cancel=cancel)
+metrics = train_segmentation(Language.JAPANESE, "corpus.txt", "japanese.model", epochs=20, cancel=cancel)
 ```
 
-Cancelling is **not** an error: training stops at its next check point, still writes the partially trained model, and returns its metrics.
+Cancelling is **not** an error: training stops at its next check point, still writes the partially trained model, and returns its metrics. Only a training that is cancelled before it has learned anything has no model to write, and raises `LitseaError`.
 
 The binding never installs a signal handler, so Ctrl-C handling stays yours.
 
@@ -154,16 +145,16 @@ Every exception derives from `LitseaError`, so one `except` clause catches them 
 
 | Exception | Raised when |
 |-----------|-------------|
-| `InvalidArgumentError` | Unknown language name, unknown feature set, reused trainer, `user_words_gate` outside `0.0`-`1.0`, a `user_word_tags` value that is not a UPOS tag |
+| `InvalidArgumentError` | Unknown language name, unknown feature set or corpus format, an option out of its range, `user_words_gate` outside `0.0`-`1.0`, a `user_word_tags` value that is not a UPOS tag |
 | `ModelError` | Download failed, or the file is a legacy joint POS model |
 | `IoError` | A file could not be read or written |
-| `ParseError` | The model or training data is malformed |
+| `ParseError` | The model or the corpus is malformed |
 | `UnsupportedError` | The scheme or operation is unavailable in this build |
 | `PosUnavailableError` | POS tagging requested from a segmentation-only model |
 
 ## Threading
 
-A `Segmenter` is immutable and safe to share between threads. `segment_batch`, `segment_with_pos_batch`, `extract`, and every `train` release the GIL. Single-sentence `segment` and `segment_with_pos` keep it: releasing would require copying the input string, which costs more than segmenting one sentence.
+A `Segmenter` is immutable and safe to share between threads. `segment_batch`, `segment_with_pos_batch`, and the trainings release the GIL. Single-sentence `segment` and `segment_with_pos` keep it: releasing would require copying the input string, which costs more than segmenting one sentence.
 
 ## Development
 

@@ -66,9 +66,6 @@ use std::fmt;
 use std::fs::File;
 use std::io::{BufRead, Write};
 use std::path::Path;
-// Only `two_stage_paths` needs it, and that is compiled out on wasm32.
-#[cfg(not(target_arch = "wasm32"))]
-use std::path::PathBuf;
 use std::str::FromStr;
 
 use rustc_hash::FxHashMap;
@@ -134,8 +131,8 @@ pub enum ModelKind {
     /// trained as a 2-class Averaged Perceptron and losslessly collapsed
     /// into this same format.
     AdaBoost,
-    /// Standalone Averaged Perceptron model (class-count header): the
-    /// output of `PerceptronTrainer` and the payload format of a
+    /// Standalone Averaged Perceptron model (class-count header): what
+    /// [`AveragedPerceptron::save_model`] writes and the payload format of a
     /// two-stage model's `[stage2]` section. Not loadable as a POS model —
     /// this was the removed joint POS model format.
     AveragedPerceptron,
@@ -180,25 +177,10 @@ impl ModelKind {
 /// broken by tag name).
 pub(crate) type LexiconEntry = Vec<(Upos, u32)>;
 
-/// Derives the three two-stage training-file paths from a common prefix:
-/// `{prefix}.stage1`, `{prefix}.stage2`, `{prefix}.lexicon`. Shared by
-/// [`crate::extractor::Extractor::extract_two_stage`] (which writes them)
-/// and [`crate::trainer::TwoStageTrainer::new`] (which reads them).
-#[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn two_stage_paths(prefix: &Path) -> (PathBuf, PathBuf, PathBuf) {
-    let base = prefix.display();
-    (
-        PathBuf::from(format!("{}.stage1", base)),
-        PathBuf::from(format!("{}.stage2", base)),
-        PathBuf::from(format!("{}.lexicon", base)),
-    )
-}
-
 /// Writes lexicon lines in the model's `[lexicon]` section format
 /// (`surface\tTAG:count[,TAG:count...]`), surfaces sorted for
-/// deterministic output. Shared by the model writer and the two-stage
-/// feature extractor (whose `.lexicon` file uses the same format).
-pub(crate) fn write_lexicon<W: Write>(
+/// deterministic output.
+fn write_lexicon<W: Write>(
     lexicon: &FxHashMap<String, LexiconEntry>,
     writer: &mut W,
 ) -> Result<()> {
@@ -628,8 +610,7 @@ pub(crate) fn check_dominance(dominance: f64) -> Result<()> {
 }
 
 /// Sorts a lexicon entry into the canonical order: count descending, ties
-/// by tag name ascending. Shared by the model loader/builder and the
-/// two-stage feature extractor.
+/// by tag name ascending. Shared by the model loader/builder and the training.
 pub(crate) fn sort_lexicon_entry(entry: &mut LexiconEntry) {
     entry.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.to_string().cmp(&b.0.to_string())));
 }
@@ -700,7 +681,7 @@ fn parse_params(lines: &[String]) -> Result<f64> {
 /// Returns [`LitseaError::InvalidData`] on a line without a tab, an empty
 /// surface, a malformed `TAG:count` element, an unknown tag, a zero count,
 /// a duplicate tag within a line, a duplicate surface, or an empty section.
-pub(crate) fn parse_lexicon(lines: &[String]) -> Result<FxHashMap<String, LexiconEntry>> {
+fn parse_lexicon(lines: &[String]) -> Result<FxHashMap<String, LexiconEntry>> {
     let mut lexicon: FxHashMap<String, LexiconEntry> = FxHashMap::default();
     for line in lines {
         let Some((surface, tags_str)) = line.split_once('\t') else {

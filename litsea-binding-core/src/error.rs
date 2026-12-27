@@ -176,6 +176,7 @@ impl From<LitseaError> for CoreError {
             LitseaError::InvalidData(_) => ErrorKind::Parse,
             LitseaError::InvalidInput(_) => ErrorKind::InvalidArgument,
             LitseaError::Unsupported(_) => ErrorKind::Unsupported,
+            LitseaError::NothingLearned => ErrorKind::Runtime,
             LitseaError::PosLearnerNotSet => {
                 return Self::new(
                     ErrorKind::PosUnavailable,

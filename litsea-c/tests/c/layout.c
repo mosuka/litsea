@@ -51,6 +51,24 @@ _Static_assert(sizeof(LitseaClassCounts) == 16, "LitseaClassCounts");
 _Static_assert(offsetof(LitseaClassCounts, ptr) == 0, "LitseaClassCounts.ptr");
 _Static_assert(offsetof(LitseaClassCounts, len) == 8, "LitseaClassCounts.len");
 
+_Static_assert(sizeof(LitseaSegmentationOptions) == 24, "LitseaSegmentationOptions");
+_Static_assert(offsetof(LitseaSegmentationOptions, epochs) == 0, "LitseaSegmentationOptions.epochs");
+_Static_assert(offsetof(LitseaSegmentationOptions, prune) == 8, "LitseaSegmentationOptions.prune");
+_Static_assert(offsetof(LitseaSegmentationOptions, format) == 16, "LitseaSegmentationOptions.format");
+_Static_assert(offsetof(LitseaSegmentationOptions, tag_free) == 20, "LitseaSegmentationOptions.tag_free");
+
+_Static_assert(sizeof(LitseaPosOptions) == 24, "LitseaPosOptions");
+_Static_assert(offsetof(LitseaPosOptions, epochs) == 0, "LitseaPosOptions.epochs");
+_Static_assert(offsetof(LitseaPosOptions, dominance) == 8, "LitseaPosOptions.dominance");
+_Static_assert(offsetof(LitseaPosOptions, feature_set) == 16, "LitseaPosOptions.feature_set");
+_Static_assert(offsetof(LitseaPosOptions, format) == 20, "LitseaPosOptions.format");
+
+_Static_assert(sizeof(LitseaAdaBoostOptions) == 24, "LitseaAdaBoostOptions");
+_Static_assert(offsetof(LitseaAdaBoostOptions, iterations) == 0, "LitseaAdaBoostOptions.iterations");
+_Static_assert(offsetof(LitseaAdaBoostOptions, threshold) == 8, "LitseaAdaBoostOptions.threshold");
+_Static_assert(offsetof(LitseaAdaBoostOptions, format) == 16, "LitseaAdaBoostOptions.format");
+_Static_assert(offsetof(LitseaAdaBoostOptions, tag_free) == 20, "LitseaAdaBoostOptions.tag_free");
+
 #endif
 
 /* The numbers, which padding can follow in a struct. */
@@ -65,7 +83,9 @@ _Static_assert(sizeof(LitseaCorpusFormat) == 4, "LitseaCorpusFormat");
 _Static_assert(LITSEA_STATUS_OK == 0 && LITSEA_STATUS_PANIC == 8, "the statuses");
 _Static_assert(LITSEA_LANGUAGE_JAPANESE == 1, "the languages");
 _Static_assert(LITSEA_UPOS_NONE == 0 && LITSEA_UPOS_ADJ == 1 && LITSEA_UPOS_X == 17, "the tags");
-_Static_assert(LITSEA_CORPUS_FORMAT_PLAIN_TEXT == 0 && LITSEA_CORPUS_FORMAT_TSV == 1, "the corpus formats");
+_Static_assert(LITSEA_CORPUS_FORMAT_AUTO == 0 && LITSEA_CORPUS_FORMAT_SPACE == 1 &&
+                   LITSEA_CORPUS_FORMAT_TSV == 2,
+               "the corpus formats");
 _Static_assert(LITSEA_FEATURE_SET_FULL == 1 && LITSEA_FEATURE_SET_BALANCED == 2 &&
                    LITSEA_FEATURE_SET_FAST == 3,
                "the feature sets");

@@ -1,0 +1,4 @@
+segmentation	corpus.txt		7363b46ecf328bf2d7f1696549e01f0550ab9d79fe798b5b103dbe9926ac3e1a
+segmentation_options	corpus.txt	--epochs 3 --prune 40 --tag-free	b6b3c7712eeb841402fe39631dd5e98e0a254837dfa72983d7afeff7055b9b48
+pos	corpus_pos.txt	--pos	584bb747efc762cbef9aa29d3b2b193a220ef2c34fb957e3f7b673404c791574
+pos_options	corpus_pos.txt	--pos --epochs 3 --stage2-features full --dominance 0.8	b2c74c437f1183cb0cfcf84ef836edb4371bec2b2e1b80a45ec40a213d385046

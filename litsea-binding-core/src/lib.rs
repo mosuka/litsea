@@ -7,7 +7,7 @@
 //! shared layer, each would reimplement the same plumbing: parsing a language name, deciding
 //! whether a model file is a segmentation model or a two-stage POS model,
 //! keeping a reusable [`litsea::SegmentBuffer`], attaching byte offsets to
-//! tokens, driving the trainers with a cancellation flag, and turning
+//! tokens, training from files with a cancellation flag, and turning
 //! [`litsea::LitseaError`] into something the host language can raise. That
 //! logic lives here as plain Rust, so it can be unit-tested without any FFI
 //! toolchain.
@@ -37,10 +37,10 @@
 //!
 //! # Platform support
 //!
-//! [`trainer`] and the blocking model loaders are unavailable on
-//! `wasm32-unknown-unknown`: feature extraction and training are file-based,
-//! and there is no filesystem. WASM callers fetch the model bytes in
-//! JavaScript and use [`CoreSegmenter::from_bytes`].
+//! [`train`](mod@train) and the blocking model loaders are unavailable on
+//! `wasm32-unknown-unknown`: training goes from files to a file, and there is
+//! no filesystem. WASM callers fetch the model bytes in JavaScript and use
+//! [`CoreSegmenter::from_bytes`].
 
 pub mod cancel;
 pub mod error;
@@ -51,7 +51,7 @@ pub mod runtime;
 pub mod segmenter;
 pub mod token;
 #[cfg(not(target_arch = "wasm32"))]
-pub mod trainer;
+pub mod train;
 
 pub use cancel::CancelToken;
 pub use error::{CoreError, CoreResult, ErrorKind};
@@ -65,9 +65,9 @@ pub use model::{
 pub use segmenter::CoreSegmenter;
 pub use token::TokenView;
 #[cfg(not(target_arch = "wasm32"))]
-pub use trainer::{
-    CoreExtractor, CorePerceptronTrainer, CoreTrainer, CoreTwoStageTrainer, CorpusFormat,
-    parse_feature_set,
+pub use train::{
+    TrainingFiles, parse_corpus_format, parse_feature_set, train_adaboost, train_pos,
+    train_segmentation,
 };
 
 /// Returns the version of the `litsea-binding-core` crate.

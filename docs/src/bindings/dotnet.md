@@ -148,19 +148,24 @@ var options = new SegmenterOptions { UserWordTags = { ["チャットGPT"] = Upos
 
 ## Training
 
-`FeatureExtractor.Extract` writes the features of a corpus, and a `Trainer` trains a segmentation model from them:
+`Trainer.TrainSegmentation` reads corpora, writes a finished model, and returns how well it fits the corpora:
 
 ```csharp
-FeatureExtractor.Extract(Language.Japanese, corpus, features);
-// At most 100 rounds.
-using var trainer = new Trainer(0.01, 100, features);
-BinaryMetrics metrics = trainer.Train(model);
+MulticlassMetrics metrics = Trainer.TrainSegmentation(Language.Japanese, [corpus], model);
 Console.WriteLine($"Accuracy: {metrics.Accuracy:F2}%");
 ```
 
-`FeatureExtractor.ExtractTwoStage` and a `TwoStageTrainer` do the same for a model that segments and tags. A two-stage trainer trains once; `IsAvailable` tells whether it still can. `PerceptronTrainer` trains a multiclass model. `LoadModel` of a `Trainer` and of a `PerceptronTrainer` loads a model for the training to go on from.
+There are three trainings, all static methods of `Trainer`:
 
-The other arguments are `CorpusFormat.Tsv` for a corpus with tabs between its words, `tagFree` for a smaller and faster segmentation model, `featureSet` for the features of the second stage, and `dominance` for the share at which a word always gets one tag.
+| Method | Trains | Options and their defaults |
+|--------|--------|----------------------------|
+| `TrainSegmentation` | A segmentation model, as the bundled ones | `epochs` (10), `prune` (0, which keeps every feature), `tagFree` (`false`) |
+| `TrainPos` | A model that segments and tags. Every word of the corpora needs a UPOS tag | `epochs` (10), `featureSet` (`FeatureSet.Fast`), `dominance` (0.99) |
+| `TrainAdaBoost` | A segmentation model of a few kilobytes, by boosting | `iterations` (100), `threshold` (0.01), `tagFree` (`false`), `baseModel` for a model to go on from |
+
+All three read from each corpus whether spaces or tabs separate its words; `format` says it instead.
+
+The options are those of [`litsea train`](../litsea-cli/train.md), and the same corpora and options give the same model. [Training Models](../training-guide/training-models.md) says how to choose them.
 
 ### Stopping a training
 
@@ -169,7 +174,8 @@ A training blocks the thread that calls it, and stops when its `CancellationToke
 ```csharp
 // When the token is cancelled, the training stops, and the model is
 // written as far as it was trained.
-var metrics = trainer.Train(model, cancellationToken);
+var metrics = Trainer.TrainSegmentation(
+    Language.Japanese, [corpus], model, epochs: epochs, cancellationToken: cancellationToken);
 if (cancellationToken.IsCancellationRequested)
 {
     Console.WriteLine("The training was cut short.");
@@ -195,10 +201,10 @@ catch (LitseaException e)
 
 | `LitseaErrorKind` | Thrown when |
 |-------------------|-------------|
-| `InvalidArgument` | An unknown language, tag or feature set, a gate outside `0.0`–`1.0`, a two-stage trainer that has trained |
+| `InvalidArgument` | An unknown language, tag or feature set, a gate outside `0.0`–`1.0`, an option or a corpus that a training cannot use |
 | `Model` | Download failed, or the file is a legacy joint POS model |
 | `IO` | A file could not be read or written |
-| `Parse` | The model or training data is malformed |
+| `Parse` | The model or the corpus is malformed |
 | `Unsupported` | The operation is unavailable in this build of the library |
 | `PosUnavailable` | POS tagging requested from a segmentation-only model |
 | `Runtime` | A failure that fits none of the above |
@@ -209,9 +215,9 @@ The arguments are checked by .NET's own exceptions: `ArgumentNullException` for 
 
 ## Lifetimes and threads
 
-A `Segmenter` and the trainers hold memory the garbage collector does not see, so `Dispose` them (`using`) when they are no longer needed. One that is no longer reachable is freed too, by its finalizer. `Dispose` may come while other threads use the object: their calls go on to their end, and the last one frees it.
+A `Segmenter` holds memory the garbage collector does not see, so `Dispose` it (`using`) when it is no longer needed. One that is no longer reachable is freed too, by its finalizer. `Dispose` may come while other threads use the segmenter: their calls go on to their end, and the last one frees it.
 
-Threads may use one `Segmenter` at the same time. Their calls run in parallel, and none waits for another. The calls on one trainer take turns.
+Threads may use one `Segmenter` at the same time. Their calls run in parallel, and none waits for another. Trainings run at the same time too, each with a model file of its own.
 
 ## Development
 

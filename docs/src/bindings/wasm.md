@@ -100,7 +100,7 @@ This is the most constrained of the bindings, and each gap was measured rather t
 
 ### Why there is no training
 
-`litsea` gained filesystem-free extract/train APIs in [#218](https://github.com/mosuka/litsea/issues/218), and they compile for `wasm32-unknown-unknown`, so this binding *could* expose training. It does not, for two reasons ([#221](https://github.com/mosuka/litsea/issues/221)):
+The functions of [`litsea::train`](../litsea/train.md) need no filesystem and compile for `wasm32-unknown-unknown`, so this binding *could* expose training. It does not, for two reasons ([#221](https://github.com/mosuka/litsea/issues/221)):
 
 - **A browser is not where training belongs.** A tab would hold the corpus, the features extracted from it (much larger than the corpus), and the model at once. Deciding the API shape would have required measuring that first, and the measurement could well have concluded it is impractical at any useful corpus size.
 - **The reference implementation does not either.** `lindera-python`, `lindera-nodejs`, `lindera-php`, and `lindera-ruby` all ship a trainer; `lindera-wasm` ships none. Litsea's bindings match that shape.

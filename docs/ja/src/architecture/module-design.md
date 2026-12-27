@@ -13,10 +13,9 @@ graph TD
     adaboost["adaboost.rs<br/>AdaBoost（境界判定）"]
     perceptron["perceptron.rs<br/>Averaged Perceptron（品詞）"]
     upos["upos.rs<br/>UPOSタグとラベル"]
-    extractor["extractor.rs<br/>特徴量抽出"]
     corpus["corpus.rs<br/>分割済みの文のコーパス"]
     train["train.rs<br/>コーパスからの学習"]
-    trainer["trainer.rs<br/>特徴量ファイルからの学習"]
+    model_file["model_file.rs<br/>モデルファイルの書き出し"]
     two_stage["two_stage.rs<br/>二段構成モデルのコンテナ"]
     user_dictionary["user_dictionary.rs<br/>ユーザー辞書"]
     word_features["word_features.rs（非公開）<br/>stage-2 単語特徴テンプレート"]
@@ -38,12 +37,6 @@ graph TD
     normalize --> segmenter
     normalize --> user_dictionary
     normalize --> language
-    segmenter --> extractor
-    two_stage --> extractor
-    evaluation --> extractor
-    language --> extractor
-    upos --> extractor
-    packed_model --> extractor
     corpus --> train
     segmenter --> train
     language --> train
@@ -55,14 +48,8 @@ graph TD
     metrics --> train
     upos --> train
     error --> train
-    train --> extractor
-    train --> trainer
     upos --> corpus
     error --> corpus
-    adaboost --> trainer
-    perceptron --> trainer
-    two_stage --> trainer
-    upos --> trainer
     adaboost --> two_stage
     perceptron --> two_stage
     upos --> two_stage
@@ -80,15 +67,15 @@ graph TD
     model_io --> perceptron
     metrics --> adaboost
     metrics --> perceptron
-    metrics --> trainer
     segmenter --> evaluation
     upos --> evaluation
     error --> adaboost
     error --> perceptron
     error --> segmenter
-    error --> extractor
     error --> evaluation
-    error --> trainer
+    adaboost --> model_file
+    two_stage --> model_file
+    error --> model_file
     error --> two_stage
     error --> model_io
     error --> user_dictionary
@@ -127,7 +114,7 @@ graph TD
   - `segment_with_pos(sentence)` -- 分割と品詞付与を行い `Result<Vec<(String, Upos)>>` を返す（二段構成学習器が未設定の場合は `PosLearnerNotSet`）
   - `char_type(ch)` -- 1文字を種別コードに分類
   - `add_corpus(corpus)` / `add_corpus_tsv(corpus)` -- 学習データを追加（それぞれ空白区切り・タブ区切り/空白保持。後者はテキストに空白がある言語で使用、issue #152 を参照）
-  - `add_corpus_with_writer(corpus, callback)` / `add_corpus_with_pos_writer(corpus, callback)` / `add_corpus_tsv_with_writer(corpus, callback)` / `add_corpus_tsv_with_pos_writer(corpus, callback)` -- カスタムコールバックでコーパスを処理（POS writer 版は二段構成の stage-1 特徴量抽出が使用。TSV 版は空白保持の `word/POS` コーパスを読む、issue #198）
+  - `add_corpus_with_writer(corpus, callback)` / `add_corpus_with_pos_writer(corpus, callback)` / `add_corpus_tsv_with_writer(corpus, callback)` / `add_corpus_tsv_with_pos_writer(corpus, callback)` -- カスタムコールバックでコーパスを処理（POS writer 版は `word/POS` コーパスを読む。その TSV 版は空白を保持する、issue #198）
 
 ### `user_dictionary.rs` -- ユーザー辞書
 
@@ -146,7 +133,7 @@ graph TD
 
 - **`AdaBoost`**
   - `new(threshold, num_iterations)` -- 学習パラメータを指定して作成
-  - `initialize_features(path)` / `initialize_instances(path)` -- 学習データを読み込み
+  - `add_instance(features, label)` -- 学習インスタンスを追加
   - `train(running)` -- AdaBoost の学習ループを実行
   - `predict(&attributes)` -- 境界（+1）か非境界（-1）かを予測
   - `load_model(uri)`（async）/ `load_model_from_path(path)` / `load_model_from_reader(reader)` -- モデルの読み込み
@@ -172,22 +159,9 @@ graph TD
 - **`Upos`** -- Universal Dependencies の17品詞タグ（`NOUN`、`VERB`、...）
 - **`SegmentLabel`** -- 文字位置ごとの分割+品詞の複合ラベル（`B(Upos)` または `O`）。`"B-NOUN"` / `"O"` 文字列形式の `Display`/`FromStr` を実装
 
-### `extractor.rs` -- 特徴量抽出
-
-モデル学習用にコーパスから特徴量を抽出します。
-
-- **`Extractor`** -- `Segmenter` をラップしてコーパスファイルを処理
-  - `new(language)` -- 言語を指定して作成
-  - `extract(corpus_path, features_path)` -- コーパスを読み、特徴量ファイルを書き出す
-  - `extract_tsv(corpus_path, features_path)` -- タブ区切り・空白保持コーパス版（issue #152、テキストに空白がある言語で使用）
-  - `extract_tag_free(corpus_path, features_path)` / `extract_tsv_tag_free(corpus_path, features_path)` -- `extract` / `extract_tsv` と同じだが、16 個のタグ依存テンプレートを除くため、学習したモデルは pointwise になる（issue #183。同梱のモデルでは、たとえば `english.model` が `extract_tsv_tag_free` を、`classical_chinese.model` が `extract_tag_free` を使用）
-  - `extract_two_stage(corpus_path, output_prefix, feature_set)` -- 品詞付きコーパスから二段構成の学習特徴量（issue #147）を抽出: `{output_prefix}.stage1`（境界特徴量）、`.stage2`（単語レベル特徴量）、`.lexicon` を書き出す
-  - `extract_two_stage_tsv(corpus_path, output_prefix, feature_set)` -- 同じことを `word/POS` トークンの空白保持 TSV コーパスに対して行う（issue #198、テキストに空白がある言語で使用）
-  - パスを受け取る各メソッドには、コーパスを文字列から読んで writer へ書き出すインメモリ版がある（`extract_to_writer`・`extract_tsv_to_writer`・`extract_tag_free_to_writer`・`extract_tsv_tag_free_to_writer`・`extract_two_stage_to_writers`・`extract_two_stage_tsv_to_writers`）。パスを受け取るメソッドは wasm32 では使えない
-
 ### `corpus.rs` -- コーパス
 
-- **`Corpus`** -- 語に分割した文のテキスト。UPOS タグの有無はどちらでもよい。`parse(text, format)` が語の区切りとタグの有無を判定する。ほかに `append(other)`、`is_tagged()`、`sentences()`
+- **`Corpus`** -- 語に分割した文のテキスト。UPOS タグの有無はどちらでもよい。`read(paths, format)` がファイルから（wasm32 では使えない）、`parse(text, format)` が文字列から読み、語の区切りとタグの有無を判定する。ほかに `append(other)`、`is_tagged()`、`sentences()`
 - **`CorpusFormat`** -- 語の区切り: `Space` か `Tsv`
 
 ### `train.rs` -- コーパスからの学習
@@ -198,18 +172,12 @@ graph TD
 - **`pos(...)`** -- `TwoStageLearner` の両方のステージを学習する
 - **`adaboost(...)`** -- ブースティングで `AdaBoost` のモデルを学習する。別のモデルの続きからも学習できる
 
-### `trainer.rs` -- 特徴量ファイルからの学習
+### `model_file.rs` -- モデルファイルの書き出し
 
-`Extractor` が書き出したファイルから学習する。言語バインディングが使う。
+CLI の `litsea train` と言語バインディングが使う。wasm32 では使えない。
 
-- **`Trainer`** -- 分割モデルの学習（AdaBoost）
-  - `new(threshold, num_iterations, features_path)` -- 特徴量ファイルから初期化
-  - `load_model(uri)` -- 増分学習用に既存モデルを読み込み（async・任意）
-  - `train(running, model_path)` -- 学習・保存して `BinaryMetrics` を返す
-- **`PerceptronTrainer`** -- 不透明な文字列ラベルに対する汎用の Averaged Perceptron 学習（同梱分割モデルの畳み込みレシピの学習ステップ）
-  - `new(num_epochs, features_path)` / `load_model(uri)` / `train(running, model_path)`（`MulticlassMetrics` を返す）
-- **`TwoStageTrainer`** -- 二段構成モデルの学習（issue #147）: `Extractor::extract_two_stage`（または `extract_two_stage_tsv`）が書き出したファイルから stage-1 境界分類器（`AveragedPerceptron`）と stage-2 単語タガーを学習し、stage-1 を AdaBoost 形式へ畳み込んでから `TwoStageLearner` を組み立てる
-  - `new(num_epochs, dominance, features_prefix)` / `train(running, model_path)`（`TwoStageMetrics` を返す。完全な API は[Trainer](../litsea/trainer.md)を参照）
+- **`check(path)`** -- モデルを書き出せるかを、学習の前に確かめる。モデルでないファイルがすでにあれば拒否する（コーパスを間違った位置に渡した可能性が高いため）
+- **`write(path, model)`** -- モデルを `path` の隣のファイルに書き出してから置き換える。すでにあるモデルは、新しいモデルが書き終わるまで残る
 
 ### `two_stage.rs` -- 二段構成モデルのコンテナ
 
@@ -221,7 +189,7 @@ graph TD
 
 ### `error.rs` -- エラー処理
 
-- **`LitseaError`** -- エラー enum（`Io`・`InvalidData`・`InvalidInput`・`Unsupported`・`PosLearnerNotSet`、`remote_model` フィーチャー時は `Download` も）。`#[non_exhaustive]` が付与されているため、外部の `match` 式にはワイルドカードアームが必要です
+- **`LitseaError`** -- エラー enum（`Io`・`InvalidData`・`InvalidInput`・`Unsupported`・`NothingLearned`・`PosLearnerNotSet`、`remote_model` フィーチャー時は `Download` も）。`#[non_exhaustive]` が付与されているため、外部の `match` 式にはワイルドカードアームが必要です
 - **`Result<T>`** -- すべての失敗しうるAPIが使うエイリアス
 
 ### `metrics.rs` -- 評価指標
@@ -236,7 +204,7 @@ graph TD
 
 - **`SegmentationMetrics`** -- 単語分割の単語/境界の適合率・再現率・F1。`evaluate_segmentation(segmenter, gold)` が生成
 - **`PosMetrics`** -- `SegmentationMetrics` に加え、タグ付き単語の適合率・再現率・F1 を保持。`evaluate_pos(segmenter, gold)` が生成（失敗しうる: `segment_with_pos` のエラーを伝播）
-- **`parse_gold_line(line, tsv)`** / **`parse_gold_pos_line(line, tsv)`** -- gold コーパスの行をトークン列にパース（プレーンまたは品詞付き。`tsv` でタブ区切り・空白保持の形式を選ぶ）。`parse_gold_pos_line` は二段構成の extractor からも使用される
+- **`parse_gold_line(line, tsv)`** / **`parse_gold_pos_line(line, tsv)`** -- gold コーパスの行をトークン列にパース（プレーンまたは品詞付き。`tsv` でタブ区切り・空白保持の形式を選ぶ）
 - CLI の `litsea evaluate` サブコマンドを支える
 
 ### `packed_model.rs` -- 特徴テンプレートと packed AdaBoost テーブル（非公開）
@@ -253,7 +221,7 @@ graph TD
 
 ### `word_features.rs` -- stage-2 単語特徴テンプレート（非公開）
 
-二段構成タガーの stage-2 が使う単語レベルの特徴テンプレート（表層、単語長、先頭/末尾文字とその文字種、文脈文字/文字種/バイグラムなど）を定義する内部モジュールです。テンプレート集合の単一の真実の源であり、学習用の extractor（`extract_two_stage` 経由）が `write_word_features` で特徴量文字列を書き出し、`packed_two_stage.rs` が `parse_word_feature` で同じ文字列を整数キーへ逆変換します。両者はラウンドトリップテストで整合性が固定されています。公開APIには含まれません。
+二段構成タガーの stage-2 が使う単語レベルの特徴テンプレート（表層、単語長、先頭/末尾文字とその文字種、文脈文字/文字種/バイグラムなど）を定義する内部モジュールです。テンプレート集合の単一の真実の源であり、`train.rs` が `write_word_features` で特徴量文字列を書き出し、`packed_two_stage.rs` が `parse_word_feature` で同じ文字列を整数キーへ逆変換します。両者はラウンドトリップテストで整合性が固定されています。公開APIには含まれません。
 
 ### `model_io.rs` -- モデル読み込みI/O
 
@@ -268,9 +236,9 @@ pub mod adaboost;
 pub mod corpus;
 pub mod error;
 pub mod evaluation;
-pub mod extractor;
 pub mod language;
 pub mod metrics;
+pub mod model_file;
 pub mod model_io;
 mod normalize;
 mod packed_model;
@@ -279,7 +247,6 @@ pub mod perceptron;
 pub mod segmenter;
 mod syllable;
 pub mod train;
-pub mod trainer;
 pub mod two_stage;
 pub mod upos;
 pub mod user_dictionary;
@@ -289,12 +256,10 @@ pub use adaboost::AdaBoost;
 pub use corpus::{Corpus, CorpusFormat, CorpusWord, ParseCorpusFormatError};
 pub use error::{LitseaError, Result};
 pub use evaluation::{PosMetrics, SegmentationMetrics};
-pub use extractor::Extractor;
 pub use language::{Language, ParseLanguageError};
 pub use metrics::{BinaryMetrics, MulticlassMetrics, TwoStageMetrics};
 pub use perceptron::AveragedPerceptron;
 pub use segmenter::{SegmentBuffer, Segmenter};
-pub use trainer::{PerceptronTrainer, Trainer, TwoStageTrainer};
 pub use two_stage::{
     ModelKind, ParseTwoStageFeatureSetError, TwoStageFeatureSet, TwoStageLearner,
 };

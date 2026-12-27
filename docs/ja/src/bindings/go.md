@@ -145,27 +145,26 @@ segmenter, err := litsea.Open(litsea.Japanese, "models/japanese_pos.model",
 
 ## 学習
 
-`Extract` がコーパスの特徴量を書き出し、`Trainer` がそれを使って分割モデルを学習します。
+`TrainSegmentation` はコーパスを読み、完成したモデルを書き出して、コーパスへの当てはまりの指標を返します。
 
 ```go
-if err := litsea.Extract(litsea.Japanese, corpus, features); err != nil {
-	return err
-}
-// At most 100 rounds.
-trainer, err := litsea.NewTrainer(0.01, 100, features)
-if err != nil {
-	return err
-}
-defer trainer.Close()
-metrics, err := trainer.Train(context.Background(), model)
+metrics, err := litsea.TrainSegmentation(context.Background(), litsea.Japanese, corpora, model)
 if err != nil {
 	return err
 }
 ```
 
-分割と品詞タグ付けを行うモデルは、`ExtractTwoStage` と `TwoStageTrainer` で学習します。二段構成のトレーナーが学習できるのは 1 回だけで、まだ学習できるかは `Available` で分かります。`PerceptronTrainer` は多クラスのモデルを学習します。`Trainer` と `PerceptronTrainer` の `LoadModel` は、続きから学習するモデルを読み込みます。
+学習の関数は 3 つあります。
 
-オプションは次の 4 つです。単語をタブで区切ったコーパスには `WithCorpusFormat(litsea.CorpusTSV)`、小さくて速い分割モデルには `WithTagFree()` を使います。`WithFeatureSet` は第 2 段の特徴量を、`WithDominance` は語のタグを 1 つに固定する割合を設定します。
+| 関数 | 学習するモデル | オプションと既定値 |
+|------|----------------|--------------------|
+| `TrainSegmentation` | 分割モデル。同梱のモデルと同じ方法 | `WithEpochs`（10）、`WithPrune`（0。すべての特徴量を残す）、`WithTagFree` |
+| `TrainPOS` | 分割と品詞タグ付けを行うモデル。コーパスの全単語に UPOS タグが必要 | `WithEpochs`（10）、`WithFeatureSet`（`FeatureSetFast`）、`WithDominance`（0.99） |
+| `TrainAdaBoost` | 数キロバイトの分割モデル。ブースティングで学習する | `WithIterations`（100）、`WithThreshold`（0.01）、`WithTagFree`、続きから学習するモデルを渡す `WithBaseModel` |
+
+どの関数も、単語の区切りが空白かタブかをコーパスごとに読み取ります。`WithCorpusFormat` で指定することもできます。
+
+オプションは [`litsea train`](../litsea-cli/train.md) と同じもので、コーパスとオプションが同じなら同じモデルができます。選び方は[モデルの学習](../training-guide/training-models.md)を参照してください。
 
 ### 学習を止める
 
@@ -176,7 +175,7 @@ if err != nil {
 // it was trained.
 ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 defer cancel()
-metrics, err := trainer.Train(ctx, model)
+metrics, err := litsea.TrainPOS(ctx, litsea.Japanese, corpora, model, litsea.WithEpochs(20))
 if err != nil {
 	return err
 }
@@ -203,10 +202,10 @@ if errors.As(err, &failure) {
 
 | エラー | 返る場合 |
 |-------|---------|
-| `ErrInvalidArgument` | UTF-8 でないテキストやパス、未知の言語・タグ・特徴量セット、`0.0`〜`1.0` の範囲外の gate、学習済みの二段構成トレーナー |
+| `ErrInvalidArgument` | UTF-8 でないテキストやパス、未知の言語・タグ・特徴量セット、`0.0`〜`1.0` の範囲外の gate、学習に使えないオプションやコーパス |
 | `ErrModel` | ダウンロードに失敗した、またはファイルが旧形式の joint POS モデル |
 | `ErrIO` | ファイルを読み書きできない |
-| `ErrParse` | モデルまたは学習データの形式が不正 |
+| `ErrParse` | モデルまたはコーパスの形式が不正 |
 | `ErrUnsupported` | このビルドのライブラリでは使えない操作 |
 | `ErrPOSUnavailable` | 分割専用モデルで品詞タグ付けを要求した |
 | `ErrRuntime` | 上のどれにも当てはまらない失敗 |
@@ -218,9 +217,9 @@ if errors.As(err, &failure) {
 
 ## 寿命と goroutine
 
-`Segmenter` とトレーナーは、ガベージコレクターから見えないメモリを持つので、使い終わったら `Close` してください。参照されなくなったものも、ガベージコレクションの後に解放されます。ほかの goroutine が使っている間に `Close` しても構いません。実行中の呼び出しは最後まで動き、最後の 1 つが終わると解放されます。
+`Segmenter` は、ガベージコレクターから見えないメモリを持つので、使い終わったら `Close` してください。参照されなくなったものも、ガベージコレクションの後に解放されます。ほかの goroutine が使っている間に `Close` しても構いません。実行中の呼び出しは最後まで動き、最後の 1 つが終わると解放されます。
 
-1 つの `Segmenter` を複数の goroutine から同時に使えます。呼び出しは並列に動き、互いに待ちません。1 つのトレーナーに対する呼び出しは、順番に 1 つずつ動きます。
+1 つの `Segmenter` を複数の goroutine から同時に使えます。呼び出しは並列に動き、互いに待ちません。学習も、書き出すモデルのファイルが別なら、同時に動かせます。
 
 ## 開発
 

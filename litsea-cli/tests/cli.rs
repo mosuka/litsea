@@ -887,7 +887,7 @@ fn test_train_reads_the_form_of_the_corpus() {
 
     let message =
         run_failing(&["train", "-l", "ko", "--format", "space", &tsv, &dir.path("space.model")]);
-    assert!(message.contains("corpus.tsv: invalid data: line 1 has a tab"), "{message}");
+    assert!(message.contains("corpus.tsv: line 1 has a tab"), "{message}");
 }
 
 /// Several corpora are trained on as if they were one file, in their order,
@@ -1047,16 +1047,13 @@ fn test_train_errors() {
     let model = dir.path("out.model");
 
     let message = run_failing(&["train", "-l", "ja", &broken, &model]);
-    assert!(
-        message.contains("broken.txt: invalid data: line 2: '猫' has no UPOS"),
-        "{message}"
-    );
+    assert!(message.contains("broken.txt: line 2: '猫' has no UPOS"), "{message}");
     // The corpus without tags is named, not the other one.
     let message = run_failing(&["train", "-l", "ja", "--pos", &tagged, &untagged, &model]);
-    assert!(message.contains("untagged.txt: --pos needs a UPOS tag"), "{message}");
+    assert!(message.contains("untagged.txt has none"), "{message}");
     let dev = ["train", "-l", "ja", "--pos", "--dev", &untagged, &tagged, &model];
     let message = run_failing(&dev);
-    assert!(message.contains("untagged.txt: --pos needs a UPOS tag"), "{message}");
+    assert!(message.contains("untagged.txt has none"), "{message}");
     let message = run_failing(&["train", "-l", "ja", "/nonexistent.txt", &model]);
     assert!(message.contains("cannot read corpus /nonexistent.txt"), "{message}");
     assert!(!std::path::Path::new(&model).exists());
@@ -1699,7 +1696,7 @@ fn test_evaluate_reads_the_form_of_the_gold_corpus() {
     let pos_model = model_path("japanese_pos.model");
     let message =
         run_failing(&["evaluate", "-l", "ja", "--pos", pos_model.to_str().unwrap(), &plain]);
-    assert!(message.contains("plain.txt: --pos needs a UPOS tag"), "{message}");
+    assert!(message.contains("plain.txt has none"), "{message}");
 }
 
 /// Pins evaluate's `--pos` routing: POS gold + two-stage model prints the

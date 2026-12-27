@@ -36,8 +36,6 @@ public partial class CApiTests
         {
             ["LITSEA_VERSION"] = $"\"{LitseaLibrary.PackageVersion}\"",
             ["LITSEA_ABI_VERSION"] = Native.AbiVersion.ToString(CultureInfo.InvariantCulture),
-            ["LITSEA_DEFAULT_DOMINANCE"] = TwoStageTrainer.DefaultDominance.ToString(CultureInfo.InvariantCulture),
-            ["LITSEA_DEFAULT_FEATURE_SET"] = "LITSEA_FEATURE_SET_" + Upper(FeatureSets.Default),
             // A success is no exception.
             ["LITSEA_STATUS_OK"] = "0",
         };
@@ -72,7 +70,7 @@ public partial class CApiTests
             .Select(l => l.Trim())
             .Where(l => l.Length > 0 && !l.StartsWith('#'))
             .ToHashSet(StringComparer.Ordinal);
-        Assert.True(names.Count >= 50, $"symbols.txt lists {names.Count} functions");
+        Assert.True(names.Count >= 40, $"symbols.txt lists {names.Count} functions");
         return names;
     }
 
@@ -90,7 +88,7 @@ public partial class CApiTests
         HashSet<string> c = FunctionsOfTheCApi();
         HashSet<string> declared = FunctionsOfThePackage();
 
-        Assert.True(declared.Count >= 50, $"the package declares {declared.Count} functions");
+        Assert.True(declared.Count >= 40, $"the package declares {declared.Count} functions");
         Assert.Empty(declared.Except(c));
         Assert.Empty(c.Except(declared).Except(NotUsed.Keys));
         // A stale entry of the list fails too.

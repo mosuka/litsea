@@ -1,7 +1,7 @@
 //! Cooperative cancellation for long-running training runs.
 //!
-//! `litsea`'s trainers take a `running: &AtomicBool` and stop early when it
-//! is cleared, returning the metrics of the partially trained model (see
+//! The functions of [`litsea::train`] take a `running: &AtomicBool` and stop
+//! early when it is cleared, returning the partially trained model (see
 //! [`CancelToken`] for the exact semantics). The CLI drives that flag from a
 //! `ctrlc` handler, but a library must not: `ctrlc::set_handler` is
 //! process-global and can only be installed once, and a Python or Node.js
@@ -13,12 +13,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 /// A shareable flag that asks a running training job to stop.
 ///
-/// Cancelling is cooperative and **not** an error: the trainer finishes its
+/// Cancelling is cooperative and **not** an error: the training finishes its
 /// current unit of work, writes the partially trained model to the
 /// destination path, and returns its metrics normally. The check happens
-/// once per boosting iteration for AdaBoost training, and once per epoch and
-/// per instance for perceptron training, so perceptron training reacts much
-/// faster.
+/// once per round for boosting, and once per position of the corpora for the
+/// other two, which react much faster. Reading the corpora, before the
+/// training, does not react.
 ///
 /// Clones share one flag, so a token handed to a background thread cancels
 /// the training its sibling is driving.
@@ -64,7 +64,7 @@ impl CancelToken {
         self.running.store(true, Ordering::SeqCst);
     }
 
-    /// Returns the underlying flag in the form `litsea`'s trainers expect.
+    /// Returns the underlying flag in the form [`litsea::train`] expects.
     ///
     /// # Returns
     /// A reference to the `running` flag: `true` means "keep going".

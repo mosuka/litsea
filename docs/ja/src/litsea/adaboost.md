@@ -72,9 +72,9 @@ learner.load_model_from_path(Path::new("./models/japanese.model"))?;
 pub fn load_model_from_reader<R: BufRead>(&mut self, reader: R) -> litsea::Result<()>
 ```
 
-メモリ上のバッファや既に開いているファイルなど、任意の `BufRead` ソースからモデルの重みを読み込みます。
+メモリ上のバッファや既に開いているファイルなど、任意の `BufRead` ソースからモデルの重みを読み込みます。`load_model_from_path` がコンパイル対象外の `wasm32` では、こちらを使ってください。
 
-新規の学習器では、読み込んだモデルが現在のモデルを置き換えます。学習器がすでに特徴量やインスタンスを持っている場合（`initialize_features` や `add_instance` の後）は、読み込んだ重みを特徴名をキーとしてマージし、未知の特徴量は末尾に追加します。そのため既存のインスタンスは増分学習にそのまま使えます。インスタンスのブースティング重みは計算し直しません。エラーのときは学習器を変更しません。`load_model_from_path` と `load_model` も同じように読み込みます。
+新規の学習器では、読み込んだモデルが現在のモデルを置き換えます。学習器がすでに特徴量やインスタンスを持っている場合（`add_instance` の後）は、読み込んだ重みを特徴名をキーとしてマージし、未知の特徴量は末尾に追加します。そのため既存のインスタンスは増分学習にそのまま使えます。インスタンスのブースティング重みは計算し直しません。エラーのときは学習器を変更しません。`load_model_from_path` と `load_model` も同じように読み込みます。
 
 ### `load_model`
 
@@ -117,30 +117,7 @@ pub fn save_model_to_writer<W: Write>(&self, writer: &mut W) -> litsea::Result<(
 
 ## 学習メソッド
 
-### `initialize_features`
-
-```rust
-pub fn initialize_features(&mut self, filename: &Path) -> litsea::Result<()>
-```
-
-特徴量ファイルを読み込み、特徴量インデックスを構築します。`initialize_instances` の前に呼び出す必要があります。
-
-### `initialize_instances`
-
-```rust
-pub fn initialize_instances(&mut self, filename: &Path) -> litsea::Result<()>
-```
-
-同じ特徴量ファイルを読み込み、ラベル付きインスタンスとその重みを初期化します。
-
-### `initialize_features_from_str` / `initialize_instances_from_str`
-
-```rust
-pub fn initialize_features_from_str(&mut self, features: &str) -> litsea::Result<()>
-pub fn initialize_instances_from_str(&mut self, features: &str) -> litsea::Result<()>
-```
-
-`initialize_features` / `initialize_instances` の in-memory 版で、特徴量ファイルの内容を受け取ります。同じ内容に対して同じ順序で呼び出してください（内容を 2 回走査します）。`Trainer::from_features` はこれらを使っています。パス版の `initialize_features`・`initialize_instances`・`load_model_from_path` は `wasm32` ではコンパイル対象外なので、そこではこれらと `load_model_from_reader` を使ってください。
+コーパスからモデルを学習するには、[`litsea::train::adaboost`](train.md#学習の関数) を使います。以下のメソッドは、自分で用意したインスタンスで学習するためのものです。
 
 ### `train`
 

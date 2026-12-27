@@ -175,16 +175,15 @@ litsea_user_dictionary_free(dictionary);
 
 ## Training
 
-`litsea-c/examples/train.c` extracts the features of a corpus, trains a model and segments with it:
+`litsea-c/examples/train.c` trains a model from a corpus and segments with it:
 
 ```c
 /* Trains a Japanese segmentation model from a corpus, which has a sentence
  * per line with a space between the words, and segments a text with it.
  *
- *     train <corpus> <features> <model>
+ *     train <corpus> <model>
  *
- * Writes the files <features> and <model>. Prints the tokens of the text, one
- * per line. */
+ * Writes the file <model>. Prints the tokens of the text, one per line. */
 
 #include <stdio.h>
 #include <string.h>
@@ -207,47 +206,33 @@ int main(int argc, char **argv) {
     /* "これはテストです。", in UTF-8. */
     const char *text = "\xe3\x81\x93\xe3\x82\x8c\xe3\x81\xaf\xe3\x83\x86\xe3\x82\xb9\xe3\x83\x88"
                        "\xe3\x81\xa7\xe3\x81\x99\xe3\x80\x82";
-    LitseaExtractor *extractor = NULL;
-    LitseaTrainer *trainer = NULL;
     LitseaSegmenter *segmenter = NULL;
     LitseaResult *result = NULL;
     LitseaError *error = NULL;
     LitseaStatus status = LITSEA_STATUS_OK;
-    LitseaBinaryMetrics metrics;
+    LitseaMulticlassMetrics *metrics = NULL;
+    LitseaStr corpus = {NULL, 0};
     LitseaTokens tokens = {NULL, 0};
     size_t i = 0;
 
-    if (argc != 4) {
-        fprintf(stderr, "usage: train <corpus> <features> <model>\n");
+    if (argc != 3) {
+        fprintf(stderr, "usage: train <corpus> <model>\n");
         return 2;
     }
 
-    /* The features of the corpus. */
-    status = litsea_extractor_new(LITSEA_LANGUAGE_JAPANESE, &extractor, &error);
-    if (status != LITSEA_STATUS_OK) {
-        return fail("the extractor", status, error);
-    }
-    status = litsea_extractor_extract(extractor, TEXT_ARG(argv[1]), TEXT_ARG(argv[2]),
-                                      LITSEA_CORPUS_FORMAT_PLAIN_TEXT, false, &error);
-    litsea_extractor_free(extractor);
-    if (status != LITSEA_STATUS_OK) {
-        return fail("the features", status, error);
-    }
-
-    /* The model: at most 100 rounds. */
-    status = litsea_trainer_new(0.01, 100, TEXT_ARG(argv[2]), &trainer, &error);
-    if (status != LITSEA_STATUS_OK) {
-        return fail("the trainer", status, error);
-    }
-    status = litsea_trainer_train(trainer, NULL, TEXT_ARG(argv[3]), &metrics, &error);
-    litsea_trainer_free(trainer);
+    /* The model, from one corpus, with the default options. */
+    corpus.ptr = (const uint8_t *)argv[1];
+    corpus.len = strlen(argv[1]);
+    status = litsea_train_segmentation(LITSEA_LANGUAGE_JAPANESE, &corpus, 1, TEXT_ARG(argv[2]),
+                                       NULL, NULL, &metrics, &error);
     if (status != LITSEA_STATUS_OK) {
         return fail("the training", status, error);
     }
-    fprintf(stderr, "accuracy: %.2f%%\n", metrics.accuracy);
+    fprintf(stderr, "accuracy: %.2f%%\n", litsea_multiclass_metrics_scores(metrics).accuracy);
+    litsea_multiclass_metrics_free(metrics);
 
     /* A text. */
-    status = litsea_segmenter_from_path(LITSEA_LANGUAGE_JAPANESE, TEXT_ARG(argv[3]), NULL,
+    status = litsea_segmenter_from_path(LITSEA_LANGUAGE_JAPANESE, TEXT_ARG(argv[2]), NULL,
                                         &segmenter, &error);
     if (status != LITSEA_STATUS_OK) {
         return fail("the model", status, error);
@@ -266,9 +251,19 @@ int main(int argc, char **argv) {
 }
 ```
 
-`LitseaPerceptronTrainer` trains a multiclass model, and `LitseaTwoStageTrainer` a model that segments and tags, from what `litsea_extractor_extract_two_stage` writes. A two-stage trainer trains once; `litsea_two_stage_trainer_is_available` tells whether it still can.
+There are three trainings. Each reads corpora, as many as you pass, and writes a finished model:
 
-A training runs on the thread that calls it. To stop it, pass a `LitseaCancelToken` and call `litsea_cancel_token_cancel` from another thread. Cancelling is **not** an error: training stops at its next check point, still writes the partially trained model, and returns its metrics. The library never installs a signal handler.
+| Function | Trains | Options and their defaults |
+|----------|--------|----------------------------|
+| `litsea_train_segmentation` | A segmentation model, as the bundled ones | `LitseaSegmentationOptions`: `epochs` (10), `prune` (0, which keeps every feature), `tag_free` (`false`) |
+| `litsea_train_pos` | A model that segments and tags. Every word of the corpora needs a UPOS tag | `LitseaPosOptions`: `epochs` (10), `feature_set` (`LITSEA_FEATURE_SET_FAST`), `dominance` (0.99) |
+| `litsea_train_adaboost` | A segmentation model of a few kilobytes, by boosting | `LitseaAdaBoostOptions`: `iterations` (100), `threshold` (0.01), `tag_free` (`false`). `base_model` is a model to go on from |
+
+Pass `NULL` for the default options. To change some, take the others from `litsea_segmentation_options_default()` and its siblings. `format` of each is `LITSEA_CORPUS_FORMAT_AUTO`, which reads from each file whether spaces or tabs separate its words.
+
+The options are those of [`litsea train`](../litsea-cli/train.md), and the same corpora and options give the same model. [Training Models](../training-guide/training-models.md) says how to choose them.
+
+A training runs on the thread that calls it. To stop it, pass a `LitseaCancelToken` and call `litsea_cancel_token_cancel` from another thread. Cancelling is **not** an error: training stops at its next check point, still writes the partially trained model, and returns its metrics. Only a training that is cancelled before it has learned anything has no model to write, and returns `LITSEA_STATUS_RUNTIME`. The library never installs a signal handler.
 
 ## The rules
 
@@ -281,13 +276,13 @@ A training runs on the thread that calls it. To stop it, pass a `LitseaCancelTok
 | Status | Returned when |
 |--------|---------------|
 | `LITSEA_STATUS_OK` | The call succeeded (0) |
-| `LITSEA_STATUS_INVALID_ARGUMENT` | A `NULL` that is not allowed, text that is not UTF-8, an unknown language, tag or feature set, a gate outside `0.0`–`1.0`, a two-stage trainer that has trained |
+| `LITSEA_STATUS_INVALID_ARGUMENT` | A `NULL` that is not allowed, text that is not UTF-8, an unknown language, tag or feature set, a gate outside `0.0`–`1.0`, an option or a corpus that a training cannot use |
 | `LITSEA_STATUS_MODEL` | Download failed, or the file is a legacy joint POS model |
 | `LITSEA_STATUS_IO` | A file could not be read or written |
-| `LITSEA_STATUS_PARSE` | The model or training data is malformed |
+| `LITSEA_STATUS_PARSE` | The model or the corpus is malformed |
 | `LITSEA_STATUS_UNSUPPORTED` | The scheme or operation is unavailable in this build |
 | `LITSEA_STATUS_POS_UNAVAILABLE` | POS tagging requested from a segmentation-only model |
-| `LITSEA_STATUS_RUNTIME` | A failure that fits none of the above |
+| `LITSEA_STATUS_RUNTIME` | A failure that fits none of the above, such as a training that is cancelled before it has learned anything |
 | `LITSEA_STATUS_PANIC` | A bug in the library |
 
 ## API
@@ -304,12 +299,10 @@ The comments of [`litsea.h`](https://github.com/mosuka/litsea/blob/main/litsea-c
 | `litsea_segmenter_from_path`, `_from_bytes`, `_from_uri`, `_language`, `_has_pos`, `_free` | Segmenters: from a path, from bytes, or from a path, `file://` or `http(s)://` |
 | `litsea_segmenter_segment`, `_segment_with_pos`, `_segment_batch`, `_segment_with_pos_batch` | Segmentation and tagging |
 | `litsea_result_len`, `_tokens`, `_free` | The tokens of each text |
-| `litsea_extractor_new`, `_extract`, `_extract_two_stage`, `_free` | Feature extraction |
-| `litsea_feature_set_name`, `_parse` | The feature sets of a two-stage model |
-| `litsea_trainer_new`, `_load_model`, `_train`, `_free` | Training a segmentation model |
-| `litsea_perceptron_trainer_new`, `_load_model`, `_train`, `_free` | Training a multiclass model |
-| `litsea_two_stage_trainer_new`, `_is_available`, `_train`, `_free` | Training a two-stage model |
-| `litsea_multiclass_metrics_scores`, `_classes`, `_free` | The metrics of the last two |
+| `litsea_train_segmentation`, `_pos`, `_adaboost` | Training |
+| `litsea_segmentation_options_default`, `litsea_pos_options_default`, `litsea_adaboost_options_default` | The default options of a training |
+| `litsea_feature_set_name`, `_parse` | The feature sets of a POS model |
+| `litsea_multiclass_metrics_scores`, `_classes`, `_free` | The metrics of a training; those of `litsea_train_adaboost` are a plain struct |
 | `litsea_cancel_token_new`, `_cancel`, `_reset`, `_is_cancelled`, `_free` | Cancellation |
 
 ## Linking the static library

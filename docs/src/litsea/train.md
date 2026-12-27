@@ -40,6 +40,7 @@ Format](../litsea-cli/train.md#corpus-format) describes the forms.
 | Method | Description |
 |--------|-------------|
 | `Corpus::parse(text, format)` | Reads a corpus. `format` is `Some(CorpusFormat::Space)`, `Some(CorpusFormat::Tsv)`, or `None` to read it from the text. An error names the line that does not fit |
+| `Corpus::read(paths, format)` | Reads corpus files as one corpus. `format` is as for `parse`, for all files. An error names the file. Not available on wasm32 |
 | `append(other)` | Adds the sentences of another corpus, which may have another form |
 | `is_tagged()` | Whether every word has a UPOS tag |
 | `sentences()` | The sentences, each as a `Vec<CorpusWord>`: pairs of the word and its tag, `(&str, Option<Upos>)` |
@@ -55,7 +56,10 @@ Format](../litsea-cli/train.md#corpus-format) describes the forms.
 The options have the defaults of the command line.
 
 - `running` is an `AtomicBool`. When another thread, or a signal handler,
-  sets it to `false`, the training ends and gives the model as it is by then
+  sets it to `false`, the training ends and gives the model as it is by then.
+  If it has learned nothing by then, the result is
+  `LitseaError::NothingLearned`. A model of `train::pos` has two stages, and
+  both must have learned something
 - `after_epoch` is called after every epoch with the number of the epoch,
   from 1, and the model that training for that many epochs would give. Score
   it on a held-out corpus to choose `epochs`. It costs time, so pass `None`
@@ -64,6 +68,11 @@ The options have the defaults of the command line.
 
 Save a model with its `save_model(path)` or `save_model_to_writer(writer)`.
 The functions touch no files, so they work on `wasm32-unknown-unknown` too.
+
+The module `litsea::model_file` (not on wasm32) is for a program that trains
+for long, as `litsea train` does: `check(path)` finds out before the training
+whether the model can be written, and `write(path, model)` keeps a model that
+is already there until the new one is complete.
 
 ## Pruning
 

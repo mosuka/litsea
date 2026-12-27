@@ -99,7 +99,7 @@ pub enum SegmentLabel {
 }
 ```
 
-No current model predicts these 18 labels. POS tags come from the two-stage model: stage 1 is a binary boundary classifier that labels each character position `B` (a word starts here) or `O` (continuation), and stage 2 tags each resulting word with one of the 17 UPOS tags. `Extractor::extract_two_stage` collapses `SegmentLabel` to `B`/`O` to train stage 1. The earlier joint model, which predicted one of 18 `B-<UPOS>` / `O` labels per character, was removed; loading such a model file fails with an error that asks you to retrain with `litsea train --pos`.
+No current model predicts these 18 labels. POS tags come from the two-stage model: stage 1 is a binary boundary classifier that labels each character position `B` (a word starts here) or `O` (continuation), and stage 2 tags each resulting word with one of the 17 UPOS tags. Stage 1 is trained on `B` and `O` alone. The earlier joint model, which predicted one of 18 `B-<UPOS>` / `O` labels per character, was removed; loading such a model file fails with an error that asks you to retrain with `litsea train --pos`.
 
 ```rust
 use litsea::upos::SegmentLabel;

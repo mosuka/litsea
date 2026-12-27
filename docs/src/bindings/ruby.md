@@ -99,35 +99,50 @@ A registered word gets a boundary at each edge and none inside, overlapping occu
 | `#segment_tokens(text)` | `Array<Litsea::Token>` with byte offsets |
 | `#segment_with_pos(text)` | `Array<Litsea::Token>` with tags and offsets |
 | `#segment_with_pos_batch(texts)` | `Array<Array<Litsea::Token>>` |
-| `Litsea::Extractor.new(language)#extract(corpus_path, features_path, tsv: false, tag_free: false)` | `nil` (`tsv:` reads the TSV corpus format; `tag_free:` omits the tag-dependent feature templates) |
-| `Litsea::Extractor.new(language)#extract_two_stage(corpus_path, output_prefix, feature_set: "fast", tsv: false)` | `nil` (writes `{output_prefix}.stage1`, `.stage2` and `.lexicon`; `feature_set:` is `"full"`, `"balanced"` or `"fast"`) |
-| `Litsea::Trainer.new(threshold, iterations, features)#train(model, cancel: nil)` | `BinaryMetrics` |
-| `Litsea::Trainer.new(...)#load_model(model_uri)` | `nil` (continues training from an existing model: a path, `file://` or `http(s)://`) |
-| `Litsea::PerceptronTrainer.new(epochs, features)#train(model, cancel: nil)` | `MulticlassMetrics` |
-| `Litsea::TwoStageTrainer.new(epochs, prefix, dominance: 0.99)#train(model, cancel: nil)` | `TwoStageMetrics` |
-| `Litsea::TwoStageTrainer.new(...)#available?` | `false` once `train` has run |
+| `Litsea.train_segmentation(language, corpus, model, epochs: 10, tag_free: false, prune: nil, format: nil, cancel: nil)` | `MulticlassMetrics` |
+| `Litsea.train_pos(language, corpus, model, epochs: 10, feature_set: "fast", dominance: 0.99, format: nil, cancel: nil)` | `TwoStageMetrics` |
+| `Litsea.train_adaboost(language, corpus, model, iterations: 100, threshold: 0.01, tag_free: false, base_model: nil, format: nil, cancel: nil)` | `BinaryMetrics` |
 | `Litsea::CancelToken.new` / `#cancel` / `#reset` / `#cancelled?` | A token / `nil` / `nil` / `true` or `false` |
 | `Litsea.version` | `String`, the `litsea` version |
 | `Litsea.supported_languages` | `Array<String>` |
 
+## Training
+
+`Litsea.train_segmentation` reads a corpus, writes a finished model, and returns how well it fits the corpus:
+
+```ruby
+metrics = Litsea.train_segmentation(:japanese, "corpus.txt", "japanese.model")
+puts format("accuracy: %.2f%%", metrics.accuracy)
+```
+
+There are three trainings:
+
+| Method | Trains | Options and their defaults |
+|--------|--------|----------------------------|
+| `train_segmentation` | A segmentation model, as the bundled ones | `epochs:` (10), `tag_free:` (`false`), `prune:` (`nil`, which keeps every feature) |
+| `train_pos` | A model that segments and tags. Every word of the corpora needs a UPOS tag | `epochs:` (10), `feature_set:` (`"fast"`; or `"balanced"`, `"full"`), `dominance:` (0.99) |
+| `train_adaboost` | A segmentation model of a few kilobytes, by boosting | `iterations:` (100), `threshold:` (0.01), `tag_free:` (`false`), `base_model:` for the path or URL of a model to go on from |
+
+The corpus is a path or an Array of them. All three read from each corpus whether spaces or tabs separate its words; `format: "space"` or `format: "tsv"` says it instead. A name may be a String or a Symbol.
+
+The options are those of [`litsea train`](../litsea-cli/train.md), and the same corpora and options give the same model. [Training Models](../training-guide/training-models.md) says how to choose them.
+
 ## Releasing the GVL
 
-Long-running work — loading a model with `open`, `from_uri` or `Trainer#load_model`, extracting features, training, and the batch methods `segment_batch` and `segment_with_pos_batch` — runs with the Global VM Lock released, so other Ruby threads keep going. That is what makes cancellation useful:
+Long-running work — loading a model with `open` or `from_uri`, training, and the batch methods `segment_batch` and `segment_with_pos_batch` — runs with the Global VM Lock released, so other Ruby threads keep going. That is what makes cancellation useful:
 
 ```ruby
 cancel = Litsea::CancelToken.new
 Thread.new { sleep 60; cancel.cancel }
 
-metrics = Litsea::Trainer.new(0.01, 100_000, "features.txt").train("japanese.model", cancel: cancel)
+metrics = Litsea.train_segmentation(:japanese, "corpus.txt", "japanese.model", epochs: 20, cancel: cancel)
 ```
 
-Cancelling is **not** an error: training stops at its next check point, still writes the partially trained model, and returns its metrics. The binding never installs a signal handler.
+Cancelling is **not** an error: training stops at its next check point, still writes the partially trained model, and returns its metrics; `cancel.cancelled?` tells that it was cut short. Only a training that is cancelled before it has learned anything has no model to write, and raises `Litsea::Error`. The binding never installs a signal handler.
 
-Neither magnus nor rb-sys wraps `rb_thread_call_without_gvl` — magnus lists it among the C functions it does not bind, and it is declared in a header outside rb-sys's generated bindings — so the binding declares it itself in `src/gvl.rs`, behind an `extern "C"` trampoline that catches panics so none can unwind across the C frame. Two tests hold that claim honest: one asserts another Ruby thread keeps ticking during training, and one asserts a cancel from another thread lands inside the training window. Removing the GVL release turns both red.
+Neither magnus nor rb-sys wraps `rb_thread_call_without_gvl` — magnus lists it among the C functions it does not bind, and it is declared in a header outside rb-sys's generated bindings — so the binding declares it itself in `src/gvl.rs`, behind an `extern "C"` trampoline that catches panics so none can unwind across the C frame. A test holds that claim honest: another Ruby thread keeps ticking during training, and its cancel lands inside the training window. Removing the GVL release turns it red.
 
 Segmentation of a single sentence keeps the GVL: it is short enough that releasing it would cost more than the work. `from_bytes` keeps it too, because it reads the bytes of the Ruby String in place.
-
-A `TwoStageTrainer` can only be used once — training collapses stage 1 into an AdaBoost model, which consumes it. `available?` reports the state, and a second `train` raises.
 
 ## Errors
 
@@ -135,10 +150,10 @@ Every error derives from `Litsea::Error`, so one `rescue` handles them all — t
 
 | Error | Raised when |
 |-------|-------------|
-| `Litsea::InvalidArgumentError` | Unknown language name, unknown feature set, reused trainer, `user_words_gate:` outside `0.0`–`1.0`, a `user_word_tags:` value that is not a UPOS tag, `dominance:` outside (0.5, 1.0], an unknown URI scheme |
+| `Litsea::InvalidArgumentError` | Unknown language name, unknown feature set or corpus format, a corpus without the tags `train_pos` needs, an option out of its range, `user_words_gate:` outside `0.0`–`1.0`, a `user_word_tags:` value that is not a UPOS tag, an unknown URI scheme |
 | `Litsea::ModelError` | Download failed, or the file is a legacy joint POS model |
 | `Litsea::IoError` | A file could not be read or written |
-| `Litsea::ParseError` | The model or training data is malformed |
+| `Litsea::ParseError` | The model or the corpus is malformed |
 | `Litsea::UnsupportedError` | The scheme or operation is unavailable in this build |
 | `Litsea::PosUnavailableError` | POS tagging requested from a segmentation-only model |
 

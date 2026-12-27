@@ -15,6 +15,12 @@ namespace Litsea;
 
 function supported_languages(): array {}
 
+function train_adaboost(string $language, mixed $corpus, string $model, int $iterations = 100, float $threshold = 0.01, bool $tag_free = false, ?string $base_model = null, ?string $format = null): BinaryMetrics {}
+
+function train_pos(string $language, mixed $corpus, string $model, int $epochs = 10, ?string $feature_set = null, float $dominance = 0.99, ?string $format = null): TwoStageMetrics {}
+
+function train_segmentation(string $language, mixed $corpus, string $model, int $epochs = 10, bool $tag_free = false, ?int $prune = null, ?string $format = null): MulticlassMetrics {}
+
 function version(): string {}
 
 class BinaryMetrics
@@ -47,26 +53,6 @@ class BinaryMetrics
     private function __construct() {}
 }
 
-class CancelToken
-{
-    public function __construct() {}
-
-    public function cancel(): void {}
-
-    public function isCancelled(): bool {}
-
-    public function reset(): void {}
-}
-
-class Extractor
-{
-    public function __construct(string $language) {}
-
-    public function extract(string $corpus_path, string $features_path, bool $tsv = false, bool $tag_free = false): void {}
-
-    public function extractTwoStage(string $corpus_path, string $output_prefix, ?string $feature_set = null, bool $tsv = false): void {}
-}
-
 class MulticlassMetrics
 {
     /** @var float */
@@ -83,13 +69,6 @@ class MulticlassMetrics
 
     /** Not constructible from PHP: instances come from the extension. */
     private function __construct() {}
-}
-
-class PerceptronTrainer
-{
-    public function __construct(int $num_epochs, string $features_path) {}
-
-    public function train(string $model_path, ?CancelToken $cancel = null): MulticlassMetrics {}
 }
 
 class Segmenter
@@ -138,15 +117,6 @@ class Token implements \Stringable
     public function __toString(): string {}
 }
 
-class Trainer
-{
-    public function __construct(float $threshold, int $num_iterations, string $features_path) {}
-
-    public function loadModel(string $model_uri): void {}
-
-    public function train(string $model_path, ?CancelToken $cancel = null): BinaryMetrics {}
-}
-
 class TwoStageMetrics
 {
     /** @var float */
@@ -163,15 +133,6 @@ class TwoStageMetrics
 
     /** Not constructible from PHP: instances come from the extension. */
     private function __construct() {}
-}
-
-class TwoStageTrainer
-{
-    public function __construct(int $num_epochs, string $features_prefix, float $dominance = 0.99) {}
-
-    public function isAvailable(): bool {}
-
-    public function train(string $model_path, ?CancelToken $cancel = null): TwoStageMetrics {}
 }
 
 class LitseaException extends \Exception

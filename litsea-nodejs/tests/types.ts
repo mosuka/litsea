@@ -6,33 +6,34 @@
 
 import {
   CancelToken,
-  PerceptronTrainer,
-  Trainer,
-  TwoStageTrainer,
+  trainAdaBoost,
+  trainPos,
+  trainSegmentation,
+  type AdaBoostOptions,
   type BinaryMetrics,
   type MulticlassMetrics,
+  type PosOptions,
+  type SegmentationOptions,
   type TwoStageMetrics,
 } from '../index.js'
 
 /**
- * Receives each `train()` result as the metric type the docs name.
+ * Gives each training every option, and receives its result as the metric
+ * type the docs name.
  *
- * @param trainer - An AdaBoost trainer.
- * @param perceptron - An Averaged Perceptron trainer.
- * @param twoStage - A two-stage trainer.
  * @returns The three sets of metrics.
  */
-export async function trainAll(
-  trainer: Trainer,
-  perceptron: PerceptronTrainer,
-  twoStage: TwoStageTrainer,
-): Promise<[BinaryMetrics, MulticlassMetrics, TwoStageMetrics]> {
+export async function trainAll(): Promise<[BinaryMetrics, MulticlassMetrics, TwoStageMetrics]> {
   const cancel = new CancelToken()
-  const binary: BinaryMetrics = await trainer.train('binary.model', cancel)
-  const multiclass: MulticlassMetrics = await perceptron.train('perceptron.model')
-  const stages: TwoStageMetrics = await twoStage.train('two_stage.model')
+  const segmentation: SegmentationOptions = { epochs: 20, tagFree: true, prune: 1000, format: 'space' }
+  const pos: PosOptions = { epochs: 20, featureSet: 'full', dominance: 0.9, format: 'tsv' }
+  const boosting: AdaBoostOptions = { iterations: 9, threshold: 0.1, tagFree: true, baseModel: 'base.model' }
+  const binary: BinaryMetrics = await trainAdaBoost('ja', 'corpus.txt', 'binary.model', boosting, cancel)
+  const multiclass: MulticlassMetrics = await trainSegmentation('ja', ['1.txt', '2.txt'], 'ja.model', segmentation)
+  const stages: TwoStageMetrics = await trainPos('ja', 'corpus.txt', 'pos.model', pos)
+  const plain: MulticlassMetrics = await trainSegmentation('ja', 'corpus.txt', 'ja.model')
   const stage1: MulticlassMetrics = stages.stage1
-  const recall: number = binary.recall + multiclass.macroRecall + stage1.macroRecall
+  const recall: number = binary.recall + multiclass.macroRecall + stage1.macroRecall + plain.macroRecall
   void recall
   return [binary, multiclass, stages]
 }

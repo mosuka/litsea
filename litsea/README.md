@@ -7,7 +7,6 @@ The library provides the following key modules:
 - `segmenter` — Word segmentation (AdaBoost) and two-stage segmentation + POS tagging
 - `corpus` — Corpora of segmented sentences, with or without POS tags
 - `train` — Training a model from a corpus
-- `extractor` — Feature extraction from corpora (with or without POS annotations)
 - `adaboost` — AdaBoost binary classifier for word boundary detection
 - `two_stage` — Two-stage POS model: boundary classifier + candidate-tag lexicon + word-level tagger
 - `perceptron` — Averaged Perceptron, the training-side learner behind both two-stage stages
