@@ -137,7 +137,7 @@ def test_metrics_and_models(tmp_path: Path) -> None:
     segmentation = train_segmentation(Language.JAPANESE, CORPUS, model)
     check_stage(segmentation)
     assert set(segmentation.gold_per_class) == {"B", "O"}
-    seg = Segmenter.open(Language.JAPANESE, model)
+    seg = Segmenter.open(model)
     assert not seg.has_pos
     assert "".join(seg.segment("これはテストです。")) == "これはテストです。"
 
@@ -146,7 +146,7 @@ def test_metrics_and_models(tmp_path: Path) -> None:
     check_stage(pos.stage2)
     assert set(pos.stage1.gold_per_class) == {"B", "O"}
     assert "NOUN" in pos.stage2.gold_per_class
-    seg = Segmenter.open(Language.JAPANESE, model)
+    seg = Segmenter.open(model)
     assert seg.has_pos
     assert all(token.pos is not None for token in seg.segment_with_pos("これはテストです。"))
 
@@ -250,4 +250,4 @@ def test_training_releases_the_gil(tmp_path: Path) -> None:
     )
     # Cancelling is no error: the model is written as far as it was trained.
     check_stage(metrics)
-    assert Segmenter.open(Language.JAPANESE, model).segment("これはテストです。")
+    assert Segmenter.open(model).segment("これはテストです。")

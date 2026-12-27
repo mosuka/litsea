@@ -28,9 +28,9 @@ const (
 )
 
 // mustOpen loads a model, which is closed when the test ends.
-func mustOpen(t testing.TB, language Language, path string, opts ...Option) *Segmenter {
+func mustOpen(t testing.TB, path string, opts ...Option) *Segmenter {
 	t.Helper()
-	segmenter, err := Open(language, path, opts...)
+	segmenter, err := Open(path, opts...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +93,10 @@ func TestTheTokensAreThoseOfTheCLI(t *testing.T) {
 			t.Fatal(err)
 		}
 		text, want := columns[4], columns[5]
-		segmenter := mustOpen(t, language, filepath.Join("models", columns[1]), userWords(t, columns[3])...)
+		segmenter := mustOpen(t, filepath.Join("models", columns[1]), userWords(t, columns[3])...)
+		if segmenter.Language() != language {
+			t.Errorf("%s: the language is %v", columns[1], segmenter.Language())
+		}
 		var got []string
 		switch columns[2] {
 		case "seg":
@@ -132,9 +135,9 @@ func TestTheWaysToLoadAModel(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, load := range map[string]func() (*Segmenter, error){
-		"path":  func() (*Segmenter, error) { return Open(Japanese, japanesePOSModel) },
-		"bytes": func() (*Segmenter, error) { return OpenBytes(Japanese, model) },
-		"URI":   func() (*Segmenter, error) { return OpenURI(Japanese, "file://"+filepath.ToSlash(absolute)) },
+		"path":  func() (*Segmenter, error) { return Open(japanesePOSModel) },
+		"bytes": func() (*Segmenter, error) { return OpenBytes(model) },
+		"URI":   func() (*Segmenter, error) { return OpenURI("file://" + filepath.ToSlash(absolute)) },
 	} {
 		segmenter, err := load()
 		if err != nil {
@@ -150,27 +153,28 @@ func TestTheWaysToLoadAModel(t *testing.T) {
 		}
 		segmenter.Close()
 	}
-	if mustOpen(t, Japanese, japaneseModel).HasPOS() {
+	if mustOpen(t, japaneseModel).HasPOS() {
 		t.Error("a model for segmentation says that it tags")
 	}
 }
 
 func TestModelsThatCannotBeLoaded(t *testing.T) {
-	_, err := Open(Japanese, "no/such.model")
+	_, err := Open("no/such.model")
 	wantKind(t, err, ErrIO)
-	_, err = Open(Language(0), japaneseModel)
+	_, err = Open("models/\xff.model")
 	wantKind(t, err, ErrInvalidArgument)
-	_, err = Open(Japanese, "models/\xff.model")
-	wantKind(t, err, ErrInvalidArgument)
-	_, err = OpenBytes(Japanese, []byte("no model"))
+	_, err = OpenBytes([]byte("no model"))
 	wantKind(t, err, ErrParse)
-	if _, err = OpenBytes(Japanese, nil); err == nil {
+	// A model of Litsea 0.20 or earlier, which does not name its language.
+	_, err = OpenBytes([]byte("litsea-segmentation v2\nUW4:a\t0.5\n0\n"))
+	wantKind(t, err, ErrParse)
+	if _, err = OpenBytes(nil); err == nil {
 		t.Error("a model was loaded from no bytes")
 	}
 	// Nothing listens on the port: the download fails.
-	_, err = OpenURI(Japanese, "http://127.0.0.1:1/japanese.model")
+	_, err = OpenURI("http://127.0.0.1:1/japanese.model")
 	wantKind(t, err, ErrModel)
-	_, err = OpenURI(Japanese, "ftp://127.0.0.1/japanese.model")
+	_, err = OpenURI("ftp://127.0.0.1/japanese.model")
 	wantKind(t, err, ErrInvalidArgument)
 }
 
@@ -178,15 +182,14 @@ func TestModelsThatCannotBeLoaded(t *testing.T) {
 // for itself: here "が" and "é" are written with a combining mark.
 func TestTheTokensCoverTheTextThatWasPassed(t *testing.T) {
 	for _, c := range []struct {
-		language Language
-		model    string
-		text     string
+		model string
+		text  string
 	}{
-		{Japanese, japanesePOSModel, "がくせいがテストです。"},
-		{Vietnamese, "models/vietnamese_pos.model", "Hôm nay trời đẹp quá."},
-		{English, "models/english_pos.model", "  I live in New York.\n"},
+		{japanesePOSModel, "がくせいがテストです。"},
+		{"models/vietnamese_pos.model", "Hôm nay trời đẹp quá."},
+		{"models/english_pos.model", "  I live in New York.\n"},
 	} {
-		segmenter := mustOpen(t, c.language, c.model)
+		segmenter := mustOpen(t, c.model)
 		tokens, err := segmenter.SegmentWithPOS(c.text)
 		if err != nil {
 			t.Fatal(err)
@@ -220,7 +223,7 @@ func TestTheTokensCoverTheTextThatWasPassed(t *testing.T) {
 }
 
 func TestABatchGivesWhatACallForEachTextDoes(t *testing.T) {
-	segmenter := mustOpen(t, Japanese, japanesePOSModel)
+	segmenter := mustOpen(t, japanesePOSModel)
 	texts := []string{japaneseText, "", "東京都に住んでいます。", "a", ""}
 	words, err := segmenter.SegmentBatch(texts)
 	if err != nil {
@@ -256,7 +259,7 @@ func TestABatchGivesWhatACallForEachTextDoes(t *testing.T) {
 }
 
 func TestTextsThatCannotBeSegmented(t *testing.T) {
-	segmenter := mustOpen(t, Japanese, japaneseModel)
+	segmenter := mustOpen(t, japaneseModel)
 	_, err := segmenter.Segment("\xff")
 	wantKind(t, err, ErrInvalidArgument)
 	_, err = segmenter.SegmentBatch([]string{japaneseText, "\xff"})
@@ -271,7 +274,7 @@ func TestTheOptionsOfAUserDictionary(t *testing.T) {
 	const text = "雪だるまを作る"
 	first := func(opts ...Option) Token {
 		t.Helper()
-		tokens, err := mustOpen(t, Japanese, japanesePOSModel, opts...).SegmentWithPOS(text)
+		tokens, err := mustOpen(t, japanesePOSModel, opts...).SegmentWithPOS(text)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -294,16 +297,16 @@ func TestTheOptionsOfAUserDictionary(t *testing.T) {
 		t.Errorf("with a gate of 0.0 the first token is %+v", got)
 	}
 
-	_, err := Open(Japanese, japaneseModel, WithUserWordsGate(1.5))
+	_, err := Open(japaneseModel, WithUserWordsGate(1.5))
 	wantKind(t, err, ErrInvalidArgument)
-	_, err = Open(Japanese, japaneseModel, WithUserWords("\xff\xff"))
+	_, err = Open(japaneseModel, WithUserWords("\xff\xff"))
 	wantKind(t, err, ErrInvalidArgument)
-	_, err = Open(Japanese, japaneseModel, WithUserWordTags(map[string]UPOS{"雪だるま": UPOS(99)}))
+	_, err = Open(japaneseModel, WithUserWordTags(map[string]UPOS{"雪だるま": UPOS(99)}))
 	wantKind(t, err, ErrInvalidArgument)
 }
 
 func TestASegmenterThatIsClosed(t *testing.T) {
-	segmenter := mustOpen(t, Japanese, japanesePOSModel)
+	segmenter := mustOpen(t, japanesePOSModel)
 	for range 2 {
 		if err := segmenter.Close(); err != nil {
 			t.Error(err)
@@ -328,7 +331,7 @@ func TestASegmenterThatIsClosed(t *testing.T) {
 // Goroutines that segment with one segmenter give what one does, and a Close
 // among them fails only the calls that start after it.
 func TestGoroutinesShareASegmenter(t *testing.T) {
-	segmenter := mustOpen(t, Japanese, japanesePOSModel)
+	segmenter := mustOpen(t, japanesePOSModel)
 	texts := []string{japaneseText, "東京都に住んでいます。", strings.Repeat("すもももももももものうち。", 20)}
 	want, err := segmenter.SegmentWithPOSBatch(texts)
 	if err != nil {
@@ -414,7 +417,7 @@ func TestAnObjectIsFreedAfterItsLastUse(t *testing.T) {
 
 // A segmenter nobody closed is freed when the garbage collector finds it.
 func TestASegmenterThatIsUnreachableIsClosed(t *testing.T) {
-	segmenter, err := Open(Japanese, japaneseModel)
+	segmenter, err := Open(japaneseModel)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -90,8 +90,7 @@ cases+=(
 : > "${out}"
 for row in "${cases[@]}"; do
   IFS=$'\t' read -r language model mode words sentence <<< "${row}"
-  args=(segment -l "${language}")
-  [ "${mode}" = "pos" ] && args+=(--pos)
+  args=(segment)
   if [ "${words}" != "-" ]; then
     entries="${words//,/$'\n'}"
     printf '%s\n' "${entries//=/$'\t'}" > "${words_file}"

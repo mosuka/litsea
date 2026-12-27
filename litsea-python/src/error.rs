@@ -37,7 +37,7 @@ create_exception!(
     litsea,
     PosUnavailableError,
     LitseaError,
-    "POS tagging was requested from a segmentation-only model."
+    "POS tagging was requested from a segmentation model."
 );
 
 /// Converts a [`CoreError`] into the matching Python exception.

@@ -11,7 +11,7 @@
 //
 // [Open] loads a model, and the [Segmenter] splits texts with it:
 //
-//	segmenter, err := litsea.Open(litsea.Japanese, "models/japanese.model")
+//	segmenter, err := litsea.Open("models/japanese.model")
 //	if err != nil {
 //		return err
 //	}

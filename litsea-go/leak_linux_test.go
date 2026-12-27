@@ -21,7 +21,7 @@ const mebibyte = 1 << 20
 // has grown by more than a mebibyte, which is less than what the objects would
 // take if none were freed. It asks glibc for that memory, so it is for Linux.
 func TestTheObjectsOfTheLibraryAreFreed(t *testing.T) {
-	segmenter := mustOpen(t, Japanese, japanesePOSModel)
+	segmenter := mustOpen(t, japanesePOSModel)
 	text := strings.Repeat("東京都に住んでいます。すもももももももものうち。", 10)
 	texts := []string{text, text, text, text}
 	refused := []string{strings.Repeat("a", mebibyte), "\xff"}
@@ -60,12 +60,12 @@ func TestTheObjectsOfTheLibraryAreFreed(t *testing.T) {
 		}},
 		// The gate is refused after the words are added.
 		{"the user dictionaries", 50, func() error {
-			_, _ = OpenBytes(Japanese, nil, WithUserWords(words...))
-			_, _ = OpenBytes(Japanese, nil, WithUserWords(words...), WithUserWordsGate(2))
+			_, _ = OpenBytes(nil, WithUserWords(words...))
+			_, _ = OpenBytes(nil, WithUserWords(words...), WithUserWordsGate(2))
 			return nil
 		}},
 		{"the segmenters", 10, func() error {
-			segmenter, err := OpenBytes(Japanese, model)
+			segmenter, err := OpenBytes(model)
 			if err != nil {
 				return err
 			}

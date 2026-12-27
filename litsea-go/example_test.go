@@ -16,7 +16,7 @@ import (
 // are. The documentation quotes their lines (TestTheDocumentationQuotesCodeThatRuns).
 
 func Example() {
-	segmenter, err := litsea.Open(litsea.Japanese, "models/japanese.model")
+	segmenter, err := litsea.Open("models/japanese.model")
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -32,7 +32,7 @@ func Example() {
 }
 
 func ExampleSegmenter_SegmentWithPOS() {
-	segmenter, err := litsea.Open(litsea.Japanese, "models/japanese_pos.model")
+	segmenter, err := litsea.Open("models/japanese_pos.model")
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -54,7 +54,7 @@ func ExampleSegmenter_SegmentWithPOS() {
 }
 
 func ExampleSegmenter_SegmentBatch() {
-	segmenter, err := litsea.Open(litsea.English, "models/english.model")
+	segmenter, err := litsea.Open("models/english.model")
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func ExampleOpenBytes() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	segmenter, err := litsea.OpenBytes(litsea.Japanese, model)
+	segmenter, err := litsea.OpenBytes(model)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -88,7 +88,7 @@ func ExampleOpenBytes() {
 }
 
 func ExampleWithUserWords() {
-	segmenter, err := litsea.Open(litsea.Japanese, "models/japanese.model",
+	segmenter, err := litsea.Open("models/japanese.model",
 		litsea.WithUserWords("雪だるま", "新幹線"))
 	if err != nil {
 		log.Fatal(err)
@@ -105,7 +105,7 @@ func ExampleWithUserWords() {
 }
 
 func ExampleWithUserWordTags() {
-	segmenter, err := litsea.Open(litsea.Japanese, "models/japanese_pos.model",
+	segmenter, err := litsea.Open("models/japanese_pos.model",
 		litsea.WithUserWordTags(map[string]litsea.UPOS{"チャットGPT": litsea.UPOSPropn}))
 	if err != nil {
 		log.Fatal(err)
@@ -122,7 +122,7 @@ func ExampleWithUserWordTags() {
 }
 
 func ExampleError() {
-	_, err := litsea.Open(litsea.Japanese, "no/such.model")
+	_, err := litsea.Open("no/such.model")
 	fmt.Println(errors.Is(err, litsea.ErrIO))
 
 	var failure *litsea.Error

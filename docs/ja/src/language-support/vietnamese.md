@@ -27,7 +27,7 @@ API は、各語を内側の空白も含めて 1 つの文字列として返し�
 
 `litsea segment` はトークンを 1 つの空白でつないで出力するため、語の中の空白は
 1 つの空白として、2 つの語の間の空白トークンは 3 つの空白として表示されます。
-`--pos` を付けると、各語の後のタグが語の終わりを示します。空白トークンには
+品詞モデルでは、各語の後のタグが語の終わりを示します。空白トークンには
 `X` が付きます:
 
 ```text
@@ -158,7 +158,7 @@ dev はスクリプト自身の規則に従っているため、この 2 つの�
 上がり、10,000 特徴量に剪定したモデルは上がりませんでした（−0.20、SE 0.71）。
 そのため `vietnamese.model` は剪定していません。
 
-品詞モデルでは、stage 1 のテンプレートは上のものに `--pos` が加える
+品詞モデルでは、stage 1 のテンプレートは、上のものに、どの品詞モデルも持つ
 タグ依存のテンプレートを足したものです。stage-2 特徴量セット `fast`、
 `balanced`、`full` を 10〜50 エポック（`full` は 100 エポックまで）で比べると、
 dev のタグ付き単語 F1 が最も高かったのは 70 エポックの `full` で、73.93%
@@ -244,9 +244,9 @@ UD Vietnamese-VTB と UD Vietnamese-TueCL のライセンスは CC BY-SA 4.0 で
 ## 使用例
 
 ```sh
-echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." | litsea segment -l vi ./models/vietnamese.model
+echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." | litsea segment ./models/vietnamese.model
 # Tôi   là   sinh viên   trường   Đại học   Bách khoa   Hà Nội .
 
-echo "Ngày 2 tháng 9 năm 1945, Việt Nam tuyên bố độc lập." | litsea segment --pos -l vietnamese ./models/vietnamese_pos.model
+echo "Ngày 2 tháng 9 năm 1945, Việt Nam tuyên bố độc lập." | litsea segment ./models/vietnamese_pos.model
 # Ngày/NOUN  /X 2/NUM  /X tháng/NOUN  /X 9/NUM  /X năm/NOUN  /X 1945/NUM ,/PUNCT  /X Việt Nam/NOUN  /X tuyên bố/VERB  /X độc lập/ADJ ./PUNCT
 ```

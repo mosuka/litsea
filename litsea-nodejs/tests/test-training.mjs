@@ -131,7 +131,7 @@ test('the metrics are those of the training, and the models load', async () => {
   const segmentation = await trainSegmentation('japanese', CORPUS, model)
   assertStage(segmentation)
   assert.deepEqual(Object.keys(segmentation.goldPerClass).toSorted(), ['B', 'O'])
-  let seg = Segmenter.open('japanese', model)
+  let seg = Segmenter.open(model)
   assert.equal(seg.hasPos, false)
   assert.equal(seg.segment('これはテストです。').join(''), 'これはテストです。')
 
@@ -140,7 +140,7 @@ test('the metrics are those of the training, and the models load', async () => {
   assertStage(pos.stage2)
   assert.deepEqual(Object.keys(pos.stage1.goldPerClass).toSorted(), ['B', 'O'])
   assert.ok('NOUN' in pos.stage2.goldPerClass)
-  seg = Segmenter.open('japanese', model)
+  seg = Segmenter.open(model)
   assert.equal(seg.hasPos, true)
   assert.ok(seg.segmentWithPos('これはテストです。').every((token) => typeof token.pos === 'string'))
 
@@ -226,5 +226,5 @@ test('training does not block the event loop, and a cancel token stops it', asyn
   assert.equal(cancel.cancelled, true)
   // Cancelling is no error: the model is written as far as it was trained.
   assertStage(metrics)
-  assert.equal(Segmenter.open('japanese', model).segment('これはテストです。').join(''), 'これはテストです。')
+  assert.equal(Segmenter.open(model).segment('これはテストです。').join(''), 'これはテストです。')
 })

@@ -46,7 +46,7 @@ public class TrainingTest {
     MulticlassMetrics metrics = Trainer.trainSegmentation(Language.JAPANESE, corpus, model);
     assertTrue(metrics.toString(), metrics.accuracy() > 90 && metrics.numInstances() > 0);
     assertModelOfTheCli(model, "segmentation");
-    try (Segmenter segmenter = Segmenter.open(Language.JAPANESE, model)) {
+    try (Segmenter segmenter = Segmenter.open(model)) {
       assertEquals(TEXT, String.join("", segmenter.segment(TEXT)));
     }
   }
@@ -68,7 +68,7 @@ public class TrainingTest {
                 .build());
     assertTrue(metrics.toString(), metrics.tagging().goldPerClass().containsKey("NOUN"));
     assertModelOfTheCli(model, "pos_options");
-    try (Segmenter segmenter = Segmenter.open(Language.JAPANESE, model)) {
+    try (Segmenter segmenter = Segmenter.open(model)) {
       assertTrue(segmenter.hasPos());
       assertEquals(TEXT, String.join("", segmenter.segment(TEXT)));
     }

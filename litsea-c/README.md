@@ -20,7 +20,7 @@ mv litsea-c-x86_64-unknown-linux-gnu-v0.20.0 dist
 
 ## Models are not bundled
 
-The library ships code only. Download a pre-trained model from the [Litsea repository](https://github.com/mosuka/litsea/tree/main/models) and pass its path. The model file identifies itself, and `litsea_segmenter_has_pos` reports whether it tags.
+The library ships code only. Download a pre-trained model from the [Litsea repository](https://github.com/mosuka/litsea/tree/main/models) and pass its path. The model names its language, and `litsea_segmenter_has_pos` reports whether it tags.
 
 ## Usage
 
@@ -29,7 +29,7 @@ The library ships code only. Download a pre-trained model from the [Litsea repos
 ```sh
 export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
 cc -o segment litsea-c/examples/segment.c $(pkg-config --cflags --libs litsea)
-LD_LIBRARY_PATH="$PWD/dist/lib" ./segment japanese models/japanese_pos.model "これはテストです。"
+LD_LIBRARY_PATH="$PWD/dist/lib" ./segment models/japanese_pos.model "これはテストです。"
 ```
 
 ```text

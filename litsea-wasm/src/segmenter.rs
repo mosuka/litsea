@@ -1,7 +1,7 @@
 //! The `Segmenter` class.
 
 use js_sys::{Array, Object};
-use litsea_binding_core::{CoreSegmenter, build_user_dictionary_with_tags, parse_language};
+use litsea_binding_core::{CoreSegmenter, build_user_dictionary_with_tags};
 use wasm_bindgen::prelude::*;
 
 use crate::error::{invalid_argument, map_err};
@@ -61,7 +61,6 @@ impl Segmenter {
     /// Builds a segmenter from raw model bytes.
     ///
     /// # Arguments
-    /// * `language` - A language name or code (`"japanese"`, `"ja"`).
     /// * `data` - The model file contents.
     /// * `user_words` - Optional words to emit as single tokens (issue
     ///   #263); `userWords` in JavaScript.
@@ -75,12 +74,10 @@ impl Segmenter {
     /// The new segmenter.
     ///
     /// # Errors
-    /// Throws an error whose `code` is `invalid_argument` (also for a tag
-    /// that is not a UPOS tag or a gate outside `0.0..=1.0`), `parse`, or
-    /// `model`.
+    /// Throws an error whose `code` is `invalid_argument` (for a tag that is
+    /// not a UPOS tag or a gate outside `0.0..=1.0`) or `parse`.
     #[wasm_bindgen(js_name = fromBytes)]
     pub fn from_bytes(
-        language: &str,
         data: &[u8],
         // Every trailing argument names its optional TypeScript type. With
         // an override on `userWordTags` alone, wasm-bindgen 0.2.127 emitted
@@ -96,7 +93,6 @@ impl Segmenter {
         )]
         user_word_tags: Option<Object>,
     ) -> Result<Segmenter, JsValue> {
-        let language = map_err(parse_language(language))?;
         let word_tags = word_tags(user_word_tags)?;
         let dictionary = map_err(build_user_dictionary_with_tags(
             user_words.as_deref().unwrap_or_default(),
@@ -104,11 +100,11 @@ impl Segmenter {
             user_words_gate,
         ))?;
         Ok(Self {
-            inner: map_err(CoreSegmenter::from_bytes_with(language, data, dictionary))?,
+            inner: map_err(CoreSegmenter::from_bytes_with(data, dictionary))?,
         })
     }
 
-    /// The language this segmenter was built for.
+    /// The language of the model.
     #[wasm_bindgen(getter)]
     pub fn language(&self) -> String {
         self.inner.language().to_string()
@@ -171,7 +167,7 @@ impl Segmenter {
     ///
     /// # Errors
     /// Throws an error with the `pos_unavailable` code when this segmenter
-    /// was built from a segmentation-only model.
+    /// was built from a segmentation model.
     #[wasm_bindgen(js_name = segmentWithPos)]
     pub fn segment_with_pos(&self, text: &str) -> Result<Vec<Token>, JsValue> {
         Ok(map_err(self.inner.segment_with_pos(text))?
@@ -190,7 +186,7 @@ impl Segmenter {
     ///
     /// # Errors
     /// Throws an error with the `pos_unavailable` code when this segmenter
-    /// was built from a segmentation-only model.
+    /// was built from a segmentation model.
     #[wasm_bindgen(js_name = segmentWithPosBatch)]
     pub fn segment_with_pos_batch(&self, texts: Vec<String>) -> Result<Array, JsValue> {
         Ok(map_err(self.inner.segment_with_pos_batch(&texts))?

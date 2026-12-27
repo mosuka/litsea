@@ -5,9 +5,8 @@
 //! template (issues #136/#138/#139). Three consumers derive from the
 //! [`TEMPLATES`] table:
 //!
-//! 1. The string writer ([`crate::segmenter::Segmenter`]'s `write_attributes`),
-//!    which renders feature strings for training and extraction in the
-//!    table's emission order.
+//! 1. The string writer ([`crate::features::FeatureWriter`]), which renders
+//!    the feature strings for training in the table's emission order.
 //! 2. The load-time parser ([`parse_feature_keys`]), which converts a
 //!    trained model's string feature keys into packed integer keys once,
 //!    when the model is compiled into a [`PackedModel`].
@@ -27,15 +26,15 @@
 //! a language's [`TemplateSet`] (from [`Language::templates`]) filters the table
 //! and keeps its order.
 //!
-//! The table also decides which model-format version a feature needs
-//! ([`TemplateGroup::format_version`]): templates added after the format
-//! was first fixed need a version line in the model file, so that an older
-//! engine refuses the file rather than scoring it without them (#336).
+//! The table also decides which features a model can have
+//! ([`FeatureParser`]): a model with a template that this litsea does not
+//! have, or that its language does not use, is refused rather than scored
+//! without it (#504).
 
 use rustc_hash::FxHashMap;
 
-use crate::adaboost::AdaBoost;
 use crate::language::Language;
+use crate::model::boundary::BoundaryModel;
 use crate::syllable::syllable_feature_group;
 
 /// Boundary-tag id for "U" (unknown / padding).
@@ -84,8 +83,7 @@ const fn slot_width(slot: Slot) -> u32 {
 }
 
 /// The group a template belongs to. Groups are what a language opts into
-/// ([`TemplateSet`]) and what decides the model-format version a feature
-/// needs ([`format_version`](Self::format_version)).
+/// ([`TemplateSet`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum TemplateGroup {
     /// Shared by every language.
@@ -103,24 +101,6 @@ pub(crate) enum TemplateGroup {
     /// `SY4..SY7`: the second syllable on each side (#416), alone and with
     /// the first. Outside [`TEMPLATES`], as `Sy`.
     SyWide,
-}
-
-impl TemplateGroup {
-    /// The segmentation-model format version an engine must read to score
-    /// this group's features. Version 1 is the format every released
-    /// engine up to 0.16.0 reads; those engines drop features they cannot
-    /// parse without an error, so a template added later needs a higher
-    /// version, which the model file declares in a version line that older
-    /// engines refuse (see `crate::adaboost`).
-    pub(crate) const fn format_version(self) -> u32 {
-        match self {
-            TemplateGroup::Base | TemplateGroup::Wc => 1,
-            TemplateGroup::Tw => 2,
-            TemplateGroup::Qw => 3,
-            TemplateGroup::Sy => 4,
-            TemplateGroup::SyWide => 5,
-        }
-    }
 }
 
 /// One feature template: a distinct prefix plus an ordered slot list.
@@ -224,53 +204,6 @@ pub(crate) const TEMPLATES: [Template; 49] = [
     g(Qw, 48, "QW3", &[Chr(2), Chr(3), Chr(4), Chr(5)]),
 ];
 
-/// The highest model-format version any template needs: the newest
-/// version this engine reads.
-pub(crate) const MAX_FORMAT_VERSION: u32 = {
-    // The syllable templates are not in TEMPLATES.
-    let mut version = TemplateGroup::SyWide.format_version();
-    let mut i = 0;
-    while i < TEMPLATES.len() {
-        let v = TEMPLATES[i].group.format_version();
-        if v > version {
-            version = v;
-        }
-        i += 1;
-    }
-    version
-};
-
-/// Number of templates whose group needs a model format above version 1.
-const VERSIONED_COUNT: usize = {
-    let mut n = 0;
-    let mut i = 0;
-    while i < TEMPLATES.len() {
-        if TEMPLATES[i].group.format_version() > 1 {
-            n += 1;
-        }
-        i += 1;
-    }
-    n
-};
-
-/// Ids of the templates whose group needs a model format above version 1,
-/// in table order: the only ones [`feature_format_version`] tests, so the
-/// check the model loader makes on every weight line stays a few prefix
-/// comparisons.
-const VERSIONED_IDS: [usize; VERSIONED_COUNT] = {
-    let mut ids = [0; VERSIONED_COUNT];
-    let mut n = 0;
-    let mut i = 0;
-    while i < TEMPLATES.len() {
-        if TEMPLATES[i].group.format_version() > 1 {
-            ids[n] = i;
-            n += 1;
-        }
-        i += 1;
-    }
-    ids
-};
-
 // Every template's payload fits in a `PackedKey` payload.
 const _: () = {
     let mut i = 0;
@@ -341,11 +274,10 @@ impl Template {
     /// # Returns
     /// The packed key for this feature.
     ///
-    /// Test-only since the two-pass scorers: production code (both the
-    /// AdaBoost path and the packed POS path) derives keys at build time
-    /// via [`parse_feature_keys`] and scores through the merged tables, but
-    /// the pack/parse roundtrip tests keep pinning the key encoding that
-    /// the builders decode.
+    /// Test-only since the two-pass scorer: production code derives keys at
+    /// build time via [`parse_feature_keys`] and scores through the merged
+    /// tables, but the pack/parse roundtrip tests keep pinning the key
+    /// encoding that the builders decode.
     #[cfg(test)]
     pub(crate) fn pack(&self, i: usize, tags: &[u8], chars: &[u32], types: &[u8]) -> PackedKey {
         let mut payload = 0u128;
@@ -536,21 +468,11 @@ fn renders(template: &Template, feature: &str) -> bool {
         && feature.as_bytes().get(template.prefix.len()) == Some(&b':')
 }
 
-/// Returns the model-format version an engine must read to score
-/// `feature` (a model-file feature string): the
-/// [`TemplateGroup::format_version`] of its template. A string of no
-/// template needs version 1: every engine ignores strings it cannot parse.
-pub(crate) fn feature_format_version(feature: &str) -> u32 {
-    if let Some(group) = syllable_feature_group(feature) {
-        return group.format_version();
-    }
-    VERSIONED_IDS
-        .iter()
-        .map(|&id| &TEMPLATES[id])
-        .filter(|t| renders(t, feature))
-        .map(|t| t.group.format_version())
-        .max()
-        .unwrap_or(1)
+/// Returns whether `feature` starts as a feature of a boundary model does:
+/// with the prefix of a template, whatever the language, and the `:`
+/// separator.
+pub(crate) fn is_template_feature(feature: &str) -> bool {
+    syllable_feature_group(feature).is_some() || TEMPLATES.iter().any(|t| renders(t, feature))
 }
 
 /// The template groups a language uses, beyond the [`TemplateGroup::Base`]
@@ -640,14 +562,49 @@ pub(crate) fn parse_feature_keys(
     // The prefix ends at the first ':' (no prefix contains one), and the
     // prefixes are distinct, so at most one template matches. One lookup
     // per feature keeps the model load cheap: the loader parses every line.
+    // Every prefix has three bytes, and an array of a known size is compared
+    // without a call.
     let Some((prefix, rest)) = feature.split_once(':') else {
         return;
     };
-    let Some(template) = TEMPLATES.iter().find(|t| t.prefix == prefix) else {
+    let Ok(prefix) = <[u8; 3]>::try_from(prefix.as_bytes()) else {
+        return;
+    };
+    let Some(template) = TEMPLATES.iter().find(|t| t.prefix.as_bytes() == prefix) else {
         return;
     };
     if set.contains(template) {
         parse_slots(language, template.slots, rest, template.id, 0, keys);
+    }
+}
+
+/// Finds out which features a boundary model of a language can have.
+pub(crate) struct FeatureParser {
+    language: Language,
+    templates: TemplateSet,
+    /// Scratch.
+    keys: Vec<PackedKey>,
+}
+
+impl FeatureParser {
+    /// Makes a parser for the features of a language.
+    pub(crate) fn new(language: Language) -> Self {
+        FeatureParser {
+            language,
+            templates: language.templates(),
+            keys: Vec::new(),
+        }
+    }
+
+    /// Returns whether a position of a text of the language can have the
+    /// feature. [`PackedModel::build`] would drop it otherwise.
+    pub(crate) fn is_feature(&mut self, feature: &str) -> bool {
+        if let Some(group) = syllable_feature_group(feature) {
+            return self.templates.contains_group(group);
+        }
+        self.keys.clear();
+        parse_feature_keys(self.language, self.templates, feature, &mut self.keys);
+        !self.keys.is_empty()
     }
 }
 
@@ -701,15 +658,8 @@ fn parse_slots(
     }
 }
 
-/// An [`AdaBoost`]-format model compiled for two-pass scoring in
+/// The weights of a [`BoundaryModel`] compiled for two-pass scoring in
 /// `segment()`.
-///
-/// "AdaBoost model" here means the on-disk format/struct, not necessarily
-/// AdaBoost boosting as the training algorithm: this also compiles
-/// two-stage models' stage-1 boundary classifier, which is trained as a
-/// 2-class Averaged Perceptron and losslessly collapsed into `AdaBoost`
-/// format (see [`crate::train`]'s module docs) before it ever reaches this
-/// builder.
 ///
 /// Char-bearing templates live in merged-vector hash tables — one probe
 /// covers a whole family at a text position, and the contributions are
@@ -719,7 +669,7 @@ fn parse_slots(
 /// hash-map miss); [`build`](Self::build) keeps only the views the two
 /// passes read: the `uc`/`bc`/`tc` scatter vectors of the type-only tables
 /// and the [`SequentialFold`] of the tag-dependent ones (issue #318). The
-/// bias is read from the learner.
+/// bias is not part of it.
 ///
 /// A group's table is non-empty only if the [`TemplateSet`] the model was
 /// built for contains the group ([`build`](Self::build) parses only the
@@ -854,9 +804,9 @@ impl SequentialFold {
 }
 
 impl PackedModel {
-    /// Compiles the learner's string-keyed weights into the two-pass
+    /// Compiles the string-keyed weights of a model into the two-pass
     /// scoring tables for `language` and the templates of `set`. Called
-    /// once per model (re)load, not on the hot path.
+    /// once per segmenter, not on the hot path.
     ///
     /// Dense-eligible templates get a 0.0-initialized table sized by
     /// [`Template::dense_size`]; `UW*`/`BW*`/`TW*`/`QW*` keys are decoded
@@ -868,12 +818,12 @@ impl PackedModel {
     /// * `language` - The language whose type codes to compile with.
     /// * `set` - The templates to compile (the language's, from
     ///   [`Language::templates`], outside tests).
-    /// * `learner` - The learner whose feature weights to compile.
+    /// * `model` - The model whose weights to compile.
     ///
     /// # Returns
-    /// A `PackedModel` mirroring every feature of `learner` that the
+    /// A `PackedModel` mirroring every feature of `model` that the
     /// attribute writer can generate for `language` and `set`.
-    pub(crate) fn build(language: Language, set: TemplateSet, learner: &AdaBoost) -> Self {
+    pub(crate) fn build(language: Language, set: TemplateSet, model: &BoundaryModel) -> Self {
         let type_radix = language.type_codes().len();
         let mut uw: FxHashMap<u32, [f64; 6]> = FxHashMap::default();
         let mut bw: FxHashMap<u64, [f64; 3]> = FxHashMap::default();
@@ -887,7 +837,7 @@ impl PackedModel {
             .map(|t| if t.is_dense() { vec![0.0; t.dense_size(type_radix)] } else { Vec::new() })
             .collect();
         let mut keys = Vec::new();
-        for (feature, weight) in learner.feature_weights() {
+        for (feature, weight) in model.weights() {
             if let Some(group) = syllable_feature_group(feature) {
                 if set.contains_group(group) {
                     sy_wide |= group == TemplateGroup::SyWide;
@@ -1084,66 +1034,25 @@ mod tests {
 
     #[test]
     fn test_template_groups_match_id_ranges() {
-        // The language-gated groups are exactly the WC/TW/QW id ranges; TW
-        // needs model format version 2 and QW version 3, the others 1.
+        // The language-gated groups are exactly the WC/TW/QW id ranges.
         for template in &TEMPLATES {
             let id = usize::from(template.id);
             let group = template.group;
             assert_eq!(group == TemplateGroup::Wc, WC_IDS.contains(&id), "{}", template.prefix);
             assert_eq!(group == TemplateGroup::Tw, TW_IDS.contains(&id), "{}", template.prefix);
             assert_eq!(group == TemplateGroup::Qw, QW_IDS.contains(&id), "{}", template.prefix);
-            let version = match group {
-                TemplateGroup::Tw => 2,
-                TemplateGroup::Qw => 3,
-                TemplateGroup::Sy | TemplateGroup::SyWide => {
-                    unreachable!("SY templates are not in TEMPLATES")
-                }
-                TemplateGroup::Base | TemplateGroup::Wc => 1,
-            };
-            assert_eq!(group.format_version(), version, "{}", template.prefix);
         }
-        assert_eq!(TemplateGroup::Sy.format_version(), 4);
-        assert_eq!(TemplateGroup::SyWide.format_version(), 5);
-        assert_eq!(MAX_FORMAT_VERSION, 5);
-        assert_eq!(VERSIONED_IDS.to_vec(), TW_IDS.chain(QW_IDS).collect::<Vec<_>>());
     }
 
     #[test]
-    fn test_feature_format_version() {
-        for f in ["TW1:abc", "TW4:B2B1あ", "TW2:x\t0.5"] {
-            assert_eq!(feature_format_version(f), 2, "{f}");
+    fn test_is_template_feature() {
+        for f in ["UW1:あ", "TQ1:UOOI", "QW3:あいうE1", "SY1:", "SY7:ང ས", "UW1:"] {
+            assert!(is_template_feature(f), "{f}");
         }
-        for f in ["QW1:abcd", "QW3:あいうE1", "QW2:wxyz\t0.5"] {
-            assert_eq!(feature_format_version(f), 3, "{f}");
-        }
-        for f in ["SY1:hôm", "SY2:</s>", "SY3:<s> nay", "SY1:", "SY3:a b\t0.5"] {
-            assert_eq!(feature_format_version(f), 4, "{f}");
-        }
-        for f in ["SY4:<s>", "SY5:ང", "SY6:ང ས", "SY7:ང ས\t0.5"] {
-            assert_eq!(feature_format_version(f), 5, "{f}");
-        }
-        // Templates of version 1, strings of no template, and near-misses
-        // without the ':' separator or with another prefix need version 1.
         for f in [
-            "UW1:あ",
-            "WC1:あI",
-            "TQ1:UOOI",
-            "TW1",
-            "TW5:abc",
-            "XTW1:abc",
-            "QW1",
-            "QW4:abcd",
-            "XQW1:abcd",
-            "SY1",
-            "SY4",
-            "SY8:hôm",
-            "SY0:hôm",
-            "XSY1:hôm",
-            "sy1:hôm",
-            "ZZZ:x",
-            "",
+            "TW1", "TW5:abc", "XTW1:abc", "SY1", "SY8:hôm", "SY0:hôm", "sy1:hôm", "12:30", "",
         ] {
-            assert_eq!(feature_format_version(f), 1, "{f}");
+            assert!(!is_template_feature(f), "{f}");
         }
     }
 
@@ -1429,17 +1338,29 @@ mod tests {
             let mut keys = Vec::new();
             parse_feature_keys(language, language.templates(), feature, &mut keys);
             assert!(keys.is_empty(), "{language}: {feature:?} should not parse");
+            assert!(!FeatureParser::new(language).is_feature(feature), "{language}: {feature:?}");
+        }
+        // Each language has the syllable templates it uses.
+        for (language, near, wide) in [
+            (Language::Vietnamese, true, false),
+            (Language::ClassicalTibetan, true, true),
+            (Language::English, false, false),
+        ] {
+            let mut parser = FeatureParser::new(language);
+            assert_eq!(parser.is_feature("SY3:a b"), near, "{language}");
+            assert_eq!(parser.is_feature("SY4:a"), wide, "{language}");
+            // A parser can be used again.
+            assert!(parser.is_feature("UW4:a"), "{language}");
+            assert!(!parser.is_feature("UW4:"), "{language}");
         }
     }
 
     #[test]
     fn test_packed_model_build_skips_foreign_features() {
         let model = "UW4:い\t0.5\nBC2:OI\t-0.25\nUC1:SN\t1.0\nZZZ:x\t2.0\n0.0\n";
-        let mut learner = AdaBoost::new(0.01, 100);
-        learner.load_model_from_reader(model.as_bytes()).unwrap();
+        let model = BoundaryModel::from_text(model);
 
-        let packed =
-            PackedModel::build(Language::Japanese, Language::Japanese.templates(), &learner);
+        let packed = PackedModel::build(Language::Japanese, Language::Japanese.templates(), &model);
         // UW4:い (char-bearing) lands in the merged uw table at family slot
         // 3; BC2:OI (tag/type-only) lands in its dense table; UC1:SN (Korean
         // code) and ZZZ:x parse for no Japanese template and are skipped.
@@ -1459,10 +1380,8 @@ mod tests {
     #[test]
     fn test_packed_model_build_skips_groups_outside_the_set() {
         // WC, TW and QW lines compile only for a set with their group.
-        let model =
-            "litsea-segmentation v3\nWC1:いI\t0.5\nTW2:あいう\t0.25\nQW2:あいうえ\t0.125\n0.0\n";
-        let mut learner = AdaBoost::new(0.01, 100);
-        learner.load_model_from_reader(model.as_bytes()).unwrap();
+        let model = "WC1:いI\t0.5\nTW2:あいう\t0.25\nQW2:あいうえ\t0.125\n0.0\n";
+        let model = BoundaryModel::from_text(model);
         let sizes = |wc, tw, qw| {
             let packed = PackedModel::build(
                 Language::Japanese,
@@ -1473,7 +1392,7 @@ mod tests {
                     sy: false,
                     sy_wide: false,
                 },
-                &learner,
+                &model,
             );
             (packed.wc.len(), packed.tw.len(), packed.qw.len())
         };
@@ -1488,12 +1407,11 @@ mod tests {
         // SY lines (#333) go to the string-keyed sy table, with their
         // weights, for a set with SY; without SY they compile to nothing.
         // Either way the other features compile as usual.
-        let model = "litsea-segmentation v4\nSY1:hôm\t0.5\nSY3:hôm nay\t0.25\n\
+        let model = "SY1:hôm\t0.5\nSY3:hôm nay\t0.25\n\
                      SY2:</s>\t-0.125\nUW4:a\t0.1\n0.0\n";
-        let mut learner = AdaBoost::new(0.01, 100);
-        learner.load_model_from_reader(model.as_bytes()).unwrap();
+        let model = BoundaryModel::from_text(model);
         let packed =
-            PackedModel::build(Language::Vietnamese, Language::Vietnamese.templates(), &learner);
+            PackedModel::build(Language::Vietnamese, Language::Vietnamese.templates(), &model);
         assert_eq!(packed.sy.len(), 3);
         assert_eq!(packed.sy.get("SY1:hôm"), Some(&0.5));
         assert_eq!(packed.sy.get("SY3:hôm nay"), Some(&0.25));
@@ -1503,7 +1421,7 @@ mod tests {
             sy: false,
             ..Language::Vietnamese.templates()
         };
-        let packed = PackedModel::build(Language::Vietnamese, without, &learner);
+        let packed = PackedModel::build(Language::Vietnamese, without, &model);
         assert!(packed.sy.is_empty());
         assert_eq!(packed.uw.len(), 1);
     }
@@ -1512,25 +1430,24 @@ mod tests {
     fn test_packed_model_build_keeps_wide_syllable_features_of_the_set() {
         // SY4..SY7 lines (#416) are kept for a set with the wide templates
         // only, and the model says whether it has any.
-        let model = "litsea-segmentation v5\nSY1:ང\t0.5\nSY4:ས\t0.25\nSY7:ང ས\t0.125\n0.0\n";
-        let mut learner = AdaBoost::new(0.01, 100);
-        learner.load_model_from_reader(model.as_bytes()).unwrap();
+        let model = "SY1:ང\t0.5\nSY4:ས\t0.25\nSY7:ང ས\t0.125\n0.0\n";
+        let model = BoundaryModel::from_text(model);
         let tibetan = Language::ClassicalTibetan;
-        let packed = PackedModel::build(tibetan, tibetan.templates(), &learner);
+        let packed = PackedModel::build(tibetan, tibetan.templates(), &model);
         assert_eq!(packed.sy.len(), 3);
         assert!(packed.sy_wide);
         let near = TemplateSet {
             sy_wide: false,
             ..tibetan.templates()
         };
-        let packed = PackedModel::build(tibetan, near, &learner);
+        let packed = PackedModel::build(tibetan, near, &model);
         assert_eq!(packed.sy.keys().collect::<Vec<_>>(), ["SY1:ང"]);
         assert!(!packed.sy_wide);
         let none = TemplateSet {
             sy: false,
             ..tibetan.templates()
         };
-        assert!(PackedModel::build(tibetan, none, &learner).sy.is_empty());
+        assert!(PackedModel::build(tibetan, none, &model).sy.is_empty());
     }
 
     #[test]
@@ -1554,9 +1471,8 @@ mod tests {
     #[test]
     fn test_has_tag_features_flag() {
         fn build(model: &str) -> PackedModel {
-            let mut learner = AdaBoost::new(0.01, 100);
-            learner.load_model_from_reader(model.as_bytes()).unwrap();
-            PackedModel::build(Language::Japanese, Language::Japanese.templates(), &learner)
+            let model = BoundaryModel::from_text(model);
+            PackedModel::build(Language::Japanese, Language::Japanese.templates(), &model)
         }
 
         // Tag-free model: only static-pass families -> pointwise.
@@ -1638,9 +1554,8 @@ mod tests {
         // Typ(2), Typ(3)] (id 37) exercises the deepest mixed-radix case;
         // rendered for Japanese with p3=O, types A,N,I.
         let model = "TQ4:OANI\t0.75\n0.0\n";
-        let mut learner = AdaBoost::new(0.01, 100);
-        learner.load_model_from_reader(model.as_bytes()).unwrap();
-        let packed = PackedModel::build(Language::Japanese, TemplateSet::ALL, &learner);
+        let model = BoundaryModel::from_text(model);
+        let packed = PackedModel::build(Language::Japanese, TemplateSet::ALL, &model);
 
         // The fold keeps it in the p3 table at p3 = O and c2..c4 = A,N,I
         // (type ids 2, 3, 6), for every c1 since TQ4 does not read c1, and
@@ -1760,9 +1675,8 @@ mod tests {
     fn test_sequential_fold_only_for_tag_models() {
         // Pointwise models skip the sequential pass, so they carry no fold.
         let build = |model: &str| {
-            let mut learner = AdaBoost::new(0.01, 100);
-            learner.load_model_from_reader(model.as_bytes()).unwrap();
-            PackedModel::build(Language::Japanese, Language::Japanese.templates(), &learner)
+            let model = BoundaryModel::from_text(model);
+            PackedModel::build(Language::Japanese, Language::Japanese.templates(), &model)
         };
         let pointwise = build("UW3:あ\t0.5\nBC2:OI\t-0.25\n0.0\n");
         assert!(pointwise.fold.p2_types.is_empty() && pointwise.fold.p3_types.is_empty());
@@ -1860,10 +1774,8 @@ mod tests {
         // family: each weight lands in its family slot and nothing else
         // is set.
         let model = "UC3:I\t0.1\nBC2:HI\t0.2\nTC4:IHK\t0.3\n0.0\n";
-        let mut learner = AdaBoost::new(0.01, 100);
-        learner.load_model_from_reader(model.as_bytes()).unwrap();
-        let packed =
-            PackedModel::build(Language::Japanese, Language::Japanese.templates(), &learner);
+        let model = BoundaryModel::from_text(model);
+        let packed = PackedModel::build(Language::Japanese, Language::Japanese.templates(), &model);
         let t = 8usize;
         // Japanese ids: I=6, H=5, K=7. UC3 = family slot 2; BC2 = slot 1;
         // TC4 = slot 3.
@@ -1880,10 +1792,8 @@ mod tests {
         // Family slots and key layouts of the merged tables, including
         // sentinel chars and both WC slot orders (WC2 renders type first).
         let model = "UW1:B2\t0.1\nUW6:あ\t0.2\nBW1:B1あ\t0.3\nBW3:あい\t0.4\nWC2:Iい\t0.5\nWC4:いI\t0.6\n0.0\n";
-        let mut learner = AdaBoost::new(0.01, 100);
-        learner.load_model_from_reader(model.as_bytes()).unwrap();
-        let packed =
-            PackedModel::build(Language::Japanese, Language::Japanese.templates(), &learner);
+        let model = BoundaryModel::from_text(model);
+        let packed = PackedModel::build(Language::Japanese, Language::Japanese.templates(), &model);
 
         let b1 = SENTINEL_BASE + 2;
         let b2 = SENTINEL_BASE + 1;
@@ -1910,10 +1820,9 @@ mod tests {
         // Each TW weight lands at the tw_key of its three characters
         // (sentinels included) in its family slot; TW1 and TW4 of the same
         // triple share a row. Nothing reaches the other char tables.
-        let model = "litsea-segmentation v2\nTW1:B2B1あ\t0.1\nTW2:あいう\t0.2\nTW4:あいう\t0.4\nTW3:いうE1\t0.3\n0.0\n";
-        let mut learner = AdaBoost::new(0.01, 100);
-        learner.load_model_from_reader(model.as_bytes()).unwrap();
-        let packed = PackedModel::build(Language::Japanese, TemplateSet::ALL, &learner);
+        let model = "TW1:B2B1あ\t0.1\nTW2:あいう\t0.2\nTW4:あいう\t0.4\nTW3:いうE1\t0.3\n0.0\n";
+        let model = BoundaryModel::from_text(model);
+        let packed = PackedModel::build(Language::Japanese, TemplateSet::ALL, &model);
 
         let (b2, b1, e1) = (SENTINEL_BASE + 1, SENTINEL_BASE + 2, SENTINEL_BASE + 3);
         let (a, i, u) = (u32::from('あ'), u32::from('い'), u32::from('う'));
@@ -1930,11 +1839,10 @@ mod tests {
         // Each QW weight lands at the qw_key of its four characters
         // (sentinels included) in its family slot; QW1 and QW3 of the same
         // 4-gram share a row. Nothing reaches the other char tables.
-        let model = "litsea-segmentation v3\nQW1:B2B1あい\t0.1\nQW2:あいうえ\t0.2\n\
+        let model = "QW1:B2B1あい\t0.1\nQW2:あいうえ\t0.2\n\
                      QW3:あいうえ\t0.4\nQW3:いうえE1\t0.3\n0.0\n";
-        let mut learner = AdaBoost::new(0.01, 100);
-        learner.load_model_from_reader(model.as_bytes()).unwrap();
-        let packed = PackedModel::build(Language::Japanese, TemplateSet::ALL, &learner);
+        let model = BoundaryModel::from_text(model);
+        let packed = PackedModel::build(Language::Japanese, TemplateSet::ALL, &model);
 
         let (b2, b1, e1) = (SENTINEL_BASE + 1, SENTINEL_BASE + 2, SENTINEL_BASE + 3);
         let (a, i, u, e) = (u32::from('あ'), u32::from('い'), u32::from('う'), u32::from('え'));

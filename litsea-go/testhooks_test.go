@@ -12,7 +12,7 @@ import (
 // working after it.
 func TestAPanicOfTheLibraryIsAnError(t *testing.T) {
 	wantKind(t, libraryPanic(), ErrPanic)
-	if _, err := mustOpen(t, Japanese, japaneseModel).Segment(japaneseText); err != nil {
+	if _, err := mustOpen(t, japaneseModel).Segment(japaneseText); err != nil {
 		t.Error(err)
 	}
 }

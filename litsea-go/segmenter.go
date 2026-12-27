@@ -42,28 +42,28 @@ type Segmenter struct {
 	cleanup runtime.Cleanup
 }
 
-// Open loads a model from a file. The language is the one the model was
-// trained for. The options give it a user dictionary: [WithUserWords],
+// Open loads a model from a file. The model says what language it is for, and
+// whether it tags. The options give it a user dictionary: [WithUserWords],
 // [WithUserWordTags] and [WithUserWordsGate].
 //
 // It fails with [ErrIO] when the file cannot be read, with [ErrParse] when it
-// is no model, and with [ErrInvalidArgument] for a language or an option that
-// is not valid.
-func Open(language Language, path string, opts ...Option) (*Segmenter, error) {
+// is no model that this version of Litsea reads, and with
+// [ErrInvalidArgument] for an option that is not valid.
+func Open(path string, opts ...Option) (*Segmenter, error) {
 	return open(opts, func(dictionary *C.LitseaUserDictionary, out **C.LitseaSegmenter, cerr **C.LitseaError) C.LitseaStatus {
 		p, n := textArg(path)
 		defer runtime.KeepAlive(path)
-		return C.litsea_segmenter_from_path(C.LitseaLanguage(language), p, n, dictionary, out, cerr)
+		return C.litsea_segmenter_from_path(p, n, dictionary, out, cerr)
 	})
 }
 
 // OpenBytes loads a model from its bytes, the contents of a model file, which
 // it does not keep. The other arguments and the failures are those of [Open].
-func OpenBytes(language Language, model []byte, opts ...Option) (*Segmenter, error) {
+func OpenBytes(model []byte, opts ...Option) (*Segmenter, error) {
 	return open(opts, func(dictionary *C.LitseaUserDictionary, out **C.LitseaSegmenter, cerr **C.LitseaError) C.LitseaStatus {
 		p, n := (*C.uint8_t)(unsafe.Pointer(unsafe.SliceData(model))), C.size_t(len(model))
 		defer runtime.KeepAlive(model)
-		return C.litsea_segmenter_from_bytes(C.LitseaLanguage(language), p, n, dictionary, out, cerr)
+		return C.litsea_segmenter_from_bytes(p, n, dictionary, out, cerr)
 	})
 }
 
@@ -71,11 +71,11 @@ func OpenBytes(language Language, model []byte, opts ...Option) (*Segmenter, err
 // https:// URL, and returns when the model is there. The other arguments and
 // the failures are those of [Open]; a download that fails is [ErrModel], and
 // a URL for a library built without downloads [ErrUnsupported].
-func OpenURI(language Language, uri string, opts ...Option) (*Segmenter, error) {
+func OpenURI(uri string, opts ...Option) (*Segmenter, error) {
 	return open(opts, func(dictionary *C.LitseaUserDictionary, out **C.LitseaSegmenter, cerr **C.LitseaError) C.LitseaStatus {
 		p, n := textArg(uri)
 		defer runtime.KeepAlive(uri)
-		return C.litsea_segmenter_from_uri(C.LitseaLanguage(language), p, n, dictionary, out, cerr)
+		return C.litsea_segmenter_from_uri(p, n, dictionary, out, cerr)
 	})
 }
 
@@ -117,7 +117,7 @@ func (s *Segmenter) Close() error {
 	return nil
 }
 
-// Language returns the language the segmenter was made for.
+// Language returns the language of the model.
 func (s *Segmenter) Language() Language {
 	return s.language
 }

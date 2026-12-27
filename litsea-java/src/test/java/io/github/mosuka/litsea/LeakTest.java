@@ -97,8 +97,7 @@ class LeakTest {
 
   @Test
   void theResultsAreFreed() throws Exception {
-    try (Segmenter segmenter =
-        Segmenter.open(Language.JAPANESE, TestSupport.model("japanese_pos.model"))) {
+    try (Segmenter segmenter = Segmenter.open(TestSupport.model("japanese_pos.model"))) {
       // Enough calls that a leak of the numbers of each result passes the limit.
       assertFreed("the results", 20000, 16 * MEBIBYTE, () -> segmenter.segmentWithPos(TEXT));
     }
@@ -106,8 +105,7 @@ class LeakTest {
 
   @Test
   void theResultsOfBatchesAreFreed() throws Exception {
-    try (Segmenter segmenter =
-        Segmenter.open(Language.JAPANESE, TestSupport.model("japanese_pos.model"))) {
+    try (Segmenter segmenter = Segmenter.open(TestSupport.model("japanese_pos.model"))) {
       List<String> texts = List.of(TEXT, TEXT, TEXT, TEXT);
       assertFreed(
           "the results of batches",
@@ -154,8 +152,8 @@ class LeakTest {
         500,
         64 * MEBIBYTE,
         () -> {
-          failing(() -> Segmenter.fromBytes(Language.JAPANESE, new byte[0], options));
-          failing(() -> Segmenter.fromBytes(Language.JAPANESE, new byte[0], refused));
+          failing(() -> Segmenter.fromBytes(new byte[0], options));
+          failing(() -> Segmenter.fromBytes(new byte[0], refused));
         });
   }
 
@@ -167,7 +165,7 @@ class LeakTest {
         60,
         64 * MEBIBYTE,
         () -> {
-          try (Segmenter segmenter = Segmenter.fromBytes(Language.JAPANESE, model)) {
+          try (Segmenter segmenter = Segmenter.fromBytes(model)) {
             segmenter.segment("東京");
           }
         });
@@ -185,18 +183,19 @@ class LeakTest {
         60,
         64 * MEBIBYTE,
         () -> {
-          Segmenter.fromBytes(Language.JAPANESE, model).segment("東京");
+          Segmenter.fromBytes(model).segment("東京");
           collect();
         });
   }
 
   @Test
   void theCancelTokensAreFreed() throws Exception {
-    // A token takes some tens of bytes.
+    // A token takes some tens of bytes. A million of them do not fit in the memory that earlier
+    // tests gave back to the allocator.
     assertFreed(
         "the cancel tokens",
-        200_000,
-        8 * MEBIBYTE,
+        1_000_000,
+        32 * MEBIBYTE,
         () -> {
           try (CancelToken cancel = new CancelToken()) {
             cancel.cancel();

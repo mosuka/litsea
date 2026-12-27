@@ -14,10 +14,10 @@ https://github.com/mosuka/litsea/releases/download/<tag>/japanese_pos.model
 
 これらの URL はリリースごとに固定で、必要な言語だけを取得できます（1 つあたり 86KB〜16MB）。これにより次の 2 つが可能になります。
 
-- CLI は URL を直接受け取れます（CLI は常に `remote_model` feature 付きでビルドされます）。ライブラリも `remote_model` feature を有効にすれば受け取れます: `litsea segment -l japanese https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model`
+- CLI は URL を直接受け取れます（CLI は常に `remote_model` feature 付きでビルドされます）。ライブラリも `remote_model` feature を有効にすれば受け取れます: `litsea segment https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model`
 - `fromUri` を持たない [WebAssembly バインディング](bindings/wasm.md)でも、ページ側で `fetch` してバイト列を `Segmenter.fromBytes` に渡せます
 
-`main` ではなくリリースタグを指定しておくと、デプロイ先のモデル重みが固定されます。モデルはリリース間で再学習されることがあり、held-out スコアもそれに伴って変わります。
+モデルは、使っている Litsea と同じ版のリリースのものを使ってください。モデルの形式は版によって変わることがあり、Litsea 0.20 以前のモデルは読み込めません（[互換性](advanced/model-file-format.md#互換性)を参照）。また、`main` ではなくリリースタグを指定しておくと、デプロイ先のモデル重みが固定されます。モデルはリリース間で再学習されることがあり、held-out スコアもそれに伴って変わります。
 
 ## モデルカタログ
 
@@ -32,9 +32,7 @@ https://github.com/mosuka/litsea/releases/download/<tag>/japanese_pos.model
 ください。
 
 **アルゴリズムについての注記**: 単語分割モデル（`<language>.model`）は 2 クラス（境界／非境界）の Averaged Perceptron として学習した後、
-特徴量ごとの 2 つの重みを 1 つに畳み込んでいます（issue #165）。ファイル自体は従来どおり
-プレーンな AdaBoost テキスト形式のままで、`Segmenter::with_learner` /
-`AdaBoost::load_model_from_path` は無変更で動作します。この畳み込みで判定は変わりません:
+特徴量ごとの 2 つの重みを 1 つに畳み込んでいます（issue #165）。この畳み込みで判定は変わりません:
 境界のクラスの重みがもう一方の重み以上なら、その位置から語が始まるので、意味を持つのは
 2 つの重みの差だけです。この方法で学習した perceptron は、
 同じコーパス・同じテンプレートで AdaBoost の presence-stump 弱学習器より
@@ -290,8 +288,7 @@ held-out の単語 F1 は 5.11 ポイント上がりました。機能語のク�
 
 古典チベット語は各音節の後に tsheg という記号を書き、語の区切りは書きません
 （issue #416）。`SY` テンプレートは、tsheg の両側の 2 つずつの音節を丸ごと読みます。
-`SY4`〜`SY7` があるため、モデルの形式は `v5` で、litsea 0.20.0 以前は読み込みを拒否
-します。コーパスには test 分割がなく、同梱のモデルはその全体で学習しているため、
+`SY4`〜`SY7` はチベット語だけのテンプレートです。コーパスには test 分割がなく、同梱のモデルはその全体で学習しているため、
 held-out の値は、3 組のテキストのうち 2 組から同じ方法で学習したモデルを、残りの
 1 組の末尾 5 分の 1 のページで採点したものです。このページは `resources/eval/` の
 ゴールドファイルと同じもので、同梱のモデルにとっては held-out では**ありません**。
@@ -678,7 +675,7 @@ UD Chinese-GSD の train 分割を学習データに含め、それぞれの側�
 文字位置ごとに全 UPOS クラスを採点する代わりに、二値の境界分類器で分割し、
 確定した各単語を候補タグ語彙表と単語単位のタガーでタグ付けします。
 
-held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して `litsea evaluate --pos` で測定した
+held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して `litsea evaluate` で測定した
 単語 / タグ付き単語 F1 です（[モデルの評価](training-guide/evaluating-models.md)を
 参照）。広東語の行は、`cantonese.model` と同じく、UD Cantonese-HK の文書を学習から
 除いて測ったもので、ラオ語の行は HVULao_NLP の test 分割で、フランス語の行は UD French-GSD の test 分割で、スペイン語の行は UD Spanish-GSD と Spanish-AnCora の test 分割で、ポルトガル語の行は UD Portuguese-Alienista と -Porttinari の test 分割で、古典チベット語の行は `classical_tibetan.model` と同じく学習から除いたテキストで測ったものです。日本語や中国語のような言語は空白を使わずに表記される
@@ -810,7 +807,7 @@ stage 1 は、英語のほぼすべての語境界を示す空白文字を一度
 いませんでした。stage 2 の文脈特徴量（`L*`/`R*`/`cl*`/`cr*`）も影響を
 受けており、推論時に単語の隣は通常空白であるのに対し、空白非保持の
 学習では次の単語の文字になっていました。どちらも現在は
-`segment --pos` が実際に計算するものと一致しています。
+`segment` が実際に計算するものと一致しています。
 
 ### thai_pos.model
 
@@ -1005,7 +1002,7 @@ DANTEStocks で 0.49 ポイント（標準誤差 0.11）上回り、ほかでは
 #### 使用方法
 
 ```sh
-echo "これはテストです。" | litsea segment --pos -l japanese models/japanese_pos.model
+echo "これはテストです。" | litsea segment models/japanese_pos.model
 ```
 
 出力:
@@ -1017,8 +1014,7 @@ echo "これはテストです。" | litsea segment --pos -l japanese models/jap
 ## モデルの選択
 
 - **単語分割**には、テキストの言語のモデル `<language>.model` を使用（[サポート言語](language-support/overview.md#サポート言語)を参照）
-- **品詞推定**には**二段構成**モデル（`<language>_pos.model`）を
-  `segment --pos` / `evaluate --pos` とともに使用してください
+- **品詞推定**には `<language>_pos.model` を使用してください
   （アーキテクチャと実測値は
   [二段構成タグ付け](algorithm/two-stage-tagging.md)を参照。英語については
   特に、`english_pos.model` の分割品質に頼る前に上記のプロトコルについての

@@ -16,7 +16,7 @@ use litsea_binding_core::{CoreSegmenter, build_user_dictionary_with_tags};
 use crate::error::{NativeError, NativeResult, code};
 use crate::handle::{borrow, free, into_handle};
 use crate::text::{path, split, texts, utf8};
-use crate::values::{NO_TAG, language_arg, language_number, tag_arg, tag_number};
+use crate::values::{NO_TAG, language_number, tag_arg, tag_number};
 
 /// The numbers of a token in the `int[]` of a text.
 pub(crate) const INTS_PER_TOKEN: usize = 5;
@@ -76,13 +76,12 @@ fn dictionary(
     Ok(build_user_dictionary_with_tags(&untagged, &tagged, gate)?)
 }
 
-/// `Native.segmenterOpen(int, byte[], byte[], int[], int[], boolean,
+/// `Native.segmenterOpen(byte[], byte[], int[], int[], boolean,
 /// double)`: a segmenter from a model file.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn segmenter_open<'local>(
     env: &mut Env<'local>,
     _class: JClass<'local>,
-    language: jint,
     model: JByteArray<'local>,
     words: JByteArray<'local>,
     ends: JIntArray<'local>,
@@ -90,20 +89,18 @@ pub(crate) fn segmenter_open<'local>(
     has_gate: jboolean,
     gate: jdouble,
 ) -> NativeResult<jlong> {
-    let language = language_arg(language)?;
     let model = path(env, &model, "the path of the model")?;
     let dictionary = dictionary(env, &words, &ends, &tags, has_gate, gate)?;
-    let segmenter = CoreSegmenter::from_path_with(language, &model, dictionary)?;
+    let segmenter = CoreSegmenter::from_path_with(&model, dictionary)?;
     Ok(into_handle(segmenter))
 }
 
-/// `Native.segmenterOpenBytes(int, byte[], byte[], int[], int[], boolean,
+/// `Native.segmenterOpenBytes(byte[], byte[], int[], int[], boolean,
 /// double)`: a segmenter from the bytes of a model.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn segmenter_open_bytes<'local>(
     env: &mut Env<'local>,
     _class: JClass<'local>,
-    language: jint,
     model: JByteArray<'local>,
     words: JByteArray<'local>,
     ends: JIntArray<'local>,
@@ -111,24 +108,22 @@ pub(crate) fn segmenter_open_bytes<'local>(
     has_gate: jboolean,
     gate: jdouble,
 ) -> NativeResult<jlong> {
-    let language = language_arg(language)?;
     if model.is_null() {
         return Err(NativeError::invalid_argument("the model is null"));
     }
     let bytes = env.convert_byte_array(&model)?;
     let dictionary = dictionary(env, &words, &ends, &tags, has_gate, gate)?;
-    let segmenter = CoreSegmenter::from_bytes_with(language, &bytes, dictionary)?;
+    let segmenter = CoreSegmenter::from_bytes_with(&bytes, dictionary)?;
     Ok(into_handle(segmenter))
 }
 
-/// `Native.segmenterOpenUri(int, byte[], byte[], int[], int[], boolean,
+/// `Native.segmenterOpenUri(byte[], byte[], int[], int[], boolean,
 /// double)`: a segmenter from a model URI (a path, `file://`, or
 /// `http(s)://`), which blocks the thread while it is fetched.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn segmenter_open_uri<'local>(
     env: &mut Env<'local>,
     _class: JClass<'local>,
-    language: jint,
     uri: JByteArray<'local>,
     words: JByteArray<'local>,
     ends: JIntArray<'local>,
@@ -136,10 +131,9 @@ pub(crate) fn segmenter_open_uri<'local>(
     has_gate: jboolean,
     gate: jdouble,
 ) -> NativeResult<jlong> {
-    let language = language_arg(language)?;
     let uri = utf8(env, &uri, "the URI of the model")?;
     let dictionary = dictionary(env, &words, &ends, &tags, has_gate, gate)?;
-    let segmenter = CoreSegmenter::from_uri_blocking_with(language, &uri, dictionary)?;
+    let segmenter = CoreSegmenter::from_uri_blocking_with(&uri, dictionary)?;
     Ok(into_handle(segmenter))
 }
 

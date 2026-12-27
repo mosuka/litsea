@@ -1,22 +1,18 @@
 # 二段構成タグ付け
 
-Litsea の `segment_with_pos()` は**二段構成（two-stage）モデル**
-（`--pos`、`Segmenter::with_two_stage_learner`、issue #147）に
-支えられています。モデルファイルの `litsea-two-stage v<N>` ヘッダがこの形式を
-識別し（[モデルファイル形式](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage)を参照）、
-メソッドは `Result<Vec<(String, Upos)>>` で単語/タグのペアを返します
-（二段構成モデルなしで構築された Segmenter では `LitseaError::PosLearnerNotSet`
-のエラーになります）。
+品詞モデルは**二段構成（two-stage）**で判定します（issue #147）。はじめに語の始まりを
+決め、次にそれぞれの語のタグを決めます。`litsea train --pos` で作り、
+[`segment_with_pos()`](../litsea/segmenter.md#segment_with_pos) が使います。
 
 ## 仕組み
 
 二段構成タグ付けは、文字レベルで POS クラスを採点することは一切ありません:
 
-1. **stage 1** は二値の境界分類器で分割します -- `segment()` が使うのと
-   構造的に同じスカラー重みの AdaBoost 形式なので、同じ速度で動きます。
+1. **stage 1** は二値の境界分類器で分割します -- 分割モデルと同じく、特徴量ごとに
+   重みを 1 つ持つだけなので、同じ速度で動きます。
 2. **stage 2** は stage 1 が確定した**単語ごとに**、学習コーパスから構築した
    候補タグ語彙表と単語単位の分類器でタグ付けします
-   （[モデルファイル形式](../advanced/model-file-format.md#二段構成モデル形式litsea-two-stage)を参照）:
+   （[モデルファイル](../advanced/model-file-format.md#形式の仕様)の `[lexicon]` と `[tagger]` の節）:
    - 学習時に観測されたタグが 1 個しかない、あるいは最頻タグが学習時の
      出現の `dominance` 割合以上を占める表層は、**分類器を一切呼ばずに**
      タグ付けされます。
@@ -34,8 +30,7 @@ Litsea の `segment_with_pos()` は**二段構成（two-stage）モデル**
 採点のごく一部で済みます。これが POS パスを通常の分割とほぼ同じ速さにして
 いる理由です: 歴史的な joint アーキテクチャ（二段構成への一本化に伴い削除）
 は各文字位置ごとに 18 個の `B-<UPOS>` / `O` ラベル全てを採点しており、同じコーパスで
-1.8〜2.8 倍遅く動作していました。そのモデルファイルを読み込むと、現在は
-`litsea train --pos` で学習し直すよう求めるエラーになります。
+1.8〜2.8 倍遅く動作していました。
 
 ## 方法論についての注記: 十分な学習エポック数を使う
 
@@ -53,13 +48,13 @@ dev split でのスイープにより 20 エポックを選んでいます
 
 ## 実測の品質とスループット
 
-held-out の数値は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK test split と HVULao_NLP の test split に対する `litsea evaluate --pos`
+held-out の数値は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK test split と HVULao_NLP の test split に対する `litsea evaluate`
 （[事前学習済みモデル](../pre-trained-models.md)を参照）です。スループットは
 本プロジェクトの開発機（AMD Ryzen AI Max+ 395、1 コアに固定。issue #318 で
 測り直し、中国語は issue #331 で、日本語・英語・タイ語は issue #336 で測り直し）での `cargo bench -- external_corpus` で、
 専用のアイドルハードウェアではありません。issue #501 で韓国語・英語・ベトナム語・
 フランス語・スペイン語のモデルを学習し直したときは測り直していません。ベンチマークの
-コーパスに対する `litsea segment --pos` の命令数の変化は最大で 0.6% でした。実行間の振れ幅は無視できない
+コーパスに対する `litsea segment` の命令数の変化は最大で 0.6% でした。実行間の振れ幅は無視できない
 大きさです -- 方法論とその限界については
 [ベンチマーク](../advanced/benchmarking.md)を参照してください。
 
@@ -107,7 +102,7 @@ test split は train split と作品を共有しています。学習から除�
 （1 分間の load average が 25〜33）、同じ実行で `chinese-two-stage` は
 2.84M chars/s と、上の値の 3 分の 1 でした。代わりにユーザー空間の命令数で
 数えると（`perf stat -e instructions:u`、Kyoto の dev の段落 333,200 文字に
-対する `litsea segment --pos`）、このモデルはテキストのタグ付けに 584.0M 命令、
+対する `litsea segment`）、このモデルはテキストのタグ付けに 584.0M 命令、
 読み込みに 814.0M 命令を要し、同じテキストで `chinese_pos.model` は 525.8M と
 1,679.7M でした。
 
@@ -117,7 +112,7 @@ test split は train split と作品を共有しています。学習から除�
 スループットは `cargo bench` で計測していません: issue #333 の間は開発機が
 ほかの作業を流していました（1 分間の load average が 5〜9）。代わりにユーザー
 空間の命令数で数えると（`perf stat -e instructions:u`、`viet_nam_phong_tuc.txt`
-の 528,883 文字に対する `litsea segment --pos`）、このモデルはテキストの
+の 528,883 文字に対する `litsea segment`）、このモデルはテキストの
 タグ付けに 801.4M 命令、読み込みに 296.8M 命令を要し、同じテキストで
 `english_pos.model` は 746.2M と 424.9M でした。
 
@@ -128,7 +123,7 @@ test split は train split と作品を共有しています。学習から除�
 （[広東語](../language-support/cantonese.md#設定の選び方)を参照）。
 スループットは issue #382 では `cargo bench` で計測していません。代わりに
 ユーザー空間の命令数で数えると（`perf stat -e instructions:u`、
-`zukwaa_kingtaam.txt` の 84,682 文字に対する `litsea segment --pos`、3 回の
+`zukwaa_kingtaam.txt` の 84,682 文字に対する `litsea segment`、3 回の
 中央値）、このモデルはテキストのタグ付けに 171.1M 命令、読み込みに 1,925.3M
 命令を要し、同じテキストで `chinese_pos.model` は 130.3M と 1,680.0M でした。
 
@@ -137,7 +132,7 @@ test split は train split と作品を共有しています。学習から除�
 （[ラオ語](../language-support/lao.md#品詞タグ)を参照）。スループットは
 issue #388 では `cargo bench` で計測していません。代わりにユーザー空間の
 命令数で数えると（`perf stat -e instructions:u`、`kotmai_aya.txt` の
-85,103 文字に対する `litsea segment --pos`、3 回の中央値）、このモデルは
+85,103 文字に対する `litsea segment`、3 回の中央値）、このモデルは
 テキストのタグ付けに 110.8M 命令、読み込みに 891.6M 命令を要し、同じテキストで
 `thai_pos.model` は 139.7M と 640.5M でした。
 
@@ -149,14 +144,14 @@ test split は[フランス語](../language-support/french.md#学習済みモデ
 （[古典チベット語](../language-support/classical-tibetan.md#学習済みモデル)を参照）。
 スループットは issue #416 では `cargo bench` で計測していません。代わりにユーザー
 空間の命令数で数えると（`perf stat -e instructions:u`、`jatakanidana.txt` の
-222,234 文字に対する `litsea segment --pos`、3 回の中央値）、このモデルはテキストの
+222,234 文字に対する `litsea segment`、3 回の中央値）、このモデルはテキストの
 タグ付けに 458.5M 命令、読み込みに 800.0M 命令を要しました。
 
 ¶¶ UD Spanish-GSD と Spanish-AnCora の test split での値です（モデルの学習に使って
 いないツリーバンクは[スペイン語](../language-support/spanish.md#学習済みモデル)を
 参照）。スループットは issue #474 では `cargo bench` で計測していません。代わりに
 ユーザー空間の命令数で数えると（`perf stat -e instructions:u`、
-`los_pazos_de_ulloa.txt` の 488,918 文字に対する `litsea segment --pos`、3 回の
+`los_pazos_de_ulloa.txt` の 488,918 文字に対する `litsea segment`、3 回の
 最小値）、このモデルはテキストのタグ付けに 503.6M 命令、読み込みに 780.5M 命令を
 要しました。
 
@@ -164,7 +159,7 @@ test split は[フランス語](../language-support/french.md#学習済みモデ
 ツリーバンクは[ポルトガル語](../language-support/portuguese.md#学習済みモデル)を
 参照）。スループットは issue #465 では `cargo bench` で計測していません。代わりに
 ユーザー空間の命令数で数えると（`perf stat -e instructions:u`、
-`dom_casmurro.txt` の 367,535 文字に対する `litsea segment --pos`、3 回の
+`dom_casmurro.txt` の 367,535 文字に対する `litsea segment`、3 回の
 最小値）、このモデルはテキストのタグ付けに 420.1M 命令、読み込みに 664.5M 命令を
 要しました。
 
@@ -288,14 +283,14 @@ UD Chinese-GSD と Chinese-GSDSimp の dev split で測った数値です。issu
 `japanese_pos.model` はこれを使用しています。
 中国語では `balanced` が、`fast` に対する `full` の伸びの大半（GSD で
 81.51% vs 82.06%、GSDSimp で 81.42% vs 81.96%）を、`full` の約 2 倍の
-スループット（1 コアに固定した `litsea segment --pos`、issue #331）で得られるため、`chinese_pos.model` は
+スループット（1 コアに固定した `litsea segment`、issue #331）で得られるため、`chinese_pos.model` は
 `full` ではなく `balanced` を使用しています。空白保持コーパスでの
 韓国語・英語では `full` が明確な勝者であるため（韓国語は 93.33% vs
 `balanced` の 92.95%、英語は 90.43% vs 他の 2 つの約 88.7%）、
 `korean_pos.model` と `english_pos.model` はどちらも `full` を
 使用しています。タイ語では `full` が `fast` と `balanced` を約 1 ポイント
 上回り（dev split の標準誤差の約 2 倍）、スループットは `balanced` の
-0.72 倍です（1 コアに固定した `litsea segment --pos`、30 エポックのモデルで
+0.72 倍です（1 コアに固定した `litsea segment`、30 エポックのモデルで
 13.3M 対 18.4M chars/s）。そのため `thai_pos.model` も `full` を使用して
 います。古典中国語（issue #334）では、dev split ではなく学習から除いた作品で
 特徴量セットを比べました: 7 エポックの `balanced` が Tagged F1 80.71%、

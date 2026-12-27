@@ -36,7 +36,7 @@ dotnet add package Litsea --source /path/to/litsea/feed
 
 ## モデルの入手
 
-パッケージにモデルは含まれません。[`models/`](https://github.com/mosuka/litsea/tree/main/models) ディレクトリからダウンロードし、そのパスを渡してください（[事前学習済みモデル](../pre-trained-models.md)を参照）。モデルの種別はファイルから判定するので、フラグは不要です。読み込んだモデルの種別は `HasPos` で分かります。
+パッケージにモデルは含まれません。[`models/`](https://github.com/mosuka/litsea/tree/main/models) ディレクトリからダウンロードし、そのパスを渡してください（[事前学習済みモデル](../pre-trained-models.md)を参照）。言語と種別はモデルが持っているので、指定は不要です。タグ付けに対応しているかは `HasPos` で分かります。
 
 ## 分割と品詞タグ付け
 
@@ -46,27 +46,26 @@ dotnet add package Litsea --source /path/to/litsea/feed
 // Segments a text with a model and, when the model is one for tagging, tags
 // its tokens.
 //
-//     Segment <language> <model> <text>
+//     Segment <model> <text>
 //
 // Prints a token per line: where it is in the string, the token and its tag.
 
 using Litsea;
 
-if (args.Length != 3)
+if (args.Length != 2)
 {
-    Console.Error.WriteLine("usage: Segment <language> <model> <text>");
+    Console.Error.WriteLine("usage: Segment <model> <text>");
     return 2;
 }
 
 try
 {
-    Language language = Languages.Parse(args[0]);
-    using Segmenter segmenter = Segmenter.Open(language, args[1]);
+    using Segmenter segmenter = Segmenter.Open(args[0]);
 
     // The tokens are .NET values: there is nothing to free after them.
     IReadOnlyList<Token> tokens = segmenter.HasPos
-        ? segmenter.SegmentWithPos(args[2])
-        : segmenter.SegmentTokens(args[2]);
+        ? segmenter.SegmentWithPos(args[1])
+        : segmenter.SegmentTokens(args[1]);
     foreach (Token token in tokens)
     {
         string tag = UposTags.GetName(token.Pos) ?? "-";
@@ -84,7 +83,7 @@ catch (LitseaException e)
 この例はリポジトリのプロジェクトを参照していて、そのプロジェクトはライブラリを含みません。[C API](c.md#インストール) のライブラリを `dist/` に置き、リポジトリのルートで次を実行します。
 
 ```sh
-LITSEA_LIBRARY_FILE="$PWD/dist/lib/liblitsea.so" dotnet run --project litsea-dotnet/examples/Segment -- japanese models/japanese_pos.model "これはテストです。"
+LITSEA_LIBRARY_FILE="$PWD/dist/lib/liblitsea.so" dotnet run --project litsea-dotnet/examples/Segment -- models/japanese_pos.model "これはテストです。"
 ```
 
 ```text
@@ -98,7 +97,7 @@ LITSEA_LIBRARY_FILE="$PWD/dist/lib/liblitsea.so" dotnet run --project litsea-dot
 `Token` は、表層形（`Surface`）、タグ（`Pos`。タグ付けしないときは `Upos.None`）、2 種類の範囲を持ちます。`Start` と `End` は文字列のインデックス（UTF-16 のコード単位）で、`text[token.Start..token.End]` で切り出せます。`ByteStart` と `ByteEnd` は UTF-8 でのオフセットです。基本多言語面の外の文字は、2 コード単位・4 バイトになります。
 
 ```csharp
-using Segmenter segmenter = Segmenter.Open(Language.Japanese, "models/japanese_pos.model");
+using Segmenter segmenter = Segmenter.Open("models/japanese_pos.model");
 foreach (Token token in segmenter.SegmentTokens("𠮷野家で食べた"))
 {
     Console.WriteLine($"{token.Surface}\t{token.Start}-{token.End}\t{token.ByteStart}-{token.ByteEnd}");
@@ -130,7 +129,7 @@ foreach (Token token in segmenter.SegmentTokens("𠮷野家で食べた"))
 
 ```csharp
 var options = new SegmenterOptions { UserWords = { "雪だるま", "新幹線" } };
-using Segmenter segmenter = Segmenter.Open(Language.Japanese, "models/japanese.model", options);
+using Segmenter segmenter = Segmenter.Open("models/japanese.model", options);
 Console.WriteLine(string.Join(" / ", segmenter.Segment("雪だるまを作る")));
 ```
 
@@ -191,7 +190,7 @@ if (cancellationToken.IsCancellationRequested)
 ```csharp
 try
 {
-    using Segmenter segmenter = Segmenter.Open(Language.Japanese, "no/such.model");
+    using Segmenter segmenter = Segmenter.Open("no/such.model");
 }
 catch (LitseaException e)
 {
@@ -202,11 +201,11 @@ catch (LitseaException e)
 | `LitseaErrorKind` | 投げる場合 |
 |-------------------|-----------|
 | `InvalidArgument` | 未知の言語・タグ・特徴量セット、`0.0`〜`1.0` の範囲外の gate、学習に使えないオプションやコーパス |
-| `Model` | ダウンロードに失敗した、またはファイルが旧形式の joint POS モデル |
+| `Model` | モデルをダウンロードできなかった |
 | `IO` | ファイルを読み書きできない |
-| `Parse` | モデルまたはコーパスの形式が不正 |
+| `Parse` | モデルまたはコーパスの形式が不正、または Litsea 0.20 以前のモデル |
 | `Unsupported` | このビルドのライブラリでは使えない操作 |
-| `PosUnavailable` | 分割専用モデルで品詞タグ付けを要求した |
+| `PosUnavailable` | 分割モデルで品詞タグ付けを要求した |
 | `Runtime` | 上のどれにも当てはまらない失敗 |
 | `Panic` | ライブラリの不具合 |
 | `IncompatibleLibrary` | 読み込んだライブラリのインターフェースが、パッケージの前提と違う |

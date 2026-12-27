@@ -60,7 +60,8 @@ public class SegmenterTest {
       Language language = Language.parse(columns[0]);
       List<String> got = new ArrayList<>();
       try (Segmenter segmenter =
-          Segmenter.fromBytes(language, TestFiles.bytes(columns[1]), userWords(columns[3]))) {
+          Segmenter.fromBytes(TestFiles.bytes(columns[1]), userWords(columns[3]))) {
+        assertEquals(line, language, segmenter.language());
         if (columns[2].equals("pos")) {
           for (Token token : segmenter.segmentWithPos(columns[4])) {
             got.add(token.surface() + "/" + token.pos());
@@ -83,15 +84,14 @@ public class SegmenterTest {
     String text = "すもももももももものうち";
     Path path = TestFiles.file(TestFiles.directory(), "japanese.model");
     List<String> expected;
-    try (Segmenter segmenter =
-        Segmenter.fromBytes(Language.JAPANESE, TestFiles.bytes("japanese.model"))) {
+    try (Segmenter segmenter = Segmenter.fromBytes(TestFiles.bytes("japanese.model"))) {
       assertFalse(segmenter.hasPos());
       expected = segmenter.segment(text);
     }
-    try (Segmenter segmenter = Segmenter.open(Language.JAPANESE, path)) {
+    try (Segmenter segmenter = Segmenter.open(path)) {
       assertEquals(expected, segmenter.segment(text));
     }
-    try (Segmenter segmenter = Segmenter.fromUri(Language.JAPANESE, "file://" + path)) {
+    try (Segmenter segmenter = Segmenter.fromUri("file://" + path)) {
       assertEquals(expected, segmenter.segment(text));
     }
   }
@@ -100,8 +100,7 @@ public class SegmenterTest {
   @Test
   public void aUrlIsUnsupported() {
     for (String uri : new String[] {"https://example.com/a.model", "http://example.com/a.model"}) {
-      LitseaException error =
-          assertThrows(LitseaException.class, () -> Segmenter.fromUri(Language.JAPANESE, uri));
+      LitseaException error = assertThrows(LitseaException.class, () -> Segmenter.fromUri(uri));
       assertEquals(LitseaException.Kind.UNSUPPORTED, error.kind());
     }
   }
@@ -109,8 +108,7 @@ public class SegmenterTest {
   /** The tokens are records, which Android has only from API level 34. */
   @Test
   public void theTokensAreValues() {
-    try (Segmenter segmenter =
-        Segmenter.fromBytes(Language.JAPANESE, TestFiles.bytes("japanese_pos.model"))) {
+    try (Segmenter segmenter = Segmenter.fromBytes(TestFiles.bytes("japanese_pos.model"))) {
       List<Token> tokens = segmenter.segmentWithPos("これはテストです。");
       List<Token> again = segmenter.segmentWithPos("これはテストです。");
       assertEquals(tokens, again);
@@ -127,17 +125,14 @@ public class SegmenterTest {
   @Test
   public void theErrorsAreThoseOfTheDesktop() throws IOException {
     Path missing = TestFiles.directory().resolve("none.model");
-    LitseaException error =
-        assertThrows(LitseaException.class, () -> Segmenter.open(Language.JAPANESE, missing));
+    LitseaException error = assertThrows(LitseaException.class, () -> Segmenter.open(missing));
     assertEquals(LitseaException.Kind.IO, error.kind());
-    assertThrows(
-        LitseaException.class,
-        () -> Segmenter.fromBytes(Language.JAPANESE, new byte[] {(byte) 0xff, 0x00}));
+    assertThrows(LitseaException.class, () -> Segmenter.fromBytes(new byte[] {(byte) 0xff, 0x00}));
     assertThrows(
         NullPointerException.class,
         () -> SegmenterOptions.builder().userWords(Arrays.asList("雪", null)));
 
-    Segmenter segmenter = Segmenter.fromBytes(Language.JAPANESE, TestFiles.bytes("japanese.model"));
+    Segmenter segmenter = Segmenter.fromBytes(TestFiles.bytes("japanese.model"));
     error = assertThrows(LitseaException.class, () -> segmenter.segmentWithPos("テスト"));
     assertEquals(LitseaException.Kind.POS_UNAVAILABLE, error.kind());
     assertThrows(IllegalArgumentException.class, () -> segmenter.segment("a\ud800b"));
@@ -149,8 +144,7 @@ public class SegmenterTest {
   /** Threads use one segmenter at once, and a close lets their calls end. */
   @Test(timeout = 120_000)
   public void threadsShareASegmenter() throws Exception {
-    Segmenter segmenter =
-        Segmenter.fromBytes(Language.JAPANESE, TestFiles.bytes("japanese_pos.model"));
+    Segmenter segmenter = Segmenter.fromBytes(TestFiles.bytes("japanese_pos.model"));
     String text = "東京都に住んでいます。";
     List<Token> expected = segmenter.segmentWithPos(text);
     int threads = 4;

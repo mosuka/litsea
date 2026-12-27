@@ -185,7 +185,7 @@ tokens excluded from scoring.
 > boundary. Stage 2's context features (`L*`/`R*`/`cl*`/`cr*`) were hit
 > too: at inference a word's neighbour is usually a space, but during
 > unspaced training it was the next word's character. Both now match what
-> `segment --pos` computes.
+> `segment` computes.
 >
 > Spaces are re-emitted as their own tokens and tagged `X` — the corpus
 > gives whitespace a single-candidate lexicon entry, so the packed model
@@ -196,6 +196,6 @@ tokens excluded from scoring.
 ## Example
 
 ```sh
-echo "I don't know." | litsea segment -l english ./models/english.model
+echo "I don't know." | litsea segment ./models/english.model
 # I   do n't   know .
 ```

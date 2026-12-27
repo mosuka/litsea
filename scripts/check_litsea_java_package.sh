@@ -241,7 +241,7 @@ run() { # <LITSEA_JAVA_LIBRARY_FILE> <jvm arguments>...
   [ -n "$variable" ] && environment=(env LITSEA_JAVA_LIBRARY_FILE="$variable")
   "${environment[@]}" java --enable-native-access=ALL-UNNAMED -Dstdout.encoding=UTF-8 "$@" \
     -Dio.github.mosuka.litsea.library.dir="$work/extracted" -cp "$classpath" Segment \
-    japanese "$model" 2>&1 | tr -d '\r'
+    "$model" 2>&1 | tr -d '\r'
 }
 
 # What the example prints for the text of its source with the model, as the

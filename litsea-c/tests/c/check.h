@@ -61,8 +61,8 @@ static inline int failed_with(LitseaStatus expected, LitseaStatus status, Litsea
     return as_expected;
 }
 
-/* Loads the model `name` of the repository for Japanese. Returns NULL, after
- * printing why, when it fails. */
+/* Loads the model `name` of the repository. Returns NULL, after printing why,
+ * when it fails. */
 static inline LitseaSegmenter *open_model(const char *name, const LitseaUserDictionary *dictionary) {
     char path[4096] = {0};
     LitseaSegmenter *segmenter = NULL;
@@ -70,8 +70,8 @@ static inline LitseaSegmenter *open_model(const char *name, const LitseaUserDict
     LitseaStatus status = LITSEA_STATUS_OK;
 
     snprintf(path, sizeof(path), "%s/%s", LITSEA_TEST_MODELS, name);
-    status = litsea_segmenter_from_path(LITSEA_LANGUAGE_JAPANESE, (const uint8_t *)path,
-                                        strlen(path), dictionary, &segmenter, &error);
+    status = litsea_segmenter_from_path((const uint8_t *)path, strlen(path), dictionary, &segmenter,
+                                        &error);
     return succeeded(path, status, error) ? segmenter : NULL;
 }
 

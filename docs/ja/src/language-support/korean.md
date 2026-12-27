@@ -96,5 +96,5 @@ held-out 指標は、空白トークンをスコアリングから除外した�
 ## 使用例
 
 ```sh
-echo "한국어 단어 분할 테스트입니다." | litsea segment -l korean ./models/korean.model
+echo "한국어 단어 분할 테스트입니다." | litsea segment ./models/korean.model
 ```

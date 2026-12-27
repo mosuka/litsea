@@ -12,32 +12,30 @@ npm install litsea
 
 ## モデルの入手
 
-パッケージにモデルは含まれません。[`models/`](https://github.com/mosuka/litsea/tree/main/models) から取得してパスを渡してください（[事前学習済みモデル](../pre-trained-models.md)を参照）。モデルファイル自身が種別を持つため、フラグの指定は不要で、読み込んだモデルで何ができるかは `hasPos` が示します。
+パッケージにモデルは含まれません。[`models/`](https://github.com/mosuka/litsea/tree/main/models) から取得してパスを渡してください（[事前学習済みモデル](../pre-trained-models.md)を参照）。言語と種別はモデルが持っているので、指定は不要です。タグ付けに対応しているかは `hasPos` で分かります。
 
 ## 分割
 
 ```js
 import { Segmenter } from 'litsea'
 
-const seg = Segmenter.open('japanese', 'models/japanese.model')
+const seg = Segmenter.open('models/japanese.model')
 
 seg.segment('これはテストです。')
 // [ 'これ', 'は', 'テスト', 'です', '。' ]
 ```
 
-言語名と言語コードのどちらも使えます（`'ja'` / `'japanese'`）。言語コードは ISO 639-1 コード（ベトナム語なら `'vi'`）で、古典中国語と広東語は ISO 639-3 コード（`'lzh'`、`'yue'`）です。
-
 空白区切りの言語では空白自体が 1 トークンとして返るため、トークンを連結すると常に入力が復元されます。
 
 ```js
-Segmenter.open('ko', 'models/korean.model').segment('안녕하세요 반갑습니다')
+Segmenter.open('models/korean.model').segment('안녕하세요 반갑습니다')
 // [ '안녕하세요', ' ', '반갑습니다' ]
 ```
 
 ## POS タグ付け
 
 ```js
-const seg = Segmenter.open('japanese', 'models/japanese_pos.model')
+const seg = Segmenter.open('models/japanese_pos.model')
 
 seg.segmentWithPos('これはテストです。')
 // [ { surface: 'これ', start: 0, end: 6, pos: 'PRON' },
@@ -60,7 +58,7 @@ Buffer.from(text).subarray(token.start, token.end).toString()   // === token.sur
 すべてのコンストラクタは、省略可能な末尾の引数を 3 つ受け取ります（[#263](https://github.com/mosuka/litsea/issues/263)、[#264](https://github.com/mosuka/litsea/issues/264)）。`userWords` は、現れた場所で 1 トークンとして出力する語の配列、`userWordsGate` は、モデルの margin が十分小さい場所にだけ語を適用する flip ratio（`0`〜`1`）、`userWordTags` は、さらに登録する語と、`segmentWithPos` がその語に付ける UPOS タグのオブジェクトです。
 
 ```js
-const seg = Segmenter.open('japanese', 'models/japanese.model', ['雪だるま', '新幹線'])
+const seg = Segmenter.open('models/japanese.model', ['雪だるま', '新幹線'])
 
 seg.segment('雪だるまを作る')
 // [ '雪だるま', 'を', '作る' ]   （辞書なしでは [ '雪', 'だる', 'ま', 'を', '作る' ]）
@@ -69,7 +67,7 @@ seg.segment('雪だるまを作る')
 POS モデルでは、`userWordTags` でタガーが誤る語のタグを直せます:
 
 ```js
-const tagged = Segmenter.open('japanese', 'models/japanese_pos.model', undefined, undefined, { チャットGPT: 'PROPN' })
+const tagged = Segmenter.open('models/japanese_pos.model', undefined, undefined, { チャットGPT: 'PROPN' })
 
 tagged.segmentWithPos('チャットGPTに聞く').map((t) => `${t.surface}/${t.pos}`)
 // [ 'チャットGPT/PROPN', 'に/ADP', '聞く/VERB' ]   （userWords に入れた場合は 'チャットGPT/NOUN'）
@@ -81,15 +79,15 @@ tagged.segmentWithPos('チャットGPTに聞く').map((t) => `${t.surface}/${t.p
 
 | 呼び出し | 戻り値 |
 |---------|-------|
-| `Segmenter.open(language, path, userWords?, userWordsGate?, userWordTags?)` | セグメンタ（同期） |
-| `Segmenter.fromBytes(language, buffer, userWords?, userWordsGate?, userWordTags?)` | セグメンタ（同期） |
-| `Segmenter.fromUri(language, uri, userWords?, userWordsGate?, userWordTags?)` | `Promise<Segmenter>`（イベントループ外でダウンロード） |
+| `Segmenter.open(path, userWords?, userWordsGate?, userWordTags?)` | セグメンタ（同期） |
+| `Segmenter.fromBytes(buffer, userWords?, userWordsGate?, userWordTags?)` | セグメンタ（同期） |
+| `Segmenter.fromUri(uri, userWords?, userWordsGate?, userWordTags?)` | `Promise<Segmenter>`（イベントループ外でダウンロード） |
 | `segment(text)` | `string[]` |
 | `segmentBatch(texts)` | `string[][]` |
 | `segmentTokens(text)` | バイトオフセット付き `Token[]` |
 | `segmentWithPos(text)` | タグとオフセット付き `Token[]` |
 | `segmentWithPosBatch(texts)` | `Token[][]` |
-| `language`・`hasPos`（getter） | セグメンタを構築したときの言語名、モデルが POS タグ付けに対応しているか |
+| `language`・`hasPos`（getter） | モデルの言語名、モデルが POS タグ付けに対応しているか |
 | `trainSegmentation(language, corpus, model, options?, cancel?)` | `Promise<MulticlassMetrics>` |
 | `trainPos(language, corpus, model, options?, cancel?)` | `Promise<TwoStageMetrics>` |
 | `trainAdaBoost(language, corpus, model, options?, cancel?)` | `Promise<BinaryMetrics>` |
@@ -117,6 +115,8 @@ console.log(`accuracy: ${metrics.accuracy.toFixed(2)}%`)
 | `trainSegmentation` | 分割モデル。同梱のモデルと同じ方法 | `epochs`（10）、`tagFree`（`false`）、`prune`（すべての特徴量を残す） |
 | `trainPos` | 分割と品詞タグ付けを行うモデル。コーパスの全単語に UPOS タグが必要 | `epochs`（10）、`featureSet`（`'fast'`。ほかに `'balanced'`・`'full'`）、`dominance`（0.99） |
 | `trainAdaBoost` | 数キロバイトの分割モデル。ブースティングで学習する | `iterations`（100）、`threshold`（0.01）、`tagFree`（`false`）、続きから学習するモデルのパスか URL を渡す `baseModel` |
+
+言語には、言語名と言語コードのどちらも使えます（`'japanese'`、`'ja'`）。言語コードは ISO 639-1 コード（ベトナム語なら `'vi'`）で、古典中国語と広東語は ISO 639-3 コード（`'lzh'`、`'yue'`）です。
 
 コーパスには、パスを 1 つか、パスの配列を渡します。どの関数も、単語の区切りが空白かタブかをコーパスごとに読み取ります。オプションの `format`（`'space'`・`'tsv'`）で指定することもできます。
 
@@ -148,11 +148,11 @@ const metrics = await trainSegmentation('japanese', 'corpus.txt', 'japanese.mode
 | `err.code` | 発生条件 |
 |-----------|---------|
 | `invalid_argument` | 未知の言語名、未知の feature set やコーパスの形式、`trainPos` に必要なタグがないコーパス、範囲外のオプション、`0`〜`1` の外の `userWordsGate`、UPOS タグでない `userWordTags` の値、未知のモデル URI スキーム |
-| `model` | ダウンロード失敗、または旧 joint POS モデル（サポートされなくなったため、`litsea train --pos` で学習し直す） |
+| `model` | モデルをダウンロードできなかった |
 | `io` | ファイルの読み書き失敗 |
-| `parse` | モデルまたはコーパスの形式不正 |
+| `parse` | モデルまたはコーパスの形式が不正、または Litsea 0.20 以前のモデル |
 | `unsupported` | このビルドでは利用できないスキームや操作 |
-| `pos_unavailable` | 分割専用モデルに対する POS タグ付けの要求 |
+| `pos_unavailable` | 分割モデルに対する POS タグ付けの要求 |
 | `runtime` | 上記以外の失敗 |
 
 `napi::Status` が閉じた enum のため、code は 2 つの経路で JavaScript に渡ります。同期呼び出しは napi の文字列ステータス付きエラーを使い、非同期呼び出しは `Task::reject` で JavaScript の `Error` オブジェクトを再構築してプロパティを reject 後も保持させています。

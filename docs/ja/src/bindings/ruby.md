@@ -20,32 +20,30 @@ gem は crates.io 上の同じバージョンの `litsea` と `litsea-binding-co
 
 ## モデルの入手
 
-gem にモデルは含まれません。[`models/`](https://github.com/mosuka/litsea/tree/main/models) から取得してパスを渡してください（[事前学習済みモデル](../pre-trained-models.md)を参照）。モデル自身が種別を持つため、フラグの指定は不要で、読み込んだモデルで何ができるかは `has_pos?` が示します。
+gem にモデルは含まれません。[`models/`](https://github.com/mosuka/litsea/tree/main/models) から取得してパスを渡してください（[事前学習済みモデル](../pre-trained-models.md)を参照）。言語と種別はモデルが持っているので、指定は不要です。タグ付けに対応しているかは `has_pos?` で分かります。
 
 ## 分割
 
 ```ruby
 require "litsea"
 
-seg = Litsea::Segmenter.open(:japanese, "models/japanese.model")
+seg = Litsea::Segmenter.open("models/japanese.model")
 
 seg.segment("これはテストです。")
 # => ["これ", "は", "テスト", "です", "。"]
 ```
 
-言語は Symbol でも String でも指定でき、言語コードも使えます（`:ja` / `"japanese"`）。言語コードは ISO 639-1 コード（ベトナム語なら `:vi`）で、古典中国語と広東語は ISO 639-3 コード（`:lzh`、`:yue`）です。
-
 空白区切りの言語では空白自体が 1 トークンとして返るため、トークンを連結すると常に入力が復元されます。
 
 ```ruby
-Litsea::Segmenter.open(:korean, "models/korean.model").segment("안녕하세요 반갑습니다")
+Litsea::Segmenter.open("models/korean.model").segment("안녕하세요 반갑습니다")
 # => ["안녕하세요", " ", "반갑습니다"]
 ```
 
 ## POS タグ付け
 
 ```ruby
-seg = Litsea::Segmenter.open(:japanese, "models/japanese_pos.model")
+seg = Litsea::Segmenter.open("models/japanese_pos.model")
 
 seg.segment_with_pos("これはテストです。").each do |token|
   puts "#{token.surface}\t#{token.pos}\t[#{token.start}..#{token.end}]"
@@ -68,7 +66,7 @@ text.byteslice(token.start, token.end - token.start)   # == token.surface
 すべてのコンストラクタは、キーワード引数を 3 つ受け取ります（[#263](https://github.com/mosuka/litsea/issues/263)、[#264](https://github.com/mosuka/litsea/issues/264)）。`user_words:` は、現れた場所で 1 トークンとして出力する語の配列、`user_words_gate:` は、モデルの margin が十分小さい場所にだけ語を適用する flip ratio（`0.0`〜`1.0`）、`user_word_tags:` は、さらに登録する語と、`segment_with_pos` がその語に付ける UPOS タグの Hash（キーと値は String）です。
 
 ```ruby
-seg = Litsea::Segmenter.open(:japanese, "models/japanese.model", user_words: ["雪だるま", "新幹線"])
+seg = Litsea::Segmenter.open("models/japanese.model", user_words: ["雪だるま", "新幹線"])
 
 seg.segment("雪だるまを作る")
 # => ["雪だるま", "を", "作る"]   （辞書なしでは ["雪", "だる", "ま", "を", "作る"]）
@@ -77,7 +75,7 @@ seg.segment("雪だるまを作る")
 POS モデルでは、`user_word_tags:` でタガーが誤る語のタグを直せます:
 
 ```ruby
-tagged = Litsea::Segmenter.open(:japanese, "models/japanese_pos.model", user_word_tags: { "チャットGPT" => "PROPN" })
+tagged = Litsea::Segmenter.open("models/japanese_pos.model", user_word_tags: { "チャットGPT" => "PROPN" })
 
 tagged.segment_with_pos("チャットGPTに聞く").map { |t| "#{t.surface}/#{t.pos}" }
 # => ["チャットGPT/PROPN", "に/ADP", "聞く/VERB"]   （user_words: に入れた場合は "チャットGPT/NOUN"）
@@ -89,9 +87,9 @@ tagged.segment_with_pos("チャットGPTに聞く").map { |t| "#{t.surface}/#{t.
 
 | 呼び出し | 戻り値 |
 |---------|-------|
-| `Litsea::Segmenter.open(language, path, user_words: nil, user_words_gate: nil, user_word_tags: nil)` | セグメンタ |
-| `Litsea::Segmenter.from_bytes(language, data, user_words: nil, user_words_gate: nil, user_word_tags: nil)` | セグメンタ（バイナリ String も可） |
-| `Litsea::Segmenter.from_uri(language, uri, user_words: nil, user_words_gate: nil, user_word_tags: nil)` | セグメンタ |
+| `Litsea::Segmenter.open(path, user_words: nil, user_words_gate: nil, user_word_tags: nil)` | セグメンタ |
+| `Litsea::Segmenter.from_bytes(data, user_words: nil, user_words_gate: nil, user_word_tags: nil)` | セグメンタ（バイナリ String も可） |
+| `Litsea::Segmenter.from_uri(uri, user_words: nil, user_words_gate: nil, user_word_tags: nil)` | セグメンタ |
 | `#language` | `String`（正規の言語名） |
 | `#has_pos?` | `true` か `false` |
 | `#segment(text)` | `Array<String>` |
@@ -123,6 +121,8 @@ puts format("accuracy: %.2f%%", metrics.accuracy)
 | `train_pos` | 分割と品詞タグ付けを行うモデル。コーパスの全単語に UPOS タグが必要 | `epochs:`（10）、`feature_set:`（`"fast"`。ほかに `"balanced"`・`"full"`）、`dominance:`（0.99） |
 | `train_adaboost` | 数キロバイトの分割モデル。ブースティングで学習する | `iterations:`（100）、`threshold:`（0.01）、`tag_free:`（`false`）、続きから学習するモデルのパスか URL を渡す `base_model:` |
 
+言語には、言語名と言語コードのどちらも使えます（`:japanese`、`:ja`）。言語コードは ISO 639-1 コード（ベトナム語なら `:vi`）で、古典中国語と広東語は ISO 639-3 コード（`:lzh`、`:yue`）です。
+
 コーパスには、パスを 1 つか、パスの Array を渡します。どのメソッドも、単語の区切りが空白かタブかをコーパスごとに読み取ります。`format: "space"`・`format: "tsv"` で指定することもできます。名前は String でも Symbol でも渡せます。
 
 オプションは [`litsea train`](../litsea-cli/train.md) と同じもので、コーパスとオプションが同じなら同じモデルができます。選び方は[モデルの学習](../training-guide/training-models.md)を参照してください。
@@ -151,11 +151,11 @@ metrics = Litsea.train_segmentation(:japanese, "corpus.txt", "japanese.model", e
 | エラー | 発生条件 |
 |-------|---------|
 | `Litsea::InvalidArgumentError` | 未知の言語名、未知の feature set やコーパスの形式、`train_pos` に必要なタグがないコーパス、範囲外のオプション、`0.0`〜`1.0` の外の `user_words_gate:`、UPOS タグでない `user_word_tags:` の値、未知の URI スキーム |
-| `Litsea::ModelError` | ダウンロード失敗、または旧 joint POS モデル |
+| `Litsea::ModelError` | モデルをダウンロードできなかった |
 | `Litsea::IoError` | ファイルの読み書き失敗 |
-| `Litsea::ParseError` | モデルまたはコーパスの形式不正 |
+| `Litsea::ParseError` | モデルまたはコーパスの形式が不正、または Litsea 0.20 以前のモデル |
 | `Litsea::UnsupportedError` | このビルドでは利用できないスキームや操作 |
-| `Litsea::PosUnavailableError` | 分割専用モデルに対する POS タグ付けの要求 |
+| `Litsea::PosUnavailableError` | 分割モデルに対する POS タグ付けの要求 |
 
 ## 開発
 

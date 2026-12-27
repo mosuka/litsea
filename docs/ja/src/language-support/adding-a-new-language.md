@@ -287,11 +287,11 @@ conllu_file_test="${conllu_file%-train.conllu}-test.conllu"
 bash scripts/corpus_udtreebank.sh -s "$conllu_file_test" resources/eval/english_ewt_test.tsv
 bash scripts/corpus_udtreebank.sh -p "$conllu_file_test" resources/eval/english_ewt_test_pos.txt
 bash scripts/corpus_udtreebank.sh -p -s "$conllu_file_test" resources/eval/english_ewt_test_pos_spaced.tsv
-litsea evaluate -l english models/english.model resources/eval/english_ewt_test.tsv
-litsea evaluate -l english --pos models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
+litsea evaluate models/english.model resources/eval/english_ewt_test.tsv
+litsea evaluate models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
 ```
 
-空白保持コーパスで学習した品詞モデル（手順8）は、`_test_pos_spaced.tsv` ファイルに対して `--pos` で評価します。スペース区切りの言語では、空白なしの `_test_pos.txt` ファイルは以前の空白非保持プロトコルを測るもので、韓国語と英語では以前の数値を再現するためだけに残しています（`resources/eval/README.md` を参照）。スペースを使わずに表記される言語では、これが品詞用のゴールドファイルです。
+空白保持コーパスで学習した品詞モデル（手順8）は、`_test_pos_spaced.tsv` ファイルで評価します。スペース区切りの言語では、空白なしの `_test_pos.txt` ファイルは以前の空白非保持プロトコルを測るもので、韓国語と英語では以前の数値を再現するためだけに残しています（`resources/eval/README.md` を参照）。スペースを使わずに表記される言語では、これが品詞用のゴールドファイルです。
 
 データのライセンスが文の再配布を認めていない場合は、ゴールドファイルを含めず、
 代わりにそれを作り直すコマンドを文書に書いてください。出典のウェブサイトが

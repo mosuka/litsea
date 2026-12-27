@@ -15,10 +15,10 @@ if (!modelPath || !text) {
   process.exit(2)
 }
 
-// The model file identifies its own kind, so nothing here declares whether
-// this is a POS model - `hasPos` reports what was loaded.
-const segmenter = Segmenter.open('japanese', modelPath)
-console.log(`model: ${modelPath} (hasPos=${segmenter.hasPos})`)
+// The model says what language it is for and whether it tags, so nothing here
+// does.
+const segmenter = Segmenter.open(modelPath)
+console.log(`model: ${modelPath} (language=${segmenter.language}, hasPos=${segmenter.hasPos})`)
 console.log('tokens:', segmenter.segment(text).join(' '))
 
 if (segmenter.hasPos) {

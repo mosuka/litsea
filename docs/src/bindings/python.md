@@ -14,32 +14,30 @@ Wheels are built against the stable ABI (`abi3-py310`), so one wheel per platfor
 
 The package contains no models. Download one from the [`models/`](https://github.com/mosuka/litsea/tree/main/models) directory and pass its path — see [Pre-trained Models](../pre-trained-models.md).
 
-There is no flag to say what kind of model you have: the file identifies itself, and `has_pos` reports what the loaded model can do.
+The model says its language and whether it tags; `language` and `has_pos` report them.
 
 ## Segmentation
 
 ```python
-from litsea import Language, Segmenter
+from litsea import Segmenter
 
-seg = Segmenter.open(Language.JAPANESE, "models/japanese.model")
+seg = Segmenter.open("models/japanese.model")
 
 seg.segment("これはテストです。")
 # ['これ', 'は', 'テスト', 'です', '。']
 ```
 
-A language name works anywhere a `Language` does — `Segmenter.open("ja", ...)` and `Segmenter.open("japanese", ...)` are equivalent.
-
 For space-delimited languages the whitespace is returned as its own token, so the tokens always reconstruct the input:
 
 ```python
-Segmenter.open("ko", "models/korean.model").segment("안녕하세요 반갑습니다")
+Segmenter.open("models/korean.model").segment("안녕하세요 반갑습니다")
 # ['안녕하세요', ' ', '반갑습니다']
 ```
 
 ## POS tagging
 
 ```python
-seg = Segmenter.open(Language.JAPANESE, "models/japanese_pos.model")
+seg = Segmenter.open("models/japanese_pos.model")
 
 for token in seg.segment_with_pos("これはテストです。"):
     print(token.surface, token.pos.name, token.start, token.end)
@@ -50,14 +48,14 @@ for token in seg.segment_with_pos("これはテストです。"):
 # 。 PUNCT 24 27
 ```
 
-`start` and `end` are byte offsets into the input, so `text.encode()[token.start:token.end].decode()` returns the surface. Calling `segment_with_pos` on a segmentation-only model raises `PosUnavailableError`.
+`start` and `end` are byte offsets into the input, so `text.encode()[token.start:token.end].decode()` returns the surface. Calling `segment_with_pos` on a segmentation model raises `PosUnavailableError`.
 
 ## User dictionary
 
 Every constructor accepts three keyword-only arguments ([#263](https://github.com/mosuka/litsea/issues/263), [#264](https://github.com/mosuka/litsea/issues/264)): `user_words`, a sequence of words to emit as single tokens where they occur; `user_words_gate`, a flip ratio in `0.0`–`1.0` that applies a word only where the model's margin against it is small enough; and `user_word_tags`, a dict mapping further words to the UPOS tag that `segment_with_pos` gives them.
 
 ```python
-seg = Segmenter.open("ja", "models/japanese.model", user_words=["雪だるま", "新幹線"])
+seg = Segmenter.open("models/japanese.model", user_words=["雪だるま", "新幹線"])
 
 seg.segment("雪だるまを作る")
 # ['雪だるま', 'を', '作る']   (without the dictionary: ['雪', 'だる', 'ま', 'を', '作る'])
@@ -66,7 +64,7 @@ seg.segment("雪だるまを作る")
 With a POS model, `user_word_tags` fixes the tag of a word the tagger gets wrong:
 
 ```python
-seg = Segmenter.open("ja", "models/japanese_pos.model", user_word_tags={"チャットGPT": "PROPN"})
+seg = Segmenter.open("models/japanese_pos.model", user_word_tags={"チャットGPT": "PROPN"})
 
 [f"{t.surface}/{t.pos.name}" for t in seg.segment_with_pos("チャットGPTに聞く")]
 # ['チャットGPT/PROPN', 'に/ADP', '聞く/VERB']   (in user_words instead: 'チャットGPT/NOUN')
@@ -78,15 +76,15 @@ A registered word gets a boundary at each edge and none inside, overlapping occu
 
 | Call | Returns |
 |------|---------|
-| `Segmenter.open(language, path, *, user_words=None, user_words_gate=None, user_word_tags=None)` | A segmenter loaded from a file |
-| `Segmenter.from_bytes(language, data, *, user_words=None, user_words_gate=None, user_word_tags=None)` | A segmenter loaded from bytes |
-| `Segmenter.from_uri(language, uri, *, user_words=None, user_words_gate=None, user_word_tags=None)` | A segmenter loaded from a path, `file://`, or `http(s)://` URL |
+| `Segmenter.open(path, *, user_words=None, user_words_gate=None, user_word_tags=None)` | A segmenter loaded from a file |
+| `Segmenter.from_bytes(data, *, user_words=None, user_words_gate=None, user_word_tags=None)` | A segmenter loaded from bytes |
+| `Segmenter.from_uri(uri, *, user_words=None, user_words_gate=None, user_word_tags=None)` | A segmenter loaded from a path, `file://`, or `http(s)://` URL |
 | `segment(text)` | `list[str]` |
 | `segment_batch(texts)` | `list[list[str]]` |
 | `segment_tokens(text)` | `list[Token]` with byte offsets |
 | `segment_with_pos(text)` | `list[Token]` with tags and offsets |
 | `segment_with_pos_batch(texts)` | `list[list[Token]]` |
-| `language`, `has_pos` (properties) | The `Language` the segmenter was built for; whether the model supports POS tagging |
+| `language`, `has_pos` (properties) | The `Language` of the model; whether the model supports POS tagging |
 | `train_segmentation(language, corpus, model, *, epochs=10, tag_free=False, prune=None, format=None, cancel=None)` | `MulticlassMetrics` |
 | `train_pos(language, corpus, model, *, epochs=10, feature_set="fast", dominance=0.99, format=None, cancel=None)` | `TwoStageMetrics` |
 | `train_adaboost(language, corpus, model, *, iterations=100, threshold=0.01, tag_free=False, base_model=None, format=None, cancel=None)` | `BinaryMetrics` |
@@ -115,7 +113,7 @@ There are three trainings:
 | `train_pos` | A model that segments and tags. Every word of the corpora needs a UPOS tag | `epochs=10`, `feature_set="fast"` (or `"balanced"`, `"full"`), `dominance=0.99` |
 | `train_adaboost` | A segmentation model of a few kilobytes, by boosting | `iterations=100`, `threshold=0.01`, `tag_free=False`, `base_model=None` for the path or URL of a model to go on from |
 
-The corpus is a path or a sequence of them. All three read from each corpus whether spaces or tabs separate its words; `format="space"` or `format="tsv"` says it instead.
+A language name or code works anywhere a `Language` does: `"japanese"` and `"ja"` are `Language.JAPANESE`. The corpus is a path or a sequence of them. All three read from each corpus whether spaces or tabs separate its words; `format="space"` or `format="tsv"` says it instead.
 
 The options are those of [`litsea train`](../litsea-cli/train.md), and the same corpora and options give the same model. [Training Models](../training-guide/training-models.md) says how to choose them.
 
@@ -141,11 +139,11 @@ Every exception derives from `LitseaError`.
 | Exception | Raised when |
 |-----------|-------------|
 | `InvalidArgumentError` | Unknown language name, unknown feature set or corpus format, a corpus without the tags `train_pos` needs, an option out of its range, `user_words_gate` outside `0.0`–`1.0`, a `user_word_tags` value that is not a UPOS tag, unknown model URI scheme |
-| `ModelError` | Download failed, or the file is a legacy joint POS model (no longer supported; retrain with `litsea train --pos`) |
+| `ModelError` | The model could not be downloaded |
 | `IoError` | A file could not be read or written |
-| `ParseError` | The model or the corpus is malformed |
+| `ParseError` | The model or the corpus is malformed, or the model is one of Litsea 0.20 or earlier |
 | `UnsupportedError` | The scheme or operation is unavailable in this build |
-| `PosUnavailableError` | POS tagging requested from a segmentation-only model |
+| `PosUnavailableError` | POS tagging requested from a segmentation model |
 | `LitseaError` | Any other failure: the base class itself is raised for errors that fit no subclass |
 
 ## Threading and the GIL

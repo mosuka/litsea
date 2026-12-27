@@ -26,7 +26,7 @@ fn main() -> litsea::Result<()> {
     )?;
     println!("Accuracy: {:.2}%", metrics.accuracy);
 
-    let segmenter = Segmenter::with_learner(Language::Japanese, model);
+    let segmenter = Segmenter::new(model);
     assert_eq!(segmenter.segment("これはペンです"), ["これ", "は", "ペン", "です"]);
     Ok(())
 }
@@ -49,9 +49,9 @@ Format](../litsea-cli/train.md#corpus-format) describes the forms.
 
 | Function | Returns | Options |
 |----------|---------|---------|
-| `train::segmentation(language, corpus, options, running, after_epoch)` | `(AdaBoost, MulticlassMetrics)`: a segmentation model, trained as an averaged perceptron | `SegmentationOptions`: `epochs`, `tag_free`, `prune` |
-| `train::pos(language, corpus, options, running, after_epoch)` | `(TwoStageLearner, TwoStageMetrics)`: a model that also gives the UPOS tags. The corpus must be tagged | `PosOptions`: `epochs`, `feature_set`, `dominance` |
-| `train::adaboost(language, corpus, options, base, running)` | `(AdaBoost, BinaryMetrics)`: a segmentation model trained by boosting, from `base` on if there is one, which must be a model that boosting gave | `AdaBoostOptions`: `iterations`, `threshold`, `tag_free` |
+| `train::segmentation(language, corpus, options, running, after_epoch)` | `(Model, MulticlassMetrics)`: a segmentation model, trained as an averaged perceptron | `SegmentationOptions`: `epochs`, `tag_free`, `prune` |
+| `train::pos(language, corpus, options, running, after_epoch)` | `(Model, TwoStageMetrics)`: a model that also gives the UPOS tags. The corpus must be tagged | `PosOptions`: `epochs`, `feature_set`, `dominance` |
+| `train::adaboost(language, corpus, options, base, running)` | `(Model, BinaryMetrics)`: a segmentation model trained by boosting, from `base` on if there is one, which must be a model that boosting gave | `AdaBoostOptions`: `iterations`, `threshold`, `tag_free` |
 
 The options have the defaults of the command line.
 
@@ -66,18 +66,26 @@ The options have the defaults of the command line.
   if you do not need it. An error that it returns ends the training
 - The metrics are those of the model on the corpus, before pruning
 
-Save a model with its `save_model(path)` or `save_model_to_writer(writer)`.
 The functions touch no files, so they work on `wasm32-unknown-unknown` too.
+`Model::save` writes the model to a file, and `Model::check_destination` finds
+out before a long training whether it can (see
+[Model](model.md#reading-and-writing)).
 
-The module `litsea::model_file` (not on wasm32) is for a program that trains
-for long, as `litsea train` does: `check(path)` finds out before the training
-whether the model can be written, and `write(path, model)` keeps a model that
-is already there until the new one is complete.
+## Features of the Tagger
 
-## Pruning
+`PosOptions::feature_set` is a `TwoStageFeatureSet`: which of the 23
+[templates](../algorithm/feature-extraction.md) the tagger of a POS model is
+trained with. The words are the same with all three, because the tagger does
+not decide where they start; only the quality of the tags and the speed
+differ (see [Choosing a stage-2 feature
+set](../algorithm/two-stage-tagging.md#choosing-a-stage-2-feature-set)).
 
-`AdaBoost::pruned(count)` gives a copy of a segmentation model that has only
-the `count` features with the largest weights, by absolute value. This is
-what `SegmentationOptions::prune` and [`litsea model
-prune`](../litsea-cli/model.md#model-prune) do. `AdaBoost::num_features()`
-and `AdaBoost::is_tag_free()` tell what a model holds.
+| Feature set | Features |
+|-------------|----------|
+| `Fast` (default) | The word, its length, the character types of its first and last character, the characters next to it and their types, and its prefix and suffix of two characters |
+| `Balanced` | Those of `Fast`, the first and the last character, and the character types of the whole word |
+| `Full` | All 23 |
+
+Its names parse without regard to case (`"full".parse()?`), and any other name
+is a `ParseTwoStageFeatureSetError`. The enum is `#[non_exhaustive]`, so a
+`match` needs a wildcard arm.

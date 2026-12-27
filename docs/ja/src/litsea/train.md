@@ -26,7 +26,7 @@ fn main() -> litsea::Result<()> {
     )?;
     println!("Accuracy: {:.2}%", metrics.accuracy);
 
-    let segmenter = Segmenter::with_learner(Language::Japanese, model);
+    let segmenter = Segmenter::new(model);
     assert_eq!(segmenter.segment("これはペンです"), ["これ", "は", "ペン", "です"]);
     Ok(())
 }
@@ -49,9 +49,9 @@ fn main() -> litsea::Result<()> {
 
 | 関数 | 戻り値 | オプション |
 |----------|---------|---------|
-| `train::segmentation(language, corpus, options, running, after_epoch)` | `(AdaBoost, MulticlassMetrics)`: 分割モデル。Averaged Perceptron で学習します | `SegmentationOptions`: `epochs`、`tag_free`、`prune` |
-| `train::pos(language, corpus, options, running, after_epoch)` | `(TwoStageLearner, TwoStageMetrics)`: UPOS タグも付けるモデル。タグ付きのコーパスが必要です | `PosOptions`: `epochs`、`feature_set`、`dominance` |
-| `train::adaboost(language, corpus, options, base, running)` | `(AdaBoost, BinaryMetrics)`: ブースティングで学習した分割モデル。`base`（同じ方法で学習したモデル）があれば、その続きから学習します | `AdaBoostOptions`: `iterations`、`threshold`、`tag_free` |
+| `train::segmentation(language, corpus, options, running, after_epoch)` | `(Model, MulticlassMetrics)`: 分割モデル。Averaged Perceptron で学習します | `SegmentationOptions`: `epochs`、`tag_free`、`prune` |
+| `train::pos(language, corpus, options, running, after_epoch)` | `(Model, TwoStageMetrics)`: UPOS タグも付けるモデル。タグ付きのコーパスが必要です | `PosOptions`: `epochs`、`feature_set`、`dominance` |
+| `train::adaboost(language, corpus, options, base, running)` | `(Model, BinaryMetrics)`: ブースティングで学習した分割モデル。`base`（同じ方法で学習したモデル）があれば、その続きから学習します | `AdaBoostOptions`: `iterations`、`threshold`、`tag_free` |
 
 オプションの既定値は、コマンドラインと同じです。
 
@@ -64,16 +64,24 @@ fn main() -> litsea::Result<()> {
   時間がかかるので、要らなければ `None` を渡してください。エラーを返すと、学習を終えます
 - 指標は、剪定の前のモデルの、コーパスに対する値です
 
-モデルは `save_model(path)` か `save_model_to_writer(writer)` で保存します。これらの関数は
-ファイルに触れないので、`wasm32-unknown-unknown` でも使えます。
+これらの関数はファイルに触れないので、`wasm32-unknown-unknown` でも使えます。モデルは
+`Model::save` でファイルに書きます。長い学習の前に、書けるかどうかを
+`Model::check_destination` で確かめられます（[Model](model.md#読み書き)を参照）。
 
-モジュール `litsea::model_file`（wasm32 では使えません）は、`litsea train` のように長い学習を
-行うプログラムのためのものです。`check(path)` は、モデルを書き出せるかを学習の前に確かめます。
-`write(path, model)` は、すでにあるモデルを、新しいモデルが書き終わるまで残します。
+## タガーの特徴量
 
-## 剪定
+`PosOptions::feature_set` は `TwoStageFeatureSet` で、23 個の
+[テンプレート](../algorithm/feature-extraction.md)のうち、品詞モデルのタガーの学習に
+どれを使うかを選びます。語の始まりはタガーが決めるのではないので、分割の結果は 3 つとも
+同じです。変わるのは、タグの質と速さだけです
+（[stage-2 特徴量セットの選び方](../algorithm/two-stage-tagging.md#stage-2-特徴量セットの選び方)を参照）。
 
-`AdaBoost::pruned(count)` は、分割モデルの特徴量のうち、重みの絶対値が大きい `count` 個だけを
-持つ写しを返します。`SegmentationOptions::prune` と
-[`litsea model prune`](../litsea-cli/model.md#model-prune) も同じことをします。
-`AdaBoost::num_features()` と `AdaBoost::is_tag_free()` で、モデルの中身を調べられます。
+| 特徴量セット | 特徴量 |
+|-------------|----------|
+| `Fast`（既定値） | 語、その長さ、先頭と末尾の文字の文字種、前後の文字とその文字種、2 文字の接頭辞と接尾辞 |
+| `Balanced` | `Fast` の特徴量に、先頭と末尾の文字と、語全体の文字種の並びを加えたもの |
+| `Full` | 23 個すべて |
+
+名前は大文字と小文字を区別せずに読めます（`"full".parse()?`）。ほかの名前は
+`ParseTwoStageFeatureSetError` になります。列挙型には `#[non_exhaustive]` が付いているので、
+`match` にはワイルドカードの腕が必要です。

@@ -236,9 +236,9 @@ Wangyal (see [License](../license.md)).
 ## Example
 
 ```sh
-echo "འདི་སྐད་བདག་གིས་ཐོས་པའི་དུས་གཅིག་ན།" | litsea segment -l classical_tibetan ./models/classical_tibetan.model
+echo "འདི་སྐད་བདག་གིས་ཐོས་པའི་དུས་གཅིག་ན།" | litsea segment ./models/classical_tibetan.model
 # འདི་ སྐད་ བདག་ གིས་ ཐོས་པ འི་ དུས་ གཅིག་ ན །
 
-echo "སངས་རྒྱས་ལ་ཕྱག་འཚལ་ལོ། །" | litsea segment --pos -l xct ./models/classical_tibetan_pos.model
+echo "སངས་རྒྱས་ལ་ཕྱག་འཚལ་ལོ། །" | litsea segment ./models/classical_tibetan_pos.model
 # སངས་རྒྱས་/NOUN ལ་/ADP ཕྱག་/NOUN འཚལ་/VERB ལོ/PART །/PUNCT  /X །/PUNCT
 ```

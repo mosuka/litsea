@@ -38,20 +38,19 @@ export type JsCancelToken = CancelToken
  * A word segmenter, optionally with POS tagging.
  *
  * Build one with `Segmenter.open`, `Segmenter.fromBytes`, or
- * `Segmenter.fromUri`. The kind of model is detected from the file itself,
- * so `hasPos` describes what was loaded rather than something the caller
- * has to declare. Every constructor takes three optional trailing
- * arguments: `userWords`, words to emit as single tokens; `userWordsGate`,
- * a flip ratio in `0.0..=1.0` that applies a word only where the model's
- * margin against it is small enough; and `userWordTags`, an object mapping
- * further words to the UPOS tag `segmentWithPos` gives them.
+ * `Segmenter.fromUri`. The model says what language it is for and whether
+ * it tags, so `language` and `hasPos` describe what was loaded. Every
+ * constructor takes three optional trailing arguments: `userWords`, words
+ * to emit as single tokens; `userWordsGate`, a flip ratio in `0.0..=1.0`
+ * that applies a word only where the model's margin against it is small
+ * enough; and `userWordTags`, an object mapping further words to the UPOS
+ * tag `segmentWithPos` gives them.
  */
 export declare class Segmenter {
   /**
    * Loads a model from a filesystem path.
    *
    * # Arguments
-   * * `language` - A language name or code (`"japanese"`, `"ja"`).
    * * `path` - Path to the model file.
    * * `user_words` - Optional words to emit as single tokens.
    * * `user_words_gate` - Optional flip-ratio gate for `userWords`, in
@@ -63,16 +62,14 @@ export declare class Segmenter {
    * The new `Segmenter`.
    *
    * # Errors
-   * Throws an error whose `code` is `invalid_argument` (also for a tag
-   * that is not a UPOS tag or a gate outside `0.0..=1.0`), `io`, `parse`,
-   * or `model`.
+   * Throws an error whose `code` is `invalid_argument` (for a tag that is
+   * not a UPOS tag or a gate outside `0.0..=1.0`), `io`, or `parse`.
    */
-  static open(language: string, path: string, userWords?: Array<string> | undefined | null, userWordsGate?: number | undefined | null, userWordTags?: Record<string, string> | undefined | null): Segmenter
+  static open(path: string, userWords?: Array<string> | undefined | null, userWordsGate?: number | undefined | null, userWordTags?: Record<string, string> | undefined | null): Segmenter
   /**
    * Loads a model from raw bytes.
    *
    * # Arguments
-   * * `language` - A language name or code.
    * * `data` - The model file contents.
    * * `user_words` - Optional words to emit as single tokens.
    * * `user_words_gate` - Optional flip-ratio gate for `userWords`, in
@@ -84,11 +81,10 @@ export declare class Segmenter {
    * The new `Segmenter`.
    *
    * # Errors
-   * Throws an error whose `code` is `invalid_argument` (also for a tag
-   * that is not a UPOS tag or a gate outside `0.0..=1.0`), `parse`, or
-   * `model`.
+   * Throws an error whose `code` is `invalid_argument` (for a tag that is
+   * not a UPOS tag or a gate outside `0.0..=1.0`) or `parse`.
    */
-  static fromBytes(language: string, data: Buffer, userWords?: Array<string> | undefined | null, userWordsGate?: number | undefined | null, userWordTags?: Record<string, string> | undefined | null): Segmenter
+  static fromBytes(data: Buffer, userWords?: Array<string> | undefined | null, userWordsGate?: number | undefined | null, userWordTags?: Record<string, string> | undefined | null): Segmenter
   /**
    * Loads a model from a URI, resolving once it is available.
    *
@@ -97,7 +93,6 @@ export declare class Segmenter {
    * turning.
    *
    * # Arguments
-   * * `language` - A language name or code.
    * * `uri` - The model URI.
    * * `user_words` - Optional words to emit as single tokens.
    * * `user_words_gate` - Optional flip-ratio gate for `userWords`, in
@@ -109,13 +104,12 @@ export declare class Segmenter {
    * A promise resolving to the new `Segmenter`.
    *
    * # Errors
-   * Throws synchronously with the `invalid_argument` code for an unknown
-   * language, a tag that is not a UPOS tag, or a gate outside
-   * `0.0..=1.0`; otherwise rejects with an
-   * error whose `code` is `model`, `io`, or `parse`.
+   * Throws synchronously with the `invalid_argument` code for a tag that
+   * is not a UPOS tag or a gate outside `0.0..=1.0`; otherwise rejects with
+   * an error whose `code` is `model` (a failed download), `io`, or `parse`.
    */
-  static fromUri(language: string, uri: string, userWords?: Array<string> | undefined | null, userWordsGate?: number | undefined | null, userWordTags?: Record<string, string> | undefined | null): Promise<Segmenter>
-  /** The language this segmenter was built for. */
+  static fromUri(uri: string, userWords?: Array<string> | undefined | null, userWordsGate?: number | undefined | null, userWordTags?: Record<string, string> | undefined | null): Promise<Segmenter>
+  /** The language of the model. */
   get language(): string
   /** Whether this segmenter can tag parts of speech. */
   get hasPos(): boolean
@@ -160,7 +154,7 @@ export declare class Segmenter {
    *
    * # Errors
    * Throws an error with the `pos_unavailable` code when this segmenter
-   * was built from a segmentation-only model.
+   * was built from a segmentation model.
    */
   segmentWithPos(text: string): Array<Token>
   /**
@@ -174,7 +168,7 @@ export declare class Segmenter {
    *
    * # Errors
    * Throws an error with the `pos_unavailable` code when this segmenter
-   * was built from a segmentation-only model.
+   * was built from a segmentation model.
    */
   segmentWithPosBatch(texts: Array<string>): Array<Array<Token>>
 }

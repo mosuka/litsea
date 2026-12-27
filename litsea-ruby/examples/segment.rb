@@ -13,10 +13,10 @@ if model_path.nil? || text.nil?
   exit 2
 end
 
-# The model file identifies its own kind, so nothing here declares whether
-# this is a POS model - has_pos? reports what was loaded.
-segmenter = Litsea::Segmenter.open(:japanese, model_path)
-puts "model: #{model_path} (has_pos?=#{segmenter.has_pos?})"
+# The model says what language it is for and whether it tags, so nothing here
+# does.
+segmenter = Litsea::Segmenter.open(model_path)
+puts "model: #{model_path} (language=#{segmenter.language}, has_pos?=#{segmenter.has_pos?})"
 puts "tokens: #{segmenter.segment(text).join(' ')}"
 
 return unless segmenter.has_pos?

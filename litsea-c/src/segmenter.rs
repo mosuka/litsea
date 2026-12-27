@@ -5,7 +5,7 @@ use litsea_binding_core::{CoreError, CoreResult, CoreSegmenter};
 use crate::LitseaStr;
 use crate::error::{LitseaError, LitseaStatus};
 use crate::handle::{Out, free, handle_ref};
-use crate::language::{LitseaLanguage, language_arg, number_of};
+use crate::language::{LitseaLanguage, number_of};
 use crate::result::LitseaResult;
 use crate::string::{path_arg, strs_arg, text_arg};
 use crate::user_dictionary::{LitseaUserDictionary, dictionary_arg};
@@ -61,8 +61,8 @@ unsafe fn bytes_arg<'a>(ptr: *const u8, len: usize) -> CoreResult<&'a [u8]> {
 
 /// Loads a model from a file, and stores the segmenter in `out`.
 ///
-/// `language` is the language the model was trained for. `user_dictionary` is
-/// copied, and can be `NULL`.
+/// The model says what language it is for, and whether it gives tags.
+/// `user_dictionary` is copied, and can be `NULL`.
 ///
 /// # Safety
 ///
@@ -72,7 +72,6 @@ unsafe fn bytes_arg<'a>(ptr: *const u8, len: usize) -> CoreResult<&'a [u8]> {
 /// pointer the function may write through.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn litsea_segmenter_from_path(
-    language: LitseaLanguage,
     path: *const u8,
     path_len: usize,
     user_dictionary: *const LitseaUserDictionary,
@@ -82,12 +81,11 @@ pub unsafe extern "C" fn litsea_segmenter_from_path(
     guard_status!(error, {
         // SAFETY: by the contract of this function.
         let out = unsafe { Out::new("out", out) }?;
-        let language = language_arg(language)?;
         // SAFETY: by the contract of this function.
         let path = unsafe { path_arg("path", path, path_len) }?;
         // SAFETY: by the contract of this function.
         let dictionary = unsafe { dictionary_arg(user_dictionary) };
-        let segmenter = CoreSegmenter::from_path_with(language, path, dictionary)?;
+        let segmenter = CoreSegmenter::from_path_with(path, dictionary)?;
         out.store_object(LitseaSegmenter { segmenter });
         Ok(())
     })
@@ -104,7 +102,6 @@ pub unsafe extern "C" fn litsea_segmenter_from_path(
 /// bytes. The rest is as for `litsea_segmenter_from_path`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn litsea_segmenter_from_bytes(
-    language: LitseaLanguage,
     model: *const u8,
     model_len: usize,
     user_dictionary: *const LitseaUserDictionary,
@@ -114,12 +111,11 @@ pub unsafe extern "C" fn litsea_segmenter_from_bytes(
     guard_status!(error, {
         // SAFETY: by the contract of this function.
         let out = unsafe { Out::new("out", out) }?;
-        let language = language_arg(language)?;
         // SAFETY: by the contract of this function.
         let model = unsafe { bytes_arg(model, model_len) }?;
         // SAFETY: by the contract of this function.
         let dictionary = unsafe { dictionary_arg(user_dictionary) };
-        let segmenter = CoreSegmenter::from_bytes_with(language, model, dictionary)?;
+        let segmenter = CoreSegmenter::from_bytes_with(model, dictionary)?;
         out.store_object(LitseaSegmenter { segmenter });
         Ok(())
     })
@@ -138,7 +134,6 @@ pub unsafe extern "C" fn litsea_segmenter_from_bytes(
 /// The rest is as for `litsea_segmenter_from_path`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn litsea_segmenter_from_uri(
-    language: LitseaLanguage,
     uri: *const u8,
     uri_len: usize,
     user_dictionary: *const LitseaUserDictionary,
@@ -148,12 +143,11 @@ pub unsafe extern "C" fn litsea_segmenter_from_uri(
     guard_status!(error, {
         // SAFETY: by the contract of this function.
         let out = unsafe { Out::new("out", out) }?;
-        let language = language_arg(language)?;
         // SAFETY: by the contract of this function.
         let uri = unsafe { text_arg("uri", uri, uri_len) }?;
         // SAFETY: by the contract of this function.
         let dictionary = unsafe { dictionary_arg(user_dictionary) };
-        let segmenter = CoreSegmenter::from_uri_blocking_with(language, uri, dictionary)?;
+        let segmenter = CoreSegmenter::from_uri_blocking_with(uri, dictionary)?;
         out.store_object(LitseaSegmenter { segmenter });
         Ok(())
     })
@@ -173,7 +167,7 @@ pub unsafe extern "C" fn litsea_segmenter_free(segmenter: *mut LitseaSegmenter) 
     })
 }
 
-/// The language a segmenter was made for. 0 for null.
+/// The language of the model of a segmenter. 0 for null.
 ///
 /// # Safety
 ///
@@ -351,7 +345,7 @@ mod tests {
         LITSEA_STATUS_INVALID_ARGUMENT, LITSEA_STATUS_IO, LITSEA_STATUS_PARSE,
         LITSEA_STATUS_POS_UNAVAILABLE,
     };
-    use crate::language::{LITSEA_LANGUAGE_JAPANESE, LITSEA_LANGUAGE_KOREAN};
+    use crate::language::LITSEA_LANGUAGE_JAPANESE;
     use crate::result::{litsea_result_free, litsea_result_len, litsea_result_tokens};
     use crate::test_support::{fails, model_path, open, succeeds, text_of};
     use crate::upos::{LITSEA_UPOS_NONE, litsea_upos_name};
@@ -450,7 +444,6 @@ mod tests {
                 let mut segmenter = std::ptr::null_mut();
                 succeeds(|error| {
                     litsea_segmenter_from_path(
-                        language,
                         path.as_ptr(),
                         path.len(),
                         dictionary,
@@ -475,8 +468,21 @@ mod tests {
     }
 
     #[test]
+    fn the_model_says_its_language_and_whether_it_tags() {
+        for (model, pos) in [("japanese.model", false), ("japanese_pos.model", true)] {
+            let segmenter = open(model);
+            // SAFETY: `segmenter` is freed once.
+            unsafe {
+                assert_eq!(litsea_segmenter_language(segmenter), LITSEA_LANGUAGE_JAPANESE);
+                assert_eq!(litsea_segmenter_has_pos(segmenter), pos);
+                litsea_segmenter_free(segmenter);
+            }
+        }
+    }
+
+    #[test]
     fn a_batch_has_the_tokens_of_each_text() {
-        let segmenter = open(LITSEA_LANGUAGE_JAPANESE, "japanese_pos.model");
+        let segmenter = open("japanese_pos.model");
         let texts = ["これはテストです。", "", "東京都から神奈川県へ引っ越した"];
         let strs: Vec<LitseaStr> = texts.iter().map(|text| LitseaStr::borrow(text)).collect();
         let functions = [
@@ -513,7 +519,7 @@ mod tests {
 
     #[test]
     fn the_offsets_cover_the_text_and_the_result_outlives_the_rest() {
-        let segmenter = open(LITSEA_LANGUAGE_KOREAN, "korean.model");
+        let segmenter = open("korean.model");
         let text = "안녕하세요 반갑습니다".to_string();
         let mut result = std::ptr::null_mut();
         // SAFETY: the pointers are those of this function, and each object is
@@ -543,7 +549,7 @@ mod tests {
         let path = model_path("japanese.model");
         let bytes = std::fs::read(&path).unwrap();
         let expected = {
-            let segmenter = open(LITSEA_LANGUAGE_JAPANESE, "japanese.model");
+            let segmenter = open("japanese.model");
             let tokens = run(litsea_segmenter_segment, segmenter, "これはテストです。");
             // SAFETY: `segmenter` is freed once.
             unsafe { litsea_segmenter_free(segmenter) };
@@ -551,7 +557,6 @@ mod tests {
         };
         let uri = format!("file://{path}");
         type Load = unsafe extern "C" fn(
-            LitseaLanguage,
             *const u8,
             usize,
             *const LitseaUserDictionary,
@@ -568,14 +573,7 @@ mod tests {
             // segmenter is freed once.
             unsafe {
                 succeeds(|error| {
-                    load(
-                        LITSEA_LANGUAGE_JAPANESE,
-                        argument.as_ptr(),
-                        argument.len(),
-                        std::ptr::null(),
-                        &mut segmenter,
-                        error,
-                    )
+                    load(argument.as_ptr(), argument.len(), std::ptr::null(), &mut segmenter, error)
                 });
                 assert_eq!(
                     run(litsea_segmenter_segment, segmenter, "これはテストです。"),
@@ -608,7 +606,6 @@ mod tests {
                 let mut segmenter = std::ptr::null_mut();
                 succeeds(|error| {
                     litsea_segmenter_from_path(
-                        LITSEA_LANGUAGE_JAPANESE,
                         path.as_ptr(),
                         path.len(),
                         dictionary,
@@ -627,8 +624,7 @@ mod tests {
 
     #[test]
     fn a_call_that_fails_says_why_and_stores_nothing() {
-        let segmenter = open(LITSEA_LANGUAGE_JAPANESE, "japanese.model");
-        let path = model_path("japanese.model");
+        let segmenter = open("japanese.model");
         let text = "すもも";
         let bad = [0xe6_u8, 0x9d];
         // SAFETY: the pointers are those of this function, or null, which each
@@ -638,7 +634,7 @@ mod tests {
             let message = fails(LITSEA_STATUS_POS_UNAVAILABLE, |error| {
                 litsea_segmenter_segment_with_pos(segmenter, text.as_ptr(), 9, &mut result, error)
             });
-            assert!(message.contains("segmentation-only"), "{message}");
+            assert!(message.contains("use a POS model"), "{message}");
             let message = fails(LITSEA_STATUS_INVALID_ARGUMENT, |error| {
                 litsea_segmenter_segment(segmenter, bad.as_ptr(), 2, &mut result, error)
             });
@@ -666,10 +662,9 @@ mod tests {
             litsea_segmenter_free(segmenter);
 
             let mut segmenter = std::ptr::null_mut();
-            let mut load = |language, path: &str, expected| {
+            let mut load = |path: &str, expected| {
                 fails(expected, |error| {
                     litsea_segmenter_from_path(
-                        language,
                         path.as_ptr(),
                         path.len(),
                         std::ptr::null(),
@@ -678,15 +673,12 @@ mod tests {
                     )
                 })
             };
-            let message = load(0, &path, LITSEA_STATUS_INVALID_ARGUMENT);
-            assert_eq!(message, "0 is not a language");
-            let message = load(LITSEA_LANGUAGE_JAPANESE, "no/such.model", LITSEA_STATUS_IO);
+            let message = load("no/such.model", LITSEA_STATUS_IO);
             assert!(message.contains("no/such.model"), "{message}");
             let manifest = concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml");
-            load(LITSEA_LANGUAGE_JAPANESE, manifest, LITSEA_STATUS_PARSE);
+            load(manifest, LITSEA_STATUS_PARSE);
             fails(LITSEA_STATUS_INVALID_ARGUMENT, |error| {
                 litsea_segmenter_from_bytes(
-                    LITSEA_LANGUAGE_JAPANESE,
                     std::ptr::null(),
                     3,
                     std::ptr::null(),

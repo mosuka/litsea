@@ -20,7 +20,7 @@ mv litsea-c-x86_64-unknown-linux-gnu-v0.20.0 dist
 
 ## モデルは同梱していません
 
-ライブラリに含まれるのはコードだけです。[Litsea のリポジトリ](https://github.com/mosuka/litsea/tree/main/models)から学習済みモデルをダウンロードし、そのパスを渡してください。モデルの種別はファイルから判定し、タグ付けに対応しているかは `litsea_segmenter_has_pos` で分かります。
+ライブラリに含まれるのはコードだけです。[Litsea のリポジトリ](https://github.com/mosuka/litsea/tree/main/models)から学習済みモデルをダウンロードし、そのパスを渡してください。言語と種別はモデルが持っていて、タグ付けに対応しているかは `litsea_segmenter_has_pos` で分かります。
 
 ## 使い方
 
@@ -29,7 +29,7 @@ mv litsea-c-x86_64-unknown-linux-gnu-v0.20.0 dist
 ```sh
 export PKG_CONFIG_PATH="$PWD/dist/lib/pkgconfig"
 cc -o segment litsea-c/examples/segment.c $(pkg-config --cflags --libs litsea)
-LD_LIBRARY_PATH="$PWD/dist/lib" ./segment japanese models/japanese_pos.model "これはテストです。"
+LD_LIBRARY_PATH="$PWD/dist/lib" ./segment models/japanese_pos.model "これはテストです。"
 ```
 
 ```text

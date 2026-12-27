@@ -36,7 +36,7 @@ dotnet add package Litsea --source /path/to/litsea/feed
 
 ## Getting a model
 
-The package contains no models. Download one from the [`models/`](https://github.com/mosuka/litsea/tree/main/models) directory and pass its path — see [Pre-trained Models](../pre-trained-models.md). The model identifies its own kind, so `HasPos` reports what was loaded and no flag is needed.
+The package contains no models. Download one from the [`models/`](https://github.com/mosuka/litsea/tree/main/models) directory and pass its path — see [Pre-trained Models](../pre-trained-models.md). The model says its language and whether it tags; `HasPos` reports the latter.
 
 ## Segmentation and POS tagging
 
@@ -46,27 +46,26 @@ The package contains no models. Download one from the [`models/`](https://github
 // Segments a text with a model and, when the model is one for tagging, tags
 // its tokens.
 //
-//     Segment <language> <model> <text>
+//     Segment <model> <text>
 //
 // Prints a token per line: where it is in the string, the token and its tag.
 
 using Litsea;
 
-if (args.Length != 3)
+if (args.Length != 2)
 {
-    Console.Error.WriteLine("usage: Segment <language> <model> <text>");
+    Console.Error.WriteLine("usage: Segment <model> <text>");
     return 2;
 }
 
 try
 {
-    Language language = Languages.Parse(args[0]);
-    using Segmenter segmenter = Segmenter.Open(language, args[1]);
+    using Segmenter segmenter = Segmenter.Open(args[0]);
 
     // The tokens are .NET values: there is nothing to free after them.
     IReadOnlyList<Token> tokens = segmenter.HasPos
-        ? segmenter.SegmentWithPos(args[2])
-        : segmenter.SegmentTokens(args[2]);
+        ? segmenter.SegmentWithPos(args[1])
+        : segmenter.SegmentTokens(args[1]);
     foreach (Token token in tokens)
     {
         string tag = UposTags.GetName(token.Pos) ?? "-";
@@ -84,7 +83,7 @@ catch (LitseaException e)
 The example refers to the project of the repository, which holds no library: run it from the root of the repository, with the library of the [C API](c.md#installation) in `dist/`:
 
 ```sh
-LITSEA_LIBRARY_FILE="$PWD/dist/lib/liblitsea.so" dotnet run --project litsea-dotnet/examples/Segment -- japanese models/japanese_pos.model "これはテストです。"
+LITSEA_LIBRARY_FILE="$PWD/dist/lib/liblitsea.so" dotnet run --project litsea-dotnet/examples/Segment -- models/japanese_pos.model "これはテストです。"
 ```
 
 ```text
@@ -98,7 +97,7 @@ LITSEA_LIBRARY_FILE="$PWD/dist/lib/liblitsea.so" dotnet run --project litsea-dot
 A `Token` has its `Surface`, its tag (`Pos`, `Upos.None` without tagging) and two ranges: `Start` and `End` are indexes of the string (UTF-16 code units), as `text[token.Start..token.End]` takes, and `ByteStart` and `ByteEnd` are offsets in its UTF-8. A character outside the Basic Multilingual Plane takes two code units and four bytes:
 
 ```csharp
-using Segmenter segmenter = Segmenter.Open(Language.Japanese, "models/japanese_pos.model");
+using Segmenter segmenter = Segmenter.Open("models/japanese_pos.model");
 foreach (Token token in segmenter.SegmentTokens("𠮷野家で食べた"))
 {
     Console.WriteLine($"{token.Surface}\t{token.Start}-{token.End}\t{token.ByteStart}-{token.ByteEnd}");
@@ -130,7 +129,7 @@ Words that are to be single tokens are options of the methods that load a model:
 
 ```csharp
 var options = new SegmenterOptions { UserWords = { "雪だるま", "新幹線" } };
-using Segmenter segmenter = Segmenter.Open(Language.Japanese, "models/japanese.model", options);
+using Segmenter segmenter = Segmenter.Open("models/japanese.model", options);
 Console.WriteLine(string.Join(" / ", segmenter.Segment("雪だるまを作る")));
 ```
 
@@ -191,7 +190,7 @@ A failure of the library is a `LitseaException`, whose `Kind` tells what failed:
 ```csharp
 try
 {
-    using Segmenter segmenter = Segmenter.Open(Language.Japanese, "no/such.model");
+    using Segmenter segmenter = Segmenter.Open("no/such.model");
 }
 catch (LitseaException e)
 {
@@ -202,11 +201,11 @@ catch (LitseaException e)
 | `LitseaErrorKind` | Thrown when |
 |-------------------|-------------|
 | `InvalidArgument` | An unknown language, tag or feature set, a gate outside `0.0`–`1.0`, an option or a corpus that a training cannot use |
-| `Model` | Download failed, or the file is a legacy joint POS model |
+| `Model` | The model could not be downloaded |
 | `IO` | A file could not be read or written |
-| `Parse` | The model or the corpus is malformed |
+| `Parse` | The model or the corpus is malformed, or the model is one of Litsea 0.20 or earlier |
 | `Unsupported` | The operation is unavailable in this build of the library |
-| `PosUnavailable` | POS tagging requested from a segmentation-only model |
+| `PosUnavailable` | POS tagging requested from a segmentation model |
 | `Runtime` | A failure that fits none of the above |
 | `Panic` | A bug in the library |
 | `IncompatibleLibrary` | The library that was loaded has another interface than the one the package is written for |

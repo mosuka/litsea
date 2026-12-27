@@ -9,9 +9,9 @@ While [AdaBoost](adaboost.md) performs **binary classification** (boundary vs. n
 - **2 boundary labels** over the character-level templates: `B` (a word starts at this character position) and `O` (continuation of the current word)
 - **The 17 [Universal POS (UPOS)](https://universaldependencies.org/u/pos/) tags** over the word-level templates, one tag per word: `ADJ`, `ADP`, `ADV`, `AUX`, `CCONJ`, `DET`, `INTJ`, `NOUN`, `NUM`, `PART`, `PRON`, `PROPN`, `PUNCT`, `SCONJ`, `SYM`, `VERB`, `X`
 
-POS tags come from the two-stage model: stage 1 is a binary boundary classifier that labels each character position `B` (a word starts here) or `O` (continuation), and stage 2 tags each resulting word with one of the 17 UPOS tags. The earlier joint model, which predicted one of 18 `B-<UPOS>` / `O` labels per character, was removed; loading such a model file fails with an error that asks you to retrain with `litsea train --pos`.
+POS tags come from the two-stage model: stage 1 is a binary boundary classifier that labels each character position `B` (a word starts here) or `O` (continuation), and stage 2 tags each resulting word with one of the 17 UPOS tags.
 
-The Averaged Perceptron in 2-class mode (`B`/`O` labels only) is what actually trains the bundled segmentation models (`<language>.model`) before they are losslessly collapsed to the AdaBoost model format for inference -- see [Pre-trained Models: Training Procedure](../pre-trained-models.md#training-procedure) for the full derivation. The same collapse trains the [two-stage architecture](two-stage-tagging.md)'s stage-1 boundary classifier, and the multiclass form is the algorithm behind its stage-2 word-level tagger.
+The Averaged Perceptron in 2-class mode (`B`/`O` labels only) is what actually trains the bundled segmentation models (`<language>.model`) before their two weights per feature are losslessly collapsed to one for inference -- see [Pre-trained Models: Training Procedure](../pre-trained-models.md#training-procedure) for the full derivation. The same collapse trains the [two-stage architecture](two-stage-tagging.md)'s stage-1 boundary classifier, and the multiclass form is the algorithm behind its stage-2 word-level tagger.
 
 ## Algorithm
 
@@ -87,55 +87,24 @@ For each epoch (1 to num_epochs):
         accumulate weights for averaging
 ```
 
-Training supports graceful interruption via `AtomicBool` -- a Ctrl+C signal stops training and saves the model at its current state.
-
-```rust
-use std::sync::atomic::AtomicBool;
-use litsea::perceptron::AveragedPerceptron;
-
-let mut perceptron = AveragedPerceptron::new();
-// ... add instances ...
-let running = AtomicBool::new(true);
-perceptron.train(10, &running);  // 10 epochs
-```
-
-## Model File Format
-
-The Averaged Perceptron model is saved as a text file with the following structure (this example is the start of the `[stage2]` section of the bundled `japanese_pos.model`, whose tagger knows 16 UPOS tags):
-
-```text
-16
-ADJ
-ADP
-...
-VERB
-feature1\tclass1\tweight1
-feature2\tclass2\tweight2
-...
-```
-
-- **Line 1**: Number of classes *N* (2 for a boundary perceptron; 16 or 17 for the bundled stage-2 taggers)
-- **Lines 2 to N+1**: Class names, one per line, in sorted order (a boundary perceptron writes `B`, then `O`)
-- **Remaining lines**: Feature weights, tab-separated as `feature\tclass\tweight`
-- Zero-weight entries are omitted
-- Weight lines are written in sorted feature order, so saving the same model
-  always produces byte-identical files; loading does not depend on the order
+[`train::segmentation` and `train::pos`](../litsea/train.md) run it. They can
+be stopped while they train, and then give the model of what they have learned.
 
 ## Comparison with AdaBoost
 
 | Aspect | AdaBoost | Averaged Perceptron |
 |--------|----------|---------------------|
 | Classification | Binary (+1/-1) | Multiclass (2 classes `B`/`O`, or up to 17 UPOS tags) |
-| Output | Word boundaries only | Word boundaries (`B`/`O`, collapsed to the AdaBoost format) or one UPOS tag per word |
+| Output | Word boundaries only | Word boundaries (`B`/`O`, collapsed to one weight per feature) or one UPOS tag per word |
 | Weak learner | Decision stumps per feature | None (linear classifier) |
 | Weight management | One weight per feature | Class x feature weight matrix |
 | Generalization | Ensemble | Weight averaging |
 | Training | Iterative boosting with sample reweighting | Online learning with weight averaging |
 | Model size | ~86 KB-3.7 MB (`<language>.model`) | ~2.4-16 MB (two-stage models) |
-| Hyperparameters | `threshold`, `num_iterations` | `num_epochs` |
+| Hyperparameters | `threshold`, `iterations` | `epochs` |
 
 ## Hyperparameters
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `num_epochs` | 10 | Number of training passes over the data. More epochs can improve accuracy but may overfit |
+| `epochs` | 10 | Number of training passes over the data. More epochs can improve accuracy but may overfit |

@@ -1,4 +1,7 @@
-litsea-segmentation v2
+litsea-model v1
+language	english
+kind	segmentation
+[boundary]
 BC1:AA	4.542356918689686
 BC1:AN	-7.57714871857062
 BC1:AO	-3.9523228709603924
@@ -10000,3 +10003,4 @@ UW6:~	-5.283635095804026
 UW6:“	-3.433073299083486
 UW6:”	3.9247989107666528
 0
+[end]

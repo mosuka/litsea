@@ -193,9 +193,9 @@ dev の最良の単語 F1 は 82.76% から 87.52% に、held-out の単語 F1 �
 ## 使用例
 
 ```sh
-echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment -l thai ./models/thai.model
+echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment ./models/thai.model
 # วัน นี้ อากาศ ดี มาก   ฉัน จะ ไป เดิน เล่น
 
-echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment --pos -l thai ./models/thai_pos.model
+echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment ./models/thai_pos.model
 # วัน/NOUN นี้/DET อากาศ/NOUN ดี/VERB มาก/ADV  /X ฉัน/PRON จะ/AUX ไป/VERB เดิน/VERB เล่น/VERB
 ```

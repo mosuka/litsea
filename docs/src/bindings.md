@@ -45,9 +45,9 @@ A binding package ships code only. The caller supplies a model as raw bytes, a f
 
 See [Pre-trained Models](pre-trained-models.md) for where to get a model.
 
-### The model kind is detected, not declared
+### The model says what it is
 
-The CLI needs `--pos` to know whether it is loading a segmentation model or a two-stage POS model. Bindings do not: they read the model bytes once and dispatch on the detected kind, so `has_pos` is a property of the loaded model rather than something the caller has to get right.
+A model names its language and its kind. The caller passes the model alone, and `language` and `has_pos` are properties of the loaded model rather than something the caller has to get right.
 
 ### Cancellation is explicit
 

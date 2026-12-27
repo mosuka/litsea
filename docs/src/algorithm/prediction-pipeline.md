@@ -163,10 +163,8 @@ The feature template is defined once as a declarative table
 (`packed_model::TEMPLATES`), from which three consumers derive: the string
 writer used by training and extraction, the load-time parser that
 converts each model feature string into an integer key, and the two-pass
-scorer's tables. Compilation happens
-eagerly in `Segmenter::with_learner` and is invalidated whenever the
-learner is mutated (`learner_mut()` / `add_corpus`), then rebuilt lazily
-on the next `segment()` call.
+scorer's tables. `Segmenter::new` compiles them once from the weights of
+the model.
 
 The compiled model splits by key-space size and tag dependence:
 
@@ -191,12 +189,12 @@ The compiled model splits by key-space size and tag dependence:
   tables above (about 190 KB for Japanese, 470 KB for Korean's ten
   types); the per-template tables are dropped once these are built.
 
-Model features that the segmenter's language could never generate (for
-example Korean type codes in a Japanese segmenter) are omitted from all
-tables; they are unreachable at scoring time, so scores are unaffected.
+A model file with a feature that its language could never generate (for
+example a Korean type code in a Japanese model) is refused when it is
+loaded, so every weight of a model is in one of the tables.
 
-This table and its three consumers cover the character-level (stage-1 /
-AdaBoost) feature set only. [Two-stage POS
+This table and its three consumers cover the character-level (stage-1)
+feature set only. [Two-stage POS
 tagging](two-stage-tagging.md)'s stage-2 word tagger is compiled from a
 separate, parallel declarative table (`litsea::word_features`, 23
 word-level templates) into its own runtime,
@@ -249,9 +247,7 @@ Dictionary](../litsea/segmenter.md#user-dictionary) for the full semantics.
 
 ## Segmentation and POS Tagging (`segment_with_pos`)
 
-`segment_with_pos` requires a segmenter built with
-[`with_two_stage_learner`](../litsea/segmenter.md#with_two_stage_learner)
-(issue #147). It segments with the ordinary `segment()` boundary path
+`segment_with_pos` needs a POS model (issue #147). It segments with the ordinary `segment()` boundary path
 described above, then tags each resulting word through
 `packed_two_stage::PackedTwoStageModel::tag_into` -- a candidate-tag
 lexicon lookup, with a masked-argmax fallback for ambiguous known words

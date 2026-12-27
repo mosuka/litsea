@@ -4,8 +4,7 @@
 //!
 //! Each binding wraps the [`litsea`] crate for its own FFI layer (PyO3,
 //! napi, ext-php-rs, magnus, wasm-bindgen, or plain C functions). Without a
-//! shared layer, each would reimplement the same plumbing: parsing a language name, deciding
-//! whether a model file is a segmentation model or a two-stage POS model,
+//! shared layer, each would reimplement the same plumbing: parsing a language name,
 //! keeping a reusable [`litsea::SegmentBuffer`], attaching byte offsets to
 //! tokens, training from files with a cancellation flag, and turning
 //! [`litsea::LitseaError`] into something the host language can raise. That
@@ -18,22 +17,20 @@
 //! 12 MB); the caller supplies one as bytes, a filesystem path, or a URI:
 //!
 //! ```no_run
-//! use litsea::Language;
 //! use litsea_binding_core::CoreSegmenter;
 //!
 //! # fn main() -> Result<(), Box<dyn std::error::Error>> {
-//! let segmenter = CoreSegmenter::from_path(Language::Japanese, "japanese.model".as_ref())?;
+//! let segmenter = CoreSegmenter::from_path("japanese.model".as_ref())?;
 //! assert!(!segmenter.has_pos());
 //! println!("{:?}", segmenter.segment("すもももももももものうち"));
 //! # Ok(())
 //! # }
 //! ```
 //!
-//! The model kind is detected from the file itself
-//! ([`litsea::ModelKind::detect`]), so bindings do not expose a `--pos`-style
-//! flag: loading `japanese_pos.model` yields a segmenter where
-//! [`CoreSegmenter::has_pos`] is `true` and
-//! [`CoreSegmenter::segment_with_pos`] works.
+//! A model says what language it is for and whether it gives tags, so the
+//! bindings ask for neither: loading `japanese_pos.model` yields a segmenter
+//! where [`CoreSegmenter::language`] is Japanese, [`CoreSegmenter::has_pos`]
+//! is `true`, and [`CoreSegmenter::segment_with_pos`] works.
 //!
 //! # Platform support
 //!
@@ -43,9 +40,9 @@
 //! [`CoreSegmenter::from_bytes`].
 
 pub mod cancel;
+pub mod dictionary;
 pub mod error;
 pub mod language;
-pub mod model;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod runtime;
 pub mod segmenter;
@@ -54,14 +51,9 @@ pub mod token;
 pub mod train;
 
 pub use cancel::CancelToken;
+pub use dictionary::{build_user_dictionary, build_user_dictionary_with_tags};
 pub use error::{CoreError, CoreResult, ErrorKind};
 pub use language::{language_name, parse_language, supported_language_names};
-#[cfg(not(target_arch = "wasm32"))]
-pub use model::read_model_file;
-pub use model::{
-    BuiltSegmenter, build_segmenter, build_segmenter_with, build_user_dictionary,
-    build_user_dictionary_with_tags, read_model_uri,
-};
 pub use segmenter::CoreSegmenter;
 pub use token::TokenView;
 #[cfg(not(target_arch = "wasm32"))]

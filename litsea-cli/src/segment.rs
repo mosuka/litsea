@@ -3,39 +3,31 @@
 use std::error::Error;
 use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
-use std::str::FromStr;
 
 use clap::Args;
 
-use litsea::{AdaBoost, Language, LitseaError, SegmentBuffer, Segmenter, TwoStageLearner, Upos};
+use litsea::{LitseaError, Model, ModelKind, SegmentBuffer, Segmenter, Upos};
 
-use crate::input::{language_help, lines_without_bom, load_user_dictionary};
+use crate::input::{lines_without_bom, load_user_dictionary};
 
 /// Arguments for the segment command.
 #[derive(Debug, Args)]
-#[command(about = "Segment a sentence")]
+#[command(
+    about = "Segment sentences",
+    long_about = "Segment the sentences of standard input, one per line.\n\n\
+        A segmentation model gives the words, and a POS model the words and their UPOS tags \
+        (word/NOUN)."
+)]
 pub(crate) struct SegmentArgs {
-    /// Language of the input text
-    #[arg(
-        short,
-        long,
-        default_value = "japanese",
-        value_parser = Language::from_str,
-        help = language_help("Language of the input text")
-    )]
-    language: Language,
-
-    /// Segment with POS tagging (requires a two-stage model, from
-    /// `train --pos`)
+    /// Leave out the tags of a POS model
     #[arg(long)]
-    pos: bool,
+    no_pos: bool,
 
     /// Output format (issue #358): "space" (tokens separated by single
-    /// spaces) or "tsv" (tokens separated by tabs, the format that
-    /// `evaluate --format tsv` and `extract --format tsv` read; a token may
-    /// be a literal space). With --pos, every token is "word/POS" in both
-    /// formats. With "tsv", an input line that still contains a tab once
-    /// trimmed is an error, since no token can hold a tab
+    /// spaces) or "tsv" (tokens separated by tabs, a format of a corpus for
+    /// `train` and `evaluate`; a token may be a literal space). With "tsv",
+    /// an input line that still contains a tab once trimmed is an error,
+    /// since no token can hold a tab
     #[arg(long, default_value = "space", value_parser = ["space", "tsv"])]
     format: String,
 
@@ -50,7 +42,7 @@ pub(crate) struct SegmentArgs {
     /// word per line, optionally followed by a TAB and a UPOS tag. Every
     /// occurrence of a registered word is emitted as one token (a boundary
     /// at each edge, none inside; overlapping occurrences are resolved
-    /// leftmost-longest). With --pos, a token that is a tagged word gets
+    /// leftmost-longest). A POS model gives a token that is a tagged word
     /// the registered tag; a tagged word of one character changes no
     /// boundary and retags only the tokens that are exactly that
     /// character. Untagged words of one character and empty lines are
@@ -100,7 +92,7 @@ type PushTokens = fn(&mut String, &str, &[(usize, usize)]);
 type PushTaggedTokens = fn(&mut String, &str, &[(usize, usize)], &[Upos]);
 
 /// Appends the `word/TAG` rendering of one tagged line to `out`, tokens
-/// separated by `SEP` (the `segment --pos` output: a space with
+/// separated by `SEP` (the `segment` output of a POS model: a space with
 /// `--format space`, a tab with `--format tsv`). The separator is a const
 /// parameter for the reason given on [`push_tokens`].
 ///
@@ -307,14 +299,11 @@ where
     }
 }
 
-/// Segment sentences read from standard input using a trained model.
-/// This function loads the model from the given model URI (a plain path, a
-/// `file://` path, or an `http(s)://` URL with the `remote_model` feature):
-/// with `--pos`, a two-stage POS model (issue #147); otherwise an AdaBoost
-/// model (word segmentation only). The segmented sentences are written to
-/// standard output, their tokens separated by a space, or with
-/// `--format tsv` by a tab (issue #358). A byte order mark at the start of
-/// the input is ignored (issue #281).
+/// Segments the sentences of standard input with a model, from a path or a
+/// URL. The words are written to standard output, separated by a space, or
+/// with `--format tsv` by a tab (issue #358). A POS model gives each its tag
+/// too, unless `--no-pos` leaves the tags out. A byte order mark at the start
+/// of the input is ignored (issue #281).
 ///
 /// A downstream consumer closing stdout early (broken pipe) terminates the
 /// command successfully instead of reporting an error. With `--format tsv`,
@@ -328,8 +317,6 @@ where
 /// # Returns
 /// Returns a Result indicating success or failure.
 pub(crate) async fn segment(args: SegmentArgs) -> Result<(), Box<dyn Error>> {
-    let language = args.language;
-
     let stdin = io::stdin();
     let stdout = io::stdout();
     let mut writer = io::BufWriter::new(stdout.lock());
@@ -343,94 +330,40 @@ pub(crate) async fn segment(args: SegmentArgs) -> Result<(), Box<dyn Error>> {
     let push_tagged: PushTaggedTokens =
         if tsv { push_tagged_tokens::<'\t'> } else { push_tagged_tokens::<' '> };
 
-    if args.pos {
-        // Two-stage segmentation + POS tagging (issue #147). The loader
-        // rejects non-two-stage files with a precise error message.
-        let mut learner = TwoStageLearner::new();
-        learner.load_model(args.model_uri.as_str()).await?;
-        let mut segmenter = Segmenter::with_two_stage_learner(language, learner);
-        segmenter.set_user_dictionary(dictionary);
-
-        if threads > 1 {
-            // Parallel path (#185): one reusable SegmentBuffer per worker
-            // (issue #318), as on the segmentation-only path below.
-            let mut states: Vec<SegmentBuffer> =
-                (0..threads).map(|_| SegmentBuffer::new()).collect();
-            process_lines_parallel(
-                threads,
-                &mut states,
-                |line, buf, out| {
-                    let (ranges, tags) = segmenter.segment_with_pos_into(line, buf)?;
-                    push_tagged(out, line, ranges, tags);
-                    Ok(())
-                },
-                segment_input_lines(stdin.lock(), tsv),
-                &mut writer,
-            )?;
-            return flush_output(&mut writer).map_err(Into::into);
+    let mut segmenter = Segmenter::new(Model::load(&args.model_uri).await?);
+    segmenter.set_user_dictionary(dictionary);
+    let tagging = segmenter.kind() == ModelKind::Pos && !args.no_pos;
+    let process = |line: &str, buf: &mut SegmentBuffer, out: &mut String| {
+        if tagging {
+            let (ranges, tags) = segmenter.segment_with_pos_into(line, buf)?;
+            push_tagged(out, line, ranges, tags);
+        } else {
+            push_plain(out, line, segmenter.segment_into(line, buf));
         }
+        Ok(())
+    };
+    let lines = segment_input_lines(stdin.lock(), tsv);
 
-        // Reuse one buffer and one output line across the whole stream
-        // (issue #318): output is identical to the previous
-        // `segment_with_pos(line)` rendering, since the ranges and tags
-        // are the same tokens.
-        let mut buf = SegmentBuffer::new();
-        let mut out = String::new();
-        for line in segment_input_lines(stdin.lock(), tsv) {
-            let line = line?;
-            let line = line.trim();
-            if line.is_empty() {
-                continue;
-            }
-            out.clear();
-            let (ranges, tags) = segmenter.segment_with_pos_into(line, &mut buf)?;
-            push_tagged(&mut out, line, ranges, tags);
-            if !write_output_line(&mut writer, &out)? {
-                return Ok(());
-            }
-        }
+    if threads > 1 {
+        // Parallel path (#185): one reusable SegmentBuffer per worker (issues
+        // #184, #318), so the steady state allocates nothing per line in any
+        // worker.
+        let mut states: Vec<SegmentBuffer> = (0..threads).map(|_| SegmentBuffer::new()).collect();
+        process_lines_parallel(threads, &mut states, process, lines, &mut writer)?;
     } else {
-        // Word segmentation only, with an AdaBoost model
-        let mut learner = AdaBoost::new(0.01, 100);
-        learner.load_model(args.model_uri.as_str()).await?;
-
-        let mut segmenter = Segmenter::with_learner(language, learner);
-        segmenter.set_user_dictionary(dictionary);
-
-        if threads > 1 {
-            // Parallel path (#185): one reusable SegmentBuffer per worker
-            // (issue #184), so the steady state allocates nothing per line
-            // in any worker.
-            let mut states: Vec<SegmentBuffer> =
-                (0..threads).map(|_| SegmentBuffer::new()).collect();
-            process_lines_parallel(
-                threads,
-                &mut states,
-                |line, buf, out| {
-                    push_plain(out, line, segmenter.segment_into(line, buf));
-                    Ok(())
-                },
-                segment_input_lines(stdin.lock(), tsv),
-                &mut writer,
-            )?;
-            return flush_output(&mut writer).map_err(Into::into);
-        }
-
-        // Reuse one segmentation buffer and one output line across the
-        // whole stream (issue #184): after the first few lines the loop
-        // allocates nothing per line. Output is identical to the previous
-        // `segment(line).join(" ")` (with a tab for " " under `--format tsv`) — the ranges are
-        // the same tokens.
+        // Reuse one buffer and one output line across the whole stream
+        // (issues #184, #318): after the first few lines the loop allocates
+        // nothing per line.
         let mut buf = SegmentBuffer::new();
         let mut out = String::new();
-        for line in segment_input_lines(stdin.lock(), tsv) {
+        for line in lines {
             let line = line?;
             let line = line.trim();
             if line.is_empty() {
                 continue;
             }
             out.clear();
-            push_plain(&mut out, line, segmenter.segment_into(line, &mut buf));
+            process(line, &mut buf, &mut out)?;
             if !write_output_line(&mut writer, &out)? {
                 return Ok(());
             }

@@ -14,8 +14,8 @@ use std::str::FromStr;
 
 use litsea::train::{self, AdaBoostOptions, PosOptions, SegmentationOptions};
 use litsea::{
-    AdaBoost, BinaryMetrics, Corpus, CorpusFormat, Language, MulticlassMetrics, TwoStageFeatureSet,
-    TwoStageMetrics, model_file,
+    BinaryMetrics, Corpus, CorpusFormat, Language, Model, MulticlassMetrics, TwoStageFeatureSet,
+    TwoStageMetrics,
 };
 
 use crate::cancel::CancelToken;
@@ -40,9 +40,9 @@ impl<P: AsRef<Path>> TrainingFiles<'_, P> {
     /// Checks that the model can be written, and reads the corpora.
     ///
     /// # Errors
-    /// The errors of [`model_file::check`] and of [`Corpus::read`].
+    /// The errors of [`Model::check_destination`] and of [`Corpus::read`].
     fn open(&self) -> CoreResult<Corpus> {
-        model_file::check(self.model)?;
+        Model::check_destination(self.model)?;
         Ok(Corpus::read(self.corpora, self.format)?)
     }
 }
@@ -78,7 +78,7 @@ pub fn train_segmentation<P: AsRef<Path>>(
     let corpus = files.open()?;
     let (model, metrics) =
         train::segmentation(files.language, &corpus, options, cancel.running_flag(), None)?;
-    write(files.model, |text| model.save_model_to_writer(text))?;
+    model.save(files.model)?;
     Ok(metrics)
 }
 
@@ -105,7 +105,7 @@ pub fn train_pos<P: AsRef<Path>>(
     let corpus = files.open()?;
     let (model, metrics) =
         train::pos(files.language, &corpus, options, cancel.running_flag(), None)?;
-    write(files.model, |text| model.save_model_to_writer(text))?;
+    model.save(files.model)?;
     Ok(metrics)
 }
 
@@ -134,31 +134,13 @@ pub fn train_adaboost<P: AsRef<Path>>(
 ) -> CoreResult<BinaryMetrics> {
     let corpus = files.open()?;
     let base = match base_model {
-        Some(uri) => {
-            let mut base = AdaBoost::default();
-            crate::runtime::block_on(base.load_model(uri))??;
-            Some(base)
-        }
+        Some(uri) => Some(crate::runtime::block_on(Model::load(uri))??),
         None => None,
     };
     let (model, metrics) =
         train::adaboost(files.language, &corpus, options, base.as_ref(), cancel.running_flag())?;
-    write(files.model, |text| model.save_model_to_writer(text))?;
+    model.save(files.model)?;
     Ok(metrics)
-}
-
-/// Writes a model file.
-///
-/// # Arguments
-/// * `path` - The file.
-/// * `save` - Writes the model to its argument.
-///
-/// # Errors
-/// Returns the error of `save`, or an I/O error of the file.
-fn write(path: &Path, save: impl FnOnce(&mut Vec<u8>) -> litsea::Result<()>) -> CoreResult<()> {
-    let mut text = Vec::new();
-    save(&mut text)?;
-    Ok(model_file::write(path, &text)?)
 }
 
 /// Parses the name of a corpus format.
@@ -266,10 +248,10 @@ mod tests {
         )
         .unwrap();
         let mut text = Vec::new();
-        expected.save_model_to_writer(&mut text).unwrap();
+        expected.write_to(&mut text).unwrap();
         assert_eq!(dir.read("out.model").into_bytes(), text);
 
-        let segmenter = CoreSegmenter::from_path(Language::Japanese, &model).unwrap();
+        let segmenter = CoreSegmenter::from_path(&model).unwrap();
         assert!(!segmenter.has_pos());
         assert_eq!(segmenter.segment("これは柿です。"), ["これ", "は", "柿", "です", "。"]);
     }
@@ -286,7 +268,7 @@ mod tests {
         assert_eq!(metrics.stage2.num_instances, 22);
         assert!(metrics.stage2.gold_per_class.contains_key("PROPN"));
 
-        let segmenter = CoreSegmenter::from_path(Language::Japanese, &model).unwrap();
+        let segmenter = CoreSegmenter::from_path(&model).unwrap();
         assert!(segmenter.has_pos());
         let tokens = segmenter.segment_with_pos("これはテストです。").unwrap();
         let tags: Vec<_> = tokens.iter().map(|token| token.pos.unwrap().to_string()).collect();
@@ -341,7 +323,7 @@ mod tests {
         let metrics = train_segmentation(&files(&corpora, &model), &options, &cancel).unwrap();
         thread.join().unwrap();
         assert_eq!(metrics.accuracy, 100.0);
-        let segmenter = CoreSegmenter::from_path(Language::Japanese, &model).unwrap();
+        let segmenter = CoreSegmenter::from_path(&model).unwrap();
         assert_eq!(segmenter.segment("これは柿です。"), ["これ", "は", "柿", "です", "。"]);
     }
 

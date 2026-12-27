@@ -110,7 +110,6 @@ class Segmenter:
 
     @staticmethod
     def open(
-        language: LanguageArg,
         path: str | os.PathLike[str],
         *,
         user_words: Sequence[str] | None = None,
@@ -118,6 +117,9 @@ class Segmenter:
         user_word_tags: dict[str, str] | None = None,
     ) -> Segmenter:
         """Load a model from a filesystem path.
+
+        The model says what language it is for and whether it tags: see
+        ``language`` and ``has_pos``.
 
         ``user_words`` are emitted as single tokens where they occur;
         ``user_words_gate`` (``0.0``-``1.0``) applies a word only where the
@@ -129,7 +131,6 @@ class Segmenter:
 
     @staticmethod
     def from_bytes(
-        language: LanguageArg,
         data: bytes,
         *,
         user_words: Sequence[str] | None = None,
@@ -140,7 +141,6 @@ class Segmenter:
 
     @staticmethod
     def from_uri(
-        language: LanguageArg,
         uri: str,
         *,
         user_words: Sequence[str] | None = None,
@@ -150,9 +150,13 @@ class Segmenter:
         """Load a model from a path, ``file://`` path, or ``http(s)://`` URL."""
 
     @property
-    def language(self) -> Language: ...
+    def language(self) -> Language:
+        """The language of the model."""
+
     @property
-    def has_pos(self) -> bool: ...
+    def has_pos(self) -> bool:
+        """Whether the model tags parts of speech."""
+
     def segment(self, text: str) -> list[str]:
         """Split a sentence into tokens."""
 

@@ -204,8 +204,8 @@ train=$(bash scripts/download_udtreebank.sh -l pt-portjur -o /tmp)
 test="${train%-train.conllu}-test.conllu"
 bash scripts/corpus_udtreebank.sh -s "$test" /tmp/portuguese_test.tsv
 bash scripts/corpus_udtreebank.sh -p -s "$test" /tmp/portuguese_test_pos_spaced.tsv
-litsea evaluate -l portuguese models/portuguese.model /tmp/portuguese_test.tsv
-litsea evaluate --pos -l portuguese models/portuguese_pos.model /tmp/portuguese_test_pos_spaced.tsv
+litsea evaluate models/portuguese.model /tmp/portuguese_test.tsv
+litsea evaluate models/portuguese_pos.model /tmp/portuguese_test_pos_spaced.tsv
 ```
 
 For Bosque (`pt-bosque`), take the sentences from Folha first and convert
@@ -249,9 +249,9 @@ See [License](../license.md#portuguese-training-data-cc-by-sa-40-and-cc-by-40).
 ## Example
 
 ```sh
-echo "Os alunos sentaram-se. A aula do Dr. Costa começou." | litsea segment -l portuguese ./models/portuguese.model
+echo "Os alunos sentaram-se. A aula do Dr. Costa começou." | litsea segment ./models/portuguese.model
 # Os   alunos   sentaram -se .   A   aula   do   Dr.   Costa   começou .
 
-echo "Vou comprá-lo amanhã no mercado do bairro." | litsea segment --pos -l pt ./models/portuguese_pos.model
+echo "Vou comprá-lo amanhã no mercado do bairro." | litsea segment ./models/portuguese_pos.model
 # Vou/AUX  /X comprá/VERB -lo/PRON  /X amanhã/NOUN  /X no/ADP  /X mercado/NOUN  /X do/ADP  /X bairro/NOUN ./PUNCT
 ```

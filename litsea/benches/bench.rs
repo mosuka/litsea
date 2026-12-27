@@ -4,54 +4,36 @@
 //! ([`bench_segment_short`]/[`bench_segment_long`]), the `external_corpus`
 //! throughput group that mirrors the external tokenizer-speed-bench harness
 //! ([`bench_external_corpus`]; see `docs/src/advanced/benchmarking.md`), and
-//! a handful of internal component benchmarks (character-type
-//! classification, corpus ingestion, single-instance AdaBoost prediction).
+//! two component benchmarks (character-type classification and training on
+//! one sentence).
 
 use std::hint::black_box;
-use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
 
 use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
 
-use litsea::adaboost::AdaBoost;
-use litsea::language::Language;
-use litsea::segmenter::{SegmentBuffer, Segmenter};
-use litsea::two_stage::TwoStageLearner;
+use litsea::train::{self, SegmentationOptions};
+use litsea::{Corpus, Language, Model, SegmentBuffer, Segmenter};
 
 #[path = "../tests/common/bundled.rs"]
 mod bundled;
 
 use bundled::BundledModel;
 
-/// Load an AdaBoost model file from the models directory.
-fn load_adaboost_model(model_name: &str) -> AdaBoost {
-    let model_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../models").join(model_name);
-    let mut learner = AdaBoost::new(0.01, 100);
-    learner
-        .load_model_from_path(&model_path)
-        .unwrap_or_else(|e| panic!("Failed to load model {}: {}", model_path.display(), e));
-    learner
-}
-
 /// The bundled models of one kind, one for each language that has it.
 ///
 /// # Arguments
-/// * `pos` - Whether to return the two-stage models.
+/// * `pos` - Whether to return the POS models.
 fn models(pos: bool) -> impl Iterator<Item = BundledModel> {
     bundled::models().into_iter().filter(move |model| model.pos == pos)
 }
 
-/// Builds the segmenter of a segmentation model.
-fn adaboost_segmenter(model: &BundledModel) -> Segmenter {
-    Segmenter::with_learner(model.language, load_adaboost_model(&model.name))
-}
-
-/// Builds the segmenter of a two-stage model.
-fn two_stage_segmenter(model: &BundledModel) -> Segmenter {
-    let mut learner = TwoStageLearner::new();
-    learner
-        .load_model_from_path(&model.path())
-        .unwrap_or_else(|e| panic!("Failed to load model {}: {}", model.name, e));
-    Segmenter::with_two_stage_learner(model.language, learner)
+/// Builds the segmenter of a bundled model.
+fn segmenter_of(model: &BundledModel) -> Segmenter {
+    let path = model.path();
+    let model = Model::open(&path)
+        .unwrap_or_else(|e| panic!("Failed to load model {}: {e}", path.display()));
+    Segmenter::new(model)
 }
 
 // ---------------------------------------------------------------------------
@@ -73,15 +55,14 @@ fn short_input(language: Language) -> String {
     }
 }
 
-/// Benchmarks AdaBoost-format `segment()` on a short sentence for each
-/// language.
+/// Benchmarks `segment()` on a short sentence for each language.
 fn bench_segment_short(c: &mut Criterion) {
     let mut group = c.benchmark_group("segment_short");
 
     for model in models(false) {
         let input = short_input(model.language);
-        let segmenter = adaboost_segmenter(&model);
-        let id = BenchmarkId::new("adaboost", model.language);
+        let segmenter = segmenter_of(&model);
+        let id = BenchmarkId::from_parameter(model.language);
         group.bench_with_input(id, input.as_str(), |b, text| {
             b.iter(|| black_box(segmenter.segment(black_box(text))));
         });
@@ -90,25 +71,22 @@ fn bench_segment_short(c: &mut Criterion) {
     group.finish();
 }
 
-/// Benchmarks AdaBoost-format `segment()` on a long text (bocchan.txt) for
-/// Japanese.
+/// Benchmarks `segment()` on a long text (bocchan.txt) for Japanese.
 fn bench_segment_long(c: &mut Criterion) {
     let text = bundled::read("resources/bocchan.txt");
     let lines: Vec<&str> = text.lines().map(|l| l.trim()).filter(|l| !l.is_empty()).collect();
 
-    let mut group = c.benchmark_group("segment_long_japanese");
-
-    let ada_learner = load_adaboost_model("japanese.model");
-    let ada_segmenter = Segmenter::with_learner(Language::Japanese, ada_learner);
-    group.bench_function("adaboost", |b| {
+    let segmenter = models(false)
+        .find(|model| model.language == Language::Japanese)
+        .map(|model| segmenter_of(&model))
+        .expect("a Japanese model");
+    c.bench_function("segment_long_japanese", |b| {
         b.iter(|| {
             for line in &lines {
-                black_box(ada_segmenter.segment(black_box(line)));
+                black_box(segmenter.segment(black_box(line)));
             }
         });
     });
-
-    group.finish();
 }
 
 // ---------------------------------------------------------------------------
@@ -143,7 +121,7 @@ fn bench_external_corpus(c: &mut Criterion) {
 
     for model in models(false) {
         let (lines, chars) = load_corpus_lines(model.language);
-        let segmenter = adaboost_segmenter(&model);
+        let segmenter = segmenter_of(&model);
         group.throughput(Throughput::Elements(chars));
         group.bench_function(model.language.to_string(), |b| {
             b.iter(|| {
@@ -157,7 +135,7 @@ fn bench_external_corpus(c: &mut Criterion) {
     // Issues #147 and #169.
     for model in models(true) {
         let (lines, chars) = load_corpus_lines(model.language);
-        let segmenter = two_stage_segmenter(&model);
+        let segmenter = segmenter_of(&model);
         group.throughput(Throughput::Elements(chars));
         group.bench_function(format!("{}-two-stage", model.language), |b| {
             b.iter(|| {
@@ -175,44 +153,32 @@ fn bench_external_corpus(c: &mut Criterion) {
 // Internal component benchmarks
 // ---------------------------------------------------------------------------
 
+/// Trains one epoch on one short sentence.
+fn train_on_one_sentence(corpus: &Corpus) -> Model {
+    let options = SegmentationOptions {
+        epochs: 1,
+        ..SegmentationOptions::default()
+    };
+    let running = AtomicBool::new(true);
+    train::segmentation(Language::Japanese, corpus, &options, &running, None)
+        .expect("the sentence can be learned")
+        .0
+}
+
 /// Benchmarks single-character type classification (Japanese Hiragana).
 fn bench_char_type(c: &mut Criterion) {
-    let segmenter = Segmenter::new(Language::Japanese);
+    let corpus = Corpus::parse("これ は テスト です 。", None).expect("a corpus");
+    let segmenter = Segmenter::new(train_on_one_sentence(&corpus));
     c.bench_function("char_type_hiragana", |b| {
         b.iter(|| black_box(segmenter.char_type(black_box('あ'))));
     });
 }
 
-/// Benchmarks adding one short sentence's training instances to a fresh
-/// segmenter's AdaBoost learner.
-fn bench_add_corpus(c: &mut Criterion) {
-    c.bench_function("add_corpus", |b| {
-        b.iter_batched(
-            || Segmenter::new(Language::Japanese),
-            |mut segmenter| segmenter.add_corpus(black_box("これ は テスト です 。")),
-            criterion::BatchSize::SmallInput,
-        );
-    });
-}
-
-/// Benchmarks a single string-keyed [`litsea::adaboost::AdaBoost::predict`]
-/// call against a realistic attribute set (the test-only reference path, not
-/// the packed `segment()` hot path).
-fn bench_predict_adaboost(c: &mut Criterion) {
-    let learner = load_adaboost_model("japanese.model");
-    let segmenter = Segmenter::with_learner(Language::Japanese, learner);
-
-    // Capture a realistic attribute set from the corpus pipeline.
-    let mut attrs = None;
-    segmenter.add_corpus_with_writer("テスト です", |a, _| {
-        if attrs.is_none() {
-            attrs = Some(a);
-        }
-    });
-    let attrs = attrs.expect("corpus should produce at least one attribute set");
-
-    c.bench_function("predict_adaboost", |b| {
-        b.iter(|| segmenter.learner().predict(black_box(&attrs)));
+/// Benchmarks training on one short sentence, from the corpus to the model.
+fn bench_train(c: &mut Criterion) {
+    let corpus = Corpus::parse("これ は テスト です 。", None).expect("a corpus");
+    c.bench_function("train_one_sentence", |b| {
+        b.iter(|| black_box(train_on_one_sentence(black_box(&corpus))));
     });
 }
 
@@ -233,7 +199,7 @@ fn bench_segment_into(c: &mut Criterion) {
     for model in models(false) {
         let id = model.language;
         let (lines, chars) = load_corpus_lines(model.language);
-        let segmenter = adaboost_segmenter(&model);
+        let segmenter = segmenter_of(&model);
         group.throughput(Throughput::Elements(chars));
         group.bench_function(format!("{id}-strings"), |b| {
             b.iter(|| {
@@ -256,7 +222,7 @@ fn bench_segment_into(c: &mut Criterion) {
     for model in models(true) {
         let id = model.language;
         let (lines, chars) = load_corpus_lines(model.language);
-        let segmenter = two_stage_segmenter(&model);
+        let segmenter = segmenter_of(&model);
         group.throughput(Throughput::Elements(chars));
         group.bench_function(format!("{id}-two-stage-strings"), |b| {
             b.iter(|| {
@@ -285,7 +251,6 @@ criterion_group!(
     bench_external_corpus,
     bench_segment_into,
     bench_char_type,
-    bench_add_corpus,
-    bench_predict_adaboost,
+    bench_train,
 );
 criterion_main!(benches);

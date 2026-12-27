@@ -27,12 +27,13 @@ class TestSegmenter < LitseaTest
     USER_WORD_CASES.each do |language, model, words, sentence|
       Dir.mktmpdir do |dir|
         expected = run_cli(
-          ['segment', '-l', language, '--user-words', write_words(dir, words), model_path(model)], "#{sentence}\n"
+          ['segment', '--user-words', write_words(dir, words), model_path(model)], "#{sentence}\n"
         ).first
-        seg = Litsea::Segmenter.open(language, model_path(model), user_words: words)
+        seg = Litsea::Segmenter.open(model_path(model), user_words: words)
+        assert_equal language, seg.language
         assert_equal expected, seg.segment(sentence).join(' '), sentence
         # The dictionary must actually matter for these cases.
-        refute_equal Litsea::Segmenter.open(language, model_path(model)).segment(sentence), seg.segment(sentence)
+        refute_equal Litsea::Segmenter.open(model_path(model)).segment(sentence), seg.segment(sentence)
       end
     end
   end
@@ -42,10 +43,10 @@ class TestSegmenter < LitseaTest
     words = ['雪だるま']
     Dir.mktmpdir do |dir|
       expected = run_cli(
-        ['segment', '-l', 'japanese', '--pos', '--user-words', write_words(dir, words),
+        ['segment', '--user-words', write_words(dir, words),
          model_path('japanese_pos.model')], "#{sentence}\n"
       ).first
-      tokens = Litsea::Segmenter.open(:japanese, model_path('japanese_pos.model'), user_words: words)
+      tokens = Litsea::Segmenter.open(model_path('japanese_pos.model'), user_words: words)
                                 .segment_with_pos(sentence)
       assert_equal expected, tokens.map { |t| "#{t.surface}/#{t.pos}" }.join(' ')
       assert_equal '雪だるま', tokens.first.surface
@@ -57,38 +58,38 @@ class TestSegmenter < LitseaTest
     sentence = '雪だるまを作る'
     expected = %w[雪だるま を 作る]
 
-    assert_equal expected, Litsea::Segmenter.open(:japanese, path, user_words: ['雪だるま']).segment(sentence)
+    assert_equal expected, Litsea::Segmenter.open(path, user_words: ['雪だるま']).segment(sentence)
     assert_equal expected,
-                 Litsea::Segmenter.from_bytes(:japanese, File.binread(path), user_words: ['雪だるま']).segment(sentence)
-    assert_equal expected, Litsea::Segmenter.from_uri(:japanese, path, user_words: ['雪だるま']).segment(sentence)
+                 Litsea::Segmenter.from_bytes(File.binread(path), user_words: ['雪だるま']).segment(sentence)
+    assert_equal expected, Litsea::Segmenter.from_uri(path, user_words: ['雪だるま']).segment(sentence)
   end
 
   def test_user_words_gate
     path = model_path('japanese.model')
     sentence = '雪だるまを作る'
-    plain = Litsea::Segmenter.open(:japanese, path).segment(sentence)
+    plain = Litsea::Segmenter.open(path).segment(sentence)
 
     # Gate 0 applies a word only where the model already agrees with it.
-    gated = Litsea::Segmenter.open(:japanese, path, user_words: ['雪だるま'], user_words_gate: 0.0)
+    gated = Litsea::Segmenter.open(path, user_words: ['雪だるま'], user_words_gate: 0.0)
     assert_equal plain, gated.segment(sentence)
-    open_gate = Litsea::Segmenter.open(:japanese, path, user_words: ['雪だるま'], user_words_gate: 1.0)
+    open_gate = Litsea::Segmenter.open(path, user_words: ['雪だるま'], user_words_gate: 1.0)
     assert_equal %w[雪だるま を 作る], open_gate.segment(sentence)
     # An empty array or nil is no dictionary at all.
-    assert_equal plain, Litsea::Segmenter.open(:japanese, path, user_words: []).segment(sentence)
-    assert_equal plain, Litsea::Segmenter.open(:japanese, path, user_words: nil, user_words_gate: nil).segment(sentence)
+    assert_equal plain, Litsea::Segmenter.open(path, user_words: []).segment(sentence)
+    assert_equal plain, Litsea::Segmenter.open(path, user_words: nil, user_words_gate: nil).segment(sentence)
   end
 
   def test_user_words_invalid_arguments
     path = model_path('japanese.model')
     [['雪だるま'], nil].each do |words|
       error = assert_raises(Litsea::InvalidArgumentError) do
-        Litsea::Segmenter.open(:japanese, path, user_words: words, user_words_gate: 1.5)
+        Litsea::Segmenter.open(path, user_words: words, user_words_gate: 1.5)
       end
       assert_match(/0\.0\.\.=1\.0/, error.message)
     end
-    assert_raises(ArgumentError) { Litsea::Segmenter.open(:japanese, path, user_word: ['雪だるま']) }
-    assert_raises(ArgumentError) { Litsea::Segmenter.open(:japanese) }
-    assert_raises(TypeError) { Litsea::Segmenter.open(:japanese, path, user_words: '雪だるま') }
+    assert_raises(ArgumentError) { Litsea::Segmenter.open(path, user_word: ['雪だるま']) }
+    assert_raises(ArgumentError) { Litsea::Segmenter.open }
+    assert_raises(TypeError) { Litsea::Segmenter.open(path, user_words: '雪だるま') }
   end
 
   # Tagged user dictionary entries (#264): the tagger gives these words NOUN
@@ -97,7 +98,7 @@ class TestSegmenter < LitseaTest
   USER_WORD_TAGS = { 'チャットGPT' => 'PROPN', 'ポケモン' => 'PROPN', '楓' => 'PROPN' }.freeze
   TAGGED_SENTENCES = %w[チャットGPTに聞く ポケモンを集める 雪だるまを作る 楓が笑った。].freeze
 
-  # Renders `segment_with_pos` the way `litsea segment --pos` prints it.
+  # Renders `segment_with_pos` the way `litsea segment` prints it.
   def tagged(segmenter, sentence)
     segmenter.segment_with_pos(sentence).map { |t| "#{t.surface}/#{t.pos}" }.join(' ')
   end
@@ -107,14 +108,14 @@ class TestSegmenter < LitseaTest
     lines = USER_WORD_TAGS.map { |word, tag| "#{word}\t#{tag}" } + ['雪だるま']
     Dir.mktmpdir do |dir|
       expected = run_cli(
-        ['segment', '-l', 'japanese', '--pos', '--user-words', write_words(dir, lines), model],
+        ['segment', '--user-words', write_words(dir, lines), model],
         TAGGED_SENTENCES.map { |sentence| "#{sentence}\n" }.join
       )
-      seg = Litsea::Segmenter.open(:japanese, model, user_words: ['雪だるま'], user_word_tags: USER_WORD_TAGS)
+      seg = Litsea::Segmenter.open(model, user_words: ['雪だるま'], user_word_tags: USER_WORD_TAGS)
       assert_equal(expected, TAGGED_SENTENCES.map { |sentence| tagged(seg, sentence) })
       assert tagged(seg, 'チャットGPTに聞く').start_with?('チャットGPT/PROPN ')
       # The tags must actually matter: untagged, the same words come out as NOUN.
-      untagged = Litsea::Segmenter.open(:japanese, model, user_words: ['雪だるま', *USER_WORD_TAGS.keys])
+      untagged = Litsea::Segmenter.open(model, user_words: ['雪だるま', *USER_WORD_TAGS.keys])
       assert tagged(untagged, 'チャットGPTに聞く').start_with?('チャットGPT/NOUN ')
       refute_equal tagged(untagged, 'ポケモンを集める'), tagged(seg, 'ポケモンを集める')
       assert tagged(seg, '楓が笑った。').start_with?('楓/PROPN ')
@@ -126,9 +127,9 @@ class TestSegmenter < LitseaTest
     path = model_path('japanese_pos.model')
     sentence = 'チャットGPTに聞く'
 
-    from_path = Litsea::Segmenter.open(:japanese, path, user_word_tags: USER_WORD_TAGS)
-    from_bytes = Litsea::Segmenter.from_bytes(:japanese, File.binread(path), user_word_tags: USER_WORD_TAGS)
-    from_uri = Litsea::Segmenter.from_uri(:japanese, path, user_word_tags: USER_WORD_TAGS)
+    from_path = Litsea::Segmenter.open(path, user_word_tags: USER_WORD_TAGS)
+    from_bytes = Litsea::Segmenter.from_bytes(File.binread(path), user_word_tags: USER_WORD_TAGS)
+    from_uri = Litsea::Segmenter.from_uri(path, user_word_tags: USER_WORD_TAGS)
 
     token = from_path.segment_with_pos(sentence).first
     assert_equal %w[チャットGPT PROPN], [token.surface, token.pos]
@@ -141,15 +142,15 @@ class TestSegmenter < LitseaTest
   def test_user_word_tags_invalid_arguments
     path = model_path('japanese_pos.model')
     error = assert_raises(Litsea::InvalidArgumentError) do
-      Litsea::Segmenter.open(:japanese, path, user_word_tags: { 'ポケモン' => 'Noun' })
+      Litsea::Segmenter.open(path, user_word_tags: { 'ポケモン' => 'Noun' })
     end
     assert_match(/unknown UPOS tag "Noun"/, error.message)
     # A bad gate is still reported when only tagged words are given.
     error = assert_raises(Litsea::InvalidArgumentError) do
-      Litsea::Segmenter.open(:japanese, path, user_word_tags: USER_WORD_TAGS, user_words_gate: 1.5)
+      Litsea::Segmenter.open(path, user_word_tags: USER_WORD_TAGS, user_words_gate: 1.5)
     end
     assert_match(/0\.0\.\.=1\.0/, error.message)
-    assert_raises(TypeError) { Litsea::Segmenter.open(:japanese, path, user_word_tags: ['ポケモン']) }
+    assert_raises(TypeError) { Litsea::Segmenter.open(path, user_word_tags: ['ポケモン']) }
   end
 
   def test_segment_matches_the_cli
@@ -157,16 +158,17 @@ class TestSegmenter < LitseaTest
       # Compare the rendered line rather than a re-split of it: the CLI joins
       # tokens with a space, so for Korean and English -- where whitespace is
       # its own token -- splitting the output again cannot recover them.
-      expected = run_cli(['segment', '-l', language, model_path(model)], "#{sentence}\n").first
-      seg = Litsea::Segmenter.open(language, model_path(model))
+      expected = run_cli(['segment', model_path(model)], "#{sentence}\n").first
+      seg = Litsea::Segmenter.open(model_path(model))
+      assert_equal language, seg.language
       assert_equal expected, seg.segment(sentence).join(' '), language
     end
   end
 
   def test_segment_with_pos_matches_the_cli
     POS_CASES.each do |language, model, sentence|
-      expected = run_cli(['segment', '-l', language, '--pos', model_path(model)], "#{sentence}\n").first
-      seg = Litsea::Segmenter.open(language, model_path(model))
+      expected = run_cli(['segment', model_path(model)], "#{sentence}\n").first
+      seg = Litsea::Segmenter.open(model_path(model))
       rendered = seg.segment_with_pos(sentence).map { |t| "#{t.surface}/#{t.pos}" }.join(' ')
       assert_equal expected, rendered, language
     end
@@ -174,7 +176,7 @@ class TestSegmenter < LitseaTest
 
   def test_byte_offsets_reconstruct_the_input
     SEGMENTATION_CASES.each do |language, model, sentence|
-      seg = Litsea::Segmenter.open(language, model_path(model))
+      seg = Litsea::Segmenter.open(model_path(model))
       tokens = seg.segment_tokens(sentence)
 
       refute_empty tokens
@@ -192,12 +194,12 @@ class TestSegmenter < LitseaTest
   end
 
   def test_whitespace_is_its_own_token
-    seg = Litsea::Segmenter.open(:korean, model_path('korean.model'))
+    seg = Litsea::Segmenter.open(model_path('korean.model'))
     assert_equal ['안녕하세요', ' ', '반갑습니다'], seg.segment('안녕하세요 반갑습니다')
   end
 
   def test_segment_batch_matches_single_calls
-    seg = Litsea::Segmenter.open(:japanese, model_path('japanese.model'))
+    seg = Litsea::Segmenter.open(model_path('japanese.model'))
     sentences = ['これはテストです。', '', '東京都から神奈川県へ引っ越した']
 
     batched = seg.segment_batch(sentences)
@@ -206,7 +208,7 @@ class TestSegmenter < LitseaTest
   end
 
   def test_segment_with_pos_batch_matches_single_calls
-    seg = Litsea::Segmenter.open(:japanese, model_path('japanese_pos.model'))
+    seg = Litsea::Segmenter.open(model_path('japanese_pos.model'))
     sentences = ['これはテストです。', '東京都から神奈川県へ引っ越した']
 
     batched = seg.segment_with_pos_batch(sentences)
@@ -218,67 +220,48 @@ class TestSegmenter < LitseaTest
   end
 
   def test_model_kind_is_detected
-    refute Litsea::Segmenter.open(:ja, model_path('japanese.model')).has_pos?
-    assert Litsea::Segmenter.open(:ja, model_path('japanese_pos.model')).has_pos?
-  end
-
-  def test_language_accepts_symbols_and_strings
-    expected = Litsea::Segmenter.open('japanese', model_path('japanese.model')).segment('これはテストです。')
-    [:ja, :japanese, 'ja', 'JA', 'Japanese'].each do |name|
-      seg = Litsea::Segmenter.open(name, model_path('japanese.model'))
-      assert_equal expected, seg.segment('これはテストです。'), name.inspect
-    end
+    refute Litsea::Segmenter.open(model_path('japanese.model')).has_pos?
+    assert Litsea::Segmenter.open(model_path('japanese_pos.model')).has_pos?
   end
 
   def test_loading_sources_agree
     path = model_path('japanese.model')
     sentence = 'これはテストです。'
 
-    from_path = Litsea::Segmenter.open(:japanese, path)
-    from_bytes = Litsea::Segmenter.from_bytes(:japanese, File.binread(path))
-    from_uri = Litsea::Segmenter.from_uri(:japanese, path)
+    from_path = Litsea::Segmenter.open(path)
+    from_bytes = Litsea::Segmenter.from_bytes(File.binread(path))
+    from_uri = Litsea::Segmenter.from_uri(path)
 
     assert_equal from_path.segment(sentence), from_bytes.segment(sentence)
     assert_equal from_path.segment(sentence), from_uri.segment(sentence)
   end
 
   def test_language_accessor
-    assert_equal 'korean', Litsea::Segmenter.open(:korean, model_path('korean.model')).language
+    assert_equal 'korean', Litsea::Segmenter.open(model_path('korean.model')).language
   end
 
   def test_pos_on_segmentation_model_raises
-    seg = Litsea::Segmenter.open(:japanese, model_path('japanese.model'))
+    seg = Litsea::Segmenter.open(model_path('japanese.model'))
     error = assert_raises(Litsea::PosUnavailableError) { seg.segment_with_pos('これはテストです。') }
-    assert_match(/two-stage POS model/, error.message)
-  end
-
-  def test_unknown_language_raises
-    error = assert_raises(Litsea::InvalidArgumentError) do
-      Litsea::Segmenter.open(:klingon, model_path('japanese.model'))
-    end
-    assert_match(/klingon/, error.message)
+    assert_match(/segmentation model/, error.message)
   end
 
   def test_missing_model_raises
-    assert_raises(Litsea::IoError) { Litsea::Segmenter.open(:japanese, model_path('nope.model')) }
+    assert_raises(Litsea::IoError) { Litsea::Segmenter.open(model_path('nope.model')) }
   end
 
   def test_malformed_model_raises
     Dir.mktmpdir do |dir|
       path = File.join(dir, 'broken.model')
       File.write(path, "this is not a model\n")
-      assert_raises(Litsea::ParseError) { Litsea::Segmenter.open(:japanese, path) }
+      assert_raises(Litsea::ParseError) { Litsea::Segmenter.open(path) }
     end
   end
 
-  def test_legacy_joint_model_raises
-    Dir.mktmpdir do |dir|
-      path = File.join(dir, 'joint.model')
-      # A bare integer first line is the joint class-count header.
-      File.write(path, "17\nfoo\t1.0\n")
-      error = assert_raises(Litsea::ModelError) { Litsea::Segmenter.open(:japanese, path) }
-      assert_match(/no longer supported/, error.message)
-    end
+  def test_model_of_an_earlier_version_raises
+    model = "litsea-segmentation v2\nUW4:a\t0.5\n0\n"
+    error = assert_raises(Litsea::ParseError) { Litsea::Segmenter.from_bytes(model) }
+    assert_match(/litsea 0\.20 or earlier/, error.message)
   end
 
   def test_every_error_derives_from_the_base
@@ -294,7 +277,7 @@ class TestSegmenter < LitseaTest
     end
 
     # One rescue is enough for anything the binding raises.
-    assert_raises(Litsea::Error) { Litsea::Segmenter.open(:klingon, model_path('japanese.model')) }
+    assert_raises(Litsea::Error) { Litsea::Segmenter.open(model_path('nope.model')) }
   end
 
   def test_module_functions

@@ -1,8 +1,5 @@
-//! Shared model loading I/O.
-//!
-//! Resolves a model URI (plain filesystem path, `file://` path, or
-//! `http(s)://` URL when the `remote_model` feature is enabled) and returns
-//! the raw model bytes. Parsing the model content is left to each learner.
+//! Reading the bytes of a model from a path or a URL, for
+//! [`Model::load`](crate::Model::load).
 
 use std::str::FromStr;
 
@@ -39,15 +36,6 @@ impl FromStr for ModelScheme {
 /// - `file://<path>` (not supported on wasm32)
 /// - `http://` / `https://` URLs (requires the `remote_model` feature)
 ///
-/// Learners resolve their own URIs through this function
-/// (`AdaBoost::load_model`, `TwoStageLearner::load_model`,
-/// `AveragedPerceptron::load_model`), so callers rarely need it directly.
-/// It is public for callers that must inspect the bytes before choosing a
-/// learner — the language bindings detect the model kind with
-/// [`ModelKind::detect`](crate::two_stage::ModelKind::detect) and then feed
-/// the same bytes to `load_model_from_reader`, which avoids fetching a
-/// remote model twice.
-///
 /// # Arguments
 /// * `uri` - The model URI: a filesystem path, a `file://` path, or an
 ///   `http(s)://` URL.
@@ -61,7 +49,7 @@ impl FromStr for ModelScheme {
 /// or environment (`http(s)://` without the `remote_model` feature, or any
 /// filesystem path on wasm32), an I/O error if a local file cannot be read,
 /// or `LitseaError::Download` if a remote fetch fails.
-pub async fn read_model_bytes(uri: &str) -> Result<Vec<u8>> {
+pub(crate) async fn read_model_bytes(uri: &str) -> Result<Vec<u8>> {
     let Some((scheme_str, rest)) = uri.split_once("://") else {
         return read_file_bytes(uri);
     };
@@ -81,7 +69,7 @@ pub async fn read_model_bytes(uri: &str) -> Result<Vec<u8>> {
             {
                 Err(LitseaError::Unsupported(
                     "http:// and https:// scheme is not supported in this build. \
-                     Load the model from its bytes with `load_model_from_reader`.",
+                     Load the model from its bytes with `Model::from_bytes`.",
                 ))
             }
             #[cfg(feature = "remote_model")]
@@ -108,7 +96,7 @@ fn read_file_bytes(path: &str) -> Result<Vec<u8>> {
 fn read_file_bytes(_path: &str) -> Result<Vec<u8>> {
     Err(LitseaError::Unsupported(
         "File system access is not supported in WASM environment. \
-         Load the model from its bytes with `load_model_from_reader`.",
+         Load the model from its bytes with `Model::from_bytes`.",
     ))
 }
 

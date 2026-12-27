@@ -47,14 +47,14 @@ public sealed class DocsExamplesTests : IDisposable
     {
         string printed = Printed(() =>
         {
-            using Segmenter segmenter = Segmenter.Open(Language.Japanese, "models/japanese.model");
+            using Segmenter segmenter = Segmenter.Open("models/japanese.model");
             Console.WriteLine(string.Join(" / ", segmenter.Segment("これはテストです。")));
         });
         Assert.Equal("これ / は / テスト / です / 。\n", printed);
 
         printed = Printed(() =>
         {
-            using Segmenter tagger = Segmenter.Open(Language.Japanese, "models/japanese_pos.model");
+            using Segmenter tagger = Segmenter.Open("models/japanese_pos.model");
             foreach (Token token in tagger.SegmentWithPos("これはテストです。"))
             {
                 Console.WriteLine($"{token.Start}-{token.End}\t{token.Surface}\t{UposTags.GetName(token.Pos)}");
@@ -68,7 +68,7 @@ public sealed class DocsExamplesTests : IDisposable
     {
         string printed = Printed(() =>
         {
-            using Segmenter segmenter = Segmenter.Open(Language.Japanese, "models/japanese_pos.model");
+            using Segmenter segmenter = Segmenter.Open("models/japanese_pos.model");
             foreach (Token token in segmenter.SegmentTokens("𠮷野家で食べた"))
             {
                 Console.WriteLine($"{token.Surface}\t{token.Start}-{token.End}\t{token.ByteStart}-{token.ByteEnd}");
@@ -92,12 +92,12 @@ public sealed class DocsExamplesTests : IDisposable
         string printed = Printed(() =>
         {
             var options = new SegmenterOptions { UserWords = { "雪だるま", "新幹線" } };
-            using Segmenter segmenter = Segmenter.Open(Language.Japanese, "models/japanese.model", options);
+            using Segmenter segmenter = Segmenter.Open("models/japanese.model", options);
             Console.WriteLine(string.Join(" / ", segmenter.Segment("雪だるまを作る")));
         });
         Assert.Equal("雪だるま / を / 作る\n", printed);
         // Without the words.
-        using Segmenter plain = Segmenter.Open(Language.Japanese, JapaneseModel);
+        using Segmenter plain = Segmenter.Open(JapaneseModel);
         Assert.Equal("雪 / だる / ま / を / 作る", string.Join(" / ", plain.Segment("雪だるまを作る")));
     }
 
@@ -107,7 +107,7 @@ public sealed class DocsExamplesTests : IDisposable
         string printed = Printed(() =>
         {
             var options = new SegmenterOptions { UserWordTags = { ["チャットGPT"] = Upos.Propn } };
-            using Segmenter segmenter = Segmenter.Open(Language.Japanese, "models/japanese_pos.model", options);
+            using Segmenter segmenter = Segmenter.Open("models/japanese_pos.model", options);
             foreach (Token token in segmenter.SegmentWithPos("チャットGPTを使う"))
             {
                 Console.WriteLine($"{token.Surface}\t{UposTags.GetName(token.Pos)}");
@@ -161,7 +161,7 @@ public sealed class DocsExamplesTests : IDisposable
         {
             try
             {
-                using Segmenter segmenter = Segmenter.Open(Language.Japanese, "no/such.model");
+                using Segmenter segmenter = Segmenter.Open("no/such.model");
             }
             catch (LitseaException e)
             {

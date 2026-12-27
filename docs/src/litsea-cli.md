@@ -31,7 +31,7 @@ litsea <COMMAND> [OPTIONS] [ARGS]
 | Status | Meaning |
 |--------|---------|
 | `0` | Success, including `--help`, `--version`, and a downstream pipe that closes early while `segment` is writing |
-| `1` | The command failed while running; the message is printed to stderr as `Error: <message>` (for example a missing model file, an invalid `--user-words` file, a `--user-words-gate` outside `0.0..=1.0`, a corpus with a broken line, or an input line with a tab inside for `segment --format tsv`) |
+| `1` | The command failed while running; the message is printed to stderr as `Error: <message>` (for example a missing model file, a model of Litsea 0.20 or earlier, an invalid `--user-words` file, a `--user-words-gate` outside `0.0..=1.0`, a corpus with a broken line, or an input line with a tab inside for `segment --format tsv`) |
 | `2` | The arguments could not be parsed (for example an unknown option, an unsupported `--language`, `train` without `--language`, `--threads 0`, or `--user-words-gate` without `--user-words`); the parser prints the error to stderr |
 
 ## Typical Workflow
@@ -47,11 +47,11 @@ flowchart LR
 1. Download a UD treebank: `conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)`
 2. Convert it to a corpus: `bash scripts/corpus_udtreebank.sh -p "$conllu_file" corpus.txt`
 3. Train a model: `litsea train -l japanese --epochs 50 corpus.txt my.model`
-4. Score it on text that was not trained on: `litsea evaluate -l japanese my.model gold.txt`
-5. Segment text: `echo "text" | litsea segment -l japanese my.model`
+4. Score it on text that was not trained on: `litsea evaluate my.model gold.txt`
+5. Segment text: `echo "text" | litsea segment my.model`
 
-For a model that also tags the words, add `--pos` to steps 3 to 5; the gold
-corpus of step 4 then needs tags too, as `corpus_udtreebank.sh -p` writes
-them. See [Two-Stage Tagging](algorithm/two-stage-tagging.md) for the
+For a model that also tags the words, add `--pos` to step 3. Step 4 scores the
+tags too if the gold corpus has them, as `corpus_udtreebank.sh -p` writes
+them, and step 5 prints them. See [Two-Stage Tagging](algorithm/two-stage-tagging.md) for the
 architecture, and the [Training Guide](training-guide.md) for more about
 every step.

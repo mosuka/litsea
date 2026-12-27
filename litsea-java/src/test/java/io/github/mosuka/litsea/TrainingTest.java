@@ -55,7 +55,7 @@ class TrainingTest {
 
   /** Asserts that the file is a model that segments and, when {@code withPos} is set, tags. */
   private static void assertModel(Path path, boolean withPos) {
-    try (Segmenter segmenter = Segmenter.open(Language.JAPANESE, path)) {
+    try (Segmenter segmenter = Segmenter.open(path)) {
       assertEquals(JAPANESE_TEXT, String.join("", segmenter.segment(JAPANESE_TEXT)));
       assertEquals(withPos, segmenter.hasPos());
     }

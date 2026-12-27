@@ -114,7 +114,7 @@ where
 
 #[cfg(test)]
 mod tests {
-    use litsea_binding_core::CoreError;
+    use litsea_binding_core::{CoreError, ErrorKind};
 
     use super::*;
     use crate::error::{LITSEA_STATUS_INVALID_ARGUMENT, LITSEA_STATUS_MODEL};
@@ -149,7 +149,8 @@ mod tests {
 
     #[test]
     fn run_status_turns_an_error_into_its_status_and_an_object() {
-        let (status, error) = status_and_error(|| Err(CoreError::model("no model")));
+        let (status, error) =
+            status_and_error(|| Err(CoreError::new(ErrorKind::Model, "no model")));
         assert_eq!(status, LITSEA_STATUS_MODEL);
         assert_eq!(error, Some((LITSEA_STATUS_MODEL, "no model".to_string())));
     }

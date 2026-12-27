@@ -16,8 +16,8 @@ pub enum LitseaError {
     #[error("invalid data: {0}")]
     InvalidData(String),
 
-    /// Invalid caller input, such as an unknown URI scheme or an attempt to
-    /// save an empty model.
+    /// Invalid caller input, such as an unknown URI scheme or an option that
+    /// is out of range.
     #[error("invalid input: {0}")]
     InvalidInput(String),
 
@@ -36,10 +36,10 @@ pub enum LitseaError {
     #[error("the training ended before the model learned anything, so there is no model")]
     NothingLearned,
 
-    /// `segment_with_pos` was called on a segmenter without a two-stage
-    /// learner.
-    #[error("POS learner is not set; build the segmenter with with_two_stage_learner()")]
-    PosLearnerNotSet,
+    /// Tags were asked of a [`Segmenter`](crate::Segmenter) whose model finds
+    /// only the words.
+    #[error("the model is a segmentation model, which gives words no tags; use a POS model")]
+    PosUnavailable,
 
     /// Downloading a remote model failed.
     #[cfg(feature = "remote_model")]

@@ -1,5 +1,5 @@
-//! What several commands read: the words of a corpus, text without its byte
-//! order mark, and the user dictionary.
+//! What several commands read: text without its byte order mark, and the user
+//! dictionary.
 
 use std::collections::HashMap;
 use std::error::Error;
@@ -7,40 +7,7 @@ use std::fs::File;
 use std::io::{self, BufRead};
 use std::path::Path;
 
-use litsea::{Corpus, Language, Upos, UserDictionary};
-
-/// The help text of a `--language` option: what the language is of, and the
-/// names of all languages.
-///
-/// # Arguments
-/// * `of` - What the language is of, such as `"Language of the corpus"`.
-///
-/// # Returns
-/// The text, such as `"Language of the corpus (japanese, chinese, or korean)"`.
-pub(crate) fn language_help(of: &str) -> String {
-    let names: Vec<String> = Language::ALL.iter().map(Language::to_string).collect();
-    match names.split_last() {
-        Some((last, rest)) => format!("{of} ({}, or {last})", rest.join(", ")),
-        None => of.to_string(),
-    }
-}
-
-/// Returns the sentences of a corpus as their words, to score a
-/// segmentation model on.
-pub(crate) fn gold_words(corpus: &Corpus) -> impl Iterator<Item = Vec<&str>> {
-    corpus
-        .sentences()
-        .map(|sentence| sentence.into_iter().map(|(word, _)| word).collect())
-}
-
-/// Returns the sentences of a tagged corpus as their words and tags, to
-/// score a POS model on. A word of whitespace, the only one without a tag,
-/// gets [`Upos::X`]; it is not scored.
-pub(crate) fn gold_tagged_words(corpus: &Corpus) -> impl Iterator<Item = Vec<(&str, Upos)>> {
-    corpus.sentences().map(|sentence| {
-        sentence.into_iter().map(|(word, tag)| (word, tag.unwrap_or(Upos::X))).collect()
-    })
-}
+use litsea::{Upos, UserDictionary};
 
 /// Reads the lines of a text input, as [`BufRead::lines`] does, but drops a
 /// byte order mark (U+FEFF) from the start of the first line (issues #275,

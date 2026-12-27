@@ -47,27 +47,15 @@ final class Native {
 
   /** A segmenter from a model file, with a user dictionary. */
   static native long segmenterOpen(
-      int language,
-      byte[] model,
-      byte[] words,
-      int[] ends,
-      int[] tags,
-      boolean hasGate,
-      double gate);
+      byte[] model, byte[] words, int[] ends, int[] tags, boolean hasGate, double gate);
 
   /** A segmenter from the bytes of a model, with a user dictionary. */
   static native long segmenterOpenBytes(
-      int language,
-      byte[] model,
-      byte[] words,
-      int[] ends,
-      int[] tags,
-      boolean hasGate,
-      double gate);
+      byte[] model, byte[] words, int[] ends, int[] tags, boolean hasGate, double gate);
 
   /** A segmenter from a model URI, with a user dictionary. */
   static native long segmenterOpenUri(
-      int language, byte[] uri, byte[] words, int[] ends, int[] tags, boolean hasGate, double gate);
+      byte[] uri, byte[] words, int[] ends, int[] tags, boolean hasGate, double gate);
 
   /** Frees a segmenter. */
   static native void segmenterFree(long handle);

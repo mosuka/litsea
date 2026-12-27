@@ -1,6 +1,8 @@
 # segment
 
-Segment text into words using a trained model.
+Segment text into words using a trained model. A POS model gives each word its
+UPOS tag too. The model knows its language and its kind, so neither is an
+option.
 
 ## Usage
 
@@ -18,11 +20,10 @@ echo "text" | litsea segment [OPTIONS] <MODEL_URI>
 
 | Option | Default | Description |
 |--------|---------|------------|
-| `-l`, `--language <LANGUAGE>` | `japanese` | Language for character type classification. Accepts the name or the code of a [supported language](../language-support/overview.md#supported-languages), such as `japanese` / `ja`; `--help` lists them |
-| `--pos` | off | Enable POS-tagged segmentation output. Requires a [two-stage](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage) model (`train --pos`) |
+| `--no-pos` | off | Leave out the tags of a POS model, so that it gives the words alone. A segmentation model has none to leave out |
 | `--format <FORMAT>` | `space` | Output format (issue #358): `space` separates the tokens with single spaces; `tsv` separates them with tabs, the format that `evaluate` and `train` read (see [Tab-Separated Output](#tab-separated-output---format-tsv)). With `tsv`, an input line that still contains a tab once trimmed is an error |
-| `--threads <N>` | `1` | Number of worker threads for batch segmentation (issue #185). The default keeps the single-threaded behavior; with `N > 1`, input lines are segmented in parallel and written in input order, so the output is byte-identical either way (works with and without `--pos`). Wall-clock time for large inputs drops with core count; single-line latency is unchanged. `N` must be from 1 to 65535; `--threads 0` is rejected |
-| `--user-words <FILE>` | none | User dictionary (issues #263, #264, #276): a UTF-8 file with one word per line, optionally followed by a TAB and a UPOS tag. Every occurrence of a registered word is emitted as one token — a boundary at each edge, none inside; overlapping occurrences are resolved leftmost-longest. With `--pos`, a token that is a tagged word gets the registered tag; a tagged word of one character changes no boundary and retags only the tokens that are exactly that character. Untagged words of one character and empty lines are ignored |
+| `--threads <N>` | `1` | Number of worker threads for batch segmentation (issue #185). The default keeps the single-threaded behavior; with `N > 1`, input lines are segmented in parallel and written in input order, so the output is byte-identical either way (with the tags of a POS model too). Wall-clock time for large inputs drops with core count; single-line latency is unchanged. `N` must be from 1 to 65535; `--threads 0` is rejected |
+| `--user-words <FILE>` | none | User dictionary (issues #263, #264, #276): a UTF-8 file with one word per line, optionally followed by a TAB and a UPOS tag. Every occurrence of a registered word is emitted as one token — a boundary at each edge, none inside; overlapping occurrences are resolved leftmost-longest. With a POS model, a token that is a tagged word gets the registered tag; a tagged word of one character changes no boundary and retags only the tokens that are exactly that character. Untagged words of one character and empty lines are ignored |
 | `--user-words-gate <RATIO>` | none | Flip-ratio gate for `--user-words`, in `0.0..=1.0`: an occurrence is applied only if the share of the model's margin it would overturn is at most `RATIO` (`0` = only where the model already agrees, `1` = always). Requires `--user-words` |
 
 ## Input / Output
@@ -50,7 +51,7 @@ echo "text" | litsea segment [OPTIONS] <MODEL_URI>
 
 ```sh
 echo "LitseaはTinySegmenterを参考に開発された。" \
-  | litsea segment -l japanese ./models/japanese.model
+  | litsea segment ./models/japanese.model
 ```
 
 ```text
@@ -60,20 +61,20 @@ Litsea は Tiny Segmenter を 参考 に 開発 さ れ た 。
 **Chinese:**
 
 ```sh
-echo "中文分词测试。" | litsea segment -l chinese ./models/chinese.model
+echo "中文分词测试。" | litsea segment ./models/chinese.model
 ```
 
 **Korean:**
 
 ```sh
 echo "한국어 단어 분할 테스트입니다." \
-  | litsea segment -l korean ./models/korean.model
+  | litsea segment ./models/korean.model
 ```
 
 **English:**
 
 ```sh
-echo "I don't know." | litsea segment -l english ./models/english.model
+echo "I don't know." | litsea segment ./models/english.model
 ```
 
 ```text
@@ -83,7 +84,7 @@ I   do n't   know .
 **Thai:**
 
 ```sh
-echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment -l thai ./models/thai.model
+echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment ./models/thai.model
 ```
 
 ```text
@@ -93,7 +94,7 @@ echo "วันนี้อากาศดีมาก ฉันจะไปเ�
 **Classical Chinese:**
 
 ```sh
-echo "學而時習之不亦說乎" | litsea segment -l classical_chinese ./models/classical_chinese.model
+echo "學而時習之不亦說乎" | litsea segment ./models/classical_chinese.model
 ```
 
 ```text
@@ -103,7 +104,7 @@ echo "學而時習之不亦說乎" | litsea segment -l classical_chinese ./model
 **Vietnamese:**
 
 ```sh
-echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." | litsea segment -l vietnamese ./models/vietnamese.model
+echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." | litsea segment ./models/vietnamese.model
 ```
 
 ```text
@@ -112,7 +113,7 @@ Tôi   là   sinh viên   trường   Đại học   Bách khoa   Hà Nội .
 
 `sinh viên`, `Đại học`, `Bách khoa` and `Hà Nội` are words of two
 syllables: one space inside a word, three between two words. With
-`--pos`, the tag after each word marks where it ends (see
+a POS model, the tag after each word marks where it ends (see
 [Vietnamese](../language-support/vietnamese.md#words-that-contain-spaces)),
 and with `--format tsv`, the tabs between the tokens (see
 [Tab-Separated Output](#tab-separated-output---format-tsv)).
@@ -120,7 +121,7 @@ and with `--format tsv`, the tabs between the tokens (see
 **Cantonese:**
 
 ```sh
-echo "佢唔係我嘅朋友。" | litsea segment -l cantonese ./models/cantonese.model
+echo "佢唔係我嘅朋友。" | litsea segment ./models/cantonese.model
 ```
 
 ```text
@@ -130,7 +131,7 @@ echo "佢唔係我嘅朋友。" | litsea segment -l cantonese ./models/cantonese
 **Lao:**
 
 ```sh
-echo "ມື້ນີ້ອາກາດດີຫຼາຍ ຂ້ອຍຈະໄປຫຼິ້ນ" | litsea segment -l lao ./models/lao.model
+echo "ມື້ນີ້ອາກາດດີຫຼາຍ ຂ້ອຍຈະໄປຫຼິ້ນ" | litsea segment ./models/lao.model
 ```
 
 ```text
@@ -140,7 +141,7 @@ echo "ມື້ນີ້ອາກາດດີຫຼາຍ ຂ້ອຍຈະໄ�
 **French:**
 
 ```sh
-echo "L’école est fermée aujourd’hui." | litsea segment -l french ./models/french.model
+echo "L’école est fermée aujourd’hui." | litsea segment ./models/french.model
 ```
 
 ```text
@@ -153,7 +154,7 @@ two separators.
 **Spanish:**
 
 ```sh
-echo "Voy a comprarlo mañana." | litsea segment -l spanish ./models/spanish.model
+echo "Voy a comprarlo mañana." | litsea segment ./models/spanish.model
 ```
 
 ```text
@@ -165,7 +166,7 @@ A pronoun attached to its verb is a token of its own.
 **Portuguese:**
 
 ```sh
-echo "Ela tornou-se médica em 2010." | litsea segment -l portuguese ./models/portuguese.model
+echo "Ela tornou-se médica em 2010." | litsea segment ./models/portuguese.model
 ```
 
 ```text
@@ -177,7 +178,7 @@ A pronoun after a hyphen is a token of its own, with the hyphen.
 **Classical Tibetan:**
 
 ```sh
-echo "འདི་སྐད་བདག་གིས་ཐོས་པའི་དུས་གཅིག་ན།" | litsea segment -l classical_tibetan ./models/classical_tibetan.model
+echo "འདི་སྐད་བདག་གིས་ཐོས་པའི་དུས་གཅིག་ན།" | litsea segment ./models/classical_tibetan.model
 ```
 
 ```text
@@ -187,49 +188,47 @@ echo "འདི་སྐད་བདག་གིས་ཐོས་པའི་�
 **Processing a file:**
 
 ```sh
-cat input.txt | litsea segment -l japanese ./models/japanese.model > output.txt
+cat input.txt | litsea segment ./models/japanese.model > output.txt
 ```
 
 **Loading a model from a URL:**
 
 ```sh
 echo "テスト文です。" \
-  | litsea segment -l japanese https://example.com/models/japanese.model
+  | litsea segment https://example.com/models/japanese.model
 ```
 
-## POS-Tagged Segmentation (`--pos`)
+## POS-Tagged Segmentation
 
-When the `--pos` flag is specified, segmentation and POS tagging are
-performed together with a
-[two-stage](../advanced/model-file-format.md#two-stage-model-format-litsea-two-stage)
-model produced by `train --pos`. Pointing `--pos` at any other model
-kind fails with a precise error (a standalone Averaged Perceptron file —
-the removed joint POS model format — is rejected with a hint to retrain
-with `train --pos`).
-
-### Usage
-
-```sh
-echo "text" | litsea segment --pos [OPTIONS] <MODEL_URI>
-```
+A POS model, which `train --pos` makes, gives every word its UPOS tag. With
+`--no-pos` it gives the words alone.
 
 ### Output Format
 
-Each token is output in `word/POS` format. POS tags conform to the UPOS tag set.
+Each token is output in `word/POS` format, with a tag of the UPOS tag set.
 
 ```sh
 echo "今日はいい天気ですね。" \
-  | litsea segment --pos -l japanese ./models/japanese_pos.model
+  | litsea segment ./models/japanese_pos.model
 ```
 
 ```text
 今日/NOUN は/ADP いい/ADJ 天気/NOUN です/AUX ね/PART 。/PUNCT
 ```
 
+```sh
+echo "今日はいい天気ですね。" \
+  | litsea segment --no-pos ./models/japanese_pos.model
+```
+
+```text
+今日 は いい 天気 です ね 。
+```
+
 ### Processing a File
 
 ```sh
-cat input.txt | litsea segment --pos -l japanese ./models/japanese_pos.model > output.txt
+cat input.txt | litsea segment ./models/japanese_pos.model > output.txt
 ```
 
 ## Tab-Separated Output (`--format tsv`)
@@ -240,18 +239,18 @@ two words read apart in every language. Here the tabs are shown as `|`:
 
 ```sh
 echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." \
-  | litsea segment --format tsv -l vietnamese ./models/vietnamese.model | tr '\t' '|'
+  | litsea segment --format tsv ./models/vietnamese.model | tr '\t' '|'
 ```
 
 ```text
 Tôi| |là| |sinh viên| |trường| |Đại học| |Bách khoa| |Hà Nội|.
 ```
 
-With `--pos`, every token is `word/POS`, the space tokens included:
+With a POS model, every token is `word/POS`, the space tokens included:
 
 ```sh
 echo "Tôi là sinh viên trường Đại học Bách khoa Hà Nội." \
-  | litsea segment --pos --format tsv -l vietnamese ./models/vietnamese_pos.model | tr '\t' '|'
+  | litsea segment --format tsv ./models/vietnamese_pos.model | tr '\t' '|'
 ```
 
 ```text
@@ -260,7 +259,7 @@ Tôi/PRON| /X|là/AUX| /X|sinh viên/NOUN| /X|trường/NOUN| /X|Đại học/NO
 
 The output is the space-preserving TSV that
 [`evaluate`](evaluate.md) and
-[`train`](train.md) read (with `--pos`, tagged), so a model's output can be scored as, or corrected into, a
+[`train`](train.md) read (tagged with a POS model), so a model's output can be scored as, or corrected into, a
 gold or training corpus.
 
 A tab cannot be written inside a token, and no litsea corpus format can
@@ -269,7 +268,7 @@ once trimmed ends the command with exit code 1 and an error on stderr;
 the lines before it are written, with or without `--threads`:
 
 ```sh
-printf 'I am here.\nWe\tgo.\n' | litsea segment --format tsv -l english ./models/english.model | tr '\t' '|'
+printf 'I am here.\nWe\tgo.\n' | litsea segment --format tsv ./models/english.model | tr '\t' '|'
 ```
 
 ```text
@@ -289,7 +288,7 @@ the workers (each holding its own reusable segmentation buffer), and the
 outputs are written strictly in input order.
 
 ```sh
-litsea segment --threads 8 -l japanese ./models/japanese.model < corpus.txt > segmented.txt
+litsea segment --threads 8 ./models/japanese.model < corpus.txt > segmented.txt
 ```
 
 `--threads 1` (the default) uses exactly the previous sequential loop.
@@ -307,13 +306,13 @@ otherwise only the line terminator is stripped, so a word keeps every
 character as written (it is compared in Unicode NFC, like the input; see
 [Input Normalization](../litsea/segmenter.md#input-normalization)), empty
 lines are skipped, and there is no comment syntax. Words of one character are ignored unless they carry a tag. A word
-may be followed by a TAB and a UPOS tag for `--pos` (see [Tagged
+may be followed by a TAB and a UPOS tag for a POS model (see [Tagged
 Entries](#tagged-entries)).
 
 ```sh
 printf '雪だるま\n新幹線\n' > words.txt
 printf '雪だるまを作る\n新幹線で帰る\n' \
-  | litsea segment --user-words words.txt -l japanese ./models/japanese.model
+  | litsea segment --user-words words.txt ./models/japanese.model
 ```
 
 ```text
@@ -322,7 +321,7 @@ printf '雪だるまを作る\n新幹線で帰る\n' \
 ```
 
 Without the dictionary `japanese.model` produces `雪 だる ま を 作る` and
-`新 幹線 で 帰る`. The dictionary works with `--pos` (an untagged word is
+`新 幹線 で 帰る`. The dictionary works with a POS model (an untagged word is
 tagged like any other word: `雪だるま/NOUN を/ADP 作る/VERB` here) and with
 `--threads`, whose output stays byte-identical to the sequential run.
 
@@ -344,7 +343,7 @@ Differ](../language-support/overview.md#how-languages-differ) lists them):
 ```sh
 printf 'New York\n' > words.txt
 printf 'I visited New York, then left.\nI visited New Yorkshire.\n' \
-  | litsea segment --user-words words.txt -l english ./models/english.model
+  | litsea segment --user-words words.txt ./models/english.model
 ```
 
 ```text
@@ -358,15 +357,15 @@ semantics.
 ### Tagged Entries
 
 A line may carry a UPOS tag after a TAB (`word<TAB>UPOS`, issue #264).
-With `--pos`, every token that is a tagged word gets the registered tag
+With a POS model, every token that is a tagged word gets the registered tag
 instead of the tagger's — whether the model's lexicon would have fixed the
 tag or its tagger would have decided it — and every other token keeps the
-tagger's tag. Without `--pos` the tags change nothing.
+tagger's tag. Without tags in the output, the tags change nothing.
 
 ```sh
 printf 'チャットGPT\tPROPN\nポケモン\tPROPN\n雪だるま\n' > words.txt
 printf 'チャットGPTに聞く\nポケモンを集める\n雪だるまを作る\n' \
-  | litsea segment --pos --user-words words.txt -l japanese ./models/japanese_pos.model
+  | litsea segment --user-words words.txt ./models/japanese_pos.model
 ```
 
 ```text
@@ -388,7 +387,7 @@ a symbol that the training data lacks:
 ```sh
 printf '楓\tPROPN\n★\tSYM\n' > words.txt
 printf '楓が笑った。\n★が三つ付いた。\n' \
-  | litsea segment --pos --user-words words.txt -l japanese ./models/japanese_pos.model
+  | litsea segment --user-words words.txt ./models/japanese_pos.model
 ```
 
 ```text
@@ -406,7 +405,7 @@ whitespace (so a trailing CR or space is accepted) and must be one of the
 17 UPOS tags, written in upper case; the word itself is still taken as
 written. A word may appear on several lines, but giving it two different
 tags is an error, while an untagged repetition keeps the tag. The file is
-validated with or without `--pos`, and every error names the line:
+validated with every model, and every error names the line:
 
 | Line | Error |
 | --- | --- |
@@ -422,7 +421,6 @@ Error: user dictionary words.txt, line 2: unknown UPOS tag "Noun" (expected one 
 
 ## Notes
 
-- The `--language` flag must match the language the model was trained for
-- The CLI loads models through the async URI API and supports HTTP/HTTPS with TLS (rustls); the library also offers synchronous local loading (`load_model_from_path`)
+- A model of Litsea 0.20 or earlier does not name its language and is refused (see [Compatibility](../advanced/model-file-format.md#compatibility))
+- The CLI loads models through the async URI API and supports HTTP/HTTPS with TLS (rustls); the library also offers synchronous local loading (`Model::open`)
 - The model URI may be a plain file path, a `file://` URI, or an `http://` / `https://` URL; any other scheme fails with `Error: invalid input: Invalid model scheme: <scheme>`
-- When using `--pos`, the model must be a two-stage model trained with `train --pos`

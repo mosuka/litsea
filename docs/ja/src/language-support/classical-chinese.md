@@ -176,9 +176,9 @@ Kyoto のテキストには句読点がありません: train split で `PUNCT` 
 ## 使用例
 
 ```sh
-echo "學而時習之不亦說乎" | litsea segment -l classical_chinese ./models/classical_chinese.model
+echo "學而時習之不亦說乎" | litsea segment ./models/classical_chinese.model
 # 學 而 時 習 之 不 亦 說 乎
 
-echo "子曰君子不器" | litsea segment --pos -l lzh ./models/classical_chinese_pos.model
+echo "子曰君子不器" | litsea segment ./models/classical_chinese_pos.model
 # 子/NOUN 曰/VERB 君子/NOUN 不/ADV 器/NOUN
 ```

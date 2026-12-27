@@ -19,15 +19,13 @@ use clap::{Parser, Subcommand};
 use litsea::version;
 
 /// Subcommands for litsea CLI.
+//
+// The arguments of each have its help. A doc comment here would replace it.
 #[derive(Debug, Subcommand)]
 enum Commands {
-    /// Train a model from a corpus
     Train(train::TrainArgs),
-    /// Segment a sentence
     Segment(segment::SegmentArgs),
-    /// Evaluate a model against a held-out gold corpus
     Evaluate(evaluate::EvaluateArgs),
-    /// Show what a model file holds, or prune it
     Model(model::ModelArgs),
 }
 

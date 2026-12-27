@@ -4,8 +4,8 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
 
-use litsea::{Language, UserDictionary};
-use litsea_binding_core::{CoreSegmenter, build_user_dictionary_with_tags, parse_language};
+use litsea::UserDictionary;
+use litsea_binding_core::{CoreSegmenter, build_user_dictionary_with_tags};
 use napi::bindgen_prelude::{AsyncTask, Buffer};
 use napi::{Env, Task};
 
@@ -46,13 +46,13 @@ fn user_dictionary(
 /// A word segmenter, optionally with POS tagging.
 ///
 /// Build one with `Segmenter.open`, `Segmenter.fromBytes`, or
-/// `Segmenter.fromUri`. The kind of model is detected from the file itself,
-/// so `hasPos` describes what was loaded rather than something the caller
-/// has to declare. Every constructor takes three optional trailing
-/// arguments: `userWords`, words to emit as single tokens; `userWordsGate`,
-/// a flip ratio in `0.0..=1.0` that applies a word only where the model's
-/// margin against it is small enough; and `userWordTags`, an object mapping
-/// further words to the UPOS tag `segmentWithPos` gives them.
+/// `Segmenter.fromUri`. The model says what language it is for and whether
+/// it tags, so `language` and `hasPos` describe what was loaded. Every
+/// constructor takes three optional trailing arguments: `userWords`, words
+/// to emit as single tokens; `userWordsGate`, a flip ratio in `0.0..=1.0`
+/// that applies a word only where the model's margin against it is small
+/// enough; and `userWordTags`, an object mapping further words to the UPOS
+/// tag `segmentWithPos` gives them.
 #[napi(js_name = "Segmenter")]
 pub struct JsSegmenter {
     /// The wrapped core segmenter, shared with the async loaders.
@@ -64,8 +64,6 @@ pub struct JsSegmenter {
 /// Downloading must not block the event loop, so it runs through
 /// [`AsyncTask`], which uses libuv's threadpool.
 pub struct FromUriTask {
-    /// The language the model was trained for.
-    language: Language,
     /// The model URI.
     uri: String,
     /// The user dictionary to attach, taken by `compute` (issue #263).
@@ -87,8 +85,7 @@ impl Task for FromUriTask {
     /// Returns the mapped core error if the URI cannot be resolved or the
     /// model is unusable.
     fn compute(&mut self) -> napi::Result<Self::Output> {
-        let loaded =
-            CoreSegmenter::from_uri_blocking_with(self.language, &self.uri, self.dictionary.take());
+        let loaded = CoreSegmenter::from_uri_blocking_with(&self.uri, self.dictionary.take());
         task_call(&mut self.kind, loaded)
     }
 
@@ -124,7 +121,6 @@ impl JsSegmenter {
     /// Loads a model from a filesystem path.
     ///
     /// # Arguments
-    /// * `language` - A language name or code (`"japanese"`, `"ja"`).
     /// * `path` - Path to the model file.
     /// * `user_words` - Optional words to emit as single tokens.
     /// * `user_words_gate` - Optional flip-ratio gate for `userWords`, in
@@ -136,32 +132,24 @@ impl JsSegmenter {
     /// The new `Segmenter`.
     ///
     /// # Errors
-    /// Throws an error whose `code` is `invalid_argument` (also for a tag
-    /// that is not a UPOS tag or a gate outside `0.0..=1.0`), `io`, `parse`,
-    /// or `model`.
+    /// Throws an error whose `code` is `invalid_argument` (for a tag that is
+    /// not a UPOS tag or a gate outside `0.0..=1.0`), `io`, or `parse`.
     #[napi(factory)]
     pub fn open(
-        language: String,
         path: String,
         user_words: Option<Vec<String>>,
         user_words_gate: Option<f64>,
         user_word_tags: Option<HashMap<String, String>>,
     ) -> Result<Self, KindError> {
-        let language = map_err(parse_language(&language))?;
         let dictionary = user_dictionary(user_words, user_words_gate, user_word_tags)?;
         Ok(Self {
-            inner: Arc::new(map_err(CoreSegmenter::from_path_with(
-                language,
-                Path::new(&path),
-                dictionary,
-            ))?),
+            inner: Arc::new(map_err(CoreSegmenter::from_path_with(Path::new(&path), dictionary))?),
         })
     }
 
     /// Loads a model from raw bytes.
     ///
     /// # Arguments
-    /// * `language` - A language name or code.
     /// * `data` - The model file contents.
     /// * `user_words` - Optional words to emit as single tokens.
     /// * `user_words_gate` - Optional flip-ratio gate for `userWords`, in
@@ -173,21 +161,18 @@ impl JsSegmenter {
     /// The new `Segmenter`.
     ///
     /// # Errors
-    /// Throws an error whose `code` is `invalid_argument` (also for a tag
-    /// that is not a UPOS tag or a gate outside `0.0..=1.0`), `parse`, or
-    /// `model`.
+    /// Throws an error whose `code` is `invalid_argument` (for a tag that is
+    /// not a UPOS tag or a gate outside `0.0..=1.0`) or `parse`.
     #[napi(factory)]
     pub fn from_bytes(
-        language: String,
         data: Buffer,
         user_words: Option<Vec<String>>,
         user_words_gate: Option<f64>,
         user_word_tags: Option<HashMap<String, String>>,
     ) -> Result<Self, KindError> {
-        let language = map_err(parse_language(&language))?;
         let dictionary = user_dictionary(user_words, user_words_gate, user_word_tags)?;
         Ok(Self {
-            inner: Arc::new(map_err(CoreSegmenter::from_bytes_with(language, &data, dictionary))?),
+            inner: Arc::new(map_err(CoreSegmenter::from_bytes_with(&data, dictionary))?),
         })
     }
 
@@ -198,7 +183,6 @@ impl JsSegmenter {
     /// turning.
     ///
     /// # Arguments
-    /// * `language` - A language name or code.
     /// * `uri` - The model URI.
     /// * `user_words` - Optional words to emit as single tokens.
     /// * `user_words_gate` - Optional flip-ratio gate for `userWords`, in
@@ -210,29 +194,25 @@ impl JsSegmenter {
     /// A promise resolving to the new `Segmenter`.
     ///
     /// # Errors
-    /// Throws synchronously with the `invalid_argument` code for an unknown
-    /// language, a tag that is not a UPOS tag, or a gate outside
-    /// `0.0..=1.0`; otherwise rejects with an
-    /// error whose `code` is `model`, `io`, or `parse`.
+    /// Throws synchronously with the `invalid_argument` code for a tag that
+    /// is not a UPOS tag or a gate outside `0.0..=1.0`; otherwise rejects with
+    /// an error whose `code` is `model` (a failed download), `io`, or `parse`.
     #[napi(ts_return_type = "Promise<Segmenter>")]
     pub fn from_uri(
-        language: String,
         uri: String,
         user_words: Option<Vec<String>>,
         user_words_gate: Option<f64>,
         user_word_tags: Option<HashMap<String, String>>,
     ) -> Result<AsyncTask<FromUriTask>, KindError> {
-        let language = map_err(parse_language(&language))?;
         let dictionary = user_dictionary(user_words, user_words_gate, user_word_tags)?;
         Ok(AsyncTask::new(FromUriTask {
-            language,
             uri,
             dictionary,
             kind: None,
         }))
     }
 
-    /// The language this segmenter was built for.
+    /// The language of the model.
     #[napi(getter)]
     pub fn language(&self) -> String {
         self.inner.language().to_string()
@@ -290,7 +270,7 @@ impl JsSegmenter {
     ///
     /// # Errors
     /// Throws an error with the `pos_unavailable` code when this segmenter
-    /// was built from a segmentation-only model.
+    /// was built from a segmentation model.
     #[napi]
     pub fn segment_with_pos(&self, text: String) -> Result<Vec<Token>, KindError> {
         Ok(map_err(self.inner.segment_with_pos(&text))?
@@ -309,7 +289,7 @@ impl JsSegmenter {
     ///
     /// # Errors
     /// Throws an error with the `pos_unavailable` code when this segmenter
-    /// was built from a segmentation-only model.
+    /// was built from a segmentation model.
     #[napi]
     pub fn segment_with_pos_batch(&self, texts: Vec<String>) -> Result<Vec<Vec<Token>>, KindError> {
         Ok(map_err(self.inner.segment_with_pos_batch(&texts))?

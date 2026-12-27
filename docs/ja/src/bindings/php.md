@@ -44,32 +44,30 @@ export CLANG_PATH=/usr/lib/llvm-21/bin/clang
 
 ## モデルの入手
 
-拡張にモデルは含まれません。[`models/`](https://github.com/mosuka/litsea/tree/main/models) から取得してパスを渡してください（[事前学習済みモデル](../pre-trained-models.md)を参照）。モデル自身が種別を持つため、フラグの指定は不要で、読み込んだモデルで何ができるかは `hasPos()` が示します。
+拡張にモデルは含まれません。[`models/`](https://github.com/mosuka/litsea/tree/main/models) から取得してパスを渡してください（[事前学習済みモデル](../pre-trained-models.md)を参照）。言語と種別はモデルが持っているので、指定は不要です。タグ付けに対応しているかは `hasPos()` で分かります。
 
 ## 分割
 
 ```php
 use Litsea\Segmenter;
 
-$seg = Segmenter::open('japanese', 'models/japanese.model');
+$seg = Segmenter::open('models/japanese.model');
 
 $seg->segment('これはテストです。');
 // ['これ', 'は', 'テスト', 'です', '。']
 ```
 
-言語名と言語コードのどちらも使えます（`'ja'` / `'japanese'`）。言語コードは ISO 639-1 コード（ベトナム語なら `'vi'`）で、古典中国語と広東語は ISO 639-3 コード（`'lzh'`、`'yue'`）です。
-
 空白区切りの言語では空白自体が 1 トークンとして返るため、トークンを連結すると常に入力が復元されます。
 
 ```php
-Segmenter::open('ko', 'models/korean.model')->segment('안녕하세요 반갑습니다');
+Segmenter::open('models/korean.model')->segment('안녕하세요 반갑습니다');
 // ['안녕하세요', ' ', '반갑습니다']
 ```
 
 ## POS タグ付け
 
 ```php
-$seg = Segmenter::open('japanese', 'models/japanese_pos.model');
+$seg = Segmenter::open('models/japanese_pos.model');
 
 foreach ($seg->segmentWithPos('これはテストです。') as $token) {
     printf("%s\t%s\t[%d:%d]\n", $token->surface, $token->pos, $token->start, $token->end);
@@ -88,18 +86,18 @@ foreach ($seg->segmentWithPos('これはテストです。') as $token) {
 すべてのコンストラクタは、省略可能な末尾の引数を 3 つ受け取ります（[#263](https://github.com/mosuka/litsea/issues/263)、[#264](https://github.com/mosuka/litsea/issues/264)）。`$user_words` は、現れた場所で 1 トークンとして出力する語の配列、`$user_words_gate` は、モデルの margin が十分小さい場所にだけ語を適用する flip ratio（`0.0`〜`1.0`）、`$user_word_tags` は、さらに登録する語と、`segmentWithPos()` がその語に付ける UPOS タグの配列です。3 つとも既定値は `null` で、名前付き引数でも渡せます。
 
 ```php
-$seg = Segmenter::open('japanese', 'models/japanese.model', ['雪だるま', '新幹線']);
+$seg = Segmenter::open('models/japanese.model', ['雪だるま', '新幹線']);
 
 $seg->segment('雪だるまを作る');
 // ['雪だるま', 'を', '作る']   （辞書なしでは ['雪', 'だる', 'ま', 'を', '作る']）
 
-Segmenter::open('japanese', 'models/japanese.model', user_words: ['雪だるま'], user_words_gate: 0.5);
+Segmenter::open('models/japanese.model', user_words: ['雪だるま'], user_words_gate: 0.5);
 ```
 
 POS モデルでは、`$user_word_tags` でタガーが誤る語のタグを直せます:
 
 ```php
-$tagged = Segmenter::open('japanese', 'models/japanese_pos.model', user_word_tags: ['チャットGPT' => 'PROPN']);
+$tagged = Segmenter::open('models/japanese_pos.model', user_word_tags: ['チャットGPT' => 'PROPN']);
 
 array_map(fn ($t) => "{$t->surface}/{$t->pos}", $tagged->segmentWithPos('チャットGPTに聞く'));
 // ['チャットGPT/PROPN', 'に/ADP', '聞く/VERB']   （$user_words に入れた場合は 'チャットGPT/NOUN'）
@@ -111,9 +109,9 @@ array_map(fn ($t) => "{$t->surface}/{$t->pos}", $tagged->segmentWithPos('チャ�
 
 | 呼び出し | 戻り値 |
 |---------|-------|
-| `Segmenter::open($language, $path, $user_words?, $user_words_gate?, $user_word_tags?)` | セグメンタ |
-| `Segmenter::fromBytes($language, $data, $user_words?, $user_words_gate?, $user_word_tags?)` | セグメンタ |
-| `Segmenter::fromUri($language, $uri, $user_words?, $user_words_gate?, $user_word_tags?)` | セグメンタ（ダウンロードはブロッキング） |
+| `Segmenter::open($path, $user_words?, $user_words_gate?, $user_word_tags?)` | セグメンタ |
+| `Segmenter::fromBytes($data, $user_words?, $user_words_gate?, $user_word_tags?)` | セグメンタ |
+| `Segmenter::fromUri($uri, $user_words?, $user_words_gate?, $user_word_tags?)` | セグメンタ（ダウンロードはブロッキング） |
 | `language()` | `string`（正規の言語名） |
 | `hasPos()` | `bool` |
 | `segment($text)` | `string[]` |
@@ -152,6 +150,8 @@ printf("accuracy: %.2f%%\n", $metrics->accuracy);
 Litsea\train_pos('japanese', 'corpus_pos.txt', 'japanese_pos.model', epochs: 20, feature_set: 'full');
 ```
 
+言語には、言語名と言語コードのどちらも使えます（`'japanese'`、`'ja'`）。言語コードは ISO 639-1 コード（ベトナム語なら `'vi'`）で、古典中国語と広東語は ISO 639-3 コード（`'lzh'`、`'yue'`）です。
+
 コーパスには、パスを 1 つか、パスの配列を渡します。どの関数も、単語の区切りが空白かタブかをコーパスごとに読み取ります。`format: 'space'`・`format: 'tsv'` で指定することもできます。
 
 オプションは [`litsea train`](../litsea-cli/train.md) と同じもので、コーパスとオプションが同じなら同じモデルができます。選び方は[モデルの学習](../training-guide/training-models.md)を参照してください。
@@ -169,11 +169,11 @@ Litsea\train_pos('japanese', 'corpus_pos.txt', 'japanese_pos.model', epochs: 20,
 | 例外 | 発生条件 |
 |------|---------|
 | `Litsea\InvalidArgumentException` | 未知の言語名、未知の feature set やコーパスの形式、`train_pos` に必要なタグがないコーパス、範囲外のオプション、`0.0`〜`1.0` の外の `$user_words_gate`、UPOS タグでない `$user_word_tags` の値、未知の URI スキーム |
-| `Litsea\ModelException` | ダウンロード失敗、または旧 joint POS モデル |
+| `Litsea\ModelException` | モデルをダウンロードできなかった |
 | `Litsea\IoException` | ファイルの読み書き失敗 |
-| `Litsea\ParseException` | モデルまたはコーパスの形式不正 |
+| `Litsea\ParseException` | モデルまたはコーパスの形式が不正、または Litsea 0.20 以前のモデル |
 | `Litsea\UnsupportedException` | このビルドでは利用できないスキームや操作 |
-| `Litsea\PosUnavailableException` | 分割専用モデルに対する POS タグ付けの要求 |
+| `Litsea\PosUnavailableException` | 分割モデルに対する POS タグ付けの要求 |
 
 ## 開発
 

@@ -31,10 +31,8 @@
   types, `TW`, and the syllable templates. The `SY1` to `SY3` templates,
   which Vietnamese uses around a space, also work after a mark that ends
   each syllable, the tsheg, and the new `SY4` to `SY7` read the second
-  syllable on each side. A model with them has format version 5, which
-  litsea 0.20.0 and earlier refuse to load; the other bundled models are
-  unchanged. The models are trained on the four texts of the corpus of
-  Tibetan in Digital Communication (CC BY 4.0), which
+  syllable on each side. The models are trained on the four texts of the
+  corpus of Tibetan in Digital Communication (CC BY 4.0), which
   `scripts/download_tibetan.sh` and `scripts/corpus_tibetan.py` prepare.
   `models/classical_tibetan.model` (3.7 MB, tag-free, not pruned) scores
   word F1 91.47% on texts held out of training, and
@@ -98,12 +96,11 @@
   another form than the options said gave a score near 0% without an error.
 - `litsea model info` shows what a model file holds, and `litsea model prune`
   keeps only the features with the largest weights (#504).
-- `litsea::model_file` (`check`, `write`) writes a model file that takes the
-  place of an older one when it is complete (#504).
-- `litsea::corpus::Corpus` and `litsea::train` (`segmentation`, `pos`,
-  `adaboost`) train a model from a corpus in the library, without features
-  files (#504). `AdaBoost` has `pruned`, `num_features` and `is_tag_free`,
-  and `AveragedPerceptron` has `num_features`.
+- `litsea::Corpus` and `litsea::train` (`segmentation`, `pos`, `adaboost`)
+  train a model from a corpus in the library, without features files (#504).
+- `litsea::Model` is a model as its file holds it: its language, its kind and
+  its size can be asked for, and it can be pruned and written (#504). A model
+  that is written takes the place of an older file when it is complete.
 
 ### Changed
 
@@ -159,6 +156,88 @@
   capital letter (`So did I.`) can still keep its period in the word.
 
 ### Changed (breaking)
+
+- A model file names its language and says whether it gives POS tags, so
+  nothing else has to be told to use it (#504). Before, a model used with
+  another language than its own segmented badly without an error.
+
+  - There is one [format](docs/src/advanced/model-file-format.md) for both
+    kinds of models, which starts with the line `litsea-model v1`. The
+    bundled models are in it, with the weights they had
+  - The models of litsea 0.20 and earlier do not load: the error says to use
+    the model released with this version, or to train again. Nor does an
+    earlier litsea load the new ones
+  - A model with a feature that its language does not have does not load,
+    instead of segmenting without it. Nor does a file that was cut off:
+    a POS model of 0.20 that was cut off in its last section gave worse tags
+    without an error
+
+- `litsea segment` and `litsea evaluate` have no `-l` and no `--pos` (#504):
+
+  ```sh
+  # Before
+  litsea segment -l japanese --pos japanese_pos.model
+  litsea evaluate -l japanese --pos japanese_pos.model gold_pos.txt
+
+  # Now
+  litsea segment japanese_pos.model
+  litsea evaluate japanese_pos.model gold_pos.txt
+  ```
+
+  - `segment` tags the words when the model can; `--no-pos` leaves the tags
+    out. Before, it left them out without `--pos`
+  - `evaluate` scores the tags when the model gives them and the gold corpus
+    has them
+
+- The bindings load a model without its language (#504). The trainings still
+  take one:
+
+  ```python
+  # Before
+  litsea.Segmenter.open("japanese", "japanese.model")
+
+  # Now
+  litsea.Segmenter.open("japanese.model")
+  ```
+
+  - It is so for every way to load a model (`open`, `from_bytes`, `from_uri`
+    and their like) in every binding, and for `litsea_segmenter_from_path`,
+    `_from_bytes` and `_from_uri` in C. The `language` of a segmenter is that
+    of the model
+  - The error for a failed download (`ModelError` in Python, `model` in
+    Node.js) is for nothing else now. A model of an earlier litsea is a
+    `ParseError`
+  - `litsea-wasm/cache.js` keeps the models in a new cache and removes the
+    one of the earlier versions, whose models no longer load
+
+- The library has one type for a model, `Model`, and `Segmenter::new` takes
+  it (#504):
+
+  ```rust
+  // Before
+  let mut learner = AdaBoost::new(0.01, 100);
+  learner.load_model("japanese.model").await?;
+  let segmenter = Segmenter::with_learner(Language::Japanese, learner);
+
+  // Now
+  let segmenter = Segmenter::new(Model::open("japanese.model".as_ref())?);
+  ```
+
+  - `Model::load` reads a model from a path or a URL, and `Model::from_bytes`
+    from memory
+  - `Segmenter::with_two_stage_learner` is `Segmenter::new` too, and
+    `segment_with_pos` with a model that gives no tags is the error
+    `LitseaError::PosUnavailable` (`PosLearnerNotSet` before)
+  - `AdaBoost`, `AveragedPerceptron`, `TwoStageLearner` and `SegmentLabel`
+    are private, and so are the modules `adaboost`, `perceptron`,
+    `two_stage` and `model_io`. `Segmenter` has no `learner`, `learner_mut`
+    and `add_corpus` with its variants. `litsea::train` trains the models
+  - `evaluate_segmentation` and `evaluate_pos` take a `Corpus`, which
+    `Corpus::read` and `Corpus::parse` make, in place of the sentences that
+    `parse_gold_line` and `parse_gold_pos_line` made
+  - `litsea-binding-core`: the constructors of `CoreSegmenter` take no
+    language, `build_segmenter` and `build_segmenter_with` are gone, and the
+    module `model` is `dictionary`
 
 - `litsea train` makes a finished model from a corpus in one command (#504).
   It took `litsea extract`, a `sed`, `litsea train --perceptron` and two
@@ -236,8 +315,8 @@
   `TrainingFiles` and `train_segmentation`, `train_pos` and `train_adaboost`
   take the place of `CoreExtractor` and the three `Core*Trainer`.
 
-- `litsea evaluate --pos` refuses a gold corpus with a word that has no UPOS
-  tag (#504). It counted such a word as `X`.
+- `litsea evaluate` refuses a gold corpus in which at least half of the words
+  have a UPOS tag but not all (#504). It counted a word without one as `X`.
 
 - `litsea-binding-core`: `SUPPORTED_LANGUAGES` is removed (#489). Use
   `litsea::Language::ALL`, which has the same languages in the same order.

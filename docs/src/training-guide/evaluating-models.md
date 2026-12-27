@@ -146,16 +146,16 @@ splits — held-out for the bundled models, which are trained on the train
 splits, the Vietnamese ones on the train and dev splits):
 
 ```sh
-litsea evaluate -l japanese models/japanese.model resources/eval/japanese_gsd_test.txt
-litsea evaluate -l korean models/korean.model resources/eval/korean_gsd_test.tsv
-litsea evaluate -l chinese models/chinese.model resources/eval/chinese_gsd_test.txt
-litsea evaluate -l english models/english.model resources/eval/english_ewt_test.tsv
-litsea evaluate -l thai models/thai.model resources/eval/thai_tud_test.tsv
-litsea evaluate -l classical_chinese models/classical_chinese.model resources/eval/classical_chinese_kyoto_test.txt
-litsea evaluate -l vietnamese models/vietnamese.model resources/eval/vietnamese_vtb_test.tsv
-litsea evaluate -l french models/french.model resources/eval/french_gsd_test.tsv
-litsea evaluate -l spanish models/spanish.model resources/eval/spanish_gsd_test.tsv
-litsea evaluate -l portuguese models/portuguese.model resources/eval/portuguese_alienista_test.tsv
+litsea evaluate models/japanese.model resources/eval/japanese_gsd_test.txt
+litsea evaluate models/korean.model resources/eval/korean_gsd_test.tsv
+litsea evaluate models/chinese.model resources/eval/chinese_gsd_test.txt
+litsea evaluate models/english.model resources/eval/english_ewt_test.tsv
+litsea evaluate models/thai.model resources/eval/thai_tud_test.tsv
+litsea evaluate models/classical_chinese.model resources/eval/classical_chinese_kyoto_test.txt
+litsea evaluate models/vietnamese.model resources/eval/vietnamese_vtb_test.tsv
+litsea evaluate models/french.model resources/eval/french_gsd_test.tsv
+litsea evaluate models/spanish.model resources/eval/spanish_gsd_test.tsv
+litsea evaluate models/portuguese.model resources/eval/portuguese_alienista_test.tsv
 ```
 
 The Classical Chinese gold also comes per paragraph
@@ -168,16 +168,16 @@ well on the first and leave the periods inside a line uncut (issue #501):
 
 ```sh
 scripts/join_sentences.py --fraction 1 --max-sentences 5 resources/eval/english_ewt_test.tsv /tmp/english_joined.tsv
-litsea evaluate -l english models/english.model /tmp/english_joined.tsv
+litsea evaluate models/english.model /tmp/english_joined.tsv
 ```
 
 `english.model` scores 98.51% Word F1 there; [Preparing a
 Corpus](preparing-corpus.md#several-sentences-per-line) has the figures of
 the other languages.
 
-See [evaluate](../litsea-cli/evaluate.md) for the command reference. POS
-models are evaluated with `--pos`; their held-out figures are listed in
-[Pre-trained Models](../pre-trained-models.md).
+See [evaluate](../litsea-cli/evaluate.md) for the command reference. A POS
+model is scored on its tags too when the gold file has them; the held-out
+figures are listed in [Pre-trained Models](../pre-trained-models.md).
 
 Which gold file to use depends on how the model was trained, and the two
 groups differ:
@@ -185,26 +185,26 @@ groups differ:
 ```sh
 # Text without spaces, such as Japanese and Classical Chinese: the
 # space-separated `word/POS` gold is also the real-world protocol.
-litsea evaluate --pos -l japanese models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
-litsea evaluate --pos -l classical_chinese models/classical_chinese_pos.model resources/eval/classical_chinese_kyoto_test_pos.txt
+litsea evaluate models/japanese_pos.model resources/eval/japanese_gsd_test_pos.txt
+litsea evaluate models/classical_chinese_pos.model resources/eval/classical_chinese_kyoto_test_pos.txt
 
 # Text with spaces, such as Korean and English: trained on the
 # space-preserving corpus (issue #198), so evaluate against the
 # space-preserving POS gold.
-litsea evaluate --pos -l korean models/korean_pos.model resources/eval/korean_gsd_test_pos_spaced.tsv
-litsea evaluate --pos -l english models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
-litsea evaluate --pos -l thai models/thai_pos.model resources/eval/thai_tud_test_pos_spaced.tsv
-litsea evaluate --pos -l vietnamese models/vietnamese_pos.model resources/eval/vietnamese_vtb_test_pos_spaced.tsv
-litsea evaluate --pos -l french models/french_pos.model resources/eval/french_gsd_test_pos_spaced.tsv
-litsea evaluate --pos -l spanish models/spanish_pos.model resources/eval/spanish_gsd_test_pos_spaced.tsv
-litsea evaluate --pos -l portuguese models/portuguese_pos.model resources/eval/portuguese_alienista_test_pos_spaced.tsv
+litsea evaluate models/korean_pos.model resources/eval/korean_gsd_test_pos_spaced.tsv
+litsea evaluate models/english_pos.model resources/eval/english_ewt_test_pos_spaced.tsv
+litsea evaluate models/thai_pos.model resources/eval/thai_tud_test_pos_spaced.tsv
+litsea evaluate models/vietnamese_pos.model resources/eval/vietnamese_vtb_test_pos_spaced.tsv
+litsea evaluate models/french_pos.model resources/eval/french_gsd_test_pos_spaced.tsv
+litsea evaluate models/spanish_pos.model resources/eval/spanish_gsd_test_pos_spaced.tsv
+litsea evaluate models/portuguese_pos.model resources/eval/portuguese_alienista_test_pos_spaced.tsv
 ```
 
 The `*_test_pos.txt` files (no space tokens) are still present for Korean
 and English. They measure the *unspaced* protocol those models were
 trained on before #198, so they are useful only for reproducing the older
 published numbers -- for current quality, use the `*_pos_spaced.tsv` gold
-above, which matches both how the models train and what `segment --pos`
+above, which matches both how the models train and what `segment`
 receives in practice.
 
 ## Improving Model Quality

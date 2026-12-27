@@ -27,7 +27,7 @@ The gem ships code only. Download a pre-trained model from the [Litsea repositor
 | `<language>.model` | Segmentation | 86 KB – 3.7 MB |
 | `<language>_pos.model` | Segmentation + POS | 2.4 – 16 MB |
 
-You never have to say which kind you have: the model file identifies itself, and `has_pos?` reports what the loaded model can do.
+You never have to say which language or which kind you have: the model says both, and `has_pos?` reports whether it tags.
 
 ## Usage
 
@@ -36,7 +36,7 @@ You never have to say which kind you have: the model file identifies itself, and
 ```ruby
 require "litsea"
 
-seg = Litsea::Segmenter.open(:japanese, "models/japanese.model")
+seg = Litsea::Segmenter.open("models/japanese.model")
 
 seg.segment("これはテストです。")
 # => ["これ", "は", "テスト", "です", "。"]
@@ -44,19 +44,17 @@ seg.segment("これはテストです。")
 seg.segment_batch(["これはテストです。", "東京都から神奈川県へ引っ越した"])
 ```
 
-The language accepts a Symbol or a String, and the language code works too: `:ja`, `"japanese"`. The code is the ISO 639-1 code (`:vi` for Vietnamese), or the ISO 639-3 code for Classical Chinese (`:lzh`) and Cantonese (`:yue`).
-
 For space-delimited languages the whitespace comes back as its own token, so the tokens always reconstruct the input:
 
 ```ruby
-Litsea::Segmenter.open(:korean, "models/korean.model").segment("안녕하세요 반갑습니다")
+Litsea::Segmenter.open("models/korean.model").segment("안녕하세요 반갑습니다")
 # => ["안녕하세요", " ", "반갑습니다"]
 ```
 
 ### POS tagging
 
 ```ruby
-seg = Litsea::Segmenter.open(:japanese, "models/japanese_pos.model")
+seg = Litsea::Segmenter.open("models/japanese_pos.model")
 
 seg.segment_with_pos("これはテストです。").each do |token|
   puts "#{token.surface}\t#{token.pos}\t[#{token.start}..#{token.end}]"
@@ -74,14 +72,14 @@ end
 text.byteslice(token.start, token.end - token.start)   # == token.surface
 ```
 
-Calling `segment_with_pos` on a segmentation-only model raises `Litsea::PosUnavailableError`.
+Calling `segment_with_pos` on a segmentation model raises `Litsea::PosUnavailableError`.
 
 ### User dictionary
 
 Words passed as `user_words:` are emitted as single tokens where they occur, without retraining; every constructor accepts the keyword.
 
 ```ruby
-seg = Litsea::Segmenter.open(:japanese, "models/japanese.model", user_words: ["雪だるま", "新幹線"])
+seg = Litsea::Segmenter.open("models/japanese.model", user_words: ["雪だるま", "新幹線"])
 
 seg.segment("雪だるまを作る")
 # => ["雪だるま", "を", "作る"]   (without the dictionary: ["雪", "だる", "ま", "を", "作る"])
@@ -92,7 +90,7 @@ In some languages, such as English and Korean ([the list](https://mosuka.github.
 With a POS model, `user_word_tags:` (a Hash of words and UPOS tags, as Strings) registers further words whose tokens `segment_with_pos` gives the registered tag, ahead of the model's own tagging:
 
 ```ruby
-tagged = Litsea::Segmenter.open(:japanese, "models/japanese_pos.model", user_word_tags: { "チャットGPT" => "PROPN" })
+tagged = Litsea::Segmenter.open("models/japanese_pos.model", user_word_tags: { "チャットGPT" => "PROPN" })
 
 tagged.segment_with_pos("チャットGPTに聞く").map { |t| "#{t.surface}/#{t.pos}" }
 # => ["チャットGPT/PROPN", "に/ADP", "聞く/VERB"]   (in user_words: instead: "チャットGPT/NOUN")
@@ -101,8 +99,8 @@ tagged.segment_with_pos("チャットGPTに聞く").map { |t| "#{t.surface}/#{t.
 ### Other model sources
 
 ```ruby
-Litsea::Segmenter.from_bytes(:korean, File.binread("korean.model"))
-Litsea::Segmenter.from_uri(:chinese, "https://example.com/chinese.model")
+Litsea::Segmenter.from_bytes(File.binread("korean.model"))
+Litsea::Segmenter.from_uri("https://example.com/chinese.model")
 ```
 
 ### Training
@@ -118,7 +116,7 @@ metrics = Litsea.train_pos(:japanese, "corpus_pos.txt", "japanese_pos.model", ep
 puts metrics.stage1.accuracy, metrics.stage2.accuracy
 ```
 
-`train_adaboost` makes a segmentation model of a few kilobytes. The options are those of the `litsea train` command, and give the same model.
+The language is its name or its code (`:japanese`, `:ja`): the ISO 639-1 code (`:vi` for Vietnamese), or the ISO 639-3 code for Classical Chinese (`:lzh`) and Cantonese (`:yue`). `train_adaboost` makes a segmentation model of a few kilobytes. The options are those of the `litsea train` command, and give the same model.
 
 ### Cancelling a training
 
@@ -140,11 +138,11 @@ Every error derives from `Litsea::Error`, so one `rescue` handles them all.
 | Error | Raised when |
 |-------|-------------|
 | `Litsea::InvalidArgumentError` | Unknown language name, unknown feature set or corpus format, an option out of its range, `user_words_gate:` outside `0.0`-`1.0`, a `user_word_tags:` value that is not a UPOS tag |
-| `Litsea::ModelError` | Download failed, or the file is a legacy joint POS model |
+| `Litsea::ModelError` | The model could not be downloaded |
 | `Litsea::IoError` | A file could not be read or written |
-| `Litsea::ParseError` | The model or the corpus is malformed |
+| `Litsea::ParseError` | The model or the corpus is malformed, or the model is one of Litsea 0.20 or earlier |
 | `Litsea::UnsupportedError` | The scheme or operation is unavailable in this build |
-| `Litsea::PosUnavailableError` | POS tagging requested from a segmentation-only model |
+| `Litsea::PosUnavailableError` | POS tagging requested from a segmentation model |
 
 ## Development
 

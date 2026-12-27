@@ -72,7 +72,7 @@ fn model_bytes(model: &str) -> &'static [u8] {
 
 /// One row of `fixtures.tsv`.
 struct Fixture {
-    /// The language name passed to `fromBytes`.
+    /// The language of the model.
     language: &'static str,
     /// The model file name.
     model: &'static str,
@@ -100,7 +100,6 @@ impl Fixture {
     /// Panics if the model cannot be loaded.
     fn segmenter(&self) -> Segmenter {
         Segmenter::from_bytes(
-            self.language,
             model_bytes(self.model),
             self.words.clone(),
             None,
@@ -226,11 +225,13 @@ fn error_code(error: &JsValue) -> Option<String> {
 #[wasm_bindgen_test]
 fn segment_matches_the_cli() {
     for fixture in fixtures().iter().filter(|f| f.mode == "seg") {
+        let segmenter = fixture.segmenter();
+        assert_eq!(segmenter.language(), fixture.language);
         // Compare the rendered line, not a re-split of it: the CLI joins
         // tokens with a space, so a whitespace token cannot be recovered by
         // splitting the output again.
         assert_eq!(
-            fixture.segmenter().segment(fixture.sentence).join(" "),
+            segmenter.segment(fixture.sentence).join(" "),
             fixture.expected,
             "{} {:?}",
             fixture.language,
@@ -263,9 +264,7 @@ fn user_words_change_the_output() {
     assert!(!with_words.is_empty(), "no user-dictionary fixtures");
     assert!(with_words.iter().any(|f| !f.tags.is_empty()), "no tagged fixtures");
     for fixture in &with_words {
-        let plain =
-            Segmenter::from_bytes(fixture.language, model_bytes(fixture.model), None, None, None)
-                .unwrap();
+        let plain = Segmenter::from_bytes(model_bytes(fixture.model), None, None, None).unwrap();
         assert_ne!(
             fixture.render(&plain),
             fixture.render(&fixture.segmenter()),
@@ -280,27 +279,19 @@ fn user_words_change_the_output() {
 #[wasm_bindgen_test]
 fn user_words_gate() {
     let words = || Some(vec![String::from("雪だるま")]);
-    let plain = Segmenter::from_bytes("japanese", model_bytes("japanese.model"), None, None, None)
+    let plain = Segmenter::from_bytes(model_bytes("japanese.model"), None, None, None)
         .unwrap()
         .segment("雪だるまを作る");
     // Gate 0 applies a word only where the model already agrees with it.
     let gated =
-        Segmenter::from_bytes("japanese", model_bytes("japanese.model"), words(), Some(0.0), None)
-            .unwrap();
+        Segmenter::from_bytes(model_bytes("japanese.model"), words(), Some(0.0), None).unwrap();
     assert_eq!(gated.segment("雪だるまを作る"), plain);
     let open =
-        Segmenter::from_bytes("japanese", model_bytes("japanese.model"), words(), Some(1.0), None)
-            .unwrap();
+        Segmenter::from_bytes(model_bytes("japanese.model"), words(), Some(1.0), None).unwrap();
     assert_eq!(open.segment("雪だるまを作る"), vec!["雪だるま", "を", "作る"]);
     // An empty list is no dictionary at all.
-    let empty = Segmenter::from_bytes(
-        "japanese",
-        model_bytes("japanese.model"),
-        Some(Vec::new()),
-        None,
-        None,
-    )
-    .unwrap();
+    let empty =
+        Segmenter::from_bytes(model_bytes("japanese.model"), Some(Vec::new()), None, None).unwrap();
     assert_eq!(empty.segment("雪だるまを作る"), plain);
 }
 
@@ -308,7 +299,6 @@ fn user_words_gate() {
 fn an_out_of_range_user_words_gate_throws_with_a_code() {
     for words in [Some(vec![String::from("雪だるま")]), None] {
         let error = expect_err(Segmenter::from_bytes(
-            "japanese",
             model_bytes("japanese.model"),
             words,
             Some(1.5),
@@ -324,14 +314,9 @@ fn user_word_tags_override_the_tagger() {
     // the registered tag wins, also without `userWords`, and segmentation
     // alone ignores it.
     let tags = [(String::from("チャットGPT"), String::from("PROPN"))];
-    let segmenter = Segmenter::from_bytes(
-        "japanese",
-        model_bytes("japanese_pos.model"),
-        None,
-        None,
-        tag_object(&tags),
-    )
-    .unwrap();
+    let segmenter =
+        Segmenter::from_bytes(model_bytes("japanese_pos.model"), None, None, tag_object(&tags))
+            .unwrap();
     let tokens = segmenter.segment_with_pos("チャットGPTに聞く").unwrap();
     assert_eq!(tokens[0].surface(), "チャットGPT");
     assert_eq!(tokens[0].pos().as_deref(), Some("PROPN"));
@@ -342,7 +327,6 @@ fn user_word_tags_override_the_tagger() {
 fn an_invalid_user_word_tag_throws_with_a_code() {
     let tags = [(String::from("ポケモン"), String::from("Noun"))];
     let error = expect_err(Segmenter::from_bytes(
-        "japanese",
         model_bytes("japanese_pos.model"),
         None,
         None,
@@ -353,7 +337,6 @@ fn an_invalid_user_word_tag_throws_with_a_code() {
     let object = Object::new();
     Reflect::set(&object, &JsValue::from_str("ポケモン"), &JsValue::from_f64(1.0)).unwrap();
     let error = expect_err(Segmenter::from_bytes(
-        "japanese",
         model_bytes("japanese_pos.model"),
         None,
         None,
@@ -390,8 +373,7 @@ fn byte_offsets_tile_the_input() {
 
 #[wasm_bindgen_test]
 fn whitespace_is_its_own_token() {
-    let segmenter =
-        Segmenter::from_bytes("korean", model_bytes("korean.model"), None, None, None).unwrap();
+    let segmenter = Segmenter::from_bytes(model_bytes("korean.model"), None, None, None).unwrap();
     assert_eq!(
         segmenter.segment("안녕하세요 반갑습니다"),
         vec!["안녕하세요", " ", "반갑습니다"]
@@ -401,65 +383,38 @@ fn whitespace_is_its_own_token() {
 #[wasm_bindgen_test]
 fn model_kind_is_detected() {
     assert!(
-        !Segmenter::from_bytes("ja", model_bytes("japanese.model"), None, None, None)
+        !Segmenter::from_bytes(model_bytes("japanese.model"), None, None, None)
             .unwrap()
             .has_pos()
     );
     assert!(
-        Segmenter::from_bytes("ja", model_bytes("japanese_pos.model"), None, None, None)
+        Segmenter::from_bytes(model_bytes("japanese_pos.model"), None, None, None)
             .unwrap()
             .has_pos()
     );
 }
 
 #[wasm_bindgen_test]
-fn language_names_and_codes_are_interchangeable() {
-    let expected =
-        Segmenter::from_bytes("japanese", model_bytes("japanese.model"), None, None, None)
-            .unwrap()
-            .segment("これはテストです。");
-    for name in ["ja", "JA", "Japanese"] {
-        assert_eq!(
-            Segmenter::from_bytes(name, model_bytes("japanese.model"), None, None, None)
-                .unwrap()
-                .segment("これはテストです。"),
-            expected,
-            "{name}"
-        );
-    }
-}
-
-#[wasm_bindgen_test]
 fn pos_on_a_segmentation_model_throws_with_a_code() {
-    let segmenter =
-        Segmenter::from_bytes("japanese", model_bytes("japanese.model"), None, None, None).unwrap();
+    let segmenter = Segmenter::from_bytes(model_bytes("japanese.model"), None, None, None).unwrap();
     let error = expect_err(segmenter.segment_with_pos("これはテストです。"));
     assert_eq!(error_code(&error).as_deref(), Some("pos_unavailable"));
 }
 
 #[wasm_bindgen_test]
-fn an_unknown_language_throws_with_a_code() {
+fn a_model_of_an_earlier_version_throws_with_a_code() {
     let error = expect_err(Segmenter::from_bytes(
-        "klingon",
-        model_bytes("japanese.model"),
+        b"litsea-segmentation v2\nUW4:a\t0.5\n0\n",
         None,
         None,
         None,
     ));
-    assert_eq!(error_code(&error).as_deref(), Some("invalid_argument"));
-}
-
-#[wasm_bindgen_test]
-fn a_legacy_joint_model_throws_with_a_code() {
-    // A bare integer first line is the joint class-count header.
-    let error = expect_err(Segmenter::from_bytes("japanese", b"17\nfoo\t1.0\n", None, None, None));
-    assert_eq!(error_code(&error).as_deref(), Some("model"));
+    assert_eq!(error_code(&error).as_deref(), Some("parse"));
 }
 
 #[wasm_bindgen_test]
 fn a_malformed_model_throws_with_a_code() {
-    let error =
-        expect_err(Segmenter::from_bytes("japanese", b"this is not a model\n", None, None, None));
+    let error = expect_err(Segmenter::from_bytes(b"this is not a model\n", None, None, None));
     assert_eq!(error_code(&error).as_deref(), Some("parse"));
 }
 

@@ -52,8 +52,7 @@ int main(int argc, char **argv) {
     litsea_multiclass_metrics_free(metrics);
 
     /* A text. */
-    status = litsea_segmenter_from_path(LITSEA_LANGUAGE_JAPANESE, TEXT_ARG(argv[2]), NULL,
-                                        &segmenter, &error);
+    status = litsea_segmenter_from_path(TEXT_ARG(argv[2]), NULL, &segmenter, &error);
     if (status != LITSEA_STATUS_OK) {
         return fail("the model", status, error);
     }
