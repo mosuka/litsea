@@ -52,7 +52,7 @@ spaces mark most word boundaries. The Korean model is therefore trained on
 a **space-preserving TSV corpus**: tokens are tab-separated and each
 inter-eojeol space is kept as its own token, so the training text contains
 the space characters of the original sentence and the model can use them as
-boundary context. Generate the corpus with `corpus_udtreebank.sh -s`
+boundary context. Generate the corpus with `litsea corpus convert`
 (which reconstructs spacing from the treebank's `SpaceAfter` annotations).
 At inference no
 special handling is needed: `segment()` receives the spaced text as-is and

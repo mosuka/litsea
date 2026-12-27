@@ -74,7 +74,7 @@ use them only if it saw them in training. The Thai models are therefore
 trained on the **space-preserving TSV corpus**, like
 [Korean](korean.md#space-preserving-training) and
 [English](english.md#space-preserving-training): generate it with
-`corpus_udtreebank.sh -s` (or `-p -s` for the POS corpus). On the TUD dev split, with the
+`litsea corpus convert`. On the TUD dev split, with the
 12-code variant, tag features and `WC` (30 epochs):
 
 | Training corpus | Dev text with spaces | Dev words without spaces |
@@ -144,12 +144,11 @@ come back as their own tokens, tagged `X`.
 
 The test split of UD Thai-PUD r2.18 (1,000 sentences of news and
 Wikipedia text translated into Thai, CC BY-SA 3.0) is not in the
-repository. Rebuild its gold files with:
+repository. Rebuild its gold file with:
 
 ```sh
 git clone --depth 1 --branch r2.18 https://github.com/UniversalDependencies/UD_Thai-PUD.git
-bash scripts/corpus_udtreebank.sh -s UD_Thai-PUD/th_pud-ud-test.conllu thai_pud_test.tsv
-bash scripts/corpus_udtreebank.sh -p -s UD_Thai-PUD/th_pud-ud-test.conllu thai_pud_test_pos_spaced.tsv
+litsea corpus convert UD_Thai-PUD/th_pud-ud-test.conllu thai_pud_test.tsv
 ```
 
 | Model | Word F1 | Boundary F1 | Tagged Word F1 |

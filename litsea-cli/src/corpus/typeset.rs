@@ -1,0 +1,329 @@
+//! Rewriting sentences in the typography of typeset or word-processed text,
+//! which treebanks do not have.
+
+use super::{Line, Token};
+
+const NO_BREAK_SPACE: &str = "\u{00A0}";
+const NARROW_NO_BREAK_SPACE: &str = "\u{202F}";
+const APOSTROPHE: &str = "\u{2019}";
+
+/// A typography of a language.
+#[derive(Debug)]
+pub(super) struct Style {
+    pub(super) name: &'static str,
+    /// Whether the style is one of those that sentences are rewritten in
+    /// without `--style`. The others are for scoring only.
+    pub(super) mixed: bool,
+    /// Rewrites a line. The new words do not depend on the tags.
+    pub(super) rewrite: for<'a> fn(&[Token<'a>]) -> Line<'a>,
+}
+
+/// The styles of French (issue #437).
+///
+/// The UD treebanks write every apostrophe as U+0027 and every space as
+/// U+0020, also before `:` `;` `!` `?` and inside guillemets and numbers
+/// (`10 000`). Typeset French has U+2019 and a no-break space there.
+pub(super) const FRENCH: &[Style] = &[
+    // The apostrophe alone.
+    Style {
+        name: "curly",
+        mixed: true,
+        rewrite: |line| french(line, FrenchSpaces::Plain),
+    },
+    // Word processors.
+    Style {
+        name: "nbsp",
+        mixed: true,
+        rewrite: |line| french(line, FrenchSpaces::NoBreak),
+    },
+    // Typeset text.
+    Style {
+        name: "nnbsp",
+        mixed: true,
+        rewrite: |line| french(line, FrenchSpaces::Narrow),
+    },
+    // No space next to the marks, and the straight apostrophe.
+    Style {
+        name: "tight",
+        mixed: false,
+        rewrite: |line| french(line, FrenchSpaces::None),
+    },
+];
+
+/// The styles of Spanish (issue #474).
+///
+/// UD Spanish-AnCora writes every quotation mark as U+0022, a dash as a
+/// hyphen, an ellipsis as three periods, a percentage without a space
+/// (`40%`) and thousands with a period (`19.100`). Other text has guillemets
+/// or curly quotation marks, the em dash, `…`, and a space in `40 %` and
+/// `19 100`, often a no-break one.
+pub(super) const SPANISH: &[Style] = &[
+    Style {
+        name: "curly",
+        mixed: true,
+        rewrite: |line| spanish(line, ["“", "”"], " "),
+    },
+    Style {
+        name: "angle",
+        mixed: true,
+        rewrite: |line| spanish(line, ["«", "»"], NO_BREAK_SPACE),
+    },
+    Style {
+        name: "thin",
+        mixed: true,
+        rewrite: |line| spanish(line, ["«", "»"], NARROW_NO_BREAK_SPACE),
+    },
+];
+
+/// The spaces of a style of French next to `:` `;` `!` `?` `%`, inside
+/// guillemets and inside numbers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum FrenchSpaces {
+    /// U+0020.
+    Plain,
+    /// U+00A0.
+    NoBreak,
+    /// U+202F before `;` `!` `?` `%` and inside numbers, and U+00A0
+    /// elsewhere.
+    Narrow,
+    /// None but the one before `%`.
+    None,
+}
+
+/// Rewrites a line of French.
+fn french<'a>(line: &[Token<'a>], spaces: FrenchSpaces) -> Line<'a> {
+    let mut result = Line::with_capacity(line.len());
+    for (index, token) in line.iter().enumerate() {
+        if token.is_space() {
+            let next = line.get(index + 1).and_then(|token| token.word.chars().next());
+            // What typeset text has in place of the space.
+            let narrow = match next {
+                Some(';' | '!' | '?' | '%') => NARROW_NO_BREAK_SPACE,
+                Some(':' | '»') => NO_BREAK_SPACE,
+                _ if index > 0 && line[index - 1].word == "«" => NO_BREAK_SPACE,
+                _ => {
+                    result.push(token.clone());
+                    continue;
+                }
+            };
+            match spaces {
+                FrenchSpaces::Plain => result.push(token.clone()),
+                FrenchSpaces::NoBreak => result.push(Token::new(NO_BREAK_SPACE, None)),
+                FrenchSpaces::Narrow => result.push(Token::new(narrow, None)),
+                FrenchSpaces::None if next == Some('%') => result.push(token.clone()),
+                FrenchSpaces::None => {}
+            }
+            continue;
+        }
+        let mut token = token.clone();
+        if spaces != FrenchSpaces::None {
+            replace(&mut token, "'", APOSTROPHE);
+        }
+        let number_space = match spaces {
+            FrenchSpaces::NoBreak => Some(NO_BREAK_SPACE),
+            FrenchSpaces::Narrow => Some(NARROW_NO_BREAK_SPACE),
+            FrenchSpaces::Plain | FrenchSpaces::None => None,
+        };
+        if let Some(space) = number_space {
+            if token.word.chars().all(|c| c.is_ascii_digit() || c == ' ') {
+                replace(&mut token, " ", space);
+            }
+        }
+        result.push(token);
+    }
+    result
+}
+
+/// Rewrites a line of Spanish.
+///
+/// A quotation mark opens if there is a space, the start of the line or an
+/// opening mark before it and neither a space nor a closing mark after it,
+/// and closes in the opposite case; if its neighbors do not tell, it opens
+/// when the last one closed.
+///
+/// # Arguments
+/// * `line` - The line.
+/// * `quotes` - The opening and the closing quotation mark.
+/// * `number_space` - The space before `%` and between the digit groups of a
+///   number.
+fn spanish<'a>(line: &[Token<'a>], quotes: [&'static str; 2], number_space: &str) -> Line<'a> {
+    let mut result = Line::with_capacity(line.len());
+    let mut quote_open = false;
+    let word_at = |index: Option<usize>| -> &str {
+        index.and_then(|index| line.get(index)).map_or(" ", |token| &token.word)
+    };
+    for (index, token) in line.iter().enumerate() {
+        let before = word_at(index.checked_sub(1));
+        let after = word_at(Some(index + 1));
+        let mut token = token.clone();
+        if token.is_space() {
+            if after == "%" {
+                token = Token::new(number_space.to_string(), None);
+            }
+            result.push(token);
+            continue;
+        }
+        match &*token.word {
+            "\"" => {
+                let opens = matches!(before, " " | "(" | "¿" | "¡" | "-");
+                let closes =
+                    after == " " || after.starts_with(['.', ',', ';', ':', '…', ')', '?', '!']);
+                quote_open = if opens == closes { !quote_open } else { opens };
+                token.word = quotes[usize::from(!quote_open)].into();
+            }
+            "..." => token.word = "…".into(),
+            "-" if before == " " || after == " " => token.word = "—".into(),
+            "%" if before.ends_with(|c: char| c.is_ascii_digit()) => {
+                result.push(Token::new(number_space.to_string(), None));
+            }
+            word if has_thousands(word) => replace(&mut token, ".", number_space),
+            _ => replace(&mut token, "'", APOSTROPHE),
+        }
+        result.push(token);
+    }
+    result
+}
+
+/// Returns whether a word is a number of five digits or more with a period
+/// before each group of three: `19.100` and `1.500.000`, but not `1.500`,
+/// which is written without a space too.
+fn has_thousands(word: &str) -> bool {
+    let is_digits = |group: &str| group.bytes().all(|b| b.is_ascii_digit());
+    let mut groups = word.split('.');
+    let first = groups.next().unwrap_or_default();
+    let rest: Vec<&str> = groups.collect();
+    let min_groups = match first.len() {
+        1 => 2,
+        2 | 3 => 1,
+        _ => return false,
+    };
+    is_digits(first)
+        && rest.len() >= min_groups
+        && rest.iter().all(|group| group.len() == 3 && is_digits(group))
+}
+
+/// Replaces every `from` in the word of a token.
+fn replace(token: &mut Token<'_>, from: &str, to: &str) {
+    if token.word.contains(from) {
+        token.word = token.word.replace(from, to).into();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::corpus::testing::{line, text};
+
+    /// Rewrites a line whose words are separated by `|` in a style.
+    fn rewrite(styles: &[Style], name: &str, sentence: &str) -> String {
+        let style = styles.iter().find(|style| style.name == name).expect("a style");
+        text(&(style.rewrite)(&line(&sentence.replace('|', "\t"))))
+            .replace('\t', "|")
+            .replace(NO_BREAK_SPACE, "~")
+            .replace(NARROW_NO_BREAK_SPACE, "^")
+    }
+
+    /// Checks the rewrites of a sentence in several styles.
+    fn check(styles: &[Style], sentence: &str, expected: &[(&str, &str)]) {
+        let failures: Vec<String> = expected
+            .iter()
+            .filter_map(|(name, expected)| {
+                let rewritten = rewrite(styles, name, sentence);
+                (rewritten != *expected).then(|| format!("{name}: {rewritten}, not {expected}"))
+            })
+            .collect();
+        assert!(failures.is_empty(), "{sentence}: {failures:#?}");
+    }
+
+    #[test]
+    fn test_french() {
+        check(
+            FRENCH,
+            "«| |L'|or| |»| |:| |10 000| |%| |!| |a| |;| |b| |?| |c",
+            &[
+                ("curly", "«| |L’|or| |»| |:| |10 000| |%| |!| |a| |;| |b| |?| |c"),
+                ("nbsp", "«|~|L’|or|~|»|~|:| |10~000|~|%|~|!| |a|~|;| |b|~|?| |c"),
+                ("nnbsp", "«|~|L’|or|~|»|~|:| |10^000|^|%|^|!| |a|^|;| |b|^|?| |c"),
+                ("tight", "«|L'|or|»|:| |10 000| |%|!| |a|;| |b|?| |c"),
+            ],
+        );
+        // A mark that starts a longer word, and a space inside a word that is
+        // no number.
+        check(
+            FRENCH,
+            "quoi| |?!| |parce que| |3 h",
+            &[("nnbsp", "quoi|^|?!| |parce que| |3 h"), ("tight", "quoi|?!| |parce que| |3 h")],
+        );
+    }
+
+    /// The tags stay on their words, and the spaces have none.
+    #[test]
+    fn test_tags() {
+        check(
+            FRENCH,
+            "l'/DET|eau/NOUN| |!/PUNCT",
+            &[("nnbsp", "l’/DET|eau/NOUN|^|!/PUNCT"), ("tight", "l'/DET|eau/NOUN|!/PUNCT")],
+        );
+        check(
+            SPANISH,
+            "\"/PUNCT|40/NUM|%/SYM|\"/PUNCT",
+            &[("angle", "«/PUNCT|40/NUM|~|%/SYM|»/PUNCT")],
+        );
+    }
+
+    #[test]
+    fn test_spanish() {
+        check(
+            SPANISH,
+            "El| |40|%| |-| |19.100| |-| |de| |O'Higgins|...",
+            &[
+                ("curly", "El| |40| |%| |—| |19 100| |—| |de| |O’Higgins|…"),
+                ("angle", "El| |40|~|%| |—| |19~100| |—| |de| |O’Higgins|…"),
+                ("thin", "El| |40|^|%| |—| |19^100| |—| |de| |O’Higgins|…"),
+            ],
+        );
+        // A space that is there already, a "%" after no number, and a hyphen
+        // between two words.
+        check(SPANISH, "40| |%| |el|%| |a|-|b", &[("angle", "40|~|%| |el|%| |a|-|b")]);
+    }
+
+    #[test]
+    fn test_spanish_quotes() {
+        let mut failures = Vec::new();
+        for (sentence, expected) in [
+            ("\"|a|\"", "«|a|»"),
+            ("dijo| |\"|a|\"|.", "dijo| |«|a|»|."),
+            ("(|\"|a|\"|)", "(|«|a|»|)"),
+            ("¿|\"|a|\"|?", "¿|«|a|»|?"),
+            // The opening one is in an earlier line.
+            ("a|\"| |b", "a|»| |b"),
+            // The neighbors do not tell: the marks take turns.
+            ("a|\"|b|\"|c", "a|«|b|»|c"),
+            ("a| |\"| |b| |\"| |c", "a| |«| |b| |»| |c"),
+        ] {
+            let rewritten = rewrite(SPANISH, "angle", sentence);
+            if rewritten != expected {
+                failures.push(format!("{sentence}: {rewritten}, not {expected}"));
+            }
+        }
+        assert!(failures.is_empty(), "{failures:#?}");
+    }
+
+    #[test]
+    fn test_has_thousands() {
+        let words = [
+            "19.100",
+            "100.000",
+            "1.500.000",
+            "1.500",
+            "1000.000",
+            "19.10",
+            "19.1000",
+            ".100",
+        ];
+        let more = ["19", "", "1a.000", "19.00a", "19.100.", "19.100.00"];
+        let found: Vec<&str> =
+            words.into_iter().chain(more).filter(|word| has_thousands(word)).collect();
+        assert_eq!(found, ["19.100", "100.000", "1.500.000"]);
+    }
+}

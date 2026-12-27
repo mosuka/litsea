@@ -106,8 +106,8 @@ elsewhere.
 ## Sentences and Paragraphs
 
 Kyoto's sentences are short (5.21 characters on average in the train
-split), while real text comes in paragraphs. `corpus_udtreebank.sh -j`
-writes one paragraph per line instead: the sentences between two
+split), while real text comes in paragraphs. `litsea corpus convert
+--paragraphs` writes one paragraph per line instead: the sentences between two
 `# newpar` or `# newdoc` comments, 96.70 characters on average in the
 train split. On the dev paragraphs, models trained on the sentences
 alone scored 94.66% Word F1 and 81.65% Tagged Word F1, and models trained

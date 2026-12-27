@@ -13,7 +13,7 @@ The fifth text of the repository, taranatha, is not offered: its tags come
 from a tagger trained on these four texts, so a model trained on it has seen
 something of the text it is scored on.
 
-Output: the space-preserving TSV protocol of `corpus_udtreebank.sh -s`,
+Output: the space-preserving TSV protocol of `litsea corpus convert`,
 tokens joined by TAB, a space between two words being a token of its own.
 A line is a unit or a page:
 

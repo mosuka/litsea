@@ -25,7 +25,7 @@ and UD French-PUD and UD French-PoitevinDIVITAL have no train split.
 UD splits a contraction into the words it stands for: `du` into `de` +
 `le`, `au` into `à` + `le`, `des` into `de` + `les`, `aux` into `à` +
 `les`. Their words do not spell the token, so the token cannot be cut
-into them. `scripts/corpus_udtreebank.sh` keeps such a token whole, with
+into them. `litsea corpus convert` keeps such a token whole, with
 the tag of its first word: `du/ADP`. In the GSD train split there are
 9,521 of them, and the first word of each is `ADP` (9,479 `ADP` + `DET`,
 42 `ADP` + `PRON`). A tag that joins the two (`ADP+DET`) is not possible:
@@ -49,9 +49,9 @@ the digit groups of a number (`10 000`): U+00A0 in word processors, and
 U+202F (narrow no-break space) before `;` `!` `?` `%` and in numbers in
 typeset text. Some text has no space next to the marks at all
 (`Bonjour!`). None of these occurs in the training text, so
-`scripts/typeset_french.py` rewrites half of the training sentences
-(each with a chance of 0.5, drawn from a generator with seed 1) in one
-of three styles, chosen with equal chance:
+[`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment) rewrites half
+of the training sentences (each with a chance of 0.5) in one of three styles,
+chosen with equal chance:
 
 | Style | Apostrophe | Before `:` | Before `;` `!` `?` `%` | Inside guillemets | In numbers |
 |-------|-----------|-----------|------------------------|-------------------|-----------|
@@ -60,7 +60,8 @@ of three styles, chosen with equal chance:
 | `nnbsp` | U+2019 | U+00A0 | U+202F | U+00A0 | U+202F |
 
 A fourth style, `tight` (no space next to the marks, except before `%`),
-is used for scoring only; adding it to the training data did not help.
+is used for scoring only (`--typeset 1 --style tight`); adding it to the
+training data did not help.
 
 ## Character Types
 

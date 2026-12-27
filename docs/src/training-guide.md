@@ -14,7 +14,7 @@ For Japanese, for example:
 
 ```sh
 conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
-bash scripts/corpus_udtreebank.sh -p "$conllu_file" corpus.txt
+litsea corpus convert --format space "$conllu_file" corpus.txt
 
 # Word segmentation
 litsea train -l japanese --epochs 50 corpus.txt my.model
@@ -23,8 +23,8 @@ litsea train -l japanese --epochs 50 corpus.txt my.model
 litsea train -l japanese --pos --epochs 50 corpus.txt my_pos.model
 ```
 
-`-p` writes the UPOS tag of every word into the corpus. One tagged corpus
-trains both kinds of model.
+Every word of the corpus has its UPOS tag, and one corpus trains both kinds of
+model.
 
 ## Per-Language Differences
 
@@ -41,38 +41,42 @@ The steps are the same for all languages. Two things differ:
    Korean and English, for example, are written with spaces between words,
    and those spaces are the strongest boundary signal; Thai has spaces
    between phrases; Vietnamese puts a space between syllables, inside words
-   as well as between them. Their corpora keep the spaces as tokens
-   (`corpus_udtreebank.sh -s`), with tabs between the tokens. `litsea train`
-   sees from the tabs which format a corpus has.
+   as well as between them. Their corpora keep the spaces as tokens, with
+   tabs between the tokens, which is what `litsea corpus convert` writes
+   without `--format space`. `litsea train` sees from the tabs which format a
+   corpus has.
 
 ```sh
 # Text without spaces, such as Japanese
-bash scripts/corpus_udtreebank.sh -p "$conllu_file" corpus.txt
+litsea corpus convert --format space "$conllu_file" corpus.txt
 litsea train -l japanese corpus.txt my.model
 
 # Text with spaces, such as Korean
-bash scripts/corpus_udtreebank.sh -p -s "$conllu_file" corpus.tsv
+litsea corpus convert "$conllu_file" corpus.tsv
 litsea train -l korean corpus.tsv my.model
 ```
 
 The corpora of some bundled models have further steps:
 
+- The English, Vietnamese, French, Spanish and Portuguese corpora pass through
+  `litsea corpus augment`, which attaches the punctuation in a quarter of the
+  Vietnamese sentences, rewrites half of the French and Spanish ones in typeset
+  styles, and adds sentences for titles such as `Prof.` in all five (see
+  [Preparing a
+  Corpus](training-guide/preparing-corpus.md#what-treebanks-do-not-show)).
+- Those five and the Korean one then pass through `litsea corpus join`, which
+  puts some of the sentences into one line (see [Preparing a
+  Corpus](training-guide/preparing-corpus.md#several-sentences-per-line)).
 - The Classical Chinese corpus adds the same text as paragraphs after the
-  sentences (`corpus_udtreebank.sh -j`; see [Preparing a
+  sentences (`litsea corpus convert --paragraphs`; see [Preparing a
   Corpus](training-guide/preparing-corpus.md#one-paragraph-per-line)).
-- The Vietnamese corpus rewrites a quarter of its sentences with the
-  punctuation attached (`attach_punctuation.py`; see [Preparing a
-  Corpus](training-guide/preparing-corpus.md#punctuation-attached-to-words)).
+- Some corpora join several treebanks: two for Chinese and Spanish, three for
+  French and six for Portuguese.
 - The Cantonese corpus is UD Cantonese-HK five times followed by the UD
   Chinese-GSD train split.
 - The Lao corpus comes from HVULao_NLP through `scripts/corpus_hvulao.py`,
   and the Classical Tibetan corpus from Tibetan in Digital Communication
   through `scripts/corpus_tibetan.py`, rather than from a treebank.
-- The French corpus joins three treebanks and rewrites half of its sentences
-  in typeset styles (`scripts/typeset_french.py`; see
-  [French](language-support/french.md#typography)), as the Spanish corpus
-  does with two (`scripts/typeset_spanish.py`); the Portuguese corpus joins
-  six treebanks as they are.
 
 [Training Procedure](pre-trained-models.md#training-procedure) has the
 commands and the settings of every bundled model.

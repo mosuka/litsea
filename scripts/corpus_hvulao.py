@@ -16,7 +16,7 @@ aligns the two character by character, and copies a raw space onto the
 segmented text wherever the characters on both sides of it match. A line
 with no such raw line is left out, since where its spaces go is unknown.
 
-Output: the space-preserving TSV protocol of `corpus_udtreebank.sh -s`, one
+Output: the space-preserving TSV protocol of `litsea corpus convert`, one
 sentence per line, tokens joined by TAB, a space between two words being a
 token of its own. A raw space inside a word is kept in the word token, as
 spaces inside Vietnamese words are; an underscore inside a segmented word

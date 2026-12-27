@@ -1107,6 +1107,23 @@ fn test_help() {
         (&["segment", "--help"], "a POS model the words and their UPOS tags"),
         (&["evaluate", "--help"], "A POS model is scored on its tags too"),
         (&["model", "prune", "--help"], "the quality falls slowly at first"),
+        (&["--help"], "Make a training corpus from a treebank"),
+        (&["corpus", "--help"], "Make a corpus from the CoNLL-U files of a treebank"),
+        (
+            &["corpus", "--help"],
+            "Rewrite and add sentences, for what a treebank does not show",
+        ),
+        (
+            &["corpus", "--help"],
+            "Put some of the sentences into one line with the one before",
+        ),
+        (&["corpus", "convert", "--help"], "trains both kinds of model"),
+        (
+            &["corpus", "augment", "--help"],
+            "Language of the corpus: english, vietnamese, french, spanish, portuguese",
+        ),
+        (&["corpus", "augment", "--help"], "[default: 10]"),
+        (&["corpus", "join", "--help"], "[default: 0.25]"),
     ] {
         if !help(args).contains(expected) {
             failures.push(format!("{args:?} without {expected:?}"));
@@ -1778,4 +1795,385 @@ fn test_broken_pipe_exits_zero() {
         "broken pipe must not be reported as an error: {}",
         stderr
     );
+}
+
+/// A treebank of three sentences in two paragraphs: a multiword token, and
+/// text without a space before a mark.
+const TREEBANK: &str = "\
+# newpar
+# text = She didn't see Mr. Smith.
+1\tShe\tshe\tPRON\t_\t_\t0\t_\t_\t_
+2-3\tdidn't\t_\t_\t_\t_\t_\t_\t_\t_
+2\tdid\tdo\tAUX\t_\t_\t0\t_\t_\t_
+3\tn't\tnot\tPART\t_\t_\t0\t_\t_\t_
+4\tsee\tsee\tVERB\t_\t_\t0\t_\t_\t_
+5\tMr.\tMr.\tPROPN\t_\t_\t0\t_\t_\t_
+6\tSmith\tSmith\tPROPN\t_\t_\t0\t_\t_\tSpaceAfter=No
+7\t.\t.\tPUNCT\t_\t_\t0\t_\t_\t_
+
+# text = He met Mary.
+1\tHe\the\tPRON\t_\t_\t0\t_\t_\t_
+2\tmet\tmeet\tVERB\t_\t_\t0\t_\t_\t_
+3\tMary\tMary\tPROPN\t_\t_\t0\t_\t_\tSpaceAfter=No
+4\t.\t.\tPUNCT\t_\t_\t0\t_\t_\t_
+
+# newpar
+# text = Yes
+1\tYes\tyes\tINTJ\t_\t_\t0\t_\t_\t_
+";
+
+/// The sentences of [`TREEBANK`], as `corpus convert` writes them.
+const CONVERTED: [&str; 3] = [
+    "She/PRON\t \tdid/AUX\tn't/PART\t \tsee/VERB\t \tMr./PROPN\t \tSmith/PROPN\t./PUNCT",
+    "He/PRON\t \tmet/VERB\t \tMary/PROPN\t./PUNCT",
+    "Yes/INTJ",
+];
+
+impl TrainDir {
+    /// Runs `litsea corpus` with an output of the name `output`, and returns
+    /// its text and what the command said.
+    fn corpus(&self, args: &[&str], output: &str) -> (String, String) {
+        let path = self.path(output);
+        let args = [&["corpus"], args, &[&path]].concat();
+        let result = run_litsea(&args, None);
+        let stderr = String::from_utf8_lossy(&result.stderr).into_owned();
+        assert!(result.status.success(), "{args:?}: {stderr}");
+        assert!(result.stdout.is_empty(), "{args:?}");
+        (self.read(output), stderr)
+    }
+}
+
+/// The lines of a file.
+fn lines_of(lines: &[&str]) -> String {
+    lines.iter().map(|line| format!("{line}\n")).collect()
+}
+
+/// `corpus convert`: the text with its spaces by default, or its words
+/// alone; one sentence per line, or one paragraph; several files as one
+/// corpus. A byte order mark is not part of the text.
+#[test]
+fn test_corpus_convert() {
+    let dir = TrainDir::new();
+    let treebank = dir.write("a.conllu", TREEBANK);
+    let (corpus, stderr) = dir.corpus(&["convert", &treebank], "out.tsv");
+    assert_eq!(corpus, lines_of(&CONVERTED));
+    assert_eq!(stderr, "Sentences: 3\n");
+
+    let (corpus, stderr) = dir.corpus(&["convert", "--paragraphs", &treebank], "out.tsv");
+    let paragraph = CONVERTED[..2].join("\t \t");
+    assert_eq!(corpus, lines_of(&[&paragraph, CONVERTED[2]]));
+    assert_eq!(stderr, "Sentences: 3\nParagraphs: 2\n");
+
+    let (corpus, _) = dir.corpus(&["convert", "--format", "space", &treebank], "out.txt");
+    assert_eq!(
+        corpus,
+        "She/PRON did/AUX n't/PART see/VERB Mr./PROPN Smith/PROPN ./PUNCT\n\
+         He/PRON met/VERB Mary/PROPN ./PUNCT\nYes/INTJ\n"
+    );
+
+    let second = dir.write("b.conllu", &format!("\u{FEFF}{}", TREEBANK.replace('\n', "\r\n")));
+    let (corpus, stderr) = dir.corpus(&["convert", &treebank, &second], "out.tsv");
+    assert_eq!(corpus, lines_of(&[CONVERTED, CONVERTED].concat()));
+    assert_eq!(stderr, "Sentences: 6\n");
+}
+
+#[test]
+fn test_corpus_convert_errors() {
+    let dir = TrainDir::new();
+    let treebank = dir.write("a.conllu", TREEBANK);
+    let out = dir.path("out.tsv");
+    let broken = dir.write("broken.conllu", &TREEBANK.replace("4\tsee\tsee\tVERB", "4\tsee\tsee"));
+    let spaces = dir.write("spaces.conllu", &TREEBANK.replace("\tMary\tMary", "\tMary Ann\tMary"));
+    let comment = dir.write("comment.conllu", "# text = nothing\n");
+    let mut failures = Vec::new();
+    for (args, expected) in [
+        (&[&*broken][..], "broken.conllu, line 7: expected the ten columns of CoNLL-U"),
+        (&[&*treebank, &*broken], "broken.conllu, line 7:"),
+        (
+            &["--format", "space", &*spaces],
+            "spaces.conllu, line 15: \"Mary Ann\" has a space",
+        ),
+        (&[&*comment], "comment.conllu has no sentences"),
+        (&["missing.conllu"], "cannot read missing.conllu: "),
+    ] {
+        let message = run_failing(&[&["corpus", "convert"], args, &[&out]].concat());
+        if !message.contains(expected) {
+            failures.push(format!("{args:?}: {message}"));
+        }
+    }
+    let message = run_failing(&["corpus", "convert", &treebank, &dir.path("no/out.tsv")]);
+    if !message.contains("cannot write corpus") {
+        failures.push(message);
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
+    assert!(!dir.names().contains(&"out.tsv".to_string()));
+    // Tabs may separate words that have spaces.
+    let (corpus, _) = dir.corpus(&["convert", &spaces], "spaces.tsv");
+    assert!(corpus.contains("\tMary Ann/PROPN\t"), "{corpus}");
+}
+
+/// With the corpus forgotten, the last treebank is where it would go: it
+/// must stay as it is. A corpus can be written again.
+#[test]
+fn test_corpus_convert_does_not_overwrite_a_treebank() {
+    let dir = TrainDir::new();
+    let first = dir.write("a.conllu", TREEBANK);
+    let last = dir.write("b.conllu", "");
+    // As it is, with a byte order mark, and in another encoding.
+    let latin = [b"# text = \xE9t\xE9\n", TREEBANK.as_bytes()].concat();
+    for treebank in [TREEBANK.into(), format!("\u{FEFF}{TREEBANK}").into_bytes(), latin] {
+        std::fs::write(&last, &treebank).expect("written");
+        let message = run_failing(&["corpus", "convert", &first, &last]);
+        assert!(message.contains("b.conllu is a CoNLL-U file, and stays as it is"), "{message}");
+        assert_eq!(std::fs::read(&last).expect("read"), treebank);
+    }
+
+    for _ in 0..2 {
+        dir.corpus(&["convert", &first], "out.tsv");
+    }
+}
+
+/// The corpus can go to a pipe, which the check above must not read.
+#[cfg(unix)]
+#[test]
+fn test_corpus_convert_to_a_pipe() {
+    use std::thread;
+    use std::time::{Duration, Instant};
+
+    let dir = TrainDir::new();
+    let treebank = dir.write("a.conllu", TREEBANK);
+    let mut child = Command::new(env!("CARGO_BIN_EXE_litsea"))
+        .args(["corpus", "convert", &treebank, "/dev/stdout"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("litsea starts");
+    let deadline = Instant::now() + Duration::from_secs(20);
+    while child.try_wait().expect("the state of litsea").is_none() {
+        if Instant::now() > deadline {
+            child.kill().expect("litsea stops");
+            panic!("litsea waits for its own output");
+        }
+        thread::sleep(Duration::from_millis(10));
+    }
+    let output = child.wait_with_output().expect("the output of litsea");
+    assert!(output.status.success());
+    assert_eq!(String::from_utf8_lossy(&output.stdout), lines_of(&CONVERTED));
+}
+
+/// The corpus that `corpus convert` makes trains both kinds of model, and the
+/// other corpus commands take it.
+#[test]
+fn test_corpus_commands_one_after_the_other() {
+    let dir = TrainDir::new();
+    let treebank = dir.write("a.conllu", &[TREEBANK, "\n"].concat().repeat(20));
+    // Initials, "a.m." and a word like the titles.
+    let more = dir.write(
+        "b.conllu",
+        &["He met J. Mary .", "At 5 p.m. Mary left .", "She thinks of tea ."]
+            .map(conllu)
+            .concat(),
+    );
+    dir.corpus(&["convert", &treebank, &more], "corpus.tsv");
+    let (augmented, stderr) =
+        dir.corpus(&["augment", "-l", "en", &dir.path("corpus.tsv")], "augmented.tsv");
+    // 16 titles, 25 initials and 2 times of day, each with ten sentences and
+    // as many against them, if the corpus has a word like it: "of" for
+    // "Prof.", and no word that ends with a capital letter.
+    assert_eq!(stderr, "Sentences: 63\nAdded: 440\n");
+    assert_eq!(augmented.lines().count(), 503);
+    // The added ones are not at the end.
+    let own = |line: &str| line.starts_with("She/PRON\t \tdid/AUX\tn't/PART\t \tsee");
+    let last_added = augmented.lines().rev().take_while(|line| !own(line)).count();
+    assert!(last_added < 250, "{last_added}");
+    let (joined, stderr) = dir.corpus(&["join", &dir.path("augmented.tsv")], "joined.tsv");
+    let lines = joined.lines().count();
+    assert_eq!(stderr, format!("Sentences: 503\nLines: {lines}\n"));
+    assert!((300..450).contains(&lines), "{lines}");
+    for kind in [&["-l", "en"][..], &["-l", "en", "--pos"]] {
+        dir.train(kind, &[&dir.path("joined.tsv")], "out.model");
+    }
+}
+
+/// A sentence in CoNLL-U, with a space after every word.
+fn conllu(sentence: &str) -> String {
+    let words = sentence.split(' ').enumerate();
+    words
+        .map(|(i, word)| format!("{}\t{word}\t_\tX\t_\t_\t_\t_\t_\t_\n", i + 1))
+        .collect::<String>()
+        + "\n"
+}
+
+/// `corpus augment` rewrites the share of the sentences that it is told to,
+/// and does what the bundled models are trained with if it is told nothing.
+#[test]
+fn test_corpus_augment_amounts() {
+    let dir = TrainDir::new();
+    let corpus = |sentences: &[&str]| -> String {
+        sentences.iter().map(|text| text.replace('|', "\t") + "\n").collect::<String>()
+    };
+    let french = dir.write("fr.tsv", &corpus(&["l'|eau| |!"; 1000]));
+    let spanish = dir.write("es.tsv", &corpus(&["40|%| |..."; 1000]));
+    let vietnamese = dir.write("vi.tsv", &corpus(&["gia đình| |."; 1000]));
+    let count = |args: &[&str], text: &str| {
+        let args = [&["augment", "--abbreviations", "0"], args].concat();
+        let (corpus, _) = dir.corpus(&args, "out.tsv");
+        assert_eq!(corpus.lines().count(), 1000);
+        corpus.lines().filter(|line| *line == text.replace('|', "\t")).count()
+    };
+    let mut failures = Vec::new();
+    for (args, text, expected) in [
+        // As they were. Four standard deviations, of 16 and of 14.
+        (&["-l", "fr", &french][..], "l'|eau| |!", 437..=563),
+        (&["-l", "es", &spanish], "40|%| |...", 437..=563),
+        (&["-l", "vi", &vietnamese], "gia đình| |.", 695..=805),
+        // Each style has a third of the others.
+        (&["-l", "fr", &french], "l’|eau| |!", 110..=225),
+        (&["-l", "fr", &french], "l’|eau|\u{A0}|!", 110..=225),
+        (&["-l", "fr", &french], "l’|eau|\u{202F}|!", 110..=225),
+        (&["-l", "fr", &french], "l'|eau|!", 0..=0),
+        (&["-l", "fr", "--typeset", "0", &french], "l'|eau| |!", 1000..=1000),
+        (&["-l", "fr", "--typeset", "0.1", &french], "l'|eau| |!", 850..=950),
+        (&["-l", "fr", "--style", "tight", &french], "l'|eau|!", 400..=600),
+        (
+            &["-l", "fr", "--typeset", "1", "--style", "tight", &french],
+            "l'|eau|!",
+            1000..=1000,
+        ),
+        (
+            &["-l", "es", "--typeset", "1", "--style", "thin", &spanish],
+            "40|\u{202F}|%| |…",
+            1000..=1000,
+        ),
+        (&["-l", "vi", "--punctuation", "1", &vietnamese], "gia đình|.", 1000..=1000),
+        (&["-l", "vi", "--punctuation", "0", &vietnamese], "gia đình| |.", 1000..=1000),
+    ] {
+        let found = count(args, text);
+        if !expected.contains(&found) {
+            failures.push(format!("{args:?}: {found} of {text:?}, not {expected:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
+}
+
+/// The messages count the sentences that have changed, not those that were
+/// chosen.
+#[test]
+fn test_corpus_augment_counts() {
+    let dir = TrainDir::new();
+    let all = |language, option| {
+        ["augment", "-l", language, option, "1", "--abbreviations", "0"].map(str::to_string)
+    };
+    for (command, text, expected) in [
+        (all("fr", "--typeset"), "l'\teau\t \t!\nIl\t \tdort\t.\n", "Typeset: 1"),
+        (all("vi", "--punctuation"), "gia\t \t.\nđình\t.\n", "Punctuation attached: 1"),
+    ] {
+        let corpus = dir.write("corpus.tsv", text);
+        let args: Vec<&str> = command.iter().map(String::as_str).chain([&*corpus]).collect();
+        let (_, stderr) = dir.corpus(&args, "out.tsv");
+        assert_eq!(stderr, format!("Sentences: 2\n{expected}\n"));
+    }
+}
+
+/// The seed decides all random choices of the corpus commands.
+#[test]
+fn test_corpus_seed() {
+    let dir = TrainDir::new();
+    let sentence = "l'/DET\teau/NOUN\t \tde/ADP\t \tM./NOUN\t \tDupont/PROPN\t \tet/CCONJ\t \tAnne/PROPN\t \t\
+                    A./PROPN\t \tDurand/PROPN\t \tici/ADV\t \t!/PUNCT\n\
+                    Il/PRON\t \tdort/VERB\t./PUNCT\n";
+    let corpus = dir.write("fr.tsv", &sentence.repeat(50));
+    for args in [&["augment", "-l", "fr"][..], &["join"]] {
+        let run = |seed: &[&str]| dir.corpus(&[args, seed, &[&corpus]].concat(), "out.tsv");
+        assert_eq!(run(&["--seed", "0"]), run(&[]), "{args:?}");
+        assert_eq!(run(&["--seed", "7"]), run(&["--seed", "7"]), "{args:?}");
+        assert_ne!(run(&["--seed", "7"]).0, run(&[]).0, "{args:?}");
+    }
+}
+
+/// `corpus join` with a share, and with a limit.
+#[test]
+fn test_corpus_join() {
+    let dir = TrainDir::new();
+    let corpus = dir.write("corpus.tsv", &"I\t \tgo\t.\n".repeat(1000));
+    let sizes = |args: &[&str]| -> Vec<usize> {
+        let (joined, _) = dir.corpus(&[&["join"], args, &[&corpus]].concat(), "out.tsv");
+        let sizes: Vec<usize> = joined.lines().map(|line| line.matches("go").count()).collect();
+        assert_eq!(sizes.iter().sum::<usize>(), 1000);
+        sizes
+    };
+    // Four standard deviations, of 14 each.
+    assert!((695..=805).contains(&sizes(&[]).len()));
+    assert!((440..=560).contains(&sizes(&["--fraction", "0.5"]).len()));
+    assert_eq!(sizes(&["--fraction", "0"]).len(), 1000);
+    assert_eq!(sizes(&["--fraction", "1"]), [1000]);
+    assert_eq!(sizes(&["--fraction", "1", "--max-sentences", "5"]), [5; 200]);
+    let (joined, _) =
+        dir.corpus(&["join", "--fraction", "1", "--max-sentences", "2", &corpus], "out.tsv");
+    assert!(joined.starts_with("I\t \tgo\t.\t \tI\t \tgo\t.\n"), "{joined}");
+}
+
+#[test]
+fn test_corpus_augment_and_join_errors() {
+    let dir = TrainDir::new();
+    let spaced = dir.write("spaced.tsv", "I\t \tgo\t.\nWe\t \tstay\t.\n");
+    let words = dir.write("words.txt", TAGGED);
+    let out = dir.path("out.tsv");
+    let mut failures = Vec::new();
+    for (args, expected) in [
+        (&["join", &*words, &*out][..], "words.txt has no spaces between its words"),
+        (
+            &["augment", "-l", "en", &*words, &*out],
+            "words.txt has no spaces between its words",
+        ),
+        (&["join", "missing.tsv", &*out], "cannot read corpus missing.tsv"),
+        (&["join", &*spaced], "required arguments were not provided"),
+        (&["augment", "-l", "en", &*spaced], "required arguments were not provided"),
+        (&["augment", &*spaced, &*out], "--language <LANGUAGE>"),
+        (
+            &["augment", "-l", "ja", &*spaced, &*out],
+            "there is nothing to add for japanese, only for english, vietnamese, french, spanish, \
+             portuguese",
+        ),
+        (&["augment", "-l", "xx", &*spaced, &*out], "Unsupported language: 'xx'"),
+        (
+            &["augment", "-l", "en", &*spaced, &*out],
+            "spaced.tsv: no sentence has a name after a word in lower case; `--abbreviations 0` \
+             adds none",
+        ),
+        (
+            &["augment", "-l", "en", "--typeset", "1", &*spaced, &*out],
+            "--typeset is for french, spanish, not for english",
+        ),
+        (
+            &["augment", "-l", "vi", "--style", "curly", &*spaced, &*out],
+            "--style is for french, spanish, not for vietnamese",
+        ),
+        (
+            &["augment", "-l", "fr", "--punctuation", "1", &*spaced, &*out],
+            "--punctuation is for vietnamese, not for french",
+        ),
+        (
+            &["augment", "-l", "fr", "--style", "angle", &*spaced, &*out],
+            "unknown style 'angle' (expected one of curly, nbsp, nnbsp, tight)",
+        ),
+        (
+            &["augment", "-l", "fr", "--typeset", "1.5", &*spaced, &*out],
+            "expected a number in 0.0..=1.0",
+        ),
+        (&["join", "--fraction", "-0.1", &*spaced, &*out], "-0"),
+        (
+            &["join", "--fraction", "NaN", &*spaced, &*out],
+            "expected a number in 0.0..=1.0",
+        ),
+        (&["join", "--max-sentences", "0", &*spaced, &*out], "0 is not in 1.."),
+    ] {
+        let message = run_failing(&[&["corpus"], args].concat());
+        if !message.contains(expected) {
+            failures.push(format!("{args:?}: {message}"));
+        }
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
+    assert_eq!(dir.names(), ["spaced.tsv", "words.txt"]);
 }
