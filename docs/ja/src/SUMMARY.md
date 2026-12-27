@@ -42,8 +42,6 @@
 - [ライブラリ概要](litsea.md)
   - [Segmenter](litsea/segmenter.md)
   - [コーパスと学習](litsea/train.md)
-  - [Extractor](litsea/extractor.md)
-  - [Trainer](litsea/trainer.md)
   - [AdaBoost](litsea/adaboost.md)
   - [Averaged Perceptron](litsea/averaged-perceptron.md)
   - [UPOS](litsea/upos.md)

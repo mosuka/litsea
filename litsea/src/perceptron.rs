@@ -5,7 +5,7 @@
 //! Defines [`AveragedPerceptron`]: training with weight averaging,
 //! text-format model I/O, and training-set metrics. In the two-stage
 //! architecture it serves as the stage-1 boundary classifier
-//! (`TwoStageTrainer`, trained here but collapsed into an
+//! ([`train::pos`](crate::train::pos), trained here but collapsed into an
 //! [`AdaBoost`](crate::adaboost::AdaBoost) before inference — see
 //! `crate::train`'s module docs) and as the stage-2 word tagger (whose
 //! weights back `crate::packed_two_stage::PackedTwoStageModel`). The same
@@ -245,7 +245,7 @@ impl AveragedPerceptron {
     /// entries are in class-index order, parallel to
     /// [`class_names`](Self::class_names)). Internal accessor used to compile
     /// the packed tagging tables (`crate::packed_two_stage::PackedTwoStageModel`),
-    /// and by `crate::trainer`'s `collapse_boundary_perceptron` to derive the
+    /// and by `crate::train`'s `collapse_boundary_perceptron` to derive the
     /// two-stage stage-1 boundary model's per-feature AdaBoost weights.
     pub(crate) fn feature_class_weights(&self) -> impl Iterator<Item = (&str, &[f64])> + '_ {
         self.slots.iter().map(|(feat, slot)| (feat.as_str(), slot.w.as_slice()))
@@ -254,10 +254,8 @@ impl AveragedPerceptron {
     /// Returns the known class names in sorted order (the class-index order
     /// used by every per-class weight row and by prediction tie-breaking).
     /// Internal accessor for the packed tagging tables
-    /// (`crate::packed_two_stage`) and, in `crate::trainer`, for
-    /// `collapse_boundary_perceptron`'s `B`/`O` class lookup and
-    /// `TwoStageTrainer::new`'s validation that the stage-1 features file
-    /// has only boundary labels.
+    /// (`crate::packed_two_stage`) and, in `crate::train`, for
+    /// `collapse_boundary_perceptron`'s `B`/`O` class lookup.
     pub(crate) fn class_names(&self) -> &[String] {
         &self.classes
     }
@@ -323,6 +321,12 @@ impl AveragedPerceptron {
         };
         averaged.average_weights();
         averaged
+    }
+
+    /// Whether the training has been through an instance. A model without
+    /// weights can have been: one of a single class makes no mistake.
+    pub(crate) fn has_trained(&self) -> bool {
+        self.step > 0
     }
 
     /// Ends the training: averages the weights, measures the model on the

@@ -13,10 +13,9 @@ graph TD
     adaboost["adaboost.rs<br/>AdaBoost (boundaries)"]
     perceptron["perceptron.rs<br/>Averaged Perceptron (POS)"]
     upos["upos.rs<br/>UPOS tags and labels"]
-    extractor["extractor.rs<br/>Feature extraction"]
     corpus["corpus.rs<br/>Corpora of segmented sentences"]
     train["train.rs<br/>Training from a corpus"]
-    trainer["trainer.rs<br/>Training from features files"]
+    model_file["model_file.rs<br/>Writing model files"]
     two_stage["two_stage.rs<br/>Two-stage model container"]
     user_dictionary["user_dictionary.rs<br/>User dictionary"]
     word_features["word_features.rs (private)<br/>Stage-2 word feature templates"]
@@ -38,11 +37,6 @@ graph TD
     normalize --> segmenter
     normalize --> user_dictionary
     normalize --> language
-    segmenter --> extractor
-    two_stage --> extractor
-    evaluation --> extractor
-    language --> extractor
-    upos --> extractor
     corpus --> train
     segmenter --> train
     language --> train
@@ -54,15 +48,8 @@ graph TD
     metrics --> train
     upos --> train
     error --> train
-    packed_model --> extractor
-    train --> extractor
-    train --> trainer
     upos --> corpus
     error --> corpus
-    adaboost --> trainer
-    perceptron --> trainer
-    two_stage --> trainer
-    upos --> trainer
     adaboost --> two_stage
     perceptron --> two_stage
     upos --> two_stage
@@ -80,15 +67,15 @@ graph TD
     model_io --> perceptron
     metrics --> adaboost
     metrics --> perceptron
-    metrics --> trainer
     segmenter --> evaluation
     upos --> evaluation
     error --> adaboost
     error --> perceptron
     error --> segmenter
-    error --> extractor
     error --> evaluation
-    error --> trainer
+    adaboost --> model_file
+    two_stage --> model_file
+    error --> model_file
     error --> two_stage
     error --> model_io
     error --> user_dictionary
@@ -127,7 +114,7 @@ The main user-facing module.
   - `segment_with_pos(sentence)` -- Segment and tag, returns `Result<Vec<(String, Upos)>>` (`PosLearnerNotSet` unless a two-stage learner is set)
   - `char_type(ch)` -- Classify a single character into its type code
   - `add_corpus(corpus)` / `add_corpus_tsv(corpus)` -- Add training data (space-separated, or tab-separated/space-preserving; the latter is used for languages whose text has spaces, see issue #152)
-  - `add_corpus_with_writer(corpus, callback)` / `add_corpus_with_pos_writer(corpus, callback)` / `add_corpus_tsv_with_writer(corpus, callback)` / `add_corpus_tsv_with_pos_writer(corpus, callback)` -- Process a corpus with a custom callback (the POS-writer variants feed two-stage stage-1 feature extraction; the TSV one reads the space-preserving `word/POS` corpus, issue #198)
+  - `add_corpus_with_writer(corpus, callback)` / `add_corpus_with_pos_writer(corpus, callback)` / `add_corpus_tsv_with_writer(corpus, callback)` / `add_corpus_tsv_with_pos_writer(corpus, callback)` -- Process a corpus with a custom callback (the POS-writer variants read a `word/POS` corpus, the TSV one with its spaces preserved, issue #198)
 
 ### `user_dictionary.rs` -- User Dictionary
 
@@ -146,7 +133,7 @@ The binary classifier used for word boundary decisions.
 
 - **`AdaBoost`**
   - `new(threshold, num_iterations)` -- Create with training parameters
-  - `initialize_features(path)` / `initialize_instances(path)` -- Load training data
+  - `add_instance(features, label)` -- Add a training instance
   - `train(running)` -- Run the AdaBoost training loop
   - `predict(&attributes)` -- Predict boundary (+1) or non-boundary (-1)
   - `load_model(uri)` (async) / `load_model_from_path(path)` / `load_model_from_reader(reader)` -- Load model weights
@@ -172,22 +159,9 @@ The multiclass classifier behind two-stage training (both stages) and the bundle
 - **`Upos`** -- The 17 Universal Dependencies POS tags (`NOUN`, `VERB`, ...)
 - **`SegmentLabel`** -- Combined segmentation + POS label per character position (`B(Upos)` or `O`), with `Display`/`FromStr` for the `"B-NOUN"` / `"O"` string form
 
-### `extractor.rs` -- Feature Extraction
-
-Extracts features from a corpus for model training.
-
-- **`Extractor`** -- Wraps a `Segmenter` to process corpus files
-  - `new(language)` -- Create an extractor for a specific language
-  - `extract(corpus_path, features_path)` -- Read a corpus, write a features file
-  - `extract_tsv(corpus_path, features_path)` -- Same for tab-separated, space-preserving corpora (issue #152, used for languages whose text has spaces)
-  - `extract_tag_free(corpus_path, features_path)` / `extract_tsv_tag_free(corpus_path, features_path)` -- Same as `extract` / `extract_tsv`, but without the 16 tag-dependent templates, so the trained model is pointwise (issue #183; the bundled `english.model`, for example, uses `extract_tsv_tag_free`, and `classical_chinese.model` `extract_tag_free`)
-  - `extract_two_stage(corpus_path, output_prefix, feature_set)` -- Extract two-stage training features (issue #147) from a POS-tagged corpus: writes `{output_prefix}.stage1` (boundary features), `.stage2` (word-level features), and `.lexicon`
-  - `extract_two_stage_tsv(corpus_path, output_prefix, feature_set)` -- Same for a space-preserving TSV corpus of `word/POS` tokens (issue #198, used for languages whose text has spaces)
-  - Each path-based method has an in-memory twin that reads the corpus from a string and writes to writers (`extract_to_writer`, `extract_tsv_to_writer`, `extract_tag_free_to_writer`, `extract_tsv_tag_free_to_writer`, `extract_two_stage_to_writers`, `extract_two_stage_tsv_to_writers`); the path-based methods are not available on wasm32
-
 ### `corpus.rs` -- Corpora
 
-- **`Corpus`** -- A text of segmented sentences, with or without UPOS tags. `parse(text, format)` finds out the separator of the words and whether they have tags; `append(other)`, `is_tagged()`, `sentences()`
+- **`Corpus`** -- A text of segmented sentences, with or without UPOS tags. `read(paths, format)` reads files (not on wasm32), and `parse(text, format)` a string; they find out the separator of the words and whether they have tags; `append(other)`, `is_tagged()`, `sentences()`
 - **`CorpusFormat`** -- What separates the words: `Space` or `Tsv`
 
 ### `train.rs` -- Training from a Corpus
@@ -198,18 +172,12 @@ One call from a `Corpus` to a finished model (issue #504; see [Corpus and Traini
 - **`pos(...)`** -- Trains both stages of a `TwoStageLearner`
 - **`adaboost(...)`** -- Trains an `AdaBoost` model by boosting, optionally going on from another model
 
-### `trainer.rs` -- Training from Features Files
+### `model_file.rs` -- Writing Model Files
 
-Trains from the files that `Extractor` writes. The language bindings use it.
+Used by the CLI's `litsea train` and by the language bindings. Not available on wasm32.
 
-- **`Trainer`** -- Segmentation model training (AdaBoost)
-  - `new(threshold, num_iterations, features_path)` -- Initialize from a features file
-  - `load_model(uri)` -- Optionally load an existing model for incremental training (async)
-  - `train(running, model_path)` -- Train and save, returns `BinaryMetrics`
-- **`PerceptronTrainer`** -- Generic Averaged Perceptron training over opaque string labels (the training step of the bundled segmentation models' collapse recipe)
-  - `new(num_epochs, features_path)` / `load_model(uri)` / `train(running, model_path)` returning `MulticlassMetrics`
-- **`TwoStageTrainer`** -- Two-stage model training (issue #147): trains a stage-1 boundary `AveragedPerceptron` and a stage-2 word tagger from the files `Extractor::extract_two_stage` (or `extract_two_stage_tsv`) writes, then collapses stage 1 to AdaBoost format and assembles a `TwoStageLearner`
-  - `new(num_epochs, dominance, features_prefix)` / `train(running, model_path)` returning `TwoStageMetrics` (see [Trainer](../litsea/trainer.md) for the full API)
+- **`check(path)`** -- Finds out before a training whether its model can be written. A file that is there and is not a model is refused: it is most likely a corpus, given in the wrong place
+- **`write(path, model)`** -- Writes a model to a file next to `path`, which then takes its place, so that a model that is there already stays until the new one is complete
 
 ### `two_stage.rs` -- Two-Stage Model Container
 
@@ -221,7 +189,7 @@ Defines the `litsea-two-stage` file format (see [Model File Format](../advanced/
 
 ### `error.rs` -- Error Handling
 
-- **`LitseaError`** -- Error enum (`Io`, `InvalidData`, `InvalidInput`, `Unsupported`, `PosLearnerNotSet`, and `Download` with the `remote_model` feature). Marked `#[non_exhaustive]`, so downstream `match` expressions need a wildcard arm
+- **`LitseaError`** -- Error enum (`Io`, `InvalidData`, `InvalidInput`, `Unsupported`, `NothingLearned`, `PosLearnerNotSet`, and `Download` with the `remote_model` feature). Marked `#[non_exhaustive]`, so downstream `match` expressions need a wildcard arm
 - **`Result<T>`** -- Alias used by every fallible API
 
 ### `metrics.rs` -- Evaluation Metrics
@@ -236,7 +204,7 @@ While `metrics.rs` reports in-sample quality (measured on the training data itse
 
 - **`SegmentationMetrics`** -- Word and boundary precision/recall/F1 for word segmentation, produced by `evaluate_segmentation(segmenter, gold)`
 - **`PosMetrics`** -- Wraps a `SegmentationMetrics` plus tagged-word precision/recall/F1, produced by `evaluate_pos(segmenter, gold)` (fallible: propagates `segment_with_pos` errors)
-- **`parse_gold_line(line, tsv)`** / **`parse_gold_pos_line(line, tsv)`** -- Parse a gold corpus line into tokens (plain or POS-tagged; `tsv` selects the tab-separated, space-preserving format); `parse_gold_pos_line` is also used by the two-stage extractor
+- **`parse_gold_line(line, tsv)`** / **`parse_gold_pos_line(line, tsv)`** -- Parse a gold corpus line into tokens (plain or POS-tagged; `tsv` selects the tab-separated, space-preserving format)
 - Backs the CLI's `litsea evaluate` subcommand
 
 ### `packed_model.rs` -- Feature Templates and Packed AdaBoost Tables (private)
@@ -253,7 +221,7 @@ Internal module that brings a sentence to the form the bundled models were train
 
 ### `word_features.rs` -- Stage-2 Word Feature Templates (private)
 
-Internal module defining the word-level feature templates used by the two-stage tagger's stage 2 (surface, word length, first/last char and type, context chars/types/bigrams, ...). It is the single source of truth for the template set: the training extractor (via `extract_two_stage`) writes feature strings with `write_word_features`, and `packed_two_stage.rs` compiles the same strings back into integer keys with `parse_word_feature`, pinned against each other by a round-trip test. Not part of the public API.
+Internal module defining the word-level feature templates used by the two-stage tagger's stage 2 (surface, word length, first/last char and type, context chars/types/bigrams, ...). It is the single source of truth for the template set: `train.rs` writes feature strings with `write_word_features`, and `packed_two_stage.rs` compiles the same strings back into integer keys with `parse_word_feature`, pinned against each other by a round-trip test. Not part of the public API.
 
 ### `model_io.rs` -- Model Loading I/O
 
@@ -268,9 +236,9 @@ pub mod adaboost;
 pub mod corpus;
 pub mod error;
 pub mod evaluation;
-pub mod extractor;
 pub mod language;
 pub mod metrics;
+pub mod model_file;
 pub mod model_io;
 mod normalize;
 mod packed_model;
@@ -279,7 +247,6 @@ pub mod perceptron;
 pub mod segmenter;
 mod syllable;
 pub mod train;
-pub mod trainer;
 pub mod two_stage;
 pub mod upos;
 pub mod user_dictionary;
@@ -289,12 +256,10 @@ pub use adaboost::AdaBoost;
 pub use corpus::{Corpus, CorpusFormat, CorpusWord, ParseCorpusFormatError};
 pub use error::{LitseaError, Result};
 pub use evaluation::{PosMetrics, SegmentationMetrics};
-pub use extractor::Extractor;
 pub use language::{Language, ParseLanguageError};
 pub use metrics::{BinaryMetrics, MulticlassMetrics, TwoStageMetrics};
 pub use perceptron::AveragedPerceptron;
 pub use segmenter::{SegmentBuffer, Segmenter};
-pub use trainer::{PerceptronTrainer, Trainer, TwoStageTrainer};
 pub use two_stage::{
     ModelKind, ParseTwoStageFeatureSetError, TwoStageFeatureSet, TwoStageLearner,
 };

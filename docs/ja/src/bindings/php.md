@@ -121,35 +121,46 @@ array_map(fn ($t) => "{$t->surface}/{$t->pos}", $tagged->segmentWithPos('チャ�
 | `segmentTokens($text)` | バイトオフセット付き `Token[]` |
 | `segmentWithPos($text)` | タグとオフセット付き `Token[]` |
 | `segmentWithPosBatch($texts)` | `Token[][]` |
-| `(new Extractor($language))->extract($corpus_path, $features_path, $tsv = false, $tag_free = false)` | `void`（`$tsv` は TSV 形式のコーパスを読み、`$tag_free` はタグに依存する特徴テンプレートを省きます） |
-| `(new Extractor($language))->extractTwoStage($corpus_path, $output_prefix, $feature_set = null, $tsv = false)` | `void`（`{$output_prefix}.stage1`・`.stage2`・`.lexicon` を書き出します。`$feature_set` は `'full'`・`'balanced'`・`'fast'` のいずれかで、`null` は `'fast'` を意味します） |
-| `(new Trainer($threshold, $num_iterations, $features_path))->train($model_path, $cancel?)` | `BinaryMetrics` |
-| `(new Trainer(...))->loadModel($model_uri)` | `void`（既存のモデルから学習を続けます。パス・`file://`・`http(s)://` を受け付けます） |
-| `(new PerceptronTrainer($num_epochs, $features_path))->train($model_path, $cancel?)` | `MulticlassMetrics` |
-| `(new TwoStageTrainer($num_epochs, $features_prefix, $dominance = 0.99))->train($model_path, $cancel?)` | `TwoStageMetrics` |
-| `(new TwoStageTrainer(...))->isAvailable()` | `bool`（`train()` の実行後は `false`） |
-| `(new CancelToken())->cancel()` / `reset()` / `isCancelled()` | `void` / `void` / `bool` |
+| `Litsea\train_segmentation($language, $corpus, $model, $epochs = 10, $tag_free = false, $prune = null, $format = null)` | `MulticlassMetrics` |
+| `Litsea\train_pos($language, $corpus, $model, $epochs = 10, $feature_set = null, $dominance = 0.99, $format = null)` | `TwoStageMetrics` |
+| `Litsea\train_adaboost($language, $corpus, $model, $iterations = 100, $threshold = 0.01, $tag_free = false, $base_model = null, $format = null)` | `BinaryMetrics` |
 | `Litsea\version()` | `string`（`litsea` のバージョン） |
 | `Litsea\supported_languages()` | `string[]` |
 
 ext-php-rs はメソッドとプロパティを camelCase に変換するため、PHP 側では `segmentWithPos()`・`hasPos()`・`$metrics->numInstances` となります。
 
-## キャンセルは呼び出し前のみ有効
+## 学習
 
-ここが他のバインディングと唯一異なる点です。これはバインディング側の不足ではなく、ホスト言語の性質です。
-
-Python バインディングは GIL を解放し、Node.js バインディングは学習をワーカースレッドで実行するため、どちらも実行中の学習を停止できます。PHP のリクエストはシングルスレッドであり、`pcntl` のシグナルハンドラはブロッキング中のネイティブ呼び出しを中断できないため、**`train()` の実行中に PHP のコードは一切動きません**。したがって `CancelToken` は、呼び出し前にキャンセルした場合のみ効果があります。
+`Litsea\train_segmentation` はコーパスを読み、完成したモデルを書き出して、コーパスへの当てはまりの指標を返します。
 
 ```php
-$cancel = new Litsea\CancelToken();
-$cancel->cancel();
-
-$metrics = (new Litsea\Trainer(0.01, 100000, 'features.txt'))->train('japanese.model', $cancel);
+$metrics = Litsea\train_segmentation('japanese', 'corpus.txt', 'japanese.model');
+printf("accuracy: %.2f%%\n", $metrics->accuracy);
 ```
 
-キャンセルは**エラーではありません**。次のチェックポイントで停止し、部分的に学習されたモデルを保存してメトリクスを返します。
+学習の関数は 3 つあります。
 
-すべての処理がブロッキングであるため、学習は Web リクエストではなく CLI SAPI から実行してください。
+| 関数 | 学習するモデル | オプションと既定値 |
+|------|----------------|--------------------|
+| `train_segmentation` | 分割モデル。同梱のモデルと同じ方法 | `epochs`（10）、`tag_free`（`false`）、`prune`（`null`。すべての特徴量を残す） |
+| `train_pos` | 分割と品詞タグ付けを行うモデル。コーパスの全単語に UPOS タグが必要 | `epochs`（10）、`feature_set`（`null`。`'fast'` と同じ。ほかに `'balanced'`・`'full'`）、`dominance`（0.99） |
+| `train_adaboost` | 数キロバイトの分割モデル。ブースティングで学習する | `iterations`（100）、`threshold`（0.01）、`tag_free`（`false`）、続きから学習するモデルのパスか URL を渡す `base_model` |
+
+オプションは、名前付き引数で渡すのが簡単です。
+
+```php
+Litsea\train_pos('japanese', 'corpus_pos.txt', 'japanese_pos.model', epochs: 20, feature_set: 'full');
+```
+
+コーパスには、パスを 1 つか、パスの配列を渡します。どの関数も、単語の区切りが空白かタブかをコーパスごとに読み取ります。`format: 'space'`・`format: 'tsv'` で指定することもできます。
+
+オプションは [`litsea train`](../litsea-cli/train.md) と同じもので、コーパスとオプションが同じなら同じモデルができます。選び方は[モデルの学習](../training-guide/training-models.md)を参照してください。
+
+### 学習は途中で止められない
+
+ここが他のバインディングと唯一異なる点です。これはバインディング側の不足ではなく、ホスト言語の性質です。他のバインディングには、実行中の学習を止めるトークンがあります。PHP のリクエストはシングルスレッドであり、`pcntl` のシグナルハンドラはブロッキング中のネイティブ呼び出しを中断できません。学習の実行中に PHP のコードは一切動かないため、止める手段がありません。
+
+学習は Web リクエストではなく CLI SAPI から実行してください。プロセスを終了すれば学習は止まります。既存のモデルファイルは、新しいモデルが完成するまで元のまま残ります。
 
 ## エラー
 
@@ -157,10 +168,10 @@ $metrics = (new Litsea\Trainer(0.01, 100000, 'features.txt'))->train('japanese.m
 
 | 例外 | 発生条件 |
 |------|---------|
-| `Litsea\InvalidArgumentException` | 未知の言語名、未知の feature set、使用済みトレーナ、`0.0`〜`1.0` の外の `$user_words_gate`、UPOS タグでない `$user_word_tags` の値、(0.5, 1.0] の外の `$dominance`、未知の URI スキーム |
+| `Litsea\InvalidArgumentException` | 未知の言語名、未知の feature set やコーパスの形式、`train_pos` に必要なタグがないコーパス、範囲外のオプション、`0.0`〜`1.0` の外の `$user_words_gate`、UPOS タグでない `$user_word_tags` の値、未知の URI スキーム |
 | `Litsea\ModelException` | ダウンロード失敗、または旧 joint POS モデル |
 | `Litsea\IoException` | ファイルの読み書き失敗 |
-| `Litsea\ParseException` | モデルまたは学習データの形式不正 |
+| `Litsea\ParseException` | モデルまたはコーパスの形式不正 |
 | `Litsea\UnsupportedException` | このビルドでは利用できないスキームや操作 |
 | `Litsea\PosUnavailableException` | 分割専用モデルに対する POS タグ付けの要求 |
 

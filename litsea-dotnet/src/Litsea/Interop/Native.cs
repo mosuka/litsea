@@ -19,7 +19,7 @@ internal static unsafe partial class Native
     internal const string Library = "litsea";
 
     /// <summary>The interface of the C API this layer is written for (<c>LITSEA_ABI_VERSION</c>).</summary>
-    internal const uint AbiVersion = 1;
+    internal const uint AbiVersion = 2;
 
     static Native() => LibraryResolver.Register();
 
@@ -127,20 +127,6 @@ internal static unsafe partial class Native
     [LibraryImport(Library)]
     internal static partial LitseaTokens litsea_result_tokens(nint result, nuint index);
 
-    // ── Features ─────────────────────────────────────────────────────────
-
-    [LibraryImport(Library)]
-    internal static partial uint litsea_extractor_new(uint language, out ExtractorHandle extractor, out nint error);
-
-    [LibraryImport(Library)]
-    internal static partial void litsea_extractor_free(nint extractor);
-
-    [LibraryImport(Library)]
-    internal static partial uint litsea_extractor_extract(ExtractorHandle extractor, byte* corpusPath, nuint corpusPathLen, byte* featuresPath, nuint featuresPathLen, uint format, byte tagFree, out nint error);
-
-    [LibraryImport(Library)]
-    internal static partial uint litsea_extractor_extract_two_stage(ExtractorHandle extractor, byte* corpusPath, nuint corpusPathLen, byte* outputPrefix, nuint outputPrefixLen, uint featureSet, uint format, out nint error);
-
     // ── Cancel tokens ────────────────────────────────────────────────────
 
     [LibraryImport(Library)]
@@ -152,43 +138,25 @@ internal static unsafe partial class Native
     [LibraryImport(Library)]
     internal static partial void litsea_cancel_token_cancel(CancelTokenHandle token);
 
-    // ── Trainers ─────────────────────────────────────────────────────────
+    // ── Trainings ────────────────────────────────────────────────────────
 
     [LibraryImport(Library)]
-    internal static partial uint litsea_trainer_new(double threshold, nuint numIterations, byte* featuresPath, nuint featuresPathLen, out TrainerHandle trainer, out nint error);
+    internal static partial LitseaSegmentationOptions litsea_segmentation_options_default();
 
     [LibraryImport(Library)]
-    internal static partial void litsea_trainer_free(nint trainer);
+    internal static partial LitseaPosOptions litsea_pos_options_default();
 
     [LibraryImport(Library)]
-    internal static partial uint litsea_trainer_load_model(TrainerHandle trainer, byte* modelUri, nuint modelUriLen, out nint error);
+    internal static partial LitseaAdaBoostOptions litsea_adaboost_options_default();
 
     [LibraryImport(Library)]
-    internal static partial uint litsea_trainer_train(TrainerHandle trainer, CancelTokenHandle cancel, byte* modelPath, nuint modelPathLen, LitseaBinaryMetrics* metrics, out nint error);
+    internal static partial uint litsea_train_segmentation(uint language, LitseaStr* corpora, nuint corporaLen, byte* modelPath, nuint modelPathLen, in LitseaSegmentationOptions options, CancelTokenHandle cancel, out nint metrics, out nint error);
 
     [LibraryImport(Library)]
-    internal static partial uint litsea_perceptron_trainer_new(nuint numEpochs, byte* featuresPath, nuint featuresPathLen, out PerceptronTrainerHandle trainer, out nint error);
+    internal static partial uint litsea_train_pos(uint language, LitseaStr* corpora, nuint corporaLen, byte* modelPath, nuint modelPathLen, in LitseaPosOptions options, CancelTokenHandle cancel, out nint segmentation, out nint tagging, out nint error);
 
     [LibraryImport(Library)]
-    internal static partial void litsea_perceptron_trainer_free(nint trainer);
-
-    [LibraryImport(Library)]
-    internal static partial uint litsea_perceptron_trainer_load_model(PerceptronTrainerHandle trainer, byte* modelUri, nuint modelUriLen, out nint error);
-
-    [LibraryImport(Library)]
-    internal static partial uint litsea_perceptron_trainer_train(PerceptronTrainerHandle trainer, CancelTokenHandle cancel, byte* modelPath, nuint modelPathLen, out nint metrics, out nint error);
-
-    [LibraryImport(Library)]
-    internal static partial uint litsea_two_stage_trainer_new(nuint numEpochs, double dominance, byte* featuresPrefix, nuint featuresPrefixLen, out TwoStageTrainerHandle trainer, out nint error);
-
-    [LibraryImport(Library)]
-    internal static partial void litsea_two_stage_trainer_free(nint trainer);
-
-    [LibraryImport(Library)]
-    internal static partial byte litsea_two_stage_trainer_is_available(TwoStageTrainerHandle trainer);
-
-    [LibraryImport(Library)]
-    internal static partial uint litsea_two_stage_trainer_train(TwoStageTrainerHandle trainer, CancelTokenHandle cancel, byte* modelPath, nuint modelPathLen, out nint segmentation, out nint tagging, out nint error);
+    internal static partial uint litsea_train_adaboost(uint language, LitseaStr* corpora, nuint corporaLen, byte* modelPath, nuint modelPathLen, in LitseaAdaBoostOptions options, byte* baseModel, nuint baseModelLen, CancelTokenHandle cancel, LitseaBinaryMetrics* metrics, out nint error);
 
     // ── Metrics ──────────────────────────────────────────────────────────
 

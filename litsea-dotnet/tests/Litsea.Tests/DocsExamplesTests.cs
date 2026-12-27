@@ -120,14 +120,10 @@ public sealed class DocsExamplesTests : IDisposable
     public void A_training()
     {
         string corpus = Corpus;
-        string features = temp.File("features.txt");
         string model = temp.File("japanese.model");
         string printed = Printed(() =>
         {
-            FeatureExtractor.Extract(Language.Japanese, corpus, features);
-            // At most 100 rounds.
-            using var trainer = new Trainer(0.01, 100, features);
-            BinaryMetrics metrics = trainer.Train(model);
+            MulticlassMetrics metrics = Trainer.TrainSegmentation(Language.Japanese, [corpus], model);
             Console.WriteLine($"Accuracy: {metrics.Accuracy:F2}%");
         });
         Assert.Matches(@"^Accuracy: \d+\.\d\d%\n$", printed);
@@ -137,17 +133,17 @@ public sealed class DocsExamplesTests : IDisposable
     [Fact]
     public void Stopping_a_training()
     {
-        string features = temp.File("features.txt");
-        FeatureExtractor.Extract(Language.Japanese, Corpus, features);
+        string corpus = Corpus;
         string model = temp.File("japanese.model");
-        using var trainer = new PerceptronTrainer(1_000_000_000, features);
+        const int epochs = 1_000_000_000;
         using var timeout = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
         CancellationToken cancellationToken = timeout.Token;
         string printed = Printed(() =>
         {
             // When the token is cancelled, the training stops, and the model is
             // written as far as it was trained.
-            var metrics = trainer.Train(model, cancellationToken);
+            var metrics = Trainer.TrainSegmentation(
+                Language.Japanese, [corpus], model, epochs: epochs, cancellationToken: cancellationToken);
             if (cancellationToken.IsCancellationRequested)
             {
                 Console.WriteLine("The training was cut short.");

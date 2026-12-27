@@ -2,7 +2,7 @@ using Litsea.Interop;
 
 namespace Litsea;
 
-/// <summary>How well a segmentation model a <see cref="Trainer"/> trained fits its features.</summary>
+/// <summary>How well a model of <see cref="Trainer.TrainAdaBoost"/> fits its corpora: each instance is a place, and a positive is a boundary.</summary>
 /// <param name="Accuracy">The share of right predictions, in percent.</param>
 /// <param name="Precision">The share of right ones among the predicted boundaries, in percent.</param>
 /// <param name="Recall">The share of the boundaries that were predicted, in percent.</param>
@@ -39,7 +39,7 @@ public sealed record BinaryMetrics(
 /// <param name="Gold">The number of instances of the class.</param>
 public sealed record ClassCount(string Label, long Correct, long Predicted, long Gold);
 
-/// <summary>How well a model with any labels fits its features.</summary>
+/// <summary>How well a model with several classes fits its corpora.</summary>
 /// <param name="Accuracy">The share of right predictions, in percent.</param>
 /// <param name="MacroPrecision">The mean of the precisions of the classes, in percent.</param>
 /// <param name="MacroRecall">The mean of the recalls of the classes, in percent.</param>
@@ -74,7 +74,7 @@ public sealed record MulticlassMetrics(
     }
 }
 
-/// <summary>How well each stage of a model a <see cref="TwoStageTrainer"/> trained fits its features.</summary>
+/// <summary>How well each stage of a model of <see cref="Trainer.TrainPos"/> fits its corpora.</summary>
 /// <param name="Segmentation">The metrics of the first stage, whose classes are <c>B</c>, a place where a word begins, and <c>O</c>, any other place.</param>
 /// <param name="Tagging">The metrics of the second stage, whose classes are the tags.</param>
 public sealed record TwoStageMetrics(MulticlassMetrics Segmentation, MulticlassMetrics Tagging);

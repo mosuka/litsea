@@ -10,7 +10,6 @@
 #   これ は テスト です 。
 
 require 'litsea'
-require 'tmpdir'
 
 corpus, model = ARGV
 if corpus.nil? || model.nil?
@@ -18,27 +17,21 @@ if corpus.nil? || model.nil?
   exit 2
 end
 
-work_dir = Dir.mktmpdir('litsea-')
-features = File.join(work_dir, 'features.txt')
-
-puts "extracting features from #{corpus} ..."
-Litsea::Extractor.new(:japanese).extract(corpus, features)
-
-# Training releases the GVL, so this thread keeps running and can stop the
-# run. Cancelling is not an error: the partial model is still written.
+# Training releases the GVL, so another thread keeps running and can stop it.
+# Cancelling is not an error: the partial model is still written.
 cancel = Litsea::CancelToken.new
 watchdog = Thread.new do
   sleep 60
   cancel.cancel
 end
 
-puts 'training (stops after 60s if it has not converged) ...'
-metrics = Litsea::Trainer.new(0.01, 10_000, features).train(model, cancel: cancel)
+puts "training on #{corpus} (stops after 60s) ..."
+metrics = Litsea.train_segmentation(:japanese, corpus, model, epochs: 20, cancel: cancel)
 watchdog.kill
 
 puts "wrote #{model}"
 puts format('  accuracy:  %.2f%%', metrics.accuracy)
-puts format('  precision: %.2f%%', metrics.precision)
-puts format('  recall:    %.2f%%', metrics.recall)
+puts format('  precision: %.2f%%', metrics.macro_precision)
+puts format('  recall:    %.2f%%', metrics.macro_recall)
 puts "  instances: #{metrics.num_instances}"
 puts '  (training was cancelled; the model is partially trained)' if cancel.cancelled?

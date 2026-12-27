@@ -10,7 +10,7 @@
 //! the weights were produced: the bundled
 //! `models/{japanese,chinese,korean,english}.model` segmentation models
 //! (issue #165) and the two-stage architecture's
-//! collapsed stage-1 boundary classifier (`crate::trainer::TwoStageTrainer`)
+//! collapsed stage-1 boundary classifier ([`crate::train::pos`])
 //! are both trained as a 2-class Averaged Perceptron and losslessly
 //! converted to this format, never touching this file's `train` method.
 //!
@@ -32,9 +32,8 @@ use std::io::{BufRead, Write};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-// Only the path-based initializers read through it, and they are compiled
-// out on wasm32. (`save_model` still takes a path on every target; leaving
-// that surface alone keeps this change scoped to the training pipeline.)
+// Only `load_model_from_path` reads through it, and it is compiled out on
+// wasm32. (`save_model` still takes a path on every target.)
 #[cfg(not(target_arch = "wasm32"))]
 use std::io::BufReader;
 
@@ -66,12 +65,8 @@ fn parse_version_line(line: &str) -> Option<u32> {
 
 type Label = i8;
 
-/// Accumulator for the feature-vocabulary pass over a features file.
-///
-/// The pass is shared by the path-based and in-memory entry points, which
-/// differ only in where the lines come from: the former streams them from a
-/// file (a real corpus's features run to hundreds of megabytes), the latter
-/// walks a `&str`.
+/// Accumulator for the pass over the training rows that collects the names
+/// of the features.
 #[derive(Default)]
 struct FeaturePass {
     /// Feature name to initial weight. A `BTreeMap` so the keys end up
@@ -80,24 +75,11 @@ struct FeaturePass {
     /// Total number of feature occurrences, used to reserve the instance
     /// buffer.
     buf_size: usize,
-    /// Number of instances (non-blank lines).
+    /// Number of instances.
     num_instances: usize,
 }
 
 impl FeaturePass {
-    /// Records one `label\tfeature...` line.
-    ///
-    /// # Arguments
-    /// * `line`: The line to observe; blank lines are skipped.
-    fn observe(&mut self, line: &str) {
-        if line.is_empty() {
-            return;
-        }
-        // The first column is the label; the rest are features. Empty
-        // tokens are skipped ("" is the reserved bias-bucket name).
-        self.observe_features(line.split('\t').skip(1).filter(|h| !h.is_empty()));
-    }
-
     /// Records the features of one instance.
     ///
     /// # Arguments
@@ -127,7 +109,7 @@ impl FeaturePass {
 /// produced by [`train`](Self::train): the bundled segmentation models and
 /// the two-stage architecture's collapsed stage-1 boundary classifier are
 /// both trained as a 2-class Averaged Perceptron and losslessly converted to
-/// this struct's weight vector and text format (see `crate::trainer`'s
+/// this struct's weight vector and text format (see [`crate::train`]'s
 /// module docs), so `predict`/`segment()` cannot distinguish an
 /// AdaBoost-trained model from a collapsed one at inference time.
 #[derive(Debug)]
@@ -300,73 +282,6 @@ impl AdaBoost {
         self.cached_bias = -self.model.iter().sum::<f64>() / 2.0;
     }
 
-    /// Initializes the features from a file.
-    /// The file should contain lines with a label followed by tab-separated
-    /// features (the format produced by [`Extractor`](crate::extractor::Extractor)).
-    /// Feature values embed raw corpus characters, so splitting must never
-    /// happen on general Unicode whitespace (e.g. U+3000 inside a feature).
-    ///
-    /// # Arguments
-    /// * `filename`: The path to the file containing the features.
-    ///
-    /// # Returns
-    /// A result indicating success or failure.
-    ///
-    /// # Errors
-    /// Returns an I/O error if the file cannot be opened or read, or
-    /// [`LitseaError::InvalidData`] if the file contains no real (non-bias)
-    /// feature (i.e. every line has a label but no feature columns).
-    ///
-    /// This method reads the file line by line, extracts features,
-    /// and initializes the model with the features and their corresponding weights.
-    /// It also counts the number of instances and reserves space in the vectors for efficient memory usage.
-    ///
-    /// # Note
-    /// The features are collected in a `BTreeMap`, so they end up sorted by
-    /// name; the bias feature (the empty string) sorts first and therefore
-    /// keeps its reserved slot at index 0.
-    /// The model is initialized with zeros for each feature.
-    /// The number of instances is counted to ensure that the model can handle the data efficiently.
-    #[cfg(not(target_arch = "wasm32"))]
-    pub fn initialize_features(&mut self, filename: &Path) -> Result<()> {
-        let file = File::open(filename)?;
-        let reader = BufReader::new(file);
-        let mut state = FeaturePass::default();
-
-        // Streamed line by line rather than slurped: a features file for a
-        // real corpus can be hundreds of megabytes.
-        for line in reader.lines() {
-            state.observe(&line?);
-        }
-
-        self.finish_features(state)
-    }
-
-    /// Initializes the model's features from a features file's contents.
-    ///
-    /// The in-memory counterpart of
-    /// [`initialize_features`](Self::initialize_features), for callers with
-    /// no filesystem (WebAssembly) or with the features already in memory.
-    ///
-    /// # Arguments
-    /// * `features`: The contents of a features file (`label\tfeature...`
-    ///   lines).
-    ///
-    /// # Returns
-    /// A result indicating success or failure.
-    ///
-    /// # Errors
-    /// Returns [`LitseaError::InvalidData`] if the content contains no real
-    /// (non-bias) feature.
-    pub fn initialize_features_from_str(&mut self, features: &str) -> Result<()> {
-        let mut state = FeaturePass::default();
-        for line in features.lines() {
-            state.observe(line);
-        }
-
-        self.finish_features(state)
-    }
-
     /// Installs the vocabulary a feature pass collected.
     ///
     /// # Arguments
@@ -406,101 +321,6 @@ impl AdaBoost {
         self.instances_buf.reserve(buf_size);
 
         self.recompute_bias();
-        Ok(())
-    }
-
-    /// Initializes the instances from a file.
-    /// The file should contain lines with a label followed by tab-separated
-    /// features (the format produced by [`Extractor`](crate::extractor::Extractor)).
-    ///
-    /// Must be called after [`initialize_features`](Self::initialize_features) on the same file,
-    /// because it depends on the feature index built by that method.
-    ///
-    /// # Arguments
-    /// * `filename`: The path to the file containing the instances.
-    ///
-    /// # Returns
-    /// A result indicating success or failure.
-    ///
-    /// # Errors
-    /// Returns an I/O error if the file cannot be opened or read, or
-    /// [`LitseaError::InvalidData`] if a line is missing its label or the
-    /// label cannot be parsed as an `i8`.
-    ///
-    /// This method reads the file line by line, extracts the label and features,
-    /// and initializes the instances with their corresponding weights.
-    /// It calculates the score for each instance from the current model
-    /// weights (the model itself is only read, never modified here).
-    /// The instance weights are initialized based on the label and score.
-    #[cfg(not(target_arch = "wasm32"))]
-    pub fn initialize_instances(&mut self, filename: &Path) -> Result<()> {
-        let file = File::open(filename)?;
-        let reader = BufReader::new(file);
-        let bias = self.bias();
-
-        // Streamed for the same reason as `initialize_features`.
-        for line in reader.lines() {
-            self.ingest_instance_line(&line?, bias)?;
-        }
-
-        Ok(())
-    }
-
-    /// Initializes the instances from a features file's contents.
-    ///
-    /// The in-memory counterpart of
-    /// [`initialize_instances`](Self::initialize_instances). Must be called
-    /// after [`initialize_features_from_str`](Self::initialize_features_from_str)
-    /// on the **same** content, because it depends on the feature index that
-    /// pass builds - which is also why the features arrive as a `&str`
-    /// rather than a reader: the content is scanned twice.
-    ///
-    /// # Arguments
-    /// * `features`: The contents of a features file.
-    ///
-    /// # Returns
-    /// A result indicating success or failure.
-    ///
-    /// # Errors
-    /// Returns [`LitseaError::InvalidData`] if a line is missing its label or
-    /// the label cannot be parsed as an `i8`.
-    pub fn initialize_instances_from_str(&mut self, features: &str) -> Result<()> {
-        let bias = self.bias();
-        for line in features.lines() {
-            self.ingest_instance_line(line, bias)?;
-        }
-
-        Ok(())
-    }
-
-    /// Adds one `label\tfeature...` line to the instance set.
-    ///
-    /// # Arguments
-    /// * `line`: The line to ingest; blank lines are skipped.
-    /// * `bias`: The model's bias, read once by the caller.
-    ///
-    /// # Returns
-    /// A result indicating success or failure.
-    ///
-    /// # Errors
-    /// Returns [`LitseaError::InvalidData`] if the line is missing its label
-    /// or the label cannot be parsed as an `i8`.
-    fn ingest_instance_line(&mut self, line: &str, bias: f64) -> Result<()> {
-        // Skip blank lines (consistent with initialize_features).
-        if line.is_empty() {
-            return Ok(());
-        }
-        let mut parts = line.split('\t');
-        let label: Label = parts
-            .next()
-            .ok_or_else(|| LitseaError::InvalidData("Missing label in instance line".to_string()))?
-            .parse()
-            .map_err(|e| LitseaError::InvalidData(format!("Invalid label: {}", e)))?;
-        // Empty tokens are skipped: "" is the bias-bucket name and must
-        // never be treated as an instance feature.
-        let exponent = self.ingest_instance(parts.filter(|h| !h.is_empty()), label, bias);
-        self.instance_weights.push(exponent.exp());
-
         Ok(())
     }
 
@@ -814,13 +634,13 @@ impl AdaBoost {
 
     /// Loads a model from a buffered reader (synchronous).
     ///
-    /// If the learner already holds real features or instances (e.g. training
-    /// data was loaded via [`initialize_features`](Self::initialize_features)
-    /// or added via [`add_instance`](Self::add_instance)), the loaded weights
+    /// If the learner already holds real features or instances (training data
+    /// added via [`add_instance`](Self::add_instance)), the loaded weights
     /// are merged into the existing feature index by feature name and unknown
-    /// features are appended. This keeps previously built instance data valid
-    /// for incremental training. Otherwise the model is loaded as-is, with
-    /// features sorted by name and the bias bucket `""` kept at index 0.
+    /// features are appended. This keeps previously built instance data
+    /// valid. Otherwise the model is loaded as-is, with features sorted by
+    /// name and the bias bucket `""` kept at index 0. To go on training from
+    /// a model, pass it to [`train::adaboost`](crate::train::adaboost).
     ///
     /// # Arguments
     /// * `reader`: A buffered reader containing the model data.
@@ -1171,83 +991,21 @@ mod tests {
     use super::*;
 
     use std::collections::HashSet;
-    use std::io::Write;
     use std::sync::atomic::AtomicBool;
 
     use tempfile::NamedTempFile;
 
     #[test]
-    fn test_initialize_features() -> Result<()> {
-        // Create a dummy features file
-        let mut features_file = NamedTempFile::new()?;
-        writeln!(features_file, "1\tfeat1\tfeat2")?;
-        writeln!(features_file, "0\tfeat3")?;
-        features_file.as_file().sync_all()?;
-
-        let mut learner = AdaBoost::new(0.01, 10);
-        learner.initialize_features(features_file.path())?;
-
-        // Features is an ordered set that should contain ""(empty string), "feat1", "feat2", "feat3"
-        assert!(learner.features.contains(&"".to_string()));
-        assert!(learner.features.contains(&"feat1".to_string()));
-        assert!(learner.features.contains(&"feat2".to_string()));
-        assert!(learner.features.contains(&"feat3".to_string()));
-        Ok(())
-    }
-
-    #[test]
-    fn test_initialize_instances() -> Result<()> {
-        // First, initialize features in the feature file.
-        let mut features_file = NamedTempFile::new()?;
-        writeln!(features_file, "1\tfeat1\tfeat2")?;
-        features_file.as_file().sync_all()?;
-
-        let mut learner = AdaBoost::new(0.01, 10);
-        learner.initialize_features(features_file.path())?;
-
-        // Create a dummy instance file
-        let mut instance_file = NamedTempFile::new()?;
-        // Example: "1 feat1" line. The learner resolves feat1 through the
-        // feature_index hash lookup built by initialize_features.
-        writeln!(instance_file, "1\tfeat1")?;
-        instance_file.as_file().sync_all()?;
-
-        learner.initialize_instances(instance_file.path())?;
-
-        // The number of instances should be 1, and the instance_weights, labels, and instances should be updated accordingly.
-        assert_eq!(learner.num_instances, 1);
-        assert_eq!(learner.labels.len(), 1);
-        assert_eq!(learner.instance_weights.len(), 1);
-        assert_eq!(learner.instances.len(), 1);
-
-        Ok(())
-    }
-
-    #[test]
     fn test_train_immediate_stop() -> Result<()> {
-        // Initialize features using a features file.
-        let mut features_file = NamedTempFile::new()?;
-        writeln!(features_file, "1\tfeat1\tfeat2")?;
-        features_file.as_file().sync_all()?;
-
         let mut learner = AdaBoost::new(0.01, 3);
-        learner.initialize_features(features_file.path())?;
-
-        // Create a dummy instance file with one instance.
-        let mut instance_file = NamedTempFile::new()?;
-        writeln!(instance_file, "1\tfeat1")?;
-        instance_file.as_file().sync_all()?;
-        learner.initialize_instances(instance_file.path())?;
+        learner.initialize_from_rows(None, |sink| sink(attrs_of("feat1"), 1))?;
 
         // Set running to false to immediately exit the learning loop.
         let running = AtomicBool::new(false);
         learner.train(&running);
 
-        // If normalization of model or instance_weights is performed after learning, it should be OK.
-        let weight_sum: f64 = learner.instance_weights.iter().sum();
-
-        // weight_sum should be normalized to 1.0.
-        assert!((weight_sum - 1.0).abs() < 1e-6);
+        // The weight of the one instance is as it was.
+        assert_eq!(learner.instance_weights, [1.0]);
 
         // Model weights should remain at their initial state (all zeros) since
         // training was immediately stopped before any iteration could execute.
@@ -1304,14 +1062,9 @@ mod tests {
         // Regression test for the incremental-training path (bug B4):
         // loading a model after training data must keep existing feature
         // indices valid by merging weights by name.
-        let mut features_file = NamedTempFile::new()?;
-        writeln!(features_file, "1\tfeat1\tfeat2")?;
-        writeln!(features_file, "-1\tfeat3")?;
-        features_file.as_file().sync_all()?;
-
         let mut learner = AdaBoost::new(0.01, 10);
-        learner.initialize_features(features_file.path())?;
-        learner.initialize_instances(features_file.path())?;
+        learner.add_instance(attrs_of("feat1"), 1);
+        learner.add_instance(attrs_of("feat3"), -1);
 
         let feat1_idx = learner.feature_index["feat1"];
         let feat3_idx = learner.feature_index["feat3"];
@@ -1865,69 +1618,6 @@ mod tests {
         let empty: HashSet<String> = HashSet::new();
         assert_eq!(learner.predict(&attrs_of("A")), reloaded.predict(&attrs_of("A")));
         assert_eq!(learner.predict(&empty), reloaded.predict(&empty));
-        Ok(())
-    }
-
-    #[test]
-    fn test_initialize_features_preserves_unicode_whitespace_features() -> Result<()> {
-        // Regression test for #99: features embedding Unicode whitespace
-        // (ideographic space U+3000, NBSP U+00A0) must survive both feature
-        // file parsing passes intact.
-        let mut features_file = NamedTempFile::new()?;
-        writeln!(features_file, "1\tUW4:\u{3000}\tBW2:\u{a0}x")?;
-        writeln!(features_file, "-1\tUW4:x")?;
-        features_file.as_file().sync_all()?;
-
-        let mut learner = AdaBoost::new(0.01, 10);
-        learner.initialize_features(features_file.path())?;
-        assert!(learner.feature_index.contains_key("UW4:\u{3000}"));
-        assert!(learner.feature_index.contains_key("BW2:\u{a0}x"));
-        assert!(learner.feature_index.contains_key("UW4:x"));
-
-        learner.initialize_instances(features_file.path())?;
-        assert_eq!(learner.instances.len(), 2);
-        // The U+3000 feature is mapped into the first instance's features.
-        let (start, end) = learner.instances[0];
-        let idx = learner.feature_index["UW4:\u{3000}"];
-        assert!(learner.instances_buf[start..end].contains(&idx));
-        Ok(())
-    }
-
-    #[test]
-    fn test_extract_train_roundtrip_preserves_unicode_whitespace() -> Result<()> {
-        // Regression test for #99 (end-to-end): a corpus token containing an
-        // ideographic space (U+3000) produces features embedding that
-        // character, and the feature-file readers must preserve every one of
-        // them so training matches inference.
-        use crate::extractor::Extractor;
-
-        let mut corpus_file = NamedTempFile::new()?;
-        writeln!(corpus_file, "テ\u{3000}スト です")?;
-        corpus_file.as_file().sync_all()?;
-
-        let features_file = NamedTempFile::new()?;
-        let extractor = Extractor::default();
-        extractor.extract(corpus_file.path(), features_file.path())?;
-
-        // The extractor emitted at least one feature embedding U+3000.
-        let output = std::fs::read_to_string(features_file.path())?;
-        assert!(output.contains('\u{3000}'), "expected U+3000 features in: {output:?}");
-
-        // Every feature token in the file survives into the learner intact.
-        let mut learner = AdaBoost::new(0.01, 10);
-        learner.initialize_features(features_file.path())?;
-        learner.initialize_instances(features_file.path())?;
-        let mut checked = 0;
-        for line in output.lines() {
-            for feat in line.split('\t').skip(1).filter(|s| !s.is_empty()) {
-                assert!(
-                    learner.feature_index.contains_key(feat),
-                    "feature {feat:?} was mangled during parsing"
-                );
-                checked += 1;
-            }
-        }
-        assert!(checked > 0);
         Ok(())
     }
 

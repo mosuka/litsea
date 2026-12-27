@@ -40,41 +40,13 @@ pub(crate) fn into_handle<T>(value: T) -> jlong {
 ///
 /// # Safety
 ///
-/// `handle` is 0 or the address [`into_handle`] gave for a `T`, not freed,
-/// and no call holds the object mutably meanwhile.
+/// `handle` is 0 or the address [`into_handle`] gave for a `T`, not freed.
 pub(crate) unsafe fn borrow<'a, T>(handle: jlong, what: &str) -> NativeResult<&'a T> {
     if handle == 0 {
         return Err(NativeError::invalid_argument(format!("{what} is null")));
     }
     // SAFETY: by the contract of this function.
     Ok(unsafe { &*(handle as *const T) })
-}
-
-/// The object at an address, mutably.
-///
-/// # Arguments
-///
-/// * `handle` - The address.
-/// * `what` - What the object is, for the message of a null address.
-///
-/// # Returns
-///
-/// The object.
-///
-/// # Errors
-///
-/// An invalid-argument error when `handle` is 0.
-///
-/// # Safety
-///
-/// As [`borrow`], and no other call holds the object meanwhile (the Java
-/// library takes a lock around the calls on a trainer).
-pub(crate) unsafe fn borrow_mut<'a, T>(handle: jlong, what: &str) -> NativeResult<&'a mut T> {
-    if handle == 0 {
-        return Err(NativeError::invalid_argument(format!("{what} is null")));
-    }
-    // SAFETY: by the contract of this function.
-    Ok(unsafe { &mut *(handle as *mut T) })
 }
 
 /// Frees the object at an address; 0 does nothing.
@@ -104,8 +76,6 @@ mod tests {
         // SAFETY: the handle is of a String, alive until the free below.
         unsafe {
             assert_eq!(borrow::<String>(handle, "text").unwrap(), "すもも");
-            borrow_mut::<String>(handle, "text").unwrap().push('も');
-            assert_eq!(borrow::<String>(handle, "text").unwrap(), "すももも");
             free::<String>(handle);
         }
     }

@@ -145,7 +145,7 @@ The standalone Averaged Perceptron format (a class-count line, the class
 names in sorted order, then `feature\tclass\tweight` lines; see [Averaged
 Perceptron](../algorithm/averaged-perceptron.md#model-file-format)) is what
 a two-stage model embeds in its `[stage2]` section, and what the library's
-`PerceptronTrainer` writes. A standalone file in this format cannot be used as a
+`AveragedPerceptron::save_model` writes. A standalone file in this format cannot be used as a
 POS model: it is also the format of the removed joint POS model, so the
 two-stage loader and the language bindings reject it with an error that
 asks you to retrain with `litsea train --pos`. The bindings detect the
@@ -192,7 +192,7 @@ The segmentation models (`<language>.model`; see [Pre-trained Models](../pre-tra
 ## Compatibility
 
 - Model files are **UTF-8** text: feature names are stored as-is (any character except tab and newline), and a file that is not valid UTF-8 fails to load
-- The format is **deterministic** for the usual training workflow: `save_model` writes features in the learner's feature order, which is sorted (via `BTreeMap`) for learners initialized from a features file or loaded from disk. A learner populated only via `add_instance()` writes features in insertion order instead
+- The format is **deterministic** for the usual training workflow: `save_model` writes features in the learner's feature order, which is sorted by name for learners trained from a corpus or loaded from disk. A learner populated only via `add_instance()` writes features in insertion order instead
 - Models are **forward-compatible** -- new features in the input that are not in the model are simply ignored during prediction
 - A model with `TW*` features (format version 2, issue #336), `QW*` features (format version 3, issue #343) or `SY*` features (format version 4, issue #333) needs a litsea newer than 0.16.0. litsea 0.16.0 and earlier refuse it rather than load it without those features: a segmentation model fails with `Invalid bias at line 1` (the version line is not a number), a two-stage model with `unsupported two-stage model version: 'litsea-two-stage v2'` (or `v3`, `v4`). Models with none of them, such as the bundled `chinese.model` and `korean.model`, remain version 1 and load in both
 - A model with `SY4` to `SY7` features (format version 5, issue #416), such as the bundled `classical_tibetan.model`, needs a litsea newer than 0.20.0. Versions 0.17.0 to 0.20.0 refuse it with an error that names the version, and earlier ones as above

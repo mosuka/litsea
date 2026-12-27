@@ -101,44 +101,35 @@ await Segmenter.fromUri('chinese', 'https://example.com/chinese.model')   // dow
 
 ### Training
 
-Extraction and training return promises and run on a worker thread, so the event loop keeps turning:
+A training reads a corpus and writes a finished model. It returns a promise and runs on a worker thread, so the event loop keeps turning:
 
 ```js
-import { Extractor, Trainer } from 'litsea'
+import { trainPos, trainSegmentation } from 'litsea'
 
-await new Extractor('japanese').extract('corpus.txt', 'features.txt')
-
-const metrics = await new Trainer(0.01, 10_000, 'features.txt').train('japanese.model')
+const metrics = await trainSegmentation('japanese', 'corpus.txt', 'japanese.model')
 console.log(`accuracy: ${metrics.accuracy.toFixed(2)}%`)
+
+// A model that also tags needs a corpus whose words have UPOS tags.
+const pos = await trainPos('japanese', 'corpus_pos.txt', 'japanese_pos.model', { epochs: 20 })
+console.log(pos.stage1.accuracy, pos.stage2.accuracy)
 ```
 
-Two-stage (segmentation + POS) training:
+`trainAdaBoost` makes a segmentation model of a few kilobytes. The options are those of the `litsea train` command, and give the same model.
 
-```js
-import { Extractor, TwoStageTrainer } from 'litsea'
-
-await new Extractor('japanese').extractTwoStage('corpus_pos.txt', 'features', 'fast')
-
-const metrics = await new TwoStageTrainer(10, 'features').train('japanese_pos.model')
-console.log(metrics.stage1.accuracy, metrics.stage2.accuracy)
-```
-
-A `TwoStageTrainer` can only be used once — training collapses stage 1 into an AdaBoost model, which consumes it. `available` reports whether it can still run, and a second `train()` rejects with `code === 'invalid_argument'`.
-
-### Cancelling a training run
+### Cancelling a training
 
 Because training is off the event loop, JavaScript can stop it while it runs:
 
 ```js
-import { CancelToken, Trainer } from 'litsea'
+import { CancelToken, trainSegmentation } from 'litsea'
 
 const cancel = new CancelToken()
 setTimeout(() => cancel.cancel(), 60_000)
 
-const metrics = await new Trainer(0.01, 100_000, 'features.txt').train('japanese.model', cancel)
+const metrics = await trainSegmentation('japanese', 'corpus.txt', 'japanese.model', { epochs: 20 }, cancel)
 ```
 
-Cancelling is **not** an error: training stops at its next check point, still writes the partially trained model, and resolves with its metrics. The binding never installs a signal handler.
+Cancelling is **not** an error: training stops at its next check point, still writes the partially trained model, and resolves with its metrics. Only a training that is cancelled before it has learned anything has no model to write, and rejects with the code `runtime`. The binding never installs a signal handler.
 
 ## Errors
 
@@ -146,10 +137,10 @@ Every error carries a `code`:
 
 | `err.code` | Raised when |
 |-----------|-------------|
-| `invalid_argument` | Unknown language name, unknown feature set, reused trainer, `userWordsGate` outside `0`-`1`, a `userWordTags` value that is not a UPOS tag |
+| `invalid_argument` | Unknown language name, unknown feature set or corpus format, an option out of its range, `userWordsGate` outside `0`-`1`, a `userWordTags` value that is not a UPOS tag |
 | `model` | Download failed, or the file is a legacy joint POS model |
 | `io` | A file could not be read or written |
-| `parse` | The model or training data is malformed |
+| `parse` | The model or the corpus is malformed |
 | `unsupported` | The scheme or operation is unavailable in this build |
 | `pos_unavailable` | POS tagging requested from a segmentation-only model |
 

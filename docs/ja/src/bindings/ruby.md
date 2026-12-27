@@ -99,35 +99,50 @@ tagged.segment_with_pos("チャットGPTに聞く").map { |t| "#{t.surface}/#{t.
 | `#segment_tokens(text)` | バイトオフセット付き `Array<Litsea::Token>` |
 | `#segment_with_pos(text)` | タグとオフセット付き `Array<Litsea::Token>` |
 | `#segment_with_pos_batch(texts)` | `Array<Array<Litsea::Token>>` |
-| `Litsea::Extractor.new(language)#extract(corpus_path, features_path, tsv: false, tag_free: false)` | `nil`（`tsv:` は TSV 形式のコーパスを読み、`tag_free:` はタグに依存する特徴テンプレートを省きます） |
-| `Litsea::Extractor.new(language)#extract_two_stage(corpus_path, output_prefix, feature_set: "fast", tsv: false)` | `nil`（`{output_prefix}.stage1`・`.stage2`・`.lexicon` を書き出します。`feature_set:` は `"full"`・`"balanced"`・`"fast"` のいずれかです） |
-| `Litsea::Trainer.new(threshold, iterations, features)#train(model, cancel: nil)` | `BinaryMetrics` |
-| `Litsea::Trainer.new(...)#load_model(model_uri)` | `nil`（既存のモデルから学習を続けます。パス・`file://`・`http(s)://` を受け付けます） |
-| `Litsea::PerceptronTrainer.new(epochs, features)#train(model, cancel: nil)` | `MulticlassMetrics` |
-| `Litsea::TwoStageTrainer.new(epochs, prefix, dominance: 0.99)#train(model, cancel: nil)` | `TwoStageMetrics` |
-| `Litsea::TwoStageTrainer.new(...)#available?` | `train` の実行後は `false` |
+| `Litsea.train_segmentation(language, corpus, model, epochs: 10, tag_free: false, prune: nil, format: nil, cancel: nil)` | `MulticlassMetrics` |
+| `Litsea.train_pos(language, corpus, model, epochs: 10, feature_set: "fast", dominance: 0.99, format: nil, cancel: nil)` | `TwoStageMetrics` |
+| `Litsea.train_adaboost(language, corpus, model, iterations: 100, threshold: 0.01, tag_free: false, base_model: nil, format: nil, cancel: nil)` | `BinaryMetrics` |
 | `Litsea::CancelToken.new` / `#cancel` / `#reset` / `#cancelled?` | トークン / `nil` / `nil` / `true` か `false` |
 | `Litsea.version` | `String`（`litsea` のバージョン） |
 | `Litsea.supported_languages` | `Array<String>` |
 
+## 学習
+
+`Litsea.train_segmentation` はコーパスを読み、完成したモデルを書き出して、コーパスへの当てはまりの指標を返します。
+
+```ruby
+metrics = Litsea.train_segmentation(:japanese, "corpus.txt", "japanese.model")
+puts format("accuracy: %.2f%%", metrics.accuracy)
+```
+
+学習のメソッドは 3 つあります。
+
+| メソッド | 学習するモデル | オプションと既定値 |
+|----------|----------------|--------------------|
+| `train_segmentation` | 分割モデル。同梱のモデルと同じ方法 | `epochs:`（10）、`tag_free:`（`false`）、`prune:`（`nil`。すべての特徴量を残す） |
+| `train_pos` | 分割と品詞タグ付けを行うモデル。コーパスの全単語に UPOS タグが必要 | `epochs:`（10）、`feature_set:`（`"fast"`。ほかに `"balanced"`・`"full"`）、`dominance:`（0.99） |
+| `train_adaboost` | 数キロバイトの分割モデル。ブースティングで学習する | `iterations:`（100）、`threshold:`（0.01）、`tag_free:`（`false`）、続きから学習するモデルのパスか URL を渡す `base_model:` |
+
+コーパスには、パスを 1 つか、パスの Array を渡します。どのメソッドも、単語の区切りが空白かタブかをコーパスごとに読み取ります。`format: "space"`・`format: "tsv"` で指定することもできます。名前は String でも Symbol でも渡せます。
+
+オプションは [`litsea train`](../litsea-cli/train.md) と同じもので、コーパスとオプションが同じなら同じモデルができます。選び方は[モデルの学習](../training-guide/training-models.md)を参照してください。
+
 ## GVL の解放
 
-`open`・`from_uri`・`Trainer#load_model` によるモデルの読み込み、特徴量抽出、学習、バッチメソッドの `segment_batch` と `segment_with_pos_batch` といった時間のかかる処理は、GVL（Global VM Lock）を解放した状態で実行されます。そのため他の Ruby スレッドが動き続け、キャンセルが意味を持ちます。
+`open`・`from_uri` によるモデルの読み込み、学習、バッチメソッドの `segment_batch` と `segment_with_pos_batch` といった時間のかかる処理は、GVL（Global VM Lock）を解放した状態で実行されます。そのため他の Ruby スレッドが動き続け、キャンセルが意味を持ちます。
 
 ```ruby
 cancel = Litsea::CancelToken.new
 Thread.new { sleep 60; cancel.cancel }
 
-metrics = Litsea::Trainer.new(0.01, 100_000, "features.txt").train("japanese.model", cancel: cancel)
+metrics = Litsea.train_segmentation(:japanese, "corpus.txt", "japanese.model", epochs: 20, cancel: cancel)
 ```
 
-キャンセルは**エラーではありません**。次のチェックポイントで停止し、部分的に学習されたモデルを保存してメトリクスを返します。バインディングはシグナルハンドラを登録しません。
+キャンセルは**エラーではありません**。次のチェックポイントで停止し、部分的に学習されたモデルを保存してメトリクスを返します。途中で止まったことは `cancel.cancelled?` で分かります。例外は、何も学習しないうちにキャンセルした場合です。書き出すモデルがないので、`Litsea::Error` を送出します。バインディングはシグナルハンドラを登録しません。
 
-`rb_thread_call_without_gvl` は magnus も rb-sys もラップしていません（magnus は未バインドの C 関数一覧に挙げており、この関数は rb-sys が生成するバインディングの対象外ヘッダで宣言されています）。そのため本バインディングは `src/gvl.rs` で自ら宣言し、パニックが C フレームを越えて巻き戻らないよう `extern "C"` のトランポリンで捕捉しています。この主張は 2 つのテストで担保しています。1 つは学習中に別の Ruby スレッドが動き続けること、もう 1 つは別スレッドからのキャンセルが学習ウィンドウ内に収まることです。GVL 解放を外すと両方とも失敗します。
+`rb_thread_call_without_gvl` は magnus も rb-sys もラップしていません（magnus は未バインドの C 関数一覧に挙げており、この関数は rb-sys が生成するバインディングの対象外ヘッダで宣言されています）。そのため本バインディングは `src/gvl.rs` で自ら宣言し、パニックが C フレームを越えて巻き戻らないよう `extern "C"` のトランポリンで捕捉しています。この主張はテストで担保しています。学習中に別の Ruby スレッドが動き続け、そのスレッドからのキャンセルが学習の実行中に届くことを確かめるテストで、GVL の解放を外すと失敗します。
 
 1 文の分割は GVL を保持したままです。解放のコストの方が処理そのものより大きいためです。`from_bytes` も GVL を保持します。Ruby の String のバイト列をその場で読むためです。
-
-`TwoStageTrainer` は 1 度しか使えません。学習時に stage 1 が AdaBoost モデルへ collapse され、トレーナが消費されるためです。状態は `available?` が示し、2 回目の `train` は例外を発生させます。
 
 ## エラー
 
@@ -135,10 +150,10 @@ metrics = Litsea::Trainer.new(0.01, 100_000, "features.txt").train("japanese.mod
 
 | エラー | 発生条件 |
 |-------|---------|
-| `Litsea::InvalidArgumentError` | 未知の言語名、未知の feature set、使用済みトレーナ、`0.0`〜`1.0` の外の `user_words_gate:`、UPOS タグでない `user_word_tags:` の値、(0.5, 1.0] の外の `dominance:`、未知の URI スキーム |
+| `Litsea::InvalidArgumentError` | 未知の言語名、未知の feature set やコーパスの形式、`train_pos` に必要なタグがないコーパス、範囲外のオプション、`0.0`〜`1.0` の外の `user_words_gate:`、UPOS タグでない `user_word_tags:` の値、未知の URI スキーム |
 | `Litsea::ModelError` | ダウンロード失敗、または旧 joint POS モデル |
 | `Litsea::IoError` | ファイルの読み書き失敗 |
-| `Litsea::ParseError` | モデルまたは学習データの形式不正 |
+| `Litsea::ParseError` | モデルまたはコーパスの形式不正 |
 | `Litsea::UnsupportedError` | このビルドでは利用できないスキームや操作 |
 | `Litsea::PosUnavailableError` | 分割専用モデルに対する POS タグ付けの要求 |
 

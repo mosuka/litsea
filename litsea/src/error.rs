@@ -3,7 +3,7 @@
 /// Errors returned by litsea operations.
 ///
 /// Marked `#[non_exhaustive]`: new variants are added as the library grows
-/// (e.g. `Download` and `PosLearnerNotSet` were later additions), so
+/// (e.g. `Download` and `NothingLearned` were later additions), so
 /// external matches must carry a wildcard arm.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
@@ -30,6 +30,11 @@ pub enum LitseaError {
     /// string would allocate for no benefit.
     #[error("unsupported: {0}")]
     Unsupported(&'static str),
+
+    /// A training ended before the model learned anything: it was stopped at
+    /// once, or no feature was better than chance.
+    #[error("the training ended before the model learned anything, so there is no model")]
+    NothingLearned,
 
     /// `segment_with_pos` was called on a segmenter without a two-stage
     /// learner.

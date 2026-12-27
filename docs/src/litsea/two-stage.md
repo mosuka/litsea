@@ -5,8 +5,8 @@ The `two_stage` module defines the `litsea-two-stage` model container
 and the model-kind detector (`ModelKind`). See
 [Two-Stage Tagging](../algorithm/two-stage-tagging.md) for the
 architecture and measured quality/speed figures, and
-[`TwoStageTrainer`](trainer.md#twostagetrainer) for training a model from
-scratch.
+[`litsea::train::pos`](train.md#training-functions) for training a model
+from a corpus.
 
 ## `TwoStageLearner`
 
@@ -116,8 +116,8 @@ pub enum TwoStageFeatureSet {
 ```
 
 Selects which of the 23 word-level stage-2 templates
-(see [Feature Extraction](../algorithm/feature-extraction.md)) get written
-by [`Extractor::extract_two_stage`](extractor.md#extract_two_stage). `Fast`
+(see [Feature Extraction](../algorithm/feature-extraction.md)) the tagger
+is trained with ([`PosOptions::feature_set`](train.md#training-functions)). `Fast`
 (the default) is the minimal measured set — surface, word length, first/last
 char type, adjacent context char + type, 2-char prefix/suffix. `Balanced`
 adds first/last char identity and the word type-code string. `Full` includes
@@ -153,7 +153,7 @@ first line to identify its format — a dispatch heuristic, not full
 validation. `AdaBoost` is the plain segmentation format, with or without its
 `litsea-segmentation v<N>` version line (also the format of a collapsed
 two-stage stage 1); `AveragedPerceptron` is a standalone
-perceptron file (the output of `PerceptronTrainer` and the payload format
+perceptron file (what `AveragedPerceptron` saves and the payload format
 of the `[stage2]` section — this was the removed joint POS model format,
 and is not loadable as a POS model); `TwoStage` is the `litsea-two-stage`
 container.

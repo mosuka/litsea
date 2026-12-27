@@ -174,38 +174,44 @@ class DocsExamplesTest {
   @Test
   void aTraining() throws Exception {
     Path corpus = TestSupport.repositoryFile("litsea-c", "tests", "corpora", "corpus.txt");
-    Path features = temp.resolve("features.txt");
     Path model = temp.resolve("japanese.model");
     String printed =
         printed(() -> {
-          new FeatureExtractor(Language.JAPANESE).extract(corpus, features);
-          // At most 100 rounds.
-          try (Trainer trainer = new Trainer(0.01, 100, features)) {
-            BinaryMetrics metrics = trainer.train(model);
-            System.out.printf(Locale.ROOT, "Accuracy: %.2f%%%n", metrics.accuracy());
-          }
+          MulticlassMetrics metrics = Trainer.trainSegmentation(Language.JAPANESE, corpus, model);
+          System.out.printf(Locale.ROOT, "Accuracy: %.2f%%%n", metrics.accuracy());
         });
     assertTrue(printed.matches("Accuracy: \\d+\\.\\d\\d%\n"), printed);
     assertTrue(Files.isRegularFile(model));
   }
 
   @Test
+  void aTrainingWithOptions() throws Exception {
+    Path corpus = TestSupport.repositoryFile("litsea-c", "tests", "corpora", "corpus_pos.txt");
+    Path model = temp.resolve("japanese_pos.model");
+    PosTrainingOptions options =
+        PosTrainingOptions.builder().epochs(20).featureSet(FeatureSet.FULL).build();
+    TwoStageMetrics metrics = Trainer.trainPos(Language.JAPANESE, corpus, model, options);
+    assertTrue(metrics.tagging().accuracy() > 90, metrics.toString());
+    assertTrue(Files.isRegularFile(model));
+  }
+
+  @Test
   @Timeout(value = 120, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
   void stoppingATraining() throws Exception {
-    Path features = temp.resolve("features.txt");
-    new FeatureExtractor(Language.JAPANESE)
-        .extract(
-            TestSupport.repositoryFile("litsea-c", "tests", "corpora", "corpus.txt"), features);
-    Path model = temp.resolve("perceptron.model");
+    Path corpus = TestSupport.repositoryFile("litsea-c", "tests", "corpora", "corpus.txt");
+    Path model = temp.resolve("japanese.model");
+    SegmentationTrainingOptions options =
+        SegmentationTrainingOptions.builder().epochs(1_000_000_000).build();
     ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor();
-    try (PerceptronTrainer trainer = new PerceptronTrainer(1_000_000_000, features);
-        CancelToken cancel = new CancelToken()) {
+    try (CancelToken cancel = new CancelToken()) {
       timer.schedule(cancel::cancel, 500, TimeUnit.MILLISECONDS);
       String printed =
           printed(() -> {
             // When another thread calls cancel.cancel(), the training stops,
             // and the model is written as far as it was trained.
-            MulticlassMetrics metrics = trainer.train(model, cancel);
+            MulticlassMetrics metrics =
+                Trainer.trainSegmentation(
+                    Language.JAPANESE, List.of(corpus), model, options, cancel);
             if (cancel.isCancelled()) {
               System.out.println("The training was cut short.");
             }

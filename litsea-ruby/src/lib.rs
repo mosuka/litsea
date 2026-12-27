@@ -6,7 +6,7 @@
 //!
 //! Long-running work releases the GVL (see [`gvl`]), so other Ruby threads
 //! keep running during training - which is what lets one of them cancel a
-//! run that is already going.
+//! training that is already going.
 //!
 //! ```ruby
 //! require "litsea"
@@ -21,7 +21,7 @@ pub mod language;
 pub mod metrics;
 pub mod segmenter;
 pub mod token;
-pub mod trainer;
+pub mod train;
 
 use magnus::{Ruby, error::Error, function};
 
@@ -60,7 +60,7 @@ fn init(ruby: &Ruby) -> Result<(), Error> {
     token::define(ruby, &module)?;
     metrics::define(ruby, &module)?;
     segmenter::define(ruby, &module)?;
-    trainer::define(ruby, &module)?;
+    train::define(ruby, &module)?;
 
     module.define_module_function("version", function!(version, 0))?;
     module.define_module_function("supported_languages", function!(supported_languages, 0))?;

@@ -4,9 +4,9 @@
 //! in `litsea-binding-core`, so this crate only maps that surface onto
 //! JavaScript values, promises, and errors.
 //!
-//! Blocking work - downloading a model, extracting features, training -
-//! runs through `AsyncTask` on libuv's threadpool, so the event loop keeps
-//! turning and a `CancelToken` can stop a job that is already running.
+//! Blocking work - downloading a model, training - runs through `AsyncTask`
+//! on libuv's threadpool, so the event loop keeps turning and a `CancelToken`
+//! can stop a training that is already running.
 //!
 //! ```js
 //! const { Segmenter } = require('litsea')
@@ -22,7 +22,7 @@ pub mod error;
 pub mod metrics;
 pub mod segmenter;
 pub mod token;
-pub mod trainer;
+pub mod train;
 
 /// Returns the version of the underlying `litsea` crate.
 ///

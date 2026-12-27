@@ -1,5 +1,5 @@
-//! What several commands read: corpora, text without its byte order mark,
-//! and the user dictionary.
+//! What several commands read: the words of a corpus, text without its byte
+//! order mark, and the user dictionary.
 
 use std::collections::HashMap;
 use std::error::Error;
@@ -7,7 +7,7 @@ use std::fs::File;
 use std::io::{self, BufRead};
 use std::path::Path;
 
-use litsea::{Corpus, CorpusFormat, Language, Upos, UserDictionary};
+use litsea::{Corpus, Language, Upos, UserDictionary};
 
 /// The help text of a `--language` option: what the language is of, and the
 /// names of all languages.
@@ -23,39 +23,6 @@ pub(crate) fn language_help(of: &str) -> String {
         Some((last, rest)) => format!("{of} ({}, or {last})", rest.join(", ")),
         None => of.to_string(),
     }
-}
-
-/// Reads a corpus file.
-///
-/// # Arguments
-/// * `path` - The file.
-/// * `format` - What separates its words, or `None` to read it from the
-///   file.
-/// * `pos` - Whether its words must have tags.
-///
-/// # Returns
-/// The corpus.
-///
-/// # Errors
-/// Returns an error that names the file if it cannot be read, is not a
-/// corpus, or has no tags and needs them.
-pub(crate) fn read_corpus(
-    path: &Path,
-    format: Option<CorpusFormat>,
-    pos: bool,
-) -> Result<Corpus, Box<dyn Error>> {
-    let text = std::fs::read_to_string(path)
-        .map_err(|e| format!("cannot read corpus {}: {}", path.display(), e))?;
-    let corpus =
-        Corpus::parse(text, format).map_err(|e| format!("corpus {}: {}", path.display(), e))?;
-    if pos && !corpus.is_tagged() {
-        return Err(format!(
-            "corpus {}: --pos needs a UPOS tag on every word (word/NOUN)",
-            path.display()
-        )
-        .into());
-    }
-    Ok(corpus)
 }
 
 /// Returns the sentences of a corpus as their words, to score a

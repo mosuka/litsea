@@ -11,10 +11,13 @@
 //! the space words have none. One tagged corpus trains both kinds of model:
 //! the words without their tags are the corpus of a segmentation model.
 //!
-//! [`Corpus::parse`] reads the separator and whether the corpus is tagged
-//! from the text itself (issue #504).
+//! [`Corpus::read`] reads corpus files, and [`Corpus::parse`] text. Both find
+//! out the separator and whether the corpus is tagged from the text itself
+//! (issue #504).
 
 use std::fmt;
+#[cfg(not(target_arch = "wasm32"))]
+use std::path::Path;
 use std::str::FromStr;
 
 use crate::error::{LitseaError, Result};
@@ -77,9 +80,11 @@ impl FromStr for CorpusFormat {
 /// tags, and neither has a word of whitespace in a tagged corpus.
 pub type CorpusWord<'a> = (&'a str, Option<Upos>);
 
-/// The text of one [`Corpus::parse`] call.
+/// The text of one file or of one [`Corpus::parse`] call.
 #[derive(Debug, Clone)]
 struct Part {
+    /// The file, for messages.
+    file: Option<String>,
     text: String,
     format: CorpusFormat,
     tagged: bool,
@@ -188,6 +193,45 @@ fn detect_tags(text: &str, format: CorpusFormat) -> Result<bool> {
 }
 
 impl Corpus {
+    /// Reads corpus files as one corpus, in the order given. They may have
+    /// different forms.
+    ///
+    /// # Arguments
+    /// * `paths` - The files, in UTF-8.
+    /// * `format` - As for [`parse`](Self::parse), for all files.
+    ///
+    /// # Returns
+    /// The corpus.
+    ///
+    /// # Errors
+    /// Returns [`LitseaError::InvalidInput`] without a file, an I/O error
+    /// for one that cannot be read or is not UTF-8, and the errors of
+    /// [`parse`](Self::parse). The message names the file.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn read<P: AsRef<Path>>(paths: &[P], format: Option<CorpusFormat>) -> Result<Self> {
+        let mut parts = Vec::with_capacity(paths.len());
+        for path in paths {
+            let file = path.as_ref().display().to_string();
+            let text = std::fs::read_to_string(path).map_err(|e| {
+                std::io::Error::new(e.kind(), format!("cannot read corpus {file}: {e}"))
+            })?;
+            let corpus = Self::parse(text, format).map_err(|e| match e {
+                LitseaError::InvalidData(message) => {
+                    LitseaError::InvalidData(format!("corpus {file}: {message}"))
+                }
+                other => other,
+            })?;
+            parts.extend(corpus.parts.into_iter().map(|part| Part {
+                file: Some(file.clone()),
+                ..part
+            }));
+        }
+        if parts.is_empty() {
+            return Err(LitseaError::InvalidInput("no corpus is given".to_string()));
+        }
+        Ok(Corpus { parts })
+    }
+
     /// Reads a corpus from its text.
     ///
     /// Each line is trimmed, and lines without words are skipped. A byte
@@ -231,6 +275,7 @@ impl Corpus {
         let tagged = detect_tags(&text, format)?;
         Ok(Corpus {
             parts: vec![Part {
+                file: None,
                 text,
                 format,
                 tagged,
@@ -252,6 +297,24 @@ impl Corpus {
     #[must_use]
     pub fn is_tagged(&self) -> bool {
         self.parts.iter().all(|part| part.tagged)
+    }
+
+    /// Checks that the words have tags, as a POS model needs them.
+    ///
+    /// # Errors
+    /// Returns [`LitseaError::InvalidInput`], which names the first file
+    /// without tags, if [`is_tagged`](Self::is_tagged) is `false`.
+    pub fn require_tags(&self) -> Result<()> {
+        match self.parts.iter().find(|part| !part.tagged) {
+            None => Ok(()),
+            Some(part) => {
+                let file = part.file.as_ref().map(|file| format!(" {file}")).unwrap_or_default();
+                Err(LitseaError::InvalidInput(format!(
+                    "a POS model needs a UPOS tag on every word ('word/NOUN'), and corpus{file} \
+                     has none"
+                )))
+            }
+        }
     }
 
     /// Returns the sentences, each as its words in order.
@@ -389,6 +452,44 @@ mod tests {
         corpus.append(parse("e f\n"));
         assert!(!corpus.is_tagged());
         assert_eq!(corpus.sentences().count(), 3);
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn test_read_names_the_file_in_its_errors() {
+        let dir = tempfile::TempDir::new().expect("a directory");
+        let write = |name: &str, text: &[u8]| {
+            let path = dir.path().join(name);
+            std::fs::write(&path, text).expect("write");
+            path
+        };
+        let tagged = write("tagged.txt", "\u{FEFF}これ/PRON は/ADP\n".as_bytes());
+        let plain = write("plain.tsv", "나는\t \t고양이\n".as_bytes());
+
+        let corpus = Corpus::read(&[&tagged, &plain], None).expect("a corpus");
+        assert_eq!(words(&corpus), [&["これ|PRON", "は|ADP"][..], &["나는|-", " |-", "고양이|-"]]);
+        assert!(!corpus.is_tagged());
+        let error = corpus.require_tags().expect_err("no tags").to_string();
+        assert!(error.contains("corpus ") && error.contains("plain.tsv has none"), "{error}");
+        let corpus = Corpus::read(&[&tagged], None).expect("a corpus");
+        corpus.require_tags().expect("tags");
+
+        let read = |path: &Path, format| Corpus::read(&[&tagged, path], format).expect_err("error");
+        let error = read(&dir.path().join("none.txt"), None);
+        assert!(matches!(&error, LitseaError::Io(e) if e.kind() == std::io::ErrorKind::NotFound));
+        assert!(error.to_string().starts_with("cannot read corpus "), "{error}");
+        assert!(error.to_string().contains("none.txt: "), "{error}");
+        let error = read(&write("latin1.txt", b"caf\xe9\n"), None).to_string();
+        assert!(error.contains("latin1.txt: "), "{error}");
+        let error = read(&write("empty.txt", b"\n"), None);
+        assert!(matches!(error, LitseaError::InvalidData(_)), "{error:?}");
+        assert!(error.to_string().contains("empty.txt: the corpus has no sentences"), "{error}");
+        // The format is that of every file.
+        let error = read(&plain, Some(CorpusFormat::Space)).to_string();
+        assert!(error.contains("plain.tsv: line 1 has a tab"), "{error}");
+
+        let error = Corpus::read::<&Path>(&[], None).expect_err("no file");
+        assert!(matches!(error, LitseaError::InvalidInput(_)), "{error:?}");
     }
 
     #[test]

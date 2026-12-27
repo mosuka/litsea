@@ -145,27 +145,26 @@ segmenter, err := litsea.Open(litsea.Japanese, "models/japanese_pos.model",
 
 ## Training
 
-`Extract` writes the features of a corpus, and a `Trainer` trains a segmentation model from them:
+`TrainSegmentation` reads corpora, writes a finished model, and returns how well it fits the corpora:
 
 ```go
-if err := litsea.Extract(litsea.Japanese, corpus, features); err != nil {
-	return err
-}
-// At most 100 rounds.
-trainer, err := litsea.NewTrainer(0.01, 100, features)
-if err != nil {
-	return err
-}
-defer trainer.Close()
-metrics, err := trainer.Train(context.Background(), model)
+metrics, err := litsea.TrainSegmentation(context.Background(), litsea.Japanese, corpora, model)
 if err != nil {
 	return err
 }
 ```
 
-`ExtractTwoStage` and a `TwoStageTrainer` do the same for a model that segments and tags. A two-stage trainer trains once; `Available` tells whether it still can. `PerceptronTrainer` trains a multiclass model. `LoadModel` of a `Trainer` and of a `PerceptronTrainer` loads a model for the training to go on from.
+There are three trainings:
 
-The options are `WithCorpusFormat(litsea.CorpusTSV)` for a corpus with tabs between its words, `WithTagFree()` for a smaller and faster segmentation model, `WithFeatureSet` for the features of the second stage, and `WithDominance` for the share at which a word always gets one tag.
+| Function | Trains | Options and their defaults |
+|----------|--------|----------------------------|
+| `TrainSegmentation` | A segmentation model, as the bundled ones | `WithEpochs` (10), `WithPrune` (0, which keeps every feature), `WithTagFree` |
+| `TrainPOS` | A model that segments and tags. Every word of the corpora needs a UPOS tag | `WithEpochs` (10), `WithFeatureSet` (`FeatureSetFast`), `WithDominance` (0.99) |
+| `TrainAdaBoost` | A segmentation model of a few kilobytes, by boosting | `WithIterations` (100), `WithThreshold` (0.01), `WithTagFree`, `WithBaseModel` for a model to go on from |
+
+All three read from each corpus whether spaces or tabs separate its words; `WithCorpusFormat` says it instead.
+
+The options are those of [`litsea train`](../litsea-cli/train.md), and the same corpora and options give the same model. [Training Models](../training-guide/training-models.md) says how to choose them.
 
 ### Stopping a training
 
@@ -176,7 +175,7 @@ A training blocks the goroutine that calls it, and stops when its context is don
 // it was trained.
 ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 defer cancel()
-metrics, err := trainer.Train(ctx, model)
+metrics, err := litsea.TrainPOS(ctx, litsea.Japanese, corpora, model, litsea.WithEpochs(20))
 if err != nil {
 	return err
 }
@@ -203,10 +202,10 @@ if errors.As(err, &failure) {
 
 | Error | Returned when |
 |-------|---------------|
-| `ErrInvalidArgument` | Text or a path that is not UTF-8, an unknown language, tag or feature set, a gate outside `0.0`–`1.0`, a two-stage trainer that has trained |
+| `ErrInvalidArgument` | Text or a path that is not UTF-8, an unknown language, tag or feature set, a gate outside `0.0`–`1.0`, an option or a corpus that a training cannot use |
 | `ErrModel` | Download failed, or the file is a legacy joint POS model |
 | `ErrIO` | A file could not be read or written |
-| `ErrParse` | The model or training data is malformed |
+| `ErrParse` | The model or the corpus is malformed |
 | `ErrUnsupported` | The operation is unavailable in this build of the library |
 | `ErrPOSUnavailable` | POS tagging requested from a segmentation-only model |
 | `ErrRuntime` | A failure that fits none of the above |
@@ -218,9 +217,9 @@ The last two are not a `*litsea.Error`.
 
 ## Lifetimes and goroutines
 
-A `Segmenter` and the trainers hold memory the garbage collector does not see, so `Close` them when they are no longer needed. One that is no longer reachable is freed too, at some time after a collection. `Close` may come while other goroutines use the object: their calls go on to their end, and the last one frees it.
+A `Segmenter` holds memory the garbage collector does not see, so `Close` it when it is no longer needed. One that is no longer reachable is freed too, at some time after a collection. `Close` may come while other goroutines use the segmenter: their calls go on to their end, and the last one frees it.
 
-Goroutines may use one `Segmenter` at the same time. Their calls run in parallel, and none waits for another. The calls on one trainer take turns.
+Goroutines may use one `Segmenter` at the same time. Their calls run in parallel, and none waits for another. Trainings run at the same time too, each with a model file of its own.
 
 ## Development
 

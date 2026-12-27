@@ -107,36 +107,31 @@ Litsea::Segmenter.from_uri(:chinese, "https://example.com/chinese.model")
 
 ### Training
 
-```ruby
-Litsea::Extractor.new(:japanese).extract("corpus.txt", "features.txt")
+A training reads a corpus and writes a finished model:
 
-metrics = Litsea::Trainer.new(0.01, 10_000, "features.txt").train("japanese.model")
+```ruby
+metrics = Litsea.train_segmentation(:japanese, "corpus.txt", "japanese.model")
 puts format("accuracy: %.2f%%", metrics.accuracy)
-```
 
-Two-stage (segmentation + POS) training:
-
-```ruby
-Litsea::Extractor.new(:japanese).extract_two_stage("corpus_pos.txt", "features", feature_set: "fast")
-
-metrics = Litsea::TwoStageTrainer.new(10, "features").train("japanese_pos.model")
+# A model that also tags needs a corpus whose words have UPOS tags.
+metrics = Litsea.train_pos(:japanese, "corpus_pos.txt", "japanese_pos.model", epochs: 20)
 puts metrics.stage1.accuracy, metrics.stage2.accuracy
 ```
 
-A `TwoStageTrainer` can only be used once — training collapses stage 1 into an AdaBoost model, which consumes it. `available?` reports whether it can still run, and a second `train` raises.
+`train_adaboost` makes a segmentation model of a few kilobytes. The options are those of the `litsea train` command, and give the same model.
 
-### Cancelling a training run
+### Cancelling a training
 
-Training releases the GVL, so other Ruby threads keep running — which means one of them can stop a run that is already going:
+Training releases the GVL, so other Ruby threads keep running — which means one of them can stop a training that is already going:
 
 ```ruby
 cancel = Litsea::CancelToken.new
 Thread.new { sleep 60; cancel.cancel }
 
-metrics = Litsea::Trainer.new(0.01, 100_000, "features.txt").train("japanese.model", cancel: cancel)
+metrics = Litsea.train_segmentation(:japanese, "corpus.txt", "japanese.model", epochs: 20, cancel: cancel)
 ```
 
-Cancelling is **not** an error: training stops at its next check point, still writes the partially trained model, and returns its metrics. The binding never installs a signal handler.
+Cancelling is **not** an error: training stops at its next check point, still writes the partially trained model, and returns its metrics. Only a training that is cancelled before it has learned anything has no model to write, and raises `Litsea::Error`. The binding never installs a signal handler.
 
 ## Errors
 
@@ -144,10 +139,10 @@ Every error derives from `Litsea::Error`, so one `rescue` handles them all.
 
 | Error | Raised when |
 |-------|-------------|
-| `Litsea::InvalidArgumentError` | Unknown language name, unknown feature set, reused trainer, `user_words_gate:` outside `0.0`-`1.0`, a `user_word_tags:` value that is not a UPOS tag |
+| `Litsea::InvalidArgumentError` | Unknown language name, unknown feature set or corpus format, an option out of its range, `user_words_gate:` outside `0.0`-`1.0`, a `user_word_tags:` value that is not a UPOS tag |
 | `Litsea::ModelError` | Download failed, or the file is a legacy joint POS model |
 | `Litsea::IoError` | A file could not be read or written |
-| `Litsea::ParseError` | The model or training data is malformed |
+| `Litsea::ParseError` | The model or the corpus is malformed |
 | `Litsea::UnsupportedError` | The scheme or operation is unavailable in this build |
 | `Litsea::PosUnavailableError` | POS tagging requested from a segmentation-only model |
 

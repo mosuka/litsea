@@ -345,8 +345,7 @@ where
 
 Streams the character-level training features of a POS-tagged corpus
 (`word/POS word/POS ...`), including the first position, to a custom
-writer, without mutating the segmenter. This is what
-`Extractor::extract_two_stage` builds its stage-1 boundary features on.
+writer, without mutating the segmenter.
 
 ### `add_corpus_tsv_with_pos_writer`
 
@@ -359,12 +358,8 @@ where
 Tab-separated variant of `add_corpus_with_pos_writer`
 (`word/POS\tword/POS\t...`, issue #198). A token may be a literal space
 `" "`, so the training text keeps the original spacing; a space token has no
-`/POS` suffix and is labeled `B(Upos::X)`; the two-stage extractor
-collapses every stage-1 label to `B`/`O`, so the tag on a space has no
-effect there. Like the
-space-separated variant, it includes the first position and does not mutate
-the segmenter. `Extractor::extract_two_stage` uses it for tab-separated
-corpora.
+`/POS` suffix and is labeled `B(Upos::X)`. Like the space-separated variant,
+it includes the first position and does not mutate the segmenter.
 
 ## User Dictionary
 

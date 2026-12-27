@@ -1,6 +1,6 @@
 # Library API Overview
 
-The `litsea` crate provides a Rust API for word segmentation, model training, and feature extraction.
+The `litsea` crate provides a Rust API for word segmentation, POS tagging, and model training.
 
 ## Installation
 
@@ -27,8 +27,7 @@ graph LR
     E["litsea::language"] --- F["Language"]
     A2["litsea::corpus"] --- B2["Corpus, CorpusFormat"]
     C2["litsea::train"] --- D2["segmentation, pos, adaboost"]
-    G["litsea::extractor"] --- H["Extractor"]
-    I["litsea::trainer"] --- J["Trainer, PerceptronTrainer, TwoStageTrainer"]
+    G["litsea::model_file"] --- H["check, write"]
     K["litsea::error"] --- L["LitseaError, Result"]
     M["litsea::perceptron"] --- N["AveragedPerceptron"]
     O["litsea::upos"] --- P["Upos, SegmentLabel"]
@@ -49,8 +48,7 @@ graph LR
 | `litsea::language` | `Language` | Language definitions, character classification |
 | `litsea::corpus` | `Corpus`, `CorpusFormat` | Corpora of segmented sentences (see [Corpus and Training](litsea/train.md)) |
 | `litsea::train` | `segmentation`, `pos`, `adaboost` | Training a model from a corpus |
-| `litsea::extractor` | `Extractor` | Writing features files |
-| `litsea::trainer` | `Trainer`, `PerceptronTrainer`, `TwoStageTrainer` | Training from features files |
+| `litsea::model_file` | `check`, `write` | Writing a model file, which replaces an older one when it is complete (not on wasm32) |
 | `litsea::error` | `LitseaError`, `Result` | Error type and result alias |
 | `litsea::metrics` | `BinaryMetrics`, `MulticlassMetrics`, `TwoStageMetrics` | Evaluation metrics (in-sample) |
 | `litsea::evaluation` | `PosMetrics`, `SegmentationMetrics` | Held-out evaluation against a gold corpus |

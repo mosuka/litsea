@@ -170,20 +170,32 @@ SegmenterOptions options =
 
 ## 学習
 
-`FeatureExtractor.extract` がコーパスの特徴量を書き出し、`Trainer` がそれを使って分割モデルを学習します。
+`Trainer.trainSegmentation` はコーパスを読み、完成したモデルを書き出して、コーパスへの当てはまりの指標を返します。
 
 ```java
-new FeatureExtractor(Language.JAPANESE).extract(corpus, features);
-// At most 100 rounds.
-try (Trainer trainer = new Trainer(0.01, 100, features)) {
-  BinaryMetrics metrics = trainer.train(model);
-  System.out.printf(Locale.ROOT, "Accuracy: %.2f%%%n", metrics.accuracy());
-}
+MulticlassMetrics metrics = Trainer.trainSegmentation(Language.JAPANESE, corpus, model);
+System.out.printf(Locale.ROOT, "Accuracy: %.2f%%%n", metrics.accuracy());
 ```
 
-分割と品詞タグ付けを行うモデルは、`FeatureExtractor.extractTwoStage` と `TwoStageTrainer` で学習します。二段構成のトレーナーが学習できるのは 1 回だけで、まだ学習できるかは `isAvailable()` で分かります。`PerceptronTrainer` は多クラスのモデルを学習します。`Trainer` と `PerceptronTrainer` の `loadModel` は、続きから学習するモデルを読み込みます。
+学習のメソッドは 3 つあり、どれも `Trainer` の静的メソッドです。
 
-`extract` と `extractTwoStage` のほかの引数は次の 3 つです。単語をタブで区切ったコーパスには `tsv`、小さくて速い分割モデルには `tagFree` を使い、`FeatureSet` は第 2 段の特徴量を設定します。`TwoStageTrainer` の `dominance` は、語のタグを 1 つに固定する割合を設定します。
+| メソッド | 学習するモデル | オプションと既定値 |
+|----------|----------------|--------------------|
+| `trainSegmentation` | 分割モデル。同梱のモデルと同じ方法 | `SegmentationTrainingOptions`: `epochs`（10）、`tagFree`（`false`）、`prune`（0。すべての特徴量を残す） |
+| `trainPos` | 分割と品詞タグ付けを行うモデル。コーパスの全単語に UPOS タグが必要 | `PosTrainingOptions`: `epochs`（10）、`featureSet`（`FeatureSet.FAST`）、`dominance`（0.99） |
+| `trainAdaBoost` | 数キロバイトの分割モデル。ブースティングで学習する | `AdaBoostTrainingOptions`: `iterations`（100）、`threshold`（0.01）、`tagFree`（`false`）、続きから学習するモデルのパスか URL を渡す `baseModel` |
+
+オプションは builder で作ります。
+
+```java
+PosTrainingOptions options =
+    PosTrainingOptions.builder().epochs(20).featureSet(FeatureSet.FULL).build();
+TwoStageMetrics metrics = Trainer.trainPos(Language.JAPANESE, corpus, model, options);
+```
+
+どのメソッドも、単語の区切りが空白かタブかをコーパスごとに読み取ります。オプションの `format` で指定することもできます。コーパスが複数あるときは `List<Path>` で渡します。この形のメソッドは、オプションと `CancelToken` も受け取ります。
+
+オプションは [`litsea train`](../litsea-cli/train.md) と同じもので、コーパスとオプションが同じなら同じモデルができます。選び方は[モデルの学習](../training-guide/training-models.md)を参照してください。
 
 ### 学習を止める
 
@@ -192,13 +204,15 @@ try (Trainer trainer = new Trainer(0.01, 100, features)) {
 ```java
 // When another thread calls cancel.cancel(), the training stops,
 // and the model is written as far as it was trained.
-MulticlassMetrics metrics = trainer.train(model, cancel);
+MulticlassMetrics metrics =
+    Trainer.trainSegmentation(
+        Language.JAPANESE, List.of(corpus), model, options, cancel);
 if (cancel.isCancelled()) {
   System.out.println("The training was cut short.");
 }
 ```
 
-途中で止めることは例外では**ありません**。学習は次のチェックポイントで止まり、そこまでのモデルを書き出して指標を返します。途中で止まったことはトークンで分かります。`reset()` でトークンを再び使えるようになります。時間の上限には、`cancel()` を呼ぶ `ScheduledExecutorService` を使います。
+途中で止めることは例外では**ありません**。学習は次のチェックポイントで止まり、そこまでのモデルを書き出して指標を返します。途中で止まったことはトークンで分かります。例外を投げるのは、何も学習しないうちに取り消した場合だけです。書き出すモデルがないので、種別が `RUNTIME` の `LitseaException` になります。`reset()` でトークンを再び使えるようになります。時間の上限には、`cancel()` を呼ぶ `ScheduledExecutorService` を使います。
 
 ## エラー
 
@@ -214,10 +228,10 @@ try (Segmenter segmenter = Segmenter.open(Language.JAPANESE, Path.of("no/such.mo
 
 | `LitseaException.Kind` | 投げる場合 |
 |------------------------|-----------|
-| `INVALID_ARGUMENT` | 未知の言語・タグ、`0.0`〜`1.0` の範囲外の gate、負のラウンド数・エポック数、学習済みの二段構成トレーナー |
+| `INVALID_ARGUMENT` | 未知の言語・タグ、`0.0`〜`1.0` の範囲外の gate、学習に使えないコーパスやオプション |
 | `MODEL` | ダウンロードに失敗した、またはファイルが旧形式の joint POS モデル |
 | `IO` | ファイルを読み書きできない |
-| `PARSE` | モデルまたは学習データの形式が不正 |
+| `PARSE` | モデルまたはコーパスの形式が不正 |
 | `UNSUPPORTED` | このビルドのライブラリでは使えない操作 |
 | `POS_UNAVAILABLE` | 分割専用モデルで品詞タグ付けを要求した |
 | `RUNTIME` | 上のどれにも当てはまらない失敗 |
@@ -227,9 +241,9 @@ try (Segmenter segmenter = Segmenter.open(Language.JAPANESE, Path.of("no/such.mo
 
 ## 寿命とスレッド
 
-`Segmenter`、トレーナー、`CancelToken` は、ガベージコレクターから見えないメモリを持つので、使い終わったら `close()`（try-with-resources）してください。参照されなくなったものも、`Cleaner` が解放します。ほかのスレッドが使っている間に `close()` しても構いません。実行中の呼び出しは最後まで動き、最後の 1 つが終わると解放されます。
+`Segmenter` と `CancelToken` は、ガベージコレクターから見えないメモリを持つので、使い終わったら `close()`（try-with-resources）してください。参照されなくなったものも、`Cleaner` が解放します。ほかのスレッドが使っている間に `close()` しても構いません。実行中の呼び出しは最後まで動き、最後の 1 つが終わると解放されます。
 
-1 つの `Segmenter` を複数のスレッドから同時に使えます。呼び出しは並列に動き、互いに待ちません。1 つのトレーナーに対する呼び出しは、順番に 1 つずつ動きます。
+1 つの `Segmenter` を複数のスレッドから同時に使えます。呼び出しは並列に動き、互いに待ちません。学習も、書き出すモデルのファイルが別なら同時に動かせます。
 
 ## 開発
 

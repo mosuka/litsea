@@ -140,7 +140,8 @@ pub type AfterEpoch<'a, M> = &'a mut dyn FnMut(usize, M) -> Result<()>;
 /// # Errors
 /// Returns [`LitseaError::InvalidInput`] if an option is out of range,
 /// [`LitseaError::InvalidData`] if the corpus has no two words in a
-/// sentence or no word of two characters, or the error of `after_epoch`.
+/// sentence or no word of two characters, [`LitseaError::NothingLearned`] if
+/// the training was stopped too early, or the error of `after_epoch`.
 ///
 /// # Example
 /// ```
@@ -195,7 +196,7 @@ pub fn segmentation(
         }
     }
     let metrics = perceptron.finish();
-    Ok((finished(&perceptron)?, metrics))
+    Ok((learned(finished(&perceptron)?)?, metrics))
 }
 
 /// Trains a model for words and their UPOS tags: a boundary classifier and
@@ -214,7 +215,9 @@ pub fn segmentation(
 /// # Errors
 /// Returns [`LitseaError::InvalidInput`] if the corpus has no tags or an
 /// option is out of range, [`LitseaError::InvalidData`] if the corpus has no
-/// word of two characters, or the error of `after_epoch`.
+/// word of two characters, [`LitseaError::NothingLearned`] if the training
+/// was stopped before both stages learned something, or the error of
+/// `after_epoch`.
 pub fn pos(
     language: Language,
     corpus: &Corpus,
@@ -224,11 +227,7 @@ pub fn pos(
 ) -> Result<(TwoStageLearner, TwoStageMetrics)> {
     check_epochs(options.epochs)?;
     check_dominance(options.dominance)?;
-    if !corpus.is_tagged() {
-        return Err(LitseaError::InvalidInput(
-            "a POS model needs a corpus with a UPOS tag on every word ('word/NOUN')".to_string(),
-        ));
-    }
+    corpus.require_tags()?;
 
     // The first position of a sentence is an instance here, and is not for
     // `segmentation`; see `Segmenter::process_tokens`.
@@ -243,11 +242,6 @@ pub fn pos(
         });
     }
     let lexicon = lexicon.finish();
-    let assemble = |stage1: &AveragedPerceptron, stage2, lexicon| {
-        let stage1 = collapse_boundary_perceptron(stage1)?;
-        TwoStageLearner::from_parts(stage1, stage2, lexicon, options.dominance)
-    };
-
     for epoch in 1..=options.epochs {
         if !running.load(Ordering::SeqCst) {
             break;
@@ -255,15 +249,37 @@ pub fn pos(
         stage1.train_epoch(running);
         stage2.train_epoch(running);
         if let Some(after_epoch) = &mut after_epoch {
-            let model = assemble(&stage1.averaged(), stage2.averaged(), lexicon.clone())?;
-            after_epoch(epoch, model)?;
+            let stage1 = collapse_boundary_perceptron(&stage1.averaged())?;
+            let stage2 = stage2.averaged();
+            after_epoch(
+                epoch,
+                TwoStageLearner::from_parts(stage1, stage2, lexicon.clone(), options.dominance)?,
+            )?;
         }
+    }
+    finished_pos(stage1, stage2, lexicon, options.dominance)
+}
+
+/// Makes a model for words and their tags of its two trained stages.
+///
+/// # Errors
+/// Returns [`LitseaError::NothingLearned`] if one of the stages has not been
+/// trained: the second one starts after the first epoch of the first.
+fn finished_pos(
+    mut stage1: AveragedPerceptron,
+    mut stage2: AveragedPerceptron,
+    lexicon: FxHashMap<String, Vec<(Upos, u32)>>,
+    dominance: f64,
+) -> Result<(TwoStageLearner, TwoStageMetrics)> {
+    if !stage2.has_trained() {
+        return Err(LitseaError::NothingLearned);
     }
     let metrics = TwoStageMetrics {
         stage1: stage1.finish(),
         stage2: stage2.finish(),
     };
-    Ok((assemble(&stage1, stage2, lexicon)?, metrics))
+    let stage1 = learned(collapse_boundary_perceptron(&stage1)?)?;
+    Ok((TwoStageLearner::from_parts(stage1, stage2, lexicon, dominance)?, metrics))
 }
 
 /// Trains a word-segmentation model by boosting: each round adds weight to
@@ -283,7 +299,8 @@ pub fn pos(
 /// The model, and its metrics on the corpus.
 ///
 /// # Errors
-/// As [`segmentation`].
+/// As [`segmentation`]. [`LitseaError::NothingLearned`] can also mean that
+/// the threshold is too high.
 pub fn adaboost(
     language: Language,
     corpus: &Corpus,
@@ -301,7 +318,18 @@ pub fn adaboost(
     learner.train(running);
     let metrics = learner.metrics();
     // Without the training data, and without the features that no round took.
-    Ok((learner.pruned(usize::MAX), metrics))
+    Ok((learned(learner.pruned(usize::MAX))?, metrics))
+}
+
+/// Returns a boundary model that has a feature.
+///
+/// # Errors
+/// Returns [`LitseaError::NothingLearned`] for one without.
+fn learned(model: AdaBoost) -> Result<AdaBoost> {
+    if model.num_features() == 0 {
+        return Err(LitseaError::NothingLearned);
+    }
+    Ok(model)
 }
 
 /// Checks a number of epochs.
@@ -498,9 +526,6 @@ pub(crate) fn word_rows<'a>(
 mod tests {
     use super::*;
 
-    use crate::extractor::Extractor;
-    use crate::trainer::{PerceptronTrainer, TwoStageTrainer};
-
     /// A tagged corpus with ambiguous characters, so that training makes
     /// mistakes for several epochs.
     const TAGGED: &str = "これ/PRON は/ADP テスト/NOUN です/AUX 。/PUNCT\n\
@@ -560,80 +585,115 @@ mod tests {
             .0
     }
 
+    /// Pins the weights: the features of every position, the updates of the
+    /// perceptron and their average all have a part in them.
     #[test]
-    fn test_segmentation_gives_the_model_of_the_features_file() -> Result<()> {
-        let mut features = Vec::new();
-        Extractor::new(Language::Japanese).extract_to_writer(&untagged(), &mut features)?;
-        let features = String::from_utf8(features).unwrap();
-        let features: String = features
-            .lines()
-            .map(|line| match line.strip_prefix("1\t") {
-                Some(rest) => format!("B\t{rest}\n"),
-                None => format!("O\t{}\n", line.strip_prefix("-1\t").expect("a label")),
-            })
-            .collect();
-        let mut perceptron = Vec::new();
-        PerceptronTrainer::from_features(3, &features)?
-            .train_to_writer(&AtomicBool::new(true), &mut perceptron)?;
-        let mut learner = AveragedPerceptron::new();
-        learner.load_model_from_reader(perceptron.as_slice())?;
-        let expected = text(&collapse_boundary_perceptron(&learner)?);
-
+    fn test_segmentation_weights() {
         let options = SegmentationOptions {
             epochs: 3,
+            prune: Some(12),
             ..SegmentationOptions::default()
         };
-        let model = train_segmentation(&corpus(&untagged()), &options);
-        assert_eq!(text(&model), expected);
-        // The bias is zero as it is, not the rest of a sum.
-        assert!(expected.ends_with("\n0\n"), "{expected}");
+        let model = text(&train_segmentation(&corpus(&untagged()), &options));
+        // The bias, in the last line, is zero as it is, not the rest of a sum.
+        let expected = [
+            "BC2:IH\t3.204301075268817",
+            "BC2:II\t-3.5483870967741935",
+            "BC3:HI\t3.204301075268817",
+            "BQ4:BIH\t3.204301075268817",
+            "BQ4:BII\t-3.3978494623655915",
+            "BW3:です\t3.2688172043010755",
+            "UP3:O\t4.344086021505376",
+            "UQ3:OI\t3.6989247311827955",
+            "UW2:は\t-4.967741935483871",
+            "UW4:で\t3.2688172043010755",
+            "UW5:す\t3.2688172043010755",
+            "WC4:でI\t3.2688172043010755",
+            "0",
+        ];
+        assert_eq!(model.lines().collect::<Vec<_>>(), expected);
         // The tags of a tagged corpus change nothing.
-        assert_eq!(text(&train_segmentation(&corpus(TAGGED), &options)), expected);
-        Ok(())
+        assert_eq!(text(&train_segmentation(&corpus(TAGGED), &options)), model);
     }
 
+    /// Pins the weights of both stages, and the lexicon.
     #[test]
-    fn test_pos_gives_the_model_of_the_features_files() -> Result<()> {
+    fn test_pos_weights() -> Result<()> {
         // A space between words is a word without a tag.
-        let tsv = "I/PRON\t \tsaw/VERB\t \tthe/DET\t \tsaw/NOUN\t./PUNCT\n\
-                   the/DET\t \tsaw/NOUN\t \tsaw/VERB\t \tme/PRON\n";
-        for (language, text, tsv) in
-            [(Language::Japanese, TAGGED, false), (Language::English, tsv, true)]
-        {
-            let extractor = Extractor::new(language);
-            let (mut stage1, mut stage2, mut lexicon) = (Vec::new(), Vec::new(), Vec::new());
-            let extract = if tsv {
-                Extractor::extract_two_stage_tsv_to_writers
-            } else {
-                Extractor::extract_two_stage_to_writers
-            };
-            let set = TwoStageFeatureSet::Full;
-            extract(&extractor, text, &mut stage1, &mut stage2, &mut lexicon, set)?;
-            let utf8 = |bytes| String::from_utf8(bytes).unwrap();
-            let trainer = TwoStageTrainer::from_features(
-                3,
-                0.9,
-                &utf8(stage1),
-                &utf8(stage2),
-                &utf8(lexicon),
-            )?;
-            let mut expected = Vec::new();
-            trainer.train_to_writer(&AtomicBool::new(true), &mut expected)?;
+        let corpus = corpus(
+            "I/PRON\t \tsaw/VERB\t \tthe/DET\t \tsaw/NOUN\t./PUNCT\n\
+             the/DET\t \tsaw/NOUN\t \tsaw/VERB\t \tme/PRON\n",
+        );
+        let options = PosOptions {
+            epochs: 3,
+            dominance: 0.9,
+            ..PosOptions::default()
+        };
+        let running = AtomicBool::new(true);
+        let (model, metrics) = pos(Language::English, &corpus, &options, &running, None)?;
+        // Space words are positions of stage 1, but no words of stage 2.
+        assert_eq!(metrics.stage1.num_instances, 28);
+        assert_eq!(metrics.stage2.num_instances, 9);
 
-            let options = PosOptions {
-                epochs: 3,
-                feature_set: set,
-                dominance: 0.9,
-            };
-            let running = AtomicBool::new(true);
-            let (model, metrics) = pos(language, &corpus(text), &options, &running, None)?;
-            assert_eq!(pos_text(&model), utf8(expected), "{language}");
-            // Space words are positions of stage 1, but no words of stage 2.
-            let words = corpus(text).sentences().flatten().filter(|(_, tag)| tag.is_some()).count();
-            assert_eq!(metrics.stage2.num_instances, words, "{language}");
-            // They are in the lexicon.
-            assert_eq!(pos_text(&model).contains("\n \tX:"), tsv, "{language}");
-        }
+        let stage1 = text(&model.stage1().pruned(12));
+        let expected = [
+            "BC2:AA\t-4.714285714285714",
+            "BQ2:BAA\t-3.738095238095238",
+            "TC3:AAA\t-2.9047619047619047",
+            "TC4:AAW\t-2.9047619047619047",
+            "UC1:A\t3.642857142857143",
+            "UC4:A\t-2.9523809523809526",
+            "UC6:A\t3.1666666666666665",
+            "UC6:W\t-2.9047619047619047",
+            "UP2:B\t-3.738095238095238",
+            "UP2:O\t3.642857142857143",
+            "UQ2:OA\t3.642857142857143",
+            "UW6: \t-2.9047619047619047",
+            "0",
+        ];
+        assert_eq!(stage1.lines().collect::<Vec<_>>(), expected);
+
+        let model = pos_text(&model);
+        assert!(model.contains("\n[params]\ndominance\t0.9\n"), "{model}");
+        let section = |name: &str| -> Vec<&str> {
+            let lines = model.lines().skip_while(|line| *line != name).skip(1);
+            lines.take_while(|line| !line.starts_with('[')).collect()
+        };
+        // Space words are in the lexicon.
+        let expected = [
+            " \tX:6",
+            ".\tPUNCT:1",
+            "I\tPRON:1",
+            "me\tPRON:1",
+            "saw\tNOUN:2,VERB:2",
+            "the\tDET:2",
+        ];
+        assert_eq!(section("[lexicon]"), expected);
+        // The features of the characters beside a word.
+        let expected = [
+            "L1:\tDET\t-0.18518518518518517",
+            "L1:\tNOUN\t-0.8148148148148148",
+            "L1:\tPRON\t1",
+            "L1: \tDET\t-0.4074074074074074",
+            "L1: \tNOUN\t0.7777777777777778",
+            "L1: \tPRON\t-0.25925925925925924",
+            "L1: \tVERB\t-0.1111111111111111",
+            "L1:w\tPRON\t-0.8518518518518519",
+            "L1:w\tPUNCT\t0.8518518518518519",
+            "R1:\tPRON\t-0.14814814814814814",
+            "R1:\tPUNCT\t0.8518518518518519",
+            "R1:\tVERB\t-0.7037037037037037",
+            "R1: \tDET\t0.2962962962962963",
+            "R1: \tNOUN\t-1.4814814814814814",
+            "R1: \tPRON\t0.037037037037037035",
+            "R1: \tVERB\t1.1481481481481481",
+            "R1:.\tDET\t-0.8888888888888888",
+            "R1:.\tNOUN\t1.4444444444444444",
+            "R1:.\tVERB\t-0.5555555555555556",
+        ];
+        let stage2 = section("[stage2]").into_iter();
+        let beside = stage2.filter(|line| line.starts_with("L1:") || line.starts_with("R1:"));
+        assert_eq!(beside.collect::<Vec<_>>(), expected);
         Ok(())
     }
 
@@ -723,6 +783,59 @@ mod tests {
         };
         assert_eq!(text(&model), text(&train_segmentation(&corpus, &two)));
         Ok(())
+    }
+
+    #[test]
+    fn test_a_model_that_learned_nothing_is_an_error() {
+        let corpus = corpus(TAGGED);
+        let japanese = Language::Japanese;
+        let stopped = AtomicBool::new(false);
+        let running = AtomicBool::new(true);
+        let adaboost_with = |threshold, running: &AtomicBool| {
+            let options = AdaBoostOptions {
+                threshold,
+                ..AdaBoostOptions::default()
+            };
+            adaboost(japanese, &corpus, &options, None, running).err()
+        };
+        let default = SegmentationOptions::default();
+        let errors = [
+            segmentation(japanese, &corpus, &default, &stopped, None).err(),
+            pos(japanese, &corpus, &PosOptions::default(), &stopped, None).err(),
+            adaboost_with(0.01, &stopped),
+            // No feature is better than chance by a half.
+            adaboost_with(0.5, &running),
+        ];
+        for (index, error) in errors.iter().enumerate() {
+            assert!(matches!(error, Some(LitseaError::NothingLearned)), "{index}: {error:?}");
+        }
+    }
+
+    #[test]
+    fn test_a_stage_that_was_not_trained_is_an_error() {
+        let running = AtomicBool::new(true);
+        let untrained =
+            boundary_perceptron(Language::Japanese, &corpus(TAGGED), true, false).expect("rows");
+        let mut stage1 =
+            boundary_perceptron(Language::Japanese, &corpus(TAGGED), true, false).expect("rows");
+        stage1.train_epoch(&running);
+        let mut stage2 = AveragedPerceptron::new();
+        stage2.add_row(vec!["WF:犬".to_string()], "NOUN".to_string());
+        let finished = |stage1: &AveragedPerceptron, stage2: &AveragedPerceptron| {
+            let mut lexicon = LexiconCounts::default();
+            lexicon.observe("犬", Upos::NOUN);
+            finished_pos(stage1.averaged(), stage2.averaged(), lexicon.finish(), 0.99)
+        };
+        // As when the training is stopped in its first epoch, before the
+        // second stage.
+        let error = finished(&stage1, &stage2).expect_err("no tagger");
+        assert!(matches!(error, LitseaError::NothingLearned), "{error:?}");
+        // One tag is learned without a weight.
+        stage2.train_epoch(&running);
+        assert_eq!(stage2.num_features(), 0);
+        finished(&stage1, &stage2).expect("a tagger of one tag");
+        let error = finished(&untrained, &stage2).expect_err("no boundary model");
+        assert!(matches!(error, LitseaError::NothingLearned), "{error:?}");
     }
 
     #[test]

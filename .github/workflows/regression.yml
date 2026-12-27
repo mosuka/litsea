@@ -214,6 +214,7 @@ jobs:
             wasm:
               - *libs
               - 'litsea-wasm/**'
+              - 'litsea-c/tests/corpora/**'
 
       # A push or a manual run skips the step above, so its outputs are empty;
       # each becomes true here.
@@ -1080,7 +1081,7 @@ jobs:
         # `make test-litsea-wasm` regenerates them; a diff means the CLI's
         # output changed (a retrained model, say) without the committed
         # expectation being refreshed.
-        run: git diff --exit-code litsea-wasm/tests/fixtures.tsv
+        run: git diff --exit-code litsea-wasm/tests/fixtures.tsv litsea-c/tests/corpora/models.tsv
 
       - name: Setup Node.js
         # The same version as the release job that publishes the package.

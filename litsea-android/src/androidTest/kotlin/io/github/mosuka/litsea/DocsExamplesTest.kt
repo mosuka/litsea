@@ -75,13 +75,8 @@ class DocsExamplesTest {
         val model = File(filesDir, "japanese.model").toPath()
         val printed = TestFiles.printed {
             val corpus = File(filesDir, "corpus.txt").toPath()
-            val features = File(filesDir, "features.txt").toPath()
-            FeatureExtractor(Language.JAPANESE).extract(corpus, features)
-            // At most 100 rounds.
-            Trainer(0.01, 100, features).use { trainer ->
-                val metrics = trainer.train(model)
-                println("Accuracy: ${metrics.accuracy()}%")
-            }
+            val metrics = Trainer.trainSegmentation(Language.JAPANESE, corpus, model)
+            println("Accuracy: ${metrics.accuracy()}%")
         }
         assertTrue(
             printed,

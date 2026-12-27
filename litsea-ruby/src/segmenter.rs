@@ -53,7 +53,7 @@ impl UserWordsArgs {
 ///
 /// magnus cannot express optional keyword arguments in a `function!`
 /// arity, so the constructors take their arguments through `scan_args`,
-/// as the trainers do.
+/// as the trainings do.
 ///
 /// # Arguments
 /// * `args` - The raw Ruby arguments.

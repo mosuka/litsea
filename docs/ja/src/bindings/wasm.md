@@ -100,10 +100,10 @@ tagged.segmentWithPos('チャットGPTに聞く').map((t) => `${t.surface}/${t.p
 
 ### 学習を提供しない理由
 
-[#218](https://github.com/mosuka/litsea/issues/218) で `litsea` にファイルシステム非依存の extract/train API が入り、wasm32 でもコンパイルできるため、このバインディングでも学習を公開すること自体は可能です。それでも提供しないのは次の 2 点によります（[#221](https://github.com/mosuka/litsea/issues/221)）。
+[`litsea::train`](../litsea/train.md) の関数はファイルシステムを必要とせず、wasm32 でもコンパイルできるため、このバインディングでも学習を公開すること自体は可能です。それでも提供しないのは次の 2 点によります（[#221](https://github.com/mosuka/litsea/issues/221)）。
 
 - **ブラウザは学習を行う場所として適さない。** タブがコーパス・そこから抽出した特徴量（コーパスよりかなり大きい）・モデルを同時に保持することになります。API の形を決めるにはまずそのメモリ実測が必要で、実用的なコーパス規模では成立しないという結論も十分あり得ます。
-- **参照実装も持たない。** `lindera-python`・`lindera-nodejs`・`lindera-php`・`lindera-ruby` はいずれもトレーナを備えますが、`lindera-wasm` は備えていません。litsea のバインディング群もこの形に揃えています。
+- **参照実装も持たない。** `lindera-python`・`lindera-nodejs`・`lindera-php`・`lindera-ruby` はいずれも学習の機能を備えますが、`lindera-wasm` は備えていません。litsea のバインディング群もこの形に揃えています。
 
 学習は CLI かネイティブバインディングで行い、生成したモデルをここで読み込んでください。
 

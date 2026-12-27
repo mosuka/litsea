@@ -124,13 +124,19 @@ class LeakTest {
   void theErrorsAreFreed() throws Exception {
     // An error that is not freed takes some tens of bytes: 200000 of them grow the memory by more
     // than the limit.
-    FeatureExtractor extractor = new FeatureExtractor(Language.JAPANESE);
-    Path missing = Path.of("");
+    Path model = temp.resolve("japanese.model");
     assertFreed(
         "the errors",
         200_000,
         8 * MEBIBYTE,
-        () -> failing(() -> extractor.extract(missing, missing)));
+        () ->
+            failing(() ->
+                Trainer.trainSegmentation(
+                    Language.JAPANESE,
+                    List.of(),
+                    model,
+                    SegmentationTrainingOptions.defaults(),
+                    null)));
   }
 
   @Test
@@ -185,35 +191,35 @@ class LeakTest {
   }
 
   @Test
-  void theTrainersAndTheTokensAreFreed() throws Exception {
-    Path prefix = temp.resolve("features");
-    new FeatureExtractor(Language.JAPANESE)
-        .extractTwoStage(
-            TestSupport.repositoryFile("litsea-c/tests/corpora/corpus_pos.txt"), prefix);
+  void theCancelTokensAreFreed() throws Exception {
+    // A token takes some tens of bytes.
     assertFreed(
-        "the trainers",
-        400,
+        "the cancel tokens",
+        200_000,
         8 * MEBIBYTE,
         () -> {
-          try (TwoStageTrainer trainer = new TwoStageTrainer(1, prefix);
-              CancelToken cancel = new CancelToken()) {
+          try (CancelToken cancel = new CancelToken()) {
             cancel.cancel();
-            assertTrue(trainer.isAvailable());
           }
         });
   }
 
   @Test
-  void theMetricsAreFreed() throws Exception {
-    Path features = temp.resolve("features.txt");
-    new FeatureExtractor(Language.JAPANESE)
-        .extract(TestSupport.repositoryFile("litsea-c/tests/corpora/corpus.txt"), features);
-    Path model = temp.resolve("model");
-    try (PerceptronTrainer trainer = new PerceptronTrainer(0, features)) {
-      // The metrics of a training take about a KiB: 10000 of them grow the memory by some MiB
-      // past the limit when they are not freed. A training is a short call that the JVM compiles
-      // after some thousands of calls: the first 20000 calls take that growth.
-      assertFreed("the metrics", 20_000, 10_000, 4 * MEBIBYTE, () -> trainer.train(model));
-    }
+  void theTrainingsAreFreed() throws Exception {
+    // So small that a training is over at once. Its metrics, with every tag, take about 2 KiB, and
+    // what it learns more.
+    Path corpus =
+        Files.writeString(
+            temp.resolve("corpus.txt"),
+            "ab/ADJ b/ADP c/ADV d/AUX e/CCONJ f/DET g/INTJ h/NOUN i/NUM j/PART k/PRON l/PROPN"
+                + " m/PUNCT n/SCONJ o/SYM p/VERB q/X\n");
+    Path model = temp.resolve("english.model");
+    PosTrainingOptions options = PosTrainingOptions.builder().epochs(1).build();
+    assertFreed(
+        "the trainings",
+        6000,
+        6000,
+        8 * MEBIBYTE,
+        () -> Trainer.trainPos(Language.ENGLISH, corpus, model, options));
   }
 }

@@ -42,8 +42,6 @@
 - [Library Overview](litsea.md)
   - [Segmenter](litsea/segmenter.md)
   - [Corpus and Training](litsea/train.md)
-  - [Extractor](litsea/extractor.md)
-  - [Trainer](litsea/trainer.md)
   - [AdaBoost](litsea/adaboost.md)
   - [Averaged Perceptron](litsea/averaged-perceptron.md)
   - [UPOS](litsea/upos.md)

@@ -3,8 +3,8 @@ package io.github.mosuka.litsea;
 import java.util.Map;
 
 /**
- * The metrics of a training of {@link PerceptronTrainer}, or of one stage of {@link
- * TwoStageTrainer}, on its training data, with the counts of each class (a label of the model).
+ * How well a model of {@link Trainer#trainSegmentation}, or one stage of a model of {@link
+ * Trainer#trainPos}, fits its corpora, with the counts of each class (a label of the model).
  *
  * @param accuracy the accuracy, as a percentage
  * @param macroPrecision the precision averaged over the classes, as a percentage

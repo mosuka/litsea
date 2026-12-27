@@ -10,7 +10,7 @@ use std::ffi::c_char;
 /// agrees with the header when `litsea_abi_version` returns this value. It
 /// changes when a function is removed or changes its arguments, or when a
 /// struct or a constant of the header changes.
-pub const LITSEA_ABI_VERSION: u32 = 1;
+pub const LITSEA_ABI_VERSION: u32 = 2;
 
 /// The version of Litsea, as text that ends with a NUL (for example
 /// `"1.2.3"`), which is `LITSEA_VERSION` of the header the library was built

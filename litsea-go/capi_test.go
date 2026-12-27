@@ -74,7 +74,7 @@ func namesOfTheCAPI(t *testing.T) []string {
 			names = append(names, match[1])
 		}
 	}
-	if functions < 50 || len(names)-functions < 40 {
+	if functions < 40 || len(names)-functions < 40 {
 		t.Fatalf("%d functions and %d constants were read: the files are not what the test expects", functions, len(names)-functions)
 	}
 	return names

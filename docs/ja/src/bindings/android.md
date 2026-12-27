@@ -137,16 +137,11 @@ Segmenter.fromBytes(Language.JAPANESE, model, options).use { segmenter ->
 
 ```kotlin
 val corpus = File(filesDir, "corpus.txt").toPath()
-val features = File(filesDir, "features.txt").toPath()
-FeatureExtractor(Language.JAPANESE).extract(corpus, features)
-// At most 100 rounds.
-Trainer(0.01, 100, features).use { trainer ->
-    val metrics = trainer.train(model)
-    println("Accuracy: ${metrics.accuracy()}%")
-}
+val metrics = Trainer.trainSegmentation(Language.JAPANESE, corpus, model)
+println("Accuracy: ${metrics.accuracy()}%")
 ```
 
-ほかのトレーナーと学習の止め方は、[Java ライブラリのページ](java.md#学習)を参照してください。
+ほかの学習のメソッド、オプション、学習の止め方は、[Java ライブラリのページ](java.md#学習)を参照してください。
 
 ## エラー・寿命・スレッド
 

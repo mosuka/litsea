@@ -107,27 +107,20 @@ Segmenter.from_uri(Language.CHINESE, "https://example.com/chinese.model")
 
 ### 学習
 
+学習の関数は、コーパスを読んで完成したモデルを書き出します。
+
 ```python
-from litsea import Extractor, Language, Trainer
+from litsea import Language, train_pos, train_segmentation
 
-Extractor(Language.JAPANESE).extract("corpus.txt", "features.txt")
-
-metrics = Trainer(0.01, 10_000, "features.txt").train("japanese.model")
+metrics = train_segmentation(Language.JAPANESE, "corpus.txt", "japanese.model")
 print(f"accuracy: {metrics.accuracy:.2f}%")
-```
 
-二段構成（分割 + POS）の学習:
-
-```python
-from litsea import Extractor, Language, TwoStageTrainer
-
-Extractor(Language.JAPANESE).extract_two_stage("corpus_pos.txt", "features", feature_set="fast")
-
-metrics = TwoStageTrainer(10, "features").train("japanese_pos.model")
+# A model that also tags needs a corpus whose words have UPOS tags.
+metrics = train_pos(Language.JAPANESE, "corpus_pos.txt", "japanese_pos.model", epochs=20)
 print(metrics.stage1.accuracy, metrics.stage2.accuracy)
 ```
 
-`TwoStageTrainer` は 1 度しか使えません。学習時に stage 1 が AdaBoost モデルへ collapse され、トレーナが消費されるためです。再利用可能かどうかは `available` で確認できます。
+`train_adaboost` は、数キロバイトの分割モデルを作ります。オプションは `litsea train` コマンドと同じもので、同じモデルができます。
 
 ### 学習のキャンセル
 
@@ -135,16 +128,14 @@ print(metrics.stage1.accuracy, metrics.stage2.accuracy)
 
 ```python
 import threading
-from litsea import CancelToken, Trainer
+from litsea import CancelToken, Language, train_segmentation
 
 cancel = CancelToken()
-trainer = Trainer(0.01, 100_000, "features.txt")
-
 threading.Timer(60.0, cancel.cancel).start()
-metrics = trainer.train("japanese.model", cancel=cancel)
+metrics = train_segmentation(Language.JAPANESE, "corpus.txt", "japanese.model", epochs=20, cancel=cancel)
 ```
 
-キャンセルは**エラーではありません**。次のチェックポイントで停止し、部分的に学習されたモデルを保存してメトリクスを返します。
+キャンセルは**エラーではありません**。次のチェックポイントで停止し、部分的に学習されたモデルを保存してメトリクスを返します。例外は、何も学習しないうちにキャンセルした場合です。書き出すモデルがないので、`LitseaError` を送出します。
 
 バインディング側でシグナルハンドラを登録することはないため、Ctrl-C の扱いはアプリケーション側の裁量のままです。
 
@@ -154,16 +145,16 @@ metrics = trainer.train("japanese.model", cancel=cancel)
 
 | 例外 | 発生条件 |
 |------|---------|
-| `InvalidArgumentError` | 未知の言語名、未知の feature set、使用済みトレーナ、`0.0`〜`1.0` の外の `user_words_gate`、UPOS タグでない `user_word_tags` の値 |
+| `InvalidArgumentError` | 未知の言語名、未知の feature set やコーパスの形式、範囲外のオプション、`0.0`〜`1.0` の外の `user_words_gate`、UPOS タグでない `user_word_tags` の値 |
 | `ModelError` | ダウンロード失敗、または旧 joint POS モデル |
 | `IoError` | ファイルの読み書き失敗 |
-| `ParseError` | モデルまたは学習データの形式不正 |
+| `ParseError` | モデルまたはコーパスの形式不正 |
 | `UnsupportedError` | このビルドでは利用できないスキームや操作 |
 | `PosUnavailableError` | 分割専用モデルに対する POS タグ付けの要求 |
 
 ## スレッド
 
-`Segmenter` はイミュータブルで、スレッド間で共有できます。`segment_batch`・`segment_with_pos_batch`・`extract`・各 `train` は GIL を解放します。単文の `segment` / `segment_with_pos` は GIL を保持します。解放するには入力文字列のコピーが必要で、そのコストが 1 文の分割コストを上回るためです。
+`Segmenter` はイミュータブルで、スレッド間で共有できます。`segment_batch`・`segment_with_pos_batch`・学習の関数は GIL を解放します。単文の `segment` / `segment_with_pos` は GIL を保持します。解放するには入力文字列のコピーが必要で、そのコストが 1 文の分割コストを上回るためです。
 
 ## 開発
 

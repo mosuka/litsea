@@ -196,7 +196,7 @@ Two observations worth keeping in mind:
 ### Corpus protocol matters more than anything else here (issue #198)
 
 The stage-1 classifier is only as good as the text it trained on. Until
-issue #198 the two-stage extractor read a space-separated `word/POS`
+issue #198 the two-stage training read a space-separated `word/POS`
 corpus and reconstructed each sentence by concatenating word forms with
 **no separator** — correct for Japanese and Chinese, whose real text has
 no spaces, but for Korean and English it threw away the single strongest

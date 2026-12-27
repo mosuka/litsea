@@ -17,7 +17,7 @@ graph LR
     C["litsea_binding_core::model"] --- D["build_segmenter, build_segmenter_with, build_user_dictionary, build_user_dictionary_with_tags, read_model_file, read_model_uri"]
     E["litsea_binding_core::token"] --- F["TokenView"]
     G["litsea_binding_core::language"] --- H["parse_language, language_name, supported_language_names"]
-    I["litsea_binding_core::trainer"] --- J["CoreExtractor, CoreTrainer, CorePerceptronTrainer, CoreTwoStageTrainer, CorpusFormat, parse_feature_set"]
+    I["litsea_binding_core::train"] --- J["TrainingFiles, train_segmentation, train_pos, train_adaboost, parse_corpus_format, parse_feature_set"]
     K["litsea_binding_core::cancel"] --- L["CancelToken"]
     M["litsea_binding_core::error"] --- N["CoreError, ErrorKind, CoreResult"]
     O["litsea_binding_core::runtime"] --- P["block_on"]
@@ -29,7 +29,7 @@ graph LR
 | `model` | `BuiltSegmenter`, `build_segmenter`, `build_segmenter_with`, `build_user_dictionary`, `build_user_dictionary_with_tags` | モデルの読み込みと種別判定、バインディングが取り付けるユーザー辞書 |
 | `token` | `TokenView` | 表層形・バイトオフセット・UPOS タグ（任意）を持つトークン |
 | `language` | `parse_language`, `language_name`, `supported_language_names` | 言語名のパースと列挙 |
-| `trainer` | `CoreExtractor`, `CoreTrainer`, `CorePerceptronTrainer`, `CoreTwoStageTrainer`, `CorpusFormat`, `parse_feature_set` | 特徴量抽出と学習（ネイティブターゲットのみ）。`CorpusFormat` は `PlainText` か `Tsv`、`parse_feature_set` は `"full"`・`"balanced"`・`"fast"` を受け付ける |
+| `train` | `TrainingFiles`, `train_segmentation`, `train_pos`, `train_adaboost`, `parse_corpus_format`, `parse_feature_set` | コーパスからモデルファイルまでの学習（ネイティブターゲットのみ）。`parse_corpus_format` は `"space"`・`"tsv"`、`parse_feature_set` は `"full"`・`"balanced"`・`"fast"` を受け付ける |
 | `cancel` | `CancelToken` | 学習の協調的キャンセル |
 | `error` | `CoreError`, `ErrorKind`, `CoreResult` | 各言語の例外へ写像するためのエラー分類 |
 | `runtime` | `block_on` | 同期ホストから非同期モデルローダを呼ぶ（ネイティブターゲットのみ） |
@@ -99,53 +99,58 @@ assert_eq!(
 
 | 種別 | `as_str()` | 発生条件 |
 |------|-----------|---------|
-| `InvalidArgument` | `invalid_argument` | 未知の言語名、未知の feature set、使用済みトレーナ、`0.0..=1.0` の外のユーザー辞書 gate、17 個の UPOS タグ以外のユーザー辞書のタグ、未知のモデル URI スキーム、`(0.5, 1.0]` の外の二段構成の `dominance` |
+| `InvalidArgument` | `invalid_argument` | 未知の言語名、未知の feature set やコーパスの形式、学習に使えないコーパスやオプション、`0.0..=1.0` の外のユーザー辞書 gate、17 個の UPOS タグ以外のユーザー辞書のタグ、未知のモデル URI スキーム |
 | `Model` | `model` | ダウンロード失敗、または種別の異なるモデル |
 | `Io` | `io` | ファイルの読み書き失敗 |
-| `Parse` | `parse` | モデルまたは学習データの形式不正 |
+| `Parse` | `parse` | モデルまたはコーパスの形式不正 |
 | `Unsupported` | `unsupported` | このビルドでは利用できないスキームや操作 |
 | `PosUnavailable` | `pos_unavailable` | 分割専用モデルに対して POS タグ付けを要求した |
-| `Runtime` | `runtime` | 上記以外 |
+| `Runtime` | `runtime` | 上記以外。何も学習しないうちにキャンセルした学習など |
 
 この一覧は `remote_model` feature の有無で変化しないため、バインディング側の例外階層は固定できます。
 
 ## 学習
 
-ネイティブターゲットのみで利用できます。特徴量抽出と学習はファイル入出力を前提としているためです。
+ネイティブターゲットのみで利用できます。コーパスをファイルから読み、完成したモデルを書き出します。
 
 ```rust
 use litsea::Language;
-use litsea_binding_core::{CancelToken, CoreExtractor, CoreTrainer, CorpusFormat};
+use litsea::train::SegmentationOptions;
+use litsea_binding_core::{CancelToken, TrainingFiles, train_segmentation};
 
-CoreExtractor::new(Language::Japanese).extract(
-    "corpus.txt".as_ref(),
-    "features.txt".as_ref(),
-    CorpusFormat::PlainText,
-    false, // tag_free
-)?;
-
-let metrics = CoreTrainer::new(0.01, 10_000, "features.txt".as_ref())?
-    .train(&CancelToken::new(), "japanese.model".as_ref())?;
+let files = TrainingFiles {
+    language: Language::Japanese,
+    corpora: &["corpus.txt"],
+    format: None, // read from each corpus
+    model: "japanese.model".as_ref(),
+};
+let metrics = train_segmentation(&files, &SegmentationOptions::default(), &CancelToken::new())?;
 println!("accuracy: {:.2}%", metrics.accuracy);
 ```
 
-`CoreExtractor::extract_two_stage(corpus, output_prefix, feature_set, format)` は、二段構成の特徴量 `{output_prefix}.stage1`・`.stage2`・`.lexicon` を書き出します。`CoreTrainer` と `CorePerceptronTrainer` は既存のモデルから学習を続けられます。`train` の前に `load_model(uri).await` か `load_model_blocking(uri)` を呼んでください（URI はパス、`file://`、または `remote_model` feature があれば `http(s)://`）。
+| 関数 | 学習するモデル | オプション | 戻り値 |
+|------|----------------|------------|--------|
+| `train_segmentation(files, options, cancel)` | 分割モデル | `SegmentationOptions` | `MulticlassMetrics` |
+| `train_pos(files, options, cancel)` | 分割と品詞タグ付けを行うモデル | `PosOptions` | `TwoStageMetrics` |
+| `train_adaboost(files, options, base_model, cancel)` | ブースティングで学習する分割モデル。`base_model` に URI があれば、そのモデルから学習を続ける | `AdaBoostOptions` | `BinaryMetrics` |
 
-`CoreTwoStageTrainer` は CLI の `train --pos` に対応します。`litsea` の `TwoStageTrainer::train` がトレーナを消費する（stage 1 は AdaBoost モデルへ collapse されるため、その場での再学習ができない）ため、このトレーナは 1 度しか使えません。2 回目の呼び出しは `InvalidArgument` エラーを返し、`is_available()` で状態を確認できます。
+どれも [`litsea::train`](../litsea/train.md) の関数を呼び、オプションも同じです。すでにあるモデルファイルは、新しいモデルが書き終わるまで残ります。モデルでないファイルは置き換えません。
 
 ### キャンセルの挙動
 
 キャンセルは協調的であり、**エラーではありません**。
 
-- トレーナは次のチェックポイントで停止し、
+- 学習は次のチェックポイントで停止し、
 - 部分的に学習されたモデルは指定パスへ保存され、
 - メトリクスが通常どおり返されます。
+
+例外は、まだ何も学習していないときです。書き出すモデルがないので `ErrorKind::Runtime` のエラーになり、すでにあるモデルは残ります。
 
 チェックは AdaBoost 学習ではブースティング反復ごと、パーセプトロン学習ではエポックごと・インスタンスごとに行われるため、パーセプトロン学習の方が反応がはるかに速くなります。`CancelToken` のクローンは同じフラグを共有するので、バックグラウンドスレッドに渡したトークンから、別スレッドが実行中の学習を停止できます。`cancel()` は停止を要求し、`is_cancelled()` は要求済みかを返し、`reset()` はトークンを実行中の状態に戻して次の学習に使えるようにします。
 
 ## プラットフォームサポート
 
-`wasm32-unknown-unknown` では `trainer`・`runtime`・`read_model_file` と、`CoreSegmenter` のコンストラクタ `from_path`・`from_path_with`・`from_uri_blocking`・`from_uri_blocking_with` はコンパイル対象から外れます。wasm32 にはファイルシステムもブロッキングランタイムも存在しないためです。WASM から使う場合は、JavaScript 側でモデルのバイト列を取得し `CoreSegmenter::from_bytes` に渡してください。
+`wasm32-unknown-unknown` では `train`・`runtime`・`read_model_file` と、`CoreSegmenter` のコンストラクタ `from_path`・`from_path_with`・`from_uri_blocking`・`from_uri_blocking_with` はコンパイル対象から外れます。wasm32 にはファイルシステムもブロッキングランタイムも存在しないためです。WASM から使う場合は、JavaScript 側でモデルのバイト列を取得し `CoreSegmenter::from_bytes` に渡してください。
 
 ## Feature
 
