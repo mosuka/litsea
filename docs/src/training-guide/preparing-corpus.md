@@ -17,9 +17,9 @@ make a corpus of the data that is not a UD treebank:
 
 No script changes the corpus of a language before the training:
 [`litsea corpus`](../litsea-cli/corpus.md) does that, for example by adding
-sentences with abbreviations, and [Training
-Procedure](../pre-trained-models.md#training-procedure) has the commands for
-every bundled model. The scripts directly in `scripts/` have nothing to do
+sentences with abbreviations, and the page of each language has the commands for
+its bundled models (see [Training
+Procedure](../pre-trained-models.md#training-procedure)). The scripts directly in `scripts/` have nothing to do
 with corpora: they build, test and release Litsea and its bindings.
 
 ## Data Source: UD Treebanks

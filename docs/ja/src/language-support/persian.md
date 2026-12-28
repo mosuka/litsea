@@ -205,7 +205,7 @@ litsea evaluate models/persian_pos.model /tmp/persian_test.tsv
   （19,667 行、空白保持 TSV コーパス）
 - **学習オプション**: `--tag-free`、ベーステンプレートと `TW`、`WD1`、平均化パーセプトロンの
   学習を 20 エポック、特徴量ごとに 1 つの重みに集約、剪定なし（11,867 特徴量、うち 4,775 が
-  `WD1`） -- [学習手順](../pre-trained-models.md#学習手順)を参照
+  `WD1`） -- [モデルを作る](#モデルを作る)を参照
 - **単語 F1（held-out）**: 99.76%（適合率 99.81%、再現率 99.71%）
 - **境界 F1（held-out）**: 99.91%
 - **ファイルサイズ**: 約 390 KB
@@ -218,6 +218,61 @@ litsea evaluate models/persian_pos.model /tmp/persian_test.tsv
 - **タグ付き単語 F1（held-out）**: 94.66%
 - **ファイルサイズ**: 約 4.5 MB
 - **詳細**: [事前学習済みモデル](../pre-trained-models.md#persian_posmodel)を参照
+
+## モデルを作る
+
+ツリーバンクから `persian.model` と `persian_pos.model` を作る手順です。同梱モデルと同じファイルができます。
+1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
+できるファイルはすべて、git が無視する `data/persian` に入ります。
+
+### 1. Litsea を用意する
+
+git、bash、[Rust](../getting-started/installation.md#前提条件)が必要です。
+ほかの言語の手順で済ませていれば、ここは飛ばし、clone したディレクトリで続けてください:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. データを取得する
+
+UD Persian-PerDT のリリース r2.19 を取得します:
+
+```sh
+perdt=$(bash scripts/corpus/download_udtreebank.sh -l fa -o data/persian)
+```
+
+### 3. コーパスを作る
+
+コーパスは train 分割で、テキストの空白を保持します。
+[`litsea corpus join`](../litsea-cli/corpus.md#corpus-join) が一部の文を 1 行につなぎます:
+
+```sh
+litsea corpus convert "$perdt" data/persian/converted.tsv
+litsea corpus join data/persian/converted.tsv data/persian/corpus.tsv
+```
+
+### 4. モデルを学習する
+
+1 つ目のコマンドが分割モデルを、2 つ目が品詞も付けるモデルを作ります:
+
+```sh
+litsea train -l persian --epochs 20 --tag-free data/persian/corpus.tsv data/persian/persian.model
+litsea train -l persian --pos --epochs 20 --stage2-features full data/persian/corpus.tsv data/persian/persian_pos.model
+```
+
+メモリは、1 つ目で 3.2 GB、2 つ目で 5.8 GB ほど使います。
+
+### 5. テキストを分割する
+
+[使用例](#使用例)と同じ出力になります:
+
+```sh
+echo "این چیست؟ آن کتاب من است." | litsea segment data/persian/persian.model
+echo "کتابش را به من داد." | litsea segment data/persian/persian_pos.model
+```
 
 ## 学習データのライセンス
 

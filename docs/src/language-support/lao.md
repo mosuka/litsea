@@ -182,7 +182,7 @@ repository (see [License of the Training Data](#license-of-the-training-data));
   `TW` and `QW`, the joint decision of a space, 10 epochs of Averaged
   Perceptron training, collapsed to one weight per feature, not pruned
   (94,122 features) -- see
-  [Training Procedure](../pre-trained-models.md#training-procedure)
+  [Build the Models](#build-the-models)
 - **Word F1 (held-out)**: 85.36% (precision 85.54%, recall 85.17%)
 - **Boundary F1 (held-out)**: 94.47%
 - **File size**: ~3.1 MB
@@ -214,6 +214,66 @@ scripts/corpus/corpus_hvulao.py --split test "$hvu" lao_hvulao_test.tsv
 scripts/corpus/corpus_hvulao.py --pos --split test "$hvu" lao_hvulao_test_pos.tsv
 litsea evaluate ./models/lao.model lao_hvulao_test.tsv
 litsea evaluate ./models/lao_pos.model lao_hvulao_test_pos.tsv
+```
+
+## Build the Models
+
+These steps make `lao.model` and `lao_pos.model` from the data, the same files
+as the bundled ones. Paste the commands into one shell, from the top: later ones
+use the variables that earlier ones set. All the files they make go to
+`data/lao`, which git ignores.
+
+### 1. Get Litsea
+
+You need git, bash, Python 3 and
+[Rust](../getting-started/installation.md#prerequisites). If you have done this
+for another language, skip it and go on in the directory of your clone:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. Fetch the Data
+
+This fetches HVULao_NLP at commit ec8be4f1:
+
+```sh
+hvu=$(bash scripts/corpus/download_hvulao.sh -o data/lao)
+```
+
+### 3. Make the Corpus
+
+There are two corpora of the training split, both with the spaces of the raw
+sentences (see [Training Corpus](#training-corpus)). The second, for the POS
+model, has the tags mapped to UPOS (see [POS Tags](#pos-tags)) and leaves out
+the lines that have no tags in the data:
+
+```sh
+scripts/corpus/corpus_hvulao.py "$hvu" data/lao/corpus.tsv
+scripts/corpus/corpus_hvulao.py --pos "$hvu" data/lao/corpus_pos.tsv
+```
+
+### 4. Train the Models
+
+The first command makes the segmentation model, the second the model that also
+tags the words:
+
+```sh
+litsea train -l lao --epochs 10 --tag-free data/lao/corpus.tsv data/lao/lao.model
+litsea train -l lao --pos --epochs 50 --stage2-features balanced data/lao/corpus_pos.tsv data/lao/lao_pos.model
+```
+
+They use about 1.5 GB and 2.4 GB of memory.
+
+### 5. Segment a Text
+
+The output is that of the [Example](#example):
+
+```sh
+echo "ພວກເຮົາໄປໂຮງຮຽນ ແລະ ຫ້ອງສະໝຸດ" | litsea segment data/lao/lao.model
+echo "ມື້ນີ້ອາກາດດີຫຼາຍ ຂ້ອຍຈະໄປຫຼິ້ນ" | litsea segment data/lao/lao_pos.model
 ```
 
 ## License of the Training Data

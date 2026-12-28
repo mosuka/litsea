@@ -169,7 +169,7 @@ The GSD test split is in `resources/eval/` (`french_gsd_test.tsv`).
 - **Training options**: `--tag-free`, the base templates and
   `TW`, 20 epochs of Averaged Perceptron training, collapsed to one
   weight per feature, not pruned (9,458 features) -- see
-  [Training Procedure](../pre-trained-models.md#training-procedure)
+  [Build the Models](#build-the-models)
 - **Word F1 (held-out)**: 99.78% on GSD (precision 99.76%, recall 99.80%)
 - **Boundary F1 (held-out)**: 99.89% on GSD
 - **File size**: ~255 KB
@@ -182,6 +182,71 @@ The GSD test split is in `resources/eval/` (`french_gsd_test.tsv`).
 - **Tagged Word F1 (held-out)**: 94.77% on GSD
 - **File size**: ~4.8 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#french_posmodel)
+
+## Build the Models
+
+These steps make `french.model` and `french_pos.model` from the treebanks, the
+same files as the bundled ones. Paste the commands into one shell, from the top:
+later ones use the variables that earlier ones set. All the files they make go
+to `data/french`, which git ignores.
+
+### 1. Get Litsea
+
+You need git, bash and [Rust](../getting-started/installation.md#prerequisites).
+If you have done this for another language, skip it and go on in the directory
+of your clone:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. Fetch the Data
+
+This fetches UD French-GSD, UD French-ParisStories and UD French-Rhapsodie, from
+UD release r2.19:
+
+```sh
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l fr -o data/french)
+parisstories=$(bash scripts/corpus/download_udtreebank.sh -l fr-parisstories -o data/french)
+rhapsodie=$(bash scripts/corpus/download_udtreebank.sh -l fr-rhapsodie -o data/french)
+```
+
+### 3. Make the Corpus
+
+The corpus is the train splits of the three treebanks. [`litsea corpus
+augment`](../litsea-cli/corpus.md#corpus-augment) rewrites half of the sentences
+in a typeset style (see [Typography](#typography)) and adds sentences for titles
+and initials, and [`litsea corpus join`](../litsea-cli/corpus.md#corpus-join)
+joins some of the sentences into one line:
+
+```sh
+litsea corpus convert "$gsd" "$parisstories" "$rhapsodie" data/french/converted.tsv
+litsea corpus augment -l french data/french/converted.tsv data/french/augmented.tsv
+litsea corpus join data/french/augmented.tsv data/french/corpus.tsv
+```
+
+### 4. Train the Models
+
+The first command makes the segmentation model, the second the model that also
+tags the words:
+
+```sh
+litsea train -l french --epochs 20 --tag-free data/french/corpus.tsv data/french/french.model
+litsea train -l french --pos --epochs 20 --stage2-features full data/french/corpus.tsv data/french/french_pos.model
+```
+
+They use about 3.1 GB and 5.6 GB of memory.
+
+### 5. Segment a Text
+
+The output is that of the [Example](#example):
+
+```sh
+echo "L’école est fermée aujourd’hui, mais le marché du samedi reste ouvert." | litsea segment data/french/french.model
+echo "Je suis allé au marché avec des amis." | litsea segment data/french/french_pos.model
+```
 
 ## License of the Training Data
 

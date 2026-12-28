@@ -12,7 +12,7 @@ litsea train -l english --epochs 100 joined.tsv my.model
 ```
 
 どの言語にどれが必要かは[コーパスの準備](../training-guide/preparing-corpus.md)に、同梱モデル
-それぞれのコマンドは[学習手順](../pre-trained-models.md#学習手順)にあります。
+それぞれのコマンドは各言語のページにあります（[学習手順](../pre-trained-models.md#学習手順)を参照）。
 
 ## corpus convert
 

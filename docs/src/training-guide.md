@@ -84,8 +84,9 @@ The corpora of some bundled models have further steps:
   and the Classical Tibetan corpus from Tibetan in Digital Communication
   through `scripts/corpus/corpus_tibetan.py`, rather than from a treebank.
 
-[Training Procedure](pre-trained-models.md#training-procedure) has the
-commands and the settings of every bundled model.
+The page of each language has the commands that make its bundled models, to copy
+and run; [Training Procedure](pre-trained-models.md#training-procedure) has the
+settings of all of them and the links to the pages.
 
 ## Additional Topics
 

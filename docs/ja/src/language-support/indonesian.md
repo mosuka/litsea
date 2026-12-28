@@ -273,7 +273,7 @@ litsea evaluate models/indonesian_pos.model /tmp/id_csui_test.tsv
   つないだもの（5,290 行、空白保持 TSV コーパス）
 - **学習オプション**: `--tag-free`、ベーステンプレートと `TW` と `WD1`、平均化パーセプトロンの学習を
   20 エポック、特徴量ごとに 1 つの重みに集約、剪定なし（9,876 特徴量） --
-  [学習手順](../pre-trained-models.md#学習手順)を参照
+  [モデルを作る](#モデルを作る)を参照
 - **単語 F1（held-out）**: PUD の Wikipedia の文で 99.63%（適合率 99.70%、再現率 99.56%）、
   GSD で 99.57%、CSUI で 99.42%
 - **境界 F1（held-out）**: PUD の Wikipedia の文で 99.86%、GSD で 99.84%、CSUI で 99.79%
@@ -289,6 +289,68 @@ litsea evaluate models/indonesian_pos.model /tmp/id_csui_test.tsv
   92.60%
 - **ファイルサイズ**: 約 2.7 MB
 - **詳細**: [事前学習済みモデル](../pre-trained-models.md#indonesian_posmodel)を参照
+
+## モデルを作る
+
+ツリーバンクから `indonesian.model` と `indonesian_pos.model` を作る手順です。同梱モデルと同じファイルができます。
+1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
+できるファイルはすべて、git が無視する `data/indonesian` に入ります。
+
+### 1. Litsea を用意する
+
+git、bash、[Rust](../getting-started/installation.md#前提条件)が必要です。
+ほかの言語の手順で済ませていれば、ここは飛ばし、clone したディレクトリで続けてください:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. データを取得する
+
+UD Indonesian-GSD、UD Indonesian-CSUI、UD Indonesian-PUD のリリース r2.19 を取得します:
+
+```sh
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l id -o data/indonesian)
+csui=$(bash scripts/corpus/download_udtreebank.sh -l id-csui -o data/indonesian)
+pud=$(bash scripts/corpus/download_udtreebank.sh -l id-pud -o data/indonesian)
+```
+
+### 3. コーパスを作る
+
+コーパスは、GSD と CSUI の train 分割と、`awk` のコマンドが取り出す PUD のニュースです。
+PUD の残りの半分（Wikipedia）はゴールドファイルに使います。
+[`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment) が GSD のテキストを直し（[ツリーバンクのテキスト](#ツリーバンクのテキスト)を参照）、
+一部の文の `persen` を `%` に書き換え、略語と付く語のための文を足し、
+[`litsea corpus join`](../litsea-cli/corpus.md#corpus-join) が一部の文を 1 行につなぎます:
+
+```sh
+awk '/^# sent_id/ { news = / = n/ } news' "$pud" > data/indonesian/pud_news.conllu
+litsea corpus convert "$gsd" "$csui" data/indonesian/pud_news.conllu data/indonesian/converted.tsv
+litsea corpus augment -l indonesian data/indonesian/converted.tsv data/indonesian/augmented.tsv
+litsea corpus join data/indonesian/augmented.tsv data/indonesian/corpus.tsv
+```
+
+### 4. モデルを学習する
+
+1 つ目のコマンドが分割モデルを、2 つ目が品詞も付けるモデルを作ります:
+
+```sh
+litsea train -l indonesian --epochs 20 --tag-free data/indonesian/corpus.tsv data/indonesian/indonesian.model
+litsea train -l indonesian --pos --epochs 20 --stage2-features full data/indonesian/corpus.tsv data/indonesian/indonesian_pos.model
+```
+
+メモリは、1 つ目で 1.7 GB、2 つ目で 2.9 GB ほど使います。
+
+### 5. テキストを分割する
+
+[使用例](#使用例)と同じ出力になります:
+
+```sh
+echo "Harga beras naik 7,3% pada tahun 2008-2012." | litsea segment data/indonesian/indonesian.model
+echo "Bukunya ada di rumah Prof. Budi." | litsea segment data/indonesian/indonesian_pos.model
+```
 
 ## 学習データのライセンス
 

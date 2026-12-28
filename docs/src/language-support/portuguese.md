@@ -220,7 +220,7 @@ awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = CF/' "$test" > /tmp/bosque_fol
 - **Training options**: `--tag-free`, the base templates and
   `TW`, 20 epochs of Averaged Perceptron training, collapsed to one
   weight per feature, not pruned (14,801 features) -- see
-  [Training Procedure](../pre-trained-models.md#training-procedure)
+  [Build the Models](#build-the-models)
 - **Word F1 (held-out)**: 99.78% on Alienista (precision 99.81%, recall
   99.75%), 99.92% on Porttinari
 - **Boundary F1 (held-out)**: 99.92% on Alienista, 99.97% on Porttinari
@@ -234,6 +234,77 @@ awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = CF/' "$test" > /tmp/bosque_fol
 - **Tagged Word F1 (held-out)**: 92.49% on Alienista, 94.89% on Porttinari
 - **File size**: ~5.2 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#portuguese_posmodel)
+
+## Build the Models
+
+These steps make `portuguese.model` and `portuguese_pos.model` from the
+treebanks, the same files as the bundled ones. Paste the commands into one
+shell, from the top: later ones use the variables that earlier ones set. All the
+files they make go to `data/portuguese`, which git ignores.
+
+### 1. Get Litsea
+
+You need git, bash and [Rust](../getting-started/installation.md#prerequisites).
+If you have done this for another language, skip it and go on in the directory
+of your clone:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. Fetch the Data
+
+This fetches six treebanks: UD Portuguese-Bosque, -Porttinari, -PetroGold,
+-PortJur, -DANTEStocks and -Alienista, from UD release r2.19:
+
+```sh
+bosque=$(bash scripts/corpus/download_udtreebank.sh -l pt-bosque -o data/portuguese)
+porttinari=$(bash scripts/corpus/download_udtreebank.sh -l pt -o data/portuguese)
+petrogold=$(bash scripts/corpus/download_udtreebank.sh -l pt-petrogold -o data/portuguese)
+portjur=$(bash scripts/corpus/download_udtreebank.sh -l pt-portjur -o data/portuguese)
+dantestocks=$(bash scripts/corpus/download_udtreebank.sh -l pt-dantestocks -o data/portuguese)
+alienista=$(bash scripts/corpus/download_udtreebank.sh -l pt-alienista -o data/portuguese)
+```
+
+### 3. Make the Corpus
+
+The corpus is the train splits of the six treebanks. The `awk` command keeps
+only the sentences of Bosque that are from Folha de S. Paulo (see [License of
+the Training Data](#license-of-the-training-data)). [`litsea corpus
+augment`](../litsea-cli/corpus.md#corpus-augment) adds sentences for titles and
+initials, and [`litsea corpus join`](../litsea-cli/corpus.md#corpus-join) joins
+some of the sentences into one line:
+
+```sh
+awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = CF/' "$bosque" > data/portuguese/bosque_folha.conllu
+litsea corpus convert data/portuguese/bosque_folha.conllu "$porttinari" "$petrogold" "$portjur" \
+  "$dantestocks" "$alienista" data/portuguese/converted.tsv
+litsea corpus augment -l portuguese data/portuguese/converted.tsv data/portuguese/augmented.tsv
+litsea corpus join data/portuguese/augmented.tsv data/portuguese/corpus.tsv
+```
+
+### 4. Train the Models
+
+The first command makes the segmentation model, the second the model that also
+tags the words:
+
+```sh
+litsea train -l portuguese --epochs 20 --tag-free data/portuguese/corpus.tsv data/portuguese/portuguese.model
+litsea train -l portuguese --pos --epochs 20 --stage2-features full data/portuguese/corpus.tsv data/portuguese/portuguese_pos.model
+```
+
+They use about 4.2 GB and 7.6 GB of memory.
+
+### 5. Segment a Text
+
+The output is that of the [Example](#example):
+
+```sh
+echo "Os alunos sentaram-se. A aula do Dr. Costa começou." | litsea segment data/portuguese/portuguese.model
+echo "Vou comprá-lo amanhã no mercado do bairro." | litsea segment data/portuguese/portuguese_pos.model
+```
 
 ## License of the Training Data
 

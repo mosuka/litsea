@@ -205,7 +205,7 @@ awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = CF/' "$test" > /tmp/bosque_fol
 - **学習オプション**: `--tag-free`、ベーステンプレートと `TW`、
   Averaged Perceptron を 20 エポック学習、特徴量ごとに 1 つの重みへ畳み込み、
   剪定なし（14,801 特徴量） -- 詳しい手順は
-  [学習手順](../pre-trained-models.md#学習手順)を参照
+  [モデルを作る](#モデルを作る)を参照
 - **単語 F1（held-out）**: Alienista で 99.78%（適合率 99.81%、再現率 99.75%）、
   Porttinari で 99.92%
 - **境界 F1（held-out）**: Alienista で 99.92%、Porttinari で 99.97%
@@ -219,6 +219,72 @@ awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = CF/' "$test" > /tmp/bosque_fol
 - **タグ付き単語 F1（held-out）**: Alienista で 92.49%、Porttinari で 94.89%
 - **ファイルサイズ**: 約 5.2 MB
 - **詳細**: [事前学習済みモデル](../pre-trained-models.md#portuguese_posmodel)を参照
+
+## モデルを作る
+
+ツリーバンクから `portuguese.model` と `portuguese_pos.model` を作る手順です。同梱モデルと同じファイルができます。
+1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
+できるファイルはすべて、git が無視する `data/portuguese` に入ります。
+
+### 1. Litsea を用意する
+
+git、bash、[Rust](../getting-started/installation.md#前提条件)が必要です。
+ほかの言語の手順で済ませていれば、ここは飛ばし、clone したディレクトリで続けてください:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. データを取得する
+
+6 つのツリーバンク、UD Portuguese-Bosque、-Porttinari、-PetroGold、-PortJur、-DANTEStocks、-Alienista のリリース r2.19 を取得します:
+
+```sh
+bosque=$(bash scripts/corpus/download_udtreebank.sh -l pt-bosque -o data/portuguese)
+porttinari=$(bash scripts/corpus/download_udtreebank.sh -l pt -o data/portuguese)
+petrogold=$(bash scripts/corpus/download_udtreebank.sh -l pt-petrogold -o data/portuguese)
+portjur=$(bash scripts/corpus/download_udtreebank.sh -l pt-portjur -o data/portuguese)
+dantestocks=$(bash scripts/corpus/download_udtreebank.sh -l pt-dantestocks -o data/portuguese)
+alienista=$(bash scripts/corpus/download_udtreebank.sh -l pt-alienista -o data/portuguese)
+```
+
+### 3. コーパスを作る
+
+コーパスは 6 つのツリーバンクの train 分割です。
+`awk` のコマンドは、Bosque から Folha de S. Paulo の文だけを残します
+（[学習データのライセンス](#学習データのライセンス)を参照）。
+[`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment) が敬称とイニシャルのための文を足し、
+[`litsea corpus join`](../litsea-cli/corpus.md#corpus-join) が一部の文を 1 行につなぎます:
+
+```sh
+awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = CF/' "$bosque" > data/portuguese/bosque_folha.conllu
+litsea corpus convert data/portuguese/bosque_folha.conllu "$porttinari" "$petrogold" "$portjur" \
+  "$dantestocks" "$alienista" data/portuguese/converted.tsv
+litsea corpus augment -l portuguese data/portuguese/converted.tsv data/portuguese/augmented.tsv
+litsea corpus join data/portuguese/augmented.tsv data/portuguese/corpus.tsv
+```
+
+### 4. モデルを学習する
+
+1 つ目のコマンドが分割モデルを、2 つ目が品詞も付けるモデルを作ります:
+
+```sh
+litsea train -l portuguese --epochs 20 --tag-free data/portuguese/corpus.tsv data/portuguese/portuguese.model
+litsea train -l portuguese --pos --epochs 20 --stage2-features full data/portuguese/corpus.tsv data/portuguese/portuguese_pos.model
+```
+
+メモリは、1 つ目で 4.2 GB、2 つ目で 7.6 GB ほど使います。
+
+### 5. テキストを分割する
+
+[使用例](#使用例)と同じ出力になります:
+
+```sh
+echo "Os alunos sentaram-se. A aula do Dr. Costa começou." | litsea segment data/portuguese/portuguese.model
+echo "Vou comprá-lo amanhã no mercado do bairro." | litsea segment data/portuguese/portuguese_pos.model
+```
 
 ## 学習データのライセンス
 

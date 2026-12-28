@@ -18,8 +18,8 @@ litsea train -l japanese --epochs 50 corpus.txt my.model
 
 文字と文字の間のすべての位置について、そこから語が始まるかどうかを判定する
 [Averaged Perceptron](../algorithm/averaged-perceptron.md) を学習し、その重みを分割モデルと
-して書き出します。同梱の分割モデルも、このコマンドで作ります。それぞれのコーパスと
-オプションは[学習手順](../pre-trained-models.md#学習手順)にあります。
+して書き出します。同梱の分割モデルも、このコマンドで作ります。それぞれの
+オプションと、コマンドへのリンクは[学習手順](../pre-trained-models.md#学習手順)にあります。
 
 ```mermaid
 flowchart TD

@@ -18,7 +18,8 @@ jobs:
   # `some-with-excludes` an exclusion is final. The exceptions are the pages of
   # the C API and of the Go, .NET, Java and Android bindings, which have the
   # filters c_docs, go_docs, dotnet_docs, java_docs and android_docs, and the
-  # pages that list every language or every model, which have core_docs.
+  # pages of the languages and those that list every language or every model,
+  # which have core_docs.
   #
   # Only pull requests are filtered. A push to main and a manual run set every
   # output to true and run every job, so a filter that misses something a job
@@ -101,10 +102,10 @@ jobs:
             # core_docs: the pages those checks read, as c_docs below.
             core_docs:
               - 'docs/src/algorithm/character-type-classification.md'
-              - 'docs/src/language-support/overview.md'
+              - 'docs/src/language-support/*.md'
               - 'docs/src/pre-trained-models.md'
               - 'docs/ja/src/algorithm/character-type-classification.md'
-              - 'docs/ja/src/language-support/overview.md'
+              - 'docs/ja/src/language-support/*.md'
               - 'docs/ja/src/pre-trained-models.md'
             # c: the C tests and the archive of a release, which holds the
             # root LICENSE. The parity test reads the fixtures of litsea-wasm.

@@ -221,8 +221,8 @@ litsea evaluate models/persian_pos.model /tmp/persian_test.tsv
   (19,667 lines, space-preserving TSV corpus)
 - **Training options**: `--tag-free`, the base templates, `TW` and `WD1`, 20
   epochs of Averaged Perceptron training, collapsed to one weight per feature, not
-  pruned (11,867 features, 4,775 of them `WD1`) -- see [Training
-  Procedure](../pre-trained-models.md#training-procedure)
+  pruned (11,867 features, 4,775 of them `WD1`) -- see [Build
+  the Models](#build-the-models)
 - **Word F1 (held-out)**: 99.76% (precision 99.81%, recall 99.71%)
 - **Boundary F1 (held-out)**: 99.91%
 - **File size**: ~390 KB
@@ -235,6 +235,65 @@ litsea evaluate models/persian_pos.model /tmp/persian_test.tsv
 - **Tagged Word F1 (held-out)**: 94.66%
 - **File size**: ~4.5 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#persian_posmodel)
+
+## Build the Models
+
+These steps make `persian.model` and `persian_pos.model` from the treebank, the
+same files as the bundled ones. Paste the commands into one shell, from the top:
+later ones use the variables that earlier ones set. All the files they make go
+to `data/persian`, which git ignores.
+
+### 1. Get Litsea
+
+You need git, bash and [Rust](../getting-started/installation.md#prerequisites).
+If you have done this for another language, skip it and go on in the directory
+of your clone:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. Fetch the Data
+
+This fetches UD Persian-PerDT from UD release r2.19:
+
+```sh
+perdt=$(bash scripts/corpus/download_udtreebank.sh -l fa -o data/persian)
+```
+
+### 3. Make the Corpus
+
+The corpus is the train split with the spaces of its text. [`litsea corpus
+join`](../litsea-cli/corpus.md#corpus-join) joins some of the sentences into one
+line:
+
+```sh
+litsea corpus convert "$perdt" data/persian/converted.tsv
+litsea corpus join data/persian/converted.tsv data/persian/corpus.tsv
+```
+
+### 4. Train the Models
+
+The first command makes the segmentation model, the second the model that also
+tags the words:
+
+```sh
+litsea train -l persian --epochs 20 --tag-free data/persian/corpus.tsv data/persian/persian.model
+litsea train -l persian --pos --epochs 20 --stage2-features full data/persian/corpus.tsv data/persian/persian_pos.model
+```
+
+They use about 3.2 GB and 5.8 GB of memory.
+
+### 5. Segment a Text
+
+The output is that of the [Example](#example):
+
+```sh
+echo "این چیست؟ آن کتاب من است." | litsea segment data/persian/persian.model
+echo "کتابش را به من داد." | litsea segment data/persian/persian_pos.model
+```
 
 ## License of the Training Data
 

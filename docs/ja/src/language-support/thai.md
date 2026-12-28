@@ -101,7 +101,7 @@ train split と出典の文書を共有しているため（test split の 187 �
   #336）と `QW` 文字 4-gram（issue #343）あり、Averaged Perceptron を 10
   エポック学習、特徴量ごとに 1 つの重みへ畳み込み、`|weight|` 上位 17,500
   特徴量に剪定（剪定前は 62,075 特徴量）した後、その特徴量だけで学習し直し
-  -- 詳しい手順は[学習手順](../pre-trained-models.md#学習手順)を参照。
+  -- 詳しい手順は[モデルを作る](#モデルを作る)を参照。
   エポック数は、2 回目の学習をしないときに選びました。35,000 に剪定したときの
   dev の単語 F1 は、5、10、20、30、50、100、150 エポックで 87.52%、88.20%、
   88.09%、88.24%、88.22%、88.00%、87.84% で、10 エポックで 35,000 特徴量は、
@@ -191,6 +191,59 @@ dev の最良の単語 F1 は 82.76% から 87.52% に、held-out の単語 F1 �
 なしで 87.52% でした。そのため `thai.model` は 20,000 から 35,000 特徴量に
 増えました。`--prune` が 2 回目の学習をするようになってからは 17,500 個です
 （issue #504）。held-out の test 分割を持つ言語のうち、これより低いのは[ラオ語](lao.md)だけです（85.36%、別のデータセットでの値）。train 分割のない広東語は、学習から除いた文書でこれより低い値です。
+
+## モデルを作る
+
+ツリーバンクから `thai.model` と `thai_pos.model` を作る手順です。同梱モデルと同じファイルができます。
+1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
+できるファイルはすべて、git が無視する `data/thai` に入ります。
+
+### 1. Litsea を用意する
+
+git、bash、[Rust](../getting-started/installation.md#前提条件)が必要です。
+ほかの言語の手順で済ませていれば、ここは飛ばし、clone したディレクトリで続けてください:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. データを取得する
+
+UD Thai-TUD のリリース r2.19 を取得します:
+
+```sh
+tud=$(bash scripts/corpus/download_udtreebank.sh -l th -o data/thai)
+```
+
+### 3. コーパスを作る
+
+コーパスは train 分割で、テキストの空白を保持します（issue #332）:
+
+```sh
+litsea corpus convert "$tud" data/thai/corpus.tsv
+```
+
+### 4. モデルを学習する
+
+1 つ目のコマンドが分割モデルを、2 つ目が品詞も付けるモデルを作ります:
+
+```sh
+litsea train -l thai --epochs 10 --prune 17500 data/thai/corpus.tsv data/thai/thai.model
+litsea train -l thai --pos --epochs 20 --stage2-features full data/thai/corpus.tsv data/thai/thai_pos.model
+```
+
+メモリは、1 つ目で 0.7 GB、2 つ目で 0.8 GB ほど使います。
+
+### 5. テキストを分割する
+
+[使用例](#使用例)と同じ出力になります:
+
+```sh
+echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment data/thai/thai.model
+echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment data/thai/thai_pos.model
+```
 
 ## 使用例
 

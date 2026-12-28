@@ -197,7 +197,7 @@ split で学習しています。設定はすべて、事前に dev で決めま
 - **学習オプション**: tag-free、22 個の tag-free のベーステンプレートと
   `SY1`–`SY3`、Averaged Perceptron を 20 エポック学習、特徴量ごとに 1 つの
   重みへ畳み込み、剪定なし（22,995 特徴量） -- 詳しい手順は
-  [学習手順](../pre-trained-models.md#学習手順)を参照
+  [モデルを作る](#モデルを作る)を参照
 - **単語 F1（test）**: 90.93%（適合率 90.55%、再現率 91.32%）。コーパスの無作為な
   選択のシードを変えると（0〜7）、90.79%〜90.94%
 - **境界 F1（test）**: 96.50%
@@ -217,6 +217,66 @@ split で学習しています。設定はすべて、事前に dev で決めま
 - **単語 F1 / タグ付き単語 F1（TueCL の test）**: 87.51% / 70.57%
 - **ファイルサイズ**: 約 2.5 MB
 - **詳細**: [事前学習済みモデル](../pre-trained-models.md#vietnamese_posmodel)を参照
+
+## モデルを作る
+
+ツリーバンクから `vietnamese.model` と `vietnamese_pos.model` を作る手順です。同梱モデルと同じファイルができます。
+1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
+できるファイルはすべて、git が無視する `data/vietnamese` に入ります。
+
+### 1. Litsea を用意する
+
+git、bash、Perl、[Rust](../getting-started/installation.md#前提条件)が必要です。
+ほかの言語の手順で済ませていれば、ここは飛ばし、clone したディレクトリで続けてください:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. データを取得する
+
+UD Vietnamese-VTB のリリース r2.19 を取得します:
+
+```sh
+vtb=$(bash scripts/corpus/download_udtreebank.sh -l vi -o data/vietnamese)
+```
+
+### 3. コーパスを作る
+
+コーパスは train 分割と dev 分割で、テキストの空白を保持します
+（[train と dev での学習](#train-と-dev-での学習)を参照）。
+`perl` のコマンドは、dev にある 161 個の `LBKT` と `RBKT` のトークンを `(` と `)` に戻します。
+[`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment) が文の 4 分の 1 で句読点を語に付け（issue #333）、敬称のための文を足し、
+[`litsea corpus join`](../litsea-cli/corpus.md#corpus-join) が一部の文を 1 行につなぎます:
+
+```sh
+litsea corpus convert "$vtb" "${vtb%train.conllu}dev.conllu" data/vietnamese/converted.tsv
+perl -pi -e 's{(?<![^\t])LBKT/}{(/}g; s{(?<![^\t])RBKT/}{)/}g' data/vietnamese/converted.tsv
+litsea corpus augment -l vietnamese data/vietnamese/converted.tsv data/vietnamese/augmented.tsv
+litsea corpus join data/vietnamese/augmented.tsv data/vietnamese/corpus.tsv
+```
+
+### 4. モデルを学習する
+
+1 つ目のコマンドが分割モデルを、2 つ目が品詞も付けるモデルを作ります:
+
+```sh
+litsea train -l vietnamese --epochs 20 --tag-free data/vietnamese/corpus.tsv data/vietnamese/vietnamese.model
+litsea train -l vietnamese --pos --epochs 70 --stage2-features full data/vietnamese/corpus.tsv data/vietnamese/vietnamese_pos.model
+```
+
+メモリは、1 つ目で 0.4 GB、2 つ目で 0.7 GB ほど使います。
+
+### 5. テキストを分割する
+
+[使用例](#使用例)と同じ出力になります:
+
+```sh
+echo "Tôi là sinh viên trường Đại học Kinh tế Hà Nội." | litsea segment data/vietnamese/vietnamese.model
+echo "Ngày 2 tháng 9 năm 1945, Việt Nam tuyên bố độc lập." | litsea segment data/vietnamese/vietnamese_pos.model
+```
 
 ## 入力テキスト
 

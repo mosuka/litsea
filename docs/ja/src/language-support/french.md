@@ -161,7 +161,7 @@ GSD の test split は `resources/eval/` にあります（`french_gsd_test.tsv`
 - **学習オプション**: `--tag-free`、ベーステンプレートと `TW`、
   Averaged Perceptron を 20 エポック学習、特徴量ごとに 1 つの重みへ畳み込み、
   剪定なし（9,458 特徴量） -- 詳しい手順は
-  [学習手順](../pre-trained-models.md#学習手順)を参照
+  [モデルを作る](#モデルを作る)を参照
 - **単語 F1（held-out）**: GSD で 99.78%（適合率 99.76%、再現率 99.80%）
 - **境界 F1（held-out）**: GSD で 99.89%
 - **ファイルサイズ**: 約 255 KB
@@ -174,6 +174,66 @@ GSD の test split は `resources/eval/` にあります（`french_gsd_test.tsv`
 - **タグ付き単語 F1（held-out）**: GSD で 94.77%
 - **ファイルサイズ**: 約 4.8 MB
 - **詳細**: [事前学習済みモデル](../pre-trained-models.md#french_posmodel)を参照
+
+## モデルを作る
+
+ツリーバンクから `french.model` と `french_pos.model` を作る手順です。同梱モデルと同じファイルができます。
+1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
+できるファイルはすべて、git が無視する `data/french` に入ります。
+
+### 1. Litsea を用意する
+
+git、bash、[Rust](../getting-started/installation.md#前提条件)が必要です。
+ほかの言語の手順で済ませていれば、ここは飛ばし、clone したディレクトリで続けてください:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. データを取得する
+
+UD French-GSD、UD French-ParisStories、UD French-Rhapsodie のリリース r2.19 を取得します:
+
+```sh
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l fr -o data/french)
+parisstories=$(bash scripts/corpus/download_udtreebank.sh -l fr-parisstories -o data/french)
+rhapsodie=$(bash scripts/corpus/download_udtreebank.sh -l fr-rhapsodie -o data/french)
+```
+
+### 3. コーパスを作る
+
+コーパスは 3 つのツリーバンクの train 分割です。
+[`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment) が文の半分を組版のスタイルに書き換え（[組版](#組版)を参照）、
+敬称とイニシャルのための文を足し、
+[`litsea corpus join`](../litsea-cli/corpus.md#corpus-join) が一部の文を 1 行につなぎます:
+
+```sh
+litsea corpus convert "$gsd" "$parisstories" "$rhapsodie" data/french/converted.tsv
+litsea corpus augment -l french data/french/converted.tsv data/french/augmented.tsv
+litsea corpus join data/french/augmented.tsv data/french/corpus.tsv
+```
+
+### 4. モデルを学習する
+
+1 つ目のコマンドが分割モデルを、2 つ目が品詞も付けるモデルを作ります:
+
+```sh
+litsea train -l french --epochs 20 --tag-free data/french/corpus.tsv data/french/french.model
+litsea train -l french --pos --epochs 20 --stage2-features full data/french/corpus.tsv data/french/french_pos.model
+```
+
+メモリは、1 つ目で 3.1 GB、2 つ目で 5.6 GB ほど使います。
+
+### 5. テキストを分割する
+
+[使用例](#使用例)と同じ出力になります:
+
+```sh
+echo "L’école est fermée aujourd’hui, mais le marché du samedi reste ouvert." | litsea segment data/french/french.model
+echo "Je suis allé au marché avec des amis." | litsea segment data/french/french_pos.model
+```
 
 ## 学習データのライセンス
 

@@ -147,7 +147,7 @@ Kyoto のテキストには句読点がありません: train split で `PUNCT` 
 - **学習オプション**: tag-free、ベーステンプレートのみ、Averaged Perceptron を
   20 エポック学習、特徴量ごとに 1 つの重みへ畳み込み、`|weight|` 上位 20,000
   特徴量に剪定した後、その特徴量だけで学習し直し -- 詳しい手順は
-  [学習手順](../pre-trained-models.md#学習手順)を参照。2 回目の学習をせず
+  [モデルを作る](#モデルを作る)を参照。2 回目の学習をせず
   40,000 特徴量だった issue #504 より前は、LODO の値は 95.21% でした
 - **単語 F1（LODO）**: 95.16%（作品ごとに 81.59%〜99.07%）
 - **単語 F1（dev）**: 文ごとに 95.24%、段落ごとに 95.02%
@@ -167,6 +167,62 @@ Kyoto のテキストには句読点がありません: train split で `PUNCT` 
   98.02% / 86.58%
 - **ファイルサイズ**: 約 5.8 MB
 - **詳細**: [事前学習済みモデル](../pre-trained-models.md#classical_chinese_posmodel)を参照
+
+## モデルを作る
+
+ツリーバンクから `classical_chinese.model` と `classical_chinese_pos.model` を作る手順です。同梱モデルと同じファイルができます。
+1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
+できるファイルはすべて、git が無視する `data/classical_chinese` に入ります。
+
+### 1. Litsea を用意する
+
+git、bash、[Rust](../getting-started/installation.md#前提条件)が必要です。
+ほかの言語の手順で済ませていれば、ここは飛ばし、clone したディレクトリで続けてください:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. データを取得する
+
+UD Classical_Chinese-Kyoto のリリース r2.19 を取得します:
+
+```sh
+kyoto=$(bash scripts/corpus/download_udtreebank.sh -l lzh -o data/classical_chinese)
+```
+
+### 3. コーパスを作る
+
+コーパスは、train 分割の文の後に、その段落をつないだものです
+（[文と段落](#文と段落)を参照）:
+
+```sh
+litsea corpus convert --format space "$kyoto" data/classical_chinese/sentences.txt
+litsea corpus convert --format space --paragraphs "$kyoto" data/classical_chinese/paragraphs.txt
+cat data/classical_chinese/sentences.txt data/classical_chinese/paragraphs.txt > data/classical_chinese/corpus.txt
+```
+
+### 4. モデルを学習する
+
+1 つ目のコマンドが分割モデルを、2 つ目が品詞も付けるモデルを作ります:
+
+```sh
+litsea train -l classical_chinese --epochs 20 --tag-free --prune 20000 data/classical_chinese/corpus.txt data/classical_chinese/classical_chinese.model
+litsea train -l classical_chinese --pos --epochs 7 --stage2-features balanced data/classical_chinese/corpus.txt data/classical_chinese/classical_chinese_pos.model
+```
+
+メモリは、1 つ目で 0.9 GB、2 つ目で 2.4 GB ほど使います。
+
+### 5. テキストを分割する
+
+[使用例](#使用例)と同じ出力になります:
+
+```sh
+echo "學而時習之不亦說乎" | litsea segment data/classical_chinese/classical_chinese.model
+echo "子曰君子不器" | litsea segment data/classical_chinese/classical_chinese_pos.model
+```
 
 ## 学習データのライセンス
 

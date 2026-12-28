@@ -236,7 +236,7 @@ UD German-GSD は、複合語のハイフンの周りに空白があり、一部
 litsea train -l english --tag-free --epochs 100 --prune 7500 corpus.tsv models/english.model
 ```
 
-同梱モデルそれぞれのコマンドは、[学習手順](../pre-trained-models.md#学習手順)にあります。
+同梱モデルそれぞれのオプションは[学習手順](../pre-trained-models.md#学習手順)に、コマンドは各言語のページにあります。
 
 エポック数や tag-free/WC/TW/QW/SY/WD の判断を推測で決めないでください -- held-out の**dev** split（最後に一度だけ触れるべき test split には触れない）でスイープを行ってください。`litsea train --dev` は 1 回の学習ですべてのエポック数を採点します。大きさは、`--prune` の値をいくつか試してください（[剪定](../training-guide/training-models.md#剪定)を参照）。それぞれの最良エポック数で tag-free とタグありの比較、および（手順5に従って）WC ありとなし、TW ありとなし、QW ありとなし、音節を空白や記号で区切る言語では SY ありとなし、語をほかの語に続けて書く言語では WD ありとなしの比較を行ってください。例えば `TW` 導入前の英語のスイープでは、品質は20エポックでピークに達し、それ以降はわずかに悪化することがわかりました。`TW` を加えた後（issue #336）は、選ばれた設定が 100 エポック・10,000 特徴量への剪定に移りました -- 一発だけの低エポック実行ではモデルの実際の品質を過小評価してしまい、一発だけの高エポック実行では、すでに通り過ぎた収束点ではなく過学習が天井であるかのように見えてしまいます。
 
@@ -330,6 +330,8 @@ litsea evaluate models/english_pos.model resources/eval/english_ewt_test.tsv
 | `language-support/overview.md`（英語と日本語） | 3 つの表の、言語の行 | `test_the_documentation_has_every_language`、`test_the_documentation_has_the_character_types_of_every_language`、`test_the_documentation_has_the_properties_of_every_language` |
 | `algorithm/character-type-classification.md`（英語と日本語） | 「言語間の比較」の、言語の行 | `test_the_documentation_has_the_character_types_of_every_language` |
 | `pre-trained-models.md`（英語と日本語） | モデルごとの節 | `test_the_documentation_has_every_model` |
+| `pre-trained-models.md`（英語と日本語） | 「学習手順」の表の、言語の行。下の節へのリンクを付ける | `test_every_language_has_the_commands_of_its_models` |
+| `language-support/<language>.md`（英語と日本語） | 「モデルを作る」の節と、その 5 つの手順。[ドイツ語](german.md#モデルを作る)のページと同じ形にする。新しい clone でコマンドを流し、`models/` のファイルとバイト単位で同じものができることを確かめる | `test_every_language_has_the_commands_of_its_models`（コマンドの実行は除く） |
 
 **その言語のために書くテスト**（書かなくても、ほかのテストは失敗しません）:
 

@@ -299,8 +299,8 @@ litsea evaluate models/indonesian_pos.model /tmp/id_csui_test.tsv
   words, some sentences joined (5,290 lines, space-preserving TSV corpus)
 - **Training options**: `--tag-free`, the base templates, `TW` and `WD1`, 20
   epochs of Averaged Perceptron training, collapsed to one weight per feature, not
-  pruned (9,876 features) -- see [Training
-  Procedure](../pre-trained-models.md#training-procedure)
+  pruned (9,876 features) -- see [Build
+  the Models](#build-the-models)
 - **Word F1 (held-out)**: 99.63% on the Wikipedia sentences of PUD
   (precision 99.70%, recall 99.56%), 99.57% on GSD, 99.42% on CSUI
 - **Boundary F1 (held-out)**: 99.86% on the Wikipedia sentences of PUD,
@@ -317,6 +317,75 @@ litsea evaluate models/indonesian_pos.model /tmp/id_csui_test.tsv
   92.76% on GSD, 92.60% on CSUI
 - **File size**: ~2.7 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#indonesian_posmodel)
+
+## Build the Models
+
+These steps make `indonesian.model` and `indonesian_pos.model` from the
+treebanks, the same files as the bundled ones. Paste the commands into one
+shell, from the top: later ones use the variables that earlier ones set. All the
+files they make go to `data/indonesian`, which git ignores.
+
+### 1. Get Litsea
+
+You need git, bash and [Rust](../getting-started/installation.md#prerequisites).
+If you have done this for another language, skip it and go on in the directory
+of your clone:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. Fetch the Data
+
+This fetches UD Indonesian-GSD, UD Indonesian-CSUI and UD Indonesian-PUD, from
+UD release r2.19:
+
+```sh
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l id -o data/indonesian)
+csui=$(bash scripts/corpus/download_udtreebank.sh -l id-csui -o data/indonesian)
+pud=$(bash scripts/corpus/download_udtreebank.sh -l id-pud -o data/indonesian)
+```
+
+### 3. Make the Corpus
+
+The corpus is the train splits of GSD and CSUI and the news of PUD, which the
+`awk` command takes; the other half of PUD, from Wikipedia, is the gold file.
+[`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment) mends the text
+of GSD (see [The Text of the Treebanks](#the-text-of-the-treebanks)), writes
+`persen` as `%` in some of the sentences and adds sentences for abbreviations
+and for attached words, and [`litsea corpus
+join`](../litsea-cli/corpus.md#corpus-join) joins some of the sentences into one
+line:
+
+```sh
+awk '/^# sent_id/ { news = / = n/ } news' "$pud" > data/indonesian/pud_news.conllu
+litsea corpus convert "$gsd" "$csui" data/indonesian/pud_news.conllu data/indonesian/converted.tsv
+litsea corpus augment -l indonesian data/indonesian/converted.tsv data/indonesian/augmented.tsv
+litsea corpus join data/indonesian/augmented.tsv data/indonesian/corpus.tsv
+```
+
+### 4. Train the Models
+
+The first command makes the segmentation model, the second the model that also
+tags the words:
+
+```sh
+litsea train -l indonesian --epochs 20 --tag-free data/indonesian/corpus.tsv data/indonesian/indonesian.model
+litsea train -l indonesian --pos --epochs 20 --stage2-features full data/indonesian/corpus.tsv data/indonesian/indonesian_pos.model
+```
+
+They use about 1.7 GB and 2.9 GB of memory.
+
+### 5. Segment a Text
+
+The output is that of the [Example](#example):
+
+```sh
+echo "Harga beras naik 7,3% pada tahun 2008-2012." | litsea segment data/indonesian/indonesian.model
+echo "Bukunya ada di rumah Prof. Budi." | litsea segment data/indonesian/indonesian_pos.model
+```
 
 ## License of the Training Data
 

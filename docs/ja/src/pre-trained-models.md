@@ -422,7 +422,8 @@ dev 分割での選択、学習に使っていないツリーバンクでのス�
 
 ## 学習手順
 
-同梱モデルは、どれも 1 つのコマンドでコーパスから作ります:
+各言語のページに、データのダウンロードから 2 つのモデルを作るまでの、コピーして流せる
+コマンドがあります。下の表からたどれます。どのモデルも、1 つのコマンドでコーパスから作ります:
 
 ```sh
 # <language>.model
@@ -434,29 +435,29 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 
 | 言語 | 分割モデル | 品詞モデル |
 |----------|--------------------|-----------|
-| 日本語 | `--epochs 100 --prune 40000` | `--epochs 50 --stage2-features fast` |
-| 韓国語 | `--epochs 30 --tag-free` | `--epochs 20 --stage2-features full` |
-| 英語 | `--epochs 100 --tag-free --prune 7500` | `--epochs 50 --stage2-features full` |
-| 中国語 | `--epochs 150 --prune 60000` | `--epochs 50 --stage2-features balanced` |
-| タイ語 | `--epochs 10 --prune 17500` | `--epochs 20 --stage2-features full` |
-| 古典中国語 | `--epochs 20 --tag-free --prune 20000` | `--epochs 7 --stage2-features balanced` |
-| ベトナム語 | `--epochs 20 --tag-free` | `--epochs 70 --stage2-features full` |
-| 広東語 | `--epochs 30 --tag-free` | `--epochs 100 --stage2-features full` |
-| ラオ語 | `--epochs 10 --tag-free` | `--epochs 50 --stage2-features balanced` |
-| 古典チベット語 | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
-| フランス語 | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
-| スペイン語 | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
-| ポルトガル語 | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
-| ロシア語 | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
-| ドイツ語 | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
-| ペルシア語 | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
-| インドネシア語 | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
+| [日本語](language-support/japanese.md#モデルを作る) | `--epochs 100 --prune 40000` | `--epochs 50 --stage2-features fast` |
+| [韓国語](language-support/korean.md#モデルを作る) | `--epochs 30 --tag-free` | `--epochs 20 --stage2-features full` |
+| [英語](language-support/english.md#モデルを作る) | `--epochs 100 --tag-free --prune 7500` | `--epochs 50 --stage2-features full` |
+| [中国語](language-support/chinese.md#モデルを作る) | `--epochs 150 --prune 60000` | `--epochs 50 --stage2-features balanced` |
+| [タイ語](language-support/thai.md#モデルを作る) | `--epochs 10 --prune 17500` | `--epochs 20 --stage2-features full` |
+| [古典中国語](language-support/classical-chinese.md#モデルを作る) | `--epochs 20 --tag-free --prune 20000` | `--epochs 7 --stage2-features balanced` |
+| [ベトナム語](language-support/vietnamese.md#モデルを作る) | `--epochs 20 --tag-free` | `--epochs 70 --stage2-features full` |
+| [広東語](language-support/cantonese.md#モデルを作る) | `--epochs 30 --tag-free` | `--epochs 100 --stage2-features full` |
+| [ラオ語](language-support/lao.md#モデルを作る) | `--epochs 10 --tag-free` | `--epochs 50 --stage2-features balanced` |
+| [古典チベット語](language-support/classical-tibetan.md#モデルを作る) | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
+| [フランス語](language-support/french.md#モデルを作る) | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
+| [スペイン語](language-support/spanish.md#モデルを作る) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
+| [ポルトガル語](language-support/portuguese.md#モデルを作る) | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
+| [ロシア語](language-support/russian.md#モデルを作る) | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
+| [ドイツ語](language-support/german.md#モデルを作る) | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
+| [ペルシア語](language-support/persian.md#モデルを作る) | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
+| [インドネシア語](language-support/indonesian.md#モデルを作る) | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
 
 1 つのコーパスから、その言語の両方のモデルができます。`--pos` を付けなければ、
 `litsea train` はタグを使いません。ラオ語だけは、含む文の違う 2 つのコーパスがあります。
 
-同梱モデルは、以下のコーパスとこれらのコマンドで作りました。もう一度流すと、バイト単位で
-同じファイルができます（issue #504。Linux で確認）。10 の言語のコーパスの無作為な選択は
+同梱モデルは、各ページのコマンドで作りました。もう一度流すと、バイト単位で同じファイルが
+できます（issue #504。Linux で確認）。10 の言語のコーパスの無作為な選択は
 シードで決まり、指定しなければ 0 です。別のシードではスコアが少し変わります。シード 0〜7
 では、`vietnamese.model` の test 分割での単語 F1 は 90.79%〜90.94% でした。
 
@@ -468,14 +469,7 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 見られます）、単一の「正しい」エポック数があるわけではありません。剪定したモデルの
 大きさは、試したうちで、スコアが最良値から 1 標準誤差以内に収まる最も小さいものです。
 
-日本語のコーパスは、UD Japanese-GSD の train 分割です:
-
-```sh
-train=$(bash scripts/corpus/download_udtreebank.sh -l ja -o /tmp)
-litsea corpus convert --format space "$train" japanese_corpus.txt
-```
-
-以下のコーパスは、ラオ語と古典チベット語を除いて、`scripts/corpus/download_udtreebank.sh` が
+コーパスは、ラオ語と古典チベット語を除いて、`scripts/corpus/download_udtreebank.sh` が
 既定で clone する UD リリース r2.19 から作ります。
 
 韓国語・英語・ベトナム語・フランス語・スペイン語・ポルトガル語・ロシア語・ドイツ語・
@@ -485,195 +479,6 @@ litsea corpus convert --format space "$train" japanese_corpus.txt
 書き換え、`Prof.` などの敬称のための文を足します（issue #501。[コーパスの準備](training-guide/preparing-corpus.md#ツリーバンクにないもの)を参照）。
 ロシア語、ドイツ語、ペルシア語、インドネシア語以外のエポック数と特徴量セットは、文をつなぎ、敬称のための文を足す前に、
 1 行 1 文のコーパスで選んだもので、選び直していません。
-
-韓国語と英語のコーパスは、UD Korean-GSD と English-EWT の train 分割です。英語には
-敬称とイニシャルのための文を足します:
-
-```sh
-ko=$(bash scripts/corpus/download_udtreebank.sh -l ko -o /tmp)
-litsea corpus convert "$ko" /tmp/ko.tsv
-litsea corpus join /tmp/ko.tsv korean_corpus.tsv
-
-en=$(bash scripts/corpus/download_udtreebank.sh -l en -o /tmp)
-litsea corpus convert "$en" /tmp/en.tsv
-litsea corpus augment -l english /tmp/en.tsv /tmp/en_augmented.tsv
-litsea corpus join /tmp/en_augmented.tsv english_corpus.tsv
-```
-
-中国語のコーパスは、UD Chinese-GSD の train 分割（繁体字）の後に、UD
-Chinese-GSDSimp の train 分割（同じ文の簡体字）をつないだものです。どちらも
-リリース r2.19 から作ります（issue #331）:
-
-```sh
-gsd=$(bash scripts/corpus/download_udtreebank.sh -l zh -o /tmp)
-gsdsimp=$(bash scripts/corpus/download_udtreebank.sh -l zh-hans -o /tmp)
-litsea corpus convert --format space "$gsd" "$gsdsimp" chinese_corpus.txt
-```
-
-タイ語のコーパスは、リリース r2.19 の UD Thai-TUD の train 分割を、空白を
-保持して書き出したものです（issue #332）:
-
-```sh
-tud=$(bash scripts/corpus/download_udtreebank.sh -l th -o /tmp)
-litsea corpus convert "$tud" thai_corpus.tsv
-```
-
-古典中国語のコーパスは、リリース r2.19 の UD Classical_Chinese-Kyoto の train
-分割を、文の後に段落をつないで書き出したものです（issue #334）:
-
-```sh
-kyoto=$(bash scripts/corpus/download_udtreebank.sh -l lzh -o /tmp)
-litsea corpus convert --format space "$kyoto" /tmp/kyoto.txt
-litsea corpus convert --format space --paragraphs "$kyoto" /tmp/kyoto_par.txt
-cat /tmp/kyoto.txt /tmp/kyoto_par.txt > classical_chinese_corpus.txt
-```
-
-ベトナム語のコーパスは、リリース r2.19 の UD Vietnamese-VTB の train 分割と
-dev 分割を空白を保持して書き出し、dev の 161 個の `LBKT` と `RBKT` の
-トークンを `(` と `)` に戻し、文の 4 分の 1 を句読点を語に付けた形に
-書き換え（issue #333）、敬称のための文を足してから、一部の文を 1 行につないだものです:
-
-```sh
-vtb=$(bash scripts/corpus/download_udtreebank.sh -l vi -o /tmp)
-litsea corpus convert "$vtb" "${vtb%train.conllu}dev.conllu" /tmp/vi.tsv
-perl -pi -e 's{(?<![^\t])LBKT/}{(/}g; s{(?<![^\t])RBKT/}{)/}g' /tmp/vi.tsv
-litsea corpus augment -l vietnamese /tmp/vi.tsv /tmp/vi_augmented.tsv
-litsea corpus join /tmp/vi_augmented.tsv vietnamese_corpus.tsv
-```
-
-広東語のコーパスは、test 分割しかないリリース r2.19 の UD Cantonese-HK
-ツリーバンク全体を 5 回繰り返し、同じリリースの UD Chinese-GSD の train 分割を
-続けたものです（issue #382）:
-
-```sh
-hk=$(bash scripts/corpus/download_udtreebank.sh -l yue -o /tmp)
-gsd=$(bash scripts/corpus/download_udtreebank.sh -l zh -o /tmp)
-litsea corpus convert --format space "$hk" "$hk" "$hk" "$hk" "$hk" "$gsd" cantonese_corpus.txt
-```
-
-ラオ語のコーパスは、commit ec8be4f1 の HVULao_NLP の学習用の分割で、分割した文に
-生の文の空白を写したもの、品詞用にはそのタグを UPOS に対応付けたものです
-（issue #388）:
-
-```sh
-hvu=$(bash scripts/corpus/download_hvulao.sh -o /tmp)
-scripts/corpus/corpus_hvulao.py "$hvu" lao_corpus.tsv
-scripts/corpus/corpus_hvulao.py --pos "$hvu" lao_corpus_pos.tsv
-```
-
-フランス語のコーパスは、UD French-GSD、French-ParisStories、French-Rhapsodie の
-学習用の分割で、文の半分を組版のスタイルで書き換え（issue #437）、敬称とイニシャルの
-ための文を足してから、一部の文を 1 行につないだものです:
-
-```sh
-gsd=$(bash scripts/corpus/download_udtreebank.sh -l fr -o /tmp)
-parisstories=$(bash scripts/corpus/download_udtreebank.sh -l fr-parisstories -o /tmp)
-rhapsodie=$(bash scripts/corpus/download_udtreebank.sh -l fr-rhapsodie -o /tmp)
-litsea corpus convert "$gsd" "$parisstories" "$rhapsodie" /tmp/fr.tsv
-litsea corpus augment -l french /tmp/fr.tsv /tmp/fr_augmented.tsv
-litsea corpus join /tmp/fr_augmented.tsv french_corpus.tsv
-```
-
-古典チベット語のコーパスは、classical-tibetan-corpus の commit ef1be0ab の 4 つの
-テキストに、生のテキストの空白を戻したものです（issue #416）:
-
-```sh
-tib=$(bash scripts/corpus/download_tibetan.sh -o /tmp)
-scripts/corpus/corpus_tibetan.py --pos "$tib" classical_tibetan_corpus.tsv
-```
-
-スペイン語のコーパスは、UD Spanish-AnCora と Spanish-GSD の学習用の分割で、
-文の半分を組版のスタイルで書き換え（issue #474）、敬称のための文を足してから、
-一部の文を 1 行につないだものです:
-
-```sh
-ancora=$(bash scripts/corpus/download_udtreebank.sh -l es -o /tmp)
-gsd=$(bash scripts/corpus/download_udtreebank.sh -l es-gsd -o /tmp)
-litsea corpus convert "$ancora" "$gsd" /tmp/es.tsv
-litsea corpus augment -l spanish /tmp/es.tsv /tmp/es_augmented.tsv
-litsea corpus join /tmp/es_augmented.tsv spanish_corpus.tsv
-```
-
-ポルトガル語のコーパスは、6 つのツリーバンクの学習用の分割で、UD Portuguese-Bosque
-からは Folha de S. Paulo の文だけを使います（issue #465）。敬称とイニシャルのための
-文を足してから、一部の文を 1 行につなぎます:
-
-```sh
-bosque=$(bash scripts/corpus/download_udtreebank.sh -l pt-bosque -o /tmp)
-porttinari=$(bash scripts/corpus/download_udtreebank.sh -l pt -o /tmp)
-petrogold=$(bash scripts/corpus/download_udtreebank.sh -l pt-petrogold -o /tmp)
-portjur=$(bash scripts/corpus/download_udtreebank.sh -l pt-portjur -o /tmp)
-dantestocks=$(bash scripts/corpus/download_udtreebank.sh -l pt-dantestocks -o /tmp)
-alienista=$(bash scripts/corpus/download_udtreebank.sh -l pt-alienista -o /tmp)
-# Folha de S. Paulo の文だけ（ライセンスの節を参照）
-awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = CF/' "$bosque" > /tmp/bosque_folha.conllu
-litsea corpus convert /tmp/bosque_folha.conllu "$porttinari" "$petrogold" "$portjur" \
-  "$dantestocks" "$alienista" /tmp/pt.tsv
-litsea corpus augment -l portuguese /tmp/pt.tsv /tmp/pt_augmented.tsv
-litsea corpus join /tmp/pt_augmented.tsv portuguese_corpus.tsv
-```
-
-ロシア語のコーパスは、UD Russian-GSD と、詩を除いた Russian-Taiga の train 分割です
-（issue #467）。Taiga の本を児童書、ほかの本の順に 1 回、その後に Taiga の短い文章と GSD を 3 回ずつ入れます。本には
-数が少ないためです。文の半分を組版のスタイルに書き換え、略語のための文を足してから、
-一部の文を 1 行につなぎます:
-
-```sh
-gsd=$(bash scripts/corpus/download_udtreebank.sh -l ru -o /tmp)
-taiga=$(bash scripts/corpus/download_udtreebank.sh -l ru-taiga -o /tmp)
-# Taiga の児童書、ほかの本、詩を除いた短い文章（ライセンスの節を参照）
-awk 'BEGIN { RS = ""; ORS = "\n\n" } /# genre = fiction-kids/' \
-  "${taiga%a.conllu}"[a-e].conllu > /tmp/ru_kids.conllu
-awk 'BEGIN { RS = ""; ORS = "\n\n" } /# genre = nonfiction-academic-encycl/' \
-  "${taiga%a.conllu}"[a-e].conllu > /tmp/ru_books.conllu
-awk 'BEGIN { RS = ""; ORS = "\n\n" } !/# genre = (fiction-kids|nonfiction-academic-encycl|poetry)/' \
-  "${taiga%a.conllu}"[a-e].conllu > /tmp/ru_short.conllu
-litsea corpus convert /tmp/ru_kids.conllu /tmp/ru_books.conllu /tmp/ru_short.conllu \
-  /tmp/ru_short.conllu /tmp/ru_short.conllu "$gsd" "$gsd" "$gsd" /tmp/ru.tsv
-litsea corpus augment -l russian /tmp/ru.tsv /tmp/ru_augmented.tsv
-litsea corpus join /tmp/ru_augmented.tsv russian_corpus.tsv
-```
-
-このコーパスでの学習には、`russian_pos.model` で 33.6 GB、`russian.model` で 18.8 GB の
-メモリを使います。
-
-ドイツ語のコーパスは、新聞を除いた UD German-GSD の train 分割です（issue #439）。
-`litsea corpus augment` がテキストを直し、文の半分を組版のスタイルに書き換え、略語と序数の
-ための文を足してから、一部の文を 1 行につなぎます:
-
-```sh
-gsd=$(bash scripts/corpus/download_udtreebank.sh -l de -o /tmp)
-# 文 1501〜2200 の新聞を除く（ライセンスの節を参照）
-awk 'BEGIN { RS = ""; ORS = "\n\n" } { n = substr($4, 8) + 0 } n <= 1500 || n > 2200' \
-  "$gsd" > /tmp/de.conllu
-litsea corpus convert /tmp/de.conllu /tmp/de.tsv
-litsea corpus augment -l german /tmp/de.tsv /tmp/de_augmented.tsv
-litsea corpus join /tmp/de_augmented.tsv german_corpus.tsv
-```
-
-ペルシア語のコーパスは、UD Persian-PerDT の train 分割の一部の文を 1 行につないだもの
-です（issue #463）:
-
-```sh
-fa=$(bash scripts/corpus/download_udtreebank.sh -l fa -o /tmp)
-litsea corpus convert "$fa" /tmp/fa.tsv
-litsea corpus join /tmp/fa.tsv persian_corpus.tsv
-```
-
-インドネシア語のコーパスは、UD Indonesian-GSD と Indonesian-CSUI の train 分割と、UD Indonesian-PUD の
-ニュースです（issue #444）。`litsea corpus augment` が GSD のテキストを直し、一部の文の `persen` を `%` に
-書き換え、略語と付く語のための文を足してから、一部の文を 1 行につなぎます:
-
-```sh
-gsd=$(bash scripts/corpus/download_udtreebank.sh -l id -o /tmp)
-csui=$(bash scripts/corpus/download_udtreebank.sh -l id-csui -o /tmp)
-pud=$(bash scripts/corpus/download_udtreebank.sh -l id-pud -o /tmp)
-# ニュースだけを使う。PUD の残り半分（Wikipedia）はゴールドファイル
-awk '/^# sent_id/ { news = / = n/ } news' "$pud" > /tmp/id_pud_news.conllu
-litsea corpus convert "$gsd" "$csui" /tmp/id_pud_news.conllu /tmp/id.tsv
-litsea corpus augment -l indonesian /tmp/id.tsv /tmp/id_augmented.tsv
-litsea corpus join /tmp/id_augmented.tsv indonesian_corpus.tsv
-```
 
 ## タグなし（pointwise）モデル
 

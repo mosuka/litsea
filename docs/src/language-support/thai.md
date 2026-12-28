@@ -104,7 +104,7 @@ files also have sentences in the train split), so the
   #343), 10 epochs of Averaged Perceptron training, collapsed to one
   weight per feature, pruned to the top 17,500 features by `|weight|`
   (62,075 before pruning) and trained again with them -- see
-  [Training Procedure](../pre-trained-models.md#training-procedure). The
+  [Build the Models](#build-the-models). The
   epochs were chosen before the second training: pruned to 35,000 features,
   the dev Word F1 was 87.52%, 88.20%,
   88.09%, 88.24%, 88.22%, 88.00% and 87.84% at 5, 10, 20, 30, 50, 100 and
@@ -199,6 +199,62 @@ a second time, it has 17,500 (issue #504). Of the languages
 with a held-out test split, only [Lao](lao.md) scores lower (85.36%, on
 another dataset); Cantonese, which has no train split, scores lower on
 documents held out of training.
+
+## Build the Models
+
+These steps make `thai.model` and `thai_pos.model` from the treebank, the same
+files as the bundled ones. Paste the commands into one shell, from the top:
+later ones use the variables that earlier ones set. All the files they make go
+to `data/thai`, which git ignores.
+
+### 1. Get Litsea
+
+You need git, bash and [Rust](../getting-started/installation.md#prerequisites).
+If you have done this for another language, skip it and go on in the directory
+of your clone:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. Fetch the Data
+
+This fetches UD Thai-TUD from UD release r2.19:
+
+```sh
+tud=$(bash scripts/corpus/download_udtreebank.sh -l th -o data/thai)
+```
+
+### 3. Make the Corpus
+
+The corpus is the train split with the spaces of its text (issue #332):
+
+```sh
+litsea corpus convert "$tud" data/thai/corpus.tsv
+```
+
+### 4. Train the Models
+
+The first command makes the segmentation model, the second the model that also
+tags the words:
+
+```sh
+litsea train -l thai --epochs 10 --prune 17500 data/thai/corpus.tsv data/thai/thai.model
+litsea train -l thai --pos --epochs 20 --stage2-features full data/thai/corpus.tsv data/thai/thai_pos.model
+```
+
+They use about 0.7 GB and 0.8 GB of memory.
+
+### 5. Segment a Text
+
+The output is that of the [Example](#example):
+
+```sh
+echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment data/thai/thai.model
+echo "วันนี้อากาศดีมาก ฉันจะไปเดินเล่น" | litsea segment data/thai/thai_pos.model
+```
 
 ## Example
 

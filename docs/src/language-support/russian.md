@@ -250,8 +250,8 @@ litsea evaluate models/russian_pos.model /tmp/russian_test.tsv
   joined (124,421 lines, space-preserving TSV corpus)
 - **Training options**: `--tag-free`, the base templates and `TW`, 20 epochs
   of Averaged Perceptron training, collapsed to one weight per feature, not
-  pruned (23,964 features) -- see [Training
-  Procedure](../pre-trained-models.md#training-procedure)
+  pruned (23,964 features) -- see [Build
+  the Models](#build-the-models)
 - **Word F1 (held-out)**: 99.28% on GSD (precision 99.25%, recall 99.30%),
   99.23% on Taiga
 - **Boundary F1 (held-out)**: 99.68% on GSD, 99.67% on Taiga
@@ -267,6 +267,81 @@ litsea evaluate models/russian_pos.model /tmp/russian_test.tsv
   the books: its lexicon has 174,718 entries. Training it took 33.6 GB of
   memory
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#russian_posmodel)
+
+## Build the Models
+
+These steps make `russian.model` and `russian_pos.model` from the treebanks, the
+same files as the bundled ones. Paste the commands into one shell, from the top:
+later ones use the variables that earlier ones set. All the files they make go
+to `data/russian`, which git ignores.
+
+### 1. Get Litsea
+
+You need git, bash and [Rust](../getting-started/installation.md#prerequisites).
+If you have done this for another language, skip it and go on in the directory
+of your clone:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. Fetch the Data
+
+This fetches UD Russian-GSD and UD Russian-Taiga, from UD release r2.19:
+
+```sh
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l ru -o data/russian)
+taiga=$(bash scripts/corpus/download_udtreebank.sh -l ru-taiga -o data/russian)
+```
+
+### 3. Make the Corpus
+
+The corpus is the train splits of the two treebanks. The three `awk` commands
+take from Taiga the children's books, the other books, and the short texts
+without the poems (see [License of the Training
+Data](#license-of-the-training-data)). The books come once, and then the short
+texts and GSD three times each, since the books have few numbers. [`litsea
+corpus augment`](../litsea-cli/corpus.md#corpus-augment) rewrites half of the
+sentences in a typeset style (see [Typography](#typography)) and adds sentences
+for abbreviations, and [`litsea corpus
+join`](../litsea-cli/corpus.md#corpus-join) joins some of the sentences into one
+line:
+
+```sh
+awk 'BEGIN { RS = ""; ORS = "\n\n" } /# genre = fiction-kids/' \
+  "${taiga%a.conllu}"[a-e].conllu > data/russian/kids.conllu
+awk 'BEGIN { RS = ""; ORS = "\n\n" } /# genre = nonfiction-academic-encycl/' \
+  "${taiga%a.conllu}"[a-e].conllu > data/russian/books.conllu
+awk 'BEGIN { RS = ""; ORS = "\n\n" } !/# genre = (fiction-kids|nonfiction-academic-encycl|poetry)/' \
+  "${taiga%a.conllu}"[a-e].conllu > data/russian/short.conllu
+litsea corpus convert data/russian/kids.conllu data/russian/books.conllu data/russian/short.conllu \
+  data/russian/short.conllu data/russian/short.conllu "$gsd" "$gsd" "$gsd" data/russian/converted.tsv
+litsea corpus augment -l russian data/russian/converted.tsv data/russian/augmented.tsv
+litsea corpus join data/russian/augmented.tsv data/russian/corpus.tsv
+```
+
+### 4. Train the Models
+
+The first command makes the segmentation model, the second the model that also
+tags the words:
+
+```sh
+litsea train -l russian --epochs 20 --tag-free data/russian/corpus.tsv data/russian/russian.model
+litsea train -l russian --pos --epochs 20 --stage2-features full data/russian/corpus.tsv data/russian/russian_pos.model
+```
+
+They use about 18.8 GB and 33.6 GB of memory.
+
+### 5. Segment a Text
+
+The output is that of the [Example](#example):
+
+```sh
+echo "Кто-то пришёл из-за угла. Она жила на ул. Ленина." | litsea segment data/russian/russian.model
+echo "«Да», — сказал он." | litsea segment data/russian/russian_pos.model
+```
 
 ## License of the Training Data
 

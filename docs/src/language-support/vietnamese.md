@@ -209,7 +209,7 @@ The test split is in `resources/eval/`.
 - **Training options**: tag-free, the 22 tag-free base templates and
   `SY1`–`SY3`, 20 epochs of Averaged Perceptron training, collapsed to
   one weight per feature, not pruned (22,995 features) -- see
-  [Training Procedure](../pre-trained-models.md#training-procedure)
+  [Build the Models](#build-the-models)
 - **Word F1 (test)**: 90.93% (precision 90.55%, recall 91.32%). With other
   seeds of the random choices in the corpus (0 to 7), 90.79% to 90.94%
 - **Boundary F1 (test)**: 96.50%
@@ -229,6 +229,72 @@ The test split is in `resources/eval/`.
 - **Word F1 / Tagged Word F1 (TueCL test)**: 87.51% / 70.57%
 - **File size**: ~2.5 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#vietnamese_posmodel)
+
+## Build the Models
+
+These steps make `vietnamese.model` and `vietnamese_pos.model` from the
+treebank, the same files as the bundled ones. Paste the commands into one shell,
+from the top: later ones use the variables that earlier ones set. All the files
+they make go to `data/vietnamese`, which git ignores.
+
+### 1. Get Litsea
+
+You need git, bash, Perl and
+[Rust](../getting-started/installation.md#prerequisites). If you have done this
+for another language, skip it and go on in the directory of your clone:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. Fetch the Data
+
+This fetches UD Vietnamese-VTB from UD release r2.19:
+
+```sh
+vtb=$(bash scripts/corpus/download_udtreebank.sh -l vi -o data/vietnamese)
+```
+
+### 3. Make the Corpus
+
+The corpus is the train and dev splits with the spaces of their text (see
+[Training on Train and Dev](#training-on-train-and-dev)). The `perl` command
+turns the 161 `LBKT` and `RBKT` tokens of dev back into `(` and `)`. [`litsea
+corpus augment`](../litsea-cli/corpus.md#corpus-augment) attaches the
+punctuation to the words in a quarter of the sentences (issue #333) and adds
+sentences for titles, and [`litsea corpus
+join`](../litsea-cli/corpus.md#corpus-join) joins some of the sentences into one
+line:
+
+```sh
+litsea corpus convert "$vtb" "${vtb%train.conllu}dev.conllu" data/vietnamese/converted.tsv
+perl -pi -e 's{(?<![^\t])LBKT/}{(/}g; s{(?<![^\t])RBKT/}{)/}g' data/vietnamese/converted.tsv
+litsea corpus augment -l vietnamese data/vietnamese/converted.tsv data/vietnamese/augmented.tsv
+litsea corpus join data/vietnamese/augmented.tsv data/vietnamese/corpus.tsv
+```
+
+### 4. Train the Models
+
+The first command makes the segmentation model, the second the model that also
+tags the words:
+
+```sh
+litsea train -l vietnamese --epochs 20 --tag-free data/vietnamese/corpus.tsv data/vietnamese/vietnamese.model
+litsea train -l vietnamese --pos --epochs 70 --stage2-features full data/vietnamese/corpus.tsv data/vietnamese/vietnamese_pos.model
+```
+
+They use about 0.4 GB and 0.7 GB of memory.
+
+### 5. Segment a Text
+
+The output is that of the [Example](#example):
+
+```sh
+echo "Tôi là sinh viên trường Đại học Kinh tế Hà Nội." | litsea segment data/vietnamese/vietnamese.model
+echo "Ngày 2 tháng 9 năm 1945, Việt Nam tuyên bố độc lập." | litsea segment data/vietnamese/vietnamese_pos.model
+```
 
 ## Input Text
 
