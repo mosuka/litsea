@@ -177,7 +177,7 @@ bootstrap。SE は標準誤差）:
   コーパス）
 - **学習オプション**: `--tag-free`、ベーステンプレートと `TW`、
   `SY1`〜`SY7`、Averaged Perceptron で 20 エポック学習し、特徴量ごとに 1 つの重みに
-  畳み込み、剪定なし（91,086 特徴量）-- [学習手順](../pre-trained-models.md#学習手順)を
+  畳み込み、剪定なし（91,086 特徴量）-- [モデルを作る](#モデルを作る)を
   参照
 - **単語 F1（held-out）**: 上のとおり、3 組を合わせて 91.47%
 - **ファイルサイズ**: 約 3.7 MB
@@ -203,6 +203,59 @@ bootstrap。SE は標準誤差）:
 ```sh
 tib=$(bash scripts/corpus/download_tibetan.sh -o /tmp)
 scripts/corpus/corpus_tibetan.py --pos --part tail --lines pages "$tib" classical_tibetan_tidc_test.tsv
+```
+
+## モデルを作る
+
+データから `classical_tibetan.model` と `classical_tibetan_pos.model` を作る手順です。同梱モデルと同じファイルができます。
+1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
+できるファイルはすべて、git が無視する `data/classical_tibetan` に入ります。
+手順 4 の 2 つの学習は、それぞれ 4.2 GB と 7.5 GB ほどのメモリを使います。
+
+### 1. Litsea を用意する
+
+git、bash、Python 3、[Rust](../getting-started/installation.md#前提条件)が必要です。
+ほかの言語の手順で済ませていれば、ここは飛ばし、clone したディレクトリで続けてください:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. データを取得する
+
+classical-tibetan-corpus の commit ef1be0ab を取得します:
+
+```sh
+tib=$(bash scripts/corpus/download_tibetan.sh -o data/classical_tibetan)
+```
+
+### 3. コーパスを作る
+
+コーパスは、人手でタグを付けた 4 つのテキストで、生のテキストの空白を保持します
+（[学習コーパス](#学習コーパス)を参照）:
+
+```sh
+scripts/corpus/corpus_tibetan.py --pos "$tib" data/classical_tibetan/corpus.tsv
+```
+
+### 4. モデルを学習する
+
+1 つ目のコマンドが分割モデルを、2 つ目が品詞も付けるモデルを作ります:
+
+```sh
+litsea train -l classical_tibetan --epochs 20 --tag-free data/classical_tibetan/corpus.tsv data/classical_tibetan/classical_tibetan.model
+litsea train -l classical_tibetan --pos --epochs 20 --stage2-features full data/classical_tibetan/corpus.tsv data/classical_tibetan/classical_tibetan_pos.model
+```
+
+### 5. テキストを分割する
+
+[使用例](#使用例)と同じ出力になります:
+
+```sh
+echo "འདི་སྐད་བདག་གིས་ཐོས་པའི་དུས་གཅིག་ན།" | litsea segment data/classical_tibetan/classical_tibetan.model
+echo "སངས་རྒྱས་ལ་ཕྱག་འཚལ་ལོ། །" | litsea segment data/classical_tibetan/classical_tibetan_pos.model
 ```
 
 ## ユーザー辞書

@@ -78,8 +78,8 @@ scoring (see [Evaluation](../litsea/evaluation.md)).
   Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line))
 - **Training options**: `--tag-free`, 30 epochs of Averaged
   Perceptron training, collapsed to one weight per feature, not pruned
-  (3,133 features) -- see [Training
-  Procedure](../pre-trained-models.md#training-procedure) for the full recipe
+  (3,133 features) -- see [Build
+  the Models](#build-the-models) for the full recipe
 - **Word F1 (held-out)**: 99.90%
 - **Boundary F1 (held-out)**: 99.96%
 
@@ -114,8 +114,70 @@ excluded from scoring.
   signal without spaces
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#korean_posmodel)
 
+## Build the Models
+
+These steps make `korean.model` and `korean_pos.model` from the treebank, the
+same files as the bundled ones. Paste the commands into one shell, from the top:
+later ones use the variables that earlier ones set. All the files they make go
+to `data/korean`, which git ignores. The two trainings of step 4 use about 0.3
+GB and 0.6 GB of memory.
+
+### 1. Get Litsea
+
+You need git, bash and [Rust](../getting-started/installation.md#prerequisites).
+If you have done this for another language, skip it and go on in the directory
+of your clone:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. Fetch the Data
+
+This fetches UD Korean-GSD from UD release r2.19:
+
+```sh
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l ko -o data/korean)
+```
+
+### 3. Make the Corpus
+
+The corpus is the train split with the spaces of its text. [`litsea corpus
+join`](../litsea-cli/corpus.md#corpus-join) joins some of the sentences into one
+line:
+
+```sh
+litsea corpus convert "$gsd" data/korean/converted.tsv
+litsea corpus join data/korean/converted.tsv data/korean/corpus.tsv
+```
+
+### 4. Train the Models
+
+The first command makes the segmentation model, the second the model that also
+tags the words:
+
+```sh
+litsea train -l korean --epochs 30 --tag-free data/korean/corpus.tsv data/korean/korean.model
+litsea train -l korean --pos --epochs 20 --stage2-features full data/korean/corpus.tsv data/korean/korean_pos.model
+```
+
+### 5. Segment a Text
+
+The output is that of the [Example](#example):
+
+```sh
+echo "이 책은 매우 재미있다." | litsea segment data/korean/korean.model
+echo "이 책은 매우 재미있다." | litsea segment data/korean/korean_pos.model
+```
+
 ## Example
 
 ```sh
-echo "한국어 단어 분할 테스트입니다." | litsea segment ./models/korean.model
+echo "이 책은 매우 재미있다." | litsea segment ./models/korean.model
+# 이   책은   매우   재미있다 .
+
+echo "이 책은 매우 재미있다." | litsea segment ./models/korean_pos.model
+# 이/DET  /X 책은/NOUN  /X 매우/ADV  /X 재미있다/ADJ ./PUNCT
 ```

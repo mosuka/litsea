@@ -202,3 +202,98 @@ fn test_the_documentation_has_every_model() {
         assert_complete(path, &missing);
     }
 }
+
+/// Reads the commands of a section of a page.
+///
+/// # Arguments
+/// * `page` - The text of the page.
+/// * `heading` - The heading of the section, with its `##`.
+///
+/// # Returns
+/// The lines of each `sh` block of the section.
+fn commands<'a>(page: &'a str, heading: &str) -> Vec<Vec<&'a str>> {
+    let mut blocks: Vec<Vec<&str>> = Vec::new();
+    let (mut in_section, mut in_block) = (false, false);
+    for line in page.lines() {
+        if in_block {
+            in_block = line != "```";
+            if let (true, Some(block)) = (in_block, blocks.last_mut()) {
+                block.push(line);
+            }
+        } else if line.starts_with("## ") {
+            in_section = line == heading;
+        } else if in_section && line == "```sh" {
+            in_block = true;
+            blocks.push(Vec::new());
+        }
+    }
+    blocks
+}
+
+/// Reads the options of `litsea train` from the table of "Training Procedure".
+///
+/// # Arguments
+/// * `page` - The text of the page with the table.
+/// * `link` - What the row of the language links to.
+///
+/// # Returns
+/// The options of the segmentation model and of the POS model.
+fn train_options<'a>(page: &'a str, link: &str) -> Option<[&'a str; 2]> {
+    let row = page.lines().find(|line| line.starts_with("| ") && line.contains(link))?;
+    let cells: Vec<&str> = row.split('|').map(|cell| cell.trim().trim_matches('`')).collect();
+    (cells.len() == 5).then(|| [cells[2], cells[3]])
+}
+
+#[test]
+fn test_every_language_has_the_commands_of_its_models() {
+    // The commands of a page are for copying and running, and the bundled
+    // models are what they make (issue #524). The test reads them; it does
+    // not run them.
+    let tables =
+        ["docs/src/pre-trained-models.md", "docs/ja/src/pre-trained-models.md"].map(bundled::read);
+    let mut wrong: Vec<String> = Vec::new();
+    for language in Language::ALL {
+        let page = format!("language-support/{}.md", language.to_string().replace('_', "-"));
+        let [english, japanese] =
+            ["docs/src", "docs/ja/src"].map(|root| bundled::read(&format!("{root}/{page}")));
+        let blocks = commands(&english, "## Build the Models");
+        if blocks.len() != 5 {
+            wrong.push(format!("{page}: {} blocks of commands, not 5", blocks.len()));
+            continue;
+        }
+        if commands(&japanese, "## モデルを作る") != blocks {
+            wrong.push(format!("{page}: other commands in Japanese"));
+        }
+        // A shell can take a comment for a command, and nothing is to be
+        // filled in.
+        for line in blocks.iter().flatten() {
+            let placeholder = |word: &str| word.starts_with('<') && word.ends_with('>');
+            if line.starts_with('#') || line.split_whitespace().any(placeholder) {
+                wrong.push(format!("{page}: not a command to run as it is: {line}"));
+            }
+        }
+        let options = train_options(&tables[0], &format!("({page}#build-the-models)"));
+        if options.is_none()
+            || options != train_options(&tables[1], &format!("({page}#モデルを作る)"))
+        {
+            wrong.push(format!("{page}: other options in the two tables of pre-trained-models.md"));
+        }
+        let trained: Vec<&str> = blocks[3]
+            .iter()
+            .zip(["", "_pos"])
+            .filter_map(|(line, suffix)| {
+                let options = line.strip_prefix(&format!("litsea train -l {language} "))?;
+                let files = options.find(" data/")?;
+                if !options.ends_with(&format!(" data/{language}/{language}{suffix}.model")) {
+                    return None;
+                }
+                let options = &options[..files];
+                if suffix.is_empty() { Some(options) } else { options.strip_prefix("--pos ") }
+            })
+            .collect();
+        if options.is_none_or(|options| trained != options) || blocks[3].len() != 2 {
+            wrong.push(format!("{page}: the training is not that of the table: {trained:?}"));
+        }
+    }
+    assert_complete("the documentation of the languages", &wrong);
+}

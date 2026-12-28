@@ -238,8 +238,8 @@ litsea evaluate models/german_pos.model /tmp/de_pud_news.tsv
   ordinals, some sentences joined (13,352 lines, space-preserving TSV corpus)
 - **Training options**: `--tag-free`, the base templates and `TW`, 20 epochs
   of Averaged Perceptron training, collapsed to one weight per feature, not
-  pruned (7,280 features) -- see [Training
-  Procedure](../pre-trained-models.md#training-procedure)
+  pruned (7,280 features) -- see [Build
+  the Models](#build-the-models)
 - **Word F1 (held-out)**: 99.83% on the Wikipedia sentences of PUD (precision
   99.84%, recall 99.82%), 99.91% on GSD
 - **Boundary F1 (held-out)**: 99.94% on the Wikipedia sentences of PUD, 99.96%
@@ -256,6 +256,72 @@ litsea evaluate models/german_pos.model /tmp/de_pud_news.tsv
   93.24% on GSD
 - **File size**: ~4.7 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#german_posmodel)
+
+## Build the Models
+
+These steps make `german.model` and `german_pos.model` from the treebank, the
+same files as the bundled ones. Paste the commands into one shell, from the top:
+later ones use the variables that earlier ones set. All the files they make go
+to `data/german`, which git ignores. The two trainings of step 4 use about 3.3
+GB and 5.8 GB of memory.
+
+### 1. Get Litsea
+
+You need git, bash and [Rust](../getting-started/installation.md#prerequisites).
+If you have done this for another language, skip it and go on in the directory
+of your clone:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. Fetch the Data
+
+This fetches UD German-GSD from UD release r2.19:
+
+```sh
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l de -o data/german)
+```
+
+### 3. Make the Corpus
+
+The corpus is the train split. The `awk` command leaves out the news, the
+sentences 1501 to 2200 (see [License of the Training
+Data](#license-of-the-training-data)). [`litsea corpus
+augment`](../litsea-cli/corpus.md#corpus-augment) mends the text (see [The Text
+of the Treebank](#the-text-of-the-treebank)), rewrites half of the sentences in
+a typeset style and adds sentences for abbreviations and ordinals, and [`litsea
+corpus join`](../litsea-cli/corpus.md#corpus-join) joins some of the sentences
+into one line:
+
+```sh
+awk 'BEGIN { RS = ""; ORS = "\n\n" } { n = substr($4, 8) + 0 } n <= 1500 || n > 2200' \
+  "$gsd" > data/german/train.conllu
+litsea corpus convert data/german/train.conllu data/german/converted.tsv
+litsea corpus augment -l german data/german/converted.tsv data/german/augmented.tsv
+litsea corpus join data/german/augmented.tsv data/german/corpus.tsv
+```
+
+### 4. Train the Models
+
+The first command makes the segmentation model, the second the model that also
+tags the words:
+
+```sh
+litsea train -l german --epochs 20 --tag-free data/german/corpus.tsv data/german/german.model
+litsea train -l german --pos --epochs 20 --stage2-features full data/german/corpus.tsv data/german/german_pos.model
+```
+
+### 5. Segment a Text
+
+The output is that of the [Example](#example):
+
+```sh
+echo "Dr. Müller kam am 3. Mai mit der U-Bahn. Sie wohnt z. B. in Köln." | litsea segment data/german/german.model
+echo "„Ja“, sagte sie im Haus." | litsea segment data/german/german_pos.model
+```
 
 ## License of the Training Data
 

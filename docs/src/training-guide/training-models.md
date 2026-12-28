@@ -20,8 +20,8 @@ This trains an [Averaged Perceptron](../algorithm/averaged-perceptron.md)
 that decides for every position between two characters whether a word starts
 there, and writes its weights as a segmentation model. The bundled
 segmentation models are made with this command; [Training
-Procedure](../pre-trained-models.md#training-procedure) has the corpus and
-the options of each.
+Procedure](../pre-trained-models.md#training-procedure) has the options of
+each and links to its commands.
 
 ```mermaid
 flowchart TD

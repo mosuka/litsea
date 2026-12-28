@@ -170,7 +170,7 @@ UPOS に従って対応付けます: 関係詞の ທີ່（タイ語の ท�
 - **学習オプション**: `--tag-free`、ベーステンプレートと `TW`、`QW`、
   空白のまとめた判定、Averaged Perceptron を 10 エポック学習、特徴量ごとに
   1 つの重みへ畳み込み、剪定なし（94,122 特徴量） -- 詳しい手順は
-  [学習手順](../pre-trained-models.md#学習手順)を参照
+  [モデルを作る](#モデルを作る)を参照
 - **単語 F1（held-out）**: 85.36%（適合率 85.54%、再現率 85.17%）
 - **境界 F1（held-out）**: 94.47%
 - **ファイルサイズ**: 約 3.1 MB
@@ -202,6 +202,62 @@ scripts/corpus/corpus_hvulao.py --split test "$hvu" lao_hvulao_test.tsv
 scripts/corpus/corpus_hvulao.py --pos --split test "$hvu" lao_hvulao_test_pos.tsv
 litsea evaluate ./models/lao.model lao_hvulao_test.tsv
 litsea evaluate ./models/lao_pos.model lao_hvulao_test_pos.tsv
+```
+
+## モデルを作る
+
+データから `lao.model` と `lao_pos.model` を作る手順です。同梱モデルと同じファイルができます。
+1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
+できるファイルはすべて、git が無視する `data/lao` に入ります。
+手順 4 の 2 つの学習は、それぞれ 1.5 GB と 2.4 GB ほどのメモリを使います。
+
+### 1. Litsea を用意する
+
+git、bash、Python 3、[Rust](../getting-started/installation.md#前提条件)が必要です。
+ほかの言語の手順で済ませていれば、ここは飛ばし、clone したディレクトリで続けてください:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. データを取得する
+
+HVULao_NLP の commit ec8be4f1 を取得します:
+
+```sh
+hvu=$(bash scripts/corpus/download_hvulao.sh -o data/lao)
+```
+
+### 3. コーパスを作る
+
+学習用の分割から 2 つのコーパスを作ります。どちらも生の文の空白を保持します
+（[学習コーパス](#学習コーパス)を参照）。
+2 つ目は品詞モデル用で、タグを UPOS に対応付け（[品詞タグ](#品詞タグ)を参照）、
+データにタグの無い行を除きます:
+
+```sh
+scripts/corpus/corpus_hvulao.py "$hvu" data/lao/corpus.tsv
+scripts/corpus/corpus_hvulao.py --pos "$hvu" data/lao/corpus_pos.tsv
+```
+
+### 4. モデルを学習する
+
+1 つ目のコマンドが分割モデルを、2 つ目が品詞も付けるモデルを作ります:
+
+```sh
+litsea train -l lao --epochs 10 --tag-free data/lao/corpus.tsv data/lao/lao.model
+litsea train -l lao --pos --epochs 50 --stage2-features balanced data/lao/corpus_pos.tsv data/lao/lao_pos.model
+```
+
+### 5. テキストを分割する
+
+[使用例](#使用例)と同じ出力になります:
+
+```sh
+echo "ພວກເຮົາໄປໂຮງຮຽນ ແລະ ຫ້ອງສະໝຸດ" | litsea segment data/lao/lao.model
+echo "ມື້ນີ້ອາກາດດີຫຼາຍ ຂ້ອຍຈະໄປຫຼິ້ນ" | litsea segment data/lao/lao_pos.model
 ```
 
 ## 学習データのライセンス

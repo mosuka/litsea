@@ -121,8 +121,8 @@ is a near-trivial rule for the model and does not affect held-out Word F1
   features by `|weight|` and trained again with them (the epochs were chosen
   by a dev-split sweep over 10 to 150 epochs and 5,000 to 12,000 features or
   none, which gave 10,000 features; with the second training of issue #504,
-  7,500 are the smallest size within one standard error of the best) — see [Training
-  Procedure](../pre-trained-models.md#training-procedure) for the full recipe
+  7,500 are the smallest size within one standard error of the best) — see [Build
+  the Models](#build-the-models) for the full recipe
 - **Word F1 (held-out)**: 98.55% (98.31% before `TW`, 98.59% before some
   sentences were joined)
 - **Word F1 (held-out, up to five sentences per line)**: 98.50% (94.54%
@@ -194,9 +194,73 @@ tokens excluded from scoring.
 > pre-#198 model returned `PUNCT`/`PART`/`AUX` for different spaces in one
 > sentence). The golden test in `litsea/tests/golden.rs` pins this.
 
+## Build the Models
+
+These steps make `english.model` and `english_pos.model` from the treebank, the
+same files as the bundled ones. Paste the commands into one shell, from the top:
+later ones use the variables that earlier ones set. All the files they make go
+to `data/english`, which git ignores. The two trainings of step 4 use about 1.7
+GB and 3.0 GB of memory.
+
+### 1. Get Litsea
+
+You need git, bash and [Rust](../getting-started/installation.md#prerequisites).
+If you have done this for another language, skip it and go on in the directory
+of your clone:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. Fetch the Data
+
+This fetches UD English-EWT from UD release r2.19:
+
+```sh
+ewt=$(bash scripts/corpus/download_udtreebank.sh -l en -o data/english)
+```
+
+### 3. Make the Corpus
+
+The corpus is the train split with the spaces of its text. [`litsea corpus
+augment`](../litsea-cli/corpus.md#corpus-augment) adds sentences for titles and
+initials, such as `Prof.`, and [`litsea corpus
+join`](../litsea-cli/corpus.md#corpus-join) joins some of the sentences into one
+line:
+
+```sh
+litsea corpus convert "$ewt" data/english/converted.tsv
+litsea corpus augment -l english data/english/converted.tsv data/english/augmented.tsv
+litsea corpus join data/english/augmented.tsv data/english/corpus.tsv
+```
+
+### 4. Train the Models
+
+The first command makes the segmentation model, the second the model that also
+tags the words:
+
+```sh
+litsea train -l english --epochs 100 --tag-free --prune 7500 data/english/corpus.tsv data/english/english.model
+litsea train -l english --pos --epochs 50 --stage2-features full data/english/corpus.tsv data/english/english_pos.model
+```
+
+### 5. Segment a Text
+
+The output is that of the [Example](#example):
+
+```sh
+echo "I don't know." | litsea segment data/english/english.model
+echo "I don't know." | litsea segment data/english/english_pos.model
+```
+
 ## Example
 
 ```sh
 echo "I don't know." | litsea segment ./models/english.model
 # I   do n't   know .
+
+echo "I don't know." | litsea segment ./models/english_pos.model
+# I/PRON  /X do/AUX n't/PART  /X know/VERB ./PUNCT
 ```

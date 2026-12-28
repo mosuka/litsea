@@ -60,7 +60,7 @@ Litseaは、ハングル文字タイプの特殊な検出機能を備えた韓�
 - **学習オプション**: `--tag-free`、Averaged Perceptron を
   30エポック学習し、特徴量ごとに1つの重みへ畳み込み、剪定なし
   （3,133特徴量）-- 詳しい手順は
-  [学習手順](../pre-trained-models.md#学習手順)を参照
+  [モデルを作る](#モデルを作る)を参照
 - **単語 F1（held-out）**: 99.90%
 - **境界 F1（held-out）**: 99.96%
 
@@ -93,8 +93,66 @@ held-out 指標は、空白トークンをスコアリングから除外した�
   [英語](english.md#english_posmodel)を参照してください
 - **詳細**: [事前学習済みモデル](../pre-trained-models.md#korean_posmodel)を参照
 
+## モデルを作る
+
+ツリーバンクから `korean.model` と `korean_pos.model` を作る手順です。同梱モデルと同じファイルができます。
+1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
+できるファイルはすべて、git が無視する `data/korean` に入ります。
+手順 4 の 2 つの学習は、それぞれ 0.3 GB と 0.6 GB ほどのメモリを使います。
+
+### 1. Litsea を用意する
+
+git、bash、[Rust](../getting-started/installation.md#前提条件)が必要です。
+ほかの言語の手順で済ませていれば、ここは飛ばし、clone したディレクトリで続けてください:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. データを取得する
+
+UD Korean-GSD のリリース r2.19 を取得します:
+
+```sh
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l ko -o data/korean)
+```
+
+### 3. コーパスを作る
+
+コーパスは train 分割で、テキストの空白を保持します。
+[`litsea corpus join`](../litsea-cli/corpus.md#corpus-join) が一部の文を 1 行につなぎます:
+
+```sh
+litsea corpus convert "$gsd" data/korean/converted.tsv
+litsea corpus join data/korean/converted.tsv data/korean/corpus.tsv
+```
+
+### 4. モデルを学習する
+
+1 つ目のコマンドが分割モデルを、2 つ目が品詞も付けるモデルを作ります:
+
+```sh
+litsea train -l korean --epochs 30 --tag-free data/korean/corpus.tsv data/korean/korean.model
+litsea train -l korean --pos --epochs 20 --stage2-features full data/korean/corpus.tsv data/korean/korean_pos.model
+```
+
+### 5. テキストを分割する
+
+[使用例](#使用例)と同じ出力になります:
+
+```sh
+echo "이 책은 매우 재미있다." | litsea segment data/korean/korean.model
+echo "이 책은 매우 재미있다." | litsea segment data/korean/korean_pos.model
+```
+
 ## 使用例
 
 ```sh
-echo "한국어 단어 분할 테스트입니다." | litsea segment ./models/korean.model
+echo "이 책은 매우 재미있다." | litsea segment ./models/korean.model
+# 이   책은   매우   재미있다 .
+
+echo "이 책은 매우 재미있다." | litsea segment ./models/korean_pos.model
+# 이/DET  /X 책은/NOUN  /X 매우/ADV  /X 재미있다/ADJ ./PUNCT
 ```

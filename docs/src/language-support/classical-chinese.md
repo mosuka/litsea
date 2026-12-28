@@ -153,7 +153,7 @@ the estimate for other text.
   Averaged Perceptron training, collapsed to one weight per feature,
   pruned to the top 20,000 features by `|weight|` and trained again with
   them -- see
-  [Training Procedure](../pre-trained-models.md#training-procedure). With
+  [Build the Models](#build-the-models). With
   40,000 features and no second training, before issue #504, the LODO score
   was 95.21%
 - **Word F1 (LODO)**: 95.16% (81.59% to 99.07% per work)
@@ -174,6 +174,64 @@ the estimate for other text.
   98.02% / 86.58% per paragraph
 - **File size**: ~5.8 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#classical_chinese_posmodel)
+
+## Build the Models
+
+These steps make `classical_chinese.model` and `classical_chinese_pos.model`
+from the treebank, the same files as the bundled ones. Paste the commands into
+one shell, from the top: later ones use the variables that earlier ones set. All
+the files they make go to `data/classical_chinese`, which git ignores. The two
+trainings of step 4 use about 0.9 GB and 2.4 GB of memory.
+
+### 1. Get Litsea
+
+You need git, bash and [Rust](../getting-started/installation.md#prerequisites).
+If you have done this for another language, skip it and go on in the directory
+of your clone:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. Fetch the Data
+
+This fetches UD Classical_Chinese-Kyoto from UD release r2.19:
+
+```sh
+kyoto=$(bash scripts/corpus/download_udtreebank.sh -l lzh -o data/classical_chinese)
+```
+
+### 3. Make the Corpus
+
+The corpus is the sentences of the train split followed by its paragraphs (see
+[Sentences and Paragraphs](#sentences-and-paragraphs)):
+
+```sh
+litsea corpus convert --format space "$kyoto" data/classical_chinese/sentences.txt
+litsea corpus convert --format space --paragraphs "$kyoto" data/classical_chinese/paragraphs.txt
+cat data/classical_chinese/sentences.txt data/classical_chinese/paragraphs.txt > data/classical_chinese/corpus.txt
+```
+
+### 4. Train the Models
+
+The first command makes the segmentation model, the second the model that also
+tags the words:
+
+```sh
+litsea train -l classical_chinese --epochs 20 --tag-free --prune 20000 data/classical_chinese/corpus.txt data/classical_chinese/classical_chinese.model
+litsea train -l classical_chinese --pos --epochs 7 --stage2-features balanced data/classical_chinese/corpus.txt data/classical_chinese/classical_chinese_pos.model
+```
+
+### 5. Segment a Text
+
+The output is that of the [Example](#example):
+
+```sh
+echo "學而時習之不亦說乎" | litsea segment data/classical_chinese/classical_chinese.model
+echo "子曰君子不器" | litsea segment data/classical_chinese/classical_chinese_pos.model
+```
 
 ## License of the Training Data
 

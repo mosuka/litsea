@@ -184,7 +184,7 @@ segmenting a text that has them.
 - **Training options**: `--tag-free`, the base templates, `TW`
   and `SY1` to `SY7`, 20 epochs of Averaged Perceptron training, collapsed to
   one weight per feature, not pruned (91,086 features) -- see
-  [Training Procedure](../pre-trained-models.md#training-procedure)
+  [Build the Models](#build-the-models)
 - **Word F1 (held-out)**: 91.47% pooled over the three groups, as above
 - **File size**: ~3.7 MB
 
@@ -210,6 +210,62 @@ The scripts write it as follows:
 ```sh
 tib=$(bash scripts/corpus/download_tibetan.sh -o /tmp)
 scripts/corpus/corpus_tibetan.py --pos --part tail --lines pages "$tib" classical_tibetan_tidc_test.tsv
+```
+
+## Build the Models
+
+These steps make `classical_tibetan.model` and `classical_tibetan_pos.model`
+from the data, the same files as the bundled ones. Paste the commands into one
+shell, from the top: later ones use the variables that earlier ones set. All the
+files they make go to `data/classical_tibetan`, which git ignores. The two
+trainings of step 4 use about 4.2 GB and 7.5 GB of memory.
+
+### 1. Get Litsea
+
+You need git, bash, Python 3 and
+[Rust](../getting-started/installation.md#prerequisites). If you have done this
+for another language, skip it and go on in the directory of your clone:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. Fetch the Data
+
+This fetches classical-tibetan-corpus at commit ef1be0ab:
+
+```sh
+tib=$(bash scripts/corpus/download_tibetan.sh -o data/classical_tibetan)
+```
+
+### 3. Make the Corpus
+
+The corpus is the four texts tagged by hand, with the spaces of the raw text
+(see [Training Corpus](#training-corpus)):
+
+```sh
+scripts/corpus/corpus_tibetan.py --pos "$tib" data/classical_tibetan/corpus.tsv
+```
+
+### 4. Train the Models
+
+The first command makes the segmentation model, the second the model that also
+tags the words:
+
+```sh
+litsea train -l classical_tibetan --epochs 20 --tag-free data/classical_tibetan/corpus.tsv data/classical_tibetan/classical_tibetan.model
+litsea train -l classical_tibetan --pos --epochs 20 --stage2-features full data/classical_tibetan/corpus.tsv data/classical_tibetan/classical_tibetan_pos.model
+```
+
+### 5. Segment a Text
+
+The output is that of the [Example](#example):
+
+```sh
+echo "འདི་སྐད་བདག་གིས་ཐོས་པའི་དུས་གཅིག་ན།" | litsea segment data/classical_tibetan/classical_tibetan.model
+echo "སངས་རྒྱས་ལ་ཕྱག་འཚལ་ལོ། །" | litsea segment data/classical_tibetan/classical_tibetan_pos.model
 ```
 
 ## User Dictionary

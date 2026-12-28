@@ -160,7 +160,7 @@ estimate for other text. The held-out figures above are.
 - **Training options**: tag-free, the base templates and `WC`, 30 epochs
   of Averaged Perceptron training, collapsed to one weight per feature,
   not pruned (125,367 features) -- see
-  [Training Procedure](../pre-trained-models.md#training-procedure)
+  [Build the Models](#build-the-models)
 - **Word F1 (held-out)**: 86.76% pooled over D2 to D4, 85.22% on D1
 - **File size**: ~3.7 MB
 
@@ -172,6 +172,64 @@ estimate for other text. The held-out figures above are.
   to D4, 85.11% / 73.25% on D1
 - **File size**: ~15.6 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#cantonese_posmodel)
+
+## Build the Models
+
+These steps make `cantonese.model` and `cantonese_pos.model` from the treebanks,
+the same files as the bundled ones. Paste the commands into one shell, from the
+top: later ones use the variables that earlier ones set. All the files they make
+go to `data/cantonese`, which git ignores. The two trainings of step 4 use about
+0.4 GB and 1.0 GB of memory.
+
+### 1. Get Litsea
+
+You need git, bash and [Rust](../getting-started/installation.md#prerequisites).
+If you have done this for another language, skip it and go on in the directory
+of your clone:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. Fetch the Data
+
+This fetches UD Cantonese-HK and UD Chinese-GSD, from UD release r2.19:
+
+```sh
+hk=$(bash scripts/corpus/download_udtreebank.sh -l yue -o data/cantonese)
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l zh -o data/cantonese)
+```
+
+### 3. Make the Corpus
+
+The corpus is the whole of Cantonese-HK, which has only a test split, five
+times, followed by the train split of Chinese-GSD (see [Training
+Data](#training-data)):
+
+```sh
+litsea corpus convert --format space "$hk" "$hk" "$hk" "$hk" "$hk" "$gsd" data/cantonese/corpus.txt
+```
+
+### 4. Train the Models
+
+The first command makes the segmentation model, the second the model that also
+tags the words:
+
+```sh
+litsea train -l cantonese --epochs 30 --tag-free data/cantonese/corpus.txt data/cantonese/cantonese.model
+litsea train -l cantonese --pos --epochs 100 --stage2-features full data/cantonese/corpus.txt data/cantonese/cantonese_pos.model
+```
+
+### 5. Segment a Text
+
+The output is that of the [Example](#example):
+
+```sh
+echo "佢唔係我嘅朋友。" | litsea segment data/cantonese/cantonese.model
+echo "你食咗飯未呀？" | litsea segment data/cantonese/cantonese_pos.model
+```
 
 ## License of the Training Data
 

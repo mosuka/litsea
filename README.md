@@ -106,7 +106,7 @@ Train a model from the corpus. Use the `-l` flag to specify the language (`japan
 ./target/release/litsea train -l japanese --epochs 50 ./corpus.txt ./my.model
 ```
 
-`train` prints how well the model fits the corpus. Evaluate it with `litsea evaluate` on text that was not trained on for a realistic quality estimate. The bundled models are made with this command too; [Training Procedure](docs/src/pre-trained-models.md#training-procedure) has their corpora and options, and [`train`](docs/src/litsea-cli/train.md) all options.
+`train` prints how well the model fits the corpus. Evaluate it with `litsea evaluate` on text that was not trained on for a realistic quality estimate. The bundled models are made with this command too; the page of each language has the commands from the download to the models, to copy and run (see [Training Procedure](docs/src/pre-trained-models.md#training-procedure)), and [`train`](docs/src/litsea-cli/train.md) all options.
 
 ## How to segment sentences into words
 

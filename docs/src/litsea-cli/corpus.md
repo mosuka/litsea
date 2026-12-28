@@ -12,9 +12,9 @@ litsea train -l english --epochs 100 joined.tsv my.model
 ```
 
 [Preparing a Corpus](../training-guide/preparing-corpus.md) explains which of
-them a language needs, and [Training
-Procedure](../pre-trained-models.md#training-procedure) has the commands for
-every bundled model.
+them a language needs, and the page of each language has the commands for its
+bundled models (see [Training
+Procedure](../pre-trained-models.md#training-procedure)).
 
 ## corpus convert
 

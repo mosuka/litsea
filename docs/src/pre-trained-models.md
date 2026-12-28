@@ -464,7 +464,9 @@ and the sources of the text.
 
 ## Training Procedure
 
-Every bundled model is made by one command from a corpus:
+The page of each language has the commands that make its two models, from the
+download of the data on, to copy and run; the table links to them. Every model is
+made by one command from a corpus:
 
 ```sh
 # <language>.model
@@ -476,32 +478,32 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 
 | Language | Segmentation model | POS model |
 |----------|--------------------|-----------|
-| Japanese | `--epochs 100 --prune 40000` | `--epochs 50 --stage2-features fast` |
-| Korean | `--epochs 30 --tag-free` | `--epochs 20 --stage2-features full` |
-| English | `--epochs 100 --tag-free --prune 7500` | `--epochs 50 --stage2-features full` |
-| Chinese | `--epochs 150 --prune 60000` | `--epochs 50 --stage2-features balanced` |
-| Thai | `--epochs 10 --prune 17500` | `--epochs 20 --stage2-features full` |
-| Classical Chinese | `--epochs 20 --tag-free --prune 20000` | `--epochs 7 --stage2-features balanced` |
-| Vietnamese | `--epochs 20 --tag-free` | `--epochs 70 --stage2-features full` |
-| Cantonese | `--epochs 30 --tag-free` | `--epochs 100 --stage2-features full` |
-| Lao | `--epochs 10 --tag-free` | `--epochs 50 --stage2-features balanced` |
-| Classical Tibetan | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
-| French | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
-| Spanish | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
-| Portuguese | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
-| Russian | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
-| German | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
-| Persian | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
-| Indonesian | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
+| [Japanese](language-support/japanese.md#build-the-models) | `--epochs 100 --prune 40000` | `--epochs 50 --stage2-features fast` |
+| [Korean](language-support/korean.md#build-the-models) | `--epochs 30 --tag-free` | `--epochs 20 --stage2-features full` |
+| [English](language-support/english.md#build-the-models) | `--epochs 100 --tag-free --prune 7500` | `--epochs 50 --stage2-features full` |
+| [Chinese](language-support/chinese.md#build-the-models) | `--epochs 150 --prune 60000` | `--epochs 50 --stage2-features balanced` |
+| [Thai](language-support/thai.md#build-the-models) | `--epochs 10 --prune 17500` | `--epochs 20 --stage2-features full` |
+| [Classical Chinese](language-support/classical-chinese.md#build-the-models) | `--epochs 20 --tag-free --prune 20000` | `--epochs 7 --stage2-features balanced` |
+| [Vietnamese](language-support/vietnamese.md#build-the-models) | `--epochs 20 --tag-free` | `--epochs 70 --stage2-features full` |
+| [Cantonese](language-support/cantonese.md#build-the-models) | `--epochs 30 --tag-free` | `--epochs 100 --stage2-features full` |
+| [Lao](language-support/lao.md#build-the-models) | `--epochs 10 --tag-free` | `--epochs 50 --stage2-features balanced` |
+| [Classical Tibetan](language-support/classical-tibetan.md#build-the-models) | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
+| [French](language-support/french.md#build-the-models) | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
+| [Spanish](language-support/spanish.md#build-the-models) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
+| [Portuguese](language-support/portuguese.md#build-the-models) | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
+| [Russian](language-support/russian.md#build-the-models) | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
+| [German](language-support/german.md#build-the-models) | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
+| [Persian](language-support/persian.md#build-the-models) | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
+| [Indonesian](language-support/indonesian.md#build-the-models) | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
 
 One corpus makes both models of a language: without `--pos`, `litsea train`
 leaves the tags out. Only Lao has two corpora, whose sentences differ.
 
-With the corpora below, these commands made the bundled models, and make the
-same files again, byte for byte (issue #504, on Linux). The random choices in
-the corpora of ten languages follow a seed, which is 0 if none is given. With
-another seed, the scores change a little: with the seeds 0 to 7, the Word F1
-of `vietnamese.model` on its test split was 90.79% to 90.94%.
+The commands on the pages made the bundled models, and make the same files
+again, byte for byte (issue #504, on Linux). The random choices in the corpora
+of ten languages follow a seed, which is 0 if none is given. With another seed,
+the scores change a little: with the seeds 0 to 7, the Word F1 of
+`vietnamese.model` on its test split was 90.79% to 90.94%.
 
 The epochs and the pruning are chosen per language, from sweeps on held-out
 data: with `litsea train --dev` for the epochs, and with several sizes of
@@ -512,14 +514,7 @@ plateaus (or mildly overfits, as Thai does past ~30 epochs) rather than
 needing a single "correct" epoch count. A pruned model has the smallest size
 tried whose score was within one standard error of the best.
 
-The Japanese corpus is the train split of UD Japanese-GSD:
-
-```sh
-train=$(bash scripts/corpus/download_udtreebank.sh -l ja -o /tmp)
-litsea corpus convert --format space "$train" japanese_corpus.txt
-```
-
-The corpora below, but for those of Lao and Classical Tibetan, come from UD
+The corpora, but for those of Lao and Classical Tibetan, come from UD
 release r2.19, which `scripts/corpus/download_udtreebank.sh` clones by default.
 
 The Korean, English, Vietnamese, French, Spanish, Portuguese, Russian, German,
@@ -533,203 +528,6 @@ Corpus](training-guide/preparing-corpus.md#what-treebanks-do-not-show)). The
 epochs and the feature sets, but for those of Russian, German, Persian and Indonesian, were chosen before the
 sentences were joined and those for titles added, on corpora of one sentence
 per line, and were not chosen again.
-
-The Korean and English corpora are the train splits of UD Korean-GSD and
-English-EWT, the English one with sentences added for titles and initials:
-
-```sh
-ko=$(bash scripts/corpus/download_udtreebank.sh -l ko -o /tmp)
-litsea corpus convert "$ko" /tmp/ko.tsv
-litsea corpus join /tmp/ko.tsv korean_corpus.tsv
-
-en=$(bash scripts/corpus/download_udtreebank.sh -l en -o /tmp)
-litsea corpus convert "$en" /tmp/en.tsv
-litsea corpus augment -l english /tmp/en.tsv /tmp/en_augmented.tsv
-litsea corpus join /tmp/en_augmented.tsv english_corpus.tsv
-```
-
-The Chinese corpus is the UD Chinese-GSD train split (Traditional
-characters) followed by the UD Chinese-GSDSimp train split (the same
-sentences in Simplified characters), both from release r2.19 (issue #331):
-
-```sh
-gsd=$(bash scripts/corpus/download_udtreebank.sh -l zh -o /tmp)
-gsdsimp=$(bash scripts/corpus/download_udtreebank.sh -l zh-hans -o /tmp)
-litsea corpus convert --format space "$gsd" "$gsdsimp" chinese_corpus.txt
-```
-
-The Thai corpus is the UD Thai-TUD train split of release r2.19, written
-with its spaces (issue #332):
-
-```sh
-tud=$(bash scripts/corpus/download_udtreebank.sh -l th -o /tmp)
-litsea corpus convert "$tud" thai_corpus.tsv
-```
-
-The Classical Chinese corpus is the UD Classical_Chinese-Kyoto train split
-of release r2.19, as its sentences followed by its paragraphs (issue #334):
-
-```sh
-kyoto=$(bash scripts/corpus/download_udtreebank.sh -l lzh -o /tmp)
-litsea corpus convert --format space "$kyoto" /tmp/kyoto.txt
-litsea corpus convert --format space --paragraphs "$kyoto" /tmp/kyoto_par.txt
-cat /tmp/kyoto.txt /tmp/kyoto_par.txt > classical_chinese_corpus.txt
-```
-
-The Vietnamese corpus is the UD Vietnamese-VTB train and dev splits of
-release r2.19, written with their spaces, with the 161 `LBKT` and `RBKT`
-tokens of dev mapped back to `(` and `)`, with a quarter of the
-sentences rewritten with their punctuation attached (issue #333), with
-sentences added for titles, and with some sentences joined:
-
-```sh
-vtb=$(bash scripts/corpus/download_udtreebank.sh -l vi -o /tmp)
-litsea corpus convert "$vtb" "${vtb%train.conllu}dev.conllu" /tmp/vi.tsv
-perl -pi -e 's{(?<![^\t])LBKT/}{(/}g; s{(?<![^\t])RBKT/}{)/}g' /tmp/vi.tsv
-litsea corpus augment -l vietnamese /tmp/vi.tsv /tmp/vi_augmented.tsv
-litsea corpus join /tmp/vi_augmented.tsv vietnamese_corpus.tsv
-```
-
-The Cantonese corpus is the whole UD Cantonese-HK treebank of release
-r2.19, which has only a test split, five times, followed by the UD
-Chinese-GSD train split of the same release (issue #382):
-
-```sh
-hk=$(bash scripts/corpus/download_udtreebank.sh -l yue -o /tmp)
-gsd=$(bash scripts/corpus/download_udtreebank.sh -l zh -o /tmp)
-litsea corpus convert --format space "$hk" "$hk" "$hk" "$hk" "$hk" "$gsd" cantonese_corpus.txt
-```
-
-The Lao corpus is the training split of HVULao_NLP at commit ec8be4f1,
-its segmented sentences with the spaces of its raw sentences, and for
-POS with its tags mapped to UPOS (issue #388):
-
-```sh
-hvu=$(bash scripts/corpus/download_hvulao.sh -o /tmp)
-scripts/corpus/corpus_hvulao.py "$hvu" lao_corpus.tsv
-scripts/corpus/corpus_hvulao.py --pos "$hvu" lao_corpus_pos.tsv
-```
-
-The French corpus is the train splits of UD French-GSD, French-ParisStories
-and French-Rhapsodie, with half the sentences rewritten in a typeset
-style (issue #437), with sentences added for titles and initials, and with
-some sentences joined:
-
-```sh
-gsd=$(bash scripts/corpus/download_udtreebank.sh -l fr -o /tmp)
-parisstories=$(bash scripts/corpus/download_udtreebank.sh -l fr-parisstories -o /tmp)
-rhapsodie=$(bash scripts/corpus/download_udtreebank.sh -l fr-rhapsodie -o /tmp)
-litsea corpus convert "$gsd" "$parisstories" "$rhapsodie" /tmp/fr.tsv
-litsea corpus augment -l french /tmp/fr.tsv /tmp/fr_augmented.tsv
-litsea corpus join /tmp/fr_augmented.tsv french_corpus.tsv
-```
-
-The Classical Tibetan corpus is the four texts of classical-tibetan-corpus
-at commit ef1be0ab, with the spaces of its raw text (issue #416):
-
-```sh
-tib=$(bash scripts/corpus/download_tibetan.sh -o /tmp)
-scripts/corpus/corpus_tibetan.py --pos "$tib" classical_tibetan_corpus.tsv
-```
-
-The Spanish corpus is the train splits of UD Spanish-AnCora and
-Spanish-GSD, with half the sentences rewritten in a typeset style
-(issue #474), with sentences added for titles, and with some sentences
-joined:
-
-```sh
-ancora=$(bash scripts/corpus/download_udtreebank.sh -l es -o /tmp)
-gsd=$(bash scripts/corpus/download_udtreebank.sh -l es-gsd -o /tmp)
-litsea corpus convert "$ancora" "$gsd" /tmp/es.tsv
-litsea corpus augment -l spanish /tmp/es.tsv /tmp/es_augmented.tsv
-litsea corpus join /tmp/es_augmented.tsv spanish_corpus.tsv
-```
-
-The Portuguese corpus is the train splits of six treebanks, of UD
-Portuguese-Bosque only the sentences from Folha de S. Paulo (issue #465),
-with sentences added for titles and initials and some sentences joined:
-
-```sh
-bosque=$(bash scripts/corpus/download_udtreebank.sh -l pt-bosque -o /tmp)
-porttinari=$(bash scripts/corpus/download_udtreebank.sh -l pt -o /tmp)
-petrogold=$(bash scripts/corpus/download_udtreebank.sh -l pt-petrogold -o /tmp)
-portjur=$(bash scripts/corpus/download_udtreebank.sh -l pt-portjur -o /tmp)
-dantestocks=$(bash scripts/corpus/download_udtreebank.sh -l pt-dantestocks -o /tmp)
-alienista=$(bash scripts/corpus/download_udtreebank.sh -l pt-alienista -o /tmp)
-# Only the sentences from Folha de S. Paulo (see License)
-awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = CF/' "$bosque" > /tmp/bosque_folha.conllu
-litsea corpus convert /tmp/bosque_folha.conllu "$porttinari" "$petrogold" "$portjur" \
-  "$dantestocks" "$alienista" /tmp/pt.tsv
-litsea corpus augment -l portuguese /tmp/pt.tsv /tmp/pt_augmented.tsv
-litsea corpus join /tmp/pt_augmented.tsv portuguese_corpus.tsv
-```
-
-The Russian corpus is the train splits of UD Russian-GSD and Russian-Taiga
-(issue #467), without the poems of Taiga. The books of Taiga come once, the
-children's books first, and then its short texts and GSD three times each,
-since the books have few numbers. Half of the sentences are rewritten in a
-typeset style, sentences are added for abbreviations, and some sentences
-joined:
-
-```sh
-gsd=$(bash scripts/corpus/download_udtreebank.sh -l ru -o /tmp)
-taiga=$(bash scripts/corpus/download_udtreebank.sh -l ru-taiga -o /tmp)
-# The children's books of Taiga, its other books, and its short texts without the poems (see License)
-awk 'BEGIN { RS = ""; ORS = "\n\n" } /# genre = fiction-kids/' \
-  "${taiga%a.conllu}"[a-e].conllu > /tmp/ru_kids.conllu
-awk 'BEGIN { RS = ""; ORS = "\n\n" } /# genre = nonfiction-academic-encycl/' \
-  "${taiga%a.conllu}"[a-e].conllu > /tmp/ru_books.conllu
-awk 'BEGIN { RS = ""; ORS = "\n\n" } !/# genre = (fiction-kids|nonfiction-academic-encycl|poetry)/' \
-  "${taiga%a.conllu}"[a-e].conllu > /tmp/ru_short.conllu
-litsea corpus convert /tmp/ru_kids.conllu /tmp/ru_books.conllu /tmp/ru_short.conllu \
-  /tmp/ru_short.conllu /tmp/ru_short.conllu "$gsd" "$gsd" "$gsd" /tmp/ru.tsv
-litsea corpus augment -l russian /tmp/ru.tsv /tmp/ru_augmented.tsv
-litsea corpus join /tmp/ru_augmented.tsv russian_corpus.tsv
-```
-
-Training `russian_pos.model` on it takes 33.6 GB of memory, and
-`russian.model` 18.8 GB.
-
-The German corpus is the train split of UD German-GSD without the news
-(issue #439). `litsea corpus augment` mends the text, rewrites half of the
-sentences in a typeset style and adds sentences for abbreviations and
-ordinals, and some sentences are joined:
-
-```sh
-gsd=$(bash scripts/corpus/download_udtreebank.sh -l de -o /tmp)
-# Without the news, the sentences 1501 to 2200 (see License)
-awk 'BEGIN { RS = ""; ORS = "\n\n" } { n = substr($4, 8) + 0 } n <= 1500 || n > 2200' \
-  "$gsd" > /tmp/de.conllu
-litsea corpus convert /tmp/de.conllu /tmp/de.tsv
-litsea corpus augment -l german /tmp/de.tsv /tmp/de_augmented.tsv
-litsea corpus join /tmp/de_augmented.tsv german_corpus.tsv
-```
-
-The Persian corpus is the train split of UD Persian-PerDT (issue #463), with
-some sentences joined:
-
-```sh
-fa=$(bash scripts/corpus/download_udtreebank.sh -l fa -o /tmp)
-litsea corpus convert "$fa" /tmp/fa.tsv
-litsea corpus join /tmp/fa.tsv persian_corpus.tsv
-```
-
-The Indonesian corpus is the train splits of UD Indonesian-GSD and
-Indonesian-CSUI and the news of UD Indonesian-PUD (issue #444). `litsea corpus
-augment` mends the text of GSD, writes `persen` as `%` in some of the sentences
-and adds sentences for abbreviations and for attached words, and some sentences
-are joined:
-
-```sh
-gsd=$(bash scripts/corpus/download_udtreebank.sh -l id -o /tmp)
-csui=$(bash scripts/corpus/download_udtreebank.sh -l id-csui -o /tmp)
-pud=$(bash scripts/corpus/download_udtreebank.sh -l id-pud -o /tmp)
-# The news: the other half of PUD, from Wikipedia, is the gold file
-awk '/^# sent_id/ { news = / = n/ } news' "$pud" > /tmp/id_pud_news.conllu
-litsea corpus convert "$gsd" "$csui" /tmp/id_pud_news.conllu /tmp/id.tsv
-litsea corpus augment -l indonesian /tmp/id.tsv /tmp/id_augmented.tsv
-litsea corpus join /tmp/id_augmented.tsv indonesian_corpus.tsv
-```
 
 ## Tag-Free (Pointwise) Models
 

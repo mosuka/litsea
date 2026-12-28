@@ -212,7 +212,7 @@ litsea evaluate models/spanish_pos.model /tmp/spanish_ancora_test.tsv
 - **学習オプション**: `--tag-free`、ベーステンプレートと `TW`、
   Averaged Perceptron を 10 エポック学習、特徴量ごとに 1 つの重みへ畳み込み、
   剪定なし（7,692 特徴量） -- 詳しい手順は
-  [学習手順](../pre-trained-models.md#学習手順)を参照
+  [モデルを作る](#モデルを作る)を参照
 - **単語 F1（held-out）**: GSD で 99.80%（適合率 99.84%、再現率 99.77%）、AnCora で
   99.94%
 - **境界 F1（held-out）**: GSD で 99.93%、AnCora で 99.98%
@@ -226,6 +226,64 @@ litsea evaluate models/spanish_pos.model /tmp/spanish_ancora_test.tsv
 - **タグ付き単語 F1（held-out）**: GSD で 93.23%、AnCora で 96.12%
 - **ファイルサイズ**: 約 6.1 MB
 - **詳細**: [事前学習済みモデル](../pre-trained-models.md#spanish_posmodel)を参照
+
+## モデルを作る
+
+ツリーバンクから `spanish.model` と `spanish_pos.model` を作る手順です。同梱モデルと同じファイルができます。
+1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
+できるファイルはすべて、git が無視する `data/spanish` に入ります。
+手順 4 の 2 つの学習は、それぞれ 6.6 GB と 11.7 GB ほどのメモリを使います。
+
+### 1. Litsea を用意する
+
+git、bash、[Rust](../getting-started/installation.md#前提条件)が必要です。
+ほかの言語の手順で済ませていれば、ここは飛ばし、clone したディレクトリで続けてください:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. データを取得する
+
+UD Spanish-AnCora と UD Spanish-GSD のリリース r2.19 を取得します:
+
+```sh
+ancora=$(bash scripts/corpus/download_udtreebank.sh -l es -o data/spanish)
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l es-gsd -o data/spanish)
+```
+
+### 3. コーパスを作る
+
+コーパスは 2 つのツリーバンクの train 分割です。
+[`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment) が文の半分を組版のスタイルに書き換え（[組版](#組版)を参照）、
+敬称のための文を足し、
+[`litsea corpus join`](../litsea-cli/corpus.md#corpus-join) が一部の文を 1 行につなぎます:
+
+```sh
+litsea corpus convert "$ancora" "$gsd" data/spanish/converted.tsv
+litsea corpus augment -l spanish data/spanish/converted.tsv data/spanish/augmented.tsv
+litsea corpus join data/spanish/augmented.tsv data/spanish/corpus.tsv
+```
+
+### 4. モデルを学習する
+
+1 つ目のコマンドが分割モデルを、2 つ目が品詞も付けるモデルを作ります:
+
+```sh
+litsea train -l spanish --epochs 10 --tag-free data/spanish/corpus.tsv data/spanish/spanish.model
+litsea train -l spanish --pos --epochs 10 --stage2-features full data/spanish/corpus.tsv data/spanish/spanish_pos.model
+```
+
+### 5. テキストを分割する
+
+[使用例](#使用例)と同じ出力になります:
+
+```sh
+echo "Ana quiere decírselo a su madre." | litsea segment data/spanish/spanish.model
+echo "Voy a comprarlo mañana al mercado del barrio." | litsea segment data/spanish/spanish_pos.model
+```
 
 ## 学習データのライセンス
 

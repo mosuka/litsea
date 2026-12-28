@@ -218,7 +218,7 @@ litsea evaluate models/german_pos.model /tmp/de_pud_news.tsv
   コーパス）
 - **学習オプション**: `--tag-free`、ベーステンプレートと `TW`、平均化パーセプトロンの学習を
   20 エポック、特徴量ごとに 1 つの重みに集約、剪定なし（7,280 特徴量） --
-  [学習手順](../pre-trained-models.md#学習手順)を参照
+  [モデルを作る](#モデルを作る)を参照
 - **単語 F1（held-out）**: PUD の Wikipedia の文で 99.83%（適合率 99.84%、再現率 99.82%）、
   GSD で 99.91%
 - **境界 F1（held-out）**: PUD の Wikipedia の文で 99.94%、GSD で 99.96%
@@ -232,6 +232,67 @@ litsea evaluate models/german_pos.model /tmp/de_pud_news.tsv
 - **タグ付き単語 F1（held-out）**: PUD の Wikipedia の文で 91.27%、GSD で 93.24%
 - **ファイルサイズ**: 約 4.7 MB
 - **詳細**: [事前学習済みモデル](../pre-trained-models.md#german_posmodel)を参照
+
+## モデルを作る
+
+ツリーバンクから `german.model` と `german_pos.model` を作る手順です。同梱モデルと同じファイルができます。
+1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
+できるファイルはすべて、git が無視する `data/german` に入ります。
+手順 4 の 2 つの学習は、それぞれ 3.3 GB と 5.8 GB ほどのメモリを使います。
+
+### 1. Litsea を用意する
+
+git、bash、[Rust](../getting-started/installation.md#前提条件)が必要です。
+ほかの言語の手順で済ませていれば、ここは飛ばし、clone したディレクトリで続けてください:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. データを取得する
+
+UD German-GSD のリリース r2.19 を取得します:
+
+```sh
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l de -o data/german)
+```
+
+### 3. コーパスを作る
+
+コーパスは train 分割です。
+`awk` のコマンドは、文 1501〜2200 のニュースを除きます
+（[学習データのライセンス](#学習データのライセンス)を参照）。
+[`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment) がテキストを直し（[ツリーバンクのテキスト](#ツリーバンクのテキスト)を参照）、
+文の半分を組版のスタイルに書き換え、略語と序数のための文を足し、
+[`litsea corpus join`](../litsea-cli/corpus.md#corpus-join) が一部の文を 1 行につなぎます:
+
+```sh
+awk 'BEGIN { RS = ""; ORS = "\n\n" } { n = substr($4, 8) + 0 } n <= 1500 || n > 2200' \
+  "$gsd" > data/german/train.conllu
+litsea corpus convert data/german/train.conllu data/german/converted.tsv
+litsea corpus augment -l german data/german/converted.tsv data/german/augmented.tsv
+litsea corpus join data/german/augmented.tsv data/german/corpus.tsv
+```
+
+### 4. モデルを学習する
+
+1 つ目のコマンドが分割モデルを、2 つ目が品詞も付けるモデルを作ります:
+
+```sh
+litsea train -l german --epochs 20 --tag-free data/german/corpus.tsv data/german/german.model
+litsea train -l german --pos --epochs 20 --stage2-features full data/german/corpus.tsv data/german/german_pos.model
+```
+
+### 5. テキストを分割する
+
+[使用例](#使用例)と同じ出力になります:
+
+```sh
+echo "Dr. Müller kam am 3. Mai mit der U-Bahn. Sie wohnt z. B. in Köln." | litsea segment data/german/german.model
+echo "„Ja“, sagte sie im Haus." | litsea segment data/german/german_pos.model
+```
 
 ## 学習データのライセンス
 

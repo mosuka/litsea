@@ -273,6 +273,11 @@
   `english_ewt_test_pos.txt`, which had no spaces and served only to measure
   the models from before #198.
 
+- The page of each language has the commands that make its two bundled models,
+  from the download of the data to the segmentation of a text, to copy and run
+  (#524). They write to `data/`, which git ignores. "Training Procedure" keeps
+  the options of all models and links to the pages.
+
 ### Changed (breaking)
 
 - A model file names its language and says whether it gives POS tags, so

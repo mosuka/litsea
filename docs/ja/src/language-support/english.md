@@ -57,7 +57,7 @@ Litseaは、ラテン文字の正書法に合わせて調整した文字タイ�
   5,000〜12,000 特徴量または剪定なしをスイープして選定。このときの特徴量は
   10,000 個でした。2 回目の学習をするようになった issue #504 からは、最良値
   から 1 標準誤差以内で最も小さい 7,500 個）-- 詳しい手順は
-  [学習手順](../pre-trained-models.md#学習手順)を参照
+  [モデルを作る](#モデルを作る)を参照
 - **単語 F1（held-out）**: 98.55%（`TW` 導入前は 98.31%、文をつなぐ前は 98.59%）
 - **単語 F1（held-out、1 行に最大 5 文）**: 98.50%（文をつなぐ前は 94.54%）
 - **境界 F1（held-out）**: 99.27%
@@ -89,9 +89,68 @@ held-out 指標は、空白トークンをスコアリングから除外した�
 >
 > スペースは独立したトークンとして再出力され、`X` としてタグ付けされます -- コーパスが空白文字に候補1つだけの語彙表エントリを与えるため、packed モデルは分類器で推測するのではなく固定タグのパスを通ります（#198 以前のモデルは、同じ文の中の異なるスペースに対して `PUNCT`/`PART`/`AUX` を返していました）。`litsea/tests/golden.rs` の golden テストがこの挙動を固定しています。
 
+## モデルを作る
+
+ツリーバンクから `english.model` と `english_pos.model` を作る手順です。同梱モデルと同じファイルができます。
+1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
+できるファイルはすべて、git が無視する `data/english` に入ります。
+手順 4 の 2 つの学習は、それぞれ 1.7 GB と 3.0 GB ほどのメモリを使います。
+
+### 1. Litsea を用意する
+
+git、bash、[Rust](../getting-started/installation.md#前提条件)が必要です。
+ほかの言語の手順で済ませていれば、ここは飛ばし、clone したディレクトリで続けてください:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. データを取得する
+
+UD English-EWT のリリース r2.19 を取得します:
+
+```sh
+ewt=$(bash scripts/corpus/download_udtreebank.sh -l en -o data/english)
+```
+
+### 3. コーパスを作る
+
+コーパスは train 分割で、テキストの空白を保持します。
+[`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment) が `Prof.` などの敬称とイニシャルのための文を足し、
+[`litsea corpus join`](../litsea-cli/corpus.md#corpus-join) が一部の文を 1 行につなぎます:
+
+```sh
+litsea corpus convert "$ewt" data/english/converted.tsv
+litsea corpus augment -l english data/english/converted.tsv data/english/augmented.tsv
+litsea corpus join data/english/augmented.tsv data/english/corpus.tsv
+```
+
+### 4. モデルを学習する
+
+1 つ目のコマンドが分割モデルを、2 つ目が品詞も付けるモデルを作ります:
+
+```sh
+litsea train -l english --epochs 100 --tag-free --prune 7500 data/english/corpus.tsv data/english/english.model
+litsea train -l english --pos --epochs 50 --stage2-features full data/english/corpus.tsv data/english/english_pos.model
+```
+
+### 5. テキストを分割する
+
+[使用例](#使用例)と同じ出力になります:
+
+```sh
+echo "I don't know." | litsea segment data/english/english.model
+echo "I don't know." | litsea segment data/english/english_pos.model
+```
+
 ## 使用例
 
 ```sh
 echo "I don't know." | litsea segment ./models/english.model
 # I   do n't   know .
+
+echo "I don't know." | litsea segment ./models/english_pos.model
+# I/PRON  /X do/AUX n't/PART  /X know/VERB ./PUNCT
 ```

@@ -226,7 +226,7 @@ litsea evaluate models/spanish_pos.model /tmp/spanish_ancora_test.tsv
 - **Training options**: `--tag-free`, the base templates and
   `TW`, 10 epochs of Averaged Perceptron training, collapsed to one
   weight per feature, not pruned (7,692 features) -- see
-  [Training Procedure](../pre-trained-models.md#training-procedure)
+  [Build the Models](#build-the-models)
 - **Word F1 (held-out)**: 99.80% on GSD (precision 99.84%, recall
   99.77%), 99.94% on AnCora
 - **Boundary F1 (held-out)**: 99.93% on GSD, 99.98% on AnCora
@@ -240,6 +240,68 @@ litsea evaluate models/spanish_pos.model /tmp/spanish_ancora_test.tsv
 - **Tagged Word F1 (held-out)**: 93.23% on GSD, 96.12% on AnCora
 - **File size**: ~6.1 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#spanish_posmodel)
+
+## Build the Models
+
+These steps make `spanish.model` and `spanish_pos.model` from the treebanks, the
+same files as the bundled ones. Paste the commands into one shell, from the top:
+later ones use the variables that earlier ones set. All the files they make go
+to `data/spanish`, which git ignores. The two trainings of step 4 use about 6.6
+GB and 11.7 GB of memory.
+
+### 1. Get Litsea
+
+You need git, bash and [Rust](../getting-started/installation.md#prerequisites).
+If you have done this for another language, skip it and go on in the directory
+of your clone:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. Fetch the Data
+
+This fetches UD Spanish-AnCora and UD Spanish-GSD, from UD release r2.19:
+
+```sh
+ancora=$(bash scripts/corpus/download_udtreebank.sh -l es -o data/spanish)
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l es-gsd -o data/spanish)
+```
+
+### 3. Make the Corpus
+
+The corpus is the train splits of the two treebanks. [`litsea corpus
+augment`](../litsea-cli/corpus.md#corpus-augment) rewrites half of the sentences
+in a typeset style (see [Typography](#typography)) and adds sentences for
+titles, and [`litsea corpus join`](../litsea-cli/corpus.md#corpus-join) joins
+some of the sentences into one line:
+
+```sh
+litsea corpus convert "$ancora" "$gsd" data/spanish/converted.tsv
+litsea corpus augment -l spanish data/spanish/converted.tsv data/spanish/augmented.tsv
+litsea corpus join data/spanish/augmented.tsv data/spanish/corpus.tsv
+```
+
+### 4. Train the Models
+
+The first command makes the segmentation model, the second the model that also
+tags the words:
+
+```sh
+litsea train -l spanish --epochs 10 --tag-free data/spanish/corpus.tsv data/spanish/spanish.model
+litsea train -l spanish --pos --epochs 10 --stage2-features full data/spanish/corpus.tsv data/spanish/spanish_pos.model
+```
+
+### 5. Segment a Text
+
+The output is that of the [Example](#example):
+
+```sh
+echo "Ana quiere decírselo a su madre." | litsea segment data/spanish/spanish.model
+echo "Voy a comprarlo mañana al mercado del barrio." | litsea segment data/spanish/spanish_pos.model
+```
 
 ## License of the Training Data
 

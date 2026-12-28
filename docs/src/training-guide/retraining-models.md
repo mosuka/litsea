@@ -13,8 +13,8 @@ The corpora are read in this order, as if they were one file, and may have
 different formats. To give a small corpus more weight, name it several
 times; the bundled Cantonese models are trained this way on a corpus that
 has the Cantonese treebank five times. The corpora of the bundled models can
-be rebuilt with the commands in [Training
-Procedure](../pre-trained-models.md#training-procedure).
+be rebuilt with the commands on the pages of the languages (see [Training
+Procedure](../pre-trained-models.md#training-procedure)).
 
 If a few words are cut wrongly, a [user
 dictionary](../litsea-cli/segment.md#user-dictionary---user-words) fixes them

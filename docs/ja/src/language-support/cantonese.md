@@ -146,7 +146,7 @@ r2.19 の train split を続けたもので学習しています。ツリーバ�
 - **学習コーパス**: UD Cantonese-HK を 5 回、続けて UD Chinese-GSD の train split
 - **学習オプション**: tag-free、ベーステンプレートと `WC`、Averaged Perceptron を
   30 エポック学習、特徴量ごとに 1 つの重みへ畳み込み、剪定なし（125,367 特徴量）
-  -- 詳しい手順は[学習手順](../pre-trained-models.md#学習手順)を参照
+  -- 詳しい手順は[モデルを作る](#モデルを作る)を参照
 - **単語 F1（held-out）**: D2〜D4 を合わせて 86.76%、D1 で 85.22%
 - **ファイルサイズ**: 約 3.7 MB
 
@@ -158,6 +158,60 @@ r2.19 の train split を続けたもので学習しています。ツリーバ�
   D1 で 85.11% / 73.25%
 - **ファイルサイズ**: 約 15.6 MB
 - **詳細**: [事前学習済みモデル](../pre-trained-models.md#cantonese_posmodel)を参照
+
+## モデルを作る
+
+ツリーバンクから `cantonese.model` と `cantonese_pos.model` を作る手順です。同梱モデルと同じファイルができます。
+1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
+できるファイルはすべて、git が無視する `data/cantonese` に入ります。
+手順 4 の 2 つの学習は、それぞれ 0.4 GB と 1.0 GB ほどのメモリを使います。
+
+### 1. Litsea を用意する
+
+git、bash、[Rust](../getting-started/installation.md#前提条件)が必要です。
+ほかの言語の手順で済ませていれば、ここは飛ばし、clone したディレクトリで続けてください:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. データを取得する
+
+UD Cantonese-HK と UD Chinese-GSD のリリース r2.19 を取得します:
+
+```sh
+hk=$(bash scripts/corpus/download_udtreebank.sh -l yue -o data/cantonese)
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l zh -o data/cantonese)
+```
+
+### 3. コーパスを作る
+
+コーパスは、test 分割しかない Cantonese-HK の全体を 5 回繰り返し、その後に Chinese-GSD の
+train 分割を続けたものです（[学習データ](#学習データ)を参照）:
+
+```sh
+litsea corpus convert --format space "$hk" "$hk" "$hk" "$hk" "$hk" "$gsd" data/cantonese/corpus.txt
+```
+
+### 4. モデルを学習する
+
+1 つ目のコマンドが分割モデルを、2 つ目が品詞も付けるモデルを作ります:
+
+```sh
+litsea train -l cantonese --epochs 30 --tag-free data/cantonese/corpus.txt data/cantonese/cantonese.model
+litsea train -l cantonese --pos --epochs 100 --stage2-features full data/cantonese/corpus.txt data/cantonese/cantonese_pos.model
+```
+
+### 5. テキストを分割する
+
+[使用例](#使用例)と同じ出力になります:
+
+```sh
+echo "佢唔係我嘅朋友。" | litsea segment data/cantonese/cantonese.model
+echo "你食咗飯未呀？" | litsea segment data/cantonese/cantonese_pos.model
+```
 
 ## 学習データのライセンス
 

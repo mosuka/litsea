@@ -227,7 +227,7 @@ litsea evaluate models/russian_pos.model /tmp/russian_test.tsv
   足し、一部の文をつないだもの（124,421 行、空白保持 TSV コーパス）
 - **学習オプション**: `--tag-free`、ベーステンプレートと `TW`、平均化パーセプトロンの学習を
   20 エポック、特徴量ごとに 1 つの重みに集約、剪定なし（23,964 特徴量） --
-  [学習手順](../pre-trained-models.md#学習手順)を参照
+  [モデルを作る](#モデルを作る)を参照
 - **単語 F1（held-out）**: GSD で 99.28%（適合率 99.25%、再現率 99.30%）、Taiga で 99.23%
 - **境界 F1（held-out）**: GSD で 99.68%、Taiga で 99.67%
 - **ファイルサイズ**: 約 675 KB
@@ -241,6 +241,74 @@ litsea evaluate models/russian_pos.model /tmp/russian_test.tsv
 - **ファイルサイズ**: 約 18.6 MB。本に出てくる語が多いため、同梱モデルで最も大きく、語彙表は
   174,718 語です。学習には 33.6 GB のメモリを使いました
 - **詳細**: [事前学習済みモデル](../pre-trained-models.md#russian_posmodel)を参照
+
+## モデルを作る
+
+ツリーバンクから `russian.model` と `russian_pos.model` を作る手順です。同梱モデルと同じファイルができます。
+1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
+できるファイルはすべて、git が無視する `data/russian` に入ります。
+手順 4 の 2 つの学習は、それぞれ 18.8 GB と 33.6 GB ほどのメモリを使います。
+
+### 1. Litsea を用意する
+
+git、bash、[Rust](../getting-started/installation.md#前提条件)が必要です。
+ほかの言語の手順で済ませていれば、ここは飛ばし、clone したディレクトリで続けてください:
+
+```sh
+git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+```
+
+### 2. データを取得する
+
+UD Russian-GSD と UD Russian-Taiga のリリース r2.19 を取得します:
+
+```sh
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l ru -o data/russian)
+taiga=$(bash scripts/corpus/download_udtreebank.sh -l ru-taiga -o data/russian)
+```
+
+### 3. コーパスを作る
+
+コーパスは 2 つのツリーバンクの train 分割です。
+3 つの `awk` のコマンドは、Taiga から児童書、ほかの本、詩を除いた短い文章を取り出します
+（[学習データのライセンス](#学習データのライセンス)を参照）。
+本を 1 回、その後に短い文章と GSD を 3 回ずつ入れます。本には数が少ないためです。
+[`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment) が文の半分を組版のスタイルに書き換え（[組版](#組版)を参照）、
+略語のための文を足し、
+[`litsea corpus join`](../litsea-cli/corpus.md#corpus-join) が一部の文を 1 行につなぎます:
+
+```sh
+awk 'BEGIN { RS = ""; ORS = "\n\n" } /# genre = fiction-kids/' \
+  "${taiga%a.conllu}"[a-e].conllu > data/russian/kids.conllu
+awk 'BEGIN { RS = ""; ORS = "\n\n" } /# genre = nonfiction-academic-encycl/' \
+  "${taiga%a.conllu}"[a-e].conllu > data/russian/books.conllu
+awk 'BEGIN { RS = ""; ORS = "\n\n" } !/# genre = (fiction-kids|nonfiction-academic-encycl|poetry)/' \
+  "${taiga%a.conllu}"[a-e].conllu > data/russian/short.conllu
+litsea corpus convert data/russian/kids.conllu data/russian/books.conllu data/russian/short.conllu \
+  data/russian/short.conllu data/russian/short.conllu "$gsd" "$gsd" "$gsd" data/russian/converted.tsv
+litsea corpus augment -l russian data/russian/converted.tsv data/russian/augmented.tsv
+litsea corpus join data/russian/augmented.tsv data/russian/corpus.tsv
+```
+
+### 4. モデルを学習する
+
+1 つ目のコマンドが分割モデルを、2 つ目が品詞も付けるモデルを作ります:
+
+```sh
+litsea train -l russian --epochs 20 --tag-free data/russian/corpus.tsv data/russian/russian.model
+litsea train -l russian --pos --epochs 20 --stage2-features full data/russian/corpus.tsv data/russian/russian_pos.model
+```
+
+### 5. テキストを分割する
+
+[使用例](#使用例)と同じ出力になります:
+
+```sh
+echo "Кто-то пришёл из-за угла. Она жила на ул. Ленина." | litsea segment data/russian/russian.model
+echo "«Да», — сказал он." | litsea segment data/russian/russian_pos.model
+```
 
 ## 学習データのライセンス
 

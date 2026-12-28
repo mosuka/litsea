@@ -77,8 +77,8 @@ litsea train -l korean corpus.tsv my.model
   コーパスは `scripts/corpus/corpus_tibetan.py` で Tibetan in Digital Communication から作ります。
   どちらもツリーバンクではありません
 
-同梱モデルそれぞれのコマンドと設定は、[学習手順](pre-trained-models.md#学習手順)に
-あります。
+各言語のページに、同梱モデルを作るコマンドがあり、コピーして流せます。全モデルの設定と
+各ページへのリンクは、[学習手順](pre-trained-models.md#学習手順)にあります。
 
 ## その他のトピック
 
