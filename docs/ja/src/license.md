@@ -71,6 +71,16 @@ UD Spanish-AnCora は、バルセロナ大学の AnCora コーパスを変換し
 
 `resources/eval/` のドイツ語のファイルにあるのは、UD German-PUD の Wikipedia の 500 文です。UD German-PUD は [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) でライセンスされていて、このファイルも同じです。GSD のテスト分割（ほとんどが同じ TIGER コーパスのもの）と PUD のニュースは、このリポジトリにはありません。スクリプトがツリーバンクから作り直します（[ドイツ語](language-support/german.md#学習済みモデル)を参照）。
 
+## ペルシア語の学習データ（CC BY-SA 4.0）
+
+同梱のペルシア語のモデル（`persian.model`、`persian_pos.model`）は、UD Persian-PerDT ツリーバンクの学習分割で学習しています。このツリーバンクは、作成者が [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) で公開しています。README によると、文は「ニュース、学術論文、雑誌記事、小説を含むさまざまなジャンルの現代ペルシア語のテキスト」から取ったものです（"sampled from contemporary Persian text in different genres including: news, academic papers, magazine articles and fictions"）。権利について、2026 年 12 月の時点で分かったことは次のとおりです:
+
+- **UD になる前のツリーバンク**: UD Persian-PerDT は、Dadegan Research Group の Persian Dependency Treebank（PerDT）から作られました。2015 年のバージョン 1.1.1（著作権はイランの Supreme Council of Information and Communication Technology、SCICT）の利用条件は、[UD のツリーバンクのリポジトリ](https://github.com/UniversalDependencies/UD_Persian-PerDT)にも、リリースに含まれないファイルとして入っています。そこには「学術的で非商用の目的にだけ使ってよい」（"PerDT may only be used for scientific and non-commercial purposes"）、「SCICT の特別な許可なしに、全部または一部を再配布してはならない」（"may not be redistributed in whole or in part, without specific permission from SCICT"）とあります。
+- **許可**: UD のツリーバンクの README は、Morteza Rezaei-Sharifabadi に「このデータの著作権に関する助力」（"for helping with the copyright of this data"）を、[その論文](https://arxiv.org/abs/2009.10205)は「著作権の許可を得て、ツリーバンクを公開できるようにした尽力」（"for his efforts in getting copyright permissions and making our treebank publicly available"）を感謝しています。許可の内容は見つかりませんでした。
+- **テキストそのもの**: 著者や出版社による記述は見つかりませんでした。
+
+モデルは、UD のツリーバンクを、公開されたライセンスのもとで使って学習しています。文にはニュースの人名を含むものもあるため、このリポジトリには入れていません。スクリプトがツリーバンクからゴールドファイルを作り直します（[ペルシア語](language-support/persian.md#学習済みモデル)を参照）。
+
 ## ラオ語の学習データ（CC BY 4.0）
 
 同梱のラオ語のモデル（`lao.model`、`lao_pos.model`）は、Mendeley Data（doi:10.17632/5zwym7kwn8.2）で [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) で公開されている HVULao_NLP で学習しています。その文はラオスの 7 つの政府、ニュース、各種機関のウェブサイトから集めたもので、データセットもその論文も、ウェブサイトがどんな権利を与えたかを述べていません。そのためラオ語のゴールドファイルは `resources/eval/` にありません: `scripts/download_hvulao.sh` と `scripts/corpus_hvulao.py` がデータセットから作り直します（[ラオ語](language-support/lao.md#ゴールドファイルの作り直し)を参照）。

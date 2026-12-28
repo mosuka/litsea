@@ -1069,6 +1069,149 @@ fn golden_segment_german() {
 }
 
 #[test]
+fn golden_segment_persian() {
+    // Pins the current output of persian.model (issue #463), trained on UD
+    // Persian-PerDT. Spaces come back as their own tokens, as for
+    // French.
+    let segmenter = segmenter(Language::Persian, "persian.model");
+    assert_segment(
+        &segmenter,
+        &[
+            // Attached pronouns: one after a word, and one after a non-joiner.
+            (
+                "کتابش را در خانه\u{200C}اش گذاشت.",
+                &["کتاب", "ش", " ", "را", " ", "در", " ", "خانه\u{200C}", "اش", " ", "گذاشت", "."],
+            ),
+            // Attached copulas, with the marks of a question.
+            (
+                "این چیست؟ کتابم کجاست؟",
+                &["این", " ", "چی", "ست", "؟", " ", "کتاب", "م", " ", "کجا", "ست", "؟"],
+            ),
+            // Words that end like an attached pronoun.
+            (
+                "دانش و ویرایش با گرایش او فرق دارد.",
+                &[
+                    "دانش",
+                    " ",
+                    "و",
+                    " ",
+                    "ویرایش",
+                    " ",
+                    "با",
+                    " ",
+                    "گرایش",
+                    " ",
+                    "او",
+                    " ",
+                    "فرق",
+                    " ",
+                    "دارد",
+                    ".",
+                ],
+            ),
+            // Verbs and a plural with a non-joiner.
+            (
+                "بچه\u{200C}ها می\u{200C}خواهند به مدرسه بروند.",
+                &[
+                    "بچه\u{200C}ها",
+                    " ",
+                    "می\u{200C}خواهند",
+                    " ",
+                    "به",
+                    " ",
+                    "مدرسه",
+                    " ",
+                    "بروند",
+                    ".",
+                ],
+            ),
+            // Quotation marks, a comma and a semicolon.
+            (
+                "«بله»، او گفت؛ و رفت.",
+                &["«", "بله", "»", "،", " ", "او", " ", "گفت", "؛", " ", "و", " ", "رفت", "."],
+            ),
+            // The digits, a decimal and a thousands separator, and a percent sign.
+            (
+                "قیمت آن ۱۲٫۵٪ بیشتر از ۱٬۰۰۰ ریال است.",
+                &[
+                    "قیمت",
+                    " ",
+                    "آن",
+                    " ",
+                    "۱۲٫۵",
+                    "٪",
+                    " ",
+                    "بیشتر",
+                    " ",
+                    "از",
+                    " ",
+                    "۱٬۰۰۰",
+                    " ",
+                    "ریال",
+                    " ",
+                    "است",
+                    ".",
+                ],
+            ),
+            // The Arabic letters for yeh and kaf.
+            (
+                "كتابش را علي به من داد.",
+                &["كتاب", "ش", " ", "را", " ", "علي", " ", "به", " ", "من", " ", "داد", "."],
+            ),
+            ("اين كيست؟", &["اين", " ", "كي", "ست", "؟"]),
+            // Two sentences.
+            (
+                "چه شد؟ نمی\u{200C}دانم. او رفت.",
+                &["چه", " ", "شد", "؟", " ", "نمی\u{200C}دانم", ".", " ", "او", " ", "رفت", "."],
+            ),
+            // Latin words and digits.
+            (
+                "شرکت Google در 2024 بزرگ\u{200C}تر شد.",
+                &[
+                    "شرکت",
+                    " ",
+                    "Google",
+                    " ",
+                    "در",
+                    " ",
+                    "2024",
+                    " ",
+                    "بزرگ\u{200C}تر",
+                    " ",
+                    "شد",
+                    ".",
+                ],
+            ),
+            // An abbreviation, cut at its periods (see the documentation).
+            (
+                "در سال ۵۵۰ پ. م. زندگی می\u{200C}کرد.",
+                &[
+                    "در",
+                    " ",
+                    "سال",
+                    " ",
+                    "۵۵۰",
+                    " ",
+                    "پ",
+                    ".",
+                    " ",
+                    "م",
+                    ".",
+                    " ",
+                    "زندگی",
+                    " ",
+                    "می\u{200C}کرد",
+                    ".",
+                ],
+            ),
+            // A verb written with a space.
+            ("او کتاب می خواند.", &["او", " ", "کتاب", " ", "می", " ", "خواند", "."]),
+        ],
+    );
+    assert!(segmenter.segment("").is_empty());
+}
+
+#[test]
 fn golden_segment_with_pos_japanese_two_stage() {
     let segmenter = segmenter(Language::Japanese, "japanese_pos.model");
     assert_segment_with_pos(
@@ -2424,6 +2567,194 @@ fn golden_segment_with_pos_german_two_stage() {
                     ("Marx", "PROPN"),
                     ("-", "PUNCT"),
                     ("Straße", "PROPN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+        ],
+    );
+    assert!(segmenter.segment_with_pos("").expect("a POS model").is_empty());
+}
+
+#[test]
+fn golden_segment_with_pos_persian_two_stage() {
+    // Pins the current output of persian_pos.model (issue #463), trained on
+    // the same corpus as persian.model.
+    let segmenter = segmenter(Language::Persian, "persian_pos.model");
+    assert_segment_with_pos(
+        &segmenter,
+        &[
+            // Attached pronouns: one after a word, and one after a non-joiner.
+            (
+                "کتابش را در خانه\u{200C}اش گذاشت.",
+                &[
+                    ("کتاب", "NOUN"),
+                    ("ش", "PRON"),
+                    (" ", "X"),
+                    ("را", "ADP"),
+                    (" ", "X"),
+                    ("در", "ADP"),
+                    (" ", "X"),
+                    ("خانه\u{200C}", "NOUN"),
+                    ("اش", "PRON"),
+                    (" ", "X"),
+                    ("گذاشت", "VERB"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Attached copulas, with the marks of a question.
+            (
+                "این چیست؟ کتابم کجاست؟",
+                &[
+                    ("این", "DET"),
+                    (" ", "X"),
+                    ("چی", "PRON"),
+                    ("ست", "AUX"),
+                    ("؟", "PUNCT"),
+                    (" ", "X"),
+                    ("کتابم", "NOUN"),
+                    (" ", "X"),
+                    ("کجا", "PRON"),
+                    ("ست", "AUX"),
+                    ("؟", "PUNCT"),
+                ],
+            ),
+            // Words that end like an attached pronoun.
+            (
+                "دانش و ویرایش با گرایش او فرق دارد.",
+                &[
+                    ("دانش", "NOUN"),
+                    (" ", "X"),
+                    ("و", "CCONJ"),
+                    (" ", "X"),
+                    ("ویرایش", "NOUN"),
+                    (" ", "X"),
+                    ("با", "ADP"),
+                    (" ", "X"),
+                    ("گرایش", "NOUN"),
+                    (" ", "X"),
+                    ("او", "PRON"),
+                    (" ", "X"),
+                    ("فرق", "NOUN"),
+                    (" ", "X"),
+                    ("دارد", "VERB"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Verbs and a plural with a non-joiner.
+            (
+                "بچه\u{200C}ها می\u{200C}خواهند به مدرسه بروند.",
+                &[
+                    ("بچه\u{200C}ها", "NOUN"),
+                    (" ", "X"),
+                    ("می\u{200C}خواهند", "VERB"),
+                    (" ", "X"),
+                    ("به", "ADP"),
+                    (" ", "X"),
+                    ("مدرسه", "NOUN"),
+                    (" ", "X"),
+                    ("بروند", "VERB"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Quotation marks, a comma and a semicolon.
+            (
+                "«بله»، او گفت؛ و رفت.",
+                &[
+                    ("«", "PUNCT"),
+                    ("بله", "INTJ"),
+                    ("»", "PUNCT"),
+                    ("،", "PUNCT"),
+                    (" ", "X"),
+                    ("او", "PRON"),
+                    (" ", "X"),
+                    ("گفت", "VERB"),
+                    ("؛", "PUNCT"),
+                    (" ", "X"),
+                    ("و", "CCONJ"),
+                    (" ", "X"),
+                    ("رفت", "VERB"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // The digits, a decimal and a thousands separator, and a percent sign.
+            (
+                "قیمت آن ۱۲٫۵٪ بیشتر از ۱٬۰۰۰ ریال است.",
+                &[
+                    ("قیمت", "NOUN"),
+                    (" ", "X"),
+                    ("آن", "PRON"),
+                    (" ", "X"),
+                    ("۱۲٫۵", "NOUN"),
+                    ("٪", "PUNCT"),
+                    (" ", "X"),
+                    ("بیشتر", "ADJ"),
+                    (" ", "X"),
+                    ("از", "ADP"),
+                    (" ", "X"),
+                    ("۱٬۰۰۰", "NOUN"),
+                    (" ", "X"),
+                    ("ریال", "NOUN"),
+                    (" ", "X"),
+                    ("است", "AUX"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // The Arabic letters for yeh and kaf.
+            (
+                "كتابش را علي به من داد.",
+                &[
+                    ("كتاب", "NOUN"),
+                    ("ش", "PRON"),
+                    (" ", "X"),
+                    ("را", "ADP"),
+                    (" ", "X"),
+                    ("علي", "PROPN"),
+                    (" ", "X"),
+                    ("به", "ADP"),
+                    (" ", "X"),
+                    ("من", "PRON"),
+                    (" ", "X"),
+                    ("داد", "VERB"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Two sentences.
+            (
+                "چه شد؟ نمی\u{200C}دانم. او رفت.",
+                &[
+                    ("چه", "DET"),
+                    (" ", "X"),
+                    ("شد", "VERB"),
+                    ("؟", "PUNCT"),
+                    (" ", "X"),
+                    ("نمی\u{200C}دانم", "VERB"),
+                    (".", "PUNCT"),
+                    (" ", "X"),
+                    ("او", "PRON"),
+                    (" ", "X"),
+                    ("رفت", "VERB"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // An abbreviation, cut at its periods (see the documentation).
+            (
+                "در سال ۵۵۰ پ. م. زندگی می\u{200C}کرد.",
+                &[
+                    ("در", "ADP"),
+                    (" ", "X"),
+                    ("سال", "NOUN"),
+                    (" ", "X"),
+                    ("۵۵۰", "NOUN"),
+                    (" ", "X"),
+                    ("پ", "NOUN"),
+                    (".", "PUNCT"),
+                    (" ", "X"),
+                    ("م", "VERB"),
+                    (".", "PUNCT"),
+                    (" ", "X"),
+                    ("زندگی", "NOUN"),
+                    (" ", "X"),
+                    ("می\u{200C}کرد", "VERB"),
                     (".", "PUNCT"),
                 ],
             ),

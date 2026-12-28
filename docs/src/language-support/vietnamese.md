@@ -93,8 +93,8 @@ both sides of a space:
 | `SY3` | both, separated by a space | `SY3:hôm nay` |
 
 A unit is a syllable, a maximal run of letters and digits (Unicode
-alphanumerics) and combining marks (U+0300 to U+036F), or any other
-character on its own, such as a punctuation mark. `<s>` and `</s>` stand
+alphanumerics), combining marks (U+0300 to U+036F) and the zero-width joiner
+and non-joiner, or any other character on its own, such as a punctuation mark. `<s>` and `</s>` stand
 for the start and the end of the sentence. Units are lowercased. The
 features fire at both gaps of a space; for a run of spaces, at the gap
 before the run and the gap after it.

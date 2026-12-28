@@ -12,7 +12,7 @@ use crate::language::{Language, OTHER_TYPE_ID, STABLE_BIT};
 #[cfg(test)]
 use crate::model::boundary::BoundaryModel;
 use crate::model::{Model, ModelKind};
-use crate::normalize::{is_nfc_marked, move_vietnamese_tones, nfc_with_starts};
+use crate::normalize::{is_nfc_marked, nfc_with_starts};
 use crate::packed_model::{
     PackedModel, SENTINEL_BASE, TAG_B, TAG_O, TAG_U, TemplateSet, qw_key, tw_key,
 };
@@ -60,7 +60,7 @@ pub struct SegmentBuffer {
     /// final entry — the source for the output ranges.
     char_starts: Vec<usize>,
     /// Whether `char_codes` differ from the sentence's own characters:
-    /// normalized to NFC or with Vietnamese tone marks moved (#359). When
+    /// normalized to NFC or rewritten for the language (#359). When
     /// set, `char_starts` may repeat an offset (see
     /// `crate::normalize::nfc_with_starts`) and the text of a word must be
     /// read from `char_codes`.
@@ -84,6 +84,10 @@ pub struct SegmentBuffer {
     /// for their `SY*` feature strings (#333). Untouched unless the model
     /// has syllable features.
     syllable_units: SentenceUnits,
+    /// The text of `char_codes` and the byte offset of each character in it,
+    /// for the units of `WD1` (#463). Only filled for a sentence that is
+    /// `rewritten`, with a model that has the template.
+    scored_text: (String, Vec<usize>),
     /// Output: byte ranges of the segmented tokens, in order.
     ranges: Vec<(usize, usize)>,
     /// Per-class score scratch of the stage-2 tagger (#318). Untouched by
@@ -219,6 +223,54 @@ fn add_sy_scores(
             }
         }
     });
+}
+
+/// Adds a sentence's `WD1` (the unit a gap is in, #463) weights to its static
+/// scores: one lookup per unit.
+///
+/// The static pass calls this only for a model with `WD1` weights, and
+/// keeps it out of line for the reason given at [`add_qw_scores`].
+///
+/// # Arguments
+/// * `packed` - The model, with `WD1` weights.
+/// * `char_codes` - The sentence's character codes, sentinels included.
+/// * `type_ids` - The sentence's type ids, sentinels included.
+/// * `sentence` - The sentence.
+/// * `char_starts` - Byte offset of each character, and the length.
+/// * `rewritten` - Whether `char_codes` differ from the sentence's own
+///   characters (#359); their text is then written to `scored_text`.
+/// * `scored_text` - Scratch for that text and the offsets in it.
+/// * `static_scores` - The per-position static scores to add to.
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn add_wd_scores(
+    packed: &PackedModel,
+    char_codes: &[u32],
+    type_ids: &[u8],
+    sentence: &str,
+    char_starts: &[usize],
+    rewritten: bool,
+    scored_text: &mut (String, Vec<usize>),
+    static_scores: &mut [f64],
+) {
+    let end = char_codes.len() - 3;
+    let codes = &char_codes[3..end];
+    let (text, starts) = if rewritten {
+        let (text, starts) = scored_text;
+        text.clear();
+        starts.clear();
+        for &code in codes {
+            starts.push(text.len());
+            text.push(char::from_u32(code).unwrap_or(char::REPLACEMENT_CHARACTER));
+        }
+        starts.push(text.len());
+        (text.as_str(), starts.as_slice())
+    } else {
+        (sentence, char_starts)
+    };
+    packed
+        .wd
+        .add_scores(codes, &type_ids[3..end], text, starts, &mut static_scores[3..end]);
 }
 
 /// Decides the two gaps around each space together (#333), on a pointwise
@@ -565,20 +617,17 @@ impl Segmenter {
     /// returns for them; the compiled scoring tables are not involved, so
     /// this is cheap to change at any time.
     ///
-    /// A Vietnamese segmenter brings the dictionary's words to the tone-mark
-    /// placement it gives its input (#359; see [`UserDictionary`]), which
+    /// A Vietnamese or a Persian segmenter brings the dictionary's words to
+    /// the form it gives its input (#359; see [`UserDictionary`]), which
     /// rebuilds the dictionary once.
     ///
     /// # Arguments
     /// * `dictionary` - `Some(dictionary)` to apply it, `None` to segment
     ///   with the model alone.
     pub fn set_user_dictionary(&mut self, dictionary: Option<UserDictionary>) {
-        self.user_dictionary = dictionary.map(|dictionary| {
-            if self.language == Language::Vietnamese {
-                dictionary.with_vietnamese_tones()
-            } else {
-                dictionary
-            }
+        self.user_dictionary = dictionary.map(|dictionary| match self.language.rewrite() {
+            Some(rewrite) => dictionary.with_rewrite(rewrite),
+            None => dictionary,
         });
     }
 
@@ -619,10 +668,11 @@ impl Segmenter {
     /// The characters are those the models were trained on (#359): a
     /// sentence that is not NFC is normalized (see
     /// [`nfc_with_starts`] for the offsets of characters that composition
-    /// merged), and in Vietnamese the tone mark of an open syllable ending in
-    /// `oa`, `oe` or `uy` moves to the first vowel
-    /// ([`move_vietnamese_tones`]). `buf.rewritten` records whether either
-    /// changed anything.
+    /// merged), and then rewritten if the language says so
+    /// ([`Language::rewrite`]): in Vietnamese the tone mark of an open syllable
+    /// ending in `oa`, `oe` or `uy` moves to the first vowel, and in Persian
+    /// the Arabic letters `ي`, `ى` and `ك` become `ی` and `ک`. `buf.rewritten`
+    /// records whether either changed anything.
     fn packed_context_into(&self, text: &str, buf: &mut SegmentBuffer) {
         buf.char_codes.clear();
         buf.type_ids.clear();
@@ -659,8 +709,7 @@ impl Segmenter {
             });
         }
         buf.char_starts.push(text.len());
-        if self.language == Language::Vietnamese && move_vietnamese_tones(&mut buf.char_codes[3..])
-        {
+        if self.language.rewrite().is_some_and(|rewrite| rewrite(&mut buf.char_codes[3..])) {
             buf.rewritten = true;
             for (id, &code) in buf.type_ids[3..].iter_mut().zip(&buf.char_codes[3..]) {
                 if let Some(ch) = char::from_u32(code) {
@@ -914,6 +963,21 @@ impl Segmenter {
                     char_starts,
                     buf.rewritten,
                     &mut buf.syllable_units,
+                    static_scores,
+                );
+            }
+            // WD1 (the unit a gap is in, #463), out of line (see
+            // add_wd_scores). The table is empty unless the language uses WD1,
+            // so other models pay one check per sentence.
+            if !packed.wd.is_empty() {
+                add_wd_scores(
+                    packed,
+                    char_codes,
+                    type_ids,
+                    sentence,
+                    char_starts,
+                    buf.rewritten,
+                    &mut buf.scored_text,
                     static_scores,
                 );
             }
@@ -1882,6 +1946,131 @@ mod tests {
         assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
     }
 
+    /// Persian sentences for the packed-path tests (#463): attached pronouns
+    /// and copulas, words that end like them, zero-width non-joiners, marks and
+    /// digits of the script, a decimal separator, Latin words and digits next
+    /// to Persian ones, a letter with a combining mark, a run of two spaces, a
+    /// tab, spaces at both ends and a single character. All have the Persian
+    /// letters in NFC, which the reference expects.
+    const PERSIAN_SENTENCES: [&str; 10] = [
+        "کتابش را به دانش\u{200C}آموزان داد.",
+        "این چیست؟ دانش است؛ نه؟",
+        "«می\u{200C}خواهم» را، گفتم!",
+        "قیمت ۱۲٫۵٪ از ۱٬۰۰۰ ریال",
+        "شرکت Google در 2024 و USB3",
+        "مُحَمَّد و مسألهٔ او",
+        "دو  فاصله\tو تب",
+        " سلام ",
+        "پدرم، مادرت و آینده\u{200C}ام است.",
+        "و",
+    ];
+
+    #[test]
+    fn test_segment_differential_persian_models() {
+        // persian.model is tag-free with TW and WD1 rows and no WC, QW or SY
+        // rows (#463): the pointwise path with the type triples and the whole
+        // units. persian_pos.model has WD1 in stage 1 next to the tag
+        // features: the tagged path.
+        let segmenter = Segmenter::new(open("persian.model"));
+        let p = &segmenter.packed;
+        assert!(!p.has_tag_features && p.wc.is_empty() && !p.tw.is_empty() && p.qw.is_empty());
+        assert!(p.sy.is_empty() && !p.wd.is_empty());
+        assert_segment_matches_reference(&segmenter, &PERSIAN_SENTENCES);
+        assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+        assert_segment_into_matches(&segmenter, &PERSIAN_SENTENCES);
+        let segmenter = Segmenter::new(open("persian_pos.model"));
+        assert!(segmenter.packed.has_tag_features && !segmenter.packed.wd.is_empty());
+        assert_segment_matches_reference(&segmenter, &PERSIAN_SENTENCES);
+        assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+        assert_segment_into_matches(&segmenter, &PERSIAN_SENTENCES);
+    }
+
+    #[test]
+    fn test_segment_differential_persian_bench_corpus() {
+        // The packed path (one lookup per unit) and the string-keyed reference
+        // (one feature per gap) agree on the Persian bench corpus, and so does
+        // the same text with the Arabic letters (#463).
+        let text = bundled::corpus_text(Language::Persian);
+        // A tenth of the paragraphs, of all parts of the book.
+        let lines: Vec<&str> = text.lines().step_by(10).collect();
+        assert!(lines.len() > 15, "Persian corpus unexpectedly small: {}", lines.len());
+        let segmenter = Segmenter::new(open("persian.model"));
+        let arabic =
+            |text: &str| text.replace('\u{06CC}', "\u{064A}").replace('\u{06A9}', "\u{0643}");
+        let mut diverged = Vec::new();
+        for line in lines {
+            let words = segmenter.segment(line);
+            if words != segmenter.segment_reference(line) {
+                diverged.push(("reference", line));
+            }
+            let expected: Vec<String> = words.iter().map(|word| arabic(word)).collect();
+            if segmenter.segment(&arabic(line)) != expected {
+                diverged.push(("Arabic letters", line));
+            }
+        }
+        assert!(diverged.is_empty(), "{diverged:#?}");
+    }
+
+    /// Weights of `WD1` for a gap in each of several units, one with two, on
+    /// a model that joins everything else.
+    const WORD_WEIGHTS: &str = "WD1:کتاب ش\t2.0\nWD1:چی ست\t2.0\nWD1:خانه\u{200C} اش\t2.0\n\
+                                WD1:خان ه\u{200C}اش\t1.5\nWD1:دان ش\t0.5\n-1.0\n";
+
+    #[test]
+    fn test_word_features_split_whole_units() {
+        // #463: a WD1 weight applies to its gap in its unit, and to no other
+        // unit that contains the same characters.
+        let segmenter = synthetic_segmenter(Language::Persian, WORD_WEIGHTS);
+        for (sentence, expected) in [
+            ("کتابش", vec!["کتاب", "ش"]),
+            ("کتابش چیست", vec!["کتاب", "ش چی", "ست"]),
+            ("(کتابش)", vec!["(کتاب", "ش)"]),
+            ("کتابشان", vec!["کتابشان"]),
+            ("دانش", vec!["دانش"]),
+            // Two gaps of one unit; the non-joiner is inside it.
+            ("خانه\u{200C}اش", vec!["خان", "ه\u{200C}", "اش"]),
+        ] {
+            assert_eq!(segment_checked(&segmenter, sentence), expected, "{sentence}");
+            assert_segment_matches_reference(&segmenter, &[sentence]);
+        }
+        assert_segment_matches_reference(&segmenter, &PERSIAN_SENTENCES);
+        assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+        // On a tag-dependent model too.
+        let tagged = format!("UP3:B\t-0.5\n{WORD_WEIGHTS}");
+        let tagged = synthetic_segmenter(Language::Persian, &tagged);
+        assert!(tagged.packed.has_tag_features);
+        assert_eq!(segment_checked(&tagged, "کتابش"), vec!["کتاب", "ش"]);
+        assert_segment_matches_reference(&tagged, &PERSIAN_SENTENCES);
+    }
+
+    #[test]
+    fn test_word_features_read_the_rewritten_text() {
+        // #463: a sentence that is rewritten or normalized is looked up as it
+        // is scored, and one buffer serves both kinds of sentence. The words
+        // returned are those of the input.
+        let segmenter = synthetic_segmenter(Language::Persian, WORD_WEIGHTS);
+        let mut buf = SegmentBuffer::new();
+        let cases = [
+            ("\u{0643}تابش", true, vec!["\u{0643}تاب", "ش"]),
+            ("کتابش", false, vec!["کتاب", "ش"]),
+            ("آ \u{0643}تابش", true, vec!["آ \u{0643}تاب", "ش"]),
+            // Decomposed: alef with madda is two characters in the input.
+            ("ا\u{0653} کتابش", true, vec!["ا\u{0653} کتاب", "ش"]),
+            ("چ\u{064A}ست", true, vec!["چ\u{064A}", "ست"]),
+            ("چ\u{0649}ست", true, vec!["چ\u{0649}", "ست"]),
+        ];
+        for (sentence, rewritten, expected) in cases {
+            let ranges = segmenter.segment_into(sentence, &mut buf).to_vec();
+            assert_eq!(buf.rewritten, rewritten, "{sentence:?}");
+            let words: Vec<&str> = ranges.iter().map(|&(s, e)| &sentence[s..e]).collect();
+            assert_eq!(words, expected, "{sentence:?}");
+        }
+        // Another language keeps the Arabic letters.
+        let english = synthetic_segmenter(Language::English, JOIN_ALL);
+        english.segment_into("\u{0643}تاب", &mut buf);
+        assert!(!buf.rewritten);
+    }
+
     /// Lao sentences for the packed-path tests (#388): Lao written without
     /// spaces between words, with spaces between phrases, ko la (ໆ), Lao
     /// and ASCII digits, the two spellings of the vowel am (U+0EB3, and
@@ -2565,6 +2754,7 @@ mod tests {
                     qw: false,
                     sy: false,
                     sy_wide: false,
+                    wd: false,
                 },
             ),
         ];
@@ -2617,6 +2807,7 @@ mod tests {
                     qw: true,
                     sy: false,
                     sy_wide: false,
+                    wd: false,
                 },
             ),
             (
@@ -2628,6 +2819,7 @@ mod tests {
                     qw: true,
                     sy: false,
                     sy_wide: false,
+                    wd: false,
                 },
             ),
         ];
@@ -2939,6 +3131,7 @@ mod tests {
             qw: false,
             sy: false,
             sy_wide: false,
+            wd: false,
         };
         let plain = synthetic_segmenter_with(Language::Japanese, without_tw, model)
             .with_user_dictionary(dictionary(&["いう"], Some(0.5)));
@@ -2970,6 +3163,7 @@ mod tests {
             qw: false,
             sy: false,
             sy_wide: false,
+            wd: false,
         };
         let plain = synthetic_segmenter_with(Language::Japanese, without_qw, model)
             .with_user_dictionary(dictionary(&["いう"], Some(0.5)));
@@ -3096,9 +3290,10 @@ mod tests {
     #[test]
     fn test_user_dictionary_at_unit_boundaries() {
         // #357: in English, Vietnamese, Korean, French (#437), Spanish (#474),
-        // Portuguese (#465), Russian (#467) and German (#439) an occurrence
-        // must start and end at a unit boundary; SPLIT_ALL makes every character a token, so an applied word is
-        // the only multi-character token.
+        // Portuguese (#465), Russian (#467), German (#439) and Persian (#463)
+        // an occurrence must start and end at a unit boundary; SPLIT_ALL makes
+        // every character a token, so an applied word is the only
+        // multi-character token.
         let split = |language: Language, words: &[&str], gate: Option<f64>, text: &str| {
             let segmenter = synthetic_segmenter(language, SPLIT_ALL)
                 .with_user_dictionary(dictionary(words, gate));
@@ -3118,6 +3313,7 @@ mod tests {
             Language::Portuguese,
             Language::Russian,
             Language::German,
+            Language::Persian,
         ] {
             let tag = format!("{language:?}");
             // At the sentence edges, next to spaces and punctuation: applied.
@@ -3175,6 +3371,13 @@ mod tests {
             "German letters",
             split(Language::German, &["Tür"], None, "Tür Türen Tür-"),
             &["Tür", " ", "T", "ü", "r", "e", "n", " ", "Tür", "-"],
+        );
+        // Persian: a zero-width non-joiner is inside the unit, and a mark of
+        // the script is not.
+        check(
+            "Persian non-joiner",
+            split(Language::Persian, &["کار"], None, "کار کار\u{200C}ها کار؟"),
+            &["کار", " ", "ک", "ا", "ر", "\u{200C}", "ه", "ا", " ", "کار", "؟"],
         );
         // French: an accented letter is a letter of the unit; an elided
         // word's apostrophe and a narrow no-break space are not.
@@ -3995,7 +4198,7 @@ mod tests {
         // NFC word, NFD input, and the reverse.
         let nfd_word: String = "がぎ".nfd().collect();
         let nfd_text: String = "がぎく".nfd().collect();
-        let cases: [(Language, &str, &str, Vec<String>); 4] = [
+        let cases: [(Language, &str, &str, Vec<String>); 6] = [
             (Language::Japanese, "がぎ", &nfd_text, vec![nfd_word.clone(), "く".to_string()]),
             (
                 Language::Japanese,
@@ -4015,6 +4218,19 @@ mod tests {
                 "hòa bình",
                 "ký hoà bình",
                 ["k", "ý", " ", "hoà bình"].map(String::from).to_vec(),
+            ),
+            // Persian: the Arabic letters are the Persian ones (#463).
+            (
+                Language::Persian,
+                "\u{0643}تاب\u{064A}",
+                "و کتابی",
+                ["و", " ", "کتابی"].map(String::from).to_vec(),
+            ),
+            (
+                Language::Persian,
+                "کتابی",
+                "و \u{0643}تاب\u{0649}",
+                ["و", " ", "\u{0643}تاب\u{0649}"].map(String::from).to_vec(),
             ),
         ];
         for (language, word, sentence, expected) in cases {

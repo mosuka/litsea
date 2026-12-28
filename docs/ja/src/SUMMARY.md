@@ -37,6 +37,7 @@
   - [ポルトガル語](language-support/portuguese.md)
   - [ロシア語](language-support/russian.md)
   - [ドイツ語](language-support/german.md)
+  - [ペルシア語](language-support/persian.md)
   - [新しい言語の追加](language-support/adding-a-new-language.md)
 
 # litsea (ライブラリ)

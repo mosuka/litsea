@@ -19,6 +19,10 @@ sentences come from Lao websites that gave no stated rights to
 redistribute them, so `scripts/download_hvulao.sh` and
 `scripts/corpus_hvulao.py` rebuild its test split instead (see
 [Lao](../../docs/src/language-support/lao.md#rebuilding-the-gold-files)).
+There is no Persian file either: the terms of the treebank that UD
+Persian-PerDT was made from did not allow redistribution, and its sentences name
+persons in the news. The commands that rebuild the test split are in
+[Persian](../../docs/src/language-support/persian.md#pre-trained-models).
 The Classical Tibetan file is not from a UD treebank but from the corpus
 of the project Tibetan in Digital Communication: the last fifth of the pages
 of its four texts. The bundled models are trained on the whole corpus, so

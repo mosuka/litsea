@@ -61,6 +61,9 @@ pub enum PyLanguage {
     /// German (`"german"` or `"de"`).
     #[pyo3(name = "GERMAN")]
     German,
+    /// Persian (`"persian"` or `"fa"`).
+    #[pyo3(name = "PERSIAN")]
+    Persian,
 }
 
 #[pymethods]
@@ -133,6 +136,7 @@ impl From<PyLanguage> for Language {
             PyLanguage::Portuguese => Language::Portuguese,
             PyLanguage::Russian => Language::Russian,
             PyLanguage::German => Language::German,
+            PyLanguage::Persian => Language::Persian,
         }
     }
 }
@@ -167,6 +171,7 @@ impl From<Language> for PyLanguage {
             Language::Portuguese => PyLanguage::Portuguese,
             Language::Russian => PyLanguage::Russian,
             Language::German => PyLanguage::German,
+            Language::Persian => PyLanguage::Persian,
             _ => PyLanguage::Japanese,
         }
     }

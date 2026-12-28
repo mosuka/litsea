@@ -1,5 +1,7 @@
 package io.github.mosuka.litsea.example
 
+import android.text.TextUtils
+import android.view.View
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -32,6 +34,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -49,11 +53,14 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.mosuka.litsea.Litsea
 import io.github.mosuka.litsea.Token
+import java.util.Locale
 
 private val Margin = 20.dp
 
@@ -190,13 +197,15 @@ private fun Words(result: Result, sample: Sample, modifier: Modifier) {
         )
         return
     }
-    FlowRow(
-        modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        for (word in words) {
-            Word(word, sample, word == tapped) { tapped = word.takeIf { it != tapped } }
+    CompositionLocalProvider(LocalLayoutDirection provides directionOf(sample)) {
+        FlowRow(
+            modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            for (word in words) {
+                Word(word, sample, word == tapped) { tapped = word.takeIf { it != tapped } }
+            }
         }
     }
     tapped?.let { Details(it, sample, modifier) }
@@ -285,5 +294,18 @@ private fun Legend(modifier: Modifier) {
     }
 }
 
-/** The locale of the texts of a language: one character has other shapes in another language. */
-private fun textStyleOf(sample: Sample) = TextStyle(localeList = LocaleList(sample.locale))
+/**
+ * The locale of the texts of a language: one character has other shapes in another language. A text
+ * goes in its own direction, not in that of the language of the device.
+ */
+private fun textStyleOf(sample: Sample) =
+    TextStyle(localeList = LocaleList(sample.locale), textDirection = TextDirection.Content)
+
+/** The direction in which the words of a language follow each other. */
+private fun directionOf(sample: Sample): LayoutDirection {
+    val locale = Locale.forLanguageTag(sample.locale)
+    return when (TextUtils.getLayoutDirectionFromLocale(locale)) {
+        View.LAYOUT_DIRECTION_RTL -> LayoutDirection.Rtl
+        else -> LayoutDirection.Ltr
+    }
+}

@@ -65,7 +65,7 @@ The corpora of some bundled models have further steps:
   styles, and adds sentences for abbreviations such as `Prof.` in all seven (see
   [Preparing a
   Corpus](training-guide/preparing-corpus.md#what-treebanks-do-not-show)).
-- Those seven and the Korean one then pass through `litsea corpus join`, which
+- Those seven, the Korean and the Persian one then pass through `litsea corpus join`, which
   puts some of the sentences into one line (see [Preparing a
   Corpus](training-guide/preparing-corpus.md#several-sentences-per-line)).
 - The Classical Chinese corpus adds the same text as paragraphs after the

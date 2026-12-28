@@ -1,0 +1,101 @@
+//! The character types of the languages written in the Arabic script, first
+//! Persian (issue #463). They are those of [`latin`](super::latin), with the
+//! letters, digits and marks of the script in the classes of the Latin ones.
+
+use super::char_class::{DIGIT_TYPE_ID, LATIN_TYPE_ID, PUNCT_TYPE_ID};
+use super::latin::latin_char_type_id;
+
+/// Character type classification for the Arabic script, returning ids of
+/// English's [`TYPE_CODES`](super::english::TYPE_CODES).
+///
+/// - The letters of the Arabic script (blocks Arabic and Arabic Supplement),
+///   which have no case, and the tatweel are "A" (2), as lowercase Latin
+///   letters are.
+/// - The digits `٠` to `٩` and `۰` to `۹` are "N" (3), as `0` to `9` are.
+/// - The comma `،`, the semicolon `؛`, the question mark `؟`, the full stop
+///   `۔`, the percent sign `٪`, the decimal separator `٫`, the thousands
+///   separator `٬` and the star `٭` are punctuation, "P" (1).
+///
+/// The marks on the letters (vowels, `ّ`, the hamza above) and the zero-width
+/// non-joiner stay "O" (0). Types that tell the two scripts apart, and types for
+/// the marks and the non-joiner, gained 0.03 points of Persian Word F1 at most on
+/// held-out data, and nothing in POS tagging (issue #463).
+///
+/// Everything else is classified by [`latin_char_type_id`].
+pub(super) fn arabic_char_type_id(c: char) -> u8 {
+    match c {
+        '\u{0620}'..='\u{064A}'
+        | '\u{066E}'..='\u{066F}'
+        | '\u{0671}'..='\u{06D3}'
+        | '\u{06D5}'
+        | '\u{06EE}'..='\u{06EF}'
+        | '\u{06FA}'..='\u{06FC}'
+        | '\u{06FF}'
+        | '\u{0750}'..='\u{077F}' => LATIN_TYPE_ID,
+        '\u{0660}'..='\u{0669}' | '\u{06F0}'..='\u{06F9}' => DIGIT_TYPE_ID,
+        '\u{060C}' | '\u{061B}' | '\u{061F}' | '\u{066A}'..='\u{066D}' | '\u{06D4}' => {
+            PUNCT_TYPE_ID
+        }
+        _ => latin_char_type_id(c),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::language::english::TYPE_CODES;
+
+    /// The type code of `c`.
+    fn code(c: char) -> &'static str {
+        TYPE_CODES[arabic_char_type_id(c) as usize]
+    }
+
+    #[test]
+    fn test_arabic_char_types() {
+        // Letters of Arabic, Persian, Urdu, Sindhi and Uyghur, and the tatweel
+        for c in [
+            'ا', 'ب', 'ي', 'ء', 'ة', 'پ', 'چ', 'ژ', 'گ', 'ک', 'ی', 'ۀ', 'ٹ', 'ے', 'ڄ', 'ې', 'ە',
+            'ـ',
+        ] {
+            assert_eq!(code(c), "A", "{c:?}");
+        }
+        for c in ['٠', '٩', '۰', '۹'] {
+            assert_eq!(code(c), "N", "{c:?}");
+        }
+        for c in ['،', '؛', '؟', '٪', '٫', '٬', '٭', '۔'] {
+            assert_eq!(code(c), "P", "{c:?}");
+        }
+        // The marks on the letters, and the two joiners
+        for c in ['\u{064B}', '\u{0651}', '\u{0654}', '\u{0670}', '\u{200C}', '\u{200D}'] {
+            assert_eq!(code(c), "O", "{c:?}");
+        }
+        // The edges of the ranges
+        assert_eq!(code('\u{061C}'), "O"); // Arabic letter mark, invisible
+        assert_eq!(code('\u{06D6}'), "O"); // A Quranic mark
+        assert_eq!(code('\u{06DE}'), "O"); // Start of rub el hizb, a symbol
+        assert_eq!(code('\u{06FD}'), "O"); // Sindhi ampersand
+        assert_eq!(code('\u{0700}'), "O"); // Syriac
+        assert_eq!(code('\u{0780}'), "O"); // Thaana
+    }
+
+    #[test]
+    fn test_letters_are_alphabetic() {
+        // A letter here is a letter in Unicode, and the ranges leave out no
+        // letter of the two blocks.
+        for c in ('\u{0600}'..='\u{06FF}').chain('\u{0750}'..='\u{077F}') {
+            let mark = matches!(c, '\u{0610}'..='\u{061A}' | '\u{064B}'..='\u{065F}' | '\u{0670}' | '\u{06D6}'..='\u{06ED}');
+            assert_eq!(code(c) == "A", c.is_alphabetic() && !mark, "{c:?}");
+        }
+    }
+
+    #[test]
+    fn test_other_characters_as_in_latin() {
+        // Only characters of the two blocks differ from the Latin types.
+        let changed = ['\u{0600}'..='\u{06FF}', '\u{0750}'..='\u{077F}'];
+        for c in (0..=0xFFFF).filter_map(char::from_u32).chain(['\u{20000}', '\u{1F600}']) {
+            if !changed.iter().any(|range| range.contains(&c)) {
+                assert_eq!(arabic_char_type_id(c), latin_char_type_id(c), "{c:?}");
+            }
+        }
+    }
+}

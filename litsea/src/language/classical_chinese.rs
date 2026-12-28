@@ -10,6 +10,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     code: "lzh",
     type_codes: TYPE_CODES,
     classify: chinese_char_type_id,
+    rewrite: None,
     space_type_id: None,
     syllable_mark_type_id: None,
     // Words split inside runs of letters, so dictionary words match anywhere.
@@ -26,6 +27,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         qw: false,
         sy: false,
         sy_wide: false,
+        wd: false,
     },
     joint_spaces: false,
 };

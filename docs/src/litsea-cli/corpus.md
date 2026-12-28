@@ -147,9 +147,9 @@ that ends a sentence inside a line, and leaves it in the word before it
 | `--max-sentences <N>` | The most sentences of the corpus in one line | no limit |
 | `--seed <N>` | Seed of the random choices. The same seed gives the same corpus | `0` |
 
-A sentence is put only after one that ends with `.` `?` `!` `…` or the
-full-width form of one of the first three, maybe before closing quotation
-marks or brackets.
+A sentence is put only after one that ends with `.` `?` `!` `…`, the
+full-width form of one of the first three, or `؟`, maybe before closing
+quotation marks or brackets.
 
 `--fraction 1 --max-sentences 5` makes lines of five sentences of a gold
 corpus, to score a model on.

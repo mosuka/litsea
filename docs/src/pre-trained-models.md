@@ -420,6 +420,27 @@ German-PUD, which the model is not trained on. See
 [German](language-support/german.md) for the scores per kind of text, the
 choices on held-out data and the sources of the text.
 
+### persian.model
+
+| Property | Value |
+|----------|-------|
+| Language | Persian (فارسی) |
+| Training Corpus | UD Persian-PerDT train (space-preserving TSV corpus, 26,196 sentences), some joined into one line (19,667 lines) |
+| Epochs | 20 |
+| Feature Templates | tag-free (pointwise), the base templates, the `TW` character trigrams and `WD1`, the whole string between two spaces or marks: no WC features |
+| Pruned To | not pruned (11,867 features) |
+| Word F1 (held-out) | 99.76% |
+| Boundary F1 (held-out) | 99.91% |
+| File Size | ~390 KB |
+
+Persian is written with spaces between words, so the model is trained and
+evaluated on the space-preserving corpus like English (issue #463). A pronoun or a
+form of the copula that is attached to a word is a word of its own, as in the
+treebank: `کتابش` (his book) is `کتاب` and `ش`. The Arabic letters `ي`, `ى` and
+`ك` are read as the Persian `ی` and `ک`. The gold file is not in the repository; see
+[Persian](language-support/persian.md) for the commands that rebuild it, the
+choices on the dev split and the sources of the text.
+
 ## Training Procedure
 
 Every bundled model is made by one command from a corpus:
@@ -449,13 +470,14 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 | Portuguese | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
 | Russian | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
 | German | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
+| Persian | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
 
 One corpus makes both models of a language: without `--pos`, `litsea train`
 leaves the tags out. Only Lao has two corpora, whose sentences differ.
 
 With the corpora below, these commands made the bundled models, and make the
 same files again, byte for byte (issue #504, on Linux). The random choices in
-the corpora of eight languages follow a seed, which is 0 if none is given. With
+the corpora of nine languages follow a seed, which is 0 if none is given. With
 another seed, the scores change a little: with the seeds 0 to 7, the Word F1
 of `vietnamese.model` on its test split was 90.79% to 90.94%.
 
@@ -478,15 +500,15 @@ litsea corpus convert --format space "$train" japanese_corpus.txt
 The corpora below, but for those of Lao and Classical Tibetan, come from UD
 release r2.19, which `scripts/download_udtreebank.sh` clones by default.
 
-The Korean, English, Vietnamese, French, Spanish, Portuguese, Russian and
-German corpora pass through [`litsea corpus
+The Korean, English, Vietnamese, French, Spanish, Portuguese, Russian, German
+and Persian corpora pass through [`litsea corpus
 join`](litsea-cli/corpus.md#corpus-join) last, which joins some of the
-sentences into one line, and all but the Korean one through [`litsea corpus
+sentences into one line, and all but the Korean and the Persian one through [`litsea corpus
 augment`](litsea-cli/corpus.md#corpus-augment) before it, which rewrites some
 of the sentences and adds others for titles such as `Prof.` (issue #501, see
 [Preparing a
 Corpus](training-guide/preparing-corpus.md#what-treebanks-do-not-show)). The
-epochs and the feature sets, but for those of Russian and German, were chosen before the
+epochs and the feature sets, but for those of Russian, German and Persian, were chosen before the
 sentences were joined and those for titles added, on corpora of one sentence
 per line, and were not chosen again.
 
@@ -661,6 +683,15 @@ litsea corpus augment -l german /tmp/de.tsv /tmp/de_augmented.tsv
 litsea corpus join /tmp/de_augmented.tsv german_corpus.tsv
 ```
 
+The Persian corpus is the train split of UD Persian-PerDT (issue #463), with
+some sentences joined:
+
+```sh
+fa=$(bash scripts/download_udtreebank.sh -l fa -o /tmp)
+litsea corpus convert "$fa" /tmp/fa.tsv
+litsea corpus join /tmp/fa.tsv persian_corpus.tsv
+```
+
 ## Tag-Free (Pointwise) Models
 
 16 of the boundary feature templates (`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`) read
@@ -735,10 +766,10 @@ two gaps around a space together, as Vietnamese's does (see
 French is not in the table: `french.model` ships tag-free as English's
 does, and its settings were chosen among tag-free models only (see
 [French](language-support/french.md#how-the-settings-were-chosen)).
-The same holds for Classical Tibetan, Spanish, Portuguese, Russian and German:
-`classical_tibetan.model`, `spanish.model`, `portuguese.model`, `russian.model`
-and `german.model` ship tag-free, and their settings were chosen among tag-free
-models only.
+The same holds for Classical Tibetan, Spanish, Portuguese, Russian, German and
+Persian: `classical_tibetan.model`, `spanish.model`, `portuguese.model`,
+`russian.model`, `german.model` and `persian.model` ship tag-free, and their
+settings were chosen among tag-free models only.
 Vietnamese is not in the table: its segmenter decides the two gaps around
 a space together, which needs a pointwise model, so `vietnamese.model`
 ships tag-free (see
@@ -774,7 +805,8 @@ test split of UD French-GSD, the Spanish ones from the test splits of UD
 Spanish-GSD and Spanish-AnCora, the Portuguese ones from those of UD
 Portuguese-Alienista and -Porttinari, the Russian ones from those of UD
 Russian-GSD and -Taiga, the German ones from UD German-PUD and the test split
-of UD German-GSD, and the Classical Tibetan ones from texts held
+of UD German-GSD, the Persian ones from the test split of UD Persian-PerDT, and
+the Classical Tibetan ones from texts held
 out of training, as for `classical_tibetan.model`. Some languages, such as Japanese and Chinese,
 are written without spaces, so their corpus and their real input are the
 same thing. The text of the others has spaces: between words (Korean,
@@ -813,7 +845,8 @@ epochs on texts held out of training (issue #416). `spanish_pos.model` uses
 `portuguese_pos.model` uses 20, from a dev-split sweep over 5 to 50 epochs
 (issue #465). `russian_pos.model` uses 20, which was compared with 10 only
 (issue #467). `german_pos.model` uses 20, where 10 and 40 were level
-(issue #439).
+(issue #439). `persian_pos.model` uses 20, which was above 10 and level with 40
+on the dev split (issue #463).
 When retraining, a one-shot low-epoch run
 will understate the quality the architecture can reach (see the
 [methodology
@@ -1143,6 +1176,25 @@ A contraction such as `im` or `zum` is one word with the tag of its preposition,
 `full` was 0.9 to 1.8 points above `balanced`. See
 [German](language-support/german.md#pos-tagging).
 
+### persian_pos.model
+
+| Property | Value |
+|----------|-------|
+| Language | Persian (فارسی) |
+| Training Corpus | the corpus of `persian.model` (UD Persian-PerDT, 19,667 lines, space-preserving TSV protocol) |
+| Epochs | 20 |
+| Stage-2 Feature Set | `full` |
+| Word F1 (held-out) | 99.73% |
+| Tagged Word F1 (held-out) | 94.66% |
+| Throughput | not measured |
+| File Size | ~4.5 MB |
+
+Stage 1 uses `TW` and `WD1`, as `persian.model` does. The feature set and the
+epochs were chosen on the dev split (issue #463): `full` was 1.0 points of Tagged
+Word F1 above `balanced` (standard error 0.10), and 20 epochs were 0.17 above 10
+(0.05). A year is mostly tagged `NOUN`, as in the treebank. See
+[Persian](language-support/persian.md#pos-tagging).
+
 #### Usage
 
 ```sh
@@ -1184,12 +1236,14 @@ The `resources/` directory also contains sample data used for benchmarking:
 - **dom_casmurro.txt** -- Dom Casmurro (Machado de Assis, 1899), ~379 KB, Project Gutenberg eBook #55752: the 148 chapters, without their numbers and titles and the `_` and `**` marks, and with an em dash for the `--` of the transcription; one paragraph per line. It is in the spelling of its time (`elle`, `commigo`), so it measures speed only.
 - **step_istoriya_odnoy_poezdki.txt** -- Степь. История одной поездки (The Steppe, Anton Chekhov, 1888), ~321 KB, ru.wikisource (revision 5618373): the whole story, without the chapter numbers and the notes; one paragraph per line. It is in the spelling of today, and has a no-break space before a dash.
 - **der_prozess.txt** -- Der Prozess (The Trial, Franz Kafka, 1925), ~463 KB, Project Gutenberg eBook #69327: the ten chapters, without their headings and the afterword of the editor, Max Brod, which is still under copyright in the EU; one paragraph per line. It is in the spelling of its time (`daß`, `mußte`).
+- **masalek_al_mohsenin.txt** -- مسالک المحسنین (Masālek al-moḥsenin, Abd al-Rahim Talibov, 1323 AH, 1905-1906), ~552 KB, fa.wikisource: the text of the book, without what the editor of the edition of 1977 added (a preface, footnotes and words in square brackets), the dedication and the headings; one paragraph per line.
 
 The `wagahaiwa_nekodearu.txt`, `mujeong.txt`, `rulin_waishi.txt`,
 `pride_and_prejudice.txt`, `phraratchaphongsawadan.txt`, `shiji.txt`,
 `viet_nam_phong_tuc.txt`, `zukwaa_kingtaam.txt`, `kotmai_aya.txt`,
 `madame_bovary.txt`, `jatakanidana.txt`, `los_pazos_de_ulloa.txt`,
-`dom_casmurro.txt`, `step_istoriya_odnoy_poezdki.txt` and `der_prozess.txt` corpora feed the `external_corpus` benchmark group (see
+`dom_casmurro.txt`, `step_istoriya_odnoy_poezdki.txt`, `der_prozess.txt` and
+`masalek_al_mohsenin.txt` corpora feed the `external_corpus` benchmark group (see
 [Benchmarking](advanced/benchmarking.md)). The external
 [tokenizer-speed-bench](https://github.com/mosuka/tokenizer-speed-bench)
 harness downloads the first four of them from this repository, so its
@@ -1203,4 +1257,6 @@ dynasty; the Lao Criminal Law page carries no license template, and
 Wikimedia Commons' copyright rules for Laos list official texts of a
 legislative nature among the works that Law No. 50/NA of 2023 on
 Intellectual Property does not protect; the README of derge-kangyur puts its
-text in the public domain).
+text in the public domain; the Masālek al-moḥsenin work page on fa.wikisource,
+which dates the book to 1323 AH (1905-1906), is marked `{{مالکیت عمومی در ایران}}`,
+public domain in Iran, and Talibov died in 1911).

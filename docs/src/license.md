@@ -71,6 +71,16 @@ The bundled German models (`german.model`, `german_pos.model`) are trained on tw
 
 The German file in `resources/eval/` has the 500 sentences of UD German-PUD that are from Wikipedia. UD German-PUD is licensed under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), and so is this file. The test split of GSD, most of which is from the TIGER Corpus too, and the news of PUD are not in this repository; the scripts rebuild them from the treebanks (see [German](language-support/german.md#pre-trained-models)).
 
+## Persian Training Data (CC BY-SA 4.0)
+
+The bundled Persian models (`persian.model`, `persian_pos.model`) are trained on the train split of the UD Persian-PerDT treebank, which its authors published under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Its sentences are, according to its README, "sampled from contemporary Persian text in different genres including: news, academic papers, magazine articles and fictions". What was found, as of December 2026, on the rights:
+
+- **The treebank before UD**: UD Persian-PerDT was made from the Persian Dependency Treebank (PerDT) of the Dadegan Research Group. The terms of its version 1.1.1 of 2015, copyright of the Supreme Council of Information and Communication Technology (SCICT) of Iran, are in the [repository of the UD treebank](https://github.com/UniversalDependencies/UD_Persian-PerDT) too, among the files that are not released: "PerDT may only be used for scientific and non-commercial purposes", and it "may not be redistributed in whole or in part, without specific permission from SCICT".
+- **The permission**: the README of the UD treebank thanks Morteza Rezaei-Sharifabadi "for helping with the copyright of this data", and the [paper on it](https://arxiv.org/abs/2009.10205) thanks him "for his efforts in getting copyright permissions and making our treebank publicly available". What the permission says was not found.
+- **The texts themselves**: no statement of their authors or publishers was found.
+
+The models are trained on the UD treebank under the license it was published with. Its sentences, some of which name persons in the news, are not in this repository: the scripts rebuild the gold file from the treebank (see [Persian](language-support/persian.md#pre-trained-models)).
+
 ## Lao Training Data (CC BY 4.0)
 
 The bundled Lao models (`lao.model`, `lao_pos.model`) are trained on HVULao_NLP, published on Mendeley Data (doi:10.17632/5zwym7kwn8.2) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Its sentences were collected from seven Lao government, news and institutional websites, and neither the dataset nor its paper says what rights the websites gave, so no Lao gold file is in `resources/eval/`: `scripts/download_hvulao.sh` and `scripts/corpus_hvulao.py` rebuild them from the dataset (see [Lao](language-support/lao.md#rebuilding-the-gold-files)).

@@ -30,6 +30,7 @@ For each character position *i* in the input, the segmenter extracts features fr
 | **QW** (Quadrigram Word) | QW1--QW3 | Character 4-grams | 3 |
 | **SY** (Syllable) | SY1--SY3 | The units around a space, or on both sides of a tsheg | 3 |
 | **SY**, wide | SY4--SY7 | The second unit on each side | 4 |
+| **WD** (Word) | WD1 | The whole string between two spaces or marks, and the place of the gap in it | 1 |
 
 The table of [How Languages Differ](../language-support/overview.md#how-languages-differ) shows which language uses which group.
 
@@ -55,6 +56,8 @@ The table of [How Languages Differ](../language-support/overview.md#how-language
 - `SY6`: the two units before the gap, separated by a space
 - `SY7`: the two units after it, separated by a space
 
+- `WD1`: the parts before and after the gap of the unit that the gap at i is inside of, separated by a space
+
 The `TW` windows are those of `TC1`--`TC4`, over characters instead of
 type codes. The `QW` windows are the three four-character windows of the
 six-character context, and each of them spans the boundary between i-1
@@ -64,9 +67,10 @@ its end.
 
 The `SY` templates read whole units instead of a fixed window. A unit
 is a syllable, a maximal run of letters and digits (Unicode
-alphanumerics) and combining marks (U+0300 to U+036F), or any other
-character on its own; `<s>` and `</s>` stand for the start and the end
-of the sentence. Units are lowercased. The templates fire only at the
+alphanumerics), combining marks (U+0300 to U+036F) and the zero-width joiner
+and non-joiner (U+200D, U+200C), or any other character on its own; `<s>`
+and `</s>` stand for the start and the end of the sentence. Units are
+lowercased. The templates fire only at the
 two gaps around a space -- for a run of spaces, at the gap before the run
 and the gap after it -- and give both gaps the same features: at either
 gap of `Hôm nay`, `SY1:hôm`, `SY2:nay` and `SY3:hôm nay`.
@@ -78,9 +82,15 @@ Classical Tibetan uses `SY4` to `SY7`, which read one unit further on each
 side: at the gap between `ཐོས་པའི་` and `དུས་གཅིག་`, `SY1:པའི`, `SY2:དུས`,
 `SY4:ཐོས` and `SY5:གཅིག`.
 
+The `WD1` template (issue #463) reads one unit of the same kind, the one that
+the gap is inside of, without lowercasing it, and fires at no other gap. The four gaps
+inside `کتابش` have the features `WD1:ک تابش`, `WD1:کت ابش`, `WD1:کتا بش` and
+`WD1:کتاب ش`. In a language written with spaces, such a gap is a boundary only
+in a string that is two words, and a model learns which are.
+
 > **Why no WC for Korean, English and Thai?** Korean Hangul syllables are classified into only three types (E for six frequent particles, SN and SF), so WC features would add noise rather than useful signal. English measured the same outcome directly: a dev-split comparison scored 98.68% Word F1 with the 38 base templates versus 98.65% with the 38 plus WC -- see [English](../language-support/english.md#no-wc-features). For Thai the difference was within the standard error on the UD Thai-TUD dev split (82.76% without, 82.61% with) -- see [Thai](../language-support/thai.md#no-wc-features).
 >
-> **Which languages use TW?** The character trigrams were tried in every language of the time on the UD r2.18 dev splits, with the same epoch and pruning grids with and without them (issue #336). They raised the best Word F1 by more than one standard error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai (82.76% to 87.52%). For Chinese (90.19% to 90.05%) and Korean (99.88% to 99.87%) they did not help, so those two languages do not use them. Thai gains most: the UD Thai-TUD train split has only 148 distinct characters, so character pairs carry little word knowledge. Lao, French, Classical Tibetan, Spanish, Portuguese, Russian and German, added later, use them too (see below).
+> **Which languages use TW?** The character trigrams were tried in every language of the time on the UD r2.18 dev splits, with the same epoch and pruning grids with and without them (issue #336). They raised the best Word F1 by more than one standard error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai (82.76% to 87.52%). For Chinese (90.19% to 90.05%) and Korean (99.88% to 99.87%) they did not help, so those two languages do not use them. Thai gains most: the UD Thai-TUD train split has only 148 distinct characters, so character pairs carry little word knowledge. Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German and Persian, added later, use them too (see below).
 >
 > **Why QW for Thai and Lao only?** The character 4-grams were tried in every language of the time on the same dev splits, on top of each language's other templates and with the same grids with and without them (issue #343). They raised the best Word F1 by more than one standard error for Thai (87.54% to 88.44%) and English (98.86% to 98.95%), but not for Japanese (96.82% to 96.71%), Chinese (90.25% to 90.09%) or Korean (99.88% to 99.87%). On the test split, the English model retrained with them scored 98.60% against 98.59% without, for 14% more segmentation instructions and twice the file size, so English does not use them. Their gain comes with larger models: at the feature counts of the models trained without them (10,000 for English, 20,000 for Thai), they did not help.
 >
@@ -95,6 +105,8 @@ side: at the gap between `ཐོས་པའི་` and `དུས་གཅི�
 > **Why English's templates for French?** French (issue #437) is written like English, with spaces between words. It uses English's templates, the base templates and `TW`, without `WC`, `QW` or `SY` -- see [French](../language-support/french.md#how-the-settings-were-chosen) for how they were chosen. Spanish (issue #474), Portuguese (issue #465), Russian (issue #467) and German (issue #439) use the same ones -- see [Spanish](../language-support/spanish.md#how-the-settings-were-chosen), [Portuguese](../language-support/portuguese.md#how-the-settings-were-chosen), [Russian](../language-support/russian.md#how-the-settings-were-chosen) and [German](../language-support/german.md#how-the-settings-were-chosen).
 >
 > **Why SY and TW for Classical Tibetan?** Classical Tibetan (issue #416) writes a mark after each syllable, which takes one of the three characters a template sees before the gap. On texts held out of training, the best settings without `SY` scored 90.03% Word F1, with `SY1` to `SY3` 91.61%, and with `SY1` to `SY7` 93.01%. On top of those, leaving out `TW` lowered it by 0.35 points (standard error 0.04), and `QW` and `WC` did not raise it -- see [Classical Tibetan](../language-support/classical-tibetan.md#how-the-settings-were-chosen). The languages that do not mark the ends of syllables were not tried with `SY`.
+>
+> **Why WD1 for Persian?** Persian (issue #463) is written with spaces between words, but a pronoun or a form of the copula is attached to the word before it: `کتابش` (his book) is two words, and `دانش` (knowledge) is one. The three characters on each side of a gap are not enough to tell the two apart. On the UD Persian-PerDT dev split, `WD1` raised the F1 of the boundaries without a space from 87.3% to 89.6%, and the Word F1 from 99.47% to 99.58%. On top of it, `QW` and `WC` gained nothing beyond the standard error -- see [Persian](../language-support/persian.md#how-the-settings-were-chosen). The other languages were not tried with `WD1`.
 
 ### Total Feature Count
 
@@ -102,7 +114,8 @@ A language has the 38 base templates and those of the groups it uses: 46 for Jap
 
 The Vietnamese `SY` features occur only at the gaps next to a space;
 every other gap has the 38 base features. Those of Classical Tibetan occur
-only at the gap after a tsheg.
+only at the gap after a tsheg, and the Persian `WD1` only at the gaps inside a
+unit.
 
 A model with `TW*` features starts with the line `litsea-segmentation v2`, one with `QW*` features with `litsea-segmentation v3`, one with `SY1` to `SY3` features with `litsea-segmentation v4`, and one with `SY4` to `SY7` features with `litsea-segmentation v5`. litsea 0.16.0 and earlier refuse to load any of them, and litsea 0.20.0 and earlier refuse v5 (see [Model File Format](../advanced/model-file-format.md)).
 
@@ -126,11 +139,11 @@ Adding or reordering a template therefore changes every consumer
 consistently. The table order defines the string writer's emission
 sequence, which model files and training data depend on.
 
-The `SY` templates are the exception: a unit has no fixed slot, so they
-are not in the table. Their own code finds the units, shared by the
+The `SY` templates and `WD1` are the exception: a unit has no fixed slot, so
+they are not in the table. Their own code finds the units, shared by the
 string writer, which emits them after the table's templates, and the
-compiled model, which keeps their weights in a table keyed by the
-feature string.
+compiled model. It keeps the weights of `SY` in a table keyed by the feature
+string, and those of `WD1` in one keyed by the unit.
 
 ## Feature Format
 
@@ -146,6 +159,7 @@ WC1:はK       ← Character "は" combined with type "K"
 TW3:はテス    ← The characters at positions i-1..i+1 are "はテス"
 SY3:hôm nay   ← The units around the space are "hôm" and "nay" (Vietnamese)
 SY6:ཐོས པའི   ← The two units before the tsheg's gap are "ཐོས" and "པའི" (Classical Tibetan)
+WD1:کتاب ش    ← The gap is inside the unit "کتابش", before "ش" (Persian)
 ```
 
 ## Sliding Window Layout

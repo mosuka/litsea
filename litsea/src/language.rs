@@ -12,6 +12,7 @@ use std::fmt;
 use std::str::FromStr;
 use std::sync::OnceLock;
 
+mod arabic;
 mod cantonese;
 mod char_class;
 mod chinese;
@@ -25,6 +26,7 @@ mod japanese;
 mod korean;
 mod lao;
 mod latin;
+mod persian;
 mod portuguese;
 mod russian;
 mod spanish;
@@ -32,10 +34,10 @@ mod spec;
 mod thai;
 mod vietnamese;
 
-pub(crate) use char_class::OTHER_TYPE_ID;
+pub(crate) use char_class::{DIGIT_TYPE_ID, LATIN_TYPE_ID, OTHER_TYPE_ID};
 use spec::LanguageSpec;
 
-use crate::normalize::is_stable_bmp;
+use crate::normalize::{Rewrite, is_stable_bmp};
 use crate::packed_model::TemplateSet;
 use crate::syllable::SyllableSeparator;
 
@@ -140,6 +142,13 @@ pub enum Language {
     /// ordinal and an abbreviation keep their period (`3.`, `bzw.`), and
     /// `z. B.` is two words (issue #439).
     German,
+    /// Persian (فارسی): words are written with spaces between them. A pronoun
+    /// or a form of the copula written together with a word is a word of its
+    /// own (`کتاب|ش`, `چی|ست`), and the parts that a zero-width non-joiner
+    /// separates are not (`می‌کند`), as in UD Persian-PerDT. The Arabic
+    /// letters `ي`, `ى` and `ك` are read as the Persian `ی` and `ک` (issue
+    /// #463).
+    Persian,
 }
 
 impl fmt::Display for Language {
@@ -187,6 +196,7 @@ impl Language {
         Language::Portuguese,
         Language::Russian,
         Language::German,
+        Language::Persian,
     ];
 
     /// Returns the settings of the language.
@@ -210,6 +220,7 @@ impl Language {
             Language::Portuguese => &portuguese::SPEC,
             Language::Russian => &russian::SPEC,
             Language::German => &german::SPEC,
+            Language::Persian => &persian::SPEC,
         }
     }
 
@@ -221,6 +232,12 @@ impl Language {
     /// language-specific codes follow from index 4.
     pub(crate) fn type_codes(self) -> &'static [&'static str] {
         self.spec().type_codes
+    }
+
+    /// Returns the rewriting of the characters before they are scored (see
+    /// [`LanguageSpec::rewrite`]).
+    pub(crate) fn rewrite(self) -> Option<Rewrite> {
+        self.spec().rewrite
     }
 
     /// Returns the type id of the language's whitespace class ("W"), or

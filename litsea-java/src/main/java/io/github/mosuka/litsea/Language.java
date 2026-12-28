@@ -37,7 +37,9 @@ public enum Language {
   /** Russian. */
   RUSSIAN(14, "russian"),
   /** German. */
-  GERMAN(15, "german");
+  GERMAN(15, "german"),
+  /** Persian. */
+  PERSIAN(16, "persian");
 
   private static final List<Language> ALL = List.of(values());
 

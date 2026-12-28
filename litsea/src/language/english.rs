@@ -10,6 +10,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     code: "en",
     type_codes: TYPE_CODES,
     classify: english_char_type_id,
+    rewrite: None,
     space_type_id: Some(5),
     syllable_mark_type_id: None,
     // In the UD English-EWT test split 0.40% of the word boundaries fall
@@ -31,6 +32,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         qw: false,
         sy: false,
         sy_wide: false,
+        wd: false,
     },
     joint_spaces: false,
 };

@@ -16,6 +16,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     // whole in all of 864 cases instead of 796.
     type_codes: TYPE_CODES,
     classify: cyrillic_char_type_id,
+    rewrite: None,
     space_type_id: Some(5),
     syllable_mark_type_id: None,
     // On held-out data 0.02% of the token boundaries or fewer fall inside a
@@ -32,6 +33,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         qw: false,
         sy: false,
         sy_wide: false,
+        wd: false,
     },
     // A space is a word boundary in Russian: of all tokens of the train splits
     // only three, numbers such as `10 000`, contain one.

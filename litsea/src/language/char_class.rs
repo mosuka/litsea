@@ -8,9 +8,9 @@ pub(crate) const OTHER_TYPE_ID: u8 = 0;
 /// Type id of the shared "P" (punctuation) code (index 1 in every table).
 pub(super) const PUNCT_TYPE_ID: u8 = 1;
 /// Type id of the shared "A" (Latin) code (index 2 in every table).
-pub(super) const LATIN_TYPE_ID: u8 = 2;
+pub(crate) const LATIN_TYPE_ID: u8 = 2;
 /// Type id of the shared "N" (digit) code (index 3 in every table).
-pub(super) const DIGIT_TYPE_ID: u8 = 3;
+pub(crate) const DIGIT_TYPE_ID: u8 = 3;
 
 /// Classes shared by all languages, checked after the language-specific ones:
 /// - "P" (id 1): CJK Symbols and Punctuation + full-width punctuation

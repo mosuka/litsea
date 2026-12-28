@@ -381,6 +381,26 @@ dev 分割での選択、学習に使っていないツリーバンクでのス�
 いない UD German-PUD の Wikipedia の 500 文です。テキストの種類ごとのスコア、取り分けた
 データでの選択、テキストの出所は[ドイツ語](language-support/german.md)を参照してください。
 
+### persian.model
+
+| プロパティ | 値 |
+|----------|-------|
+| 言語 | ペルシア語（فارسی） |
+| 学習コーパス | UD Persian-PerDT の train（空白保持 TSV コーパス、26,196 文）の一部の文を 1 行につないだもの（19,667 行） |
+| エポック数 | 20 |
+| 特徴量テンプレート | タグなし（pointwise）、ベーステンプレートと `TW` 文字 trigram、空白や記号で区切られた文字列の全体を読む `WD1`: WC 特徴量なし |
+| 剪定後の特徴量数 | 剪定なし（11,867 特徴量） |
+| 単語 F1（held-out） | 99.76% |
+| 境界 F1（held-out） | 99.91% |
+| ファイルサイズ | 約 390 KB |
+
+ペルシア語は語の間に空白を入れて書くため、このモデルは英語と同じく空白保持コーパスで
+学習・評価しています（issue #463）。語に続けて書いた代名詞やコピュラの形は、ツリーバンクと
+同じく別の 1 語です: `کتابش`（彼の本）は `کتاب` と `ش` に分かれます。アラビア語用の文字 `ي`・`ى` と
+`ك` は、ペルシア語の `ی` と `ک` として読みます。ゴールドファイルはリポジトリにありません。
+作り直すコマンド、dev split での選択、テキストの出所は
+[ペルシア語](language-support/persian.md)を参照してください。
+
 ## 学習手順
 
 同梱モデルは、どれも 1 つのコマンドでコーパスから作ります:
@@ -410,12 +430,13 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 | ポルトガル語 | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
 | ロシア語 | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
 | ドイツ語 | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
+| ペルシア語 | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
 
 1 つのコーパスから、その言語の両方のモデルができます。`--pos` を付けなければ、
 `litsea train` はタグを使いません。ラオ語だけは、含む文の違う 2 つのコーパスがあります。
 
 同梱モデルは、以下のコーパスとこれらのコマンドで作りました。もう一度流すと、バイト単位で
-同じファイルができます（issue #504。Linux で確認）。8 つの言語のコーパスの無作為な選択は
+同じファイルができます（issue #504。Linux で確認）。9 つの言語のコーパスの無作為な選択は
 シードで決まり、指定しなければ 0 です。別のシードではスコアが少し変わります。シード 0〜7
 では、`vietnamese.model` の test 分割での単語 F1 は 90.79%〜90.94% でした。
 
@@ -437,12 +458,12 @@ litsea corpus convert --format space "$train" japanese_corpus.txt
 以下のコーパスは、ラオ語と古典チベット語を除いて、`scripts/download_udtreebank.sh` が
 既定で clone する UD リリース r2.19 から作ります。
 
-韓国語・英語・ベトナム語・フランス語・スペイン語・ポルトガル語・ロシア語・ドイツ語の
-コーパスは、最後に [`litsea corpus join`](litsea-cli/corpus.md#corpus-join)
-を通し、一部の文を 1 行につなぎます。韓国語以外は、その前に
+韓国語・英語・ベトナム語・フランス語・スペイン語・ポルトガル語・ロシア語・ドイツ語・
+ペルシア語のコーパスは、最後に [`litsea corpus join`](litsea-cli/corpus.md#corpus-join)
+を通し、一部の文を 1 行につなぎます。韓国語とペルシア語以外は、その前に
 [`litsea corpus augment`](litsea-cli/corpus.md#corpus-augment) を通し、一部の文を
 書き換え、`Prof.` などの敬称のための文を足します（issue #501。[コーパスの準備](training-guide/preparing-corpus.md#ツリーバンクにないもの)を参照）。
-ロシア語とドイツ語以外のエポック数と特徴量セットは、文をつなぎ、敬称のための文を足す前に、
+ロシア語、ドイツ語、ペルシア語以外のエポック数と特徴量セットは、文をつなぎ、敬称のための文を足す前に、
 1 行 1 文のコーパスで選んだもので、選び直していません。
 
 韓国語と英語のコーパスは、UD Korean-GSD と English-EWT の train 分割です。英語には
@@ -610,6 +631,15 @@ litsea corpus augment -l german /tmp/de.tsv /tmp/de_augmented.tsv
 litsea corpus join /tmp/de_augmented.tsv german_corpus.tsv
 ```
 
+ペルシア語のコーパスは、UD Persian-PerDT の train 分割の一部の文を 1 行につないだもの
+です（issue #463）:
+
+```sh
+fa=$(bash scripts/download_udtreebank.sh -l fa -o /tmp)
+litsea corpus convert "$fa" /tmp/fa.tsv
+litsea corpus join /tmp/fa.tsv persian_corpus.tsv
+```
+
 ## タグなし（pointwise）モデル
 
 境界特徴量テンプレートのうち 16 個（`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`）は、
@@ -678,9 +708,10 @@ UD Chinese-GSD の train 分割を学習データに含め、それぞれの側�
 フランス語は表にありません: `french.model` は英語と同じくタグなしで同梱しており、
 設定はタグなしのモデルの中だけで選びました
 （[フランス語](language-support/french.md#設定の選び方)を参照）。
-古典チベット語、スペイン語、ポルトガル語、ロシア語、ドイツ語も同じで、
+古典チベット語、スペイン語、ポルトガル語、ロシア語、ドイツ語、ペルシア語も同じで、
 `classical_tibetan.model`、`spanish.model`、`portuguese.model`、`russian.model`、
-`german.model` はタグなしで同梱しており、設定はタグなしのモデルの中だけで選びました。
+`german.model`、`persian.model` はタグなしで同梱しており、設定はタグなしのモデルの
+中だけで選びました。
 ベトナム語は表にありません: セグメンターが空白の前後の 2 つのすき間を
 まとめて判定し、それには pointwise のモデルが必要なため、`vietnamese.model`
 はタグなしで同梱しています
@@ -708,7 +739,7 @@ UD Chinese-GSD の train 分割を学習データに含め、それぞれの側�
 held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して `litsea evaluate` で測定した
 単語 / タグ付き単語 F1 です（[モデルの評価](training-guide/evaluating-models.md)を
 参照）。広東語の行は、`cantonese.model` と同じく、UD Cantonese-HK の文書を学習から
-除いて測ったもので、ラオ語の行は HVULao_NLP の test 分割で、フランス語の行は UD French-GSD の test 分割で、スペイン語の行は UD Spanish-GSD と Spanish-AnCora の test 分割で、ポルトガル語の行は UD Portuguese-Alienista と -Porttinari の test 分割で、ロシア語の行は UD Russian-GSD と -Taiga の test 分割で、ドイツ語の行は UD German-PUD と、UD German-GSD の test 分割で、古典チベット語の行は `classical_tibetan.model` と同じく学習から除いたテキストで測ったものです。日本語や中国語のような言語は空白を使わずに表記される
+除いて測ったもので、ラオ語の行は HVULao_NLP の test 分割で、フランス語の行は UD French-GSD の test 分割で、スペイン語の行は UD Spanish-GSD と Spanish-AnCora の test 分割で、ポルトガル語の行は UD Portuguese-Alienista と -Porttinari の test 分割で、ロシア語の行は UD Russian-GSD と -Taiga の test 分割で、ドイツ語の行は UD German-PUD と、UD German-GSD の test 分割で、ペルシア語の行は UD Persian-PerDT の test 分割で、古典チベット語の行は `classical_tibetan.model` と同じく学習から除いたテキストで測ったものです。日本語や中国語のような言語は空白を使わずに表記される
 ため、コーパスと実際の入力は同一のものです。ほかの言語のテキストには、語と語の間（韓国語、英語）、
 音節と音節の間（ベトナム語）、句と句の間（タイ語）などに空白があります。これらの言語（[言語間の違い](language-support/overview.md#言語間の違い)を参照）は
 **空白保持**コーパス（issue #198）で学習・評価して
@@ -744,7 +775,8 @@ held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して `li
 （issue #474）。`portuguese_pos.model` は、5〜50 エポックの dev 分割でのスイープから
 20 エポックを使います（issue #465）。`russian_pos.model` も 20 エポックで、比べたのは
 10 エポックだけです（issue #467）。`german_pos.model` は 20 エポックで、10 エポックと
-40 エポックも互角でした（issue #439）。再学習の際、
+40 エポックも互角でした（issue #439）。`persian_pos.model` は 20 エポックで、dev split では
+10 エポックを上回り、40 エポックと互角でした（issue #463）。再学習の際、
 一発の低エポック実行ではこのアーキテクチャの到達可能な品質を過小評価する
 ことになります
 （[方法論についての注記](algorithm/two-stage-tagging.md#方法論についての注記-十分な学習エポック数を使う)を参照）。
@@ -1069,6 +1101,25 @@ DANTEStocks で 0.49 ポイント（標準誤差 0.11）上回り、ほかでは
 エポック数は、取り分けたデータで選びました（issue #439）: `full` は `balanced` を
 0.9〜1.8 ポイント上回りました。[ドイツ語](language-support/german.md#品詞推定)を参照してください。
 
+### persian_pos.model
+
+| プロパティ | 値 |
+|----------|-------|
+| 言語 | ペルシア語（فارسی） |
+| 学習コーパス | `persian.model` のコーパス（UD Persian-PerDT、19,667 行、空白保持 TSV プロトコル） |
+| エポック数 | 20 |
+| stage-2 特徴量セット | `full` |
+| 単語 F1（held-out） | 99.73% |
+| タグ付き単語 F1（held-out） | 94.66% |
+| スループット | 未計測 |
+| ファイルサイズ | 約 4.5 MB |
+
+stage 1 は、`persian.model` と同じく `TW` と `WD1` を使います。特徴量セットとエポック数は
+dev split で選びました（issue #463）: タグ付き単語 F1 で `full` は `balanced` を 1.0 ポイント
+（標準誤差 0.10）、20 エポックは 10 エポックを 0.17 ポイント（0.05）上回りました。年のタグは、
+ツリーバンクと同じくほとんどが `NOUN` です。
+[ペルシア語](language-support/persian.md#品詞推定)を参照してください。
+
 #### 使用方法
 
 ```sh
@@ -1111,10 +1162,11 @@ echo "これはテストです。" | litsea segment models/japanese_pos.model
 - **dom_casmurro.txt** -- Dom Casmurro（Machado de Assis、1899）、約 379 KB、Project Gutenberg の eBook #55752。148 の章で、章の番号と題、`_` と `**` の印を除き、転写の `--` をエムダッシュに変え、1 行 1 段落に整形。当時の綴り（`elle`、`commigo`）のままなので、速さの計測だけに使う。
 - **step_istoriya_odnoy_poezdki.txt** -- Степь. История одной поездки（『曠野』、アントン・チェーホフ、1888）、約 321 KB、ru.wikisource（revision 5618373）。全文から章番号と注を除き、1 行 1 段落に整形。現代の正書法で、ダッシュの前はノーブレークスペース。
 - **der_prozess.txt** -- Der Prozess（『審判』、フランツ・カフカ、1925）、約 463 KB、Project Gutenberg の eBook #69327。10 の章から見出しと、EU でまだ著作権の残る編者マックス・ブロートのあとがきを除き、1 行 1 段落に整形。当時の綴り（`daß`、`mußte`）のまま。
+- **masalek_al_mohsenin.txt** -- مسالک المحسنین（Masālek al-moḥsenin、Abd al-Rahim Talibov、ヒジュラ暦 1323 年 = 1905〜1906 年）、約 552 KB、fa.wikisource。1977 年の版の編者が加えたもの（序文、脚注、角括弧の中の語）と、献辞、見出しを除き、1 行 1 段落に整形。
 
 `wagahaiwa_nekodearu.txt`／`mujeong.txt`／`rulin_waishi.txt`／
 `pride_and_prejudice.txt`／`phraratchaphongsawadan.txt`／`shiji.txt`／
-`viet_nam_phong_tuc.txt`／`zukwaa_kingtaam.txt`／`kotmai_aya.txt`／`madame_bovary.txt`／`jatakanidana.txt`／`los_pazos_de_ulloa.txt`／`dom_casmurro.txt`／`step_istoriya_odnoy_poezdki.txt`／`der_prozess.txt` の 15 個は
+`viet_nam_phong_tuc.txt`／`zukwaa_kingtaam.txt`／`kotmai_aya.txt`／`madame_bovary.txt`／`jatakanidana.txt`／`los_pazos_de_ulloa.txt`／`dom_casmurro.txt`／`step_istoriya_odnoy_poezdki.txt`／`der_prozess.txt`／`masalek_al_mohsenin.txt` の 16 個は
 `external_corpus` ベンチマークグループが使用します（[ベンチマーク](advanced/benchmarking.md)を参照）。外部の
 [tokenizer-speed-bench](https://github.com/mosuka/tokenizer-speed-bench)
 はこのうち最初の 4 ファイルをこのリポジトリから取得するため、コーパスはバイト同一です。
@@ -1129,4 +1181,7 @@ Bính は 1921 年に没しています。zh.wikisource の俗話傾談の作品
 ライセンスのテンプレートが付いていませんが、Wikimedia Commons のラオスの著作権の
 規則は、立法の性質を持つ公式のテキストを、知的財産に関する 2023 年の法律
 第 50/NA 号が保護しない著作物に挙げています。derge-kangyur の README は、その
-テキストをパブリックドメインとしています）。
+テキストをパブリックドメインとしています。fa.wikisource の Masālek al-moḥsenin の
+作品ページは、この本をヒジュラ暦 1323 年（1905〜1906 年）のものとし、イランでの
+パブリックドメインを示す `{{مالکیت عمومی در ایران}}` が付いています。Talibov は
+1911 年に没しています）。

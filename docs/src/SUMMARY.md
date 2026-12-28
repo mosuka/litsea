@@ -37,6 +37,7 @@
   - [Portuguese](language-support/portuguese.md)
   - [Russian](language-support/russian.md)
   - [German](language-support/german.md)
+  - [Persian](language-support/persian.md)
   - [Adding a New Language](language-support/adding-a-new-language.md)
 
 # litsea (Library)

@@ -87,8 +87,8 @@ This distinction is important because the presence of a final consonant (받침)
 
 Unlike Japanese, Chinese and Korean, English classifies ASCII punctuation
 (minus the apostrophe) as `"P"` rather than leaving it as `"O"` — a
-deliberate difference that Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian and German share (`char_type('@')` is `"O"` for
-Japanese, Chinese, Korean, Classical Chinese and Cantonese but `"P"` for English, Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian and German). The apostrophe is split out into its own
+deliberate difference that Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German and Persian share (`char_type('@')` is `"O"` for
+Japanese, Chinese, Korean, Classical Chinese and Cantonese but `"P"` for English, Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German and Persian). The apostrophe is split out into its own
 type (`"Q"`) because it is the character-level marker of contractions and
 possessives (`do` + `n't`, `Google` + `'s`), and uppercase gets its own
 type (`"U"`) because it correlates with sentence-initial and proper-noun
@@ -234,6 +234,24 @@ F1 was 0.50 points lower on social media (standard error 0.27) and 0.10 on
 reviews (0.05), and level on other text, and fewer initials before a name stayed whole (issue #467). See
 [Russian](../language-support/russian.md#character-types).
 
+## Persian Character Types
+
+Persian (`arabic_char_type_id`, in `litsea/src/language/arabic.rs` for other
+languages written in the Arabic script) classifies the letters, the digits and
+the marks of that script before falling back to French's function:
+
+| Code | Characters | Examples |
+|------|------------|----------|
+| **A** | Letters, U+0620-U+064A (with the tatweel), U+066E-U+066F, U+0671-U+06D3, U+06D5, U+06EE-U+06EF, U+06FA-U+06FC, U+06FF, U+0750-U+077F | ک, ی, پ, ـ |
+| **N** | Digits, U+0660-U+0669 and U+06F0-U+06F9 | ۵, ٥ |
+| **P** | Marks, U+060C, U+061B, U+061F, U+066A-U+066D, U+06D4 | ، ؛ ؟ ٪ |
+
+The script has no upper case, so only Latin letters are `"U"`. The
+vowel signs and the other marks on letters, and the zero-width non-joiner
+(U+200C), are `"O"`. Types of their own for the letters, for the marks on them
+and for the non-joiner changed the dev scores by no more than their standard
+error (issue #463). See [Persian](../language-support/persian.md#character-types).
+
 ## Classical Tibetan Character Types
 
 Classical Tibetan (`classical_tibetan_char_type_id`) has seven types:
@@ -273,5 +291,6 @@ themselves. See
 | `portuguese` | 7 | none | all seven of French's |
 | `russian` | 7 | none | all seven of French's (A and U with Cyrillic letters) |
 | `german` | 7 | none | all seven of French's |
+| `persian` | 7 | none | all seven of French's (A with the letters, N the digits and P the marks of the Arabic script) |
 
 For how each language matches its characters and which feature templates it uses, see [How Languages Differ](../language-support/overview.md#how-languages-differ).
