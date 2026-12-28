@@ -50,6 +50,7 @@ sentences=(
   $'german\tSie kam am 3. Mai 1990 nach Köln.'
   $'persian\tکتابش را به من داد.'
   $'indonesian\tDia menjual rumahnya pada tahun 2010.'
+  $'hebrew\tהוא מכר את ביתו בשנת 2010.'
 )
 
 # language <TAB> model <TAB> mode <TAB> words <TAB> sentence, where mode is

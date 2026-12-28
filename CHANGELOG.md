@@ -157,6 +157,33 @@
   models on `resources/azab_dan_sengsara.txt` (Merari Siregar, ~281 KB, Indonesian
   Wikisource).
 
+- Hebrew (#442): `Language::Hebrew` (`hebrew`, `he`) in the library, the CLI, the
+  C API and the ten bindings (`LITSEA_LANGUAGE_HEBREW` = 18 in C,
+  `Language.HEBREW` in Python and Java). The article, prepositions and `ו` (and)
+  that Hebrew writes together with the next word are words of their own, and so
+  are the pronouns written after a word: `ובבית` (and at home) is `ו`, `ב` and
+  `בית`. The segmenter reads the Hebrew marks `״` and `׳` and curly quotation
+  marks as `"` and `'`, and returns the words as they were written. The models are
+  trained on the train splits of UD Hebrew-IAHLTwiki and Hebrew-IAHLTknesset (CC
+  BY-SA 4.0); see the License chapter of the documentation for the source of the
+  latter, minutes of the parliament. `models/hebrew.model` (1.3 MB, tag-free, not
+  pruned) scores word F1 96.48% on the test split of IAHLTwiki and 96.85% on
+  that of IAHLTknesset, and `models/hebrew_pos.model` (3.8 MB, `full`) tagged word
+  F1 89.59% and 91.51%. The test split of IAHLTwiki is in `resources/eval`,
+  without one article. `litsea corpus augment -l hebrew` cuts the ranges of
+  numbers that the treebank keeps as one word, and changes some integers to
+  decimals, numbers with a comma, and ranges (`--numbers`).
+  `scripts/corpus/download_udtreebank.sh` takes `he` and `he-knesset`. The
+  `external_corpus` and `segment_into` benches run both models on
+  `resources/tel_aviv.txt` (Herzl's "Altneuland" in Sokolow's translation, ~587 KB,
+  Project Ben-Yehuda).
+
+- The feature templates `KW1` and `KW2` (#442), which only Hebrew uses: they read
+  whether the parts of a run of letters are words that the model knows. A
+  segmentation model of such a language has the words of its training corpus in a
+  `[words]` section, a POS model uses its lexicon, and the words of a user
+  dictionary are added to both.
+
 - `Language::ALL`, every supported language in the order of the variants
   (#489).
 
@@ -168,8 +195,9 @@
   - `augment` makes the corpus of a language written with spaces more like
     real text: it attaches the punctuation of tokenized text (Vietnamese),
     rewrites sentences as typeset text (French, Spanish, Russian, German,
-    Indonesian), and adds sentences from which a model learns common titles
-    (`Prof.`, `Sra.`), initials and other abbreviations (#501)
+    Indonesian), changes some numbers (Hebrew), and adds sentences from which a
+    model learns common titles (`Prof.`, `Sra.`), initials and other
+    abbreviations (#501)
   - `join` puts some sentences into one line, for training, or for scoring a
     model on lines of several sentences (#501)
 
@@ -250,8 +278,8 @@
 
 - The English, Korean and Vietnamese models, for segmentation and POS, are
   trained with some of the training sentences joined into one line, as are the
-  new French, Spanish, Portuguese, Russian, German, Persian and Indonesian ones
-  (#501), and
+  new French, Spanish, Portuguese, Russian, German, Persian, Indonesian and
+  Hebrew ones (#501), and
   cut the period that ends a sentence inside a line: `english.model` split `I went
   home. She stayed.` with `home.` as one word. On the test splits with up to five
   sentences per line, word F1 rose from 94.54% to 98.50% in English, from

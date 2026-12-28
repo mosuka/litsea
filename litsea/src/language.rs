@@ -22,6 +22,7 @@ mod cyrillic;
 mod english;
 mod french;
 mod german;
+mod hebrew;
 mod indonesian;
 mod japanese;
 mod korean;
@@ -157,6 +158,14 @@ pub enum Language {
     /// hyphen is kept whole (`anak-anak`), two numbers are not
     /// (`2008|-|2012`), and a title keeps its period (issue #444).
     Indonesian,
+    /// Hebrew (עברית): words are written with spaces between them, but the
+    /// prepositions, the article, the conjunctions and the pronouns are written
+    /// together with a word, and each is a word of its own (`ו|ב|בית`), as in
+    /// UD Hebrew-IAHLTwiki. An article that is not written is no word. A model
+    /// has the words of its training corpus, to tell whether the rest of a
+    /// string is one. The other quotation marks and apostrophes (`״`, `׳`, `”`)
+    /// are read as `"` and `'` (issue #442).
+    Hebrew,
 }
 
 impl fmt::Display for Language {
@@ -206,6 +215,7 @@ impl Language {
         Language::German,
         Language::Persian,
         Language::Indonesian,
+        Language::Hebrew,
     ];
 
     /// Returns the settings of the language.
@@ -231,6 +241,7 @@ impl Language {
             Language::German => &german::SPEC,
             Language::Persian => &persian::SPEC,
             Language::Indonesian => &indonesian::SPEC,
+            Language::Hebrew => &hebrew::SPEC,
         }
     }
 

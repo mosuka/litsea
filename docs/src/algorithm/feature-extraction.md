@@ -31,6 +31,7 @@ For each character position *i* in the input, the segmenter extracts features fr
 | **SY** (Syllable) | SY1--SY3 | The units around a space, or on both sides of a tsheg | 3 |
 | **SY**, wide | SY4--SY7 | The second unit on each side | 4 |
 | **WD** (Word) | WD1 | The whole string between two spaces or marks, and the place of the gap in it | 1 |
+| **KW** (Known Word) | KW1--KW2 | Whether the parts of that string are known words | 2 |
 
 The table of [How Languages Differ](../language-support/overview.md#how-languages-differ) shows which language uses which group.
 
@@ -58,6 +59,9 @@ The table of [How Languages Differ](../language-support/overview.md#how-language
 
 - `WD1`: the parts before and after the gap of the unit that the gap at i is inside of, separated by a space
 
+- `KW1`: the part of that unit before the gap, and whether the part after the gap and the whole unit are known words
+- `KW2`: the part after the gap, and whether the part before the gap and the whole unit are known words
+
 The `TW` windows are those of `TC1`--`TC4`, over characters instead of
 type codes. The `QW` windows are the three four-character windows of the
 six-character context, and each of them spans the boundary between i-1
@@ -67,8 +71,8 @@ its end.
 
 The `SY` templates read whole units instead of a fixed window. A unit
 is a syllable, a maximal run of letters and digits (Unicode
-alphanumerics), combining marks (U+0300 to U+036F) and the zero-width joiner
-and non-joiner (U+200D, U+200C), or any other character on its own; `<s>`
+alphanumerics), combining marks (U+0300 to U+036F, and the Hebrew accents
+U+0591 to U+05AF) and the zero-width joiner and non-joiner (U+200D, U+200C), or any other character on its own; `<s>`
 and `</s>` stand for the start and the end of the sentence. Units are
 lowercased. The templates fire only at the
 two gaps around a space -- for a run of spaces, at the gap before the run
@@ -88,9 +92,26 @@ inside `کتابش` have the features `WD1:ک تابش`, `WD1:کت ابش`, `WD1
 `WD1:کتاب ش`. In a language written with spaces, such a gap is a boundary only
 in a string that is two words, and a model learns which are.
 
+In Hebrew, a quotation mark `"` or an apostrophe between two characters of a unit is a
+part of it too, as in `צה"ל` and `ג'ון`. In every other language it ends the unit.
+
+The `KW1` and `KW2` templates (issue #442) look the parts of the same unit up in the
+words of the training corpus, which the model has for this. Each has the letters on
+one side of the gap, or `*` if they are more than three, and two states. For `KW1`, they
+are those of the part after the gap and of the whole unit: how many characters, up to
+three, have to go from its end until a known word is left (`0` if it is one), or `-` if
+none is. `KW2` is the mirror image: the part before the gap and the whole unit, and what
+has to go from the start. At the gap after the `ל` of `לעיר` (to a city), where `עיר`
+is a known word and `לעיר` is not, they are `KW1:ל 0-` and `KW2:עיר 01`.
+
+Of a word that is cut to find a known one, at least two characters have to be left. In
+training, the words of the unit itself are not known unless the corpus has them
+elsewhere. The words of a [user
+dictionary](../litsea/segmenter.md#user-dictionary) are known too.
+
 > **Why no WC for Korean, English and Thai?** Korean Hangul syllables are classified into only three types (E for six frequent particles, SN and SF), so WC features would add noise rather than useful signal. English measured the same outcome directly: a dev-split comparison scored 98.68% Word F1 with the 38 base templates versus 98.65% with the 38 plus WC -- see [English](../language-support/english.md#no-wc-features). For Thai the difference was within the standard error on the UD Thai-TUD dev split (82.76% without, 82.61% with) -- see [Thai](../language-support/thai.md#no-wc-features).
 >
-> **Which languages use TW?** The character trigrams were tried in every language of the time on the UD r2.18 dev splits, with the same epoch and pruning grids with and without them (issue #336). They raised the best Word F1 by more than one standard error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai (82.76% to 87.52%). For Chinese (90.19% to 90.05%) and Korean (99.88% to 99.87%) they did not help, so those two languages do not use them. Thai gains most: the UD Thai-TUD train split has only 148 distinct characters, so character pairs carry little word knowledge. Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian and Indonesian, added later, use them too (see below).
+> **Which languages use TW?** The character trigrams were tried in every language of the time on the UD r2.18 dev splits, with the same epoch and pruning grids with and without them (issue #336). They raised the best Word F1 by more than one standard error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai (82.76% to 87.52%). For Chinese (90.19% to 90.05%) and Korean (99.88% to 99.87%) they did not help, so those two languages do not use them. Thai gains most: the UD Thai-TUD train split has only 148 distinct characters, so character pairs carry little word knowledge. Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian, Indonesian and Hebrew, added later, use them too (see below).
 >
 > **Why QW for Thai and Lao only?** The character 4-grams were tried in every language of the time on the same dev splits, on top of each language's other templates and with the same grids with and without them (issue #343). They raised the best Word F1 by more than one standard error for Thai (87.54% to 88.44%) and English (98.86% to 98.95%), but not for Japanese (96.82% to 96.71%), Chinese (90.25% to 90.09%) or Korean (99.88% to 99.87%). On the test split, the English model retrained with them scored 98.60% against 98.59% without, for 14% more segmentation instructions and twice the file size, so English does not use them. Their gain comes with larger models: at the feature counts of the models trained without them (10,000 for English, 20,000 for Thai), they did not help.
 >
@@ -108,7 +129,9 @@ in a string that is two words, and a model learns which are.
 >
 > **Why WD1 for Persian?** Persian (issue #463) is written with spaces between words, but a pronoun or a form of the copula is attached to the word before it: `کتابش` (his book) is two words, and `دانش` (knowledge) is one. The three characters on each side of a gap are not enough to tell the two apart. On the UD Persian-PerDT dev split, `WD1` raised the F1 of the boundaries without a space from 87.3% to 89.6%, and the Word F1 from 99.47% to 99.58%. On top of it, `QW` and `WC` gained nothing beyond the standard error -- see [Persian](../language-support/persian.md#how-the-settings-were-chosen).
 >
-> **Why WD1 for Indonesian?** Indonesian (issue #444) attaches pronouns and particles to words in the same way: the `ku` of `rumahku` (my house) is a word, and that of `buku` (book) is not. On held-out sentences, `WD1` raised the F1 of the boundaries without a space from 90.5% to 92.6% on UD Indonesian-GSD and from 91.5% to 92.6% on the news of UD Indonesian-PUD. On top of it, `QW` and `WC` gained nothing beyond the standard error here either -- see [Indonesian](../language-support/indonesian.md#how-the-settings-were-chosen). The languages other than these two were not tried with `WD1`.
+> **Why WD1 for Indonesian?** Indonesian (issue #444) attaches pronouns and particles to words in the same way: the `ku` of `rumahku` (my house) is a word, and that of `buku` (book) is not. On held-out sentences, `WD1` raised the F1 of the boundaries without a space from 90.5% to 92.6% on UD Indonesian-GSD and from 91.5% to 92.6% on the news of UD Indonesian-PUD. On top of it, `QW` and `WC` gained nothing beyond the standard error here either -- see [Indonesian](../language-support/indonesian.md#how-the-settings-were-chosen).
+>
+> **Why WD1, KW1 and KW2 for Hebrew?** Hebrew (issue #442) writes the article, many prepositions and the conjunction "and" together with the next word, so more than a third of its units are two words or more. Whether a first letter is such a word depends on whether the rest is a word: `לעיר` (to a city) is `ל` and `עיר`, and `לשון` (language) is one word. On the dev split of UD Hebrew-IAHLTwiki, `WD1` raised the Word F1 from 93.48% to 95.19%, and `KW1` and `KW2` to 96.98%. On top of them, `QW` and `WC` gained nothing beyond two standard errors -- see [Hebrew](../language-support/hebrew.md#how-the-settings-were-chosen). The other languages were not tried with `WD1`, and none but Hebrew with `KW1` and `KW2`.
 
 ### Total Feature Count
 
@@ -116,8 +139,8 @@ A language has the 38 base templates and those of the groups it uses: 46 for Jap
 
 The Vietnamese `SY` features occur only at the gaps next to a space;
 every other gap has the 38 base features. Those of Classical Tibetan occur
-only at the gap after a tsheg, and the `WD1` of Persian and Indonesian only at
-the gaps inside a unit.
+only at the gap after a tsheg, and the `WD1` of Persian, Indonesian and Hebrew and
+the `KW1` and `KW2` of Hebrew only at the gaps inside a unit.
 
 A model with `TW*` features starts with the line `litsea-segmentation v2`, one with `QW*` features with `litsea-segmentation v3`, one with `SY1` to `SY3` features with `litsea-segmentation v4`, and one with `SY4` to `SY7` features with `litsea-segmentation v5`. litsea 0.16.0 and earlier refuse to load any of them, and litsea 0.20.0 and earlier refuse v5 (see [Model File Format](../advanced/model-file-format.md)).
 
@@ -141,7 +164,7 @@ Adding or reordering a template therefore changes every consumer
 consistently. The table order defines the string writer's emission
 sequence, which model files and training data depend on.
 
-The `SY` templates and `WD1` are the exception: a unit has no fixed slot, so
+The `SY` templates, `WD1`, `KW1` and `KW2` are the exception: a unit has no fixed slot, so
 they are not in the table. Their own code finds the units, shared by the
 string writer, which emits them after the table's templates, and the
 compiled model. It keeps the weights of `SY` in a table keyed by the feature
@@ -163,6 +186,7 @@ SY3:hôm nay   ← The units around the space are "hôm" and "nay" (Vietnamese)
 SY6:ཐོས པའི   ← The two units before the tsheg's gap are "ཐོས" and "པའི" (Classical Tibetan)
 WD1:کتاب ش    ← The gap is inside the unit "کتابش", before "ش" (Persian)
 WD1:rumah ku  ← The gap is inside the unit "rumahku", before "ku" (Indonesian)
+KW1:ל 0-      ← "ל" is before the gap; the rest is a known word, the unit is not (Hebrew)
 ```
 
 ## Sliding Window Layout

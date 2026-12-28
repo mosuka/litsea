@@ -88,6 +88,9 @@ pub struct SegmentBuffer {
     /// for the units of `WD1` (#463). Only filled for a sentence that is
     /// `rewritten`, with a model that has the template.
     scored_text: (String, Vec<usize>),
+    /// The known words in a unit, for `KW1` and `KW2` (#442). Untouched unless
+    /// the model has these templates.
+    known_ends: Vec<u64>,
     /// Output: byte ranges of the segmented tokens, in order.
     ranges: Vec<(usize, usize)>,
     /// Per-class score scratch of the stage-2 tagger (#318). Untouched by
@@ -617,9 +620,9 @@ impl Segmenter {
     /// returns for them; the compiled scoring tables are not involved, so
     /// this is cheap to change at any time.
     ///
-    /// A Vietnamese or a Persian segmenter brings the dictionary's words to
-    /// the form it gives its input (#359; see [`UserDictionary`]), which
-    /// rebuilds the dictionary once.
+    /// A Vietnamese, a Persian or a Hebrew segmenter brings the dictionary's
+    /// words to the form it gives its input (#359; see [`UserDictionary`]),
+    /// which rebuilds the dictionary once.
     ///
     /// # Arguments
     /// * `dictionary` - `Some(dictionary)` to apply it, `None` to segment
@@ -670,9 +673,10 @@ impl Segmenter {
     /// [`nfc_with_starts`] for the offsets of characters that composition
     /// merged), and then rewritten if the language says so
     /// ([`Language::rewrite`]): in Vietnamese the tone mark of an open syllable
-    /// ending in `oa`, `oe` or `uy` moves to the first vowel, and in Persian
-    /// the Arabic letters `ي`, `ى` and `ك` become `ی` and `ک`. `buf.rewritten`
-    /// records whether either changed anything.
+    /// ending in `oa`, `oe` or `uy` moves to the first vowel, in Persian the
+    /// Arabic letters `ي`, `ى` and `ك` become `ی` and `ک`, and in Hebrew the
+    /// gershayim, the geresh and the curly quotation marks become the ASCII
+    /// ones. `buf.rewritten` records whether either changed anything.
     fn packed_context_into(&self, text: &str, buf: &mut SegmentBuffer) {
         buf.char_codes.clear();
         buf.type_ids.clear();
@@ -981,6 +985,19 @@ impl Segmenter {
                     static_scores,
                 );
             }
+            // KW1 and KW2 (whether the parts of that unit are known words,
+            // #442), out of line. As for WD1, other models pay one check per
+            // sentence. The words of the user dictionary are known too.
+            if !packed.kw.is_empty() {
+                let real = 3..n - 3;
+                packed.kw.add_scores(
+                    &char_codes[real.clone()],
+                    &type_ids[real.clone()],
+                    self.user_dictionary.as_ref().filter(|d| d.forces_boundaries()),
+                    &mut buf.known_ends,
+                    &mut static_scores[real],
+                );
+            }
             let space_type = self.language.space_type_id();
             // Joint decision of the two gaps around a space (#333), on
             // pointwise models (see tie_spaces).
@@ -1048,9 +1065,10 @@ impl Segmenter {
                 // because `is_syllable_char` answers the Latin, Cyrillic and
                 // Hangul letters without the Unicode tables.
                 if self.language.user_words_at_unit_boundaries() {
-                    for s in (0..m).filter(|&s| is_unit_boundary(real_codes, s)) {
+                    let marks = self.language.templates().unit_marks;
+                    for s in (0..m).filter(|&s| is_unit_boundary(real_codes, s, marks)) {
                         dictionary.matches_from(real_codes, s, |e| {
-                            if is_unit_boundary(real_codes, e) {
+                            if is_unit_boundary(real_codes, e, marks) {
                                 candidates.push((s, e));
                             }
                         });
@@ -1209,6 +1227,9 @@ impl Segmenter {
         }
         let Reference { writer, model } = &self.reference;
         let (chars, types) = writer.sentence_context(sentence);
+        let known = |part: &str, _: &std::ops::Range<usize>| {
+            model.words().binary_search_by(|word| word.as_str().cmp(part)).is_ok()
+        };
         let bias = model.bias();
         // Joint decision of the two gaps around a space (#333), on
         // pointwise models: every margin first, then the ties.
@@ -1220,7 +1241,7 @@ impl Segmenter {
             let mut margins = vec![0.0f64; n];
             for (i, margin) in margins.iter_mut().enumerate().take(n - 3).skip(4) {
                 let mut score = bias;
-                writer.write_attributes(i, &tags, &chars, &types, &mut |attr| {
+                writer.write_attributes(i, &tags, &chars, &types, &known, &mut |attr| {
                     score += model.weight(attr);
                 });
                 *margin = score;
@@ -1272,7 +1293,7 @@ impl Segmenter {
         let mut word = chars[3].to_string();
         for (i, ch) in chars.iter().enumerate().take(chars.len() - 3).skip(4) {
             let mut score = bias;
-            writer.write_attributes(i, &tags, &chars, &types, &mut |attr| {
+            writer.write_attributes(i, &tags, &chars, &types, &known, &mut |attr| {
                 score += model.weight(attr);
             });
             if forced_boundary[i] || score >= 0.0 {
@@ -2119,6 +2140,181 @@ mod tests {
         assert!(!buf.rewritten);
     }
 
+    /// Hebrew sentences for the packed-path tests (#442): prefixes, attached
+    /// pronouns, abbreviations with a quotation mark, an apostrophe, a maqaf and
+    /// a hyphen inside a word, vowel points, Latin words and digits next to
+    /// Hebrew ones, a range of years, a run of two spaces, a tab, spaces at both
+    /// ends, a single character and a long run of letters.
+    const HEBREW_SENTENCES: [&str; 11] = [
+        "הילדים הלכו לבית הספר.",
+        "וכשהגיע הביתה, אמר לה: \"שלום!\"",
+        "צה\"ל ובצה\"ל, ד\"ר לוי וגב' כהן",
+        "ג'ון גר בניו־יורק מ-1948 עד 1954.",
+        "שָׁלוֹם עֲלֵיכֶם",
+        "חברת Google בשנת 2024 וUSB3",
+        "בשנים 1948–1954 גר בירושלים",
+        "שני  רווחים\tוטאב",
+        " לשון ",
+        "ו",
+        "ולכשתתיישבנהבבתיהםולכשתתיישבנהבבתיהםולכשתתיישבנהבבתיהםולכשתתיישבנהבבתיהם",
+    ];
+
+    #[test]
+    fn test_segment_differential_hebrew_models() {
+        // hebrew.model is tag-free with TW, WD1 and KW rows and no WC, QW or SY
+        // rows (#442). hebrew_pos.model has them in stage 1 next to the tag
+        // features, and looks the words of its lexicon up.
+        for (name, tagged) in [("hebrew.model", false), ("hebrew_pos.model", true)] {
+            let segmenter = Segmenter::new(open(name));
+            let p = &segmenter.packed;
+            assert_eq!(p.has_tag_features, tagged, "{name}");
+            assert!(p.wc.is_empty() && !p.tw.is_empty() && p.qw.is_empty(), "{name}");
+            assert!(p.sy.is_empty() && !p.wd.is_empty() && !p.kw.is_empty(), "{name}");
+            assert_segment_matches_reference(&segmenter, &HEBREW_SENTENCES);
+            assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+            assert_segment_into_matches(&segmenter, &HEBREW_SENTENCES);
+        }
+    }
+
+    #[test]
+    fn test_segment_differential_hebrew_bench_corpus() {
+        // The packed path (one walk from each character of a unit) and the
+        // string-keyed reference (one string per feature) agree on the Hebrew
+        // bench corpus, and so does the same text with the marks that stand for
+        // the ASCII ones (#442).
+        let text = bundled::corpus_text(Language::Hebrew);
+        // A tenth of the paragraphs, of all parts of the book.
+        let lines: Vec<&str> = text.lines().step_by(10).collect();
+        assert!(lines.len() > 150, "Hebrew corpus unexpectedly small: {}", lines.len());
+        assert!(lines.iter().filter(|line| line.contains('"')).count() > 20);
+        let segmenter = Segmenter::new(open("hebrew.model"));
+        let mut diverged = Vec::new();
+        for line in lines {
+            let words = segmenter.segment(line);
+            if words != segmenter.segment_reference(line) {
+                diverged.push(("reference", line));
+            }
+            for marks in [["\u{05F4}", "\u{05F3}"], ["\u{201D}", "\u{2019}"]] {
+                let typeset = |text: &str| text.replace('"', marks[0]).replace('\'', marks[1]);
+                let expected: Vec<String> = words.iter().map(|word| typeset(word)).collect();
+                if segmenter.segment(&typeset(line)) != expected {
+                    diverged.push(("marks", line));
+                }
+            }
+        }
+        assert!(diverged.is_empty(), "{diverged:#?}");
+    }
+
+    /// A Hebrew model that cuts `ל` off a word that it knows, one of them `עיר`,
+    /// and joins everything else, with the lines `more`.
+    fn known_words_segmenter(more: &str) -> Segmenter {
+        let boundary = BoundaryModel::from_text(&format!("KW1:ל 0-\t2.0\n{more}-1.0\n"));
+        Segmenter::new(Model::new(Language::Hebrew, boundary.with_words(["עיר", "לעם"]), None))
+    }
+
+    #[test]
+    fn test_known_words_of_the_model_and_of_the_user() {
+        // #442: `ל` is cut off a known word, unless the whole unit is one. The
+        // words of a user dictionary are known as well, and at the edges of a
+        // unit they are forced as in any other language.
+        for (more, tagged) in [("", false), ("UP3:B\t-0.5\n", true)] {
+            let plain = known_words_segmenter(more);
+            assert_eq!(plain.packed.has_tag_features, tagged);
+            let with = |words: &[&str], gate: Option<f64>| {
+                known_words_segmenter(more).with_user_dictionary(dictionary(words, gate))
+            };
+            // `לעם` is a known unit; `עם` is no known word either.
+            for (sentence, without, with_words) in [
+                ("לעיר", vec!["ל", "עיר"], vec!["ל", "עיר"]),
+                ("לעם", vec!["לעם"], vec!["לעם"]),
+                ("לבית", vec!["לבית"], vec!["ל", "בית"]),
+                ("(לבית)", vec!["(לבית)"], vec!["(ל", "בית)"]),
+                ("של בית", vec!["של בית"], vec!["של ", "בית"]),
+                ("לביתו", vec!["לביתו"], vec!["לביתו"]),
+                ("לגן", vec!["לגן"], vec!["לגן"]),
+            ] {
+                assert_eq!(segment_checked(&plain, sentence), without, "{sentence}");
+                assert_segment_matches_reference(&plain, &[sentence]);
+                // The whole unit `לגן` is a user word as well as `גן`.
+                let words = ["בית", "גן", "לגן"];
+                assert_eq!(
+                    segment_checked(&with(&words, None), sentence),
+                    with_words,
+                    "{sentence}"
+                );
+            }
+            // A word with a mark inside is known too, and so is that of the user
+            // where the text has another mark.
+            for (sentence, words) in [
+                ("לארה\"ב", ["ל", "ארה\"ב"]),
+                ("לארה\u{05F4}ב", ["ל", "ארה\u{05F4}ב"]),
+                ("לארה\u{201D}ב", ["ל", "ארה\u{201D}ב"]),
+            ] {
+                assert_eq!(segment_checked(&plain, sentence), [sentence]);
+                assert_eq!(segment_checked(&with(&["ארה\"ב"], None), sentence), words);
+            }
+            // An occurrence inside a unit is no candidate for the gate, so the
+            // word is known whatever the gate is.
+            for gate in [Some(0.0), Some(1.0)] {
+                assert_eq!(segment_checked(&with(&["בית"], gate), "לבית"), ["ל", "בית"]);
+            }
+            // A dictionary of a tag for one character changes nothing.
+            let mut tag_only = UserDictionary::new();
+            assert!(tag_only.add_with_pos("ב", Upos::ADP));
+            let segmenter = known_words_segmenter(more).with_user_dictionary(tag_only);
+            assert_eq!(segment_checked(&segmenter, "לבית"), ["לבית"]);
+            // Taking the dictionary away again takes its words away.
+            let mut segmenter = with(&["בית"], None);
+            segmenter.set_user_dictionary(None);
+            assert_eq!(segment_checked(&segmenter, "לבית"), ["לבית"]);
+        }
+    }
+
+    #[test]
+    fn test_marks_in_a_unit() {
+        // #442: `WD1` of Hebrew reads a whole abbreviation, with the quotation
+        // mark as the text has it, and Persian's ends at the mark.
+        let hebrew = synthetic_segmenter(Language::Hebrew, "WD1:ב צה\"ל\t2.0\n-1.0\n");
+        for (sentence, words) in [
+            ("בצה\"ל", vec!["ב", "צה\"ל"]),
+            ("בצה\u{05F4}ל", vec!["ב", "צה\u{05F4}ל"]),
+            ("בצה\"", vec!["בצה\""]),
+            ("בצה", vec!["בצה"]),
+        ] {
+            assert_eq!(segment_checked(&hebrew, sentence), words);
+        }
+        // The reference does not rewrite the marks.
+        assert_segment_matches_reference(&hebrew, &["בצה\"ל", "בצה\"", "בצה"]);
+        let persian = synthetic_segmenter(Language::Persian, "WD1:a b\t2.0\n-1.0\n");
+        assert_eq!(segment_checked(&persian, "ab\"c"), ["a", "b\"c"]);
+        assert_segment_matches_reference(&persian, &["ab\"c"]);
+    }
+
+    #[test]
+    fn test_known_words_read_the_rewritten_text() {
+        // #442: one buffer serves sentences with ASCII marks and with others,
+        // and units of different lengths. The words returned are those of the
+        // input.
+        let segmenter = known_words_segmenter("UW3:\"\t3.0\n");
+        let mut buf = SegmentBuffer::new();
+        for (sentence, rewritten, expected) in [
+            ("לעיר \"אב", false, vec!["ל", "עיר \"", "אב"]),
+            ("לעיר \u{05F4}אב", true, vec!["ל", "עיר \u{05F4}", "אב"]),
+            ("\u{201E}לעיר", true, vec!["\u{201E}", "ל", "עיר"]),
+            ("אבגדהוזחטלעיר", false, vec!["אבגדהוזחטלעיר"]),
+            ("לעיר", false, vec!["ל", "עיר"]),
+        ] {
+            let ranges = segmenter.segment_into(sentence, &mut buf).to_vec();
+            assert_eq!(buf.rewritten, rewritten, "{sentence:?}");
+            let words: Vec<&str> = ranges.iter().map(|&(s, e)| &sentence[s..e]).collect();
+            assert_eq!(words, expected, "{sentence:?}");
+        }
+        // Another language keeps the gershayim.
+        let english = synthetic_segmenter(Language::English, JOIN_ALL);
+        english.segment_into("צה\u{05F4}ל", &mut buf);
+        assert!(!buf.rewritten);
+    }
+
     /// Lao sentences for the packed-path tests (#388): Lao written without
     /// spaces between words, with spaces between phrases, ko la (ໆ), Lao
     /// and ASCII digits, the two spellings of the vowel am (U+0EB3, and
@@ -2803,6 +2999,8 @@ mod tests {
                     sy: false,
                     sy_wide: false,
                     wd: false,
+                    kw: false,
+                    unit_marks: false,
                 },
             ),
         ];
@@ -2856,6 +3054,8 @@ mod tests {
                     sy: false,
                     sy_wide: false,
                     wd: false,
+                    kw: false,
+                    unit_marks: false,
                 },
             ),
             (
@@ -2868,6 +3068,8 @@ mod tests {
                     sy: false,
                     sy_wide: false,
                     wd: false,
+                    kw: false,
+                    unit_marks: false,
                 },
             ),
         ];
@@ -3180,6 +3382,8 @@ mod tests {
             sy: false,
             sy_wide: false,
             wd: false,
+            kw: false,
+            unit_marks: false,
         };
         let plain = synthetic_segmenter_with(Language::Japanese, without_tw, model)
             .with_user_dictionary(dictionary(&["いう"], Some(0.5)));
@@ -3212,6 +3416,8 @@ mod tests {
             sy: false,
             sy_wide: false,
             wd: false,
+            kw: false,
+            unit_marks: false,
         };
         let plain = synthetic_segmenter_with(Language::Japanese, without_qw, model)
             .with_user_dictionary(dictionary(&["いう"], Some(0.5)));
@@ -3338,10 +3544,10 @@ mod tests {
     #[test]
     fn test_user_dictionary_at_unit_boundaries() {
         // #357: in English, Vietnamese, Korean, French (#437), Spanish (#474),
-        // Portuguese (#465), Russian (#467), German (#439), Persian (#463) and
-        // Indonesian (#444) an occurrence must start and end at a unit boundary;
-        // SPLIT_ALL makes every character a token, so an applied word is the
-        // only multi-character token.
+        // Portuguese (#465), Russian (#467), German (#439), Persian (#463),
+        // Indonesian (#444) and Hebrew (#442) an occurrence must start and end
+        // at a unit boundary; SPLIT_ALL makes every character a token, so an
+        // applied word is the only multi-character token.
         let split = |language: Language, words: &[&str], gate: Option<f64>, text: &str| {
             let segmenter = synthetic_segmenter(language, SPLIT_ALL)
                 .with_user_dictionary(dictionary(words, gate));
@@ -3363,6 +3569,7 @@ mod tests {
             Language::German,
             Language::Persian,
             Language::Indonesian,
+            Language::Hebrew,
         ] {
             let tag = format!("{language:?}");
             // At the sentence edges, next to spaces and punctuation: applied.
@@ -3427,6 +3634,22 @@ mod tests {
             "Persian non-joiner",
             split(Language::Persian, &["کار"], None, "کار کار\u{200C}ها کار؟"),
             &["کار", " ", "ک", "ا", "ر", "\u{200C}", "ه", "ا", " ", "کار", "؟"],
+        );
+        // Hebrew: vowel points and accents are inside the unit, and so is the
+        // quotation mark of an abbreviation, but not a maqaf nor the marks
+        // around a word.
+        check(
+            "Hebrew marks",
+            split(Language::Hebrew, &["של", "צה\"ל"], None, "של־של \"של\" של\"ש בצה\"ל צה\"ל"),
+            &[
+                "של", "־", "של", " ", "\"", "של", "\"", " ", "ש", "ל", "\"", "ש", " ", "ב", "צ",
+                "ה", "\"", "ל", " ", "צה\"ל",
+            ],
+        );
+        check(
+            "Hebrew points",
+            split(Language::Hebrew, &["של"], None, "של\u{05B8} של\u{0591} של\u{05AF}"),
+            &["ש", "ל", "\u{05B8}", " ", "ש", "ל", "\u{0591}", " ", "ש", "ל", "\u{05AF}"],
         );
         // French: an accented letter is a letter of the unit; an elided
         // word's apostrophe and a narrow no-break space are not.
@@ -4247,7 +4470,7 @@ mod tests {
         // NFC word, NFD input, and the reverse.
         let nfd_word: String = "がぎ".nfd().collect();
         let nfd_text: String = "がぎく".nfd().collect();
-        let cases: [(Language, &str, &str, Vec<String>); 6] = [
+        let cases: [(Language, &str, &str, Vec<String>); 8] = [
             (Language::Japanese, "がぎ", &nfd_text, vec![nfd_word.clone(), "く".to_string()]),
             (
                 Language::Japanese,
@@ -4280,6 +4503,19 @@ mod tests {
                 "کتابی",
                 "و \u{0643}تاب\u{0649}",
                 ["و", " ", "\u{0643}تاب\u{0649}"].map(String::from).to_vec(),
+            ),
+            // Hebrew: the gershayim is the ASCII quotation mark (#442).
+            (
+                Language::Hebrew,
+                "צה\u{05F4}ל",
+                "ב צה\"ל",
+                ["ב", " ", "צה\"ל"].map(String::from).to_vec(),
+            ),
+            (
+                Language::Hebrew,
+                "צה\"ל",
+                "ב צה\u{201D}ל",
+                ["ב", " ", "צה\u{201D}ל"].map(String::from).to_vec(),
             ),
         ];
         for (language, word, sentence, expected) in cases {

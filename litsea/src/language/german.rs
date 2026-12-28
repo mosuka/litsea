@@ -33,6 +33,8 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         sy: false,
         sy_wide: false,
         wd: false,
+        kw: false,
+        unit_marks: false,
     },
     // A space is a word boundary in German.
     joint_spaces: false,

@@ -298,7 +298,9 @@ too. The type is re-exported as `litsea::UserDictionary`.
   (issue #357; [How Languages
   Differ](../language-support/overview.md#how-languages-differ) lists these
   languages). A unit is a maximal run of letters, digits, combining marks
-  (U+0300–U+036F) and the zero-width joiner and non-joiner (U+200D, U+200C),
+  (U+0300–U+036F, and the Hebrew accents U+0591–U+05AF) and the zero-width
+  joiner and non-joiner (U+200D, U+200C), in Hebrew also with a quotation mark
+  or an apostrophe between two of them (`צה"ל`),
   so a unit boundary is the start or the end of the
   sentence, or a position next to a space, punctuation or any other
   character. The units are syllables in Vietnamese and eojeols in Korean,

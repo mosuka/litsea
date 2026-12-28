@@ -430,6 +430,7 @@ mod tests {
             (Language::German, "„Übergröße“\u{00A0}– z.\u{00A0}B. 5\u{00A0}€: geht’s?"),
             (Language::Persian, "«کتاب\u{200C}ها»؛ ۱۲٫۵٪ چیست؟"),
             (Language::Indonesian, "“Anak-anaknya” naik 7,3%, apakah…"),
+            (Language::Hebrew, "“צה״ל” ב־1948: 7.3%, שָׁלוֹם…"),
         ];
         for language in Language::ALL {
             assert!(cases.iter().any(|(known, _)| known == language), "no text for {language}");

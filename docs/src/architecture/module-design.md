@@ -29,6 +29,8 @@ graph TD
     normalize["normalize.rs (private)<br/>Input normalization"]
     syllable["syllable.rs (private)<br/>Syllables next to a boundary"]
     whole_word["whole_word.rs (private)<br/>The string a boundary is in"]
+    known_words["known_words.rs (private)<br/>Whether the parts of that string are words"]
+    trie["trie.rs (private)<br/>A set of words"]
 
     metrics --> adaboost
     model --> adaboost
@@ -203,11 +205,19 @@ Internal module that compiles the tagger and the lexicon of a POS model into the
 
 ### `normalize.rs` -- Input Normalization (private)
 
-Internal module that brings a sentence to the form the bundled models were trained on (issue #359), without rewriting the caller's string: a table of the characters that are stable under NFC (NFC_QC=Yes with combining class 0), whose bit `language.rs` folds into its type table so the segmenter tests a whole sentence after reading it; the NFC quick check for the rest; normalization run by run, giving every character of the result the byte offset in the input that a word range should use; and the move of a Vietnamese tone mark from the second vowel of `oa`, `oe` or `uy` to the first, and the Persian letters for the Arabic ones that stand for them (each language names its own rewrite in its settings). `segmenter.rs` applies them to each sentence and `user_dictionary.rs` to each word. Not part of the public API.
+Internal module that brings a sentence to the form the bundled models were trained on (issue #359), without rewriting the caller's string: a table of the characters that are stable under NFC (NFC_QC=Yes with combining class 0), whose bit `language.rs` folds into its type table so the segmenter tests a whole sentence after reading it; the NFC quick check for the rest; normalization run by run, giving every character of the result the byte offset in the input that a word range should use; and the move of a Vietnamese tone mark from the second vowel of `oa`, `oe` or `uy` to the first, and the Persian letters for the Arabic ones that stand for them, and the ASCII quotation mark and apostrophe for the Hebrew and the curly ones (each language names its own rewrite in its settings). `segmenter.rs` applies them to each sentence and `user_dictionary.rs` to each word. Not part of the public API.
 
 ### `whole_word.rs` -- The String a Boundary Is In (private)
 
-Internal module of the `WD1` template (issue #463), which Persian and Indonesian use: it finds the unit that a gap is inside of, writes the feature string for training and for the reference scorer, and keeps the weights of a model by unit, so that the packed scorer looks each unit of a sentence up once for all of its gaps. Not part of the public API.
+Internal module of the `WD1` template (issue #463), which Persian, Indonesian and Hebrew use: it finds the unit that a gap is inside of, writes the feature string for training and for the reference scorer, and keeps the weights of a model by unit, so that the packed scorer looks each unit of a sentence up once for all of its gaps. Not part of the public API.
+
+### `known_words.rs` -- Whether the Parts of That String Are Words (private)
+
+Internal module of the `KW1` and `KW2` templates (issue #442), which Hebrew uses: `KnownWords` collects the words of a training corpus, and leaves those of a unit itself out when the features of the unit are written. For a model, it finds the known words of each unit once, in a trie of the words of the model and in that of the user dictionary, and keeps the weights by the letters next to the gap. Not part of the public API.
+
+### `trie.rs` -- A Set of Words (private)
+
+Internal module with the trie that `user_dictionary.rs` and `known_words.rs` look words up in, from a character of a sentence on. Not part of the public API.
 
 ### `word_features.rs` -- Stage-2 Word Feature Templates (private)
 

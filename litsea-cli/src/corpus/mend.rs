@@ -1,4 +1,5 @@
-//! Mending sentences that a treebank does not have as its source had them.
+//! Mending sentences that a treebank does not have as its source had them, or
+//! cuts in two ways.
 
 use litsea::Upos;
 
@@ -337,6 +338,33 @@ fn keeps_period(word: &str, after: &str) -> bool {
     abbreviations::has_stem(abbreviations::INDONESIAN, word)
 }
 
+/// Mends a line of Hebrew (issue #442).
+///
+/// UD Hebrew-IAHLTwiki cuts most ranges of numbers into three words
+/// (`1963|–|1966`) and keeps some whole. A model trained on both cuts a range
+/// at one side of its mark only, so the whole ones are cut too. The mark is a
+/// symbol in most of those that the treebank cuts.
+pub(super) fn hebrew(line: Line<'_>) -> Option<Line<'_>> {
+    let is_number = |word: &str| !word.is_empty() && word.bytes().all(|b| b.is_ascii_digit());
+    let mut result = Line::with_capacity(line.len());
+    for token in line {
+        let parts = token.word.split_once(['-', '–']);
+        match parts.filter(|(from, to)| is_number(from) && is_number(to)) {
+            Some((from, to)) => {
+                let mark = &token.word[from.len()..token.word.len() - to.len()];
+                for (word, tag) in [(from, Upos::NUM), (mark, Upos::SYM), (to, Upos::NUM)] {
+                    result.push(Token {
+                        word: word.to_string().into(),
+                        tag: token.tag.map(|_| tag),
+                    });
+                }
+            }
+            None => result.push(token),
+        }
+    }
+    Some(result)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -471,6 +499,19 @@ mod tests {
                 ("al| |-| |\"", Some("al| |-| |\"")),
                 ("-| |Beijing| |-", Some("-| |Beijing| |-")),
                 ("", Some("")),
+            ],
+        );
+    }
+
+    #[test]
+    fn test_hebrew_ranges() {
+        check_with(
+            hebrew,
+            &[
+                ("ב|שנים| |1948–1954|.", Some("ב|שנים| |1948|–|1954|.")),
+                ("ב/ADP|-/PUNCT|1948-1954/NUM", Some("ב/ADP|-/PUNCT|1948/NUM|-/SYM|1954/NUM")),
+                // Two marks, a sign, a word with a digit, a decimal and a mark.
+                ("1-2-3| |-5| |F-16| |5-| |3.5| |–", Some("1-2-3| |-5| |F-16| |5-| |3.5| |–")),
             ],
         );
     }

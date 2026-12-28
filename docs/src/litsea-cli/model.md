@@ -22,6 +22,10 @@ Tag-free: no
 Bias: 0
 ```
 
+The model of a language with [`KW`
+features](../algorithm/feature-extraction.md#language-specific-features) (Hebrew) also
+has a line `Known words:`, with the number of its words.
+
 `Tag-free: yes` is a model that decides every boundary without the ones
 before it (see [Tag-Free (Pointwise)
 Models](../pre-trained-models.md#tag-free-pointwise-models)).

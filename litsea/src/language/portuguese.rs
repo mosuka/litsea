@@ -34,6 +34,8 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         sy: false,
         sy_wide: false,
         wd: false,
+        kw: false,
+        unit_marks: false,
     },
     // A space is a word boundary in Portuguese; deciding both gaps together
     // gave the same scores as deciding them one by one (issue #465).

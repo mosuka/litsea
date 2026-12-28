@@ -7,11 +7,14 @@
 //! agree by construction.
 
 use std::collections::HashSet;
+use std::ops::Range;
 
+use crate::known_words::{KnownWords, write_known_word_features};
 use crate::language::Language;
 use crate::packed_model::{Slot, TemplateSet};
 use crate::syllable::{
-    UnitClass, is_syllable_char, push_unit_text, units_around_gap, write_syllable_features,
+    UnitClass, is_syllable_char, is_unit_mark, push_unit_text, units_around_gap,
+    write_syllable_features,
 };
 use crate::whole_word::{unit_around_gap, write_word_feature};
 
@@ -47,21 +50,31 @@ impl FeatureWriter {
     /// Chinese slightly worse on the UD dev splits at their bundled epoch
     /// counts and left Korean and English unchanged.
     ///
+    /// A word is known to the templates `KW1` and `KW2` if the corpus has it
+    /// more often than the unit that the position is in: a word that the
+    /// corpus has once is not known where it stands.
+    ///
     /// # Arguments
     /// * `words` - The words of the sentence. Empty ones are skipped.
     /// * `include_first` - Whether to include the first position.
+    /// * `known` - The words of the corpus, those of the sentence among them.
+    ///   Not read for a language without `KW1` and `KW2`.
     /// * `sink` - Receives the positions, in order.
     pub(crate) fn rows<'a>(
         &self,
         words: impl Iterator<Item = &'a str>,
         include_first: bool,
+        known: &KnownWords,
         mut sink: impl FnMut(HashSet<String>, bool),
     ) {
         // The boundary tags of the positions, which the features of the next
         // three read. The real ones follow the padding.
         let mut tags: Vec<&'static str> = vec!["U"; 3];
         let mut text = String::new();
+        // Each word, with the context indices of its characters.
+        let mut ranges: Vec<(&str, Range<usize>)> = Vec::new();
         for word in words.filter(|word| !word.is_empty()) {
+            ranges.push((word, tags.len()..tags.len() + word.chars().count()));
             tags.push("B");
             tags.extend(word.chars().skip(1).map(|_| "O"));
             text.push_str(word);
@@ -73,9 +86,20 @@ impl FeatureWriter {
         // next ones find no boundary there.
         tags[3] = "U";
 
+        let known = |part: &str, unit: &Range<usize>| {
+            let count = known.count(part);
+            // No word is in the unit more often than there are words.
+            count > ranges.len()
+                || count > 0 && {
+                    let in_unit =
+                        |range: &Range<usize>| unit.start <= range.start && range.end <= unit.end;
+                    let of_unit = |(word, range): &&(&str, _)| *word == part && in_unit(range);
+                    count > ranges.iter().filter(of_unit).count()
+                }
+        };
         let (chars, types) = self.sentence_context(&text);
         for i in if include_first { 3 } else { 4 }..(chars.len() - 3) {
-            sink(self.attributes(i, &tags, &chars, &types), i == 3 || tags[i] == "B");
+            sink(self.attributes(i, &tags, &chars, &types, &known), i == 3 || tags[i] == "B");
         }
     }
 
@@ -108,9 +132,10 @@ impl FeatureWriter {
         tags: &[&'static str],
         chars: &[&str],
         types: &[&'static str],
+        known: &dyn Fn(&str, &Range<usize>) -> bool,
     ) -> HashSet<String> {
         let mut attrs = HashSet::with_capacity(48);
-        self.write_attributes(i, tags, chars, types, &mut |attr| {
+        self.write_attributes(i, tags, chars, types, known, &mut |attr| {
             attrs.insert(attr.to_string());
         });
         attrs
@@ -119,7 +144,17 @@ impl FeatureWriter {
     /// Writes each attribute for position `i` into a reusable buffer and
     /// passes it to `sink`: each template of the set as
     /// `{prefix}:{slot values}`, in the order of
-    /// [`TEMPLATES`](crate::packed_model::TEMPLATES).
+    /// [`TEMPLATES`](crate::packed_model::TEMPLATES), and then those that are
+    /// not in that table.
+    ///
+    /// # Arguments
+    /// * `i` - The position.
+    /// * `tags` - The boundary tags of the positions before it.
+    /// * `chars`, `types` - The arrays of
+    ///   [`sentence_context`](Self::sentence_context).
+    /// * `known` - Whether a part of a unit is a known word, for the unit with
+    ///   these context indices.
+    /// * `sink` - Receives the features.
     ///
     /// # Panics
     /// Panics if `i` is less than 3 or if `i + 2` exceeds the length of
@@ -131,6 +166,7 @@ impl FeatureWriter {
         tags: &[&'static str],
         chars: &[&str],
         types: &[&'static str],
+        known: &dyn Fn(&str, &Range<usize>) -> bool,
         sink: &mut dyn FnMut(&str),
     ) {
         let mut buf = String::with_capacity(32);
@@ -173,14 +209,25 @@ impl FeatureWriter {
                 );
             }
         }
-        // WD1: the unit the gap is in, with the place of the gap (#463).
-        if self.templates.wd {
+        // WD1: the unit the gap is in, with the place of the gap (#463). KW1 and
+        // KW2: whether its parts are known words (#442).
+        if self.templates.wd || self.templates.kw {
             let real = 3..chars.len() - 3;
-            let in_unit = |q: usize| real.contains(&q) && chars[q].chars().all(is_syllable_char);
+            let is_char = |q: usize| real.contains(&q) && chars[q].chars().all(is_syllable_char);
+            let marks = self.templates.unit_marks;
+            let is_mark = |q: usize| marks && chars[q].chars().all(|c| is_unit_mark(c.into()));
+            // A mark counts between two characters of the unit.
+            let in_unit = |q: usize| is_char(q) || is_mark(q) && is_char(q - 1) && is_char(q + 1);
             if let Some((start, end)) = unit_around_gap(i, in_unit) {
                 let (before, after) = (&chars[start..i], &chars[i..end]);
-                write_word_feature(before.iter().copied(), after.iter().copied(), &mut buf);
-                sink(&buf);
+                if self.templates.wd {
+                    write_word_feature(before.iter().copied(), after.iter().copied(), &mut buf);
+                    sink(&buf);
+                }
+                if self.templates.kw {
+                    let known = |part: &str| known(part, &(start..end));
+                    write_known_word_features(before, after, known, &mut buf, sink);
+                }
             }
         }
     }
@@ -200,7 +247,7 @@ mod tests {
         types: &[&'static str],
     ) -> Vec<String> {
         let mut features = Vec::new();
-        writer.write_attributes(i, tags, chars, types, &mut |feature| {
+        writer.write_attributes(i, tags, chars, types, &|_, _| false, &mut |feature| {
             features.push(feature.to_string());
         });
         features
@@ -216,6 +263,7 @@ mod tests {
         FeatureWriter::new(language).rows(
             words.iter().copied(),
             include_first,
+            &words.iter().collect(),
             |features, starts| {
                 rows.push((features, starts));
             },
@@ -254,6 +302,54 @@ mod tests {
     }
 
     #[test]
+    fn test_rows_know_the_words_of_other_units() {
+        // #442: a word is known where the corpus has it more often than the
+        // unit does, be it in the same sentence.
+        let hebrew = |words: &[&str], corpus: &[&str]| -> Vec<Vec<String>> {
+            let mut rows = Vec::new();
+            FeatureWriter::new(Language::Hebrew).rows(
+                words.iter().copied(),
+                false,
+                &corpus.iter().collect(),
+                |features, _| {
+                    let known = features.into_iter().filter(|f| f.starts_with("KW"));
+                    let mut known: Vec<String> = known.collect();
+                    known.sort();
+                    rows.push(known);
+                },
+            );
+            rows
+        };
+        let unit = ["ל", "עיר"];
+        let first = |corpus: &[&str]| hebrew(&unit, corpus)[0].clone();
+        assert_eq!(first(&["ל", "עיר"]), ["KW1:ל --", "KW2:עיר --"]);
+        assert_eq!(first(&["ל", "עיר", "עיר"]), ["KW1:ל 0-", "KW2:עיר -1"]);
+        assert_eq!(first(&["ל", "עיר", "ל", "לעיר"]), ["KW1:ל -0", "KW2:עיר 00"]);
+        // A mark inside a word is in the unit, one before or after it is not.
+        let words = ["ב", "צה\"ל", " ", "צה\"ל", "."];
+        let rows = hebrew(&words, &words);
+        assert_eq!(rows[0], ["KW1:ב 0-", "KW2:* -1"]);
+        assert_eq!(rows[2], ["KW1:בצה --", "KW2:\"ל -1"]);
+        let quoted = ["ב", "\"", "עיר", "\"", " ", "עיר"];
+        assert_eq!(hebrew(&quoted, &quoted)[0], ["KW1:ב --", "KW2:* -2"]);
+        assert_eq!(hebrew(&quoted, &quoted)[1], ["KW1:ב\" 0-", "KW2:עיר -2"]);
+        assert_eq!(hebrew(&quoted, &quoted)[4], [""; 0]);
+        // Another unit of the sentence has it.
+        let words = ["ל", "עיר", " ", "עיר", "."];
+        assert_eq!(hebrew(&words, &words)[0], ["KW1:ל 0-", "KW2:עיר -1"]);
+        // Each of two units has a word that the other one has.
+        let words = ["ל", "עיר", " ", "ל", "עיר"];
+        let rows = hebrew(&words, &words);
+        assert_eq!(rows[0], ["KW1:ל 0-", "KW2:עיר 01"]);
+        assert_eq!(rows[0], rows[5]);
+        // A unit has a word twice, which the corpus has twice, or once more.
+        let twice = ["עיר", "ו", "עיר"];
+        assert_eq!(hebrew(&twice, &twice)[2], ["KW1:עיר --", "KW2:* --"]);
+        let more = ["עיר", "ו", "עיר", "עיר"];
+        assert_eq!(hebrew(&twice, &more)[2], ["KW1:עיר --", "KW2:* 0-"]);
+    }
+
+    #[test]
     fn test_attributes() {
         let writer = FeatureWriter::new(Language::Japanese);
 
@@ -271,7 +367,7 @@ mod tests {
 
         let types: Vec<&'static str> = vec!["O", "O", "O", "O", "I", "I", "O"];
 
-        let attrs = writer.attributes(4, &tags, &chars, &types);
+        let attrs = writer.attributes(4, &tags, &chars, &types, &|_, _| false);
         assert!(attrs.contains("UW4:い"));
         assert!(attrs.contains("UC4:I"));
         assert!(attrs.contains("UP3:U"));
@@ -372,6 +468,8 @@ mod tests {
                 sy: false,
                 sy_wide: false,
                 wd: false,
+                kw: false,
+                unit_marks: false,
             }),
             4,
             &tags,
@@ -386,6 +484,8 @@ mod tests {
                 sy: false,
                 sy_wide: false,
                 wd: false,
+                kw: false,
+                unit_marks: false,
             }),
             4,
             &tags,
@@ -421,6 +521,8 @@ mod tests {
                     sy: false,
                     sy_wide: false,
                     wd: false,
+                    kw: false,
+                    unit_marks: false,
                 },
             ),
             (
@@ -431,6 +533,8 @@ mod tests {
                     sy: false,
                     sy_wide: false,
                     wd: false,
+                    kw: false,
+                    unit_marks: false,
                 },
                 TemplateSet {
                     wc: false,
@@ -439,6 +543,8 @@ mod tests {
                     sy: false,
                     sy_wide: false,
                     wd: false,
+                    kw: false,
+                    unit_marks: false,
                 },
             ),
         ];
@@ -512,7 +618,7 @@ mod tests {
         let chars = vec!["B3", "B2", "B1", "あ", "い", "う", "E1"];
         let types: Vec<&'static str> = vec!["O"; 7];
         // i=2 is out of valid range [3, chars.len()-3); should panic on chars[i-3]
-        let _ = writer.attributes(2, &tags, &chars, &types);
+        let _ = writer.attributes(2, &tags, &chars, &types, &|_, _| false);
     }
 
     #[test]
@@ -523,7 +629,7 @@ mod tests {
         let chars = vec!["B3", "B2", "B1", "あ", "い", "う", "E1"];
         let types: Vec<&'static str> = vec!["O"; 7];
         // i=5 means i+2=7 which exceeds chars.len()=7; should panic on chars[i+2]
-        let _ = writer.attributes(5, &tags, &chars, &types);
+        let _ = writer.attributes(5, &tags, &chars, &types, &|_, _| false);
     }
 
     #[test]
@@ -544,7 +650,7 @@ mod tests {
 
         let types: Vec<&'static str> = vec!["O", "O", "O", "SF", "SF", "SN", "O"];
 
-        let attrs = writer.attributes(4, &tags, &chars, &types);
+        let attrs = writer.attributes(4, &tags, &chars, &types, &|_, _| false);
         assert!(attrs.contains("UW4:국"));
         assert!(attrs.contains("UC4:SF"));
         // Korean does NOT include WC features
@@ -605,6 +711,46 @@ mod tests {
             assert_eq!(word(&writer, i), features, "position {i}");
         }
         assert!(word(&FeatureWriter::new(Language::English), 7).is_empty());
+    }
+
+    #[test]
+    fn test_write_attributes_known_word_strings_hebrew() {
+        // #442: WD1 and then KW1 and KW2, inside a unit only. A quotation mark
+        // between two letters is in it, one before or after them is not.
+        let sentence = "לעיר \"צה\"ל\"";
+        let writer = FeatureWriter::new(Language::Hebrew);
+        let (chars, types) = writer.sentence_context(sentence);
+        let tags = vec!["U"; chars.len()];
+        let units = std::cell::RefCell::new(Vec::new());
+        let known = |part: &str, unit: &Range<usize>| {
+            units.borrow_mut().push(unit.clone());
+            part == "עיר"
+        };
+        let expected: [(usize, &[&str]); 11] = [
+            (3, &[]),
+            (4, &["WD1:ל עיר", "KW1:ל 0-", "KW2:עיר -1"]),
+            (5, &["WD1:לע יר", "KW1:לע --", "KW2:יר -1"]),
+            (7, &[]),
+            (8, &[]),
+            (9, &[]),
+            (10, &["WD1:צ ה\"ל", "KW1:צ --", "KW2:ה\"ל --"]),
+            (11, &["WD1:צה \"ל", "KW1:צה --", "KW2:\"ל --"]),
+            (12, &["WD1:צה\" ל", "KW1:צה\" --", "KW2:ל --"]),
+            (13, &[]),
+            (6, &["WD1:לעי ר", "KW1:לעי --", "KW2:ר -1"]),
+        ];
+        for (i, features) in expected {
+            units.borrow_mut().clear();
+            let mut attrs = Vec::new();
+            writer.write_attributes(i, &tags, &chars, &types, &known, &mut |feature| {
+                if feature.starts_with(['W', 'K']) {
+                    attrs.push(feature.to_string());
+                }
+            });
+            assert_eq!(attrs, features, "position {i}");
+            let unit = if i < 7 { 3..7 } else { 9..13 };
+            assert!(units.borrow().iter().all(|got| *got == unit), "position {i}");
+        }
     }
 
     #[test]

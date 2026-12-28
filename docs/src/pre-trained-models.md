@@ -462,6 +462,28 @@ in the treebanks: `rumahnya` (his house) is `rumah` and `nya`. The gold file has
 See [Indonesian](language-support/indonesian.md) for the choices on held-out data
 and the sources of the text.
 
+### hebrew.model
+
+| Property | Value |
+|----------|-------|
+| Language | Hebrew (עברית) |
+| Training Corpus | UD Hebrew-IAHLTwiki train and UD Hebrew-IAHLTknesset train (space-preserving TSV corpus, 6,660 sentences), 13 ranges of numbers cut into three words, 294 integers changed into decimals, larger numbers and ranges, some sentences joined into one line (5,052 lines) |
+| Epochs | 40 |
+| Feature Templates | tag-free (pointwise), the base templates, the `TW` character trigrams, `WD1`, and `KW1` and `KW2`, which say whether the parts of a string are known words: no WC features |
+| Pruned To | not pruned (33,705 features, and 15,585 known words) |
+| Word F1 (held-out) | 96.48% (IAHLTwiki); 96.85% (IAHLTknesset) |
+| Boundary F1 (held-out) | 98.75% (IAHLTwiki); 98.86% (IAHLTknesset) |
+| File Size | ~1.3 MB |
+
+Hebrew is written with spaces, so the model is trained and evaluated on the
+space-preserving corpus like English (issue #442). But the article, many prepositions,
+the conjunction "and" and attached pronouns are written together with another word, and
+are words of their own, as in the treebanks: `ובבית` (and in a house) is `ו`, `ב` and
+`בית`. Cutting at the spaces and around the punctuation scores 55.04% Word F1 on
+the test split of IAHLTwiki. The gold file is that split without one article. See
+[Hebrew](language-support/hebrew.md) for the choices on the dev splits and the sources
+of the text.
+
 ## Training Procedure
 
 The page of each language has the commands that make its two models, from the
@@ -495,13 +517,14 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 | [German](language-support/german.md#build-the-models) | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
 | [Persian](language-support/persian.md#build-the-models) | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
 | [Indonesian](language-support/indonesian.md#build-the-models) | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
+| [Hebrew](language-support/hebrew.md#build-the-models) | `--epochs 40 --tag-free` | `--epochs 40 --stage2-features full` |
 
 One corpus makes both models of a language: without `--pos`, `litsea train`
 leaves the tags out. Only Lao has two corpora, whose sentences differ.
 
 The commands on the pages made the bundled models, and make the same files
 again, byte for byte (issue #504, on Linux). The random choices in the corpora
-of ten languages follow a seed, which is 0 if none is given. With another seed,
+of eleven languages follow a seed, which is 0 if none is given. With another seed,
 the scores change a little: with the seeds 0 to 7, the Word F1 of
 `vietnamese.model` on its test split was 90.79% to 90.94%.
 
@@ -518,14 +541,15 @@ The corpora, but for those of Lao and Classical Tibetan, come from UD
 release r2.19, which `scripts/corpus/download_udtreebank.sh` clones by default.
 
 The Korean, English, Vietnamese, French, Spanish, Portuguese, Russian, German,
-Persian and Indonesian corpora pass through [`litsea corpus
+Persian, Indonesian and Hebrew corpora pass through [`litsea corpus
 join`](litsea-cli/corpus.md#corpus-join) last, which joins some of the
 sentences into one line, and all but the Korean and the Persian one through [`litsea corpus
 augment`](litsea-cli/corpus.md#corpus-augment) before it, which rewrites some
 of the sentences and adds others for titles such as `Prof.` (issue #501, see
 [Preparing a
-Corpus](training-guide/preparing-corpus.md#what-treebanks-do-not-show)). The
-epochs and the feature sets, but for those of Russian, German, Persian and Indonesian, were chosen before the
+Corpus](training-guide/preparing-corpus.md#what-treebanks-do-not-show)), or, for
+Hebrew, changes some of the numbers. The
+epochs and the feature sets, but for those of Russian, German, Persian, Indonesian and Hebrew, were chosen before the
 sentences were joined and those for titles added, on corpora of one sentence
 per line, and were not chosen again.
 
@@ -604,9 +628,9 @@ French is not in the table: `french.model` ships tag-free as English's
 does, and its settings were chosen among tag-free models only (see
 [French](language-support/french.md#how-the-settings-were-chosen)).
 The same holds for Classical Tibetan, Spanish, Portuguese, Russian, German,
-Persian and Indonesian: `classical_tibetan.model`, `spanish.model`,
-`portuguese.model`, `russian.model`, `german.model`, `persian.model` and
-`indonesian.model` ship tag-free, and their settings were chosen among tag-free
+Persian, Indonesian and Hebrew: `classical_tibetan.model`, `spanish.model`,
+`portuguese.model`, `russian.model`, `german.model`, `persian.model`,
+`indonesian.model` and `hebrew.model` ship tag-free, and their settings were chosen among tag-free
 models only.
 Vietnamese is not in the table: its segmenter decides the two gaps around
 a space together, which needs a pointwise model, so `vietnamese.model`
@@ -645,7 +669,7 @@ Portuguese-Alienista and -Porttinari, the Russian ones from those of UD
 Russian-GSD and -Taiga, the German ones from UD German-PUD and the test split
 of UD German-GSD, the Persian ones from the test split of UD Persian-PerDT, the
 Indonesian ones from UD Indonesian-PUD and the test splits of UD Indonesian-GSD
-and -CSUI, and
+and -CSUI, the Hebrew ones from those of UD Hebrew-IAHLTwiki and -IAHLTknesset, and
 the Classical Tibetan ones from texts held
 out of training, as for `classical_tibetan.model`. Some languages, such as Japanese and Chinese,
 are written without spaces, so their corpus and their real input are the
@@ -687,7 +711,8 @@ epochs on texts held out of training (issue #416). `spanish_pos.model` uses
 (issue #467). `german_pos.model` uses 20, where 10 and 40 were level
 (issue #439). `persian_pos.model` uses 20, which was above 10 and level with 40
 on the dev split (issue #463). `indonesian_pos.model` uses 20, where 10 and 50 were
-level (issue #444).
+level (issue #444). `hebrew_pos.model` uses 40, which was level with 10 and 20 on the dev
+splits (issue #442).
 When retraining, a one-shot low-epoch run
 will understate the quality the architecture can reach (see the
 [methodology
@@ -1053,6 +1078,25 @@ Stage 1 uses `TW` and `WD1`, as `indonesian.model` does. The feature set and the
 epochs were chosen on held-out data (issue #444): `full` was 0.4 to 1.3 points of
 Tagged Word F1 above `balanced`. See
 [Indonesian](language-support/indonesian.md#pos-tagging).
+
+### hebrew_pos.model
+
+| Property | Value |
+|----------|-------|
+| Language | Hebrew (עברית) |
+| Training Corpus | the corpus of `hebrew.model` (UD Hebrew-IAHLTwiki and Hebrew-IAHLTknesset, 5,052 lines, space-preserving TSV protocol) |
+| Epochs | 40 |
+| Stage-2 Feature Set | `full` |
+| Word F1 (held-out) | 96.57% (IAHLTwiki); 97.00% (IAHLTknesset) |
+| Tagged Word F1 (held-out) | 89.59% (IAHLTwiki); 91.51% (IAHLTknesset) |
+| Throughput | not measured |
+| File Size | ~3.8 MB |
+
+Stage 1 uses `TW`, `WD1`, `KW1` and `KW2`, as `hebrew.model` does. The known words are
+those of the lexicon. The feature set and the epochs were chosen on the dev splits
+(issue #442): `full` was 0.36 points of Tagged Word F1 above `balanced` on IAHLTwiki
+(standard error 0.14) and level with it on IAHLTknesset. See
+[Hebrew](language-support/hebrew.md#pos-tagging).
 
 #### Usage
 

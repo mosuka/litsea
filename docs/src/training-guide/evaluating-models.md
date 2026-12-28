@@ -141,6 +141,14 @@ the training data are, `indonesian.model` scores 99.57% Word F1, and on that of
 CSUI 99.42% (see
 [Indonesian](../language-support/indonesian.md#pre-trained-models)).
 
+Hebrew uses the same protocol too, and is trained on the train splits of UD
+Hebrew-IAHLTwiki and Hebrew-IAHLTknesset. Its gold file is the test split of the first
+without one article: `hebrew.model` scores 96.72% Word F1 on it, 96.48% on the
+whole split and 96.85% on that of the second. Cutting at the spaces and around the
+punctuation scores 55.04% on the whole split, since short words are written
+together with the next one (see
+[Hebrew](../language-support/hebrew.md#pre-trained-models)).
+
 Classical Chinese is scored per sentence here. Its test split shares its
 works with the train split, so the score is that of works the model has
 seen; on works held out of training, `classical_chinese.model` scores

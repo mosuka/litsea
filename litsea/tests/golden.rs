@@ -1286,6 +1286,157 @@ fn golden_segment_indonesian() {
 }
 
 #[test]
+fn golden_segment_hebrew() {
+    // Pins the current output of hebrew.model (issue #442), trained on UD
+    // Hebrew-IAHLTwiki and UD Hebrew-IAHLTknesset.
+    // Spaces come back as their own tokens, as for French.
+    let segmenter = segmenter(Language::Hebrew, "hebrew.model");
+    assert_segment(
+        &segmenter,
+        &[
+            // The article and a preposition, written together with the next word.
+            (
+                "הילדים הלכו לבית הספר.",
+                &["ה", "ילדים", " ", "הלכו", " ", "ל", "בית", " ", "ה", "ספר", "."],
+            ),
+            // Two of them, a word that ends like one, and a pronoun after a preposition.
+            (
+                "וכשהגיע הביתה, אמר לה: \"שלום!\"",
+                &[
+                    "ו",
+                    "כש",
+                    "הגיע",
+                    " ",
+                    "הביתה",
+                    ",",
+                    " ",
+                    "אמר",
+                    " ",
+                    "ל",
+                    "ה",
+                    ":",
+                    " ",
+                    "\"",
+                    "שלום",
+                    "!",
+                    "\"",
+                ],
+            ),
+            // A pronoun after a noun.
+            (
+                "הוא מכר את ביתו בשנת 2010.",
+                &["הוא", " ", "מכר", " ", "את", " ", "בית", "ו", " ", "ב", "שנת", " ", "2010", "."],
+            ),
+            // A word that starts like one with a preposition, and one that the corpus does not have (see the documentation).
+            (
+                "לשון היא מילה, ומרעידת האדמה נפגעו רבים.",
+                &[
+                    "לשון",
+                    " ",
+                    "היא",
+                    " ",
+                    "מילה",
+                    ",",
+                    " ",
+                    "ו",
+                    "מרעידת",
+                    " ",
+                    "ה",
+                    "אדמה",
+                    " ",
+                    "נפגעו",
+                    " ",
+                    "רבים",
+                    ".",
+                ],
+            ),
+            // An abbreviation with a quotation mark, and with a gershayim.
+            (
+                "צה\"ל, צה״ל ובצה\"ל.",
+                &["צה\"ל", ",", " ", "צה״ל", " ", "ו", "ב", "צה\"ל", "."],
+            ),
+            // A name with an apostrophe, and a preposition before a number.
+            (
+                "ג'ון גר בניו יורק מ-1948 עד 1954.",
+                &[
+                    "ג'ון", " ", "גר", " ", "ב", "ניו", " ", "יורק", " ", "מ", "-", "1948", " ",
+                    "עד", " ", "1954", ".",
+                ],
+            ),
+            // A range of years.
+            (
+                "בשנים 1948–1954 גר בירושלים.",
+                &["ב", "שנים", " ", "1948", "–", "1954", " ", "גר", " ", "ב", "ירושלים", "."],
+            ),
+            // Two sentences.
+            (
+                "הוא הלך הביתה. היא נשארה בעבודה.",
+                &[
+                    "הוא",
+                    " ",
+                    "הלך",
+                    " ",
+                    "הביתה",
+                    ".",
+                    " ",
+                    "היא",
+                    " ",
+                    "נשארה",
+                    " ",
+                    "ב",
+                    "עבודה",
+                    ".",
+                ],
+            ),
+            // A decimal, a percent sign and a thousands separator.
+            (
+                "המחיר עלה ב-7.3% ל-1,500 שקלים.",
+                &[
+                    "ה",
+                    "מחיר",
+                    " ",
+                    "עלה",
+                    " ",
+                    "ב",
+                    "-",
+                    "7.3",
+                    "%",
+                    " ",
+                    "ל",
+                    "-",
+                    "1,500",
+                    " ",
+                    "שקלים",
+                    ".",
+                ],
+            ),
+            // A maqaf.
+            (
+                "הבית־ספר נמצא בתל־אביב.",
+                &["ה", "בית", "־", "ספר", " ", "נמצא", " ", "ב", "תל", "־", "אביב", "."],
+            ),
+            // Quotation marks around an abbreviation and around a word with an article.
+            (
+                "\"צה\"ל\" ו\"הארץ\" הם שמות.",
+                &[
+                    "\"", "צה\"ל", "\"", " ", "ו", "\"", "ה", "ארץ", "\"", " ", "הם", " ", "שמות",
+                    ".",
+                ],
+            ),
+            // The same letters as one word and as two (see the documentation).
+            (
+                "הוא אכל בשר. הבשר היה טעים.",
+                &[
+                    "הוא", " ", "אכל", " ", "ב", "שר", ".", " ", "ה", "בשר", " ", "היה", " ",
+                    "טעים", ".",
+                ],
+            ),
+        ],
+    );
+    assert!(segmenter.segment("").is_empty());
+}
+
+#[test]
 fn golden_segment_with_pos_japanese_two_stage() {
     let segmenter = segmenter(Language::Japanese, "japanese_pos.model");
     assert_segment_with_pos(
@@ -3018,6 +3169,259 @@ fn golden_segment_with_pos_indonesian_two_stage() {
                     ("di", "ADP"),
                     (" ", "X"),
                     ("pasar", "NOUN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+        ],
+    );
+    assert!(segmenter.segment_with_pos("").expect("a POS model").is_empty());
+}
+
+#[test]
+fn golden_segment_with_pos_hebrew_two_stage() {
+    // Pins the current output of hebrew_pos.model (issue #442), trained on
+    // the same corpus as hebrew.model.
+    let segmenter = segmenter(Language::Hebrew, "hebrew_pos.model");
+    assert_segment_with_pos(
+        &segmenter,
+        &[
+            // The article and a preposition, written together with the next word.
+            (
+                "הילדים הלכו לבית הספר.",
+                &[
+                    ("ה", "DET"),
+                    ("ילדים", "NOUN"),
+                    (" ", "X"),
+                    ("הלכו", "VERB"),
+                    (" ", "X"),
+                    ("ל", "ADP"),
+                    ("בית", "NOUN"),
+                    (" ", "X"),
+                    ("ה", "DET"),
+                    ("ספר", "NOUN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Two of them, a word that ends like one, and a pronoun after a preposition.
+            (
+                "וכשהגיע הביתה, אמר לה: \"שלום!\"",
+                &[
+                    ("ו", "CCONJ"),
+                    ("כש", "SCONJ"),
+                    ("הגיע", "VERB"),
+                    (" ", "X"),
+                    ("הביתה", "ADV"),
+                    (",", "PUNCT"),
+                    (" ", "X"),
+                    ("אמר", "VERB"),
+                    (" ", "X"),
+                    ("ל", "ADP"),
+                    ("ה", "PRON"),
+                    (":", "PUNCT"),
+                    (" ", "X"),
+                    ("\"", "PUNCT"),
+                    ("שלום", "INTJ"),
+                    ("!", "PUNCT"),
+                    ("\"", "PUNCT"),
+                ],
+            ),
+            // A pronoun after a noun.
+            (
+                "הוא מכר את ביתו בשנת 2010.",
+                &[
+                    ("הוא", "PRON"),
+                    (" ", "X"),
+                    ("מכר", "VERB"),
+                    (" ", "X"),
+                    ("את", "ADP"),
+                    (" ", "X"),
+                    ("בית", "NOUN"),
+                    ("ו", "PRON"),
+                    (" ", "X"),
+                    ("ב", "ADP"),
+                    ("שנת", "NOUN"),
+                    (" ", "X"),
+                    ("2010", "NUM"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // A word that starts like one with a preposition, and one that the corpus does not have (see the documentation).
+            (
+                "לשון היא מילה, ומרעידת האדמה נפגעו רבים.",
+                &[
+                    ("לשון", "NOUN"),
+                    (" ", "X"),
+                    ("היא", "PRON"),
+                    (" ", "X"),
+                    ("מילה", "NOUN"),
+                    (",", "PUNCT"),
+                    (" ", "X"),
+                    ("ו", "CCONJ"),
+                    ("מרעידת", "NOUN"),
+                    (" ", "X"),
+                    ("ה", "DET"),
+                    ("אדמה", "NOUN"),
+                    (" ", "X"),
+                    ("נפגעו", "VERB"),
+                    (" ", "X"),
+                    ("רבים", "ADJ"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // An abbreviation with a quotation mark, and with a gershayim.
+            (
+                "צה\"ל, צה״ל ובצה\"ל.",
+                &[
+                    ("צה\"ל", "PROPN"),
+                    (",", "PUNCT"),
+                    (" ", "X"),
+                    ("צה״ל", "PROPN"),
+                    (" ", "X"),
+                    ("ו", "CCONJ"),
+                    ("ב", "ADP"),
+                    ("צה\"ל", "PROPN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // A name with an apostrophe, and a preposition before a number.
+            (
+                "ג'ון גר בניו יורק מ-1948 עד 1954.",
+                &[
+                    ("ג'ון", "PROPN"),
+                    (" ", "X"),
+                    ("גר", "VERB"),
+                    (" ", "X"),
+                    ("ב", "ADP"),
+                    ("ניו", "PROPN"),
+                    (" ", "X"),
+                    ("יורק", "PROPN"),
+                    (" ", "X"),
+                    ("מ", "ADP"),
+                    ("-", "PUNCT"),
+                    ("1948", "NUM"),
+                    (" ", "X"),
+                    ("עד", "ADP"),
+                    (" ", "X"),
+                    ("1954", "NUM"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // A range of years.
+            (
+                "בשנים 1948–1954 גר בירושלים.",
+                &[
+                    ("ב", "ADP"),
+                    ("שנים", "NOUN"),
+                    (" ", "X"),
+                    ("1948", "NUM"),
+                    ("–", "SYM"),
+                    ("1954", "NUM"),
+                    (" ", "X"),
+                    ("גר", "VERB"),
+                    (" ", "X"),
+                    ("ב", "ADP"),
+                    ("ירושלים", "PROPN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Two sentences.
+            (
+                "הוא הלך הביתה. היא נשארה בעבודה.",
+                &[
+                    ("הוא", "PRON"),
+                    (" ", "X"),
+                    ("הלך", "VERB"),
+                    (" ", "X"),
+                    ("הביתה", "ADV"),
+                    (".", "PUNCT"),
+                    (" ", "X"),
+                    ("היא", "PRON"),
+                    (" ", "X"),
+                    ("נשארה", "VERB"),
+                    (" ", "X"),
+                    ("ב", "ADP"),
+                    ("עבודה", "NOUN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // A decimal, a percent sign and a thousands separator.
+            (
+                "המחיר עלה ב-7.3% ל-1,500 שקלים.",
+                &[
+                    ("ה", "DET"),
+                    ("מחיר", "NOUN"),
+                    (" ", "X"),
+                    ("עלה", "VERB"),
+                    (" ", "X"),
+                    ("ב", "ADP"),
+                    ("-", "PUNCT"),
+                    ("7.3", "NUM"),
+                    ("%", "SYM"),
+                    (" ", "X"),
+                    ("ל", "ADP"),
+                    ("-", "PUNCT"),
+                    ("1,500", "NUM"),
+                    (" ", "X"),
+                    ("שקלים", "NOUN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // A maqaf.
+            (
+                "הבית־ספר נמצא בתל־אביב.",
+                &[
+                    ("ה", "DET"),
+                    ("בית", "NOUN"),
+                    ("־", "PUNCT"),
+                    ("ספר", "NOUN"),
+                    (" ", "X"),
+                    ("נמצא", "VERB"),
+                    (" ", "X"),
+                    ("ב", "ADP"),
+                    ("תל", "PROPN"),
+                    ("־", "PUNCT"),
+                    ("אביב", "PROPN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Quotation marks around an abbreviation and around a word with an article.
+            (
+                "\"צה\"ל\" ו\"הארץ\" הם שמות.",
+                &[
+                    ("\"", "PUNCT"),
+                    ("צה\"ל", "PROPN"),
+                    ("\"", "PUNCT"),
+                    (" ", "X"),
+                    ("ו", "CCONJ"),
+                    ("\"", "PUNCT"),
+                    ("ה", "DET"),
+                    ("ארץ", "PROPN"),
+                    ("\"", "PUNCT"),
+                    (" ", "X"),
+                    ("הם", "PRON"),
+                    (" ", "X"),
+                    ("שמות", "NOUN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // The same letters as one word and as two (see the documentation).
+            (
+                "הוא אכל בשר. הבשר היה טעים.",
+                &[
+                    ("הוא", "PRON"),
+                    (" ", "X"),
+                    ("אכל", "NOUN"),
+                    (" ", "X"),
+                    ("ב", "ADP"),
+                    ("שר", "NOUN"),
+                    (".", "PUNCT"),
+                    (" ", "X"),
+                    ("ה", "DET"),
+                    ("בשר", "NOUN"),
+                    (" ", "X"),
+                    ("היה", "AUX"),
+                    (" ", "X"),
+                    ("טעים", "ADJ"),
                     (".", "PUNCT"),
                 ],
             ),

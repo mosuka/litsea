@@ -27,6 +27,8 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         sy: false,
         sy_wide: false,
         wd: false,
+        kw: false,
+        unit_marks: false,
     },
     // In the training corpus, a space between two words is a token of its own
     // and a space inside a word (the raw text has some) is part of the word,

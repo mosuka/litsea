@@ -11,6 +11,7 @@ use litsea::{CorpusFormat, Language};
 use super::abbreviations::{self, Group};
 use super::attached::{self, Additions};
 use super::mend::{self, Mend};
+use super::numbers;
 use super::punctuation;
 use super::random::Random;
 use super::typeset::{self, Style};
@@ -28,9 +29,12 @@ struct Recipe {
     /// The share of the sentences rewritten in a typeset style, and the
     /// styles.
     typeset: Option<(f64, &'static [Style])>,
+    /// The share of the integers that get a decimal point or a comma before
+    /// the thousands, or become a range.
+    numbers: Option<f64>,
     /// How many sentences are added for each abbreviation, and the
     /// abbreviations.
-    abbreviations: (u32, &'static [Group]),
+    abbreviations: Option<(u32, &'static [Group])>,
     /// How many sentences are added for each kind of attached word, and what
     /// makes them.
     attached: Option<(u32, Additions)>,
@@ -40,29 +44,41 @@ struct Recipe {
 /// to do.
 fn recipe(language: Language) -> Option<Recipe> {
     let mut mend: Option<Mend> = None;
+    let mut numbers: Option<f64> = None;
     let mut attached: Option<(u32, Additions)> = None;
     let (punctuation, typeset, abbreviations) = match language {
-        Language::English => (None, None, (10, abbreviations::ENGLISH)),
-        Language::French => (None, Some((0.5, typeset::FRENCH)), (10, abbreviations::FRENCH)),
-        Language::Spanish => (None, Some((0.5, typeset::SPANISH)), (10, abbreviations::SPANISH)),
-        Language::Portuguese => (None, None, (10, abbreviations::PORTUGUESE)),
+        Language::English => (None, None, Some((10, abbreviations::ENGLISH))),
+        Language::French => (None, Some((0.5, typeset::FRENCH)), Some((10, abbreviations::FRENCH))),
+        Language::Spanish => {
+            (None, Some((0.5, typeset::SPANISH)), Some((10, abbreviations::SPANISH)))
+        }
+        Language::Portuguese => (None, None, Some((10, abbreviations::PORTUGUESE))),
         // With 10 of each, a model cut the period of `о.` in 10 of 49 places of
         // the Russian Wikipedia, and with 20 in none (issue #467).
-        Language::Russian => (None, Some((0.5, typeset::RUSSIAN)), (20, abbreviations::RUSSIAN)),
+        Language::Russian => {
+            (None, Some((0.5, typeset::RUSSIAN)), Some((20, abbreviations::RUSSIAN)))
+        }
         Language::German => {
             mend = Some(mend::german);
             // With 10 of each, the means over the abbreviations in the German
             // Wikipedia varied more between seeds than with 20 (issue #439).
-            (None, Some((0.5, typeset::GERMAN)), (20, abbreviations::GERMAN))
+            (None, Some((0.5, typeset::GERMAN)), Some((20, abbreviations::GERMAN)))
         }
-        Language::Vietnamese => (Some(0.25), None, (10, abbreviations::VIETNAMESE)),
+        Language::Vietnamese => (Some(0.25), None, Some((10, abbreviations::VIETNAMESE))),
         Language::Indonesian => {
             mend = Some(mend::indonesian);
             // On held-out sentences, no number changed the scores by more than
             // the noise. On the first chapters of a novel, 60 brought the
             // attached words that a model cuts off from 85.8% to 90.0%.
             attached = Some((60, attached::indonesian));
-            (None, Some((0.5, typeset::INDONESIAN)), (10, abbreviations::INDONESIAN))
+            (None, Some((0.5, typeset::INDONESIAN)), Some((10, abbreviations::INDONESIAN)))
+        }
+        // The abbreviations of Hebrew have a quotation mark or an apostrophe
+        // inside, and no period.
+        Language::Hebrew => {
+            mend = Some(mend::hebrew);
+            numbers = Some(0.25);
+            (None, None, None)
         }
         _ => return None,
     };
@@ -70,6 +86,7 @@ fn recipe(language: Language) -> Option<Recipe> {
         mend,
         punctuation,
         typeset,
+        numbers,
         abbreviations,
         attached,
     })
@@ -102,12 +119,15 @@ fn parse_language(text: &str) -> Result<Language, String> {
     long_about = "Rewrite and add sentences, for what a treebank does not show.\n\n\
         - The text of the source: without the spaces around the hyphens (German, Indonesian), and \
         without the sentences that the treebank has cut in two (German).\n\
+        - Ranges of numbers: three words each, as the treebank has most of them (Hebrew).\n\
         - Typeset text: apostrophes, quotation marks, dashes, percent signs and no-break spaces, \
         in some of the sentences (French, Spanish, Russian, German, Indonesian).\n\
+        - Numbers with a decimal point or with a comma before the thousands, and ranges, in place \
+        of some of the integers (Hebrew).\n\
         - Punctuation next to the words, in some of the sentences of a treebank that has spaces \
         around it (Vietnamese).\n\
         - Titles, initials and other abbreviations with a period, in sentences made from those of \
-        the corpus (all of the languages).\n\
+        the corpus (all of the languages but Hebrew).\n\
         - Pronouns and particles attached to other words, in sentences made from those of the \
         corpus (Indonesian).\n\n\
         Without options, the amounts are those of the bundled models. The corpus must be separated \
@@ -120,8 +140,8 @@ pub(super) struct AugmentArgs {
     language: Language,
 
     /// Do not mend the text: for text other than that of UD German-GSD and
-    /// UD Indonesian-GSD, where a hyphen with spaces is a dash (German,
-    /// Indonesian)
+    /// UD Indonesian-GSD, where a hyphen with spaces is a dash, and to keep
+    /// the ranges of numbers as they are (German, Indonesian, Hebrew)
     #[arg(long)]
     no_mend: bool,
 
@@ -136,6 +156,12 @@ pub(super) struct AugmentArgs {
     /// angle, straight or swiss for German; percent for Indonesian
     #[arg(long)]
     style: Option<String>,
+
+    /// Share of the integers to write with a decimal point, with a comma
+    /// before the thousands or as a range, in 0.0..=1.0 (Hebrew)
+    /// [default: 0.25]
+    #[arg(long, value_name = "SHARE", value_parser = parse_fraction)]
+    numbers: Option<f64>,
 
     /// Share of the sentences to attach the punctuation in, in 0.0..=1.0
     /// [default: 0.25]
@@ -184,6 +210,12 @@ pub(super) fn augment(args: AugmentArgs) -> Result<(), Box<dyn Error>> {
     if args.punctuation.is_some() && recipe.punctuation.is_none() {
         return Err(only_for("punctuation", languages(|r| r.punctuation.is_some())).into());
     }
+    if args.numbers.is_some() && recipe.numbers.is_none() {
+        return Err(only_for("numbers", languages(|r| r.numbers.is_some())).into());
+    }
+    if args.abbreviations.is_some() && recipe.abbreviations.is_none() {
+        return Err(only_for("abbreviations", languages(|r| r.abbreviations.is_some())).into());
+    }
     if (args.typeset.is_some() || args.style.is_some()) && recipe.typeset.is_none() {
         let option = if args.typeset.is_some() { "typeset" } else { "style" };
         return Err(only_for(option, languages(|r| r.typeset.is_some())).into());
@@ -212,25 +244,32 @@ pub(super) fn augment(args: AugmentArgs) -> Result<(), Box<dyn Error>> {
         });
         eprintln!("Typeset: {rewritten}");
     }
+    if let Some(share) = args.numbers.or(recipe.numbers) {
+        let rewritten = rewrite(&mut lines, 1.0, args.seed, "numbers", |line, random| {
+            numbers::vary(line, share, random)
+        });
+        eprintln!("With other numbers: {rewritten}");
+    }
     if let Some(share) = args.punctuation.or(recipe.punctuation) {
         let rewritten = rewrite(&mut lines, share, args.seed, "punctuation", |line, _| {
             punctuation::attach(line)
         });
         eprintln!("Punctuation attached: {rewritten}");
     }
-    let (copies, abbreviations) = recipe.abbreviations;
-    let copies = args.abbreviations.unwrap_or(copies);
     let mut added = Vec::new();
-    if copies > 0 {
-        added = abbreviations::additions(
-            &lines,
-            abbreviations,
-            copies as usize,
-            corpus.is_tagged(),
-            &mut Random::new(args.seed, "abbreviations"),
-        )
-        .map_err(|message| cannot_add("abbreviations", &args.corpus_file, &message))?;
-        eprintln!("Added: {}", added.len());
+    if let Some((copies, abbreviations)) = recipe.abbreviations {
+        let copies = args.abbreviations.unwrap_or(copies);
+        if copies > 0 {
+            added = abbreviations::additions(
+                &lines,
+                abbreviations,
+                copies as usize,
+                corpus.is_tagged(),
+                &mut Random::new(args.seed, "abbreviations"),
+            )
+            .map_err(|message| cannot_add("abbreviations", &args.corpus_file, &message))?;
+            eprintln!("Added: {}", added.len());
+        }
     }
     if let Some((copies, additions)) = recipe.attached {
         let copies = args.attached_words.unwrap_or(copies);

@@ -9,6 +9,11 @@
 //! (the maximal run of the characters of [`is_syllable_char`]), with the place
 //! of the gap in it.
 //!
+//! A language can count the marks `"` and `'` in as well, where they stand
+//! between two such characters ([`TemplateSet::unit_marks`]): the Hebrew
+//! abbreviation `צה"ל` is then one unit, and so is `בצה"ל` with a preposition
+//! (issue #442).
+//!
 //! The string-keyed attribute writer (feature extraction and the reference
 //! scorer) finds the unit of one gap with [`unit_around_gap`] and renders its
 //! feature with [`write_word_feature`]. The packed scorer looks each unit of a
@@ -19,7 +24,9 @@
 use rustc_hash::FxHashMap;
 
 use crate::language::{DIGIT_TYPE_ID, LATIN_TYPE_ID};
-use crate::syllable::is_syllable_char;
+#[cfg(doc)]
+use crate::packed_model::TemplateSet;
+use crate::syllable::{is_syllable_char, is_unit_mark};
 
 /// Prefix of the template.
 pub(crate) const WORD_PREFIX: &str = "WD1";
@@ -38,23 +45,34 @@ pub(crate) fn has_word_prefix(feature: &str) -> bool {
 
 /// Returns whether `feature` is a string that [`write_word_feature`] gives for
 /// a gap of a text.
-pub(crate) fn is_word_feature(feature: &str) -> bool {
-    parts_of(feature).is_some()
+///
+/// # Arguments
+/// * `feature` - The feature.
+/// * `marks` - Whether units have marks in them ([`TemplateSet::unit_marks`]).
+pub(crate) fn is_word_feature(feature: &str, marks: bool) -> bool {
+    parts_of(feature, marks).is_some()
 }
 
 /// The parts of a unit before and after the gap in a feature, or `None` if
-/// `feature` is not one of the template. A part is never empty: at the edge of
-/// a unit there is no gap to decide on.
-fn parts_of(feature: &str) -> Option<(&str, &str)> {
+/// `feature` is not one of the template.
+fn parts_of(feature: &str, marks: bool) -> Option<(&str, &str)> {
     let unit = feature.strip_prefix(WORD_PREFIX)?.strip_prefix(':')?;
     let (before, after) = unit.split_once(GAP)?;
-    let in_unit = |part: &str| !part.is_empty() && part.chars().all(is_syllable_char);
-    (in_unit(before) && in_unit(after)).then_some((before, after))
+    (is_part(before, marks) && is_part(after, marks)).then_some((before, after))
 }
 
-/// Returns whether a character belongs to a unit: [`is_syllable_char`], which
-/// holds for every character of the types "A" and "N" of a language with the
-/// template, so most characters are answered by their type.
+/// Returns whether `text` can be the part of a unit on one side of a gap. That
+/// is never empty: at the edge of a unit there is no gap to decide on. With
+/// `marks`, it can start or end with one, next to the gap.
+pub(crate) fn is_part(text: &str, marks: bool) -> bool {
+    let is_mark = |c: char| marks && is_unit_mark(c.into());
+    !text.is_empty() && text.chars().all(|c| is_syllable_char(c) || is_mark(c))
+}
+
+/// Returns whether a character belongs to a unit wherever it stands:
+/// [`is_syllable_char`], which holds for every character of the types "A" and
+/// "N" of a language with the template, so most characters are answered by their
+/// type.
 ///
 /// # Arguments
 /// * `type_id` - The type id of the character.
@@ -105,16 +123,61 @@ pub(crate) fn write_word_feature<'a>(
     buf.extend(after);
 }
 
+/// Calls `sink` for every unit of a sentence, with the range of the indices of
+/// its characters.
+///
+/// # Arguments
+/// * `chars` - The characters, without the sentinels, as Unicode scalar values.
+/// * `type_ids` - Their type ids.
+/// * `marks` - Whether units have marks in them ([`TemplateSet::unit_marks`]).
+/// * `sink` - Receives the start and the end, exclusive, of each unit, in order.
+#[inline]
+pub(crate) fn for_each_unit(
+    chars: &[u32],
+    type_ids: &[u8],
+    marks: bool,
+    mut sink: impl FnMut(usize, usize),
+) {
+    let in_unit = |k: usize| k < chars.len() && in_unit(type_ids[k], chars[k]);
+    let mut end = 0;
+    while end < chars.len() {
+        let start = end;
+        // A mark is asked for after a character of the unit only.
+        while in_unit(end) || marks && end > start && in_unit(end + 1) && is_unit_mark(chars[end]) {
+            end += 1;
+        }
+        if end == start {
+            end += 1;
+        } else {
+            sink(start, end);
+        }
+    }
+}
+
 /// The weights of the template, by unit: one lookup gives those of every gap
 /// in the unit.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub(crate) struct WordWeights {
     /// Unit -> the gaps with a weight, as the number of characters before the
     /// gap, and the weight.
     gaps: FxHashMap<Box<str>, Vec<(usize, f64)>>,
+    /// Whether units have marks in them.
+    marks: bool,
 }
 
 impl WordWeights {
+    /// Makes the table of a model without any weights yet.
+    ///
+    /// # Arguments
+    /// * `marks` - Whether units have marks in them
+    ///   ([`TemplateSet::unit_marks`]).
+    pub(crate) fn new(marks: bool) -> Self {
+        WordWeights {
+            gaps: FxHashMap::default(),
+            marks,
+        }
+    }
+
     /// Adds the weight of a feature.
     ///
     /// # Arguments
@@ -122,7 +185,7 @@ impl WordWeights {
     ///   is ignored.
     /// * `weight` - Its weight.
     pub(crate) fn insert(&mut self, feature: &str, weight: f64) {
-        if let Some((before, after)) = parts_of(feature) {
+        if let Some((before, after)) = parts_of(feature, self.marks) {
             let gaps = self.gaps.entry([before, after].concat().into_boxed_str()).or_default();
             gaps.push((before.chars().count(), weight));
         }
@@ -152,12 +215,7 @@ impl WordWeights {
         starts: &[usize],
         scores: &mut [f64],
     ) {
-        let mut end = 0;
-        while end < chars.len() {
-            let start = end;
-            while end < chars.len() && in_unit(type_ids[end], chars[end]) {
-                end += 1;
-            }
+        for_each_unit(chars, type_ids, self.marks, |start, end| {
             // A unit of one character has no gap.
             if end - start > 1
                 && let Some(gaps) = self.gaps.get(&text[starts[start]..starts[end]])
@@ -166,10 +224,7 @@ impl WordWeights {
                     scores[start + before] += weight;
                 }
             }
-            if end == start {
-                end += 1;
-            }
-        }
+        });
     }
 }
 
@@ -179,17 +234,49 @@ mod tests {
 
     #[test]
     fn test_is_word_feature() {
-        for feature in ["WD1:کتاب ش", "WD1:a 1", "WD1:خانه\u{200C} اش"] {
-            assert!(has_word_prefix(feature) && is_word_feature(feature), "{feature}");
+        for marks in [false, true] {
+            for feature in ["WD1:کتاب ش", "WD1:a 1", "WD1:خانه\u{200C} اش"] {
+                assert!(has_word_prefix(feature) && is_word_feature(feature, marks), "{feature}");
+            }
+            for feature in ["", "WD1", "WD2:کتاب ش", "XWD1:کتاب ش", "wd1:کتاب ش", "UW1:ک"]
+            {
+                assert!(!has_word_prefix(feature), "{feature}");
+                assert!(!is_word_feature(feature, marks), "{feature}");
+            }
+            // No gap, one at the edge of the unit, two, or one next to a mark
+            // that is in no unit.
+            for feature in
+                ["WD1:", "WD1: ", "WD1:abc", "WD1:abc ", "WD1: abc", "WD1:a b c", "WD1:a. b"]
+            {
+                assert!(!is_word_feature(feature, marks), "{feature}");
+            }
+            // The marks `"` and `'`, inside a part and next to the gap.
+            for feature in ["WD1:ב צה\"ל", "WD1:ב \"צה", "WD1:ג' ון"] {
+                assert_eq!(is_word_feature(feature, marks), marks, "{feature}");
+            }
         }
-        for feature in ["", "WD1", "WD2:کتاب ش", "XWD1:کتاب ش", "wd1:کتاب ش", "UW1:ک"]
-        {
-            assert!(!has_word_prefix(feature) && !is_word_feature(feature), "{feature}");
-        }
-        // No gap, one at the edge of the unit, two, or one next to a mark.
-        for feature in ["WD1:", "WD1: ", "WD1:abc", "WD1:abc ", "WD1: abc", "WD1:a b c", "WD1:a. b"]
-        {
-            assert!(!is_word_feature(feature), "{feature}");
+    }
+
+    #[test]
+    fn test_for_each_unit() {
+        // #442: a mark is in a unit between two of its characters, and there
+        // only.
+        for (text, without, with) in [
+            ("צה\"ל, ב", vec!["צה", "ל", "ב"], vec!["צה\"ל", "ב"]),
+            ("ג'ון ד'", vec!["ג", "ון", "ד"], vec!["ג'ון", "ד"]),
+            ("a\"\"b 'c' d\"", vec!["a", "b", "c", "d"], vec!["a", "b", "c", "d"]),
+            ("a'b\"c-d", vec!["a", "b", "c", "d"], vec!["a'b\"c", "d"]),
+            ("\"", vec![], vec![]),
+        ] {
+            let chars: Vec<char> = text.chars().collect();
+            let codes: Vec<u32> = chars.iter().copied().map(u32::from).collect();
+            for (marks, expected) in [(false, without), (true, with)] {
+                let mut units = Vec::new();
+                for_each_unit(&codes, &vec![0; codes.len()], marks, |start, end| {
+                    units.push(chars[start..end].iter().collect::<String>());
+                });
+                assert_eq!(units, expected, "{text} {marks}");
+            }
         }
     }
 
@@ -215,7 +302,7 @@ mod tests {
         let starts: Vec<usize> =
             text.char_indices().map(|(at, _)| at).chain([text.len()]).collect();
         let real = 3..chars.len() + 3;
-        let mut weights = WordWeights::default();
+        let mut weights = WordWeights::new(false);
         assert!(weights.is_empty());
         let mut expected = vec![0.0; chars.len()];
         for i in 4..real.end {
@@ -224,7 +311,7 @@ mod tests {
                 let part = |from: usize, to: usize| &text[starts[from - 3]..starts[to - 3]];
                 let mut feature = String::new();
                 write_word_feature([part(start, i)], [part(i, end)], &mut feature);
-                assert!(is_word_feature(&feature));
+                assert!(is_word_feature(&feature, false));
                 expected[i - 3] = i as f64;
                 weights.insert(&feature, i as f64);
             }

@@ -217,6 +217,16 @@ echo "Rumahnya terletak di Jakarta." | litsea segment ./models/indonesian.model
 Rumah nya   terletak   di   Jakarta .
 ```
 
+**Hebrew:**
+
+```sh
+echo "הילדים הלכו לבית הספר." | litsea segment ./models/hebrew.model
+```
+
+```text
+ה ילדים   הלכו   ל בית   ה ספר .
+```
+
 `Rumahnya` (his house) is two words, `Rumah` and `nya`.
 
 **Classical Tibetan:**

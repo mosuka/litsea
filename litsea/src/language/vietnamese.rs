@@ -30,6 +30,8 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         sy: true,
         sy_wide: false,
         wd: false,
+        kw: false,
+        unit_marks: false,
     },
     // A space separates syllables and is either inside a word or between two,
     // so both gaps around it always carry the same label (issue #333).

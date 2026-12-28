@@ -102,10 +102,16 @@ on earlier boundary decisions:
      instead: at the gap after each one, it takes the units on both sides
      and probes for the three strings, and for a model with `SY4` to `SY7`
      features for those four too, so a gap costs seven string probes.
-   - For Persian and Indonesian, each unit of the sentence, with the letters as
+   - For Persian, Indonesian and Hebrew, each unit of the sentence, with the letters as
      they are scored, is looked up once in a table that has the `WD1` weights of all
      of its gaps, and each weight is added to its gap. This is a separate
      function too, called only for a model with `WD1` features.
+   - For Hebrew, the known words of each unit are then found in a trie, from every
+     character of it on and with those of the user dictionary, and kept as the bits
+     of one number for each start. The states of the `KW1` and `KW2` of a gap come
+     from those bits, and their weights from a table keyed by the letters next to
+     the gap. Again a separate function, called only for a model with `KW1` or
+     `KW2` features.
 2. **Sequential pass** -- at each position *i*, the score starts from the
    bias plus the precomputed static score, adds the weights of the 16
    tag-dependent templates (`UP*`, `BP*`, `UQ*`, `BQ*`, `TQ*`), and

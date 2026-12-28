@@ -115,6 +115,12 @@ echo "این چیست؟ آن کتاب من است." | litsea segment ./models/pe
 echo "Rumahnya terletak di Jakarta." | litsea segment ./models/indonesian.model
 ```
 
+**ヘブライ語:**
+
+```sh
+echo "הילדים הלכו לבית הספר." | litsea segment ./models/hebrew.model
+```
+
 ### 品詞推定付き分割
 
 [品詞モデル](../algorithm/two-stage-tagging.md)（`<language>_pos.model`）を使うと、`segment` は語に品詞タグも付けます:

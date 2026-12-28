@@ -5,21 +5,20 @@
 //! scalar values, the same `u32` codes that `Segmenter::segment_into` packs
 //! into its context buffer, so matching walks the packed codes directly
 //! without decoding the sentence again. The matching semantics (in English,
-//! Vietnamese, Korean, French, Spanish, Portuguese, Russian, German, Persian and
-//! Indonesian only occurrences at unit boundaries, both edges of an occurrence
-//! forced to be boundaries, no boundary inside it, leftmost-longest resolution of
-//! overlapping occurrences, and the optional gate) and the tag semantics are
-//! documented on [`UserDictionary`] and implemented in `crate::segmenter`.
+//! Vietnamese, Korean, French, Spanish, Portuguese, Russian, German, Persian,
+//! Indonesian and Hebrew only occurrences at unit boundaries, both edges of an
+//! occurrence forced to be boundaries, no boundary inside it, leftmost-longest
+//! resolution of overlapping occurrences, and the optional gate) and the tag
+//! semantics are documented on [`UserDictionary`] and implemented in
+//! `crate::segmenter`.
 
 use rustc_hash::FxHashMap;
 use unicode_normalization::UnicodeNormalization;
 
 use crate::error::{LitseaError, Result};
 use crate::normalize::{Rewrite, is_nfc};
+use crate::trie::Trie;
 use crate::upos::Upos;
-
-/// Node id of the trie root.
-const ROOT: u32 = 0;
 
 /// Returns the character of a one-character word.
 ///
@@ -42,14 +41,20 @@ fn single_char(word: &str) -> Option<char> {
 /// # Semantics
 ///
 /// - In English, Vietnamese, Korean, French, Spanish, Portuguese, Russian,
-///   German, Persian and Indonesian an occurrence must start and end at a unit boundary
+///   German, Persian, Indonesian and Hebrew an occurrence must start and end at a unit boundary
 ///   (issue #357): not between two characters of a run of letters, digits,
-///   combining marks (U+0300–U+036F) and zero-width joiners and non-joiners
-///   (U+200D and U+200C). Their words are made of whole runs, so `York` is not
+///   combining marks (U+0300–U+036F, and the Hebrew accents U+0591–U+05AF) and
+///   zero-width joiners and non-joiners (U+200D and U+200C), nor, in Hebrew, next
+///   to a quotation mark or an apostrophe between two of them. Their words are made of whole runs, so `York` is not
 ///   applied inside `Yorkshire`, while it is next to a space or punctuation.
 ///   An occurrence refused this way takes part neither in the gate nor in
 ///   leftmost-longest. In the other languages, whose words split runs of
 ///   letters, a word is applied wherever its characters occur.
+/// - Hebrew writes prepositions, the article and conjunctions together with the
+///   next word, and its model decides whether to cut them off by whether the
+///   rest is a word that it knows. There a registered word is known to the model
+///   too (issue #442), so that it is found after a prefix more often. This is
+///   no constraint: the model still decides, and the gate has no part in it.
 /// - An occurrence of a registered word is emitted as exactly one token:
 ///   the segmenter forces a boundary at each edge of the occurrence and
 ///   suppresses every boundary inside it. A forced decision enters the
@@ -63,9 +68,11 @@ fn single_char(word: &str) -> Option<char> {
 ///   registered in NFD matches NFC text and the reverse. A Vietnamese
 ///   segmenter also moves the tone mark of an open syllable ending in
 ///   `oa`, `oe` or `uy` to the first vowel, in its input and in the
-///   dictionary it is given, so `hoà` and `hòa` are one word, and a Persian
-///   segmenter reads the Arabic letters `ي`, `ى` and `ك` as `ی` and `ک`
-///   (two words that become one this way count once in [`len`](Self::len)).
+///   dictionary it is given, so `hoà` and `hòa` are one word, a Persian
+///   segmenter reads the Arabic letters `ي`, `ى` and `ك` as `ی` and `ک`, and
+///   a Hebrew one the gershayim `״`, the geresh `׳` and the curly quotation
+///   marks as `"` and `'`, so `צה״ל` and `צה"ל` are one word (two words that
+///   become one this way count once in [`len`](Self::len)).
 ///   There is no case folding and no width normalization.
 ///   [`contains`](Self::contains) and [`pos`](Self::pos) compare the same
 ///   way. A word may contain a
@@ -133,11 +140,8 @@ fn single_char(word: &str) -> Option<char> {
 /// ```
 #[derive(Debug, Clone)]
 pub struct UserDictionary {
-    /// Trie edges: `(parent node, character code)` → child node.
-    edges: FxHashMap<(u32, u32), u32>,
-    /// Whether the node with the given id ends a registered word. Index 0
-    /// is the root.
-    terminal: Vec<bool>,
+    /// The words of two or more characters, by their keys.
+    trie: Trie,
     /// UPOS tags of the words registered with a tag (#264), keyed by the
     /// word's terminal node. Untagged words have no entry, so a dictionary
     /// without tags keeps this map empty.
@@ -148,9 +152,6 @@ pub struct UserDictionary {
     char_tags: FxHashMap<char, Upos>,
     /// Number of registered words, the one-character entries included.
     len: usize,
-    /// Length in characters of the longest word in the trie (0 when the
-    /// trie is empty).
-    max_len: usize,
     /// Optional flip-ratio gate in `0.0..=1.0`; `None` applies every
     /// occurrence.
     gate: Option<f64>,
@@ -202,12 +203,10 @@ impl UserDictionary {
     #[must_use]
     pub fn new() -> Self {
         Self {
-            edges: FxHashMap::default(),
-            terminal: vec![false],
+            trie: Trie::default(),
             tags: FxHashMap::default(),
             char_tags: FxHashMap::default(),
             len: 0,
-            max_len: 0,
             gate: None,
             rewrite: None,
         }
@@ -250,10 +249,6 @@ impl UserDictionary {
         if self.rewrite.is_some_and(|applied| std::ptr::fn_addr_eq(applied, rewrite)) {
             return self;
         }
-        let mut parents = vec![(ROOT, 0u32); self.terminal.len()];
-        for (&(parent, code), &child) in &self.edges {
-            parents[child as usize] = (parent, code);
-        }
         let mut rebuilt = Self::new();
         rebuilt.rewrite = Some(rewrite);
         rebuilt.gate = self.gate;
@@ -263,23 +258,14 @@ impl UserDictionary {
             rebuilt.char_tags.insert(char::from_u32(code[0]).unwrap_or(c), tag);
         }
         rebuilt.len = rebuilt.char_tags.len();
-        let mut codes = Vec::new();
-        for (node, _) in self.terminal.iter().enumerate().filter(|&(_, &t)| t) {
-            codes.clear();
-            let mut at = node as u32;
-            while at != ROOT {
-                let (parent, code) = parents[at as usize];
-                codes.push(code);
-                at = parent;
-            }
-            codes.reverse();
-            rewrite(&mut codes);
-            if let Some((terminal, _)) = rebuilt.insert_codes(&codes)
-                && let Some(&tag) = self.tags.get(&(node as u32))
+        self.trie.for_each_word(|node, codes| {
+            rewrite(codes);
+            if let Some((terminal, _)) = rebuilt.insert_codes(codes)
+                && let Some(&tag) = self.tags.get(&node)
             {
                 rebuilt.tags.insert(terminal, tag);
             }
-        }
+        });
         rebuilt
     }
 
@@ -383,52 +369,25 @@ impl UserDictionary {
     /// stored); otherwise its terminal node and whether it was newly
     /// registered.
     fn insert_codes(&mut self, codes: &[u32]) -> Option<(u32, bool)> {
-        let char_count = codes.len();
-        if char_count < 2 {
+        if codes.len() < 2 {
             return None;
         }
-        let mut node = ROOT;
-        for &code in codes {
-            let next_id = self.terminal.len() as u32;
-            node = *self.edges.entry((node, code)).or_insert_with(|| {
-                // Deferred push: the closure runs only when the edge is new,
-                // and `next_id` is the id the pushed node will get.
-                next_id
-            });
-            if node == next_id {
-                self.terminal.push(false);
-            }
-        }
-        let slot = &mut self.terminal[node as usize];
-        if *slot {
-            return Some((node, false));
-        }
-        *slot = true;
-        self.len += 1;
-        self.max_len = self.max_len.max(char_count);
-        Some((node, true))
+        let (node, added) = self.trie.insert(codes);
+        self.len += usize::from(added);
+        Some((node, added))
     }
 
-    /// Returns the trie node a word leads to.
+    /// Returns the trie node of a word.
     ///
     /// # Arguments
-    /// * `key` - The key of the word to walk ([`key`](Self::key)).
+    /// * `key` - The key of the word ([`key`](Self::key)).
     ///
     /// # Returns
-    /// The node reached after the word's last character, or `None` if the
-    /// trie has no path for the word. The node ends a registered word only
-    /// if it is marked terminal.
+    /// The terminal node of the word, or `None` if it is not registered.
     fn node(&self, key: &Key<'_>) -> Option<u32> {
-        let walk = |codes: &mut dyn Iterator<Item = u32>| {
-            let mut node = ROOT;
-            for code in codes {
-                node = *self.edges.get(&(node, code))?;
-            }
-            Some(node)
-        };
         match key {
-            Key::Word(word) => walk(&mut word.chars().map(u32::from)),
-            Key::Codes(codes) => walk(&mut codes.iter().copied()),
+            Key::Word(word) => self.trie.find(word.chars().map(u32::from)),
+            Key::Codes(codes) => self.trie.find(codes.iter().copied()),
         }
     }
 
@@ -447,7 +406,7 @@ impl UserDictionary {
         if let Some(ch) = key.single_char() {
             return self.char_tags.contains_key(&ch);
         }
-        self.node(&key).is_some_and(|node| self.terminal[node as usize])
+        self.node(&key).is_some()
     }
 
     /// Returns the UPOS tag registered for a word (issue #264).
@@ -467,7 +426,6 @@ impl UserDictionary {
         if self.tags.is_empty() {
             return None;
         }
-        // Only terminal nodes are ever keyed in `tags`.
         self.tags.get(&self.node(&key)?).copied()
     }
 
@@ -509,7 +467,7 @@ impl UserDictionary {
     /// one-character words only carry a tag (#276), so with those alone
     /// `segment_into` skips matching, as it does without a dictionary.
     pub(crate) fn forces_boundaries(&self) -> bool {
-        self.max_len > 0
+        self.max_len() > 0
     }
 
     /// Returns the length in characters of the longest word in the trie.
@@ -519,7 +477,7 @@ impl UserDictionary {
     /// more characters, or 0 when there are none. Bounds the trie walk per
     /// position.
     pub(crate) fn max_len(&self) -> usize {
-        self.max_len
+        self.trie.max_len()
     }
 
     /// Sets or clears the flip-ratio gate (see the type documentation).
@@ -569,23 +527,8 @@ impl UserDictionary {
     /// * `start` - The index in `codes` where matching starts.
     /// * `on_match` - Called as `on_match(end)` for every match
     ///   `codes[start..end]`.
-    pub(crate) fn matches_from(
-        &self,
-        codes: &[u32],
-        start: usize,
-        mut on_match: impl FnMut(usize),
-    ) {
-        let limit = codes.len().min(start + self.max_len());
-        let mut node = ROOT;
-        for (end, &code) in codes.iter().enumerate().take(limit).skip(start) {
-            match self.edges.get(&(node, code)) {
-                Some(&next) => node = next,
-                None => return,
-            }
-            if self.terminal[node as usize] {
-                on_match(end + 1);
-            }
-        }
+    pub(crate) fn matches_from(&self, codes: &[u32], start: usize, on_match: impl FnMut(usize)) {
+        self.trie.matches_from(codes, start, on_match);
     }
 }
 

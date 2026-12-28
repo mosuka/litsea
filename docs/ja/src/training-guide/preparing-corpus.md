@@ -45,6 +45,7 @@ Litsea は単語分割と品詞推定の両方のデータソースとして UD 
 | ドイツ語 | UD German-GSD | `UD_German-GSD` |
 | ペルシア語 | UD Persian-PerDT | `UD_Persian-PerDT` |
 | インドネシア語 | UD Indonesian-GSD、UD Indonesian-CSUI、UD Indonesian-PUD のニュース | `UD_Indonesian-GSD`、`UD_Indonesian-CSUI`、`UD_Indonesian-PUD` |
+| ヘブライ語 | UD Hebrew-IAHLTwiki と UD Hebrew-IAHLTknesset | `UD_Hebrew-IAHLTwiki`、`UD_Hebrew-IAHLTknesset` |
 
 ラオ語には、このような UD ツリーバンクがありません。ラオ語のモデルは代わりに
 HVULao_NLP で学習しています（[UD ツリーバンクではないデータセット](#ud-ツリーバンクではないデータセット)を参照）。
@@ -59,7 +60,7 @@ HVULao_NLP で学習しています（[UD ツリーバンクではないデー�
 conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l ja -o /tmp)
 ```
 
-対応言語: `ja`（日本語、デフォルト）、`ko`（韓国語）、`zh`（中国語、UD Chinese-GSD）、`zh-hans`（中国語、UD Chinese-GSDSimp）、`en`（英語）、`th`（タイ語、UD Thai-TUD）、`lzh`（古典中国語、UD Classical_Chinese-Kyoto）、`vi`（ベトナム語、UD Vietnamese-VTB）、`yue`（広東語、UD Cantonese-HK）、`fr`（フランス語、UD French-GSD）、`fr-parisstories`（フランス語、UD French-ParisStories）、`fr-rhapsodie`（フランス語、UD French-Rhapsodie）、`es`（スペイン語、UD Spanish-AnCora）、`es-gsd`（スペイン語、UD Spanish-GSD）、`pt`（ポルトガル語、UD Portuguese-Porttinari）、`pt-bosque`（ポルトガル語、UD Portuguese-Bosque）、`pt-petrogold`（ポルトガル語、UD Portuguese-PetroGold）、`pt-portjur`（ポルトガル語、UD Portuguese-PortJur）、`pt-dantestocks`（ポルトガル語、UD Portuguese-DANTEStocks）、`pt-alienista`（ポルトガル語、UD Portuguese-Alienista）、`ru`（ロシア語、UD Russian-GSD）、`ru-taiga`（ロシア語、UD Russian-Taiga。train split は `train-a` から `train-e` までの 5 つのファイルに分かれていて、出力するのは最初のファイルのパス）、`de`（ドイツ語、UD German-GSD）、`de-pud`（ドイツ語、UD German-PUD。test split しかない）、`fa`（ペルシア語、UD Persian-PerDT）、`id`（インドネシア語、UD Indonesian-GSD）、`id-csui`（インドネシア語、UD Indonesian-CSUI）、`id-pud`（インドネシア語、UD Indonesian-PUD。test 分割だけ）。`-l` を指定しない場合、環境変数 `LANG_CODE` が設定されていれば、その値がデフォルトの `ja` に代わります。`-o` で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。
+対応言語: `ja`（日本語、デフォルト）、`ko`（韓国語）、`zh`（中国語、UD Chinese-GSD）、`zh-hans`（中国語、UD Chinese-GSDSimp）、`en`（英語）、`th`（タイ語、UD Thai-TUD）、`lzh`（古典中国語、UD Classical_Chinese-Kyoto）、`vi`（ベトナム語、UD Vietnamese-VTB）、`yue`（広東語、UD Cantonese-HK）、`fr`（フランス語、UD French-GSD）、`fr-parisstories`（フランス語、UD French-ParisStories）、`fr-rhapsodie`（フランス語、UD French-Rhapsodie）、`es`（スペイン語、UD Spanish-AnCora）、`es-gsd`（スペイン語、UD Spanish-GSD）、`pt`（ポルトガル語、UD Portuguese-Porttinari）、`pt-bosque`（ポルトガル語、UD Portuguese-Bosque）、`pt-petrogold`（ポルトガル語、UD Portuguese-PetroGold）、`pt-portjur`（ポルトガル語、UD Portuguese-PortJur）、`pt-dantestocks`（ポルトガル語、UD Portuguese-DANTEStocks）、`pt-alienista`（ポルトガル語、UD Portuguese-Alienista）、`ru`（ロシア語、UD Russian-GSD）、`ru-taiga`（ロシア語、UD Russian-Taiga。train split は `train-a` から `train-e` までの 5 つのファイルに分かれていて、出力するのは最初のファイルのパス）、`de`（ドイツ語、UD German-GSD）、`de-pud`（ドイツ語、UD German-PUD。test split しかない）、`fa`（ペルシア語、UD Persian-PerDT）、`id`（インドネシア語、UD Indonesian-GSD）、`id-csui`（インドネシア語、UD Indonesian-CSUI）、`id-pud`（インドネシア語、UD Indonesian-PUD。test 分割だけ）、`he`（ヘブライ語、UD Hebrew-IAHLTwiki）、`he-knesset`（ヘブライ語、UD Hebrew-IAHLTknesset）。`-l` を指定しない場合、環境変数 `LANG_CODE` が設定されていれば、その値がデフォルトの `ja` に代わります。`-o` で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。
 
 スクリプトは、ツリーバンクの UD リリース r2.19 を clone します。同梱モデルと、`resources/eval/` の gold ファイルを作ったリリースです。ツリーバンクのデフォルトブランチはリリースのたびに進み、リリースどうしでも中身が違います。たとえば r2.18 では Korean-GSD の test split で 3 語の品詞が違っていて、そこから作った韓国語の gold ファイルは `resources/eval/` のものと一致しません。別のリリースのタグを clone するには、`-r r2.18` のように `-r` を指定します。出力ディレクトリにツリーバンクのディレクトリがすでにある場合、スクリプトはそれがそのリリースの checkout のときだけ使い回します。そうでなければ、ディレクトリに手を加えずにエラーで止まります。そのリリースをダウンロードするには、ディレクトリを削除するか、別の `-o` を指定してください。
 
@@ -109,7 +110,7 @@ Litsea は コンパクト な 単語 分割 ソフトウェア です 。
 
 ### 空白保持 TSV コーパス
 
-単語は、上の例のように空白で区切るか、タブで区切ります。空白で区切ったコーパスでは、元のテキストの空白は失われ、学習時には単語が続けて並びます。韓国語、英語、フランス語、スペイン語、ポルトガル語、ロシア語、ドイツ語、ペルシア語、インドネシア語では、最も強力な境界シグナル（韓国語の語節間の空白、ほかの 8 言語の単語間の空白）が失われます。タイ語では句と句の間の空白（UD Thai-TUD の train split の語境界の 11.3%）が、ベトナム語では語と語の間だけでなく語の中にもある音節間の空白が失われます（`sinh viên` が 2 語に分かれてしまいます）。そのため、テキストに空白がある言語（[言語間の違い](../language-support/overview.md#言語間の違い)を参照）のコーパスはタブで区切り、テキストの空白（ツリーバンクの `SpaceAfter` アノテーションから分かります）を 1 つずつ、タグのない単語として残します。`litsea corpus convert` は、既定でこの形式を書き出します。タブを `→` で表すと、次のようになります:
+単語は、上の例のように空白で区切るか、タブで区切ります。空白で区切ったコーパスでは、元のテキストの空白は失われ、学習時には単語が続けて並びます。韓国語、英語、フランス語、スペイン語、ポルトガル語、ロシア語、ドイツ語、ペルシア語、インドネシア語、ヘブライ語では、最も強力な境界シグナル（韓国語の語節間の空白、ほかの 9 言語の単語間の空白）が失われます。タイ語では句と句の間の空白（UD Thai-TUD の train split の語境界の 11.3%）が、ベトナム語では語と語の間だけでなく語の中にもある音節間の空白が失われます（`sinh viên` が 2 語に分かれてしまいます）。そのため、テキストに空白がある言語（[言語間の違い](../language-support/overview.md#言語間の違い)を参照）のコーパスはタブで区切り、テキストの空白（ツリーバンクの `SpaceAfter` アノテーションから分かります）を 1 つずつ、タグのない単語として残します。`litsea corpus convert` は、既定でこの形式を書き出します。タブを `→` で表すと、次のようになります:
 
 ```text
 I/PRON→ →do/AUX→n't/PART→ →know/VERB→./PUNCT
@@ -123,7 +124,7 @@ CoNLL-U では、英語の `don't` のような短縮形は、2 つの単語を�
 
 ## ツリーバンクにないもの
 
-モデルは学習コーパスにあるものしか知りません。そして、ツリーバンクのテキストは、モデルが実際に受け取るテキストとは違います。空白を入れて書く 8 つの言語では、[`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment) が一部の文を書き換え、別の文を足します:
+モデルは学習コーパスにあるものしか知りません。そして、ツリーバンクのテキストは、モデルが実際に受け取るテキストとは違います。空白を入れて書く 9 つの言語では、[`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment) が一部の文を書き換え、ヘブライ語以外では別の文も足します:
 
 ```sh
 litsea corpus augment -l english en_corpus.tsv en_augmented.tsv
@@ -155,9 +156,13 @@ UD のフランス語のツリーバンクは、アポストロフィをすべ�
 
 `-l indonesian` も、まずすべての文を直します。UD Indonesian-GSD は `2008 - 2012`、`K - pop`、`95 %` のように空白を入れて書き、`Dr.` を 2 語にしているためです（[インドネシア語](../language-support/indonesian.md#ツリーバンクのテキスト)を参照）。その後、文の半分で `7,3 persen` を `7,3%` と書きます（スタイル `percent`）。ツリーバンクにパーセント記号が少ないためです。最後に、語に付く代名詞と助詞のうち、ニュースや百科事典にほとんど出てこないもののための文を足します（`--attached-words`）: `rumahnya`（彼の家）から `rumahku`（私の家）を、`dilihat`（見られる）から `kulihat`（私が見る）を作り、動詞の後に `lah` を付けます。issue #444 と[インドネシア語](../language-support/indonesian.md#空白なしで続く語)を参照してください。
 
+### 範囲などの数（ヘブライ語）
+
+`-l hebrew` は、まず、ツリーバンクが 1 語にしている数の範囲を、ほとんどの範囲と同じく 3 語に切ります（`1948`、`–`、`1954`）。続いて、単独で書かれた整数の 4 分の 1 を（`--numbers`）、小数（`7.3`）か、コンマと 3 桁を足した数（`7,315`）か、範囲に変えます。ツリーバンクには、中に記号のある数が 120 しかなく、直後に記号が続く数のほうが多いため、そのまま学習したモデルは、こうした数の最大 4% を途中で切りました。文は足しません。issue #442 と[ヘブライ語](../language-support/hebrew.md#数)を参照してください。
+
 ### 略語
 
-空白の前のピリオドは、文の終わりのことも、略語の一部のこともあります。ところが、ツリーバンクにはよく使う敬称もほとんど出てきません。名前の前にある敬称は、UD English-EWT では `Mr.` が 46 回、`Mrs.` が 1 回で、`Prof.` は 1 回もありません。[1 行に複数の文](#1-行に複数の文)があるコーパスで学習したモデルは、その語が略語だと分かる例がコーパスにない限り、そうしたピリオドを文末とみなします。そこで、8 つの言語のすべてで、表にある略語ごとに文を足します。表にあるのは、英語、フランス語、スペイン語、ポルトガル語、ベトナム語、ロシア語、ドイツ語、インドネシア語の敬称、英語、フランス語、ポルトガル語、ドイツ語、インドネシア語のイニシャル（`J.`）、英語の `a.m.` と `p.m.`、ロシア語の地名・住所・通貨（`г.`、`ул.`、`руб.`）です。ドイツ語は序数の後にもピリオドを書くので（`am 3. Oktober`）、1 から 31 までの数、ローマ数字、`bzw.` や `ca.` のような語も表にあります。足す文のうち 10 文（`--abbreviations`）は、よく出てくる敬称のある文を写し、敬称と後ろの名前を置き換えたもので、半分は敬称から始まります。コーパスに略語と似た語があれば、さらに同じ数だけ、その語で終わる文を足します。`Prof.` なら `of` や `proof`、`TS.` なら `TV` です。モデルに見えるのはピリオドの前の 3 文字だけなので、敬称の文だけを足すと、`made of. She` のピリオドまで前の語に付いたままになりました。ロシア語とドイツ語の既定は、10 文ではなく 20 文ずつです。ロシア語の小文字 1 文字の略語（`г.`、`о.`）は、語の後ろにあるイニシャル（`Там был А. Иванов.`）と置き換えます。`г.` そのものは、年の後ろにあることが多いからです。学習はコーパスを順に読んで重みを平均するため、末尾にまとめて置いた文はほとんど効きません。そのため、足す文はコーパス全体に散らします。
+空白の前のピリオドは、文の終わりのことも、略語の一部のこともあります。ところが、ツリーバンクにはよく使う敬称もほとんど出てきません。名前の前にある敬称は、UD English-EWT では `Mr.` が 46 回、`Mrs.` が 1 回で、`Prof.` は 1 回もありません。[1 行に複数の文](#1-行に複数の文)があるコーパスで学習したモデルは、その語が略語だと分かる例がコーパスにない限り、そうしたピリオドを文末とみなします。そこで、ヘブライ語を除く 8 つの言語で、表にある略語ごとに文を足します。表にあるのは、英語、フランス語、スペイン語、ポルトガル語、ベトナム語、ロシア語、ドイツ語、インドネシア語の敬称、英語、フランス語、ポルトガル語、ドイツ語、インドネシア語のイニシャル（`J.`）、英語の `a.m.` と `p.m.`、ロシア語の地名・住所・通貨（`г.`、`ул.`、`руб.`）です。ドイツ語は序数の後にもピリオドを書くので（`am 3. Oktober`）、1 から 31 までの数、ローマ数字、`bzw.` や `ca.` のような語も表にあります。足す文のうち 10 文（`--abbreviations`）は、よく出てくる敬称のある文を写し、敬称と後ろの名前を置き換えたもので、半分は敬称から始まります。コーパスに略語と似た語があれば、さらに同じ数だけ、その語で終わる文を足します。`Prof.` なら `of` や `proof`、`TS.` なら `TV` です。モデルに見えるのはピリオドの前の 3 文字だけなので、敬称の文だけを足すと、`made of. She` のピリオドまで前の語に付いたままになりました。ロシア語とドイツ語の既定は、10 文ではなく 20 文ずつです。ロシア語の小文字 1 文字の略語（`г.`、`о.`）は、語の後ろにあるイニシャル（`Там был А. Иванов.`）と置き換えます。`г.` そのものは、年の後ろにあることが多いからです。学習はコーパスを順に読んで重みを平均するため、末尾にまとめて置いた文はほとんど効きません。そのため、足す文はコーパス全体に散らします。
 
 ## 1 行に複数の文
 
@@ -184,7 +189,8 @@ litsea corpus join en_augmented.tsv en_joined.tsv
 [ロシア語](../language-support/russian.md#略語)、
 [ドイツ語](../language-support/german.md#略語と序数)、
 [インドネシア語](../language-support/indonesian.md#略語)を参照）。
-ペルシア語のモデル（issue #463）のコーパスは、文をつないだだけで、文は足していません。
+ペルシア語（issue #463）とヘブライ語（issue #442）のモデルのコーパスは、一部の文をつないでいますが、文は
+足していません。
 
 次の表は、この 2 つの手順を使わない場合と使った場合（韓国語は文をつなぐだけ）の、
 分割モデルの test 分割での単語 F1 で、issue #501 で測った値です。同梱モデルはその後に
