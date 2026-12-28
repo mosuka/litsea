@@ -197,6 +197,7 @@ dev の最良の単語 F1 は 82.76% から 87.52% に、held-out の単語 F1 �
 ツリーバンクから `thai.model` と `thai_pos.model` を作る手順です。同梱モデルと同じファイルができます。
 1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
 できるファイルはすべて、git が無視する `data/thai` に入ります。
+手順 4 の 2 つの学習は、それぞれ 0.7 GB と 0.8 GB ほどのメモリを使います。
 
 ### 1. Litsea を用意する
 
@@ -233,8 +234,6 @@ litsea corpus convert "$tud" data/thai/corpus.tsv
 litsea train -l thai --epochs 10 --prune 17500 data/thai/corpus.tsv data/thai/thai.model
 litsea train -l thai --pos --epochs 20 --stage2-features full data/thai/corpus.tsv data/thai/thai_pos.model
 ```
-
-メモリは、1 つ目で 0.7 GB、2 つ目で 0.8 GB ほど使います。
 
 ### 5. テキストを分割する
 

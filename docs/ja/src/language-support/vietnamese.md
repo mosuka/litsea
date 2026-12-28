@@ -223,6 +223,7 @@ split で学習しています。設定はすべて、事前に dev で決めま
 ツリーバンクから `vietnamese.model` と `vietnamese_pos.model` を作る手順です。同梱モデルと同じファイルができます。
 1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
 できるファイルはすべて、git が無視する `data/vietnamese` に入ります。
+手順 4 の 2 つの学習は、それぞれ 0.4 GB と 0.7 GB ほどのメモリを使います。
 
 ### 1. Litsea を用意する
 
@@ -266,8 +267,6 @@ litsea corpus join data/vietnamese/augmented.tsv data/vietnamese/corpus.tsv
 litsea train -l vietnamese --epochs 20 --tag-free data/vietnamese/corpus.tsv data/vietnamese/vietnamese.model
 litsea train -l vietnamese --pos --epochs 70 --stage2-features full data/vietnamese/corpus.tsv data/vietnamese/vietnamese_pos.model
 ```
-
-メモリは、1 つ目で 0.4 GB、2 つ目で 0.7 GB ほど使います。
 
 ### 5. テキストを分割する
 

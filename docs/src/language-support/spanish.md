@@ -246,7 +246,8 @@ litsea evaluate models/spanish_pos.model /tmp/spanish_ancora_test.tsv
 These steps make `spanish.model` and `spanish_pos.model` from the treebanks, the
 same files as the bundled ones. Paste the commands into one shell, from the top:
 later ones use the variables that earlier ones set. All the files they make go
-to `data/spanish`, which git ignores.
+to `data/spanish`, which git ignores. The two trainings of step 4 use about 6.6
+GB and 11.7 GB of memory.
 
 ### 1. Get Litsea
 
@@ -292,8 +293,6 @@ tags the words:
 litsea train -l spanish --epochs 10 --tag-free data/spanish/corpus.tsv data/spanish/spanish.model
 litsea train -l spanish --pos --epochs 10 --stage2-features full data/spanish/corpus.tsv data/spanish/spanish_pos.model
 ```
-
-They use about 6.6 GB and 11.7 GB of memory.
 
 ### 5. Segment a Text
 

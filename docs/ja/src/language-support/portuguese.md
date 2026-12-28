@@ -225,6 +225,7 @@ awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = CF/' "$test" > /tmp/bosque_fol
 ツリーバンクから `portuguese.model` と `portuguese_pos.model` を作る手順です。同梱モデルと同じファイルができます。
 1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
 できるファイルはすべて、git が無視する `data/portuguese` に入ります。
+手順 4 の 2 つの学習は、それぞれ 4.2 GB と 7.6 GB ほどのメモリを使います。
 
 ### 1. Litsea を用意する
 
@@ -274,8 +275,6 @@ litsea corpus join data/portuguese/augmented.tsv data/portuguese/corpus.tsv
 litsea train -l portuguese --epochs 20 --tag-free data/portuguese/corpus.tsv data/portuguese/portuguese.model
 litsea train -l portuguese --pos --epochs 20 --stage2-features full data/portuguese/corpus.tsv data/portuguese/portuguese_pos.model
 ```
-
-メモリは、1 つ目で 4.2 GB、2 つ目で 7.6 GB ほど使います。
 
 ### 5. テキストを分割する
 

@@ -232,6 +232,7 @@ litsea evaluate models/spanish_pos.model /tmp/spanish_ancora_test.tsv
 ツリーバンクから `spanish.model` と `spanish_pos.model` を作る手順です。同梱モデルと同じファイルができます。
 1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
 できるファイルはすべて、git が無視する `data/spanish` に入ります。
+手順 4 の 2 つの学習は、それぞれ 6.6 GB と 11.7 GB ほどのメモリを使います。
 
 ### 1. Litsea を用意する
 
@@ -274,8 +275,6 @@ litsea corpus join data/spanish/augmented.tsv data/spanish/corpus.tsv
 litsea train -l spanish --epochs 10 --tag-free data/spanish/corpus.tsv data/spanish/spanish.model
 litsea train -l spanish --pos --epochs 10 --stage2-features full data/spanish/corpus.tsv data/spanish/spanish_pos.model
 ```
-
-メモリは、1 つ目で 6.6 GB、2 つ目で 11.7 GB ほど使います。
 
 ### 5. テキストを分割する
 

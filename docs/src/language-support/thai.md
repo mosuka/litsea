@@ -205,7 +205,8 @@ documents held out of training.
 These steps make `thai.model` and `thai_pos.model` from the treebank, the same
 files as the bundled ones. Paste the commands into one shell, from the top:
 later ones use the variables that earlier ones set. All the files they make go
-to `data/thai`, which git ignores.
+to `data/thai`, which git ignores. The two trainings of step 4 use about 0.7 GB
+and 0.8 GB of memory.
 
 ### 1. Get Litsea
 
@@ -244,8 +245,6 @@ tags the words:
 litsea train -l thai --epochs 10 --prune 17500 data/thai/corpus.tsv data/thai/thai.model
 litsea train -l thai --pos --epochs 20 --stage2-features full data/thai/corpus.tsv data/thai/thai_pos.model
 ```
-
-They use about 0.7 GB and 0.8 GB of memory.
 
 ### 5. Segment a Text
 

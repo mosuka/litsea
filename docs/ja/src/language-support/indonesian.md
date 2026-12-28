@@ -295,6 +295,7 @@ litsea evaluate models/indonesian_pos.model /tmp/id_csui_test.tsv
 ツリーバンクから `indonesian.model` と `indonesian_pos.model` を作る手順です。同梱モデルと同じファイルができます。
 1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
 できるファイルはすべて、git が無視する `data/indonesian` に入ります。
+手順 4 の 2 つの学習は、それぞれ 1.7 GB と 2.9 GB ほどのメモリを使います。
 
 ### 1. Litsea を用意する
 
@@ -340,8 +341,6 @@ litsea corpus join data/indonesian/augmented.tsv data/indonesian/corpus.tsv
 litsea train -l indonesian --epochs 20 --tag-free data/indonesian/corpus.tsv data/indonesian/indonesian.model
 litsea train -l indonesian --pos --epochs 20 --stage2-features full data/indonesian/corpus.tsv data/indonesian/indonesian_pos.model
 ```
-
-メモリは、1 つ目で 1.7 GB、2 つ目で 2.9 GB ほど使います。
 
 ### 5. テキストを分割する
 

@@ -262,7 +262,8 @@ litsea evaluate models/german_pos.model /tmp/de_pud_news.tsv
 These steps make `german.model` and `german_pos.model` from the treebank, the
 same files as the bundled ones. Paste the commands into one shell, from the top:
 later ones use the variables that earlier ones set. All the files they make go
-to `data/german`, which git ignores.
+to `data/german`, which git ignores. The two trainings of step 4 use about 3.3
+GB and 5.8 GB of memory.
 
 ### 1. Get Litsea
 
@@ -312,8 +313,6 @@ tags the words:
 litsea train -l german --epochs 20 --tag-free data/german/corpus.tsv data/german/german.model
 litsea train -l german --pos --epochs 20 --stage2-features full data/german/corpus.tsv data/german/german_pos.model
 ```
-
-They use about 3.3 GB and 5.8 GB of memory.
 
 ### 5. Segment a Text
 

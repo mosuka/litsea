@@ -180,7 +180,8 @@ the estimate for other text.
 These steps make `classical_chinese.model` and `classical_chinese_pos.model`
 from the treebank, the same files as the bundled ones. Paste the commands into
 one shell, from the top: later ones use the variables that earlier ones set. All
-the files they make go to `data/classical_chinese`, which git ignores.
+the files they make go to `data/classical_chinese`, which git ignores. The two
+trainings of step 4 use about 0.9 GB and 2.4 GB of memory.
 
 ### 1. Get Litsea
 
@@ -222,8 +223,6 @@ tags the words:
 litsea train -l classical_chinese --epochs 20 --tag-free --prune 20000 data/classical_chinese/corpus.txt data/classical_chinese/classical_chinese.model
 litsea train -l classical_chinese --pos --epochs 7 --stage2-features balanced data/classical_chinese/corpus.txt data/classical_chinese/classical_chinese_pos.model
 ```
-
-They use about 0.9 GB and 2.4 GB of memory.
 
 ### 5. Segment a Text
 

@@ -94,6 +94,7 @@ held-out 指標は、空白トークンをスコアリングから除外した�
 ツリーバンクから `english.model` と `english_pos.model` を作る手順です。同梱モデルと同じファイルができます。
 1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
 できるファイルはすべて、git が無視する `data/english` に入ります。
+手順 4 の 2 つの学習は、それぞれ 1.7 GB と 3.0 GB ほどのメモリを使います。
 
 ### 1. Litsea を用意する
 
@@ -134,8 +135,6 @@ litsea corpus join data/english/augmented.tsv data/english/corpus.tsv
 litsea train -l english --epochs 100 --tag-free --prune 7500 data/english/corpus.tsv data/english/english.model
 litsea train -l english --pos --epochs 50 --stage2-features full data/english/corpus.tsv data/english/english_pos.model
 ```
-
-メモリは、1 つ目で 1.7 GB、2 つ目で 3.0 GB ほど使います。
 
 ### 5. テキストを分割する
 

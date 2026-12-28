@@ -119,7 +119,8 @@ excluded from scoring.
 These steps make `korean.model` and `korean_pos.model` from the treebank, the
 same files as the bundled ones. Paste the commands into one shell, from the top:
 later ones use the variables that earlier ones set. All the files they make go
-to `data/korean`, which git ignores.
+to `data/korean`, which git ignores. The two trainings of step 4 use about 0.3
+GB and 0.6 GB of memory.
 
 ### 1. Get Litsea
 
@@ -161,8 +162,6 @@ tags the words:
 litsea train -l korean --epochs 30 --tag-free data/korean/corpus.tsv data/korean/korean.model
 litsea train -l korean --pos --epochs 20 --stage2-features full data/korean/corpus.tsv data/korean/korean_pos.model
 ```
-
-They use about 0.3 GB and 0.6 GB of memory.
 
 ### 5. Segment a Text
 

@@ -164,6 +164,7 @@ r2.19 の train split を続けたもので学習しています。ツリーバ�
 ツリーバンクから `cantonese.model` と `cantonese_pos.model` を作る手順です。同梱モデルと同じファイルができます。
 1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
 できるファイルはすべて、git が無視する `data/cantonese` に入ります。
+手順 4 の 2 つの学習は、それぞれ 0.4 GB と 1.0 GB ほどのメモリを使います。
 
 ### 1. Litsea を用意する
 
@@ -202,8 +203,6 @@ litsea corpus convert --format space "$hk" "$hk" "$hk" "$hk" "$hk" "$gsd" data/c
 litsea train -l cantonese --epochs 30 --tag-free data/cantonese/corpus.txt data/cantonese/cantonese.model
 litsea train -l cantonese --pos --epochs 100 --stage2-features full data/cantonese/corpus.txt data/cantonese/cantonese_pos.model
 ```
-
-メモリは、1 つ目で 0.4 GB、2 つ目で 1.0 GB ほど使います。
 
 ### 5. テキストを分割する
 

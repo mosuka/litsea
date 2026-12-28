@@ -188,7 +188,8 @@ The GSD test split is in `resources/eval/` (`french_gsd_test.tsv`).
 These steps make `french.model` and `french_pos.model` from the treebanks, the
 same files as the bundled ones. Paste the commands into one shell, from the top:
 later ones use the variables that earlier ones set. All the files they make go
-to `data/french`, which git ignores.
+to `data/french`, which git ignores. The two trainings of step 4 use about 3.1
+GB and 5.6 GB of memory.
 
 ### 1. Get Litsea
 
@@ -236,8 +237,6 @@ tags the words:
 litsea train -l french --epochs 20 --tag-free data/french/corpus.tsv data/french/french.model
 litsea train -l french --pos --epochs 20 --stage2-features full data/french/corpus.tsv data/french/french_pos.model
 ```
-
-They use about 3.1 GB and 5.6 GB of memory.
 
 ### 5. Segment a Text
 

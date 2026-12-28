@@ -210,6 +210,7 @@ scripts/corpus/corpus_tibetan.py --pos --part tail --lines pages "$tib" classica
 データから `classical_tibetan.model` と `classical_tibetan_pos.model` を作る手順です。同梱モデルと同じファイルができます。
 1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
 できるファイルはすべて、git が無視する `data/classical_tibetan` に入ります。
+手順 4 の 2 つの学習は、それぞれ 4.2 GB と 7.5 GB ほどのメモリを使います。
 
 ### 1. Litsea を用意する
 
@@ -247,8 +248,6 @@ scripts/corpus/corpus_tibetan.py --pos "$tib" data/classical_tibetan/corpus.tsv
 litsea train -l classical_tibetan --epochs 20 --tag-free data/classical_tibetan/corpus.tsv data/classical_tibetan/classical_tibetan.model
 litsea train -l classical_tibetan --pos --epochs 20 --stage2-features full data/classical_tibetan/corpus.tsv data/classical_tibetan/classical_tibetan_pos.model
 ```
-
-メモリは、1 つ目で 4.2 GB、2 つ目で 7.5 GB ほど使います。
 
 ### 5. テキストを分割する
 

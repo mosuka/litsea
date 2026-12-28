@@ -173,6 +173,7 @@ Kyoto のテキストには句読点がありません: train split で `PUNCT` 
 ツリーバンクから `classical_chinese.model` と `classical_chinese_pos.model` を作る手順です。同梱モデルと同じファイルができます。
 1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
 できるファイルはすべて、git が無視する `data/classical_chinese` に入ります。
+手順 4 の 2 つの学習は、それぞれ 0.9 GB と 2.4 GB ほどのメモリを使います。
 
 ### 1. Litsea を用意する
 
@@ -212,8 +213,6 @@ cat data/classical_chinese/sentences.txt data/classical_chinese/paragraphs.txt >
 litsea train -l classical_chinese --epochs 20 --tag-free --prune 20000 data/classical_chinese/corpus.txt data/classical_chinese/classical_chinese.model
 litsea train -l classical_chinese --pos --epochs 7 --stage2-features balanced data/classical_chinese/corpus.txt data/classical_chinese/classical_chinese_pos.model
 ```
-
-メモリは、1 つ目で 0.9 GB、2 つ目で 2.4 GB ほど使います。
 
 ### 5. テキストを分割する
 

@@ -238,6 +238,7 @@ litsea evaluate models/german_pos.model /tmp/de_pud_news.tsv
 ツリーバンクから `german.model` と `german_pos.model` を作る手順です。同梱モデルと同じファイルができます。
 1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
 できるファイルはすべて、git が無視する `data/german` に入ります。
+手順 4 の 2 つの学習は、それぞれ 3.3 GB と 5.8 GB ほどのメモリを使います。
 
 ### 1. Litsea を用意する
 
@@ -283,8 +284,6 @@ litsea corpus join data/german/augmented.tsv data/german/corpus.tsv
 litsea train -l german --epochs 20 --tag-free data/german/corpus.tsv data/german/german.model
 litsea train -l german --pos --epochs 20 --stage2-features full data/german/corpus.tsv data/german/german_pos.model
 ```
-
-メモリは、1 つ目で 3.3 GB、2 つ目で 5.8 GB ほど使います。
 
 ### 5. テキストを分割する
 

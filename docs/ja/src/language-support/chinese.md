@@ -52,6 +52,7 @@ Litseaは簡体字・繁体字の両方を対象とした中国語の単語分�
 ツリーバンクから `chinese.model` と `chinese_pos.model` を作る手順です。同梱モデルと同じファイルができます。
 1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
 できるファイルはすべて、git が無視する `data/chinese` に入ります。
+手順 4 の 2 つの学習は、それぞれ 0.8 GB と 1.0 GB ほどのメモリを使います。
 
 ### 1. Litsea を用意する
 
@@ -90,8 +91,6 @@ litsea corpus convert --format space "$gsd" "$gsdsimp" data/chinese/corpus.txt
 litsea train -l chinese --epochs 150 --prune 60000 data/chinese/corpus.txt data/chinese/chinese.model
 litsea train -l chinese --pos --epochs 50 --stage2-features balanced data/chinese/corpus.txt data/chinese/chinese_pos.model
 ```
-
-メモリは、1 つ目で 0.8 GB、2 つ目で 1.0 GB ほど使います。
 
 ### 5. テキストを分割する
 

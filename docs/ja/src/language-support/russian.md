@@ -247,6 +247,7 @@ litsea evaluate models/russian_pos.model /tmp/russian_test.tsv
 ツリーバンクから `russian.model` と `russian_pos.model` を作る手順です。同梱モデルと同じファイルができます。
 1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
 できるファイルはすべて、git が無視する `data/russian` に入ります。
+手順 4 の 2 つの学習は、それぞれ 18.8 GB と 33.6 GB ほどのメモリを使います。
 
 ### 1. Litsea を用意する
 
@@ -299,8 +300,6 @@ litsea corpus join data/russian/augmented.tsv data/russian/corpus.tsv
 litsea train -l russian --epochs 20 --tag-free data/russian/corpus.tsv data/russian/russian.model
 litsea train -l russian --pos --epochs 20 --stage2-features full data/russian/corpus.tsv data/russian/russian_pos.model
 ```
-
-メモリは、1 つ目で 18.8 GB、2 つ目で 33.6 GB ほど使います。
 
 ### 5. テキストを分割する
 

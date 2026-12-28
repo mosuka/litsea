@@ -47,6 +47,7 @@
 ツリーバンクから `japanese.model` と `japanese_pos.model` を作る手順です。同梱モデルと同じファイルができます。
 1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
 できるファイルはすべて、git が無視する `data/japanese` に入ります。
+手順 4 の 2 つの学習は、それぞれ 0.8 GB と 0.9 GB ほどのメモリを使います。
 
 ### 1. Litsea を用意する
 
@@ -83,8 +84,6 @@ litsea corpus convert --format space "$gsd" data/japanese/corpus.txt
 litsea train -l japanese --epochs 100 --prune 40000 data/japanese/corpus.txt data/japanese/japanese.model
 litsea train -l japanese --pos --epochs 50 --stage2-features fast data/japanese/corpus.txt data/japanese/japanese_pos.model
 ```
-
-メモリは、1 つ目で 0.8 GB、2 つ目で 0.9 GB ほど使います。
 
 ### 5. テキストを分割する
 

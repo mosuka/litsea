@@ -221,7 +221,8 @@ litsea evaluate ./models/lao_pos.model lao_hvulao_test_pos.tsv
 These steps make `lao.model` and `lao_pos.model` from the data, the same files
 as the bundled ones. Paste the commands into one shell, from the top: later ones
 use the variables that earlier ones set. All the files they make go to
-`data/lao`, which git ignores.
+`data/lao`, which git ignores. The two trainings of step 4 use about 1.5 GB and
+2.4 GB of memory.
 
 ### 1. Get Litsea
 
@@ -264,8 +265,6 @@ tags the words:
 litsea train -l lao --epochs 10 --tag-free data/lao/corpus.tsv data/lao/lao.model
 litsea train -l lao --pos --epochs 50 --stage2-features balanced data/lao/corpus_pos.tsv data/lao/lao_pos.model
 ```
-
-They use about 1.5 GB and 2.4 GB of memory.
 
 ### 5. Segment a Text
 

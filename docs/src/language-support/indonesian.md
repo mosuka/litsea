@@ -323,7 +323,8 @@ litsea evaluate models/indonesian_pos.model /tmp/id_csui_test.tsv
 These steps make `indonesian.model` and `indonesian_pos.model` from the
 treebanks, the same files as the bundled ones. Paste the commands into one
 shell, from the top: later ones use the variables that earlier ones set. All the
-files they make go to `data/indonesian`, which git ignores.
+files they make go to `data/indonesian`, which git ignores. The two trainings of
+step 4 use about 1.7 GB and 2.9 GB of memory.
 
 ### 1. Get Litsea
 
@@ -375,8 +376,6 @@ tags the words:
 litsea train -l indonesian --epochs 20 --tag-free data/indonesian/corpus.tsv data/indonesian/indonesian.model
 litsea train -l indonesian --pos --epochs 20 --stage2-features full data/indonesian/corpus.tsv data/indonesian/indonesian_pos.model
 ```
-
-They use about 1.7 GB and 2.9 GB of memory.
 
 ### 5. Segment a Text
 

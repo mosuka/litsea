@@ -48,7 +48,8 @@ Patterns are evaluated in order. Notably:
 These steps make `japanese.model` and `japanese_pos.model` from the treebank,
 the same files as the bundled ones. Paste the commands into one shell, from the
 top: later ones use the variables that earlier ones set. All the files they make
-go to `data/japanese`, which git ignores.
+go to `data/japanese`, which git ignores. The two trainings of step 4 use about
+0.8 GB and 0.9 GB of memory.
 
 ### 1. Get Litsea
 
@@ -87,8 +88,6 @@ tags the words:
 litsea train -l japanese --epochs 100 --prune 40000 data/japanese/corpus.txt data/japanese/japanese.model
 litsea train -l japanese --pos --epochs 50 --stage2-features fast data/japanese/corpus.txt data/japanese/japanese_pos.model
 ```
-
-They use about 0.8 GB and 0.9 GB of memory.
 
 ### 5. Segment a Text
 

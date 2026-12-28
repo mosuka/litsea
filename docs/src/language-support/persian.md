@@ -241,7 +241,8 @@ litsea evaluate models/persian_pos.model /tmp/persian_test.tsv
 These steps make `persian.model` and `persian_pos.model` from the treebank, the
 same files as the bundled ones. Paste the commands into one shell, from the top:
 later ones use the variables that earlier ones set. All the files they make go
-to `data/persian`, which git ignores.
+to `data/persian`, which git ignores. The two trainings of step 4 use about 3.2
+GB and 5.8 GB of memory.
 
 ### 1. Get Litsea
 
@@ -283,8 +284,6 @@ tags the words:
 litsea train -l persian --epochs 20 --tag-free data/persian/corpus.tsv data/persian/persian.model
 litsea train -l persian --pos --epochs 20 --stage2-features full data/persian/corpus.tsv data/persian/persian_pos.model
 ```
-
-They use about 3.2 GB and 5.8 GB of memory.
 
 ### 5. Segment a Text
 

@@ -178,7 +178,8 @@ estimate for other text. The held-out figures above are.
 These steps make `cantonese.model` and `cantonese_pos.model` from the treebanks,
 the same files as the bundled ones. Paste the commands into one shell, from the
 top: later ones use the variables that earlier ones set. All the files they make
-go to `data/cantonese`, which git ignores.
+go to `data/cantonese`, which git ignores. The two trainings of step 4 use about
+0.4 GB and 1.0 GB of memory.
 
 ### 1. Get Litsea
 
@@ -220,8 +221,6 @@ tags the words:
 litsea train -l cantonese --epochs 30 --tag-free data/cantonese/corpus.txt data/cantonese/cantonese.model
 litsea train -l cantonese --pos --epochs 100 --stage2-features full data/cantonese/corpus.txt data/cantonese/cantonese_pos.model
 ```
-
-They use about 0.4 GB and 1.0 GB of memory.
 
 ### 5. Segment a Text
 
