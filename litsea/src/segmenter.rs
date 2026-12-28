@@ -2011,6 +2011,54 @@ mod tests {
         assert!(diverged.is_empty(), "{diverged:#?}");
     }
 
+    /// Indonesian sentences for the packed-path tests (#444): attached pronouns
+    /// and particles, words that end like them, repeated words with a hyphen,
+    /// titles, decimals, a percent sign, a range of years, curly quotation
+    /// marks, a letter with a combining mark, a run of two spaces, a tab,
+    /// spaces at both ends and a single character.
+    const INDONESIAN_SENTENCES: [&str; 10] = [
+        "Rumahnya besar; apakah itu rumahku?",
+        "Mereka bertanya: “Siapakah dia?”",
+        "Anak-anak membaca buku-bukunya.",
+        "Dr. Sutomo dan Prof. B.J. Habibie",
+        "Harga naik 7,3% pada 2008-2012.",
+        "Kulihat ibumu, bukanlah dia",
+        "cafe\u{0301} dan café-nya",
+        "dua  spasi\tdan tab",
+        " INDONESIA 1945 ",
+        "a",
+    ];
+
+    #[test]
+    fn test_segment_differential_indonesian_models() {
+        // Both models have TW and WD1 rows and no WC, QW or SY rows (#444), as
+        // those of Persian do.
+        let segmenter = Segmenter::new(open("indonesian.model"));
+        let p = &segmenter.packed;
+        assert!(!p.has_tag_features && p.wc.is_empty() && !p.tw.is_empty() && p.qw.is_empty());
+        assert!(p.sy.is_empty() && !p.wd.is_empty());
+        assert_segment_matches_reference(&segmenter, &INDONESIAN_SENTENCES);
+        assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+        assert_segment_into_matches(&segmenter, &INDONESIAN_SENTENCES);
+        let segmenter = Segmenter::new(open("indonesian_pos.model"));
+        assert!(segmenter.packed.has_tag_features && !segmenter.packed.wd.is_empty());
+        assert_segment_matches_reference(&segmenter, &INDONESIAN_SENTENCES);
+        assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+        assert_segment_into_matches(&segmenter, &INDONESIAN_SENTENCES);
+    }
+
+    #[test]
+    fn test_segment_differential_indonesian_bench_corpus() {
+        // The packed path and the string-keyed reference agree on a tenth of
+        // the paragraphs of the Indonesian bench corpus, of all parts of the
+        // book.
+        let text = bundled::corpus_text(Language::Indonesian);
+        let lines: Vec<&str> = text.lines().step_by(10).collect();
+        assert!(lines.len() > 50, "Indonesian corpus unexpectedly small: {}", lines.len());
+        let segmenter = Segmenter::new(open("indonesian.model"));
+        assert_segment_matches_reference(&segmenter, &lines);
+    }
+
     /// Weights of `WD1` for a gap in each of several units, one with two, on
     /// a model that joins everything else.
     const WORD_WEIGHTS: &str = "WD1:کتاب ش\t2.0\nWD1:چی ست\t2.0\nWD1:خانه\u{200C} اش\t2.0\n\
@@ -3290,10 +3338,10 @@ mod tests {
     #[test]
     fn test_user_dictionary_at_unit_boundaries() {
         // #357: in English, Vietnamese, Korean, French (#437), Spanish (#474),
-        // Portuguese (#465), Russian (#467), German (#439) and Persian (#463)
-        // an occurrence must start and end at a unit boundary; SPLIT_ALL makes
-        // every character a token, so an applied word is the only
-        // multi-character token.
+        // Portuguese (#465), Russian (#467), German (#439), Persian (#463) and
+        // Indonesian (#444) an occurrence must start and end at a unit boundary;
+        // SPLIT_ALL makes every character a token, so an applied word is the
+        // only multi-character token.
         let split = |language: Language, words: &[&str], gate: Option<f64>, text: &str| {
             let segmenter = synthetic_segmenter(language, SPLIT_ALL)
                 .with_user_dictionary(dictionary(words, gate));
@@ -3314,6 +3362,7 @@ mod tests {
             Language::Russian,
             Language::German,
             Language::Persian,
+            Language::Indonesian,
         ] {
             let tag = format!("{language:?}");
             // At the sentence edges, next to spaces and punctuation: applied.

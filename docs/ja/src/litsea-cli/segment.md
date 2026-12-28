@@ -193,6 +193,18 @@ echo "این چیست؟ آن کتاب من است." | litsea segment ./models/pe
 
 `چیست`（何であるか）は、`چی` と `ست` の 2 語です。
 
+**インドネシア語:**
+
+```sh
+echo "Rumahnya terletak di Jakarta." | litsea segment ./models/indonesian.model
+```
+
+```text
+Rumah nya   terletak   di   Jakarta .
+```
+
+`Rumahnya`（彼の家）は、`Rumah` と `nya` の 2 語です。
+
 **古典チベット語:**
 
 ```sh

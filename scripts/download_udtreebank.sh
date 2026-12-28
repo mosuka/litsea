@@ -7,8 +7,8 @@ output_dir="."
 # models/chinese.model, models/thai.model, models/classical_chinese.model,
 # models/vietnamese.model, models/cantonese.model, models/french.model,
 # models/spanish.model, models/portuguese.model, models/russian.model,
-# models/german.model, models/persian.model and the gold files in
-# resources/eval were built from.
+# models/german.model, models/persian.model, models/indonesian.model and the
+# gold files in resources/eval were built from.
 # A treebank's default branch moves on with each release, so cloning it would
 # not reproduce them (issues #321, #331).
 default_release="r2.19"
@@ -22,12 +22,12 @@ usage() {
     echo "Usage: $0 [-h] [-l lang] [-o output_dir] [-r release]"
     echo ""
     echo "Download a UD Treebank release and print the path to the training CoNLL-U file"
-    echo "(for yue and de-pud, whose treebanks have only a test split, that to the test file)."
+    echo "(for yue, de-pud and id-pud, whose treebanks have only a test split, that to the test file)."
     echo ""
     echo "  -l lang        Language code: ja, ko, zh, zh-hans, en, th, lzh, vi, yue, fr,"
     echo "                 fr-parisstories, fr-rhapsodie, es, es-gsd, pt, pt-bosque,"
     echo "                 pt-petrogold, pt-portjur, pt-dantestocks, pt-alienista,"
-    echo "                 ru, ru-taiga, de, de-pud, fa (default: ja)."
+    echo "                 ru, ru-taiga, de, de-pud, fa, id, id-csui, id-pud (default: ja)."
     echo "                 zh is UD Chinese-GSD (Traditional characters) and zh-hans"
     echo "                 is UD Chinese-GSDSimp (the same sentences in Simplified"
     echo "                 characters); the bundled Chinese models are trained on both."
@@ -56,13 +56,17 @@ usage() {
     echo "                 UD German-PUD, which has only a test split."
     echo "                 fa is UD Persian-PerDT, which the bundled Persian models are"
     echo "                 trained on."
+    echo "                 id is UD Indonesian-GSD, id-csui UD Indonesian-CSUI and"
+    echo "                 id-pud UD Indonesian-PUD, which has only a test split; the"
+    echo "                 bundled Indonesian models are trained on the first two and"
+    echo "                 on the news of PUD."
     echo "  -o output_dir  Directory to clone the treebank into (default: current directory)"
     echo "  -r release     UD release tag to clone (default: ${default_release}, which the"
     echo "                 bundled *_pos.model files, chinese.model, thai.model,"
     echo "                 classical_chinese.model, vietnamese.model, cantonese.model,"
     echo "                 french.model, spanish.model, portuguese.model,"
-    echo "                 russian.model, german.model, persian.model and"
-    echo "                 resources/eval were built from)"
+    echo "                 russian.model, german.model, persian.model,"
+    echo "                 indonesian.model and resources/eval were built from)"
     echo ""
     echo "An existing treebank directory is reused only if it is a checkout of the"
     echo "release; otherwise the script stops without changing it."
@@ -198,8 +202,21 @@ case "$lang" in
         ud_repo="UD_Persian-PerDT"
         ud_prefix="fa_perdt-ud"
         ;;
+    id)
+        ud_repo="UD_Indonesian-GSD"
+        ud_prefix="id_gsd-ud"
+        ;;
+    id-csui)
+        ud_repo="UD_Indonesian-CSUI"
+        ud_prefix="id_csui-ud"
+        ;;
+    id-pud)
+        ud_repo="UD_Indonesian-PUD"
+        ud_prefix="id_pud-ud"
+        ud_split="test"
+        ;;
     *)
-        echo "Error: Unsupported language '${lang}'. Supported: ja, ko, zh, zh-hans, en, th, lzh, vi, yue, fr, fr-parisstories, fr-rhapsodie, es, es-gsd, pt, pt-bosque, pt-petrogold, pt-portjur, pt-dantestocks, pt-alienista, ru, ru-taiga, de, de-pud, fa" >&2
+        echo "Error: Unsupported language '${lang}'. Supported: ja, ko, zh, zh-hans, en, th, lzh, vi, yue, fr, fr-parisstories, fr-rhapsodie, es, es-gsd, pt, pt-bosque, pt-petrogold, pt-portjur, pt-dantestocks, pt-alienista, ru, ru-taiga, de, de-pud, fa, id, id-csui, id-pud" >&2
         exit 1
         ;;
 esac

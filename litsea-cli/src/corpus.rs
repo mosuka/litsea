@@ -6,6 +6,7 @@
 //! - `join` puts several sentences into one line, as running text does.
 
 mod abbreviations;
+mod attached;
 mod augment;
 mod conllu;
 mod convert;

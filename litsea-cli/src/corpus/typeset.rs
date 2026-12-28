@@ -1,6 +1,8 @@
 //! Rewriting sentences in the typography of typeset or word-processed text,
 //! which treebanks do not have.
 
+use litsea::Upos;
+
 use super::{Line, Token};
 
 const NO_BREAK_SPACE: &str = "\u{00A0}";
@@ -145,6 +147,16 @@ pub(super) const GERMAN: &[Style] = &[
         rewrite: |line| german(line, ["«", "»"], " ", "–"),
     },
 ];
+
+/// The style of Indonesian (issue #444).
+///
+/// The training data has decimals before `persen` (`7,3 persen`) and hardly any
+/// before a percent sign, and a model cut the number of `7,3%`.
+pub(super) const INDONESIAN: &[Style] = &[Style {
+    name: "percent",
+    mixed: true,
+    rewrite: indonesian,
+}];
 
 /// The spaces of a style of French next to `:` `;` `!` `?` `%`, inside
 /// guillemets and inside numbers.
@@ -349,6 +361,23 @@ fn german<'a>(
             _ => {}
         }
         result.push(token);
+    }
+    result
+}
+
+/// Rewrites a line of Indonesian: `7,3 persen` as `7,3%`.
+fn indonesian<'a>(line: &[Token<'a>]) -> Line<'a> {
+    let mut result = Line::with_capacity(line.len());
+    for (index, token) in line.iter().enumerate() {
+        let is_after_number = index > 1
+            && line[index - 1].is_space()
+            && line[index - 2].word.ends_with(|c: char| c.is_ascii_digit());
+        if token.word == "persen" && is_after_number {
+            result.pop();
+            result.push(Token::new("%", token.tag.map(|_| Upos::SYM)));
+        } else {
+            result.push(token.clone());
+        }
     }
     result
 }
@@ -570,5 +599,24 @@ mod tests {
         let found: Vec<&str> =
             words.into_iter().chain(more).filter(|word| has_thousands(word)).collect();
         assert_eq!(found, ["19.100", "100.000", "1.500.000"]);
+    }
+
+    #[test]
+    fn test_indonesian() {
+        let failures: Vec<String> = [
+            ("naik/VERB| |7,3/NUM| |persen/NOUN|./PUNCT", "naik/VERB| |7,3/NUM|%/SYM|./PUNCT"),
+            ("5| |persen| |dari| |10|%", "5|%| |dari| |10|%"),
+            // Not after a number.
+            ("beberapa| |persen| |saja", "beberapa| |persen| |saja"),
+            ("5|persen", "5|persen"),
+            ("5|,|persen", "5|,|persen"),
+            ("persen", "persen"),
+        ]
+        .into_iter()
+        .map(|(sentence, expected)| (rewrite(INDONESIAN, "percent", sentence), expected))
+        .filter(|(rewritten, expected)| rewritten != expected)
+        .map(|(rewritten, expected)| format!("{rewritten}, not {expected}"))
+        .collect();
+        assert!(failures.is_empty(), "{failures:#?}");
     }
 }

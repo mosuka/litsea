@@ -52,6 +52,9 @@ public enum Language
 
     /// <summary>Persian.</summary>
     Persian = 16,
+
+    /// <summary>Indonesian.</summary>
+    Indonesian = 17,
 }
 
 /// <summary>The languages of the library, and their names.</summary>

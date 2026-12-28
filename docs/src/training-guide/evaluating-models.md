@@ -134,6 +134,13 @@ and 99.91% Boundary F1 on it, where cutting at the spaces and around the
 punctuation scores 98.10% Word F1 (see
 [Persian](../language-support/persian.md#pre-trained-models) for the commands).
 
+Indonesian uses the same protocol too, and is trained on the train splits of UD
+Indonesian-GSD and Indonesian-CSUI and the news of UD Indonesian-PUD. Its gold
+file has the other half of PUD, from Wikipedia. On the test split of GSD, mended as
+the training data are, `indonesian.model` scores 99.57% Word F1, and on that of
+CSUI 99.42% (see
+[Indonesian](../language-support/indonesian.md#pre-trained-models)).
+
 Classical Chinese is scored per sentence here. Its test split shares its
 works with the train split, so the score is that of works the model has
 seen; on works held out of training, `classical_chinese.model` scores

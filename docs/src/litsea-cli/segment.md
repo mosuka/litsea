@@ -207,6 +207,18 @@ echo "این چیست؟ آن کتاب من است." | litsea segment ./models/pe
 
 `چیست` (what is) is two words, `چی` and `ست`.
 
+**Indonesian:**
+
+```sh
+echo "Rumahnya terletak di Jakarta." | litsea segment ./models/indonesian.model
+```
+
+```text
+Rumah nya   terletak   di   Jakarta .
+```
+
+`Rumahnya` (his house) is two words, `Rumah` and `nya`.
+
 **Classical Tibetan:**
 
 ```sh

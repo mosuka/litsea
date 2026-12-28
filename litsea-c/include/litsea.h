@@ -482,6 +482,11 @@ typedef struct LitseaBinaryMetrics {
 #define LITSEA_LANGUAGE_PERSIAN 16
 
 /**
+ * Indonesian.
+ */
+#define LITSEA_LANGUAGE_INDONESIAN 17
+
+/**
  * Read it from each file: a corpus with a tab is separated by tabs.
  */
 #define LITSEA_CORPUS_FORMAT_AUTO 0

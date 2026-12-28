@@ -74,7 +74,7 @@ litsea corpus augment [OPTIONS] --language <LANGUAGE> <CORPUS> <OUTPUT>
 Rewrites some of the sentences and adds others, for what the text of a
 language has and its treebanks do not:
 
-| Language | Sentences rewritten as typeset text | Sentences with their punctuation attached | Sentences added for abbreviations |
+| Language | Sentences rewritten as typeset text | Sentences with their punctuation attached | Sentences added |
 |----------|-----------:|-----------:|-----------|
 | `english` | | | Titles (`Prof.`), initials (`J.`), `a.m.` and `p.m.` |
 | `french` | 50% | | Titles (`Mme.`), initials |
@@ -83,6 +83,7 @@ language has and its treebanks do not:
 | `russian` | 50% | | Places, addresses, titles and currencies (`ул.`, `проф.`, `руб.`) |
 | `german` | 50% | | Ordinals (`3.`), initials, Roman numerals (`II.`), titles and other abbreviations (`Dr.`, `ca.`, `z.`) |
 | `vietnamese` | | 25% | Titles (`TS.`) |
+| `indonesian` | 50% | | Titles (`Prof.`), initials, addresses and companies (`Jl.`, `PT.`); attached pronouns and particles (`rumahku`, `kulihat`, `datanglah`) |
 
 These are the amounts that the bundled models are trained with. For any other
 language there is nothing to do, and the command is an error.
@@ -91,24 +92,31 @@ German sentences are mended first, since the text of UD German-GSD is not that
 of its source: the spaces around the hyphens and slashes of
 `Paul - Löbe - Haus` are closed, and sentences that the treebank has cut in two after `am 3.`
 or that end with an abbreviation are left out (see
-[German](../language-support/german.md#the-text-of-the-treebank)). In other
-text a hyphen with spaces is a dash, so use `--no-mend` for it.
+[German](../language-support/german.md#the-text-of-the-treebank)). So are
+Indonesian ones, for UD Indonesian-GSD: the spaces around its hyphens and slashes
+and before its percent signs are closed, and abbreviations get their period back
+(see [Indonesian](../language-support/indonesian.md#the-text-of-the-treebanks)). In
+other text a hyphen with spaces is a dash, so use `--no-mend` for it.
 
 | Option | Description | Default |
 |--------|-------------|---------|
 | `-l`, `--language <LANGUAGE>` | Language of the corpus (required) | |
-| `--no-mend` | Do not mend the text: for text other than that of UD German-GSD (German) | |
-| `--typeset <SHARE>` | Share of the sentences to rewrite as typeset text, in `0.0..=1.0` (French, Spanish, Russian, German) | `0.5` |
-| `--style <STYLE>` | Rewrite them all in this style, instead of each in a random one: `curly`, `nbsp`, `nnbsp` or `tight` for French, `curly`, `angle` or `thin` for Spanish, `angle`, `nbsp`, `straight`, `curly` or `low` for Russian, and `low`, `nbsp`, `angle`, `straight` or `swiss` for German. `tight`, `swiss` and, for Russian, `curly` and `low` are used only if they are named | |
+| `--no-mend` | Do not mend the text: for text other than that of UD German-GSD and UD Indonesian-GSD (German, Indonesian) | |
+| `--typeset <SHARE>` | Share of the sentences to rewrite as typeset text, in `0.0..=1.0` (French, Spanish, Russian, German, Indonesian) | `0.5` |
+| `--style <STYLE>` | Rewrite them all in this style, instead of each in a random one: `curly`, `nbsp`, `nnbsp` or `tight` for French, `curly`, `angle` or `thin` for Spanish, `angle`, `nbsp`, `straight`, `curly` or `low` for Russian, `low`, `nbsp`, `angle`, `straight` or `swiss` for German, and `percent` for Indonesian. `tight`, `swiss` and, for Russian, `curly` and `low` are used only if they are named | |
 | `--punctuation <SHARE>` | Share of the sentences to attach the punctuation in, in `0.0..=1.0` (Vietnamese) | `0.25` |
 | `--abbreviations <N>` | Sentences to add for each abbreviation; as many more show the end of a sentence after a word like it, if the corpus has one. `0` adds none | `10`; `20` for Russian and German |
+| `--attached-words <N>` | Sentences to add for each kind of attached word, such as the `ku` of `rumahku` (Indonesian). The corpus must have tags. `0` adds none | `60` |
 | `--seed <N>` | Seed of the random choices. The same seed gives the same corpus | `0` |
 
 What the styles write is in [French](../language-support/french.md#typography),
 [Spanish](../language-support/spanish.md#typography),
-[Russian](../language-support/russian.md#typography) and
-[German](../language-support/german.md#typography), and what attaching
-punctuation does in [Vietnamese](../language-support/vietnamese.md#punctuation).
+[Russian](../language-support/russian.md#typography),
+[German](../language-support/german.md#typography) and
+[Indonesian](../language-support/indonesian.md#percent-signs), what attaching
+punctuation does in [Vietnamese](../language-support/vietnamese.md#punctuation),
+and what the attached words are in
+[Indonesian](../language-support/indonesian.md#words-that-meet-without-a-space).
 [Preparing a
 Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line) says
 why abbreviations are needed.

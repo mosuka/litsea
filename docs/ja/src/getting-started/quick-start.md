@@ -109,6 +109,12 @@ echo "Sie kam am 3. Mai 1990 nach Köln." | litsea segment ./models/german.model
 echo "این چیست؟ آن کتاب من است." | litsea segment ./models/persian.model
 ```
 
+**インドネシア語:**
+
+```sh
+echo "Rumahnya terletak di Jakarta." | litsea segment ./models/indonesian.model
+```
+
 ### 品詞推定付き分割
 
 [品詞モデル](../algorithm/two-stage-tagging.md)（`<language>_pos.model`）を使うと、`segment` は語に品詞タグも付けます:

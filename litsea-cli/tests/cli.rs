@@ -324,6 +324,25 @@ fn test_segment_persian_golden_output() {
     }
 }
 
+/// Pins Indonesian word-segmentation and POS output (same model outputs as the
+/// golden test suite; issue #444).
+#[test]
+fn test_segment_indonesian_golden_output() {
+    let sentence = "Dia menjual rumahnya pada tahun 2010.\n";
+    for (model, expected) in [
+        ("indonesian.model", "Dia   menjual   rumah nya   pada   tahun   2010 ."),
+        (
+            "indonesian_pos.model",
+            "Dia/PRON  /X menjual/VERB  /X rumah/NOUN nya/PRON  /X pada/ADP  /X tahun/NOUN  /X \
+             2010/NUM ./PUNCT",
+        ),
+    ] {
+        let output = run_litsea(&["segment", model_path(model).to_str().unwrap()], Some(sentence));
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        assert_eq!(String::from_utf8_lossy(&output.stdout), format!("{expected}\n"), "{model}");
+    }
+}
+
 /// Returns the first `n` lines of the benchmark corpus of a language, each
 /// with its newline.
 fn corpus_head(language: Language, n: usize) -> String {
@@ -1185,9 +1204,13 @@ fn test_help() {
         (
             &["corpus", "augment", "--help"],
             "Language of the corpus: english, vietnamese, french, spanish, portuguese, russian, \
-             german",
+             german, indonesian",
         ),
         (&["corpus", "augment", "--help"], "[default: 10, and 20 for Russian and German]"),
+        (
+            &["corpus", "augment", "--help"],
+            "(Indonesian). The corpus must have tags [default: 60]",
+        ),
         (&["corpus", "join", "--help"], "[default: 0.25]"),
     ] {
         if !help(args).contains(expected) {
@@ -2083,6 +2106,7 @@ fn test_corpus_augment_amounts() {
     let vietnamese = dir.write("vi.tsv", &corpus(&["gia đình| |."; 1000]));
     let russian = dir.write("ru.tsv", &corpus(&["я| |--| |``|он|&#39;&#39;"; 1000]));
     let german = dir.write("de.tsv", &corpus(&["Nord| |-| |Süd| |--| |\"|er|\""; 1000]));
+    let indonesian = dir.write("id.tsv", &corpus(&["naik| |5| |persen"; 1000]));
     let count = |args: &[&str], text: &str| {
         let args = [&["augment", "--abbreviations", "0"], args].concat();
         let (corpus, _) = dir.corpus(&args, "out.tsv");
@@ -2110,6 +2134,7 @@ fn test_corpus_augment_amounts() {
         // A quarter: 125, with a standard deviation of 11.
         (&["-l", "de", &german], "Nord|-|Süd| |–| |»|er|«", 81..=169),
         (&["-l", "de", &german], "Nord|-|Süd| |-| |\"|er|\"", 81..=169),
+        (&["-l", "id", "--attached-words", "0", &indonesian], "naik| |5|%", 437..=563),
         (&["-l", "de", &german], "Nord|-|Süd| |–| |«|er|»", 0..=0),
         (&["-l", "fr", "--typeset", "0", &french], "l'|eau| |!", 1000..=1000),
         (&["-l", "fr", "--typeset", "0.1", &french], "l'|eau| |!", 850..=950),
@@ -2197,6 +2222,63 @@ fn test_corpus_augment_german() {
     assert_eq!((&*augmented, &*stderr), (sentences, "Sentences: 6\nTypeset: 0\n"));
 }
 
+/// The spaces of UD Indonesian-GSD are closed, and sentences are added with
+/// abbreviations and with attached words, each kind as often as it is told.
+#[test]
+fn test_corpus_augment_indonesian() {
+    let dir = TrainDir::new();
+    let sentences = "Pada/ADP\t \t2008/NUM\t \t-/PUNCT\t \t2012/NUM\t \tDr/PROPN\t./PUNCT\t \tBudi/PROPN\t \tpergi/VERB\t./PUNCT\n\
+                     Lalu/ADV\t \tA/PROPN\t./PUNCT\t \tBudi/PROPN\t \tdilihat/VERB\t./PUNCT\n\
+                     Dia/PRON\t \tmelihat/VERB\t \tAni/PROPN\t \tdi/ADP\t \trumah/NOUN\tnya/PRON\t./PUNCT\n";
+    let corpus = dir.write("id.tsv", sentences);
+    let augment = |options: &[&str]| {
+        dir.corpus(
+            &[&["augment", "-l", "id", "--typeset", "0"], options, &[&corpus]].concat(),
+            "out.tsv",
+        )
+    };
+    let (mended, stderr) = augment(&["--abbreviations", "0", "--attached-words", "0"]);
+    assert_eq!(stderr, "Sentences: 3\nLeft out: 0\nTypeset: 0\n");
+    assert!(
+        mended.starts_with("Pada/ADP\t \t2008/NUM\t-/PUNCT\t2012/NUM\t \tDr./PROPN\t \tBudi"),
+        "{mended}"
+    );
+    assert!(mended.contains("\nLalu/ADV\t \tA./PROPN\t \tBudi"), "{mended}");
+
+    let (augmented, stderr) = augment(&["--abbreviations", "0", "--attached-words", "5"]);
+    assert_eq!(stderr, "Sentences: 3\nLeft out: 0\nTypeset: 0\nAdded with attached words: 20\n");
+    assert_eq!(augmented.lines().count(), 23);
+    for (words, expected) in [
+        ("rumah/NOUN\tku/PRON", 5),
+        ("rumah/NOUN\tmu/PRON", 5),
+        ("\tlihat/VERB", 5),
+        ("\tlah/PART", 5),
+    ] {
+        assert_eq!(augmented.matches(words).count(), expected, "{words}: {augmented}");
+    }
+    // The ones that are added do not all stand at the end.
+    let last = augmented
+        .lines()
+        .rev()
+        .take_while(|line| !mended.lines().any(|own| own == *line))
+        .count();
+    assert!(last < 20, "{augmented}");
+
+    // Without the option, the number is that of the bundled models.
+    let (augmented, stderr) = augment(&[]);
+    let added = augmented.lines().count() - 3 - 240;
+    assert_eq!(
+        stderr,
+        format!(
+            "Sentences: 3\nLeft out: 0\nTypeset: 0\nAdded: {added}\nAdded with attached words: 240\n"
+        )
+    );
+    // The text of another source stays as it is.
+    let (augmented, stderr) =
+        augment(&["--no-mend", "--abbreviations", "0", "--attached-words", "0"]);
+    assert_eq!((&*augmented, &*stderr), (sentences, "Sentences: 3\nTypeset: 0\n"));
+}
+
 /// Without `--abbreviations`, the number is that of the bundled models of the
 /// language.
 #[test]
@@ -2208,15 +2290,24 @@ fn test_corpus_augment_abbreviations_default() {
                   Il\t \tvoit\t \tAnne\t.\n";
     let german = "Hier\t \twar\t \tDr.\t \tKohl\t.\nDa\t \twar\t \tA.\t \tKohl\t.\n\
                   Am\t \t3.\t \tMai\t.\nEr\t \tsah\t \tAnna\t.\n";
-    for (language, text, default) in
-        [("ru", russian, "20"), ("de", german, "20"), ("fr", french, "10")]
-    {
+    let indonesian =
+        "Lalu\t \tDr.\t \tBudi\t.\nLalu\t \tA.\t \tBudi\t.\nDia\t \tmelihat\t \tAni\t.\n";
+    for (language, text, default) in [
+        ("ru", russian, "20"),
+        ("de", german, "20"),
+        ("fr", french, "10"),
+        ("id --attached-words 0", indonesian, "10"),
+    ] {
         let corpus = dir.write("corpus.tsv", text);
+        let language: Vec<&str> = language.split(' ').collect();
         let run = |options: &[&str]| {
-            dir.corpus(&[&["augment", "-l", language], options, &[&corpus]].concat(), "out.tsv")
+            dir.corpus(
+                &[&["augment", "-l"], &language[..], options, &[&corpus]].concat(),
+                "out.tsv",
+            )
         };
-        assert_eq!(run(&[]), run(&["--abbreviations", default]), "{language}");
-        assert_ne!(run(&[]).0, run(&["--abbreviations", "15"]).0, "{language}");
+        assert_eq!(run(&[]), run(&["--abbreviations", default]), "{language:?}");
+        assert_ne!(run(&[]).0, run(&["--abbreviations", "15"]).0, "{language:?}");
     }
 }
 
@@ -2282,6 +2373,7 @@ fn test_corpus_join() {
 fn test_corpus_augment_and_join_errors() {
     let dir = TrainDir::new();
     let spaced = dir.write("spaced.tsv", "I\t \tgo\t.\nWe\t \tstay\t.\n");
+    let tagged = dir.write("tagged.tsv", "Dia/PRON\t \tdatang/VERB\t./PUNCT\n");
     let words = dir.write("words.txt", TAGGED);
     let out = dir.path("out.tsv");
     let mut failures = Vec::new();
@@ -2298,7 +2390,7 @@ fn test_corpus_augment_and_join_errors() {
         (
             &["augment", "-l", "ja", &*spaced, &*out],
             "there is nothing to add for japanese, only for english, vietnamese, french, spanish, \
-             portuguese, russian, german",
+             portuguese, russian, german, indonesian",
         ),
         (&["augment", "-l", "xx", &*spaced, &*out], "Unsupported language: 'xx'"),
         (
@@ -2308,15 +2400,31 @@ fn test_corpus_augment_and_join_errors() {
         ),
         (
             &["augment", "-l", "en", "--typeset", "1", &*spaced, &*out],
-            "--typeset is for french, spanish, russian, german, not for english",
+            "--typeset is for french, spanish, russian, german, indonesian, not for english",
         ),
         (
             &["augment", "-l", "vi", "--style", "curly", &*spaced, &*out],
-            "--style is for french, spanish, russian, german, not for vietnamese",
+            "--style is for french, spanish, russian, german, indonesian, not for vietnamese",
         ),
         (
             &["augment", "-l", "fr", "--no-mend", &*spaced, &*out],
-            "--no-mend is for german, not for french",
+            "--no-mend is for german, indonesian, not for french",
+        ),
+        (
+            &["augment", "-l", "fr", "--attached-words", "0", &*spaced, &*out],
+            "--attached-words is for indonesian, not for french",
+        ),
+        (
+            &["augment", "-l", "id", "--abbreviations", "0", &*spaced, &*out],
+            "cannot add attached words to corpus",
+        ),
+        (
+            &["augment", "-l", "id", "--abbreviations", "0", &*spaced, &*out],
+            "it has no tags, which tell where they stand; `--attached-words 0` adds none",
+        ),
+        (
+            &["augment", "-l", "id", "--abbreviations", "0", &*tagged, &*out],
+            "tagged.tsv: no sentence has `nya` after a noun; `--attached-words 0` adds none",
         ),
         (
             &["augment", "-l", "fr", "--punctuation", "1", &*spaced, &*out],
@@ -2343,5 +2451,5 @@ fn test_corpus_augment_and_join_errors() {
         }
     }
     assert!(failures.is_empty(), "{failures:#?}");
-    assert_eq!(dir.names(), ["spaced.tsv", "words.txt"]);
+    assert_eq!(dir.names(), ["spaced.tsv", "tagged.tsv", "words.txt"]);
 }

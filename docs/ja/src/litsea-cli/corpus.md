@@ -71,7 +71,7 @@ litsea corpus augment [OPTIONS] --language <LANGUAGE> <CORPUS> <OUTPUT>
 その言語のテキストにあってツリーバンクにないもののために、一部の文を書き換え、別の文を
 足します:
 
-| 言語 | 組版のスタイルに書き換える文 | 句読点を語に付ける文 | 略語のために足す文 |
+| 言語 | 組版のスタイルに書き換える文 | 句読点を語に付ける文 | 足す文 |
 |----------|-----------:|-----------:|-----------|
 | `english` | | | 敬称（`Prof.`）、イニシャル（`J.`）、`a.m.` と `p.m.` |
 | `french` | 50% | | 敬称（`Mme.`）、イニシャル |
@@ -80,30 +80,36 @@ litsea corpus augment [OPTIONS] --language <LANGUAGE> <CORPUS> <OUTPUT>
 | `russian` | 50% | | 地名、住所、敬称、通貨（`ул.`、`проф.`、`руб.`） |
 | `german` | 50% | | 序数（`3.`）、イニシャル、ローマ数字（`II.`）、敬称などの略語（`Dr.`、`ca.`、`z.`） |
 | `vietnamese` | | 25% | 敬称（`TS.`） |
+| `indonesian` | 50% | | 敬称（`Prof.`）、イニシャル、住所と会社（`Jl.`、`PT.`）。語に付く代名詞と助詞（`rumahku`、`kulihat`、`datanglah`） |
 
 これは、同梱モデルの学習に使った量です。ほかの言語にはすることがないので、エラーになります。
 
 ドイツ語では、先に文を直します。UD German-GSD のテキストは出所のとおりではないためです:
 `Paul - Löbe - Haus` のハイフンやスラッシュの周りの空白を詰め、ツリーバンクが `am 3.` の後で
 2 つに切った文と、略語で終わる文を捨てます
-（[ドイツ語](../language-support/german.md#ツリーバンクのテキスト)を参照）。ほかのテキストでは、
-両側に空白のあるハイフンはダッシュなので、`--no-mend` を付けてください。
+（[ドイツ語](../language-support/german.md#ツリーバンクのテキスト)を参照）。インドネシア語でも、
+UD Indonesian-GSD のために先に直します: ハイフンとスラッシュの周りとパーセント記号の前の空白を詰め、
+略語にピリオドを戻します（[インドネシア語](../language-support/indonesian.md#ツリーバンクのテキスト)を
+参照）。ほかのテキストでは、両側に空白のあるハイフンはダッシュなので、`--no-mend` を付けてください。
 
 | オプション | 説明 | デフォルト |
 |--------|-------------|---------|
 | `-l`, `--language <LANGUAGE>` | コーパスの言語（必須） | |
-| `--no-mend` | テキストを直さない。UD German-GSD 以外のテキストに使う（ドイツ語） | |
-| `--typeset <SHARE>` | 組版のスタイルに書き換える文の割合。`0.0..=1.0`（フランス語、スペイン語、ロシア語、ドイツ語） | `0.5` |
-| `--style <STYLE>` | 文ごとに無作為に選ぶ代わりに、すべてをこのスタイルにする。フランス語は `curly`、`nbsp`、`nnbsp`、`tight`、スペイン語は `curly`、`angle`、`thin`、ロシア語は `angle`、`nbsp`、`straight`、`curly`、`low`、ドイツ語は `low`、`nbsp`、`angle`、`straight`、`swiss`。`tight`、`swiss` と、ロシア語の `curly`、`low` は、ここで指定したときだけ使う | |
+| `--no-mend` | テキストを直さない。UD German-GSD と UD Indonesian-GSD 以外のテキストに使う（ドイツ語、インドネシア語） | |
+| `--typeset <SHARE>` | 組版のスタイルに書き換える文の割合。`0.0..=1.0`（フランス語、スペイン語、ロシア語、ドイツ語、インドネシア語） | `0.5` |
+| `--style <STYLE>` | 文ごとに無作為に選ぶ代わりに、すべてをこのスタイルにする。フランス語は `curly`、`nbsp`、`nnbsp`、`tight`、スペイン語は `curly`、`angle`、`thin`、ロシア語は `angle`、`nbsp`、`straight`、`curly`、`low`、ドイツ語は `low`、`nbsp`、`angle`、`straight`、`swiss`、インドネシア語は `percent`。`tight`、`swiss` と、ロシア語の `curly`、`low` は、ここで指定したときだけ使う | |
 | `--punctuation <SHARE>` | 句読点を語に付ける文の割合。`0.0..=1.0`（ベトナム語） | `0.25` |
 | `--abbreviations <N>` | 略語ごとに足す文の数。コーパスに略語と似た語があれば、その語で終わる文も同じ数だけ足す。`0` なら足さない | `10`。ロシア語とドイツ語は `20` |
+| `--attached-words <N>` | `rumahku` の `ku` のような付く語の種類ごとに足す文の数（インドネシア語）。コーパスにタグが必要。`0` なら足さない | `60` |
 | `--seed <N>` | 乱数のシード。同じシードからは同じコーパスができる | `0` |
 
 各スタイルの書き方は[フランス語](../language-support/french.md#組版)、
 [スペイン語](../language-support/spanish.md#組版)、
 [ロシア語](../language-support/russian.md#組版)、
-[ドイツ語](../language-support/german.md#組版)に、句読点の付け方は
-[ベトナム語](../language-support/vietnamese.md#句読点)にあります。略語のための文が必要な
+[ドイツ語](../language-support/german.md#組版)、
+[インドネシア語](../language-support/indonesian.md#パーセント記号)に、句読点の付け方は
+[ベトナム語](../language-support/vietnamese.md#句読点)に、付く語については
+[インドネシア語](../language-support/indonesian.md#空白なしで続く語)にあります。略語のための文が必要な
 理由は[コーパスの準備](../training-guide/preparing-corpus.md#略語)にあります。
 
 組版したテキストでモデルを採点するには、ゴールドのコーパス全体を 1 つのスタイルに書き換えます:

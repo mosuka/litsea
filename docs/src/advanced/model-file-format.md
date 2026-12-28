@@ -107,6 +107,7 @@ Model file sizes vary considerably by model type and language:
 | russian.model | ~675 KB | UD Russian-GSD + Russian-Taiga (without the poems) |
 | german.model | ~195 KB | UD German-GSD (without the news) |
 | persian.model | ~390 KB | UD Persian-PerDT |
+| indonesian.model | ~275 KB | UD Indonesian-GSD + Indonesian-CSUI + Indonesian-PUD (the news) |
 | japanese_pos.model | ~8.2 MB | UD Japanese-GSD (POS) |
 | chinese_pos.model | ~12 MB | UD Chinese-GSD + Chinese-GSDSimp (POS) |
 | korean_pos.model | ~4.1 MB | UD Korean-GSD (POS) |
@@ -123,6 +124,7 @@ Model file sizes vary considerably by model type and language:
 | russian_pos.model | ~18.6 MB | UD Russian-GSD + Russian-Taiga (without the poems) (POS) |
 | german_pos.model | ~4.7 MB | UD German-GSD (without the news) (POS) |
 | persian_pos.model | ~4.5 MB | UD Persian-PerDT (POS) |
+| indonesian_pos.model | ~2.7 MB | UD Indonesian-GSD + Indonesian-CSUI + Indonesian-PUD (the news) (POS) |
 
 The segmentation models (`<language>.model`; see [Pre-trained Models](../pre-trained-models.md)) are ~86 KB-3.7 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte POS models (`*_pos.model`), which also have the lexicon and the weights of every tag.
 

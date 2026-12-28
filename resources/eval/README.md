@@ -2,7 +2,7 @@
 
 Gold-standard segmentation and POS corpora for `litsea evaluate`, converted
 from the **test** splits of the Universal Dependencies GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK
-treebanks, UD French-GSD, UD Spanish-GSD, UD Portuguese-Alienista, UD Russian-GSD and UD German-PUD, release r2.19 (the bundled models are trained on the
+treebanks, UD French-GSD, UD Spanish-GSD, UD Portuguese-Alienista, UD Russian-GSD, UD German-PUD and UD Indonesian-PUD, release r2.19 (the bundled models are trained on the
 corresponding **train** splits, and the Vietnamese ones on the train and
 **dev** splits of VTB, so these files are held-out for them).
 UD Classical_Chinese-Kyoto cuts its test split from the same works as its
@@ -47,6 +47,7 @@ models trained without the scored texts, are in
 | `portuguese_alienista_test.tsv` | [UD_Portuguese-Alienista](https://github.com/UniversalDependencies/UD_Portuguese-Alienista) `pt_alienista-ud-test.conllu` |
 | `russian_gsd_test.tsv` | [UD_Russian-GSD](https://github.com/UniversalDependencies/UD_Russian-GSD) `ru_gsd-ud-test.conllu` |
 | `german_pud_wiki_test.tsv` | [UD_German-PUD](https://github.com/UniversalDependencies/UD_German-PUD) `de_pud-ud-test.conllu`, the 500 sentences from Wikipedia (`sent_id` starting with `w`) |
+| `indonesian_pud_wiki_test.tsv` | [UD_Indonesian-PUD](https://github.com/UniversalDependencies/UD_Indonesian-PUD) `id_pud-ud-test.conllu`, the 500 sentences from Wikipedia (`sent_id` starting with `w`) |
 | `classical_tibetan_tidc_test.tsv` | [classical-tibetan-corpus](https://github.com/tibetan-nlp/classical-tibetan-corpus) at commit ef1be0ab (`mdzangs_blun`, `bu_ston`, `mila`, `marpa`), one page per line |
 
 Every word has a tag (`word/POS`). One file scores both models of a language:
@@ -86,6 +87,12 @@ it, and is not scored.
   other split, and the models are not trained on it.
   [German](../../docs/src/language-support/german.md#pre-trained-models) has the
   scores on both and the commands that rebuild them.
+- The Indonesian models are trained on UD Indonesian-GSD, UD Indonesian-CSUI and
+  the news of UD Indonesian-PUD. The Wikipedia half of PUD, which they are not
+  trained on, is here. The test split of CSUI is not: the treebank that it was
+  made from does not allow commercial use.
+  [Indonesian](../../docs/src/language-support/indonesian.md#pre-trained-models) has
+  the scores on the others and the commands that rebuild them.
 
 Until Litsea 0.20, the files without tags and those with tags were separate
 (`*_test_pos.txt`, `*_test_pos_spaced.tsv`), and there were Korean and English
@@ -96,7 +103,7 @@ before issue #198.
 ## License
 
 Unlike the rest of this repository (MIT), the files in this
-directory, but for the Classical Tibetan and the German one, are derived from the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK, French-GSD, Spanish-GSD, Portuguese-Alienista and Russian-GSD treebanks and are licensed under
+directory, but for the Classical Tibetan, the German and the Indonesian one, are derived from the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK, French-GSD, Spanish-GSD, Portuguese-Alienista and Russian-GSD treebanks and are licensed under
 **CC BY-SA 4.0** (<https://creativecommons.org/licenses/by-sa/4.0/>), the
 license of the source treebanks. See each treebank's repository for the
 full attribution history. UD Classical_Chinese-Kyoto's `LICENSE.txt` is
@@ -108,6 +115,9 @@ The German file is derived from the UD German-PUD treebank and is licensed under
 of that treebank. The changes: only the sentences from Wikipedia are here, and
 the CoNLL-U file is converted to tab-separated tokens.
 
+The Indonesian file is derived from the UD Indonesian-PUD treebank in the same way,
+with the same changes and under the same license, **CC BY-SA 3.0**.
+
 The Classical Tibetan file is made from the classical-tibetan-corpus
 of Edward Garrett, Nathan Hill, Samyo Rode, Nikolai Solmsdorf and Sonam
 Wangyal and is licensed under **CC BY 4.0**
@@ -118,13 +128,13 @@ the spaces of the raw text are put back, and words without a tag get the tag
 
 ## Regenerating
 
-With a UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK/French-GSD/Spanish-GSD/Portuguese-Alienista/Russian-GSD/German-PUD checkout of release r2.19 (e.g. via
+With a UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK/French-GSD/Spanish-GSD/Portuguese-Alienista/Russian-GSD/German-PUD/Indonesian-PUD checkout of release r2.19 (e.g. via
 `scripts/download_udtreebank.sh`, which clones that release unless `-r`
 names another; `-l zh-hans` clones GSDSimp, `-l th` clones TUD,
 `-l lzh` clones Kyoto, `-l vi` clones VTB, `-l yue` clones
 Cantonese-HK, `-l fr` clones French-GSD, `-l es-gsd` clones
-Spanish-GSD, `-l pt-alienista` clones Portuguese-Alienista, `-l ru` clones Russian-GSD
-and `-l de-pud` clones German-PUD), these commands rebuild the files byte for byte. Other releases
+Spanish-GSD, `-l pt-alienista` clones Portuguese-Alienista, `-l ru` clones Russian-GSD,
+`-l de-pud` clones German-PUD and `-l id-pud` clones Indonesian-PUD), these commands rebuild the files byte for byte. Other releases
 need not: r2.18 tags three words of the Korean-GSD test split differently
 (issue #387).
 
@@ -147,6 +157,8 @@ litsea corpus convert <ud>/pt_alienista-ud-test.conllu resources/eval/portuguese
 litsea corpus convert <ud>/ru_gsd-ud-test.conllu resources/eval/russian_gsd_test.tsv
 awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = w/' <ud>/de_pud-ud-test.conllu > /tmp/de_pud_wiki.conllu
 litsea corpus convert /tmp/de_pud_wiki.conllu resources/eval/german_pud_wiki_test.tsv
+awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = w/' <ud>/id_pud-ud-test.conllu > /tmp/id_pud_wiki.conllu
+litsea corpus convert /tmp/id_pud_wiki.conllu resources/eval/indonesian_pud_wiki_test.tsv
 ```
 
 The Classical Tibetan file comes from its own scripts:

@@ -75,4 +75,10 @@ enum class Sample(
         "persian_pos.model",
         "کتابش را به من داد.",
     ),
+    INDONESIAN(
+        "Bahasa Indonesia",
+        "id",
+        "indonesian_pos.model",
+        "Dia menjual rumahnya pada tahun 2010.",
+    ),
 }

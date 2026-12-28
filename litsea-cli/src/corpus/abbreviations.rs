@@ -252,6 +252,33 @@ pub(super) const VIETNAMESE: &[Group] = &[Group {
     tag: Upos::NOUN,
 }];
 
+/// Titles, words of addresses and names of companies. `PT` has no period in the
+/// treebanks, where `Tbk` has none either.
+pub(super) const INDONESIAN: &[Group] = &[
+    Group {
+        frequent: &["Dr.", "Drs.", "Prof.", "Mr."],
+        add: &[
+            "Dr.", "Dra.", "Drs.", "Prof.", "Ir.", "Mr.", "Mrs.", "Ny.", "Tn.", "Nn.", "Hj.",
+            "KH.", "Pdt.", "St.", "Mgr.", "Kol.", "Jend.", "Moh.", "RM.", "Jl.", "Kab.", "Kec.",
+            "No.", "PT.", "Inc.", "Ltd.", "Co.", "Jr.", "Sr.", "Bros.",
+        ],
+        except: &[],
+        tag: Upos::PROPN,
+    },
+    Group {
+        frequent: INITIALS,
+        add: INITIALS,
+        except: &[],
+        tag: Upos::PROPN,
+    },
+    Group {
+        frequent: INITIALS,
+        add: &["A.S.", "K.H.", "S.H.", "J.K.", "M.A.", "B.J.", "D.C.", "U.S.", "F.C.", "R.A."],
+        except: &[],
+        tag: Upos::PROPN,
+    },
+];
+
 /// Whether a word is one of the abbreviations to add, without its period.
 pub(super) fn has_stem(groups: &[Group], word: &str) -> bool {
     groups
@@ -261,7 +288,7 @@ pub(super) fn has_stem(groups: &[Group], word: &str) -> bool {
 }
 
 /// The place of a word: its line and its index there.
-type Place = (usize, usize);
+pub(super) type Place = (usize, usize);
 
 /// Makes the sentences to add to a corpus from its own ones.
 ///
@@ -396,7 +423,10 @@ pub(super) fn spread<'a>(
 }
 
 /// Returns the places of the words that a condition holds for.
-fn places<'a>(lines: &[Line<'a>], holds: impl Fn(&Line<'a>, usize) -> bool) -> Vec<Place> {
+pub(super) fn places<'a>(
+    lines: &[Line<'a>],
+    holds: impl Fn(&Line<'a>, usize) -> bool,
+) -> Vec<Place> {
     lines
         .iter()
         .enumerate()
@@ -409,7 +439,7 @@ fn is_capitalized(word: &str) -> bool {
     word.starts_with(char::is_uppercase)
 }
 
-fn is_letters(word: &str) -> bool {
+pub(super) fn is_letters(word: &str) -> bool {
     !word.is_empty() && word.chars().all(char::is_alphabetic)
 }
 

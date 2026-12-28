@@ -22,6 +22,7 @@ mod cyrillic;
 mod english;
 mod french;
 mod german;
+mod indonesian;
 mod japanese;
 mod korean;
 mod lao;
@@ -149,6 +150,13 @@ pub enum Language {
     /// letters `ي`, `ى` and `ك` are read as the Persian `ی` and `ک` (issue
     /// #463).
     Persian,
+    /// Indonesian (Bahasa Indonesia): words are written with spaces between
+    /// them. A pronoun or a particle attached to the word before it is a word of
+    /// its own (`rumah|nya`, `apa|kah`), as in the UD treebanks; the `ku` and
+    /// `kau` attached to a verb after them often stay with it. A word with a
+    /// hyphen is kept whole (`anak-anak`), two numbers are not
+    /// (`2008|-|2012`), and a title keeps its period (issue #444).
+    Indonesian,
 }
 
 impl fmt::Display for Language {
@@ -197,6 +205,7 @@ impl Language {
         Language::Russian,
         Language::German,
         Language::Persian,
+        Language::Indonesian,
     ];
 
     /// Returns the settings of the language.
@@ -221,6 +230,7 @@ impl Language {
             Language::Russian => &russian::SPEC,
             Language::German => &german::SPEC,
             Language::Persian => &persian::SPEC,
+            Language::Indonesian => &indonesian::SPEC,
         }
     }
 
