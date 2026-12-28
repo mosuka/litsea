@@ -23,22 +23,23 @@ struct Recipe {
     /// The share of the sentences rewritten in a typeset style, and the
     /// styles.
     typeset: Option<(f64, &'static [Style])>,
-    /// The abbreviations that sentences are added for.
-    abbreviations: &'static [Group],
+    /// How many sentences are added for each abbreviation, and the
+    /// abbreviations.
+    abbreviations: (u32, &'static [Group]),
 }
-
-/// How many sentences are added for each abbreviation.
-const ABBREVIATIONS: u32 = 10;
 
 /// Returns what `augment` does for a language, or `None` if it has nothing
 /// to do.
 fn recipe(language: Language) -> Option<Recipe> {
     let (punctuation, typeset, abbreviations) = match language {
-        Language::English => (None, None, abbreviations::ENGLISH),
-        Language::French => (None, Some((0.5, typeset::FRENCH)), abbreviations::FRENCH),
-        Language::Spanish => (None, Some((0.5, typeset::SPANISH)), abbreviations::SPANISH),
-        Language::Portuguese => (None, None, abbreviations::PORTUGUESE),
-        Language::Vietnamese => (Some(0.25), None, abbreviations::VIETNAMESE),
+        Language::English => (None, None, (10, abbreviations::ENGLISH)),
+        Language::French => (None, Some((0.5, typeset::FRENCH)), (10, abbreviations::FRENCH)),
+        Language::Spanish => (None, Some((0.5, typeset::SPANISH)), (10, abbreviations::SPANISH)),
+        Language::Portuguese => (None, None, (10, abbreviations::PORTUGUESE)),
+        // With 10 of each, a model cut the period of `о.` in 10 of 49 places of
+        // the Russian Wikipedia, and with 20 in none (issue #467).
+        Language::Russian => (None, Some((0.5, typeset::RUSSIAN)), (20, abbreviations::RUSSIAN)),
+        Language::Vietnamese => (Some(0.25), None, (10, abbreviations::VIETNAMESE)),
         _ => return None,
     };
     Some(Recipe {
@@ -74,11 +75,11 @@ fn parse_language(text: &str) -> Result<Language, String> {
     about = "Rewrite and add sentences, for what a treebank does not show",
     long_about = "Rewrite and add sentences, for what a treebank does not show.\n\n\
         - Typeset text: apostrophes, quotation marks, dashes and no-break spaces, in some of the \
-        sentences (French, Spanish).\n\
+        sentences (French, Spanish, Russian).\n\
         - Punctuation next to the words, in some of the sentences of a treebank that has spaces \
         around it (Vietnamese).\n\
         - Titles, initials and other abbreviations with a period, in sentences made from those of \
-        the corpus (all five languages).\n\n\
+        the corpus (all of the languages).\n\n\
         Without options, the amounts are those of the bundled models. The corpus must be separated \
         by tabs, as `litsea corpus convert` writes it."
 )]
@@ -95,7 +96,7 @@ pub(super) struct AugmentArgs {
 
     /// Rewrite them all in this style, instead of each in a random one:
     /// curly, nbsp, nnbsp or tight for French; curly, angle or thin for
-    /// Spanish
+    /// Spanish; angle, nbsp, straight, curly or low for Russian
     #[arg(long)]
     style: Option<String>,
 
@@ -105,9 +106,10 @@ pub(super) struct AugmentArgs {
     punctuation: Option<f64>,
 
     /// Sentences to add for each abbreviation; as many more show the end of
-    /// a sentence after a word like it
-    #[arg(long, value_name = "N", default_value_t = ABBREVIATIONS)]
-    abbreviations: u32,
+    /// a sentence after a word like it, if the corpus has one
+    /// [default: 10, and 20 for Russian]
+    #[arg(long, value_name = "N")]
+    abbreviations: Option<u32>,
 
     /// Seed of the random choices: the same seed gives the same corpus
     #[arg(long, value_name = "N", default_value_t = 0)]
@@ -163,11 +165,13 @@ pub(super) fn augment(args: AugmentArgs) -> Result<(), Box<dyn Error>> {
         });
         eprintln!("Punctuation attached: {rewritten}");
     }
-    if args.abbreviations > 0 {
+    let (copies, abbreviations) = recipe.abbreviations;
+    let copies = args.abbreviations.unwrap_or(copies);
+    if copies > 0 {
         let added = abbreviations::additions(
             &lines,
-            recipe.abbreviations,
-            args.abbreviations as usize,
+            abbreviations,
+            copies as usize,
             corpus.is_tagged(),
             &mut Random::new(args.seed, "abbreviations"),
         )

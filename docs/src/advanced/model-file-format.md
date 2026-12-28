@@ -104,6 +104,7 @@ Model file sizes vary considerably by model type and language:
 | classical_tibetan.model | ~3.7 MB | Tibetan in Digital Communication |
 | spanish.model | ~208 KB | UD Spanish-AnCora + Spanish-GSD |
 | portuguese.model | ~399 KB | UD Portuguese-Bosque (Folha) + -Porttinari + -PetroGold + -PortJur + -DANTEStocks + -Alienista |
+| russian.model | ~675 KB | UD Russian-GSD + Russian-Taiga (without the poems) |
 | japanese_pos.model | ~8.2 MB | UD Japanese-GSD (POS) |
 | chinese_pos.model | ~12 MB | UD Chinese-GSD + Chinese-GSDSimp (POS) |
 | korean_pos.model | ~4.1 MB | UD Korean-GSD (POS) |
@@ -117,6 +118,7 @@ Model file sizes vary considerably by model type and language:
 | classical_tibetan_pos.model | ~6.7 MB | Tibetan in Digital Communication (POS) |
 | spanish_pos.model | ~6.1 MB | UD Spanish-AnCora + Spanish-GSD (POS) |
 | portuguese_pos.model | ~5.2 MB | UD Portuguese-Bosque (Folha) + -Porttinari + -PetroGold + -PortJur + -DANTEStocks + -Alienista (POS) |
+| russian_pos.model | ~18.6 MB | UD Russian-GSD + Russian-Taiga (without the poems) (POS) |
 
 The segmentation models (`<language>.model`; see [Pre-trained Models](../pre-trained-models.md)) are ~86 KB-3.7 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte POS models (`*_pos.model`), which also have the lexicon and the weights of every tag.
 

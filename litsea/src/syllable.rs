@@ -78,11 +78,11 @@ impl UnitClass {
 /// letter in decomposed input, and the signs written on Tibetan letters
 /// that Unicode does not count as alphabetic (issue #416).
 ///
-/// ASCII and the blocks of Vietnamese, Korean and Tibetan letters are answered
-/// without `char::is_alphanumeric`, whose Unicode table search costs
-/// hundreds of instructions for the latter (issue #357); every character of
-/// these blocks is a letter, which `test_is_syllable_char_fast_paths`
-/// checks.
+/// ASCII and the blocks of Latin, Cyrillic, Korean and Tibetan letters are
+/// answered without `char::is_alphanumeric`, whose Unicode table search costs
+/// hundreds of instructions for Korean (issue #357) and Cyrillic (issue #467);
+/// every character of these blocks is a letter, which
+/// `test_is_syllable_char_fast_paths` checks.
 #[inline]
 pub(crate) fn is_syllable_char(c: char) -> bool {
     if c.is_ascii() {
@@ -103,12 +103,13 @@ pub(crate) fn is_syllable_char(c: char) -> bool {
 }
 
 /// [`is_syllable_char`] for the characters outside its first blocks. Out of
-/// line, so the Tibetan ranges do not keep the caller from being inlined.
+/// line, so the Cyrillic and Tibetan ranges do not make the callers slower for
+/// the other languages.
 #[inline(never)]
 fn is_other_syllable_char(c: char) -> bool {
     match c {
-        // Letters, vowel signs, subjoined letters and signs on letters (the
-        // first three are honorific marks and the tsa-phru).
+        // Tibetan letters, vowel signs, subjoined letters and signs on
+        // letters (the first three are honorific marks and the tsa-phru).
         '\u{0F35}'
         | '\u{0F37}'
         | '\u{0F39}'
@@ -117,6 +118,8 @@ fn is_other_syllable_char(c: char) -> bool {
         | '\u{0F71}'..='\u{0F84}'
         | '\u{0F86}'..='\u{0F97}'
         | '\u{0F99}'..='\u{0FBC}' => true,
+        // Cyrillic letters.
+        '\u{0400}'..='\u{0481}' | '\u{048A}'..='\u{052F}' => true,
         _ => c.is_alphanumeric(),
     }
 }

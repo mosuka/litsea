@@ -170,7 +170,7 @@ estimate for other text. The held-out figures above are.
 - **Stage-2 feature set**: `full`, 100 epochs
 - **Word F1 / Tagged Word F1 (held-out)**: 87.12% / 74.40% pooled over D2
   to D4, 85.11% / 73.25% on D1
-- **File size**: ~15.6 MB, the largest bundled model
+- **File size**: ~15.6 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#cantonese_posmodel)
 
 ## License of the Training Data

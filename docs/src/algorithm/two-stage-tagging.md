@@ -78,6 +78,7 @@ limits.
 | Classical Tibetan§§ | 91.67% | 87.01% | not measured |
 | Spanish¶¶ (GSD / AnCora) | 99.80% / 99.93% | 93.23% / 96.12% | not measured |
 | Portuguese‖‖ (Alienista / Porttinari) | 99.80% / 99.93% | 92.49% / 94.89% | not measured |
+| Russian††† (GSD / Taiga) | 99.47% / 99.33% | 94.31% / 94.23% | not measured |
 
 \* Measured for issue #331 at a 1-minute load average of 2.8 to 6.6,
 alternating with the previous `chinese_pos.model` (trained on UD
@@ -174,6 +175,16 @@ instructions:u`, `litsea segment` on `dom_casmurro.txt`, 367,535
 characters, the least of three runs), the model took 420.1M instructions to
 tag the text and 664.5M to load.
 
+††† On the test splits of UD Russian-GSD and -Taiga (see
+[Russian](../language-support/russian.md#pre-trained-models) for the kinds of
+text of Taiga and for treebanks the model is not trained on). Throughput was
+not measured with `cargo bench` in issue #467. Counted in user-space
+instructions instead (`perf stat -e instructions:u`, `litsea segment` on
+`step_istoriya_odnoy_poezdki.txt`, 176,441 characters, the least of three
+runs), the model took 187.5M instructions to tag the text and 1,446.1M to
+load. It is the largest bundled model; `cantonese_pos.model` took 960.1M to
+load in the same measurement.
+
 Two observations worth keeping in mind:
 
 - **Candidate-tag restriction is a real quality lever.** Restricting a
@@ -255,9 +266,10 @@ by one (see [Lao](../language-support/lao.md#feature-templates)). French
 (issue #437) is written with spaces between words, like English, and both of
 its models are trained on the space-preserving corpus too (see
 [French](../language-support/french.md)), as are those of
-Spanish (issue #474; see [Spanish](../language-support/spanish.md)) and
+Spanish (issue #474; see [Spanish](../language-support/spanish.md)),
 Portuguese (issue #465; see
-[Portuguese](../language-support/portuguese.md)). Classical
+[Portuguese](../language-support/portuguese.md)) and Russian (issue #467; see
+[Russian](../language-support/russian.md)). Classical
 Tibetan (issue #416) has a space after most phrases, and its models are
 trained on the space-preserving corpus as well (see
 [Classical Tibetan](../language-support/classical-tibetan.md#training-corpus)).
@@ -333,6 +345,9 @@ For Spanish (issue #474), `full` was 1.46 points of dev Tagged F1 above
 For Portuguese (issue #465), `full` was 0.6 to 1.4 points of dev Tagged F1
 above `balanced` on each treebank, so `portuguese_pos.model` uses `full`, at
 20 epochs.
+For Russian (issue #467), `full` was 0.4 to 0.9 points of Tagged F1 above
+`balanced` on held-out Wikipedia text, stories, reviews, questions and
+social media, so `russian_pos.model` uses `full`, at 20 epochs.
 Retraining with a different
 set is a matter of running `litsea train --pos --stage2-features <set>`
 again; nothing else changes.

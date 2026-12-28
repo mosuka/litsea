@@ -6,7 +6,7 @@ use super::char_class::{LATIN_TYPE_ID, PUNCT_TYPE_ID};
 use super::english::english_char_type_id;
 
 /// Type id of "U" (uppercase) in [`TYPE_CODES`](super::english::TYPE_CODES).
-const UPPER_TYPE_ID: u8 = 4;
+pub(super) const UPPER_TYPE_ID: u8 = 4;
 /// Type id of "W" (whitespace) in [`TYPE_CODES`](super::english::TYPE_CODES).
 const SPACE_TYPE_ID: u8 = 5;
 

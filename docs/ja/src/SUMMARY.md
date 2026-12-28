@@ -35,6 +35,7 @@
   - [古典チベット語](language-support/classical-tibetan.md)
   - [スペイン語](language-support/spanish.md)
   - [ポルトガル語](language-support/portuguese.md)
+  - [ロシア語](language-support/russian.md)
   - [新しい言語の追加](language-support/adding-a-new-language.md)
 
 # litsea (ライブラリ)

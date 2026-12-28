@@ -73,6 +73,7 @@ held-out の数値は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK test split と HVULao_
 | 古典チベット語§§ | 91.67% | 87.01% | 未計測 |
 | スペイン語¶¶（GSD / AnCora） | 99.80% / 99.93% | 93.23% / 96.12% | 未計測 |
 | ポルトガル語‖‖（Alienista / Porttinari） | 99.80% / 99.93% | 92.49% / 94.89% | 未計測 |
+| ロシア語†††（GSD / Taiga） | 99.47% / 99.33% | 94.31% / 94.23% | 未計測 |
 
 \* issue #331 で、1 分間の load average が 2.8〜6.6 のときに、以前の
 `chinese_pos.model`（UD Chinese-GSD だけで学習）と交互に測った値です。以前のモデルは
@@ -163,6 +164,15 @@ test split は[フランス語](../language-support/french.md#学習済みモデ
 最小値）、このモデルはテキストのタグ付けに 420.1M 命令、読み込みに 664.5M 命令を
 要しました。
 
+††† UD Russian-GSD と -Taiga の test split での値です（Taiga のテキストの種類ごとの値と、
+モデルの学習に使っていないツリーバンクは
+[ロシア語](../language-support/russian.md#学習済みモデル)を参照）。スループットは
+issue #467 では `cargo bench` で計測していません。代わりにユーザー空間の命令数で
+数えると（`perf stat -e instructions:u`、`step_istoriya_odnoy_poezdki.txt` の 176,441 文字に
+対する `litsea segment`、3 回の最小値）、このモデルはテキストのタグ付けに 187.5M 命令、
+読み込みに 1,446.1M 命令を要しました。同梱モデルで最も大きく、同じ計測で
+`cantonese_pos.model` の読み込みは 960.1M 命令でした。
+
 留意すべき 2 つの観察:
 
 - **候補タグ制限は実在する品質レバーです。** 既知単語の候補を実際に
@@ -242,10 +252,11 @@ trigram で学習し直してからは（issue #336）、どちらも 98.59%
 （[ラオ語](../language-support/lao.md#特徴量テンプレート)を参照）。
 フランス語（issue #437）は英語と同じく語の間に空白を入れて書き、2 つの
 モデルはどちらも同じく空白保持コーパスで学習しています
-（[フランス語](../language-support/french.md)を参照）。スペイン語（issue #474）と
-ポルトガル語（issue #465）のモデルも同じです
-（[スペイン語](../language-support/spanish.md)と
-[ポルトガル語](../language-support/portuguese.md)を参照）。
+（[フランス語](../language-support/french.md)を参照）。スペイン語（issue #474）、
+ポルトガル語（issue #465）、ロシア語（issue #467）のモデルも同じです
+（[スペイン語](../language-support/spanish.md)、
+[ポルトガル語](../language-support/portuguese.md)、
+[ロシア語](../language-support/russian.md)を参照）。
 古典チベット語（issue #416）は、ほとんどの句の後に空白があり、2 つのモデルは
 どちらもやはり空白保持コーパスで学習しています
 （[古典チベット語](../language-support/classical-tibetan.md#学習コーパス)を参照）。
@@ -320,6 +331,9 @@ UD Spanish-AnCora で 1.46 ポイント、Spanish-GSD で 0.86 ポイント上�
 ポルトガル語（issue #465）では、dev の Tagged F1 で `full` が `balanced` を、
 ツリーバンクごとに 0.6〜1.4 ポイント上回ったため、`portuguese_pos.model` は `full` を
 20 エポックで使用しています。
+ロシア語（issue #467）では、学習から取り分けた Wikipedia、小説、レビュー、質問、
+ソーシャルメディアの Tagged F1 で `full` が `balanced` を 0.4〜0.9 ポイント上回ったため、
+`russian_pos.model` は `full` を 20 エポックで使用しています。
 別の特徴量セットで再学習するには、
 `litsea train --pos --stage2-features <set>` をもう一度実行します。ほかに変えるものは
 ありません。

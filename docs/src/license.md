@@ -24,7 +24,7 @@ All rights reserved.
 
 ## Evaluation Data (CC BY-SA 4.0)
 
-The held-out gold files in `resources/eval/` are derived from the test splits of the UD Japanese-GSD, Chinese-GSD, Chinese-GSDSimp, Korean-GSD, English-EWT, Thai-TUD, Classical_Chinese-Kyoto, Vietnamese-VTB, French-GSD, Spanish-GSD and Portuguese-Alienista treebanks, and from the whole of the UD Cantonese-HK treebank, which has only a test split (the bundled Cantonese models are trained on it, so its gold file is not held out). Except for the Classical Tibetan file (see below), they are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the license of the source treebanks, not under the licenses above. For Classical_Chinese-Kyoto, the treebank's `LICENSE.txt` is CC BY-SA 4.0 while the metadata in its README says "License: PD"; its gold files follow `LICENSE.txt`. See [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md).
+The held-out gold files in `resources/eval/` are derived from the test splits of the UD Japanese-GSD, Chinese-GSD, Chinese-GSDSimp, Korean-GSD, English-EWT, Thai-TUD, Classical_Chinese-Kyoto, Vietnamese-VTB, French-GSD, Spanish-GSD, Portuguese-Alienista and Russian-GSD treebanks, and from the whole of the UD Cantonese-HK treebank, which has only a test split (the bundled Cantonese models are trained on it, so its gold file is not held out). Except for the Classical Tibetan file (see below), they are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the license of the source treebanks, not under the licenses above. For Classical_Chinese-Kyoto, the treebank's `LICENSE.txt` is CC BY-SA 4.0 while the metadata in its README says "License: PD"; its gold files follow `LICENSE.txt`. See [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md).
 
 ## French Training Data (CC BY-SA 4.0)
 
@@ -50,6 +50,17 @@ The bundled Portuguese models (`portuguese.model`, `portuguese_pos.model`) are t
 - **Alienista**: *O Alienista* by Machado de Assis, who died in 1908.
 
 Only the test split of Alienista is in `resources/eval/`. Those of the others are not, for the unclear rights above and, for PortJur, because its court decisions name private persons; the scripts rebuild them from the treebanks (see [Portuguese](language-support/portuguese.md#pre-trained-models)).
+
+## Russian Training Data (CC BY-SA 4.0)
+
+The bundled Russian models (`russian.model`, `russian_pos.model`) are trained on the train splits of the UD Russian-GSD and Russian-Taiga treebanks, without the poems of Taiga. Both treebanks are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). What was found, as of December 2026, on the rights to the texts themselves:
+
+- **GSD**: its text is from Wikipedia. Its README says that the license does not cover "the underlying content, of which Google claims no ownership or copyright".
+- **Taiga, books**: encyclopedias, books on language and literature and children's books, most of them by authors of the 20th and 21st centuries. The README does not mention a permission of the authors or the publishers, and no statement that forbids a use was found. The models are trained on them.
+- **Taiga, short texts**: reviews, questions and answers, posts from social media, news and stories. No statement on the rights to them was found either.
+- **Poems**: those of Taiga, most of them, and all of UD Russian-Poetry come from the Russian National Corpus, whose [FAQ](https://ruscorpora.ru/en/page/faq/) says that its data "are available exclusively for non-commercial use for research and educational purposes". No statement was found that reconciles this with the license in UD, so they are not in the training data.
+
+Only the test split of GSD is in `resources/eval/`; the scripts rebuild that of Taiga from the treebank (see [Russian](language-support/russian.md#pre-trained-models)).
 
 ## Lao Training Data (CC BY 4.0)
 

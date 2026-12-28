@@ -33,7 +33,9 @@ public enum Language {
   /** Spanish. */
   SPANISH(12, "spanish"),
   /** Portuguese. */
-  PORTUGUESE(13, "portuguese");
+  PORTUGUESE(13, "portuguese"),
+  /** Russian. */
+  RUSSIAN(14, "russian");
 
   private static final List<Language> ALL = List.of(values());
 

@@ -377,6 +377,27 @@ split is in `resources/eval/`; see
 [Portuguese](language-support/portuguese.md) for the scores on nine other
 test sets, the dev-split choices and the sources of the text.
 
+### russian.model
+
+| Property | Value |
+|----------|-------|
+| Language | Russian (русский) |
+| Training Corpus | UD Russian-GSD and Russian-Taiga train, without the poems of Taiga (space-preserving TSV corpus, 122,772 sentences; GSD and the short texts of Taiga three times), half of the sentences rewritten in typeset styles, 780 sentences added for abbreviations, some joined into one line (124,421 lines) |
+| Epochs | 20 |
+| Feature Templates | tag-free (pointwise), the base templates and the `TW` character trigrams, as for French: no WC features |
+| Pruned To | not pruned (23,964 features) |
+| Word F1 (held-out) | 99.28% (GSD); 99.23% (Taiga) |
+| Boundary F1 (held-out) | 99.68% (GSD); 99.67% (Taiga) |
+| File Size | ~675 KB |
+
+Russian is written with spaces between words, so the model is trained and
+evaluated on the space-preserving corpus like French, with the Cyrillic
+letters in the classes of the Latin ones (issue #467). Abbreviations such as
+`г.` and `ул.` keep their period, and words such as `кто-то` are kept whole.
+The gold file of the GSD test split is in `resources/eval/`; see
+[Russian](language-support/russian.md) for the scores per kind of text, the
+choices on held-out data and the sources of the text.
+
 ## Training Procedure
 
 Every bundled model is made by one command from a corpus:
@@ -404,13 +425,14 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 | French | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
 | Spanish | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
 | Portuguese | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
+| Russian | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
 
 One corpus makes both models of a language: without `--pos`, `litsea train`
 leaves the tags out. Only Lao has two corpora, whose sentences differ.
 
 With the corpora below, these commands made the bundled models, and make the
 same files again, byte for byte (issue #504, on Linux). The random choices in
-the corpora of six languages follow a seed, which is 0 if none is given. With
+the corpora of seven languages follow a seed, which is 0 if none is given. With
 another seed, the scores change a little: with the seeds 0 to 7, the Word F1
 of `vietnamese.model` on its test split was 90.79% to 90.94%.
 
@@ -433,17 +455,17 @@ litsea corpus convert --format space "$train" japanese_corpus.txt
 The corpora below, but for those of Lao and Classical Tibetan, come from UD
 release r2.19, which `scripts/download_udtreebank.sh` clones by default.
 
-The Korean, English, Vietnamese, French, Spanish and Portuguese corpora pass
-through [`litsea corpus
+The Korean, English, Vietnamese, French, Spanish, Portuguese and Russian
+corpora pass through [`litsea corpus
 join`](litsea-cli/corpus.md#corpus-join) last, which joins some of the
 sentences into one line, and all but the Korean one through [`litsea corpus
 augment`](litsea-cli/corpus.md#corpus-augment) before it, which rewrites some
 of the sentences and adds others for titles such as `Prof.` (issue #501, see
 [Preparing a
 Corpus](training-guide/preparing-corpus.md#what-treebanks-do-not-show)). The
-epochs and the feature sets were chosen before the sentences were
-joined and those for titles added, on corpora of one sentence per line, and
-were not chosen again.
+epochs and the feature sets, but for those of Russian, were chosen before the
+sentences were joined and those for titles added, on corpora of one sentence
+per line, and were not chosen again.
 
 The Korean and English corpora are the train splits of UD Korean-GSD and
 English-EWT, the English one with sentences added for titles and initials:
@@ -575,6 +597,32 @@ litsea corpus augment -l portuguese /tmp/pt.tsv /tmp/pt_augmented.tsv
 litsea corpus join /tmp/pt_augmented.tsv portuguese_corpus.tsv
 ```
 
+The Russian corpus is the train splits of UD Russian-GSD and Russian-Taiga
+(issue #467), without the poems of Taiga. The books of Taiga come once, the
+children's books first, and then its short texts and GSD three times each,
+since the books have few numbers. Half of the sentences are rewritten in a
+typeset style, sentences are added for abbreviations, and some sentences
+joined:
+
+```sh
+gsd=$(bash scripts/download_udtreebank.sh -l ru -o /tmp)
+taiga=$(bash scripts/download_udtreebank.sh -l ru-taiga -o /tmp)
+# The children's books of Taiga, its other books, and its short texts without the poems (see License)
+awk 'BEGIN { RS = ""; ORS = "\n\n" } /# genre = fiction-kids/' \
+  "${taiga%a.conllu}"[a-e].conllu > /tmp/ru_kids.conllu
+awk 'BEGIN { RS = ""; ORS = "\n\n" } /# genre = nonfiction-academic-encycl/' \
+  "${taiga%a.conllu}"[a-e].conllu > /tmp/ru_books.conllu
+awk 'BEGIN { RS = ""; ORS = "\n\n" } !/# genre = (fiction-kids|nonfiction-academic-encycl|poetry)/' \
+  "${taiga%a.conllu}"[a-e].conllu > /tmp/ru_short.conllu
+litsea corpus convert /tmp/ru_kids.conllu /tmp/ru_books.conllu /tmp/ru_short.conllu \
+  /tmp/ru_short.conllu /tmp/ru_short.conllu "$gsd" "$gsd" "$gsd" /tmp/ru.tsv
+litsea corpus augment -l russian /tmp/ru.tsv /tmp/ru_augmented.tsv
+litsea corpus join /tmp/ru_augmented.tsv russian_corpus.tsv
+```
+
+Training `russian_pos.model` on it takes 33.6 GB of memory, and
+`russian.model` 18.8 GB.
+
 ## Tag-Free (Pointwise) Models
 
 16 of the boundary feature templates (`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`) read
@@ -649,9 +697,9 @@ two gaps around a space together, as Vietnamese's does (see
 French is not in the table: `french.model` ships tag-free as English's
 does, and its settings were chosen among tag-free models only (see
 [French](language-support/french.md#how-the-settings-were-chosen)).
-The same holds for Classical Tibetan, Spanish and Portuguese:
-`classical_tibetan.model`, `spanish.model` and `portuguese.model` ship
-tag-free, and their settings were chosen among tag-free models only.
+The same holds for Classical Tibetan, Spanish, Portuguese and Russian:
+`classical_tibetan.model`, `spanish.model`, `portuguese.model` and
+`russian.model` ship tag-free, and their settings were chosen among tag-free models only.
 Vietnamese is not in the table: its segmenter decides the two gaps around
 a space together, which needs a pointwise model, so `vietnamese.model`
 ships tag-free (see
@@ -685,7 +733,8 @@ documents of UD Cantonese-HK held out of training, as for `cantonese.model`,
 the Lao ones from the test split of HVULao_NLP, the French ones from the
 test split of UD French-GSD, the Spanish ones from the test splits of UD
 Spanish-GSD and Spanish-AnCora, the Portuguese ones from those of UD
-Portuguese-Alienista and -Porttinari, and the Classical Tibetan ones from texts held
+Portuguese-Alienista and -Porttinari, the Russian ones from those of UD
+Russian-GSD and -Taiga, and the Classical Tibetan ones from texts held
 out of training, as for `classical_tibetan.model`. Some languages, such as Japanese and Chinese,
 are written without spaces, so their corpus and their real input are the
 same thing. The text of the others has spaces: between words (Korean,
@@ -722,7 +771,8 @@ epochs (issue #437).
 epochs on texts held out of training (issue #416). `spanish_pos.model` uses
 10: on the dev splits, 20 and 50 epochs were level with it (issue #474).
 `portuguese_pos.model` uses 20, from a dev-split sweep over 5 to 50 epochs
-(issue #465).
+(issue #465). `russian_pos.model` uses 20, which was compared with 10 only
+(issue #467).
 When retraining, a one-shot low-epoch run
 will understate the quality the architecture can reach (see the
 [methodology
@@ -893,11 +943,10 @@ still a token of its own (see
 | File Size | ~15.6 MB |
 
 The feature set and the epochs were chosen on the documents held out of
-training, as for `cantonese.model`. `full` was 1.7 to 1.8 points of Tagged
-Word F1 above `balanced` and `fast` at 70 epochs, and 100 epochs were
-0.21 points above 70; 150 gave the same as 100. It is the largest bundled
-model. The Cantonese data alone gives a model of ~1.3 MB at 70.81% Tagged
-Word F1 (`full`, 20 epochs).
+training, as for `cantonese.model`. `full` was 1.7 to 1.8 points of Tagged Word
+F1 above `balanced` and `fast` at 70 epochs, and 100 epochs were 0.21 points
+above 70; 150 gave the same as 100. The Cantonese data alone gives a model of
+~1.3 MB at 70.81% Tagged Word F1 (`full`, 20 epochs).
 
 ### lao_pos.model
 
@@ -1013,6 +1062,28 @@ training data, since it tags frequent words such as `que` unlike the other
 treebanks; the model scores 91.69% on its test split. See
 [Portuguese](language-support/portuguese.md#which-treebanks).
 
+### russian_pos.model
+
+| Property | Value |
+|----------|-------|
+| Language | Russian (русский) |
+| Training Corpus | the corpus of `russian.model` (122,772 sentences of UD Russian-GSD and Russian-Taiga, in 124,421 lines, space-preserving TSV protocol) |
+| Epochs | 20 |
+| Stage-2 Feature Set | `full` |
+| Word F1 (held-out) | 99.47% (GSD); 99.33% (Taiga) |
+| Tagged Word F1 (held-out) | 94.31% (GSD); 94.23% (Taiga) |
+| Throughput | not measured |
+| File Size | ~18.6 MB |
+
+It is the largest of the bundled models: the books of the training data give
+its lexicon 174,718 entries. A model trained without them has a third of the
+size and loses 2.5 points of Tagged Word F1 on held-out stories. The feature
+set and the epochs were chosen on held-out data (issue #467): `full` was 0.63
+points above `balanced` on GSD (standard error 0.13), and 20 epochs were 1.14
+points above 10 on social media (0.40). GSD and Taiga tag some frequent words
+differently, such as `который`, and the model mostly follows Taiga. See
+[Russian](language-support/russian.md#where-the-treebanks-differ).
+
 #### Usage
 
 ```sh
@@ -1052,12 +1123,13 @@ The `resources/` directory also contains sample data used for benchmarking:
 - **jatakanidana.txt** -- the Jātaka-nidāna in Tibetan (D32, Derge Kangyur vol. 34), ~659 KB, [Esukhia's derge-kangyur](https://github.com/Esukhia/derge-kangyur) at commit a582cf47: one side of a folio per line, without the page and line numbers, and with the suggested one of two readings where the edition gives both.
 - **los_pazos_de_ulloa.txt** -- Los pazos de Ulloa (Emilia Pardo Bazán, 1886), ~505 KB, Project Gutenberg eBook #18005: the novel from its first sentence to its last, without the volume and chapter headings and the `_` italic marks, and with an em dash for the `--` of the transcription; one paragraph per line.
 - **dom_casmurro.txt** -- Dom Casmurro (Machado de Assis, 1899), ~379 KB, Project Gutenberg eBook #55752: the 148 chapters, without their numbers and titles and the `_` and `**` marks, and with an em dash for the `--` of the transcription; one paragraph per line. It is in the spelling of its time (`elle`, `commigo`), so it measures speed only.
+- **step_istoriya_odnoy_poezdki.txt** -- Степь. История одной поездки (The Steppe, Anton Chekhov, 1888), ~321 KB, ru.wikisource (revision 5618373): the whole story, without the chapter numbers and the notes; one paragraph per line. It is in the spelling of today, and has a no-break space before a dash.
 
 The `wagahaiwa_nekodearu.txt`, `mujeong.txt`, `rulin_waishi.txt`,
 `pride_and_prejudice.txt`, `phraratchaphongsawadan.txt`, `shiji.txt`,
 `viet_nam_phong_tuc.txt`, `zukwaa_kingtaam.txt`, `kotmai_aya.txt`,
-`madame_bovary.txt`, `jatakanidana.txt`, `los_pazos_de_ulloa.txt` and
-`dom_casmurro.txt` corpora feed the `external_corpus` benchmark group (see
+`madame_bovary.txt`, `jatakanidana.txt`, `los_pazos_de_ulloa.txt`,
+`dom_casmurro.txt` and `step_istoriya_odnoy_poezdki.txt` corpora feed the `external_corpus` benchmark group (see
 [Benchmarking](advanced/benchmarking.md)). The external
 [tokenizer-speed-bench](https://github.com/mosuka/tokenizer-speed-bench)
 harness downloads the first four of them from this repository, so its

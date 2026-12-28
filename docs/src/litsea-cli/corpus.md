@@ -80,6 +80,7 @@ language has and its treebanks do not:
 | `french` | 50% | | Titles (`Mme.`), initials |
 | `spanish` | 50% | | Titles (`Sra.`) |
 | `portuguese` | | | Titles (`Exmo.`), initials |
+| `russian` | 50% | | Places, addresses, titles and currencies (`ул.`, `проф.`, `руб.`) |
 | `vietnamese` | | 25% | Titles (`TS.`) |
 
 These are the amounts that the bundled models are trained with. For any other
@@ -88,14 +89,15 @@ language there is nothing to do, and the command is an error.
 | Option | Description | Default |
 |--------|-------------|---------|
 | `-l`, `--language <LANGUAGE>` | Language of the corpus (required) | |
-| `--typeset <SHARE>` | Share of the sentences to rewrite as typeset text, in `0.0..=1.0` (French, Spanish) | `0.5` |
-| `--style <STYLE>` | Rewrite them all in this style, instead of each in a random one: `curly`, `nbsp`, `nnbsp` or `tight` for French, and `curly`, `angle` or `thin` for Spanish. `tight` is used only if it is named | |
+| `--typeset <SHARE>` | Share of the sentences to rewrite as typeset text, in `0.0..=1.0` (French, Spanish, Russian) | `0.5` |
+| `--style <STYLE>` | Rewrite them all in this style, instead of each in a random one: `curly`, `nbsp`, `nnbsp` or `tight` for French, `curly`, `angle` or `thin` for Spanish, and `angle`, `nbsp`, `straight`, `curly` or `low` for Russian. `tight` and, for Russian, `curly` and `low` are used only if they are named | |
 | `--punctuation <SHARE>` | Share of the sentences to attach the punctuation in, in `0.0..=1.0` (Vietnamese) | `0.25` |
-| `--abbreviations <N>` | Sentences to add for each abbreviation; as many more show the end of a sentence after a word like it. `0` adds none | `10` |
+| `--abbreviations <N>` | Sentences to add for each abbreviation; as many more show the end of a sentence after a word like it, if the corpus has one. `0` adds none | `10`; `20` for Russian |
 | `--seed <N>` | Seed of the random choices. The same seed gives the same corpus | `0` |
 
-What the styles write is in [French](../language-support/french.md#typography)
-and [Spanish](../language-support/spanish.md#typography), and what attaching
+What the styles write is in [French](../language-support/french.md#typography),
+[Spanish](../language-support/spanish.md#typography) and
+[Russian](../language-support/russian.md#typography), and what attaching
 punctuation does in [Vietnamese](../language-support/vietnamese.md#punctuation).
 [Preparing a
 Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line) says

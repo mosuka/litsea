@@ -22,6 +22,7 @@ Litsea は単語分割と品詞推定の両方のデータソースとして UD 
 | フランス語 | UD French-GSD、UD French-ParisStories、UD French-Rhapsodie | `UD_French-GSD`, `UD_French-ParisStories`, `UD_French-Rhapsodie` |
 | スペイン語 | UD Spanish-AnCora、UD Spanish-GSD | `UD_Spanish-AnCora`, `UD_Spanish-GSD` |
 | ポルトガル語 | UD Portuguese-Bosque、-Porttinari、-PetroGold、-PortJur、-DANTEStocks、-Alienista | `UD_Portuguese-Bosque`, `UD_Portuguese-Porttinari`, `UD_Portuguese-PetroGold`, `UD_Portuguese-PortJur`, `UD_Portuguese-DANTEStocks`, `UD_Portuguese-Alienista` |
+| ロシア語 | UD Russian-GSD、UD Russian-Taiga | `UD_Russian-GSD`, `UD_Russian-Taiga` |
 
 ラオ語には、このような UD ツリーバンクがありません。ラオ語のモデルは代わりに
 HVULao_NLP で学習しています（[UD ツリーバンクではないデータセット](#ud-ツリーバンクではないデータセット)を参照）。
@@ -36,7 +37,7 @@ HVULao_NLP で学習しています（[UD ツリーバンクではないデー�
 conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
 ```
 
-対応言語: `ja`（日本語、デフォルト）、`ko`（韓国語）、`zh`（中国語、UD Chinese-GSD）、`zh-hans`（中国語、UD Chinese-GSDSimp）、`en`（英語）、`th`（タイ語、UD Thai-TUD）、`lzh`（古典中国語、UD Classical_Chinese-Kyoto）、`vi`（ベトナム語、UD Vietnamese-VTB）、`yue`（広東語、UD Cantonese-HK）、`fr`（フランス語、UD French-GSD）、`fr-parisstories`（フランス語、UD French-ParisStories）、`fr-rhapsodie`（フランス語、UD French-Rhapsodie）、`es`（スペイン語、UD Spanish-AnCora）、`es-gsd`（スペイン語、UD Spanish-GSD）、`pt`（ポルトガル語、UD Portuguese-Porttinari）、`pt-bosque`（ポルトガル語、UD Portuguese-Bosque）、`pt-petrogold`（ポルトガル語、UD Portuguese-PetroGold）、`pt-portjur`（ポルトガル語、UD Portuguese-PortJur）、`pt-dantestocks`（ポルトガル語、UD Portuguese-DANTEStocks）、`pt-alienista`（ポルトガル語、UD Portuguese-Alienista）。`-l` を指定しない場合、環境変数 `LANG_CODE` が設定されていれば、その値がデフォルトの `ja` に代わります。`-o` で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。
+対応言語: `ja`（日本語、デフォルト）、`ko`（韓国語）、`zh`（中国語、UD Chinese-GSD）、`zh-hans`（中国語、UD Chinese-GSDSimp）、`en`（英語）、`th`（タイ語、UD Thai-TUD）、`lzh`（古典中国語、UD Classical_Chinese-Kyoto）、`vi`（ベトナム語、UD Vietnamese-VTB）、`yue`（広東語、UD Cantonese-HK）、`fr`（フランス語、UD French-GSD）、`fr-parisstories`（フランス語、UD French-ParisStories）、`fr-rhapsodie`（フランス語、UD French-Rhapsodie）、`es`（スペイン語、UD Spanish-AnCora）、`es-gsd`（スペイン語、UD Spanish-GSD）、`pt`（ポルトガル語、UD Portuguese-Porttinari）、`pt-bosque`（ポルトガル語、UD Portuguese-Bosque）、`pt-petrogold`（ポルトガル語、UD Portuguese-PetroGold）、`pt-portjur`（ポルトガル語、UD Portuguese-PortJur）、`pt-dantestocks`（ポルトガル語、UD Portuguese-DANTEStocks）、`pt-alienista`（ポルトガル語、UD Portuguese-Alienista）、`ru`（ロシア語、UD Russian-GSD）、`ru-taiga`（ロシア語、UD Russian-Taiga。train split は `train-a` から `train-e` までの 5 つのファイルに分かれていて、出力するのは最初のファイルのパス）。`-l` を指定しない場合、環境変数 `LANG_CODE` が設定されていれば、その値がデフォルトの `ja` に代わります。`-o` で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。
 
 スクリプトは、ツリーバンクの UD リリース r2.19 を clone します。同梱モデルと、`resources/eval/` の gold ファイルを作ったリリースです。ツリーバンクのデフォルトブランチはリリースのたびに進み、リリースどうしでも中身が違います。たとえば r2.18 では Korean-GSD の test split で 3 語の品詞が違っていて、そこから作った韓国語の gold ファイルは `resources/eval/` のものと一致しません。別のリリースのタグを clone するには、`-r r2.18` のように `-r` を指定します。出力ディレクトリにツリーバンクのディレクトリがすでにある場合、スクリプトはそれがそのリリースの checkout のときだけ使い回します。そうでなければ、ディレクトリに手を加えずにエラーで止まります。そのリリースをダウンロードするには、ディレクトリを削除するか、別の `-o` を指定してください。
 
@@ -86,7 +87,7 @@ Litsea は コンパクト な 単語 分割 ソフトウェア です 。
 
 ### 空白保持 TSV コーパス
 
-単語は、上の例のように空白で区切るか、タブで区切ります。空白で区切ったコーパスでは、元のテキストの空白は失われ、学習時には単語が続けて並びます。韓国語、英語、フランス語、スペイン語、ポルトガル語では、最も強力な境界シグナル（韓国語の語節間の空白、ほかの 4 言語の単語間の空白）が失われます。タイ語では句と句の間の空白（UD Thai-TUD の train split の語境界の 11.3%）が、ベトナム語では語と語の間だけでなく語の中にもある音節間の空白が失われます（`sinh viên` が 2 語に分かれてしまいます）。そのため、テキストに空白がある言語（[言語間の違い](../language-support/overview.md#言語間の違い)を参照）のコーパスはタブで区切り、テキストの空白（ツリーバンクの `SpaceAfter` アノテーションから分かります）を 1 つずつ、タグのない単語として残します。`litsea corpus convert` は、既定でこの形式を書き出します。タブを `→` で表すと、次のようになります:
+単語は、上の例のように空白で区切るか、タブで区切ります。空白で区切ったコーパスでは、元のテキストの空白は失われ、学習時には単語が続けて並びます。韓国語、英語、フランス語、スペイン語、ポルトガル語、ロシア語では、最も強力な境界シグナル（韓国語の語節間の空白、ほかの 5 言語の単語間の空白）が失われます。タイ語では句と句の間の空白（UD Thai-TUD の train split の語境界の 11.3%）が、ベトナム語では語と語の間だけでなく語の中にもある音節間の空白が失われます（`sinh viên` が 2 語に分かれてしまいます）。そのため、テキストに空白がある言語（[言語間の違い](../language-support/overview.md#言語間の違い)を参照）のコーパスはタブで区切り、テキストの空白（ツリーバンクの `SpaceAfter` アノテーションから分かります）を 1 つずつ、タグのない単語として残します。`litsea corpus convert` は、既定でこの形式を書き出します。タブを `→` で表すと、次のようになります:
 
 ```text
 I/PRON→ →do/AUX→n't/PART→ →know/VERB→./PUNCT
@@ -100,7 +101,7 @@ CoNLL-U では、英語の `don't` のような短縮形は、2 つの単語を�
 
 ## ツリーバンクにないもの
 
-モデルは学習コーパスにあるものしか知りません。そして、ツリーバンクのテキストは、モデルが実際に受け取るテキストとは違います。空白を入れて書く 5 つの言語では、[`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment) が一部の文を書き換え、別の文を足します:
+モデルは学習コーパスにあるものしか知りません。そして、ツリーバンクのテキストは、モデルが実際に受け取るテキストとは違います。空白を入れて書く 6 つの言語では、[`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment) が一部の文を書き換え、別の文を足します:
 
 ```sh
 litsea corpus augment -l english en_corpus.tsv en_augmented.tsv
@@ -120,9 +121,13 @@ UD のフランス語のツリーバンクは、アポストロフィをすべ�
 
 `-l spanish` は、スペイン語で同じことをします。スペイン語のツリーバンクには、組版したテキストの記号がほとんど、またはまったくないためです: `"` をギユメか曲がった引用符で、空白の隣にあるハイフンをエムダッシュで、`...` を `…` で書き、`%` の前と数の桁の区切りに空白を入れます。スタイルは `curly`、`angle`、`thin` です。issue #474 と[スペイン語](../language-support/spanish.md#組版)を参照してください。
 
+### 引用符とダッシュ（ロシア語）
+
+`-l russian` も文の半分を書き換えます。ツリーバンクの引用符（UD Russian-GSD では、ほとんどがグレーブアクセント 2 つと `&#39;&#39;`）をギユメか `"` に、ほとんどが `--` のダッシュをエムダッシュかエンダッシュに、`...` を `…` にします。混ぜるスタイルは `angle`、`nbsp`、`straight` で、`curly` と `low` は採点のためのスタイルです。issue #467 と[ロシア語](../language-support/russian.md#組版)を参照してください。
+
 ### 略語
 
-空白の前のピリオドは、文の終わりのことも、略語の一部のこともあります。ところが、ツリーバンクにはよく使う敬称もほとんど出てきません。名前の前にある敬称は、UD English-EWT では `Mr.` が 46 回、`Mrs.` が 1 回で、`Prof.` は 1 回もありません。[1 行に複数の文](#1-行に複数の文)があるコーパスで学習したモデルは、その語が略語だと分かる例がコーパスにない限り、そうしたピリオドを文末とみなします。そこで、5 つの言語のすべてで、表にある略語ごとに文を足します。表にあるのは、英語、フランス語、スペイン語、ポルトガル語、ベトナム語の敬称、英語、フランス語、ポルトガル語のイニシャル（`J.`）、英語の `a.m.` と `p.m.` です。足す文のうち 10 文（`--abbreviations`）は、よく出てくる敬称のある文を写し、敬称と後ろの名前を置き換えたもので、半分は敬称から始まります。さらに同じ数だけ、略語に似た語で終わる文を足します。`Prof.` なら `of` や `proof`、`TS.` なら `TV` です。モデルに見えるのはピリオドの前の 3 文字だけなので、敬称の文だけを足すと、`made of. She` のピリオドまで前の語に付いたままになりました。学習はコーパスを順に読んで重みを平均するため、末尾にまとめて置いた文はほとんど効きません。そのため、足す文はコーパス全体に散らします。
+空白の前のピリオドは、文の終わりのことも、略語の一部のこともあります。ところが、ツリーバンクにはよく使う敬称もほとんど出てきません。名前の前にある敬称は、UD English-EWT では `Mr.` が 46 回、`Mrs.` が 1 回で、`Prof.` は 1 回もありません。[1 行に複数の文](#1-行に複数の文)があるコーパスで学習したモデルは、その語が略語だと分かる例がコーパスにない限り、そうしたピリオドを文末とみなします。そこで、6 つの言語のすべてで、表にある略語ごとに文を足します。表にあるのは、英語、フランス語、スペイン語、ポルトガル語、ベトナム語、ロシア語の敬称、英語、フランス語、ポルトガル語のイニシャル（`J.`）、英語の `a.m.` と `p.m.`、ロシア語の地名・住所・通貨（`г.`、`ул.`、`руб.`）です。足す文のうち 10 文（`--abbreviations`）は、よく出てくる敬称のある文を写し、敬称と後ろの名前を置き換えたもので、半分は敬称から始まります。コーパスに略語と似た語があれば、さらに同じ数だけ、その語で終わる文を足します。`Prof.` なら `of` や `proof`、`TS.` なら `TV` です。モデルに見えるのはピリオドの前の 3 文字だけなので、敬称の文だけを足すと、`made of. She` のピリオドまで前の語に付いたままになりました。ロシア語の既定は、10 文ではなく 20 文ずつです。小文字 1 文字の略語（`г.`、`о.`）は、語の後ろにあるイニシャル（`Там был А. Иванов.`）と置き換えます。`г.` そのものは、年の後ろにあることが多いからです。学習はコーパスを順に読んで重みを平均するため、末尾にまとめて置いた文はほとんど効きません。そのため、足す文はコーパス全体に散らします。
 
 ## 1 行に複数の文
 
@@ -142,9 +147,11 @@ litsea corpus join en_augmented.tsv en_joined.tsv
 韓国語、英語、ベトナム語、フランス語、スペイン語のモデルは、こうしてつないだ
 コーパスで学習しています（issue #501）。韓国語以外は[略語](#略語)のための文も
 足しています。
-後から加えたポルトガル語のモデル（issue #465）も、こうしたコーパスで学習しています。
+後から加えたポルトガル語のモデル（issue #465）とロシア語のモデル（issue #467）も、
+こうしたコーパスで学習しています。
 下の数字には含まれていません
-（[ポルトガル語](../language-support/portuguese.md#略語)を参照）。
+（[ポルトガル語](../language-support/portuguese.md#略語)と
+[ロシア語](../language-support/russian.md#略語)を参照）。
 
 次の表は、この 2 つの手順を使わない場合と使った場合（韓国語は文をつなぐだけ）の、
 分割モデルの test 分割での単語 F1 で、issue #501 で測った値です。同梱モデルはその後に
@@ -180,7 +187,7 @@ SE 0.03）、ParisStories での `french_pos.model`（0.06、SE 0.05）、UD Spa
 - 表になく、学習コーパスで大文字の語の前にほとんど出てこない略語は、そこで
   ピリオドが切れることがあります。英語の `Inc.`（`Google Inc. CEO`）、`Ave.`、
   `Jan.`、ベトナム語のイニシャル（`N. V. Linh`）、スペイン語の `a. C.` と `Srta.`、
-  ポルトガル語の `Srta.`、`dra.`、`Ltda.` がその例です。`Srta.` は、最後の 3 文字が
+  ポルトガル語の `Srta.`、`dra.`、`Ltda.`、ロシア語の `стр.` と `тел.` がその例です。`Srta.` は、最後の 3 文字が
   `puerta.` や `aberta.` と同じなので、表に入れていません。スペイン語のモデルの学習に使っていないツリーバンクの PUD は `a. C.` と
   空白を入れて書くため、点が下がりました。そうした略語を登録したユーザー辞書
   （[`--user-words`](../litsea-cli/segment.md#ユーザー辞書--user-words)）を使えば、

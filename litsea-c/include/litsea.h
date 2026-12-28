@@ -467,6 +467,11 @@ typedef struct LitseaBinaryMetrics {
 #define LITSEA_LANGUAGE_PORTUGUESE 13
 
 /**
+ * Russian.
+ */
+#define LITSEA_LANGUAGE_RUSSIAN 14
+
+/**
  * Read it from each file: a corpus with a tab is separated by tabs.
  */
 #define LITSEA_CORPUS_FORMAT_AUTO 0

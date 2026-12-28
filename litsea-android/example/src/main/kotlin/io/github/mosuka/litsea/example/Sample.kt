@@ -57,4 +57,10 @@ enum class Sample(
         "portuguese_pos.model",
         "Ela tornou-se médica em 2010.",
     ),
+    RUSSIAN(
+        "Русский",
+        "ru",
+        "russian_pos.model",
+        "Он родился в 1990 году в Москве.",
+    ),
 }

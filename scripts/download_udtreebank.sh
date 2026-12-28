@@ -6,8 +6,8 @@ output_dir="."
 # The UD release the bundled POS models (models/*_pos.model),
 # models/chinese.model, models/thai.model, models/classical_chinese.model,
 # models/vietnamese.model, models/cantonese.model, models/french.model,
-# models/spanish.model, models/portuguese.model and the gold files in
-# resources/eval were built from.
+# models/spanish.model, models/portuguese.model, models/russian.model and
+# the gold files in resources/eval were built from.
 # A treebank's default branch moves on with each release, so cloning it would
 # not reproduce them (issues #321, #331).
 default_release="r2.19"
@@ -25,8 +25,8 @@ usage() {
     echo ""
     echo "  -l lang        Language code: ja, ko, zh, zh-hans, en, th, lzh, vi, yue, fr,"
     echo "                 fr-parisstories, fr-rhapsodie, es, es-gsd, pt, pt-bosque,"
-    echo "                 pt-petrogold, pt-portjur, pt-dantestocks, pt-alienista"
-    echo "                 (default: ja)."
+    echo "                 pt-petrogold, pt-portjur, pt-dantestocks, pt-alienista,"
+    echo "                 ru, ru-taiga (default: ja)."
     echo "                 zh is UD Chinese-GSD (Traditional characters) and zh-hans"
     echo "                 is UD Chinese-GSDSimp (the same sentences in Simplified"
     echo "                 characters); the bundled Chinese models are trained on both."
@@ -46,12 +46,16 @@ usage() {
     echo "                 -PortJur, -DANTEStocks and -Alienista; the bundled"
     echo "                 Portuguese models are trained on the six (of Bosque,"
     echo "                 only on the sentences from Folha de S. Paulo)."
+    echo "                 ru is UD Russian-GSD and ru-taiga UD Russian-Taiga, whose"
+    echo "                 train split is in five files, train-a to train-e: the"
+    echo "                 path printed is that of the first. The bundled Russian"
+    echo "                 models are trained on both, without the poems of Taiga."
     echo "  -o output_dir  Directory to clone the treebank into (default: current directory)"
     echo "  -r release     UD release tag to clone (default: ${default_release}, which the"
     echo "                 bundled *_pos.model files, chinese.model, thai.model,"
     echo "                 classical_chinese.model, vietnamese.model, cantonese.model,"
-    echo "                 french.model, spanish.model, portuguese.model and"
-    echo "                 resources/eval were built from)"
+    echo "                 french.model, spanish.model, portuguese.model,"
+    echo "                 russian.model and resources/eval were built from)"
     echo ""
     echo "An existing treebank directory is reused only if it is a checkout of the"
     echo "release; otherwise the script stops without changing it."
@@ -164,8 +168,18 @@ case "$lang" in
         ud_repo="UD_Portuguese-Alienista"
         ud_prefix="pt_alienista-ud"
         ;;
+    ru)
+        ud_repo="UD_Russian-GSD"
+        ud_prefix="ru_gsd-ud"
+        ;;
+    ru-taiga)
+        ud_repo="UD_Russian-Taiga"
+        ud_prefix="ru_taiga-ud"
+        # The first of five files, train-a to train-e.
+        ud_split="train-a"
+        ;;
     *)
-        echo "Error: Unsupported language '${lang}'. Supported: ja, ko, zh, zh-hans, en, th, lzh, vi, yue, fr, fr-parisstories, fr-rhapsodie, es, es-gsd, pt, pt-bosque, pt-petrogold, pt-portjur, pt-dantestocks, pt-alienista" >&2
+        echo "Error: Unsupported language '${lang}'. Supported: ja, ko, zh, zh-hans, en, th, lzh, vi, yue, fr, fr-parisstories, fr-rhapsodie, es, es-gsd, pt, pt-bosque, pt-petrogold, pt-portjur, pt-dantestocks, pt-alienista, ru, ru-taiga" >&2
         exit 1
         ;;
 esac
