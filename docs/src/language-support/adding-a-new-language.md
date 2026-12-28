@@ -258,9 +258,12 @@ Check, too, that the treebank's text looks like the real input: VTB's
 text is tokenized, with a space on both sides of every punctuation mark,
 so the Vietnamese corpus rewrites a quarter of its sentences with the
 punctuation attached (`litsea corpus augment`; see
-[Vietnamese](vietnamese.md#punctuation)).
+[Vietnamese](vietnamese.md#punctuation)). UD German-GSD has spaces around the
+hyphens of compounds, and sentences cut in two after the number of a day, so
+the German corpus is mended first (`litsea-cli/src/corpus/mend.rs`; see
+[German](german.md#the-text-of-the-treebank)).
 
-`scripts/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`, `fr`, `fr-parisstories`, `fr-rhapsodie`, `es`, `es-gsd`, `pt`, `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks`, `pt-alienista`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no `r2.19` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK, which has only a test split, it prints the path of the test split.
+`scripts/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`, `fr`, `fr-parisstories`, `fr-rhapsodie`, `es`, `es-gsd`, `pt`, `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks`, `pt-alienista`, `ru`, `ru-taiga`, `de`, `de-pud`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no `r2.19` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK and German-PUD, which have only a test split, it prints the path of the test split.
 
 **If the source treebank has multiword tokens (contractions, clitics),
 check how many of them `litsea corpus convert` keeps whole.** UD CoNLL-U

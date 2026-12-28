@@ -924,6 +924,151 @@ fn golden_segment_russian() {
 }
 
 #[test]
+fn golden_segment_german() {
+    // Pins the current output of german.model (issue #439), trained on UD
+    // German-GSD. Spaces come back as their own tokens, as for
+    // French.
+    let segmenter = segmenter(Language::German, "german.model");
+    assert_segment(
+        &segmenter,
+        &[
+            // An ordinal, a year and a sentence end.
+            (
+                "Sie kam am 3. Mai 1990 nach Köln.",
+                &[
+                    "Sie", " ", "kam", " ", "am", " ", "3.", " ", "Mai", " ", "1990", " ", "nach",
+                    " ", "Köln", ".",
+                ],
+            ),
+            // The parts of a compound, and one with a part left out.
+            (
+                "Der US-Präsident lobte die Nord- und Ostseeküste.",
+                &[
+                    "Der",
+                    " ",
+                    "US",
+                    "-",
+                    "Präsident",
+                    " ",
+                    "lobte",
+                    " ",
+                    "die",
+                    " ",
+                    "Nord",
+                    "-",
+                    " ",
+                    "und",
+                    " ",
+                    "Ostseeküste",
+                    ".",
+                ],
+            ),
+            // Quotation marks and a dash.
+            (
+                "„Ja“, sagte sie – und ging.",
+                &[
+                    "„", "Ja", "“", ",", " ", "sagte", " ", "sie", " ", "–", " ", "und", " ",
+                    "ging", ".",
+                ],
+            ),
+            // Abbreviations, two of them of two words.
+            (
+                "Sie nahm z. B. Öl bzw. Butter, d. h. ca. 50 g Fett.",
+                &[
+                    "Sie", " ", "nahm", " ", "z.", " ", "B.", " ", "Öl", " ", "bzw.", " ",
+                    "Butter", ",", " ", "d.", " ", "h.", " ", "ca.", " ", "50", " ", "g", " ",
+                    "Fett", ".",
+                ],
+            ),
+            // The same with a no-break space.
+            (
+                "Sie nahm z.\u{00A0}B. Öl.",
+                &["Sie", " ", "nahm", " ", "z.", "\u{00A0}", "B.", " ", "Öl", "."],
+            ),
+            // A century, a title and a ruler.
+            (
+                "Im 19. Jahrhundert kam Dr. Müller zu Friedrich II. nach Preußen.",
+                &[
+                    "Im",
+                    " ",
+                    "19.",
+                    " ",
+                    "Jahrhundert",
+                    " ",
+                    "kam",
+                    " ",
+                    "Dr.",
+                    " ",
+                    "Müller",
+                    " ",
+                    "zu",
+                    " ",
+                    "Friedrich",
+                    " ",
+                    "II.",
+                    " ",
+                    "nach",
+                    " ",
+                    "Preußen",
+                    ".",
+                ],
+            ),
+            // Two sentences, the first of which ends with a number.
+            (
+                "Er kam im Jahr 1990. Dann ging er.",
+                &[
+                    "Er", " ", "kam", " ", "im", " ", "Jahr", " ", "1990", ".", " ", "Dann", " ",
+                    "ging", " ", "er", ".",
+                ],
+            ),
+            // Amounts.
+            (
+                "Es kostet 1.200,50 € oder 5 % mehr.",
+                &[
+                    "Es", " ", "kostet", " ", "1.200,50", " ", "€", " ", "oder", " ", "5", " ",
+                    "%", " ", "mehr", ".",
+                ],
+            ),
+            // The period of `Art.` is cut (see the documentation).
+            (
+                "Laut Art. 5 ist das verboten.",
+                &["Laut", " ", "Art", ".", " ", "5", " ", "ist", " ", "das", " ", "verboten", "."],
+            ),
+            // A range of years and a name with hyphens.
+            (
+                "Von 1990–1995 lebte sie in der Karl-Marx-Straße.",
+                &[
+                    "Von",
+                    " ",
+                    "1990–1995",
+                    " ",
+                    "lebte",
+                    " ",
+                    "sie",
+                    " ",
+                    "in",
+                    " ",
+                    "der",
+                    " ",
+                    "Karl",
+                    "-",
+                    "Marx",
+                    "-",
+                    "Straße",
+                    ".",
+                ],
+            ),
+            // An apostrophe, an ellipsis and a question.
+            (
+                "Wie geht's dir... Gut?",
+                &["Wie", " ", "geht", "'s", " ", "dir", "...", " ", "Gut", "?"],
+            ),
+        ],
+    );
+    assert!(segmenter.segment("").is_empty());
+}
+
+#[test]
 fn golden_segment_with_pos_japanese_two_stage() {
     let segmenter = segmenter(Language::Japanese, "japanese_pos.model");
     assert_segment_with_pos(
@@ -2070,6 +2215,215 @@ fn golden_segment_with_pos_russian_two_stage() {
                     ("р.", "NOUN"),
                     (" ", "X"),
                     ("Волга", "PROPN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+        ],
+    );
+    assert!(segmenter.segment_with_pos("").expect("a POS model").is_empty());
+}
+
+#[test]
+fn golden_segment_with_pos_german_two_stage() {
+    // Pins the current output of german_pos.model (issue #439), trained on
+    // the same corpus as german.model.
+    let segmenter = segmenter(Language::German, "german_pos.model");
+    assert_segment_with_pos(
+        &segmenter,
+        &[
+            // An ordinal, a year and a sentence end.
+            (
+                "Sie kam am 3. Mai 1990 nach Köln.",
+                &[
+                    ("Sie", "PRON"),
+                    (" ", "X"),
+                    ("kam", "VERB"),
+                    (" ", "X"),
+                    ("am", "ADP"),
+                    (" ", "X"),
+                    ("3.", "ADJ"),
+                    (" ", "X"),
+                    ("Mai", "NOUN"),
+                    (" ", "X"),
+                    ("1990", "NUM"),
+                    (" ", "X"),
+                    ("nach", "ADP"),
+                    (" ", "X"),
+                    ("Köln", "PROPN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // The parts of a compound, and one with a part left out.
+            (
+                "Der US-Präsident lobte die Nord- und Ostseeküste.",
+                &[
+                    ("Der", "DET"),
+                    (" ", "X"),
+                    ("US", "PROPN"),
+                    ("-", "PUNCT"),
+                    ("Präsident", "NOUN"),
+                    (" ", "X"),
+                    ("lobte", "VERB"),
+                    (" ", "X"),
+                    ("die", "DET"),
+                    (" ", "X"),
+                    ("Nord", "NOUN"),
+                    ("-", "PUNCT"),
+                    (" ", "X"),
+                    ("und", "CCONJ"),
+                    (" ", "X"),
+                    ("Ostseeküste", "NOUN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Quotation marks and a dash.
+            (
+                "„Ja“, sagte sie – und ging.",
+                &[
+                    ("„", "PUNCT"),
+                    ("Ja", "PROPN"),
+                    ("“", "PUNCT"),
+                    (",", "PUNCT"),
+                    (" ", "X"),
+                    ("sagte", "VERB"),
+                    (" ", "X"),
+                    ("sie", "PRON"),
+                    (" ", "X"),
+                    ("–", "PUNCT"),
+                    (" ", "X"),
+                    ("und", "CCONJ"),
+                    (" ", "X"),
+                    ("ging", "VERB"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Abbreviations, two of them of two words.
+            (
+                "Sie nahm z. B. Öl bzw. Butter, d. h. ca. 50 g Fett.",
+                &[
+                    ("Sie", "PRON"),
+                    (" ", "X"),
+                    ("nahm", "VERB"),
+                    (" ", "X"),
+                    ("z.", "ADP"),
+                    (" ", "X"),
+                    ("B.", "X"),
+                    (" ", "X"),
+                    ("Öl", "NOUN"),
+                    (" ", "X"),
+                    ("bzw.", "CCONJ"),
+                    (" ", "X"),
+                    ("Butter", "PROPN"),
+                    (",", "PUNCT"),
+                    (" ", "X"),
+                    ("d.", "ADP"),
+                    (" ", "X"),
+                    ("h.", "ADP"),
+                    (" ", "X"),
+                    ("ca.", "ADV"),
+                    (" ", "X"),
+                    ("50", "NUM"),
+                    (" ", "X"),
+                    ("g", "NOUN"),
+                    (" ", "X"),
+                    ("Fett", "PROPN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // A century, a title and a ruler.
+            (
+                "Im 19. Jahrhundert kam Dr. Müller zu Friedrich II. nach Preußen.",
+                &[
+                    ("Im", "ADP"),
+                    (" ", "X"),
+                    ("19.", "ADJ"),
+                    (" ", "X"),
+                    ("Jahrhundert", "NOUN"),
+                    (" ", "X"),
+                    ("kam", "VERB"),
+                    (" ", "X"),
+                    ("Dr.", "NOUN"),
+                    (" ", "X"),
+                    ("Müller", "PROPN"),
+                    (" ", "X"),
+                    ("zu", "ADP"),
+                    (" ", "X"),
+                    ("Friedrich", "PROPN"),
+                    (" ", "X"),
+                    ("II.", "PROPN"),
+                    (" ", "X"),
+                    ("nach", "ADP"),
+                    (" ", "X"),
+                    ("Preußen", "PROPN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Two sentences, the first of which ends with a number.
+            (
+                "Er kam im Jahr 1990. Dann ging er.",
+                &[
+                    ("Er", "PRON"),
+                    (" ", "X"),
+                    ("kam", "VERB"),
+                    (" ", "X"),
+                    ("im", "ADP"),
+                    (" ", "X"),
+                    ("Jahr", "NOUN"),
+                    (" ", "X"),
+                    ("1990", "NUM"),
+                    (".", "PUNCT"),
+                    (" ", "X"),
+                    ("Dann", "ADV"),
+                    (" ", "X"),
+                    ("ging", "VERB"),
+                    (" ", "X"),
+                    ("er", "PRON"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Amounts.
+            (
+                "Es kostet 1.200,50 € oder 5 % mehr.",
+                &[
+                    ("Es", "PRON"),
+                    (" ", "X"),
+                    ("kostet", "VERB"),
+                    (" ", "X"),
+                    ("1.200,50", "NUM"),
+                    (" ", "X"),
+                    ("€", "NOUN"),
+                    (" ", "X"),
+                    ("oder", "CCONJ"),
+                    (" ", "X"),
+                    ("5", "NUM"),
+                    (" ", "X"),
+                    ("%", "NOUN"),
+                    (" ", "X"),
+                    ("mehr", "ADV"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // A range of years and a name with hyphens.
+            (
+                "Von 1990–1995 lebte sie in der Karl-Marx-Straße.",
+                &[
+                    ("Von", "ADP"),
+                    (" ", "X"),
+                    ("1990–1995", "NUM"),
+                    (" ", "X"),
+                    ("lebte", "VERB"),
+                    (" ", "X"),
+                    ("sie", "PRON"),
+                    (" ", "X"),
+                    ("in", "ADP"),
+                    (" ", "X"),
+                    ("der", "DET"),
+                    (" ", "X"),
+                    ("Karl", "PROPN"),
+                    ("-", "PUNCT"),
+                    ("Marx", "PROPN"),
+                    ("-", "PUNCT"),
+                    ("Straße", "PROPN"),
                     (".", "PUNCT"),
                 ],
             ),

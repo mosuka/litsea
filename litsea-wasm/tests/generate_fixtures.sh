@@ -47,6 +47,7 @@ sentences=(
   $'spanish\tVoy a comprarlo mañana.'
   $'portuguese\tEla tornou-se médica em 2010.'
   $'russian\tОн родился в 1990 году в Москве.'
+  $'german\tSie kam am 3. Mai 1990 nach Köln.'
 )
 
 # language <TAB> model <TAB> mode <TAB> words <TAB> sentence, where mode is

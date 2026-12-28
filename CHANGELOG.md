@@ -95,6 +95,24 @@
   `resources/step_istoriya_odnoy_poezdki.txt` (Chekhov, ~321 KB,
   ru.wikisource).
 
+- German (#439): `Language::German` (`german`, `de`) in the library, the CLI,
+  the C API and the ten bindings (`LITSEA_LANGUAGE_GERMAN` = 15 in C,
+  `Language.GERMAN` in Python and Java), with French's character types and
+  templates. The models are trained on the reviews and the web text of the
+  train split of UD German-GSD (CC BY-SA 4.0), without its news, which are
+  from a corpus for research only. `models/german.model` (195 KB, tag-free,
+  not pruned) scores word F1 99.83% on the Wikipedia sentences of UD
+  German-PUD and 99.91% on the GSD test split, and `models/german_pos.model`
+  (4.7 MB, `full`) tagged word F1 91.27% and 93.24%. Those sentences of PUD
+  are in `resources/eval` (CC BY-SA 3.0). `litsea corpus augment -l german`
+  first mends the text of the treebank, which has spaces around the hyphens
+  of compounds and sentences cut in two (`--no-mend` leaves it as it is), and
+  then writes the quotation marks and dashes of real text and adds sentences
+  for ordinals (`3.`) and abbreviations such as `bzw.`.
+  `scripts/download_udtreebank.sh` takes `de` and `de-pud`. The
+  `external_corpus` and `segment_into` benches run both models on
+  `resources/der_prozess.txt` (Kafka, ~463 KB, Project Gutenberg).
+
 - `Language::ALL`, every supported language in the order of the variants
   (#489).
 
@@ -105,9 +123,9 @@
     that is not CoNLL-U, and does not write over a treebank
   - `augment` makes the corpus of a language written with spaces more like
     real text: it attaches the punctuation of tokenized text (Vietnamese),
-    rewrites sentences as typeset text (French, Spanish, Russian), and adds
-    sentences from which a model learns common titles (`Prof.`, `Sra.`),
-    initials and other abbreviations (#501)
+    rewrites sentences as typeset text (French, Spanish, Russian, German),
+    and adds sentences from which a model learns common titles (`Prof.`,
+    `Sra.`), initials and other abbreviations (#501)
   - `join` puts some sentences into one line, for training, or for scoring a
     model on lines of several sentences (#501)
 
@@ -188,9 +206,9 @@
 
 - The English, Korean and Vietnamese models, for segmentation and POS, are
   trained with some of the training sentences joined into one line, as are the
-  new French, Spanish, Portuguese and Russian ones (#501), and cut the period
-  that ends a sentence inside a line: `english.model` split `I went home. She
-  stayed.` with `home.` as one word. On the test splits with up to five
+  new French, Spanish, Portuguese, Russian and German ones (#501), and cut the
+  period that ends a sentence inside a line: `english.model` split `I went
+  home. She stayed.` with `home.` as one word. On the test splits with up to five
   sentences per line, word F1 rose from 94.54% to 98.50% in English, from
   99.82% to 99.90% in Korean and from 90.42% to 90.96% in Vietnamese. On lines
   of one sentence it is 98.55% (98.59%), 99.90% (99.91%) and 90.93% (91.07%),

@@ -58,14 +58,14 @@ litsea train -l korean corpus.tsv my.model
 
 The corpora of some bundled models have further steps:
 
-- The English, Vietnamese, French, Spanish, Portuguese and Russian corpora pass
-  through `litsea corpus augment`, which attaches the punctuation in a quarter
-  of the Vietnamese sentences, rewrites half of the French, Spanish and Russian
-  ones in typeset styles, and adds sentences for abbreviations such as `Prof.`
-  in all six (see
+- The English, Vietnamese, French, Spanish, Portuguese, Russian and German
+  corpora pass through `litsea corpus augment`, which mends the text of the
+  German one, attaches the punctuation in a quarter of the Vietnamese sentences,
+  rewrites half of the French, Spanish, Russian and German ones in typeset
+  styles, and adds sentences for abbreviations such as `Prof.` in all seven (see
   [Preparing a
   Corpus](training-guide/preparing-corpus.md#what-treebanks-do-not-show)).
-- Those six and the Korean one then pass through `litsea corpus join`, which
+- Those seven and the Korean one then pass through `litsea corpus join`, which
   puts some of the sentences into one line (see [Preparing a
   Corpus](training-guide/preparing-corpus.md#several-sentences-per-line)).
 - The Classical Chinese corpus adds the same text as paragraphs after the
@@ -75,6 +75,7 @@ The corpora of some bundled models have further steps:
   three for French and six for Portuguese.
 - The Russian corpus has UD Russian-GSD and the short texts of UD
   Russian-Taiga three times, after the books of Taiga.
+- The German corpus leaves out the news of UD German-GSD.
 - The Cantonese corpus is UD Cantonese-HK five times followed by the UD
   Chinese-GSD train split.
 - The Lao corpus comes from HVULao_NLP through `scripts/corpus_hvulao.py`,

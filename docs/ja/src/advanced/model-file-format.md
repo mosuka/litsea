@@ -105,6 +105,7 @@ bias + sum(weights of the features of the position)
 | spanish.model | 約 208 KB | UD Spanish-AnCora + Spanish-GSD |
 | portuguese.model | 約 399 KB | UD Portuguese-Bosque (Folha) + -Porttinari + -PetroGold + -PortJur + -DANTEStocks + -Alienista |
 | russian.model | 約 675 KB | UD Russian-GSD + Russian-Taiga（詩を除く） |
+| german.model | 約 195 KB | UD German-GSD（新聞を除く） |
 | japanese_pos.model | 約 8.2 MB | UD Japanese-GSD（品詞） |
 | chinese_pos.model | 約 12 MB | UD Chinese-GSD + Chinese-GSDSimp（品詞） |
 | korean_pos.model | 約 4.1 MB | UD Korean-GSD（品詞） |
@@ -119,6 +120,7 @@ bias + sum(weights of the features of the position)
 | spanish_pos.model | 約 6.1 MB | UD Spanish-AnCora + Spanish-GSD（品詞） |
 | portuguese_pos.model | 約 5.2 MB | UD Portuguese-Bosque (Folha) + -Porttinari + -PetroGold + -PortJur + -DANTEStocks + -Alienista（品詞） |
 | russian_pos.model | 約 18.6 MB | UD Russian-GSD + Russian-Taiga（詩を除く）（品詞） |
+| german_pos.model | 約 4.7 MB | UD German-GSD（新聞を除く）（品詞） |
 
 単語分割モデル（`<language>.model`。[事前学習済みモデル](../pre-trained-models.md)を参照）は約 86 KB〜3.7 MB で、アプリケーションへの直接埋め込みや HTTP 配信に十分な小ささです。品詞モデル（`*_pos.model`）は、語彙表とタグごとの重みも持つので、数メガバイト以上になります。
 

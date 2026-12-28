@@ -55,12 +55,13 @@ litsea train -l korean corpus.tsv my.model
 
 同梱モデルのコーパスには、さらに手順を加えたものがあります:
 
-- 英語、ベトナム語、フランス語、スペイン語、ポルトガル語、ロシア語のコーパスは
+- 英語、ベトナム語、フランス語、スペイン語、ポルトガル語、ロシア語、ドイツ語のコーパスは
   `litsea corpus augment` を通します。ベトナム語の文の 4 分の 1 を句読点を語に付けた形に、
-  フランス語、スペイン語、ロシア語の文の半分を組版のスタイルに書き換え、6 言語のすべてに
+  フランス語、スペイン語、ロシア語、ドイツ語の文の半分を組版のスタイルに書き換え、
+  ドイツ語のテキストを直し、7 言語のすべてに
   `Prof.` などの略語のための文を足します
   （[コーパスの準備](training-guide/preparing-corpus.md#ツリーバンクにないもの)を参照）
-- この 6 言語と韓国語のコーパスは、その後 `litsea corpus join` を通し、一部の文を 1 行に
+- この 7 言語と韓国語のコーパスは、その後 `litsea corpus join` を通し、一部の文を 1 行に
   つなぎます（[コーパスの準備](training-guide/preparing-corpus.md#1-行に複数の文)を参照）
 - 古典中国語のコーパスには、文の後に同じテキストを段落にしたものを加えます
   （`litsea corpus convert --paragraphs`。[コーパスの準備](training-guide/preparing-corpus.md#1行1段落)を参照）
@@ -68,6 +69,7 @@ litsea train -l korean corpus.tsv my.model
   ロシア語は 2 つ、フランス語は 3 つ、ポルトガル語は 6 つです
 - ロシア語のコーパスには、UD Russian-Taiga の本の後に、Taiga の短い文章と UD Russian-GSD を
   3 回ずつ入れます
+- ドイツ語のコーパスからは、UD German-GSD の新聞を除きます
 - 広東語のコーパスは、UD Cantonese-HK を 5 回繰り返した後に、UD Chinese-GSD の train
   分割を続けたものです
 - ラオ語のコーパスは `scripts/corpus_hvulao.py` で HVULao_NLP から、古典チベット語の

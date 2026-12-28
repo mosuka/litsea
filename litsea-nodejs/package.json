@@ -68,7 +68,8 @@
     "classical-tibetan",
     "spanish",
     "portuguese",
-    "russian"
+    "russian",
+    "german"
   ],
   "devDependencies": {
     "@napi-rs/cli": "3.13.0",

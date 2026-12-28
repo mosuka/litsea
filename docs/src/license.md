@@ -24,7 +24,7 @@ All rights reserved.
 
 ## Evaluation Data (CC BY-SA 4.0)
 
-The held-out gold files in `resources/eval/` are derived from the test splits of the UD Japanese-GSD, Chinese-GSD, Chinese-GSDSimp, Korean-GSD, English-EWT, Thai-TUD, Classical_Chinese-Kyoto, Vietnamese-VTB, French-GSD, Spanish-GSD, Portuguese-Alienista and Russian-GSD treebanks, and from the whole of the UD Cantonese-HK treebank, which has only a test split (the bundled Cantonese models are trained on it, so its gold file is not held out). Except for the Classical Tibetan file (see below), they are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the license of the source treebanks, not under the licenses above. For Classical_Chinese-Kyoto, the treebank's `LICENSE.txt` is CC BY-SA 4.0 while the metadata in its README says "License: PD"; its gold files follow `LICENSE.txt`. See [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md).
+The held-out gold files in `resources/eval/` are derived from the test splits of the UD Japanese-GSD, Chinese-GSD, Chinese-GSDSimp, Korean-GSD, English-EWT, Thai-TUD, Classical_Chinese-Kyoto, Vietnamese-VTB, French-GSD, Spanish-GSD, Portuguese-Alienista, Russian-GSD and German-PUD treebanks, and from the whole of the UD Cantonese-HK treebank, which has only a test split (the bundled Cantonese models are trained on it, so its gold file is not held out). Except for the Classical Tibetan and the German file (see below), they are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the license of the source treebanks, not under the licenses above. For Classical_Chinese-Kyoto, the treebank's `LICENSE.txt` is CC BY-SA 4.0 while the metadata in its README says "License: PD"; its gold files follow `LICENSE.txt`. See [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md).
 
 ## French Training Data (CC BY-SA 4.0)
 
@@ -61,6 +61,15 @@ The bundled Russian models (`russian.model`, `russian_pos.model`) are trained on
 - **Poems**: those of Taiga, most of them, and all of UD Russian-Poetry come from the Russian National Corpus, whose [FAQ](https://ruscorpora.ru/en/page/faq/) says that its data "are available exclusively for non-commercial use for research and educational purposes". No statement was found that reconciles this with the license in UD, so they are not in the training data.
 
 Only the test split of GSD is in `resources/eval/`; the scripts rebuild that of Taiga from the treebank (see [Russian](language-support/russian.md#pre-trained-models)).
+
+## German Training Data (CC BY-SA 4.0)
+
+The bundled German models (`german.model`, `german_pos.model`) are trained on two of the three parts of the train split of the UD German-GSD treebank, which is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Its README tells the parts apart by the numbers of the sentences. What was found, as of December 2026, on the rights to the texts themselves:
+
+- **Reviews and web text**: the README says that the license covers the annotations, and that Google claims no ownership or copyright of "the underlying content". The models are trained on them.
+- **News**: 695 sentences from the TIGER Corpus, that is, from the newspaper Frankfurter Rundschau. Its [license agreement](https://www.ims.uni-stuttgart.de/documents/ressourcen/korpora/tiger-corpus/license/htmlicense.html) allows its users "to use the corpus only for non-commercial, non-profit research purposes". The README of UD German-GSD says that permission was given "to use the underlying sentences in this data as part of this release", and says nothing on what is made from them, so they are not in the training data.
+
+The German file in `resources/eval/` has the 500 sentences of UD German-PUD that are from Wikipedia. UD German-PUD is licensed under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), and so is this file. The test split of GSD, most of which is from the TIGER Corpus too, and the news of PUD are not in this repository; the scripts rebuild them from the treebanks (see [German](language-support/german.md#pre-trained-models)).
 
 ## Lao Training Data (CC BY 4.0)
 

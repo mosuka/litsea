@@ -74,6 +74,7 @@ held-out の数値は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK test split と HVULao_
 | スペイン語¶¶（GSD / AnCora） | 99.80% / 99.93% | 93.23% / 96.12% | 未計測 |
 | ポルトガル語‖‖（Alienista / Porttinari） | 99.80% / 99.93% | 92.49% / 94.89% | 未計測 |
 | ロシア語†††（GSD / Taiga） | 99.47% / 99.33% | 94.31% / 94.23% | 未計測 |
+| ドイツ語‡‡‡（PUD の Wikipedia / GSD） | 99.83% / 99.90% | 91.27% / 93.24% | 未計測 |
 
 \* issue #331 で、1 分間の load average が 2.8〜6.6 のときに、以前の
 `chinese_pos.model`（UD Chinese-GSD だけで学習）と交互に測った値です。以前のモデルは
@@ -173,6 +174,13 @@ issue #467 では `cargo bench` で計測していません。代わりにユー
 読み込みに 1,446.1M 命令を要しました。同梱モデルで最も大きく、同じ計測で
 `cantonese_pos.model` の読み込みは 960.1M 命令でした。
 
+‡‡‡ UD German-PUD の Wikipedia の文と、テキストを直して組版のスタイルにした UD
+German-GSD の test split での値です
+（[ドイツ語](../language-support/german.md#学習済みモデル)を参照）。スループットは
+issue #439 では `cargo bench` で計測していません。ロシア語と同じ方法で、
+`der_prozess.txt`（448,576 文字）に対する命令数を数えると、このモデルはテキストの
+タグ付けに 443.8M 命令、読み込みに 389.2M 命令を要しました。
+
 留意すべき 2 つの観察:
 
 - **候補タグ制限は実在する品質レバーです。** 既知単語の候補を実際に
@@ -253,10 +261,12 @@ trigram で学習し直してからは（issue #336）、どちらも 98.59%
 フランス語（issue #437）は英語と同じく語の間に空白を入れて書き、2 つの
 モデルはどちらも同じく空白保持コーパスで学習しています
 （[フランス語](../language-support/french.md)を参照）。スペイン語（issue #474）、
-ポルトガル語（issue #465）、ロシア語（issue #467）のモデルも同じです
+ポルトガル語（issue #465）、ロシア語（issue #467）、ドイツ語（issue #439）のモデルも
+同じです
 （[スペイン語](../language-support/spanish.md)、
 [ポルトガル語](../language-support/portuguese.md)、
-[ロシア語](../language-support/russian.md)を参照）。
+[ロシア語](../language-support/russian.md)、
+[ドイツ語](../language-support/german.md)を参照）。
 古典チベット語（issue #416）は、ほとんどの句の後に空白があり、2 つのモデルは
 どちらもやはり空白保持コーパスで学習しています
 （[古典チベット語](../language-support/classical-tibetan.md#学習コーパス)を参照）。
@@ -334,6 +344,9 @@ UD Spanish-AnCora で 1.46 ポイント、Spanish-GSD で 0.86 ポイント上�
 ロシア語（issue #467）では、学習から取り分けた Wikipedia、小説、レビュー、質問、
 ソーシャルメディアの Tagged F1 で `full` が `balanced` を 0.4〜0.9 ポイント上回ったため、
 `russian_pos.model` は `full` を 20 エポックで使用しています。
+ドイツ語（issue #439）では、学習から取り分けたレビュー、新聞、Web の文章の Tagged F1 で
+`full` が `balanced` を 0.9〜1.8 ポイント上回ったため、`german_pos.model` は `full` を
+20 エポックで使用しています。
 別の特徴量セットで再学習するには、
 `litsea train --pos --stage2-features <set>` をもう一度実行します。ほかに変えるものは
 ありません。

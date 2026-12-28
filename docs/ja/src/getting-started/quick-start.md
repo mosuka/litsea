@@ -97,6 +97,12 @@ echo "Ela tornou-se médica em 2010." | litsea segment ./models/portuguese.model
 echo "Он родился в 1990 году в Москве." | litsea segment ./models/russian.model
 ```
 
+**ドイツ語:**
+
+```sh
+echo "Sie kam am 3. Mai 1990 nach Köln." | litsea segment ./models/german.model
+```
+
 ### 品詞推定付き分割
 
 [品詞モデル](../algorithm/two-stage-tagging.md)（`<language>_pos.model`）を使うと、`segment` は語に品詞タグも付けます:

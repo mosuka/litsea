@@ -72,6 +72,8 @@ cargo bench --bench bench -- external_corpus
 | `portuguese-two-stage` | portuguese_pos.model | dom_casmurro.txt |
 | `russian` | russian.model | step_istoriya_odnoy_poezdki.txt |
 | `russian-two-stage` | russian_pos.model | step_istoriya_odnoy_poezdki.txt |
+| `german` | german.model | der_prozess.txt |
+| `german-two-stage` | german_pos.model | der_prozess.txt |
 
 The `*-two-stage` benches were added alongside the [two-stage
 architecture](../algorithm/two-stage-tagging.md) (#147/#169).
@@ -100,6 +102,7 @@ external harness:
 | los_pazos_de_ulloa.txt | ~505 KB | Los pazos de Ulloa (Emilia Pardo Bazán, 1886), Project Gutenberg eBook #18005, public domain — the novel from its first sentence to its last, one paragraph per line, with the volume and chapter headings and the `_` italic marks removed, and an em dash for the `--` of the transcription |
 | dom_casmurro.txt | ~379 KB | Dom Casmurro (Machado de Assis, 1899), Project Gutenberg eBook #55752, public domain — the 148 chapters, one paragraph per line, without their numbers and titles and the `_` and `**` marks, and with an em dash for the `--` of the transcription. It is in the spelling of its time (`elle`, `commigo`), so it measures speed only |
 | step_istoriya_odnoy_poezdki.txt | ~321 KB | Степь. История одной поездки (The Steppe, Anton Chekhov, 1888), ru.wikisource revision 5618373, public domain — the whole story, one paragraph per line, without the chapter numbers and the notes. It is in the spelling of today, with `«` `»`, and a no-break space before a dash |
+| der_prozess.txt | ~463 KB | Der Prozess (The Trial, Franz Kafka, 1925), Project Gutenberg eBook #69327, public domain — the ten chapters, one paragraph per line, without their headings and the afterword of the editor, Max Brod, which is still under copyright in the EU. It is in the spelling of its time (`daß`, `mußte`), with `„` `“` |
 
 Numbers are comparable to, but not identical with, the published
 tokenizer-speed-bench figures, for two methodological reasons: Criterion

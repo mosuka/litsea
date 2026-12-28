@@ -288,6 +288,24 @@ fn test_segment_russian_golden_output() {
     }
 }
 
+/// Pins German word-segmentation and POS output (same model outputs as the
+/// golden test suite; issue #439).
+#[test]
+fn test_segment_german_golden_output() {
+    let sentence = "Sie kam am 3. Mai 1990 nach Köln.\n";
+    for (model, expected) in [
+        ("german.model", "Sie   kam   am   3.   Mai   1990   nach   Köln ."),
+        (
+            "german_pos.model",
+            "Sie/PRON  /X kam/VERB  /X am/ADP  /X 3./ADJ  /X Mai/NOUN  /X 1990/NUM  /X nach/ADP  /X Köln/PROPN ./PUNCT",
+        ),
+    ] {
+        let output = run_litsea(&["segment", model_path(model).to_str().unwrap()], Some(sentence));
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        assert_eq!(String::from_utf8_lossy(&output.stdout), format!("{expected}\n"), "{model}");
+    }
+}
+
 /// Returns the first `n` lines of the benchmark corpus of a language, each
 /// with its newline.
 fn corpus_head(language: Language, n: usize) -> String {
@@ -1148,9 +1166,10 @@ fn test_help() {
         (&["corpus", "convert", "--help"], "trains both kinds of model"),
         (
             &["corpus", "augment", "--help"],
-            "Language of the corpus: english, vietnamese, french, spanish, portuguese, russian",
+            "Language of the corpus: english, vietnamese, french, spanish, portuguese, russian, \
+             german",
         ),
-        (&["corpus", "augment", "--help"], "[default: 10, and 20 for Russian]"),
+        (&["corpus", "augment", "--help"], "[default: 10, and 20 for Russian and German]"),
         (&["corpus", "join", "--help"], "[default: 0.25]"),
     ] {
         if !help(args).contains(expected) {
@@ -2045,6 +2064,7 @@ fn test_corpus_augment_amounts() {
     let spanish = dir.write("es.tsv", &corpus(&["40|%| |..."; 1000]));
     let vietnamese = dir.write("vi.tsv", &corpus(&["gia đình| |."; 1000]));
     let russian = dir.write("ru.tsv", &corpus(&["я| |--| |``|он|&#39;&#39;"; 1000]));
+    let german = dir.write("de.tsv", &corpus(&["Nord| |-| |Süd| |--| |\"|er|\""; 1000]));
     let count = |args: &[&str], text: &str| {
         let args = [&["augment", "--abbreviations", "0"], args].concat();
         let (corpus, _) = dir.corpus(&args, "out.tsv");
@@ -2058,6 +2078,8 @@ fn test_corpus_augment_amounts() {
         (&["-l", "es", &spanish], "40|%| |...", 437..=563),
         (&["-l", "vi", &vietnamese], "gia đình| |.", 695..=805),
         (&["-l", "ru", &russian], "я| |--| |``|он|&#39;&#39;", 437..=563),
+        // The spaces around a hyphen are closed in every sentence.
+        (&["-l", "de", &german], "Nord|-|Süd| |--| |\"|er|\"", 437..=563),
         // Each style has a third of the others.
         (&["-l", "fr", &french], "l’|eau| |!", 110..=225),
         (&["-l", "fr", &french], "l’|eau|\u{A0}|!", 110..=225),
@@ -2067,6 +2089,10 @@ fn test_corpus_augment_amounts() {
         (&["-l", "ru", &russian], "я|\u{A0}|—| |«|он|»", 110..=225),
         (&["-l", "ru", &russian], "я| |–| |\"|он|\"", 110..=225),
         (&["-l", "ru", &russian], "я| |—| |„|он|“", 0..=0),
+        // A quarter: 125, with a standard deviation of 11.
+        (&["-l", "de", &german], "Nord|-|Süd| |–| |»|er|«", 81..=169),
+        (&["-l", "de", &german], "Nord|-|Süd| |-| |\"|er|\"", 81..=169),
+        (&["-l", "de", &german], "Nord|-|Süd| |–| |«|er|»", 0..=0),
         (&["-l", "fr", "--typeset", "0", &french], "l'|eau| |!", 1000..=1000),
         (&["-l", "fr", "--typeset", "0.1", &french], "l'|eau| |!", 850..=950),
         (&["-l", "fr", "--style", "tight", &french], "l'|eau|!", 400..=600),
@@ -2120,6 +2146,39 @@ fn test_corpus_augment_russian_abbreviations() {
     }
 }
 
+/// The sentences that UD German-GSD has cut in two are left out, and the
+/// abbreviations stand before names, as `Dr.` does.
+#[test]
+fn test_corpus_augment_german() {
+    let dir = TrainDir::new();
+    let sentences = "Er\t \tstarb\t \tam\t \t3\t.\nOktober\t \t1990\t.\n\
+                     Hier\t \twar\t \tDr.\t \tKohl\t.\nDa\t \twar\t \tA.\t \tKohl\t.\n\
+                     Am\t \t3.\t \tMai\t.\nEr\t \tsah\t \tAnna\t.\n";
+    let corpus = dir.write("de.tsv", sentences);
+    let args = ["augment", "-l", "de", "--typeset", "0", "--abbreviations", "1", &corpus];
+    let (augmented, stderr) = dir.corpus(&args, "out.tsv");
+    let added = augmented.lines().count() - 4;
+    assert_eq!(stderr, format!("Sentences: 6\nLeft out: 2\nTypeset: 0\nAdded: {added}\n"));
+    assert!(!augmented.contains("starb") && !augmented.contains("Oktober"), "{augmented}");
+    for (start, word) in [
+        ("Hier\t \twar", "bzw."),
+        ("Hier\t \twar", "ca."),
+        ("Hier\t \twar", "Dr."),
+        ("Hier\t \twar", "II."),
+        ("Hier\t \twar", "z."),
+        ("Da\t \twar", "B."),
+        ("Am", "3."),
+        ("Am", "31."),
+    ] {
+        let line = format!("{start}\t \t{word}\t \tAnna\t.");
+        assert!(augmented.lines().any(|other| other == line), "{line} not in {augmented}");
+    }
+    // The text of another source stays as it is.
+    let args = ["augment", "-l", "de", "--no-mend", "--typeset", "0", "--abbreviations", "0"];
+    let (augmented, stderr) = dir.corpus(&[&args[..], &[&corpus]].concat(), "out.tsv");
+    assert_eq!((&*augmented, &*stderr), (sentences, "Sentences: 6\nTypeset: 0\n"));
+}
+
 /// Without `--abbreviations`, the number is that of the bundled models of the
 /// language.
 #[test]
@@ -2129,7 +2188,11 @@ fn test_corpus_augment_abbreviations_default() {
                    Он\t \tвидел\t \tОльгу\t.\n";
     let french = "Voici\t \tM.\t \tDupont\t.\nVoici\t \tA.\t \tDurand\t.\n\
                   Il\t \tvoit\t \tAnne\t.\n";
-    for (language, text, default) in [("ru", russian, "20"), ("fr", french, "10")] {
+    let german = "Hier\t \twar\t \tDr.\t \tKohl\t.\nDa\t \twar\t \tA.\t \tKohl\t.\n\
+                  Am\t \t3.\t \tMai\t.\nEr\t \tsah\t \tAnna\t.\n";
+    for (language, text, default) in
+        [("ru", russian, "20"), ("de", german, "20"), ("fr", french, "10")]
+    {
         let corpus = dir.write("corpus.tsv", text);
         let run = |options: &[&str]| {
             dir.corpus(&[&["augment", "-l", language], options, &[&corpus]].concat(), "out.tsv")
@@ -2217,7 +2280,7 @@ fn test_corpus_augment_and_join_errors() {
         (
             &["augment", "-l", "ja", &*spaced, &*out],
             "there is nothing to add for japanese, only for english, vietnamese, french, spanish, \
-             portuguese, russian",
+             portuguese, russian, german",
         ),
         (&["augment", "-l", "xx", &*spaced, &*out], "Unsupported language: 'xx'"),
         (
@@ -2227,11 +2290,15 @@ fn test_corpus_augment_and_join_errors() {
         ),
         (
             &["augment", "-l", "en", "--typeset", "1", &*spaced, &*out],
-            "--typeset is for french, spanish, russian, not for english",
+            "--typeset is for french, spanish, russian, german, not for english",
         ),
         (
             &["augment", "-l", "vi", "--style", "curly", &*spaced, &*out],
-            "--style is for french, spanish, russian, not for vietnamese",
+            "--style is for french, spanish, russian, german, not for vietnamese",
+        ),
+        (
+            &["augment", "-l", "fr", "--no-mend", &*spaced, &*out],
+            "--no-mend is for german, not for french",
         ),
         (
             &["augment", "-l", "fr", "--punctuation", "1", &*spaced, &*out],

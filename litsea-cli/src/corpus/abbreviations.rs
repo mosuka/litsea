@@ -13,13 +13,17 @@
 //! abbreviation whose last three letters are those of common words cannot be
 //! told from them and is not in the tables: `Mlle.` (`belle.`), `Srta.`
 //! (`puerta.`, `aberta.`), `Sres.` (`tres.`), `dra.` (`pedra.`), `стр.`
-//! (`министр.`), `тел.` (`хотел.`). One that is more frequent than such words
-//! is in the tables all the same, and the words keep their period too:
-//! `руб.` (`груб.`), `пос.` (`эпос.`).
+//! (`министр.`), `тел.` (`хотел.`), `franz.` (`Bilanz.`), `gest.` (`fest.`).
+//! One that is more frequent than such words is in the tables all the same,
+//! and the words keep their period too: `руб.` (`груб.`), `пос.` (`эпос.`).
 //!
 //! Before the period of a small letter (`с.`) the three characters include
 //! the end of the word before it. So the sentences copied for it are ones
 //! that have a word there, and not a number (`1990 г.`).
+//!
+//! German writes a period after an ordinal as well (`am 3. Oktober`), which is
+//! a word of the table like the others. The sentences that end after a word
+//! like it are those with a longer number (`1990.`).
 
 use std::collections::{BTreeMap, HashSet};
 
@@ -50,6 +54,16 @@ const RUSSIAN_INITIALS: &[&str] = &[
     "А.", "Б.", "В.", "Г.", "Д.", "Е.", "Ж.", "З.", "И.", "К.", "Л.", "М.", "Н.", "О.", "П.", "Р.",
     "С.", "Т.", "У.", "Ф.", "Х.", "Ц.", "Ч.", "Ш.", "Э.", "Ю.", "Я.",
 ];
+
+/// The days of a month, which cover the centuries.
+const ORDINALS: &[&str] = &[
+    "1.", "2.", "3.", "4.", "5.", "6.", "7.", "8.", "9.", "10.", "11.", "12.", "13.", "14.", "15.",
+    "16.", "17.", "18.", "19.", "20.", "21.", "22.", "23.", "24.", "25.", "26.", "27.", "28.",
+    "29.", "30.", "31.",
+];
+
+/// The abbreviations that UD German-GSD often has before a name.
+const GERMAN_TITLES: &[&str] = &["Dr.", "St."];
 
 pub(super) const ENGLISH: &[Group] = &[
     Group {
@@ -156,12 +170,95 @@ pub(super) const RUSSIAN: &[Group] = &[
     },
 ];
 
+/// `Art.` and `Jan.` are not in the table: `Art` is also a noun and `Jan` a
+/// name, which end sentences.
+///
+/// Only five sentences of the training data have an ordinal before a
+/// capitalized word, since the treebank cuts most of them in two, so the ones
+/// added with an ordinal are all copies of these.
+///
+/// With sentences that end after a unit of one letter (`700 m.`), a model cut
+/// the period of `200 v. Chr.`, which is far more frequent.
+pub(super) const GERMAN: &[Group] = &[
+    Group {
+        frequent: ORDINALS,
+        add: ORDINALS,
+        except: &[],
+        tag: Upos::ADJ,
+    },
+    Group {
+        frequent: INITIALS,
+        add: INITIALS,
+        except: &[],
+        tag: Upos::PROPN,
+    },
+    Group {
+        frequent: GERMAN_TITLES,
+        add: &[
+            "II.", "III.", "IV.", "VI.", "VII.", "VIII.", "IX.", "XI.", "XII.", "XIII.", "XIV.",
+            "XV.", "XVI.", "XVII.", "XVIII.", "XIX.", "XX.", "St.", "Chr.", "Prof.",
+        ],
+        except: &[],
+        tag: Upos::PROPN,
+    },
+    Group {
+        frequent: GERMAN_TITLES,
+        add: &[
+            "Dr.", "Dipl.", "Ing.", "Hr.", "Fr.", "Nr.", "Abs.", "Abb.", "Bd.", "Kap.", "Aufl.",
+            "Hrsg.", "Str.", "Tel.", "Mio.", "Mrd.", "Std.", "Jh.", "Jhs.", "Feb.", "Aug.",
+            "Sept.", "Okt.", "Nov.", "Dez.", "op.",
+        ],
+        except: &[],
+        tag: Upos::NOUN,
+    },
+    Group {
+        frequent: GERMAN_TITLES,
+        add: &["ca.", "evtl.", "ggf.", "bspw.", "insb.", "rd.", "usw.", "max."],
+        except: &[],
+        tag: Upos::ADV,
+    },
+    Group {
+        frequent: GERMAN_TITLES,
+        add: &["sog.", "ehem.", "Hl.", "hl.", "dt.", "engl.", "lat.", "griech.", "jap."],
+        except: &[],
+        tag: Upos::ADJ,
+    },
+    Group {
+        frequent: GERMAN_TITLES,
+        add: &[
+            "z.", "u.", "a.", "d.", "v.", "n.", "e.", "s.", "i.", "o.", "bzgl.", "inkl.", "zzgl.",
+        ],
+        except: &[],
+        tag: Upos::ADP,
+    },
+    Group {
+        frequent: GERMAN_TITLES,
+        add: &["bzw."],
+        except: &[],
+        tag: Upos::CCONJ,
+    },
+    Group {
+        frequent: GERMAN_TITLES,
+        add: &["vgl.", "geb."],
+        except: &[],
+        tag: Upos::VERB,
+    },
+];
+
 pub(super) const VIETNAMESE: &[Group] = &[Group {
     frequent: &["TP.", "tp."],
     add: &["TS.", "ThS.", "GS.", "PGS.", "BS.", "KS.", "LS."],
     except: &[],
     tag: Upos::NOUN,
 }];
+
+/// Whether a word is one of the abbreviations to add, without its period.
+pub(super) fn has_stem(groups: &[Group], word: &str) -> bool {
+    groups
+        .iter()
+        .flat_map(|group| group.add)
+        .any(|abbreviation| abbreviation.strip_suffix('.') == Some(word))
+}
 
 /// The place of a word: its line and its index there.
 type Place = (usize, usize);
@@ -340,7 +437,8 @@ fn is_name(line: &Line<'_>, index: usize) -> bool {
 
 /// Whether a word before the period of a sentence end looks like an
 /// abbreviation: it has the same last two letters. For an abbreviation that
-/// ends with a capital letter, any word does that ends with one (`TV`, `I`).
+/// ends with a capital letter, any word does that ends with one (`TV`, `I`),
+/// and for an ordinal any number of three characters or more (`1990`).
 fn is_like(word: &str, abbreviation: &str) -> bool {
     /// The last two characters in reverse order.
     fn ending(word: &str) -> Vec<char> {
@@ -350,6 +448,10 @@ fn is_like(word: &str, abbreviation: &str) -> bool {
     let last_is = |word: &str, is: fn(char) -> bool| word.ends_with(is);
     if last_is(stem, char::is_uppercase) {
         return last_is(word, char::is_uppercase) && (word.chars().count() > 1 || word == "I");
+    }
+    let is_digit = |c: char| c.is_ascii_digit();
+    if last_is(stem, is_digit) {
+        return last_is(word, is_digit) && word.chars().count() > 2;
     }
     last_is(word, char::is_alphabetic) && ending(word) == ending(stem)
 }
@@ -519,6 +621,11 @@ mod tests {
             ("ña", "Dña.", true),
             ("груб", "руб.", true),
             ("рубль", "руб.", false),
+            ("1990", "3.", true),
+            ("3,5", "13.", true),
+            ("13", "3.", false),
+            ("Mai", "3.", false),
+            ("1990", "Dr.", false),
         ] {
             if is_like(word, abbreviation) != expected {
                 failures.push(format!("{word} for {abbreviation}: not {expected}"));

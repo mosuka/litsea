@@ -171,6 +171,16 @@ echo "Он родился в 1990 году в Москве." | litsea segment ./
 Он   родился   в   1990   году   в   Москве .
 ```
 
+**ドイツ語:**
+
+```sh
+echo "Sie kam am 3. Mai 1990 nach Köln." | litsea segment ./models/german.model
+```
+
+```text
+Sie   kam   am   3.   Mai   1990   nach   Köln .
+```
+
 **古典チベット語:**
 
 ```sh
