@@ -1,5 +1,7 @@
 //! Mending sentences that a treebank does not have as its source had them.
 
+use litsea::Upos;
+
 use super::{Line, SPACE, Token, abbreviations};
 
 /// Mends a line, or returns `None` for one to leave out.
@@ -181,20 +183,175 @@ fn is_extra_space(line: &Line<'_>, index: usize) -> bool {
     mark == "/" || !is_dash && !NEXT_TO_HANGING_HYPHEN.contains(&beside)
 }
 
+/// Parts of a compound that are no words of their own: `al-Mutasim`,
+/// `pra-sejarah`. A capital letter is one too (`K-pop`).
+const PREFIXES: [&str; 28] = [
+    "ad", "al", "an", "anti", "antar", "ar", "as", "ash", "at", "az", "de", "e", "eks", "el", "ko",
+    "multi", "neo", "non", "pan", "pasca", "pra", "pro", "re", "se", "semi", "sub", "super",
+    "ultra",
+];
+
+/// Words that attach to the one before them, with a hyphen after an acronym
+/// or a foreign word: `PDB-nya`.
+const ENCLITICS: [&str; 6] = ["nya", "ku", "mu", "kah", "lah", "pun"];
+
+/// The months, which stand at the ends of a range: `Januari-September`.
+const INDONESIAN_MONTHS: [&str; 12] = [
+    "Januari",
+    "Februari",
+    "Maret",
+    "April",
+    "Mei",
+    "Juni",
+    "Juli",
+    "Agustus",
+    "September",
+    "Oktober",
+    "November",
+    "Desember",
+];
+
+/// Mends a line of Indonesian (issue #444).
+///
+/// The text of UD Indonesian-GSD has spaces around its hyphens and slashes and
+/// before its percent and degree signs (`2008 - 2012`, `95 %`), and it cuts the
+/// period off every abbreviation. UD Indonesian-CSUI and UD Indonesian-PUD have
+/// the text as it is written. So the spaces are closed and the periods put
+/// back, and the parts of a compound become one word, as they are in the other
+/// two (`pro-Beijing`, `APBN-P`), but not the ends of a range. A hyphen between
+/// two other words may be a dash and stays as it is.
+pub(super) fn indonesian(line: Line<'_>) -> Option<Line<'_>> {
+    let mut result = Line::with_capacity(line.len());
+    // The space before a mark, unless it is gone already.
+    let close = |result: &mut Line<'_>| {
+        result.pop_if(|last| last.is_space());
+    };
+    let mut index = 0;
+    while let Some(token) = line.get(index) {
+        // The words on the other sides of the spaces next to this one.
+        let before = match index.checked_sub(2) {
+            Some(before) if line[index - 1].is_space() => &*line[before].word,
+            _ => "",
+        };
+        let after = match line.get(index + 2) {
+            Some(after) if line[index + 1].is_space() => &*after.word,
+            _ => "",
+        };
+        let has_spaces = !before.is_empty() && !after.is_empty();
+        match &*token.word {
+            "-" if has_spaces && is_one_word(token, before, after) => {
+                close(&mut result);
+                if let Some(first) = result.last_mut() {
+                    if is_prefix(before) {
+                        first.tag = line[index + 2].tag;
+                    }
+                    first.word = format!("{}-{after}", first.word).into();
+                }
+                index += 2;
+            }
+            "-" | "–" if has_spaces && has_no_spaces(before, after) => {
+                close(&mut result);
+                result.push(token.clone());
+                index += 1;
+            }
+            "/" if has_spaces => {
+                close(&mut result);
+                result.push(token.clone());
+                index += 1;
+            }
+            "%" if starts_with_digit(before) => {
+                close(&mut result);
+                result.push(token.clone());
+            }
+            "°" if starts_with_digit(before) => {
+                close(&mut result);
+                result.push(token.clone());
+                if starts_with_digit(after) || matches!(after, "C" | "F") {
+                    index += 1;
+                }
+            }
+            // Not at the end of the line, where it ends the sentence.
+            "." if !after.is_empty() => match result.last_mut() {
+                Some(last) if keeps_period(&last.word, after) => {
+                    last.word = format!("{}.", last.word).into();
+                }
+                _ => result.push(token.clone()),
+            },
+            "``" | "''" => result.push(Token::new("\"", token.tag)),
+            _ => result.push(token.clone()),
+        }
+        index += 1;
+    }
+    Some(result)
+}
+
+fn is_prefix(word: &str) -> bool {
+    PREFIXES.contains(&&*word.to_lowercase())
+}
+
+fn is_enclitic(word: &str) -> bool {
+    ENCLITICS.contains(&&*word.to_lowercase())
+}
+
+fn starts_with_digit(word: &str) -> bool {
+    word.starts_with(|c: char| c.is_ascii_digit())
+}
+
+/// Whether two words of Indonesian with a spaced hyphen between them are one.
+fn is_one_word(hyphen: &Token<'_>, before: &str, after: &str) -> bool {
+    // `berturut - turut`: the treebank marks the hyphen of a word written in
+    // parts.
+    if hyphen.tag == Some(Upos::X) {
+        return [before, after].iter().all(|word| word.starts_with(char::is_alphabetic));
+    }
+    if has_no_spaces(before, after) {
+        return false;
+    }
+    let is_letter = before.len() == 1 && before.starts_with(char::is_uppercase);
+    if is_letter || is_prefix(before) {
+        return after.starts_with(char::is_alphanumeric);
+    }
+    before.starts_with(char::is_uppercase)
+        && (after.starts_with(char::is_uppercase) || starts_with_digit(after))
+}
+
+/// Whether the hyphen between two parts of Indonesian text is a word of its
+/// own that has no spaces: in a range of numbers or months (`2008-2012`,
+/// `XIII-XXII`, `Januari-September`), and before an attached word (`CEO-nya`).
+fn has_no_spaces(before: &str, after: &str) -> bool {
+    let is_roman = |word: &str| word.bytes().all(|byte| b"IVX".contains(&byte));
+    let is_month = |word: &str| INDONESIAN_MONTHS.contains(&word);
+    is_enclitic(after)
+        || starts_with_digit(before) && starts_with_digit(after)
+        || is_roman(before) && is_roman(after)
+        || is_month(before) && is_month(after)
+}
+
+/// Whether the period after a word in the middle of a line of Indonesian is a
+/// part of the word: after an abbreviation of the table, and after the initial
+/// of a name.
+fn keeps_period(word: &str, after: &str) -> bool {
+    if word.chars().count() == 1 {
+        return word.starts_with(char::is_uppercase) && after.starts_with(char::is_uppercase);
+    }
+    abbreviations::has_stem(abbreviations::INDONESIAN, word)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::corpus::testing::{line, text};
 
-    /// Mends a line whose words are separated by `|`.
-    fn mend(sentence: &str) -> Option<String> {
-        german(line(&sentence.replace('|', "\t"))).map(|line| text(&line).replace('\t', "|"))
+    fn check(cases: &[(&str, Option<&str>)]) {
+        check_with(german, cases);
     }
 
-    fn check(cases: &[(&str, Option<&str>)]) {
+    /// Checks the mending of lines whose words are separated by `|`.
+    fn check_with(mend: Mend, cases: &[(&str, Option<&str>)]) {
         let mut failures = Vec::new();
         for &(sentence, expected) in cases {
-            let mended = mend(sentence);
+            let mended =
+                mend(line(&sentence.replace('|', "\t"))).map(|line| text(&line).replace('\t', "|"));
             if mended.as_deref() != expected {
                 failures.push(format!("{sentence}: {mended:?}, not {expected:?}"));
             }
@@ -278,5 +435,100 @@ mod tests {
             ("Das| |ist| |Vitamin| |C|.", Some("Das| |ist| |Vitamin| |C|.")),
             ("Er| |starb| |am| |3|!", Some("Er| |starb| |am| |3|!")),
         ]);
+    }
+
+    #[test]
+    fn test_indonesian_hyphens() {
+        check_with(
+            indonesian,
+            &[
+                // Parts of one word: a prefix, a letter, two parts with a
+                // capital letter or a number.
+                ("pro| |-| |Beijing| |itu", Some("pro-Beijing| |itu")),
+                ("Al| |-| |Mutasim| |Pra| |-| |sejarah", Some("Al-Mutasim| |Pra-sejarah")),
+                ("K| |-| |pop", Some("K-pop")),
+                ("APBN| |-| |P| |MD| |-| |11", Some("APBN-P| |MD-11")),
+                ("Asia| |-| |Afrika| |-| |Eropa", Some("Asia-Afrika-Eropa")),
+                // The ends of a range, and an attached word.
+                ("2008| |-| |2012", Some("2008|-|2012")),
+                ("2008| |–| |2012", Some("2008|–|2012")),
+                ("abad| |V| |-| |XXI", Some("abad| |V|-|XXI")),
+                ("Januari| |-| |Mei| |2010", Some("Januari|-|Mei| |2010")),
+                ("PDB| |-| |nya", Some("PDB|-|nya")),
+                ("K| |-| |Nya| |Al| |-| |nya", Some("K|-|Nya| |Al|-|nya")),
+                // Only one of the two can end a range.
+                ("II| |-| |A| |Desember| |-| |Raya", Some("II-A| |Desember-Raya")),
+                ("Fase| |-| |II| |Awal| |-| |Mei", Some("Fase-II| |Awal-Mei")),
+                ("bab| |-| |2", Some("bab| |-| |2")),
+                // Maybe a dash.
+                ("rumah| |-| |besar", Some("rumah| |-| |besar")),
+                ("Jakarta| |-| |kota", Some("Jakarta| |-| |kota")),
+                ("Jakarta| |–| |Bogor", Some("Jakarta| |–| |Bogor")),
+                ("2008| |-| |sekarang", Some("2008| |-| |sekarang")),
+                // No space on one side, or no word.
+                ("pro|-| |Beijing| |-|2", Some("pro|-| |Beijing| |-|2")),
+                ("PDB|-| |nya", Some("PDB|-| |nya")),
+                ("al| |-| |\"", Some("al| |-| |\"")),
+                ("-| |Beijing| |-", Some("-| |Beijing| |-")),
+                ("", Some("")),
+            ],
+        );
+    }
+
+    /// The word has the tag of its last part after a prefix, and else that of
+    /// the first. The tag `X` of a hyphen marks the parts of one word.
+    #[test]
+    fn test_indonesian_tags() {
+        check_with(
+            indonesian,
+            &[
+                ("pro/X| |-/PUNCT| |Beijing/PROPN", Some("pro-Beijing/PROPN")),
+                ("MD/PROPN| |-/PUNCT| |11/NUM", Some("MD-11/PROPN")),
+                ("berturut/ADV| |-/X| |turut/ADV", Some("berturut-turut/ADV")),
+                ("besar/ADJ| |-/PUNCT| |kecil/ADJ", Some("besar/ADJ| |-/PUNCT| |kecil/ADJ")),
+                ("2/NUM| |-/X| |kali/NOUN", Some("2/NUM| |-/X| |kali/NOUN")),
+                ("``/PUNCT|ya/INTJ|''/PUNCT", Some("\"/PUNCT|ya/INTJ|\"/PUNCT")),
+            ],
+        );
+    }
+
+    #[test]
+    fn test_indonesian_marks() {
+        check_with(
+            indonesian,
+            &[
+                ("95| |%| |dan| |km| |/| |jam", Some("95|%| |dan| |km|/|jam")),
+                ("tanda| |%| |itu", Some("tanda| |%| |itu")),
+                ("km|/| |jam| |/|hari", Some("km|/| |jam| |/|hari")),
+                ("30| |°| |C| |ke| |utara", Some("30|°|C| |ke| |utara")),
+                ("30| |°| |15| |LU", Some("30|°|15| |LU")),
+                ("30| |°| |lintang", Some("30|°| |lintang")),
+                ("tanda| |°| |C", Some("tanda| |°| |C")),
+                // A mark after another one: its space is gone already.
+                ("a| |/| |/| |b", Some("a|/|/|b")),
+                ("a| |/| |-| |nya", Some("a|/|-|nya")),
+            ],
+        );
+    }
+
+    #[test]
+    fn test_indonesian_periods() {
+        check_with(
+            indonesian,
+            &[
+                (
+                    "Dr|.| |Sutomo| |dan| |B|.| |J|.| |Habibie",
+                    Some("Dr.| |Sutomo| |dan| |B.| |J.| |Habibie"),
+                ),
+                ("Agung| |A.S|.| |dan", Some("Agung| |A.S.| |dan")),
+                // The end of a sentence: after another word, before a word in
+                // lower case, and at the end of the line.
+                ("rumah|.| |Dia", Some("rumah|.| |Dia")),
+                ("vitamin| |B|.| |dan", Some("vitamin| |B|.| |dan")),
+                ("nilai| |x|.| |Dia", Some("nilai| |x|.| |Dia")),
+                ("Agung| |A.S|.", Some("Agung| |A.S|.")),
+                (".| |Dia", Some(".| |Dia")),
+            ],
+        );
     }
 }

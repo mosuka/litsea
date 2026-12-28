@@ -90,7 +90,7 @@ in a string that is two words, and a model learns which are.
 
 > **Why no WC for Korean, English and Thai?** Korean Hangul syllables are classified into only three types (E for six frequent particles, SN and SF), so WC features would add noise rather than useful signal. English measured the same outcome directly: a dev-split comparison scored 98.68% Word F1 with the 38 base templates versus 98.65% with the 38 plus WC -- see [English](../language-support/english.md#no-wc-features). For Thai the difference was within the standard error on the UD Thai-TUD dev split (82.76% without, 82.61% with) -- see [Thai](../language-support/thai.md#no-wc-features).
 >
-> **Which languages use TW?** The character trigrams were tried in every language of the time on the UD r2.18 dev splits, with the same epoch and pruning grids with and without them (issue #336). They raised the best Word F1 by more than one standard error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai (82.76% to 87.52%). For Chinese (90.19% to 90.05%) and Korean (99.88% to 99.87%) they did not help, so those two languages do not use them. Thai gains most: the UD Thai-TUD train split has only 148 distinct characters, so character pairs carry little word knowledge. Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German and Persian, added later, use them too (see below).
+> **Which languages use TW?** The character trigrams were tried in every language of the time on the UD r2.18 dev splits, with the same epoch and pruning grids with and without them (issue #336). They raised the best Word F1 by more than one standard error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai (82.76% to 87.52%). For Chinese (90.19% to 90.05%) and Korean (99.88% to 99.87%) they did not help, so those two languages do not use them. Thai gains most: the UD Thai-TUD train split has only 148 distinct characters, so character pairs carry little word knowledge. Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian and Indonesian, added later, use them too (see below).
 >
 > **Why QW for Thai and Lao only?** The character 4-grams were tried in every language of the time on the same dev splits, on top of each language's other templates and with the same grids with and without them (issue #343). They raised the best Word F1 by more than one standard error for Thai (87.54% to 88.44%) and English (98.86% to 98.95%), but not for Japanese (96.82% to 96.71%), Chinese (90.25% to 90.09%) or Korean (99.88% to 99.87%). On the test split, the English model retrained with them scored 98.60% against 98.59% without, for 14% more segmentation instructions and twice the file size, so English does not use them. Their gain comes with larger models: at the feature counts of the models trained without them (10,000 for English, 20,000 for Thai), they did not help.
 >
@@ -106,7 +106,9 @@ in a string that is two words, and a model learns which are.
 >
 > **Why SY and TW for Classical Tibetan?** Classical Tibetan (issue #416) writes a mark after each syllable, which takes one of the three characters a template sees before the gap. On texts held out of training, the best settings without `SY` scored 90.03% Word F1, with `SY1` to `SY3` 91.61%, and with `SY1` to `SY7` 93.01%. On top of those, leaving out `TW` lowered it by 0.35 points (standard error 0.04), and `QW` and `WC` did not raise it -- see [Classical Tibetan](../language-support/classical-tibetan.md#how-the-settings-were-chosen). The languages that do not mark the ends of syllables were not tried with `SY`.
 >
-> **Why WD1 for Persian?** Persian (issue #463) is written with spaces between words, but a pronoun or a form of the copula is attached to the word before it: `کتابش` (his book) is two words, and `دانش` (knowledge) is one. The three characters on each side of a gap are not enough to tell the two apart. On the UD Persian-PerDT dev split, `WD1` raised the F1 of the boundaries without a space from 87.3% to 89.6%, and the Word F1 from 99.47% to 99.58%. On top of it, `QW` and `WC` gained nothing beyond the standard error -- see [Persian](../language-support/persian.md#how-the-settings-were-chosen). The other languages were not tried with `WD1`.
+> **Why WD1 for Persian?** Persian (issue #463) is written with spaces between words, but a pronoun or a form of the copula is attached to the word before it: `کتابش` (his book) is two words, and `دانش` (knowledge) is one. The three characters on each side of a gap are not enough to tell the two apart. On the UD Persian-PerDT dev split, `WD1` raised the F1 of the boundaries without a space from 87.3% to 89.6%, and the Word F1 from 99.47% to 99.58%. On top of it, `QW` and `WC` gained nothing beyond the standard error -- see [Persian](../language-support/persian.md#how-the-settings-were-chosen).
+>
+> **Why WD1 for Indonesian?** Indonesian (issue #444) attaches pronouns and particles to words in the same way: the `ku` of `rumahku` (my house) is a word, and that of `buku` (book) is not. On held-out sentences, `WD1` raised the F1 of the boundaries without a space from 90.5% to 92.6% on UD Indonesian-GSD and from 91.5% to 92.6% on the news of UD Indonesian-PUD. On top of it, `QW` and `WC` gained nothing beyond the standard error here either -- see [Indonesian](../language-support/indonesian.md#how-the-settings-were-chosen). The languages other than these two were not tried with `WD1`.
 
 ### Total Feature Count
 
@@ -114,8 +116,8 @@ A language has the 38 base templates and those of the groups it uses: 46 for Jap
 
 The Vietnamese `SY` features occur only at the gaps next to a space;
 every other gap has the 38 base features. Those of Classical Tibetan occur
-only at the gap after a tsheg, and the Persian `WD1` only at the gaps inside a
-unit.
+only at the gap after a tsheg, and the `WD1` of Persian and Indonesian only at
+the gaps inside a unit.
 
 A model with `TW*` features starts with the line `litsea-segmentation v2`, one with `QW*` features with `litsea-segmentation v3`, one with `SY1` to `SY3` features with `litsea-segmentation v4`, and one with `SY4` to `SY7` features with `litsea-segmentation v5`. litsea 0.16.0 and earlier refuse to load any of them, and litsea 0.20.0 and earlier refuse v5 (see [Model File Format](../advanced/model-file-format.md)).
 
@@ -160,6 +162,7 @@ TW3:はテス    ← The characters at positions i-1..i+1 are "はテス"
 SY3:hôm nay   ← The units around the space are "hôm" and "nay" (Vietnamese)
 SY6:ཐོས པའི   ← The two units before the tsheg's gap are "ཐོས" and "པའི" (Classical Tibetan)
 WD1:کتاب ش    ← The gap is inside the unit "کتابش", before "ش" (Persian)
+WD1:rumah ku  ← The gap is inside the unit "rumahku", before "ku" (Indonesian)
 ```
 
 ## Sliding Window Layout

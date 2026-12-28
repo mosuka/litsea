@@ -2,8 +2,10 @@
 //! languages written with spaces in which some word boundaries have none.
 //!
 //! In Persian, `کتابش` (his book) is two words, `کتاب` and `ش`, and `دانش`
-//! (knowledge) is one. The other templates read three characters to each side
-//! of a gap, which are not enough to tell the two apart. `WD1` reads the unit
+//! (knowledge) is one. In Indonesian (issue #444), `rumahnya` (his house) is
+//! `rumah` and `nya`, and `bertanya` (ask) is one word. The other templates
+//! read three characters to each side of a gap, which are not enough to tell
+//! the two apart. `WD1` reads the unit
 //! (the maximal run of the characters of [`is_syllable_char`]), with the place
 //! of the gap in it.
 //!

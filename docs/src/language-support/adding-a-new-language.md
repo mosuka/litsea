@@ -197,7 +197,10 @@ Issue #463 added `WD1` for Persian, which is written with spaces but attaches
 pronouns to the word before them. For such a language, count the word boundaries
 of the treebank that have no space and no punctuation, and score a model on those
 alone too: a gain there hardly shows in the Word F1 (see
-[Persian](persian.md#words-that-meet-without-a-space)).
+[Persian](persian.md#words-that-meet-without-a-space)). Issue #444 uses it for
+Indonesian too, and adds sentences to the corpus for the attached words that
+news and encyclopedia articles hardly have (`litsea-cli/src/corpus/attached.rs`;
+see [Indonesian](indonesian.md#words-that-meet-without-a-space)).
 As a starting heuristic: if your language's character types have enough
 variety to make WC features informative, include them; if your type
 system is low-entropy (like Korean's/English's dominant "SN"/"A" or
@@ -271,9 +274,10 @@ punctuation attached (`litsea corpus augment`; see
 [Vietnamese](vietnamese.md#punctuation)). UD German-GSD has spaces around the
 hyphens of compounds, and sentences cut in two after the number of a day, so
 the German corpus is mended first (`litsea-cli/src/corpus/mend.rs`; see
-[German](german.md#the-text-of-the-treebank)).
+[German](german.md#the-text-of-the-treebank)), and so is the Indonesian one (see
+[Indonesian](indonesian.md#the-text-of-the-treebanks)).
 
-`scripts/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`, `fr`, `fr-parisstories`, `fr-rhapsodie`, `es`, `es-gsd`, `pt`, `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks`, `pt-alienista`, `ru`, `ru-taiga`, `de`, `de-pud`, `fa`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no `r2.19` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK and German-PUD, which have only a test split, it prints the path of the test split.
+`scripts/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`, `fr`, `fr-parisstories`, `fr-rhapsodie`, `es`, `es-gsd`, `pt`, `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks`, `pt-alienista`, `ru`, `ru-taiga`, `de`, `de-pud`, `fa`, `id`, `id-csui`, `id-pud`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no `r2.19` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK, German-PUD and Indonesian-PUD, which have only a test split, it prints the path of the test split.
 
 **If the source treebank has multiword tokens (contractions, clitics),
 check how many of them `litsea corpus convert` keeps whole.** UD CoNLL-U

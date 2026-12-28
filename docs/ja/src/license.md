@@ -24,7 +24,7 @@ All rights reserved.
 
 ## 評価データ（CC BY-SA 4.0）
 
-`resources/eval/` の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD、Classical_Chinese-Kyoto、Vietnamese-VTB、French-GSD、Spanish-GSD、Portuguese-Alienista、Russian-GSD、German-PUD の各ツリーバンクのテスト分割と、テスト分割しかない UD Cantonese-HK ツリーバンクの全体から作成したものです（同梱の広東語のモデルはこの全体で学習しているので、そのゴールドファイルは held-out ではありません）。古典チベット語とドイツ語のファイル（下を参照）を除き、これらは上記のライセンスではなく、元のツリーバンクのライセンスである [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) の下でライセンスされています。Classical_Chinese-Kyoto では、ツリーバンクの `LICENSE.txt` は CC BY-SA 4.0 ですが、README のメタデータには "License: PD" とあります。そのゴールドファイルは `LICENSE.txt` に従います。詳細は [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md) を参照してください。
+`resources/eval/` の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD、Classical_Chinese-Kyoto、Vietnamese-VTB、French-GSD、Spanish-GSD、Portuguese-Alienista、Russian-GSD、German-PUD、Indonesian-PUD の各ツリーバンクのテスト分割と、テスト分割しかない UD Cantonese-HK ツリーバンクの全体から作成したものです（同梱の広東語のモデルはこの全体で学習しているので、そのゴールドファイルは held-out ではありません）。古典チベット語、ドイツ語、インドネシア語のファイル（下を参照）を除き、これらは上記のライセンスではなく、元のツリーバンクのライセンスである [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) の下でライセンスされています。Classical_Chinese-Kyoto では、ツリーバンクの `LICENSE.txt` は CC BY-SA 4.0 ですが、README のメタデータには "License: PD" とあります。そのゴールドファイルは `LICENSE.txt` に従います。詳細は [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md) を参照してください。
 
 ## フランス語の学習データ（CC BY-SA 4.0）
 
@@ -80,6 +80,16 @@ UD Spanish-AnCora は、バルセロナ大学の AnCora コーパスを変換し
 - **テキストそのもの**: 著者や出版社による記述は見つかりませんでした。
 
 モデルは、UD のツリーバンクを、公開されたライセンスのもとで使って学習しています。文にはニュースの人名を含むものもあるため、このリポジトリには入れていません。スクリプトがツリーバンクからゴールドファイルを作り直します（[ペルシア語](language-support/persian.md#学習済みモデル)を参照）。
+
+## インドネシア語の学習データ（CC BY-SA 4.0 と CC BY-SA 3.0）
+
+同梱のインドネシア語のモデル（`indonesian.model`、`indonesian_pos.model`）は、UD Indonesian-GSD と Indonesian-CSUI の学習分割（どちらも [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)）と、UD Indonesian-PUD のニュース（[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)）で学習しています。テキストそのものの権利について、2026 年 12 月の時点で分かったことは次のとおりです:
+
+- **GSD**: README は、Google はアノテーションにライセンスを与え、元のコンテンツの所有権も著作権も主張しないとしています。
+- **CSUI**: ニュースで、多くは経済のものです。インドネシア大学の[以前のツリーバンク](https://github.com/famrashel/idn-treebank)から、[Kethu](https://github.com/ialfina/kethu) を経て作られました。前者のライセンスは商用の利用を認めない [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) で、後者の利用条件は、許可なしに写しを他人と共有することを認めていません。どちらの作成者も、CC BY-SA 4.0 でライセンスされた UD のリリースの貢献者に名を連ねています。この違いを説明する記述は見つかりませんでした。モデルは UD のリリースで学習しています。
+- **PUD**: ニュースと Wikipedia の文を、ツリーバンクのために翻訳したものです。README は、Google は文とその翻訳の所有権も著作権も主張せず、文の中には法域によって著作権のあるものがあるかもしれないとしたうえで、CC BY-SA 3.0 で提供するとしています。
+
+`resources/eval/` のインドネシア語のファイルにあるのは、UD Indonesian-PUD の Wikipedia の 500 文で、CC BY-SA 3.0 でライセンスされています。GSD と CSUI のテスト分割は、このリポジトリにはありません。スクリプトがツリーバンクから作り直します（[インドネシア語](language-support/indonesian.md#学習済みモデル)を参照）。
 
 ## ラオ語の学習データ（CC BY 4.0）
 

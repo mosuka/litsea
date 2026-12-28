@@ -58,21 +58,23 @@ litsea train -l korean corpus.tsv my.model
 
 The corpora of some bundled models have further steps:
 
-- The English, Vietnamese, French, Spanish, Portuguese, Russian and German
-  corpora pass through `litsea corpus augment`, which mends the text of the
-  German one, attaches the punctuation in a quarter of the Vietnamese sentences,
+- The English, Vietnamese, French, Spanish, Portuguese, Russian, German and
+  Indonesian corpora pass through `litsea corpus augment`, which mends the text of
+  the German and the Indonesian one, attaches the punctuation in a quarter of the Vietnamese sentences,
   rewrites half of the French, Spanish, Russian and German ones in typeset
-  styles, and adds sentences for abbreviations such as `Prof.` in all seven (see
+  styles, writes `persen` as `%` in some of the Indonesian ones, and adds
+  sentences for abbreviations such as `Prof.` in all eight, and in Indonesian for
+  attached words such as the `ku` of `rumahku` (see
   [Preparing a
   Corpus](training-guide/preparing-corpus.md#what-treebanks-do-not-show)).
-- Those seven, the Korean and the Persian one then pass through `litsea corpus join`, which
+- Those eight, the Korean and the Persian one then pass through `litsea corpus join`, which
   puts some of the sentences into one line (see [Preparing a
   Corpus](training-guide/preparing-corpus.md#several-sentences-per-line)).
 - The Classical Chinese corpus adds the same text as paragraphs after the
   sentences (`litsea corpus convert --paragraphs`; see [Preparing a
   Corpus](training-guide/preparing-corpus.md#one-paragraph-per-line)).
 - Some corpora join several treebanks: two for Chinese, Spanish and Russian,
-  three for French and six for Portuguese.
+  three for French and Indonesian and six for Portuguese.
 - The Russian corpus has UD Russian-GSD and the short texts of UD
   Russian-Taiga three times, after the books of Taiga.
 - The German corpus leaves out the news of UD German-GSD.

@@ -1034,6 +1034,7 @@ mod tests {
             (Language::Russian, with(&tw)),
             (Language::German, with(&tw)),
             (Language::Persian, with(&tw)),
+            (Language::Indonesian, with(&tw)),
         ];
         let languages: Vec<Language> = expected.iter().map(|(language, _)| *language).collect();
         assert_eq!(languages, Language::ALL, "a language has no expected templates");
@@ -1059,8 +1060,10 @@ mod tests {
             let tibetan = language == Language::ClassicalTibetan;
             assert_eq!(language.templates().sy, vietnamese || tibetan, "{language}");
             assert_eq!(language.templates().sy_wide, tibetan, "{language}");
-            // WD1 is outside TEMPLATES too, and only Persian uses it (#463).
-            assert_eq!(language.templates().wd, language == Language::Persian, "{language}");
+            // WD1 is outside TEMPLATES too; only Persian (#463) and Indonesian
+            // (#444) use it.
+            let wd = matches!(language, Language::Persian | Language::Indonesian);
+            assert_eq!(language.templates().wd, wd, "{language}");
             let joint = vietnamese || language == Language::Lao;
             assert_eq!(language.joint_spaces(), joint, "{language}");
         }

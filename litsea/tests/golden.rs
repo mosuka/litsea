@@ -1212,6 +1212,80 @@ fn golden_segment_persian() {
 }
 
 #[test]
+fn golden_segment_indonesian() {
+    // Pins the current output of indonesian.model (issue #444), trained on UD
+    // Indonesian-GSD, UD Indonesian-CSUI and the news of UD Indonesian-PUD.
+    // Spaces come back as their own tokens, as for French.
+    let segmenter = segmenter(Language::Indonesian, "indonesian.model");
+    assert_segment(
+        &segmenter,
+        &[
+            // Attached pronouns and particles.
+            (
+                "Rumahnya besar, tetapi apakah itu rumahmu?",
+                &[
+                    "Rumah", "nya", " ", "besar", ",", " ", "tetapi", " ", "apa", "kah", " ",
+                    "itu", " ", "rumah", "mu", "?",
+                ],
+            ),
+            // Words that end like them.
+            (
+                "Mereka bertanya kepada sekolah itu.",
+                &["Mereka", " ", "bertanya", " ", "kepada", " ", "sekolah", " ", "itu", "."],
+            ),
+            // Repeated words, one with a pronoun.
+            (
+                "Anak-anak membaca buku-bukunya.",
+                &["Anak-anak", " ", "membaca", " ", "buku-buku", "nya", "."],
+            ),
+            // A title, initials and a date.
+            (
+                "Dr. Sutomo dan B.J. Habibie datang pada 3 Mei 1990.",
+                &[
+                    "Dr.", " ", "Sutomo", " ", "dan", " ", "B.J.", " ", "Habibie", " ", "datang",
+                    " ", "pada", " ", "3", " ", "Mei", " ", "1990", ".",
+                ],
+            ),
+            // Two sentences, the first of which ends with a word and a pronoun.
+            (
+                "Dia menjual rumahnya. Lalu dia pergi.",
+                &[
+                    "Dia", " ", "menjual", " ", "rumah", "nya", ".", " ", "Lalu", " ", "dia", " ",
+                    "pergi", ".",
+                ],
+            ),
+            // A decimal, a percent sign, a thousands separator and a range of years.
+            (
+                "Harga naik 7,3% menjadi Rp1.500 pada 2008-2012.",
+                &[
+                    "Harga", " ", "naik", " ", "7,3", "%", " ", "menjadi", " ", "Rp", "1.500", " ",
+                    "pada", " ", "2008", "-", "2012", ".",
+                ],
+            ),
+            // Quotation marks.
+            (
+                "“Baiklah,” kata ibuku.",
+                &["“", "Baik", "lah", ",", "”", " ", "kata", " ", "ibuku", "."],
+            ),
+            // A pronoun before a verb is cut off some verbs only (see the documentation).
+            (
+                "Kulihat dia, lalu kukatakan itu.",
+                &["Kulihat", " ", "dia", ",", " ", "lalu", " ", "ku", "katakan", " ", "itu", "."],
+            ),
+            // An abbreviation, cut at its period (see the documentation).
+            (
+                "Beras, gula, dll. dijual di pasar.",
+                &[
+                    "Beras", ",", " ", "gula", ",", " ", "dll", ".", " ", "dijual", " ", "di", " ",
+                    "pasar", ".",
+                ],
+            ),
+        ],
+    );
+    assert!(segmenter.segment("").is_empty());
+}
+
+#[test]
 fn golden_segment_with_pos_japanese_two_stage() {
     let segmenter = segmenter(Language::Japanese, "japanese_pos.model");
     assert_segment_with_pos(
@@ -2755,6 +2829,195 @@ fn golden_segment_with_pos_persian_two_stage() {
                     ("زندگی", "NOUN"),
                     (" ", "X"),
                     ("می\u{200C}کرد", "VERB"),
+                    (".", "PUNCT"),
+                ],
+            ),
+        ],
+    );
+    assert!(segmenter.segment_with_pos("").expect("a POS model").is_empty());
+}
+
+#[test]
+fn golden_segment_with_pos_indonesian_two_stage() {
+    // Pins the current output of indonesian_pos.model (issue #444), trained on
+    // the same corpus as indonesian.model.
+    let segmenter = segmenter(Language::Indonesian, "indonesian_pos.model");
+    assert_segment_with_pos(
+        &segmenter,
+        &[
+            // Attached pronouns and particles.
+            (
+                "Rumahnya besar, tetapi apakah itu rumahmu?",
+                &[
+                    ("Rumah", "NOUN"),
+                    ("nya", "PRON"),
+                    (" ", "X"),
+                    ("besar", "ADJ"),
+                    (",", "PUNCT"),
+                    (" ", "X"),
+                    ("tetapi", "CCONJ"),
+                    (" ", "X"),
+                    ("apa", "ADV"),
+                    ("kah", "PART"),
+                    (" ", "X"),
+                    ("itu", "DET"),
+                    (" ", "X"),
+                    ("rumah", "NOUN"),
+                    ("mu", "PRON"),
+                    ("?", "PUNCT"),
+                ],
+            ),
+            // Words that end like them.
+            (
+                "Mereka bertanya kepada sekolah itu.",
+                &[
+                    ("Mereka", "PRON"),
+                    (" ", "X"),
+                    ("bertanya", "VERB"),
+                    (" ", "X"),
+                    ("kepada", "ADP"),
+                    (" ", "X"),
+                    ("sekolah", "NOUN"),
+                    (" ", "X"),
+                    ("itu", "DET"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Repeated words, one with a pronoun.
+            (
+                "Anak-anak membaca buku-bukunya.",
+                &[
+                    ("Anak-anak", "NOUN"),
+                    (" ", "X"),
+                    ("membaca", "VERB"),
+                    (" ", "X"),
+                    ("buku-buku", "NOUN"),
+                    ("nya", "PRON"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // A title, initials and a date.
+            (
+                "Dr. Sutomo dan B.J. Habibie datang pada 3 Mei 1990.",
+                &[
+                    ("Dr.", "PROPN"),
+                    (" ", "X"),
+                    ("Sutomo", "PROPN"),
+                    (" ", "X"),
+                    ("dan", "CCONJ"),
+                    (" ", "X"),
+                    ("B.J.", "PROPN"),
+                    (" ", "X"),
+                    ("Habibie", "PROPN"),
+                    (" ", "X"),
+                    ("datang", "VERB"),
+                    (" ", "X"),
+                    ("pada", "ADP"),
+                    (" ", "X"),
+                    ("3", "NUM"),
+                    (" ", "X"),
+                    ("Mei", "PROPN"),
+                    (" ", "X"),
+                    ("1990", "NUM"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Two sentences, the first of which ends with a word and a pronoun.
+            (
+                "Dia menjual rumahnya. Lalu dia pergi.",
+                &[
+                    ("Dia", "PRON"),
+                    (" ", "X"),
+                    ("menjual", "VERB"),
+                    (" ", "X"),
+                    ("rumah", "NOUN"),
+                    ("nya", "PRON"),
+                    (".", "PUNCT"),
+                    (" ", "X"),
+                    ("Lalu", "SCONJ"),
+                    (" ", "X"),
+                    ("dia", "PRON"),
+                    (" ", "X"),
+                    ("pergi", "VERB"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // A decimal, a percent sign, a thousands separator and a range of years.
+            (
+                "Harga naik 7,3% menjadi Rp1.500 pada 2008-2012.",
+                &[
+                    ("Harga", "NOUN"),
+                    (" ", "X"),
+                    ("naik", "VERB"),
+                    (" ", "X"),
+                    ("7,3", "NUM"),
+                    ("%", "SYM"),
+                    (" ", "X"),
+                    ("menjadi", "VERB"),
+                    (" ", "X"),
+                    ("Rp", "NOUN"),
+                    ("1.500", "NUM"),
+                    (" ", "X"),
+                    ("pada", "ADP"),
+                    (" ", "X"),
+                    ("2008", "NUM"),
+                    ("-", "PUNCT"),
+                    ("2012", "NUM"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Quotation marks.
+            (
+                "“Baiklah,” kata ibuku.",
+                &[
+                    ("“", "PUNCT"),
+                    ("Baik", "CCONJ"),
+                    ("lah", "PART"),
+                    (",", "PUNCT"),
+                    ("”", "PUNCT"),
+                    (" ", "X"),
+                    ("kata", "VERB"),
+                    (" ", "X"),
+                    ("ibuku", "NOUN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // A pronoun before a verb is cut off some verbs only (see the documentation).
+            (
+                "Kulihat dia, lalu kukatakan itu.",
+                &[
+                    ("Kulihat", "PROPN"),
+                    (" ", "X"),
+                    ("dia", "PRON"),
+                    (",", "PUNCT"),
+                    (" ", "X"),
+                    ("lalu", "VERB"),
+                    (" ", "X"),
+                    ("ku", "PRON"),
+                    ("katakan", "VERB"),
+                    (" ", "X"),
+                    ("itu", "DET"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // An abbreviation, cut at its period (see the documentation).
+            (
+                "Beras, gula, dll. dijual di pasar.",
+                &[
+                    ("Beras", "NOUN"),
+                    (",", "PUNCT"),
+                    (" ", "X"),
+                    ("gula", "NOUN"),
+                    (",", "PUNCT"),
+                    (" ", "X"),
+                    ("dll", "NOUN"),
+                    (".", "PUNCT"),
+                    (" ", "X"),
+                    ("dijual", "VERB"),
+                    (" ", "X"),
+                    ("di", "ADP"),
+                    (" ", "X"),
+                    ("pasar", "NOUN"),
                     (".", "PUNCT"),
                 ],
             ),

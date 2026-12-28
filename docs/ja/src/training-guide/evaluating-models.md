@@ -123,6 +123,11 @@ Wikipedia の文です。GSD の test 分割は、ほとんどが研究用に限
 境界 F1 は 99.91% で、空白と句読点の前後で切るだけの規則の単語 F1 は 98.10% です
 （コマンドは[ペルシア語](../language-support/persian.md#学習済みモデル)を参照）。
 
+インドネシア語も同じプロトコルを使い、UD Indonesian-GSD と Indonesian-CSUI の train 分割と、UD
+Indonesian-PUD のニュースで学習しています。ゴールドファイルは PUD の残り半分、Wikipedia の文です。学習
+データと同じように直した GSD の test 分割での `indonesian.model` の単語 F1 は 99.57%、CSUI の test 分割
+では 99.42% です（[インドネシア語](../language-support/indonesian.md#学習済みモデル)を参照）。
+
 古典中国語はここでは文ごとに採点しています。その test 分割は train 分割と作品を
 共有しているため、このスコアはモデルが学習で見た作品に対するものです。学習から
 除いた作品では、`classical_chinese.model` は平均 95.16%、作品ごとには 81.59% から

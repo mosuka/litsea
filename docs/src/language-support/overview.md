@@ -22,6 +22,7 @@ Litsea supports word segmentation and POS tagging for the languages below throug
 | Russian | `Language::Russian` | `russian`, `ru` | 42 | 99.28% (GSD); 99.23% (Taiga) |
 | German | `Language::German` | `german`, `de` | 42 | 99.83% (PUD, Wikipedia); 99.91% (GSD) |
 | Persian | `Language::Persian` | `persian`, `fa` | 43 | 99.76% |
+| Indonesian | `Language::Indonesian` | `indonesian`, `id` | 43 | 99.63% (PUD, Wikipedia); 99.57% (GSD), 99.42% (CSUI) |
 
 "Feature Templates" is the number of feature templates the language can use (the `templates` of its settings under `litsea/src/language/`), not the number of features in a model. A model trained tag-free uses 16 fewer, since it leaves out the templates that read previous boundary decisions; [How Languages Differ](#how-languages-differ) lists which bundled models are.
 
@@ -44,6 +45,8 @@ The Russian models are trained on two UD treebanks, mostly on books; their score
 The German models are trained on the reviews and the web text of UD German-GSD, whose text is not that of its source and is mended first; the figure on GSD is on its test split, mended the same way (see [German](german.md#the-text-of-the-treebank)).
 
 The Persian models are trained and scored on UD Persian-PerDT. Its test split is not in the repository; [Persian](persian.md#pre-trained-models) has the commands that rebuild it.
+
+The Indonesian models are trained on two UD treebanks and the news of a third, and the text of the largest, UD Indonesian-GSD, is not that of its source and is mended first; the figure on GSD is on its test split, mended the same way (see [Indonesian](indonesian.md#the-text-of-the-treebanks)).
 
 The Classical Tibetan models are trained on the whole of a corpus of four texts, so the figure comes from models trained the same way on part of it: each group of texts (three groups, two of the texts having one author) is scored by a model trained on the others, on the last fifth of its pages (see [Classical Tibetan](classical-tibetan.md#pre-trained-models)). The models are for Classical, not modern, Tibetan.
 
@@ -100,6 +103,7 @@ Each language defines its own **character type patterns** that classify characte
 | `russian` | 7 (French's, with Cyrillic letters) | `match` on the Cyrillic letters, then French's function |
 | `german` | 7 (French's) | French's function |
 | `persian` | 7 (French's, with the letters, digits and marks of the Arabic script) | `match` on those, then French's function |
+| `indonesian` | 7 (French's) | French's function |
 
 The languages also differ in the feature templates they use, in how they apply a user dictionary, and in how their bundled models are trained:
 
@@ -121,6 +125,7 @@ The languages also differ in the feature templates they use, in how they apply a
 | `russian` | No | Yes | No | No | No | Yes | Yes | Yes |
 | `german` | No | Yes | No | No | No | Yes | Yes | Yes |
 | `persian` | No | Yes | No | No | Yes | Yes | Yes | Yes |
+| `indonesian` | No | Yes | No | No | Yes | Yes | Yes | Yes |
 
 - **`WC`, `TW`, `QW`, `SY`, `WD`**: the groups of feature templates that the language adds to the 38 base templates: 4, 4, 3, 3 and 1 templates, and 7 for the `SY` of Classical Tibetan (see [Feature Extraction](../algorithm/feature-extraction.md))
 - **User words at unit boundaries**: a registered word applies only where it starts and ends at the edge of a run of letters, digits, combining marks and zero-width joiners and non-joiners (issue #357). In the other languages it applies wherever its characters occur (see [User Dictionary](../litsea/segmenter.md#user-dictionary))
@@ -151,7 +156,7 @@ error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai
 (82.76% to 87.52%), and did not help Chinese (90.19% to 90.05%) or Korean
 (99.88% to 99.87%). Lao, added later, uses them as Thai does (see
 [Why Lao Uses Thai's Templates](#why-lao-uses-thais-templates)), and so
-do French (see [Why French Sorts Characters Differently](#why-french-sorts-characters-differently)), Spanish, Portuguese, Russian, German and Persian. For
+do French (see [Why French Sorts Characters Differently](#why-french-sorts-characters-differently)), Spanish, Portuguese, Russian, German, Persian and Indonesian. For
 Classical Tibetan they raised the Word F1 by 0.35 points on top of `SY`
 (standard error 0.04). See [Feature
 Extraction](../algorithm/feature-extraction.md#language-specific-features).
@@ -203,7 +208,7 @@ Tibetan](classical-tibetan.md#syllable-features).
 The other languages do not mark the ends of syllables and were not tried
 with `SY`.
 
-### Why Persian Has a WD Feature
+### Why Persian and Indonesian Have a WD Feature
 
 Persian (issue #463) is written with spaces between words, but some words are
 attached to the one before them: `کتابش` (his book) is `کتاب` and `ش`, while the
@@ -216,7 +221,14 @@ Wikipedia text, most of the frequent words that the model without it cut in the
 wrong place stay whole. See
 [Persian](persian.md#words-that-meet-without-a-space).
 
-The other languages were not tried with it.
+Indonesian (issue #444) attaches pronouns and particles in the same way:
+`rumahku` (my house) is `rumah` and `ku`, while `buku` (book) is one word. On
+held-out sentences, `WD1` raised the F1 of the boundaries without a space from
+90.5% to 92.6% on UD Indonesian-GSD and from 91.5% to 92.6% on the news of UD
+Indonesian-PUD. See
+[Indonesian](indonesian.md#words-that-meet-without-a-space).
+
+The languages other than these two were not tried with it.
 
 ### Why Cantonese Has Its Own Function Words
 
@@ -264,4 +276,6 @@ English's types put in `O`; see [Russian](russian.md#character-types). German
 (issue #439) uses French's types as they are, which gave the same scores as
 English's; see [German](german.md#character-types). Persian (issue #463) has them
 with the letters, digits and marks of the Arabic script in the classes of the
-Latin ones; see [Persian](persian.md#character-types).
+Latin ones; see [Persian](persian.md#character-types). Indonesian (issue #444)
+uses French's types as they are; see
+[Indonesian](indonesian.md#character-types).

@@ -109,6 +109,12 @@ echo "Sie kam am 3. Mai 1990 nach Köln." | litsea segment ./models/german.model
 echo "این چیست؟ آن کتاب من است." | litsea segment ./models/persian.model
 ```
 
+**Indonesian:**
+
+```sh
+echo "Rumahnya terletak di Jakarta." | litsea segment ./models/indonesian.model
+```
+
 ### POS Tagging
 
 With a [POS model](../algorithm/two-stage-tagging.md) (`<language>_pos.model`), `segment` gives each word its POS tag too:

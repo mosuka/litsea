@@ -441,6 +441,27 @@ treebank: `کتابش` (his book) is `کتاب` and `ش`. The Arabic letters `ي
 [Persian](language-support/persian.md) for the commands that rebuild it, the
 choices on the dev split and the sources of the text.
 
+### indonesian.model
+
+| Property | Value |
+|----------|-------|
+| Language | Indonesian (Bahasa Indonesia) |
+| Training Corpus | UD Indonesian-GSD train, UD Indonesian-CSUI train and the news of UD Indonesian-PUD (space-preserving TSV corpus, 5,638 sentences), the text of GSD mended, `persen` written as `%` in 79 sentences, 1,160 sentences added for abbreviations and 240 for attached words, some joined into one line (5,290 lines) |
+| Epochs | 20 |
+| Feature Templates | tag-free (pointwise), the base templates, the `TW` character trigrams and `WD1`, as for Persian: no WC features |
+| Pruned To | not pruned (9,876 features) |
+| Word F1 (held-out) | 99.63% (PUD, Wikipedia); 99.57% (GSD); 99.42% (CSUI) |
+| Boundary F1 (held-out) | 99.86% (PUD, Wikipedia); 99.84% (GSD); 99.79% (CSUI) |
+| File Size | ~275 KB |
+
+Indonesian is written with spaces between words, so the model is trained and
+evaluated on the space-preserving corpus like French, with its character types
+(issue #444). Pronouns and particles attached to a word are words of their own, as
+in the treebanks: `rumahnya` (his house) is `rumah` and `nya`. The gold file has the
+500 Wikipedia sentences of UD Indonesian-PUD, which the model is not trained on.
+See [Indonesian](language-support/indonesian.md) for the choices on held-out data
+and the sources of the text.
+
 ## Training Procedure
 
 Every bundled model is made by one command from a corpus:
@@ -471,13 +492,14 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 | Russian | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
 | German | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
 | Persian | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
+| Indonesian | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
 
 One corpus makes both models of a language: without `--pos`, `litsea train`
 leaves the tags out. Only Lao has two corpora, whose sentences differ.
 
 With the corpora below, these commands made the bundled models, and make the
 same files again, byte for byte (issue #504, on Linux). The random choices in
-the corpora of nine languages follow a seed, which is 0 if none is given. With
+the corpora of ten languages follow a seed, which is 0 if none is given. With
 another seed, the scores change a little: with the seeds 0 to 7, the Word F1
 of `vietnamese.model` on its test split was 90.79% to 90.94%.
 
@@ -500,15 +522,15 @@ litsea corpus convert --format space "$train" japanese_corpus.txt
 The corpora below, but for those of Lao and Classical Tibetan, come from UD
 release r2.19, which `scripts/download_udtreebank.sh` clones by default.
 
-The Korean, English, Vietnamese, French, Spanish, Portuguese, Russian, German
-and Persian corpora pass through [`litsea corpus
+The Korean, English, Vietnamese, French, Spanish, Portuguese, Russian, German,
+Persian and Indonesian corpora pass through [`litsea corpus
 join`](litsea-cli/corpus.md#corpus-join) last, which joins some of the
 sentences into one line, and all but the Korean and the Persian one through [`litsea corpus
 augment`](litsea-cli/corpus.md#corpus-augment) before it, which rewrites some
 of the sentences and adds others for titles such as `Prof.` (issue #501, see
 [Preparing a
 Corpus](training-guide/preparing-corpus.md#what-treebanks-do-not-show)). The
-epochs and the feature sets, but for those of Russian, German and Persian, were chosen before the
+epochs and the feature sets, but for those of Russian, German, Persian and Indonesian, were chosen before the
 sentences were joined and those for titles added, on corpora of one sentence
 per line, and were not chosen again.
 
@@ -692,6 +714,23 @@ litsea corpus convert "$fa" /tmp/fa.tsv
 litsea corpus join /tmp/fa.tsv persian_corpus.tsv
 ```
 
+The Indonesian corpus is the train splits of UD Indonesian-GSD and
+Indonesian-CSUI and the news of UD Indonesian-PUD (issue #444). `litsea corpus
+augment` mends the text of GSD, writes `persen` as `%` in some of the sentences
+and adds sentences for abbreviations and for attached words, and some sentences
+are joined:
+
+```sh
+gsd=$(bash scripts/download_udtreebank.sh -l id -o /tmp)
+csui=$(bash scripts/download_udtreebank.sh -l id-csui -o /tmp)
+pud=$(bash scripts/download_udtreebank.sh -l id-pud -o /tmp)
+# The news: the other half of PUD, from Wikipedia, is the gold file
+awk '/^# sent_id/ { news = / = n/ } news' "$pud" > /tmp/id_pud_news.conllu
+litsea corpus convert "$gsd" "$csui" /tmp/id_pud_news.conllu /tmp/id.tsv
+litsea corpus augment -l indonesian /tmp/id.tsv /tmp/id_augmented.tsv
+litsea corpus join /tmp/id_augmented.tsv indonesian_corpus.tsv
+```
+
 ## Tag-Free (Pointwise) Models
 
 16 of the boundary feature templates (`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`) read
@@ -766,10 +805,11 @@ two gaps around a space together, as Vietnamese's does (see
 French is not in the table: `french.model` ships tag-free as English's
 does, and its settings were chosen among tag-free models only (see
 [French](language-support/french.md#how-the-settings-were-chosen)).
-The same holds for Classical Tibetan, Spanish, Portuguese, Russian, German and
-Persian: `classical_tibetan.model`, `spanish.model`, `portuguese.model`,
-`russian.model`, `german.model` and `persian.model` ship tag-free, and their
-settings were chosen among tag-free models only.
+The same holds for Classical Tibetan, Spanish, Portuguese, Russian, German,
+Persian and Indonesian: `classical_tibetan.model`, `spanish.model`,
+`portuguese.model`, `russian.model`, `german.model`, `persian.model` and
+`indonesian.model` ship tag-free, and their settings were chosen among tag-free
+models only.
 Vietnamese is not in the table: its segmenter decides the two gaps around
 a space together, which needs a pointwise model, so `vietnamese.model`
 ships tag-free (see
@@ -805,7 +845,9 @@ test split of UD French-GSD, the Spanish ones from the test splits of UD
 Spanish-GSD and Spanish-AnCora, the Portuguese ones from those of UD
 Portuguese-Alienista and -Porttinari, the Russian ones from those of UD
 Russian-GSD and -Taiga, the German ones from UD German-PUD and the test split
-of UD German-GSD, the Persian ones from the test split of UD Persian-PerDT, and
+of UD German-GSD, the Persian ones from the test split of UD Persian-PerDT, the
+Indonesian ones from UD Indonesian-PUD and the test splits of UD Indonesian-GSD
+and -CSUI, and
 the Classical Tibetan ones from texts held
 out of training, as for `classical_tibetan.model`. Some languages, such as Japanese and Chinese,
 are written without spaces, so their corpus and their real input are the
@@ -846,7 +888,8 @@ epochs on texts held out of training (issue #416). `spanish_pos.model` uses
 (issue #465). `russian_pos.model` uses 20, which was compared with 10 only
 (issue #467). `german_pos.model` uses 20, where 10 and 40 were level
 (issue #439). `persian_pos.model` uses 20, which was above 10 and level with 40
-on the dev split (issue #463).
+on the dev split (issue #463). `indonesian_pos.model` uses 20, where 10 and 50 were
+level (issue #444).
 When retraining, a one-shot low-epoch run
 will understate the quality the architecture can reach (see the
 [methodology
@@ -1194,6 +1237,24 @@ epochs were chosen on the dev split (issue #463): `full` was 1.0 points of Tagge
 Word F1 above `balanced` (standard error 0.10), and 20 epochs were 0.17 above 10
 (0.05). A year is mostly tagged `NOUN`, as in the treebank. See
 [Persian](language-support/persian.md#pos-tagging).
+
+### indonesian_pos.model
+
+| Property | Value |
+|----------|-------|
+| Language | Indonesian (Bahasa Indonesia) |
+| Training Corpus | the corpus of `indonesian.model` (UD Indonesian-GSD, Indonesian-CSUI and the news of Indonesian-PUD, 5,290 lines, space-preserving TSV protocol) |
+| Epochs | 20 |
+| Stage-2 Feature Set | `full` |
+| Word F1 (held-out) | 99.58% (PUD, Wikipedia); 99.54% (GSD); 99.37% (CSUI) |
+| Tagged Word F1 (held-out) | 92.50% (PUD, Wikipedia); 92.76% (GSD); 92.60% (CSUI) |
+| Throughput | not measured |
+| File Size | ~2.7 MB |
+
+Stage 1 uses `TW` and `WD1`, as `indonesian.model` does. The feature set and the
+epochs were chosen on held-out data (issue #444): `full` was 0.4 to 1.3 points of
+Tagged Word F1 above `balanced`. See
+[Indonesian](language-support/indonesian.md#pos-tagging).
 
 #### Usage
 

@@ -24,7 +24,7 @@ All rights reserved.
 
 ## Evaluation Data (CC BY-SA 4.0)
 
-The held-out gold files in `resources/eval/` are derived from the test splits of the UD Japanese-GSD, Chinese-GSD, Chinese-GSDSimp, Korean-GSD, English-EWT, Thai-TUD, Classical_Chinese-Kyoto, Vietnamese-VTB, French-GSD, Spanish-GSD, Portuguese-Alienista, Russian-GSD and German-PUD treebanks, and from the whole of the UD Cantonese-HK treebank, which has only a test split (the bundled Cantonese models are trained on it, so its gold file is not held out). Except for the Classical Tibetan and the German file (see below), they are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the license of the source treebanks, not under the licenses above. For Classical_Chinese-Kyoto, the treebank's `LICENSE.txt` is CC BY-SA 4.0 while the metadata in its README says "License: PD"; its gold files follow `LICENSE.txt`. See [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md).
+The held-out gold files in `resources/eval/` are derived from the test splits of the UD Japanese-GSD, Chinese-GSD, Chinese-GSDSimp, Korean-GSD, English-EWT, Thai-TUD, Classical_Chinese-Kyoto, Vietnamese-VTB, French-GSD, Spanish-GSD, Portuguese-Alienista, Russian-GSD, German-PUD and Indonesian-PUD treebanks, and from the whole of the UD Cantonese-HK treebank, which has only a test split (the bundled Cantonese models are trained on it, so its gold file is not held out). Except for the Classical Tibetan, the German and the Indonesian file (see below), they are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the license of the source treebanks, not under the licenses above. For Classical_Chinese-Kyoto, the treebank's `LICENSE.txt` is CC BY-SA 4.0 while the metadata in its README says "License: PD"; its gold files follow `LICENSE.txt`. See [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md).
 
 ## French Training Data (CC BY-SA 4.0)
 
@@ -80,6 +80,16 @@ The bundled Persian models (`persian.model`, `persian_pos.model`) are trained on
 - **The texts themselves**: no statement of their authors or publishers was found.
 
 The models are trained on the UD treebank under the license it was published with. Its sentences, some of which name persons in the news, are not in this repository: the scripts rebuild the gold file from the treebank (see [Persian](language-support/persian.md#pre-trained-models)).
+
+## Indonesian Training Data (CC BY-SA 4.0 and CC BY-SA 3.0)
+
+The bundled Indonesian models (`indonesian.model`, `indonesian_pos.model`) are trained on the train splits of the UD Indonesian-GSD and Indonesian-CSUI treebanks, which are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and on the news of UD Indonesian-PUD, which is licensed under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). What was found, as of December 2026, on the rights to the texts themselves:
+
+- **GSD**: its README says that Google licenses the annotations and claims no ownership of or copyright over the underlying content.
+- **CSUI**: news, most of it on the economy. The treebank comes from an [earlier one](https://github.com/famrashel/idn-treebank) of the University of Indonesia, licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), which does not allow commercial use, by way of [Kethu](https://github.com/ialfina/kethu), whose terms do not allow others to share copies of it without permission. The authors of both are among the contributors of the release in UD, whose license is CC BY-SA 4.0. No statement was found that explains the difference. The models are trained on the release in UD.
+- **PUD**: sentences of the news and of Wikipedia, translated for the treebank. Its README says that Google claims no ownership of or copyright over the sentences and their translations, some of which may be copyrighted in some jurisdictions, and makes them available under CC BY-SA 3.0.
+
+The Indonesian file in `resources/eval/` has the 500 sentences of UD Indonesian-PUD that are from Wikipedia, and is licensed under CC BY-SA 3.0. The test splits of GSD and CSUI are not in this repository; the scripts rebuild them from the treebanks (see [Indonesian](language-support/indonesian.md#pre-trained-models)).
 
 ## Lao Training Data (CC BY 4.0)
 

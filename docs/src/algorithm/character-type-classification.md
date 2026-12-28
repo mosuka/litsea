@@ -87,8 +87,8 @@ This distinction is important because the presence of a final consonant (받침)
 
 Unlike Japanese, Chinese and Korean, English classifies ASCII punctuation
 (minus the apostrophe) as `"P"` rather than leaving it as `"O"` — a
-deliberate difference that Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German and Persian share (`char_type('@')` is `"O"` for
-Japanese, Chinese, Korean, Classical Chinese and Cantonese but `"P"` for English, Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German and Persian). The apostrophe is split out into its own
+deliberate difference that Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian and Indonesian share (`char_type('@')` is `"O"` for
+Japanese, Chinese, Korean, Classical Chinese and Cantonese but `"P"` for English, Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian and Indonesian). The apostrophe is split out into its own
 type (`"Q"`) because it is the character-level marker of contractions and
 possessives (`do` + `n't`, `Google` + `'s`), and uppercase gets its own
 type (`"U"`) because it correlates with sentence-initial and proper-noun
@@ -218,6 +218,9 @@ Portuguese uses French's function and codes too (issue #465); see
 German uses French's function and codes too (issue #439); see
 [German](../language-support/german.md#character-types).
 
+Indonesian uses French's function and codes too (issue #444); see
+[Indonesian](../language-support/indonesian.md#character-types).
+
 ## Russian Character Types
 
 Russian (`cyrillic_char_type_id`, in `litsea/src/language/cyrillic.rs` for
@@ -292,5 +295,6 @@ themselves. See
 | `russian` | 7 | none | all seven of French's (A and U with Cyrillic letters) |
 | `german` | 7 | none | all seven of French's |
 | `persian` | 7 | none | all seven of French's (A with the letters, N the digits and P the marks of the Arabic script) |
+| `indonesian` | 7 | none | all seven of French's |
 
 For how each language matches its characters and which feature templates it uses, see [How Languages Differ](../language-support/overview.md#how-languages-differ).

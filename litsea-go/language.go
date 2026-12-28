@@ -31,6 +31,7 @@ const (
 	Russian          Language = C.LITSEA_LANGUAGE_RUSSIAN
 	German           Language = C.LITSEA_LANGUAGE_GERMAN
 	Persian          Language = C.LITSEA_LANGUAGE_PERSIAN
+	Indonesian       Language = C.LITSEA_LANGUAGE_INDONESIAN
 )
 
 // Languages returns every language of the library.

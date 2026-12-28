@@ -401,6 +401,25 @@ dev 分割での選択、学習に使っていないツリーバンクでのス�
 作り直すコマンド、dev split での選択、テキストの出所は
 [ペルシア語](language-support/persian.md)を参照してください。
 
+### indonesian.model
+
+| プロパティ | 値 |
+|----------|-------|
+| 言語 | インドネシア語（Bahasa Indonesia） |
+| 学習コーパス | UD Indonesian-GSD と UD Indonesian-CSUI の train、UD Indonesian-PUD のニュース（空白保持 TSV コーパス、5,638 文）。GSD のテキストを直し、79 文の `persen` を `%` に書き換え、略語のための文を 1,160、付く語のための文を 240 足し、一部の文を 1 行につないだもの（5,290 行） |
+| エポック数 | 20 |
+| 特徴量テンプレート | タグなし（pointwise）、ベーステンプレートと `TW` 文字 trigram と `WD1` で、ペルシア語と同じ: WC 特徴量なし |
+| 剪定後の特徴量数 | 剪定なし（9,876 特徴量） |
+| 単語 F1（held-out） | 99.63%（PUD の Wikipedia）、99.57%（GSD）、99.42%（CSUI） |
+| 境界 F1（held-out） | 99.86%（PUD の Wikipedia）、99.84%（GSD）、99.79%（CSUI） |
+| ファイルサイズ | 約 275 KB |
+
+インドネシア語は語の間に空白を入れて書くため、このモデルはフランス語と同じ文字タイプで、同じく
+空白保持コーパスで学習・評価しています（issue #444）。語に付く代名詞と助詞は、ツリーバンクと同じく
+別の 1 語です: `rumahnya`（彼の家）は `rumah` と `nya` に分かれます。ゴールドファイルは、学習に使って
+いない UD Indonesian-PUD の Wikipedia の 500 文です。取り分けたデータでの選択とテキストの出所は
+[インドネシア語](language-support/indonesian.md)を参照してください。
+
 ## 学習手順
 
 同梱モデルは、どれも 1 つのコマンドでコーパスから作ります:
@@ -431,12 +450,13 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 | ロシア語 | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
 | ドイツ語 | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
 | ペルシア語 | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
+| インドネシア語 | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
 
 1 つのコーパスから、その言語の両方のモデルができます。`--pos` を付けなければ、
 `litsea train` はタグを使いません。ラオ語だけは、含む文の違う 2 つのコーパスがあります。
 
 同梱モデルは、以下のコーパスとこれらのコマンドで作りました。もう一度流すと、バイト単位で
-同じファイルができます（issue #504。Linux で確認）。9 つの言語のコーパスの無作為な選択は
+同じファイルができます（issue #504。Linux で確認）。10 の言語のコーパスの無作為な選択は
 シードで決まり、指定しなければ 0 です。別のシードではスコアが少し変わります。シード 0〜7
 では、`vietnamese.model` の test 分割での単語 F1 は 90.79%〜90.94% でした。
 
@@ -459,11 +479,11 @@ litsea corpus convert --format space "$train" japanese_corpus.txt
 既定で clone する UD リリース r2.19 から作ります。
 
 韓国語・英語・ベトナム語・フランス語・スペイン語・ポルトガル語・ロシア語・ドイツ語・
-ペルシア語のコーパスは、最後に [`litsea corpus join`](litsea-cli/corpus.md#corpus-join)
+ペルシア語・インドネシア語のコーパスは、最後に [`litsea corpus join`](litsea-cli/corpus.md#corpus-join)
 を通し、一部の文を 1 行につなぎます。韓国語とペルシア語以外は、その前に
 [`litsea corpus augment`](litsea-cli/corpus.md#corpus-augment) を通し、一部の文を
 書き換え、`Prof.` などの敬称のための文を足します（issue #501。[コーパスの準備](training-guide/preparing-corpus.md#ツリーバンクにないもの)を参照）。
-ロシア語、ドイツ語、ペルシア語以外のエポック数と特徴量セットは、文をつなぎ、敬称のための文を足す前に、
+ロシア語、ドイツ語、ペルシア語、インドネシア語以外のエポック数と特徴量セットは、文をつなぎ、敬称のための文を足す前に、
 1 行 1 文のコーパスで選んだもので、選び直していません。
 
 韓国語と英語のコーパスは、UD Korean-GSD と English-EWT の train 分割です。英語には
@@ -640,6 +660,21 @@ litsea corpus convert "$fa" /tmp/fa.tsv
 litsea corpus join /tmp/fa.tsv persian_corpus.tsv
 ```
 
+インドネシア語のコーパスは、UD Indonesian-GSD と Indonesian-CSUI の train 分割と、UD Indonesian-PUD の
+ニュースです（issue #444）。`litsea corpus augment` が GSD のテキストを直し、一部の文の `persen` を `%` に
+書き換え、略語と付く語のための文を足してから、一部の文を 1 行につなぎます:
+
+```sh
+gsd=$(bash scripts/download_udtreebank.sh -l id -o /tmp)
+csui=$(bash scripts/download_udtreebank.sh -l id-csui -o /tmp)
+pud=$(bash scripts/download_udtreebank.sh -l id-pud -o /tmp)
+# ニュースだけを使う。PUD の残り半分（Wikipedia）はゴールドファイル
+awk '/^# sent_id/ { news = / = n/ } news' "$pud" > /tmp/id_pud_news.conllu
+litsea corpus convert "$gsd" "$csui" /tmp/id_pud_news.conllu /tmp/id.tsv
+litsea corpus augment -l indonesian /tmp/id.tsv /tmp/id_augmented.tsv
+litsea corpus join /tmp/id_augmented.tsv indonesian_corpus.tsv
+```
+
 ## タグなし（pointwise）モデル
 
 境界特徴量テンプレートのうち 16 個（`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`）は、
@@ -708,10 +743,10 @@ UD Chinese-GSD の train 分割を学習データに含め、それぞれの側�
 フランス語は表にありません: `french.model` は英語と同じくタグなしで同梱しており、
 設定はタグなしのモデルの中だけで選びました
 （[フランス語](language-support/french.md#設定の選び方)を参照）。
-古典チベット語、スペイン語、ポルトガル語、ロシア語、ドイツ語、ペルシア語も同じで、
-`classical_tibetan.model`、`spanish.model`、`portuguese.model`、`russian.model`、
-`german.model`、`persian.model` はタグなしで同梱しており、設定はタグなしのモデルの
-中だけで選びました。
+古典チベット語、スペイン語、ポルトガル語、ロシア語、ドイツ語、ペルシア語、インドネシア語も
+同じで、`classical_tibetan.model`、`spanish.model`、`portuguese.model`、`russian.model`、
+`german.model`、`persian.model`、`indonesian.model` はタグなしで同梱しており、設定はタグなしの
+モデルの中だけで選びました。
 ベトナム語は表にありません: セグメンターが空白の前後の 2 つのすき間を
 まとめて判定し、それには pointwise のモデルが必要なため、`vietnamese.model`
 はタグなしで同梱しています
@@ -739,7 +774,7 @@ UD Chinese-GSD の train 分割を学習データに含め、それぞれの側�
 held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して `litsea evaluate` で測定した
 単語 / タグ付き単語 F1 です（[モデルの評価](training-guide/evaluating-models.md)を
 参照）。広東語の行は、`cantonese.model` と同じく、UD Cantonese-HK の文書を学習から
-除いて測ったもので、ラオ語の行は HVULao_NLP の test 分割で、フランス語の行は UD French-GSD の test 分割で、スペイン語の行は UD Spanish-GSD と Spanish-AnCora の test 分割で、ポルトガル語の行は UD Portuguese-Alienista と -Porttinari の test 分割で、ロシア語の行は UD Russian-GSD と -Taiga の test 分割で、ドイツ語の行は UD German-PUD と、UD German-GSD の test 分割で、ペルシア語の行は UD Persian-PerDT の test 分割で、古典チベット語の行は `classical_tibetan.model` と同じく学習から除いたテキストで測ったものです。日本語や中国語のような言語は空白を使わずに表記される
+除いて測ったもので、ラオ語の行は HVULao_NLP の test 分割で、フランス語の行は UD French-GSD の test 分割で、スペイン語の行は UD Spanish-GSD と Spanish-AnCora の test 分割で、ポルトガル語の行は UD Portuguese-Alienista と -Porttinari の test 分割で、ロシア語の行は UD Russian-GSD と -Taiga の test 分割で、ドイツ語の行は UD German-PUD と、UD German-GSD の test 分割で、ペルシア語の行は UD Persian-PerDT の test 分割で、インドネシア語の行は UD Indonesian-PUD と、UD Indonesian-GSD と -CSUI の test 分割で、古典チベット語の行は `classical_tibetan.model` と同じく学習から除いたテキストで測ったものです。日本語や中国語のような言語は空白を使わずに表記される
 ため、コーパスと実際の入力は同一のものです。ほかの言語のテキストには、語と語の間（韓国語、英語）、
 音節と音節の間（ベトナム語）、句と句の間（タイ語）などに空白があります。これらの言語（[言語間の違い](language-support/overview.md#言語間の違い)を参照）は
 **空白保持**コーパス（issue #198）で学習・評価して
@@ -776,7 +811,8 @@ held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して `li
 20 エポックを使います（issue #465）。`russian_pos.model` も 20 エポックで、比べたのは
 10 エポックだけです（issue #467）。`german_pos.model` は 20 エポックで、10 エポックと
 40 エポックも互角でした（issue #439）。`persian_pos.model` は 20 エポックで、dev split では
-10 エポックを上回り、40 エポックと互角でした（issue #463）。再学習の際、
+10 エポックを上回り、40 エポックと互角でした（issue #463）。`indonesian_pos.model` は 20 エポックで、
+10 エポックと 50 エポックも互角でした（issue #444）。再学習の際、
 一発の低エポック実行ではこのアーキテクチャの到達可能な品質を過小評価する
 ことになります
 （[方法論についての注記](algorithm/two-stage-tagging.md#方法論についての注記-十分な学習エポック数を使う)を参照）。
@@ -1119,6 +1155,23 @@ dev split で選びました（issue #463）: タグ付き単語 F1 で `full` �
 （標準誤差 0.10）、20 エポックは 10 エポックを 0.17 ポイント（0.05）上回りました。年のタグは、
 ツリーバンクと同じくほとんどが `NOUN` です。
 [ペルシア語](language-support/persian.md#品詞推定)を参照してください。
+
+### indonesian_pos.model
+
+| プロパティ | 値 |
+|----------|-------|
+| 言語 | インドネシア語（Bahasa Indonesia） |
+| 学習コーパス | `indonesian.model` のコーパス（UD Indonesian-GSD、Indonesian-CSUI、Indonesian-PUD のニュース、5,290 行、空白保持 TSV プロトコル） |
+| エポック数 | 20 |
+| stage-2 特徴量セット | `full` |
+| 単語 F1（held-out） | 99.58%（PUD の Wikipedia）、99.54%（GSD）、99.37%（CSUI） |
+| タグ付き単語 F1（held-out） | 92.50%（PUD の Wikipedia）、92.76%（GSD）、92.60%（CSUI） |
+| スループット | 未計測 |
+| ファイルサイズ | 約 2.7 MB |
+
+stage 1 は、`indonesian.model` と同じく `TW` と `WD1` を使います。特徴量セットとエポック数は、取り分けた
+データで選びました（issue #444）: タグ付き単語 F1 で `full` は `balanced` を 0.4〜1.3 ポイント
+上回りました。[インドネシア語](language-support/indonesian.md#品詞推定)を参照してください。
 
 #### 使用方法
 

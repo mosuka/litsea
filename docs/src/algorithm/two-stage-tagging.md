@@ -81,6 +81,7 @@ limits.
 | Russian††† (GSD / Taiga) | 99.47% / 99.33% | 94.31% / 94.23% | not measured |
 | German‡‡‡ (PUD, Wikipedia / GSD) | 99.83% / 99.90% | 91.27% / 93.24% | not measured |
 | Persian§§§ | 99.73% | 94.66% | not measured |
+| Indonesian¶¶¶ (PUD, Wikipedia / GSD / CSUI) | 99.58% / 99.54% / 99.37% | 92.50% / 92.76% / 92.60% | not measured |
 
 \* Measured for issue #331 at a 1-minute load average of 2.8 to 6.6,
 alternating with the previous `chinese_pos.model` (trained on UD
@@ -200,6 +201,13 @@ measured with `cargo bench` in issue #463. Counted as for Russian, on
 `masalek_al_mohsenin.txt` (306,719 characters), the model took 507.3M
 instructions to tag the text and 330.3M to load.
 
+¶¶¶ On the Wikipedia sentences of UD Indonesian-PUD, on the test split of UD
+Indonesian-GSD, mended, and on that of UD Indonesian-CSUI (see
+[Indonesian](../language-support/indonesian.md#pre-trained-models)). Throughput
+was not measured with `cargo bench` in issue #444. Counted as for Russian, on
+`azab_dan_sengsara.txt` (280,747 characters), the model took 304.8M
+instructions to tag the text and 207.7M to load.
+
 Two observations worth keeping in mind:
 
 - **Candidate-tag restriction is a real quality lever.** Restricting a
@@ -285,8 +293,9 @@ Spanish (issue #474; see [Spanish](../language-support/spanish.md)),
 Portuguese (issue #465; see
 [Portuguese](../language-support/portuguese.md)), Russian (issue #467; see
 [Russian](../language-support/russian.md)), German (issue #439; see
-[German](../language-support/german.md)) and Persian (issue #463; see
-[Persian](../language-support/persian.md)). Classical
+[German](../language-support/german.md)), Persian (issue #463; see
+[Persian](../language-support/persian.md)) and Indonesian (issue #444; see
+[Indonesian](../language-support/indonesian.md)). Classical
 Tibetan (issue #416) has a space after most phrases, and its models are
 trained on the space-preserving corpus as well (see
 [Classical Tibetan](../language-support/classical-tibetan.md#training-corpus)).
@@ -371,6 +380,9 @@ For German (issue #439), `full` was 0.9 to 1.8 points of Tagged F1 above
 For Persian (issue #463), `full` was 1.0 points of dev Tagged F1 above
 `balanced` (standard error 0.10), so `persian_pos.model` uses `full`, at 20
 epochs.
+For Indonesian (issue #444), `full` was 0.4 to 1.3 points of Tagged F1 above
+`balanced` on held-out sentences of the three treebanks, so
+`indonesian_pos.model` uses `full`, at 20 epochs.
 Retraining with a different
 set is a matter of running `litsea train --pos --stage2-features <set>`
 again; nothing else changes.
