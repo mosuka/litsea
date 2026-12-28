@@ -198,7 +198,7 @@ AnCora のものはありません（[下](#学習データのライセンス)
 を参照）。次のコマンドで作り直し、モデルを採点できます:
 
 ```sh
-train=$(bash scripts/download_udtreebank.sh -l es -o /tmp)
+train=$(bash scripts/corpus/download_udtreebank.sh -l es -o /tmp)
 test="${train%-train.conllu}-test.conllu"
 litsea corpus convert "$test" /tmp/spanish_ancora_test.tsv
 litsea evaluate models/spanish.model /tmp/spanish_ancora_test.tsv

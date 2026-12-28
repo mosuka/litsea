@@ -274,7 +274,7 @@ The Wikipedia sentences of PUD are in `resources/eval/`
 score the models on it:
 
 ```sh
-train=$(bash scripts/download_udtreebank.sh -l id -o /tmp)
+train=$(bash scripts/corpus/download_udtreebank.sh -l id -o /tmp)
 litsea corpus convert "${train%-train.conllu}-test.conllu" /tmp/id_test.tsv
 litsea corpus augment -l indonesian --typeset 0 --abbreviations 0 --attached-words 0 \
   /tmp/id_test.tsv /tmp/indonesian_test.tsv
@@ -285,7 +285,7 @@ litsea evaluate models/indonesian_pos.model /tmp/indonesian_test.tsv
 And these that of CSUI, which needs no mending:
 
 ```sh
-csui=$(bash scripts/download_udtreebank.sh -l id-csui -o /tmp)
+csui=$(bash scripts/corpus/download_udtreebank.sh -l id-csui -o /tmp)
 litsea corpus convert "${csui%-train.conllu}-test.conllu" /tmp/id_csui_test.tsv
 litsea evaluate models/indonesian.model /tmp/id_csui_test.tsv
 litsea evaluate models/indonesian_pos.model /tmp/id_csui_test.tsv

@@ -93,7 +93,7 @@ The Indonesian file in `resources/eval/` has the 500 sentences of UD Indonesian-
 
 ## Lao Training Data (CC BY 4.0)
 
-The bundled Lao models (`lao.model`, `lao_pos.model`) are trained on HVULao_NLP, published on Mendeley Data (doi:10.17632/5zwym7kwn8.2) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Its sentences were collected from seven Lao government, news and institutional websites, and neither the dataset nor its paper says what rights the websites gave, so no Lao gold file is in `resources/eval/`: `scripts/download_hvulao.sh` and `scripts/corpus_hvulao.py` rebuild them from the dataset (see [Lao](language-support/lao.md#rebuilding-the-gold-files)).
+The bundled Lao models (`lao.model`, `lao_pos.model`) are trained on HVULao_NLP, published on Mendeley Data (doi:10.17632/5zwym7kwn8.2) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Its sentences were collected from seven Lao government, news and institutional websites, and neither the dataset nor its paper says what rights the websites gave, so no Lao gold file is in `resources/eval/`: `scripts/corpus/download_hvulao.sh` and `scripts/corpus/corpus_hvulao.py` rebuild them from the dataset (see [Lao](language-support/lao.md#rebuilding-the-gold-files)).
 
 ## Classical Tibetan Data (CC BY 4.0)
 

@@ -86,7 +86,7 @@ HVULao_NLP は、各 split に 3 つのファイルを持ちます: 生の文、
 テキストの空白は持ちません。また、そのテキストは生のテキストの空白を動かした
 だけのものではありません: アノテーターが一部の綴りを直しており、学習用の split
 では、生の行の一部が欠けていたり、繰り返されていたり、分割した行とずれていたり
-します。`scripts/corpus_hvulao.py` は、分割した各行を、同じテキストを持つ生の行と
+します。`scripts/corpus/corpus_hvulao.py` は、分割した各行を、同じテキストを持つ生の行と
 組にし、なければ前後 8 行以内で最も似た生の行（類似度 0.8 以上）と組にして、
 両側の文字が一致する箇所で、生の空白を分割したテキストに写します。学習用の
 10,000 行のうち 27 行にはそうした生の行がなく、除いています。test の行はすべて
@@ -119,7 +119,7 @@ test split は、同梱のモデルを採点するために 1 回だけ使いま
 ## 品詞タグ
 
 Litsea の品詞モデルは Universal POS（UPOS）でタグ付けするため、
-`scripts/corpus_hvulao.py --pos` は HVULao_NLP の 28 個のタグを UPOS に対応付けます。
+`scripts/corpus/corpus_hvulao.py --pos` は HVULao_NLP の 28 個のタグを UPOS に対応付けます。
 1 対 1 に対応しないタグは、ラオ語の語と同源のタイ語の語に UD Thai-TUD が付ける
 UPOS に従って対応付けます: 関係詞の ທີ່（タイ語の ที่）は `PRON`、否定の ບໍ່
 （ไม่）は `ADV`、ກໍ່（ก็）は `ADV`、名詞化の ການ と ຄວາມ（การ、ความ）は `NOUN`、
@@ -197,9 +197,9 @@ test split は、学習用の split とまったく同じ基準では分割さ�
 ### ゴールドファイルの作り直し
 
 ```sh
-hvu=$(bash scripts/download_hvulao.sh -o /tmp)
-scripts/corpus_hvulao.py --split test "$hvu" lao_hvulao_test.tsv
-scripts/corpus_hvulao.py --pos --split test "$hvu" lao_hvulao_test_pos.tsv
+hvu=$(bash scripts/corpus/download_hvulao.sh -o /tmp)
+scripts/corpus/corpus_hvulao.py --split test "$hvu" lao_hvulao_test.tsv
+scripts/corpus/corpus_hvulao.py --pos --split test "$hvu" lao_hvulao_test_pos.tsv
 litsea evaluate ./models/lao.model lao_hvulao_test.tsv
 litsea evaluate ./models/lao_pos.model lao_hvulao_test_pos.tsv
 ```

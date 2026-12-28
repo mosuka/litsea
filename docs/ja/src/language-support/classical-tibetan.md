@@ -127,8 +127,8 @@ bootstrap。SE は標準誤差）:
 コーパスは
 [classical-tibetan-corpus](https://github.com/tibetan-nlp/classical-tibetan-corpus)
 の commit ef1be0ab で、語と UPOS タグの付いた CoNLL-U のファイルと、各ページの
-生のテキストからなります。`scripts/download_tibetan.sh` がこれを取得し、
-`scripts/corpus_tibetan.py` が学習用のコーパスを作ります。
+生のテキストからなります。`scripts/corpus/download_tibetan.sh` がこれを取得し、
+`scripts/corpus/corpus_tibetan.py` が学習用のコーパスを作ります。
 
 - **空白。** CoNLL-U のファイルでは、テキストに空白がある 2 つの shad の間が
   `SpaceAfter=No` になっています。空白を除くと、991 ページのすべてで両者の文字は
@@ -201,8 +201,8 @@ bootstrap。SE は標準誤差）:
 作ります:
 
 ```sh
-tib=$(bash scripts/download_tibetan.sh -o /tmp)
-scripts/corpus_tibetan.py --pos --part tail --lines pages "$tib" classical_tibetan_tidc_test.tsv
+tib=$(bash scripts/corpus/download_tibetan.sh -o /tmp)
+scripts/corpus/corpus_tibetan.py --pos --part tail --lines pages "$tib" classical_tibetan_tidc_test.tsv
 ```
 
 ## ユーザー辞書

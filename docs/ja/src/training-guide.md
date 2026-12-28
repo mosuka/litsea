@@ -13,7 +13,7 @@
 日本語の例:
 
 ```sh
-conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
+conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l ja -o /tmp)
 litsea corpus convert --format space "$conllu_file" corpus.txt
 
 # Word segmentation
@@ -73,8 +73,8 @@ litsea train -l korean corpus.tsv my.model
 - ドイツ語のコーパスからは、UD German-GSD の新聞を除きます
 - 広東語のコーパスは、UD Cantonese-HK を 5 回繰り返した後に、UD Chinese-GSD の train
   分割を続けたものです
-- ラオ語のコーパスは `scripts/corpus_hvulao.py` で HVULao_NLP から、古典チベット語の
-  コーパスは `scripts/corpus_tibetan.py` で Tibetan in Digital Communication から作ります。
+- ラオ語のコーパスは `scripts/corpus/corpus_hvulao.py` で HVULao_NLP から、古典チベット語の
+  コーパスは `scripts/corpus/corpus_tibetan.py` で Tibetan in Digital Communication から作ります。
   どちらもツリーバンクではありません
 
 同梱モデルそれぞれのコマンドと設定は、[学習手順](pre-trained-models.md#学習手順)に

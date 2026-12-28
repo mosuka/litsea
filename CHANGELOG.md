@@ -18,7 +18,7 @@
   pruned) scores word F1 99.78% on the GSD test split, 99.61% on
   ParisStories' and 99.59% on Rhapsodie's, and `models/french_pos.model`
   (4.8 MB, `full`) 99.81% and tagged word F1 94.77% on GSD. The GSD test
-  split is in `resources/eval`. `scripts/download_udtreebank.sh` takes
+  split is in `resources/eval`. `scripts/corpus/download_udtreebank.sh` takes
   `fr`, `fr-parisstories` and `fr-rhapsodie`. The `external_corpus` and
   `segment_into` benches run both models on `resources/madame_bovary.txt`
   (Flaubert, ~713 KB, Project Gutenberg).
@@ -32,7 +32,7 @@
   each syllable, the tsheg, and the new `SY4` to `SY7` read the second
   syllable on each side. The models are trained on the four texts of the
   corpus of Tibetan in Digital Communication (CC BY 4.0), which
-  `scripts/download_tibetan.sh` and `scripts/corpus_tibetan.py` prepare.
+  `scripts/corpus/download_tibetan.sh` and `scripts/corpus/corpus_tibetan.py` prepare.
   `models/classical_tibetan.model` (3.7 MB, tag-free, not pruned) scores
   word F1 91.47% on texts held out of training, and
   `models/classical_tibetan_pos.model` (6.7 MB, `full`) 91.67% and tagged
@@ -52,7 +52,7 @@
   pruned) scores word F1 99.80% on the GSD test split and 99.94% on
   AnCora's, and `models/spanish_pos.model` (6.1 MB, `full`) tagged word F1
   93.23% and 96.12%. The GSD test split is in `resources/eval`.
-  `scripts/download_udtreebank.sh` takes `es` and `es-gsd`. The
+  `scripts/corpus/download_udtreebank.sh` takes `es` and `es-gsd`. The
   `external_corpus` and `segment_into` benches run both models on
   `resources/los_pazos_de_ulloa.txt` (Pardo Bazán, ~505 KB, Project
   Gutenberg).
@@ -70,7 +70,7 @@
   tag-free, not pruned) scores word F1 99.78% on the Alienista test split
   and 99.92% on Porttinari's, and `models/portuguese_pos.model` (5.2 MB,
   `full`) tagged word F1 92.49% and 94.89%. The Alienista test split is in
-  `resources/eval`. `scripts/download_udtreebank.sh` takes `pt`,
+  `resources/eval`. `scripts/corpus/download_udtreebank.sh` takes `pt`,
   `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks` and
   `pt-alienista`. The `external_corpus` and `segment_into` benches run both
   models on `resources/dom_casmurro.txt` (Machado de Assis, ~379 KB, Project
@@ -90,7 +90,7 @@
   and 94.23%. The GSD test split is in `resources/eval`. `litsea corpus
   augment -l russian` writes the quotation marks and dashes of real text and
   adds sentences for abbreviations such as `ул.`, and
-  `scripts/download_udtreebank.sh` takes `ru` and `ru-taiga`. The
+  `scripts/corpus/download_udtreebank.sh` takes `ru` and `ru-taiga`. The
   `external_corpus` and `segment_into` benches run both models on
   `resources/step_istoriya_odnoy_poezdki.txt` (Chekhov, ~321 KB,
   ru.wikisource).
@@ -109,7 +109,7 @@
   of compounds and sentences cut in two (`--no-mend` leaves it as it is), and
   then writes the quotation marks and dashes of real text and adds sentences
   for ordinals (`3.`) and abbreviations such as `bzw.`.
-  `scripts/download_udtreebank.sh` takes `de` and `de-pud`. The
+  `scripts/corpus/download_udtreebank.sh` takes `de` and `de-pud`. The
   `external_corpus` and `segment_into` benches run both models on
   `resources/der_prozess.txt` (Kafka, ~463 KB, Project Gutenberg).
 
@@ -130,7 +130,7 @@
   tag-free, not pruned) scores word F1 99.76% on the test split, and
   `models/persian_pos.model` (4.5 MB, `full`) tagged word F1 94.66%. The test
   split is not in `resources/eval`: the documentation has the commands that
-  rebuild it. `scripts/download_udtreebank.sh` takes `fa`, and `litsea corpus
+  rebuild it. `scripts/corpus/download_udtreebank.sh` takes `fa`, and `litsea corpus
   join` also puts a sentence after one that ends with `؟`. The `external_corpus`
   and `segment_into` benches run both models on
   `resources/masalek_al_mohsenin.txt` (Talibov, ~552 KB, Persian Wikisource).
@@ -152,7 +152,7 @@
   around its hyphens and before its percent signs, writes `7,3%` for
   `7,3 persen`, and adds sentences for abbreviations and, with the new option
   `--attached-words`, for attached words that the treebanks hardly have, such as
-  the `ku` of `rumahku` (my house). `scripts/download_udtreebank.sh` takes `id`,
+  the `ku` of `rumahku` (my house). `scripts/corpus/download_udtreebank.sh` takes `id`,
   `id-csui` and `id-pud`. The `external_corpus` and `segment_into` benches run both
   models on `resources/azab_dan_sengsara.txt` (Merari Siregar, ~281 KB, Indonesian
   Wikisource).
@@ -470,6 +470,12 @@
   (#516). Python 3.10, Node.js 20, Ruby 3.1 and Ruby 3.2 get no security
   fixes any more; 0.20.0 is the last version for them. The wheels are built
   for the stable ABI of Python 3.11 (`cp311-abi3`).
+
+- The scripts for corpora are in `scripts/corpus/` (#521), with their names
+  and options as before: `download_udtreebank.sh`, `download_hvulao.sh`,
+  `download_tibetan.sh`, `download_wikidump.sh`, `corpus_hvulao.py`,
+  `corpus_tibetan.py`, `corpus_wikidump.sh` and `split_sentences.sh`. The
+  scripts that build, test and release the bindings stay in `scripts/`.
 
 ### Fixed
 

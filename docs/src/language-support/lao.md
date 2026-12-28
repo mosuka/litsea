@@ -92,7 +92,7 @@ segmented file has the word boundaries but not the spaces of the text, and
 its text is not the raw text with the spaces moved: the annotators
 corrected some spellings, and in the training split some raw lines are
 missing, repeated or out of step with the segmented ones.
-`scripts/corpus_hvulao.py` pairs each segmented line with the raw line
+`scripts/corpus/corpus_hvulao.py` pairs each segmented line with the raw line
 that has the same text, or else with the most similar raw line within 8
 lines (similarity at least 0.8), and copies the raw spaces onto the
 segmented text wherever the characters on both sides match. 27 of the
@@ -129,7 +129,7 @@ the bundled models.
 ## POS Tags
 
 Litsea's POS models tag with Universal POS (UPOS), so
-`scripts/corpus_hvulao.py --pos` maps the 28 tags of HVULao_NLP to UPOS. Where a tag does not map
+`scripts/corpus/corpus_hvulao.py --pos` maps the 28 tags of HVULao_NLP to UPOS. Where a tag does not map
 one to one, the mapping follows the UPOS that UD Thai-TUD gives the Thai
 cognates of the Lao words: the relative ທີ່ (Thai ที่) is `PRON`, the
 negation ບໍ່ (ไม่) `ADV`, ກໍ່ (ก็) `ADV`, the nominalizers ການ and ຄວາມ
@@ -209,9 +209,9 @@ inter-annotator segmentation F1 of 0.80 on 500 sentences annotated twice.
 ### Rebuilding the Gold Files
 
 ```sh
-hvu=$(bash scripts/download_hvulao.sh -o /tmp)
-scripts/corpus_hvulao.py --split test "$hvu" lao_hvulao_test.tsv
-scripts/corpus_hvulao.py --pos --split test "$hvu" lao_hvulao_test_pos.tsv
+hvu=$(bash scripts/corpus/download_hvulao.sh -o /tmp)
+scripts/corpus/corpus_hvulao.py --split test "$hvu" lao_hvulao_test.tsv
+scripts/corpus/corpus_hvulao.py --pos --split test "$hvu" lao_hvulao_test_pos.tsv
 litsea evaluate ./models/lao.model lao_hvulao_test.tsv
 litsea evaluate ./models/lao_pos.model lao_hvulao_test_pos.tsv
 ```

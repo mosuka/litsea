@@ -27,7 +27,7 @@ where documents held out of training score 86.76% (see
 [Cantonese](../language-support/cantonese.md#how-the-settings-were-chosen)).
 There is no Lao file: the Lao gold comes from the test split of
 HVULao_NLP, which is not redistributed here, and
-`scripts/corpus_hvulao.py` rebuilds it (see
+`scripts/corpus/corpus_hvulao.py` rebuilds it (see
 [Lao](../language-support/lao.md#rebuilding-the-gold-files)).
 There is no Persian file either: [Persian](../language-support/persian.md#pre-trained-models)
 has the commands that rebuild it from UD Persian-PerDT.

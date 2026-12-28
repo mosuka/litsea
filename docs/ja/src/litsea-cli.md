@@ -39,13 +39,13 @@ litsea <COMMAND> [OPTIONS] [ARGS]
 
 ```mermaid
 flowchart LR
-    A["1. scripts/download_udtreebank.sh"] --> B["2. litsea corpus convert"]
+    A["1. scripts/corpus/download_udtreebank.sh"] --> B["2. litsea corpus convert"]
     B --> C["3. litsea train"]
     C --> D["4. litsea evaluate"]
     D --> E["5. litsea segment"]
 ```
 
-1. UD ツリーバンクをダウンロードする: `conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)`
+1. UD ツリーバンクをダウンロードする: `conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l ja -o /tmp)`
 2. コーパスに変換する: `litsea corpus convert --format space "$conllu_file" corpus.txt`（空白を入れて書く言語では `--format space` を付けません）
 3. モデルを学習する: `litsea train -l japanese --epochs 50 corpus.txt my.model`
 4. 学習に使っていないテキストで採点する: `litsea evaluate my.model gold.txt`

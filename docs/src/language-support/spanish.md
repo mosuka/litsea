@@ -212,7 +212,7 @@ AnCora's is not (see
 score the models on it:
 
 ```sh
-train=$(bash scripts/download_udtreebank.sh -l es -o /tmp)
+train=$(bash scripts/corpus/download_udtreebank.sh -l es -o /tmp)
 test="${train%-train.conllu}-test.conllu"
 litsea corpus convert "$test" /tmp/spanish_ancora_test.tsv
 litsea evaluate models/spanish.model /tmp/spanish_ancora_test.tsv

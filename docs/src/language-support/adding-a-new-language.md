@@ -221,7 +221,7 @@ Litsea supports two corpus protocols, and the right choice depends on whether th
 If your language is written with spaces between words (like English, unlike Korean's inter-eojeol convention but the same underlying reasoning), use the space-preserving protocol:
 
 ```sh
-conllu_file=$(bash scripts/download_udtreebank.sh -l en -o /tmp)
+conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l en -o /tmp)
 litsea corpus convert "$conllu_file" corpus.tsv
 litsea train -l english --tag-free corpus.tsv my.model
 ```
@@ -277,7 +277,7 @@ the German corpus is mended first (`litsea-cli/src/corpus/mend.rs`; see
 [German](german.md#the-text-of-the-treebank)), and so is the Indonesian one (see
 [Indonesian](indonesian.md#the-text-of-the-treebanks)).
 
-`scripts/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`, `fr`, `fr-parisstories`, `fr-rhapsodie`, `es`, `es-gsd`, `pt`, `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks`, `pt-alienista`, `ru`, `ru-taiga`, `de`, `de-pud`, `fa`, `id`, `id-csui`, `id-pud`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no `r2.19` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK, German-PUD and Indonesian-PUD, which have only a test split, it prints the path of the test split.
+`scripts/corpus/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`, `fr`, `fr-parisstories`, `fr-rhapsodie`, `es`, `es-gsd`, `pt`, `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks`, `pt-alienista`, `ru`, `ru-taiga`, `de`, `de-pud`, `fa`, `id`, `id-csui`, `id-pud`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no `r2.19` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK, German-PUD and Indonesian-PUD, which have only a test split, it prints the path of the test split.
 
 **If the source treebank has multiword tokens (contractions, clitics),
 check how many of them `litsea corpus convert` keeps whole.** UD CoNLL-U
@@ -375,7 +375,7 @@ by 5.11 points (see [Cantonese](cantonese.md#training-data)).
 
 The data need not be a UD treebank. Lao is trained on HVULao_NLP, which
 gives the raw sentences and the segmented ones in separate files, with
-a tag set of its own: `scripts/corpus_hvulao.py` pairs the two, copies
+a tag set of its own: `scripts/corpus/corpus_hvulao.py` pairs the two, copies
 the spaces of the raw text onto the segmented one, and maps the tags to
 UPOS, the tag set of the POS models (see
 [Lao](lao.md#training-corpus)). Such a data set comes without a dev
@@ -507,7 +507,7 @@ mdbook build docs/ja
 - A new `language-support/<language>.md` page (use [English](english.md) or [Korean](korean.md) as the template) plus a `docs/src/SUMMARY.md` entry (and its `docs/ja/src/SUMMARY.md` mirror)
 - `algorithm/character-type-classification.md` -- a section for the language
 - `pre-trained-models.md` -- besides the model cards, the "Tag-Free (Pointwise) Models" and "Two-Stage POS Tagging Models" comparison tables if applicable
-- `scripts/download_udtreebank.sh` -- its help, if the corpus is a UD treebank (Step 6)
+- `scripts/corpus/download_udtreebank.sh` -- its help, if the corpus is a UD treebank (Step 6)
 - `license.md` -- the list of treebanks the gold files in `resources/eval/` come from
 - `CHANGELOG.md` -- an entry under the unreleased version
 - The tables of measured results, if you measured the language: `advanced/benchmarking.md`, `advanced/model-file-format.md`, `algorithm/two-stage-tagging.md` and `training-guide/evaluating-models.md`; and the treebanks of `training-guide/preparing-corpus.md`

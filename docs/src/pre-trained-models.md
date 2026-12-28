@@ -271,7 +271,7 @@ Lao is written like Thai, without spaces between most words and with
 spaces between phrases (15.38% of the word boundaries of the training
 corpus), so the model is trained and evaluated on a space-preserving
 corpus (issue #388). HVULao_NLP is not a treebank: its segmented text and
-its raw text are in separate files, and `scripts/corpus_hvulao.py` copies
+its raw text are in separate files, and `scripts/corpus/corpus_hvulao.py` copies
 the spaces of the raw text onto the segmented one. The character types
 are Thai's codes, with the Lao letters in the classes of their Thai
 counterparts. As for Vietnamese, the segmenter decides the two gaps
@@ -515,12 +515,12 @@ tried whose score was within one standard error of the best.
 The Japanese corpus is the train split of UD Japanese-GSD:
 
 ```sh
-train=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
+train=$(bash scripts/corpus/download_udtreebank.sh -l ja -o /tmp)
 litsea corpus convert --format space "$train" japanese_corpus.txt
 ```
 
 The corpora below, but for those of Lao and Classical Tibetan, come from UD
-release r2.19, which `scripts/download_udtreebank.sh` clones by default.
+release r2.19, which `scripts/corpus/download_udtreebank.sh` clones by default.
 
 The Korean, English, Vietnamese, French, Spanish, Portuguese, Russian, German,
 Persian and Indonesian corpora pass through [`litsea corpus
@@ -538,11 +538,11 @@ The Korean and English corpora are the train splits of UD Korean-GSD and
 English-EWT, the English one with sentences added for titles and initials:
 
 ```sh
-ko=$(bash scripts/download_udtreebank.sh -l ko -o /tmp)
+ko=$(bash scripts/corpus/download_udtreebank.sh -l ko -o /tmp)
 litsea corpus convert "$ko" /tmp/ko.tsv
 litsea corpus join /tmp/ko.tsv korean_corpus.tsv
 
-en=$(bash scripts/download_udtreebank.sh -l en -o /tmp)
+en=$(bash scripts/corpus/download_udtreebank.sh -l en -o /tmp)
 litsea corpus convert "$en" /tmp/en.tsv
 litsea corpus augment -l english /tmp/en.tsv /tmp/en_augmented.tsv
 litsea corpus join /tmp/en_augmented.tsv english_corpus.tsv
@@ -553,8 +553,8 @@ characters) followed by the UD Chinese-GSDSimp train split (the same
 sentences in Simplified characters), both from release r2.19 (issue #331):
 
 ```sh
-gsd=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
-gsdsimp=$(bash scripts/download_udtreebank.sh -l zh-hans -o /tmp)
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l zh -o /tmp)
+gsdsimp=$(bash scripts/corpus/download_udtreebank.sh -l zh-hans -o /tmp)
 litsea corpus convert --format space "$gsd" "$gsdsimp" chinese_corpus.txt
 ```
 
@@ -562,7 +562,7 @@ The Thai corpus is the UD Thai-TUD train split of release r2.19, written
 with its spaces (issue #332):
 
 ```sh
-tud=$(bash scripts/download_udtreebank.sh -l th -o /tmp)
+tud=$(bash scripts/corpus/download_udtreebank.sh -l th -o /tmp)
 litsea corpus convert "$tud" thai_corpus.tsv
 ```
 
@@ -570,7 +570,7 @@ The Classical Chinese corpus is the UD Classical_Chinese-Kyoto train split
 of release r2.19, as its sentences followed by its paragraphs (issue #334):
 
 ```sh
-kyoto=$(bash scripts/download_udtreebank.sh -l lzh -o /tmp)
+kyoto=$(bash scripts/corpus/download_udtreebank.sh -l lzh -o /tmp)
 litsea corpus convert --format space "$kyoto" /tmp/kyoto.txt
 litsea corpus convert --format space --paragraphs "$kyoto" /tmp/kyoto_par.txt
 cat /tmp/kyoto.txt /tmp/kyoto_par.txt > classical_chinese_corpus.txt
@@ -583,7 +583,7 @@ sentences rewritten with their punctuation attached (issue #333), with
 sentences added for titles, and with some sentences joined:
 
 ```sh
-vtb=$(bash scripts/download_udtreebank.sh -l vi -o /tmp)
+vtb=$(bash scripts/corpus/download_udtreebank.sh -l vi -o /tmp)
 litsea corpus convert "$vtb" "${vtb%train.conllu}dev.conllu" /tmp/vi.tsv
 perl -pi -e 's{(?<![^\t])LBKT/}{(/}g; s{(?<![^\t])RBKT/}{)/}g' /tmp/vi.tsv
 litsea corpus augment -l vietnamese /tmp/vi.tsv /tmp/vi_augmented.tsv
@@ -595,8 +595,8 @@ r2.19, which has only a test split, five times, followed by the UD
 Chinese-GSD train split of the same release (issue #382):
 
 ```sh
-hk=$(bash scripts/download_udtreebank.sh -l yue -o /tmp)
-gsd=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
+hk=$(bash scripts/corpus/download_udtreebank.sh -l yue -o /tmp)
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l zh -o /tmp)
 litsea corpus convert --format space "$hk" "$hk" "$hk" "$hk" "$hk" "$gsd" cantonese_corpus.txt
 ```
 
@@ -605,9 +605,9 @@ its segmented sentences with the spaces of its raw sentences, and for
 POS with its tags mapped to UPOS (issue #388):
 
 ```sh
-hvu=$(bash scripts/download_hvulao.sh -o /tmp)
-scripts/corpus_hvulao.py "$hvu" lao_corpus.tsv
-scripts/corpus_hvulao.py --pos "$hvu" lao_corpus_pos.tsv
+hvu=$(bash scripts/corpus/download_hvulao.sh -o /tmp)
+scripts/corpus/corpus_hvulao.py "$hvu" lao_corpus.tsv
+scripts/corpus/corpus_hvulao.py --pos "$hvu" lao_corpus_pos.tsv
 ```
 
 The French corpus is the train splits of UD French-GSD, French-ParisStories
@@ -616,9 +616,9 @@ style (issue #437), with sentences added for titles and initials, and with
 some sentences joined:
 
 ```sh
-gsd=$(bash scripts/download_udtreebank.sh -l fr -o /tmp)
-parisstories=$(bash scripts/download_udtreebank.sh -l fr-parisstories -o /tmp)
-rhapsodie=$(bash scripts/download_udtreebank.sh -l fr-rhapsodie -o /tmp)
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l fr -o /tmp)
+parisstories=$(bash scripts/corpus/download_udtreebank.sh -l fr-parisstories -o /tmp)
+rhapsodie=$(bash scripts/corpus/download_udtreebank.sh -l fr-rhapsodie -o /tmp)
 litsea corpus convert "$gsd" "$parisstories" "$rhapsodie" /tmp/fr.tsv
 litsea corpus augment -l french /tmp/fr.tsv /tmp/fr_augmented.tsv
 litsea corpus join /tmp/fr_augmented.tsv french_corpus.tsv
@@ -628,8 +628,8 @@ The Classical Tibetan corpus is the four texts of classical-tibetan-corpus
 at commit ef1be0ab, with the spaces of its raw text (issue #416):
 
 ```sh
-tib=$(bash scripts/download_tibetan.sh -o /tmp)
-scripts/corpus_tibetan.py --pos "$tib" classical_tibetan_corpus.tsv
+tib=$(bash scripts/corpus/download_tibetan.sh -o /tmp)
+scripts/corpus/corpus_tibetan.py --pos "$tib" classical_tibetan_corpus.tsv
 ```
 
 The Spanish corpus is the train splits of UD Spanish-AnCora and
@@ -638,8 +638,8 @@ Spanish-GSD, with half the sentences rewritten in a typeset style
 joined:
 
 ```sh
-ancora=$(bash scripts/download_udtreebank.sh -l es -o /tmp)
-gsd=$(bash scripts/download_udtreebank.sh -l es-gsd -o /tmp)
+ancora=$(bash scripts/corpus/download_udtreebank.sh -l es -o /tmp)
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l es-gsd -o /tmp)
 litsea corpus convert "$ancora" "$gsd" /tmp/es.tsv
 litsea corpus augment -l spanish /tmp/es.tsv /tmp/es_augmented.tsv
 litsea corpus join /tmp/es_augmented.tsv spanish_corpus.tsv
@@ -650,12 +650,12 @@ Portuguese-Bosque only the sentences from Folha de S. Paulo (issue #465),
 with sentences added for titles and initials and some sentences joined:
 
 ```sh
-bosque=$(bash scripts/download_udtreebank.sh -l pt-bosque -o /tmp)
-porttinari=$(bash scripts/download_udtreebank.sh -l pt -o /tmp)
-petrogold=$(bash scripts/download_udtreebank.sh -l pt-petrogold -o /tmp)
-portjur=$(bash scripts/download_udtreebank.sh -l pt-portjur -o /tmp)
-dantestocks=$(bash scripts/download_udtreebank.sh -l pt-dantestocks -o /tmp)
-alienista=$(bash scripts/download_udtreebank.sh -l pt-alienista -o /tmp)
+bosque=$(bash scripts/corpus/download_udtreebank.sh -l pt-bosque -o /tmp)
+porttinari=$(bash scripts/corpus/download_udtreebank.sh -l pt -o /tmp)
+petrogold=$(bash scripts/corpus/download_udtreebank.sh -l pt-petrogold -o /tmp)
+portjur=$(bash scripts/corpus/download_udtreebank.sh -l pt-portjur -o /tmp)
+dantestocks=$(bash scripts/corpus/download_udtreebank.sh -l pt-dantestocks -o /tmp)
+alienista=$(bash scripts/corpus/download_udtreebank.sh -l pt-alienista -o /tmp)
 # Only the sentences from Folha de S. Paulo (see License)
 awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = CF/' "$bosque" > /tmp/bosque_folha.conllu
 litsea corpus convert /tmp/bosque_folha.conllu "$porttinari" "$petrogold" "$portjur" \
@@ -672,8 +672,8 @@ typeset style, sentences are added for abbreviations, and some sentences
 joined:
 
 ```sh
-gsd=$(bash scripts/download_udtreebank.sh -l ru -o /tmp)
-taiga=$(bash scripts/download_udtreebank.sh -l ru-taiga -o /tmp)
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l ru -o /tmp)
+taiga=$(bash scripts/corpus/download_udtreebank.sh -l ru-taiga -o /tmp)
 # The children's books of Taiga, its other books, and its short texts without the poems (see License)
 awk 'BEGIN { RS = ""; ORS = "\n\n" } /# genre = fiction-kids/' \
   "${taiga%a.conllu}"[a-e].conllu > /tmp/ru_kids.conllu
@@ -696,7 +696,7 @@ sentences in a typeset style and adds sentences for abbreviations and
 ordinals, and some sentences are joined:
 
 ```sh
-gsd=$(bash scripts/download_udtreebank.sh -l de -o /tmp)
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l de -o /tmp)
 # Without the news, the sentences 1501 to 2200 (see License)
 awk 'BEGIN { RS = ""; ORS = "\n\n" } { n = substr($4, 8) + 0 } n <= 1500 || n > 2200' \
   "$gsd" > /tmp/de.conllu
@@ -709,7 +709,7 @@ The Persian corpus is the train split of UD Persian-PerDT (issue #463), with
 some sentences joined:
 
 ```sh
-fa=$(bash scripts/download_udtreebank.sh -l fa -o /tmp)
+fa=$(bash scripts/corpus/download_udtreebank.sh -l fa -o /tmp)
 litsea corpus convert "$fa" /tmp/fa.tsv
 litsea corpus join /tmp/fa.tsv persian_corpus.tsv
 ```
@@ -721,9 +721,9 @@ and adds sentences for abbreviations and for attached words, and some sentences
 are joined:
 
 ```sh
-gsd=$(bash scripts/download_udtreebank.sh -l id -o /tmp)
-csui=$(bash scripts/download_udtreebank.sh -l id-csui -o /tmp)
-pud=$(bash scripts/download_udtreebank.sh -l id-pud -o /tmp)
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l id -o /tmp)
+csui=$(bash scripts/corpus/download_udtreebank.sh -l id-csui -o /tmp)
+pud=$(bash scripts/corpus/download_udtreebank.sh -l id-pud -o /tmp)
 # The news: the other half of PUD, from Wikipedia, is the gold file
 awk '/^# sent_id/ { news = / = n/ } news' "$pud" > /tmp/id_pud_news.conllu
 litsea corpus convert "$gsd" "$csui" /tmp/id_pud_news.conllu /tmp/id.tsv
@@ -1082,7 +1082,7 @@ The feature set and the epochs were chosen on the dev split of
 `lao.model` (issue #388): `balanced` at 50 epochs was 0.12 points of
 Tagged Word F1 above `fast` (standard error 0.05) and `full` (standard
 error 0.11) at 50 epochs. HVULao_NLP tags with 28 parts of speech of its
-own; `scripts/corpus_hvulao.py --pos` maps them to UPOS following the
+own; `scripts/corpus/corpus_hvulao.py --pos` maps them to UPOS following the
 UPOS that UD Thai-TUD gives the Thai cognates of the Lao function words
 (see [Lao](language-support/lao.md#pos-tags) for the table). The held-out
 figures are on the 980 test sentences that the dataset tags. Stage 1 has
