@@ -89,6 +89,11 @@ impl TaggerModel {
         &self.lexicon
     }
 
+    /// Returns the words of the lexicon, sorted.
+    pub(crate) fn words(&self) -> impl Iterator<Item = &str> + '_ {
+        self.lexicon.iter().map(|(word, _)| word.as_str())
+    }
+
     /// Returns the share of its occurrences that the most frequent tag of a
     /// word needs for the word to get it without the classifier.
     pub(crate) fn dominance(&self) -> f64 {

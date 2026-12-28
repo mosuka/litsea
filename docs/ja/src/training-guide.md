@@ -61,13 +61,14 @@ litsea train -l korean corpus.tsv my.model
   インドネシア語の一部の文の `persen` を `%` に書き換え、ドイツ語とインドネシア語のテキストを
   直します。8 言語のすべてに `Prof.` などの略語のための文を、インドネシア語には `rumahku` の
   `ku` のような付く語のための文も足します
-  （[コーパスの準備](training-guide/preparing-corpus.md#ツリーバンクにないもの)を参照）
-- この 8 言語と、韓国語、ペルシア語のコーパスは、その後 `litsea corpus join` を通し、一部の文を 1 行に
+  （[コーパスの準備](training-guide/preparing-corpus.md#ツリーバンクにないもの)を参照）。
+  ヘブライ語のコーパスも通し、一部の数を変えます
+- この 9 言語と、韓国語、ペルシア語のコーパスは、その後 `litsea corpus join` を通し、一部の文を 1 行に
   つなぎます（[コーパスの準備](training-guide/preparing-corpus.md#1-行に複数の文)を参照）
 - 古典中国語のコーパスには、文の後に同じテキストを段落にしたものを加えます
   （`litsea corpus convert --paragraphs`。[コーパスの準備](training-guide/preparing-corpus.md#1行1段落)を参照）
 - いくつかのツリーバンクをつないだコーパスもあります。中国語、スペイン語、
-  ロシア語は 2 つ、フランス語とインドネシア語は 3 つ、ポルトガル語は 6 つです
+  ロシア語、ヘブライ語は 2 つ、フランス語とインドネシア語は 3 つ、ポルトガル語は 6 つです
 - ロシア語のコーパスには、UD Russian-Taiga の本の後に、Taiga の短い文章と UD Russian-GSD を
   3 回ずつ入れます
 - ドイツ語のコーパスからは、UD German-GSD の新聞を除きます

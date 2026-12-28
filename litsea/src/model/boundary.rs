@@ -4,10 +4,11 @@
 use std::io::Write;
 
 use crate::error::Result;
+use crate::known_words::can_be_known;
 use crate::language::Language;
 use crate::packed_model::{FeatureParser, is_tag_dependent_feature};
 
-use super::{Lines, SECTION_BOUNDARY, parse_number};
+use super::{END, Lines, SECTION_BOUNDARY, SECTION_WORDS, parse_number};
 
 /// The weights of a boundary classifier. A position starts a word if the
 /// weights of its features and the bias add up to zero or more.
@@ -16,6 +17,10 @@ pub(crate) struct BoundaryModel {
     /// The weight of each feature, none of them zero, sorted by feature.
     weights: Vec<(String, f64)>,
     bias: f64,
+    /// The words of the training corpus that the features `KW1` and `KW2` look
+    /// up (`crate::known_words`), sorted. Empty for a language without these
+    /// features.
+    words: Vec<String>,
 }
 
 impl BoundaryModel {
@@ -31,7 +36,31 @@ impl BoundaryModel {
     pub(crate) fn new(mut weights: Vec<(String, f64)>, bias: f64) -> Self {
         weights.retain(|&(_, weight)| weight != 0.0);
         weights.sort_unstable_by(|a, b| a.0.cmp(&b.0));
-        BoundaryModel { weights, bias }
+        BoundaryModel {
+            weights,
+            bias,
+            words: Vec::new(),
+        }
+    }
+
+    /// Returns the model with the words that `KW1` and `KW2` look up.
+    ///
+    /// # Arguments
+    /// * `words` - The words, each once, in any order. Those that no feature
+    ///   looks up ([`can_be_known`]) are left out.
+    pub(crate) fn with_words<'a>(mut self, words: impl IntoIterator<Item = &'a str>) -> Self {
+        self.words = words
+            .into_iter()
+            .filter(|word| can_be_known(word))
+            .map(str::to_string)
+            .collect();
+        self.words.sort_unstable();
+        self
+    }
+
+    /// Returns the words that `KW1` and `KW2` look up, sorted.
+    pub(crate) fn words(&self) -> &[String] {
+        &self.words
     }
 
     /// Returns the features and their weights, sorted by feature.
@@ -56,13 +85,16 @@ impl BoundaryModel {
 
     /// Returns the model with its `count` features of the largest absolute
     /// weight. Equal weights are taken in the order of the features. The bias
-    /// stays as it is.
+    /// and the words stay as they are.
     pub(crate) fn pruned(&self, count: usize) -> Self {
         let mut weights: Vec<&(String, f64)> = self.weights.iter().collect();
         weights
             .sort_unstable_by(|a, b| b.1.abs().total_cmp(&a.1.abs()).then_with(|| a.0.cmp(&b.0)));
         weights.truncate(count);
-        BoundaryModel::new(weights.into_iter().cloned().collect(), self.bias)
+        BoundaryModel {
+            words: self.words.clone(),
+            ..BoundaryModel::new(weights.into_iter().cloned().collect(), self.bias)
+        }
     }
 
     /// Reads the lines of the section, up to the bias.
@@ -83,7 +115,11 @@ impl BoundaryModel {
                 let bias = parse_number(line).ok_or_else(|| {
                     lines.error(format!("'{line}' is neither a weight nor a bias"))
                 })?;
-                return Ok(BoundaryModel { weights, bias });
+                return Ok(BoundaryModel {
+                    weights,
+                    bias,
+                    words: Vec::new(),
+                });
             };
             let weight = parse_number(weight)
                 .ok_or_else(|| lines.error(format!("'{weight}' is not a weight")))?;
@@ -111,6 +147,32 @@ impl BoundaryModel {
         writeln!(writer, "{}", self.bias + 0.0)?;
         Ok(())
     }
+}
+
+/// Reads the section of the words of a segmentation model, and the marker that
+/// ends the model.
+///
+/// # Arguments
+/// * `lines` - The lines after the marker of the section.
+///
+/// # Errors
+/// Returns an error that names the line if it is no word that a feature can
+/// look up, or out of order, and one if the end of the model is missing.
+pub(super) fn read_words<'a>(lines: &mut Lines<'a>) -> Result<Vec<&'a str>> {
+    let mut words: Vec<&str> = Vec::new();
+    while let Some(word) = lines.next() {
+        if word == END {
+            return Ok(words);
+        }
+        if !can_be_known(word) {
+            return Err(lines.error(format!("'{word}' is not a word of letters and digits")));
+        }
+        if words.last().is_some_and(|&last| last >= word) {
+            return Err(lines.error(format!("the word '{word}' is there twice, or out of order")));
+        }
+        words.push(word);
+    }
+    Err(lines.truncated(SECTION_WORDS, END))
 }
 
 #[cfg(test)]

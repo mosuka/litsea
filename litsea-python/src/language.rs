@@ -67,6 +67,9 @@ pub enum PyLanguage {
     /// Indonesian (`"indonesian"` or `"id"`).
     #[pyo3(name = "INDONESIAN")]
     Indonesian,
+    /// Hebrew (`"hebrew"` or `"he"`).
+    #[pyo3(name = "HEBREW")]
+    Hebrew,
 }
 
 #[pymethods]
@@ -141,6 +144,7 @@ impl From<PyLanguage> for Language {
             PyLanguage::German => Language::German,
             PyLanguage::Persian => Language::Persian,
             PyLanguage::Indonesian => Language::Indonesian,
+            PyLanguage::Hebrew => Language::Hebrew,
         }
     }
 }
@@ -177,6 +181,7 @@ impl From<Language> for PyLanguage {
             Language::German => PyLanguage::German,
             Language::Persian => PyLanguage::Persian,
             Language::Indonesian => PyLanguage::Indonesian,
+            Language::Hebrew => PyLanguage::Hebrew,
             _ => PyLanguage::Japanese,
         }
     }

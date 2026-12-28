@@ -12,6 +12,7 @@ mod conllu;
 mod convert;
 mod join;
 mod mend;
+mod numbers;
 mod punctuation;
 mod random;
 mod typeset;

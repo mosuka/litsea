@@ -81,4 +81,5 @@ enum class Sample(
         "indonesian_pos.model",
         "Dia menjual rumahnya pada tahun 2010.",
     ),
+    HEBREW("עברית", "he", "hebrew_pos.model", "הוא מכר את ביתו בשנת 2010."),
 }

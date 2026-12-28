@@ -128,6 +128,12 @@ Indonesian-PUD のニュースで学習しています。ゴールドファイ�
 データと同じように直した GSD の test 分割での `indonesian.model` の単語 F1 は 99.57%、CSUI の test 分割
 では 99.42% です（[インドネシア語](../language-support/indonesian.md#学習済みモデル)を参照）。
 
+ヘブライ語も同じプロトコルを使い、UD Hebrew-IAHLTwiki と Hebrew-IAHLTknesset の train 分割で学習しています。
+ゴールドファイルは、前者の test 分割から 1 つの記事を除いたものです。`hebrew.model` の単語 F1 は、この
+ファイルで 96.72%、test 分割の全体で 96.48%、後者の test 分割で 96.85% です。短い語を次の語に
+続けて書くため、空白と句読点の前後で切るだけの規則では、test 分割の全体で 55.04% です
+（[ヘブライ語](../language-support/hebrew.md#学習済みモデル)を参照）。
+
 古典中国語はここでは文ごとに採点しています。その test 分割は train 分割と作品を
 共有しているため、このスコアはモデルが学習で見た作品に対するものです。学習から
 除いた作品では、`classical_chinese.model` は平均 95.16%、作品ごとには 81.59% から

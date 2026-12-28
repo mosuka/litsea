@@ -26,6 +26,8 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         sy: false,
         sy_wide: false,
         wd: false,
+        kw: false,
+        unit_marks: false,
     },
     joint_spaces: false,
 };

@@ -34,6 +34,8 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         sy: false,
         sy_wide: false,
         wd: false,
+        kw: false,
+        unit_marks: false,
     },
     // A space is always a word boundary in French, except inside numbers
     // such as `10 000`; deciding both gaps together gave the same scores as

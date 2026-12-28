@@ -7,8 +7,8 @@ output_dir="."
 # models/chinese.model, models/thai.model, models/classical_chinese.model,
 # models/vietnamese.model, models/cantonese.model, models/french.model,
 # models/spanish.model, models/portuguese.model, models/russian.model,
-# models/german.model, models/persian.model, models/indonesian.model and the
-# gold files in resources/eval were built from.
+# models/german.model, models/persian.model, models/indonesian.model,
+# models/hebrew.model and the gold files in resources/eval were built from.
 # A treebank's default branch moves on with each release, so cloning it would
 # not reproduce them (issues #321, #331).
 default_release="r2.19"
@@ -27,7 +27,8 @@ usage() {
     echo "  -l lang        Language code: ja, ko, zh, zh-hans, en, th, lzh, vi, yue, fr,"
     echo "                 fr-parisstories, fr-rhapsodie, es, es-gsd, pt, pt-bosque,"
     echo "                 pt-petrogold, pt-portjur, pt-dantestocks, pt-alienista,"
-    echo "                 ru, ru-taiga, de, de-pud, fa, id, id-csui, id-pud (default: ja)."
+    echo "                 ru, ru-taiga, de, de-pud, fa, id, id-csui, id-pud, he,"
+    echo "                 he-knesset (default: ja)."
     echo "                 zh is UD Chinese-GSD (Traditional characters) and zh-hans"
     echo "                 is UD Chinese-GSDSimp (the same sentences in Simplified"
     echo "                 characters); the bundled Chinese models are trained on both."
@@ -60,13 +61,17 @@ usage() {
     echo "                 id-pud UD Indonesian-PUD, which has only a test split; the"
     echo "                 bundled Indonesian models are trained on the first two and"
     echo "                 on the news of PUD."
+    echo "                 he is UD Hebrew-IAHLTwiki and he-knesset UD"
+    echo "                 Hebrew-IAHLTknesset (records of the Israeli parliament);"
+    echo "                 the bundled Hebrew models are trained on both."
     echo "  -o output_dir  Directory to clone the treebank into (default: current directory)"
     echo "  -r release     UD release tag to clone (default: ${default_release}, which the"
     echo "                 bundled *_pos.model files, chinese.model, thai.model,"
     echo "                 classical_chinese.model, vietnamese.model, cantonese.model,"
     echo "                 french.model, spanish.model, portuguese.model,"
     echo "                 russian.model, german.model, persian.model,"
-    echo "                 indonesian.model and resources/eval were built from)"
+    echo "                 indonesian.model, hebrew.model and resources/eval were"
+    echo "                 built from)"
     echo ""
     echo "An existing treebank directory is reused only if it is a checkout of the"
     echo "release; otherwise the script stops without changing it."
@@ -215,8 +220,16 @@ case "$lang" in
         ud_prefix="id_pud-ud"
         ud_split="test"
         ;;
+    he)
+        ud_repo="UD_Hebrew-IAHLTwiki"
+        ud_prefix="he_iahltwiki-ud"
+        ;;
+    he-knesset)
+        ud_repo="UD_Hebrew-IAHLTknesset"
+        ud_prefix="he_iahltknesset-ud"
+        ;;
     *)
-        echo "Error: Unsupported language '${lang}'. Supported: ja, ko, zh, zh-hans, en, th, lzh, vi, yue, fr, fr-parisstories, fr-rhapsodie, es, es-gsd, pt, pt-bosque, pt-petrogold, pt-portjur, pt-dantestocks, pt-alienista, ru, ru-taiga, de, de-pud, fa, id, id-csui, id-pud" >&2
+        echo "Error: Unsupported language '${lang}'. Supported: ja, ko, zh, zh-hans, en, th, lzh, vi, yue, fr, fr-parisstories, fr-rhapsodie, es, es-gsd, pt, pt-bosque, pt-petrogold, pt-portjur, pt-dantestocks, pt-alienista, ru, ru-taiga, de, de-pud, fa, id, id-csui, id-pud, he, he-knesset" >&2
         exit 1
         ;;
 esac

@@ -4,7 +4,7 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
 
-use litsea::Language;
+use litsea::{Language, Model};
 
 #[path = "../../litsea/tests/common/bundled.rs"]
 mod bundled;
@@ -334,6 +334,25 @@ fn test_segment_indonesian_golden_output() {
         (
             "indonesian_pos.model",
             "Dia/PRON  /X menjual/VERB  /X rumah/NOUN nya/PRON  /X pada/ADP  /X tahun/NOUN  /X \
+             2010/NUM ./PUNCT",
+        ),
+    ] {
+        let output = run_litsea(&["segment", model_path(model).to_str().unwrap()], Some(sentence));
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        assert_eq!(String::from_utf8_lossy(&output.stdout), format!("{expected}\n"), "{model}");
+    }
+}
+
+/// Pins Hebrew word-segmentation and POS output (same model outputs as the
+/// golden test suite; issue #442).
+#[test]
+fn test_segment_hebrew_golden_output() {
+    let sentence = "הוא מכר את ביתו בשנת 2010.\n";
+    for (model, expected) in [
+        ("hebrew.model", "הוא   מכר   את   בית ו   ב שנת   2010 ."),
+        (
+            "hebrew_pos.model",
+            "הוא/PRON  /X מכר/VERB  /X את/ADP  /X בית/NOUN ו/PRON  /X ב/ADP שנת/NOUN  /X \
              2010/NUM ./PUNCT",
         ),
     ] {
@@ -1137,6 +1156,10 @@ fn test_model_info() {
         "Language: japanese\nKind: segmentation\nFeatures: 39501\nTag-free: no\nBias: 0\n"
     );
     assert!(info("korean.model").contains("Tag-free: yes\n"));
+    let hebrew = info("hebrew.model");
+    let known = hebrew.split_once("\nKnown words: ").expect("a line for the words").1;
+    let expected = Model::open(&model_path("hebrew.model")).expect("a model").num_known_words();
+    assert_eq!(known, format!("{expected}\n"));
     let pos = info("japanese_pos.model");
     assert!(pos.starts_with("Language: japanese\nKind: pos\nStage 1 features: "), "{pos}");
     assert!(pos.contains("\nTags: ADJ ADP ADV AUX CCONJ "), "{pos}");
@@ -1204,7 +1227,7 @@ fn test_help() {
         (
             &["corpus", "augment", "--help"],
             "Language of the corpus: english, vietnamese, french, spanish, portuguese, russian, \
-             german, indonesian",
+             german, indonesian, hebrew",
         ),
         (&["corpus", "augment", "--help"], "[default: 10, and 20 for Russian and German]"),
         (
@@ -2279,6 +2302,40 @@ fn test_corpus_augment_indonesian() {
     assert_eq!((&*augmented, &*stderr), (sentences, "Sentences: 3\nTypeset: 0\n"));
 }
 
+/// The ranges of numbers are cut, and nothing is added.
+#[test]
+fn test_corpus_augment_hebrew() {
+    let dir = TrainDir::new();
+    let sentences = "ב/ADP\tשנים/NOUN\t \t1948–1954/NUM\t./PUNCT\nהוא/PRON\t \tהלך/VERB\t./PUNCT\n";
+    let corpus = dir.write("he.tsv", sentences);
+    let augment = |options: &[&str]| {
+        dir.corpus(&[&["augment", "-l", "he"], options, &[&corpus]].concat(), "out.tsv")
+    };
+    let (mended, stderr) = augment(&[]);
+    assert_eq!(stderr, "Sentences: 2\nLeft out: 0\nWith other numbers: 0\n");
+    assert_eq!(mended, sentences.replace("1948–1954/NUM", "1948/NUM\t–/SYM\t1954/NUM"));
+    let (same, stderr) = augment(&["--no-mend"]);
+    assert_eq!((&*same, &*stderr), (sentences, "Sentences: 2\nWith other numbers: 0\n"));
+
+    // Integers with a point or a comma. The default is that of the bundled
+    // models.
+    let sentence = "היו/VERB\t \t20/NUM\t \tאיש/NOUN\t./PUNCT\n";
+    let corpus = dir.write("numbers.tsv", &sentence.repeat(200));
+    let augment = |options: &[&str]| {
+        dir.corpus(&[&["augment", "-l", "he"], options, &[&corpus]].concat(), "out.tsv")
+    };
+    let (all, stderr) = augment(&["--numbers", "1"]);
+    assert_eq!(stderr, "Sentences: 200\nLeft out: 0\nWith other numbers: 200\n");
+    for form in ["\t20.", "\t20,", "\t20/NUM\t-/SYM\t", "\t20/NUM\t–/SYM\t"] {
+        assert!(all.contains(form), "{form}");
+    }
+    assert!(!all.contains(sentence), "{all}");
+    assert_eq!(augment(&["--numbers", "0"]).0, sentence.repeat(200));
+    assert_eq!(augment(&[]), augment(&["--numbers", "0.25"]));
+    assert_ne!(augment(&[]).0, augment(&["--numbers", "0.2"]).0);
+    assert_ne!(augment(&[]).0, augment(&["--seed", "1"]).0);
+}
+
 /// Without `--abbreviations`, the number is that of the bundled models of the
 /// language.
 #[test]
@@ -2390,7 +2447,7 @@ fn test_corpus_augment_and_join_errors() {
         (
             &["augment", "-l", "ja", &*spaced, &*out],
             "there is nothing to add for japanese, only for english, vietnamese, french, spanish, \
-             portuguese, russian, german, indonesian",
+             portuguese, russian, german, indonesian, hebrew",
         ),
         (&["augment", "-l", "xx", &*spaced, &*out], "Unsupported language: 'xx'"),
         (
@@ -2408,7 +2465,16 @@ fn test_corpus_augment_and_join_errors() {
         ),
         (
             &["augment", "-l", "fr", "--no-mend", &*spaced, &*out],
-            "--no-mend is for german, indonesian, not for french",
+            "--no-mend is for german, indonesian, hebrew, not for french",
+        ),
+        (
+            &["augment", "-l", "he", "--abbreviations", "0", &*spaced, &*out],
+            "--abbreviations is for english, vietnamese, french, spanish, portuguese, russian, \
+             german, indonesian, not for hebrew",
+        ),
+        (
+            &["augment", "-l", "id", "--numbers", "0", &*spaced, &*out],
+            "--numbers is for hebrew, not for indonesian",
         ),
         (
             &["augment", "-l", "fr", "--attached-words", "0", &*spaced, &*out],

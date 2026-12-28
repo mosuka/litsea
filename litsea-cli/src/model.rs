@@ -79,11 +79,17 @@ async fn info(args: InfoArgs) -> Result<(), Box<dyn Error>> {
     let mut lines =
         vec![format!("Language: {}", model.language()), format!("Kind: {}", model.kind())];
     match model.kind() {
-        ModelKind::Segmentation => lines.extend([
-            format!("Features: {}", model.num_features()),
-            format!("Tag-free: {}", yes_no(model.is_tag_free())),
-            format!("Bias: {}", model.bias()),
-        ]),
+        ModelKind::Segmentation => {
+            lines.extend([
+                format!("Features: {}", model.num_features()),
+                format!("Tag-free: {}", yes_no(model.is_tag_free())),
+                format!("Bias: {}", model.bias()),
+            ]);
+            // Only a language whose features look words up has them (issue #442).
+            if model.num_known_words() > 0 {
+                lines.push(format!("Known words: {}", model.num_known_words()));
+            }
+        }
         ModelKind::Pos => {
             let tags: Vec<String> = model.tags().iter().map(Upos::to_string).collect();
             lines.extend([

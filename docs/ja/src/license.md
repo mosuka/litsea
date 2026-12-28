@@ -24,7 +24,7 @@ All rights reserved.
 
 ## 評価データ（CC BY-SA 4.0）
 
-`resources/eval/` の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD、Classical_Chinese-Kyoto、Vietnamese-VTB、French-GSD、Spanish-GSD、Portuguese-Alienista、Russian-GSD、German-PUD、Indonesian-PUD の各ツリーバンクのテスト分割と、テスト分割しかない UD Cantonese-HK ツリーバンクの全体から作成したものです（同梱の広東語のモデルはこの全体で学習しているので、そのゴールドファイルは held-out ではありません）。古典チベット語、ドイツ語、インドネシア語のファイル（下を参照）を除き、これらは上記のライセンスではなく、元のツリーバンクのライセンスである [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) の下でライセンスされています。Classical_Chinese-Kyoto では、ツリーバンクの `LICENSE.txt` は CC BY-SA 4.0 ですが、README のメタデータには "License: PD" とあります。そのゴールドファイルは `LICENSE.txt` に従います。詳細は [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md) を参照してください。
+`resources/eval/` の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD、Classical_Chinese-Kyoto、Vietnamese-VTB、French-GSD、Spanish-GSD、Portuguese-Alienista、Russian-GSD、German-PUD、Indonesian-PUD、Hebrew-IAHLTwiki の各ツリーバンクのテスト分割と、テスト分割しかない UD Cantonese-HK ツリーバンクの全体から作成したものです（同梱の広東語のモデルはこの全体で学習しているので、そのゴールドファイルは held-out ではありません）。古典チベット語、ドイツ語、インドネシア語のファイル（下を参照）を除き、これらは上記のライセンスではなく、元のツリーバンクのライセンスである [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) の下でライセンスされています。Classical_Chinese-Kyoto では、ツリーバンクの `LICENSE.txt` は CC BY-SA 4.0 ですが、README のメタデータには "License: PD" とあります。そのゴールドファイルは `LICENSE.txt` に従います。詳細は [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md) を参照してください。
 
 ## フランス語の学習データ（CC BY-SA 4.0）
 
@@ -90,6 +90,15 @@ UD Spanish-AnCora は、バルセロナ大学の AnCora コーパスを変換し
 - **PUD**: ニュースと Wikipedia の文を、ツリーバンクのために翻訳したものです。README は、Google は文とその翻訳の所有権も著作権も主張せず、文の中には法域によって著作権のあるものがあるかもしれないとしたうえで、CC BY-SA 3.0 で提供するとしています。
 
 `resources/eval/` のインドネシア語のファイルにあるのは、UD Indonesian-PUD の Wikipedia の 500 文で、CC BY-SA 3.0 でライセンスされています。GSD と CSUI のテスト分割は、このリポジトリにはありません。スクリプトがツリーバンクから作り直します（[インドネシア語](language-support/indonesian.md#学習済みモデル)を参照）。
+
+## ヘブライ語の学習データ（CC BY-SA 4.0）
+
+同梱のヘブライ語のモデル（`hebrew.model`、`hebrew_pos.model`）は、UD Hebrew-IAHLTwiki と Hebrew-IAHLTknesset の学習分割で学習しています。どちらのツリーバンクも [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) でライセンスされています。テキストそのものの権利について、2026 年 12 月の時点で分かったことは次のとおりです:
+
+- **IAHLTwiki**: ヘブライ語版 Wikipedia の文です。Wikipedia のテキストも CC BY-SA で公開されています。
+- **IAHLTknesset**: イスラエルの議会（クネセト）の議事録で、学習に使う文は、本会議の 1,259 文と委員会の 1,103 文です。[2007 年の著作権法の第 6 条](https://www.wipo.int/wipolex/en/text/202010)は、英訳では "Knesset Protocols" を著作権の対象から外しています。[ヘブライ語の条文](https://fs.knesset.gov.il/17/law/17_lsr_300007.pdf)のこの箇所にあるのは、本会議の議事録の名前（דברי הכנסת）なので、委員会の議事録も含むとは言い切れません。両方の議事録を収めた [Knesset Corpus](https://arxiv.org/abs/2405.18115) の作成者は、議事録を "copyright-free" としています。クネセトのウェブサイトの現在の利用条件は確かめていません。
+
+モデルは、2 つのツリーバンクを、公開されたライセンスのもとで使って学習しています。`resources/eval/` のヘブライ語のファイルにあるのは、IAHLTwiki の文だけです。多くの私人の名前が出てくる、刑事事件についての記事の 81 文は除いています。スクリプトがツリーバンクからテスト分割を作り直します（[ヘブライ語](language-support/hebrew.md#学習済みモデル)を参照）。
 
 ## ラオ語の学習データ（CC BY 4.0）
 

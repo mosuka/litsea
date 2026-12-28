@@ -32,12 +32,13 @@ use std::fmt;
 use std::str::FromStr;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::adaboost::AdaBoost;
 use crate::corpus::Corpus;
 use crate::error::{LitseaError, Result};
 use crate::features::FeatureWriter;
+use crate::known_words::KnownWords;
 use crate::language::Language;
 use crate::metrics::{BinaryMetrics, MulticlassMetrics, TwoStageMetrics};
 use crate::model::boundary::BoundaryModel;
@@ -288,21 +289,22 @@ pub fn segmentation(
         check_pruning(count)?;
     }
 
+    let known = known_words(language, corpus, None);
     let tag_free = options.tag_free;
-    let mut perceptron = boundary_perceptron(language, corpus, false, |feature| {
+    let mut perceptron = boundary_perceptron(language, corpus, &known, false, |feature| {
         !(tag_free && is_tag_dependent_feature(feature))
     })?;
     // With pruning, the epochs to follow are those of the second training.
     let followed = if options.prune.is_none() { after_epoch.take() } else { None };
-    train_boundary(language, &mut perceptron, options.epochs, running, followed)?;
+    train_boundary(language, &mut perceptron, &known, options.epochs, running, followed)?;
     let metrics = perceptron.finish();
-    let model = learned(boundary_model(language, &perceptron)?)?;
+    let model = learned(boundary_model(language, &perceptron, &known)?)?;
     drop(perceptron);
     let Some(count) = options.prune else {
         return Ok((model, metrics));
     };
     let pruned = model.pruned(count)?;
-    let retrained = retrained(&pruned, corpus, options.epochs, running, after_epoch)?;
+    let retrained = retrained(&pruned, corpus, &known, options.epochs, running, after_epoch)?;
     Ok(retrained.unwrap_or((pruned, metrics)))
 }
 
@@ -312,6 +314,7 @@ pub fn segmentation(
 /// # Arguments
 /// * `model` - The pruned model.
 /// * `corpus`, `epochs`, `running`, `after_epoch` - As for [`segmentation`].
+/// * `known` - The [`known_words`] of the corpus.
 ///
 /// # Returns
 /// The new model and its metrics on the corpus. `None` if the training was
@@ -323,6 +326,7 @@ pub fn segmentation(
 fn retrained(
     model: &Model,
     corpus: &Corpus,
+    known: &KnownWords,
     epochs: usize,
     running: &AtomicBool,
     after_epoch: Option<AfterEpoch<'_>>,
@@ -330,12 +334,12 @@ fn retrained(
     let language = model.language();
     let kept: HashSet<&str> = model.boundary().weights().map(|(feature, _)| feature).collect();
     let mut perceptron =
-        boundary_perceptron(language, corpus, false, |feature| kept.contains(feature))?;
-    if train_boundary(language, &mut perceptron, epochs, running, after_epoch)? == 0 {
+        boundary_perceptron(language, corpus, known, false, |feature| kept.contains(feature))?;
+    if train_boundary(language, &mut perceptron, known, epochs, running, after_epoch)? == 0 {
         return Ok(None);
     }
     let metrics = perceptron.finish();
-    let model = boundary_model(language, &perceptron)?;
+    let model = boundary_model(language, &perceptron, known)?;
     Ok((model.num_features() > 0).then_some((model, metrics)))
 }
 
@@ -344,6 +348,7 @@ fn retrained(
 /// # Arguments
 /// * `language` - The language of the corpus.
 /// * `perceptron` - The perceptron, with its instances.
+/// * `known` - The [`known_words`] of the corpus.
 /// * `epochs`, `running`, `after_epoch` - As for [`segmentation`].
 ///
 /// # Returns
@@ -354,6 +359,7 @@ fn retrained(
 fn train_boundary(
     language: Language,
     perceptron: &mut AveragedPerceptron,
+    known: &KnownWords,
     epochs: usize,
     running: &AtomicBool,
     mut after_epoch: Option<AfterEpoch<'_>>,
@@ -366,15 +372,50 @@ fn train_boundary(
         perceptron.train_epoch(running);
         whole_epochs += usize::from(running.load(Ordering::SeqCst));
         if let Some(after_epoch) = &mut after_epoch {
-            after_epoch(epoch, boundary_model(language, &perceptron.averaged())?)?;
+            after_epoch(epoch, boundary_model(language, &perceptron.averaged(), known)?)?;
         }
     }
     Ok(whole_epochs)
 }
 
-/// Makes a segmentation model of a boundary perceptron.
-fn boundary_model(language: Language, perceptron: &AveragedPerceptron) -> Result<Model> {
-    Ok(Model::new(language, collapse_boundary_perceptron(perceptron)?, None))
+/// Makes a segmentation model of a boundary perceptron and of the
+/// [`known_words`] of its corpus.
+fn boundary_model(
+    language: Language,
+    perceptron: &AveragedPerceptron,
+    known: &KnownWords,
+) -> Result<Model> {
+    let boundary = collapse_boundary_perceptron(perceptron)?.with_words(known.words());
+    Ok(Model::new(language, boundary, None))
+}
+
+/// Returns the words of a corpus for the features `KW1` and `KW2`, none for a
+/// language without them.
+///
+/// A sentence that the corpus has more than once counts once: a copy, as in a
+/// corpus that is named twice for more weight, does not show that a string is a
+/// word anywhere else.
+///
+/// The words of `base`, a model to go on from, are added, as its features read
+/// them. One that the corpus has too counts as often as there: `base` may be a
+/// model of the same corpus, and then nothing else shows that it is a word.
+fn known_words(language: Language, corpus: &Corpus, base: Option<&Model>) -> KnownWords {
+    if !language.templates().kw {
+        return KnownWords::default();
+    }
+    let mut seen = FxHashSet::default();
+    let mut known: KnownWords = corpus
+        .sentences()
+        .map(|sentence| sentence.into_iter().map(|(word, _)| word).collect::<Vec<_>>())
+        .filter(|words| seen.insert(words.clone()))
+        .flatten()
+        .collect();
+    for word in base.iter().flat_map(|base| base.boundary().words()) {
+        if known.count(word) == 0 {
+            known.add(word);
+        }
+    }
+    known
 }
 
 /// Trains a model for words and their UPOS tags: a boundary classifier and
@@ -409,7 +450,8 @@ pub fn pos(
 
     // The first position of a sentence is an instance here, and is not for
     // `segmentation`; see `FeatureWriter::rows`.
-    let mut stage1 = boundary_perceptron(language, corpus, true, |_| true)?;
+    let known = known_words(language, corpus, None);
+    let mut stage1 = boundary_perceptron(language, corpus, &known, true, |_| true)?;
     let mut stage2 = AveragedPerceptron::new();
     let mut lexicon = LexiconCounts::default();
     for sentence in corpus.sentences() {
@@ -428,8 +470,9 @@ pub fn pos(
         stage2.train_epoch(running);
         if let Some(after_epoch) = &mut after_epoch {
             let (stage1, stage2) = (stage1.averaged(), stage2.averaged());
-            let model = pos_model(language, &stage1, &stage2, lexicon.clone(), options.dominance)?;
-            after_epoch(epoch, model)?;
+            let lexicon = lexicon.clone();
+            let dominance = options.dominance;
+            after_epoch(epoch, pos_model(language, &stage1, &stage2, lexicon, dominance)?)?;
         }
     }
     finished_pos(language, stage1, stage2, lexicon, options.dominance)
@@ -451,6 +494,12 @@ fn pos_model(
     });
     let tags: Vec<Upos> = tags.collect::<Result<_>>()?;
     let tagger = TaggerModel::new(tags, stage2.feature_class_weights(), lexicon, dominance);
+    // The words of the lexicon are those of the corpus.
+    let boundary = if language.templates().kw {
+        boundary.with_words(tagger.words())
+    } else {
+        boundary
+    };
     Ok(Model::new(language, boundary, Some(tagger)))
 }
 
@@ -518,14 +567,16 @@ pub fn adaboost(
         }
     }
     check_boundaries(corpus, false)?;
+    let known = known_words(language, corpus, base);
     let mut learner = AdaBoost::from_rows(base.map(Model::boundary), |sink| {
         let tag_free = options.tag_free;
         let keep = |feature: &str| !(tag_free && is_tag_dependent_feature(feature));
-        boundary_rows(language, corpus, false, keep, sink);
+        boundary_rows(language, corpus, &known, false, keep, sink);
     });
     learner.train(options.iterations, options.threshold, running);
     let metrics = learner.metrics();
-    Ok((learned(Model::new(language, learner.model(), None))?, metrics))
+    let boundary = learner.model().with_words(known.words());
+    Ok((learned(Model::new(language, boundary, None))?, metrics))
 }
 
 /// Returns a model that has a feature to find words with.
@@ -578,6 +629,7 @@ fn check_boundaries(corpus: &Corpus, include_first: bool) -> Result<()> {
 /// # Arguments
 /// * `language` - The language of the corpus.
 /// * `corpus` - The corpus.
+/// * `known` - The [`known_words`] of the corpus.
 /// * `include_first` - Whether to include the first position of a sentence,
 ///   which always starts a word.
 /// * `keep` - Whether to have a feature in the rows.
@@ -585,6 +637,7 @@ fn check_boundaries(corpus: &Corpus, include_first: bool) -> Result<()> {
 fn boundary_rows(
     language: Language,
     corpus: &Corpus,
+    known: &KnownWords,
     include_first: bool,
     keep: impl Fn(&str) -> bool,
     mut sink: impl FnMut(HashSet<String>, bool),
@@ -592,7 +645,7 @@ fn boundary_rows(
     let writer = FeatureWriter::new(language);
     for sentence in corpus.sentences() {
         let words = sentence.into_iter().map(|(word, _)| word);
-        writer.rows(words, include_first, |mut features, starts| {
+        writer.rows(words, include_first, known, |mut features, starts| {
             features.retain(|feature| keep(feature));
             sink(features, starts);
         });
@@ -608,12 +661,13 @@ fn boundary_rows(
 fn boundary_perceptron(
     language: Language,
     corpus: &Corpus,
+    known: &KnownWords,
     include_first: bool,
     keep: impl Fn(&str) -> bool,
 ) -> Result<AveragedPerceptron> {
     check_boundaries(corpus, include_first)?;
     let mut perceptron = AveragedPerceptron::new();
-    boundary_rows(language, corpus, include_first, keep, |features, starts| {
+    boundary_rows(language, corpus, known, include_first, keep, |features, starts| {
         let label = if starts { "B" } else { "O" };
         perceptron.add_row(features.into_iter().collect(), label.to_string());
     });
@@ -856,6 +910,7 @@ mod tests {
         boundary_rows(
             japanese,
             &corpus,
+            &KnownWords::default(),
             false,
             |_| true,
             |features, starts| {
@@ -881,7 +936,8 @@ mod tests {
         let corpus = corpus(TAGGED);
         let model = train_segmentation(&corpus, &SegmentationOptions::default()).pruned(7)?;
         let retrained = |model: &Model, running: bool| {
-            retrained(model, &corpus, 3, &AtomicBool::new(running), None)
+            let known = KnownWords::default();
+            retrained(model, &corpus, &known, 3, &AtomicBool::new(running), None)
         };
         assert!(retrained(&model, true)?.is_some());
         // Stopped before the end of its first epoch.
@@ -1080,10 +1136,13 @@ mod tests {
     #[test]
     fn test_a_stage_that_was_not_trained_is_an_error() {
         let running = AtomicBool::new(true);
-        let untrained =
-            boundary_perceptron(Language::Japanese, &corpus(TAGGED), true, |_| true).expect("rows");
-        let mut stage1 =
-            boundary_perceptron(Language::Japanese, &corpus(TAGGED), true, |_| true).expect("rows");
+        let rows = || {
+            let known = KnownWords::default();
+            boundary_perceptron(Language::Japanese, &corpus(TAGGED), &known, true, |_| true)
+                .expect("rows")
+        };
+        let untrained = rows();
+        let mut stage1 = rows();
         stage1.train_epoch(&running);
         let mut stage2 = AveragedPerceptron::new();
         stage2.add_row(vec!["WS:犬".to_string()], "NOUN".to_string());
@@ -1173,6 +1232,94 @@ mod tests {
         let base = Model::new(Language::Japanese, base, None);
         let model = train_adaboost(3, Some(&base));
         assert_eq!(model.boundary().weight("UW4:猿"), 0.5);
+    }
+
+    /// A corpus of Hebrew: after `ל`, a string is a word if the corpus has it
+    /// elsewhere.
+    const HEBREW: &str = "ל/ADP עיר/NOUN ./PUNCT\nעיר/NOUN ./PUNCT\nלשון/NOUN ./PUNCT\n\
+                          ל/ADP בית/NOUN ./PUNCT\nבית/NOUN ./PUNCT\nלבן/ADJ ./PUNCT\n";
+
+    /// The words of a corpus go into a model of a language whose features look
+    /// them up, and the features read the corpus without the unit (issue #442).
+    #[test]
+    fn test_known_words() -> Result<()> {
+        let running = AtomicBool::new(true);
+        let (hebrew, corpus) = (Language::Hebrew, corpus(HEBREW));
+        let words = ["בית", "ל", "לבן", "לשון", "עיר"];
+        let options = SegmentationOptions {
+            epochs: 3,
+            tag_free: true,
+            prune: None,
+        };
+        let (model, _) = segmentation(hebrew, &corpus, &options, &running, None)?;
+        assert_eq!(model.boundary().words(), words);
+        assert_eq!(model.num_known_words(), words.len());
+        assert_eq!(section(&text(&model), "[words]"), words);
+        // `עיר` is a word of another line too, and `שון` of none.
+        let known = |model: &Model| -> Vec<(String, f64)> {
+            let weights = model.boundary().weights();
+            let known = weights.filter(|(feature, _)| feature.starts_with("KW1:ל "));
+            known.map(|(feature, weight)| (feature.to_string(), weight)).collect()
+        };
+        let weights = known(&model);
+        assert!(weights.iter().any(|(f, w)| f == "KW1:ל 0-" && *w > 0.0), "{weights:?}");
+        assert!(weights.iter().any(|(f, w)| f == "KW1:ל --" && *w < 0.0), "{weights:?}");
+        assert_eq!(weights.len(), 2, "{weights:?}");
+
+        // Whatever the training, also with a second one after pruning.
+        let pruned = SegmentationOptions {
+            prune: Some(5),
+            ..options
+        };
+        let (model, _) = segmentation(hebrew, &corpus, &pruned, &running, None)?;
+        assert_eq!((model.num_features(), model.boundary().words().len()), (5, words.len()));
+        let (model, _) = pos(hebrew, &corpus, &PosOptions::default(), &running, None)?;
+        assert_eq!(model.boundary().words(), words);
+        assert_eq!(known(&model).len(), 2);
+
+        // AdaBoost: the features of the model that it goes on from read its
+        // words, so they stay.
+        let options = AdaBoostOptions::default();
+        let (base, _) = adaboost(hebrew, &corpus, &options, None, &running)?;
+        assert_eq!(base.boundary().words(), words);
+        let other = Corpus::parse("ל/ADP עיר/NOUN\nעיר/NOUN\nארץ/NOUN\n", None)?;
+        let (model, _) = adaboost(hebrew, &other, &options, Some(&base), &running)?;
+        assert_eq!(model.boundary().words(), ["ארץ", "בית", "ל", "לבן", "לשון", "עיר"]);
+
+        // No other language has any.
+        let model = train_segmentation(&corpus, &SegmentationOptions::default());
+        assert_eq!(model.num_known_words(), 0);
+        assert!(!text(&model).contains("[words]"));
+        Ok(())
+    }
+
+    /// A word is known in its own unit if another sentence has it, not if a copy
+    /// of the sentence or a model of the same corpus has it (issue #442).
+    #[test]
+    fn test_known_words_of_a_repeated_corpus() -> Result<()> {
+        let hebrew = Language::Hebrew;
+        let known = |texts: &[&str], base: Option<&Model>| -> Result<Vec<(String, usize)>> {
+            let corpus = Corpus::parse(texts.concat(), None)?;
+            let known = known_words(hebrew, &corpus, base);
+            let words = known.words().map(|word| (word.to_string(), known.count(word)));
+            let mut words: Vec<_> = words.collect();
+            words.sort();
+            Ok(words)
+        };
+        let once = known(&[HEBREW], None)?;
+        let counts: Vec<_> = once.iter().map(|(word, count)| (word.as_str(), *count)).collect();
+        assert_eq!(counts, [("בית", 2), ("ל", 2), ("לבן", 1), ("לשון", 1), ("עיר", 2)]);
+        assert_eq!(known(&[HEBREW, HEBREW], None)?, once);
+        let more = known(&[HEBREW, "לבן/ADJ ,/PUNCT\n"], None)?;
+        assert!(more.contains(&("לבן".to_string(), 2)), "{more:?}");
+
+        let options = AdaBoostOptions::default();
+        let running = AtomicBool::new(true);
+        let (base, _) = adaboost(hebrew, &corpus(HEBREW), &options, None, &running)?;
+        assert_eq!(known(&[HEBREW], Some(&base))?, once);
+        let other = known(&["ארץ/NOUN\n"], Some(&base))?;
+        assert_eq!(other.len(), once.len() + 1, "{other:?}");
+        Ok(())
     }
 
     #[test]

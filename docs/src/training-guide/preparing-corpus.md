@@ -46,6 +46,7 @@ Litsea uses UD Treebanks as the data source for both word segmentation and POS t
 | German | UD German-GSD | `UD_German-GSD` |
 | Persian | UD Persian-PerDT | `UD_Persian-PerDT` |
 | Indonesian | UD Indonesian-GSD, UD Indonesian-CSUI and the news of UD Indonesian-PUD | `UD_Indonesian-GSD`, `UD_Indonesian-CSUI`, `UD_Indonesian-PUD` |
+| Hebrew | UD Hebrew-IAHLTwiki and UD Hebrew-IAHLTknesset | `UD_Hebrew-IAHLTwiki`, `UD_Hebrew-IAHLTknesset` |
 
 Lao has no UD treebank of this kind; its models are trained on
 HVULao_NLP instead (see [A Data Set That Is Not a UD
@@ -61,7 +62,7 @@ Use `scripts/corpus/download_udtreebank.sh` to download a UD Treebank. It prints
 conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l ja -o /tmp)
 ```
 
-Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English), `th` (Thai, UD Thai-TUD), `lzh` (Classical Chinese, UD Classical_Chinese-Kyoto), `vi` (Vietnamese, UD Vietnamese-VTB), `yue` (Cantonese, UD Cantonese-HK), `fr` (French, UD French-GSD), `fr-parisstories` (French, UD French-ParisStories), `fr-rhapsodie` (French, UD French-Rhapsodie), `es` (Spanish, UD Spanish-AnCora), `es-gsd` (Spanish, UD Spanish-GSD), `pt` (Portuguese, UD Portuguese-Porttinari), `pt-bosque` (Portuguese, UD Portuguese-Bosque), `pt-petrogold` (Portuguese, UD Portuguese-PetroGold), `pt-portjur` (Portuguese, UD Portuguese-PortJur), `pt-dantestocks` (Portuguese, UD Portuguese-DANTEStocks), `pt-alienista` (Portuguese, UD Portuguese-Alienista), `ru` (Russian, UD Russian-GSD), `ru-taiga` (Russian, UD Russian-Taiga, whose train split is in five files, `train-a` to `train-e`: the path printed is that of the first), `de` (German, UD German-GSD), `de-pud` (German, UD German-PUD, whose only split is a test split), `fa` (Persian, UD Persian-PerDT), `id` (Indonesian, UD Indonesian-GSD), `id-csui` (Indonesian, UD Indonesian-CSUI), `id-pud` (Indonesian, UD Indonesian-PUD, whose only split is a test split). Without `-l`, the `LANG_CODE` environment variable, when set, replaces the `ja` default. Use `-o` to specify the output directory (default: current directory).
+Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English), `th` (Thai, UD Thai-TUD), `lzh` (Classical Chinese, UD Classical_Chinese-Kyoto), `vi` (Vietnamese, UD Vietnamese-VTB), `yue` (Cantonese, UD Cantonese-HK), `fr` (French, UD French-GSD), `fr-parisstories` (French, UD French-ParisStories), `fr-rhapsodie` (French, UD French-Rhapsodie), `es` (Spanish, UD Spanish-AnCora), `es-gsd` (Spanish, UD Spanish-GSD), `pt` (Portuguese, UD Portuguese-Porttinari), `pt-bosque` (Portuguese, UD Portuguese-Bosque), `pt-petrogold` (Portuguese, UD Portuguese-PetroGold), `pt-portjur` (Portuguese, UD Portuguese-PortJur), `pt-dantestocks` (Portuguese, UD Portuguese-DANTEStocks), `pt-alienista` (Portuguese, UD Portuguese-Alienista), `ru` (Russian, UD Russian-GSD), `ru-taiga` (Russian, UD Russian-Taiga, whose train split is in five files, `train-a` to `train-e`: the path printed is that of the first), `de` (German, UD German-GSD), `de-pud` (German, UD German-PUD, whose only split is a test split), `fa` (Persian, UD Persian-PerDT), `id` (Indonesian, UD Indonesian-GSD), `id-csui` (Indonesian, UD Indonesian-CSUI), `id-pud` (Indonesian, UD Indonesian-PUD, whose only split is a test split), `he` (Hebrew, UD Hebrew-IAHLTwiki), `he-knesset` (Hebrew, UD Hebrew-IAHLTknesset). Without `-l`, the `LANG_CODE` environment variable, when set, replaces the `ja` default. Use `-o` to specify the output directory (default: current directory).
 
 The script clones UD release r2.19 of the treebank, the release that the bundled models and the gold files in `resources/eval/` were built from. A treebank's default branch moves on with each release, and releases differ: r2.18, for example, tags three words of the Korean-GSD test split differently, so the Korean gold file built from it does not match the one in `resources/eval/`. Use `-r` to clone another release tag, such as `-r r2.18`. If the treebank directory already exists in the output directory, the script reuses it only when it is a checkout of that release; otherwise it stops with an error and leaves the directory as it is. Remove the directory or pass another `-o` to download the release.
 
@@ -115,9 +116,9 @@ Litsea は コンパクト な 単語 分割 ソフトウェア です 。
 The words are separated by spaces, as above, or by tabs. A corpus separated
 by spaces loses the spacing of the text: the words are put next to each other
 for training. For
-Korean, English, French, Spanish, Portuguese, Russian, German, Persian and
-Indonesian this loses the strongest boundary signal (Korean's inter-eojeol space,
-the inter-word space of the other eight),
+Korean, English, French, Spanish, Portuguese, Russian, German, Persian,
+Indonesian and Hebrew this loses the strongest boundary signal (Korean's inter-eojeol space,
+the inter-word space of the other nine),
 for Thai the spaces between phrases (11.3% of the word boundaries in the UD
 Thai-TUD train split), and for Vietnamese the spaces between syllables,
 which are inside words as well as between them (it would split `sinh viên`
@@ -155,9 +156,9 @@ off with its hyphen: `achá`, `-la` (issue #465; see
 ## What Treebanks Do Not Show
 
 A model knows only what its training corpus shows, and the text of a treebank
-differs from the text a model will see. For eight languages written with
+differs from the text a model will see. For nine languages written with
 spaces, [`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment)
-rewrites some of the sentences and adds others:
+rewrites some of the sentences and, for all but Hebrew, adds others:
 
 ```sh
 litsea corpus augment -l english en_corpus.tsv en_augmented.tsv
@@ -231,6 +232,16 @@ house), `kulihat` (I see) from `dilihat` (is seen), and `lah` is put after a ver
 See issue #444 and
 [Indonesian](../language-support/indonesian.md#words-that-meet-without-a-space).
 
+### Ranges and Other Numbers (Hebrew)
+
+`-l hebrew` first cuts the ranges of numbers that the treebank has as one word into
+three, as most are (`1948`, `–`, `1954`). Then it changes a quarter of the integers that
+stand alone (`--numbers`): they get a decimal point (`7.3`) or a comma and three more
+digits (`7,315`), or become a range. The treebanks have 120 numbers with such a mark
+inside, and more with one after them, so models trained on them as they are cut up to 4%
+of these numbers in two. No sentences are added. See issue #442 and
+[Hebrew](../language-support/hebrew.md#numbers).
+
 ### Abbreviations
 
 A period before a space ends a sentence or belongs to an abbreviation, and
@@ -238,7 +249,7 @@ treebanks have common titles rarely or never: UD English-EWT has `Mr.` 46
 times, `Mrs.` once and `Prof.` not at all before a name. A model trained on
 [several sentences per line](#several-sentences-per-line) takes such a period
 for the end of a sentence unless the corpus shows that the word is an
-abbreviation. For all eight languages, sentences are added for each abbreviation
+abbreviation. For the eight languages other than Hebrew, sentences are added for each abbreviation
 of a table: titles in English, French, Spanish, Portuguese, Vietnamese,
 Russian, German and Indonesian, initials (`J.`) in English, French, Portuguese,
 German and Indonesian, `a.m.` and `p.m.`
@@ -286,7 +297,8 @@ numbers below do not include them (see
 [Russian](../language-support/russian.md#abbreviations),
 [German](../language-support/german.md#abbreviations-and-ordinals) and
 [Indonesian](../language-support/indonesian.md#abbreviations)). The Persian
-ones (issue #463) are trained on a joined corpus without added sentences.
+ones (issue #463) and the Hebrew ones (issue #442) are trained on a joined corpus
+without added sentences.
 
 Word F1 of segmentation models on the test splits, trained without and
 with the two steps (Korean with joining alone), as measured in issue #501; the

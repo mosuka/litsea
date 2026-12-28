@@ -18,8 +18,8 @@
 //! * A language with text that can be written in two ways has a [`Rewrite`],
 //!   which works in place and changes no character count:
 //!   [`move_vietnamese_tones`] moves the tone mark of the second vowel to the
-//!   first, and [`use_persian_letters`] replaces the Arabic letters that stand
-//!   for Persian ones.
+//!   first, [`use_persian_letters`] replaces the Arabic letters that stand for
+//!   Persian ones, and [`use_ascii_quotes`] the other quotation marks in Hebrew.
 
 mod stable;
 
@@ -235,6 +235,32 @@ pub(crate) fn use_persian_letters(codes: &mut [u32]) -> bool {
     changed
 }
 
+/// Replaces the characters that Hebrew text can have for the ASCII quotation
+/// mark and apostrophe, which stand inside words too (`צה"ל`, `ג'ון`): the
+/// gershayim `״` and the double quotation marks `“”„‟` by `"`, the geresh `׳`
+/// and the single ones `‘’‚‛` by `'`. The UD Hebrew treebanks have the ASCII
+/// ones nearly everywhere (issue #442).
+///
+/// # Arguments
+/// * `codes` - The characters, in NFC, as Unicode scalar values; rewritten in
+///   place.
+///
+/// # Returns
+/// `true` if any character changed.
+pub(crate) fn use_ascii_quotes(codes: &mut [u32]) -> bool {
+    let mut changed = false;
+    for code in codes {
+        let mark = match *code {
+            0x05F4 | 0x201C..=0x201F => u32::from('"'),
+            0x05F3 | 0x2018..=0x201B => u32::from('\''),
+            other => other,
+        };
+        changed |= mark != *code;
+        *code = mark;
+    }
+    changed
+}
+
 /// The five Vietnamese tone marks as combining characters: grave, acute,
 /// tilde, hook above and dot below.
 const TONE_MARKS: [char; 5] = ['\u{0300}', '\u{0301}', '\u{0303}', '\u{0309}', '\u{0323}'];
@@ -427,6 +453,30 @@ mod tests {
             assert_eq!(rewritten(text), (expected.to_string(), true), "{text:?}");
         }
         for text in ["", "\u{06A9}تاب\u{06CC}", "\u{0626}\u{06C0}\u{0629}", "abc ۱۲"] {
+            assert_eq!(rewritten(text), (text.to_string(), false), "{text:?}");
+        }
+    }
+
+    #[test]
+    fn test_use_ascii_quotes() {
+        let rewritten = |text: &str| {
+            let mut codes: Vec<u32> = text.chars().map(u32::from).collect();
+            let changed = use_ascii_quotes(&mut codes);
+            let text: String = codes.into_iter().filter_map(char::from_u32).collect();
+            (text, changed)
+        };
+        for (text, expected) in [
+            ("צה\u{05F4}ל", "צה\"ל"),
+            ("ג\u{05F3}ון", "ג'ון"),
+            ("\u{201C}\u{201D}\u{201E}\u{201F}", "\"\"\"\""),
+            ("\u{2018}\u{2019}\u{201A}\u{201B}", "''''"),
+        ] {
+            assert_eq!(rewritten(text), (expected.to_string(), true), "{text:?}");
+        }
+        // The guillemets, the primes, the maqaf and the ASCII marks stay, and so
+        // do the neighbors of the replaced ones in Unicode.
+        for text in ["", "צה\"ל ג'ון", "«א» 5\u{2032}", "בית־ספר", "\u{05F2}\u{2017}\u{2020}"]
+        {
             assert_eq!(rewritten(text), (text.to_string(), false), "{text:?}");
         }
     }

@@ -65,7 +65,16 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     space_type_id: Some(8),
     syllable_mark_type_id: None,
     user_words_at_unit_boundaries: false,
-    templates: TemplateSet { wc: false, tw: true, qw: true, sy: false, sy_wide: false, wd: false },
+    templates: TemplateSet {
+        wc: false,
+        tw: true,
+        qw: true,
+        sy: false,
+        sy_wide: false,
+        wd: false,
+        kw: false,
+        unit_marks: false,
+    },
     joint_spaces: false,
 };
 ```
@@ -145,10 +154,10 @@ const TYPE_CODES: &[&str] = &["O", "P", "A", "N", "C", "L", "F", "M", "W"];
 
 `Language::char_type_id()` reads a table of the BMP for characters up to U+FFFF, built from the classification function on first use, and calls the function above it. `char_type()` is derived from `char_type_id()` and the type codes, so string codes and numeric ids cannot drift apart.
 
-## Step 5: Decide on WC, TW, QW, SY and WD Feature Inclusion
+## Step 5: Decide on WC, TW, QW, SY, WD and KW Feature Inclusion
 
 The feature templates are defined once in `packed_model.rs` (`TEMPLATES`):
-38 base templates every language uses, and five optional groups, the
+38 base templates every language uses, and six optional groups, the
 `WC1`--`WC4` char/type mixed templates, the `TW1`--`TW4` character
 trigram templates (issue #336), the `QW1`--`QW3` character 4-gram
 templates (issue #343), the `SY1`--`SY3` syllable templates
@@ -156,13 +165,25 @@ templates (issue #343), the `SY1`--`SY3` syllable templates
 of a mark that ends each syllable (`syllable_mark_type_id`). `sy_wide` adds
 `SY4`--`SY7` (issue #416), which read the second unit on each side. The fifth is
 `WD1` (issue #463), which reads the whole string between two spaces or marks and
-the place of the gap in it. The `SY` templates and `WD1` have code of their own
-(`syllable.rs`, `whole_word.rs`), since a unit has no fixed length. The
+the place of the gap in it, and the sixth `KW1`--`KW2` (issue #442), which say whether
+the parts of that string are words of the training corpus. The `SY`, `WD` and `KW`
+templates have code of their own (`syllable.rs`, `whole_word.rs`, `known_words.rs`),
+since a unit has no fixed length. `unit_marks` puts the quotation mark of `צה"ל` and the
+apostrophe of `ג'ון` into the strings that `WD1`, `KW1` and `KW2` read. The
 `templates` field of the language's settings decides which optional groups it uses.
 Thai's, for example:
 
 ```rust
-templates: TemplateSet { wc: false, tw: true, qw: true, sy: false, sy_wide: false, wd: false },
+templates: TemplateSet {
+    wc: false,
+    tw: true,
+    qw: true,
+    sy: false,
+    sy_wide: false,
+    wd: false,
+    kw: false,
+    unit_marks: false,
+},
 ```
 
 Every language names every group -- adding a template group without a
@@ -201,6 +222,10 @@ alone too: a gain there hardly shows in the Word F1 (see
 Indonesian too, and adds sentences to the corpus for the attached words that
 news and encyclopedia articles hardly have (`litsea-cli/src/corpus/attached.rs`;
 see [Indonesian](indonesian.md#words-that-meet-without-a-space)).
+Issue #442 added `KW1` and `KW2` for Hebrew, where more than a third of the strings
+between two spaces are two words or more, since short words are written together with
+the next one: they raised the dev Word F1 by 1.79 points on top of `WD1` (see
+[Hebrew](hebrew.md#known-words)).
 As a starting heuristic: if your language's character types have enough
 variety to make WC features informative, include them; if your type
 system is low-entropy (like Korean's/English's dominant "SN"/"A" or
@@ -276,8 +301,11 @@ hyphens of compounds, and sentences cut in two after the number of a day, so
 the German corpus is mended first (`litsea-cli/src/corpus/mend.rs`; see
 [German](german.md#the-text-of-the-treebank)), and so is the Indonesian one (see
 [Indonesian](indonesian.md#the-text-of-the-treebanks)).
+Check the numbers too: the Hebrew treebanks have few decimals and few numbers with a
+comma before the thousands, so some of the integers of the corpus are changed into
+them (`litsea-cli/src/corpus/numbers.rs`; see [Hebrew](hebrew.md#numbers)).
 
-`scripts/corpus/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`, `fr`, `fr-parisstories`, `fr-rhapsodie`, `es`, `es-gsd`, `pt`, `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks`, `pt-alienista`, `ru`, `ru-taiga`, `de`, `de-pud`, `fa`, `id`, `id-csui`, `id-pud`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no `r2.19` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK, German-PUD and Indonesian-PUD, which have only a test split, it prints the path of the test split.
+`scripts/corpus/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`, `fr`, `fr-parisstories`, `fr-rhapsodie`, `es`, `es-gsd`, `pt`, `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks`, `pt-alienista`, `ru`, `ru-taiga`, `de`, `de-pud`, `fa`, `id`, `id-csui`, `id-pud`, `he`, `he-knesset`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no `r2.19` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK, German-PUD and Indonesian-PUD, which have only a test split, it prints the path of the test split.
 
 **If the source treebank has multiword tokens (contractions, clitics),
 check how many of them `litsea corpus convert` keeps whole.** UD CoNLL-U
@@ -334,14 +362,14 @@ litsea train -l english --tag-free --epochs 100 --prune 7500 corpus.tsv models/e
 [Training Procedure](../pre-trained-models.md#training-procedure) has the
 options of every bundled model, and the page of each language its commands.
 
-Do not guess the epoch count or the tag-free/WC/TW/QW/SY/WD decisions -- run a
+Do not guess the epoch count or the tag-free/WC/TW/QW/SY/WD/KW decisions -- run a
 sweep on a held-out **dev** split (never the test split, which should be
 touched only once at the end). `litsea train --dev` scores every epoch count
 in one run; for the size, try several values of `--prune` (see
 [Pruning](../training-guide/training-models.md#pruning)). Compare
 tag-free vs. tagged and (per Step 5) WC vs. no-WC, TW vs. no-TW, QW vs.
 no-QW and, for a language that separates syllables with spaces or a mark, SY vs.
-no-SY, or, for one that attaches words to others, WD vs. no-WD at the best epoch
+no-SY, or, for one that attaches words to others, WD vs. no-WD and KW vs. no-KW at the best epoch
 count for each. English's sweep before `TW`, for example, found
 quality peaking at 20 epochs and degrading slightly beyond it, and with
 `TW` (issue #336) the pick moved to 100 epochs pruned to 10,000 features

@@ -12,7 +12,10 @@ litsea train -l japanese --epochs 50 corpus.txt new_corpus.txt my.model
 The corpora are read in this order, as if they were one file, and may have
 different formats. To give a small corpus more weight, name it several
 times; the bundled Cantonese models are trained this way on a corpus that
-has the Cantonese treebank five times. The corpora of the bundled models can
+has the Cantonese treebank five times. In Hebrew, whose features look [words of
+the corpus](../language-support/hebrew.md#known-words) up, repeat the finished
+corpus: a sentence that `litsea corpus join` put into another line in each copy
+counts as several, and its words as known. The corpora of the bundled models can
 be rebuilt with the commands on the pages of the languages (see [Training
 Procedure](../pre-trained-models.md#training-procedure)).
 

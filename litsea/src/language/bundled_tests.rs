@@ -98,12 +98,13 @@ fn test_the_documentation_has_every_language() {
             .iter()
             .map(|language| {
                 let spec = language.spec();
-                // The `SY` templates, three and the four wide ones, and `WD1`
-                // are not in the table of templates.
+                // The `SY` templates, three and the four wide ones, `WD1`,
+                // `KW1` and `KW2` are not in the table of templates.
                 let templates = spec.templates.templates().count()
                     + 3 * usize::from(spec.templates.sy)
                     + 4 * usize::from(spec.templates.sy_wide)
-                    + usize::from(spec.templates.wd);
+                    + usize::from(spec.templates.wd)
+                    + 2 * usize::from(spec.templates.kw);
                 format!(
                     "| `Language::{language:?}` | `{}`, `{}` | {templates} |",
                     spec.name, spec.code
@@ -176,6 +177,7 @@ fn test_the_documentation_has_the_properties_of_every_language() {
                     spec.templates.qw,
                     spec.templates.sy,
                     spec.templates.wd,
+                    spec.templates.kw,
                     spec.user_words_at_unit_boundaries,
                     two_stage.lines().any(|line| line.starts_with(" \t")),
                     !segmentation.lines().any(is_tag_dependent),

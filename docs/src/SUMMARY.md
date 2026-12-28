@@ -39,6 +39,7 @@
   - [German](language-support/german.md)
   - [Persian](language-support/persian.md)
   - [Indonesian](language-support/indonesian.md)
+  - [Hebrew](language-support/hebrew.md)
   - [Adding a New Language](language-support/adding-a-new-language.md)
 
 # litsea (Library)

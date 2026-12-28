@@ -33,6 +33,7 @@
 
 use rustc_hash::FxHashMap;
 
+use crate::known_words::{KnownWordWeights, has_known_word_prefix, is_known_word_feature};
 use crate::language::Language;
 use crate::model::boundary::BoundaryModel;
 use crate::syllable::syllable_feature_group;
@@ -105,6 +106,9 @@ pub(crate) enum TemplateGroup {
     /// `WD1`: the whole unit a gap is in (#463). Not a slot template: it is
     /// rendered and scored by `crate::whole_word`, outside [`TEMPLATES`].
     Wd,
+    /// `KW1` and `KW2`: whether the parts of that unit are known words (#442).
+    /// Rendered and scored by `crate::known_words`, outside [`TEMPLATES`].
+    Kw,
 }
 
 /// One feature template: a distinct prefix plus an ordered slot list.
@@ -480,11 +484,14 @@ pub(crate) fn is_template_feature(feature: &str) -> bool {
 }
 
 /// Returns the group of the template outside [`TEMPLATES`] that `feature` is a
-/// string of (`SY*` or `WD1`), or `None` if it is a string of no such template.
-/// Reads the prefix only.
+/// string of (`SY*`, `WD1` or `KW*`), or `None` if it is a string of no such
+/// template. Reads the prefix only.
 fn unslotted_feature_group(feature: &str) -> Option<TemplateGroup> {
     if has_word_prefix(feature) {
         return Some(TemplateGroup::Wd);
+    }
+    if has_known_word_prefix(feature) {
+        return Some(TemplateGroup::Kw);
     }
     syllable_feature_group(feature)
 }
@@ -510,6 +517,13 @@ pub(crate) struct TemplateSet {
     /// Whether the template `WD1` is used (rendered by `crate::whole_word`,
     /// not by [`TemplateSet::templates`]).
     pub(crate) wd: bool,
+    /// Whether the templates `KW1` and `KW2` are used (rendered by
+    /// `crate::known_words`, not by [`TemplateSet::templates`]). A model of the
+    /// language then has the words of its training corpus.
+    pub(crate) kw: bool,
+    /// Whether a `"` or a `'` between two characters of a unit belongs to the
+    /// unit for `WD1`, `KW1` and `KW2`. Only read when `wd` or `kw` is true.
+    pub(crate) unit_marks: bool,
 }
 
 impl TemplateSet {
@@ -523,6 +537,8 @@ impl TemplateSet {
         sy: true,
         sy_wide: true,
         wd: true,
+        kw: true,
+        unit_marks: true,
     };
 
     /// Returns true when `template`'s group is in this set.
@@ -540,6 +556,7 @@ impl TemplateSet {
             TemplateGroup::Sy => self.sy,
             TemplateGroup::SyWide => self.sy && self.sy_wide,
             TemplateGroup::Wd => self.wd,
+            TemplateGroup::Kw => self.kw,
         }
     }
 
@@ -620,7 +637,11 @@ impl FeatureParser {
     pub(crate) fn is_feature(&mut self, feature: &str) -> bool {
         if let Some(group) = unslotted_feature_group(feature) {
             return self.templates.contains_group(group)
-                && (group != TemplateGroup::Wd || is_word_feature(feature));
+                && match group {
+                    TemplateGroup::Wd => is_word_feature(feature, self.templates.unit_marks),
+                    TemplateGroup::Kw => is_known_word_feature(feature, self.templates.unit_marks),
+                    _ => true,
+                };
         }
         self.keys.clear();
         parse_feature_keys(self.language, self.templates, feature, &mut self.keys);
@@ -727,6 +748,9 @@ pub(crate) struct PackedModel {
     pub(crate) sy_wide: bool,
     /// The weights of `WD1` (#463), by unit. Empty unless the language uses it.
     pub(crate) wd: WordWeights,
+    /// The weights of `KW1` and `KW2` (#442), with the words of the model.
+    /// Empty unless the language uses them.
+    pub(crate) kw: KnownWordWeights,
     /// Type id -> `[UC1..UC6]` weights: the scatter twin of the `UC*`
     /// dense tables (one direct index per position).
     pub(crate) uc: Vec<[f64; 6]>,
@@ -854,7 +878,9 @@ impl PackedModel {
         let mut qw: FxHashMap<u128, [f64; 3]> = FxHashMap::default();
         let mut sy: FxHashMap<String, f64> = FxHashMap::default();
         let mut sy_wide = false;
-        let mut wd = WordWeights::default();
+        let mut wd = WordWeights::new(set.unit_marks);
+        let words: &[String] = if set.kw { model.words() } else { &[] };
+        let mut kw = KnownWordWeights::new(words.iter().map(String::as_str), set.unit_marks);
         let mut dense: Vec<Vec<f64>> = TEMPLATES
             .iter()
             .map(|t| if t.is_dense() { vec![0.0; t.dense_size(type_radix)] } else { Vec::new() })
@@ -865,11 +891,13 @@ impl PackedModel {
                 if !set.contains_group(group) {
                     continue;
                 }
-                if group == TemplateGroup::Wd {
-                    wd.insert(feature, weight);
-                } else {
-                    sy_wide |= group == TemplateGroup::SyWide;
-                    sy.insert(feature.to_string(), weight);
+                match group {
+                    TemplateGroup::Wd => wd.insert(feature, weight),
+                    TemplateGroup::Kw => kw.insert(feature, weight),
+                    _ => {
+                        sy_wide |= group == TemplateGroup::SyWide;
+                        sy.insert(feature.to_string(), weight);
+                    }
                 }
                 continue;
             }
@@ -953,6 +981,7 @@ impl PackedModel {
             sy,
             sy_wide,
             wd,
+            kw,
             uc,
             bc,
             tc,
@@ -1035,6 +1064,7 @@ mod tests {
             (Language::German, with(&tw)),
             (Language::Persian, with(&tw)),
             (Language::Indonesian, with(&tw)),
+            (Language::Hebrew, with(&tw)),
         ];
         let languages: Vec<Language> = expected.iter().map(|(language, _)| *language).collect();
         assert_eq!(languages, Language::ALL, "a language has no expected templates");
@@ -1060,10 +1090,14 @@ mod tests {
             let tibetan = language == Language::ClassicalTibetan;
             assert_eq!(language.templates().sy, vietnamese || tibetan, "{language}");
             assert_eq!(language.templates().sy_wide, tibetan, "{language}");
-            // WD1 is outside TEMPLATES too; only Persian (#463) and Indonesian
-            // (#444) use it.
-            let wd = matches!(language, Language::Persian | Language::Indonesian);
+            // WD1 is outside TEMPLATES too; only Persian (#463), Indonesian
+            // (#444) and Hebrew (#442) use it, and the last of them KW1 and KW2
+            // as well.
+            let hebrew = language == Language::Hebrew;
+            let wd = matches!(language, Language::Persian | Language::Indonesian) || hebrew;
             assert_eq!(language.templates().wd, wd, "{language}");
+            assert_eq!(language.templates().kw, hebrew, "{language}");
+            assert_eq!(language.templates().unit_marks, hebrew, "{language}");
             let joint = vietnamese || language == Language::Lao;
             assert_eq!(language.joint_spaces(), joint, "{language}");
         }
@@ -1083,8 +1117,17 @@ mod tests {
 
     #[test]
     fn test_is_template_feature() {
-        for f in ["UW1:あ", "TQ1:UOOI", "QW3:あいうE1", "SY1:", "SY7:ང ས", "UW1:", "WD1:کتاب ش"]
-        {
+        for f in [
+            "UW1:あ",
+            "TQ1:UOOI",
+            "QW3:あいうE1",
+            "SY1:",
+            "SY7:ང ས",
+            "UW1:",
+            "WD1:کتاب ش",
+            "KW1:ל 0-",
+            "KW2:* 12",
+        ] {
             assert!(is_template_feature(f), "{f}");
         }
         for f in [
@@ -1100,6 +1143,9 @@ mod tests {
             "WD1",
             "WD2:کتاب ش",
             "wd1:کتاب ش",
+            "KW1",
+            "KW3:ל 0-",
+            "kw1:ל 0-",
         ] {
             assert!(!is_template_feature(f), "{f}");
         }
@@ -1374,6 +1420,10 @@ mod tests {
             (Language::English, "WD1:a b"),
             // A unit has no gap at its edge
             (Language::Persian, "WD1:ab "),
+            // KW1 and KW2 are part of the Hebrew set only
+            (Language::Persian, "KW1:a 00"),
+            // A state that there is not
+            (Language::Hebrew, "KW2:a 05"),
             // Unknown prefix
             (Language::Japanese, "ZZZ:x"),
             // A known prefix followed by more than the ':' separator
@@ -1407,6 +1457,8 @@ mod tests {
             assert!(!parser.is_feature("UW4:"), "{language}");
         }
         assert!(FeatureParser::new(Language::Persian).is_feature("WD1:a b"));
+        let mut hebrew = FeatureParser::new(Language::Hebrew);
+        assert!(["WD1:a b", "KW1:a 00", "KW2:* 3-"].iter().all(|f| hebrew.is_feature(f)));
     }
 
     #[test]
@@ -1446,6 +1498,8 @@ mod tests {
                     sy: false,
                     sy_wide: false,
                     wd: false,
+                    kw: false,
+                    unit_marks: false,
                 },
                 &model,
             );
@@ -1493,10 +1547,33 @@ mod tests {
         assert_eq!(packed.uw.len(), 1);
         let without = TemplateSet {
             wd: false,
+            kw: false,
+            unit_marks: false,
             ..persian.templates()
         };
         let packed = PackedModel::build(persian, without, &model);
         assert!(packed.wd.is_empty());
+        assert_eq!(packed.uw.len(), 1);
+    }
+
+    #[test]
+    fn test_packed_model_build_keeps_known_word_features_of_the_set() {
+        // KW1 and KW2 lines (#442) go to their own table for a set with them,
+        // and compile to nothing without it. Either way the others compile as
+        // usual.
+        let model = "KW1:ל 0-\t0.5\nWD1:ל עיר\t0.5\nUW4:ע\t0.25\n0.0\n";
+        let model = BoundaryModel::from_text(model).with_words(["עיר"]);
+        let hebrew = Language::Hebrew;
+        let packed = PackedModel::build(hebrew, hebrew.templates(), &model);
+        assert!(!packed.kw.is_empty() && !packed.wd.is_empty());
+        assert_eq!(packed.uw.len(), 1);
+        let without = TemplateSet {
+            kw: false,
+            unit_marks: false,
+            ..hebrew.templates()
+        };
+        let packed = PackedModel::build(hebrew, without, &model);
+        assert!(packed.kw.is_empty() && !packed.wd.is_empty());
         assert_eq!(packed.uw.len(), 1);
     }
 

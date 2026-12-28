@@ -90,6 +90,8 @@ mod tests {
         assert_eq!(parse_language("FA").unwrap(), Language::Persian);
         assert_eq!(parse_language("indonesian").unwrap(), Language::Indonesian);
         assert_eq!(parse_language("ID").unwrap(), Language::Indonesian);
+        assert_eq!(parse_language("hebrew").unwrap(), Language::Hebrew);
+        assert_eq!(parse_language("HE").unwrap(), Language::Hebrew);
     }
 
     #[test]

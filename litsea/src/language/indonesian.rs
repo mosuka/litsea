@@ -35,6 +35,8 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         sy: false,
         sy_wide: false,
         wd: true,
+        kw: false,
+        unit_marks: false,
     },
     // A space is a word boundary in Indonesian.
     joint_spaces: false,

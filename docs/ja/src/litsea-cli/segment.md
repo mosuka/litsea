@@ -205,6 +205,18 @@ Rumah nya   terletak   di   Jakarta .
 
 `Rumahnya`（彼の家）は、`Rumah` と `nya` の 2 語です。
 
+**ヘブライ語:**
+
+```sh
+echo "הילדים הלכו לבית הספר." | litsea segment ./models/hebrew.model
+```
+
+```text
+ה ילדים   הלכו   ל בית   ה ספר .
+```
+
+`הילדים`（その子どもたち）は、冠詞の `ה` と `ילדים` の 2 語です。
+
 **古典チベット語:**
 
 ```sh

@@ -33,6 +33,12 @@
 //! - `[boundary]` has a weight for each feature, and then the bias. A
 //!   position starts a word if the weights of its features and the bias add
 //!   up to zero or more.
+//! - A segmentation model of a language whose features ask whether a string is
+//!   a known word (Hebrew) has one more section after `[boundary]`: `[words]`,
+//!   with the words of the training corpus, one per line. Only words of letters,
+//!   digits and combining marks are there, with the marks `"` and `'` inside
+//!   some. A POS model has no such section: its features ask for the words in
+//!   `[lexicon]`.
 //! - `[lexicon]` has the words of the training corpus, each with how often it
 //!   had which tag. A word whose most frequent tag has at least `dominance`
 //!   of its occurrences gets that tag. For the others the weights in
@@ -62,7 +68,7 @@ use crate::upos::Upos;
 pub(crate) mod boundary;
 pub(crate) mod tagger;
 
-use boundary::BoundaryModel;
+use boundary::{BoundaryModel, read_words};
 use tagger::{TaggerModel, check_dominance};
 
 /// What the first line of a model file starts with. The version follows.
@@ -70,6 +76,7 @@ const MAGIC: &str = "litsea-model v";
 /// The version of the format that is read and written.
 const VERSION: u32 = 1;
 const SECTION_BOUNDARY: &str = "[boundary]";
+const SECTION_WORDS: &str = "[words]";
 const SECTION_LEXICON: &str = "[lexicon]";
 const SECTION_TAGGER: &str = "[tagger]";
 /// The last line of a model.
@@ -193,10 +200,20 @@ impl Model {
         let mut lines = Lines::new(text);
         lines.next();
         let (language, tagging) = read_header(&mut lines)?;
-        let boundary = BoundaryModel::read(&mut lines, language)?;
+        let mut boundary = BoundaryModel::read(&mut lines, language)?;
+        let has_words = language.templates().kw;
         let tagger = match tagging {
             Some((tags, dominance)) => {
-                Some(TaggerModel::read(&mut lines, language, tags, dominance)?)
+                let tagger = TaggerModel::read(&mut lines, language, tags, dominance)?;
+                if has_words {
+                    boundary = boundary.with_words(tagger.words());
+                }
+                Some(tagger)
+            }
+            None if has_words => {
+                lines.expect(SECTION_WORDS)?;
+                boundary = boundary.with_words(read_words(&mut lines)?);
+                None
             }
             None => {
                 lines.expect(END)?;
@@ -262,6 +279,11 @@ impl Model {
         self.boundary.write(writer)?;
         if let Some(tagger) = &self.tagger {
             tagger.write(writer)?;
+        } else if self.language.templates().kw {
+            writeln!(writer, "{SECTION_WORDS}")?;
+            for word in self.boundary.words() {
+                writeln!(writer, "{word}")?;
+            }
         }
         writeln!(writer, "{END}")?;
         Ok(())
@@ -286,6 +308,14 @@ impl Model {
     #[must_use]
     pub fn num_features(&self) -> usize {
         self.boundary.num_features()
+    }
+
+    /// Returns the number of words of the training corpus that these features
+    /// look up. Only a language whose features ask whether a string is a known
+    /// word (Hebrew) has any.
+    #[must_use]
+    pub fn num_known_words(&self) -> usize {
+        self.boundary.words().len()
     }
 
     /// Returns the bias: the score of a position without any feature of the
@@ -574,6 +604,21 @@ WS:an\tVERB\t2
 [end]
 ";
 
+    /// A model with features that ask whether a string is a known word.
+    const WORDS: &str = "\
+litsea-model v1
+language\thebrew
+kind\tsegmentation
+[boundary]
+KW1:ל 0-\t1.5
+WD1:ל שון\t-2
+-0.5
+[words]
+בית
+עיר
+[end]
+";
+
     fn read(text: &str) -> Result<Model> {
         Model::from_bytes(text.as_bytes())
     }
@@ -630,6 +675,41 @@ WS:an\tVERB\t2
     }
 
     #[test]
+    fn test_read_the_known_words() {
+        // #442: a segmentation model of Hebrew has a section for them.
+        let model = read(WORDS).unwrap();
+        assert_eq!((model.language(), model.kind()), (Language::Hebrew, ModelKind::Segmentation));
+        assert_eq!((model.num_features(), model.num_known_words()), (2, 2));
+        assert_eq!(model.boundary().words(), ["בית", "עיר"]);
+        assert_eq!(written(&model), WORDS);
+        assert_eq!(read(&WORDS.replace('\n', "\r\n")).unwrap(), model);
+        // Without words the section is there, and empty.
+        let none = WORDS.replace("בית\nעיר\n", "");
+        assert_eq!(read(&none).unwrap().num_known_words(), 0);
+        assert_eq!(written(&read(&none).unwrap()), none);
+        // The marks of a unit, in the features and in the words.
+        let marks = WORDS
+            .replace("KW1:ל 0-\t1.5\nWD1:ל שון", "KW2:ה\"ל 0-\t1.5\nWD1:ב צה\"ל")
+            .replace("עיר\n", "עיר\nצה\"ל\n");
+        assert_eq!(written(&read(&marks).unwrap()), marks);
+        // Pruning keeps the words.
+        let pruned = model.pruned(1).unwrap();
+        assert_eq!(written(&pruned), WORDS.replace("KW1:ל 0-\t1.5\n", ""));
+
+        // In a POS model they are the words of the lexicon that a feature can
+        // look up, and are not written twice.
+        let pos = "litsea-model v1\nlanguage\thebrew\nkind\tpos\ndominance\t0.9\ntags\tNOUN PROPN\n\
+                   [boundary]\nKW1:ל 0-\t1.5\n-0.5\n[lexicon]\n.\tNOUN:1\nעיר\tNOUN:3\n\
+                   צה\"ל\tPROPN:2\n[tagger]\nWS:עיר\tNOUN\t1\n[end]\n";
+        let model = read(pos).unwrap();
+        assert_eq!(model.num_words(), 3);
+        assert_eq!(model.boundary().words(), ["עיר", "צה\"ל"]);
+        assert_eq!(written(&model), pos);
+        // A language without these features has none.
+        assert_eq!(read(POS).unwrap().num_known_words(), 0);
+    }
+
+    #[test]
     fn test_the_same_model_is_written_alike() {
         // Whatever the order of its parts, and without zeros.
         let weights = |features: &[(&str, f64)]| {
@@ -673,7 +753,7 @@ WS:an\tVERB\t2
     fn test_a_truncated_model_is_an_error() {
         // Wherever it is cut off, also inside a line or a character. Only the
         // last line feed can be missing.
-        for text in [SEGMENTATION, POS] {
+        for text in [SEGMENTATION, POS, WORDS] {
             let whole = text.len() - 1;
             assert!(read(&text[..whole]).is_ok());
             let read: Vec<usize> = (0..whole)
@@ -684,6 +764,12 @@ WS:an\tVERB\t2
         let bias = SEGMENTATION.replace("[end]\n", "");
         assert_eq!(message(&bias), "the model ends before '[end]'; the file may be truncated");
         assert_eq!(message(""), "the model is empty");
+        for (rest, expected) in [
+            ("[words]", "the model ends before '[words]'; the file may be truncated"),
+            ("עיר\n", "the [words] section has no [end]; the file may be truncated"),
+        ] {
+            assert_eq!(message(&WORDS[..WORDS.find(rest).unwrap()]), expected);
+        }
         let cases = [
             ("kind", "the model ends before its kind; the file may be truncated"),
             ("[boundary]", "the model ends before '[boundary]'; the file may be truncated"),
@@ -726,6 +812,15 @@ WS:an\tVERB\t2
             (SEGMENTATION, "[end]", "1", "9", "'1' is there instead of '[end]'"),
             (SEGMENTATION, "[end]\n", "[end]\n1\n", "10", "'1' is after the end of the model"),
             (POS, "[end]\n", "[end]\n[end]\n", "18", "'[end]' is after the end of the model"),
+            // A model of Hebrew needs its words, and no other language has any.
+            (WORDS, "[words]\n", "", "8", "'בית' is there instead of '[words]'"),
+            (SEGMENTATION, "[end]", "[words]", "9", "'[words]' is there instead of '[end]'"),
+            (WORDS, "בית", "עיר", "10", "the word 'עיר' is there twice, or out of order"),
+            (WORDS, "בית", "שיר", "10", "the word 'עיר' is there twice, or out of order"),
+            (WORDS, "בית", "ב.ת", "9", "'ב.ת' is not a word of letters and digits"),
+            (WORDS, "בית", "\"בית", "9", "'\"בית' is not a word of letters and digits"),
+            (WORDS, "בית", "", "9", "'' is not a word of letters and digits"),
+            (WORDS, "[end]\n", "[end]\nתל\n", "12", "'תל' is after the end of the model"),
             (POS, "0.9", "0.5", "4", "the dominance is '0.5', not in (0.5, 1.0]"),
             (POS, "0.9", "1.1", "4", "the dominance is '1.1'"),
             (POS, "0.9", "NaN", "4", "the dominance is 'NaN'"),
@@ -802,6 +897,9 @@ WS:an\tVERB\t2
             (SEGMENTATION, "UW3:は", "UW0:は", "japanese"),
             (SEGMENTATION, "UW3:は", "UW3は", "japanese"),
             (SEGMENTATION, "WC1:はO", "WC1:はZ", "japanese"),
+            (SEGMENTATION, "UW3:は", "KW1:は 0-", "japanese"),
+            (WORDS, "KW1:ל 0-", "KW1:ל 9-", "hebrew"),
+            (WORDS, "KW1:ל 0-", "KW3:ל 0-", "hebrew"),
             (POS, "SY1:an", "SY8:an", "vietnamese"),
             (POS, "L1:a", "L0:a", "vietnamese"),
         ];

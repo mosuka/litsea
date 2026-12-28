@@ -75,12 +75,12 @@ impl UnitClass {
 
 /// Returns true for the characters a syllable is made of: letters, digits,
 /// combining diacritical marks (U+0300..=U+036F), which follow a base
-/// letter in decomposed input, the signs written on Tibetan letters that
-/// Unicode does not count as alphabetic (issue #416), and the zero-width
-/// non-joiner and joiner (U+200C and U+200D), which only change the shape of
-/// the letters around them (`می‌کند`, issue #463).
+/// letter in decomposed input, the signs written on Tibetan letters (issue
+/// #416) and the Hebrew accents (issue #442) that Unicode does not count as
+/// alphabetic, and the zero-width non-joiner and joiner (U+200C and U+200D),
+/// which only change the shape of the letters around them (`می‌کند`, issue #463).
 ///
-/// ASCII and the blocks of Latin, Cyrillic, Arabic, Korean and Tibetan letters
+/// ASCII and the blocks of Latin, Cyrillic, Hebrew, Arabic, Korean and Tibetan letters
 /// are answered without `char::is_alphanumeric`, whose Unicode table search
 /// costs hundreds of instructions for Korean (issue #357) and Cyrillic (issue
 /// #467); `test_is_syllable_char_fast_paths` checks the ranges.
@@ -121,10 +121,30 @@ fn is_other_syllable_char(c: char) -> bool {
         | '\u{0F99}'..='\u{0FBC}' => true,
         // Cyrillic letters.
         '\u{0400}'..='\u{0481}' | '\u{048A}'..='\u{052F}' => true,
+        // Hebrew letters, vowel points and accents. The accents, which only
+        // the Bible and prayers have, are not alphabetic in Unicode.
+        '\u{0591}'..='\u{05BD}'
+        | '\u{05BF}'
+        | '\u{05C1}'
+        | '\u{05C2}'
+        | '\u{05C4}'
+        | '\u{05C5}'
+        | '\u{05C7}'
+        | '\u{05D0}'..='\u{05EA}'
+        | '\u{05EF}'..='\u{05F2}' => true,
         // Arabic letters, the marks on them and digits, and the two joiners.
         '\u{0620}'..='\u{0657}' | '\u{0671}'..='\u{06D3}' | '\u{200C}' | '\u{200D}' => true,
         _ => c.is_alphanumeric(),
     }
+}
+
+/// Returns whether a character is one of the marks that can be in a unit
+/// ([`TemplateSet::unit_marks`]).
+///
+/// [`TemplateSet::unit_marks`]: crate::packed_model::TemplateSet::unit_marks
+#[inline]
+pub(crate) fn is_unit_mark(code: u32) -> bool {
+    code == u32::from('"') || code == u32::from('\'')
 }
 
 /// Returns whether position `i` of a sentence, given as character codes, is
@@ -136,12 +156,23 @@ fn is_other_syllable_char(c: char) -> bool {
 /// # Arguments
 /// * `codes` - The characters of the sentence as Unicode scalar values.
 /// * `i` - The position, in `0..=codes.len()`: before character `i`.
-pub(crate) fn is_unit_boundary(codes: &[u32], i: usize) -> bool {
+/// * `marks` - Whether a [mark](is_unit_mark) between two syllable characters
+///   is in their unit.
+pub(crate) fn is_unit_boundary(codes: &[u32], i: usize, marks: bool) -> bool {
     if i == 0 || i >= codes.len() {
         return true;
     }
-    let syllable = |code: u32| char::from_u32(code).is_some_and(is_syllable_char);
-    !(syllable(codes[i - 1]) && syllable(codes[i]))
+    let syllable = |i: usize| {
+        codes
+            .get(i)
+            .and_then(|&code| char::from_u32(code))
+            .is_some_and(is_syllable_char)
+    };
+    let in_unit = |i: usize| {
+        syllable(i)
+            || marks && is_unit_mark(codes[i]) && i > 0 && syllable(i - 1) && syllable(i + 1)
+    };
+    !(in_unit(i - 1) && in_unit(i))
 }
 
 /// A unit as a half-open range (of context indices, or of bytes of
@@ -561,8 +592,8 @@ mod tests {
     fn test_is_syllable_char_fast_paths() {
         // The ranges answered without the Unicode tables give the same
         // answer as the general rule, for every Unicode scalar value. The
-        // signs on Tibetan letters (#416) and the joiners (#463) are not
-        // alphabetic.
+        // signs on Tibetan letters (#416), the joiners (#463) and the Hebrew
+        // accents (#442) are not alphabetic.
         let tibetan_signs =
             ['\u{0F35}', '\u{0F37}', '\u{0F39}', '\u{0F84}', '\u{0F86}', '\u{0F87}'];
         let differ: Vec<char> = (0..=u32::from(char::MAX))
@@ -571,6 +602,7 @@ mod tests {
                 is_syllable_char(c)
                     != (c.is_alphanumeric()
                         || ('\u{0300}'..='\u{036F}').contains(&c)
+                        || ('\u{0591}'..='\u{05AF}').contains(&c)
                         || tibetan_signs.contains(&c)
                         || ['\u{200C}', '\u{200D}'].contains(&c))
             })
@@ -585,9 +617,18 @@ mod tests {
         // and none inside "ab" or between "1" and "e" or before the mark.
         let codes: Vec<u32> = "ab c,1e\u{0301}".chars().map(u32::from).collect();
         let boundaries: Vec<usize> =
-            (0..=codes.len()).filter(|&i| is_unit_boundary(&codes, i)).collect();
+            (0..=codes.len()).filter(|&i| is_unit_boundary(&codes, i, false)).collect();
         assert_eq!(boundaries, vec![0, 2, 3, 4, 5, 8]);
-        assert!(is_unit_boundary(&[], 0));
+        assert!(is_unit_boundary(&[], 0, false));
+
+        // #442: with marks, one between two characters of a unit is in it, but
+        // not one at its edge nor two in a row.
+        let codes: Vec<u32> = "a\"b'c 'a' \"b\"\"c\"".chars().map(u32::from).collect();
+        let boundaries = |marks| -> Vec<usize> {
+            (0..=codes.len()).filter(|&i| is_unit_boundary(&codes, i, marks)).collect()
+        };
+        assert_eq!(boundaries(true), vec![0, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+        assert_eq!(boundaries(false), (0..=codes.len()).collect::<Vec<_>>());
     }
 
     #[test]

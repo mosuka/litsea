@@ -87,8 +87,8 @@ This distinction is important because the presence of a final consonant (받침)
 
 Unlike Japanese, Chinese and Korean, English classifies ASCII punctuation
 (minus the apostrophe) as `"P"` rather than leaving it as `"O"` — a
-deliberate difference that Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian and Indonesian share (`char_type('@')` is `"O"` for
-Japanese, Chinese, Korean, Classical Chinese and Cantonese but `"P"` for English, Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian and Indonesian). The apostrophe is split out into its own
+deliberate difference that Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian, Indonesian and Hebrew share (`char_type('@')` is `"O"` for
+Japanese, Chinese, Korean, Classical Chinese and Cantonese but `"P"` for English, Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian, Indonesian and Hebrew). The apostrophe is split out into its own
 type (`"Q"`) because it is the character-level marker of contractions and
 possessives (`do` + `n't`, `Google` + `'s`), and uppercase gets its own
 type (`"U"`) because it correlates with sentence-initial and proper-noun
@@ -255,6 +255,22 @@ vowel signs and the other marks on letters, and the zero-width non-joiner
 and for the non-joiner changed the dev scores by no more than their standard
 error (issue #463). See [Persian](../language-support/persian.md#character-types).
 
+## Hebrew Character Types
+
+Hebrew (`hebrew_char_type_id`) classifies the letters and the marks of its script
+before falling back to French's function:
+
+| Code | Characters | Examples |
+|------|------------|----------|
+| **A** | Letters, U+05D0-U+05EA, and the Yiddish digraphs, U+05EF-U+05F2 | א, ם, ת |
+| **P** | Marks, U+05BE (maqaf), U+05C0, U+05C3, U+05F3 (geresh) and U+05F4 (gershayim) | ־, ״ |
+
+The script has no upper case, so only Latin letters are `"U"`. The vowel points and
+the accents are `"O"`. A type of their own for the final forms of letters or for the
+letters of the prefixes, and English's function, with which every Hebrew letter is
+`"O"`, changed the dev scores by less than two standard errors (issue #442). See
+[Hebrew](../language-support/hebrew.md#character-types).
+
 ## Classical Tibetan Character Types
 
 Classical Tibetan (`classical_tibetan_char_type_id`) has seven types:
@@ -296,5 +312,6 @@ themselves. See
 | `german` | 7 | none | all seven of French's |
 | `persian` | 7 | none | all seven of French's (A with the letters, N the digits and P the marks of the Arabic script) |
 | `indonesian` | 7 | none | all seven of French's |
+| `hebrew` | 7 | none | all seven of French's (A with the letters and P with the marks of the Hebrew script) |
 
 For how each language matches its characters and which feature templates it uses, see [How Languages Differ](../language-support/overview.md#how-languages-differ).

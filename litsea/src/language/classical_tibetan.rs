@@ -30,6 +30,8 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         sy: true,
         sy_wide: true,
         wd: false,
+        kw: false,
+        unit_marks: false,
     },
     // A space follows a shad, so both of its gaps are boundaries: deciding
     // them together changed nothing.

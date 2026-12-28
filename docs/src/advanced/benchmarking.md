@@ -78,6 +78,8 @@ cargo bench --bench bench -- external_corpus
 | `persian-two-stage` | persian_pos.model | masalek_al_mohsenin.txt |
 | `indonesian` | indonesian.model | azab_dan_sengsara.txt |
 | `indonesian-two-stage` | indonesian_pos.model | azab_dan_sengsara.txt |
+| `hebrew` | hebrew.model | tel_aviv.txt |
+| `hebrew-two-stage` | hebrew_pos.model | tel_aviv.txt |
 
 The `*-two-stage` benches were added alongside the [two-stage
 architecture](../algorithm/two-stage-tagging.md) (#147/#169).
@@ -109,6 +111,7 @@ external harness:
 | der_prozess.txt | ~463 KB | Der Prozess (The Trial, Franz Kafka, 1925), Project Gutenberg eBook #69327, public domain — the ten chapters, one paragraph per line, without their headings and the afterword of the editor, Max Brod, which is still under copyright in the EU. It is in the spelling of its time (`daß`, `mußte`), with `„` `“` |
 | masalek_al_mohsenin.txt | ~552 KB | مسالک المحسنین (Masālek al-moḥsenin, Abd al-Rahim Talibov, 1323 AH, 1905-1906), fa.wikisource, public domain — the text of the book, one paragraph per line, without what the editor of the edition of 1977 added (a preface, footnotes and words in square brackets), the dedication and the headings |
 | azab_dan_sengsara.txt | ~281 KB | Azab dan Sengsara (Merari Siregar, 1920, who died in 1941), id.wikisource, public domain — the nine chapters, one paragraph per line, without the headings and the footnotes |
+| tel_aviv.txt | ~587 KB | תל־אביב (Tel Aviv, the translation of Theodor Herzl's Altneuland by Nahum Sokolow, who died in 1936; Warsaw, 1902), [Project Ben-Yehuda](https://github.com/projectbenyehuda/public_domain_dump), public domain — 1,840 paragraphs, one per line |
 
 Numbers are comparable to, but not identical with, the published
 tokenizer-speed-bench figures, for two methodological reasons: Criterion

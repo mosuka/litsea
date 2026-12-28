@@ -84,6 +84,7 @@ language has and its treebanks do not:
 | `german` | 50% | | Ordinals (`3.`), initials, Roman numerals (`II.`), titles and other abbreviations (`Dr.`, `ca.`, `z.`) |
 | `vietnamese` | | 25% | Titles (`TS.`) |
 | `indonesian` | 50% | | Titles (`Prof.`), initials, addresses and companies (`Jl.`, `PT.`); attached pronouns and particles (`rumahku`, `kulihat`, `datanglah`) |
+| `hebrew` | | | None; numbers are changed (see below) |
 
 These are the amounts that the bundled models are trained with. For any other
 language there is nothing to do, and the command is an error.
@@ -98,15 +99,21 @@ and before its percent signs are closed, and abbreviations get their period back
 (see [Indonesian](../language-support/indonesian.md#the-text-of-the-treebanks)). In
 other text a hyphen with spaces is a dash, so use `--no-mend` for it.
 
+Hebrew ranges of numbers that are one word, such as `1948–1954`, become three, as most
+of UD Hebrew-IAHLTwiki are. Then some of the integers get a decimal point or a comma
+before three more digits, or become a range, since the treebanks have few such numbers
+(see [Hebrew](../language-support/hebrew.md#numbers)).
+
 | Option | Description | Default |
 |--------|-------------|---------|
 | `-l`, `--language <LANGUAGE>` | Language of the corpus (required) | |
-| `--no-mend` | Do not mend the text: for text other than that of UD German-GSD and UD Indonesian-GSD (German, Indonesian) | |
+| `--no-mend` | Do not mend the text: for text other than that of UD German-GSD and UD Indonesian-GSD, and to leave ranges of numbers as they are (German, Indonesian, Hebrew) | |
 | `--typeset <SHARE>` | Share of the sentences to rewrite as typeset text, in `0.0..=1.0` (French, Spanish, Russian, German, Indonesian) | `0.5` |
 | `--style <STYLE>` | Rewrite them all in this style, instead of each in a random one: `curly`, `nbsp`, `nnbsp` or `tight` for French, `curly`, `angle` or `thin` for Spanish, `angle`, `nbsp`, `straight`, `curly` or `low` for Russian, `low`, `nbsp`, `angle`, `straight` or `swiss` for German, and `percent` for Indonesian. `tight`, `swiss` and, for Russian, `curly` and `low` are used only if they are named | |
 | `--punctuation <SHARE>` | Share of the sentences to attach the punctuation in, in `0.0..=1.0` (Vietnamese) | `0.25` |
 | `--abbreviations <N>` | Sentences to add for each abbreviation; as many more show the end of a sentence after a word like it, if the corpus has one. `0` adds none | `10`; `20` for Russian and German |
 | `--attached-words <N>` | Sentences to add for each kind of attached word, such as the `ku` of `rumahku` (Indonesian). The corpus must have tags. `0` adds none | `60` |
+| `--numbers <SHARE>` | Share of the integers to write with a decimal point, with a comma before the thousands or as a range, in `0.0..=1.0` (Hebrew) | `0.25` |
 | `--seed <N>` | Seed of the random choices. The same seed gives the same corpus | `0` |
 
 What the styles write is in [French](../language-support/french.md#typography),
