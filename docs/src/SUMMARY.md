@@ -35,6 +35,7 @@
   - [Classical Tibetan](language-support/classical-tibetan.md)
   - [Spanish](language-support/spanish.md)
   - [Portuguese](language-support/portuguese.md)
+  - [Russian](language-support/russian.md)
   - [Adding a New Language](language-support/adding-a-new-language.md)
 
 # litsea (Library)

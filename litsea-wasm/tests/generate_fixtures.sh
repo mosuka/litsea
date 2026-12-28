@@ -46,6 +46,7 @@ sentences=(
   $'classical_tibetan\tའདི་སྐད་བདག་གིས་ཐོས་པའི་དུས་གཅིག་ན།'
   $'spanish\tVoy a comprarlo mañana.'
   $'portuguese\tEla tornou-se médica em 2010.'
+  $'russian\tОн родился в 1990 году в Москве.'
 )
 
 # language <TAB> model <TAB> mode <TAB> words <TAB> sentence, where mode is

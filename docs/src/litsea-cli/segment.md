@@ -175,6 +175,16 @@ Ela   tornou -se   médica   em   2010 .
 
 A pronoun after a hyphen is a token of its own, with the hyphen.
 
+**Russian:**
+
+```sh
+echo "Он родился в 1990 году в Москве." | litsea segment ./models/russian.model
+```
+
+```text
+Он   родился   в   1990   году   в   Москве .
+```
+
 **Classical Tibetan:**
 
 ```sh

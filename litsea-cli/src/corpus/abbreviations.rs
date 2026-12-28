@@ -12,7 +12,14 @@
 //! abbreviation (`of`, `proof`), with another sentence after them. An
 //! abbreviation whose last three letters are those of common words cannot be
 //! told from them and is not in the tables: `Mlle.` (`belle.`), `Srta.`
-//! (`puerta.`, `aberta.`), `Sres.` (`tres.`), `dra.` (`pedra.`).
+//! (`puerta.`, `aberta.`), `Sres.` (`tres.`), `dra.` (`pedra.`), `стр.`
+//! (`министр.`), `тел.` (`хотел.`). One that is more frequent than such words
+//! is in the tables all the same, and the words keep their period too:
+//! `руб.` (`груб.`), `пос.` (`эпос.`).
+//!
+//! Before the period of a small letter (`с.`) the three characters include
+//! the end of the word before it. So the sentences copied for it are ones
+//! that have a word there, and not a number (`1990 г.`).
 
 use std::collections::{BTreeMap, HashSet};
 
@@ -36,6 +43,12 @@ pub(super) struct Group {
 const INITIALS: &[&str] = &[
     "A.", "B.", "C.", "D.", "E.", "F.", "G.", "H.", "I.", "J.", "K.", "L.", "M.", "N.", "O.", "P.",
     "Q.", "R.", "S.", "T.", "U.", "V.", "W.", "X.", "Y.", "Z.",
+];
+
+/// The letters that Russian names start with.
+const RUSSIAN_INITIALS: &[&str] = &[
+    "А.", "Б.", "В.", "Г.", "Д.", "Е.", "Ж.", "З.", "И.", "К.", "Л.", "М.", "Н.", "О.", "П.", "Р.",
+    "С.", "Т.", "У.", "Ф.", "Х.", "Ц.", "Ч.", "Ш.", "Э.", "Ю.", "Я.",
 ];
 
 pub(super) const ENGLISH: &[Group] = &[
@@ -105,6 +118,44 @@ pub(super) const PORTUGUESE: &[Group] = &[
     },
 ];
 
+/// Places, addresses, titles and currencies. `им.` is not in the table: it is
+/// also a pronoun, which ends sentences (`им.`, "to them").
+pub(super) const RUSSIAN: &[Group] = &[
+    Group {
+        // `г.` stands after a word in too few sentences: most have a year.
+        frequent: RUSSIAN_INITIALS,
+        add: &["г.", "о.", "р.", "с."],
+        except: &[],
+        tag: Upos::NOUN,
+    },
+    Group {
+        frequent: &["г."],
+        add: &[
+            "ул.",
+            "пр.",
+            "просп.",
+            "пл.",
+            "наб.",
+            "пос.",
+            "обл.",
+            "ст.",
+            "оз.",
+            "проф.",
+            "Проф.",
+            "акад.",
+            "доц.",
+            "инж.",
+            "гр.",
+            "св.",
+            "Св.",
+            "руб.",
+            "долл.",
+        ],
+        except: &[],
+        tag: Upos::NOUN,
+    },
+];
+
 pub(super) const VIETNAMESE: &[Group] = &[Group {
     frequent: &["TP.", "tp."],
     add: &["TS.", "ThS.", "GS.", "PGS.", "BS.", "KS.", "LS."],
@@ -153,13 +204,15 @@ pub(super) fn additions<'a>(
         return Err("no sentence has a name after a word in lower case".to_string());
     }
 
-    // Some texts have the abbreviations without their periods (`PGS`). To cut
-    // the period after one of these would teach the opposite.
+    // Some texts have the abbreviations without their periods (`PGS`), and one
+    // of a small letter can be a word as well (`с`, "with"). To cut the period
+    // after one of these would teach the opposite. A capital letter alone is
+    // no stem here: `I` ends sentences.
     let stems: HashSet<&str> = groups
         .iter()
         .flat_map(|group| group.frequent.iter().chain(group.add))
         .filter_map(|word| word.strip_suffix('.'))
-        .filter(|stem| stem.chars().count() > 1)
+        .filter(|stem| stem.chars().count() > 1 || stem.ends_with(char::is_lowercase))
         .collect();
 
     let mut added = Vec::new();
@@ -170,9 +223,23 @@ pub(super) fn additions<'a>(
         if frequent.is_empty() {
             return Err(format!("no sentence has {} before a name", group.frequent.join(" or ")));
         }
+        let after_words: Vec<Place> = frequent
+            .iter()
+            .copied()
+            .filter(|&(line, index)| index > 1 && is_letters(&lines[line][index - 2].word))
+            .collect();
         for abbreviation in group.add.iter().filter(|word| !group.except.contains(word)) {
+            let is_small_letter =
+                abbreviation.chars().count() == 2 && abbreviation.starts_with(char::is_lowercase);
+            let from = if is_small_letter { &after_words } else { &frequent };
+            if from.is_empty() {
+                return Err(format!(
+                    "no sentence has {} between a word and a name",
+                    group.frequent.join(" or ")
+                ));
+            }
             for copy in 0..copies {
-                let &(line, index) = random.choice(&frequent);
+                let &(line, index) = random.choice(from);
                 let &(name_line, name) = random.choice(&names);
                 let mut tokens = lines[line].clone();
                 tokens[index] = Token::new(*abbreviation, tagged.then_some(group.tag));
@@ -400,6 +467,41 @@ mod tests {
         assert_eq!(ends(&[&["J.", "I."]], &corpus), ["as did I"]);
     }
 
+    /// The sentences copied for a small letter are ones that have a word at
+    /// that place, not a number, and no sentence is added that ends after the same letter as a
+    /// word (`с`, "with").
+    #[test]
+    fn test_additions_of_small_letters() {
+        const VILLAGE: &[Group] = &[Group {
+            frequent: &["г."],
+            add: &["с."],
+            except: &[],
+            tag: Upos::NOUN,
+        }];
+        let added = |sentences: &[&str]| {
+            let corpus: Vec<String> = sentences.iter().map(|text| sentence(text)).collect();
+            let lines: Vec<Line> = corpus.iter().map(|text| line(text)).collect();
+            let added = additions(&lines, VILLAGE, 20, false, &mut Random::new(0, "test"))?;
+            let mut added: Vec<String> =
+                added.iter().map(|line| text(line).replace('\t', "")).collect();
+            assert_eq!(added.len(), 20);
+            added.sort_unstable();
+            added.dedup();
+            Ok::<_, String>(added)
+        };
+        let corpus = [
+            "В 1990 г. Киров рос.",
+            "г. Киров стоял.",
+            "Он жил в г. Киров.",
+            "Он пришёл с ней.",
+            "Он видел Ольгу.",
+        ];
+        assert_eq!(added(&corpus).expect("sentences"), ["Он жил в с. Ольгу.", "с. Ольгу."]);
+        let corpus = ["В 1990 г. Киров рос.", "г. Киров стоял.", "Он видел Ольгу."];
+        let message = added(&corpus).expect_err("no word before the abbreviation");
+        assert_eq!(message, "no sentence has г. between a word and a name");
+    }
+
     #[test]
     fn test_is_like() {
         let mut failures = Vec::new();
@@ -415,6 +517,8 @@ mod tests {
             // The period of "p.m" is one of its last two characters.
             ("am", "a.m.", false),
             ("ña", "Dña.", true),
+            ("груб", "руб.", true),
+            ("рубль", "руб.", false),
         ] {
             if is_like(word, abbreviation) != expected {
                 failures.push(format!("{word} for {abbreviation}: not {expected}"));

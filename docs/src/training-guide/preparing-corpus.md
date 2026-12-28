@@ -22,6 +22,7 @@ Litsea uses UD Treebanks as the data source for both word segmentation and POS t
 | French | UD French-GSD, UD French-ParisStories and UD French-Rhapsodie | `UD_French-GSD`, `UD_French-ParisStories`, `UD_French-Rhapsodie` |
 | Spanish | UD Spanish-AnCora and UD Spanish-GSD | `UD_Spanish-AnCora`, `UD_Spanish-GSD` |
 | Portuguese | UD Portuguese-Bosque, -Porttinari, -PetroGold, -PortJur, -DANTEStocks and -Alienista | `UD_Portuguese-Bosque`, `UD_Portuguese-Porttinari`, `UD_Portuguese-PetroGold`, `UD_Portuguese-PortJur`, `UD_Portuguese-DANTEStocks`, `UD_Portuguese-Alienista` |
+| Russian | UD Russian-GSD and UD Russian-Taiga | `UD_Russian-GSD`, `UD_Russian-Taiga` |
 
 Lao has no UD treebank of this kind; its models are trained on
 HVULao_NLP instead (see [A Data Set That Is Not a UD
@@ -37,7 +38,7 @@ Use `scripts/download_udtreebank.sh` to download a UD Treebank. It prints the pa
 conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
 ```
 
-Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English), `th` (Thai, UD Thai-TUD), `lzh` (Classical Chinese, UD Classical_Chinese-Kyoto), `vi` (Vietnamese, UD Vietnamese-VTB), `yue` (Cantonese, UD Cantonese-HK), `fr` (French, UD French-GSD), `fr-parisstories` (French, UD French-ParisStories), `fr-rhapsodie` (French, UD French-Rhapsodie), `es` (Spanish, UD Spanish-AnCora), `es-gsd` (Spanish, UD Spanish-GSD), `pt` (Portuguese, UD Portuguese-Porttinari), `pt-bosque` (Portuguese, UD Portuguese-Bosque), `pt-petrogold` (Portuguese, UD Portuguese-PetroGold), `pt-portjur` (Portuguese, UD Portuguese-PortJur), `pt-dantestocks` (Portuguese, UD Portuguese-DANTEStocks), `pt-alienista` (Portuguese, UD Portuguese-Alienista). Without `-l`, the `LANG_CODE` environment variable, when set, replaces the `ja` default. Use `-o` to specify the output directory (default: current directory).
+Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English), `th` (Thai, UD Thai-TUD), `lzh` (Classical Chinese, UD Classical_Chinese-Kyoto), `vi` (Vietnamese, UD Vietnamese-VTB), `yue` (Cantonese, UD Cantonese-HK), `fr` (French, UD French-GSD), `fr-parisstories` (French, UD French-ParisStories), `fr-rhapsodie` (French, UD French-Rhapsodie), `es` (Spanish, UD Spanish-AnCora), `es-gsd` (Spanish, UD Spanish-GSD), `pt` (Portuguese, UD Portuguese-Porttinari), `pt-bosque` (Portuguese, UD Portuguese-Bosque), `pt-petrogold` (Portuguese, UD Portuguese-PetroGold), `pt-portjur` (Portuguese, UD Portuguese-PortJur), `pt-dantestocks` (Portuguese, UD Portuguese-DANTEStocks), `pt-alienista` (Portuguese, UD Portuguese-Alienista), `ru` (Russian, UD Russian-GSD), `ru-taiga` (Russian, UD Russian-Taiga, whose train split is in five files, `train-a` to `train-e`: the path printed is that of the first). Without `-l`, the `LANG_CODE` environment variable, when set, replaces the `ja` default. Use `-o` to specify the output directory (default: current directory).
 
 The script clones UD release r2.19 of the treebank, the release that the bundled models and the gold files in `resources/eval/` were built from. A treebank's default branch moves on with each release, and releases differ: r2.18, for example, tags three words of the Korean-GSD test split differently, so the Korean gold file built from it does not match the one in `resources/eval/`. Use `-r` to clone another release tag, such as `-r r2.18`. If the treebank directory already exists in the output directory, the script reuses it only when it is a checkout of that release; otherwise it stops with an error and leaves the directory as it is. Remove the directory or pass another `-o` to download the release.
 
@@ -91,9 +92,9 @@ Litsea は コンパクト な 単語 分割 ソフトウェア です 。
 The words are separated by spaces, as above, or by tabs. A corpus separated
 by spaces loses the spacing of the text: the words are put next to each other
 for training. For
-Korean, English, French, Spanish and Portuguese this loses the strongest
-boundary signal (Korean's inter-eojeol space, the inter-word space of the
-other four),
+Korean, English, French, Spanish, Portuguese and Russian this loses the
+strongest boundary signal (Korean's inter-eojeol space, the inter-word space
+of the other five),
 for Thai the spaces between phrases (11.3% of the word boundaries in the UD
 Thai-TUD train split), and for Vietnamese the spaces between syllables,
 which are inside words as well as between them (it would split `sinh viên`
@@ -131,7 +132,7 @@ off with its hyphen: `achá`, `-la` (issue #465; see
 ## What Treebanks Do Not Show
 
 A model knows only what its training corpus shows, and the text of a treebank
-differs from the text a model will see. For five languages written with
+differs from the text a model will see. For six languages written with
 spaces, [`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment)
 rewrites some of the sentences and adds others:
 
@@ -174,6 +175,15 @@ for `...`, and a space before `%` and between the digit groups of a number.
 Its styles are `curly`, `angle` and `thin`. See issue #474 and
 [Spanish](../language-support/spanish.md#typography).
 
+### Quotation Marks and Dashes (Russian)
+
+`-l russian` rewrites half of the sentences too: the
+quotation marks of the treebanks, most of them two grave accents and
+`&#39;&#39;` in UD Russian-GSD, become guillemets or `"`, the dashes, mostly
+`--`, an em or an en dash, and `...` becomes `…`. The styles in the mix are
+`angle`, `nbsp` and `straight`; `curly` and `low` are for scoring only. See
+issue #467 and [Russian](../language-support/russian.md#typography).
+
 ### Abbreviations
 
 A period before a space ends a sentence or belongs to an abbreviation, and
@@ -181,18 +191,21 @@ treebanks have common titles rarely or never: UD English-EWT has `Mr.` 46
 times, `Mrs.` once and `Prof.` not at all before a name. A model trained on
 [several sentences per line](#several-sentences-per-line) takes such a period
 for the end of a sentence unless the corpus shows that the word is an
-abbreviation. For all five languages, sentences are added
-for each abbreviation of a table: titles in English, French, Spanish,
-Portuguese and Vietnamese, initials (`J.`) in English, French and Portuguese,
-and `a.m.` and `p.m.` in
-English. Ten of them (`--abbreviations`) are copies of sentences that have a
+abbreviation. For all six languages, sentences are added for each abbreviation
+of a table: titles in English, French, Spanish, Portuguese, Vietnamese and
+Russian, initials (`J.`) in English, French and Portuguese, `a.m.` and `p.m.`
+in English, and places, addresses and currencies (`г.`, `ул.`, `руб.`) in
+Russian. Ten of them (`--abbreviations`) are copies of sentences that have a
 frequent title, with the title and the name after it replaced, half of them
-starting at the title. As many again have a sentence end after a word that
-looks like the abbreviation, such as `of` or `proof` for `Prof.` and `TV` for
-`TS.`: a model sees only the three characters before the period, and with
-the copies alone it left the period of `made of. She` in its word. The
-additions are spread over the corpus, since training averages the weights
-over it in order and mostly forgets a block at the end.
+starting at the title. As many again, if the corpus has a word that looks like
+the abbreviation, have a sentence end after it, such as `of` or `proof` for
+`Prof.` and `TV` for `TS.`: a model sees only the three characters before the
+period, and with the copies alone it left the period of `made of. She` in its
+word. The default for Russian is 20 of each instead of ten, and its
+abbreviations of one small letter (`г.`, `о.`) are put in the place of an
+initial after a word (`Там был А. Иванов.`), since `г.` itself mostly follows a
+year. The additions are spread over the corpus, since training averages the
+weights over it in order and mostly forgets a block at the end.
 
 ## Several Sentences per Line
 
@@ -215,9 +228,10 @@ litsea corpus join en_augmented.tsv en_joined.tsv
 The Korean, English, Vietnamese, French and Spanish models are trained on a
 corpus joined this way (issue #501), all but the Korean one with sentences
 added for [abbreviations](#abbreviations).
-The Portuguese models, added later (issue #465), are trained on such a corpus
-too; the numbers below do not include them (see
-[Portuguese](../language-support/portuguese.md#abbreviations)).
+The Portuguese models, added later (issue #465), are trained on such a corpus,
+and so are the Russian ones (issue #467); the numbers below do not include
+them (see [Portuguese](../language-support/portuguese.md#abbreviations) and
+[Russian](../language-support/russian.md#abbreviations)).
 
 Word F1 of segmentation models on the test splits, trained without and
 with the two steps (Korean with joining alone), as measured in issue #501; the
@@ -256,7 +270,7 @@ period before a name. Two limits remain:
   rarely or never before a capitalized word, can lose its period there:
   `Inc.` (`Google Inc. CEO`), `Ave.` and `Jan.` in English, initials
   (`N. V. Linh`) in Vietnamese, `a. C.` and `Srta.` in Spanish, `Srta.`,
-  `dra.` and `Ltda.` in Portuguese. `Srta.` is not in the table because its last
+  `dra.` and `Ltda.` in Portuguese, `стр.` and `тел.` in Russian. `Srta.` is not in the table because its last
   three letters are those of `puerta.` and `aberta.`.
   PUD, a treebank the Spanish models are not trained on, writes `a. C.` with
   a space, which is why its score fell. A user dictionary

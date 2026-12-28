@@ -981,8 +981,8 @@ impl Segmenter {
                 // (`York` in `Yorkshire`) is not a candidate at all, so it
                 // takes no part in the gate or in leftmost-longest. A start
                 // inside a unit skips the trie walk; the check is cheap
-                // because `is_syllable_char` answers the Latin and Hangul
-                // letters without the Unicode tables.
+                // because `is_syllable_char` answers the Latin, Cyrillic and
+                // Hangul letters without the Unicode tables.
                 if self.language.user_words_at_unit_boundaries() {
                     for s in (0..m).filter(|&s| is_unit_boundary(real_codes, s)) {
                         dictionary.matches_from(real_codes, s, |e| {
@@ -1540,6 +1540,25 @@ mod tests {
     }
 
     #[test]
+    fn test_char_type_russian() {
+        // Cyrillic letters are letters, as the Latin ones are (#467); the
+        // numero sign and the stress mark are "O".
+        let segmenter = untrained(Language::Russian);
+
+        assert_eq!(segmenter.char_type('ё'), "A"); // Lowercase
+        assert_eq!(segmenter.char_type('Й'), "U"); // Uppercase
+        assert_eq!(segmenter.char_type('z'), "A"); // Latin letter
+        assert_eq!(segmenter.char_type('-'), "P"); // Hyphen
+        assert_eq!(segmenter.char_type('»'), "P"); // Guillemet
+        assert_eq!(segmenter.char_type('№'), "O"); // Numero sign
+        assert_eq!(segmenter.char_type('\u{0301}'), "O"); // Stress mark
+        assert_eq!(segmenter.char_type('\u{00A0}'), "W"); // No-break space
+        assert_eq!(segmenter.char_type('\u{2019}'), "Q"); // Apostrophe
+        assert_eq!(segmenter.char_type('7'), "N"); // Digit
+        assert_eq!(segmenter.char_type('字'), "O"); // Other
+    }
+
+    #[test]
     fn test_segment() {
         let sentence = "これはテストです。";
 
@@ -1801,6 +1820,36 @@ mod tests {
         let p = &segmenter.packed;
         assert!(!p.has_tag_features && p.wc.is_empty() && !p.tw.is_empty() && p.qw.is_empty());
         assert_segment_matches_reference(&segmenter, &PORTUGUESE_SENTENCES);
+        assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+    }
+
+    /// Russian sentences for the packed-path tests (#467): words with a
+    /// hyphen, guillemets and a dash after a no-break space, an address and a
+    /// title, two sentences, a decimal comma, й and ё as a letter and a
+    /// combining mark, stress marks, Latin letters, a run of two spaces, a
+    /// tab, spaces at both ends and a single character.
+    const RUSSIAN_SENTENCES: [&str; 10] = [
+        "Кто-то пришёл из-за угла.",
+        "«Да»,\u{00A0}— сказал он.",
+        "Он живёт на ул. Ленина, д. 5, кв. 12.",
+        "Пришёл проф. Иванов. Она ушла.",
+        "Рост 205,1 см, т.е. 40\u{00A0}%.",
+        "Мои\u{0306} е\u{0308}жик и за\u{0301}мок.",
+        "Компания Google и №\u{00A0}7",
+        "два  пробела\tи табуляция",
+        " МОСКВА 1990 ",
+        "я",
+    ];
+
+    #[test]
+    fn test_segment_differential_russian_model() {
+        // russian.model is tag-free with TW rows and no WC or QW rows
+        // (#467): the pointwise path with the type triples, on Cyrillic
+        // letters.
+        let segmenter = Segmenter::new(open("russian.model"));
+        let p = &segmenter.packed;
+        assert!(!p.has_tag_features && p.wc.is_empty() && !p.tw.is_empty() && p.qw.is_empty());
+        assert_segment_matches_reference(&segmenter, &RUSSIAN_SENTENCES);
         assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
     }
 
@@ -2229,6 +2278,9 @@ mod tests {
         // The same with portuguese.model.
         let segmenter = Segmenter::new(open("portuguese.model"));
         assert_segment_into_matches(&segmenter, &PORTUGUESE_SENTENCES);
+        // The same with russian.model.
+        let segmenter = Segmenter::new(open("russian.model"));
+        assert_segment_into_matches(&segmenter, &RUSSIAN_SENTENCES);
         // Empty input yields an empty range slice.
         let mut buf = SegmentBuffer::new();
         assert!(segmenter.segment_into("", &mut buf).is_empty());
@@ -3011,9 +3063,9 @@ mod tests {
 
     #[test]
     fn test_user_dictionary_at_unit_boundaries() {
-        // #357: in English, Vietnamese, Korean, French (#437), Spanish (#474)
-        // and Portuguese (#465) an occurrence must start and end at a unit boundary;
-        // SPLIT_ALL makes every character a token, so an applied word is
+        // #357: in English, Vietnamese, Korean, French (#437), Spanish (#474),
+        // Portuguese (#465) and Russian (#467) an occurrence must start and
+        // end at a unit boundary; SPLIT_ALL makes every character a token, so an applied word is
         // the only multi-character token.
         let split = |language: Language, words: &[&str], gate: Option<f64>, text: &str| {
             let segmenter = synthetic_segmenter(language, SPLIT_ALL)
@@ -3032,6 +3084,7 @@ mod tests {
             Language::French,
             Language::Spanish,
             Language::Portuguese,
+            Language::Russian,
         ] {
             let tag = format!("{language:?}");
             // At the sentence edges, next to spaces and punctuation: applied.
@@ -3071,6 +3124,18 @@ mod tests {
                 &["ab", " ", "a", "b", "c", "d"],
             );
         }
+        // Russian: Cyrillic letters are letters of the unit, and a hyphen is
+        // not.
+        check(
+            "Russian letters",
+            split(Language::Russian, &["да"], None, "да вода дача"),
+            &["да", " ", "в", "о", "д", "а", " ", "д", "а", "ч", "а"],
+        );
+        check(
+            "Russian hyphen",
+            split(Language::Russian, &["да"], None, "да-да"),
+            &["да", "-", "да"],
+        );
         // French: an accented letter is a letter of the unit; an elided
         // word's apostrophe and a narrow no-break space are not.
         check(

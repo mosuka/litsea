@@ -77,6 +77,7 @@ litsea corpus augment [OPTIONS] --language <LANGUAGE> <CORPUS> <OUTPUT>
 | `french` | 50% | | 敬称（`Mme.`）、イニシャル |
 | `spanish` | 50% | | 敬称（`Sra.`） |
 | `portuguese` | | | 敬称（`Exmo.`）、イニシャル |
+| `russian` | 50% | | 地名、住所、敬称、通貨（`ул.`、`проф.`、`руб.`） |
 | `vietnamese` | | 25% | 敬称（`TS.`） |
 
 これは、同梱モデルの学習に使った量です。ほかの言語にはすることがないので、エラーになります。
@@ -84,14 +85,15 @@ litsea corpus augment [OPTIONS] --language <LANGUAGE> <CORPUS> <OUTPUT>
 | オプション | 説明 | デフォルト |
 |--------|-------------|---------|
 | `-l`, `--language <LANGUAGE>` | コーパスの言語（必須） | |
-| `--typeset <SHARE>` | 組版のスタイルに書き換える文の割合。`0.0..=1.0`（フランス語、スペイン語） | `0.5` |
-| `--style <STYLE>` | 文ごとに無作為に選ぶ代わりに、すべてをこのスタイルにする。フランス語は `curly`、`nbsp`、`nnbsp`、`tight`、スペイン語は `curly`、`angle`、`thin`。`tight` は、ここで指定したときだけ使う | |
+| `--typeset <SHARE>` | 組版のスタイルに書き換える文の割合。`0.0..=1.0`（フランス語、スペイン語、ロシア語） | `0.5` |
+| `--style <STYLE>` | 文ごとに無作為に選ぶ代わりに、すべてをこのスタイルにする。フランス語は `curly`、`nbsp`、`nnbsp`、`tight`、スペイン語は `curly`、`angle`、`thin`、ロシア語は `angle`、`nbsp`、`straight`、`curly`、`low`。`tight` と、ロシア語の `curly`、`low` は、ここで指定したときだけ使う | |
 | `--punctuation <SHARE>` | 句読点を語に付ける文の割合。`0.0..=1.0`（ベトナム語） | `0.25` |
-| `--abbreviations <N>` | 略語ごとに足す文の数。略語に似た語で終わる文も、同じ数だけ足す。`0` なら足さない | `10` |
+| `--abbreviations <N>` | 略語ごとに足す文の数。コーパスに略語と似た語があれば、その語で終わる文も同じ数だけ足す。`0` なら足さない | `10`。ロシア語は `20` |
 | `--seed <N>` | 乱数のシード。同じシードからは同じコーパスができる | `0` |
 
-各スタイルの書き方は[フランス語](../language-support/french.md#組版)と
-[スペイン語](../language-support/spanish.md#組版)に、句読点の付け方は
+各スタイルの書き方は[フランス語](../language-support/french.md#組版)、
+[スペイン語](../language-support/spanish.md#組版)、
+[ロシア語](../language-support/russian.md#組版)に、句読点の付け方は
 [ベトナム語](../language-support/vietnamese.md#句読点)にあります。略語のための文が必要な
 理由は[コーパスの準備](../training-guide/preparing-corpus.md#略語)にあります。
 

@@ -17,6 +17,7 @@ mod char_class;
 mod chinese;
 mod classical_chinese;
 mod classical_tibetan;
+mod cyrillic;
 mod english;
 mod french;
 mod japanese;
@@ -24,6 +25,7 @@ mod korean;
 mod lao;
 mod latin;
 mod portuguese;
+mod russian;
 mod spanish;
 mod spec;
 mod thai;
@@ -125,6 +127,12 @@ pub enum Language {
     /// cut into `a` and `o`, and the pronouns after a hyphen are cut off with
     /// the hyphen (`tornou|-se`), as the words of UD Portuguese (issue #465).
     Portuguese,
+    /// Russian (русский): words are written with spaces between them. The
+    /// Cyrillic letters are letters by case, as the Latin ones are. A word
+    /// such as `кто-то` is kept whole, and an abbreviation keeps its period
+    /// (`г.`, and two words in `т.|д.`), mostly also at the end of a sentence,
+    /// as in UD Russian-Taiga (issue #467).
+    Russian,
 }
 
 impl fmt::Display for Language {
@@ -170,6 +178,7 @@ impl Language {
         Language::ClassicalTibetan,
         Language::Spanish,
         Language::Portuguese,
+        Language::Russian,
     ];
 
     /// Returns the settings of the language.
@@ -191,6 +200,7 @@ impl Language {
             Language::ClassicalTibetan => &classical_tibetan::SPEC,
             Language::Spanish => &spanish::SPEC,
             Language::Portuguese => &portuguese::SPEC,
+            Language::Russian => &russian::SPEC,
         }
     }
 

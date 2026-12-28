@@ -24,7 +24,7 @@ All rights reserved.
 
 ## 評価データ（CC BY-SA 4.0）
 
-`resources/eval/` の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD、Classical_Chinese-Kyoto、Vietnamese-VTB、French-GSD、Spanish-GSD、Portuguese-Alienista の各ツリーバンクのテスト分割と、テスト分割しかない UD Cantonese-HK ツリーバンクの全体から作成したものです（同梱の広東語のモデルはこの全体で学習しているので、そのゴールドファイルは held-out ではありません）。古典チベット語のファイル（下を参照）を除き、これらは上記のライセンスではなく、元のツリーバンクのライセンスである [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) の下でライセンスされています。Classical_Chinese-Kyoto では、ツリーバンクの `LICENSE.txt` は CC BY-SA 4.0 ですが、README のメタデータには "License: PD" とあります。そのゴールドファイルは `LICENSE.txt` に従います。詳細は [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md) を参照してください。
+`resources/eval/` の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD、Classical_Chinese-Kyoto、Vietnamese-VTB、French-GSD、Spanish-GSD、Portuguese-Alienista、Russian-GSD の各ツリーバンクのテスト分割と、テスト分割しかない UD Cantonese-HK ツリーバンクの全体から作成したものです（同梱の広東語のモデルはこの全体で学習しているので、そのゴールドファイルは held-out ではありません）。古典チベット語のファイル（下を参照）を除き、これらは上記のライセンスではなく、元のツリーバンクのライセンスである [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) の下でライセンスされています。Classical_Chinese-Kyoto では、ツリーバンクの `LICENSE.txt` は CC BY-SA 4.0 ですが、README のメタデータには "License: PD" とあります。そのゴールドファイルは `LICENSE.txt` に従います。詳細は [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md) を参照してください。
 
 ## フランス語の学習データ（CC BY-SA 4.0）
 
@@ -50,6 +50,17 @@ UD Spanish-AnCora は、バルセロナ大学の AnCora コーパスを変換し
 - **Alienista**: 1908 年に亡くなった Machado de Assis の *O Alienista* です。
 
 `resources/eval/` にあるのは Alienista のテスト分割だけです。ほかのものは、上のように権利がはっきりしないため、PortJur は判決に私人の名前が出てくるため、入れていません。スクリプトがツリーバンクから作り直します（[ポルトガル語](language-support/portuguese.md#学習済みモデル)を参照）。
+
+## ロシア語の学習データ（CC BY-SA 4.0）
+
+同梱のロシア語のモデル（`russian.model`、`russian_pos.model`）は、UD Russian-GSD と、詩を除いた UD Russian-Taiga の学習分割で学習しています。どちらのツリーバンクも [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) でライセンスされています。テキストそのものの権利について、2026 年 12 月の時点で分かったことは次のとおりです:
+
+- **GSD**: テキストの出所は Wikipedia です。README は、ライセンスが「元のコンテンツ」（"the underlying content, of which Google claims no ownership or copyright"）には及ばないとしています。
+- **Taiga の本**: 事典、言語と文学についての本、児童書で、ほとんどが 20 世紀と 21 世紀の著者のものです。README に、著者や出版社の許諾についての記述はありません。利用を禁じる記述も見つかりませんでした。モデルはこの文で学習しています。
+- **Taiga の短い文章**: レビュー、質問と回答、ソーシャルメディアの投稿、ニュース、小説です。これらの権利についての記述も見つかりませんでした。
+- **詩**: Taiga の詩のほとんどと UD Russian-Poetry のすべては、ロシア語ナショナルコーパスのものです。その [FAQ](https://ruscorpora.ru/en/page/faq/) は、データは「研究と教育を目的とする非商用の利用に限って」提供される（"are available exclusively for non-commercial use for research and educational purposes"）としています。これと UD でのライセンスとの関係を説明する記述は見つからなかったため、学習データに入れていません。
+
+`resources/eval/` にあるのは GSD のテスト分割だけです。Taiga のものは、スクリプトがツリーバンクから作り直します（[ロシア語](language-support/russian.md#学習済みモデル)を参照）。
 
 ## ラオ語の学習データ（CC BY 4.0）
 

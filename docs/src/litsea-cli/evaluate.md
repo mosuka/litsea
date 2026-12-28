@@ -13,7 +13,7 @@ its tags too if every word of the corpus has one. "Gold" refers to the
 gold standard the model's output is judged against. For a meaningful
 **held-out** evaluation it must contain sentences that were *not* used to
 train the model — the bundled files in `resources/eval/` are the **test**
-splits of UD GSD (Japanese, Chinese, Korean, French, Spanish), UD English-EWT (English),
+splits of UD GSD (Japanese, Chinese, Korean, French, Spanish, Russian), UD English-EWT (English),
 UD Thai-TUD (Thai), UD Classical_Chinese-Kyoto (Classical Chinese), UD
 Vietnamese-VTB (Vietnamese) and UD Portuguese-Alienista (Portuguese), while the bundled models are trained on the
 train splits (the Vietnamese ones on the train and dev splits). Kyoto's test split
@@ -94,8 +94,8 @@ can come out higher. `Sentences` is the number of evaluated (non-empty) gold sen
 
 Reproduce the documented held-out figures with the bundled gold data
 (`resources/eval/`, converted from the UD GSD, UD English-EWT, UD
-Thai-TUD, UD Classical_Chinese-Kyoto, UD Vietnamese-VTB, UD French-GSD, UD Spanish-GSD and
-UD Portuguese-Alienista test splits):
+Thai-TUD, UD Classical_Chinese-Kyoto, UD Vietnamese-VTB, UD French-GSD, UD Spanish-GSD,
+UD Portuguese-Alienista and UD Russian-GSD test splits):
 
 ```sh
 litsea evaluate models/japanese.model resources/eval/japanese_gsd_test.txt
@@ -108,6 +108,7 @@ litsea evaluate models/vietnamese.model resources/eval/vietnamese_vtb_test.tsv
 litsea evaluate models/french.model resources/eval/french_gsd_test.tsv
 litsea evaluate models/spanish.model resources/eval/spanish_gsd_test.tsv
 litsea evaluate models/portuguese.model resources/eval/portuguese_alienista_test.tsv
+litsea evaluate models/russian.model resources/eval/russian_gsd_test.tsv
 litsea evaluate models/japanese_pos.model resources/eval/japanese_gsd_test.txt
 ```
 

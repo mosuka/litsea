@@ -757,6 +757,173 @@ fn golden_segment_portuguese() {
 }
 
 #[test]
+fn golden_segment_russian() {
+    // Pins the current output of russian.model (issue #467), trained on UD
+    // Russian-GSD and -Taiga. Spaces come back as their own tokens, as for
+    // French.
+    let segmenter = segmenter(Language::Russian, "russian.model");
+    assert_segment(
+        &segmenter,
+        &[
+            // A name, a year and a sentence end.
+            (
+                "Он родился в 1990 году в Москве.",
+                &[
+                    "Он",
+                    " ",
+                    "родился",
+                    " ",
+                    "в",
+                    " ",
+                    "1990",
+                    " ",
+                    "году",
+                    " ",
+                    "в",
+                    " ",
+                    "Москве",
+                    ".",
+                ],
+            ),
+            // Words with a hyphen stay whole.
+            (
+                "Кто-то пришёл из-за угла.",
+                &["Кто-то", " ", "пришёл", " ", "из-за", " ", "угла", "."],
+            ),
+            // Guillemets, and a dash after a no-break space.
+            (
+                "«Да»,\u{00A0}— сказал он.",
+                &["«", "Да", "»", ",", "\u{00A0}", "—", " ", "сказал", " ", "он", "."],
+            ),
+            // Abbreviations of an address keep their periods.
+            (
+                "Он живёт на ул. Ленина, д. 5, кв. 12.",
+                &[
+                    "Он",
+                    " ",
+                    "живёт",
+                    " ",
+                    "на",
+                    " ",
+                    "ул.",
+                    " ",
+                    "Ленина",
+                    ",",
+                    " ",
+                    "д.",
+                    " ",
+                    "5",
+                    ",",
+                    " ",
+                    "кв.",
+                    " ",
+                    "12",
+                    ".",
+                ],
+            ),
+            // A title before a name, and two sentences.
+            (
+                "Пришёл проф. Иванов. Она ушла.",
+                &["Пришёл", " ", "проф.", " ", "Иванов", ".", " ", "Она", " ", "ушла", "."],
+            ),
+            // Initials, and an abbreviation at the end of the sentence.
+            (
+                "А. С. Пушкин родился в Москве в 1799 г.",
+                &[
+                    "А.",
+                    " ",
+                    "С.",
+                    " ",
+                    "Пушкин",
+                    " ",
+                    "родился",
+                    " ",
+                    "в",
+                    " ",
+                    "Москве",
+                    " ",
+                    "в",
+                    " ",
+                    "1799",
+                    " ",
+                    "г.",
+                ],
+            ),
+            // A decimal comma, `т. д.` written together, and an amount.
+            (
+                "Рост 1,5 м, вес и т.д. стоит 100 руб. за штуку.",
+                &[
+                    "Рост",
+                    " ",
+                    "1,5",
+                    " ",
+                    "м",
+                    ",",
+                    " ",
+                    "вес",
+                    " ",
+                    "и",
+                    " ",
+                    "т.",
+                    "д.",
+                    " ",
+                    "стоит",
+                    " ",
+                    "100",
+                    " ",
+                    "руб.",
+                    " ",
+                    "за",
+                    " ",
+                    "штуку",
+                    ".",
+                ],
+            ),
+            // The period of `стр.` is cut (see the documentation).
+            (
+                "На стр. 5 есть карта.",
+                &["На", " ", "стр", ".", " ", "5", " ", "есть", " ", "карта", "."],
+            ),
+            // Latin letters and the numero sign.
+            (
+                "Компания Google купила № 7.",
+                &["Компания", " ", "Google", " ", "купила", " ", "№", " ", "7", "."],
+            ),
+            // An ellipsis and a question.
+            (
+                "Он ничего не сказал... Почему?",
+                &["Он", " ", "ничего", " ", "не", " ", "сказал", "...", " ", "Почему", "?"],
+            ),
+            // Abbreviations of one letter, of places, after a word.
+            (
+                "Они были на о. Валаам и на р. Волга.",
+                &[
+                    "Они",
+                    " ",
+                    "были",
+                    " ",
+                    "на",
+                    " ",
+                    "о.",
+                    " ",
+                    "Валаам",
+                    " ",
+                    "и",
+                    " ",
+                    "на",
+                    " ",
+                    "р.",
+                    " ",
+                    "Волга",
+                    ".",
+                ],
+            ),
+        ],
+    );
+    assert!(segmenter.segment("").is_empty());
+}
+
+#[test]
 fn golden_segment_with_pos_japanese_two_stage() {
     let segmenter = segmenter(Language::Japanese, "japanese_pos.model");
     assert_segment_with_pos(
@@ -1733,6 +1900,176 @@ fn golden_segment_with_pos_portuguese_two_stage() {
                     ("os", "DET"),
                     (" ", "X"),
                     ("livros", "NOUN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+        ],
+    );
+    assert!(segmenter.segment_with_pos("").expect("a POS model").is_empty());
+}
+
+#[test]
+fn golden_segment_with_pos_russian_two_stage() {
+    // Pins the current output of russian_pos.model (issue #467), trained on
+    // the same corpus as russian.model.
+    let segmenter = segmenter(Language::Russian, "russian_pos.model");
+    assert_segment_with_pos(
+        &segmenter,
+        &[
+            // A name, a year and a sentence end.
+            (
+                "Он родился в 1990 году в Москве.",
+                &[
+                    ("Он", "PRON"),
+                    (" ", "X"),
+                    ("родился", "VERB"),
+                    (" ", "X"),
+                    ("в", "ADP"),
+                    (" ", "X"),
+                    ("1990", "ADJ"),
+                    (" ", "X"),
+                    ("году", "NOUN"),
+                    (" ", "X"),
+                    ("в", "ADP"),
+                    (" ", "X"),
+                    ("Москве", "PROPN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Words with a hyphen stay whole.
+            (
+                "Кто-то пришёл из-за угла.",
+                &[
+                    ("Кто-то", "PRON"),
+                    (" ", "X"),
+                    ("пришёл", "VERB"),
+                    (" ", "X"),
+                    ("из-за", "ADP"),
+                    (" ", "X"),
+                    ("угла", "NOUN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Guillemets, and a dash after a no-break space.
+            (
+                "«Да»,\u{00A0}— сказал он.",
+                &[
+                    ("«", "PUNCT"),
+                    ("Да", "PART"),
+                    ("»", "PUNCT"),
+                    (",", "PUNCT"),
+                    ("\u{00A0}", "X"),
+                    ("—", "PUNCT"),
+                    (" ", "X"),
+                    ("сказал", "VERB"),
+                    (" ", "X"),
+                    ("он", "PRON"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Abbreviations of an address keep their periods.
+            (
+                "Он живёт на ул. Ленина, д. 5, кв. 12.",
+                &[
+                    ("Он", "PRON"),
+                    (" ", "X"),
+                    ("живёт", "VERB"),
+                    (" ", "X"),
+                    ("на", "ADP"),
+                    (" ", "X"),
+                    ("ул.", "NOUN"),
+                    (" ", "X"),
+                    ("Ленина", "PROPN"),
+                    (",", "PUNCT"),
+                    (" ", "X"),
+                    ("д.", "ADV"),
+                    (" ", "X"),
+                    ("5", "NUM"),
+                    (",", "PUNCT"),
+                    (" ", "X"),
+                    ("кв.", "NOUN"),
+                    (" ", "X"),
+                    ("12", "NUM"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // A title before a name, and two sentences.
+            (
+                "Пришёл проф. Иванов. Она ушла.",
+                &[
+                    ("Пришёл", "VERB"),
+                    (" ", "X"),
+                    ("проф.", "NOUN"),
+                    (" ", "X"),
+                    ("Иванов", "PROPN"),
+                    (".", "PUNCT"),
+                    (" ", "X"),
+                    ("Она", "PRON"),
+                    (" ", "X"),
+                    ("ушла", "VERB"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Initials, and an abbreviation at the end of the sentence.
+            (
+                "А. С. Пушкин родился в Москве в 1799 г.",
+                &[
+                    ("А.", "PROPN"),
+                    (" ", "X"),
+                    ("С.", "PROPN"),
+                    (" ", "X"),
+                    ("Пушкин", "PROPN"),
+                    (" ", "X"),
+                    ("родился", "VERB"),
+                    (" ", "X"),
+                    ("в", "ADP"),
+                    (" ", "X"),
+                    ("Москве", "PROPN"),
+                    (" ", "X"),
+                    ("в", "ADP"),
+                    (" ", "X"),
+                    ("1799", "ADJ"),
+                    (" ", "X"),
+                    ("г.", "NOUN"),
+                ],
+            ),
+            // Latin letters and the numero sign.
+            (
+                "Компания Google купила № 7.",
+                &[
+                    ("Компания", "NOUN"),
+                    (" ", "X"),
+                    ("Google", "X"),
+                    (" ", "X"),
+                    ("купила", "VERB"),
+                    (" ", "X"),
+                    ("№", "SYM"),
+                    (" ", "X"),
+                    ("7", "NUM"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Abbreviations of one letter, of places, after a word.
+            (
+                "Они были на о. Валаам и на р. Волга.",
+                &[
+                    ("Они", "PRON"),
+                    (" ", "X"),
+                    ("были", "AUX"),
+                    (" ", "X"),
+                    ("на", "ADP"),
+                    (" ", "X"),
+                    ("о.", "NOUN"),
+                    (" ", "X"),
+                    ("Валаам", "PROPN"),
+                    (" ", "X"),
+                    ("и", "CCONJ"),
+                    (" ", "X"),
+                    ("на", "ADP"),
+                    (" ", "X"),
+                    ("р.", "NOUN"),
+                    (" ", "X"),
+                    ("Волга", "PROPN"),
                     (".", "PUNCT"),
                 ],
             ),

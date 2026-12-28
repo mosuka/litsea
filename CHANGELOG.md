@@ -76,6 +76,25 @@
   models on `resources/dom_casmurro.txt` (Machado de Assis, ~379 KB, Project
   Gutenberg).
 
+- Russian (#467): `Language::Russian` (`russian`, `ru`) in the library, the
+  CLI, the C API and the ten bindings (`LITSEA_LANGUAGE_RUSSIAN` = 14 in C,
+  `Language.RUSSIAN` in Python and Java), with French's character types and
+  templates, and the Cyrillic letters in the classes of the Latin ones
+  (`litsea/src/language/cyrillic.rs`, for other languages written in
+  Cyrillic). The models are trained on the train splits of UD Russian-GSD and,
+  without its poems, UD Russian-Taiga (both CC BY-SA 4.0); see the License
+  chapter of the documentation for what is known of the rights to the texts.
+  `models/russian.model` (675 KB, tag-free, not pruned) scores word F1 99.28%
+  on the GSD test split and 99.23% on Taiga's, and `models/russian_pos.model`
+  (18.6 MB, `full`, the largest of the bundled models) tagged word F1 94.31%
+  and 94.23%. The GSD test split is in `resources/eval`. `litsea corpus
+  augment -l russian` writes the quotation marks and dashes of real text and
+  adds sentences for abbreviations such as `ул.`, and
+  `scripts/download_udtreebank.sh` takes `ru` and `ru-taiga`. The
+  `external_corpus` and `segment_into` benches run both models on
+  `resources/step_istoriya_odnoy_poezdki.txt` (Chekhov, ~321 KB,
+  ru.wikisource).
+
 - `Language::ALL`, every supported language in the order of the variants
   (#489).
 
@@ -86,9 +105,9 @@
     that is not CoNLL-U, and does not write over a treebank
   - `augment` makes the corpus of a language written with spaces more like
     real text: it attaches the punctuation of tokenized text (Vietnamese),
-    rewrites sentences as typeset text (French, Spanish), and adds sentences
-    from which a model learns common titles (`Prof.`, `Sra.`) and initials
-    (#501)
+    rewrites sentences as typeset text (French, Spanish, Russian), and adds
+    sentences from which a model learns common titles (`Prof.`, `Sra.`),
+    initials and other abbreviations (#501)
   - `join` puts some sentences into one line, for training, or for scoring a
     model on lines of several sentences (#501)
 
@@ -168,21 +187,21 @@
   that they had.
 
 - The English, Korean and Vietnamese models, for segmentation and POS, are
-  trained with some of the training sentences joined into one line, as
-  are the new French, Spanish and Portuguese ones (#501), and cut the period
+  trained with some of the training sentences joined into one line, as are the
+  new French, Spanish, Portuguese and Russian ones (#501), and cut the period
   that ends a sentence inside a line: `english.model` split `I went home. She
   stayed.` with `home.` as one word. On the test splits with up to five
   sentences per line, word F1 rose from 94.54% to 98.50% in English, from
-  99.82% to 99.90% in Korean and from 90.42% to 90.96% in Vietnamese. On
-  lines of one sentence it is 98.55% (98.59%), 99.90% (99.91%) and 90.93%
-  (91.07%), and word and tagged word F1 of the POS models are 98.59% and
-  90.79% (98.59% and 90.82%), 99.88% and 94.06% (99.88% and 94.00%), and
-  91.14% and 80.43% (91.08% and 80.41%). Common titles (`Mrs.`, `Prof.`)
-  stay whole, but another abbreviation that the training corpus has rarely
-  or never before a capitalized word (`Inc.` in English, initials in
-  Vietnamese) can lose its period there; a user dictionary
-  (`--user-words`) keeps it whole. A sentence that ends with a single
-  capital letter (`So did I.`) can still keep its period in the word.
+  99.82% to 99.90% in Korean and from 90.42% to 90.96% in Vietnamese. On lines
+  of one sentence it is 98.55% (98.59%), 99.90% (99.91%) and 90.93% (91.07%),
+  and word and tagged word F1 of the POS models are 98.59% and 90.79% (98.59%
+  and 90.82%), 99.88% and 94.06% (99.88% and 94.00%), and 91.14% and 80.43%
+  (91.08% and 80.41%). Common titles (`Mrs.`, `Prof.`) stay whole, but another
+  abbreviation that the training corpus has rarely or never before a
+  capitalized word (`Inc.` in English, initials in Vietnamese) can lose its
+  period there; a user dictionary (`--user-words`) keeps it whole. A sentence
+  that ends with a single capital letter (`So did I.`) can still keep its
+  period in the word.
 
 - Each gold corpus of `resources/eval` is one tagged file, such as
   `english_ewt_test.tsv`, for both kinds of models (#504). The files with

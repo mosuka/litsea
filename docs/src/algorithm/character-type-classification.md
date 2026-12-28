@@ -87,8 +87,8 @@ This distinction is important because the presence of a final consonant (받침)
 
 Unlike Japanese, Chinese and Korean, English classifies ASCII punctuation
 (minus the apostrophe) as `"P"` rather than leaving it as `"O"` — a
-deliberate difference that Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish and Portuguese share (`char_type('@')` is `"O"` for
-Japanese, Chinese, Korean, Classical Chinese and Cantonese but `"P"` for English, Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish and Portuguese). The apostrophe is split out into its own
+deliberate difference that Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese and Russian share (`char_type('@')` is `"O"` for
+Japanese, Chinese, Korean, Classical Chinese and Cantonese but `"P"` for English, Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese and Russian). The apostrophe is split out into its own
 type (`"Q"`) because it is the character-level marker of contractions and
 possessives (`do` + `n't`, `Google` + `'s`), and uppercase gets its own
 type (`"U"`) because it correlates with sentence-initial and proper-noun
@@ -215,6 +215,22 @@ than 0.02 points (issue #474); see
 Portuguese uses French's function and codes too (issue #465); see
 [Portuguese](../language-support/portuguese.md#character-types).
 
+## Russian Character Types
+
+Russian (`cyrillic_char_type_id`, in `litsea/src/language/cyrillic.rs` for
+other languages written in Cyrillic) classifies the letters of two Unicode
+blocks before falling back to French's function:
+
+| Code | Characters | Examples |
+|------|------------|----------|
+| **A** / **U** | Cyrillic letters, U+0400-U+0481 and U+048A-U+052F, upper case (`char::is_uppercase`) as `"U"` | ж, ё, і, Щ, Ё |
+
+The signs between the two ranges, `№` and the combining stress mark U+0301
+are `"O"`. With English's function every Cyrillic letter is `"O"`: the Word
+F1 was 0.50 points lower on social media (standard error 0.27) and 0.10 on
+reviews (0.05), and level on other text, and fewer initials before a name stayed whole (issue #467). See
+[Russian](../language-support/russian.md#character-types).
+
 ## Classical Tibetan Character Types
 
 Classical Tibetan (`classical_tibetan_char_type_id`) has seven types:
@@ -252,5 +268,6 @@ themselves. See
 | `classical_tibetan` | 7 | T | C, W, P, A, N, O (C holds every letter and sign, W shared with EN; P adds Tibetan marks, N Tibetan digits) |
 | `spanish` | 7 | none | all seven of French's |
 | `portuguese` | 7 | none | all seven of French's |
+| `russian` | 7 | none | all seven of French's (A and U with Cyrillic letters) |
 
 For how each language matches its characters and which feature templates it uses, see [How Languages Differ](../language-support/overview.md#how-languages-differ).

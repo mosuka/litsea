@@ -75,6 +75,41 @@ pub(super) const SPANISH: &[Style] = &[
     },
 ];
 
+/// The styles of Russian (issue #467).
+///
+/// Both treebanks write most dashes as `--`. UD Russian-GSD writes the
+/// quotation marks as two grave accents and as the character references of
+/// two apostrophes; UD Russian-Taiga has guillemets, and `"` in a few texts.
+/// Other text has guillemets and an em dash, with a no-break space before the
+/// dash if it is typeset, or `"` and an en dash.
+pub(super) const RUSSIAN: &[Style] = &[
+    Style {
+        name: "angle",
+        mixed: true,
+        rewrite: |line| russian(line, ["«", "»"], " ", "—"),
+    },
+    Style {
+        name: "nbsp",
+        mixed: true,
+        rewrite: |line| russian(line, ["«", "»"], NO_BREAK_SPACE, "—"),
+    },
+    Style {
+        name: "straight",
+        mixed: true,
+        rewrite: |line| russian(line, ["\"", "\""], " ", "–"),
+    },
+    Style {
+        name: "curly",
+        mixed: false,
+        rewrite: |line| russian(line, ["“", "”"], " ", "—"),
+    },
+    Style {
+        name: "low",
+        mixed: false,
+        rewrite: |line| russian(line, ["„", "“"], " ", "—"),
+    },
+];
+
 /// The spaces of a style of French next to `:` `;` `!` `?` `%`, inside
 /// guillemets and inside numbers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -134,12 +169,36 @@ fn french<'a>(line: &[Token<'a>], spaces: FrenchSpaces) -> Line<'a> {
     result
 }
 
+/// The quotation marks of a line that writes the opening and the closing one
+/// alike.
+#[derive(Debug, Default)]
+struct QuoteMarks {
+    /// Whether the last mark opened.
+    open: bool,
+}
+
+impl QuoteMarks {
+    /// Returns the place of the next mark in a pair of an opening and a
+    /// closing one: 0 or 1.
+    ///
+    /// It opens if there is a space, the start of the line or an opening mark
+    /// before it and neither a space nor a closing mark after it, and closes
+    /// in the opposite case; if its neighbors do not tell, it opens when the
+    /// last one closed.
+    fn next(&mut self, before: &str, after: &str) -> usize {
+        let opens = matches!(before, " " | "(" | "¿" | "¡" | "-");
+        let closes = after == " " || after.starts_with(['.', ',', ';', ':', '…', ')', '?', '!']);
+        self.open = if opens == closes { !self.open } else { opens };
+        usize::from(!self.open)
+    }
+}
+
+/// Returns the word at an index of a line, or a space outside of the line.
+fn word_at<'l>(line: &'l [Token<'_>], index: Option<usize>) -> &'l str {
+    index.and_then(|index| line.get(index)).map_or(" ", |token| &token.word)
+}
+
 /// Rewrites a line of Spanish.
-///
-/// A quotation mark opens if there is a space, the start of the line or an
-/// opening mark before it and neither a space nor a closing mark after it,
-/// and closes in the opposite case; if its neighbors do not tell, it opens
-/// when the last one closed.
 ///
 /// # Arguments
 /// * `line` - The line.
@@ -148,13 +207,10 @@ fn french<'a>(line: &[Token<'a>], spaces: FrenchSpaces) -> Line<'a> {
 ///   number.
 fn spanish<'a>(line: &[Token<'a>], quotes: [&'static str; 2], number_space: &str) -> Line<'a> {
     let mut result = Line::with_capacity(line.len());
-    let mut quote_open = false;
-    let word_at = |index: Option<usize>| -> &str {
-        index.and_then(|index| line.get(index)).map_or(" ", |token| &token.word)
-    };
+    let mut marks = QuoteMarks::default();
     for (index, token) in line.iter().enumerate() {
-        let before = word_at(index.checked_sub(1));
-        let after = word_at(Some(index + 1));
+        let before = word_at(line, index.checked_sub(1));
+        let after = word_at(line, Some(index + 1));
         let mut token = token.clone();
         if token.is_space() {
             if after == "%" {
@@ -164,13 +220,7 @@ fn spanish<'a>(line: &[Token<'a>], quotes: [&'static str; 2], number_space: &str
             continue;
         }
         match &*token.word {
-            "\"" => {
-                let opens = matches!(before, " " | "(" | "¿" | "¡" | "-");
-                let closes =
-                    after == " " || after.starts_with(['.', ',', ';', ':', '…', ')', '?', '!']);
-                quote_open = if opens == closes { !quote_open } else { opens };
-                token.word = quotes[usize::from(!quote_open)].into();
-            }
+            "\"" => token.word = quotes[marks.next(before, after)].into(),
             "..." => token.word = "…".into(),
             "-" if before == " " || after == " " => token.word = "—".into(),
             "%" if before.ends_with(|c: char| c.is_ascii_digit()) => {
@@ -178,6 +228,39 @@ fn spanish<'a>(line: &[Token<'a>], quotes: [&'static str; 2], number_space: &str
             }
             word if has_thousands(word) => replace(&mut token, ".", number_space),
             _ => replace(&mut token, "'", APOSTROPHE),
+        }
+        result.push(token);
+    }
+    result
+}
+
+/// Rewrites a line of Russian.
+///
+/// # Arguments
+/// * `line` - The line.
+/// * `quotes` - The opening and the closing quotation mark.
+/// * `dash_space` - What a space before a dash becomes.
+/// * `dash` - The dash.
+fn russian<'a>(
+    line: &[Token<'a>],
+    quotes: [&'static str; 2],
+    dash_space: &'static str,
+    dash: &'static str,
+) -> Line<'a> {
+    let mut result = Line::with_capacity(line.len());
+    let mut marks = QuoteMarks::default();
+    for (index, token) in line.iter().enumerate() {
+        let before = word_at(line, index.checked_sub(1));
+        let after = word_at(line, Some(index + 1));
+        let mut token = token.clone();
+        match &*token.word {
+            " " if matches!(after, "--" | "—" | "–") => token = Token::new(dash_space, None),
+            "``" | "«" => token.word = quotes[0].into(),
+            "&#39;&#39;" | "»" => token.word = quotes[1].into(),
+            "\"" => token.word = quotes[marks.next(before, after)].into(),
+            "--" | "—" | "–" => token.word = dash.into(),
+            "..." => token.word = "…".into(),
+            _ => {}
         }
         result.push(token);
     }
@@ -307,6 +390,36 @@ mod tests {
             }
         }
         assert!(failures.is_empty(), "{failures:#?}");
+    }
+
+    #[test]
+    fn test_russian() {
+        check(
+            RUSSIAN,
+            "``|Да|&#39;&#39;|,| |--| |сказал| |он|...| |1990|--|1995| |кто-то| |-| |я",
+            &[
+                ("angle", "«|Да|»|,| |—| |сказал| |он|…| |1990|—|1995| |кто-то| |-| |я"),
+                ("nbsp", "«|Да|»|,|~|—| |сказал| |он|…| |1990|—|1995| |кто-то| |-| |я"),
+                ("straight", "\"|Да|\"|,| |–| |сказал| |он|…| |1990|–|1995| |кто-то| |-| |я"),
+                ("curly", "“|Да|”|,| |—| |сказал| |он|…| |1990|—|1995| |кто-то| |-| |я"),
+                ("low", "„|Да|“|,| |—| |сказал| |он|…| |1990|—|1995| |кто-то| |-| |я"),
+            ],
+        );
+        // The marks of UD Russian-Taiga, and those that the neighbors of a
+        // mark or the last one tell apart.
+        check(
+            RUSSIAN,
+            "«|Да|»| |–| |\"|нет|\"|.| |а|\"|б|\"|в| |—| |я",
+            &[
+                ("nbsp", "«|Да|»|~|—| |«|нет|»|.| |а|«|б|»|в|~|—| |я"),
+                ("straight", "\"|Да|\"| |–| |\"|нет|\"|.| |а|\"|б|\"|в| |–| |я"),
+            ],
+        );
+        check(
+            RUSSIAN,
+            "``/PUNCT|Да/PART|&#39;&#39;/PUNCT| |--/PUNCT| |он/PRON",
+            &[("nbsp", "«/PUNCT|Да/PART|»/PUNCT|~|—/PUNCT| |он/PRON")],
+        );
     }
 
     #[test]

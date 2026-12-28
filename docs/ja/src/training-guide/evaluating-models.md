@@ -62,6 +62,7 @@ Recall = TP / (TP + FN)
 | spanish.model（GSD で評価） | 99.80% | 99.93% | UD Spanish-AnCora + Spanish-GSD |
 | spanish.model（AnCora で評価） | 99.94% | 99.98% | UD Spanish-AnCora + Spanish-GSD |
 | portuguese.model（Alienista で評価） | 99.78% | 99.92% | UD Portuguese の 6 つのツリーバンク（下を参照） |
+| russian.model（GSD で評価） | 99.28% | 99.68% | UD Russian-GSD + Russian-Taiga（詩を除く） |
 
 韓国語と英語は、元の空白を保持したテキスト（空白保持 TSV コーパス。空白
 トークンは F1 の計算から除外）で学習・評価しています。この 2 言語では空白が
@@ -105,6 +106,11 @@ UD Portuguese-Bosque（Folha de S. Paulo 紙の文だけ）、-Porttinari、-Pet
 Alienista の test 分割だけです。ほかのツリーバンクでのスコアと、ファイルを作り直す
 コマンドは[ポルトガル語](../language-support/portuguese.md#学習済みモデル)にあります。
 
+ロシア語も同じプロトコルを使い、UD Russian-GSD と、詩を除いた UD Russian-Taiga の
+train 分割で学習しています。`resources/eval/` にゴールドファイルがあるのは GSD の test
+分割だけです。Taiga の test 分割での `russian.model` の単語 F1 は 99.23% です
+（[ロシア語](../language-support/russian.md#学習済みモデル)を参照）。
+
 古典中国語はここでは文ごとに採点しています。その test 分割は train 分割と作品を
 共有しているため、このスコアはモデルが学習で見た作品に対するものです。学習から
 除いた作品では、`classical_chinese.model` は平均 95.16%、作品ごとには 81.59% から
@@ -145,6 +151,7 @@ litsea evaluate models/vietnamese.model resources/eval/vietnamese_vtb_test.tsv
 litsea evaluate models/french.model resources/eval/french_gsd_test.tsv
 litsea evaluate models/spanish.model resources/eval/spanish_gsd_test.tsv
 litsea evaluate models/portuguese.model resources/eval/portuguese_alienista_test.tsv
+litsea evaluate models/russian.model resources/eval/russian_gsd_test.tsv
 ```
 
 古典中国語のゴールドは、実際のテキストの形である段落ごとのものもあります

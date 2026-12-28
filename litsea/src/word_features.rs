@@ -426,6 +426,7 @@ mod tests {
             (Language::ClassicalTibetan, "༄༅། །ལོ་ ༡༢ ལ་སོང་།"),
             (Language::Spanish, "«¿Cuántos?», dijo: 1\u{202F}000."),
             (Language::Portuguese, "—Não, disse-lhe «já»: 1º."),
+            (Language::Russian, "«Кто-то»\u{00A0}— сказал Ёжик: №\u{00A0}7."),
         ];
         for language in Language::ALL {
             assert!(cases.iter().any(|(known, _)| known == language), "no text for {language}");

@@ -91,6 +91,12 @@ echo "Voy a comprarlo mañana." | litsea segment ./models/spanish.model
 echo "Ela tornou-se médica em 2010." | litsea segment ./models/portuguese.model
 ```
 
+**Russian:**
+
+```sh
+echo "Он родился в 1990 году в Москве." | litsea segment ./models/russian.model
+```
+
 ### POS Tagging
 
 With a [POS model](../algorithm/two-stage-tagging.md) (`<language>_pos.model`), `segment` gives each word its POS tag too:
