@@ -24,7 +24,7 @@ All rights reserved.
 
 ## 評価データ（CC BY-SA 4.0）
 
-`resources/eval/` の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD、Classical_Chinese-Kyoto、Vietnamese-VTB、French-GSD、Spanish-GSD、Portuguese-Alienista、Russian-GSD の各ツリーバンクのテスト分割と、テスト分割しかない UD Cantonese-HK ツリーバンクの全体から作成したものです（同梱の広東語のモデルはこの全体で学習しているので、そのゴールドファイルは held-out ではありません）。古典チベット語のファイル（下を参照）を除き、これらは上記のライセンスではなく、元のツリーバンクのライセンスである [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) の下でライセンスされています。Classical_Chinese-Kyoto では、ツリーバンクの `LICENSE.txt` は CC BY-SA 4.0 ですが、README のメタデータには "License: PD" とあります。そのゴールドファイルは `LICENSE.txt` に従います。詳細は [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md) を参照してください。
+`resources/eval/` の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD、Classical_Chinese-Kyoto、Vietnamese-VTB、French-GSD、Spanish-GSD、Portuguese-Alienista、Russian-GSD、German-PUD の各ツリーバンクのテスト分割と、テスト分割しかない UD Cantonese-HK ツリーバンクの全体から作成したものです（同梱の広東語のモデルはこの全体で学習しているので、そのゴールドファイルは held-out ではありません）。古典チベット語とドイツ語のファイル（下を参照）を除き、これらは上記のライセンスではなく、元のツリーバンクのライセンスである [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) の下でライセンスされています。Classical_Chinese-Kyoto では、ツリーバンクの `LICENSE.txt` は CC BY-SA 4.0 ですが、README のメタデータには "License: PD" とあります。そのゴールドファイルは `LICENSE.txt` に従います。詳細は [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md) を参照してください。
 
 ## フランス語の学習データ（CC BY-SA 4.0）
 
@@ -61,6 +61,15 @@ UD Spanish-AnCora は、バルセロナ大学の AnCora コーパスを変換し
 - **詩**: Taiga の詩のほとんどと UD Russian-Poetry のすべては、ロシア語ナショナルコーパスのものです。その [FAQ](https://ruscorpora.ru/en/page/faq/) は、データは「研究と教育を目的とする非商用の利用に限って」提供される（"are available exclusively for non-commercial use for research and educational purposes"）としています。これと UD でのライセンスとの関係を説明する記述は見つからなかったため、学習データに入れていません。
 
 `resources/eval/` にあるのは GSD のテスト分割だけです。Taiga のものは、スクリプトがツリーバンクから作り直します（[ロシア語](language-support/russian.md#学習済みモデル)を参照）。
+
+## ドイツ語の学習データ（CC BY-SA 4.0）
+
+同梱のドイツ語のモデル（`german.model`、`german_pos.model`）は、UD German-GSD の学習分割の 3 つの部分のうち 2 つで学習しています。このツリーバンクは [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) でライセンスされていて、README が文の番号で部分を分けています。テキストそのものの権利について、2026 年 12 月の時点で分かったことは次のとおりです:
+
+- **レビューと Web の文章**: README は、ライセンスはアノテーションのもので、Google は「元のコンテンツ」（"the underlying content"）の所有権も著作権も主張しないとしています。モデルはこの文で学習しています。
+- **新聞**: TIGER コーパス、つまり新聞 Frankfurter Rundschau の 695 文です。その[利用条件](https://www.ims.uni-stuttgart.de/documents/ressourcen/korpora/tiger-corpus/license/htmlicense.html)は、コーパスの利用を「非商用で非営利の研究目的に限って」認めています（"to use the corpus only for non-commercial, non-profit research purposes"）。UD German-GSD の README は、「この公開の一部として」元の文を使う許可を得た（"to use the underlying sentences in this data as part of this release"）としていますが、その文から作ったものについては書いていないため、学習データに入れていません。
+
+`resources/eval/` のドイツ語のファイルにあるのは、UD German-PUD の Wikipedia の 500 文です。UD German-PUD は [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) でライセンスされていて、このファイルも同じです。GSD のテスト分割（ほとんどが同じ TIGER コーパスのもの）と PUD のニュースは、このリポジトリにはありません。スクリプトがツリーバンクから作り直します（[ドイツ語](language-support/german.md#学習済みモデル)を参照）。
 
 ## ラオ語の学習データ（CC BY 4.0）
 

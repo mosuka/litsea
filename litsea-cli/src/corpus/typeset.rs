@@ -110,6 +110,42 @@ pub(super) const RUSSIAN: &[Style] = &[
     },
 ];
 
+/// The styles of German (issue #439).
+///
+/// UD German-GSD writes the quotation marks as U+0022, or as two grave accents
+/// and two apostrophes in the news, and a dash as `--`. Other text has
+/// `„` and `“`, or guillemets that point inward, an en dash, also between two
+/// numbers, and often a no-break space inside an abbreviation (`z. B.`) and
+/// between a number and its unit.
+pub(super) const GERMAN: &[Style] = &[
+    Style {
+        name: "low",
+        mixed: true,
+        rewrite: |line| german(line, ["„", "“"], " ", "–"),
+    },
+    Style {
+        name: "nbsp",
+        mixed: true,
+        rewrite: |line| german(line, ["„", "“"], NO_BREAK_SPACE, "–"),
+    },
+    Style {
+        name: "angle",
+        mixed: true,
+        rewrite: |line| german(line, ["»", "«"], " ", "–"),
+    },
+    Style {
+        name: "straight",
+        mixed: true,
+        rewrite: |line| german(line, ["\"", "\""], " ", "-"),
+    },
+    // Text from Switzerland.
+    Style {
+        name: "swiss",
+        mixed: false,
+        rewrite: |line| german(line, ["«", "»"], " ", "–"),
+    },
+];
+
 /// The spaces of a style of French next to `:` `;` `!` `?` `%`, inside
 /// guillemets and inside numbers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -267,6 +303,63 @@ fn russian<'a>(
     result
 }
 
+/// Rewrites a line of German.
+///
+/// # Arguments
+/// * `line` - The line.
+/// * `quotes` - The opening and the closing quotation mark.
+/// * `unit_space` - The space after an abbreviation or an ordinal, and between
+///   a number and its unit.
+/// * `dash` - The dash. An en dash stands between two numbers as well.
+fn german<'a>(
+    line: &[Token<'a>],
+    quotes: [&'static str; 2],
+    unit_space: &'static str,
+    dash: &'static str,
+) -> Line<'a> {
+    const UNITS: [&str; 16] = [
+        "%", "‰", "€", "°", "mm", "cm", "m", "km", "g", "kg", "ha", "Uhr", "Euro", "Prozent",
+        "Mio.", "Mrd.",
+    ];
+    let mut result = Line::with_capacity(line.len());
+    let mut marks = QuoteMarks::default();
+    for (index, token) in line.iter().enumerate() {
+        let before = word_at(line, index.checked_sub(1));
+        let after = word_at(line, Some(index + 1));
+        let mut token = token.clone();
+        match &*token.word {
+            " " => {
+                let is_abbreviation =
+                    before.strip_suffix('.').is_some_and(|w| w.ends_with(char::is_alphanumeric));
+                let is_number = before.ends_with(|c: char| c.is_ascii_digit());
+                if is_abbreviation || is_number && UNITS.contains(&after) {
+                    token = Token::new(unit_space, None);
+                }
+            }
+            "``" => token.word = quotes[0].into(),
+            "''" => token.word = quotes[1].into(),
+            // Guillemets point inward or outward, and `“` closes after `„`
+            // and opens before `”`.
+            "\"" | "„" | "“" | "”" | "»" | "«" => {
+                token.word = quotes[marks.next(before, after)].into();
+            }
+            "--" | "–" | "—" => token.word = dash.into(),
+            "..." => token.word = "…".into(),
+            word if dash == "–" && is_range(word) => replace(&mut token, "-", dash),
+            _ => {}
+        }
+        result.push(token);
+    }
+    result
+}
+
+/// Returns whether a word is two numbers with a hyphen between them, such as
+/// `1990-1995`.
+fn is_range(word: &str) -> bool {
+    let is_digits = |part: &str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit());
+    word.split_once('-').is_some_and(|(from, to)| is_digits(from) && is_digits(to))
+}
+
 /// Returns whether a word is a number of five digits or more with a period
 /// before each group of three: `19.100` and `1.500.000`, but not `1.500`,
 /// which is written without a space too.
@@ -419,6 +512,45 @@ mod tests {
             RUSSIAN,
             "``/PUNCT|Да/PART|&#39;&#39;/PUNCT| |--/PUNCT| |он/PRON",
             &[("nbsp", "«/PUNCT|Да/PART|»/PUNCT|~|—/PUNCT| |он/PRON")],
+        );
+    }
+
+    #[test]
+    fn test_german() {
+        check(
+            GERMAN,
+            "Er| |sagte|:| |\"|Ja|\"| |--| |z.| |B.| |am| |3.| |Mai| |1990-1995|...",
+            &[
+                ("low", "Er| |sagte|:| |„|Ja|“| |–| |z.| |B.| |am| |3.| |Mai| |1990–1995|…"),
+                ("nbsp", "Er| |sagte|:| |„|Ja|“| |–| |z.|~|B.|~|am| |3.|~|Mai| |1990–1995|…"),
+                ("angle", "Er| |sagte|:| |»|Ja|«| |–| |z.| |B.| |am| |3.| |Mai| |1990–1995|…"),
+                (
+                    "straight",
+                    "Er| |sagte|:| |\"|Ja|\"| |-| |z.| |B.| |am| |3.| |Mai| |1990-1995|…",
+                ),
+                ("swiss", "Er| |sagte|:| |«|Ja|»| |–| |z.| |B.| |am| |3.| |Mai| |1990–1995|…"),
+            ],
+        );
+        // The marks of the news, units, and what is none of them.
+        check(
+            GERMAN,
+            "``|5| |%|''| |um| |8| |Uhr|.| |5| |Tage| |...| |Und| |US-5| |-5",
+            &[("nbsp", "„|5|~|%|“| |um| |8|~|Uhr|.| |5| |Tage| |…| |Und| |US-5| |-5")],
+        );
+        // The marks of other text.
+        check(
+            GERMAN,
+            "„|Ja|“| |–| |»|Nein|«|,| |«|Doch|»| |—| |“|Ach|”|.",
+            &[
+                ("low", "„|Ja|“| |–| |„|Nein|“|,| |„|Doch|“| |–| |„|Ach|“|."),
+                ("angle", "»|Ja|«| |–| |»|Nein|«|,| |»|Doch|«| |–| |»|Ach|«|."),
+                ("straight", "\"|Ja|\"| |-| |\"|Nein|\"|,| |\"|Doch|\"| |-| |\"|Ach|\"|."),
+            ],
+        );
+        check(
+            GERMAN,
+            "\"/PUNCT|z./ADP| |B./NOUN|\"/PUNCT",
+            &[("nbsp", "„/PUNCT|z./ADP|~|B./NOUN|“/PUNCT")],
         );
     }
 

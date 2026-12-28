@@ -79,6 +79,7 @@ limits.
 | Spanish¶¶ (GSD / AnCora) | 99.80% / 99.93% | 93.23% / 96.12% | not measured |
 | Portuguese‖‖ (Alienista / Porttinari) | 99.80% / 99.93% | 92.49% / 94.89% | not measured |
 | Russian††† (GSD / Taiga) | 99.47% / 99.33% | 94.31% / 94.23% | not measured |
+| German‡‡‡ (PUD, Wikipedia / GSD) | 99.83% / 99.90% | 91.27% / 93.24% | not measured |
 
 \* Measured for issue #331 at a 1-minute load average of 2.8 to 6.6,
 alternating with the previous `chinese_pos.model` (trained on UD
@@ -185,6 +186,13 @@ runs), the model took 187.5M instructions to tag the text and 1,446.1M to
 load. It is the largest bundled model; `cantonese_pos.model` took 960.1M to
 load in the same measurement.
 
+‡‡‡ On the Wikipedia sentences of UD German-PUD, and on the test split of UD
+German-GSD, mended and typeset (see
+[German](../language-support/german.md#pre-trained-models)). Throughput was not
+measured with `cargo bench` in issue #439. Counted as for Russian, on
+`der_prozess.txt` (448,576 characters), the model took 443.8M instructions
+to tag the text and 389.2M to load.
+
 Two observations worth keeping in mind:
 
 - **Candidate-tag restriction is a real quality lever.** Restricting a
@@ -268,8 +276,9 @@ its models are trained on the space-preserving corpus too (see
 [French](../language-support/french.md)), as are those of
 Spanish (issue #474; see [Spanish](../language-support/spanish.md)),
 Portuguese (issue #465; see
-[Portuguese](../language-support/portuguese.md)) and Russian (issue #467; see
-[Russian](../language-support/russian.md)). Classical
+[Portuguese](../language-support/portuguese.md)), Russian (issue #467; see
+[Russian](../language-support/russian.md)) and German (issue #439; see
+[German](../language-support/german.md)). Classical
 Tibetan (issue #416) has a space after most phrases, and its models are
 trained on the space-preserving corpus as well (see
 [Classical Tibetan](../language-support/classical-tibetan.md#training-corpus)).
@@ -348,6 +357,9 @@ above `balanced` on each treebank, so `portuguese_pos.model` uses `full`, at
 For Russian (issue #467), `full` was 0.4 to 0.9 points of Tagged F1 above
 `balanced` on held-out Wikipedia text, stories, reviews, questions and
 social media, so `russian_pos.model` uses `full`, at 20 epochs.
+For German (issue #439), `full` was 0.9 to 1.8 points of Tagged F1 above
+`balanced` on held-out reviews, news and web text, so `german_pos.model` uses
+`full`, at 20 epochs.
 Retraining with a different
 set is a matter of running `litsea train --pos --stage2-features <set>`
 again; nothing else changes.

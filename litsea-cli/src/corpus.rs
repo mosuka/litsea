@@ -10,6 +10,7 @@ mod augment;
 mod conllu;
 mod convert;
 mod join;
+mod mend;
 mod punctuation;
 mod random;
 mod typeset;

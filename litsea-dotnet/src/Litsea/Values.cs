@@ -46,6 +46,9 @@ public enum Language
 
     /// <summary>Russian.</summary>
     Russian = 14,
+
+    /// <summary>German.</summary>
+    German = 15,
 }
 
 /// <summary>The languages of the library, and their names.</summary>

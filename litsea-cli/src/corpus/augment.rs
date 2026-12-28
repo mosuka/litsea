@@ -9,6 +9,7 @@ use clap::Args;
 use litsea::{CorpusFormat, Language};
 
 use super::abbreviations::{self, Group};
+use super::mend::{self, Mend};
 use super::punctuation;
 use super::random::Random;
 use super::typeset::{self, Style};
@@ -18,6 +19,9 @@ use super::{Line, lines, parse_fraction, read_spaced, write};
 /// models are trained with.
 #[derive(Debug)]
 struct Recipe {
+    /// Mends every sentence of a treebank that does not have them as its
+    /// source had them, or leaves it out.
+    mend: Option<Mend>,
     /// The share of the sentences whose punctuation is attached to the words.
     punctuation: Option<f64>,
     /// The share of the sentences rewritten in a typeset style, and the
@@ -31,6 +35,7 @@ struct Recipe {
 /// Returns what `augment` does for a language, or `None` if it has nothing
 /// to do.
 fn recipe(language: Language) -> Option<Recipe> {
+    let mut mend: Option<Mend> = None;
     let (punctuation, typeset, abbreviations) = match language {
         Language::English => (None, None, (10, abbreviations::ENGLISH)),
         Language::French => (None, Some((0.5, typeset::FRENCH)), (10, abbreviations::FRENCH)),
@@ -39,10 +44,17 @@ fn recipe(language: Language) -> Option<Recipe> {
         // With 10 of each, a model cut the period of `о.` in 10 of 49 places of
         // the Russian Wikipedia, and with 20 in none (issue #467).
         Language::Russian => (None, Some((0.5, typeset::RUSSIAN)), (20, abbreviations::RUSSIAN)),
+        Language::German => {
+            mend = Some(mend::german);
+            // With 10 of each, the means over the abbreviations in the German
+            // Wikipedia varied more between seeds than with 20 (issue #439).
+            (None, Some((0.5, typeset::GERMAN)), (20, abbreviations::GERMAN))
+        }
         Language::Vietnamese => (Some(0.25), None, (10, abbreviations::VIETNAMESE)),
         _ => return None,
     };
     Some(Recipe {
+        mend,
         punctuation,
         typeset,
         abbreviations,
@@ -74,8 +86,10 @@ fn parse_language(text: &str) -> Result<Language, String> {
 #[command(
     about = "Rewrite and add sentences, for what a treebank does not show",
     long_about = "Rewrite and add sentences, for what a treebank does not show.\n\n\
+        - The text of the source: without the spaces around the hyphens, and without the \
+        sentences that the treebank has cut in two (German).\n\
         - Typeset text: apostrophes, quotation marks, dashes and no-break spaces, in some of the \
-        sentences (French, Spanish, Russian).\n\
+        sentences (French, Spanish, Russian, German).\n\
         - Punctuation next to the words, in some of the sentences of a treebank that has spaces \
         around it (Vietnamese).\n\
         - Titles, initials and other abbreviations with a period, in sentences made from those of \
@@ -89,6 +103,11 @@ pub(super) struct AugmentArgs {
         help = format!("Language of the corpus: {}", languages(|_| true)))]
     language: Language,
 
+    /// Do not mend the text: for text other than that of UD German-GSD,
+    /// where a hyphen with spaces is a dash (German)
+    #[arg(long)]
+    no_mend: bool,
+
     /// Share of the sentences to rewrite as typeset text, in 0.0..=1.0
     /// [default: 0.5]
     #[arg(long, value_name = "SHARE", value_parser = parse_fraction)]
@@ -96,7 +115,8 @@ pub(super) struct AugmentArgs {
 
     /// Rewrite them all in this style, instead of each in a random one:
     /// curly, nbsp, nnbsp or tight for French; curly, angle or thin for
-    /// Spanish; angle, nbsp, straight, curly or low for Russian
+    /// Spanish; angle, nbsp, straight, curly or low for Russian; low, nbsp,
+    /// angle, straight or swiss for German
     #[arg(long)]
     style: Option<String>,
 
@@ -107,7 +127,7 @@ pub(super) struct AugmentArgs {
 
     /// Sentences to add for each abbreviation; as many more show the end of
     /// a sentence after a word like it, if the corpus has one
-    /// [default: 10, and 20 for Russian]
+    /// [default: 10, and 20 for Russian and German]
     #[arg(long, value_name = "N")]
     abbreviations: Option<u32>,
 
@@ -136,6 +156,9 @@ pub(super) fn augment(args: AugmentArgs) -> Result<(), Box<dyn Error>> {
     let only_for = |option: &str, languages: String| {
         format!("--{option} is for {languages}, not for {}", args.language)
     };
+    if args.no_mend && recipe.mend.is_none() {
+        return Err(only_for("no-mend", languages(|r| r.mend.is_some())).into());
+    }
     if args.punctuation.is_some() && recipe.punctuation.is_none() {
         return Err(only_for("punctuation", languages(|r| r.punctuation.is_some())).into());
     }
@@ -152,7 +175,12 @@ pub(super) fn augment(args: AugmentArgs) -> Result<(), Box<dyn Error>> {
 
     let corpus = read_spaced(&args.corpus_file)?;
     let mut lines = lines(&corpus);
-    eprintln!("Sentences: {}", lines.len());
+    let num_sentences = lines.len();
+    eprintln!("Sentences: {num_sentences}");
+    if let Some(mend) = recipe.mend.filter(|_| !args.no_mend) {
+        lines = lines.into_iter().filter_map(mend).collect();
+        eprintln!("Left out: {}", num_sentences - lines.len());
+    }
     if let Some((share, styles)) = typeset {
         let rewritten = rewrite(&mut lines, share, args.seed, "typeset", |line, random| {
             (random.choice(&styles).rewrite)(line)

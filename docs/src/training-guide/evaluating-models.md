@@ -65,6 +65,7 @@ word matches; **Boundary F1** scores individual boundary decisions.
 | spanish.model (on AnCora) | 99.94% | 99.98% | UD Spanish-AnCora + Spanish-GSD |
 | portuguese.model (on Alienista) | 99.78% | 99.92% | six UD Portuguese treebanks (see below) |
 | russian.model (on GSD) | 99.28% | 99.68% | UD Russian-GSD + Russian-Taiga (without the poems) |
+| german.model (on PUD, Wikipedia) | 99.83% | 99.94% | UD German-GSD (without the news) |
 
 Korean and English are trained and evaluated on text that preserves the
 original spaces (space-preserving TSV corpus; space tokens are excluded
@@ -120,6 +121,13 @@ split has a gold file in `resources/eval/`; on that of Taiga,
 `russian.model` scores 99.23% Word F1 (see
 [Russian](../language-support/russian.md#pre-trained-models)).
 
+German uses the same protocol too, and is trained on the reviews and the web
+text of the train split of UD German-GSD. Its gold file has the Wikipedia half
+of UD German-PUD instead of the test split of GSD, most of which is news from
+a corpus for research only. On that test split, mended as the training data are,
+`german.model` scores 99.91% Word F1 (see
+[German](../language-support/german.md#pre-trained-models)).
+
 Classical Chinese is scored per sentence here. Its test split shares its
 works with the train split, so the score is that of works the model has
 seen; on works held out of training, `classical_chinese.model` scores
@@ -163,6 +171,7 @@ litsea evaluate models/french.model resources/eval/french_gsd_test.tsv
 litsea evaluate models/spanish.model resources/eval/spanish_gsd_test.tsv
 litsea evaluate models/portuguese.model resources/eval/portuguese_alienista_test.tsv
 litsea evaluate models/russian.model resources/eval/russian_gsd_test.tsv
+litsea evaluate models/german.model resources/eval/german_pud_wiki_test.tsv
 ```
 
 The Classical Chinese gold also comes per paragraph

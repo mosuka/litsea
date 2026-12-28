@@ -361,6 +361,26 @@ dev 分割での選択、学習に使っていないツリーバンクでのス�
 種類ごとのスコア、取り分けたデータでの選択、テキストの出所は
 [ロシア語](language-support/russian.md)を参照してください。
 
+### german.model
+
+| プロパティ | 値 |
+|----------|-------|
+| 言語 | ドイツ語（Deutsch） |
+| 学習コーパス | 新聞を除いた UD German-GSD の train（空白保持 TSV コーパス、13,118 文）のテキストを直して 307 文を捨て、残りの半分で引用符とダッシュを組版のスタイルに書き換え（記号があったのは 489 文）、略語と序数のための文を 4,820 足し、一部の文を 1 行につないだもの（13,352 行） |
+| エポック数 | 20 |
+| 特徴量テンプレート | タグなし（pointwise）、フランス語と同じくベーステンプレートと `TW` 文字 trigram: WC 特徴量なし |
+| 剪定後の特徴量数 | 剪定なし（7,280 特徴量） |
+| 単語 F1（held-out） | 99.83%（PUD の Wikipedia）、99.91%（GSD） |
+| 境界 F1（held-out） | 99.94%（PUD の Wikipedia）、99.96%（GSD） |
+| ファイルサイズ | 約 195 KB |
+
+ドイツ語は語の間に空白を入れて書くため、このモデルはフランス語と同じく空白保持
+コーパスで学習・評価しており、文字タイプもフランス語と同じです（issue #439）。`3.`、
+`z. B.`、`bzw.` のような序数と略語はピリオドを残し、ハイフンのある複合語は、ツリーバンクと
+同じくハイフンで切れます。ゴールドファイルは GSD のものではなく、モデルの学習に使って
+いない UD German-PUD の Wikipedia の 500 文です。テキストの種類ごとのスコア、取り分けた
+データでの選択、テキストの出所は[ドイツ語](language-support/german.md)を参照してください。
+
 ## 学習手順
 
 同梱モデルは、どれも 1 つのコマンドでコーパスから作ります:
@@ -389,12 +409,13 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 | スペイン語 | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
 | ポルトガル語 | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
 | ロシア語 | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
+| ドイツ語 | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
 
 1 つのコーパスから、その言語の両方のモデルができます。`--pos` を付けなければ、
 `litsea train` はタグを使いません。ラオ語だけは、含む文の違う 2 つのコーパスがあります。
 
 同梱モデルは、以下のコーパスとこれらのコマンドで作りました。もう一度流すと、バイト単位で
-同じファイルができます（issue #504。Linux で確認）。7 つの言語のコーパスの無作為な選択は
+同じファイルができます（issue #504。Linux で確認）。8 つの言語のコーパスの無作為な選択は
 シードで決まり、指定しなければ 0 です。別のシードではスコアが少し変わります。シード 0〜7
 では、`vietnamese.model` の test 分割での単語 F1 は 90.79%〜90.94% でした。
 
@@ -416,12 +437,12 @@ litsea corpus convert --format space "$train" japanese_corpus.txt
 以下のコーパスは、ラオ語と古典チベット語を除いて、`scripts/download_udtreebank.sh` が
 既定で clone する UD リリース r2.19 から作ります。
 
-韓国語・英語・ベトナム語・フランス語・スペイン語・ポルトガル語・ロシア語の
+韓国語・英語・ベトナム語・フランス語・スペイン語・ポルトガル語・ロシア語・ドイツ語の
 コーパスは、最後に [`litsea corpus join`](litsea-cli/corpus.md#corpus-join)
 を通し、一部の文を 1 行につなぎます。韓国語以外は、その前に
 [`litsea corpus augment`](litsea-cli/corpus.md#corpus-augment) を通し、一部の文を
 書き換え、`Prof.` などの敬称のための文を足します（issue #501。[コーパスの準備](training-guide/preparing-corpus.md#ツリーバンクにないもの)を参照）。
-ロシア語以外のエポック数と特徴量セットは、文をつなぎ、敬称のための文を足す前に、
+ロシア語とドイツ語以外のエポック数と特徴量セットは、文をつなぎ、敬称のための文を足す前に、
 1 行 1 文のコーパスで選んだもので、選び直していません。
 
 韓国語と英語のコーパスは、UD Korean-GSD と English-EWT の train 分割です。英語には
@@ -575,6 +596,20 @@ litsea corpus join /tmp/ru_augmented.tsv russian_corpus.tsv
 このコーパスでの学習には、`russian_pos.model` で 33.6 GB、`russian.model` で 18.8 GB の
 メモリを使います。
 
+ドイツ語のコーパスは、新聞を除いた UD German-GSD の train 分割です（issue #439）。
+`litsea corpus augment` がテキストを直し、文の半分を組版のスタイルに書き換え、略語と序数の
+ための文を足してから、一部の文を 1 行につなぎます:
+
+```sh
+gsd=$(bash scripts/download_udtreebank.sh -l de -o /tmp)
+# 文 1501〜2200 の新聞を除く（ライセンスの節を参照）
+awk 'BEGIN { RS = ""; ORS = "\n\n" } { n = substr($4, 8) + 0 } n <= 1500 || n > 2200' \
+  "$gsd" > /tmp/de.conllu
+litsea corpus convert /tmp/de.conllu /tmp/de.tsv
+litsea corpus augment -l german /tmp/de.tsv /tmp/de_augmented.tsv
+litsea corpus join /tmp/de_augmented.tsv german_corpus.tsv
+```
+
 ## タグなし（pointwise）モデル
 
 境界特徴量テンプレートのうち 16 個（`UP*`/`BP*`/`UQ*`/`BQ*`/`TQ*`）は、
@@ -643,9 +678,9 @@ UD Chinese-GSD の train 分割を学習データに含め、それぞれの側�
 フランス語は表にありません: `french.model` は英語と同じくタグなしで同梱しており、
 設定はタグなしのモデルの中だけで選びました
 （[フランス語](language-support/french.md#設定の選び方)を参照）。
-古典チベット語、スペイン語、ポルトガル語、ロシア語も同じで、`classical_tibetan.model`、
-`spanish.model`、`portuguese.model`、`russian.model` はタグなしで同梱しており、設定は
-タグなしのモデルの中だけで選びました。
+古典チベット語、スペイン語、ポルトガル語、ロシア語、ドイツ語も同じで、
+`classical_tibetan.model`、`spanish.model`、`portuguese.model`、`russian.model`、
+`german.model` はタグなしで同梱しており、設定はタグなしのモデルの中だけで選びました。
 ベトナム語は表にありません: セグメンターが空白の前後の 2 つのすき間を
 まとめて判定し、それには pointwise のモデルが必要なため、`vietnamese.model`
 はタグなしで同梱しています
@@ -673,7 +708,7 @@ UD Chinese-GSD の train 分割を学習データに含め、それぞれの側�
 held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して `litsea evaluate` で測定した
 単語 / タグ付き単語 F1 です（[モデルの評価](training-guide/evaluating-models.md)を
 参照）。広東語の行は、`cantonese.model` と同じく、UD Cantonese-HK の文書を学習から
-除いて測ったもので、ラオ語の行は HVULao_NLP の test 分割で、フランス語の行は UD French-GSD の test 分割で、スペイン語の行は UD Spanish-GSD と Spanish-AnCora の test 分割で、ポルトガル語の行は UD Portuguese-Alienista と -Porttinari の test 分割で、ロシア語の行は UD Russian-GSD と -Taiga の test 分割で、古典チベット語の行は `classical_tibetan.model` と同じく学習から除いたテキストで測ったものです。日本語や中国語のような言語は空白を使わずに表記される
+除いて測ったもので、ラオ語の行は HVULao_NLP の test 分割で、フランス語の行は UD French-GSD の test 分割で、スペイン語の行は UD Spanish-GSD と Spanish-AnCora の test 分割で、ポルトガル語の行は UD Portuguese-Alienista と -Porttinari の test 分割で、ロシア語の行は UD Russian-GSD と -Taiga の test 分割で、ドイツ語の行は UD German-PUD と、UD German-GSD の test 分割で、古典チベット語の行は `classical_tibetan.model` と同じく学習から除いたテキストで測ったものです。日本語や中国語のような言語は空白を使わずに表記される
 ため、コーパスと実際の入力は同一のものです。ほかの言語のテキストには、語と語の間（韓国語、英語）、
 音節と音節の間（ベトナム語）、句と句の間（タイ語）などに空白があります。これらの言語（[言語間の違い](language-support/overview.md#言語間の違い)を参照）は
 **空白保持**コーパス（issue #198）で学習・評価して
@@ -708,7 +743,8 @@ held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して `li
 10 エポックを使います。dev 分割では、20 エポックと 50 エポックも互角でした
 （issue #474）。`portuguese_pos.model` は、5〜50 エポックの dev 分割でのスイープから
 20 エポックを使います（issue #465）。`russian_pos.model` も 20 エポックで、比べたのは
-10 エポックだけです（issue #467）。再学習の際、
+10 エポックだけです（issue #467）。`german_pos.model` は 20 エポックで、10 エポックと
+40 エポックも互角でした（issue #439）。再学習の際、
 一発の低エポック実行ではこのアーキテクチャの到達可能な品質を過小評価する
 ことになります
 （[方法論についての注記](algorithm/two-stage-tagging.md#方法論についての注記-十分な学習エポック数を使う)を参照）。
@@ -1016,6 +1052,23 @@ DANTEStocks で 0.49 ポイント（標準誤差 0.11）上回り、ほかでは
 いて、モデルはおもに Taiga に従います。
 [ロシア語](language-support/russian.md#ツリーバンクの違い)を参照してください。
 
+### german_pos.model
+
+| プロパティ | 値 |
+|----------|-------|
+| 言語 | ドイツ語（Deutsch） |
+| 学習コーパス | `german.model` のコーパス（新聞を除いた UD German-GSD、13,352 行、空白保持 TSV プロトコル） |
+| エポック数 | 20 |
+| stage-2 特徴量セット | `full` |
+| 単語 F1（held-out） | 99.83%（PUD の Wikipedia）、99.90%（GSD） |
+| タグ付き単語 F1（held-out） | 91.27%（PUD の Wikipedia）、93.24%（GSD） |
+| スループット | 未計測 |
+| ファイルサイズ | 約 4.7 MB |
+
+`im` や `zum` のような縮約は 1 語で、前置詞のタグ `ADP` が付きます。特徴量セットと
+エポック数は、取り分けたデータで選びました（issue #439）: `full` は `balanced` を
+0.9〜1.8 ポイント上回りました。[ドイツ語](language-support/german.md#品詞推定)を参照してください。
+
 #### 使用方法
 
 ```sh
@@ -1057,10 +1110,11 @@ echo "これはテストです。" | litsea segment models/japanese_pos.model
 - **los_pazos_de_ulloa.txt** -- Los pazos de Ulloa（Emilia Pardo Bazán、1886）、約 505 KB、Project Gutenberg の eBook #18005。小説の最初の文から最後の文までで、巻と章の見出しと斜体の印の `_` を除き、転写の `--` をエムダッシュに変え、1 行 1 段落に整形。
 - **dom_casmurro.txt** -- Dom Casmurro（Machado de Assis、1899）、約 379 KB、Project Gutenberg の eBook #55752。148 の章で、章の番号と題、`_` と `**` の印を除き、転写の `--` をエムダッシュに変え、1 行 1 段落に整形。当時の綴り（`elle`、`commigo`）のままなので、速さの計測だけに使う。
 - **step_istoriya_odnoy_poezdki.txt** -- Степь. История одной поездки（『曠野』、アントン・チェーホフ、1888）、約 321 KB、ru.wikisource（revision 5618373）。全文から章番号と注を除き、1 行 1 段落に整形。現代の正書法で、ダッシュの前はノーブレークスペース。
+- **der_prozess.txt** -- Der Prozess（『審判』、フランツ・カフカ、1925）、約 463 KB、Project Gutenberg の eBook #69327。10 の章から見出しと、EU でまだ著作権の残る編者マックス・ブロートのあとがきを除き、1 行 1 段落に整形。当時の綴り（`daß`、`mußte`）のまま。
 
 `wagahaiwa_nekodearu.txt`／`mujeong.txt`／`rulin_waishi.txt`／
 `pride_and_prejudice.txt`／`phraratchaphongsawadan.txt`／`shiji.txt`／
-`viet_nam_phong_tuc.txt`／`zukwaa_kingtaam.txt`／`kotmai_aya.txt`／`madame_bovary.txt`／`jatakanidana.txt`／`los_pazos_de_ulloa.txt`／`dom_casmurro.txt`／`step_istoriya_odnoy_poezdki.txt` の 14 個は
+`viet_nam_phong_tuc.txt`／`zukwaa_kingtaam.txt`／`kotmai_aya.txt`／`madame_bovary.txt`／`jatakanidana.txt`／`los_pazos_de_ulloa.txt`／`dom_casmurro.txt`／`step_istoriya_odnoy_poezdki.txt`／`der_prozess.txt` の 15 個は
 `external_corpus` ベンチマークグループが使用します（[ベンチマーク](advanced/benchmarking.md)を参照）。外部の
 [tokenizer-speed-bench](https://github.com/mosuka/tokenizer-speed-bench)
 はこのうち最初の 4 ファイルをこのリポジトリから取得するため、コーパスはバイト同一です。

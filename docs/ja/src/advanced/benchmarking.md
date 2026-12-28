@@ -72,6 +72,8 @@ cargo bench --bench bench -- external_corpus
 | `portuguese-two-stage` | portuguese_pos.model | dom_casmurro.txt |
 | `russian` | russian.model | step_istoriya_odnoy_poezdki.txt |
 | `russian-two-stage` | russian_pos.model | step_istoriya_odnoy_poezdki.txt |
+| `german` | german.model | der_prozess.txt |
+| `german-two-stage` | german_pos.model | der_prozess.txt |
 
 `*-two-stage` ベンチは[二段構成アーキテクチャ](../algorithm/two-stage-tagging.md)
 （#147/#169）と合わせて追加したものです。
@@ -98,6 +100,7 @@ Criterion の `elem/s` 表示がそのまま **chars/sec** として読めます
 | los_pazos_de_ulloa.txt | 約 505 KB | Los pazos de Ulloa（Emilia Pardo Bazán、1886）、Project Gutenberg の eBook #18005、パブリックドメイン — 小説の最初の文から最後の文までを 1 行 1 段落に収め、巻と章の見出しと斜体の印の `_` を除き、転写の `--` をエムダッシュに変えた |
 | dom_casmurro.txt | 約 379 KB | Dom Casmurro（Machado de Assis、1899）、Project Gutenberg の eBook #55752、パブリックドメイン — 148 の章を 1 行 1 段落に収め、章の番号と題、`_` と `**` の印を除き、転写の `--` をエムダッシュに変えた。当時の綴り（`elle`、`commigo`）のままなので、速度の計測にだけ使う |
 | step_istoriya_odnoy_poezdki.txt | 約 321 KB | Степь. История одной поездки（『曠野』、アントン・チェーホフ、1888）、ru.wikisource の revision 5618373、パブリックドメイン — 全文を 1 行 1 段落に収め、章番号と注を除いた。現代の正書法で、`«` `»` を使い、ダッシュの前はノーブレークスペース |
+| der_prozess.txt | 約 463 KB | Der Prozess（『審判』、フランツ・カフカ、1925）、Project Gutenberg の eBook #69327、パブリックドメイン — 10 の章を 1 行 1 段落に収め、章の見出しと、EU でまだ著作権の残る編者マックス・ブロートのあとがきを除いた。当時の綴り（`daß`、`mußte`）で、`„` `“` を使う |
 
 数値は公表されている tokenizer-speed-bench の値と比較可能ですが、方法論の違いに
 より完全には一致しません: Criterion はプロセス内のウォームアップ + サンプリング

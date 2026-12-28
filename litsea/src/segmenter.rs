@@ -1853,6 +1853,35 @@ mod tests {
         assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
     }
 
+    /// German sentences for the packed-path tests (#439): compounds with a
+    /// hyphen, low quotation marks, guillemets that point inward and a dash,
+    /// abbreviations with a no-break space, ordinals, two sentences, a decimal
+    /// comma, an umlaut as a letter and a combining mark, a capital ß, a run
+    /// of two spaces, a tab, spaces at both ends and a single character.
+    const GERMAN_SENTENCES: [&str; 10] = [
+        "Die Nord- und Ostseeküste, das Paul-Löbe-Haus.",
+        "„Ja“, sagte sie – »nein«.",
+        "Sie nahm z.\u{00A0}B. Öl bzw. Butter.",
+        "Am 3. Mai kam Dr. Müller. Sie ging.",
+        "Es kostet 1.200,50\u{00A0}€.",
+        "Schön und scho\u{0308}n",
+        "STRAẞE, Straße",
+        "zwei  Leerzeichen\tund Tab",
+        " KÖLN 1990 ",
+        "ß",
+    ];
+
+    #[test]
+    fn test_segment_differential_german_model() {
+        // german.model is tag-free with TW rows and no WC or QW rows (#439):
+        // the pointwise path with the type triples.
+        let segmenter = Segmenter::new(open("german.model"));
+        let p = &segmenter.packed;
+        assert!(!p.has_tag_features && p.wc.is_empty() && !p.tw.is_empty() && p.qw.is_empty());
+        assert_segment_matches_reference(&segmenter, &GERMAN_SENTENCES);
+        assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+    }
+
     /// Lao sentences for the packed-path tests (#388): Lao written without
     /// spaces between words, with spaces between phrases, ko la (ໆ), Lao
     /// and ASCII digits, the two spellings of the vowel am (U+0EB3, and
@@ -2281,6 +2310,9 @@ mod tests {
         // The same with russian.model.
         let segmenter = Segmenter::new(open("russian.model"));
         assert_segment_into_matches(&segmenter, &RUSSIAN_SENTENCES);
+        // The same with german.model.
+        let segmenter = Segmenter::new(open("german.model"));
+        assert_segment_into_matches(&segmenter, &GERMAN_SENTENCES);
         // Empty input yields an empty range slice.
         let mut buf = SegmentBuffer::new();
         assert!(segmenter.segment_into("", &mut buf).is_empty());
@@ -3064,8 +3096,8 @@ mod tests {
     #[test]
     fn test_user_dictionary_at_unit_boundaries() {
         // #357: in English, Vietnamese, Korean, French (#437), Spanish (#474),
-        // Portuguese (#465) and Russian (#467) an occurrence must start and
-        // end at a unit boundary; SPLIT_ALL makes every character a token, so an applied word is
+        // Portuguese (#465), Russian (#467) and German (#439) an occurrence
+        // must start and end at a unit boundary; SPLIT_ALL makes every character a token, so an applied word is
         // the only multi-character token.
         let split = |language: Language, words: &[&str], gate: Option<f64>, text: &str| {
             let segmenter = synthetic_segmenter(language, SPLIT_ALL)
@@ -3085,6 +3117,7 @@ mod tests {
             Language::Spanish,
             Language::Portuguese,
             Language::Russian,
+            Language::German,
         ] {
             let tag = format!("{language:?}");
             // At the sentence edges, next to spaces and punctuation: applied.
@@ -3135,6 +3168,13 @@ mod tests {
             "Russian hyphen",
             split(Language::Russian, &["да"], None, "да-да"),
             &["да", "-", "да"],
+        );
+        // German: an umlaut and ß are letters of the unit, and a hyphen is
+        // not.
+        check(
+            "German letters",
+            split(Language::German, &["Tür"], None, "Tür Türen Tür-"),
+            &["Tür", " ", "T", "ü", "r", "e", "n", " ", "Tür", "-"],
         );
         // French: an accented letter is a letter of the unit; an elided
         // word's apostrophe and a narrow no-break space are not.

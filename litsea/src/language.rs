@@ -20,6 +20,7 @@ mod classical_tibetan;
 mod cyrillic;
 mod english;
 mod french;
+mod german;
 mod japanese;
 mod korean;
 mod lao;
@@ -133,6 +134,12 @@ pub enum Language {
     /// (`г.`, and two words in `т.|д.`), mostly also at the end of a sentence,
     /// as in UD Russian-Taiga (issue #467).
     Russian,
+    /// German (Deutsch): words are written with spaces between them. The
+    /// umlauts and `ß` are letters by case. The parts of a word with hyphens
+    /// are cut from the hyphens (`US|-|Präsident`), as in UD German-GSD; an
+    /// ordinal and an abbreviation keep their period (`3.`, `bzw.`), and
+    /// `z. B.` is two words (issue #439).
+    German,
 }
 
 impl fmt::Display for Language {
@@ -179,6 +186,7 @@ impl Language {
         Language::Spanish,
         Language::Portuguese,
         Language::Russian,
+        Language::German,
     ];
 
     /// Returns the settings of the language.
@@ -201,6 +209,7 @@ impl Language {
             Language::Spanish => &spanish::SPEC,
             Language::Portuguese => &portuguese::SPEC,
             Language::Russian => &russian::SPEC,
+            Language::German => &german::SPEC,
         }
     }
 
