@@ -128,6 +128,12 @@ a corpus for research only. On that test split, mended as the training data are,
 `german.model` scores 99.91% Word F1 (see
 [German](../language-support/german.md#pre-trained-models)).
 
+Persian uses the same protocol too, and is not in the table: the test split of UD
+Persian-PerDT is not in `resources/eval/`. `persian.model` scores 99.76% Word F1
+and 99.91% Boundary F1 on it, where cutting at the spaces and around the
+punctuation scores 98.10% Word F1 (see
+[Persian](../language-support/persian.md#pre-trained-models) for the commands).
+
 Classical Chinese is scored per sentence here. Its test split shares its
 works with the train split, so the score is that of works the model has
 seen; on works held out of training, `classical_chinese.model` scores

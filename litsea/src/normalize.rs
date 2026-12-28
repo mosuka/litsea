@@ -15,8 +15,11 @@
 //!   (a run starts at a character that nothing before it can combine with,
 //!   [`starts_run`]), and gives every character of the result the byte
 //!   offset in the input that a word range should use.
-//! * [`move_vietnamese_tones`] moves the tone mark of the second vowel to the
-//!   first, in place: it changes no character count.
+//! * A language with text that can be written in two ways has a [`Rewrite`],
+//!   which works in place and changes no character count:
+//!   [`move_vietnamese_tones`] moves the tone mark of the second vowel to the
+//!   first, and [`use_persian_letters`] replaces the Arabic letters that stand
+//!   for Persian ones.
 
 mod stable;
 
@@ -203,6 +206,35 @@ pub(crate) fn nfc_with_starts(text: &str, mut push: impl FnMut(char, usize)) -> 
     changed
 }
 
+/// Rewrites the characters of a sentence or of a word, given in NFC as Unicode
+/// scalar values, in place, and returns whether any changed.
+pub(crate) type Rewrite = fn(&mut [u32]) -> bool;
+
+/// Replaces the Arabic letters that some keyboards and older encodings give
+/// for Persian ones: yeh (`ي`) and alef maksura (`ى`) by the Persian yeh
+/// (`ی`), and kaf (`ك`) by the Persian kaf (`ک`). UD Persian-PerDT has only the
+/// Persian ones (issue #463).
+///
+/// # Arguments
+/// * `codes` - The characters, in NFC, as Unicode scalar values; rewritten in
+///   place.
+///
+/// # Returns
+/// `true` if any character changed.
+pub(crate) fn use_persian_letters(codes: &mut [u32]) -> bool {
+    let mut changed = false;
+    for code in codes {
+        let letter = match *code {
+            0x0649 | 0x064A => 0x06CC,
+            0x0643 => 0x06A9,
+            other => other,
+        };
+        changed |= letter != *code;
+        *code = letter;
+    }
+    changed
+}
+
 /// The five Vietnamese tone marks as combining characters: grave, acute,
 /// tilde, hook above and dot below.
 const TONE_MARKS: [char; 5] = ['\u{0300}', '\u{0301}', '\u{0303}', '\u{0309}', '\u{0323}'];
@@ -374,6 +406,29 @@ mod tests {
             starts.push(start);
         });
         (out, starts, changed)
+    }
+
+    #[test]
+    fn test_use_persian_letters() {
+        let rewritten = |text: &str| {
+            let mut codes: Vec<u32> = text.chars().map(u32::from).collect();
+            let changed = use_persian_letters(&mut codes);
+            let text: String = codes.into_iter().filter_map(char::from_u32).collect();
+            (text, changed)
+        };
+        // Kaf, yeh and alef maksura, alone and in a word; the rest stays, the
+        // letters with a hamza and teh marbuta included.
+        for (text, expected) in [
+            ("\u{0643}", "\u{06A9}"),
+            ("\u{064A}", "\u{06CC}"),
+            ("\u{0649}", "\u{06CC}"),
+            ("\u{0643}تاب\u{064A}", "\u{06A9}تاب\u{06CC}"),
+        ] {
+            assert_eq!(rewritten(text), (expected.to_string(), true), "{text:?}");
+        }
+        for text in ["", "\u{06A9}تاب\u{06CC}", "\u{0626}\u{06C0}\u{0629}", "abc ۱۲"] {
+            assert_eq!(rewritten(text), (text.to_string(), false), "{text:?}");
+        }
     }
 
     #[test]

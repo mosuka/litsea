@@ -29,6 +29,8 @@ There is no Lao file: the Lao gold comes from the test split of
 HVULao_NLP, which is not redistributed here, and
 `scripts/corpus_hvulao.py` rebuilds it (see
 [Lao](../language-support/lao.md#rebuilding-the-gold-files)).
+There is no Persian file either: [Persian](../language-support/persian.md#pre-trained-models)
+has the commands that rebuild it from UD Persian-PerDT.
 The Classical Tibetan file is the last fifth of the pages of the corpus,
 and the bundled models are trained on the whole of it, so it scores text
 the models have seen: 97.62% Word F1 for `classical_tibetan.model`, where

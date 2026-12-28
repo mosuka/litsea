@@ -10,6 +10,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     code: "ko",
     type_codes: TYPE_CODES,
     classify: korean_char_type_id,
+    rewrite: None,
     space_type_id: None,
     syllable_mark_type_id: None,
     // In the UD Korean-GSD test split no word boundary falls inside a unit (a
@@ -26,6 +27,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         qw: false,
         sy: false,
         sy_wide: false,
+        wd: false,
     },
     joint_spaces: false,
 };

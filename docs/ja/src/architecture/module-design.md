@@ -28,6 +28,7 @@ graph TD
     model_file["model_file.rs（非公開）<br/>モデルファイルの書き出し"]
     normalize["normalize.rs（非公開）<br/>入力の正規化"]
     syllable["syllable.rs（非公開）<br/>境界の前後の音節"]
+    whole_word["whole_word.rs（非公開）<br/>境界を中に含む文字列"]
 
     metrics --> adaboost
     model --> adaboost
@@ -39,6 +40,7 @@ graph TD
     language --> features
     packed_model --> features
     syllable --> features
+    whole_word --> features
     normalize --> language
     packed_model --> language
     syllable --> language
@@ -56,6 +58,7 @@ graph TD
     language --> packed_model
     model --> packed_model
     syllable --> packed_model
+    whole_word --> packed_model
     language --> packed_two_stage
     model --> packed_two_stage
     upos --> packed_two_stage
@@ -86,6 +89,8 @@ graph TD
     error --> user_dictionary
     normalize --> user_dictionary
     upos --> user_dictionary
+    language --> whole_word
+    syllable --> whole_word
     language --> word_features
 ```
 
@@ -198,7 +203,11 @@ graph TD
 
 ### `normalize.rs` -- 入力の正規化（非公開）
 
-文を、同梱のモデルが学習した形にそろえる内部モジュールです（issue #359）。呼び出し元の文字列は書き換えません。NFC で安定な文字（NFC_QC=Yes で結合クラス 0）の表を持ち、`language.rs` がその bit を文字種の表に入れるので、Segmenter は文を読んだ後に文全体をまとめて調べます。残りの文には NFC の quick check を使います。NFC への正規化は連なりごとに行い、結果の各文字に、語の範囲が使うべき入力の byte offset を与えます。ベトナム語の `oa`・`oe`・`uy` の 2 つ目の母音の声調記号を 1 つ目に移す処理もここにあります。`segmenter.rs` が各文に、`user_dictionary.rs` が各語に使います。公開APIには含まれません。
+文を、同梱のモデルが学習した形にそろえる内部モジュールです（issue #359）。呼び出し元の文字列は書き換えません。NFC で安定な文字（NFC_QC=Yes で結合クラス 0）の表を持ち、`language.rs` がその bit を文字種の表に入れるので、Segmenter は文を読んだ後に文全体をまとめて調べます。残りの文には NFC の quick check を使います。NFC への正規化は連なりごとに行い、結果の各文字に、語の範囲が使うべき入力の byte offset を与えます。ベトナム語の `oa`・`oe`・`uy` の 2 つ目の母音の声調記号を 1 つ目に移す処理と、アラビア語用の文字をペルシア語の文字に置き換える処理もここにあります（どちらを使うかは、各言語が設定で指定します）。`segmenter.rs` が各文に、`user_dictionary.rs` が各語に使います。公開APIには含まれません。
+
+### `whole_word.rs` -- 境界を中に含む文字列（非公開）
+
+`WD1` テンプレート（issue #463）の内部モジュールです。すき間を中に含む単位を見つけ、学習と参照用のスコアラーのために特徴量文字列を書き出し、モデルの重みを単位ごとに保持します。そのため packed のスコアラーは、文の単位ごとに 1 回引くだけで、その中のすべてのすき間の重みを得ます。公開APIには含まれません。
 
 ### `word_features.rs` -- stage-2 単語特徴テンプレート（非公開）
 

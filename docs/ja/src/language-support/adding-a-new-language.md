@@ -61,10 +61,11 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     code: "th",
     type_codes: TYPE_CODES,
     classify: thai_char_type_id,
+    rewrite: None,
     space_type_id: Some(8),
     syllable_mark_type_id: None,
     user_words_at_unit_boundaries: false,
-    templates: TemplateSet { wc: false, tw: true, qw: true, sy: false, sy_wide: false },
+    templates: TemplateSet { wc: false, tw: true, qw: true, sy: false, sy_wide: false, wd: false },
     joint_spaces: false,
 };
 ```
@@ -73,6 +74,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
 |-----------|-----------|
 | `name`、`code` | `FromStr` が受け付ける名前。`Display` は `name` を出力する。`code` は ISO 639-1 のコードで、ない言語では ISO 639-3 のコード |
 | `type_codes`、`classify`、`space_type_id` | 文字種（手順 3 と 4） |
+| `rewrite` | 入力の文字を、モデルの学習に使った形にそろえる `normalize.rs` の関数。たとえば、ペルシア語のテキストに混ざるアラビア語用の文字を、ペルシア語の文字にする。セグメンターはその形で採点し、語は入力の文字のまま返す。ほとんどの言語では `None`。NFC への正規化は、これとは別にすべての言語で行う |
 | `syllable_mark_type_id` | チベット語の tsheg のように、各音節の後に書く記号の文字種。`SY` テンプレートは、空白の前後ではなくこの記号の後のすき間で働く。そうした記号のない言語では `None` |
 | `user_words_at_unit_boundaries` | ユーザー辞書の語が、文字の連なりの端で始まり端で終わる必要があるか。英語や韓国語のように、語が単位の全体からなる言語では true |
 | `templates` | 省略可能なテンプレートのグループ（手順 5） |
@@ -142,15 +144,15 @@ const TYPE_CODES: &[&str] = &["O", "P", "A", "N", "C", "L", "F", "M", "W"];
 
 `Language::char_type_id()` は、U+FFFF 以下の文字では BMP の表（最初の参照のときに分類関数から作る）を読み、それより上では分類関数を呼びます。`char_type()` は `char_type_id()` と種別コードから導出されるため、文字列コードと数値 ID が乖離することはありません。
 
-## 手順5: WC・TW・QW・SY特徴量の有無を決定
+## 手順5: WC・TW・QW・SY・WD特徴量の有無を決定
 
-特徴テンプレートは `packed_model.rs`（`TEMPLATES`）に一度だけ定義されています: すべての言語が使う 38 個の基本テンプレートと、省略可能な 4 つのグループ、`WC1`--`WC4`（文字/種別混合テンプレート）、`TW1`--`TW4`（文字 trigram テンプレート、issue #336）、`QW1`--`QW3`（文字 4-gram テンプレート、issue #343）、`SY1`--`SY3`（空白の前後、または各音節の終わりの記号（`syllable_mark_type_id`）の両側の単位全体を読む音節テンプレート、issue #333）です。`sy_wide` は、両側の 2 つ目の単位を読む `SY4`--`SY7`（issue #416）を加えます。言語の設定の `templates` が、どの省略可能なグループを使用するかを決定します。タイ語の例:
+特徴テンプレートは `packed_model.rs`（`TEMPLATES`）に一度だけ定義されています: すべての言語が使う 38 個の基本テンプレートと、省略可能な 5 つのグループ、`WC1`--`WC4`（文字/種別混合テンプレート）、`TW1`--`TW4`（文字 trigram テンプレート、issue #336）、`QW1`--`QW3`（文字 4-gram テンプレート、issue #343）、`SY1`--`SY3`（空白の前後、または各音節の終わりの記号（`syllable_mark_type_id`）の両側の単位全体を読む音節テンプレート、issue #333）です。`sy_wide` は、両側の 2 つ目の単位を読む `SY4`--`SY7`（issue #416）を加えます。5 つ目の `WD1`（issue #463）は、空白や記号で区切られた文字列の全体と、その中でのすき間の位置を読みます。`SY` と `WD1` は、単位の長さが決まっていないため、専用のコード（`syllable.rs`、`whole_word.rs`）を持ちます。言語の設定の `templates` が、どの省略可能なグループを使用するかを決定します。タイ語の例:
 
 ```rust
-templates: TemplateSet { wc: false, tw: true, qw: true, sy: false, sy_wide: false },
+templates: TemplateSet { wc: false, tw: true, qw: true, sy: false, sy_wide: false, wd: false },
 ```
 
-どの言語もすべてのグループを書きます -- どれかの言語の設定にフィールドのないテンプレートグループを追加するとコンパイルエラーになり、暗黙のデフォルトにはなりません。これは意図的な設計です: 以前のバージョンにはワイルドカードのフォールバックがあり、新しい言語は誰も意図的に決めないまま 38 テンプレート（WCなし）構成になってしまっていました。どの判断も明示的に行い、推測ではなく計測で裏付けてください: held-out の dev split で、各グループのありとなしのモデルを同じエポック数と剪定の範囲で学習し、単語 F1 を比較します（英語での WC の比較は[英語](english.md#wc特徴量なし)に記載されており、WC は「役に立たない」どころか実測で「悪化させる」ことが確認されました -- WCなし 98.68% に対し WCあり 98.65%。タイ語の比較では標準誤差を超える差はありませんでした -- WCなし 82.76% に対し WCあり 82.61%。[タイ語](thai.md#wc特徴量なし)を参照）。issue #336 は、dev の最良の単語 F1 を 1 標準誤差より大きく上げた言語でだけ `TW` を採用しました: タイ語は 4.76 ポイント、日本語と英語は 0.26 と 0.18 ポイント上がり、中国語と韓国語は上がりませんでした（[言語サポート概要](overview.md#tw特徴量を使う言語)を参照）。issue #343 は `QW` をタイ語だけで採用しました: 同じ規則を満たしたのはタイ語と英語（0.90 ポイントと 0.09 ポイント）でしたが、`QW` で学習し直した英語のモデルは test split で 0.01 ポイントしか上がらず、分割の命令数が 14% 増えるため、英語では採用しませんでした（[言語サポート概要](overview.md#タイ語ラオ語だけにqw特徴量がある理由)を参照）。issue #333 は、音節と音節の間に空白を入れて書くベトナム語に `SY` を加えました: dev の単語 F1 は 2.74 ポイント上がりました。issue #416 は、各音節の後に記号を書く古典チベット語に、`sy_wide` とともに `SY` を加えました: 学習から除いたテキストでの単語 F1 は約 3 ポイント上がりました（[言語サポート概要](overview.md#ベトナム語と古典チベット語にsy特徴量がある理由)を参照）。出発点となるヒューリスティックとして: 対象言語の文字タイプに十分な多様性があり WC 特徴量が有益になりそうであれば含める、韓国語や英語の「SN」/「A」や空白が支配的なような低エントロピーなタイプ体系であれば除外する。`TW` と `QW` が最も効くのは、タイ語のように語が長く、少ない種類の文字から組み立てられる言語です -- ただし、どちらを選ぶ場合も同梱モデルにコミットする前に数値で検証してください。`TW`、`QW`、`SY` の特徴量を持つモデルには 0.16.0 より新しい litsea が、`SY4`--`SY7` の特徴量を持つモデルには 0.20.0 より新しい litsea が必要です（[モデルファイル形式](../advanced/model-file-format.md#互換性)を参照）。
+どの言語もすべてのグループを書きます -- どれかの言語の設定にフィールドのないテンプレートグループを追加するとコンパイルエラーになり、暗黙のデフォルトにはなりません。これは意図的な設計です: 以前のバージョンにはワイルドカードのフォールバックがあり、新しい言語は誰も意図的に決めないまま 38 テンプレート（WCなし）構成になってしまっていました。どの判断も明示的に行い、推測ではなく計測で裏付けてください: held-out の dev split で、各グループのありとなしのモデルを同じエポック数と剪定の範囲で学習し、単語 F1 を比較します（英語での WC の比較は[英語](english.md#wc特徴量なし)に記載されており、WC は「役に立たない」どころか実測で「悪化させる」ことが確認されました -- WCなし 98.68% に対し WCあり 98.65%。タイ語の比較では標準誤差を超える差はありませんでした -- WCなし 82.76% に対し WCあり 82.61%。[タイ語](thai.md#wc特徴量なし)を参照）。issue #336 は、dev の最良の単語 F1 を 1 標準誤差より大きく上げた言語でだけ `TW` を採用しました: タイ語は 4.76 ポイント、日本語と英語は 0.26 と 0.18 ポイント上がり、中国語と韓国語は上がりませんでした（[言語サポート概要](overview.md#tw特徴量を使う言語)を参照）。issue #343 は `QW` をタイ語だけで採用しました: 同じ規則を満たしたのはタイ語と英語（0.90 ポイントと 0.09 ポイント）でしたが、`QW` で学習し直した英語のモデルは test split で 0.01 ポイントしか上がらず、分割の命令数が 14% 増えるため、英語では採用しませんでした（[言語サポート概要](overview.md#タイ語ラオ語だけにqw特徴量がある理由)を参照）。issue #333 は、音節と音節の間に空白を入れて書くベトナム語に `SY` を加えました: dev の単語 F1 は 2.74 ポイント上がりました。issue #416 は、各音節の後に記号を書く古典チベット語に、`sy_wide` とともに `SY` を加えました: 学習から除いたテキストでの単語 F1 は約 3 ポイント上がりました（[言語サポート概要](overview.md#ベトナム語と古典チベット語にsy特徴量がある理由)を参照）。issue #463 は、語の間に空白を入れるものの、代名詞を前の語に続けて書くペルシア語に `WD1` を加えました。こうした言語では、ツリーバンクの語の境界のうち、空白も句読点もないものを数え、その境界だけでもモデルを採点してください: そこでの改善は、単語 F1 にはほとんど表れません（[ペルシア語](persian.md#空白なしで続く語)を参照）。出発点となるヒューリスティックとして: 対象言語の文字タイプに十分な多様性があり WC 特徴量が有益になりそうであれば含める、韓国語や英語の「SN」/「A」や空白が支配的なような低エントロピーなタイプ体系であれば除外する。`TW` と `QW` が最も効くのは、タイ語のように語が長く、少ない種類の文字から組み立てられる言語です -- ただし、どちらを選ぶ場合も同梱モデルにコミットする前に数値で検証してください。`TW`、`QW`、`SY` の特徴量を持つモデルには 0.16.0 より新しい litsea が、`SY4`--`SY7` の特徴量を持つモデルには 0.20.0 より新しい litsea が必要です（[モデルファイル形式](../advanced/model-file-format.md#互換性)を参照）。
 
 ## 手順6: コーパスプロトコルを選択
 
@@ -213,7 +215,7 @@ UD German-GSD は、複合語のハイフンの周りに空白があり、一部
 切れているため、ドイツ語のコーパスでは先にテキストを直しています
 （`litsea-cli/src/corpus/mend.rs`。[ドイツ語](german.md#ツリーバンクのテキスト)を参照）。
 
-`scripts/download_udtreebank.sh` が扱えるのは、スクリプトに列挙されたツリーバンク（`-l` の `ja`・`ko`・`zh`・`zh-hans`・`en`・`th`・`lzh`・`vi`・`yue`・`fr`・`fr-parisstories`・`fr-rhapsodie`・`es`・`es-gsd`・`pt`・`pt-bosque`・`pt-petrogold`・`pt-portjur`・`pt-dantestocks`・`pt-alienista`・`ru`・`ru-taiga`・`de`・`de-pud`）だけで、それ以外のコードは拒否します。新しい言語では、そのツリーバンクの `ud_repo` と `ud_prefix` を設定する `case` アームを追加し、スクリプトの使い方とエラーのメッセージを更新するか、UD ツリーバンクを自分で clone して CoNLL-U ファイルを直接使ってください。スクリプトは、列挙したどのツリーバンクでもリリース r2.19 を clone します。新しいツリーバンクに `r2.19` のタグがない場合（後のリリースで UD に加わった場合など）は、そのツリーバンクにあるリリースのタグを `-r` で指定してください。スクリプトが出力するのは train split のパス（`<ud_prefix>-train.conllu`）です。手順9で使う test split は、同じディレクトリにある `<ud_prefix>-test.conllu` です。test split しかない UD Cantonese-HK と German-PUD では、test split のパスを出力します。
+`scripts/download_udtreebank.sh` が扱えるのは、スクリプトに列挙されたツリーバンク（`-l` の `ja`・`ko`・`zh`・`zh-hans`・`en`・`th`・`lzh`・`vi`・`yue`・`fr`・`fr-parisstories`・`fr-rhapsodie`・`es`・`es-gsd`・`pt`・`pt-bosque`・`pt-petrogold`・`pt-portjur`・`pt-dantestocks`・`pt-alienista`・`ru`・`ru-taiga`・`de`・`de-pud`・`fa`）だけで、それ以外のコードは拒否します。新しい言語では、そのツリーバンクの `ud_repo` と `ud_prefix` を設定する `case` アームを追加し、スクリプトの使い方とエラーのメッセージを更新するか、UD ツリーバンクを自分で clone して CoNLL-U ファイルを直接使ってください。スクリプトは、列挙したどのツリーバンクでもリリース r2.19 を clone します。新しいツリーバンクに `r2.19` のタグがない場合（後のリリースで UD に加わった場合など）は、そのツリーバンクにあるリリースのタグを `-r` で指定してください。スクリプトが出力するのは train split のパス（`<ud_prefix>-train.conllu`）です。手順9で使う test split は、同じディレクトリにある `<ud_prefix>-test.conllu` です。test split しかない UD Cantonese-HK と German-PUD では、test split のパスを出力します。
 
 **元のツリーバンクに複数語トークン（短縮形、接語）が含まれる場合は、そのうちいくつを `litsea corpus convert` が分けずに 1 トークンのまま残すかを確認してください。** UD CoNLL-U では、英語の `don't` のような短縮形を、間にスペースを持たない2つの単語行（`do`、`n't`）をカバーする*範囲*行（例: `3-4  don't`）として表現します。`litsea corpus convert` は、全言語に共通の 1 つの規則で範囲行を特別扱いします:
 
@@ -234,7 +236,7 @@ litsea train -l english --tag-free --epochs 100 --prune 7500 corpus.tsv models/e
 
 同梱モデルそれぞれのコマンドは、[学習手順](../pre-trained-models.md#学習手順)にあります。
 
-エポック数や tag-free/WC/TW/QW/SY の判断を推測で決めないでください -- held-out の**dev** split（最後に一度だけ触れるべき test split には触れない）でスイープを行ってください。`litsea train --dev` は 1 回の学習ですべてのエポック数を採点します。大きさは、`--prune` の値をいくつか試してください（[剪定](../training-guide/training-models.md#剪定)を参照）。それぞれの最良エポック数で tag-free とタグありの比較、および（手順5に従って）WC ありとなし、TW ありとなし、QW ありとなし、音節を空白や記号で区切る言語では SY ありとなしの比較を行ってください。例えば `TW` 導入前の英語のスイープでは、品質は20エポックでピークに達し、それ以降はわずかに悪化することがわかりました。`TW` を加えた後（issue #336）は、選ばれた設定が 100 エポック・10,000 特徴量への剪定に移りました -- 一発だけの低エポック実行ではモデルの実際の品質を過小評価してしまい、一発だけの高エポック実行では、すでに通り過ぎた収束点ではなく過学習が天井であるかのように見えてしまいます。
+エポック数や tag-free/WC/TW/QW/SY/WD の判断を推測で決めないでください -- held-out の**dev** split（最後に一度だけ触れるべき test split には触れない）でスイープを行ってください。`litsea train --dev` は 1 回の学習ですべてのエポック数を採点します。大きさは、`--prune` の値をいくつか試してください（[剪定](../training-guide/training-models.md#剪定)を参照）。それぞれの最良エポック数で tag-free とタグありの比較、および（手順5に従って）WC ありとなし、TW ありとなし、QW ありとなし、音節を空白や記号で区切る言語では SY ありとなし、語をほかの語に続けて書く言語では WD ありとなしの比較を行ってください。例えば `TW` 導入前の英語のスイープでは、品質は20エポックでピークに達し、それ以降はわずかに悪化することがわかりました。`TW` を加えた後（issue #336）は、選ばれた設定が 100 エポック・10,000 特徴量への剪定に移りました -- 一発だけの低エポック実行ではモデルの実際の品質を過小評価してしまい、一発だけの高エポック実行では、すでに通り過ぎた収束点ではなく過学習が天井であるかのように見えてしまいます。
 
 まず、dev split が同梱モデルの実際の入力を測れているかを確かめてください。
 UD Classical_Chinese-Kyoto は 3 つの split を同じ作品から切り出しているため、
@@ -296,8 +298,8 @@ litsea evaluate models/english_pos.model resources/eval/english_ewt_test.tsv
 
 データのライセンスが文の再配布を認めていない場合は、ゴールドファイルを含めず、
 代わりにそれを作り直すコマンドを文書に書いてください。出典のウェブサイトが
-権利を明示していないラオ語がその例です
-（[ラオ語](lao.md#ゴールドファイルの作り直し)を参照）。
+権利を明示していないラオ語と、ペルシア語がその例です
+（[ラオ語](lao.md#ゴールドファイルの作り直し)と[ペルシア語](persian.md#学習済みモデル)を参照）。
 
 `resources/eval/README.md` を新しいファイルとその出所/ライセンス（UD ツリーバンクは通常 CC BY-SA 4.0 であり、リポジトリの他の部分の MIT ライセンスとは異なります）で更新してください。モデルのドキュメント（新しい数値が必要なドキュメントページの一覧は手順10を参照）には、`litsea train` の in-sample の出力ではなく、`litsea evaluate` から得た held-out の数値を記録してください。
 
@@ -313,7 +315,7 @@ litsea evaluate models/english_pos.model resources/eval/english_ewt_test.tsv
 | `litsea-wasm/tests/web.rs` | `MODELS` に名前 | ブラウザのテスト |
 | `litsea/tests/common/bundled.rs` | ベンチマークのコーパス。`resources/` 配下のファイル（ほかの言語と同程度のサイズのパブリックドメインのテキスト）で、ベンチマークと実際のテキストを使うテストが読む | POS モデルがある場合は `test_tag_differential_bundled_models` |
 | `litsea/tests/golden.rs` | モデルごとの golden テスト（下記を参照） | `test_every_model_has_a_golden_test` |
-| `litsea/src/packed_model.rs` | `test_templates_for_language_gating` に、期待するテンプレート（38 個の基本テンプレートに `WC`・`TW`・`QW` のグループを加えたもの）。`SY` と、空白の 2 つの境界をまとめて決める設定は、末尾のループにある | そのテスト自身 |
+| `litsea/src/packed_model.rs` | `test_templates_for_language_gating` に、期待するテンプレート（38 個の基本テンプレートに `WC`・`TW`・`QW` のグループを加えたもの）。`SY`、`WD` と、空白の 2 つの境界をまとめて決める設定は、末尾のループにある | そのテスト自身 |
 | `litsea/src/word_features.rs` | `test_writer_parser_round_trip` にテキスト | そのテスト自身 |
 | `litsea-c/src/language.rs` | 次の番号の定数 `LITSEA_LANGUAGE_*`。続けて `make header-litsea-c` を実行する | `the_header_has_the_constant_of_every_language` |
 | `litsea-go/language.go` | `Language` の定数 | `TestThePackageUsesTheWholeCAPI`、`TestLanguages` |

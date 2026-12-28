@@ -103,6 +103,12 @@ echo "Он родился в 1990 году в Москве." | litsea segment ./
 echo "Sie kam am 3. Mai 1990 nach Köln." | litsea segment ./models/german.model
 ```
 
+**ペルシア語:**
+
+```sh
+echo "این چیست؟ آن کتاب من است." | litsea segment ./models/persian.model
+```
+
 ### 品詞推定付き分割
 
 [品詞モデル](../algorithm/two-stage-tagging.md)（`<language>_pos.model`）を使うと、`segment` は語に品詞タグも付けます:

@@ -11,6 +11,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     code: "xct",
     type_codes: &["O", "P", "A", "N", "C", "T", "W"],
     classify: classical_tibetan_char_type_id,
+    rewrite: None,
     space_type_id: Some(6),
     syllable_mark_type_id: Some(5),
     // Words split inside syllables: in `བའི་` the case particle `འི་` is a
@@ -28,6 +29,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         qw: false,
         sy: true,
         sy_wide: true,
+        wd: false,
     },
     // A space follows a shad, so both of its gaps are boundaries: deciding
     // them together changed nothing.

@@ -105,13 +105,16 @@ that form (issue #359):
 - A Vietnamese segmenter also moves the tone mark of an open syllable
   ending in `oa`, `oe` or `uy` (not `uy` after `q`) from the second vowel
   to the first (`hoà` to `hòa`, `khoẻ` to `khỏe`, `thuỷ` to `thủy`).
+- A Persian segmenter also reads the Arabic letters `ي` (U+064A), `ى` (U+0649)
+  and `ك` (U+0643) as the Persian `ی` and `ک`, the letters of the
+  training data (issue #463).
 
 The input itself is never rewritten: the ranges index the caller's
 string and the tokens are its own characters. When composition merges
 several input characters into one, the token holding the result holds all
 of them; a boundary the model places inside such a group moves to its end.
-A sentence that is already NFC, with no tone mark to move, is scored as
-given and segments exactly as before.
+A sentence that is already NFC, with no tone mark to move and no letter to
+replace, is scored as given and segments exactly as before.
 
 ```rust
 // vietnamese.model. "Việt" written with combining marks (NFD) is one word,
@@ -123,6 +126,9 @@ segmenter.segment("Học sinh khoẻ mạnh .");
 ```
 
 Case and character width are not normalized.
+
+Only a segmenter does this. `litsea train` reads its corpus as it is, so a
+corpus to train a model on should be in this form already.
 
 ### `char_type`
 
@@ -253,9 +259,10 @@ Words are stored in a trie keyed by Unicode scalar values, in the form the
 segmenter scores its input (see [Input
 Normalization](#input-normalization)): in NFC, so a word written in NFD
 matches NFC text and the reverse, and for a Vietnamese segmenter with the
-tone marks moved the same way, so `hoà` and `hòa` are one word
-(`with_user_dictionary` and `set_user_dictionary` rebuild the dictionary for
-that, and two words that become one count once in `len`). `contains` and
+tone marks moved the same way, so `hoà` and `hòa` are one word, as `كتاب`
+and `کتاب` are for a Persian segmenter (`with_user_dictionary` and
+`set_user_dictionary` rebuild the dictionary for that, and two words that
+become one count once in `len`). `contains` and
 `pos` compare the same way. There is no case folding and no width
 normalization. A word may contain a space; for languages whose models emit
 spaces as tokens, such as Korean and English, such a word becomes one token
@@ -290,8 +297,9 @@ too. The type is re-exported as `litsea::UserDictionary`.
   Vietnamese and Korean, an occurrence must start and end at a unit boundary
   (issue #357; [How Languages
   Differ](../language-support/overview.md#how-languages-differ) lists these
-  languages). A unit is a maximal run of letters, digits and combining marks
-  (U+0300–U+036F), so a unit boundary is the start or the end of the
+  languages). A unit is a maximal run of letters, digits, combining marks
+  (U+0300–U+036F) and the zero-width joiner and non-joiner (U+200D, U+200C),
+  so a unit boundary is the start or the end of the
   sentence, or a position next to a space, punctuation or any other
   character. The units are syllables in Vietnamese and eojeols in Korean,
   for example, so an occurrence inside a unit is not a candidate at all: it

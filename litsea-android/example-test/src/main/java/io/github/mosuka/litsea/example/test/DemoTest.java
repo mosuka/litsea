@@ -184,6 +184,19 @@ public class DemoTest {
             + "  เล่น/VERB");
   }
 
+  /** The cards of a language that is written from right to left start at the right. */
+  @Test
+  public void theWordsGoInTheDirectionOfTheLanguage() {
+    choose("English");
+    assertTrue(leftOf("The", "DET") < leftOf("quick", "ADJ"));
+    choose("فارسی");
+    assertTrue(leftOf("کتاب", "NOUN") > leftOf("ش", "PRON"));
+  }
+
+  private int leftOf(String word, String tag) {
+    return card(word, tag).getVisibleBounds().left;
+  }
+
   @Test
   public void aModelIsDownloadedOnce() throws IOException {
     choose("English");

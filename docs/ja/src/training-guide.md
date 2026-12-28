@@ -61,7 +61,7 @@ litsea train -l korean corpus.tsv my.model
   ドイツ語のテキストを直し、7 言語のすべてに
   `Prof.` などの略語のための文を足します
   （[コーパスの準備](training-guide/preparing-corpus.md#ツリーバンクにないもの)を参照）
-- この 7 言語と韓国語のコーパスは、その後 `litsea corpus join` を通し、一部の文を 1 行に
+- この 7 言語と、韓国語、ペルシア語のコーパスは、その後 `litsea corpus join` を通し、一部の文を 1 行に
   つなぎます（[コーパスの準備](training-guide/preparing-corpus.md#1-行に複数の文)を参照）
 - 古典中国語のコーパスには、文の後に同じテキストを段落にしたものを加えます
   （`litsea corpus convert --paragraphs`。[コーパスの準備](training-guide/preparing-corpus.md#1行1段落)を参照）

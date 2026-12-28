@@ -306,6 +306,24 @@ fn test_segment_german_golden_output() {
     }
 }
 
+/// Pins Persian word-segmentation and POS output (same model outputs as the
+/// golden test suite; issue #463).
+#[test]
+fn test_segment_persian_golden_output() {
+    let sentence = "کتابش را به من داد.\n";
+    for (model, expected) in [
+        ("persian.model", "کتاب ش   را   به   من   داد ."),
+        (
+            "persian_pos.model",
+            "کتاب/NOUN ش/PRON  /X را/ADP  /X به/ADP  /X من/PRON  /X داد/VERB ./PUNCT",
+        ),
+    ] {
+        let output = run_litsea(&["segment", model_path(model).to_str().unwrap()], Some(sentence));
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        assert_eq!(String::from_utf8_lossy(&output.stdout), format!("{expected}\n"), "{model}");
+    }
+}
+
 /// Returns the first `n` lines of the benchmark corpus of a language, each
 /// with its newline.
 fn corpus_head(language: Language, n: usize) -> String {

@@ -13,6 +13,7 @@ spanish	spanish.model	seg	-	Voy a comprarlo mañana.	Voy   a   comprar lo   mañ
 portuguese	portuguese.model	seg	-	Ela tornou-se médica em 2010.	Ela   tornou -se   médica   em   2010 .
 russian	russian.model	seg	-	Он родился в 1990 году в Москве.	Он   родился   в   1990   году   в   Москве .
 german	german.model	seg	-	Sie kam am 3. Mai 1990 nach Köln.	Sie   kam   am   3.   Mai   1990   nach   Köln .
+persian	persian.model	seg	-	کتابش را به من داد.	کتاب ش   را   به   من   داد .
 japanese	japanese_pos.model	pos	-	これはテストです。	これ/PRON は/ADP テスト/NOUN です/AUX 。/PUNCT
 chinese	chinese_pos.model	pos	-	我喜欢吃中国菜。	我/PRON 喜欢/VERB 吃/VERB 中国/PROPN 菜/PART 。/PUNCT
 korean	korean_pos.model	pos	-	안녕하세요 반갑습니다	안녕하세요/VERB  /X 반갑습니다/VERB
@@ -28,6 +29,7 @@ spanish	spanish_pos.model	pos	-	Voy a comprarlo mañana.	Voy/VERB  /X a/ADP  /X 
 portuguese	portuguese_pos.model	pos	-	Ela tornou-se médica em 2010.	Ela/PRON  /X tornou/VERB -se/PRON  /X médica/ADJ  /X em/ADP  /X 2010/NUM ./PUNCT
 russian	russian_pos.model	pos	-	Он родился в 1990 году в Москве.	Он/PRON  /X родился/VERB  /X в/ADP  /X 1990/ADJ  /X году/NOUN  /X в/ADP  /X Москве/PROPN ./PUNCT
 german	german_pos.model	pos	-	Sie kam am 3. Mai 1990 nach Köln.	Sie/PRON  /X kam/VERB  /X am/ADP  /X 3./ADJ  /X Mai/NOUN  /X 1990/NUM  /X nach/ADP  /X Köln/PROPN ./PUNCT
+persian	persian_pos.model	pos	-	کتابش را به من داد.	کتاب/NOUN ش/PRON  /X را/ADP  /X به/ADP  /X من/PRON  /X داد/VERB ./PUNCT
 japanese	japanese.model	seg	雪だるま,新幹線	雪だるまを作る	雪だるま を 作る
 japanese	japanese.model	seg	雪だるま,新幹線	新幹線で帰る	新幹線 で 帰る
 english	english.model	seg	New York	I live in New York.	I   live   in   New York .

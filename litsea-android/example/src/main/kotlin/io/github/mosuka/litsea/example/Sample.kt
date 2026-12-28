@@ -69,4 +69,10 @@ enum class Sample(
         "german_pos.model",
         "Sie kam am 3. Mai 1990 nach Köln.",
     ),
+    PERSIAN(
+        "فارسی",
+        "fa",
+        "persian_pos.model",
+        "کتابش را به من داد.",
+    ),
 }

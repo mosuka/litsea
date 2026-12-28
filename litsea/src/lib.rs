@@ -43,6 +43,7 @@ mod syllable;
 pub mod train;
 pub mod upos;
 pub mod user_dictionary;
+mod whole_word;
 mod word_features;
 
 #[cfg(test)]

@@ -74,6 +74,8 @@ cargo bench --bench bench -- external_corpus
 | `russian-two-stage` | russian_pos.model | step_istoriya_odnoy_poezdki.txt |
 | `german` | german.model | der_prozess.txt |
 | `german-two-stage` | german_pos.model | der_prozess.txt |
+| `persian` | persian.model | masalek_al_mohsenin.txt |
+| `persian-two-stage` | persian_pos.model | masalek_al_mohsenin.txt |
 
 `*-two-stage` ベンチは[二段構成アーキテクチャ](../algorithm/two-stage-tagging.md)
 （#147/#169）と合わせて追加したものです。
@@ -101,6 +103,7 @@ Criterion の `elem/s` 表示がそのまま **chars/sec** として読めます
 | dom_casmurro.txt | 約 379 KB | Dom Casmurro（Machado de Assis、1899）、Project Gutenberg の eBook #55752、パブリックドメイン — 148 の章を 1 行 1 段落に収め、章の番号と題、`_` と `**` の印を除き、転写の `--` をエムダッシュに変えた。当時の綴り（`elle`、`commigo`）のままなので、速度の計測にだけ使う |
 | step_istoriya_odnoy_poezdki.txt | 約 321 KB | Степь. История одной поездки（『曠野』、アントン・チェーホフ、1888）、ru.wikisource の revision 5618373、パブリックドメイン — 全文を 1 行 1 段落に収め、章番号と注を除いた。現代の正書法で、`«` `»` を使い、ダッシュの前はノーブレークスペース |
 | der_prozess.txt | 約 463 KB | Der Prozess（『審判』、フランツ・カフカ、1925）、Project Gutenberg の eBook #69327、パブリックドメイン — 10 の章を 1 行 1 段落に収め、章の見出しと、EU でまだ著作権の残る編者マックス・ブロートのあとがきを除いた。当時の綴り（`daß`、`mußte`）で、`„` `“` を使う |
+| masalek_al_mohsenin.txt | 約 552 KB | مسالک المحسنین（Masālek al-moḥsenin、Abd al-Rahim Talibov、ヒジュラ暦 1323 年 = 1905〜1906 年）、fa.wikisource、パブリックドメイン — 本文を 1 行 1 段落に収め、1977 年の版の編者が加えたもの（序文、脚注、角括弧の中の語）と、献辞、見出しを除いた |
 
 数値は公表されている tokenizer-speed-bench の値と比較可能ですが、方法論の違いに
 より完全には一致しません: Criterion はプロセス内のウォームアップ + サンプリング

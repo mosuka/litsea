@@ -2,6 +2,7 @@
 
 use super::english::{TYPE_CODES, english_char_type_id};
 use super::spec::LanguageSpec;
+use crate::normalize::move_vietnamese_tones;
 use crate::packed_model::TemplateSet;
 
 /// The settings of Vietnamese.
@@ -10,6 +11,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     code: "vi",
     type_codes: TYPE_CODES,
     classify: english_char_type_id,
+    rewrite: Some(move_vietnamese_tones),
     space_type_id: Some(5),
     syllable_mark_type_id: None,
     // In the UD Vietnamese-VTB test split no word boundary falls inside a unit
@@ -27,6 +29,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         qw: false,
         sy: true,
         sy_wide: false,
+        wd: false,
     },
     // A space separates syllables and is either inside a word or between two,
     // so both gaps around it always carry the same label (issue #333).

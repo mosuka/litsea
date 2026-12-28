@@ -55,7 +55,9 @@ val copyModels =
     tasks.register<ModelsTask>("copyModels") {
         // The languages of DemoTest.java.
         models.from(
-            listOf("japanese", "english", "thai").map { "../../models/${it}_pos.model" },
+            listOf("japanese", "english", "thai", "persian").map {
+                "../../models/${it}_pos.model"
+            },
         )
     }
 

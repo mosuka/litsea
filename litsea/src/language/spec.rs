@@ -1,5 +1,6 @@
 //! The settings of a language.
 
+use crate::normalize::Rewrite;
 use crate::packed_model::TemplateSet;
 
 /// Everything the segmenter needs to know about a language. Each language
@@ -20,6 +21,11 @@ pub(crate) struct LanguageSpec {
     /// Classifies a character into a type id with a `match` on character
     /// ranges. The table of `Language::char_type_id` is built from it.
     pub(super) classify: fn(char) -> u8,
+    /// Brings text that can be written in two ways to the one of the training
+    /// data, after NFC and before the characters are scored (issue #359), or
+    /// `None` if the language has no such case. The words of a user dictionary
+    /// are rewritten too; the words returned are those of the input.
+    pub(super) rewrite: Option<Rewrite>,
     /// The type id of the whitespace class ("W"), or `None` if the language
     /// has none (its spaces fall into another class).
     pub(super) space_type_id: Option<u8>,
@@ -30,8 +36,8 @@ pub(crate) struct LanguageSpec {
     pub(super) syllable_mark_type_id: Option<u8>,
     /// Whether a user-dictionary occurrence must start and end at a unit
     /// boundary (issue #357), that is, not between two characters of a run
-    /// of letters, digits and combining marks (the units of
-    /// `crate::syllable`).
+    /// of letters, digits, combining marks and zero-width joiners and
+    /// non-joiners (the units of `crate::syllable`).
     ///
     /// True for the languages whose words are made of whole units. There, an
     /// occurrence that starts or ends inside a unit (`York` in `Yorkshire`)

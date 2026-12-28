@@ -16,6 +16,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     // script.
     type_codes: TYPE_CODES,
     classify: latin_char_type_id,
+    rewrite: None,
     space_type_id: Some(5),
     syllable_mark_type_id: None,
     // UD German-GSD has a word boundary inside a unit only in `km|²` and the
@@ -31,6 +32,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         qw: false,
         sy: false,
         sy_wide: false,
+        wd: false,
     },
     // A space is a word boundary in German.
     joint_spaces: false,

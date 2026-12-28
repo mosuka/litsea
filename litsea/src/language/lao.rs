@@ -11,6 +11,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     code: "lo",
     type_codes: TYPE_CODES,
     classify: lao_char_type_id,
+    rewrite: None,
     space_type_id: Some(8),
     syllable_mark_type_id: None,
     // Words split inside runs of letters, so dictionary words match anywhere.
@@ -25,6 +26,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         qw: true,
         sy: false,
         sy_wide: false,
+        wd: false,
     },
     // In the training corpus, a space between two words is a token of its own
     // and a space inside a word (the raw text has some) is part of the word,

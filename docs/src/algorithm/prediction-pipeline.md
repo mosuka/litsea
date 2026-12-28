@@ -91,7 +91,8 @@ on earlier boundary decisions:
    - For Vietnamese, the `SY` weights go to the two gaps around each run
      of spaces: the gap before its first space and the gap after its
      last. One pass finds the sentence's units (a maximal run of letters,
-     digits and combining marks, or any other character on its own) and
+     digits, combining marks and zero-width joiners and non-joiners, or
+     any other character on its own) and
      writes them lowercased into a reusable buffer; each run of spaces
      then renders its three feature strings once and probes a
      string-keyed table, adding each weight to both gaps. Like the `QW`
@@ -101,6 +102,10 @@ on earlier boundary decisions:
      instead: at the gap after each one, it takes the units on both sides
      and probes for the three strings, and for a model with `SY4` to `SY7`
      features for those four too, so a gap costs seven string probes.
+   - For Persian, each unit of the sentence, with the letters as they are
+     scored, is looked up once in a table that has the `WD1` weights of all
+     of its gaps, and each weight is added to its gap. This is a separate
+     function too, called only for a model with `WD1` features.
 2. **Sequential pass** -- at each position *i*, the score starts from the
    bias plus the precomputed static score, adds the weights of the 16
    tag-dependent templates (`UP*`, `BP*`, `UQ*`, `BQ*`, `TQ*`), and
@@ -222,8 +227,8 @@ With a user dictionary set (`Segmenter::with_user_dictionary` or
 
 1. Occurrences of registered words of two or more characters are found in
    the sentence. In some languages, such as English and Korean, only those
-   that neither start nor end inside a run of letters, digits and combining
-   marks are kept (issue #357; see [How Languages
+   that neither start nor end inside a run of letters, digits, combining marks
+   and zero-width joiners and non-joiners are kept (issue #357; see [How Languages
    Differ](../language-support/overview.md#how-languages-differ)).
    Overlapping occurrences are resolved leftmost-longest.
 2. With a gate, an occurrence is applied only if its flip ratio (the sum of

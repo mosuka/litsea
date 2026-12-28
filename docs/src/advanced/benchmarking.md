@@ -74,6 +74,8 @@ cargo bench --bench bench -- external_corpus
 | `russian-two-stage` | russian_pos.model | step_istoriya_odnoy_poezdki.txt |
 | `german` | german.model | der_prozess.txt |
 | `german-two-stage` | german_pos.model | der_prozess.txt |
+| `persian` | persian.model | masalek_al_mohsenin.txt |
+| `persian-two-stage` | persian_pos.model | masalek_al_mohsenin.txt |
 
 The `*-two-stage` benches were added alongside the [two-stage
 architecture](../algorithm/two-stage-tagging.md) (#147/#169).
@@ -103,6 +105,7 @@ external harness:
 | dom_casmurro.txt | ~379 KB | Dom Casmurro (Machado de Assis, 1899), Project Gutenberg eBook #55752, public domain — the 148 chapters, one paragraph per line, without their numbers and titles and the `_` and `**` marks, and with an em dash for the `--` of the transcription. It is in the spelling of its time (`elle`, `commigo`), so it measures speed only |
 | step_istoriya_odnoy_poezdki.txt | ~321 KB | Степь. История одной поездки (The Steppe, Anton Chekhov, 1888), ru.wikisource revision 5618373, public domain — the whole story, one paragraph per line, without the chapter numbers and the notes. It is in the spelling of today, with `«` `»`, and a no-break space before a dash |
 | der_prozess.txt | ~463 KB | Der Prozess (The Trial, Franz Kafka, 1925), Project Gutenberg eBook #69327, public domain — the ten chapters, one paragraph per line, without their headings and the afterword of the editor, Max Brod, which is still under copyright in the EU. It is in the spelling of its time (`daß`, `mußte`), with `„` `“` |
+| masalek_al_mohsenin.txt | ~552 KB | مسالک المحسنین (Masālek al-moḥsenin, Abd al-Rahim Talibov, 1323 AH, 1905-1906), fa.wikisource, public domain — the text of the book, one paragraph per line, without what the editor of the edition of 1977 added (a preface, footnotes and words in square brackets), the dedication and the headings |
 
 Numbers are comparable to, but not identical with, the published
 tokenizer-speed-bench figures, for two methodological reasons: Criterion

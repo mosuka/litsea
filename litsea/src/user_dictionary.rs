@@ -5,8 +5,8 @@
 //! scalar values, the same `u32` codes that `Segmenter::segment_into` packs
 //! into its context buffer, so matching walks the packed codes directly
 //! without decoding the sentence again. The matching semantics (in English,
-//! Vietnamese, Korean, French, Spanish, Portuguese, Russian and German only
-//! occurrences at unit boundaries, both edges of an occurrence forced to be
+//! Vietnamese, Korean, French, Spanish, Portuguese, Russian, German and Persian
+//! only occurrences at unit boundaries, both edges of an occurrence forced to be
 //! boundaries, no boundary inside it, leftmost-longest resolution of
 //! overlapping occurrences, and the optional gate) and the tag semantics are
 //! documented on [`UserDictionary`] and implemented in `crate::segmenter`.
@@ -15,7 +15,7 @@ use rustc_hash::FxHashMap;
 use unicode_normalization::UnicodeNormalization;
 
 use crate::error::{LitseaError, Result};
-use crate::normalize::{is_nfc, move_vietnamese_tones};
+use crate::normalize::{Rewrite, is_nfc};
 use crate::upos::Upos;
 
 /// Node id of the trie root.
@@ -41,10 +41,11 @@ fn single_char(word: &str) -> Option<char> {
 ///
 /// # Semantics
 ///
-/// - In English, Vietnamese, Korean, French, Spanish, Portuguese, Russian
-///   and German an occurrence must start and end at a unit boundary
-///   (issue #357): not between two characters of a run of letters, digits and
-///   combining marks (U+0300–U+036F). Their words are made of whole runs, so `York` is not
+/// - In English, Vietnamese, Korean, French, Spanish, Portuguese, Russian,
+///   German and Persian an occurrence must start and end at a unit boundary
+///   (issue #357): not between two characters of a run of letters, digits,
+///   combining marks (U+0300–U+036F) and zero-width joiners and non-joiners
+///   (U+200D and U+200C). Their words are made of whole runs, so `York` is not
 ///   applied inside `Yorkshire`, while it is next to a space or punctuation.
 ///   An occurrence refused this way takes part neither in the gate nor in
 ///   leftmost-longest. In the other languages, whose words split runs of
@@ -62,10 +63,12 @@ fn single_char(word: &str) -> Option<char> {
 ///   registered in NFD matches NFC text and the reverse. A Vietnamese
 ///   segmenter also moves the tone mark of an open syllable ending in
 ///   `oa`, `oe` or `uy` to the first vowel, in its input and in the
-///   dictionary it is given, so `hoà` and `hòa` are one word (two words
-///   that become one this way count once in [`len`](Self::len)). There is
-///   no case folding and no width normalization. [`contains`](Self::contains)
-///   and [`pos`](Self::pos) compare the same way. A word may contain a
+///   dictionary it is given, so `hoà` and `hòa` are one word, and a Persian
+///   segmenter reads the Arabic letters `ي`, `ى` and `ك` as `ی` and `ک`
+///   (two words that become one this way count once in [`len`](Self::len)).
+///   There is no case folding and no width normalization.
+///   [`contains`](Self::contains) and [`pos`](Self::pos) compare the same
+///   way. A word may contain a
 ///   space; for languages whose models emit spaces as tokens (Korean,
 ///   English), such a word becomes one token that contains the space.
 /// - A word of one character has no inside to keep together, so it never
@@ -151,16 +154,16 @@ pub struct UserDictionary {
     /// Optional flip-ratio gate in `0.0..=1.0`; `None` applies every
     /// occurrence.
     gate: Option<f64>,
-    /// Whether words and lookups also get the Vietnamese tone-mark
-    /// placement (#359), set by [`with_vietnamese_tones`](Self::with_vietnamese_tones).
-    vietnamese_tones: bool,
+    /// The rewriting of a language that words and lookups also get (#359),
+    /// set by [`with_rewrite`](Self::with_rewrite).
+    rewrite: Option<Rewrite>,
 }
 
 /// The characters a word is stored and looked up by (#359).
 enum Key<'a> {
-    /// The word's own characters: it is NFC and no tone rewrite applies.
+    /// The word's own characters: it is NFC and no rewriting applies.
     Word(&'a str),
-    /// The word's NFC form, with the Vietnamese tone rewrite if it applies.
+    /// The word's NFC form, with the rewriting of a language if one applies.
     Codes(Vec<u32>),
 }
 
@@ -206,14 +209,13 @@ impl UserDictionary {
             len: 0,
             max_len: 0,
             gate: None,
-            vietnamese_tones: false,
+            rewrite: None,
         }
     }
 
     /// Returns the key a word is stored and looked up by: its NFC form,
-    /// with the Vietnamese tone rewrite once
-    /// [`with_vietnamese_tones`](Self::with_vietnamese_tones) applied
-    /// (#359).
+    /// with the rewriting of a language once
+    /// [`with_rewrite`](Self::with_rewrite) applied (#359).
     ///
     /// # Arguments
     /// * `word` - The word.
@@ -222,28 +224,30 @@ impl UserDictionary {
     /// The key; the word itself when it is already NFC and no rewrite
     /// applies.
     fn key<'w>(&self, word: &'w str) -> Key<'w> {
-        if !self.vietnamese_tones && is_nfc(word) {
+        if self.rewrite.is_none() && is_nfc(word) {
             return Key::Word(word);
         }
         let mut codes: Vec<u32> = word.nfc().map(u32::from).collect();
-        if self.vietnamese_tones {
-            move_vietnamese_tones(&mut codes);
+        if let Some(rewrite) = self.rewrite {
+            rewrite(&mut codes);
         }
         Key::Codes(codes)
     }
 
-    /// Returns the dictionary with every word moved to the Vietnamese
-    /// tone-mark placement, and with later words and lookups moved the same
-    /// way (#359); a Vietnamese segmenter applies it to the dictionary it
-    /// is given.
+    /// Returns the dictionary with every word rewritten, and with later words
+    /// and lookups rewritten the same way (#359); the segmenter of a language
+    /// with a rewriting (Vietnamese and Persian) applies it to the dictionary
+    /// it is given.
     ///
     /// Two tagged words that become one keep the tag of one of them.
     ///
+    /// # Arguments
+    /// * `rewrite` - The rewriting of the language.
+    ///
     /// # Returns
-    /// The rebuilt dictionary, with the same gate and one-character
-    /// entries.
-    pub(crate) fn with_vietnamese_tones(mut self) -> Self {
-        if self.vietnamese_tones {
+    /// The rebuilt dictionary, with the same gate.
+    pub(crate) fn with_rewrite(self, rewrite: Rewrite) -> Self {
+        if self.rewrite.is_some_and(|applied| std::ptr::fn_addr_eq(applied, rewrite)) {
             return self;
         }
         let mut parents = vec![(ROOT, 0u32); self.terminal.len()];
@@ -251,9 +255,13 @@ impl UserDictionary {
             parents[child as usize] = (parent, code);
         }
         let mut rebuilt = Self::new();
-        rebuilt.vietnamese_tones = true;
+        rebuilt.rewrite = Some(rewrite);
         rebuilt.gate = self.gate;
-        rebuilt.char_tags = std::mem::take(&mut self.char_tags);
+        for (&c, &tag) in &self.char_tags {
+            let mut code = [u32::from(c)];
+            rewrite(&mut code);
+            rebuilt.char_tags.insert(char::from_u32(code[0]).unwrap_or(c), tag);
+        }
         rebuilt.len = rebuilt.char_tags.len();
         let mut codes = Vec::new();
         for (node, _) in self.terminal.iter().enumerate().filter(|&(_, &t)| t) {
@@ -265,7 +273,7 @@ impl UserDictionary {
                 at = parent;
             }
             codes.reverse();
-            move_vietnamese_tones(&mut codes);
+            rewrite(&mut codes);
             if let Some((terminal, _)) = rebuilt.insert_codes(&codes)
                 && let Some(&tag) = self.tags.get(&(node as u32))
             {
@@ -584,6 +592,7 @@ impl UserDictionary {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::normalize::{move_vietnamese_tones, use_persian_letters};
 
     fn codes(text: &str) -> Vec<u32> {
         text.chars().map(u32::from).collect()
@@ -872,13 +881,24 @@ mod tests {
     }
 
     #[test]
-    fn test_with_vietnamese_tones() {
+    fn test_with_rewrite_of_one_character() {
+        // The one-character entries are rewritten too (#463).
+        let mut dictionary = UserDictionary::new();
+        assert!(dictionary.add_with_pos("\u{0643}", Upos::X));
+        let dictionary = dictionary.with_rewrite(use_persian_letters);
+        assert_eq!(dictionary.len(), 1);
+        assert_eq!(dictionary.pos("\u{06A9}"), Some(Upos::X));
+        assert_eq!(dictionary.pos("\u{0643}"), Some(Upos::X));
+    }
+
+    #[test]
+    fn test_with_rewrite() {
         let mut dictionary = UserDictionary::from_words(["hoà bình", "hòa bình", "thuỷ sản"]);
         dictionary.add_with_pos("khoẻ", Upos::ADJ);
         dictionary.add_with_pos("ừ", Upos::INTJ);
         dictionary.set_gate(Some(0.5)).unwrap();
         assert_eq!(dictionary.len(), 5);
-        let dictionary = dictionary.with_vietnamese_tones();
+        let dictionary = dictionary.with_rewrite(move_vietnamese_tones);
         // `hoà bình` and `hòa bình` are now one word.
         assert_eq!(dictionary.len(), 4);
         for word in ["hoà bình", "hòa bình", "thuỷ sản", "thủy sản", "khoẻ", "khỏe"]
@@ -896,7 +916,7 @@ mod tests {
         assert_eq!(ends, vec![8]);
         // Later words get the placement too, and a second call changes
         // nothing.
-        let mut dictionary = dictionary.with_vietnamese_tones();
+        let mut dictionary = dictionary.with_rewrite(move_vietnamese_tones);
         assert!(!dictionary.add("hòa bình"));
         assert!(dictionary.add("uỷ ban"));
         assert!(dictionary.contains("ủy ban"));

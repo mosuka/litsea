@@ -118,6 +118,11 @@ Wikipedia の文です。GSD の test 分割は、ほとんどが研究用に限
 同じように直した GSD の test 分割での `german.model` の単語 F1 は 99.91% です
 （[ドイツ語](../language-support/german.md#学習済みモデル)を参照）。
 
+ペルシア語も同じプロトコルを使いますが、表にはありません。UD Persian-PerDT の test 分割が
+`resources/eval/` にないためです。その test 分割での `persian.model` の単語 F1 は 99.76%、
+境界 F1 は 99.91% で、空白と句読点の前後で切るだけの規則の単語 F1 は 98.10% です
+（コマンドは[ペルシア語](../language-support/persian.md#学習済みモデル)を参照）。
+
 古典中国語はここでは文ごとに採点しています。その test 分割は train 分割と作品を
 共有しているため、このスコアはモデルが学習で見た作品に対するものです。学習から
 除いた作品では、`classical_chinese.model` は平均 95.16%、作品ごとには 81.59% から

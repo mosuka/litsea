@@ -16,6 +16,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     // accented letters and the guillemets of typeset text.
     type_codes: TYPE_CODES,
     classify: latin_char_type_id,
+    rewrite: None,
     space_type_id: Some(5),
     syllable_mark_type_id: None,
     // On the dev splits 0.3% of the token boundaries fall inside a unit,
@@ -32,6 +33,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         qw: false,
         sy: false,
         sy_wide: false,
+        wd: false,
     },
     // A space is a word boundary in Portuguese; deciding both gaps together
     // gave the same scores as deciding them one by one (issue #465).

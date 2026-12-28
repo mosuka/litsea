@@ -195,6 +195,18 @@ echo "Sie kam am 3. Mai 1990 nach Köln." | litsea segment ./models/german.model
 Sie   kam   am   3.   Mai   1990   nach   Köln .
 ```
 
+**Persian:**
+
+```sh
+echo "این چیست؟ آن کتاب من است." | litsea segment ./models/persian.model
+```
+
+```text
+این   چی ست ؟   آن   کتاب   من   است .
+```
+
+`چیست` (what is) is two words, `چی` and `ست`.
+
 **Classical Tibetan:**
 
 ```sh
@@ -354,9 +366,9 @@ the share of the model's margin it would overturn is at most `RATIO`. With
 `--user-words-gate 0` the example above comes out as the model's own `雪 だる ま
 を 作る`, because the model disagrees with the word there.
 
-In languages whose words are made of whole runs of letters, digits and
-combining marks, such as English and Korean, an occurrence must start and
-end at the edge of such a run (issue #357; [How Languages
+In languages whose words are made of whole runs of letters, digits,
+combining marks and zero-width joiners and non-joiners, such as English and
+Korean, an occurrence must start and end at the edge of such a run (issue #357; [How Languages
 Differ](../language-support/overview.md#how-languages-differ) lists them):
 `New York` is applied next to a comma but not inside `New Yorkshire`.
 

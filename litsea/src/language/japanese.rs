@@ -10,6 +10,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     code: "ja",
     type_codes: TYPE_CODES,
     classify: japanese_char_type_id,
+    rewrite: None,
     space_type_id: None,
     syllable_mark_type_id: None,
     // Words split inside runs of letters (83% of the gold boundaries), so
@@ -24,6 +25,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         qw: false,
         sy: false,
         sy_wide: false,
+        wd: false,
     },
     joint_spaces: false,
 };

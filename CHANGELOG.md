@@ -113,6 +113,28 @@
   `external_corpus` and `segment_into` benches run both models on
   `resources/der_prozess.txt` (Kafka, ~463 KB, Project Gutenberg).
 
+- Persian (#463): `Language::Persian` (`persian`, `fa`) in the library, the CLI,
+  the C API and the ten bindings (`LITSEA_LANGUAGE_PERSIAN` = 16 in C,
+  `Language.PERSIAN` in Python and Java), with French's character types plus the
+  letters, digits and marks of the Arabic script
+  (`litsea/src/language/arabic.rs`, for other languages written in it). A pronoun
+  or a form of the copula attached to a word is a word of its own: `کتابش` (his
+  book) is `کتاب` and `ش`. For these, the new template `WD1` reads the whole
+  string between two spaces or marks; only Persian uses it. In every language that
+  applies user words at unit boundaries, a zero-width joiner or non-joiner is now
+  inside a unit, so a registered `کتاب` is not applied in `کتاب‌ها`. The segmenter reads
+  the Arabic letters `ي`, `ى` and `ك` as the Persian `ی` and `ک`, and returns the
+  words as they were written. The models are trained on the train split of UD
+  Persian-PerDT (CC BY-SA 4.0); see the License chapter of the documentation for
+  the terms of the treebank it was made from. `models/persian.model` (390 KB,
+  tag-free, not pruned) scores word F1 99.76% on the test split, and
+  `models/persian_pos.model` (4.5 MB, `full`) tagged word F1 94.66%. The test
+  split is not in `resources/eval`: the documentation has the commands that
+  rebuild it. `scripts/download_udtreebank.sh` takes `fa`, and `litsea corpus
+  join` also puts a sentence after one that ends with `؟`. The `external_corpus`
+  and `segment_into` benches run both models on
+  `resources/masalek_al_mohsenin.txt` (Talibov, ~552 KB, Persian Wikisource).
+
 - `Language::ALL`, every supported language in the order of the variants
   (#489).
 
@@ -206,8 +228,8 @@
 
 - The English, Korean and Vietnamese models, for segmentation and POS, are
   trained with some of the training sentences joined into one line, as are the
-  new French, Spanish, Portuguese, Russian and German ones (#501), and cut the
-  period that ends a sentence inside a line: `english.model` split `I went
+  new French, Spanish, Portuguese, Russian, German and Persian ones (#501), and
+  cut the period that ends a sentence inside a line: `english.model` split `I went
   home. She stayed.` with `home.` as one word. On the test splits with up to five
   sentences per line, word F1 rose from 94.54% to 98.50% in English, from
   99.82% to 99.90% in Korean and from 90.42% to 90.96% in Vietnamese. On lines

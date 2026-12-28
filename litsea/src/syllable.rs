@@ -75,14 +75,15 @@ impl UnitClass {
 
 /// Returns true for the characters a syllable is made of: letters, digits,
 /// combining diacritical marks (U+0300..=U+036F), which follow a base
-/// letter in decomposed input, and the signs written on Tibetan letters
-/// that Unicode does not count as alphabetic (issue #416).
+/// letter in decomposed input, the signs written on Tibetan letters that
+/// Unicode does not count as alphabetic (issue #416), and the zero-width
+/// non-joiner and joiner (U+200C and U+200D), which only change the shape of
+/// the letters around them (`می‌کند`, issue #463).
 ///
-/// ASCII and the blocks of Latin, Cyrillic, Korean and Tibetan letters are
-/// answered without `char::is_alphanumeric`, whose Unicode table search costs
-/// hundreds of instructions for Korean (issue #357) and Cyrillic (issue #467);
-/// every character of these blocks is a letter, which
-/// `test_is_syllable_char_fast_paths` checks.
+/// ASCII and the blocks of Latin, Cyrillic, Arabic, Korean and Tibetan letters
+/// are answered without `char::is_alphanumeric`, whose Unicode table search
+/// costs hundreds of instructions for Korean (issue #357) and Cyrillic (issue
+/// #467); `test_is_syllable_char_fast_paths` checks the ranges.
 #[inline]
 pub(crate) fn is_syllable_char(c: char) -> bool {
     if c.is_ascii() {
@@ -103,8 +104,8 @@ pub(crate) fn is_syllable_char(c: char) -> bool {
 }
 
 /// [`is_syllable_char`] for the characters outside its first blocks. Out of
-/// line, so the Cyrillic and Tibetan ranges do not make the callers slower for
-/// the other languages.
+/// line, so the Cyrillic, Arabic and Tibetan ranges do not make the callers
+/// slower for the other languages.
 #[inline(never)]
 fn is_other_syllable_char(c: char) -> bool {
     match c {
@@ -120,6 +121,8 @@ fn is_other_syllable_char(c: char) -> bool {
         | '\u{0F99}'..='\u{0FBC}' => true,
         // Cyrillic letters.
         '\u{0400}'..='\u{0481}' | '\u{048A}'..='\u{052F}' => true,
+        // Arabic letters, the marks on them and digits, and the two joiners.
+        '\u{0620}'..='\u{0657}' | '\u{0671}'..='\u{06D3}' | '\u{200C}' | '\u{200D}' => true,
         _ => c.is_alphanumeric(),
     }
 }
@@ -127,8 +130,8 @@ fn is_other_syllable_char(c: char) -> bool {
 /// Returns whether position `i` of a sentence, given as character codes, is
 /// a unit boundary (issue #357): the start or the end of the sentence, or a
 /// position whose two neighbors are not both syllable characters. A
-/// position between two characters of one run of letters, digits and
-/// combining marks is inside a unit.
+/// position between two characters of one run of letters, digits, combining
+/// marks and zero-width joiners and non-joiners is inside a unit.
 ///
 /// # Arguments
 /// * `codes` - The characters of the sentence as Unicode scalar values.
@@ -558,7 +561,8 @@ mod tests {
     fn test_is_syllable_char_fast_paths() {
         // The ranges answered without the Unicode tables give the same
         // answer as the general rule, for every Unicode scalar value. The
-        // signs on Tibetan letters are not alphabetic (#416).
+        // signs on Tibetan letters (#416) and the joiners (#463) are not
+        // alphabetic.
         let tibetan_signs =
             ['\u{0F35}', '\u{0F37}', '\u{0F39}', '\u{0F84}', '\u{0F86}', '\u{0F87}'];
         let differ: Vec<char> = (0..=u32::from(char::MAX))
@@ -567,7 +571,8 @@ mod tests {
                 is_syllable_char(c)
                     != (c.is_alphanumeric()
                         || ('\u{0300}'..='\u{036F}').contains(&c)
-                        || tibetan_signs.contains(&c))
+                        || tibetan_signs.contains(&c)
+                        || ['\u{200C}', '\u{200D}'].contains(&c))
             })
             .collect();
         assert!(differ.is_empty(), "{differ:?}");

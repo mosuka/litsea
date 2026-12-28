@@ -61,10 +61,11 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     code: "th",
     type_codes: TYPE_CODES,
     classify: thai_char_type_id,
+    rewrite: None,
     space_type_id: Some(8),
     syllable_mark_type_id: None,
     user_words_at_unit_boundaries: false,
-    templates: TemplateSet { wc: false, tw: true, qw: true, sy: false, sy_wide: false },
+    templates: TemplateSet { wc: false, tw: true, qw: true, sy: false, sy_wide: false, wd: false },
     joint_spaces: false,
 };
 ```
@@ -73,6 +74,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
 |-------|-----------------|
 | `name`, `code` | The names `FromStr` accepts. `Display` writes `name`. `code` is the ISO 639-1 code, or the ISO 639-3 code for a language without one |
 | `type_codes`, `classify`, `space_type_id` | The character types (Steps 3 and 4) |
+| `rewrite` | A function of `normalize.rs` that brings characters of the input to the form the models were trained on, such as the Arabic letters that some Persian text has for the Persian ones. The segmenter scores the text in that form and returns the words as they were written. `None` for most languages. NFC is applied to every language anyway |
 | `syllable_mark_type_id` | The type of the mark written after each syllable, such as the tsheg of Tibetan. The `SY` templates then fire at the gap after the mark instead of around a space. `None` for a language without one |
 | `user_words_at_unit_boundaries` | Whether a word of the user dictionary must start and end at the edge of a run of letters. True for languages whose words are made of whole units, such as English and Korean |
 | `templates` | The optional template groups (Step 5) |
@@ -143,21 +145,24 @@ const TYPE_CODES: &[&str] = &["O", "P", "A", "N", "C", "L", "F", "M", "W"];
 
 `Language::char_type_id()` reads a table of the BMP for characters up to U+FFFF, built from the classification function on first use, and calls the function above it. `char_type()` is derived from `char_type_id()` and the type codes, so string codes and numeric ids cannot drift apart.
 
-## Step 5: Decide on WC, TW, QW and SY Feature Inclusion
+## Step 5: Decide on WC, TW, QW, SY and WD Feature Inclusion
 
 The feature templates are defined once in `packed_model.rs` (`TEMPLATES`):
-38 base templates every language uses, and four optional groups, the
+38 base templates every language uses, and five optional groups, the
 `WC1`--`WC4` char/type mixed templates, the `TW1`--`TW4` character
 trigram templates (issue #336), the `QW1`--`QW3` character 4-gram
-templates (issue #343) and the `SY1`--`SY3` syllable templates
+templates (issue #343), the `SY1`--`SY3` syllable templates
 (issue #333), which read the whole units around a space, or on both sides
 of a mark that ends each syllable (`syllable_mark_type_id`). `sy_wide` adds
-`SY4`--`SY7` (issue #416), which read the second unit on each side. The
+`SY4`--`SY7` (issue #416), which read the second unit on each side. The fifth is
+`WD1` (issue #463), which reads the whole string between two spaces or marks and
+the place of the gap in it. The `SY` templates and `WD1` have code of their own
+(`syllable.rs`, `whole_word.rs`), since a unit has no fixed length. The
 `templates` field of the language's settings decides which optional groups it uses.
 Thai's, for example:
 
 ```rust
-templates: TemplateSet { wc: false, tw: true, qw: true, sy: false, sy_wide: false },
+templates: TemplateSet { wc: false, tw: true, qw: true, sy: false, sy_wide: false, wd: false },
 ```
 
 Every language names every group -- adding a template group without a
@@ -188,6 +193,11 @@ Classical Tibetan, which writes a mark after each syllable: it raised the
 Word F1 on texts held out of training by about 3 points (see [Language
 Support
 Overview](overview.md#why-vietnamese-and-classical-tibetan-have-sy-features)).
+Issue #463 added `WD1` for Persian, which is written with spaces but attaches
+pronouns to the word before them. For such a language, count the word boundaries
+of the treebank that have no space and no punctuation, and score a model on those
+alone too: a gain there hardly shows in the Word F1 (see
+[Persian](persian.md#words-that-meet-without-a-space)).
 As a starting heuristic: if your language's character types have enough
 variety to make WC features informative, include them; if your type
 system is low-entropy (like Korean's/English's dominant "SN"/"A" or
@@ -263,7 +273,7 @@ hyphens of compounds, and sentences cut in two after the number of a day, so
 the German corpus is mended first (`litsea-cli/src/corpus/mend.rs`; see
 [German](german.md#the-text-of-the-treebank)).
 
-`scripts/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`, `fr`, `fr-parisstories`, `fr-rhapsodie`, `es`, `es-gsd`, `pt`, `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks`, `pt-alienista`, `ru`, `ru-taiga`, `de`, `de-pud`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no `r2.19` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK and German-PUD, which have only a test split, it prints the path of the test split.
+`scripts/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`, `fr`, `fr-parisstories`, `fr-rhapsodie`, `es`, `es-gsd`, `pt`, `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks`, `pt-alienista`, `ru`, `ru-taiga`, `de`, `de-pud`, `fa`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no `r2.19` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK and German-PUD, which have only a test split, it prints the path of the test split.
 
 **If the source treebank has multiword tokens (contractions, clitics),
 check how many of them `litsea corpus convert` keeps whole.** UD CoNLL-U
@@ -320,14 +330,15 @@ litsea train -l english --tag-free --epochs 100 --prune 7500 corpus.tsv models/e
 [Training Procedure](../pre-trained-models.md#training-procedure) has the
 command of every bundled model.
 
-Do not guess the epoch count or the tag-free/WC/TW/QW/SY decisions -- run a
+Do not guess the epoch count or the tag-free/WC/TW/QW/SY/WD decisions -- run a
 sweep on a held-out **dev** split (never the test split, which should be
 touched only once at the end). `litsea train --dev` scores every epoch count
 in one run; for the size, try several values of `--prune` (see
 [Pruning](../training-guide/training-models.md#pruning)). Compare
 tag-free vs. tagged and (per Step 5) WC vs. no-WC, TW vs. no-TW, QW vs.
 no-QW and, for a language that separates syllables with spaces or a mark, SY vs.
-no-SY at the best epoch count for each. English's sweep before `TW`, for example, found
+no-SY, or, for one that attaches words to others, WD vs. no-WD at the best epoch
+count for each. English's sweep before `TW`, for example, found
 quality peaking at 20 epochs and degrading slightly beyond it, and with
 `TW` (issue #336) the pick moved to 100 epochs pruned to 10,000 features
 -- a one-shot low-epoch run would
@@ -423,7 +434,8 @@ corpus, and name the file `<language>_<treebank>_test.txt`.
 If the license of the data does not allow redistributing its sentences,
 leave the gold files out and document the commands that rebuild them
 instead, as for Lao, whose source websites gave no stated rights (see
-[Lao](lao.md#rebuilding-the-gold-files)).
+[Lao](lao.md#rebuilding-the-gold-files)), and for Persian (see
+[Persian](persian.md#pre-trained-models)).
 
 Update `resources/eval/README.md` with the new file(s) and their
 provenance/license (UD treebanks are typically CC BY-SA 4.0, distinct from
@@ -447,7 +459,7 @@ language is added; the table says which.
 | `litsea-wasm/tests/web.rs` | The name in `MODELS` | The browser tests |
 | `litsea/tests/common/bundled.rs` | The benchmark corpus, a file under `resources/` (a public-domain text of a similar size to the others). The benchmarks and the tests on real text use it | `test_tag_differential_bundled_models`, with a POS model |
 | `litsea/tests/golden.rs` | A golden test for each model (see below) | `test_every_model_has_a_golden_test` |
-| `litsea/src/packed_model.rs` | The expected templates in `test_templates_for_language_gating`: the 38 base templates plus the `WC`, `TW` and `QW` groups; `SY` and the joint decision of spaces are in the loop at its end | The test itself |
+| `litsea/src/packed_model.rs` | The expected templates in `test_templates_for_language_gating`: the 38 base templates plus the `WC`, `TW` and `QW` groups; `SY`, `WD` and the joint decision of spaces are in the loop at its end | The test itself |
 | `litsea/src/word_features.rs` | A text in `test_writer_parser_round_trip` | The test itself |
 | `litsea-c/src/language.rs` | The next `LITSEA_LANGUAGE_*` constant; then run `make header-litsea-c` | `the_header_has_the_constant_of_every_language` |
 | `litsea-go/language.go` | A `Language` constant | `TestThePackageUsesTheWholeCAPI`, `TestLanguages` |

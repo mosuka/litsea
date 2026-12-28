@@ -36,6 +36,7 @@ use rustc_hash::FxHashMap;
 use crate::language::Language;
 use crate::model::boundary::BoundaryModel;
 use crate::syllable::syllable_feature_group;
+use crate::whole_word::{WordWeights, has_word_prefix, is_word_feature};
 
 /// Boundary-tag id for "U" (unknown / padding).
 pub(crate) const TAG_U: u8 = 0;
@@ -101,6 +102,9 @@ pub(crate) enum TemplateGroup {
     /// `SY4..SY7`: the second syllable on each side (#416), alone and with
     /// the first. Outside [`TEMPLATES`], as `Sy`.
     SyWide,
+    /// `WD1`: the whole unit a gap is in (#463). Not a slot template: it is
+    /// rendered and scored by `crate::whole_word`, outside [`TEMPLATES`].
+    Wd,
 }
 
 /// One feature template: a distinct prefix plus an ordered slot list.
@@ -472,7 +476,17 @@ fn renders(template: &Template, feature: &str) -> bool {
 /// with the prefix of a template, whatever the language, and the `:`
 /// separator.
 pub(crate) fn is_template_feature(feature: &str) -> bool {
-    syllable_feature_group(feature).is_some() || TEMPLATES.iter().any(|t| renders(t, feature))
+    unslotted_feature_group(feature).is_some() || TEMPLATES.iter().any(|t| renders(t, feature))
+}
+
+/// Returns the group of the template outside [`TEMPLATES`] that `feature` is a
+/// string of (`SY*` or `WD1`), or `None` if it is a string of no such template.
+/// Reads the prefix only.
+fn unslotted_feature_group(feature: &str) -> Option<TemplateGroup> {
+    if has_word_prefix(feature) {
+        return Some(TemplateGroup::Wd);
+    }
+    syllable_feature_group(feature)
 }
 
 /// The template groups a language uses, beyond the [`TemplateGroup::Base`]
@@ -493,6 +507,9 @@ pub(crate) struct TemplateSet {
     /// Whether the `SY4..SY7` syllable templates are used too. Only read
     /// when `sy` is true.
     pub(crate) sy_wide: bool,
+    /// Whether the template `WD1` is used (rendered by `crate::whole_word`,
+    /// not by [`TemplateSet::templates`]).
+    pub(crate) wd: bool,
 }
 
 impl TemplateSet {
@@ -505,6 +522,7 @@ impl TemplateSet {
         qw: true,
         sy: true,
         sy_wide: true,
+        wd: true,
     };
 
     /// Returns true when `template`'s group is in this set.
@@ -521,6 +539,7 @@ impl TemplateSet {
             TemplateGroup::Qw => self.qw,
             TemplateGroup::Sy => self.sy,
             TemplateGroup::SyWide => self.sy && self.sy_wide,
+            TemplateGroup::Wd => self.wd,
         }
     }
 
@@ -599,8 +618,9 @@ impl FeatureParser {
     /// Returns whether a position of a text of the language can have the
     /// feature. [`PackedModel::build`] would drop it otherwise.
     pub(crate) fn is_feature(&mut self, feature: &str) -> bool {
-        if let Some(group) = syllable_feature_group(feature) {
-            return self.templates.contains_group(group);
+        if let Some(group) = unslotted_feature_group(feature) {
+            return self.templates.contains_group(group)
+                && (group != TemplateGroup::Wd || is_word_feature(feature));
         }
         self.keys.clear();
         parse_feature_keys(self.language, self.templates, feature, &mut self.keys);
@@ -705,6 +725,8 @@ pub(crate) struct PackedModel {
     /// Whether `sy` has a weight of a wide template (`SY4..SY7`, #416); the
     /// scorer renders those strings only then.
     pub(crate) sy_wide: bool,
+    /// The weights of `WD1` (#463), by unit. Empty unless the language uses it.
+    pub(crate) wd: WordWeights,
     /// Type id -> `[UC1..UC6]` weights: the scatter twin of the `UC*`
     /// dense tables (one direct index per position).
     pub(crate) uc: Vec<[f64; 6]>,
@@ -832,14 +854,20 @@ impl PackedModel {
         let mut qw: FxHashMap<u128, [f64; 3]> = FxHashMap::default();
         let mut sy: FxHashMap<String, f64> = FxHashMap::default();
         let mut sy_wide = false;
+        let mut wd = WordWeights::default();
         let mut dense: Vec<Vec<f64>> = TEMPLATES
             .iter()
             .map(|t| if t.is_dense() { vec![0.0; t.dense_size(type_radix)] } else { Vec::new() })
             .collect();
         let mut keys = Vec::new();
         for (feature, weight) in model.weights() {
-            if let Some(group) = syllable_feature_group(feature) {
-                if set.contains_group(group) {
+            if let Some(group) = unslotted_feature_group(feature) {
+                if !set.contains_group(group) {
+                    continue;
+                }
+                if group == TemplateGroup::Wd {
+                    wd.insert(feature, weight);
+                } else {
                     sy_wide |= group == TemplateGroup::SyWide;
                     sy.insert(feature.to_string(), weight);
                 }
@@ -924,6 +952,7 @@ impl PackedModel {
             qw,
             sy,
             sy_wide,
+            wd,
             uc,
             bc,
             tc,
@@ -1004,6 +1033,7 @@ mod tests {
             (Language::Portuguese, with(&tw)),
             (Language::Russian, with(&tw)),
             (Language::German, with(&tw)),
+            (Language::Persian, with(&tw)),
         ];
         let languages: Vec<Language> = expected.iter().map(|(language, _)| *language).collect();
         assert_eq!(languages, Language::ALL, "a language has no expected templates");
@@ -1029,6 +1059,8 @@ mod tests {
             let tibetan = language == Language::ClassicalTibetan;
             assert_eq!(language.templates().sy, vietnamese || tibetan, "{language}");
             assert_eq!(language.templates().sy_wide, tibetan, "{language}");
+            // WD1 is outside TEMPLATES too, and only Persian uses it (#463).
+            assert_eq!(language.templates().wd, language == Language::Persian, "{language}");
             let joint = vietnamese || language == Language::Lao;
             assert_eq!(language.joint_spaces(), joint, "{language}");
         }
@@ -1048,11 +1080,23 @@ mod tests {
 
     #[test]
     fn test_is_template_feature() {
-        for f in ["UW1:あ", "TQ1:UOOI", "QW3:あいうE1", "SY1:", "SY7:ང ས", "UW1:"] {
+        for f in ["UW1:あ", "TQ1:UOOI", "QW3:あいうE1", "SY1:", "SY7:ང ས", "UW1:", "WD1:کتاب ش"]
+        {
             assert!(is_template_feature(f), "{f}");
         }
         for f in [
-            "TW1", "TW5:abc", "XTW1:abc", "SY1", "SY8:hôm", "SY0:hôm", "sy1:hôm", "12:30", "",
+            "TW1",
+            "TW5:abc",
+            "XTW1:abc",
+            "SY1",
+            "SY8:hôm",
+            "SY0:hôm",
+            "sy1:hôm",
+            "12:30",
+            "",
+            "WD1",
+            "WD2:کتاب ش",
+            "wd1:کتاب ش",
         ] {
             assert!(!is_template_feature(f), "{f}");
         }
@@ -1323,6 +1367,10 @@ mod tests {
             (Language::Chinese, "QW2:中国人民"),
             (Language::Korean, "QW3:하나둘셋"),
             (Language::English, "QW1:word"),
+            // WD1 is not part of the English set
+            (Language::English, "WD1:a b"),
+            // A unit has no gap at its edge
+            (Language::Persian, "WD1:ab "),
             // Unknown prefix
             (Language::Japanese, "ZZZ:x"),
             // A known prefix followed by more than the ':' separator
@@ -1355,6 +1403,7 @@ mod tests {
             assert!(parser.is_feature("UW4:a"), "{language}");
             assert!(!parser.is_feature("UW4:"), "{language}");
         }
+        assert!(FeatureParser::new(Language::Persian).is_feature("WD1:a b"));
     }
 
     #[test]
@@ -1393,6 +1442,7 @@ mod tests {
                     qw,
                     sy: false,
                     sy_wide: false,
+                    wd: false,
                 },
                 &model,
             );
@@ -1425,6 +1475,25 @@ mod tests {
         };
         let packed = PackedModel::build(Language::Vietnamese, without, &model);
         assert!(packed.sy.is_empty());
+        assert_eq!(packed.uw.len(), 1);
+    }
+
+    #[test]
+    fn test_packed_model_build_keeps_word_features_of_the_set() {
+        // WD1 lines (#463) go to their own table for a set with WD1; without
+        // it they compile to nothing. Either way the others compile as usual.
+        let model = "WD1:کتاب ش\t0.5\nUW4:ش\t0.25\n0.0\n";
+        let model = BoundaryModel::from_text(model);
+        let persian = Language::Persian;
+        let packed = PackedModel::build(persian, persian.templates(), &model);
+        assert!(!packed.wd.is_empty());
+        assert_eq!(packed.uw.len(), 1);
+        let without = TemplateSet {
+            wd: false,
+            ..persian.templates()
+        };
+        let packed = PackedModel::build(persian, without, &model);
+        assert!(packed.wd.is_empty());
         assert_eq!(packed.uw.len(), 1);
     }
 

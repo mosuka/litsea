@@ -10,7 +10,10 @@ use std::collections::HashSet;
 
 use crate::language::Language;
 use crate::packed_model::{Slot, TemplateSet};
-use crate::syllable::{UnitClass, push_unit_text, units_around_gap, write_syllable_features};
+use crate::syllable::{
+    UnitClass, is_syllable_char, push_unit_text, units_around_gap, write_syllable_features,
+};
+use crate::whole_word::{unit_around_gap, write_word_feature};
 
 /// Writes the features of a language.
 #[derive(Debug)]
@@ -168,6 +171,16 @@ impl FeatureWriter {
                     &mut buf,
                     sink,
                 );
+            }
+        }
+        // WD1: the unit the gap is in, with the place of the gap (#463).
+        if self.templates.wd {
+            let real = 3..chars.len() - 3;
+            let in_unit = |q: usize| real.contains(&q) && chars[q].chars().all(is_syllable_char);
+            if let Some((start, end)) = unit_around_gap(i, in_unit) {
+                let (before, after) = (&chars[start..i], &chars[i..end]);
+                write_word_feature(before.iter().copied(), after.iter().copied(), &mut buf);
+                sink(&buf);
             }
         }
     }
@@ -358,6 +371,7 @@ mod tests {
                 qw: false,
                 sy: false,
                 sy_wide: false,
+                wd: false,
             }),
             4,
             &tags,
@@ -371,6 +385,7 @@ mod tests {
                 qw: false,
                 sy: false,
                 sy_wide: false,
+                wd: false,
             }),
             4,
             &tags,
@@ -405,6 +420,7 @@ mod tests {
                     qw: false,
                     sy: false,
                     sy_wide: false,
+                    wd: false,
                 },
             ),
             (
@@ -414,6 +430,7 @@ mod tests {
                     qw: true,
                     sy: false,
                     sy_wide: false,
+                    wd: false,
                 },
                 TemplateSet {
                     wc: false,
@@ -421,6 +438,7 @@ mod tests {
                     qw: false,
                     sy: false,
                     sy_wide: false,
+                    wd: false,
                 },
             ),
         ];
@@ -556,6 +574,37 @@ mod tests {
         let english = FeatureWriter::new(Language::English);
         let attrs = written(&english, 6, &tags, &chars, &types);
         assert!(!attrs.iter().any(|a| a.starts_with("SY")), "{attrs:?}");
+    }
+
+    #[test]
+    fn test_write_attributes_word_strings_persian() {
+        // #463: inside a unit, the attributes end with WD1, the whole unit with
+        // the place of the gap; at its edges and next to a mark they have none.
+        // The zero-width non-joiner is inside the unit. English never writes it.
+        let sentence = "از کتاب\u{200C}ش؟";
+        let writer = FeatureWriter::new(Language::Persian);
+        let (chars, types) = writer.sentence_context(sentence);
+        let tags = vec!["U"; chars.len()];
+        let word = |writer: &FeatureWriter, i: usize| -> Vec<String> {
+            let attrs = written(writer, i, &tags, &chars, &types);
+            attrs.into_iter().filter(|a| a.starts_with("WD")).collect()
+        };
+        let expected: [(usize, &[&str]); 9] = [
+            (4, &["WD1:ا ز"]),
+            (5, &[]),
+            (6, &[]),
+            (7, &["WD1:ک تاب\u{200C}ش"]),
+            (8, &["WD1:کت اب\u{200C}ش"]),
+            (9, &["WD1:کتا ب\u{200C}ش"]),
+            (10, &["WD1:کتاب \u{200C}ش"]),
+            (11, &["WD1:کتاب\u{200C} ش"]),
+            (12, &[]),
+        ];
+        assert_eq!(chars.len(), 13 + 3);
+        for (i, features) in expected {
+            assert_eq!(word(&writer, i), features, "position {i}");
+        }
+        assert!(word(&FeatureWriter::new(Language::English), 7).is_empty());
     }
 
     #[test]

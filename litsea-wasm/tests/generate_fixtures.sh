@@ -48,6 +48,7 @@ sentences=(
   $'portuguese\tEla tornou-se médica em 2010.'
   $'russian\tОн родился в 1990 году в Москве.'
   $'german\tSie kam am 3. Mai 1990 nach Köln.'
+  $'persian\tکتابش را به من داد.'
 )
 
 # language <TAB> model <TAB> mode <TAB> words <TAB> sentence, where mode is
