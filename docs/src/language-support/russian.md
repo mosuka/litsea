@@ -236,7 +236,7 @@ others are not (see [below](#license-of-the-training-data)). These commands
 rebuild that of Taiga and score the models on it:
 
 ```sh
-train=$(bash scripts/download_udtreebank.sh -l ru-taiga -o /tmp)
+train=$(bash scripts/corpus/download_udtreebank.sh -l ru-taiga -o /tmp)
 test="${train%-train-a.conllu}-test.conllu"
 litsea corpus convert "$test" /tmp/russian_test.tsv
 litsea evaluate models/russian.model /tmp/russian_test.tsv

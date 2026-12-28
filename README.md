@@ -168,22 +168,22 @@ POS model training uses [Universal Dependencies](https://universaldependencies.o
 
 ### Step 1: Prepare corpus from UD Treebank
 
-Use `scripts/download_udtreebank.sh` to download a UD Treebank and `litsea corpus convert` to make a corpus from it:
+Use `scripts/corpus/download_udtreebank.sh` to download a UD Treebank and `litsea corpus convert` to make a corpus from it:
 
 ```sh
 # Download UD Treebank and get CoNLL-U file path
-conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
+conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l ja -o /tmp)
 
 # Make a corpus
 ./target/release/litsea corpus convert --format space "$conllu_file" ./pos_corpus.txt
 ```
 
-`-l` takes the code of a language, such as `ja` (the default) or `en`; [Preparing a Corpus](docs/src/training-guide/preparing-corpus.md) has the codes and the treebanks. The Lao corpora come from HVULao_NLP instead, through `scripts/download_hvulao.sh` and `scripts/corpus_hvulao.py` (see [Lao](docs/src/language-support/lao.md)), and the Classical Tibetan ones from Tibetan in Digital Communication, through `scripts/download_tibetan.sh` and `scripts/corpus_tibetan.py` (see [Classical Tibetan](docs/src/language-support/classical-tibetan.md)). The script clones UD release r2.19, the release the bundled POS models (`models/*_pos.model`) were trained on; pass `-r` to clone another release tag.
+`-l` takes the code of a language, such as `ja` (the default) or `en`; [Preparing a Corpus](docs/src/training-guide/preparing-corpus.md) has the codes and the treebanks. The Lao corpora come from HVULao_NLP instead, through `scripts/corpus/download_hvulao.sh` and `scripts/corpus/corpus_hvulao.py` (see [Lao](docs/src/language-support/lao.md)), and the Classical Tibetan ones from Tibetan in Digital Communication, through `scripts/corpus/download_tibetan.sh` and `scripts/corpus/corpus_tibetan.py` (see [Classical Tibetan](docs/src/language-support/classical-tibetan.md)). The script clones UD release r2.19, the release the bundled POS models (`models/*_pos.model`) were trained on; pass `-r` to clone another release tag.
 
 `--format space` is for a language written without spaces. For a language whose text has spaces, such as Korean or English, leave it out: the corpus then has tabs between the words, and a literal space token wherever the original text had one. The bundled models of these languages are trained on this space-preserving corpus (issue #198; [How Languages Differ](docs/src/language-support/overview.md#how-languages-differ) lists them):
 
 ```sh
-conllu_file=$(bash scripts/download_udtreebank.sh -l en -o /tmp)
+conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l en -o /tmp)
 ./target/release/litsea corpus convert "$conllu_file" ./pos_corpus.tsv
 ```
 
@@ -209,10 +209,10 @@ See [Two-Stage Tagging](docs/src/algorithm/two-stage-tagging.md) for the archite
 
 ## How to split text into sentences
 
-Use the `scripts/split_sentences.sh` shell script to split text into sentences using regex-based rules. Each input line is treated as a paragraph and split into individual sentences:
+Use the `scripts/corpus/split_sentences.sh` shell script to split text into sentences using regex-based rules. Each input line is treated as a paragraph and split into individual sentences:
 
 ```sh
-echo "これはテストです。次の文です。" | bash scripts/split_sentences.sh -l ja
+echo "これはテストです。次の文です。" | bash scripts/corpus/split_sentences.sh -l ja
 ```
 
 The `-l` flag is currently accepted but unused; the splitting rules are language-independent.

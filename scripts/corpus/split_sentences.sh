@@ -14,8 +14,8 @@
 #   - Western punctuation followed by whitespace or end of line: . ! ?
 #
 # Usage:
-#   echo "彼は「こんにちは。太郎です。」と言った。" | bash scripts/split_sentences.sh -l ja
-#   echo "First sentence. Second sentence." | bash scripts/split_sentences.sh -l en
+#   echo "彼は「こんにちは。太郎です。」と言った。" | bash scripts/corpus/split_sentences.sh -l ja
+#   echo "First sentence. Second sentence." | bash scripts/corpus/split_sentences.sh -l en
 
 usage() {
     echo "Usage: $0 [-h] [-l language]"

@@ -20,7 +20,7 @@ usage() {
     echo "Digital Communication with words and POS tags, at the commit the bundled"
     echo "Classical Tibetan models were built from"
     echo "(${commit}), and print the path to its"
-    echo "directory. Turn it into corpora with scripts/corpus_tibetan.py."
+    echo "directory. Turn it into corpora with scripts/corpus/corpus_tibetan.py."
     echo ""
     echo "  -o output_dir  Directory to download the corpus into (default: current directory)"
     echo ""

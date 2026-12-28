@@ -18,7 +18,7 @@ usage() {
     echo "Download HVULao_NLP, a Lao word segmentation and POS dataset, at the"
     echo "commit the bundled Lao models were built from (${commit}), and print"
     echo "the path to its directory."
-    echo "Turn it into corpora with scripts/corpus_hvulao.py."
+    echo "Turn it into corpora with scripts/corpus/corpus_hvulao.py."
     echo ""
     echo "  -o output_dir  Directory to download HVULao_NLP into (default: current directory)"
     echo ""

@@ -130,8 +130,8 @@ POS (mean Tagged Word F1 of the folds):
 The corpus is
 [classical-tibetan-corpus](https://github.com/tibetan-nlp/classical-tibetan-corpus)
 at commit ef1be0ab: CoNLL-U files with words and UPOS tags, and the raw text
-of each page. `scripts/download_tibetan.sh` fetches it and
-`scripts/corpus_tibetan.py` builds the corpora.
+of each page. `scripts/corpus/download_tibetan.sh` fetches it and
+`scripts/corpus/corpus_tibetan.py` builds the corpora.
 
 - **Spaces.** The CoNLL-U files say `SpaceAfter=No` between two shads where
   the text has a space. Without the spaces, all 991 pages are the same in the
@@ -208,8 +208,8 @@ other data, and the held-out numbers above can be measured again with it.
 The scripts write it as follows:
 
 ```sh
-tib=$(bash scripts/download_tibetan.sh -o /tmp)
-scripts/corpus_tibetan.py --pos --part tail --lines pages "$tib" classical_tibetan_tidc_test.tsv
+tib=$(bash scripts/corpus/download_tibetan.sh -o /tmp)
+scripts/corpus/corpus_tibetan.py --pos --part tail --lines pages "$tib" classical_tibetan_tidc_test.tsv
 ```
 
 ## User Dictionary

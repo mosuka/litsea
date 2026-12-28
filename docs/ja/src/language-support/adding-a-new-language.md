@@ -164,7 +164,7 @@ Litseaは2種類のコーパスプロトコルをサポートしており、ど�
 対象言語が単語間にスペースを入れて表記される場合（英語のように。韓国語の語節間の慣習とは異なりますが、根底にある理由は同じです）は、空白保持プロトコルを使用します:
 
 ```sh
-conllu_file=$(bash scripts/download_udtreebank.sh -l en -o /tmp)
+conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l en -o /tmp)
 litsea corpus convert "$conllu_file" corpus.tsv
 litsea train -l english --tag-free corpus.tsv my.model
 ```
@@ -217,7 +217,7 @@ UD German-GSD は、複合語のハイフンの周りに空白があり、一部
 インドネシア語のコーパスでも、同じ理由で先に直しています
 （[インドネシア語](indonesian.md#ツリーバンクのテキスト)を参照）。
 
-`scripts/download_udtreebank.sh` が扱えるのは、スクリプトに列挙されたツリーバンク（`-l` の `ja`・`ko`・`zh`・`zh-hans`・`en`・`th`・`lzh`・`vi`・`yue`・`fr`・`fr-parisstories`・`fr-rhapsodie`・`es`・`es-gsd`・`pt`・`pt-bosque`・`pt-petrogold`・`pt-portjur`・`pt-dantestocks`・`pt-alienista`・`ru`・`ru-taiga`・`de`・`de-pud`・`fa`・`id`・`id-csui`・`id-pud`）だけで、それ以外のコードは拒否します。新しい言語では、そのツリーバンクの `ud_repo` と `ud_prefix` を設定する `case` アームを追加し、スクリプトの使い方とエラーのメッセージを更新するか、UD ツリーバンクを自分で clone して CoNLL-U ファイルを直接使ってください。スクリプトは、列挙したどのツリーバンクでもリリース r2.19 を clone します。新しいツリーバンクに `r2.19` のタグがない場合（後のリリースで UD に加わった場合など）は、そのツリーバンクにあるリリースのタグを `-r` で指定してください。スクリプトが出力するのは train split のパス（`<ud_prefix>-train.conllu`）です。手順9で使う test split は、同じディレクトリにある `<ud_prefix>-test.conllu` です。test split しかない UD Cantonese-HK、German-PUD、Indonesian-PUD では、test split のパスを出力します。
+`scripts/corpus/download_udtreebank.sh` が扱えるのは、スクリプトに列挙されたツリーバンク（`-l` の `ja`・`ko`・`zh`・`zh-hans`・`en`・`th`・`lzh`・`vi`・`yue`・`fr`・`fr-parisstories`・`fr-rhapsodie`・`es`・`es-gsd`・`pt`・`pt-bosque`・`pt-petrogold`・`pt-portjur`・`pt-dantestocks`・`pt-alienista`・`ru`・`ru-taiga`・`de`・`de-pud`・`fa`・`id`・`id-csui`・`id-pud`）だけで、それ以外のコードは拒否します。新しい言語では、そのツリーバンクの `ud_repo` と `ud_prefix` を設定する `case` アームを追加し、スクリプトの使い方とエラーのメッセージを更新するか、UD ツリーバンクを自分で clone して CoNLL-U ファイルを直接使ってください。スクリプトは、列挙したどのツリーバンクでもリリース r2.19 を clone します。新しいツリーバンクに `r2.19` のタグがない場合（後のリリースで UD に加わった場合など）は、そのツリーバンクにあるリリースのタグを `-r` で指定してください。スクリプトが出力するのは train split のパス（`<ud_prefix>-train.conllu`）です。手順9で使う test split は、同じディレクトリにある `<ud_prefix>-test.conllu` です。test split しかない UD Cantonese-HK、German-PUD、Indonesian-PUD では、test split のパスを出力します。
 
 **元のツリーバンクに複数語トークン（短縮形、接語）が含まれる場合は、そのうちいくつを `litsea corpus convert` が分けずに 1 トークンのまま残すかを確認してください。** UD CoNLL-U では、英語の `don't` のような短縮形を、間にスペースを持たない2つの単語行（`do`、`n't`）をカバーする*範囲*行（例: `3-4  don't`）として表現します。`litsea corpus convert` は、全言語に共通の 1 つの規則で範囲行を特別扱いします:
 
@@ -263,7 +263,7 @@ Chinese-GSD の train split（書き言葉の標準中国語）を加えると�
 
 データは UD ツリーバンクでなくてもかまいません。ラオ語は HVULao_NLP で学習して
 います。このデータセットは、生の文と分割した文を別々のファイルで、独自の
-タグセットとともに提供しています: `scripts/corpus_hvulao.py` が 2 つを組にし、
+タグセットとともに提供しています: `scripts/corpus/corpus_hvulao.py` が 2 つを組にし、
 生のテキストの空白を分割したテキストに写し、タグを品詞モデルのタグセットである
 UPOS に対応付けます（[ラオ語](lao.md#学習コーパス)を参照）。こうした
 データセットには dev split がありません。学習データから連続したブロックで
@@ -361,7 +361,7 @@ mdbook build docs/ja
 - 新しい `language-support/<language>.md` ページ（[英語](english.md)または[韓国語](korean.md)をテンプレートとして使用）と `docs/src/SUMMARY.md` のエントリ（および `docs/ja/src/SUMMARY.md` のミラー）
 - `algorithm/character-type-classification.md` -- その言語の節
 - `pre-trained-models.md` -- モデルカードに加え、該当する場合は「タグなし（pointwise）モデル」と「二段構成の品詞推定モデル」の比較表
-- `scripts/download_udtreebank.sh` -- コーパスが UD ツリーバンクの場合は、そのヘルプ（手順6）
+- `scripts/corpus/download_udtreebank.sh` -- コーパスが UD ツリーバンクの場合は、そのヘルプ（手順6）
 - `license.md` -- `resources/eval/` のゴールドファイルの出典であるツリーバンクの一覧
 - `CHANGELOG.md` -- 未リリースのバージョンの項目
 - 言語を計測したときは、計測結果の表: `advanced/benchmarking.md`、`advanced/model-file-format.md`、`algorithm/two-stage-tagging.md`、`training-guide/evaluating-models.md`。加えて、`training-guide/preparing-corpus.md` のツリーバンクの表

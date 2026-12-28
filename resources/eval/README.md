@@ -16,8 +16,8 @@ scored document, are in
 [Cantonese](../../docs/src/language-support/cantonese.md).
 There is no Lao file: the Lao models are trained on HVULao_NLP, whose
 sentences come from Lao websites that gave no stated rights to
-redistribute them, so `scripts/download_hvulao.sh` and
-`scripts/corpus_hvulao.py` rebuild its test split instead (see
+redistribute them, so `scripts/corpus/download_hvulao.sh` and
+`scripts/corpus/corpus_hvulao.py` rebuild its test split instead (see
 [Lao](../../docs/src/language-support/lao.md#rebuilding-the-gold-files)).
 There is no Persian file either: the terms of the treebank that UD
 Persian-PerDT was made from did not allow redistribution, and its sentences name
@@ -129,7 +129,7 @@ the spaces of the raw text are put back, and words without a tag get the tag
 ## Regenerating
 
 With a UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK/French-GSD/Spanish-GSD/Portuguese-Alienista/Russian-GSD/German-PUD/Indonesian-PUD checkout of release r2.19 (e.g. via
-`scripts/download_udtreebank.sh`, which clones that release unless `-r`
+`scripts/corpus/download_udtreebank.sh`, which clones that release unless `-r`
 names another; `-l zh-hans` clones GSDSimp, `-l th` clones TUD,
 `-l lzh` clones Kyoto, `-l vi` clones VTB, `-l yue` clones
 Cantonese-HK, `-l fr` clones French-GSD, `-l es-gsd` clones
@@ -164,6 +164,6 @@ litsea corpus convert /tmp/id_pud_wiki.conllu resources/eval/indonesian_pud_wiki
 The Classical Tibetan file comes from its own scripts:
 
 ```sh
-tib=$(bash scripts/download_tibetan.sh -o /tmp)
-scripts/corpus_tibetan.py --pos --part tail --lines pages "$tib" resources/eval/classical_tibetan_tidc_test.tsv
+tib=$(bash scripts/corpus/download_tibetan.sh -o /tmp)
+scripts/corpus/corpus_tibetan.py --pos --part tail --lines pages "$tib" resources/eval/classical_tibetan_tidc_test.tsv
 ```

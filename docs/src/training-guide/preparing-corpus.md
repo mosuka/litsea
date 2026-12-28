@@ -2,6 +2,26 @@
 
 A good training corpus is essential for model accuracy. This guide explains how to prepare one using [Universal Dependencies (UD)](https://universaldependencies.org/) Treebanks.
 
+## The Scripts
+
+The scripts for corpora are in `scripts/corpus/`. They fetch the data, and
+make a corpus of the data that is not a UD treebank:
+
+| Script | What it does |
+|--------|--------------|
+| `download_udtreebank.sh` | Downloads a UD treebank |
+| `download_hvulao.sh`, `corpus_hvulao.py` | Download HVULao_NLP (Lao) and make corpora of it |
+| `download_tibetan.sh`, `corpus_tibetan.py` | The same for the corpus of Tibetan in Digital Communication (Classical Tibetan) |
+| `download_wikidump.sh`, `corpus_wikidump.sh` | The same for a Wikipedia dump |
+| `split_sentences.sh` | Splits text into sentences |
+
+No script changes the corpus of a language before the training:
+[`litsea corpus`](../litsea-cli/corpus.md) does that, for example by adding
+sentences with abbreviations, and [Training
+Procedure](../pre-trained-models.md#training-procedure) has the commands for
+every bundled model. The scripts directly in `scripts/` have nothing to do
+with corpora: they build, test and release Litsea and its bindings.
+
 ## Data Source: UD Treebanks
 
 Litsea uses UD Treebanks as the data source for both word segmentation and POS tagging. UD Treebanks provide high-quality, manually annotated data in CoNLL-U format for many languages.
@@ -35,10 +55,10 @@ the project Tibetan in Digital Communication (see the same section).
 
 ### Step 1: Download a UD Treebank
 
-Use `scripts/download_udtreebank.sh` to download a UD Treebank. It prints the path to the training CoNLL-U file to stdout (for `yue`, `de-pud` and `id-pud`, whose treebanks have only a test split, the path to the test file):
+Use `scripts/corpus/download_udtreebank.sh` to download a UD Treebank. It prints the path to the training CoNLL-U file to stdout (for `yue`, `de-pud` and `id-pud`, whose treebanks have only a test split, the path to the test file):
 
 ```sh
-conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
+conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l ja -o /tmp)
 ```
 
 Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English), `th` (Thai, UD Thai-TUD), `lzh` (Classical Chinese, UD Classical_Chinese-Kyoto), `vi` (Vietnamese, UD Vietnamese-VTB), `yue` (Cantonese, UD Cantonese-HK), `fr` (French, UD French-GSD), `fr-parisstories` (French, UD French-ParisStories), `fr-rhapsodie` (French, UD French-Rhapsodie), `es` (Spanish, UD Spanish-AnCora), `es-gsd` (Spanish, UD Spanish-GSD), `pt` (Portuguese, UD Portuguese-Porttinari), `pt-bosque` (Portuguese, UD Portuguese-Bosque), `pt-petrogold` (Portuguese, UD Portuguese-PetroGold), `pt-portjur` (Portuguese, UD Portuguese-PortJur), `pt-dantestocks` (Portuguese, UD Portuguese-DANTEStocks), `pt-alienista` (Portuguese, UD Portuguese-Alienista), `ru` (Russian, UD Russian-GSD), `ru-taiga` (Russian, UD Russian-Taiga, whose train split is in five files, `train-a` to `train-e`: the path printed is that of the first), `de` (German, UD German-GSD), `de-pud` (German, UD German-PUD, whose only split is a test split), `fa` (Persian, UD Persian-PerDT), `id` (Indonesian, UD Indonesian-GSD), `id-csui` (Indonesian, UD Indonesian-CSUI), `id-pud` (Indonesian, UD Indonesian-PUD, whose only split is a test split). Without `-l`, the `LANG_CODE` environment variable, when set, replaces the `ja` default. Use `-o` to specify the output directory (default: current directory).
@@ -51,11 +71,11 @@ The script clones UD release r2.19 of the treebank, the release that the bundled
 
 ```sh
 # Text with spaces, such as English
-conllu_file=$(bash scripts/download_udtreebank.sh -l en -o /tmp)
+conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l en -o /tmp)
 litsea corpus convert "$conllu_file" en_corpus.tsv
 
 # Text without spaces, such as Japanese
-conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
+conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l ja -o /tmp)
 litsea corpus convert --format space "$conllu_file" ja_corpus.txt
 ```
 
@@ -63,8 +83,8 @@ Several files become one corpus, in the order given. The Chinese models, for
 example, are trained on the treebanks of both scripts:
 
 ```sh
-traditional=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
-simplified=$(bash scripts/download_udtreebank.sh -l zh-hans -o /tmp)
+traditional=$(bash scripts/corpus/download_udtreebank.sh -l zh -o /tmp)
+simplified=$(bash scripts/corpus/download_udtreebank.sh -l zh-hans -o /tmp)
 litsea corpus convert --format space "$traditional" "$simplified" zh_corpus.txt
 ```
 
@@ -335,7 +355,7 @@ paragraphs (issue #334; see
 [Classical Chinese](../language-support/classical-chinese.md#sentences-and-paragraphs)):
 
 ```sh
-conllu_file=$(bash scripts/download_udtreebank.sh -l lzh -o /tmp)
+conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l lzh -o /tmp)
 litsea corpus convert --format space "$conllu_file" lzh_sentences.txt
 litsea corpus convert --format space --paragraphs "$conllu_file" lzh_paragraphs.txt
 litsea train -l classical_chinese --epochs 20 lzh_sentences.txt lzh_paragraphs.txt my.model
@@ -351,8 +371,8 @@ documents held out of training by 5.11 points (issue #382; see
 [Cantonese](../language-support/cantonese.md#training-data)):
 
 ```sh
-hk=$(bash scripts/download_udtreebank.sh -l yue -o /tmp)
-gsd=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
+hk=$(bash scripts/corpus/download_udtreebank.sh -l yue -o /tmp)
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l zh -o /tmp)
 litsea corpus convert --format space "$hk" "$hk" "$hk" "$hk" "$hk" "$gsd" yue_corpus.txt
 ```
 
@@ -362,16 +382,16 @@ The Lao models are trained on
 [HVULao_NLP](https://github.com/HaHVU/HVULao_NLP) (issue #388), which
 has a training split of 10,000 sentences and a test split of 1,000, each
 as raw sentences, segmented sentences and tagged sentences in separate
-files, with 28 tags of its own. `scripts/download_hvulao.sh` fetches the
-commit the bundled models were built from, and `scripts/corpus_hvulao.py`
+files, with 28 tags of its own. `scripts/corpus/download_hvulao.sh` fetches the
+commit the bundled models were built from, and `scripts/corpus/corpus_hvulao.py`
 writes the space-preserving TSV corpus (with `--pos`, its `word/POS`
 form, the tags mapped to UPOS):
 
 ```sh
-hvu=$(bash scripts/download_hvulao.sh -o /tmp)
-scripts/corpus_hvulao.py "$hvu" lao_corpus.tsv
-scripts/corpus_hvulao.py --pos "$hvu" lao_corpus_pos.tsv
-scripts/corpus_hvulao.py --split test "$hvu" lao_test.tsv
+hvu=$(bash scripts/corpus/download_hvulao.sh -o /tmp)
+scripts/corpus/corpus_hvulao.py "$hvu" lao_corpus.tsv
+scripts/corpus/corpus_hvulao.py --pos "$hvu" lao_corpus_pos.tsv
+scripts/corpus/corpus_hvulao.py --split test "$hvu" lao_test.tsv
 ```
 
 The script pairs each segmented sentence with its raw sentence and copies
@@ -382,14 +402,14 @@ error how many it wrote. See [Lao](../language-support/lao.md#training-corpus).
 The Classical Tibetan models are trained on
 [classical-tibetan-corpus](https://github.com/tibetan-nlp/classical-tibetan-corpus)
 (issue #416), four texts in CoNLL-U with UPOS tags. The spaces of the text
-are missing from the CoNLL-U files, so `scripts/corpus_tibetan.py` copies
-them from the raw text of the same repository. `scripts/download_tibetan.sh`
+are missing from the CoNLL-U files, so `scripts/corpus/corpus_tibetan.py` copies
+them from the raw text of the same repository. `scripts/corpus/download_tibetan.sh`
 fetches the commit the bundled models were built from:
 
 ```sh
-tib=$(bash scripts/download_tibetan.sh -o /tmp)
-scripts/corpus_tibetan.py "$tib" tibetan_corpus.tsv
-scripts/corpus_tibetan.py --pos "$tib" tibetan_corpus_pos.tsv
+tib=$(bash scripts/corpus/download_tibetan.sh -o /tmp)
+scripts/corpus/corpus_tibetan.py "$tib" tibetan_corpus.tsv
+scripts/corpus/corpus_tibetan.py --pos "$tib" tibetan_corpus_pos.tsv
 ```
 
 The corpus has each text twice: cut at the spaces after a shad, and as
@@ -400,28 +420,28 @@ one of the two forms, and `--text` a single text. See
 
 ## Corpus from Wikipedia Dump
 
-For larger-scale training, you can build a corpus from a full Wikipedia dump using `scripts/corpus_wikidump.sh`. This extracts plain text with [wicket](https://github.com/mosuka/wicket), filters for actual sentences, and tokenizes with [lindera](https://github.com/lindera/lindera).
+For larger-scale training, you can build a corpus from a full Wikipedia dump using `scripts/corpus/corpus_wikidump.sh`. This extracts plain text with [wicket](https://github.com/mosuka/wicket), filters for actual sentences, and tokenizes with [lindera](https://github.com/lindera/lindera).
 
 ### Usage
 
-Download a dump with `scripts/download_wikidump.sh` (`-l lang`: `ja`, `ko` or `zh`, default `ja`, or `LANG_CODE` when set; `-o output_dir`, default the current directory). It saves `<lang>wiki-latest-pages-articles.xml.bz2` from `dumps.wikimedia.org`, skips the download if that file already exists, and prints the file's path:
+Download a dump with `scripts/corpus/download_wikidump.sh` (`-l lang`: `ja`, `ko` or `zh`, default `ja`, or `LANG_CODE` when set; `-o output_dir`, default the current directory). It saves `<lang>wiki-latest-pages-articles.xml.bz2` from `dumps.wikimedia.org`, skips the download if that file already exists, and prints the file's path:
 
 ```sh
-dump_file=$(bash scripts/download_wikidump.sh -l ja -o /tmp)
-bash scripts/corpus_wikidump.sh "$dump_file" corpus_ja.txt
+dump_file=$(bash scripts/corpus/download_wikidump.sh -l ja -o /tmp)
+bash scripts/corpus/corpus_wikidump.sh "$dump_file" corpus_ja.txt
 ```
 
 Or pass a dump file you already have:
 
 ```sh
 # Japanese (default)
-bash scripts/corpus_wikidump.sh jawiki-latest-pages-articles.xml.bz2 corpus_ja.txt
+bash scripts/corpus/corpus_wikidump.sh jawiki-latest-pages-articles.xml.bz2 corpus_ja.txt
 
 # Korean
-bash scripts/corpus_wikidump.sh -l ko kowiki-latest-pages-articles.xml.bz2 corpus_ko.txt
+bash scripts/corpus/corpus_wikidump.sh -l ko kowiki-latest-pages-articles.xml.bz2 corpus_ko.txt
 
 # Chinese
-bash scripts/corpus_wikidump.sh -l zh zhwiki-latest-pages-articles.xml.bz2 corpus_zh.txt
+bash scripts/corpus/corpus_wikidump.sh -l zh zhwiki-latest-pages-articles.xml.bz2 corpus_zh.txt
 ```
 
 ### Options

@@ -2,6 +2,25 @@
 
 良質な学習コーパスは、モデルの精度にとって不可欠です。このガイドでは、[Universal Dependencies (UD)](https://universaldependencies.org/) Treebanks を使用したコーパスの準備方法を説明します。
 
+## スクリプト
+
+コーパス用のスクリプトは `scripts/corpus/` にあります。データを取得し、UD
+ツリーバンクではないデータからはコーパスも作ります:
+
+| スクリプト | すること |
+|------------|----------|
+| `download_udtreebank.sh` | UD ツリーバンクをダウンロードする |
+| `download_hvulao.sh`、`corpus_hvulao.py` | HVULao_NLP（ラオ語）をダウンロードし、コーパスを作る |
+| `download_tibetan.sh`、`corpus_tibetan.py` | Tibetan in Digital Communication のコーパス（古典チベット語）について、同じことをする |
+| `download_wikidump.sh`、`corpus_wikidump.sh` | Wikipedia のダンプについて、同じことをする |
+| `split_sentences.sh` | テキストを文に分割する |
+
+略語の文を足すなど、学習の前にコーパスへ手を加える処理は、スクリプトではなく
+[`litsea corpus`](../litsea-cli/corpus.md) が行います。同梱モデルごとのコマンドは
+[学習手順](../pre-trained-models.md#学習手順)にあります。`scripts/` の直下にある
+スクリプトはコーパスとは関係がなく、Litsea とバインディングのビルド、テスト、
+リリースに使います。
+
 ## データソース: UD Treebanks
 
 Litsea は単語分割と品詞推定の両方のデータソースとして UD Treebanks を使用します。UD Treebanks は、多くの言語に対して CoNLL-U 形式の高品質な手動アノテーション済みデータを提供しています。
@@ -34,10 +53,10 @@ HVULao_NLP で学習しています（[UD ツリーバンクではないデー�
 
 ### ステップ 1: UD Treebank のダウンロード
 
-`scripts/download_udtreebank.sh` を使用して UD Treebank をダウンロードします。スクリプトは学習用 CoNLL-U ファイルのパスを標準出力に出力します（test 分割しかない `yue`、`de-pud`、`id-pud` では、test のファイルのパス）:
+`scripts/corpus/download_udtreebank.sh` を使用して UD Treebank をダウンロードします。スクリプトは学習用 CoNLL-U ファイルのパスを標準出力に出力します（test 分割しかない `yue`、`de-pud`、`id-pud` では、test のファイルのパス）:
 
 ```sh
-conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
+conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l ja -o /tmp)
 ```
 
 対応言語: `ja`（日本語、デフォルト）、`ko`（韓国語）、`zh`（中国語、UD Chinese-GSD）、`zh-hans`（中国語、UD Chinese-GSDSimp）、`en`（英語）、`th`（タイ語、UD Thai-TUD）、`lzh`（古典中国語、UD Classical_Chinese-Kyoto）、`vi`（ベトナム語、UD Vietnamese-VTB）、`yue`（広東語、UD Cantonese-HK）、`fr`（フランス語、UD French-GSD）、`fr-parisstories`（フランス語、UD French-ParisStories）、`fr-rhapsodie`（フランス語、UD French-Rhapsodie）、`es`（スペイン語、UD Spanish-AnCora）、`es-gsd`（スペイン語、UD Spanish-GSD）、`pt`（ポルトガル語、UD Portuguese-Porttinari）、`pt-bosque`（ポルトガル語、UD Portuguese-Bosque）、`pt-petrogold`（ポルトガル語、UD Portuguese-PetroGold）、`pt-portjur`（ポルトガル語、UD Portuguese-PortJur）、`pt-dantestocks`（ポルトガル語、UD Portuguese-DANTEStocks）、`pt-alienista`（ポルトガル語、UD Portuguese-Alienista）、`ru`（ロシア語、UD Russian-GSD）、`ru-taiga`（ロシア語、UD Russian-Taiga。train split は `train-a` から `train-e` までの 5 つのファイルに分かれていて、出力するのは最初のファイルのパス）、`de`（ドイツ語、UD German-GSD）、`de-pud`（ドイツ語、UD German-PUD。test split しかない）、`fa`（ペルシア語、UD Persian-PerDT）、`id`（インドネシア語、UD Indonesian-GSD）、`id-csui`（インドネシア語、UD Indonesian-CSUI）、`id-pud`（インドネシア語、UD Indonesian-PUD。test 分割だけ）。`-l` を指定しない場合、環境変数 `LANG_CODE` が設定されていれば、その値がデフォルトの `ja` に代わります。`-o` で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。
@@ -50,19 +69,19 @@ conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
 
 ```sh
 # 英語など、空白のあるテキスト
-conllu_file=$(bash scripts/download_udtreebank.sh -l en -o /tmp)
+conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l en -o /tmp)
 litsea corpus convert "$conllu_file" en_corpus.tsv
 
 # 日本語など、空白のないテキスト
-conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
+conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l ja -o /tmp)
 litsea corpus convert --format space "$conllu_file" ja_corpus.txt
 ```
 
 複数のファイルは、渡した順に 1 つのコーパスになります。たとえば中国語のモデルは、繁体字と簡体字の両方のツリーバンクで学習しています:
 
 ```sh
-traditional=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
-simplified=$(bash scripts/download_udtreebank.sh -l zh-hans -o /tmp)
+traditional=$(bash scripts/corpus/download_udtreebank.sh -l zh -o /tmp)
+simplified=$(bash scripts/corpus/download_udtreebank.sh -l zh-hans -o /tmp)
 litsea corpus convert --format space "$traditional" "$simplified" zh_corpus.txt
 ```
 
@@ -220,7 +239,7 @@ SE 0.03）、ParisStories での `french_pos.model`（0.06、SE 0.05）、UD Spa
 このフラグは、文がモデルの実際の入力よりずっと短いツリーバンクのためのものです。UD Classical_Chinese-Kyoto の文は平均 5.21 文字、段落は平均 96.70 文字（train split）なので、同梱の古典中国語のモデルは、文の後に段落をつないだコーパスで学習しています（issue #334。[古典中国語](../language-support/classical-chinese.md#文と段落)を参照）:
 
 ```sh
-conllu_file=$(bash scripts/download_udtreebank.sh -l lzh -o /tmp)
+conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l lzh -o /tmp)
 litsea corpus convert --format space "$conllu_file" lzh_sentences.txt
 litsea corpus convert --format space --paragraphs "$conllu_file" lzh_paragraphs.txt
 litsea train -l classical_chinese --epochs 20 lzh_sentences.txt lzh_paragraphs.txt my.model
@@ -235,8 +254,8 @@ train 分割を続けたもので学習しています。GSD を加えると、�
 単語 F1 は 5.11 ポイント上がりました（issue #382。[広東語](../language-support/cantonese.md#学習データ)を参照）:
 
 ```sh
-hk=$(bash scripts/download_udtreebank.sh -l yue -o /tmp)
-gsd=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
+hk=$(bash scripts/corpus/download_udtreebank.sh -l yue -o /tmp)
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l zh -o /tmp)
 litsea corpus convert --format space "$hk" "$hk" "$hk" "$hk" "$hk" "$gsd" yue_corpus.txt
 ```
 
@@ -245,15 +264,15 @@ litsea corpus convert --format space "$hk" "$hk" "$hk" "$hk" "$hk" "$gsd" yue_co
 ラオ語のモデルは [HVULao_NLP](https://github.com/HaHVU/HVULao_NLP)（issue #388）で
 学習しています。このデータセットは、10,000 文の学習用の分割と 1,000 文の test 分割を
 持ち、それぞれを生の文、分割した文、タグ付きの文として別々のファイルで、独自の
-28 個のタグとともに提供しています。`scripts/download_hvulao.sh` は同梱のモデルを
-作った commit を取得し、`scripts/corpus_hvulao.py` は空白保持 TSV コーパスを
+28 個のタグとともに提供しています。`scripts/corpus/download_hvulao.sh` は同梱のモデルを
+作った commit を取得し、`scripts/corpus/corpus_hvulao.py` は空白保持 TSV コーパスを
 書き出します（`--pos` を付けると、タグを UPOS に対応付けた `word/POS` の形）:
 
 ```sh
-hvu=$(bash scripts/download_hvulao.sh -o /tmp)
-scripts/corpus_hvulao.py "$hvu" lao_corpus.tsv
-scripts/corpus_hvulao.py --pos "$hvu" lao_corpus_pos.tsv
-scripts/corpus_hvulao.py --split test "$hvu" lao_test.tsv
+hvu=$(bash scripts/corpus/download_hvulao.sh -o /tmp)
+scripts/corpus/corpus_hvulao.py "$hvu" lao_corpus.tsv
+scripts/corpus/corpus_hvulao.py --pos "$hvu" lao_corpus_pos.tsv
+scripts/corpus/corpus_hvulao.py --split test "$hvu" lao_test.tsv
 ```
 
 スクリプトは、分割した各文をその生の文と組にし、生のテキストの空白を写します。
@@ -265,13 +284,13 @@ scripts/corpus_hvulao.py --split test "$hvu" lao_test.tsv
 [classical-tibetan-corpus](https://github.com/tibetan-nlp/classical-tibetan-corpus)
 （issue #416）で学習しています。UPOS タグの付いた 4 つのテキストを CoNLL-U で
 収めたものです。CoNLL-U のファイルにはテキストの空白が欠けているため、
-`scripts/corpus_tibetan.py` が、同じリポジトリの生のテキストから空白を写します。
-`scripts/download_tibetan.sh` は、同梱のモデルを作った commit を取得します:
+`scripts/corpus/corpus_tibetan.py` が、同じリポジトリの生のテキストから空白を写します。
+`scripts/corpus/download_tibetan.sh` は、同梱のモデルを作った commit を取得します:
 
 ```sh
-tib=$(bash scripts/download_tibetan.sh -o /tmp)
-scripts/corpus_tibetan.py "$tib" tibetan_corpus.tsv
-scripts/corpus_tibetan.py --pos "$tib" tibetan_corpus_pos.tsv
+tib=$(bash scripts/corpus/download_tibetan.sh -o /tmp)
+scripts/corpus/corpus_tibetan.py "$tib" tibetan_corpus.tsv
+scripts/corpus/corpus_tibetan.py --pos "$tib" tibetan_corpus_pos.tsv
 ```
 
 コーパスは各テキストを 2 回含みます: shad の後の空白で切ったものと、ページ全体
@@ -283,28 +302,28 @@ scripts/corpus_tibetan.py --pos "$tib" tibetan_corpus_pos.tsv
 
 ## Wikipedia ダンプからのコーパス作成
 
-大規模な学習データが必要な場合、Wikipedia の全文ダンプから `scripts/corpus_wikidump.sh` を使ってコーパスを作成できます。このスクリプトは [wicket](https://github.com/mosuka/wicket) でプレーンテキストを抽出し、文章のみをフィルタリングした後、[lindera](https://github.com/lindera/lindera) でトークナイズします。
+大規模な学習データが必要な場合、Wikipedia の全文ダンプから `scripts/corpus/corpus_wikidump.sh` を使ってコーパスを作成できます。このスクリプトは [wicket](https://github.com/mosuka/wicket) でプレーンテキストを抽出し、文章のみをフィルタリングした後、[lindera](https://github.com/lindera/lindera) でトークナイズします。
 
 ### 使い方
 
-ダンプは `scripts/download_wikidump.sh` でダウンロードできます（`-l lang`: `ja`、`ko`、`zh`。デフォルトは `ja` で、`LANG_CODE` が設定されていればその値。`-o output_dir`: デフォルトはカレントディレクトリ）。このスクリプトは `dumps.wikimedia.org` から `<lang>wiki-latest-pages-articles.xml.bz2` を保存し、そのファイルが既にあればダウンロードを省略して、ファイルのパスを出力します:
+ダンプは `scripts/corpus/download_wikidump.sh` でダウンロードできます（`-l lang`: `ja`、`ko`、`zh`。デフォルトは `ja` で、`LANG_CODE` が設定されていればその値。`-o output_dir`: デフォルトはカレントディレクトリ）。このスクリプトは `dumps.wikimedia.org` から `<lang>wiki-latest-pages-articles.xml.bz2` を保存し、そのファイルが既にあればダウンロードを省略して、ファイルのパスを出力します:
 
 ```sh
-dump_file=$(bash scripts/download_wikidump.sh -l ja -o /tmp)
-bash scripts/corpus_wikidump.sh "$dump_file" corpus_ja.txt
+dump_file=$(bash scripts/corpus/download_wikidump.sh -l ja -o /tmp)
+bash scripts/corpus/corpus_wikidump.sh "$dump_file" corpus_ja.txt
 ```
 
 手元にあるダンプファイルを渡すこともできます:
 
 ```sh
 # 日本語（デフォルト）
-bash scripts/corpus_wikidump.sh jawiki-latest-pages-articles.xml.bz2 corpus_ja.txt
+bash scripts/corpus/corpus_wikidump.sh jawiki-latest-pages-articles.xml.bz2 corpus_ja.txt
 
 # 韓国語
-bash scripts/corpus_wikidump.sh -l ko kowiki-latest-pages-articles.xml.bz2 corpus_ko.txt
+bash scripts/corpus/corpus_wikidump.sh -l ko kowiki-latest-pages-articles.xml.bz2 corpus_ko.txt
 
 # 中国語
-bash scripts/corpus_wikidump.sh -l zh zhwiki-latest-pages-articles.xml.bz2 corpus_zh.txt
+bash scripts/corpus/corpus_wikidump.sh -l zh zhwiki-latest-pages-articles.xml.bz2 corpus_zh.txt
 ```
 
 ### オプション

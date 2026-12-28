@@ -193,7 +193,7 @@ test split で 2 語が空白なしで続く 296 箇所のうち、`persian.mode
 コマンドで作り直し、モデルを採点できます:
 
 ```sh
-train=$(bash scripts/download_udtreebank.sh -l fa -o /tmp)
+train=$(bash scripts/corpus/download_udtreebank.sh -l fa -o /tmp)
 litsea corpus convert "${train%-train.conllu}-test.conllu" /tmp/persian_test.tsv
 litsea evaluate models/persian.model /tmp/persian_test.tsv
 litsea evaluate models/persian_pos.model /tmp/persian_test.tsv

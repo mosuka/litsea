@@ -209,7 +209,7 @@ The gold file is not in the repository (see [below](#license-of-the-training-dat
 These commands rebuild it and score the models on it:
 
 ```sh
-train=$(bash scripts/download_udtreebank.sh -l fa -o /tmp)
+train=$(bash scripts/corpus/download_udtreebank.sh -l fa -o /tmp)
 litsea corpus convert "${train%-train.conllu}-test.conllu" /tmp/persian_test.tsv
 litsea evaluate models/persian.model /tmp/persian_test.tsv
 litsea evaluate models/persian_pos.model /tmp/persian_test.tsv

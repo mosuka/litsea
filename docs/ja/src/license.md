@@ -93,7 +93,7 @@ UD Spanish-AnCora は、バルセロナ大学の AnCora コーパスを変換し
 
 ## ラオ語の学習データ（CC BY 4.0）
 
-同梱のラオ語のモデル（`lao.model`、`lao_pos.model`）は、Mendeley Data（doi:10.17632/5zwym7kwn8.2）で [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) で公開されている HVULao_NLP で学習しています。その文はラオスの 7 つの政府、ニュース、各種機関のウェブサイトから集めたもので、データセットもその論文も、ウェブサイトがどんな権利を与えたかを述べていません。そのためラオ語のゴールドファイルは `resources/eval/` にありません: `scripts/download_hvulao.sh` と `scripts/corpus_hvulao.py` がデータセットから作り直します（[ラオ語](language-support/lao.md#ゴールドファイルの作り直し)を参照）。
+同梱のラオ語のモデル（`lao.model`、`lao_pos.model`）は、Mendeley Data（doi:10.17632/5zwym7kwn8.2）で [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) で公開されている HVULao_NLP で学習しています。その文はラオスの 7 つの政府、ニュース、各種機関のウェブサイトから集めたもので、データセットもその論文も、ウェブサイトがどんな権利を与えたかを述べていません。そのためラオ語のゴールドファイルは `resources/eval/` にありません: `scripts/corpus/download_hvulao.sh` と `scripts/corpus/corpus_hvulao.py` がデータセットから作り直します（[ラオ語](language-support/lao.md#ゴールドファイルの作り直し)を参照）。
 
 ## 古典チベット語のデータ（CC BY 4.0）
 

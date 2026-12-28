@@ -249,7 +249,7 @@ PUD の Wikipedia の文は `resources/eval/` にあります（`indonesian_pud_
 GSD の test split を作り直し、モデルを採点できます:
 
 ```sh
-train=$(bash scripts/download_udtreebank.sh -l id -o /tmp)
+train=$(bash scripts/corpus/download_udtreebank.sh -l id -o /tmp)
 litsea corpus convert "${train%-train.conllu}-test.conllu" /tmp/id_test.tsv
 litsea corpus augment -l indonesian --typeset 0 --abbreviations 0 --attached-words 0 \
   /tmp/id_test.tsv /tmp/indonesian_test.tsv
@@ -260,7 +260,7 @@ litsea evaluate models/indonesian_pos.model /tmp/indonesian_test.tsv
 CSUI は直す必要がなく、次のコマンドで作り直せます:
 
 ```sh
-csui=$(bash scripts/download_udtreebank.sh -l id-csui -o /tmp)
+csui=$(bash scripts/corpus/download_udtreebank.sh -l id-csui -o /tmp)
 litsea corpus convert "${csui%-train.conllu}-test.conllu" /tmp/id_csui_test.tsv
 litsea evaluate models/indonesian.model /tmp/id_csui_test.tsv
 litsea evaluate models/indonesian_pos.model /tmp/id_csui_test.tsv

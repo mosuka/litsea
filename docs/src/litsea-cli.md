@@ -39,13 +39,13 @@ litsea <COMMAND> [OPTIONS] [ARGS]
 
 ```mermaid
 flowchart LR
-    A["1. scripts/download_udtreebank.sh"] --> B["2. litsea corpus convert"]
+    A["1. scripts/corpus/download_udtreebank.sh"] --> B["2. litsea corpus convert"]
     B --> C["3. litsea train"]
     C --> D["4. litsea evaluate"]
     D --> E["5. litsea segment"]
 ```
 
-1. Download a UD treebank: `conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)`
+1. Download a UD treebank: `conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l ja -o /tmp)`
 2. Convert it to a corpus: `litsea corpus convert --format space "$conllu_file" corpus.txt` (without `--format space` for a language written with spaces)
 3. Train a model: `litsea train -l japanese --epochs 50 corpus.txt my.model`
 4. Score it on text that was not trained on: `litsea evaluate my.model gold.txt`

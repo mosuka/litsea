@@ -214,7 +214,7 @@ GSD の test split は `resources/eval/` にあります（`russian_gsd_test.tsv
 モデルを採点できます:
 
 ```sh
-train=$(bash scripts/download_udtreebank.sh -l ru-taiga -o /tmp)
+train=$(bash scripts/corpus/download_udtreebank.sh -l ru-taiga -o /tmp)
 test="${train%-train-a.conllu}-test.conllu"
 litsea corpus convert "$test" /tmp/russian_test.tsv
 litsea evaluate models/russian.model /tmp/russian_test.tsv

@@ -213,7 +213,7 @@ The Wikipedia sentences of PUD are in `resources/eval/`
 of GSD and score the models on it:
 
 ```sh
-train=$(bash scripts/download_udtreebank.sh -l de -o /tmp)
+train=$(bash scripts/corpus/download_udtreebank.sh -l de -o /tmp)
 litsea corpus convert "${train%-train.conllu}-test.conllu" /tmp/de_test.tsv
 litsea corpus augment -l german --typeset 1 --style low --abbreviations 0 \
   /tmp/de_test.tsv /tmp/german_test.tsv
@@ -224,7 +224,7 @@ litsea evaluate models/german_pos.model /tmp/german_test.tsv
 And these the news of PUD:
 
 ```sh
-pud=$(bash scripts/download_udtreebank.sh -l de-pud -o /tmp)
+pud=$(bash scripts/corpus/download_udtreebank.sh -l de-pud -o /tmp)
 awk '/^# sent_id/ { news = / = n/ } news' "$pud" > /tmp/de_pud_news.conllu
 litsea corpus convert /tmp/de_pud_news.conllu /tmp/de_pud_news.tsv
 litsea evaluate models/german.model /tmp/de_pud_news.tsv

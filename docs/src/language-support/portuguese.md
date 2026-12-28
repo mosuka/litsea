@@ -199,7 +199,7 @@ PortJur and score the models on it; `pt`, `pt-petrogold` and `pt-dantestocks`
 work the same way:
 
 ```sh
-train=$(bash scripts/download_udtreebank.sh -l pt-portjur -o /tmp)
+train=$(bash scripts/corpus/download_udtreebank.sh -l pt-portjur -o /tmp)
 test="${train%-train.conllu}-test.conllu"
 litsea corpus convert "$test" /tmp/portuguese_test.tsv
 litsea evaluate models/portuguese.model /tmp/portuguese_test.tsv

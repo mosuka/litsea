@@ -13,7 +13,7 @@ It uses [Universal Dependencies (UD)](https://universaldependencies.org/) treeba
 For Japanese, for example:
 
 ```sh
-conllu_file=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
+conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l ja -o /tmp)
 litsea corpus convert --format space "$conllu_file" corpus.txt
 
 # Word segmentation
@@ -80,9 +80,9 @@ The corpora of some bundled models have further steps:
 - The German corpus leaves out the news of UD German-GSD.
 - The Cantonese corpus is UD Cantonese-HK five times followed by the UD
   Chinese-GSD train split.
-- The Lao corpus comes from HVULao_NLP through `scripts/corpus_hvulao.py`,
+- The Lao corpus comes from HVULao_NLP through `scripts/corpus/corpus_hvulao.py`,
   and the Classical Tibetan corpus from Tibetan in Digital Communication
-  through `scripts/corpus_tibetan.py`, rather than from a treebank.
+  through `scripts/corpus/corpus_tibetan.py`, rather than from a treebank.
 
 [Training Procedure](pre-trained-models.md#training-procedure) has the
 commands and the settings of every bundled model.

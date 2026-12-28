@@ -246,7 +246,7 @@ held-out の単語 F1 は 5.11 ポイント上がりました。機能語のク�
 入れて書きます（学習コーパスの語境界の 15.38%）。そのためこのモデルは空白保持
 コーパスで学習・評価しています（issue #388）。HVULao_NLP はツリーバンクでは
 ありません: 分割したテキストと生のテキストが別々のファイルにあり、
-`scripts/corpus_hvulao.py` が生のテキストの空白を分割したテキストに写します。
+`scripts/corpus/corpus_hvulao.py` が生のテキストの空白を分割したテキストに写します。
 文字タイプはタイ語のコードで、ラオ文字を対応するタイ文字のクラスに入れます。
 ベトナム語と同じく、セグメンターは空白の前後の 2 つのすき間をまとめて判定し、
 それにはタグなしのモデルが必要です。データセットは出典のウェブサイトがどんな
@@ -471,11 +471,11 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 日本語のコーパスは、UD Japanese-GSD の train 分割です:
 
 ```sh
-train=$(bash scripts/download_udtreebank.sh -l ja -o /tmp)
+train=$(bash scripts/corpus/download_udtreebank.sh -l ja -o /tmp)
 litsea corpus convert --format space "$train" japanese_corpus.txt
 ```
 
-以下のコーパスは、ラオ語と古典チベット語を除いて、`scripts/download_udtreebank.sh` が
+以下のコーパスは、ラオ語と古典チベット語を除いて、`scripts/corpus/download_udtreebank.sh` が
 既定で clone する UD リリース r2.19 から作ります。
 
 韓国語・英語・ベトナム語・フランス語・スペイン語・ポルトガル語・ロシア語・ドイツ語・
@@ -490,11 +490,11 @@ litsea corpus convert --format space "$train" japanese_corpus.txt
 敬称とイニシャルのための文を足します:
 
 ```sh
-ko=$(bash scripts/download_udtreebank.sh -l ko -o /tmp)
+ko=$(bash scripts/corpus/download_udtreebank.sh -l ko -o /tmp)
 litsea corpus convert "$ko" /tmp/ko.tsv
 litsea corpus join /tmp/ko.tsv korean_corpus.tsv
 
-en=$(bash scripts/download_udtreebank.sh -l en -o /tmp)
+en=$(bash scripts/corpus/download_udtreebank.sh -l en -o /tmp)
 litsea corpus convert "$en" /tmp/en.tsv
 litsea corpus augment -l english /tmp/en.tsv /tmp/en_augmented.tsv
 litsea corpus join /tmp/en_augmented.tsv english_corpus.tsv
@@ -505,8 +505,8 @@ Chinese-GSDSimp の train 分割（同じ文の簡体字）をつないだもの
 リリース r2.19 から作ります（issue #331）:
 
 ```sh
-gsd=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
-gsdsimp=$(bash scripts/download_udtreebank.sh -l zh-hans -o /tmp)
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l zh -o /tmp)
+gsdsimp=$(bash scripts/corpus/download_udtreebank.sh -l zh-hans -o /tmp)
 litsea corpus convert --format space "$gsd" "$gsdsimp" chinese_corpus.txt
 ```
 
@@ -514,7 +514,7 @@ litsea corpus convert --format space "$gsd" "$gsdsimp" chinese_corpus.txt
 保持して書き出したものです（issue #332）:
 
 ```sh
-tud=$(bash scripts/download_udtreebank.sh -l th -o /tmp)
+tud=$(bash scripts/corpus/download_udtreebank.sh -l th -o /tmp)
 litsea corpus convert "$tud" thai_corpus.tsv
 ```
 
@@ -522,7 +522,7 @@ litsea corpus convert "$tud" thai_corpus.tsv
 分割を、文の後に段落をつないで書き出したものです（issue #334）:
 
 ```sh
-kyoto=$(bash scripts/download_udtreebank.sh -l lzh -o /tmp)
+kyoto=$(bash scripts/corpus/download_udtreebank.sh -l lzh -o /tmp)
 litsea corpus convert --format space "$kyoto" /tmp/kyoto.txt
 litsea corpus convert --format space --paragraphs "$kyoto" /tmp/kyoto_par.txt
 cat /tmp/kyoto.txt /tmp/kyoto_par.txt > classical_chinese_corpus.txt
@@ -534,7 +534,7 @@ dev 分割を空白を保持して書き出し、dev の 161 個の `LBKT` と `
 書き換え（issue #333）、敬称のための文を足してから、一部の文を 1 行につないだものです:
 
 ```sh
-vtb=$(bash scripts/download_udtreebank.sh -l vi -o /tmp)
+vtb=$(bash scripts/corpus/download_udtreebank.sh -l vi -o /tmp)
 litsea corpus convert "$vtb" "${vtb%train.conllu}dev.conllu" /tmp/vi.tsv
 perl -pi -e 's{(?<![^\t])LBKT/}{(/}g; s{(?<![^\t])RBKT/}{)/}g' /tmp/vi.tsv
 litsea corpus augment -l vietnamese /tmp/vi.tsv /tmp/vi_augmented.tsv
@@ -546,8 +546,8 @@ litsea corpus join /tmp/vi_augmented.tsv vietnamese_corpus.tsv
 続けたものです（issue #382）:
 
 ```sh
-hk=$(bash scripts/download_udtreebank.sh -l yue -o /tmp)
-gsd=$(bash scripts/download_udtreebank.sh -l zh -o /tmp)
+hk=$(bash scripts/corpus/download_udtreebank.sh -l yue -o /tmp)
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l zh -o /tmp)
 litsea corpus convert --format space "$hk" "$hk" "$hk" "$hk" "$hk" "$gsd" cantonese_corpus.txt
 ```
 
@@ -556,9 +556,9 @@ litsea corpus convert --format space "$hk" "$hk" "$hk" "$hk" "$hk" "$gsd" canton
 （issue #388）:
 
 ```sh
-hvu=$(bash scripts/download_hvulao.sh -o /tmp)
-scripts/corpus_hvulao.py "$hvu" lao_corpus.tsv
-scripts/corpus_hvulao.py --pos "$hvu" lao_corpus_pos.tsv
+hvu=$(bash scripts/corpus/download_hvulao.sh -o /tmp)
+scripts/corpus/corpus_hvulao.py "$hvu" lao_corpus.tsv
+scripts/corpus/corpus_hvulao.py --pos "$hvu" lao_corpus_pos.tsv
 ```
 
 フランス語のコーパスは、UD French-GSD、French-ParisStories、French-Rhapsodie の
@@ -566,9 +566,9 @@ scripts/corpus_hvulao.py --pos "$hvu" lao_corpus_pos.tsv
 ための文を足してから、一部の文を 1 行につないだものです:
 
 ```sh
-gsd=$(bash scripts/download_udtreebank.sh -l fr -o /tmp)
-parisstories=$(bash scripts/download_udtreebank.sh -l fr-parisstories -o /tmp)
-rhapsodie=$(bash scripts/download_udtreebank.sh -l fr-rhapsodie -o /tmp)
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l fr -o /tmp)
+parisstories=$(bash scripts/corpus/download_udtreebank.sh -l fr-parisstories -o /tmp)
+rhapsodie=$(bash scripts/corpus/download_udtreebank.sh -l fr-rhapsodie -o /tmp)
 litsea corpus convert "$gsd" "$parisstories" "$rhapsodie" /tmp/fr.tsv
 litsea corpus augment -l french /tmp/fr.tsv /tmp/fr_augmented.tsv
 litsea corpus join /tmp/fr_augmented.tsv french_corpus.tsv
@@ -578,8 +578,8 @@ litsea corpus join /tmp/fr_augmented.tsv french_corpus.tsv
 テキストに、生のテキストの空白を戻したものです（issue #416）:
 
 ```sh
-tib=$(bash scripts/download_tibetan.sh -o /tmp)
-scripts/corpus_tibetan.py --pos "$tib" classical_tibetan_corpus.tsv
+tib=$(bash scripts/corpus/download_tibetan.sh -o /tmp)
+scripts/corpus/corpus_tibetan.py --pos "$tib" classical_tibetan_corpus.tsv
 ```
 
 スペイン語のコーパスは、UD Spanish-AnCora と Spanish-GSD の学習用の分割で、
@@ -587,8 +587,8 @@ scripts/corpus_tibetan.py --pos "$tib" classical_tibetan_corpus.tsv
 一部の文を 1 行につないだものです:
 
 ```sh
-ancora=$(bash scripts/download_udtreebank.sh -l es -o /tmp)
-gsd=$(bash scripts/download_udtreebank.sh -l es-gsd -o /tmp)
+ancora=$(bash scripts/corpus/download_udtreebank.sh -l es -o /tmp)
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l es-gsd -o /tmp)
 litsea corpus convert "$ancora" "$gsd" /tmp/es.tsv
 litsea corpus augment -l spanish /tmp/es.tsv /tmp/es_augmented.tsv
 litsea corpus join /tmp/es_augmented.tsv spanish_corpus.tsv
@@ -599,12 +599,12 @@ litsea corpus join /tmp/es_augmented.tsv spanish_corpus.tsv
 文を足してから、一部の文を 1 行につなぎます:
 
 ```sh
-bosque=$(bash scripts/download_udtreebank.sh -l pt-bosque -o /tmp)
-porttinari=$(bash scripts/download_udtreebank.sh -l pt -o /tmp)
-petrogold=$(bash scripts/download_udtreebank.sh -l pt-petrogold -o /tmp)
-portjur=$(bash scripts/download_udtreebank.sh -l pt-portjur -o /tmp)
-dantestocks=$(bash scripts/download_udtreebank.sh -l pt-dantestocks -o /tmp)
-alienista=$(bash scripts/download_udtreebank.sh -l pt-alienista -o /tmp)
+bosque=$(bash scripts/corpus/download_udtreebank.sh -l pt-bosque -o /tmp)
+porttinari=$(bash scripts/corpus/download_udtreebank.sh -l pt -o /tmp)
+petrogold=$(bash scripts/corpus/download_udtreebank.sh -l pt-petrogold -o /tmp)
+portjur=$(bash scripts/corpus/download_udtreebank.sh -l pt-portjur -o /tmp)
+dantestocks=$(bash scripts/corpus/download_udtreebank.sh -l pt-dantestocks -o /tmp)
+alienista=$(bash scripts/corpus/download_udtreebank.sh -l pt-alienista -o /tmp)
 # Folha de S. Paulo の文だけ（ライセンスの節を参照）
 awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = CF/' "$bosque" > /tmp/bosque_folha.conllu
 litsea corpus convert /tmp/bosque_folha.conllu "$porttinari" "$petrogold" "$portjur" \
@@ -619,8 +619,8 @@ litsea corpus join /tmp/pt_augmented.tsv portuguese_corpus.tsv
 一部の文を 1 行につなぎます:
 
 ```sh
-gsd=$(bash scripts/download_udtreebank.sh -l ru -o /tmp)
-taiga=$(bash scripts/download_udtreebank.sh -l ru-taiga -o /tmp)
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l ru -o /tmp)
+taiga=$(bash scripts/corpus/download_udtreebank.sh -l ru-taiga -o /tmp)
 # Taiga の児童書、ほかの本、詩を除いた短い文章（ライセンスの節を参照）
 awk 'BEGIN { RS = ""; ORS = "\n\n" } /# genre = fiction-kids/' \
   "${taiga%a.conllu}"[a-e].conllu > /tmp/ru_kids.conllu
@@ -642,7 +642,7 @@ litsea corpus join /tmp/ru_augmented.tsv russian_corpus.tsv
 ための文を足してから、一部の文を 1 行につなぎます:
 
 ```sh
-gsd=$(bash scripts/download_udtreebank.sh -l de -o /tmp)
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l de -o /tmp)
 # 文 1501〜2200 の新聞を除く（ライセンスの節を参照）
 awk 'BEGIN { RS = ""; ORS = "\n\n" } { n = substr($4, 8) + 0 } n <= 1500 || n > 2200' \
   "$gsd" > /tmp/de.conllu
@@ -655,7 +655,7 @@ litsea corpus join /tmp/de_augmented.tsv german_corpus.tsv
 です（issue #463）:
 
 ```sh
-fa=$(bash scripts/download_udtreebank.sh -l fa -o /tmp)
+fa=$(bash scripts/corpus/download_udtreebank.sh -l fa -o /tmp)
 litsea corpus convert "$fa" /tmp/fa.tsv
 litsea corpus join /tmp/fa.tsv persian_corpus.tsv
 ```
@@ -665,9 +665,9 @@ litsea corpus join /tmp/fa.tsv persian_corpus.tsv
 書き換え、略語と付く語のための文を足してから、一部の文を 1 行につなぎます:
 
 ```sh
-gsd=$(bash scripts/download_udtreebank.sh -l id -o /tmp)
-csui=$(bash scripts/download_udtreebank.sh -l id-csui -o /tmp)
-pud=$(bash scripts/download_udtreebank.sh -l id-pud -o /tmp)
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l id -o /tmp)
+csui=$(bash scripts/corpus/download_udtreebank.sh -l id-csui -o /tmp)
+pud=$(bash scripts/corpus/download_udtreebank.sh -l id-pud -o /tmp)
 # ニュースだけを使う。PUD の残り半分（Wikipedia）はゴールドファイル
 awk '/^# sent_id/ { news = / = n/ } news' "$pud" > /tmp/id_pud_news.conllu
 litsea corpus convert "$gsd" "$csui" /tmp/id_pud_news.conllu /tmp/id.tsv
@@ -1003,7 +1003,7 @@ dev 分割では、20〜30 エポックまで向上し続けました。Kyoto �
 特徴量セットとエポック数は、`lao.model` の dev 分割で選びました（issue #388）:
 50 エポックの `balanced` は、50 エポックの `fast`（標準誤差 0.05）と `full`
 （標準誤差 0.11）をタグ付き単語 F1 で 0.12 ポイント上回りました。HVULao_NLP は
-独自の 28 個の品詞でタグ付けしています。`scripts/corpus_hvulao.py --pos` は、
+独自の 28 個の品詞でタグ付けしています。`scripts/corpus/corpus_hvulao.py --pos` は、
 ラオ語の機能語と同源のタイ語の語に UD Thai-TUD が付ける UPOS に従って、これらを
 UPOS に対応付けます（表は[ラオ語](language-support/lao.md#品詞タグ)を参照）。
 held-out の値は、データセットがタグを付けている test の 980 文での値です。

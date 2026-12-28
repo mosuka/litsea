@@ -25,7 +25,7 @@ train 分割（ベトナム語のモデルは train 分割と dev 分割）で�
 なります: `cantonese.model` の単語 F1 はここでは 99.90% で、学習から除いた
 文書では 86.76% です（[広東語](../language-support/cantonese.md#設定の選び方)を参照）。
 ラオ語のファイルはありません: ラオ語のゴールドは HVULao_NLP の test 分割から
-作りますが、ここでは再配布しておらず、`scripts/corpus_hvulao.py` が作り直します
+作りますが、ここでは再配布しておらず、`scripts/corpus/corpus_hvulao.py` が作り直します
 （[ラオ語](../language-support/lao.md#ゴールドファイルの作り直し)を参照）。
 ペルシア語のファイルもありません。UD Persian-PerDT から作り直すコマンドは
 [ペルシア語](../language-support/persian.md#学習済みモデル)にあります。
