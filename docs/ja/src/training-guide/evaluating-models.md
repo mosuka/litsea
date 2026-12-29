@@ -140,6 +140,13 @@ Indonesian-PUD のニュースで学習しています。ゴールドファイ�
 `litsea corpus convert -l turkish` で変換してください。語の切り方が揃っていない、公開されたままの BOUN の test 分割
 では、同じモデルの単語 F1 は 97.61% です（[トルコ語](../language-support/turkish.md#学習済みモデル)を参照）。
 
+ルーマニア語も同じプロトコルを使い、3 つの出典を除いた UD Romanian-RRT と、UD Romanian-SiMoNERo で学習しています。
+ゴールドファイルは、RRT の test 分割のうち、利用条件の開かれた出典の文です。`romanian.model` の単語 F1 は、
+このファイルで 99.64%、test 分割の全体で 99.67%、SiMoNERo の test 分割で 99.94% です。ルーマニア語の
+ゴールドデータは、学習データと同じく `litsea corpus convert -l romanian` で変換してください。公開されたままの RRT の
+test 分割では、同じモデルの単語 F1 は 99.21% です
+（[ルーマニア語](../language-support/romanian.md#学習済みモデル)を参照）。
+
 古典中国語はここでは文ごとに採点しています。その test 分割は train 分割と作品を
 共有しているため、このスコアはモデルが学習で見た作品に対するものです。学習から
 除いた作品では、`classical_chinese.model` は平均 95.16%、作品ごとには 81.59% から

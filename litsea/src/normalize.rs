@@ -19,8 +19,9 @@
 //!   which works in place and changes no character count:
 //!   [`move_vietnamese_tones`] moves the tone mark of the second vowel to the
 //!   first, [`use_persian_letters`] replaces the Arabic letters that stand for
-//!   Persian ones, and [`use_ascii_quotes`] the other quotation marks in Hebrew
-//!   and Turkish.
+//!   Persian ones, [`use_ascii_quotes`] the other quotation marks in Hebrew
+//!   and Turkish, and [`use_romanian_letters`] the letters with a cedilla in
+//!   Romanian.
 
 mod stable;
 
@@ -263,6 +264,35 @@ pub(crate) fn use_ascii_quotes(codes: &mut [u32]) -> bool {
     changed
 }
 
+/// Replaces the characters that Romanian text can have for those of its
+/// standard: `ş` and `ţ` with a cedilla by `ș` and `ț` with a comma below, and
+/// the hyphen U+2010 and the no-break hyphen U+2011 by `-`, which joins a word
+/// to the next one (`s-a`). UD Romanian-RRT and -SiMoNERo have no such hyphen,
+/// and one letter with a cedilla to 35,933 with a comma below (issue #466).
+///
+/// # Arguments
+/// * `codes` - The characters, in NFC, as Unicode scalar values; rewritten in
+///   place.
+///
+/// # Returns
+/// `true` if any character changed.
+pub(crate) fn use_romanian_letters(codes: &mut [u32]) -> bool {
+    let mut changed = false;
+    for code in codes {
+        let letter = match *code {
+            0x015E => 0x0218,
+            0x015F => 0x0219,
+            0x0162 => 0x021A,
+            0x0163 => 0x021B,
+            0x2010 | 0x2011 => u32::from('-'),
+            other => other,
+        };
+        changed |= letter != *code;
+        *code = letter;
+    }
+    changed
+}
+
 /// The five Vietnamese tone marks as combining characters: grave, acute,
 /// tilde, hook above and dot below.
 const TONE_MARKS: [char; 5] = ['\u{0300}', '\u{0301}', '\u{0303}', '\u{0309}', '\u{0323}'];
@@ -457,6 +487,34 @@ mod tests {
         for text in ["", "\u{06A9}تاب\u{06CC}", "\u{0626}\u{06C0}\u{0629}", "abc ۱۲"] {
             assert_eq!(rewritten(text), (text.to_string(), false), "{text:?}");
         }
+    }
+
+    #[test]
+    fn test_use_romanian_letters() {
+        let rewritten = |text: &str| {
+            let mut codes: Vec<u32> = text.chars().map(u32::from).collect();
+            let changed = use_romanian_letters(&mut codes);
+            let text: String = codes.into_iter().filter_map(char::from_u32).collect();
+            (text, changed)
+        };
+        for (text, expected) in [
+            ("\u{015E}", "\u{0218}"),
+            ("\u{015F}", "\u{0219}"),
+            ("\u{0162}", "\u{021A}"),
+            ("\u{0163}", "\u{021B}"),
+            ("s\u{2010}a", "s-a"),
+            ("s\u{2011}a", "s-a"),
+            ("ora\u{015F}ul \u{0162}\u{0103}rii", "ora\u{0219}ul \u{021A}\u{0103}rii"),
+        ] {
+            assert_eq!(rewritten(text), (expected.to_string(), true), "{text:?}");
+        }
+        // The letters of the standard, the dashes, and the neighbors of the
+        // replaced characters in Unicode stay.
+        for text in ["", "\u{0219}i \u{021B}ar\u{0103}", "s-a", "1\u{2013}2 \u{2014} \u{2012}"] {
+            assert_eq!(rewritten(text), (text.to_string(), false), "{text:?}");
+        }
+        let neighbors = "\u{015D}\u{0160}\u{0161}\u{0164}\u{200F}";
+        assert_eq!(rewritten(neighbors), (neighbors.to_string(), false));
     }
 
     #[test]

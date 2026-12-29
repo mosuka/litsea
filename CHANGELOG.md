@@ -201,6 +201,28 @@
   `resources/kutuk.txt` (59 short stories of Ömer Seyfettin, ~602 KB, Turkish
   Wikisource).
 
+- Romanian (#466): `Language::Romanian` (`romanian`, `ro`) in the library, the CLI,
+  the C API and the ten bindings (`LITSEA_LANGUAGE_ROMANIAN` = 20 in C,
+  `Language.ROMANIAN` in Python and Java), with French's character types and
+  templates. The words that a hyphen joins are words of their own: `s-a` is `s-` and
+  `a`, `să-l` is `să` and `-l`, and `nord-vest` is one word. The segmenter reads `ş`
+  and `ţ`, with a cedilla, as `ș` and `ț`, and the hyphens U+2010 and U+2011 as `-`, and
+  returns the words as they were written. The models are trained on UD Romanian-RRT,
+  without three of its sources, and UD Romanian-SiMoNERo (CC BY-SA 4.0); see the
+  License chapter of the documentation for the sources of their text. Each training
+  sentence is there again without its diacritics, as Romanian is often typed.
+  `models/romanian.model` (193 KB, tag-free, not pruned) scores word F1 99.67% on
+  the test split of RRT and 99.94% on that of SiMoNERo, and
+  `models/romanian_pos.model` (5.6 MB, `full`) tagged word F1 94.32% and 95.72%.
+  The sentences of the former from EU law, the European Medicines Agency and
+  Wikipedia are in `resources/eval`. `litsea corpus convert --language romanian` cuts
+  the words of the two treebanks in one way, and `litsea corpus augment -l romanian`
+  adds sentences for abbreviations, for ordinals such as `3-a` and for text without
+  diacritics (`--without-diacritics`). `scripts/corpus/download_udtreebank.sh` takes
+  `ro` and `ro-simonero`. The `external_corpus` and `segment_into` benches run both
+  models on `resources/moara_cu_noroc.txt` (a novella of Ioan Slavici, ~226 KB,
+  Romanian Wikisource).
+
 - The feature templates `KW1` and `KW2` (#442), which Hebrew and Turkish use: they read
   whether the parts of a run of letters are words that the model knows. A
   segmentation model of such a language has the words of its training corpus in a
@@ -215,13 +237,14 @@
 
   - `convert` reads one or more CoNLL-U files. It names the line of a file
     that is not CoNLL-U, and does not write over a treebank. With `--language
-    turkish`, it cuts the words of the Turkish treebanks in one way (#476)
+    turkish` or `romanian`, it cuts the words of these treebanks in one way (#476,
+    #466)
   - `augment` makes the corpus of a language written with spaces more like
     real text: it attaches the punctuation of tokenized text (Vietnamese),
     rewrites sentences as typeset text (French, Spanish, Russian, German,
-    Indonesian), changes some numbers (Hebrew, Turkish), and adds sentences from
-    which a model learns common titles (`Prof.`, `Sra.`), initials and other
-    abbreviations (#501)
+    Indonesian), changes some numbers (Hebrew, Turkish), adds the sentences again
+    without diacritics (Romanian), and adds sentences from which a model learns
+    common titles (`Prof.`, `Sra.`), initials and other abbreviations (#501)
   - `join` puts some sentences into one line, for training, or for scoring a
     model on lines of several sentences (#501)
 
@@ -303,7 +326,7 @@
 - The English, Korean and Vietnamese models, for segmentation and POS, are
   trained with some of the training sentences joined into one line, as are the
   new French, Spanish, Portuguese, Russian, German, Persian, Indonesian,
-  Hebrew and Turkish ones (#501), and
+  Hebrew, Turkish and Romanian ones (#501), and
   cut the period that ends a sentence inside a line: `english.model` split `I went
   home. She stayed.` with `home.` as one word. On the test splits with up to five
   sentences per line, word F1 rose from 94.54% to 98.50% in English, from

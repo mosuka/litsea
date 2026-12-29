@@ -241,6 +241,19 @@ Dün   evde ki   kitabı   okuyordum ,   çok   güzel di .
 
 `güzeldi` (was beautiful) is two words, `güzel` and `di`.
 
+**Romanian:**
+
+```sh
+echo "Ana și-a luat cartea. Mi-a dat-o ieri." | litsea segment ./models/romanian.model
+```
+
+```text
+Ana   și- a   luat   cartea .   Mi- a   dat -o   ieri .
+```
+
+The words that a hyphen joins are words of their own: `și-a` is `și-` and `a`, and `dat-o`
+is `dat` and `-o`.
+
 **Classical Tibetan:**
 
 ```sh

@@ -47,6 +47,7 @@ Litsea は単語分割と品詞推定の両方のデータソースとして UD 
 | インドネシア語 | UD Indonesian-GSD、UD Indonesian-CSUI、UD Indonesian-PUD のニュース | `UD_Indonesian-GSD`、`UD_Indonesian-CSUI`、`UD_Indonesian-PUD` |
 | ヘブライ語 | UD Hebrew-IAHLTwiki と UD Hebrew-IAHLTknesset | `UD_Hebrew-IAHLTwiki`、`UD_Hebrew-IAHLTknesset` |
 | トルコ語 | UD Turkish-BOUN、UD Turkish-Tourism、UD Turkish-FrameNet と、UD Turkish-PUD のニュース | `UD_Turkish-BOUN`、`UD_Turkish-Tourism`、`UD_Turkish-FrameNet`、`UD_Turkish-PUD` |
+| ルーマニア語 | 3 つの出典を除いた UD Romanian-RRT と、UD Romanian-SiMoNERo | `UD_Romanian-RRT`、`UD_Romanian-SiMoNERo` |
 
 ラオ語には、このような UD ツリーバンクがありません。ラオ語のモデルは代わりに
 HVULao_NLP で学習しています（[UD ツリーバンクではないデータセット](#ud-ツリーバンクではないデータセット)を参照）。
@@ -61,7 +62,7 @@ HVULao_NLP で学習しています（[UD ツリーバンクではないデー�
 conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l ja -o /tmp)
 ```
 
-対応言語: `ja`（日本語、デフォルト）、`ko`（韓国語）、`zh`（中国語、UD Chinese-GSD）、`zh-hans`（中国語、UD Chinese-GSDSimp）、`en`（英語）、`th`（タイ語、UD Thai-TUD）、`lzh`（古典中国語、UD Classical_Chinese-Kyoto）、`vi`（ベトナム語、UD Vietnamese-VTB）、`yue`（広東語、UD Cantonese-HK）、`fr`（フランス語、UD French-GSD）、`fr-parisstories`（フランス語、UD French-ParisStories）、`fr-rhapsodie`（フランス語、UD French-Rhapsodie）、`es`（スペイン語、UD Spanish-AnCora）、`es-gsd`（スペイン語、UD Spanish-GSD）、`pt`（ポルトガル語、UD Portuguese-Porttinari）、`pt-bosque`（ポルトガル語、UD Portuguese-Bosque）、`pt-petrogold`（ポルトガル語、UD Portuguese-PetroGold）、`pt-portjur`（ポルトガル語、UD Portuguese-PortJur）、`pt-dantestocks`（ポルトガル語、UD Portuguese-DANTEStocks）、`pt-alienista`（ポルトガル語、UD Portuguese-Alienista）、`ru`（ロシア語、UD Russian-GSD）、`ru-taiga`（ロシア語、UD Russian-Taiga。train split は `train-a` から `train-e` までの 5 つのファイルに分かれていて、出力するのは最初のファイルのパス）、`de`（ドイツ語、UD German-GSD）、`de-pud`（ドイツ語、UD German-PUD。test split しかない）、`fa`（ペルシア語、UD Persian-PerDT）、`id`（インドネシア語、UD Indonesian-GSD）、`id-csui`（インドネシア語、UD Indonesian-CSUI）、`id-pud`（インドネシア語、UD Indonesian-PUD。test 分割だけ）、`he`（ヘブライ語、UD Hebrew-IAHLTwiki）、`he-knesset`（ヘブライ語、UD Hebrew-IAHLTknesset）、`tr`（トルコ語、UD Turkish-BOUN）、`tr-framenet`（トルコ語、UD Turkish-FrameNet）、`tr-tourism`（トルコ語、UD Turkish-Tourism）、`tr-pud`（トルコ語、UD Turkish-PUD。test 分割だけ）。`-l` を指定しない場合、環境変数 `LANG_CODE` が設定されていれば、その値がデフォルトの `ja` に代わります。`-o` で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。
+対応言語: `ja`（日本語、デフォルト）、`ko`（韓国語）、`zh`（中国語、UD Chinese-GSD）、`zh-hans`（中国語、UD Chinese-GSDSimp）、`en`（英語）、`th`（タイ語、UD Thai-TUD）、`lzh`（古典中国語、UD Classical_Chinese-Kyoto）、`vi`（ベトナム語、UD Vietnamese-VTB）、`yue`（広東語、UD Cantonese-HK）、`fr`（フランス語、UD French-GSD）、`fr-parisstories`（フランス語、UD French-ParisStories）、`fr-rhapsodie`（フランス語、UD French-Rhapsodie）、`es`（スペイン語、UD Spanish-AnCora）、`es-gsd`（スペイン語、UD Spanish-GSD）、`pt`（ポルトガル語、UD Portuguese-Porttinari）、`pt-bosque`（ポルトガル語、UD Portuguese-Bosque）、`pt-petrogold`（ポルトガル語、UD Portuguese-PetroGold）、`pt-portjur`（ポルトガル語、UD Portuguese-PortJur）、`pt-dantestocks`（ポルトガル語、UD Portuguese-DANTEStocks）、`pt-alienista`（ポルトガル語、UD Portuguese-Alienista）、`ru`（ロシア語、UD Russian-GSD）、`ru-taiga`（ロシア語、UD Russian-Taiga。train split は `train-a` から `train-e` までの 5 つのファイルに分かれていて、出力するのは最初のファイルのパス）、`de`（ドイツ語、UD German-GSD）、`de-pud`（ドイツ語、UD German-PUD。test split しかない）、`fa`（ペルシア語、UD Persian-PerDT）、`id`（インドネシア語、UD Indonesian-GSD）、`id-csui`（インドネシア語、UD Indonesian-CSUI）、`id-pud`（インドネシア語、UD Indonesian-PUD。test 分割だけ）、`he`（ヘブライ語、UD Hebrew-IAHLTwiki）、`he-knesset`（ヘブライ語、UD Hebrew-IAHLTknesset）、`tr`（トルコ語、UD Turkish-BOUN）、`tr-framenet`（トルコ語、UD Turkish-FrameNet）、`tr-tourism`（トルコ語、UD Turkish-Tourism）、`tr-pud`（トルコ語、UD Turkish-PUD。test 分割だけ）、`ro`（ルーマニア語、UD Romanian-RRT）、`ro-simonero`（ルーマニア語、UD Romanian-SiMoNERo）。`-l` を指定しない場合、環境変数 `LANG_CODE` が設定されていれば、その値がデフォルトの `ja` に代わります。`-o` で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。
 
 スクリプトは、ツリーバンクの UD リリース r2.19 を clone します。同梱モデルと、`resources/eval/` の gold ファイルを作ったリリースです。ツリーバンクのデフォルトブランチはリリースのたびに進み、リリースどうしでも中身が違います。たとえば r2.18 では Korean-GSD の test split で 3 語の品詞が違っていて、そこから作った韓国語の gold ファイルは `resources/eval/` のものと一致しません。別のリリースのタグを clone するには、`-r r2.18` のように `-r` を指定します。出力ディレクトリにツリーバンクのディレクトリがすでにある場合、スクリプトはそれがそのリリースの checkout のときだけ使い回します。そうでなければ、ディレクトリに手を加えずにエラーで止まります。そのリリースをダウンロードするには、ディレクトリを削除するか、別の `-o` を指定してください。
 
@@ -111,7 +112,7 @@ Litsea は コンパクト な 単語 分割 ソフトウェア です 。
 
 ### 空白保持 TSV コーパス
 
-単語は、上の例のように空白で区切るか、タブで区切ります。空白で区切ったコーパスでは、元のテキストの空白は失われ、学習時には単語が続けて並びます。韓国語、英語、フランス語、スペイン語、ポルトガル語、ロシア語、ドイツ語、ペルシア語、インドネシア語、ヘブライ語、トルコ語では、最も強力な境界シグナル（韓国語の語節間の空白、ほかの 10 言語の単語間の空白）が失われます。タイ語では句と句の間の空白（UD Thai-TUD の train split の語境界の 11.3%）が、ベトナム語では語と語の間だけでなく語の中にもある音節間の空白が失われます（`sinh viên` が 2 語に分かれてしまいます）。そのため、テキストに空白がある言語（[言語間の違い](../language-support/overview.md#言語間の違い)を参照）のコーパスはタブで区切り、テキストの空白（ツリーバンクの `SpaceAfter` アノテーションから分かります）を 1 つずつ、タグのない単語として残します。`litsea corpus convert` は、既定でこの形式を書き出します。タブを `→` で表すと、次のようになります:
+単語は、上の例のように空白で区切るか、タブで区切ります。空白で区切ったコーパスでは、元のテキストの空白は失われ、学習時には単語が続けて並びます。韓国語、英語、フランス語、スペイン語、ポルトガル語、ロシア語、ドイツ語、ペルシア語、インドネシア語、ヘブライ語、トルコ語、ルーマニア語では、最も強力な境界シグナル（韓国語の語節間の空白、ほかの 11 言語の単語間の空白）が失われます。タイ語では句と句の間の空白（UD Thai-TUD の train split の語境界の 11.3%）が、ベトナム語では語と語の間だけでなく語の中にもある音節間の空白が失われます（`sinh viên` が 2 語に分かれてしまいます）。そのため、テキストに空白がある言語（[言語間の違い](../language-support/overview.md#言語間の違い)を参照）のコーパスはタブで区切り、テキストの空白（ツリーバンクの `SpaceAfter` アノテーションから分かります）を 1 つずつ、タグのない単語として残します。`litsea corpus convert` は、既定でこの形式を書き出します。タブを `→` で表すと、次のようになります:
 
 ```text
 I/PRON→ →do/AUX→n't/PART→ →know/VERB→./PUNCT
@@ -123,7 +124,7 @@ I/PRON→ →do/AUX→n't/PART→ →know/VERB→./PUNCT
 
 CoNLL-U では、英語の `don't` のような短縮形は、2 つの単語を表す 1 つのトークンになっています。コーパスにはその 2 語を、間に空白を入れずに書き、トークンの後の空白は最後の語の後に書きます（[英語](../language-support/english.md#空白保持学習space-preserving-training)を参照）。語をつないでもトークンの綴りにならないもの（フランス語の `du`（`de` + `le`）など）は、分けずに 1 語として残し、最初の語のタグを付けます（issue #437。[フランス語](../language-support/french.md#縮約形)を参照）。綴りの違いが最初の語の鋭アクセントだけのとき（スペイン語の `situándose`（`situando` + `se`））は、アクセントを残して `situándo`、`se` に分けます（issue #474。[スペイン語](../language-support/spanish.md#縮約形と動詞に付く代名詞)を参照）。ハイフンの後の代名詞（ポルトガル語の `achá-la`（`achar` + `la`））は、ハイフンごと切り離して `achá`、`-la` にします（issue #465。[ポルトガル語](../language-support/portuguese.md#縮約形と代名詞)を参照）。
 
-## 切り方の揃っていない語（トルコ語）
+## 切り方の揃っていない語（トルコ語、ルーマニア語）
 
 `litsea corpus convert` は、語をツリーバンクのとおりに切ります。トルコ語のツリーバンクは、1 つのツリーバンクの split の間でも、同じ形を、ある箇所では切り、別の箇所では切っていません。そのため、先に切り方を揃えます。ゴールドデータも同じです:
 
@@ -133,9 +134,11 @@ litsea corpus convert -l turkish "$conllu_file" corpus.tsv
 
 issue #476 と[トルコ語](../language-support/turkish.md#切り方を揃える)を参照してください。
 
+ルーマニア語の 2 つのツリーバンクは、数（`35%` か、`35` と `%` か）、複合語、一部のハイフンの切り方が違い、`-l romanian` で揃えます。issue #466 と[ルーマニア語](../language-support/romanian.md#切り方を揃える)を参照してください。
+
 ## ツリーバンクにないもの
 
-モデルは学習コーパスにあるものしか知りません。そして、ツリーバンクのテキストは、モデルが実際に受け取るテキストとは違います。空白を入れて書く 10 の言語では、[`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment) が一部の文を書き換え、ヘブライ語以外では別の文も足します:
+モデルは学習コーパスにあるものしか知りません。そして、ツリーバンクのテキストは、モデルが実際に受け取るテキストとは違います。空白を入れて書く 11 の言語では、[`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment) が一部の文を書き換え、ヘブライ語以外では別の文も足します:
 
 ```sh
 litsea corpus augment -l english en_corpus.tsv en_augmented.tsv
@@ -175,9 +178,15 @@ UD のフランス語のツリーバンクは、アポストロフィをすべ�
 
 `-l turkish` は、単独で書かれた整数の半分を、コンマの小数（`7,3`）、ピリオドと 3 桁を足した数（`7.315`）、パーセント記号を前に付けた数（`%7`）、時刻、範囲、日付のどれかに変えます。BOUN の train split にはコンマの小数が 1 つしかなく、この手順なしで学習したモデルは、Wikipedia のテキストにある小数の 38% を途中で切りました。この手順を加えると 7% です。issue #476 と[トルコ語](../language-support/turkish.md#略語順序数数)を参照してください。
 
+### 記号の無い文章（ルーマニア語）
+
+ルーマニア語は記号（ダイアクリティカルマーク）を付けずに打つことが多いため、`-l romanian` は、どの文も記号を外してもう一度加えます（`s-a făcut` を `s-a facut` に。`--without-diacritics`）。記号を外した UD Romanian-RRT の dev split で、タグ付き単語 F1 が 86.14% から 93.90% に上がりました。issue #466 と[ルーマニア語](../language-support/romanian.md#記号の無い文章)を参照してください。
+
+ツリーバンクに少ない形の文も足します（`--attached-words`）。数字の順序数（`a 3-a`、`al 9-lea`）、文頭の `Și-a`、語の後の三点（`...`）、文の終わりの単位（`300 m.`）、`e-mail` です。[ルーマニア語](../language-support/romanian.md#略語順序数ピリオド)を参照してください。
+
 ### 略語
 
-空白の前のピリオドは、文の終わりのことも、略語の一部のこともあります。ところが、ツリーバンクにはよく使う敬称もほとんど出てきません。名前の前にある敬称は、UD English-EWT では `Mr.` が 46 回、`Mrs.` が 1 回で、`Prof.` は 1 回もありません。[1 行に複数の文](#1-行に複数の文)があるコーパスで学習したモデルは、その語が略語だと分かる例がコーパスにない限り、そうしたピリオドを文末とみなします。そこで、ヘブライ語を除く 9 つの言語で、表にある略語ごとに文を足します。表にあるのは、英語、フランス語、スペイン語、ポルトガル語、ベトナム語、ロシア語、ドイツ語、インドネシア語、トルコ語の敬称、英語、フランス語、ポルトガル語、ドイツ語、インドネシア語、トルコ語のイニシャル（`J.`）、英語の `a.m.` と `p.m.`、ロシア語の地名・住所・通貨（`г.`、`ул.`、`руб.`）です。ドイツ語は序数の後にもピリオドを書くので（`am 3. Oktober`）、1 から 31 までの数、ローマ数字、`bzw.` や `ca.` のような語も表にあります。トルコ語も同じで（`19. yüzyıl`、`II. Mehmed`、`vb.`）、`(d. 1923)` のように括弧の中で数の前に置くことの多い略語では、足す文の半分をその形で始めます。足す文のうち 10 文（`--abbreviations`）は、よく出てくる敬称のある文を写し、敬称と後ろの名前を置き換えたもので、半分は敬称から始まります。コーパスに略語と似た語があれば、さらに同じ数だけ、その語で終わる文を足します。`Prof.` なら `of` や `proof`、`TS.` なら `TV` です。モデルに見えるのはピリオドの前の 3 文字だけなので、敬称の文だけを足すと、`made of. She` のピリオドまで前の語に付いたままになりました。ロシア語、ドイツ語、トルコ語の既定は、10 文ではなく 20 文ずつです。ロシア語の小文字 1 文字の略語（`г.`、`о.`）は、語の後ろにあるイニシャル（`Там был А. Иванов.`）と置き換えます。`г.` そのものは、年の後ろにあることが多いからです。学習はコーパスを順に読んで重みを平均するため、末尾にまとめて置いた文はほとんど効きません。そのため、足す文はコーパス全体に散らします。
+空白の前のピリオドは、文の終わりのことも、略語の一部のこともあります。ところが、ツリーバンクにはよく使う敬称もほとんど出てきません。名前の前にある敬称は、UD English-EWT では `Mr.` が 46 回、`Mrs.` が 1 回で、`Prof.` は 1 回もありません。[1 行に複数の文](#1-行に複数の文)があるコーパスで学習したモデルは、その語が略語だと分かる例がコーパスにない限り、そうしたピリオドを文末とみなします。そこで、ヘブライ語を除く 10 の言語で、表にある略語ごとに文を足します。表にあるのは、英語、フランス語、スペイン語、ポルトガル語、ベトナム語、ロシア語、ドイツ語、インドネシア語、トルコ語、ルーマニア語の敬称、英語、フランス語、ポルトガル語、ドイツ語、インドネシア語、トルコ語、ルーマニア語のイニシャル（`J.`）、英語の `a.m.` と `p.m.`、ロシア語の地名・住所・通貨（`г.`、`ул.`、`руб.`）です。ドイツ語は序数の後にもピリオドを書くので（`am 3. Oktober`）、1 から 31 までの数、ローマ数字、`bzw.` や `ca.` のような語も表にあります。トルコ語も同じで（`19. yüzyıl`、`II. Mehmed`、`vb.`）、`(d. 1923)` のように括弧の中で数の前に置くことの多い略語では、足す文の半分をその形で始めます。ルーマニア語の `(cca. 1500` も同じです。足す文のうち 10 文（`--abbreviations`）は、よく出てくる敬称のある文を写し、敬称と後ろの名前を置き換えたもので、半分は敬称から始まります。コーパスに略語と似た語があれば、さらに同じ数だけ、その語で終わる文を足します。`Prof.` なら `of` や `proof`、`TS.` なら `TV` です。モデルに見えるのはピリオドの前の 3 文字だけなので、敬称の文だけを足すと、`made of. She` のピリオドまで前の語に付いたままになりました。ロシア語、ドイツ語、トルコ語の既定は 10 文ではなく 20 文ずつで、ルーマニア語は 40 文ずつです。ロシア語の小文字 1 文字の略語（`г.`、`о.`）は、語の後ろにあるイニシャル（`Там был А. Иванов.`）と置き換えます。`г.` そのものは、年の後ろにあることが多いからです。学習はコーパスを順に読んで重みを平均するため、末尾にまとめて置いた文はほとんど効きません。そのため、足す文はコーパス全体に散らします。
 
 ## 1 行に複数の文
 
@@ -198,13 +207,14 @@ litsea corpus join en_augmented.tsv en_joined.tsv
 コーパスで学習しています（issue #501）。韓国語以外は[略語](#略語)のための文も
 足しています。
 後から加えたポルトガル語（issue #465）、ロシア語（issue #467）、ドイツ語（issue #439）、
-インドネシア語（issue #444）、トルコ語（issue #476）のモデルも、こうしたコーパスで学習しています。
+インドネシア語（issue #444）、トルコ語（issue #476）、ルーマニア語（issue #466）のモデルも、こうしたコーパスで学習しています。
 下の数字には含まれていません
 （[ポルトガル語](../language-support/portuguese.md#略語)、
 [ロシア語](../language-support/russian.md#略語)、
 [ドイツ語](../language-support/german.md#略語と序数)、
 [インドネシア語](../language-support/indonesian.md#略語)、
-[トルコ語](../language-support/turkish.md#略語順序数数)を参照）。
+[トルコ語](../language-support/turkish.md#略語順序数数)、
+[ルーマニア語](../language-support/romanian.md#略語順序数ピリオド)を参照）。
 ペルシア語（issue #463）とヘブライ語（issue #442）のモデルのコーパスは、一部の文をつないでいますが、文は
 足していません。
 

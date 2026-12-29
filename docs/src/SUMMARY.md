@@ -41,6 +41,7 @@
   - [Indonesian](language-support/indonesian.md)
   - [Hebrew](language-support/hebrew.md)
   - [Turkish](language-support/turkish.md)
+  - [Romanian](language-support/romanian.md)
   - [Adding a New Language](language-support/adding-a-new-language.md)
 
 # litsea (Library)

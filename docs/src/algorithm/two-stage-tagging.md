@@ -84,6 +84,7 @@ limits.
 | Indonesian¶¶¶ (PUD, Wikipedia / GSD / CSUI) | 99.58% / 99.54% / 99.37% | 92.50% / 92.76% / 92.60% | not measured |
 | Hebrew‖‖‖ (IAHLTwiki / IAHLTknesset) | 96.57% / 97.00% | 89.59% / 91.51% | not measured |
 | Turkish†††† (PUD, Wikipedia / BOUN) | 99.57% / 99.34% | 83.88% / 90.28% | not measured |
+| Romanian‡‡‡‡ (RRT / SiMoNERo) | 99.72% / 99.90% | 94.32% / 95.72% | not measured |
 
 \* Measured for issue #331 at a 1-minute load average of 2.8 to 6.6,
 alternating with the previous `chinese_pos.model` (trained on UD
@@ -223,6 +224,12 @@ measured with `cargo bench` in issue #476. Counted as for Russian, on `kutuk.txt
 (543,525 characters), the model took 729.0M instructions to tag the text and 435.2M to
 load.
 
+‡‡‡‡ On the test splits of UD Romanian-RRT and Romanian-SiMoNERo, both cut in one way (see
+[Romanian](../language-support/romanian.md#pre-trained-models)). Throughput was not
+measured with `cargo bench` in issue #466. Counted as for Russian, on
+`moara_cu_noroc.txt` (206,228 characters), the model took 218.1M instructions to tag the
+text and 429.0M to load.
+
 Two observations worth keeping in mind:
 
 - **Candidate-tag restriction is a real quality lever.** Restricting a
@@ -311,8 +318,9 @@ Portuguese (issue #465; see
 [German](../language-support/german.md)), Persian (issue #463; see
 [Persian](../language-support/persian.md)), Indonesian (issue #444; see
 [Indonesian](../language-support/indonesian.md)), Hebrew (issue #442; see
-[Hebrew](../language-support/hebrew.md)) and Turkish (issue #476; see
-[Turkish](../language-support/turkish.md)). Classical
+[Hebrew](../language-support/hebrew.md)), Turkish (issue #476; see
+[Turkish](../language-support/turkish.md)) and Romanian (issue #466; see
+[Romanian](../language-support/romanian.md)). Classical
 Tibetan (issue #416) has a space after most phrases, and its models are
 trained on the space-preserving corpus as well (see
 [Classical Tibetan](../language-support/classical-tibetan.md#training-corpus)).
@@ -405,6 +413,9 @@ UD Hebrew-IAHLTwiki (standard error 0.14) and level with it on Hebrew-IAHLTkness
 `hebrew_pos.model` uses `full`, at 40 epochs.
 For Turkish (issue #476), `full` was 0.74 points of dev Tagged F1 above `balanced` on UD
 Turkish-BOUN (standard error 0.17), so `turkish_pos.model` uses `full`, at 10 epochs.
+For Romanian (issue #466), `full` was 1.72 to 1.84 points of dev Tagged F1 above `balanced`
+on UD Romanian-RRT (standard error 0.14), so `romanian_pos.model` uses `full`, at 10
+epochs.
 Retraining with a different
 set is a matter of running `litsea train --pos --stage2-features <set>`
 again; nothing else changes.

@@ -13,7 +13,9 @@
 //! abbreviation whose last three letters are those of common words cannot be
 //! told from them and is not in the tables: `Mlle.` (`belle.`), `Srta.`
 //! (`puerta.`, `aberta.`), `Sres.` (`tres.`), `dra.` (`pedra.`), `стр.`
-//! (`министр.`), `тел.` (`хотел.`), `franz.` (`Bilanz.`), `gest.` (`fest.`).
+//! (`министр.`), `тел.` (`хотел.`), `franz.` (`Bilanz.`), `gest.` (`fest.`),
+//! `col.` (`protocol.`). Neither is one that is a word itself: `cap.` ("head"
+//! in Romanian).
 //! One that is more frequent than such words is in the tables all the same,
 //! and the words keep their period too: `руб.` (`груб.`), `пос.` (`эпос.`).
 //!
@@ -50,6 +52,12 @@ pub(super) struct Group {
 const INITIALS: &[&str] = &[
     "A.", "B.", "C.", "D.", "E.", "F.", "G.", "H.", "I.", "J.", "K.", "L.", "M.", "N.", "O.", "P.",
     "Q.", "R.", "S.", "T.", "U.", "V.", "W.", "X.", "Y.", "Z.",
+];
+
+/// The letters that Romanian names start with.
+const ROMANIAN_INITIALS: &[&str] = &[
+    "A.", "B.", "C.", "D.", "E.", "F.", "G.", "H.", "I.", "J.", "K.", "L.", "M.", "N.", "O.", "P.",
+    "R.", "S.", "Ș.", "T.", "Ț.", "U.", "V.", "W.", "Z.",
 ];
 
 /// The letters that Russian names start with.
@@ -386,6 +394,43 @@ pub(super) const TURKISH: &[Group] = &[
         except: &[],
         in_brackets: false,
         tag: Upos::ADJ,
+    },
+];
+
+/// The titles that UD Romanian-RRT and UD Romanian-SiMoNERo have before names.
+const ROMANIAN_TITLES: &[&str] = &["Dr.", "dr.", "Prof."];
+
+/// The abbreviations of Romanian (issue #466). The treebanks tag most of theirs
+/// as nouns, the initials of names too.
+pub(super) const ROMANIAN: &[Group] = &[
+    Group {
+        frequent: ROMANIAN_TITLES,
+        add: &[
+            "Dr.", "dr.", "Prof.", "prof.", "dl.", "dna.", "ing.", "Ing.", "univ.", "conf.",
+            "acad.", "Gen.", "lt.", "cpt.", "mr.", "av.", "Sf.", "sf.", "Gh.", "Al.", "Șt.", "Th.",
+            "Em.", "Mr.", "St.", "str.", "bd.", "jud.", "com.", "î.Hr.", "d.Hr.", "î.e.n.", "e.n.",
+            "S.U.A.", "ș.a.",
+        ],
+        except: &[],
+        in_brackets: false,
+        tag: Upos::NOUN,
+    },
+    Group {
+        frequent: ROMANIAN_INITIALS,
+        add: ROMANIAN_INITIALS,
+        except: &[],
+        in_brackets: false,
+        tag: Upos::NOUN,
+    },
+    Group {
+        frequent: ROMANIAN_TITLES,
+        add: &[
+            "sec.", "cca.", "vol.", "pag.", "ed.", "Ed.", "cf.", "mil.", "alin.", "max.", "lat.",
+            "germ.", "engl.", "fr.", "op.",
+        ],
+        except: &[],
+        in_brackets: true,
+        tag: Upos::NOUN,
     },
 ];
 

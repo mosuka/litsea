@@ -229,6 +229,19 @@ Dün   evde ki   kitabı   okuyordum ,   çok   güzel di .
 
 `güzeldi`（美しかった）は、`güzel` と `di` の 2 語です。
 
+**ルーマニア語:**
+
+```sh
+echo "Ana și-a luat cartea. Mi-a dat-o ieri." | litsea segment ./models/romanian.model
+```
+
+```text
+Ana   și- a   luat   cartea .   Mi- a   dat -o   ieri .
+```
+
+ハイフンでつながった語は、それぞれ 1 語です: `și-a` は `și-` と `a`、`dat-o` は `dat` と `-o` に
+分かれます。
+
 **古典チベット語:**
 
 ```sh

@@ -127,6 +127,12 @@ echo "הילדים הלכו לבית הספר." | litsea segment ./models/hebrew
 echo "Dün evdeki kitabı okuyordum, çok güzeldi." | litsea segment ./models/turkish.model
 ```
 
+**Romanian:**
+
+```sh
+echo "Ana și-a luat cartea. Mi-a dat-o ieri." | litsea segment ./models/romanian.model
+```
+
 ### POS Tagging
 
 With a [POS model](../algorithm/two-stage-tagging.md) (`<language>_pos.model`), `segment` gives each word its POS tag too:

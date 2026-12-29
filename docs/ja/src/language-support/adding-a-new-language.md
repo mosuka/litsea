@@ -83,7 +83,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
 |-----------|-----------|
 | `name`、`code` | `FromStr` が受け付ける名前。`Display` は `name` を出力する。`code` は ISO 639-1 のコードで、ない言語では ISO 639-3 のコード |
 | `type_codes`、`classify`、`space_type_id` | 文字種（手順 3 と 4） |
-| `rewrite` | 入力の文字を、モデルの学習に使った形にそろえる `normalize.rs` の関数。たとえば、ペルシア語のテキストに混ざるアラビア語用の文字を、ペルシア語の文字にする。セグメンターはその形で採点し、語は入力の文字のまま返す。ほとんどの言語では `None`。NFC への正規化は、これとは別にすべての言語で行う |
+| `rewrite` | 入力の文字を、モデルの学習に使った形にそろえる `normalize.rs` の関数。たとえば、ペルシア語のテキストに混ざるアラビア語用の文字をペルシア語の文字に、古いルーマニア語のテキストの `ş` を `ș` にする。セグメンターはその形で採点し、語は入力の文字のまま返す。ほとんどの言語では `None`。NFC への正規化は、これとは別にすべての言語で行う |
 | `syllable_mark_type_id` | チベット語の tsheg のように、各音節の後に書く記号の文字種。`SY` テンプレートは、空白の前後ではなくこの記号の後のすき間で働く。そうした記号のない言語では `None` |
 | `user_words_at_unit_boundaries` | ユーザー辞書の語が、文字の連なりの端で始まり端で終わる必要があるか。英語や韓国語のように、語が単位の全体からなる言語では true |
 | `templates` | 省略可能なテンプレートのグループ（手順 5） |
@@ -245,9 +245,17 @@ UD German-GSD は、複合語のハイフンの周りに空白があり、一部
 dev split での単語 F1 は 96.64% でした。どちらも切り方を揃えると 99.19% です。規則に、語と品詞だけでなく、CoNLL-U
 ファイルの素性（feature）なども要るなら、`litsea corpus convert --language` に入れます
 （`litsea-cli/src/corpus/turkish.rs`。[トルコ語](turkish.md#切り方を揃える)を参照）。そうでなければ
-`litsea corpus augment` に入れます。
+`litsea corpus augment` に入れます。数や複合語をつなぐ・切る規則も、ゴールドデータにも効くように、`convert` に
+入れます。たとえば EU の法令の番号 `275/2004` は、UD Romanian-RRT の train split では 1 語、test split では 3 語です
+（`litsea-cli/src/corpus/romanian.rs`。[ルーマニア語](romanian.md#切り方を揃える)を参照）。
 
-`scripts/corpus/download_udtreebank.sh` が扱えるのは、スクリプトに列挙されたツリーバンク（`-l` の `ja`・`ko`・`zh`・`zh-hans`・`en`・`th`・`lzh`・`vi`・`yue`・`fr`・`fr-parisstories`・`fr-rhapsodie`・`es`・`es-gsd`・`pt`・`pt-bosque`・`pt-petrogold`・`pt-portjur`・`pt-dantestocks`・`pt-alienista`・`ru`・`ru-taiga`・`de`・`de-pud`・`fa`・`id`・`id-csui`・`id-pud`・`he`・`he-knesset`・`tr`・`tr-framenet`・`tr-tourism`・`tr-pud`）だけで、それ以外のコードは拒否します。新しい言語では、そのツリーバンクの `ud_repo` と `ud_prefix` を設定する `case` アームを追加し、スクリプトの使い方とエラーのメッセージを更新するか、UD ツリーバンクを自分で clone して CoNLL-U ファイルを直接使ってください。スクリプトは、列挙したどのツリーバンクでもリリース r2.19 を clone します。新しいツリーバンクに `r2.19` のタグがない場合（後のリリースで UD に加わった場合など）は、そのツリーバンクにあるリリースのタグを `-r` で指定してください。スクリプトが出力するのは train split のパス（`<ud_prefix>-train.conllu`）です。手順9で使う test split は、同じディレクトリにある `<ud_prefix>-test.conllu` です。test split しかない UD Cantonese-HK、German-PUD、Indonesian-PUD、Turkish-PUD では、test split のパスを出力します。
+記号（ダイアクリティカルマーク）を付けずに打つことの多い言語なら、記号を外した dev split でもモデルを採点して
+ください。`litsea corpus augment -l romanian` は、どの文も、記号を外してもう一度加えます。これで、記号の無い文章での
+タグ付き単語 F1 が 86.14% から 93.90% に上がり、記号のある文章では 0.1 ポイント下がりました
+（`litsea-cli/src/corpus/diacritics.rs`。[ルーマニア語](romanian.md#記号の無い文章)を参照）。ほかの言語では
+試していません。
+
+`scripts/corpus/download_udtreebank.sh` が扱えるのは、スクリプトに列挙されたツリーバンク（`-l` の `ja`・`ko`・`zh`・`zh-hans`・`en`・`th`・`lzh`・`vi`・`yue`・`fr`・`fr-parisstories`・`fr-rhapsodie`・`es`・`es-gsd`・`pt`・`pt-bosque`・`pt-petrogold`・`pt-portjur`・`pt-dantestocks`・`pt-alienista`・`ru`・`ru-taiga`・`de`・`de-pud`・`fa`・`id`・`id-csui`・`id-pud`・`he`・`he-knesset`・`tr`・`tr-framenet`・`tr-tourism`・`tr-pud`・`ro`・`ro-simonero`）だけで、それ以外のコードは拒否します。新しい言語では、そのツリーバンクの `ud_repo` と `ud_prefix` を設定する `case` アームを追加し、スクリプトの使い方とエラーのメッセージを更新するか、UD ツリーバンクを自分で clone して CoNLL-U ファイルを直接使ってください。スクリプトは、列挙したどのツリーバンクでもリリース r2.19 を clone します。新しいツリーバンクに `r2.19` のタグがない場合（後のリリースで UD に加わった場合など）は、そのツリーバンクにあるリリースのタグを `-r` で指定してください。スクリプトが出力するのは train split のパス（`<ud_prefix>-train.conllu`）です。手順9で使う test split は、同じディレクトリにある `<ud_prefix>-test.conllu` です。test split しかない UD Cantonese-HK、German-PUD、Indonesian-PUD、Turkish-PUD では、test split のパスを出力します。
 
 **元のツリーバンクに複数語トークン（短縮形、接語）が含まれる場合は、そのうちいくつを `litsea corpus convert` が分けずに 1 トークンのまま残すかを確認してください。** UD CoNLL-U では、英語の `don't` のような短縮形を、間にスペースを持たない2つの単語行（`do`、`n't`）をカバーする*範囲*行（例: `3-4  don't`）として表現します。`litsea corpus convert` は、全言語に共通の 1 つの規則で範囲行を特別扱いします:
 

@@ -10,11 +10,13 @@ mod attached;
 mod augment;
 mod conllu;
 mod convert;
+mod diacritics;
 mod join;
 mod mend;
 mod numbers;
 mod punctuation;
 mod random;
+mod romanian;
 mod turkish;
 mod typeset;
 

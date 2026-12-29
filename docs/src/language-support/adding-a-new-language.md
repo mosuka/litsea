@@ -83,7 +83,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
 |-------|-----------------|
 | `name`, `code` | The names `FromStr` accepts. `Display` writes `name`. `code` is the ISO 639-1 code, or the ISO 639-3 code for a language without one |
 | `type_codes`, `classify`, `space_type_id` | The character types (Steps 3 and 4) |
-| `rewrite` | A function of `normalize.rs` that brings characters of the input to the form the models were trained on, such as the Arabic letters that some Persian text has for the Persian ones. The segmenter scores the text in that form and returns the words as they were written. `None` for most languages. NFC is applied to every language anyway |
+| `rewrite` | A function of `normalize.rs` that brings characters of the input to the form the models were trained on, such as the Arabic letters that some Persian text has for the Persian ones, or the `ş` of older Romanian text for `ș`. The segmenter scores the text in that form and returns the words as they were written. `None` for most languages. NFC is applied to every language anyway |
 | `syllable_mark_type_id` | The type of the mark written after each syllable, such as the tsheg of Tibetan. The `SY` templates then fire at the gap after the mark instead of around a space. `None` for a language without one |
 | `user_words_at_unit_boundaries` | Whether a word of the user dictionary must start and end at the edge of a run of letters. True for languages whose words are made of whole units, such as English and Korean |
 | `templates` | The optional template groups (Step 5) |
@@ -315,9 +315,18 @@ is, a segmentation model scored a Word F1 of 96.64% on the dev split as it is, a
 both cut in one way, 99.19%. If the rule needs more than the word and its tag, such as the
 features of the CoNLL-U file, it belongs into `litsea corpus convert --language`
 (`litsea-cli/src/corpus/turkish.rs`; see [Turkish](turkish.md#one-way-to-cut)), and
-otherwise into `litsea corpus augment`.
+otherwise into `litsea corpus augment`. A rule that joins or cuts numbers and compounds
+belongs into `convert` as well, so that the gold data get it too: the number of an EU act,
+`275/2004`, is one word in the train split of UD Romanian-RRT and three in its test split
+(`litsea-cli/src/corpus/romanian.rs`; see [Romanian](romanian.md#one-way-to-cut)).
 
-`scripts/corpus/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`, `fr`, `fr-parisstories`, `fr-rhapsodie`, `es`, `es-gsd`, `pt`, `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks`, `pt-alienista`, `ru`, `ru-taiga`, `de`, `de-pud`, `fa`, `id`, `id-csui`, `id-pud`, `he`, `he-knesset`, `tr`, `tr-framenet`, `tr-tourism`, `tr-pud`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no `r2.19` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK, German-PUD, Indonesian-PUD and Turkish-PUD, which have only a test split, it prints the path of the test split.
+If people often type the language without its diacritics, score the models on the dev split
+without them too. `litsea corpus augment -l romanian` adds every sentence again without
+diacritics: this raised the Tagged Word F1 on such text from 86.14% to 93.90%, and cost 0.1
+points on text with them (`litsea-cli/src/corpus/diacritics.rs`; see
+[Romanian](romanian.md#text-without-diacritics)). No other language was tried with this.
+
+`scripts/corpus/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`, `fr`, `fr-parisstories`, `fr-rhapsodie`, `es`, `es-gsd`, `pt`, `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks`, `pt-alienista`, `ru`, `ru-taiga`, `de`, `de-pud`, `fa`, `id`, `id-csui`, `id-pud`, `he`, `he-knesset`, `tr`, `tr-framenet`, `tr-tourism`, `tr-pud`, `ro`, `ro-simonero`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no `r2.19` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK, German-PUD, Indonesian-PUD and Turkish-PUD, which have only a test split, it prints the path of the test split.
 
 **If the source treebank has multiword tokens (contractions, clitics),
 check how many of them `litsea corpus convert` keeps whole.** UD CoNLL-U

@@ -108,6 +108,8 @@ that form (issue #359):
 - A Persian segmenter also reads the Arabic letters `ي` (U+064A), `ى` (U+0649)
   and `ك` (U+0643) as the Persian `ی` and `ک`, the letters of the
   training data (issue #463).
+- A Romanian segmenter also reads `ş` and `ţ`, with a cedilla, as `ș` and `ț`, with a comma
+  below, and the hyphens U+2010 and U+2011 as `-` (issue #466).
 
 The input itself is never rewritten: the ranges index the caller's
 string and the tokens are its own characters. When composition merges

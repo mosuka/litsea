@@ -94,6 +94,8 @@ mod tests {
         assert_eq!(parse_language("HE").unwrap(), Language::Hebrew);
         assert_eq!(parse_language("turkish").unwrap(), Language::Turkish);
         assert_eq!(parse_language("TR").unwrap(), Language::Turkish);
+        assert_eq!(parse_language("romanian").unwrap(), Language::Romanian);
+        assert_eq!(parse_language("RO").unwrap(), Language::Romanian);
     }
 
     #[test]

@@ -61,6 +61,9 @@ public enum Language
 
     /// <summary>Turkish.</summary>
     Turkish = 19,
+
+    /// <summary>Romanian.</summary>
+    Romanian = 20,
 }
 
 /// <summary>The languages of the library, and their names.</summary>

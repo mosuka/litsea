@@ -30,6 +30,7 @@ mod lao;
 mod latin;
 mod persian;
 mod portuguese;
+mod romanian;
 mod russian;
 mod spanish;
 mod spec;
@@ -174,6 +175,13 @@ pub enum Language {
     /// ordinal and an abbreviation keep their period (`19.`, `Dr.`), and a
     /// percentage its sign (`%50`) (issue #476).
     Turkish,
+    /// Romanian (română): words are written with spaces between them. A pronoun,
+    /// an auxiliary or an article that a hyphen joins to another word is a word
+    /// of its own, and the hyphen stays with it (`s-|a`, `într-|o`, `să|-l`,
+    /// `site|-ul`), as in UD Romanian-RRT. A compound (`prim-ministru`) and a
+    /// percentage (`35%`) are one word. The letters `ş` and `ţ` with a cedilla
+    /// are read as `ș` and `ț` (issue #466).
+    Romanian,
 }
 
 impl fmt::Display for Language {
@@ -225,6 +233,7 @@ impl Language {
         Language::Indonesian,
         Language::Hebrew,
         Language::Turkish,
+        Language::Romanian,
     ];
 
     /// Returns the settings of the language.
@@ -252,6 +261,7 @@ impl Language {
             Language::Indonesian => &indonesian::SPEC,
             Language::Hebrew => &hebrew::SPEC,
             Language::Turkish => &turkish::SPEC,
+            Language::Romanian => &romanian::SPEC,
         }
     }
 

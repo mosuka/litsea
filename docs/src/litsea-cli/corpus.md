@@ -30,7 +30,7 @@ UPOS tag, so the corpus trains both kinds of model.
 |--------|-------------|---------|
 | `--format <FORMAT>` | What separates the words: `tsv` (tabs, with a word `" "` for every space of the text) or `space` (the spaces of the text are lost) | `tsv` |
 | `--paragraphs` | Write one paragraph per line instead of one sentence. A paragraph starts at a `# newpar` or `# newdoc` comment | |
-| `-l`, `--language <LANGUAGE>` | Cut the words of a treebank of this language in one way: `turkish`. Any other language is an error, since its treebanks need no option (see below) | |
+| `-l`, `--language <LANGUAGE>` | Cut the words of a treebank of this language in one way: `turkish` or `romanian`. Any other language is an error, since its treebanks need no option (see below) | |
 
 For a treebank with this sentence:
 
@@ -78,6 +78,11 @@ Sentences: 15473
 Left out: 51
 ```
 
+The Romanian treebanks differ in smaller things, mostly in numbers. With `-l romanian`,
+`35%`, `20-40`, `275/2004` and `prim-ministru` are one word everywhere, and a hyphen belongs
+to the pronoun after a verb (`bazându`, `-se`). Sentences with marks that stand for others
+are left out (see [Romanian](../language-support/romanian.md#one-way-to-cut)).
+
 ## corpus augment
 
 ```sh
@@ -99,6 +104,7 @@ language has and its treebanks do not:
 | `indonesian` | 50% | | Titles (`Prof.`), initials, addresses and companies (`Jl.`, `PT.`); attached pronouns and particles (`rumahku`, `kulihat`, `datanglah`) |
 | `hebrew` | | | None; numbers are changed (see below) |
 | `turkish` | | | Ordinals (`3.`, `II.`), initials, titles and other abbreviations (`Prof.`, `vb.`), also in brackets (`(d. 1923)`); numbers are changed (see below) |
+| `romanian` | | | Titles and other abbreviations (`dl.`, `sec.`, `jud.`), initials; ordinals in digits (`3-a`, `9-lea`), `Și-a` at the start of a sentence, three periods after a word, a unit at the end (`300 m.`), `e-mail`; each sentence again without diacritics |
 
 These are the amounts that the bundled models are trained with. For any other
 language there is nothing to do, and the command is an error.
@@ -127,8 +133,9 @@ date (see [Turkish](../language-support/turkish.md#abbreviations-ordinals-and-nu
 | `--typeset <SHARE>` | Share of the sentences to rewrite as typeset text, in `0.0..=1.0` (French, Spanish, Russian, German, Indonesian) | `0.5` |
 | `--style <STYLE>` | Rewrite them all in this style, instead of each in a random one: `curly`, `nbsp`, `nnbsp` or `tight` for French, `curly`, `angle` or `thin` for Spanish, `angle`, `nbsp`, `straight`, `curly` or `low` for Russian, `low`, `nbsp`, `angle`, `straight` or `swiss` for German, and `percent` for Indonesian. `tight`, `swiss` and, for Russian, `curly` and `low` are used only if they are named | |
 | `--punctuation <SHARE>` | Share of the sentences to attach the punctuation in, in `0.0..=1.0` (Vietnamese) | `0.25` |
-| `--abbreviations <N>` | Sentences to add for each abbreviation; as many more show the end of a sentence after a word like it, if the corpus has one. `0` adds none | `10`; `20` for Russian, German and Turkish |
-| `--attached-words <N>` | Sentences to add for each kind of attached word, such as the `ku` of `rumahku` (Indonesian). The corpus must have tags. `0` adds none | `60` |
+| `--abbreviations <N>` | Sentences to add for each abbreviation; as many more show the end of a sentence after a word like it, if the corpus has one. `0` adds none | `10`; `20` for Russian, German, Turkish and Romanian |
+| `--attached-words <N>` | Sentences to add for each kind of attached word, such as the `ku` of `rumahku` (Indonesian) and the `-a` of `3-a` (Romanian). The corpus must have tags. `0` adds none | `60`; `200` for Romanian |
+| `--without-diacritics <SHARE>` | Share of the sentences to add again without their diacritics (`facut` for `făcut`), in `0.0..=1.0` (Romanian). `0` adds none | `1` |
 | `--numbers <SHARE>` | Share of the integers to write with a decimal point, with a mark before the thousands or as a range, and in Turkish also as a percentage, a time or a date, in `0.0..=1.0` (Hebrew, Turkish) | `0.25`; `0.5` for Turkish |
 | `--seed <N>` | Seed of the random choices. The same seed gives the same corpus | `0` |
 
@@ -139,7 +146,8 @@ What the styles write is in [French](../language-support/french.md#typography),
 [Indonesian](../language-support/indonesian.md#percent-signs), what attaching
 punctuation does in [Vietnamese](../language-support/vietnamese.md#punctuation),
 and what the attached words are in
-[Indonesian](../language-support/indonesian.md#words-that-meet-without-a-space).
+[Indonesian](../language-support/indonesian.md#words-that-meet-without-a-space) and
+[Romanian](../language-support/romanian.md#abbreviations-ordinals-and-periods).
 [Preparing a
 Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line) says
 why abbreviations are needed.
