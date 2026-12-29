@@ -536,10 +536,57 @@ jobs:
           path: packages/android/
           if-no-files-found: error
 
+  # The bundled models, trained with the code of this version and compared with
+  # models/, byte for byte (#529): the tests ran on models/, and what a release
+  # attaches is to be the same. On workflow_dispatch from a branch they are
+  # trained and compared, but not attached: create-release runs on a tag only.
+  train-models:
+    name: Train the bundled models
+    needs: [format]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # It works on data from other repositories, and publishes nothing itself.
+    permissions:
+      contents: read
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: stable
+
+      - name: Name the version
+        id: version
+        run: |
+          # The tag on a tag; on a branch, the version of the sources with a
+          # -dev marker, as build-native names its dry run.
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="$GITHUB_REF_NAME"
+          else
+            version="v$(cargo metadata --no-deps --format-version=1 | jq -r '.packages[] | select(.name == "litsea") | .version')-dev"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "the files are named for $version"
+
+      - name: Train the models and compare them with models/
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: scripts/train_models.sh -o trained-models -v "$VERSION"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: trained-models
+          path: trained-models/
+          if-no-files-found: error
+
   create-release:
     name: Create Release
     needs:
       [
+        train-models,
         test,
         test-litsea-python,
         test-litsea-nodejs,
@@ -555,8 +602,11 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
-      - name: Run checkout
-        uses: actions/checkout@v7
+      - name: Download the trained models
+        uses: actions/download-artifact@v8
+        with:
+          name: trained-models
+          path: trained-models/
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
@@ -569,16 +619,19 @@ jobs:
           prerelease: false
           generate_release_notes: true
           make_latest: true
-          # The bundled models, attached uncompressed and individually so
-          # each has a stable download URL: `litsea segment -m <url>` (with
-          # the `remote_model` feature) and the WebAssembly binding's
-          # fetch-then-`fromBytes` flow can point straight at one, and a
-          # caller downloads only the language they need rather than all.
+          # The bundled models as train-models made them, such as
+          # litsea-japanese-v1.2.3.model. Attached uncompressed and
+          # individually so each has a stable download URL: `litsea segment
+          # <url>` (with the `remote_model` feature) and the WebAssembly
+          # binding's fetch-then-`fromBytes` flow can point straight at one,
+          # and a caller downloads only the language they need rather than
+          # all.
           #
-          # A pattern, because the tests this job needs fail for a model in
-          # models/ that is not named after a language, and for a language
-          # without a model (litsea/src/language/bundled_tests.rs).
-          files: models/*.model
+          # A pattern, because train-models fails unless it made every model
+          # in models/, and the tests this job needs fail for a model there
+          # that is not named after a language, and for a language without a
+          # model (litsea/src/language/bundled_tests.rs).
+          files: trained-models/*.model
           fail_on_unmatched_files: true
 
   release:

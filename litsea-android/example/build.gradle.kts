@@ -21,12 +21,16 @@ android {
         versionCode = 1
         versionName = rootProject.version.toString()
 
-        // Where the models are: in the release of this version, or where `-Plitsea.modelsUrl` says.
-        val modelsUrl =
+        // Where a model is, with {model} for its name, such as japanese_pos: in the release of this
+        // version, whose files have the version in their names, or where `-Plitsea.modelsUrl` says,
+        // as the file of models/.
+        val release = "https://github.com/mosuka/litsea/releases/download/v$versionName"
+        val modelUrl =
             providers
                 .gradleProperty("litsea.modelsUrl")
-                .getOrElse("https://github.com/mosuka/litsea/releases/download/v$versionName")
-        buildConfigField("String", "MODELS_URL", "\"$modelsUrl\"")
+                .map { "$it/{model}.model" }
+                .getOrElse("$release/litsea-{model}-v$versionName.model")
+        buildConfigField("String", "MODEL_URL", "\"$modelUrl\"")
     }
 
     buildTypes {

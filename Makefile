@@ -341,6 +341,9 @@ check-wasm: ## Check the wasm32 build (litsea and the binding core)
 	cargo check -p litsea --target wasm32-unknown-unknown --no-default-features
 	cargo check -p litsea-binding-core --target wasm32-unknown-unknown --no-default-features
 
+check-models: ## Train the bundled models again and check that they are the files in models/ (LANGUAGES="thai lao" for some of them; needs the network)
+	scripts/train_models.sh $(LANGUAGES)
+
 bench: ## Benchmark the project
 	cargo bench --bench bench
 

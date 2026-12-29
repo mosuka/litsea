@@ -19,7 +19,8 @@ jobs:
   # the C API and of the Go, .NET, Java and Android bindings, which have the
   # filters c_docs, go_docs, dotnet_docs, java_docs and android_docs, and the
   # pages of the languages and those that list every language or every model,
-  # which have core_docs.
+  # which have core_docs. The pages of the languages also have models_docs: the
+  # training of the bundled models runs their commands.
   #
   # Only pull requests are filtered. A push to main and a manual run set every
   # output to true and run every job, so a filter that misses something a job
@@ -45,6 +46,7 @@ jobs:
       php: ${{ steps.resolve.outputs.php }}
       ruby: ${{ steps.resolve.outputs.ruby }}
       wasm: ${{ steps.resolve.outputs.wasm }}
+      models: ${{ steps.resolve.outputs.models }}
     steps:
       # On a pull request the action lists the changed files through the REST
       # API, so the repository need not be checked out.
@@ -216,6 +218,19 @@ jobs:
               - *libs
               - 'litsea-wasm/**'
               - 'litsea-c/tests/corpora/**'
+            # models: what makes the bundled models, and the models.
+            models:
+              - *shared
+              - 'litsea/src/**'
+              - 'litsea-cli/src/**'
+              - 'models/**'
+              - 'scripts/corpus/**'
+              - 'scripts/train_models.sh'
+            # models_docs: the pages whose commands scripts/train_models.sh
+            # runs, as c_docs. A unit test (core_docs) checks that those of
+            # the Japanese pages are the same.
+            models_docs:
+              - 'docs/src/language-support/*.md'
 
       # A push or a manual run skips the step above, so its outputs are empty;
       # each becomes true here.
@@ -240,6 +255,8 @@ jobs:
           PHP: ${{ steps.filter.outputs.php }}
           RUBY: ${{ steps.filter.outputs.ruby }}
           WASM: ${{ steps.filter.outputs.wasm }}
+          MODELS: ${{ steps.filter.outputs.models }}
+          MODELS_DOCS: ${{ steps.filter.outputs.models_docs }}
         run: |
           echo "code=${CODE:-true}" >> "$GITHUB_OUTPUT"
           if [ "$CORE_DOCS" = "true" ]; then CORE=true; fi
@@ -259,6 +276,8 @@ jobs:
           echo "php=${PHP:-true}" >> "$GITHUB_OUTPUT"
           echo "ruby=${RUBY:-true}" >> "$GITHUB_OUTPUT"
           echo "wasm=${WASM:-true}" >> "$GITHUB_OUTPUT"
+          if [ "$MODELS_DOCS" = "true" ]; then MODELS=true; fi
+          echo "models=${MODELS:-true}" >> "$GITHUB_OUTPUT"
 
   format:
     name: Format
@@ -1144,3 +1163,29 @@ jobs:
         # binding can depend on it; training and the blocking loaders are
         # compiled out there.
         run: cargo check -p litsea-binding-core --target wasm32-unknown-unknown --no-default-features
+
+  # The bundled models, trained again and compared with models/, byte for byte
+  # (#529). The other jobs read models/ and train none of what is there, so a
+  # change of the learner, of a corpus or of the commands on a page that left
+  # models/ behind would show only at the release, which does the same.
+  train-models:
+    name: Train the bundled models
+    needs: [changes, format]
+    if: ${{ !failure() && !cancelled() && needs.changes.outputs.models == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # It works on data from other repositories.
+    permissions:
+      contents: read
+    steps:
+      - name: Run checkout
+        uses: actions/checkout@v7
+
+      - name: Install toolchain
+        uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: stable
+
+      # `make check-models` runs the same script.
+      - name: Train the models and compare them with models/
+        run: scripts/train_models.sh

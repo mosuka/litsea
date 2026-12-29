@@ -7,14 +7,18 @@ Litsea ships with several pre-trained models in the `models/` directory.
 The models live in the [`models/`](https://github.com/mosuka/litsea/tree/main/models) directory of the repository, and each release attaches every language model as an individual asset:
 
 ```text
-https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model
-https://github.com/mosuka/litsea/releases/download/<tag>/japanese_pos.model
+https://github.com/mosuka/litsea/releases/download/<tag>/litsea-japanese-<tag>.model
+https://github.com/mosuka/litsea/releases/download/<tag>/litsea-japanese_pos-<tag>.model
 ...
 ```
 
+`<tag>` is that of the release, such as `v1.2.3`. In the releases of Litsea 0.20 and earlier, the files are named as in `models/`, such as `japanese.model`.
+
+The release makes these files itself: it trains every model with the code of the version, by the commands on the page of the language ([Training Procedure](#training-procedure)), and stops if one of them is not the file in `models/`, byte for byte ([#529](https://github.com/mosuka/litsea/issues/529)).
+
 Those URLs are stable per release, and small enough to fetch only what you need (86 KB to 16 MB each). Two consequences:
 
-- The CLI takes one directly (it is always built with the `remote_model` feature), and so does the library with `remote_model` enabled: `litsea segment https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model`.
+- The CLI takes one directly (it is always built with the `remote_model` feature), and so does the library with `remote_model` enabled: `litsea segment https://github.com/mosuka/litsea/releases/download/<tag>/litsea-japanese-<tag>.model`.
 - The [WebAssembly binding](bindings/wasm.md), which has no `fromUri`, can `fetch` one in the page and pass the bytes to `Segmenter.fromBytes`.
 
 Take the models of the release that you use Litsea from: the model format can change between releases, and a model of Litsea 0.20 or earlier is refused (see [Compatibility](advanced/model-file-format.md#compatibility)). Pinning a release tag rather than `main` also keeps a deployment on one set of model weights; the models are retrained between releases, and held-out scores move with them.
@@ -545,7 +549,10 @@ One corpus makes both models of a language: without `--pos`, `litsea train`
 leaves the tags out. Only Lao has two corpora, whose sentences differ.
 
 The commands on the pages made the bundled models, and make the same files
-again, byte for byte (issue #504, on Linux). The random choices in the corpora
+again, byte for byte (issue #504, on Linux). `make check-models` runs them for
+all languages and compares the files with `models/`, as the CI does for a change
+of the training or of the models; `make check-models LANGUAGES="thai lao"` takes
+some of the languages. The random choices in the corpora
 of twelve languages follow a seed, which is 0 if none is given. With another seed,
 the scores change a little: with the seeds 0 to 7, the Word F1 of
 `vietnamese.model` on its test split was 90.79% to 90.94%.

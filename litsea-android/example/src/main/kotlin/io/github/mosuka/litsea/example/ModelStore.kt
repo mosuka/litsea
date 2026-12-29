@@ -18,9 +18,9 @@ class NoSuchModelException(name: String) : IOException(name)
  *
  * @param directory where the models of this version of the app are kept; its parent has nothing but
  *   the directories of the versions
- * @param url what the names of the models follow in their URLs
+ * @param url gives the URL of a model for its file name
  */
-class ModelStore(private val directory: File, private val url: String) {
+class ModelStore(private val directory: File, private val url: (String) -> String) {
     /**
      * Of the downloads, which are not in the scope of the caller: a thread that waits for the
      * network cannot be stopped, and a caller that no longer needs a model does not wait for it.
@@ -65,7 +65,7 @@ class ModelStore(private val directory: File, private val url: String) {
         directory.parentFile?.listFiles { it != directory }?.forEach { it.deleteRecursively() }
         directory.mkdirs()
 
-        val connection = URL("$url/$name").openConnection() as HttpURLConnection
+        val connection = URL(url(name)).openConnection() as HttpURLConnection
         connection.connectTimeout = TIMEOUT
         connection.readTimeout = TIMEOUT
         // Compressed, the length would not be that of the model.
