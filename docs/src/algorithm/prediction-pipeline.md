@@ -106,7 +106,7 @@ on earlier boundary decisions:
      they are scored, is looked up once in a table that has the `WD1` weights of all
      of its gaps, and each weight is added to its gap. This is a separate
      function too, called only for a model with `WD1` features.
-   - For Hebrew, the known words of each unit are then found in a trie, from every
+   - For Hebrew and Turkish, the known words of each unit are then found in a trie, from every
      character of it on and with those of the user dictionary, and kept as the bits
      of one number for each start. The states of the `KW1` and `KW2` of a gap come
      from those bits, and their weights from a table keyed by the letters next to

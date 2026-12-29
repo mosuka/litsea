@@ -492,6 +492,11 @@ typedef struct LitseaBinaryMetrics {
 #define LITSEA_LANGUAGE_HEBREW 18
 
 /**
+ * Turkish.
+ */
+#define LITSEA_LANGUAGE_TURKISH 19
+
+/**
  * Read it from each file: a corpus with a tab is separated by tabs.
  */
 #define LITSEA_CORPUS_FORMAT_AUTO 0

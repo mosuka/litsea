@@ -80,6 +80,8 @@ cargo bench --bench bench -- external_corpus
 | `indonesian-two-stage` | indonesian_pos.model | azab_dan_sengsara.txt |
 | `hebrew` | hebrew.model | tel_aviv.txt |
 | `hebrew-two-stage` | hebrew_pos.model | tel_aviv.txt |
+| `turkish` | turkish.model | kutuk.txt |
+| `turkish-two-stage` | turkish_pos.model | kutuk.txt |
 
 The `*-two-stage` benches were added alongside the [two-stage
 architecture](../algorithm/two-stage-tagging.md) (#147/#169).
@@ -112,6 +114,7 @@ external harness:
 | masalek_al_mohsenin.txt | ~552 KB | مسالک المحسنین (Masālek al-moḥsenin, Abd al-Rahim Talibov, 1323 AH, 1905-1906), fa.wikisource, public domain — the text of the book, one paragraph per line, without what the editor of the edition of 1977 added (a preface, footnotes and words in square brackets), the dedication and the headings |
 | azab_dan_sengsara.txt | ~281 KB | Azab dan Sengsara (Merari Siregar, 1920, who died in 1941), id.wikisource, public domain — the nine chapters, one paragraph per line, without the headings and the footnotes |
 | tel_aviv.txt | ~587 KB | תל־אביב (Tel Aviv, the translation of Theodor Herzl's Altneuland by Nahum Sokolow, who died in 1936; Warsaw, 1902), [Project Ben-Yehuda](https://github.com/projectbenyehuda/public_domain_dump), public domain — 1,840 paragraphs, one per line |
+| kutuk.txt | ~602 KB | 59 short stories of Ömer Seyfettin, who died in 1920, among them Kütük, tr.wikisource, public domain — 3,660 paragraphs, one per line, without the titles and the notes |
 
 Numbers are comparable to, but not identical with, the published
 tokenizer-speed-bench figures, for two methodological reasons: Criterion

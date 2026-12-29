@@ -67,15 +67,19 @@ The corpora of some bundled models have further steps:
   attached words such as the `ku` of `rumahku` (see
   [Preparing a
   Corpus](training-guide/preparing-corpus.md#what-treebanks-do-not-show)).
-  The Hebrew one passes through it too, which changes some of its numbers.
-- Those nine, the Korean and the Persian one then pass through `litsea corpus join`, which
+  The Hebrew one passes through it too, which changes some of its numbers, and so does the
+  corpus of UD Turkish-BOUN, with sentences for abbreviations and other numbers.
+- The words of the Turkish treebanks are cut in one way first, with `litsea corpus convert
+  -l turkish` (see [Preparing a
+  Corpus](training-guide/preparing-corpus.md#words-that-are-not-cut-in-one-way-turkish)).
+- Those ten, the Korean and the Persian one then pass through `litsea corpus join`, which
   puts some of the sentences into one line (see [Preparing a
   Corpus](training-guide/preparing-corpus.md#several-sentences-per-line)).
 - The Classical Chinese corpus adds the same text as paragraphs after the
   sentences (`litsea corpus convert --paragraphs`; see [Preparing a
   Corpus](training-guide/preparing-corpus.md#one-paragraph-per-line)).
 - Some corpora join several treebanks: two for Chinese, Spanish, Russian and Hebrew,
-  three for French and Indonesian and six for Portuguese.
+  three for French and Indonesian, four for Turkish and six for Portuguese.
 - The Russian corpus has UD Russian-GSD and the short texts of UD
   Russian-Taiga three times, after the books of Taiga.
 - The German corpus leaves out the news of UD German-GSD.

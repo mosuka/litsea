@@ -12,7 +12,8 @@ stderr に出力します（stdout には何も出力しません）。`train` �
 モデル出力の採点基準となる正解（ゴールドスタンダード）を指します。意味のある
 **held-out** 評価にするには、モデルの学習に使っていない文で構成されている必要が
 あります — 同梱の `resources/eval/` は UD GSD（日本語・中国語・韓国語・フランス語・スペイン語・ロシア語）、
-UD German-PUD（ドイツ語）と UD Indonesian-PUD（インドネシア語）のうち Wikipedia の文、
+UD German-PUD（ドイツ語）、UD Indonesian-PUD（インドネシア語）、UD Turkish-PUD（トルコ語）のうち
+Wikipedia の文、
 1 つの記事を除いた UD Hebrew-IAHLTwiki（ヘブライ語）、
 UD English-EWT（英語）、UD Thai-TUD（タイ語）、UD Classical_Chinese-Kyoto
 （古典中国語）、UD Vietnamese-VTB（ベトナム語）、UD Portuguese-Alienista
@@ -91,7 +92,7 @@ litsea evaluate [OPTIONS] <MODEL_URI> <GOLD_FILE>
 ## 使用例
 
 同梱のゴールドデータ（`resources/eval/`、UD GSD、UD English-EWT、UD Thai-TUD、
-UD Classical_Chinese-Kyoto、UD Vietnamese-VTB、UD French-GSD、UD Spanish-GSD、UD Portuguese-Alienista、UD Russian-GSD、UD German-PUD、UD Indonesian-PUD、UD Hebrew-IAHLTwiki のテスト分割から変換）を使って、ドキュメントに記載の held-out の数値を再現します:
+UD Classical_Chinese-Kyoto、UD Vietnamese-VTB、UD French-GSD、UD Spanish-GSD、UD Portuguese-Alienista、UD Russian-GSD、UD German-PUD、UD Indonesian-PUD、UD Hebrew-IAHLTwiki、UD Turkish-PUD のテスト分割から変換）を使って、ドキュメントに記載の held-out の数値を再現します:
 
 ```sh
 litsea evaluate models/japanese.model resources/eval/japanese_gsd_test.txt
@@ -108,6 +109,7 @@ litsea evaluate models/russian.model resources/eval/russian_gsd_test.tsv
 litsea evaluate models/german.model resources/eval/german_pud_wiki_test.tsv
 litsea evaluate models/indonesian.model resources/eval/indonesian_pud_wiki_test.tsv
 litsea evaluate models/hebrew.model resources/eval/hebrew_iahltwiki_test.tsv
+litsea evaluate models/turkish.model resources/eval/turkish_pud_wiki_test.tsv
 litsea evaluate models/japanese_pos.model resources/eval/japanese_gsd_test.txt
 ```
 

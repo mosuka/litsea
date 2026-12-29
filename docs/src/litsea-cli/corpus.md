@@ -30,6 +30,7 @@ UPOS tag, so the corpus trains both kinds of model.
 |--------|-------------|---------|
 | `--format <FORMAT>` | What separates the words: `tsv` (tabs, with a word `" "` for every space of the text) or `space` (the spaces of the text are lost) | `tsv` |
 | `--paragraphs` | Write one paragraph per line instead of one sentence. A paragraph starts at a `# newpar` or `# newdoc` comment | |
+| `-l`, `--language <LANGUAGE>` | Cut the words of a treebank of this language in one way: `turkish`. Any other language is an error, since its treebanks need no option (see below) | |
 
 For a treebank with this sentence:
 
@@ -65,6 +66,18 @@ tag, and names the line. With `--format space` it stops at a word that has a
 space. It does not write the corpus over a CoNLL-U file, which is what the
 last argument would be if the corpus were forgotten.
 
+The Turkish treebanks cut the same form in one place and not in another. With `-l
+turkish`, they are all cut in one way: `güzeldi` is `güzel` and `di`, and `geliyordu` is one
+word. Use it for the sentences that a Turkish model is scored on, too. It works on the
+features of the words, so it needs a treebank that has them, and leaves out sentences with
+some words that have none (see [Turkish](../language-support/turkish.md#one-way-to-cut)).
+For UD Turkish-Tourism:
+
+```text
+Sentences: 15473
+Left out: 51
+```
+
 ## corpus augment
 
 ```sh
@@ -85,6 +98,7 @@ language has and its treebanks do not:
 | `vietnamese` | | 25% | Titles (`TS.`) |
 | `indonesian` | 50% | | Titles (`Prof.`), initials, addresses and companies (`Jl.`, `PT.`); attached pronouns and particles (`rumahku`, `kulihat`, `datanglah`) |
 | `hebrew` | | | None; numbers are changed (see below) |
+| `turkish` | | | Ordinals (`3.`, `II.`), initials, titles and other abbreviations (`Prof.`, `vb.`), also in brackets (`(d. 1923)`); numbers are changed (see below) |
 
 These are the amounts that the bundled models are trained with. For any other
 language there is nothing to do, and the command is an error.
@@ -102,7 +116,9 @@ other text a hyphen with spaces is a dash, so use `--no-mend` for it.
 Hebrew ranges of numbers that are one word, such as `1948–1954`, become three, as most
 of UD Hebrew-IAHLTwiki are. Then some of the integers get a decimal point or a comma
 before three more digits, or become a range, since the treebanks have few such numbers
-(see [Hebrew](../language-support/hebrew.md#numbers)).
+(see [Hebrew](../language-support/hebrew.md#numbers)). Half of the Turkish integers get
+decimals, a percent sign or a period before the thousands, or become a range, a time or a
+date (see [Turkish](../language-support/turkish.md#abbreviations-ordinals-and-numbers)).
 
 | Option | Description | Default |
 |--------|-------------|---------|
@@ -111,9 +127,9 @@ before three more digits, or become a range, since the treebanks have few such n
 | `--typeset <SHARE>` | Share of the sentences to rewrite as typeset text, in `0.0..=1.0` (French, Spanish, Russian, German, Indonesian) | `0.5` |
 | `--style <STYLE>` | Rewrite them all in this style, instead of each in a random one: `curly`, `nbsp`, `nnbsp` or `tight` for French, `curly`, `angle` or `thin` for Spanish, `angle`, `nbsp`, `straight`, `curly` or `low` for Russian, `low`, `nbsp`, `angle`, `straight` or `swiss` for German, and `percent` for Indonesian. `tight`, `swiss` and, for Russian, `curly` and `low` are used only if they are named | |
 | `--punctuation <SHARE>` | Share of the sentences to attach the punctuation in, in `0.0..=1.0` (Vietnamese) | `0.25` |
-| `--abbreviations <N>` | Sentences to add for each abbreviation; as many more show the end of a sentence after a word like it, if the corpus has one. `0` adds none | `10`; `20` for Russian and German |
+| `--abbreviations <N>` | Sentences to add for each abbreviation; as many more show the end of a sentence after a word like it, if the corpus has one. `0` adds none | `10`; `20` for Russian, German and Turkish |
 | `--attached-words <N>` | Sentences to add for each kind of attached word, such as the `ku` of `rumahku` (Indonesian). The corpus must have tags. `0` adds none | `60` |
-| `--numbers <SHARE>` | Share of the integers to write with a decimal point, with a comma before the thousands or as a range, in `0.0..=1.0` (Hebrew) | `0.25` |
+| `--numbers <SHARE>` | Share of the integers to write with a decimal point, with a mark before the thousands or as a range, and in Turkish also as a percentage, a time or a date, in `0.0..=1.0` (Hebrew, Turkish) | `0.25`; `0.5` for Turkish |
 | `--seed <N>` | Seed of the random choices. The same seed gives the same corpus | `0` |
 
 What the styles write is in [French](../language-support/french.md#typography),

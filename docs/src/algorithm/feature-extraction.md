@@ -111,7 +111,7 @@ dictionary](../litsea/segmenter.md#user-dictionary) are known too.
 
 > **Why no WC for Korean, English and Thai?** Korean Hangul syllables are classified into only three types (E for six frequent particles, SN and SF), so WC features would add noise rather than useful signal. English measured the same outcome directly: a dev-split comparison scored 98.68% Word F1 with the 38 base templates versus 98.65% with the 38 plus WC -- see [English](../language-support/english.md#no-wc-features). For Thai the difference was within the standard error on the UD Thai-TUD dev split (82.76% without, 82.61% with) -- see [Thai](../language-support/thai.md#no-wc-features).
 >
-> **Which languages use TW?** The character trigrams were tried in every language of the time on the UD r2.18 dev splits, with the same epoch and pruning grids with and without them (issue #336). They raised the best Word F1 by more than one standard error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai (82.76% to 87.52%). For Chinese (90.19% to 90.05%) and Korean (99.88% to 99.87%) they did not help, so those two languages do not use them. Thai gains most: the UD Thai-TUD train split has only 148 distinct characters, so character pairs carry little word knowledge. Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian, Indonesian and Hebrew, added later, use them too (see below).
+> **Which languages use TW?** The character trigrams were tried in every language of the time on the UD r2.18 dev splits, with the same epoch and pruning grids with and without them (issue #336). They raised the best Word F1 by more than one standard error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai (82.76% to 87.52%). For Chinese (90.19% to 90.05%) and Korean (99.88% to 99.87%) they did not help, so those two languages do not use them. Thai gains most: the UD Thai-TUD train split has only 148 distinct characters, so character pairs carry little word knowledge. Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian, Indonesian, Hebrew and Turkish, added later, use them too (see below).
 >
 > **Why QW for Thai and Lao only?** The character 4-grams were tried in every language of the time on the same dev splits, on top of each language's other templates and with the same grids with and without them (issue #343). They raised the best Word F1 by more than one standard error for Thai (87.54% to 88.44%) and English (98.86% to 98.95%), but not for Japanese (96.82% to 96.71%), Chinese (90.25% to 90.09%) or Korean (99.88% to 99.87%). On the test split, the English model retrained with them scored 98.60% against 98.59% without, for 14% more segmentation instructions and twice the file size, so English does not use them. Their gain comes with larger models: at the feature counts of the models trained without them (10,000 for English, 20,000 for Thai), they did not help.
 >
@@ -131,7 +131,9 @@ dictionary](../litsea/segmenter.md#user-dictionary) are known too.
 >
 > **Why WD1 for Indonesian?** Indonesian (issue #444) attaches pronouns and particles to words in the same way: the `ku` of `rumahku` (my house) is a word, and that of `buku` (book) is not. On held-out sentences, `WD1` raised the F1 of the boundaries without a space from 90.5% to 92.6% on UD Indonesian-GSD and from 91.5% to 92.6% on the news of UD Indonesian-PUD. On top of it, `QW` and `WC` gained nothing beyond the standard error here either -- see [Indonesian](../language-support/indonesian.md#how-the-settings-were-chosen).
 >
-> **Why WD1, KW1 and KW2 for Hebrew?** Hebrew (issue #442) writes the article, many prepositions and the conjunction "and" together with the next word, so more than a third of its units are two words or more. Whether a first letter is such a word depends on whether the rest is a word: `לעיר` (to a city) is `ל` and `עיר`, and `לשון` (language) is one word. On the dev split of UD Hebrew-IAHLTwiki, `WD1` raised the Word F1 from 93.48% to 95.19%, and `KW1` and `KW2` to 96.98%. On top of them, `QW` and `WC` gained nothing beyond two standard errors -- see [Hebrew](../language-support/hebrew.md#how-the-settings-were-chosen). The other languages were not tried with `WD1`, and none but Hebrew with `KW1` and `KW2`.
+> **Why WD1, KW1 and KW2 for Hebrew?** Hebrew (issue #442) writes the article, many prepositions and the conjunction "and" together with the next word, so more than a third of its units are two words or more. Whether a first letter is such a word depends on whether the rest is a word: `לעיר` (to a city) is `ל` and `עיר`, and `לשון` (language) is one word. On the dev split of UD Hebrew-IAHLTwiki, `WD1` raised the Word F1 from 93.48% to 95.19%, and `KW1` and `KW2` to 96.98%. On top of them, `QW` and `WC` gained nothing beyond two standard errors -- see [Hebrew](../language-support/hebrew.md#how-the-settings-were-chosen). The languages other than these three and Turkish were not tried with `WD1`, and none but Hebrew and Turkish with `KW1` and `KW2`.
+>
+> **Why KW1 and KW2 for Turkish?** Turkish (issue #476) writes the forms of "to be" together with the noun or adjective before them: `güzeldi` (was beautiful) is `güzel` and `di`, and `geldi` (came) is one word. Only 5% of its units are two words or more, so this hardly shows in the Word F1, but `KW1` and `KW2` raised the share of the boundaries inside a unit that the model finds from 81% to 85% on the dev split of UD Turkish-BOUN, from 85% to 90% on held-out news of UD Turkish-PUD, and from 72% to 78% on UD Turkish-Kenet. `WD1` alone gained much less there, so Turkish does not use it, and `QW` made the model a quarter larger for nothing beyond the noise -- see [Turkish](../language-support/turkish.md#how-the-settings-were-chosen).
 
 ### Total Feature Count
 
@@ -140,7 +142,7 @@ A language has the 38 base templates and those of the groups it uses: 46 for Jap
 The Vietnamese `SY` features occur only at the gaps next to a space;
 every other gap has the 38 base features. Those of Classical Tibetan occur
 only at the gap after a tsheg, and the `WD1` of Persian, Indonesian and Hebrew and
-the `KW1` and `KW2` of Hebrew only at the gaps inside a unit.
+the `KW1` and `KW2` of Hebrew and Turkish only at the gaps inside a unit.
 
 A model with `TW*` features starts with the line `litsea-segmentation v2`, one with `QW*` features with `litsea-segmentation v3`, one with `SY1` to `SY3` features with `litsea-segmentation v4`, and one with `SY4` to `SY7` features with `litsea-segmentation v5`. litsea 0.16.0 and earlier refuse to load any of them, and litsea 0.20.0 and earlier refuse v5 (see [Model File Format](../advanced/model-file-format.md)).
 
@@ -187,6 +189,7 @@ SY6:ཐོས པའི   ← The two units before the tsheg's gap are "ཐོ�
 WD1:کتاب ش    ← The gap is inside the unit "کتابش", before "ش" (Persian)
 WD1:rumah ku  ← The gap is inside the unit "rumahku", before "ku" (Indonesian)
 KW1:ל 0-      ← "ל" is before the gap; the rest is a known word, the unit is not (Hebrew)
+KW2:di 0-     ← "di" is after the gap; the part before it is a known word, the unit is not (Turkish)
 ```
 
 ## Sliding Window Layout

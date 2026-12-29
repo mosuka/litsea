@@ -217,6 +217,18 @@ echo "הילדים הלכו לבית הספר." | litsea segment ./models/hebrew
 
 `הילדים`（その子どもたち）は、冠詞の `ה` と `ילדים` の 2 語です。
 
+**トルコ語:**
+
+```sh
+echo "Dün evdeki kitabı okuyordum, çok güzeldi." | litsea segment ./models/turkish.model
+```
+
+```text
+Dün   evde ki   kitabı   okuyordum ,   çok   güzel di .
+```
+
+`güzeldi`（美しかった）は、`güzel` と `di` の 2 語です。
+
 **古典チベット語:**
 
 ```sh

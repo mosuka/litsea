@@ -362,6 +362,25 @@ fn test_segment_hebrew_golden_output() {
     }
 }
 
+/// Pins Turkish word-segmentation and POS output (same model outputs as the
+/// golden test suite; issue #476).
+#[test]
+fn test_segment_turkish_golden_output() {
+    let sentence = "Dün evdeki kitabı okuyordum, çok güzeldi.\n";
+    for (model, expected) in [
+        ("turkish.model", "Dün   evde ki   kitabı   okuyordum ,   çok   güzel di ."),
+        (
+            "turkish_pos.model",
+            "Dün/NOUN  /X evde/NOUN ki/PART  /X kitabı/NOUN  /X okuyordum/VERB ,/PUNCT  /X \
+             çok/ADV  /X güzel/ADJ di/AUX ./PUNCT",
+        ),
+    ] {
+        let output = run_litsea(&["segment", model_path(model).to_str().unwrap()], Some(sentence));
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        assert_eq!(String::from_utf8_lossy(&output.stdout), format!("{expected}\n"), "{model}");
+    }
+}
+
 /// Returns the first `n` lines of the benchmark corpus of a language, each
 /// with its newline.
 fn corpus_head(language: Language, n: usize) -> String {
@@ -1227,9 +1246,13 @@ fn test_help() {
         (
             &["corpus", "augment", "--help"],
             "Language of the corpus: english, vietnamese, french, spanish, portuguese, russian, \
-             german, indonesian, hebrew",
+             german, indonesian, hebrew, turkish",
         ),
-        (&["corpus", "augment", "--help"], "[default: 10, and 20 for Russian and German]"),
+        (
+            &["corpus", "augment", "--help"],
+            "[default: 10, and 20 for Russian, German and Turkish]",
+        ),
+        (&["corpus", "augment", "--help"], "[default: 0.25, and 0.5 for Turkish]"),
         (
             &["corpus", "augment", "--help"],
             "(Indonesian). The corpus must have tags [default: 60]",
@@ -1988,6 +2011,68 @@ fn test_corpus_convert() {
     assert_eq!(stderr, "Sentences: 6\n");
 }
 
+/// With `--language`, the words of a Turkish treebank are cut in one way, and
+/// a sentence with a word that has no analysis is left out.
+#[test]
+fn test_corpus_convert_turkish() {
+    let dir = TrainDir::new();
+    let row = |id: usize, form: &str, lemma: &str, tag: &str, features: &str, misc: &str| {
+        format!("{id}\t{form}\t{lemma}\t{tag}\t_\t{features}\t0\t_\t_\t{misc}\n")
+    };
+    let no_space = "SpaceAfter=No";
+    let treebank = [
+        row(1, "geliyor", "gel", "VERB", "_", no_space),
+        row(2, "du", "i", "AUX", "_", no_space),
+        row(3, ".", ".", "PUNCT", "_", "_"),
+        "\n".to_string(),
+        row(1, "güzeldi", "güzel", "ADJ", "Aspect=Perf|Person=3", no_space),
+        row(2, ".", ".", "PUNCT", "_", "_"),
+        "\n".to_string(),
+        // The features tell a copula from the ending of an owner, and the lemma
+        // the ending of a word (its taste).
+        row(1, "doktordu", "doktor", "NOUN", "Aspect=Perf|Person=3", "_"),
+        row(1, "lezzeti", "lezzet", "NOUN", "Aspect=Perf|Person=3", no_space),
+        row(2, ".", ".", "PUNCT", "_", "_"),
+        "\n".to_string(),
+        row(1, "gibiydi", "gibi", "X", "_", no_space),
+        row(2, ".", ".", "PUNCT", "_", "_"),
+    ]
+    .concat();
+    let treebank = dir.write("tr.conllu", &treebank);
+    for language in ["turkish", "tr"] {
+        let (corpus, stderr) = dir.corpus(&["convert", "-l", language, &treebank], "out.tsv");
+        assert_eq!(
+            corpus,
+            "geliyordu/VERB\t./PUNCT\ngüzel/ADJ\tdi/AUX\t./PUNCT\ndoktor/NOUN\tdu/AUX\t \tlezzeti/NOUN\t./PUNCT\n"
+        );
+        assert_eq!(stderr, "Sentences: 4\nLeft out: 1\n");
+    }
+    let (corpus, stderr) = dir.corpus(&["convert", &treebank], "out.tsv");
+    assert_eq!(
+        corpus,
+        "geliyor/VERB\tdu/AUX\t./PUNCT\ngüzeldi/ADJ\t./PUNCT\ndoktordu/NOUN\t \tlezzeti/NOUN\t./PUNCT\n\
+         gibiydi/X\t./PUNCT\n"
+    );
+    assert_eq!(stderr, "Sentences: 4\n");
+
+    // The next sentence starts the paragraph of one that is left out.
+    let sentence = |word: &str, tag: &str| {
+        row(1, word, "gibi", tag, "_", no_space) + &row(2, ".", ".", "PUNCT", "_", "_") + "\n"
+    };
+    let paragraphs = [
+        sentence("Ev", "NOUN"),
+        "# newpar\n".to_string(),
+        sentence("gibiydi", "X"),
+        sentence("Son", "NOUN"),
+        sentence("Bir", "NUM"),
+    ];
+    let treebank = dir.write("paragraphs.conllu", &paragraphs.concat());
+    let (corpus, stderr) =
+        dir.corpus(&["convert", "-l", "tr", "--paragraphs", &treebank], "out.tsv");
+    assert_eq!(corpus, "Ev/NOUN\t./PUNCT\nSon/NOUN\t./PUNCT\t \tBir/NUM\t./PUNCT\n");
+    assert_eq!(stderr, "Sentences: 4\nLeft out: 1\nParagraphs: 2\n");
+}
+
 #[test]
 fn test_corpus_convert_errors() {
     let dir = TrainDir::new();
@@ -2006,6 +2091,11 @@ fn test_corpus_convert_errors() {
         ),
         (&[&*comment], "comment.conllu has no sentences"),
         (&["missing.conllu"], "cannot read missing.conllu: "),
+        (
+            &["-l", "fr", &*treebank],
+            "a treebank of french needs no language, only one of turkish",
+        ),
+        (&["-l", "xx", &*treebank], "Unsupported language: 'xx'"),
     ] {
         let message = run_failing(&[&["corpus", "convert"], args, &[&out]].concat());
         if !message.contains(expected) {
@@ -2336,6 +2426,52 @@ fn test_corpus_augment_hebrew() {
     assert_ne!(augment(&[]).0, augment(&["--seed", "1"]).0);
 }
 
+/// Turkish has its own forms of numbers, and abbreviations next to them.
+#[test]
+fn test_corpus_augment_turkish() {
+    let dir = TrainDir::new();
+    let sentences = "Sonra/ADV\t \tDr./PROPN\t \tAli/PROPN\t \tgeldi/VERB\t./PUNCT\n\
+                     O/PRON\t \tA./PROPN\t \tKaya/PROPN\t \tile/CCONJ\t \tgeldi/VERB\t./PUNCT\n\
+                     Orada/PRON\t \t20/NUM\t \tkişi/NOUN\t,/PUNCT\t \t5/NUM\t./PUNCT\n\
+                     Sonra/ADV\t \tbana/PRON\t \tAyşe/PROPN\t \tgeldi/VERB\t./PUNCT\n";
+    let augment = |sentences: &str, options: &[&str]| {
+        let corpus = dir.write("tr.tsv", sentences);
+        dir.corpus(&[&["augment", "-l", "tr"], options, &[&corpus]].concat(), "out.tsv")
+    };
+    let (all, stderr) = augment(sentences, &["--numbers", "1"]);
+    assert!(stderr.starts_with("Sentences: 4\nAdded: "), "{stderr}");
+    assert!(stderr.ends_with("\nWith other numbers: 1\n"), "{stderr}");
+    assert!(!all.contains("\t20/NUM\t \tkişi"), "{all}");
+    for part in [
+        "\t19./NUM\t \tAyşe/PROPN",
+        "II./NUM\t \tAyşe",
+        "(/PUNCT\td./NOUN\t \t",
+        "vb./NOUN",
+    ] {
+        assert!(all.contains(part), "{part}");
+    }
+    let (same, stderr) = augment(sentences, &["--numbers", "0", "--abbreviations", "0"]);
+    assert_eq!((&*same, &*stderr), (sentences, "Sentences: 4\nWith other numbers: 0\n"));
+
+    // `(d. 20` needs an integer, also if every one gets another form.
+    let one_integer = sentences.replace("5/NUM", "beş/NUM");
+    for seed in ["0", "1", "2", "3"] {
+        let (all, _) = augment(&one_integer, &["--numbers", "1", "--seed", seed]);
+        assert!(all.contains("(/PUNCT\td./NOUN\t \t20/NUM"), "seed {seed}");
+    }
+
+    let sentence = "Orada/PRON\t \t20/NUM\t \tkişi/NOUN\tvar/NOUN\t./PUNCT\n";
+    let numbers = |options: &[&str]| {
+        augment(&sentence.repeat(200), &[&["--abbreviations", "0"], options].concat()).0
+    };
+    let all = numbers(&["--numbers", "1"]);
+    for form in ["\t%20/NUM", "\t%20,", "\t20,", "\t20:", "\t20/NUM\t-/PUNCT\t"] {
+        assert!(all.contains(form), "{form}");
+    }
+    assert_eq!(numbers(&[]), numbers(&["--numbers", "0.5"]));
+    assert_ne!(numbers(&[]), numbers(&["--numbers", "0.4"]));
+}
+
 /// Without `--abbreviations`, the number is that of the bundled models of the
 /// language.
 #[test]
@@ -2447,7 +2583,7 @@ fn test_corpus_augment_and_join_errors() {
         (
             &["augment", "-l", "ja", &*spaced, &*out],
             "there is nothing to add for japanese, only for english, vietnamese, french, spanish, \
-             portuguese, russian, german, indonesian, hebrew",
+             portuguese, russian, german, indonesian, hebrew, turkish",
         ),
         (&["augment", "-l", "xx", &*spaced, &*out], "Unsupported language: 'xx'"),
         (
@@ -2470,11 +2606,11 @@ fn test_corpus_augment_and_join_errors() {
         (
             &["augment", "-l", "he", "--abbreviations", "0", &*spaced, &*out],
             "--abbreviations is for english, vietnamese, french, spanish, portuguese, russian, \
-             german, indonesian, not for hebrew",
+             german, indonesian, turkish, not for hebrew",
         ),
         (
             &["augment", "-l", "id", "--numbers", "0", &*spaced, &*out],
-            "--numbers is for hebrew, not for indonesian",
+            "--numbers is for hebrew, turkish, not for indonesian",
         ),
         (
             &["augment", "-l", "fr", "--attached-words", "0", &*spaced, &*out],

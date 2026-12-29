@@ -8,7 +8,7 @@ output_dir="."
 # models/vietnamese.model, models/cantonese.model, models/french.model,
 # models/spanish.model, models/portuguese.model, models/russian.model,
 # models/german.model, models/persian.model, models/indonesian.model,
-# models/hebrew.model and the gold files in resources/eval were built from.
+# models/hebrew.model, models/turkish.model and the gold files in resources/eval were built from.
 # A treebank's default branch moves on with each release, so cloning it would
 # not reproduce them (issues #321, #331).
 default_release="r2.19"
@@ -22,13 +22,14 @@ usage() {
     echo "Usage: $0 [-h] [-l lang] [-o output_dir] [-r release]"
     echo ""
     echo "Download a UD Treebank release and print the path to the training CoNLL-U file"
-    echo "(for yue, de-pud and id-pud, whose treebanks have only a test split, that to the test file)."
+    echo "(for yue, de-pud, id-pud and tr-pud, whose treebanks have only a test split, that to the test file)."
     echo ""
     echo "  -l lang        Language code: ja, ko, zh, zh-hans, en, th, lzh, vi, yue, fr,"
     echo "                 fr-parisstories, fr-rhapsodie, es, es-gsd, pt, pt-bosque,"
     echo "                 pt-petrogold, pt-portjur, pt-dantestocks, pt-alienista,"
     echo "                 ru, ru-taiga, de, de-pud, fa, id, id-csui, id-pud, he,"
-    echo "                 he-knesset (default: ja)."
+    echo "                 he-knesset, tr, tr-framenet, tr-tourism, tr-pud"
+    echo "                 (default: ja)."
     echo "                 zh is UD Chinese-GSD (Traditional characters) and zh-hans"
     echo "                 is UD Chinese-GSDSimp (the same sentences in Simplified"
     echo "                 characters); the bundled Chinese models are trained on both."
@@ -64,14 +65,18 @@ usage() {
     echo "                 he is UD Hebrew-IAHLTwiki and he-knesset UD"
     echo "                 Hebrew-IAHLTknesset (records of the Israeli parliament);"
     echo "                 the bundled Hebrew models are trained on both."
+    echo "                 tr is UD Turkish-BOUN, tr-framenet UD Turkish-FrameNet,"
+    echo "                 tr-tourism UD Turkish-Tourism and tr-pud UD Turkish-PUD,"
+    echo "                 which has only a test split; the bundled Turkish models are"
+    echo "                 trained on the first three and on the news of PUD."
     echo "  -o output_dir  Directory to clone the treebank into (default: current directory)"
     echo "  -r release     UD release tag to clone (default: ${default_release}, which the"
     echo "                 bundled *_pos.model files, chinese.model, thai.model,"
     echo "                 classical_chinese.model, vietnamese.model, cantonese.model,"
     echo "                 french.model, spanish.model, portuguese.model,"
     echo "                 russian.model, german.model, persian.model,"
-    echo "                 indonesian.model, hebrew.model and resources/eval were"
-    echo "                 built from)"
+    echo "                 indonesian.model, hebrew.model, turkish.model and"
+    echo "                 resources/eval were built from)"
     echo ""
     echo "An existing treebank directory is reused only if it is a checkout of the"
     echo "release; otherwise the script stops without changing it."
@@ -228,8 +233,25 @@ case "$lang" in
         ud_repo="UD_Hebrew-IAHLTknesset"
         ud_prefix="he_iahltknesset-ud"
         ;;
+    tr)
+        ud_repo="UD_Turkish-BOUN"
+        ud_prefix="tr_boun-ud"
+        ;;
+    tr-framenet)
+        ud_repo="UD_Turkish-FrameNet"
+        ud_prefix="tr_framenet-ud"
+        ;;
+    tr-tourism)
+        ud_repo="UD_Turkish-Tourism"
+        ud_prefix="tr_tourism-ud"
+        ;;
+    tr-pud)
+        ud_repo="UD_Turkish-PUD"
+        ud_prefix="tr_pud-ud"
+        ud_split="test"
+        ;;
     *)
-        echo "Error: Unsupported language '${lang}'. Supported: ja, ko, zh, zh-hans, en, th, lzh, vi, yue, fr, fr-parisstories, fr-rhapsodie, es, es-gsd, pt, pt-bosque, pt-petrogold, pt-portjur, pt-dantestocks, pt-alienista, ru, ru-taiga, de, de-pud, fa, id, id-csui, id-pud, he, he-knesset" >&2
+        echo "Error: Unsupported language '${lang}'. Supported: ja, ko, zh, zh-hans, en, th, lzh, vi, yue, fr, fr-parisstories, fr-rhapsodie, es, es-gsd, pt, pt-bosque, pt-petrogold, pt-portjur, pt-dantestocks, pt-alienista, ru, ru-taiga, de, de-pud, fa, id, id-csui, id-pud, he, he-knesset, tr, tr-framenet, tr-tourism, tr-pud" >&2
         exit 1
         ;;
 esac

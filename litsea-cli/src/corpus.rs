@@ -15,6 +15,7 @@ mod mend;
 mod numbers;
 mod punctuation;
 mod random;
+mod turkish;
 mod typeset;
 
 use std::borrow::Cow;

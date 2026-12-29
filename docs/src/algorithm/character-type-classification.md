@@ -87,8 +87,8 @@ This distinction is important because the presence of a final consonant (받침)
 
 Unlike Japanese, Chinese and Korean, English classifies ASCII punctuation
 (minus the apostrophe) as `"P"` rather than leaving it as `"O"` — a
-deliberate difference that Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian, Indonesian and Hebrew share (`char_type('@')` is `"O"` for
-Japanese, Chinese, Korean, Classical Chinese and Cantonese but `"P"` for English, Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian, Indonesian and Hebrew). The apostrophe is split out into its own
+deliberate difference that Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian, Indonesian, Hebrew and Turkish share (`char_type('@')` is `"O"` for
+Japanese, Chinese, Korean, Classical Chinese and Cantonese but `"P"` for English, Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian, Indonesian, Hebrew and Turkish). The apostrophe is split out into its own
 type (`"Q"`) because it is the character-level marker of contractions and
 possessives (`do` + `n't`, `Google` + `'s`), and uppercase gets its own
 type (`"U"`) because it correlates with sentence-initial and proper-noun
@@ -313,5 +313,6 @@ themselves. See
 | `persian` | 7 | none | all seven of French's (A with the letters, N the digits and P the marks of the Arabic script) |
 | `indonesian` | 7 | none | all seven of French's |
 | `hebrew` | 7 | none | all seven of French's (A with the letters and P with the marks of the Hebrew script) |
+| `turkish` | 7 | none | all seven of French's |
 
 For how each language matches its characters and which feature templates it uses, see [How Languages Differ](../language-support/overview.md#how-languages-differ).

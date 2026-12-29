@@ -146,6 +146,7 @@ pub fn corpus(language: Language) -> &'static str {
         "persian" => "masalek_al_mohsenin.txt",
         "indonesian" => "azab_dan_sengsara.txt",
         "hebrew" => "tel_aviv.txt",
+        "turkish" => "kutuk.txt",
         _ => panic!("no benchmark corpus for {language}: add it to {}", file!()),
     }
 }

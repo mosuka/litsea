@@ -24,7 +24,7 @@ All rights reserved.
 
 ## Evaluation Data (CC BY-SA 4.0)
 
-The held-out gold files in `resources/eval/` are derived from the test splits of the UD Japanese-GSD, Chinese-GSD, Chinese-GSDSimp, Korean-GSD, English-EWT, Thai-TUD, Classical_Chinese-Kyoto, Vietnamese-VTB, French-GSD, Spanish-GSD, Portuguese-Alienista, Russian-GSD, German-PUD, Indonesian-PUD and Hebrew-IAHLTwiki treebanks, and from the whole of the UD Cantonese-HK treebank, which has only a test split (the bundled Cantonese models are trained on it, so its gold file is not held out). Except for the Classical Tibetan, the German and the Indonesian file (see below), they are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the license of the source treebanks, not under the licenses above. For Classical_Chinese-Kyoto, the treebank's `LICENSE.txt` is CC BY-SA 4.0 while the metadata in its README says "License: PD"; its gold files follow `LICENSE.txt`. See [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md).
+The held-out gold files in `resources/eval/` are derived from the test splits of the UD Japanese-GSD, Chinese-GSD, Chinese-GSDSimp, Korean-GSD, English-EWT, Thai-TUD, Classical_Chinese-Kyoto, Vietnamese-VTB, French-GSD, Spanish-GSD, Portuguese-Alienista, Russian-GSD, German-PUD, Indonesian-PUD, Hebrew-IAHLTwiki and Turkish-PUD treebanks, and from the whole of the UD Cantonese-HK treebank, which has only a test split (the bundled Cantonese models are trained on it, so its gold file is not held out). Except for the Classical Tibetan, the German, the Indonesian and the Turkish file (see below), they are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the license of the source treebanks, not under the licenses above. For Classical_Chinese-Kyoto, the treebank's `LICENSE.txt` is CC BY-SA 4.0 while the metadata in its README says "License: PD"; its gold files follow `LICENSE.txt`. See [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md).
 
 ## French Training Data (CC BY-SA 4.0)
 
@@ -99,6 +99,24 @@ The bundled Hebrew models (`hebrew.model`, `hebrew_pos.model`) are trained on th
 - **IAHLTknesset**: records of the Knesset, the Israeli parliament: 1,259 training sentences from its sessions and 1,103 from its committees. [Section 6 of the Copyright Act of 2007](https://www.wipo.int/wipolex/en/text/202010) takes "Knesset Protocols" out of copyright, in the English translation. The [Hebrew text](https://fs.knesset.gov.il/17/law/17_lsr_300007.pdf) has the name of the record of the sessions (דברי הכנסת) there, so it is not certain that the records of the committees are meant too. The authors of the [Knesset Corpus](https://arxiv.org/abs/2405.18115), which has both kinds, call the records "copyright-free". The present terms of use of the website of the Knesset were not consulted.
 
 The models are trained on both treebanks under the license they were published with. The Hebrew file in `resources/eval/` has sentences of IAHLTwiki only, without the 81 of an article on a criminal case that names many private persons. The scripts rebuild the test splits from the treebanks (see [Hebrew](language-support/hebrew.md#pre-trained-models)).
+
+## Turkish Training Data (CC BY-SA 4.0 and CC BY-SA 3.0)
+
+The bundled Turkish models (`turkish.model`, `turkish_pos.model`) are trained on the train splits of the UD Turkish-BOUN and Turkish-Tourism treebanks and on UD Turkish-FrameNet, which are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and on the news of UD Turkish-PUD, which is licensed under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). What was found, as of December 2026, on the rights to the texts themselves:
+
+- **BOUN**: newspapers, magazines, biographies, essays and instructions from the [Turkish National Corpus](https://www.tnc.org.tr/). The README of the treebank thanks the team of that corpus "for their tremendous help in providing us with sentences". The website of the corpus refuses automated requests, so its terms were not read, and what the team allowed was not found. The models are trained on the treebank under the license it was published with.
+- **FrameNet**: the README says that they are "made-up full sentences created by native speakers of Turkish".
+- **Tourism**: the README says that they are from "hotel/restaurant reviews of a booking company", and has nothing on the rights to them.
+- **PUD**: sentences of the news and of Wikipedia, translated for the treebank. Its README says that Google claims no ownership of or copyright over the sentences and their translations, some of which may be copyrighted in some jurisdictions, and makes them available under CC BY-SA 3.0.
+
+Four treebanks are not in the training data, though UD has them under CC BY-SA 4.0 too, since no statement was found that the text they were made from may be used in this way:
+
+- **Penn**: sentences of the Penn Treebank, from the Wall Street Journal, translated into Turkish.
+- **Kenet**: the examples of the dictionary of the Turkish Language Association, among them sentences from novels. It was used to choose the settings, as described in [Turkish](language-support/turkish.md#how-the-settings-were-chosen).
+- **GB**: the examples of a grammar book of 2005.
+- **Atis**: translations of the English ATIS corpus.
+
+The Turkish file in `resources/eval/` has the 500 sentences of UD Turkish-PUD that are from Wikipedia, and is licensed under CC BY-SA 3.0. The test split of BOUN is not in this repository; the scripts rebuild it from the treebank (see [Turkish](language-support/turkish.md#pre-trained-models)).
 
 ## Lao Training Data (CC BY 4.0)
 

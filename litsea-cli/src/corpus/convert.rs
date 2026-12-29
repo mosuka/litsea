@@ -7,10 +7,10 @@ use std::str::FromStr;
 
 use clap::Args;
 
-use litsea::CorpusFormat;
+use litsea::{CorpusFormat, Language};
 
 use super::conllu::{self, Sentence, Word};
-use super::{Line, Token, write};
+use super::{Line, Token, turkish, write};
 
 /// Arguments for the corpus convert command.
 #[derive(Debug, Args)]
@@ -20,7 +20,10 @@ use super::{Line, Token, write};
         Dependencies.\n\n\
         Every word gets its UPOS tag (word/NOUN), and every space of the text is a word of its \
         own, so that the corpus trains both kinds of model. For a language written without \
-        spaces, --format space gives the words separated by spaces instead."
+        spaces, --format space gives the words separated by spaces instead.\n\n\
+        The words are those of the treebank. With --language turkish, they are cut in one way \
+        where the Turkish treebanks differ from each other and between their splits: a copula \
+        is a word after a noun (güzel, di) and an ending after the tense of a verb (geliyordu)."
 )]
 pub(super) struct ConvertArgs {
     /// What separates the words: "tsv" (tabs, with a word ' ' for every space
@@ -33,6 +36,11 @@ pub(super) struct ConvertArgs {
     #[arg(long)]
     paragraphs: bool,
 
+    /// Language of the treebank, to cut its words in one way: turkish. The
+    /// treebanks of the other languages need no option
+    #[arg(short, long, value_parser = parse_language)]
+    language: Option<Language>,
+
     /// The CoNLL-U files, written in this order
     #[arg(required = true, value_name = "CONLLU")]
     conllu_files: Vec<PathBuf>,
@@ -40,6 +48,14 @@ pub(super) struct ConvertArgs {
     /// Where to write the corpus
     #[arg(value_name = "CORPUS")]
     corpus_file: PathBuf,
+}
+
+/// Parses a language whose treebanks are cut in one way here.
+fn parse_language(text: &str) -> Result<Language, String> {
+    match Language::from_str(text).map_err(|e| e.to_string())? {
+        Language::Turkish => Ok(Language::Turkish),
+        language => Err(format!("a treebank of {language} needs no language, only one of turkish")),
+    }
 }
 
 /// Makes a corpus from CoNLL-U files.
@@ -53,11 +69,12 @@ pub(super) fn convert(args: ConvertArgs) -> Result<(), Box<dyn Error>> {
     check_destination(&args.corpus_file)?;
     let mut lines = Vec::new();
     let mut num_sentences = 0;
+    let mut left_out = 0;
     for path in &args.conllu_files {
         let file_error = |message: String| format!("{}, {}", path.display(), message);
         let text = fs::read_to_string(path)
             .map_err(|e| format!("cannot read {}: {}", path.display(), e))?;
-        let sentences = conllu::sentences(&text).map_err(file_error)?;
+        let mut sentences = conllu::sentences(&text).map_err(file_error)?;
         if sentences.is_empty() {
             return Err(format!("{} has no sentences", path.display()).into());
         }
@@ -65,10 +82,29 @@ pub(super) fn convert(args: ConvertArgs) -> Result<(), Box<dyn Error>> {
             check_words(&sentences).map_err(file_error)?;
         }
         num_sentences += sentences.len();
+        if args.language.is_some() {
+            let read = sentences.len();
+            let mut starts_paragraph = false;
+            sentences = sentences
+                .into_iter()
+                .filter_map(|sentence| {
+                    // The next sentence starts the paragraph if this one is left
+                    // out.
+                    starts_paragraph |= sentence.starts_paragraph;
+                    let mut sentence = turkish::mend(sentence)?;
+                    sentence.starts_paragraph = std::mem::take(&mut starts_paragraph);
+                    Some(sentence)
+                })
+                .collect();
+            left_out += read - sentences.len();
+        }
         lines.extend(corpus_lines(&sentences, args.format, args.paragraphs));
     }
     write(&args.corpus_file, &lines, args.format)?;
     eprintln!("Sentences: {num_sentences}");
+    if args.language.is_some() {
+        eprintln!("Left out: {left_out}");
+    }
     if args.paragraphs {
         eprintln!("Paragraphs: {}", lines.len());
     }
@@ -152,6 +188,8 @@ mod tests {
                     text: text.to_string(),
                     tag: Upos::X,
                     space_after: *space_after,
+                    lemma: String::new(),
+                    features: String::new(),
                     line: 1,
                 })
                 .collect(),

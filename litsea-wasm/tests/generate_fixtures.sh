@@ -51,6 +51,7 @@ sentences=(
   $'persian\tکتابش را به من داد.'
   $'indonesian\tDia menjual rumahnya pada tahun 2010.'
   $'hebrew\tהוא מכר את ביתו בשנת 2010.'
+  $'turkish\tDün evdeki kitabı okuyordum, çok güzeldi.'
 )
 
 # language <TAB> model <TAB> mode <TAB> words <TAB> sentence, where mode is

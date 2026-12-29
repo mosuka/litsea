@@ -727,18 +727,22 @@ mod tests {
     fn test_tag_differential_bundled_models() {
         // On every bundled two-stage model, the packed tagger gives the
         // string-keyed reference's tags on the first 100 lines of the
-        // language's bench corpus and on the stress sentences. This pins
-        // the packed keys, rows and candidate masks to the training-side
-        // feature strings, whatever their layout (#318).
+        // language's bench corpus, or more where the lines are short, and on
+        // the stress sentences. This pins the packed keys, rows and candidate
+        // masks to the training-side feature strings, whatever their layout
+        // (#318).
         for bundled in bundled::models().iter().filter(|m| m.pos) {
             let (language, model) = (bundled.language, &bundled.name);
             let loaded = Model::open(&bundled.path()).unwrap();
             let segmenter = Segmenter::new(loaded.clone());
             let tagger = loaded.tagger().unwrap();
             let text = bundled::corpus_text(language);
-            let lines = text.lines().filter(|line| !line.is_empty()).take(100);
+            let lines = text.lines().filter(|line| !line.is_empty());
             let mut scored = 0;
-            for sentence in lines.chain(STAGE2_STRESS) {
+            for (i, sentence) in STAGE2_STRESS.into_iter().chain(lines).enumerate() {
+                if i >= STAGE2_STRESS.len() + 100 && scored >= 1000 {
+                    break;
+                }
                 let (words, tags): (Vec<String>, Vec<Upos>) =
                     segmenter.segment_with_pos(sentence).unwrap().into_iter().unzip();
                 let (want, n) = reference_tags(language, tagger, &words);

@@ -33,7 +33,7 @@ tags\tADJ ADP ADV ...
 | `dominance` | 最も多いタグが出現のこの割合以上を占める語には、分類器を使わずにそのタグを付ける。範囲は `(0.5, 1.0]` |
 | `tags` | 語彙表に無い語に付けられるタグ。空白で区切る |
 | `[boundary]` | [特徴量](../algorithm/feature-extraction.md)ごとの重みと、最後の行にバイアス |
-| `[words]` | [`KW` 特徴量](../algorithm/feature-extraction.md#言語固有の特徴量)を使う言語（ヘブライ語）の分割モデルにある、知っている語。1 行に 1 語 |
+| `[words]` | [`KW` 特徴量](../algorithm/feature-extraction.md#言語固有の特徴量)を使う言語（ヘブライ語とトルコ語）の分割モデルにある、知っている語。1 行に 1 語 |
 | `[lexicon]` | 学習コーパスの語と、それぞれのタグが付いた回数。多いタグから並ぶ |
 | `[tagger]` | 語彙表だけでは決まらない語のタグを決める重み |
 | `[end]` | どのモデルにもある最後の行。これが無いファイルは、途中で切れている |
@@ -123,6 +123,7 @@ bias + sum(weights of the features of the position)
 | persian.model | 約 390 KB | UD Persian-PerDT |
 | indonesian.model | 約 275 KB | UD Indonesian-GSD + Indonesian-CSUI + Indonesian-PUD（ニュース） |
 | hebrew.model | 約 1.3 MB | UD Hebrew-IAHLTwiki + Hebrew-IAHLTknesset |
+| turkish.model | 約 684 KB | UD Turkish-BOUN + Turkish-Tourism + Turkish-FrameNet + Turkish-PUD（ニュース） |
 | japanese_pos.model | 約 8.2 MB | UD Japanese-GSD（品詞） |
 | chinese_pos.model | 約 12 MB | UD Chinese-GSD + Chinese-GSDSimp（品詞） |
 | korean_pos.model | 約 4.1 MB | UD Korean-GSD（品詞） |
@@ -141,6 +142,7 @@ bias + sum(weights of the features of the position)
 | persian_pos.model | 約 4.5 MB | UD Persian-PerDT（品詞） |
 | indonesian_pos.model | 約 2.7 MB | UD Indonesian-GSD + Indonesian-CSUI + Indonesian-PUD（ニュース）（品詞） |
 | hebrew_pos.model | 約 3.8 MB | UD Hebrew-IAHLTwiki + Hebrew-IAHLTknesset（品詞） |
+| turkish_pos.model | 約 4.5 MB | UD Turkish-BOUN + Turkish-Tourism + Turkish-FrameNet + Turkish-PUD（ニュース）（品詞） |
 
 単語分割モデル（`<language>.model`。[事前学習済みモデル](../pre-trained-models.md)を参照）は約 86 KB〜3.7 MB で、アプリケーションへの直接埋め込みや HTTP 配信に十分な小ささです。品詞モデル（`*_pos.model`）は、語彙表とタグごとの重みも持つので、数メガバイト以上になります。
 

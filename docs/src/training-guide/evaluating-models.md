@@ -149,6 +149,14 @@ punctuation scores 55.04% on the whole split, since short words are written
 together with the next one (see
 [Hebrew](../language-support/hebrew.md#pre-trained-models)).
 
+Turkish uses the same protocol too, and is trained on UD Turkish-BOUN, Turkish-Tourism,
+Turkish-FrameNet and the news of UD Turkish-PUD. Its gold file has the other half of PUD,
+from Wikipedia: `turkish.model` scores 99.39% Word F1 on it, and 99.26% on the
+test split of BOUN. Convert Turkish gold data with `litsea corpus convert -l turkish`, as
+the training data were: on the test split of BOUN as it was released, whose words are not
+cut in one way, the same model scores 97.61% (see
+[Turkish](../language-support/turkish.md#pre-trained-models)).
+
 Classical Chinese is scored per sentence here. Its test split shares its
 works with the train split, so the score is that of works the model has
 seen; on works held out of training, `classical_chinese.model` scores

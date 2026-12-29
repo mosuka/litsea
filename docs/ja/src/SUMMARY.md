@@ -40,6 +40,7 @@
   - [ペルシア語](language-support/persian.md)
   - [インドネシア語](language-support/indonesian.md)
   - [ヘブライ語](language-support/hebrew.md)
+  - [トルコ語](language-support/turkish.md)
   - [新しい言語の追加](language-support/adding-a-new-language.md)
 
 # litsea (ライブラリ)
