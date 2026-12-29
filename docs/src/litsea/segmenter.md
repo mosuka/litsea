@@ -108,6 +108,11 @@ that form (issue #359):
 - A Persian segmenter also reads the Arabic letters `ي` (U+064A), `ى` (U+0649)
   and `ك` (U+0643) as the Persian `ی` and `ک`, the letters of the
   training data (issue #463).
+- A Hebrew or Turkish segmenter also reads the curly double quotation marks
+  (`“`, `”`, `„`, `‟`) and the Hebrew gershayim `״` (U+05F4) as `"`, and the
+  curly single ones (`‘`, `’`, `‚`, `‛`) and the geresh `׳` (U+05F3) as `'`, the
+  marks of the training data: `Ankara’da` is read as `Ankara'da` (issues #442
+  and #476).
 - A Romanian segmenter also reads `ş` and `ţ`, with a cedilla, as `ș` and `ț`, with a comma
   below, and the hyphens U+2010 and U+2011 as `-` (issue #466).
 
@@ -115,8 +120,8 @@ The input itself is never rewritten: the ranges index the caller's
 string and the tokens are its own characters. When composition merges
 several input characters into one, the token holding the result holds all
 of them; a boundary the model places inside such a group moves to its end.
-A sentence that is already NFC, with no tone mark to move and no letter to
-replace, is scored as given and segments exactly as before.
+A sentence that is already NFC, with no tone mark to move and no letter or
+mark to replace, is scored as given and segments exactly as before.
 
 ```rust
 // vietnamese.model. "Việt" written with combining marks (NFD) is one word,

@@ -791,8 +791,10 @@ impl Segmenter {
     /// need and segmentation allocates nothing.
     ///
     /// The sentence is scored in the form the bundled models were trained
-    /// on (issue #359): in Unicode NFC, and in Vietnamese with the tone mark
-    /// of an open syllable ending in `oa`, `oe` or `uy` on the first vowel.
+    /// on (issue #359): in Unicode NFC, and in some languages with a few
+    /// characters replaced. In Vietnamese, for example, the tone mark of an
+    /// open syllable ending in `oa`, `oe` or `uy` is on the first vowel, and
+    /// in Hebrew and Turkish the curly quotation marks are the ASCII ones.
     /// The sentence itself is not rewritten: the ranges index it as given,
     /// and a boundary inside a group of characters that NFC composes moves
     /// to the group's end.
