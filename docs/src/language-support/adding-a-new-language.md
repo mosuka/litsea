@@ -234,9 +234,7 @@ system is low-entropy (like Korean's/English's dominant "SN"/"A" or
 whitespace-dominated distribution), exclude them. `TW` and `QW` help most
 where words are long and built from few distinct characters, as in
 Thai -- but verify with numbers before committing bundled models to either
-choice. A model with `TW`, `QW` or `SY` features needs a litsea newer than
-0.16.0, and one with `SY4`--`SY7` features a litsea newer than 0.20.0 (see [Model
-File Format](../advanced/model-file-format.md#compatibility)).
+choice.
 
 ## Step 6: Choose a Corpus Protocol
 

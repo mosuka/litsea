@@ -144,7 +144,7 @@ every other gap has the 38 base features. Those of Classical Tibetan occur
 only at the gap after a tsheg, and the `WD1` of Persian, Indonesian and Hebrew and
 the `KW1` and `KW2` of Hebrew and Turkish only at the gaps inside a unit.
 
-A model with `TW*` features starts with the line `litsea-segmentation v2`, one with `QW*` features with `litsea-segmentation v3`, one with `SY1` to `SY3` features with `litsea-segmentation v4`, and one with `SY4` to `SY7` features with `litsea-segmentation v5`. litsea 0.16.0 and earlier refuse to load any of them, and litsea 0.20.0 and earlier refuse v5 (see [Model File Format](../advanced/model-file-format.md)).
+Litsea refuses to load a model with a feature that it does not have for the language of the model, such as one from a later version with more templates (see [Compatibility](../advanced/model-file-format.md#compatibility)).
 
 With `litsea train --tag-free` (segmentation models only), the 16 tag-dependent templates (`UP*`, `BP*`, `UQ*`, `BQ*`, `TQ*`) are dropped, leaving 30 templates for Japanese, for example, and 22 for Korean. A model trained on such features is pointwise, so `segment()` skips its sequential scoring pass (see [Prediction Pipeline](prediction-pipeline.md)). Many of the bundled segmentation models, such as `korean.model` and `english.model`, are trained this way (see [How Languages Differ](../language-support/overview.md#how-languages-differ)).
 

@@ -69,10 +69,6 @@ A syllable is a run of letters, signs and digits; a shad or another mark is
 a unit of its own, and spaces are skipped. Past the start and the end of
 the input, the features have `<s>` and `</s>`.
 
-A model with `SY4` to `SY7` has the format
-[`v5`](../advanced/model-file-format.md#format-specification), which litsea 0.20.0
-and earlier refuse to load.
-
 The features cost time. Without them, segmenting the benchmark corpus takes
 153 million instructions (loading the model excluded); with `SY1` to `SY3`
 297 million, and with all seven 362 million.
