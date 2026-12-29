@@ -136,7 +136,7 @@ Litsea は、各単語境界候補の周辺の局所的なコンテキストを�
 ペルシア語・インドネシア語・ヘブライ語の `WD1` と、ヘブライ語・トルコ語の `KW1`・`KW2` は、単位の中の
 すき間にだけ現れます。
 
-`TW*` 特徴量を持つモデルは `litsea-segmentation v2` の行で、`QW*` 特徴量を持つモデルは `litsea-segmentation v3` の行で、`SY1`〜`SY3` 特徴量を持つモデルは `litsea-segmentation v4` の行で、`SY4`〜`SY7` 特徴量を持つモデルは `litsea-segmentation v5` の行で始まります。litsea 0.16.0 以前はそのどれの読み込みも拒否し、0.20.0 以前は v5 の読み込みを拒否します（[モデルファイル形式](../advanced/model-file-format.md)を参照）。
+Litsea は、モデルの言語に無い特徴量を持つモデルを読み込みません。たとえば、テンプレートが増えた新しいバージョンのモデルです（[互換性](../advanced/model-file-format.md#互換性)を参照）。
 
 `litsea train --tag-free`（分割モデル専用）を使うと、タグに依存する 16 個のテンプレート（`UP*`、`BP*`、`UQ*`、`BQ*`、`TQ*`）が除かれ、たとえば日本語では 30 個、韓国語では 22 個のテンプレートが残ります。このような特徴量で学習したモデルは pointwise になるため、`segment()` は逐次スコアリングのパスを省略します（[予測パイプライン](prediction-pipeline.md)を参照）。`korean.model` や `english.model` など、同梱の単語分割モデルの多くはこの方法で学習されています（[言語間の違い](../language-support/overview.md#言語間の違い)を参照）。
 
