@@ -325,6 +325,8 @@ pub(crate) fn write_word_features(
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use super::*;
 
     /// Type index of a context character for the dense type families:
@@ -452,6 +454,9 @@ mod tests {
                             written.push(f);
                         },
                     );
+                    // The learner counts on it.
+                    let distinct: HashSet<&String> = written.iter().collect();
+                    assert_eq!(distinct.len(), written.len(), "{written:?}");
                     let parsed: Vec<WordFeature> = written
                         .iter()
                         .map(|f| {

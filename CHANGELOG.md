@@ -330,6 +330,13 @@
   (#524). They write to `data/`, which git ignores. "Training Procedure" keeps
   the options of all models and links to the pages.
 
+- Training with the perceptron takes between a quarter and a twelfth of the
+  memory, and about a quarter of the time (#528), in the library, the CLI and
+  the bindings. The text of each distinct feature is in memory once, and each
+  time the corpus has it a number of 4 bytes, in place of a string.
+  `russian_pos.model` is trained in 2.7 GB, in place of 33.6 GB, and the other
+  bundled models in 1.5 GB or less. The models are the same, byte for byte.
+
 ### Changed (breaking)
 
 - A model file names its language and says whether it gives POS tags, so

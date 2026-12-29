@@ -199,8 +199,8 @@ tokens excluded from scoring.
 These steps make `english.model` and `english_pos.model` from the treebank, the
 same files as the bundled ones. Paste the commands into one shell, from the top:
 later ones use the variables that earlier ones set. All the files they make go
-to `data/english`, which git ignores. The two trainings of step 4 use about 1.7
-GB and 3.0 GB of memory.
+to `data/english`, which git ignores. The two trainings of step 4 use about 150
+MB and 270 MB of memory.
 
 ### 1. Get Litsea
 

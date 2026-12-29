@@ -49,7 +49,7 @@ These steps make `japanese.model` and `japanese_pos.model` from the treebank,
 the same files as the bundled ones. Paste the commands into one shell, from the
 top: later ones use the variables that earlier ones set. All the files they make
 go to `data/japanese`, which git ignores. The two trainings of step 4 use about
-0.8 GB and 0.9 GB of memory.
+180 MB and 230 MB of memory.
 
 ### 1. Get Litsea
 

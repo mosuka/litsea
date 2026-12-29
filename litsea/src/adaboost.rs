@@ -4,12 +4,13 @@
 //! round adds weight to the one feature whose presence best tells the starts
 //! of words from the other positions.
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 // FxHashMap: the keys are generated features, so there is no HashDoS exposure.
 use rustc_hash::FxHashMap;
 
+use crate::features::WriteFeatures;
 use crate::metrics::BinaryMetrics;
 use crate::model::boundary::BoundaryModel;
 
@@ -38,22 +39,27 @@ impl AdaBoost {
     ///
     /// # Arguments
     /// * `base` - The model to go on from.
-    /// * `rows` - Calls its argument with every instance: its features, none
-    ///   of them empty, and whether a word starts there. It is called twice,
-    ///   first for the names of the features, and must give the same rows.
+    /// * `rows` - Calls its argument with every instance: what writes its
+    ///   features, none of them empty, and whether a word starts there. It is
+    ///   called twice, first for the names of the features, and must give the
+    ///   same rows.
     ///
     /// # Returns
     /// The learner.
     pub(crate) fn from_rows(
         base: Option<&BoundaryModel>,
-        rows: impl Fn(&mut dyn FnMut(HashSet<String>, bool)),
+        rows: impl Fn(&mut dyn FnMut(WriteFeatures<'_>, bool)),
     ) -> Self {
         let mut names = BTreeSet::new();
         let (mut num_instances, mut num_occurrences) = (0, 0);
-        rows(&mut |features, _| {
+        rows(&mut |write, _| {
             num_instances += 1;
-            num_occurrences += features.len();
-            names.extend(features);
+            write(&mut |feature| {
+                num_occurrences += 1;
+                if !names.contains(feature) {
+                    names.insert(feature.to_string());
+                }
+            });
         });
         let mut features: Vec<String> = std::iter::once(String::new()).chain(names).collect();
         let mut index: FxHashMap<String, usize> =
@@ -84,10 +90,10 @@ impl AdaBoost {
         let bias = learner.bias();
         // The logarithm of the weight of each instance.
         let mut exponents = Vec::with_capacity(num_instances);
-        rows(&mut |features, starts| {
+        rows(&mut |write, starts| {
             let label = if starts { 1 } else { -1 };
             let start = learner.instances_buf.len();
-            learner.instances_buf.extend(features.iter().map(|feature| index[feature]));
+            write(&mut |feature| learner.instances_buf.push(index[feature]));
             let instance = &mut learner.instances_buf[start..];
             // For the binary search in `train`, and so that the sum does not
             // depend on the order of the features.
@@ -246,7 +252,7 @@ mod tests {
     fn learner(base: Option<&BoundaryModel>, rows: &[(&str, bool)]) -> AdaBoost {
         AdaBoost::from_rows(base, |sink| {
             for (features, starts) in rows {
-                sink(features.split_whitespace().map(str::to_string).collect(), *starts);
+                sink(&|push| features.split_whitespace().for_each(push), *starts);
             }
         })
     }

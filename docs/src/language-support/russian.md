@@ -264,8 +264,7 @@ litsea evaluate models/russian_pos.model /tmp/russian_test.tsv
 - **Word F1 (held-out)**: 99.47% on GSD, 99.33% on Taiga
 - **Tagged Word F1 (held-out)**: 94.31% on GSD, 94.23% on Taiga
 - **File size**: ~18.6 MB, the largest of the bundled models, for the words of
-  the books: its lexicon has 174,718 entries. Training it took 33.6 GB of
-  memory
+  the books: its lexicon has 174,718 entries
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#russian_posmodel)
 
 ## Build the Models
@@ -273,8 +272,8 @@ litsea evaluate models/russian_pos.model /tmp/russian_test.tsv
 These steps make `russian.model` and `russian_pos.model` from the treebanks, the
 same files as the bundled ones. Paste the commands into one shell, from the top:
 later ones use the variables that earlier ones set. All the files they make go
-to `data/russian`, which git ignores. The two trainings of step 4 use about 18.8
-GB and 33.6 GB of memory.
+to `data/russian`, which git ignores. The two trainings of step 4 use about 1.5
+GB and 2.7 GB of memory.
 
 ### 1. Get Litsea
 
