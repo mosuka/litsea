@@ -6,7 +6,6 @@
 //! (`crate::packed_model`) are compiled from the same templates, so the two
 //! agree by construction.
 
-use std::collections::HashSet;
 use std::ops::Range;
 
 use crate::known_words::{KnownWords, write_known_word_features};
@@ -18,11 +17,17 @@ use crate::syllable::{
 };
 use crate::whole_word::{unit_around_gap, write_word_feature};
 
+/// Writes the features of a position, each of them once, by calling its
+/// argument with them.
+pub(crate) type WriteFeatures<'a> = &'a dyn Fn(&mut dyn FnMut(&str));
+
 /// Writes the features of a language.
 #[derive(Debug)]
 pub(crate) struct FeatureWriter {
     language: Language,
     templates: TemplateSet,
+    /// Whether to leave out the templates that read boundary tags.
+    tag_free: bool,
 }
 
 impl FeatureWriter {
@@ -37,7 +42,15 @@ impl FeatureWriter {
         FeatureWriter {
             language,
             templates,
+            tag_free: false,
         }
+    }
+
+    /// Sets whether to leave out the features that read the boundary tags of
+    /// the positions before, for a tag-free model (issue #183).
+    pub(crate) fn tag_free(mut self, tag_free: bool) -> Self {
+        self.tag_free = tag_free;
+        self
     }
 
     /// Calls `sink` for the positions of a sentence, with the features of
@@ -59,13 +72,15 @@ impl FeatureWriter {
     /// * `include_first` - Whether to include the first position.
     /// * `known` - The words of the corpus, those of the sentence among them.
     ///   Not read for a language without `KW1` and `KW2`.
-    /// * `sink` - Receives the positions, in order.
+    /// * `sink` - Receives the positions, in order. The features are written
+    ///   when it calls its first argument, in the order of
+    ///   [`write_attributes`](Self::write_attributes).
     pub(crate) fn rows<'a>(
         &self,
         words: impl Iterator<Item = &'a str>,
         include_first: bool,
         known: &KnownWords,
-        mut sink: impl FnMut(HashSet<String>, bool),
+        mut sink: impl FnMut(WriteFeatures<'_>, bool),
     ) {
         // The boundary tags of the positions, which the features of the next
         // three read. The real ones follow the padding.
@@ -99,7 +114,10 @@ impl FeatureWriter {
         };
         let (chars, types) = self.sentence_context(&text);
         for i in if include_first { 3 } else { 4 }..(chars.len() - 3) {
-            sink(self.attributes(i, &tags, &chars, &types, &known), i == 3 || tags[i] == "B");
+            let write = |push: &mut dyn FnMut(&str)| {
+                self.write_attributes(i, &tags, &chars, &types, &known, push);
+            };
+            sink(&write, i == 3 || tags[i] == "B");
         }
     }
 
@@ -124,28 +142,11 @@ impl FeatureWriter {
         (chars, types)
     }
 
-    /// Returns the features of position `i` as a set; see
-    /// [`write_attributes`](Self::write_attributes) for the arguments.
-    fn attributes(
-        &self,
-        i: usize,
-        tags: &[&'static str],
-        chars: &[&str],
-        types: &[&'static str],
-        known: &dyn Fn(&str, &Range<usize>) -> bool,
-    ) -> HashSet<String> {
-        let mut attrs = HashSet::with_capacity(48);
-        self.write_attributes(i, tags, chars, types, known, &mut |attr| {
-            attrs.insert(attr.to_string());
-        });
-        attrs
-    }
-
     /// Writes each attribute for position `i` into a reusable buffer and
     /// passes it to `sink`: each template of the set as
     /// `{prefix}:{slot values}`, in the order of
     /// [`TEMPLATES`](crate::packed_model::TEMPLATES), and then those that are
-    /// not in that table.
+    /// not in that table. The prefixes differ, so none is there twice.
     ///
     /// # Arguments
     /// * `i` - The position.
@@ -170,7 +171,8 @@ impl FeatureWriter {
         sink: &mut dyn FnMut(&str),
     ) {
         let mut buf = String::with_capacity(32);
-        for template in self.templates.templates() {
+        let templates = self.templates.templates();
+        for template in templates.filter(|t| !(self.tag_free && t.has_tag_slot())) {
             buf.clear();
             buf.push_str(template.prefix);
             buf.push(':');
@@ -235,7 +237,10 @@ impl FeatureWriter {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use super::*;
+    use crate::packed_model::is_tag_dependent_feature;
 
     /// Returns the features of a position in the order in which they are
     /// written.
@@ -253,22 +258,64 @@ mod tests {
         features
     }
 
-    /// Returns what [`FeatureWriter::rows`] gives for a sentence.
+    /// Returns what the writer gives for a sentence.
+    fn written_rows(
+        writer: &FeatureWriter,
+        words: &[&str],
+        include_first: bool,
+    ) -> Vec<(Vec<String>, bool)> {
+        let mut rows = Vec::new();
+        let known = words.iter().collect();
+        writer.rows(words.iter().copied(), include_first, &known, |write, starts| {
+            let mut features = Vec::new();
+            write(&mut |feature| features.push(feature.to_string()));
+            rows.push((features, starts));
+        });
+        rows
+    }
+
+    /// Returns what [`FeatureWriter::rows`] gives for a sentence, with the
+    /// features as sets.
     fn rows(
         language: Language,
         words: &[&str],
         include_first: bool,
     ) -> Vec<(HashSet<String>, bool)> {
-        let mut rows = Vec::new();
-        FeatureWriter::new(language).rows(
-            words.iter().copied(),
-            include_first,
-            &words.iter().collect(),
-            |features, starts| {
-                rows.push((features, starts));
-            },
-        );
-        rows
+        let rows = written_rows(&FeatureWriter::new(language), words, include_first);
+        rows.into_iter()
+            .map(|(features, starts)| (features.into_iter().collect(), starts))
+            .collect()
+    }
+
+    /// A sentence with a unit of several parts, a run of spaces, marks and
+    /// digits, for the templates of every language.
+    const WORDS: &[&str] = &["לעיר", "'", "s", "  ", "ab", "-", "12", "日", "本", "་", "ཀ", "།"];
+
+    #[test]
+    fn test_no_feature_is_written_twice() {
+        // The learners count on it.
+        for &language in Language::ALL {
+            for (features, _) in written_rows(&FeatureWriter::new(language), WORDS, true) {
+                let distinct: HashSet<&String> = features.iter().collect();
+                assert_eq!(distinct.len(), features.len(), "{language}: {features:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn test_a_tag_free_writer_leaves_out_the_features_with_tags() {
+        for &language in Language::ALL {
+            let all = written_rows(&FeatureWriter::new(language), WORDS, true);
+            let tag_free = written_rows(&FeatureWriter::new(language).tag_free(true), WORDS, true);
+            assert_eq!(tag_free.len(), all.len());
+            for ((mut all, _), (tag_free, _)) in all.into_iter().zip(tag_free) {
+                let num_all = all.len();
+                all.retain(|feature| !is_tag_dependent_feature(feature));
+                assert_eq!(tag_free, all, "{language}");
+                // UP, BP, UQ, BQ and TQ.
+                assert_eq!(num_all - all.len(), 16, "{language}");
+            }
+        }
     }
 
     #[test]
@@ -311,9 +358,13 @@ mod tests {
                 words.iter().copied(),
                 false,
                 &corpus.iter().collect(),
-                |features, _| {
-                    let known = features.into_iter().filter(|f| f.starts_with("KW"));
-                    let mut known: Vec<String> = known.collect();
+                |write, _| {
+                    let mut known = Vec::new();
+                    write(&mut |feature| {
+                        if feature.starts_with("KW") {
+                            known.push(feature.to_string());
+                        }
+                    });
                     known.sort();
                     rows.push(known);
                 },
@@ -367,7 +418,8 @@ mod tests {
 
         let types: Vec<&'static str> = vec!["O", "O", "O", "O", "I", "I", "O"];
 
-        let attrs = writer.attributes(4, &tags, &chars, &types, &|_, _| false);
+        let attrs = written(&writer, 4, &tags, &chars, &types);
+        let attrs: HashSet<&str> = attrs.iter().map(String::as_str).collect();
         assert!(attrs.contains("UW4:い"));
         assert!(attrs.contains("UC4:I"));
         assert!(attrs.contains("UP3:U"));
@@ -618,7 +670,7 @@ mod tests {
         let chars = vec!["B3", "B2", "B1", "あ", "い", "う", "E1"];
         let types: Vec<&'static str> = vec!["O"; 7];
         // i=2 is out of valid range [3, chars.len()-3); should panic on chars[i-3]
-        let _ = writer.attributes(2, &tags, &chars, &types, &|_, _| false);
+        let _ = written(&writer, 2, &tags, &chars, &types);
     }
 
     #[test]
@@ -629,7 +681,7 @@ mod tests {
         let chars = vec!["B3", "B2", "B1", "あ", "い", "う", "E1"];
         let types: Vec<&'static str> = vec!["O"; 7];
         // i=5 means i+2=7 which exceeds chars.len()=7; should panic on chars[i+2]
-        let _ = writer.attributes(5, &tags, &chars, &types, &|_, _| false);
+        let _ = written(&writer, 5, &tags, &chars, &types);
     }
 
     #[test]
@@ -650,7 +702,8 @@ mod tests {
 
         let types: Vec<&'static str> = vec!["O", "O", "O", "SF", "SF", "SN", "O"];
 
-        let attrs = writer.attributes(4, &tags, &chars, &types, &|_, _| false);
+        let attrs = written(&writer, 4, &tags, &chars, &types);
+        let attrs: HashSet<&str> = attrs.iter().map(String::as_str).collect();
         assert!(attrs.contains("UW4:국"));
         assert!(attrs.contains("UC4:SF"));
         // Korean does NOT include WC features

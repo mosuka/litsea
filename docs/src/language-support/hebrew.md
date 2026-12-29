@@ -348,7 +348,7 @@ without its `KW1` and `KW2` features, and `hebrew_pos.model` 1.22 times.
 These steps make `hebrew.model` and `hebrew_pos.model` from the treebanks, the same
 files as the bundled ones. Paste the commands into one shell, from the top: later ones
 use the variables that earlier ones set. All the files they make go to `data/hebrew`,
-which git ignores. The two trainings of step 4 use about 1.0 GB and 1.9 GB of memory.
+which git ignores. The two trainings of step 4 use about 130 MB and 200 MB of memory.
 
 ### 1. Get Litsea
 

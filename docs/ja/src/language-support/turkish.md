@@ -340,7 +340,7 @@ litsea evaluate models/turkish_pos.model /tmp/turkish_test.tsv
 ツリーバンクから `turkish.model` と `turkish_pos.model` を作る手順です。同梱モデルと同じファイルができます。
 1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
 できるファイルはすべて、git が無視する `data/turkish` に入ります。
-手順 4 の 2 つの学習は、それぞれ 2.8 GB と 4.9 GB ほどのメモリを使います。
+手順 4 の 2 つの学習は、それぞれ 250 MB と 440 MB ほどのメモリを使います。
 
 ### 1. Litsea を用意する
 

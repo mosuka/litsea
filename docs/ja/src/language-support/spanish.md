@@ -232,7 +232,7 @@ litsea evaluate models/spanish_pos.model /tmp/spanish_ancora_test.tsv
 ツリーバンクから `spanish.model` と `spanish_pos.model` を作る手順です。同梱モデルと同じファイルができます。
 1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
 できるファイルはすべて、git が無視する `data/spanish` に入ります。
-手順 4 の 2 つの学習は、それぞれ 6.6 GB と 11.7 GB ほどのメモリを使います。
+手順 4 の 2 つの学習は、それぞれ 540 MB と 970 MB ほどのメモリを使います。
 
 ### 1. Litsea を用意する
 

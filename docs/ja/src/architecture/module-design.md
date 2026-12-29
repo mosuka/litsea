@@ -189,7 +189,7 @@ graph TD
 
 ### `perceptron.rs` -- Averaged Perceptron の学習器（非公開）
 
-`train::segmentation` と、`train::pos` の両方のステージが使う多クラスの学習器です（[Averaged Perceptron](../algorithm/averaged-perceptron.md)を参照）。重みは、特徴量ごとに、クラスの数だけの値を並べて持ちます。
+`train::segmentation` と、`train::pos` の両方のステージが使う多クラスの学習器です（[Averaged Perceptron](../algorithm/averaged-perceptron.md)を参照）。特徴量には種類ごとに番号を付け、学習のインスタンスも、クラスごとの重みも、その番号で引きます。文字列は 1 つの特徴量につき 1 回だけメモリに置かれます。
 
 ### `features.rs` -- 学習用の境界の特徴量（非公開）
 

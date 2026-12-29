@@ -27,7 +27,6 @@
 //! set): the perceptron's first-wins argmax picks class index 0, which is `B`
 //! because classes are always sorted, the same class as `0.0 >= 0.0` picks.
 
-use std::collections::HashSet;
 use std::fmt;
 use std::str::FromStr;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -37,15 +36,14 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::adaboost::AdaBoost;
 use crate::corpus::Corpus;
 use crate::error::{LitseaError, Result};
-use crate::features::FeatureWriter;
+use crate::features::{FeatureWriter, WriteFeatures};
 use crate::known_words::KnownWords;
 use crate::language::Language;
 use crate::metrics::{BinaryMetrics, MulticlassMetrics, TwoStageMetrics};
 use crate::model::boundary::BoundaryModel;
 use crate::model::tagger::{LexiconEntry, TaggerModel, check_dominance};
 use crate::model::{Model, check_pruning};
-use crate::packed_model::is_tag_dependent_feature;
-use crate::perceptron::AveragedPerceptron;
+use crate::perceptron::{AveragedPerceptron, Averages, Instances};
 use crate::upos::Upos;
 use crate::word_features::write_word_features;
 
@@ -290,15 +288,14 @@ pub fn segmentation(
     }
 
     let known = known_words(language, corpus, None);
-    let tag_free = options.tag_free;
-    let mut perceptron = boundary_perceptron(language, corpus, &known, false, |feature| {
-        !(tag_free && is_tag_dependent_feature(feature))
-    })?;
+    let writer = FeatureWriter::new(language).tag_free(options.tag_free);
+    let mut perceptron = boundary_perceptron(&writer, corpus, &known, false, |_| true)?;
     // With pruning, the epochs to follow are those of the second training.
     let followed = if options.prune.is_none() { after_epoch.take() } else { None };
     train_boundary(language, &mut perceptron, &known, options.epochs, running, followed)?;
-    let metrics = perceptron.finish();
-    let model = learned(boundary_model(language, &perceptron, &known)?)?;
+    let averages = perceptron.averages();
+    let metrics = averages.metrics();
+    let model = learned(boundary_model(language, &averages, &known)?)?;
     drop(perceptron);
     let Some(count) = options.prune else {
         return Ok((model, metrics));
@@ -332,14 +329,16 @@ fn retrained(
     after_epoch: Option<AfterEpoch<'_>>,
 ) -> Result<Option<(Model, MulticlassMetrics)>> {
     let language = model.language();
-    let kept: HashSet<&str> = model.boundary().weights().map(|(feature, _)| feature).collect();
+    let kept: FxHashSet<&str> = model.boundary().weights().map(|(feature, _)| feature).collect();
+    let writer = FeatureWriter::new(language).tag_free(model.is_tag_free());
     let mut perceptron =
-        boundary_perceptron(language, corpus, known, false, |feature| kept.contains(feature))?;
+        boundary_perceptron(&writer, corpus, known, false, |feature| kept.contains(feature))?;
     if train_boundary(language, &mut perceptron, known, epochs, running, after_epoch)? == 0 {
         return Ok(None);
     }
-    let metrics = perceptron.finish();
-    let model = boundary_model(language, &perceptron, known)?;
+    let averages = perceptron.averages();
+    let metrics = averages.metrics();
+    let model = boundary_model(language, &averages, known)?;
     Ok((model.num_features() > 0).then_some((model, metrics)))
 }
 
@@ -372,20 +371,20 @@ fn train_boundary(
         perceptron.train_epoch(running);
         whole_epochs += usize::from(running.load(Ordering::SeqCst));
         if let Some(after_epoch) = &mut after_epoch {
-            after_epoch(epoch, boundary_model(language, &perceptron.averaged(), known)?)?;
+            after_epoch(epoch, boundary_model(language, &perceptron.averages(), known)?)?;
         }
     }
     Ok(whole_epochs)
 }
 
-/// Makes a segmentation model of a boundary perceptron and of the
-/// [`known_words`] of its corpus.
+/// Makes a segmentation model of the weights of a boundary perceptron and of
+/// the [`known_words`] of its corpus.
 fn boundary_model(
     language: Language,
-    perceptron: &AveragedPerceptron,
+    averages: &Averages<'_>,
     known: &KnownWords,
 ) -> Result<Model> {
-    let boundary = collapse_boundary_perceptron(perceptron)?.with_words(known.words());
+    let boundary = collapse_boundary_perceptron(averages)?.with_words(known.words());
     Ok(Model::new(language, boundary, None))
 }
 
@@ -451,16 +450,18 @@ pub fn pos(
     // The first position of a sentence is an instance here, and is not for
     // `segmentation`; see `FeatureWriter::rows`.
     let known = known_words(language, corpus, None);
-    let mut stage1 = boundary_perceptron(language, corpus, &known, true, |_| true)?;
-    let mut stage2 = AveragedPerceptron::new();
+    let writer = FeatureWriter::new(language);
+    let mut stage1 = boundary_perceptron(&writer, corpus, &known, true, |_| true)?;
+    let mut tagged = Instances::default();
     let mut lexicon = LexiconCounts::default();
     for sentence in corpus.sentences() {
         // Only the words of whitespace have no tag.
         let words = sentence.into_iter().map(|(word, tag)| (word, tag.unwrap_or(Upos::X)));
         word_rows(language, words, options.feature_set, &mut lexicon, |tag, features| {
-            stage2.add_row(features, tag.to_string());
+            tagged.add(&tag.to_string(), |push| features.iter().for_each(|f| push(f)));
         });
     }
+    let mut stage2 = AveragedPerceptron::new(tagged);
     let lexicon = lexicon.finish();
     for epoch in 1..=options.epochs {
         if !running.load(Ordering::SeqCst) {
@@ -469,21 +470,20 @@ pub fn pos(
         stage1.train_epoch(running);
         stage2.train_epoch(running);
         if let Some(after_epoch) = &mut after_epoch {
-            let (stage1, stage2) = (stage1.averaged(), stage2.averaged());
+            let (stage1, stage2) = (stage1.averages(), stage2.averages());
             let lexicon = lexicon.clone();
             let dominance = options.dominance;
             after_epoch(epoch, pos_model(language, &stage1, &stage2, lexicon, dominance)?)?;
         }
     }
-    finished_pos(language, stage1, stage2, lexicon, options.dominance)
+    finished_pos(language, &stage1, &stage2, lexicon, options.dominance)
 }
 
-/// Makes a POS model of its two stages, with the weights they have, and of
-/// its lexicon.
+/// Makes a POS model of the weights of its two stages, and of its lexicon.
 fn pos_model(
     language: Language,
-    stage1: &AveragedPerceptron,
-    stage2: &AveragedPerceptron,
+    stage1: &Averages<'_>,
+    stage2: &Averages<'_>,
     lexicon: Vec<(String, LexiconEntry)>,
     dominance: f64,
 ) -> Result<Model> {
@@ -510,17 +510,18 @@ fn pos_model(
 /// trained: the second one starts after the first epoch of the first.
 fn finished_pos(
     language: Language,
-    mut stage1: AveragedPerceptron,
-    mut stage2: AveragedPerceptron,
+    stage1: &AveragedPerceptron,
+    stage2: &AveragedPerceptron,
     lexicon: Vec<(String, LexiconEntry)>,
     dominance: f64,
 ) -> Result<(Model, TwoStageMetrics)> {
     if !stage2.has_trained() {
         return Err(LitseaError::NothingLearned);
     }
+    let (stage1, stage2) = (stage1.averages(), stage2.averages());
     let metrics = TwoStageMetrics {
-        stage1: stage1.finish(),
-        stage2: stage2.finish(),
+        stage1: stage1.metrics(),
+        stage2: stage2.metrics(),
     };
     Ok((learned(pos_model(language, &stage1, &stage2, lexicon, dominance)?)?, metrics))
 }
@@ -568,10 +569,9 @@ pub fn adaboost(
     }
     check_boundaries(corpus, false)?;
     let known = known_words(language, corpus, base);
+    let writer = FeatureWriter::new(language).tag_free(options.tag_free);
     let mut learner = AdaBoost::from_rows(base.map(Model::boundary), |sink| {
-        let tag_free = options.tag_free;
-        let keep = |feature: &str| !(tag_free && is_tag_dependent_feature(feature));
-        boundary_rows(language, corpus, &known, false, keep, sink);
+        boundary_rows(&writer, corpus, &known, false, sink);
     });
     learner.train(options.iterations, options.threshold, running);
     let metrics = learner.metrics();
@@ -623,74 +623,76 @@ fn check_boundaries(corpus: &Corpus, include_first: bool) -> Result<()> {
     Ok(())
 }
 
-/// Calls `sink` for every position of a corpus with its features and
-/// whether a word starts there.
+/// Calls `sink` for every position of a corpus with what writes its features
+/// and whether a word starts there.
 ///
 /// # Arguments
-/// * `language` - The language of the corpus.
+/// * `writer` - The writer for the language of the corpus.
 /// * `corpus` - The corpus.
 /// * `known` - The [`known_words`] of the corpus.
 /// * `include_first` - Whether to include the first position of a sentence,
 ///   which always starts a word.
-/// * `keep` - Whether to have a feature in the rows.
 /// * `sink` - Receives the rows, in the order of the corpus.
 fn boundary_rows(
-    language: Language,
+    writer: &FeatureWriter,
     corpus: &Corpus,
     known: &KnownWords,
     include_first: bool,
-    keep: impl Fn(&str) -> bool,
-    mut sink: impl FnMut(HashSet<String>, bool),
+    mut sink: impl FnMut(WriteFeatures<'_>, bool),
 ) {
-    let writer = FeatureWriter::new(language);
     for sentence in corpus.sentences() {
         let words = sentence.into_iter().map(|(word, _)| word);
-        writer.rows(words, include_first, known, |mut features, starts| {
-            features.retain(|feature| keep(feature));
-            sink(features, starts);
-        });
+        writer.rows(words, include_first, known, &mut sink);
     }
 }
 
 /// Makes a perceptron with the positions of a corpus as its instances, of
-/// the classes `B` (a word starts here) and `O`. The arguments are those of
-/// [`boundary_rows`].
+/// the classes `B` (a word starts here) and `O`.
+///
+/// # Arguments
+/// * `writer`, `corpus`, `known`, `include_first` - As for [`boundary_rows`].
+/// * `keep` - Whether to have a feature in the instances.
 ///
 /// # Errors
 /// As [`check_boundaries`].
 fn boundary_perceptron(
-    language: Language,
+    writer: &FeatureWriter,
     corpus: &Corpus,
     known: &KnownWords,
     include_first: bool,
     keep: impl Fn(&str) -> bool,
 ) -> Result<AveragedPerceptron> {
     check_boundaries(corpus, include_first)?;
-    let mut perceptron = AveragedPerceptron::new();
-    boundary_rows(language, corpus, known, include_first, keep, |features, starts| {
-        let label = if starts { "B" } else { "O" };
-        perceptron.add_row(features.into_iter().collect(), label.to_string());
+    let mut instances = Instances::default();
+    boundary_rows(writer, corpus, known, include_first, |write, starts| {
+        instances.add(if starts { "B" } else { "O" }, |push| {
+            write(&mut |feature| {
+                if keep(feature) {
+                    push(feature);
+                }
+            });
+        });
     });
-    Ok(perceptron)
+    Ok(AveragedPerceptron::new(instances))
 }
 
 /// Collapses a 2-class boundary perceptron (classes `B` and `O`) into one
 /// weight per feature and a bias of zero; see the module docs.
 ///
 /// # Arguments
-/// * `perceptron` - The perceptron, with its averaged weights.
+/// * `averages` - The weights of the perceptron.
 ///
 /// # Errors
 /// Returns [`LitseaError::InvalidData`] if a class is missing.
-fn collapse_boundary_perceptron(perceptron: &AveragedPerceptron) -> Result<BoundaryModel> {
-    let classes = perceptron.class_names();
+fn collapse_boundary_perceptron(averages: &Averages<'_>) -> Result<BoundaryModel> {
+    let classes = averages.class_names();
     let index = |class: &str| {
         classes.iter().position(|c| c == class).ok_or_else(|| {
             LitseaError::InvalidData(format!("the boundary model has no '{class}' class"))
         })
     };
     let (b, o) = (index("B")?, index("O")?);
-    let weights = perceptron
+    let weights = averages
         .feature_class_weights()
         .map(|(feature, weights)| (feature.to_string(), weights[b] - weights[o]))
         .collect();
@@ -772,6 +774,7 @@ fn word_rows<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::perceptron::perceptron;
 
     /// A tagged corpus with ambiguous characters, so that training makes
     /// mistakes for several epochs.
@@ -907,17 +910,12 @@ mod tests {
         // The metrics are those of the model, not of the first training.
         let weights: FxHashMap<&str, f64> = model.boundary().weights().collect();
         let mut right = 0;
-        boundary_rows(
-            japanese,
-            &corpus,
-            &KnownWords::default(),
-            false,
-            |_| true,
-            |features, starts| {
-                let score: f64 = features.iter().filter_map(|f| weights.get(f.as_str())).sum();
-                right += u32::from((score >= 0.0) == starts);
-            },
-        );
+        let writer = FeatureWriter::new(japanese);
+        boundary_rows(&writer, &corpus, &KnownWords::default(), false, |write, starts| {
+            let mut score = 0.0;
+            write(&mut |feature| score += weights.get(feature).unwrap_or(&0.0));
+            right += u32::from((score >= 0.0) == starts);
+        });
         assert_eq!((metrics.num_instances, right), (31, 20));
         assert_eq!(metrics.accuracy, 20.0 / 31.0 * 100.0);
 
@@ -1137,19 +1135,17 @@ mod tests {
     fn test_a_stage_that_was_not_trained_is_an_error() {
         let running = AtomicBool::new(true);
         let rows = || {
+            let writer = FeatureWriter::new(Language::Japanese);
             let known = KnownWords::default();
-            boundary_perceptron(Language::Japanese, &corpus(TAGGED), &known, true, |_| true)
-                .expect("rows")
+            boundary_perceptron(&writer, &corpus(TAGGED), &known, true, |_| true).expect("rows")
         };
         let untrained = rows();
         let mut stage1 = rows();
         stage1.train_epoch(&running);
-        let mut stage2 = AveragedPerceptron::new();
-        stage2.add_row(vec!["WS:犬".to_string()], "NOUN".to_string());
+        let mut stage2 = perceptron(&[("WS:犬", "NOUN")]);
         let finished = |stage1: &AveragedPerceptron, stage2: &AveragedPerceptron| {
             let mut lexicon = LexiconCounts::default();
             lexicon.observe("犬", Upos::NOUN);
-            let (stage1, stage2) = (stage1.averaged(), stage2.averaged());
             finished_pos(Language::Japanese, stage1, stage2, lexicon.finish(), 0.99)
         };
         // As when the training is stopped in its first epoch, before the
@@ -1392,24 +1388,19 @@ mod tests {
     fn test_the_collapsed_perceptron_decides_alike() -> Result<()> {
         // Overlapping feature sets, so that the weights are not trivial for
         // either class, and one feature of both classes.
-        let mut perceptron = AveragedPerceptron::new();
-        for (features, label) in [("f1 shared", "B"), ("f2 shared", "O"), ("f3", "B"), ("f4", "O")]
-        {
-            let features = features.split(' ').map(str::to_string).collect();
-            perceptron.add_row(features, label.to_string());
-        }
+        let mut perceptron =
+            perceptron(&[("f1 shared", "B"), ("f2 shared", "O"), ("f3", "B"), ("f4", "O")]);
         for _ in 0..5 {
             perceptron.train_epoch(&AtomicBool::new(true));
         }
-        perceptron.finish();
-
-        let model = collapse_boundary_perceptron(&perceptron)?;
+        let averages = perceptron.averages();
+        let model = collapse_boundary_perceptron(&averages)?;
         assert_eq!(model.bias(), 0.0);
         // Without any known feature the two classes tie, which is a "B".
         for features in ["f1", "f2", "f3", "f4", "f1 f2", "shared", "", "unseen"] {
             let score: f64 = features.split(' ').map(|feature| model.weight(feature)).sum();
             let expected = if score >= 0.0 { "B" } else { "O" };
-            assert_eq!(perceptron.predict(features), expected, "{features}");
+            assert_eq!(averages.predict(features), expected, "{features}");
         }
         Ok(())
     }

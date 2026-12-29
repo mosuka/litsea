@@ -239,7 +239,7 @@ litsea evaluate models/russian_pos.model /tmp/russian_test.tsv
 - **単語 F1（held-out）**: GSD で 99.47%、Taiga で 99.33%
 - **タグ付き単語 F1（held-out）**: GSD で 94.31%、Taiga で 94.23%
 - **ファイルサイズ**: 約 18.6 MB。本に出てくる語が多いため、同梱モデルで最も大きく、語彙表は
-  174,718 語です。学習には 33.6 GB のメモリを使いました
+  174,718 語です
 - **詳細**: [事前学習済みモデル](../pre-trained-models.md#russian_posmodel)を参照
 
 ## モデルを作る
@@ -247,7 +247,7 @@ litsea evaluate models/russian_pos.model /tmp/russian_test.tsv
 ツリーバンクから `russian.model` と `russian_pos.model` を作る手順です。同梱モデルと同じファイルができます。
 1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
 できるファイルはすべて、git が無視する `data/russian` に入ります。
-手順 4 の 2 つの学習は、それぞれ 18.8 GB と 33.6 GB ほどのメモリを使います。
+手順 4 の 2 つの学習は、それぞれ 1.5 GB と 2.7 GB ほどのメモリを使います。
 
 ### 1. Litsea を用意する
 

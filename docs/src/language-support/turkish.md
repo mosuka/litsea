@@ -376,7 +376,7 @@ and `KW2` features, and `turkish_pos.model` 1.27 times.
 These steps make `turkish.model` and `turkish_pos.model` from the treebanks, the same
 files as the bundled ones. Paste the commands into one shell, from the top: later ones
 use the variables that earlier ones set. All the files they make go to `data/turkish`,
-which git ignores. The two trainings of step 4 use about 2.8 GB and 4.9 GB of memory.
+which git ignores. The two trainings of step 4 use about 250 MB and 440 MB of memory.
 
 ### 1. Get Litsea
 

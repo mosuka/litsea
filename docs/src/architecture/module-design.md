@@ -189,7 +189,7 @@ Boosting over the features of the boundary model: each round picks the one featu
 
 ### `perceptron.rs` -- Averaged Perceptron Learner (private)
 
-The multiclass learner behind `train::segmentation` and both stages of `train::pos` (see [Averaged Perceptron](../algorithm/averaged-perceptron.md)). Its weights are stored as one vector of the classes per feature.
+The multiclass learner behind `train::segmentation` and both stages of `train::pos` (see [Averaged Perceptron](../algorithm/averaged-perceptron.md)). Each distinct feature gets a number, by which the training instances and the weights, one per class, refer to it, so its text is in memory once.
 
 ### `features.rs` -- Boundary Features for Training (private)
 

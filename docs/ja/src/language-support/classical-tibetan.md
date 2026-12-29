@@ -210,7 +210,7 @@ scripts/corpus/corpus_tibetan.py --pos --part tail --lines pages "$tib" classica
 データから `classical_tibetan.model` と `classical_tibetan_pos.model` を作る手順です。同梱モデルと同じファイルができます。
 1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
 できるファイルはすべて、git が無視する `data/classical_tibetan` に入ります。
-手順 4 の 2 つの学習は、それぞれ 4.2 GB と 7.5 GB ほどのメモリを使います。
+手順 4 の 2 つの学習は、それぞれ 380 MB と 630 MB ほどのメモリを使います。
 
 ### 1. Litsea を用意する
 

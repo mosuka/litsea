@@ -306,7 +306,7 @@ litsea evaluate models/hebrew_pos.model /tmp/hebrew_knesset_test.tsv
 ツリーバンクから `hebrew.model` と `hebrew_pos.model` を作る手順です。同梱モデルと同じファイルができます。
 1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
 できるファイルはすべて、git が無視する `data/hebrew` に入ります。
-手順 4 の 2 つの学習は、それぞれ 1.0 GB と 1.9 GB ほどのメモリを使います。
+手順 4 の 2 つの学習は、それぞれ 130 MB と 200 MB ほどのメモリを使います。
 
 ### 1. Litsea を用意する
 

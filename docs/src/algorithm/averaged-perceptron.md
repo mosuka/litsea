@@ -71,7 +71,7 @@ At the end of training:
 
 This avoids storing all intermediate weight vectors while producing the same result. The averaging reduces dependence on the order of training data and improves generalization performance.
 
-The accumulator and timestamp vectors are materialized lazily, the first time training touches a feature -- a model loaded for inference only carries live weights and pays nothing for averaging state.
+A corpus has the same features over and over: that of `russian_pos.model` has 576 million, of which 430,000 are distinct. So each distinct feature gets a number, and the training instances and the weights use the numbers. The text of a feature is in memory once.
 
 ### Training with Epochs
 

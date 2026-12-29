@@ -236,7 +236,7 @@ These steps make `vietnamese.model` and `vietnamese_pos.model` from the
 treebank, the same files as the bundled ones. Paste the commands into one shell,
 from the top: later ones use the variables that earlier ones set. All the files
 they make go to `data/vietnamese`, which git ignores. The two trainings of step
-4 use about 0.4 GB and 0.7 GB of memory.
+4 use about 40 MB and 70 MB of memory.
 
 ### 1. Get Litsea
 

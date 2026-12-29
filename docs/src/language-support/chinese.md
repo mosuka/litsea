@@ -54,8 +54,8 @@ These characters appear overwhelmingly in grammatical roles and signal word boun
 These steps make `chinese.model` and `chinese_pos.model` from the treebanks, the
 same files as the bundled ones. Paste the commands into one shell, from the top:
 later ones use the variables that earlier ones set. All the files they make go
-to `data/chinese`, which git ignores. The two trainings of step 4 use about 0.8
-GB and 1.0 GB of memory.
+to `data/chinese`, which git ignores. The two trainings of step 4 use about 120
+MB and 210 MB of memory.
 
 ### 1. Get Litsea
 
