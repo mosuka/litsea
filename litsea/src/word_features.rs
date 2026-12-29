@@ -434,6 +434,7 @@ mod tests {
             (Language::Indonesian, "“Anak-anaknya” naik 7,3%, apakah…"),
             (Language::Hebrew, "“צה״ל” ב־1948: 7.3%, שָׁלוֹם…"),
             (Language::Turkish, "“Işık” %50: İzmir’deydi, 1,5…"),
+            (Language::Romanian, "„Oraşul” Țării: s-a dus, 35%…"),
         ];
         for language in Language::ALL {
             assert!(cases.iter().any(|(known, _)| known == language), "no text for {language}");

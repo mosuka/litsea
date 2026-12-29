@@ -24,7 +24,7 @@ All rights reserved.
 
 ## Evaluation Data (CC BY-SA 4.0)
 
-The held-out gold files in `resources/eval/` are derived from the test splits of the UD Japanese-GSD, Chinese-GSD, Chinese-GSDSimp, Korean-GSD, English-EWT, Thai-TUD, Classical_Chinese-Kyoto, Vietnamese-VTB, French-GSD, Spanish-GSD, Portuguese-Alienista, Russian-GSD, German-PUD, Indonesian-PUD, Hebrew-IAHLTwiki and Turkish-PUD treebanks, and from the whole of the UD Cantonese-HK treebank, which has only a test split (the bundled Cantonese models are trained on it, so its gold file is not held out). Except for the Classical Tibetan, the German, the Indonesian and the Turkish file (see below), they are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the license of the source treebanks, not under the licenses above. For Classical_Chinese-Kyoto, the treebank's `LICENSE.txt` is CC BY-SA 4.0 while the metadata in its README says "License: PD"; its gold files follow `LICENSE.txt`. See [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md).
+The held-out gold files in `resources/eval/` are derived from the test splits of the UD Japanese-GSD, Chinese-GSD, Chinese-GSDSimp, Korean-GSD, English-EWT, Thai-TUD, Classical_Chinese-Kyoto, Vietnamese-VTB, French-GSD, Spanish-GSD, Portuguese-Alienista, Russian-GSD, German-PUD, Indonesian-PUD, Hebrew-IAHLTwiki, Turkish-PUD and Romanian-RRT treebanks, and from the whole of the UD Cantonese-HK treebank, which has only a test split (the bundled Cantonese models are trained on it, so its gold file is not held out). Except for the Classical Tibetan, the German, the Indonesian and the Turkish file (see below), they are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the license of the source treebanks, not under the licenses above. For Classical_Chinese-Kyoto, the treebank's `LICENSE.txt` is CC BY-SA 4.0 while the metadata in its README says "License: PD"; its gold files follow `LICENSE.txt`. See [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md).
 
 ## French Training Data (CC BY-SA 4.0)
 
@@ -117,6 +117,25 @@ Four treebanks are not in the training data, though UD has them under CC BY-SA 4
 - **Atis**: translations of the English ATIS corpus.
 
 The Turkish file in `resources/eval/` has the 500 sentences of UD Turkish-PUD that are from Wikipedia, and is licensed under CC BY-SA 3.0. The test split of BOUN is not in this repository; the scripts rebuild it from the treebank (see [Turkish](language-support/turkish.md#pre-trained-models)).
+
+## Romanian Training Data (CC BY-SA 4.0)
+
+The bundled Romanian models (`romanian.model`, `romanian_pos.model`) are trained on the train splits of the UD Romanian-RRT and Romanian-SiMoNERo treebanks, which are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). RRT has text from many sources. Three of them are not in the training data:
+
+- **`1984Orwell`**: the Romanian translation of George Orwell's *1984*. The [license of MULTEXT-East](https://nl.ijs.si/ME/mte-licence.txt), which has this text with annotations, is for research only and "excludes the development or commercial exploitation of any product or prototype product".
+- **`Agenda`**: a newspaper. The [paper on the ROMBAC corpus](https://www.lrec-conf.org/proceedings/lrec2012/pdf/218_Paper.pdf), which has text of it, thanks for "making the data available for research purposes".
+- **`FirstUDRelease-ICIA`**: sentences without a source, among them news like that of Agenda.
+
+What was found, as of December 2026, on the rights to the texts that are used:
+
+- **`Acquis`, `JRC`**: EU law. The names are those of the [JRC-Acquis](https://joint-research-centre.ec.europa.eu/language-technology-resources/jrc-acquis_en) corpus. Its page says that the corpus "can be given to research partners for non-commercial use", and, in the section on the conditions of use, that the Commission gives its rights "for all kinds of use which comply with the conditions laid down in the Commission Decision of 12 December 2011 on the re-use of Commission documents", and that legislative documents of the Official Journal are considered "to be in the public domain". Article 4 of that [decision](https://www.legislation.gov.uk/eudn/2011/833) has documents available for reuse "for commercial or non-commercial purposes".
+- **`EMEA`**: documents of the European Medicines Agency, whose [legal notice](https://www.ema.europa.eu/en/about-us/about-website/legal-notice) allows reproduction "for non-commercial and commercial purposes" if the agency is named as the source.
+- **`Wikipedia`**: under CC BY-SA.
+- **`FrameNet`**: translated examples of FrameNet, whose release 1.7 is under CC BY 3.0.
+- **The rest of RRT**: fiction, dictionaries, medicine, science, and `FirstUDRelease-UAIC`, a mix without sources that has two sentences of *1984*. No terms of these texts were found. The models are trained on them under the license of the treebank.
+- **SiMoNERo**: medical papers, books and blogs. The [paper on it](https://aclanthology.org/W19-5008/) of 2019 says that the texts are "IPR cleared" and that the corpus is for "non-commercial use". The same authors have released it in UD, under CC BY-SA 4.0.
+
+The Romanian file in `resources/eval/` has only the sentences of the test split of RRT from `Acquis`, `JRC`, `EMEA` and `Wikipedia`. The commands in [Romanian](language-support/romanian.md#pre-trained-models) rebuild the whole split from the treebank.
 
 ## Lao Training Data (CC BY 4.0)
 

@@ -620,8 +620,8 @@ impl Segmenter {
     /// returns for them; the compiled scoring tables are not involved, so
     /// this is cheap to change at any time.
     ///
-    /// A Vietnamese, a Persian, a Hebrew or a Turkish segmenter brings the
-    /// dictionary's words to the form it gives its input (#359; see
+    /// A Vietnamese, a Persian, a Hebrew, a Turkish or a Romanian segmenter brings
+    /// the dictionary's words to the form it gives its input (#359; see
     /// [`UserDictionary`]), which rebuilds the dictionary once.
     ///
     /// # Arguments
@@ -674,9 +674,10 @@ impl Segmenter {
     /// merged), and then rewritten if the language says so
     /// ([`Language::rewrite`]): in Vietnamese the tone mark of an open syllable
     /// ending in `oa`, `oe` or `uy` moves to the first vowel, in Persian the
-    /// Arabic letters `ي`, `ى` and `ك` become `ی` and `ک`, and in Hebrew and
+    /// Arabic letters `ي`, `ى` and `ك` become `ی` and `ک`, in Hebrew and
     /// Turkish the gershayim, the geresh and the curly quotation marks become the
-    /// ASCII ones. `buf.rewritten` records whether either changed anything.
+    /// ASCII ones, and in Romanian the letters with a cedilla become those with a
+    /// comma below. `buf.rewritten` records whether either changed anything.
     fn packed_context_into(&self, text: &str, buf: &mut SegmentBuffer) {
         buf.char_codes.clear();
         buf.type_ids.clear();
@@ -1625,6 +1626,21 @@ mod tests {
     }
 
     #[test]
+    fn test_char_type_romanian() {
+        // French's types (#466): letters with diacritics are letters.
+        let segmenter = untrained(Language::Romanian);
+
+        assert_eq!(segmenter.char_type('ț'), "A"); // Comma below
+        assert_eq!(segmenter.char_type('Ş'), "U"); // Cedilla
+        assert_eq!(segmenter.char_type('-'), "P"); // Hyphen
+        assert_eq!(segmenter.char_type('„'), "P"); // Low quotation mark
+        assert_eq!(segmenter.char_type('\u{00A0}'), "W"); // No-break space
+        assert_eq!(segmenter.char_type('\u{2019}'), "Q"); // Apostrophe
+        assert_eq!(segmenter.char_type('7'), "N"); // Digit
+        assert_eq!(segmenter.char_type('字'), "O"); // Other
+    }
+
+    #[test]
     fn test_char_type_russian() {
         // Cyrillic letters are letters, as the Latin ones are (#467); the
         // numero sign and the stress mark are "O".
@@ -1906,6 +1922,37 @@ mod tests {
         assert!(!p.has_tag_features && p.wc.is_empty() && !p.tw.is_empty() && p.qw.is_empty());
         assert_segment_matches_reference(&segmenter, &PORTUGUESE_SENTENCES);
         assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+    }
+
+    /// Romanian sentences for the packed-path tests (#466): words joined by a
+    /// hyphen, a letter and a combining mark, text without diacritics, low
+    /// quotation marks, a title and two sentences, numbers, a run of two spaces,
+    /// a tab, spaces at both ends and a single character.
+    const ROMANIAN_SENTENCES: [&str; 9] = [
+        "S-a dus într-o zi să-l vadă.",
+        "Luându-i cartea, n-a spus nimic.",
+        "Oras\u{0326}ul s\u{0326}i t\u{0326}ara",
+        "S-a facut si m-am dus sa-i spun.",
+        "„Da”, a răspuns dl. Popescu. Ea a plecat.",
+        "În secolul al XIX-lea, 35% din 1.250,5 km (275/2004).",
+        "două  spații\tși tabulator",
+        " ȚARĂ 1990 ",
+        "ă",
+    ];
+
+    #[test]
+    fn test_segment_differential_romanian_models() {
+        // romanian.model is tag-free with TW rows and no WC or QW rows (#466);
+        // romanian_pos.model has them in stage 1 next to the tag features.
+        for (name, tagged) in [("romanian.model", false), ("romanian_pos.model", true)] {
+            let segmenter = Segmenter::new(open(name));
+            let p = &segmenter.packed;
+            assert_eq!(p.has_tag_features, tagged, "{name}");
+            assert!(p.wc.is_empty() && !p.tw.is_empty() && p.qw.is_empty(), "{name}");
+            assert_segment_matches_reference(&segmenter, &ROMANIAN_SENTENCES);
+            assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+            assert_segment_into_matches(&segmenter, &ROMANIAN_SENTENCES);
+        }
     }
 
     /// Russian sentences for the packed-path tests (#467): words with a
@@ -3630,9 +3677,10 @@ mod tests {
     fn test_user_dictionary_at_unit_boundaries() {
         // #357: in English, Vietnamese, Korean, French (#437), Spanish (#474),
         // Portuguese (#465), Russian (#467), German (#439), Persian (#463),
-        // Indonesian (#444), Hebrew (#442) and Turkish (#476) an occurrence must
-        // start and end at a unit boundary; SPLIT_ALL makes every character a
-        // token, so an applied word is the only multi-character token.
+        // Indonesian (#444), Hebrew (#442), Turkish (#476) and Romanian (#466) an
+        // occurrence must start and end at a unit boundary; SPLIT_ALL makes every
+        // character a token, so an applied word is the only multi-character
+        // token.
         let split = |language: Language, words: &[&str], gate: Option<f64>, text: &str| {
             let segmenter = synthetic_segmenter(language, SPLIT_ALL)
                 .with_user_dictionary(dictionary(words, gate));
@@ -3656,6 +3704,7 @@ mod tests {
             Language::Indonesian,
             Language::Hebrew,
             Language::Turkish,
+            Language::Romanian,
         ] {
             let tag = format!("{language:?}");
             // At the sentence edges, next to spaces and punctuation: applied.
@@ -3743,6 +3792,13 @@ mod tests {
             "Turkish letters and apostrophe",
             split(Language::Turkish, &["ab"], None, "ab abı ab'da ab’da"),
             &["ab", " ", "a", "b", "ı", " ", "ab", "'", "d", "a", " ", "ab", "’", "d", "a"],
+        );
+        // Romanian: a letter with a comma below or a cedilla is one of the unit,
+        // and the hyphen before an article is not (#466).
+        check(
+            "Romanian letters and hyphen",
+            split(Language::Romanian, &["ab"], None, "ab-ul abș şab"),
+            &["ab", "-", "u", "l", " ", "a", "b", "ș", " ", "ş", "a", "b"],
         );
         // French: an accented letter is a letter of the unit; an elided
         // word's apostrophe and a narrow no-break space are not.
@@ -4479,6 +4535,38 @@ mod tests {
     }
 
     #[test]
+    fn test_romanian_letters_segment_like_the_standard() {
+        // The letters with a cedilla of older text and the no-break hyphen give
+        // the words and the tags of the letters with a comma below and of the
+        // ASCII hyphen, and stay in the output (#466).
+        let sentences = [
+            "Și-a văzut fraţii şi surorile în oraşul Iaşi.",
+            "Aceşti cetăţeni n\u{2011}au ştiut să\u{2011}i răspundă.",
+        ];
+        for name in ["romanian.model", "romanian_pos.model"] {
+            let segmenter = Segmenter::new(open(name));
+            for sentence in sentences {
+                let standard =
+                    sentence.replace('ş', "ș").replace('ţ', "ț").replace('\u{2011}', "-");
+                let words = segment_checked(&segmenter, sentence);
+                assert_eq!(words.concat(), sentence, "{name}");
+                let lengths = |words: &[String]| -> Vec<usize> {
+                    words.iter().map(|word| word.chars().count()).collect()
+                };
+                let expected = segment_checked(&segmenter, &standard);
+                assert_eq!(lengths(&words), lengths(&expected), "{name}: {words:?}");
+                if let Ok(tagged) = segmenter.segment_with_pos(sentence) {
+                    let tags = |tagged: Vec<(String, Upos)>| -> Vec<Upos> {
+                        tagged.into_iter().map(|(_, tag)| tag).collect()
+                    };
+                    let expected = segmenter.segment_with_pos(&standard).unwrap();
+                    assert_eq!(tags(tagged), tags(expected), "{name}: {sentence}");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn test_nfc_runs_stay_whole_when_every_position_splits() {
         // A model that splits after every character: a combining mark that
         // NFC leaves after the composed character (`a` + U+0323 + U+0301 is
@@ -4563,7 +4651,7 @@ mod tests {
         // NFC word, NFD input, and the reverse.
         let nfd_word: String = "がぎ".nfd().collect();
         let nfd_text: String = "がぎく".nfd().collect();
-        let cases: [(Language, &str, &str, Vec<String>); 10] = [
+        let cases: [(Language, &str, &str, Vec<String>); 12] = [
             (Language::Japanese, "がぎ", &nfd_text, vec![nfd_word.clone(), "く".to_string()]),
             (
                 Language::Japanese,
@@ -4622,6 +4710,20 @@ mod tests {
                 "Kur'an",
                 "o Kur’an",
                 ["o", " ", "Kur’an"].map(String::from).to_vec(),
+            ),
+            // Romanian: the letters with a cedilla are those with a comma below,
+            // and the no-break hyphen is the hyphen (#466).
+            (
+                Language::Romanian,
+                "ora\u{015F}",
+                "o ora\u{0219}",
+                ["o", " ", "ora\u{0219}"].map(String::from).to_vec(),
+            ),
+            (
+                Language::Romanian,
+                "prim-ora\u{0219}",
+                "o prim\u{2011}ora\u{015F}",
+                ["o", " ", "prim\u{2011}ora\u{015F}"].map(String::from).to_vec(),
             ),
         ];
         for (language, word, sentence, expected) in cases {

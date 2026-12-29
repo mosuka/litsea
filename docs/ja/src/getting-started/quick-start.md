@@ -127,6 +127,12 @@ echo "הילדים הלכו לבית הספר." | litsea segment ./models/hebrew
 echo "Dün evdeki kitabı okuyordum, çok güzeldi." | litsea segment ./models/turkish.model
 ```
 
+**ルーマニア語:**
+
+```sh
+echo "Ana și-a luat cartea. Mi-a dat-o ieri." | litsea segment ./models/romanian.model
+```
+
 ### 品詞推定付き分割
 
 [品詞モデル](../algorithm/two-stage-tagging.md)（`<language>_pos.model`）を使うと、`segment` は語に品詞タグも付けます:

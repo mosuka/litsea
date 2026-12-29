@@ -157,6 +157,14 @@ the training data were: on the test split of BOUN as it was released, whose word
 cut in one way, the same model scores 97.61% (see
 [Turkish](../language-support/turkish.md#pre-trained-models)).
 
+Romanian uses the same protocol too, and is trained on UD Romanian-RRT, without three of its
+sources, and UD Romanian-SiMoNERo. Its gold file has the sentences of the test split of RRT
+that are from sources with open terms: `romanian.model` scores 99.64% Word F1 on it,
+99.67% on the whole test split, and 99.94% on that of SiMoNERo. Convert Romanian gold data
+with `litsea corpus convert -l romanian`, as the training data were: on the test split of
+RRT as it was released, the same model scores 99.21% (see
+[Romanian](../language-support/romanian.md#pre-trained-models)).
+
 Classical Chinese is scored per sentence here. Its test split shares its
 works with the train split, so the score is that of works the model has
 seen; on works held out of training, `classical_chinese.model` scores

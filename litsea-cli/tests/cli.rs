@@ -381,6 +381,25 @@ fn test_segment_turkish_golden_output() {
     }
 }
 
+/// Pins Romanian word-segmentation and POS output (same model outputs as the
+/// golden test suite; issue #466).
+#[test]
+fn test_segment_romanian_golden_output() {
+    let sentence = "Ana și-a luat cartea. Mi-a dat-o ieri.\n";
+    for (model, expected) in [
+        ("romanian.model", "Ana   și- a   luat   cartea .   Mi- a   dat -o   ieri ."),
+        (
+            "romanian_pos.model",
+            "Ana/PROPN  /X și-/PRON a/AUX  /X luat/VERB  /X cartea/NOUN ./PUNCT  /X \
+             Mi-/PRON a/AUX  /X dat/VERB -o/PRON  /X ieri/ADV ./PUNCT",
+        ),
+    ] {
+        let output = run_litsea(&["segment", model_path(model).to_str().unwrap()], Some(sentence));
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        assert_eq!(String::from_utf8_lossy(&output.stdout), format!("{expected}\n"), "{model}");
+    }
+}
+
 /// Returns the first `n` lines of the benchmark corpus of a language, each
 /// with its newline.
 fn corpus_head(language: Language, n: usize) -> String {
@@ -1246,16 +1265,21 @@ fn test_help() {
         (
             &["corpus", "augment", "--help"],
             "Language of the corpus: english, vietnamese, french, spanish, portuguese, russian, \
-             german, indonesian, hebrew, turkish",
+             german, indonesian, hebrew, turkish, romanian",
+        ),
+        (
+            &["corpus", "convert", "--help"],
+            "to cut its words in one way: turkish, romanian. The treebanks",
         ),
         (
             &["corpus", "augment", "--help"],
-            "[default: 10, and 20 for Russian, German and Turkish]",
+            "[default: 10, 20 for Russian, German and Turkish, and 40 for Romanian]",
         ),
+        (&["corpus", "augment", "--help"], "0.0..=1.0 (Romanian) [default: 1]"),
         (&["corpus", "augment", "--help"], "[default: 0.25, and 0.5 for Turkish]"),
         (
             &["corpus", "augment", "--help"],
-            "(Indonesian). The corpus must have tags [default: 60]",
+            "The corpus must have tags [default: 60, and 200 for Romanian]",
         ),
         (&["corpus", "join", "--help"], "[default: 0.25]"),
     ] {
@@ -2073,6 +2097,35 @@ fn test_corpus_convert_turkish() {
     assert_eq!(stderr, "Sentences: 4\nLeft out: 1\nParagraphs: 2\n");
 }
 
+/// The words of the Romanian treebanks are cut in one way with `--language`,
+/// and not without it.
+#[test]
+fn test_corpus_convert_romanian() {
+    let dir = TrainDir::new();
+    let rows = |words: &[(&str, &str, &str)]| -> String {
+        let rows = words.iter().enumerate().map(|(n, (form, tag, misc))| {
+            format!("{}\t{form}\t_\t{tag}\t_\t_\t0\t_\t_\t{misc}\n", n + 1)
+        });
+        rows.chain(["\n".to_string()]).collect()
+    };
+    let no_space = "SpaceAfter=No";
+    let treebank = [
+        rows(&[("35", "NUM", no_space), ("%", "SYM", "_"), ("ficat6", "NOUN", "_")]),
+        rows(&[("ficat6", "NOUN", no_space), (",", "PUNCT", no_space), ("7", "NUM", "_")]),
+    ];
+    let treebank = dir.write("ro.conllu", &treebank.concat());
+    for language in ["romanian", "ro"] {
+        let (corpus, stderr) = dir.corpus(&["convert", "-l", language, &treebank], "out.tsv");
+        assert_eq!(corpus, "35%/NUM\t \tficat6/NOUN\n");
+        assert_eq!(stderr, "Sentences: 2\nLeft out: 1\n");
+    }
+    let (corpus, _) = dir.corpus(&["convert", &treebank], "out.tsv");
+    assert_eq!(corpus, "35/NUM\t%/SYM\t \tficat6/NOUN\nficat6/NOUN\t,/PUNCT\t7/NUM\n");
+    // The rules are those of the language.
+    let (corpus, _) = dir.corpus(&["convert", "-l", "tr", &treebank], "out.tsv");
+    assert!(corpus.ends_with("\nficat6/NOUN\t,/PUNCT\t7/NUM\n"), "{corpus}");
+}
+
 #[test]
 fn test_corpus_convert_errors() {
     let dir = TrainDir::new();
@@ -2093,7 +2146,7 @@ fn test_corpus_convert_errors() {
         (&["missing.conllu"], "cannot read missing.conllu: "),
         (
             &["-l", "fr", &*treebank],
-            "a treebank of french needs no language, only one of turkish",
+            "a treebank of french needs no language, only one of turkish, romanian",
         ),
         (&["-l", "xx", &*treebank], "Unsupported language: 'xx'"),
     ] {
@@ -2472,6 +2525,85 @@ fn test_corpus_augment_turkish() {
     assert_ne!(numbers(&[]), numbers(&["--numbers", "0.4"]));
 }
 
+/// Romanian has every sentence again without diacritics, ordinals in digits,
+/// the pronoun `Și-` at the start of sentences, and three periods at the end.
+#[test]
+fn test_corpus_augment_romanian() {
+    let dir = TrainDir::new();
+    let sentences = "Apoi/ADV\t \tdr./NOUN\t \tIon/PROPN\t \ta/AUX\t \tvenit/VERB\t./PUNCT\n\
+                     El/PRON\t \te/AUX\t \tla/ADP\t \t5/NUM\t \tmm/NOUN\t \tde/ADP\t \tI./NOUN\t \tPop/PROPN\t./PUNCT\n\
+                     În/ADP\t \ta/DET\t \tIII/ADJ\t-a/DET\t \tzi/NOUN\t \tun/DET\t \tan/NOUN\t./PUNCT\n\
+                     În/ADP\t \tal/DET\t \tV/ADJ\t-lea/DET\t \tan/NOUN\t,/PUNCT\t \t1990/NUM\t./PUNCT\n\
+                     Aici/ADV\t \tși-/PRON\ta/AUX\t \tvăzut/VERB\t \tpe/ADP\t \tAna/PROPN\t./PUNCT\n";
+    let augment = |options: &[&str]| {
+        let corpus = dir.write("ro.tsv", sentences);
+        dir.corpus(&[&["augment", "-l", "ro"], options, &[&corpus]].concat(), "out.tsv")
+    };
+    let (all, stderr) = augment(&[]);
+    assert!(stderr.starts_with("Sentences: 5\nAdded: "), "{stderr}");
+    // Those with attached words come without diacritics too, of which some have
+    // none.
+    let count = stderr.rsplit(' ').next().and_then(|count| count.trim().parse::<usize>().ok());
+    let count = count.expect("a number of sentences");
+    assert!((803..1003).contains(&count), "{stderr}");
+    let end = format!("\nAdded with attached words: 1200\nAdded without diacritics: {count}\n");
+    assert!(stderr.ends_with(&end), "{stderr}");
+    for part in [
+        "\tprof./NOUN\t \tAna/PROPN",
+        "Ș./NOUN\t \tAna/PROPN",
+        "î.Hr./NOUN\t \tAna/PROPN",
+        "(/PUNCT\tcca./NOUN\t \t1990/NUM",
+        "\nȘi-/PRON\ta/AUX\t \tvăzut/VERB\t \tpe/ADP",
+        "\tAna/PROPN\t.../PUNCT\n",
+        "\tAna/PROPN\t.../PUNCT\t”/PUNCT\t./PUNCT\n",
+        "\tla/ADP\t \t5/NUM\t \tkm/NOUN\t./PUNCT\n",
+        "\tun/DET\t \te-mail/NOUN\t./PUNCT\n",
+        "\nSi-/PRON\ta/AUX\t \tvazut/VERB\t \tpe/ADP",
+        "Aici/ADV\t \tsi-/PRON\ta/AUX\t \tvazut/VERB\t \tpe/ADP",
+    ] {
+        assert!(all.contains(part), "{part}");
+    }
+    assert_eq!(augment(&["--attached-words", "200", "--abbreviations", "40"]), (all, stderr));
+
+    let alone = |options: &[&str]| {
+        augment(&[&["--abbreviations", "0", "--attached-words", "0"], options].concat())
+    };
+    let (copies, stderr) = alone(&["--without-diacritics", "1"]);
+    assert_eq!(stderr, "Sentences: 5\nAdded without diacritics: 3\n");
+    assert_eq!(alone(&[]).0, copies);
+    let mut lines: Vec<&str> = copies.lines().collect();
+    let mut expected: Vec<String> = sentences.lines().map(str::to_string).collect();
+    expected.extend(
+        sentences
+            .lines()
+            .skip(2)
+            .map(|line| line.replace('Î', "I").replace('ă', "a").replace('ș', "s")),
+    );
+    lines.sort_unstable();
+    expected.sort_unstable();
+    assert_eq!(lines, expected);
+    let (same, stderr) = alone(&["--without-diacritics", "0"]);
+    assert_eq!((&*same, &*stderr), (sentences, "Sentences: 5\nAdded without diacritics: 0\n"));
+
+    // A share of them, chosen by the seed.
+    let corpus = dir.write("many.tsv", &sentences.repeat(200));
+    let half = |seed: &str| {
+        let none = ["--abbreviations", "0", "--attached-words", "0"];
+        let share = ["--without-diacritics", "0.5", "--seed", seed, &corpus];
+        dir.corpus(&[&["augment", "-l", "ro"], &none[..], &share].concat(), "out.tsv")
+    };
+    let (_, stderr) = half("0");
+    let count = stderr.rsplit(' ').next().and_then(|n| n.trim().parse::<usize>().ok());
+    assert!(count.is_some_and(|count| (240..=360).contains(&count)), "{stderr}");
+    // The seed chooses the places of the sentences too.
+    let sorted = |corpus: String| {
+        let mut lines: Vec<String> = corpus.lines().map(str::to_string).collect();
+        lines.sort_unstable();
+        lines
+    };
+    assert_ne!(sorted(half("0").0), sorted(half("1").0));
+}
+
 /// Without `--abbreviations`, the number is that of the bundled models of the
 /// language.
 #[test]
@@ -2583,7 +2715,7 @@ fn test_corpus_augment_and_join_errors() {
         (
             &["augment", "-l", "ja", &*spaced, &*out],
             "there is nothing to add for japanese, only for english, vietnamese, french, spanish, \
-             portuguese, russian, german, indonesian, hebrew, turkish",
+             portuguese, russian, german, indonesian, hebrew, turkish, romanian",
         ),
         (&["augment", "-l", "xx", &*spaced, &*out], "Unsupported language: 'xx'"),
         (
@@ -2606,7 +2738,7 @@ fn test_corpus_augment_and_join_errors() {
         (
             &["augment", "-l", "he", "--abbreviations", "0", &*spaced, &*out],
             "--abbreviations is for english, vietnamese, french, spanish, portuguese, russian, \
-             german, indonesian, turkish, not for hebrew",
+             german, indonesian, turkish, romanian, not for hebrew",
         ),
         (
             &["augment", "-l", "id", "--numbers", "0", &*spaced, &*out],
@@ -2614,7 +2746,11 @@ fn test_corpus_augment_and_join_errors() {
         ),
         (
             &["augment", "-l", "fr", "--attached-words", "0", &*spaced, &*out],
-            "--attached-words is for indonesian, not for french",
+            "--attached-words is for indonesian, romanian, not for french",
+        ),
+        (
+            &["augment", "-l", "fr", "--without-diacritics", "0", &*spaced, &*out],
+            "--without-diacritics is for romanian, not for french",
         ),
         (
             &["augment", "-l", "id", "--abbreviations", "0", &*spaced, &*out],

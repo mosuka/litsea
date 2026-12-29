@@ -63,19 +63,22 @@ litsea train -l korean corpus.tsv my.model
   `ku` のような付く語のための文も足します
   （[コーパスの準備](training-guide/preparing-corpus.md#ツリーバンクにないもの)を参照）。
   ヘブライ語のコーパスも通し、一部の数を変えます。UD Turkish-BOUN のコーパスも通し、略語のための文を足して、
-  一部の数を変えます
-- トルコ語のツリーバンクは、先に `litsea corpus convert -l turkish` で語の切り方を揃えます
-  （[コーパスの準備](training-guide/preparing-corpus.md#切り方の揃っていない語トルコ語)を参照）
-- この 10 言語と、韓国語、ペルシア語のコーパスは、その後 `litsea corpus join` を通し、一部の文を 1 行に
+  一部の数を変えます。ルーマニア語のコーパスも通し、略語と付く語のための文を足して、どの文も記号を
+  外してもう一度加えます
+- トルコ語とルーマニア語のツリーバンクは、先に `litsea corpus convert` の `-l turkish` と
+  `-l romanian` で語の切り方を揃えます
+  （[コーパスの準備](training-guide/preparing-corpus.md#切り方の揃っていない語トルコ語ルーマニア語)を参照）
+- この 11 言語と、韓国語、ペルシア語のコーパスは、その後 `litsea corpus join` を通し、一部の文を 1 行に
   つなぎます（[コーパスの準備](training-guide/preparing-corpus.md#1-行に複数の文)を参照）
 - 古典中国語のコーパスには、文の後に同じテキストを段落にしたものを加えます
   （`litsea corpus convert --paragraphs`。[コーパスの準備](training-guide/preparing-corpus.md#1行1段落)を参照）
 - いくつかのツリーバンクをつないだコーパスもあります。中国語、スペイン語、
-  ロシア語、ヘブライ語は 2 つ、フランス語とインドネシア語は 3 つ、トルコ語は 4 つ、ポルトガル語は
+  ロシア語、ヘブライ語、ルーマニア語は 2 つ、フランス語とインドネシア語は 3 つ、トルコ語は 4 つ、ポルトガル語は
   6 つです
 - ロシア語のコーパスには、UD Russian-Taiga の本の後に、Taiga の短い文章と UD Russian-GSD を
   3 回ずつ入れます
-- ドイツ語のコーパスからは、UD German-GSD の新聞を除きます
+- ドイツ語のコーパスからは、UD German-GSD の新聞を除きます。ルーマニア語のコーパスからは、
+  UD Romanian-RRT の 3 つの出典を除き、残りは 2 回入れます
 - 広東語のコーパスは、UD Cantonese-HK を 5 回繰り返した後に、UD Chinese-GSD の train
   分割を続けたものです
 - ラオ語のコーパスは `scripts/corpus/corpus_hvulao.py` で HVULao_NLP から、古典チベット語の

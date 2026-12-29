@@ -7,6 +7,24 @@
 //! `rumahmu` (your house), `kulihat` (I see). A model trained on them alone
 //! leaves most of these whole (issue #444). The sentences to add are copies of
 //! those of the corpus with one word replaced, or with a particle added.
+//!
+//! Romanian joins an ordinal to its article with a hyphen, which UD
+//! Romanian-RRT cuts off with the article (`a III|-a`). The treebank has them in
+//! Roman numerals, and hardly ever in digits (`a 3|-a`): a model trained on it
+//! alone cut only 59% of these in the Romanian Wikipedia (issue #466).
+//! The treebank also hardly ever starts a sentence with the pronoun `Și-|a`,
+//! and has as many that start with `Și|-a` ("and has"): a model cut nearly all
+//! of the 213 such starts that were looked at in the Wikipedia like the latter.
+//! And it has three periods only after a space, and never before a closing
+//! mark. A model left 77% of those after a word (`nisip|...`) in the word, and
+//! took those before a quotation mark (`...|”`) as one word with the mark.
+//! Hardly any of its sentences ends with a unit (`300 m|.`): with the sentences
+//! for abbreviations, which show periods that stay, the period of `m.` stayed in
+//! 17% to 82% of 208 such ends.
+//! The other way around, `e-mail` is one word. The training part of the treebank
+//! has it in one sentence, in two parts that `litsea corpus convert` joins, and
+//! most hyphens after an `e` are cut (`de-|a`, `ne-|am`). Some of the models that
+//! differ only in the order of the sentences cut `e-|mail` nearly everywhere.
 
 use litsea::Upos;
 
@@ -80,6 +98,94 @@ pub(super) fn indonesian<'a>(
     for _ in 0..copies {
         let (mut line, index) = copy(lines, &stressed, "a verb before a space", random)?;
         line.insert(index + 1, Token::new("lah", Some(Upos::PART)));
+        added.push(line);
+    }
+    Ok(added)
+}
+
+/// The units whose places [`romanian`] takes: the medical text of UD
+/// Romanian-SiMoNERo has the smaller ones.
+const UNITS: &[&str] = &["m", "km", "cm", "mm", "kg", "g", "mg", "l", "ml", "ha"];
+
+/// Makes sentences with the ordinals of Romanian in digits (`a 3|-a`, `al
+/// 19|-lea`), from those in Roman numerals; sentences that start with the
+/// pronoun `și-` before an auxiliary (`Și-|a`), from the ends of those that have
+/// it inside; and sentences that end with three periods, every other one with a
+/// closing mark after them (`...|”`), and half of these with the period too
+/// (`...|”|.`); sentences that end with a unit after a number, from those that
+/// have one inside; and sentences with `e-mail` in place of a noun after `un`.
+/// See [`Additions`].
+pub(super) fn romanian<'a>(
+    lines: &[Line<'a>],
+    copies: usize,
+    random: &mut Random,
+) -> Result<Vec<Line<'a>>, String> {
+    let mut added = Vec::with_capacity(6 * copies);
+    for article in ["-a", "-lea"] {
+        let ordinals = places(lines, |line, index| {
+            line[index].word.bytes().all(|byte| b"IVXLC".contains(&byte))
+                && line.get(index + 1).is_some_and(|next| next.word == article)
+        });
+        let what = format!("a Roman numeral before `{article}`");
+        for _ in 0..copies {
+            let (mut line, index) = copy(lines, &ordinals, &what, random)?;
+            line[index].word = (2 + random.below(98)).to_string().into();
+            added.push(line);
+        }
+    }
+    let pronouns = places(lines, |line, index| {
+        line[index].word == "și-"
+            && line[index].tag == Some(Upos::PRON)
+            && line.get(index + 1).is_some_and(|next| next.tag == Some(Upos::AUX))
+    });
+    for _ in 0..copies {
+        let (line, index) = copy(lines, &pronouns, "the pronoun `și-` before a verb", random)?;
+        let mut line = line[index..].to_vec();
+        line[0].word = "Și-".into();
+        added.push(line);
+    }
+    let ends = places(lines, |line, index| {
+        index + 1 == line.len()
+            && line[index].word == "."
+            && index > 0
+            && line[index - 1].word.ends_with(char::is_alphabetic)
+    });
+    for n in 0..copies {
+        let (mut line, index) = copy(lines, &ends, "a period after its last word", random)?;
+        let period = line[index].clone();
+        line[index].word = "...".into();
+        if n % 2 == 1 {
+            let mark = *random.choice(&["”", "\"", "»", ")"]);
+            line.push(Token::new(mark, period.tag));
+        }
+        if n % 4 == 3 {
+            line.push(period);
+        }
+        added.push(line);
+    }
+    let units = places(lines, |line, index| {
+        UNITS.contains(&&*line[index].word)
+            && index > 1
+            && line[index - 1].is_space()
+            && line[index - 2].word.ends_with(|c: char| c.is_ascii_digit())
+    });
+    for _ in 0..copies {
+        let (mut line, index) = copy(lines, &units, "a unit after a number", random)?;
+        line.truncate(index + 1);
+        line[index].word = (*random.choice(&["m", "km", "cm", "mm", "kg", "ha"])).into();
+        line.push(Token::new(".", line[index].tag.map(|_| Upos::PUNCT)));
+        added.push(line);
+    }
+    let nouns = places(lines, |line, index| {
+        line[index].tag == Some(Upos::NOUN)
+            && index > 1
+            && line[index - 1].is_space()
+            && line[index - 2].word == "un"
+            && line.get(index + 1).is_none_or(|next| !next.word.starts_with('-'))
+    });
+    for _ in 0..copies {
+        let (mut line, index) = copy(lines, &nouns, "a noun after `un`", random)?;
+        line[index].word = "e-mail".into();
         added.push(line);
     }
     Ok(added)
@@ -188,6 +294,102 @@ mod tests {
         let corpus = [NOUN, PASSIVE, "Ada/VERB|nya/PRON| |itu/PRON|./PUNCT"];
         let kinds = added(&corpus, 10).expect("sentences");
         assert_eq!(kinds[3], ["Ada/VERB|nya/PRON|lah/PART| |itu/PRON|./PUNCT"]);
+    }
+
+    /// The ordinals of Romanian in digits, from those in Roman numerals only,
+    /// the pronoun that starts a sentence, from those before an auxiliary, and
+    /// three periods for the one after the last word, with and without other
+    /// marks after them, the end after a unit, from those after a number, and
+    /// `e-mail` for a noun after `un`.
+    #[test]
+    fn test_romanian() {
+        const THIRD: &str = "a/DET| |III/ADJ|-a/DET| |zi/NOUN";
+        const LAST: &str = "al/DET| |XIX/ADJ|-lea/DET";
+        const UNIT: &str = "la/ADP| |2,5/NUM| |mg/NOUN| |pe/ADP| |zi/NOUN";
+        const NOUN: &str = "un/DET| |an/NOUN| |bun/ADJ";
+        const PRONOUN: &str = "Ea/PRON| |și-/PRON|a/AUX| |luat/VERB| |cartea/NOUN|./PUNCT";
+        let others = [
+            "S/NOUN|-a/DET",
+            "a/DET| |treia/ADJ",
+            "II/NUM| |-a/DET",
+            "V/NUM|-ul/DET",
+            "I/NUM",
+            "s-/PRON|a/AUX| |dus/VERB",
+            "luându/VERB| |și-/PRON|zise/VERB",
+            "și-/CCONJ|a/AUX",
+            "eu/PRON| |și-/PRON",
+            "./PUNCT",
+            "în/ADP| |2004/NUM|./PUNCT",
+            "da/ADV|./PUNCT|)/PUNCT",
+            // Units without a number or without a space before them.
+            "m/NOUN| |2/NUM",
+            "în/ADP| |km/NOUN",
+            "5/NUM|cm/NOUN",
+            "5/NUM|-/PUNCT|m/NOUN",
+            "5/NUM| |min/NOUN",
+            // Nouns that `e-mail` cannot stand for.
+            "o/DET| |zi/NOUN",
+            "un/DET| |alt/DET",
+            "un/DET|\"/PUNCT|film/NOUN",
+            "un/DET| |CD/NOUN|-ul/DET",
+        ];
+        let added = |sentences: &[&str], copies| {
+            let corpus: Vec<String> =
+                sentences.iter().map(|text| text.replace('|', "\t")).collect();
+            let lines: Vec<Line> = corpus.iter().map(|text| line(text)).collect();
+            let added = romanian(&lines, copies, &mut Random::new(0, "test"))?;
+            Ok::<_, String>(added.iter().map(|line| text(line).replace('\t', "|")).collect())
+        };
+        let lines: Vec<String> =
+            added(&[&others[..], &[THIRD, LAST, PRONOUN, UNIT, NOUN]].concat(), 300)
+                .expect("lines");
+        assert_eq!(lines.len(), 1800);
+        let start = "Și-/PRON|a/AUX| |luat/VERB| |cartea/NOUN|./PUNCT";
+        assert!(lines[600..900].iter().all(|line| line == start));
+        let end = PRONOUN.replace("./", ".../");
+        let mut closed = std::collections::BTreeMap::new();
+        for (n, line) in lines[900..1200].iter().enumerate() {
+            let marks = line.strip_prefix(&*end).expect("three periods");
+            let period = if n % 4 == 3 { "|./PUNCT" } else { "" };
+            let mark = marks.strip_suffix(period).expect("a period");
+            assert_eq!(mark.is_empty(), n % 2 == 0, "{line}");
+            *closed.entry(mark).or_insert(0) += 1;
+        }
+        let marks: Vec<&str> = closed.keys().copied().collect();
+        assert_eq!(marks, ["", "|\"/PUNCT", "|)/PUNCT", "|»/PUNCT", "|”/PUNCT"]);
+        assert!(closed.values().all(|count| *count > 20), "{closed:?}");
+        let units: std::collections::BTreeSet<&str> = lines[1200..1500]
+            .iter()
+            .map(|line| line.strip_prefix("la/ADP| |2,5/NUM| |").expect("the start"))
+            .collect();
+        let expected =
+            ["cm", "ha", "kg", "km", "m", "mm"].map(|unit| format!("{unit}/NOUN|./PUNCT"));
+        assert!(units.iter().eq(&expected), "{units:?}");
+        assert!(lines[1500..].iter().all(|line| line == "un/DET| |e-mail/NOUN| |bun/ADJ"));
+        let mut numbers = [Vec::new(), Vec::new()];
+        for (n, line) in lines[..600].iter().enumerate() {
+            let number: String = line.chars().filter(char::is_ascii_digit).collect();
+            let (roman, ordinal) = if n < 300 { ("III", THIRD) } else { ("XIX", LAST) };
+            assert_eq!(*line, ordinal.replace(roman, &number));
+            numbers[n / 300].push(number.parse::<u32>().expect("a number"));
+        }
+        for numbers in numbers {
+            assert!(numbers.iter().all(|number| (2..100).contains(number)), "{numbers:?}");
+            assert!(numbers.iter().any(|number| *number < 10));
+            assert!(numbers.iter().any(|number| *number > 90));
+        }
+
+        const NO_END: &str = "al/DET| |XIX/ADJ|-lea/DET| |și-/PRON|a/AUX";
+        for (corpus, what) in [
+            ([LAST, PRONOUN, UNIT, NOUN], "a Roman numeral before `-a`"),
+            ([THIRD, PRONOUN, UNIT, NOUN], "a Roman numeral before `-lea`"),
+            ([THIRD, LAST, UNIT, NOUN], "the pronoun `și-` before a verb"),
+            ([THIRD, NO_END, UNIT, NOUN], "a period after its last word"),
+            ([THIRD, LAST, PRONOUN, NOUN], "a unit after a number"),
+            ([THIRD, LAST, PRONOUN, UNIT], "a noun after `un`"),
+        ] {
+            assert_eq!(added(&corpus, 1), Err(format!("no sentence has {what}")));
+        }
     }
 
     #[test]

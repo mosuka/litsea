@@ -24,7 +24,7 @@ All rights reserved.
 
 ## 評価データ（CC BY-SA 4.0）
 
-`resources/eval/` の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD、Classical_Chinese-Kyoto、Vietnamese-VTB、French-GSD、Spanish-GSD、Portuguese-Alienista、Russian-GSD、German-PUD、Indonesian-PUD、Hebrew-IAHLTwiki、Turkish-PUD の各ツリーバンクのテスト分割と、テスト分割しかない UD Cantonese-HK ツリーバンクの全体から作成したものです（同梱の広東語のモデルはこの全体で学習しているので、そのゴールドファイルは held-out ではありません）。古典チベット語、ドイツ語、インドネシア語、トルコ語のファイル（下を参照）を除き、これらは上記のライセンスではなく、元のツリーバンクのライセンスである [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) の下でライセンスされています。Classical_Chinese-Kyoto では、ツリーバンクの `LICENSE.txt` は CC BY-SA 4.0 ですが、README のメタデータには "License: PD" とあります。そのゴールドファイルは `LICENSE.txt` に従います。詳細は [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md) を参照してください。
+`resources/eval/` の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD、Classical_Chinese-Kyoto、Vietnamese-VTB、French-GSD、Spanish-GSD、Portuguese-Alienista、Russian-GSD、German-PUD、Indonesian-PUD、Hebrew-IAHLTwiki、Turkish-PUD、Romanian-RRT の各ツリーバンクのテスト分割と、テスト分割しかない UD Cantonese-HK ツリーバンクの全体から作成したものです（同梱の広東語のモデルはこの全体で学習しているので、そのゴールドファイルは held-out ではありません）。古典チベット語、ドイツ語、インドネシア語、トルコ語のファイル（下を参照）を除き、これらは上記のライセンスではなく、元のツリーバンクのライセンスである [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) の下でライセンスされています。Classical_Chinese-Kyoto では、ツリーバンクの `LICENSE.txt` は CC BY-SA 4.0 ですが、README のメタデータには "License: PD" とあります。そのゴールドファイルは `LICENSE.txt` に従います。詳細は [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md) を参照してください。
 
 ## フランス語の学習データ（CC BY-SA 4.0）
 
@@ -117,6 +117,25 @@ UD Spanish-AnCora は、バルセロナ大学の AnCora コーパスを変換し
 - **Atis**: 英語の ATIS コーパスを翻訳したものです。
 
 `resources/eval/` のトルコ語のファイルにあるのは、UD Turkish-PUD の Wikipedia の 500 文で、CC BY-SA 3.0 でライセンスされています。BOUN のテスト分割は、このリポジトリにはありません。スクリプトがツリーバンクから作り直します（[トルコ語](language-support/turkish.md#学習済みモデル)を参照）。
+
+## ルーマニア語の学習データ（CC BY-SA 4.0）
+
+同梱のルーマニア語のモデル（`romanian.model`、`romanian_pos.model`）は、UD Romanian-RRT と Romanian-SiMoNERo の学習分割（どちらも [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)）で学習しています。RRT のテキストには多くの出典があり、次の 3 つは学習データに入れていません:
+
+- **`1984Orwell`**: ジョージ・オーウェルの『1984』のルーマニア語訳です。このテキストに注釈を付けて配布している MULTEXT-East の[ライセンス](https://nl.ijs.si/ME/mte-licence.txt)は、研究だけを認め、製品や試作品の開発と商用の利用を除いています（"excludes the development or commercial exploitation of any product or prototype product"）。
+- **`Agenda`**: 新聞です。この新聞のテキストを含む [ROMBAC コーパスの論文](https://www.lrec-conf.org/proceedings/lrec2012/pdf/218_Paper.pdf)は、研究のためのデータの提供（"making the data available for research purposes"）に感謝しています。
+- **`FirstUDRelease-ICIA`**: 出典の書かれていない文で、Agenda と同じようなニュースを含みます。
+
+学習に使ったテキストの権利について、2026 年 12 月の時点で分かったことは次のとおりです:
+
+- **`Acquis`、`JRC`**: EU の法令です。名前は [JRC-Acquis](https://joint-research-centre.ec.europa.eu/language-technology-resources/jrc-acquis_en) コーパスのものです。そのページには、研究の相手に非商用の利用のために渡せる（"can be given to research partners for non-commercial use"）とある一方、利用条件の節には、欧州委員会の文書の再利用に関する 2011 年 12 月 12 日の決定の条件に従うすべての利用（"for all kinds of use which comply with the conditions laid down in the Commission Decision of 12 December 2011 on the re-use of Commission documents"）を認めること、官報の法令の文書を public domain とみなすこと（"to be in the public domain"）が書かれています。この[決定](https://www.legislation.gov.uk/eudn/2011/833)の第 4 条は、文書を商用・非商用のどちらの目的でも（"for commercial or non-commercial purposes"）再利用できるとしています。
+- **`EMEA`**: 欧州医薬品庁の文書です。その[法的告知](https://www.ema.europa.eu/en/about-us/about-website/legal-notice)は、出典として同庁を示せば、商用・非商用のどちらの複製も（"for non-commercial and commercial purposes"）認めています。
+- **`Wikipedia`**: CC BY-SA です。
+- **`FrameNet`**: FrameNet の例文の翻訳です。FrameNet のリリース 1.7 は CC BY 3.0 です。
+- **RRT の残り**: 小説、辞典、医学、科学の文と、出典の書かれていない文を集めた `FirstUDRelease-UAIC` です。最後のものには『1984』の文が 2 つあります。これらのテキストの条件は見つかりませんでした。モデルは、ツリーバンクのライセンスのもとで使って学習しています。
+- **SiMoNERo**: 医学の論文、書籍、ブログです。2019 年の[論文](https://aclanthology.org/W19-5008/)は、テキストは権利の処理が済んでいて（"IPR cleared"）、コーパスは非商用の利用（"non-commercial use"）のためのものとしています。同じ著者が、UD では CC BY-SA 4.0 で公開しています。
+
+`resources/eval/` のルーマニア語のファイルにあるのは、RRT のテスト分割のうち、`Acquis`、`JRC`、`EMEA`、`Wikipedia` の文だけです。テスト分割の全体は、[ルーマニア語](language-support/romanian.md#学習済みモデル)のコマンドで、ツリーバンクから作り直せます。
 
 ## ラオ語の学習データ（CC BY 4.0）
 

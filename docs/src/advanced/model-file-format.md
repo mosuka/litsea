@@ -124,6 +124,7 @@ Model file sizes vary considerably by model type and language:
 | indonesian.model | ~275 KB | UD Indonesian-GSD + Indonesian-CSUI + Indonesian-PUD (the news) |
 | hebrew.model | ~1.3 MB | UD Hebrew-IAHLTwiki + Hebrew-IAHLTknesset |
 | turkish.model | ~684 KB | UD Turkish-BOUN + Turkish-Tourism + Turkish-FrameNet + Turkish-PUD (the news) |
+| romanian.model | ~193 KB | UD Romanian-RRT (without three of its sources) + Romanian-SiMoNERo |
 | japanese_pos.model | ~8.2 MB | UD Japanese-GSD (POS) |
 | chinese_pos.model | ~12 MB | UD Chinese-GSD + Chinese-GSDSimp (POS) |
 | korean_pos.model | ~4.1 MB | UD Korean-GSD (POS) |
@@ -143,6 +144,7 @@ Model file sizes vary considerably by model type and language:
 | indonesian_pos.model | ~2.7 MB | UD Indonesian-GSD + Indonesian-CSUI + Indonesian-PUD (the news) (POS) |
 | hebrew_pos.model | ~3.8 MB | UD Hebrew-IAHLTwiki + Hebrew-IAHLTknesset (POS) |
 | turkish_pos.model | ~4.5 MB | UD Turkish-BOUN + Turkish-Tourism + Turkish-FrameNet + Turkish-PUD (the news) (POS) |
+| romanian_pos.model | ~5.6 MB | UD Romanian-RRT (without three of its sources) + Romanian-SiMoNERo (POS) |
 
 The segmentation models (`<language>.model`; see [Pre-trained Models](../pre-trained-models.md)) are ~86 KB-3.7 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte POS models (`*_pos.model`), which also have the lexicon and the weights of every tag.
 

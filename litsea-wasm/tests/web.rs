@@ -50,6 +50,7 @@ const MODELS: &[(&str, &[u8])] = bundled_models![
     "indonesian",
     "hebrew",
     "turkish",
+    "romanian",
 ];
 
 /// Expected output, produced by the `litsea` CLI (see

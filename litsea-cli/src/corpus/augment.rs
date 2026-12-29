@@ -10,6 +10,7 @@ use litsea::{CorpusFormat, Language};
 
 use super::abbreviations::{self, Group};
 use super::attached::{self, Additions};
+use super::diacritics::{self, Letters};
 use super::mend::{self, Mend};
 use super::numbers::{self, Forms};
 use super::punctuation;
@@ -38,6 +39,9 @@ struct Recipe {
     /// How many sentences are added for each kind of attached word, and what
     /// makes them.
     attached: Option<(u32, Additions)>,
+    /// The share of the sentences that are added again without diacritics, and
+    /// the letters that have them.
+    diacritics: Option<(f64, &'static Letters)>,
 }
 
 /// Returns what `augment` does for a language, or `None` if it has nothing
@@ -46,6 +50,7 @@ fn recipe(language: Language) -> Option<Recipe> {
     let mut mend: Option<Mend> = None;
     let mut numbers: Option<(f64, &'static Forms)> = None;
     let mut attached: Option<(u32, Additions)> = None;
+    let mut diacritics: Option<(f64, &'static Letters)> = None;
     let (punctuation, typeset, abbreviations) = match language {
         Language::English => (None, None, Some((10, abbreviations::ENGLISH))),
         Language::French => (None, Some((0.5, typeset::FRENCH)), Some((10, abbreviations::FRENCH))),
@@ -88,6 +93,18 @@ fn recipe(language: Language) -> Option<Recipe> {
             numbers = Some((0.5, &numbers::TURKISH));
             (None, None, Some((20, abbreviations::TURKISH)))
         }
+        // With half of the sentences again without diacritics, the Tagged Word
+        // F1 on such text was 0.3 points lower than with all of them. With 60
+        // of each kind of attached word, a segmentation model cut `Și-a` in as
+        // few as 67% of its places in the Romanian Wikipedia, and with 200 in
+        // 99%, whatever the seed. With 20 of each abbreviation, the models of
+        // two seeds of seven cut the period of `sec. V` (5th century) in every
+        // place there, and with 40 those of none (issue #466).
+        Language::Romanian => {
+            attached = Some((200, attached::romanian));
+            diacritics = Some((1.0, diacritics::ROMANIAN));
+            (None, None, Some((40, abbreviations::ROMANIAN)))
+        }
         _ => return None,
     };
     Some(Recipe {
@@ -97,6 +114,7 @@ fn recipe(language: Language) -> Option<Recipe> {
         numbers,
         abbreviations,
         attached,
+        diacritics,
     })
 }
 
@@ -136,8 +154,11 @@ fn parse_language(text: &str) -> Result<Language, String> {
         around it (Vietnamese).\n\
         - Titles, initials and other abbreviations with a period, in sentences made from those of \
         the corpus (all of the languages but Hebrew).\n\
-        - Pronouns and particles attached to other words, in sentences made from those of the \
-        corpus (Indonesian).\n\n\
+        - Words attached to others, in sentences made from those of the corpus: pronouns \
+        and particles (Indonesian), the article of ordinals in digits, the pronoun that a \
+        sentence starts with, the three periods or the unit at its end, and `e-mail`, which is one \
+        word (Romanian).\n\
+        - The sentences again without diacritics, as they are often typed (Romanian).\n\n\
         Without options, the amounts are those of the bundled models. The corpus must be separated \
         by tabs, as `litsea corpus convert` writes it."
 )]
@@ -178,14 +199,21 @@ pub(super) struct AugmentArgs {
 
     /// Sentences to add for each abbreviation; as many more show the end of
     /// a sentence after a word like it, if the corpus has one
-    /// [default: 10, and 20 for Russian, German and Turkish]
+    /// [default: 10, 20 for Russian, German and Turkish, and 40 for
+    /// Romanian]
     #[arg(long, value_name = "N")]
     abbreviations: Option<u32>,
 
     /// Sentences to add for each kind of attached word, such as the `ku` of
-    /// `rumahku` (Indonesian). The corpus must have tags [default: 60]
+    /// `rumahku` (Indonesian) and the `-a` of `3-a` (Romanian). The corpus must
+    /// have tags [default: 60, and 200 for Romanian]
     #[arg(long, value_name = "N")]
     attached_words: Option<u32>,
+
+    /// Share of the sentences to add again without their diacritics, in
+    /// 0.0..=1.0 (Romanian) [default: 1]
+    #[arg(long, value_name = "SHARE", value_parser = parse_fraction)]
+    without_diacritics: Option<f64>,
 
     /// Seed of the random choices: the same seed gives the same corpus
     #[arg(long, value_name = "N", default_value_t = 0)]
@@ -231,6 +259,10 @@ pub(super) fn augment(args: AugmentArgs) -> Result<(), Box<dyn Error>> {
     if args.attached_words.is_some() && recipe.attached.is_none() {
         return Err(only_for("attached-words", languages(|r| r.attached.is_some())).into());
     }
+    if args.without_diacritics.is_some() && recipe.diacritics.is_none() {
+        let languages = languages(|r| r.diacritics.is_some());
+        return Err(only_for("without-diacritics", languages).into());
+    }
     let typeset = match recipe.typeset {
         Some((share, styles)) => {
             Some((args.typeset.unwrap_or(share), select(styles, args.style.as_deref())?))
@@ -259,6 +291,7 @@ pub(super) fn augment(args: AugmentArgs) -> Result<(), Box<dyn Error>> {
         eprintln!("Punctuation attached: {rewritten}");
     }
     let mut added = Vec::new();
+    let mut attached = Vec::new();
     if let Some((copies, abbreviations)) = recipe.abbreviations {
         let copies = args.abbreviations.unwrap_or(copies);
         if copies > 0 {
@@ -281,12 +314,21 @@ pub(super) fn augment(args: AugmentArgs) -> Result<(), Box<dyn Error>> {
                 return Err(cannot_add("attached words", &args.corpus_file, message).into());
             }
             let random = &mut Random::new(args.seed, "attached words");
-            let attached = additions(&lines, copies as usize, random)
+            attached = additions(&lines, copies as usize, random)
                 .map_err(|message| cannot_add("attached words", &args.corpus_file, &message))?;
             eprintln!("Added with attached words: {}", attached.len());
-            added.extend(attached);
         }
     }
+    if let Some((share, letters)) = recipe.diacritics {
+        let share = args.without_diacritics.unwrap_or(share);
+        let mut random = Random::new(args.seed, "diacritics");
+        let chosen = lines.iter().chain(&attached).filter(|_| random.chance(share));
+        let copies: Vec<Line> =
+            chosen.filter_map(|line| diacritics::strip(line, letters)).collect();
+        eprintln!("Added without diacritics: {}", copies.len());
+        added.extend(copies);
+    }
+    added.extend(attached);
     // After the abbreviations, which some of the integers follow.
     if let Some((share, forms)) = recipe.numbers {
         let share = args.numbers.unwrap_or(share);

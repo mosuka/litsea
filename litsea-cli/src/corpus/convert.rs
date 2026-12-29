@@ -10,7 +10,7 @@ use clap::Args;
 use litsea::{CorpusFormat, Language};
 
 use super::conllu::{self, Sentence, Word};
-use super::{Line, Token, turkish, write};
+use super::{Line, Token, romanian, turkish, write};
 
 /// Arguments for the corpus convert command.
 #[derive(Debug, Args)]
@@ -21,9 +21,12 @@ use super::{Line, Token, turkish, write};
         Every word gets its UPOS tag (word/NOUN), and every space of the text is a word of its \
         own, so that the corpus trains both kinds of model. For a language written without \
         spaces, --format space gives the words separated by spaces instead.\n\n\
-        The words are those of the treebank. With --language turkish, they are cut in one way \
-        where the Turkish treebanks differ from each other and between their splits: a copula \
-        is a word after a noun (güzel, di) and an ending after the tense of a verb (geliyordu)."
+        The words are those of the treebank. With --language, they are cut in one way where the \
+        treebanks of a language differ from each other and between their splits.\n\n\
+        - turkish: a copula is a word after a noun (güzel, di) and an ending after the tense of \
+        a verb (geliyordu).\n\
+        - romanian: a percentage (35%), a range (20-40) and a number with a slash (275/2004) are \
+        one word, and so is a compound (prim-ministru)."
 )]
 pub(super) struct ConvertArgs {
     /// What separates the words: "tsv" (tabs, with a word ' ' for every space
@@ -36,9 +39,14 @@ pub(super) struct ConvertArgs {
     #[arg(long)]
     paragraphs: bool,
 
-    /// Language of the treebank, to cut its words in one way: turkish. The
-    /// treebanks of the other languages need no option
-    #[arg(short, long, value_parser = parse_language)]
+    /// Language of the treebank, to cut its words in one way. Those of the
+    /// languages that are not listed need no option
+    #[arg(short, long, value_parser = parse_language,
+        help = format!(
+            "Language of the treebank, to cut its words in one way: {}. The treebanks of the \
+             other languages need no option",
+            languages()
+        ))]
     language: Option<Language>,
 
     /// The CoNLL-U files, written in this order
@@ -50,11 +58,34 @@ pub(super) struct ConvertArgs {
     corpus_file: PathBuf,
 }
 
+/// Cuts the words of a sentence in one way, or leaves the sentence out.
+type Mend = fn(Sentence) -> Option<Sentence>;
+
+/// Returns what cuts the words of the treebanks of a language in one way, or
+/// `None` if they need nothing.
+fn mend(language: Language) -> Option<Mend> {
+    match language {
+        Language::Turkish => Some(turkish::mend),
+        Language::Romanian => Some(romanian::mend),
+        _ => None,
+    }
+}
+
+/// The names of the languages whose treebanks are cut in one way here.
+fn languages() -> String {
+    let languages = Language::ALL.iter().filter(|language| mend(**language).is_some());
+    languages.map(Language::to_string).collect::<Vec<_>>().join(", ")
+}
+
 /// Parses a language whose treebanks are cut in one way here.
 fn parse_language(text: &str) -> Result<Language, String> {
-    match Language::from_str(text).map_err(|e| e.to_string())? {
-        Language::Turkish => Ok(Language::Turkish),
-        language => Err(format!("a treebank of {language} needs no language, only one of turkish")),
+    let language = Language::from_str(text).map_err(|e| e.to_string())?;
+    match mend(language) {
+        Some(_) => Ok(language),
+        None => Err(format!(
+            "a treebank of {language} needs no language, only one of {}",
+            languages()
+        )),
     }
 }
 
@@ -67,6 +98,7 @@ fn parse_language(text: &str) -> Result<Language, String> {
 /// Returns a Result indicating success or failure.
 pub(super) fn convert(args: ConvertArgs) -> Result<(), Box<dyn Error>> {
     check_destination(&args.corpus_file)?;
+    let mend = args.language.and_then(mend);
     let mut lines = Vec::new();
     let mut num_sentences = 0;
     let mut left_out = 0;
@@ -82,7 +114,7 @@ pub(super) fn convert(args: ConvertArgs) -> Result<(), Box<dyn Error>> {
             check_words(&sentences).map_err(file_error)?;
         }
         num_sentences += sentences.len();
-        if args.language.is_some() {
+        if let Some(mend) = mend {
             let read = sentences.len();
             let mut starts_paragraph = false;
             sentences = sentences
@@ -91,7 +123,7 @@ pub(super) fn convert(args: ConvertArgs) -> Result<(), Box<dyn Error>> {
                     // The next sentence starts the paragraph if this one is left
                     // out.
                     starts_paragraph |= sentence.starts_paragraph;
-                    let mut sentence = turkish::mend(sentence)?;
+                    let mut sentence = mend(sentence)?;
                     sentence.starts_paragraph = std::mem::take(&mut starts_paragraph);
                     Some(sentence)
                 })
@@ -102,7 +134,7 @@ pub(super) fn convert(args: ConvertArgs) -> Result<(), Box<dyn Error>> {
     }
     write(&args.corpus_file, &lines, args.format)?;
     eprintln!("Sentences: {num_sentences}");
-    if args.language.is_some() {
+    if mend.is_some() {
         eprintln!("Left out: {left_out}");
     }
     if args.paragraphs {
