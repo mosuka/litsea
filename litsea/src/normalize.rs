@@ -19,7 +19,8 @@
 //!   which works in place and changes no character count:
 //!   [`move_vietnamese_tones`] moves the tone mark of the second vowel to the
 //!   first, [`use_persian_letters`] replaces the Arabic letters that stand for
-//!   Persian ones, and [`use_ascii_quotes`] the other quotation marks in Hebrew.
+//!   Persian ones, and [`use_ascii_quotes`] the other quotation marks in Hebrew
+//!   and Turkish.
 
 mod stable;
 
@@ -239,7 +240,8 @@ pub(crate) fn use_persian_letters(codes: &mut [u32]) -> bool {
 /// mark and apostrophe, which stand inside words too (`צה"ל`, `ג'ון`): the
 /// gershayim `״` and the double quotation marks `“”„‟` by `"`, the geresh `׳`
 /// and the single ones `‘’‚‛` by `'`. The UD Hebrew treebanks have the ASCII
-/// ones nearly everywhere (issue #442).
+/// ones nearly everywhere (issue #442). So do the UD Turkish ones, whose
+/// apostrophe stands before the ending of a name (`Ankara'da`, issue #476).
 ///
 /// # Arguments
 /// * `codes` - The characters, in NFC, as Unicode scalar values; rewritten in

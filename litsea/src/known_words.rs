@@ -1,12 +1,15 @@
 //! The templates that ask whether the rest is a word (issue #442), for
-//! languages that write short words together with the next one.
+//! languages that write short words together with the next or the previous one.
 //!
 //! In Hebrew, `לעיר` (to a city) is two words, `ל` and `עיר`, and `לשון`
 //! (language) is one: whether the first letter is a word of its own depends on
 //! whether the rest is one. The other templates read characters only, and tell
 //! this for the strings of the training corpus alone. So a model of such a
 //! language has the words of its training corpus ([`KnownWords`]), and the
-//! templates look the parts of a unit (see `crate::whole_word`) up in them:
+//! templates look the parts of a unit (see `crate::whole_word`) up in them. In
+//! Turkish (issue #476), the word that others are attached to comes first:
+//! `güzeldi` (it was beautiful) is `güzel` and `di`, and `şimdi` (now) is one
+//! word.
 //!
 //! - `KW1` has the part of the unit before the gap, or [`LONG`] for one of more
 //!   than [`MAX_KEY`] characters, and two states: how many characters, up to

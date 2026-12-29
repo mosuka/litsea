@@ -72,7 +72,8 @@
     "german",
     "persian",
     "indonesian",
-    "hebrew"
+    "hebrew",
+    "turkish"
   ],
   "devDependencies": {
     "@napi-rs/cli": "3.13.0",

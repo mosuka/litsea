@@ -6,11 +6,11 @@
 //! into its context buffer, so matching walks the packed codes directly
 //! without decoding the sentence again. The matching semantics (in English,
 //! Vietnamese, Korean, French, Spanish, Portuguese, Russian, German, Persian,
-//! Indonesian and Hebrew only occurrences at unit boundaries, both edges of an
-//! occurrence forced to be boundaries, no boundary inside it, leftmost-longest
-//! resolution of overlapping occurrences, and the optional gate) and the tag
-//! semantics are documented on [`UserDictionary`] and implemented in
-//! `crate::segmenter`.
+//! Indonesian, Hebrew and Turkish only occurrences at unit boundaries, both
+//! edges of an occurrence forced to be boundaries, no boundary inside it,
+//! leftmost-longest resolution of overlapping occurrences, and the optional
+//! gate) and the tag semantics are documented on [`UserDictionary`] and
+//! implemented in `crate::segmenter`.
 
 use rustc_hash::FxHashMap;
 use unicode_normalization::UnicodeNormalization;
@@ -41,20 +41,25 @@ fn single_char(word: &str) -> Option<char> {
 /// # Semantics
 ///
 /// - In English, Vietnamese, Korean, French, Spanish, Portuguese, Russian,
-///   German, Persian, Indonesian and Hebrew an occurrence must start and end at a unit boundary
-///   (issue #357): not between two characters of a run of letters, digits,
+///   German, Persian, Indonesian, Hebrew and Turkish an occurrence must start and
+///   end at a unit boundary (issue #357): not between two characters of a run of letters, digits,
 ///   combining marks (U+0300–U+036F, and the Hebrew accents U+0591–U+05AF) and
 ///   zero-width joiners and non-joiners (U+200D and U+200C), nor, in Hebrew, next
-///   to a quotation mark or an apostrophe between two of them. Their words are made of whole runs, so `York` is not
-///   applied inside `Yorkshire`, while it is next to a space or punctuation.
+///   to a quotation mark or an apostrophe between two of them. Their words are
+///   made of whole runs, so `York` is not applied inside `Yorkshire`, while it is
+///   next to a space or punctuation. The apostrophe before the ending of a name
+///   in Turkish is punctuation here: a registered `Ankara` is cut out of
+///   `Ankara'da`, which the model leaves whole (issue #476).
 ///   An occurrence refused this way takes part neither in the gate nor in
 ///   leftmost-longest. In the other languages, whose words split runs of
 ///   letters, a word is applied wherever its characters occur.
 /// - Hebrew writes prepositions, the article and conjunctions together with the
 ///   next word, and its model decides whether to cut them off by whether the
 ///   rest is a word that it knows. There a registered word is known to the model
-///   too (issue #442), so that it is found after a prefix more often. This is
-///   no constraint: the model still decides, and the gate has no part in it.
+///   too (issue #442), so that it is found after a prefix more often. It is the
+///   same in Turkish for the forms of the copula after a word (`güzeldi`, issue
+///   #476). This is no constraint: the model still decides, and the gate has no
+///   part in it.
 /// - An occurrence of a registered word is emitted as exactly one token:
 ///   the segmenter forces a boundary at each edge of the occurrence and
 ///   suppresses every boundary inside it. A forced decision enters the
@@ -70,9 +75,10 @@ fn single_char(word: &str) -> Option<char> {
 ///   `oa`, `oe` or `uy` to the first vowel, in its input and in the
 ///   dictionary it is given, so `hoà` and `hòa` are one word, a Persian
 ///   segmenter reads the Arabic letters `ي`, `ى` and `ك` as `ی` and `ک`, and
-///   a Hebrew one the gershayim `״`, the geresh `׳` and the curly quotation
-///   marks as `"` and `'`, so `צה״ל` and `צה"ל` are one word (two words that
-///   become one this way count once in [`len`](Self::len)).
+///   a Hebrew or Turkish one the gershayim `״`, the geresh `׳` and the curly
+///   quotation marks as `"` and `'`, so `צה״ל` and `צה"ל` are one word, and so
+///   are `Kur’an` and `Kur'an` (two words that become one this way count once in
+///   [`len`](Self::len)).
 ///   There is no case folding and no width normalization.
 ///   [`contains`](Self::contains) and [`pos`](Self::pos) compare the same
 ///   way. A word may contain a

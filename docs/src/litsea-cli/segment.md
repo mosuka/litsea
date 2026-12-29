@@ -217,6 +217,8 @@ echo "Rumahnya terletak di Jakarta." | litsea segment ./models/indonesian.model
 Rumah nya   terletak   di   Jakarta .
 ```
 
+`Rumahnya` (his house) is two words, `Rumah` and `nya`.
+
 **Hebrew:**
 
 ```sh
@@ -227,7 +229,17 @@ echo "הילדים הלכו לבית הספר." | litsea segment ./models/hebrew
 ה ילדים   הלכו   ל בית   ה ספר .
 ```
 
-`Rumahnya` (his house) is two words, `Rumah` and `nya`.
+**Turkish:**
+
+```sh
+echo "Dün evdeki kitabı okuyordum, çok güzeldi." | litsea segment ./models/turkish.model
+```
+
+```text
+Dün   evde ki   kitabı   okuyordum ,   çok   güzel di .
+```
+
+`güzeldi` (was beautiful) is two words, `güzel` and `di`.
 
 **Classical Tibetan:**
 

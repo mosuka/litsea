@@ -1437,6 +1437,126 @@ fn golden_segment_hebrew() {
 }
 
 #[test]
+fn golden_segment_turkish() {
+    // Pins the current output of turkish.model (issue #476), trained on UD
+    // Turkish-BOUN, Turkish-FrameNet, Turkish-Tourism and the news of
+    // Turkish-PUD.
+    // Spaces come back as their own tokens, as for French.
+    let segmenter = segmenter(Language::Turkish, "turkish.model");
+    assert_segment(
+        &segmenter,
+        &[
+            // A form of the copula after an adjective, and none after a verb.
+            (
+                "Dün evdeydim, hava güzeldi, kitap okuyordum.",
+                &[
+                    "Dün",
+                    " ",
+                    "evde",
+                    "ydim",
+                    ",",
+                    " ",
+                    "hava",
+                    " ",
+                    "güzel",
+                    "di",
+                    ",",
+                    " ",
+                    "kitap",
+                    " ",
+                    "okuyordum",
+                    ".",
+                ],
+            ),
+            // `ki` after a place, and the copula after `var` and `yok`.
+            (
+                "Bahçedeki çiçekler vardı, evdekiler yoktu.",
+                &[
+                    "Bahçede",
+                    "ki",
+                    " ",
+                    "çiçekler",
+                    " ",
+                    "var",
+                    "dı",
+                    ",",
+                    " ",
+                    "evde",
+                    "kiler",
+                    " ",
+                    "yok",
+                    "tu",
+                    ".",
+                ],
+            ),
+            // Endings after an apostrophe, straight and curly.
+            (
+                "Ankara'da ve İzmir’de yaşadı.",
+                &["Ankara'da", " ", "ve", " ", "İzmir’de", " ", "yaşadı", "."],
+            ),
+            // An ordinal, a Roman one and a year with an ending.
+            (
+                "II. Mehmed 1453'te, 1. Dünya Savaşı 1914'te.",
+                &[
+                    "II.", " ", "Mehmed", " ", "1453'te", ",", " ", "1.", " ", "Dünya", " ",
+                    "Savaşı", " ", "1914'te", ".",
+                ],
+            ),
+            // Titles and an initial.
+            (
+                "Prof. Dr. A. Kaya geldi.",
+                &["Prof.", " ", "Dr.", " ", "A.", " ", "Kaya", " ", "geldi", "."],
+            ),
+            // Abbreviations, one of them in brackets.
+            (
+                "Elma, armut vb. meyveler, bkz. Ankara (d. 1923).",
+                &[
+                    "Elma", ",", " ", "armut", " ", "vb.", " ", "meyveler", ",", " ", "bkz.", " ",
+                    "Ankara", " ", "(", "d.", " ", "1923", ")", ".",
+                ],
+            ),
+            // Percent signs before the number, a decimal comma and a separator of thousands.
+            (
+                "Fiyatı %50, (%1,5) ya da 1.250 lira arttı.",
+                &[
+                    "Fiyatı", " ", "%50", ",", " ", "(", "%1,5", ")", " ", "ya", " ", "da", " ",
+                    "1.250", " ", "lira", " ", "arttı", ".",
+                ],
+            ),
+            // A time and a date.
+            (
+                "Toplantı 14:30'da, 14.08.1923'te başladı.",
+                &["Toplantı", " ", "14:30'da", ",", " ", "14.08.1923'te", " ", "başladı", "."],
+            ),
+            // Two sentences, and a question word after a space.
+            (
+                "Eve geldi. Sen de geldin mi?",
+                &["Eve", " ", "geldi", ".", " ", "Sen", " ", "de", " ", "geldin", " ", "mi", "?"],
+            ),
+            // The four letters i, and a circumflex.
+            (
+                "Işık, ILIK, İyi ve iyi; kâğıt.",
+                &[
+                    "Işık", ",", " ", "ILIK", ",", " ", "İyi", " ", "ve", " ", "iyi", ";", " ",
+                    "kâğıt", ".",
+                ],
+            ),
+            // Quotation marks and three periods.
+            (
+                "“Gel!” dedi, \"gelme...\" demedi.",
+                &[
+                    "“", "Gel", "!", "”", " ", "dedi", ",", " ", "\"", "gelme", "...", "\"", " ",
+                    "demedi", ".",
+                ],
+            ),
+            // A copula that the models do not cut off (see the documentation).
+            ("Burası bir manastırdır.", &["Burası", " ", "bir", " ", "manastırdır", "."]),
+        ],
+    );
+    assert!(segmenter.segment("").is_empty());
+}
+
+#[test]
 fn golden_segment_with_pos_japanese_two_stage() {
     let segmenter = segmenter(Language::Japanese, "japanese_pos.model");
     assert_segment_with_pos(
@@ -3422,6 +3542,252 @@ fn golden_segment_with_pos_hebrew_two_stage() {
                     ("היה", "AUX"),
                     (" ", "X"),
                     ("טעים", "ADJ"),
+                    (".", "PUNCT"),
+                ],
+            ),
+        ],
+    );
+    assert!(segmenter.segment_with_pos("").expect("a POS model").is_empty());
+}
+
+#[test]
+fn golden_segment_with_pos_turkish_two_stage() {
+    // Pins the current output of turkish_pos.model (issue #476), trained on
+    // the same corpus as turkish.model.
+    let segmenter = segmenter(Language::Turkish, "turkish_pos.model");
+    assert_segment_with_pos(
+        &segmenter,
+        &[
+            // A form of the copula after an adjective, and none after a verb.
+            (
+                "Dün evdeydim, hava güzeldi, kitap okuyordum.",
+                &[
+                    ("Dün", "NOUN"),
+                    (" ", "X"),
+                    ("evde", "NOUN"),
+                    ("ydim", "AUX"),
+                    (",", "PUNCT"),
+                    (" ", "X"),
+                    ("hava", "NOUN"),
+                    (" ", "X"),
+                    ("güzel", "ADJ"),
+                    ("di", "AUX"),
+                    (",", "PUNCT"),
+                    (" ", "X"),
+                    ("kitap", "NOUN"),
+                    (" ", "X"),
+                    ("okuyordum", "VERB"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // `ki` after a place, and the copula after `var` and `yok`.
+            (
+                "Bahçedeki çiçekler vardı, evdekiler yoktu.",
+                &[
+                    ("Bahçede", "NOUN"),
+                    ("ki", "PART"),
+                    (" ", "X"),
+                    ("çiçekler", "NOUN"),
+                    (" ", "X"),
+                    ("var", "NOUN"),
+                    ("dı", "AUX"),
+                    (",", "PUNCT"),
+                    (" ", "X"),
+                    ("evde", "NOUN"),
+                    ("kiler", "PART"),
+                    (" ", "X"),
+                    ("yok", "NOUN"),
+                    ("tu", "AUX"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Endings after an apostrophe, straight and curly.
+            (
+                "Ankara'da ve İzmir’de yaşadı.",
+                &[
+                    ("Ankara'da", "PROPN"),
+                    (" ", "X"),
+                    ("ve", "CCONJ"),
+                    (" ", "X"),
+                    ("İzmir’de", "PROPN"),
+                    (" ", "X"),
+                    ("yaşadı", "VERB"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // An ordinal, a Roman one and a year with an ending.
+            (
+                "II. Mehmed 1453'te, 1. Dünya Savaşı 1914'te.",
+                &[
+                    ("II.", "NUM"),
+                    (" ", "X"),
+                    ("Mehmed", "PROPN"),
+                    (" ", "X"),
+                    ("1453'te", "NUM"),
+                    (",", "PUNCT"),
+                    (" ", "X"),
+                    ("1.", "NUM"),
+                    (" ", "X"),
+                    ("Dünya", "PROPN"),
+                    (" ", "X"),
+                    ("Savaşı", "PROPN"),
+                    (" ", "X"),
+                    ("1914'te", "NUM"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Titles and an initial.
+            (
+                "Prof. Dr. A. Kaya geldi.",
+                &[
+                    ("Prof.", "NOUN"),
+                    (" ", "X"),
+                    ("Dr.", "NOUN"),
+                    (" ", "X"),
+                    ("A.", "PROPN"),
+                    (" ", "X"),
+                    ("Kaya", "PROPN"),
+                    (" ", "X"),
+                    ("geldi", "VERB"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Abbreviations, one of them in brackets.
+            (
+                "Elma, armut vb. meyveler, bkz. Ankara (d. 1923).",
+                &[
+                    ("Elma", "NOUN"),
+                    (",", "PUNCT"),
+                    (" ", "X"),
+                    ("armut", "NOUN"),
+                    (" ", "X"),
+                    ("vb.", "NOUN"),
+                    (" ", "X"),
+                    ("meyveler", "NOUN"),
+                    (",", "PUNCT"),
+                    (" ", "X"),
+                    ("bkz.", "VERB"),
+                    (" ", "X"),
+                    ("Ankara", "PROPN"),
+                    (" ", "X"),
+                    ("(", "PUNCT"),
+                    ("d.", "NOUN"),
+                    (" ", "X"),
+                    ("1923", "NUM"),
+                    (")", "PUNCT"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Percent signs before the number, a decimal comma and a separator of thousands.
+            (
+                "Fiyatı %50, (%1,5) ya da 1.250 lira arttı.",
+                &[
+                    ("Fiyatı", "NOUN"),
+                    (" ", "X"),
+                    ("%50", "NUM"),
+                    (",", "PUNCT"),
+                    (" ", "X"),
+                    ("(", "PUNCT"),
+                    ("%1,5", "NUM"),
+                    (")", "PUNCT"),
+                    (" ", "X"),
+                    ("ya", "CCONJ"),
+                    (" ", "X"),
+                    ("da", "PART"),
+                    (" ", "X"),
+                    ("1.250", "NUM"),
+                    (" ", "X"),
+                    ("lira", "NOUN"),
+                    (" ", "X"),
+                    ("arttı", "VERB"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // A time and a date.
+            (
+                "Toplantı 14:30'da, 14.08.1923'te başladı.",
+                &[
+                    ("Toplantı", "NOUN"),
+                    (" ", "X"),
+                    ("14:30'da", "PROPN"),
+                    (",", "PUNCT"),
+                    (" ", "X"),
+                    ("14.08.1923'te", "NUM"),
+                    (" ", "X"),
+                    ("başladı", "VERB"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Two sentences, and a question word after a space.
+            (
+                "Eve geldi. Sen de geldin mi?",
+                &[
+                    ("Eve", "NOUN"),
+                    (" ", "X"),
+                    ("geldi", "VERB"),
+                    (".", "PUNCT"),
+                    (" ", "X"),
+                    ("Sen", "PRON"),
+                    (" ", "X"),
+                    ("de", "PART"),
+                    (" ", "X"),
+                    ("geldin", "VERB"),
+                    (" ", "X"),
+                    ("mi", "AUX"),
+                    ("?", "PUNCT"),
+                ],
+            ),
+            // The four letters i, and a circumflex.
+            (
+                "Işık, ILIK, İyi ve iyi; kâğıt.",
+                &[
+                    ("Işık", "NOUN"),
+                    (",", "PUNCT"),
+                    (" ", "X"),
+                    ("ILIK", "PROPN"),
+                    (",", "PUNCT"),
+                    (" ", "X"),
+                    ("İyi", "ADJ"),
+                    (" ", "X"),
+                    ("ve", "CCONJ"),
+                    (" ", "X"),
+                    ("iyi", "ADJ"),
+                    (";", "PUNCT"),
+                    (" ", "X"),
+                    ("kâğıt", "NOUN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Quotation marks and three periods.
+            (
+                "“Gel!” dedi, \"gelme...\" demedi.",
+                &[
+                    ("“", "PUNCT"),
+                    ("Gel", "VERB"),
+                    ("!", "PUNCT"),
+                    ("”", "PUNCT"),
+                    (" ", "X"),
+                    ("dedi", "VERB"),
+                    (",", "PUNCT"),
+                    (" ", "X"),
+                    ("\"", "PUNCT"),
+                    ("gelme", "NOUN"),
+                    ("...", "PUNCT"),
+                    ("\"", "PUNCT"),
+                    (" ", "X"),
+                    ("demedi", "VERB"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // A copula that the models do not cut off (see the documentation).
+            (
+                "Burası bir manastırdır.",
+                &[
+                    ("Burası", "PRON"),
+                    (" ", "X"),
+                    ("bir", "DET"),
+                    (" ", "X"),
+                    ("manastırdır", "NOUN"),
                     (".", "PUNCT"),
                 ],
             ),

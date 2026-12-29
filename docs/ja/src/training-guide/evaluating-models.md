@@ -134,6 +134,12 @@ Indonesian-PUD のニュースで学習しています。ゴールドファイ�
 続けて書くため、空白と句読点の前後で切るだけの規則では、test 分割の全体で 55.04% です
 （[ヘブライ語](../language-support/hebrew.md#学習済みモデル)を参照）。
 
+トルコ語も同じプロトコルを使い、UD Turkish-BOUN、Turkish-Tourism、Turkish-FrameNet と、UD Turkish-PUD の
+ニュースで学習しています。ゴールドファイルは PUD の残り半分、Wikipedia の文です。`turkish.model` の単語 F1 は、
+このファイルで 99.39%、BOUN の test 分割で 99.26% です。トルコ語のゴールドデータは、学習データと同じく
+`litsea corpus convert -l turkish` で変換してください。語の切り方が揃っていない、公開されたままの BOUN の test 分割
+では、同じモデルの単語 F1 は 97.61% です（[トルコ語](../language-support/turkish.md#学習済みモデル)を参照）。
+
 古典中国語はここでは文ごとに採点しています。その test 分割は train 分割と作品を
 共有しているため、このスコアはモデルが学習で見た作品に対するものです。学習から
 除いた作品では、`classical_chinese.model` は平均 95.16%、作品ごとには 81.59% から

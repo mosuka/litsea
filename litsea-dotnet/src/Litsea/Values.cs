@@ -58,6 +58,9 @@ public enum Language
 
     /// <summary>Hebrew.</summary>
     Hebrew = 18,
+
+    /// <summary>Turkish.</summary>
+    Turkish = 19,
 }
 
 /// <summary>The languages of the library, and their names.</summary>

@@ -34,7 +34,7 @@
 //!   position starts a word if the weights of its features and the bias add
 //!   up to zero or more.
 //! - A segmentation model of a language whose features ask whether a string is
-//!   a known word (Hebrew) has one more section after `[boundary]`: `[words]`,
+//!   a known word (Hebrew, Turkish) has one more section after `[boundary]`: `[words]`,
 //!   with the words of the training corpus, one per line. Only words of letters,
 //!   digits and combining marks are there, with the marks `"` and `'` inside
 //!   some. A POS model has no such section: its features ask for the words in
@@ -312,7 +312,7 @@ impl Model {
 
     /// Returns the number of words of the training corpus that these features
     /// look up. Only a language whose features ask whether a string is a known
-    /// word (Hebrew) has any.
+    /// word (Hebrew, Turkish) has any.
     #[must_use]
     pub fn num_known_words(&self) -> usize {
         self.boundary.words().len()
@@ -812,7 +812,8 @@ WD1:ל שון\t-2
             (SEGMENTATION, "[end]", "1", "9", "'1' is there instead of '[end]'"),
             (SEGMENTATION, "[end]\n", "[end]\n1\n", "10", "'1' is after the end of the model"),
             (POS, "[end]\n", "[end]\n[end]\n", "18", "'[end]' is after the end of the model"),
-            // A model of Hebrew needs its words, and no other language has any.
+            // A model of Hebrew needs its words, as one of Turkish does, and no
+            // other language has any.
             (WORDS, "[words]\n", "", "8", "'בית' is there instead of '[words]'"),
             (SEGMENTATION, "[end]", "[words]", "9", "'[words]' is there instead of '[end]'"),
             (WORDS, "בית", "עיר", "10", "the word 'עיר' is there twice, or out of order"),

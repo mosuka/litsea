@@ -19,6 +19,11 @@ pub(super) struct Word {
     pub(super) tag: Upos,
     /// Whether the text has a space after the word.
     pub(super) space_after: bool,
+    /// The base form of the word, empty if a token became this word that has
+    /// several in the treebank.
+    pub(super) lemma: String,
+    /// The features of its form (`Case=Loc|Number=Sing`), empty as the lemma.
+    pub(super) features: String,
     /// The line of the file, for messages.
     pub(super) line: usize,
 }
@@ -32,7 +37,9 @@ struct MultiwordToken {
     end: usize,
     space_after: bool,
     line: usize,
+    /// Its words, and what the treebank says of each.
     members: Vec<(String, Upos)>,
+    details: Vec<(String, String)>,
 }
 
 /// The ID of a line.
@@ -63,7 +70,9 @@ impl Id {
 struct Row<'a> {
     id: Id,
     form: &'a str,
+    lemma: &'a str,
     upos: &'a str,
+    features: &'a str,
     space_after: bool,
 }
 
@@ -71,7 +80,7 @@ impl<'a> Row<'a> {
     /// Reads a line. Returns `None` if it is not one of CoNLL-U.
     fn parse(line: &'a str) -> Option<Self> {
         let columns: Vec<&str> = line.split('\t').collect();
-        let [id, form, _, upos, _, _, _, _, _, misc] = columns[..] else {
+        let [id, form, lemma, upos, _, features, _, _, _, misc] = columns[..] else {
             return None;
         };
         if form.trim().is_empty() {
@@ -80,7 +89,9 @@ impl<'a> Row<'a> {
         Some(Row {
             id: Id::parse(id)?,
             form,
+            lemma,
             upos,
+            features,
             space_after: !misc.split('|').any(|item| item == "SpaceAfter=No"),
         })
     }
@@ -158,6 +169,7 @@ pub(super) fn sentences(text: &str) -> Result<Vec<Sentence>, String> {
                     space_after: row.space_after,
                     line: number,
                     members: Vec::new(),
+                    details: Vec::new(),
                 });
             }
             Id::Word(id) => {
@@ -169,22 +181,33 @@ pub(super) fn sentences(text: &str) -> Result<Vec<Sentence>, String> {
                         text: row.form.to_string(),
                         tag,
                         space_after: row.space_after,
+                        lemma: row.lemma.to_string(),
+                        features: row.features.to_string(),
                         line: number,
                     });
                     continue;
                 };
                 token.members.push((row.form.to_string(), tag));
+                token.details.push((row.lemma.to_string(), row.features.to_string()));
                 if id < token.end {
                     continue;
                 }
                 let parts = cut(&token.form, &token.members);
                 let last = parts.len() - 1;
-                words.extend(parts.into_iter().enumerate().map(|(index, (text, tag))| Word {
-                    text,
-                    tag,
-                    space_after: index == last && token.space_after,
-                    line: token.line,
-                }));
+                let mut details = std::mem::take(&mut token.details);
+                if details.len() != parts.len() {
+                    details = vec![Default::default(); parts.len()];
+                }
+                words.extend(parts.into_iter().zip(details).enumerate().map(
+                    |(index, ((text, tag), (lemma, features)))| Word {
+                        text,
+                        tag,
+                        space_after: index == last && token.space_after,
+                        lemma,
+                        features,
+                        line: token.line,
+                    },
+                ));
                 multiword = None;
             }
         }
@@ -200,6 +223,9 @@ pub(super) fn sentences(text: &str) -> Result<Vec<Sentence>, String> {
 /// - If only the acute accents of the first word differ, the token is cut at
 ///   the same places: Spanish `situándose` (`situando` + `se`) gives `situándo`
 ///   and `se`, as `hacerse` gives `hacer` and `se` (issue #474).
+/// - If the first word is the whole token, which is a mistake, and the others
+///   end it, the token is cut before them: UD Turkish-BOUN has `küçüktü` as
+///   `küçüktü` + `tü` in some places (issue #476).
 /// - If the first word is a verb and the token ends with the others, each
 ///   after a hyphen, it is cut before the hyphens: Portuguese `tornou-se`
 ///   (`tornou` + `se`) gives `tornou` and `-se`, and `achá-la` (`achar` + `la`)
@@ -229,7 +255,8 @@ fn cut(form: &str, members: &[(String, Upos)]) -> Vec<(String, Upos)> {
     if rest.is_empty() {
         return whole;
     }
-    if let Some(stem) = stem("").filter(|stem| without_acute(stem) == without_acute(first)) {
+    let is_first = |stem: &&str| first == form || without_acute(stem) == without_acute(first);
+    if let Some(stem) = stem("").filter(is_first) {
         return parts(stem, "");
     }
     if matches!(tag, Upos::VERB | Upos::AUX) {
@@ -320,7 +347,7 @@ mod tests {
 
     #[test]
     fn test_cut() {
-        use Upos::{ADP, ADV, AUX, DET, NOUN, PRON, VERB};
+        use Upos::{ADJ, ADP, ADV, AUX, DET, NOUN, PRON, VERB};
         let mut failures = Vec::new();
         for (form, members, expected) in [
             // The words spell the token.
@@ -350,6 +377,9 @@ mod tests {
             // No cut gives the words.
             ("du", &[("de", ADP), ("le", DET)], &["du/ADP"]),
             ("comigo", &[("com", ADP), ("mim", PRON)], &["comigo/ADP"]),
+            // The first word is the whole token.
+            ("küçüktü", &[("küçüktü", ADJ), ("tü", AUX)], &["küçük/ADJ", "tü/AUX"]),
+            ("onları", &[("onları", PRON), ("onları", PRON)], &["onları/PRON"]),
             // The rest of the token without a start.
             ("se", &[("a", ADV), ("se", PRON)], &["se/ADV"]),
             ("-se", &[("a", VERB), ("se", PRON)], &["-se/VERB"]),

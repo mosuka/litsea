@@ -225,7 +225,9 @@ see [Indonesian](indonesian.md#words-that-meet-without-a-space)).
 Issue #442 added `KW1` and `KW2` for Hebrew, where more than a third of the strings
 between two spaces are two words or more, since short words are written together with
 the next one: they raised the dev Word F1 by 1.79 points on top of `WD1` (see
-[Hebrew](hebrew.md#known-words)).
+[Hebrew](hebrew.md#known-words)). Issue #476 uses them for Turkish without `WD1`, where
+5% of these strings are two words, to find more of them (see
+[Turkish](turkish.md#known-words)).
 As a starting heuristic: if your language's character types have enough
 variety to make WC features informative, include them; if your type
 system is low-entropy (like Korean's/English's dominant "SN"/"A" or
@@ -303,9 +305,21 @@ the German corpus is mended first (`litsea-cli/src/corpus/mend.rs`; see
 [Indonesian](indonesian.md#the-text-of-the-treebanks)).
 Check the numbers too: the Hebrew treebanks have few decimals and few numbers with a
 comma before the thousands, so some of the integers of the corpus are changed into
-them (`litsea-cli/src/corpus/numbers.rs`; see [Hebrew](hebrew.md#numbers)).
+them (`litsea-cli/src/corpus/numbers.rs`; see [Hebrew](hebrew.md#numbers)). The Turkish
+one, whose percent sign stands before the number, has its own forms there (see
+[Turkish](turkish.md#abbreviations-ordinals-and-numbers)).
 
-`scripts/corpus/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`, `fr`, `fr-parisstories`, `fr-rhapsodie`, `es`, `es-gsd`, `pt`, `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks`, `pt-alienista`, `ru`, `ru-taiga`, `de`, `de-pud`, `fa`, `id`, `id-csui`, `id-pud`, `he`, `he-knesset`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no `r2.19` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK, German-PUD and Indonesian-PUD, which have only a test split, it prints the path of the test split.
+Check that the treebank cuts the same form in the same way everywhere, in all of its
+splits and in every treebank that you use: count how often each ending that is a word is
+cut off, and how often not. UD Turkish-BOUN cuts `-ken` off a verb in 86% of the places
+of its train split and in 11% of those of its test split. Trained on this treebank as it
+is, a segmentation model scored a Word F1 of 96.64% on the dev split as it is, and, with
+both cut in one way, 99.19%. If the rule needs more than the word and its tag, such as the
+features of the CoNLL-U file, it belongs into `litsea corpus convert --language`
+(`litsea-cli/src/corpus/turkish.rs`; see [Turkish](turkish.md#one-way-to-cut)), and
+otherwise into `litsea corpus augment`.
+
+`scripts/corpus/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`, `fr`, `fr-parisstories`, `fr-rhapsodie`, `es`, `es-gsd`, `pt`, `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks`, `pt-alienista`, `ru`, `ru-taiga`, `de`, `de-pud`, `fa`, `id`, `id-csui`, `id-pud`, `he`, `he-knesset`, `tr`, `tr-framenet`, `tr-tourism`, `tr-pud`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no `r2.19` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK, German-PUD, Indonesian-PUD and Turkish-PUD, which have only a test split, it prints the path of the test split.
 
 **If the source treebank has multiword tokens (contractions, clitics),
 check how many of them `litsea corpus convert` keeps whole.** UD CoNLL-U

@@ -80,6 +80,8 @@ cargo bench --bench bench -- external_corpus
 | `indonesian-two-stage` | indonesian_pos.model | azab_dan_sengsara.txt |
 | `hebrew` | hebrew.model | tel_aviv.txt |
 | `hebrew-two-stage` | hebrew_pos.model | tel_aviv.txt |
+| `turkish` | turkish.model | kutuk.txt |
+| `turkish-two-stage` | turkish_pos.model | kutuk.txt |
 
 `*-two-stage` ベンチは[二段構成アーキテクチャ](../algorithm/two-stage-tagging.md)
 （#147/#169）と合わせて追加したものです。
@@ -110,6 +112,7 @@ Criterion の `elem/s` 表示がそのまま **chars/sec** として読めます
 | masalek_al_mohsenin.txt | 約 552 KB | مسالک المحسنین（Masālek al-moḥsenin、Abd al-Rahim Talibov、ヒジュラ暦 1323 年 = 1905〜1906 年）、fa.wikisource、パブリックドメイン — 本文を 1 行 1 段落に収め、1977 年の版の編者が加えたもの（序文、脚注、角括弧の中の語）と、献辞、見出しを除いた |
 | azab_dan_sengsara.txt | 約 281 KB | Azab dan Sengsara（Merari Siregar、1920 年。著者は 1941 年没）、id.wikisource、パブリックドメイン — 9 つの章を 1 行 1 段落に収め、見出しと脚注を除いた |
 | tel_aviv.txt | 約 587 KB | תל־אביב（『テル・アビブ』。テオドール・ヘルツルの『Altneuland』の、ナフーム・ソコロフによる翻訳。ワルシャワ、1902 年。訳者は 1936 年没）、[Project Ben-Yehuda](https://github.com/projectbenyehuda/public_domain_dump)、パブリックドメイン — 1,840 段落を 1 行 1 段落に収めた |
+| kutuk.txt | 約 602 KB | オメル・セイフェッティン（1920 年没）の短編 59 編（表題作は「Kütük」）、tr.wikisource、パブリックドメイン — 1 段落 1 行の 3,660 段落。題名と注は除く |
 
 数値は公表されている tokenizer-speed-bench の値と比較可能ですが、方法論の違いに
 より完全には一致しません: Criterion はプロセス内のウォームアップ + サンプリング

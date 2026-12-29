@@ -33,7 +33,7 @@ tags\tADJ ADP ADV ...
 | `dominance` | A word whose most frequent tag has at least this share of its occurrences, in `(0.5, 1.0]`, gets that tag without the classifier |
 | `tags` | The tags that a word can get that is not in the lexicon, separated by spaces |
 | `[boundary]` | The weight of each [feature](../algorithm/feature-extraction.md), and then the bias on a line of its own |
-| `[words]` | The known words, one per line, of a segmentation model whose language uses the [`KW` features](../algorithm/feature-extraction.md#language-specific-features) (Hebrew) |
+| `[words]` | The known words, one per line, of a segmentation model whose language uses the [`KW` features](../algorithm/feature-extraction.md#language-specific-features) (Hebrew and Turkish) |
 | `[lexicon]` | The words of the training corpus, each with how often it had which tag, the most frequent tag first |
 | `[tagger]` | The weights that decide the tag of a word that the lexicon leaves open |
 | `[end]` | The last line of every model. A file without it was cut off |
@@ -123,6 +123,7 @@ Model file sizes vary considerably by model type and language:
 | persian.model | ~390 KB | UD Persian-PerDT |
 | indonesian.model | ~275 KB | UD Indonesian-GSD + Indonesian-CSUI + Indonesian-PUD (the news) |
 | hebrew.model | ~1.3 MB | UD Hebrew-IAHLTwiki + Hebrew-IAHLTknesset |
+| turkish.model | ~684 KB | UD Turkish-BOUN + Turkish-Tourism + Turkish-FrameNet + Turkish-PUD (the news) |
 | japanese_pos.model | ~8.2 MB | UD Japanese-GSD (POS) |
 | chinese_pos.model | ~12 MB | UD Chinese-GSD + Chinese-GSDSimp (POS) |
 | korean_pos.model | ~4.1 MB | UD Korean-GSD (POS) |
@@ -141,6 +142,7 @@ Model file sizes vary considerably by model type and language:
 | persian_pos.model | ~4.5 MB | UD Persian-PerDT (POS) |
 | indonesian_pos.model | ~2.7 MB | UD Indonesian-GSD + Indonesian-CSUI + Indonesian-PUD (the news) (POS) |
 | hebrew_pos.model | ~3.8 MB | UD Hebrew-IAHLTwiki + Hebrew-IAHLTknesset (POS) |
+| turkish_pos.model | ~4.5 MB | UD Turkish-BOUN + Turkish-Tourism + Turkish-FrameNet + Turkish-PUD (the news) (POS) |
 
 The segmentation models (`<language>.model`; see [Pre-trained Models](../pre-trained-models.md)) are ~86 KB-3.7 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte POS models (`*_pos.model`), which also have the lexicon and the weights of every tag.
 

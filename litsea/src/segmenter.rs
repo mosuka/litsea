@@ -620,9 +620,9 @@ impl Segmenter {
     /// returns for them; the compiled scoring tables are not involved, so
     /// this is cheap to change at any time.
     ///
-    /// A Vietnamese, a Persian or a Hebrew segmenter brings the dictionary's
-    /// words to the form it gives its input (#359; see [`UserDictionary`]),
-    /// which rebuilds the dictionary once.
+    /// A Vietnamese, a Persian, a Hebrew or a Turkish segmenter brings the
+    /// dictionary's words to the form it gives its input (#359; see
+    /// [`UserDictionary`]), which rebuilds the dictionary once.
     ///
     /// # Arguments
     /// * `dictionary` - `Some(dictionary)` to apply it, `None` to segment
@@ -674,9 +674,9 @@ impl Segmenter {
     /// merged), and then rewritten if the language says so
     /// ([`Language::rewrite`]): in Vietnamese the tone mark of an open syllable
     /// ending in `oa`, `oe` or `uy` moves to the first vowel, in Persian the
-    /// Arabic letters `ي`, `ى` and `ك` become `ی` and `ک`, and in Hebrew the
-    /// gershayim, the geresh and the curly quotation marks become the ASCII
-    /// ones. `buf.rewritten` records whether either changed anything.
+    /// Arabic letters `ي`, `ى` and `ك` become `ی` and `ک`, and in Hebrew and
+    /// Turkish the gershayim, the geresh and the curly quotation marks become the
+    /// ASCII ones. `buf.rewritten` records whether either changed anything.
     fn packed_context_into(&self, text: &str, buf: &mut SegmentBuffer) {
         buf.char_codes.clear();
         buf.type_ids.clear();
@@ -2205,6 +2205,91 @@ mod tests {
         assert!(diverged.is_empty(), "{diverged:#?}");
     }
 
+    /// Turkish sentences for the packed-path tests (#476): forms of the copula
+    /// and `ki` after a noun, an ending after an apostrophe, the four letters i,
+    /// a circumflex, an ordinal, a Roman one, abbreviations, a percent sign
+    /// before a number, a decimal comma, a time, a run of two spaces, a tab,
+    /// spaces at both ends, a single character and a long run of letters.
+    const TURKISH_SENTENCES: [&str; 11] = [
+        "Dün evdeydim, kitap okuyordum.",
+        "Bahçedeki çiçekler çok güzeldi.",
+        "\"Param yoktu!\" dedi.",
+        "Atatürk'ün annesi Zübeyde Hanım'dı.",
+        "Işık, ILIK ve İzmir; kâğıt",
+        "II. Mehmed 1453'te, 1. Dünya Savaşı (d. 1923) vb.",
+        "Prof. Dr. A. Kaya: %50, 1,5 ve 14:30'da",
+        "iki  boşluk\tve sekme",
+        " evdeki ",
+        "o",
+        "çekoslovakyalılaştıramadıklarımızdanmışsınızçekoslovakyalılaştıramadıklarımızdan",
+    ];
+
+    #[test]
+    fn test_segment_differential_turkish_models() {
+        // turkish.model is tag-free with TW and KW rows and no WC, QW, SY or
+        // WD1 rows (#476). turkish_pos.model has them in stage 1 next to the tag
+        // features, and looks the words of its lexicon up.
+        for (name, tagged) in [("turkish.model", false), ("turkish_pos.model", true)] {
+            let segmenter = Segmenter::new(open(name));
+            let p = &segmenter.packed;
+            assert_eq!(p.has_tag_features, tagged, "{name}");
+            assert!(p.wc.is_empty() && !p.tw.is_empty() && p.qw.is_empty(), "{name}");
+            assert!(p.sy.is_empty() && p.wd.is_empty() && !p.kw.is_empty(), "{name}");
+            assert_segment_matches_reference(&segmenter, &TURKISH_SENTENCES);
+            assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+            assert_segment_into_matches(&segmenter, &TURKISH_SENTENCES);
+        }
+    }
+
+    #[test]
+    fn test_segment_differential_turkish_bench_corpus() {
+        // As for Hebrew: the packed path and the reference agree on the bench
+        // corpus, and so does the same text with curly marks (#476).
+        let text = bundled::corpus_text(Language::Turkish);
+        let lines: Vec<&str> = text.lines().step_by(20).collect();
+        assert!(lines.len() > 150, "Turkish corpus unexpectedly small: {}", lines.len());
+        assert!(lines.iter().filter(|line| line.contains('\'')).count() > 20);
+        let segmenter = Segmenter::new(open("turkish.model"));
+        let mut diverged = Vec::new();
+        for line in lines {
+            // The reference does not rewrite the marks.
+            let ascii = |text: &str| text.replace(['‘', '’'], "'").replace(['“', '”'], "\"");
+            let line = ascii(line);
+            let words = segmenter.segment(&line);
+            if words != segmenter.segment_reference(&line) {
+                diverged.push(("reference", line.clone()));
+            }
+            let typeset = |text: &str| text.replace('"', "”").replace('\'', "’");
+            let expected: Vec<String> = words.iter().map(|word| typeset(word)).collect();
+            if segmenter.segment(&typeset(&line)) != expected {
+                diverged.push(("marks", line));
+            }
+        }
+        assert!(diverged.is_empty(), "{diverged:#?}");
+    }
+
+    #[test]
+    fn test_known_words_without_the_word_template() {
+        // #476: Turkish has KW1 and KW2 without WD1, and a unit ends at an
+        // apostrophe. A form of the copula is cut off a known word, unless the
+        // whole unit is one, and the words of the user are known too.
+        let model = "KW2:di 0-\t2.0\n-1.0\n";
+        let boundary = || BoundaryModel::from_text(model).with_words(["güzel", "kendi", "ken"]);
+        let turkish = || Segmenter::new(Model::new(Language::Turkish, boundary(), None));
+        for (sentence, without, with_words) in [
+            ("güzeldi", vec!["güzel", "di"], vec!["güzel", "di"]),
+            ("kendi", vec!["kendi"], vec!["kendi"]),
+            ("ucuzdu di", vec!["ucuzdu di"], vec!["ucuzdu di"]),
+            ("temizdi", vec!["temizdi"], vec!["temiz", "di"]),
+            ("a’temizdi", vec!["a’temizdi"], vec!["a’temiz", "di"]),
+        ] {
+            assert_eq!(segment_checked(&turkish(), sentence), without, "{sentence}");
+            let segmenter = turkish().with_user_dictionary(dictionary(&["temiz"], None));
+            assert_eq!(segment_checked(&segmenter, sentence), with_words, "{sentence}");
+        }
+        assert_segment_matches_reference(&turkish(), &TURKISH_SENTENCES);
+    }
+
     /// A Hebrew model that cuts `ל` off a word that it knows, one of them `עיר`,
     /// and joins everything else, with the lines `more`.
     fn known_words_segmenter(more: &str) -> Segmenter {
@@ -3545,9 +3630,9 @@ mod tests {
     fn test_user_dictionary_at_unit_boundaries() {
         // #357: in English, Vietnamese, Korean, French (#437), Spanish (#474),
         // Portuguese (#465), Russian (#467), German (#439), Persian (#463),
-        // Indonesian (#444) and Hebrew (#442) an occurrence must start and end
-        // at a unit boundary; SPLIT_ALL makes every character a token, so an
-        // applied word is the only multi-character token.
+        // Indonesian (#444), Hebrew (#442) and Turkish (#476) an occurrence must
+        // start and end at a unit boundary; SPLIT_ALL makes every character a
+        // token, so an applied word is the only multi-character token.
         let split = |language: Language, words: &[&str], gate: Option<f64>, text: &str| {
             let segmenter = synthetic_segmenter(language, SPLIT_ALL)
                 .with_user_dictionary(dictionary(words, gate));
@@ -3570,6 +3655,7 @@ mod tests {
             Language::Persian,
             Language::Indonesian,
             Language::Hebrew,
+            Language::Turkish,
         ] {
             let tag = format!("{language:?}");
             // At the sentence edges, next to spaces and punctuation: applied.
@@ -3650,6 +3736,13 @@ mod tests {
             "Hebrew points",
             split(Language::Hebrew, &["של"], None, "של\u{05B8} של\u{0591} של\u{05AF}"),
             &["ש", "ל", "\u{05B8}", " ", "ש", "ל", "\u{0591}", " ", "ש", "ל", "\u{05AF}"],
+        );
+        // Turkish: the dotless i is a letter of the unit, and the apostrophe
+        // before an ending is not, so the word is found before one (#476).
+        check(
+            "Turkish letters and apostrophe",
+            split(Language::Turkish, &["ab"], None, "ab abı ab'da ab’da"),
+            &["ab", " ", "a", "b", "ı", " ", "ab", "'", "d", "a", " ", "ab", "’", "d", "a"],
         );
         // French: an accented letter is a letter of the unit; an elided
         // word's apostrophe and a narrow no-break space are not.
@@ -4470,7 +4563,7 @@ mod tests {
         // NFC word, NFD input, and the reverse.
         let nfd_word: String = "がぎ".nfd().collect();
         let nfd_text: String = "がぎく".nfd().collect();
-        let cases: [(Language, &str, &str, Vec<String>); 8] = [
+        let cases: [(Language, &str, &str, Vec<String>); 10] = [
             (Language::Japanese, "がぎ", &nfd_text, vec![nfd_word.clone(), "く".to_string()]),
             (
                 Language::Japanese,
@@ -4516,6 +4609,19 @@ mod tests {
                 "צה\"ל",
                 "ב צה\u{201D}ל",
                 ["ב", " ", "צה\u{201D}ל"].map(String::from).to_vec(),
+            ),
+            // Turkish: the curly apostrophe is the ASCII one (#476).
+            (
+                Language::Turkish,
+                "Kur’an",
+                "o Kur'an",
+                ["o", " ", "Kur'an"].map(String::from).to_vec(),
+            ),
+            (
+                Language::Turkish,
+                "Kur'an",
+                "o Kur’an",
+                ["o", " ", "Kur’an"].map(String::from).to_vec(),
             ),
         ];
         for (language, word, sentence, expected) in cases {

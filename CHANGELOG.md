@@ -178,7 +178,30 @@
   `resources/tel_aviv.txt` (Herzl's "Altneuland" in Sokolow's translation, ~587 KB,
   Project Ben-Yehuda).
 
-- The feature templates `KW1` and `KW2` (#442), which only Hebrew uses: they read
+- Turkish (#476): `Language::Turkish` (`turkish`, `tr`) in the library, the CLI,
+  the C API and the ten bindings (`LITSEA_LANGUAGE_TURKISH` = 19 in C,
+  `Language.TURKISH` in Python and Java). The forms of "to be" that Turkish writes
+  together with a noun or an adjective are words of their own, and so is the `ki`
+  of `evdeki`: `güzeldi` (was beautiful) is `güzel` and `di`, while `geliyordu` (was
+  coming) is one word. The segmenter reads curly quotation marks as `"` and `'`,
+  and returns the words as they were written. The models are trained on UD
+  Turkish-BOUN, Turkish-Tourism and Turkish-FrameNet (CC BY-SA 4.0) and the news
+  of UD Turkish-PUD (CC BY-SA 3.0); see the License chapter of the documentation
+  for the sources of their text and the treebanks that were left out.
+  `models/turkish.model` (684 KB, tag-free, not pruned) scores word F1 99.39%
+  on the Wikipedia sentences of PUD and 99.26% on the test split of BOUN, and
+  `models/turkish_pos.model` (4.5 MB, `full`) tagged word F1 83.88% and
+  90.28%. The former are in `resources/eval`. The treebanks do not cut words
+  in one way: the new option `--language turkish` of `litsea corpus convert` does.
+  `litsea corpus augment -l turkish` adds sentences for ordinals (`19.`, `II.`),
+  initials and abbreviations, and changes half of the integers to decimals,
+  percentages, larger numbers, ranges, times and dates.
+  `scripts/corpus/download_udtreebank.sh` takes `tr`, `tr-framenet`, `tr-tourism`
+  and `tr-pud`. The `external_corpus` and `segment_into` benches run both models on
+  `resources/kutuk.txt` (59 short stories of Ömer Seyfettin, ~602 KB, Turkish
+  Wikisource).
+
+- The feature templates `KW1` and `KW2` (#442), which Hebrew and Turkish use: they read
   whether the parts of a run of letters are words that the model knows. A
   segmentation model of such a language has the words of its training corpus in a
   `[words]` section, a POS model uses its lexicon, and the words of a user
@@ -191,12 +214,13 @@
   the scripts that did (see below):
 
   - `convert` reads one or more CoNLL-U files. It names the line of a file
-    that is not CoNLL-U, and does not write over a treebank
+    that is not CoNLL-U, and does not write over a treebank. With `--language
+    turkish`, it cuts the words of the Turkish treebanks in one way (#476)
   - `augment` makes the corpus of a language written with spaces more like
     real text: it attaches the punctuation of tokenized text (Vietnamese),
     rewrites sentences as typeset text (French, Spanish, Russian, German,
-    Indonesian), changes some numbers (Hebrew), and adds sentences from which a
-    model learns common titles (`Prof.`, `Sra.`), initials and other
+    Indonesian), changes some numbers (Hebrew, Turkish), and adds sentences from
+    which a model learns common titles (`Prof.`, `Sra.`), initials and other
     abbreviations (#501)
   - `join` puts some sentences into one line, for training, or for scoring a
     model on lines of several sentences (#501)
@@ -278,8 +302,8 @@
 
 - The English, Korean and Vietnamese models, for segmentation and POS, are
   trained with some of the training sentences joined into one line, as are the
-  new French, Spanish, Portuguese, Russian, German, Persian, Indonesian and
-  Hebrew ones (#501), and
+  new French, Spanish, Portuguese, Russian, German, Persian, Indonesian,
+  Hebrew and Turkish ones (#501), and
   cut the period that ends a sentence inside a line: `english.model` split `I went
   home. She stayed.` with `home.` as one word. On the test splits with up to five
   sentences per line, word F1 rose from 94.54% to 98.50% in English, from

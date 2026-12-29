@@ -1065,6 +1065,7 @@ mod tests {
             (Language::Persian, with(&tw)),
             (Language::Indonesian, with(&tw)),
             (Language::Hebrew, with(&tw)),
+            (Language::Turkish, with(&tw)),
         ];
         let languages: Vec<Language> = expected.iter().map(|(language, _)| *language).collect();
         assert_eq!(languages, Language::ALL, "a language has no expected templates");
@@ -1091,12 +1092,13 @@ mod tests {
             assert_eq!(language.templates().sy, vietnamese || tibetan, "{language}");
             assert_eq!(language.templates().sy_wide, tibetan, "{language}");
             // WD1 is outside TEMPLATES too; only Persian (#463), Indonesian
-            // (#444) and Hebrew (#442) use it, and the last of them KW1 and KW2
-            // as well.
+            // (#444) and Hebrew (#442) use it. KW1 and KW2 are for Hebrew and
+            // Turkish (#476), and only Hebrew has marks inside a unit.
             let hebrew = language == Language::Hebrew;
+            let kw = hebrew || language == Language::Turkish;
             let wd = matches!(language, Language::Persian | Language::Indonesian) || hebrew;
             assert_eq!(language.templates().wd, wd, "{language}");
-            assert_eq!(language.templates().kw, hebrew, "{language}");
+            assert_eq!(language.templates().kw, kw, "{language}");
             assert_eq!(language.templates().unit_marks, hebrew, "{language}");
             let joint = vietnamese || language == Language::Lao;
             assert_eq!(language.joint_spaces(), joint, "{language}");
@@ -1420,8 +1422,11 @@ mod tests {
             (Language::English, "WD1:a b"),
             // A unit has no gap at its edge
             (Language::Persian, "WD1:ab "),
-            // KW1 and KW2 are part of the Hebrew set only
+            // KW1 and KW2 are part of the Hebrew and Turkish sets only
             (Language::Persian, "KW1:a 00"),
+            // Turkish has them without WD1, and no mark inside a unit
+            (Language::Turkish, "WD1:a b"),
+            (Language::Turkish, "KW1:a\"b 00"),
             // A state that there is not
             (Language::Hebrew, "KW2:a 05"),
             // Unknown prefix
@@ -1459,6 +1464,9 @@ mod tests {
         assert!(FeatureParser::new(Language::Persian).is_feature("WD1:a b"));
         let mut hebrew = FeatureParser::new(Language::Hebrew);
         assert!(["WD1:a b", "KW1:a 00", "KW2:* 3-"].iter().all(|f| hebrew.is_feature(f)));
+        assert!(hebrew.is_feature("KW1:a\"b 00"));
+        let mut turkish = FeatureParser::new(Language::Turkish);
+        assert!(["TW1:abc", "KW1:a 00", "KW2:* 3-"].iter().all(|f| turkish.is_feature(f)));
     }
 
     #[test]
@@ -1574,6 +1582,11 @@ mod tests {
         };
         let packed = PackedModel::build(hebrew, without, &model);
         assert!(packed.kw.is_empty() && !packed.wd.is_empty());
+        assert_eq!(packed.uw.len(), 1);
+        // Turkish has them without WD1 (#476).
+        let turkish = Language::Turkish;
+        let packed = PackedModel::build(turkish, turkish.templates(), &model);
+        assert!(!packed.kw.is_empty() && packed.wd.is_empty());
         assert_eq!(packed.uw.len(), 1);
     }
 

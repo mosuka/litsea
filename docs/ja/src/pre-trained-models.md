@@ -440,6 +440,26 @@ dev 分割での選択、学習に使っていないツリーバンクでのス�
 その test 分割から 1 つの記事を除いたものです。dev 分割での選択とテキストの出所は
 [ヘブライ語](language-support/hebrew.md)を参照してください。
 
+### turkish.model
+
+| プロパティ | 値 |
+|----------|-------|
+| 言語 | トルコ語（Türkçe） |
+| 学習コーパス | UD Turkish-BOUN と UD Turkish-Tourism の train、UD Turkish-FrameNet、UD Turkish-PUD のニュース（空白保持 TSV コーパス、26,421 文）。語の切り方を揃え、BOUN に略語のための 4,920 文を足して 322 の数を変え、一部の文を 1 行につないだもの（24,028 行） |
+| エポック数 | 10 |
+| 特徴量テンプレート | タグなし（pointwise）、ベーステンプレート、`TW` 文字 trigram、文字列の部分が知っている語かを読む `KW1` と `KW2`: WC 特徴量なし |
+| 剪定後の特徴量数 | 剪定なし（9,866 特徴量と、知っている語 40,408） |
+| 単語 F1（held-out） | 99.39%（PUD の Wikipedia）、99.26%（BOUN） |
+| 境界 F1（held-out） | 99.77%（PUD の Wikipedia）、99.71%（BOUN） |
+| ファイルサイズ | 約 684 KB |
+
+トルコ語は空白を入れて書くため、このモデルは英語と同じく空白保持コーパスで学習・評価しています
+（issue #476）。名詞や形容詞の後の「〜である」にあたる語の活用形と、`evdeki`（家にあるもの）の `ki` は、前に
+空白がなくても別の 1 語です: `güzeldi`（美しかった）は `güzel` と `di` に分かれます。ツリーバンクの切り方は
+揃っていないので、`litsea corpus convert -l turkish` で揃えます。ゴールドデータも同じです。ゴールドファイルは、
+UD Turkish-PUD の Wikipedia の 500 文です。取り分けたデータでの選択とテキストの出所は
+[トルコ語](language-support/turkish.md)を参照してください。
+
 ## 学習手順
 
 各言語のページに、データのダウンロードから 2 つのモデルを作るまでの、コピーして流せる
@@ -473,12 +493,13 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 | [ペルシア語](language-support/persian.md#モデルを作る) | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
 | [インドネシア語](language-support/indonesian.md#モデルを作る) | `--epochs 20 --tag-free` | `--epochs 20 --stage2-features full` |
 | [ヘブライ語](language-support/hebrew.md#モデルを作る) | `--epochs 40 --tag-free` | `--epochs 40 --stage2-features full` |
+| [トルコ語](language-support/turkish.md#モデルを作る) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
 
 1 つのコーパスから、その言語の両方のモデルができます。`--pos` を付けなければ、
 `litsea train` はタグを使いません。ラオ語だけは、含む文の違う 2 つのコーパスがあります。
 
 同梱モデルは、各ページのコマンドで作りました。もう一度流すと、バイト単位で同じファイルが
-できます（issue #504。Linux で確認）。11 の言語のコーパスの無作為な選択は
+できます（issue #504。Linux で確認）。12 の言語のコーパスの無作為な選択は
 シードで決まり、指定しなければ 0 です。別のシードではスコアが少し変わります。シード 0〜7
 では、`vietnamese.model` の test 分割での単語 F1 は 90.79%〜90.94% でした。
 
@@ -494,12 +515,12 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 既定で clone する UD リリース r2.19 から作ります。
 
 韓国語・英語・ベトナム語・フランス語・スペイン語・ポルトガル語・ロシア語・ドイツ語・
-ペルシア語・インドネシア語・ヘブライ語のコーパスは、最後に [`litsea corpus join`](litsea-cli/corpus.md#corpus-join)
-を通し、一部の文を 1 行につなぎます。韓国語とペルシア語以外は、その前に
+ペルシア語・インドネシア語・ヘブライ語・トルコ語のコーパスは、最後に
+[`litsea corpus join`](litsea-cli/corpus.md#corpus-join) を通し、一部の文を 1 行につなぎます。韓国語とペルシア語以外は、その前に
 [`litsea corpus augment`](litsea-cli/corpus.md#corpus-augment) を通し、一部の文を
 書き換え、`Prof.` などの敬称のための文を足します（issue #501。[コーパスの準備](training-guide/preparing-corpus.md#ツリーバンクにないもの)を参照）。
 ヘブライ語では、代わりに一部の数を変えます。
-ロシア語、ドイツ語、ペルシア語、インドネシア語、ヘブライ語以外のエポック数と特徴量セットは、文をつなぎ、敬称のための文を足す前に、
+ロシア語、ドイツ語、ペルシア語、インドネシア語、ヘブライ語、トルコ語以外のエポック数と特徴量セットは、文をつなぎ、敬称のための文を足す前に、
 1 行 1 文のコーパスで選んだもので、選び直していません。
 
 ## タグなし（pointwise）モデル
@@ -571,8 +592,8 @@ UD Chinese-GSD の train 分割を学習データに含め、それぞれの側�
 設定はタグなしのモデルの中だけで選びました
 （[フランス語](language-support/french.md#設定の選び方)を参照）。
 古典チベット語、スペイン語、ポルトガル語、ロシア語、ドイツ語、ペルシア語、インドネシア語、
-ヘブライ語も同じで、`classical_tibetan.model`、`spanish.model`、`portuguese.model`、`russian.model`、
-`german.model`、`persian.model`、`indonesian.model`、`hebrew.model` はタグなしで同梱しており、設定はタグなしの
+ヘブライ語、トルコ語も同じで、`classical_tibetan.model`、`spanish.model`、`portuguese.model`、`russian.model`、
+`german.model`、`persian.model`、`indonesian.model`、`hebrew.model`、`turkish.model` はタグなしで同梱しており、設定はタグなしの
 モデルの中だけで選びました。
 ベトナム語は表にありません: セグメンターが空白の前後の 2 つのすき間を
 まとめて判定し、それには pointwise のモデルが必要なため、`vietnamese.model`
@@ -601,7 +622,7 @@ UD Chinese-GSD の train 分割を学習データに含め、それぞれの側�
 held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して `litsea evaluate` で測定した
 単語 / タグ付き単語 F1 です（[モデルの評価](training-guide/evaluating-models.md)を
 参照）。広東語の行は、`cantonese.model` と同じく、UD Cantonese-HK の文書を学習から
-除いて測ったもので、ラオ語の行は HVULao_NLP の test 分割で、フランス語の行は UD French-GSD の test 分割で、スペイン語の行は UD Spanish-GSD と Spanish-AnCora の test 分割で、ポルトガル語の行は UD Portuguese-Alienista と -Porttinari の test 分割で、ロシア語の行は UD Russian-GSD と -Taiga の test 分割で、ドイツ語の行は UD German-PUD と、UD German-GSD の test 分割で、ペルシア語の行は UD Persian-PerDT の test 分割で、インドネシア語の行は UD Indonesian-PUD と、UD Indonesian-GSD と -CSUI の test 分割で、ヘブライ語の行は UD Hebrew-IAHLTwiki と -IAHLTknesset の test 分割で、古典チベット語の行は `classical_tibetan.model` と同じく学習から除いたテキストで測ったものです。日本語や中国語のような言語は空白を使わずに表記される
+除いて測ったもので、ラオ語の行は HVULao_NLP の test 分割で、フランス語の行は UD French-GSD の test 分割で、スペイン語の行は UD Spanish-GSD と Spanish-AnCora の test 分割で、ポルトガル語の行は UD Portuguese-Alienista と -Porttinari の test 分割で、ロシア語の行は UD Russian-GSD と -Taiga の test 分割で、ドイツ語の行は UD German-PUD と、UD German-GSD の test 分割で、ペルシア語の行は UD Persian-PerDT の test 分割で、インドネシア語の行は UD Indonesian-PUD と、UD Indonesian-GSD と -CSUI の test 分割で、ヘブライ語の行は UD Hebrew-IAHLTwiki と -IAHLTknesset の test 分割で、トルコ語の行は UD Turkish-PUD と、UD Turkish-BOUN の test 分割で、古典チベット語の行は `classical_tibetan.model` と同じく学習から除いたテキストで測ったものです。日本語や中国語のような言語は空白を使わずに表記される
 ため、コーパスと実際の入力は同一のものです。ほかの言語のテキストには、語と語の間（韓国語、英語）、
 音節と音節の間（ベトナム語）、句と句の間（タイ語）などに空白があります。これらの言語（[言語間の違い](language-support/overview.md#言語間の違い)を参照）は
 **空白保持**コーパス（issue #198）で学習・評価して
@@ -640,7 +661,8 @@ held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して `li
 40 エポックも互角でした（issue #439）。`persian_pos.model` は 20 エポックで、dev split では
 10 エポックを上回り、40 エポックと互角でした（issue #463）。`indonesian_pos.model` は 20 エポックで、
 10 エポックと 50 エポックも互角でした（issue #444）。`hebrew_pos.model` は 40 エポックで、dev 分割では
-10 エポックと 20 エポックも互角でした（issue #442）。再学習の際、
+10 エポックと 20 エポックも互角でした（issue #442）。`turkish_pos.model` は 10 エポックで、BOUN の
+dev split では 20 エポックにしても上がりませんでした（issue #476）。再学習の際、
 一発の低エポック実行ではこのアーキテクチャの到達可能な品質を過小評価する
 ことになります
 （[方法論についての注記](algorithm/two-stage-tagging.md#方法論についての注記-十分な学習エポック数を使う)を参照）。
@@ -1018,6 +1040,24 @@ stage 1 は、`hebrew.model` と同じく `TW`・`WD1`・`KW1`・`KW2` を使い
 特徴量セットとエポック数は、dev 分割で選びました（issue #442）: タグ付き単語 F1 で `full` は `balanced` を、
 IAHLTwiki で 0.36 ポイント（標準誤差 0.14）上回り、IAHLTknesset では同じ程度でした。
 [ヘブライ語](language-support/hebrew.md#品詞推定)を参照してください。
+
+### turkish_pos.model
+
+| プロパティ | 値 |
+|----------|-------|
+| 言語 | トルコ語（Türkçe） |
+| 学習コーパス | `turkish.model` のコーパス（UD Turkish-BOUN、Turkish-Tourism、Turkish-FrameNet と、Turkish-PUD のニュース、24,028 行、空白保持 TSV プロトコル） |
+| エポック数 | 10 |
+| stage-2 特徴量セット | `full` |
+| 単語 F1（held-out） | 99.57%（PUD の Wikipedia）、99.34%（BOUN） |
+| タグ付き単語 F1（held-out） | 83.88%（PUD の Wikipedia）、90.28%（BOUN） |
+| スループット | 未計測 |
+| ファイルサイズ | 約 4.5 MB |
+
+stage 1 は、`turkish.model` と同じく `TW`・`KW1`・`KW2` を使います。知っている語は、語彙表の語です。
+特徴量セットとエポック数は、取り分けたデータで選びました（issue #476）: BOUN の dev 分割のタグ付き単語 F1 で、
+`full` は `balanced` を 0.74 ポイント（標準誤差 0.17）上回りました。
+[トルコ語](language-support/turkish.md#品詞推定)を参照してください。
 
 #### 使用方法
 

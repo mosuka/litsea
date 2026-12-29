@@ -34,6 +34,7 @@ mod russian;
 mod spanish;
 mod spec;
 mod thai;
+mod turkish;
 mod vietnamese;
 
 pub(crate) use char_class::{DIGIT_TYPE_ID, LATIN_TYPE_ID, OTHER_TYPE_ID};
@@ -166,6 +167,13 @@ pub enum Language {
     /// string is one. The other quotation marks and apostrophes (`״`, `׳`, `”`)
     /// are read as `"` and `'` (issue #442).
     Hebrew,
+    /// Turkish (Türkçe): words are written with spaces between them. A form of
+    /// the copula attached to a noun or an adjective is a word of its own
+    /// (`güzel|di`), and so is `ki` (`evde|ki`); after the tense of a verb it is
+    /// not (`geliyordu`), and neither are the other endings (`Ankara'da`). An
+    /// ordinal and an abbreviation keep their period (`19.`, `Dr.`), and a
+    /// percentage its sign (`%50`) (issue #476).
+    Turkish,
 }
 
 impl fmt::Display for Language {
@@ -216,6 +224,7 @@ impl Language {
         Language::Persian,
         Language::Indonesian,
         Language::Hebrew,
+        Language::Turkish,
     ];
 
     /// Returns the settings of the language.
@@ -242,6 +251,7 @@ impl Language {
             Language::Persian => &persian::SPEC,
             Language::Indonesian => &indonesian::SPEC,
             Language::Hebrew => &hebrew::SPEC,
+            Language::Turkish => &turkish::SPEC,
         }
     }
 

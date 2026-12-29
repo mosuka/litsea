@@ -1,62 +1,117 @@
-//! Writing some of the integers of a corpus with a decimal point, with a comma
-//! before the thousands or as a range.
+//! Writing some of the integers of a corpus in the other forms that numbers
+//! have in the language: with a decimal mark, with a mark before the
+//! thousands, as a range and so on.
 
 use litsea::Upos;
 
 use super::random::Random;
 use super::{Line, Token};
 
-/// Writes integers of a line as `7.3`, `7,315` or `7–9` instead of `7`
-/// (issue #442).
+/// The forms that the integers of a language are written in.
 ///
-/// The training data of Hebrew have 120 numbers with a point or a comma inside
-/// and more with one after them, at the end of a clause, and 63 ranges. Models
-/// trained on them cut up to 4% of such numbers in the Hebrew Wikipedia in two,
-/// and 12% of the ranges not into three words. No sentence is added for them:
-/// the words of a copied one would no longer be new ones for `KW1` and `KW2` in
-/// training.
+/// In a form, `#` stands for the integer and `9` for a new digit. A `-` is a
+/// hyphen or an en dash, and another number of as many digits follows it. The
+/// mark of a range and a bracket are words of their own.
+#[derive(Debug)]
+pub(super) struct Forms {
+    /// Those of an integer of up to three digits.
+    numbers: &'static [&'static str],
+    /// Those of an integer of four digits. It is mostly a year, which has
+    /// neither decimals nor a mark before the thousands.
+    years: &'static [&'static str],
+    /// The tag of the mark of a range.
+    range: Upos,
+}
+
+/// The forms of Hebrew (issue #442).
 ///
-/// A range is three words, and its mark a symbol, as in most of those of UD
-/// Hebrew-IAHLTwiki.
+/// The training data have 120 numbers with a point or a comma inside and more
+/// with one after them, at the end of a clause, and 63 ranges. Models trained
+/// on them cut up to 4% of such numbers in the Hebrew Wikipedia in two, and 12%
+/// of the ranges not into three words. No sentence is added for them: the words
+/// of a copied one would no longer be new ones for `KW1` and `KW2` in training.
+///
+/// The mark of a range is a symbol, as most of those of UD Hebrew-IAHLTwiki.
+pub(super) const HEBREW: Forms = Forms {
+    numbers: &["#-", "#-", "#,999", "#,999", "#.9"],
+    years: &["#-"],
+    range: Upos::SYM,
+};
+
+/// The forms of Turkish (issue #476), which has the comma and the period the
+/// other way round, and the percent sign before the number.
+///
+/// The train split of UD Turkish-BOUN has six percentages, none of them in
+/// brackets, and one number with a decimal comma.
+pub(super) const TURKISH: Forms = Forms {
+    numbers: &["#-", "#.999", "#,9", "#,99", "%#", "%#,9", "(%#)", "(%#,9)", "#:99", "#.99"],
+    years: &["#-", "99.99.#"],
+    range: Upos::PUNCT,
+};
+
+/// Writes integers of a line in other forms.
 ///
 /// # Arguments
 /// * `line` - The line.
+/// * `forms` - The forms of the language.
 /// * `share` - The share of the integers to change.
 /// * `random` - Chooses the integers, the forms and the new digits.
-pub(super) fn vary<'a>(line: &[Token<'a>], share: f64, random: &mut Random) -> Line<'a> {
+pub(super) fn vary<'a>(
+    line: &[Token<'a>],
+    forms: &Forms,
+    share: f64,
+    random: &mut Random,
+) -> Line<'a> {
     let mut result = Line::with_capacity(line.len());
     for (index, token) in line.iter().enumerate() {
         if !can_change(line, index) || !random.chance(share) {
             result.push(token.clone());
             continue;
         }
-        let number = &*token.word;
-        // A number of four digits is mostly a year, which has neither a point
-        // nor a comma.
-        let form = if number.len() == 4 { 0 } else { random.below(5) };
-        match form {
-            0 | 1 => {
+        let form = match if token.word.len() == 4 { forms.years } else { forms.numbers } {
+            [only] => only,
+            several => random.choice(several),
+        };
+        write(form, token, forms.range, random, &mut result);
+    }
+    result
+}
+
+/// Writes an integer in a form of [`Forms`] to the end of `result`.
+fn write<'a>(
+    form: &str,
+    integer: &Token<'a>,
+    range: Upos,
+    random: &mut Random,
+    result: &mut Line<'a>,
+) {
+    let number = &*integer.word;
+    let mark = |mark: &'static str, tag| Token::new(mark, integer.tag.map(|_| tag));
+    let mut word = String::new();
+    for c in form.chars() {
+        match c {
+            '#' => word.push_str(number),
+            '9' => word.push_str(&digits(1, random)),
+            '-' => {
                 // `1948–1954`, but any two numbers of fewer digits.
                 let end = match number.len() {
                     4 => format!("{}{}", &number[..2], digits(2, random)),
                     len => digits(len, random),
                 };
-                let mark = *random.choice(&["-", "–"]);
-                result.push(token.clone());
-                result.push(Token::new(mark, token.tag.map(|_| Upos::SYM)));
-                result.push(Token::new(end, token.tag));
+                result.push(Token::new(std::mem::replace(&mut word, end), integer.tag));
+                result.push(mark(random.choice(&["-", "–"]), range));
             }
-            2 | 3 => {
-                let word = format!("{number},{}", digits(3, random));
-                result.push(Token::new(word, token.tag));
+            '(' => result.push(mark("(", Upos::PUNCT)),
+            ')' => {
+                result.push(Token::new(std::mem::take(&mut word), integer.tag));
+                result.push(mark(")", Upos::PUNCT));
             }
-            _ => {
-                let word = format!("{number}.{}", digits(1, random));
-                result.push(Token::new(word, token.tag));
-            }
+            _ => word.push(c),
         }
     }
-    result
+    if !word.is_empty() {
+        result.push(Token::new(word, integer.tag));
+    }
 }
 
 /// Returns a string of random digits.
@@ -90,7 +145,7 @@ mod tests {
     use crate::corpus::testing::{line, text};
 
     /// The texts that the seeds give, with a `9` for every digit that is new.
-    fn shapes(sentence: &str, share: f64) -> BTreeSet<String> {
+    fn shapes(sentence: &str, forms: &Forms, share: f64) -> BTreeSet<String> {
         let tabs = sentence.replace('|', "\t");
         let line = line(&tabs);
         // The sentence up to its number, and the number.
@@ -100,7 +155,7 @@ mod tests {
         let kept = start + if end == 4 { 0 } else { end };
         (0..60)
             .map(|seed| {
-                let new = text(&vary(&line, share, &mut Random::new(seed, "test")));
+                let new = text(&vary(&line, forms, share, &mut Random::new(seed, "test")));
                 let new = new.replace('\t', "|");
                 let (old, new) = new.split_at(kept.min(new.len()));
                 let new = new.chars().map(|c| if c.is_ascii_digit() { '9' } else { c });
@@ -109,10 +164,32 @@ mod tests {
             .collect()
     }
 
+    /// Checks the ends that the sentences can get, from their number on. One
+    /// without any stays as it is.
+    fn check(forms: &Forms, cases: &[(&str, Vec<&str>)]) {
+        let mut failures = Vec::new();
+        for (sentence, expected) in cases {
+            let same = shapes(sentence, forms, 0.0);
+            if same.len() != 1 {
+                failures.push(format!("{sentence}: changed with a share of 0"));
+            }
+            let start = sentence.find(|c: char| c.is_ascii_digit()).unwrap();
+            let mut expected: BTreeSet<String> =
+                expected.iter().map(|end| format!("{}{end}", &sentence[..start])).collect();
+            if expected.is_empty() {
+                expected = same;
+            }
+            let got = shapes(sentence, forms, 1.0);
+            if got != expected {
+                failures.push(format!("{sentence}: {got:?}, not {expected:?}"));
+            }
+        }
+        assert!(failures.is_empty(), "{failures:#?}");
+    }
+
     #[test]
     fn test_vary() {
-        let mut failures = Vec::new();
-        for (sentence, expected) in [
+        let cases = [
             ("20| |איש", vec!["20,999| |איש", "20.9| |איש", "20|-|99| |איש", "20|–|99| |איש"]),
             ("עלה| |ל|-|500", vec!["500,999", "500.9", "500|-|999", "500|–|999"]),
             (
@@ -141,30 +218,51 @@ mod tests {
             ("20|%| |איש", vec![]),
             ("עלה| |20|.", vec![]),
             ("ב|20| |איש", vec![]),
+        ];
+        check(&HEBREW, &cases);
+    }
+
+    /// Turkish has a word before the number in some forms.
+    #[test]
+    fn test_vary_turkish() {
+        for (number, expected) in [
+            (
+                "7/NUM",
+                vec![
+                    "9/NUM -/PUNCT 9/NUM",
+                    "9/NUM –/PUNCT 9/NUM",
+                    "9.999/NUM",
+                    "9,9/NUM",
+                    "9,99/NUM",
+                    "%9/NUM",
+                    "%9,9/NUM",
+                    "(/PUNCT %9/NUM )/PUNCT",
+                    "(/PUNCT %9,9/NUM )/PUNCT",
+                    "9:99/NUM",
+                    "9.99/NUM",
+                ],
+            ),
+            (
+                "1948/NUM",
+                vec!["9999/NUM -/PUNCT 9999/NUM", "9999/NUM –/PUNCT 9999/NUM", "99.99.9999/NUM"],
+            ),
         ] {
-            let same = shapes(sentence, 0.0);
-            if same.len() != 1 {
-                failures.push(format!("{sentence}: changed with a share of 0"));
-            }
-            let start = sentence.find(|c: char| c.is_ascii_digit()).unwrap();
-            let mut expected: BTreeSet<String> =
-                expected.iter().map(|end| format!("{}{end}", &sentence[..start])).collect();
-            if expected.is_empty() {
-                expected = same;
-            }
-            let got = shapes(sentence, 1.0);
-            if got != expected {
-                failures.push(format!("{sentence}: {got:?}, not {expected:?}"));
-            }
+            let line = line(number);
+            let shapes: BTreeSet<String> = (0..200)
+                .map(|seed| {
+                    let new = text(&vary(&line, &TURKISH, 1.0, &mut Random::new(seed, "test")));
+                    new.replace('\t', " ").replace(|c: char| c.is_ascii_digit(), "9")
+                })
+                .collect();
+            assert_eq!(shapes, expected.into_iter().map(str::to_string).collect());
         }
-        assert!(failures.is_empty(), "{failures:#?}");
     }
 
     #[test]
     fn test_the_century_of_a_range_stays() {
         let years = line("1948");
         for seed in 0..20 {
-            let range = vary(&years, 1.0, &mut Random::new(seed, "test"));
+            let range = vary(&years, &HEBREW, 1.0, &mut Random::new(seed, "test"));
             assert_eq!(range[0].word, "1948");
             assert!(range[2].word.len() == 4 && range[2].word.starts_with("19"), "{range:?}");
         }
@@ -175,7 +273,7 @@ mod tests {
         let sentence = vec!["20"; 2000].join("\t \t");
         let line = line(&sentence);
         let words = |seed| -> Vec<String> {
-            let new = vary(&line, 0.25, &mut Random::new(seed, "test"));
+            let new = vary(&line, &HEBREW, 0.25, &mut Random::new(seed, "test"));
             new.iter().filter(|t| !t.is_space()).map(|t| t.word.to_string()).collect()
         };
         let new = words(0);
