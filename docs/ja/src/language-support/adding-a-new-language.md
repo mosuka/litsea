@@ -361,7 +361,7 @@ litsea evaluate models/english_pos.model resources/eval/english_ewt_test.tsv
 | `algorithm/character-type-classification.md`（英語と日本語） | 「言語間の比較」の、言語の行 | `test_the_documentation_has_the_character_types_of_every_language` |
 | `pre-trained-models.md`（英語と日本語） | モデルごとの節 | `test_the_documentation_has_every_model` |
 | `pre-trained-models.md`（英語と日本語） | 「学習手順」の表の、言語の行。下の節へのリンクを付ける | `test_every_language_has_the_commands_of_its_models` |
-| `language-support/<language>.md`（英語と日本語） | 「モデルを作る」の節と、その 5 つの手順。[ドイツ語](german.md#モデルを作る)のページと同じ形にする。新しい clone でコマンドを流し、`models/` のファイルとバイト単位で同じものができることを確かめる | `test_every_language_has_the_commands_of_its_models`（コマンドの実行は除く） |
+| `language-support/<language>.md`（英語と日本語） | 「モデルを作る」の節と、その 5 つの手順。[ドイツ語](german.md#モデルを作る)のページと同じ形にする。コマンドは、`models/` のファイルとバイト単位で同じものを作らなければならない。`make check-models LANGUAGES=<language>` が手順 2〜4 を実行して、ファイルを比べる | `test_every_language_has_the_commands_of_its_models` と、CI と各リリースで動く `make check-models` |
 
 **その言語のために書くテスト**（書かなくても、ほかのテストは失敗しません）:
 

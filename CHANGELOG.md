@@ -337,6 +337,11 @@
   `russian_pos.model` is trained in 2.7 GB, in place of 33.6 GB, and the other
   bundled models in 1.5 GB or less. The models are the same, byte for byte.
 
+- A release trains the bundled models with its own code and attaches what it
+  made, after a comparison with `models/`, byte for byte (#529). The CI does
+  the same for a change of the training or of the models, and `make
+  check-models` by hand.
+
 ### Changed (breaking)
 
 - A model file names its language and says whether it gives POS tags, so
@@ -540,6 +545,12 @@
   `download_tibetan.sh`, `download_wikidump.sh`, `corpus_hvulao.py`,
   `corpus_tibetan.py`, `corpus_wikidump.sh` and `split_sentences.sh`. The
   scripts that build, test and release the bindings stay in `scripts/`.
+
+- The models of a release have its tag in their names (#529):
+  `litsea-japanese-v0.21.0.model`, in place of `japanese.model`. The URL of a
+  model is `https://github.com/mosuka/litsea/releases/download/<tag>/` with
+  `litsea-<model>-<tag>.model` after it. The files of earlier releases, and
+  those in `models/`, keep their names.
 
 ### Fixed
 

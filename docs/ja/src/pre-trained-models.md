@@ -7,14 +7,18 @@ Litsea は `models/` ディレクトリに複数の事前学習済みモデル�
 モデルはリポジトリの [`models/`](https://github.com/mosuka/litsea/tree/main/models) ディレクトリにあります。加えて、各リリースでは、すべての言語モデルを個別のアセットとして添付しています。
 
 ```text
-https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model
-https://github.com/mosuka/litsea/releases/download/<tag>/japanese_pos.model
+https://github.com/mosuka/litsea/releases/download/<tag>/litsea-japanese-<tag>.model
+https://github.com/mosuka/litsea/releases/download/<tag>/litsea-japanese_pos-<tag>.model
 ...
 ```
 
+`<tag>` は `v1.2.3` のようなリリースのタグです。Litsea 0.20 以前のリリースでは、`japanese.model` のように `models/` と同じ名前です。
+
+これらのファイルは、リリースのときに学習して作ります。そのバージョンのコードで、各言語のページにあるコマンド（[学習手順](#学習手順)）を実行し、1 つでも `models/` のファイルと 1 バイト単位で一致しなければ、リリースを中止します（[#529](https://github.com/mosuka/litsea/issues/529)）。
+
 これらの URL はリリースごとに固定で、必要な言語だけを取得できます（1 つあたり 86KB〜16MB）。これにより次の 2 つが可能になります。
 
-- CLI は URL を直接受け取れます（CLI は常に `remote_model` feature 付きでビルドされます）。ライブラリも `remote_model` feature を有効にすれば受け取れます: `litsea segment https://github.com/mosuka/litsea/releases/download/<tag>/japanese.model`
+- CLI は URL を直接受け取れます（CLI は常に `remote_model` feature 付きでビルドされます）。ライブラリも `remote_model` feature を有効にすれば受け取れます: `litsea segment https://github.com/mosuka/litsea/releases/download/<tag>/litsea-japanese-<tag>.model`
 - `fromUri` を持たない [WebAssembly バインディング](bindings/wasm.md)でも、ページ側で `fetch` してバイト列を `Segmenter.fromBytes` に渡せます
 
 モデルは、使っている Litsea と同じ版のリリースのものを使ってください。モデルの形式は版によって変わることがあり、Litsea 0.20 以前のモデルは読み込めません（[互換性](advanced/model-file-format.md#互換性)を参照）。また、`main` ではなくリリースタグを指定しておくと、デプロイ先のモデル重みが固定されます。モデルはリリース間で再学習されることがあり、held-out スコアもそれに伴って変わります。
@@ -499,7 +503,10 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 `litsea train` はタグを使いません。ラオ語だけは、含む文の違う 2 つのコーパスがあります。
 
 同梱モデルは、各ページのコマンドで作りました。もう一度流すと、バイト単位で同じファイルが
-できます（issue #504。Linux で確認）。12 の言語のコーパスの無作為な選択は
+できます（issue #504。Linux で確認）。`make check-models` は、全言語のコマンドを流して
+ファイルを `models/` と比べます。学習のコードやモデルを変えると、CI も同じ検査をします。
+`make check-models LANGUAGES="thai lao"` のように、言語を選ぶこともできます。
+12 の言語のコーパスの無作為な選択は
 シードで決まり、指定しなければ 0 です。別のシードではスコアが少し変わります。シード 0〜7
 では、`vietnamese.model` の test 分割での単語 F1 は 90.79%〜90.94% でした。
 

@@ -55,8 +55,9 @@ class DemoViewModel(application: Application) : AndroidViewModel(application) {
     private val models =
         ModelStore(
             application.cacheDir.resolve("models/${BuildConfig.VERSION_NAME}"),
-            BuildConfig.MODELS_URL,
-        )
+        ) { name ->
+            BuildConfig.MODEL_URL.replace("{model}", name.removeSuffix(".model"))
+        }
 
     init {
         // Loading a model and segmenting a long text take a while: not on the main thread.

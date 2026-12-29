@@ -90,9 +90,9 @@ After a change, run the two commands of [Run](#run) again, with `-S` after `am s
 
 ## The models
 
-The app has no models in it. It downloads them from the [release](https://github.com/mosuka/litsea/releases) of the version of Litsea it is built with, and keeps them in its cache directory, where Android may remove them when it needs the space. A language that is newer than that release has no model there yet, and the app says so. The sources can also be ahead of that release in the format of the models: when the app cannot load what it downloads, build it with the models of the repository.
+The app has no models in it. It downloads them from the [release](https://github.com/mosuka/litsea/releases) of the version of Litsea it is built with, and keeps them in its cache directory, where Android may remove them when it needs the space. A language that is newer than that release has no model there yet, and the app says so. The sources can also be ahead of that release in the format of the models or the names of their files: when the app finds no model, or cannot load what it downloads, build it with the models of the repository.
 
-`-Plitsea.modelsUrl=<URL>` builds the app with another place, which the names of the models follow. To use the [models](../../models) of the repository, serve them on your machine:
+`-Plitsea.modelsUrl=<URL>` builds the app with another place, where the files have the names they have in `models/`, such as `<URL>/japanese_pos.model`. To use the [models](../../models) of the repository, serve them on your machine:
 
 ```sh
 python3 -m http.server --bind localhost --directory models 8000

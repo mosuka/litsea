@@ -519,7 +519,7 @@ language is added; the table says which.
 | `algorithm/character-type-classification.md`, in English and Japanese | The row of the language in "Cross-Language Comparison" | `test_the_documentation_has_the_character_types_of_every_language` |
 | `pre-trained-models.md`, in English and Japanese | A section for each model | `test_the_documentation_has_every_model` |
 | `pre-trained-models.md`, in English and Japanese | The row of the language in the table of "Training Procedure", with a link to the section below | `test_every_language_has_the_commands_of_its_models` |
-| `language-support/<language>.md`, in English and Japanese | The section "Build the Models" with its five steps, as on the page of [German](german.md#build-the-models). Run its commands in a new clone: they have to make the files in `models/`, byte for byte | `test_every_language_has_the_commands_of_its_models`, but for the run |
+| `language-support/<language>.md`, in English and Japanese | The section "Build the Models" with its five steps, as on the page of [German](german.md#build-the-models). Its commands have to make the files in `models/`, byte for byte: `make check-models LANGUAGES=<language>` runs steps 2 to 4 and compares the files | `test_every_language_has_the_commands_of_its_models`, and `make check-models` in the CI and in each release |
 
 **Tests to write for the language itself** (nothing else asks for them):
 
