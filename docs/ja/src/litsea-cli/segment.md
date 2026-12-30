@@ -242,6 +242,19 @@ Ana   și- a   luat   cartea .   Mi- a   dat -o   ieri .
 ハイフンでつながった語は、それぞれ 1 語です: `și-a` は `și-` と `a`、`dat-o` は `dat` と `-o` に
 分かれます。
 
+**オランダ語:**
+
+```sh
+echo "'s Avonds las dr. Bos zo'n boek. Hij vond het mooi." | litsea segment ./models/dutch.model
+```
+
+```text
+'s   Avonds   las   dr.   Bos   zo'n   boek .   Hij   vond   het   mooi .
+```
+
+語のアポストロフィ（`'s`、`zo'n`）と、略語のピリオド（`dr.`）は、語に含めます。文末のピリオドは、
+独立した語です。
+
 **古典チベット語:**
 
 ```sh

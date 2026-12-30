@@ -101,6 +101,7 @@ litsea corpus augment [OPTIONS] --language <LANGUAGE> <CORPUS> <OUTPUT>
 | `hebrew` | | | なし。一部の数を変える（下を参照） |
 | `turkish` | | | 順序数（`3.`、`II.`）、イニシャル、敬称などの略語（`Prof.`、`vb.`）。括弧に入れた形（`(d. 1923)`）も足す。数も変える（下を参照） |
 | `romanian` | | | 敬称などの略語（`dl.`、`sec.`、`jud.`）、イニシャル。数字の順序数（`3-a`、`9-lea`）、文頭の `Și-a`、語の後の三点（`...`）、文の終わりの単位（`300 m.`）、`e-mail`。さらに、どの文も記号（ダイアクリティカルマーク）を外してもう一度 |
+| `dutch` | 50% | | 敬称などの略語（`dr.`、`bijv.`）。一部は数の前にだけ置く（`blz.`、`okt.`）。文の終わりの単位や短い名前（`300 m.`、`World Cup.`）、コンマの前の大文字 1 字（`Karel V,`） |
 
 これは、同梱モデルの学習に使った量です。ほかの言語にはすることがないので、エラーになります。
 
@@ -122,11 +123,11 @@ UD Indonesian-GSD のために先に直します: ハイフンとスラッシュ
 |--------|-------------|---------|
 | `-l`, `--language <LANGUAGE>` | コーパスの言語（必須） | |
 | `--no-mend` | テキストを直さない。UD German-GSD と UD Indonesian-GSD 以外のテキストと、数の範囲をそのまま残すときに使う（ドイツ語、インドネシア語、ヘブライ語） | |
-| `--typeset <SHARE>` | 組版のスタイルに書き換える文の割合。`0.0..=1.0`（フランス語、スペイン語、ロシア語、ドイツ語、インドネシア語） | `0.5` |
-| `--style <STYLE>` | 文ごとに無作為に選ぶ代わりに、すべてをこのスタイルにする。フランス語は `curly`、`nbsp`、`nnbsp`、`tight`、スペイン語は `curly`、`angle`、`thin`、ロシア語は `angle`、`nbsp`、`straight`、`curly`、`low`、ドイツ語は `low`、`nbsp`、`angle`、`straight`、`swiss`、インドネシア語は `percent`。`tight`、`swiss` と、ロシア語の `curly`、`low` は、ここで指定したときだけ使う | |
+| `--typeset <SHARE>` | 組版のスタイルに書き換える文の割合。`0.0..=1.0`（フランス語、スペイン語、ロシア語、ドイツ語、インドネシア語、オランダ語） | `0.5` |
+| `--style <STYLE>` | 文ごとに無作為に選ぶ代わりに、すべてをこのスタイルにする。フランス語は `curly`、`nbsp`、`nnbsp`、`tight`、スペイン語は `curly`、`angle`、`thin`、ロシア語は `angle`、`nbsp`、`straight`、`curly`、`low`、ドイツ語は `low`、`nbsp`、`angle`、`straight`、`swiss`、インドネシア語は `percent`、オランダ語は `curly`、`single`、`low`、`comma`。`tight`、`swiss` と、ロシア語の `curly`、`low` は、ここで指定したときだけ使う | |
 | `--punctuation <SHARE>` | 句読点を語に付ける文の割合。`0.0..=1.0`（ベトナム語） | `0.25` |
-| `--abbreviations <N>` | 略語ごとに足す文の数。コーパスに略語と似た語があれば、その語で終わる文も同じ数だけ足す。`0` なら足さない | `10`。ロシア語、ドイツ語、トルコ語、ルーマニア語は `20` |
-| `--attached-words <N>` | `rumahku` の `ku`（インドネシア語）や `3-a` の `-a`（ルーマニア語）のような付く語の種類ごとに足す文の数。コーパスにタグが必要。`0` なら足さない | `60`。ルーマニア語は `200` |
+| `--abbreviations <N>` | 略語ごとに足す文の数。コーパスに略語と似た語があれば、その語で終わる文も同じ数だけ足す。`0` なら足さない | `10`。ロシア語、ドイツ語、トルコ語は `20`、ルーマニア語は `40` |
+| `--attached-words <N>` | `rumahku` の `ku`（インドネシア語）、`3-a` の `-a`（ルーマニア語）、`300 m.` のピリオド（ルーマニア語、オランダ語）のような付く語の種類ごとに足す文の数。コーパスにタグが必要。`0` なら足さない | `60`。ルーマニア語は `200`、オランダ語は `600` |
 | `--without-diacritics <SHARE>` | 記号（ダイアクリティカルマーク）を外して（`făcut` を `facut` にして）もう一度加える文の割合。`0.0..=1.0`（ルーマニア語）。`0` なら加えない | `1` |
 | `--numbers <SHARE>` | 小数、桁を区切った数、範囲のどれかに変える整数の割合。トルコ語ではパーセント、時刻、日付にもする。`0.0..=1.0`（ヘブライ語、トルコ語） | `0.25`。トルコ語は `0.5` |
 | `--seed <N>` | 乱数のシード。同じシードからは同じコーパスができる | `0` |
@@ -135,10 +136,12 @@ UD Indonesian-GSD のために先に直します: ハイフンとスラッシュ
 [スペイン語](../language-support/spanish.md#組版)、
 [ロシア語](../language-support/russian.md#組版)、
 [ドイツ語](../language-support/german.md#組版)、
-[インドネシア語](../language-support/indonesian.md#パーセント記号)に、句読点の付け方は
+[インドネシア語](../language-support/indonesian.md#パーセント記号)、
+[オランダ語](../language-support/dutch.md#組版)に、句読点の付け方は
 [ベトナム語](../language-support/vietnamese.md#句読点)に、付く語については
-[インドネシア語](../language-support/indonesian.md#空白なしで続く語)と
-[ルーマニア語](../language-support/romanian.md#略語順序数ピリオド)にあります。略語のための文が必要な
+[インドネシア語](../language-support/indonesian.md#空白なしで続く語)、
+[ルーマニア語](../language-support/romanian.md#略語順序数ピリオド)、
+[オランダ語](../language-support/dutch.md#略語と文末)にあります。略語のための文が必要な
 理由は[コーパスの準備](../training-guide/preparing-corpus.md#略語)にあります。
 
 組版したテキストでモデルを採点するには、ゴールドのコーパス全体を 1 つのスタイルに書き換えます:

@@ -484,6 +484,25 @@ UD Turkish-PUD の Wikipedia の 500 文です。取り分けたデータでの�
 外した写しです。値は test 分割の全体でのもので、ゴールドファイルには、RRT のうち利用条件の開かれた出典の文だけが
 あります。dev 分割での選択とテキストの出所は[ルーマニア語](language-support/romanian.md)を参照してください。
 
+### dutch.model
+
+| プロパティ | 値 |
+|----------|-------|
+| 言語 | オランダ語（Nederlands） |
+| 学習コーパス | UD Dutch-LassySmall の train と、60 文を除いた UD Dutch-Alpino の train（空白保持 TSV コーパス、26,046 文）。1,204 文を組版のスタイルに書き換え、略語のための 1,160 文と、文末の単位と短い名前、コンマの前の大文字のための 1,800 文を足し、一部の文を 1 行につないだもの（23,250 行） |
+| エポック数 | 10 |
+| 特徴量テンプレート | タグなし（pointwise）、ベースのテンプレートと文字トライグラム `TW`。WC 特徴量なし |
+| 剪定後 | 剪定なし（6,103 特徴量） |
+| 単語 F1（held-out） | 99.95%（LassySmall）、99.92%（Alpino） |
+| 境界 F1（held-out） | 99.98%（LassySmall）、99.97%（Alpino） |
+| ファイルサイズ | 約 164 KB |
+
+オランダ語は空白を入れて書くため、このモデルは英語と同じく空白保持コーパスで学習・評価しています
+（issue #432）。空白から分からないのは、どの記号が独立した語かだけです。語のアポストロフィ（`'s avonds`、
+`foto's`）、略語のピリオド（`blz.`、`12 okt.`）、数の記号（`9%`、`1914-1918`）は、語に含めます。2 つのツリーバンクの
+切り方は揃っています。ゴールドファイルは、LassySmall の test 分割で、Wikipedia の文章です。dev 分割での選択と
+テキストの出所は[オランダ語](language-support/dutch.md)を参照してください。
+
 ## 学習手順
 
 各言語のページに、データのダウンロードから 2 つのモデルを作るまでの、コピーして流せる
@@ -519,6 +538,7 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 | [ヘブライ語](language-support/hebrew.md#モデルを作る) | `--epochs 40 --tag-free` | `--epochs 40 --stage2-features full` |
 | [トルコ語](language-support/turkish.md#モデルを作る) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
 | [ルーマニア語](language-support/romanian.md#モデルを作る) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
+| [オランダ語](language-support/dutch.md#モデルを作る) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
 
 1 つのコーパスから、その言語の両方のモデルができます。`--pos` を付けなければ、
 `litsea train` はタグを使いません。ラオ語だけは、含む文の違う 2 つのコーパスがあります。
@@ -527,7 +547,7 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 できます（issue #504。Linux で確認）。`make check-models` は、全言語のコマンドを流して
 ファイルを `models/` と比べます。学習のコードやモデルを変えると、CI も同じ検査をします。
 `make check-models LANGUAGES="thai lao"` のように、言語を選ぶこともできます。
-13 の言語のコーパスの無作為な選択は
+14 の言語のコーパスの無作為な選択は
 シードで決まり、指定しなければ 0 です。別のシードではスコアが少し変わります。シード 0〜7
 では、`vietnamese.model` の test 分割での単語 F1 は 90.79%〜90.94% でした。
 
@@ -543,12 +563,12 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 既定で clone する UD リリース r2.19 から作ります。
 
 韓国語・英語・ベトナム語・フランス語・スペイン語・ポルトガル語・ロシア語・ドイツ語・
-ペルシア語・インドネシア語・ヘブライ語・トルコ語・ルーマニア語のコーパスは、最後に
+ペルシア語・インドネシア語・ヘブライ語・トルコ語・ルーマニア語・オランダ語のコーパスは、最後に
 [`litsea corpus join`](litsea-cli/corpus.md#corpus-join) を通し、一部の文を 1 行につなぎます。韓国語とペルシア語以外は、その前に
 [`litsea corpus augment`](litsea-cli/corpus.md#corpus-augment) を通し、一部の文を
 書き換え、`Prof.` などの敬称のための文を足します（issue #501。[コーパスの準備](training-guide/preparing-corpus.md#ツリーバンクにないもの)を参照）。
 ヘブライ語では、代わりに一部の数を変えます。
-ロシア語、ドイツ語、ペルシア語、インドネシア語、ヘブライ語、トルコ語、ルーマニア語以外のエポック数と特徴量セットは、文をつなぎ、敬称のための文を足す前に、
+ロシア語、ドイツ語、ペルシア語、インドネシア語、ヘブライ語、トルコ語、ルーマニア語、オランダ語以外のエポック数と特徴量セットは、文をつなぎ、敬称のための文を足す前に、
 1 行 1 文のコーパスで選んだもので、選び直していません。
 
 ## タグなし（pointwise）モデル
@@ -620,8 +640,8 @@ UD Chinese-GSD の train 分割を学習データに含め、それぞれの側�
 設定はタグなしのモデルの中だけで選びました
 （[フランス語](language-support/french.md#設定の選び方)を参照）。
 古典チベット語、スペイン語、ポルトガル語、ロシア語、ドイツ語、ペルシア語、インドネシア語、
-ヘブライ語、トルコ語、ルーマニア語も同じで、`classical_tibetan.model`、`spanish.model`、`portuguese.model`、`russian.model`、
-`german.model`、`persian.model`、`indonesian.model`、`hebrew.model`、`turkish.model`、`romanian.model` はタグなしで同梱しており、設定はタグなしの
+ヘブライ語、トルコ語、ルーマニア語、オランダ語も同じで、`classical_tibetan.model`、`spanish.model`、`portuguese.model`、`russian.model`、
+`german.model`、`persian.model`、`indonesian.model`、`hebrew.model`、`turkish.model`、`romanian.model`、`dutch.model` はタグなしで同梱しており、設定はタグなしの
 モデルの中だけで選びました。
 ベトナム語は表にありません: セグメンターが空白の前後の 2 つのすき間を
 まとめて判定し、それには pointwise のモデルが必要なため、`vietnamese.model`
@@ -650,7 +670,7 @@ UD Chinese-GSD の train 分割を学習データに含め、それぞれの側�
 held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して `litsea evaluate` で測定した
 単語 / タグ付き単語 F1 です（[モデルの評価](training-guide/evaluating-models.md)を
 参照）。広東語の行は、`cantonese.model` と同じく、UD Cantonese-HK の文書を学習から
-除いて測ったもので、ラオ語の行は HVULao_NLP の test 分割で、フランス語の行は UD French-GSD の test 分割で、スペイン語の行は UD Spanish-GSD と Spanish-AnCora の test 分割で、ポルトガル語の行は UD Portuguese-Alienista と -Porttinari の test 分割で、ロシア語の行は UD Russian-GSD と -Taiga の test 分割で、ドイツ語の行は UD German-PUD と、UD German-GSD の test 分割で、ペルシア語の行は UD Persian-PerDT の test 分割で、インドネシア語の行は UD Indonesian-PUD と、UD Indonesian-GSD と -CSUI の test 分割で、ヘブライ語の行は UD Hebrew-IAHLTwiki と -IAHLTknesset の test 分割で、トルコ語の行は UD Turkish-PUD と、UD Turkish-BOUN の test 分割で、ルーマニア語の行は UD Romanian-RRT と -SiMoNERo の test 分割で、古典チベット語の行は `classical_tibetan.model` と同じく学習から除いたテキストで測ったものです。日本語や中国語のような言語は空白を使わずに表記される
+除いて測ったもので、ラオ語の行は HVULao_NLP の test 分割で、フランス語の行は UD French-GSD の test 分割で、スペイン語の行は UD Spanish-GSD と Spanish-AnCora の test 分割で、ポルトガル語の行は UD Portuguese-Alienista と -Porttinari の test 分割で、ロシア語の行は UD Russian-GSD と -Taiga の test 分割で、ドイツ語の行は UD German-PUD と、UD German-GSD の test 分割で、ペルシア語の行は UD Persian-PerDT の test 分割で、インドネシア語の行は UD Indonesian-PUD と、UD Indonesian-GSD と -CSUI の test 分割で、ヘブライ語の行は UD Hebrew-IAHLTwiki と -IAHLTknesset の test 分割で、トルコ語の行は UD Turkish-PUD と、UD Turkish-BOUN の test 分割で、ルーマニア語の行は UD Romanian-RRT と -SiMoNERo の test 分割で、オランダ語の行は UD Dutch-LassySmall と -Alpino の test 分割で、古典チベット語の行は `classical_tibetan.model` と同じく学習から除いたテキストで測ったものです。日本語や中国語のような言語は空白を使わずに表記される
 ため、コーパスと実際の入力は同一のものです。ほかの言語のテキストには、語と語の間（韓国語、英語）、
 音節と音節の間（ベトナム語）、句と句の間（タイ語）などに空白があります。これらの言語（[言語間の違い](language-support/overview.md#言語間の違い)を参照）は
 **空白保持**コーパス（issue #198）で学習・評価して
@@ -691,7 +711,9 @@ held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して `li
 10 エポックと 50 エポックも互角でした（issue #444）。`hebrew_pos.model` は 40 エポックで、dev 分割では
 10 エポックと 20 エポックも互角でした（issue #442）。`turkish_pos.model` は 10 エポックで、BOUN の
 dev split では 20 エポックにしても上がりませんでした（issue #476）。`romanian_pos.model` は 10 エポックで、
-dev split では 5 エポックと 20 エポックも互角でした（issue #466）。再学習の際、
+dev split では 5 エポックと 20 エポックも互角でした（issue #466）。`dutch_pos.model` は 10 エポックで、
+20 エポックにしても、dev split でのタグ付き単語 F1 は 0.02〜0.12 ポイントしか上がりませんでした
+（issue #432）。再学習の際、
 一発の低エポック実行ではこのアーキテクチャの到達可能な品質を過小評価する
 ことになります
 （[方法論についての注記](algorithm/two-stage-tagging.md#方法論についての注記-十分な学習エポック数を使う)を参照）。
@@ -1105,6 +1127,23 @@ stage 1 は、`romanian.model` と同じく `TW` を使います。特徴量セ�
 （issue #466）: RRT のタグ付き単語 F1 で、`full` は `balanced` を 1.72〜1.84 ポイント（標準誤差 0.14）
 上回りました。記号を外した RRT の dev 分割では、写しなしで学習したモデルのタグ付き単語 F1 は 86.14%、写しを
 加えたモデルは 93.90% です。[ルーマニア語](language-support/romanian.md#品詞推定)を参照してください。
+
+### dutch_pos.model
+
+| プロパティ | 値 |
+|----------|-------|
+| 言語 | オランダ語（Nederlands） |
+| 学習コーパス | `dutch.model` のコーパス（UD Dutch-LassySmall と、60 文を除いた Dutch-Alpino、23,250 行、空白保持 TSV プロトコル） |
+| エポック数 | 10 |
+| stage-2 特徴量セット | `full` |
+| 単語 F1（held-out） | 99.93%（LassySmall）、99.96%（Alpino） |
+| タグ付き単語 F1（held-out） | 94.05%（LassySmall）、93.22%（Alpino） |
+| スループット | 未計測 |
+| ファイルサイズ | 約 4.8 MB |
+
+stage 1 は、`dutch.model` と同じく `TW` を使います。特徴量セットとエポック数は、dev 分割で選びました
+（issue #432）: LassySmall のタグ付き単語 F1 で、`full` は `balanced` を 0.76〜0.80 ポイント（標準誤差 0.10）
+上回りました。[オランダ語](language-support/dutch.md#品詞推定)を参照してください。
 
 #### 使用方法
 

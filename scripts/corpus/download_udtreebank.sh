@@ -8,8 +8,8 @@ output_dir="."
 # models/vietnamese.model, models/cantonese.model, models/french.model,
 # models/spanish.model, models/portuguese.model, models/russian.model,
 # models/german.model, models/persian.model, models/indonesian.model,
-# models/hebrew.model, models/turkish.model, models/romanian.model and the gold
-# files in resources/eval were built from.
+# models/hebrew.model, models/turkish.model, models/romanian.model,
+# models/dutch.model and the gold files in resources/eval were built from.
 # A treebank's default branch moves on with each release, so cloning it would
 # not reproduce them (issues #321, #331).
 default_release="r2.19"
@@ -30,7 +30,7 @@ usage() {
     echo "                 pt-petrogold, pt-portjur, pt-dantestocks, pt-alienista,"
     echo "                 ru, ru-taiga, de, de-pud, fa, id, id-csui, id-pud, he,"
     echo "                 he-knesset, tr, tr-framenet, tr-tourism, tr-pud, ro,"
-    echo "                 ro-simonero"
+    echo "                 ro-simonero, nl, nl-alpino"
     echo "                 (default: ja)."
     echo "                 zh is UD Chinese-GSD (Traditional characters) and zh-hans"
     echo "                 is UD Chinese-GSDSimp (the same sentences in Simplified"
@@ -74,6 +74,9 @@ usage() {
     echo "                 ro is UD Romanian-RRT and ro-simonero UD Romanian-SiMoNERo"
     echo "                 (medical text); the bundled Romanian models are trained on"
     echo "                 both, without three of the sources of RRT."
+    echo "                 nl is UD Dutch-LassySmall and nl-alpino UD Dutch-Alpino; the"
+    echo "                 bundled Dutch models are trained on both, without 60"
+    echo "                 sentences of Alpino."
     echo "  -o output_dir  Directory to clone the treebank into (default: current directory)"
     echo "  -r release     UD release tag to clone (default: ${default_release}, which the"
     echo "                 bundled *_pos.model files, chinese.model, thai.model,"
@@ -81,7 +84,8 @@ usage() {
     echo "                 french.model, spanish.model, portuguese.model,"
     echo "                 russian.model, german.model, persian.model,"
     echo "                 indonesian.model, hebrew.model, turkish.model,"
-    echo "                 romanian.model and resources/eval were built from)"
+    echo "                 romanian.model, dutch.model and resources/eval were built"
+    echo "                 from)"
     echo ""
     echo "An existing treebank directory is reused only if it is a checkout of the"
     echo "release; otherwise the script stops without changing it."
@@ -263,8 +267,16 @@ case "$lang" in
         ud_repo="UD_Romanian-SiMoNERo"
         ud_prefix="ro_simonero-ud"
         ;;
+    nl)
+        ud_repo="UD_Dutch-LassySmall"
+        ud_prefix="nl_lassysmall-ud"
+        ;;
+    nl-alpino)
+        ud_repo="UD_Dutch-Alpino"
+        ud_prefix="nl_alpino-ud"
+        ;;
     *)
-        echo "Error: Unsupported language '${lang}'. Supported: ja, ko, zh, zh-hans, en, th, lzh, vi, yue, fr, fr-parisstories, fr-rhapsodie, es, es-gsd, pt, pt-bosque, pt-petrogold, pt-portjur, pt-dantestocks, pt-alienista, ru, ru-taiga, de, de-pud, fa, id, id-csui, id-pud, he, he-knesset, tr, tr-framenet, tr-tourism, tr-pud, ro, ro-simonero" >&2
+        echo "Error: Unsupported language '${lang}'. Supported: ja, ko, zh, zh-hans, en, th, lzh, vi, yue, fr, fr-parisstories, fr-rhapsodie, es, es-gsd, pt, pt-bosque, pt-petrogold, pt-portjur, pt-dantestocks, pt-alienista, ru, ru-taiga, de, de-pud, fa, id, id-csui, id-pud, he, he-knesset, tr, tr-framenet, tr-tourism, tr-pud, ro, ro-simonero, nl, nl-alpino" >&2
         exit 1
         ;;
 esac

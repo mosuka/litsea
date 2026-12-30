@@ -125,6 +125,7 @@ bias + sum(weights of the features of the position)
 | hebrew.model | 約 1.3 MB | UD Hebrew-IAHLTwiki + Hebrew-IAHLTknesset |
 | turkish.model | 約 684 KB | UD Turkish-BOUN + Turkish-Tourism + Turkish-FrameNet + Turkish-PUD（ニュース） |
 | romanian.model | 約 193 KB | UD Romanian-RRT（3 つの出典を除く） + Romanian-SiMoNERo |
+| dutch.model | 約 164 KB | UD Dutch-LassySmall + Dutch-Alpino（60 文を除く） |
 | japanese_pos.model | 約 8.2 MB | UD Japanese-GSD（品詞） |
 | chinese_pos.model | 約 12 MB | UD Chinese-GSD + Chinese-GSDSimp（品詞） |
 | korean_pos.model | 約 4.1 MB | UD Korean-GSD（品詞） |
@@ -145,6 +146,7 @@ bias + sum(weights of the features of the position)
 | hebrew_pos.model | 約 3.8 MB | UD Hebrew-IAHLTwiki + Hebrew-IAHLTknesset（品詞） |
 | turkish_pos.model | 約 4.5 MB | UD Turkish-BOUN + Turkish-Tourism + Turkish-FrameNet + Turkish-PUD（ニュース）（品詞） |
 | romanian_pos.model | 約 5.6 MB | UD Romanian-RRT（3 つの出典を除く） + Romanian-SiMoNERo（品詞） |
+| dutch_pos.model | 約 4.8 MB | UD Dutch-LassySmall + Dutch-Alpino（60 文を除く）（品詞） |
 
 単語分割モデル（`<language>.model`。[事前学習済みモデル](../pre-trained-models.md)を参照）は約 86 KB〜3.7 MB で、アプリケーションへの直接埋め込みや HTTP 配信に十分な小ささです。品詞モデル（`*_pos.model`）は、語彙表とタグごとの重みも持つので、数メガバイト以上になります。
 

@@ -42,6 +42,7 @@
   - [Hebrew](language-support/hebrew.md)
   - [Turkish](language-support/turkish.md)
   - [Romanian](language-support/romanian.md)
+  - [Dutch](language-support/dutch.md)
   - [Adding a New Language](language-support/adding-a-new-language.md)
 
 # litsea (Library)

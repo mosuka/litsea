@@ -53,6 +53,7 @@ sentences=(
   $'hebrew\tהוא מכר את ביתו בשנת 2010.'
   $'turkish\tDün evdeki kitabı okuyordum, çok güzeldi.'
   $'romanian\tAna și-a luat cartea. Mi-a dat-o ieri.'
+  $'dutch\t\'s Avonds las dr. Bos zo\'n boek. Hij vond het mooi.'
 )
 
 # language <TAB> model <TAB> mode <TAB> words <TAB> sentence, where mode is

@@ -223,6 +223,23 @@
   models on `resources/moara_cu_noroc.txt` (a novella of Ioan Slavici, ~226 KB,
   Romanian Wikisource).
 
+- Dutch (#432): `Language::Dutch` (`dutch`, `nl`) in the library, the CLI, the C API
+  and the ten bindings (`LITSEA_LANGUAGE_DUTCH` = 21 in C, `Language.DUTCH` in Python
+  and Java), with French's character types and templates. A word keeps its apostrophe
+  (`'s avonds`, `foto's`), an abbreviation its period (`blz.`, `12 okt.`) and a number
+  its marks (`9%`, `1914-1918`). The models are trained on UD Dutch-LassySmall and UD
+  Dutch-Alpino, without 60 sentences (CC BY-SA 4.0); see the License chapter of the
+  documentation for the sources of their text. `models/dutch.model` (164 KB, tag-free,
+  not pruned) scores word F1 99.95% on the test split of LassySmall (Wikipedia) and
+  99.92% on that of Alpino, and `models/dutch_pos.model` (4.8 MB, `full`) tagged
+  word F1 94.05% and 93.22%. The test split of LassySmall is in `resources/eval`.
+  `litsea corpus augment -l dutch` rewrites sentences as typeset text, and adds
+  sentences for abbreviations and for the ends of sentences after units and short
+  names. `scripts/corpus/download_udtreebank.sh` takes `nl` and `nl-alpino`. The
+  `external_corpus` and `segment_into` benches run both models on
+  `resources/een_nagelaten_bekentenis.txt` (a novel of Marcellus Emants, ~434 KB,
+  Dutch Wikisource).
+
 - The feature templates `KW1` and `KW2` (#442), which Hebrew and Turkish use: they read
   whether the parts of a run of letters are words that the model knows. A
   segmentation model of such a language has the words of its training corpus in a
@@ -242,7 +259,7 @@
   - `augment` makes the corpus of a language written with spaces more like
     real text: it attaches the punctuation of tokenized text (Vietnamese),
     rewrites sentences as typeset text (French, Spanish, Russian, German,
-    Indonesian), changes some numbers (Hebrew, Turkish), adds the sentences again
+    Indonesian, Dutch), changes some numbers (Hebrew, Turkish), adds the sentences again
     without diacritics (Romanian), and adds sentences from which a model learns
     common titles (`Prof.`, `Sra.`), initials and other abbreviations (#501)
   - `join` puts some sentences into one line, for training, or for scoring a
@@ -326,7 +343,7 @@
 - The English, Korean and Vietnamese models, for segmentation and POS, are
   trained with some of the training sentences joined into one line, as are the
   new French, Spanish, Portuguese, Russian, German, Persian, Indonesian,
-  Hebrew, Turkish and Romanian ones (#501), and
+  Hebrew, Turkish, Romanian and Dutch ones (#501), and
   cut the period that ends a sentence inside a line: `english.model` split `I went
   home. She stayed.` with `home.` as one word. On the test splits with up to five
   sentences per line, word F1 rose from 94.54% to 98.50% in English, from

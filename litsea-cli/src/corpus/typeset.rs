@@ -148,6 +148,36 @@ pub(super) const GERMAN: &[Style] = &[
     },
 ];
 
+/// The styles of Dutch (issue #432).
+///
+/// The treebanks write nearly every quotation mark as `"`, a few as `'`, and
+/// every apostrophe as U+0027. Other text has `“` and `”` or, mostly in books,
+/// `‘` and `’`, and older text `„` and `”`. Some newspapers have `,,` and `''`.
+pub(super) const DUTCH: &[Style] = &[
+    Style {
+        name: "curly",
+        mixed: true,
+        rewrite: |line| dutch(line, ["“", "”"], ["’", "’"], " "),
+    },
+    Style {
+        name: "single",
+        mixed: true,
+        rewrite: |line| dutch(line, ["‘", "’"], ["’", "’"], NO_BREAK_SPACE),
+    },
+    // Word processors take an apostrophe that starts a word for an opening
+    // mark (`‘s avonds`).
+    Style {
+        name: "low",
+        mixed: true,
+        rewrite: |line| dutch(line, ["„", "”"], ["‘", "’"], " "),
+    },
+    Style {
+        name: "comma",
+        mixed: true,
+        rewrite: |line| dutch(line, [",,", "''"], ["'", "'"], " "),
+    },
+];
+
 /// The style of Indonesian (issue #444).
 ///
 /// The training data has decimals before `persen` (`7,3 persen`) and hardly any
@@ -359,6 +389,62 @@ fn german<'a>(
             "..." => token.word = "…".into(),
             word if dash == "–" && is_range(word) => replace(&mut token, "-", dash),
             _ => {}
+        }
+        result.push(token);
+    }
+    result
+}
+
+/// Rewrites a line of Dutch.
+///
+/// # Arguments
+/// * `line` - The line.
+/// * `quotes` - The opening and the closing quotation mark.
+/// * `apostrophes` - The apostrophe at the start of a word (`'s`), and that
+///   inside a word (`foto's`).
+/// * `unit_space` - The space after an abbreviation, and between a number and
+///   its unit.
+fn dutch<'a>(
+    line: &[Token<'a>],
+    quotes: [&'static str; 2],
+    apostrophes: [&'static str; 2],
+    unit_space: &'static str,
+) -> Line<'a> {
+    const UNITS: [&str; 14] = [
+        "%", "€", "°C", "mm", "cm", "m", "km", "g", "kg", "ha", "uur", "euro", "miljoen", "miljard",
+    ];
+    let is_number = |word: &str| word.ends_with(|c: char| c.is_ascii_digit());
+    let mut result = Line::with_capacity(line.len());
+    let mut marks = QuoteMarks::default();
+    for (index, token) in line.iter().enumerate() {
+        let before = word_at(line, index.checked_sub(1));
+        let after = word_at(line, Some(index + 1));
+        let mut token = token.clone();
+        match &*token.word {
+            " " => {
+                let is_abbreviation =
+                    before.strip_suffix('.').is_some_and(|w| w.ends_with(char::is_alphanumeric));
+                if is_abbreviation || is_number(before) && UNITS.contains(&after) {
+                    token = Token::new(unit_space, None);
+                }
+            }
+            "\"" => token.word = quotes[marks.next(before, after)].into(),
+            // The treebanks have `9 procent` twice as often as `9%`, which is
+            // one word.
+            "procent" if before == " " && is_number(word_at(line, index.checked_sub(2))) => {
+                result.pop();
+                if let Some(number) = result.pop() {
+                    token = Token::new(format!("{}%", number.word), token.tag.map(|_| Upos::SYM));
+                }
+            }
+            // Quotation marks, not apostrophes.
+            "'" | "''" => {}
+            word => {
+                if let Some(rest) = word.strip_prefix('\'') {
+                    token.word = format!("{}{rest}", apostrophes[0]).into();
+                }
+                replace(&mut token, "'", apostrophes[1]);
+            }
         }
         result.push(token);
     }
@@ -580,6 +666,46 @@ mod tests {
             GERMAN,
             "\"/PUNCT|z./ADP| |B./NOUN|\"/PUNCT",
             &[("nbsp", "„/PUNCT|z./ADP|~|B./NOUN|“/PUNCT")],
+        );
+    }
+
+    #[test]
+    fn test_dutch() {
+        check(
+            DUTCH,
+            "'s| |Avonds| |zei| |hij|:| |\"|Zo'n| |foto|!|\"|,| |en| |'|ja|'",
+            &[
+                ("curly", "’s| |Avonds| |zei| |hij|:| |“|Zo’n| |foto|!|”|,| |en| |'|ja|'"),
+                ("single", "’s| |Avonds| |zei| |hij|:| |‘|Zo’n| |foto|!|’|,| |en| |'|ja|'"),
+                ("low", "‘s| |Avonds| |zei| |hij|:| |„|Zo’n| |foto|!|”|,| |en| |'|ja|'"),
+                ("comma", "'s| |Avonds| |zei| |hij|:| |,,|Zo'n| |foto|!|''|,| |en| |'|ja|'"),
+            ],
+        );
+        // A quotation mark of two characters is not two apostrophes.
+        check(
+            DUTCH,
+            "''|Zo'n| |foto|''| |'t",
+            &[("curly", "''|Zo’n| |foto|''| |’t"), ("low", "''|Zo’n| |foto|''| |‘t")],
+        );
+        // Percentages, units, and what is none of them.
+        check(
+            DUTCH,
+            "Het| |is| |10| |procent|,| |ca.| |2,5| |km| |of| |5| |km|/|u| |in| |3| |dagen| |per| |uur|.| |Het| |procent",
+            &[
+                (
+                    "single",
+                    "Het| |is| |10%|,| |ca.|~|2,5|~|km| |of| |5|~|km|/|u| |in| |3| |dagen| |per| |uur|.| |Het| |procent",
+                ),
+                (
+                    "curly",
+                    "Het| |is| |10%|,| |ca.| |2,5| |km| |of| |5| |km|/|u| |in| |3| |dagen| |per| |uur|.| |Het| |procent",
+                ),
+            ],
+        );
+        check(
+            DUTCH,
+            "10/NUM| |procent/NOUN| |van/ADP| |'t/DET| |\"/PUNCT|geheel/NOUN|\"/PUNCT",
+            &[("low", "10%/SYM| |van/ADP| |‘t/DET| |„/PUNCT|geheel/NOUN|”/PUNCT")],
         );
     }
 

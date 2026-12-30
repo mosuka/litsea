@@ -18,6 +18,7 @@ indonesian	indonesian.model	seg	-	Dia menjual rumahnya pada tahun 2010.	Dia   me
 hebrew	hebrew.model	seg	-	הוא מכר את ביתו בשנת 2010.	הוא   מכר   את   בית ו   ב שנת   2010 .
 turkish	turkish.model	seg	-	Dün evdeki kitabı okuyordum, çok güzeldi.	Dün   evde ki   kitabı   okuyordum ,   çok   güzel di .
 romanian	romanian.model	seg	-	Ana și-a luat cartea. Mi-a dat-o ieri.	Ana   și- a   luat   cartea .   Mi- a   dat -o   ieri .
+dutch	dutch.model	seg	-	's Avonds las dr. Bos zo'n boek. Hij vond het mooi.	's   Avonds   las   dr.   Bos   zo'n   boek .   Hij   vond   het   mooi .
 japanese	japanese_pos.model	pos	-	これはテストです。	これ/PRON は/ADP テスト/NOUN です/AUX 。/PUNCT
 chinese	chinese_pos.model	pos	-	我喜欢吃中国菜。	我/PRON 喜欢/VERB 吃/VERB 中国/PROPN 菜/PART 。/PUNCT
 korean	korean_pos.model	pos	-	안녕하세요 반갑습니다	안녕하세요/VERB  /X 반갑습니다/VERB
@@ -38,6 +39,7 @@ indonesian	indonesian_pos.model	pos	-	Dia menjual rumahnya pada tahun 2010.	Dia/
 hebrew	hebrew_pos.model	pos	-	הוא מכר את ביתו בשנת 2010.	הוא/PRON  /X מכר/VERB  /X את/ADP  /X בית/NOUN ו/PRON  /X ב/ADP שנת/NOUN  /X 2010/NUM ./PUNCT
 turkish	turkish_pos.model	pos	-	Dün evdeki kitabı okuyordum, çok güzeldi.	Dün/NOUN  /X evde/NOUN ki/PART  /X kitabı/NOUN  /X okuyordum/VERB ,/PUNCT  /X çok/ADV  /X güzel/ADJ di/AUX ./PUNCT
 romanian	romanian_pos.model	pos	-	Ana și-a luat cartea. Mi-a dat-o ieri.	Ana/PROPN  /X și-/PRON a/AUX  /X luat/VERB  /X cartea/NOUN ./PUNCT  /X Mi-/PRON a/AUX  /X dat/VERB -o/PRON  /X ieri/ADV ./PUNCT
+dutch	dutch_pos.model	pos	-	's Avonds las dr. Bos zo'n boek. Hij vond het mooi.	's/DET  /X Avonds/NOUN  /X las/VERB  /X dr./PROPN  /X Bos/PROPN  /X zo'n/DET  /X boek/NOUN ./PUNCT  /X Hij/PRON  /X vond/VERB  /X het/DET  /X mooi/ADJ ./PUNCT
 japanese	japanese.model	seg	雪だるま,新幹線	雪だるまを作る	雪だるま を 作る
 japanese	japanese.model	seg	雪だるま,新幹線	新幹線で帰る	新幹線 で 帰る
 english	english.model	seg	New York	I live in New York.	I   live   in   New York .

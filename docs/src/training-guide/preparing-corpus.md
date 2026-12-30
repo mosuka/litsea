@@ -49,6 +49,7 @@ Litsea uses UD Treebanks as the data source for both word segmentation and POS t
 | Hebrew | UD Hebrew-IAHLTwiki and UD Hebrew-IAHLTknesset | `UD_Hebrew-IAHLTwiki`, `UD_Hebrew-IAHLTknesset` |
 | Turkish | UD Turkish-BOUN, UD Turkish-Tourism, UD Turkish-FrameNet and the news of UD Turkish-PUD | `UD_Turkish-BOUN`, `UD_Turkish-Tourism`, `UD_Turkish-FrameNet`, `UD_Turkish-PUD` |
 | Romanian | UD Romanian-RRT without three of its sources, and UD Romanian-SiMoNERo | `UD_Romanian-RRT`, `UD_Romanian-SiMoNERo` |
+| Dutch | UD Dutch-LassySmall and UD Dutch-Alpino without 60 sentences | `UD_Dutch-LassySmall`, `UD_Dutch-Alpino` |
 
 Lao has no UD treebank of this kind; its models are trained on
 HVULao_NLP instead (see [A Data Set That Is Not a UD
@@ -64,7 +65,7 @@ Use `scripts/corpus/download_udtreebank.sh` to download a UD Treebank. It prints
 conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l ja -o /tmp)
 ```
 
-Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English), `th` (Thai, UD Thai-TUD), `lzh` (Classical Chinese, UD Classical_Chinese-Kyoto), `vi` (Vietnamese, UD Vietnamese-VTB), `yue` (Cantonese, UD Cantonese-HK), `fr` (French, UD French-GSD), `fr-parisstories` (French, UD French-ParisStories), `fr-rhapsodie` (French, UD French-Rhapsodie), `es` (Spanish, UD Spanish-AnCora), `es-gsd` (Spanish, UD Spanish-GSD), `pt` (Portuguese, UD Portuguese-Porttinari), `pt-bosque` (Portuguese, UD Portuguese-Bosque), `pt-petrogold` (Portuguese, UD Portuguese-PetroGold), `pt-portjur` (Portuguese, UD Portuguese-PortJur), `pt-dantestocks` (Portuguese, UD Portuguese-DANTEStocks), `pt-alienista` (Portuguese, UD Portuguese-Alienista), `ru` (Russian, UD Russian-GSD), `ru-taiga` (Russian, UD Russian-Taiga, whose train split is in five files, `train-a` to `train-e`: the path printed is that of the first), `de` (German, UD German-GSD), `de-pud` (German, UD German-PUD, whose only split is a test split), `fa` (Persian, UD Persian-PerDT), `id` (Indonesian, UD Indonesian-GSD), `id-csui` (Indonesian, UD Indonesian-CSUI), `id-pud` (Indonesian, UD Indonesian-PUD, whose only split is a test split), `he` (Hebrew, UD Hebrew-IAHLTwiki), `he-knesset` (Hebrew, UD Hebrew-IAHLTknesset), `tr` (Turkish, UD Turkish-BOUN), `tr-framenet` (Turkish, UD Turkish-FrameNet), `tr-tourism` (Turkish, UD Turkish-Tourism), `tr-pud` (Turkish, UD Turkish-PUD, whose only split is a test split), `ro` (Romanian, UD Romanian-RRT), `ro-simonero` (Romanian, UD Romanian-SiMoNERo). Without `-l`, the `LANG_CODE` environment variable, when set, replaces the `ja` default. Use `-o` to specify the output directory (default: current directory).
+Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English), `th` (Thai, UD Thai-TUD), `lzh` (Classical Chinese, UD Classical_Chinese-Kyoto), `vi` (Vietnamese, UD Vietnamese-VTB), `yue` (Cantonese, UD Cantonese-HK), `fr` (French, UD French-GSD), `fr-parisstories` (French, UD French-ParisStories), `fr-rhapsodie` (French, UD French-Rhapsodie), `es` (Spanish, UD Spanish-AnCora), `es-gsd` (Spanish, UD Spanish-GSD), `pt` (Portuguese, UD Portuguese-Porttinari), `pt-bosque` (Portuguese, UD Portuguese-Bosque), `pt-petrogold` (Portuguese, UD Portuguese-PetroGold), `pt-portjur` (Portuguese, UD Portuguese-PortJur), `pt-dantestocks` (Portuguese, UD Portuguese-DANTEStocks), `pt-alienista` (Portuguese, UD Portuguese-Alienista), `ru` (Russian, UD Russian-GSD), `ru-taiga` (Russian, UD Russian-Taiga, whose train split is in five files, `train-a` to `train-e`: the path printed is that of the first), `de` (German, UD German-GSD), `de-pud` (German, UD German-PUD, whose only split is a test split), `fa` (Persian, UD Persian-PerDT), `id` (Indonesian, UD Indonesian-GSD), `id-csui` (Indonesian, UD Indonesian-CSUI), `id-pud` (Indonesian, UD Indonesian-PUD, whose only split is a test split), `he` (Hebrew, UD Hebrew-IAHLTwiki), `he-knesset` (Hebrew, UD Hebrew-IAHLTknesset), `tr` (Turkish, UD Turkish-BOUN), `tr-framenet` (Turkish, UD Turkish-FrameNet), `tr-tourism` (Turkish, UD Turkish-Tourism), `tr-pud` (Turkish, UD Turkish-PUD, whose only split is a test split), `ro` (Romanian, UD Romanian-RRT), `ro-simonero` (Romanian, UD Romanian-SiMoNERo), `nl` (Dutch, UD Dutch-LassySmall), `nl-alpino` (Dutch, UD Dutch-Alpino). Without `-l`, the `LANG_CODE` environment variable, when set, replaces the `ja` default. Use `-o` to specify the output directory (default: current directory).
 
 The script clones UD release r2.19 of the treebank, the release that the bundled models and the gold files in `resources/eval/` were built from. A treebank's default branch moves on with each release, and releases differ: r2.18, for example, tags three words of the Korean-GSD test split differently, so the Korean gold file built from it does not match the one in `resources/eval/`. Use `-r` to clone another release tag, such as `-r r2.18`. If the treebank directory already exists in the output directory, the script reuses it only when it is a checkout of that release; otherwise it stops with an error and leaves the directory as it is. Remove the directory or pass another `-o` to download the release.
 
@@ -119,8 +120,8 @@ The words are separated by spaces, as above, or by tabs. A corpus separated
 by spaces loses the spacing of the text: the words are put next to each other
 for training. For
 Korean, English, French, Spanish, Portuguese, Russian, German, Persian,
-Indonesian, Hebrew, Turkish and Romanian this loses the strongest boundary signal (Korean's
-inter-eojeol space, the inter-word space of the other eleven),
+Indonesian, Hebrew, Turkish, Romanian and Dutch this loses the strongest boundary signal (Korean's
+inter-eojeol space, the inter-word space of the other twelve),
 for Thai the spaces between phrases (11.3% of the word boundaries in the UD
 Thai-TUD train split), and for Vietnamese the spaces between syllables,
 which are inside words as well as between them (it would split `sinh viên`
@@ -174,7 +175,7 @@ place of some hyphens, and `-l romanian` cuts them in one way. See issue #466 an
 ## What Treebanks Do Not Show
 
 A model knows only what its training corpus shows, and the text of a treebank
-differs from the text a model will see. For eleven languages written with
+differs from the text a model will see. For twelve languages written with
 spaces, [`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment)
 rewrites some of the sentences and, for all but Hebrew, adds others:
 
@@ -281,6 +282,17 @@ ordinals in digits (`a 3-a`, `al 9-lea`), `Și-a` at the start of a sentence, th
 periods after a word, a unit at the end of a sentence (`300 m.`), and `e-mail`. See
 [Romanian](../language-support/romanian.md#abbreviations-ordinals-and-periods).
 
+### Quotation Marks, Apostrophes and Ends of Sentences (Dutch)
+
+`-l dutch` rewrites half of the sentences that have something to rewrite, since the treebanks have
+no curly quotation marks or apostrophes: `"` becomes “ ”, ‘ ’, „ ” or the `,,` and `''` of newspapers, `'s avonds` becomes
+`’s avonds`, or `‘s avonds` as word processors write it, and `10 procent` becomes `10%`. The
+styles are `curly`, `single`, `low` and `comma`. It also adds sentences that end with a unit
+(`300 m.`) or a short name (`World Cup.`), and with a capital letter before a comma (`Karel V,`),
+since the sentences for [abbreviations](#abbreviations) alone teach that a period stays with
+a short word (`--attached-words`). See issue #432 and
+[Dutch](../language-support/dutch.md#abbreviations-and-the-ends-of-sentences).
+
 ### Abbreviations
 
 A period before a space ends a sentence or belongs to an abbreviation, and
@@ -288,16 +300,17 @@ treebanks have common titles rarely or never: UD English-EWT has `Mr.` 46
 times, `Mrs.` once and `Prof.` not at all before a name. A model trained on
 [several sentences per line](#several-sentences-per-line) takes such a period
 for the end of a sentence unless the corpus shows that the word is an
-abbreviation. For the ten languages other than Hebrew, sentences are added for each abbreviation
+abbreviation. For the eleven languages other than Hebrew, sentences are added for each abbreviation
 of a table: titles in English, French, Spanish, Portuguese, Vietnamese,
-Russian, German, Indonesian, Turkish and Romanian, initials (`J.`) in English, French,
+Russian, German, Indonesian, Turkish, Romanian and Dutch, initials (`J.`) in English, French,
 Portuguese, German, Indonesian, Turkish and Romanian, `a.m.` and `p.m.`
 in English, and places, addresses and currencies (`г.`, `ул.`, `руб.`) in
 Russian. German also has a period after an ordinal (`am 3. Oktober`), and its
 table has the numbers 1 to 31, Roman numerals and words such as `bzw.` and
 `ca.` too. So does the Turkish one (`19. yüzyıl`, `II. Mehmed`, `vb.`), and for
 abbreviations that mostly stand in brackets before a number, such as `(d. 1923)`, half of
-its sentences start with that, as for the Romanian `(cca. 1500`. Ten of them (`--abbreviations`) are copies of sentences that have a
+its sentences start with that, as for the Romanian `(cca. 1500`. The Dutch table has
+abbreviations that stand before a number only (`blz. 12`, `12 okt. 1990`). Ten of the sentences (`--abbreviations`) are copies of sentences that have a
 frequent title, with the title and the name after it replaced, half of them
 starting at the title. As many again, if the corpus has a word that looks like
 the abbreviation, have a sentence end after it, such as `of` or `proof` for
@@ -332,14 +345,15 @@ corpus joined this way (issue #501), all but the Korean one with sentences
 added for [abbreviations](#abbreviations).
 The Portuguese models, added later (issue #465), are trained on such a corpus,
 and so are the Russian (issue #467), the German (issue #439), the Indonesian (issue
-\#444), the Turkish (issue #476) and the Romanian ones (issue #466); the
+\#444), the Turkish (issue #476), the Romanian (issue #466) and the Dutch ones (issue #432); the
 numbers below do not include them (see
 [Portuguese](../language-support/portuguese.md#abbreviations),
 [Russian](../language-support/russian.md#abbreviations),
 [German](../language-support/german.md#abbreviations-and-ordinals),
 [Indonesian](../language-support/indonesian.md#abbreviations),
-[Turkish](../language-support/turkish.md#abbreviations-ordinals-and-numbers) and
-[Romanian](../language-support/romanian.md#abbreviations-ordinals-and-periods)). The Persian
+[Turkish](../language-support/turkish.md#abbreviations-ordinals-and-numbers),
+[Romanian](../language-support/romanian.md#abbreviations-ordinals-and-periods) and
+[Dutch](../language-support/dutch.md#abbreviations-and-the-ends-of-sentences)). The Persian
 ones (issue #463) and the Hebrew ones (issue #442) are trained on a joined corpus
 without added sentences.
 

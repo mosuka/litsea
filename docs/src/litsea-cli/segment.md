@@ -254,6 +254,19 @@ Ana   și- a   luat   cartea .   Mi- a   dat -o   ieri .
 The words that a hyphen joins are words of their own: `și-a` is `și-` and `a`, and `dat-o`
 is `dat` and `-o`.
 
+**Dutch:**
+
+```sh
+echo "'s Avonds las dr. Bos zo'n boek. Hij vond het mooi." | litsea segment ./models/dutch.model
+```
+
+```text
+'s   Avonds   las   dr.   Bos   zo'n   boek .   Hij   vond   het   mooi .
+```
+
+A word keeps its apostrophe (`'s`, `zo'n`) and an abbreviation its period (`dr.`), and the
+period that ends a sentence is a word of its own.
+
 **Classical Tibetan:**
 
 ```sh
