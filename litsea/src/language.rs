@@ -19,6 +19,7 @@ mod chinese;
 mod classical_chinese;
 mod classical_tibetan;
 mod cyrillic;
+mod dutch;
 mod english;
 mod french;
 mod german;
@@ -182,6 +183,12 @@ pub enum Language {
     /// percentage (`35%`) are one word. The letters `ş` and `ţ` with a cedilla
     /// are read as `ș` and `ț` (issue #466).
     Romanian,
+    /// Dutch (Nederlands): words are written with spaces between them, and so
+    /// are the tokens of UD Dutch-LassySmall and Dutch-Alpino but for the
+    /// punctuation. A word keeps its apostrophe (`zo'n`, `foto's`, `'s`), an
+    /// abbreviation its period (`blz.`, `o.a.`), and a number its percent sign
+    /// (`9%`) and its hyphen (`1914-1918`, `21-jarige`) (issue #432).
+    Dutch,
 }
 
 impl fmt::Display for Language {
@@ -234,6 +241,7 @@ impl Language {
         Language::Hebrew,
         Language::Turkish,
         Language::Romanian,
+        Language::Dutch,
     ];
 
     /// Returns the settings of the language.
@@ -262,6 +270,7 @@ impl Language {
             Language::Hebrew => &hebrew::SPEC,
             Language::Turkish => &turkish::SPEC,
             Language::Romanian => &romanian::SPEC,
+            Language::Dutch => &dutch::SPEC,
         }
     }
 

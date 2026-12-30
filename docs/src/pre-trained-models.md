@@ -531,6 +531,26 @@ often typed. The scores are those on the whole test splits; the gold file has th
 of RRT from sources with open terms. See [Romanian](language-support/romanian.md) for the
 choices on the dev splits and the sources of the text.
 
+### dutch.model
+
+| Property | Value |
+|----------|-------|
+| Language | Dutch (Nederlands) |
+| Training Corpus | UD Dutch-LassySmall train and UD Dutch-Alpino train without 60 sentences (space-preserving TSV corpus, 26,046 sentences), 1,204 of them rewritten in typeset styles, 1,160 sentences added for abbreviations and 1,800 for units and short names at the end of a sentence and capital letters before a comma, some sentences joined into one line (23,250 lines) |
+| Epochs | 10 |
+| Feature Templates | tag-free (pointwise), the base templates and the `TW` character trigrams: no WC features |
+| Pruned To | not pruned (6,103 features) |
+| Word F1 (held-out) | 99.95% (LassySmall); 99.92% (Alpino) |
+| Boundary F1 (held-out) | 99.98% (LassySmall); 99.97% (Alpino) |
+| File Size | ~164 KB |
+
+Dutch is written with spaces, so the model is trained and evaluated on the space-preserving
+corpus like English (issue #432). All that a space does not show is where punctuation is a word
+of its own: a word keeps its apostrophe (`'s avonds`, `foto's`), an abbreviation its period
+(`blz.`, `12 okt.`) and a number its marks (`9%`, `1914-1918`). The two treebanks cut words in the
+same way. The gold file is the test split of LassySmall, text of Wikipedia. See
+[Dutch](language-support/dutch.md) for the choices on the dev splits and the sources of the text.
+
 ## Training Procedure
 
 The page of each language has the commands that make its two models, from the
@@ -567,6 +587,7 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 | [Hebrew](language-support/hebrew.md#build-the-models) | `--epochs 40 --tag-free` | `--epochs 40 --stage2-features full` |
 | [Turkish](language-support/turkish.md#build-the-models) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
 | [Romanian](language-support/romanian.md#build-the-models) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
+| [Dutch](language-support/dutch.md#build-the-models) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
 
 One corpus makes both models of a language: without `--pos`, `litsea train`
 leaves the tags out. Only Lao has two corpora, whose sentences differ.
@@ -576,7 +597,7 @@ again, byte for byte (issue #504, on Linux). `make check-models` runs them for
 all languages and compares the files with `models/`, as the CI does for a change
 of the training or of the models; `make check-models LANGUAGES="thai lao"` takes
 some of the languages. The random choices in the corpora
-of thirteen languages follow a seed, which is 0 if none is given. With another seed,
+of fourteen languages follow a seed, which is 0 if none is given. With another seed,
 the scores change a little: with the seeds 0 to 7, the Word F1 of
 `vietnamese.model` on its test split was 90.79% to 90.94%.
 
@@ -593,7 +614,7 @@ The corpora, but for those of Lao and Classical Tibetan, come from UD
 release r2.19, which `scripts/corpus/download_udtreebank.sh` clones by default.
 
 The Korean, English, Vietnamese, French, Spanish, Portuguese, Russian, German,
-Persian, Indonesian, Hebrew, Turkish and Romanian corpora pass through [`litsea corpus
+Persian, Indonesian, Hebrew, Turkish, Romanian and Dutch corpora pass through [`litsea corpus
 join`](litsea-cli/corpus.md#corpus-join) last, which joins some of the
 sentences into one line, and all but the Korean and the Persian one through [`litsea corpus
 augment`](litsea-cli/corpus.md#corpus-augment) before it, which rewrites some
@@ -601,7 +622,7 @@ of the sentences and adds others for titles such as `Prof.` (issue #501, see
 [Preparing a
 Corpus](training-guide/preparing-corpus.md#what-treebanks-do-not-show)), or, for
 Hebrew, changes some of the numbers. The
-epochs and the feature sets, but for those of Russian, German, Persian, Indonesian, Hebrew, Turkish and Romanian, were chosen before the
+epochs and the feature sets, but for those of Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian and Dutch, were chosen before the
 sentences were joined and those for titles added, on corpora of one sentence
 per line, and were not chosen again.
 
@@ -680,9 +701,9 @@ French is not in the table: `french.model` ships tag-free as English's
 does, and its settings were chosen among tag-free models only (see
 [French](language-support/french.md#how-the-settings-were-chosen)).
 The same holds for Classical Tibetan, Spanish, Portuguese, Russian, German,
-Persian, Indonesian, Hebrew, Turkish and Romanian: `classical_tibetan.model`, `spanish.model`,
+Persian, Indonesian, Hebrew, Turkish, Romanian and Dutch: `classical_tibetan.model`, `spanish.model`,
 `portuguese.model`, `russian.model`, `german.model`, `persian.model`,
-`indonesian.model`, `hebrew.model`, `turkish.model` and `romanian.model` ship tag-free, and their settings were chosen among tag-free
+`indonesian.model`, `hebrew.model`, `turkish.model`, `romanian.model` and `dutch.model` ship tag-free, and their settings were chosen among tag-free
 models only.
 Vietnamese is not in the table: its segmenter decides the two gaps around
 a space together, which needs a pointwise model, so `vietnamese.model`
@@ -723,7 +744,8 @@ of UD German-GSD, the Persian ones from the test split of UD Persian-PerDT, the
 Indonesian ones from UD Indonesian-PUD and the test splits of UD Indonesian-GSD
 and -CSUI, the Hebrew ones from those of UD Hebrew-IAHLTwiki and -IAHLTknesset,
 the Turkish ones from UD Turkish-PUD and the test split of UD Turkish-BOUN, the
-Romanian ones from those of UD Romanian-RRT and -SiMoNERo, and
+Romanian ones from those of UD Romanian-RRT and -SiMoNERo, the Dutch ones from those of UD
+Dutch-LassySmall and -Alpino, and
 the Classical Tibetan ones from texts held
 out of training, as for `classical_tibetan.model`. Some languages, such as Japanese and Chinese,
 are written without spaces, so their corpus and their real input are the
@@ -768,7 +790,8 @@ on the dev split (issue #463). `indonesian_pos.model` uses 20, where 10 and 50 w
 level (issue #444). `hebrew_pos.model` uses 40, which was level with 10 and 20 on the dev
 splits (issue #442). `turkish_pos.model` uses 10, where 20 gained nothing on
 the dev split of BOUN (issue #476). `romanian_pos.model` uses 10, which was level with 5
-and 20 on the dev splits (issue #466).
+and 20 on the dev splits (issue #466). `dutch_pos.model` uses 10, where 20 gained 0.02 to 0.12
+points of Tagged Word F1 on the dev splits (issue #432).
 When retraining, a one-shot low-epoch run
 will understate the quality the architecture can reach (see the
 [methodology
@@ -1190,6 +1213,23 @@ the dev splits (issue #466): `full` was 1.72 to 1.84 points of Tagged Word F1 ab
 `balanced` on RRT (standard error 0.14). On the dev split of RRT without diacritics, a model
 trained without the copies scores 86.14%, and one trained with them 93.90%. See
 [Romanian](language-support/romanian.md#pos-tagging).
+
+### dutch_pos.model
+
+| Property | Value |
+|----------|-------|
+| Language | Dutch (Nederlands) |
+| Training Corpus | the corpus of `dutch.model` (UD Dutch-LassySmall and Dutch-Alpino without 60 sentences, 23,250 lines, space-preserving TSV protocol) |
+| Epochs | 10 |
+| Stage-2 Feature Set | `full` |
+| Word F1 (held-out) | 99.93% (LassySmall); 99.96% (Alpino) |
+| Tagged Word F1 (held-out) | 94.05% (LassySmall); 93.22% (Alpino) |
+| Throughput | not measured |
+| File Size | ~4.8 MB |
+
+Stage 1 uses `TW`, as `dutch.model` does. The feature set and the epochs were chosen on the dev
+splits (issue #432): `full` was 0.76 to 0.80 points of Tagged Word F1 above `balanced` on
+LassySmall (standard error 0.10). See [Dutch](language-support/dutch.md#pos-tagging).
 
 #### Usage
 

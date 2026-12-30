@@ -42,6 +42,7 @@
   - [ヘブライ語](language-support/hebrew.md)
   - [トルコ語](language-support/turkish.md)
   - [ルーマニア語](language-support/romanian.md)
+  - [オランダ語](language-support/dutch.md)
   - [新しい言語の追加](language-support/adding-a-new-language.md)
 
 # litsea (ライブラリ)

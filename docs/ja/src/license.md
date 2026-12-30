@@ -24,7 +24,7 @@ All rights reserved.
 
 ## 評価データ（CC BY-SA 4.0）
 
-`resources/eval/` の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD、Classical_Chinese-Kyoto、Vietnamese-VTB、French-GSD、Spanish-GSD、Portuguese-Alienista、Russian-GSD、German-PUD、Indonesian-PUD、Hebrew-IAHLTwiki、Turkish-PUD、Romanian-RRT の各ツリーバンクのテスト分割と、テスト分割しかない UD Cantonese-HK ツリーバンクの全体から作成したものです（同梱の広東語のモデルはこの全体で学習しているので、そのゴールドファイルは held-out ではありません）。古典チベット語、ドイツ語、インドネシア語、トルコ語のファイル（下を参照）を除き、これらは上記のライセンスではなく、元のツリーバンクのライセンスである [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) の下でライセンスされています。Classical_Chinese-Kyoto では、ツリーバンクの `LICENSE.txt` は CC BY-SA 4.0 ですが、README のメタデータには "License: PD" とあります。そのゴールドファイルは `LICENSE.txt` に従います。詳細は [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md) を参照してください。
+`resources/eval/` の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD、Classical_Chinese-Kyoto、Vietnamese-VTB、French-GSD、Spanish-GSD、Portuguese-Alienista、Russian-GSD、German-PUD、Indonesian-PUD、Hebrew-IAHLTwiki、Turkish-PUD、Romanian-RRT、Dutch-LassySmall の各ツリーバンクのテスト分割と、テスト分割しかない UD Cantonese-HK ツリーバンクの全体から作成したものです（同梱の広東語のモデルはこの全体で学習しているので、そのゴールドファイルは held-out ではありません）。古典チベット語、ドイツ語、インドネシア語、トルコ語のファイル（下を参照）を除き、これらは上記のライセンスではなく、元のツリーバンクのライセンスである [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) の下でライセンスされています。Classical_Chinese-Kyoto では、ツリーバンクの `LICENSE.txt` は CC BY-SA 4.0 ですが、README のメタデータには "License: PD" とあります。そのゴールドファイルは `LICENSE.txt` に従います。詳細は [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md) を参照してください。
 
 ## フランス語の学習データ（CC BY-SA 4.0）
 
@@ -136,6 +136,16 @@ UD Spanish-AnCora は、バルセロナ大学の AnCora コーパスを変換し
 - **SiMoNERo**: 医学の論文、書籍、ブログです。2019 年の[論文](https://aclanthology.org/W19-5008/)は、テキストは権利の処理が済んでいて（"IPR cleared"）、コーパスは非商用の利用（"non-commercial use"）のためのものとしています。同じ著者が、UD では CC BY-SA 4.0 で公開しています。
 
 `resources/eval/` のルーマニア語のファイルにあるのは、RRT のテスト分割のうち、`Acquis`、`JRC`、`EMEA`、`Wikipedia` の文だけです。テスト分割の全体は、[ルーマニア語](language-support/romanian.md#学習済みモデル)のコマンドで、ツリーバンクから作り直せます。
+
+## オランダ語の学習データ（CC BY-SA 4.0）
+
+同梱のオランダ語のモデル（`dutch.model`、`dutch_pos.model`）は、UD Dutch-LassySmall と Dutch-Alpino の学習分割（どちらも [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)）で学習しています。テキストの権利について、2026 年 12 月の時点で分かったことは次のとおりです:
+
+- **LassySmall**: オランダ語版 Wikipedia の文章です。ツリーバンクの README は、Lassy Small コーパスの全部を自由に公開できるわけではないので（"can be made freely available"）、Wikipedia の部分だけ（"only the material from the Wikipedia (wiki) section"）を入れたとしています。文の metadata も `Wikipedia` で、学習分割の 13,817 文のうち 4 文にだけ metadata がありません。[UD への変換の論文](https://aclanthology.org/W17-0403/)は、理由に知的財産権（"reasons of intellectual property rights"）を挙げています。ツリーバンクの `LICENSE.txt` は、README と同じく CC BY-SA 4.0 と書いていますが、そこにある 2 つのリンクは、非商用のライセンス CC BY-NC-SA 4.0 を指しています。
+- **Alpino**: 学習分割の半分以上は、Eindhoven コーパスの文で、1969〜1970 年の新聞の文章です。残りは、質問文、テスト用の例文、文法書の例文です。このツリーバンクは、もとは GPL でした。UD のリリース 1.4〜2.1 の README には、クリエイティブ・コモンズのライセンスを使うことを認める、作者 Gertjan van Noord の 2016 年 9 月 8 日の文面が引用されています。新聞の文章の権利についての説明は見つかりませんでした。モデルは、ツリーバンクのライセンスのもとで使って学習しています。
+- **Alpino の 60 文**は、学習データに入れていません。`sent_id` が `WR-` で始まる文で、Lassy Small コーパスの新聞の文章です。このコーパスは非商用の条件で配られています。Alpino の開発分割とテスト分割も、このコーパスの新聞と報告書の文ですが、モデルの採点にだけ使いました。
+
+`resources/eval/` のオランダ語のファイルは、LassySmall のテスト分割で、Wikipedia の文章です。Alpino のテスト分割は、[オランダ語](language-support/dutch.md#学習済みモデル)のコマンドで、ツリーバンクから作り直せます。
 
 ## ラオ語の学習データ（CC BY 4.0）
 

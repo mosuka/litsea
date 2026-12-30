@@ -25,6 +25,14 @@
 //! has it in one sentence, in two parts that `litsea corpus convert` joins, and
 //! most hyphens after an `e` are cut (`de-|a`, `ne-|am`). Some of the models that
 //! differ only in the order of the sentences cut `e-|mail` nearly everywhere.
+//!
+//! Dutch attaches nothing but punctuation. The sentences for its abbreviations
+//! show many short words with a period that stays, and the treebanks hardly end
+//! a sentence with a unit (`300 m|.`) or a short name (`World Cup|.`), or have a
+//! mark after a single letter (`Karel V|,`). In the Dutch Wikipedia, models
+//! left the period in the word in 9% to 15% of the ends in a name of three
+//! letters, and the comma in 14% to 17% of the places after a letter
+//! (issue #432).
 
 use litsea::Upos;
 
@@ -186,6 +194,92 @@ pub(super) fn romanian<'a>(
     for _ in 0..copies {
         let (mut line, index) = copy(lines, &nouns, "a noun after `un`", random)?;
         line[index].word = "e-mail".into();
+        added.push(line);
+    }
+    Ok(added)
+}
+
+/// The units that [`dutch`] ends sentences with, and their tags in the
+/// treebanks.
+const DUTCH_UNITS: &[(&str, Upos)] = &[
+    ("m", Upos::SYM),
+    ("km", Upos::SYM),
+    ("cm", Upos::SYM),
+    ("mm", Upos::SYM),
+    ("kg", Upos::SYM),
+    ("g", Upos::SYM),
+    ("ha", Upos::SYM),
+    ("km/u", Upos::SYM),
+    ("km/h", Upos::SYM),
+    ("°C", Upos::SYM),
+    ("kW", Upos::SYM),
+    ("MHz", Upos::SYM),
+    ("km²", Upos::SYM),
+    ("uur", Upos::NOUN),
+    ("ton", Upos::NOUN),
+];
+
+/// Makes sentences of Dutch that end right after a unit, and right after a name
+/// of two or three letters, from those that have one inside; and sentences with
+/// a capital letter before a comma or a closing bracket, from those that have a
+/// name there. See [`Additions`].
+pub(super) fn dutch<'a>(
+    lines: &[Line<'a>],
+    copies: usize,
+    random: &mut Random,
+) -> Result<Vec<Line<'a>>, String> {
+    let units = places(lines, |line, index| {
+        ["m", "km", "cm", "mm", "ha", "meter", "kilometer"].contains(&&*line[index].word)
+            && index > 1
+            && line[index - 1].is_space()
+            && line[index - 2].word.ends_with(|c: char| c.is_ascii_digit())
+    });
+    let names = |letters: usize| {
+        places(lines, |line, index| {
+            let Token { word, tag } = &line[index];
+            index > 1
+                && *tag == Some(Upos::PROPN)
+                && word.chars().count() == letters
+                && word.starts_with(char::is_uppercase)
+                && word.chars().skip(1).all(char::is_lowercase)
+                // Not the first part of a name (`Van Gaal`).
+                && line.get(index + 2).is_none_or(|next| next.tag != Some(Upos::PROPN))
+        })
+    };
+    let (two_letters, three_letters) = (names(2), names(3));
+    let before_marks = places(lines, |line, index| {
+        index > 1
+            && line[index].tag == Some(Upos::PROPN)
+            && line.get(index + 1).is_some_and(|next| matches!(&*next.word, "," | ")"))
+    });
+
+    let mut added = Vec::with_capacity(3 * copies);
+    let end = |line: &mut Line<'a>, index: usize| {
+        line.truncate(index + 1);
+        line.push(Token::new(".", line[index].tag.map(|_| Upos::PUNCT)));
+    };
+    for n in 0..copies {
+        let (unit, tag) = DUTCH_UNITS[n % DUTCH_UNITS.len()];
+        let (mut line, index) = copy(lines, &units, "a unit after a number", random)?;
+        line[index] = Token::new(unit, line[index].tag.map(|_| tag));
+        end(&mut line, index);
+        added.push(line);
+    }
+    // The treebanks have few names of two letters, and many of three.
+    for n in 0..copies {
+        let (names, what) = if n % 4 == 0 {
+            (&two_letters, "a name of two letters")
+        } else {
+            (&three_letters, "a name of three letters")
+        };
+        let (mut line, index) = copy(lines, names, what, random)?;
+        end(&mut line, index);
+        added.push(line);
+    }
+    for _ in 0..copies {
+        let (mut line, index) = copy(lines, &before_marks, "a name before a comma", random)?;
+        let letter = char::from(b'A' + random.below(26) as u8);
+        line[index].word = letter.to_string().into();
         added.push(line);
     }
     Ok(added)
@@ -390,6 +484,94 @@ mod tests {
         ] {
             assert_eq!(added(&corpus, 1), Err(format!("no sentence has {what}")));
         }
+    }
+
+    /// The end after a unit, from a word after a number, that after a name of two
+    /// or three letters, and a letter for a name before a mark.
+    #[test]
+    fn test_dutch() {
+        const UNIT: &str = "De/DET| |2,5/NUM| |km/NOUN| |naar/ADP| |huis/NOUN";
+        const TWO: &str = "De/DET| |Aa/PROPN| |stroomt/VERB";
+        const THREE: &str = "Karel/PROPN| |zag/VERB| |Jan/PROPN| |niet/ADV";
+        const MARK: &str = "In/ADP| |Delft/PROPN|,/PUNCT| |en/CCONJ";
+        const BRACKET: &str = "zag/VERB| |(/PUNCT|Delft/PROPN|)/PUNCT";
+        let others = [
+            // Units without a number or without a space before them.
+            "m/NOUN| |2/NUM",
+            "in/ADP| |km/NOUN",
+            "een/DET| |5/NUM|-/PUNCT|cm/NOUN",
+            "5/NUM| |jaar/NOUN",
+            // The first part of a name, one at the start, and words that are no
+            // name or have other letters.
+            "Met/ADP| |Van/PROPN| |Gaal/PROPN",
+            "Met/ADP| |De/PROPN| |Vries/PROPN",
+            "Jan/PROPN| |zag/VERB",
+            "op/ADP| |Dat/PRON| |punt/NOUN",
+            "de/DET| |NS/PROPN| |zei/VERB",
+            "de/DET| |NAM/PROPN| |zei/VERB",
+            "de/DET| |van/PROPN| |zei/VERB",
+            "op/ADP| |A4/PROPN| |zei/VERB",
+            // Another mark after a name, and another word before one.
+            "In/ADP| |Leiden/PROPN|:/PUNCT",
+            "een/DET| |huis/NOUN|,/PUNCT",
+            "Leiden/PROPN|,/PUNCT",
+        ];
+        let added = |sentences: &[&str], copies| {
+            let corpus: Vec<String> =
+                sentences.iter().map(|text| text.replace('|', "\t")).collect();
+            let lines: Vec<Line> = corpus.iter().map(|text| line(text)).collect();
+            let added = dutch(&lines, copies, &mut Random::new(0, "test"))?;
+            Ok::<_, String>(added.iter().map(|line| text(line).replace('\t', "|")).collect())
+        };
+        let corpus = [&others[..], &[UNIT, TWO, THREE, MARK, BRACKET]].concat();
+        let lines: Vec<String> = added(&corpus, 300).expect("lines");
+        assert_eq!(lines.len(), 900);
+        for (n, line) in lines[..300].iter().enumerate() {
+            let (unit, tag) = DUTCH_UNITS[n % DUTCH_UNITS.len()];
+            assert_eq!(*line, format!("De/DET| |2,5/NUM| |{unit}/{tag}|./PUNCT"));
+        }
+        for (n, line) in lines[300..600].iter().enumerate() {
+            let expected = if n % 4 == 0 {
+                "De/DET| |Aa/PROPN|./PUNCT"
+            } else {
+                "Karel/PROPN| |zag/VERB| |Jan/PROPN|./PUNCT"
+            };
+            assert_eq!(line, expected);
+        }
+        let mut letters = [[0; 26]; 2];
+        for line in &lines[600..] {
+            let kind = usize::from(line.starts_with("zag"));
+            let (start, end) = [
+                ("In/ADP| |", "/PROPN|,/PUNCT| |en/CCONJ"),
+                ("zag/VERB| |(/PUNCT|", "/PROPN|)/PUNCT"),
+            ][kind];
+            let letter = line.strip_prefix(start).and_then(|line| line.strip_suffix(end));
+            let letter = letter.expect("a letter for the name").as_bytes();
+            assert!(letter.len() == 1 && letter[0].is_ascii_uppercase(), "{line}");
+            letters[kind][usize::from(letter[0] - b'A')] += 1;
+        }
+        let all: Vec<i32> = (0..26).map(|n| letters[0][n] + letters[1][n]).collect();
+        assert!(all.iter().all(|count| *count > 0), "{letters:?}");
+        assert!(letters.iter().all(|kind| kind.iter().sum::<i32>() > 100), "{letters:?}");
+        assert_eq!(added(&corpus, 0), Ok(Vec::new()));
+
+        // The words whose places the units take.
+        for unit in ["m", "km", "cm", "mm", "ha", "meter", "kilometer"] {
+            let lines = added(&[&format!("Nog/ADV| |2/NUM| |{unit}/NOUN"), TWO, THREE, MARK], 1);
+            assert_eq!(lines.expect(unit)[0], "Nog/ADV| |2/NUM| |m/SYM|./PUNCT");
+        }
+
+        for (corpus, what) in [
+            ([TWO, THREE, MARK], "a unit after a number"),
+            ([UNIT, THREE, MARK], "a name of two letters"),
+            ([UNIT, TWO, MARK], "a name of three letters"),
+            ([UNIT, TWO, THREE], "a name before a comma"),
+        ] {
+            assert_eq!(added(&corpus, 2), Err(format!("no sentence has {what}")));
+        }
+        // Without tags, no word is a name.
+        let untagged = ["De| |2| |km", "De| |Aa| |ziet| |Jan| |niet|, |en"];
+        assert_eq!(added(&untagged, 1), Err("no sentence has a name of two letters".to_string()));
     }
 
     #[test]

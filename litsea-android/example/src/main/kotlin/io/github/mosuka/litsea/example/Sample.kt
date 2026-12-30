@@ -84,4 +84,10 @@ enum class Sample(
     HEBREW("עברית", "he", "hebrew_pos.model", "הוא מכר את ביתו בשנת 2010."),
     TURKISH("Türkçe", "tr", "turkish_pos.model", "Dün evdeki kitabı okuyordum, çok güzeldi."),
     ROMANIAN("Română", "ro", "romanian_pos.model", "Ana și-a luat cartea. Mi-a dat-o ieri."),
+    DUTCH(
+        "Nederlands",
+        "nl",
+        "dutch_pos.model",
+        "'s Avonds las dr. Bos zo'n boek. Hij vond het mooi.",
+    ),
 }

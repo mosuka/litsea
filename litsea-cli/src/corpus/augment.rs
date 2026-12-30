@@ -105,6 +105,15 @@ fn recipe(language: Language) -> Option<Recipe> {
             diacritics = Some((1.0, diacritics::ROMANIAN));
             (None, None, Some((40, abbreviations::ROMANIAN)))
         }
+        // The amounts of the abbreviations and of the typeset text made no
+        // difference between 5 and 20, and between 0.25 and 0.75. With 60 of each
+        // kind of word with a mark, models left 9% of the closing brackets
+        // after a letter in the Dutch Wikipedia on the letter, with 200 4%, and
+        // with 600 2% (issue #432).
+        Language::Dutch => {
+            attached = Some((600, attached::dutch));
+            (None, Some((0.5, typeset::DUTCH)), Some((10, abbreviations::DUTCH)))
+        }
         _ => return None,
     };
     Some(Recipe {
@@ -147,7 +156,7 @@ fn parse_language(text: &str) -> Result<Language, String> {
         without the sentences that the treebank has cut in two (German).\n\
         - Ranges of numbers: three words each, as the treebank has most of them (Hebrew).\n\
         - Typeset text: apostrophes, quotation marks, dashes, percent signs and no-break spaces, \
-        in some of the sentences (French, Spanish, Russian, German, Indonesian).\n\
+        in some of the sentences (French, Spanish, Russian, German, Indonesian, Dutch).\n\
         - Numbers with decimals or with a mark before the thousands, and ranges, in place of some \
         of the integers (Hebrew, Turkish), and percentages, times and dates (Turkish).\n\
         - Punctuation next to the words, in some of the sentences of a treebank that has spaces \
@@ -157,7 +166,8 @@ fn parse_language(text: &str) -> Result<Language, String> {
         - Words attached to others, in sentences made from those of the corpus: pronouns \
         and particles (Indonesian), the article of ordinals in digits, the pronoun that a \
         sentence starts with, the three periods or the unit at its end, and `e-mail`, which is one \
-        word (Romanian).\n\
+        word (Romanian); the period after a unit or a short name, and the comma after a capital letter \
+        (Dutch).\n\
         - The sentences again without diacritics, as they are often typed (Romanian).\n\n\
         Without options, the amounts are those of the bundled models. The corpus must be separated \
         by tabs, as `litsea corpus convert` writes it."
@@ -182,7 +192,8 @@ pub(super) struct AugmentArgs {
     /// Rewrite them all in this style, instead of each in a random one:
     /// curly, nbsp, nnbsp or tight for French; curly, angle or thin for
     /// Spanish; angle, nbsp, straight, curly or low for Russian; low, nbsp,
-    /// angle, straight or swiss for German; percent for Indonesian
+    /// angle, straight or swiss for German; percent for Indonesian; curly,
+    /// single, low or comma for Dutch
     #[arg(long)]
     style: Option<String>,
 
@@ -205,8 +216,9 @@ pub(super) struct AugmentArgs {
     abbreviations: Option<u32>,
 
     /// Sentences to add for each kind of attached word, such as the `ku` of
-    /// `rumahku` (Indonesian) and the `-a` of `3-a` (Romanian). The corpus must
-    /// have tags [default: 60, and 200 for Romanian]
+    /// `rumahku` (Indonesian), the `-a` of `3-a` (Romanian) and the period of
+    /// `300 m.` (Dutch). The corpus must have tags [default: 60, 200 for
+    /// Romanian, and 600 for Dutch]
     #[arg(long, value_name = "N")]
     attached_words: Option<u32>,
 

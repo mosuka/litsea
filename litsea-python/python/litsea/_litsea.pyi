@@ -41,6 +41,7 @@ class Language:
     HEBREW: ClassVar[Language]
     TURKISH: ClassVar[Language]
     ROMANIAN: ClassVar[Language]
+    DUTCH: ClassVar[Language]
 
     @property
     def name(self) -> str:

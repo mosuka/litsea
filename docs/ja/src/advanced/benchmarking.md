@@ -84,6 +84,8 @@ cargo bench --bench bench -- external_corpus
 | `turkish-two-stage` | turkish_pos.model | kutuk.txt |
 | `romanian` | romanian.model | moara_cu_noroc.txt |
 | `romanian-two-stage` | romanian_pos.model | moara_cu_noroc.txt |
+| `dutch` | dutch.model | een_nagelaten_bekentenis.txt |
+| `dutch-two-stage` | dutch_pos.model | een_nagelaten_bekentenis.txt |
 
 `*-two-stage` ベンチは[二段構成アーキテクチャ](../algorithm/two-stage-tagging.md)
 （#147/#169）と合わせて追加したものです。
@@ -116,6 +118,7 @@ Criterion の `elem/s` 表示がそのまま **chars/sec** として読めます
 | tel_aviv.txt | 約 587 KB | תל־אביב（『テル・アビブ』。テオドール・ヘルツルの『Altneuland』の、ナフーム・ソコロフによる翻訳。ワルシャワ、1902 年。訳者は 1936 年没）、[Project Ben-Yehuda](https://github.com/projectbenyehuda/public_domain_dump)、パブリックドメイン — 1,840 段落を 1 行 1 段落に収めた |
 | kutuk.txt | 約 602 KB | オメル・セイフェッティン（1920 年没）の短編 59 編（表題作は「Kütük」）、tr.wikisource、パブリックドメイン — 1 段落 1 行の 3,660 段落。題名と注は除く |
 | moara_cu_noroc.txt | 約 226 KB | Moara cu noroc（「幸運の水車小屋」。ヨアン・スラヴィチ、1881 年。1925 年没）、ro.wikisource、パブリックドメイン — 中編小説の全文。1 段落 1 行の 1,004 段落。章の番号は除く |
+| een_nagelaten_bekentenis.txt | 約 434 KB | Een nagelaten bekentenis（「遺された告白」。マルセルス・エマンツ、1894 年。1923 年没）、nl.wikisource、パブリックドメイン — 長編小説の全文。1 段落 1 行の 1,511 段落 |
 
 数値は公表されている tokenizer-speed-bench の値と比較可能ですが、方法論の違いに
 より完全には一致しません: Criterion はプロセス内のウォームアップ + サンプリング

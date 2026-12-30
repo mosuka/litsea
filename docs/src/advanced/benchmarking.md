@@ -84,6 +84,8 @@ cargo bench --bench bench -- external_corpus
 | `turkish-two-stage` | turkish_pos.model | kutuk.txt |
 | `romanian` | romanian.model | moara_cu_noroc.txt |
 | `romanian-two-stage` | romanian_pos.model | moara_cu_noroc.txt |
+| `dutch` | dutch.model | een_nagelaten_bekentenis.txt |
+| `dutch-two-stage` | dutch_pos.model | een_nagelaten_bekentenis.txt |
 
 The `*-two-stage` benches were added alongside the [two-stage
 architecture](../algorithm/two-stage-tagging.md) (#147/#169).
@@ -118,6 +120,7 @@ external harness:
 | tel_aviv.txt | ~587 KB | תל־אביב (Tel Aviv, the translation of Theodor Herzl's Altneuland by Nahum Sokolow, who died in 1936; Warsaw, 1902), [Project Ben-Yehuda](https://github.com/projectbenyehuda/public_domain_dump), public domain — 1,840 paragraphs, one per line |
 | kutuk.txt | ~602 KB | 59 short stories of Ömer Seyfettin, who died in 1920, among them Kütük, tr.wikisource, public domain — 3,660 paragraphs, one per line, without the titles and the notes |
 | moara_cu_noroc.txt | ~226 KB | Moara cu noroc (The Mill of Luck, Ioan Slavici, 1881, who died in 1925), ro.wikisource, public domain — the whole novella, 1,004 paragraphs, one per line, without the numbers of the chapters |
+| een_nagelaten_bekentenis.txt | ~434 KB | Een nagelaten bekentenis (A Posthumous Confession, Marcellus Emants, 1894, who died in 1923), nl.wikisource, public domain — the whole novel, 1,511 paragraphs, one per line |
 
 Numbers are comparable to, but not identical with, the published
 tokenizer-speed-bench figures, for two methodological reasons: Criterion

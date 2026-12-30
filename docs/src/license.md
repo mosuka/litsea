@@ -24,7 +24,7 @@ All rights reserved.
 
 ## Evaluation Data (CC BY-SA 4.0)
 
-The held-out gold files in `resources/eval/` are derived from the test splits of the UD Japanese-GSD, Chinese-GSD, Chinese-GSDSimp, Korean-GSD, English-EWT, Thai-TUD, Classical_Chinese-Kyoto, Vietnamese-VTB, French-GSD, Spanish-GSD, Portuguese-Alienista, Russian-GSD, German-PUD, Indonesian-PUD, Hebrew-IAHLTwiki, Turkish-PUD and Romanian-RRT treebanks, and from the whole of the UD Cantonese-HK treebank, which has only a test split (the bundled Cantonese models are trained on it, so its gold file is not held out). Except for the Classical Tibetan, the German, the Indonesian and the Turkish file (see below), they are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the license of the source treebanks, not under the licenses above. For Classical_Chinese-Kyoto, the treebank's `LICENSE.txt` is CC BY-SA 4.0 while the metadata in its README says "License: PD"; its gold files follow `LICENSE.txt`. See [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md).
+The held-out gold files in `resources/eval/` are derived from the test splits of the UD Japanese-GSD, Chinese-GSD, Chinese-GSDSimp, Korean-GSD, English-EWT, Thai-TUD, Classical_Chinese-Kyoto, Vietnamese-VTB, French-GSD, Spanish-GSD, Portuguese-Alienista, Russian-GSD, German-PUD, Indonesian-PUD, Hebrew-IAHLTwiki, Turkish-PUD, Romanian-RRT and Dutch-LassySmall treebanks, and from the whole of the UD Cantonese-HK treebank, which has only a test split (the bundled Cantonese models are trained on it, so its gold file is not held out). Except for the Classical Tibetan, the German, the Indonesian and the Turkish file (see below), they are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the license of the source treebanks, not under the licenses above. For Classical_Chinese-Kyoto, the treebank's `LICENSE.txt` is CC BY-SA 4.0 while the metadata in its README says "License: PD"; its gold files follow `LICENSE.txt`. See [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md).
 
 ## French Training Data (CC BY-SA 4.0)
 
@@ -136,6 +136,16 @@ What was found, as of December 2026, on the rights to the texts that are used:
 - **SiMoNERo**: medical papers, books and blogs. The [paper on it](https://aclanthology.org/W19-5008/) of 2019 says that the texts are "IPR cleared" and that the corpus is for "non-commercial use". The same authors have released it in UD, under CC BY-SA 4.0.
 
 The Romanian file in `resources/eval/` has only the sentences of the test split of RRT from `Acquis`, `JRC`, `EMEA` and `Wikipedia`. The commands in [Romanian](language-support/romanian.md#pre-trained-models) rebuild the whole split from the treebank.
+
+## Dutch Training Data (CC BY-SA 4.0)
+
+The bundled Dutch models (`dutch.model`, `dutch_pos.model`) are trained on the train splits of the UD Dutch-LassySmall and Dutch-Alpino treebanks, which are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). What was found, as of December 2026, on the rights to their texts:
+
+- **LassySmall**: text of the Dutch Wikipedia. The README of the treebank says that "only the material from the Wikipedia (wiki) section" of the Lassy Small corpus is in it, since not all of the corpus "can be made freely available", and the metadata of the sentences say `Wikipedia`, but for 4 of the 13,817 training sentences, which have none. The [paper on the conversion to UD](https://aclanthology.org/W17-0403/) names "reasons of intellectual property rights". The `LICENSE.txt` of the treebank names CC BY-SA 4.0, as its README does, but its two links lead to the non-commercial license CC BY-NC-SA 4.0.
+- **Alpino**: more than half of its training sentences are from the Eindhoven corpus, text of newspapers of 1969 and 1970. The others are questions, sentences of test suites and examples of a grammar. The treebank was under the GPL first. The README of the UD releases 1.4 to 2.1 quotes the permission of its author, Gertjan van Noord, of September 8, 2016, to use the Creative Commons license. No statement on the rights to the text of the newspapers was found. The models are trained on it under the license of the treebank.
+- **60 sentences of Alpino** are not in the training data. Their `sent_id` starts with `WR-`: they are newspaper text of the Lassy Small corpus, which is distributed for non-commercial use. The dev and the test split of Alpino, newspapers and reports, are from there too, and were only used to score models.
+
+The Dutch file in `resources/eval/` has the test split of LassySmall, text of Wikipedia. The commands in [Dutch](language-support/dutch.md#pre-trained-models) rebuild that of Alpino from the treebank.
 
 ## Lao Training Data (CC BY 4.0)
 

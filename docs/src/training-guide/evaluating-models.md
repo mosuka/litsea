@@ -165,6 +165,12 @@ with `litsea corpus convert -l romanian`, as the training data were: on the test
 RRT as it was released, the same model scores 99.21% (see
 [Romanian](../language-support/romanian.md#pre-trained-models)).
 
+Dutch uses the same protocol too, and is trained on UD Dutch-LassySmall and UD Dutch-Alpino,
+without 60 sentences. Its gold file is the test split of LassySmall: `dutch.model` scores
+99.95% Word F1 on it, and 99.92% on that of Alpino, which is not in the repository (see
+[Dutch](../language-support/dutch.md#pre-trained-models)). Dutch gold data need no option of
+`litsea corpus convert`.
+
 Classical Chinese is scored per sentence here. Its test split shares its
 works with the train split, so the score is that of works the model has
 seen; on works held out of training, `classical_chinese.model` scores

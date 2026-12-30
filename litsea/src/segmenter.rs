@@ -1643,6 +1643,22 @@ mod tests {
     }
 
     #[test]
+    fn test_char_type_dutch() {
+        // French's types (#432): letters with diacritics are letters.
+        let segmenter = untrained(Language::Dutch);
+
+        assert_eq!(segmenter.char_type('ë'), "A"); // Diaeresis
+        assert_eq!(segmenter.char_type('Ĳ'), "U"); // IJ as one character
+        assert_eq!(segmenter.char_type('-'), "P"); // Hyphen
+        assert_eq!(segmenter.char_type('„'), "P"); // Low quotation mark
+        assert_eq!(segmenter.char_type('\u{00A0}'), "W"); // No-break space
+        assert_eq!(segmenter.char_type('\''), "Q"); // Apostrophe
+        assert_eq!(segmenter.char_type('\u{2019}'), "Q"); // Curly apostrophe
+        assert_eq!(segmenter.char_type('7'), "N"); // Digit
+        assert_eq!(segmenter.char_type('字'), "O"); // Other
+    }
+
+    #[test]
     fn test_char_type_russian() {
         // Cyrillic letters are letters, as the Latin ones are (#467); the
         // numero sign and the stress mark are "O".
@@ -1954,6 +1970,37 @@ mod tests {
             assert_segment_matches_reference(&segmenter, &ROMANIAN_SENTENCES);
             assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
             assert_segment_into_matches(&segmenter, &ROMANIAN_SENTENCES);
+        }
+    }
+
+    /// Dutch sentences for the packed-path tests (#432): words that start with an
+    /// apostrophe or have one, quotation marks of four kinds, abbreviations, a
+    /// letter and a combining mark, numbers, a run of two spaces, a tab, spaces
+    /// at both ends and a single character.
+    const DUTCH_SENTENCES: [&str; 9] = [
+        "'s Avonds las dr. Bos zo'n boek. Hij vond het mooi.",
+        "‘s Morgens kocht zij twee foto’s, ’s middags één.",
+        "„Kom!” zei ze, ‘nu’ of \"straks\".",
+        "Hij zei: ,,Dat is waar'', en ging weg.",
+        "Zie blz. 12 (okt. 1990): 3,5%, 20-40 euro, 300\u{00A0}m.",
+        "De Belgie\u{0308}n en de zeee\u{0308}n",
+        "twee  spaties\ten tab",
+        " IJSLAND 1990 ",
+        "ë",
+    ];
+
+    #[test]
+    fn test_segment_differential_dutch_models() {
+        // dutch.model is tag-free with TW rows and no WC or QW rows (#432);
+        // dutch_pos.model has them in stage 1 next to the tag features.
+        for (name, tagged) in [("dutch.model", false), ("dutch_pos.model", true)] {
+            let segmenter = Segmenter::new(open(name));
+            let p = &segmenter.packed;
+            assert_eq!(p.has_tag_features, tagged, "{name}");
+            assert!(p.wc.is_empty() && !p.tw.is_empty() && p.qw.is_empty(), "{name}");
+            assert_segment_matches_reference(&segmenter, &DUTCH_SENTENCES);
+            assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+            assert_segment_into_matches(&segmenter, &DUTCH_SENTENCES);
         }
     }
 
@@ -3679,10 +3726,10 @@ mod tests {
     fn test_user_dictionary_at_unit_boundaries() {
         // #357: in English, Vietnamese, Korean, French (#437), Spanish (#474),
         // Portuguese (#465), Russian (#467), German (#439), Persian (#463),
-        // Indonesian (#444), Hebrew (#442), Turkish (#476) and Romanian (#466) an
-        // occurrence must start and end at a unit boundary; SPLIT_ALL makes every
-        // character a token, so an applied word is the only multi-character
-        // token.
+        // Indonesian (#444), Hebrew (#442), Turkish (#476), Romanian (#466) and
+        // Dutch (#432) an occurrence must start and end at a unit boundary;
+        // SPLIT_ALL makes every character a token, so an applied word is the only
+        // multi-character token.
         let split = |language: Language, words: &[&str], gate: Option<f64>, text: &str| {
             let segmenter = synthetic_segmenter(language, SPLIT_ALL)
                 .with_user_dictionary(dictionary(words, gate));
@@ -3707,6 +3754,7 @@ mod tests {
             Language::Hebrew,
             Language::Turkish,
             Language::Romanian,
+            Language::Dutch,
         ] {
             let tag = format!("{language:?}");
             // At the sentence edges, next to spaces and punctuation: applied.
@@ -3801,6 +3849,13 @@ mod tests {
             "Romanian letters and hyphen",
             split(Language::Romanian, &["ab"], None, "ab-ul abș şab"),
             &["ab", "-", "u", "l", " ", "a", "b", "ș", " ", "ş", "a", "b"],
+        );
+        // Dutch: a letter with a diaeresis is one of the unit, and the apostrophe
+        // of a plural is not (#432).
+        check(
+            "Dutch letters and apostrophe",
+            split(Language::Dutch, &["ab"], None, "ab's abë zeeën"),
+            &["ab", "'", "s", " ", "a", "b", "ë", " ", "z", "e", "e", "ë", "n"],
         );
         // French: an accented letter is a letter of the unit; an elided
         // word's apostrophe and a narrow no-break space are not.

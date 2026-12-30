@@ -2,7 +2,7 @@
 
 Gold-standard segmentation and POS corpora for `litsea evaluate`, converted
 from the **test** splits of the Universal Dependencies GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK
-treebanks, UD French-GSD, UD Spanish-GSD, UD Portuguese-Alienista, UD Russian-GSD, UD German-PUD, UD Indonesian-PUD, UD Hebrew-IAHLTwiki, UD Turkish-PUD and UD Romanian-RRT, release r2.19 (the bundled models are trained on the
+treebanks, UD French-GSD, UD Spanish-GSD, UD Portuguese-Alienista, UD Russian-GSD, UD German-PUD, UD Indonesian-PUD, UD Hebrew-IAHLTwiki, UD Turkish-PUD, UD Romanian-RRT and UD Dutch-LassySmall, release r2.19 (the bundled models are trained on the
 corresponding **train** splits, and the Vietnamese ones on the train and
 **dev** splits of VTB, so these files are held-out for them).
 UD Classical_Chinese-Kyoto cuts its test split from the same works as its
@@ -51,6 +51,7 @@ models trained without the scored texts, are in
 | `hebrew_iahltwiki_test.tsv` | [UD_Hebrew-IAHLTwiki](https://github.com/UniversalDependencies/UD_Hebrew-IAHLTwiki) `he_iahltwiki-ud-test.conllu`, 312 of its 393 sentences (all but one article) |
 | `turkish_pud_wiki_test.tsv` | [UD_Turkish-PUD](https://github.com/UniversalDependencies/UD_Turkish-PUD) `tr_pud-ud-test.conllu`, the 500 sentences from Wikipedia (`sent_id` starting with `w`) |
 | `romanian_rrt_test.tsv` | [UD_Romanian-RRT](https://github.com/UniversalDependencies/UD_Romanian-RRT) `ro_rrt-ud-test.conllu`, the 206 sentences from EU law, the European Medicines Agency and Wikipedia |
+| `dutch_lassysmall_test.tsv` | [UD_Dutch-LassySmall](https://github.com/UniversalDependencies/UD_Dutch-LassySmall) `nl_lassysmall-ud-test.conllu` |
 | `classical_tibetan_tidc_test.tsv` | [classical-tibetan-corpus](https://github.com/tibetan-nlp/classical-tibetan-corpus) at commit ef1be0ab (`mdzangs_blun`, `bu_ston`, `mila`, `marpa`), one page per line |
 
 Every word has a tag (`word/POS`). One file scores both models of a language:
@@ -112,6 +113,10 @@ it, and is not scored.
   trained on UD Romanian-SiMoNERo as well, whose sentences are not here.
   [Romanian](../../docs/src/language-support/romanian.md#pre-trained-models) has the scores
   on the whole test splits of both and the commands that rebuild that of RRT.
+- The Dutch file has the text of Wikipedia only. The models are trained on UD Dutch-Alpino as
+  well, whose test split is newspapers and reports and is not here.
+  [Dutch](../../docs/src/language-support/dutch.md#pre-trained-models) has the scores on both
+  test splits and the commands that rebuild that of Alpino.
 
 Until Litsea 0.20, the files without tags and those with tags were separate
 (`*_test_pos.txt`, `*_test_pos_spaced.tsv`), and there were Korean and English
@@ -122,12 +127,14 @@ before issue #198.
 ## License
 
 Unlike the rest of this repository (MIT), the files in this
-directory, but for the Classical Tibetan, the German, the Indonesian and the Turkish one, are derived from the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK, French-GSD, Spanish-GSD, Portuguese-Alienista, Russian-GSD, Hebrew-IAHLTwiki and Romanian-RRT treebanks and are licensed under
+directory, but for the Classical Tibetan, the German, the Indonesian and the Turkish one, are derived from the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK, French-GSD, Spanish-GSD, Portuguese-Alienista, Russian-GSD, Hebrew-IAHLTwiki, Romanian-RRT and Dutch-LassySmall treebanks and are licensed under
 **CC BY-SA 4.0** (<https://creativecommons.org/licenses/by-sa/4.0/>), the
 license of the source treebanks. See each treebank's repository for the
 full attribution history. UD Classical_Chinese-Kyoto's `LICENSE.txt` is
 CC BY-SA 4.0, while the metadata in its README says "License: PD"; its
-files here follow `LICENSE.txt`.
+files here follow `LICENSE.txt`. The README of UD Dutch-LassySmall says CC BY-SA 4.0, and so
+does the text of its `LICENSE.txt`, whose links lead to CC BY-NC-SA 4.0 (see
+[License](../../docs/src/license.md#dutch-training-data-cc-by-sa-40)).
 
 The German file is derived from the UD German-PUD treebank and is licensed under
 **CC BY-SA 3.0** (<https://creativecommons.org/licenses/by-sa/3.0/>), the license
@@ -151,13 +158,13 @@ the spaces of the raw text are put back, and words without a tag get the tag
 
 ## Regenerating
 
-With a UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK/French-GSD/Spanish-GSD/Portuguese-Alienista/Russian-GSD/German-PUD/Indonesian-PUD/Hebrew-IAHLTwiki/Turkish-PUD/Romanian-RRT checkout of release r2.19 (e.g. via
+With a UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK/French-GSD/Spanish-GSD/Portuguese-Alienista/Russian-GSD/German-PUD/Indonesian-PUD/Hebrew-IAHLTwiki/Turkish-PUD/Romanian-RRT/Dutch-LassySmall checkout of release r2.19 (e.g. via
 `scripts/corpus/download_udtreebank.sh`, which clones that release unless `-r`
 names another; `-l zh-hans` clones GSDSimp, `-l th` clones TUD,
 `-l lzh` clones Kyoto, `-l vi` clones VTB, `-l yue` clones
 Cantonese-HK, `-l fr` clones French-GSD, `-l es-gsd` clones
 Spanish-GSD, `-l pt-alienista` clones Portuguese-Alienista, `-l ru` clones Russian-GSD,
-`-l de-pud` clones German-PUD, `-l id-pud` clones Indonesian-PUD, `-l he` clones Hebrew-IAHLTwiki, `-l tr-pud` clones Turkish-PUD and `-l ro` clones Romanian-RRT), these commands rebuild the files byte for byte. Other releases
+`-l de-pud` clones German-PUD, `-l id-pud` clones Indonesian-PUD, `-l he` clones Hebrew-IAHLTwiki, `-l tr-pud` clones Turkish-PUD, `-l ro` clones Romanian-RRT and `-l nl` clones Dutch-LassySmall), these commands rebuild the files byte for byte. Other releases
 need not: r2.18 tags three words of the Korean-GSD test split differently
 (issue #387).
 
@@ -190,6 +197,7 @@ litsea corpus convert -l turkish /tmp/tr_pud_wiki.conllu resources/eval/turkish_
 awk 'BEGIN { RS = ""; ORS = "\n\n" } /# newdoc id = / { keep = /# newdoc id = (Acquis|JRC|EMEA|Wikipedia)/ } keep' \
   <ud>/ro_rrt-ud-test.conllu > /tmp/ro_rrt.conllu
 litsea corpus convert -l romanian /tmp/ro_rrt.conllu resources/eval/romanian_rrt_test.tsv
+litsea corpus convert <ud>/nl_lassysmall-ud-test.conllu resources/eval/dutch_lassysmall_test.tsv
 ```
 
 The Classical Tibetan file comes from its own scripts:

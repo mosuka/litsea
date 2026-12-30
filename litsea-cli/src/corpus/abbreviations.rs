@@ -43,10 +43,19 @@ pub(super) struct Group {
     add: &'static [&'static str],
     /// Which of `add` to leave out, since they are also something else.
     except: &'static [&'static str],
-    /// Whether they mostly stand in brackets, before a number (`(d. 1923)`),
-    /// and not before a name. Every other sentence is written so.
-    in_brackets: bool,
+    next: Next,
     tag: Upos,
+}
+
+/// What follows an abbreviation in the sentences to add.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Next {
+    /// A name.
+    Name,
+    /// A name, or in every other sentence a number in brackets (`(d. 1923)`).
+    NameOrNumber,
+    /// A number, in every other sentence in brackets.
+    Number,
 }
 
 const INITIALS: &[&str] = &[
@@ -84,7 +93,7 @@ pub(super) const ENGLISH: &[Group] = &[
             "Lt.", "Col.", "Maj.", "Gov.", "Hon.",
         ],
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::PROPN,
     },
     Group {
@@ -92,14 +101,14 @@ pub(super) const ENGLISH: &[Group] = &[
         add: INITIALS,
         // Also ends sentences ("So did I.").
         except: &["I."],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::PROPN,
     },
     Group {
         frequent: &["a.m.", "p.m."],
         add: &["a.m.", "p.m."],
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::NOUN,
     },
 ];
@@ -109,7 +118,7 @@ pub(super) const FRENCH: &[Group] = &[
         frequent: &["Dr.", "M."],
         add: &["M.", "Mme.", "MM.", "Dr.", "Pr."],
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::NOUN,
     },
     Group {
@@ -117,7 +126,7 @@ pub(super) const FRENCH: &[Group] = &[
         add: INITIALS,
         // The title above.
         except: &["M."],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::PROPN,
     },
 ];
@@ -126,7 +135,7 @@ pub(super) const SPANISH: &[Group] = &[Group {
     frequent: &["Dr.", "Sr."],
     add: &["Sr.", "Sra.", "Dr.", "Dra.", "Dña.", "Prof.", "Lic.", "Ing."],
     except: &[],
-    in_brackets: false,
+    next: Next::Name,
     tag: Upos::NOUN,
 }];
 
@@ -139,14 +148,14 @@ pub(super) const PORTUGUESE: &[Group] = &[
             "dr.", "prof.",
         ],
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::NOUN,
     },
     Group {
         frequent: INITIALS,
         add: INITIALS,
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::PROPN,
     },
 ];
@@ -159,7 +168,7 @@ pub(super) const RUSSIAN: &[Group] = &[
         frequent: RUSSIAN_INITIALS,
         add: &["г.", "о.", "р.", "с."],
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::NOUN,
     },
     Group {
@@ -186,7 +195,7 @@ pub(super) const RUSSIAN: &[Group] = &[
             "долл.",
         ],
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::NOUN,
     },
 ];
@@ -205,14 +214,14 @@ pub(super) const GERMAN: &[Group] = &[
         frequent: ORDINALS,
         add: ORDINALS,
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::ADJ,
     },
     Group {
         frequent: INITIALS,
         add: INITIALS,
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::PROPN,
     },
     Group {
@@ -222,7 +231,7 @@ pub(super) const GERMAN: &[Group] = &[
             "XV.", "XVI.", "XVII.", "XVIII.", "XIX.", "XX.", "St.", "Chr.", "Prof.",
         ],
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::PROPN,
     },
     Group {
@@ -233,21 +242,21 @@ pub(super) const GERMAN: &[Group] = &[
             "Sept.", "Okt.", "Nov.", "Dez.", "op.",
         ],
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::NOUN,
     },
     Group {
         frequent: GERMAN_TITLES,
         add: &["ca.", "evtl.", "ggf.", "bspw.", "insb.", "rd.", "usw.", "max."],
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::ADV,
     },
     Group {
         frequent: GERMAN_TITLES,
         add: &["sog.", "ehem.", "Hl.", "hl.", "dt.", "engl.", "lat.", "griech.", "jap."],
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::ADJ,
     },
     Group {
@@ -256,21 +265,21 @@ pub(super) const GERMAN: &[Group] = &[
             "z.", "u.", "a.", "d.", "v.", "n.", "e.", "s.", "i.", "o.", "bzgl.", "inkl.", "zzgl.",
         ],
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::ADP,
     },
     Group {
         frequent: GERMAN_TITLES,
         add: &["bzw."],
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::CCONJ,
     },
     Group {
         frequent: GERMAN_TITLES,
         add: &["vgl.", "geb."],
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::VERB,
     },
 ];
@@ -279,7 +288,7 @@ pub(super) const VIETNAMESE: &[Group] = &[Group {
     frequent: &["TP.", "tp."],
     add: &["TS.", "ThS.", "GS.", "PGS.", "BS.", "KS.", "LS."],
     except: &[],
-    in_brackets: false,
+    next: Next::Name,
     tag: Upos::NOUN,
 }];
 
@@ -294,21 +303,21 @@ pub(super) const INDONESIAN: &[Group] = &[
             "No.", "PT.", "Inc.", "Ltd.", "Co.", "Jr.", "Sr.", "Bros.",
         ],
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::PROPN,
     },
     Group {
         frequent: INITIALS,
         add: INITIALS,
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::PROPN,
     },
     Group {
         frequent: INITIALS,
         add: &["A.S.", "K.H.", "S.H.", "J.K.", "M.A.", "B.J.", "D.C.", "U.S.", "F.C.", "R.A."],
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::PROPN,
     },
 ];
@@ -324,7 +333,7 @@ pub(super) const TURKISH: &[Group] = &[
         frequent: TURKISH_TITLES,
         add: ORDINALS,
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::NUM,
     },
     Group {
@@ -334,7 +343,7 @@ pub(super) const TURKISH: &[Group] = &[
             "XIII.", "XIV.", "XV.", "XVI.", "XVII.", "XVIII.", "XIX.", "XX.",
         ],
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::NUM,
     },
     Group {
@@ -344,7 +353,7 @@ pub(super) const TURKISH: &[Group] = &[
             "N.", "O.", "Ö.", "P.", "R.", "S.", "Ş.", "T.", "U.", "Ü.", "W.", "Y.", "Z.",
         ],
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::PROPN,
     },
     Group {
@@ -355,7 +364,7 @@ pub(super) const TURKISH: &[Group] = &[
             "vd.", "yy.", "m.", "km.", "cm.", "mm.", "kg.", "gr.", "sn.", "dk.",
         ],
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::NOUN,
     },
     Group {
@@ -364,35 +373,35 @@ pub(super) const TURKISH: &[Group] = &[
             "St.", "Mr.", "Mrs.", "Inc.", "Ltd.", "Co.", "Jr.", "Sr.", "Bros.", "A.Ş.", "T.C.",
         ],
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::PROPN,
     },
     Group {
         frequent: TURKISH_TITLES,
         add: &["d.", "ö.", "s.", "No.", "Op.", "M.Ö.", "M.S.", "İ.Ö.", "İ.S."],
         except: &[],
-        in_brackets: true,
+        next: Next::NameOrNumber,
         tag: Upos::NOUN,
     },
     Group {
         frequent: TURKISH_TITLES,
         add: &["örn.", "Örn."],
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::ADV,
     },
     Group {
         frequent: TURKISH_TITLES,
         add: &["bkz.", "Bkz."],
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::VERB,
     },
     Group {
         frequent: TURKISH_TITLES,
         add: &["İng.", "Alm.", "Fr.", "Ar.", "Lat.", "Yun."],
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::ADJ,
     },
 ];
@@ -412,14 +421,14 @@ pub(super) const ROMANIAN: &[Group] = &[
             "S.U.A.", "ș.a.",
         ],
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::NOUN,
     },
     Group {
         frequent: ROMANIAN_INITIALS,
         add: ROMANIAN_INITIALS,
         except: &[],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::NOUN,
     },
     Group {
@@ -429,8 +438,80 @@ pub(super) const ROMANIAN: &[Group] = &[
             "germ.", "engl.", "fr.", "op.",
         ],
         except: &[],
-        in_brackets: true,
+        next: Next::NameOrNumber,
         tag: Upos::NOUN,
+    },
+];
+
+/// The titles that the Dutch treebanks have before a name.
+const DUTCH_TITLES: &[&str] = &["mr.", "dr.", "drs.", "prof.", "St.", "Dr.", "Mr."];
+
+/// The abbreviations of Dutch (issue #432). The treebanks have the initials of
+/// names. Those that stand before a number, such as the names of months, are
+/// put nowhere else: before a name, they would teach that a period stays with
+/// the words that end like them (`concept.` and `sept.`).
+pub(super) const DUTCH: &[Group] = &[
+    Group {
+        frequent: DUTCH_TITLES,
+        add: &[
+            "dr.",
+            "drs.",
+            "mr.",
+            "ir.",
+            "prof.",
+            "ds.",
+            "jhr.",
+            "mevr.",
+            "mgr.",
+            "dhr.",
+            "Dr.",
+            "Drs.",
+            "Mr.",
+            "Ir.",
+            "Prof.",
+            "Ds.",
+            "Jhr.",
+            "Mevr.",
+            "Mgr.",
+            "St.",
+            "Kon.",
+            "Ned.",
+            "Chr.",
+            "Ph.",
+            "Th.",
+            "Joh.",
+            "Wm.",
+            "Inc.",
+            "Ltd.",
+            "Jr.",
+            "Sr.",
+            "Jansz.",
+            "Pietersz.",
+            "Cornelisz.",
+        ],
+        except: &[],
+        next: Next::Name,
+        tag: Upos::PROPN,
+    },
+    Group {
+        frequent: DUTCH_TITLES,
+        add: &[
+            "ca.", "nr.", "blz.", "p.", "art.", "geb.", "afb.", "max.", "min.", "ong.", "plm.",
+            "gem.", "Nr.", "No.", "Art.", "jan.", "feb.", "aug.", "sept.", "okt.", "nov.", "dec.",
+        ],
+        except: &[],
+        next: Next::Number,
+        tag: Upos::X,
+    },
+    Group {
+        frequent: DUTCH_TITLES,
+        add: &[
+            "vgl.", "cf.", "incl.", "excl.", "v.", "o.a.", "bijv.", "bv.", "zgn.", "zg.", "nl.",
+            "evt.", "vnl.", "mln.", "mld.", "inw.", "jl.", "jr.", "sr.", "vs.",
+        ],
+        except: &[],
+        next: Next::Name,
+        tag: Upos::X,
     },
 ];
 
@@ -482,12 +563,13 @@ pub(super) fn additions<'a>(
     if names.is_empty() {
         return Err("no sentence has a name after a word in lower case".to_string());
     }
-    let numbers = if groups.iter().any(|group| group.in_brackets) {
+    let has_numbers = groups.iter().any(|group| group.next != Next::Name);
+    let numbers = if has_numbers {
         places(lines, |line, index| is_integer(&line[index].word))
     } else {
         Vec::new()
     };
-    if numbers.is_empty() && groups.iter().any(|group| group.in_brackets) {
+    if numbers.is_empty() && has_numbers {
         return Err("no sentence has a number".to_string());
     }
 
@@ -527,8 +609,9 @@ pub(super) fn additions<'a>(
             }
             for copy in 0..copies {
                 let &(line, index) = random.choice(from);
-                let in_brackets = group.in_brackets && copy % 2 == 1;
-                let next = if in_brackets { &numbers } else { &names };
+                let in_brackets = group.next != Next::Name && copy % 2 == 1;
+                let is_number = in_brackets || group.next == Next::Number;
+                let next = if is_number { &numbers } else { &names };
                 let &(next_line, next) = random.choice(next);
                 let mut tokens = lines[line].clone();
                 tokens[index] = Token::new(*abbreviation, tagged.then_some(group.tag));
@@ -675,7 +758,7 @@ mod tests {
         frequent: &["Mr."],
         add: &["Mr.", "Prof."],
         except: &["Mr."],
-        in_brackets: false,
+        next: Next::Name,
         tag: Upos::PROPN,
     }];
 
@@ -743,7 +826,7 @@ mod tests {
                     frequent: &["TP."],
                     add,
                     except: &[],
-                    in_brackets: false,
+                    next: Next::Name,
                     tag: Upos::NOUN,
                 })
                 .collect();
@@ -777,12 +860,12 @@ mod tests {
     /// Every other sentence with an abbreviation that stands in brackets starts
     /// with one, and a number of the corpus follows.
     #[test]
-    fn test_additions_in_brackets() {
+    fn test_additions_before_a_number() {
         const BORN: &[Group] = &[Group {
             frequent: &["Dr."],
             add: &["d."],
             except: &[],
-            in_brackets: true,
+            next: Next::NameOrNumber,
             tag: Upos::NOUN,
         }];
         let corpus = [
@@ -791,16 +874,28 @@ mod tests {
             "O/PRON\t \t1923/NUM\t \tyılında/NOUN\t./PUNCT",
         ];
         let lines: Vec<Line> = corpus.iter().map(|text| line(text)).collect();
-        let added = |lines: &[Line<'_>]| -> Result<Vec<String>, String> {
-            let added = additions(lines, BORN, 2, true, &mut Random::new(0, "test"))?;
+        let added = |lines: &[Line<'_>], groups| -> Result<Vec<String>, String> {
+            let added = additions(lines, groups, 2, true, &mut Random::new(0, "test"))?;
             Ok(added.iter().map(text).collect())
         };
         let expected = [
             "Sonra/ADV\t \td./NOUN\t \tAyşe/PROPN\t \tgeldi/VERB\t./PUNCT",
             "(/PUNCT\td./NOUN\t \t1923/NUM\t \tgeldi/VERB\t./PUNCT",
         ];
-        assert_eq!(added(&lines).expect("sentences"), expected);
-        assert_eq!(added(&lines[..2]).expect_err("no number"), "no sentence has a number");
+        assert_eq!(added(&lines, BORN).expect("sentences"), expected);
+        assert_eq!(added(&lines[..2], BORN).expect_err("no number"), "no sentence has a number");
+
+        // Only before numbers.
+        let page = [Group {
+            next: Next::Number,
+            ..BORN[0]
+        }];
+        let expected = [
+            "Sonra/ADV\t \td./NOUN\t \t1923/NUM\t \tgeldi/VERB\t./PUNCT",
+            "(/PUNCT\td./NOUN\t \t1923/NUM\t \tgeldi/VERB\t./PUNCT",
+        ];
+        assert_eq!(added(&lines, &page).expect("sentences"), expected);
+        assert_eq!(added(&lines[..2], &page).expect_err("no number"), "no sentence has a number");
     }
 
     /// The sentences copied for a small letter are ones that have a word at
@@ -812,7 +907,7 @@ mod tests {
             frequent: &["г."],
             add: &["с."],
             except: &[],
-            in_brackets: false,
+            next: Next::Name,
             tag: Upos::NOUN,
         }];
         let added = |sentences: &[&str]| {

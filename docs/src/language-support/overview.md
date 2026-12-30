@@ -26,6 +26,7 @@ Litsea supports word segmentation and POS tagging for the languages below throug
 | Hebrew | `Language::Hebrew` | `hebrew`, `he` | 45 | 96.48% (IAHLTwiki); 96.85% (IAHLTknesset) |
 | Turkish | `Language::Turkish` | `turkish`, `tr` | 44 | 99.39% (PUD, Wikipedia); 99.26% (BOUN) |
 | Romanian | `Language::Romanian` | `romanian`, `ro` | 42 | 99.67% (RRT); 99.94% (SiMoNERo) |
+| Dutch | `Language::Dutch` | `dutch`, `nl` | 42 | 99.95% (LassySmall); 99.92% (Alpino) |
 
 "Feature Templates" is the number of feature templates the language can use (the `templates` of its settings under `litsea/src/language/`), not the number of features in a model. A model trained tag-free uses 16 fewer, since it leaves out the templates that read previous boundary decisions; [How Languages Differ](#how-languages-differ) lists which bundled models are.
 
@@ -56,6 +57,8 @@ The Hebrew models are trained on two UD treebanks, one of Wikipedia text (IAHLTw
 The Turkish models are trained on three UD treebanks and the news of a fourth. The treebanks do not cut words in one way, so `litsea corpus convert -l turkish` does this first, for the sentences they are scored on as well (see [Turkish](turkish.md#one-way-to-cut)).
 
 The Romanian models are trained on two UD treebanks, one of mixed text (RRT, without three of its sources) and one of medical text (SiMoNERo), and scored on the test split of each. `litsea corpus convert -l romanian` cuts their words in one way first. Each training sentence is there a second time without its diacritics, as Romanian is often typed (see [Romanian](romanian.md#text-without-diacritics)).
+
+The Dutch models are trained on two UD treebanks, one of Wikipedia text (LassySmall) and one mostly of newspapers and questions (Alpino, without 60 sentences), and scored on the test split of each. The test split of Alpino is not in the repository; [Dutch](dutch.md#pre-trained-models) has the commands that rebuild it.
 
 The Classical Tibetan models are trained on the whole of a corpus of four texts, so the figure comes from models trained the same way on part of it: each group of texts (three groups, two of the texts having one author) is scored by a model trained on the others, on the last fifth of its pages (see [Classical Tibetan](classical-tibetan.md#pre-trained-models)). The models are for Classical, not modern, Tibetan.
 
@@ -116,6 +119,7 @@ Each language defines its own **character type patterns** that classify characte
 | `hebrew` | 7 (French's, with the letters and marks of the Hebrew script) | `match` on those, then French's function |
 | `turkish` | 7 (French's) | French's function |
 | `romanian` | 7 (French's) | French's function |
+| `dutch` | 7 (French's) | French's function |
 
 The languages also differ in the feature templates they use, in how they apply a user dictionary, and in how their bundled models are trained:
 
@@ -141,6 +145,7 @@ The languages also differ in the feature templates they use, in how they apply a
 | `hebrew` | No | Yes | No | No | Yes | Yes | Yes | Yes | Yes |
 | `turkish` | No | Yes | No | No | No | Yes | Yes | Yes | Yes |
 | `romanian` | No | Yes | No | No | No | No | Yes | Yes | Yes |
+| `dutch` | No | Yes | No | No | No | No | Yes | Yes | Yes |
 
 - **`WC`, `TW`, `QW`, `SY`, `WD`, `KW`**: the groups of feature templates that the language adds to the 38 base templates: 4, 4, 3, 3, 1 and 2 templates, and 7 for the `SY` of Classical Tibetan (see [Feature Extraction](../algorithm/feature-extraction.md))
 - **User words at unit boundaries**: a registered word applies only where it starts and ends at the edge of a run of letters, digits, combining marks and zero-width joiners and non-joiners (issue #357); in Hebrew and Turkish, its words also help the model to cut the words written together with them (see [Hebrew](hebrew.md#user-dictionary) and [Turkish](turkish.md#user-dictionary)). In the other languages it applies wherever its characters occur (see [User Dictionary](../litsea/segmenter.md#user-dictionary))
@@ -171,7 +176,7 @@ error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai
 (82.76% to 87.52%), and did not help Chinese (90.19% to 90.05%) or Korean
 (99.88% to 99.87%). Lao, added later, uses them as Thai does (see
 [Why Lao Uses Thai's Templates](#why-lao-uses-thais-templates)), and so
-do French (see [Why French Sorts Characters Differently](#why-french-sorts-characters-differently)), Spanish, Portuguese, Russian, German, Persian, Indonesian, Hebrew, Turkish and Romanian. For
+do French (see [Why French Sorts Characters Differently](#why-french-sorts-characters-differently)), Spanish, Portuguese, Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian and Dutch. For
 Classical Tibetan they raised the Word F1 by 0.35 points on top of `SY`
 (standard error 0.04). See [Feature
 Extraction](../algorithm/feature-extraction.md#language-specific-features).
@@ -245,8 +250,8 @@ Indonesian-PUD. See
 
 Hebrew (issue #442) uses it together with `KW1` and `KW2` (see the next section). The
 languages other than these three were not tried with it, but for Turkish, where it gained
-much less than `KW1` and `KW2` (issue #476), and Romanian, where it gained nothing (issue
-\#466).
+much less than `KW1` and `KW2` (issue #476), and Romanian (issue #466) and Dutch (issue
+\#432), where it gained nothing.
 
 ### Why Hebrew and Turkish Have KW Features
 
@@ -266,8 +271,8 @@ word. In the training data, 8,761 of 161,758 such strings are two words or more.
 held-out sentences, `KW1` and `KW2` raised the share of the boundaries between two letters
 that the model finds from 81% to 85% on UD Turkish-BOUN, from 85% to 90% on the news of UD
 Turkish-PUD, and from 72% to 78% on UD Turkish-Kenet. See [Turkish](turkish.md#known-words).
-Romanian (issue #466) was tried with them, and gained at most 0.01 points of Word F1. No
-other language was.
+Romanian (issue #466) and Dutch (issue #432) were tried with them, and gained at most 0.01
+points of Word F1. No other language was.
 
 ### Why Cantonese Has Its Own Function Words
 
@@ -319,6 +324,6 @@ Latin ones; see [Persian](persian.md#character-types). Indonesian (issue #444)
 uses French's types as they are; see
 [Indonesian](indonesian.md#character-types). Hebrew (issue #442) has them with the
 letters and the marks of the Hebrew script in the classes of the Latin ones; see
-[Hebrew](hebrew.md#character-types). Turkish (issue #476) and Romanian (issue #466) use
-French's types as they are; see [Turkish](turkish.md#character-types) and
-[Romanian](romanian.md#character-types).
+[Hebrew](hebrew.md#character-types). Turkish (issue #476), Romanian (issue #466) and
+Dutch (issue #432) use French's types as they are; see [Turkish](turkish.md#character-types),
+[Romanian](romanian.md#character-types) and [Dutch](dutch.md#character-types).

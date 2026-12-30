@@ -147,6 +147,12 @@ Indonesian-PUD のニュースで学習しています。ゴールドファイ�
 test 分割では、同じモデルの単語 F1 は 99.21% です
 （[ルーマニア語](../language-support/romanian.md#学習済みモデル)を参照）。
 
+オランダ語も同じプロトコルを使い、UD Dutch-LassySmall と、60 文を除いた UD Dutch-Alpino で学習しています。
+ゴールドファイルは、LassySmall の test 分割です。`dutch.model` の単語 F1 は、このファイルで 99.95%、
+Alpino の test 分割で 99.92% です。Alpino の test 分割はリポジトリにありません
+（[オランダ語](../language-support/dutch.md#学習済みモデル)を参照）。オランダ語のゴールドデータの変換に、
+`litsea corpus convert` のオプションは要りません。
+
 古典中国語はここでは文ごとに採点しています。その test 分割は train 分割と作品を
 共有しているため、このスコアはモデルが学習で見た作品に対するものです。学習から
 除いた作品では、`classical_chinese.model` は平均 95.16%、作品ごとには 81.59% から
