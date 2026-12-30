@@ -59,24 +59,24 @@ litsea train -l korean corpus.tsv my.model
 The corpora of some bundled models have further steps:
 
 - The English, Vietnamese, French, Spanish, Portuguese, Russian, German,
-  Indonesian, Dutch and Czech corpora pass through `litsea corpus augment`, which mends the text of
+  Indonesian, Dutch, Czech and Italian corpora pass through `litsea corpus augment`, which mends the text of
   the German, the Indonesian and the Czech one, attaches the punctuation in a quarter of the Vietnamese sentences,
-  rewrites half of the French, Spanish, Russian, German, Dutch and Czech ones in typeset
-  styles, writes `persen` as `%` in some of the Indonesian ones, and adds
-  sentences for abbreviations such as `Prof.` in all ten, in Indonesian for
-  attached words such as the `ku` of `rumahku`, and in Dutch for ends of sentences such as
-  `300 m.` (see
+  rewrites half of the French, Spanish, Russian, German, Dutch and Czech ones, and more of the
+  Italian one, in typeset styles, writes `persen` as `%` in some of the Indonesian ones, and adds
+  sentences for abbreviations such as `Prof.` in all eleven, in Indonesian for
+  attached words such as the `ku` of `rumahku`, in Dutch for ends of sentences such as
+  `300 m.`, and in Italian for pronouns after a verb, amounts and compounds (see
   [Preparing a
   Corpus](training-guide/preparing-corpus.md#what-treebanks-do-not-show)).
   The Hebrew one passes through it too, which changes some of its numbers, and so does the
   corpus of UD Turkish-BOUN, with sentences for abbreviations and other numbers, and the
   Romanian one, with sentences for abbreviations and attached words. The Romanian and the Czech
   corpus have each sentence again without its diacritics.
-- The words of the Turkish and the Romanian treebanks are cut in one way first, with
-  `litsea corpus convert -l turkish` and `-l romanian` (see [Preparing a
-  Corpus](training-guide/preparing-corpus.md#words-that-are-not-cut-in-one-way-turkish-romanian)). The
+- The words of the Turkish, the Romanian and the Italian treebanks are cut in one way first, with
+  `litsea corpus convert -l turkish`, `-l romanian` and `-l italian` (see [Preparing a
+  Corpus](training-guide/preparing-corpus.md#words-that-are-not-cut-in-one-way-turkish-romanian-italian)). The
   spaces of UD Czech-CAC are put in their places with `-l czech`.
-- Those thirteen, the Korean and the Persian one then pass through `litsea corpus join`, which
+- Those fourteen, the Korean and the Persian one then pass through `litsea corpus join`, which
   puts some of the sentences into one line (see [Preparing a
   Corpus](training-guide/preparing-corpus.md#several-sentences-per-line)).
 - The Classical Chinese corpus adds the same text as paragraphs after the
@@ -84,7 +84,7 @@ The corpora of some bundled models have further steps:
   Corpus](training-guide/preparing-corpus.md#one-paragraph-per-line)).
 - Some corpora join several treebanks: two for Chinese, Spanish, Russian, Hebrew,
   Romanian, Dutch and Czech,
-  three for French and Indonesian, four for Turkish and six for Portuguese.
+  three for French and Indonesian, four for Turkish and Italian and six for Portuguese.
 - The Russian corpus has UD Russian-GSD and the short texts of UD
   Russian-Taiga three times, after the books of Taiga.
 - The German corpus leaves out the news of UD German-GSD, and the Romanian one three of the

@@ -87,8 +87,8 @@ This distinction is important because the presence of a final consonant (받침)
 
 Unlike Japanese, Chinese and Korean, English classifies ASCII punctuation
 (minus the apostrophe) as `"P"` rather than leaving it as `"O"` — a
-deliberate difference that Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch and Czech share (`char_type('@')` is `"O"` for
-Japanese, Chinese, Korean, Classical Chinese and Cantonese but `"P"` for English, Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch and Czech). The apostrophe is split out into its own
+deliberate difference that Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech and Italian share (`char_type('@')` is `"O"` for
+Japanese, Chinese, Korean, Classical Chinese and Cantonese but `"P"` for English, Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech and Italian). The apostrophe is split out into its own
 type (`"Q"`) because it is the character-level marker of contractions and
 possessives (`do` + `n't`, `Google` + `'s`), and uppercase gets its own
 type (`"U"`) because it correlates with sentence-initial and proper-noun
@@ -286,6 +286,11 @@ raised the Tagged Word F1 on the dev split of UD Czech-CAC from 97.90% to 98.02%
 Czech-Poetry from 88.70% to 88.93%, and lowered that on news by 0.12 points (issue #430). See
 [Czech](../language-support/czech.md#character-types).
 
+## Italian Character Types
+
+Italian uses French's function and codes too (issue #446); see
+[Italian](../language-support/italian.md#character-types).
+
 ## Classical Tibetan Character Types
 
 Classical Tibetan (`classical_tibetan_char_type_id`) has seven types:
@@ -332,5 +337,6 @@ themselves. See
 | `romanian` | 7 | none | all seven of French's |
 | `dutch` | 7 | none | all seven of French's |
 | `czech` | 8 | D | all seven of French's (A without the letters of D) |
+| `italian` | 7 | -- | all seven of French's |
 
 For how each language matches its characters and which feature templates it uses, see [How Languages Differ](../language-support/overview.md#how-languages-differ).

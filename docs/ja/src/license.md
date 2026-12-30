@@ -24,7 +24,7 @@ All rights reserved.
 
 ## 評価データ（CC BY-SA 4.0）
 
-`resources/eval/` の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD、Classical_Chinese-Kyoto、Vietnamese-VTB、French-GSD、Spanish-GSD、Portuguese-Alienista、Russian-GSD、German-PUD、Indonesian-PUD、Hebrew-IAHLTwiki、Turkish-PUD、Romanian-RRT、Dutch-LassySmall、Czech-PUD の各ツリーバンクのテスト分割と、テスト分割しかない UD Cantonese-HK ツリーバンクの全体から作成したものです（同梱の広東語のモデルはこの全体で学習しているので、そのゴールドファイルは held-out ではありません）。古典チベット語、ドイツ語、インドネシア語、トルコ語のファイル（下を参照）を除き、これらは上記のライセンスではなく、元のツリーバンクのライセンスである [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) の下でライセンスされています。Classical_Chinese-Kyoto では、ツリーバンクの `LICENSE.txt` は CC BY-SA 4.0 ですが、README のメタデータには "License: PD" とあります。そのゴールドファイルは `LICENSE.txt` に従います。詳細は [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md) を参照してください。
+`resources/eval/` の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD、Classical_Chinese-Kyoto、Vietnamese-VTB、French-GSD、Spanish-GSD、Portuguese-Alienista、Russian-GSD、German-PUD、Indonesian-PUD、Hebrew-IAHLTwiki、Turkish-PUD、Romanian-RRT、Dutch-LassySmall、Czech-PUD、Italian-PUD の各ツリーバンクのテスト分割と、テスト分割しかない UD Cantonese-HK ツリーバンクの全体から作成したものです（同梱の広東語のモデルはこの全体で学習しているので、そのゴールドファイルは held-out ではありません）。古典チベット語、ドイツ語、インドネシア語、トルコ語、イタリア語のファイル（下を参照）を除き、これらは上記のライセンスではなく、元のツリーバンクのライセンスである [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) の下でライセンスされています。Classical_Chinese-Kyoto では、ツリーバンクの `LICENSE.txt` は CC BY-SA 4.0 ですが、README のメタデータには "License: PD" とあります。そのゴールドファイルは `LICENSE.txt` に従います。詳細は [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md) を参照してください。
 
 ## フランス語の学習データ（CC BY-SA 4.0）
 
@@ -155,6 +155,19 @@ UD Spanish-AnCora は、バルセロナ大学の AnCora コーパスを変換し
 - **PUD**: ニュースと Wikipedia の文を、このツリーバンクのために翻訳したものです。チェコ語への翻訳は、カレル大学が行いました。
 
 `resources/eval/` のチェコ語のファイルは、UD Czech-PUD のうち Wikipedia の 500 文で、ライセンスは CC BY-SA 4.0 です。CAC の文は、このリポジトリに置いていません。新聞の文章に私人の名前が出てくるためです。採点に使った文は、[チェコ語](language-support/czech.md#学習済みモデル)のコマンドで、ツリーバンクから作り直せます。
+
+## イタリア語の学習データ（CC BY-SA 4.0、CC BY 4.0、CC BY-SA 3.0）
+
+同梱のイタリア語のモデル（`italian.model`、`italian_pos.model`）は、Universal Dependencies の 4 つのツリーバンクで学習しています。テキストの権利について、2026 年 12 月の時点で分かったことは次のとおりです:
+
+- **UD Italian-TWITTIRO**（学習分割と dev 分割）、[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/): 皮肉のツイートです。3 つの分割の合計で 1,424 件あります。README によると、ID とユーザーの名前は別のものに置き換えてあります。
+- **UD Italian-MarkIT**（学習分割と dev 分割）、[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): 高校生の作文の文で、Fondazione Bruno Kessler が公開したものです。
+- **UD Italian-ParlaMint**（学習分割）、CC BY-SA 4.0: 2013 年から 2020 年までの、イタリア上院での発言です。ParlaMint のコーパスから取られています。
+- **UD Italian-PUD**（ニュースの 500 文）、[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/): ニュースと Wikipedia の文を、このツリーバンクのために翻訳したものです。
+
+変更した点は次のとおりです。CoNLL-U ファイルをタブ区切りのトークンに変換し、語の切り方と品詞を揃え、空白の位置を直し、文を書き換え、文を足しています（[イタリア語](language-support/italian.md#モデルを作る)を参照）。UD Italian-ISDT、-VIT、-PoSTWITA、-ParTUT は、ライセンス（CC BY-NC-SA）が商用利用を認めていないので、使っていません。
+
+`resources/eval/` のイタリア語のファイルは、UD Italian-PUD のうち Wikipedia の 500 文で、ライセンスは CC BY-SA 3.0 です。ほかの 3 つの文は、ツイート、作文、個人の発言なので、このリポジトリに置いていません。採点に使った文は、[イタリア語](language-support/italian.md#学習済みモデル)のコマンドで、ツリーバンクから作り直せます。
 
 ## ラオ語の学習データ（CC BY 4.0）
 

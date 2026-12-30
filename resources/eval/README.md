@@ -2,7 +2,7 @@
 
 Gold-standard segmentation and POS corpora for `litsea evaluate`, converted
 from the **test** splits of the Universal Dependencies GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK
-treebanks, UD French-GSD, UD Spanish-GSD, UD Portuguese-Alienista, UD Russian-GSD, UD German-PUD, UD Indonesian-PUD, UD Hebrew-IAHLTwiki, UD Turkish-PUD, UD Romanian-RRT, UD Dutch-LassySmall and UD Czech-PUD, release r2.19 (the bundled models are trained on the
+treebanks, UD French-GSD, UD Spanish-GSD, UD Portuguese-Alienista, UD Russian-GSD, UD German-PUD, UD Indonesian-PUD, UD Hebrew-IAHLTwiki, UD Turkish-PUD, UD Romanian-RRT, UD Dutch-LassySmall, UD Czech-PUD and UD Italian-PUD, release r2.19 (the bundled models are trained on the
 corresponding **train** splits, and the Vietnamese ones on the train and
 **dev** splits of VTB, so these files are held-out for them).
 UD Classical_Chinese-Kyoto cuts its test split from the same works as its
@@ -53,6 +53,7 @@ models trained without the scored texts, are in
 | `romanian_rrt_test.tsv` | [UD_Romanian-RRT](https://github.com/UniversalDependencies/UD_Romanian-RRT) `ro_rrt-ud-test.conllu`, the 206 sentences from EU law, the European Medicines Agency and Wikipedia |
 | `dutch_lassysmall_test.tsv` | [UD_Dutch-LassySmall](https://github.com/UniversalDependencies/UD_Dutch-LassySmall) `nl_lassysmall-ud-test.conllu` |
 | `czech_pud_wiki_test.tsv` | [UD_Czech-PUD](https://github.com/UniversalDependencies/UD_Czech-PUD) `cs_pud-ud-test.conllu`, the 500 sentences from Wikipedia (`sent_id` starting with `w`) |
+| `italian_pud_wiki_test.tsv` | [UD_Italian-PUD](https://github.com/UniversalDependencies/UD_Italian-PUD) `it_pud-ud-test.conllu`, the 500 sentences from Wikipedia (`sent_id` starting with `w`) |
 | `classical_tibetan_tidc_test.tsv` | [classical-tibetan-corpus](https://github.com/tibetan-nlp/classical-tibetan-corpus) at commit ef1be0ab (`mdzangs_blun`, `bu_ston`, `mila`, `marpa`), one page per line |
 
 Every word has a tag (`word/POS`). One file scores both models of a language:
@@ -123,6 +124,12 @@ it, and is not scored.
   administrative and scientific texts with a mark for every number, is not here.
   [Czech](../../docs/src/language-support/czech.md#pre-trained-models) has the scores on both and the
   commands that rebuild the sentences of CAC that were scored.
+- The Italian file has only the sentences of UD Italian-PUD that are from Wikipedia, since the models
+  are trained on the others. Its words are cut and tagged in one way (`litsea corpus convert -l
+  italian`). The models are trained on UD Italian-TWITTIRO, -MarkIT and -ParlaMint as well, whose test
+  splits, tweets, essays and speeches, are not here.
+  [Italian](../../docs/src/language-support/italian.md#pre-trained-models) has the scores on all of
+  them and the commands that rebuild them.
 
 Until Litsea 0.20, the files without tags and those with tags were separate
 (`*_test_pos.txt`, `*_test_pos_spaced.tsv`), and there were Korean and English
@@ -133,7 +140,7 @@ before issue #198.
 ## License
 
 Unlike the rest of this repository (MIT), the files in this
-directory, but for the Classical Tibetan, the German, the Indonesian and the Turkish one, are derived from the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK, French-GSD, Spanish-GSD, Portuguese-Alienista, Russian-GSD, Hebrew-IAHLTwiki, Romanian-RRT, Dutch-LassySmall and Czech-PUD treebanks and are licensed under
+directory, but for the Classical Tibetan, the German, the Indonesian, the Turkish and the Italian one, are derived from the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK, French-GSD, Spanish-GSD, Portuguese-Alienista, Russian-GSD, Hebrew-IAHLTwiki, Romanian-RRT, Dutch-LassySmall and Czech-PUD treebanks and are licensed under
 **CC BY-SA 4.0** (<https://creativecommons.org/licenses/by-sa/4.0/>), the
 license of the source treebanks. See each treebank's repository for the
 full attribution history. UD Classical_Chinese-Kyoto's `LICENSE.txt` is
@@ -154,6 +161,10 @@ So is the Turkish file, which is derived from the UD Turkish-PUD treebank, with 
 change: words that the treebank does not cut in one way are cut in one way, and some of
 their tags are changed with them.
 
+And so is the Italian file, which is derived from the UD Italian-PUD treebank under **CC BY-SA 3.0**, with
+two more changes: words that the treebanks do not cut in one way are cut in one way, and some frequent
+words get the tag that they have in the other treebanks of Italian.
+
 The Classical Tibetan file is made from the classical-tibetan-corpus
 of Edward Garrett, Nathan Hill, Samyo Rode, Nikolai Solmsdorf and Sonam
 Wangyal and is licensed under **CC BY 4.0**
@@ -164,13 +175,13 @@ the spaces of the raw text are put back, and words without a tag get the tag
 
 ## Regenerating
 
-With a UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK/French-GSD/Spanish-GSD/Portuguese-Alienista/Russian-GSD/German-PUD/Indonesian-PUD/Hebrew-IAHLTwiki/Turkish-PUD/Romanian-RRT/Dutch-LassySmall/Czech-PUD checkout of release r2.19 (e.g. via
+With a UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK/French-GSD/Spanish-GSD/Portuguese-Alienista/Russian-GSD/German-PUD/Indonesian-PUD/Hebrew-IAHLTwiki/Turkish-PUD/Romanian-RRT/Dutch-LassySmall/Czech-PUD/Italian-PUD checkout of release r2.19 (e.g. via
 `scripts/corpus/download_udtreebank.sh`, which clones that release unless `-r`
 names another; `-l zh-hans` clones GSDSimp, `-l th` clones TUD,
 `-l lzh` clones Kyoto, `-l vi` clones VTB, `-l yue` clones
 Cantonese-HK, `-l fr` clones French-GSD, `-l es-gsd` clones
 Spanish-GSD, `-l pt-alienista` clones Portuguese-Alienista, `-l ru` clones Russian-GSD,
-`-l de-pud` clones German-PUD, `-l id-pud` clones Indonesian-PUD, `-l he` clones Hebrew-IAHLTwiki, `-l tr-pud` clones Turkish-PUD, `-l ro` clones Romanian-RRT, `-l nl` clones Dutch-LassySmall and `-l cs-pud` clones Czech-PUD), these commands rebuild the files byte for byte. Other releases
+`-l de-pud` clones German-PUD, `-l id-pud` clones Indonesian-PUD, `-l he` clones Hebrew-IAHLTwiki, `-l tr-pud` clones Turkish-PUD, `-l ro` clones Romanian-RRT, `-l nl` clones Dutch-LassySmall, `-l cs-pud` clones Czech-PUD and `-l it-pud` clones Italian-PUD), these commands rebuild the files byte for byte. Other releases
 need not: r2.18 tags three words of the Korean-GSD test split differently
 (issue #387).
 
@@ -206,6 +217,8 @@ litsea corpus convert -l romanian /tmp/ro_rrt.conllu resources/eval/romanian_rrt
 litsea corpus convert <ud>/nl_lassysmall-ud-test.conllu resources/eval/dutch_lassysmall_test.tsv
 awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = w/' <ud>/cs_pud-ud-test.conllu > /tmp/cs_pud_wiki.conllu
 litsea corpus convert /tmp/cs_pud_wiki.conllu resources/eval/czech_pud_wiki_test.tsv
+awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = w/' <ud>/it_pud-ud-test.conllu > /tmp/it_pud_wiki.conllu
+litsea corpus convert -l italian /tmp/it_pud_wiki.conllu resources/eval/italian_pud_wiki_test.tsv
 ```
 
 The Classical Tibetan file comes from its own scripts:

@@ -91,4 +91,5 @@ enum class Sample(
         "'s Avonds las dr. Bos zo'n boek. Hij vond het mooi.",
     ),
     CZECH("Čeština", "cs", "czech_pos.model", "Dne 31. října se zeptal, je-li to pravda."),
+    ITALIAN("Italiano", "it", "italian_pos.model", "Dopo l'esame il dott. Rossi vuole andarsene."),
 }

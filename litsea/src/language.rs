@@ -26,6 +26,7 @@ mod french;
 mod german;
 mod hebrew;
 mod indonesian;
+mod italian;
 mod japanese;
 mod korean;
 mod lao;
@@ -197,6 +198,14 @@ pub enum Language {
     /// its decimals and with the spaces before its thousands (`1,5`,
     /// `25 000`), and `aby` and `kdyby` are kept whole (issue #430).
     Czech,
+    /// Italian (italiano): words are written with spaces between them. Shares
+    /// French's character types. An elided word is cut from the next one
+    /// (`l'|uomo`), a pronoun written together with its verb from the verb
+    /// (`far|lo`, `andar|se|ne`), and a percent sign from its number, as in the
+    /// UD treebanks. A preposition with its article (`del`, `ai`), a compound with
+    /// a hyphen and a range are kept whole, and an abbreviation keeps its period
+    /// (issue #446).
+    Italian,
 }
 
 impl fmt::Display for Language {
@@ -251,6 +260,7 @@ impl Language {
         Language::Romanian,
         Language::Dutch,
         Language::Czech,
+        Language::Italian,
     ];
 
     /// Returns the settings of the language.
@@ -281,6 +291,7 @@ impl Language {
             Language::Romanian => &romanian::SPEC,
             Language::Dutch => &dutch::SPEC,
             Language::Czech => &czech::SPEC,
+            Language::Italian => &italian::SPEC,
         }
     }
 

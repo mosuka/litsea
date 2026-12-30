@@ -51,7 +51,9 @@ public enum Language {
   /** Dutch. */
   DUTCH(21, "dutch"),
   /** Czech. */
-  CZECH(22, "czech");
+  CZECH(22, "czech"),
+  /** Italian. */
+  ITALIAN(23, "italian");
 
   private static final List<Language> ALL = List.of(values());
 

@@ -2053,6 +2053,40 @@ mod tests {
         }
     }
 
+    /// Italian sentences for the packed-path tests (#446): elisions with both
+    /// apostrophes, pronouns written together with a verb, abbreviations, a
+    /// percentage, a range and a time, a compound with a hyphen, quotation marks
+    /// of three kinds, an apostrophe for an accent, a letter and a combining
+    /// mark, a run of two spaces, a tab, spaces at both ends and a single
+    /// character.
+    const ITALIAN_SENTENCES: [&str; 9] = [
+        "Dopo l'esame il dott. Rossi vuole andarsene.",
+        "«C’è un’altra idea», disse “Anna”: \"dirglielo!\"",
+        "Nel 2004-2006 l'11,5% scese a 1.500, alle 12:30.",
+        "La prof.ssa G. Verdi, dell'Emilia-Romagna, ecc.",
+        "Perche' non c'e' piu' nessuno negli anni '80?",
+        "Perche\u{0301} la citta\u{0300} e\u{0300} piu\u{0300} bella",
+        "due  spazi\te una tabulazione",
+        " S.p.A. 1990 ",
+        "è",
+    ];
+
+    #[test]
+    fn test_segment_differential_italian_models() {
+        // italian.model is tag-free with TW and WD1 rows and no WC or QW rows
+        // (#446); italian_pos.model has them in stage 1 next to the tag features.
+        for (name, tagged) in [("italian.model", false), ("italian_pos.model", true)] {
+            let segmenter = Segmenter::new(open(name));
+            let p = &segmenter.packed;
+            assert_eq!(p.has_tag_features, tagged, "{name}");
+            assert!(p.wc.is_empty() && !p.tw.is_empty() && p.qw.is_empty(), "{name}");
+            assert!(!p.wd.is_empty(), "{name}");
+            assert_segment_matches_reference(&segmenter, &ITALIAN_SENTENCES);
+            assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+            assert_segment_into_matches(&segmenter, &ITALIAN_SENTENCES);
+        }
+    }
+
     /// Russian sentences for the packed-path tests (#467): words with a
     /// hyphen, guillemets and a dash after a no-break space, an address and a
     /// title, two sentences, a decimal comma, й and ё as a letter and a
@@ -3776,8 +3810,8 @@ mod tests {
         // #357: in English, Vietnamese, Korean, French (#437), Spanish (#474),
         // Portuguese (#465), Russian (#467), German (#439), Persian (#463),
         // Indonesian (#444), Hebrew (#442), Turkish (#476), Romanian (#466),
-        // Dutch (#432) and Czech (#430) an occurrence must start and end at a unit
-        // boundary; SPLIT_ALL makes every character a token, so an applied word is the only
+        // Dutch (#432), Czech (#430) and Italian (#446) an occurrence must start and
+        // end at a unit boundary; SPLIT_ALL makes every character a token, so an applied word is the only
         // multi-character token.
         let split = |language: Language, words: &[&str], gate: Option<f64>, text: &str| {
             let segmenter = synthetic_segmenter(language, SPLIT_ALL)
@@ -3805,6 +3839,7 @@ mod tests {
             Language::Romanian,
             Language::Dutch,
             Language::Czech,
+            Language::Italian,
         ] {
             let tag = format!("{language:?}");
             // At the sentence edges, next to spaces and punctuation: applied.
@@ -3913,6 +3948,13 @@ mod tests {
             "Czech digits, letters and hyphen",
             split(Language::Czech, &["ab"], None, "ab-li 1ab abř"),
             &["ab", "-", "l", "i", " ", "1", "a", "b", " ", "a", "b", "ř"],
+        );
+        // Italian: a letter with an accent is one of the unit, and the apostrophe
+        // of an elided word is not (#446).
+        check(
+            "Italian letters and apostrophe",
+            split(Language::Italian, &["ab"], None, "l'ab ab' abà èab"),
+            &["l", "'", "ab", " ", "ab", "'", " ", "a", "b", "à", " ", "è", "a", "b"],
         );
         // French: an accented letter is a letter of the unit; an elided
         // word's apostrophe and a narrow no-break space are not.

@@ -159,6 +159,12 @@ PUD の残りの半分、Wikipedia の文で、`czech.model` の単語 F1 は 99
 （[チェコ語](../language-support/czech.md#学習済みモデル)を参照）。CAC のゴールドデータは、空白の位置を直すため、
 `litsea corpus convert -l czech` で変換してください。
 
+イタリア語も同じプロトコルを使い、UD Italian-TWITTIRO、-MarkIT、-ParlaMint と、UD Italian-PUD のニュースで学習して
+います。ゴールドファイルは PUD の残りの半分、Wikipedia の文です。`italian.model` の単語 F1 は、このファイルで
+99.86%、test 分割では、ParlaMint で 99.95%、MarkIT で 99.89%、TWITTIRO で 99.48% です
+（[イタリア語](../language-support/italian.md#学習済みモデル)を参照）。イタリア語のゴールドデータは、学習データと同じく
+`litsea corpus convert -l italian` で変換してください。
+
 古典中国語はここでは文ごとに採点しています。その test 分割は train 分割と作品を
 共有しているため、このスコアはモデルが学習で見た作品に対するものです。学習から
 除いた作品では、`classical_chinese.model` は平均 95.16%、作品ごとには 81.59% から
