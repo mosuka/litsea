@@ -86,6 +86,8 @@ cargo bench --bench bench -- external_corpus
 | `romanian-two-stage` | romanian_pos.model | moara_cu_noroc.txt |
 | `dutch` | dutch.model | een_nagelaten_bekentenis.txt |
 | `dutch-two-stage` | dutch_pos.model | een_nagelaten_bekentenis.txt |
+| `czech` | czech.model | tovarna_na_absolutno.txt |
+| `czech-two-stage` | czech_pos.model | tovarna_na_absolutno.txt |
 
 The `*-two-stage` benches were added alongside the [two-stage
 architecture](../algorithm/two-stage-tagging.md) (#147/#169).
@@ -121,6 +123,7 @@ external harness:
 | kutuk.txt | ~602 KB | 59 short stories of Ömer Seyfettin, who died in 1920, among them Kütük, tr.wikisource, public domain — 3,660 paragraphs, one per line, without the titles and the notes |
 | moara_cu_noroc.txt | ~226 KB | Moara cu noroc (The Mill of Luck, Ioan Slavici, 1881, who died in 1925), ro.wikisource, public domain — the whole novella, 1,004 paragraphs, one per line, without the numbers of the chapters |
 | een_nagelaten_bekentenis.txt | ~434 KB | Een nagelaten bekentenis (A Posthumous Confession, Marcellus Emants, 1894, who died in 1923), nl.wikisource, public domain — the whole novel, 1,511 paragraphs, one per line |
+| tovarna_na_absolutno.txt | ~249 KB | Továrna na absolutno (The Absolute at Large, Karel Čapek, 1922, who died in 1938), cs.wikisource, public domain — the 30 chapters, 903 paragraphs, one per line, without the titles, the footnotes and the preface of a later edition |
 
 Numbers are comparable to, but not identical with, the published
 tokenizer-speed-bench figures, for two methodological reasons: Criterion

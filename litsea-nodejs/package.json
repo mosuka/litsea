@@ -75,7 +75,8 @@
     "hebrew",
     "turkish",
     "romanian",
-    "dutch"
+    "dutch",
+    "czech"
   ],
   "devDependencies": {
     "@napi-rs/cli": "3.13.0",

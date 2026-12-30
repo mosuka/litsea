@@ -5,7 +5,9 @@
 //! trained on it does not know the words without. On UD Romanian-RRT dev without
 //! diacritics, such a model had a Tagged Word F1 of 86.1%, and one that was
 //! trained on both forms of each sentence 93.9% (issue #466). Rewriting some of
-//! the sentences instead costs accuracy on the text with diacritics.
+//! the sentences instead costs accuracy on the text with diacritics. For Czech
+//! (`prilis zlutoucky kun` for `příliš žluťoučký kůň`), the same made it 94.2%
+//! instead of 78.6% on the news of UD Czech-PUD (issue #430).
 
 use super::{Line, Token};
 
@@ -29,6 +31,40 @@ pub(super) const ROMANIAN: &Letters = &[
     ('Ț', 'T'),
     ('Ş', 'S'),
     ('Ţ', 'T'),
+];
+
+/// The letters of Czech.
+pub(super) const CZECH: &Letters = &[
+    ('á', 'a'),
+    ('č', 'c'),
+    ('ď', 'd'),
+    ('é', 'e'),
+    ('ě', 'e'),
+    ('í', 'i'),
+    ('ň', 'n'),
+    ('ó', 'o'),
+    ('ř', 'r'),
+    ('š', 's'),
+    ('ť', 't'),
+    ('ú', 'u'),
+    ('ů', 'u'),
+    ('ý', 'y'),
+    ('ž', 'z'),
+    ('Á', 'A'),
+    ('Č', 'C'),
+    ('Ď', 'D'),
+    ('É', 'E'),
+    ('Ě', 'E'),
+    ('Í', 'I'),
+    ('Ň', 'N'),
+    ('Ó', 'O'),
+    ('Ř', 'R'),
+    ('Š', 'S'),
+    ('Ť', 'T'),
+    ('Ú', 'U'),
+    ('Ů', 'U'),
+    ('Ý', 'Y'),
+    ('Ž', 'Z'),
 ];
 
 /// Returns a line without its diacritics, or `None` if it has none.
@@ -70,5 +106,16 @@ mod tests {
         // not repeated.
         assert_eq!(stripped("ș\té"), Some("s\té".to_string()));
         assert_eq!(stripped("El/PRON\t \te/AUX\t \tcafé/NOUN"), None);
+
+        let stripped = |words: &str| strip(&line(words), CZECH).map(|line| text(&line));
+        assert_eq!(
+            stripped("příliš/ADV\t \tžluťoučký/ADJ\t \tkůň/NOUN"),
+            Some("prilis/ADV\t \tzlutoucky/ADJ\t \tkun/NOUN".to_string())
+        );
+        assert_eq!(
+            stripped("áčďéěíňóřšťúůýžÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ"),
+            Some("acdeeinorstuuyzACDEEINORSTUUYZ".to_string())
+        );
+        assert_eq!(stripped("ä\tľ"), None);
     }
 }

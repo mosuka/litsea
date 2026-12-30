@@ -139,6 +139,12 @@ echo "Ana și-a luat cartea. Mi-a dat-o ieri." | litsea segment ./models/romania
 echo "'s Avonds las dr. Bos zo'n boek. Hij vond het mooi." | litsea segment ./models/dutch.model
 ```
 
+**チェコ語:**
+
+```sh
+echo "Dne 31. října přijel dr. Novák, je-li to pravda." | litsea segment ./models/czech.model
+```
+
 ### 品詞推定付き分割
 
 [品詞モデル](../algorithm/two-stage-tagging.md)（`<language>_pos.model`）を使うと、`segment` は語に品詞タグも付けます:

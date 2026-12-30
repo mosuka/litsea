@@ -3,10 +3,12 @@
 
 use litsea::Upos;
 
+use super::random::Random;
 use super::{Line, SPACE, Token, abbreviations};
 
-/// Mends a line, or returns `None` for one to leave out.
-pub(super) type Mend = for<'a> fn(Line<'a>) -> Option<Line<'a>>;
+/// Mends a line, or returns `None` for one to leave out. The random numbers are
+/// for what the treebank has left out.
+pub(super) type Mend = for<'a> fn(Line<'a>, &mut Random) -> Option<Line<'a>>;
 
 const MONTHS: [&str; 12] = [
     "Januar",
@@ -57,7 +59,7 @@ const NEXT_TO_DASH: [&str; 21] = [
 /// A dash with spaces looks like such a hyphen, and only some are told from
 /// one ([`NEXT_TO_DASH`]). The treebank writes nearly all of its dashes as
 /// `--`.
-pub(super) fn german(line: Line<'_>) -> Option<Line<'_>> {
+pub(super) fn german<'a>(line: Line<'a>, _: &mut Random) -> Option<Line<'a>> {
     if is_half(&line) || ends_with_abbreviation(&line) {
         return None;
     }
@@ -221,7 +223,7 @@ const INDONESIAN_MONTHS: [&str; 12] = [
 /// back, and the parts of a compound become one word, as they are in the other
 /// two (`pro-Beijing`, `APBN-P`), but not the ends of a range. A hyphen between
 /// two other words may be a dash and stays as it is.
-pub(super) fn indonesian(line: Line<'_>) -> Option<Line<'_>> {
+pub(super) fn indonesian<'a>(line: Line<'a>, _: &mut Random) -> Option<Line<'a>> {
     let mut result = Line::with_capacity(line.len());
     // The space before a mark, unless it is gone already.
     let close = |result: &mut Line<'_>| {
@@ -344,7 +346,7 @@ fn keeps_period(word: &str, after: &str) -> bool {
 /// (`1963|–|1966`) and keeps some whole. A model trained on both cuts a range
 /// at one side of its mark only, so the whole ones are cut too. The mark is a
 /// symbol in most of those that the treebank cuts.
-pub(super) fn hebrew(line: Line<'_>) -> Option<Line<'_>> {
+pub(super) fn hebrew<'a>(line: Line<'a>, _: &mut Random) -> Option<Line<'a>> {
     let is_number = |word: &str| !word.is_empty() && word.bytes().all(|b| b.is_ascii_digit());
     let mut result = Line::with_capacity(line.len());
     for token in line {
@@ -378,8 +380,8 @@ mod tests {
     fn check_with(mend: Mend, cases: &[(&str, Option<&str>)]) {
         let mut failures = Vec::new();
         for &(sentence, expected) in cases {
-            let mended =
-                mend(line(&sentence.replace('|', "\t"))).map(|line| text(&line).replace('\t', "|"));
+            let mended = mend(line(&sentence.replace('|', "\t")), &mut Random::new(0, "test"))
+                .map(|line| text(&line).replace('\t', "|"));
             if mended.as_deref() != expected {
                 failures.push(format!("{sentence}: {mended:?}, not {expected:?}"));
             }

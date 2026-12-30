@@ -267,6 +267,19 @@ echo "'s Avonds las dr. Bos zo'n boek. Hij vond het mooi." | litsea segment ./mo
 A word keeps its apostrophe (`'s`, `zo'n`) and an abbreviation its period (`dr.`), and the
 period that ends a sentence is a word of its own.
 
+**Czech:**
+
+```sh
+echo "Dne 31. října přijel dr. Novák, je-li to pravda." | litsea segment ./models/czech.model
+```
+
+```text
+Dne   31 .   října   přijel   dr .   Novák ,   je - li   to   pravda .
+```
+
+As in the Czech treebanks, the period of an abbreviation (`dr.`) or an ordinal (`31.`) is a word of
+its own, and so is a hyphen.
+
 **Classical Tibetan:**
 
 ```sh

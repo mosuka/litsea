@@ -30,7 +30,7 @@ UPOS tag, so the corpus trains both kinds of model.
 |--------|-------------|---------|
 | `--format <FORMAT>` | What separates the words: `tsv` (tabs, with a word `" "` for every space of the text) or `space` (the spaces of the text are lost) | `tsv` |
 | `--paragraphs` | Write one paragraph per line instead of one sentence. A paragraph starts at a `# newpar` or `# newdoc` comment | |
-| `-l`, `--language <LANGUAGE>` | Cut the words of a treebank of this language in one way: `turkish` or `romanian`. Any other language is an error, since its treebanks need no option (see below) | |
+| `-l`, `--language <LANGUAGE>` | Cut the words of a treebank of this language in one way, `turkish` or `romanian`, or put the spaces of its text in their places, `czech`. Any other language is an error, since its treebanks need no option (see below) | |
 
 For a treebank with this sentence:
 
@@ -83,6 +83,12 @@ The Romanian treebanks differ in smaller things, mostly in numbers. With `-l rom
 to the pronoun after a verb (`bazându`, `-se`). Sentences with marks that stand for others
 are left out (see [Romanian](../language-support/romanian.md#one-way-to-cut)).
 
+The Czech treebank UD Czech-CAC has some spaces in the wrong places. With `-l czech`, `je- li` is
+`je-li`, and `" slovo "` is `"slovo"`. The words stay as they are. Text with its spaces in the
+right places does not change; two words that are written as one, such as `jmenujese` for `jmenuje
+se`, get a space in any treebank (see
+[Czech](../language-support/czech.md#numbers-that-the-treebank-lacks)).
+
 ## corpus augment
 
 ```sh
@@ -106,6 +112,7 @@ language has and its treebanks do not:
 | `turkish` | | | Ordinals (`3.`, `II.`), initials, titles and other abbreviations (`Prof.`, `vb.`), also in brackets (`(d. 1923)`); numbers are changed (see below) |
 | `romanian` | | | Titles and other abbreviations (`dl.`, `sec.`, `jud.`), initials; ordinals in digits (`3-a`, `9-lea`), `Și-a` at the start of a sentence, three periods after a word, a unit at the end (`300 m.`), `e-mail`; each sentence again without diacritics |
 | `dutch` | 50% | | Titles and other abbreviations (`dr.`, `bijv.`), some only before a number (`blz.`, `okt.`); a unit or a short name at the end (`300 m.`, `World Cup.`), a capital letter before a comma (`Karel V,`) |
+| `czech` | 50% | | Abbreviations, titles and units (`např.`, `Dr.`, `km/h`), initials, names with digits (`F1`), numbers before an adjective (`53letý`), ranges and scores, words in quotation marks and others, 5,040 in all; each sentence again without diacritics |
 
 These are the amounts that the bundled models are trained with. For any other
 language there is nothing to do, and the command is an error.
@@ -120,6 +127,11 @@ and before its percent signs are closed, and abbreviations get their period back
 (see [Indonesian](../language-support/indonesian.md#the-text-of-the-treebanks)). In
 other text a hyphen with spaces is a dash, so use `--no-mend` for it.
 
+Czech sentences are mended too, for UD Czech-CAC, which has `#` for every number and `*` for units
+and initials: something that fits the words around it is written for each, such as a year after
+`roce`, and sentences where nothing fits are left out (see
+[Czech](../language-support/czech.md#numbers-that-the-treebank-lacks)).
+
 Hebrew ranges of numbers that are one word, such as `1948–1954`, become three, as most
 of UD Hebrew-IAHLTwiki are. Then some of the integers get a decimal point or a comma
 before three more digits, or become a range, since the treebanks have few such numbers
@@ -130,14 +142,14 @@ date (see [Turkish](../language-support/turkish.md#abbreviations-ordinals-and-nu
 | Option | Description | Default |
 |--------|-------------|---------|
 | `-l`, `--language <LANGUAGE>` | Language of the corpus (required) | |
-| `--no-mend` | Do not mend the text: for text other than that of UD German-GSD and UD Indonesian-GSD, and to leave ranges of numbers as they are (German, Indonesian, Hebrew) | |
-| `--typeset <SHARE>` | Share of the sentences to rewrite as typeset text, in `0.0..=1.0` (French, Spanish, Russian, German, Indonesian, Dutch) | `0.5` |
-| `--style <STYLE>` | Rewrite them all in this style, instead of each in a random one: `curly`, `nbsp`, `nnbsp` or `tight` for French, `curly`, `angle` or `thin` for Spanish, `angle`, `nbsp`, `straight`, `curly` or `low` for Russian, `low`, `nbsp`, `angle`, `straight` or `swiss` for German, `percent` for Indonesian, and `curly`, `single`, `low` or `comma` for Dutch. `tight`, `swiss` and, for Russian, `curly` and `low` are used only if they are named | |
+| `--no-mend` | Do not mend the text: for text other than that of UD German-GSD, UD Indonesian-GSD and UD Czech-CAC, and to leave ranges of numbers as they are (German, Indonesian, Hebrew, Czech) | |
+| `--typeset <SHARE>` | Share of the sentences to rewrite as typeset text, in `0.0..=1.0` (French, Spanish, Russian, German, Indonesian, Dutch, Czech) | `0.5` |
+| `--style <STYLE>` | Rewrite them all in this style, instead of each in a random one: `curly`, `nbsp`, `nnbsp` or `tight` for French, `curly`, `angle` or `thin` for Spanish, `angle`, `nbsp`, `straight`, `curly` or `low` for Russian, `low`, `nbsp`, `angle`, `straight` or `swiss` for German, `percent` for Indonesian, `curly`, `single`, `low` or `comma` for Dutch, and `low`, `nbsp`, `angle`, `single` or `curly` for Czech. `tight`, `swiss` and, for Russian, `curly` and `low` are used only if they are named | |
 | `--punctuation <SHARE>` | Share of the sentences to attach the punctuation in, in `0.0..=1.0` (Vietnamese) | `0.25` |
 | `--abbreviations <N>` | Sentences to add for each abbreviation; as many more show the end of a sentence after a word like it, if the corpus has one. `0` adds none | `10`; `20` for Russian, German and Turkish; `40` for Romanian |
-| `--attached-words <N>` | Sentences to add for each kind of attached word, such as the `ku` of `rumahku` (Indonesian), the `-a` of `3-a` (Romanian) and the period of `300 m.` (Romanian, Dutch). The corpus must have tags. `0` adds none | `60`; `200` for Romanian; `600` for Dutch |
+| `--attached-words <N>` | Sentences to add for each kind of attached word, such as the `ku` of `rumahku` (Indonesian), the `-a` of `3-a` (Romanian) and the period of `300 m.` (Romanian, Dutch), and, for Czech, for each abbreviation, with 78 times as many for the other forms. The corpus must have tags. `0` adds none | `60`; `200` for Romanian; `600` for Dutch; `40` for Czech |
 | `--short-names <N>` | Sentences to add that end with a name of two or three letters (`World Cup.`), half of them of each length, to balance the abbreviations, whose period stays (English, Spanish, Portuguese, German, Indonesian). `0` adds none | `600`; `300` for English; `1200` for German |
-| `--without-diacritics <SHARE>` | Share of the sentences to add again without their diacritics (`facut` for `făcut`), in `0.0..=1.0` (Romanian). `0` adds none | `1` |
+| `--without-diacritics <SHARE>` | Share of the sentences to add again without their diacritics (`facut` for `făcut`), in `0.0..=1.0` (Romanian, Czech). `0` adds none | `1` |
 | `--numbers <SHARE>` | Share of the integers to write with a decimal point, with a mark before the thousands or as a range, and in Turkish also as a percentage, a time or a date, in `0.0..=1.0` (Hebrew, Turkish) | `0.25`; `0.5` for Turkish |
 | `--seed <N>` | Seed of the random choices. The same seed gives the same corpus | `0` |
 
@@ -145,20 +157,23 @@ What the styles write is in [French](../language-support/french.md#typography),
 [Spanish](../language-support/spanish.md#typography),
 [Russian](../language-support/russian.md#typography),
 [German](../language-support/german.md#typography),
-[Indonesian](../language-support/indonesian.md#percent-signs) and
-[Dutch](../language-support/dutch.md#typography), what attaching
+[Indonesian](../language-support/indonesian.md#percent-signs),
+[Dutch](../language-support/dutch.md#typography) and
+[Czech](../language-support/czech.md#typography), what attaching
 punctuation does in [Vietnamese](../language-support/vietnamese.md#punctuation),
 and what the attached words are in
 [Indonesian](../language-support/indonesian.md#words-that-meet-without-a-space),
-[Romanian](../language-support/romanian.md#abbreviations-ordinals-and-periods) and
-[Dutch](../language-support/dutch.md#abbreviations-and-the-ends-of-sentences).
+[Romanian](../language-support/romanian.md#abbreviations-ordinals-and-periods),
+[Dutch](../language-support/dutch.md#abbreviations-and-the-ends-of-sentences) and
+[Czech](../language-support/czech.md#abbreviations-and-other-added-sentences).
 [Preparing a
 Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line) says
 why abbreviations are needed.
 
 To score a model on typeset text, rewrite the whole gold corpus in one style, and
 add no sentences to it. That takes `--abbreviations 0`, and also `--short-names 0`
-for Spanish and German, `--attached-words 0` for Dutch, and both for Indonesian:
+for Spanish and German, `--attached-words 0` for Dutch, and both for Indonesian. For Czech, it takes
+`--attached-words 0 --without-diacritics 0`:
 
 ```sh
 litsea corpus augment -l french --typeset 1 --style nnbsp --abbreviations 0 gold.tsv typeset.tsv

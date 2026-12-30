@@ -171,6 +171,13 @@ without 60 sentences. Its gold file is the test split of LassySmall: `dutch.mode
 [Dutch](../language-support/dutch.md#pre-trained-models)). Dutch gold data need no option of
 `litsea corpus convert`.
 
+Czech uses the same protocol too, and is trained on UD Czech-CAC and the news of UD Czech-PUD. Its
+gold file has the other half of PUD, from Wikipedia: `czech.model` scores 99.83% Word F1 on it. The
+test split of CAC has `#` in place of every number, so the models are scored on its 575
+sentences without such a mark, 100.00% (see
+[Czech](../language-support/czech.md#pre-trained-models)). Convert gold data of CAC with `litsea
+corpus convert -l czech`, which puts its spaces in their places.
+
 Classical Chinese is scored per sentence here. Its test split shares its
 works with the train split, so the score is that of works the model has
 seen; on works held out of training, `classical_chinese.model` scores

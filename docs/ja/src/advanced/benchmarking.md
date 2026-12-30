@@ -86,6 +86,8 @@ cargo bench --bench bench -- external_corpus
 | `romanian-two-stage` | romanian_pos.model | moara_cu_noroc.txt |
 | `dutch` | dutch.model | een_nagelaten_bekentenis.txt |
 | `dutch-two-stage` | dutch_pos.model | een_nagelaten_bekentenis.txt |
+| `czech` | czech.model | tovarna_na_absolutno.txt |
+| `czech-two-stage` | czech_pos.model | tovarna_na_absolutno.txt |
 
 `*-two-stage` ベンチは[二段構成アーキテクチャ](../algorithm/two-stage-tagging.md)
 （#147/#169）と合わせて追加したものです。
@@ -119,6 +121,7 @@ Criterion の `elem/s` 表示がそのまま **chars/sec** として読めます
 | kutuk.txt | 約 602 KB | オメル・セイフェッティン（1920 年没）の短編 59 編（表題作は「Kütük」）、tr.wikisource、パブリックドメイン — 1 段落 1 行の 3,660 段落。題名と注は除く |
 | moara_cu_noroc.txt | 約 226 KB | Moara cu noroc（「幸運の水車小屋」。ヨアン・スラヴィチ、1881 年。1925 年没）、ro.wikisource、パブリックドメイン — 中編小説の全文。1 段落 1 行の 1,004 段落。章の番号は除く |
 | een_nagelaten_bekentenis.txt | 約 434 KB | Een nagelaten bekentenis（「遺された告白」。マルセルス・エマンツ、1894 年。1923 年没）、nl.wikisource、パブリックドメイン — 長編小説の全文。1 段落 1 行の 1,511 段落 |
+| tovarna_na_absolutno.txt | 約 249 KB | Továrna na absolutno（「絶対子工場」。カレル・チャペック、1922 年。1938 年没）、cs.wikisource、パブリックドメイン — 全 30 章。1 段落 1 行の 903 段落。章の題、脚注、後の版の序文は除く |
 
 数値は公表されている tokenizer-speed-bench の値と比較可能ですが、方法論の違いに
 より完全には一致しません: Criterion はプロセス内のウォームアップ + サンプリング

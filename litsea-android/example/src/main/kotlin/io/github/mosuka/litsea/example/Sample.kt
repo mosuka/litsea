@@ -90,4 +90,5 @@ enum class Sample(
         "dutch_pos.model",
         "'s Avonds las dr. Bos zo'n boek. Hij vond het mooi.",
     ),
+    CZECH("Čeština", "cs", "czech_pos.model", "Dne 31. října se zeptal, je-li to pravda."),
 }

@@ -24,7 +24,7 @@ All rights reserved.
 
 ## 評価データ（CC BY-SA 4.0）
 
-`resources/eval/` の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD、Classical_Chinese-Kyoto、Vietnamese-VTB、French-GSD、Spanish-GSD、Portuguese-Alienista、Russian-GSD、German-PUD、Indonesian-PUD、Hebrew-IAHLTwiki、Turkish-PUD、Romanian-RRT、Dutch-LassySmall の各ツリーバンクのテスト分割と、テスト分割しかない UD Cantonese-HK ツリーバンクの全体から作成したものです（同梱の広東語のモデルはこの全体で学習しているので、そのゴールドファイルは held-out ではありません）。古典チベット語、ドイツ語、インドネシア語、トルコ語のファイル（下を参照）を除き、これらは上記のライセンスではなく、元のツリーバンクのライセンスである [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) の下でライセンスされています。Classical_Chinese-Kyoto では、ツリーバンクの `LICENSE.txt` は CC BY-SA 4.0 ですが、README のメタデータには "License: PD" とあります。そのゴールドファイルは `LICENSE.txt` に従います。詳細は [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md) を参照してください。
+`resources/eval/` の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD、Classical_Chinese-Kyoto、Vietnamese-VTB、French-GSD、Spanish-GSD、Portuguese-Alienista、Russian-GSD、German-PUD、Indonesian-PUD、Hebrew-IAHLTwiki、Turkish-PUD、Romanian-RRT、Dutch-LassySmall、Czech-PUD の各ツリーバンクのテスト分割と、テスト分割しかない UD Cantonese-HK ツリーバンクの全体から作成したものです（同梱の広東語のモデルはこの全体で学習しているので、そのゴールドファイルは held-out ではありません）。古典チベット語、ドイツ語、インドネシア語、トルコ語のファイル（下を参照）を除き、これらは上記のライセンスではなく、元のツリーバンクのライセンスである [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) の下でライセンスされています。Classical_Chinese-Kyoto では、ツリーバンクの `LICENSE.txt` は CC BY-SA 4.0 ですが、README のメタデータには "License: PD" とあります。そのゴールドファイルは `LICENSE.txt` に従います。詳細は [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md) を参照してください。
 
 ## フランス語の学習データ（CC BY-SA 4.0）
 
@@ -146,6 +146,15 @@ UD Spanish-AnCora は、バルセロナ大学の AnCora コーパスを変換し
 - **Alpino の 60 文**は、学習データに入れていません。`sent_id` が `WR-` で始まる文で、Lassy Small コーパスの新聞の文章です。このコーパスは非商用の条件で配られています。Alpino の開発分割とテスト分割も、このコーパスの新聞と報告書の文ですが、モデルの採点にだけ使いました。
 
 `resources/eval/` のオランダ語のファイルは、LassySmall のテスト分割で、Wikipedia の文章です。Alpino のテスト分割は、[オランダ語](language-support/dutch.md#学習済みモデル)のコマンドで、ツリーバンクから作り直せます。
+
+## チェコ語の学習データ（CC BY-SA 4.0）
+
+同梱のチェコ語のモデル（`czech.model`、`czech_pos.model`）は、UD Czech-CAC の学習分割と、UD Czech-PUD のニュース（どちらも [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)）で学習しています。テキストの権利について、2026 年 12 月の時点で分かったことは次のとおりです:
+
+- **CAC**: 1970〜80 年代の新聞や雑誌の記事、行政の文章、学術の文章です。カレル大学の Czech Academic Corpus 2.0 を変換したツリーバンクで、README は、コーパスを UD に変換し、クリエイティブ・コモンズのライセンスで自由に公開した（"has now been converted to Universal Dependencies and made freely available under the CreativeCommons license"）としています。それまで、このコーパスは、[2008 年の使用許諾](https://ufal.mff.cuni.cz/corp-lic/cac20-reg-en.html)のもとで配られていました。使えるのは研究目的だけで、派生物の商用利用も禁じるものです。モデルは、UD で公開されたテキストを、そのライセンスのもとで使って学習しています。新聞社や著者の権利についての説明は見つかりませんでした。
+- **PUD**: ニュースと Wikipedia の文を、このツリーバンクのために翻訳したものです。チェコ語への翻訳は、カレル大学が行いました。
+
+`resources/eval/` のチェコ語のファイルは、UD Czech-PUD のうち Wikipedia の 500 文で、ライセンスは CC BY-SA 4.0 です。CAC の文は、このリポジトリに置いていません。新聞の文章に私人の名前が出てくるためです。採点に使った文は、[チェコ語](language-support/czech.md#学習済みモデル)のコマンドで、ツリーバンクから作り直せます。
 
 ## ラオ語の学習データ（CC BY 4.0）
 

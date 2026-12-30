@@ -240,6 +240,24 @@
   `resources/een_nagelaten_bekentenis.txt` (a novel of Marcellus Emants, ~434 KB,
   Dutch Wikisource).
 
+- Czech (#430): `Language::Czech` (`czech`, `cs`) in the library, the CLI, the C API
+  and the ten bindings (`LITSEA_LANGUAGE_CZECH` = 22 in C, `Language.CZECH` in Python
+  and Java), with French's character types and one more for small letters with a diacritic, and the
+  base templates. As in the Czech treebanks, an abbreviation and an ordinal lose their period
+  (`např` `.`, `31` `.`), a hyphen is a word (`je` `-` `li`), and a letter is cut from the
+  digit next to it (`53` `letý`, `F` `1`). The models are trained on UD Czech-CAC and the news
+  of UD Czech-PUD (CC BY-SA 4.0); see the License chapter of the documentation for the sources of
+  their text. CAC has a mark in place of every number, so numbers, units and initials are
+  written into it first, and each training sentence is there again without its diacritics.
+  `models/czech.model` (52 KB, tag-free, not pruned) scores word F1 99.83% on the
+  Wikipedia sentences of PUD, which are in `resources/eval`, and 100.00% on the test split of
+  CAC, and `models/czech_pos.model` (9.1 MB, `full`) tagged word F1 95.11% and 97.14%.
+  `litsea corpus convert --language czech` puts the spaces of CAC in their places, and `litsea
+  corpus augment -l czech` writes the numbers and adds sentences for abbreviations, titles,
+  units and other forms. `scripts/corpus/download_udtreebank.sh` takes `cs` and `cs-pud`. The
+  `external_corpus` and `segment_into` benches run both models on
+  `resources/tovarna_na_absolutno.txt` (a novel of Karel Čapek, ~249 KB, Czech Wikisource).
+
 - The feature templates `KW1` and `KW2` (#442), which Hebrew and Turkish use: they read
   whether the parts of a run of letters are words that the model knows. A
   segmentation model of such a language has the words of its training corpus in a
@@ -255,12 +273,13 @@
   - `convert` reads one or more CoNLL-U files. It names the line of a file
     that is not CoNLL-U, and does not write over a treebank. With `--language
     turkish` or `romanian`, it cuts the words of these treebanks in one way (#476,
-    #466)
+    #466), and with `czech` it puts the spaces of UD Czech-CAC in their places (#430)
   - `augment` makes the corpus of a language written with spaces more like
     real text: it attaches the punctuation of tokenized text (Vietnamese),
     rewrites sentences as typeset text (French, Spanish, Russian, German,
-    Indonesian, Dutch), changes some numbers (Hebrew, Turkish), adds the sentences again
-    without diacritics (Romanian), and adds sentences from which a model learns
+    Indonesian, Dutch, Czech), changes some numbers (Hebrew, Turkish) or writes those that are
+    missing (Czech), adds the sentences again without diacritics (Romanian, Czech), and
+    adds sentences from which a model learns
     common titles (`Prof.`, `Sra.`), initials and other abbreviations (#501)
   - `join` puts some sentences into one line, for training, or for scoring a
     model on lines of several sentences (#501)
@@ -343,7 +362,7 @@
 - The English, Korean and Vietnamese models, for segmentation and POS, are
   trained with some of the training sentences joined into one line, as are the
   new French, Spanish, Portuguese, Russian, German, Persian, Indonesian,
-  Hebrew, Turkish, Romanian and Dutch ones (#501), and
+  Hebrew, Turkish, Romanian, Dutch and Czech ones (#501), and
   cut the period that ends a sentence inside a line: `english.model` split `I went
   home. She stayed.` with `home.` as one word. On the test splits with up to five
   sentences per line, word F1 rose from 94.54% to 98.42% in English, from

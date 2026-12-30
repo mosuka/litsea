@@ -153,6 +153,12 @@ Alpino の test 分割で 99.92% です。Alpino の test 分割はリポジト�
 （[オランダ語](../language-support/dutch.md#学習済みモデル)を参照）。オランダ語のゴールドデータの変換に、
 `litsea corpus convert` のオプションは要りません。
 
+チェコ語も同じプロトコルを使い、UD Czech-CAC と、UD Czech-PUD のニュースで学習しています。ゴールドファイルは
+PUD の残りの半分、Wikipedia の文で、`czech.model` の単語 F1 は 99.83% です。CAC の test 分割では、数がすべて
+`#` に置き換えられているので、その目印のない 575 文で採点しており、100.00% です
+（[チェコ語](../language-support/czech.md#学習済みモデル)を参照）。CAC のゴールドデータは、空白の位置を直すため、
+`litsea corpus convert -l czech` で変換してください。
+
 古典中国語はここでは文ごとに採点しています。その test 分割は train 分割と作品を
 共有しているため、このスコアはモデルが学習で見た作品に対するものです。学習から
 除いた作品では、`classical_chinese.model` は平均 95.16%、作品ごとには 81.59% から

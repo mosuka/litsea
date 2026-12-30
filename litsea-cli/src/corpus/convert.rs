@@ -10,7 +10,7 @@ use clap::Args;
 use litsea::{CorpusFormat, Language};
 
 use super::conllu::{self, Sentence, Word};
-use super::{Line, Token, romanian, turkish, write};
+use super::{Line, Token, czech, romanian, turkish, write};
 
 /// Arguments for the corpus convert command.
 #[derive(Debug, Args)]
@@ -26,7 +26,9 @@ use super::{Line, Token, romanian, turkish, write};
         - turkish: a copula is a word after a noun (güzel, di) and an ending after the tense of \
         a verb (geliyordu).\n\
         - romanian: a percentage (35%), a range (20-40) and a number with a slash (275/2004) are \
-        one word, and so is a compound (prim-ministru)."
+        one word, and so is a compound (prim-ministru).\n\
+        - czech: the words stay, and the spaces of UD Czech-CAC move to where Czech has them \
+        (je-li for je- li)."
 )]
 pub(super) struct ConvertArgs {
     /// What separates the words: "tsv" (tabs, with a word ' ' for every space
@@ -67,6 +69,7 @@ fn mend(language: Language) -> Option<Mend> {
     match language {
         Language::Turkish => Some(turkish::mend),
         Language::Romanian => Some(romanian::mend),
+        Language::Czech => Some(czech::mend),
         _ => None,
     }
 }

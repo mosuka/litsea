@@ -43,6 +43,7 @@
   - [Turkish](language-support/turkish.md)
   - [Romanian](language-support/romanian.md)
   - [Dutch](language-support/dutch.md)
+  - [Czech](language-support/czech.md)
   - [Adding a New Language](language-support/adding-a-new-language.md)
 
 # litsea (Library)

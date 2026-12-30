@@ -81,6 +81,7 @@ held-out の数値は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK test split と HVULao_
 | トルコ語††††（PUD の Wikipedia / BOUN） | 99.57% / 99.34% | 83.88% / 90.28% | 未計測 |
 | ルーマニア語‡‡‡‡（RRT / SiMoNERo） | 99.72% / 99.90% | 94.32% / 95.72% | 未計測 |
 | オランダ語§§§§（LassySmall / Alpino） | 99.93% / 99.96% | 94.05% / 93.22% | 未計測 |
+| チェコ語¶¶¶¶（PUD の Wikipedia / CAC） | 99.83% / 100.00% | 95.11% / 97.14% | 未計測 |
 
 \* issue #331 で、1 分間の load average が 2.8〜6.6 のときに、以前の
 `chinese_pos.model`（UD Chinese-GSD だけで学習）と交互に測った値です。以前のモデルは
@@ -224,6 +225,12 @@ issue #442 では `cargo bench` で計測していません。ロシア語と同
 `een_nagelaten_bekentenis.txt`（432,960 文字）に対する命令数を数えると、このモデルはテキストの
 タグ付けに 454.9M 命令、読み込みに 384.5M 命令を要しました。
 
+¶¶¶¶ UD Czech-PUD のうち Wikipedia の 500 文と、UD Czech-CAC の test split のうち数のそろっている文での
+値です（[チェコ語](../language-support/czech.md#学習済みモデル)を参照）。
+スループットは issue #430 では `cargo bench` で計測していません。ロシア語と同じ方法で、
+`tovarna_na_absolutno.txt`（220,195 文字）に対する命令数を数えると、このモデルはテキストの
+タグ付けに 206.4M 命令、読み込みに 797.6M 命令を要しました。
+
 留意すべき 2 つの観察:
 
 - **候補タグ制限は実在する品質レバーです。** 既知単語の候補を実際に
@@ -306,8 +313,8 @@ trigram で学習し直してからは（issue #336）、どちらも 98.59%
 （[フランス語](../language-support/french.md)を参照）。スペイン語（issue #474）、
 ポルトガル語（issue #465）、ロシア語（issue #467）、ドイツ語（issue #439）、
 ペルシア語（issue #463）、インドネシア語（issue #444）、ヘブライ語（issue #442）、
-トルコ語（issue #476）、ルーマニア語（issue #466）、オランダ語（issue #432）のモデルも
-同じです
+トルコ語（issue #476）、ルーマニア語（issue #466）、オランダ語（issue #432）、
+チェコ語（issue #430）のモデルも同じです
 （[スペイン語](../language-support/spanish.md)、
 [ポルトガル語](../language-support/portuguese.md)、
 [ロシア語](../language-support/russian.md)、
@@ -317,7 +324,8 @@ trigram で学習し直してからは（issue #336）、どちらも 98.59%
 [ヘブライ語](../language-support/hebrew.md)、
 [トルコ語](../language-support/turkish.md)、
 [ルーマニア語](../language-support/romanian.md)、
-[オランダ語](../language-support/dutch.md)を参照）。
+[オランダ語](../language-support/dutch.md)、
+[チェコ語](../language-support/czech.md)を参照）。
 古典チベット語（issue #416）は、ほとんどの句の後に空白があり、2 つのモデルは
 どちらもやはり空白保持コーパスで学習しています
 （[古典チベット語](../language-support/classical-tibetan.md#学習コーパス)を参照）。
@@ -416,6 +424,9 @@ UD Spanish-AnCora で 1.46 ポイント、Spanish-GSD で 0.86 ポイント上�
 オランダ語（issue #432）では、UD Dutch-LassySmall の dev の Tagged F1 で `full` が `balanced` を
 0.76〜0.80 ポイント（標準誤差 0.10）上回ったため、`dutch_pos.model` は `full` を 10 エポックで
 使用しています。
+チェコ語（issue #430）では、学習から取り分けた UD Czech-PUD のニュースの Tagged F1 で `full` が
+`balanced` を 0.59 ポイント（標準誤差 0.07）上回ったため、`czech_pos.model` は `full` を
+10 エポックで使用しています。
 別の特徴量セットで再学習するには、
 `litsea train --pos --stage2-features <set>` をもう一度実行します。ほかに変えるものは
 ありません。
