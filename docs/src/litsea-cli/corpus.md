@@ -94,14 +94,14 @@ language has and its treebanks do not:
 
 | Language | Sentences rewritten as typeset text | Sentences with their punctuation attached | Sentences added |
 |----------|-----------:|-----------:|-----------|
-| `english` | | | Titles (`Prof.`), initials (`J.`), `a.m.` and `p.m.` |
+| `english` | | | Titles (`Prof.`), initials (`J.`), `a.m.` and `p.m.`; a short name at the end (`World Cup.`) |
 | `french` | 50% | | Titles (`Mme.`), initials |
-| `spanish` | 50% | | Titles (`Sra.`) |
-| `portuguese` | | | Titles (`Exmo.`), initials |
+| `spanish` | 50% | | Titles (`Sra.`); a short name at the end |
+| `portuguese` | | | Titles (`Exmo.`), initials; a short name at the end |
 | `russian` | 50% | | Places, addresses, titles and currencies (`ул.`, `проф.`, `руб.`) |
-| `german` | 50% | | Ordinals (`3.`), initials, Roman numerals (`II.`), titles and other abbreviations (`Dr.`, `ca.`, `z.`) |
+| `german` | 50% | | Ordinals (`3.`), initials, Roman numerals (`II.`), titles and other abbreviations (`Dr.`, `ca.`, `z.`), `n. Chr.` and `v. Chr.` after a year; a short name at the end |
 | `vietnamese` | | 25% | Titles (`TS.`) |
-| `indonesian` | 50% | | Titles (`Prof.`), initials, addresses and companies (`Jl.`, `PT.`); attached pronouns and particles (`rumahku`, `kulihat`, `datanglah`) |
+| `indonesian` | 50% | | Titles (`Prof.`), initials, addresses and companies (`Jl.`, `PT.`); attached pronouns and particles (`rumahku`, `kulihat`, `datanglah`); a short name at the end |
 | `hebrew` | | | None; numbers are changed (see below) |
 | `turkish` | | | Ordinals (`3.`, `II.`), initials, titles and other abbreviations (`Prof.`, `vb.`), also in brackets (`(d. 1923)`); numbers are changed (see below) |
 | `romanian` | | | Titles and other abbreviations (`dl.`, `sec.`, `jud.`), initials; ordinals in digits (`3-a`, `9-lea`), `Și-a` at the start of a sentence, three periods after a word, a unit at the end (`300 m.`), `e-mail`; each sentence again without diacritics |
@@ -136,6 +136,7 @@ date (see [Turkish](../language-support/turkish.md#abbreviations-ordinals-and-nu
 | `--punctuation <SHARE>` | Share of the sentences to attach the punctuation in, in `0.0..=1.0` (Vietnamese) | `0.25` |
 | `--abbreviations <N>` | Sentences to add for each abbreviation; as many more show the end of a sentence after a word like it, if the corpus has one. `0` adds none | `10`; `20` for Russian, German and Turkish; `40` for Romanian |
 | `--attached-words <N>` | Sentences to add for each kind of attached word, such as the `ku` of `rumahku` (Indonesian), the `-a` of `3-a` (Romanian) and the period of `300 m.` (Romanian, Dutch). The corpus must have tags. `0` adds none | `60`; `200` for Romanian; `600` for Dutch |
+| `--short-names <N>` | Sentences to add that end with a name of two or three letters (`World Cup.`), half of them of each length, to balance the abbreviations, whose period stays (English, Spanish, Portuguese, German, Indonesian). `0` adds none | `600`; `300` for English; `1200` for German |
 | `--without-diacritics <SHARE>` | Share of the sentences to add again without their diacritics (`facut` for `făcut`), in `0.0..=1.0` (Romanian). `0` adds none | `1` |
 | `--numbers <SHARE>` | Share of the integers to write with a decimal point, with a mark before the thousands or as a range, and in Turkish also as a percentage, a time or a date, in `0.0..=1.0` (Hebrew, Turkish) | `0.25`; `0.5` for Turkish |
 | `--seed <N>` | Seed of the random choices. The same seed gives the same corpus | `0` |
@@ -155,7 +156,9 @@ and what the attached words are in
 Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line) says
 why abbreviations are needed.
 
-To score a model on typeset text, rewrite the whole gold corpus in one style:
+To score a model on typeset text, rewrite the whole gold corpus in one style, and
+add no sentences to it. That takes `--abbreviations 0`, and also `--short-names 0`
+for Spanish and German, `--attached-words 0` for Dutch, and both for Indonesian:
 
 ```sh
 litsea corpus augment -l french --typeset 1 --style nnbsp --abbreviations 0 gold.tsv typeset.tsv

@@ -151,6 +151,14 @@ fn golden_segment_english() {
                     " ", "left", ".",
                 ],
             ),
+            // A short name at the end of a sentence, and a title (issue #536).
+            (
+                "We met Ed. They left with Dr. Hill.",
+                &[
+                    "We", " ", "met", " ", "Ed", ".", " ", "They", " ", "left", " ", "with", " ",
+                    "Dr.", " ", "Hill", ".",
+                ],
+            ),
         ],
     );
     assert!(segmenter.segment("").is_empty());
@@ -628,6 +636,23 @@ fn golden_segment_spanish() {
                     "López", " ", "y", " ", "la", " ", "Dra.", " ", "Gil", " ", "salieron", ".",
                 ],
             ),
+            // A short name at the end of a sentence, and a title (issue #536).
+            (
+                "Ayer llegaron a Gex. Después vino el Dr. Ruiz.",
+                &[
+                    "Ayer", " ", "llegaron", " ", "a", " ", "Gex", ".", " ", "Después", " ",
+                    "vino", " ", "el", " ", "Dr.", " ", "Ruiz", ".",
+                ],
+            ),
+            // Abbreviations that short names alone made models cut (issue #536).
+            (
+                "Vive en la Av. Libertador.",
+                &["Vive", " ", "en", " ", "la", " ", "Av.", " ", "Libertador", "."],
+            ),
+            (
+                "El disco Vol. 2 salió ayer.",
+                &["El", " ", "disco", " ", "Vol.", " ", "2", " ", "salió", " ", "ayer", "."],
+            ),
         ],
     );
     assert!(segmenter.segment("").is_empty());
@@ -751,6 +776,23 @@ fn golden_segment_portuguese() {
             ),
             // Edge case: single word (whole sentence is one token).
             ("palavra", &["palavra"]),
+            // A short name at the end of a sentence, and a title (issue #536).
+            (
+                "Ontem vimos Li. Depois chegou o Dr. Costa.",
+                &[
+                    "Ontem", " ", "vimos", " ", "Li", ".", " ", "Depois", " ", "chegou", " ", "o",
+                    " ", "Dr.", " ", "Costa", ".",
+                ],
+            ),
+            // Abbreviations that short names alone made models cut (issue #536).
+            (
+                "Falou com o Mr. Smith.",
+                &["Falou", " ", "com", " ", "o", " ", "Mr.", " ", "Smith", "."],
+            ),
+            (
+                "Trabalha na Smith Co. de Boston.",
+                &["Trabalha", " ", "na", " ", "Smith", " ", "Co.", " ", "de", " ", "Boston", "."],
+            ),
         ],
     );
     assert!(segmenter.segment("").is_empty());
@@ -1063,6 +1105,32 @@ fn golden_segment_german() {
                 "Wie geht's dir... Gut?",
                 &["Wie", " ", "geht", "'s", " ", "dir", "...", " ", "Gut", "?"],
             ),
+            // A short name at the end of a sentence, and a title (issue #536).
+            (
+                "Er sah Jo. Dann kam Dr. Kohl.",
+                &[
+                    "Er", " ", "sah", " ", "Jo", ".", " ", "Dann", " ", "kam", " ", "Dr.", " ",
+                    "Kohl", ".",
+                ],
+            ),
+            // After a year, `n.` was cut by half of the POS models of eight seeds
+            // (issue #536).
+            (
+                "Er starb um 150 n. Chr. in Rom.",
+                &[
+                    "Er", " ", "starb", " ", "um", " ", "150", " ", "n.", " ", "Chr.", " ", "in",
+                    " ", "Rom", ".",
+                ],
+            ),
+            // Models cut these before they were among the abbreviations (issue #536).
+            (
+                "Hier spielt Köln vs. Bonn.",
+                &["Hier", " ", "spielt", " ", "Köln", " ", "vs.", " ", "Bonn", "."],
+            ),
+            (
+                "Heute kam die Fa. Meier.",
+                &["Heute", " ", "kam", " ", "die", " ", "Fa.", " ", "Meier", "."],
+            ),
         ],
     );
     assert!(segmenter.segment("").is_empty());
@@ -1265,7 +1333,7 @@ fn golden_segment_indonesian() {
             // Quotation marks.
             (
                 "“Baiklah,” kata ibuku.",
-                &["“", "Baik", "lah", ",", "”", " ", "kata", " ", "ibuku", "."],
+                &["“", "Baik", "lah", ",", "”", " ", "kata", " ", "ibu", "ku", "."],
             ),
             // A pronoun before a verb is cut off some verbs only (see the documentation).
             (
@@ -1279,6 +1347,23 @@ fn golden_segment_indonesian() {
                     "Beras", ",", " ", "gula", ",", " ", "dll", ".", " ", "dijual", " ", "di", " ",
                     "pasar", ".",
                 ],
+            ),
+            // A short name at the end of a sentence, and a title (issue #536).
+            (
+                "Dia bertemu Ha. Lalu Dr. Budi datang.",
+                &[
+                    "Dia", " ", "bertemu", " ", "Ha", ".", " ", "Lalu", " ", "Dr.", " ", "Budi",
+                    " ", "datang", ".",
+                ],
+            ),
+            // Abbreviations that short names alone made models cut (issue #536).
+            (
+                "Menurut Bp. Hasan, itu benar.",
+                &["Menurut", " ", "Bp.", " ", "Hasan", ",", " ", "itu", " ", "benar", "."],
+            ),
+            (
+                "Ada Pemda Tk. II di sana.",
+                &["Ada", " ", "Pemda", " ", "Tk.", " ", "II", " ", "di", " ", "sana", "."],
             ),
         ],
     );
@@ -2096,7 +2181,7 @@ fn golden_segment_with_pos_english_two_stage() {
     // carries. Before that it trained on an unspaced concatenation and
     // scored ~70.3% held-out Word F1, badly mis-segmenting real input --
     // this very test used to pin "a test" merged into one ADV token. It now
-    // reaches 98.59%, close to english.model's 98.55% (issues #336, #501).
+    // reaches 98.57%, close to english.model's 98.52% (issues #336, #501, #536).
     //
     // Spaces come back tagged `X` deterministically: the corpus gives them a
     // single-candidate lexicon entry, so the packed model takes its
@@ -2158,6 +2243,29 @@ fn golden_segment_with_pos_english_two_stage() {
                     ("met", "VERB"),
                     (" ", "X"),
                     ("later", "ADV"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // A short name at the end of a sentence, and a title (issue #536).
+            (
+                "We met Ed. They left with Dr. Hill.",
+                &[
+                    ("We", "PRON"),
+                    (" ", "X"),
+                    ("met", "VERB"),
+                    (" ", "X"),
+                    ("Ed", "PROPN"),
+                    (".", "PUNCT"),
+                    (" ", "X"),
+                    ("They", "PRON"),
+                    (" ", "X"),
+                    ("left", "VERB"),
+                    (" ", "X"),
+                    ("with", "ADP"),
+                    (" ", "X"),
+                    ("Dr.", "PROPN"),
+                    (" ", "X"),
+                    ("Hill", "PROPN"),
                     (".", "PUNCT"),
                 ],
             ),
@@ -2758,6 +2866,64 @@ fn golden_segment_with_pos_spanish_two_stage() {
                     (".", "PUNCT"),
                 ],
             ),
+            // A short name at the end of a sentence, and a title (issue #536).
+            (
+                "Ayer llegaron a Gex. Después vino el Dr. Ruiz.",
+                &[
+                    ("Ayer", "ADV"),
+                    (" ", "X"),
+                    ("llegaron", "VERB"),
+                    (" ", "X"),
+                    ("a", "ADP"),
+                    (" ", "X"),
+                    ("Gex", "PROPN"),
+                    (".", "PUNCT"),
+                    (" ", "X"),
+                    ("Después", "ADV"),
+                    (" ", "X"),
+                    ("vino", "VERB"),
+                    (" ", "X"),
+                    ("el", "DET"),
+                    (" ", "X"),
+                    ("Dr.", "NOUN"),
+                    (" ", "X"),
+                    ("Ruiz", "PROPN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Abbreviations that short names alone made models cut (issue #536).
+            (
+                "Vive en la Av. Libertador.",
+                &[
+                    ("Vive", "VERB"),
+                    (" ", "X"),
+                    ("en", "ADP"),
+                    (" ", "X"),
+                    ("la", "DET"),
+                    (" ", "X"),
+                    ("Av.", "NOUN"),
+                    (" ", "X"),
+                    ("Libertador", "PROPN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            (
+                "El disco Vol. 2 salió ayer.",
+                &[
+                    ("El", "DET"),
+                    (" ", "X"),
+                    ("disco", "NOUN"),
+                    (" ", "X"),
+                    ("Vol.", "NOUN"),
+                    (" ", "X"),
+                    ("2", "NUM"),
+                    (" ", "X"),
+                    ("salió", "VERB"),
+                    (" ", "X"),
+                    ("ayer", "ADV"),
+                    (".", "PUNCT"),
+                ],
+            ),
         ],
     );
     assert!(segmenter.segment_with_pos("").expect("a POS model").is_empty());
@@ -2862,6 +3028,62 @@ fn golden_segment_with_pos_portuguese_two_stage() {
                     ("os", "DET"),
                     (" ", "X"),
                     ("livros", "NOUN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // A short name at the end of a sentence, and a title (issue #536).
+            (
+                "Ontem vimos Li. Depois chegou o Dr. Costa.",
+                &[
+                    ("Ontem", "ADV"),
+                    (" ", "X"),
+                    ("vimos", "NOUN"),
+                    (" ", "X"),
+                    ("Li", "PROPN"),
+                    (".", "PUNCT"),
+                    (" ", "X"),
+                    ("Depois", "ADV"),
+                    (" ", "X"),
+                    ("chegou", "VERB"),
+                    (" ", "X"),
+                    ("o", "DET"),
+                    (" ", "X"),
+                    ("Dr.", "NOUN"),
+                    (" ", "X"),
+                    ("Costa", "PROPN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Abbreviations that short names alone made models cut (issue #536).
+            (
+                "Falou com o Mr. Smith.",
+                &[
+                    ("Falou", "VERB"),
+                    (" ", "X"),
+                    ("com", "ADP"),
+                    (" ", "X"),
+                    ("o", "DET"),
+                    (" ", "X"),
+                    ("Mr.", "NOUN"),
+                    (" ", "X"),
+                    ("Smith", "PROPN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            (
+                "Trabalha na Smith Co. de Boston.",
+                &[
+                    ("Trabalha", "VERB"),
+                    (" ", "X"),
+                    ("na", "ADP"),
+                    (" ", "X"),
+                    ("Smith", "PROPN"),
+                    (" ", "X"),
+                    ("Co.", "NOUN"),
+                    (" ", "X"),
+                    ("de", "ADP"),
+                    (" ", "X"),
+                    ("Boston", "PROPN"),
                     (".", "PUNCT"),
                 ],
             ),
@@ -3244,6 +3466,81 @@ fn golden_segment_with_pos_german_two_stage() {
                     (".", "PUNCT"),
                 ],
             ),
+            // A short name at the end of a sentence, and a title (issue #536).
+            (
+                "Er sah Jo. Dann kam Dr. Kohl.",
+                &[
+                    ("Er", "PRON"),
+                    (" ", "X"),
+                    ("sah", "VERB"),
+                    (" ", "X"),
+                    ("Jo", "PROPN"),
+                    (".", "PUNCT"),
+                    (" ", "X"),
+                    ("Dann", "ADV"),
+                    (" ", "X"),
+                    ("kam", "VERB"),
+                    (" ", "X"),
+                    ("Dr.", "NOUN"),
+                    (" ", "X"),
+                    ("Kohl", "PROPN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // After a year, `n.` was cut by half of the POS models of eight seeds
+            // (issue #536).
+            (
+                "Er starb um 150 n. Chr. in Rom.",
+                &[
+                    ("Er", "PRON"),
+                    (" ", "X"),
+                    ("starb", "VERB"),
+                    (" ", "X"),
+                    ("um", "ADP"),
+                    (" ", "X"),
+                    ("150", "NUM"),
+                    (" ", "X"),
+                    ("n.", "ADP"),
+                    (" ", "X"),
+                    ("Chr.", "PROPN"),
+                    (" ", "X"),
+                    ("in", "ADP"),
+                    (" ", "X"),
+                    ("Rom", "PROPN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Models cut these before they were among the abbreviations (issue #536).
+            (
+                "Hier spielt Köln vs. Bonn.",
+                &[
+                    ("Hier", "ADV"),
+                    (" ", "X"),
+                    ("spielt", "VERB"),
+                    (" ", "X"),
+                    ("Köln", "PROPN"),
+                    (" ", "X"),
+                    ("vs.", "ADP"),
+                    (" ", "X"),
+                    ("Bonn", "PROPN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            (
+                "Heute kam die Fa. Meier.",
+                &[
+                    ("Heute", "ADV"),
+                    (" ", "X"),
+                    ("kam", "VERB"),
+                    (" ", "X"),
+                    ("die", "DET"),
+                    (" ", "X"),
+                    ("Fa.", "NOUN"),
+                    (" ", "X"),
+                    ("Meier", "PROPN"),
+                    (".", "PUNCT"),
+                ],
+            ),
         ],
     );
     assert!(segmenter.segment_with_pos("").expect("a POS model").is_empty());
@@ -3618,6 +3915,61 @@ fn golden_segment_with_pos_indonesian_two_stage() {
                     ("di", "ADP"),
                     (" ", "X"),
                     ("pasar", "NOUN"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // A short name at the end of a sentence, and a title (issue #536).
+            (
+                "Dia bertemu Ha. Lalu Dr. Budi datang.",
+                &[
+                    ("Dia", "PRON"),
+                    (" ", "X"),
+                    ("bertemu", "VERB"),
+                    (" ", "X"),
+                    ("Ha", "PROPN"),
+                    (".", "PUNCT"),
+                    (" ", "X"),
+                    ("Lalu", "SCONJ"),
+                    (" ", "X"),
+                    ("Dr.", "PROPN"),
+                    (" ", "X"),
+                    ("Budi", "PROPN"),
+                    (" ", "X"),
+                    ("datang", "VERB"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            // Abbreviations that short names alone made models cut (issue #536).
+            (
+                "Menurut Bp. Hasan, itu benar.",
+                &[
+                    ("Menurut", "ADP"),
+                    (" ", "X"),
+                    ("Bp.", "PROPN"),
+                    (" ", "X"),
+                    ("Hasan", "PROPN"),
+                    (",", "PUNCT"),
+                    (" ", "X"),
+                    ("itu", "PRON"),
+                    (" ", "X"),
+                    ("benar", "ADJ"),
+                    (".", "PUNCT"),
+                ],
+            ),
+            (
+                "Ada Pemda Tk. II di sana.",
+                &[
+                    ("Ada", "VERB"),
+                    (" ", "X"),
+                    ("Pemda", "PROPN"),
+                    (" ", "X"),
+                    ("Tk.", "PROPN"),
+                    (" ", "X"),
+                    ("II", "NUM"),
+                    (" ", "X"),
+                    ("di", "ADP"),
+                    (" ", "X"),
+                    ("sana", "NOUN"),
                     (".", "PUNCT"),
                 ],
             ),

@@ -330,7 +330,11 @@ If you add sentences for abbreviations, count the ends of sentences after short 
 the sentences show many short words whose period stays. Dutch models trained with them, and
 without others for units and short names, left the period of `World Cup.` in its word in half
 of the places or more (`litsea-cli/src/corpus/attached.rs`; see
-[Dutch](dutch.md#abbreviations-and-the-ends-of-sentences)).
+[Dutch](dutch.md#abbreviations-and-the-ends-of-sentences)). The step that adds sentences with
+short names for five other languages can be used for a new one (`short_names` of its `Recipe` in
+`litsea-cli/src/corpus/augment.rs`; see [Preparing a
+Corpus](../training-guide/preparing-corpus.md#short-names-at-the-end-of-a-sentence)). Look at the
+abbreviations that are not in the table too: these sentences can cut their period.
 
 `scripts/corpus/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`, `fr`, `fr-parisstories`, `fr-rhapsodie`, `es`, `es-gsd`, `pt`, `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks`, `pt-alienista`, `ru`, `ru-taiga`, `de`, `de-pud`, `fa`, `id`, `id-csui`, `id-pud`, `he`, `he-knesset`, `tr`, `tr-framenet`, `tr-tourism`, `tr-pud`, `ro`, `ro-simonero`, `nl`, `nl-alpino`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no `r2.19` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK, German-PUD, Indonesian-PUD and Turkish-PUD, which have only a test split, it prints the path of the test split.
 

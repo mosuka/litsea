@@ -307,7 +307,7 @@ Portuguese, German, Indonesian, Turkish and Romanian, `a.m.` and `p.m.`
 in English, and places, addresses and currencies (`г.`, `ул.`, `руб.`) in
 Russian. German also has a period after an ordinal (`am 3. Oktober`), and its
 table has the numbers 1 to 31, Roman numerals and words such as `bzw.` and
-`ca.` too. So does the Turkish one (`19. yüzyıl`, `II. Mehmed`, `vb.`), and for
+`ca.` too, and `n. Chr.` and `v. Chr.` after a year. So does the Turkish one (`19. yüzyıl`, `II. Mehmed`, `vb.`), and for
 abbreviations that mostly stand in brackets before a number, such as `(d. 1923)`, half of
 its sentences start with that, as for the Romanian `(cca. 1500`. The Dutch table has
 abbreviations that stand before a number only (`blz. 12`, `12 okt. 1990`). Ten of the sentences (`--abbreviations`) are copies of sentences that have a
@@ -321,6 +321,58 @@ abbreviations of one small letter (`г.`, `о.`) are put in the place of an
 initial after a word (`Там был А. Иванов.`), since `г.` itself mostly follows a
 year. The additions are spread over the corpus, since training averages the
 weights over it in order and mostly forgets a block at the end.
+
+### Short Names at the End of a Sentence
+
+The sentences for abbreviations show many short words whose period stays, and a model sees only
+three characters before the period. So it also learns that a period stays with a short name:
+`We met Ed. They left.` had `Ed.` as one word. For English, Spanish, Portuguese, German and
+Indonesian, `litsea corpus augment` therefore adds sentences that end with a name of two or three
+letters (`--short-names`): 600, but 300 in English and 1,200 in German, where nouns are
+capitalized too and count as names. They are sentences of the corpus, cut off after such a name.
+Words of the abbreviation table, words that the corpus also has with a period and words without a
+vowel are not used as names, since treebanks write some abbreviations without theirs (`Jr`, `Rt`).
+Neither is the first part of a compound (`Ex-Minister`).
+
+These are places in the Wikipedia where a paragraph ends with a name of two or three letters and
+another sentence was put after it, and the share where the period is cut, without the sentences
+and with them. The text was not used to choose the settings, and the figures are means over eight
+seeds (issue #536):
+
+| Language | Places | Segmentation model | POS model |
+|----------|-------:|-------------------:|----------:|
+| English | 359 | 93.1% → 95.0% | 95.8% → 97.1% |
+| Spanish | 450 | 92.1% → 94.9% | 93.2% → 96.3% |
+| Portuguese | 271 | 72.8% → 80.6% | 72.6% → 80.7% |
+| German | 320 | 84.6% → 96.2% | 85.3% → 97.0% |
+| Indonesian | 229 | 89.4% → 95.8% | 89.4% → 95.1% |
+
+Of the abbreviations of the tables there, between 0.2 and 2.6 points more stay whole, except in
+English, where it is 0.2 and 0.1 points fewer. Of the initials, up to 0.6 points fewer do in English
+and 0.3 in Spanish, and up to 0.2 points more in the other three languages.
+
+A sentence that ends with a short name teaches the opposite of an abbreviation that ends like it.
+So abbreviations of the Wikipedia that lost their period more often, with some seeds at least, were
+added to the tables. A few rare ones were not, such as `Dt.` in German and `Vs.` in Spanish and
+Portuguese:
+
+| Language | Added to the table |
+|----------|--------------------|
+| English | `Inc.`, `Mar.` |
+| Spanish | `Av.`, `Mr.`, `Mrs.`, `Ms.`, `Bs.`, `Co.`, `Cap.`, `Fr.`, `Lt.`, `Sgt.`, `Vol.` |
+| Portuguese | `Av.`, `Mr.`, `Co.`, `séc.`, `Vol.`, `vol.` |
+| German | `Ca.`, `No.`, `vs.`, `Jr.`, `Sr.`, `Sg.`, `Mrs.`, `Ms.`, `Lt.`, `Joh.`, `Th.`, `Fa.`, `Jan.`, `Az.`, `Vol.` |
+| Indonesian | `Bp.`, `Bpk.`, `Dg.`, `Kel.`, `Tk.`, `Ch.`, `Fr.`, `Vol.` |
+
+In the sentences added for them, `Vol.`, `vol.`, `Mar.`, `Jan.` and `Az.` stand before numbers only:
+before names, `Vol.` taught Spanish and Portuguese models to keep the period of `Sol.` more often.
+German also has 20 sentences each with `n. Chr.` and `v. Chr.` after a year, and as many that end
+with a unit of one letter (`28 m.`), which these alone would have made worse.
+
+The sentences are not added for the other languages with abbreviations. The French, Russian,
+Romanian and Vietnamese models cut 96% or more of such places without them, and in Turkish only
+four paragraphs of the sample end with a short name. The Dutch corpus has them already
+(see [above](#quotation-marks-apostrophes-and-ends-of-sentences-dutch)).
 
 ## Several Sentences per Line
 
@@ -342,7 +394,8 @@ litsea corpus join en_augmented.tsv en_joined.tsv
 
 The Korean, English, Vietnamese, French and Spanish models are trained on a
 corpus joined this way (issue #501), all but the Korean one with sentences
-added for [abbreviations](#abbreviations).
+added for [abbreviations](#abbreviations). (English and Spanish have sentences for [short
+names](#short-names-at-the-end-of-a-sentence) as well since issue #536.)
 The Portuguese models, added later (issue #465), are trained on such a corpus,
 and so are the Russian (issue #467), the German (issue #439), the Indonesian (issue
 \#444), the Turkish (issue #476), the Romanian (issue #466) and the Dutch ones (issue #432); the
@@ -392,7 +445,7 @@ period before a name. Two limits remain:
 
 - An abbreviation that is not in the table, and that the training corpus has
   rarely or never before a capitalized word, can lose its period there:
-  `Inc.` (`Google Inc. CEO`), `Ave.` and `Jan.` in English, initials
+  `Bros.` (`Warner Bros. Pictures`), `Ave.` and `Jan.` in English, initials
   (`N. V. Linh`) in Vietnamese, `a. C.` and `Srta.` in Spanish, `Srta.`,
   `dra.` and `Ltda.` in Portuguese, `стр.` and `тел.` in Russian, `Art.` in German, `hlm.` in Indonesian. `Srta.` is not in the table because its last
   three letters are those of `puerta.` and `aberta.`.
@@ -401,9 +454,9 @@ period before a name. Two limits remain:
   ([`--user-words`](../litsea-cli/segment.md#user-dictionary---user-words))
   with those abbreviations keeps them whole.
 - A sentence end can still keep its period after a single capital letter
-  (`vitamin C. It helped.`, `So did I. They left.`), as an initial does, or
-  after a rarer word that ends like a title (`Hard to adapt. She left.`, from
-  `Capt.`).
+  (`vitamin C. It helped.`, `It was plan B. They left.`), as an initial does, after a
+  rarer word that ends like a title (`Hard to adapt. She left.`, from
+  `Capt.`), or after some names, such as `Sol.` and `Pop.` in Portuguese.
 
 Languages that put no space after a sentence-final mark do not need this:
 joined, the Word F1 of the Japanese, Chinese, Thai and Classical Chinese

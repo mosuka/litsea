@@ -60,9 +60,9 @@ unchanged.
 Pronouns of the first and second person are rare in the training text, and
 the models can leave them attached: `Dá-me` stays one word, with a wrong tag.
 Of the pronouns after a hyphen in the test splits, `portuguese_pos.model`
-cuts off 222 of 223 in PetroGold, 50 of 50 in Porttinari, 70 of 72 in PortJur
-and 121 of 129 in Alienista. In UD Portuguese-PPrincipe, which the models are
-not trained on, it cuts off 151 of 207, and 46 of the 56 others are `-me` and
+cuts off 223 of 223 in PetroGold, 50 of 50 in Porttinari, 70 of 72 in PortJur
+and 122 of 129 in Alienista. In UD Portuguese-PPrincipe, which the models are
+not trained on, it cuts off 149 of 207, and 48 of the 58 others are `-me` and
 `-te`.
 
 Since `ao` is cut, a word that starts with the same letters and is not in the
@@ -73,7 +73,7 @@ word keeps it whole.
 ## Abbreviations
 
 The period that ends a sentence inside a line is cut from its word, and
-titles such as `Sr.`, `Dra.`, `Prof.` and `dr.` and initials keep theirs (see
+titles such as `Sr.`, `Dra.`, `Prof.` and `dr.`, `Av.`, `séc.` and initials keep theirs (see
 [Preparing a
 Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line)).
 Other abbreviations can lose it before a space: `Srta.`, `dra.`, `Ltda.` and,
@@ -81,7 +81,10 @@ depending on the context, `a.C.` and `d.C.`. `Srta.` and `dra.` are not among
 the titles added to the corpus because their last three letters are those of
 common words such as `aberta` and `pedra`. A [user
 dictionary](../litsea-cli/segment.md#user-dictionary---user-words) with those
-abbreviations keeps them whole.
+abbreviations keeps them whole. Some names can still keep the period of a
+sentence end, such as `Sol.` and `Pop.`; most others lose it since sentences
+with [short names](../training-guide/preparing-corpus.md#short-names-at-the-end-of-a-sentence)
+were added.
 
 ## Character Types
 
@@ -98,7 +101,8 @@ is given with the standard error of the paired difference over the sentences
 (SE). The test splits were used only to score the bundled models. The tables
 of this section are from before the PÚBLICO sentences were left out and
 before some of the sentences were joined into one line, unless they say
-otherwise. All of them are from before two late corrections of the corpus:
+otherwise. All of them are from before the sentences with short names (issue
+\#536) and before two late corrections of the corpus:
 compounds such as `norte-sul` were still cut, and the lowercase titles
 (`dr.`) had not been added. With the bundled settings the corrections changed
 the dev Word F1 of the segmentation model by 0.06 points or less, and the
@@ -167,8 +171,9 @@ less.
 ## Pre-trained Models
 
 Both models are trained on the train splits above (21,070 sentences), with
-940 sentences added for titles and initials and some sentences joined into
-one line (17,427 lines; see [Preparing a
+1,020 sentences added for titles and initials, 600 that end with a [short
+name](../training-guide/preparing-corpus.md#short-names-at-the-end-of-a-sentence) and some
+sentences joined into one line (17,984 lines; see [Preparing a
 Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line)),
 and scored on the test splits with `litsea evaluate`, space
 tokens excluded from scoring. "Rule" splits at spaces and around each
@@ -178,16 +183,16 @@ trained on the last four sets.
 
 | Test split | Sentences | Rule | `portuguese.model` Word F1 | Joined | `portuguese_pos.model` Word F1 | Tagged Word F1 |
 |------------|----------:|-----:|---------------------------:|-------:|-------------------------------:|---------------:|
-| Alienista | 400 | 95.50% | 99.78% | 99.78% | 99.80% | 92.49% |
-| Bosque, Folha | 521 | 96.55% | 99.78% | 99.75% | 99.78% | 92.88% |
-| Porttinari | 1,683 | 97.54% | 99.92% | 99.92% | 99.93% | 94.89% |
-| PetroGold | 1,039 | 94.04% | 99.64% | 99.61% | 99.69% | 95.79% |
-| PortJur | 401 | 95.49% | 99.83% | 99.83% | 99.80% | 96.19% |
-| DANTEStocks | 501 | 69.37% | 99.05% | 99.05% | 99.31% | 92.95% |
-| Bosque, PÚBLICO | 646 | 95.85% | 99.83% | 99.81% | 99.85% | 91.26% |
-| GSD | 1,200 | 97.56% | 99.87% | 99.85% | 99.86% | 91.69% |
-| PUD | 1,000 | 98.06% | 99.47% | 99.45% | 99.49% | 89.56% |
-| PPrincipe | 1,527 | 94.49% | 99.42% | 99.38% | 99.40% | 91.34% |
+| Alienista | 400 | 95.50% | 99.80% | 99.81% | 99.81% | 92.46% |
+| Bosque, Folha | 521 | 96.55% | 99.80% | 99.77% | 99.83% | 92.97% |
+| Porttinari | 1,683 | 97.54% | 99.94% | 99.94% | 99.92% | 94.91% |
+| PetroGold | 1,039 | 94.04% | 99.62% | 99.61% | 99.66% | 95.75% |
+| PortJur | 401 | 95.49% | 99.79% | 99.79% | 99.76% | 96.12% |
+| DANTEStocks | 501 | 69.37% | 99.09% | 99.09% | 99.30% | 93.35% |
+| Bosque, PÚBLICO | 646 | 95.85% | 99.85% | 99.83% | 99.85% | 91.25% |
+| GSD | 1,200 | 97.56% | 99.87% | 99.86% | 99.85% | 91.63% |
+| PUD | 1,000 | 98.06% | 99.48% | 99.46% | 99.49% | 89.59% |
+| PPrincipe | 1,527 | 94.49% | 99.45% | 99.39% | 99.41% | 91.38% |
 
 PUD cuts `tornou-se` into three words (`tornou`, `-`, `se`), unlike the
 treebanks of the training data, which is the most frequent difference there.
@@ -216,22 +221,23 @@ awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = CF/' "$test" > /tmp/bosque_fol
 ### portuguese.model
 
 - **Training corpus**: the six train splits, sentences added for titles and
-  initials, some sentences joined (17,427 lines, space-preserving TSV corpus)
+  initials and with short names, some sentences joined (17,984 lines,
+  space-preserving TSV corpus)
 - **Training options**: `--tag-free`, the base templates and
   `TW`, 20 epochs of Averaged Perceptron training, collapsed to one
-  weight per feature, not pruned (14,801 features) -- see
+  weight per feature, not pruned (14,953 features) -- see
   [Build the Models](#build-the-models)
-- **Word F1 (held-out)**: 99.78% on Alienista (precision 99.81%, recall
-  99.75%), 99.92% on Porttinari
-- **Boundary F1 (held-out)**: 99.92% on Alienista, 99.97% on Porttinari
-- **File size**: ~399 KB
+- **Word F1 (held-out)**: 99.80% on Alienista (precision 99.82%, recall
+  99.77%), 99.94% on Porttinari
+- **Boundary F1 (held-out)**: 99.93% on Alienista, 99.98% on Porttinari
+- **File size**: ~403 KB
 
 ### portuguese_pos.model
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `full`, stage 1 with `TW`, 20 epochs
-- **Word F1 (held-out)**: 99.80% on Alienista, 99.93% on Porttinari
-- **Tagged Word F1 (held-out)**: 92.49% on Alienista, 94.89% on Porttinari
+- **Word F1 (held-out)**: 99.81% on Alienista, 99.92% on Porttinari
+- **Tagged Word F1 (held-out)**: 92.46% on Alienista, 94.91% on Porttinari
 - **File size**: ~5.2 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#portuguese_posmodel)
 
@@ -275,7 +281,7 @@ The corpus is the train splits of the six treebanks. The `awk` command keeps
 only the sentences of Bosque that are from Folha de S. Paulo (see [License of
 the Training Data](#license-of-the-training-data)). [`litsea corpus
 augment`](../litsea-cli/corpus.md#corpus-augment) adds sentences for titles and
-initials, and [`litsea corpus join`](../litsea-cli/corpus.md#corpus-join) joins
+initials and with short names at the end, and [`litsea corpus join`](../litsea-cli/corpus.md#corpus-join) joins
 some of the sentences into one line:
 
 ```sh

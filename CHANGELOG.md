@@ -48,10 +48,10 @@
   verb is a word of its own (`hacer`, `se`). The models are trained on the
   train splits of UD Spanish-AnCora (CC BY 4.0) and Spanish-GSD (CC BY-SA
   4.0), half of the sentences rewritten with guillemets or curly quotation
-  marks, dashes and no-break spaces. `models/spanish.model` (208 KB, tag-free, not
+  marks, dashes and no-break spaces. `models/spanish.model` (212 KB, tag-free, not
   pruned) scores word F1 99.80% on the GSD test split and 99.94% on
   AnCora's, and `models/spanish_pos.model` (6.1 MB, `full`) tagged word F1
-  93.23% and 96.12%. The GSD test split is in `resources/eval`.
+  93.30% and 96.10%. The GSD test split is in `resources/eval`.
   `scripts/corpus/download_udtreebank.sh` takes `es` and `es-gsd`. The
   `external_corpus` and `segment_into` benches run both models on
   `resources/los_pazos_de_ulloa.txt` (Pardo Bazán, ~505 KB, Project
@@ -66,10 +66,10 @@
   are trained on the train splits of UD Portuguese-Porttinari, -PetroGold,
   -PortJur, -DANTEStocks, -Alienista and, of -Bosque, the sentences from
   Folha de S. Paulo; see the License chapter of the documentation for what
-  is known of the rights to the texts. `models/portuguese.model` (399 KB,
-  tag-free, not pruned) scores word F1 99.78% on the Alienista test split
-  and 99.92% on Porttinari's, and `models/portuguese_pos.model` (5.2 MB,
-  `full`) tagged word F1 92.49% and 94.89%. The Alienista test split is in
+  is known of the rights to the texts. `models/portuguese.model` (403 KB,
+  tag-free, not pruned) scores word F1 99.80% on the Alienista test split
+  and 99.94% on Porttinari's, and `models/portuguese_pos.model` (5.2 MB,
+  `full`) tagged word F1 92.46% and 94.91%. The Alienista test split is in
   `resources/eval`. `scripts/corpus/download_udtreebank.sh` takes `pt`,
   `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks` and
   `pt-alienista`. The `external_corpus` and `segment_into` benches run both
@@ -100,10 +100,10 @@
   `Language.GERMAN` in Python and Java), with French's character types and
   templates. The models are trained on the reviews and the web text of the
   train split of UD German-GSD (CC BY-SA 4.0), without its news, which are
-  from a corpus for research only. `models/german.model` (195 KB, tag-free,
-  not pruned) scores word F1 99.83% on the Wikipedia sentences of UD
-  German-PUD and 99.91% on the GSD test split, and `models/german_pos.model`
-  (4.7 MB, `full`) tagged word F1 91.27% and 93.24%. Those sentences of PUD
+  from a corpus for research only. `models/german.model` (201 KB, tag-free,
+  not pruned) scores word F1 99.84% on the Wikipedia sentences of UD
+  German-PUD and 99.89% on the GSD test split, and `models/german_pos.model`
+  (4.8 MB, `full`) tagged word F1 91.15% and 93.18%. Those sentences of PUD
   are in `resources/eval` (CC BY-SA 3.0). `litsea corpus augment -l german`
   first mends the text of the treebank, which has spaces around the hyphens
   of compounds and sentences cut in two (`--no-mend` leaves it as it is), and
@@ -144,10 +144,10 @@
   Indonesian-GSD and Indonesian-CSUI (CC BY-SA 4.0) and on the news of UD
   Indonesian-PUD (CC BY-SA 3.0); see the License chapter of the documentation for
   the terms of the treebank that CSUI was made from. `models/indonesian.model`
-  (275 KB, tag-free, not pruned) scores word F1 99.63% on the Wikipedia
-  sentences of PUD, 99.57% on the GSD test split and 99.42% on CSUI's, and
-  `models/indonesian_pos.model` (2.7 MB, `full`) tagged word F1 92.50%,
-  92.76% and 92.60%. Those sentences of PUD are in `resources/eval`.
+  (279 KB, tag-free, not pruned) scores word F1 99.57% on the Wikipedia
+  sentences of PUD, 99.55% on the GSD test split and 99.38% on CSUI's, and
+  `models/indonesian_pos.model` (2.7 MB, `full`) tagged word F1 92.56%,
+  92.75% and 92.63%. Those sentences of PUD are in `resources/eval`.
   `litsea corpus augment -l indonesian` mends the text of GSD, which has spaces
   around its hyphens and before its percent signs, writes `7,3%` for
   `7,3 persen`, and adds sentences for abbreviations and, with the new option
@@ -332,7 +332,7 @@
   |-------|-----------|---------------------------|
   | `japanese.model` | 1.2 MB (2.5 MB) | 97.16% (97.20%) |
   | `chinese.model` | 1.7 MB (2.3 MB) | 90.73% (90.46%), Simplified 90.62% (90.33%) |
-  | `english.model` | 196 KB (266 KB) | 98.55% (98.59%) |
+  | `english.model` | 196 KB (266 KB) | 98.52% (98.59%) |
   | `thai.model` | 581 KB (1.2 MB) | 89.00% (89.05%) |
   | `classical_chinese.model` | 564 KB (1.2 MB) | 98.25% (98.31%) |
 
@@ -346,17 +346,29 @@
   Hebrew, Turkish, Romanian and Dutch ones (#501), and
   cut the period that ends a sentence inside a line: `english.model` split `I went
   home. She stayed.` with `home.` as one word. On the test splits with up to five
-  sentences per line, word F1 rose from 94.54% to 98.50% in English, from
+  sentences per line, word F1 rose from 94.54% to 98.42% in English, from
   99.82% to 99.90% in Korean and from 90.42% to 90.96% in Vietnamese. On lines
-  of one sentence it is 98.55% (98.59%), 99.90% (99.91%) and 90.93% (91.07%),
-  and word and tagged word F1 of the POS models are 98.59% and 90.79% (98.59%
+  of one sentence it is 98.52% (98.59%), 99.90% (99.91%) and 90.93% (91.07%),
+  and word and tagged word F1 of the POS models are 98.57% and 90.78% (98.59%
   and 90.82%), 99.88% and 94.06% (99.88% and 94.00%), and 91.14% and 80.43%
   (91.08% and 80.41%). Common titles (`Mrs.`, `Prof.`) stay whole, but another
   abbreviation that the training corpus has rarely or never before a
-  capitalized word (`Inc.` in English, initials in Vietnamese) can lose its
+  capitalized word (`Bros.` in English, initials in Vietnamese) can lose its
   period there; a user dictionary (`--user-words`) keeps it whole. A sentence
-  that ends with a single capital letter (`So did I.`) can still keep its
+  that ends with a single capital letter (`It was plan B.`) can still keep its
   period in the word.
+
+- The English, Spanish, Portuguese, German and Indonesian models are also trained
+  with sentences that end with a name of two or three letters (#536): those that
+  are added for abbreviations had taught them to leave the period of `We met Ed.
+  They left.` in its word. After such a name at the end of a paragraph of the
+  Wikipedia, with another sentence behind it, the period is now cut in 80.6%
+  (Portuguese) to 97.1% (English) of the places instead of 72.6% to 95.8%, as means
+  over models of eight seeds. Abbreviations stay whole as often as before or more
+  often, except in English, where up to 0.2 points fewer of them and 0.6 points
+  fewer of the initials do. `litsea corpus augment` adds the sentences, and
+  `--short-names` sets how many. Its tables have a few more abbreviations, such as
+  `Av.` in Spanish and Portuguese and `n. Chr.` after a year in German.
 
 - Each gold corpus of `resources/eval` is one tagged file, such as
   `english_ewt_test.tsv`, for both kinds of models (#504). The files with

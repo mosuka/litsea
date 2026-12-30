@@ -116,12 +116,12 @@ bias + sum(weights of the features of the position)
 | lao.model | 約 3.1 MB | HVULao_NLP |
 | french.model | 約 255 KB | UD French-GSD + French-ParisStories + French-Rhapsodie |
 | classical_tibetan.model | 約 3.7 MB | Tibetan in Digital Communication |
-| spanish.model | 約 208 KB | UD Spanish-AnCora + Spanish-GSD |
-| portuguese.model | 約 399 KB | UD Portuguese-Bosque (Folha) + -Porttinari + -PetroGold + -PortJur + -DANTEStocks + -Alienista |
+| spanish.model | 約 212 KB | UD Spanish-AnCora + Spanish-GSD |
+| portuguese.model | 約 403 KB | UD Portuguese-Bosque (Folha) + -Porttinari + -PetroGold + -PortJur + -DANTEStocks + -Alienista |
 | russian.model | 約 675 KB | UD Russian-GSD + Russian-Taiga（詩を除く） |
-| german.model | 約 195 KB | UD German-GSD（新聞を除く） |
+| german.model | 約 201 KB | UD German-GSD（新聞を除く） |
 | persian.model | 約 390 KB | UD Persian-PerDT |
-| indonesian.model | 約 275 KB | UD Indonesian-GSD + Indonesian-CSUI + Indonesian-PUD（ニュース） |
+| indonesian.model | 約 279 KB | UD Indonesian-GSD + Indonesian-CSUI + Indonesian-PUD（ニュース） |
 | hebrew.model | 約 1.3 MB | UD Hebrew-IAHLTwiki + Hebrew-IAHLTknesset |
 | turkish.model | 約 684 KB | UD Turkish-BOUN + Turkish-Tourism + Turkish-FrameNet + Turkish-PUD（ニュース） |
 | romanian.model | 約 193 KB | UD Romanian-RRT（3 つの出典を除く） + Romanian-SiMoNERo |
@@ -140,7 +140,7 @@ bias + sum(weights of the features of the position)
 | spanish_pos.model | 約 6.1 MB | UD Spanish-AnCora + Spanish-GSD（品詞） |
 | portuguese_pos.model | 約 5.2 MB | UD Portuguese-Bosque (Folha) + -Porttinari + -PetroGold + -PortJur + -DANTEStocks + -Alienista（品詞） |
 | russian_pos.model | 約 18.6 MB | UD Russian-GSD + Russian-Taiga（詩を除く）（品詞） |
-| german_pos.model | 約 4.7 MB | UD German-GSD（新聞を除く）（品詞） |
+| german_pos.model | 約 4.8 MB | UD German-GSD（新聞を除く）（品詞） |
 | persian_pos.model | 約 4.5 MB | UD Persian-PerDT（品詞） |
 | indonesian_pos.model | 約 2.7 MB | UD Indonesian-GSD + Indonesian-CSUI + Indonesian-PUD（ニュース）（品詞） |
 | hebrew_pos.model | 約 3.8 MB | UD Hebrew-IAHLTwiki + Hebrew-IAHLTknesset（品詞） |

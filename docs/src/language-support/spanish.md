@@ -87,8 +87,8 @@ sequences.
 
 An abbreviation that the training text does not have can lose its period
 before a space: `a. C.`, `d. C.` and `EE. UU.` are cut after the `a`, the
-`d` and the `EE`, and `Srta.` before its period, while `Sr.`, `Sra.` and
-`EE.UU.` stay whole. On the test split of UD Spanish-PUD, which writes
+`d` and the `EE`, and `Srta.` before its period, while `Sr.`, `Sra.`,
+`Av.`, `Vol. 2` and `EE.UU.` stay whole. `n.º` is cut after the `n`. On the test split of UD Spanish-PUD, which writes
 `a. C.` with a space, `spanish.model` keeps 5 of the 22 abbreviations before
 a space. A [user dictionary](../litsea-cli/segment.md#user-dictionary---user-words)
 with `a.`, `d.`, `EE.` and `Srta.` keeps them; add `EE.UU.` too, or the `EE.`
@@ -184,9 +184,10 @@ price is that the tags of participles and years vary with the context.
 ## Pre-trained Models
 
 Both models are trained on the train splits of the two treebanks, half of
-each rewritten as above (28,473 sentences), with 140 sentences
-added for titles (`Sra.`) and some sentences joined into one line (21,592
-lines; issue #501, see [Preparing a
+each rewritten as above (28,473 sentences), with 300 sentences
+added for titles (`Sra.`) and 600 that end with a [short
+name](../training-guide/preparing-corpus.md#short-names-at-the-end-of-a-sentence), and some
+sentences joined into one line (22,176 lines; issue #501, see [Preparing a
 Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line)),
 and scored on the test splits with `litsea evaluate`, space
 tokens excluded from scoring. "Rule" splits at spaces and around each punctuation or symbol character,
@@ -195,16 +196,16 @@ in it. PUD and COSER are treebanks the models are not trained on.
 
 | Test split | Sentences | Rule | `spanish.model` Word F1 | `spanish_pos.model` Word F1 | Tagged Word F1 |
 |------------|----------:|-----:|------------------------:|----------------------------:|---------------:|
-| GSD | 427 | 98.22% | 99.80% | 99.80% | 93.23% |
-| GSD, `curly` | 427 | 98.32% | 99.79% | 99.79% | 93.20% |
-| GSD, `angle` | 427 | 98.32% | 99.80% | 99.79% | 93.21% |
-| GSD, `thin` | 427 | 98.32% | 99.80% | 99.79% | 93.21% |
-| AnCora | 1,721 | 98.16% | 99.94% | 99.93% | 96.12% |
-| AnCora, `curly` | 1,721 | 98.26% | 99.94% | 99.93% | 96.12% |
-| AnCora, `angle` | 1,721 | 98.26% | 99.95% | 99.93% | 96.12% |
-| AnCora, `thin` | 1,721 | 98.26% | 99.95% | 99.93% | 96.12% |
-| PUD | 1,000 | 99.02% | 99.69% | 99.70% | 92.29% |
-| COSER | 539 | 96.82% | 99.79% | 99.75% | 89.69% |
+| GSD | 427 | 98.22% | 99.80% | 99.80% | 93.30% |
+| GSD, `curly` | 427 | 98.32% | 99.80% | 99.79% | 93.29% |
+| GSD, `angle` | 427 | 98.32% | 99.80% | 99.79% | 93.27% |
+| GSD, `thin` | 427 | 98.32% | 99.80% | 99.79% | 93.27% |
+| AnCora | 1,721 | 98.16% | 99.94% | 99.93% | 96.10% |
+| AnCora, `curly` | 1,721 | 98.26% | 99.94% | 99.94% | 96.09% |
+| AnCora, `angle` | 1,721 | 98.26% | 99.95% | 99.93% | 96.09% |
+| AnCora, `thin` | 1,721 | 98.26% | 99.95% | 99.93% | 96.09% |
+| PUD | 1,000 | 99.02% | 99.69% | 99.70% | 92.31% |
+| COSER | 539 | 96.82% | 99.75% | 99.77% | 89.63% |
 
 The GSD test split is in `resources/eval/` (`spanish_gsd_test.tsv`).
 AnCora's is not (see
@@ -222,22 +223,23 @@ litsea evaluate models/spanish_pos.model /tmp/spanish_ancora_test.tsv
 ### spanish.model
 
 - **Training corpus**: the two train splits, half rewritten, sentences
-  added for titles, some sentences joined (21,592 lines, space-preserving TSV corpus)
+  added for titles and with short names, some sentences joined (22,176 lines,
+  space-preserving TSV corpus)
 - **Training options**: `--tag-free`, the base templates and
   `TW`, 10 epochs of Averaged Perceptron training, collapsed to one
-  weight per feature, not pruned (7,692 features) -- see
+  weight per feature, not pruned (7,849 features) -- see
   [Build the Models](#build-the-models)
 - **Word F1 (held-out)**: 99.80% on GSD (precision 99.84%, recall
   99.77%), 99.94% on AnCora
 - **Boundary F1 (held-out)**: 99.93% on GSD, 99.98% on AnCora
-- **File size**: ~208 KB
+- **File size**: ~212 KB
 
 ### spanish_pos.model
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `full`, stage 1 with `TW`, 10 epochs
 - **Word F1 (held-out)**: 99.80% on GSD, 99.93% on AnCora
-- **Tagged Word F1 (held-out)**: 93.23% on GSD, 96.12% on AnCora
+- **Tagged Word F1 (held-out)**: 93.30% on GSD, 96.10% on AnCora
 - **File size**: ~6.1 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#spanish_posmodel)
 
@@ -275,7 +277,7 @@ gsd=$(bash scripts/corpus/download_udtreebank.sh -l es-gsd -o data/spanish)
 The corpus is the train splits of the two treebanks. [`litsea corpus
 augment`](../litsea-cli/corpus.md#corpus-augment) rewrites half of the sentences
 in a typeset style (see [Typography](#typography)) and adds sentences for
-titles, and [`litsea corpus join`](../litsea-cli/corpus.md#corpus-join) joins
+titles and with short names at the end, and [`litsea corpus join`](../litsea-cli/corpus.md#corpus-join) joins
 some of the sentences into one line:
 
 ```sh

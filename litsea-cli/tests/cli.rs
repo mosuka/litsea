@@ -2252,20 +2252,20 @@ fn test_corpus_commands_one_after_the_other() {
             .concat(),
     );
     dir.corpus(&["convert", &treebank, &more], "corpus.tsv");
-    let (augmented, stderr) =
-        dir.corpus(&["augment", "-l", "en", &dir.path("corpus.tsv")], "augmented.tsv");
-    // 16 titles, 25 initials and 2 times of day, each with ten sentences and
-    // as many against them, if the corpus has a word like it: "of" for
-    // "Prof.", and no word that ends with a capital letter.
-    assert_eq!(stderr, "Sentences: 63\nAdded: 440\n");
-    assert_eq!(augmented.lines().count(), 503);
+    let args = ["augment", "-l", "en", "--short-names", "0", &dir.path("corpus.tsv")];
+    let (augmented, stderr) = dir.corpus(&args, "augmented.tsv");
+    // 17 titles, 25 initials, 2 times of day and a month, each with ten
+    // sentences and as many against them, if the corpus has a word like it:
+    // "of" for "Prof.", and no word that ends with a capital letter.
+    assert_eq!(stderr, "Sentences: 63\nAdded: 460\n");
+    assert_eq!(augmented.lines().count(), 523);
     // The added ones are not at the end.
     let own = |line: &str| line.starts_with("She/PRON\t \tdid/AUX\tn't/PART\t \tsee");
     let last_added = augmented.lines().rev().take_while(|line| !own(line)).count();
     assert!(last_added < 250, "{last_added}");
     let (joined, stderr) = dir.corpus(&["join", &dir.path("augmented.tsv")], "joined.tsv");
     let lines = joined.lines().count();
-    assert_eq!(stderr, format!("Sentences: 503\nLines: {lines}\n"));
+    assert_eq!(stderr, format!("Sentences: 523\nLines: {lines}\n"));
     assert!((300..450).contains(&lines), "{lines}");
     for kind in [&["-l", "en"][..], &["-l", "en", "--pos"]] {
         dir.train(kind, &[&dir.path("joined.tsv")], "out.model");
@@ -2296,7 +2296,9 @@ fn test_corpus_augment_amounts() {
     let german = dir.write("de.tsv", &corpus(&["Nord| |-| |Süd| |--| |\"|er|\""; 1000]));
     let indonesian = dir.write("id.tsv", &corpus(&["naik| |5| |persen"; 1000]));
     let count = |args: &[&str], text: &str| {
-        let args = [&["augment", "--abbreviations", "0"], args].concat();
+        let has_names = ["es", "de", "id"].contains(&args[1]);
+        let names = if has_names { &["--short-names", "0"][..] } else { &[] };
+        let args = [&["augment", "--abbreviations", "0"], names, args].concat();
         let (corpus, _) = dir.corpus(&args, "out.tsv");
         assert_eq!(corpus.lines().count(), 1000);
         corpus.lines().filter(|line| *line == text.replace('|', "\t")).count()
@@ -2384,12 +2386,14 @@ fn test_corpus_augment_german() {
     let dir = TrainDir::new();
     let sentences = "Er\t \tstarb\t \tam\t \t3\t.\nOktober\t \t1990\t.\n\
                      Hier\t \twar\t \tDr.\t \tKohl\t.\nDa\t \twar\t \tA.\t \tKohl\t.\n\
-                     Am\t \t3.\t \tMai\t.\nEr\t \tsah\t \tAnna\t.\n";
+                     Am\t \t3.\t \tMai\t.\nEr\t \tsah\t \tAnna\t.\n\
+                     Um\t \t1200\t \tlebte\t \ter\t.\n";
     let corpus = dir.write("de.tsv", sentences);
-    let args = ["augment", "-l", "de", "--typeset", "0", "--abbreviations", "1", &corpus];
-    let (augmented, stderr) = dir.corpus(&args, "out.tsv");
-    let added = augmented.lines().count() - 4;
-    assert_eq!(stderr, format!("Sentences: 6\nLeft out: 2\nTypeset: 0\nAdded: {added}\n"));
+    let args = ["augment", "-l", "de", "--typeset", "0", "--short-names", "0"];
+    let (augmented, stderr) =
+        dir.corpus(&[&args[..], &["--abbreviations", "1", &corpus]].concat(), "out.tsv");
+    let added = augmented.lines().count() - 5;
+    assert_eq!(stderr, format!("Sentences: 7\nLeft out: 2\nTypeset: 0\nAdded: {added}\n"));
     assert!(!augmented.contains("starb") && !augmented.contains("Oktober"), "{augmented}");
     for (start, word) in [
         ("Hier\t \twar", "bzw."),
@@ -2404,10 +2408,16 @@ fn test_corpus_augment_german() {
         let line = format!("{start}\t \t{word}\t \tAnna\t.");
         assert!(augmented.lines().any(|other| other == line), "{line} not in {augmented}");
     }
+    for word in ["n.", "v."] {
+        let line = format!("Um\t \t1200\t \t{word}\t \tChr.\t \tlebte\t \ter\t.");
+        assert!(augmented.lines().any(|other| other == line), "{line} not in {augmented}");
+    }
     // The text of another source stays as it is.
-    let args = ["augment", "-l", "de", "--no-mend", "--typeset", "0", "--abbreviations", "0"];
-    let (augmented, stderr) = dir.corpus(&[&args[..], &[&corpus]].concat(), "out.tsv");
-    assert_eq!((&*augmented, &*stderr), (sentences, "Sentences: 6\nTypeset: 0\n"));
+    let (augmented, stderr) = dir.corpus(
+        &[&args[..], &["--no-mend", "--abbreviations", "0", &corpus]].concat(),
+        "out.tsv",
+    );
+    assert_eq!((&*augmented, &*stderr), (sentences, "Sentences: 7\nTypeset: 0\n"));
 }
 
 /// The spaces of UD Indonesian-GSD are closed, and sentences are added with
@@ -2421,7 +2431,12 @@ fn test_corpus_augment_indonesian() {
     let corpus = dir.write("id.tsv", sentences);
     let augment = |options: &[&str]| {
         dir.corpus(
-            &[&["augment", "-l", "id", "--typeset", "0"], options, &[&corpus]].concat(),
+            &[
+                &["augment", "-l", "id", "--typeset", "0", "--short-names", "0"],
+                options,
+                &[&corpus],
+            ]
+            .concat(),
             "out.tsv",
         )
     };
@@ -2706,14 +2721,15 @@ fn test_corpus_augment_abbreviations_default() {
     let french = "Voici\t \tM.\t \tDupont\t.\nVoici\t \tA.\t \tDurand\t.\n\
                   Il\t \tvoit\t \tAnne\t.\n";
     let german = "Hier\t \twar\t \tDr.\t \tKohl\t.\nDa\t \twar\t \tA.\t \tKohl\t.\n\
-                  Am\t \t3.\t \tMai\t.\nEr\t \tsah\t \tAnna\t.\n";
-    let indonesian =
-        "Lalu\t \tDr.\t \tBudi\t.\nLalu\t \tA.\t \tBudi\t.\nDia\t \tmelihat\t \tAni\t.\n";
+                  Am\t \t3.\t \tMai\t.\nEr\t \tsah\t \tAnna\t.\n\
+                  Um\t \t1200\t \tlebte\t \ter\t.\n";
+    let indonesian = "Lalu\t \tDr.\t \tBudi\t.\nLalu\t \tA.\t \tBudi\t.\n\
+                      Dia\t \tmelihat\t \tAni\t.\nAda\t \t12\t \torang\t.\n";
     for (language, text, default) in [
         ("ru", russian, "20"),
-        ("de", german, "20"),
+        ("de --short-names 0", german, "20"),
         ("fr", french, "10"),
-        ("id --attached-words 0", indonesian, "10"),
+        ("id --attached-words 0 --short-names 0", indonesian, "10"),
     ] {
         let corpus = dir.write("corpus.tsv", text);
         let language: Vec<&str> = language.split(' ').collect();
@@ -2725,6 +2741,55 @@ fn test_corpus_augment_abbreviations_default() {
         };
         assert_eq!(run(&[]), run(&["--abbreviations", default]), "{language:?}");
         assert_ne!(run(&[]).0, run(&["--abbreviations", "15"]).0, "{language:?}");
+    }
+}
+
+/// Sentences that end with a name of two or three letters are added, as many as
+/// the bundled models of the language are trained with, and nothing else
+/// changes.
+#[test]
+fn test_corpus_augment_short_names() {
+    const TITLE: &str = "Da/ADV\t \tkam/VERB\t \tDr./PROPN\t \tKohl/PROPN\t./PUNCT\n";
+    const TWO: &str = "Da/ADV\t \tkam/VERB\t \tJo/PROPN";
+    const THREE: &str = "Da/ADV\t \tkam/VERB\t \tMax/PROPN";
+    const NOUN: &str = "Um/ADP\t \tzehn/NUM\t \tUhr/NOUN";
+    let dir = TrainDir::new();
+    let rest = "\t \tan/ADP\t./PUNCT\n";
+    let corpus = dir.write("names.tsv", &[TITLE, TWO, rest, THREE, rest, NOUN, rest].concat());
+    for (language, default) in [("en", 300), ("es", 600), ("pt", 600), ("de", 1200), ("id", 600)] {
+        let augment = |options: &[&str]| {
+            let args = ["augment", "-l", language, "--abbreviations", "0"];
+            let attached = if language == "id" { &["--attached-words", "0"][..] } else { &[] };
+            dir.corpus(&[&args[..], attached, options, &[&corpus]].concat(), "out.tsv")
+        };
+        let (without, stderr) = augment(&["--short-names", "0"]);
+        assert_eq!(without.lines().count(), 4, "{language}");
+        assert!(!stderr.contains("short names"), "{stderr}");
+
+        let (all, stderr) = augment(&[]);
+        assert!(
+            stderr.ends_with(&format!("\nAdded with short names: {default}\n")),
+            "{language}: {stderr}"
+        );
+        assert_eq!(
+            (&all, &stderr),
+            (&augment(&["--short-names", &default.to_string()]).0, &stderr)
+        );
+        let count = |start: &str| {
+            let line = format!("{start}\t./PUNCT");
+            all.lines().filter(|other| *other == line).count()
+        };
+        assert_eq!(count(TWO), default / 2, "{language}");
+        if language == "de" {
+            assert!(count(NOUN) > 200 && count(THREE) > 200, "{}", count(NOUN));
+            assert_eq!(count(NOUN) + count(THREE), default / 2);
+        } else {
+            assert_eq!((count(NOUN), count(THREE)), (0, default / 2), "{language}");
+        }
+        // The sentences of the corpus stay, in the same order.
+        let own: Vec<&str> =
+            all.lines().filter(|line| without.lines().any(|own| own == *line)).collect();
+        assert_eq!(own, without.lines().collect::<Vec<_>>(), "{language}");
     }
 }
 
@@ -2839,6 +2904,14 @@ fn test_corpus_augment_and_join_errors() {
         (
             &["augment", "-l", "fr", "--attached-words", "0", &*spaced, &*out],
             "--attached-words is for indonesian, romanian, dutch, not for french",
+        ),
+        (
+            &["augment", "-l", "fr", "--short-names", "0", &*spaced, &*out],
+            "--short-names is for english, spanish, portuguese, german, indonesian, not for french",
+        ),
+        (
+            &["augment", "-l", "en", "--abbreviations", "0", &*spaced, &*out],
+            "spaced.tsv: no sentence has a name of two or three letters; `--short-names 0` adds none",
         ),
         (
             &["augment", "-l", "fr", "--without-diacritics", "0", &*spaced, &*out],

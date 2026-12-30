@@ -70,33 +70,36 @@ belong to a word (see the next section).
 
 The period that ends a sentence inside a line is cut from its word, and
 ordinals (`3.`), Roman numerals (`Friedrich II.`), initials and abbreviations
-such as `Dr.`, `St.`, `ca.`, `bzw.`, `z. B.`, `u. a.` and `v. Chr.` keep theirs.
-Sentences for 136 of them, 31 of which are ordinals and 26 initials, are added
+such as `Dr.`, `St.`, `ca.`, `bzw.`, `z. B.`, `u. a.`, `n. Chr.` and `v. Chr.` keep
+theirs. Sentences for 151 of them, 31 of which are ordinals and 26 initials, are added
 to the training corpus (see [Preparing a
 Corpus](../training-guide/preparing-corpus.md#abbreviations)). The ones with an
 ordinal are all copies of five sentences: the training data have no others with
 one before a capitalized word, since the treebank cuts most of them in two.
+Another 1,200 sentences end with a [short
+name](../training-guide/preparing-corpus.md#short-names-at-the-end-of-a-sentence).
 
 In articles of the German Wikipedia that were not used to choose the settings,
-up to 300 places of each of 82 kinds were looked at, 10,607 in all:
+up to 300 places of each of 80 kinds were looked at, 8,410 in all:
 
 | Places | `german.model` | `german_pos.model` |
 |--------|---------------:|-------------------:|
-| The period belongs to the word: it is kept | 8,560 of 8,681 | 8,543 of 8,681 |
-| It ends a sentence inside the line: it is cut | 1,895 of 1,926 | 1,890 of 1,926 |
+| The period belongs to the word: it is kept | 6,566 of 6,655 | 6,574 of 6,655 |
+| It ends a sentence inside the line: it is cut | 1,746 of 1,755 | 1,726 of 1,755 |
 
 A model sees only the three characters before the period, which leaves these
 errors:
 
-- `franz.`, `gest.` and `min.` lose their period, and `Art.` mostly does: in 72
-  of its 92 places with `german.model`, and in 81 with `german_pos.model`. `Art`
-  is also a noun, which ends sentences, and common words end like `franz.` and
-  `gest.` (`Bilanz.`, `fest.`), so no sentences are added for them.
-- Inside a line, a number of one or two digits at the end of a sentence is taken
-  for an ordinal: `Er ist 45. Sie ...` keeps its period.
+- `franz.`, `gest.` and `min.` lose their period, and so does `Art.` in 51 of its
+  59 places with both models. `Art` is also a noun, which ends sentences, and common
+  words end like `franz.` and `gest.` (`Bilanz.`, `fest.`), so no sentences are
+  added for them.
+- Inside a line, a number of one or two digits at the end of a sentence is mostly
+  taken for an ordinal: `Er ist 30. Sie ...` keeps its period.
 - After a unit, the end of a sentence is sometimes taken for an abbreviation:
   `700 m. Sie ...` is cut, and `950 kg. Sie ...` is not. In the places above,
-  `german.model` cut the period after a unit in 273 of 300.
+  `german.model` cut the period after a unit in 218 of 222, and
+  `german_pos.model` in 199.
 - Words that end like `griech.` keep their period: `Blech.`, `frech.`, `Pech.`
 - A single capital letter is an initial, so `Vitamin C.` keeps its period inside
   a line.
@@ -110,7 +113,7 @@ A [user dictionary](../litsea-cli/segment.md#user-dictionary---user-words) with
 The reviews and the web text of the treebank write the quotation marks as `"`,
 and dashes as `--`. Running text has other marks, so `litsea corpus augment`
 rewrites those of half of the training sentences, chosen at random, each in one
-of four styles. 489 of the sentences chosen have any:
+of four styles. 497 of the sentences chosen have any:
 
 | Style | Quotation marks | Dash | |
 |-------|-----------------|------|-|
@@ -137,7 +140,8 @@ last tenth of the web sentences of the train split, which was held out for
 this, and on places in the German Wikipedia. The test splits were used only to
 score the bundled models. Everything is scored on mended text in the `low`
 style. A difference is given with the standard error of the paired difference
-over the sentences (SE).
+over the sentences (SE). The figures are from before the sentences with short
+names were added (issue #536).
 
 ### Segmentation
 
@@ -180,8 +184,9 @@ left the other scores as they were.
 ## Pre-trained Models
 
 Both models are trained on the reviews and the web text of the train split
-(13,118 sentences), mended, with 307 sentences left out, 4,820 added for
-abbreviations and ordinals and some joined into one line (13,352 lines), and
+(13,118 sentences), mended, with 308 sentences left out, 5,300 added for
+abbreviations and ordinals and 1,200 that end with a short name, and some joined
+into one line (14,596 lines), and
 scored on the test splits with `litsea evaluate`, space tokens excluded from
 scoring. "Rule" splits at spaces and around each punctuation or symbol
 character, without a model. "Joined" is the Word F1 of `german.model` with up to
@@ -190,17 +195,17 @@ split, and the models are not trained on it.
 
 | Test split | Sentences | Rule | `german.model` Word F1 | Joined | `german_pos.model` Word F1 | Tagged Word F1 |
 |------------|----------:|-----:|-----------------------:|-------:|---------------------------:|---------------:|
-| PUD, Wikipedia | 500 | 98.74% | 99.83% | 99.82% | 99.83% | 91.27% |
-| PUD, news | 500 | 98.99% | 99.67% | 99.67% | 99.69% | 90.98% |
-| GSD, mended, `low` style | 976 | 99.34% | 99.91% | 99.90% | 99.90% | 93.24% |
-| Its reviews | 300 | 99.03% | 99.77% | 99.77% | 99.76% | 92.55% |
-| Its news | 676 | 99.44% | 99.96% | 99.95% | 99.95% | 93.48% |
-| GSD, as in the treebank | 977 | 96.24% | 97.30% | | 97.12% | 90.38% |
+| PUD, Wikipedia | 500 | 98.74% | 99.84% | 99.83% | 99.84% | 91.15% |
+| PUD, news | 500 | 98.99% | 99.68% | 99.68% | 99.68% | 91.01% |
+| GSD, mended, `low` style | 976 | 99.34% | 99.89% | 99.88% | 99.90% | 93.18% |
+| Its reviews | 300 | 99.03% | 99.76% | 99.72% | 99.72% | 92.44% |
+| Its news | 676 | 99.44% | 99.93% | 99.93% | 99.95% | 93.44% |
+| GSD, as in the treebank | 977 | 96.24% | 97.48% | | 97.13% | 90.40% |
 
 The last row is lower for the quotation marks of the news, which the treebank
 writes as two grave accents and two apostrophes. The training data have none of
 the former and one of the latter. With the marks alone rewritten (`--no-mend`),
-`german.model` scores 99.88%.
+`german.model` scores 99.86%.
 
 The Tagged Word F1 is lower on PUD since it is tagged differently. Of the words
 that modify like an adverb (`advmod`) and that GSD mostly tags as adjectives,
@@ -215,7 +220,7 @@ of GSD and score the models on it:
 ```sh
 train=$(bash scripts/corpus/download_udtreebank.sh -l de -o /tmp)
 litsea corpus convert "${train%-train.conllu}-test.conllu" /tmp/de_test.tsv
-litsea corpus augment -l german --typeset 1 --style low --abbreviations 0 \
+litsea corpus augment -l german --typeset 1 --style low --abbreviations 0 --short-names 0 \
   /tmp/de_test.tsv /tmp/german_test.tsv
 litsea evaluate models/german.model /tmp/german_test.tsv
 litsea evaluate models/german_pos.model /tmp/german_test.tsv
@@ -235,26 +240,27 @@ litsea evaluate models/german_pos.model /tmp/de_pud_news.tsv
 
 - **Training corpus**: the train split of UD German-GSD without the news,
   mended, half of the sentences rewritten, sentences added for abbreviations and
-  ordinals, some sentences joined (13,352 lines, space-preserving TSV corpus)
+  ordinals and with short names, some sentences joined (14,596 lines,
+  space-preserving TSV corpus)
 - **Training options**: `--tag-free`, the base templates and `TW`, 20 epochs
   of Averaged Perceptron training, collapsed to one weight per feature, not
-  pruned (7,280 features) -- see [Build
+  pruned (7,500 features) -- see [Build
   the Models](#build-the-models)
-- **Word F1 (held-out)**: 99.83% on the Wikipedia sentences of PUD (precision
-  99.84%, recall 99.82%), 99.91% on GSD
-- **Boundary F1 (held-out)**: 99.94% on the Wikipedia sentences of PUD, 99.96%
+- **Word F1 (held-out)**: 99.84% on the Wikipedia sentences of PUD (precision
+  99.85%, recall 99.84%), 99.89% on GSD
+- **Boundary F1 (held-out)**: 99.94% on the Wikipedia sentences of PUD, 99.95%
   on GSD
-- **File size**: ~195 KB
+- **File size**: ~201 KB
 
 ### german_pos.model
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `full`, stage 1 with `TW`, 20 epochs
-- **Word F1 (held-out)**: 99.83% on the Wikipedia sentences of PUD, 99.90% on
+- **Word F1 (held-out)**: 99.84% on the Wikipedia sentences of PUD, 99.90% on
   GSD
-- **Tagged Word F1 (held-out)**: 91.27% on the Wikipedia sentences of PUD,
-  93.24% on GSD
-- **File size**: ~4.7 MB
+- **Tagged Word F1 (held-out)**: 91.15% on the Wikipedia sentences of PUD,
+  93.18% on GSD
+- **File size**: ~4.8 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#german_posmodel)
 
 ## Build the Models
@@ -292,8 +298,8 @@ sentences 1501 to 2200 (see [License of the Training
 Data](#license-of-the-training-data)). [`litsea corpus
 augment`](../litsea-cli/corpus.md#corpus-augment) mends the text (see [The Text
 of the Treebank](#the-text-of-the-treebank)), rewrites half of the sentences in
-a typeset style and adds sentences for abbreviations and ordinals, and [`litsea
-corpus join`](../litsea-cli/corpus.md#corpus-join) joins some of the sentences
+a typeset style and adds sentences for abbreviations and ordinals and with short
+names at the end, and [`litsea corpus join`](../litsea-cli/corpus.md#corpus-join) joins some of the sentences
 into one line:
 
 ```sh

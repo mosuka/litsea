@@ -106,12 +106,12 @@ languages.
 | Property | Value |
 |----------|-------|
 | Language | English |
-| Training Corpus | UD English-EWT (space-preserving TSV corpus), 800 sentences added for titles and initials, some sentences joined into one line (10,640 lines) |
+| Training Corpus | UD English-EWT (space-preserving TSV corpus), 840 sentences added for titles and initials and 300 with a short name at the end, some sentences joined into one line (10,916 lines) |
 | Epochs | 100 |
 | Feature Templates | tag-free (pointwise, issue #183), no WC features, with the `TW` character trigrams (issue #336) |
-| Pruned To | top 7,500 features by \|weight\| (7,373 after the second training) |
-| Word F1 (held-out) | 98.55% |
-| Boundary F1 (held-out) | 99.27% |
+| Pruned To | top 7,500 features by \|weight\| (7,370 after the second training) |
+| Word F1 (held-out) | 98.52% |
+| Boundary F1 (held-out) | 99.25% |
 | File Size | ~196 KB |
 
 Like `korean.model`, `english.model` is trained and evaluated on text that
@@ -125,6 +125,9 @@ handling, and the sweeps that picked the tag-free / no-WC configuration
 training sentences (issue #501) then changed it to 98.55%, and raised it from
 94.54% to 98.51% on lines of several sentences (see
 [Preparing a Corpus](training-guide/preparing-corpus.md#several-sentences-per-line)).
+With the sentences that end with a [short
+name](training-guide/preparing-corpus.md#short-names-at-the-end-of-a-sentence)
+(issue #536) they are 98.52% and 98.42%.
 English's residual boundary ambiguity (contractions,
 hyphenated compounds, abbreviations like "U.S.") is why its held-out Word
 F1 sits below Korean's near-deterministic 99.90%, even though both share
@@ -339,13 +342,13 @@ and the sources.
 | Property | Value |
 |----------|-------|
 | Language | Spanish (español) |
-| Training Corpus | UD Spanish-AnCora and Spanish-GSD train (space-preserving TSV corpus, 28,473 sentences), half the sentences rewritten in typeset styles, 140 sentences added for titles, some joined into one line (21,592 lines) |
+| Training Corpus | UD Spanish-AnCora and Spanish-GSD train (space-preserving TSV corpus, 28,473 sentences), half the sentences rewritten in typeset styles, 300 sentences added for titles and 600 with a short name at the end, some joined into one line (22,176 lines) |
 | Epochs | 10 |
 | Feature Templates | tag-free (pointwise), the base templates and the `TW` character trigrams, as for French: no WC features |
-| Pruned To | not pruned (7,692 features) |
+| Pruned To | not pruned (7,849 features) |
 | Word F1 (held-out) | 99.80% (GSD); 99.94% (AnCora) |
 | Boundary F1 (held-out) | 99.93% (GSD); 99.98% (AnCora) |
-| File Size | ~208 KB |
+| File Size | ~212 KB |
 
 Spanish is written with spaces between words, so the model is trained and
 evaluated on the space-preserving corpus like French, with the same
@@ -364,13 +367,13 @@ on.
 | Property | Value |
 |----------|-------|
 | Language | Portuguese (português) |
-| Training Corpus | UD Portuguese-Bosque (the sentences from Folha de S. Paulo only), -Porttinari, -PetroGold, -PortJur, -DANTEStocks and -Alienista train (space-preserving TSV corpus, 21,070 sentences), 940 sentences added for titles and initials, some joined into one line (17,427 lines) |
+| Training Corpus | UD Portuguese-Bosque (the sentences from Folha de S. Paulo only), -Porttinari, -PetroGold, -PortJur, -DANTEStocks and -Alienista train (space-preserving TSV corpus, 21,070 sentences), 1,020 sentences added for titles and initials and 600 with a short name at the end, some joined into one line (17,984 lines) |
 | Epochs | 20 |
 | Feature Templates | tag-free (pointwise), the base templates and the `TW` character trigrams, as for French: no WC features |
-| Pruned To | not pruned (14,801 features) |
-| Word F1 (held-out) | 99.78% (Alienista); 99.92% (Porttinari) |
-| Boundary F1 (held-out) | 99.92% (Alienista); 99.97% (Porttinari) |
-| File Size | ~399 KB |
+| Pruned To | not pruned (14,953 features) |
+| Word F1 (held-out) | 99.80% (Alienista); 99.94% (Porttinari) |
+| Boundary F1 (held-out) | 99.93% (Alienista); 99.98% (Porttinari) |
+| File Size | ~403 KB |
 
 Portuguese is written with spaces between words, so the model is trained and
 evaluated on the space-preserving corpus like French, with the same
@@ -407,13 +410,13 @@ choices on held-out data and the sources of the text.
 | Property | Value |
 |----------|-------|
 | Language | German (Deutsch) |
-| Training Corpus | UD German-GSD train, without the news (space-preserving TSV corpus, 13,118 sentences), the text mended, 307 sentences left out, the quotation marks and dashes of half of the others rewritten in typeset styles (489 sentences have any), 4,820 sentences added for abbreviations and ordinals, some joined into one line (13,352 lines) |
+| Training Corpus | UD German-GSD train, without the news (space-preserving TSV corpus, 13,118 sentences), the text mended, 308 sentences left out, the quotation marks and dashes of half of the others rewritten in typeset styles (497 sentences have any), 5,300 sentences added for abbreviations and ordinals and 1,200 with a short name at the end, some joined into one line (14,596 lines) |
 | Epochs | 20 |
 | Feature Templates | tag-free (pointwise), the base templates and the `TW` character trigrams, as for French: no WC features |
-| Pruned To | not pruned (7,280 features) |
-| Word F1 (held-out) | 99.83% (PUD, Wikipedia); 99.91% (GSD) |
-| Boundary F1 (held-out) | 99.94% (PUD, Wikipedia); 99.96% (GSD) |
-| File Size | ~195 KB |
+| Pruned To | not pruned (7,500 features) |
+| Word F1 (held-out) | 99.84% (PUD, Wikipedia); 99.89% (GSD) |
+| Boundary F1 (held-out) | 99.94% (PUD, Wikipedia); 99.95% (GSD) |
+| File Size | ~201 KB |
 
 German is written with spaces between words, so the model is trained and
 evaluated on the space-preserving corpus like French, with its character types
@@ -450,13 +453,13 @@ choices on the dev split and the sources of the text.
 | Property | Value |
 |----------|-------|
 | Language | Indonesian (Bahasa Indonesia) |
-| Training Corpus | UD Indonesian-GSD train, UD Indonesian-CSUI train and the news of UD Indonesian-PUD (space-preserving TSV corpus, 5,638 sentences), the text of GSD mended, `persen` written as `%` in 79 sentences, 1,160 sentences added for abbreviations and 240 for attached words, some joined into one line (5,290 lines) |
+| Training Corpus | UD Indonesian-GSD train, UD Indonesian-CSUI train and the news of UD Indonesian-PUD (space-preserving TSV corpus, 5,638 sentences), the text of GSD mended, `persen` written as `%` in 79 sentences, 1,260 sentences added for abbreviations, 240 for attached words and 600 with a short name at the end, some joined into one line (5,821 lines) |
 | Epochs | 20 |
 | Feature Templates | tag-free (pointwise), the base templates, the `TW` character trigrams and `WD1`, as for Persian: no WC features |
-| Pruned To | not pruned (9,876 features) |
-| Word F1 (held-out) | 99.63% (PUD, Wikipedia); 99.57% (GSD); 99.42% (CSUI) |
-| Boundary F1 (held-out) | 99.86% (PUD, Wikipedia); 99.84% (GSD); 99.79% (CSUI) |
-| File Size | ~275 KB |
+| Pruned To | not pruned (10,009 features) |
+| Word F1 (held-out) | 99.57% (PUD, Wikipedia); 99.55% (GSD); 99.38% (CSUI) |
+| Boundary F1 (held-out) | 99.84% (PUD, Wikipedia); 99.83% (GSD); 99.77% (CSUI) |
+| File Size | ~279 KB |
 
 Indonesian is written with spaces between words, so the model is trained and
 evaluated on the space-preserving corpus like French, with its character types
@@ -858,17 +861,17 @@ on the new corpus.
 | Property | Value |
 |----------|-------|
 | Language | English |
-| Training Corpus | UD English-EWT (12,544 sentences and 800 added, in 10,640 lines, space-preserving TSV protocol) |
+| Training Corpus | UD English-EWT (12,544 sentences and 1,140 added, in 10,916 lines, space-preserving TSV protocol) |
 | Epochs | 50 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 98.59% |
-| Tagged Word F1 (held-out) | 90.79% |
+| Word F1 (held-out) | 98.57% |
+| Tagged Word F1 (held-out) | 90.78% |
 | Throughput | 13.89M chars/s (the previous model: 16.07M in the same runs; issue #336) |
 | File Size | ~3.4 MB |
 
 **English protocol note**: `english_pos.model` is trained on the
-space-preserving TSV corpus (issue #198), so its Word F1 (98.59%) is
-directly comparable to `english.model`'s 98.55% -- the two-stage stage-1
+space-preserving TSV corpus (issue #198), so its Word F1 (98.57%) is
+directly comparable to `english.model`'s 98.52% -- the two-stage stage-1
 classifier matches the dedicated segmentation model.
 
 This is the single largest quality change in the model catalog. Until
@@ -1042,11 +1045,11 @@ a model trained on the other texts tags 16% of them as such. See
 | Property | Value |
 |----------|-------|
 | Language | Spanish (español) |
-| Training Corpus | UD Spanish-AnCora and Spanish-GSD train (28,473 sentences and 140 added, in 21,592 lines, space-preserving TSV protocol), half the sentences rewritten in typeset styles |
+| Training Corpus | UD Spanish-AnCora and Spanish-GSD train (28,473 sentences and 900 added, in 22,176 lines, space-preserving TSV protocol), half the sentences rewritten in typeset styles |
 | Epochs | 10 |
 | Stage-2 Feature Set | `full` |
 | Word F1 (held-out) | 99.80% (GSD); 99.93% (AnCora) |
-| Tagged Word F1 (held-out) | 93.23% (GSD); 96.12% (AnCora) |
+| Tagged Word F1 (held-out) | 93.30% (GSD); 96.10% (AnCora) |
 | Throughput | not measured |
 | File Size | ~6.1 MB |
 
@@ -1065,11 +1068,11 @@ See [Spanish](language-support/spanish.md#two-treebanks).
 | Property | Value |
 |----------|-------|
 | Language | Portuguese (português) |
-| Training Corpus | the six train splits of `portuguese.model` (21,070 sentences and 940 added, in 17,427 lines, space-preserving TSV protocol) |
+| Training Corpus | the six train splits of `portuguese.model` (21,070 sentences and 1,620 added, in 17,984 lines, space-preserving TSV protocol) |
 | Epochs | 20 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 99.80% (Alienista); 99.93% (Porttinari) |
-| Tagged Word F1 (held-out) | 92.49% (Alienista); 94.89% (Porttinari) |
+| Word F1 (held-out) | 99.81% (Alienista); 99.92% (Porttinari) |
+| Tagged Word F1 (held-out) | 92.46% (Alienista); 94.91% (Porttinari) |
 | Throughput | not measured |
 | File Size | ~5.2 MB |
 
@@ -1078,7 +1081,7 @@ was 0.6 to 1.4 points of Tagged Word F1 above `balanced` on each treebank,
 and 20 epochs were 0.49 points above 10 on DANTEStocks (standard error 0.11)
 and level on the others. Stage 1 uses `TW`. UD Portuguese-GSD is not in the
 training data, since it tags frequent words such as `que` unlike the other
-treebanks; the model scores 91.69% on its test split. See
+treebanks; the model scores 91.63% on its test split. See
 [Portuguese](language-support/portuguese.md#which-treebanks).
 
 ### russian_pos.model
@@ -1108,13 +1111,13 @@ differently, such as `который`, and the model mostly follows Taiga. See
 | Property | Value |
 |----------|-------|
 | Language | German (Deutsch) |
-| Training Corpus | the corpus of `german.model` (UD German-GSD without the news, 13,352 lines, space-preserving TSV protocol) |
+| Training Corpus | the corpus of `german.model` (UD German-GSD without the news, 14,596 lines, space-preserving TSV protocol) |
 | Epochs | 20 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 99.83% (PUD, Wikipedia); 99.90% (GSD) |
-| Tagged Word F1 (held-out) | 91.27% (PUD, Wikipedia); 93.24% (GSD) |
+| Word F1 (held-out) | 99.84% (PUD, Wikipedia); 99.90% (GSD) |
+| Tagged Word F1 (held-out) | 91.15% (PUD, Wikipedia); 93.18% (GSD) |
 | Throughput | not measured |
-| File Size | ~4.7 MB |
+| File Size | ~4.8 MB |
 
 A contraction such as `im` or `zum` is one word with the tag of its preposition,
 `ADP`. The feature set and the epochs were chosen on held-out data (issue #439):
@@ -1145,11 +1148,11 @@ Word F1 above `balanced` (standard error 0.10), and 20 epochs were 0.17 above 10
 | Property | Value |
 |----------|-------|
 | Language | Indonesian (Bahasa Indonesia) |
-| Training Corpus | the corpus of `indonesian.model` (UD Indonesian-GSD, Indonesian-CSUI and the news of Indonesian-PUD, 5,290 lines, space-preserving TSV protocol) |
+| Training Corpus | the corpus of `indonesian.model` (UD Indonesian-GSD, Indonesian-CSUI and the news of Indonesian-PUD, 5,821 lines, space-preserving TSV protocol) |
 | Epochs | 20 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 99.58% (PUD, Wikipedia); 99.54% (GSD); 99.37% (CSUI) |
-| Tagged Word F1 (held-out) | 92.50% (PUD, Wikipedia); 92.76% (GSD); 92.60% (CSUI) |
+| Word F1 (held-out) | 99.58% (PUD, Wikipedia); 99.52% (GSD); 99.36% (CSUI) |
+| Tagged Word F1 (held-out) | 92.56% (PUD, Wikipedia); 92.75% (GSD); 92.63% (CSUI) |
 | Throughput | not measured |
 | File Size | ~2.7 MB |
 

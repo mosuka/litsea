@@ -68,7 +68,7 @@ limits.
 | Japanese | 97.11% | 93.20% | 8.44M chars/s‡ |
 | Chinese (GSD / GSDSimp) | 90.70% / 90.79% | 81.99% / 82.04% | 8.72M chars/s\* |
 | Korean | 99.88% | 94.06% | 11.27M chars/s |
-| English | 98.59% | 90.79% | 13.89M chars/s‡ |
+| English | 98.57% | 90.78% | 13.89M chars/s‡ |
 | Thai | 89.09% | 77.79% | 12.12M chars/s§ |
 | Classical Chinese¶ | 98.04% | 87.83% | not measured |
 | Vietnamese† | 91.14% | 80.43% | not measured |
@@ -76,12 +76,12 @@ limits.
 | Lao†† | 85.12% | 77.52% | not measured |
 | French‡‡ | 99.81% | 94.77% | not measured |
 | Classical Tibetan§§ | 91.67% | 87.01% | not measured |
-| Spanish¶¶ (GSD / AnCora) | 99.80% / 99.93% | 93.23% / 96.12% | not measured |
-| Portuguese‖‖ (Alienista / Porttinari) | 99.80% / 99.93% | 92.49% / 94.89% | not measured |
+| Spanish¶¶ (GSD / AnCora) | 99.80% / 99.93% | 93.30% / 96.10% | not measured |
+| Portuguese‖‖ (Alienista / Porttinari) | 99.81% / 99.92% | 92.46% / 94.91% | not measured |
 | Russian††† (GSD / Taiga) | 99.47% / 99.33% | 94.31% / 94.23% | not measured |
-| German‡‡‡ (PUD, Wikipedia / GSD) | 99.83% / 99.90% | 91.27% / 93.24% | not measured |
+| German‡‡‡ (PUD, Wikipedia / GSD) | 99.84% / 99.90% | 91.15% / 93.18% | not measured |
 | Persian§§§ | 99.73% | 94.66% | not measured |
-| Indonesian¶¶¶ (PUD, Wikipedia / GSD / CSUI) | 99.58% / 99.54% / 99.37% | 92.50% / 92.76% / 92.60% | not measured |
+| Indonesian¶¶¶ (PUD, Wikipedia / GSD / CSUI) | 99.58% / 99.52% / 99.36% | 92.56% / 92.75% / 92.63% | not measured |
 | Hebrew‖‖‖ (IAHLTwiki / IAHLTknesset) | 96.57% / 97.00% | 89.59% / 91.51% | not measured |
 | Turkish†††† (PUD, Wikipedia / BOUN) | 99.57% / 99.34% | 83.88% / 90.28% | not measured |
 | Romanian‡‡‡‡ (RRT / SiMoNERo) | 99.72% / 99.90% | 94.32% / 95.72% | not measured |
@@ -273,7 +273,7 @@ of what a user actually got.) Korean sat 0.03pt from `korean.model`'s
 since both were retrained with the `TW` character trigrams (issue #336),
 they scored the same, 98.59%. The present models, trained with some sentences
 joined into one line (issue #501), score 99.88% against 99.90% in Korean and
-98.59% against 98.55% in English.
+98.57% against 98.52% in English.
 
 The unspaced corpus caused **two** distinct train/inference mismatches,
 and both are now fixed:
