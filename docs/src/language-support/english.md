@@ -111,9 +111,10 @@ is a near-trivial rule for the model and does not affect held-out Word F1
 
 ### english.model
 
-- **Training corpus**: UD English-EWT (space-preserving TSV corpus), 800
-  sentences added for titles (`Prof.`) and initials, some sentences
-  joined into one line (issue #501, see [Preparing a
+- **Training corpus**: UD English-EWT (space-preserving TSV corpus), 840
+  sentences added for titles (`Prof.`) and initials and 300 that end with a
+  short name (issue #536), some sentences joined into one line (issue #501,
+  see [Preparing a
   Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line))
 - **Training options**: `--tag-free`, with the `TW`
   character trigrams (issue #336), 100 epochs of Averaged Perceptron
@@ -123,11 +124,11 @@ is a near-trivial rule for the model and does not affect held-out Word F1
   none, which gave 10,000 features; with the second training of issue #504,
   7,500 are the smallest size within one standard error of the best) — see [Build
   the Models](#build-the-models) for the full recipe
-- **Word F1 (held-out)**: 98.55% (98.31% before `TW`, 98.59% before some
-  sentences were joined)
-- **Word F1 (held-out, up to five sentences per line)**: 98.50% (94.54%
-  before)
-- **Boundary F1 (held-out)**: 99.27%
+- **Word F1 (held-out)**: 98.52% (98.31% before `TW`, 98.59% before some
+  sentences were joined, 98.55% before those with short names)
+- **Word F1 (held-out, up to five sentences per line)**: 98.42% (94.54%
+  before some sentences were joined, 98.50% before those with short names)
+- **Boundary F1 (held-out)**: 99.25%
 - **File size**: ~196 KB
 
 The model is trained without the 16 tag-dependent feature templates
@@ -147,8 +148,8 @@ See [Language Support
 Overview](overview.md#why-only-thai-and-lao-have-qw-features).
 
 An abbreviation that the training corpus rarely has before a capitalized
-word can lose its period there, such as `Inc.` in `Google Inc. CEO`, and a
-sentence that ends with a single capital letter (`So did I.`) can keep it.
+word can lose its period there, such as `Bros.` in `Warner Bros. Pictures`, and a
+sentence that ends with a single capital letter (`It was plan B.`) can keep it.
 [Preparing a
 Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line)
 lists these limits; a user dictionary keeps an abbreviation whole.
@@ -162,14 +163,14 @@ tokens excluded from scoring.
   classifier plus a word-level tagger with a candidate-tag lexicon)
 - **Stage-2 feature set**: `full` (chosen by a dev-split sweep over
   fast/balanced/full; full gave the best tagged-word accuracy), 50 epochs
-- **Word F1 (held-out)**: 98.59%
-- **Tagged Word F1 (held-out)**: 90.79%
+- **Word F1 (held-out)**: 98.57%
+- **Tagged Word F1 (held-out)**: 90.78%
 - **File size**: ~3.4 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#english_posmodel)
 
 > **This model is trained on the same space-preserving corpus as
-> `english.model`** (issue #198), so its Word F1 (98.59%) matches
-> `english.model`'s 98.55% — the two-stage stage-1 classifier is as good
+> `english.model`** (issue #198), so its Word F1 (98.57%) matches
+> `english.model`'s 98.52% — the two-stage stage-1 classifier is as good
 > at finding English word boundaries as the dedicated segmentation model.
 >
 > That was not always true, and the history is worth knowing if you are
@@ -226,7 +227,7 @@ ewt=$(bash scripts/corpus/download_udtreebank.sh -l en -o data/english)
 
 The corpus is the train split with the spaces of its text. [`litsea corpus
 augment`](../litsea-cli/corpus.md#corpus-augment) adds sentences for titles and
-initials, such as `Prof.`, and [`litsea corpus
+initials, such as `Prof.`, and with short names at the end, and [`litsea corpus
 join`](../litsea-cli/corpus.md#corpus-join) joins some of the sentences into one
 line:
 

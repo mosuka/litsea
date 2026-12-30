@@ -19,9 +19,19 @@
 //! One that is more frequent than such words is in the tables all the same,
 //! and the words keep their period too: `руб.` (`груб.`), `пос.` (`эпос.`).
 //!
+//! The sentences of `short_names` teach a model to cut the period after a short
+//! capitalized word that no table has. The abbreviations of the Wikipedia that
+//! kept theirs less often with these sentences are in the tables for that reason,
+//! such as `Av.` in Spanish, `Co.` in Portuguese, `Fa.` in German and `Bp.` in
+//! Indonesian. `Vol.` is added before numbers only: before names, it taught
+//! Spanish and Portuguese models to keep the period of `Sol.` (issue #536).
+//!
 //! Before the period of a small letter (`с.`) the three characters include
 //! the end of the word before it. So the sentences copied for it are ones
-//! that have a word there, and not a number (`1990 г.`).
+//! that have a word there, and not a number (`1990 г.`). `n. Chr.` (AD) and
+//! `v. Chr.` (BC) are the exception. They follow a year, so they are put into
+//! sentences that have one, and as many sentences end after a number and a unit
+//! of one letter (`28 m.`).
 //!
 //! German writes a period after an ordinal as well (`am 3. Oktober`), which is
 //! a word of the table like the others. The sentences that end after a word
@@ -56,6 +66,10 @@ enum Next {
     NameOrNumber,
     /// A number, in every other sentence in brackets.
     Number,
+    /// Always this name. Both of them are put after a year: `1990 wurde` becomes
+    /// `1990 n. Chr. wurde`. The sentences stay whole, and need no frequent
+    /// abbreviation.
+    AfterYear(&'static str),
 }
 
 const INITIALS: &[&str] = &[
@@ -90,7 +104,7 @@ pub(super) const ENGLISH: &[Group] = &[
         frequent: &["Dr.", "Mr."],
         add: &[
             "Mr.", "Mrs.", "Ms.", "Dr.", "Prof.", "Capt.", "Sgt.", "Gen.", "Sen.", "Rep.", "Rev.",
-            "Lt.", "Col.", "Maj.", "Gov.", "Hon.",
+            "Lt.", "Col.", "Maj.", "Gov.", "Hon.", "Inc.",
         ],
         except: &[],
         next: Next::Name,
@@ -110,6 +124,13 @@ pub(super) const ENGLISH: &[Group] = &[
         except: &[],
         next: Next::Name,
         tag: Upos::NOUN,
+    },
+    Group {
+        frequent: &["Dr.", "Mr."],
+        add: &["Mar."],
+        except: &[],
+        next: Next::Number,
+        tag: Upos::PROPN,
     },
 ];
 
@@ -131,13 +152,25 @@ pub(super) const FRENCH: &[Group] = &[
     },
 ];
 
-pub(super) const SPANISH: &[Group] = &[Group {
-    frequent: &["Dr.", "Sr."],
-    add: &["Sr.", "Sra.", "Dr.", "Dra.", "Dña.", "Prof.", "Lic.", "Ing."],
-    except: &[],
-    next: Next::Name,
-    tag: Upos::NOUN,
-}];
+pub(super) const SPANISH: &[Group] = &[
+    Group {
+        frequent: &["Dr.", "Sr."],
+        add: &[
+            "Sr.", "Sra.", "Dr.", "Dra.", "Dña.", "Prof.", "Lic.", "Ing.", "Av.", "Mr.", "Ms.",
+            "Bs.", "Co.", "Mrs.", "Cap.", "Fr.", "Lt.", "Sgt.",
+        ],
+        except: &[],
+        next: Next::Name,
+        tag: Upos::NOUN,
+    },
+    Group {
+        frequent: &["Dr.", "Sr."],
+        add: &["Vol."],
+        except: &[],
+        next: Next::Number,
+        tag: Upos::NOUN,
+    },
+];
 
 pub(super) const PORTUGUESE: &[Group] = &[
     Group {
@@ -145,10 +178,17 @@ pub(super) const PORTUGUESE: &[Group] = &[
         add: &[
             "Sr.", "Sra.", "Srs.", "Dr.", "Dra.", "Prof.", "Profa.", "Eng.", "Exmo.", "Dep.",
             "Sen.", "Gov.", "Gen.", "Cel.", "Cap.", "Des.", "Min.", "Pe.", "sr.", "sra.", "srs.",
-            "dr.", "prof.",
+            "dr.", "prof.", "Mr.", "Av.", "Co.", "séc.",
         ],
         except: &[],
         next: Next::Name,
+        tag: Upos::NOUN,
+    },
+    Group {
+        frequent: &["Dr.", "Sr."],
+        add: &["Vol.", "vol."],
+        except: &[],
+        next: Next::Number,
         tag: Upos::NOUN,
     },
     Group {
@@ -228,7 +268,8 @@ pub(super) const GERMAN: &[Group] = &[
         frequent: GERMAN_TITLES,
         add: &[
             "II.", "III.", "IV.", "VI.", "VII.", "VIII.", "IX.", "XI.", "XII.", "XIII.", "XIV.",
-            "XV.", "XVI.", "XVII.", "XVIII.", "XIX.", "XX.", "St.", "Chr.", "Prof.",
+            "XV.", "XVI.", "XVII.", "XVIII.", "XIX.", "XX.", "St.", "Chr.", "Prof.", "Jr.", "Sr.",
+            "Mrs.", "Ms.", "Lt.", "Joh.", "Th.",
         ],
         except: &[],
         next: Next::Name,
@@ -239,7 +280,7 @@ pub(super) const GERMAN: &[Group] = &[
         add: &[
             "Dr.", "Dipl.", "Ing.", "Hr.", "Fr.", "Nr.", "Abs.", "Abb.", "Bd.", "Kap.", "Aufl.",
             "Hrsg.", "Str.", "Tel.", "Mio.", "Mrd.", "Std.", "Jh.", "Jhs.", "Feb.", "Aug.",
-            "Sept.", "Okt.", "Nov.", "Dez.", "op.",
+            "Sept.", "Okt.", "Nov.", "Dez.", "op.", "No.", "Sg.", "Fa.",
         ],
         except: &[],
         next: Next::Name,
@@ -247,7 +288,14 @@ pub(super) const GERMAN: &[Group] = &[
     },
     Group {
         frequent: GERMAN_TITLES,
-        add: &["ca.", "evtl.", "ggf.", "bspw.", "insb.", "rd.", "usw.", "max."],
+        add: &["Vol.", "Jan.", "Az."],
+        except: &[],
+        next: Next::Number,
+        tag: Upos::NOUN,
+    },
+    Group {
+        frequent: GERMAN_TITLES,
+        add: &["ca.", "Ca.", "evtl.", "ggf.", "bspw.", "insb.", "rd.", "usw.", "max."],
         except: &[],
         next: Next::Name,
         tag: Upos::ADV,
@@ -262,10 +310,22 @@ pub(super) const GERMAN: &[Group] = &[
     Group {
         frequent: GERMAN_TITLES,
         add: &[
-            "z.", "u.", "a.", "d.", "v.", "n.", "e.", "s.", "i.", "o.", "bzgl.", "inkl.", "zzgl.",
+            "z.", "u.", "a.", "d.", "v.", "e.", "s.", "i.", "o.", "bzgl.", "inkl.", "zzgl.", "vs.",
         ],
         except: &[],
         next: Next::Name,
+        tag: Upos::ADP,
+    },
+    // `n. Chr.` (AD) is not in the training data. With `n.` between words and
+    // names, POS models of eight seeds left its period in 79 of 109 places of
+    // the Wikipedia on average, and in 53 with 600 short names. `v.` is in both
+    // groups: with only `n.` after years, one of the models cut its period in a
+    // third of the places before `Chr.` (issue #536).
+    Group {
+        frequent: &[],
+        add: &["n.", "v."],
+        except: &[],
+        next: Next::AfterYear("Chr."),
         tag: Upos::ADP,
     },
     Group {
@@ -300,7 +360,8 @@ pub(super) const INDONESIAN: &[Group] = &[
         add: &[
             "Dr.", "Dra.", "Drs.", "Prof.", "Ir.", "Mr.", "Mrs.", "Ny.", "Tn.", "Nn.", "Hj.",
             "KH.", "Pdt.", "St.", "Mgr.", "Kol.", "Jend.", "Moh.", "RM.", "Jl.", "Kab.", "Kec.",
-            "No.", "PT.", "Inc.", "Ltd.", "Co.", "Jr.", "Sr.", "Bros.",
+            "No.", "PT.", "Inc.", "Ltd.", "Co.", "Jr.", "Sr.", "Bros.", "Bp.", "Bpk.", "Dg.",
+            "Kel.", "Tk.", "Ch.", "Fr.",
         ],
         except: &[],
         next: Next::Name,
@@ -318,6 +379,13 @@ pub(super) const INDONESIAN: &[Group] = &[
         add: &["A.S.", "K.H.", "S.H.", "J.K.", "M.A.", "B.J.", "D.C.", "U.S.", "F.C.", "R.A."],
         except: &[],
         next: Next::Name,
+        tag: Upos::PROPN,
+    },
+    Group {
+        frequent: &["Dr.", "Drs.", "Prof.", "Mr."],
+        add: &["Vol."],
+        except: &[],
+        next: Next::Number,
         tag: Upos::PROPN,
     },
 ];
@@ -563,7 +631,9 @@ pub(super) fn additions<'a>(
     if names.is_empty() {
         return Err("no sentence has a name after a word in lower case".to_string());
     }
-    let has_numbers = groups.iter().any(|group| group.next != Next::Name);
+    let has_numbers = groups
+        .iter()
+        .any(|group| matches!(group.next, Next::NameOrNumber | Next::Number));
     let numbers = if has_numbers {
         places(lines, |line, index| is_integer(&line[index].word))
     } else {
@@ -586,11 +656,15 @@ pub(super) fn additions<'a>(
 
     let mut added = Vec::new();
     for group in groups {
-        let frequent = places(lines, |line, index| {
-            group.frequent.contains(&&*line[index].word) && is_before_capitalized(line, index)
+        let frequent = places(lines, |line, index| match group.next {
+            Next::AfterYear(_) => is_year_before_word(line, index),
+            _ => group.frequent.contains(&&*line[index].word) && is_before_capitalized(line, index),
         });
         if frequent.is_empty() {
-            return Err(format!("no sentence has {} before a name", group.frequent.join(" or ")));
+            return Err(match group.next {
+                Next::AfterYear(_) => "no sentence has a year before a word".to_string(),
+                _ => format!("no sentence has {} before a name", group.frequent.join(" or ")),
+            });
         }
         let after_words: Vec<Place> = frequent
             .iter()
@@ -600,7 +674,8 @@ pub(super) fn additions<'a>(
         for abbreviation in group.add.iter().filter(|word| !group.except.contains(word)) {
             let is_small_letter =
                 abbreviation.chars().count() == 2 && abbreviation.starts_with(char::is_lowercase);
-            let from = if is_small_letter { &after_words } else { &frequent };
+            let is_after_year = matches!(group.next, Next::AfterYear(_));
+            let from = if is_small_letter && !is_after_year { &after_words } else { &frequent };
             if from.is_empty() {
                 return Err(format!(
                     "no sentence has {} between a word and a name",
@@ -609,6 +684,19 @@ pub(super) fn additions<'a>(
             }
             for copy in 0..copies {
                 let &(line, index) = random.choice(from);
+                if let Next::AfterYear(name) = group.next {
+                    let mut tokens = lines[line].clone();
+                    let space = tokens[index + 1].clone();
+                    let words = [
+                        Token::new(*abbreviation, tagged.then_some(group.tag)),
+                        space.clone(),
+                        Token::new(name, tagged.then_some(Upos::PROPN)),
+                        space,
+                    ];
+                    tokens.splice(index + 2..index + 2, words);
+                    added.push(tokens);
+                    continue;
+                }
                 let in_brackets = group.next != Next::Name && copy % 2 == 1;
                 let is_number = in_brackets || group.next == Next::Number;
                 let next = if is_number { &numbers } else { &names };
@@ -630,7 +718,11 @@ pub(super) fn additions<'a>(
                 index > 0
                     && line.get(index + 1).is_some_and(Token::is_whitespace)
                     && !stems.contains(&*line[index].word)
-                    && is_like(&line[index].word, abbreviation)
+                    && if is_after_year {
+                        is_unit_after_number(line, index)
+                    } else {
+                        is_like(&line[index].word, abbreviation)
+                    }
             }) {
                 alike.entry(&lines[line][index].word).or_default().push((line, index));
             }
@@ -700,11 +792,33 @@ fn is_integer(word: &str) -> bool {
 }
 
 /// Whether a space and a capitalized word follow.
-fn is_before_capitalized(line: &Line<'_>, index: usize) -> bool {
+pub(super) fn is_before_capitalized(line: &Line<'_>, index: usize) -> bool {
     match line.get(index + 1..index + 3) {
         Some([space, next]) => space.is_whitespace() && is_capitalized(&next.word),
         _ => false,
     }
+}
+
+/// Whether the word is a number of four digits, before a space and a word in
+/// lower case. A few of these are no years (`1500 m`).
+fn is_year_before_word(line: &Line<'_>, index: usize) -> bool {
+    let word = &*line[index].word;
+    word.len() == 4
+        && is_integer(word)
+        && line.get(index + 1).is_some_and(Token::is_whitespace)
+        && line
+            .get(index + 2)
+            .is_some_and(|next| is_letters(&next.word) && next.word.starts_with(char::is_lowercase))
+}
+
+/// Whether the word is a small letter after a number and a space (`28 m`).
+fn is_unit_after_number(line: &Line<'_>, index: usize) -> bool {
+    let word = &*line[index].word;
+    index > 1
+        && word.chars().count() == 1
+        && word.starts_with(char::is_lowercase)
+        && line[index - 1].is_whitespace()
+        && line[index - 2].word.ends_with(|c: char| c.is_ascii_digit())
 }
 
 /// Whether the word is most likely a name: capitalized, of three letters or
@@ -898,9 +1012,84 @@ mod tests {
         assert_eq!(added(&lines[..2], &page).expect_err("no number"), "no sentence has a number");
     }
 
+    /// The abbreviation and the name go between a year and a word in lower case.
+    #[test]
+    fn test_additions_after_a_year() {
+        const AD: &[Group] = &[Group {
+            frequent: &[],
+            add: &["n."],
+            except: &[],
+            next: Next::AfterYear("Chr."),
+            tag: Upos::ADP,
+        }];
+        // A name and a sentence to go on with, and numbers that are no such year.
+        let others = [
+            "Er/PRON\t \tsah/VERB\t \tAnna/PROPN\t./PUNCT",
+            "um/ADP\t \t10/NUM\t \tging/VERB\t./PUNCT",
+            "ab/ADP\t \t20062007/NUM\t \tging/VERB\t./PUNCT",
+            "die/DET\t \t2000/NUM\t \tMeter/NOUN\t./PUNCT",
+            "die/DET\t \t1990/NUM\t-/PUNCT\ter/ADJ\t./PUNCT",
+            "um/ADP\t \t1200/NUM\t \tv./ADP\t \tChr./PROPN\t./PUNCT",
+            "ab/ADP\t \tEnde/NOUN\t \twar/AUX\t./PUNCT",
+        ];
+        let added = |corpus: &[&str]| {
+            let lines: Vec<Line> = corpus.iter().map(|text| line(text)).collect();
+            let added = additions(&lines, AD, 20, true, &mut Random::new(0, "test"))?;
+            let mut added: Vec<String> = added.iter().map(text).collect();
+            assert_eq!(added.len(), 20);
+            added.dedup();
+            Ok::<_, String>(added)
+        };
+        assert_eq!(added(&others), Err("no sentence has a year before a word".to_string()));
+        // No word is needed before the year.
+        let corpus =
+            [&others[..], &["(/PUNCT\t1200/NUM\t \terbaut/VERB\t)/PUNCT\t./PUNCT"]].concat();
+        let expected =
+            "(/PUNCT\t1200/NUM\t \tn./ADP\t \tChr./PROPN\t \terbaut/VERB\t)/PUNCT\t./PUNCT";
+        assert_eq!(added(&corpus), Ok(vec![expected.to_string()]));
+    }
+
+    /// As many sentences end after a unit of one letter, which looks like `n.`
+    /// after a year.
+    #[test]
+    fn test_additions_after_a_unit() {
+        const AD: &[Group] = &[Group {
+            frequent: &[],
+            add: &["n."],
+            except: &[],
+            next: Next::AfterYear("Chr."),
+            tag: Upos::ADP,
+        }];
+        let corpus = [
+            "Er sah Anna.",
+            "um 1200 war es.",
+            "aus 28 m fiel es.",
+            // No number, no space, no letter alone, no small one, and `n` itself.
+            "der x fiel um.",
+            "auf 5 km ging es.",
+            "bei 5 V ging es.",
+            "bei 5 n ging es.",
+        ];
+        let corpus: Vec<String> = corpus
+            .iter()
+            .map(|text| sentence(text))
+            .chain(["bei\t \t5\t-\td\t \tging\t \tes\t.".to_string()])
+            .collect();
+        let lines: Vec<Line> = corpus.iter().map(|text| line(text)).collect();
+        let added = additions(&lines, AD, 20, false, &mut Random::new(0, "test"));
+        let added: Vec<String> = added
+            .expect("sentences")
+            .iter()
+            .map(|line| text(line).replace('\t', ""))
+            .collect();
+        assert_eq!(added.len(), 40);
+        assert_eq!(added[..20], ["um 1200 n. Chr. war es."; 20]);
+        assert_eq!(added[20..], ["aus 28 m. Er sah Anna."; 20]);
+    }
+
     /// The sentences copied for a small letter are ones that have a word at
-    /// that place, not a number, and no sentence is added that ends after the same letter as a
-    /// word (`с`, "with").
+    /// that place, not a number, and no sentence is added that ends after the
+    /// same letter as a word (`с`, "with").
     #[test]
     fn test_additions_of_small_letters() {
         const VILLAGE: &[Group] = &[Group {

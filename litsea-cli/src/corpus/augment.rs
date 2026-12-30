@@ -6,7 +6,7 @@ use std::str::FromStr;
 
 use clap::Args;
 
-use litsea::{CorpusFormat, Language};
+use litsea::{CorpusFormat, Language, Upos};
 
 use super::abbreviations::{self, Group};
 use super::attached::{self, Additions};
@@ -15,6 +15,7 @@ use super::mend::{self, Mend};
 use super::numbers::{self, Forms};
 use super::punctuation;
 use super::random::Random;
+use super::short_names;
 use super::typeset::{self, Style};
 use super::{Line, lines, parse_fraction, read_spaced, write};
 
@@ -39,6 +40,9 @@ struct Recipe {
     /// How many sentences are added for each kind of attached word, and what
     /// makes them.
     attached: Option<(u32, Additions)>,
+    /// How many sentences are added that end with a short name, and the tags of
+    /// the words that count as names.
+    short_names: Option<(u32, &'static [Upos])>,
     /// The share of the sentences that are added again without diacritics, and
     /// the letters that have them.
     diacritics: Option<(f64, &'static Letters)>,
@@ -50,14 +54,26 @@ fn recipe(language: Language) -> Option<Recipe> {
     let mut mend: Option<Mend> = None;
     let mut numbers: Option<(f64, &'static Forms)> = None;
     let mut attached: Option<(u32, Additions)> = None;
+    let mut short_names: Option<(u32, &'static [Upos])> = None;
     let mut diacritics: Option<(f64, &'static Letters)> = None;
     let (punctuation, typeset, abbreviations) = match language {
-        Language::English => (None, None, Some((10, abbreviations::ENGLISH))),
+        // With 600 short names instead of 300, models of eight seeds cut more
+        // of the ends after a name in the Spanish, Portuguese and Indonesian
+        // Wikipedia. In the English one, they cut hardly more of them, and
+        // initials before a name lost their period more often (issue #536).
+        Language::English => {
+            short_names = Some((300, &[Upos::PROPN]));
+            (None, None, Some((10, abbreviations::ENGLISH)))
+        }
         Language::French => (None, Some((0.5, typeset::FRENCH)), Some((10, abbreviations::FRENCH))),
         Language::Spanish => {
+            short_names = Some((600, &[Upos::PROPN]));
             (None, Some((0.5, typeset::SPANISH)), Some((10, abbreviations::SPANISH)))
         }
-        Language::Portuguese => (None, None, Some((10, abbreviations::PORTUGUESE))),
+        Language::Portuguese => {
+            short_names = Some((600, &[Upos::PROPN]));
+            (None, None, Some((10, abbreviations::PORTUGUESE)))
+        }
         // With 10 of each, a model cut the period of `о.` in 10 of 49 places of
         // the Russian Wikipedia, and with 20 in none (issue #467).
         Language::Russian => {
@@ -65,6 +81,10 @@ fn recipe(language: Language) -> Option<Recipe> {
         }
         Language::German => {
             mend = Some(mend::german);
+            // Before, models left the period at more of these ends than those of
+            // the other languages, and with 1,200 they cut it at more of them
+            // than with 600 (issue #536).
+            short_names = Some((1200, &[Upos::PROPN, Upos::NOUN]));
             // With 10 of each, the means over the abbreviations in the German
             // Wikipedia varied more between seeds than with 20 (issue #439).
             (None, Some((0.5, typeset::GERMAN)), Some((20, abbreviations::GERMAN)))
@@ -76,6 +96,7 @@ fn recipe(language: Language) -> Option<Recipe> {
             // the noise. On the first chapters of a novel, 60 brought the
             // attached words that a model cuts off from 85.8% to 90.0%.
             attached = Some((60, attached::indonesian));
+            short_names = Some((600, &[Upos::PROPN]));
             (None, Some((0.5, typeset::INDONESIAN)), Some((10, abbreviations::INDONESIAN)))
         }
         // The abbreviations of Hebrew have a quotation mark or an apostrophe
@@ -123,6 +144,7 @@ fn recipe(language: Language) -> Option<Recipe> {
         numbers,
         abbreviations,
         attached,
+        short_names,
         diacritics,
     })
 }
@@ -168,6 +190,8 @@ fn parse_language(text: &str) -> Result<Language, String> {
         sentence starts with, the three periods or the unit at its end, and `e-mail`, which is one \
         word (Romanian); the period after a unit or a short name, and the comma after a capital letter \
         (Dutch).\n\
+        - Names of two or three letters at the end of a sentence, whose period would otherwise be taken \
+        for that of an abbreviation (English, Spanish, Portuguese, German, Indonesian).\n\
         - The sentences again without diacritics, as they are often typed (Romanian).\n\n\
         Without options, the amounts are those of the bundled models. The corpus must be separated \
         by tabs, as `litsea corpus convert` writes it."
@@ -222,6 +246,11 @@ pub(super) struct AugmentArgs {
     #[arg(long, value_name = "N")]
     attached_words: Option<u32>,
 
+    /// Sentences to add that end with a name of two or three letters (`World
+    /// Cup.`) [default: 600, 300 for English, and 1200 for German]
+    #[arg(long, value_name = "N")]
+    short_names: Option<u32>,
+
     /// Share of the sentences to add again without their diacritics, in
     /// 0.0..=1.0 (Romanian) [default: 1]
     #[arg(long, value_name = "SHARE", value_parser = parse_fraction)]
@@ -271,6 +300,9 @@ pub(super) fn augment(args: AugmentArgs) -> Result<(), Box<dyn Error>> {
     if args.attached_words.is_some() && recipe.attached.is_none() {
         return Err(only_for("attached-words", languages(|r| r.attached.is_some())).into());
     }
+    if args.short_names.is_some() && recipe.short_names.is_none() {
+        return Err(only_for("short-names", languages(|r| r.short_names.is_some())).into());
+    }
     if args.without_diacritics.is_some() && recipe.diacritics.is_none() {
         let languages = languages(|r| r.diacritics.is_some());
         return Err(only_for("without-diacritics", languages).into());
@@ -304,6 +336,7 @@ pub(super) fn augment(args: AugmentArgs) -> Result<(), Box<dyn Error>> {
     }
     let mut added = Vec::new();
     let mut attached = Vec::new();
+    let mut ends = Vec::new();
     if let Some((copies, abbreviations)) = recipe.abbreviations {
         let copies = args.abbreviations.unwrap_or(copies);
         if copies > 0 {
@@ -331,6 +364,21 @@ pub(super) fn augment(args: AugmentArgs) -> Result<(), Box<dyn Error>> {
             eprintln!("Added with attached words: {}", attached.len());
         }
     }
+    if let Some((copies, tags)) = recipe.short_names {
+        let copies = args.short_names.unwrap_or(copies);
+        if copies > 0 {
+            ends = short_names::additions(
+                &lines,
+                copies as usize,
+                tags,
+                recipe.abbreviations.map_or(&[], |(_, abbreviations)| abbreviations),
+                corpus.is_tagged(),
+                &mut Random::new(args.seed, "short names"),
+            )
+            .map_err(|message| cannot_add("short names", &args.corpus_file, &message))?;
+            eprintln!("Added with short names: {}", ends.len());
+        }
+    }
     if let Some((share, letters)) = recipe.diacritics {
         let share = args.without_diacritics.unwrap_or(share);
         let mut random = Random::new(args.seed, "diacritics");
@@ -341,6 +389,7 @@ pub(super) fn augment(args: AugmentArgs) -> Result<(), Box<dyn Error>> {
         added.extend(copies);
     }
     added.extend(attached);
+    added.extend(ends);
     // After the abbreviations, which some of the integers follow.
     if let Some((share, forms)) = recipe.numbers {
         let share = args.numbers.unwrap_or(share);

@@ -258,6 +258,10 @@ dev split での単語 F1 は 96.64% でした。どちらも切り方を揃え�
 略語のための文を足すなら、短い語の後の文末も数えてください。足す文には、ピリオドの残る短い語が多いためです。
 単位や短い名前のための文を一緒に足さないオランダ語のモデルは、`World Cup.` のような箇所の半分以上で、
 ピリオドを語に残しました（`litsea-cli/src/corpus/attached.rs`。[オランダ語](dutch.md#略語と文末)を参照）。
+ほかの 5 つの言語で短い名前の文を足している手順は、新しい言語でも使えます
+（`litsea-cli/src/corpus/augment.rs` の `Recipe` の `short_names`。
+[コーパスの準備](../training-guide/preparing-corpus.md#文の終わりの短い名前)を参照）。この文は、表に無い略語の
+ピリオドを切ることがあるので、そうした略語も数えてください。
 
 `scripts/corpus/download_udtreebank.sh` が扱えるのは、スクリプトに列挙されたツリーバンク（`-l` の `ja`・`ko`・`zh`・`zh-hans`・`en`・`th`・`lzh`・`vi`・`yue`・`fr`・`fr-parisstories`・`fr-rhapsodie`・`es`・`es-gsd`・`pt`・`pt-bosque`・`pt-petrogold`・`pt-portjur`・`pt-dantestocks`・`pt-alienista`・`ru`・`ru-taiga`・`de`・`de-pud`・`fa`・`id`・`id-csui`・`id-pud`・`he`・`he-knesset`・`tr`・`tr-framenet`・`tr-tourism`・`tr-pud`・`ro`・`ro-simonero`・`nl`・`nl-alpino`）だけで、それ以外のコードは拒否します。新しい言語では、そのツリーバンクの `ud_repo` と `ud_prefix` を設定する `case` アームを追加し、スクリプトの使い方とエラーのメッセージを更新するか、UD ツリーバンクを自分で clone して CoNLL-U ファイルを直接使ってください。スクリプトは、列挙したどのツリーバンクでもリリース r2.19 を clone します。新しいツリーバンクに `r2.19` のタグがない場合（後のリリースで UD に加わった場合など）は、そのツリーバンクにあるリリースのタグを `-r` で指定してください。スクリプトが出力するのは train split のパス（`<ud_prefix>-train.conllu`）です。手順9で使う test split は、同じディレクトリにある `<ud_prefix>-test.conllu` です。test split しかない UD Cantonese-HK、German-PUD、Indonesian-PUD、Turkish-PUD では、test split のパスを出力します。
 

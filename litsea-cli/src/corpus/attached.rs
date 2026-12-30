@@ -38,6 +38,7 @@ use litsea::Upos;
 
 use super::abbreviations::{Place, is_letters, places};
 use super::random::Random;
+use super::short_names::is_short_name;
 use super::{Line, Token};
 
 /// Makes the sentences to add to a corpus from its own ones.
@@ -234,18 +235,8 @@ pub(super) fn dutch<'a>(
             && line[index - 1].is_space()
             && line[index - 2].word.ends_with(|c: char| c.is_ascii_digit())
     });
-    let names = |letters: usize| {
-        places(lines, |line, index| {
-            let Token { word, tag } = &line[index];
-            index > 1
-                && *tag == Some(Upos::PROPN)
-                && word.chars().count() == letters
-                && word.starts_with(char::is_uppercase)
-                && word.chars().skip(1).all(char::is_lowercase)
-                // Not the first part of a name (`Van Gaal`).
-                && line.get(index + 2).is_none_or(|next| next.tag != Some(Upos::PROPN))
-        })
-    };
+    let names =
+        |letters| places(lines, |line, index| is_short_name(line, index, letters, &[Upos::PROPN]));
     let (two_letters, three_letters) = (names(2), names(3));
     let before_marks = places(lines, |line, index| {
         index > 1

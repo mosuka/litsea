@@ -116,12 +116,12 @@ Model file sizes vary considerably by model type and language:
 | lao.model | ~3.1 MB | HVULao_NLP |
 | french.model | ~255 KB | UD French-GSD + French-ParisStories + French-Rhapsodie |
 | classical_tibetan.model | ~3.7 MB | Tibetan in Digital Communication |
-| spanish.model | ~208 KB | UD Spanish-AnCora + Spanish-GSD |
-| portuguese.model | ~399 KB | UD Portuguese-Bosque (Folha) + -Porttinari + -PetroGold + -PortJur + -DANTEStocks + -Alienista |
+| spanish.model | ~212 KB | UD Spanish-AnCora + Spanish-GSD |
+| portuguese.model | ~403 KB | UD Portuguese-Bosque (Folha) + -Porttinari + -PetroGold + -PortJur + -DANTEStocks + -Alienista |
 | russian.model | ~675 KB | UD Russian-GSD + Russian-Taiga (without the poems) |
-| german.model | ~195 KB | UD German-GSD (without the news) |
+| german.model | ~201 KB | UD German-GSD (without the news) |
 | persian.model | ~390 KB | UD Persian-PerDT |
-| indonesian.model | ~275 KB | UD Indonesian-GSD + Indonesian-CSUI + Indonesian-PUD (the news) |
+| indonesian.model | ~279 KB | UD Indonesian-GSD + Indonesian-CSUI + Indonesian-PUD (the news) |
 | hebrew.model | ~1.3 MB | UD Hebrew-IAHLTwiki + Hebrew-IAHLTknesset |
 | turkish.model | ~684 KB | UD Turkish-BOUN + Turkish-Tourism + Turkish-FrameNet + Turkish-PUD (the news) |
 | romanian.model | ~193 KB | UD Romanian-RRT (without three of its sources) + Romanian-SiMoNERo |
@@ -140,7 +140,7 @@ Model file sizes vary considerably by model type and language:
 | spanish_pos.model | ~6.1 MB | UD Spanish-AnCora + Spanish-GSD (POS) |
 | portuguese_pos.model | ~5.2 MB | UD Portuguese-Bosque (Folha) + -Porttinari + -PetroGold + -PortJur + -DANTEStocks + -Alienista (POS) |
 | russian_pos.model | ~18.6 MB | UD Russian-GSD + Russian-Taiga (without the poems) (POS) |
-| german_pos.model | ~4.7 MB | UD German-GSD (without the news) (POS) |
+| german_pos.model | ~4.8 MB | UD German-GSD (without the news) (POS) |
 | persian_pos.model | ~4.5 MB | UD Persian-PerDT (POS) |
 | indonesian_pos.model | ~2.7 MB | UD Indonesian-GSD + Indonesian-CSUI + Indonesian-PUD (the news) (POS) |
 | hebrew_pos.model | ~3.8 MB | UD Hebrew-IAHLTwiki + Hebrew-IAHLTknesset (POS) |

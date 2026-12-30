@@ -81,8 +81,9 @@ augment -l indonesian` は、コーパスの文を写して語を 1 つだけ変
 
 - 動詞の前の `ku` と `kau` は、半分以上が動詞に付いたままになることがあります: `Kulihat`（私が見る）は、どちらの
   モデルでも 1 語です。
-- 学習データにない語では、`nya` が付いたままになることがあります。文学によく出る `tiadalah`、
-  `bapaknya`、`ibuku`（私の母）のような形も、1 語のまま残ることがあります。
+- 学習データにない語では、`nya` が付いたままになることがあります。文学によく出る `tiadalah` や
+  `bapaknya` のような形も、1 語のまま残ることがあります。`ibuku`（私の母）も、文脈によっては
+  1 語です。
 - 長い語の中に付く語と同じ文字の並びがあると、そこで切れることがあります: `penyalahgunaan`（乱用）は
   `penya` と `lahgunaan` になります。
 
@@ -117,27 +118,29 @@ UD Indonesian-CSUI と UD Indonesian-PUD のテキストは、書かれたとお
 
 行の途中にある文末のピリオドは語から切り、`Dr.`、`Prof.`、`Tn.`、`Ny.`、`H.`、`Jl.`、`No.`、`PT.` などの
 略語と、人名のイニシャルのピリオドは残します。学習コーパスには、表にある略語ごとに 10 文と、コーパスに
-似た語があれば、その語で文が終わる例を同じ数だけ足しています。合わせて 1,160 文です
-（[コーパスの準備](../training-guide/preparing-corpus.md#略語)を参照）。
+似た語があれば、その語で文が終わる例を同じ数だけ足しています。合わせて 1,260 文です
+（[コーパスの準備](../training-guide/preparing-corpus.md#略語)を参照）。[短い名前](../training-guide/preparing-corpus.md#文の終わりの短い名前)で
+終わる文も 600 足しています。
 
-インドネシア語版 Wikipedia のうち、設定の選択に使っていない記事で、37 種類の略語と、文を
-終える短い語 329 種類を、それぞれ最大 60 か所調べました。値は、語ごとの割合の平均です:
+インドネシア語版 Wikipedia のうち、設定の選択に使っていない記事で、40 種類の略語と、文を
+終える短い語 661 種類を、それぞれ最大 60 か所調べました。値は、語ごとの割合の平均です:
 
 | 箇所 | `indonesian.model` | `indonesian_pos.model` |
 |------|-------------------:|-----------------------:|
-| ピリオドが略語の一部: 残る | 94.5% | 94.5% |
-| 行の途中で文を終える: 切れる | 99.4% | 99.6% |
+| ピリオドが略語の一部: 残る | 92.3% | 92.3% |
+| 行の途中で文を終える: 切れる | 99.0% | 99.2% |
 
 モデルにできないこと:
 
 - `dll.`（など）は、ツリーバンクと同じく `dll` と `.` の 2 語です。`hlm.`（ページ）と、`Rev.` や `Sgt.`
   のような外国の敬称も、ピリオドが切れます。
-- `indonesian.model` は、スラッシュの片側だけを切ることがあります: `km/jam` は `km/` と `jam` になります。
-  Wikipedia の 3,000 か所のうち 398 か所で起きました。1 段目が直前の判定を見る `indonesian_pos.model` では、
+- `indonesian.model` は、スラッシュの片側だけを切ることがあります: `km/jam` は `km/` と `jam` に、
+  `dan/atau`（および／または）は `dan` と `/atau` になります。
+  Wikipedia の 2,073 か所のうち 323 か所で起きました。1 段目が直前の判定を見る `indonesian_pos.model` では、
   1 か所も起きませんでした。
 - 月の範囲は、1 語のままになることがよくあります。`Januari-Maret` は、どちらのモデルでも 1 語です。
-  学習データに 7 か所しかないためです。Wikipedia の 120 か所のうち、両側を切ったのは `indonesian.model` で
-  47 か所、`indonesian_pos.model` で 72 か所でした。
+  学習データに 7 か所しかないためです。Wikipedia の 62 か所のうち、両側を切ったのは `indonesian.model` で
+  32 か所、`indonesian_pos.model` で 33 か所でした。
 
 ## パーセント記号
 
@@ -147,7 +150,7 @@ UD Indonesian-CSUI と UD Indonesian-PUD のテキストは、書かれたとお
 
 書き換えないと、品詞推定モデルは、Wikipedia でパーセント記号の前にある小数 3,513 か所のうち 0.6% を
 途中で切りました。書き換えると 0.02% です（12 のシードの平均。範囲は 0.0〜1.4% と 0.0〜0.1%）。同梱の
-2 つのモデルは、1 か所も切りません。
+2 つのモデルは、別の 2,418 か所を 1 か所も切りませんでした。
 
 ## 文字タイプ
 
@@ -162,7 +165,7 @@ CSUI の train split から 5 文ごとに 1 文（131 文）、PUD のニュー
 下のモデルは残りの文で学習し、コーパスは 3 つのシードで作りました。値は 3 つの平均です。同梱のモデルは、
 取り分けた CSUI と PUD の文も使って学習しています。設定の選択には、Wikipedia と小説の文章も使いました。
 test split は、同梱のモデルの採点だけに使いました。差には、文に対する対にした差の標準誤差（SE）を付けて
-います。
+います。この節の値と、上の付く語とテキストの直しの値は、短い名前の文（issue #536）を足す前に測ったものです。
 
 ### 分割
 
@@ -216,34 +219,34 @@ CSUI を加えると、PUD のニュースでも 0.8〜1.1 ポイント（SE 0.2
 ## 学習済みモデル
 
 どちらのモデルも、GSD と CSUI の train split と PUD のニュース（5,638 文）で学習しています。テキストを
-直し、1,400 文を足し、一部の文を 1 行につないであります（5,290 行）。採点は、test split と PUD の
+直し、2,100 文を足し、一部の文を 1 行につないであります（5,821 行）。採点は、test split と PUD の
 Wikipedia の文に対する `litsea evaluate` の値で、空白のトークンは採点に含みません。「規則」は、モデルを
 使わずに、空白と、句読点や記号の 1 文字ごとに切ったものです。「つないだ行」は、1 行に最大 5 文まで
 つないだときの `indonesian.model` の単語 F1 です。
 
 | test split | 文 | 規則 | `indonesian.model` の単語 F1 | つないだ行 | `indonesian_pos.model` の単語 F1 | タグ付き単語 F1 |
 |------------|---:|-----:|-----------------------------:|-----------:|---------------------------------:|----------------:|
-| PUD の Wikipedia | 500 | 93.84% | 99.63% | 99.63% | 99.58% | 92.50% |
-| GSD、直したもの | 557 | 94.18% | 99.57% | 99.55% | 99.54% | 92.76% |
-| CSUI | 374 | 91.14% | 99.42% | 99.39% | 99.37% | 92.60% |
-| GSD、ツリーバンクのまま | 557 | 94.86% | 99.37% | | 99.32% | 92.44% |
+| PUD の Wikipedia | 500 | 93.84% | 99.57% | 99.57% | 99.58% | 92.56% |
+| GSD、直したもの | 557 | 94.18% | 99.55% | 99.56% | 99.52% | 92.75% |
+| CSUI | 374 | 91.14% | 99.38% | 99.35% | 99.36% | 92.63% |
+| GSD、ツリーバンクのまま | 557 | 94.86% | 99.38% | | 99.34% | 92.48% |
 
 このうち、文字か数字にはさまれた境界（空白なしで続く語）だけの F1 です:
 
 | test split | 箇所 | `indonesian.model` の F1 | `indonesian_pos.model` の F1 |
 |------------|-----:|-------------------------:|-----------------------------:|
-| PUD の Wikipedia | 210 | 95.1% | 94.8% |
-| GSD、直したもの | 214 | 95.3% | 94.9% |
-| CSUI | 255 | 94.7% | 94.9% |
+| PUD の Wikipedia | 210 | 94.8% | 94.6% |
+| GSD、直したもの | 214 | 95.8% | 94.9% |
+| CSUI | 255 | 94.4% | 94.5% |
 
 設定の選択に使っていない、小説の最後の 4 章で、付く語が切れる割合です:
 
 | 付く語 | 箇所 | `indonesian.model` | `indonesian_pos.model` |
 |--------|-----:|-------------------:|-----------------------:|
-| `nya` | 831 | 94.3% | 94.1% |
-| `lah`、`kah` | 467 | 80.9% | 81.6% |
-| 語の後の `ku`、`mu` | 123 | 92.7% | 89.4% |
-| 動詞の前の `ku`、`kau` | 48 | 43.8% | 41.7% |
+| `nya` | 831 | 94.6% | 95.2% |
+| `lah`、`kah` | 467 | 81.4% | 81.8% |
+| 語の後の `ku`、`mu` | 123 | 93.5% | 93.5% |
+| 動詞の前の `ku`、`kau` | 48 | 35.4% | 35.4% |
 
 PUD の Wikipedia の文は `resources/eval/` にあります（`indonesian_pud_wiki_test.tsv`）。次のコマンドで、
 GSD の test split を作り直し、モデルを採点できます:
@@ -252,7 +255,7 @@ GSD の test split を作り直し、モデルを採点できます:
 train=$(bash scripts/corpus/download_udtreebank.sh -l id -o /tmp)
 litsea corpus convert "${train%-train.conllu}-test.conllu" /tmp/id_test.tsv
 litsea corpus augment -l indonesian --typeset 0 --abbreviations 0 --attached-words 0 \
-  /tmp/id_test.tsv /tmp/indonesian_test.tsv
+  --short-names 0 /tmp/id_test.tsv /tmp/indonesian_test.tsv
 litsea evaluate models/indonesian.model /tmp/indonesian_test.tsv
 litsea evaluate models/indonesian_pos.model /tmp/indonesian_test.tsv
 ```
@@ -269,24 +272,24 @@ litsea evaluate models/indonesian_pos.model /tmp/id_csui_test.tsv
 ### indonesian.model
 
 - **学習コーパス**: UD Indonesian-GSD と Indonesian-CSUI の train split と、UD Indonesian-PUD の
-  ニュース。テキストを直し、一部の文の `persen` を `%` に書き換え、略語と付く語のための文を足し、一部の文を
-  つないだもの（5,290 行、空白保持 TSV コーパス）
+  ニュース。テキストを直し、一部の文の `persen` を `%` に書き換え、略語と付く語のための文と短い名前で終わる文を足し、
+  一部の文をつないだもの（5,821 行、空白保持 TSV コーパス）
 - **学習オプション**: `--tag-free`、ベーステンプレートと `TW` と `WD1`、平均化パーセプトロンの学習を
-  20 エポック、特徴量ごとに 1 つの重みに集約、剪定なし（9,876 特徴量） --
+  20 エポック、特徴量ごとに 1 つの重みに集約、剪定なし（10,009 特徴量） --
   [モデルを作る](#モデルを作る)を参照
-- **単語 F1（held-out）**: PUD の Wikipedia の文で 99.63%（適合率 99.70%、再現率 99.56%）、
-  GSD で 99.57%、CSUI で 99.42%
-- **境界 F1（held-out）**: PUD の Wikipedia の文で 99.86%、GSD で 99.84%、CSUI で 99.79%
-- **ファイルサイズ**: 約 275 KB
+- **単語 F1（held-out）**: PUD の Wikipedia の文で 99.57%（適合率 99.65%、再現率 99.49%）、
+  GSD で 99.55%、CSUI で 99.38%
+- **境界 F1（held-out）**: PUD の Wikipedia の文で 99.84%、GSD で 99.83%、CSUI で 99.77%
+- **ファイルサイズ**: 約 279 KB
 
 ### indonesian_pos.model
 
 - **アルゴリズム**: 二段構成の分割と品詞推定
 - **stage-2 特徴量セット**: `full`、stage 1 は `TW` と `WD1` あり、20 エポック
-- **単語 F1（held-out）**: PUD の Wikipedia の文で 99.58%、GSD で 99.54%、CSUI で
-  99.37%
-- **タグ付き単語 F1（held-out）**: PUD の Wikipedia の文で 92.50%、GSD で 92.76%、CSUI で
-  92.60%
+- **単語 F1（held-out）**: PUD の Wikipedia の文で 99.58%、GSD で 99.52%、CSUI で
+  99.36%
+- **タグ付き単語 F1（held-out）**: PUD の Wikipedia の文で 92.56%、GSD で 92.75%、CSUI で
+  92.63%
 - **ファイルサイズ**: 約 2.7 MB
 - **詳細**: [事前学習済みモデル](../pre-trained-models.md#indonesian_posmodel)を参照
 
@@ -323,7 +326,7 @@ pud=$(bash scripts/corpus/download_udtreebank.sh -l id-pud -o data/indonesian)
 コーパスは、GSD と CSUI の train 分割と、`awk` のコマンドが取り出す PUD のニュースです。
 PUD の残りの半分（Wikipedia）はゴールドファイルに使います。
 [`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment) が GSD のテキストを直し（[ツリーバンクのテキスト](#ツリーバンクのテキスト)を参照）、
-一部の文の `persen` を `%` に書き換え、略語と付く語のための文を足し、
+一部の文の `persen` を `%` に書き換え、略語と付く語のための文と短い名前で終わる文を足し、
 [`litsea corpus join`](../litsea-cli/corpus.md#corpus-join) が一部の文を 1 行につなぎます:
 
 ```sh

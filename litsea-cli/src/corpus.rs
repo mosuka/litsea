@@ -17,6 +17,7 @@ mod numbers;
 mod punctuation;
 mod random;
 mod romanian;
+mod short_names;
 mod turkish;
 mod typeset;
 

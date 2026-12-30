@@ -90,8 +90,8 @@ These errors are left:
 - Half or more of the `ku` and `kau` before a verb stay on it: `Kulihat` (I see)
   is one word for both models.
 - `nya` can stay on a word that the training data do not have, and a form that is
-  frequent in literature can stay whole, such as `tiadalah`, `bapaknya`
-  and `ibuku` (my mother).
+  frequent in literature can stay whole, such as `tiadalah`, `bapaknya` and, in some
+  places, `ibuku` (my mother).
 - A long word can be cut where it has the letters of an attached one:
   `penyalahgunaan` (abuse) is `penya` and `lahgunaan`.
 
@@ -131,18 +131,19 @@ The period that ends a sentence inside a line is cut from its word, and
 abbreviations such as `Dr.`, `Prof.`, `Tn.`, `Ny.`, `H.`, `Jl.`, `No.` and `PT.`
 and the initials of a name keep theirs. Ten sentences for each of a table of
 them are added to the training corpus, and as many that end after a word like it,
-if the corpus has one, 1,160 in all (see [Preparing a
-Corpus](../training-guide/preparing-corpus.md#abbreviations)).
+if the corpus has one, 1,260 in all (see [Preparing a
+Corpus](../training-guide/preparing-corpus.md#abbreviations)). So are 600
+that end with a [short name](../training-guide/preparing-corpus.md#short-names-at-the-end-of-a-sentence).
 
 In articles of the Indonesian Wikipedia that were not used to choose the
-settings, up to 60 places of each of 37 abbreviations and of 329
+settings, up to 60 places of each of 40 abbreviations and of 661
 short words that end a sentence were looked at. The figures are means over the
 words:
 
 | Places | `indonesian.model` | `indonesian_pos.model` |
 |--------|-------------------:|-----------------------:|
-| The period belongs to an abbreviation: it is kept | 94.5% | 94.5% |
-| It ends a sentence inside the line: it is cut | 99.4% | 99.6% |
+| The period belongs to an abbreviation: it is kept | 92.3% | 92.3% |
+| It ends a sentence inside the line: it is cut | 99.0% | 99.2% |
 
 What the models do not do:
 
@@ -150,11 +151,12 @@ What the models do not do:
   `hlm.` (page) and foreign titles such as `Rev.` and `Sgt.` lose their period
   too.
 - `indonesian.model` can cut a slash on one side only: `km/jam` is `km/` and
-  `jam`. It does so in 398 of 3,000 places of the Wikipedia;
-  `indonesian_pos.model`, whose first stage sees its last decisions, in none.
+  `jam`, and `dan/atau` (and/or) `dan` and `/atau`. It does so in 323 of 2,073 places
+  of the Wikipedia; `indonesian_pos.model`, whose first stage sees its last
+  decisions, in none.
 - A range of months is often one word, such as `Januari-Maret` for both models:
-  the training data have 7. Of 120 in the Wikipedia, `indonesian.model` cuts 47 on
-  both sides and `indonesian_pos.model` 72.
+  the training data have 7. Of 62 in the Wikipedia, `indonesian.model` cuts 32 on
+  both sides and `indonesian_pos.model` 33.
 
 ## Percent Signs
 
@@ -165,7 +167,7 @@ without the space (`--typeset`). That changes 79 sentences.
 
 Without it, POS models cut the decimal itself in 0.6% of 3,513 places before a
 percent sign in the Wikipedia, and with it in 0.02% (means over twelve seeds, from
-0.0% to 1.4% and from 0.0% to 0.1%). The two bundled models cut none of them.
+0.0% to 1.4% and from 0.0% to 0.1%). The two bundled models cut none of 2,418 others.
 
 ## Character Types
 
@@ -183,7 +185,9 @@ figures are means over the three. The bundled models are trained on the held-out
 sentences of CSUI and PUD too. The text of the Wikipedia and of the novel was
 used for the settings as well. The test splits were used only to score the
 bundled models. A difference is given with the standard error of the paired
-difference over the sentences (SE).
+difference over the sentences (SE). These figures, and those of the attached words
+and the mending above, are from before the sentences with short names were added
+(issue #536).
 
 ### Segmentation
 
@@ -238,36 +242,36 @@ adds 0.7 to 0.9 on top (SE 0.19 to 0.22).
 ## Pre-trained Models
 
 Both models are trained on the train splits of GSD and CSUI and the news of PUD
-(5,638 sentences), mended, with 1,400 sentences added and some joined into one
-line (5,290 lines), and scored on the test splits and on the Wikipedia sentences of
+(5,638 sentences), mended, with 2,100 sentences added and some joined into one
+line (5,821 lines), and scored on the test splits and on the Wikipedia sentences of
 PUD with `litsea evaluate`, space tokens excluded from scoring. "Rule" splits at
 spaces and around each punctuation or symbol character, without a model.
 "Joined" is the Word F1 of `indonesian.model` with up to five sentences per line.
 
 | Test split | Sentences | Rule | `indonesian.model` Word F1 | Joined | `indonesian_pos.model` Word F1 | Tagged Word F1 |
 |------------|----------:|-----:|---------------------------:|-------:|-------------------------------:|---------------:|
-| PUD, Wikipedia | 500 | 93.84% | 99.63% | 99.63% | 99.58% | 92.50% |
-| GSD, mended | 557 | 94.18% | 99.57% | 99.55% | 99.54% | 92.76% |
-| CSUI | 374 | 91.14% | 99.42% | 99.39% | 99.37% | 92.60% |
-| GSD, as in the treebank | 557 | 94.86% | 99.37% | | 99.32% | 92.44% |
+| PUD, Wikipedia | 500 | 93.84% | 99.57% | 99.57% | 99.58% | 92.56% |
+| GSD, mended | 557 | 94.18% | 99.55% | 99.56% | 99.52% | 92.75% |
+| CSUI | 374 | 91.14% | 99.38% | 99.35% | 99.36% | 92.63% |
+| GSD, as in the treebank | 557 | 94.86% | 99.38% | | 99.34% | 92.48% |
 
 "No space" for them, the boundaries between two letters or digits:
 
 | Test split | Places | `indonesian.model` F1 | `indonesian_pos.model` F1 |
 |------------|-------:|----------------------:|--------------------------:|
-| PUD, Wikipedia | 210 | 95.1% | 94.8% |
-| GSD, mended | 214 | 95.3% | 94.9% |
-| CSUI | 255 | 94.7% | 94.9% |
+| PUD, Wikipedia | 210 | 94.8% | 94.6% |
+| GSD, mended | 214 | 95.8% | 94.9% |
+| CSUI | 255 | 94.4% | 94.5% |
 
 And the attached words in the last four chapters of the novel, which were not used
 to choose the settings:
 
 | Attached word | Places | `indonesian.model` | `indonesian_pos.model` |
 |---------------|-------:|-------------------:|-----------------------:|
-| `nya` | 831 | 94.3% | 94.1% |
-| `lah`, `kah` | 467 | 80.9% | 81.6% |
-| `ku`, `mu` after a word | 123 | 92.7% | 89.4% |
-| `ku`, `kau` before a verb | 48 | 43.8% | 41.7% |
+| `nya` | 831 | 94.6% | 95.2% |
+| `lah`, `kah` | 467 | 81.4% | 81.8% |
+| `ku`, `mu` after a word | 123 | 93.5% | 93.5% |
+| `ku`, `kau` before a verb | 48 | 35.4% | 35.4% |
 
 The Wikipedia sentences of PUD are in `resources/eval/`
 (`indonesian_pud_wiki_test.tsv`). These commands rebuild the test split of GSD and
@@ -277,7 +281,7 @@ score the models on it:
 train=$(bash scripts/corpus/download_udtreebank.sh -l id -o /tmp)
 litsea corpus convert "${train%-train.conllu}-test.conllu" /tmp/id_test.tsv
 litsea corpus augment -l indonesian --typeset 0 --abbreviations 0 --attached-words 0 \
-  /tmp/id_test.tsv /tmp/indonesian_test.tsv
+  --short-names 0 /tmp/id_test.tsv /tmp/indonesian_test.tsv
 litsea evaluate models/indonesian.model /tmp/indonesian_test.tsv
 litsea evaluate models/indonesian_pos.model /tmp/indonesian_test.tsv
 ```
@@ -296,25 +300,26 @@ litsea evaluate models/indonesian_pos.model /tmp/id_csui_test.tsv
 - **Training corpus**: the train splits of UD Indonesian-GSD and
   Indonesian-CSUI and the news of UD Indonesian-PUD, mended, `persen` written as
   `%` in some of the sentences, sentences added for abbreviations and attached
-  words, some sentences joined (5,290 lines, space-preserving TSV corpus)
+  words and with short names, some sentences joined (5,821 lines, space-preserving
+  TSV corpus)
 - **Training options**: `--tag-free`, the base templates, `TW` and `WD1`, 20
   epochs of Averaged Perceptron training, collapsed to one weight per feature, not
-  pruned (9,876 features) -- see [Build
+  pruned (10,009 features) -- see [Build
   the Models](#build-the-models)
-- **Word F1 (held-out)**: 99.63% on the Wikipedia sentences of PUD
-  (precision 99.70%, recall 99.56%), 99.57% on GSD, 99.42% on CSUI
-- **Boundary F1 (held-out)**: 99.86% on the Wikipedia sentences of PUD,
-  99.84% on GSD, 99.79% on CSUI
-- **File size**: ~275 KB
+- **Word F1 (held-out)**: 99.57% on the Wikipedia sentences of PUD
+  (precision 99.65%, recall 99.49%), 99.55% on GSD, 99.38% on CSUI
+- **Boundary F1 (held-out)**: 99.84% on the Wikipedia sentences of PUD,
+  99.83% on GSD, 99.77% on CSUI
+- **File size**: ~279 KB
 
 ### indonesian_pos.model
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `full`, stage 1 with `TW` and `WD1`, 20 epochs
 - **Word F1 (held-out)**: 99.58% on the Wikipedia sentences of PUD,
-  99.54% on GSD, 99.37% on CSUI
-- **Tagged Word F1 (held-out)**: 92.50% on the Wikipedia sentences of PUD,
-  92.76% on GSD, 92.60% on CSUI
+  99.52% on GSD, 99.36% on CSUI
+- **Tagged Word F1 (held-out)**: 92.56% on the Wikipedia sentences of PUD,
+  92.75% on GSD, 92.63% on CSUI
 - **File size**: ~2.7 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#indonesian_posmodel)
 

@@ -56,16 +56,16 @@ word matches; **Boundary F1** scores individual boundary decisions.
 | korean.model | 99.90% | 99.96% | UD Korean-GSD |
 | chinese.model (on GSD, Traditional) | 90.73% | 95.64% | UD Chinese-GSD + Chinese-GSDSimp |
 | chinese.model (on GSDSimp, Simplified) | 90.62% | 95.60% | UD Chinese-GSD + Chinese-GSDSimp |
-| english.model | 98.55% | 99.27% | UD English-EWT |
+| english.model | 98.52% | 99.25% | UD English-EWT |
 | thai.model | 89.00% | 95.81% | UD Thai-TUD |
 | classical_chinese.model | 98.25% | 99.26% | UD Classical_Chinese-Kyoto |
 | vietnamese.model | 90.93% | 96.50% | UD Vietnamese-VTB (train and dev) |
 | french.model (on GSD) | 99.78% | 99.89% | UD French-GSD + French-ParisStories + French-Rhapsodie |
 | spanish.model (on GSD) | 99.80% | 99.93% | UD Spanish-AnCora + Spanish-GSD |
 | spanish.model (on AnCora) | 99.94% | 99.98% | UD Spanish-AnCora + Spanish-GSD |
-| portuguese.model (on Alienista) | 99.78% | 99.92% | six UD Portuguese treebanks (see below) |
+| portuguese.model (on Alienista) | 99.80% | 99.93% | six UD Portuguese treebanks (see below) |
 | russian.model (on GSD) | 99.28% | 99.68% | UD Russian-GSD + Russian-Taiga (without the poems) |
-| german.model (on PUD, Wikipedia) | 99.83% | 99.94% | UD German-GSD (without the news) |
+| german.model (on PUD, Wikipedia) | 99.84% | 99.94% | UD German-GSD (without the news) |
 
 Korean and English are trained and evaluated on text that preserves the
 original spaces (space-preserving TSV corpus; space tokens are excluded
@@ -73,7 +73,7 @@ from the F1 computation). Since spaces mark most word boundaries in these
 two languages, this makes the task easier than for Japanese and Chinese,
 which are written without spaces — the scores are not directly comparable
 across languages. Korean's near-deterministic 99.90% and English's lower
-98.55% both come from this same space-preserving protocol; the remaining
+98.52% both come from this same space-preserving protocol; the remaining
 gap is residual ambiguity English keeps even with spaces present
 (contractions, hyphenated compounds, abbreviations). Thai uses the same
 protocol, but its text has spaces only between phrases (11.3% of the word
@@ -125,7 +125,7 @@ German uses the same protocol too, and is trained on the reviews and the web
 text of the train split of UD German-GSD. Its gold file has the Wikipedia half
 of UD German-PUD instead of the test split of GSD, most of which is news from
 a corpus for research only. On that test split, mended as the training data are,
-`german.model` scores 99.91% Word F1 (see
+`german.model` scores 99.89% Word F1 (see
 [German](../language-support/german.md#pre-trained-models)).
 
 Persian uses the same protocol too, and is not in the table: the test split of UD
@@ -137,8 +137,8 @@ punctuation scores 98.10% Word F1 (see
 Indonesian uses the same protocol too, and is trained on the train splits of UD
 Indonesian-GSD and Indonesian-CSUI and the news of UD Indonesian-PUD. Its gold
 file has the other half of PUD, from Wikipedia. On the test split of GSD, mended as
-the training data are, `indonesian.model` scores 99.57% Word F1, and on that of
-CSUI 99.42% (see
+the training data are, `indonesian.model` scores 99.55% Word F1, and on that of
+CSUI 99.38% (see
 [Indonesian](../language-support/indonesian.md#pre-trained-models)).
 
 Hebrew uses the same protocol too, and is trained on the train splits of UD
@@ -229,7 +229,7 @@ litsea corpus join --fraction 1 --max-sentences 5 resources/eval/english_ewt_tes
 litsea evaluate models/english.model /tmp/english_joined.tsv
 ```
 
-`english.model` scores 98.50% Word F1 there; [Preparing a
+`english.model` scores 98.42% Word F1 there; [Preparing a
 Corpus](preparing-corpus.md#several-sentences-per-line) has the figures of
 other languages.
 

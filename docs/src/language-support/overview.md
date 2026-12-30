@@ -9,7 +9,7 @@ Litsea supports word segmentation and POS tagging for the languages below throug
 | Japanese | `Language::Japanese` | `japanese`, `ja` | 46 | 97.16% |
 | Chinese | `Language::Chinese` | `chinese`, `zh` | 42 | 90.73% (Traditional) / 90.62% (Simplified) |
 | Korean | `Language::Korean` | `korean`, `ko` | 38 | 99.90% |
-| English | `Language::English` | `english`, `en` | 42 | 98.55% |
+| English | `Language::English` | `english`, `en` | 42 | 98.52% |
 | Thai | `Language::Thai` | `thai`, `th` | 45 | 89.00% |
 | Classical Chinese | `Language::ClassicalChinese` | `classical_chinese`, `lzh` | 38 | 98.25% (95.16% on works held out of training) |
 | Vietnamese | `Language::Vietnamese` | `vietnamese`, `vi` | 41 | 90.93% |
@@ -18,11 +18,11 @@ Litsea supports word segmentation and POS tagging for the languages below throug
 | French | `Language::French` | `french`, `fr` | 42 | 99.78% (GSD); 99.61% (ParisStories), 99.59% (Rhapsodie) |
 | Classical Tibetan | `Language::ClassicalTibetan` | `classical_tibetan`, `xct` | 49 | 91.47% on parts of the texts held out of training |
 | Spanish | `Language::Spanish` | `spanish`, `es` | 42 | 99.80% (GSD); 99.94% (AnCora) |
-| Portuguese | `Language::Portuguese` | `portuguese`, `pt` | 42 | 99.78% (Alienista); 99.92% (Porttinari) |
+| Portuguese | `Language::Portuguese` | `portuguese`, `pt` | 42 | 99.80% (Alienista); 99.94% (Porttinari) |
 | Russian | `Language::Russian` | `russian`, `ru` | 42 | 99.28% (GSD); 99.23% (Taiga) |
-| German | `Language::German` | `german`, `de` | 42 | 99.83% (PUD, Wikipedia); 99.91% (GSD) |
+| German | `Language::German` | `german`, `de` | 42 | 99.84% (PUD, Wikipedia); 99.89% (GSD) |
 | Persian | `Language::Persian` | `persian`, `fa` | 43 | 99.76% |
-| Indonesian | `Language::Indonesian` | `indonesian`, `id` | 43 | 99.63% (PUD, Wikipedia); 99.57% (GSD), 99.42% (CSUI) |
+| Indonesian | `Language::Indonesian` | `indonesian`, `id` | 43 | 99.57% (PUD, Wikipedia); 99.55% (GSD), 99.38% (CSUI) |
 | Hebrew | `Language::Hebrew` | `hebrew`, `he` | 45 | 96.48% (IAHLTwiki); 96.85% (IAHLTknesset) |
 | Turkish | `Language::Turkish` | `turkish`, `tr` | 44 | 99.39% (PUD, Wikipedia); 99.26% (BOUN) |
 | Romanian | `Language::Romanian` | `romanian`, `ro` | 42 | 99.67% (RRT); 99.94% (SiMoNERo) |
