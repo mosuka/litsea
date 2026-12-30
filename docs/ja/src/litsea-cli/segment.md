@@ -255,6 +255,18 @@ echo "'s Avonds las dr. Bos zo'n boek. Hij vond het mooi." | litsea segment ./mo
 語のアポストロフィ（`'s`、`zo'n`）と、略語のピリオド（`dr.`）は、語に含めます。文末のピリオドは、
 独立した語です。
 
+**チェコ語:**
+
+```sh
+echo "Dne 31. října přijel dr. Novák, je-li to pravda." | litsea segment ./models/czech.model
+```
+
+```text
+Dne   31 .   října   přijel   dr .   Novák ,   je - li   to   pravda .
+```
+
+チェコ語のツリーバンクと同じく、略語（`dr.`）と序数（`31.`）のピリオドも、ハイフンも、独立した語です。
+
 **古典チベット語:**
 
 ```sh

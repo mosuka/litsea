@@ -29,7 +29,7 @@ Universal Dependencies のツリーバンクの形式である
 |--------|-------------|---------|
 | `--format <FORMAT>` | 単語を区切るもの。`tsv`（タブ。テキストの空白は 1 つずつ単語 `" "` になる）か `space`（テキストの空白は失われる） | `tsv` |
 | `--paragraphs` | 1 行に 1 文ではなく 1 段落を書く。段落は `# newpar` か `# newdoc` のコメントで始まる | |
-| `-l`, `--language <LANGUAGE>` | この言語のツリーバンクの語の切り方を揃える。`turkish` か `romanian`。ほかの言語のツリーバンクには要らないので、エラーになる（下を参照） | |
+| `-l`, `--language <LANGUAGE>` | この言語のツリーバンクの語の切り方を揃える（`turkish` か `romanian`）か、テキストの空白の位置を直す（`czech`）。ほかの言語のツリーバンクには要らないので、エラーになる（下を参照） | |
 
 次の文を持つツリーバンクからは:
 
@@ -79,6 +79,11 @@ Left out: 51
 ほかの文字の代わりの記号がある文は除きます
 （[ルーマニア語](../language-support/romanian.md#切り方を揃える)を参照）。
 
+チェコ語のツリーバンク UD Czech-CAC には、空白の位置が違う箇所があります。`-l czech` を付けると、`je- li` は
+`je-li` に、`" slovo "` は `"slovo"` になります。語の切り方は変えません。空白の位置が正しい文章は
+変わりませんが、`jmenuje se` を `jmenujese` と書いたような、2 語がくっついた箇所には、どのツリーバンクでも空白が入ります
+（[チェコ語](../language-support/czech.md#ツリーバンクにない数)を参照）。
+
 ## corpus augment
 
 ```sh
@@ -102,6 +107,7 @@ litsea corpus augment [OPTIONS] --language <LANGUAGE> <CORPUS> <OUTPUT>
 | `turkish` | | | 順序数（`3.`、`II.`）、イニシャル、敬称などの略語（`Prof.`、`vb.`）。括弧に入れた形（`(d. 1923)`）も足す。数も変える（下を参照） |
 | `romanian` | | | 敬称などの略語（`dl.`、`sec.`、`jud.`）、イニシャル。数字の順序数（`3-a`、`9-lea`）、文頭の `Și-a`、語の後の三点（`...`）、文の終わりの単位（`300 m.`）、`e-mail`。さらに、どの文も記号（ダイアクリティカルマーク）を外してもう一度 |
 | `dutch` | 50% | | 敬称などの略語（`dr.`、`bijv.`）。一部は数の前にだけ置く（`blz.`、`okt.`）。文の終わりの単位や短い名前（`300 m.`、`World Cup.`）、コンマの前の大文字 1 字（`Karel V,`） |
+| `czech` | 50% | | 略語、敬称、単位（`např.`、`Dr.`、`km/h`）、イニシャル、数字のある名前（`F1`）、形容詞の前の数（`53letý`）、範囲とスコア、引用符に入れた語など、合わせて 5,040 文。どの文も、記号（ダイアクリティカルマーク）を外してもう一度加える |
 
 これは、同梱モデルの学習に使った量です。ほかの言語にはすることがないので、エラーになります。
 
@@ -122,14 +128,14 @@ UD Indonesian-GSD のために先に直します: ハイフンとスラッシュ
 | オプション | 説明 | デフォルト |
 |--------|-------------|---------|
 | `-l`, `--language <LANGUAGE>` | コーパスの言語（必須） | |
-| `--no-mend` | テキストを直さない。UD German-GSD と UD Indonesian-GSD 以外のテキストと、数の範囲をそのまま残すときに使う（ドイツ語、インドネシア語、ヘブライ語） | |
-| `--typeset <SHARE>` | 組版のスタイルに書き換える文の割合。`0.0..=1.0`（フランス語、スペイン語、ロシア語、ドイツ語、インドネシア語、オランダ語） | `0.5` |
-| `--style <STYLE>` | 文ごとに無作為に選ぶ代わりに、すべてをこのスタイルにする。フランス語は `curly`、`nbsp`、`nnbsp`、`tight`、スペイン語は `curly`、`angle`、`thin`、ロシア語は `angle`、`nbsp`、`straight`、`curly`、`low`、ドイツ語は `low`、`nbsp`、`angle`、`straight`、`swiss`、インドネシア語は `percent`、オランダ語は `curly`、`single`、`low`、`comma`。`tight`、`swiss` と、ロシア語の `curly`、`low` は、ここで指定したときだけ使う | |
+| `--no-mend` | テキストを直さない。UD German-GSD、UD Indonesian-GSD、UD Czech-CAC 以外のテキストと、数の範囲をそのまま残すときに使う（ドイツ語、インドネシア語、ヘブライ語、チェコ語） | |
+| `--typeset <SHARE>` | 組版のスタイルに書き換える文の割合。`0.0..=1.0`（フランス語、スペイン語、ロシア語、ドイツ語、インドネシア語、オランダ語、チェコ語） | `0.5` |
+| `--style <STYLE>` | 文ごとに無作為に選ぶ代わりに、すべてをこのスタイルにする。フランス語は `curly`、`nbsp`、`nnbsp`、`tight`、スペイン語は `curly`、`angle`、`thin`、ロシア語は `angle`、`nbsp`、`straight`、`curly`、`low`、ドイツ語は `low`、`nbsp`、`angle`、`straight`、`swiss`、インドネシア語は `percent`、オランダ語は `curly`、`single`、`low`、`comma`、チェコ語は `low`、`nbsp`、`angle`、`single`、`curly`。`tight`、`swiss` と、ロシア語の `curly`、`low` は、ここで指定したときだけ使う | |
 | `--punctuation <SHARE>` | 句読点を語に付ける文の割合。`0.0..=1.0`（ベトナム語） | `0.25` |
 | `--abbreviations <N>` | 略語ごとに足す文の数。コーパスに略語と似た語があれば、その語で終わる文も同じ数だけ足す。`0` なら足さない | `10`。ロシア語、ドイツ語、トルコ語は `20`、ルーマニア語は `40` |
-| `--attached-words <N>` | `rumahku` の `ku`（インドネシア語）、`3-a` の `-a`（ルーマニア語）、`300 m.` のピリオド（ルーマニア語、オランダ語）のような付く語の種類ごとに足す文の数。コーパスにタグが必要。`0` なら足さない | `60`。ルーマニア語は `200`、オランダ語は `600` |
+| `--attached-words <N>` | `rumahku` の `ku`（インドネシア語）、`3-a` の `-a`（ルーマニア語）、`300 m.` のピリオド（ルーマニア語、オランダ語）のような付く語の種類ごとに足す文の数。チェコ語では、略語ごとに足す文の数で、ほかの形の文も合わせてその 78 倍足す。コーパスにタグが必要。`0` なら足さない | `60`。ルーマニア語は `200`、オランダ語は `600`、チェコ語は `40` |
 | `--short-names <N>` | 2 文字か 3 文字の名前で終わる文（`World Cup.`）を足す数。半分ずつ、2 文字と 3 文字の名前にする。ピリオドの残る略語の文と釣り合わせるためのもの（英語、スペイン語、ポルトガル語、ドイツ語、インドネシア語）。`0` なら足さない | `600`。英語は `300`、ドイツ語は `1200` |
-| `--without-diacritics <SHARE>` | 記号（ダイアクリティカルマーク）を外して（`făcut` を `facut` にして）もう一度加える文の割合。`0.0..=1.0`（ルーマニア語）。`0` なら加えない | `1` |
+| `--without-diacritics <SHARE>` | 記号（ダイアクリティカルマーク）を外して（`făcut` を `facut` にして）もう一度加える文の割合。`0.0..=1.0`（ルーマニア語、チェコ語）。`0` なら加えない | `1` |
 | `--numbers <SHARE>` | 小数、桁を区切った数、範囲のどれかに変える整数の割合。トルコ語ではパーセント、時刻、日付にもする。`0.0..=1.0`（ヘブライ語、トルコ語） | `0.25`。トルコ語は `0.5` |
 | `--seed <N>` | 乱数のシード。同じシードからは同じコーパスができる | `0` |
 
@@ -138,16 +144,19 @@ UD Indonesian-GSD のために先に直します: ハイフンとスラッシュ
 [ロシア語](../language-support/russian.md#組版)、
 [ドイツ語](../language-support/german.md#組版)、
 [インドネシア語](../language-support/indonesian.md#パーセント記号)、
-[オランダ語](../language-support/dutch.md#組版)に、句読点の付け方は
+[オランダ語](../language-support/dutch.md#組版)、
+[チェコ語](../language-support/czech.md#組版)に、句読点の付け方は
 [ベトナム語](../language-support/vietnamese.md#句読点)に、付く語については
 [インドネシア語](../language-support/indonesian.md#空白なしで続く語)、
 [ルーマニア語](../language-support/romanian.md#略語順序数ピリオド)、
-[オランダ語](../language-support/dutch.md#略語と文末)にあります。略語のための文が必要な
+[オランダ語](../language-support/dutch.md#略語と文末)、
+[チェコ語](../language-support/czech.md#略語などのために加える文)にあります。略語のための文が必要な
 理由は[コーパスの準備](../training-guide/preparing-corpus.md#略語)にあります。
 
 組版したテキストでモデルを採点するには、ゴールドのコーパス全体を 1 つのスタイルに書き換え、文は足しません。
 そのために `--abbreviations 0` を付け、スペイン語とドイツ語では `--short-names 0` も、オランダ語では
-`--attached-words 0` も、インドネシア語では両方を付けます:
+`--attached-words 0` も、インドネシア語では両方を付けます。チェコ語で付けるのは
+`--attached-words 0 --without-diacritics 0` です:
 
 ```sh
 litsea corpus augment -l french --typeset 1 --style nnbsp --abbreviations 0 gold.tsv typeset.tsv

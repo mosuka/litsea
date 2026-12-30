@@ -305,7 +305,11 @@ Check the numbers too: the Hebrew treebanks have few decimals and few numbers wi
 comma before the thousands, so some of the integers of the corpus are changed into
 them (`litsea-cli/src/corpus/numbers.rs`; see [Hebrew](hebrew.md#numbers)). The Turkish
 one, whose percent sign stands before the number, has its own forms there (see
-[Turkish](turkish.md#abbreviations-ordinals-and-numbers)).
+[Turkish](turkish.md#abbreviations-ordinals-and-numbers)). Read some sentences of the treebank
+before you trust a score on its dev split: UD Czech-CAC has `#` for every number and no abbreviations,
+and a model trained on it as it is had a Tagged Word F1 of 97.14% there and 93.59% on news.
+`litsea-cli/src/corpus/czech.rs` writes numbers for them (see
+[Czech](czech.md#numbers-that-the-treebank-lacks)).
 
 Check that the treebank cuts the same form in the same way everywhere, in all of its
 splits and in every treebank that you use: count how often each ending that is a word is
@@ -324,7 +328,9 @@ If people often type the language without its diacritics, score the models on th
 without them too. `litsea corpus augment -l romanian` adds every sentence again without
 diacritics: this raised the Tagged Word F1 on such text from 86.14% to 93.90%, and cost 0.1
 points on text with them (`litsea-cli/src/corpus/diacritics.rs`; see
-[Romanian](romanian.md#text-without-diacritics)). No other language was tried with this.
+[Romanian](romanian.md#text-without-diacritics)). For Czech it raised that on news without
+diacritics from 78.60% to 94.21% (see [Czech](czech.md#text-without-diacritics)). No other
+language was tried with this.
 
 If you add sentences for abbreviations, count the ends of sentences after short words too:
 the sentences show many short words whose period stays. Dutch models trained with them, and
@@ -336,7 +342,7 @@ short names for five other languages can be used for a new one (`short_names` of
 Corpus](../training-guide/preparing-corpus.md#short-names-at-the-end-of-a-sentence)). Look at the
 abbreviations that are not in the table too: these sentences can cut their period.
 
-`scripts/corpus/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`, `fr`, `fr-parisstories`, `fr-rhapsodie`, `es`, `es-gsd`, `pt`, `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks`, `pt-alienista`, `ru`, `ru-taiga`, `de`, `de-pud`, `fa`, `id`, `id-csui`, `id-pud`, `he`, `he-knesset`, `tr`, `tr-framenet`, `tr-tourism`, `tr-pud`, `ro`, `ro-simonero`, `nl`, `nl-alpino`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no `r2.19` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK, German-PUD, Indonesian-PUD and Turkish-PUD, which have only a test split, it prints the path of the test split.
+`scripts/corpus/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`, `fr`, `fr-parisstories`, `fr-rhapsodie`, `es`, `es-gsd`, `pt`, `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks`, `pt-alienista`, `ru`, `ru-taiga`, `de`, `de-pud`, `fa`, `id`, `id-csui`, `id-pud`, `he`, `he-knesset`, `tr`, `tr-framenet`, `tr-tourism`, `tr-pud`, `ro`, `ro-simonero`, `nl`, `nl-alpino`, `cs`, `cs-pud`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no `r2.19` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK, German-PUD, Indonesian-PUD, Turkish-PUD and Czech-PUD, which have only a test split, it prints the path of the test split.
 
 **If the source treebank has multiword tokens (contractions, clitics),
 check how many of them `litsea corpus convert` keeps whole.** UD CoNLL-U

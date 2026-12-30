@@ -281,7 +281,7 @@ pub(super) fn dutch<'a>(
 /// # Returns
 /// The line and the index of the word in it, or a message if there is no
 /// place, with what it is.
-fn copy<'a>(
+pub(super) fn copy<'a>(
     lines: &[Line<'a>],
     places: &[Place],
     what: &str,

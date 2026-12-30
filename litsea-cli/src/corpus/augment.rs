@@ -10,6 +10,7 @@ use litsea::{CorpusFormat, Language, Upos};
 
 use super::abbreviations::{self, Group};
 use super::attached::{self, Additions};
+use super::czech;
 use super::diacritics::{self, Letters};
 use super::mend::{self, Mend};
 use super::numbers::{self, Forms};
@@ -135,6 +136,12 @@ fn recipe(language: Language) -> Option<Recipe> {
             attached = Some((600, attached::dutch));
             (None, Some((0.5, typeset::DUTCH)), Some((10, abbreviations::DUTCH)))
         }
+        Language::Czech => {
+            mend = Some(czech::restore);
+            attached = Some((40, czech::additions));
+            diacritics = Some((1.0, diacritics::CZECH));
+            (None, Some((0.5, typeset::CZECH)), None)
+        }
         _ => return None,
     };
     Some(Recipe {
@@ -175,24 +182,27 @@ fn parse_language(text: &str) -> Result<Language, String> {
     about = "Rewrite and add sentences, for what a treebank does not show",
     long_about = "Rewrite and add sentences, for what a treebank does not show.\n\n\
         - The text of the source: without the spaces around the hyphens (German, Indonesian), and \
-        without the sentences that the treebank has cut in two (German).\n\
+        without the sentences that the treebank has cut in two (German); numbers and units for the \
+        wildcards of the treebank (Czech).\n\
         - Ranges of numbers: three words each, as the treebank has most of them (Hebrew).\n\
         - Typeset text: apostrophes, quotation marks, dashes, percent signs and no-break spaces, \
-        in some of the sentences (French, Spanish, Russian, German, Indonesian, Dutch).\n\
+        in some of the sentences (French, Spanish, Russian, German, Indonesian, Dutch, Czech).\n\
         - Numbers with decimals or with a mark before the thousands, and ranges, in place of some \
         of the integers (Hebrew, Turkish), and percentages, times and dates (Turkish).\n\
         - Punctuation next to the words, in some of the sentences of a treebank that has spaces \
         around it (Vietnamese).\n\
         - Titles, initials and other abbreviations with a period, in sentences made from those of \
-        the corpus (all of the languages but Hebrew).\n\
-        - Words attached to others, in sentences made from those of the corpus: pronouns \
+        the corpus (all of the languages but Hebrew and Czech).\n\
+        - Words attached to others, and more that the treebank does not have, in sentences made from \
+        those of the corpus: pronouns \
         and particles (Indonesian), the article of ordinals in digits, the pronoun that a \
         sentence starts with, the three periods or the unit at its end, and `e-mail`, which is one \
         word (Romanian); the period after a unit or a short name, and the comma after a capital letter \
-        (Dutch).\n\
+        (Dutch); abbreviations, titles, initials, units, ranges, scores and words in quotation \
+        marks (Czech).\n\
         - Names of two or three letters at the end of a sentence, whose period would otherwise be taken \
         for that of an abbreviation (English, Spanish, Portuguese, German, Indonesian).\n\
-        - The sentences again without diacritics, as they are often typed (Romanian).\n\n\
+        - The sentences again without diacritics, as they are often typed (Romanian, Czech).\n\n\
         Without options, the amounts are those of the bundled models. The corpus must be separated \
         by tabs, as `litsea corpus convert` writes it."
 )]
@@ -203,8 +213,9 @@ pub(super) struct AugmentArgs {
     language: Language,
 
     /// Do not mend the text: for text other than that of UD German-GSD and
-    /// UD Indonesian-GSD, where a hyphen with spaces is a dash, and to keep
-    /// the ranges of numbers as they are (German, Indonesian, Hebrew)
+    /// UD Indonesian-GSD, where a hyphen with spaces is a dash, and that of UD
+    /// Czech-CAC, where `#` and `*` stand for numbers and units, and to keep
+    /// the ranges of numbers as they are (German, Indonesian, Hebrew, Czech)
     #[arg(long)]
     no_mend: bool,
 
@@ -217,7 +228,8 @@ pub(super) struct AugmentArgs {
     /// curly, nbsp, nnbsp or tight for French; curly, angle or thin for
     /// Spanish; angle, nbsp, straight, curly or low for Russian; low, nbsp,
     /// angle, straight or swiss for German; percent for Indonesian; curly,
-    /// single, low or comma for Dutch
+    /// single, low or comma for Dutch; low, nbsp, angle, single or curly for
+    /// Czech
     #[arg(long)]
     style: Option<String>,
 
@@ -240,9 +252,9 @@ pub(super) struct AugmentArgs {
     abbreviations: Option<u32>,
 
     /// Sentences to add for each kind of attached word, such as the `ku` of
-    /// `rumahku` (Indonesian), the `-a` of `3-a` (Romanian) and the period of
-    /// `300 m.` (Dutch). The corpus must have tags [default: 60, 200 for
-    /// Romanian, and 600 for Dutch]
+    /// `rumahku` (Indonesian), the `-a` of `3-a` (Romanian), the period of
+    /// `300 m.` (Dutch) and each abbreviation (Czech). The corpus must have
+    /// tags [default: 60, 200 for Romanian, 600 for Dutch, and 40 for Czech]
     #[arg(long, value_name = "N")]
     attached_words: Option<u32>,
 
@@ -252,7 +264,7 @@ pub(super) struct AugmentArgs {
     short_names: Option<u32>,
 
     /// Share of the sentences to add again without their diacritics, in
-    /// 0.0..=1.0 (Romanian) [default: 1]
+    /// 0.0..=1.0 (Romanian, Czech) [default: 1]
     #[arg(long, value_name = "SHARE", value_parser = parse_fraction)]
     without_diacritics: Option<f64>,
 
@@ -319,7 +331,8 @@ pub(super) fn augment(args: AugmentArgs) -> Result<(), Box<dyn Error>> {
     let num_sentences = lines.len();
     eprintln!("Sentences: {num_sentences}");
     if let Some(mend) = recipe.mend.filter(|_| !args.no_mend) {
-        lines = lines.into_iter().filter_map(mend).collect();
+        let mut random = Random::new(args.seed, "mend");
+        lines = lines.into_iter().filter_map(|line| mend(line, &mut random)).collect();
         eprintln!("Left out: {}", num_sentences - lines.len());
     }
     if let Some((share, styles)) = typeset {

@@ -178,6 +178,40 @@ pub(super) const DUTCH: &[Style] = &[
     },
 ];
 
+/// The styles of Czech (issue #430).
+///
+/// UD Czech-CAC writes every quotation mark as `"` and every dash as `-`. Other
+/// text has `„` and `“`, or `»` and `«` in books, and an en dash. Typeset text
+/// has a no-break space after a preposition of one letter, after an
+/// abbreviation and inside a number.
+pub(super) const CZECH: &[Style] = &[
+    Style {
+        name: "low",
+        mixed: true,
+        rewrite: |line| czech(line, ["„", "“"], "–", " "),
+    },
+    Style {
+        name: "nbsp",
+        mixed: true,
+        rewrite: |line| czech(line, ["„", "“"], "–", NO_BREAK_SPACE),
+    },
+    Style {
+        name: "angle",
+        mixed: true,
+        rewrite: |line| czech(line, ["»", "«"], "–", " "),
+    },
+    Style {
+        name: "single",
+        mixed: true,
+        rewrite: |line| czech(line, ["‚", "‘"], "–", " "),
+    },
+    Style {
+        name: "curly",
+        mixed: true,
+        rewrite: |line| czech(line, ["“", "”"], "—", " "),
+    },
+];
+
 /// The style of Indonesian (issue #444).
 ///
 /// The training data has decimals before `persen` (`7,3 persen`) and hardly any
@@ -451,6 +485,48 @@ fn dutch<'a>(
     result
 }
 
+/// Rewrites a line of Czech.
+///
+/// # Arguments
+/// * `line` - The line.
+/// * `quotes` - The opening and the closing quotation mark.
+/// * `dash` - The dash between spaces. Between two numbers it is an en dash.
+/// * `no_break` - The space after a word of one letter or the period of an
+///   abbreviation or an ordinal, between a number and its unit, and before the
+///   thousands of a number.
+fn czech<'a>(
+    line: &[Token<'a>],
+    quotes: [&'static str; 2],
+    dash: &'static str,
+    no_break: &'static str,
+) -> Line<'a> {
+    const UNITS: [&str; 10] = ["%", "°", "mm", "cm", "m", "km", "kg", "g", "l", "Kč"];
+    let is_number = |word: &str| word.ends_with(|c: char| c.is_ascii_digit());
+    let mut result = Line::with_capacity(line.len());
+    let mut marks = QuoteMarks::default();
+    for (index, token) in line.iter().enumerate() {
+        let before = word_at(line, index.checked_sub(1));
+        let after = word_at(line, Some(index + 1));
+        let mut token = token.clone();
+        match &*token.word {
+            " " => {
+                let is_one_letter =
+                    before.chars().count() == 1 && before.starts_with(char::is_alphabetic);
+                if is_one_letter || before == "." || is_number(before) && UNITS.contains(&after) {
+                    token = Token::new(no_break, None);
+                }
+            }
+            "\"" => token.word = quotes[marks.next(before, after)].into(),
+            "-" if before == " " && after == " " => token.word = dash.into(),
+            "-" if is_number(before) && is_number(after) => token.word = "–".into(),
+            word if is_number(word) => replace(&mut token, " ", no_break),
+            _ => {}
+        }
+        result.push(token);
+    }
+    result
+}
+
 /// Rewrites a line of Indonesian: `7,3 persen` as `7,3%`.
 fn indonesian<'a>(line: &[Token<'a>]) -> Line<'a> {
     let mut result = Line::with_capacity(line.len());
@@ -706,6 +782,37 @@ mod tests {
             DUTCH,
             "10/NUM| |procent/NOUN| |van/ADP| |'t/DET| |\"/PUNCT|geheel/NOUN|\"/PUNCT",
             &[("low", "10%/SYM| |van/ADP| |‘t/DET| |„/PUNCT|geheel/NOUN|”/PUNCT")],
+        );
+    }
+
+    #[test]
+    fn test_czech() {
+        let words = "Řekl|:| |\"|Jdu| |v| |roce| |1998|\"|,| |např|.| |k| |a|-|b| |-| |1-2| |5|-|6| |%| |a| |25 000| |lidí";
+        check(
+            CZECH,
+            words,
+            &[
+                (
+                    "low",
+                    "Řekl|:| |„|Jdu| |v| |roce| |1998|“|,| |např|.| |k| |a|-|b| |–| |1-2| |5|–|6| |%| |a| |25 000| |lidí",
+                ),
+                (
+                    "nbsp",
+                    "Řekl|:| |„|Jdu| |v|~|roce| |1998|“|,| |např|.|~|k|~|a|-|b|~|–| |1-2| |5|–|6|~|%| |a|~|25~000| |lidí",
+                ),
+                (
+                    "angle",
+                    "Řekl|:| |»|Jdu| |v| |roce| |1998|«|,| |např|.| |k| |a|-|b| |–| |1-2| |5|–|6| |%| |a| |25 000| |lidí",
+                ),
+                (
+                    "single",
+                    "Řekl|:| |‚|Jdu| |v| |roce| |1998|‘|,| |např|.| |k| |a|-|b| |–| |1-2| |5|–|6| |%| |a| |25 000| |lidí",
+                ),
+                (
+                    "curly",
+                    "Řekl|:| |“|Jdu| |v| |roce| |1998|”|,| |např|.| |k| |a|-|b| |—| |1-2| |5|–|6| |%| |a| |25 000| |lidí",
+                ),
+            ],
         );
     }
 

@@ -79,6 +79,9 @@ pub enum PyLanguage {
     /// Dutch (`"dutch"` or `"nl"`).
     #[pyo3(name = "DUTCH")]
     Dutch,
+    /// Czech (`"czech"` or `"cs"`).
+    #[pyo3(name = "CZECH")]
+    Czech,
 }
 
 #[pymethods]
@@ -157,6 +160,7 @@ impl From<PyLanguage> for Language {
             PyLanguage::Turkish => Language::Turkish,
             PyLanguage::Romanian => Language::Romanian,
             PyLanguage::Dutch => Language::Dutch,
+            PyLanguage::Czech => Language::Czech,
         }
     }
 }
@@ -197,6 +201,7 @@ impl From<Language> for PyLanguage {
             Language::Turkish => PyLanguage::Turkish,
             Language::Romanian => PyLanguage::Romanian,
             Language::Dutch => PyLanguage::Dutch,
+            Language::Czech => PyLanguage::Czech,
             _ => PyLanguage::Japanese,
         }
     }

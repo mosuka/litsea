@@ -19,6 +19,7 @@ mod chinese;
 mod classical_chinese;
 mod classical_tibetan;
 mod cyrillic;
+mod czech;
 mod dutch;
 mod english;
 mod french;
@@ -189,6 +190,13 @@ pub enum Language {
     /// abbreviation its period (`blz.`, `o.a.`), and a number its percent sign
     /// (`9%`) and its hyphen (`1914-1918`, `21-jarige`) (issue #432).
     Dutch,
+    /// Czech (čeština): words are written with spaces between them. The period
+    /// of an abbreviation or an ordinal is a word of its own (`např|.`,
+    /// `31|.`), and so is a hyphen (`je|-|li`), and letters are cut from digits
+    /// (`53|letého`, `F|1`), as in the UD treebanks. A number is one word with
+    /// its decimals and with the spaces before its thousands (`1,5`,
+    /// `25 000`), and `aby` and `kdyby` are kept whole (issue #430).
+    Czech,
 }
 
 impl fmt::Display for Language {
@@ -242,6 +250,7 @@ impl Language {
         Language::Turkish,
         Language::Romanian,
         Language::Dutch,
+        Language::Czech,
     ];
 
     /// Returns the settings of the language.
@@ -271,6 +280,7 @@ impl Language {
             Language::Turkish => &turkish::SPEC,
             Language::Romanian => &romanian::SPEC,
             Language::Dutch => &dutch::SPEC,
+            Language::Czech => &czech::SPEC,
         }
     }
 

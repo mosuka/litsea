@@ -24,7 +24,7 @@ All rights reserved.
 
 ## Evaluation Data (CC BY-SA 4.0)
 
-The held-out gold files in `resources/eval/` are derived from the test splits of the UD Japanese-GSD, Chinese-GSD, Chinese-GSDSimp, Korean-GSD, English-EWT, Thai-TUD, Classical_Chinese-Kyoto, Vietnamese-VTB, French-GSD, Spanish-GSD, Portuguese-Alienista, Russian-GSD, German-PUD, Indonesian-PUD, Hebrew-IAHLTwiki, Turkish-PUD, Romanian-RRT and Dutch-LassySmall treebanks, and from the whole of the UD Cantonese-HK treebank, which has only a test split (the bundled Cantonese models are trained on it, so its gold file is not held out). Except for the Classical Tibetan, the German, the Indonesian and the Turkish file (see below), they are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the license of the source treebanks, not under the licenses above. For Classical_Chinese-Kyoto, the treebank's `LICENSE.txt` is CC BY-SA 4.0 while the metadata in its README says "License: PD"; its gold files follow `LICENSE.txt`. See [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md).
+The held-out gold files in `resources/eval/` are derived from the test splits of the UD Japanese-GSD, Chinese-GSD, Chinese-GSDSimp, Korean-GSD, English-EWT, Thai-TUD, Classical_Chinese-Kyoto, Vietnamese-VTB, French-GSD, Spanish-GSD, Portuguese-Alienista, Russian-GSD, German-PUD, Indonesian-PUD, Hebrew-IAHLTwiki, Turkish-PUD, Romanian-RRT, Dutch-LassySmall and Czech-PUD treebanks, and from the whole of the UD Cantonese-HK treebank, which has only a test split (the bundled Cantonese models are trained on it, so its gold file is not held out). Except for the Classical Tibetan, the German, the Indonesian and the Turkish file (see below), they are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the license of the source treebanks, not under the licenses above. For Classical_Chinese-Kyoto, the treebank's `LICENSE.txt` is CC BY-SA 4.0 while the metadata in its README says "License: PD"; its gold files follow `LICENSE.txt`. See [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md).
 
 ## French Training Data (CC BY-SA 4.0)
 
@@ -146,6 +146,15 @@ The bundled Dutch models (`dutch.model`, `dutch_pos.model`) are trained on the t
 - **60 sentences of Alpino** are not in the training data. Their `sent_id` starts with `WR-`: they are newspaper text of the Lassy Small corpus, which is distributed for non-commercial use. The dev and the test split of Alpino, newspapers and reports, are from there too, and were only used to score models.
 
 The Dutch file in `resources/eval/` has the test split of LassySmall, text of Wikipedia. The commands in [Dutch](language-support/dutch.md#pre-trained-models) rebuild that of Alpino from the treebank.
+
+## Czech Training Data (CC BY-SA 4.0)
+
+The bundled Czech models (`czech.model`, `czech_pos.model`) are trained on the train split of the UD Czech-CAC treebank and on the news of UD Czech-PUD, which are both licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). What was found, as of December 2026, on the rights to the texts themselves:
+
+- **CAC**: articles of newspapers and magazines, administrative and scientific texts of the 1970s and 1980s. The treebank is a conversion of the Czech Academic Corpus 2.0 of Charles University, and its README says that the corpus "has now been converted to Universal Dependencies and made freely available under the CreativeCommons license". Before that, the corpus was distributed under [a license of 2008](https://ufal.mff.cuni.cz/corp-lic/cac20-reg-en.html) that allows its use for research only, and no commercial use of works derived from it. The models use the text of the UD release, under the license of that release. Nothing was found on the rights of the newspapers and the authors.
+- **PUD**: sentences of the news and of Wikipedia, translated for the treebank, those into Czech by Charles University.
+
+The Czech file in `resources/eval/` has the 500 sentences of UD Czech-PUD that are from Wikipedia, and is licensed under CC BY-SA 4.0. No sentence of CAC is in this repository: its newspaper texts name private persons. The commands in [Czech](language-support/czech.md#pre-trained-models) rebuild its test data from the treebank.
 
 ## Lao Training Data (CC BY 4.0)
 

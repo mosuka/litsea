@@ -10,6 +10,7 @@ mod attached;
 mod augment;
 mod conllu;
 mod convert;
+mod czech;
 mod diacritics;
 mod join;
 mod mend;

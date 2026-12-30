@@ -225,7 +225,9 @@ pub(super) fn sentences(text: &str) -> Result<Vec<Sentence>, String> {
 ///   and `se`, as `hacerse` gives `hacer` and `se` (issue #474).
 /// - If the first word is the whole token, which is a mistake, and the others
 ///   end it, the token is cut before them: UD Turkish-BOUN has `küçüktü` as
-///   `küçüktü` + `tü` in some places (issue #476).
+///   `küçüktü` + `tü` in some places (issue #476). A conjunction is no such
+///   mistake: Czech `aby` is `aby` + `by`, as `kdyby` is `když` + `by`, and both
+///   stay whole (issue #430).
 /// - If the first word is a verb and the token ends with the others, each
 ///   after a hyphen, it is cut before the hyphens: Portuguese `tornou-se`
 ///   (`tornou` + `se`) gives `tornou` and `-se`, and `achá-la` (`achar` + `la`)
@@ -255,7 +257,9 @@ fn cut(form: &str, members: &[(String, Upos)]) -> Vec<(String, Upos)> {
     if rest.is_empty() {
         return whole;
     }
-    let is_first = |stem: &&str| first == form || without_acute(stem) == without_acute(first);
+    let is_first = |stem: &&str| {
+        first == form && *tag != Upos::SCONJ || without_acute(stem) == without_acute(first)
+    };
     if let Some(stem) = stem("").filter(is_first) {
         return parts(stem, "");
     }
@@ -347,7 +351,7 @@ mod tests {
 
     #[test]
     fn test_cut() {
-        use Upos::{ADJ, ADP, ADV, AUX, DET, NOUN, PRON, VERB};
+        use Upos::{ADJ, ADP, ADV, AUX, DET, NOUN, PRON, SCONJ, VERB};
         let mut failures = Vec::new();
         for (form, members, expected) in [
             // The words spell the token.
@@ -380,6 +384,10 @@ mod tests {
             // The first word is the whole token.
             ("küçüktü", &[("küçüktü", ADJ), ("tü", AUX)], &["küçük/ADJ", "tü/AUX"]),
             ("onları", &[("onları", PRON), ("onları", PRON)], &["onları/PRON"]),
+            // A conjunction that has the other word in it.
+            ("aby", &[("aby", SCONJ), ("by", AUX)], &["aby/SCONJ"]),
+            ("Abychom", &[("Aby", SCONJ), ("bychom", AUX)], &["Abychom/SCONJ"]),
+            ("kdyby", &[("když", SCONJ), ("by", AUX)], &["kdyby/SCONJ"]),
             // The rest of the token without a start.
             ("se", &[("a", ADV), ("se", PRON)], &["se/ADV"]),
             ("-se", &[("a", VERB), ("se", PRON)], &["-se/VERB"]),

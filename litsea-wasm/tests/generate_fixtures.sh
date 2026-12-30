@@ -54,6 +54,7 @@ sentences=(
   $'turkish\tDün evdeki kitabı okuyordum, çok güzeldi.'
   $'romanian\tAna și-a luat cartea. Mi-a dat-o ieri.'
   $'dutch\t\'s Avonds las dr. Bos zo\'n boek. Hij vond het mooi.'
+  $'czech\tDne 31. října se zeptal, je-li to pravda.'
 )
 
 # language <TAB> model <TAB> mode <TAB> words <TAB> sentence, where mode is

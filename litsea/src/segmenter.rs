@@ -1659,6 +1659,23 @@ mod tests {
     }
 
     #[test]
+    fn test_char_type_czech() {
+        // A type of its own for the small letters with a diacritic (#430).
+        let segmenter = untrained(Language::Czech);
+
+        assert_eq!(segmenter.char_type('ř'), "D"); // Caron
+        assert_eq!(segmenter.char_type('ů'), "D"); // Ring
+        assert_eq!(segmenter.char_type('r'), "A"); // Letter
+        assert_eq!(segmenter.char_type('ü'), "A"); // A letter of another language
+        assert_eq!(segmenter.char_type('Ř'), "U"); // Uppercase
+        assert_eq!(segmenter.char_type('-'), "P"); // Hyphen
+        assert_eq!(segmenter.char_type('„'), "P"); // Low quotation mark
+        assert_eq!(segmenter.char_type('\u{00A0}'), "W"); // No-break space
+        assert_eq!(segmenter.char_type('7'), "N"); // Digit
+        assert_eq!(segmenter.char_type('字'), "O"); // Other
+    }
+
+    #[test]
     fn test_char_type_russian() {
         // Cyrillic letters are letters, as the Latin ones are (#467); the
         // numero sign and the stress mark are "O".
@@ -2001,6 +2018,38 @@ mod tests {
             assert_segment_matches_reference(&segmenter, &DUTCH_SENTENCES);
             assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
             assert_segment_into_matches(&segmenter, &DUTCH_SENTENCES);
+        }
+    }
+
+    /// Czech sentences for the packed-path tests (#430): abbreviations and
+    /// ordinals, hyphens, letters next to digits, a decimal and a number with
+    /// spaces, quotation marks of three kinds, text without diacritics, a letter
+    /// and a combining mark, a run of two spaces, a tab, spaces at both ends
+    /// and a single character.
+    const CZECH_SENTENCES: [&str; 9] = [
+        "Dne 31. října se zeptal, je-li to pravda.",
+        "„Kdo?“ řekl např. dr. Novák, ‚nikdo‘ a »nic«.",
+        "Má 25 000 korun, 1,5 % a 300\u{00A0}km/h.",
+        "53letý jezdec F1 vyhrál 6:2 v letech 1998–2005.",
+        "Prilis zlutoucky kun upel dabelske ody.",
+        "Pr\u{030C}i\u{0301}lis\u{030C} z\u{030C}lut\u{030C}ouc\u{030C}ky\u{0301} ku\u{030A}n\u{030C}",
+        "dvě  mezery\ta tabulátor",
+        " ČSFD 1990 ",
+        "ř",
+    ];
+
+    #[test]
+    fn test_segment_differential_czech_models() {
+        // czech.model is tag-free without WC, TW or QW rows (#430);
+        // czech_pos.model has the tag features in stage 1.
+        for (name, tagged) in [("czech.model", false), ("czech_pos.model", true)] {
+            let segmenter = Segmenter::new(open(name));
+            let p = &segmenter.packed;
+            assert_eq!(p.has_tag_features, tagged, "{name}");
+            assert!(p.wc.is_empty() && p.tw.is_empty() && p.qw.is_empty(), "{name}");
+            assert_segment_matches_reference(&segmenter, &CZECH_SENTENCES);
+            assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+            assert_segment_into_matches(&segmenter, &CZECH_SENTENCES);
         }
     }
 
@@ -3726,9 +3775,9 @@ mod tests {
     fn test_user_dictionary_at_unit_boundaries() {
         // #357: in English, Vietnamese, Korean, French (#437), Spanish (#474),
         // Portuguese (#465), Russian (#467), German (#439), Persian (#463),
-        // Indonesian (#444), Hebrew (#442), Turkish (#476), Romanian (#466) and
-        // Dutch (#432) an occurrence must start and end at a unit boundary;
-        // SPLIT_ALL makes every character a token, so an applied word is the only
+        // Indonesian (#444), Hebrew (#442), Turkish (#476), Romanian (#466),
+        // Dutch (#432) and Czech (#430) an occurrence must start and end at a unit
+        // boundary; SPLIT_ALL makes every character a token, so an applied word is the only
         // multi-character token.
         let split = |language: Language, words: &[&str], gate: Option<f64>, text: &str| {
             let segmenter = synthetic_segmenter(language, SPLIT_ALL)
@@ -3755,6 +3804,7 @@ mod tests {
             Language::Turkish,
             Language::Romanian,
             Language::Dutch,
+            Language::Czech,
         ] {
             let tag = format!("{language:?}");
             // At the sentence edges, next to spaces and punctuation: applied.
@@ -3856,6 +3906,13 @@ mod tests {
             "Dutch letters and apostrophe",
             split(Language::Dutch, &["ab"], None, "ab's abë zeeën"),
             &["ab", "'", "s", " ", "a", "b", "ë", " ", "z", "e", "e", "ë", "n"],
+        );
+        // Czech: digits are of the unit too, though the models cut letters from
+        // them, and a letter with a caron is, and a hyphen is not (#430).
+        check(
+            "Czech digits, letters and hyphen",
+            split(Language::Czech, &["ab"], None, "ab-li 1ab abř"),
+            &["ab", "-", "l", "i", " ", "1", "a", "b", " ", "a", "b", "ř"],
         );
         // French: an accented letter is a letter of the unit; an elided
         // word's apostrophe and a narrow no-break space are not.
