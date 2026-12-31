@@ -24,7 +24,7 @@ All rights reserved.
 
 ## Evaluation Data (CC BY-SA 4.0)
 
-The held-out gold files in `resources/eval/` are derived from the test splits of the UD Japanese-GSD, Chinese-GSD, Chinese-GSDSimp, Korean-GSD, English-EWT, Thai-TUD, Classical_Chinese-Kyoto, Vietnamese-VTB, French-GSD, Spanish-GSD, Portuguese-Alienista, Russian-GSD, German-PUD, Indonesian-PUD, Hebrew-IAHLTwiki, Turkish-PUD, Romanian-RRT, Dutch-LassySmall, Czech-PUD and Italian-PUD treebanks, and from the whole of the UD Cantonese-HK treebank, which has only a test split (the bundled Cantonese models are trained on it, so its gold file is not held out). Except for the Classical Tibetan, the German, the Indonesian, the Turkish and the Italian file (see below), they are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the license of the source treebanks, not under the licenses above. For Classical_Chinese-Kyoto, the treebank's `LICENSE.txt` is CC BY-SA 4.0 while the metadata in its README says "License: PD"; its gold files follow `LICENSE.txt`. See [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md).
+The held-out gold files in `resources/eval/` are derived from the test splits of the UD Japanese-GSD, Chinese-GSD, Chinese-GSDSimp, Korean-GSD, English-EWT, Thai-TUD, Classical_Chinese-Kyoto, Vietnamese-VTB, French-GSD, Spanish-GSD, Portuguese-Alienista, Russian-GSD, German-PUD, Indonesian-PUD, Hebrew-IAHLTwiki, Turkish-PUD, Romanian-RRT, Dutch-LassySmall, Czech-PUD, Italian-PUD and Hindi-PUD treebanks, and from the whole of the UD Cantonese-HK treebank, which has only a test split (the bundled Cantonese models are trained on it, so its gold file is not held out). Except for the Classical Tibetan, the German, the Indonesian, the Turkish, the Italian and the Hindi file (see below), they are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the license of the source treebanks, not under the licenses above. For Classical_Chinese-Kyoto, the treebank's `LICENSE.txt` is CC BY-SA 4.0 while the metadata in its README says "License: PD"; its gold files follow `LICENSE.txt`. See [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md).
 
 ## French Training Data (CC BY-SA 4.0)
 
@@ -168,6 +168,17 @@ The bundled Italian models (`italian.model`, `italian_pos.model`) are trained on
 The changes: the CoNLL-U files are converted to tab-separated tokens, words are cut and tagged in one way, spaces are put in their places, and sentences are rewritten and added (see [Italian](language-support/italian.md#build-the-models)). UD Italian-ISDT, -VIT, -PoSTWITA and -ParTUT are not used, since their licenses (CC BY-NC-SA) allow no commercial use.
 
 The Italian file in `resources/eval/` has the 500 sentences of UD Italian-PUD that are from Wikipedia, and is licensed under CC BY-SA 3.0. No sentence of the other three is in this repository, since they are tweets, essays and speeches of single persons. The commands in [Italian](language-support/italian.md#pre-trained-models) rebuild their test data from the treebanks.
+
+## Hindi Training Data (CC BY-SA 3.0, CC BY-SA 4.0)
+
+The bundled Hindi models (`hindi.model`, `hindi_pos.model`) are trained on two texts. What was found, as of December 2026, on the rights to them:
+
+- **UD Hindi-PUD** (the 500 sentences from the news), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/): sentences of the news and of Wikipedia, translated for the treebank.
+- **`resources/train/hindi_wikipedia.tsv`**, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/): 11,000 lines from articles of the [Hindi Wikipedia](https://hi.wikipedia.org/), whose authors are in the history of each article. `resources/train/hindi_wikipedia_articles.txt` has the title of the article of each line. The changes: sentences are chosen, cut into words and tagged. The tags come from a tagger made from [MuRIL](https://huggingface.co/google/muril-base-cased) (Apache License 2.0) and the sentences of UD Hindi-PUD. See [`resources/train/README.md`](https://github.com/mosuka/litsea/blob/main/resources/train/README.md).
+
+UD Hindi-HDTB is not used for training, since its license (CC BY-NC-SA 4.0) allows no commercial use.
+
+The Hindi file in `resources/eval/` has the 500 sentences of UD Hindi-PUD that are from Wikipedia, and is licensed under CC BY-SA 3.0.
 
 ## Lao Training Data (CC BY 4.0)
 

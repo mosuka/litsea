@@ -517,6 +517,11 @@ typedef struct LitseaBinaryMetrics {
 #define LITSEA_LANGUAGE_ITALIAN 23
 
 /**
+ * Hindi.
+ */
+#define LITSEA_LANGUAGE_HINDI 24
+
+/**
  * Read it from each file: a corpus with a tab is separated by tabs.
  */
 #define LITSEA_CORPUS_FORMAT_AUTO 0

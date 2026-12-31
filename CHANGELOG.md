@@ -276,6 +276,23 @@
   `external_corpus` and `segment_into` benches run both models on
   `resources/le_avventure_di_pinocchio.txt` (Collodi, ~241 KB, Italian Wikisource).
 
+- Hindi (#539): `Language::Hindi` (`hindi`, `hi`) in the library, the CLI, the C API and the
+  ten bindings (`LITSEA_LANGUAGE_HINDI` = 24 in C, `Language.HINDI` in Python and Java), with
+  character types of its own for the Devanagari script. A mark is a word (`है` `।`), and so are the
+  parts around a hyphen (`माता` `-` `पिता`); an abbreviation keeps its period (`डॉ.`, `कि.मी.`). The
+  models are trained on the news of UD Hindi-PUD (CC BY-SA 3.0), 500 sentences, and on
+  `resources/train/hindi_wikipedia.tsv` (CC BY-SA 4.0), 11,000 lines of the Hindi Wikipedia that
+  MuRIL, a language model trained on the same news, tagged: the larger treebank of Hindi allows no
+  commercial use. With this file, the tagged word F1 on held-out news rose from 89.69% to
+  94.05%. `scripts/corpus/corpus_hindi.py` makes it. `models/hindi.model` (147 KB, tag-free, not
+  pruned) scores word F1 100.00% on the Wikipedia sentences of PUD, which are in
+  `resources/eval`, and `models/hindi_pos.model` (6.3 MB, `full`) tagged word F1 93.43%.
+  `litsea corpus convert --language hindi` cuts the abbreviations, ranges and amounts of the treebank
+  in one way, and `litsea corpus join` takes a danda (`।`) for the end of a sentence.
+  `scripts/corpus/download_udtreebank.sh` takes `hi`. The `external_corpus` and `segment_into`
+  benches run both models on `resources/chandrakanta_santati.txt` (Devaki Nandan Khatri, ~328 KB,
+  Hindi Wikisource).
+
 - The feature templates `KW1` and `KW2` (#442), which Hebrew and Turkish use: they read
   whether the parts of a run of letters are words that the model knows. A
   segmentation model of such a language has the words of its training corpus in a
@@ -290,8 +307,8 @@
 
   - `convert` reads one or more CoNLL-U files. It names the line of a file
     that is not CoNLL-U, and does not write over a treebank. With `--language
-    turkish`, `romanian` or `italian`, it cuts the words of these treebanks in one way (#476,
-    #466, #446), and with `czech` it puts the spaces of UD Czech-CAC in their places (#430)
+    turkish`, `romanian`, `italian` or `hindi`, it cuts the words of these treebanks in one way
+    (#476, #466, #446, #539), and with `czech` it puts the spaces of UD Czech-CAC in their places (#430)
   - `augment` makes the corpus of a language written with spaces more like
     real text: it attaches the punctuation of tokenized text (Vietnamese),
     rewrites sentences as typeset text (French, Spanish, Russian, German,
@@ -380,7 +397,7 @@
 - The English, Korean and Vietnamese models, for segmentation and POS, are
   trained with some of the training sentences joined into one line, as are the
   new French, Spanish, Portuguese, Russian, German, Persian, Indonesian,
-  Hebrew, Turkish, Romanian, Dutch, Czech and Italian ones (#501), and
+  Hebrew, Turkish, Romanian, Dutch, Czech, Italian and Hindi ones (#501), and
   cut the period that ends a sentence inside a line: `english.model` split `I went
   home. She stayed.` with `home.` as one word. On the test splits with up to five
   sentences per line, word F1 rose from 94.54% to 98.42% in English, from

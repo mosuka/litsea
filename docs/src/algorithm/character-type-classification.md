@@ -87,8 +87,8 @@ This distinction is important because the presence of a final consonant (받침)
 
 Unlike Japanese, Chinese and Korean, English classifies ASCII punctuation
 (minus the apostrophe) as `"P"` rather than leaving it as `"O"` — a
-deliberate difference that Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech and Italian share (`char_type('@')` is `"O"` for
-Japanese, Chinese, Korean, Classical Chinese and Cantonese but `"P"` for English, Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech and Italian). The apostrophe is split out into its own
+deliberate difference that Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian and Hindi share (`char_type('@')` is `"O"` for
+Japanese, Chinese, Korean, Classical Chinese and Cantonese but `"P"` for English, Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian and Hindi). The apostrophe is split out into its own
 type (`"Q"`) because it is the character-level marker of contractions and
 possessives (`do` + `n't`, `Google` + `'s`), and uppercase gets its own
 type (`"U"`) because it correlates with sentence-initial and proper-noun
@@ -291,6 +291,21 @@ Czech-Poetry from 88.70% to 88.93%, and lowered that on news by 0.12 points (iss
 Italian uses French's function and codes too (issue #446); see
 [Italian](../language-support/italian.md#character-types).
 
+## Hindi Character Types
+
+Hindi uses English's codes, for the classes that they have in the Latin script
+(`devanagari_char_type_id`, in `litsea/src/language/devanagari.rs` for other languages written in the
+Devanagari script; issue #539):
+
+| Code | Characters |
+|------|------------|
+| `"A"` | The letters, the vowel signs and the other signs of the script, and the zero-width joiner and non-joiner (U+200D, U+200C) |
+| `"N"` | The digits `०` to `९` |
+| `"P"` | The danda `।`, the double danda `॥` and the abbreviation sign `॰` |
+
+Every other character is classified by French's function. See
+[Hindi](../language-support/hindi.md#character-types).
+
 ## Classical Tibetan Character Types
 
 Classical Tibetan (`classical_tibetan_char_type_id`) has seven types:
@@ -338,5 +353,6 @@ themselves. See
 | `dutch` | 7 | none | all seven of French's |
 | `czech` | 8 | D | all seven of French's (A without the letters of D) |
 | `italian` | 7 | -- | all seven of French's |
+| `hindi` | 7 | -- | all seven of French's, with the characters of the Devanagari script |
 
 For how each language matches its characters and which feature templates it uses, see [How Languages Differ](../language-support/overview.md#how-languages-differ).

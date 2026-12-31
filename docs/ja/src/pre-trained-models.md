@@ -542,6 +542,24 @@ UD Turkish-PUD の Wikipedia の 500 文です。取り分けたデータでの�
 無いので、そのための文を足します。ゴールドファイルは、PUD の Wikipedia の半分です。設定の選び方とテキストの出所は
 [イタリア語](language-support/italian.md)を参照してください。
 
+### hindi.model
+
+| プロパティ | 値 |
+|----------|-------|
+| 言語 | ヒンディー語（हिन्दी） |
+| 学習コーパス | UD Hindi-PUD のニュース 500 文の語の切り方を揃えて 5 回入れたものと、ヒンディー語版 Wikipedia の 11,000 行。一部の行を 1 行につないだもの（空白保持 TSV コーパス、11,060 行） |
+| エポック数 | 10 |
+| 特徴量テンプレート | タグなし（pointwise）、ベースのテンプレート。WC、`TW`、`WD1` の特徴量なし |
+| 剪定後 | 剪定なし（5,326 特徴量） |
+| 単語 F1（held-out） | 100.00%（PUD の Wikipedia） |
+| 境界 F1（held-out） | 100.00%（PUD の Wikipedia） |
+| ファイルサイズ | 約 147 KB |
+
+ヒンディー語は空白を入れて書くため、このモデルは英語と同じく空白保持コーパスで学習・評価しています
+（issue #539）。空白から分からないのは、記号が語の一部かどうかです。`डॉ.` のピリオドは語の一部で、文末のピリオドは
+違います。ゴールドファイルは、PUD の Wikipedia の半分です。Wikipedia の文と、設定の選び方は
+[ヒンディー語](language-support/hindi.md)を参照してください。
+
 ## 学習手順
 
 各言語のページに、データのダウンロードから 2 つのモデルを作るまでの、コピーして流せる
@@ -580,6 +598,7 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 | [オランダ語](language-support/dutch.md#モデルを作る) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
 | [チェコ語](language-support/czech.md#モデルを作る) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
 | [イタリア語](language-support/italian.md#モデルを作る) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
+| [ヒンディー語](language-support/hindi.md#モデルを作る) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
 
 1 つのコーパスから、その言語の両方のモデルができます。`--pos` を付けなければ、
 `litsea train` はタグを使いません。ラオ語だけは、含む文の違う 2 つのコーパスがあります。
@@ -588,7 +607,7 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 できます（issue #504。Linux で確認）。`make check-models` は、全言語のコマンドを流して
 ファイルを `models/` と比べます。学習のコードやモデルを変えると、CI も同じ検査をします。
 `make check-models LANGUAGES="thai lao"` のように、言語を選ぶこともできます。
-16 の言語のコーパスの無作為な選択は
+17 の言語のコーパスの無作為な選択は
 シードで決まり、指定しなければ 0 です。別のシードではスコアが少し変わります。シード 0〜7
 では、`vietnamese.model` の test 分割での単語 F1 は 90.79%〜90.94% でした。
 
@@ -604,12 +623,12 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 既定で clone する UD リリース r2.19 から作ります。
 
 韓国語・英語・ベトナム語・フランス語・スペイン語・ポルトガル語・ロシア語・ドイツ語・
-ペルシア語・インドネシア語・ヘブライ語・トルコ語・ルーマニア語・オランダ語・チェコ語・イタリア語のコーパスは、最後に
-[`litsea corpus join`](litsea-cli/corpus.md#corpus-join) を通し、一部の文を 1 行につなぎます。韓国語とペルシア語以外は、その前に
+ペルシア語・インドネシア語・ヘブライ語・トルコ語・ルーマニア語・オランダ語・チェコ語・イタリア語・ヒンディー語のコーパスは、最後に
+[`litsea corpus join`](litsea-cli/corpus.md#corpus-join) を通し、一部の文を 1 行につなぎます。韓国語、ペルシア語、ヒンディー語以外は、その前に
 [`litsea corpus augment`](litsea-cli/corpus.md#corpus-augment) を通し、一部の文を
 書き換え、`Prof.` などの敬称のための文を足します（issue #501。[コーパスの準備](training-guide/preparing-corpus.md#ツリーバンクにないもの)を参照）。
 ヘブライ語では、代わりに一部の数を変えます。
-ロシア語、ドイツ語、ペルシア語、インドネシア語、ヘブライ語、トルコ語、ルーマニア語、オランダ語、チェコ語、イタリア語以外のエポック数と特徴量セットは、文をつなぎ、敬称のための文を足す前に、
+ロシア語、ドイツ語、ペルシア語、インドネシア語、ヘブライ語、トルコ語、ルーマニア語、オランダ語、チェコ語、イタリア語、ヒンディー語以外のエポック数と特徴量セットは、文をつなぎ、敬称のための文を足す前に、
 1 行 1 文のコーパスで選んだもので、選び直していません。
 
 ## タグなし（pointwise）モデル
@@ -681,8 +700,8 @@ UD Chinese-GSD の train 分割を学習データに含め、それぞれの側�
 設定はタグなしのモデルの中だけで選びました
 （[フランス語](language-support/french.md#設定の選び方)を参照）。
 古典チベット語、スペイン語、ポルトガル語、ロシア語、ドイツ語、ペルシア語、インドネシア語、
-ヘブライ語、トルコ語、ルーマニア語、オランダ語、チェコ語、イタリア語も同じで、`classical_tibetan.model`、`spanish.model`、`portuguese.model`、`russian.model`、
-`german.model`、`persian.model`、`indonesian.model`、`hebrew.model`、`turkish.model`、`romanian.model`、`dutch.model`、`czech.model`、`italian.model` はタグなしで同梱しており、設定はタグなしの
+ヘブライ語、トルコ語、ルーマニア語、オランダ語、チェコ語、イタリア語、ヒンディー語も同じで、`classical_tibetan.model`、`spanish.model`、`portuguese.model`、`russian.model`、
+`german.model`、`persian.model`、`indonesian.model`、`hebrew.model`、`turkish.model`、`romanian.model`、`dutch.model`、`czech.model`、`italian.model`、`hindi.model` はタグなしで同梱しており、設定はタグなしの
 モデルの中だけで選びました。
 ベトナム語は表にありません: セグメンターが空白の前後の 2 つのすき間を
 まとめて判定し、それには pointwise のモデルが必要なため、`vietnamese.model`
@@ -711,7 +730,7 @@ UD Chinese-GSD の train 分割を学習データに含め、それぞれの側�
 held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して `litsea evaluate` で測定した
 単語 / タグ付き単語 F1 です（[モデルの評価](training-guide/evaluating-models.md)を
 参照）。広東語の行は、`cantonese.model` と同じく、UD Cantonese-HK の文書を学習から
-除いて測ったもので、ラオ語の行は HVULao_NLP の test 分割で、フランス語の行は UD French-GSD の test 分割で、スペイン語の行は UD Spanish-GSD と Spanish-AnCora の test 分割で、ポルトガル語の行は UD Portuguese-Alienista と -Porttinari の test 分割で、ロシア語の行は UD Russian-GSD と -Taiga の test 分割で、ドイツ語の行は UD German-PUD と、UD German-GSD の test 分割で、ペルシア語の行は UD Persian-PerDT の test 分割で、インドネシア語の行は UD Indonesian-PUD と、UD Indonesian-GSD と -CSUI の test 分割で、ヘブライ語の行は UD Hebrew-IAHLTwiki と -IAHLTknesset の test 分割で、トルコ語の行は UD Turkish-PUD と、UD Turkish-BOUN の test 分割で、ルーマニア語の行は UD Romanian-RRT と -SiMoNERo の test 分割で、オランダ語の行は UD Dutch-LassySmall と -Alpino の test 分割で、チェコ語の行は UD Czech-PUD と、UD Czech-CAC の test 分割で、イタリア語の行は UD Italian-PUD と、UD Italian-ParlaMint、-MarkIT、-TWITTIRO の test 分割で、古典チベット語の行は `classical_tibetan.model` と同じく学習から除いたテキストで測ったものです。日本語や中国語のような言語は空白を使わずに表記される
+除いて測ったもので、ラオ語の行は HVULao_NLP の test 分割で、フランス語の行は UD French-GSD の test 分割で、スペイン語の行は UD Spanish-GSD と Spanish-AnCora の test 分割で、ポルトガル語の行は UD Portuguese-Alienista と -Porttinari の test 分割で、ロシア語の行は UD Russian-GSD と -Taiga の test 分割で、ドイツ語の行は UD German-PUD と、UD German-GSD の test 分割で、ペルシア語の行は UD Persian-PerDT の test 分割で、インドネシア語の行は UD Indonesian-PUD と、UD Indonesian-GSD と -CSUI の test 分割で、ヘブライ語の行は UD Hebrew-IAHLTwiki と -IAHLTknesset の test 分割で、トルコ語の行は UD Turkish-PUD と、UD Turkish-BOUN の test 分割で、ルーマニア語の行は UD Romanian-RRT と -SiMoNERo の test 分割で、オランダ語の行は UD Dutch-LassySmall と -Alpino の test 分割で、チェコ語の行は UD Czech-PUD と、UD Czech-CAC の test 分割で、イタリア語の行は UD Italian-PUD と、UD Italian-ParlaMint、-MarkIT、-TWITTIRO の test 分割で、ヒンディー語の行は UD Hindi-PUD で、古典チベット語の行は `classical_tibetan.model` と同じく学習から除いたテキストで測ったものです。日本語や中国語のような言語は空白を使わずに表記される
 ため、コーパスと実際の入力は同一のものです。ほかの言語のテキストには、語と語の間（韓国語、英語）、
 音節と音節の間（ベトナム語）、句と句の間（タイ語）などに空白があります。これらの言語（[言語間の違い](language-support/overview.md#言語間の違い)を参照）は
 **空白保持**コーパス（issue #198）で学習・評価して
@@ -756,7 +775,8 @@ dev split では 5 エポックと 20 エポックも互角でした（issue #46
 20 エポックにしても、dev split でのタグ付き単語 F1 は 0.02〜0.12 ポイントしか上がりませんでした
 （issue #432）。`czech_pos.model` は 10 エポックで、5 エポックと 20 エポックの値は、ニュースで
 0.03 ポイント以内の差でした（issue #430）。`italian_pos.model` も 10 エポックで、5 エポックと 20 エポックの値は、
-取り分けた文で 0.18 ポイント以内の差でした（issue #446）。再学習の際、
+取り分けた文で 0.18 ポイント以内の差でした（issue #446）。`hindi_pos.model` も 10 エポックで、
+取り分けたニュースでは 20 エポックの方が 0.12 ポイント高くなりました（issue #539）。再学習の際、
 一発の低エポック実行ではこのアーキテクチャの到達可能な品質を過小評価する
 ことになります
 （[方法論についての注記](algorithm/two-stage-tagging.md#方法論についての注記-十分な学習エポック数を使う)を参照）。
@@ -1223,6 +1243,24 @@ stage 1 は、`italian.model` と同じく `TW` と `WD1` を使います。特�
 取り分けた文で選びました（issue #446）: タグ付き単語 F1 で、`full` は `balanced` を 1.82〜2.21 ポイント
 上回りました。学習データは小さく、文を足す前で 74,620 語です。取り分けたニュースの語の 15% は、そこにありません。
 [イタリア語](language-support/italian.md#残る誤り)を参照してください。
+
+### hindi_pos.model
+
+| プロパティ | 値 |
+|----------|-------|
+| 言語 | ヒンディー語（हिन्दी） |
+| 学習コーパス | `hindi.model` のコーパス（UD Hindi-PUD のニュースを 5 回と、品詞を付けたヒンディー語版 Wikipedia の文、11,060 行、空白保持 TSV プロトコル） |
+| エポック数 | 10 |
+| stage-2 特徴量セット | `full` |
+| 単語 F1（held-out） | 100.00%（PUD の Wikipedia） |
+| タグ付き単語 F1（held-out） | 93.43%（PUD の Wikipedia） |
+| スループット | 未計測 |
+| ファイルサイズ | 約 6.3 MB |
+
+特徴量セットとエポック数は、学習から取り分けた PUD のニュースで選びました（issue #539）: タグ付き単語 F1 で、`full` は
+`balanced` を 1.41 ポイント上回りました。Wikipedia の文の品詞は、PUD のニュースで学習した言語モデルで付けたもので、
+取り分けたニュースのタグ付き単語 F1 は、これで 89.69% から 94.05% に上がりました。
+[ヒンディー語](language-support/hindi.md#品詞を付けた-wikipedia-の文)を参照してください。
 
 #### 使用方法
 

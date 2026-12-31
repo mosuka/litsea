@@ -1329,7 +1329,8 @@ fn test_help() {
         ),
         (
             &["corpus", "convert", "--help"],
-            "to cut its words in one way: turkish, romanian, czech, italian. The treebanks",
+            "to cut its words in one way: turkish, romanian, czech, italian, hindi. The \
+             treebanks",
         ),
         (
             &["corpus", "augment", "--help"],
@@ -2248,6 +2249,29 @@ fn test_corpus_convert_italian() {
     );
 }
 
+/// With `--language`, an abbreviation of Hindi keeps its period, and an amount
+/// and a range are several words.
+#[test]
+fn test_corpus_convert_hindi() {
+    let dir = TrainDir::new();
+    let treebank = "1\tडॉ\t_\tNOUN\t_\t_\t0\t_\t_\tSpaceAfter=No\n\
+                    2\t.\t_\tPUNCT\t_\t_\t0\t_\t_\t_\n\
+                    3\t$1.5\t_\tNUM\t_\t_\t0\t_\t_\t_\n\
+                    4\t2013-2014\t_\tNUM\t_\t_\t0\t_\t_\tSpaceAfter=No\n\
+                    5\t।\t_\tPUNCT\t_\t_\t0\t_\t_\t_\n\n";
+    let treebank = dir.write("hi.conllu", treebank);
+    for language in ["hindi", "hi"] {
+        let (corpus, stderr) = dir.corpus(&["convert", "-l", language, &treebank], "out.tsv");
+        assert_eq!(
+            corpus,
+            "डॉ./NOUN\t \t$/SYM\t1.5/NUM\t \t2013/NUM\t-/PUNCT\t2014/NUM\t।/PUNCT\n"
+        );
+        assert_eq!(stderr, "Sentences: 1\nLeft out: 0\n");
+    }
+    let (corpus, _) = dir.corpus(&["convert", &treebank], "out.tsv");
+    assert_eq!(corpus, "डॉ/NOUN\t./PUNCT\t \t$1.5/NUM\t \t2013-2014/NUM\t।/PUNCT\n");
+}
+
 #[test]
 fn test_corpus_convert_errors() {
     let dir = TrainDir::new();
@@ -2269,7 +2293,7 @@ fn test_corpus_convert_errors() {
         (
             &["-l", "fr", &*treebank],
             "a treebank of french needs no language, only one of turkish, romanian, czech, \
-             italian",
+             italian, hindi",
         ),
         (&["-l", "xx", &*treebank], "Unsupported language: 'xx'"),
     ] {

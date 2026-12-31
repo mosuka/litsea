@@ -293,6 +293,19 @@ Dopo   l' esame   il   dott.   Rossi   vuole   andar se ne .
 An elided word keeps its apostrophe (`l'`) and an abbreviation its period (`dott.`), and each
 pronoun after a verb is a word of its own (`andar`, `se`, `ne`).
 
+**Hindi:**
+
+```sh
+echo "डॉ. शर्मा अपने माता-पिता के साथ दिल्ली गए।" | litsea segment ./models/hindi.model
+```
+
+```text
+डॉ.   शर्मा   अपने   माता - पिता   के   साथ   दिल्ली   गए ।
+```
+
+An abbreviation keeps its period (`डॉ.`), and the danda at the end of a sentence (`।`) and a hyphen are
+words of their own.
+
 **Classical Tibetan:**
 
 ```sh

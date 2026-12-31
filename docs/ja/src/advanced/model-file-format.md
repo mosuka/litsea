@@ -128,6 +128,7 @@ bias + sum(weights of the features of the position)
 | dutch.model | 約 164 KB | UD Dutch-LassySmall + Dutch-Alpino（60 文を除く） |
 | czech.model | 約 52 KB | UD Czech-CAC + UD Czech-PUD のニュース |
 | italian.model | 約 235 KB | UD Italian-TWITTIRO + Italian-MarkIT + Italian-ParlaMint + Italian-PUD のニュース |
+| hindi.model | 約 147 KB | UD Hindi-PUD のニュース + 品詞を付けたヒンディー語版 Wikipedia の文 |
 | japanese_pos.model | 約 8.2 MB | UD Japanese-GSD（品詞） |
 | chinese_pos.model | 約 12 MB | UD Chinese-GSD + Chinese-GSDSimp（品詞） |
 | korean_pos.model | 約 4.1 MB | UD Korean-GSD（品詞） |
@@ -151,6 +152,7 @@ bias + sum(weights of the features of the position)
 | dutch_pos.model | 約 4.8 MB | UD Dutch-LassySmall + Dutch-Alpino（60 文を除く）（品詞） |
 | czech_pos.model | 約 9.1 MB | UD Czech-CAC + UD Czech-PUD のニュース（品詞） |
 | italian_pos.model | 約 2.5 MB | UD Italian-TWITTIRO + Italian-MarkIT + Italian-ParlaMint + Italian-PUD のニュース（品詞） |
+| hindi_pos.model | 約 6.3 MB | UD Hindi-PUD のニュース + 品詞を付けたヒンディー語版 Wikipedia の文（品詞） |
 
 単語分割モデル（`<language>.model`。[事前学習済みモデル](../pre-trained-models.md)を参照）は約 86 KB〜3.7 MB で、アプリケーションへの直接埋め込みや HTTP 配信に十分な小ささです。品詞モデル（`*_pos.model`）は、語彙表とタグごとの重みも持つので、数メガバイト以上になります。
 

@@ -12,6 +12,7 @@ mod conllu;
 mod convert;
 mod czech;
 mod diacritics;
+mod hindi;
 mod italian;
 mod join;
 mod mend;

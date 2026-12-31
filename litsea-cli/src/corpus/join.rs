@@ -11,7 +11,7 @@ use super::random::Random;
 use super::{Line, Token, lines, parse_fraction, read_spaced, write};
 
 /// Marks that end a sentence.
-const FINAL: [char; 8] = ['.', '?', '!', '…', '。', '！', '？', '؟'];
+const FINAL: [char; 9] = ['.', '?', '!', '…', '。', '！', '？', '؟', '।'];
 /// Closing marks that may follow them.
 const CLOSING: [&str; 10] = ["\"", "'", "”", "’", "»", ")", "]", "」", "』", "）"];
 
@@ -155,6 +155,7 @@ mod tests {
             ("a\t.", true),
             ("a\t?!", true),
             ("a\t؟\t»", true),
+            ("a\t।", true),
             ("etc.", true),
             ("a\t…\t»", true),
             ("a\t。\t」\t）", true),

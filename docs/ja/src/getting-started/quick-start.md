@@ -151,6 +151,12 @@ echo "Dne 31. října přijel dr. Novák, je-li to pravda." | litsea segment ./m
 echo "Dopo l'esame il dott. Rossi vuole andarsene." | litsea segment ./models/italian.model
 ```
 
+**ヒンディー語:**
+
+```sh
+echo "डॉ. शर्मा अपने माता-पिता के साथ दिल्ली गए।" | litsea segment ./models/hindi.model
+```
+
 ### 品詞推定付き分割
 
 [品詞モデル](../algorithm/two-stage-tagging.md)（`<language>_pos.model`）を使うと、`segment` は語に品詞タグも付けます:

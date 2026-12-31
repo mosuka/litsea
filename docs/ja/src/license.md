@@ -24,7 +24,7 @@ All rights reserved.
 
 ## 評価データ（CC BY-SA 4.0）
 
-`resources/eval/` の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD、Classical_Chinese-Kyoto、Vietnamese-VTB、French-GSD、Spanish-GSD、Portuguese-Alienista、Russian-GSD、German-PUD、Indonesian-PUD、Hebrew-IAHLTwiki、Turkish-PUD、Romanian-RRT、Dutch-LassySmall、Czech-PUD、Italian-PUD の各ツリーバンクのテスト分割と、テスト分割しかない UD Cantonese-HK ツリーバンクの全体から作成したものです（同梱の広東語のモデルはこの全体で学習しているので、そのゴールドファイルは held-out ではありません）。古典チベット語、ドイツ語、インドネシア語、トルコ語、イタリア語のファイル（下を参照）を除き、これらは上記のライセンスではなく、元のツリーバンクのライセンスである [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) の下でライセンスされています。Classical_Chinese-Kyoto では、ツリーバンクの `LICENSE.txt` は CC BY-SA 4.0 ですが、README のメタデータには "License: PD" とあります。そのゴールドファイルは `LICENSE.txt` に従います。詳細は [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md) を参照してください。
+`resources/eval/` の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD、Classical_Chinese-Kyoto、Vietnamese-VTB、French-GSD、Spanish-GSD、Portuguese-Alienista、Russian-GSD、German-PUD、Indonesian-PUD、Hebrew-IAHLTwiki、Turkish-PUD、Romanian-RRT、Dutch-LassySmall、Czech-PUD、Italian-PUD、Hindi-PUD の各ツリーバンクのテスト分割と、テスト分割しかない UD Cantonese-HK ツリーバンクの全体から作成したものです（同梱の広東語のモデルはこの全体で学習しているので、そのゴールドファイルは held-out ではありません）。古典チベット語、ドイツ語、インドネシア語、トルコ語、イタリア語、ヒンディー語のファイル（下を参照）を除き、これらは上記のライセンスではなく、元のツリーバンクのライセンスである [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) の下でライセンスされています。Classical_Chinese-Kyoto では、ツリーバンクの `LICENSE.txt` は CC BY-SA 4.0 ですが、README のメタデータには "License: PD" とあります。そのゴールドファイルは `LICENSE.txt` に従います。詳細は [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md) を参照してください。
 
 ## フランス語の学習データ（CC BY-SA 4.0）
 
@@ -168,6 +168,17 @@ UD Spanish-AnCora は、バルセロナ大学の AnCora コーパスを変換し
 変更した点は次のとおりです。CoNLL-U ファイルをタブ区切りのトークンに変換し、語の切り方と品詞を揃え、空白の位置を直し、文を書き換え、文を足しています（[イタリア語](language-support/italian.md#モデルを作る)を参照）。UD Italian-ISDT、-VIT、-PoSTWITA、-ParTUT は、ライセンス（CC BY-NC-SA）が商用利用を認めていないので、使っていません。
 
 `resources/eval/` のイタリア語のファイルは、UD Italian-PUD のうち Wikipedia の 500 文で、ライセンスは CC BY-SA 3.0 です。ほかの 3 つの文は、ツイート、作文、個人の発言なので、このリポジトリに置いていません。採点に使った文は、[イタリア語](language-support/italian.md#学習済みモデル)のコマンドで、ツリーバンクから作り直せます。
+
+## ヒンディー語の学習データ（CC BY-SA 3.0、CC BY-SA 4.0）
+
+同梱のヒンディー語のモデル（`hindi.model`、`hindi_pos.model`）は、2 つのテキストで学習しています。その権利について、2026 年 12 月の時点で分かったことは次のとおりです:
+
+- **UD Hindi-PUD**（ニュースの 500 文）、[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/): ニュースと Wikipedia の文を、このツリーバンクのために翻訳したものです。
+- **`resources/train/hindi_wikipedia.tsv`**、[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/): [ヒンディー語版 Wikipedia](https://hi.wikipedia.org/) の記事から取った 11,000 行で、著者は各記事の履歴にあります。各行の記事の題は `resources/train/hindi_wikipedia_articles.txt` にあります。変更した点は、文を選び、語に切り、品詞を付けたことです。品詞は、[MuRIL](https://huggingface.co/google/muril-base-cased)（Apache License 2.0）と UD Hindi-PUD の文から作ったモデルで付けました。[`resources/train/README.md`](https://github.com/mosuka/litsea/blob/main/resources/train/README.md) を参照してください。
+
+UD Hindi-HDTB は、ライセンス（CC BY-NC-SA 4.0）が商用利用を認めていないので、学習に使っていません。
+
+`resources/eval/` のヒンディー語のファイルは、UD Hindi-PUD のうち Wikipedia の 500 文で、ライセンスは CC BY-SA 3.0 です。
 
 ## ラオ語の学習データ（CC BY 4.0）
 

@@ -72,11 +72,11 @@ The corpora of some bundled models have further steps:
   corpus of UD Turkish-BOUN, with sentences for abbreviations and other numbers, and the
   Romanian one, with sentences for abbreviations and attached words. The Romanian and the Czech
   corpus have each sentence again without its diacritics.
-- The words of the Turkish, the Romanian and the Italian treebanks are cut in one way first, with
-  `litsea corpus convert -l turkish`, `-l romanian` and `-l italian` (see [Preparing a
-  Corpus](training-guide/preparing-corpus.md#words-that-are-not-cut-in-one-way-turkish-romanian-italian)). The
+- The words of the Turkish, the Romanian, the Italian and the Hindi treebanks are cut in one way
+  first, with `litsea corpus convert -l turkish`, `-l romanian`, `-l italian` and `-l hindi` (see [Preparing a
+  Corpus](training-guide/preparing-corpus.md#words-that-are-not-cut-in-one-way-turkish-romanian-italian-hindi)). The
   spaces of UD Czech-CAC are put in their places with `-l czech`.
-- Those fourteen, the Korean and the Persian one then pass through `litsea corpus join`, which
+- Those fourteen, the Korean, the Persian and the Hindi one then pass through `litsea corpus join`, which
   puts some of the sentences into one line (see [Preparing a
   Corpus](training-guide/preparing-corpus.md#several-sentences-per-line)).
 - The Classical Chinese corpus adds the same text as paragraphs after the
@@ -85,6 +85,9 @@ The corpora of some bundled models have further steps:
 - Some corpora join several treebanks: two for Chinese, Spanish, Russian, Hebrew,
   Romanian, Dutch and Czech,
   three for French and Indonesian, four for Turkish and Italian and six for Portuguese.
+- The Hindi corpus has the 500 sentences of UD Hindi-PUD that are from the news five times, and then
+  11,000 lines of the Hindi Wikipedia that a language model tagged, which are in `resources/train/`
+  (see [Hindi](language-support/hindi.md#tagged-text-of-the-wikipedia)).
 - The Russian corpus has UD Russian-GSD and the short texts of UD
   Russian-Taiga three times, after the books of Taiga.
 - The German corpus leaves out the news of UD German-GSD, and the Romanian one three of the
@@ -96,6 +99,8 @@ The corpora of some bundled models have further steps:
 - The Lao corpus comes from HVULao_NLP through `scripts/corpus/corpus_hvulao.py`,
   and the Classical Tibetan corpus from Tibetan in Digital Communication
   through `scripts/corpus/corpus_tibetan.py`, rather than from a treebank.
+- The Hindi corpus is the news of UD Hindi-PUD five times, followed by the tagged sentences of
+  the Hindi Wikipedia in `resources/train/hindi_wikipedia.tsv`.
 
 The page of each language has the commands that make its bundled models, to copy
 and run; [Training Procedure](pre-trained-models.md#training-procedure) has the

@@ -60,6 +60,8 @@ pub const LITSEA_LANGUAGE_DUTCH: LitseaLanguage = 21;
 pub const LITSEA_LANGUAGE_CZECH: LitseaLanguage = 22;
 /// Italian.
 pub const LITSEA_LANGUAGE_ITALIAN: LitseaLanguage = 23;
+/// Hindi.
+pub const LITSEA_LANGUAGE_HINDI: LitseaLanguage = 24;
 
 /// The names of the languages, as text that ends with a NUL, in the order of
 /// their numbers.
@@ -229,6 +231,7 @@ mod tests {
             ("NL", LITSEA_LANGUAGE_DUTCH),
             ("CS", LITSEA_LANGUAGE_CZECH),
             ("IT", LITSEA_LANGUAGE_ITALIAN),
+            ("HI", LITSEA_LANGUAGE_HINDI),
         ] {
             let mut language = 0;
             // SAFETY: the pointers are those of this test.

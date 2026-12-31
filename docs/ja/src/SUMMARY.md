@@ -45,6 +45,7 @@
   - [オランダ語](language-support/dutch.md)
   - [チェコ語](language-support/czech.md)
   - [イタリア語](language-support/italian.md)
+  - [ヒンディー語](language-support/hindi.md)
   - [新しい言語の追加](language-support/adding-a-new-language.md)
 
 # litsea (ライブラリ)

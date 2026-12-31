@@ -20,11 +20,13 @@ mod classical_chinese;
 mod classical_tibetan;
 mod cyrillic;
 mod czech;
+mod devanagari;
 mod dutch;
 mod english;
 mod french;
 mod german;
 mod hebrew;
+mod hindi;
 mod indonesian;
 mod italian;
 mod japanese;
@@ -206,6 +208,13 @@ pub enum Language {
     /// a hyphen and a range are kept whole, and an abbreviation keeps its period
     /// (issue #446).
     Italian,
+    /// Hindi (हिन्दी): words are written with spaces between them. The letters,
+    /// vowel signs, digits and marks of Devanagari have the character types of
+    /// the Latin ones. A mark is cut from its word (`है|।`), a sign of a currency
+    /// or of a percentage from its number, and the parts around a hyphen from
+    /// each other (`माता|-|पिता`), also those of a range. An abbreviation keeps
+    /// its period (`डॉ.`, `कि.मी.`) (issue #539).
+    Hindi,
 }
 
 impl fmt::Display for Language {
@@ -261,6 +270,7 @@ impl Language {
         Language::Dutch,
         Language::Czech,
         Language::Italian,
+        Language::Hindi,
     ];
 
     /// Returns the settings of the language.
@@ -292,6 +302,7 @@ impl Language {
             Language::Dutch => &dutch::SPEC,
             Language::Czech => &czech::SPEC,
             Language::Italian => &italian::SPEC,
+            Language::Hindi => &hindi::SPEC,
         }
     }
 
