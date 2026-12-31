@@ -72,11 +72,12 @@ The corpora of some bundled models have further steps:
   corpus of UD Turkish-BOUN, with sentences for abbreviations and other numbers, and the
   Romanian one, with sentences for abbreviations and attached words. The Romanian and the Czech
   corpus have each sentence again without its diacritics.
-- The words of the Turkish, the Romanian, the Italian and the Hindi treebanks are cut in one way
-  first, with `litsea corpus convert -l turkish`, `-l romanian`, `-l italian` and `-l hindi` (see [Preparing a
-  Corpus](training-guide/preparing-corpus.md#words-that-are-not-cut-in-one-way-turkish-romanian-italian-hindi)). The
+- The words of the Turkish, the Romanian, the Italian, the Hindi and the Arabic treebanks are cut in
+  one way first, with `litsea corpus convert -l turkish`, `-l romanian`, `-l italian`, `-l hindi` and
+  `-l arabic` (see [Preparing a
+  Corpus](training-guide/preparing-corpus.md#words-that-are-not-cut-in-one-way-turkish-romanian-italian-hindi-arabic)). The
   spaces of UD Czech-CAC are put in their places with `-l czech`.
-- Those fourteen, the Korean, the Persian and the Hindi one then pass through `litsea corpus join`, which
+- Those fourteen, the Korean, the Persian, the Hindi and the Arabic one then pass through `litsea corpus join`, which
   puts some of the sentences into one line (see [Preparing a
   Corpus](training-guide/preparing-corpus.md#several-sentences-per-line)).
 - The Classical Chinese corpus adds the same text as paragraphs after the
@@ -88,6 +89,9 @@ The corpora of some bundled models have further steps:
 - The Hindi corpus has the 500 sentences of UD Hindi-PUD that are from the news five times, and then
   11,000 lines of the Hindi Wikipedia that a language model tagged, which are in `resources/train/`
   (see [Hindi](language-support/hindi.md#tagged-text-of-the-wikipedia)).
+- The Arabic corpus has the 500 sentences of UD Arabic-PUD that are from the news ten times, and then
+  11,000 lines of the Arabic Wikipedia and 5,000 of Tatoeba that a language model cut and
+  tagged, which are in `resources/train/` (see [Arabic](language-support/arabic.md#tagged-text)).
 - The Russian corpus has UD Russian-GSD and the short texts of UD
   Russian-Taiga three times, after the books of Taiga.
 - The German corpus leaves out the news of UD German-GSD, and the Romanian one three of the

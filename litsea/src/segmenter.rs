@@ -2122,6 +2122,42 @@ mod tests {
         }
     }
 
+    /// Arabic sentences for the packed-path tests (#540): conjunctions,
+    /// prepositions and pronouns written together with a word, a title, an era
+    /// after a number, digits of both kinds, a range, a percentage and an amount,
+    /// quotation marks of two kinds, a tatweel before a number, vowel marks, a
+    /// letter with a hamza as one character and as two, Latin letters, two
+    /// sentences, a run of two spaces, a tab, spaces at both ends and a single
+    /// character.
+    const ARABIC_SENTENCES: [&str; 10] = [
+        "وقال د. سامي إنه سيكتب لهم رسالة بعد عودته إلى بيته.",
+        "«هل قرأتَ الكتاب؟»، سألها، \"نعم؛ وبسرعة!\"",
+        "في 2018-2019 بلغت الأرباح 35% أي 1,500 دولار (٣٥٪).",
+        "ولد عام 1973م، ونُشر سنة 1430هـ في الـ84 بـ25 صفحة",
+        "ذهب إلى المدرسة. ثم عاد إلى بيته.",
+        "بَيْتٌ وَبِكِتَابِهِ مُحَمَّدٌ",
+        "ا\u{0654}حمد وأحمد، مسؤول ومسو\u{0654}ول",
+        "شركة Google وMicrosoft لها فيتامين C.",
+        "  مسافتان\tوعلامة ",
+        "و",
+    ];
+
+    #[test]
+    fn test_segment_differential_arabic_models() {
+        // arabic.model is tag-free with TW, WD1 and KW rows and no WC, QW or SY
+        // rows (#540); arabic_pos.model has them in stage 1 next to the tag features.
+        for (name, tagged) in [("arabic.model", false), ("arabic_pos.model", true)] {
+            let segmenter = Segmenter::new(open(name));
+            let p = &segmenter.packed;
+            assert_eq!(p.has_tag_features, tagged, "{name}");
+            assert!(p.wc.is_empty() && !p.tw.is_empty() && p.qw.is_empty(), "{name}");
+            assert!(p.sy.is_empty() && !p.wd.is_empty() && !p.kw.is_empty(), "{name}");
+            assert_segment_matches_reference(&segmenter, &ARABIC_SENTENCES);
+            assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+            assert_segment_into_matches(&segmenter, &ARABIC_SENTENCES);
+        }
+    }
+
     /// Russian sentences for the packed-path tests (#467): words with a
     /// hyphen, guillemets and a dash after a no-break space, an address and a
     /// title, two sentences, a decimal comma, й and ё as a letter and a
@@ -3845,9 +3881,9 @@ mod tests {
         // #357: in English, Vietnamese, Korean, French (#437), Spanish (#474),
         // Portuguese (#465), Russian (#467), German (#439), Persian (#463),
         // Indonesian (#444), Hebrew (#442), Turkish (#476), Romanian (#466),
-        // Dutch (#432), Czech (#430), Italian (#446) and Hindi (#539) an occurrence
-        // must start and end at a unit boundary; SPLIT_ALL makes every character a
-        // token, so an applied word is the only multi-character token.
+        // Dutch (#432), Czech (#430), Italian (#446), Hindi (#539) and Arabic (#540)
+        // an occurrence must start and end at a unit boundary; SPLIT_ALL makes every
+        // character a token, so an applied word is the only multi-character token.
         let split = |language: Language, words: &[&str], gate: Option<f64>, text: &str| {
             let segmenter = synthetic_segmenter(language, SPLIT_ALL)
                 .with_user_dictionary(dictionary(words, gate));
@@ -3876,6 +3912,7 @@ mod tests {
             Language::Czech,
             Language::Italian,
             Language::Hindi,
+            Language::Arabic,
         ] {
             let tag = format!("{language:?}");
             // At the sentence edges, next to spaces and punctuation: applied.
@@ -4003,6 +4040,21 @@ mod tests {
             "Hindi marks",
             split(Language::Hindi, &["कर"], None, "कर। कर-कर कर॥"),
             &["कर", "।", " ", "कर", "-", "कर", " ", "कर", "॥"],
+        );
+        // Arabic: what is written together with the word and a vowel mark are of the
+        // unit, and a comma and a quotation mark are not (#540).
+        check(
+            "Arabic clitics",
+            split(Language::Arabic, &["بيت"], None, "بيت وبيت بيتي بيت\u{064C}"),
+            &[
+                "بيت", " ", "و", "ب", "ي", "ت", " ", "ب", "ي", "ت", "ي", " ", "ب", "ي", "ت",
+                "\u{064C}",
+            ],
+        );
+        check(
+            "Arabic marks",
+            split(Language::Arabic, &["بيت"], None, "بيت، (بيت) «بيت»؟"),
+            &["بيت", "،", " ", "(", "بيت", ")", " ", "«", "بيت", "»", "؟"],
         );
         // French: an accented letter is a letter of the unit; an elided
         // word's apostrophe and a narrow no-break space are not.

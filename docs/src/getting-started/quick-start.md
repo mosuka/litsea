@@ -157,6 +157,12 @@ echo "Dopo l'esame il dott. Rossi vuole andarsene." | litsea segment ./models/it
 echo "डॉ. शर्मा अपने माता-पिता के साथ दिल्ली गए।" | litsea segment ./models/hindi.model
 ```
 
+**Arabic:**
+
+```sh
+echo "وقال د. سامي إنه سيكتب لهم رسالة بعد عودته إلى بيته." | litsea segment ./models/arabic.model
+```
+
 ### POS Tagging
 
 With a [POS model](../algorithm/two-stage-tagging.md) (`<language>_pos.model`), `segment` gives each word its POS tag too:

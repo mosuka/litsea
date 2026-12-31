@@ -46,6 +46,7 @@
   - [Czech](language-support/czech.md)
   - [Italian](language-support/italian.md)
   - [Hindi](language-support/hindi.md)
+  - [Arabic](language-support/arabic.md)
   - [Adding a New Language](language-support/adding-a-new-language.md)
 
 # litsea (Library)

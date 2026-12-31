@@ -30,7 +30,7 @@ UPOS tag, so the corpus trains both kinds of model.
 |--------|-------------|---------|
 | `--format <FORMAT>` | What separates the words: `tsv` (tabs, with a word `" "` for every space of the text) or `space` (the spaces of the text are lost) | `tsv` |
 | `--paragraphs` | Write one paragraph per line instead of one sentence. A paragraph starts at a `# newpar` or `# newdoc` comment | |
-| `-l`, `--language <LANGUAGE>` | Cut the words of a treebank of this language in one way, `turkish`, `romanian`, `italian` or `hindi`, or put the spaces of its text in their places, `czech`. Any other language is an error, since its treebanks need no option (see below) | |
+| `-l`, `--language <LANGUAGE>` | Cut the words of a treebank of this language in one way, `turkish`, `romanian`, `italian`, `hindi` or `arabic`, or put the spaces of its text in their places, `czech`. Any other language is an error, since its treebanks need no option (see below) | |
 
 For a treebank with this sentence:
 
@@ -98,6 +98,11 @@ Italian-MarkIT lose their wrong spaces, and some words of UD Italian-PUD, such a
 UD Hindi-PUD has some abbreviations and ranges as one word and some as two or more. With `-l hindi`,
 `डॉ.` and `कि.मी.` are one word everywhere, and `2009-10`, `35%` and `$100` are cut at their marks (see
 [Hindi](../language-support/hindi.md#one-way-to-cut)).
+
+UD Arabic-PUD has some words written together as one word and some as two. With `-l arabic`, `بما` is two
+words (`ب`, `ما`) everywhere and `فيما` and `مما` are one, a number is cut from the letters next to it
+(`الـ84`), and `د.` and `ق.م.` keep their periods (see
+[Arabic](../language-support/arabic.md#one-way-to-cut)).
 
 ## corpus augment
 

@@ -23,7 +23,7 @@ Bias: 0
 ```
 
 The model of a language with [`KW`
-features](../algorithm/feature-extraction.md#language-specific-features) (Hebrew and Turkish)
+features](../algorithm/feature-extraction.md#language-specific-features) (Hebrew, Turkish and Arabic)
 also has a line `Known words:`, with the number of its words.
 
 `Tag-free: yes` is a model that decides every boundary without the ones

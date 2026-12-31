@@ -22,8 +22,8 @@ Tag-free: no
 Bias: 0
 ```
 
-[`KW` 特徴量](../algorithm/feature-extraction.md#言語固有の特徴量)を使う言語（ヘブライ語と
-トルコ語）のモデルには、知っている語の数を示す `Known words:` の行もあります。
+[`KW` 特徴量](../algorithm/feature-extraction.md#言語固有の特徴量)を使う言語（ヘブライ語、
+トルコ語、アラビア語）のモデルには、知っている語の数を示す `Known words:` の行もあります。
 
 `Tag-free: yes` は、前の境界判定を参照せずに、それぞれの境界を判定するモデルです
 （[タグなし（pointwise）モデル](../pre-trained-models.md#タグなしpointwiseモデル)を参照）。

@@ -293,7 +293,24 @@
   benches run both models on `resources/chandrakanta_santati.txt` (Devaki Nandan Khatri, ~328 KB,
   Hindi Wikisource).
 
-- The feature templates `KW1` and `KW2` (#442), which Hebrew and Turkish use: they read
+- Arabic (#540): `Language::Arabic` (`arabic`, `ar`) in the library, the CLI, the C API and the
+  ten bindings (`LITSEA_LANGUAGE_ARABIC` = 25 in C, `Language.ARABIC` in Python and Java), with
+  the character types of Persian and the templates of Hebrew. A conjunction, a preposition and a pronoun
+  that are written together with a word are words of their own (`وبكتابه` is `و` `ب` `كتاب` `ه`), and the
+  article is not. The models are trained on the news of UD Arabic-PUD (CC BY-SA 3.0), 500 sentences,
+  on `resources/train/arabic_wikipedia.tsv` (CC BY-SA 4.0), 11,000 lines of the Arabic Wikipedia, and on
+  `resources/train/arabic_tatoeba.tsv` (CC BY 2.0 FR), 5,000 sentences of Tatoeba. CAMeLBERT, a language
+  model trained on the same news, cut and tagged these two with the help of a dictionary: the larger
+  treebank of Arabic allows no commercial use. With them, the tagged word F1 on held-out news rose from
+  85.53% to 92.67%. `scripts/corpus/corpus_arabic.py` makes them. `models/arabic.model`
+  (2.0 MB, tag-free, not pruned) scores word F1 99.55% on the Wikipedia sentences of PUD, which are
+  in `resources/eval`, and `models/arabic_pos.model` (7.5 MB, `full`) tagged word F1 93.16%.
+  `litsea corpus convert --language arabic` cuts the words of the treebank in one way.
+  `scripts/corpus/download_udtreebank.sh` takes `ar`. The `external_corpus` and `segment_into`
+  benches run both models on `resources/al_ajniha_al_mutakassira.txt` (Kahlil Gibran, ~167 KB,
+  Arabic Wikisource).
+
+- The feature templates `KW1` and `KW2` (#442), which Hebrew, Turkish and Arabic use: they read
   whether the parts of a run of letters are words that the model knows. A
   segmentation model of such a language has the words of its training corpus in a
   `[words]` section, a POS model uses its lexicon, and the words of a user
@@ -307,8 +324,8 @@
 
   - `convert` reads one or more CoNLL-U files. It names the line of a file
     that is not CoNLL-U, and does not write over a treebank. With `--language
-    turkish`, `romanian`, `italian` or `hindi`, it cuts the words of these treebanks in one way
-    (#476, #466, #446, #539), and with `czech` it puts the spaces of UD Czech-CAC in their places (#430)
+    turkish`, `romanian`, `italian`, `hindi` or `arabic`, it cuts the words of these treebanks in
+    one way (#476, #466, #446, #539, #540), and with `czech` it puts the spaces of UD Czech-CAC in their places (#430)
   - `augment` makes the corpus of a language written with spaces more like
     real text: it attaches the punctuation of tokenized text (Vietnamese),
     rewrites sentences as typeset text (French, Spanish, Russian, German,
@@ -397,7 +414,7 @@
 - The English, Korean and Vietnamese models, for segmentation and POS, are
   trained with some of the training sentences joined into one line, as are the
   new French, Spanish, Portuguese, Russian, German, Persian, Indonesian,
-  Hebrew, Turkish, Romanian, Dutch, Czech, Italian and Hindi ones (#501), and
+  Hebrew, Turkish, Romanian, Dutch, Czech, Italian, Hindi and Arabic ones (#501), and
   cut the period that ends a sentence inside a line: `english.model` split `I went
   home. She stayed.` with `home.` as one word. On the test splits with up to five
   sentences per line, word F1 rose from 94.54% to 98.42% in English, from

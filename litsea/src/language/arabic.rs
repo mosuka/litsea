@@ -1,9 +1,50 @@
-//! The character types of the languages written in the Arabic script, first
-//! Persian (issue #463). They are those of [`latin`](super::latin), with the
-//! letters, digits and marks of the script in the classes of the Latin ones.
+//! Arabic, and the character types of the languages written in the Arabic script,
+//! which Persian (issue #463) has, too. They are those of
+//! [`latin`](super::latin), with the letters, digits and marks of the script in
+//! the classes of the Latin ones.
 
 use super::char_class::{DIGIT_TYPE_ID, LATIN_TYPE_ID, PUNCT_TYPE_ID};
+use super::english::TYPE_CODES;
 use super::latin::latin_char_type_id;
+use super::spec::LanguageSpec;
+use crate::packed_model::TemplateSet;
+
+/// The settings of Arabic.
+pub(super) static SPEC: LanguageSpec = LanguageSpec {
+    name: "arabic",
+    code: "ar",
+    type_codes: TYPE_CODES,
+    classify: arabic_char_type_id,
+    // Many people write `ا` for `أ` and `إ`, and `ى` for a final `ي`. With one
+    // letter for each in all text, the Tagged Word F1 on held-out news was 92.4%
+    // in every spelling. With some of the training lines in other spellings
+    // instead, it was 92.7% for the text as it is, 91.8% without hamzas and
+    // 92.3% for the final letters, and nothing has to be rewritten (issue #540).
+    rewrite: None,
+    space_type_id: Some(5),
+    syllable_mark_type_id: None,
+    // Many nouns start inside a unit, after a conjunction or a preposition. As in
+    // Hebrew, a user word is forced at the edges of a unit only, and `KW1` and
+    // `KW2` know it elsewhere.
+    user_words_at_unit_boundaries: true,
+    // On held-out news of UD Arabic-PUD (issue #540), the Tagged Word F1 was
+    // 92.19% with `TW*`, 92.35% with `WD1` too, and 92.67% with all three, and
+    // the Word F1 98.59%, 98.76% and 99.08%. `QW*` gained nothing and made the
+    // models larger.
+    templates: TemplateSet {
+        wc: false,
+        tw: true,
+        qw: false,
+        sy: false,
+        sy_wide: false,
+        wd: true,
+        kw: true,
+        unit_marks: false,
+    },
+    // A space is a word boundary in Arabic: no token of the UD treebanks
+    // contains one.
+    joint_spaces: false,
+};
 
 /// Character type classification for the Arabic script, returning ids of
 /// English's [`TYPE_CODES`](super::english::TYPE_CODES).
@@ -43,11 +84,17 @@ pub(super) fn arabic_char_type_id(c: char) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::language::english::TYPE_CODES;
+    use crate::language::Language;
+    use crate::language::tests::check_listed;
 
     /// The type code of `c`.
     fn code(c: char) -> &'static str {
         TYPE_CODES[arabic_char_type_id(c) as usize]
+    }
+
+    #[test]
+    fn test_arabic_is_listed() {
+        check_listed(Language::Arabic, "arabic", "ar");
     }
 
     #[test]

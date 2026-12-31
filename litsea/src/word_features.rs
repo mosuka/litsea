@@ -439,6 +439,7 @@ mod tests {
             (Language::Czech, "„Je-li“ příliš: 31. října, 53letý…"),
             (Language::Italian, "«C’è» un'altra città: 35%, 1º…"),
             (Language::Hindi, "“डॉ. वर्मा” ने ₹१,००० दिए।"),
+            (Language::Arabic, "«وبكتابه» قال د. أحمد: ٣٥٪، نعم؟"),
         ];
         for language in Language::ALL {
             assert!(cases.iter().any(|(known, _)| known == language), "no text for {language}");

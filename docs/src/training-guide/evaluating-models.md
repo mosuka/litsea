@@ -190,6 +190,11 @@ the Hindi Wikipedia. Its gold file has the other half of PUD, from Wikipedia: `h
 100.00% Word F1 on it (see [Hindi](../language-support/hindi.md#pre-trained-models)). Convert Hindi
 gold data with `litsea corpus convert -l hindi`, as the training data were.
 
+Arabic uses the same protocol too, and is trained on the news of UD Arabic-PUD and on tagged sentences of
+the Arabic Wikipedia and of Tatoeba. Its gold file has the other half of PUD, from Wikipedia: `arabic.model`
+scores 99.55% Word F1 on it (see [Arabic](../language-support/arabic.md#pre-trained-models)). Convert
+Arabic gold data with `litsea corpus convert -l arabic`, as the training data were.
+
 Classical Chinese is scored per sentence here. Its test split shares its
 works with the train split, so the score is that of works the model has
 seen; on works held out of training, `classical_chinese.model` scores

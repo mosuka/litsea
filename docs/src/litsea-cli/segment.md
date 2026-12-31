@@ -306,6 +306,19 @@ echo "डॉ. शर्मा अपने माता-पिता के स�
 An abbreviation keeps its period (`डॉ.`), and the danda at the end of a sentence (`।`) and a hyphen are
 words of their own.
 
+**Arabic:**
+
+```sh
+echo "وقال د. سامي إنه سيكتب لهم رسالة بعد عودته إلى بيته." | litsea segment ./models/arabic.model
+```
+
+```text
+و قال   د.   سامي   إن ه   س يكتب   ل هم   رسالة   بعد   عودت ه   إلى   بيت ه .
+```
+
+"And" (`و`), the `س` of the future and the pronouns after a word (`ه`, `هم`) are words of their own, though they
+are written together with it. The article (`ال`) is not.
+
 **Classical Tibetan:**
 
 ```sh

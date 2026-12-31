@@ -157,6 +157,12 @@ echo "Dopo l'esame il dott. Rossi vuole andarsene." | litsea segment ./models/it
 echo "डॉ. शर्मा अपने माता-पिता के साथ दिल्ली गए।" | litsea segment ./models/hindi.model
 ```
 
+**アラビア語:**
+
+```sh
+echo "وقال د. سامي إنه سيكتب لهم رسالة بعد عودته إلى بيته." | litsea segment ./models/arabic.model
+```
+
 ### 品詞推定付き分割
 
 [品詞モデル](../algorithm/two-stage-tagging.md)（`<language>_pos.model`）を使うと、`segment` は語に品詞タグも付けます:

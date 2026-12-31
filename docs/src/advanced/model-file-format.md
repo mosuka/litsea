@@ -33,7 +33,7 @@ tags\tADJ ADP ADV ...
 | `dominance` | A word whose most frequent tag has at least this share of its occurrences, in `(0.5, 1.0]`, gets that tag without the classifier |
 | `tags` | The tags that a word can get that is not in the lexicon, separated by spaces |
 | `[boundary]` | The weight of each [feature](../algorithm/feature-extraction.md), and then the bias on a line of its own |
-| `[words]` | The known words, one per line, of a segmentation model whose language uses the [`KW` features](../algorithm/feature-extraction.md#language-specific-features) (Hebrew and Turkish) |
+| `[words]` | The known words, one per line, of a segmentation model whose language uses the [`KW` features](../algorithm/feature-extraction.md#language-specific-features) (Hebrew, Turkish and Arabic) |
 | `[lexicon]` | The words of the training corpus, each with how often it had which tag, the most frequent tag first |
 | `[tagger]` | The weights that decide the tag of a word that the lexicon leaves open |
 | `[end]` | The last line of every model. A file without it was cut off |
@@ -129,6 +129,7 @@ Model file sizes vary considerably by model type and language:
 | czech.model | ~52 KB | UD Czech-CAC + the news of UD Czech-PUD |
 | italian.model | ~235 KB | UD Italian-TWITTIRO + Italian-MarkIT + Italian-ParlaMint + Italian-PUD (the news) |
 | hindi.model | ~147 KB | UD Hindi-PUD (the news) + tagged sentences of the Hindi Wikipedia |
+| arabic.model | ~2.0 MB | UD Arabic-PUD (the news) + tagged sentences of the Arabic Wikipedia and Tatoeba |
 | japanese_pos.model | ~8.2 MB | UD Japanese-GSD (POS) |
 | chinese_pos.model | ~12 MB | UD Chinese-GSD + Chinese-GSDSimp (POS) |
 | korean_pos.model | ~4.1 MB | UD Korean-GSD (POS) |
@@ -153,6 +154,7 @@ Model file sizes vary considerably by model type and language:
 | czech_pos.model | ~9.1 MB | UD Czech-CAC + the news of UD Czech-PUD (POS) |
 | italian_pos.model | ~2.5 MB | UD Italian-TWITTIRO + Italian-MarkIT + Italian-ParlaMint + Italian-PUD (the news) (POS) |
 | hindi_pos.model | ~6.3 MB | UD Hindi-PUD (the news) + tagged sentences of the Hindi Wikipedia (POS) |
+| arabic_pos.model | ~7.5 MB | UD Arabic-PUD (the news) + tagged sentences of the Arabic Wikipedia and Tatoeba (POS) |
 
 The segmentation models (`<language>.model`; see [Pre-trained Models](../pre-trained-models.md)) are ~86 KB-3.7 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte POS models (`*_pos.model`), which also have the lexicon and the weights of every tag.
 
