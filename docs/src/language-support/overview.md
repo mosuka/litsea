@@ -28,6 +28,7 @@ Litsea supports word segmentation and POS tagging for the languages below throug
 | Romanian | `Language::Romanian` | `romanian`, `ro` | 42 | 99.67% (RRT); 99.94% (SiMoNERo) |
 | Dutch | `Language::Dutch` | `dutch`, `nl` | 42 | 99.95% (LassySmall); 99.92% (Alpino) |
 | Czech | `Language::Czech` | `czech`, `cs` | 38 | 99.83% (PUD, Wikipedia); 100.00% (CAC) |
+| Italian | `Language::Italian` | `italian`, `it` | 43 | 99.86% (PUD, Wikipedia); 99.48% (TWITTIRO) |
 
 "Feature Templates" is the number of feature templates the language can use (the `templates` of its settings under `litsea/src/language/`), not the number of features in a model. A model trained tag-free uses 16 fewer, since it leaves out the templates that read previous boundary decisions; [How Languages Differ](#how-languages-differ) lists which bundled models are.
 
@@ -62,6 +63,8 @@ The Romanian models are trained on two UD treebanks, one of mixed text (RRT, wit
 The Dutch models are trained on two UD treebanks, one of Wikipedia text (LassySmall) and one mostly of newspapers and questions (Alpino, without 60 sentences), and scored on the test split of each. The test split of Alpino is not in the repository; [Dutch](dutch.md#pre-trained-models) has the commands that rebuild it.
 
 The Czech models are trained on a treebank of texts from the 1970s and 1980s (CAC), which has a mark in place of every number, and on the news of another (PUD). Numbers, units and abbreviations are put into the sentences first, and each sentence is there a second time without its diacritics. They are scored on the Wikipedia half of PUD, and on the sentences of the test split of CAC that have all their numbers (see [Czech](czech.md#numbers-that-the-treebank-lacks)).
+
+The Italian models are trained on four small UD treebanks: tweets (TWITTIRO), essays of students (MarkIT), speeches in the Senate (ParlaMint) and the news of PUD. The large treebanks of Italian allow no commercial use. `litsea corpus convert -l italian` makes the four alike first, and sentences are added for abbreviations, verbs with pronouns and other forms that they lack. The models are scored on the Wikipedia half of PUD and on the test splits of the other three (see [Italian](italian.md#pre-trained-models)).
 
 The Classical Tibetan models are trained on the whole of a corpus of four texts, so the figure comes from models trained the same way on part of it: each group of texts (three groups, two of the texts having one author) is scored by a model trained on the others, on the last fifth of its pages (see [Classical Tibetan](classical-tibetan.md#pre-trained-models)). The models are for Classical, not modern, Tibetan.
 
@@ -124,6 +127,7 @@ Each language defines its own **character type patterns** that classify characte
 | `romanian` | 7 (French's) | French's function |
 | `dutch` | 7 (French's) | French's function |
 | `czech` | 8 (French's, and `D` for small letters with a diacritic) | `match` on those letters, then French's function |
+| `italian` | 7 (French's) | French's function |
 
 The languages also differ in the feature templates they use, in how they apply a user dictionary, and in how their bundled models are trained:
 
@@ -151,6 +155,7 @@ The languages also differ in the feature templates they use, in how they apply a
 | `romanian` | No | Yes | No | No | No | No | Yes | Yes | Yes |
 | `dutch` | No | Yes | No | No | No | No | Yes | Yes | Yes |
 | `czech` | No | No | No | No | No | No | Yes | Yes | Yes |
+| `italian` | No | Yes | No | No | Yes | No | Yes | Yes | Yes |
 
 - **`WC`, `TW`, `QW`, `SY`, `WD`, `KW`**: the groups of feature templates that the language adds to the 38 base templates: 4, 4, 3, 3, 1 and 2 templates, and 7 for the `SY` of Classical Tibetan (see [Feature Extraction](../algorithm/feature-extraction.md))
 - **User words at unit boundaries**: a registered word applies only where it starts and ends at the edge of a run of letters, digits, combining marks and zero-width joiners and non-joiners (issue #357); in Hebrew and Turkish, its words also help the model to cut the words written together with them (see [Hebrew](hebrew.md#user-dictionary) and [Turkish](turkish.md#user-dictionary)). In the other languages it applies wherever its characters occur (see [User Dictionary](../litsea/segmenter.md#user-dictionary))
@@ -181,7 +186,7 @@ error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai
 (82.76% to 87.52%), and did not help Chinese (90.19% to 90.05%) or Korean
 (99.88% to 99.87%). Lao, added later, uses them as Thai does (see
 [Why Lao Uses Thai's Templates](#why-lao-uses-thais-templates)), and so
-do French (see [Why French Sorts Characters Differently](#why-french-sorts-characters-differently)), Spanish, Portuguese, Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian and Dutch, but not Czech (issue #430; see [Czech](czech.md#segmentation)). For
+do French (see [Why French Sorts Characters Differently](#why-french-sorts-characters-differently)), Spanish, Portuguese, Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch and Italian, but not Czech (issue #430; see [Czech](czech.md#segmentation)). For
 Classical Tibetan they raised the Word F1 by 0.35 points on top of `SY`
 (standard error 0.04). See [Feature
 Extraction](../algorithm/feature-extraction.md#language-specific-features).
@@ -233,7 +238,7 @@ Tibetan](classical-tibetan.md#syllable-features).
 The other languages do not mark the ends of syllables and were not tried
 with `SY`.
 
-### Why Persian, Indonesian and Hebrew Have a WD Feature
+### Why Persian, Indonesian, Hebrew and Italian Have a WD Feature
 
 Persian (issue #463) is written with spaces between words, but some words are
 attached to the one before them: `کتابش` (his book) is `کتاب` and `ش`, while the
@@ -253,8 +258,14 @@ held-out sentences, `WD1` raised the F1 of the boundaries without a space from
 Indonesian-PUD. See
 [Indonesian](indonesian.md#words-that-meet-without-a-space).
 
+Italian (issue #446) attaches pronouns to the infinitive, the gerund and the imperative: `farlo` (do
+it) is `far` and `lo`, while `parlo` (I speak) is one word. In paragraphs of the Italian Wikipedia,
+`WD1` on top of `TW` lowered the number of whole words that are cut from 175 to 97 in a
+million, and raised the share of the pronouns that are cut off from 91.7% to 94.9%. See
+[Italian](italian.md#segmentation).
+
 Hebrew (issue #442) uses it together with `KW1` and `KW2` (see the next section). The
-languages other than these three were not tried with it, but for Turkish, where it gained
+languages other than these four were not tried with it, but for Turkish, where it gained
 much less than `KW1` and `KW2` (issue #476), and Romanian (issue #466), Dutch (issue
 \#432) and Czech (issue #430), where it gained nothing.
 
@@ -277,7 +288,8 @@ held-out sentences, `KW1` and `KW2` raised the share of the boundaries between t
 that the model finds from 81% to 85% on UD Turkish-BOUN, from 85% to 90% on the news of UD
 Turkish-PUD, and from 72% to 78% on UD Turkish-Kenet. See [Turkish](turkish.md#known-words).
 Romanian (issue #466), Dutch (issue #432) and Czech (issue #430) were tried with them, and gained at most 0.01
-points of Word F1. No other language was.
+points of Word F1. With them, Italian models (issue #446) cut 2,277 whole words in a million, in
+place of 97. No other language was tried with them.
 
 ### Why Cantonese Has Its Own Function Words
 
@@ -333,4 +345,5 @@ letters and the marks of the Hebrew script in the classes of the Latin ones; see
 Dutch (issue #432) use French's types as they are; see [Turkish](turkish.md#character-types),
 [Romanian](romanian.md#character-types) and [Dutch](dutch.md#character-types). Czech (issue
 \#430) has them with one more type, `D`, for small letters with a diacritic; see
-[Czech](czech.md#character-types).
+[Czech](czech.md#character-types). Italian (issue #446) uses French's types as they are; see
+[Italian](italian.md#character-types).

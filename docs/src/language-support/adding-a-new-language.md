@@ -227,7 +227,10 @@ between two spaces are two words or more, since short words are written together
 the next one: they raised the dev Word F1 by 1.79 points on top of `WD1` (see
 [Hebrew](hebrew.md#known-words)). Issue #476 uses them for Turkish without `WD1`, where
 5% of these strings are two words, to find more of them (see
-[Turkish](turkish.md#known-words)).
+[Turkish](turkish.md#known-words)). Issue #446 uses `WD1` for Italian, which attaches pronouns to
+some forms of the verb, and there `KW1` and `KW2` cut too many words that should stay whole. A gain or a
+loss of this kind is hard to see in small treebanks: it was counted in text of the Wikipedia, with a
+lexicon that says which words are a verb and a pronoun (see [Italian](italian.md#segmentation)).
 As a starting heuristic: if your language's character types have enough
 variety to make WC features informative, include them; if your type
 system is low-entropy (like Korean's/English's dominant "SN"/"A" or
@@ -309,7 +312,11 @@ one, whose percent sign stands before the number, has its own forms there (see
 before you trust a score on its dev split: UD Czech-CAC has `#` for every number and no abbreviations,
 and a model trained on it as it is had a Tagged Word F1 of 97.14% there and 93.59% on news.
 `litsea-cli/src/corpus/czech.rs` writes numbers for them (see
-[Czech](czech.md#numbers-that-the-treebank-lacks)).
+[Czech](czech.md#numbers-that-the-treebank-lacks)). If the treebanks are small, look for what they do
+not have at all: those of Italian have 63 words with a period, and models trained on them alone cut
+off the period of `dott.` and other titles in 49% of their places in the Italian Wikipedia.
+`litsea-cli/src/corpus/italian.rs` makes sentences for such forms from those of the treebanks (see
+[Italian](italian.md#abbreviations-and-other-added-sentences)).
 
 Check that the treebank cuts the same form in the same way everywhere, in all of its
 splits and in every treebank that you use: count how often each ending that is a word is
@@ -322,7 +329,10 @@ features of the CoNLL-U file, it belongs into `litsea corpus convert --language`
 otherwise into `litsea corpus augment`. A rule that joins or cuts numbers and compounds
 belongs into `convert` as well, so that the gold data get it too: the number of an EU act,
 `275/2004`, is one word in the train split of UD Romanian-RRT and three in its test split
-(`litsea-cli/src/corpus/romanian.rs`; see [Romanian](romanian.md#one-way-to-cut)).
+(`litsea-cli/src/corpus/romanian.rs`; see [Romanian](romanian.md#one-way-to-cut)). If several
+treebanks are used, compare their tags in the same way: most possessives and `milioni` have another
+one in UD Italian-PUD than in the other treebanks of Italian (`litsea-cli/src/corpus/italian.rs`; see
+[Italian](italian.md#one-way-to-cut-and-to-tag)).
 
 If people often type the language without its diacritics, score the models on the dev split
 without them too. `litsea corpus augment -l romanian` adds every sentence again without
@@ -337,12 +347,12 @@ the sentences show many short words whose period stays. Dutch models trained wit
 without others for units and short names, left the period of `World Cup.` in its word in half
 of the places or more (`litsea-cli/src/corpus/attached.rs`; see
 [Dutch](dutch.md#abbreviations-and-the-ends-of-sentences)). The step that adds sentences with
-short names for five other languages can be used for a new one (`short_names` of its `Recipe` in
+short names for six other languages can be used for a new one (`short_names` of its `Recipe` in
 `litsea-cli/src/corpus/augment.rs`; see [Preparing a
 Corpus](../training-guide/preparing-corpus.md#short-names-at-the-end-of-a-sentence)). Look at the
 abbreviations that are not in the table too: these sentences can cut their period.
 
-`scripts/corpus/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`, `fr`, `fr-parisstories`, `fr-rhapsodie`, `es`, `es-gsd`, `pt`, `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks`, `pt-alienista`, `ru`, `ru-taiga`, `de`, `de-pud`, `fa`, `id`, `id-csui`, `id-pud`, `he`, `he-knesset`, `tr`, `tr-framenet`, `tr-tourism`, `tr-pud`, `ro`, `ro-simonero`, `nl`, `nl-alpino`, `cs`, `cs-pud`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no `r2.19` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK, German-PUD, Indonesian-PUD, Turkish-PUD and Czech-PUD, which have only a test split, it prints the path of the test split.
+`scripts/corpus/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`, `fr`, `fr-parisstories`, `fr-rhapsodie`, `es`, `es-gsd`, `pt`, `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks`, `pt-alienista`, `ru`, `ru-taiga`, `de`, `de-pud`, `fa`, `id`, `id-csui`, `id-pud`, `he`, `he-knesset`, `tr`, `tr-framenet`, `tr-tourism`, `tr-pud`, `ro`, `ro-simonero`, `nl`, `nl-alpino`, `cs`, `cs-pud`, `it`, `it-markit`, `it-parlamint`, `it-pud`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no `r2.19` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK, German-PUD, Indonesian-PUD, Turkish-PUD, Czech-PUD and Italian-PUD, which have only a test split, it prints the path of the test split.
 
 **If the source treebank has multiword tokens (contractions, clitics),
 check how many of them `litsea corpus convert` keeps whole.** UD CoNLL-U

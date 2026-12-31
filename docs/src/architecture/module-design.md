@@ -209,7 +209,7 @@ Internal module that brings a sentence to the form the bundled models were train
 
 ### `whole_word.rs` -- The String a Boundary Is In (private)
 
-Internal module of the `WD1` template (issue #463), which Persian, Indonesian and Hebrew use: it finds the unit that a gap is inside of, writes the feature string for training and for the reference scorer, and keeps the weights of a model by unit, so that the packed scorer looks each unit of a sentence up once for all of its gaps. Not part of the public API.
+Internal module of the `WD1` template (issue #463), which Persian, Indonesian, Hebrew and Italian use: it finds the unit that a gap is inside of, writes the feature string for training and for the reference scorer, and keeps the weights of a model by unit, so that the packed scorer looks each unit of a sentence up once for all of its gaps. Not part of the public API.
 
 ### `known_words.rs` -- Whether the Parts of That String Are Words (private)
 

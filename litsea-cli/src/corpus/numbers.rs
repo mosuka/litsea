@@ -11,7 +11,7 @@ use super::{Line, Token};
 ///
 /// In a form, `#` stands for the integer and `9` for a new digit. A `-` is a
 /// hyphen or an en dash, and another number of as many digits follows it. The
-/// mark of a range and a bracket are words of their own.
+/// mark of a range is a word of its own in most languages, and a bracket in all.
 #[derive(Debug)]
 pub(super) struct Forms {
     /// Those of an integer of up to three digits.
@@ -19,8 +19,8 @@ pub(super) struct Forms {
     /// Those of an integer of four digits. It is mostly a year, which has
     /// neither decimals nor a mark before the thousands.
     years: &'static [&'static str],
-    /// The tag of the mark of a range.
-    range: Upos,
+    /// The tag of the mark of a range, or `None` if a range is one word.
+    range: Option<Upos>,
 }
 
 /// The forms of Hebrew (issue #442).
@@ -35,7 +35,7 @@ pub(super) struct Forms {
 pub(super) const HEBREW: Forms = Forms {
     numbers: &["#-", "#-", "#,999", "#,999", "#.9"],
     years: &["#-"],
-    range: Upos::SYM,
+    range: Some(Upos::SYM),
 };
 
 /// The forms of Turkish (issue #476), which has the comma and the period the
@@ -46,7 +46,16 @@ pub(super) const HEBREW: Forms = Forms {
 pub(super) const TURKISH: Forms = Forms {
     numbers: &["#-", "#.999", "#,9", "#,99", "%#", "%#,9", "(%#)", "(%#,9)", "#:99", "#.99"],
     years: &["#-", "99.99.#"],
-    range: Upos::PUNCT,
+    range: Some(Upos::PUNCT),
+};
+
+/// The forms of Italian (issue #446), whose ranges, fractions and times are one
+/// word each. The training data have 21 numbers with a decimal comma, and models
+/// trained on them cut 5% of those in the Italian Wikipedia in two.
+pub(super) const ITALIAN: Forms = Forms {
+    numbers: &["#,9", "#,99", "#.999", "#-", "#/99", "#:99"],
+    years: &["#-", "#/99"],
+    range: None,
 };
 
 /// Writes integers of a line in other forms.
@@ -81,7 +90,7 @@ pub(super) fn vary<'a>(
 fn write<'a>(
     form: &str,
     integer: &Token<'a>,
-    range: Upos,
+    range: Option<Upos>,
     random: &mut Random,
     result: &mut Line<'a>,
 ) {
@@ -98,8 +107,13 @@ fn write<'a>(
                     4 => format!("{}{}", &number[..2], digits(2, random)),
                     len => digits(len, random),
                 };
-                result.push(Token::new(std::mem::replace(&mut word, end), integer.tag));
-                result.push(mark(random.choice(&["-", "–"]), range));
+                if let Some(range) = range {
+                    result.push(Token::new(std::mem::replace(&mut word, end), integer.tag));
+                    result.push(mark(random.choice(&["-", "–"]), range));
+                } else {
+                    word.push_str(random.choice(&["-", "–"]));
+                    word.push_str(&end);
+                }
             }
             '(' => result.push(mark("(", Upos::PUNCT)),
             ')' => {
@@ -255,6 +269,28 @@ mod tests {
                 })
                 .collect();
             assert_eq!(shapes, expected.into_iter().map(str::to_string).collect());
+        }
+    }
+
+    /// Each form of Italian is one word.
+    #[test]
+    fn test_vary_italian() {
+        for (number, expected) in [
+            ("7/NUM", vec!["9,9", "9,99", "9.999", "9-9", "9–9", "9/99", "9:99"]),
+            (
+                "150/NUM",
+                vec!["999,9", "999,99", "999.999", "999-999", "999–999", "999/99", "999:99"],
+            ),
+            ("1948/NUM", vec!["9999-9999", "9999–9999", "9999/99"]),
+        ] {
+            let line = line(number);
+            let shapes: BTreeSet<String> = (0..200)
+                .map(|seed| {
+                    let new = text(&vary(&line, &ITALIAN, 1.0, &mut Random::new(seed, "test")));
+                    new.replace(|c: char| c.is_ascii_digit(), "9")
+                })
+                .collect();
+            assert_eq!(shapes, expected.into_iter().map(|form| format!("{form}/NUM")).collect());
         }
     }
 

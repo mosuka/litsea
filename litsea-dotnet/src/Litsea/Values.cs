@@ -70,6 +70,9 @@ public enum Language
 
     /// <summary>Czech.</summary>
     Czech = 22,
+
+    /// <summary>Italian.</summary>
+    Italian = 23,
 }
 
 /// <summary>The languages of the library, and their names.</summary>

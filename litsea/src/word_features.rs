@@ -437,6 +437,7 @@ mod tests {
             (Language::Romanian, "„Oraşul” Țării: s-a dus, 35%…"),
             (Language::Dutch, "‘Zo’n’ foto's: België, 35%…"),
             (Language::Czech, "„Je-li“ příliš: 31. října, 53letý…"),
+            (Language::Italian, "«C’è» un'altra città: 35%, 1º…"),
         ];
         for language in Language::ALL {
             assert!(cases.iter().any(|(known, _)| known == language), "no text for {language}");

@@ -10,7 +10,7 @@ use clap::Args;
 use litsea::{CorpusFormat, Language};
 
 use super::conllu::{self, Sentence, Word};
-use super::{Line, Token, czech, romanian, turkish, write};
+use super::{Line, Token, czech, italian, romanian, turkish, write};
 
 /// Arguments for the corpus convert command.
 #[derive(Debug, Args)]
@@ -28,7 +28,11 @@ use super::{Line, Token, czech, romanian, turkish, write};
         - romanian: a percentage (35%), a range (20-40) and a number with a slash (275/2004) are \
         one word, and so is a compound (prim-ministru).\n\
         - czech: the words stay, and the spaces of UD Czech-CAC move to where Czech has them \
-        (je-li for je- li)."
+        (je-li for je- li).\n\
+        - italian: a preposition with its article (ai, dagli), a compound (Emilia-Romagna) and a \
+        number with a mark inside (2004-2006) are one word. The spaces of UD Italian-MarkIT move \
+        to where Italian has them, and some words of UD Italian-PUD get the tags that they have \
+        in the other treebanks (milioni/NOUN)."
 )]
 pub(super) struct ConvertArgs {
     /// What separates the words: "tsv" (tabs, with a word ' ' for every space
@@ -70,6 +74,7 @@ fn mend(language: Language) -> Option<Mend> {
         Language::Turkish => Some(turkish::mend),
         Language::Romanian => Some(romanian::mend),
         Language::Czech => Some(czech::mend),
+        Language::Italian => Some(italian::mend),
         _ => None,
     }
 }

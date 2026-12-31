@@ -88,6 +88,8 @@ cargo bench --bench bench -- external_corpus
 | `dutch-two-stage` | dutch_pos.model | een_nagelaten_bekentenis.txt |
 | `czech` | czech.model | tovarna_na_absolutno.txt |
 | `czech-two-stage` | czech_pos.model | tovarna_na_absolutno.txt |
+| `italian` | italian.model | le_avventure_di_pinocchio.txt |
+| `italian-two-stage` | italian_pos.model | le_avventure_di_pinocchio.txt |
 
 `*-two-stage` ベンチは[二段構成アーキテクチャ](../algorithm/two-stage-tagging.md)
 （#147/#169）と合わせて追加したものです。
@@ -122,6 +124,7 @@ Criterion の `elem/s` 表示がそのまま **chars/sec** として読めます
 | moara_cu_noroc.txt | 約 226 KB | Moara cu noroc（「幸運の水車小屋」。ヨアン・スラヴィチ、1881 年。1925 年没）、ro.wikisource、パブリックドメイン — 中編小説の全文。1 段落 1 行の 1,004 段落。章の番号は除く |
 | een_nagelaten_bekentenis.txt | 約 434 KB | Een nagelaten bekentenis（「遺された告白」。マルセルス・エマンツ、1894 年。1923 年没）、nl.wikisource、パブリックドメイン — 長編小説の全文。1 段落 1 行の 1,511 段落 |
 | tovarna_na_absolutno.txt | 約 249 KB | Továrna na absolutno（「絶対子工場」。カレル・チャペック、1922 年。1938 年没）、cs.wikisource、パブリックドメイン — 全 30 章。1 段落 1 行の 903 段落。章の題、脚注、後の版の序文は除く |
+| le_avventure_di_pinocchio.txt | 約 241 KB | Le avventure di Pinocchio（「ピノッキオの冒険」。カルロ・コッローディ、1883 年。1890 年没）、R. Bemporad & figlio の 1902 年の版、it.wikisource、パブリックドメイン — 全 36 章。1 段落 1 行の 1,708 段落。章の題は除く |
 
 数値は公表されている tokenizer-speed-bench の値と比較可能ですが、方法論の違いに
 より完全には一致しません: Criterion はプロセス内のウォームアップ + サンプリング

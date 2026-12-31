@@ -258,6 +258,24 @@
   `external_corpus` and `segment_into` benches run both models on
   `resources/tovarna_na_absolutno.txt` (a novel of Karel Čapek, ~249 KB, Czech Wikisource).
 
+- Italian (#446): `Language::Italian` (`italian`, `it`) in the library, the CLI, the C
+  API and the ten bindings (`LITSEA_LANGUAGE_ITALIAN` = 23 in C, `Language.ITALIAN` in
+  Python and Java), with French's character types and templates and `WD1`. An elided word is
+  a word (`l'` `uomo`), and so are the pronouns after a verb (`andar` `se` `ne`) and a
+  percent sign. A preposition with its article (`del`, `ai`) is one word, tagged `ADP`. The
+  models are trained on UD Italian-TWITTIRO, -ParlaMint (CC BY-SA 4.0), -MarkIT (CC BY 4.0) and
+  the news of -PUD (CC BY-SA 3.0): the larger treebanks of Italian allow no commercial use.
+  `models/italian.model` (235 KB, tag-free, not pruned) scores word F1 99.86% on the
+  Wikipedia sentences of PUD, which are in `resources/eval`, and 99.48% on the tweets of
+  the test split of TWITTIRO, and `models/italian_pos.model` (2.5 MB, `full`) tagged word F1
+  90.77% and 89.17%. `litsea corpus convert --language italian` cuts and tags the words
+  of the four treebanks in one way, and `litsea corpus augment -l italian` rewrites sentences as
+  typeset text, writes other forms of numbers, and adds sentences for abbreviations (`dott.`), verbs
+  with pronouns, amounts, compounds and other forms that the treebanks lack.
+  `scripts/corpus/download_udtreebank.sh` takes `it`, `it-markit`, `it-parlamint` and `it-pud`. The
+  `external_corpus` and `segment_into` benches run both models on
+  `resources/le_avventure_di_pinocchio.txt` (Collodi, ~241 KB, Italian Wikisource).
+
 - The feature templates `KW1` and `KW2` (#442), which Hebrew and Turkish use: they read
   whether the parts of a run of letters are words that the model knows. A
   segmentation model of such a language has the words of its training corpus in a
@@ -272,12 +290,12 @@
 
   - `convert` reads one or more CoNLL-U files. It names the line of a file
     that is not CoNLL-U, and does not write over a treebank. With `--language
-    turkish` or `romanian`, it cuts the words of these treebanks in one way (#476,
-    #466), and with `czech` it puts the spaces of UD Czech-CAC in their places (#430)
+    turkish`, `romanian` or `italian`, it cuts the words of these treebanks in one way (#476,
+    #466, #446), and with `czech` it puts the spaces of UD Czech-CAC in their places (#430)
   - `augment` makes the corpus of a language written with spaces more like
     real text: it attaches the punctuation of tokenized text (Vietnamese),
     rewrites sentences as typeset text (French, Spanish, Russian, German,
-    Indonesian, Dutch, Czech), changes some numbers (Hebrew, Turkish) or writes those that are
+    Indonesian, Dutch, Czech, Italian), changes some numbers (Hebrew, Turkish, Italian) or writes those that are
     missing (Czech), adds the sentences again without diacritics (Romanian, Czech), and
     adds sentences from which a model learns
     common titles (`Prof.`, `Sra.`), initials and other abbreviations (#501)
@@ -362,7 +380,7 @@
 - The English, Korean and Vietnamese models, for segmentation and POS, are
   trained with some of the training sentences joined into one line, as are the
   new French, Spanish, Portuguese, Russian, German, Persian, Indonesian,
-  Hebrew, Turkish, Romanian, Dutch and Czech ones (#501), and
+  Hebrew, Turkish, Romanian, Dutch, Czech and Italian ones (#501), and
   cut the period that ends a sentence inside a line: `english.model` split `I went
   home. She stayed.` with `home.` as one word. On the test splits with up to five
   sentences per line, word F1 rose from 94.54% to 98.42% in English, from

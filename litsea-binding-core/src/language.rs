@@ -100,6 +100,8 @@ mod tests {
         assert_eq!(parse_language("NL").unwrap(), Language::Dutch);
         assert_eq!(parse_language("czech").unwrap(), Language::Czech);
         assert_eq!(parse_language("CS").unwrap(), Language::Czech);
+        assert_eq!(parse_language("italian").unwrap(), Language::Italian);
+        assert_eq!(parse_language("IT").unwrap(), Language::Italian);
     }
 
     #[test]

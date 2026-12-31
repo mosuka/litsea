@@ -47,7 +47,9 @@ use super::{Line, Token};
 /// Abbreviations that stand at the same places of a sentence.
 #[derive(Debug)]
 pub(super) struct Group {
-    /// The frequent ones, which the copied sentences have.
+    /// The frequent ones, which the copied sentences have. If there are none, the
+    /// copied sentences are those that have what follows the abbreviation, which is
+    /// put before it: `con Anna` becomes `con M. Anna`.
     frequent: &'static [&'static str],
     /// The ones to add.
     add: &'static [&'static str],
@@ -70,6 +72,27 @@ enum Next {
     /// `1990 n. Chr. wurde`. The sentences stay whole, and need no frequent
     /// abbreviation.
     AfterYear(&'static str),
+    /// A word in lower case or a mark. The abbreviation is put after a word of this
+    /// kind, with the given word between them if there is one: `pane e` becomes
+    /// `pane ecc. e`, or `pane ad es. e`. The sentences stay whole but for every
+    /// fifth, which ends there, and need no frequent abbreviation. One in four has
+    /// a comma after the abbreviation, and one in five without a word between has
+    /// brackets around both. The word between can also be an opening bracket:
+    /// `pane (es. e`.
+    Word(After, Option<(&'static str, Upos)>),
+}
+
+/// The kind of word that an abbreviation is put after.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum After {
+    /// A noun or an adjective.
+    Noun,
+    /// A name.
+    Name,
+    /// An article.
+    Article,
+    /// A year or a century, in digits or in Roman numerals.
+    Year,
 }
 
 const INITIALS: &[&str] = &[
@@ -583,6 +606,155 @@ pub(super) const DUTCH: &[Group] = &[
     },
 ];
 
+/// The abbreviations of Italian (issue #446). The treebanks have 63 words with a
+/// period in all, so the abbreviations stand before the names, the numbers and
+/// the other words of the corpus.
+pub(super) const ITALIAN: &[Group] = &[
+    Group {
+        frequent: &[],
+        add: INITIALS,
+        except: &[],
+        next: Next::Name,
+        tag: Upos::PROPN,
+    },
+    Group {
+        frequent: &[],
+        add: &[
+            "sig.", "Sig.", "sig.ra", "Sig.ra", "sigg.", "dott.", "Dott.", "dott.ssa", "Dott.ssa",
+            "dr.", "Dr.", "prof.", "Prof.", "prof.ssa", "Prof.ssa", "avv.", "Avv.", "ing.", "Ing.",
+            "on.", "On.", "sen.", "Sen.", "mons.", "Mons.", "gen.", "Gen.", "col.", "Col.", "cap.",
+            "Cap.", "ten.", "mar.", "card.", "Card.", "Mr.", "Mrs.", "arch.", "Arch.", "geom.",
+            "rag.", "cav.",
+        ],
+        except: &[],
+        next: Next::Name,
+        tag: Upos::NOUN,
+    },
+    Group {
+        frequent: &[],
+        add: &["SS."],
+        except: &[],
+        next: Next::Name,
+        tag: Upos::ADJ,
+    },
+    Group {
+        frequent: &[],
+        add: &["St."],
+        except: &[],
+        next: Next::Name,
+        tag: Upos::PROPN,
+    },
+    Group {
+        frequent: &[],
+        add: &[
+            "n.", "N.", "nn.", "nr.", "art.", "artt.", "Art.", "pag.", "pagg.", "pp.", "p.",
+            "cap.", "vol.", "voll.", "Vol.", "sec.", "fig.", "Fig.", "tav.", "c.", "op.", "No.",
+            "ed.", "v.", "vv.",
+        ],
+        except: &[],
+        next: Next::Number,
+        tag: Upos::NOUN,
+    },
+    Group {
+        frequent: &[],
+        add: &["ca."],
+        except: &[],
+        next: Next::Number,
+        tag: Upos::ADV,
+    },
+    Group {
+        frequent: &[],
+        add: &["cfr."],
+        except: &[],
+        next: Next::Number,
+        tag: Upos::VERB,
+    },
+    Group {
+        frequent: &[],
+        add: &["ecc.", "etc.", "s.l.m.", "ca."],
+        except: &[],
+        next: Next::Word(After::Noun, None),
+        tag: Upos::ADV,
+    },
+    Group {
+        frequent: &[],
+        add: &["lat.", "lett.", "sec.", "c.p.", "c.c.", "d.lgs.", "D.Lgs.", "D.L.", "D.P.R."],
+        except: &[],
+        next: Next::Word(After::Noun, None),
+        tag: Upos::NOUN,
+    },
+    Group {
+        frequent: &[],
+        add: &["U.S.A."],
+        except: &[],
+        next: Next::Word(After::Noun, None),
+        tag: Upos::PROPN,
+    },
+    Group {
+        frequent: &[],
+        add: &["u.s.", "max.", "min."],
+        except: &[],
+        next: Next::Word(After::Noun, None),
+        tag: Upos::ADJ,
+    },
+    Group {
+        frequent: &[],
+        add: &["es."],
+        except: &[],
+        next: Next::Word(After::Noun, Some(("ad", Upos::ADP))),
+        tag: Upos::NOUN,
+    },
+    Group {
+        frequent: &[],
+        add: &["es."],
+        except: &[],
+        next: Next::Word(After::Noun, Some(("per", Upos::ADP))),
+        tag: Upos::NOUN,
+    },
+    Group {
+        frequent: &[],
+        add: &["es.", "trad."],
+        except: &[],
+        next: Next::Word(After::Noun, Some(("(", Upos::PUNCT))),
+        tag: Upos::NOUN,
+    },
+    Group {
+        frequent: &[],
+        add: &["S.p.A.", "s.p.a.", "S.r.l.", "s.r.l."],
+        except: &[],
+        next: Next::Word(After::Name, None),
+        tag: Upos::NOUN,
+    },
+    Group {
+        frequent: &[],
+        add: &["Inc.", "Jr.", "Bros."],
+        except: &[],
+        next: Next::Word(After::Name, None),
+        tag: Upos::PROPN,
+    },
+    Group {
+        frequent: &[],
+        add: &["al."],
+        except: &[],
+        next: Next::Word(After::Name, Some(("et", Upos::CCONJ))),
+        tag: Upos::PRON,
+    },
+    Group {
+        frequent: &[],
+        add: &["cd.", "c.d."],
+        except: &[],
+        next: Next::Word(After::Article, None),
+        tag: Upos::ADJ,
+    },
+    Group {
+        frequent: &[],
+        add: &["a.C.", "d.C."],
+        except: &[],
+        next: Next::Word(After::Year, None),
+        tag: Upos::ADJ,
+    },
+];
+
 /// Whether a word is one of the abbreviations to add, without its period.
 pub(super) fn has_stem(groups: &[Group], word: &str) -> bool {
     groups
@@ -658,11 +830,22 @@ pub(super) fn additions<'a>(
     for group in groups {
         let frequent = places(lines, |line, index| match group.next {
             Next::AfterYear(_) => is_year_before_word(line, index),
+            Next::Word(after, _) => is_before_small_word(line, index) && after.holds(line, index),
+            Next::Number if group.frequent.is_empty() => {
+                index > 0 && is_integer(&line[index].word) && line[index - 1].is_whitespace()
+            }
+            _ if group.frequent.is_empty() => is_name(line, index),
             _ => group.frequent.contains(&&*line[index].word) && is_before_capitalized(line, index),
         });
         if frequent.is_empty() {
             return Err(match group.next {
                 Next::AfterYear(_) => "no sentence has a year before a word".to_string(),
+                Next::Word(after, _) => {
+                    format!("no sentence has {} before a word in lower case", after.name())
+                }
+                Next::Number if group.frequent.is_empty() => {
+                    "no sentence has a number after a space".to_string()
+                }
                 _ => format!("no sentence has {} before a name", group.frequent.join(" or ")),
             });
         }
@@ -675,15 +858,28 @@ pub(super) fn additions<'a>(
             let is_small_letter =
                 abbreviation.chars().count() == 2 && abbreviation.starts_with(char::is_lowercase);
             let is_after_year = matches!(group.next, Next::AfterYear(_));
-            let from = if is_small_letter && !is_after_year { &after_words } else { &frequent };
+            let is_after_word = is_after_year || matches!(group.next, Next::Word(..));
+            let from = if is_small_letter && !is_after_word { &after_words } else { &frequent };
             if from.is_empty() {
-                return Err(format!(
-                    "no sentence has {} between a word and a name",
-                    group.frequent.join(" or ")
-                ));
+                return Err(match group.frequent {
+                    [] => "no sentence has a number after a word".to_string(),
+                    frequent => {
+                        format!(
+                            "no sentence has {} between a word and a name",
+                            frequent.join(" or ")
+                        )
+                    }
+                });
             }
             for copy in 0..copies {
                 let &(line, index) = random.choice(from);
+                if let Next::Word(_, between) = group.next {
+                    let word = Token::new(*abbreviation, tagged.then_some(group.tag));
+                    let between =
+                        between.map(|(word, tag)| Token::new(word, tagged.then_some(tag)));
+                    added.push(after_word(&lines[line], index, between, word, copy));
+                    continue;
+                }
                 if let Next::AfterYear(name) = group.next {
                     let mut tokens = lines[line].clone();
                     let space = tokens[index + 1].clone();
@@ -702,6 +898,11 @@ pub(super) fn additions<'a>(
                 let next = if is_number { &numbers } else { &names };
                 let &(next_line, next) = random.choice(next);
                 let mut tokens = lines[line].clone();
+                if group.frequent.is_empty() {
+                    // The abbreviation goes before the name or the number.
+                    let word = tokens[index].clone();
+                    tokens.splice(index..index, [word, tokens[index - 1].clone()]);
+                }
                 tokens[index] = Token::new(*abbreviation, tagged.then_some(group.tag));
                 tokens[index + 2] = lines[next_line][next].clone();
                 if copy % 2 == 1 {
@@ -740,6 +941,49 @@ pub(super) fn additions<'a>(
         }
     }
     Ok(added)
+}
+
+/// Puts an abbreviation after a word of a sentence.
+///
+/// # Arguments
+/// * `line` - The sentence.
+/// * `index` - Where the word is, which has a space after it.
+/// * `between` - A word to put between the two.
+/// * `abbreviation` - The abbreviation.
+/// * `copy` - The number of the copy, which decides on what follows.
+fn after_word<'a>(
+    line: &Line<'a>,
+    index: usize,
+    between: Option<Token<'a>>,
+    abbreviation: Token<'a>,
+    copy: usize,
+) -> Line<'a> {
+    let mark = |mark: &'static str| Token::new(mark, abbreviation.tag.map(|_| Upos::PUNCT));
+    let space = &line[index + 1];
+    let mut tokens = line[..index].to_vec();
+    let has_brackets = copy % 5 == 4 && between.is_none();
+    if has_brackets {
+        tokens.push(mark("("));
+    }
+    tokens.extend([line[index].clone(), space.clone()]);
+    if let Some(between) = between {
+        let is_bracket = between.word == "(";
+        tokens.push(between);
+        if !is_bracket {
+            tokens.push(space.clone());
+        }
+    }
+    tokens.push(abbreviation.clone());
+    if copy % 5 == 3 {
+        return tokens;
+    }
+    if has_brackets {
+        tokens.push(mark(")"));
+    } else if copy % 4 == 1 {
+        tokens.push(mark(","));
+    }
+    tokens.extend_from_slice(&line[index + 1..]);
+    tokens
 }
 
 /// Puts the added sentences at random places of a corpus, whose own lines
@@ -803,12 +1047,48 @@ pub(super) fn is_before_capitalized(line: &Line<'_>, index: usize) -> bool {
 /// lower case. A few of these are no years (`1500 m`).
 fn is_year_before_word(line: &Line<'_>, index: usize) -> bool {
     let word = &*line[index].word;
-    word.len() == 4
-        && is_integer(word)
-        && line.get(index + 1).is_some_and(Token::is_whitespace)
+    word.len() == 4 && is_integer(word) && is_before_small_word(line, index)
+}
+
+/// Whether a space and a word in lower case follow.
+fn is_before_small_word(line: &Line<'_>, index: usize) -> bool {
+    line.get(index + 1).is_some_and(Token::is_whitespace)
         && line
             .get(index + 2)
             .is_some_and(|next| is_letters(&next.word) && next.word.starts_with(char::is_lowercase))
+}
+
+impl After {
+    /// Whether the word is of this kind. In a corpus without tags, any word in
+    /// lower case of five letters or more counts as a noun.
+    fn holds(self, line: &Line<'_>, index: usize) -> bool {
+        let Token { word, tag } = &line[index];
+        match (self, tag) {
+            (After::Noun, Some(tag)) => matches!(tag, Upos::NOUN | Upos::ADJ) && is_letters(word),
+            (After::Noun, None) => {
+                is_letters(word) && word.starts_with(char::is_lowercase) && word.chars().count() > 4
+            }
+            (After::Name, _) => is_name(line, index),
+            (After::Article, _) => {
+                matches!(&**word, "il" | "lo" | "la" | "i" | "gli" | "le" | "un" | "una")
+            }
+            (After::Year, _) => {
+                // `I` is an article too.
+                word.len() > 1
+                    && (is_integer(word) || word.bytes().all(|byte| b"IVX".contains(&byte)))
+            }
+        }
+    }
+
+    /// What it is, for a message.
+    fn name(self) -> &'static str {
+        match self {
+            After::Noun => "a noun",
+            After::Name => "a name",
+            After::Article => "an article",
+            After::Year => "a year",
+        }
+    }
 }
 
 /// Whether the word is a small letter after a number and a space (`28 m`).
@@ -823,7 +1103,7 @@ fn is_unit_after_number(line: &Line<'_>, index: usize) -> bool {
 
 /// Whether the word is most likely a name: capitalized, of three letters or
 /// more, after a word in lower case.
-fn is_name(line: &Line<'_>, index: usize) -> bool {
+pub(super) fn is_name(line: &Line<'_>, index: usize) -> bool {
     let word = &*line[index].word;
     if index < 2 || !is_capitalized(word) || !is_letters(word) || word.chars().count() < 3 {
         return false;
@@ -1047,6 +1327,169 @@ mod tests {
         let expected =
             "(/PUNCT\t1200/NUM\t \tn./ADP\t \tChr./PROPN\t \terbaut/VERB\t)/PUNCT\t./PUNCT";
         assert_eq!(added(&corpus), Ok(vec![expected.to_string()]));
+    }
+
+    /// The lines that one group makes, without those that show the end after a
+    /// word like an abbreviation.
+    fn made(sentences: &[&str], group: Group, copies: usize) -> Result<Vec<String>, String> {
+        let corpus: Vec<String> = sentences.iter().map(|text| text.replace('|', "\t")).collect();
+        let lines: Vec<Line> = corpus.iter().map(|text| line(text)).collect();
+        let tagged = corpus[0].contains('/');
+        let copies_of_all = copies * group.add.len();
+        let added = additions(&lines, &[group], copies, tagged, &mut Random::new(0, "test"))?;
+        Ok(added[..copies_of_all]
+            .iter()
+            .map(|line| text(line).replace('\t', "|"))
+            .collect())
+    }
+
+    const ITALIAN_GROUP: Group = Group {
+        frequent: &[],
+        add: &["ecc."],
+        except: &[],
+        next: Next::Word(After::Noun, None),
+        tag: Upos::ADV,
+    };
+    const SHE: &str = "Lei/PRON| |vide/VERB| |Anna/PROPN|./PUNCT";
+
+    /// An abbreviation of Italian that stands at several places has the same tag at
+    /// all of them, but for initials (`N. Rossi`, `N. 5`).
+    #[test]
+    fn test_italian_abbreviations_have_one_tag() {
+        let mut tags = std::collections::BTreeMap::new();
+        for group in ITALIAN.iter().filter(|group| group.add != INITIALS) {
+            for word in group.add {
+                assert_eq!(*tags.entry(*word).or_insert(group.tag), group.tag, "{word}");
+            }
+        }
+        for (word, tag) in [("ca.", Upos::ADV), ("cfr.", Upos::VERB), ("SS.", Upos::ADJ)] {
+            assert_eq!(tags[word], tag, "{word}");
+        }
+    }
+
+    /// Without a frequent abbreviation in the corpus, the new one goes before a name
+    /// or a number, which another one replaces.
+    #[test]
+    fn test_additions_without_a_frequent_one() {
+        let title = |next, add| Group {
+            add,
+            next,
+            tag: Upos::NOUN,
+            ..ITALIAN_GROUP
+        };
+        let expected = [
+            "Lei/PRON| |vide/VERB| |dott./NOUN| |Anna/PROPN|./PUNCT",
+            "dott./NOUN| |Anna/PROPN|./PUNCT",
+        ];
+        let got = made(&[SHE], title(Next::Name, &["dott."]), 2).expect("sentences");
+        assert_eq!(got[0], expected[0]);
+        assert_eq!(got[1], expected[1]);
+        let message = "no sentence has a name after a word in lower case".to_string();
+        let error = made(&["Lei/PRON| |va/VERB|./PUNCT"], title(Next::Name, &["dott."]), 2);
+        assert_eq!(error, Err(message));
+
+        let page = "La/DET| |pagina/NOUN| |12/NUM| |manca/VERB|./PUNCT";
+        let got = made(&[page, SHE], title(Next::Number, &["pag."]), 2).expect("sentences");
+        assert_eq!(got[0], "La/DET| |pagina/NOUN| |pag./NOUN| |12/NUM| |manca/VERB|./PUNCT");
+        assert!(got[1].ends_with("ag./NOUN| |12/NUM| |manca/VERB|./PUNCT"), "{}", got[1]);
+        // A small letter needs a word before the number.
+        let got = made(
+            &[page, SHE, "Nel/ADP| |3/NUM| |4/NUM| |5/NUM"],
+            title(Next::Number, &["p."]),
+            40,
+        );
+        let got = got.expect("sentences");
+        assert!(got.iter().all(|line| !line.contains("3/NUM| |p.")), "{got:?}");
+        for (sentence, add, message) in [
+            ("Nel/ADP|3/NUM| |mare/NOUN", "pag.", "no sentence has a number after a space"),
+            ("3/NUM| |4/NUM| |anni/NOUN", "p.", "no sentence has a number after a word"),
+        ] {
+            let add: &'static [&'static str] = if add == "p." { &["p."] } else { &["pag."] };
+            assert_eq!(
+                made(&[sentence, SHE], title(Next::Number, add), 2),
+                Err(message.to_string())
+            );
+        }
+    }
+
+    /// The abbreviation goes after a word of the kind, and every tenth, fourth and
+    /// fifth copy has another mark or end.
+    #[test]
+    fn test_additions_after_a_word() {
+        const BREAD: &str = "il/DET| |pane/NOUN| |fresco/ADJ|,/PUNCT| |ora/ADV|./PUNCT";
+        let after = |after, between, add, tag| Group {
+            add,
+            next: Next::Word(after, between),
+            tag,
+            ..ITALIAN_GROUP
+        };
+        let got = made(&[BREAD, SHE], ITALIAN_GROUP, 20).expect("sentences");
+        let rest = "| |fresco/ADJ|,/PUNCT| |ora/ADV|./PUNCT";
+        for (n, line) in got.iter().enumerate() {
+            let expected = match (n % 5, n % 4) {
+                (3, _) => "il/DET| |pane/NOUN| |ecc./ADV".to_string(),
+                (4, _) => format!("il/DET| |(/PUNCT|pane/NOUN| |ecc./ADV|)/PUNCT{rest}"),
+                (_, 1) => format!("il/DET| |pane/NOUN| |ecc./ADV|,/PUNCT{rest}"),
+                _ => format!("il/DET| |pane/NOUN| |ecc./ADV{rest}"),
+            };
+            assert_eq!(line, &expected, "{n}");
+        }
+
+        // Words between the two.
+        let example = |between| after(After::Noun, Some(between), &["es."], Upos::NOUN);
+        let got = made(&[BREAD, SHE], example(("ad", Upos::ADP)), 5).expect("sentences");
+        assert_eq!(got[0], format!("il/DET| |pane/NOUN| |ad/ADP| |es./NOUN{rest}"));
+        assert_eq!(got[4], got[0]);
+        let got = made(&[BREAD, SHE], example(("(", Upos::PUNCT)), 5).expect("sentences");
+        assert_eq!(got[0], format!("il/DET| |pane/NOUN| |(/PUNCT|es./NOUN{rest}"));
+        assert_eq!(got[3], "il/DET| |pane/NOUN| |(/PUNCT|es./NOUN");
+
+        // Without tags.
+        let got =
+            made(&["il| |pesce| |fresco|.", "Lei| |vide| |Anna|."], example(("ad", Upos::ADP)), 1);
+        assert_eq!(got.expect("sentences"), ["il| |pesce| |ad| |es.| |fresco|."]);
+
+        // One small letter needs no word before the noun, unlike `p. 12`.
+        let got = made(
+            &["pane/NOUN| |fresco/ADJ", SHE],
+            after(After::Noun, None, &["c."], Upos::NOUN),
+            1,
+        );
+        assert_eq!(got.expect("sentences"), ["pane/NOUN| |c./NOUN| |fresco/ADJ"]);
+    }
+
+    #[test]
+    fn test_kinds_of_words() {
+        let holds = |after: After, sentence: &str| {
+            let sentence = sentence.replace('|', "\t");
+            let line = line(&sentence);
+            let found = (0..line.len()).filter(|index| after.holds(&line, *index));
+            found.map(|index| line[index].word.to_string()).collect::<Vec<_>>().join(" ")
+        };
+        let tagged = "Il/DET| |cane/NOUN| |rosso/ADJ| |di/ADP| |Anna/PROPN| |corre/VERB| |50%/NOUN";
+        assert_eq!(holds(After::Noun, tagged), "cane rosso");
+        assert_eq!(holds(After::Name, tagged), "Anna");
+        assert_eq!(holds(After::Noun, "Il| |bravo| |cane| |Fido| |Grande| |10000"), "bravo");
+        let articles = "il lo la i gli le un una".replace(' ', "| |");
+        assert_eq!(
+            holds(After::Article, &format!("{articles}| |di| |Il")),
+            "il lo la i gli le un una"
+        );
+        assert_eq!(holds(After::Year, "I| |XIV| |44| |7| |XM| |anni| |1,5"), "XIV 44");
+        for (kind, what) in [
+            (After::Noun, "a noun"),
+            (After::Name, "a name"),
+            (After::Article, "an article"),
+            (After::Year, "a year"),
+        ] {
+            let group = Group {
+                next: Next::Word(kind, None),
+                ..ITALIAN_GROUP
+            };
+            // Only words in lower case can follow.
+            let error = made(&["va/VERB| |il/DET| |12/NUM| |Mare/NOUN|./PUNCT", SHE], group, 1);
+            assert_eq!(error, Err(format!("no sentence has {what} before a word in lower case")));
+        }
     }
 
     /// As many sentences end after a unit of one letter, which looks like `n.`

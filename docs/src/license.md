@@ -24,7 +24,7 @@ All rights reserved.
 
 ## Evaluation Data (CC BY-SA 4.0)
 
-The held-out gold files in `resources/eval/` are derived from the test splits of the UD Japanese-GSD, Chinese-GSD, Chinese-GSDSimp, Korean-GSD, English-EWT, Thai-TUD, Classical_Chinese-Kyoto, Vietnamese-VTB, French-GSD, Spanish-GSD, Portuguese-Alienista, Russian-GSD, German-PUD, Indonesian-PUD, Hebrew-IAHLTwiki, Turkish-PUD, Romanian-RRT, Dutch-LassySmall and Czech-PUD treebanks, and from the whole of the UD Cantonese-HK treebank, which has only a test split (the bundled Cantonese models are trained on it, so its gold file is not held out). Except for the Classical Tibetan, the German, the Indonesian and the Turkish file (see below), they are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the license of the source treebanks, not under the licenses above. For Classical_Chinese-Kyoto, the treebank's `LICENSE.txt` is CC BY-SA 4.0 while the metadata in its README says "License: PD"; its gold files follow `LICENSE.txt`. See [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md).
+The held-out gold files in `resources/eval/` are derived from the test splits of the UD Japanese-GSD, Chinese-GSD, Chinese-GSDSimp, Korean-GSD, English-EWT, Thai-TUD, Classical_Chinese-Kyoto, Vietnamese-VTB, French-GSD, Spanish-GSD, Portuguese-Alienista, Russian-GSD, German-PUD, Indonesian-PUD, Hebrew-IAHLTwiki, Turkish-PUD, Romanian-RRT, Dutch-LassySmall, Czech-PUD and Italian-PUD treebanks, and from the whole of the UD Cantonese-HK treebank, which has only a test split (the bundled Cantonese models are trained on it, so its gold file is not held out). Except for the Classical Tibetan, the German, the Indonesian, the Turkish and the Italian file (see below), they are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the license of the source treebanks, not under the licenses above. For Classical_Chinese-Kyoto, the treebank's `LICENSE.txt` is CC BY-SA 4.0 while the metadata in its README says "License: PD"; its gold files follow `LICENSE.txt`. See [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md).
 
 ## French Training Data (CC BY-SA 4.0)
 
@@ -155,6 +155,19 @@ The bundled Czech models (`czech.model`, `czech_pos.model`) are trained on the t
 - **PUD**: sentences of the news and of Wikipedia, translated for the treebank, those into Czech by Charles University.
 
 The Czech file in `resources/eval/` has the 500 sentences of UD Czech-PUD that are from Wikipedia, and is licensed under CC BY-SA 4.0. No sentence of CAC is in this repository: its newspaper texts name private persons. The commands in [Czech](language-support/czech.md#pre-trained-models) rebuild its test data from the treebank.
+
+## Italian Training Data (CC BY-SA 4.0, CC BY 4.0, CC BY-SA 3.0)
+
+The bundled Italian models (`italian.model`, `italian_pos.model`) are trained on four treebanks of Universal Dependencies. What was found, as of December 2026, on the rights to the texts themselves:
+
+- **UD Italian-TWITTIRO** (train and dev splits), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/): 1,424 ironic tweets in all three splits. Their README says that the identifiers and the names of users are replaced by others.
+- **UD Italian-MarkIT** (train and dev splits), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): sentences from essays of high-school students, published by the Fondazione Bruno Kessler.
+- **UD Italian-ParlaMint** (train split), CC BY-SA 4.0: speeches in the Italian Senate between 2013 and 2020, from the ParlaMint corpora.
+- **UD Italian-PUD** (the 500 sentences from the news), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/): sentences of the news and of Wikipedia, translated for the treebank.
+
+The changes: the CoNLL-U files are converted to tab-separated tokens, words are cut and tagged in one way, spaces are put in their places, and sentences are rewritten and added (see [Italian](language-support/italian.md#build-the-models)). UD Italian-ISDT, -VIT, -PoSTWITA and -ParTUT are not used, since their licenses (CC BY-NC-SA) allow no commercial use.
+
+The Italian file in `resources/eval/` has the 500 sentences of UD Italian-PUD that are from Wikipedia, and is licensed under CC BY-SA 3.0. No sentence of the other three is in this repository, since they are tweets, essays and speeches of single persons. The commands in [Italian](language-support/italian.md#pre-trained-models) rebuild their test data from the treebanks.
 
 ## Lao Training Data (CC BY 4.0)
 

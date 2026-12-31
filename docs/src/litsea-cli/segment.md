@@ -280,6 +280,19 @@ Dne   31 .   října   přijel   dr .   Novák ,   je - li   to   pravda .
 As in the Czech treebanks, the period of an abbreviation (`dr.`) or an ordinal (`31.`) is a word of
 its own, and so is a hyphen.
 
+**Italian:**
+
+```sh
+echo "Dopo l'esame il dott. Rossi vuole andarsene." | litsea segment ./models/italian.model
+```
+
+```text
+Dopo   l' esame   il   dott.   Rossi   vuole   andar se ne .
+```
+
+An elided word keeps its apostrophe (`l'`) and an abbreviation its period (`dott.`), and each
+pronoun after a verb is a word of its own (`andar`, `se`, `ne`).
+
 **Classical Tibetan:**
 
 ```sh

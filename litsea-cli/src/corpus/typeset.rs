@@ -212,6 +212,30 @@ pub(super) const CZECH: &[Style] = &[
     },
 ];
 
+/// The styles of Italian (issue #446).
+///
+/// The treebanks write nearly every quotation mark as `"`, every apostrophe as
+/// U+0027 and a dash as `-`. Other text has `“` and `”` or guillemets, and U+2019.
+/// And where a keyboard has no letters with an accent, or none in upper case, an
+/// apostrophe after the letter stands for it (`perche'`, `E'`).
+pub(super) const ITALIAN: &[Style] = &[
+    Style {
+        name: "curly",
+        mixed: true,
+        rewrite: |line| italian(line, ["“", "”"], "–"),
+    },
+    Style {
+        name: "angle",
+        mixed: true,
+        rewrite: |line| italian(line, ["«", "»"], "—"),
+    },
+    Style {
+        name: "accents",
+        mixed: true,
+        rewrite: italian_accents,
+    },
+];
+
 /// The style of Indonesian (issue #444).
 ///
 /// The training data has decimals before `persen` (`7,3 persen`) and hardly any
@@ -527,6 +551,59 @@ fn czech<'a>(
     result
 }
 
+/// Rewrites a line of Italian.
+///
+/// # Arguments
+/// * `line` - The line.
+/// * `quotes` - The opening and the closing quotation mark.
+/// * `dash` - The dash between spaces.
+fn italian<'a>(line: &[Token<'a>], quotes: [&'static str; 2], dash: &'static str) -> Line<'a> {
+    let mut marks = QuoteMarks::default();
+    let rewrite = |(index, token): (usize, &Token<'a>)| {
+        let before = word_at(line, index.checked_sub(1));
+        let after = word_at(line, Some(index + 1));
+        let mut token = token.clone();
+        match &*token.word {
+            "\"" => token.word = quotes[marks.next(before, after)].into(),
+            "-" if before == " " && after == " " => token.word = dash.into(),
+            // A quotation mark, not an apostrophe.
+            "'" => {}
+            _ => replace(&mut token, "'", APOSTROPHE),
+        }
+        token
+    };
+    line.iter().enumerate().map(rewrite).collect()
+}
+
+/// Writes an apostrophe for the accent on the last letter of the words of a line
+/// of Italian.
+fn italian_accents<'a>(line: &[Token<'a>]) -> Line<'a> {
+    const ACCENTS: [(char, &str); 12] = [
+        ('à', "a'"),
+        ('è', "e'"),
+        ('é', "e'"),
+        ('ì', "i'"),
+        ('ò', "o'"),
+        ('ù', "u'"),
+        ('À', "A'"),
+        ('È', "E'"),
+        ('É', "E'"),
+        ('Ì', "I'"),
+        ('Ò', "O'"),
+        ('Ù', "U'"),
+    ];
+    let rewrite = |token: &Token<'a>| {
+        let found = ACCENTS
+            .iter()
+            .find_map(|(letter, plain)| Some((token.word.strip_suffix(*letter)?, plain)));
+        match found {
+            Some((start, plain)) => Token::new(format!("{start}{plain}"), token.tag),
+            None => token.clone(),
+        }
+    };
+    line.iter().map(rewrite).collect()
+}
+
 /// Rewrites a line of Indonesian: `7,3 persen` as `7,3%`.
 fn indonesian<'a>(line: &[Token<'a>]) -> Line<'a> {
     let mut result = Line::with_capacity(line.len());
@@ -814,6 +891,41 @@ mod tests {
                 ),
             ],
         );
+    }
+
+    #[test]
+    fn test_italian() {
+        check(
+            ITALIAN,
+            "\"/PUNCT|È/AUX| |l'/DET|unica/ADJ|\"/PUNCT|,/PUNCT| |perché/SCONJ| |-/PUNCT| \
+             |e-mail/NOUN| |-/PUNCT| |c'/PRON|è/AUX| |un/DET| |po'/ADV| |di/ADP| |'/PUNCT|società/NOUN|'/PUNCT",
+            &[
+                (
+                    "curly",
+                    "“/PUNCT|È/AUX| |l’/DET|unica/ADJ|”/PUNCT|,/PUNCT| |perché/SCONJ| |–/PUNCT| \
+                     |e-mail/NOUN| |–/PUNCT| |c’/PRON|è/AUX| |un/DET| |po’/ADV| |di/ADP| |'/PUNCT|società/NOUN|'/PUNCT",
+                ),
+                (
+                    "angle",
+                    "«/PUNCT|È/AUX| |l’/DET|unica/ADJ|»/PUNCT|,/PUNCT| |perché/SCONJ| |—/PUNCT| \
+                     |e-mail/NOUN| |—/PUNCT| |c’/PRON|è/AUX| |un/DET| |po’/ADV| |di/ADP| |'/PUNCT|società/NOUN|'/PUNCT",
+                ),
+                (
+                    "accents",
+                    "\"/PUNCT|E'/AUX| |l'/DET|unica/ADJ|\"/PUNCT|,/PUNCT| |perche'/SCONJ| |-/PUNCT| \
+                     |e-mail/NOUN| |-/PUNCT| |c'/PRON|e'/AUX| |un/DET| |po'/ADV| |di/ADP| |'/PUNCT|societa'/NOUN|'/PUNCT",
+                ),
+            ],
+        );
+        let accents = [
+            ("lì| |però| |più| |è", "li'| |pero'| |piu'| |e'"),
+            ("À| |É| |Ì| |Ò| |Ù", "A'| |E'| |I'| |O'| |U'"),
+        ];
+        for (words, expected) in accents {
+            assert_eq!(rewrite(ITALIAN, "accents", words), expected);
+        }
+        // Not inside a word.
+        assert_eq!(rewrite(ITALIAN, "accents", "Nicolò|e| |éclair"), "Nicolo'|e| |éclair");
     }
 
     #[test]

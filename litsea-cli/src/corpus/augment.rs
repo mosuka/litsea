@@ -12,6 +12,7 @@ use super::abbreviations::{self, Group};
 use super::attached::{self, Additions};
 use super::czech;
 use super::diacritics::{self, Letters};
+use super::italian;
 use super::mend::{self, Mend};
 use super::numbers::{self, Forms};
 use super::punctuation;
@@ -142,6 +143,19 @@ fn recipe(language: Language) -> Option<Recipe> {
             diacritics = Some((1.0, diacritics::CZECH));
             (None, Some((0.5, typeset::CZECH)), None)
         }
+        // On held-out sentences, half as much or twice as much of one kind changed
+        // the mean scores of ten POS models by 0.14 points at most. At the end of
+        // a paragraph of the Italian Wikipedia, they kept the period of `ecc.`,
+        // `a.C.` and the like in 86% of 173 places with 10 of each abbreviation,
+        // and in 96% with 20 or 40. With 40 of the attached words, they cut 99
+        // words per million that have no pronoun, and with 20 they cut 68 (issue
+        // #446).
+        Language::Italian => {
+            numbers = Some((0.4, &numbers::ITALIAN));
+            attached = Some((20, italian::additions));
+            short_names = Some((300, &[Upos::PROPN]));
+            (None, Some((0.6, typeset::ITALIAN)), Some((20, abbreviations::ITALIAN)))
+        }
         _ => return None,
     };
     Some(Recipe {
@@ -186,9 +200,11 @@ fn parse_language(text: &str) -> Result<Language, String> {
         wildcards of the treebank (Czech).\n\
         - Ranges of numbers: three words each, as the treebank has most of them (Hebrew).\n\
         - Typeset text: apostrophes, quotation marks, dashes, percent signs and no-break spaces, \
-        in some of the sentences (French, Spanish, Russian, German, Indonesian, Dutch, Czech).\n\
+        in some of the sentences (French, Spanish, Russian, German, Indonesian, Dutch, Czech, \
+        Italian), and an apostrophe for the accent of a last letter (Italian).\n\
         - Numbers with decimals or with a mark before the thousands, and ranges, in place of some \
-        of the integers (Hebrew, Turkish), and percentages, times and dates (Turkish).\n\
+        of the integers (Hebrew, Turkish, Italian), times (Turkish, Italian), fractions (Italian), \
+        and percentages and dates (Turkish).\n\
         - Punctuation next to the words, in some of the sentences of a treebank that has spaces \
         around it (Vietnamese).\n\
         - Titles, initials and other abbreviations with a period, in sentences made from those of \
@@ -199,9 +215,11 @@ fn parse_language(text: &str) -> Result<Language, String> {
         sentence starts with, the three periods or the unit at its end, and `e-mail`, which is one \
         word (Romanian); the period after a unit or a short name, and the comma after a capital letter \
         (Dutch); abbreviations, titles, initials, units, ranges, scores and words in quotation \
-        marks (Czech).\n\
+        marks (Czech); pronouns after a verb, words that look like a verb with a pronoun, \
+        amounts, scores, compounds with a hyphen, and a Roman numeral or a letter at the end \
+        (Italian).\n\
         - Names of two or three letters at the end of a sentence, whose period would otherwise be taken \
-        for that of an abbreviation (English, Spanish, Portuguese, German, Indonesian).\n\
+        for that of an abbreviation (English, Spanish, Portuguese, German, Indonesian, Italian).\n\
         - The sentences again without diacritics, as they are often typed (Romanian, Czech).\n\n\
         Without options, the amounts are those of the bundled models. The corpus must be separated \
         by tabs, as `litsea corpus convert` writes it."
@@ -220,7 +238,7 @@ pub(super) struct AugmentArgs {
     no_mend: bool,
 
     /// Share of the sentences to rewrite as typeset text, in 0.0..=1.0
-    /// [default: 0.5]
+    /// [default: 0.5, and 0.6 for Italian]
     #[arg(long, value_name = "SHARE", value_parser = parse_fraction)]
     typeset: Option<f64>,
 
@@ -229,13 +247,13 @@ pub(super) struct AugmentArgs {
     /// Spanish; angle, nbsp, straight, curly or low for Russian; low, nbsp,
     /// angle, straight or swiss for German; percent for Indonesian; curly,
     /// single, low or comma for Dutch; low, nbsp, angle, single or curly for
-    /// Czech
+    /// Czech; curly, angle or accents for Italian
     #[arg(long)]
     style: Option<String>,
 
     /// Share of the integers to write in another form, such as with decimals or
-    /// as a range, in 0.0..=1.0 (Hebrew, Turkish) [default: 0.25, and 0.5 for
-    /// Turkish]
+    /// as a range, in 0.0..=1.0 (Hebrew, Turkish, Italian) [default: 0.25, 0.5
+    /// for Turkish, and 0.4 for Italian]
     #[arg(long, value_name = "SHARE", value_parser = parse_fraction)]
     numbers: Option<f64>,
 
@@ -246,20 +264,22 @@ pub(super) struct AugmentArgs {
 
     /// Sentences to add for each abbreviation; as many more show the end of
     /// a sentence after a word like it, if the corpus has one
-    /// [default: 10, 20 for Russian, German and Turkish, and 40 for
-    /// Romanian]
+    /// [default: 10, 20 for Russian, German, Turkish and Italian, and 40
+    /// for Romanian]
     #[arg(long, value_name = "N")]
     abbreviations: Option<u32>,
 
     /// Sentences to add for each kind of attached word, such as the `ku` of
     /// `rumahku` (Indonesian), the `-a` of `3-a` (Romanian), the period of
-    /// `300 m.` (Dutch) and each abbreviation (Czech). The corpus must have
-    /// tags [default: 60, 200 for Romanian, 600 for Dutch, and 40 for Czech]
+    /// `300 m.` (Dutch) and each abbreviation (Czech). For Italian, there are 99
+    /// times as many in all, and a third as many for each word that only looks
+    /// like a verb with a pronoun. The corpus must have tags [default: 60, 200
+    /// for Romanian, 600 for Dutch, 40 for Czech, and 20 for Italian]
     #[arg(long, value_name = "N")]
     attached_words: Option<u32>,
 
     /// Sentences to add that end with a name of two or three letters (`World
-    /// Cup.`) [default: 600, 300 for English, and 1200 for German]
+    /// Cup.`) [default: 600, 300 for English and Italian, and 1200 for German]
     #[arg(long, value_name = "N")]
     short_names: Option<u32>,
 

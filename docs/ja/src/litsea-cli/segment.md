@@ -267,6 +267,19 @@ Dne   31 .   října   přijel   dr .   Novák ,   je - li   to   pravda .
 
 チェコ語のツリーバンクと同じく、略語（`dr.`）と序数（`31.`）のピリオドも、ハイフンも、独立した語です。
 
+**イタリア語:**
+
+```sh
+echo "Dopo l'esame il dott. Rossi vuole andarsene." | litsea segment ./models/italian.model
+```
+
+```text
+Dopo   l' esame   il   dott.   Rossi   vuole   andar se ne .
+```
+
+母音を省いた語はアポストロフィを（`l'`）、略語はピリオドを（`dott.`）語に含めます。動詞の後の代名詞は、
+それぞれ独立した語です（`andar`、`se`、`ne`）。
+
 **古典チベット語:**
 
 ```sh

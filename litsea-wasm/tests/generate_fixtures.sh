@@ -55,6 +55,7 @@ sentences=(
   $'romanian\tAna și-a luat cartea. Mi-a dat-o ieri.'
   $'dutch\t\'s Avonds las dr. Bos zo\'n boek. Hij vond het mooi.'
   $'czech\tDne 31. října se zeptal, je-li to pravda.'
+  $'italian\tDopo l\'esame il dott. Rossi vuole andarsene.'
 )
 
 # language <TAB> model <TAB> mode <TAB> words <TAB> sentence, where mode is
