@@ -1,26 +1,16 @@
 /** Training, cancellation, and event-loop behaviour. */
 
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { CancelToken, Segmenter, trainAdaBoost, trainPos, trainSegmentation } from '../index.js'
-import { REPO_ROOT, runCli } from './helpers.mjs'
+import { REPO_ROOT, runCli, tempDir } from './helpers.mjs'
 
 const CORPUS = join(REPO_ROOT, 'litsea-c', 'tests', 'corpora', 'corpus.txt')
 const CORPUS_POS = join(REPO_ROOT, 'litsea-c', 'tests', 'corpora', 'corpus_pos.txt')
 const TRAININGS = [trainSegmentation, trainPos, trainAdaBoost]
-
-/**
- * Creates a temporary directory for a test's artifacts.
- *
- * @returns {string} The directory path.
- */
-function tempDir() {
-  return mkdtempSync(join(tmpdir(), 'litsea-nodejs-'))
-}
 
 /**
  * Trains a model with the CLI.

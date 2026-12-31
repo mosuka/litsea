@@ -1,7 +1,8 @@
 /** Shared helpers for the Node.js binding tests. */
 
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -77,4 +78,24 @@ export function litseaCli() {
 export function runCli(args, input) {
   const stdout = execFileSync(litseaCli(), args, { input, encoding: 'utf8' })
   return stdout.split('\n').filter((line) => line.length > 0)
+}
+
+/** The temporary directories, deleted when the process of the test file ends. */
+const tempDirs = []
+process.on('exit', () => {
+  for (const dir of tempDirs) {
+    rmSync(dir, { recursive: true })
+  }
+})
+
+/**
+ * Creates a temporary directory for a test's artifacts, which is deleted when
+ * the process of the test file ends.
+ *
+ * @returns {string} The directory path.
+ */
+export function tempDir() {
+  const dir = mkdtempSync(join(tmpdir(), 'litsea-nodejs-'))
+  tempDirs.push(dir)
+  return dir
 }

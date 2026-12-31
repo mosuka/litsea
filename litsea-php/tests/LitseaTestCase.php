@@ -114,12 +114,29 @@ abstract class LitseaTestCase extends TestCase
         return array_values(array_filter(explode("\n", $stdout), static fn ($line) => $line !== ''));
     }
 
-    /** Creates a temporary directory for a test's artifacts. */
+    /** @var string[] The temporary directories of the running test. */
+    private static array $tempDirs = [];
+
+    /**
+     * Creates a temporary directory for a test's artifacts, which is deleted
+     * when the test ends.
+     */
     protected static function tempDir(): string
     {
         $dir = sys_get_temp_dir() . '/litsea-php-' . bin2hex(random_bytes(6));
         mkdir($dir, 0o700, true);
+        self::$tempDirs[] = $dir;
 
         return $dir;
+    }
+
+    /** Deletes the temporary directories of the test, which hold files alone. */
+    protected function tearDown(): void
+    {
+        foreach (self::$tempDirs as $dir) {
+            array_map(unlink(...), glob($dir . '/*'));
+            rmdir($dir);
+        }
+        self::$tempDirs = [];
     }
 }
