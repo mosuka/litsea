@@ -165,6 +165,11 @@ PUD の残りの半分、Wikipedia の文で、`czech.model` の単語 F1 は 99
 （[イタリア語](../language-support/italian.md#学習済みモデル)を参照）。イタリア語のゴールドデータは、学習データと同じく
 `litsea corpus convert -l italian` で変換してください。
 
+ヒンディー語も同じプロトコルを使い、UD Hindi-PUD のニュースと、品詞を付けたヒンディー語版 Wikipedia の文で学習しています。
+ゴールドファイルは PUD の残りの半分、Wikipedia の文で、`hindi.model` の単語 F1 は 100.00% です
+（[ヒンディー語](../language-support/hindi.md#学習済みモデル)を参照）。ヒンディー語のゴールドデータは、学習データと同じく
+`litsea corpus convert -l hindi` で変換してください。
+
 古典中国語はここでは文ごとに採点しています。その test 分割は train 分割と作品を
 共有しているため、このスコアはモデルが学習で見た作品に対するものです。学習から
 除いた作品では、`classical_chinese.model` は平均 95.16%、作品ごとには 81.59% から

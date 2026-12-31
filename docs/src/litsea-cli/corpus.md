@@ -30,7 +30,7 @@ UPOS tag, so the corpus trains both kinds of model.
 |--------|-------------|---------|
 | `--format <FORMAT>` | What separates the words: `tsv` (tabs, with a word `" "` for every space of the text) or `space` (the spaces of the text are lost) | `tsv` |
 | `--paragraphs` | Write one paragraph per line instead of one sentence. A paragraph starts at a `# newpar` or `# newdoc` comment | |
-| `-l`, `--language <LANGUAGE>` | Cut the words of a treebank of this language in one way, `turkish`, `romanian` or `italian`, or put the spaces of its text in their places, `czech`. Any other language is an error, since its treebanks need no option (see below) | |
+| `-l`, `--language <LANGUAGE>` | Cut the words of a treebank of this language in one way, `turkish`, `romanian`, `italian` or `hindi`, or put the spaces of its text in their places, `czech`. Any other language is an error, since its treebanks need no option (see below) | |
 
 For a treebank with this sentence:
 
@@ -94,6 +94,10 @@ The Italian treebanks are small and do not agree on a few things. With `-l itali
 Italian-MarkIT lose their wrong spaces, and some words of UD Italian-PUD, such as `milioni` and
 `suo`, get the tag that they have in the others (see
 [Italian](../language-support/italian.md#one-way-to-cut-and-to-tag)).
+
+UD Hindi-PUD has some abbreviations and ranges as one word and some as two or more. With `-l hindi`,
+`डॉ.` and `कि.मी.` are one word everywhere, and `2009-10`, `35%` and `$100` are cut at their marks (see
+[Hindi](../language-support/hindi.md#one-way-to-cut)).
 
 ## corpus augment
 
@@ -221,7 +225,7 @@ that ends a sentence inside a line, and leaves it in the word before it
 | `--seed <N>` | Seed of the random choices. The same seed gives the same corpus | `0` |
 
 A sentence is put only after one that ends with `.` `?` `!` `…`, the
-full-width form of one of the first three, or `؟`, maybe before closing
+full-width form of one of the first three, `؟` or the danda `।`, maybe before closing
 quotation marks or brackets.
 
 `--fraction 1 --max-sentences 5` makes lines of five sentences of a gold

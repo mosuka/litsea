@@ -594,6 +594,25 @@ are a pronoun after a verb (`far` `lo`) and a percent sign, while `Emilia-Romagn
 abbreviation, so sentences are added for these. The gold file is the Wikipedia half of PUD. See
 [Italian](language-support/italian.md) for how the settings were chosen and for the sources of the text.
 
+### hindi.model
+
+| Property | Value |
+|----------|-------|
+| Language | Hindi (हिन्दी) |
+| Training Corpus | the 500 sentences of UD Hindi-PUD from the news, cut in one way, five times, and 11,000 lines of the Hindi Wikipedia, some of them joined into one line (space-preserving TSV corpus, 11,060 lines) |
+| Epochs | 10 |
+| Feature Templates | tag-free (pointwise), the base templates: no WC, `TW` or `WD1` features |
+| Pruned To | not pruned (5,326 features) |
+| Word F1 (held-out) | 100.00% (PUD, Wikipedia) |
+| Boundary F1 (held-out) | 100.00% (PUD, Wikipedia) |
+| File Size | ~147 KB |
+
+Hindi is written with spaces, so the model is trained and evaluated on the space-preserving corpus
+like English (issue #539). What a space does not show is where a mark is a part of a word: the period
+of `डॉ.` is, and that of the end of a sentence is not. The gold file is the Wikipedia half of PUD. See
+[Hindi](language-support/hindi.md) for the sentences of the Wikipedia and for how the settings were
+chosen.
+
 ## Training Procedure
 
 The page of each language has the commands that make its two models, from the
@@ -633,6 +652,7 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 | [Dutch](language-support/dutch.md#build-the-models) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
 | [Czech](language-support/czech.md#build-the-models) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
 | [Italian](language-support/italian.md#build-the-models) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
+| [Hindi](language-support/hindi.md#build-the-models) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
 
 One corpus makes both models of a language: without `--pos`, `litsea train`
 leaves the tags out. Only Lao has two corpora, whose sentences differ.
@@ -642,7 +662,7 @@ again, byte for byte (issue #504, on Linux). `make check-models` runs them for
 all languages and compares the files with `models/`, as the CI does for a change
 of the training or of the models; `make check-models LANGUAGES="thai lao"` takes
 some of the languages. The random choices in the corpora
-of sixteen languages follow a seed, which is 0 if none is given. With another seed,
+of seventeen languages follow a seed, which is 0 if none is given. With another seed,
 the scores change a little: with the seeds 0 to 7, the Word F1 of
 `vietnamese.model` on its test split was 90.79% to 90.94%.
 
@@ -659,15 +679,15 @@ The corpora, but for those of Lao and Classical Tibetan, come from UD
 release r2.19, which `scripts/corpus/download_udtreebank.sh` clones by default.
 
 The Korean, English, Vietnamese, French, Spanish, Portuguese, Russian, German,
-Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech and Italian corpora pass through [`litsea corpus
+Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian and Hindi corpora pass through [`litsea corpus
 join`](litsea-cli/corpus.md#corpus-join) last, which joins some of the
-sentences into one line, and all but the Korean and the Persian one through [`litsea corpus
+sentences into one line, and all but the Korean, the Persian and the Hindi one through [`litsea corpus
 augment`](litsea-cli/corpus.md#corpus-augment) before it, which rewrites some
 of the sentences and adds others for titles such as `Prof.` (issue #501, see
 [Preparing a
 Corpus](training-guide/preparing-corpus.md#what-treebanks-do-not-show)), or, for
 Hebrew, changes some of the numbers. The
-epochs and the feature sets, but for those of Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech and Italian, were chosen before the
+epochs and the feature sets, but for those of Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian and Hindi, were chosen before the
 sentences were joined and those for titles added, on corpora of one sentence
 per line, and were not chosen again.
 
@@ -746,9 +766,9 @@ French is not in the table: `french.model` ships tag-free as English's
 does, and its settings were chosen among tag-free models only (see
 [French](language-support/french.md#how-the-settings-were-chosen)).
 The same holds for Classical Tibetan, Spanish, Portuguese, Russian, German,
-Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech and Italian: `classical_tibetan.model`, `spanish.model`,
+Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian and Hindi: `classical_tibetan.model`, `spanish.model`,
 `portuguese.model`, `russian.model`, `german.model`, `persian.model`,
-`indonesian.model`, `hebrew.model`, `turkish.model`, `romanian.model`, `dutch.model`, `czech.model` and `italian.model` ship tag-free, and their settings were chosen among tag-free
+`indonesian.model`, `hebrew.model`, `turkish.model`, `romanian.model`, `dutch.model`, `czech.model`, `italian.model` and `hindi.model` ship tag-free, and their settings were chosen among tag-free
 models only.
 Vietnamese is not in the table: its segmenter decides the two gaps around
 a space together, which needs a pointwise model, so `vietnamese.model`
@@ -791,7 +811,8 @@ and -CSUI, the Hebrew ones from those of UD Hebrew-IAHLTwiki and -IAHLTknesset,
 the Turkish ones from UD Turkish-PUD and the test split of UD Turkish-BOUN, the
 Romanian ones from those of UD Romanian-RRT and -SiMoNERo, the Dutch ones from those of UD
 Dutch-LassySmall and -Alpino, the Czech ones from UD Czech-PUD and the test split of UD Czech-CAC, the Italian
-ones from UD Italian-PUD and the test splits of UD Italian-ParlaMint, -MarkIT and -TWITTIRO, and
+ones from UD Italian-PUD and the test splits of UD Italian-ParlaMint, -MarkIT and -TWITTIRO, the
+Hindi ones from UD Hindi-PUD, and
 the Classical Tibetan ones from texts held
 out of training, as for `classical_tibetan.model`. Some languages, such as Japanese and Chinese,
 are written without spaces, so their corpus and their real input are the
@@ -839,7 +860,8 @@ the dev split of BOUN (issue #476). `romanian_pos.model` uses 10, which was leve
 and 20 on the dev splits (issue #466). `dutch_pos.model` uses 10, where 20 gained 0.02 to 0.12
 points of Tagged Word F1 on the dev splits (issue #432). `czech_pos.model` uses 10, where 5 and 20
 were within 0.03 points on news (issue #430). `italian_pos.model` uses 10, where 5 and 20 were within
-0.18 points on held-out sentences of the four treebanks (issue #446).
+0.18 points on held-out sentences of the four treebanks (issue #446). `hindi_pos.model` uses 10, where
+20 gave 0.12 points more on held-out news (issue #539).
 When retraining, a one-shot low-epoch run
 will understate the quality the architecture can reach (see the
 [methodology
@@ -1315,6 +1337,24 @@ held-out sentences of the four treebanks (issue #446): `full` was 1.82 to 2.21 p
 Tagged Word F1 above `balanced`. The training data is small, 74,620 words before sentences are added,
 and does not have 15% of the words of held-out news. See
 [Italian](language-support/italian.md#errors-that-are-left).
+
+### hindi_pos.model
+
+| Property | Value |
+|----------|-------|
+| Language | Hindi (हिन्दी) |
+| Training Corpus | the corpus of `hindi.model` (the news of UD Hindi-PUD five times, and tagged sentences of the Hindi Wikipedia, 11,060 lines, space-preserving TSV protocol) |
+| Epochs | 10 |
+| Stage-2 Feature Set | `full` |
+| Word F1 (held-out) | 100.00% (PUD, Wikipedia) |
+| Tagged Word F1 (held-out) | 93.43% (PUD, Wikipedia) |
+| Throughput | not measured |
+| File Size | ~6.3 MB |
+
+The feature set and the epochs were chosen on held-out news of PUD (issue #539): `full` was 1.41
+points of Tagged Word F1 above `balanced`. The tags of the Wikipedia sentences come from a language
+model that was trained on the news of PUD, and raised the Tagged Word F1 on held-out news from
+89.69% to 94.05%. See [Hindi](language-support/hindi.md#tagged-text-of-the-wikipedia).
 
 #### Usage
 

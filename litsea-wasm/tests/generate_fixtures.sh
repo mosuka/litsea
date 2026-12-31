@@ -56,6 +56,7 @@ sentences=(
   $'dutch\t\'s Avonds las dr. Bos zo\'n boek. Hij vond het mooi.'
   $'czech\tDne 31. října se zeptal, je-li to pravda.'
   $'italian\tDopo l\'esame il dott. Rossi vuole andarsene.'
+  $'hindi\tडॉ. शर्मा अपने माता-पिता के साथ दिल्ली गए।'
 )
 
 # language <TAB> model <TAB> mode <TAB> words <TAB> sentence, where mode is

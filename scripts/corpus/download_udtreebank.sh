@@ -9,8 +9,8 @@ output_dir="."
 # models/spanish.model, models/portuguese.model, models/russian.model,
 # models/german.model, models/persian.model, models/indonesian.model,
 # models/hebrew.model, models/turkish.model, models/romanian.model,
-# models/dutch.model, models/czech.model, models/italian.model and the gold files in
-# resources/eval were built from.
+# models/dutch.model, models/czech.model, models/italian.model, models/hindi.model
+# and the gold files in resources/eval were built from.
 # A treebank's default branch moves on with each release, so cloning it would
 # not reproduce them (issues #321, #331).
 default_release="r2.19"
@@ -24,7 +24,7 @@ usage() {
     echo "Usage: $0 [-h] [-l lang] [-o output_dir] [-r release]"
     echo ""
     echo "Download a UD Treebank release and print the path to the training CoNLL-U file"
-    echo "(for yue, de-pud, id-pud, tr-pud, cs-pud and it-pud, whose treebanks have only a test split, that to the test file)."
+    echo "(for yue, de-pud, id-pud, tr-pud, cs-pud, it-pud and hi, whose treebanks have only a test split, that to the test file)."
     echo ""
     echo "  -l lang        Language code: ja, ko, zh, zh-hans, en, th, lzh, vi, yue, fr,"
     echo "                 fr-parisstories, fr-rhapsodie, es, es-gsd, pt, pt-bosque,"
@@ -32,7 +32,7 @@ usage() {
     echo "                 ru, ru-taiga, de, de-pud, fa, id, id-csui, id-pud, he,"
     echo "                 he-knesset, tr, tr-framenet, tr-tourism, tr-pud, ro,"
     echo "                 ro-simonero, nl, nl-alpino, cs, cs-pud, it, it-markit,"
-    echo "                 it-parlamint, it-pud"
+    echo "                 it-parlamint, it-pud, hi"
     echo "                 (default: ja)."
     echo "                 zh is UD Chinese-GSD (Traditional characters) and zh-hans"
     echo "                 is UD Chinese-GSDSimp (the same sentences in Simplified"
@@ -88,6 +88,9 @@ usage() {
     echo "                 Italian-PUD, which has only a test split; the bundled"
     echo "                 Italian models are trained on the first three and on the"
     echo "                 news of PUD."
+    echo "                 hi is UD Hindi-PUD, which has only a test split; the bundled"
+    echo "                 Hindi models are trained on its news and on"
+    echo "                 resources/train/hindi_wikipedia.tsv."
     echo "  -o output_dir  Directory to clone the treebank into (default: current directory)"
     echo "  -r release     UD release tag to clone (default: ${default_release}, which the"
     echo "                 bundled *_pos.model files, chinese.model, thai.model,"
@@ -96,7 +99,8 @@ usage() {
     echo "                 russian.model, german.model, persian.model,"
     echo "                 indonesian.model, hebrew.model, turkish.model,"
     echo "                 romanian.model, dutch.model, czech.model,"
-    echo "                 italian.model and resources/eval were built from)"
+    echo "                 italian.model, hindi.model and resources/eval were built"
+    echo "                 from)"
     echo ""
     echo "An existing treebank directory is reused only if it is a checkout of the"
     echo "release; otherwise the script stops without changing it."
@@ -312,8 +316,13 @@ case "$lang" in
         ud_prefix="it_pud-ud"
         ud_split="test"
         ;;
+    hi)
+        ud_repo="UD_Hindi-PUD"
+        ud_prefix="hi_pud-ud"
+        ud_split="test"
+        ;;
     *)
-        echo "Error: Unsupported language '${lang}'. Supported: ja, ko, zh, zh-hans, en, th, lzh, vi, yue, fr, fr-parisstories, fr-rhapsodie, es, es-gsd, pt, pt-bosque, pt-petrogold, pt-portjur, pt-dantestocks, pt-alienista, ru, ru-taiga, de, de-pud, fa, id, id-csui, id-pud, he, he-knesset, tr, tr-framenet, tr-tourism, tr-pud, ro, ro-simonero, nl, nl-alpino, cs, cs-pud, it, it-markit, it-parlamint, it-pud" >&2
+        echo "Error: Unsupported language '${lang}'. Supported: ja, ko, zh, zh-hans, en, th, lzh, vi, yue, fr, fr-parisstories, fr-rhapsodie, es, es-gsd, pt, pt-bosque, pt-petrogold, pt-portjur, pt-dantestocks, pt-alienista, ru, ru-taiga, de, de-pud, fa, id, id-csui, id-pud, he, he-knesset, tr, tr-framenet, tr-tourism, tr-pud, ro, ro-simonero, nl, nl-alpino, cs, cs-pud, it, it-markit, it-parlamint, it-pud, hi" >&2
         exit 1
         ;;
 esac

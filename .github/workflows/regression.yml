@@ -224,6 +224,7 @@ jobs:
               - 'litsea/src/**'
               - 'litsea-cli/src/**'
               - 'models/**'
+              - 'resources/train/**'
               - 'scripts/corpus/**'
               - 'scripts/train_models.sh'
             # models_docs: the pages whose commands scripts/train_models.sh

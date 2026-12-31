@@ -357,6 +357,7 @@ def test_language_enum() -> None:
     assert Language.parse("NL") == Language.DUTCH
     assert Language.parse("CS") == Language.CZECH
     assert Language.parse("IT") == Language.ITALIAN
+    assert Language.parse("HI") == Language.HINDI
     assert Language.RUSSIAN.name == "russian"
     assert Language.GERMAN.name == "german"
     assert Language.PERSIAN.name == "persian"
@@ -367,6 +368,7 @@ def test_language_enum() -> None:
     assert Language.DUTCH.name == "dutch"
     assert Language.CZECH.name == "czech"
     assert Language.ITALIAN.name == "italian"
+    assert Language.HINDI.name == "hindi"
     names = [language.name for language in Language.all()]
     assert names == [language for language, _, _ in SEGMENTATION_CASES]
 

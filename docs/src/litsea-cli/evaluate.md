@@ -13,7 +13,7 @@ its tags too if every word of the corpus has one. "Gold" refers to the
 gold standard the model's output is judged against. For a meaningful
 **held-out** evaluation it must contain sentences that were *not* used to
 train the model — the bundled files in `resources/eval/` are the **test**
-splits of UD GSD (Japanese, Chinese, Korean, French, Spanish, Russian), the Wikipedia halves of UD German-PUD (German), UD Indonesian-PUD (Indonesian), UD Turkish-PUD (Turkish), UD Czech-PUD (Czech) and UD Italian-PUD (Italian), UD Hebrew-IAHLTwiki without one article (Hebrew), UD Romanian-RRT, some of its sources only (Romanian), UD Dutch-LassySmall (Dutch), UD English-EWT (English),
+splits of UD GSD (Japanese, Chinese, Korean, French, Spanish, Russian), the Wikipedia halves of UD German-PUD (German), UD Indonesian-PUD (Indonesian), UD Turkish-PUD (Turkish), UD Czech-PUD (Czech), UD Italian-PUD (Italian) and UD Hindi-PUD (Hindi), UD Hebrew-IAHLTwiki without one article (Hebrew), UD Romanian-RRT, some of its sources only (Romanian), UD Dutch-LassySmall (Dutch), UD English-EWT (English),
 UD Thai-TUD (Thai), UD Classical_Chinese-Kyoto (Classical Chinese), UD
 Vietnamese-VTB (Vietnamese) and UD Portuguese-Alienista (Portuguese), while the bundled models are trained on the
 train splits (the Vietnamese ones on the train and dev splits). Kyoto's test split
@@ -97,7 +97,7 @@ can come out higher. `Sentences` is the number of evaluated (non-empty) gold sen
 Reproduce the documented held-out figures with the bundled gold data
 (`resources/eval/`, converted from the UD GSD, UD English-EWT, UD
 Thai-TUD, UD Classical_Chinese-Kyoto, UD Vietnamese-VTB, UD French-GSD, UD Spanish-GSD,
-UD Portuguese-Alienista, UD Russian-GSD, UD German-PUD, UD Indonesian-PUD, UD Hebrew-IAHLTwiki, UD Turkish-PUD, UD Romanian-RRT, UD Dutch-LassySmall, UD Czech-PUD and UD Italian-PUD
+UD Portuguese-Alienista, UD Russian-GSD, UD German-PUD, UD Indonesian-PUD, UD Hebrew-IAHLTwiki, UD Turkish-PUD, UD Romanian-RRT, UD Dutch-LassySmall, UD Czech-PUD, UD Italian-PUD and UD Hindi-PUD
 test splits):
 
 ```sh
@@ -120,6 +120,7 @@ litsea evaluate models/romanian.model resources/eval/romanian_rrt_test.tsv
 litsea evaluate models/dutch.model resources/eval/dutch_lassysmall_test.tsv
 litsea evaluate models/czech.model resources/eval/czech_pud_wiki_test.tsv
 litsea evaluate models/italian.model resources/eval/italian_pud_wiki_test.tsv
+litsea evaluate models/hindi.model resources/eval/hindi_pud_wiki_test.tsv
 litsea evaluate models/japanese_pos.model resources/eval/japanese_gsd_test.txt
 ```
 

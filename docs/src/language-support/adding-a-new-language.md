@@ -334,6 +334,15 @@ treebanks are used, compare their tags in the same way: most possessives and `mi
 one in UD Italian-PUD than in the other treebanks of Italian (`litsea-cli/src/corpus/italian.rs`; see
 [Italian](italian.md#one-way-to-cut-and-to-tag)).
 
+If the only treebank that may be used is small, a language model can tag more text. Those of Hindi
+have 500 sentences for training, and POS models trained on them alone scored a Tagged Word F1 of
+89.69% on held-out news. A language model for the languages of India, trained as a tagger on the same
+sentences, tagged 11,000 lines of the Wikipedia, and models trained on both scored 94.05%
+(`scripts/corpus/corpus_hindi.py`; see [Hindi](hindi.md#tagged-text-of-the-wikipedia)). To measure
+this, train the tagger without the held-out sentences too. Check that the license of the model
+allows the use, and keep the tagged text in `resources/train/`, since another machine can tag
+some words otherwise and `make check-models` compares the models byte for byte.
+
 If people often type the language without its diacritics, score the models on the dev split
 without them too. `litsea corpus augment -l romanian` adds every sentence again without
 diacritics: this raised the Tagged Word F1 on such text from 86.14% to 93.90%, and cost 0.1
@@ -352,7 +361,7 @@ short names for six other languages can be used for a new one (`short_names` of 
 Corpus](../training-guide/preparing-corpus.md#short-names-at-the-end-of-a-sentence)). Look at the
 abbreviations that are not in the table too: these sentences can cut their period.
 
-`scripts/corpus/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`, `fr`, `fr-parisstories`, `fr-rhapsodie`, `es`, `es-gsd`, `pt`, `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks`, `pt-alienista`, `ru`, `ru-taiga`, `de`, `de-pud`, `fa`, `id`, `id-csui`, `id-pud`, `he`, `he-knesset`, `tr`, `tr-framenet`, `tr-tourism`, `tr-pud`, `ro`, `ro-simonero`, `nl`, `nl-alpino`, `cs`, `cs-pud`, `it`, `it-markit`, `it-parlamint`, `it-pud`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no `r2.19` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK, German-PUD, Indonesian-PUD, Turkish-PUD, Czech-PUD and Italian-PUD, which have only a test split, it prints the path of the test split.
+`scripts/corpus/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`, `fr`, `fr-parisstories`, `fr-rhapsodie`, `es`, `es-gsd`, `pt`, `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks`, `pt-alienista`, `ru`, `ru-taiga`, `de`, `de-pud`, `fa`, `id`, `id-csui`, `id-pud`, `he`, `he-knesset`, `tr`, `tr-framenet`, `tr-tourism`, `tr-pud`, `ro`, `ro-simonero`, `nl`, `nl-alpino`, `cs`, `cs-pud`, `it`, `it-markit`, `it-parlamint`, `it-pud`, `hi`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no `r2.19` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK, German-PUD, Indonesian-PUD, Turkish-PUD, Czech-PUD, Italian-PUD and Hindi-PUD, which have only a test split, it prints the path of the test split.
 
 **If the source treebank has multiword tokens (contractions, clitics),
 check how many of them `litsea corpus convert` keeps whole.** UD CoNLL-U

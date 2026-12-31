@@ -185,6 +185,11 @@ that of MarkIT and 99.48% on that of TWITTIRO (see
 [Italian](../language-support/italian.md#pre-trained-models)). Convert Italian gold data with
 `litsea corpus convert -l italian`, as the training data were.
 
+Hindi uses the same protocol too, and is trained on the news of UD Hindi-PUD and on tagged sentences of
+the Hindi Wikipedia. Its gold file has the other half of PUD, from Wikipedia: `hindi.model` scores
+100.00% Word F1 on it (see [Hindi](../language-support/hindi.md#pre-trained-models)). Convert Hindi
+gold data with `litsea corpus convert -l hindi`, as the training data were.
+
 Classical Chinese is scored per sentence here. Its test split shares its
 works with the train split, so the score is that of works the model has
 seen; on works held out of training, `classical_chinese.model` scores

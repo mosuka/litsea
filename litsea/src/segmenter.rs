@@ -2087,6 +2087,41 @@ mod tests {
         }
     }
 
+    /// Hindi sentences for the packed-path tests (#539): a danda, a title,
+    /// compounds with a hyphen, abbreviations with periods and with the sign for
+    /// them, digits of both kinds, an amount and a percentage, quotation marks of
+    /// two kinds, letters with a nukta as one character and as two, a zero-width
+    /// joiner, a non-joiner, a visarga and a colon, a run of two spaces, a tab,
+    /// spaces at both ends and a single character.
+    const HINDI_SENTENCES: [&str; 10] = [
+        "डॉ. शर्मा अपने माता-पिता के साथ दिल्ली गए।",
+        "“क्या आप कल आएँगे?” उसने 'हाँ' कहा॥",
+        "सन् 2009-10 में ₹1,500 (35%) मिले; २१वीं सदी 10:30 बजे।",
+        "यह 5 कि.मी. दूर है। वह गया।",
+        "डॉ॰ वर्मा पं॰ नेहरू से मिले",
+        "पढ\u{093C}ना, लड\u{093C}का, \u{095B}रा",
+        "क्\u{200D}ष और क्\u{200C}ष, पुनः पुन: दुःख",
+        "दो  खाली\tजगह",
+        " भारत 1950 ",
+        "न",
+    ];
+
+    #[test]
+    fn test_segment_differential_hindi_models() {
+        // hindi.model is tag-free without rows of the optional templates (#539);
+        // hindi_pos.model has the same in stage 1 next to the tag features.
+        for (name, tagged) in [("hindi.model", false), ("hindi_pos.model", true)] {
+            let segmenter = Segmenter::new(open(name));
+            let p = &segmenter.packed;
+            assert_eq!(p.has_tag_features, tagged, "{name}");
+            assert!(p.wc.is_empty() && p.tw.is_empty() && p.qw.is_empty(), "{name}");
+            assert!(p.wd.is_empty(), "{name}");
+            assert_segment_matches_reference(&segmenter, &HINDI_SENTENCES);
+            assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+            assert_segment_into_matches(&segmenter, &HINDI_SENTENCES);
+        }
+    }
+
     /// Russian sentences for the packed-path tests (#467): words with a
     /// hyphen, guillemets and a dash after a no-break space, an address and a
     /// title, two sentences, a decimal comma, й and ё as a letter and a
@@ -3810,9 +3845,9 @@ mod tests {
         // #357: in English, Vietnamese, Korean, French (#437), Spanish (#474),
         // Portuguese (#465), Russian (#467), German (#439), Persian (#463),
         // Indonesian (#444), Hebrew (#442), Turkish (#476), Romanian (#466),
-        // Dutch (#432), Czech (#430) and Italian (#446) an occurrence must start and
-        // end at a unit boundary; SPLIT_ALL makes every character a token, so an applied word is the only
-        // multi-character token.
+        // Dutch (#432), Czech (#430), Italian (#446) and Hindi (#539) an occurrence
+        // must start and end at a unit boundary; SPLIT_ALL makes every character a
+        // token, so an applied word is the only multi-character token.
         let split = |language: Language, words: &[&str], gate: Option<f64>, text: &str| {
             let segmenter = synthetic_segmenter(language, SPLIT_ALL)
                 .with_user_dictionary(dictionary(words, gate));
@@ -3840,6 +3875,7 @@ mod tests {
             Language::Dutch,
             Language::Czech,
             Language::Italian,
+            Language::Hindi,
         ] {
             let tag = format!("{language:?}");
             // At the sentence edges, next to spaces and punctuation: applied.
@@ -3955,6 +3991,18 @@ mod tests {
             "Italian letters and apostrophe",
             split(Language::Italian, &["ab"], None, "l'ab ab' abà èab"),
             &["l", "'", "ab", " ", "ab", "'", " ", "a", "b", "à", " ", "è", "a", "b"],
+        );
+        // Hindi: a vowel sign, a virama, which joins two consonants, and a nukta
+        // are of the unit, and a danda and a hyphen are not (#539).
+        check(
+            "Hindi signs",
+            split(Language::Hindi, &["कर", "पढ"], None, "कर कर्म पढ\u{093C} करो"),
+            &["कर", " ", "क", "र", "्", "म", " ", "प", "ढ", "\u{093C}", " ", "क", "र", "ो"],
+        );
+        check(
+            "Hindi marks",
+            split(Language::Hindi, &["कर"], None, "कर। कर-कर कर॥"),
+            &["कर", "।", " ", "कर", "-", "कर", " ", "कर", "॥"],
         );
         // French: an accented letter is a letter of the unit; an elided
         // word's apostrophe and a narrow no-break space are not.

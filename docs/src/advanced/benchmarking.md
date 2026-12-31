@@ -89,7 +89,9 @@ cargo bench --bench bench -- external_corpus
 | `czech` | czech.model | tovarna_na_absolutno.txt |
 | `czech-two-stage` | czech_pos.model | tovarna_na_absolutno.txt |
 | `italian` | italian.model | le_avventure_di_pinocchio.txt |
+| `hindi` | hindi.model | chandrakanta_santati.txt |
 | `italian-two-stage` | italian_pos.model | le_avventure_di_pinocchio.txt |
+| `hindi-two-stage` | hindi_pos.model | chandrakanta_santati.txt |
 
 The `*-two-stage` benches were added alongside the [two-stage
 architecture](../algorithm/two-stage-tagging.md) (#147/#169).
@@ -127,6 +129,7 @@ external harness:
 | een_nagelaten_bekentenis.txt | ~434 KB | Een nagelaten bekentenis (A Posthumous Confession, Marcellus Emants, 1894, who died in 1923), nl.wikisource, public domain — the whole novel, 1,511 paragraphs, one per line |
 | tovarna_na_absolutno.txt | ~249 KB | Továrna na absolutno (The Absolute at Large, Karel Čapek, 1922, who died in 1938), cs.wikisource, public domain — the 30 chapters, 903 paragraphs, one per line, without the titles, the footnotes and the preface of a later edition |
 | le_avventure_di_pinocchio.txt | ~241 KB | Le avventure di Pinocchio (Carlo Collodi, 1883, who died in 1890), the edition of 1902 of R. Bemporad & figlio, it.wikisource, public domain — the 36 chapters, 1,708 paragraphs, one per line, without the titles |
+| chandrakanta_santati.txt | ~328 KB | Chandrakanta Santati (चंद्रकांता संतति, Devaki Nandan Khatri, 1896, who died in 1913), hi.wikisource, public domain — part 17, 17 chapters, 537 paragraphs, one per line, without the titles and the notes |
 
 Numbers are comparable to, but not identical with, the published
 tokenizer-speed-bench figures, for two methodological reasons: Criterion

@@ -128,6 +128,7 @@ Model file sizes vary considerably by model type and language:
 | dutch.model | ~164 KB | UD Dutch-LassySmall + Dutch-Alpino (without 60 sentences) |
 | czech.model | ~52 KB | UD Czech-CAC + the news of UD Czech-PUD |
 | italian.model | ~235 KB | UD Italian-TWITTIRO + Italian-MarkIT + Italian-ParlaMint + Italian-PUD (the news) |
+| hindi.model | ~147 KB | UD Hindi-PUD (the news) + tagged sentences of the Hindi Wikipedia |
 | japanese_pos.model | ~8.2 MB | UD Japanese-GSD (POS) |
 | chinese_pos.model | ~12 MB | UD Chinese-GSD + Chinese-GSDSimp (POS) |
 | korean_pos.model | ~4.1 MB | UD Korean-GSD (POS) |
@@ -151,6 +152,7 @@ Model file sizes vary considerably by model type and language:
 | dutch_pos.model | ~4.8 MB | UD Dutch-LassySmall + Dutch-Alpino (without 60 sentences) (POS) |
 | czech_pos.model | ~9.1 MB | UD Czech-CAC + the news of UD Czech-PUD (POS) |
 | italian_pos.model | ~2.5 MB | UD Italian-TWITTIRO + Italian-MarkIT + Italian-ParlaMint + Italian-PUD (the news) (POS) |
+| hindi_pos.model | ~6.3 MB | UD Hindi-PUD (the news) + tagged sentences of the Hindi Wikipedia (POS) |
 
 The segmentation models (`<language>.model`; see [Pre-trained Models](../pre-trained-models.md)) are ~86 KB-3.7 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte POS models (`*_pos.model`), which also have the lexicon and the weights of every tag.
 
