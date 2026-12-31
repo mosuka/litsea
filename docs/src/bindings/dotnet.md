@@ -18,7 +18,7 @@ The assembly is `Litsea.DotNet.dll`, and its namespace is `Litsea`: on Windows, 
 
 ### From the sources
 
-To make the package in a checkout of the repository, with a Rust toolchain (1.87 or later) and [cargo-c](https://github.com/lu-zero/cargo-c) 0.10.28 or later; on Linux x64:
+To make the package in a checkout of the repository, with a Rust toolchain (1.101 or later) and [cargo-c](https://github.com/lu-zero/cargo-c) 0.10.28 or later; on Linux x64:
 
 ```sh
 cargo install --locked cargo-c

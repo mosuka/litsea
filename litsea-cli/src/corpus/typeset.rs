@@ -295,10 +295,10 @@ fn french<'a>(line: &[Token<'a>], spaces: FrenchSpaces) -> Line<'a> {
             FrenchSpaces::Narrow => Some(NARROW_NO_BREAK_SPACE),
             FrenchSpaces::Plain | FrenchSpaces::None => None,
         };
-        if let Some(space) = number_space {
-            if token.word.chars().all(|c| c.is_ascii_digit() || c == ' ') {
-                replace(&mut token, " ", space);
-            }
+        if let Some(space) = number_space
+            && token.word.chars().all(|c| c.is_ascii_digit() || c == ' ')
+        {
+            replace(&mut token, " ", space);
         }
         result.push(token);
     }

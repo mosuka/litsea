@@ -16,7 +16,7 @@
 
 ## 必要なもの
 
-- Rust ツールチェーン（1.87 以降）と JDK（17 以降）
+- Rust ツールチェーン（1.101 以降）と JDK（17 以降）
 - Android SDK。[コマンドラインツール](https://developer.android.com/studio#command-line-tools-only)を `cmdline-tools/latest` に置き、`ANDROID_HOME` に SDK のディレクトリを設定します
 - Android 8.0（API レベル 26）以降の端末かエミュレーター
 

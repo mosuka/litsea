@@ -16,7 +16,7 @@ The number of tokens is that of the words shown, and the time is that of the cal
 
 ## What you need
 
-- A Rust toolchain (1.87 or later) and a JDK (17 or later).
+- A Rust toolchain (1.101 or later) and a JDK (17 or later).
 - The Android SDK, with its [command-line tools](https://developer.android.com/studio#command-line-tools-only) in `cmdline-tools/latest`, and `ANDROID_HOME` set to its directory.
 - An Android device or an emulator of Android 8.0 (API level 26) or later.
 

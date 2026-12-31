@@ -214,13 +214,13 @@ pub unsafe extern "system" fn JNI_OnLoad(vm: *mut JavaVM, _reserved: *mut c_void
         // SAFETY: GetEnv gave the JNIEnv of this thread, valid for the call.
         let mut unowned = unsafe { EnvUnowned::from_raw(env_ptr.cast()) };
         let _ = unowned.with_env(|env| -> jni::errors::Result<()> {
-            if let Err(message) = load(env) {
-                if !env.exception_check() {
-                    env.throw_new(
-                        jni_str!("java/lang/UnsatisfiedLinkError"),
-                        jni::strings::JNIString::from(message),
-                    )?;
-                }
+            if let Err(message) = load(env)
+                && !env.exception_check()
+            {
+                env.throw_new(
+                    jni_str!("java/lang/UnsatisfiedLinkError"),
+                    jni::strings::JNIString::from(message),
+                )?;
             }
             Ok(())
         });

@@ -11,7 +11,7 @@ gem install litsea
 gem はソース配布です。`gem install` の実行時に、同梱の Rust ソースからネイティブ拡張をコンパイルします（1〜2 分かかります）。次のものが必要です。
 
 - Ruby 3.3 以降と、ネイティブ gem のビルドに使うツール（C コンパイラと `make`）
-- Rust ツールチェーン 1.87 以降（[rustup](https://rustup.rs/) でインストール）
+- Rust ツールチェーン 1.101 以降（[rustup](https://rustup.rs/) でインストール）
 - libclang（rb-sys が Ruby のバインディング生成に使用）: Debian / Ubuntu は `libclang-dev`、macOS は Xcode Command Line Tools
 
 gem は crates.io 上の同じバージョンの `litsea` と `litsea-binding-core` に対してコンパイルされます（この 2 つはバージョンを完全に固定しています）。そのため `Litsea.version` は常に gem のバージョンと一致します。gem には `Cargo.lock` が含まれないため、それ以外の Rust の依存はインストール時に互換性のある最新のリリースに解決されます。

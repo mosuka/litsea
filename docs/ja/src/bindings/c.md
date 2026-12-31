@@ -39,7 +39,7 @@ pkg-config ファイルは自分のディレクトリからライブラリを探
 
 ### ソースから
 
-ほかのシステムでは、ライブラリをソースからビルドします。Rust ツールチェーン（1.87 以降）と [cargo-c](https://github.com/lu-zero/cargo-c) 0.10.28 以降が必要です。リポジトリのチェックアウトで次を実行します。
+ほかのシステムでは、ライブラリをソースからビルドします。Rust ツールチェーン（1.101 以降）と [cargo-c](https://github.com/lu-zero/cargo-c) 0.10.28 以降が必要です。リポジトリのチェックアウトで次を実行します。
 
 ```sh
 cargo install --locked cargo-c

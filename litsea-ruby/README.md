@@ -13,7 +13,7 @@ gem install litsea
 The gem compiles the native extension on install, which takes a minute or two. It needs:
 
 - Ruby 3.3 or later, with a C compiler and `make` for building native gems
-- a Rust toolchain, 1.87 or later
+- a Rust toolchain, 1.101 or later
 - libclang (`libclang-dev` on Debian and Ubuntu, the Xcode Command Line Tools on macOS)
 
 It compiles against the crates.io releases of `litsea` and `litsea-binding-core` of its own version. The gems released from 0.13.0 until the fix for [#247](https://github.com/mosuka/litsea/issues/247) fail to compile during installation; `gem install litsea` picks the newest release, so this matters only when you pin one of them.

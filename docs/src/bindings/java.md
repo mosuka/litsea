@@ -24,7 +24,7 @@ From Java 24, the JVM warns when a library is loaded without the native access e
 
 ### From the sources
 
-To make the jar in a checkout of the repository, with a Rust toolchain (1.87 or later) and Java 21 or later (the Maven Wrapper of `litsea-java` fetches Maven); on Linux x86_64:
+To make the jar in a checkout of the repository, with a Rust toolchain (1.101 or later) and Java 21 or later (the Maven Wrapper of `litsea-java` fetches Maven); on Linux x86_64:
 
 ```sh
 cargo build --release -p litsea-java

@@ -24,7 +24,7 @@ Java 24 以降の JVM は、native access を有効にせずにライブラリ�
 
 ### ソースから
 
-リポジトリのチェックアウトで jar を作ることもできます。Rust ツールチェーン（1.87 以降）と Java 21 以降が必要です（Maven は `litsea-java` の Maven Wrapper が取得します）。Linux x86_64 では次のとおりです。
+リポジトリのチェックアウトで jar を作ることもできます。Rust ツールチェーン（1.101 以降）と Java 21 以降が必要です（Maven は `litsea-java` の Maven Wrapper が取得します）。Linux x86_64 では次のとおりです。
 
 ```sh
 cargo build --release -p litsea-java

@@ -74,22 +74,22 @@ pub(crate) fn write(path: &Path, model: &[u8]) -> Result<()> {
     // The file that a link points to is replaced, not the link.
     let place = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
     let temporary = temporary_path(&place);
-    if place.is_file() || !place.exists() {
-        if let Ok(mut file) = File::create_new(&temporary) {
-            let written = file.write_all(model);
-            drop(file);
-            if let Ok(old) = fs::metadata(&place) {
-                // Not an error: the model matters more than its permissions.
-                let _ = fs::set_permissions(&temporary, old.permissions());
-            }
-            let replaced = written.is_ok() && fs::rename(&temporary, &place).is_ok();
-            if !replaced {
-                let _ = fs::remove_file(&temporary);
-            }
-            written.map_err(|e| cannot_write(path, &e))?;
-            if replaced {
-                return Ok(());
-            }
+    if (place.is_file() || !place.exists())
+        && let Ok(mut file) = File::create_new(&temporary)
+    {
+        let written = file.write_all(model);
+        drop(file);
+        if let Ok(old) = fs::metadata(&place) {
+            // Not an error: the model matters more than its permissions.
+            let _ = fs::set_permissions(&temporary, old.permissions());
+        }
+        let replaced = written.is_ok() && fs::rename(&temporary, &place).is_ok();
+        if !replaced {
+            let _ = fs::remove_file(&temporary);
+        }
+        written.map_err(|e| cannot_write(path, &e))?;
+        if replaced {
+            return Ok(());
         }
     }
     // What is there is no regular file, such as /dev/stdout, or its directory

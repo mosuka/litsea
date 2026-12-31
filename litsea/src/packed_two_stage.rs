@@ -670,12 +670,12 @@ mod tests {
             let end = start + word.chars().count();
             let lexicon = known.get(word.as_str()).map_or(&[][..], |entry| entry.as_slice());
             let total: u32 = lexicon.iter().map(|&(_, count)| count).sum();
-            if let Some(&(top, count)) = lexicon.first() {
-                if lexicon.len() == 1 || f64::from(count) / f64::from(total) >= tagger.dominance() {
-                    tags.push(top);
-                    start = end;
-                    continue;
-                }
+            if let Some(&(top, count)) = lexicon.first()
+                && (lexicon.len() == 1 || f64::from(count) / f64::from(total) >= tagger.dominance())
+            {
+                tags.push(top);
+                start = end;
+                continue;
             }
             // `select` runs right before `push` for the same template, so
             // `last` names the template of each pushed string.

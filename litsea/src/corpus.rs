@@ -265,12 +265,12 @@ impl Corpus {
             Some(format) => format,
             None => detect_format(&text)?,
         };
-        if format == CorpusFormat::Space {
-            if let Some((number, _)) = sentence_lines(&text).find(|(_, line)| line.contains('\t')) {
-                return Err(LitseaError::InvalidData(format!(
-                    "line {number} has a tab, but the words of the corpus are separated by spaces"
-                )));
-            }
+        if format == CorpusFormat::Space
+            && let Some((number, _)) = sentence_lines(&text).find(|(_, line)| line.contains('\t'))
+        {
+            return Err(LitseaError::InvalidData(format!(
+                "line {number} has a tab, but the words of the corpus are separated by spaces"
+            )));
         }
         let tagged = detect_tags(&text, format)?;
         Ok(Corpus {

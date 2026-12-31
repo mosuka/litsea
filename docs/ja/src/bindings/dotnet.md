@@ -18,7 +18,7 @@ dotnet add package Litsea
 
 ### ソースから
 
-リポジトリのチェックアウトでパッケージを作ることもできます。Rust ツールチェーン（1.87 以降）と [cargo-c](https://github.com/lu-zero/cargo-c) 0.10.28 以降が必要です。Linux x64 では次のとおりです。
+リポジトリのチェックアウトでパッケージを作ることもできます。Rust ツールチェーン（1.101 以降）と [cargo-c](https://github.com/lu-zero/cargo-c) 0.10.28 以降が必要です。Linux x64 では次のとおりです。
 
 ```sh
 cargo install --locked cargo-c
