@@ -39,7 +39,7 @@ The pkg-config files find the library from their own directory, so `dist/` can b
 
 ### From the sources
 
-On another system, build the library with a Rust toolchain (1.87 or later) and [cargo-c](https://github.com/lu-zero/cargo-c) 0.10.28 or later. In a checkout of the repository:
+On another system, build the library with a Rust toolchain (1.101 or later) and [cargo-c](https://github.com/lu-zero/cargo-c) 0.10.28 or later. In a checkout of the repository:
 
 ```sh
 cargo install --locked cargo-c

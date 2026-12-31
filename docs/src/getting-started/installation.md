@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- **Rust 1.87 or later** (stable channel) from [rust-lang.org](https://www.rust-lang.org/)
+- **Rust 1.101 or later** (stable channel) from [rust-lang.org](https://www.rust-lang.org/)
 - **Cargo** (Rust's package manager, included with Rust)
 
 ## Installing the CLI Tool

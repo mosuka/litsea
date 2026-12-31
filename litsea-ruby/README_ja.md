@@ -13,7 +13,7 @@ gem install litsea
 インストール時にネイティブ拡張をコンパイルします（1〜2 分かかります）。次のものが必要です。
 
 - Ruby 3.3 以降と、ネイティブ gem のビルドに使う C コンパイラと `make`
-- Rust ツールチェーン 1.87 以降
+- Rust ツールチェーン 1.101 以降
 - libclang（Debian / Ubuntu は `libclang-dev`、macOS は Xcode Command Line Tools）
 
 gem は crates.io 上の同じバージョンの `litsea` と `litsea-binding-core` に対してコンパイルされます。0.13.0 から [#247](https://github.com/mosuka/litsea/issues/247) の修正までにリリースされた gem は、インストール時のコンパイルに失敗します。`gem install litsea` は最新のリリースを選ぶため、影響があるのはそれらのバージョンを指定した場合だけです。

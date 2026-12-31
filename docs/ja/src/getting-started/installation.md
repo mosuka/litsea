@@ -2,7 +2,7 @@
 
 ## 前提条件
 
-- **Rust 1.87 以降**（stable チャンネル）-- [rust-lang.org](https://www.rust-lang.org/) から入手
+- **Rust 1.101 以降**（stable チャンネル）-- [rust-lang.org](https://www.rust-lang.org/) から入手
 - **Cargo**（Rust のパッケージマネージャ、Rust に同梱）
 
 ## CLI ツールのインストール

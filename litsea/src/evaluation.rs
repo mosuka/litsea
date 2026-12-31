@@ -221,10 +221,10 @@ pub fn evaluate_pos(segmenter: &Segmenter, gold: &Corpus) -> Result<PosMetrics> 
                 continue;
             }
             let gold_idx = gold_spans.iter().position(|g| (g.0, g.1) == (span.0, span.1));
-            if let Some(g) = gold_idx {
-                if sentence[g].1 == Some(predicted[i].1) {
-                    tagged_tp += 1;
-                }
+            if let Some(g) = gold_idx
+                && sentence[g].1 == Some(predicted[i].1)
+            {
+                tagged_tp += 1;
             }
         }
     }

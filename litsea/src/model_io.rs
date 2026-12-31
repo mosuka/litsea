@@ -146,13 +146,13 @@ async fn download(url: &str, max_bytes: u64) -> Result<Vec<u8>> {
     }
 
     let expected_len = resp.content_length();
-    if let Some(len) = expected_len {
-        if len > max_bytes {
-            return Err(LitseaError::Download(format!(
-                "model size {} bytes exceeds the maximum of {} bytes",
-                len, max_bytes
-            )));
-        }
+    if let Some(len) = expected_len
+        && len > max_bytes
+    {
+        return Err(LitseaError::Download(format!(
+            "model size {} bytes exceeds the maximum of {} bytes",
+            len, max_bytes
+        )));
     }
 
     // The buffer grows with what arrives: `Content-Length` is only a claim, and
@@ -173,14 +173,14 @@ async fn download(url: &str, max_bytes: u64) -> Result<Vec<u8>> {
         content.extend_from_slice(&chunk);
     }
 
-    if let Some(len) = expected_len {
-        if content.len() as u64 != len {
-            return Err(LitseaError::Download(format!(
-                "incomplete download: received {} of {} bytes",
-                content.len(),
-                len
-            )));
-        }
+    if let Some(len) = expected_len
+        && content.len() as u64 != len
+    {
+        return Err(LitseaError::Download(format!(
+            "incomplete download: received {} of {} bytes",
+            content.len(),
+            len
+        )));
     }
 
     Ok(content)

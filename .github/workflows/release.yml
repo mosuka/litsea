@@ -1568,6 +1568,9 @@ jobs:
         with:
           target: ${{ matrix.platform.target }}
           manylinux: ${{ matrix.platform.manylinux }}
+          # Without this, macOS and Windows use the Rust of the runner image,
+          # which can be older than the `rust-version` of Cargo.toml.
+          rust-toolchain: stable
           args: --release --out dist --manifest-path litsea-python/Cargo.toml
           sccache: "true"
 
@@ -1720,7 +1723,7 @@ jobs:
   # compiles it against the crates publish-crates has just released. Linux
   # runs in a bare container of the oldest Ruby supported, so a prerequisite
   # missing from the docs fails it; macOS installs into an empty GEM_HOME.
-  # Both use the latest stable Rust, so the documented minimum (Rust 1.87) is
+  # Both use the latest stable Rust, so the documented minimum (Rust 1.101) is
   # not tested here. publish-ruby pushes the gem only after every leg passes.
   #
   # On workflow_dispatch from a branch this is a dry run. publish-crates is

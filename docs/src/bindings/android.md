@@ -22,7 +22,7 @@ R8 may shrink the app: the AAR carries the rules that keep what the native libra
 
 ### From the sources
 
-To make the AAR in a checkout of the repository, with a Rust toolchain (1.87 or later), a JDK (17 or later) and the Android SDK (`ANDROID_HOME`) with the platform, the build tools and the NDK that `litsea-android/build.gradle.kts` names:
+To make the AAR in a checkout of the repository, with a Rust toolchain (1.101 or later), a JDK (17 or later) and the Android SDK (`ANDROID_HOME`) with the platform, the build tools and the NDK that `litsea-android/build.gradle.kts` names:
 
 ```sh
 rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android

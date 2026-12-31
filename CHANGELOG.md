@@ -431,6 +431,11 @@
   the same for a change of the training or of the models, and `make
   check-models` by hand.
 
+- Litsea needs Rust 1.101 or later (#542). `rust-version` said 1.87, but the
+  code of 0.20.0 already used `if ... && let ...`, which is stable since 1.88,
+  so no crate built with 1.87. All crates have the same minimum, the one that
+  `litsea-c` needs, and Cargo refuses an older Rust for each of them.
+
 ### Changed (breaking)
 
 - A model file names its language and says whether it gives POS tags, so

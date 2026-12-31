@@ -22,7 +22,7 @@ AAR は、ABI ごとのネイティブライブラリ（`arm64-v8a`、`armeabi-v
 
 ### ソースから
 
-リポジトリのチェックアウトで AAR を作ることもできます。Rust ツールチェーン（1.87 以降）、JDK（17 以降）、Android SDK（`ANDROID_HOME`）が必要です。SDK には、`litsea-android/build.gradle.kts` に書かれた platform・build tools・NDK を入れておきます。
+リポジトリのチェックアウトで AAR を作ることもできます。Rust ツールチェーン（1.101 以降）、JDK（17 以降）、Android SDK（`ANDROID_HOME`）が必要です。SDK には、`litsea-android/build.gradle.kts` に書かれた platform・build tools・NDK を入れておきます。
 
 ```sh
 rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android
