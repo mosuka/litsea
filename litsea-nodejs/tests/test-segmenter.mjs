@@ -1,13 +1,12 @@
 /** Segmentation, POS tagging, and error codes. */
 
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { Segmenter, supportedLanguages, version } from '../index.js'
-import { bundledCases, modelPath, runCli } from './helpers.mjs'
+import { bundledCases, modelPath, runCli, tempDir } from './helpers.mjs'
 
 // One sentence per language, with each of its models.
 const SEGMENTATION_CASES = bundledCases('seg')
@@ -28,7 +27,7 @@ const USER_WORD_CASES = [
  * @returns {string} The file path.
  */
 function writeWords(words) {
-  const path = join(mkdtempSync(join(tmpdir(), 'litsea-words-')), 'words.txt')
+  const path = join(tempDir(), 'words.txt')
   writeFileSync(path, words.map((word) => `${word}\n`).join(''))
   return path
 }

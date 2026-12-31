@@ -52,4 +52,4 @@ Litsea v0.20.0 -- Rust Edition 2024、最低 Rust バージョン 1.101。
 - [GitHub リポジトリ](https://github.com/mosuka/litsea)
 - [crates.io](https://crates.io/crates/litsea)
 - [API ドキュメント (docs.rs)](https://docs.rs/litsea)
-- [English Documentation](../../)
+- [English Documentation](../en/)

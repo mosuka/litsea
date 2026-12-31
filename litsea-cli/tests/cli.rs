@@ -460,6 +460,25 @@ fn test_segment_italian_golden_output() {
     }
 }
 
+/// Pins Hindi word-segmentation and POS output (same model outputs as the golden
+/// test suite; issue #539).
+#[test]
+fn test_segment_hindi_golden_output() {
+    let sentence = "डॉ. शर्मा अपने माता-पिता के साथ दिल्ली गए।\n";
+    for (model, expected) in [
+        ("hindi.model", "डॉ.   शर्मा   अपने   माता - पिता   के   साथ   दिल्ली   गए ।"),
+        (
+            "hindi_pos.model",
+            "डॉ./PART  /X शर्मा/PROPN  /X अपने/PRON  /X माता/NOUN -/PUNCT पिता/NOUN  /X के/ADP  /X \
+             साथ/ADP  /X दिल्ली/PROPN  /X गए/AUX ।/PUNCT",
+        ),
+    ] {
+        let output = run_litsea(&["segment", model_path(model).to_str().unwrap()], Some(sentence));
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        assert_eq!(String::from_utf8_lossy(&output.stdout), format!("{expected}\n"), "{model}");
+    }
+}
+
 /// Pins Arabic word-segmentation and POS output (same model outputs as the golden
 /// test suite; issue #540).
 #[test]
