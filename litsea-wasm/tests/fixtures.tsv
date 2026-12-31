@@ -22,6 +22,7 @@ dutch	dutch.model	seg	-	's Avonds las dr. Bos zo'n boek. Hij vond het mooi.	's  
 czech	czech.model	seg	-	Dne 31. října se zeptal, je-li to pravda.	Dne   31 .   října   se   zeptal ,   je - li   to   pravda .
 italian	italian.model	seg	-	Dopo l'esame il dott. Rossi vuole andarsene.	Dopo   l' esame   il   dott.   Rossi   vuole   andar se ne .
 hindi	hindi.model	seg	-	डॉ. शर्मा अपने माता-पिता के साथ दिल्ली गए।	डॉ.   शर्मा   अपने   माता - पिता   के   साथ   दिल्ली   गए ।
+arabic	arabic.model	seg	-	وقال د. سامي إنه سيكتب لهم رسالة بعد عودته إلى بيته.	و قال   د.   سامي   إن ه   س يكتب   ل هم   رسالة   بعد   عودت ه   إلى   بيت ه .
 japanese	japanese_pos.model	pos	-	これはテストです。	これ/PRON は/ADP テスト/NOUN です/AUX 。/PUNCT
 chinese	chinese_pos.model	pos	-	我喜欢吃中国菜。	我/PRON 喜欢/VERB 吃/VERB 中国/PROPN 菜/PART 。/PUNCT
 korean	korean_pos.model	pos	-	안녕하세요 반갑습니다	안녕하세요/VERB  /X 반갑습니다/VERB
@@ -46,6 +47,7 @@ dutch	dutch_pos.model	pos	-	's Avonds las dr. Bos zo'n boek. Hij vond het mooi.	
 czech	czech_pos.model	pos	-	Dne 31. října se zeptal, je-li to pravda.	Dne/NOUN  /X 31/NUM ./PUNCT  /X října/NOUN  /X se/PRON  /X zeptal/VERB ,/PUNCT  /X je/AUX -/PUNCT li/PART  /X to/DET  /X pravda/NOUN ./PUNCT
 italian	italian_pos.model	pos	-	Dopo l'esame il dott. Rossi vuole andarsene.	Dopo/ADP  /X l'/DET esame/NOUN  /X il/DET  /X dott./NOUN  /X Rossi/PROPN  /X vuole/AUX  /X andar/VERB se/PRON ne/PRON ./PUNCT
 hindi	hindi_pos.model	pos	-	डॉ. शर्मा अपने माता-पिता के साथ दिल्ली गए।	डॉ./PART  /X शर्मा/PROPN  /X अपने/PRON  /X माता/NOUN -/PUNCT पिता/NOUN  /X के/ADP  /X साथ/ADP  /X दिल्ली/PROPN  /X गए/AUX ।/PUNCT
+arabic	arabic_pos.model	pos	-	وقال د. سامي إنه سيكتب لهم رسالة بعد عودته إلى بيته.	و/CCONJ قال/VERB  /X د./NOUN  /X سامي/PROPN  /X إن/PART ه/PRON  /X س/PART يكتب/VERB  /X ل/ADP هم/PRON  /X رسالة/NOUN  /X بعد/ADP  /X عودت/NOUN ه/PRON  /X إلى/ADP  /X بيت/NOUN ه/PRON ./PUNCT
 japanese	japanese.model	seg	雪だるま,新幹線	雪だるまを作る	雪だるま を 作る
 japanese	japanese.model	seg	雪だるま,新幹線	新幹線で帰る	新幹線 で 帰る
 english	english.model	seg	New York	I live in New York.	I   live   in   New York .

@@ -33,7 +33,7 @@ tags\tADJ ADP ADV ...
 | `dominance` | 最も多いタグが出現のこの割合以上を占める語には、分類器を使わずにそのタグを付ける。範囲は `(0.5, 1.0]` |
 | `tags` | 語彙表に無い語に付けられるタグ。空白で区切る |
 | `[boundary]` | [特徴量](../algorithm/feature-extraction.md)ごとの重みと、最後の行にバイアス |
-| `[words]` | [`KW` 特徴量](../algorithm/feature-extraction.md#言語固有の特徴量)を使う言語（ヘブライ語とトルコ語）の分割モデルにある、知っている語。1 行に 1 語 |
+| `[words]` | [`KW` 特徴量](../algorithm/feature-extraction.md#言語固有の特徴量)を使う言語（ヘブライ語、トルコ語、アラビア語）の分割モデルにある、知っている語。1 行に 1 語 |
 | `[lexicon]` | 学習コーパスの語と、それぞれのタグが付いた回数。多いタグから並ぶ |
 | `[tagger]` | 語彙表だけでは決まらない語のタグを決める重み |
 | `[end]` | どのモデルにもある最後の行。これが無いファイルは、途中で切れている |
@@ -129,6 +129,7 @@ bias + sum(weights of the features of the position)
 | czech.model | 約 52 KB | UD Czech-CAC + UD Czech-PUD のニュース |
 | italian.model | 約 235 KB | UD Italian-TWITTIRO + Italian-MarkIT + Italian-ParlaMint + Italian-PUD のニュース |
 | hindi.model | 約 147 KB | UD Hindi-PUD のニュース + 品詞を付けたヒンディー語版 Wikipedia の文 |
+| arabic.model | 約 2.0 MB | UD Arabic-PUD のニュース + 品詞を付けたアラビア語版 Wikipedia と Tatoeba の文 |
 | japanese_pos.model | 約 8.2 MB | UD Japanese-GSD（品詞） |
 | chinese_pos.model | 約 12 MB | UD Chinese-GSD + Chinese-GSDSimp（品詞） |
 | korean_pos.model | 約 4.1 MB | UD Korean-GSD（品詞） |
@@ -153,6 +154,7 @@ bias + sum(weights of the features of the position)
 | czech_pos.model | 約 9.1 MB | UD Czech-CAC + UD Czech-PUD のニュース（品詞） |
 | italian_pos.model | 約 2.5 MB | UD Italian-TWITTIRO + Italian-MarkIT + Italian-ParlaMint + Italian-PUD のニュース（品詞） |
 | hindi_pos.model | 約 6.3 MB | UD Hindi-PUD のニュース + 品詞を付けたヒンディー語版 Wikipedia の文（品詞） |
+| arabic_pos.model | 約 7.5 MB | UD Arabic-PUD のニュース + 品詞を付けたアラビア語版 Wikipedia と Tatoeba の文（品詞） |
 
 単語分割モデル（`<language>.model`。[事前学習済みモデル](../pre-trained-models.md)を参照）は約 86 KB〜3.7 MB で、アプリケーションへの直接埋め込みや HTTP 配信に十分な小ささです。品詞モデル（`*_pos.model`）は、語彙表とタグごとの重みも持つので、数メガバイト以上になります。
 

@@ -87,8 +87,8 @@ This distinction is important because the presence of a final consonant (받침)
 
 Unlike Japanese, Chinese and Korean, English classifies ASCII punctuation
 (minus the apostrophe) as `"P"` rather than leaving it as `"O"` — a
-deliberate difference that Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian and Hindi share (`char_type('@')` is `"O"` for
-Japanese, Chinese, Korean, Classical Chinese and Cantonese but `"P"` for English, Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian and Hindi). The apostrophe is split out into its own
+deliberate difference that Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian, Hindi and Arabic share (`char_type('@')` is `"O"` for
+Japanese, Chinese, Korean, Classical Chinese and Cantonese but `"P"` for English, Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian, Hindi and Arabic). The apostrophe is split out into its own
 type (`"Q"`) because it is the character-level marker of contractions and
 possessives (`do` + `n't`, `Google` + `'s`), and uppercase gets its own
 type (`"U"`) because it correlates with sentence-initial and proper-noun
@@ -306,6 +306,12 @@ Devanagari script; issue #539):
 Every other character is classified by French's function. See
 [Hindi](../language-support/hindi.md#character-types).
 
+## Arabic Character Types
+
+Arabic (issue #540) has the character types of [Persian](#persian-character-types), the other language
+written in the Arabic script (`arabic_char_type_id`). See
+[Arabic](../language-support/arabic.md#character-types).
+
 ## Classical Tibetan Character Types
 
 Classical Tibetan (`classical_tibetan_char_type_id`) has seven types:
@@ -354,5 +360,6 @@ themselves. See
 | `czech` | 8 | D | all seven of French's (A without the letters of D) |
 | `italian` | 7 | -- | all seven of French's |
 | `hindi` | 7 | -- | all seven of French's, with the characters of the Devanagari script |
+| `arabic` | 7 | -- | all seven of French's, with the characters of the Arabic script |
 
 For how each language matches its characters and which feature templates it uses, see [How Languages Differ](../language-support/overview.md#how-languages-differ).

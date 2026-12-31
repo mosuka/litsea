@@ -88,6 +88,9 @@ pub enum PyLanguage {
     /// Hindi (`"hindi"` or `"hi"`).
     #[pyo3(name = "HINDI")]
     Hindi,
+    /// Arabic (`"arabic"` or `"ar"`).
+    #[pyo3(name = "ARABIC")]
+    Arabic,
 }
 
 #[pymethods]
@@ -169,6 +172,7 @@ impl From<PyLanguage> for Language {
             PyLanguage::Czech => Language::Czech,
             PyLanguage::Italian => Language::Italian,
             PyLanguage::Hindi => Language::Hindi,
+            PyLanguage::Arabic => Language::Arabic,
         }
     }
 }
@@ -212,6 +216,7 @@ impl From<Language> for PyLanguage {
             Language::Czech => PyLanguage::Czech,
             Language::Italian => PyLanguage::Italian,
             Language::Hindi => PyLanguage::Hindi,
+            Language::Arabic => PyLanguage::Arabic,
             _ => PyLanguage::Japanese,
         }
     }

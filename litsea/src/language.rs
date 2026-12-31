@@ -215,6 +215,14 @@ pub enum Language {
     /// each other (`माता|-|पिता`), also those of a range. An abbreviation keeps
     /// its period (`डॉ.`, `कि.मी.`) (issue #539).
     Hindi,
+    /// Arabic (العربية), Modern Standard Arabic: words are written with spaces
+    /// between them, but a conjunction, a preposition and a pronoun are written
+    /// together with the next or the previous word, and are cut from it
+    /// (`و|ب|كتاب|ه`, "and with his book"). The article is not (`الكتاب`). The
+    /// letters stay as they are written (`ل|لسلطة`). The letters, digits and
+    /// marks of the Arabic script have the character types of the Latin ones,
+    /// as in Persian (issue #540).
+    Arabic,
 }
 
 impl fmt::Display for Language {
@@ -271,6 +279,7 @@ impl Language {
         Language::Czech,
         Language::Italian,
         Language::Hindi,
+        Language::Arabic,
     ];
 
     /// Returns the settings of the language.
@@ -303,6 +312,7 @@ impl Language {
             Language::Czech => &czech::SPEC,
             Language::Italian => &italian::SPEC,
             Language::Hindi => &hindi::SPEC,
+            Language::Arabic => &arabic::SPEC,
         }
     }
 

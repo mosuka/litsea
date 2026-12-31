@@ -84,6 +84,7 @@ held-out の数値は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK test split と HVULao_
 | チェコ語¶¶¶¶（PUD の Wikipedia / CAC） | 99.83% / 100.00% | 95.11% / 97.14% | 未計測 |
 | イタリア語‖‖‖‖（PUD の Wikipedia / ParlaMint / MarkIT / TWITTIRO） | 99.84% / 99.95% / 99.92% / 99.44% | 90.77% / 93.96% / 92.19% / 89.17% | 未計測 |
 | ヒンディー語†††††（PUD の Wikipedia） | 100.00% | 93.43% | 未計測 |
+| アラビア語‡‡‡‡‡（PUD の Wikipedia） | 99.50% | 93.16% | 未計測 |
 
 \* issue #331 で、1 分間の load average が 2.8〜6.6 のときに、以前の
 `chinese_pos.model`（UD Chinese-GSD だけで学習）と交互に測った値です。以前のモデルは
@@ -244,6 +245,11 @@ issue #442 では `cargo bench` で計測していません。ロシア語と同
 `chandrakanta_santati.txt`（128,211 文字）に対する命令数を数えると、このモデルはテキストの
 タグ付けに 189.5M 命令、読み込みに 398.3M 命令を要しました。
 
+‡‡‡‡‡ UD Arabic-PUD のうち Wikipedia の 500 文での値です（[アラビア語](../language-support/arabic.md#学習済みモデル)を参照）。
+スループットは issue #540 では `cargo bench` で計測していません。ロシア語と同じ方法で、
+`al_ajniha_al_mutakassira.txt`（91,747 文字）に対する命令数を数えると、このモデルはテキストの
+タグ付けに 146.9M 命令、読み込みに 703.0M 命令を要しました。
+
 留意すべき 2 つの観察:
 
 - **候補タグ制限は実在する品質レバーです。** 既知単語の候補を実際に
@@ -327,7 +333,7 @@ trigram で学習し直してからは（issue #336）、どちらも 98.59%
 ポルトガル語（issue #465）、ロシア語（issue #467）、ドイツ語（issue #439）、
 ペルシア語（issue #463）、インドネシア語（issue #444）、ヘブライ語（issue #442）、
 トルコ語（issue #476）、ルーマニア語（issue #466）、オランダ語（issue #432）、
-チェコ語（issue #430）、イタリア語（issue #446）、ヒンディー語（issue #539）のモデルも同じです
+チェコ語（issue #430）、イタリア語（issue #446）、ヒンディー語（issue #539）、アラビア語（issue #540）のモデルも同じです
 （[スペイン語](../language-support/spanish.md)、
 [ポルトガル語](../language-support/portuguese.md)、
 [ロシア語](../language-support/russian.md)、
@@ -340,7 +346,8 @@ trigram で学習し直してからは（issue #336）、どちらも 98.59%
 [オランダ語](../language-support/dutch.md)、
 [チェコ語](../language-support/czech.md)、
 [イタリア語](../language-support/italian.md)、
-[ヒンディー語](../language-support/hindi.md)を参照）。
+[ヒンディー語](../language-support/hindi.md)、
+[アラビア語](../language-support/arabic.md)を参照）。
 古典チベット語（issue #416）は、ほとんどの句の後に空白があり、2 つのモデルは
 どちらもやはり空白保持コーパスで学習しています
 （[古典チベット語](../language-support/classical-tibetan.md#学習コーパス)を参照）。
@@ -446,6 +453,8 @@ UD Spanish-AnCora で 1.46 ポイント、Spanish-GSD で 0.86 ポイント上�
 1.82〜2.21 ポイント上回ったため、`italian_pos.model` は `full` を 10 エポックで使用しています。
 ヒンディー語（issue #539）では、学習から取り分けた UD Hindi-PUD のニュースの Tagged F1 で `full` が `balanced` を
 1.41 ポイント上回ったため、`hindi_pos.model` は `full` を 10 エポックで使用しています。
+アラビア語（issue #540）では、取り分けた UD Arabic-PUD のニュースでの差が 1.26 ポイントで、
+`arabic_pos.model` も `full` を 10 エポックで使用しています。
 別の特徴量セットで再学習するには、
 `litsea train --pos --stage2-features <set>` をもう一度実行します。ほかに変えるものは
 ありません。

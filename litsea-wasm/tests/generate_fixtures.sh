@@ -57,6 +57,7 @@ sentences=(
   $'czech\tDne 31. října se zeptal, je-li to pravda.'
   $'italian\tDopo l\'esame il dott. Rossi vuole andarsene.'
   $'hindi\tडॉ. शर्मा अपने माता-पिता के साथ दिल्ली गए।'
+  $'arabic\tوقال د. سامي إنه سيكتب لهم رسالة بعد عودته إلى بيته.'
 )
 
 # language <TAB> model <TAB> mode <TAB> words <TAB> sentence, where mode is

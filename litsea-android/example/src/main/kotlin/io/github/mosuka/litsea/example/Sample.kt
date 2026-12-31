@@ -93,4 +93,10 @@ enum class Sample(
     CZECH("Čeština", "cs", "czech_pos.model", "Dne 31. října se zeptal, je-li to pravda."),
     ITALIAN("Italiano", "it", "italian_pos.model", "Dopo l'esame il dott. Rossi vuole andarsene."),
     HINDI("हिन्दी", "hi", "hindi_pos.model", "डॉ. शर्मा अपने माता-पिता के साथ दिल्ली गए।"),
+    ARABIC(
+        "العربية",
+        "ar",
+        "arabic_pos.model",
+        "وقال د. سامي إنه سيكتب لهم رسالة بعد عودته إلى بيته.",
+    ),
 }

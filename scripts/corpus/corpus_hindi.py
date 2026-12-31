@@ -31,68 +31,31 @@ Usage:
 """
 
 import argparse
-import bz2
 import random
 import re
 import sys
-import unicodedata
 from collections import Counter
 from pathlib import Path
 
+from wikipedia import (
+    MARKUP,
+    TAGS,
+    Choice,
+    fit,
+    headings_of,
+    mark_tag,
+    pages,
+    plain,
+    read_corpus,
+    sentences,
+    without_spaces,
+    write_corpus,
+    write_lines,
+)
+
 # ----------------------------------------------------------------------------
-# From the dump to paragraphs and headings
+# Paragraphs
 # ----------------------------------------------------------------------------
-
-# What a stream of bzip2 starts with. A multistream dump has one per 100 pages,
-# so that a part of the file can be read from the first one in it.
-STREAM = b"BZh91AY&SY"
-
-LINK = re.compile(r"\[\[(?:[^\]|]*\|)?|\]\]")
-# What a line of prose does not have: a rest of markup, or a web address.
-MARKUP = re.compile(r"[{}|=<>\[\]\x01;\t]|&\w|https?:")
-# Characters that show nothing: a soft hyphen, a zero-width space, marks of the
-# direction of the text and a byte order mark. The two joiners are not here,
-# which change the letters around them.
-INVISIBLE = re.compile("[\u00ad\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]")
-HEADING = re.compile(r"^==+([^=\n]+)==+\s*$", re.M)
-
-
-def pages(path):
-    """Yields the title and the wikitext of each article of a dump, or of a
-    part of a multistream dump."""
-    raw = path.read_bytes()
-    start = raw.find(STREAM)
-    while start >= 0:
-        end = raw.find(STREAM, start + len(STREAM))
-        stream = bz2.BZ2Decompressor()
-        try:
-            data = stream.decompress(raw[start : end if end > 0 else len(raw)])
-        except OSError:
-            data = b""
-        # The last stream of a part is cut off.
-        if stream.eof:
-            for page in re.findall(r"<page>.*?</page>", data.decode("utf-8"), re.S):
-                text = re.search(r"<text[^>]*>(.*?)</text>", page, re.S)
-                if text and "<ns>0</ns>" in page and "<redirect" not in page:
-                    title = re.search(r"<title>(.*?)</title>", page)[1]
-                    yield title.replace("&quot;", '"').replace("&amp;", "&"), text[1]
-        start = end
-
-
-def plain(wikitext):
-    """Returns the wikitext without references, templates and links."""
-    text = re.sub(r"&lt;ref(?:(?!&gt;).)*/&gt;|&lt;ref.*?/ref&gt;", "", wikitext, flags=re.S)
-    text = re.sub(r"&lt;!--.*?--&gt;", "", text, flags=re.S)
-    text = re.sub(r"&lt;/?(?:small|sub|sup|br|span|div)[^&]*&gt;", "", text)
-    # Templates can be in one another. What one stood for is missing from its
-    # line, which MARKUP finds then.
-    for _ in range(3):
-        text = re.sub(r"\{\{[^{}]*\}\}", "\x01", text)
-    text = LINK.sub("", re.sub(r"'''?", "", text))
-    text = text.replace("&amp;nbsp;", "\u00a0").replace("&amp;zwnj;", "\u200c")
-    text = text.replace("&quot;", '"').replace("&amp;amp;", "&")
-    return unicodedata.normalize("NFC", INVISIBLE.sub("", text))
-
 
 # Where a line has a period of which it is not clear whether it ends a sentence:
 # after a word of another script (B.A., Dr.), and, in a line without a danda,
@@ -219,32 +182,11 @@ def cut(text):
     return words
 
 
-def sentences(paragraph):
-    """Yields the sentences of a paragraph as lists of words."""
-    sentence = []
-    for word in cut(paragraph):
-        sentence.append(word)
-        if word.isspace() and len(sentence) > 1:
-            final = sentence[-3] if sentence[-2] in CLOSING and len(sentence) > 2 else sentence[-2]
-            if final in FINAL:
-                yield sentence[:-1]
-                sentence = []
-    if sentence:
-        yield sentence
-
-
 # ----------------------------------------------------------------------------
 # The choice
 # ----------------------------------------------------------------------------
 
 ABBREVIATION = re.compile(rf"(?:[{LETTER}]+[.॰])+(?:[{LETTER}]+)?")
-# At most this many lines may end with the same four words: the Wikipedia has
-# many articles that a program wrote.
-SAME_END = 3
-
-
-def without_spaces(words):
-    return [word for word in words if not word.isspace()]
 
 
 def is_hindi(words):
@@ -257,9 +199,10 @@ def is_hindi(words):
     return len(hindi) > 0.7 * len(named)
 
 
-def forms(words):
+def forms(line):
     """Returns the forms of a sentence that are rare in text, each with the
     number of sentences to choose for it."""
+    words = without_spaces(line)
     found = []
     for before, word, after in zip([""] + words, words, words[1:] + [""]):
         if ABBREVIATION.fullmatch(word):
@@ -294,51 +237,14 @@ def forms(words):
     return found
 
 
-class Choice:
-    """The lines chosen so far, and what they have."""
+class HindiChoice(Choice):
+    """The lines chosen so far."""
 
-    def __init__(self, candidates):
-        # From the words of a line to the title of its article.
-        self.candidates = candidates
-        self.in_source = Counter(w for words in candidates for w in set(words))
-        self.lines = []
-        self.chosen = set()
-        self.ends = Counter()
-        self.words = Counter()
-        self.forms = Counter()
-
-    def take(self, line, extra=()):
-        """Chooses a line, unless it is chosen or its end is that of others."""
-        words = without_spaces(line)
-        end = tuple(words[-4:])
-        if line in self.chosen or self.ends[end] >= SAME_END:
-            return
-        self.lines.append(line)
-        self.chosen.add(line)
-        self.ends[end] += 1
-        self.words.update(words)
-        self.forms.update({form for form, _ in forms(words)}.union(extra))
-
-    def has_rare_words(self, words, few):
-        """Whether two of the words are in fewer than `few` of the lines chosen,
-        of the ones that the source has five times or more."""
-        return sum(self.words[w] < few and self.in_source[w] >= 5 for w in set(words)) >= 2
-
-    def take_forms(self, order):
-        """Takes sentences with the forms that text seldom has, first those that
-        also have words that the choice does not have yet."""
-        for only_new in (True, False):
-            for line in order:
-                words = without_spaces(line)
-                if only_new and not self.has_rare_words(words, 1):
-                    continue
-                for form, enough in forms(words):
-                    word = form.removeprefix("abbreviation ")
-                    # An abbreviation that is hardly used can be a misspelling.
-                    seen = self.in_source[word] + self.in_source[word.replace(".", "॰")]
-                    if self.forms[form] < enough and (word == form or seen >= 3):
-                        self.take(line)
-                        break
+    def is_usable(self, form):
+        word = form.removeprefix("abbreviation ")
+        # An abbreviation that is hardly used can be a misspelling.
+        seen = self.in_source[word] + self.in_source[word.replace(".", "॰")]
+        return word == form or seen >= 3
 
     def take_periods(self, order, count):
         """Takes sentences that end with a period and not with a danda, a few
@@ -351,17 +257,6 @@ class Choice:
                 form = f"period after {line[-2]}"
                 if self.forms[form] < 8:
                     self.take(line, [form])
-
-    def take_rare_words(self, order, count):
-        """Takes sentences until there are `count` lines, first those with words
-        that the choice does not have yet, and then those with words that it has
-        seldom."""
-        for few in (1, 2, 4, 8, 16):
-            for line in order:
-                if len(self.lines) >= count:
-                    return
-                if self.has_rare_words(without_spaces(line), few):
-                    self.take(line)
 
 
 def as_typed(words, rng):
@@ -400,21 +295,21 @@ def choose(args):
     for title, wikitext in (page for dump in args.dumps for page in pages(dump)):
         text = plain(wikitext)
         for paragraph in paragraphs(text):
-            for sentence in sentences(paragraph):
+            for sentence in sentences(cut(paragraph), FINAL, CLOSING):
                 words = without_spaces(sentence)
                 if 5 <= len(words) <= 45 and words[-1] in '।.?!"”' and is_hindi(words):
                     prose.setdefault(tuple(sentence), title)
-        for heading in [title] + [match.strip() for match in HEADING.findall(text)]:
-            line = tuple(cut(unicodedata.normalize("NFC", INVISIBLE.sub("", heading))))
+        for heading in headings_of(title, text):
+            line = tuple(cut(heading))
             words = without_spaces(line)
-            if not MARKUP.search(heading) and is_hindi(words) and 2 <= len(words) <= 12:
+            if is_hindi(words) and 2 <= len(words) <= 12:
                 if re.search(rf"[\w{LETTER}]$", words[-1]) or ABBREVIATION.fullmatch(words[-1]):
                     headings.setdefault(line, title)
 
     rng = random.Random(args.seed)
     order = sorted(prose)
     rng.shuffle(order)
-    choice = Choice(prose)
+    choice = HindiChoice(prose, forms)
     choice.take_forms(order)
     of_forms = len(choice.lines)
     choice.take_periods(order, args.sentences // 6)
@@ -424,15 +319,11 @@ def choose(args):
     lines += [(line, headings[line]) for line in choose_headings(headings, args.headings, rng)]
     rng.shuffle(lines)
 
-    with (
-        open(args.words, "w", encoding="utf-8", newline="\n") as words_file,
-        open(args.articles, "w", encoding="utf-8", newline="\n") as articles_file,
-    ):
-        for line, title in lines:
-            typed = as_typed(line, rng)
-            words_file.write("\t".join(w if w.isspace() else f"{w}/{mark_tag(w)}" for w in typed))
-            words_file.write("\n")
-            articles_file.write(f"{title}\n")
+    typed = [as_typed(line, rng) for line, _ in lines]
+    write_corpus(
+        args.words, [[(w, None if w.isspace() else mark_tag(w)) for w in words] for words in typed]
+    )
+    write_lines(args.articles, [title for _, title in lines])
     print(
         f"{len(prose)} sentences and {len(headings)} headings; chosen: {len(choice.lines)} "
         f"sentences ({of_forms} for their forms, {periods} for their period) and "
@@ -447,31 +338,6 @@ def choose(args):
 # ----------------------------------------------------------------------------
 # Tags
 # ----------------------------------------------------------------------------
-
-TAGS = (
-    "NOUN PROPN VERB AUX ADJ ADV ADP PRON DET CCONJ SCONJ PART NUM INTJ PUNCT SYM X".split()
-)
-
-
-def mark_tag(word):
-    """Returns the tag of a mark or of a number, or X for a word whose tag its
-    sentence decides. A tagger sees few marks in 500 sentences."""
-    if any(c.isalpha() for c in word):
-        return "X"
-    if any(c.isdigit() for c in word):
-        return "NUM"
-    return "SYM" if word in "%$£€₹+=°×" else "PUNCT"
-
-
-def read_corpus(path):
-    """Returns the lines of a corpus: lists of (word, tag), a space without a
-    tag."""
-    lines = []
-    for line in path.read_text(encoding="utf-8").split("\n"):
-        if line:
-            tokens = line.split("\t")
-            lines.append([(t, None) if t.isspace() else tuple(t.rsplit("/", 1)) for t in tokens])
-    return lines
 
 
 def encode(tokenizer, lines):
@@ -505,37 +371,16 @@ def train(args):
     tokenizer = BertTokenizerFast.from_pretrained(args.muril)
     net = BertForTokenClassification.from_pretrained(args.muril, num_labels=len(TAGS))
     lines = read_corpus(args.corpus)
-    steps = args.epochs * -(-len(lines) // args.batch)
-    # The layer that gives the tags is new and has more to learn: at the rate of
-    # the others, the loss after 16 epochs was 1.42, and it is 0.06 with this one.
-    groups = [
-        {"params": net.bert.parameters(), "lr": 5e-5},
-        {"params": net.classifier.parameters(), "lr": 1e-3},
-    ]
-    optimizer = torch.optim.AdamW(groups, weight_decay=0.01)
-    # Up for a tenth of the steps, then down to nothing.
-    schedule = torch.optim.lr_scheduler.LambdaLR(
-        optimizer, lambda step: min((step + 1) / (0.1 * steps), (steps - step) / (0.9 * steps))
-    )
-    net.train()
-    for epoch in range(args.epochs):
-        random.shuffle(lines)
-        total = 0.0
-        for start in range(0, len(lines), args.batch):
-            part = lines[start : start + args.batch]
-            batch, first = encode(tokenizer, part)
-            labels = torch.full(batch["input_ids"].shape, -100)
-            for row, (line, positions) in enumerate(zip(part, first)):
-                for position, tag in zip(positions, [tag for _, tag in line if tag]):
-                    labels[row, position] = TAGS.index(tag)
-            loss = net(**batch, labels=labels).loss
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
-            optimizer.step()
-            schedule.step()
-            optimizer.zero_grad()
-            total += loss.item() * len(part)
-        print(f"epoch {epoch + 1}: loss {total / len(lines):.4f}", file=sys.stderr)
+
+    def loss_of(part):
+        batch, first = encode(tokenizer, part)
+        labels = torch.full(batch["input_ids"].shape, -100)
+        for row, (line, positions) in enumerate(zip(part, first)):
+            for position, tag in zip(positions, [tag for _, tag in line if tag]):
+                labels[row, position] = TAGS.index(tag)
+        return net(**batch, labels=labels).loss
+
+    fit(net, net.bert, net.classifier, lines, args.epochs, args.batch, loss_of)
     net.save_pretrained(args.tagger)
     tokenizer.save_pretrained(args.tagger)
 
@@ -563,9 +408,7 @@ def tag(args):
                         new = TAGS[best[row, next(positions)]]
                         lines[i][k] = (word, new if old == "X" else old)
                         counts[lines[i][k][1]] += 1
-    with open(args.output, "w", encoding="utf-8", newline="\n") as f:
-        for line in lines:
-            f.write("\t".join(f"{word}/{t}" if t else word for word, t in line) + "\n")
+    write_corpus(args.output, lines)
     print(", ".join(f"{t}: {n}" for t, n in counts.most_common()), file=sys.stderr)
 
 

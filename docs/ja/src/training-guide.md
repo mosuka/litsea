@@ -66,11 +66,11 @@ litsea train -l korean corpus.tsv my.model
   ヘブライ語のコーパスも通し、一部の数を変えます。UD Turkish-BOUN のコーパスも通し、略語のための文を足して、
   一部の数を変えます。ルーマニア語のコーパスも通し、略語と付く語のための文を足します。
   ルーマニア語とチェコ語では、どの文も記号を外してもう一度加えます
-- トルコ語、ルーマニア語、イタリア語、ヒンディー語のツリーバンクは、先に `litsea corpus convert` の `-l turkish`、
-  `-l romanian`、`-l italian`、`-l hindi` で語の切り方を揃えます
-  （[コーパスの準備](training-guide/preparing-corpus.md#切り方の揃っていない語トルコ語ルーマニア語イタリア語ヒンディー語)を参照）。
+- トルコ語、ルーマニア語、イタリア語、ヒンディー語、アラビア語のツリーバンクは、先に `litsea corpus convert` の
+  `-l turkish`、`-l romanian`、`-l italian`、`-l hindi`、`-l arabic` で語の切り方を揃えます
+  （[コーパスの準備](training-guide/preparing-corpus.md#切り方の揃っていない語トルコ語ルーマニア語イタリア語ヒンディー語アラビア語)を参照）。
   UD Czech-CAC は、`-l czech` で空白の位置を直します
-- この 14 言語と、韓国語、ペルシア語、ヒンディー語のコーパスは、その後 `litsea corpus join` を通し、一部の文を 1 行に
+- この 14 言語と、韓国語、ペルシア語、ヒンディー語、アラビア語のコーパスは、その後 `litsea corpus join` を通し、一部の文を 1 行に
   つなぎます（[コーパスの準備](training-guide/preparing-corpus.md#1-行に複数の文)を参照）
 - 古典中国語のコーパスには、文の後に同じテキストを段落にしたものを加えます
   （`litsea corpus convert --paragraphs`。[コーパスの準備](training-guide/preparing-corpus.md#1行1段落)を参照）
@@ -80,6 +80,9 @@ litsea train -l korean corpus.tsv my.model
 - ヒンディー語のコーパスは、UD Hindi-PUD のニュースの 500 文を 5 回繰り返した後に、言語モデルで品詞を付けた
   ヒンディー語版 Wikipedia の 11,000 行（`resources/train/`）を続けたものです
   （[ヒンディー語](language-support/hindi.md#品詞を付けた-wikipedia-の文)を参照）
+- アラビア語のコーパスは、UD Arabic-PUD のニュースの 500 文を 10 回繰り返した後に、言語モデルで語に切って品詞を
+  付けたアラビア語版 Wikipedia の 11,000 行と Tatoeba の 5,000 文（`resources/train/`）を続けたものです
+  （[アラビア語](language-support/arabic.md#品詞を付けた文)を参照）
 - ロシア語のコーパスには、UD Russian-Taiga の本の後に、Taiga の短い文章と UD Russian-GSD を
   3 回ずつ入れます
 - ドイツ語のコーパスからは、UD German-GSD の新聞を除きます。ルーマニア語のコーパスからは、

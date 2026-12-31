@@ -10,7 +10,7 @@ use clap::Args;
 use litsea::{CorpusFormat, Language};
 
 use super::conllu::{self, Sentence, Word};
-use super::{Line, Token, czech, hindi, italian, romanian, turkish, write};
+use super::{Line, Token, arabic, czech, hindi, italian, romanian, turkish, write};
 
 /// Arguments for the corpus convert command.
 #[derive(Debug, Args)]
@@ -34,7 +34,9 @@ use super::{Line, Token, czech, hindi, italian, romanian, turkish, write};
         to where Italian has them, and some words of UD Italian-PUD get the tags that they have \
         in the other treebanks (milioni/NOUN).\n\
         - hindi: an abbreviation keeps its period (डॉ.), and three periods are one word. An \
-        amount ($, 100) is two words, and a range (2013, -, 2014) three."
+        amount ($, 100) is two words, and a range (2013, -, 2014) three.\n\
+        - arabic: بما is two words (ب, ما), and so is a number with the article or an era \
+        (الـ, 84). فيما, مما, an abbreviation with its period (د.) and three periods are one."
 )]
 pub(super) struct ConvertArgs {
     /// What separates the words: "tsv" (tabs, with a word ' ' for every space
@@ -78,6 +80,7 @@ fn mend(language: Language) -> Option<Mend> {
         Language::Czech => Some(czech::mend),
         Language::Italian => Some(italian::mend),
         Language::Hindi => Some(hindi::mend),
+        Language::Arabic => Some(arabic::mend),
         _ => None,
     }
 }

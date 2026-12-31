@@ -76,6 +76,9 @@ public enum Language
 
     /// <summary>Hindi.</summary>
     Hindi = 24,
+
+    /// <summary>Arabic.</summary>
+    Arabic = 25,
 }
 
 /// <summary>The languages of the library, and their names.</summary>

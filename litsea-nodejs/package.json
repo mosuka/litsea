@@ -78,7 +78,8 @@
     "dutch",
     "czech",
     "italian",
-    "hindi"
+    "hindi",
+    "arabic"
   ],
   "devDependencies": {
     "@napi-rs/cli": "3.13.0",

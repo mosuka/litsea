@@ -6,6 +6,7 @@
 //! - `join` puts several sentences into one line, as running text does.
 
 mod abbreviations;
+mod arabic;
 mod attached;
 mod augment;
 mod conllu;
@@ -181,6 +182,9 @@ fn parse_fraction(text: &str) -> Result<f64, String> {
 /// Lines to test on.
 #[cfg(test)]
 mod testing {
+    use litsea::Upos;
+
+    use super::conllu::{Sentence, sentences};
     use super::{Line, Token};
 
     /// Reads a line as it stands in a corpus file, with tags if every word
@@ -211,5 +215,50 @@ mod testing {
             })
             .collect();
         tokens.join("\t")
+    }
+
+    /// The words of a sentence after they are cut in one way, with `|` between
+    /// two that no space separates.
+    ///
+    /// # Arguments
+    /// * `mend` - What cuts the words.
+    /// * `text` - The words of the treebank in the same form. Those that a tag
+    ///   follows (`है/AUX`) have that tag, and the others `X`.
+    pub(super) fn mended(mend: fn(Sentence) -> Option<Sentence>, text: &str) -> String {
+        let mut rows = String::new();
+        for run in text.split(' ') {
+            let words: Vec<&str> = run.split('|').collect();
+            for (n, word) in words.iter().enumerate() {
+                let tagged = word.rsplit_once('/').filter(|(_, tag)| tag.len() > 2);
+                let (form, tag) = tagged.unwrap_or((word, "X"));
+                let misc = if n + 1 < words.len() { "SpaceAfter=No" } else { "_" };
+                let id = rows.lines().count() + 1;
+                rows += &format!("{id}\t{form}\t_\t{tag}\t_\t_\t_\t_\t_\t{misc}\n");
+            }
+        }
+        let words = mend(sentences(&rows).expect("CoNLL-U").remove(0)).expect("a sentence").words;
+        let mut result = String::new();
+        for (n, word) in words.iter().enumerate() {
+            result += &word.text;
+            if word.tag != Upos::X {
+                result += &format!("/{}", word.tag);
+            }
+            if n + 1 < words.len() {
+                result += if word.space_after { " " } else { "|" };
+            }
+        }
+        result
+    }
+
+    /// Checks what sentences become, in the form of [`mended`].
+    pub(super) fn check_mend(mend: fn(Sentence) -> Option<Sentence>, cases: &[(&str, &str)]) {
+        let mut failures = Vec::new();
+        for (text, expected) in cases {
+            let got = mended(mend, text);
+            if got != *expected {
+                failures.push(format!("{text}: {got}, not {expected}"));
+            }
+        }
+        assert!(failures.is_empty(), "{failures:#?}");
     }
 }

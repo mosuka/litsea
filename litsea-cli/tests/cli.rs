@@ -460,6 +460,29 @@ fn test_segment_italian_golden_output() {
     }
 }
 
+/// Pins Arabic word-segmentation and POS output (same model outputs as the golden
+/// test suite; issue #540).
+#[test]
+fn test_segment_arabic_golden_output() {
+    let sentence = "وقال د. سامي إنه سيكتب لهم رسالة بعد عودته إلى بيته.\n";
+    for (model, expected) in [
+        (
+            "arabic.model",
+            "و قال   د.   سامي   إن ه   س يكتب   ل هم   رسالة   بعد   عودت ه   إلى   بيت ه .",
+        ),
+        (
+            "arabic_pos.model",
+            "و/CCONJ قال/VERB  /X د./NOUN  /X سامي/PROPN  /X إن/PART ه/PRON  /X س/PART \
+             يكتب/VERB  /X ل/ADP هم/PRON  /X رسالة/NOUN  /X بعد/ADP  /X عودت/NOUN ه/PRON  /X \
+             إلى/ADP  /X بيت/NOUN ه/PRON ./PUNCT",
+        ),
+    ] {
+        let output = run_litsea(&["segment", model_path(model).to_str().unwrap()], Some(sentence));
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        assert_eq!(String::from_utf8_lossy(&output.stdout), format!("{expected}\n"), "{model}");
+    }
+}
+
 /// Returns the first `n` lines of the benchmark corpus of a language, each
 /// with its newline.
 fn corpus_head(language: Language, n: usize) -> String {
@@ -1329,8 +1352,8 @@ fn test_help() {
         ),
         (
             &["corpus", "convert", "--help"],
-            "to cut its words in one way: turkish, romanian, czech, italian, hindi. The \
-             treebanks",
+            "to cut its words in one way: turkish, romanian, czech, italian, hindi, \
+             arabic. The treebanks",
         ),
         (
             &["corpus", "augment", "--help"],
@@ -2272,6 +2295,30 @@ fn test_corpus_convert_hindi() {
     assert_eq!(corpus, "डॉ/NOUN\t./PUNCT\t \t$1.5/NUM\t \t2013-2014/NUM\t।/PUNCT\n");
 }
 
+/// With `--language`, `بما` and a number with the article are two words of
+/// Arabic, and an abbreviation keeps its period.
+#[test]
+fn test_corpus_convert_arabic() {
+    let dir = TrainDir::new();
+    let treebank = "1\tبما\t_\tADP\t_\t_\t0\t_\t_\t_\n\
+                    2\tد\t_\tNOUN\t_\t_\t0\t_\t_\tSpaceAfter=No\n\
+                    3\t.\t_\tPUNCT\t_\t_\t0\t_\t_\t_\n\
+                    4\tأحمد\t_\tPROPN\t_\t_\t0\t_\t_\t_\n\
+                    5\tالـ84\t_\tNUM\t_\t_\t0\t_\t_\tSpaceAfter=No\n\
+                    6\t.\t_\tPUNCT\t_\t_\t0\t_\t_\t_\n\n";
+    let treebank = dir.write("ar.conllu", treebank);
+    for language in ["arabic", "ar"] {
+        let (corpus, stderr) = dir.corpus(&["convert", "-l", language, &treebank], "out.tsv");
+        assert_eq!(
+            corpus,
+            "ب/ADP\tما/PRON\t \tد./NOUN\t \tأحمد/PROPN\t \tالـ/DET\t84/NUM\t./PUNCT\n"
+        );
+        assert_eq!(stderr, "Sentences: 1\nLeft out: 0\n");
+    }
+    let (corpus, _) = dir.corpus(&["convert", &treebank], "out.tsv");
+    assert_eq!(corpus, "بما/ADP\t \tد/NOUN\t./PUNCT\t \tأحمد/PROPN\t \tالـ84/NUM\t./PUNCT\n");
+}
+
 #[test]
 fn test_corpus_convert_errors() {
     let dir = TrainDir::new();
@@ -2293,7 +2340,7 @@ fn test_corpus_convert_errors() {
         (
             &["-l", "fr", &*treebank],
             "a treebank of french needs no language, only one of turkish, romanian, czech, \
-             italian, hindi",
+             italian, hindi, arabic",
         ),
         (&["-l", "xx", &*treebank], "Unsupported language: 'xx'"),
     ] {

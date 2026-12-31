@@ -209,11 +209,11 @@ Internal module that brings a sentence to the form the bundled models were train
 
 ### `whole_word.rs` -- The String a Boundary Is In (private)
 
-Internal module of the `WD1` template (issue #463), which Persian, Indonesian, Hebrew and Italian use: it finds the unit that a gap is inside of, writes the feature string for training and for the reference scorer, and keeps the weights of a model by unit, so that the packed scorer looks each unit of a sentence up once for all of its gaps. Not part of the public API.
+Internal module of the `WD1` template (issue #463), which Persian, Indonesian, Hebrew, Italian and Arabic use: it finds the unit that a gap is inside of, writes the feature string for training and for the reference scorer, and keeps the weights of a model by unit, so that the packed scorer looks each unit of a sentence up once for all of its gaps. Not part of the public API.
 
 ### `known_words.rs` -- Whether the Parts of That String Are Words (private)
 
-Internal module of the `KW1` and `KW2` templates (issue #442), which Hebrew and Turkish use: `KnownWords` collects the words of a training corpus, and leaves those of a unit itself out when the features of the unit are written. For a model, it finds the known words of each unit once, in a trie of the words of the model and in that of the user dictionary, and keeps the weights by the letters next to the gap. Not part of the public API.
+Internal module of the `KW1` and `KW2` templates (issue #442), which Hebrew, Turkish and Arabic use: `KnownWords` collects the words of a training corpus, and leaves those of a unit itself out when the features of the unit are written. For a model, it finds the known words of each unit once, in a trie of the words of the model and in that of the user dictionary, and keeps the weights by the letters next to the gap. Not part of the public API.
 
 ### `trie.rs` -- A Set of Words (private)
 

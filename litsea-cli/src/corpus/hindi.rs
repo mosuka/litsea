@@ -239,51 +239,7 @@ fn is_currency(c: char) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::corpus::conllu::sentences;
-
-    /// The words of a sentence after [`mend`], with `|` between two that no
-    /// space separates.
-    ///
-    /// # Arguments
-    /// * `text` - The words of the treebank in the same form. Those that a tag
-    ///   follows (`है/AUX`) have that tag, and the others `X`.
-    fn mended(text: &str) -> String {
-        let mut rows = String::new();
-        for run in text.split(' ') {
-            let words: Vec<&str> = run.split('|').collect();
-            for (n, word) in words.iter().enumerate() {
-                let tagged = word.rsplit_once('/').filter(|(_, tag)| tag.len() > 2);
-                let (form, tag) = tagged.unwrap_or((word, "X"));
-                let misc = if n + 1 < words.len() { "SpaceAfter=No" } else { "_" };
-                let id = rows.lines().count() + 1;
-                rows += &format!("{id}\t{form}\t_\t{tag}\t_\t_\t_\t_\t_\t{misc}\n");
-            }
-        }
-        let words = mend(sentences(&rows).expect("CoNLL-U").remove(0)).expect("a sentence").words;
-        let mut result = String::new();
-        for (n, word) in words.iter().enumerate() {
-            result += &word.text;
-            if word.tag != Upos::X {
-                result += &format!("/{}", word.tag);
-            }
-            if n + 1 < words.len() {
-                result += if word.space_after { " " } else { "|" };
-            }
-        }
-        result
-    }
-
-    /// Checks what sentences become.
-    fn check(cases: &[(&str, &str)]) {
-        let mut failures = Vec::new();
-        for (text, expected) in cases {
-            let got = mended(text);
-            if got != *expected {
-                failures.push(format!("{text}: {got}, not {expected}"));
-            }
-        }
-        assert!(failures.is_empty(), "{failures:#?}");
-    }
+    use crate::corpus::testing::{check_mend, mended};
 
     /// What the treebanks cut alike stays.
     #[test]
@@ -295,65 +251,77 @@ mod tests {
             // One period, which ends an abbreviation and the sentence.
             "सन 1200 ई.",
         ] {
-            assert_eq!(mended(text), text);
+            assert_eq!(mended(mend, text), text);
         }
     }
 
     #[test]
     fn test_amounts_are_cut() {
-        check(&[
-            ("कुल $5,000/NUM का", "कुल $/SYM|5,000/NUM का"),
-            ("$103.7|, £7 €8 ₹५००", "$/SYM|103.7/NUM|, £/SYM|7/NUM €/SYM|8/NUM ₹/SYM|५००/NUM"),
-            // No number after the sign.
-            ("$ $|5 $,5 $5क", "$ $|5 $,5 $5क"),
-        ]);
+        check_mend(
+            mend,
+            &[
+                ("कुल $5,000/NUM का", "कुल $/SYM|5,000/NUM का"),
+                ("$103.7|, £7 €8 ₹५००", "$/SYM|103.7/NUM|, £/SYM|7/NUM €/SYM|8/NUM ₹/SYM|५००/NUM"),
+                // No number after the sign.
+                ("$ $|5 $,5 $5क", "$ $|5 $,5 $5क"),
+            ],
+        );
     }
 
     #[test]
     fn test_ranges_are_cut() {
-        check(&[
-            ("2013-2014|, में", "2013/NUM|-/PUNCT|2014/NUM|, में"),
-            ("२००९–१०", "२००९/NUM|–/PUNCT|१०/NUM"),
-            ("-5 5- 5-क 1-2-3 क-ख", "-5 5- 5-क 1-2-3 क-ख"),
-        ]);
+        check_mend(
+            mend,
+            &[
+                ("2013-2014|, में", "2013/NUM|-/PUNCT|2014/NUM|, में"),
+                ("२००९–१०", "२००९/NUM|–/PUNCT|१०/NUM"),
+                ("-5 5- 5-क 1-2-3 क-ख", "-5 5- 5-क 1-2-3 क-ख"),
+            ],
+        );
     }
 
     #[test]
     fn test_periods_are_one_word() {
-        check(&[
-            ("शब्द.../NOUN फिर", "शब्द/NOUN|.../PUNCT फिर"),
-            ("क्\u{200D}ष.. न\u{200C}र...", "क्\u{200D}ष|../PUNCT न\u{200C}र|.../PUNCT"),
-            ("वह|./PUNCT|./PUNCT|./PUNCT फिर", "वह|.../PUNCT फिर"),
-            ("शब्द../NOUN|./PUNCT फिर", "शब्द/NOUN|.../PUNCT फिर"),
-            ("वह|. . फिर", "वह|. . फिर"),
-            ("abc... 5...", "abc... 5..."),
-        ]);
+        check_mend(
+            mend,
+            &[
+                ("शब्द.../NOUN फिर", "शब्द/NOUN|.../PUNCT फिर"),
+                ("क्\u{200D}ष.. न\u{200C}र...", "क्\u{200D}ष|../PUNCT न\u{200C}र|.../PUNCT"),
+                ("वह|./PUNCT|./PUNCT|./PUNCT फिर", "वह|.../PUNCT फिर"),
+                ("शब्द../NOUN|./PUNCT फिर", "शब्द/NOUN|.../PUNCT फिर"),
+                ("वह|. . फिर", "वह|. . फिर"),
+                ("abc... 5...", "abc... 5..."),
+            ],
+        );
     }
 
     #[test]
     fn test_abbreviations_keep_their_period() {
-        check(&[
-            ("डॉ/NOUN|./PUNCT सिंह", "डॉ./NOUN सिंह"),
-            ("जी|.|डी|.|पी|. की", "जी.डी.पी. की"),
-            ("बी|.|सी|.|सी|. (|क|)", "बी.सी.सी. (|क|)"),
-            ("कि.|मी. दूर", "कि.मी. दूर"),
-            ("कि.|मी दूर", "कि.मी दूर"),
-            ("पृ|. 5", "पृ. 5"),
-            ("डब्ल्यू|.|एच|.|ओ|. ने", "डब्ल्यू.एच.ओ. ने"),
-            ("जॉर्ज डब्ल्यू|. बुश", "जॉर्ज डब्ल्यू. बुश"),
-            ("जी.|डी.पी. की", "जी.डी.पी. की"),
-            // Other words, a title before a name, and with a space.
-            ("घर|. वह", "घर|. वह"),
-            ("नहीं/PART|. फिर", "नहीं/PART|. फिर"),
-            ("कि.घर|. फिर", "कि.घर|. फिर"),
-            ("कि.|मील दूर", "कि.|मील दूर"),
-            ("डॉ.|सिंह ने", "डॉ.|सिंह ने"),
-            ("डॉ.|के. सिंह", "डॉ.|के. सिंह"),
-            ("डॉ|.|सिंह ने", "डॉ.|सिंह ने"),
-            ("Dr|. सिंह", "Dr|. सिंह"),
-            ("डॉ . सिंह", "डॉ . सिंह"),
-            ("कि. मी. दूर", "कि. मी. दूर"),
-        ]);
+        check_mend(
+            mend,
+            &[
+                ("डॉ/NOUN|./PUNCT सिंह", "डॉ./NOUN सिंह"),
+                ("जी|.|डी|.|पी|. की", "जी.डी.पी. की"),
+                ("बी|.|सी|.|सी|. (|क|)", "बी.सी.सी. (|क|)"),
+                ("कि.|मी. दूर", "कि.मी. दूर"),
+                ("कि.|मी दूर", "कि.मी दूर"),
+                ("पृ|. 5", "पृ. 5"),
+                ("डब्ल्यू|.|एच|.|ओ|. ने", "डब्ल्यू.एच.ओ. ने"),
+                ("जॉर्ज डब्ल्यू|. बुश", "जॉर्ज डब्ल्यू. बुश"),
+                ("जी.|डी.पी. की", "जी.डी.पी. की"),
+                // Other words, a title before a name, and with a space.
+                ("घर|. वह", "घर|. वह"),
+                ("नहीं/PART|. फिर", "नहीं/PART|. फिर"),
+                ("कि.घर|. फिर", "कि.घर|. फिर"),
+                ("कि.|मील दूर", "कि.|मील दूर"),
+                ("डॉ.|सिंह ने", "डॉ.|सिंह ने"),
+                ("डॉ.|के. सिंह", "डॉ.|के. सिंह"),
+                ("डॉ|.|सिंह ने", "डॉ.|सिंह ने"),
+                ("Dr|. सिंह", "Dr|. सिंह"),
+                ("डॉ . सिंह", "डॉ . सिंह"),
+                ("कि. मी. दूर", "कि. मी. दूर"),
+            ],
+        );
     }
 
     /// A period that ends a sentence is a word: at the end of the line, also
@@ -362,7 +330,7 @@ mod tests {
     fn test_full_stops_stay() {
         for text in ["कुल 5 किमी|.", "कुल 5 किमी|.|\" )", "वह आई/VERB|. फिर", "वह ले/AUX|. फिर"]
         {
-            assert_eq!(mended(text), text);
+            assert_eq!(mended(mend, text), text);
         }
     }
 
@@ -370,10 +338,13 @@ mod tests {
     /// them is a name, and that of the last one otherwise.
     #[test]
     fn test_tags_of_parts() {
-        check(&[
-            ("जी/PROPN|./PUNCT|डी/NOUN|./PUNCT में", "जी.डी./PROPN में"),
-            ("जी/NOUN|./PUNCT|डी/PROPN|./PUNCT में", "जी.डी./PROPN में"),
-            ("जी/ADJ|./PUNCT|डी/NOUN|./PUNCT में", "जी.डी./NOUN में"),
-        ]);
+        check_mend(
+            mend,
+            &[
+                ("जी/PROPN|./PUNCT|डी/NOUN|./PUNCT में", "जी.डी./PROPN में"),
+                ("जी/NOUN|./PUNCT|डी/PROPN|./PUNCT में", "जी.डी./PROPN में"),
+                ("जी/ADJ|./PUNCT|डी/NOUN|./PUNCT में", "जी.डी./NOUN में"),
+            ],
+        );
     }
 }
