@@ -131,6 +131,7 @@ Model file sizes vary considerably by model type and language:
 | hindi.model | ~147 KB | UD Hindi-PUD (the news) + tagged sentences of the Hindi Wikipedia |
 | arabic.model | ~2.0 MB | UD Arabic-PUD (the news) + tagged sentences of the Arabic Wikipedia and Tatoeba |
 | afrikaans.model | ~218 KB | UD Afrikaans-AfriBooms + tagged sentences of the Afrikaans Wikipedia and Tatoeba |
+| marathi.model | ~93 KB | UD Marathi-CMUPAN and UD Marathi-UFAL + tagged sentences of the Marathi Wikipedia and Tatoeba |
 | japanese_pos.model | ~8.2 MB | UD Japanese-GSD (POS) |
 | chinese_pos.model | ~12 MB | UD Chinese-GSD + Chinese-GSDSimp (POS) |
 | korean_pos.model | ~4.1 MB | UD Korean-GSD (POS) |
@@ -157,6 +158,7 @@ Model file sizes vary considerably by model type and language:
 | hindi_pos.model | ~6.3 MB | UD Hindi-PUD (the news) + tagged sentences of the Hindi Wikipedia (POS) |
 | arabic_pos.model | ~7.5 MB | UD Arabic-PUD (the news) + tagged sentences of the Arabic Wikipedia and Tatoeba (POS) |
 | afrikaans_pos.model | ~4.5 MB | UD Afrikaans-AfriBooms + tagged sentences of the Afrikaans Wikipedia and Tatoeba (POS) |
+| marathi_pos.model | ~14.8 MB | UD Marathi-CMUPAN and UD Marathi-UFAL + tagged sentences of the Marathi Wikipedia and Tatoeba (POS) |
 
 The segmentation models (`<language>.model`; see [Pre-trained Models](../pre-trained-models.md)) are ~86 KB-3.7 MB, small enough to embed directly in applications or serve over HTTP, and small compared to the multi-megabyte POS models (`*_pos.model`), which also have the lexicon and the weights of every tag.
 

@@ -260,6 +260,7 @@ fn cut_at(mut word: Word, place: usize, tag: Upos) -> [Word; 2] {
         lemma: String::new(),
         xpos: String::new(),
         features: String::new(),
+        relation: String::new(),
         ..word
     };
     word.space_after = false;

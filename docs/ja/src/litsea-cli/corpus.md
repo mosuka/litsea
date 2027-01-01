@@ -29,7 +29,7 @@ Universal Dependencies のツリーバンクの形式である
 |--------|-------------|---------|
 | `--format <FORMAT>` | 単語を区切るもの。`tsv`（タブ。テキストの空白は 1 つずつ単語 `" "` になる）か `space`（テキストの空白は失われる） | `tsv` |
 | `--paragraphs` | 1 行に 1 文ではなく 1 段落を書く。段落は `# newpar` か `# newdoc` のコメントで始まる | |
-| `-l`, `--language <LANGUAGE>` | この言語のツリーバンクの語の切り方を揃える（`turkish`、`romanian`、`italian`、`hindi`、`arabic`）か、テキストの空白の位置を直す（`czech`）か、語の品詞を UD の定義どおりに直す（`afrikaans`）。ほかの言語のツリーバンクには要らないので、エラーになる（下を参照） | |
+| `-l`, `--language <LANGUAGE>` | この言語のツリーバンクの語の切り方を揃える（`turkish`、`romanian`、`italian`、`hindi`、`arabic`）か、テキストの空白の位置を直す（`czech`）か、語の品詞を UD の定義どおりに直す（`afrikaans`）か、その 3 つをすべて行う（`marathi`）。ほかの言語のツリーバンクには要らないので、エラーになる（下を参照） | |
 
 次の文を持つツリーバンクからは:
 
@@ -100,6 +100,10 @@ UD Arabic-PUD には、続けて書く語を 1 語にした箇所と 2 語に切
 UD Afrikaans-AfriBooms では、数の品詞が `SYM`、頭字語・略語・複合語の前半の品詞が `X` です。`-l afrikaans` を付けると、
 `NUM` や `PROPN` など、UD の定義どおりの品詞にし、空白を含む数を 2 語に切ります
 （[アフリカーンス語](../language-support/afrikaans.md#ツリーバンクの品詞)を参照）。
+
+UD Marathi-CMUPAN は、すべての記号の前後に空白があり、略語とピリオドを切り離した箇所があり、短い語の品詞が
+UD Marathi-UFAL と違います。`-l marathi` を付けると、記号の空白を直し、語の切り方を揃え、2 つのツリーバンクの品詞を
+同じにします。記号の品詞が付いた語を含む文は除きます（[マラーティー語](../language-support/marathi.md#ツリーバンクの品詞)を参照）。
 
 ## corpus augment
 

@@ -34,6 +34,7 @@ mod japanese;
 mod korean;
 mod lao;
 mod latin;
+mod marathi;
 mod persian;
 mod portuguese;
 mod romanian;
@@ -231,6 +232,14 @@ pub enum Language {
     /// or a possessive with an apostrophe (`foto's`) and an amount (`R50`,
     /// `10%`). An abbreviation keeps its period (`bv.`, `v.C.`) (issue #422).
     Afrikaans,
+    /// Marathi (मराठी): words are written with spaces between them, and the
+    /// character types are those of Hindi. A case ending or a postposition is
+    /// written together with its word, and is not cut from it (`घरामध्ये`, in the
+    /// house), nor from a number (`१९८०मध्ये`). A mark is cut from its word, and the
+    /// parts around a hyphen from each other (`आई|-|वडील`), also those of a range.
+    /// A percentage is one word (`२५%`), and an abbreviation keeps its period
+    /// (`डॉ.`, `इ.स.`, `कि.मी.`) (issue #455).
+    Marathi,
 }
 
 impl fmt::Display for Language {
@@ -289,6 +298,7 @@ impl Language {
         Language::Hindi,
         Language::Arabic,
         Language::Afrikaans,
+        Language::Marathi,
     ];
 
     /// Returns the settings of the language.
@@ -323,6 +333,7 @@ impl Language {
             Language::Hindi => &hindi::SPEC,
             Language::Arabic => &arabic::SPEC,
             Language::Afrikaans => &afrikaans::SPEC,
+            Language::Marathi => &marathi::SPEC,
         }
     }
 

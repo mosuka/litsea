@@ -525,6 +525,28 @@ fn test_segment_afrikaans_golden_output() {
     }
 }
 
+/// Pins Marathi word-segmentation and POS output (same model outputs as the golden
+/// test suite; issue #455).
+#[test]
+fn test_segment_marathi_golden_output() {
+    let sentence = "डॉ. पाटील यांनी काल पुण्यात आई-वडिलांना एक पुस्तक दिले.\n";
+    for (model, expected) in [
+        (
+            "marathi.model",
+            "डॉ.   पाटील   यांनी   काल   पुण्यात   आई - वडिलांना   एक   पुस्तक   दिले .",
+        ),
+        (
+            "marathi_pos.model",
+            "डॉ./PROPN  /X पाटील/PROPN  /X यांनी/PRON  /X काल/NOUN  /X पुण्यात/PROPN  /X \
+             आई/NOUN -/PUNCT वडिलांना/NOUN  /X एक/NUM  /X पुस्तक/NOUN  /X दिले/VERB ./PUNCT",
+        ),
+    ] {
+        let output = run_litsea(&["segment", model_path(model).to_str().unwrap()], Some(sentence));
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        assert_eq!(String::from_utf8_lossy(&output.stdout), format!("{expected}\n"), "{model}");
+    }
+}
+
 /// Returns the first `n` lines of the benchmark corpus of a language, each
 /// with its newline.
 fn corpus_head(language: Language, n: usize) -> String {
@@ -1395,7 +1417,7 @@ fn test_help() {
         (
             &["corpus", "convert", "--help"],
             "to cut its words in one way: turkish, romanian, czech, italian, hindi, \
-             arabic, afrikaans. The treebanks",
+             arabic, afrikaans, marathi. The treebanks",
         ),
         (
             &["corpus", "augment", "--help"],
@@ -2393,6 +2415,40 @@ fn test_corpus_convert_afrikaans() {
     );
 }
 
+/// With `--language`, the marks of Marathi lose the spaces around them, an
+/// abbreviation keeps its period, and small words get the tags of UD, by their
+/// relation too. A sentence with a word that is tagged as a mark is left out.
+#[test]
+fn test_corpus_convert_marathi() {
+    let dir = TrainDir::new();
+    let treebank = "1\tश्री\t_\tADJ\t_\t_\t4\tnmod\t_\t_\n\
+                    2\t.\t_\tPUNCT\t_\t_\t1\tpunct\t_\t_\n\
+                    3\tया\t_\tPRON\t_\t_\t4\tdet\t_\t_\n\
+                    4\tघरी\t_\tNOUN\t_\t_\t0\troot\t_\t_\n\
+                    5\t,\t_\tPUNCT\t_\t_\t4\tpunct\t_\t_\n\
+                    6\tआणि\t_\tSCONJ\t_\t_\t7\tcc\t_\t_\n\
+                    7\tते\t_\tPRON\t_\t_\t8\tnsubj\t_\t_\n\
+                    8\tआहे\t_\tVERB\t_\t_\t4\tconj\t_\t_\n\
+                    9\t.\t_\tPUNCT\t_\t_\t4\tpunct\t_\t_\n\n\
+                    1\tसाठी\t_\tPUNCT\t_\t_\t0\troot\t_\t_\n\n";
+    let treebank = dir.write("mr.conllu", treebank);
+    for language in ["marathi", "mr"] {
+        let (corpus, stderr) = dir.corpus(&["convert", "-l", language, &treebank], "out.tsv");
+        assert_eq!(
+            corpus,
+            "श्री./PROPN\t \tया/DET\t \tघरी/NOUN\t,/PUNCT\t \tआणि/CCONJ\t \tते/PRON\t \t\
+             आहे/AUX\t./PUNCT\n"
+        );
+        assert_eq!(stderr, "Sentences: 2\nLeft out: 1\n");
+    }
+    let (corpus, _) = dir.corpus(&["convert", &treebank], "out.tsv");
+    assert_eq!(
+        corpus,
+        "श्री/ADJ\t \t./PUNCT\t \tया/PRON\t \tघरी/NOUN\t \t,/PUNCT\t \tआणि/SCONJ\t \t\
+         ते/PRON\t \tआहे/VERB\t \t./PUNCT\nसाठी/PUNCT\n"
+    );
+}
+
 #[test]
 fn test_corpus_convert_errors() {
     let dir = TrainDir::new();
@@ -2414,7 +2470,7 @@ fn test_corpus_convert_errors() {
         (
             &["-l", "fr", &*treebank],
             "a treebank of french needs no language, only one of turkish, romanian, czech, \
-             italian, hindi, arabic, afrikaans",
+             italian, hindi, arabic, afrikaans, marathi",
         ),
         (&["-l", "xx", &*treebank], "Unsupported language: 'xx'"),
     ] {

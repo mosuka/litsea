@@ -6,9 +6,9 @@
 //! into its context buffer, so matching walks the packed codes directly
 //! without decoding the sentence again. The matching semantics (in English,
 //! Vietnamese, Korean, French, Spanish, Portuguese, Russian, German, Persian,
-//! Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian, Hindi, Arabic and
-//! Afrikaans only occurrences at unit boundaries, both edges of an occurrence forced to be
-//! boundaries, no boundary inside it, leftmost-longest resolution of overlapping
+//! Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian, Hindi, Arabic,
+//! Afrikaans and Marathi only occurrences at unit boundaries, both edges of an occurrence
+//! forced to be boundaries, no boundary inside it, leftmost-longest resolution of overlapping
 //! occurrences, and the optional gate) and the tag semantics are documented on
 //! [`UserDictionary`] and implemented in `crate::segmenter`.
 
@@ -42,8 +42,8 @@ fn single_char(word: &str) -> Option<char> {
 ///
 /// - In English, Vietnamese, Korean, French, Spanish, Portuguese, Russian,
 ///   German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian,
-///   Hindi, Arabic and Afrikaans an occurrence must start and end at a unit boundary
-///   (issue #357): not between two characters of a run of letters, digits,
+///   Hindi, Arabic, Afrikaans and Marathi an occurrence must start and end at a unit
+///   boundary (issue #357): not between two characters of a run of letters, digits,
 ///   combining marks (U+0300–U+036F, the Hebrew accents U+0591–U+05AF, and the
 ///   signs of Devanagari and of Arabic) and
 ///   zero-width joiners and non-joiners (U+200D and U+200C), nor, in Hebrew, next

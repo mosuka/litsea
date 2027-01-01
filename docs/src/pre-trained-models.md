@@ -651,6 +651,24 @@ one word. The treebank has documents of the government only, and the tagged sent
 texts have. See [Afrikaans](language-support/afrikaans.md) for these sentences and for how the settings were
 chosen.
 
+### marathi.model
+
+| Property | Value |
+|----------|-------|
+| Language | Marathi |
+| Training Corpus | the train splits of UD Marathi-CMUPAN and UD Marathi-UFAL, with their words and tags in one way, three times, and 21,000 lines of the Marathi Wikipedia and 5,000 of Tatoeba, some of them joined into one line (space-preserving TSV corpus, 37,847 lines) |
+| Epochs | 10 |
+| Feature Templates | tag-free (pointwise), the base templates alone, as for Hindi |
+| Pruned To | not pruned (3,359 features) |
+| Word F1 (held-out) | 100.00% (UFAL) |
+| Boundary F1 (held-out) | 100.00% (UFAL) |
+| File Size | ~93 KB |
+
+Marathi is written with spaces, so the model is trained and evaluated on the space-preserving corpus like
+English (issue #455). A case ending is a part of its word, and an abbreviation such as `डॉ.` keeps its period.
+See [Marathi](language-support/marathi.md) for the treebanks, for the tagged sentences and for how the settings
+were chosen.
+
 ## Training Procedure
 
 The page of each language has the commands that make its two models, from the
@@ -693,6 +711,7 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 | [Hindi](language-support/hindi.md#build-the-models) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
 | [Arabic](language-support/arabic.md#build-the-models) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
 | [Afrikaans](language-support/afrikaans.md#build-the-models) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
+| [Marathi](language-support/marathi.md#build-the-models) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
 
 One corpus makes both models of a language: without `--pos`, `litsea train`
 leaves the tags out. Only Lao has two corpora, whose sentences differ.
@@ -702,7 +721,7 @@ again, byte for byte (issue #504, on Linux). `make check-models` runs them for
 all languages and compares the files with `models/`, as the CI does for a change
 of the training or of the models; `make check-models LANGUAGES="thai lao"` takes
 some of the languages. The random choices in the corpora
-of nineteen languages follow a seed, which is 0 if none is given. With another seed,
+of twenty languages follow a seed, which is 0 if none is given. With another seed,
 the scores change a little: with the seeds 0 to 7, the Word F1 of
 `vietnamese.model` on its test split was 90.78% to 91.05%.
 
@@ -719,15 +738,15 @@ The corpora, but for those of Lao and Classical Tibetan, come from UD
 release r2.19, which `scripts/corpus/download_udtreebank.sh` clones by default.
 
 The Korean, English, Vietnamese, French, Spanish, Portuguese, Russian, German,
-Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian, Hindi, Arabic and Afrikaans corpora pass through [`litsea corpus
+Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian, Hindi, Arabic, Afrikaans and Marathi corpora pass through [`litsea corpus
 join`](litsea-cli/corpus.md#corpus-join) last, which joins some of the
-sentences into one line, and all but the Korean, the Persian, the Hindi, the Arabic and the Afrikaans one through [`litsea corpus
+sentences into one line, and all but the Korean, the Persian, the Hindi, the Arabic, the Afrikaans and the Marathi one through [`litsea corpus
 augment`](litsea-cli/corpus.md#corpus-augment) before it, which rewrites some
 of the sentences and adds others for titles such as `Prof.` (issue #501, see
 [Preparing a
 Corpus](training-guide/preparing-corpus.md#what-treebanks-do-not-show)), or, for
 Hebrew, changes some of the numbers. The
-epochs and the feature sets, but for those of Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian, Hindi, Arabic and Afrikaans, were chosen before the
+epochs and the feature sets, but for those of Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian, Hindi, Arabic, Afrikaans and Marathi, were chosen before the
 sentences were joined and those for titles added, on corpora of one sentence
 per line, and were not chosen again.
 
@@ -806,9 +825,9 @@ French is not in the table: `french.model` ships tag-free as English's
 does, and its settings were chosen among tag-free models only (see
 [French](language-support/french.md#how-the-settings-were-chosen)).
 The same holds for Classical Tibetan, Spanish, Portuguese, Russian, German,
-Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian, Hindi and Afrikaans: `classical_tibetan.model`, `spanish.model`,
+Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian, Hindi, Afrikaans and Marathi: `classical_tibetan.model`, `spanish.model`,
 `portuguese.model`, `russian.model`, `german.model`, `persian.model`,
-`indonesian.model`, `hebrew.model`, `turkish.model`, `romanian.model`, `dutch.model`, `czech.model`, `italian.model`, `hindi.model` and `afrikaans.model` ship tag-free, and their settings were chosen among tag-free
+`indonesian.model`, `hebrew.model`, `turkish.model`, `romanian.model`, `dutch.model`, `czech.model`, `italian.model`, `hindi.model`, `afrikaans.model` and `marathi.model` ship tag-free, and their settings were chosen among tag-free
 models only. `arabic.model` ships tag-free, too: on held-out news, the tag features gave 0.05 points more
 Word F1 (standard error 0.03) and a model that is 5% larger (see
 [Arabic](language-support/arabic.md#segmentation)).
@@ -854,7 +873,8 @@ the Turkish ones from UD Turkish-PUD and the test split of UD Turkish-BOUN, the
 Romanian ones from those of UD Romanian-RRT and -SiMoNERo, the Dutch ones from those of UD
 Dutch-LassySmall and -Alpino, the Czech ones from UD Czech-PUD and the test split of UD Czech-CAC, the Italian
 ones from UD Italian-PUD and the test splits of UD Italian-ParlaMint, -MarkIT and -TWITTIRO, the
-Hindi ones from UD Hindi-PUD, the Arabic ones from UD Arabic-PUD, the Afrikaans ones from UD Afrikaans-AfriBooms, and
+Hindi ones from UD Hindi-PUD, the Arabic ones from UD Arabic-PUD, the Afrikaans ones from UD Afrikaans-AfriBooms, the
+Marathi ones from UD Marathi-UFAL, and
 the Classical Tibetan ones from texts held
 out of training, as for `classical_tibetan.model`. Some languages, such as Japanese and Chinese,
 are written without spaces, so their corpus and their real input are the
@@ -905,7 +925,8 @@ were within 0.03 points on news (issue #430). `italian_pos.model` uses 10, where
 0.18 points on held-out sentences of the four treebanks (issue #446). `hindi_pos.model` uses 10, where
 20 gave 0.12 points more on held-out news (issue #539), and so does `arabic_pos.model`, where 20 gave
 0.02 points more on held-out news (issue #540), and `afrikaans_pos.model`, where 20 gave 0.07 points more
-on held-out text of six kinds (issue #422).
+on held-out text of six kinds (issue #422), and `marathi_pos.model`, where 20 gave
+the same within 0.01 points on both treebanks (issue #455).
 When retraining, a one-shot low-epoch run
 will understate the quality the architecture can reach (see the
 [methodology
@@ -1436,6 +1457,25 @@ Stage 1 uses `TW`, as `afrikaans.model` does. The feature set and the epochs wer
 kinds (issue #422): `full` was 1.00 point of Tagged Word F1 above `balanced`. The sentences of the Wikipedia and
 of Tatoeba are tagged by a language model, and raised the Tagged Word F1 on that text from 90.4% to 95.0%. See
 [Afrikaans](language-support/afrikaans.md#tagged-text).
+
+### marathi_pos.model
+
+| Property | Value |
+|----------|-------|
+| Language | Marathi |
+| Training Corpus | the corpus of `marathi.model` (37,847 lines, space-preserving TSV protocol) |
+| Epochs | 10 |
+| Stage-2 Feature Set | `full` |
+| Word F1 (held-out) | 100.00% (UFAL), 99.89% (CMUPAN) |
+| Tagged Word F1 (held-out) | 87.77% (UFAL), 90.88% (CMUPAN) |
+| Throughput | not measured |
+| File Size | ~14.8 MB |
+
+Stage 1 uses the base templates, as `marathi.model` does. The feature set and the epochs were chosen on the dev
+splits of the two treebanks (issue #455): `full` was 0.82 points of Tagged Word F1 above `balanced` on UD
+Marathi-CMUPAN. The sentences of the Wikipedia and of Tatoeba are tagged by a language model, and raised the
+Tagged Word F1 there from 88.7% to 90.9%. See
+[Marathi](language-support/marathi.md#tagged-text).
 
 #### Usage
 

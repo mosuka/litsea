@@ -92,10 +92,12 @@ cargo bench --bench bench -- external_corpus
 | `hindi` | hindi.model | chandrakanta_santati.txt |
 | `arabic` | arabic.model | al_ajniha_al_mutakassira.txt |
 | `afrikaans` | afrikaans.model | kampstories.txt |
+| `marathi` | marathi.model | sphut_goshti.txt |
 | `italian-two-stage` | italian_pos.model | le_avventure_di_pinocchio.txt |
 | `hindi-two-stage` | hindi_pos.model | chandrakanta_santati.txt |
 | `arabic-two-stage` | arabic_pos.model | al_ajniha_al_mutakassira.txt |
 | `afrikaans-two-stage` | afrikaans_pos.model | kampstories.txt |
+| `marathi-two-stage` | marathi_pos.model | sphut_goshti.txt |
 
 The `*-two-stage` benches were added alongside the [two-stage
 architecture](../algorithm/two-stage-tagging.md) (#147/#169).
@@ -136,6 +138,7 @@ external harness:
 | chandrakanta_santati.txt | ~328 KB | Chandrakanta Santati (चंद्रकांता संतति, Devaki Nandan Khatri, 1896, who died in 1913), hi.wikisource, public domain — part 17, 17 chapters, 537 paragraphs, one per line, without the titles and the notes |
 | al_ajniha_al_mutakassira.txt | ~167 KB | The Broken Wings (الأجنحة المتكسرة, Kahlil Gibran, 1912, who died in 1931), ar.wikisource, public domain — the foreword and the ten chapters, 261 paragraphs, one per line, without the titles |
 | kampstories.txt | ~48 KB | Camp Stories (Kampstories, C. Louis Leipoldt, 1924, who died in 1947), Project Gutenberg, public domain — three of the eleven stories, 246 paragraphs, one per line, without the titles |
+| sphut_goshti.txt | ~578 KB | Miscellaneous Stories, part 4 (स्फुट गोष्टी भाग ४ था, Hari Narayan Apte, 1915, who died in 1919), Marathi Wikisource, public domain — six chapters, 196 paragraphs, one per line |
 
 Numbers are comparable to, but not identical with, the published
 tokenizer-speed-bench figures, for two methodological reasons: Criterion

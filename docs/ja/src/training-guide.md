@@ -70,7 +70,7 @@ litsea train -l korean corpus.tsv my.model
   `-l turkish`、`-l romanian`、`-l italian`、`-l hindi`、`-l arabic` で語の切り方を揃えます
   （[コーパスの準備](training-guide/preparing-corpus.md#切り方の揃っていない語トルコ語ルーマニア語イタリア語ヒンディー語アラビア語)を参照）。
   UD Czech-CAC は、`-l czech` で空白の位置を直します
-- この 14 言語と、韓国語、ペルシア語、ヒンディー語、アラビア語、アフリカーンス語のコーパスは、その後 `litsea corpus join` を通し、一部の文を 1 行に
+- この 14 言語と、韓国語、ペルシア語、ヒンディー語、アラビア語、アフリカーンス語、マラーティー語のコーパスは、その後 `litsea corpus join` を通し、一部の文を 1 行に
   つなぎます（[コーパスの準備](training-guide/preparing-corpus.md#1-行に複数の文)を参照）
 - 古典中国語のコーパスには、文の後に同じテキストを段落にしたものを加えます
   （`litsea corpus convert --paragraphs`。[コーパスの準備](training-guide/preparing-corpus.md#1行1段落)を参照）
@@ -86,6 +86,9 @@ litsea train -l korean corpus.tsv my.model
 - アフリカーンス語のツリーバンクは、先に `litsea corpus convert -l afrikaans` で品詞を直します。コーパスは、ツリーバンクを 3 回
   繰り返した後に、言語モデルで品詞を付けたアフリカーンス語版 Wikipedia の 11,000 行と Tatoeba の 4,781 文（`resources/train/`）を
   続けたものです（[アフリカーンス語](language-support/afrikaans.md#品詞を付けた文)を参照）
+- マラーティー語の 2 つのツリーバンクは、先に `litsea corpus convert -l marathi` で語の切り方と品詞を揃えます。コーパスは、
+  2 つのツリーバンクを 3 回繰り返した後に、言語モデルで品詞を付けたマラーティー語版 Wikipedia の 21,000 行と Tatoeba の 5,000 文
+  （`resources/train/`）を続けたものです（[マラーティー語](language-support/marathi.md#品詞を付けた文)を参照）
 - ロシア語のコーパスには、UD Russian-Taiga の本の後に、Taiga の短い文章と UD Russian-GSD を
   3 回ずつ入れます
 - ドイツ語のコーパスからは、UD German-GSD の新聞を除きます。ルーマニア語のコーパスからは、

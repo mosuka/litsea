@@ -48,6 +48,7 @@
   - [ヒンディー語](language-support/hindi.md)
   - [アラビア語](language-support/arabic.md)
   - [アフリカーンス語](language-support/afrikaans.md)
+  - [マラーティー語](language-support/marathi.md)
   - [新しい言語の追加](language-support/adding-a-new-language.md)
 
 # litsea (ライブラリ)

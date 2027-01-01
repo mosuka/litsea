@@ -30,7 +30,7 @@ UPOS tag, so the corpus trains both kinds of model.
 |--------|-------------|---------|
 | `--format <FORMAT>` | What separates the words: `tsv` (tabs, with a word `" "` for every space of the text) or `space` (the spaces of the text are lost) | `tsv` |
 | `--paragraphs` | Write one paragraph per line instead of one sentence. A paragraph starts at a `# newpar` or `# newdoc` comment | |
-| `-l`, `--language <LANGUAGE>` | Cut the words of a treebank of this language in one way, `turkish`, `romanian`, `italian`, `hindi` or `arabic`, put the spaces of its text in their places, `czech`, or give its words the tags that UD means for them, `afrikaans`. Any other language is an error, since its treebanks need no option (see below) | |
+| `-l`, `--language <LANGUAGE>` | Cut the words of a treebank of this language in one way, `turkish`, `romanian`, `italian`, `hindi` or `arabic`, put the spaces of its text in their places, `czech`, or give its words the tags that UD means for them, `afrikaans`, or do all three, `marathi`. Any other language is an error, since its treebanks need no option (see below) | |
 
 For a treebank with this sentence:
 
@@ -108,6 +108,11 @@ UD Afrikaans-AfriBooms has numbers as `SYM`, and acronyms, abbreviations and the
 `X`. With `-l afrikaans`, they get the tags that UD means for them, such as `NUM` and `PROPN`, and a number
 with a space inside is two words (see
 [Afrikaans](../language-support/afrikaans.md#the-tags-of-the-treebank)).
+
+UD Marathi-CMUPAN has a space on both sides of every mark, abbreviations that are cut from their period in
+some places, and other tags for small words than UD Marathi-UFAL. With `-l marathi`, the marks get their
+places, the words are cut in one way, and both treebanks have the same tags. A sentence with a word that is
+tagged as a mark is left out (see [Marathi](../language-support/marathi.md#the-tags-of-the-treebanks)).
 
 ## corpus augment
 

@@ -105,4 +105,10 @@ enum class Sample(
         "afrikaans_pos.model",
         "Ds. Botha het nie 'n foto van die Suid-Afrikaanse skool gekry nie.",
     ),
+    MARATHI(
+        "मराठी",
+        "mr",
+        "marathi_pos.model",
+        "डॉ. पाटील यांनी काल पुण्यात आई-वडिलांना एक पुस्तक दिले.",
+    ),
 }

@@ -82,6 +82,9 @@ public enum Language
 
     /// <summary>Afrikaans.</summary>
     Afrikaans = 26,
+
+    /// <summary>Marathi.</summary>
+    Marathi = 27,
 }
 
 /// <summary>The languages of the library, and their names.</summary>

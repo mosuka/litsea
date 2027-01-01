@@ -32,6 +32,7 @@ Litsea supports word segmentation and POS tagging for the languages below throug
 | Hindi | `Language::Hindi` | `hindi`, `hi` | 38 | 100.00% (PUD, Wikipedia) |
 | Arabic | `Language::Arabic` | `arabic`, `ar` | 45 | 99.55% (PUD, Wikipedia) |
 | Afrikaans | `Language::Afrikaans` | `afrikaans`, `af` | 42 | 99.92% (AfriBooms) |
+| Marathi | `Language::Marathi` | `marathi`, `mr` | 38 | 100.00% (UFAL) |
 
 "Feature Templates" is the number of feature templates the language can use (the `templates` of its settings under `litsea/src/language/`), not the number of features in a model. A model trained tag-free uses 16 fewer, since it leaves out the templates that read previous boundary decisions; [How Languages Differ](#how-languages-differ) lists which bundled models are.
 
@@ -74,6 +75,8 @@ The Hindi models are trained on the news of PUD, 500 sentences, and on 11,000 li
 The Arabic models are trained in the same way, on the news of PUD, on 11,000 lines of the Arabic Wikipedia and on 5,000 sentences of Tatoeba, which a language model cut and tagged. They are scored on the Wikipedia half of PUD (see [Arabic](arabic.md#tagged-text)).
 
 The Afrikaans models are trained on UD Afrikaans-AfriBooms, 1,315 sentences of documents of the government, and on 11,000 lines of the Afrikaans Wikipedia and 4,781 sentences of Tatoeba, which rules cut and a language model tagged (see [Afrikaans](afrikaans.md#tagged-text)).
+
+The Marathi models are trained on UD Marathi-CMUPAN and UD Marathi-UFAL, and on 21,000 lines of the Marathi Wikipedia and 5,000 sentences of Tatoeba, which rules cut and a language model tagged (see [Marathi](marathi.md#tagged-text)).
 
 The Classical Tibetan models are trained on the whole of a corpus of four texts, so the figure comes from models trained the same way on part of it: each group of texts (three groups, two of the texts having one author) is scored by a model trained on the others, on the last fifth of its pages (see [Classical Tibetan](classical-tibetan.md#pre-trained-models)). The models are for Classical, not modern, Tibetan.
 
@@ -140,6 +143,7 @@ Each language defines its own **character type patterns** that classify characte
 | `hindi` | 7 (French's, with the Devanagari script) | `devanagari_char_type_id`, the letters, digits and marks of the script in the classes of the Latin ones |
 | `arabic` | 7 (French's, with the Arabic script) | `arabic_char_type_id`, as for Persian |
 | `afrikaans` | 7 (French's) | `latin_char_type_id`, as for French |
+| `marathi` | 7 (Hindi's) | `devanagari_char_type_id`, as for Hindi |
 
 The languages also differ in the feature templates they use, in how they apply a user dictionary, and in how their bundled models are trained:
 
@@ -171,6 +175,7 @@ The languages also differ in the feature templates they use, in how they apply a
 | `hindi` | No | No | No | No | No | No | Yes | Yes | Yes |
 | `arabic` | No | Yes | No | No | Yes | Yes | Yes | Yes | Yes |
 | `afrikaans` | No | Yes | No | No | No | No | Yes | Yes | Yes |
+| `marathi` | No | No | No | No | No | No | Yes | Yes | Yes |
 
 - **`WC`, `TW`, `QW`, `SY`, `WD`, `KW`**: the groups of feature templates that the language adds to the 38 base templates: 4, 4, 3, 3, 1 and 2 templates, and 7 for the `SY` of Classical Tibetan (see [Feature Extraction](../algorithm/feature-extraction.md))
 - **User words at unit boundaries**: a registered word applies only where it starts and ends at the edge of a run of letters, digits, combining marks and zero-width joiners and non-joiners (issue #357); in Hebrew, Turkish and Arabic, its words also help the model to cut the words written together with them (see [Hebrew](hebrew.md#user-dictionary), [Turkish](turkish.md#user-dictionary) and [Arabic](arabic.md#user-dictionary)). In the other languages it applies wherever its characters occur (see [User Dictionary](../litsea/segmenter.md#user-dictionary))
@@ -201,7 +206,7 @@ error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai
 (82.76% to 87.52%), and did not help Chinese (90.19% to 90.05%) or Korean
 (99.88% to 99.87%). Lao, added later, uses them as Thai does (see
 [Why Lao Uses Thai's Templates](#why-lao-uses-thais-templates)), and so
-do French (see [Why French Sorts Characters Differently](#why-french-sorts-characters-differently)), Spanish, Portuguese, Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Italian, Arabic and Afrikaans, but not Czech (issue #430; see [Czech](czech.md#segmentation)) nor Hindi (issue #539; see [Hindi](hindi.md#segmentation)). For
+do French (see [Why French Sorts Characters Differently](#why-french-sorts-characters-differently)), Spanish, Portuguese, Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Italian, Arabic and Afrikaans, but not Czech (issue #430; see [Czech](czech.md#segmentation)) nor Hindi (issue #539; see [Hindi](hindi.md#segmentation)) nor Marathi (issue #455; see [Marathi](marathi.md#segmentation)). For
 Classical Tibetan they raised the Word F1 by 0.35 points on top of `SY`
 (standard error 0.04). See [Feature
 Extraction](../algorithm/feature-extraction.md#language-specific-features).
@@ -371,5 +376,7 @@ Dutch (issue #432) use French's types as they are; see [Turkish](turkish.md#char
 [Italian](italian.md#character-types).
 Hindi (issue #539) has them with the letters, signs and digits of the Devanagari script in the
 classes of the Latin ones; see [Hindi](hindi.md#character-types).
+Marathi (issue #455) has the same types, since it is written in the same script; see
+[Marathi](marathi.md#character-types).
 Arabic (issue #540) has those of Persian, the other language written in the Arabic script; see
 [Arabic](arabic.md#character-types).

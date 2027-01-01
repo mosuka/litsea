@@ -1073,6 +1073,7 @@ mod tests {
             (Language::Hindi, with(&[])),
             (Language::Arabic, with(&tw)),
             (Language::Afrikaans, with(&tw)),
+            (Language::Marathi, with(&[])),
         ];
         let languages: Vec<Language> = expected.iter().map(|(language, _)| *language).collect();
         assert_eq!(languages, Language::ALL, "a language has no expected templates");

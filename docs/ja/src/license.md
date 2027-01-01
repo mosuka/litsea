@@ -24,7 +24,7 @@ All rights reserved.
 
 ## 評価データ（CC BY-SA 4.0）
 
-`resources/eval/` の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD、Classical_Chinese-Kyoto、Vietnamese-VTB、French-GSD、Spanish-GSD、Portuguese-Alienista、Russian-GSD、German-PUD、Indonesian-PUD、Hebrew-IAHLTwiki、Turkish-PUD、Romanian-RRT、Dutch-LassySmall、Czech-PUD、Italian-PUD、Hindi-PUD、Arabic-PUD、Afrikaans-AfriBooms の各ツリーバンクのテスト分割と、テスト分割しかない UD Cantonese-HK ツリーバンクの全体から作成したものです（同梱の広東語のモデルはこの全体で学習しているので、そのゴールドファイルは held-out ではありません）。古典チベット語、ドイツ語、インドネシア語、トルコ語、イタリア語、ヒンディー語、アラビア語のファイル（下を参照）を除き、これらは上記のライセンスではなく、元のツリーバンクのライセンスである [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) の下でライセンスされています。Classical_Chinese-Kyoto では、ツリーバンクの `LICENSE.txt` は CC BY-SA 4.0 ですが、README のメタデータには "License: PD" とあります。そのゴールドファイルは `LICENSE.txt` に従います。詳細は [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md) を参照してください。
+`resources/eval/` の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD、Classical_Chinese-Kyoto、Vietnamese-VTB、French-GSD、Spanish-GSD、Portuguese-Alienista、Russian-GSD、German-PUD、Indonesian-PUD、Hebrew-IAHLTwiki、Turkish-PUD、Romanian-RRT、Dutch-LassySmall、Czech-PUD、Italian-PUD、Hindi-PUD、Arabic-PUD、Afrikaans-AfriBooms、Marathi-UFAL の各ツリーバンクのテスト分割と、テスト分割しかない UD Cantonese-HK ツリーバンクの全体から作成したものです（同梱の広東語のモデルはこの全体で学習しているので、そのゴールドファイルは held-out ではありません）。古典チベット語、ドイツ語、インドネシア語、トルコ語、イタリア語、ヒンディー語、アラビア語のファイル（下を参照）を除き、これらは上記のライセンスではなく、元のツリーバンクのライセンスである [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) の下でライセンスされています。Classical_Chinese-Kyoto では、ツリーバンクの `LICENSE.txt` は CC BY-SA 4.0 ですが、README のメタデータには "License: PD" とあります。そのゴールドファイルは `LICENSE.txt` に従います。詳細は [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md) を参照してください。
 
 ## フランス語の学習データ（CC BY-SA 4.0）
 
@@ -207,6 +207,19 @@ UD Arabic-PADT は、ライセンス（CC BY-NC-SA）が商用利用を認めて
 [SADiLaR のコーパス](https://hdl.handle.net/20.500.12185/714)（ノースウェスト大学 CTexT、[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）には、学習指導要領、雑誌、ニュース、小説、博士論文の文があります。そのライセンスのファイルは、提供者がほかの人の権利を侵害していないことを保証すると書いていますが、文章の著者が同意したかは書いていません。そのため、品詞を付けるモデルの学習だけに使い、同梱モデルの学習には使っていません。
 
 `resources/eval/` のアフリカーンス語のファイルは、UD Afrikaans-AfriBooms の test split から、公人でない人の私事に触れる 2 文を除いたもので、ライセンスは CC BY-SA 4.0 です。
+
+## マラーティー語の学習データ（CC BY-SA 4.0、CC BY 2.0 FR）
+
+同梱のマラーティー語のモデル（`marathi.model`、`marathi_pos.model`）は、4 つのテキストで学習しています。その権利について、2027 年 1 月の時点で分かったことは次のとおりです:
+
+- **UD Marathi-CMUPAN**（train split）、[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/): 農業、ニュース、演劇、旅行の文章です。IIIT Hyderabad の [KCIS](https://kcis.iiit.ac.in/LT/) のツリーバンクを直したものです。元のツリーバンクは、ページで登録を求めているため、利用条件を読めませんでした。ニュースは新聞から取ったものと見られます。Universal Dependencies の版には、文章そのものの権利についての記述がありません。モデルは、この版のライセンスに基づいて学習しており、文章はこのリポジトリに入れていません。
+- **UD Marathi-UFAL**（train split）、[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/): マラーティー語版 Wikisource の子供向けの話です。
+- **`resources/train/marathi_wikipedia.tsv`**、[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/): [マラーティー語版 Wikipedia](https://mr.wikipedia.org/) の記事から取った 21,000 行で、著者は各記事の履歴にあります。各行の記事の題は `resources/train/marathi_wikipedia_articles.txt` にあります。
+- **`resources/train/marathi_tatoeba.tsv`**、[CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/): [Tatoeba](https://tatoeba.org/) の 5,000 文です。各文の番号と著者の名前は `resources/train/marathi_tatoeba_sources.tsv` にあります。
+
+3 つ目と 4 つ目を変更した点は、文を選び、語に切り、品詞を付けたことです。品詞は、[MuRIL](https://huggingface.co/google/muril-base-cased)（Apache License 2.0）と 2 つのツリーバンクから作ったモデルで付けました。言語モデルは、このリポジトリにはありません。[`resources/train/README.md`](https://github.com/mosuka/litsea/blob/main/resources/train/README.md) を参照してください。
+
+`resources/eval/` のマラーティー語のファイルは、UD Marathi-UFAL の test split で、ライセンスは CC BY-SA 4.0 です。
 
 ## ラオ語の学習データ（CC BY 4.0）
 

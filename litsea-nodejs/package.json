@@ -80,7 +80,8 @@
     "italian",
     "hindi",
     "arabic",
-    "afrikaans"
+    "afrikaans",
+    "marathi"
   ],
   "devDependencies": {
     "@napi-rs/cli": "3.13.0",
