@@ -16,16 +16,20 @@ the files are here as they were made.
 | `afrikaans_wikipedia_articles.txt` | The title of the article of each line, from 8,353 articles |
 | `afrikaans_tatoeba.tsv` | The sentences of Tatoeba in Afrikaans, cut and tagged in the same way: 4,781 lines, 34,313 words |
 | `afrikaans_tatoeba_sources.tsv` | The number of each sentence on Tatoeba and the name of its author, 69 in all |
+| `marathi_wikipedia.tsv` | 20,000 sentences and 1,000 headings of the Marathi Wikipedia, cut into words and tagged by a language model: 21,000 lines, 418,576 words |
+| `marathi_wikipedia_articles.txt` | The title of the article of each line, from 12,748 articles |
+| `marathi_tatoeba.tsv` | 5,000 sentences of Tatoeba in Marathi, cut and tagged in the same way: 5,000 lines, 34,746 words |
+| `marathi_tatoeba_sources.tsv` | The number of each sentence on Tatoeba and the name of its author, 5 in all |
 
 The corpora have the format of `litsea corpus convert`: the words of a line are separated by tabs, a word
 is `word/UPOS`, and a space of the text is a word without a tag.
 
-**These are not gold data.** Nobody has corrected the tags, or the cuts of the Arabic words. The Hindi and
-the Afrikaans words are cut by rules. On held-out news of UD Hindi-PUD, the tagger gives 96.7% of the words
+**These are not gold data.** Nobody has corrected the tags, or the cuts of the Arabic words. The Hindi, the
+Afrikaans and the Marathi words are cut by rules. On held-out news of UD Hindi-PUD, the tagger gives 96.7% of the words
 the tag of the treebank. On held-out news of UD Arabic-PUD, the tagger has a word F1 of 99.57% and a tagged
 word F1 of 96.24%. On the dev split of UD Afrikaans-AfriBooms, the three taggers give 98.7% of the words
-the tag of the treebank. Do not use the files to score a model. The gold data are in
-[`resources/eval`](../eval/README.md).
+the tag of the treebank, and on the dev split of UD Marathi-CMUPAN, those of Marathi 95.3%. Do not use
+the files to score a model. The gold data are in [`resources/eval`](../eval/README.md).
 
 ## Hindi
 
@@ -214,3 +218,64 @@ done
 `data/afrikaans/treebank.tsv` is what step 3 of [Build the
 Models](../../docs/src/language-support/afrikaans.md#build-the-models) makes. Without a GPU, training the
 three taggers took 46 minutes and tagging 2 minutes on a machine with 32 threads.
+
+## Marathi
+
+The text of `marathi_wikipedia.tsv` is from the dump of the Marathi Wikipedia of December 1, 2026
+(`mrwiki-20261201-pages-articles-multistream.xml.bz2`, 114 MB). The article
+`https://mr.wikipedia.org/wiki/<title>` has the text and, in its history, the authors. The text of
+`marathi_tatoeba.tsv` is from the export of [Tatoeba](https://tatoeba.org/) of December 26, 2026. The
+sentence with the number N is at `https://tatoeba.org/sentences/show/N`.
+
+`scripts/corpus/corpus_marathi.py` chooses the sentences, cuts them into words, trains the taggers and tags
+the words. It first takes sentences with forms of which the treebanks have few, such as abbreviations, ranges
+and Latin words, and then sentences with words that are not chosen yet. It leaves out sentences that may
+have an e-mail address or a telephone number. Marks, numbers and some abbreviations are tagged by rule. The taggers are made from
+[MuRIL](https://huggingface.co/google/muril-base-cased) of Google (Apache License 2.0), a language model
+for the languages of India, and are trained on the train splits of UD Marathi-CMUPAN and UD
+Marathi-UFAL. No sentence of the gold file of Marathi is in the text or was seen by the taggers.
+
+### License of the Marathi files
+
+- `marathi_wikipedia.tsv` and `marathi_wikipedia_articles.txt` are derived from the Marathi Wikipedia and are
+  licensed under **CC BY-SA 4.0** (<https://creativecommons.org/licenses/by-sa/4.0/>).
+- `marathi_tatoeba.tsv` and `marathi_tatoeba_sources.tsv` are derived from Tatoeba and are licensed under
+  **CC BY 2.0 FR** (<https://creativecommons.org/licenses/by/2.0/fr/>). The authors of the sentences are in
+  the second file.
+
+The changes: sentences are chosen, the markup is removed, characters that show nothing are removed, the text
+is brought to Unicode NFC, and the words are cut and tagged.
+
+### Making the Marathi files again
+
+You need Python 3, and about 5 GB for the packages, the language model and the taggers. As for
+Hindi, a few tags can differ on another machine, and Wikimedia keeps a dump for some months only. Tatoeba
+keeps its last export only, which has other sentences each week:
+
+```sh
+python3 -m venv data/marathi/venv
+data/marathi/venv/bin/pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+data/marathi/venv/bin/pip install transformers==5.27.1
+data/marathi/venv/bin/hf download google/muril-base-cased \
+  config.json pytorch_model.bin special_tokens_map.json tokenizer_config.json vocab.txt \
+  --revision afd9f36c7923d54e97903922ff1b260d091d202f --local-dir data/marathi/muril
+curl -o data/marathi/dump.xml.bz2 \
+  https://dumps.wikimedia.org/mrwiki/20261201/mrwiki-20261201-pages-articles-multistream.xml.bz2
+curl -o data/marathi/export.tsv.bz2 \
+  https://downloads.tatoeba.org/exports/per_language/mar/mar_sentences_detailed.tsv.bz2
+corpus=scripts/corpus/corpus_marathi.py
+python3 $corpus choose-wikipedia data/marathi/wikipedia_words.tsv data/marathi/articles.txt data/marathi/dump.xml.bz2
+python3 $corpus choose-tatoeba data/marathi/tatoeba_words.tsv data/marathi/sources.tsv data/marathi/export.tsv.bz2
+for seed in 1 2 3; do
+  data/marathi/venv/bin/python $corpus train --seed $seed data/marathi/muril data/marathi/tagger$seed \
+    data/marathi/cmupan.tsv data/marathi/ufal.tsv
+done
+for text in wikipedia tatoeba; do
+  data/marathi/venv/bin/python $corpus tag data/marathi/${text}_words.tsv data/marathi/$text.tsv \
+    data/marathi/tagger{1,2,3}
+done
+```
+
+`data/marathi/cmupan.tsv` and `ufal.tsv` are what step 3 of [Build the
+Models](../../docs/src/language-support/marathi.md#build-the-models) makes. Without a GPU, training the
+three taggers took 25 minutes and tagging 3 minutes on a machine with 32 threads.

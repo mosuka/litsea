@@ -332,6 +332,19 @@ Ds.   Botha   het   nie   'n   foto   van   die   Suid-Afrikaanse   skool   gekr
 The article `'n`, the abbreviation `Ds.` (reverend) and the compound `Suid-Afrikaanse` (South African) are one word
 each.
 
+**Marathi:**
+
+```sh
+echo "डॉ. पाटील यांनी काल पुण्यात आई-वडिलांना एक पुस्तक दिले." | litsea segment ./models/marathi.model
+```
+
+```text
+डॉ.   पाटील   यांनी   काल   पुण्यात   आई - वडिलांना   एक   पुस्तक   दिले .
+```
+
+The abbreviation `डॉ.` (Dr.) is one word with its period, and `आई-वडिलांना` (to the parents) is two words and a
+hyphen. The ending of `पुण्यात` (in Pune) is a part of the word.
+
 **Classical Tibetan:**
 
 ```sh

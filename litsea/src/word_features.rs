@@ -441,6 +441,7 @@ mod tests {
             (Language::Hindi, "“डॉ. वर्मा” ने ₹१,००० दिए।"),
             (Language::Arabic, "«وبكتابه» قال د. أحمد: ٣٥٪، نعم؟"),
             (Language::Afrikaans, "“’n Foto”, sê ds. Botha: R50, né?"),
+            (Language::Marathi, "‘सकाळ’ला डॉ. जोशी यांनी ₹१,००० दिले."),
         ];
         for language in Language::ALL {
             assert!(cases.iter().any(|(known, _)| known == language), "no text for {language}");

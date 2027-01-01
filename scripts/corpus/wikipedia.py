@@ -1,7 +1,7 @@
 """What the scripts share that make text to train on from a Wikipedia
-(corpus_hindi.py, corpus_arabic.py and corpus_afrikaans.py): the articles of a dump,
-the choice of the lines, the corpus format with its tags, and the training and the
-use of a tagger."""
+(corpus_hindi.py, corpus_arabic.py, corpus_afrikaans.py and corpus_marathi.py): the
+articles of a dump, the choice of the lines, the corpus format with its tags, and the
+training and the use of a tagger."""
 
 import bz2
 import random
@@ -21,6 +21,11 @@ STREAM = b"BZh91AY&SY"
 LINK = re.compile(r"\[\[(?:[^\]|]*\|)?|\]\]")
 # What a line of prose does not have: a rest of markup, or a web address.
 MARKUP = re.compile(r"[{}|=<>\[\]\x01;\t]|&\w|https?:")
+# What can be an e-mail address or a telephone number: some articles tell how to
+# reach a person. Other numbers of seven digits without a comma are rare.
+CONTACT = re.compile(
+    r"\w@\w|(?<![\d.])\d{7}|\+\d\d[ -]?\d|\d\)?[ -]+\d{6}|\d{3}[ -]\d{4}[ -]\d{4}"
+)
 # Characters that show nothing: a soft hyphen, a zero-width space, marks of the
 # direction of the text and a byte order mark. The two joiners are not here,
 # which change the letters around them.
@@ -308,7 +313,10 @@ def tag_words(nets, tokenizer, lines, batch, bf16=False):
         for start in range(0, len(order), batch):
             part = order[start : start + batch]
             pieces, first = encode(tokenizer, [lines[i] for i in part])
-            best = sum(scores(net, pieces, bf16).softmax(-1) for net in nets).argmax(-1)
+            means = sum(scores(net, pieces, bf16).softmax(-1) for net in nets)
+            # Every mark has its tag already, so a word with the tag X is none.
+            means[..., TAGS.index("PUNCT")] = -1
+            best = means.argmax(-1)
             for row, i in enumerate(part):
                 positions = iter(first[row])
                 for k, (word, old) in enumerate(lines[i]):

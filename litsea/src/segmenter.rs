@@ -2194,6 +2194,41 @@ mod tests {
         }
     }
 
+    /// Marathi sentences for the packed-path tests (#455): a title, a compound
+    /// with a hyphen, a range, a percentage, an amount, a number with an ending,
+    /// an era and a unit with periods, a colon for a visarga, an ending after a
+    /// quotation mark, quotation marks of three kinds, the two spellings of an
+    /// eyelash ra and of a vowel, Latin letters with an ending, two sentences, a
+    /// run of two spaces, a tab, spaces at both ends and a single character.
+    const MARATHI_SENTENCES: [&str; 10] = [
+        "डॉ. पाटील यांनी काल पुण्यात आई-वडिलांना एक पुस्तक दिले.",
+        "२०१३-१४मध्ये सुमारे २५% रक्कम, म्हणजे ₹१,५००.५० मिळाली.",
+        "इ.स. १९८०मध्ये ते १२ कि.मी. दूर राहत होते.",
+        "‘सकाळ’ला सांगितले: \"हे खरे आहे का?\"",
+        "“सामान्यत: असे होते”; पण दु:ख झाले…",
+        "दुसऱ्या आणि दुसर\u{094D}\u{200D}या ॲपचे अ\u{0945}प (ICARच्या Google)",
+        "तो घरी गेला. ती शाळेत आहे.",
+        "पु. ल. देशपांडे हे लेखक होते",
+        "  दोन  जागा\tटॅब ",
+        "व",
+    ];
+
+    #[test]
+    fn test_segment_differential_marathi_models() {
+        // marathi.model is tag-free without rows of the optional templates (#455);
+        // marathi_pos.model has the same in stage 1 next to the tag features.
+        for (name, tagged) in [("marathi.model", false), ("marathi_pos.model", true)] {
+            let segmenter = Segmenter::new(open(name));
+            let p = &segmenter.packed;
+            assert_eq!(p.has_tag_features, tagged, "{name}");
+            assert!(p.wc.is_empty() && p.tw.is_empty() && p.qw.is_empty(), "{name}");
+            assert!(p.sy.is_empty() && p.wd.is_empty() && p.kw.is_empty(), "{name}");
+            assert_segment_matches_reference(&segmenter, &MARATHI_SENTENCES);
+            assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+            assert_segment_into_matches(&segmenter, &MARATHI_SENTENCES);
+        }
+    }
+
     /// Russian sentences for the packed-path tests (#467): words with a
     /// hyphen, guillemets and a dash after a no-break space, an address and a
     /// title, two sentences, a decimal comma, й and ё as a letter and a
@@ -3917,8 +3952,9 @@ mod tests {
         // #357: in English, Vietnamese, Korean, French (#437), Spanish (#474),
         // Portuguese (#465), Russian (#467), German (#439), Persian (#463),
         // Indonesian (#444), Hebrew (#442), Turkish (#476), Romanian (#466),
-        // Dutch (#432), Czech (#430), Italian (#446), Hindi (#539), Arabic (#540)
-        // and Afrikaans (#422) an occurrence must start and end at a unit boundary;
+        // Dutch (#432), Czech (#430), Italian (#446), Hindi (#539), Arabic (#540),
+        // Afrikaans (#422) and Marathi (#455) an occurrence must start and end at a
+        // unit boundary;
         // SPLIT_ALL makes every character a token, so an applied word is the only
         // multi-character token.
         let split = |language: Language, words: &[&str], gate: Option<f64>, text: &str| {
@@ -3951,6 +3987,7 @@ mod tests {
             Language::Hindi,
             Language::Arabic,
             Language::Afrikaans,
+            Language::Marathi,
         ] {
             let tag = format!("{language:?}");
             // At the sentence edges, next to spaces and punctuation: applied.
@@ -4103,6 +4140,18 @@ mod tests {
                 "boek", " ", "b", "o", "e", "k", "e", " ", "b", "o", "e", "k", "ë", " ", "ŉ", "b",
                 "o", "e", "k", " ", "e", "-", "boek",
             ],
+        );
+        // Marathi: an ending, a visarga and a joiner are of the unit, and a quotation
+        // mark and a hyphen are not (#455).
+        check(
+            "Marathi endings",
+            split(Language::Marathi, &["घर"], None, "घर घरात घरः घर\u{200D}"),
+            &["घर", " ", "घ", "र", "ा", "त", " ", "घ", "र", "ः", " ", "घ", "र", "\u{200D}"],
+        );
+        check(
+            "Marathi marks",
+            split(Language::Marathi, &["घर"], None, "‘घर’ घर-घर घर."),
+            &["‘", "घर", "’", " ", "घर", "-", "घर", " ", "घर", "."],
         );
         // French: an accented letter is a letter of the unit; an elided
         // word's apostrophe and a narrow no-break space are not.

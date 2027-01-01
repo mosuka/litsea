@@ -10,7 +10,9 @@ use clap::Args;
 use litsea::{CorpusFormat, Language};
 
 use super::conllu::{self, Sentence, Word};
-use super::{Line, Token, afrikaans, arabic, czech, hindi, italian, romanian, turkish, write};
+use super::{
+    Line, Token, afrikaans, arabic, czech, hindi, italian, marathi, romanian, turkish, write,
+};
 
 /// Arguments for the corpus convert command.
 #[derive(Debug, Args)]
@@ -39,7 +41,11 @@ use super::{Line, Token, afrikaans, arabic, czech, hindi, italian, romanian, tur
         (الـ, 84). فيما, مما, an abbreviation with its period (د.) and three periods are one.\n\
         - afrikaans: a number with a space (3 000) is two words. Numbers, acronyms, \
         abbreviations and the first parts of compounds (winter-) get the tags that UD means for \
-        them (1998/NUM, GCIS/PROPN), not SYM and X."
+        them (1998/NUM, GCIS/PROPN), not SYM and X.\n\
+        - marathi: the marks of UD Marathi-CMUPAN lose the spaces around them, and an \
+        abbreviation keeps its period (श्री.). Conjunctions, demonstratives and the forms of `to \
+        be` get the tags that UD means for them (आणि/CCONJ, आहे/AUX). A sentence with a word that \
+        is tagged as a mark is left out."
 )]
 pub(super) struct ConvertArgs {
     /// What separates the words: "tsv" (tabs, with a word ' ' for every space
@@ -85,6 +91,7 @@ fn mend(language: Language) -> Option<Mend> {
         Language::Hindi => Some(hindi::mend),
         Language::Arabic => Some(arabic::mend),
         Language::Afrikaans => Some(afrikaans::mend),
+        Language::Marathi => Some(marathi::mend),
         _ => None,
     }
 }
@@ -241,6 +248,7 @@ mod tests {
                     lemma: String::new(),
                     xpos: String::new(),
                     features: String::new(),
+                    relation: String::new(),
                     line: 1,
                 })
                 .collect(),

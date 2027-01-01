@@ -180,6 +180,11 @@ PUD の残りの半分、Wikipedia の文で、`czech.model` の単語 F1 は 99
 （[アフリカーンス語](../language-support/afrikaans.md#学習済みモデル)を参照）。アフリカーンス語のゴールドデータは、学習データと同じく
 `litsea corpus convert -l afrikaans` で変換してください。
 
+マラーティー語も同じプロトコルを使い、UD Marathi-CMUPAN、UD Marathi-UFAL と、品詞を付けたマラーティー語版 Wikipedia と
+Tatoeba の文で学習しています。ゴールドファイルは UFAL の test split（47 文）で、`marathi.model` の単語 F1 は 100.00% です
+（[マラーティー語](../language-support/marathi.md#学習済みモデル)を参照）。マラーティー語のゴールドデータは、学習データと同じく
+`litsea corpus convert -l marathi` で変換してください。
+
 古典中国語はここでは文ごとに採点しています。その test 分割は train 分割と作品を
 共有しているため、このスコアはモデルが学習で見た作品に対するものです。学習から
 除いた作品では、`classical_chinese.model` は平均 95.16%、作品ごとには 81.59% から

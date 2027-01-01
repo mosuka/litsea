@@ -103,6 +103,7 @@ mod tests {
             lemma: String::new(),
             xpos: xpos.to_string(),
             features: String::new(),
+            relation: String::new(),
             line: 1,
         });
         let sentence = Sentence {

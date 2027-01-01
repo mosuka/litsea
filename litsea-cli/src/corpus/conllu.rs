@@ -27,6 +27,9 @@ pub(super) struct Word {
     pub(super) xpos: String,
     /// The features of its form (`Case=Loc|Number=Sing`), empty as the lemma.
     pub(super) features: String,
+    /// Its relation to the word that it depends on (`det`, `nsubj:pass`), empty
+    /// as the lemma.
+    pub(super) relation: String,
     /// The line of the file, for messages.
     pub(super) line: usize,
 }
@@ -42,7 +45,7 @@ struct MultiwordToken {
     line: usize,
     /// Its words, and what the treebank says of each.
     members: Vec<(String, Upos)>,
-    details: Vec<(String, String, String)>,
+    details: Vec<(String, String, String, String)>,
 }
 
 /// The ID of a line.
@@ -77,6 +80,7 @@ struct Row<'a> {
     upos: &'a str,
     xpos: &'a str,
     features: &'a str,
+    relation: &'a str,
     space_after: bool,
 }
 
@@ -84,7 +88,7 @@ impl<'a> Row<'a> {
     /// Reads a line. Returns `None` if it is not one of CoNLL-U.
     fn parse(line: &'a str) -> Option<Self> {
         let columns: Vec<&str> = line.split('\t').collect();
-        let [id, form, lemma, upos, xpos, features, _, _, _, misc] = columns[..] else {
+        let [id, form, lemma, upos, xpos, features, _, relation, _, misc] = columns[..] else {
             return None;
         };
         if form.trim().is_empty() {
@@ -97,6 +101,7 @@ impl<'a> Row<'a> {
             upos,
             xpos,
             features,
+            relation,
             space_after: !misc.split('|').any(|item| item == "SpaceAfter=No"),
         })
     }
@@ -189,6 +194,7 @@ pub(super) fn sentences(text: &str) -> Result<Vec<Sentence>, String> {
                         lemma: row.lemma.to_string(),
                         xpos: row.xpos.to_string(),
                         features: row.features.to_string(),
+                        relation: row.relation.to_string(),
                         line: number,
                     });
                     continue;
@@ -198,6 +204,7 @@ pub(super) fn sentences(text: &str) -> Result<Vec<Sentence>, String> {
                     row.lemma.to_string(),
                     row.xpos.to_string(),
                     row.features.to_string(),
+                    row.relation.to_string(),
                 ));
                 if id < token.end {
                     continue;
@@ -209,13 +216,14 @@ pub(super) fn sentences(text: &str) -> Result<Vec<Sentence>, String> {
                     details = vec![Default::default(); parts.len()];
                 }
                 words.extend(parts.into_iter().zip(details).enumerate().map(
-                    |(index, ((text, tag), (lemma, xpos, features)))| Word {
+                    |(index, ((text, tag), (lemma, xpos, features, relation)))| Word {
                         text,
                         tag,
                         space_after: index == last && token.space_after,
                         lemma,
                         xpos,
                         features,
+                        relation,
                         line: token.line,
                     },
                 ));

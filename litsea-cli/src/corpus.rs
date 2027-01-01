@@ -17,6 +17,7 @@ mod diacritics;
 mod hindi;
 mod italian;
 mod join;
+mod marathi;
 mod mend;
 mod numbers;
 mod punctuation;

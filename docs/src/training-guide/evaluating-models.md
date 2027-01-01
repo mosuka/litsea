@@ -201,6 +201,12 @@ Afrikaans Wikipedia and of Tatoeba. Its gold file is the test split of AfriBooms
 [Afrikaans](../language-support/afrikaans.md#pre-trained-models)). Convert Afrikaans gold data with `litsea corpus
 convert -l afrikaans`, as the training data were.
 
+Marathi uses the same protocol too, and is trained on UD Marathi-CMUPAN, on UD Marathi-UFAL and on tagged
+sentences of the Marathi Wikipedia and of Tatoeba. Its gold file is the test split of UFAL, 47 sentences:
+`marathi.model` scores 100.00% Word F1 on it (see
+[Marathi](../language-support/marathi.md#pre-trained-models)). Convert Marathi gold data with `litsea corpus
+convert -l marathi`, as the training data were.
+
 Classical Chinese is scored per sentence here. Its test split shares its
 works with the train split, so the score is that of works the model has
 seen; on works held out of training, `classical_chinese.model` scores

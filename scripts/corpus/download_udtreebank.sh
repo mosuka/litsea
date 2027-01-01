@@ -32,7 +32,7 @@ usage() {
     echo "                 ru, ru-taiga, de, de-pud, fa, id, id-csui, id-pud, he,"
     echo "                 he-knesset, tr, tr-framenet, tr-tourism, tr-pud, ro,"
     echo "                 ro-simonero, nl, nl-alpino, cs, cs-pud, it, it-markit,"
-    echo "                 it-parlamint, it-pud, hi, ar, af"
+    echo "                 it-parlamint, it-pud, hi, ar, af, mr, mr-ufal"
     echo "                 (default: ja)."
     echo "                 zh is UD Chinese-GSD (Traditional characters) and zh-hans"
     echo "                 is UD Chinese-GSDSimp (the same sentences in Simplified"
@@ -97,6 +97,9 @@ usage() {
     echo "                 af is UD Afrikaans-AfriBooms; the bundled Afrikaans models are"
     echo "                 trained on it and on resources/train/afrikaans_wikipedia.tsv and"
     echo "                 afrikaans_tatoeba.tsv."
+    echo "                 mr is UD Marathi-CMUPAN and mr-ufal UD Marathi-UFAL; the bundled"
+    echo "                 Marathi models are trained on both and on"
+    echo "                 resources/train/marathi_wikipedia.tsv and marathi_tatoeba.tsv."
     echo "  -o output_dir  Directory to clone the treebank into (default: current directory)"
     echo "  -r release     UD release tag to clone (default: ${default_release}, which the"
     echo "                 bundled *_pos.model files, chinese.model, thai.model,"
@@ -105,8 +108,8 @@ usage() {
     echo "                 russian.model, german.model, persian.model,"
     echo "                 indonesian.model, hebrew.model, turkish.model,"
     echo "                 romanian.model, dutch.model, czech.model,"
-    echo "                 italian.model, hindi.model, arabic.model, afrikaans.model and"
-    echo "                 resources/eval were built from)"
+    echo "                 italian.model, hindi.model, arabic.model, afrikaans.model,"
+    echo "                 marathi.model and resources/eval were built from)"
     echo ""
     echo "An existing treebank directory is reused only if it is a checkout of the"
     echo "release; otherwise the script stops without changing it."
@@ -336,8 +339,16 @@ case "$lang" in
         ud_repo="UD_Afrikaans-AfriBooms"
         ud_prefix="af_afribooms-ud"
         ;;
+    mr)
+        ud_repo="UD_Marathi-CMUPAN"
+        ud_prefix="mr_cmupan-ud"
+        ;;
+    mr-ufal)
+        ud_repo="UD_Marathi-UFAL"
+        ud_prefix="mr_ufal-ud"
+        ;;
     *)
-        echo "Error: Unsupported language '${lang}'. Supported: ja, ko, zh, zh-hans, en, th, lzh, vi, yue, fr, fr-parisstories, fr-rhapsodie, es, es-gsd, pt, pt-bosque, pt-petrogold, pt-portjur, pt-dantestocks, pt-alienista, ru, ru-taiga, de, de-pud, fa, id, id-csui, id-pud, he, he-knesset, tr, tr-framenet, tr-tourism, tr-pud, ro, ro-simonero, nl, nl-alpino, cs, cs-pud, it, it-markit, it-parlamint, it-pud, hi, ar, af" >&2
+        echo "Error: Unsupported language '${lang}'. Supported: ja, ko, zh, zh-hans, en, th, lzh, vi, yue, fr, fr-parisstories, fr-rhapsodie, es, es-gsd, pt, pt-bosque, pt-petrogold, pt-portjur, pt-dantestocks, pt-alienista, ru, ru-taiga, de, de-pud, fa, id, id-csui, id-pud, he, he-knesset, tr, tr-framenet, tr-tourism, tr-pud, ro, ro-simonero, nl, nl-alpino, cs, cs-pud, it, it-markit, it-parlamint, it-pud, hi, ar, af, mr, mr-ufal" >&2
         exit 1
         ;;
 esac

@@ -2,7 +2,7 @@
 
 Gold-standard segmentation and POS corpora for `litsea evaluate`, converted
 from the **test** splits of the Universal Dependencies GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK
-treebanks, UD French-GSD, UD Spanish-GSD, UD Portuguese-Alienista, UD Russian-GSD, UD German-PUD, UD Indonesian-PUD, UD Hebrew-IAHLTwiki, UD Turkish-PUD, UD Romanian-RRT, UD Dutch-LassySmall, UD Czech-PUD, UD Italian-PUD, UD Hindi-PUD, UD Arabic-PUD and UD Afrikaans-AfriBooms, release r2.19 (the bundled models are trained on the
+treebanks, UD French-GSD, UD Spanish-GSD, UD Portuguese-Alienista, UD Russian-GSD, UD German-PUD, UD Indonesian-PUD, UD Hebrew-IAHLTwiki, UD Turkish-PUD, UD Romanian-RRT, UD Dutch-LassySmall, UD Czech-PUD, UD Italian-PUD, UD Hindi-PUD, UD Arabic-PUD, UD Afrikaans-AfriBooms and UD Marathi-UFAL, release r2.19 (the bundled models are trained on the
 corresponding **train** splits, and the Vietnamese ones on the train and
 **dev** splits of VTB, so these files are held-out for them).
 UD Classical_Chinese-Kyoto cuts its test split from the same works as its
@@ -57,6 +57,7 @@ models trained without the scored texts, are in
 | `hindi_pud_wiki_test.tsv` | [UD_Hindi-PUD](https://github.com/UniversalDependencies/UD_Hindi-PUD) `hi_pud-ud-test.conllu`, the 500 sentences from Wikipedia (`sent_id` starting with `w`) |
 | `arabic_pud_wiki_test.tsv` | [UD_Arabic-PUD](https://github.com/UniversalDependencies/UD_Arabic-PUD) `ar_pud-ud-test.conllu`, the 500 sentences from Wikipedia (`sent_id` starting with `w`) |
 | `afrikaans_afribooms_test.tsv` | [UD_Afrikaans-AfriBooms](https://github.com/UniversalDependencies/UD_Afrikaans-AfriBooms) `af_afribooms-ud-test.conllu`, without the sentences `test-s160` and `test-s162` |
+| `marathi_ufal_test.tsv` | [UD_Marathi-UFAL](https://github.com/UniversalDependencies/UD_Marathi-UFAL) `mr_ufal-ud-test.conllu` |
 | `classical_tibetan_tidc_test.tsv` | [classical-tibetan-corpus](https://github.com/tibetan-nlp/classical-tibetan-corpus) at commit ef1be0ab (`mdzangs_blun`, `bu_ston`, `mila`, `marpa`), one page per line |
 
 Every word has a tag (`word/POS`). One file scores both models of a language:
@@ -147,6 +148,11 @@ it, and is not scored.
   scores on other kinds of text, too, and the commands that rebuild that text. The models are trained on
   sentences of the Afrikaans Wikipedia and of Tatoeba as well, which are in
   [`resources/train`](../train/README.md).
+- The Marathi file has the whole test split of UD Marathi-UFAL: 47 sentences of stories for children, 376
+  words. One word is 0.27 points of a score.
+  [Marathi](../../docs/src/language-support/marathi.md#pre-trained-models) has scores on the test split of UD
+  Marathi-CMUPAN, too, whose text is not in this repository. The models are trained on sentences of the
+  Marathi Wikipedia and of Tatoeba as well, which are in [`resources/train`](../train/README.md).
 
 Until Litsea 0.20, the files without tags and those with tags were separate
 (`*_test_pos.txt`, `*_test_pos_spaced.tsv`), and there were Korean and English
@@ -157,7 +163,7 @@ before issue #198.
 ## License
 
 Unlike the rest of this repository (MIT), the files in this
-directory, but for the Classical Tibetan, the German, the Indonesian, the Turkish, the Italian, the Hindi and the Arabic one, are derived from the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK, French-GSD, Spanish-GSD, Portuguese-Alienista, Russian-GSD, Hebrew-IAHLTwiki, Romanian-RRT, Dutch-LassySmall, Czech-PUD and Afrikaans-AfriBooms treebanks and are licensed under
+directory, but for the Classical Tibetan, the German, the Indonesian, the Turkish, the Italian, the Hindi and the Arabic one, are derived from the UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK, French-GSD, Spanish-GSD, Portuguese-Alienista, Russian-GSD, Hebrew-IAHLTwiki, Romanian-RRT, Dutch-LassySmall, Czech-PUD, Afrikaans-AfriBooms and Marathi-UFAL treebanks and are licensed under
 **CC BY-SA 4.0** (<https://creativecommons.org/licenses/by-sa/4.0/>), the
 license of the source treebanks. See each treebank's repository for the
 full attribution history. UD Classical_Chinese-Kyoto's `LICENSE.txt` is
@@ -199,13 +205,13 @@ the spaces of the raw text are put back, and words without a tag get the tag
 
 ## Regenerating
 
-With a UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK/French-GSD/Spanish-GSD/Portuguese-Alienista/Russian-GSD/German-PUD/Indonesian-PUD/Hebrew-IAHLTwiki/Turkish-PUD/Romanian-RRT/Dutch-LassySmall/Czech-PUD/Italian-PUD/Hindi-PUD/Arabic-PUD/Afrikaans-AfriBooms checkout of release r2.19 (e.g. via
+With a UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB/HK/French-GSD/Spanish-GSD/Portuguese-Alienista/Russian-GSD/German-PUD/Indonesian-PUD/Hebrew-IAHLTwiki/Turkish-PUD/Romanian-RRT/Dutch-LassySmall/Czech-PUD/Italian-PUD/Hindi-PUD/Arabic-PUD/Afrikaans-AfriBooms/Marathi-UFAL checkout of release r2.19 (e.g. via
 `scripts/corpus/download_udtreebank.sh`, which clones that release unless `-r`
 names another; `-l zh-hans` clones GSDSimp, `-l th` clones TUD,
 `-l lzh` clones Kyoto, `-l vi` clones VTB, `-l yue` clones
 Cantonese-HK, `-l fr` clones French-GSD, `-l es-gsd` clones
 Spanish-GSD, `-l pt-alienista` clones Portuguese-Alienista, `-l ru` clones Russian-GSD,
-`-l de-pud` clones German-PUD, `-l id-pud` clones Indonesian-PUD, `-l he` clones Hebrew-IAHLTwiki, `-l tr-pud` clones Turkish-PUD, `-l ro` clones Romanian-RRT, `-l nl` clones Dutch-LassySmall, `-l cs-pud` clones Czech-PUD, `-l it-pud` clones Italian-PUD, `-l hi` clones Hindi-PUD, `-l ar` clones Arabic-PUD and `-l af` clones Afrikaans-AfriBooms), these commands rebuild the files byte for byte. Other releases
+`-l de-pud` clones German-PUD, `-l id-pud` clones Indonesian-PUD, `-l he` clones Hebrew-IAHLTwiki, `-l tr-pud` clones Turkish-PUD, `-l ro` clones Romanian-RRT, `-l nl` clones Dutch-LassySmall, `-l cs-pud` clones Czech-PUD, `-l it-pud` clones Italian-PUD, `-l hi` clones Hindi-PUD, `-l ar` clones Arabic-PUD, `-l af` clones Afrikaans-AfriBooms and `-l mr-ufal` clones Marathi-UFAL), these commands rebuild the files byte for byte. Other releases
 need not: r2.18 tags three words of the Korean-GSD test split differently
 (issue #387).
 
@@ -249,6 +255,7 @@ awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = w/' <ud>/ar_pud-ud-test.conllu
 litsea corpus convert -l arabic /tmp/ar_pud_wiki.conllu resources/eval/arabic_pud_wiki_test.tsv
 awk 'BEGIN { RS = ""; ORS = "\n\n" } !/# sent_id = test-s16[02]\n/' <ud>/af_afribooms-ud-test.conllu > /tmp/af_afribooms.conllu
 litsea corpus convert -l afrikaans /tmp/af_afribooms.conllu resources/eval/afrikaans_afribooms_test.tsv
+litsea corpus convert -l marathi <ud>/mr_ufal-ud-test.conllu resources/eval/marathi_ufal_test.tsv
 ```
 
 The Classical Tibetan file comes from its own scripts:

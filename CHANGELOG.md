@@ -327,6 +327,22 @@
   `scripts/corpus/download_udtreebank.sh` takes `af`. The `external_corpus` and `segment_into` benches
   run both models on `resources/kampstories.txt` (C. Louis Leipoldt, ~48 KB, Project Gutenberg).
 
+- Marathi (#455): `Language::Marathi` (`marathi`, `mr`) in the library, the CLI, the C API and the ten
+  bindings (`LITSEA_LANGUAGE_MARATHI` = 27 in C, `Language.MARATHI` in Python and Java), with the
+  character types and the templates of Hindi. A word keeps its case ending and postposition, and an
+  abbreviation such as `कि.मी.` its periods. The models are trained on UD Marathi-CMUPAN and UD
+  Marathi-UFAL (CC BY-SA 4.0), on `resources/train/marathi_wikipedia.tsv` (CC BY-SA 4.0), 21,000 lines of
+  the Marathi Wikipedia, and on `resources/train/marathi_tatoeba.tsv` (CC BY 2.0 FR), 5,000 sentences of
+  Tatoeba. Rules cut these two, and MuRIL, a language model trained on the treebanks, tagged them. With
+  them, the tagged word F1 on the dev split of CMUPAN rose from 88.7% to 90.9%.
+  `scripts/corpus/corpus_marathi.py` makes them. `models/marathi.model` (93 KB, tag-free, not pruned)
+  scores word F1 100.00% on the test split of UFAL, which is in `resources/eval`, and
+  `models/marathi_pos.model` (14.8 MB, `full`) tagged word F1 87.77%, and 90.88% on the test split of
+  CMUPAN. `litsea corpus convert --language marathi` puts the marks of CMUPAN in their places and gives
+  the words of both treebanks the same tags. `scripts/corpus/download_udtreebank.sh` takes `mr` and
+  `mr-ufal`. The `external_corpus` and `segment_into` benches run both models on
+  `resources/sphut_goshti.txt` (Hari Narayan Apte, ~578 KB, Marathi Wikisource).
+
 - The feature templates `KW1` and `KW2` (#442), which Hebrew, Turkish and Arabic use: they read
   whether the parts of a run of letters are words that the model knows. A
   segmentation model of such a language has the words of its training corpus in a
@@ -343,7 +359,8 @@
     that is not CoNLL-U, and does not write over a treebank. With `--language
     turkish`, `romanian`, `italian`, `hindi` or `arabic`, it cuts the words of these treebanks in
     one way (#476, #466, #446, #539, #540), with `czech` it puts the spaces of UD Czech-CAC in their places (#430),
-    and with `afrikaans` it corrects the tags of UD Afrikaans-AfriBooms (#422)
+    with `afrikaans` it corrects the tags of UD Afrikaans-AfriBooms (#422), and with `marathi` it does
+    all three for the two treebanks of Marathi (#455)
   - `augment` makes the corpus of a language written with spaces more like
     real text: it attaches the punctuation of tokenized text (Vietnamese),
     rewrites sentences as typeset text (French, Spanish, Russian, German,
