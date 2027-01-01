@@ -256,14 +256,14 @@ not checked by hand:
 
 | Places | Number | `hebrew.model` | `hebrew_pos.model` |
 |--------|-------:|---------------:|-------------------:|
-| The end of a sentence inside a paragraph: the mark is cut from the word | 85,109 | 99.9% | 99.9% |
-| An abbreviation such as `צה"ל`: no cut around its mark | 8,800 | 99.6% | 99.7% |
-| An apostrophe inside a word such as `ג'ון`: no cut around it | 12,503 | 99.2% | 99.6% |
-| A quotation mark after a prefix, as in `ה"חזון"`: cut on both sides | 3,393 | 99.6% | 99.9% |
-| A prefix before an abbreviation of the training data: cut there and nowhere else | 1,831 | 99.7% | 99.5% |
-| A range such as `1939–1945`: three words | 2,801 | 97.2% | 97.1% |
-| A decimal such as `7.3`: one word | 978 | 99.9% | 99.8% |
-| A number such as `1,200`: one word | 1,282 | 99.8% | 99.9% |
+| The end of a sentence inside a paragraph: the mark is cut from the word | 84,955 | 99.9% | 99.9% |
+| An abbreviation such as `צה"ל`: no cut around its mark | 8,751 | 99.6% | 99.7% |
+| An apostrophe inside a word such as `ג'ון`: no cut around it | 12,228 | 99.3% | 99.6% |
+| A quotation mark after a prefix, as in `ה"חזון"`: cut on both sides | 3,410 | 99.6% | 99.9% |
+| A prefix before an abbreviation of the training data: cut there and nowhere else | 1,701 | 99.6% | 99.4% |
+| A range such as `1939–1945`: three words | 2,740 | 97.3% | 95.5% |
+| A decimal such as `7.3`: one word | 991 | 99.6% | 100.0% |
+| A number such as `1,200`: one word | 1,246 | 99.8% | 99.9% |
 
 ## Pre-trained Models
 
@@ -276,10 +276,10 @@ punctuation or symbol character, without a model. "Joined" is the Word F1 of
 
 | Test split | Sentences | Rule | `hebrew.model` Word F1 | Joined | `hebrew_pos.model` Word F1 | Tagged Word F1 |
 |------------|----------:|-----:|-----------------------:|-------:|---------------------------:|---------------:|
-| IAHLTwiki | 393 | 55.04% | 96.48% | 96.46% | 96.57% | 89.59% |
-| IAHLTwiki, the file in `resources/eval/` | 312 | 55.10% | 96.72% | 96.64% | 96.81% | 89.85% |
-| IAHLTknesset | 268 | 59.21% | 96.85% | 96.89% | 97.00% | 91.51% |
-| UD Hebrew-PostRab | 296 | 42.20% | 87.81% | 87.81% | 87.81% | 76.99% |
+| IAHLTwiki | 393 | 55.04% | 96.53% | 96.50% | 96.63% | 89.75% |
+| IAHLTwiki, the file in `resources/eval/` | 312 | 55.10% | 96.74% | 96.66% | 96.88% | 89.87% |
+| IAHLTknesset | 268 | 59.21% | 96.85% | 96.87% | 97.02% | 91.48% |
+| UD Hebrew-PostRab | 296 | 42.20% | 87.87% | 87.87% | 87.66% | 76.66% |
 
 The models are not trained on anything like UD Hebrew-PostRab, which has religious,
 legal and other texts written before modern Hebrew.
@@ -291,7 +291,7 @@ by spaces or marks:
 |------------|-------:|------------------:|----------------------:|
 | IAHLTwiki | 2,776 | 95.6% | 95.7% |
 | IAHLTknesset | 1,566 | 96.0% | 96.2% |
-| UD Hebrew-PostRab | 2,735 | 86.7% | 86.8% |
+| UD Hebrew-PostRab | 2,735 | 86.8% | 86.6% |
 
 The file in `resources/eval/` (`hebrew_iahltwiki_test.tsv`) leaves out the 81
 sentences of one article, on a case of embezzlement at a bank, which name many
@@ -321,10 +321,10 @@ litsea evaluate models/hebrew_pos.model /tmp/hebrew_knesset_test.tsv
   sentences joined (5,052 lines, space-preserving TSV corpus)
 - **Training options**: `--tag-free`, the base templates, `TW`, `WD1`, `KW1` and
   `KW2`, 40 epochs of Averaged Perceptron training, collapsed to one weight per
-  feature, not pruned (33,705 features and 15,585 known words) -- see [Build the
+  feature, not pruned (33,846 features and 15,585 known words) -- see [Build the
   Models](#build-the-models)
-- **Word F1 (held-out)**: 96.48% on IAHLTwiki (precision 96.45%, recall
-  96.52%), 96.85% on IAHLTknesset
+- **Word F1 (held-out)**: 96.53% on IAHLTwiki (precision 96.51%, recall
+  96.54%), 96.85% on IAHLTknesset
 - **Boundary F1 (held-out)**: 98.75% on IAHLTwiki, 98.86% on IAHLTknesset
 - **File size**: ~1.3 MB
 
@@ -333,8 +333,8 @@ litsea evaluate models/hebrew_pos.model /tmp/hebrew_knesset_test.tsv
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `full`, stage 1 with `TW`, `WD1`, `KW1` and `KW2`, 40
   epochs
-- **Word F1 (held-out)**: 96.57% on IAHLTwiki, 97.00% on IAHLTknesset
-- **Tagged Word F1 (held-out)**: 89.59% on IAHLTwiki, 91.51% on
+- **Word F1 (held-out)**: 96.63% on IAHLTwiki, 97.02% on IAHLTknesset
+- **Tagged Word F1 (held-out)**: 89.75% on IAHLTwiki, 91.48% on
   IAHLTknesset
 - **File size**: ~3.8 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#hebrew_posmodel)

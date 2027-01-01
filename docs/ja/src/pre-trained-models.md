@@ -163,7 +163,7 @@ UD Chinese-GSDSimp は UD Chinese-GSD の文を簡体字に変換したもので
 下がりました（`TW` 導入前の計測、issue #332）。`TW` 文字 trigram により
 held-out の単語 F1 は 83.54% から 88.40% に（issue #336）、`QW` 文字 4-gram に
 より 89.05% に上がりました（issue #343、35,000 特徴量）。`--prune` が 2 回目の学習を
-するようになってからは、その半分で足ります（issue #504）。held-out の test 分割を持つ言語のうち、これより低いのはラオ語だけです（85.36%、別のデータセットでの値）。train 分割のない広東語は、学習から除いた文書でこれより低い値です。文字タイプ、dev 分割での選択、UD Thai-PUD での数値、
+するようになってからは、その半分で足ります（issue #504）。held-out の test 分割を持つ言語のうち、これより低いのはラオ語だけです（85.30%、別のデータセットでの値）。train 分割のない広東語は、学習から除いた文書でこれより低い値です。文字タイプ、dev 分割での選択、UD Thai-PUD での数値、
 `Intl.Segmenter` との比較は[タイ語](language-support/thai.md)を参照してください。
 
 ### classical_chinese.model
@@ -195,9 +195,9 @@ Kyoto の dev 分割と test 分割は train 分割と同じ作品から切り�
 | 学習コーパス | UD Vietnamese-VTB の train と dev（空白保持 TSV コーパス）。文の 25% は句読点を語に付け、敬称のための文を 140 足し、一部の文を 1 行につないだもの（2,000 行） |
 | エポック数 | 20 |
 | 特徴量テンプレート | タグなし（pointwise）、ベーステンプレートと `SY` 音節テンプレート（issue #333）: WC、`TW`、`QW` なし（41 個のうち 25 個） |
-| 剪定後の特徴量数 | 剪定なし（22,995 特徴量） |
-| 単語 F1（held-out） | 90.93%（test）。UD Vietnamese-TueCL では 87.41% |
-| 境界 F1（held-out） | 96.50%（test） |
+| 剪定後の特徴量数 | 剪定なし（22,968 特徴量） |
+| 単語 F1（held-out） | 91.05%（test）。UD Vietnamese-TueCL では 87.45% |
+| 境界 F1（held-out） | 96.54%（test） |
 | ファイルサイズ | 約 731 KB |
 
 ベトナム語は音節と音節の間に空白を入れて書き、語が空白を含むことがあるため
@@ -242,9 +242,9 @@ held-out の単語 F1 は 5.11 ポイント上がりました。機能語のク�
 | 学習コーパス | HVULao_NLP の train（空白保持 TSV コーパス、9,973 行） |
 | エポック数 | 10 |
 | 特徴量テンプレート | タグなし（pointwise）、タイ語と同じくベーステンプレート、`TW` 文字 trigram、`QW` 文字 4-gram: WC 特徴量なし |
-| 剪定後の特徴量数 | 剪定なし（94,122 特徴量） |
-| 単語 F1（held-out） | 85.36% |
-| 境界 F1（held-out） | 94.47% |
+| 剪定後の特徴量数 | 剪定なし（93,660 特徴量） |
+| 単語 F1（held-out） | 85.30% |
+| 境界 F1（held-out） | 94.44% |
 | ファイルサイズ | 約 3.1 MB |
 
 ラオ語はタイ語と同じく、ほとんどの語の間に空白を入れず、句と句の間に空白を
@@ -433,8 +433,8 @@ dev 分割での選択、学習に使っていないツリーバンクでのス�
 | 学習コーパス | UD Hebrew-IAHLTwiki と UD Hebrew-IAHLTknesset の train（空白保持 TSV コーパス、6,660 文）。13 の数の範囲を 3 語に切り、294 の整数を小数・大きな数・範囲に変え、一部の文を 1 行につないだもの（5,052 行） |
 | エポック数 | 40 |
 | 特徴量テンプレート | タグなし（pointwise）、ベーステンプレート、`TW` 文字 trigram、`WD1`、文字列の部分が知っている語かを読む `KW1` と `KW2`: WC 特徴量なし |
-| 剪定後の特徴量数 | 剪定なし（33,705 特徴量と、知っている語 15,585） |
-| 単語 F1（held-out） | 96.48%（IAHLTwiki）、96.85%（IAHLTknesset） |
+| 剪定後の特徴量数 | 剪定なし（33,846 特徴量と、知っている語 15,585） |
+| 単語 F1（held-out） | 96.53%（IAHLTwiki）、96.85%（IAHLTknesset） |
 | 境界 F1（held-out） | 98.75%（IAHLTwiki）、98.86%（IAHLTknesset） |
 | ファイルサイズ | 約 1.3 MB |
 
@@ -453,10 +453,10 @@ dev 分割での選択、学習に使っていないツリーバンクでのス�
 | 学習コーパス | UD Turkish-BOUN と UD Turkish-Tourism の train、UD Turkish-FrameNet、UD Turkish-PUD のニュース（空白保持 TSV コーパス、26,421 文）。語の切り方を揃え、BOUN に略語のための 4,920 文を足して 322 の数を変え、一部の文を 1 行につないだもの（24,028 行） |
 | エポック数 | 10 |
 | 特徴量テンプレート | タグなし（pointwise）、ベーステンプレート、`TW` 文字 trigram、文字列の部分が知っている語かを読む `KW1` と `KW2`: WC 特徴量なし |
-| 剪定後の特徴量数 | 剪定なし（9,866 特徴量と、知っている語 40,408） |
-| 単語 F1（held-out） | 99.39%（PUD の Wikipedia）、99.26%（BOUN） |
-| 境界 F1（held-out） | 99.77%（PUD の Wikipedia）、99.71%（BOUN） |
-| ファイルサイズ | 約 684 KB |
+| 剪定後の特徴量数 | 剪定なし（9,798 特徴量と、知っている語 40,412） |
+| 単語 F1（held-out） | 99.43%（PUD の Wikipedia）、99.27%（BOUN） |
+| 境界 F1（held-out） | 99.79%（PUD の Wikipedia）、99.72%（BOUN） |
+| ファイルサイズ | 約 682 KB |
 
 トルコ語は空白を入れて書くため、このモデルは英語と同じく空白保持コーパスで学習・評価しています
 （issue #476）。名詞や形容詞の後の「〜である」にあたる語の活用形と、`evdeki`（家にあるもの）の `ki` は、前に
@@ -628,7 +628,7 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 `make check-models LANGUAGES="thai lao"` のように、言語を選ぶこともできます。
 18 の言語のコーパスの無作為な選択は
 シードで決まり、指定しなければ 0 です。別のシードではスコアが少し変わります。シード 0〜7
-では、`vietnamese.model` の test 分割での単語 F1 は 90.79%〜90.94% でした。
+では、`vietnamese.model` の test 分割での単語 F1 は 90.78%〜91.05% でした。
 
 エポック数と剪定は、言語ごとに held-out のデータでのスイープで選びます。エポック数は
 `litsea train --dev` で、剪定は `litsea train --prune` の大きさをいくつか変えて比べます
@@ -944,14 +944,14 @@ dev 分割では、20〜30 エポックまで向上し続けました。Kyoto �
 | 学習コーパス | UD Vietnamese-VTB の train と dev（2,523 文に 140 文を足した 2,000 行、空白保持 TSV プロトコル）。文の 25% は句読点を語に付けたもの |
 | エポック数 | 70 |
 | stage-2 特徴量セット | `full` |
-| 単語 F1（held-out） | 91.14%（test）。UD Vietnamese-TueCL では 87.51% |
-| タグ付き単語 F1（held-out） | 80.43%（test）。TueCL では 70.57% |
+| 単語 F1（held-out） | 91.01%（test）。UD Vietnamese-TueCL では 87.43% |
+| タグ付き単語 F1（held-out） | 80.33%（test）。TueCL では 70.29% |
 | スループット | 未計測。同じテキストで、タグ付けの命令数は `english_pos.model` の 1.07 倍、読み込みの命令数は 0.70 倍（[二段構成タグ付け](algorithm/two-stage-tagging.md#実測の品質とスループット)を参照） |
 | ファイルサイズ | 約 2.5 MB |
 
 このモデルの stage 1 はタグ依存テンプレートを持つため、空白の 2 つのすき間を
 まとめてではなく 1 つずつ判定します。それでも VTB の test 分割を
-`vietnamese.model` と同じ程度に分割します（単語 F1 91.14% と 90.93%）。
+`vietnamese.model` と同じ程度に分割します（単語 F1 91.01% と 91.05%）。
 文頭・文末の空白と連続する空白は、こちらでもそれだけで 1 トークンになります
 （[ベトナム語](language-support/vietnamese.md#空白を-1-回で判定する)を参照）。
 
@@ -983,8 +983,8 @@ dev 分割では、20〜30 エポックまで向上し続けました。Kyoto �
 | 学習コーパス | HVULao_NLP の train（9,904 行、空白保持 TSV プロトコル）、28 個のタグを UPOS に対応付け |
 | エポック数 | 50 |
 | stage-2 特徴量セット | `balanced` |
-| 単語 F1（held-out） | 85.12% |
-| タグ付き単語 F1（held-out） | 77.52% |
+| 単語 F1（held-out） | 85.32% |
+| タグ付き単語 F1（held-out） | 77.60% |
 | スループット | 未計測 |
 | ファイルサイズ | 約 5.7 MB |
 
@@ -1169,8 +1169,8 @@ stage 1 は、`indonesian.model` と同じく `TW` と `WD1` を使います。�
 | 学習コーパス | `hebrew.model` のコーパス（UD Hebrew-IAHLTwiki と Hebrew-IAHLTknesset、5,052 行、空白保持 TSV プロトコル） |
 | エポック数 | 40 |
 | stage-2 特徴量セット | `full` |
-| 単語 F1（held-out） | 96.57%（IAHLTwiki）、97.00%（IAHLTknesset） |
-| タグ付き単語 F1（held-out） | 89.59%（IAHLTwiki）、91.51%（IAHLTknesset） |
+| 単語 F1（held-out） | 96.63%（IAHLTwiki）、97.02%（IAHLTknesset） |
+| タグ付き単語 F1（held-out） | 89.75%（IAHLTwiki）、91.48%（IAHLTknesset） |
 | スループット | 未計測 |
 | ファイルサイズ | 約 3.8 MB |
 
@@ -1187,8 +1187,8 @@ IAHLTwiki で 0.36 ポイント（標準誤差 0.14）上回り、IAHLTknesset �
 | 学習コーパス | `turkish.model` のコーパス（UD Turkish-BOUN、Turkish-Tourism、Turkish-FrameNet と、Turkish-PUD のニュース、24,028 行、空白保持 TSV プロトコル） |
 | エポック数 | 10 |
 | stage-2 特徴量セット | `full` |
-| 単語 F1（held-out） | 99.57%（PUD の Wikipedia）、99.34%（BOUN） |
-| タグ付き単語 F1（held-out） | 83.88%（PUD の Wikipedia）、90.28%（BOUN） |
+| 単語 F1（held-out） | 99.57%（PUD の Wikipedia）、99.33%（BOUN） |
+| タグ付き単語 F1（held-out） | 83.88%（PUD の Wikipedia）、90.26%（BOUN） |
 | スループット | 未計測 |
 | ファイルサイズ | 約 4.5 MB |
 
@@ -1206,7 +1206,7 @@ stage 1 は、`turkish.model` と同じく `TW`・`KW1`・`KW2` を使います�
 | エポック数 | 10 |
 | stage-2 特徴量セット | `full` |
 | 単語 F1（held-out） | 99.72%（RRT）、99.90%（SiMoNERo） |
-| タグ付き単語 F1（held-out） | 94.32%（RRT）、95.72%（SiMoNERo） |
+| タグ付き単語 F1（held-out） | 94.32%（RRT）、95.74%（SiMoNERo） |
 | スループット | 未計測 |
 | ファイルサイズ | 約 5.6 MB |
 

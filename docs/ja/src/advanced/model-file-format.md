@@ -123,7 +123,7 @@ bias + sum(weights of the features of the position)
 | persian.model | 約 390 KB | UD Persian-PerDT |
 | indonesian.model | 約 279 KB | UD Indonesian-GSD + Indonesian-CSUI + Indonesian-PUD（ニュース） |
 | hebrew.model | 約 1.3 MB | UD Hebrew-IAHLTwiki + Hebrew-IAHLTknesset |
-| turkish.model | 約 684 KB | UD Turkish-BOUN + Turkish-Tourism + Turkish-FrameNet + Turkish-PUD（ニュース） |
+| turkish.model | 約 682 KB | UD Turkish-BOUN + Turkish-Tourism + Turkish-FrameNet + Turkish-PUD（ニュース） |
 | romanian.model | 約 193 KB | UD Romanian-RRT（3 つの出典を除く） + Romanian-SiMoNERo |
 | dutch.model | 約 164 KB | UD Dutch-LassySmall + Dutch-Alpino（60 文を除く） |
 | czech.model | 約 52 KB | UD Czech-CAC + UD Czech-PUD のニュース |

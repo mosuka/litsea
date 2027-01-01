@@ -12,9 +12,9 @@ Litseaは、`Language` 列挙型に基づく統一的なフレームワークを
 | 英語 | `Language::English` | `english`, `en` | 42 | 98.52% |
 | タイ語 | `Language::Thai` | `thai`, `th` | 45 | 89.00% |
 | 古典中国語 | `Language::ClassicalChinese` | `classical_chinese`, `lzh` | 38 | 98.25%（学習から除いた作品では 95.16%） |
-| ベトナム語 | `Language::Vietnamese` | `vietnamese`, `vi` | 41 | 90.93% |
+| ベトナム語 | `Language::Vietnamese` | `vietnamese`, `vi` | 41 | 91.05% |
 | 広東語 | `Language::Cantonese` | `cantonese`, `yue` | 42 | 学習から除いた文書で 86.76%（どの選択にも使わなかった文書では 85.22%） |
-| ラオ語 | `Language::Lao` | `lao`, `lo` | 45 | 85.36%（HVULao_NLP） |
+| ラオ語 | `Language::Lao` | `lao`, `lo` | 45 | 85.30%（HVULao_NLP） |
 | フランス語 | `Language::French` | `french`, `fr` | 42 | 99.78%（GSD）、99.61%（ParisStories）、99.59%（Rhapsodie） |
 | 古典チベット語 | `Language::ClassicalTibetan` | `classical_tibetan`, `xct` | 49 | 学習から除いたテキストの一部で 91.47% |
 | スペイン語 | `Language::Spanish` | `spanish`, `es` | 42 | 99.80%（GSD）、99.94%（AnCora） |
@@ -23,8 +23,8 @@ Litseaは、`Language` 列挙型に基づく統一的なフレームワークを
 | ドイツ語 | `Language::German` | `german`, `de` | 42 | 99.84%（PUD の Wikipedia）、99.89%（GSD） |
 | ペルシア語 | `Language::Persian` | `persian`, `fa` | 43 | 99.76% |
 | インドネシア語 | `Language::Indonesian` | `indonesian`, `id` | 43 | 99.57%（PUD の Wikipedia）、99.55%（GSD）、99.38%（CSUI） |
-| ヘブライ語 | `Language::Hebrew` | `hebrew`, `he` | 45 | 96.48%（IAHLTwiki）、96.85%（IAHLTknesset） |
-| トルコ語 | `Language::Turkish` | `turkish`, `tr` | 44 | 99.39%（PUD の Wikipedia）、99.26%（BOUN） |
+| ヘブライ語 | `Language::Hebrew` | `hebrew`, `he` | 45 | 96.53%（IAHLTwiki）、96.85%（IAHLTknesset） |
+| トルコ語 | `Language::Turkish` | `turkish`, `tr` | 44 | 99.43%（PUD の Wikipedia）、99.27%（BOUN） |
 | ルーマニア語 | `Language::Romanian` | `romanian`, `ro` | 42 | 99.67%（RRT）、99.94%（SiMoNERo） |
 | オランダ語 | `Language::Dutch` | `dutch`, `nl` | 42 | 99.95%（LassySmall）、99.92%（Alpino） |
 | チェコ語 | `Language::Czech` | `czech`, `cs` | 38 | 99.83%（PUD の Wikipedia）、100.00%（CAC） |

@@ -125,8 +125,8 @@ On the dev split of RRT with these characters put in, and with the bundled model
 
 | Text | Word F1 / Tagged Word F1 as it is | Read as the standard |
 |------|----------------------------------:|---------------------:|
-| With `ş` and `ţ` | 99.76% / 93.24% | 99.81% / 94.47% |
-| With U+2011 | 99.08% / 93.62% | 99.81% / 94.47% |
+| With `ş` and `ţ` | 99.76% / 91.09% | 99.81% / 94.47% |
+| With U+2011 | 99.08% / 93.61% | 99.81% / 94.47% |
 
 ## Abbreviations, Ordinals and Periods
 
@@ -302,9 +302,9 @@ hyphen next to one to three letters or after `într`, `dintr` and `printr`. "Joi
 | RRT, the file in `resources/eval/` | 206 | 98.65% | 99.64% | 99.58% | 99.61% | 95.77% |
 | RRT, test split | 729 | 98.43% | 99.67% | 99.61% | 99.72% | 94.32% |
 | RRT, test split without the three sources | 566 | 98.64% | 99.73% | 99.65% | 99.71% | 94.69% |
-| RRT, test split without diacritics | 729 | 98.12% | 99.66% | 99.58% | 99.70% | 93.74% |
+| RRT, test split without diacritics | 729 | 98.12% | 99.66% | 99.58% | 99.70% | 93.76% |
 | RRT, test split as released | 729 | 98.21% | 99.21% | 99.14% | 99.25% | 93.86% |
-| SiMoNERo, test split | 477 | 99.49% | 99.94% | 99.93% | 99.90% | 95.72% |
+| SiMoNERo, test split | 477 | 99.49% | 99.94% | 99.93% | 99.90% | 95.74% |
 
 All but the one "as released" are cut in one way, as the training data are.
 
@@ -338,7 +338,7 @@ litsea evaluate models/romanian_pos.model /tmp/romanian_test.tsv
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `full`, stage 1 with `TW`, 10 epochs
 - **Word F1 (held-out)**: 99.72% on the test split of RRT, 99.90% on that of SiMoNERo
-- **Tagged Word F1 (held-out)**: 94.32% on RRT, 95.72% on SiMoNERo
+- **Tagged Word F1 (held-out)**: 94.32% on RRT, 95.74% on SiMoNERo
 - **File size**: ~5.6 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#romanian_posmodel)
 

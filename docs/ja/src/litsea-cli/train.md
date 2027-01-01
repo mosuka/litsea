@@ -68,6 +68,9 @@ echo "これはテストです。" | litsea segment my.model
   これ/PRON は/ADP テスト/NOUN です/AUX 。/PUNCT
   ```
 
+文字は、どの Unicode 正規化形式でもかまいません。学習は、Segmenter と同じ形にして
+読みます（[コーパスの形式](../training-guide/preparing-corpus.md#コーパスの形式)を参照）。
+
 行によって形式が食い違うコーパスは、最初の行を示すエラーになります。半分以上の語に
 タグがあるのにタグのない語がある場合と、ほとんどの行がスペース区切りなのにタブが
 ある場合です。

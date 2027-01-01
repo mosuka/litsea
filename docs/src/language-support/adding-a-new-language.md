@@ -83,7 +83,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
 |-------|-----------------|
 | `name`, `code` | The names `FromStr` accepts. `Display` writes `name`. `code` is the ISO 639-1 code, or the ISO 639-3 code for a language without one |
 | `type_codes`, `classify`, `space_type_id` | The character types (Steps 3 and 4) |
-| `rewrite` | A function of `normalize.rs` that brings characters of the input to the form the models were trained on, such as the Arabic letters that some Persian text has for the Persian ones, or the `ş` of older Romanian text for `ș`. The segmenter scores the text in that form and returns the words as they were written. `None` for most languages. NFC is applied to every language anyway |
+| `rewrite` | A function of `normalize.rs` that brings characters of the input to the form the models were trained on, such as the Arabic letters that some Persian text has for the Persian ones, or the `ş` of older Romanian text for `ș`. The segmenter scores the text in that form and returns the words as they were written; training reads its corpus in that form too. `None` for most languages. NFC is applied to every language anyway |
 | `syllable_mark_type_id` | The type of the mark written after each syllable, such as the tsheg of Tibetan. The `SY` templates then fire at the gap after the mark instead of around a space. `None` for a language without one |
 | `user_words_at_unit_boundaries` | Whether a word of the user dictionary must start and end at the edge of a run of letters. True for languages whose words are made of whole units, such as English and Korean |
 | `templates` | The optional template groups (Step 5) |

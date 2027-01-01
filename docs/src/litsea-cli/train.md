@@ -70,6 +70,10 @@ read from the file:
   これ/PRON は/ADP テスト/NOUN です/AUX 。/PUNCT
   ```
 
+The characters may be in any Unicode normalization form: training reads them as
+a segmenter does (see [Corpus
+Format](../training-guide/preparing-corpus.md#corpus-format)).
+
 A corpus whose lines disagree is an error that names the first such line: a
 word without a tag where at least half of the words have one, or a tab
 where most lines separate their words with spaces.

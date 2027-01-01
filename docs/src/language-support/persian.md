@@ -94,9 +94,8 @@ input, with its letters. The words of a user dictionary are read in the same way
 | A quarter of the training lines written with them | 94.36% | 93.81% |
 | **The letters read as the Persian ones** | 94.48% | 94.48% |
 
-A corpus to train a model on is not rewritten: `litsea train` reads it as it is.
-Replace the letters in it first, or the model learns features that the segmenter
-never asks for.
+Training reads a corpus in this way too, so a corpus with the Arabic letters can stay
+as it is (see [Corpus Format](../training-guide/preparing-corpus.md#corpus-format)).
 
 ## Character Types
 

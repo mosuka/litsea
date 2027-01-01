@@ -71,9 +71,9 @@ limits.
 | English | 98.57% | 90.78% | 13.89M chars/s‡ |
 | Thai | 89.09% | 77.79% | 12.12M chars/s§ |
 | Classical Chinese¶ | 98.04% | 87.83% | not measured |
-| Vietnamese† | 91.14% | 80.43% | not measured |
+| Vietnamese† | 91.01% | 80.33% | not measured |
 | Cantonese‖ | 87.12% | 74.40% | not measured |
-| Lao†† | 85.12% | 77.52% | not measured |
+| Lao†† | 85.32% | 77.60% | not measured |
 | French‡‡ | 99.81% | 94.77% | not measured |
 | Classical Tibetan§§ | 91.67% | 87.01% | not measured |
 | Spanish¶¶ (GSD / AnCora) | 99.80% / 99.93% | 93.30% / 96.10% | not measured |
@@ -82,9 +82,9 @@ limits.
 | German‡‡‡ (PUD, Wikipedia / GSD) | 99.84% / 99.90% | 91.15% / 93.18% | not measured |
 | Persian§§§ | 99.73% | 94.66% | not measured |
 | Indonesian¶¶¶ (PUD, Wikipedia / GSD / CSUI) | 99.58% / 99.52% / 99.36% | 92.56% / 92.75% / 92.63% | not measured |
-| Hebrew‖‖‖ (IAHLTwiki / IAHLTknesset) | 96.57% / 97.00% | 89.59% / 91.51% | not measured |
-| Turkish†††† (PUD, Wikipedia / BOUN) | 99.57% / 99.34% | 83.88% / 90.28% | not measured |
-| Romanian‡‡‡‡ (RRT / SiMoNERo) | 99.72% / 99.90% | 94.32% / 95.72% | not measured |
+| Hebrew‖‖‖ (IAHLTwiki / IAHLTknesset) | 96.63% / 97.02% | 89.75% / 91.48% | not measured |
+| Turkish†††† (PUD, Wikipedia / BOUN) | 99.57% / 99.33% | 83.88% / 90.26% | not measured |
+| Romanian‡‡‡‡ (RRT / SiMoNERo) | 99.72% / 99.90% | 94.32% / 95.74% | not measured |
 | Dutch§§§§ (LassySmall / Alpino) | 99.93% / 99.96% | 94.05% / 93.22% | not measured |
 | Czech¶¶¶¶ (PUD, Wikipedia / CAC) | 99.83% / 100.00% | 95.11% / 97.14% | not measured |
 | Italian‖‖‖‖ (PUD, Wikipedia / ParlaMint / MarkIT / TWITTIRO) | 99.84% / 99.95% / 99.92% / 99.44% | 90.77% / 93.96% / 92.19% / 89.17% | not measured |

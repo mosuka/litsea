@@ -59,7 +59,7 @@ word matches; **Boundary F1** scores individual boundary decisions.
 | english.model | 98.52% | 99.25% | UD English-EWT |
 | thai.model | 89.00% | 95.81% | UD Thai-TUD |
 | classical_chinese.model | 98.25% | 99.26% | UD Classical_Chinese-Kyoto |
-| vietnamese.model | 90.93% | 96.50% | UD Vietnamese-VTB (train and dev) |
+| vietnamese.model | 91.05% | 96.54% | UD Vietnamese-VTB (train and dev) |
 | french.model (on GSD) | 99.78% | 99.89% | UD French-GSD + French-ParisStories + French-Rhapsodie |
 | spanish.model (on GSD) | 99.80% | 99.93% | UD Spanish-AnCora + Spanish-GSD |
 | spanish.model (on AnCora) | 99.94% | 99.98% | UD Spanish-AnCora + Spanish-GSD |
@@ -83,7 +83,7 @@ templates gained character triples (issue #336, see
 [Thai](../language-support/thai.md#character-trigrams)), and to 89.05%
 with character 4-grams (issue #343, see
 [Thai](../language-support/thai.md#character-4-grams)). Of the languages
-with a held-out test split, only Lao scores lower (85.36%, on the test
+with a held-out test split, only Lao scores lower (85.30%, on the test
 split of HVULao_NLP, whose segmentation is less consistent than UD
 Thai-TUD's; see [Lao](../language-support/lao.md#pre-trained-models));
 Cantonese, which has no train split, scores lower on documents held out
@@ -143,7 +143,7 @@ CSUI 99.38% (see
 
 Hebrew uses the same protocol too, and is trained on the train splits of UD
 Hebrew-IAHLTwiki and Hebrew-IAHLTknesset. Its gold file is the test split of the first
-without one article: `hebrew.model` scores 96.72% Word F1 on it, 96.48% on the
+without one article: `hebrew.model` scores 96.74% Word F1 on it, 96.53% on the
 whole split and 96.85% on that of the second. Cutting at the spaces and around the
 punctuation scores 55.04% on the whole split, since short words are written
 together with the next one (see
@@ -151,10 +151,10 @@ together with the next one (see
 
 Turkish uses the same protocol too, and is trained on UD Turkish-BOUN, Turkish-Tourism,
 Turkish-FrameNet and the news of UD Turkish-PUD. Its gold file has the other half of PUD,
-from Wikipedia: `turkish.model` scores 99.39% Word F1 on it, and 99.26% on the
+from Wikipedia: `turkish.model` scores 99.43% Word F1 on it, and 99.27% on the
 test split of BOUN. Convert Turkish gold data with `litsea corpus convert -l turkish`, as
 the training data were: on the test split of BOUN as it was released, whose words are not
-cut in one way, the same model scores 97.61% (see
+cut in one way, the same model scores 97.60% (see
 [Turkish](../language-support/turkish.md#pre-trained-models)).
 
 Romanian uses the same protocol too, and is trained on UD Romanian-RRT, without three of its

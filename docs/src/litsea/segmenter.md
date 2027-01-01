@@ -134,8 +134,9 @@ segmenter.segment("Học sinh khoẻ mạnh .");
 
 Case and character width are not normalized.
 
-Only a segmenter does this. `litsea train` reads its corpus as it is, so a
-corpus to train a model on should be in this form already.
+Training brings the sentences of its corpus to the same form (issue #548), so
+a corpus can be written in any of them: see [Corpus
+Format](../training-guide/preparing-corpus.md#corpus-format).
 
 ### `char_type`
 

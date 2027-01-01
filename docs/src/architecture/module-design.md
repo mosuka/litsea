@@ -35,6 +35,8 @@ graph TD
     metrics --> adaboost
     model --> adaboost
     error --> corpus
+    language --> corpus
+    normalize --> corpus
     upos --> corpus
     corpus --> evaluation
     error --> evaluation
@@ -157,7 +159,7 @@ Words the segmenter must emit as single tokens (issue #263), optionally with a U
 
 ### `train.rs` -- Training from a Corpus
 
-One call from a `Corpus` to a finished model (issue #504; see [Corpus and Training](../litsea/train.md)). The features go to the learner without a file in between. Backs the CLI's `litsea train`.
+One call from a `Corpus` to a finished model (issue #504; see [Corpus and Training](../litsea/train.md)). The corpus is first brought to the form in which the segmenter reads a sentence (issue #548). The features go to the learner without a file in between. Backs the CLI's `litsea train`.
 
 - **`segmentation(...)`** -- Trains a 2-class averaged perceptron and collapses its two weights per feature to one
 - **`pos(...)`** -- Trains the boundary weights and the tagger of a POS model
@@ -205,7 +207,7 @@ Internal module that compiles the tagger and the lexicon of a POS model into the
 
 ### `normalize.rs` -- Input Normalization (private)
 
-Internal module that brings a sentence to the form the bundled models were trained on (issue #359), without rewriting the caller's string: a table of the characters that are stable under NFC (NFC_QC=Yes with combining class 0), whose bit `language.rs` folds into its type table so the segmenter tests a whole sentence after reading it; the NFC quick check for the rest; normalization run by run, giving every character of the result the byte offset in the input that a word range should use; and the move of a Vietnamese tone mark from the second vowel of `oa`, `oe` or `uy` to the first, the Persian letters for the Arabic ones that stand for them, the ASCII quotation mark and apostrophe for the Hebrew and the curly ones, and the Romanian letters with a comma below for those with a cedilla (each language names its own rewrite in its settings). `segmenter.rs` applies them to each sentence and `user_dictionary.rs` to each word. Not part of the public API.
+Internal module that brings a sentence to the form the bundled models were trained on (issue #359), without rewriting the caller's string: a table of the characters that are stable under NFC (NFC_QC=Yes with combining class 0), whose bit `language.rs` folds into its type table so the segmenter tests a whole sentence after reading it; the NFC quick check for the rest; normalization run by run, giving every character of the result the byte offset in the input that a word range should use; and the move of a Vietnamese tone mark from the second vowel of `oa`, `oe` or `uy` to the first, the Persian letters for the Arabic ones that stand for them, the ASCII quotation mark and apostrophe for the Hebrew and the curly ones, and the Romanian letters with a comma below for those with a cedilla (each language names its own rewrite in its settings). `segmenter.rs` applies them to each sentence, `user_dictionary.rs` to each word, and `corpus.rs` to the sentences of a training corpus, whose words `normalize_words` keeps apart (issue #548). Not part of the public API.
 
 ### `whole_word.rs` -- The String a Boundary Is In (private)
 

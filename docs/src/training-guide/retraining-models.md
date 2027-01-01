@@ -52,7 +52,7 @@ Notes:
   segmentation model, such as the bundled ones, loads as well, but gets
   worse, even on the corpus it goes on with: 50 rounds on the gold file of
   its language took `japanese.model` from 97.16% to 95.45% Word F1 on that
-  file, and `vietnamese.model` from 90.93% to 84.26%. The scores of a
+  file, and `vietnamese.model` from 91.05% to 84.59%. The scores of a
   perceptron are so large that the few positions it gets wrong outweigh all
   others
 - `--pos` has no counterpart to `-m`
