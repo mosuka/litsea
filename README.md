@@ -1,6 +1,18 @@
 # Litsea
 
-Litsea is an extremely compact word segmentation and POS (Part-of-Speech) tagging software implemented in Rust, inspired by [TinySegmenter](http://chasen.org/~taku/software/TinySegmenter/) and [TinySegmenterMaker](https://github.com/shogo82148/TinySegmenterMaker). Unlike traditional morphological analyzers such as [MeCab](https://taku910.github.io/mecab/) and [Lindera](https://github.com/lindera/lindera), Litsea does not rely on large-scale dictionaries but instead performs segmentation and POS tagging using compact pre-trained models. It features a fast and safe Rust implementation along with learners designed to be simple and highly extensible.
+**L**anguage-**I**ndependent **T**ext **SE**gmentation and **A**nalysis
+
+Litsea is an extremely compact word segmentation and POS (Part-of-Speech) tagging software implemented in Rust, inspired by [TinySegmenter](http://chasen.org/~taku/software/TinySegmenter/) and [TinySegmenterMaker](https://github.com/shogo82148/TinySegmenterMaker). It does not rely on large-scale dictionaries: one algorithm serves every language, with a compact pre-trained model for each.
+
+## Litsea or Lindera?
+
+Litsea and [Lindera](https://github.com/lindera/lindera) are sister projects with different approaches:
+
+| | Litsea | Lindera |
+|---|--------|---------|
+| Approach | Compact pre-trained models | Morphological dictionaries |
+| Output | Words and UPOS tags | Words and the details in the dictionary, such as readings and base forms |
+| Choose it when | You want a small footprint, and words and POS tags are enough | You need detailed morphological information |
 
 ## Documentation
 
@@ -44,7 +56,9 @@ seg.segment("これはテストです。")
 
 Every binding also takes a user dictionary when it loads a model — `Segmenter.open(..., user_words=["雪だるま"])` in Python; see each package's README for its spelling.
 
-There is a small plant called Litsea cubeba (Aomoji) in the same camphoraceae family as Lindera (Kuromoji). This is the origin of the name Litsea.
+## About the name
+
+Litsea is named after *Litsea cubeba* (Aomoji), a small tree in the same laurel family (Lauraceae) as Lindera (Kuromoji). It also stands for **L**anguage-**I**ndependent **T**ext **SE**gmentation and **A**nalysis.
 
 ## How to build Litsea
 

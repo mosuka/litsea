@@ -1,8 +1,20 @@
 # はじめに
 
-**Litsea** は、[TinySegmenter](http://chasen.org/~taku/software/TinySegmenter/) および [TinySegmenterMaker](https://github.com/shogo82148/TinySegmenterMaker) に触発されて開発された、Rust で実装された極めてコンパクトな単語分割ライブラリです。
+**L**anguage-**I**ndependent **T**ext **SE**gmentation and **A**nalysis（言語に依存しないテキストの分割と解析）
 
-[MeCab](https://taku910.github.io/mecab/) や [Lindera](https://github.com/lindera/lindera) などの従来の形態素解析器とは異なり、Litsea は大規模な辞書に依存しません。代わりに、AdaBoost のモデル形式で保存したコンパクトな学習済みの**二値分類**モデルを使用して単語分割を行います（同梱の単語分割モデルは 2 クラスの Averaged Perceptron として学習し、その形式へ損失なしに変換しています）。また、二段構成（two-stage）アーキテクチャにより、[Universal POS (UPOS)](https://universaldependencies.org/u/pos/) タグセットを用いた**単語分割と品詞推定（POS Tagging）**もサポートしています。
+**Litsea** は、[TinySegmenter](http://chasen.org/~taku/software/TinySegmenter/) および [TinySegmenterMaker](https://github.com/shogo82148/TinySegmenterMaker) に触発されて開発された、Rust で実装された極めてコンパクトな単語分割・品詞推定（POS Tagging）ライブラリです。大規模な辞書には依存しません。アルゴリズムはすべての言語に共通で、言語ごとにコンパクトな学習済みモデルを使います。
+
+単語分割には、特徴量ごとに 1 つの重みを持つ**二値分類**モデルを使用します（同梱の単語分割モデルは 2 クラスの Averaged Perceptron として学習し、その形へ損失なしにまとめています）。品詞推定は [Universal POS (UPOS)](https://universaldependencies.org/u/pos/) タグセットを用い、単語単位のタガーを加えた二段構成（two-stage）アーキテクチャで行います。
+
+## Litsea と Lindera の違い
+
+Litsea と [Lindera](https://github.com/lindera/lindera) は、方式の異なる姉妹プロジェクトです。
+
+| | Litsea | Lindera |
+|---|--------|---------|
+| 方式 | コンパクトな学習済みモデル | 形態素解析用の辞書 |
+| 出力 | 単語と UPOS タグ | 単語と、読みや基本形などの辞書の情報 |
+| 向いている場合 | サイズを小さく抑えたく、単語と品詞が分かれば十分なとき | 詳しい形態素情報が必要なとき |
 
 ## 主な特徴
 
@@ -41,7 +53,7 @@ Output: 今日/NOUN は/ADP いい/ADJ 天気/NOUN です/AUX ね/PART 。/PUNCT
 
 ## 名前の由来
 
-クスノキ科には *Lindera*（クロモジ）と同じ科に属する *Litsea cubeba*（アオモジ）という小さな植物があります。これが **Litsea** という名前の由来です。
+Litsea の名前は、Lindera（クロモジ）と同じクスノキ科の小高木 *Litsea cubeba*（アオモジ）に由来します。**L**anguage-**I**ndependent **T**ext **SE**gmentation and **A**nalysis の略でもあります。
 
 ## 現在のバージョン
 
