@@ -195,6 +195,12 @@ the Arabic Wikipedia and of Tatoeba. Its gold file has the other half of PUD, fr
 scores 99.55% Word F1 on it (see [Arabic](../language-support/arabic.md#pre-trained-models)). Convert
 Arabic gold data with `litsea corpus convert -l arabic`, as the training data were.
 
+Afrikaans uses the same protocol too, and is trained on UD Afrikaans-AfriBooms and on tagged sentences of the
+Afrikaans Wikipedia and of Tatoeba. Its gold file is the test split of AfriBooms without two sentences:
+`afrikaans.model` scores 99.92% Word F1 on it (see
+[Afrikaans](../language-support/afrikaans.md#pre-trained-models)). Convert Afrikaans gold data with `litsea corpus
+convert -l afrikaans`, as the training data were.
+
 Classical Chinese is scored per sentence here. Its test split shares its
 works with the train split, so the score is that of works the model has
 seen; on works held out of training, `classical_chinese.model` scores

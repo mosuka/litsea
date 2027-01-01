@@ -14,7 +14,7 @@ stderr に出力します（stdout には何も出力しません）。`train` �
 あります — 同梱の `resources/eval/` は UD GSD（日本語・中国語・韓国語・フランス語・スペイン語・ロシア語）、
 UD German-PUD（ドイツ語）、UD Indonesian-PUD（インドネシア語）、UD Turkish-PUD（トルコ語）、UD Czech-PUD（チェコ語）、
 UD Italian-PUD（イタリア語）、UD Hindi-PUD（ヒンディー語）、UD Arabic-PUD（アラビア語）のうち Wikipedia の文、
-1 つの記事を除いた UD Hebrew-IAHLTwiki（ヘブライ語）、一部の出典だけの
+1 つの記事を除いた UD Hebrew-IAHLTwiki（ヘブライ語）、2 文を除いた UD Afrikaans-AfriBooms（アフリカーンス語）、一部の出典だけの
 UD Romanian-RRT（ルーマニア語）、UD Dutch-LassySmall（オランダ語）、
 UD English-EWT（英語）、UD Thai-TUD（タイ語）、UD Classical_Chinese-Kyoto
 （古典中国語）、UD Vietnamese-VTB（ベトナム語）、UD Portuguese-Alienista
@@ -93,7 +93,7 @@ litsea evaluate [OPTIONS] <MODEL_URI> <GOLD_FILE>
 ## 使用例
 
 同梱のゴールドデータ（`resources/eval/`、UD GSD、UD English-EWT、UD Thai-TUD、
-UD Classical_Chinese-Kyoto、UD Vietnamese-VTB、UD French-GSD、UD Spanish-GSD、UD Portuguese-Alienista、UD Russian-GSD、UD German-PUD、UD Indonesian-PUD、UD Hebrew-IAHLTwiki、UD Turkish-PUD、UD Romanian-RRT、UD Dutch-LassySmall、UD Czech-PUD、UD Italian-PUD、UD Hindi-PUD、UD Arabic-PUD のテスト分割から変換）を使って、ドキュメントに記載の held-out の数値を再現します:
+UD Classical_Chinese-Kyoto、UD Vietnamese-VTB、UD French-GSD、UD Spanish-GSD、UD Portuguese-Alienista、UD Russian-GSD、UD German-PUD、UD Indonesian-PUD、UD Hebrew-IAHLTwiki、UD Turkish-PUD、UD Romanian-RRT、UD Dutch-LassySmall、UD Czech-PUD、UD Italian-PUD、UD Hindi-PUD、UD Arabic-PUD、UD Afrikaans-AfriBooms のテスト分割から変換）を使って、ドキュメントに記載の held-out の数値を再現します:
 
 ```sh
 litsea evaluate models/japanese.model resources/eval/japanese_gsd_test.txt
@@ -117,6 +117,7 @@ litsea evaluate models/czech.model resources/eval/czech_pud_wiki_test.tsv
 litsea evaluate models/italian.model resources/eval/italian_pud_wiki_test.tsv
 litsea evaluate models/hindi.model resources/eval/hindi_pud_wiki_test.tsv
 litsea evaluate models/arabic.model resources/eval/arabic_pud_wiki_test.tsv
+litsea evaluate models/afrikaans.model resources/eval/afrikaans_afribooms_test.tsv
 litsea evaluate models/japanese_pos.model resources/eval/japanese_gsd_test.txt
 ```
 

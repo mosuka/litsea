@@ -440,6 +440,7 @@ mod tests {
             (Language::Italian, "«C’è» un'altra città: 35%, 1º…"),
             (Language::Hindi, "“डॉ. वर्मा” ने ₹१,००० दिए।"),
             (Language::Arabic, "«وبكتابه» قال د. أحمد: ٣٥٪، نعم؟"),
+            (Language::Afrikaans, "“’n Foto”, sê ds. Botha: R50, né?"),
         ];
         for language in Language::ALL {
             assert!(cases.iter().any(|(known, _)| known == language), "no text for {language}");

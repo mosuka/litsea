@@ -310,6 +310,23 @@
   benches run both models on `resources/al_ajniha_al_mutakassira.txt` (Kahlil Gibran, ~167 KB,
   Arabic Wikisource).
 
+- Afrikaans (#422): `Language::Afrikaans` (`afrikaans`, `af`) in the library, the CLI, the C API and
+  the ten bindings (`LITSEA_LANGUAGE_AFRIKAANS` = 26 in C, `Language.AFRIKAANS` in Python and Java),
+  with the character types of French and the templates of Dutch. The article `'n`, a compound such as
+  `Suid-Afrika` and an abbreviation such as `ds.` are one word. The models are trained on UD
+  Afrikaans-AfriBooms (CC BY-SA 4.0), 1,315 sentences of documents of the government, on
+  `resources/train/afrikaans_wikipedia.tsv` (CC BY-SA 4.0), 11,000 lines of the Afrikaans Wikipedia, and
+  on `resources/train/afrikaans_tatoeba.tsv` (CC BY 2.0 FR), 4,781 sentences of Tatoeba. Rules cut
+  these two, and AfroXLMR, a language model trained on the treebank and on a corpus of the SADiLaR-IV
+  project, tagged them. With them, the tagged word F1 on six kinds of held-out text rose from 90.4% to
+  95.0%. `scripts/corpus/corpus_afrikaans.py` makes them, and `download_sadilar.sh` and
+  `corpus_sadilar.py` the corpus of SADiLaR, which is not in the repository. `models/afrikaans.model`
+  (218 KB, tag-free, not pruned) scores word F1 99.92% on the test split of the treebank without two
+  sentences, which is in `resources/eval`, and `models/afrikaans_pos.model` (4.5 MB, `full`) tagged word
+  F1 96.46%. `litsea corpus convert --language afrikaans` corrects the tags of the treebank.
+  `scripts/corpus/download_udtreebank.sh` takes `af`. The `external_corpus` and `segment_into` benches
+  run both models on `resources/kampstories.txt` (C. Louis Leipoldt, ~48 KB, Project Gutenberg).
+
 - The feature templates `KW1` and `KW2` (#442), which Hebrew, Turkish and Arabic use: they read
   whether the parts of a run of letters are words that the model knows. A
   segmentation model of such a language has the words of its training corpus in a
@@ -325,7 +342,8 @@
   - `convert` reads one or more CoNLL-U files. It names the line of a file
     that is not CoNLL-U, and does not write over a treebank. With `--language
     turkish`, `romanian`, `italian`, `hindi` or `arabic`, it cuts the words of these treebanks in
-    one way (#476, #466, #446, #539, #540), and with `czech` it puts the spaces of UD Czech-CAC in their places (#430)
+    one way (#476, #466, #446, #539, #540), with `czech` it puts the spaces of UD Czech-CAC in their places (#430),
+    and with `afrikaans` it corrects the tags of UD Afrikaans-AfriBooms (#422)
   - `augment` makes the corpus of a language written with spaces more like
     real text: it attaches the punctuation of tokenized text (Vietnamese),
     rewrites sentences as typeset text (French, Spanish, Russian, German,

@@ -1,6 +1,7 @@
 """What the scripts share that make text to train on from a Wikipedia
-(corpus_hindi.py and corpus_arabic.py): the articles of a dump, the choice of the
-lines, the corpus format with its tags, and the training of a tagger."""
+(corpus_hindi.py, corpus_arabic.py and corpus_afrikaans.py): the articles of a dump,
+the choice of the lines, the corpus format with its tags, and the training and the
+use of a tagger."""
 
 import bz2
 import random
@@ -24,6 +25,9 @@ MARKUP = re.compile(r"[{}|=<>\[\]\x01;\t]|&\w|https?:")
 # direction of the text and a byte order mark. The two joiners are not here,
 # which change the letters around them.
 INVISIBLE = re.compile("[\u00ad\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]")
+# Two or three apostrophes are markup. Three before an `n` are two and that of the
+# article of Afrikaans ('''n Man'': 'n Man), as MediaWiki reads them.
+ARTICLE = re.compile(r"'{3,}n(?![\w'])")
 HEADING = re.compile(r"^==+([^=\n]+)==+\s*$", re.M)
 
 
@@ -58,7 +62,8 @@ def plain(wikitext):
     # line, which MARKUP finds then.
     for _ in range(3):
         text = re.sub(r"\{\{[^{}]*\}\}", "\x01", text)
-    text = LINK.sub("", re.sub(r"'''?", "", text))
+    text = re.sub(r"'''?", "", ARTICLE.sub("\x02n", text)).replace("\x02", "'")
+    text = LINK.sub("", text)
     text = text.replace("&amp;nbsp;", "\u00a0").replace("&amp;zwnj;", "\u200c")
     text = text.replace("&quot;", '"').replace("&amp;amp;", "&")
     return unicodedata.normalize("NFC", INVISIBLE.sub("", text))
@@ -239,3 +244,76 @@ def fit(net, body, head, lines, epochs, batch, loss_of):
             optimizer.zero_grad()
             total += loss.item() * len(part)
         print(f"epoch {epoch + 1}: loss {total / len(lines):.4f}", file=sys.stderr)
+
+
+def encode(tokenizer, lines):
+    """Returns the input of a tagger for some lines, and for each line the
+    positions of the first piece of its words."""
+    words = [[word for word, tag in line if tag] for line in lines]
+    batch = tokenizer(
+        words,
+        is_split_into_words=True,
+        padding=True,
+        truncation=True,
+        max_length=512,
+        return_tensors="pt",
+    )
+    first = []
+    for i in range(len(lines)):
+        ids = batch.word_ids(i)
+        first.append([k for k, w in enumerate(ids) if w is not None and w != ids[k - 1]])
+        if len(first[-1]) != len(words[i]):
+            sys.exit(f"error: the tagger does not see all words of: {' '.join(words[i])}")
+    return batch, first
+
+
+def scores(net, batch, bf16):
+    """Returns the scores that a tagger gives the tags of each piece.
+
+    With bf16, it computes in numbers of 16 bits, which takes a processor that
+    has them a third of the time.
+    """
+    import torch
+
+    with torch.autocast("cpu", dtype=torch.bfloat16, enabled=bf16, cache_enabled=False):
+        return net(**batch).logits.float()
+
+
+def train_tagger(net, body, tokenizer, lines, epochs, batch, bf16=False):
+    """Trains a tagger of words on the lines of a corpus. body is the language
+    model in it."""
+    import torch
+
+    def loss_of(part):
+        pieces, first = encode(tokenizer, part)
+        labels = torch.full(pieces["input_ids"].shape, -100)
+        for row, (line, positions) in enumerate(zip(part, first)):
+            for position, tag in zip(positions, [tag for _, tag in line if tag]):
+                labels[row, position] = TAGS.index(tag)
+        logits = scores(net, pieces, bf16)
+        return torch.nn.functional.cross_entropy(logits.view(-1, len(TAGS)), labels.view(-1))
+
+    fit(net, body, net.classifier, lines, epochs, batch, loss_of)
+
+
+def tag_words(nets, tokenizer, lines, batch, bf16=False):
+    """Gives the words of the lines that have the tag X a tag, by the mean of
+    several taggers, and returns how many words have each tag."""
+    import torch
+
+    # Lines of about the same length go together, which takes less padding.
+    order = sorted(range(len(lines)), key=lambda i: len(lines[i]))
+    counts = Counter()
+    with torch.no_grad():
+        for start in range(0, len(order), batch):
+            part = order[start : start + batch]
+            pieces, first = encode(tokenizer, [lines[i] for i in part])
+            best = sum(scores(net, pieces, bf16).softmax(-1) for net in nets).argmax(-1)
+            for row, i in enumerate(part):
+                positions = iter(first[row])
+                for k, (word, old) in enumerate(lines[i]):
+                    if old:
+                        new = TAGS[best[row, next(positions)]]
+                        lines[i][k] = (word, new if old == "X" else old)
+                        counts[lines[i][k][1]] += 1
+    return counts

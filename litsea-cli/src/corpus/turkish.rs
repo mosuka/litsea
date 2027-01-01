@@ -258,6 +258,7 @@ fn cut_at(mut word: Word, place: usize, tag: Upos) -> [Word; 2] {
         text: word.text.split_off(place),
         tag,
         lemma: String::new(),
+        xpos: String::new(),
         features: String::new(),
         ..word
     };

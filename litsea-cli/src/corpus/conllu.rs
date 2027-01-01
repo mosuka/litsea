@@ -22,6 +22,9 @@ pub(super) struct Word {
     /// The base form of the word, empty if a token became this word that has
     /// several in the treebank.
     pub(super) lemma: String,
+    /// The tag that the treebank gives it in a tag set of its own (XPOS), empty
+    /// as the lemma.
+    pub(super) xpos: String,
     /// The features of its form (`Case=Loc|Number=Sing`), empty as the lemma.
     pub(super) features: String,
     /// The line of the file, for messages.
@@ -39,7 +42,7 @@ struct MultiwordToken {
     line: usize,
     /// Its words, and what the treebank says of each.
     members: Vec<(String, Upos)>,
-    details: Vec<(String, String)>,
+    details: Vec<(String, String, String)>,
 }
 
 /// The ID of a line.
@@ -72,6 +75,7 @@ struct Row<'a> {
     form: &'a str,
     lemma: &'a str,
     upos: &'a str,
+    xpos: &'a str,
     features: &'a str,
     space_after: bool,
 }
@@ -80,7 +84,7 @@ impl<'a> Row<'a> {
     /// Reads a line. Returns `None` if it is not one of CoNLL-U.
     fn parse(line: &'a str) -> Option<Self> {
         let columns: Vec<&str> = line.split('\t').collect();
-        let [id, form, lemma, upos, _, features, _, _, _, misc] = columns[..] else {
+        let [id, form, lemma, upos, xpos, features, _, _, _, misc] = columns[..] else {
             return None;
         };
         if form.trim().is_empty() {
@@ -91,6 +95,7 @@ impl<'a> Row<'a> {
             form,
             lemma,
             upos,
+            xpos,
             features,
             space_after: !misc.split('|').any(|item| item == "SpaceAfter=No"),
         })
@@ -182,13 +187,18 @@ pub(super) fn sentences(text: &str) -> Result<Vec<Sentence>, String> {
                         tag,
                         space_after: row.space_after,
                         lemma: row.lemma.to_string(),
+                        xpos: row.xpos.to_string(),
                         features: row.features.to_string(),
                         line: number,
                     });
                     continue;
                 };
                 token.members.push((row.form.to_string(), tag));
-                token.details.push((row.lemma.to_string(), row.features.to_string()));
+                token.details.push((
+                    row.lemma.to_string(),
+                    row.xpos.to_string(),
+                    row.features.to_string(),
+                ));
                 if id < token.end {
                     continue;
                 }
@@ -199,11 +209,12 @@ pub(super) fn sentences(text: &str) -> Result<Vec<Sentence>, String> {
                     details = vec![Default::default(); parts.len()];
                 }
                 words.extend(parts.into_iter().zip(details).enumerate().map(
-                    |(index, ((text, tag), (lemma, features)))| Word {
+                    |(index, ((text, tag), (lemma, xpos, features)))| Word {
                         text,
                         tag,
                         space_after: index == last && token.space_after,
                         lemma,
+                        xpos,
                         features,
                         line: token.line,
                     },

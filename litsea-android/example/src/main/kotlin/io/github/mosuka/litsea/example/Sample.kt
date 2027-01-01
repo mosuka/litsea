@@ -99,4 +99,10 @@ enum class Sample(
         "arabic_pos.model",
         "وقال د. سامي إنه سيكتب لهم رسالة بعد عودته إلى بيته.",
     ),
+    AFRIKAANS(
+        "Afrikaans",
+        "af",
+        "afrikaans_pos.model",
+        "Ds. Botha het nie 'n foto van die Suid-Afrikaanse skool gekry nie.",
+    ),
 }

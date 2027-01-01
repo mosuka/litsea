@@ -77,7 +77,7 @@ The corpora of some bundled models have further steps:
   `-l arabic` (see [Preparing a
   Corpus](training-guide/preparing-corpus.md#words-that-are-not-cut-in-one-way-turkish-romanian-italian-hindi-arabic)). The
   spaces of UD Czech-CAC are put in their places with `-l czech`.
-- Those fourteen, the Korean, the Persian, the Hindi and the Arabic one then pass through `litsea corpus join`, which
+- Those fourteen, the Korean, the Persian, the Hindi, the Arabic and the Afrikaans one then pass through `litsea corpus join`, which
   puts some of the sentences into one line (see [Preparing a
   Corpus](training-guide/preparing-corpus.md#several-sentences-per-line)).
 - The Classical Chinese corpus adds the same text as paragraphs after the
@@ -92,6 +92,10 @@ The corpora of some bundled models have further steps:
 - The Arabic corpus has the 500 sentences of UD Arabic-PUD that are from the news ten times, and then
   11,000 lines of the Arabic Wikipedia and 5,000 of Tatoeba that a language model cut and
   tagged, which are in `resources/train/` (see [Arabic](language-support/arabic.md#tagged-text)).
+- The words of the Afrikaans treebank get other tags first, with `litsea corpus convert -l afrikaans`. The corpus
+  has the treebank three times, and then 11,000 lines of the Afrikaans Wikipedia and 4,781 of Tatoeba that a
+  language model tagged, which are in `resources/train/` (see
+  [Afrikaans](language-support/afrikaans.md#tagged-text)).
 - The Russian corpus has UD Russian-GSD and the short texts of UD
   Russian-Taiga three times, after the books of Taiga.
 - The German corpus leaves out the news of UD German-GSD, and the Romanian one three of the

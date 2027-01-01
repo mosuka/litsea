@@ -319,6 +319,19 @@ echo "وقال د. سامي إنه سيكتب لهم رسالة بعد عودت�
 "And" (`و`), the `س` of the future and the pronouns after a word (`ه`, `هم`) are words of their own, though they
 are written together with it. The article (`ال`) is not.
 
+**Afrikaans:**
+
+```sh
+echo "Ds. Botha het nie 'n foto van die Suid-Afrikaanse skool gekry nie." | litsea segment ./models/afrikaans.model
+```
+
+```text
+Ds.   Botha   het   nie   'n   foto   van   die   Suid-Afrikaanse   skool   gekry   nie .
+```
+
+The article `'n`, the abbreviation `Ds.` (reverend) and the compound `Suid-Afrikaanse` (South African) are one word
+each.
+
 **Classical Tibetan:**
 
 ```sh

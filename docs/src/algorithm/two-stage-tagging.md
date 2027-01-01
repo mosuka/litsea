@@ -90,6 +90,7 @@ limits.
 | Italian‖‖‖‖ (PUD, Wikipedia / ParlaMint / MarkIT / TWITTIRO) | 99.84% / 99.95% / 99.92% / 99.44% | 90.77% / 93.96% / 92.19% / 89.17% | not measured |
 | Hindi††††† (PUD, Wikipedia) | 100.00% | 93.43% | not measured |
 | Arabic‡‡‡‡‡ (PUD, Wikipedia) | 99.50% | 93.16% | not measured |
+| Afrikaans‡‡‡‡‡‡ (AfriBooms) | 99.94% | 96.46% | not measured |
 
 \* Measured for issue #331 at a 1-minute load average of 2.8 to 6.6,
 alternating with the previous `chinese_pos.model` (trained on UD
@@ -262,6 +263,11 @@ Italian-ParlaMint (speeches), -MarkIT (essays of students) and -TWITTIRO (tweets
 `cargo bench` in issue #540. Counted as for Russian, on `al_ajniha_al_mutakassira.txt`
 (91,747 characters), the model took 146.9M instructions to tag the text and 703.0M to load.
 
+‡‡‡‡‡‡ On the test split of UD Afrikaans-AfriBooms, documents of the government; see
+[Afrikaans](../language-support/afrikaans.md#pre-trained-models). Throughput was not measured with
+`cargo bench` in issue #422. Counted as for Russian, on `kampstories.txt`
+(45,701 characters), the model took 54.7M instructions to tag the text and 378.2M to load.
+
 Two observations worth keeping in mind:
 
 - **Candidate-tag restriction is a real quality lever.** Restricting a
@@ -356,8 +362,9 @@ Portuguese (issue #465; see
 [Dutch](../language-support/dutch.md)), Czech (issue #430; see
 [Czech](../language-support/czech.md)), Italian (issue #446; see
 [Italian](../language-support/italian.md)), Hindi (issue #539; see
-[Hindi](../language-support/hindi.md)) and Arabic (issue #540; see
-[Arabic](../language-support/arabic.md)). Classical
+[Hindi](../language-support/hindi.md)), Arabic (issue #540; see
+[Arabic](../language-support/arabic.md)) and Afrikaans (issue #422; see
+[Afrikaans](../language-support/afrikaans.md)). Classical
 Tibetan (issue #416) has a space after most phrases, and its models are
 trained on the space-preserving corpus as well (see
 [Classical Tibetan](../language-support/classical-tibetan.md#training-corpus)).
@@ -463,6 +470,8 @@ For Hindi (issue #539), `full` was 1.41 points of Tagged F1 above `balanced` on 
 Hindi-PUD, so `hindi_pos.model` uses `full`, at 10 epochs.
 For Arabic (issue #540), it was 1.26 points on held-out news of UD Arabic-PUD, so `arabic_pos.model`
 uses `full` at 10 epochs, too.
+For Afrikaans (issue #422), it was 1.00 point on held-out text of six kinds, so `afrikaans_pos.model` uses
+`full` at 10 epochs as well.
 Retraining with a different
 set is a matter of running `litsea train --pos --stage2-features <set>`
 again; nothing else changes.

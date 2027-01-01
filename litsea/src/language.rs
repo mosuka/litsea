@@ -12,6 +12,7 @@ use std::fmt;
 use std::str::FromStr;
 use std::sync::OnceLock;
 
+mod afrikaans;
 mod arabic;
 mod cantonese;
 mod char_class;
@@ -223,6 +224,13 @@ pub enum Language {
     /// marks of the Arabic script have the character types of the Latin ones,
     /// as in Persian (issue #540).
     Arabic,
+    /// Afrikaans: words are written with spaces between them, and the
+    /// character types are those of French. The article `'n`, also written `’n`
+    /// and `ŉ`, is one word, and so are a compound with a hyphen (`e-pos`,
+    /// `15-jarige`), the first part of one (`winter- en somermaande`), a plural
+    /// or a possessive with an apostrophe (`foto's`) and an amount (`R50`,
+    /// `10%`). An abbreviation keeps its period (`bv.`, `v.C.`) (issue #422).
+    Afrikaans,
 }
 
 impl fmt::Display for Language {
@@ -280,6 +288,7 @@ impl Language {
         Language::Italian,
         Language::Hindi,
         Language::Arabic,
+        Language::Afrikaans,
     ];
 
     /// Returns the settings of the language.
@@ -313,6 +322,7 @@ impl Language {
             Language::Italian => &italian::SPEC,
             Language::Hindi => &hindi::SPEC,
             Language::Arabic => &arabic::SPEC,
+            Language::Afrikaans => &afrikaans::SPEC,
         }
     }
 

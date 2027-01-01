@@ -69,6 +69,7 @@ class LibraryTest {
     assertSame(Language.ITALIAN, Language.parse("IT"));
     assertSame(Language.HINDI, Language.parse("HI"));
     assertSame(Language.ARABIC, Language.parse("AR"));
+    assertSame(Language.AFRIKAANS, Language.parse("AF"));
   }
 
   @Test

@@ -24,7 +24,7 @@ All rights reserved.
 
 ## 評価データ（CC BY-SA 4.0）
 
-`resources/eval/` の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD、Classical_Chinese-Kyoto、Vietnamese-VTB、French-GSD、Spanish-GSD、Portuguese-Alienista、Russian-GSD、German-PUD、Indonesian-PUD、Hebrew-IAHLTwiki、Turkish-PUD、Romanian-RRT、Dutch-LassySmall、Czech-PUD、Italian-PUD、Hindi-PUD、Arabic-PUD の各ツリーバンクのテスト分割と、テスト分割しかない UD Cantonese-HK ツリーバンクの全体から作成したものです（同梱の広東語のモデルはこの全体で学習しているので、そのゴールドファイルは held-out ではありません）。古典チベット語、ドイツ語、インドネシア語、トルコ語、イタリア語、ヒンディー語、アラビア語のファイル（下を参照）を除き、これらは上記のライセンスではなく、元のツリーバンクのライセンスである [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) の下でライセンスされています。Classical_Chinese-Kyoto では、ツリーバンクの `LICENSE.txt` は CC BY-SA 4.0 ですが、README のメタデータには "License: PD" とあります。そのゴールドファイルは `LICENSE.txt` に従います。詳細は [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md) を参照してください。
+`resources/eval/` の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD、Classical_Chinese-Kyoto、Vietnamese-VTB、French-GSD、Spanish-GSD、Portuguese-Alienista、Russian-GSD、German-PUD、Indonesian-PUD、Hebrew-IAHLTwiki、Turkish-PUD、Romanian-RRT、Dutch-LassySmall、Czech-PUD、Italian-PUD、Hindi-PUD、Arabic-PUD、Afrikaans-AfriBooms の各ツリーバンクのテスト分割と、テスト分割しかない UD Cantonese-HK ツリーバンクの全体から作成したものです（同梱の広東語のモデルはこの全体で学習しているので、そのゴールドファイルは held-out ではありません）。古典チベット語、ドイツ語、インドネシア語、トルコ語、イタリア語、ヒンディー語、アラビア語のファイル（下を参照）を除き、これらは上記のライセンスではなく、元のツリーバンクのライセンスである [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) の下でライセンスされています。Classical_Chinese-Kyoto では、ツリーバンクの `LICENSE.txt` は CC BY-SA 4.0 ですが、README のメタデータには "License: PD" とあります。そのゴールドファイルは `LICENSE.txt` に従います。詳細は [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md) を参照してください。
 
 ## フランス語の学習データ（CC BY-SA 4.0）
 
@@ -193,6 +193,20 @@ UD Hindi-HDTB は、ライセンス（CC BY-NC-SA 4.0）が商用利用を認め
 UD Arabic-PADT は、ライセンス（CC BY-NC-SA）が商用利用を認めていないので、BAREC のツリーバンクは、テキストの権利がはっきりしないので、学習に使っていません。
 
 `resources/eval/` のアラビア語のファイルは、UD Arabic-PUD のうち Wikipedia の 500 文で、ライセンスは CC BY-SA 3.0 です。
+
+## アフリカーンス語の学習データ（CC BY-SA 4.0、CC BY 2.0 FR）
+
+同梱のアフリカーンス語のモデル（`afrikaans.model`、`afrikaans_pos.model`）は、3 つのテキストで学習しています。その権利について、2027 年 1 月の時点で分かったことは次のとおりです:
+
+- **UD Afrikaans-AfriBooms**（train split）、[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/): 南アフリカ政府の公開文書です。ツリーバンクの README は、出典を政府の公開文書とだけ書いていて、その権利についてはほかに何も書いていません。
+- **`resources/train/afrikaans_wikipedia.tsv`**、[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/): [アフリカーンス語版 Wikipedia](https://af.wikipedia.org/) の記事から取った 11,000 行で、著者は各記事の履歴にあります。各行の記事の題は `resources/train/afrikaans_wikipedia_articles.txt` にあります。
+- **`resources/train/afrikaans_tatoeba.tsv`**、[CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/): [Tatoeba](https://tatoeba.org/) の 4,781 文です。各文の番号と著者の名前は `resources/train/afrikaans_tatoeba_sources.tsv` にあります。
+
+2 つ目と 3 つ目を変更した点は、文を選び、語に切り、品詞を付けたことです。品詞は、[AfroXLMR-base](https://huggingface.co/Davlan/afro-xlmr-base)（MIT）、UD Afrikaans-AfriBooms、SADiLaR-IV プロジェクトのアフリカーンス語のコーパスから作ったモデルで付けました。言語モデルとこのコーパスは、このリポジトリにはありません。[`resources/train/README.md`](https://github.com/mosuka/litsea/blob/main/resources/train/README.md) を参照してください。
+
+[SADiLaR のコーパス](https://hdl.handle.net/20.500.12185/714)（ノースウェスト大学 CTexT、[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）には、学習指導要領、雑誌、ニュース、小説、博士論文の文があります。そのライセンスのファイルは、提供者がほかの人の権利を侵害していないことを保証すると書いていますが、文章の著者が同意したかは書いていません。そのため、品詞を付けるモデルの学習だけに使い、同梱モデルの学習には使っていません。
+
+`resources/eval/` のアフリカーンス語のファイルは、UD Afrikaans-AfriBooms の test split から、公人でない人の私事に触れる 2 文を除いたもので、ライセンスは CC BY-SA 4.0 です。
 
 ## ラオ語の学習データ（CC BY 4.0）
 

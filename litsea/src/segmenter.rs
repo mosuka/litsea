@@ -2159,6 +2159,41 @@ mod tests {
         }
     }
 
+    /// Afrikaans sentences for the packed-path tests (#422): the article with each
+    /// of its apostrophes and as one character, a title, initials, an era, the first
+    /// part of a compound, compounds with a hyphen, a plural and a year with an
+    /// apostrophe, an amount, a percentage, a number with a space, a letter with a
+    /// diacritic as one character and as two, quotation marks of three kinds, two
+    /// sentences, a run of two spaces, a tab, spaces at both ends and a single
+    /// character.
+    const AFRIKAANS_SENTENCES: [&str; 9] = [
+        "Ds. Botha het nie 'n foto van die Suid-Afrikaanse skool gekry nie.",
+        "’n Man en ŉ vrou sê: “Kom, asseblief!” ‘Nee,’ sê hy.",
+        "Prof. J.H. Smit, bv., skryf oor 300 v.C. en die 1980's.",
+        "Die lees-, skryf- en luistertoetse kos R50 000 (10% meer).",
+        "Dis foto’s van 15-jariges in die 19de eeu, 1990-1995.",
+        "Dit reën. Hy bly tuis.",
+        "Hulle bree\u{0308}r, „se\u{0302}” en \"môre\"…",
+        "  twee spasies\ttab ",
+        "a",
+    ];
+
+    #[test]
+    fn test_segment_differential_afrikaans_models() {
+        // afrikaans.model is tag-free with TW rows and no WC, QW, SY, WD or KW rows
+        // (#422); afrikaans_pos.model has them in stage 1 next to the tag features.
+        for (name, tagged) in [("afrikaans.model", false), ("afrikaans_pos.model", true)] {
+            let segmenter = Segmenter::new(open(name));
+            let p = &segmenter.packed;
+            assert_eq!(p.has_tag_features, tagged, "{name}");
+            assert!(p.wc.is_empty() && !p.tw.is_empty() && p.qw.is_empty(), "{name}");
+            assert!(p.sy.is_empty() && p.wd.is_empty() && p.kw.is_empty(), "{name}");
+            assert_segment_matches_reference(&segmenter, &AFRIKAANS_SENTENCES);
+            assert_segment_matches_reference(&segmenter, &STRESS_SENTENCES);
+            assert_segment_into_matches(&segmenter, &AFRIKAANS_SENTENCES);
+        }
+    }
+
     /// Russian sentences for the packed-path tests (#467): words with a
     /// hyphen, guillemets and a dash after a no-break space, an address and a
     /// title, two sentences, a decimal comma, й and ё as a letter and a
@@ -3882,9 +3917,10 @@ mod tests {
         // #357: in English, Vietnamese, Korean, French (#437), Spanish (#474),
         // Portuguese (#465), Russian (#467), German (#439), Persian (#463),
         // Indonesian (#444), Hebrew (#442), Turkish (#476), Romanian (#466),
-        // Dutch (#432), Czech (#430), Italian (#446), Hindi (#539) and Arabic (#540)
-        // an occurrence must start and end at a unit boundary; SPLIT_ALL makes every
-        // character a token, so an applied word is the only multi-character token.
+        // Dutch (#432), Czech (#430), Italian (#446), Hindi (#539), Arabic (#540)
+        // and Afrikaans (#422) an occurrence must start and end at a unit boundary;
+        // SPLIT_ALL makes every character a token, so an applied word is the only
+        // multi-character token.
         let split = |language: Language, words: &[&str], gate: Option<f64>, text: &str| {
             let segmenter = synthetic_segmenter(language, SPLIT_ALL)
                 .with_user_dictionary(dictionary(words, gate));
@@ -3914,6 +3950,7 @@ mod tests {
             Language::Italian,
             Language::Hindi,
             Language::Arabic,
+            Language::Afrikaans,
         ] {
             let tag = format!("{language:?}");
             // At the sentence edges, next to spaces and punctuation: applied.
@@ -4056,6 +4093,16 @@ mod tests {
             "Arabic marks",
             split(Language::Arabic, &["بيت"], None, "بيت، (بيت) «بيت»؟"),
             &["بيت", "،", " ", "(", "بيت", ")", " ", "«", "بيت", "»", "؟"],
+        );
+        // Afrikaans: a letter with a diacritic and the article as one character are
+        // letters of the unit, and a hyphen is not (#422).
+        check(
+            "Afrikaans units",
+            split(Language::Afrikaans, &["boek"], None, "boek boeke boekë ŉboek e-boek"),
+            &[
+                "boek", " ", "b", "o", "e", "k", "e", " ", "b", "o", "e", "k", "ë", " ", "ŉ", "b",
+                "o", "e", "k", " ", "e", "-", "boek",
+            ],
         );
         // French: an accented letter is a letter of the unit; an elided
         // word's apostrophe and a narrow no-break space are not.

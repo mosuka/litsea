@@ -30,7 +30,7 @@ UPOS tag, so the corpus trains both kinds of model.
 |--------|-------------|---------|
 | `--format <FORMAT>` | What separates the words: `tsv` (tabs, with a word `" "` for every space of the text) or `space` (the spaces of the text are lost) | `tsv` |
 | `--paragraphs` | Write one paragraph per line instead of one sentence. A paragraph starts at a `# newpar` or `# newdoc` comment | |
-| `-l`, `--language <LANGUAGE>` | Cut the words of a treebank of this language in one way, `turkish`, `romanian`, `italian`, `hindi` or `arabic`, or put the spaces of its text in their places, `czech`. Any other language is an error, since its treebanks need no option (see below) | |
+| `-l`, `--language <LANGUAGE>` | Cut the words of a treebank of this language in one way, `turkish`, `romanian`, `italian`, `hindi` or `arabic`, put the spaces of its text in their places, `czech`, or give its words the tags that UD means for them, `afrikaans`. Any other language is an error, since its treebanks need no option (see below) | |
 
 For a treebank with this sentence:
 
@@ -103,6 +103,11 @@ UD Arabic-PUD has some words written together as one word and some as two. With 
 words (`ب`, `ما`) everywhere and `فيما` and `مما` are one, a number is cut from the letters next to it
 (`الـ84`), and `د.` and `ق.م.` keep their periods (see
 [Arabic](../language-support/arabic.md#one-way-to-cut)).
+
+UD Afrikaans-AfriBooms has numbers as `SYM`, and acronyms, abbreviations and the first parts of compounds as
+`X`. With `-l afrikaans`, they get the tags that UD means for them, such as `NUM` and `PROPN`, and a number
+with a space inside is two words (see
+[Afrikaans](../language-support/afrikaans.md#the-tags-of-the-treebank)).
 
 ## corpus augment
 

@@ -91,9 +91,11 @@ cargo bench --bench bench -- external_corpus
 | `italian` | italian.model | le_avventure_di_pinocchio.txt |
 | `hindi` | hindi.model | chandrakanta_santati.txt |
 | `arabic` | arabic.model | al_ajniha_al_mutakassira.txt |
+| `afrikaans` | afrikaans.model | kampstories.txt |
 | `italian-two-stage` | italian_pos.model | le_avventure_di_pinocchio.txt |
 | `hindi-two-stage` | hindi_pos.model | chandrakanta_santati.txt |
 | `arabic-two-stage` | arabic_pos.model | al_ajniha_al_mutakassira.txt |
+| `afrikaans-two-stage` | afrikaans_pos.model | kampstories.txt |
 
 The `*-two-stage` benches were added alongside the [two-stage
 architecture](../algorithm/two-stage-tagging.md) (#147/#169).
@@ -133,6 +135,7 @@ external harness:
 | le_avventure_di_pinocchio.txt | ~241 KB | Le avventure di Pinocchio (Carlo Collodi, 1883, who died in 1890), the edition of 1902 of R. Bemporad & figlio, it.wikisource, public domain — the 36 chapters, 1,708 paragraphs, one per line, without the titles |
 | chandrakanta_santati.txt | ~328 KB | Chandrakanta Santati (चंद्रकांता संतति, Devaki Nandan Khatri, 1896, who died in 1913), hi.wikisource, public domain — part 17, 17 chapters, 537 paragraphs, one per line, without the titles and the notes |
 | al_ajniha_al_mutakassira.txt | ~167 KB | The Broken Wings (الأجنحة المتكسرة, Kahlil Gibran, 1912, who died in 1931), ar.wikisource, public domain — the foreword and the ten chapters, 261 paragraphs, one per line, without the titles |
+| kampstories.txt | ~48 KB | Camp Stories (Kampstories, C. Louis Leipoldt, 1924, who died in 1947), Project Gutenberg, public domain — three of the eleven stories, 246 paragraphs, one per line, without the titles |
 
 Numbers are comparable to, but not identical with, the published
 tokenizer-speed-bench figures, for two methodological reasons: Criterion

@@ -40,6 +40,7 @@ const (
 	Italian          Language = C.LITSEA_LANGUAGE_ITALIAN
 	Hindi            Language = C.LITSEA_LANGUAGE_HINDI
 	Arabic           Language = C.LITSEA_LANGUAGE_ARABIC
+	Afrikaans        Language = C.LITSEA_LANGUAGE_AFRIKAANS
 )
 
 // Languages returns every language of the library.

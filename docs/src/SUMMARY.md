@@ -47,6 +47,7 @@
   - [Italian](language-support/italian.md)
   - [Hindi](language-support/hindi.md)
   - [Arabic](language-support/arabic.md)
+  - [Afrikaans](language-support/afrikaans.md)
   - [Adding a New Language](language-support/adding-a-new-language.md)
 
 # litsea (Library)

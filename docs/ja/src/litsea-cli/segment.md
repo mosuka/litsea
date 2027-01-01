@@ -305,6 +305,18 @@ echo "وقال د. سامي إنه سيكتب لهم رسالة بعد عودت�
 接続詞の `و`、未来を表す `س`、語の後の代名詞（`ه`、`هم`）は、続けて書きますが、独立した語です。冠詞（`ال`）は
 切り離しません。
 
+**アフリカーンス語:**
+
+```sh
+echo "Ds. Botha het nie 'n foto van die Suid-Afrikaanse skool gekry nie." | litsea segment ./models/afrikaans.model
+```
+
+```text
+Ds.   Botha   het   nie   'n   foto   van   die   Suid-Afrikaanse   skool   gekry   nie .
+```
+
+冠詞の `'n`、略語の `Ds.`（牧師）、複合語の `Suid-Afrikaanse`（南アフリカの）は、それぞれ 1 語です。
+
 **古典チベット語:**
 
 ```sh

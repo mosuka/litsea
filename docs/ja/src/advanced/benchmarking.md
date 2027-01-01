@@ -91,9 +91,11 @@ cargo bench --bench bench -- external_corpus
 | `italian` | italian.model | le_avventure_di_pinocchio.txt |
 | `hindi` | hindi.model | chandrakanta_santati.txt |
 | `arabic` | arabic.model | al_ajniha_al_mutakassira.txt |
+| `afrikaans` | afrikaans.model | kampstories.txt |
 | `italian-two-stage` | italian_pos.model | le_avventure_di_pinocchio.txt |
 | `hindi-two-stage` | hindi_pos.model | chandrakanta_santati.txt |
 | `arabic-two-stage` | arabic_pos.model | al_ajniha_al_mutakassira.txt |
+| `afrikaans-two-stage` | afrikaans_pos.model | kampstories.txt |
 
 `*-two-stage` ベンチは[二段構成アーキテクチャ](../algorithm/two-stage-tagging.md)
 （#147/#169）と合わせて追加したものです。
@@ -131,6 +133,7 @@ Criterion の `elem/s` 表示がそのまま **chars/sec** として読めます
 | le_avventure_di_pinocchio.txt | 約 241 KB | Le avventure di Pinocchio（「ピノッキオの冒険」。カルロ・コッローディ、1883 年。1890 年没）、R. Bemporad & figlio の 1902 年の版、it.wikisource、パブリックドメイン — 全 36 章。1 段落 1 行の 1,708 段落。章の題は除く |
 | chandrakanta_santati.txt | 約 328 KB | Chandrakanta Santati（चंद्रकांता संतति。デーヴァキー・ナンダン・カトリー、1896 年。1913 年没）、hi.wikisource、パブリックドメイン — 第 17 部の全 17 章。1 段落 1 行の 537 段落。章の題と脚注は除く |
 | al_ajniha_al_mutakassira.txt | 約 167 KB | 『折れた翼』（الأجنحة المتكسرة。カリール・ジブラーン、1912 年。1931 年没）、ar.wikisource、パブリックドメイン — 序と全 10 章。1 段落 1 行の 261 段落。章の題は除く |
+| kampstories.txt | 約 48 KB | 『Kampstories』（キャンプの話。C. Louis Leipoldt、1924 年。1947 年没）、Project Gutenberg、パブリックドメイン — 全 11 話のうち 3 話。1 段落 1 行の 246 段落。話の題は除く |
 
 数値は公表されている tokenizer-speed-bench の値と比較可能ですが、方法論の違いに
 より完全には一致しません: Criterion はプロセス内のウォームアップ + サンプリング
