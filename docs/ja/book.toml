@@ -3,7 +3,7 @@ authors = ["Minoru Osuka"]
 language = "ja"
 src = "src"
 title = "Litsea ドキュメント"
-description = "Litsea - Rust製コンパクト単語分割ライブラリのドキュメント"
+description = "Litsea - Rust製コンパクト単語分割・品詞推定ライブラリのドキュメント"
 
 [build]
 build-dir = "../../target/docs/ja"

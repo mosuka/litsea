@@ -3,7 +3,7 @@ authors = ["Minoru Osuka"]
 language = "en"
 src = "src"
 title = "Litsea Documentation"
-description = "Documentation for Litsea - a compact word segmentation library in Rust"
+description = "Documentation for Litsea - a compact word segmentation and POS tagging library in Rust"
 
 [build]
 build-dir = "../target/docs/en"

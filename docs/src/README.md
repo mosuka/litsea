@@ -1,8 +1,20 @@
 # Introduction
 
-**Litsea** is an extremely compact word segmentation library implemented in Rust, inspired by [TinySegmenter](http://chasen.org/~taku/software/TinySegmenter/) and [TinySegmenterMaker](https://github.com/shogo82148/TinySegmenterMaker).
+**L**anguage-**I**ndependent **T**ext **SE**gmentation and **A**nalysis
 
-Unlike traditional morphological analyzers such as [MeCab](https://taku910.github.io/mecab/) and [Lindera](https://github.com/lindera/lindera), Litsea does not rely on large-scale dictionaries. Instead, it performs word segmentation using a compact pre-trained **binary classification** model stored in the AdaBoost model format (the bundled segmentation models are trained as 2-class Averaged Perceptrons and converted to that format without loss). Litsea also supports **word segmentation and POS (Part-of-Speech) tagging** with the [Universal POS (UPOS)](https://universaldependencies.org/u/pos/) tagset via a two-stage architecture.
+**Litsea** is an extremely compact word segmentation and POS (Part-of-Speech) tagging library implemented in Rust, inspired by [TinySegmenter](http://chasen.org/~taku/software/TinySegmenter/) and [TinySegmenterMaker](https://github.com/shogo82148/TinySegmenterMaker). It does not rely on large-scale dictionaries: one algorithm serves every language, with a compact pre-trained model for each.
+
+Word segmentation uses a **binary classification** model with one weight per feature (the bundled segmentation models are trained as 2-class Averaged Perceptrons and collapsed to that form without loss). POS tagging, with the [Universal POS (UPOS)](https://universaldependencies.org/u/pos/) tagset, adds a word-level tagger in a two-stage architecture.
+
+## Litsea or Lindera?
+
+Litsea and [Lindera](https://github.com/lindera/lindera) are sister projects with different approaches:
+
+| | Litsea | Lindera |
+|---|--------|---------|
+| Approach | Compact pre-trained models | Morphological dictionaries |
+| Output | Words and UPOS tags | Words and the details in the dictionary, such as readings and base forms |
+| Choose it when | You want a small footprint, and words and POS tags are enough | You need detailed morphological information |
 
 ## Key Features
 
@@ -41,7 +53,7 @@ Output: 今日/NOUN は/ADP いい/ADJ 天気/NOUN です/AUX ね/PART 。/PUNCT
 
 ## Name Origin
 
-There is a small plant called *Litsea cubeba* (Aomoji) in the same Lauraceae family as *Lindera* (Kuromoji). This is the origin of the name **Litsea**.
+Litsea is named after *Litsea cubeba* (Aomoji), a small tree in the same laurel family (Lauraceae) as Lindera (Kuromoji). It also stands for **L**anguage-**I**ndependent **T**ext **SE**gmentation and **A**nalysis.
 
 ## Current Version
 

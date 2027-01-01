@@ -37,7 +37,7 @@ enum Commands {
 #[command(
     name = "litsea",
     author,
-    about = "A morphological analysis command line interface",
+    about = "Word segmentation and POS tagging without large dictionaries",
     version = version(),
     propagate_version = true,
 )]
