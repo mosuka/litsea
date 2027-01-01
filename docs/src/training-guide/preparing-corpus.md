@@ -121,6 +121,8 @@ Litsea は コンパクト な 単語 分割 ソフトウェア です 。
 
 `litsea train` sees from the file whether it has tags and what separates the words. A byte order mark at the start of the file, which some editors write when saving as "UTF-8 with BOM", is ignored (issue #281).
 
+The characters need no preparation. Training brings every sentence to the form in which a segmenter reads its input: Unicode NFC, and in some languages one letter or mark for another, such as the Persian `ی` for the Arabic `ي` (see [Input Normalization](../litsea/segmenter.md#input-normalization)). A corpus in another form gives the same model, byte for byte (issue #548). For the tone marks of Vietnamese, this takes the spaces of the text, which a Vietnamese corpus should have in any case (see [Space-Preserving TSV Corpus](#space-preserving-tsv-corpus)): without them, `hoá học` is `hoáhọc`, where the mark stays. If a word starts with a character that combines with the end of the word before, such as a vowel sign on its own, the combined character belongs to the word before. `litsea corpus` and `litsea evaluate` leave the characters as they are.
+
 ### Space-Preserving TSV Corpus
 
 The words are separated by spaces, as above, or by tabs. A corpus separated

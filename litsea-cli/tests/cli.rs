@@ -1471,8 +1471,8 @@ fn test_segment_user_words_at_unit_boundaries() {
             "vietnamese.model",
             "an ninh\n",
             "Công an ninh Bình bắt ban ninh.\n",
-            "Công an ninh   Bình   bắt ban ninh .\n",
-            "Công   an ninh   Bình   bắt ban ninh .\n",
+            "Công an ninh   Bình   bắt   ban ninh .\n",
+            "Công   an ninh   Bình   bắt   ban ninh .\n",
         ),
         (
             "english.model",

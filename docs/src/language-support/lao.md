@@ -181,18 +181,18 @@ repository (see [License of the Training Data](#license-of-the-training-data));
 - **Training options**: `--tag-free`, the base templates,
   `TW` and `QW`, the joint decision of a space, 10 epochs of Averaged
   Perceptron training, collapsed to one weight per feature, not pruned
-  (94,122 features) -- see
+  (93,660 features) -- see
   [Build the Models](#build-the-models)
-- **Word F1 (held-out)**: 85.36% (precision 85.54%, recall 85.17%)
-- **Boundary F1 (held-out)**: 94.47%
+- **Word F1 (held-out)**: 85.30% (precision 85.46%, recall 85.14%)
+- **Boundary F1 (held-out)**: 94.44%
 - **File size**: ~3.1 MB
 
 ### lao_pos.model
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `balanced`, 50 epochs
-- **Word F1 (held-out)**: 85.12%
-- **Tagged Word F1 (held-out)**: 77.52%, on the 980 test sentences paired
+- **Word F1 (held-out)**: 85.32%
+- **Tagged Word F1 (held-out)**: 77.60%, on the 980 test sentences paired
   with a tagged sentence
 - **File size**: ~5.7 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#lao_posmodel)

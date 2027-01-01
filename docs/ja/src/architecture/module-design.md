@@ -35,6 +35,8 @@ graph TD
     metrics --> adaboost
     model --> adaboost
     error --> corpus
+    language --> corpus
+    normalize --> corpus
     upos --> corpus
     corpus --> evaluation
     error --> evaluation
@@ -157,7 +159,7 @@ graph TD
 
 ### `train.rs` -- コーパスからの学習
 
-1 回の呼び出しで、`Corpus` から完成したモデルを作る（issue #504。[コーパスと学習](../litsea/train.md)を参照）。特徴量はファイルを経ずに学習器へ渡す。CLI の `litsea train` の実体。
+1 回の呼び出しで、`Corpus` から完成したモデルを作る（issue #504。[コーパスと学習](../litsea/train.md)を参照）。はじめに、コーパスを Segmenter が文を読むときの形にする（issue #548）。特徴量はファイルを経ずに学習器へ渡す。CLI の `litsea train` の実体。
 
 - **`segmentation(...)`** -- 2 クラスの Averaged Perceptron を学習し、特徴量ごとの 2 つの重みを 1 つに畳み込む
 - **`pos(...)`** -- 品詞モデルの境界の重みとタガーを学習する
@@ -205,7 +207,7 @@ graph TD
 
 ### `normalize.rs` -- 入力の正規化（非公開）
 
-文を、同梱のモデルが学習した形にそろえる内部モジュールです（issue #359）。呼び出し元の文字列は書き換えません。NFC で安定な文字（NFC_QC=Yes で結合クラス 0）の表を持ち、`language.rs` がその bit を文字種の表に入れるので、Segmenter は文を読んだ後に文全体をまとめて調べます。残りの文には NFC の quick check を使います。NFC への正規化は連なりごとに行い、結果の各文字に、語の範囲が使うべき入力の byte offset を与えます。ベトナム語の `oa`・`oe`・`uy` の 2 つ目の母音の声調記号を 1 つ目に移す処理と、アラビア語用の文字をペルシア語の文字に置き換える処理、ヘブライ語の記号と曲がった引用符を ASCII の引用符とアポストロフィに置き換える処理、セディーユの付いた文字をルーマニア語のコンマの付いた文字に置き換える処理もここにあります（どれを使うかは、各言語が設定で指定します）。`segmenter.rs` が各文に、`user_dictionary.rs` が各語に使います。公開APIには含まれません。
+文を、同梱のモデルが学習した形にそろえる内部モジュールです（issue #359）。呼び出し元の文字列は書き換えません。NFC で安定な文字（NFC_QC=Yes で結合クラス 0）の表を持ち、`language.rs` がその bit を文字種の表に入れるので、Segmenter は文を読んだ後に文全体をまとめて調べます。残りの文には NFC の quick check を使います。NFC への正規化は連なりごとに行い、結果の各文字に、語の範囲が使うべき入力の byte offset を与えます。ベトナム語の `oa`・`oe`・`uy` の 2 つ目の母音の声調記号を 1 つ目に移す処理と、アラビア語用の文字をペルシア語の文字に置き換える処理、ヘブライ語の記号と曲がった引用符を ASCII の引用符とアポストロフィに置き換える処理、セディーユの付いた文字をルーマニア語のコンマの付いた文字に置き換える処理もここにあります（どれを使うかは、各言語が設定で指定します）。`segmenter.rs` が各文に、`user_dictionary.rs` が各語に、`corpus.rs` が学習用のコーパスの文に使います。コーパスの文では、`normalize_words` が語の区切りを保ちます（issue #548）。公開APIには含まれません。
 
 ### `whole_word.rs` -- 境界を中に含む文字列（非公開）
 

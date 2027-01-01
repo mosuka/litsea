@@ -123,7 +123,7 @@ Model file sizes vary considerably by model type and language:
 | persian.model | ~390 KB | UD Persian-PerDT |
 | indonesian.model | ~279 KB | UD Indonesian-GSD + Indonesian-CSUI + Indonesian-PUD (the news) |
 | hebrew.model | ~1.3 MB | UD Hebrew-IAHLTwiki + Hebrew-IAHLTknesset |
-| turkish.model | ~684 KB | UD Turkish-BOUN + Turkish-Tourism + Turkish-FrameNet + Turkish-PUD (the news) |
+| turkish.model | ~682 KB | UD Turkish-BOUN + Turkish-Tourism + Turkish-FrameNet + Turkish-PUD (the news) |
 | romanian.model | ~193 KB | UD Romanian-RRT (without three of its sources) + Romanian-SiMoNERo |
 | dutch.model | ~164 KB | UD Dutch-LassySmall + Dutch-Alpino (without 60 sentences) |
 | czech.model | ~52 KB | UD Czech-CAC + the news of UD Czech-PUD |

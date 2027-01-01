@@ -15,12 +15,15 @@
 //! out the separator and whether the corpus is tagged from the text itself
 //! (issue #504).
 
+use std::borrow::Cow;
 use std::fmt;
 #[cfg(not(target_arch = "wasm32"))]
 use std::path::Path;
 use std::str::FromStr;
 
 use crate::error::{LitseaError, Result};
+use crate::language::Language;
+use crate::normalize::normalize_words;
 use crate::upos::Upos;
 
 /// The byte order mark (U+FEFF) that editors saving "UTF-8 with BOM" put
@@ -88,6 +91,48 @@ struct Part {
     text: String,
     format: CorpusFormat,
     tagged: bool,
+}
+
+impl Part {
+    /// Returns the words of a line of the text; see [`Corpus::sentences`].
+    fn words<'a>(&self, line: &'a str) -> Vec<CorpusWord<'a>> {
+        line.split(self.format.separator())
+            .filter(|token| !token.is_empty())
+            .map(|token| match split_tag(token) {
+                Some((word, tag)) if self.tagged => (word, Some(tag)),
+                _ => (token, None),
+            })
+            .collect()
+    }
+
+    /// Returns the part with its sentences as [`Corpus::normalized`] has them,
+    /// or `None` if no sentence changes.
+    fn normalized(&self, language: Language) -> Option<Part> {
+        let mut changed = false;
+        let mut text = String::with_capacity(self.text.len());
+        for (_, line) in sentence_lines(&self.text) {
+            let sentence = self.words(line);
+            let words: Vec<&str> = sentence.iter().map(|&(word, _)| word).collect();
+            if let Some(words) = normalize_words(&words, language.rewrite()) {
+                changed = true;
+                let words = words.into_iter().zip(&sentence).filter(|(word, _)| !word.is_empty());
+                let tokens = words.map(|(word, (_, tag))| match tag {
+                    Some(tag) => format!("{word}/{tag}"),
+                    None => word,
+                });
+                let tokens: Vec<String> = tokens.collect();
+                text.push_str(&tokens.join(&self.format.separator().to_string()));
+            } else {
+                text.push_str(line);
+            }
+            text.push('\n');
+        }
+        changed.then(|| Part {
+            file: self.file.clone(),
+            text,
+            ..*self
+        })
+    }
 }
 
 /// A corpus of segmented sentences; see the module docs for its text form.
@@ -321,16 +366,31 @@ impl Corpus {
     ///
     /// The words of a tagged corpus come without their tags in the text.
     pub fn sentences(&self) -> impl Iterator<Item = Vec<CorpusWord<'_>>> {
-        self.parts.iter().flat_map(|part| {
-            sentence_lines(&part.text).map(|(_, line)| {
-                line.split(part.format.separator())
-                    .filter(|token| !token.is_empty())
-                    .map(|token| match split_tag(token) {
-                        Some((word, tag)) if part.tagged => (word, Some(tag)),
-                        _ => (token, None),
-                    })
-                    .collect()
-            })
+        self.parts
+            .iter()
+            .flat_map(|part| sentence_lines(&part.text).map(|(_, line)| part.words(line)))
+    }
+
+    /// Returns the corpus in the form in which the segmenter of a language
+    /// reads its sentences (issue #548). A model trained on another form looks
+    /// for characters that it has not seen in training.
+    ///
+    /// See [`normalize_words`] for a character that combines with the word
+    /// before. A word that has no character left is not in the result.
+    ///
+    /// # Arguments
+    /// * `language` - The language of the corpus.
+    ///
+    /// # Returns
+    /// A new corpus, or this one if no sentence changes.
+    pub(crate) fn normalized(&self, language: Language) -> Cow<'_, Corpus> {
+        let parts: Vec<_> = self.parts.iter().map(|part| part.normalized(language)).collect();
+        if parts.iter().all(Option::is_none) {
+            return Cow::Borrowed(self);
+        }
+        let parts = parts.into_iter().zip(&self.parts);
+        Cow::Owned(Corpus {
+            parts: parts.map(|(new, old)| new.unwrap_or_else(|| old.clone())).collect(),
         })
     }
 }
@@ -452,6 +512,50 @@ mod tests {
         corpus.append(parse("e f\n"));
         assert!(!corpus.is_tagged());
         assert_eq!(corpus.sentences().count(), 3);
+    }
+
+    #[test]
+    fn test_normalized() {
+        // Tags, spaces and separators stay, and lines without words are left
+        // out. Only the part that changes is made anew.
+        let mut corpus = parse("e\u{301}te\u{301}/NOUN\t \t1/2/NUM\n\n./PUNCT\n");
+        corpus.append(parse("a b\n"));
+        let normalized = corpus.normalized(Language::French);
+        assert!(matches!(normalized, Cow::Owned(_)));
+        assert_eq!(
+            words(&normalized),
+            [vec!["été|NOUN", " |-", "1/2|NUM"], vec![".|PUNCT"], vec!["a|-", "b|-"]]
+        );
+        let tagged: Vec<bool> = normalized.parts.iter().map(|part| part.tagged).collect();
+        assert_eq!(tagged, [true, false]);
+
+        // A word whose characters all combine with the word before is gone,
+        // with its tag.
+        let corpus = parse("e/NOUN \u{301}/X t/VERB\ne/NOUN \u{301}/X\n");
+        let normalized = corpus.normalized(Language::French);
+        assert_eq!(words(&normalized), [vec!["é|NOUN", "t|VERB"], vec!["é|NOUN"]]);
+
+        // A space stays a word without a tag, and the marks after it, which
+        // change their order, keep theirs.
+        let corpus = parse("a/NOUN\t \t\u{651}\u{64E}/SYM\n");
+        let normalized = corpus.normalized(Language::Persian);
+        assert_eq!(words(&normalized), [["a|NOUN", " |-", "\u{64E}\u{651}|SYM"]]);
+
+        // A word of a corpus without tags keeps what looks like one.
+        let corpus = parse("the TCP/X cafe\u{301}\n");
+        let normalized = corpus.normalized(Language::French);
+        assert_eq!(words(&normalized), [["the|-", "TCP/X|-", "café|-"]]);
+
+        // The letters that a language replaces, for that language alone.
+        let corpus = parse("oraşul/NOUN\n");
+        assert_eq!(words(&corpus.normalized(Language::Romanian)), [["orașul|NOUN"]]);
+        for (corpus, language) in [
+            (corpus, Language::French),
+            (parse("été/NOUN\t \t./PUNCT\n"), Language::French),
+            (parse("orașul/NOUN\n"), Language::Romanian),
+        ] {
+            assert!(matches!(corpus.normalized(language), Cow::Borrowed(_)), "{corpus:?}");
+        }
     }
 
     #[cfg(not(target_arch = "wasm32"))]

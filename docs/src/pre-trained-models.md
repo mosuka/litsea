@@ -179,7 +179,7 @@ raised its held-out Word F1 from 83.54% to 88.40% (issue #336), and the
 `QW` character 4-grams to 89.05% (issue #343), with 35,000 features. Since
 `--prune` trains a second time, half of them are enough (issue #504). Of the
 languages with a
-held-out test split, only Lao scores lower (85.36%, on another dataset);
+held-out test split, only Lao scores lower (85.30%, on another dataset);
 Cantonese, which has no train split, scores lower on documents held out
 of training. See
 [Thai](language-support/thai.md) for the character
@@ -217,9 +217,9 @@ character types, the template comparison and the scores per work.
 | Training Corpus | UD Vietnamese-VTB train and dev (space-preserving TSV corpus), 25% of the sentences with their punctuation attached, 140 sentences added for titles, some sentences joined into one line (2,000 lines) |
 | Epochs | 20 |
 | Feature Templates | tag-free (pointwise), the base templates and the `SY` syllable templates (issue #333): no WC, `TW` or `QW` (25 of the 41 templates) |
-| Pruned To | not pruned (22,995 features) |
-| Word F1 (held-out) | 90.93% (test); 87.41% on UD Vietnamese-TueCL |
-| Boundary F1 (held-out) | 96.50% (test) |
+| Pruned To | not pruned (22,968 features) |
+| Word F1 (held-out) | 91.05% (test); 87.45% on UD Vietnamese-TueCL |
+| Boundary F1 (held-out) | 96.54% (test) |
 | File Size | ~731 KB |
 
 Vietnamese puts a space between syllables, and a word can contain spaces
@@ -269,9 +269,9 @@ scores per document.
 | Training Corpus | HVULao_NLP train (space-preserving TSV corpus, 9,973 lines) |
 | Epochs | 10 |
 | Feature Templates | tag-free (pointwise), the base templates, the `TW` character trigrams and the `QW` character 4-grams, as for Thai: no WC features |
-| Pruned To | not pruned (94,122 features) |
-| Word F1 (held-out) | 85.36% |
-| Boundary F1 (held-out) | 94.47% |
+| Pruned To | not pruned (93,660 features) |
+| Word F1 (held-out) | 85.30% |
+| Boundary F1 (held-out) | 94.44% |
 | File Size | ~3.1 MB |
 
 Lao is written like Thai, without spaces between most words and with
@@ -477,8 +477,8 @@ and the sources of the text.
 | Training Corpus | UD Hebrew-IAHLTwiki train and UD Hebrew-IAHLTknesset train (space-preserving TSV corpus, 6,660 sentences), 13 ranges of numbers cut into three words, 294 integers changed into decimals, larger numbers and ranges, some sentences joined into one line (5,052 lines) |
 | Epochs | 40 |
 | Feature Templates | tag-free (pointwise), the base templates, the `TW` character trigrams, `WD1`, and `KW1` and `KW2`, which say whether the parts of a string are known words: no WC features |
-| Pruned To | not pruned (33,705 features, and 15,585 known words) |
-| Word F1 (held-out) | 96.48% (IAHLTwiki); 96.85% (IAHLTknesset) |
+| Pruned To | not pruned (33,846 features, and 15,585 known words) |
+| Word F1 (held-out) | 96.53% (IAHLTwiki); 96.85% (IAHLTknesset) |
 | Boundary F1 (held-out) | 98.75% (IAHLTwiki); 98.86% (IAHLTknesset) |
 | File Size | ~1.3 MB |
 
@@ -499,10 +499,10 @@ of the text.
 | Training Corpus | UD Turkish-BOUN train and UD Turkish-Tourism train, UD Turkish-FrameNet and the news of UD Turkish-PUD (space-preserving TSV corpus, 26,421 sentences), their words cut in one way, 4,920 sentences added for abbreviations and 322 with other numbers in BOUN, some sentences joined into one line (24,028 lines) |
 | Epochs | 10 |
 | Feature Templates | tag-free (pointwise), the base templates, the `TW` character trigrams, and `KW1` and `KW2`, which say whether the parts of a string are known words: no WC features |
-| Pruned To | not pruned (9,866 features, and 40,408 known words) |
-| Word F1 (held-out) | 99.39% (PUD, Wikipedia); 99.26% (BOUN) |
-| Boundary F1 (held-out) | 99.77% (PUD, Wikipedia); 99.71% (BOUN) |
-| File Size | ~684 KB |
+| Pruned To | not pruned (9,798 features, and 40,412 known words) |
+| Word F1 (held-out) | 99.43% (PUD, Wikipedia); 99.27% (BOUN) |
+| Boundary F1 (held-out) | 99.79% (PUD, Wikipedia); 99.72% (BOUN) |
+| File Size | ~682 KB |
 
 Turkish is written with spaces, so the model is trained and evaluated on the
 space-preserving corpus like English (issue #476). The forms of "to be" after a noun or an
@@ -684,7 +684,7 @@ of the training or of the models; `make check-models LANGUAGES="thai lao"` takes
 some of the languages. The random choices in the corpora
 of eighteen languages follow a seed, which is 0 if none is given. With another seed,
 the scores change a little: with the seeds 0 to 7, the Word F1 of
-`vietnamese.model` on its test split was 90.79% to 90.94%.
+`vietnamese.model` on its test split was 90.78% to 91.05%.
 
 The epochs and the pruning are chosen per language, from sweeps on held-out
 data: with `litsea train --dev` for the epochs, and with several sizes of
@@ -1029,14 +1029,14 @@ marks as if they were words, often `VERB` (see
 | Training Corpus | UD Vietnamese-VTB train and dev (2,523 sentences and 140 added, in 2,000 lines, space-preserving TSV protocol), 25% of the sentences with their punctuation attached |
 | Epochs | 70 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 91.14% (test); 87.51% on UD Vietnamese-TueCL |
-| Tagged Word F1 (held-out) | 80.43% (test); 70.57% on TueCL |
+| Word F1 (held-out) | 91.01% (test); 87.43% on UD Vietnamese-TueCL |
+| Tagged Word F1 (held-out) | 80.33% (test); 70.29% on TueCL |
 | Throughput | not measured; on the same text, 1.07 times the tagging instructions of `english_pos.model` and 0.70 times its load instructions (see [Two-Stage Tagging](algorithm/two-stage-tagging.md#measured-quality-and-throughput)) |
 | File Size | ~2.5 MB |
 
 Stage 1 of the model has the tag-dependent templates, so it decides the
 two gaps of a space one by one rather than together; it still segments the
-VTB test split as well as `vietnamese.model` (91.14% and 90.93% Word F1).
+VTB test split as well as `vietnamese.model` (91.01% and 91.05% Word F1).
 A space at the start or the end of a sentence, or in a run of spaces, is
 still a token of its own (see
 [Vietnamese](language-support/vietnamese.md#deciding-a-space-once)).
@@ -1068,8 +1068,8 @@ above 70; 150 gave the same as 100. The Cantonese data alone gives a model of
 | Training Corpus | HVULao_NLP train (9,904 lines, space-preserving TSV protocol), its 28 tags mapped to UPOS |
 | Epochs | 50 |
 | Stage-2 Feature Set | `balanced` |
-| Word F1 (held-out) | 85.12% |
-| Tagged Word F1 (held-out) | 77.52% |
+| Word F1 (held-out) | 85.32% |
+| Tagged Word F1 (held-out) | 77.60% |
 | Throughput | not measured |
 | File Size | ~5.7 MB |
 
@@ -1259,8 +1259,8 @@ Tagged Word F1 above `balanced`. See
 | Training Corpus | the corpus of `hebrew.model` (UD Hebrew-IAHLTwiki and Hebrew-IAHLTknesset, 5,052 lines, space-preserving TSV protocol) |
 | Epochs | 40 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 96.57% (IAHLTwiki); 97.00% (IAHLTknesset) |
-| Tagged Word F1 (held-out) | 89.59% (IAHLTwiki); 91.51% (IAHLTknesset) |
+| Word F1 (held-out) | 96.63% (IAHLTwiki); 97.02% (IAHLTknesset) |
+| Tagged Word F1 (held-out) | 89.75% (IAHLTwiki); 91.48% (IAHLTknesset) |
 | Throughput | not measured |
 | File Size | ~3.8 MB |
 
@@ -1278,8 +1278,8 @@ those of the lexicon. The feature set and the epochs were chosen on the dev spli
 | Training Corpus | the corpus of `turkish.model` (UD Turkish-BOUN, Turkish-Tourism, Turkish-FrameNet and the news of Turkish-PUD, 24,028 lines, space-preserving TSV protocol) |
 | Epochs | 10 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 99.57% (PUD, Wikipedia); 99.34% (BOUN) |
-| Tagged Word F1 (held-out) | 83.88% (PUD, Wikipedia); 90.28% (BOUN) |
+| Word F1 (held-out) | 99.57% (PUD, Wikipedia); 99.33% (BOUN) |
+| Tagged Word F1 (held-out) | 83.88% (PUD, Wikipedia); 90.26% (BOUN) |
 | Throughput | not measured |
 | File Size | ~4.5 MB |
 
@@ -1297,7 +1297,7 @@ error 0.17). See [Turkish](language-support/turkish.md#pos-tagging).
 | Epochs | 10 |
 | Stage-2 Feature Set | `full` |
 | Word F1 (held-out) | 99.72% (RRT); 99.90% (SiMoNERo) |
-| Tagged Word F1 (held-out) | 94.32% (RRT); 95.72% (SiMoNERo) |
+| Tagged Word F1 (held-out) | 94.32% (RRT); 95.74% (SiMoNERo) |
 | Throughput | not measured |
 | File Size | ~5.6 MB |
 

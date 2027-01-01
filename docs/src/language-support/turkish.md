@@ -105,7 +105,7 @@ Most of the first are from the reviews of Tourism.
 Whether `di` is a word depends on what is before it: `güzeldi` is `güzel` and `di`, and
 `geldi` (came) is one word. The templates of most languages read three letters to each
 side of a gap. `KW1` and `KW2`, made for Hebrew, look the parts of the whole string up in
-the words of the training data, which the models carry: the 40,408 of `turkish.model`
+the words of the training data, which the models carry: the 40,412 of `turkish.model`
 are in the section `[words]` of the [model file](../advanced/model-file-format.md), and
 `turkish_pos.model` uses its lexicon (see [Feature
 Extraction](../algorithm/feature-extraction.md#language-specific-features)).
@@ -291,17 +291,17 @@ not checked by hand:
 
 | Places | Number | `turkish.model` | `turkish_pos.model` |
 |--------|-------:|----------------:|--------------------:|
-| The end of a sentence inside a paragraph: the mark is cut from the word | 81,684 | 100.0% | 100.0% |
-| An ordinal before a word in lower case: one word | 2,812 | 97.6% | 99.0% |
-| An ordinal before `Dünya`, `Lig` and other names: one word | 225 | 96.9% | 97.8% |
+| The end of a sentence inside a paragraph: the mark is cut from the word | 83,259 | 100.0% | 100.0% |
+| An ordinal before a word in lower case: one word | 2,812 | 98.4% | 99.1% |
+| An ordinal before `Dünya`, `Lig` and other names: one word | 225 | 96.4% | 97.8% |
 | A Roman ordinal: one word | 1,713 | 100.0% | 100.0% |
-| An initial: one word | 937 | 96.7% | 94.6% |
-| An abbreviation of the table, such as `vb.`: one word | 8,081 | 99.9% | 99.8% |
-| A decimal with a comma: one word | 556 | 93.0% | 95.0% |
-| A percentage: one word | 1,143 | 98.0% | 99.0% |
-| A range such as `1939-1945`: three words | 4,246 | 98.0% | 97.9% |
-| A name with an ending such as `Ankara'dan`: one word | 68,583 | 99.7% | 99.8% |
-| `ki` after a name, as in `Ankara'daki`: cut before `ki` and nowhere else | 2,878 | 99.9% | 100.0% |
+| An initial: one word | 937 | 98.1% | 90.7% |
+| An abbreviation of the table, such as `vb.`: one word | 8,081 | 100.0% | 99.8% |
+| A decimal with a comma: one word | 556 | 93.7% | 95.5% |
+| A percentage: one word | 1,143 | 97.7% | 98.4% |
+| A range such as `1939-1945`: three words | 4,246 | 98.1% | 98.2% |
+| A name with an ending such as `Ankara'dan`: one word | 68,595 | 99.7% | 99.7% |
+| `ki` after a name, as in `Ankara'daki`: cut before `ki` and nowhere else | 2,878 | 100.0% | 100.0% |
 
 ## Pre-trained Models
 
@@ -315,9 +315,9 @@ up to five sentences per line.
 
 | Test sentences | Sentences | Rule | `turkish.model` Word F1 | Joined | `turkish_pos.model` Word F1 | Tagged Word F1 |
 |----------------|----------:|-----:|------------------------:|-------:|----------------------------:|---------------:|
-| PUD, Wikipedia (the file in `resources/eval/`) | 500 | 95.75% | 99.39% | 99.41% | 99.57% | 83.88% |
-| BOUN, test split | 979 | 96.37% | 99.26% | 99.23% | 99.34% | 90.28% |
-| BOUN, test split as released | 979 | 96.16% | 97.61% | 97.58% | 97.67% | 88.20% |
+| PUD, Wikipedia (the file in `resources/eval/`) | 500 | 95.75% | 99.43% | 99.45% | 99.57% | 83.88% |
+| BOUN, test split | 979 | 96.37% | 99.27% | 99.25% | 99.33% | 90.26% |
+| BOUN, test split as released | 979 | 96.16% | 97.60% | 97.57% | 97.65% | 88.17% |
 
 The first two are cut in one way, as the training data are. The last one is not, and
 counts every word against the models that the treebank cuts in another way there.
@@ -326,8 +326,8 @@ The boundaries between two letters, which neither a space nor a mark shows:
 
 | Test sentences | Places | `turkish.model` found | Right | `turkish_pos.model` found | Right |
 |----------------|-------:|----------------------:|------:|--------------------------:|------:|
-| PUD, Wikipedia | 180 | 93% | 92% | 94% | 96% |
-| BOUN, test split | 195 | 88% | 91% | 88% | 93% |
+| PUD, Wikipedia | 180 | 94% | 93% | 94% | 96% |
+| BOUN, test split | 195 | 89% | 91% | 89% | 93% |
 
 "Found" is the share of these places that the model cuts, and "Right" the share of its cuts
 between two letters that are such a place.
@@ -350,26 +350,26 @@ litsea evaluate models/turkish_pos.model /tmp/turkish_test.tsv
   abbreviations, some numbers changed and some sentences joined (24,028 lines,
   space-preserving TSV corpus)
 - **Training options**: `--tag-free`, the base templates, `TW`, `KW1` and `KW2`, 10 epochs
-  of Averaged Perceptron training, collapsed to one weight per feature, not pruned (9,866
-  features and 40,408 known words) -- see [Build the Models](#build-the-models)
-- **Word F1 (held-out)**: 99.39% on the Wikipedia sentences of PUD (precision 99.37%,
-  recall 99.42%), 99.26% on BOUN
-- **Boundary F1 (held-out)**: 99.77% on the Wikipedia sentences of PUD, 99.71% on BOUN
-- **File size**: ~684 KB
+  of Averaged Perceptron training, collapsed to one weight per feature, not pruned (9,798
+  features and 40,412 known words) -- see [Build the Models](#build-the-models)
+- **Word F1 (held-out)**: 99.43% on the Wikipedia sentences of PUD (precision 99.40%,
+  recall 99.46%), 99.27% on BOUN
+- **Boundary F1 (held-out)**: 99.79% on the Wikipedia sentences of PUD, 99.72% on BOUN
+- **File size**: ~682 KB
 
 ### turkish_pos.model
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `full`, stage 1 with `TW`, `KW1` and `KW2`, 10 epochs
-- **Word F1 (held-out)**: 99.57% on the Wikipedia sentences of PUD, 99.34% on BOUN
-- **Tagged Word F1 (held-out)**: 83.88% on the Wikipedia sentences of PUD, 90.28%
+- **Word F1 (held-out)**: 99.57% on the Wikipedia sentences of PUD, 99.33% on BOUN
+- **Tagged Word F1 (held-out)**: 83.88% on the Wikipedia sentences of PUD, 90.26%
   on BOUN
 - **File size**: ~4.5 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#turkish_posmodel)
 
 Looking the known words up takes time. On `resources/kutuk.txt`, and without loading the
 model, `turkish.model` takes 1.45 times the instructions of the same model without its `KW1`
-and `KW2` features, and `turkish_pos.model` 1.27 times.
+and `KW2` features, and `turkish_pos.model` 1.26 times.
 
 ## Build the Models
 

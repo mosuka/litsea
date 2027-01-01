@@ -11,10 +11,10 @@ mostly deciding which spaces are word boundaries, as about 80% of them are
 (79.82% in the train split). On the VTB test split, cutting at every space
 scores 75.25% Word F1; looking up each pair of syllables around a space in
 the training data (train and dev, lowercased; unseen pairs cut) scores
-90.75%; and `vietnamese.model` scores 90.93%. On text whose punctuation
+90.75%; and `vietnamese.model` scores 91.05%. On text whose punctuation
 is attached to the words, the lookup cannot split the punctuation: on the
 UD Vietnamese-TueCL test split, it scores 80.03% and `vietnamese.model`
-87.41%.
+87.45%.
 
 ## Words That Contain Spaces
 
@@ -206,12 +206,12 @@ The test split is in `resources/eval/`.
   sentences joined into one line
 - **Training options**: tag-free, the 22 tag-free base templates and
   `SY1`–`SY3`, 20 epochs of Averaged Perceptron training, collapsed to
-  one weight per feature, not pruned (22,995 features) -- see
+  one weight per feature, not pruned (22,968 features) -- see
   [Build the Models](#build-the-models)
-- **Word F1 (test)**: 90.93% (precision 90.55%, recall 91.32%). With other
-  seeds of the random choices in the corpus (0 to 7), 90.79% to 90.94%
-- **Boundary F1 (test)**: 96.50%
-- **Word F1 (TueCL test)**: 87.41% (87.22% to 87.91% with these seeds)
+- **Word F1 (test)**: 91.05% (precision 90.61%, recall 91.50%). With other
+  seeds of the random choices in the corpus (0 to 7), 90.78% to 91.05%
+- **Boundary F1 (test)**: 96.54%
+- **Word F1 (TueCL test)**: 87.45% (87.08% to 87.68% with these seeds)
 - **Cost**: 526.1M user-space instructions to segment the bench corpus
   `viet_nam_phong_tuc.txt` (528,883 characters), 1.78 times
   `english.model` on the same text (`perf stat -e instructions:u`);
@@ -223,8 +223,8 @@ The test split is in `resources/eval/`.
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `full`, 70 epochs
-- **Word F1 / Tagged Word F1 (test)**: 91.14% / 80.43%
-- **Word F1 / Tagged Word F1 (TueCL test)**: 87.51% / 70.57%
+- **Word F1 / Tagged Word F1 (test)**: 91.01% / 80.33%
+- **Word F1 / Tagged Word F1 (TueCL test)**: 87.43% / 70.29%
 - **File size**: ~2.5 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#vietnamese_posmodel)
 

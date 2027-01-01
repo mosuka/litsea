@@ -1450,6 +1450,7 @@ mod tests {
 
     use crate::bundled;
     use crate::model::tagger::{LexiconEntry, TaggerModel};
+    use crate::normalize::normalize_words;
     use crate::packed_model::{Slot, TEMPLATES};
 
     /// A segmenter without a feature: every character is a word.
@@ -4120,8 +4121,8 @@ mod tests {
                 &["an ninh"],
                 "Công an ninh Bình bắt ban ninh.",
                 (
-                    &["Công an ninh", " ", "Bình", " ", "bắt ban ninh", "."],
-                    &["Công", " ", "an ninh", " ", "Bình", " ", "bắt ban ninh", "."],
+                    &["Công an ninh", " ", "Bình", " ", "bắt", " ", "ban ninh", "."],
+                    &["Công", " ", "an ninh", " ", "Bình", " ", "bắt", " ", "ban ninh", "."],
                 ),
             ),
             (
@@ -4846,6 +4847,77 @@ mod tests {
                 failures.push(format!("{language:?} {sentence:?}: {got:?}, expected {expected:?}"));
             }
         }
+        assert!(failures.is_empty(), "{failures:#?}");
+    }
+
+    /// Training reads the characters that the segmenter scores, and a word takes
+    /// only the next characters that combine with it (#548): for every short text
+    /// of some characters that combine, and every way to cut it into words.
+    #[test]
+    fn test_training_reads_the_characters_of_the_segmenter() {
+        let cases = [
+            (Language::Vietnamese, "oaàqx \u{300}\u{323}", 4),
+            (
+                Language::Korean,
+                "\u{1100}\u{1161}\u{11A8}\u{AC00}e\u{301}\u{323}\u{F57}\u{3099}か",
+                3,
+            ),
+            (Language::Persian, " ي\u{654}ا\u{653}\u{651}\u{64E}", 4),
+        ];
+        let mut failures = Vec::new();
+        let mut buf = SegmentBuffer::new();
+        for (language, alphabet, longest) in cases {
+            let segmenter = synthetic_segmenter(language, SPLIT_ALL);
+            let alphabet: Vec<char> = alphabet.chars().collect();
+            let (mut texts, mut changed) = (vec![String::new()], 0);
+            for _ in 0..longest {
+                let longer = texts.iter().flat_map(|text| {
+                    alphabet.iter().map(move |c| format!("{text}{c}")).collect::<Vec<_>>()
+                });
+                texts = longer.collect();
+                for text in &texts {
+                    segmenter.packed_context_into(text, &mut buf);
+                    let codes = &buf.char_codes[3..buf.char_codes.len() - 3];
+                    let scored: String = codes.iter().filter_map(|&c| char::from_u32(c)).collect();
+                    let gaps: Vec<usize> = text.char_indices().skip(1).map(|(i, _)| i).collect();
+                    for cuts in 0..1usize << gaps.len() {
+                        let cut = (0..gaps.len()).filter(|i| cuts >> i & 1 == 1).map(|i| gaps[i]);
+                        let ends: Vec<usize> = cut.chain([text.len()]).collect();
+                        let starts = [0].into_iter().chain(ends.iter().copied());
+                        let words: Vec<&str> =
+                            starts.zip(&ends).map(|(start, &end)| &text[start..end]).collect();
+                        let trained = normalize_words(&words, language.rewrite());
+                        assert_eq!(trained.is_some(), buf.rewritten, "{words:?}");
+                        changed += usize::from(trained.is_some());
+                        let trained = trained
+                            .unwrap_or_else(|| words.iter().map(ToString::to_string).collect());
+                        // The first place from the end of each word on where the
+                        // text can be cut before it is normalized.
+                        let whole: String = text.nfc().collect();
+                        let length = text.len();
+                        let cut = |end: &usize| {
+                            let mut places = gaps.iter().chain([&length]).filter(|p| *p >= end);
+                            let place = places.find(|&&place| {
+                                let (left, right) = text.split_at(place);
+                                left.nfc().chain(right.nfc()).eq(whole.chars())
+                            });
+                            text[..*place.unwrap()].nfc().count()
+                        };
+                        let mut next = 0;
+                        let right = trained.concat() == scored
+                            && trained.iter().zip(&ends).all(|(word, end)| {
+                                next += word.chars().count();
+                                next == cut(end)
+                            });
+                        if !right {
+                            failures.push(format!("{language} {words:?}: {trained:?}"));
+                        }
+                    }
+                }
+            }
+            assert!(changed > 100, "{language}: {changed}");
+        }
+        failures.truncate(20);
         assert!(failures.is_empty(), "{failures:#?}");
     }
 

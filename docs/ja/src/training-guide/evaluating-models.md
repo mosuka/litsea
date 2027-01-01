@@ -57,7 +57,7 @@ Recall = TP / (TP + FN)
 | english.model | 98.52% | 99.25% | UD English-EWT |
 | thai.model | 89.00% | 95.81% | UD Thai-TUD |
 | classical_chinese.model | 98.25% | 99.26% | UD Classical_Chinese-Kyoto |
-| vietnamese.model | 90.93% | 96.50% | UD Vietnamese-VTB（train と dev） |
+| vietnamese.model | 91.05% | 96.54% | UD Vietnamese-VTB（train と dev） |
 | french.model（GSD で評価） | 99.78% | 99.89% | UD French-GSD + French-ParisStories + French-Rhapsodie |
 | spanish.model（GSD で評価） | 99.80% | 99.93% | UD Spanish-AnCora + Spanish-GSD |
 | spanish.model（AnCora で評価） | 99.94% | 99.98% | UD Spanish-AnCora + Spanish-GSD |
@@ -78,7 +78,7 @@ train 分割では語境界の 11.3%）、空白で決まる境界は多くあ�
 （issue #336。[タイ語](../language-support/thai.md#文字-trigram)を参照）、
 文字の 4-gram を読むようになって 89.05% に上がりました（issue #343。
 [タイ語](../language-support/thai.md#文字-4-gram)を参照）。held-out の test 分割を持つ
-言語のうち、これより低いのはラオ語だけです（85.36%、HVULao_NLP の test 分割での値で、
+言語のうち、これより低いのはラオ語だけです（85.30%、HVULao_NLP の test 分割での値で、
 その分割は UD Thai-TUD より一貫性が低いものです。[ラオ語](../language-support/lao.md#学習済みモデル)を参照）。
 train 分割のない広東語は、学習から除いた文書でこれより低い値です。
 
@@ -130,15 +130,15 @@ Indonesian-PUD のニュースで学習しています。ゴールドファイ�
 
 ヘブライ語も同じプロトコルを使い、UD Hebrew-IAHLTwiki と Hebrew-IAHLTknesset の train 分割で学習しています。
 ゴールドファイルは、前者の test 分割から 1 つの記事を除いたものです。`hebrew.model` の単語 F1 は、この
-ファイルで 96.72%、test 分割の全体で 96.48%、後者の test 分割で 96.85% です。短い語を次の語に
+ファイルで 96.74%、test 分割の全体で 96.53%、後者の test 分割で 96.85% です。短い語を次の語に
 続けて書くため、空白と句読点の前後で切るだけの規則では、test 分割の全体で 55.04% です
 （[ヘブライ語](../language-support/hebrew.md#学習済みモデル)を参照）。
 
 トルコ語も同じプロトコルを使い、UD Turkish-BOUN、Turkish-Tourism、Turkish-FrameNet と、UD Turkish-PUD の
 ニュースで学習しています。ゴールドファイルは PUD の残り半分、Wikipedia の文です。`turkish.model` の単語 F1 は、
-このファイルで 99.39%、BOUN の test 分割で 99.26% です。トルコ語のゴールドデータは、学習データと同じく
+このファイルで 99.43%、BOUN の test 分割で 99.27% です。トルコ語のゴールドデータは、学習データと同じく
 `litsea corpus convert -l turkish` で変換してください。語の切り方が揃っていない、公開されたままの BOUN の test 分割
-では、同じモデルの単語 F1 は 97.61% です（[トルコ語](../language-support/turkish.md#学習済みモデル)を参照）。
+では、同じモデルの単語 F1 は 97.60% です（[トルコ語](../language-support/turkish.md#学習済みモデル)を参照）。
 
 ルーマニア語も同じプロトコルを使い、3 つの出典を除いた UD Romanian-RRT と、UD Romanian-SiMoNERo で学習しています。
 ゴールドファイルは、RRT の test 分割のうち、利用条件の開かれた出典の文です。`romanian.model` の単語 F1 は、

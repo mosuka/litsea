@@ -126,8 +126,8 @@ segmenter.segment("Học sinh khoẻ mạnh .");
 
 大文字・小文字と、全角・半角は正規化しません。
 
-この正規化を行うのは Segmenter だけです。`litsea train` はコーパスをそのまま読むので、
-学習に使うコーパスは、はじめからこの形にしておいてください。
+学習も、コーパスの文を同じ形にしてから読みます（issue #548）。そのため、コーパスはどの
+書き方でもかまいません（[コーパスの形式](../training-guide/preparing-corpus.md#コーパスの形式)を参照）。
 
 ### `char_type`
 

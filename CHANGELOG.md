@@ -167,9 +167,9 @@
   trained on the train splits of UD Hebrew-IAHLTwiki and Hebrew-IAHLTknesset (CC
   BY-SA 4.0); see the License chapter of the documentation for the source of the
   latter, minutes of the parliament. `models/hebrew.model` (1.3 MB, tag-free, not
-  pruned) scores word F1 96.48% on the test split of IAHLTwiki and 96.85% on
+  pruned) scores word F1 96.53% on the test split of IAHLTwiki and 96.85% on
   that of IAHLTknesset, and `models/hebrew_pos.model` (3.8 MB, `full`) tagged word
-  F1 89.59% and 91.51%. The test split of IAHLTwiki is in `resources/eval`,
+  F1 89.75% and 91.48%. The test split of IAHLTwiki is in `resources/eval`,
   without one article. `litsea corpus augment -l hebrew` cuts the ranges of
   numbers that the treebank keeps as one word, and changes some integers to
   decimals, numbers with a comma, and ranges (`--numbers`).
@@ -188,10 +188,10 @@
   Turkish-BOUN, Turkish-Tourism and Turkish-FrameNet (CC BY-SA 4.0) and the news
   of UD Turkish-PUD (CC BY-SA 3.0); see the License chapter of the documentation
   for the sources of their text and the treebanks that were left out.
-  `models/turkish.model` (684 KB, tag-free, not pruned) scores word F1 99.39%
-  on the Wikipedia sentences of PUD and 99.26% on the test split of BOUN, and
+  `models/turkish.model` (682 KB, tag-free, not pruned) scores word F1 99.43%
+  on the Wikipedia sentences of PUD and 99.27% on the test split of BOUN, and
   `models/turkish_pos.model` (4.5 MB, `full`) tagged word F1 83.88% and
-  90.28%. The former are in `resources/eval`. The treebanks do not cut words
+  90.26%. The former are in `resources/eval`. The treebanks do not cut words
   in one way: the new option `--language turkish` of `litsea corpus convert` does.
   `litsea corpus augment -l turkish` adds sentences for ordinals (`19.`, `II.`),
   initials and abbreviations, and changes half of the integers to decimals,
@@ -213,7 +213,7 @@
   sentence is there again without its diacritics, as Romanian is often typed.
   `models/romanian.model` (193 KB, tag-free, not pruned) scores word F1 99.67% on
   the test split of RRT and 99.94% on that of SiMoNERo, and
-  `models/romanian_pos.model` (5.6 MB, `full`) tagged word F1 94.32% and 95.72%.
+  `models/romanian_pos.model` (5.6 MB, `full`) tagged word F1 94.32% and 95.74%.
   The sentences of the former from EU law, the European Medicines Agency and
   Wikipedia are in `resources/eval`. `litsea corpus convert --language romanian` cuts
   the words of the two treebanks in one way, and `litsea corpus augment -l romanian`
@@ -407,9 +407,8 @@
   | `thai.model` | 581 KB (1.2 MB) | 89.00% (89.05%) |
   | `classical_chinese.model` | 564 KB (1.2 MB) | 98.25% (98.31%) |
 
-  In parentheses are the values of 0.20.0. The Cantonese, Lao, Japanese POS,
-  Chinese POS, Thai POS and Classical Chinese POS models have the weights
-  that they had.
+  In parentheses are the values of 0.20.0. The Cantonese, Japanese POS, Chinese
+  POS, Thai POS and Classical Chinese POS models have the weights that they had.
 
 - The English, Korean and Vietnamese models, for segmentation and POS, are
   trained with some of the training sentences joined into one line, as are the
@@ -682,6 +681,22 @@
 
 ### Fixed
 
+- Training reads its corpus in the form in which the segmenter reads a
+  sentence (#548): in Unicode NFC, and with the letters and marks that it
+  replaces in Persian, Hebrew, Turkish, Romanian and Vietnamese. Before, it
+  took the characters as the corpus has them, so a model trained on text in
+  another form, such as NFD or Persian with the Arabic `ي`, did not find in a
+  text the words it had learned. Such a model is right once it is trained
+  again; the corpus can stay as it is. This applies to `litsea train`, to
+  `litsea::train` and to the training of the bindings. The corpora of five
+  bundled languages have a few such sentences, so `hebrew.model`,
+  `hebrew_pos.model`, `lao.model`, `lao_pos.model`, `romanian_pos.model`,
+  `turkish.model`, `turkish_pos.model`, `vietnamese.model` and
+  `vietnamese_pos.model` are trained again with the same settings. On the test
+  splits, the word F1 of `lao.model` is now 85.30% (85.36%) and that of
+  `vietnamese.model` 91.05% (90.93%), and word and tagged word F1 of the POS
+  models 85.32% and 77.60% (85.12% and 77.52%) and 91.01% and 80.33% (91.14%
+  and 80.43%).
 - The conversion of a treebank keeps the space of the text after a word with
   `CorrectSpaceAfter=No`, which says that the space is a mistake of the text
   (#504). `scripts/corpus_udtreebank.sh -s` took it for `SpaceAfter=No` and

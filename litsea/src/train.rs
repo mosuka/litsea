@@ -11,6 +11,13 @@
 //! A run is a function of its input: the same corpus and options give the
 //! same model.
 //!
+//! All three read the corpus in the form in which the segmenter reads a
+//! sentence (issue #548): in Unicode NFC, and with the letters and marks that it
+//! replaces in some languages. A corpus written in another form gives the same
+//! model; a Vietnamese one if it has the spaces of its text, which decide whether
+//! a tone mark moves. A character that combines with the word before, as a vowel
+//! sign on its own can, belongs to that word.
+//!
 //! # From the two weights of the perceptron to one
 //!
 //! A model holds one weight per feature to decide where words start. The
@@ -287,6 +294,7 @@ pub fn segmentation(
         check_pruning(count)?;
     }
 
+    let corpus = &*corpus.normalized(language);
     let known = known_words(language, corpus, None);
     let writer = FeatureWriter::new(language).tag_free(options.tag_free);
     let mut perceptron = boundary_perceptron(&writer, corpus, &known, false, |_| true)?;
@@ -446,6 +454,7 @@ pub fn pos(
     check_epochs(options.epochs)?;
     check_dominance(options.dominance)?;
     corpus.require_tags()?;
+    let corpus = &*corpus.normalized(language);
 
     // The first position of a sentence is an instance here, and is not for
     // `segmentation`; see `FeatureWriter::rows`.
@@ -567,6 +576,7 @@ pub fn adaboost(
             ));
         }
     }
+    let corpus = &*corpus.normalized(language);
     check_boundaries(corpus, false)?;
     let known = known_words(language, corpus, base);
     let writer = FeatureWriter::new(language).tag_free(options.tag_free);
@@ -773,6 +783,8 @@ fn word_rows<'a>(
 
 #[cfg(test)]
 mod tests {
+    use unicode_normalization::UnicodeNormalization;
+
     use super::*;
     use crate::perceptron::perceptron;
 
@@ -1315,6 +1327,87 @@ mod tests {
         assert_eq!(known(&[HEBREW], Some(&base))?, once);
         let other = known(&["ארץ/NOUN\n"], Some(&base))?;
         assert_eq!(other.len(), once.len() + 1, "{other:?}");
+        Ok(())
+    }
+
+    /// A corpus written in another form than the one that the segmenter scores
+    /// gives the model of the corpus in that form (issue #548).
+    #[test]
+    fn test_a_corpus_in_another_form_gives_the_same_model() -> Result<()> {
+        // The language, a corpus as the segmenter reads it, and what the other
+        // one has instead; nothing for the corpus in NFD.
+        type Replaced<'a> = &'a [(&'a str, &'a str)];
+        let cases: [(Language, &str, Replaced); 8] = [
+            (
+                Language::Persian,
+                "کتاب/NOUN\t \tبازی/NOUN\t./PUNCT\nبازی/PROPN\t \tرفت/VERB\t./PUNCT\n",
+                &[("ی", "ي"), ("ک", "ك")],
+            ),
+            (
+                Language::Romanian,
+                "orașul/NOUN\t \ts/PRON\t-/PUNCT\ta/AUX\nIași/PROPN\t \tși/CCONJ\t \tțara/NOUN\n",
+                &[("ș", "ş"), ("ț", "ţ"), ("-", "\u{2011}")],
+            ),
+            (
+                Language::Hebrew,
+                "ל/ADP\tצה\"ל/PROPN\t \tג'ון/PROPN\nצה\"ל/PROPN\t \tל/ADP\tעיר/NOUN\n",
+                &[("\"", "״"), ("'", "׳")],
+            ),
+            (
+                Language::Turkish,
+                "Ankara'da/PROPN\t \tkaldı/VERB\n\"/PUNCT\tata'nın/NOUN\t\"/PUNCT\t \tev/NOUN\n",
+                &[("\"", "”"), ("'", "’")],
+            ),
+            (
+                Language::Vietnamese,
+                "văn hóa/NOUN\t \tkhỏe/ADJ\t./PUNCT\nhóa/VERB\t \tthủy/NOUN\t./PUNCT\n",
+                &[("óa", "oá"), ("ỏe", "oẻ"), ("ủy", "uỷ")],
+            ),
+            (Language::French, "été/NOUN\t \tpassé/ADJ\npassé/NOUN\t \tà/ADP\n", &[]),
+            (Language::Korean, "각하/NOUN\t가/ADP\t \t온다/VERB\n각/DET\t \t나라/NOUN\n", &[]),
+            // A character of a word that combines with the word before.
+            (
+                Language::Korean,
+                "각/NOUN\t다/PART\t \t온다/VERB\n각/DET\t \t나라/NOUN\n",
+                &[("각/NOUN\t다", "가/NOUN\t\u{11A8}다")],
+            ),
+        ];
+        let running = AtomicBool::new(true);
+        let mut failures = Vec::new();
+        for (language, standard, replaced) in cases {
+            let other = if replaced.is_empty() {
+                standard.nfd().collect()
+            } else {
+                replaced.iter().fold(standard.to_string(), |text, (from, to)| {
+                    assert!(text.contains(from), "{language}: {from}");
+                    text.replace(from, to)
+                })
+            };
+            let (standard, other) = (corpus(standard), corpus(&other));
+            let options = SegmentationOptions::default();
+            let train = |corpus| -> Result<_> {
+                let pruned = SegmentationOptions {
+                    prune: Some(5),
+                    ..options
+                };
+                Ok([
+                    segmentation(language, corpus, &options, &running, None)?.0,
+                    segmentation(language, corpus, &pruned, &running, None)?.0,
+                    pos(language, corpus, &PosOptions::default(), &running, None)?.0,
+                    adaboost(language, corpus, &AdaBoostOptions::default(), None, &running)?.0,
+                ])
+            };
+            let (expected, got) = (train(&standard)?, train(&other)?);
+            for (i, way) in ["segmentation", "pruned", "pos", "adaboost"].iter().enumerate() {
+                if text(&got[i]) != text(&expected[i]) {
+                    failures.push(format!("{language}: {way}"));
+                }
+                // The known words of KW1 and KW2 are among what is compared.
+                let knows = matches!(language, Language::Hebrew | Language::Turkish);
+                assert_eq!(!expected[i].boundary().words().is_empty(), knows, "{language}: {way}");
+            }
+        }
+        assert!(failures.is_empty(), "{failures:#?}");
         Ok(())
     }
 

@@ -1,4 +1,5 @@
-//! Input normalization (issue #359).
+//! Normalization of the input (issue #359) and of a training corpus (issue
+//! #548).
 //!
 //! The bundled models were trained on NFC text, and the Vietnamese ones on
 //! VTB, which puts the tone mark of a syllable ending in `oa`, `oe` or `uy`
@@ -22,6 +23,9 @@
 //!   Persian ones, [`use_ascii_quotes`] the other quotation marks in Hebrew
 //!   and Turkish, and [`use_romanian_letters`] the letters with a cedilla in
 //!   Romanian.
+//!
+//! [`normalize_words`] brings the words of a corpus to the same form, so that
+//! training sees the characters that the segmenter scores.
 
 mod stable;
 
@@ -206,6 +210,79 @@ pub(crate) fn nfc_with_starts(text: &str, mut push: impl FnMut(char, usize)) -> 
         flush(run_start, text.len(), &mut push);
     }
     changed
+}
+
+/// Brings the words of a sentence to the form in which the segmenter reads the
+/// sentence: in NFC, and then rewritten for the language.
+///
+/// The sentence is normalized as a whole, as the segmenter does it, and not
+/// word by word: a character can combine with the word before, and a rewriting
+/// can depend on the character after. A word keeps its own characters unless
+/// the next ones combine with them; then it ends after those.
+///
+/// # Arguments
+/// * `words` - The words of the sentence, in order.
+/// * `rewrite` - The rewriting of the language, if it has one.
+///
+/// # Returns
+/// The words in that form; one whose characters all went to the word before is
+/// empty. `None` if the sentence has the form already.
+pub(crate) fn normalize_words(words: &[&str], rewrite: Option<Rewrite>) -> Option<Vec<String>> {
+    let text = words.concat();
+    if rewrite.is_none() && is_nfc(&text) {
+        return None;
+    }
+    let mut codes: Vec<u32> = Vec::with_capacity(text.len());
+    let mut starts: Vec<usize> = Vec::with_capacity(text.len() + 1);
+    let mut changed = nfc_with_starts(&text, |ch, start| {
+        codes.push(u32::from(ch));
+        starts.push(start);
+    });
+    starts.push(text.len());
+    changed |= rewrite.is_some_and(|rewrite| rewrite(&mut codes));
+    if !changed {
+        return None;
+    }
+    let (mut first, mut end) = (0, 0);
+    let words = words.iter().map(|word| {
+        end += word.len();
+        let next = char_index(&text, &starts, end);
+        let chars = codes[first..next].iter().filter_map(|&code| char::from_u32(code));
+        first = next;
+        chars.collect()
+    });
+    Some(words.collect())
+}
+
+/// Returns how many characters of the NFC form of a text come from the part
+/// before a boundary. If characters combine across the boundary, it moves to the
+/// first place after it where none do.
+///
+/// # Arguments
+/// * `text` - The text.
+/// * `starts` - The offsets that [`nfc_with_starts`] gives for the characters,
+///   and the length of the text.
+/// * `boundary` - The offset of the boundary in the text.
+///
+/// # Returns
+/// The index of the first character after the boundary in the NFC form.
+fn char_index(text: &str, starts: &[usize], boundary: usize) -> usize {
+    let after = starts.partition_point(|&start| start < boundary);
+    if starts[after] == boundary {
+        // The marks left in a run that changed have the offset of the next run
+        // too, and come before it.
+        return starts.partition_point(|&start| start <= boundary) - 1;
+    }
+    // Inside a run that changed: its first character has its offset, and the
+    // next one that of its end.
+    let run = &text[starts[after - 1]..starts[after]];
+    let apart = |&place: &usize| {
+        let (left, right) = run.split_at(place);
+        left.nfc().chain(right.nfc()).eq(run.nfc())
+    };
+    let mut places = (boundary - starts[after - 1]..).filter(|&place| run.is_char_boundary(place));
+    let place = places.find(apart).unwrap_or(run.len());
+    after - 1 + run[..place].nfc().count()
 }
 
 /// Rewrites the characters of a sentence or of a word, given in NFC as Unicode
@@ -597,6 +674,49 @@ mod tests {
         assert_eq!(out, "hòa");
         assert_eq!(starts, vec![0, 1, 3]);
         assert!(!changed);
+    }
+
+    #[test]
+    fn test_normalize_words() {
+        let tones: Option<Rewrite> = Some(move_vietnamese_tones);
+        type Words<'a> = &'a [&'a str];
+        let cases: [(Words, Option<Rewrite>, Option<Words>); 19] = [
+            // Each word keeps its characters, in NFC.
+            (&["e\u{301}te\u{301}", " ", "x"], None, Some(&["été", " ", "x"])),
+            (&["་\u{F57}", "་"], None, Some(&["་\u{F56}\u{FB7}", "་"])),
+            // A character that combines with the word before belongs to it.
+            (&["\u{AC00}", "\u{11A8}다"], None, Some(&["각", "다"])),
+            (&["e", "\u{301}", "x"], None, Some(&["é", "", "x"])),
+            (&["x", "e", "\u{301}"], None, Some(&["x", "é", ""])),
+            // So does a mark that NFC leaves on its own, but changes the
+            // place of; the word after starts with its own character.
+            (&["a\u{301}", "\u{323}y"], None, Some(&["\u{1EA1}\u{301}", "y"])),
+            (&["a\u{301}\u{323}", "y"], None, Some(&["\u{1EA1}\u{301}", "y"])),
+            (&["a\u{301}", "\u{323}"], None, Some(&["\u{1EA1}\u{301}", ""])),
+            // Only what combines moves: not a mark after the combined
+            // character, nor marks that only change their order.
+            (&["e", "\u{301}", "\u{301}"], None, Some(&["é", "", "\u{301}"])),
+            (&["e", "\u{301}\u{301}x"], None, Some(&["é", "\u{301}x"])),
+            (&["q", "\u{301}\u{323}"], None, Some(&["q", "\u{323}\u{301}"])),
+            (&["q", "\u{301}", "\u{323}"], None, Some(&["q", "\u{323}\u{301}", ""])),
+            (&[" ", "\u{651}\u{64E}", " "], None, Some(&[" ", "\u{64E}\u{651}", " "])),
+            (&["q", "\u{301}e\u{301}"], None, Some(&["q", "\u{301}é"])),
+            (&["q", "\u{301}"], None, None),
+            // The rewriting sees the sentence too: here `á` ends its syllable
+            // only if the next word does not follow at once.
+            (&["hoá", " ", "học"], tones, Some(&["hóa", " ", "học"])),
+            (&["hoá", "học"], tones, None),
+            (&["hoa\u{301}", " ", "học"], tones, Some(&["hóa", " ", "học"])),
+            (&["hoa\u{301}", " ", "học"], None, Some(&["hoá", " ", "học"])),
+        ];
+        let mut failures = Vec::new();
+        for (words, rewrite, expected) in cases {
+            let got = normalize_words(words, rewrite);
+            if got != expected.map(|words| words.iter().map(ToString::to_string).collect()) {
+                failures.push(format!("{words:?}: {got:?}, expected {expected:?}"));
+            }
+        }
+        assert!(failures.is_empty(), "{failures:#?}");
     }
 
     #[test]
