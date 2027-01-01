@@ -163,6 +163,12 @@ echo "डॉ. शर्मा अपने माता-पिता के स�
 echo "وقال د. سامي إنه سيكتب لهم رسالة بعد عودته إلى بيته." | litsea segment ./models/arabic.model
 ```
 
+**Afrikaans:**
+
+```sh
+echo "Ds. Botha het nie 'n foto van die Suid-Afrikaanse skool gekry nie." | litsea segment ./models/afrikaans.model
+```
+
 ### POS Tagging
 
 With a [POS model](../algorithm/two-stage-tagging.md) (`<language>_pos.model`), `segment` gives each word its POS tag too:

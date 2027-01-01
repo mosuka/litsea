@@ -12,14 +12,19 @@ the files are here as they were made.
 | `arabic_wikipedia_articles.txt` | The title of the article of each line, from 5,517 articles |
 | `arabic_tatoeba.tsv` | 5,000 sentences of Tatoeba, cut and tagged by the same language model: 5,000 lines, 40,970 words |
 | `arabic_tatoeba_sources.tsv` | The number of each sentence on Tatoeba and the name of its author, 189 in all |
+| `afrikaans_wikipedia.tsv` | 10,000 sentences and 1,000 headings of the Afrikaans Wikipedia, cut into words and tagged by a language model: 11,000 lines, 268,849 words |
+| `afrikaans_wikipedia_articles.txt` | The title of the article of each line, from 8,353 articles |
+| `afrikaans_tatoeba.tsv` | The sentences of Tatoeba in Afrikaans, cut and tagged in the same way: 4,781 lines, 34,313 words |
+| `afrikaans_tatoeba_sources.tsv` | The number of each sentence on Tatoeba and the name of its author, 69 in all |
 
 The corpora have the format of `litsea corpus convert`: the words of a line are separated by tabs, a word
 is `word/UPOS`, and a space of the text is a word without a tag.
 
-**These are not gold data.** Nobody has corrected the tags, or the cuts of the Arabic words. The Hindi words
-are cut by rules. On held-out news of UD Hindi-PUD, the tagger gives 96.7% of the words the tag of the
-treebank. On held-out news of UD Arabic-PUD, the tagger has a word F1 of 99.57% and a tagged word F1 of
-96.24%. Do not use the files to score a model. The gold data are in
+**These are not gold data.** Nobody has corrected the tags, or the cuts of the Arabic words. The Hindi and
+the Afrikaans words are cut by rules. On held-out news of UD Hindi-PUD, the tagger gives 96.7% of the words
+the tag of the treebank. On held-out news of UD Arabic-PUD, the tagger has a word F1 of 99.57% and a tagged
+word F1 of 96.24%. On the dev split of UD Afrikaans-AfriBooms, the three taggers give 98.7% of the words
+the tag of the treebank. Do not use the files to score a model. The gold data are in
 [`resources/eval`](../eval/README.md).
 
 ## Hindi
@@ -138,3 +143,74 @@ taggers took 40 minutes and tagging 5 minutes on a machine with 32 threads.
 The revision of CAMeLBERT in the command has the weights in the safetensors format, converted by a bot of
 Hugging Face. They are the weights of the authors' Flax file. PyTorch 2.16 does not load the older file of
 the authors as it is.
+
+## Afrikaans
+
+The text of `afrikaans_wikipedia.tsv` is from the dump of the Afrikaans Wikipedia of December 1, 2026
+(`afwiki-20261201-pages-articles-multistream.xml.bz2`, 170 MB). The article
+`https://af.wikipedia.org/wiki/<title>` has the text and, in its history, the authors. The text of
+`afrikaans_tatoeba.tsv` is from the export of [Tatoeba](https://tatoeba.org/) of December 26, 2026, all
+of its sentences with an author that have 3 to 50 words. The sentence with the number N is at
+`https://tatoeba.org/sentences/show/N`.
+
+`scripts/corpus/corpus_afrikaans.py` chooses the sentences, cuts them into words, trains the taggers and
+tags the words. Sentences that may be a part of one, cut at the period of an abbreviation, are left out.
+Marks, numbers and the abbreviations that it knows are tagged by rule. The taggers are made from
+[AfroXLMR-base](https://huggingface.co/Davlan/afro-xlmr-base) (MIT), a language model for the
+languages of Africa. They are trained on two corpora:
+
+- the train split of UD Afrikaans-AfriBooms (1,315 sentences)
+- 2,995 sentences of curriculum documents, magazines, news, novels and doctoral theses, the first nine
+  tenths of each part of the [Afrikaans corpus](https://hdl.handle.net/20.500.12185/714) of the SADiLaR-IV
+  project (South African Centre for Digital Language Resources, CC BY 4.0). `scripts/corpus/corpus_sadilar.py`
+  gives its words the tags of UD
+
+The text of the SADiLaR corpus is not in this repository, and no model of Litsea is trained on it. No
+sentence of the gold file of Afrikaans is in the text or was seen by the taggers.
+
+### License of the Afrikaans files
+
+- `afrikaans_wikipedia.tsv` and `afrikaans_wikipedia_articles.txt` are derived from the Afrikaans Wikipedia
+  and are licensed under **CC BY-SA 4.0** (<https://creativecommons.org/licenses/by-sa/4.0/>).
+- `afrikaans_tatoeba.tsv` and `afrikaans_tatoeba_sources.tsv` are derived from Tatoeba and are licensed under
+  **CC BY 2.0 FR** (<https://creativecommons.org/licenses/by/2.0/fr/>). The authors of the sentences are in
+  the second file.
+
+The changes: sentences are chosen, the markup is removed, characters that show nothing are removed, the text
+is brought to Unicode NFC, and the words are cut and tagged.
+
+### Making the Afrikaans files again
+
+You need Python 3, and about 6 GB for the packages, the language model and the taggers. As for Hindi, a few
+tags can differ on another machine, and Wikimedia keeps a dump for some months only. Tatoeba keeps its last
+export only, which has other sentences each week:
+
+```sh
+python3 -m venv data/afrikaans/venv
+data/afrikaans/venv/bin/pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+data/afrikaans/venv/bin/pip install transformers==5.27.1
+data/afrikaans/venv/bin/hf download Davlan/afro-xlmr-base \
+  config.json model.safetensors sentencepiece.bpe.model special_tokens_map.json tokenizer.json tokenizer_config.json \
+  --revision 25f27299c247a6b73a767bd82d12444138b19337 --local-dir data/afrikaans/afroxlmr
+sadilar=$(bash scripts/corpus/download_sadilar.sh -o data/afrikaans)
+python3 scripts/corpus/corpus_sadilar.py --held-out data/afrikaans/held_out "$sadilar" data/afrikaans/sadilar.tsv
+curl -o data/afrikaans/dump.xml.bz2 \
+  https://dumps.wikimedia.org/afwiki/20261201/afwiki-20261201-pages-articles-multistream.xml.bz2
+curl -o data/afrikaans/export.tsv.bz2 \
+  https://downloads.tatoeba.org/exports/per_language/afr/afr_sentences_detailed.tsv.bz2
+corpus=scripts/corpus/corpus_afrikaans.py
+python3 $corpus choose-wikipedia data/afrikaans/wikipedia_words.tsv data/afrikaans/articles.txt data/afrikaans/dump.xml.bz2
+python3 $corpus choose-tatoeba data/afrikaans/tatoeba_words.tsv data/afrikaans/sources.tsv data/afrikaans/export.tsv.bz2
+for seed in 1 2 3; do
+  data/afrikaans/venv/bin/python $corpus train --seed $seed data/afrikaans/afroxlmr data/afrikaans/tagger$seed \
+    data/afrikaans/treebank.tsv data/afrikaans/sadilar.tsv
+done
+for text in wikipedia tatoeba; do
+  data/afrikaans/venv/bin/python $corpus tag data/afrikaans/${text}_words.tsv data/afrikaans/$text.tsv \
+    data/afrikaans/tagger{1,2,3}
+done
+```
+
+`data/afrikaans/treebank.tsv` is what step 3 of [Build the
+Models](../../docs/src/language-support/afrikaans.md#build-the-models) makes. Without a GPU, training the
+three taggers took 46 minutes and tagging 2 minutes on a machine with 32 threads.

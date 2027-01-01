@@ -578,6 +578,24 @@ UD Turkish-PUD の Wikipedia の 500 文です。取り分けたデータでの�
 （そして彼の本で）は `و`、`ب`、`كتاب`、`ه` です。ゴールドファイルは、PUD の Wikipedia の半分です。品詞を付けた文と、
 設定の選び方は[アラビア語](language-support/arabic.md)を参照してください。
 
+### afrikaans.model
+
+| プロパティ | 値 |
+|----------|-------|
+| 言語 | アフリカーンス語（Afrikaans） |
+| 学習コーパス | 品詞を直した UD Afrikaans-AfriBooms の train split を 3 回入れたものと、アフリカーンス語版 Wikipedia の 11,000 行、Tatoeba の 4,781 文。一部の行を 1 行につないだもの（空白保持 TSV コーパス、15,068 行） |
+| エポック数 | 10 |
+| 特徴量テンプレート | タグなし（pointwise）、ベースのテンプレートと `TW` 文字トライグラム。オランダ語と同じ。WC 特徴量なし |
+| 剪定後 | 剪定なし（8,082 特徴量） |
+| 単語 F1（held-out） | 99.92%（AfriBooms） |
+| 境界 F1（held-out） | 99.97%（AfriBooms） |
+| ファイルサイズ | 約 218 KB |
+
+アフリカーンス語は空白を入れて書くため、このモデルは英語と同じく空白保持コーパスで学習・評価しています
+（issue #422）。冠詞の `'n`、`Suid-Afrika` のような複合語、`ds.` のような略語は 1 語です。ツリーバンクには政府の文書しか
+ないので、品詞を付けた文で、ほかの文章にある形を学習させています。この文と、設定の選び方は
+[アフリカーンス語](language-support/afrikaans.md)を参照してください。
+
 ## 学習手順
 
 各言語のページに、データのダウンロードから 2 つのモデルを作るまでの、コピーして流せる
@@ -618,6 +636,7 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 | [イタリア語](language-support/italian.md#モデルを作る) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
 | [ヒンディー語](language-support/hindi.md#モデルを作る) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
 | [アラビア語](language-support/arabic.md#モデルを作る) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
+| [アフリカーンス語](language-support/afrikaans.md#モデルを作る) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
 
 1 つのコーパスから、その言語の両方のモデルができます。`--pos` を付けなければ、
 `litsea train` はタグを使いません。ラオ語だけは、含む文の違う 2 つのコーパスがあります。
@@ -626,7 +645,7 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 できます（issue #504。Linux で確認）。`make check-models` は、全言語のコマンドを流して
 ファイルを `models/` と比べます。学習のコードやモデルを変えると、CI も同じ検査をします。
 `make check-models LANGUAGES="thai lao"` のように、言語を選ぶこともできます。
-18 の言語のコーパスの無作為な選択は
+19 の言語のコーパスの無作為な選択は
 シードで決まり、指定しなければ 0 です。別のシードではスコアが少し変わります。シード 0〜7
 では、`vietnamese.model` の test 分割での単語 F1 は 90.78%〜91.05% でした。
 
@@ -642,12 +661,12 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 既定で clone する UD リリース r2.19 から作ります。
 
 韓国語・英語・ベトナム語・フランス語・スペイン語・ポルトガル語・ロシア語・ドイツ語・
-ペルシア語・インドネシア語・ヘブライ語・トルコ語・ルーマニア語・オランダ語・チェコ語・イタリア語・ヒンディー語・アラビア語のコーパスは、最後に
-[`litsea corpus join`](litsea-cli/corpus.md#corpus-join) を通し、一部の文を 1 行につなぎます。韓国語、ペルシア語、ヒンディー語、アラビア語以外は、その前に
+ペルシア語・インドネシア語・ヘブライ語・トルコ語・ルーマニア語・オランダ語・チェコ語・イタリア語・ヒンディー語・アラビア語・アフリカーンス語のコーパスは、最後に
+[`litsea corpus join`](litsea-cli/corpus.md#corpus-join) を通し、一部の文を 1 行につなぎます。韓国語、ペルシア語、ヒンディー語、アラビア語、アフリカーンス語以外は、その前に
 [`litsea corpus augment`](litsea-cli/corpus.md#corpus-augment) を通し、一部の文を
 書き換え、`Prof.` などの敬称のための文を足します（issue #501。[コーパスの準備](training-guide/preparing-corpus.md#ツリーバンクにないもの)を参照）。
 ヘブライ語では、代わりに一部の数を変えます。
-ロシア語、ドイツ語、ペルシア語、インドネシア語、ヘブライ語、トルコ語、ルーマニア語、オランダ語、チェコ語、イタリア語、ヒンディー語、アラビア語以外のエポック数と特徴量セットは、文をつなぎ、敬称のための文を足す前に、
+ロシア語、ドイツ語、ペルシア語、インドネシア語、ヘブライ語、トルコ語、ルーマニア語、オランダ語、チェコ語、イタリア語、ヒンディー語、アラビア語、アフリカーンス語以外のエポック数と特徴量セットは、文をつなぎ、敬称のための文を足す前に、
 1 行 1 文のコーパスで選んだもので、選び直していません。
 
 ## タグなし（pointwise）モデル
@@ -719,8 +738,8 @@ UD Chinese-GSD の train 分割を学習データに含め、それぞれの側�
 設定はタグなしのモデルの中だけで選びました
 （[フランス語](language-support/french.md#設定の選び方)を参照）。
 古典チベット語、スペイン語、ポルトガル語、ロシア語、ドイツ語、ペルシア語、インドネシア語、
-ヘブライ語、トルコ語、ルーマニア語、オランダ語、チェコ語、イタリア語、ヒンディー語も同じで、`classical_tibetan.model`、`spanish.model`、`portuguese.model`、`russian.model`、
-`german.model`、`persian.model`、`indonesian.model`、`hebrew.model`、`turkish.model`、`romanian.model`、`dutch.model`、`czech.model`、`italian.model`、`hindi.model` はタグなしで同梱しており、設定はタグなしの
+ヘブライ語、トルコ語、ルーマニア語、オランダ語、チェコ語、イタリア語、ヒンディー語、アフリカーンス語も同じで、`classical_tibetan.model`、`spanish.model`、`portuguese.model`、`russian.model`、
+`german.model`、`persian.model`、`indonesian.model`、`hebrew.model`、`turkish.model`、`romanian.model`、`dutch.model`、`czech.model`、`italian.model`、`hindi.model`、`afrikaans.model` はタグなしで同梱しており、設定はタグなしの
 モデルの中だけで選びました。
 `arabic.model` もタグなしで同梱しています。取り分けたニュースでは、タグ特徴量を使うと単語 F1 が
 0.05 ポイント（標準誤差 0.03）高くなりますが、モデルは 5% 大きくなります
@@ -752,7 +771,7 @@ UD Chinese-GSD の train 分割を学習データに含め、それぞれの側�
 held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して `litsea evaluate` で測定した
 単語 / タグ付き単語 F1 です（[モデルの評価](training-guide/evaluating-models.md)を
 参照）。広東語の行は、`cantonese.model` と同じく、UD Cantonese-HK の文書を学習から
-除いて測ったもので、ラオ語の行は HVULao_NLP の test 分割で、フランス語の行は UD French-GSD の test 分割で、スペイン語の行は UD Spanish-GSD と Spanish-AnCora の test 分割で、ポルトガル語の行は UD Portuguese-Alienista と -Porttinari の test 分割で、ロシア語の行は UD Russian-GSD と -Taiga の test 分割で、ドイツ語の行は UD German-PUD と、UD German-GSD の test 分割で、ペルシア語の行は UD Persian-PerDT の test 分割で、インドネシア語の行は UD Indonesian-PUD と、UD Indonesian-GSD と -CSUI の test 分割で、ヘブライ語の行は UD Hebrew-IAHLTwiki と -IAHLTknesset の test 分割で、トルコ語の行は UD Turkish-PUD と、UD Turkish-BOUN の test 分割で、ルーマニア語の行は UD Romanian-RRT と -SiMoNERo の test 分割で、オランダ語の行は UD Dutch-LassySmall と -Alpino の test 分割で、チェコ語の行は UD Czech-PUD と、UD Czech-CAC の test 分割で、イタリア語の行は UD Italian-PUD と、UD Italian-ParlaMint、-MarkIT、-TWITTIRO の test 分割で、ヒンディー語の行は UD Hindi-PUD で、アラビア語の行は UD Arabic-PUD で、古典チベット語の行は `classical_tibetan.model` と同じく学習から除いたテキストで測ったものです。日本語や中国語のような言語は空白を使わずに表記される
+除いて測ったもので、ラオ語の行は HVULao_NLP の test 分割で、フランス語の行は UD French-GSD の test 分割で、スペイン語の行は UD Spanish-GSD と Spanish-AnCora の test 分割で、ポルトガル語の行は UD Portuguese-Alienista と -Porttinari の test 分割で、ロシア語の行は UD Russian-GSD と -Taiga の test 分割で、ドイツ語の行は UD German-PUD と、UD German-GSD の test 分割で、ペルシア語の行は UD Persian-PerDT の test 分割で、インドネシア語の行は UD Indonesian-PUD と、UD Indonesian-GSD と -CSUI の test 分割で、ヘブライ語の行は UD Hebrew-IAHLTwiki と -IAHLTknesset の test 分割で、トルコ語の行は UD Turkish-PUD と、UD Turkish-BOUN の test 分割で、ルーマニア語の行は UD Romanian-RRT と -SiMoNERo の test 分割で、オランダ語の行は UD Dutch-LassySmall と -Alpino の test 分割で、チェコ語の行は UD Czech-PUD と、UD Czech-CAC の test 分割で、イタリア語の行は UD Italian-PUD と、UD Italian-ParlaMint、-MarkIT、-TWITTIRO の test 分割で、ヒンディー語の行は UD Hindi-PUD で、アラビア語の行は UD Arabic-PUD で、アフリカーンス語の行は UD Afrikaans-AfriBooms で、古典チベット語の行は `classical_tibetan.model` と同じく学習から除いたテキストで測ったものです。日本語や中国語のような言語は空白を使わずに表記される
 ため、コーパスと実際の入力は同一のものです。ほかの言語のテキストには、語と語の間（韓国語、英語）、
 音節と音節の間（ベトナム語）、句と句の間（タイ語）などに空白があります。これらの言語（[言語間の違い](language-support/overview.md#言語間の違い)を参照）は
 **空白保持**コーパス（issue #198）で学習・評価して
@@ -800,7 +819,8 @@ dev split では 5 エポックと 20 エポックも互角でした（issue #46
 取り分けた文で 0.18 ポイント以内の差でした（issue #446）。`hindi_pos.model` も 10 エポックで、
 取り分けたニュースでは 20 エポックの方が 0.12 ポイント高くなりました（issue #539）。
 `arabic_pos.model` も 10 エポックで、取り分けたニュースでの 20 エポックとの差は 0.02 ポイントでした
-（issue #540）。再学習の際、
+（issue #540）。`afrikaans_pos.model` も 10 エポックで、取り分けた 6 種類の文章での 20 エポックとの差は 0.07 ポイントでした
+（issue #422）。再学習の際、
 一発の低エポック実行ではこのアーキテクチャの到達可能な品質を過小評価する
 ことになります
 （[方法論についての注記](algorithm/two-stage-tagging.md#方法論についての注記-十分な学習エポック数を使う)を参照）。
@@ -1304,6 +1324,24 @@ stage 1 は、`arabic.model` と同じく `TW`、`WD1`、`KW1`、`KW2` を使い
 上回りました。Wikipedia と Tatoeba の文は、PUD のニュースで学習した言語モデルで語に切り、品詞を付けたもので、
 取り分けたニュースのタグ付き単語 F1 は、これで 85.53% から 92.67% に上がりました。
 [アラビア語](language-support/arabic.md#品詞を付けた文)を参照してください。
+
+### afrikaans_pos.model
+
+| プロパティ | 値 |
+|----------|-------|
+| 言語 | アフリカーンス語（Afrikaans） |
+| 学習コーパス | `afrikaans.model` のコーパス（15,068 行、空白保持 TSV プロトコル） |
+| エポック数 | 10 |
+| stage-2 特徴量セット | `full` |
+| 単語 F1（held-out） | 99.94%（AfriBooms） |
+| タグ付き単語 F1（held-out） | 96.46%（AfriBooms）。ほかの 5 種類の文章では 94.00%〜95.58% |
+| スループット | 未計測 |
+| ファイルサイズ | 約 4.5 MB |
+
+stage 1 は、`afrikaans.model` と同じく `TW` を使います。特徴量セットとエポック数は、取り分けた 6 種類の文章で
+選びました（issue #422）: タグ付き単語 F1 で、`full` は `balanced` を 1.00 ポイント上回りました。Wikipedia と Tatoeba の文は、
+言語モデルで品詞を付けたもので、6 種類の文章のタグ付き単語 F1 は、これで 90.4% から 95.0% に上がりました。
+[アフリカーンス語](language-support/afrikaans.md#品詞を付けた文)を参照してください。
 
 #### 使用方法
 

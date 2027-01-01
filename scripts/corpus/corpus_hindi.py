@@ -34,20 +34,20 @@ import argparse
 import random
 import re
 import sys
-from collections import Counter
 from pathlib import Path
 
 from wikipedia import (
     MARKUP,
     TAGS,
     Choice,
-    fit,
     headings_of,
     mark_tag,
     pages,
     plain,
     read_corpus,
     sentences,
+    tag_words,
+    train_tagger,
     without_spaces,
     write_corpus,
     write_lines,
@@ -340,27 +340,6 @@ def choose(args):
 # ----------------------------------------------------------------------------
 
 
-def encode(tokenizer, lines):
-    """Returns the input of a tagger for some lines, and for each line the
-    positions of the first piece of its words."""
-    words = [[word for word, tag in line if tag] for line in lines]
-    batch = tokenizer(
-        words,
-        is_split_into_words=True,
-        padding=True,
-        truncation=True,
-        max_length=512,
-        return_tensors="pt",
-    )
-    first = []
-    for i in range(len(lines)):
-        ids = batch.word_ids(i)
-        first.append([k for k, w in enumerate(ids) if w is not None and w != ids[k - 1]])
-        if len(first[-1]) != len(words[i]):
-            sys.exit(f"error: the tagger does not see all words of: {' '.join(words[i])}")
-    return batch, first
-
-
 def train(args):
     """Trains a tagger on a corpus."""
     import torch
@@ -370,44 +349,19 @@ def train(args):
     torch.manual_seed(args.seed)
     tokenizer = BertTokenizerFast.from_pretrained(args.muril)
     net = BertForTokenClassification.from_pretrained(args.muril, num_labels=len(TAGS))
-    lines = read_corpus(args.corpus)
-
-    def loss_of(part):
-        batch, first = encode(tokenizer, part)
-        labels = torch.full(batch["input_ids"].shape, -100)
-        for row, (line, positions) in enumerate(zip(part, first)):
-            for position, tag in zip(positions, [tag for _, tag in line if tag]):
-                labels[row, position] = TAGS.index(tag)
-        return net(**batch, labels=labels).loss
-
-    fit(net, net.bert, net.classifier, lines, args.epochs, args.batch, loss_of)
+    train_tagger(net, net.bert, tokenizer, read_corpus(args.corpus), args.epochs, args.batch)
     net.save_pretrained(args.tagger)
     tokenizer.save_pretrained(args.tagger)
 
 
 def tag(args):
     """Tags the words of a corpus that have the tag X."""
-    import torch
     from transformers import BertForTokenClassification, BertTokenizerFast
 
     tokenizer = BertTokenizerFast.from_pretrained(args.taggers[0])
     nets = [BertForTokenClassification.from_pretrained(path).eval() for path in args.taggers]
     lines = read_corpus(args.words)
-    # Lines of about the same length go together, which takes less padding.
-    order = sorted(range(len(lines)), key=lambda i: len(lines[i]))
-    counts = Counter()
-    with torch.no_grad():
-        for start in range(0, len(order), args.batch):
-            part = order[start : start + args.batch]
-            batch, first = encode(tokenizer, [lines[i] for i in part])
-            best = sum(net(**batch).logits.softmax(-1) for net in nets).argmax(-1)
-            for row, i in enumerate(part):
-                positions = iter(first[row])
-                for k, (word, old) in enumerate(lines[i]):
-                    if old:
-                        new = TAGS[best[row, next(positions)]]
-                        lines[i][k] = (word, new if old == "X" else old)
-                        counts[lines[i][k][1]] += 1
+    counts = tag_words(nets, tokenizer, lines, args.batch)
     write_corpus(args.output, lines)
     print(", ".join(f"{t}: {n}" for t, n in counts.most_common()), file=sys.stderr)
 

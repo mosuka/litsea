@@ -47,6 +47,7 @@
   - [イタリア語](language-support/italian.md)
   - [ヒンディー語](language-support/hindi.md)
   - [アラビア語](language-support/arabic.md)
+  - [アフリカーンス語](language-support/afrikaans.md)
   - [新しい言語の追加](language-support/adding-a-new-language.md)
 
 # litsea (ライブラリ)

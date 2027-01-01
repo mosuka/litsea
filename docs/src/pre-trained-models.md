@@ -632,6 +632,25 @@ words of their own: `وبكتابه` (and with his book) is `و`, `ب`, `كتا�
 half of PUD. See [Arabic](language-support/arabic.md) for the tagged sentences and for how the settings
 were chosen.
 
+### afrikaans.model
+
+| Property | Value |
+|----------|-------|
+| Language | Afrikaans |
+| Training Corpus | the train split of UD Afrikaans-AfriBooms, with its tags corrected, three times, and 11,000 lines of the Afrikaans Wikipedia and 4,781 of Tatoeba, some of them joined into one line (space-preserving TSV corpus, 15,068 lines) |
+| Epochs | 10 |
+| Feature Templates | tag-free (pointwise), the base templates and the `TW` character trigrams, as for Dutch: no WC features |
+| Pruned To | not pruned (8,082 features) |
+| Word F1 (held-out) | 99.92% (AfriBooms) |
+| Boundary F1 (held-out) | 99.97% (AfriBooms) |
+| File Size | ~218 KB |
+
+Afrikaans is written with spaces, so the model is trained and evaluated on the space-preserving corpus like
+English (issue #422). The article `'n`, a compound such as `Suid-Afrika` and an abbreviation such as `ds.` are
+one word. The treebank has documents of the government only, and the tagged sentences show the model what other
+texts have. See [Afrikaans](language-support/afrikaans.md) for these sentences and for how the settings were
+chosen.
+
 ## Training Procedure
 
 The page of each language has the commands that make its two models, from the
@@ -673,6 +692,7 @@ litsea train -l <language> --pos --epochs <N> --stage2-features <set> <corpus> <
 | [Italian](language-support/italian.md#build-the-models) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
 | [Hindi](language-support/hindi.md#build-the-models) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
 | [Arabic](language-support/arabic.md#build-the-models) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
+| [Afrikaans](language-support/afrikaans.md#build-the-models) | `--epochs 10 --tag-free` | `--epochs 10 --stage2-features full` |
 
 One corpus makes both models of a language: without `--pos`, `litsea train`
 leaves the tags out. Only Lao has two corpora, whose sentences differ.
@@ -682,7 +702,7 @@ again, byte for byte (issue #504, on Linux). `make check-models` runs them for
 all languages and compares the files with `models/`, as the CI does for a change
 of the training or of the models; `make check-models LANGUAGES="thai lao"` takes
 some of the languages. The random choices in the corpora
-of eighteen languages follow a seed, which is 0 if none is given. With another seed,
+of nineteen languages follow a seed, which is 0 if none is given. With another seed,
 the scores change a little: with the seeds 0 to 7, the Word F1 of
 `vietnamese.model` on its test split was 90.78% to 91.05%.
 
@@ -699,15 +719,15 @@ The corpora, but for those of Lao and Classical Tibetan, come from UD
 release r2.19, which `scripts/corpus/download_udtreebank.sh` clones by default.
 
 The Korean, English, Vietnamese, French, Spanish, Portuguese, Russian, German,
-Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian, Hindi and Arabic corpora pass through [`litsea corpus
+Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian, Hindi, Arabic and Afrikaans corpora pass through [`litsea corpus
 join`](litsea-cli/corpus.md#corpus-join) last, which joins some of the
-sentences into one line, and all but the Korean, the Persian, the Hindi and the Arabic one through [`litsea corpus
+sentences into one line, and all but the Korean, the Persian, the Hindi, the Arabic and the Afrikaans one through [`litsea corpus
 augment`](litsea-cli/corpus.md#corpus-augment) before it, which rewrites some
 of the sentences and adds others for titles such as `Prof.` (issue #501, see
 [Preparing a
 Corpus](training-guide/preparing-corpus.md#what-treebanks-do-not-show)), or, for
 Hebrew, changes some of the numbers. The
-epochs and the feature sets, but for those of Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian, Hindi and Arabic, were chosen before the
+epochs and the feature sets, but for those of Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian, Hindi, Arabic and Afrikaans, were chosen before the
 sentences were joined and those for titles added, on corpora of one sentence
 per line, and were not chosen again.
 
@@ -786,9 +806,9 @@ French is not in the table: `french.model` ships tag-free as English's
 does, and its settings were chosen among tag-free models only (see
 [French](language-support/french.md#how-the-settings-were-chosen)).
 The same holds for Classical Tibetan, Spanish, Portuguese, Russian, German,
-Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian and Hindi: `classical_tibetan.model`, `spanish.model`,
+Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian, Hindi and Afrikaans: `classical_tibetan.model`, `spanish.model`,
 `portuguese.model`, `russian.model`, `german.model`, `persian.model`,
-`indonesian.model`, `hebrew.model`, `turkish.model`, `romanian.model`, `dutch.model`, `czech.model`, `italian.model` and `hindi.model` ship tag-free, and their settings were chosen among tag-free
+`indonesian.model`, `hebrew.model`, `turkish.model`, `romanian.model`, `dutch.model`, `czech.model`, `italian.model`, `hindi.model` and `afrikaans.model` ship tag-free, and their settings were chosen among tag-free
 models only. `arabic.model` ships tag-free, too: on held-out news, the tag features gave 0.05 points more
 Word F1 (standard error 0.03) and a model that is 5% larger (see
 [Arabic](language-support/arabic.md#segmentation)).
@@ -834,7 +854,7 @@ the Turkish ones from UD Turkish-PUD and the test split of UD Turkish-BOUN, the
 Romanian ones from those of UD Romanian-RRT and -SiMoNERo, the Dutch ones from those of UD
 Dutch-LassySmall and -Alpino, the Czech ones from UD Czech-PUD and the test split of UD Czech-CAC, the Italian
 ones from UD Italian-PUD and the test splits of UD Italian-ParlaMint, -MarkIT and -TWITTIRO, the
-Hindi ones from UD Hindi-PUD, the Arabic ones from UD Arabic-PUD, and
+Hindi ones from UD Hindi-PUD, the Arabic ones from UD Arabic-PUD, the Afrikaans ones from UD Afrikaans-AfriBooms, and
 the Classical Tibetan ones from texts held
 out of training, as for `classical_tibetan.model`. Some languages, such as Japanese and Chinese,
 are written without spaces, so their corpus and their real input are the
@@ -884,7 +904,8 @@ points of Tagged Word F1 on the dev splits (issue #432). `czech_pos.model` uses 
 were within 0.03 points on news (issue #430). `italian_pos.model` uses 10, where 5 and 20 were within
 0.18 points on held-out sentences of the four treebanks (issue #446). `hindi_pos.model` uses 10, where
 20 gave 0.12 points more on held-out news (issue #539), and so does `arabic_pos.model`, where 20 gave
-0.02 points more on held-out news (issue #540).
+0.02 points more on held-out news (issue #540), and `afrikaans_pos.model`, where 20 gave 0.07 points more
+on held-out text of six kinds (issue #422).
 When retraining, a one-shot low-epoch run
 will understate the quality the architecture can reach (see the
 [methodology
@@ -1397,6 +1418,24 @@ on held-out news of PUD (issue #540): `full` was 1.26 points of Tagged Word F1 a
 sentences of the Wikipedia and of Tatoeba are cut and tagged by a language model that was trained on the
 news of PUD, and raised the Tagged Word F1 on held-out news from 85.53% to 92.67%. See
 [Arabic](language-support/arabic.md#tagged-text).
+
+### afrikaans_pos.model
+
+| Property | Value |
+|----------|-------|
+| Language | Afrikaans |
+| Training Corpus | the corpus of `afrikaans.model` (15,068 lines, space-preserving TSV protocol) |
+| Epochs | 10 |
+| Stage-2 Feature Set | `full` |
+| Word F1 (held-out) | 99.94% (AfriBooms) |
+| Tagged Word F1 (held-out) | 96.46% (AfriBooms), 94.00% to 95.58% on five other kinds of text |
+| Throughput | not measured |
+| File Size | ~4.5 MB |
+
+Stage 1 uses `TW`, as `afrikaans.model` does. The feature set and the epochs were chosen on held-out text of six
+kinds (issue #422): `full` was 1.00 point of Tagged Word F1 above `balanced`. The sentences of the Wikipedia and
+of Tatoeba are tagged by a language model, and raised the Tagged Word F1 on that text from 90.4% to 95.0%. See
+[Afrikaans](language-support/afrikaans.md#tagged-text).
 
 #### Usage
 

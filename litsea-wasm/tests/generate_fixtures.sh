@@ -58,6 +58,7 @@ sentences=(
   $'italian\tDopo l\'esame il dott. Rossi vuole andarsene.'
   $'hindi\tडॉ. शर्मा अपने माता-पिता के साथ दिल्ली गए।'
   $'arabic\tوقال د. سامي إنه سيكتب لهم رسالة بعد عودته إلى بيته.'
+  $'afrikaans\tDs. Botha het nie \'n foto van die Suid-Afrikaanse skool gekry nie.'
 )
 
 # language <TAB> model <TAB> mode <TAB> words <TAB> sentence, where mode is

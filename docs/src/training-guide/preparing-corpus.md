@@ -15,7 +15,9 @@ make a corpus of the data that is not a UD treebank:
 | `download_wikidump.sh`, `corpus_wikidump.sh` | The same for a Wikipedia dump |
 | `corpus_hindi.py` | Chooses sentences of the Hindi Wikipedia and tags them with a language model |
 | `corpus_arabic.py` | Chooses sentences of the Arabic Wikipedia and of Tatoeba, and cuts and tags them with a language model |
-| `wikipedia.py` | What the two scripts above share: reading a dump of a Wikipedia, choosing sentences and training a tagger |
+| `download_sadilar.sh`, `corpus_sadilar.py` | Fetch the Afrikaans corpus of the SADiLaR-IV project, which trains the tagger of the next script, and give its words UPOS tags |
+| `corpus_afrikaans.py` | Chooses sentences of the Afrikaans Wikipedia and of Tatoeba, and tags them with a language model |
+| `wikipedia.py` | What the scripts for Hindi, Arabic and Afrikaans share: reading a dump of a Wikipedia, choosing sentences and training a tagger |
 | `split_sentences.sh` | Splits text into sentences |
 
 No script changes the corpus of a language before the training:
@@ -57,6 +59,7 @@ Litsea uses UD Treebanks as the data source for both word segmentation and POS t
 | Italian | UD Italian-TWITTIRO, UD Italian-MarkIT, UD Italian-ParlaMint and the news of UD Italian-PUD | `UD_Italian-TWITTIRO`, `UD_Italian-MarkIT`, `UD_Italian-ParlaMint`, `UD_Italian-PUD` |
 | Hindi | The news of UD Hindi-PUD, and [`resources/train/hindi_wikipedia.tsv`](https://github.com/mosuka/litsea/blob/main/resources/train/README.md) | `UD_Hindi-PUD` |
 | Arabic | The news of UD Arabic-PUD, and [`resources/train/arabic_wikipedia.tsv` and `arabic_tatoeba.tsv`](https://github.com/mosuka/litsea/blob/main/resources/train/README.md) | `UD_Arabic-PUD` |
+| Afrikaans | UD Afrikaans-AfriBooms, and [`resources/train/afrikaans_wikipedia.tsv` and `afrikaans_tatoeba.tsv`](https://github.com/mosuka/litsea/blob/main/resources/train/README.md) | `UD_Afrikaans-AfriBooms` |
 
 Lao has no UD treebank of this kind; its models are trained on
 HVULao_NLP instead (see [A Data Set That Is Not a UD
@@ -72,7 +75,7 @@ Use `scripts/corpus/download_udtreebank.sh` to download a UD Treebank. It prints
 conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l ja -o /tmp)
 ```
 
-Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English), `th` (Thai, UD Thai-TUD), `lzh` (Classical Chinese, UD Classical_Chinese-Kyoto), `vi` (Vietnamese, UD Vietnamese-VTB), `yue` (Cantonese, UD Cantonese-HK), `fr` (French, UD French-GSD), `fr-parisstories` (French, UD French-ParisStories), `fr-rhapsodie` (French, UD French-Rhapsodie), `es` (Spanish, UD Spanish-AnCora), `es-gsd` (Spanish, UD Spanish-GSD), `pt` (Portuguese, UD Portuguese-Porttinari), `pt-bosque` (Portuguese, UD Portuguese-Bosque), `pt-petrogold` (Portuguese, UD Portuguese-PetroGold), `pt-portjur` (Portuguese, UD Portuguese-PortJur), `pt-dantestocks` (Portuguese, UD Portuguese-DANTEStocks), `pt-alienista` (Portuguese, UD Portuguese-Alienista), `ru` (Russian, UD Russian-GSD), `ru-taiga` (Russian, UD Russian-Taiga, whose train split is in five files, `train-a` to `train-e`: the path printed is that of the first), `de` (German, UD German-GSD), `de-pud` (German, UD German-PUD, whose only split is a test split), `fa` (Persian, UD Persian-PerDT), `id` (Indonesian, UD Indonesian-GSD), `id-csui` (Indonesian, UD Indonesian-CSUI), `id-pud` (Indonesian, UD Indonesian-PUD, whose only split is a test split), `he` (Hebrew, UD Hebrew-IAHLTwiki), `he-knesset` (Hebrew, UD Hebrew-IAHLTknesset), `tr` (Turkish, UD Turkish-BOUN), `tr-framenet` (Turkish, UD Turkish-FrameNet), `tr-tourism` (Turkish, UD Turkish-Tourism), `tr-pud` (Turkish, UD Turkish-PUD, whose only split is a test split), `ro` (Romanian, UD Romanian-RRT), `ro-simonero` (Romanian, UD Romanian-SiMoNERo), `nl` (Dutch, UD Dutch-LassySmall), `nl-alpino` (Dutch, UD Dutch-Alpino), `cs` (Czech, UD Czech-CAC), `cs-pud` (Czech, UD Czech-PUD, whose only split is a test split), `it` (Italian, UD Italian-TWITTIRO), `it-markit` (Italian, UD Italian-MarkIT), `it-parlamint` (Italian, UD Italian-ParlaMint), `it-pud` (Italian, UD Italian-PUD, whose only split is a test split), `hi` (Hindi, UD Hindi-PUD, whose only split is a test split), `ar` (Arabic, UD Arabic-PUD, whose only split is a test split). Without `-l`, the `LANG_CODE` environment variable, when set, replaces the `ja` default. Use `-o` to specify the output directory (default: current directory).
+Supported languages: `ja` (Japanese, default), `ko` (Korean), `zh` (Chinese, UD Chinese-GSD), `zh-hans` (Chinese, UD Chinese-GSDSimp), `en` (English), `th` (Thai, UD Thai-TUD), `lzh` (Classical Chinese, UD Classical_Chinese-Kyoto), `vi` (Vietnamese, UD Vietnamese-VTB), `yue` (Cantonese, UD Cantonese-HK), `fr` (French, UD French-GSD), `fr-parisstories` (French, UD French-ParisStories), `fr-rhapsodie` (French, UD French-Rhapsodie), `es` (Spanish, UD Spanish-AnCora), `es-gsd` (Spanish, UD Spanish-GSD), `pt` (Portuguese, UD Portuguese-Porttinari), `pt-bosque` (Portuguese, UD Portuguese-Bosque), `pt-petrogold` (Portuguese, UD Portuguese-PetroGold), `pt-portjur` (Portuguese, UD Portuguese-PortJur), `pt-dantestocks` (Portuguese, UD Portuguese-DANTEStocks), `pt-alienista` (Portuguese, UD Portuguese-Alienista), `ru` (Russian, UD Russian-GSD), `ru-taiga` (Russian, UD Russian-Taiga, whose train split is in five files, `train-a` to `train-e`: the path printed is that of the first), `de` (German, UD German-GSD), `de-pud` (German, UD German-PUD, whose only split is a test split), `fa` (Persian, UD Persian-PerDT), `id` (Indonesian, UD Indonesian-GSD), `id-csui` (Indonesian, UD Indonesian-CSUI), `id-pud` (Indonesian, UD Indonesian-PUD, whose only split is a test split), `he` (Hebrew, UD Hebrew-IAHLTwiki), `he-knesset` (Hebrew, UD Hebrew-IAHLTknesset), `tr` (Turkish, UD Turkish-BOUN), `tr-framenet` (Turkish, UD Turkish-FrameNet), `tr-tourism` (Turkish, UD Turkish-Tourism), `tr-pud` (Turkish, UD Turkish-PUD, whose only split is a test split), `ro` (Romanian, UD Romanian-RRT), `ro-simonero` (Romanian, UD Romanian-SiMoNERo), `nl` (Dutch, UD Dutch-LassySmall), `nl-alpino` (Dutch, UD Dutch-Alpino), `cs` (Czech, UD Czech-CAC), `cs-pud` (Czech, UD Czech-PUD, whose only split is a test split), `it` (Italian, UD Italian-TWITTIRO), `it-markit` (Italian, UD Italian-MarkIT), `it-parlamint` (Italian, UD Italian-ParlaMint), `it-pud` (Italian, UD Italian-PUD, whose only split is a test split), `hi` (Hindi, UD Hindi-PUD, whose only split is a test split), `ar` (Arabic, UD Arabic-PUD, whose only split is a test split), `af` (Afrikaans, UD Afrikaans-AfriBooms). Without `-l`, the `LANG_CODE` environment variable, when set, replaces the `ja` default. Use `-o` to specify the output directory (default: current directory).
 
 The script clones UD release r2.19 of the treebank, the release that the bundled models and the gold files in `resources/eval/` were built from. A treebank's default branch moves on with each release, and releases differ: r2.18, for example, tags three words of the Korean-GSD test split differently, so the Korean gold file built from it does not match the one in `resources/eval/`. Use `-r` to clone another release tag, such as `-r r2.18`. If the treebank directory already exists in the output directory, the script reuses it only when it is a checkout of that release; otherwise it stops with an error and leaves the directory as it is. Remove the directory or pass another `-o` to download the release.
 
@@ -129,8 +132,8 @@ The words are separated by spaces, as above, or by tabs. A corpus separated
 by spaces loses the spacing of the text: the words are put next to each other
 for training. For
 Korean, English, French, Spanish, Portuguese, Russian, German, Persian,
-Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian, Hindi and Arabic this loses the strongest boundary signal (Korean's
-inter-eojeol space, the inter-word space of the other sixteen),
+Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian, Hindi, Arabic and Afrikaans this loses the strongest boundary signal (Korean's
+inter-eojeol space, the inter-word space of the other seventeen),
 for Thai the spaces between phrases (11.3% of the word boundaries in the UD
 Thai-TUD train split), and for Vietnamese the spaces between syllables,
 which are inside words as well as between them (it would split `sinh viên`
@@ -193,6 +196,10 @@ UD Hindi-PUD has some abbreviations (`डॉ.`), ranges (`2009-10`) and amounts 
 UD Arabic-PUD has some words that are written together (`بما`, `فيما`), numbers with an article (`الـ84`) and
 abbreviations (`د.`) in two ways, and `-l arabic` cuts them in one. See issue #540 and
 [Arabic](../language-support/arabic.md#one-way-to-cut).
+
+UD Afrikaans-AfriBooms cuts its words in one way, but for two numbers with a space. It has tags that UD does not
+mean, `SYM` for numbers and `X` for acronyms, and `-l afrikaans` corrects them. See issue #422 and
+[Afrikaans](../language-support/afrikaans.md#the-tags-of-the-treebank).
 
 ## What Treebanks Do Not Show
 
@@ -460,8 +467,8 @@ numbers below do not include them (see
 [Dutch](../language-support/dutch.md#abbreviations-and-the-ends-of-sentences),
 [Czech](../language-support/czech.md#abbreviations-and-other-added-sentences) and
 [Italian](../language-support/italian.md#abbreviations-and-other-added-sentences)). The Persian
-ones (issue #463), the Hebrew ones (issue #442), the Hindi ones (issue #539) and the Arabic ones
-(issue #540) are trained on a joined corpus without added sentences.
+ones (issue #463), the Hebrew ones (issue #442), the Hindi ones (issue #539), the Arabic ones
+(issue #540) and the Afrikaans ones (issue #422) are trained on a joined corpus without added sentences.
 
 Word F1 of segmentation models on the test splits, trained without and
 with the two steps (Korean with joining alone), as measured in issue #501; the
@@ -602,6 +609,11 @@ that a language model tagged (issue #539). These sentences are in the repository
 The Arabic models are trained in the same way (issue #540), with `resources/train/arabic_wikipedia.tsv` and
 `arabic_tatoeba.tsv`, where a language model has cut the words as well. `scripts/corpus/corpus_arabic.py` made
 the files. See [Arabic](../language-support/arabic.md#tagged-text).
+
+The Afrikaans models are trained in the same way (issue #422), with `resources/train/afrikaans_wikipedia.tsv` and
+`afrikaans_tatoeba.tsv`. Here the language model learned the tags from a second corpus as well, which is not in the
+repository. `scripts/corpus/corpus_afrikaans.py` made the files. See
+[Afrikaans](../language-support/afrikaans.md#tagged-text).
 
 ## Corpus from Wikipedia Dump
 

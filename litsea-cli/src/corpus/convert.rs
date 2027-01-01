@@ -10,7 +10,7 @@ use clap::Args;
 use litsea::{CorpusFormat, Language};
 
 use super::conllu::{self, Sentence, Word};
-use super::{Line, Token, arabic, czech, hindi, italian, romanian, turkish, write};
+use super::{Line, Token, afrikaans, arabic, czech, hindi, italian, romanian, turkish, write};
 
 /// Arguments for the corpus convert command.
 #[derive(Debug, Args)]
@@ -36,7 +36,10 @@ use super::{Line, Token, arabic, czech, hindi, italian, romanian, turkish, write
         - hindi: an abbreviation keeps its period (डॉ.), and three periods are one word. An \
         amount ($, 100) is two words, and a range (2013, -, 2014) three.\n\
         - arabic: بما is two words (ب, ما), and so is a number with the article or an era \
-        (الـ, 84). فيما, مما, an abbreviation with its period (د.) and three periods are one."
+        (الـ, 84). فيما, مما, an abbreviation with its period (د.) and three periods are one.\n\
+        - afrikaans: a number with a space (3 000) is two words. Numbers, acronyms, \
+        abbreviations and the first parts of compounds (winter-) get the tags that UD means for \
+        them (1998/NUM, GCIS/PROPN), not SYM and X."
 )]
 pub(super) struct ConvertArgs {
     /// What separates the words: "tsv" (tabs, with a word ' ' for every space
@@ -81,6 +84,7 @@ fn mend(language: Language) -> Option<Mend> {
         Language::Italian => Some(italian::mend),
         Language::Hindi => Some(hindi::mend),
         Language::Arabic => Some(arabic::mend),
+        Language::Afrikaans => Some(afrikaans::mend),
         _ => None,
     }
 }
@@ -235,6 +239,7 @@ mod tests {
                     tag: Upos::X,
                     space_after: *space_after,
                     lemma: String::new(),
+                    xpos: String::new(),
                     features: String::new(),
                     line: 1,
                 })

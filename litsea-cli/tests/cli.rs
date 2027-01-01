@@ -502,6 +502,29 @@ fn test_segment_arabic_golden_output() {
     }
 }
 
+/// Pins Afrikaans word-segmentation and POS output (same model outputs as the golden
+/// test suite; issue #422).
+#[test]
+fn test_segment_afrikaans_golden_output() {
+    let sentence = "Ds. Botha het nie 'n foto van die Suid-Afrikaanse skool gekry nie.\n";
+    for (model, expected) in [
+        (
+            "afrikaans.model",
+            "Ds.   Botha   het   nie   'n   foto   van   die   Suid-Afrikaanse   skool   gekry   nie .",
+        ),
+        (
+            "afrikaans_pos.model",
+            "Ds./NOUN  /X Botha/PROPN  /X het/AUX  /X nie/ADV  /X 'n/DET  /X foto/NOUN  /X \
+             van/ADP  /X die/DET  /X Suid-Afrikaanse/ADJ  /X skool/NOUN  /X gekry/VERB  /X \
+             nie/PART ./PUNCT",
+        ),
+    ] {
+        let output = run_litsea(&["segment", model_path(model).to_str().unwrap()], Some(sentence));
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        assert_eq!(String::from_utf8_lossy(&output.stdout), format!("{expected}\n"), "{model}");
+    }
+}
+
 /// Returns the first `n` lines of the benchmark corpus of a language, each
 /// with its newline.
 fn corpus_head(language: Language, n: usize) -> String {
@@ -1372,7 +1395,7 @@ fn test_help() {
         (
             &["corpus", "convert", "--help"],
             "to cut its words in one way: turkish, romanian, czech, italian, hindi, \
-             arabic. The treebanks",
+             arabic, afrikaans. The treebanks",
         ),
         (
             &["corpus", "augment", "--help"],
@@ -2338,6 +2361,38 @@ fn test_corpus_convert_arabic() {
     assert_eq!(corpus, "بما/ADP\t \tد/NOUN\t./PUNCT\t \tأحمد/PROPN\t \tالـ84/NUM\t./PUNCT\n");
 }
 
+/// With `--language`, the numbers, the acronyms and the abbreviations of
+/// Afrikaans get the tags of UD, by the tag set of the treebank, and a number
+/// with a space is two words.
+#[test]
+fn test_corpus_convert_afrikaans() {
+    let dir = TrainDir::new();
+    let treebank = "1\tEskom\t_\tX\tRK\t_\t0\t_\t_\t_\n\
+                    2\tbou\t_\tVERB\tVTHOG\t_\t0\t_\t_\t_\n\
+                    3\t3 000\t_\tSYM\tRS\t_\t0\t_\t_\t_\n\
+                    4\twinter-\t_\tX\tRWD\t_\t0\t_\t_\t_\n\
+                    5\tof\t_\tCCONJ\tKN\t_\t0\t_\t_\t_\n\
+                    6\tSave\t_\tX\tRV\t_\t0\t_\t_\t_\n\
+                    7\t10%\t_\tSYM\tRS\t_\t0\t_\t_\tSpaceAfter=No\n\
+                    8\t.\t_\tPUNCT\tZE\t_\t0\t_\t_\t_\n\n";
+    let treebank = dir.write("af.conllu", treebank);
+    for language in ["afrikaans", "af"] {
+        let (corpus, stderr) = dir.corpus(&["convert", "-l", language, &treebank], "out.tsv");
+        assert_eq!(
+            corpus,
+            "Eskom/PROPN\t \tbou/VERB\t \t3/NUM\t \t000/NUM\t \twinter-/NOUN\t \tof/CCONJ\t \t\
+             Save/X\t \t10%/SYM\t./PUNCT\n"
+        );
+        assert_eq!(stderr, "Sentences: 1\nLeft out: 0\n");
+    }
+    let (corpus, _) = dir.corpus(&["convert", &treebank], "out.tsv");
+    assert_eq!(
+        corpus,
+        "Eskom/X\t \tbou/VERB\t \t3 000/SYM\t \twinter-/X\t \tof/CCONJ\t \tSave/X\t \t\
+         10%/SYM\t./PUNCT\n"
+    );
+}
+
 #[test]
 fn test_corpus_convert_errors() {
     let dir = TrainDir::new();
@@ -2359,7 +2414,7 @@ fn test_corpus_convert_errors() {
         (
             &["-l", "fr", &*treebank],
             "a treebank of french needs no language, only one of turkish, romanian, czech, \
-             italian, hindi, arabic",
+             italian, hindi, arabic, afrikaans",
         ),
         (&["-l", "xx", &*treebank], "Unsupported language: 'xx'"),
     ] {

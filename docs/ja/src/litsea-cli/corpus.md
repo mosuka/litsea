@@ -29,7 +29,7 @@ Universal Dependencies のツリーバンクの形式である
 |--------|-------------|---------|
 | `--format <FORMAT>` | 単語を区切るもの。`tsv`（タブ。テキストの空白は 1 つずつ単語 `" "` になる）か `space`（テキストの空白は失われる） | `tsv` |
 | `--paragraphs` | 1 行に 1 文ではなく 1 段落を書く。段落は `# newpar` か `# newdoc` のコメントで始まる | |
-| `-l`, `--language <LANGUAGE>` | この言語のツリーバンクの語の切り方を揃える（`turkish`、`romanian`、`italian`、`hindi`、`arabic`）か、テキストの空白の位置を直す（`czech`）。ほかの言語のツリーバンクには要らないので、エラーになる（下を参照） | |
+| `-l`, `--language <LANGUAGE>` | この言語のツリーバンクの語の切り方を揃える（`turkish`、`romanian`、`italian`、`hindi`、`arabic`）か、テキストの空白の位置を直す（`czech`）か、語の品詞を UD の定義どおりに直す（`afrikaans`）。ほかの言語のツリーバンクには要らないので、エラーになる（下を参照） | |
 
 次の文を持つツリーバンクからは:
 
@@ -96,6 +96,10 @@ UD Hindi-PUD には、同じ種類の略語や範囲を 1 語にした箇所と�
 UD Arabic-PUD には、続けて書く語を 1 語にした箇所と 2 語に切った箇所があります。`-l arabic` を付けると、`بما` は
 どこでも 2 語（`ب`、`ما`）、`فيما` と `مما` は 1 語になり、数はその前後の文字から切れ（`الـ84`）、`د.` と `ق.م.` は
 ピリオドを語に含めます（[アラビア語](../language-support/arabic.md#切り方を揃える)を参照）。
+
+UD Afrikaans-AfriBooms では、数の品詞が `SYM`、頭字語・略語・複合語の前半の品詞が `X` です。`-l afrikaans` を付けると、
+`NUM` や `PROPN` など、UD の定義どおりの品詞にし、空白を含む数を 2 語に切ります
+（[アフリカーンス語](../language-support/afrikaans.md#ツリーバンクの品詞)を参照）。
 
 ## corpus augment
 

@@ -15,7 +15,9 @@
 | `download_wikidump.sh`、`corpus_wikidump.sh` | Wikipedia のダンプについて、同じことをする |
 | `corpus_hindi.py` | ヒンディー語版 Wikipedia の文を選び、言語モデルで品詞を付ける |
 | `corpus_arabic.py` | アラビア語版 Wikipedia と Tatoeba の文を選び、言語モデルで語に切って品詞を付ける |
-| `wikipedia.py` | 上の 2 つのスクリプトに共通の処理。Wikipedia のダンプの読み取り、文の選択、品詞を付けるモデルの学習 |
+| `download_sadilar.sh`、`corpus_sadilar.py` | SADiLaR-IV プロジェクトのアフリカーンス語のコーパスを取得し、語の品詞を UPOS にする。次のスクリプトで品詞を付けるモデルの学習に使う |
+| `corpus_afrikaans.py` | アフリカーンス語版 Wikipedia と Tatoeba の文を選び、言語モデルで品詞を付ける |
+| `wikipedia.py` | ヒンディー語、アラビア語、アフリカーンス語のスクリプトに共通の処理。Wikipedia のダンプの読み取り、文の選択、品詞を付けるモデルの学習 |
 | `split_sentences.sh` | テキストを文に分割する |
 
 略語の文を足すなど、学習の前にコーパスへ手を加える処理は、スクリプトではなく
@@ -56,6 +58,7 @@ Litsea は単語分割と品詞推定の両方のデータソースとして UD 
 | イタリア語 | UD Italian-TWITTIRO、UD Italian-MarkIT、UD Italian-ParlaMint と、UD Italian-PUD のニュース | `UD_Italian-TWITTIRO`、`UD_Italian-MarkIT`、`UD_Italian-ParlaMint`、`UD_Italian-PUD` |
 | ヒンディー語 | UD Hindi-PUD のニュースと、[`resources/train/hindi_wikipedia.tsv`](https://github.com/mosuka/litsea/blob/main/resources/train/README.md) | `UD_Hindi-PUD` |
 | アラビア語 | UD Arabic-PUD のニュースと、[`resources/train/arabic_wikipedia.tsv`、`arabic_tatoeba.tsv`](https://github.com/mosuka/litsea/blob/main/resources/train/README.md) | `UD_Arabic-PUD` |
+| アフリカーンス語 | UD Afrikaans-AfriBooms と、[`resources/train/afrikaans_wikipedia.tsv`、`afrikaans_tatoeba.tsv`](https://github.com/mosuka/litsea/blob/main/resources/train/README.md) | `UD_Afrikaans-AfriBooms` |
 
 ラオ語には、このような UD ツリーバンクがありません。ラオ語のモデルは代わりに
 HVULao_NLP で学習しています（[UD ツリーバンクではないデータセット](#ud-ツリーバンクではないデータセット)を参照）。
@@ -70,7 +73,7 @@ HVULao_NLP で学習しています（[UD ツリーバンクではないデー�
 conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l ja -o /tmp)
 ```
 
-対応言語: `ja`（日本語、デフォルト）、`ko`（韓国語）、`zh`（中国語、UD Chinese-GSD）、`zh-hans`（中国語、UD Chinese-GSDSimp）、`en`（英語）、`th`（タイ語、UD Thai-TUD）、`lzh`（古典中国語、UD Classical_Chinese-Kyoto）、`vi`（ベトナム語、UD Vietnamese-VTB）、`yue`（広東語、UD Cantonese-HK）、`fr`（フランス語、UD French-GSD）、`fr-parisstories`（フランス語、UD French-ParisStories）、`fr-rhapsodie`（フランス語、UD French-Rhapsodie）、`es`（スペイン語、UD Spanish-AnCora）、`es-gsd`（スペイン語、UD Spanish-GSD）、`pt`（ポルトガル語、UD Portuguese-Porttinari）、`pt-bosque`（ポルトガル語、UD Portuguese-Bosque）、`pt-petrogold`（ポルトガル語、UD Portuguese-PetroGold）、`pt-portjur`（ポルトガル語、UD Portuguese-PortJur）、`pt-dantestocks`（ポルトガル語、UD Portuguese-DANTEStocks）、`pt-alienista`（ポルトガル語、UD Portuguese-Alienista）、`ru`（ロシア語、UD Russian-GSD）、`ru-taiga`（ロシア語、UD Russian-Taiga。train split は `train-a` から `train-e` までの 5 つのファイルに分かれていて、出力するのは最初のファイルのパス）、`de`（ドイツ語、UD German-GSD）、`de-pud`（ドイツ語、UD German-PUD。test split しかない）、`fa`（ペルシア語、UD Persian-PerDT）、`id`（インドネシア語、UD Indonesian-GSD）、`id-csui`（インドネシア語、UD Indonesian-CSUI）、`id-pud`（インドネシア語、UD Indonesian-PUD。test 分割だけ）、`he`（ヘブライ語、UD Hebrew-IAHLTwiki）、`he-knesset`（ヘブライ語、UD Hebrew-IAHLTknesset）、`tr`（トルコ語、UD Turkish-BOUN）、`tr-framenet`（トルコ語、UD Turkish-FrameNet）、`tr-tourism`（トルコ語、UD Turkish-Tourism）、`tr-pud`（トルコ語、UD Turkish-PUD。test 分割だけ）、`ro`（ルーマニア語、UD Romanian-RRT）、`ro-simonero`（ルーマニア語、UD Romanian-SiMoNERo）、`nl`（オランダ語、UD Dutch-LassySmall）、`nl-alpino`（オランダ語、UD Dutch-Alpino）、`cs`（チェコ語、UD Czech-CAC）、`cs-pud`（チェコ語、UD Czech-PUD。split は test だけ）、`it`（イタリア語、UD Italian-TWITTIRO）、`it-markit`（イタリア語、UD Italian-MarkIT）、`it-parlamint`（イタリア語、UD Italian-ParlaMint）、`it-pud`（イタリア語、UD Italian-PUD。split は test だけ）、`hi`（ヒンディー語、UD Hindi-PUD。split は test だけ）、`ar`（アラビア語、UD Arabic-PUD。split は test だけ）。`-l` を指定しない場合、環境変数 `LANG_CODE` が設定されていれば、その値がデフォルトの `ja` に代わります。`-o` で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。
+対応言語: `ja`（日本語、デフォルト）、`ko`（韓国語）、`zh`（中国語、UD Chinese-GSD）、`zh-hans`（中国語、UD Chinese-GSDSimp）、`en`（英語）、`th`（タイ語、UD Thai-TUD）、`lzh`（古典中国語、UD Classical_Chinese-Kyoto）、`vi`（ベトナム語、UD Vietnamese-VTB）、`yue`（広東語、UD Cantonese-HK）、`fr`（フランス語、UD French-GSD）、`fr-parisstories`（フランス語、UD French-ParisStories）、`fr-rhapsodie`（フランス語、UD French-Rhapsodie）、`es`（スペイン語、UD Spanish-AnCora）、`es-gsd`（スペイン語、UD Spanish-GSD）、`pt`（ポルトガル語、UD Portuguese-Porttinari）、`pt-bosque`（ポルトガル語、UD Portuguese-Bosque）、`pt-petrogold`（ポルトガル語、UD Portuguese-PetroGold）、`pt-portjur`（ポルトガル語、UD Portuguese-PortJur）、`pt-dantestocks`（ポルトガル語、UD Portuguese-DANTEStocks）、`pt-alienista`（ポルトガル語、UD Portuguese-Alienista）、`ru`（ロシア語、UD Russian-GSD）、`ru-taiga`（ロシア語、UD Russian-Taiga。train split は `train-a` から `train-e` までの 5 つのファイルに分かれていて、出力するのは最初のファイルのパス）、`de`（ドイツ語、UD German-GSD）、`de-pud`（ドイツ語、UD German-PUD。test split しかない）、`fa`（ペルシア語、UD Persian-PerDT）、`id`（インドネシア語、UD Indonesian-GSD）、`id-csui`（インドネシア語、UD Indonesian-CSUI）、`id-pud`（インドネシア語、UD Indonesian-PUD。test 分割だけ）、`he`（ヘブライ語、UD Hebrew-IAHLTwiki）、`he-knesset`（ヘブライ語、UD Hebrew-IAHLTknesset）、`tr`（トルコ語、UD Turkish-BOUN）、`tr-framenet`（トルコ語、UD Turkish-FrameNet）、`tr-tourism`（トルコ語、UD Turkish-Tourism）、`tr-pud`（トルコ語、UD Turkish-PUD。test 分割だけ）、`ro`（ルーマニア語、UD Romanian-RRT）、`ro-simonero`（ルーマニア語、UD Romanian-SiMoNERo）、`nl`（オランダ語、UD Dutch-LassySmall）、`nl-alpino`（オランダ語、UD Dutch-Alpino）、`cs`（チェコ語、UD Czech-CAC）、`cs-pud`（チェコ語、UD Czech-PUD。split は test だけ）、`it`（イタリア語、UD Italian-TWITTIRO）、`it-markit`（イタリア語、UD Italian-MarkIT）、`it-parlamint`（イタリア語、UD Italian-ParlaMint）、`it-pud`（イタリア語、UD Italian-PUD。split は test だけ）、`hi`（ヒンディー語、UD Hindi-PUD。split は test だけ）、`ar`（アラビア語、UD Arabic-PUD。split は test だけ）、`af`（アフリカーンス語、UD Afrikaans-AfriBooms）。`-l` を指定しない場合、環境変数 `LANG_CODE` が設定されていれば、その値がデフォルトの `ja` に代わります。`-o` で出力ディレクトリを指定できます（デフォルト: カレントディレクトリ）。
 
 スクリプトは、ツリーバンクの UD リリース r2.19 を clone します。同梱モデルと、`resources/eval/` の gold ファイルを作ったリリースです。ツリーバンクのデフォルトブランチはリリースのたびに進み、リリースどうしでも中身が違います。たとえば r2.18 では Korean-GSD の test split で 3 語の品詞が違っていて、そこから作った韓国語の gold ファイルは `resources/eval/` のものと一致しません。別のリリースのタグを clone するには、`-r r2.18` のように `-r` を指定します。出力ディレクトリにツリーバンクのディレクトリがすでにある場合、スクリプトはそれがそのリリースの checkout のときだけ使い回します。そうでなければ、ディレクトリに手を加えずにエラーで止まります。そのリリースをダウンロードするには、ディレクトリを削除するか、別の `-o` を指定してください。
 
@@ -122,7 +125,7 @@ Litsea は コンパクト な 単語 分割 ソフトウェア です 。
 
 ### 空白保持 TSV コーパス
 
-単語は、上の例のように空白で区切るか、タブで区切ります。空白で区切ったコーパスでは、元のテキストの空白は失われ、学習時には単語が続けて並びます。韓国語、英語、フランス語、スペイン語、ポルトガル語、ロシア語、ドイツ語、ペルシア語、インドネシア語、ヘブライ語、トルコ語、ルーマニア語、オランダ語、チェコ語、イタリア語、ヒンディー語、アラビア語では、最も強力な境界シグナル（韓国語の語節間の空白、ほかの 16 言語の単語間の空白）が失われます。タイ語では句と句の間の空白（UD Thai-TUD の train split の語境界の 11.3%）が、ベトナム語では語と語の間だけでなく語の中にもある音節間の空白が失われます（`sinh viên` が 2 語に分かれてしまいます）。そのため、テキストに空白がある言語（[言語間の違い](../language-support/overview.md#言語間の違い)を参照）のコーパスはタブで区切り、テキストの空白（ツリーバンクの `SpaceAfter` アノテーションから分かります）を 1 つずつ、タグのない単語として残します。`litsea corpus convert` は、既定でこの形式を書き出します。タブを `→` で表すと、次のようになります:
+単語は、上の例のように空白で区切るか、タブで区切ります。空白で区切ったコーパスでは、元のテキストの空白は失われ、学習時には単語が続けて並びます。韓国語、英語、フランス語、スペイン語、ポルトガル語、ロシア語、ドイツ語、ペルシア語、インドネシア語、ヘブライ語、トルコ語、ルーマニア語、オランダ語、チェコ語、イタリア語、ヒンディー語、アラビア語、アフリカーンス語では、最も強力な境界シグナル（韓国語の語節間の空白、ほかの 17 言語の単語間の空白）が失われます。タイ語では句と句の間の空白（UD Thai-TUD の train split の語境界の 11.3%）が、ベトナム語では語と語の間だけでなく語の中にもある音節間の空白が失われます（`sinh viên` が 2 語に分かれてしまいます）。そのため、テキストに空白がある言語（[言語間の違い](../language-support/overview.md#言語間の違い)を参照）のコーパスはタブで区切り、テキストの空白（ツリーバンクの `SpaceAfter` アノテーションから分かります）を 1 つずつ、タグのない単語として残します。`litsea corpus convert` は、既定でこの形式を書き出します。タブを `→` で表すと、次のようになります:
 
 ```text
 I/PRON→ →do/AUX→n't/PART→ →know/VERB→./PUNCT
@@ -151,6 +154,8 @@ issue #476 と[トルコ語](../language-support/turkish.md#切り方を揃え�
 UD Hindi-PUD には、一部の略語（`डॉ.`）、範囲（`2009-10`）、金額（`$100`）に 2 通りの切り方があり、`-l hindi` で揃えます。issue #539 と[ヒンディー語](../language-support/hindi.md#切り方を揃える)を参照してください。
 
 UD Arabic-PUD には、続けて書く語（`بما`、`فيما`）、冠詞の付いた数（`الـ84`）、略語（`د.`）に 2 通りの切り方があり、`-l arabic` で揃えます。issue #540 と[アラビア語](../language-support/arabic.md#切り方を揃える)を参照してください。
+
+UD Afrikaans-AfriBooms は、空白を含む 2 つの数を除いて、切り方が揃っています。ただし、数が `SYM`、頭字語が `X` など、UD の定義と違う品詞があり、`-l afrikaans` で直します。issue #422 と[アフリカーンス語](../language-support/afrikaans.md#ツリーバンクの品詞)を参照してください。
 
 ## ツリーバンクにないもの
 
@@ -278,7 +283,7 @@ litsea corpus join en_augmented.tsv en_joined.tsv
 [オランダ語](../language-support/dutch.md#略語と文末)、
 [チェコ語](../language-support/czech.md#略語などのために加える文)、
 [イタリア語](../language-support/italian.md#略語などのために加える文)を参照）。
-ペルシア語（issue #463）、ヘブライ語（issue #442）、ヒンディー語（issue #539）、アラビア語（issue #540）のモデルのコーパスは、一部の文をつないでいますが、文は
+ペルシア語（issue #463）、ヘブライ語（issue #442）、ヒンディー語（issue #539）、アラビア語（issue #540）、アフリカーンス語（issue #422）のモデルのコーパスは、一部の文をつないでいますが、文は
 足していません。
 
 次の表は、この 2 つの手順を使わない場合と使った場合（韓国語は文をつなぐだけ）の、
@@ -405,6 +410,10 @@ scripts/corpus/corpus_tibetan.py --pos "$tib" tibetan_corpus_pos.tsv
 アラビア語のモデルも同じ方法で学習しています（issue #540）。使う文は `resources/train/arabic_wikipedia.tsv` と
 `arabic_tatoeba.tsv` で、品詞だけでなく語の切り方も言語モデルで付けました。`scripts/corpus/corpus_arabic.py` で
 作りました。[アラビア語](../language-support/arabic.md#品詞を付けた文)を参照してください。
+
+アフリカーンス語のモデルも同じ方法で学習しています（issue #422）。使う文は `resources/train/afrikaans_wikipedia.tsv` と
+`afrikaans_tatoeba.tsv` です。ここでは、言語モデルの学習に、リポジトリに置いていない 2 つ目のコーパスも使いました。
+`scripts/corpus/corpus_afrikaans.py` で作りました。[アフリカーンス語](../language-support/afrikaans.md#品詞を付けた文)を参照してください。
 
 ## Wikipedia ダンプからのコーパス作成
 

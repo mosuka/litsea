@@ -153,6 +153,7 @@ pub fn corpus(language: Language) -> &'static str {
         "italian" => "le_avventure_di_pinocchio.txt",
         "hindi" => "chandrakanta_santati.txt",
         "arabic" => "al_ajniha_al_mutakassira.txt",
+        "afrikaans" => "kampstories.txt",
         _ => panic!("no benchmark corpus for {language}: add it to {}", file!()),
     }
 }

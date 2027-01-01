@@ -91,6 +91,9 @@ pub enum PyLanguage {
     /// Arabic (`"arabic"` or `"ar"`).
     #[pyo3(name = "ARABIC")]
     Arabic,
+    /// Afrikaans (`"afrikaans"` or `"af"`).
+    #[pyo3(name = "AFRIKAANS")]
+    Afrikaans,
 }
 
 #[pymethods]
@@ -173,6 +176,7 @@ impl From<PyLanguage> for Language {
             PyLanguage::Italian => Language::Italian,
             PyLanguage::Hindi => Language::Hindi,
             PyLanguage::Arabic => Language::Arabic,
+            PyLanguage::Afrikaans => Language::Afrikaans,
         }
     }
 }
@@ -217,6 +221,7 @@ impl From<Language> for PyLanguage {
             Language::Italian => PyLanguage::Italian,
             Language::Hindi => PyLanguage::Hindi,
             Language::Arabic => PyLanguage::Arabic,
+            Language::Afrikaans => PyLanguage::Afrikaans,
             _ => PyLanguage::Japanese,
         }
     }
