@@ -5,6 +5,7 @@
 //! tables of `crate::packed_model` and `crate::packed_two_stage`, which it
 //! compiles from the weights of the model.
 
+use crate::emoji::{for_each_inner_gap, has_joiner};
 use crate::error::{LitseaError, Result};
 #[cfg(test)]
 use crate::features::FeatureWriter;
@@ -31,6 +32,10 @@ const FORCE_B: u8 = 1;
 /// `SegmentBuffer::forced` value: a user-dictionary occurrence forbids a
 /// boundary here (a character inside the word).
 const FORCE_O: u8 = 2;
+/// No boundary in the output, as the gap is inside an emoji (#591). The tag
+/// history gets the decision of the model all the same, so the rule changes
+/// no other gap.
+const FORCE_JOIN: u8 = 3;
 
 /// Reusable scratch and output storage for
 /// [`Segmenter::segment_into`] and [`Segmenter::segment_with_pos_into`], the
@@ -65,6 +70,9 @@ pub struct SegmentBuffer {
     /// `crate::normalize::nfc_with_starts`) and the text of a word must be
     /// read from `char_codes`.
     rewritten: bool,
+    /// Whether every character of the sentence has `STABLE_BIT`, so that none
+    /// makes an emoji of several characters (#591).
+    stable: bool,
     /// Per-position static-pass score accumulator.
     static_scores: Vec<f64>,
     /// Boundary-tag scratch for the sequential pass (unused on the
@@ -74,8 +82,8 @@ pub struct SegmentBuffer {
     /// indices, in start order (#263). Untouched without a dictionary.
     candidates: Vec<(usize, usize)>,
     /// Forced decision per context index (`FORCE_NONE` / `FORCE_B` /
-    /// `FORCE_O`) from the user dictionary (#263). Only filled when a
-    /// sentence contains a dictionary occurrence.
+    /// `FORCE_O`) from the user dictionary (#263) and for emoji of several
+    /// characters (#591). Only filled when a sentence has one of the two.
     forced: Vec<u8>,
     /// Unconstrained sequential-pass scores, scratch for the user
     /// dictionary's gate on tag-dependent models (#263).
@@ -383,6 +391,41 @@ fn force_space_boundaries(
         },
     );
     any
+}
+
+/// Forbids a boundary inside an emoji of several characters (#591). A gap that
+/// is already forced, by the user dictionary or next to a space, keeps its
+/// decision.
+///
+/// # Arguments
+/// * `char_codes` - The sentence's character codes, sentinels included.
+/// * `forced` - The forced decision of each position; reset to no
+///   decision first unless `has_forced`.
+/// * `has_forced` - Whether `forced` already holds decisions of the sentence.
+///
+/// # Returns
+/// Whether `forced` holds decisions of the sentence now.
+// Out of line for the reason given at `add_qw_scores`.
+#[inline(never)]
+fn force_whole_emoji(char_codes: &[u32], forced: &mut Vec<u8>, has_forced: bool) -> bool {
+    let codes = &char_codes[3..char_codes.len() - 3];
+    if !has_joiner(codes) {
+        return has_forced;
+    }
+    if !has_forced {
+        forced.clear();
+        forced.resize(char_codes.len(), FORCE_NONE);
+    }
+    let chars = codes
+        .iter()
+        .map(|&code| char::from_u32(code).unwrap_or(char::REPLACEMENT_CHARACTER));
+    for_each_inner_gap(chars, |index| {
+        let slot = &mut forced[index + 3];
+        if *slot == FORCE_NONE {
+            *slot = FORCE_JOIN;
+        }
+    });
+    true
 }
 
 /// Computes the flip ratio of a user-dictionary occurrence (#263).
@@ -695,7 +738,8 @@ impl Segmenter {
         // clearing it over the whole sentence keeps the loop above as cheap
         // as a plain type lookup.
         let real = &mut buf.type_ids[3..];
-        let nfc = real.iter().fold(STABLE_BIT, |all, &entry| all & entry) != 0
+        buf.stable = real.iter().fold(STABLE_BIT, |all, &entry| all & entry) != 0;
+        let nfc = buf.stable
             || is_nfc_marked(buf.char_codes[3..].iter().zip(real.iter()).map(|(&code, &entry)| {
                 let ch = char::from_u32(code).unwrap_or(char::REPLACEMENT_CHARACTER);
                 (ch, entry & STABLE_BIT != 0)
@@ -1138,6 +1182,10 @@ impl Segmenter {
                 has_forced = force_space_boundaries(space, type_ids, &mut buf.forced, has_forced);
             }
 
+            if !buf.stable {
+                has_forced = force_whole_emoji(char_codes, &mut buf.forced, has_forced);
+            }
+
             let ranges = &mut buf.ranges;
             let mut word_start = 0usize; // real-character index
             if packed.has_tag_features {
@@ -1156,12 +1204,10 @@ impl Segmenter {
                             FORCE_O => false,
                             _ => tag_score(i, p1, p2, p3) >= 0.0,
                         };
-                        if boundary {
+                        tags.push(if boundary { TAG_B } else { TAG_O });
+                        if boundary && forced[i] != FORCE_JOIN {
                             ranges.push((char_starts[word_start], char_starts[i - 3]));
                             word_start = i - 3;
-                            tags.push(TAG_B);
-                        } else {
-                            tags.push(TAG_O);
                         }
                     }
                 } else {
@@ -1184,7 +1230,7 @@ impl Segmenter {
                 for i in 4..=hi {
                     let boundary = match forced[i] {
                         FORCE_B => true,
-                        FORCE_O => false,
+                        FORCE_O | FORCE_JOIN => false,
                         _ => bias + static_scores[i] >= 0.0,
                     };
                     if boundary {
@@ -1234,6 +1280,10 @@ impl Segmenter {
             model.words().binary_search_by(|word| word.as_str().cmp(part)).is_ok()
         };
         let bias = model.bias();
+        // No boundary inside an emoji of several characters (#591).
+        let mut inner_gaps = Vec::new();
+        let real = chars[3..chars.len() - 3].iter().flat_map(|c| c.chars());
+        for_each_inner_gap(real, |index| inner_gaps.push(index + 3));
         // Joint decision of the two gaps around a space (#333), on
         // pointwise models: every margin first, then the ties.
         let joint = self.language.joint_spaces() && !self.packed.has_tag_features;
@@ -1261,6 +1311,9 @@ impl Segmenter {
                     Tie::Boundary(g) => margins[g] = margins[g].max(0.0),
                 },
             );
+            for &gap in &inner_gaps {
+                margins[gap] = f64::NEG_INFINITY;
+            }
             let mut result = Vec::new();
             let mut word = chars[3].to_string();
             for (i, ch) in chars.iter().enumerate().take(n - 3).skip(4) {
@@ -1299,11 +1352,10 @@ impl Segmenter {
             writer.write_attributes(i, &tags, &chars, &types, &known, &mut |attr| {
                 score += model.weight(attr);
             });
-            if forced_boundary[i] || score >= 0.0 {
+            let boundary = forced_boundary[i] || score >= 0.0;
+            tags.push(if boundary { "B" } else { "O" });
+            if boundary && !inner_gaps.contains(&i) {
                 result.push(std::mem::take(&mut word));
-                tags.push("B");
-            } else {
-                tags.push("O");
             }
             word.push_str(ch);
         }
@@ -1507,7 +1559,7 @@ mod tests {
         assert_eq!(segmenter.char_type('\''), "Q"); // Apostrophe
         assert_eq!(segmenter.char_type('.'), "P"); // Punctuation
         assert_eq!(segmenter.char_type('5'), "N"); // Digit
-        assert_eq!(segmenter.char_type('字'), "O"); // Other
+        assert_eq!(segmenter.char_type('字'), "U"); // Another script
     }
 
     #[test]
@@ -1521,7 +1573,7 @@ mod tests {
         assert_eq!(segmenter.char_type(' '), "W"); // Space
         assert_eq!(segmenter.char_type('๕'), "N"); // Thai digit
         assert_eq!(segmenter.char_type('ฯ'), "P"); // Paiyannoi
-        assert_eq!(segmenter.char_type('字'), "O"); // Other
+        assert_eq!(segmenter.char_type('字'), "A"); // Another script
     }
 
     #[test]
@@ -1574,8 +1626,8 @@ mod tests {
         assert_eq!(segmenter.char_type(' '), "W"); // Space
         assert_eq!(segmenter.char_type('໕'), "N"); // Lao digit
         assert_eq!(segmenter.char_type('ໆ'), "P"); // Ko la
-        assert_eq!(segmenter.char_type('ก'), "O"); // Thai letter
-        assert_eq!(segmenter.char_type('字'), "O"); // Other
+        assert_eq!(segmenter.char_type('ก'), "A"); // Another script
+        assert_eq!(segmenter.char_type('字'), "A"); // Another script
     }
 
     #[test]
@@ -1591,8 +1643,8 @@ mod tests {
         assert_eq!(segmenter.char_type('།'), "P"); // Shad
         assert_eq!(segmenter.char_type(' '), "W"); // Space
         assert_eq!(segmenter.char_type('༣'), "N"); // Tibetan digit
-        assert_eq!(segmenter.char_type('ก'), "O"); // Thai letter
-        assert_eq!(segmenter.char_type('字'), "O"); // Other
+        assert_eq!(segmenter.char_type('ก'), "A"); // Another script
+        assert_eq!(segmenter.char_type('字'), "A"); // Another script
     }
 
     #[test]
@@ -1608,7 +1660,7 @@ mod tests {
         assert_eq!(segmenter.char_type('\u{202F}'), "W"); // Narrow no-break space
         assert_eq!(segmenter.char_type('\u{2019}'), "Q"); // Apostrophe
         assert_eq!(segmenter.char_type('7'), "N"); // Digit
-        assert_eq!(segmenter.char_type('字'), "O"); // Other
+        assert_eq!(segmenter.char_type('字'), "U"); // Another script
     }
 
     #[test]
@@ -1625,7 +1677,7 @@ mod tests {
         assert_eq!(segmenter.char_type('\u{00A0}'), "W"); // No-break space
         assert_eq!(segmenter.char_type('\u{2019}'), "Q"); // Apostrophe
         assert_eq!(segmenter.char_type('7'), "N"); // Digit
-        assert_eq!(segmenter.char_type('字'), "O"); // Other
+        assert_eq!(segmenter.char_type('字'), "U"); // Another script
     }
 
     #[test]
@@ -1640,7 +1692,7 @@ mod tests {
         assert_eq!(segmenter.char_type('\u{00A0}'), "W"); // No-break space
         assert_eq!(segmenter.char_type('\u{2019}'), "Q"); // Apostrophe
         assert_eq!(segmenter.char_type('7'), "N"); // Digit
-        assert_eq!(segmenter.char_type('字'), "O"); // Other
+        assert_eq!(segmenter.char_type('字'), "U"); // Another script
     }
 
     #[test]
@@ -1656,7 +1708,7 @@ mod tests {
         assert_eq!(segmenter.char_type('\''), "Q"); // Apostrophe
         assert_eq!(segmenter.char_type('\u{2019}'), "Q"); // Curly apostrophe
         assert_eq!(segmenter.char_type('7'), "N"); // Digit
-        assert_eq!(segmenter.char_type('字'), "O"); // Other
+        assert_eq!(segmenter.char_type('字'), "U"); // Another script
     }
 
     #[test]
@@ -1673,7 +1725,7 @@ mod tests {
         assert_eq!(segmenter.char_type('„'), "P"); // Low quotation mark
         assert_eq!(segmenter.char_type('\u{00A0}'), "W"); // No-break space
         assert_eq!(segmenter.char_type('7'), "N"); // Digit
-        assert_eq!(segmenter.char_type('字'), "O"); // Other
+        assert_eq!(segmenter.char_type('字'), "U"); // Another script
     }
 
     #[test]
@@ -1688,11 +1740,11 @@ mod tests {
         assert_eq!(segmenter.char_type('-'), "P"); // Hyphen
         assert_eq!(segmenter.char_type('»'), "P"); // Guillemet
         assert_eq!(segmenter.char_type('№'), "O"); // Numero sign
-        assert_eq!(segmenter.char_type('\u{0301}'), "O"); // Stress mark
+        assert_eq!(segmenter.char_type('\u{0301}'), "A"); // Stress mark
         assert_eq!(segmenter.char_type('\u{00A0}'), "W"); // No-break space
         assert_eq!(segmenter.char_type('\u{2019}'), "Q"); // Apostrophe
         assert_eq!(segmenter.char_type('7'), "N"); // Digit
-        assert_eq!(segmenter.char_type('字'), "O"); // Other
+        assert_eq!(segmenter.char_type('字'), "U"); // Another script
     }
 
     #[test]
@@ -1747,7 +1799,7 @@ mod tests {
     /// `segment`, which slice the input, are compared in NFC. (None of the
     /// sentences has a Vietnamese tone mark that `segment` would move.)
     fn assert_segment_matches_reference(segmenter: &Segmenter, sentences: &[&str]) {
-        for sentence in sentences {
+        for sentence in sentences.iter().chain(&MIXED_SENTENCES) {
             let tokens: Vec<String> =
                 segmenter.segment(sentence).iter().map(|t| t.nfc().collect()).collect();
             let nfc: String = sentence.nfc().collect();
@@ -1757,7 +1809,30 @@ mod tests {
                 "packed segment() diverged from the string-keyed reference for {sentence:?}"
             );
         }
+        // No model cuts an emoji of several characters (#591).
+        for emoji in EMOJI {
+            for sentence in
+                [emoji.to_string(), format!("a {emoji} b"), format!("字{emoji}{emoji}。")]
+            {
+                let tokens = segmenter.segment(&sentence);
+                let whole = tokens.iter().map(|token| token.matches(emoji).count()).sum::<usize>();
+                assert_eq!(whole, sentence.matches(emoji).count(), "{sentence}: {tokens:?}");
+            }
+        }
     }
+
+    /// Emoji of several characters: a skin tone, a variation selector, a
+    /// keycap, a flag, and parts with joiners between them.
+    const EMOJI: [&str; 6] = ["👍🏽", "❤️", "1️⃣", "🇯🇵", "👨‍👩‍👧", "🏳️‍🌈"];
+
+    /// Sentences for the models of every language: words of other scripts,
+    /// emoji and other symbols (#591).
+    const MIXED_SENTENCES: [&str; 4] = [
+        "Сергей Иванов, Δημήτρης и שרה 서울에서 서울 मुंबई কলকাতা สวัสดี ጤና",
+        "👍🏽👍 🇯🇵🇫🇷 1️⃣2️⃣ 👨‍👩‍👧! ❤️ 🏳️‍🌈. ✓ →← €5 ℃ 🅰",
+        "佐々木さんはDvořákとΔημήτρηςが好き👍🏽。",
+        "ශ්‍රී ලංකා. श्‍। \u{200D}a \u{FE0F} 🇯",
+    ];
 
     #[test]
     fn test_segment_differential_japanese_models() {
@@ -3205,6 +3280,8 @@ mod tests {
             "東京都に住んでいます。価格は1000円です。これはテストです。",
             "字",
             "こんにちは",
+            "これは👍🏽です。",
+            "これは本👍🏽です。",
             "東京都に住んでいます。価格は1000円です。これはテストです。",
             "",
             "私の猫は可愛い。",
@@ -3742,6 +3819,29 @@ mod tests {
     }
 
     #[test]
+    fn test_emoji_leaves_other_gaps_alone() {
+        // The model puts a boundary inside the emoji and joins what comes after
+        // one. The first is not in the output, and still decides the gap after
+        // the emoji (#591).
+        let segmenter = synthetic_segmenter(Language::Japanese, AFTER_B_JOINS);
+        assert_eq!(segment_checked(&segmenter, "👍🏽あい"), vec!["👍🏽あ", "い"]);
+    }
+
+    #[test]
+    fn test_user_dictionary_before_emoji() {
+        // No model cuts inside an emoji (#591), and a word of the user
+        // dictionary may end there.
+        let text = "あ👍🏽い";
+        let segmenter = synthetic_segmenter(Language::Japanese, SPLIT_ALL);
+        assert_eq!(segment_checked(&segmenter, text), vec!["あ", "👍🏽", "い"]);
+        let segmenter = with_dictionary(SPLIT_ALL, &["あ👍"], None);
+        assert_eq!(segment_checked(&segmenter, text), vec!["あ👍", "🏽", "い"]);
+        // A word elsewhere leaves the emoji whole.
+        let segmenter = with_dictionary(SPLIT_ALL, &["いう"], None);
+        assert_eq!(segment_checked(&segmenter, "あ👍🏽いう"), vec!["あ", "👍🏽", "いう"]);
+    }
+
+    #[test]
     fn test_user_dictionary_ignores_single_characters() {
         let dictionary = dictionary(&["あ", "い"], None);
         assert!(dictionary.is_empty());
@@ -4182,7 +4282,7 @@ mod tests {
         check(
             "Marathi endings",
             split(Language::Marathi, &["घर"], None, "घर घरात घरः घर\u{200D}"),
-            &["घर", " ", "घ", "र", "ा", "त", " ", "घ", "र", "ः", " ", "घ", "र", "\u{200D}"],
+            &["घर", " ", "घ", "र", "ा", "त", " ", "घ", "र", "ः", " ", "घ", "र\u{200D}"],
         );
         check(
             "Marathi marks",

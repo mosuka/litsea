@@ -7,8 +7,8 @@ Litsea supports word segmentation and POS tagging of Classical Chinese
 
 In Kyoto nearly every word is one character: 361,465 of the 374,560 words
 of the train split (96.50%). The modern Chinese models do not fit this
-text. On the Kyoto test split, `chinese.model` scores 45.18% Word F1 and
-`chinese_pos.model` 44.13% Word F1 and 18.38% Tagged Word F1, while
+text. On the Kyoto test split, `chinese.model` scores 44.37% Word F1 and
+`chinese_pos.model` 44.57% Word F1 and 18.38% Tagged Word F1, while
 cutting after every character scores 95.35%.
 
 ## Character Types
@@ -22,8 +22,8 @@ the 36 most frequent one-character words of the train split tagged
 changed the held-out Word F1 by +0.01 points (standard error 0.03; see
 [How the Settings Were Chosen](#how-the-settings-were-chosen)).
 
-As in every language, a character above U+FFFF is `O`. Classifying the
-CJK ideographs above U+FFFF as `X` was not tried: the dev split has 9
+As in Chinese, an ideograph above U+FFFF is `O`. Classifying these as
+`X` was not tried: the dev split has 9
 words with such a character.
 
 ## Feature Templates
@@ -90,16 +90,16 @@ for the settings of the bundled models:
 
 | Work | Words | Segmentation Word F1 | POS Word F1 | POS Tagged Word F1 |
 |------|------:|---------------------:|------------:|-------------------:|
-| 禮記 | 91,133 | 99.07% | 99.07% | 85.00% |
-| 孟子 | 23,910 | 98.70% | 98.56% | 87.48% |
-| 論語 | 10,460 | 98.28% | 98.15% | 86.10% |
-| 十八史略 | 95,623 | 92.34% | 92.10% | 74.18% |
-| 戰國策 | 117,263 | 97.44% | 97.23% | 85.88% |
-| 楚辭 | 10,576 | 97.75% | 97.81% | 79.01% |
-| 唐詩三百首 | 21,229 | 96.11% | 96.21% | 80.74% |
-| 金剛般若波羅蜜經 | 4,366 | 81.59% | 81.65% | 67.27% |
+| 禮記 | 91,133 | 99.10% | 99.03% | 84.93% |
+| 孟子 | 23,910 | 98.75% | 98.51% | 87.45% |
+| 論語 | 10,460 | 98.28% | 98.04% | 86.04% |
+| 十八史略 | 95,623 | 92.38% | 92.09% | 74.27% |
+| 戰國策 | 117,263 | 97.43% | 97.23% | 85.86% |
+| 楚辭 | 10,576 | 97.76% | 97.81% | 78.82% |
+| 唐詩三百首 | 21,229 | 96.04% | 96.17% | 80.53% |
+| 金剛般若波羅蜜經 | 4,366 | 81.81% | 81.66% | 67.54% |
 
-The means over the 8 works are 95.16% (segmentation), 95.10% and 80.71%
+The means over the 8 works are 95.19% (segmentation), 95.07% and 80.68%
 (POS). Expect a figure in this range, not the test score, on text from
 elsewhere.
 
@@ -137,6 +137,15 @@ Other marks and contexts give other tags, and “, the one mark tagged
 子/NOUN 曰/VERB “/PUNCT 學/VERB 而/CCONJ 時/NOUN 習/VERB 之/PRON ”/NOUN
 ```
 
+## Words of Other Scripts
+
+Kyoto's text has no letter of another script, and the models cut such words into single
+letters: in a test with 12 other scripts, none of them stayed whole. `litsea corpus
+augment` therefore adds 100 sentences with a made-up word, such as `Ухнп`, in the place of
+a noun or a name. With them, `classical_chinese.model` keeps 99.9% of the words of the
+test whole, and `classical_chinese_pos.model` all of them (issue #591; see [Words of Other
+Scripts](overview.md#words-of-other-scripts)).
+
 ## Pre-trained Models
 
 Both models are trained on the train split of UD Classical_Chinese-Kyoto
@@ -148,7 +157,7 @@ the estimate for other text.
 ### classical_chinese.model
 
 - **Training corpus**: the train split, as sentences followed by
-  paragraphs
+  paragraphs, and 100 sentences with a word of another script (78,729 lines)
 - **Training options**: tag-free, the base templates only, 20 epochs of
   Averaged Perceptron training, collapsed to one weight per feature,
   pruned to the top 20,000 features by `|weight|` and trained again with
@@ -156,23 +165,23 @@ the estimate for other text.
   [Build the Models](#build-the-models). With
   40,000 features and no second training, before issue #504, the LODO score
   was 95.21%
-- **Word F1 (LODO)**: 95.16% (81.59% to 99.07% per work)
-- **Word F1 (dev)**: 95.24% per sentence, 95.02% per paragraph
-- **Word F1 (test)**: 98.25% per sentence, 98.12% per paragraph
-- **Boundary F1 (test)**: 99.26% per sentence, 99.36% per paragraph
-- **File size**: ~564 KB
+- **Word F1 (LODO)**: 95.19% (81.81% to 99.10% per work)
+- **Word F1 (dev)**: 95.17% per sentence, 95.07% per paragraph
+- **Word F1 (test)**: 98.32% per sentence, 98.21% per paragraph
+- **Boundary F1 (test)**: 99.29% per sentence, 99.39% per paragraph
+- **File size**: ~567 KB
 
 ### classical_chinese_pos.model
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `balanced`, 7 epochs
-- **Word F1 / Tagged Word F1 (LODO)**: 95.10% / 80.71% (67.27% to 87.48%
+- **Word F1 / Tagged Word F1 (LODO)**: 95.07% / 80.68% (67.54% to 87.45%
   tagged per work)
-- **Word F1 / Tagged Word F1 (dev)**: 94.56% / 84.30% per sentence,
-  94.45% / 83.09% per paragraph
-- **Word F1 / Tagged Word F1 (test)**: 98.04% / 87.83% per sentence,
-  98.02% / 86.58% per paragraph
-- **File size**: ~5.8 MB
+- **Word F1 / Tagged Word F1 (dev)**: 94.61% / 84.27% per sentence,
+  94.47% / 83.03% per paragraph
+- **Word F1 / Tagged Word F1 (test)**: 98.03% / 87.72% per sentence,
+  98.02% / 86.50% per paragraph
+- **File size**: ~5.9 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#classical_chinese_posmodel)
 
 ## Build the Models
@@ -206,12 +215,15 @@ kyoto=$(bash scripts/corpus/download_udtreebank.sh -l lzh -o data/classical_chin
 ### 3. Make the Corpus
 
 The corpus is the sentences of the train split followed by its paragraphs (see
-[Sentences and Paragraphs](#sentences-and-paragraphs)):
+[Sentences and Paragraphs](#sentences-and-paragraphs)).
+[`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment) adds 100 sentences
+with [words of other scripts](#words-of-other-scripts):
 
 ```sh
-litsea corpus convert --format space "$kyoto" data/classical_chinese/sentences.txt
-litsea corpus convert --format space --paragraphs "$kyoto" data/classical_chinese/paragraphs.txt
-cat data/classical_chinese/sentences.txt data/classical_chinese/paragraphs.txt > data/classical_chinese/corpus.txt
+litsea corpus convert "$kyoto" data/classical_chinese/sentences.tsv
+litsea corpus convert --paragraphs "$kyoto" data/classical_chinese/paragraphs.tsv
+cat data/classical_chinese/sentences.tsv data/classical_chinese/paragraphs.tsv > data/classical_chinese/converted.tsv
+litsea corpus augment -l classical_chinese data/classical_chinese/converted.tsv data/classical_chinese/corpus.tsv
 ```
 
 ### 4. Train the Models
@@ -220,8 +232,8 @@ The first command makes the segmentation model, the second the model that also
 tags the words:
 
 ```sh
-litsea train -l classical_chinese --epochs 20 --tag-free --prune 20000 data/classical_chinese/corpus.txt data/classical_chinese/classical_chinese.model
-litsea train -l classical_chinese --pos --epochs 7 --stage2-features balanced data/classical_chinese/corpus.txt data/classical_chinese/classical_chinese_pos.model
+litsea train -l classical_chinese --epochs 20 --tag-free --prune 20000 data/classical_chinese/corpus.tsv data/classical_chinese/classical_chinese.model
+litsea train -l classical_chinese --pos --epochs 7 --stage2-features balanced data/classical_chinese/corpus.tsv data/classical_chinese/classical_chinese_pos.model
 ```
 
 ### 5. Segment a Text

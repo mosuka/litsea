@@ -91,9 +91,9 @@ conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l ja -o /tmp)
 conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l en -o /tmp)
 litsea corpus convert "$conllu_file" en_corpus.tsv
 
-# 日本語など、空白のないテキスト
-conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l ja -o /tmp)
-litsea corpus convert --format space "$conllu_file" ja_corpus.txt
+# 中国語など、空白のないテキスト
+conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l zh -o /tmp)
+litsea corpus convert --format space "$conllu_file" zh_hant_corpus.txt
 ```
 
 複数のファイルは、渡した順に 1 つのコーパスになります。たとえば中国語のモデルは、繁体字と簡体字の両方のツリーバンクで学習しています:
@@ -136,7 +136,7 @@ Litsea は コンパクト な 単語 分割 ソフトウェア です 。
 I/PRON→ →do/AUX→n't/PART→ →know/VERB→./PUNCT
 ```
 
-空白を入れずに書く言語では、残す空白がないので `--format space` を使います。
+空白を入れずに書く言語では、`--format space` を付けると、失うものがほとんどなく、読みやすいコーパスになります。「ほとんど」と書いたのは、そうしたテキストにも空白が少しあり、その多くがラテン文字の語の間にあるためです。空白がなくなると、2 つの語は途中で切れる 1 語のように並び、モデルは `Shakespeare` を 2 語に切ります。そのため、日本語のモデルのコーパスでは空白を残します（issue #591。[日本語](../language-support/japanese.md#学習コーパス)を参照）。`litsea corpus augment` にも、タブで区切ったコーパスが必要です。
 
 ### 複数語トークン
 
@@ -351,9 +351,9 @@ SE 0.03）、ParisStories での `french_pos.model`（0.06、SE 0.05）、UD Spa
 
 ```sh
 conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l lzh -o /tmp)
-litsea corpus convert --format space "$conllu_file" lzh_sentences.txt
-litsea corpus convert --format space --paragraphs "$conllu_file" lzh_paragraphs.txt
-litsea train -l classical_chinese --epochs 20 lzh_sentences.txt lzh_paragraphs.txt my.model
+litsea corpus convert "$conllu_file" lzh_sentences.tsv
+litsea corpus convert --paragraphs "$conllu_file" lzh_paragraphs.tsv
+litsea train -l classical_chinese --epochs 20 lzh_sentences.tsv lzh_paragraphs.tsv my.model
 ```
 
 ## test 分割しかないツリーバンク

@@ -93,9 +93,9 @@ The script clones UD release r2.19 of the treebank, the release that the bundled
 conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l en -o /tmp)
 litsea corpus convert "$conllu_file" en_corpus.tsv
 
-# Text without spaces, such as Japanese
-conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l ja -o /tmp)
-litsea corpus convert --format space "$conllu_file" ja_corpus.txt
+# Text without spaces, such as Chinese
+conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l zh -o /tmp)
+litsea corpus convert --format space "$conllu_file" zh_hant_corpus.txt
 ```
 
 Several files become one corpus, in the order given. The Chinese models, for
@@ -153,8 +153,13 @@ tab:
 I/PRON→ →do/AUX→n't/PART→ →know/VERB→./PUNCT
 ```
 
-For a language written without spaces, use `--format space`: there is no
-spacing to preserve.
+For a language written without spaces, `--format space` gives a corpus that is easier to
+read, and loses little. Little, since such text has a few spaces too, most of them between
+words in Latin letters. Without them, two such words stand next to each other like one that
+is cut, and the models cut `Shakespeare` into two words. The corpus of the Japanese models
+therefore keeps the spaces (issue #591; see
+[Japanese](../language-support/japanese.md#training-corpus)). `litsea corpus augment` also
+needs a corpus with tabs.
 
 ### Multiword Tokens
 
@@ -553,9 +558,9 @@ paragraphs (issue #334; see
 
 ```sh
 conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l lzh -o /tmp)
-litsea corpus convert --format space "$conllu_file" lzh_sentences.txt
-litsea corpus convert --format space --paragraphs "$conllu_file" lzh_paragraphs.txt
-litsea train -l classical_chinese --epochs 20 lzh_sentences.txt lzh_paragraphs.txt my.model
+litsea corpus convert "$conllu_file" lzh_sentences.tsv
+litsea corpus convert --paragraphs "$conllu_file" lzh_paragraphs.tsv
+litsea train -l classical_chinese --epochs 20 lzh_sentences.tsv lzh_paragraphs.tsv my.model
 ```
 
 ## A Treebank with Only a Test Split

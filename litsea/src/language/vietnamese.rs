@@ -64,7 +64,7 @@ mod tests {
         assert_eq!(lang.char_type('ơ'), "O"); // Latin Extended-B
         assert_eq!(lang.char_type('Đ'), "O"); // Latin Extended-A
         assert_eq!(lang.char_type('ệ'), "O"); // Latin Extended Additional
-        assert_eq!(lang.char_type('\u{0302}'), "O"); // Combining circumflex
+        assert_eq!(lang.char_type('\u{0302}'), "A"); // Combining circumflex
         assert_eq!(lang.char_type(' '), "W"); // Space
         assert_eq!(lang.char_type(','), "P"); // Punctuation
         assert_eq!(lang.char_type('9'), "N"); // Digit

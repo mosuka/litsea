@@ -1,6 +1,6 @@
 //! Korean.
 
-use super::char_class::{OTHER_TYPE_ID, punct_latin_digit};
+use super::char_class::{LATIN_TYPE_ID, OTHER_TYPE_ID, other_script_type_id, punct_latin_digit};
 use super::spec::LanguageSpec;
 use crate::packed_model::TemplateSet;
 
@@ -47,7 +47,8 @@ const TYPE_CODES: &[&str] = &["O", "P", "A", "N", "E", "SN", "SF", "J", "G", "H"
 /// - "G" (8): Hangul Compatibility Jamo (U+3130..U+318F)
 /// - "H" (9): Hanja / CJK Ideographs (U+4E00..U+9FFF)
 /// - "P" / "A" / "N": see [`punct_latin_digit`]
-/// - "O" (0): Other (fallback)
+/// - Letters of other scripts are "A": see [`other_script_type_id`]
+/// - "O" (0): Other (fallback), including the other Jamo and Hanja
 fn korean_char_type_id(c: char) -> u8 {
     match c {
         // Overwhelmingly used as grammatical particles:
@@ -65,7 +66,14 @@ fn korean_char_type_id(c: char) -> u8 {
         '\u{1100}'..='\u{11FF}' => 7, // "J"
         '\u{3130}'..='\u{318F}' => 8, // "G"
         '\u{4E00}'..='\u{9FFF}' => 9, // "H"
-        _ => punct_latin_digit(c).unwrap_or(OTHER_TYPE_ID),
+        // Hangul Jamo Extended-A and -B, and the Hanja outside the basic block
+        '\u{A960}'..='\u{A97F}'
+        | '\u{D7B0}'..='\u{D7FF}'
+        | '\u{2E80}'..='\u{2FFF}'
+        | '\u{3400}'..='\u{4DBF}'
+        | '\u{F900}'..='\u{FAFF}'
+        | '\u{20000}'..='\u{3FFFF}' => OTHER_TYPE_ID,
+        _ => punct_latin_digit(c).unwrap_or_else(|| other_script_type_id(c, LATIN_TYPE_ID)),
     }
 }
 
@@ -104,5 +112,13 @@ mod tests {
         assert_eq!(lang.char_type('A'), "A"); // ASCII
         assert_eq!(lang.char_type('5'), "N"); // Digit
         assert_eq!(lang.char_type('@'), "O"); // Other
+        // The other Jamo and Hanja
+        for c in "\u{A960}\u{D7B0}\u{D7FB}\u{2F00}㐂\u{FA19}𠮟".chars() {
+            assert_eq!(lang.char_type(c), "O", "{c:?}");
+        }
+        // Letters of other scripts, and of Latin ones with diacritics
+        for c in "СδשاकไགกĀéあア々".chars() {
+            assert_eq!(lang.char_type(c), "A", "{c:?}");
+        }
     }
 }

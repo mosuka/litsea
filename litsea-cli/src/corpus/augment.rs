@@ -15,12 +15,14 @@ use super::diacritics::{self, Letters};
 use super::italian;
 use super::mend::{self, Mend};
 use super::numbers::{self, Forms};
+use super::open_ends;
+use super::other_scripts;
 use super::polish;
 use super::punctuation;
 use super::random::Random;
 use super::short_names;
 use super::typeset::{self, Style};
-use super::{Line, lines, parse_fraction, read_spaced, write};
+use super::{Line, lines, parse_fraction, read_spaced, read_unspaced, write};
 
 /// What `augment` does for a language, with the amounts that the bundled
 /// models are trained with.
@@ -49,6 +51,14 @@ struct Recipe {
     /// The share of the sentences that are added again without diacritics, and
     /// the letters that have them.
     diacritics: Option<(f64, &'static Letters)>,
+    /// How many sentences are added with a word of another script, and the mark
+    /// between syllables that half of these words get. The languages that have
+    /// this are written without spaces between the words.
+    other_scripts: Option<(u32, Option<char>)>,
+    /// How many sentences are added without the full stop at their end, and the
+    /// full stop. The languages that have this are written without spaces
+    /// between the words.
+    open_ends: Option<(u32, &'static str)>,
 }
 
 /// Returns what `augment` does for a language, or `None` if it has nothing
@@ -59,6 +69,8 @@ fn recipe(language: Language) -> Option<Recipe> {
     let mut attached: Option<(u32, Additions)> = None;
     let mut short_names: Option<(u32, &'static [Upos])> = None;
     let mut diacritics: Option<(f64, &'static Letters)> = None;
+    let mut other_scripts: Option<(u32, Option<char>)> = None;
+    let mut open_ends: Option<(u32, &'static str)> = None;
     let (punctuation, typeset, abbreviations) = match language {
         // With 600 short names instead of 300, models of eight seeds cut more
         // of the ends after a name in the Spanish, Portuguese and Indonesian
@@ -166,6 +178,24 @@ fn recipe(language: Language) -> Option<Recipe> {
             diacritics = Some((1.0, diacritics::POLISH));
             (None, Some((0.1, typeset::POLISH)), None)
         }
+        // With 100 sentences, models of nine orders of the corpus kept the last
+        // word whole, and the means of their scores on held-out sentences did not
+        // change by more than the noise (issue #591).
+        Language::Japanese => {
+            open_ends = Some((100, "。"));
+            (None, None, None)
+        }
+        // With 100 sentences, models of eight seeds kept nearly every word of other
+        // scripts whole, and the means of their scores on held-out sentences did
+        // not change by more than the noise (issue #591).
+        Language::Thai | Language::ClassicalChinese => {
+            other_scripts = Some((100, None));
+            (None, None, None)
+        }
+        Language::ClassicalTibetan => {
+            other_scripts = Some((100, Some('\u{0F0B}')));
+            (None, None, None)
+        }
         _ => return None,
     };
     Some(Recipe {
@@ -177,6 +207,8 @@ fn recipe(language: Language) -> Option<Recipe> {
         attached,
         short_names,
         diacritics,
+        other_scripts,
+        open_ends,
     })
 }
 
@@ -218,7 +250,8 @@ fn parse_language(text: &str) -> Result<Language, String> {
         - Punctuation next to the words, in some of the sentences of a treebank that has spaces \
         around it (Vietnamese).\n\
         - Titles, initials and other abbreviations with a period, in sentences made from those of \
-        the corpus (all of the languages but Hebrew, Czech and Polish).\n\
+        the corpus (English, French, Spanish, Portuguese, Russian, German, Vietnamese, \
+        Indonesian, Turkish, Romanian, Dutch, Italian).\n\
         - Words attached to others, and more that the treebank does not have, in sentences made from \
         those of the corpus: pronouns \
         and particles (Indonesian), the article of ordinals in digits, the pronoun that a \
@@ -233,7 +266,10 @@ fn parse_language(text: &str) -> Result<Language, String> {
         - Names of two or three letters at the end of a sentence, whose period would otherwise be taken \
         for that of an abbreviation (English, Spanish, Portuguese, German, Indonesian, Italian).\n\
         - The sentences again without diacritics, as they are often typed (Romanian, Czech, \
-        Polish).\n\n\
+        Polish).\n\
+        - Words of other scripts, in sentences made from those of the corpus (Thai, Classical \
+        Chinese, Classical Tibetan).\n\
+        - Sentences without the full stop at their end, as titles and messages are (Japanese).\n\n\
         Without options, the amounts are those of the bundled models. The corpus must be separated \
         by tabs, as `litsea corpus convert` writes it."
 )]
@@ -306,6 +342,16 @@ pub(super) struct AugmentArgs {
     #[arg(long, value_name = "SHARE", value_parser = parse_fraction)]
     without_diacritics: Option<f64>,
 
+    /// Sentences to add with a word of another script (Thai, Classical Chinese,
+    /// Classical Tibetan). The corpus must have tags [default: 100]
+    #[arg(long, value_name = "N")]
+    other_scripts: Option<u32>,
+
+    /// Sentences to add without the full stop at their end (Japanese)
+    /// [default: 100]
+    #[arg(long, value_name = "N")]
+    open_ends: Option<u32>,
+
     /// Seed of the random choices: the same seed gives the same corpus
     #[arg(long, value_name = "N", default_value_t = 0)]
     seed: u64,
@@ -357,6 +403,12 @@ pub(super) fn augment(args: AugmentArgs) -> Result<(), Box<dyn Error>> {
         let languages = languages(|r| r.diacritics.is_some());
         return Err(only_for("without-diacritics", languages).into());
     }
+    if args.other_scripts.is_some() && recipe.other_scripts.is_none() {
+        return Err(only_for("other-scripts", languages(|r| r.other_scripts.is_some())).into());
+    }
+    if args.open_ends.is_some() && recipe.open_ends.is_none() {
+        return Err(only_for("open-ends", languages(|r| r.open_ends.is_some())).into());
+    }
     let typeset = match recipe.typeset {
         Some((share, styles)) => {
             Some((args.typeset.unwrap_or(share), select(styles, args.style.as_deref())?))
@@ -364,7 +416,11 @@ pub(super) fn augment(args: AugmentArgs) -> Result<(), Box<dyn Error>> {
         None => None,
     };
 
-    let corpus = read_spaced(&args.corpus_file)?;
+    let corpus = if recipe.other_scripts.is_some() || recipe.open_ends.is_some() {
+        read_unspaced(&args.corpus_file)?
+    } else {
+        read_spaced(&args.corpus_file)?
+    };
     let mut lines = lines(&corpus);
     let num_sentences = lines.len();
     eprintln!("Sentences: {num_sentences}");
@@ -406,8 +462,7 @@ pub(super) fn augment(args: AugmentArgs) -> Result<(), Box<dyn Error>> {
         let copies = args.attached_words.unwrap_or(copies);
         if copies > 0 {
             if !corpus.is_tagged() {
-                let message = "it has no tags, which tell where they stand";
-                return Err(cannot_add("attached words", &args.corpus_file, message).into());
+                return Err(cannot_add("attached words", &args.corpus_file, NO_TAGS).into());
             }
             let random = &mut Random::new(args.seed, "attached words");
             attached = additions(&lines, copies as usize, random)
@@ -450,11 +505,37 @@ pub(super) fn augment(args: AugmentArgs) -> Result<(), Box<dyn Error>> {
     }
     added.extend(attached);
     added.extend(ends);
+    if let Some((copies, mark)) = recipe.other_scripts {
+        let copies = args.other_scripts.unwrap_or(copies);
+        if copies > 0 {
+            if !corpus.is_tagged() {
+                return Err(cannot_add("other scripts", &args.corpus_file, NO_TAGS).into());
+            }
+            let random = &mut Random::new(args.seed, "other scripts");
+            let new = other_scripts::additions(&lines, copies as usize, mark, random)
+                .map_err(|message| cannot_add("other scripts", &args.corpus_file, &message))?;
+            eprintln!("Added with other scripts: {}", new.len());
+            added.extend(new);
+        }
+    }
+    if let Some((copies, stop)) = recipe.open_ends {
+        let copies = args.open_ends.unwrap_or(copies);
+        if copies > 0 {
+            let random = &mut Random::new(args.seed, "open ends");
+            let new = open_ends::additions(&lines, copies as usize, stop, random)
+                .map_err(|message| cannot_add("open ends", &args.corpus_file, &message))?;
+            eprintln!("Added with open ends: {}", new.len());
+            added.extend(new);
+        }
+    }
     if !added.is_empty() {
         lines = abbreviations::spread(lines, added, &mut Random::new(args.seed, "places"));
     }
     write(&args.output_file, &lines, CorpusFormat::Tsv)
 }
+
+/// What a corpus lacks that has no tags, for [`cannot_add`].
+const NO_TAGS: &str = "it has no tags, which tell where they stand";
 
 /// Returns the message for a corpus that lacks what the sentences to add are
 /// made of.

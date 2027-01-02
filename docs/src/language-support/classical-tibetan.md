@@ -32,7 +32,7 @@ before it: `རྒྱལ་པོའི་` ("of the king") is `རྒྱལ་�
 | **P** | Punctuation | Head marks, shads and brackets of the Tibetan block, ASCII punctuation, General Punctuation U+2010--U+2027, CJK/full-width | `།`, `༄`, `༅`, `༔` |
 | **A** | ASCII/Latin | `[a-zA-Zａ-ｚＡ-Ｚ]` | A, z |
 | **N** | Digits | Tibetan digits U+0F20--U+0F33, `[0-9０-９]` | ༣, 5, ５ |
-| **O** | Other | Fallback | the other signs of the Tibetan block (such as the astrological ones), CJK ideographs |
+| **O** | Other | Fallback | the other signs of the Tibetan block (such as the astrological ones), other symbols |
 
 The classes make no difference that could be measured. With the tsheg
 alone as a class, with consonants, subjoined letters and vowel signs as
@@ -145,6 +145,16 @@ of each page. `scripts/corpus/download_tibetan.sh` fetches it and
   it raised the Word F1 of the folds by 0.60 points, and how much of that is
   real cannot be told. It is not used.
 
+### Words of Other Scripts
+
+The four texts have no letter of another script, and the models cut such words at
+arbitrary places: in a test with 13 other scripts, 10.1% of them stayed whole with
+`classical_tibetan.model` and 4.3% with `classical_tibetan_pos.model`. `litsea corpus
+augment` therefore adds 100 sentences with a made-up word, such as `Ухнп`, in the place
+of a noun or a name. Half of these words end with a tsheg, as in `Microsoft་ཞེས་`. With
+them, all the words of the test stay whole (issue #591; see [Words of Other
+Scripts](overview.md#words-of-other-scripts)).
+
 ## Pre-trained Models
 
 Both models are trained on the four texts in full. No text is left to score
@@ -155,10 +165,10 @@ in any choice.
 
 | Scored on the last fifth of | Words | Word F1 | `_pos` Word F1 | Tagged Word F1 |
 |-----------------------------|------:|--------:|---------------:|---------------:|
-| `mdzangs_blun` | 23,253 | 96.71% | 97.00% | 92.93% |
-| `bu_ston` | 16,690 | 87.75% | 87.89% | 83.05% |
-| `mila` + `marpa` | 20,972 | 88.75% | 88.89% | 83.72% |
-| The three, pooled | 60,915 | 91.47% | 91.67% | 87.01% |
+| `mdzangs_blun` | 23,253 | 96.71% | 96.99% | 92.92% |
+| `bu_ston` | 16,690 | 87.83% | 87.97% | 83.09% |
+| `mila` + `marpa` | 20,972 | 88.68% | 88.90% | 83.69% |
+| The three, pooled | 60,915 | 91.47% | 91.69% | 87.00% |
 
 How close a text is to the training texts matters more than any setting. The
 last fifth of `bu_ston` tells the history of Buddhism in Tibet and is full of
@@ -167,19 +177,18 @@ segmentation model cuts out 43% of them as one word, and the POS model tags
 16% of them as proper nouns. Other kinds of text, such as letters, medicine or
 law, were not measured.
 
-Neither model has learned to keep numbers and Latin words whole: the training
-texts have no Latin letters, and only 13 of their words have a digit. Both
-come out cut at arbitrary places: `classical_tibetan.model` splits `1505` into
-`150` and `5`, and `༡༩༥༩` into `༡༩༥` and `༩`. Set such runs apart before
-segmenting a text that has them.
+Neither model has learned to keep numbers whole: only 13 words of the training
+texts have a digit. They come out cut at arbitrary places:
+`classical_tibetan.model` splits `1505` into `150` and `5`, and `༡༩༥༩` into `༡༩༥`
+and `༩`. Set numbers apart before segmenting a text that has them.
 
 ### classical_tibetan.model
 
-- **Training corpus**: the four texts, units and pages (32,302 lines,
-  space-preserving TSV corpus)
+- **Training corpus**: the four texts, units and pages, and 100 sentences with a
+  word of another script (32,402 lines, space-preserving TSV corpus)
 - **Training options**: `--tag-free`, the base templates, `TW`
   and `SY1` to `SY7`, 20 epochs of Averaged Perceptron training, collapsed to
-  one weight per feature, not pruned (91,086 features) -- see
+  one weight per feature, not pruned (91,663 features) -- see
   [Build the Models](#build-the-models)
 - **Word F1 (held-out)**: 91.47% pooled over the three groups, as above
 - **File size**: ~3.7 MB
@@ -188,7 +197,7 @@ segmenting a text that has them.
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `full`, 20 epochs
-- **Tagged Word F1 (held-out)**: 87.01% pooled over the three groups, as
+- **Tagged Word F1 (held-out)**: 87.00% pooled over the three groups, as
   above
 - **File size**: ~6.7 MB
 - **Details**: see
@@ -198,7 +207,7 @@ segmenting a text that has them.
 
 `resources/eval/classical_tibetan_tidc_test.tsv` holds the last
 fifth of the four texts, one page per line. The bundled models are trained on
-these pages too, so their scores on them (97.62% Word F1, 95.07% Tagged Word
+these pages too, so their scores on them (97.62% Word F1, 95.05% Tagged Word
 F1) say nothing about new text. The file is for scoring models trained on
 other data, and the held-out numbers above can be measured again with it.
 The scripts write it as follows:
@@ -239,10 +248,13 @@ tib=$(bash scripts/corpus/download_tibetan.sh -o data/classical_tibetan)
 ### 3. Make the Corpus
 
 The corpus is the four texts tagged by hand, with the spaces of the raw text
-(see [Training Corpus](#training-corpus)):
+(see [Training Corpus](#training-corpus)).
+[`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment) adds 100 sentences
+with [words of other scripts](#words-of-other-scripts):
 
 ```sh
-scripts/corpus/corpus_tibetan.py --pos "$tib" data/classical_tibetan/corpus.tsv
+scripts/corpus/corpus_tibetan.py --pos "$tib" data/classical_tibetan/converted.tsv
+litsea corpus augment -l classical_tibetan data/classical_tibetan/converted.tsv data/classical_tibetan/corpus.tsv
 ```
 
 ### 4. Train the Models

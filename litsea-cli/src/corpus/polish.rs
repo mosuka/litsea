@@ -22,6 +22,7 @@ use litsea::Upos;
 use super::abbreviations::{Place, is_letters, places};
 use super::conllu::Sentence;
 use super::diacritics;
+use super::other_scripts;
 use super::random::Random;
 use super::{Line, Token};
 
@@ -491,16 +492,8 @@ const KINDS: &[Kind] = &[
         weight: 25,
         places: |places| &places.names,
         make: |_, _, random| {
-            const LETTERS: [(u32, u32); 4] =
-                [(0x0430, 0x044F), (0x03B1, 0x03C9), (0x05D0, 0x05EA), (0x0627, 0x063A)];
-            let &(first, last) = random.choice(&LETTERS);
-            let letter = |random: &mut Random| {
-                let letter = first + random.below((last - first + 1) as usize) as u32;
-                char::from_u32(letter).expect("a letter")
-            };
-            let capital = letter(random).to_uppercase();
-            let others = (0..1 + random.below(9)).map(|_| letter(random));
-            vec![Token::new(capital.chain(others).collect::<String>(), Some(Upos::X))]
+            let word = other_scripts::word(other_scripts::NOT_LATIN, random);
+            vec![Token::new(word, Some(Upos::X))]
         },
     },
 ];

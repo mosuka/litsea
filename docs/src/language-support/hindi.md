@@ -13,7 +13,7 @@ not. What the models add is above all the tags.
 | Training data | Lines | Words | Tags |
 |---------------|------:|------:|------|
 | UD Hindi-PUD, the 500 sentences from the news | 500 | 11,543 | By hand |
-| Hindi Wikipedia, 10,000 sentences and 1,000 headings | 11,000 | 273,187 | By a [language model](#tagged-text-of-the-wikipedia) |
+| Hindi Wikipedia, 10,000 sentences and 1,000 headings | 11,000 | 273,084 | By a [language model](#tagged-text-of-the-wikipedia) |
 
 ## What Is a Word
 
@@ -99,6 +99,9 @@ are found with patterns in the text itself, and were not checked by hand:
 | Three periods at the end of a line | 5 | 100.0% | 20.0% | 60.0% |
 | Period after a verb | 260 | 99.0% | 98.5% | 99.6% |
 
+These are shares for the models before issue #591. In 22,888 lines of the Hindi Wikipedia, the present ones
+cut 0.04% (`hindi.model`) and 0.03% (`hindi_pos.model`) of the words in another way.
+
 ## Errors That Are Left
 
 On the held-out news, the POS models of the three folds have 403 errors in 6,771 words, and 188 of
@@ -112,9 +115,9 @@ them are in words that are not in their news:
 - **`ADJ` or `NOUN`** is 13%.
 - **Three periods at the end of a line** are sometimes cut into two words (`..` `.`), since the last
   period of a line mostly ends it. The texts have few places that show the other way.
-- **Two hyphens** are one word where they have a space on both sides (all 59 places in two parts of the
-  Hindi Wikipedia). With a space on one side only, `hindi.model` cuts them into two words in 11 of 20
-  places, and `hindi_pos.model` in 8.
+- **Two hyphens** are one word where they have a space on both sides (all 57 places in two parts of the
+  Hindi Wikipedia). With a space on one side only, `hindi.model` cuts them into two words in 5 of 16
+  places, and `hindi_pos.model` in 3.
 
 ## Character Types
 
@@ -128,8 +131,8 @@ other languages written in this script):
 | **N** | Digits | ५ |
 | **P** | The danda, the double danda and the abbreviation sign | । ॥ ॰ |
 
-Everything else is as in [French](french.md#character-types). In the other languages the two joiners
-are `O`. In Hindi, they only change how the letters around them look, and with that type a model cut up
+Everything else is as in [French](french.md#character-types). In the other languages the joiner
+is `O`. In Hindi, the two only change how the letters around them look, and with that type a model cut up
 to 69% of the words that have one.
 
 A letter with a dot below (`ड़`, `ज़`) can be written as one character or as two. The segmenter brings
@@ -182,7 +185,7 @@ letter, a sign on a letter or a digit, but not inside a number. "Joined" is the 
 
 | Test data | Sentences | Rule | `hindi.model` Word F1 | Joined | `hindi_pos.model` Word F1 | Tagged Word F1 |
 |-----------|----------:|-----:|----------------------:|-------:|--------------------------:|---------------:|
-| PUD (Wikipedia) | 500 | 99.93% | 100.00% | 100.00% | 100.00% | 93.43% |
+| PUD (Wikipedia) | 500 | 99.93% | 100.00% | 100.00% | 100.00% | 93.42% |
 
 The models make no error in the words of these sentences, which have hardly any form that is hard to
 cut: the rule has 99.93%. For such forms, see the table [above](#tagged-text-of-the-wikipedia).
@@ -195,19 +198,19 @@ and no run of eight words of it is, either.
 - **Training corpus**: the news of UD Hindi-PUD, five times, and 11,000 lines of the Hindi
   Wikipedia, some of them joined (11,060 lines, space-preserving TSV corpus)
 - **Training options**: `--tag-free`, 10 epochs of Averaged Perceptron training, collapsed to one
-  weight per feature, not pruned (5,326 features) -- see [Build the
+  weight per feature, not pruned (3,855 features) -- see [Build the
   Models](#build-the-models)
 - **Word F1 (held-out)**: 100.00% (precision 100.00%, recall 100.00%)
 - **Boundary F1 (held-out)**: 100.00%
-- **File size**: ~147 KB
+- **File size**: ~105 KB
 
 ### hindi_pos.model
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `full`, 10 epochs
 - **Word F1 (held-out)**: 100.00%
-- **Tagged Word F1 (held-out)**: 93.43%
-- **File size**: ~6.3 MB
+- **Tagged Word F1 (held-out)**: 93.42%
+- **File size**: ~6.2 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#hindi_posmodel)
 
 ## Build the Models

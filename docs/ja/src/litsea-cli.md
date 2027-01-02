@@ -46,8 +46,8 @@ flowchart LR
 ```
 
 1. UD ツリーバンクをダウンロードする: `conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l ja -o /tmp)`
-2. コーパスに変換する: `litsea corpus convert --format space "$conllu_file" corpus.txt`（空白を入れて書く言語では `--format space` を付けません）
-3. モデルを学習する: `litsea train -l japanese --epochs 50 corpus.txt my.model`
+2. コーパスに変換する: `litsea corpus convert "$conllu_file" corpus.tsv`
+3. モデルを学習する: `litsea train -l japanese --epochs 50 corpus.tsv my.model`
 4. 学習に使っていないテキストで採点する: `litsea evaluate my.model gold.txt`
 5. テキストを分割する: `echo "text" | litsea segment my.model`
 

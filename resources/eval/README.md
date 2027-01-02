@@ -32,7 +32,7 @@ models trained without the scored texts, are in
 
 | File | Source |
 |------|--------|
-| `japanese_gsd_test.txt` | [UD_Japanese-GSD](https://github.com/UniversalDependencies/UD_Japanese-GSD) `ja_gsd-ud-test.conllu` |
+| `japanese_gsd_test.tsv` | [UD_Japanese-GSD](https://github.com/UniversalDependencies/UD_Japanese-GSD) `ja_gsd-ud-test.conllu` |
 | `chinese_gsd_test.txt` | [UD_Chinese-GSD](https://github.com/UniversalDependencies/UD_Chinese-GSD) `zh_gsd-ud-test.conllu` (Traditional characters) |
 | `chinese_gsdsimp_test.txt` | [UD_Chinese-GSDSimp](https://github.com/UniversalDependencies/UD_Chinese-GSDSimp) `zh_gsdsimp-ud-test.conllu` (the same sentences in Simplified characters) |
 | `classical_chinese_kyoto_test.txt` | [UD_Classical_Chinese-Kyoto](https://github.com/UniversalDependencies/UD_Classical_Chinese-Kyoto) `lzh_kyoto-ud-test.conllu` |
@@ -70,6 +70,8 @@ keep the spaces of the text as tokens of their own, as the training corpora
 of these languages do. A space token has no tag, since CoNLL-U has none for
 it, and is not scored.
 
+- Japanese writes no space between its own words, but real text has them
+  between Latin words (`DEATH NOTE`, issue #591).
 - Thai writes no space between most words, but real text has spaces between
   phrases and sentences (issue #332).
 - Vietnamese puts a space between syllables, and a word can span several of
@@ -220,13 +222,13 @@ need not: r2.18 tags three words of the Korean-GSD test split differently
 
 ```sh
 # Text without spaces
-litsea corpus convert --format space <ud>/ja_gsd-ud-test.conllu resources/eval/japanese_gsd_test.txt
 litsea corpus convert --format space <ud>/zh_gsd-ud-test.conllu resources/eval/chinese_gsd_test.txt
 litsea corpus convert --format space <ud>/zh_gsdsimp-ud-test.conllu resources/eval/chinese_gsdsimp_test.txt
 litsea corpus convert --format space <ud>/lzh_kyoto-ud-test.conllu resources/eval/classical_chinese_kyoto_test.txt
 litsea corpus convert --format space --paragraphs <ud>/lzh_kyoto-ud-test.conllu resources/eval/classical_chinese_kyoto_test_par.txt
 litsea corpus convert --format space <ud>/yue_hk-ud-test.conllu resources/eval/cantonese_hk_test.txt
 # Text with spaces
+litsea corpus convert <ud>/ja_gsd-ud-test.conllu resources/eval/japanese_gsd_test.tsv
 litsea corpus convert <ud>/ko_gsd-ud-test.conllu resources/eval/korean_gsd_test.tsv
 litsea corpus convert <ud>/en_ewt-ud-test.conllu resources/eval/english_ewt_test.tsv
 litsea corpus convert <ud>/th_tud-ud-test.conllu resources/eval/thai_tud_test.tsv

@@ -61,8 +61,8 @@ Pronouns of the first and second person are rare in the training text, and
 the models can leave them attached: `Dá-me` stays one word, with a wrong tag.
 Of the pronouns after a hyphen in the test splits, `portuguese_pos.model`
 cuts off 223 of 223 in PetroGold, 50 of 50 in Porttinari, 70 of 72 in PortJur
-and 122 of 129 in Alienista. In UD Portuguese-PPrincipe, which the models are
-not trained on, it cuts off 149 of 207, and 48 of the 58 others are `-me` and
+and 121 of 129 in Alienista. In UD Portuguese-PPrincipe, which the models are
+not trained on, it cuts off 151 of 207, and 46 of the 56 others are `-me` and
 `-te`.
 
 Since `ao` is cut, a word that starts with the same letters and is not in the
@@ -183,16 +183,16 @@ trained on the last four sets.
 
 | Test split | Sentences | Rule | `portuguese.model` Word F1 | Joined | `portuguese_pos.model` Word F1 | Tagged Word F1 |
 |------------|----------:|-----:|---------------------------:|-------:|-------------------------------:|---------------:|
-| Alienista | 400 | 95.50% | 99.80% | 99.81% | 99.81% | 92.46% |
-| Bosque, Folha | 521 | 96.55% | 99.80% | 99.77% | 99.83% | 92.97% |
-| Porttinari | 1,683 | 97.54% | 99.94% | 99.94% | 99.92% | 94.91% |
-| PetroGold | 1,039 | 94.04% | 99.62% | 99.61% | 99.66% | 95.75% |
-| PortJur | 401 | 95.49% | 99.79% | 99.79% | 99.76% | 96.12% |
-| DANTEStocks | 501 | 69.37% | 99.09% | 99.09% | 99.30% | 93.35% |
-| Bosque, PÚBLICO | 646 | 95.85% | 99.85% | 99.83% | 99.85% | 91.25% |
-| GSD | 1,200 | 97.56% | 99.87% | 99.86% | 99.85% | 91.63% |
-| PUD | 1,000 | 98.06% | 99.48% | 99.46% | 99.49% | 89.59% |
-| PPrincipe | 1,527 | 94.49% | 99.45% | 99.39% | 99.41% | 91.38% |
+| Alienista | 400 | 95.50% | 99.81% | 99.81% | 99.80% | 92.46% |
+| Bosque, Folha | 521 | 96.55% | 99.79% | 99.76% | 99.83% | 92.90% |
+| Porttinari | 1,683 | 97.54% | 99.93% | 99.93% | 99.93% | 94.92% |
+| PetroGold | 1,039 | 94.04% | 99.64% | 99.62% | 99.64% | 95.73% |
+| PortJur | 401 | 95.49% | 99.77% | 99.77% | 99.76% | 96.19% |
+| DANTEStocks | 501 | 69.37% | 99.04% | 99.02% | 99.28% | 93.29% |
+| Bosque, PÚBLICO | 646 | 95.85% | 99.84% | 99.81% | 99.83% | 91.22% |
+| GSD | 1,200 | 97.56% | 99.86% | 99.85% | 99.85% | 91.65% |
+| PUD | 1,000 | 98.06% | 99.48% | 99.47% | 99.49% | 89.56% |
+| PPrincipe | 1,527 | 94.49% | 99.45% | 99.40% | 99.43% | 91.33% |
 
 PUD cuts `tornou-se` into three words (`tornou`, `-`, `se`), unlike the
 treebanks of the training data, which is the most frequent difference there.
@@ -225,19 +225,19 @@ awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = CF/' "$test" > /tmp/bosque_fol
   space-preserving TSV corpus)
 - **Training options**: `--tag-free`, the base templates and
   `TW`, 20 epochs of Averaged Perceptron training, collapsed to one
-  weight per feature, not pruned (14,953 features) -- see
+  weight per feature, not pruned (14,896 features) -- see
   [Build the Models](#build-the-models)
-- **Word F1 (held-out)**: 99.80% on Alienista (precision 99.82%, recall
-  99.77%), 99.94% on Porttinari
-- **Boundary F1 (held-out)**: 99.93% on Alienista, 99.98% on Porttinari
-- **File size**: ~403 KB
+- **Word F1 (held-out)**: 99.81% on Alienista (precision 99.83%, recall
+  99.79%), 99.93% on Porttinari
+- **Boundary F1 (held-out)**: 99.93% on Alienista, 99.97% on Porttinari
+- **File size**: ~402 KB
 
 ### portuguese_pos.model
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `full`, stage 1 with `TW`, 20 epochs
-- **Word F1 (held-out)**: 99.81% on Alienista, 99.92% on Porttinari
-- **Tagged Word F1 (held-out)**: 92.46% on Alienista, 94.91% on Porttinari
+- **Word F1 (held-out)**: 99.80% on Alienista, 99.93% on Porttinari
+- **Tagged Word F1 (held-out)**: 92.46% on Alienista, 94.92% on Porttinari
 - **File size**: ~5.2 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#portuguese_posmodel)
 

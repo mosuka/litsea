@@ -1,7 +1,7 @@
 //! Hebrew: its character types, those of [`latin`](super::latin) with the
 //! Hebrew letters and marks, and its settings.
 
-use super::char_class::{LATIN_TYPE_ID, PUNCT_TYPE_ID};
+use super::char_class::{LATIN_TYPE_ID, OTHER_TYPE_ID, PUNCT_TYPE_ID};
 use super::english::TYPE_CODES;
 use super::latin::latin_char_type_id;
 use super::spec::LanguageSpec;
@@ -73,6 +73,7 @@ fn hebrew_char_type_id(c: char) -> u8 {
     match c {
         '\u{05D0}'..='\u{05EA}' | '\u{05EF}'..='\u{05F2}' => LATIN_TYPE_ID,
         '\u{05BE}' | '\u{05C0}' | '\u{05C3}' | '\u{05F3}' | '\u{05F4}' => PUNCT_TYPE_ID,
+        '\u{0590}'..='\u{05FF}' | '\u{FB1D}'..='\u{FB4F}' => OTHER_TYPE_ID,
         _ => latin_char_type_id(c),
     }
 }
@@ -99,6 +100,11 @@ mod tests {
             ("'", "Q"),
             // Points and accents.
             ("\u{05B0}\u{05BC}\u{05C1}\u{05C2}\u{0591}\u{05C7}", "O"),
+            // Letters with points in one character, as NFC does not leave them.
+            ("\u{FB1D}\u{FB2A}\u{FB4F}", "O"),
+            // Letters of other scripts, by case.
+            ("рδ", "A"),
+            ("РΔاक字\u{064E}", "U"),
             // The two marks of direction.
             ("\u{200E}\u{200F}", "O"),
             ("aé", "A"),

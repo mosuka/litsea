@@ -6,7 +6,7 @@ the files are here as they were made.
 
 | File | Content |
 |------|---------|
-| `hindi_wikipedia.tsv` | 10,000 sentences and 1,000 headings of the Hindi Wikipedia, cut into words and tagged by a language model: 11,000 lines, 273,187 words |
+| `hindi_wikipedia.tsv` | 10,000 sentences and 1,000 headings of the Hindi Wikipedia, cut into words and tagged by a language model: 11,000 lines, 273,084 words |
 | `hindi_wikipedia_articles.txt` | The title of the article of each line, from 4,418 articles |
 | `arabic_wikipedia.tsv` | 10,000 sentences and 1,000 headings of the Arabic Wikipedia, cut and tagged by a language model: 11,000 lines, 305,980 words |
 | `arabic_wikipedia_articles.txt` | The title of the article of each line, from 5,517 articles |
@@ -41,7 +41,8 @@ The text is from the dump of the Hindi Wikipedia of December 1, 2026
 the words. The taggers are made from [MuRIL](https://huggingface.co/google/muril-base-cased) of Google
 (Apache License 2.0), a language model for the languages of India, and are trained on the 500
 sentences of UD Hindi-PUD that are from the news. No sentence of the gold file of Hindi is in the text
-or was seen by the taggers.
+or was seen by the taggers. The words of other scripts that had been cut at their vowel signs (19 lines)
+were joined later, as the script now leaves them, and are `PROPN`.
 
 ### License of the Hindi files
 

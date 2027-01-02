@@ -19,7 +19,7 @@ are trained on text that keeps its spaces.
 | **P** | Punctuation | U+0E2F, U+0E3F, U+0E46, U+0E4F, U+0E5A, U+0E5B, ASCII punctuation, General Punctuation U+2010--U+2027, CJK/full-width | ฯ, ๆ, ฿, `.`, `"`, `@`, `“` |
 | **A** | ASCII/Latin | `[a-zA-Zａ-ｚＡ-Ｚ]` | A, z |
 | **N** | Digits | Thai digits U+0E50--U+0E59, `[0-9０-９]` | ๕, 5, ５ |
-| **O** | Other | Fallback | CJK ideographs, unassigned code points of the Thai block |
+| **O** | Other | Fallback | Symbols, unassigned code points of the Thai block |
 
 ### Where a Character Sits in a Word
 
@@ -87,6 +87,15 @@ which is not what Thai text looks like; on the real text it loses 6.5
 points. At inference no special handling is needed: `segment()` receives
 the text as-is and emits each space as its own token.
 
+### Words of Other Scripts
+
+The treebank has next to no letters of other scripts, and the models cut such words: in a
+test with 12 other scripts, 71.7% of them stayed whole with `thai.model` and 34.9% with
+`thai_pos.model`. `litsea corpus augment` therefore adds 100 sentences with a made-up word,
+such as `Ухнп`, in the place of a noun or a name. With them, `thai.model` keeps 99.8% of
+the words of the test whole, and `thai_pos.model` all of them (issue #591; see [Words of
+Other Scripts](overview.md#words-of-other-scripts)).
+
 ## Pre-trained Models
 
 Both models are trained on the train split of UD Thai-TUD r2.19 (2,902
@@ -98,12 +107,13 @@ files also have sentences in the train split), so the
 
 ### thai.model
 
-- **Training corpus**: UD Thai-TUD (space-preserving TSV corpus)
+- **Training corpus**: UD Thai-TUD and 100 sentences with a word of another
+  script (3,002 lines, space-preserving TSV corpus)
 - **Training options**: with the tag features, the `TW`
   character trigrams (issue #336) and the `QW` character 4-grams (issue
   #343), 10 epochs of Averaged Perceptron training, collapsed to one
   weight per feature, pruned to the top 17,500 features by `|weight|`
-  (62,075 before pruning) and trained again with them -- see
+  (62,846 before pruning) and trained again with them -- see
   [Build the Models](#build-the-models). The
   epochs were chosen before the second training: pruned to 35,000 features,
   the dev Word F1 was 87.52%, 88.20%,
@@ -111,10 +121,14 @@ files also have sentences in the train split), so the
   150 epochs, and 35,000 features at 10 epochs was the smallest model within
   one standard error (0.37 points) of the best. Trained again, 17,500
   features score 88.13% (issue #504)
-- **Word F1 (held-out)**: 89.00% (precision 88.73%, recall 89.28%; 89.05%
-  with 35,000 features, 88.40% before `QW`, 83.54% before `TW`)
-- **Boundary F1 (held-out)**: 95.81%
-- **File size**: ~581 KB
+- **Word F1 (held-out)**: 88.63% (precision 88.36%, recall 88.91%; 89.05%
+  with 35,000 features, 88.40% before `QW`, 83.54% before `TW`). It was 89.00%
+  before the sentences with words of other scripts (issue #591). That is within
+  what the order of the training sentences changes: over 16 orders, the mean
+  on the dev split was the same with these sentences and without them, and one model
+  differed from another by 0.17 points (standard deviation)
+- **Boundary F1 (held-out)**: 95.63%
+- **File size**: ~580 KB
 
 The model keeps the 16 tag-dependent templates. Before `TW` (issue #332),
 a tag-free model scored 81.90% on the dev split (30 epochs) against 82.76%
@@ -133,14 +147,14 @@ for Japanese and Chinese, quality is the default. See
   the `TW` character trigrams (issue #336) and `QW` character 4-grams
   (issue #343) in stage 1, it scores 88.39% dev Word F1 and 76.90% dev
   Tagged Word F1 (87.37% and 76.01% with `TW` alone)
-- **Word F1 (held-out)**: 89.09% (88.46% before `QW`, 83.65% before `TW`)
-- **Tagged Word F1 (held-out)**: 77.79% (77.31% before `QW`, 72.82%
+- **Word F1 (held-out)**: 89.12% (88.46% before `QW`, 83.65% before `TW`)
+- **Tagged Word F1 (held-out)**: 78.06% (77.31% before `QW`, 72.82%
   before `TW`)
-- **File size**: ~4.3 MB
+- **File size**: ~4.4 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#thai_posmodel)
 
-About 87% of the correctly segmented words also get the right tag
-(77.79 / 89.09); segmentation is what holds the tagged score down. Spaces
+About 88% of the correctly segmented words also get the right tag
+(78.06 / 89.12); segmentation is what holds the tagged score down. Spaces
 come back as their own tokens, tagged `X`.
 
 ### Other Test Sets
@@ -156,14 +170,14 @@ litsea corpus convert UD_Thai-PUD/th_pud-ud-test.conllu thai_pud_test.tsv
 
 | Model | Word F1 | Boundary F1 | Tagged Word F1 |
 |-------|--------:|------------:|---------------:|
-| thai.model | 80.26% | 92.25% | -- |
-| thai_pos.model | 80.12% | -- | 60.65% |
+| thai.model | 80.08% | 92.19% | -- |
+| thai_pos.model | 80.52% | -- | 60.87% |
 
 Before `QW` (issue #343), the values were 79.50% and 91.96% for
 `thai.model` and 79.44% and 60.20% for `thai_pos.model`; before `TW`
 (issue #336), 75.94% and 90.13%, and 76.02% and 57.36%. The models split
-more often than the PUD gold standard does (word precision 77.94%, recall
-82.72% for `thai.model`).
+more often than the PUD gold standard does (word precision 77.74%, recall
+82.56% for `thai.model`).
 
 ### Comparison with Intl.Segmenter
 
@@ -173,8 +187,8 @@ dictionary but assigns no parts of speech. Scored with the same rules as
 
 | Gold | Intl.Segmenter Word F1 | thai.model Word F1 |
 |------|-----------------------:|-------------------:|
-| UD Thai-TUD test | 82.34% | 89.00% |
-| UD Thai-PUD test | 75.87% | 80.26% |
+| UD Thai-TUD test | 82.34% | 88.63% |
+| UD Thai-PUD test | 75.87% | 80.08% |
 
 ### Character Trigrams
 
@@ -230,10 +244,13 @@ tud=$(bash scripts/corpus/download_udtreebank.sh -l th -o data/thai)
 
 ### 3. Make the Corpus
 
-The corpus is the train split with the spaces of its text (issue #332):
+The corpus is the train split with the spaces of its text (issue #332).
+[`litsea corpus augment`](../litsea-cli/corpus.md#corpus-augment) adds 100 sentences
+with [words of other scripts](#words-of-other-scripts):
 
 ```sh
-litsea corpus convert "$tud" data/thai/corpus.tsv
+litsea corpus convert "$tud" data/thai/converted.tsv
+litsea corpus augment -l thai data/thai/converted.tsv data/thai/corpus.tsv
 ```
 
 ### 4. Train the Models

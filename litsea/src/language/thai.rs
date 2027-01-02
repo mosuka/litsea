@@ -1,6 +1,8 @@
 //! Thai.
 
-use super::char_class::{DIGIT_TYPE_ID, OTHER_TYPE_ID, PUNCT_TYPE_ID, punct_latin_digit};
+use super::char_class::{
+    DIGIT_TYPE_ID, LATIN_TYPE_ID, PUNCT_TYPE_ID, other_script_type_id, punct_latin_digit,
+};
 use super::spec::LanguageSpec;
 use crate::packed_model::TemplateSet;
 
@@ -57,7 +59,8 @@ pub(super) const TYPE_CODES: &[&str] = &["O", "P", "A", "N", "C", "L", "F", "M",
 ///   punctuation and General Punctuation (U+2010..=U+2027), and the shared
 ///   punctuation of [`punct_latin_digit`]
 /// - "N" (3): Thai digits (U+0E50..=U+0E59) and the shared digits
-/// - "A" (2): Latin, via [`punct_latin_digit`]
+/// - "A" (2): Latin, via [`punct_latin_digit`], and the letters of other
+///   scripts, via [`other_script_type_id`]
 /// - "O" (0): Other (fallback)
 fn thai_char_type_id(c: char) -> u8 {
     match c {
@@ -80,7 +83,7 @@ fn thai_char_type_id(c: char) -> u8 {
         | '['..='`'
         | '{'..='~'
         | '\u{2010}'..='\u{2027}' => PUNCT_TYPE_ID, // "P"
-        _ => punct_latin_digit(c).unwrap_or(OTHER_TYPE_ID),
+        _ => punct_latin_digit(c).unwrap_or_else(|| other_script_type_id(c, LATIN_TYPE_ID)),
     }
 }
 
@@ -136,7 +139,10 @@ mod tests {
         assert_eq!(lang.char_type('\u{0E00}'), "O"); // Unassigned, before the Thai block
         assert_eq!(lang.char_type('\u{0E5C}'), "O"); // Unassigned, after the Thai block
         assert_eq!(lang.char_type('\u{2028}'), "O"); // Line separator, after the widened range
-        assert_eq!(lang.char_type('\u{5B57}'), "O"); // CJK ideograph is Other in Thai
+        assert_eq!(lang.char_type('\u{5B57}'), "A"); // A letter of another script
+        for c in "СδשاकགĀéあ한\u{0301}\u{0E81}".chars() {
+            assert_eq!(lang.char_type(c), "A", "{c:?}");
+        }
         assert_eq!(lang.char_type('\n'), "O"); // Newline is not horizontal whitespace
     }
 }

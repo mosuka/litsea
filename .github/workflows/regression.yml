@@ -49,10 +49,13 @@ jobs:
       models: ${{ steps.resolve.outputs.models }}
     steps:
       # On a pull request the action lists the changed files through the REST
-      # API, so the repository need not be checked out.
+      # API, so the repository need not be checked out. The API refuses the list
+      # when the diff is too large, as with most of the bundled models trained
+      # again (#593). The step then has no outputs, and every job runs.
       - name: Detect file changes
         id: filter
         if: github.event_name == 'pull_request'
+        continue-on-error: true
         uses: dorny/paths-filter@v4
         with:
           predicate-quantifier: some-with-excludes
@@ -233,8 +236,8 @@ jobs:
             models_docs:
               - 'docs/src/language-support/*.md'
 
-      # A push or a manual run skips the step above, so its outputs are empty;
-      # each becomes true here.
+      # A push or a manual run skips the step above, and it may fail on a pull
+      # request, so its outputs are empty; each becomes true here.
       - name: Resolve outputs
         id: resolve
         env:

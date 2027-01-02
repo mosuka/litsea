@@ -14,13 +14,13 @@
 
 ```sh
 conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l ja -o /tmp)
-litsea corpus convert --format space "$conllu_file" corpus.txt
+litsea corpus convert "$conllu_file" corpus.tsv
 
 # Word segmentation
-litsea train -l japanese --epochs 50 corpus.txt my.model
+litsea train -l japanese --epochs 50 corpus.tsv my.model
 
 # Word segmentation and POS tagging
-litsea train -l japanese --pos --epochs 50 corpus.txt my_pos.model
+litsea train -l japanese --pos --epochs 50 corpus.tsv my_pos.model
 ```
 
 コーパスのどの語にも UPOS タグが付き、1 つのコーパスから、どちらの種類のモデルも
@@ -44,9 +44,9 @@ litsea train -l japanese --pos --epochs 50 corpus.txt my_pos.model
    判定します
 
 ```sh
-# Text without spaces, such as Japanese
+# Text without spaces, such as Chinese
 litsea corpus convert --format space "$conllu_file" corpus.txt
-litsea train -l japanese corpus.txt my.model
+litsea train -l chinese corpus.txt my.model
 
 # Text with spaces, such as Korean
 litsea corpus convert "$conllu_file" corpus.tsv

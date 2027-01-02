@@ -40,6 +40,7 @@ from wikipedia import (
     MARKUP,
     TAGS,
     Choice,
+    combining_marks,
     headings_of,
     mark_tag,
     pages,
@@ -83,6 +84,7 @@ def paragraphs(text):
 LETTER = "\u0900-\u0963\u0971-\u097f\u200c\u200d"
 DIGIT = "0-9\u0966-\u096f"
 BLOCK = "\u0900-\u097f"
+MARK = combining_marks()
 
 # The names of the letters of the Latin alphabet (ए.पी.जे. is A.P.J.).
 LATIN_LETTERS = (
@@ -123,8 +125,8 @@ TOKEN = re.compile(
     | [{DIGIT}]+(?:[.,:][{DIGIT}]+)*(?:/[{DIGIT}]+)*(?:[{LETTER}]+)?
     | (?<![{LETTER}])(?:(?:{VISARGA_INSIDE}):[{LETTER}]+|(?:{VISARGA_AT_END}):(?=[\s,]))
     | [{LETTER}]+
-    # Another script: don't, U.S, AT&T
-    | (?:(?![{BLOCK}])[^\W\d_])+(?:['’&.]?(?:(?![{BLOCK}])[^\W_])+)*
+    # Another script: don't, U.S, AT&T, মুক
+    | (?:(?![{BLOCK}])[^\W\d_])+(?:['’&.]?(?:(?![{BLOCK}])(?:[^\W_]|[{MARK}]))+)*
     | (?:(?![{BLOCK}])\w)+
     | \.{{2,}}
     | -{{2,}}|–{{2,}}|—{{2,}}

@@ -1,5 +1,7 @@
 //! The character classes that all languages share.
 
+use unicode_normalization::char::is_combining_mark;
+
 /// Type id of the "O" (Other) code. Shared by every language: index 0 of
 /// every type-code table. Also used by the segmenter as the padding type id
 /// (padding is intentionally indistinguishable from a real Other-class
@@ -13,12 +15,16 @@ pub(crate) const LATIN_TYPE_ID: u8 = 2;
 pub(crate) const DIGIT_TYPE_ID: u8 = 3;
 
 /// Classes shared by all languages, checked after the language-specific ones:
-/// - "P" (id 1): CJK Symbols and Punctuation + full-width punctuation
+/// - "P" (id 1): CJK Symbols and Punctuation, without the iteration marks and
+///   the other letters among them (`々`), + full-width punctuation
 /// - "A" (id 2): ASCII and full-width Latin characters
 /// - "N" (id 3): Digits (ASCII and full-width)
 pub(super) fn punct_latin_digit(c: char) -> Option<u8> {
     match c {
-        '\u{3000}'..='\u{303F}'
+        '\u{3000}'..='\u{3004}'
+        | '\u{3007}'..='\u{3030}'
+        | '\u{3036}'..='\u{303A}'
+        | '\u{303D}'..='\u{303F}'
         | '\u{FF01}'..='\u{FF0F}'
         | '\u{FF1A}'..='\u{FF20}'
         | '\u{FF3B}'..='\u{FF40}'
@@ -26,5 +32,78 @@ pub(super) fn punct_latin_digit(c: char) -> Option<u8> {
         'a'..='z' | 'A'..='Z' | 'ａ'..='ｚ' | 'Ａ'..='Ｚ' => Some(LATIN_TYPE_ID),
         '0'..='9' | '０'..='９' => Some(DIGIT_TYPE_ID),
         _ => None,
+    }
+}
+
+/// Classifies a character that no class of a language has: a letter of
+/// another script as a letter, and everything else as "O" (issue #591).
+///
+/// With "O" for both, as before, models learned from the symbols of their
+/// training data to cut around every "O", and cut `Сергей` into its letters.
+/// A letter that the language itself is written with and that is "O" on
+/// purpose must not get here: the function of the language lists it.
+///
+/// - A small letter and a combining diacritical mark (U+0300..=U+036F) are "A"
+///   (2).
+/// - A capital, a letter without case, a sign on such a letter and the
+///   zero-width non-joiner get `upper`.
+/// - Letters that serve as symbols (`℃`, `ℓ`, `Ⓐ`, `🅰`, mathematical ones),
+///   the marks on symbols, the variation selectors and the digits of other
+///   scripts are "O" (0), and so is the zero-width joiner, which emoji have.
+///
+/// # Arguments
+/// * `c` - The character.
+/// * `upper` - The id of the language's "U", or [`LATIN_TYPE_ID`] if it has
+///   none.
+pub(super) fn other_script_type_id(c: char, upper: u8) -> u8 {
+    let is_symbol = matches!(
+        c,
+        '\u{20D0}'..='\u{20FF}'
+            | '\u{2100}'..='\u{214F}'
+            | '\u{24B6}'..='\u{24E9}'
+            | '\u{FE00}'..='\u{FE0F}'
+            | '\u{1D400}'..='\u{1D7FF}'
+            | '\u{1F100}'..='\u{1F1FF}'
+            | '\u{E0100}'..='\u{E01EF}'
+    );
+    let is_letter = c.is_alphabetic() || is_combining_mark(c) || c == '\u{200C}';
+    if is_symbol || !is_letter || c.is_numeric() {
+        OTHER_TYPE_ID
+    } else if c.is_lowercase() || matches!(c, '\u{0300}'..='\u{036F}') {
+        LATIN_TYPE_ID
+    } else {
+        upper
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_other_script_type_id() {
+        const UPPER: u8 = 4;
+        let all = |chars: &str, id| {
+            for c in chars.chars() {
+                assert_eq!(other_script_type_id(c, UPPER), id, "{c:?}");
+            }
+        };
+        // Small letters, and the marks that stand on them
+        all("сёδήազგéßﬁ\u{0301}\u{0308}", LATIN_TYPE_ID);
+        // Capitals, letters without case, signs on them and the non-joiner
+        all("СЁΔՀÉ", UPPER);
+        all("字あアー々한ㄱกไשاकবத", UPPER);
+        all("\u{093F}\u{094D}\u{09BE}\u{0E31}\u{05B8}\u{064E}\u{0F72}\u{200C}", UPPER);
+        all("\u{20000}\u{10330}\u{13042}", UPPER);
+        // Symbols, some of which are letters in Unicode, and marks on symbols
+        all("€°→№™℃ℓ\u{2126}Ⓐⓩ😂🅰🇯𝐀\u{20E3}\u{FE0F}\u{200D}\u{E0100}", OTHER_TYPE_ID);
+        // Digits and numbers of other scripts
+        all("১٣३๕Ⅳ〇½", OTHER_TYPE_ID);
+        // Punctuation, spaces and controls
+        all("।¿\u{2009}\u{200B}\n\u{FFFD}\u{14E00}\u{10FFFF}", OTHER_TYPE_ID);
+        // Without "U", all letters are "A".
+        for c in "сСア\u{093F}".chars() {
+            assert_eq!(other_script_type_id(c, LATIN_TYPE_ID), LATIN_TYPE_ID, "{c:?}");
+        }
     }
 }

@@ -68,7 +68,7 @@ use litsea::evaluation::evaluate_segmentation;
 use litsea::{Corpus, Model, Segmenter};
 
 let segmenter = Segmenter::new(Model::open(Path::new("./models/japanese.model"))?);
-let gold = Corpus::read(&["./resources/eval/japanese_gsd_test.txt"], None)?;
+let gold = Corpus::read(&["./resources/eval/japanese_gsd_test.tsv"], None)?;
 let metrics = evaluate_segmentation(&segmenter, &gold);
 println!("word F1: {:.2}%", metrics.word_f1);
 ```

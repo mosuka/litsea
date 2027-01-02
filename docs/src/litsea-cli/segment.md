@@ -55,7 +55,7 @@ echo "LitseaはTinySegmenterを参考に開発された。" \
 ```
 
 ```text
-Litsea は Tiny Segmenter を 参考 に 開発 さ れ た 。
+Litsea は TinySegmenter を 参考 に 開発 さ れ た 。
 ```
 
 **Chinese:**
