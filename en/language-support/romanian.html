@@ -1,0 +1,660 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Romanian - Litsea Documentation</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Documentation for Litsea - a compact word segmentation and POS tagging library in Rust">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-63300a29.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-cebdb798.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/src/language-support/romanian.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="romanian"><a class="header" href="#romanian">Romanian</a></h1>
+<p>Litsea supports Romanian (Română) word segmentation and POS tagging, trained on two
+treebanks of Universal Dependencies r2.19 (issue #466). The language is
+<code>Language::Romanian</code>, named <code>romanian</code> or, by its ISO 639-1 code, <code>ro</code>.</p>
+<p>Romanian is written with spaces between words, but a hyphen joins short words to their
+neighbors, and each of the two is a word of its own: <code>s-a</code> (<code>s-</code> and <code>a</code>), <code>într-o</code>
+(<code>într-</code> and <code>o</code>, in a), <code>să-l</code> (<code>să</code> and <code>-l</code>, to … him). Other words with a hyphen
+are one: <code>nord-vest</code>, <code>prim-ministru</code> (prime minister).</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Treebank</th><th>Text</th><th>Used</th><th style="text-align: right">Sentences</th><th style="text-align: right">Words</th></tr>
+</thead>
+<tbody>
+<tr><td>UD Romanian-RRT</td><td>EU law, medicine, fiction, dictionaries, translated examples of FrameNet, science, Wikipedia</td><td>Train split without <a href="#treebanks">three sources</a>, twice</td><td style="text-align: right">6,285</td><td style="text-align: right">145,473</td></tr>
+<tr><td>UD Romanian-SiMoNERo</td><td>Medical text: papers, books, blogs</td><td>Train split</td><td style="text-align: right">3,608</td><td style="text-align: right">110,455</td></tr>
+</tbody>
+</table>
+</div>
+<p>The numbers are those after the words are cut <a href="#one-way-to-cut">in one way</a>.</p>
+<h2 id="what-is-a-word"><a class="header" href="#what-is-a-word">What Is a Word</a></h2>
+<ul>
+<li>A <strong>pronoun</strong> or an <strong>auxiliary</strong> that a hyphen joins to a verb, to another pronoun or
+to a conjunction is a word, and the hyphen belongs to the shorter one: <code>s-</code> and <code>a</code>,
+<code>și-</code> and <code>a</code>, <code>m-</code> and <code>am</code>, <code>n-</code> and <code>au</code>; <code>să</code> and <code>-l</code>, <code>dă</code> and <code>-mi</code>, <code>luându</code>
+and <code>-i</code>, <code>ce</code> and <code>-i</code>.</li>
+<li>So is a short <strong>preposition</strong>: <code>într-</code> and <code>un</code>, <code>dintr-</code> and <code>o</code>, <code>de-</code> and <code>a</code> in
+<code>de-a lungul</code> (along).</li>
+<li>So is the <strong>article</strong> of an ordinal, an abbreviation or a foreign word: <code>XIX</code> and
+<code>-lea</code>, <code>3</code> and <code>-a</code>, <code>CD</code> and <code>-ul</code>. An article without a hyphen stays in its word:
+<code>omul</code> (the man).</li>
+<li><strong>Compounds</strong> with a hyphen are one word: <code>social-democrat</code>, <code>nord-vest</code>, <code>e-mail</code>,
+<code>Cluj-Napoca</code>.</li>
+<li>An <strong>abbreviation</strong> keeps its period: <code>dl. Popescu</code>, <code>nr. 5</code>, <code>sec. XX</code>, <code>î.Hr.</code>, <code>etc.</code></li>
+<li>A <strong>number</strong> is one word with its marks and its percent sign: <code>1.250,5</code>, <code>35%</code>,
+<code>20-40%</code>, <code>1990–2000</code>, <code>275/2004</code>.</li>
+</ul>
+<h2 id="one-way-to-cut"><a class="header" href="#one-way-to-cut">One Way to Cut</a></h2>
+<p>The two treebanks agree on nearly all of this. They differ in small things, and so do the
+splits of RRT:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Form</th><th>RRT, train split</th><th>SiMoNERo, train split</th></tr>
+</thead>
+<tbody>
+<tr><td><code>35%</code></td><td>One word in 59 places, cut in 26</td><td>One word in 72, cut in 59</td></tr>
+<tr><td><code>20-40</code></td><td>One word in 85, cut in 1</td><td>One word in 17, cut in 85</td></tr>
+<tr><td><code>275/2004</code></td><td>One word in 94, cut in 2 (but cut in 15 of 16 of the dev split, and in all 28 of the test split)</td><td>Cut in all 26</td></tr>
+<tr><td>The hyphen between a verb and <code>se</code></td><td>At the pronoun: <code>dându</code>, <code>-se</code></td><td>Also at the verb: <code>demonstrându-</code>, <code>se</code>, in 25</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>litsea corpus convert</code> takes <code>-l romanian</code>, which cuts all of them as
+<a href="#what-is-a-word">above</a>. It also</p>
+<ul>
+<li>makes <code>prim-ministru</code>, <code>e-mail</code> and compounds with <code>ex-</code>, <code>non-</code>, <code>pre-</code>, <code>auto-</code>,
+<code>super-</code> and <code>austro-</code> one word, which RRT cuts in some places</li>
+<li>cuts <code>de-a</code> in two everywhere, and the period off a number that starts a sentence
+(<code>2.1. Textul</code>)</li>
+<li>writes the Greek letters that SiMoNERo has as names (<code>&amp;b.beta;</code>)</li>
+<li>leaves out sentences of SiMoNERo with a mark that stands for a lost character
+(<code>8_10%</code>), or with the numbers of references, which look like a decimal (<code>ficat6,7</code>):
+139 of its 3,747, and one of RRT</li>
+</ul>
+<p>With both treebanks as they were released, the Word F1 on the <a href="#how-the-settings-were-chosen">held-out
+sentences</a> was 99.59% on RRT and 99.31% on SiMoNERo, instead of
+99.76% and 99.87%.</p>
+<h2 id="words-that-are-written-together"><a class="header" href="#words-that-are-written-together">Words That Are Written Together</a></h2>
+<p>In the training data, 2,777 of the 220,088 strings between two spaces are two words or
+more, not counting marks. In 2,486 of them, the words are joined by a hyphen, and in most of
+the others by a slash (<code>și/sau</code>, <code>mg/dl</code>). There are 2,496 such places with a hyphen:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Joined by a hyphen</th><th style="text-align: right">Places</th><th>Most frequent</th></tr>
+</thead>
+<tbody>
+<tr><td>A pronoun to the word after it</td><td style="text-align: right">1,105</td><td><code>s-</code>+<code>a</code>, <code>s-</code>+<code>au</code>, <code>și-</code>+<code>a</code>, <code>l-</code>+<code>a</code>, <code>m-</code>+<code>am</code></td></tr>
+<tr><td>A pronoun to the word before it</td><td style="text-align: right">545</td><td><code>să</code>+<code>-și</code>, <code>să</code>+<code>-l</code>, <code>să</code>+<code>-i</code>, <code>să</code>+<code>-mi</code>, <code>nu</code>+<code>-l</code></td></tr>
+<tr><td>A preposition to the word after it</td><td style="text-align: right">499</td><td><code>într-</code>+<code>un</code>, <code>într-</code>+<code>o</code>, <code>de-</code>+<code>a</code>, <code>dintr-</code>+<code>un</code></td></tr>
+<tr><td><code>n-</code> (not), <code>s-</code> (to)</td><td style="text-align: right">87</td><td><code>s-</code>+<code>o</code>, <code>n-</code>+<code>a</code>, <code>n-</code>+<code>am</code></td></tr>
+<tr><td>An article to the word before it</td><td style="text-align: right">78</td><td><code>XIX</code>+<code>-lea</code>, <code>task</code>+<code>-ului</code>, <code>II</code>+<code>-a</code></td></tr>
+<tr><td>An auxiliary to the word before it</td><td style="text-align: right">43</td><td><code>nu</code>+<code>-i</code>, <code>ce</code>+<code>-a</code>, <code>că</code>+<code>-i</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>The remaining 139 are other parts of speech, such as words with a letter left out:
+<code>până</code>+<code>-n</code>, <code>se</code>+<code>-nserase</code>.</p>
+<p>A rule for them would need to know the words: <code>și-a</code> is <code>și-</code> and <code>a</code>, <code>să-i</code> is <code>să</code> and
+<code>-i</code>, and <code>sci-fi</code> is one word.</p>
+<h3 id="errors-that-are-left"><a class="header" href="#errors-that-are-left">Errors That Are Left</a></h3>
+<ul>
+<li>Two pronouns after a verb: <code>dă-mi-o</code> (give it to me) is <code>dă</code>, <code>-mi</code> and <code>-o</code>, but
+<code>romanian.model</code> cuts <code>Dă-mi-o mâine.</code> into <code>Dă</code>, <code>-mi-</code> and <code>o</code>. <code>romanian_pos.model</code>
+cuts this one right. The training data have five such places.</li>
+<li><code>Și-a</code> at the start of a sentence is <code>Și-</code> and <code>a</code> (“he has … his own”), but can also be
+<code>Și</code> and <code>-a</code> (“and has”), which the models do not find there.</li>
+<li>A few abbreviations: <code>romanian.model</code> mostly cuts <code>ing.</code> before a name, which
+<code>romanian_pos.model</code> does not do. <code>gen.</code> (general) and <code>cap.</code> (chapter) are often cut, since
+<code>gen</code> (kind) and <code>cap</code> (head) are words that a sentence can end with.</li>
+<li>A run of emoji is not always cut into each of them: <code>romanian.model</code> leaves two of
+<code>Ce frumos 😀😀😀!</code> together.</li>
+<li>The spelling before 1993 (<code>sînt</code> for <code>sunt</code>) is rare in the training data: the words are
+cut right, but <code>sînt</code> is tagged as an adverb in <code>Sînt acasă.</code></li>
+</ul>
+<h2 id="text-without-diacritics"><a class="header" href="#text-without-diacritics">Text without Diacritics</a></h2>
+<p>Romanian is often typed without its diacritics: <code>s-a facut</code> for <code>s-a făcut</code>. The treebanks
+have none of this, and a model trained on them alone does not know the words. So <code>litsea corpus augment -l romanian</code> adds each sentence again without them
+(<code>--without-diacritics</code>). Means over three seeds of the random choices in the corpus, on
+<a href="#how-the-settings-were-chosen">held-out sentences</a>:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Sentences added again</th><th style="text-align: right">RRT, Tagged Word F1</th><th style="text-align: right">RRT without diacritics</th><th style="text-align: right">SiMoNERo</th></tr>
+</thead>
+<tbody>
+<tr><td>None</td><td style="text-align: right">94.58%</td><td style="text-align: right">86.14%</td><td style="text-align: right">95.93%</td></tr>
+<tr><td>Half of them</td><td style="text-align: right">94.46%</td><td style="text-align: right">93.65%</td><td style="text-align: right">95.78%</td></tr>
+<tr><td><strong>All</strong></td><td style="text-align: right">94.43%</td><td style="text-align: right">93.90%</td><td style="text-align: right">95.71%</td></tr>
+</tbody>
+</table>
+</div>
+<p>The cost on text with diacritics was 0.1 points on RRT (standard error 0.09) and 0.2 on
+SiMoNERo (0.09). For segmentation, the copies raise the Word F1 on text without
+diacritics from 99.56% to 99.76%.</p>
+<p>Text with only some of its diacritics was not measured.</p>
+<h2 id="letters-with-a-cedilla"><a class="header" href="#letters-with-a-cedilla">Letters with a Cedilla</a></h2>
+<p>Older text and old fonts have <code>ş</code> and <code>ţ</code> with a cedilla, where the standard has <code>ș</code> and <code>ț</code>
+with a comma below. The segmenter reads the former as the latter, and the hyphens U+2010
+and U+2011 (the no-break hyphen) as <code>-</code>. The words it returns have the letters of the text.
+On the dev split of RRT with these characters put in, and with the models before issue #591:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Text</th><th style="text-align: right">Word F1 / Tagged Word F1 as it is</th><th style="text-align: right">Read as the standard</th></tr>
+</thead>
+<tbody>
+<tr><td>With <code>ş</code> and <code>ţ</code></td><td style="text-align: right">99.76% / 91.09%</td><td style="text-align: right">99.81% / 94.47%</td></tr>
+<tr><td>With U+2011</td><td style="text-align: right">99.08% / 93.61%</td><td style="text-align: right">99.81% / 94.47%</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="abbreviations-ordinals-and-periods"><a class="header" href="#abbreviations-ordinals-and-periods">Abbreviations, Ordinals and Periods</a></h2>
+<p>The treebanks have few abbreviations before a capital letter, few ordinals in digits, hardly
+any sentence that ends with a unit, three periods only after a space, and <code>e-mail</code> in one
+sentence of their training parts. A model that is trained on several sentences per line then
+takes the period of <code>jud.</code> for the end of a sentence. <code>litsea corpus augment -l romanian</code>
+adds what is missing:</p>
+<ul>
+<li>40 sentences for each abbreviation of a table, 5,120 in all with those that show the end
+of a sentence: initials (<code>I.</code>), titles (<code>dl.</code>, <code>prof.</code>, <code>Sf.</code>), eras (<code>î.Hr.</code>), and words
+such as <code>jud.</code> (county), <code>sec.</code> (century) and <code>cca.</code> (about). Those that mostly stand in
+brackets before a number are there in half of their sentences: <code>(cca. 1500</code>. With 20 for
+each, the models of two seeds of seven cut the period of <code>sec. V</code> (5th century) in every
+place that was looked at, and with 40 those of none.</li>
+<li>200 sentences each for six more forms (<code>--attached-words</code>): an ordinal in digits before
+<code>-a</code> (<code>a 3-a</code>) and before <code>-lea</code> (<code>al 9-lea</code>), <code>Și-a</code> at the start, three periods after the
+last word, half of them with a closing mark behind (<code>nisip...”</code>), a unit at the end (<code>300 m.</code>), and <code>e-mail</code>. They are made from sentences with Roman numerals, with <code>și-a</code> inside,
+with a period at the end, with a unit inside, and with a noun after <code>un</code>.</li>
+</ul>
+<p>These are shares of the places that are cut right in paragraphs of the Romanian Wikipedia,
+up to 200 or 300 for each form. “Without” is a segmentation model whose corpus was only
+joined with <a href="../litsea-cli/corpus.html#corpus-join"><code>litsea corpus join</code></a>. Both are means for
+three seeds of the random choices:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Places</th><th style="text-align: right">Number</th><th style="text-align: right">Without</th><th style="text-align: right">With</th></tr>
+</thead>
+<tbody>
+<tr><td><code>dl.</code>, <code>prof.</code>, <code>Sf.</code>, <code>St.</code> and other titles</td><td style="text-align: right">1,016</td><td style="text-align: right">67.4%</td><td style="text-align: right">99.8%</td></tr>
+<tr><td><code>sec.</code>, <code>jud.</code>, <code>cca.</code>, <code>vol.</code> and others</td><td style="text-align: right">778</td><td style="text-align: right">12.2%</td><td style="text-align: right">99.3%</td></tr>
+<tr><td><code>î.Hr.</code>, <code>e.n.</code>, <code>S.U.A.</code>, <code>ș.a.</code></td><td style="text-align: right">622</td><td style="text-align: right">75.8%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>An initial: <code>I. Popescu</code></td><td style="text-align: right">200</td><td style="text-align: right">88.5%</td><td style="text-align: right">97.0%</td></tr>
+<tr><td><code>ing.</code> before a name</td><td style="text-align: right">26</td><td style="text-align: right">0.0%</td><td style="text-align: right">25.6%</td></tr>
+<tr><td>An ordinal in digits: <code>a 3-a</code></td><td style="text-align: right">200</td><td style="text-align: right">52.8%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>Și-a</code> at the start of a sentence</td><td style="text-align: right">213</td><td style="text-align: right">15.0%</td><td style="text-align: right">99.4%</td></tr>
+<tr><td>Three periods after a word: <code>nisip...</code></td><td style="text-align: right">269</td><td style="text-align: right">18.0%</td><td style="text-align: right">97.3%</td></tr>
+<tr><td>The end of a sentence after a unit: <code>300 m.</code></td><td style="text-align: right">423</td><td style="text-align: right">92.4%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>e-mail</code>, one word</td><td style="text-align: right">40</td><td style="text-align: right">3.3%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>The end of a sentence inside a line</td><td style="text-align: right">800</td><td style="text-align: right">99.3%</td><td style="text-align: right">98.8%</td></tr>
+<tr><td>The same after a word that ends like an abbreviation of the table</td><td style="text-align: right">2,194</td><td style="text-align: right">99.0%</td><td style="text-align: right">97.3%</td></tr>
+</tbody>
+</table>
+</div>
+<p>On the <a href="#how-the-settings-were-chosen">held-out sentences</a>, which have few of these forms,
+leaving out the sentences for abbreviations or those for attached words changed the Word F1
+by at most 0.03 points, and the Tagged Word F1 by at most 0.2, in either direction.</p>
+<h2 id="character-types"><a class="header" href="#character-types">Character Types</a></h2>
+<p>Romanian uses the seven codes of French (<code>latin_char_type_id</code>): <code>ă</code>, <code>â</code>, <code>î</code>, <code>ș</code> and <code>ț</code>
+are letters by their case, as are <code>ş</code> and <code>ţ</code>. English’s types changed the scores on held-out
+sentences by less than the noise.</p>
+<h2 id="user-dictionary"><a class="header" href="#user-dictionary">User Dictionary</a></h2>
+<p>A word of the <a href="../litsea-cli/segment.html#user-dictionary---user-words">user dictionary</a>
+applies where it is the whole string between two spaces or marks, as in English. The hyphen
+is a mark, so a registered name is found before its article (<code>Litsea-ul</code> is <code>Litsea</code> and
+<code>-ul</code>, as without the dictionary), but also in a compound: with <code>ministru</code> registered,
+<code>prim-ministru</code> becomes <code>prim-</code> and <code>ministru</code>. Register the compound too: the longest word
+that fits is used. A word registered with <code>ș</code> is found where the text has <code>ş</code>, and the
+other way around.</p>
+<h2 id="how-the-settings-were-chosen"><a class="header" href="#how-the-settings-were-chosen">How the Settings Were Chosen</a></h2>
+<p>The settings were chosen on these sentences, which the models had not been trained on, cut in
+one way as the training data:</p>
+<ul>
+<li>the dev split of UD Romanian-RRT, with all its sources: 752 sentences, 17,029 words</li>
+<li>the same without diacritics</li>
+<li>the dev split of UD Romanian-SiMoNERo without the sentences that <code>convert</code> leaves out: 422
+sentences, 13,714 words</li>
+<li>UD Romanian-TueCL, tweets, to see what a change does on another kind of text: 210
+sentences, 4,417 words. No model is trained on it</li>
+</ul>
+<p>Paragraphs of the Romanian Wikipedia were used as well. No setting was chosen on the test
+splits. SE is the standard error of the paired difference over the
+sentences. The scores are means over three seeds of the random choices in the corpus.</p>
+<h3 id="segmentation"><a class="header" href="#segmentation">Segmentation</a></h3>
+<p>Word F1:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Templates</th><th style="text-align: right">Epochs</th><th style="text-align: right">RRT</th><th style="text-align: right">RRT without diacritics</th><th style="text-align: right">SiMoNERo</th><th style="text-align: right">Size</th></tr>
+</thead>
+<tbody>
+<tr><td>base</td><td style="text-align: right">10</td><td style="text-align: right">99.74%</td><td style="text-align: right">99.72%</td><td style="text-align: right">99.88%</td><td style="text-align: right">0.07 MB</td></tr>
+<tr><td><strong><code>TW</code></strong></td><td style="text-align: right"><strong>10</strong></td><td style="text-align: right">99.76%</td><td style="text-align: right">99.76%</td><td style="text-align: right">99.87%</td><td style="text-align: right">0.19 MB</td></tr>
+<tr><td><code>TW</code></td><td style="text-align: right">5</td><td style="text-align: right">99.79%</td><td style="text-align: right">99.78%</td><td style="text-align: right">99.88%</td><td style="text-align: right">0.19 MB</td></tr>
+<tr><td><code>TW</code></td><td style="text-align: right">20</td><td style="text-align: right">99.76%</td><td style="text-align: right">99.76%</td><td style="text-align: right">99.87%</td><td style="text-align: right">0.20 MB</td></tr>
+<tr><td><code>TW</code> and <code>WC</code></td><td style="text-align: right">10</td><td style="text-align: right">99.77%</td><td style="text-align: right">99.76%</td><td style="text-align: right">99.88%</td><td style="text-align: right">0.20 MB</td></tr>
+<tr><td><code>TW</code> and <code>QW</code></td><td style="text-align: right">10</td><td style="text-align: right">99.78%</td><td style="text-align: right">99.79%</td><td style="text-align: right">99.87%</td><td style="text-align: right">0.33 MB</td></tr>
+<tr><td><code>TW</code> and <code>WD1</code></td><td style="text-align: right">10</td><td style="text-align: right">99.76%</td><td style="text-align: right">99.75%</td><td style="text-align: right">99.88%</td><td style="text-align: right">0.19 MB</td></tr>
+<tr><td><code>TW</code> and <code>KW</code></td><td style="text-align: right">10</td><td style="text-align: right">99.76%</td><td style="text-align: right">99.76%</td><td style="text-align: right">99.88%</td><td style="text-align: right">0.64 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>All of these are close: <code>TW</code> gained 0.01 to 0.03 points on RRT (SE 0.04), and <code>QW</code> up to 0.05
+more (SE 0.02) with a model 70% larger. 5 to 20 epochs were level.</p>
+<h3 id="pos-tagging"><a class="header" href="#pos-tagging">POS Tagging</a></h3>
+<p>Tagged Word F1:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Templates</th><th>Stage-2 features</th><th style="text-align: right">Epochs</th><th style="text-align: right">RRT</th><th style="text-align: right">RRT without diacritics</th><th style="text-align: right">SiMoNERo</th><th style="text-align: right">Size</th></tr>
+</thead>
+<tbody>
+<tr><td><code>TW</code></td><td><code>fast</code></td><td style="text-align: right">10</td><td style="text-align: right">92.62%</td><td style="text-align: right">92.26%</td><td style="text-align: right">94.34%</td><td style="text-align: right">5.45 MB</td></tr>
+<tr><td><code>TW</code></td><td><code>balanced</code></td><td style="text-align: right">10</td><td style="text-align: right">92.66%</td><td style="text-align: right">92.31%</td><td style="text-align: right">94.36%</td><td style="text-align: right">5.49 MB</td></tr>
+<tr><td><code>TW</code></td><td><code>full</code></td><td style="text-align: right">5</td><td style="text-align: right">94.44%</td><td style="text-align: right">93.91%</td><td style="text-align: right">95.73%</td><td style="text-align: right">5.31 MB</td></tr>
+<tr><td><strong><code>TW</code></strong></td><td><strong><code>full</code></strong></td><td style="text-align: right"><strong>10</strong></td><td style="text-align: right">94.43%</td><td style="text-align: right">93.90%</td><td style="text-align: right">95.71%</td><td style="text-align: right">5.64 MB</td></tr>
+<tr><td><code>TW</code></td><td><code>full</code></td><td style="text-align: right">20</td><td style="text-align: right">94.45%</td><td style="text-align: right">93.89%</td><td style="text-align: right">95.69%</td><td style="text-align: right">5.86 MB</td></tr>
+<tr><td>base</td><td><code>full</code></td><td style="text-align: right">10</td><td style="text-align: right">94.37%</td><td style="text-align: right">93.85%</td><td style="text-align: right">95.71%</td><td style="text-align: right">5.51 MB</td></tr>
+<tr><td><code>TW</code> and <code>QW</code></td><td><code>full</code></td><td style="text-align: right">10</td><td style="text-align: right">94.43%</td><td style="text-align: right">93.91%</td><td style="text-align: right">95.71%</td><td style="text-align: right">5.79 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>full</code> was 1.72 to 1.84 points above <code>balanced</code> on RRT (SE 0.14) and 1.3 to 1.5 on SiMoNERo
+(SE 0.14). The number of epochs and the templates of stage 1 changed the means by less than
+0.1 points.</p>
+<h3 id="treebanks"><a class="header" href="#treebanks">Treebanks</a></h3>
+<p>Tagged Word F1:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Trained on</th><th style="text-align: right">RRT</th><th style="text-align: right">RRT without diacritics</th><th style="text-align: right">SiMoNERo</th><th style="text-align: right">Tweets</th></tr>
+</thead>
+<tbody>
+<tr><td>RRT</td><td style="text-align: right">94.33%</td><td style="text-align: right">93.57%</td><td style="text-align: right">91.57%</td><td style="text-align: right">81.39%</td></tr>
+<tr><td>RRT and SiMoNERo</td><td style="text-align: right">94.20%</td><td style="text-align: right">93.66%</td><td style="text-align: right">95.97%</td><td style="text-align: right">80.29%</td></tr>
+<tr><td><strong>RRT twice, and SiMoNERo</strong></td><td style="text-align: right">94.43%</td><td style="text-align: right">93.90%</td><td style="text-align: right">95.71%</td><td style="text-align: right">80.59%</td></tr>
+<tr><td>The same, with the whole train split of RRT</td><td style="text-align: right">95.06%</td><td style="text-align: right">94.63%</td><td style="text-align: right">95.64%</td><td style="text-align: right">81.00%</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li>SiMoNERo raises the score on medical text by four points. RRT is listed twice so that the
+medical text does not outweigh the rest: this gained 0.10 to 0.32 points on RRT (SE 0.08), and
+lost 0.21 to 0.31 on SiMoNERo (SE 0.07).</li>
+<li>Three of the sources of RRT are left out, since their terms allow research only, or may do
+so: George Orwell’s <em>1984</em>, the newspaper Agenda, and a part named <code>FirstUDRelease-ICIA</code>
+whose sources are not known. They are 1,757 of its 8,043 training sentences (see
+<a href="../license.html#romanian-training-data-cc-by-sa-40">License</a>). They are in the dev split
+too: on its other sentences, they gain 0.4 points instead of 0.6.</li>
+<li>UD Romanian-Nonstandard, text of 1592 to 1818, is not used: it lowered the scores on both
+dev splits.</li>
+</ul>
+<h2 id="running-text"><a class="header" href="#running-text">Running Text</a></h2>
+<p>How the bundled models cut paragraphs of the Romanian Wikipedia that were not used to choose
+the settings (38,709 paragraphs). The places are found with patterns in the text itself, and
+were not checked by hand:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Places</th><th style="text-align: right">Number</th><th style="text-align: right"><code>romanian.model</code></th><th style="text-align: right"><code>romanian_pos.model</code></th></tr>
+</thead>
+<tbody>
+<tr><td>The end of a sentence inside a paragraph: the period is cut from the word</td><td style="text-align: right">22,809</td><td style="text-align: right">99.7%</td><td style="text-align: right">99.7%</td></tr>
+<tr><td><code>s-a</code>, <code>l-au</code>, <code>n-am</code>: cut after the hyphen and nowhere else</td><td style="text-align: right">8,559</td><td style="text-align: right">99.6%</td><td style="text-align: right">99.9%</td></tr>
+<tr><td><code>într-o</code>, <code>dintr-un</code>: the same</td><td style="text-align: right">2,965</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>Și-a</code> at the start of a sentence: the same</td><td style="text-align: right">68</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>să-l</code>, <code>nu-i</code>: cut before the hyphen and nowhere else</td><td style="text-align: right">1,069</td><td style="text-align: right">100.0%</td><td style="text-align: right">99.8%</td></tr>
+<tr><td><code>luându-i</code>, <code>aflându-se</code>: the same</td><td style="text-align: right">1,263</td><td style="text-align: right">100.0%</td><td style="text-align: right">99.5%</td></tr>
+<tr><td><code>XIX-lea</code>, <code>III-a</code>: the same</td><td style="text-align: right">1,702</td><td style="text-align: right">97.1%</td><td style="text-align: right">97.2%</td></tr>
+<tr><td><code>3-a</code>, <code>9-lea</code>: the same</td><td style="text-align: right">637</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>CD-ul</code>, <code>ONG-uri</code>: the same</td><td style="text-align: right">226</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>Cluj-Napoca</code>: one word</td><td style="text-align: right">1,885</td><td style="text-align: right">98.6%</td><td style="text-align: right">98.6%</td></tr>
+<tr><td>An abbreviation of the table, such as <code>sec.</code>: one word</td><td style="text-align: right">757</td><td style="text-align: right">99.3%</td><td style="text-align: right">99.9%</td></tr>
+<tr><td>An initial: one word</td><td style="text-align: right">543</td><td style="text-align: right">97.8%</td><td style="text-align: right">98.7%</td></tr>
+<tr><td><code>1.250</code>, <code>3,5%</code>: one word</td><td style="text-align: right">4,453</td><td style="text-align: right">98.9%</td><td style="text-align: right">98.9%</td></tr>
+<tr><td><code>1990-2000</code>, <code>10–15%</code>: one word</td><td style="text-align: right">2,883</td><td style="text-align: right">99.5%</td><td style="text-align: right">99.5%</td></tr>
+<tr><td>Three periods after a word: cut from it</td><td style="text-align: right">60</td><td style="text-align: right">90.0%</td><td style="text-align: right">90.0%</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="pre-trained-models"><a class="header" href="#pre-trained-models">Pre-trained Models</a></h2>
+<p>Both models are trained on the train split of UD Romanian-RRT without the <a href="#treebanks">three
+sources</a>, twice, and that of UD Romanian-SiMoNERo, with the sentences
+<a href="#abbreviations-ordinals-and-periods">above</a> and each sentence again without diacritics
+(39,653 sentences, some of them joined into 29,838 lines). They are scored with <code>litsea evaluate</code>, space tokens excluded from scoring. “Rule” splits without a model: at spaces and
+around each punctuation or symbol character but for the marks inside a number, and at a
+hyphen next to one to three letters or after <code>într</code>, <code>dintr</code> and <code>printr</code>. “Joined” is the Word F1 of
+<code>romanian.model</code> with up to five sentences per line.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Test sentences</th><th style="text-align: right">Sentences</th><th style="text-align: right">Rule</th><th style="text-align: right"><code>romanian.model</code> Word F1</th><th style="text-align: right">Joined</th><th style="text-align: right"><code>romanian_pos.model</code> Word F1</th><th style="text-align: right">Tagged Word F1</th></tr>
+</thead>
+<tbody>
+<tr><td>RRT, the file in <code>resources/eval/</code></td><td style="text-align: right">206</td><td style="text-align: right">98.65%</td><td style="text-align: right">99.58%</td><td style="text-align: right">99.56%</td><td style="text-align: right">99.58%</td><td style="text-align: right">95.74%</td></tr>
+<tr><td>RRT, test split</td><td style="text-align: right">729</td><td style="text-align: right">98.43%</td><td style="text-align: right">99.72%</td><td style="text-align: right">99.66%</td><td style="text-align: right">99.71%</td><td style="text-align: right">94.30%</td></tr>
+<tr><td>RRT, test split without the three sources</td><td style="text-align: right">566</td><td style="text-align: right">98.64%</td><td style="text-align: right">99.71%</td><td style="text-align: right">99.63%</td><td style="text-align: right">99.71%</td><td style="text-align: right">94.69%</td></tr>
+<tr><td>RRT, test split without diacritics</td><td style="text-align: right">729</td><td style="text-align: right">98.12%</td><td style="text-align: right">99.68%</td><td style="text-align: right">99.62%</td><td style="text-align: right">99.69%</td><td style="text-align: right">93.75%</td></tr>
+<tr><td>RRT, test split as released</td><td style="text-align: right">729</td><td style="text-align: right">98.21%</td><td style="text-align: right">99.25%</td><td style="text-align: right">99.20%</td><td style="text-align: right">99.25%</td><td style="text-align: right">93.84%</td></tr>
+<tr><td>SiMoNERo, test split</td><td style="text-align: right">477</td><td style="text-align: right">99.49%</td><td style="text-align: right">99.93%</td><td style="text-align: right">99.93%</td><td style="text-align: right">99.90%</td><td style="text-align: right">95.69%</td></tr>
+</tbody>
+</table>
+</div>
+<p>All but the one “as released” are cut in one way, as the training data are.</p>
+<p>The file in <code>resources/eval/</code> (<code>romanian_rrt_test.tsv</code>) has the sentences of the test split of
+RRT that are from EU law, from the European Medicines Agency and from Wikipedia, whose terms
+allow it. These commands rebuild the whole test split and score the models on it:</p>
+<pre><code class="language-sh">rrt=$(bash scripts/corpus/download_udtreebank.sh -l ro -o /tmp)
+litsea corpus convert -l romanian "${rrt%-train.conllu}-test.conllu" /tmp/romanian_test.tsv
+litsea evaluate models/romanian.model /tmp/romanian_test.tsv
+litsea evaluate models/romanian_pos.model /tmp/romanian_test.tsv
+</code></pre>
+<h3 id="romanianmodel"><a class="header" href="#romanianmodel">romanian.model</a></h3>
+<ul>
+<li><strong>Training corpus</strong>: the train splits of UD Romanian-RRT (without three of its sources,
+listed twice) and UD Romanian-SiMoNERo, cut in one way, with sentences added for
+abbreviations and attached words, each sentence again without diacritics, and some
+sentences joined (29,838 lines, space-preserving TSV corpus)</li>
+<li><strong>Training options</strong>: <code>--tag-free</code>, the base templates and <code>TW</code>, 10 epochs of Averaged
+Perceptron training, collapsed to one weight per feature, not pruned (7,127 features) –
+see <a href="#build-the-models">Build the Models</a></li>
+<li><strong>Word F1 (held-out)</strong>: 99.72% on the test split of RRT (precision 99.77%, recall
+99.67%), 99.93% on that of SiMoNERo</li>
+<li><strong>Boundary F1 (held-out)</strong>: 99.89% on RRT, 99.97% on SiMoNERo</li>
+<li><strong>File size</strong>: ~191 KB</li>
+</ul>
+<h3 id="romanian_posmodel"><a class="header" href="#romanian_posmodel">romanian_pos.model</a></h3>
+<ul>
+<li><strong>Algorithm</strong>: two-stage segmentation + POS tagging</li>
+<li><strong>Stage-2 feature set</strong>: <code>full</code>, stage 1 with <code>TW</code>, 10 epochs</li>
+<li><strong>Word F1 (held-out)</strong>: 99.71% on the test split of RRT, 99.90% on that of SiMoNERo</li>
+<li><strong>Tagged Word F1 (held-out)</strong>: 94.30% on RRT, 95.69% on SiMoNERo</li>
+<li><strong>File size</strong>: ~5.6 MB</li>
+<li><strong>Details</strong>: see <a href="../pre-trained-models.html#romanian_posmodel">Pre-trained Models</a></li>
+</ul>
+<h2 id="build-the-models"><a class="header" href="#build-the-models">Build the Models</a></h2>
+<p>These steps make <code>romanian.model</code> and <code>romanian_pos.model</code> from the treebanks, the same
+files as the bundled ones. Paste the commands into one shell, from the top: later ones
+use the variables that earlier ones set. All the files they make go to <code>data/romanian</code>,
+which git ignores. The two trainings of step 4 use about 700 MB and 1.2 GB of memory.</p>
+<h3 id="1-get-litsea"><a class="header" href="#1-get-litsea">1. Get Litsea</a></h3>
+<p>You need git, bash and <a href="../getting-started/installation.html#prerequisites">Rust</a>.
+If you have done this for another language, skip it and go on in the directory
+of your clone:</p>
+<pre><code class="language-sh">git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+</code></pre>
+<h3 id="2-fetch-the-data"><a class="header" href="#2-fetch-the-data">2. Fetch the Data</a></h3>
+<p>This fetches the two treebanks, from UD release r2.19:</p>
+<pre><code class="language-sh">rrt=$(bash scripts/corpus/download_udtreebank.sh -l ro -o data/romanian)
+simonero=$(bash scripts/corpus/download_udtreebank.sh -l ro-simonero -o data/romanian)
+</code></pre>
+<h3 id="3-make-the-corpus"><a class="header" href="#3-make-the-corpus">3. Make the Corpus</a></h3>
+<p>The first command leaves the <a href="#treebanks">three sources</a> out of RRT, which has the name of
+the source in a line <code># newdoc id</code> where a new one starts. <a href="../litsea-cli/corpus.html#corpus-convert"><code>litsea corpus convert -l romanian</code></a> cuts the words <a href="#one-way-to-cut">in one
+way</a>, with RRT listed twice. <a href="../litsea-cli/corpus.html#corpus-augment"><code>litsea corpus augment</code></a> adds sentences for abbreviations and
+attached words, and each sentence again without diacritics, and <a href="../litsea-cli/corpus.html#corpus-join"><code>litsea corpus join</code></a> joins some of the sentences into one line:</p>
+<pre><code class="language-sh">awk 'BEGIN { RS = ""; ORS = "\n\n" } /# newdoc id = / { keep = !/# newdoc id = (1984Orwell|Agenda|FirstUDRelease-ICIA)/ } keep' "$rrt" &gt; data/romanian/rrt.conllu
+litsea corpus convert -l romanian data/romanian/rrt.conllu "$simonero" data/romanian/rrt.conllu data/romanian/converted.tsv
+litsea corpus augment -l romanian data/romanian/converted.tsv data/romanian/augmented.tsv
+litsea corpus join data/romanian/augmented.tsv data/romanian/corpus.tsv
+</code></pre>
+<h3 id="4-train-the-models"><a class="header" href="#4-train-the-models">4. Train the Models</a></h3>
+<p>The first command makes the segmentation model, the second the model that also
+tags the words:</p>
+<pre><code class="language-sh">litsea train -l romanian --epochs 10 --tag-free data/romanian/corpus.tsv data/romanian/romanian.model
+litsea train -l romanian --pos --epochs 10 --stage2-features full data/romanian/corpus.tsv data/romanian/romanian_pos.model
+</code></pre>
+<h3 id="5-segment-a-text"><a class="header" href="#5-segment-a-text">5. Segment a Text</a></h3>
+<p>The output is that of the <a href="#example">Example</a>:</p>
+<pre><code class="language-sh">echo "Ana și-a luat cartea. Mi-a dat-o ieri." | litsea segment data/romanian/romanian.model
+echo "Ana și-a luat cartea. Mi-a dat-o ieri." | litsea segment data/romanian/romanian_pos.model
+</code></pre>
+<h2 id="license-of-the-training-data"><a class="header" href="#license-of-the-training-data">License of the Training Data</a></h2>
+<p>UD Romanian-RRT and UD Romanian-SiMoNERo are licensed under CC BY-SA 4.0. The sources of
+RRT whose terms are known to be stricter, and one whose sources are not known, are not in
+the training data, and the file in <code>resources/eval/</code> has only text from sources with open
+terms. See <a href="../license.html#romanian-training-data-cc-by-sa-40">License</a>.</p>
+<h2 id="example"><a class="header" href="#example">Example</a></h2>
+<pre><code class="language-sh">echo "Ana și-a luat cartea. Mi-a dat-o ieri." | litsea segment ./models/romanian.model
+# Ana   și- a   luat   cartea .   Mi- a   dat -o   ieri .
+
+echo "Ana și-a luat cartea. Mi-a dat-o ieri." | litsea segment ./models/romanian_pos.model
+# Ana/PROPN  /X și-/PRON a/AUX  /X luat/VERB  /X cartea/NOUN ./PUNCT  /X Mi-/PRON a/AUX  /X dat/VERB -o/PRON  /X ieri/ADV ./PUNCT
+</code></pre>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../language-support/turkish.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../language-support/dutch.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../language-support/turkish.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../language-support/dutch.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../mermaid-eefea253.min.js"></script>
+        <script src="../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

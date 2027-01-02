@@ -1,0 +1,629 @@
+<!DOCTYPE HTML>
+<html lang="ja" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>ルーマニア語 - Litsea ドキュメント</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Litsea - Rust製コンパクト単語分割・品詞推定ライブラリのドキュメント">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-6714bbab.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-7c8b1a49.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea ドキュメント</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/ja/src/language-support/romanian.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="ルーマニア語"><a class="header" href="#ルーマニア語">ルーマニア語</a></h1>
+<p>Litsea は、ルーマニア語（Română）の単語分割と品詞推定に対応しています。モデルは、Universal
+Dependencies r2.19 の 2 つのツリーバンクで学習しています（issue #466）。言語は <code>Language::Romanian</code> で、
+名前は <code>romanian</code>、ISO 639-1 のコードでは <code>ro</code> です。</p>
+<p>ルーマニア語は語の間に空白を入れて書きますが、短い語をハイフンで隣の語につなぎます。つないだ 2 つは、
+それぞれ 1 語です: <code>s-a</code>（<code>s-</code> と <code>a</code>）、<code>într-o</code>（<code>într-</code> と <code>o</code>。〜の中に）、<code>să-l</code>（<code>să</code> と <code>-l</code>。彼を〜する
+ように）。ハイフンのあるほかの語は 1 語です: <code>nord-vest</code>（北西）、<code>prim-ministru</code>（首相）。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>ツリーバンク</th><th>テキスト</th><th>使う部分</th><th style="text-align: right">文</th><th style="text-align: right">語</th></tr>
+</thead>
+<tbody>
+<tr><td>UD Romanian-RRT</td><td>EU の法令、医薬品、小説、辞典、FrameNet の例文の翻訳、科学、Wikipedia</td><td>train split。<a href="#ツリーバンク">3 つの出典</a>を除き、2 回使う</td><td style="text-align: right">6,285</td><td style="text-align: right">145,473</td></tr>
+<tr><td>UD Romanian-SiMoNERo</td><td>医学の文章（論文、書籍、ブログ）</td><td>train split</td><td style="text-align: right">3,608</td><td style="text-align: right">110,455</td></tr>
+</tbody>
+</table>
+</div>
+<p>数は、語の切り方を<a href="#切り方を揃える">1 つに揃えた</a>後のものです。</p>
+<h2 id="何を-1-語とするか"><a class="header" href="#何を-1-語とするか">何を 1 語とするか</a></h2>
+<ul>
+<li>動詞、ほかの代名詞、接続詞にハイフンでつなぐ<strong>代名詞</strong>と<strong>助動詞</strong>は 1 語で、ハイフンは短い方の語に
+含めます: <code>s-</code> と <code>a</code>、<code>și-</code> と <code>a</code>、<code>m-</code> と <code>am</code>、<code>n-</code> と <code>au</code>、また <code>să</code> と <code>-l</code>、<code>dă</code> と <code>-mi</code>、<code>luându</code> と
+<code>-i</code>、<code>ce</code> と <code>-i</code>。</li>
+<li>短い<strong>前置詞</strong>も同じです: <code>într-</code> と <code>un</code>、<code>dintr-</code> と <code>o</code>、<code>de-a lungul</code>（〜に沿って）の <code>de-</code> と <code>a</code>。</li>
+<li>順序数、略語、外来語に付く<strong>冠詞</strong>も同じです: <code>XIX</code> と <code>-lea</code>、<code>3</code> と <code>-a</code>、<code>CD</code> と <code>-ul</code>。ハイフンの無い冠詞は
+語の中に残ります: <code>omul</code>（その人）。</li>
+<li>ハイフンのある<strong>複合語</strong>は 1 語です: <code>social-democrat</code>、<code>nord-vest</code>、<code>e-mail</code>、<code>Cluj-Napoca</code>。</li>
+<li><strong>略語</strong>は、ピリオドも含めて 1 語です: <code>dl. Popescu</code>、<code>nr. 5</code>、<code>sec. XX</code>、<code>î.Hr.</code>、<code>etc.</code></li>
+<li><strong>数</strong>は、区切りの記号とパーセント記号も含めて 1 語です: <code>1.250,5</code>、<code>35%</code>、<code>20-40%</code>、<code>1990–2000</code>、
+<code>275/2004</code>。</li>
+</ul>
+<h2 id="切り方を揃える"><a class="header" href="#切り方を揃える">切り方を揃える</a></h2>
+<p>2 つのツリーバンクの切り方は、ほとんど同じです。違うのは細かい所で、RRT の split の間にも違いがあります:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>形</th><th>RRT の train split</th><th>SiMoNERo の train split</th></tr>
+</thead>
+<tbody>
+<tr><td><code>35%</code></td><td>1 語が 59 か所、切るのが 26 か所</td><td>1 語が 72 か所、切るのが 59 か所</td></tr>
+<tr><td><code>20-40</code></td><td>1 語が 85 か所、切るのが 1 か所</td><td>1 語が 17 か所、切るのが 85 か所</td></tr>
+<tr><td><code>275/2004</code></td><td>1 語が 94 か所、切るのが 2 か所（dev split では 16 か所中 15 か所、test split では 28 か所すべてで切る）</td><td>26 か所すべてで切る</td></tr>
+<tr><td>動詞と <code>se</code> の間のハイフン</td><td>代名詞の側: <code>dându</code>、<code>-se</code></td><td>動詞の側にも 25 か所: <code>demonstrându-</code>、<code>se</code></td></tr>
+</tbody>
+</table>
+</div>
+<p><code>litsea corpus convert</code> に <code>-l romanian</code> を付けると、すべてを<a href="#何を-1-語とするか">上のとおり</a>に切ります。
+ほかに、次のことも行います:</p>
+<ul>
+<li>RRT が一部の箇所で切っている <code>prim-ministru</code>、<code>e-mail</code>、<code>ex-</code>・<code>non-</code>・<code>pre-</code>・<code>auto-</code>・<code>super-</code>・<code>austro-</code>
+の付く複合語を 1 語にする</li>
+<li><code>de-a</code> をどこでも 2 語に切り、文頭の番号の後のピリオドを切る（<code>2.1. Textul</code>）</li>
+<li>SiMoNERo に名前で書かれているギリシャ文字（<code>&amp;b.beta;</code>）を、文字に直す</li>
+<li>SiMoNERo の文のうち、失われた文字の代わりの記号がある文（<code>8_10%</code>）と、文献の番号が小数に見える文
+（<code>ficat6,7</code>）を除く。3,747 文のうち 139 文で、RRT でも 1 文を除く</li>
+</ul>
+<p>2 つのツリーバンクを公開されたまま使うと、<a href="#設定の選び方">学習に使っていない文</a>での単語 F1 は、RRT で 99.59%、
+SiMoNERo で 99.31% でした。揃えると、99.76% と 99.87% です。</p>
+<h2 id="続けて書く語"><a class="header" href="#続けて書く語">続けて書く語</a></h2>
+<p>学習データでは、空白で区切られた文字列 220,088 のうち、2,777 が（記号を数えずに）2 語以上です。そのうち
+2,486 は語がハイフンでつながり、残りの多くはスラッシュでつながっています（<code>și/sau</code>、<code>mg/dl</code>）。ハイフンで
+つながる箇所は、2,496 あります:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>ハイフンでつながるもの</th><th style="text-align: right">箇所</th><th>多いもの</th></tr>
+</thead>
+<tbody>
+<tr><td>代名詞と、その後の語</td><td style="text-align: right">1,105</td><td><code>s-</code>+<code>a</code>、<code>s-</code>+<code>au</code>、<code>și-</code>+<code>a</code>、<code>l-</code>+<code>a</code>、<code>m-</code>+<code>am</code></td></tr>
+<tr><td>代名詞と、その前の語</td><td style="text-align: right">545</td><td><code>să</code>+<code>-și</code>、<code>să</code>+<code>-l</code>、<code>să</code>+<code>-i</code>、<code>să</code>+<code>-mi</code>、<code>nu</code>+<code>-l</code></td></tr>
+<tr><td>前置詞と、その後の語</td><td style="text-align: right">499</td><td><code>într-</code>+<code>un</code>、<code>într-</code>+<code>o</code>、<code>de-</code>+<code>a</code>、<code>dintr-</code>+<code>un</code></td></tr>
+<tr><td><code>n-</code>（〜ない）、<code>s-</code>（〜するように）</td><td style="text-align: right">87</td><td><code>s-</code>+<code>o</code>、<code>n-</code>+<code>a</code>、<code>n-</code>+<code>am</code></td></tr>
+<tr><td>冠詞と、その前の語</td><td style="text-align: right">78</td><td><code>XIX</code>+<code>-lea</code>、<code>task</code>+<code>-ului</code>、<code>II</code>+<code>-a</code></td></tr>
+<tr><td>助動詞と、その前の語</td><td style="text-align: right">43</td><td><code>nu</code>+<code>-i</code>、<code>ce</code>+<code>-a</code>、<code>că</code>+<code>-i</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>残りの 139 は、文字を省いて書いた語など、ほかの品詞です: <code>până</code>+<code>-n</code>、<code>se</code>+<code>-nserase</code>。</p>
+<p>これを規則で切るには、語を知っている必要があります。<code>și-a</code> は <code>și-</code> と <code>a</code>、<code>să-i</code> は <code>să</code> と <code>-i</code> ですが、<code>sci-fi</code>
+は 1 語です。</p>
+<h3 id="残る誤り"><a class="header" href="#残る誤り">残る誤り</a></h3>
+<ul>
+<li>動詞の後に代名詞が 2 つ続く形。<code>dă-mi-o</code>（それを私にください）は <code>dă</code>、<code>-mi</code>、<code>-o</code> ですが、<code>Dă-mi-o mâine.</code>
+を <code>romanian.model</code> は <code>Dă</code>、<code>-mi-</code>、<code>o</code> に切ります。<code>romanian_pos.model</code> は正しく切ります。学習データにこの形は
+5 か所しかありません。</li>
+<li>文頭の <code>Și-a</code> は、<code>Și-</code> と <code>a</code>（自分の〜を〜した）のほかに、<code>Și</code> と <code>-a</code>（そして〜した）のこともありますが、
+モデルは後者を見つけません。</li>
+<li>いくつかの略語。名前の前の <code>ing.</code> は、<code>romanian.model</code> ではほとんど切れ、<code>romanian_pos.model</code> では切れません。
+<code>gen.</code>（将軍）と <code>cap.</code>（章）は、文の終わりに来る <code>gen</code>（種類）と <code>cap</code>（頭）という語もあるので、よく
+切れます。</li>
+<li>絵文字の並びは、1 つずつに切れないことがあります: <code>romanian.model</code> は、<code>Ce frumos 😀😀😀!</code> の
+3 つのうち 2 つをつなげたままにします。</li>
+<li>1993 年より前の綴り（<code>sunt</code> を <code>sînt</code> と書く）は、学習データにほとんどありません。語は正しく切れますが、
+<code>Sînt acasă.</code> の <code>sînt</code> の品詞は副詞になります。</li>
+</ul>
+<h2 id="記号の無い文章"><a class="header" href="#記号の無い文章">記号の無い文章</a></h2>
+<p>ルーマニア語は、記号（ダイアクリティカルマーク）を付けずに打つことがよくあります: <code>s-a făcut</code> を <code>s-a facut</code> と
+書く形です。ツリーバンクにこの形の文章は無く、それだけで学習したモデルは、こうした語を知りません。そこで
+<code>litsea corpus augment -l romanian</code> は、どの文も、記号を外してもう一度加えます（<code>--without-diacritics</code>）。
+<a href="#設定の選び方">学習に使っていない文</a>での値で、コーパスの無作為な選択の、3 つのシードの平均です:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>もう一度加える文</th><th style="text-align: right">RRT、タグ付き単語 F1</th><th style="text-align: right">記号の無い RRT</th><th style="text-align: right">SiMoNERo</th></tr>
+</thead>
+<tbody>
+<tr><td>なし</td><td style="text-align: right">94.58%</td><td style="text-align: right">86.14%</td><td style="text-align: right">95.93%</td></tr>
+<tr><td>半分</td><td style="text-align: right">94.46%</td><td style="text-align: right">93.65%</td><td style="text-align: right">95.78%</td></tr>
+<tr><td><strong>すべて</strong></td><td style="text-align: right">94.43%</td><td style="text-align: right">93.90%</td><td style="text-align: right">95.71%</td></tr>
+</tbody>
+</table>
+</div>
+<p>記号のある文章での値は、RRT で 0.1 ポイント（SE 0.09）、SiMoNERo で 0.2 ポイント（0.09）下がります。
+分割では、記号の無い文章での単語 F1 が 99.56% から 99.76% に上がります。</p>
+<p>記号が一部にだけある文章では測っていません。</p>
+<h2 id="セディーユの付いた文字"><a class="header" href="#セディーユの付いた文字">セディーユの付いた文字</a></h2>
+<p>古い文章や古いフォントでは、標準のコンマの付いた <code>ș</code>・<code>ț</code> の代わりに、セディーユの付いた <code>ş</code>・<code>ţ</code> を使います。
+セグメンターは、後者を前者として読み、ハイフン U+2010 と U+2011（改行しないハイフン）を <code>-</code> として読みます。
+返す語の文字は、入力のままです。RRT の dev split の文字をこれらに置き換えて、issue #591 より前の
+モデルで測ると、次のとおりです:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>文章</th><th style="text-align: right">そのまま読んだときの単語 F1 / タグ付き単語 F1</th><th style="text-align: right">標準の文字として読む</th></tr>
+</thead>
+<tbody>
+<tr><td><code>ş</code>・<code>ţ</code> を使う</td><td style="text-align: right">99.76% / 91.09%</td><td style="text-align: right">99.81% / 94.47%</td></tr>
+<tr><td>U+2011 を使う</td><td style="text-align: right">99.08% / 93.61%</td><td style="text-align: right">99.81% / 94.47%</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="略語順序数ピリオド"><a class="header" href="#略語順序数ピリオド">略語、順序数、ピリオド</a></h2>
+<p>ツリーバンクには、大文字の前の略語、数字で書いた順序数、単位で終わる文がほとんど無く、三点（<code>...</code>）は必ず
+空白の後にあり、<code>e-mail</code> は学習用の部分の 1 文にしかありません。1 行に複数の文を入れて学習すると、モデルは
+<code>jud.</code> のピリオドを文末と取り違えます。<code>litsea corpus augment -l romanian</code> は、足りないものを加えます:</p>
+<ul>
+<li>表にある略語ごとに 40 文。文末の例を示す文と合わせて 5,120 文です: イニシャル（<code>I.</code>）、敬称（<code>dl.</code>、
+<code>prof.</code>、<code>Sf.</code>）、紀元（<code>î.Hr.</code>）、<code>jud.</code>（県）・<code>sec.</code>（世紀）・<code>cca.</code>（約）などの語。括弧の中で数の前に
+書くことの多いものは、文の半分でその形にします: <code>(cca. 1500</code>。20 文ずつでは、7 つのシードのうち 2 つの
+モデルが、調べた箇所のすべてで <code>sec. V</code>（5 世紀）のピリオドを切りました。40 文ずつでは、どのモデルも切り
+ませんでした。</li>
+<li>さらに 6 つの形の文を、それぞれ 200 文（<code>--attached-words</code>）: <code>-a</code> の前の数字の順序数（<code>a 3-a</code>）、<code>-lea</code> の
+前の数字の順序数（<code>al 9-lea</code>）、文頭の <code>Și-a</code>、最後の語の後の三点（半分は、その後に閉じる記号を付ける:
+<code>nisip...”</code>）、文の終わりの単位（<code>300 m.</code>）、<code>e-mail</code>。ローマ数字のある文、文の途中に <code>și-a</code> のある文、
+ピリオドで終わる文、途中に単位のある文、<code>un</code> の後に名詞のある文から作ります。</li>
+</ul>
+<p>次の表は、ルーマニア語版 Wikipedia の段落で、正しく切れた箇所の割合です。形ごとに 200 か 300 か所までを調べ
+ました。「なし」は、<a href="../litsea-cli/corpus.html#corpus-join"><code>litsea corpus join</code></a> で文をつないだだけのコーパスの分割
+モデルです。どちらも、3 つのシードの平均です:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>箇所</th><th style="text-align: right">数</th><th style="text-align: right">なし</th><th style="text-align: right">あり</th></tr>
+</thead>
+<tbody>
+<tr><td><code>dl.</code>、<code>prof.</code>、<code>Sf.</code>、<code>St.</code> などの敬称</td><td style="text-align: right">1,016</td><td style="text-align: right">67.4%</td><td style="text-align: right">99.8%</td></tr>
+<tr><td><code>sec.</code>、<code>jud.</code>、<code>cca.</code>、<code>vol.</code> など</td><td style="text-align: right">778</td><td style="text-align: right">12.2%</td><td style="text-align: right">99.3%</td></tr>
+<tr><td><code>î.Hr.</code>、<code>e.n.</code>、<code>S.U.A.</code>、<code>ș.a.</code></td><td style="text-align: right">622</td><td style="text-align: right">75.8%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>イニシャル: <code>I. Popescu</code></td><td style="text-align: right">200</td><td style="text-align: right">88.5%</td><td style="text-align: right">97.0%</td></tr>
+<tr><td>名前の前の <code>ing.</code></td><td style="text-align: right">26</td><td style="text-align: right">0.0%</td><td style="text-align: right">25.6%</td></tr>
+<tr><td>数字の順序数: <code>a 3-a</code></td><td style="text-align: right">200</td><td style="text-align: right">52.8%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>文頭の <code>Și-a</code></td><td style="text-align: right">213</td><td style="text-align: right">15.0%</td><td style="text-align: right">99.4%</td></tr>
+<tr><td>語の後の三点: <code>nisip...</code></td><td style="text-align: right">269</td><td style="text-align: right">18.0%</td><td style="text-align: right">97.3%</td></tr>
+<tr><td>単位の後の文末: <code>300 m.</code></td><td style="text-align: right">423</td><td style="text-align: right">92.4%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>1 語の <code>e-mail</code></td><td style="text-align: right">40</td><td style="text-align: right">3.3%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>行の途中の文末</td><td style="text-align: right">800</td><td style="text-align: right">99.3%</td><td style="text-align: right">98.8%</td></tr>
+<tr><td>表の略語と同じ終わり方をする語の後の文末</td><td style="text-align: right">2,194</td><td style="text-align: right">99.0%</td><td style="text-align: right">97.3%</td></tr>
+</tbody>
+</table>
+</div>
+<p><a href="#設定の選び方">学習に使っていない文</a>には、こうした形がほとんどありません。そこでは、略語の文か、つないで書く
+語の文を抜いても、単語 F1 の差は 0.03 ポイント以内、タグ付き単語 F1 の差は 0.2 ポイント以内でした（上がることも
+下がることもありました）。</p>
+<h2 id="文字タイプ"><a class="header" href="#文字タイプ">文字タイプ</a></h2>
+<p>フランス語の 7 つのコード（<code>latin_char_type_id</code>）を使います。<code>ă</code>、<code>â</code>、<code>î</code>、<code>ș</code>、<code>ț</code> は、<code>ş</code>、<code>ţ</code> と同じく、
+大文字・小文字の別に従う文字です。英語の文字タイプでは、学習に使っていない文での値の変化は、誤差より小さい
+ものでした。</p>
+<h2 id="ユーザー辞書"><a class="header" href="#ユーザー辞書">ユーザー辞書</a></h2>
+<p><a href="../litsea-cli/segment.html#ユーザー辞書--user-words">ユーザー辞書</a>の語は、英語と同じく、空白か記号で
+区切られた文字列の全体と一致する所にだけ適用されます。ハイフンは記号なので、登録した名前は冠詞の前でも
+見つかりますが（<code>Litsea-ul</code> は <code>Litsea</code> と <code>-ul</code>。辞書が無くても同じです）、複合語の中でも見つかります。
+<code>ministru</code> を登録すると、<code>prim-ministru</code> は <code>prim-</code> と <code>ministru</code> になります。複合語も登録してください。当てはまる
+語のうち、いちばん長いものが使われます。<code>ș</code> で登録した語は <code>ş</code> で書いた文章でも見つかり、逆も同じです。</p>
+<h2 id="設定の選び方"><a class="header" href="#設定の選び方">設定の選び方</a></h2>
+<p>設定は、モデルの学習に使っていない次の文で選びました。語の切り方は、学習データと同じように揃えています:</p>
+<ul>
+<li>UD Romanian-RRT の dev split。出典はすべて含む。752 文、17,029 語</li>
+<li>同じ文から記号を外したもの</li>
+<li>UD Romanian-SiMoNERo の dev split から、<code>convert</code> が除く文を除いたもの。422 文、13,714 語</li>
+<li>UD Romanian-TueCL。ほかの種類の文章での変化を見るためのツイートで、210 文、4,417 語。どのモデルの学習にも
+使っていない</li>
+</ul>
+<p>ルーマニア語版 Wikipedia の段落も使いました。test split で選んだ設定はありません。SE は、
+文に対する対にした差の標準誤差です。値は、コーパスの無作為な選択の、3 つのシードの平均です。</p>
+<h3 id="分割"><a class="header" href="#分割">分割</a></h3>
+<p>単語 F1:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>テンプレート</th><th style="text-align: right">エポック</th><th style="text-align: right">RRT</th><th style="text-align: right">記号の無い RRT</th><th style="text-align: right">SiMoNERo</th><th style="text-align: right">サイズ</th></tr>
+</thead>
+<tbody>
+<tr><td>ベース</td><td style="text-align: right">10</td><td style="text-align: right">99.74%</td><td style="text-align: right">99.72%</td><td style="text-align: right">99.88%</td><td style="text-align: right">0.07 MB</td></tr>
+<tr><td><strong><code>TW</code></strong></td><td style="text-align: right"><strong>10</strong></td><td style="text-align: right">99.76%</td><td style="text-align: right">99.76%</td><td style="text-align: right">99.87%</td><td style="text-align: right">0.19 MB</td></tr>
+<tr><td><code>TW</code></td><td style="text-align: right">5</td><td style="text-align: right">99.79%</td><td style="text-align: right">99.78%</td><td style="text-align: right">99.88%</td><td style="text-align: right">0.19 MB</td></tr>
+<tr><td><code>TW</code></td><td style="text-align: right">20</td><td style="text-align: right">99.76%</td><td style="text-align: right">99.76%</td><td style="text-align: right">99.87%</td><td style="text-align: right">0.20 MB</td></tr>
+<tr><td><code>TW</code> と <code>WC</code></td><td style="text-align: right">10</td><td style="text-align: right">99.77%</td><td style="text-align: right">99.76%</td><td style="text-align: right">99.88%</td><td style="text-align: right">0.20 MB</td></tr>
+<tr><td><code>TW</code> と <code>QW</code></td><td style="text-align: right">10</td><td style="text-align: right">99.78%</td><td style="text-align: right">99.79%</td><td style="text-align: right">99.87%</td><td style="text-align: right">0.33 MB</td></tr>
+<tr><td><code>TW</code> と <code>WD1</code></td><td style="text-align: right">10</td><td style="text-align: right">99.76%</td><td style="text-align: right">99.75%</td><td style="text-align: right">99.88%</td><td style="text-align: right">0.19 MB</td></tr>
+<tr><td><code>TW</code> と <code>KW</code></td><td style="text-align: right">10</td><td style="text-align: right">99.76%</td><td style="text-align: right">99.76%</td><td style="text-align: right">99.88%</td><td style="text-align: right">0.64 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>どれも近い値です。<code>TW</code> は RRT で 0.01〜0.03 ポイント（SE 0.04）上げ、<code>QW</code> はさらに最大 0.05 ポイント
+（SE 0.02）上げますが、モデルが 70% 大きくなります。5〜20 エポックの差はありませんでした。</p>
+<h3 id="品詞推定"><a class="header" href="#品詞推定">品詞推定</a></h3>
+<p>タグ付き単語 F1:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>テンプレート</th><th>stage-2 特徴量</th><th style="text-align: right">エポック</th><th style="text-align: right">RRT</th><th style="text-align: right">記号の無い RRT</th><th style="text-align: right">SiMoNERo</th><th style="text-align: right">サイズ</th></tr>
+</thead>
+<tbody>
+<tr><td><code>TW</code></td><td><code>fast</code></td><td style="text-align: right">10</td><td style="text-align: right">92.62%</td><td style="text-align: right">92.26%</td><td style="text-align: right">94.34%</td><td style="text-align: right">5.45 MB</td></tr>
+<tr><td><code>TW</code></td><td><code>balanced</code></td><td style="text-align: right">10</td><td style="text-align: right">92.66%</td><td style="text-align: right">92.31%</td><td style="text-align: right">94.36%</td><td style="text-align: right">5.49 MB</td></tr>
+<tr><td><code>TW</code></td><td><code>full</code></td><td style="text-align: right">5</td><td style="text-align: right">94.44%</td><td style="text-align: right">93.91%</td><td style="text-align: right">95.73%</td><td style="text-align: right">5.31 MB</td></tr>
+<tr><td><strong><code>TW</code></strong></td><td><strong><code>full</code></strong></td><td style="text-align: right"><strong>10</strong></td><td style="text-align: right">94.43%</td><td style="text-align: right">93.90%</td><td style="text-align: right">95.71%</td><td style="text-align: right">5.64 MB</td></tr>
+<tr><td><code>TW</code></td><td><code>full</code></td><td style="text-align: right">20</td><td style="text-align: right">94.45%</td><td style="text-align: right">93.89%</td><td style="text-align: right">95.69%</td><td style="text-align: right">5.86 MB</td></tr>
+<tr><td>ベース</td><td><code>full</code></td><td style="text-align: right">10</td><td style="text-align: right">94.37%</td><td style="text-align: right">93.85%</td><td style="text-align: right">95.71%</td><td style="text-align: right">5.51 MB</td></tr>
+<tr><td><code>TW</code> と <code>QW</code></td><td><code>full</code></td><td style="text-align: right">10</td><td style="text-align: right">94.43%</td><td style="text-align: right">93.91%</td><td style="text-align: right">95.71%</td><td style="text-align: right">5.79 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>full</code> は <code>balanced</code> より、RRT で 1.72〜1.84 ポイント（SE 0.14）、SiMoNERo で 1.3〜1.5 ポイント（SE
+0.14）高い値でした。エポック数と stage 1 のテンプレートによる平均の差は、0.1 ポイント未満でした。</p>
+<h3 id="ツリーバンク"><a class="header" href="#ツリーバンク">ツリーバンク</a></h3>
+<p>タグ付き単語 F1:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>学習に使ったもの</th><th style="text-align: right">RRT</th><th style="text-align: right">記号の無い RRT</th><th style="text-align: right">SiMoNERo</th><th style="text-align: right">ツイート</th></tr>
+</thead>
+<tbody>
+<tr><td>RRT</td><td style="text-align: right">94.33%</td><td style="text-align: right">93.57%</td><td style="text-align: right">91.57%</td><td style="text-align: right">81.39%</td></tr>
+<tr><td>RRT と SiMoNERo</td><td style="text-align: right">94.20%</td><td style="text-align: right">93.66%</td><td style="text-align: right">95.97%</td><td style="text-align: right">80.29%</td></tr>
+<tr><td><strong>RRT を 2 回と、SiMoNERo</strong></td><td style="text-align: right">94.43%</td><td style="text-align: right">93.90%</td><td style="text-align: right">95.71%</td><td style="text-align: right">80.59%</td></tr>
+<tr><td>同じ組み合わせで、RRT の train split を全部使う</td><td style="text-align: right">95.06%</td><td style="text-align: right">94.63%</td><td style="text-align: right">95.64%</td><td style="text-align: right">81.00%</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li>SiMoNERo は、医学の文章での値を 4 ポイント上げます。医学の文章がほかより重くならないように、RRT は 2 回
+使います。RRT では 0.10〜0.32 ポイント（SE 0.08）上がり、SiMoNERo では 0.21〜0.31 ポイント（SE
+0.07）下がりました。</li>
+<li>RRT の出典のうち 3 つは、条件が研究に限られるか、その可能性があるので使いません: ジョージ・オーウェルの
+『1984』、新聞 Agenda、出典の分からない <code>FirstUDRelease-ICIA</code> です。学習用の 8,043 文のうち 1,757 文にあたります
+（<a href="../license.html#ルーマニア語の学習データcc-by-sa-40">ライセンス</a>）。同じ出典の文は dev split にもあり、それを
+除いた文では、使ったときの差は 0.6 ポイントではなく 0.4 ポイントです。</li>
+<li>UD Romanian-Nonstandard（1592〜1818 年の文章）は、どちらの dev split の値も下げたので、使いません。</li>
+</ul>
+<h2 id="実際の文章"><a class="header" href="#実際の文章">実際の文章</a></h2>
+<p>設定の選択に使っていないルーマニア語版 Wikipedia の段落（38,709 段落）を、同梱のモデルが
+どう切るかを示します。箇所は文章そのものからパターンで探したもので、人の目では確かめていません:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>箇所</th><th style="text-align: right">数</th><th style="text-align: right"><code>romanian.model</code></th><th style="text-align: right"><code>romanian_pos.model</code></th></tr>
+</thead>
+<tbody>
+<tr><td>段落の途中の文末: ピリオドを語から切る</td><td style="text-align: right">22,809</td><td style="text-align: right">99.7%</td><td style="text-align: right">99.7%</td></tr>
+<tr><td><code>s-a</code>、<code>l-au</code>、<code>n-am</code>: ハイフンの後だけで切る</td><td style="text-align: right">8,559</td><td style="text-align: right">99.6%</td><td style="text-align: right">99.9%</td></tr>
+<tr><td><code>într-o</code>、<code>dintr-un</code>: 同上</td><td style="text-align: right">2,965</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>文頭の <code>Și-a</code>: 同上</td><td style="text-align: right">68</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>să-l</code>、<code>nu-i</code>: ハイフンの前だけで切る</td><td style="text-align: right">1,069</td><td style="text-align: right">100.0%</td><td style="text-align: right">99.8%</td></tr>
+<tr><td><code>luându-i</code>、<code>aflându-se</code>: 同上</td><td style="text-align: right">1,263</td><td style="text-align: right">100.0%</td><td style="text-align: right">99.5%</td></tr>
+<tr><td><code>XIX-lea</code>、<code>III-a</code>: 同上</td><td style="text-align: right">1,702</td><td style="text-align: right">97.1%</td><td style="text-align: right">97.2%</td></tr>
+<tr><td><code>3-a</code>、<code>9-lea</code>: 同上</td><td style="text-align: right">637</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>CD-ul</code>、<code>ONG-uri</code>: 同上</td><td style="text-align: right">226</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>Cluj-Napoca</code>: 1 語</td><td style="text-align: right">1,885</td><td style="text-align: right">98.6%</td><td style="text-align: right">98.6%</td></tr>
+<tr><td><code>sec.</code> など、表にある略語: 1 語</td><td style="text-align: right">757</td><td style="text-align: right">99.3%</td><td style="text-align: right">99.9%</td></tr>
+<tr><td>イニシャル: 1 語</td><td style="text-align: right">543</td><td style="text-align: right">97.8%</td><td style="text-align: right">98.7%</td></tr>
+<tr><td><code>1.250</code>、<code>3,5%</code>: 1 語</td><td style="text-align: right">4,453</td><td style="text-align: right">98.9%</td><td style="text-align: right">98.9%</td></tr>
+<tr><td><code>1990-2000</code>、<code>10–15%</code>: 1 語</td><td style="text-align: right">2,883</td><td style="text-align: right">99.5%</td><td style="text-align: right">99.5%</td></tr>
+<tr><td>語の後の三点: 語から切る</td><td style="text-align: right">60</td><td style="text-align: right">90.0%</td><td style="text-align: right">90.0%</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="学習済みモデル"><a class="header" href="#学習済みモデル">学習済みモデル</a></h2>
+<p>どちらのモデルも、<a href="#ツリーバンク">3 つの出典</a>を除いた UD Romanian-RRT の train split を 2 回と、UD
+Romanian-SiMoNERo の train split で学習しています。<a href="#略語順序数ピリオド">上の文</a>と、記号を外した各文を加え
+（39,653 文）、一部の文をつないで 29,838 行にしています。<code>litsea evaluate</code> で採点し、空白のトークンは採点から
+除いています。「規則」は、モデルを使わずに、空白と、数の中の記号を除く記号の前後で切り、1〜3 文字の隣か
+<code>într</code>・<code>dintr</code>・<code>printr</code> の後のハイフンでも切ったものです。「つないだ行」は、1 行に 5 文までを入れたときの
+<code>romanian.model</code> の単語 F1 です。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>採点に使った文</th><th style="text-align: right">文</th><th style="text-align: right">規則</th><th style="text-align: right"><code>romanian.model</code> の単語 F1</th><th style="text-align: right">つないだ行</th><th style="text-align: right"><code>romanian_pos.model</code> の単語 F1</th><th style="text-align: right">タグ付き単語 F1</th></tr>
+</thead>
+<tbody>
+<tr><td>RRT、<code>resources/eval/</code> のファイル</td><td style="text-align: right">206</td><td style="text-align: right">98.65%</td><td style="text-align: right">99.58%</td><td style="text-align: right">99.56%</td><td style="text-align: right">99.58%</td><td style="text-align: right">95.74%</td></tr>
+<tr><td>RRT、test split</td><td style="text-align: right">729</td><td style="text-align: right">98.43%</td><td style="text-align: right">99.72%</td><td style="text-align: right">99.66%</td><td style="text-align: right">99.71%</td><td style="text-align: right">94.30%</td></tr>
+<tr><td>RRT、3 つの出典を除いた test split</td><td style="text-align: right">566</td><td style="text-align: right">98.64%</td><td style="text-align: right">99.71%</td><td style="text-align: right">99.63%</td><td style="text-align: right">99.71%</td><td style="text-align: right">94.69%</td></tr>
+<tr><td>RRT、記号を外した test split</td><td style="text-align: right">729</td><td style="text-align: right">98.12%</td><td style="text-align: right">99.68%</td><td style="text-align: right">99.62%</td><td style="text-align: right">99.69%</td><td style="text-align: right">93.75%</td></tr>
+<tr><td>RRT、公開されたままの test split</td><td style="text-align: right">729</td><td style="text-align: right">98.21%</td><td style="text-align: right">99.25%</td><td style="text-align: right">99.20%</td><td style="text-align: right">99.25%</td><td style="text-align: right">93.84%</td></tr>
+<tr><td>SiMoNERo、test split</td><td style="text-align: right">477</td><td style="text-align: right">99.49%</td><td style="text-align: right">99.93%</td><td style="text-align: right">99.93%</td><td style="text-align: right">99.90%</td><td style="text-align: right">95.69%</td></tr>
+</tbody>
+</table>
+</div>
+<p>「公開されたまま」の行のほかは、学習データと同じように切り方を揃えています。</p>
+<p><code>resources/eval/</code> のファイル（<code>romanian_rrt_test.tsv</code>）には、RRT の test split のうち、EU の法令、欧州医薬品庁、
+Wikipedia の文だけが入っています。条件がこの使い方を許している出典です。次のコマンドで test split の全体を
+作り直し、モデルを採点できます:</p>
+<pre><code class="language-sh">rrt=$(bash scripts/corpus/download_udtreebank.sh -l ro -o /tmp)
+litsea corpus convert -l romanian "${rrt%-train.conllu}-test.conllu" /tmp/romanian_test.tsv
+litsea evaluate models/romanian.model /tmp/romanian_test.tsv
+litsea evaluate models/romanian_pos.model /tmp/romanian_test.tsv
+</code></pre>
+<h3 id="romanianmodel"><a class="header" href="#romanianmodel">romanian.model</a></h3>
+<ul>
+<li><strong>学習コーパス</strong>: UD Romanian-RRT（出典 3 つを除き、2 回使う）と UD Romanian-SiMoNERo の train split。切り方を
+揃え、略語とつないで書く語の文、記号を外した各文を加え、一部の文をつないだもの（29,838 行、空白保持
+TSV コーパス）</li>
+<li><strong>学習オプション</strong>: <code>--tag-free</code>、ベーステンプレートと <code>TW</code>、平均化パーセプトロンの学習を 10 エポック、特徴量ごとに
+1 つの重みに集約、剪定なし（7,127 特徴量）。<a href="#モデルを作る">モデルを作る</a>を参照</li>
+<li><strong>単語 F1（held-out）</strong>: RRT の test split で 99.72%（適合率 99.77%、再現率 99.67%）、
+SiMoNERo の test split で 99.93%</li>
+<li><strong>境界 F1（held-out）</strong>: RRT で 99.89%、SiMoNERo で 99.97%</li>
+<li><strong>ファイルサイズ</strong>: 約 191 KB</li>
+</ul>
+<h3 id="romanian_posmodel"><a class="header" href="#romanian_posmodel">romanian_pos.model</a></h3>
+<ul>
+<li><strong>アルゴリズム</strong>: 二段構成の分割と品詞推定</li>
+<li><strong>stage-2 特徴量セット</strong>: <code>full</code>。stage 1 は <code>TW</code> あり、10 エポック</li>
+<li><strong>単語 F1（held-out）</strong>: RRT の test split で 99.71%、SiMoNERo の test split で 99.90%</li>
+<li><strong>タグ付き単語 F1（held-out）</strong>: RRT で 94.30%、SiMoNERo で 95.69%</li>
+<li><strong>ファイルサイズ</strong>: 約 5.6 MB</li>
+<li><strong>詳細</strong>: <a href="../pre-trained-models.html#romanian_posmodel">事前学習済みモデル</a>を参照</li>
+</ul>
+<h2 id="モデルを作る"><a class="header" href="#モデルを作る">モデルを作る</a></h2>
+<p>次の手順で、ツリーバンクから <code>romanian.model</code> と <code>romanian_pos.model</code> を作ると、同梱モデルと同じファイルに
+なります。コマンドは、上から順に 1 つのシェルに貼り付けてください。前のコマンドで設定した変数を後で使います。
+作るファイルはすべて <code>data/romanian</code> に入り、git の対象になりません。手順 4 の 2 つの学習は、約 700 MB と約
+1.2 GB のメモリを使います。</p>
+<h3 id="1-litsea-を用意する"><a class="header" href="#1-litsea-を用意する">1. Litsea を用意する</a></h3>
+<p>git、bash、<a href="../getting-started/installation.html#前提条件">Rust</a> が必要です。ほかの言語でこの手順を済ませている
+なら、飛ばして、クローンしたディレクトリで続けてください:</p>
+<pre><code class="language-sh">git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+</code></pre>
+<h3 id="2-データを取得する"><a class="header" href="#2-データを取得する">2. データを取得する</a></h3>
+<p>2 つのツリーバンクを、UD の r2.19 から取得します:</p>
+<pre><code class="language-sh">rrt=$(bash scripts/corpus/download_udtreebank.sh -l ro -o data/romanian)
+simonero=$(bash scripts/corpus/download_udtreebank.sh -l ro-simonero -o data/romanian)
+</code></pre>
+<h3 id="3-コーパスを作る"><a class="header" href="#3-コーパスを作る">3. コーパスを作る</a></h3>
+<p>最初のコマンドは、RRT から<a href="#ツリーバンク">3 つの出典</a>を除きます。RRT では、出典が変わる所の <code># newdoc id</code> の行に、
+その名前があります。<a href="../litsea-cli/corpus.html#corpus-convert"><code>litsea corpus convert -l romanian</code></a> は、語の
+<a href="#切り方を揃える">切り方を揃え</a>ます。RRT は 2 回指定します。<a href="../litsea-cli/corpus.html#corpus-augment"><code>litsea corpus augment</code></a> は、略語とつないで書く語の文、記号を外した各文を加え、<a href="../litsea-cli/corpus.html#corpus-join"><code>litsea corpus join</code></a> は、一部の文を 1 行につなぎます:</p>
+<pre><code class="language-sh">awk 'BEGIN { RS = ""; ORS = "\n\n" } /# newdoc id = / { keep = !/# newdoc id = (1984Orwell|Agenda|FirstUDRelease-ICIA)/ } keep' "$rrt" &gt; data/romanian/rrt.conllu
+litsea corpus convert -l romanian data/romanian/rrt.conllu "$simonero" data/romanian/rrt.conllu data/romanian/converted.tsv
+litsea corpus augment -l romanian data/romanian/converted.tsv data/romanian/augmented.tsv
+litsea corpus join data/romanian/augmented.tsv data/romanian/corpus.tsv
+</code></pre>
+<h3 id="4-モデルを学習する"><a class="header" href="#4-モデルを学習する">4. モデルを学習する</a></h3>
+<p>最初のコマンドが単語分割のモデル、次が品詞も付けるモデルを作ります:</p>
+<pre><code class="language-sh">litsea train -l romanian --epochs 10 --tag-free data/romanian/corpus.tsv data/romanian/romanian.model
+litsea train -l romanian --pos --epochs 10 --stage2-features full data/romanian/corpus.tsv data/romanian/romanian_pos.model
+</code></pre>
+<h3 id="5-テキストを分割する"><a class="header" href="#5-テキストを分割する">5. テキストを分割する</a></h3>
+<p>出力は、<a href="#使用例">使用例</a>と同じです:</p>
+<pre><code class="language-sh">echo "Ana și-a luat cartea. Mi-a dat-o ieri." | litsea segment data/romanian/romanian.model
+echo "Ana și-a luat cartea. Mi-a dat-o ieri." | litsea segment data/romanian/romanian_pos.model
+</code></pre>
+<h2 id="学習データのライセンス"><a class="header" href="#学習データのライセンス">学習データのライセンス</a></h2>
+<p>UD Romanian-RRT と UD Romanian-SiMoNERo は、CC BY-SA 4.0 で公開されています。RRT のうち、条件がそれより厳しいと
+分かっている出典と、出典の分からない部分は、学習データに入れていません。<code>resources/eval/</code> のファイルは、条件の
+緩い出典の文だけです。<a href="../license.html#ルーマニア語の学習データcc-by-sa-40">ライセンス</a>を参照してください。</p>
+<h2 id="使用例"><a class="header" href="#使用例">使用例</a></h2>
+<pre><code class="language-sh">echo "Ana și-a luat cartea. Mi-a dat-o ieri." | litsea segment ./models/romanian.model
+# Ana   și- a   luat   cartea .   Mi- a   dat -o   ieri .
+
+echo "Ana și-a luat cartea. Mi-a dat-o ieri." | litsea segment ./models/romanian_pos.model
+# Ana/PROPN  /X și-/PRON a/AUX  /X luat/VERB  /X cartea/NOUN ./PUNCT  /X Mi-/PRON a/AUX  /X dat/VERB -o/PRON  /X ieri/ADV ./PUNCT
+</code></pre>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../language-support/turkish.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../language-support/dutch.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../language-support/turkish.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../language-support/dutch.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../mermaid-eefea253.min.js"></script>
+        <script src="../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

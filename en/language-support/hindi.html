@@ -1,0 +1,517 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Hindi - Litsea Documentation</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Documentation for Litsea - a compact word segmentation and POS tagging library in Rust">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-63300a29.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-cebdb798.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/src/language-support/hindi.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="hindi"><a class="header" href="#hindi">Hindi</a></h1>
+<p>Litsea supports Hindi (हिन्दी) word segmentation and POS tagging, trained on the news of UD
+Hindi-PUD of Universal Dependencies r2.19 and on sentences of the Hindi Wikipedia that a language
+model tagged (issue #539). The language is <code>Language::Hindi</code>, named <code>hindi</code> or, by its ISO 639-1
+code, <code>hi</code>.</p>
+<p>Hindi is written in the Devanagari script, with spaces between words. In the news of the treebank, no
+two words with letters stand next to each other without a space, so what a space does not show is only
+where a mark is a part of a word: the period of <code>डॉ.</code> (Dr.) is, and that of the end of a sentence is
+not. What the models add is above all the tags.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Training data</th><th style="text-align: right">Lines</th><th style="text-align: right">Words</th><th>Tags</th></tr>
+</thead>
+<tbody>
+<tr><td>UD Hindi-PUD, the 500 sentences from the news</td><td style="text-align: right">500</td><td style="text-align: right">11,543</td><td>By hand</td></tr>
+<tr><td>Hindi Wikipedia, 10,000 sentences and 1,000 headings</td><td style="text-align: right">11,000</td><td style="text-align: right">273,084</td><td>By a <a href="#tagged-text-of-the-wikipedia">language model</a></td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="what-is-a-word"><a class="header" href="#what-is-a-word">What Is a Word</a></h2>
+<ul>
+<li>A <strong>mark</strong> is a word: <code>है</code> <code>।</code>, <code>“</code> <code>हाँ</code> <code>”</code>, <code>(</code> <code>India</code> <code>)</code>. Two or more hyphens or periods in a
+row (<code>--</code>, <code>...</code>) are one word.</li>
+<li>A <strong>hyphen</strong> and a dash are words, also in a compound (<code>माता</code> <code>-</code> <code>पिता</code>, parents) and in a range
+(<code>2009</code> <code>-</code> <code>10</code>).</li>
+<li>An <strong>abbreviation</strong> keeps its periods, or the sign <code>॰</code> that Hindi has for them: <code>डॉ.</code>, <code>डॉ॰</code>,
+<code>कि.मी.</code> (km), <code>ई.पू.</code> (BC), <code>ए.पी.जे.</code> (A.P.J.).</li>
+<li>A <strong>number</strong> keeps what is inside it: <code>1.5</code>, <code>12,000</code>, <code>10:30</code>, <code>21वीं</code> (21st), <code>२१वीं</code>.</li>
+<li>A <strong>percent sign</strong> and a <strong>currency sign</strong> are words: <code>35</code> <code>%</code>, <code>₹</code> <code>1,500</code>.</li>
+<li>A <strong>colon typed for the visarga</strong> (<code>ः</code>) is a part of its word: <code>पुन:</code> for <code>पुनः</code> (again), <code>दु:ख</code> for
+<code>दुःख</code> (sorrow).</li>
+<li>A <strong>postposition</strong> is a word, written after a space (<code>भारत</code> <code>में</code>, in India). After a pronoun it is
+written together with it, and both are one word (<code>उसने</code>, <code>उसके</code>), as in the treebank.</li>
+</ul>
+<h2 id="one-way-to-cut"><a class="header" href="#one-way-to-cut">One Way to Cut</a></h2>
+<p>UD Hindi-PUD has some forms in two ways. <code>litsea corpus convert -l hindi</code> cuts them in one, as
+above, which changes 13 of its 500 sentences from the news: the period of an abbreviation and its
+letters are joined, three periods are one word, and amounts and ranges are cut at their signs.</p>
+<p>UD Hindi-HDTB, the other treebank of Hindi, does the same with hyphens, numbers and
+abbreviations. It allows no commercial use. It was read to compare the two, and the models were
+scored on some of it, but they are not trained on it.</p>
+<h2 id="tagged-text-of-the-wikipedia"><a class="header" href="#tagged-text-of-the-wikipedia">Tagged Text of the Wikipedia</a></h2>
+<p>500 sentences do not have 19.5% of the words in other news, and models trained on them alone
+get the tag of a third of these words wrong. There is no other text of Hindi with tags of
+Universal Dependencies that allows any use. So litsea has a file of its own,
+<code>resources/train/hindi_wikipedia.tsv</code>, made in three steps by <code>scripts/corpus/corpus_hindi.py</code>:</p>
+<ol>
+<li><strong>Choose</strong>: sentences of the Hindi Wikipedia of December 1, 2026, are cut into words by rules. Of
+273,450 sentences, 10,000 are taken: first some for each form that is rare in text, such as
+abbreviations, ranges and amounts, and then those with words that the choice does not have yet.
+1,000 headings show how a line ends without a mark.</li>
+<li><strong>Train a tagger</strong>: <a href="https://huggingface.co/google/muril-base-cased">MuRIL</a> (Apache License 2.0), a
+language model for the languages of India, learns the tags of the 500 sentences, three times
+with other random numbers. On news that it was not trained on, it gives 96.7% of the words the
+tag of the treebank.</li>
+<li><strong>Tag</strong>: each word gets the tag that is the most likely in the mean of the three. Marks and
+numbers get theirs by rule.</li>
+</ol>
+<p>The tags have the errors of that tagger. Where it is wrong often, so are the models.</p>
+<p>These are means over three models, each trained on four fifths of the news and scored on the documents
+of the other fifth, which neither the model nor its tagger has seen. “New words” are those
+that are not in the news it was trained on:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Training data</th><th style="text-align: right">Word F1</th><th style="text-align: right">Tagged Word F1</th><th style="text-align: right">Tags of known words</th><th style="text-align: right">Tags of new words</th><th style="text-align: right">Size</th></tr>
+</thead>
+<tbody>
+<tr><td>News</td><td style="text-align: right">99.78%</td><td style="text-align: right">89.69%</td><td style="text-align: right">94.92%</td><td style="text-align: right">67.81%</td><td style="text-align: right">0.73 MB</td></tr>
+<tr><td>Sentences of the Wikipedia</td><td style="text-align: right">99.98%</td><td style="text-align: right">93.94%</td><td style="text-align: right">95.88%</td><td style="text-align: right">85.93%</td><td style="text-align: right">6.17 MB</td></tr>
+<tr><td>Both</td><td style="text-align: right">99.98%</td><td style="text-align: right">94.05%</td><td style="text-align: right">96.06%</td><td style="text-align: right">85.77%</td><td style="text-align: right">6.22 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>The news are in the corpus five times. Once, twice, three times or ten times make no difference that
+is larger than its standard error.</p>
+<p>The number of sentences was chosen in an earlier round, with other taggers: 2,500 gave 0.67 points less
+than 10,000, 20,000 gave 0.07 points more, and 40,000 gave 0.37 points more, with a model of 10.8 MB.</p>
+<p>What the file does for the forms that the news hardly have, as the share of the places that are cut as
+<a href="#what-is-a-word">above</a>, in a part of the Hindi Wikipedia that no sentence was chosen from. The places
+are found with patterns in the text itself, and were not checked by hand:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Place</th><th style="text-align: right">Number</th><th style="text-align: right">News only</th><th style="text-align: right"><code>hindi.model</code></th><th style="text-align: right"><code>hindi_pos.model</code></th></tr>
+</thead>
+<tbody>
+<tr><td>Title (<code>डॉ.</code>)</td><td style="text-align: right">300</td><td style="text-align: right">3.8%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>Initial (<code>पी.</code>)</td><td style="text-align: right">300</td><td style="text-align: right">56.0%</td><td style="text-align: right">99.7%</td><td style="text-align: right">99.7%</td></tr>
+<tr><td>Letters (<code>ए.पी.जे.</code>)</td><td style="text-align: right">259</td><td style="text-align: right">8.5%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>Unit, era (<code>कि.मी.</code>, <code>ई.पू.</code>)</td><td style="text-align: right">152</td><td style="text-align: right">0.7%</td><td style="text-align: right">98.7%</td><td style="text-align: right">98.7%</td></tr>
+<tr><td>Other abbreviation (<code>पृ.</code>, <code>किमी.</code>)</td><td style="text-align: right">300</td><td style="text-align: right">46.8%</td><td style="text-align: right">96.0%</td><td style="text-align: right">99.7%</td></tr>
+<tr><td>Percent sign (<code>35%</code>)</td><td style="text-align: right">300</td><td style="text-align: right">93.7%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>Currency sign (<code>₹500</code>)</td><td style="text-align: right">48</td><td style="text-align: right">89.6%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>Number (<code>1.5</code>, <code>12,000</code>)</td><td style="text-align: right">300</td><td style="text-align: right">95.3%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>Time (<code>10:30</code>)</td><td style="text-align: right">110</td><td style="text-align: right">98.2%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>Date, fraction (<code>12/05/2020</code>)</td><td style="text-align: right">66</td><td style="text-align: right">88.4%</td><td style="text-align: right">95.5%</td><td style="text-align: right">97.0%</td></tr>
+<tr><td>Ordinal (<code>21वीं</code>)</td><td style="text-align: right">300</td><td style="text-align: right">97.7%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>Range (<code>2009-10</code>)</td><td style="text-align: right">300</td><td style="text-align: right">55.0%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>Two hyphens (<code>--</code>)</td><td style="text-align: right">31</td><td style="text-align: right">65.6%</td><td style="text-align: right">100.0%</td><td style="text-align: right">93.5%</td></tr>
+<tr><td>Three periods inside a line</td><td style="text-align: right">14</td><td style="text-align: right">97.6%</td><td style="text-align: right">85.7%</td><td style="text-align: right">85.7%</td></tr>
+<tr><td>Three periods at the end of a line</td><td style="text-align: right">5</td><td style="text-align: right">100.0%</td><td style="text-align: right">20.0%</td><td style="text-align: right">60.0%</td></tr>
+<tr><td>Period after a verb</td><td style="text-align: right">260</td><td style="text-align: right">99.0%</td><td style="text-align: right">98.5%</td><td style="text-align: right">99.6%</td></tr>
+</tbody>
+</table>
+</div>
+<p>These are shares for the models before issue #591. In 22,888 lines of the Hindi Wikipedia, the present ones
+cut 0.04% (<code>hindi.model</code>) and 0.03% (<code>hindi_pos.model</code>) of the words in another way.</p>
+<h2 id="errors-that-are-left"><a class="header" href="#errors-that-are-left">Errors That Are Left</a></h2>
+<p>On the held-out news, the POS models of the three folds have 403 errors in 6,771 words, and 188 of
+them are in words that are not in their news:</p>
+<ul>
+<li><strong><code>NOUN</code> or <code>PROPN</code></strong> is 23% of the errors. Hindi has no capital letters, and 78% of the words that
+are <code>PROPN</code> in the treebank get this tag.</li>
+<li><strong><code>AUX</code> or <code>VERB</code></strong> is 18%, most of it for <code>है</code> (is) and its other forms. The treebank decides by the
+role in the sentence. In the news, <code>है</code>, <code>हैं</code>, <code>था</code>, <code>थी</code> and <code>थे</code> are <code>AUX</code> in 204 of 208 places
+after a verb and in 51 of 58 after an adjective, but only in 17 of 104 after a noun.</li>
+<li><strong><code>ADJ</code> or <code>NOUN</code></strong> is 13%.</li>
+<li><strong>Three periods at the end of a line</strong> are sometimes cut into two words (<code>..</code> <code>.</code>), since the last
+period of a line mostly ends it. The texts have few places that show the other way.</li>
+<li><strong>Two hyphens</strong> are one word where they have a space on both sides (all 57 places in two parts of the
+Hindi Wikipedia). With a space on one side only, <code>hindi.model</code> cuts them into two words in 5 of 16
+places, and <code>hindi_pos.model</code> in 3.</li>
+</ul>
+<h2 id="character-types"><a class="header" href="#character-types">Character Types</a></h2>
+<p>Hindi uses English’s seven codes, with the characters of the Devanagari script in the classes that
+they have in the Latin one (<code>devanagari_char_type_id</code>, in <code>litsea/src/language/devanagari.rs</code> for
+other languages written in this script):</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Code</th><th>Characters</th><th>Examples</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>A</strong></td><td>Letters, vowel signs and the other signs on letters, and the zero-width joiner and non-joiner (U+200D, U+200C)</td><td>क, ी, ं, ्</td></tr>
+<tr><td><strong>N</strong></td><td>Digits</td><td>५</td></tr>
+<tr><td><strong>P</strong></td><td>The danda, the double danda and the abbreviation sign</td><td>। ॥ ॰</td></tr>
+</tbody>
+</table>
+</div>
+<p>Everything else is as in <a href="french.html#character-types">French</a>. In the other languages the joiner
+is <code>O</code>. In Hindi, the two only change how the letters around them look, and with that type a model cut up
+to 69% of the words that have one.</p>
+<p>A letter with a dot below (<code>ड़</code>, <code>ज़</code>) can be written as one character or as two. The segmenter brings
+every text to Unicode NFC first, where they are the same.</p>
+<h2 id="user-dictionary"><a class="header" href="#user-dictionary">User Dictionary</a></h2>
+<p>A word of the <a href="../litsea-cli/segment.html#user-dictionary---user-words">user dictionary</a> applies
+where it starts and ends at a space or a mark, as in English. A vowel sign, a virama or a nukta is a
+part of the word before it: <code>कर</code> does not apply in <code>कर्म</code>. It joins what the models cut: with
+<code>माता-पिता</code> registered, it is one word.</p>
+<h2 id="how-the-settings-were-chosen"><a class="header" href="#how-the-settings-were-chosen">How the Settings Were Chosen</a></h2>
+<p>The settings were chosen on the three models of <a href="#tagged-text-of-the-wikipedia">above</a>, on places in
+the Hindi Wikipedia and on 500 sentences of UD Hindi-HDTB. “±” is the standard error of the
+difference to the first row over the three models. The Wikipedia half of UD Hindi-PUD was used
+once, to score the bundled models.</p>
+<h3 id="segmentation"><a class="header" href="#segmentation">Segmentation</a></h3>
+<p>The models use the base templates alone. With <code>TW</code>, <code>WD1</code>, both, <code>KW1</code> and <code>KW2</code>, or the WC features added,
+the POS models had the same scores: a Word F1 of 99.98% and a Tagged Word F1 of 94.05%. In the Wikipedia,
+each of them cut some of the forms above better and others worse.</p>
+<h3 id="pos-tagging"><a class="header" href="#pos-tagging">POS Tagging</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Stage-2 features</th><th style="text-align: right">Epochs</th><th style="text-align: right">Tagged Word F1</th><th style="text-align: right">Size</th></tr>
+</thead>
+<tbody>
+<tr><td><code>full</code></td><td style="text-align: right">10</td><td style="text-align: right">94.05%</td><td style="text-align: right">6.22 MB</td></tr>
+<tr><td><code>full</code></td><td style="text-align: right">5</td><td style="text-align: right">93.93% (−0.12 ±0.07)</td><td style="text-align: right">5.72 MB</td></tr>
+<tr><td><code>full</code></td><td style="text-align: right">20</td><td style="text-align: right">94.17% (+0.12 ±0.03)</td><td style="text-align: right">6.65 MB</td></tr>
+<tr><td><code>balanced</code></td><td style="text-align: right">5</td><td style="text-align: right">92.68% (−1.37 ±0.05)</td><td style="text-align: right">5.45 MB</td></tr>
+<tr><td><code>balanced</code></td><td style="text-align: right">10</td><td style="text-align: right">92.64% (−1.41 ±0.16)</td><td style="text-align: right">5.95 MB</td></tr>
+<tr><td><code>balanced</code></td><td style="text-align: right">20</td><td style="text-align: right">92.86% (−1.19 ±0.15)</td><td style="text-align: right">6.33 MB</td></tr>
+<tr><td><code>fast</code></td><td style="text-align: right">10</td><td style="text-align: right">92.65% (−1.40 ±0.09)</td><td style="text-align: right">5.96 MB</td></tr>
+<tr><td><code>fast</code></td><td style="text-align: right">20</td><td style="text-align: right">92.77% (−1.28 ±0.09)</td><td style="text-align: right">6.31 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>The bundled model has <code>full</code> at 10 epochs. 20 epochs give 0.12 points more and a model that is 7%
+larger.</p>
+<h2 id="pre-trained-models"><a class="header" href="#pre-trained-models">Pre-trained Models</a></h2>
+<p>Both models are trained on the sentences <a href="#tagged-text-of-the-wikipedia">above</a>, the news five times,
+and some of the lines of the Wikipedia joined into one (11,060 lines). They are scored with
+<code>litsea evaluate</code>, space tokens excluded from scoring, on the 500 sentences of UD Hindi-PUD that are
+from Wikipedia. “Rule” splits without a model: at spaces, and around each character that is not a
+letter, a sign on a letter or a digit, but not inside a number. “Joined” is the Word F1 of
+<code>hindi.model</code> with up to five sentences per line.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Test data</th><th style="text-align: right">Sentences</th><th style="text-align: right">Rule</th><th style="text-align: right"><code>hindi.model</code> Word F1</th><th style="text-align: right">Joined</th><th style="text-align: right"><code>hindi_pos.model</code> Word F1</th><th style="text-align: right">Tagged Word F1</th></tr>
+</thead>
+<tbody>
+<tr><td>PUD (Wikipedia)</td><td style="text-align: right">500</td><td style="text-align: right">99.93%</td><td style="text-align: right">100.00%</td><td style="text-align: right">100.00%</td><td style="text-align: right">100.00%</td><td style="text-align: right">93.42%</td></tr>
+</tbody>
+</table>
+</div>
+<p>The models make no error in the words of these sentences, which have hardly any form that is hard to
+cut: the rule has 99.93%. For such forms, see the table <a href="#tagged-text-of-the-wikipedia">above</a>.</p>
+<p>The file is <code>resources/eval/hindi_pud_wiki_test.tsv</code>. None of its sentences is in the training text,
+and no run of eight words of it is, either.</p>
+<h3 id="hindimodel"><a class="header" href="#hindimodel">hindi.model</a></h3>
+<ul>
+<li><strong>Training corpus</strong>: the news of UD Hindi-PUD, five times, and 11,000 lines of the Hindi
+Wikipedia, some of them joined (11,060 lines, space-preserving TSV corpus)</li>
+<li><strong>Training options</strong>: <code>--tag-free</code>, 10 epochs of Averaged Perceptron training, collapsed to one
+weight per feature, not pruned (3,855 features) – see <a href="#build-the-models">Build the
+Models</a></li>
+<li><strong>Word F1 (held-out)</strong>: 100.00% (precision 100.00%, recall 100.00%)</li>
+<li><strong>Boundary F1 (held-out)</strong>: 100.00%</li>
+<li><strong>File size</strong>: ~105 KB</li>
+</ul>
+<h3 id="hindi_posmodel"><a class="header" href="#hindi_posmodel">hindi_pos.model</a></h3>
+<ul>
+<li><strong>Algorithm</strong>: two-stage segmentation + POS tagging</li>
+<li><strong>Stage-2 feature set</strong>: <code>full</code>, 10 epochs</li>
+<li><strong>Word F1 (held-out)</strong>: 100.00%</li>
+<li><strong>Tagged Word F1 (held-out)</strong>: 93.42%</li>
+<li><strong>File size</strong>: ~6.2 MB</li>
+<li><strong>Details</strong>: see <a href="../pre-trained-models.html#hindi_posmodel">Pre-trained Models</a></li>
+</ul>
+<h2 id="build-the-models"><a class="header" href="#build-the-models">Build the Models</a></h2>
+<p>These steps make <code>hindi.model</code> and <code>hindi_pos.model</code> from the treebank and the tagged sentences in this
+repository, the same files as the bundled ones. Paste the commands into one shell, from the top: later
+ones use the variables that earlier ones set. All the files they make go to <code>data/hindi</code>, which git
+ignores. The two trainings of step 4 use about 0.2 GB and 0.4 GB of memory.</p>
+<h3 id="1-get-litsea"><a class="header" href="#1-get-litsea">1. Get Litsea</a></h3>
+<p>You need git, bash and <a href="../getting-started/installation.html#prerequisites">Rust</a>.
+If you have done this for another language, skip it and go on in the directory
+of your clone:</p>
+<pre><code class="language-sh">git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+</code></pre>
+<h3 id="2-fetch-the-data"><a class="header" href="#2-fetch-the-data">2. Fetch the Data</a></h3>
+<p>This fetches the treebank, from UD release r2.19:</p>
+<pre><code class="language-sh">pud=$(bash scripts/corpus/download_udtreebank.sh -l hi -o data/hindi)
+</code></pre>
+<h3 id="3-make-the-corpus"><a class="header" href="#3-make-the-corpus">3. Make the Corpus</a></h3>
+<p>The <code>awk</code> command keeps the news of the treebank. <a href="../litsea-cli/corpus.html#corpus-convert"><code>litsea corpus convert</code></a> cuts its words in one way. <a href="../litsea-cli/corpus.html#corpus-join"><code>litsea corpus join</code></a> joins some of the sentences of the Wikipedia into one line.
+The corpus has the news five times:</p>
+<pre><code class="language-sh">awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = n/' "$pud" &gt; data/hindi/pud_news.conllu
+litsea corpus convert -l hindi data/hindi/pud_news.conllu data/hindi/news.tsv
+litsea corpus join resources/train/hindi_wikipedia.tsv data/hindi/wikipedia.tsv
+for _ in 1 2 3 4 5; do cat data/hindi/news.tsv; done &gt; data/hindi/corpus.tsv
+cat data/hindi/wikipedia.tsv &gt;&gt; data/hindi/corpus.tsv
+</code></pre>
+<h3 id="4-train-the-models"><a class="header" href="#4-train-the-models">4. Train the Models</a></h3>
+<p>The first command makes the segmentation model, the second the model that also
+tags the words:</p>
+<pre><code class="language-sh">litsea train -l hindi --epochs 10 --tag-free data/hindi/corpus.tsv data/hindi/hindi.model
+litsea train -l hindi --pos --epochs 10 --stage2-features full data/hindi/corpus.tsv data/hindi/hindi_pos.model
+</code></pre>
+<h3 id="5-segment-a-text"><a class="header" href="#5-segment-a-text">5. Segment a Text</a></h3>
+<p>The output is that of the <a href="#example">Example</a>:</p>
+<pre><code class="language-sh">echo "डॉ. शर्मा अपने माता-पिता के साथ दिल्ली गए।" | litsea segment data/hindi/hindi.model
+echo "डॉ. शर्मा अपने माता-पिता के साथ दिल्ली गए।" | litsea segment data/hindi/hindi_pos.model
+</code></pre>
+<h2 id="make-the-tagged-sentences"><a class="header" href="#make-the-tagged-sentences">Make the Tagged Sentences</a></h2>
+<p><code>resources/train/hindi_wikipedia.tsv</code> is in the repository, so the steps above do not need this. To make
+such a file again, or one from other text, <code>scripts/corpus/corpus_hindi.py</code> needs a dump of the Hindi
+Wikipedia, PyTorch, Transformers and MuRIL. Training the taggers and tagging took about 45 minutes
+without a GPU, on a processor with 32 threads. On another machine, a few tags can differ.
+<a href="https://github.com/mosuka/litsea/blob/main/resources/train/README.md"><code>resources/train/README.md</code></a>
+has the commands.</p>
+<h2 id="license-of-the-training-data"><a class="header" href="#license-of-the-training-data">License of the Training Data</a></h2>
+<p>UD Hindi-PUD is licensed under CC BY-SA 3.0, and the text of the Hindi Wikipedia under CC BY-SA 4.0. See
+<a href="../license.html#hindi-training-data-cc-by-sa-30-cc-by-sa-40">License</a>.</p>
+<h2 id="example"><a class="header" href="#example">Example</a></h2>
+<pre><code class="language-sh">echo "डॉ. शर्मा अपने माता-पिता के साथ दिल्ली गए।" | litsea segment ./models/hindi.model
+# डॉ.   शर्मा   अपने   माता - पिता   के   साथ   दिल्ली   गए ।
+
+echo "डॉ. शर्मा अपने माता-पिता के साथ दिल्ली गए।" | litsea segment ./models/hindi_pos.model
+# डॉ./PART  /X शर्मा/PROPN  /X अपने/PRON  /X माता/NOUN -/PUNCT पिता/NOUN  /X के/ADP  /X साथ/ADP  /X दिल्ली/PROPN  /X गए/AUX ।/PUNCT
+</code></pre>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../language-support/italian.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../language-support/arabic.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../language-support/italian.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../language-support/arabic.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../mermaid-eefea253.min.js"></script>
+        <script src="../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

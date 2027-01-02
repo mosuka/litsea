@@ -1,0 +1,867 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Preparing a Corpus - Litsea Documentation</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Documentation for Litsea - a compact word segmentation and POS tagging library in Rust">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-63300a29.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-cebdb798.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/src/training-guide/preparing-corpus.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="preparing-a-corpus"><a class="header" href="#preparing-a-corpus">Preparing a Corpus</a></h1>
+<p>A good training corpus is essential for model accuracy. This guide explains how to prepare one using <a href="https://universaldependencies.org/">Universal Dependencies (UD)</a> Treebanks.</p>
+<h2 id="the-scripts"><a class="header" href="#the-scripts">The Scripts</a></h2>
+<p>The scripts for corpora are in <code>scripts/corpus/</code>. They fetch the data, and
+make a corpus of the data that is not a UD treebank:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Script</th><th>What it does</th></tr>
+</thead>
+<tbody>
+<tr><td><code>download_udtreebank.sh</code></td><td>Downloads a UD treebank</td></tr>
+<tr><td><code>download_hvulao.sh</code>, <code>corpus_hvulao.py</code></td><td>Download HVULao_NLP (Lao) and make corpora of it</td></tr>
+<tr><td><code>download_tibetan.sh</code>, <code>corpus_tibetan.py</code></td><td>The same for the corpus of Tibetan in Digital Communication (Classical Tibetan)</td></tr>
+<tr><td><code>download_wikidump.sh</code>, <code>corpus_wikidump.sh</code></td><td>The same for a Wikipedia dump</td></tr>
+<tr><td><code>corpus_hindi.py</code></td><td>Chooses sentences of the Hindi Wikipedia and tags them with a language model</td></tr>
+<tr><td><code>corpus_arabic.py</code></td><td>Chooses sentences of the Arabic Wikipedia and of Tatoeba, and cuts and tags them with a language model</td></tr>
+<tr><td><code>download_sadilar.sh</code>, <code>corpus_sadilar.py</code></td><td>Fetch the Afrikaans corpus of the SADiLaR-IV project, which trains the tagger of the next script, and give its words UPOS tags</td></tr>
+<tr><td><code>corpus_afrikaans.py</code></td><td>Chooses sentences of the Afrikaans Wikipedia and of Tatoeba, and tags them with a language model</td></tr>
+<tr><td><code>corpus_marathi.py</code></td><td>Chooses sentences of the Marathi Wikipedia and of Tatoeba, and tags them with a language model</td></tr>
+<tr><td><code>download_nkjp.sh</code>, <code>corpus_nkjp.py</code></td><td>Fetch NKJP1M-SGJP (Polish) and make a corpus of it, with the tags of UD</td></tr>
+<tr><td><code>wikipedia.py</code></td><td>What the scripts for Hindi, Arabic, Afrikaans and Marathi share: reading a dump of a Wikipedia, choosing sentences and training a tagger; <code>corpus_nkjp.py</code> finds contact data with it, too</td></tr>
+<tr><td><code>split_sentences.sh</code></td><td>Splits text into sentences</td></tr>
+</tbody>
+</table>
+</div>
+<p>No script changes the corpus of a language before the training:
+<a href="../litsea-cli/corpus.html"><code>litsea corpus</code></a> does that, for example by adding
+sentences with abbreviations, and the page of each language has the commands for
+its bundled models (see <a href="../pre-trained-models.html#training-procedure">Training
+Procedure</a>). The scripts directly in <code>scripts/</code> have nothing to do
+with corpora: they build, test and release Litsea and its bindings.</p>
+<h2 id="data-source-ud-treebanks"><a class="header" href="#data-source-ud-treebanks">Data Source: UD Treebanks</a></h2>
+<p>Litsea uses UD Treebanks as the data source for both word segmentation and POS tagging. UD Treebanks provide high-quality, manually annotated data in CoNLL-U format for many languages.</p>
+<h3 id="available-treebanks"><a class="header" href="#available-treebanks">Available Treebanks</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Language</th><th>Treebank</th><th>Repository</th></tr>
+</thead>
+<tbody>
+<tr><td>Japanese</td><td>UD Japanese-GSD</td><td><code>UD_Japanese-GSD</code></td></tr>
+<tr><td>Chinese (Traditional)</td><td>UD Chinese-GSD</td><td><code>UD_Chinese-GSD</code></td></tr>
+<tr><td>Chinese (Simplified)</td><td>UD Chinese-GSDSimp (the sentences of GSD in Simplified characters)</td><td><code>UD_Chinese-GSDSimp</code></td></tr>
+<tr><td>Korean</td><td>UD Korean-GSD</td><td><code>UD_Korean-GSD</code></td></tr>
+<tr><td>English</td><td>UD English-EWT</td><td><code>UD_English-EWT</code></td></tr>
+<tr><td>Thai</td><td>UD Thai-TUD</td><td><code>UD_Thai-TUD</code></td></tr>
+<tr><td>Classical Chinese</td><td>UD Classical_Chinese-Kyoto</td><td><code>UD_Classical_Chinese-Kyoto</code></td></tr>
+<tr><td>Vietnamese</td><td>UD Vietnamese-VTB</td><td><code>UD_Vietnamese-VTB</code></td></tr>
+<tr><td>Cantonese</td><td>UD Cantonese-HK (a test split only)</td><td><code>UD_Cantonese-HK</code></td></tr>
+<tr><td>French</td><td>UD French-GSD, UD French-ParisStories and UD French-Rhapsodie</td><td><code>UD_French-GSD</code>, <code>UD_French-ParisStories</code>, <code>UD_French-Rhapsodie</code></td></tr>
+<tr><td>Spanish</td><td>UD Spanish-AnCora and UD Spanish-GSD</td><td><code>UD_Spanish-AnCora</code>, <code>UD_Spanish-GSD</code></td></tr>
+<tr><td>Portuguese</td><td>UD Portuguese-Bosque, -Porttinari, -PetroGold, -PortJur, -DANTEStocks and -Alienista</td><td><code>UD_Portuguese-Bosque</code>, <code>UD_Portuguese-Porttinari</code>, <code>UD_Portuguese-PetroGold</code>, <code>UD_Portuguese-PortJur</code>, <code>UD_Portuguese-DANTEStocks</code>, <code>UD_Portuguese-Alienista</code></td></tr>
+<tr><td>Russian</td><td>UD Russian-GSD and UD Russian-Taiga</td><td><code>UD_Russian-GSD</code>, <code>UD_Russian-Taiga</code></td></tr>
+<tr><td>German</td><td>UD German-GSD</td><td><code>UD_German-GSD</code></td></tr>
+<tr><td>Persian</td><td>UD Persian-PerDT</td><td><code>UD_Persian-PerDT</code></td></tr>
+<tr><td>Indonesian</td><td>UD Indonesian-GSD, UD Indonesian-CSUI and the news of UD Indonesian-PUD</td><td><code>UD_Indonesian-GSD</code>, <code>UD_Indonesian-CSUI</code>, <code>UD_Indonesian-PUD</code></td></tr>
+<tr><td>Hebrew</td><td>UD Hebrew-IAHLTwiki and UD Hebrew-IAHLTknesset</td><td><code>UD_Hebrew-IAHLTwiki</code>, <code>UD_Hebrew-IAHLTknesset</code></td></tr>
+<tr><td>Turkish</td><td>UD Turkish-BOUN, UD Turkish-Tourism, UD Turkish-FrameNet and the news of UD Turkish-PUD</td><td><code>UD_Turkish-BOUN</code>, <code>UD_Turkish-Tourism</code>, <code>UD_Turkish-FrameNet</code>, <code>UD_Turkish-PUD</code></td></tr>
+<tr><td>Romanian</td><td>UD Romanian-RRT without three of its sources, and UD Romanian-SiMoNERo</td><td><code>UD_Romanian-RRT</code>, <code>UD_Romanian-SiMoNERo</code></td></tr>
+<tr><td>Dutch</td><td>UD Dutch-LassySmall and UD Dutch-Alpino without 60 sentences</td><td><code>UD_Dutch-LassySmall</code>, <code>UD_Dutch-Alpino</code></td></tr>
+<tr><td>Czech</td><td>UD Czech-CAC and the news of UD Czech-PUD</td><td><code>UD_Czech-CAC</code>, <code>UD_Czech-PUD</code></td></tr>
+<tr><td>Italian</td><td>UD Italian-TWITTIRO, UD Italian-MarkIT, UD Italian-ParlaMint and the news of UD Italian-PUD</td><td><code>UD_Italian-TWITTIRO</code>, <code>UD_Italian-MarkIT</code>, <code>UD_Italian-ParlaMint</code>, <code>UD_Italian-PUD</code></td></tr>
+<tr><td>Hindi</td><td>The news of UD Hindi-PUD, and <a href="https://github.com/mosuka/litsea/blob/main/resources/train/README.md"><code>resources/train/hindi_wikipedia.tsv</code></a></td><td><code>UD_Hindi-PUD</code></td></tr>
+<tr><td>Arabic</td><td>The news of UD Arabic-PUD, and <a href="https://github.com/mosuka/litsea/blob/main/resources/train/README.md"><code>resources/train/arabic_wikipedia.tsv</code> and <code>arabic_tatoeba.tsv</code></a></td><td><code>UD_Arabic-PUD</code></td></tr>
+<tr><td>Afrikaans</td><td>UD Afrikaans-AfriBooms, and <a href="https://github.com/mosuka/litsea/blob/main/resources/train/README.md"><code>resources/train/afrikaans_wikipedia.tsv</code> and <code>afrikaans_tatoeba.tsv</code></a></td><td><code>UD_Afrikaans-AfriBooms</code></td></tr>
+<tr><td>Marathi</td><td>UD Marathi-CMUPAN, UD Marathi-UFAL, and <a href="https://github.com/mosuka/litsea/blob/main/resources/train/README.md"><code>resources/train/marathi_wikipedia.tsv</code> and <code>marathi_tatoeba.tsv</code></a></td><td><code>UD_Marathi-CMUPAN</code>, <code>UD_Marathi-UFAL</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Lao has no UD treebank of this kind; its models are trained on
+HVULao_NLP instead (see <a href="#a-data-set-that-is-not-a-ud-treebank">A Data Set That Is Not a UD
+Treebank</a>).
+The UD treebanks of modern Polish are small or allow no commercial use; its models are trained on
+NKJP1M-SGJP (see the same section).
+Classical Tibetan has none either; its models are trained on the corpus of
+the project Tibetan in Digital Communication (see the same section).</p>
+<h3 id="step-1-download-a-ud-treebank"><a class="header" href="#step-1-download-a-ud-treebank">Step 1: Download a UD Treebank</a></h3>
+<p>Use <code>scripts/corpus/download_udtreebank.sh</code> to download a UD Treebank. It prints the path to the training CoNLL-U file to stdout (for <code>yue</code>, <code>de-pud</code>, <code>id-pud</code>, <code>tr-pud</code>, <code>cs-pud</code>, <code>it-pud</code>, <code>hi</code>, <code>ar</code> and <code>pl</code>, whose treebanks have only a test split, the path to the test file):</p>
+<pre><code class="language-sh">conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l ja -o /tmp)
+</code></pre>
+<p>Supported languages: <code>ja</code> (Japanese, default), <code>ko</code> (Korean), <code>zh</code> (Chinese, UD Chinese-GSD), <code>zh-hans</code> (Chinese, UD Chinese-GSDSimp), <code>en</code> (English), <code>th</code> (Thai, UD Thai-TUD), <code>lzh</code> (Classical Chinese, UD Classical_Chinese-Kyoto), <code>vi</code> (Vietnamese, UD Vietnamese-VTB), <code>yue</code> (Cantonese, UD Cantonese-HK), <code>fr</code> (French, UD French-GSD), <code>fr-parisstories</code> (French, UD French-ParisStories), <code>fr-rhapsodie</code> (French, UD French-Rhapsodie), <code>es</code> (Spanish, UD Spanish-AnCora), <code>es-gsd</code> (Spanish, UD Spanish-GSD), <code>pt</code> (Portuguese, UD Portuguese-Porttinari), <code>pt-bosque</code> (Portuguese, UD Portuguese-Bosque), <code>pt-petrogold</code> (Portuguese, UD Portuguese-PetroGold), <code>pt-portjur</code> (Portuguese, UD Portuguese-PortJur), <code>pt-dantestocks</code> (Portuguese, UD Portuguese-DANTEStocks), <code>pt-alienista</code> (Portuguese, UD Portuguese-Alienista), <code>ru</code> (Russian, UD Russian-GSD), <code>ru-taiga</code> (Russian, UD Russian-Taiga, whose train split is in five files, <code>train-a</code> to <code>train-e</code>: the path printed is that of the first), <code>de</code> (German, UD German-GSD), <code>de-pud</code> (German, UD German-PUD, whose only split is a test split), <code>fa</code> (Persian, UD Persian-PerDT), <code>id</code> (Indonesian, UD Indonesian-GSD), <code>id-csui</code> (Indonesian, UD Indonesian-CSUI), <code>id-pud</code> (Indonesian, UD Indonesian-PUD, whose only split is a test split), <code>he</code> (Hebrew, UD Hebrew-IAHLTwiki), <code>he-knesset</code> (Hebrew, UD Hebrew-IAHLTknesset), <code>tr</code> (Turkish, UD Turkish-BOUN), <code>tr-framenet</code> (Turkish, UD Turkish-FrameNet), <code>tr-tourism</code> (Turkish, UD Turkish-Tourism), <code>tr-pud</code> (Turkish, UD Turkish-PUD, whose only split is a test split), <code>ro</code> (Romanian, UD Romanian-RRT), <code>ro-simonero</code> (Romanian, UD Romanian-SiMoNERo), <code>nl</code> (Dutch, UD Dutch-LassySmall), <code>nl-alpino</code> (Dutch, UD Dutch-Alpino), <code>cs</code> (Czech, UD Czech-CAC), <code>cs-pud</code> (Czech, UD Czech-PUD, whose only split is a test split), <code>it</code> (Italian, UD Italian-TWITTIRO), <code>it-markit</code> (Italian, UD Italian-MarkIT), <code>it-parlamint</code> (Italian, UD Italian-ParlaMint), <code>it-pud</code> (Italian, UD Italian-PUD, whose only split is a test split), <code>hi</code> (Hindi, UD Hindi-PUD, whose only split is a test split), <code>ar</code> (Arabic, UD Arabic-PUD, whose only split is a test split), <code>af</code> (Afrikaans, UD Afrikaans-AfriBooms), <code>mr</code> (Marathi, UD Marathi-CMUPAN), <code>mr-ufal</code> (Marathi, UD Marathi-UFAL), <code>pl</code> (Polish, UD Polish-PUD, whose only split is a test split). Without <code>-l</code>, the <code>LANG_CODE</code> environment variable, when set, replaces the <code>ja</code> default. Use <code>-o</code> to specify the output directory (default: current directory).</p>
+<p>The script clones UD release r2.19 of the treebank, the release that the bundled models and the gold files in <code>resources/eval/</code> were built from. A treebank’s default branch moves on with each release, and releases differ: r2.18, for example, tags three words of the Korean-GSD test split differently, so the Korean gold file built from it does not match the one in <code>resources/eval/</code>. Use <code>-r</code> to clone another release tag, such as <code>-r r2.18</code>. If the treebank directory already exists in the output directory, the script reuses it only when it is a checkout of that release; otherwise it stops with an error and leaves the directory as it is. Remove the directory or pass another <code>-o</code> to download the release.</p>
+<h3 id="step-2-convert-it-to-a-corpus"><a class="header" href="#step-2-convert-it-to-a-corpus">Step 2: Convert It to a Corpus</a></h3>
+<p><a href="../litsea-cli/corpus.html#corpus-convert"><code>litsea corpus convert</code></a> makes a corpus from the CoNLL-U files of a treebank:</p>
+<pre><code class="language-sh">conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l en -o /tmp)
+litsea corpus convert "$conllu_file" en_corpus.tsv
+</code></pre>
+<p>Several files become one corpus, in the order given. The Chinese models, for
+example, are trained on the treebanks of both scripts:</p>
+<pre><code class="language-sh">traditional=$(bash scripts/corpus/download_udtreebank.sh -l zh -o /tmp)
+simplified=$(bash scripts/corpus/download_udtreebank.sh -l zh-hans -o /tmp)
+litsea corpus convert "$traditional" "$simplified" zh_corpus.tsv
+</code></pre>
+<p>The following sections say what the two formats are, and what else the corpus of some languages needs.</p>
+<h2 id="corpus-format"><a class="header" href="#corpus-format">Corpus Format</a></h2>
+<p>A corpus is a text file with one sentence per line (or a few: see <a href="#several-sentences-per-line">Several Sentences per Line</a>). Every word ends with its POS tag:</p>
+<pre><code class="language-text">これ/PRON は/ADP テスト/NOUN です/AUX 。/PUNCT
+Litsea/PROPN は/ADP 単語/NOUN 分割/NOUN ソフトウェア/NOUN です/AUX 。/PUNCT
+</code></pre>
+<p>The tags are the 17 of the <a href="https://universaldependencies.org/u/pos/">Universal POS (UPOS)</a> tagset: ADJ, ADP, ADV, AUX, CCONJ, DET, INTJ, NOUN, NUM, PART, PRON, PROPN, PUNCT, SCONJ, SYM, VERB, X.</p>
+<p>Such a corpus trains both kinds of model: <code>litsea train</code> uses the words alone for a segmentation model, and the tags too with <code>--pos</code>. A corpus may also have no tags at all, and then trains segmentation models only:</p>
+<pre><code class="language-text">太郎 は 走っ た 。
+Litsea は コンパクト な 単語 分割 ソフトウェア です 。
+</code></pre>
+<p><code>litsea train</code> sees from the file whether it has tags and what separates the words. A byte order mark at the start of the file, which some editors write when saving as “UTF-8 with BOM”, is ignored (issue #281).</p>
+<p>The characters need no preparation. Training brings every sentence to the form in which a segmenter reads its input: Unicode NFC, and in some languages one letter or mark for another, such as the Persian <code>ی</code> for the Arabic <code>ي</code> (see <a href="../litsea/segmenter.html#input-normalization">Input Normalization</a>). A corpus in another form gives the same model, byte for byte (issue #548). For the tone marks of Vietnamese, this takes the spaces of the text, which a Vietnamese corpus should have in any case (see <a href="#space-preserving-tsv-corpus">Space-Preserving TSV Corpus</a>): without them, <code>hoá học</code> is <code>hoáhọc</code>, where the mark stays. If a word starts with a character that combines with the end of the word before, such as a vowel sign on its own, the combined character belongs to the word before. <code>litsea corpus</code> and <code>litsea evaluate</code> leave the characters as they are.</p>
+<h3 id="space-preserving-tsv-corpus"><a class="header" href="#space-preserving-tsv-corpus">Space-Preserving TSV Corpus</a></h3>
+<p>The words are separated by spaces, as above, or by tabs. A corpus separated
+by spaces loses the spacing of the text: the words are put next to each other
+for training. For
+Korean, English, French, Spanish, Portuguese, Russian, German, Persian,
+Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian, Hindi, Arabic, Afrikaans, Marathi and Polish this loses the strongest boundary signal (Korean’s
+inter-eojeol space, the inter-word space of the other nineteen),
+for Thai the spaces between phrases (11.3% of the word boundaries in the UD
+Thai-TUD train split), and for Vietnamese the spaces between syllables,
+which are inside words as well as between them (it would split <code>sinh viên</code>
+into two words). The corpus is therefore separated by tabs, and every space of the text, which
+the treebank’s <code>SpaceAfter</code> annotations tell, is a word of its own without a
+tag. This is what <code>litsea corpus convert</code> writes, and what all the bundled models are
+trained on. With <code>→</code> for a tab:</p>
+<pre><code class="language-text">I/PRON→ →do/AUX→n't/PART→ →know/VERB→./PUNCT
+</code></pre>
+<p><code>--format space</code> gives a corpus that is separated by spaces. It is easier to read, but do not
+train on it, even for a language written without spaces. Such text has a few spaces too, most
+of them between words in Latin letters. Without them, two such words stand next to each other
+like one that is cut: the Japanese models cut <code>Shakespeare</code> into two words, and the Chinese and
+Cantonese ones <code>Microsoft</code>, until their corpora kept the spaces (issues #591 and #594; see
+<a href="../language-support/japanese.html#training-corpus">Japanese</a> and
+<a href="../language-support/chinese.html#training-corpus">Chinese</a>). <code>litsea corpus augment</code> also
+needs a corpus with tabs.</p>
+<h3 id="multiword-tokens"><a class="header" href="#multiword-tokens">Multiword Tokens</a></h3>
+<p>CoNLL-U represents a contraction such as English <code>don't</code> as one token that
+stands for two words. The corpus has the two words, with no space between
+them, and the space after the token comes after the last one (see
+<a href="../language-support/english.html#space-preserving-training">English</a>). A
+multiword token whose words do not spell it, such as French <code>du</code> (<code>de</code> +
+<code>le</code>), is kept whole as one word, with the tag of its first word (issue #437;
+see <a href="../language-support/french.html#contractions">French</a>). If only an acute
+accent of its first word keeps the words from spelling it, as in Spanish
+<code>situándose</code> (<code>situando</code> + <code>se</code>), it is cut and keeps the accent:
+<code>situándo</code>, <code>se</code> (issue #474; see
+<a href="../language-support/spanish.html#contractions-and-attached-pronouns">Spanish</a>).
+A pronoun after a hyphen, as in Portuguese <code>achá-la</code> (<code>achar</code> + <code>la</code>), is cut
+off with its hyphen: <code>achá</code>, <code>-la</code> (issue #465; see
+<a href="../language-support/portuguese.html#contractions-and-pronouns">Portuguese</a>).</p>
+<h2 id="words-that-are-not-cut-in-one-way-turkish-romanian-italian-hindi-arabic"><a class="header" href="#words-that-are-not-cut-in-one-way-turkish-romanian-italian-hindi-arabic">Words That Are Not Cut in One Way (Turkish, Romanian, Italian, Hindi, Arabic)</a></h2>
+<p><code>litsea corpus convert</code> takes the words as the treebank has them. The Turkish treebanks
+cut the same form in one place and not in another, also between the splits of one
+treebank, so their words are cut in one way first, those of the gold data as well:</p>
+<pre><code class="language-sh">litsea corpus convert -l turkish "$conllu_file" corpus.tsv
+</code></pre>
+<p>See issue #476 and <a href="../language-support/turkish.html#one-way-to-cut">Turkish</a>.</p>
+<p>The two Romanian treebanks differ in numbers (<code>35%</code> or <code>35</code> and <code>%</code>), compounds and the
+place of some hyphens, and <code>-l romanian</code> cuts them in one way. See issue #466 and
+<a href="../language-support/romanian.html#one-way-to-cut">Romanian</a>.</p>
+<p>The four treebanks of the Italian models differ in some prepositions with an article (<code>ai</code>, or <code>a</code>
+and <code>i</code>), in compounds and numbers with a mark inside, and in the tags of some frequent words, such as
+<code>suo</code> and <code>milioni</code>. UD Italian-MarkIT also has spaces where Italian has none (<code>l' uomo</code>). <code>-l italian</code>
+makes them alike. See issue #446 and
+<a href="../language-support/italian.html#one-way-to-cut-and-to-tag">Italian</a>.</p>
+<p>UD Hindi-PUD has some abbreviations (<code>डॉ.</code>), ranges (<code>2009-10</code>) and amounts (<code>$100</code>) in two ways, and
+<code>-l hindi</code> cuts them in one. See issue #539 and <a href="../language-support/hindi.html#one-way-to-cut">Hindi</a>.</p>
+<p>UD Arabic-PUD has some words that are written together (<code>بما</code>, <code>فيما</code>), numbers with an article (<code>الـ84</code>) and
+abbreviations (<code>د.</code>) in two ways, and <code>-l arabic</code> cuts them in one. See issue #540 and
+<a href="../language-support/arabic.html#one-way-to-cut">Arabic</a>.</p>
+<p>UD Afrikaans-AfriBooms cuts its words in one way, but for two numbers with a space. It has tags that UD does not
+mean, <code>SYM</code> for numbers and <code>X</code> for acronyms, and <code>-l afrikaans</code> corrects them. See issue #422 and
+<a href="../language-support/afrikaans.html#the-tags-of-the-treebank">Afrikaans</a>.</p>
+<p>UD Marathi-CMUPAN and UD Marathi-UFAL tag small words in two ways, and CMUPAN has spaces around its marks.
+<code>-l marathi</code> brings both to one form. See issue #455 and
+<a href="../language-support/marathi.html#the-tags-of-the-treebanks">Marathi</a>.</p>
+<p>UD Polish-PUD cuts its words in one way. It gives the number of a year or a day another tag than the training data
+of the Polish models, and <code>-l polish</code> brings it to theirs. See issue #464 and
+<a href="../language-support/polish.html#tags">Polish</a>.</p>
+<h2 id="what-treebanks-do-not-show"><a class="header" href="#what-treebanks-do-not-show">What Treebanks Do Not Show</a></h2>
+<p>A model knows only what its training corpus shows, and the text of a treebank
+differs from the text a model will see. For fifteen languages written with
+spaces, <a href="../litsea-cli/corpus.html#corpus-augment"><code>litsea corpus augment</code></a>
+rewrites some of the sentences and, for all but Hebrew, adds others:</p>
+<pre><code class="language-sh">litsea corpus augment -l english en_corpus.tsv en_augmented.tsv
+</code></pre>
+<p>By default it does what the bundled models are trained with. Its options
+change how much, and <code>--seed</code> which of the sentences.</p>
+<h3 id="punctuation-attached-to-words"><a class="header" href="#punctuation-attached-to-words">Punctuation Attached to Words</a></h3>
+<p>UD Vietnamese-VTB’s text is tokenized, with a space on both sides of every
+punctuation mark (<code>... 40 gia đình .</code>), while running text attaches the
+mark to the word next to it (<code>gia đình.</code>). With <code>-l vietnamese</code>, a quarter of
+the sentences (<code>--punctuation</code>) are rewritten the way running text writes
+them: the space before <code>,</code> <code>.</code> <code>:</code> <code>;</code> <code>?</code> <code>!</code> <code>...</code> <code>)</code> and after <code>(</code> is
+removed, and straight double quotes, alternating between opening and
+closing within a line, lose the space on their inner side (a line with an
+odd number of them keeps its quotes as they are). See issue #333 and
+<a href="../language-support/vietnamese.html#punctuation">Vietnamese</a>.</p>
+<h3 id="typeset-apostrophes-and-spaces-french"><a class="header" href="#typeset-apostrophes-and-spaces-french">Typeset Apostrophes and Spaces (French)</a></h3>
+<p>The UD French treebanks write every apostrophe as U+0027 and every space
+as U+0020, while typeset French writes U+2019 for the apostrophe and a
+no-break space (U+00A0 or U+202F) before <code>:</code> <code>;</code> <code>!</code> <code>?</code> <code>%</code>, inside the
+guillemets and inside numbers. With <code>-l french</code>, half of the sentences
+(<code>--typeset</code>) are rewritten, each in the <code>curly</code>, <code>nbsp</code> or <code>nnbsp</code> style with
+equal chance. <code>--style</code> rewrites them all in one style, such as <code>tight</code>,
+which is for scoring only. See issue #437 and
+<a href="../language-support/french.html#typography">French</a>.</p>
+<h3 id="typeset-quotation-marks-and-dashes-spanish"><a class="header" href="#typeset-quotation-marks-and-dashes-spanish">Typeset Quotation Marks and Dashes (Spanish)</a></h3>
+<p><code>-l spanish</code> does the same for Spanish, whose treebanks
+have few or none of the marks of typeset text: it writes guillemets or
+curly quotation marks for <code>"</code>, an em dash for a hyphen next to a space, <code>…</code>
+for <code>...</code>, and a space before <code>%</code> and between the digit groups of a number.
+Its styles are <code>curly</code>, <code>angle</code> and <code>thin</code>. See issue #474 and
+<a href="../language-support/spanish.html#typography">Spanish</a>.</p>
+<h3 id="quotation-marks-and-dashes-russian"><a class="header" href="#quotation-marks-and-dashes-russian">Quotation Marks and Dashes (Russian)</a></h3>
+<p><code>-l russian</code> rewrites half of the sentences too: the
+quotation marks of the treebanks, most of them two grave accents and
+<code>&amp;#39;&amp;#39;</code> in UD Russian-GSD, become guillemets or <code>"</code>, the dashes, mostly
+<code>--</code>, an em or an en dash, and <code>...</code> becomes <code>…</code>. The styles in the mix are
+<code>angle</code>, <code>nbsp</code> and <code>straight</code>; <code>curly</code> and <code>low</code> are for scoring only. See
+issue #467 and <a href="../language-support/russian.html#typography">Russian</a>.</p>
+<h3 id="the-text-itself-quotation-marks-and-dashes-german"><a class="header" href="#the-text-itself-quotation-marks-and-dashes-german">The Text Itself, Quotation Marks and Dashes (German)</a></h3>
+<p><code>-l german</code> first mends every sentence, since UD German-GSD writes
+<code>Paul - Löbe - Haus</code> for <code>Paul-Löbe-Haus</code> and has cut some sentences in two
+after the ordinal of a date (see
+<a href="../language-support/german.html#the-text-of-the-treebank">German</a>). Then it
+rewrites the marks in half of the sentences: <code>"</code> becomes <code>„</code> and <code>“</code> or <code>»</code> and <code>«</code>, <code>--</code> an
+en dash, and <code>...</code> becomes <code>…</code>. The styles in the mix are <code>low</code>, <code>nbsp</code>, <code>angle</code>
+and <code>straight</code>; <code>swiss</code> (<code>«</code> and <code>»</code>) is for scoring only. See issue #439 and
+<a href="../language-support/german.html#typography">German</a>.</p>
+<h3 id="the-text-itself-percent-signs-and-attached-words-indonesian"><a class="header" href="#the-text-itself-percent-signs-and-attached-words-indonesian">The Text Itself, Percent Signs and Attached Words (Indonesian)</a></h3>
+<p><code>-l indonesian</code> first mends every sentence too, since UD Indonesian-GSD writes
+<code>2008 - 2012</code>, <code>K - pop</code> and <code>95 %</code> with their spaces, and <code>Dr.</code> as two words (see
+<a href="../language-support/indonesian.html#the-text-of-the-treebanks">Indonesian</a>). Then it
+writes <code>7,3%</code> for <code>7,3 persen</code> in half of the sentences (the style <code>percent</code>), since
+the treebanks have few percent signs. Last, it adds sentences for the pronouns and
+particles that are attached to a word and that news and encyclopedia articles
+hardly have (<code>--attached-words</code>): <code>rumahku</code> (my house) is made from <code>rumahnya</code> (his
+house), <code>kulihat</code> (I see) from <code>dilihat</code> (is seen), and <code>lah</code> is put after a verb.
+See issue #444 and
+<a href="../language-support/indonesian.html#words-that-meet-without-a-space">Indonesian</a>.</p>
+<h3 id="ranges-and-other-numbers-hebrew"><a class="header" href="#ranges-and-other-numbers-hebrew">Ranges and Other Numbers (Hebrew)</a></h3>
+<p><code>-l hebrew</code> first cuts the ranges of numbers that the treebank has as one word into
+three, as most are (<code>1948</code>, <code>–</code>, <code>1954</code>). Then it changes a quarter of the integers that
+stand alone (<code>--numbers</code>): they get a decimal point (<code>7.3</code>) or a comma and three more
+digits (<code>7,315</code>), or become a range. The treebanks have 120 numbers with such a mark
+inside, and more with one after them, so models trained on them as they are cut up to 4%
+of these numbers in two. No sentences are added. See issue #442 and
+<a href="../language-support/hebrew.html#numbers">Hebrew</a>.</p>
+<h3 id="percentages-and-other-numbers-turkish"><a class="header" href="#percentages-and-other-numbers-turkish">Percentages and Other Numbers (Turkish)</a></h3>
+<p><code>-l turkish</code> changes half of the integers that stand alone: they get a decimal comma
+(<code>7,3</code>), a period before three more digits (<code>7.315</code>) or a percent sign before them (<code>%7</code>),
+or become a time, a range or a date. BOUN has one decimal with a comma in its train split,
+and a model trained without this step cut 38% of those of Wikipedia text in two; with it,
+7%. See issue #476 and
+<a href="../language-support/turkish.html#abbreviations-ordinals-and-numbers">Turkish</a>.</p>
+<h3 id="text-without-diacritics-romanian"><a class="header" href="#text-without-diacritics-romanian">Text without Diacritics (Romanian)</a></h3>
+<p><code>-l romanian</code> adds each sentence again without its diacritics (<code>s-a facut</code> for <code>s-a făcut</code>),
+as Romanian is often typed (<code>--without-diacritics</code>). On the dev split of UD Romanian-RRT
+without diacritics, this raised the Tagged Word F1 from 86.14% to 93.90%. See issue #466 and
+<a href="../language-support/romanian.html#text-without-diacritics">Romanian</a>.</p>
+<p>It also adds sentences for forms that the treebanks have few of (<code>--attached-words</code>):
+ordinals in digits (<code>a 3-a</code>, <code>al 9-lea</code>), <code>Și-a</code> at the start of a sentence, three
+periods after a word, a unit at the end of a sentence (<code>300 m.</code>), and <code>e-mail</code>. See
+<a href="../language-support/romanian.html#abbreviations-ordinals-and-periods">Romanian</a>.</p>
+<h3 id="quotation-marks-apostrophes-and-ends-of-sentences-dutch"><a class="header" href="#quotation-marks-apostrophes-and-ends-of-sentences-dutch">Quotation Marks, Apostrophes and Ends of Sentences (Dutch)</a></h3>
+<p><code>-l dutch</code> rewrites half of the sentences that have something to rewrite, since the treebanks have
+no curly quotation marks or apostrophes: <code>"</code> becomes “ ”, ‘ ’, „ ” or the <code>,,</code> and <code>''</code> of newspapers, <code>'s avonds</code> becomes
+<code>’s avonds</code>, or <code>‘s avonds</code> as word processors write it, and <code>10 procent</code> becomes <code>10%</code>. The
+styles are <code>curly</code>, <code>single</code>, <code>low</code> and <code>comma</code>. It also adds sentences that end with a unit
+(<code>300 m.</code>) or a short name (<code>World Cup.</code>), and with a capital letter before a comma (<code>Karel V,</code>),
+since the sentences for <a href="#abbreviations">abbreviations</a> alone teach that a period stays with
+a short word (<code>--attached-words</code>). See issue #432 and
+<a href="../language-support/dutch.html#abbreviations-and-the-ends-of-sentences">Dutch</a>.</p>
+<h3 id="numbers-abbreviations-and-text-without-diacritics-czech"><a class="header" href="#numbers-abbreviations-and-text-without-diacritics-czech">Numbers, Abbreviations and Text without Diacritics (Czech)</a></h3>
+<p><code>-l czech</code> first writes numbers, units and initials for the wildcards of UD Czech-CAC, which has <code>#</code>
+for every number: a year after <code>roce</code>, an ordinal before a month, and so on. Sentences where nothing
+tells what a wildcard stands for are left out. Then it rewrites half of the sentences that have
+something to rewrite, in the styles <code>low</code>, <code>nbsp</code>, <code>angle</code>, <code>single</code> and <code>curly</code>. It adds 5,040
+sentences for abbreviations (<code>např.</code> in the place of <code>například</code>), titles, units, names with digits
+and other forms that the treebank does not have, and last each sentence again without its
+diacritics. On news, all of this raised the Tagged Word F1 from 93.59% to 95.62% together with
+the training data from UD Czech-PUD. See issue #430 and
+<a href="../language-support/czech.html#numbers-that-the-treebank-lacks">Czech</a>.</p>
+<h3 id="abbreviations-pronouns-and-numbers-italian"><a class="header" href="#abbreviations-pronouns-and-numbers-italian">Abbreviations, Pronouns and Numbers (Italian)</a></h3>
+<p>The treebanks of Italian that allow any use are small, and have hardly any abbreviation, amount or
+command. <code>-l italian</code> rewrites 60% of the sentences that have something to rewrite, in the styles
+<code>curly</code>, <code>angle</code> and <code>accents</code>, which writes <code>perche'</code> for <code>perché</code>. In 40% of the places of an integer,
+it writes decimals, thousands, a range, a fraction or a time (<code>--numbers</code>). It adds sentences for
+abbreviations (<code>dott.</code>, <code>ecc.</code>, <code>S.p.A.</code>), and, with <code>--attached-words</code>, for pronouns after a verb
+(<code>farlo</code>, <code>andarsene</code>, <code>Guardami</code>), for words that look like that and are one word (<code>carne</code>), and for
+amounts, units, compounds and the ends of sentences. In the Italian Wikipedia, this raised the share of
+the titles before a name that keep their period from 50.94% to 98.40%, and lowered the
+number of whole words that POS models cut from 351 to 68 in a million. See issue #446 and
+<a href="../language-support/italian.html#abbreviations-and-other-added-sentences">Italian</a>.</p>
+<h3 id="abbreviations"><a class="header" href="#abbreviations">Abbreviations</a></h3>
+<p>A period before a space ends a sentence or belongs to an abbreviation, and
+treebanks have common titles rarely or never: UD English-EWT has <code>Mr.</code> 46
+times, <code>Mrs.</code> once and <code>Prof.</code> not at all before a name. A model trained on
+<a href="#several-sentences-per-line">several sentences per line</a> takes such a period
+for the end of a sentence unless the corpus shows that the word is an
+abbreviation. For the twelve languages other than Hebrew and Czech, sentences are added for each abbreviation
+of a table: titles in English, French, Spanish, Portuguese, Vietnamese,
+Russian, German, Indonesian, Turkish, Romanian, Dutch and Italian, initials (<code>J.</code>) in English, French,
+Portuguese, German, Indonesian, Turkish, Romanian and Italian, <code>a.m.</code> and <code>p.m.</code>
+in English, and places, addresses and currencies (<code>г.</code>, <code>ул.</code>, <code>руб.</code>) in
+Russian. German also has a period after an ordinal (<code>am 3. Oktober</code>), and its
+table has the numbers 1 to 31, Roman numerals and words such as <code>bzw.</code> and
+<code>ca.</code> too, and <code>n. Chr.</code> and <code>v. Chr.</code> after a year. So does the Turkish one (<code>19. yüzyıl</code>, <code>II. Mehmed</code>, <code>vb.</code>), and for
+abbreviations that mostly stand in brackets before a number, such as <code>(d. 1923)</code>, half of
+its sentences start with that, as for the Romanian <code>(cca. 1500</code>. The Dutch table has
+abbreviations that stand before a number only (<code>blz. 12</code>, <code>12 okt. 1990</code>), and so has the Italian
+one (<code>n. 5</code>, <code>art. 3</code>), which also has some that stand after a word (<code>ecc.</code>, <code>S.p.A.</code>). Ten of the
+sentences (<code>--abbreviations</code>) are copies of sentences that have a frequent title, with the title and the name after it replaced, half of them
+starting at the title. As many again, if the corpus has a word that looks like
+the abbreviation, have a sentence end after it, such as <code>of</code> or <code>proof</code> for
+<code>Prof.</code> and <code>TV</code> for <code>TS.</code>: a model sees only the three characters before the
+period, and with the copies alone it left the period of <code>made of. She</code> in its
+word. The default is 20 of each instead of ten for Russian, German, Turkish and Italian, and 40 for
+Romanian. Russian’s
+abbreviations of one small letter (<code>г.</code>, <code>о.</code>) are put in the place of an
+initial after a word (<code>Там был А. Иванов.</code>), since <code>г.</code> itself mostly follows a
+year. The additions are spread over the corpus, since training averages the
+weights over it in order and mostly forgets a block at the end.</p>
+<h3 id="short-names-at-the-end-of-a-sentence"><a class="header" href="#short-names-at-the-end-of-a-sentence">Short Names at the End of a Sentence</a></h3>
+<p>The sentences for abbreviations show many short words whose period stays, and a model sees only
+three characters before the period. So it also learns that a period stays with a short name:
+<code>We met Ed. They left.</code> had <code>Ed.</code> as one word. For English, Spanish, Portuguese, German and
+Indonesian, <code>litsea corpus augment</code> therefore adds sentences that end with a name of two or three
+letters (<code>--short-names</code>): 600, but 300 in English and 1,200 in German, where nouns are
+capitalized too and count as names. They are sentences of the corpus, cut off after such a name.
+Words of the abbreviation table, words that the corpus also has with a period and words without a
+vowel are not used as names, since treebanks write some abbreviations without theirs (<code>Jr</code>, <code>Rt</code>).
+Neither is the first part of a compound (<code>Ex-Minister</code>).</p>
+<p>These are places in the Wikipedia where a paragraph ends with a name of two or three letters and
+another sentence was put after it, and the share where the period is cut, without the sentences
+and with them. The text was not used to choose the settings, and the figures are means over eight
+seeds (issue #536):</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Language</th><th style="text-align: right">Places</th><th style="text-align: right">Segmentation model</th><th style="text-align: right">POS model</th></tr>
+</thead>
+<tbody>
+<tr><td>English</td><td style="text-align: right">359</td><td style="text-align: right">93.1% → 95.0%</td><td style="text-align: right">95.8% → 97.1%</td></tr>
+<tr><td>Spanish</td><td style="text-align: right">450</td><td style="text-align: right">92.1% → 94.9%</td><td style="text-align: right">93.2% → 96.3%</td></tr>
+<tr><td>Portuguese</td><td style="text-align: right">271</td><td style="text-align: right">72.8% → 80.6%</td><td style="text-align: right">72.6% → 80.7%</td></tr>
+<tr><td>German</td><td style="text-align: right">320</td><td style="text-align: right">84.6% → 96.2%</td><td style="text-align: right">85.3% → 97.0%</td></tr>
+<tr><td>Indonesian</td><td style="text-align: right">229</td><td style="text-align: right">89.4% → 95.8%</td><td style="text-align: right">89.4% → 95.1%</td></tr>
+</tbody>
+</table>
+</div>
+<p>Of the abbreviations of the tables there, between 0.2 and 2.6 points more stay whole, except in
+English, where it is 0.2 and 0.1 points fewer. Of the initials, up to 0.6 points fewer do in English
+and 0.3 in Spanish, and up to 0.2 points more in the other three languages.</p>
+<p>A sentence that ends with a short name teaches the opposite of an abbreviation that ends like it.
+So abbreviations of the Wikipedia that lost their period more often, with some seeds at least, were
+added to the tables. A few rare ones were not, such as <code>Dt.</code> in German and <code>Vs.</code> in Spanish and
+Portuguese:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Language</th><th>Added to the table</th></tr>
+</thead>
+<tbody>
+<tr><td>English</td><td><code>Inc.</code>, <code>Mar.</code></td></tr>
+<tr><td>Spanish</td><td><code>Av.</code>, <code>Mr.</code>, <code>Mrs.</code>, <code>Ms.</code>, <code>Bs.</code>, <code>Co.</code>, <code>Cap.</code>, <code>Fr.</code>, <code>Lt.</code>, <code>Sgt.</code>, <code>Vol.</code></td></tr>
+<tr><td>Portuguese</td><td><code>Av.</code>, <code>Mr.</code>, <code>Co.</code>, <code>séc.</code>, <code>Vol.</code>, <code>vol.</code></td></tr>
+<tr><td>German</td><td><code>Ca.</code>, <code>No.</code>, <code>vs.</code>, <code>Jr.</code>, <code>Sr.</code>, <code>Sg.</code>, <code>Mrs.</code>, <code>Ms.</code>, <code>Lt.</code>, <code>Joh.</code>, <code>Th.</code>, <code>Fa.</code>, <code>Jan.</code>, <code>Az.</code>, <code>Vol.</code></td></tr>
+<tr><td>Indonesian</td><td><code>Bp.</code>, <code>Bpk.</code>, <code>Dg.</code>, <code>Kel.</code>, <code>Tk.</code>, <code>Ch.</code>, <code>Fr.</code>, <code>Vol.</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>In the sentences added for them, <code>Vol.</code>, <code>vol.</code>, <code>Mar.</code>, <code>Jan.</code> and <code>Az.</code> stand before numbers only:
+before names, <code>Vol.</code> taught Spanish and Portuguese models to keep the period of <code>Sol.</code> more often.
+German also has 20 sentences each with <code>n. Chr.</code> and <code>v. Chr.</code> after a year, and as many that end
+with a unit of one letter (<code>28 m.</code>), which these alone would have made worse.</p>
+<p>The sentences are not added for the other languages with abbreviations. The French, Russian,
+Romanian and Vietnamese models cut 96% or more of such places without them, and in Turkish only
+four paragraphs of the sample end with a short name. The Dutch corpus has them already
+(see <a href="#quotation-marks-apostrophes-and-ends-of-sentences-dutch">above</a>). In Czech, every period is a
+word of its own. The Italian models, added later (issue #446), are trained with 300 of them.</p>
+<h2 id="several-sentences-per-line"><a class="header" href="#several-sentences-per-line">Several Sentences per Line</a></h2>
+<p>A treebank corpus has one sentence per line, so the period that ends a
+sentence is nearly always at the end of a line, and a period before a space
+is nearly always that of an abbreviation (<code>Mrs.</code>). A model trained on it
+leaves the period of a sentence end inside a line in the word before it
+(<code>home.</code> in <code>I went home. She stayed.</code>).
+<a href="../litsea-cli/corpus.html#corpus-join"><code>litsea corpus join</code></a> puts a quarter of
+the sentences (<code>--fraction</code>), chosen at random, into one line with the one
+before, after a space, if that one ends with a sentence-final mark (<code>.</code> <code>?</code>
+<code>!</code> <code>…</code>, their full-width forms, <code>؟</code>, <code>।</code>, maybe
+before closing quotation marks or brackets). <code>--max-sentences</code> limits the
+sentences of a line. Run it last:</p>
+<pre><code class="language-sh">litsea corpus join en_augmented.tsv en_joined.tsv
+</code></pre>
+<p>The Korean, English, Vietnamese, French and Spanish models are trained on a
+corpus joined this way (issue #501), all but the Korean one with sentences
+added for <a href="#abbreviations">abbreviations</a>. (English and Spanish have sentences for <a href="#short-names-at-the-end-of-a-sentence">short
+names</a> as well since issue #536.)
+The Portuguese models, added later (issue #465), are trained on such a corpus,
+and so are the Russian (issue #467), the German (issue #439), the Indonesian (issue
+#444), the Turkish (issue #476), the Romanian (issue #466), the Dutch (issue #432), the Czech
+(issue #430) and the Italian ones (issue #446); the
+numbers below do not include them (see
+<a href="../language-support/portuguese.html#abbreviations">Portuguese</a>,
+<a href="../language-support/russian.html#abbreviations">Russian</a>,
+<a href="../language-support/german.html#abbreviations-and-ordinals">German</a>,
+<a href="../language-support/indonesian.html#abbreviations">Indonesian</a>,
+<a href="../language-support/turkish.html#abbreviations-ordinals-and-numbers">Turkish</a>,
+<a href="../language-support/romanian.html#abbreviations-ordinals-and-periods">Romanian</a>,
+<a href="../language-support/dutch.html#abbreviations-and-the-ends-of-sentences">Dutch</a>,
+<a href="../language-support/czech.html#abbreviations-and-other-added-sentences">Czech</a> and
+<a href="../language-support/italian.html#abbreviations-and-other-added-sentences">Italian</a>). The Persian
+ones (issue #463), the Hebrew ones (issue #442), the Hindi ones (issue #539), the Arabic ones
+(issue #540), the Afrikaans ones (issue #422) and the Marathi ones (issue #455) are trained on a joined corpus without added sentences.
+The Polish ones (issue #464) are trained on a corpus with added sentences that is not joined, since each of its lines
+is a paragraph already.</p>
+<p>Word F1 of segmentation models on the test splits, trained without and
+with the two steps (Korean with joining alone), as measured in issue #501; the
+bundled models were trained again since (issue #504), and their scores are in
+<a href="../pre-trained-models.html#model-catalog">Pre-trained Models</a>. “Joined” is the same
+split with up to five sentences per line (<code>--fraction 1 --max-sentences 5</code>),
+and the last columns count the periods before a space there that end a
+sentence and are cut from their word:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Test split</th><th style="text-align: right">One sentence per line: without</th><th style="text-align: right">with</th><th style="text-align: right">Joined: without</th><th style="text-align: right">with</th><th style="text-align: right">Periods cut: without</th><th style="text-align: right">with</th></tr>
+</thead>
+<tbody>
+<tr><td>English, EWT</td><td style="text-align: right">98.59%</td><td style="text-align: right">98.55%</td><td style="text-align: right">94.54%</td><td style="text-align: right">98.51%</td><td style="text-align: right">303 of 965</td><td style="text-align: right">958</td></tr>
+<tr><td>Korean, GSD</td><td style="text-align: right">99.91%</td><td style="text-align: right">99.88%</td><td style="text-align: right">99.82%</td><td style="text-align: right">99.88%</td><td style="text-align: right">615 of 620</td><td style="text-align: right">620</td></tr>
+<tr><td>Vietnamese, VTB (punctuation attached when joined)</td><td style="text-align: right">91.07%</td><td style="text-align: right">90.88%</td><td style="text-align: right">90.42%</td><td style="text-align: right">90.83%</td><td style="text-align: right">513 of 563</td><td style="text-align: right">561</td></tr>
+<tr><td>French, GSD</td><td style="text-align: right">99.77%</td><td style="text-align: right">99.77%</td><td style="text-align: right">97.79%</td><td style="text-align: right">99.76%</td><td style="text-align: right">157 of 285</td><td style="text-align: right">285</td></tr>
+<tr><td>Spanish, GSD</td><td style="text-align: right">99.81%</td><td style="text-align: right">99.81%</td><td style="text-align: right">99.03%</td><td style="text-align: right">99.80%</td><td style="text-align: right">259 of 320</td><td style="text-align: right">319</td></tr>
+</tbody>
+</table>
+</div>
+<p>On lines of one sentence, five scores of the ten models fell by more than one
+standard error (SE): Word F1 of <code>korean.model</code> (by 0.03 points, SE 0.03),
+<code>korean_pos.model</code> (0.04, SE 0.03), <code>french_pos.model</code> on ParisStories (0.06,
+SE 0.05), <code>spanish.model</code> on UD Spanish-PUD (0.09, SE 0.03) and
+<code>vietnamese_pos.model</code> (0.39, SE 0.26). No Tagged Word F1 did.</p>
+<p>The fraction was chosen on the dev splits, before titles were added: from
+10% to 90%, the scores were within about two standard errors of each other
+in English (98.65% to 98.79% on lines of one sentence), and 25% changes the
+corpus least of those that cut 99% of the periods or more in the three
+languages compared (English, French and Spanish). The models read no new
+features, and segmenting the bench corpora takes at most 1.0% more
+instructions.</p>
+<p>Without the added titles, <code>Prof.</code>, <code>Capt.</code>, <code>Sra.</code> and <code>Mme.</code> lost their
+period before a name. Two limits remain:</p>
+<ul>
+<li>An abbreviation that is not in the table, and that the training corpus has
+rarely or never before a capitalized word, can lose its period there:
+<code>Bros.</code> (<code>Warner Bros. Pictures</code>), <code>Ave.</code> and <code>Jan.</code> in English, initials
+(<code>N. V. Linh</code>) in Vietnamese, <code>a. C.</code> and <code>Srta.</code> in Spanish, <code>Srta.</code>,
+<code>dra.</code> and <code>Ltda.</code> in Portuguese, <code>стр.</code> and <code>тел.</code> in Russian, <code>Art.</code> in German, <code>hlm.</code> in Indonesian. <code>Srta.</code> is not in the table because its last
+three letters are those of <code>puerta.</code> and <code>aberta.</code>.
+PUD, a treebank the Spanish models are not trained on, writes <code>a. C.</code> with
+a space, which is why its score fell. A user dictionary
+(<a href="../litsea-cli/segment.html#user-dictionary---user-words"><code>--user-words</code></a>)
+with those abbreviations keeps them whole.</li>
+<li>A sentence end can still keep its period after a single capital letter
+(<code>vitamin C. It helped.</code>, <code>It was plan B. They left.</code>), as an initial does, after a
+rarer word that ends like a title (<code>Hard to adapt. She left.</code>, from
+<code>Capt.</code>), or after some names, such as <code>Sol.</code> and <code>Pop.</code> in Portuguese.</li>
+</ul>
+<p>Languages that put no space after a sentence-final mark do not need this:
+joined, the Word F1 of the Japanese, Chinese, Thai and Classical Chinese
+segmentation models on the dev splits changes by 0.13 points at most.</p>
+<h2 id="one-paragraph-per-line"><a class="header" href="#one-paragraph-per-line">One Paragraph per Line</a></h2>
+<p>With <code>--paragraphs</code>, <code>litsea corpus convert</code> writes one paragraph per line
+instead of one sentence per line. A paragraph starts at a <code># newpar</code> or
+<code># newdoc</code> comment of the CoNLL-U file, and its sentences are joined with the
+space that the text has between them.</p>
+<p>It is for treebanks whose sentences are much shorter than the text a model
+will see. The sentences of UD Classical_Chinese-Kyoto average 5.21
+characters, and its paragraphs 96.70 (train split), so the bundled
+Classical Chinese models are trained on the sentences followed by the
+paragraphs (issue #334; see
+<a href="../language-support/classical-chinese.html#sentences-and-paragraphs">Classical Chinese</a>):</p>
+<pre><code class="language-sh">conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l lzh -o /tmp)
+litsea corpus convert "$conllu_file" lzh_sentences.tsv
+litsea corpus convert --paragraphs "$conllu_file" lzh_paragraphs.tsv
+litsea train -l classical_chinese --epochs 20 lzh_sentences.tsv lzh_paragraphs.tsv my.model
+</code></pre>
+<h2 id="a-treebank-with-only-a-test-split"><a class="header" href="#a-treebank-with-only-a-test-split">A Treebank with Only a Test Split</a></h2>
+<p>UD Cantonese-HK has only a test split (1,004 sentences and 13,918 words),
+so <code>download_udtreebank.sh -l yue</code> prints the path of its test file. The
+bundled Cantonese models are trained on the whole treebank five times,
+followed by the train split of UD Chinese-GSD, which raised the Word F1 on
+documents held out of training by 5.11 points (issue #382; see
+<a href="../language-support/cantonese.html#training-data">Cantonese</a>):</p>
+<pre><code class="language-sh">hk=$(bash scripts/corpus/download_udtreebank.sh -l yue -o /tmp)
+gsd=$(bash scripts/corpus/download_udtreebank.sh -l zh -o /tmp)
+litsea corpus convert "$hk" "$hk" "$hk" "$hk" "$hk" "$gsd" yue_corpus.tsv
+</code></pre>
+<h2 id="a-data-set-that-is-not-a-ud-treebank"><a class="header" href="#a-data-set-that-is-not-a-ud-treebank">A Data Set That Is Not a UD Treebank</a></h2>
+<p>The Lao models are trained on
+<a href="https://github.com/HaHVU/HVULao_NLP">HVULao_NLP</a> (issue #388), which
+has a training split of 10,000 sentences and a test split of 1,000, each
+as raw sentences, segmented sentences and tagged sentences in separate
+files, with 28 tags of its own. <code>scripts/corpus/download_hvulao.sh</code> fetches the
+commit the bundled models were built from, and <code>scripts/corpus/corpus_hvulao.py</code>
+writes the space-preserving TSV corpus (with <code>--pos</code>, its <code>word/POS</code>
+form, the tags mapped to UPOS):</p>
+<pre><code class="language-sh">hvu=$(bash scripts/corpus/download_hvulao.sh -o /tmp)
+scripts/corpus/corpus_hvulao.py "$hvu" lao_corpus.tsv
+scripts/corpus/corpus_hvulao.py --pos "$hvu" lao_corpus_pos.tsv
+scripts/corpus/corpus_hvulao.py --split test "$hvu" lao_test.tsv
+</code></pre>
+<p>The script pairs each segmented sentence with its raw sentence and copies
+the spaces of the raw text onto it; sentences without a raw counterpart
+(27 of the training split) are left out, and it reports on standard
+error how many it wrote. It cuts names in Latin letters at their spaces,
+which the data has mostly as one word. For the bundled models, <code>litsea corpus augment -l lao</code> then adds 50 sentences with abbreviations. See
+<a href="../language-support/lao.html#training-corpus">Lao</a>.</p>
+<p>The Classical Tibetan models are trained on
+<a href="https://github.com/tibetan-nlp/classical-tibetan-corpus">classical-tibetan-corpus</a>
+(issue #416), four texts in CoNLL-U with UPOS tags. The spaces of the text
+are missing from the CoNLL-U files, so <code>scripts/corpus/corpus_tibetan.py</code> copies
+them from the raw text of the same repository. <code>scripts/corpus/download_tibetan.sh</code>
+fetches the commit the bundled models were built from:</p>
+<pre><code class="language-sh">tib=$(bash scripts/corpus/download_tibetan.sh -o /tmp)
+scripts/corpus/corpus_tibetan.py "$tib" tibetan_corpus.tsv
+scripts/corpus/corpus_tibetan.py --pos "$tib" tibetan_corpus_pos.tsv
+</code></pre>
+<p>The corpus has each text twice: cut at the spaces after a shad, and as
+whole pages. <code>--part head</code> and <code>--part tail</code> write the first four fifths and
+the last fifth of the pages of each text, <code>--lines units</code> and <code>--lines pages</code>
+one of the two forms, and <code>--text</code> a single text. See
+<a href="../language-support/classical-tibetan.html#training-corpus">Classical Tibetan</a>.</p>
+<p>The Hindi models are trained on a small treebank and on sentences of the Hindi Wikipedia
+that a language model tagged (issue #539). These sentences are in the repository, in
+<code>resources/train/hindi_wikipedia.tsv</code>, so the training needs no other data than the treebank.
+<code>scripts/corpus/corpus_hindi.py</code> made the file. See
+<a href="../language-support/hindi.html#tagged-text-of-the-wikipedia">Hindi</a>.</p>
+<p>The Arabic models are trained in the same way (issue #540), with <code>resources/train/arabic_wikipedia.tsv</code> and
+<code>arabic_tatoeba.tsv</code>, where a language model has cut the words as well. <code>scripts/corpus/corpus_arabic.py</code> made
+the files. See <a href="../language-support/arabic.html#tagged-text">Arabic</a>.</p>
+<p>The Afrikaans models are trained in the same way (issue #422), with <code>resources/train/afrikaans_wikipedia.tsv</code> and
+<code>afrikaans_tatoeba.tsv</code>. Here the language model learned the tags from a second corpus as well, which is not in the
+repository. <code>scripts/corpus/corpus_afrikaans.py</code> made the files. See
+<a href="../language-support/afrikaans.html#tagged-text">Afrikaans</a>.</p>
+<p>The Marathi models are trained on both treebanks and on <code>resources/train/marathi_wikipedia.tsv</code> and
+<code>marathi_tatoeba.tsv</code> (issue #455). <code>scripts/corpus/corpus_marathi.py</code> made these files. See
+<a href="../language-support/marathi.html#tagged-text">Marathi</a>.</p>
+<p>The Polish models are trained on <a href="https://zil.ipipan.waw.pl/NKJP1M-SGJP">NKJP1M-SGJP</a> (issue #464), a corpus tagged
+by hand with a tag set of its own. <code>scripts/corpus/corpus_nkjp.py</code> turns the tags into those of UD and leaves out
+paragraphs with a missing space or contact data. One text of 20 goes to the file of <code>--test</code>:</p>
+<pre><code class="language-sh">nkjp=$(bash scripts/corpus/download_nkjp.sh -o /tmp)
+python3 scripts/corpus/corpus_nkjp.py --test polish_test.tsv "$nkjp" polish_corpus.tsv
+</code></pre>
+<p>See <a href="../language-support/polish.html#tags">Polish</a>.</p>
+<h2 id="corpus-from-wikipedia-dump"><a class="header" href="#corpus-from-wikipedia-dump">Corpus from Wikipedia Dump</a></h2>
+<p>For larger-scale training, you can build a corpus from a full Wikipedia dump using <code>scripts/corpus/corpus_wikidump.sh</code>. This extracts plain text with <a href="https://github.com/mosuka/wicket">wicket</a>, filters for actual sentences, and tokenizes with <a href="https://github.com/lindera/lindera">lindera</a>.</p>
+<h3 id="usage"><a class="header" href="#usage">Usage</a></h3>
+<p>Download a dump with <code>scripts/corpus/download_wikidump.sh</code> (<code>-l lang</code>: <code>ja</code>, <code>ko</code> or <code>zh</code>, default <code>ja</code>, or <code>LANG_CODE</code> when set; <code>-o output_dir</code>, default the current directory). It saves <code>&lt;lang&gt;wiki-latest-pages-articles.xml.bz2</code> from <code>dumps.wikimedia.org</code>, skips the download if that file already exists, and prints the file’s path:</p>
+<pre><code class="language-sh">dump_file=$(bash scripts/corpus/download_wikidump.sh -l ja -o /tmp)
+bash scripts/corpus/corpus_wikidump.sh "$dump_file" corpus_ja.txt
+</code></pre>
+<p>Or pass a dump file you already have:</p>
+<pre><code class="language-sh"># Japanese (default)
+bash scripts/corpus/corpus_wikidump.sh jawiki-latest-pages-articles.xml.bz2 corpus_ja.txt
+
+# Korean
+bash scripts/corpus/corpus_wikidump.sh -l ko kowiki-latest-pages-articles.xml.bz2 corpus_ko.txt
+
+# Chinese
+bash scripts/corpus/corpus_wikidump.sh -l zh zhwiki-latest-pages-articles.xml.bz2 corpus_zh.txt
+</code></pre>
+<h3 id="options"><a class="header" href="#options">Options</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Option</th><th>Description</th><th>Default</th></tr>
+</thead>
+<tbody>
+<tr><td><code>-l lang</code></td><td>Language code: <code>ja</code>, <code>ko</code>, <code>zh</code></td><td><code>ja</code></td></tr>
+<tr><td><code>-n max_lines</code></td><td>Maximum sentence lines to process (0 = unlimited)</td><td><code>100000</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>The script needs <code>wicket</code>, <code>shuf</code> and bash 4 or later, and a <code>lindera</code> on <code>PATH</code> that embeds the dictionary of the language (the table below): a plain <code>cargo install lindera-cli</code> has none, so install it with <code>--features embed-unidic</code> for <code>ja</code>, <code>embed-ko-dic</code> for <code>ko</code> or <code>embed-cc-cedict</code> for <code>zh</code>. It concatenates wicket’s output files in random order (<code>shuf</code>) before the filters and the <code>-n</code> limit, so a limited corpus is a random sample of the dump and differs from run to run.</p>
+<h3 id="sentence-filtering"><a class="header" href="#sentence-filtering">Sentence Filtering</a></h3>
+<p>The script applies two filters to keep only well-formed sentences:</p>
+<ol>
+<li><strong>Sentence-ending punctuation</strong> – Lines must end with <code>。</code>, <code>.</code>, <code>!</code>, or <code>?</code>. This excludes section headers (e.g., “参考文献”), list items, and metadata.</li>
+<li><strong>Minimum length</strong> – Lines must be at least 20 characters, as measured by <code>awk</code>’s <code>length</code>: characters with a multibyte-aware awk (such as gawk under a UTF-8 locale), but bytes with an awk that has no multibyte support, where 20 bytes is about 7 CJK characters. This excludes short fragments and isolated labels.</li>
+</ol>
+<h3 id="tokenizer-dictionaries"><a class="header" href="#tokenizer-dictionaries">Tokenizer Dictionaries</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Language</th><th>Dictionary</th><th>Token Filter</th></tr>
+</thead>
+<tbody>
+<tr><td>Japanese (<code>ja</code>)</td><td><code>embedded://unidic</code></td><td><code>japanese_compound_word</code> (numeral compound)</td></tr>
+<tr><td>Korean (<code>ko</code>)</td><td><code>embedded://ko-dic</code></td><td>None</td></tr>
+<tr><td>Chinese (<code>zh</code>)</td><td><code>embedded://cc-cedict</code></td><td>None</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="corpus-size-guidelines"><a class="header" href="#corpus-size-guidelines">Corpus Size Guidelines</a></h2>
+<p>The recommended corpus size depends on your use case:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Size (sentence lines)</th><th>Use Case</th></tr>
+</thead>
+<tbody>
+<tr><td>~10,000</td><td>Minimum for prototyping and smoke tests</td></tr>
+<tr><td>50,000 – 100,000</td><td>Practical range for model training</td></tr>
+<tr><td>100,000 – 500,000</td><td>High-quality, robust models</td></tr>
+<tr><td>Unlimited</td><td>Use full dump for maximum accuracy</td></tr>
+</tbody>
+</table>
+</div>
+<p>The default <code>max_lines=100000</code> in <code>corpus_wikidump.sh</code> targets the practical-to-high-quality range.</p>
+<h2 id="corpus-quality-tips"><a class="header" href="#corpus-quality-tips">Corpus Quality Tips</a></h2>
+<ul>
+<li><strong>Diversity</strong> – Include text from various domains (news, literature, web, etc.)</li>
+<li><strong>Size</strong> – See <a href="#corpus-size-guidelines">Corpus Size Guidelines</a> above for recommended sizes</li>
+<li><strong>Consistency</strong> – Ensure consistent tokenization throughout the corpus</li>
+<li><strong>Deduplication</strong> – Remove duplicate sentences to avoid bias</li>
+<li><strong>Cleaning</strong> – Remove HTML tags, special formatting, and non-text content</li>
+</ul>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../training-guide.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../training-guide/training-models.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../training-guide.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../training-guide/training-models.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../mermaid-eefea253.min.js"></script>
+        <script src="../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

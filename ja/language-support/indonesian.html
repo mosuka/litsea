@@ -1,0 +1,606 @@
+<!DOCTYPE HTML>
+<html lang="ja" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>インドネシア語 - Litsea ドキュメント</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Litsea - Rust製コンパクト単語分割・品詞推定ライブラリのドキュメント">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-6714bbab.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-7c8b1a49.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea ドキュメント</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/ja/src/language-support/indonesian.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="インドネシア語"><a class="header" href="#インドネシア語">インドネシア語</a></h1>
+<p>Litsea は、インドネシア語（Bahasa Indonesia）の単語分割と品詞推定に対応しています。モデルは、
+Universal Dependencies r2.19 の 3 つのツリーバンクで学習しています（issue #444）。言語は
+<code>Language::Indonesian</code> で、名前は <code>indonesian</code>、ISO 639-1 のコードでは <code>id</code> です。</p>
+<p>インドネシア語は語の間に空白を入れて書くため、ほとんどの境界は空白で決まります。モデルが
+判定するのは、句読点の周りと、2 つの語が続けて書かれた文字列の中の境界です。たとえば
+<code>rumahnya</code>（彼の家）は <code>rumah</code> と <code>nya</code> の 2 語です。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>ツリーバンク</th><th>テキスト</th><th style="text-align: right">train の文</th><th style="text-align: right">train の語</th></tr>
+</thead>
+<tbody>
+<tr><td>UD Indonesian-GSD の train split</td><td>主に Wikipedia のような文章</td><td style="text-align: right">4,482</td><td style="text-align: right">97,602</td></tr>
+<tr><td>UD Indonesian-CSUI の train split</td><td>ニュース（多くは経済）</td><td style="text-align: right">656</td><td style="text-align: right">18,222</td></tr>
+<tr><td>UD Indonesian-PUD のニュース</td><td>翻訳されたニュース</td><td style="text-align: right">500</td><td style="text-align: right">9,416</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="何を-1-語とするか"><a class="header" href="#何を-1-語とするか">何を 1 語とするか</a></h2>
+<p>モデルはツリーバンクに従います:</p>
+<ul>
+<li><strong>語に付く代名詞</strong>は 1 語です: <code>rumahnya</code> は <code>rumah</code> と <code>nya</code>（彼の、彼女の、その）、<code>ibumu</code> は
+<code>ibu</code> と <code>mu</code>（あなたの）で、<code>ku</code>（私の）も同じように切ります。</li>
+<li>神を指す、<strong>大文字で始まる</strong> <code>Nya</code> も同じように切ります: <code>kepadaNya</code> は <code>kepada</code> と <code>Nya</code> です。この語が
+あるため、<a href="overview.html#語の途中の大文字">語の途中の大文字</a>の前を切るかどうかは、モデルが判定します。
+<code>YouTube</code> は、それでも 1 語になります。</li>
+<li><strong>助詞</strong> <code>lah</code>、<code>kah</code>、<code>pun</code> も 1 語です: <code>Apakah</code> は <code>Apa</code> と <code>kah</code>、<code>Itulah</code> は <code>Itu</code> と <code>lah</code>
+です。</li>
+<li><strong>動詞の前に付く</strong> <code>ku</code>（私が）と <code>kau</code>（あなたが）も 1 語です: <code>kukatakan</code>（私が言う）は <code>ku</code> と
+<code>katakan</code> です。</li>
+<li><strong>接頭辞と接尾辞</strong>は語の中に残ります: <code>membeli</code>、<code>diadakan</code>、<code>penjualan</code>、<code>ke-2</code>、<code>1990-an</code>。</li>
+<li><strong>繰り返して書く語</strong>は 1 語です（<code>anak-anak</code>）。ハイフンのある複合語も 1 語です
+（<code>pro-Beijing</code>、<code>Asia-Afrika</code>）。</li>
+<li><strong>範囲</strong>は 3 語で（<code>2008-2012</code>、<code>Januari-September</code>）、スラッシュはそれだけで 1 語です
+（<code>17/8/1945</code>）。</li>
+<li><strong>数</strong>は、区切りの記号も含めて 1 語です: <code>50.000</code>、<code>7,3</code>。後に続くパーセント記号と、前に付く
+通貨の記号（<code>Rp50.000</code>）は、それぞれ別の 1 語です。</li>
+<li><code>biasanya</code>、<code>akhirnya</code>、<code>misalnya</code>、<code>maupun</code>、<code>walaupun</code> は、ほとんどの場合 1 語のままです。</li>
+</ul>
+<p>ツリーバンクの中で切り方がそろっていない語もあり、モデルの出力も揺れます。学習データでは、
+<code>lainnya</code> は 66 か所で 1 語、8 か所で 2 語、<code>adanya</code> は 29 か所と 14 か所、<code>meskipun</code> は 33 か所と
+5 か所です。</p>
+<p><code>nya</code> は、学習データの 1,507 か所で代名詞（<code>PRON</code>）、351 か所で冠詞（<code>DET</code>）です。</p>
+<h2 id="空白なしで続く語"><a class="header" href="#空白なしで続く語">空白なしで続く語</a></h2>
+<p>学習データには、前の語の文字のすぐ後から始まる語が 2,248 あります。内訳は <code>nya</code> が 1,825、<code>kah</code> が
+221、<code>lah</code> が 86、<code>pun</code> が 44、<code>mu</code> が 34、<code>ku</code> が 30、<code>ku</code> か <code>kau</code> の後の動詞が 6、ほかが 2 です。</p>
+<p>ほかのテンプレートが読むのは、すき間の前後の 3 文字ずつで、これだけでは足りません: <code>rumahku</code> の
+<code>ku</code> は 1 語で、<code>buku</code>（本）の <code>ku</code> は語の一部です。そこでインドネシア語も、ペルシア語のために
+作ったテンプレート <code>WD1</code> を使います。空白や記号で区切られた文字列の全体と、その中でのすき間の
+位置を読むものです（<a href="../algorithm/feature-extraction.html#言語固有の特徴量">特徴量抽出</a>を参照）。</p>
+<p>ニュースと百科事典には、一人称と二人称の語がほとんど出てきません。そのため <code>litsea corpus augment -l indonesian</code> は、コーパスの文を写して語を 1 つだけ変えた文を、種類ごとに 60 文ずつ足します
+（<code>--attached-words</code>）:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>足すもの</th><th>もとにするもの</th></tr>
+</thead>
+<tbody>
+<tr><td><code>rumahku</code>、<code>rumahmu</code></td><td>名詞か前置詞の後の <code>nya</code>（<code>rumahnya</code>）</td></tr>
+<tr><td><code>kulihat</code>、<code>kaulihat</code>（私が見る、あなたが見る）</td><td>受け身の動詞の <code>di</code>（<code>dilihat</code>、見られる）</td></tr>
+<tr><td><code>datanglah</code></td><td>空白の前にある動詞・形容詞・副詞か <code>nya</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>効果は、小説『Azab dan Sengsara』（1920 年）の最初の 5 章で測りました。<code>buku</code> や <code>adalah</code> のように、
+続けて書いた語に見えるだけの語は、手で作った一覧で除いています。値は、付く語が切れる割合で、
+<a href="#設定の選び方">下</a>に書く取り分けた文を使わずに学習した分割モデルの、3 つのシードの平均です:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>付く語</th><th style="text-align: right">箇所</th><th style="text-align: right">文を足さない</th><th style="text-align: right">文を足す</th></tr>
+</thead>
+<tbody>
+<tr><td><code>nya</code></td><td style="text-align: right">1,827</td><td style="text-align: right">97.2%</td><td style="text-align: right">97.0%</td></tr>
+<tr><td><code>lah</code></td><td style="text-align: right">743</td><td style="text-align: right">74.8%</td><td style="text-align: right">80.0%</td></tr>
+<tr><td><code>kah</code></td><td style="text-align: right">173</td><td style="text-align: right">96.5%</td><td style="text-align: right">96.5%</td></tr>
+<tr><td><code>ku</code>（私の）</td><td style="text-align: right">230</td><td style="text-align: right">60.0%</td><td style="text-align: right">80.1%</td></tr>
+<tr><td><code>mu</code></td><td style="text-align: right">73</td><td style="text-align: right">74.4%</td><td style="text-align: right">90.4%</td></tr>
+<tr><td>動詞の前の <code>ku</code>、<code>kau</code></td><td style="text-align: right">78</td><td style="text-align: right">3.9%</td><td style="text-align: right">47.9%</td></tr>
+<tr><td><code>nya</code> と <code>lah</code> が続くもの</td><td style="text-align: right">17</td><td style="text-align: right">5.9%</td><td style="text-align: right">29.4%</td></tr>
+<tr><td>全体</td><td style="text-align: right">3,141</td><td style="text-align: right">85.8%</td><td style="text-align: right">90.0%</td></tr>
+</tbody>
+</table>
+</div>
+<p>一覧にある語の 455 か所では、誤って切れるものが 1 か所から 10 か所に増えます。取り分けた文での
+スコアの差は、タグ付きでもタグなしでも 0.1 ポイント以内です。</p>
+<p>次の誤りが残ります:</p>
+<ul>
+<li>動詞の前の <code>ku</code> と <code>kau</code> は、半分以上が動詞に付いたままになることがあります: <code>Kulihat</code>（私が見る）は、どちらの
+モデルでも 1 語です。</li>
+<li>学習データにない語では、<code>nya</code> が付いたままになることがあります。文学によく出る <code>tiadalah</code> や
+<code>bapaknya</code> のような形も、1 語のまま残ることがあります。<code>ibuku</code>（私の母）も、文脈によっては
+1 語です。</li>
+<li>長い語の中に付く語と同じ文字の並びがあると、そこで切れることがあります: <code>penyalahgunaan</code>（乱用）は
+<code>penya</code> と <code>lahgunaan</code> になります。</li>
+</ul>
+<p><a href="../litsea-cli/segment.html#ユーザー辞書--user-words">ユーザー辞書</a>に <code>penyalahgunaan</code> を登録すると、
+1 語のままになります。</p>
+<h2 id="ツリーバンクのテキスト"><a class="header" href="#ツリーバンクのテキスト">ツリーバンクのテキスト</a></h2>
+<p>UD Indonesian-CSUI と UD Indonesian-PUD のテキストは、書かれたとおりです。UD Indonesian-GSD は、
+記号の前後に空白があり、略語のピリオドをいつも別の 1 語にしています。そのため <code>litsea corpus augment -l indonesian</code> は、ほかの処理の前にテキストを直します:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>ツリーバンク</th><th>実際の文章</th><th style="text-align: right">学習データでの数</th><th>直し方</th></tr>
+</thead>
+<tbody>
+<tr><td><code>pro - Beijing</code>、<code>K - pop</code></td><td><code>pro-Beijing</code>、<code>K-pop</code></td><td style="text-align: right">256 語</td><td>空白を詰め、ほかの 2 つのツリーバンクと同じく 1 語にする</td></tr>
+<tr><td><code>2008 - 2012</code>、<code>Februari - April</code></td><td><code>2008-2012</code>、<code>Februari-April</code></td><td style="text-align: right">範囲 118 個</td><td>空白を詰める。両端は 2 語のまま</td></tr>
+<tr><td><code>jiwa / km2</code></td><td><code>jiwa/km2</code></td><td style="text-align: right">スラッシュ 122 個</td><td>空白を詰める</td></tr>
+<tr><td><code>95 %</code></td><td><code>95%</code></td><td style="text-align: right">記号 52 個</td><td>空白を詰める</td></tr>
+<tr><td><code>Dr</code> と <code>.</code> の 2 語</td><td><code>Dr.</code></td><td style="text-align: right">164 か所</td><td>表にある略語とイニシャルに、ピリオドを戻す</td></tr>
+</tbody>
+</table>
+</div>
+<p>ほかの語の間にある、両側に空白のあるハイフンは、ダッシュかもしれないので、201 個をそのまま残します。
+ほかの 2 つのツリーバンクの 1,156 文のうち、この処理で変わるのは 1 文です。</p>
+<p>ほかのテキストでは、両側に空白のあるハイフンはたいていダッシュです。<code>--no-mend</code> を付けるとテキストを
+直しません。これらのツリーバンク以外のコーパスには、付けてください。</p>
+<p>直さずに学習した分割モデルでは、インドネシア語版 Wikipedia の略語のうち 1 語に保たれるものは、
+90% ではなく 70% でした（次の節を参照）。<a href="#設定の選び方">下</a>に書く、GSD から取り分けて直した文での
+単語 F1 は、99.14% ではなく 98.45% でした。</p>
+<h2 id="略語"><a class="header" href="#略語">略語</a></h2>
+<p>行の途中にある文末のピリオドは語から切り、<code>Dr.</code>、<code>Prof.</code>、<code>Tn.</code>、<code>Ny.</code>、<code>H.</code>、<code>Jl.</code>、<code>No.</code>、<code>PT.</code> などの
+略語と、人名のイニシャルのピリオドは残します。学習コーパスには、表にある略語ごとに 10 文と、コーパスに
+似た語があれば、その語で文が終わる例を同じ数だけ足しています。合わせて 1,260 文です
+（<a href="../training-guide/preparing-corpus.html#略語">コーパスの準備</a>を参照）。<a href="../training-guide/preparing-corpus.html#文の終わりの短い名前">短い名前</a>で
+終わる文も 600 足しています。</p>
+<p>インドネシア語版 Wikipedia の記事で、43 種類の略語と、文を終える短い語 1,083 種類を、それぞれ最大 60 か所調べました。値は、語ごとの割合の平均です:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>箇所</th><th style="text-align: right"><code>indonesian.model</code></th><th style="text-align: right"><code>indonesian_pos.model</code></th></tr>
+</thead>
+<tbody>
+<tr><td>ピリオドが略語の一部: 残る</td><td style="text-align: right">91.1%</td><td style="text-align: right">92.6%</td></tr>
+<tr><td>行の途中で文を終える: 切れる</td><td style="text-align: right">99.4%</td><td style="text-align: right">99.7%</td></tr>
+</tbody>
+</table>
+</div>
+<p>モデルにできないこと:</p>
+<ul>
+<li><code>dll.</code>（など）は、ツリーバンクと同じく <code>dll</code> と <code>.</code> の 2 語です。<code>hlm.</code>（ページ）と、<code>Rev.</code> や <code>Sgt.</code>
+のような外国の敬称も、ピリオドが切れます。</li>
+<li><code>indonesian.model</code> は、スラッシュの片側だけを切ることがあります: <code>km/jam</code> は <code>km/</code> と <code>jam</code> に
+なります。Wikipedia の 5,000 か所のうち 647 か所で起きました。1 段目が直前の判定を見る
+<code>indonesian_pos.model</code> では、1 か所だけでした。</li>
+<li>月の範囲は、1 語のままになることがよくあります。<code>Januari-Maret</code> は、どちらのモデルでも 1 語です。
+学習データに 7 か所しかないためです。Wikipedia の 172 か所のうち、両側を切ったのは <code>indonesian.model</code> で
+67 か所、<code>indonesian_pos.model</code> で 98 か所でした。</li>
+</ul>
+<h2 id="パーセント記号"><a class="header" href="#パーセント記号">パーセント記号</a></h2>
+<p>小数にはコンマを使い、ツリーバンクではその後にたいてい <code>persen</code> と書きます。学習データには、
+<code>7,3 persen</code> の形が 154 か所、<code>7,3%</code> の形が 17 か所あります。そこで <code>litsea corpus augment</code> は、文の
+半分を無作為に選び、<code>persen</code> を空白なしの <code>%</code> に書き換えます（<code>--typeset</code>）。変わるのは 79 文です。</p>
+<p>書き換えないと、品詞推定モデルは、Wikipedia でパーセント記号の前にある小数 3,513 か所のうち 0.6% を
+途中で切りました。書き換えると 0.02% です（12 のシードの平均。範囲は 0.0〜1.4% と 0.0〜0.1%）。同梱の
+2 つのモデルは、別の 704 か所を 1 か所も切りませんでした。</p>
+<h2 id="文字タイプ"><a class="header" href="#文字タイプ">文字タイプ</a></h2>
+<p>インドネシア語は、フランス語の文字タイプを使います。英語の 7 つのコードで、アクセント付きの文字も
+文字に入れるもの（<code>latin_char_type_id</code>）です。これらが <code>O</code> になる英語の文字タイプでも、スコアの差は
+標準誤差の 2 倍以内でした。</p>
+<h2 id="設定の選び方"><a class="header" href="#設定の選び方">設定の選び方</a></h2>
+<p>設定は、そのために取り分けた文で選びました。GSD の dev split を直したもの（559 文）、dev split のない
+CSUI の train split から 5 文ごとに 1 文（131 文）、PUD のニュースから 2 文ごとに 1 文（250 文）です。
+下のモデルは残りの文で学習し、コーパスは 3 つのシードで作りました。値は 3 つの平均です。同梱のモデルは、
+取り分けた CSUI と PUD の文も使って学習しています。設定の選択には、Wikipedia と小説の文章も使いました。
+test split は、同梱のモデルの採点だけに使いました。差には、文に対する対にした差の標準誤差（SE）を付けて
+います。この節の値と、上の付く語とテキストの直しの値は、短い名前の文（issue #536）を足す前に測ったものです。</p>
+<h3 id="分割"><a class="header" href="#分割">分割</a></h3>
+<p>単語 F1 です。「つないだ行」は 3 つを合わせて一部の文を 1 行につないだもの、「空白なし」は GSD で文字か
+数字にはさまれた境界（234 か所）の F1、「小説」は上の 3,141 か所のうち切れたものの割合です:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>テンプレート</th><th style="text-align: right">エポック</th><th style="text-align: right">GSD</th><th style="text-align: right">CSUI</th><th style="text-align: right">PUD</th><th style="text-align: right">つないだ行</th><th style="text-align: right">空白なし</th><th style="text-align: right">小説</th><th style="text-align: right">サイズ</th></tr>
+</thead>
+<tbody>
+<tr><td>ベースのみ</td><td style="text-align: right">20</td><td style="text-align: right">98.56%</td><td style="text-align: right">98.75%</td><td style="text-align: right">98.96%</td><td style="text-align: right">98.67%</td><td style="text-align: right">83.5%</td><td style="text-align: right">79.5%</td><td style="text-align: right">0.08 MB</td></tr>
+<tr><td><code>TW</code> あり</td><td style="text-align: right">20</td><td style="text-align: right">99.02%</td><td style="text-align: right">99.42%</td><td style="text-align: right">99.30%</td><td style="text-align: right">99.14%</td><td style="text-align: right">90.5%</td><td style="text-align: right">87.2%</td><td style="text-align: right">0.22 MB</td></tr>
+<tr><td><code>TW</code> と <code>QW</code></td><td style="text-align: right">20</td><td style="text-align: right">99.06%</td><td style="text-align: right">99.43%</td><td style="text-align: right">99.29%</td><td style="text-align: right">99.18%</td><td style="text-align: right">91.1%</td><td style="text-align: right">87.9%</td><td style="text-align: right">0.37 MB</td></tr>
+<tr><td><code>TW</code> と <code>WD1</code></td><td style="text-align: right">10</td><td style="text-align: right">99.13%</td><td style="text-align: right">99.32%</td><td style="text-align: right">99.37%</td><td style="text-align: right">99.21%</td><td style="text-align: right">92.5%</td><td style="text-align: right">89.8%</td><td style="text-align: right">0.26 MB</td></tr>
+<tr><td><strong><code>TW</code> と <code>WD1</code></strong></td><td style="text-align: right"><strong>20</strong></td><td style="text-align: right">99.14%</td><td style="text-align: right">99.51%</td><td style="text-align: right">99.36%</td><td style="text-align: right">99.26%</td><td style="text-align: right">92.6%</td><td style="text-align: right">90.0%</td><td style="text-align: right">0.27 MB</td></tr>
+<tr><td><code>TW</code> と <code>WD1</code></td><td style="text-align: right">50</td><td style="text-align: right">99.13%</td><td style="text-align: right">99.59%</td><td style="text-align: right">99.38%</td><td style="text-align: right">99.27%</td><td style="text-align: right">92.7%</td><td style="text-align: right">90.2%</td><td style="text-align: right">0.28 MB</td></tr>
+<tr><td><code>TW</code>、<code>WD1</code>、<code>QW</code></td><td style="text-align: right">20</td><td style="text-align: right">99.15%</td><td style="text-align: right">99.56%</td><td style="text-align: right">99.35%</td><td style="text-align: right">99.26%</td><td style="text-align: right">92.8%</td><td style="text-align: right">89.6%</td><td style="text-align: right">0.41 MB</td></tr>
+<tr><td><code>TW</code>、<code>WD1</code>、<code>WC</code></td><td style="text-align: right">20</td><td style="text-align: right">99.12%</td><td style="text-align: right">99.47%</td><td style="text-align: right">99.34%</td><td style="text-align: right">99.23%</td><td style="text-align: right">92.4%</td><td style="text-align: right">89.7%</td><td style="text-align: right">0.27 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>つないだ行では、<code>TW</code> で 0.43〜0.53 ポイント（SE 0.08）、<code>WD1</code> を加えてさらに 0.11〜0.12 ポイント
+（SE 0.03〜0.05）上がりました（3 つのシードの範囲）。両方がある上に <code>QW</code> や <code>WC</code> を加えても、どのシードでも
+標準誤差の 2 倍を超えては上がりませんでした。20 エポックは、CSUI で 10 エポックを 0.15〜0.24 ポイント
+（SE 0.09〜0.14）上回り、50 エポックと同じ程度でした。</p>
+<h3 id="品詞推定"><a class="header" href="#品詞推定">品詞推定</a></h3>
+<p>品詞のタグ付き単語 F1 です:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>stage-2 特徴量</th><th style="text-align: right">エポック</th><th style="text-align: right">GSD</th><th style="text-align: right">CSUI</th><th style="text-align: right">PUD</th><th style="text-align: right">つないだ行</th><th style="text-align: right">サイズ</th></tr>
+</thead>
+<tbody>
+<tr><td><code>balanced</code></td><td style="text-align: right">20</td><td style="text-align: right">92.02%</td><td style="text-align: right">90.35%</td><td style="text-align: right">90.71%</td><td style="text-align: right">91.32%</td><td style="text-align: right">2.32 MB</td></tr>
+<tr><td><code>full</code></td><td style="text-align: right">10</td><td style="text-align: right">92.44%</td><td style="text-align: right">91.48%</td><td style="text-align: right">91.23%</td><td style="text-align: right">91.97%</td><td style="text-align: right">2.46 MB</td></tr>
+<tr><td><strong><code>full</code></strong></td><td style="text-align: right"><strong>20</strong></td><td style="text-align: right">92.39%</td><td style="text-align: right">91.69%</td><td style="text-align: right">91.35%</td><td style="text-align: right">92.02%</td><td style="text-align: right">2.63 MB</td></tr>
+<tr><td><code>full</code></td><td style="text-align: right">50</td><td style="text-align: right">92.31%</td><td style="text-align: right">91.73%</td><td style="text-align: right">91.37%</td><td style="text-align: right">91.97%</td><td style="text-align: right">2.79 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>つないだ行では、<code>full</code> が <code>balanced</code> を 0.70〜0.72 ポイント上回りました（SE 0.11〜0.12）。エポック数による差は、
+標準誤差の 2 倍以内でした。</p>
+<h3 id="ツリーバンク"><a class="header" href="#ツリーバンク">ツリーバンク</a></h3>
+<p>一部のツリーバンクだけで、<code>full</code>、20 エポックで学習したときのタグ付き単語 F1 です:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>学習に使ったもの</th><th style="text-align: right">GSD</th><th style="text-align: right">CSUI</th><th style="text-align: right">PUD</th></tr>
+</thead>
+<tbody>
+<tr><td>GSD</td><td style="text-align: right">92.35%</td><td style="text-align: right">84.54%</td><td style="text-align: right">89.58%</td></tr>
+<tr><td>GSD と PUD</td><td style="text-align: right">92.41%</td><td style="text-align: right">84.94%</td><td style="text-align: right">90.51%</td></tr>
+<tr><td>GSD と CSUI</td><td style="text-align: right">92.36%</td><td style="text-align: right">91.53%</td><td style="text-align: right">90.53%</td></tr>
+<tr><td><strong>3 つすべて</strong></td><td style="text-align: right">92.39%</td><td style="text-align: right">91.69%</td><td style="text-align: right">91.35%</td></tr>
+</tbody>
+</table>
+</div>
+<p>CSUI を加えると、PUD のニュースでも 0.8〜1.1 ポイント（SE 0.21〜0.22）上がり、その上に PUD を加えると
+さらに 0.7〜0.9 ポイント（SE 0.19〜0.22）上がります。</p>
+<h2 id="学習済みモデル"><a class="header" href="#学習済みモデル">学習済みモデル</a></h2>
+<p>どちらのモデルも、GSD と CSUI の train split と PUD のニュース（5,638 文）で学習しています。テキストを
+直し、2,100 文を足し、一部の文を 1 行につないであります（5,821 行）。採点は、test split と PUD の
+Wikipedia の文に対する <code>litsea evaluate</code> の値で、空白のトークンは採点に含みません。「規則」は、モデルを
+使わずに、空白と、句読点や記号の 1 文字ごとに切ったものです。「つないだ行」は、1 行に最大 5 文まで
+つないだときの <code>indonesian.model</code> の単語 F1 です。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>test split</th><th style="text-align: right">文</th><th style="text-align: right">規則</th><th style="text-align: right"><code>indonesian.model</code> の単語 F1</th><th style="text-align: right">つないだ行</th><th style="text-align: right"><code>indonesian_pos.model</code> の単語 F1</th><th style="text-align: right">タグ付き単語 F1</th></tr>
+</thead>
+<tbody>
+<tr><td>PUD の Wikipedia</td><td style="text-align: right">500</td><td style="text-align: right">93.84%</td><td style="text-align: right">99.61%</td><td style="text-align: right">99.61%</td><td style="text-align: right">99.60%</td><td style="text-align: right">92.47%</td></tr>
+<tr><td>GSD、直したもの</td><td style="text-align: right">557</td><td style="text-align: right">94.18%</td><td style="text-align: right">99.53%</td><td style="text-align: right">99.55%</td><td style="text-align: right">99.58%</td><td style="text-align: right">92.86%</td></tr>
+<tr><td>CSUI</td><td style="text-align: right">374</td><td style="text-align: right">91.14%</td><td style="text-align: right">99.38%</td><td style="text-align: right">99.35%</td><td style="text-align: right">99.34%</td><td style="text-align: right">92.59%</td></tr>
+<tr><td>GSD、ツリーバンクのまま</td><td style="text-align: right">557</td><td style="text-align: right">94.86%</td><td style="text-align: right">99.33%</td><td style="text-align: right"></td><td style="text-align: right">99.38%</td><td style="text-align: right">92.58%</td></tr>
+</tbody>
+</table>
+</div>
+<p>このうち、文字か数字にはさまれた境界（空白なしで続く語）だけの F1 です:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>test split</th><th style="text-align: right">箇所</th><th style="text-align: right"><code>indonesian.model</code> の F1</th><th style="text-align: right"><code>indonesian_pos.model</code> の F1</th></tr>
+</thead>
+<tbody>
+<tr><td>PUD の Wikipedia</td><td style="text-align: right">210</td><td style="text-align: right">95.1%</td><td style="text-align: right">94.9%</td></tr>
+<tr><td>GSD、直したもの</td><td style="text-align: right">214</td><td style="text-align: right">95.4%</td><td style="text-align: right">95.4%</td></tr>
+<tr><td>CSUI</td><td style="text-align: right">255</td><td style="text-align: right">94.2%</td><td style="text-align: right">94.7%</td></tr>
+</tbody>
+</table>
+</div>
+<p>設定の選択に使っていない、小説の最後の 4 章で、付く語が切れる割合です:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>付く語</th><th style="text-align: right">箇所</th><th style="text-align: right"><code>indonesian.model</code></th><th style="text-align: right"><code>indonesian_pos.model</code></th></tr>
+</thead>
+<tbody>
+<tr><td><code>nya</code></td><td style="text-align: right">831</td><td style="text-align: right">95.4%</td><td style="text-align: right">94.5%</td></tr>
+<tr><td><code>lah</code>、<code>kah</code></td><td style="text-align: right">467</td><td style="text-align: right">81.4%</td><td style="text-align: right">81.6%</td></tr>
+<tr><td>語の後の <code>ku</code>、<code>mu</code></td><td style="text-align: right">123</td><td style="text-align: right">94.3%</td><td style="text-align: right">93.5%</td></tr>
+<tr><td>動詞の前の <code>ku</code>、<code>kau</code></td><td style="text-align: right">48</td><td style="text-align: right">43.8%</td><td style="text-align: right">31.3%</td></tr>
+</tbody>
+</table>
+</div>
+<p>PUD の Wikipedia の文は <code>resources/eval/</code> にあります（<code>indonesian_pud_wiki_test.tsv</code>）。次のコマンドで、
+GSD の test split を作り直し、モデルを採点できます:</p>
+<pre><code class="language-sh">train=$(bash scripts/corpus/download_udtreebank.sh -l id -o /tmp)
+litsea corpus convert "${train%-train.conllu}-test.conllu" /tmp/id_test.tsv
+litsea corpus augment -l indonesian --typeset 0 --abbreviations 0 --attached-words 0 \
+  --short-names 0 /tmp/id_test.tsv /tmp/indonesian_test.tsv
+litsea evaluate models/indonesian.model /tmp/indonesian_test.tsv
+litsea evaluate models/indonesian_pos.model /tmp/indonesian_test.tsv
+</code></pre>
+<p>CSUI は直す必要がなく、次のコマンドで作り直せます:</p>
+<pre><code class="language-sh">csui=$(bash scripts/corpus/download_udtreebank.sh -l id-csui -o /tmp)
+litsea corpus convert "${csui%-train.conllu}-test.conllu" /tmp/id_csui_test.tsv
+litsea evaluate models/indonesian.model /tmp/id_csui_test.tsv
+litsea evaluate models/indonesian_pos.model /tmp/id_csui_test.tsv
+</code></pre>
+<h3 id="indonesianmodel"><a class="header" href="#indonesianmodel">indonesian.model</a></h3>
+<ul>
+<li><strong>学習コーパス</strong>: UD Indonesian-GSD と Indonesian-CSUI の train split と、UD Indonesian-PUD の
+ニュース。テキストを直し、一部の文の <code>persen</code> を <code>%</code> に書き換え、略語と付く語のための文と短い名前で終わる文を足し、
+一部の文をつないだもの（5,821 行、空白保持 TSV コーパス）</li>
+<li><strong>学習オプション</strong>: <code>--tag-free</code>、ベーステンプレートと <code>TW</code> と <code>WD1</code>、平均化パーセプトロンの学習を
+20 エポック、特徴量ごとに 1 つの重みに集約、剪定なし（9,799 特徴量） –
+<a href="#モデルを作る">モデルを作る</a>を参照</li>
+<li><strong>単語 F1（held-out）</strong>: PUD の Wikipedia の文で 99.61%（適合率 99.69%、再現率 99.53%）、
+GSD で 99.53%、CSUI で 99.38%</li>
+<li><strong>境界 F1（held-out）</strong>: PUD の Wikipedia の文で 99.85%、GSD で 99.82%、CSUI で 99.77%</li>
+<li><strong>ファイルサイズ</strong>: 約 274 KB</li>
+</ul>
+<h3 id="indonesian_posmodel"><a class="header" href="#indonesian_posmodel">indonesian_pos.model</a></h3>
+<ul>
+<li><strong>アルゴリズム</strong>: 二段構成の分割と品詞推定</li>
+<li><strong>stage-2 特徴量セット</strong>: <code>full</code>、stage 1 は <code>TW</code> と <code>WD1</code> あり、20 エポック</li>
+<li><strong>単語 F1（held-out）</strong>: PUD の Wikipedia の文で 99.60%、GSD で 99.58%、CSUI で
+99.34%</li>
+<li><strong>タグ付き単語 F1（held-out）</strong>: PUD の Wikipedia の文で 92.47%、GSD で 92.86%、CSUI で
+92.59%</li>
+<li><strong>ファイルサイズ</strong>: 約 2.7 MB</li>
+<li><strong>詳細</strong>: <a href="../pre-trained-models.html#indonesian_posmodel">事前学習済みモデル</a>を参照</li>
+</ul>
+<h2 id="モデルを作る"><a class="header" href="#モデルを作る">モデルを作る</a></h2>
+<p>ツリーバンクから <code>indonesian.model</code> と <code>indonesian_pos.model</code> を作る手順です。同梱モデルと同じファイルができます。
+1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
+できるファイルはすべて、git が無視する <code>data/indonesian</code> に入ります。
+手順 4 の 2 つの学習は、それぞれ 170 MB と 280 MB ほどのメモリを使います。</p>
+<h3 id="1-litsea-を用意する"><a class="header" href="#1-litsea-を用意する">1. Litsea を用意する</a></h3>
+<p>git、bash、<a href="../getting-started/installation.html#前提条件">Rust</a>が必要です。
+ほかの言語の手順で済ませていれば、ここは飛ばし、clone したディレクトリで続けてください:</p>
+<pre><code class="language-sh">git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+</code></pre>
+<h3 id="2-データを取得する"><a class="header" href="#2-データを取得する">2. データを取得する</a></h3>
+<p>UD Indonesian-GSD、UD Indonesian-CSUI、UD Indonesian-PUD のリリース r2.19 を取得します:</p>
+<pre><code class="language-sh">gsd=$(bash scripts/corpus/download_udtreebank.sh -l id -o data/indonesian)
+csui=$(bash scripts/corpus/download_udtreebank.sh -l id-csui -o data/indonesian)
+pud=$(bash scripts/corpus/download_udtreebank.sh -l id-pud -o data/indonesian)
+</code></pre>
+<h3 id="3-コーパスを作る"><a class="header" href="#3-コーパスを作る">3. コーパスを作る</a></h3>
+<p>コーパスは、GSD と CSUI の train 分割と、<code>awk</code> のコマンドが取り出す PUD のニュースです。
+PUD の残りの半分（Wikipedia）はゴールドファイルに使います。
+<a href="../litsea-cli/corpus.html#corpus-augment"><code>litsea corpus augment</code></a> が GSD のテキストを直し（<a href="#ツリーバンクのテキスト">ツリーバンクのテキスト</a>を参照）、
+一部の文の <code>persen</code> を <code>%</code> に書き換え、略語と付く語のための文と短い名前で終わる文を足し、
+<a href="../litsea-cli/corpus.html#corpus-join"><code>litsea corpus join</code></a> が一部の文を 1 行につなぎます:</p>
+<pre><code class="language-sh">awk '/^# sent_id/ { news = / = n/ } news' "$pud" &gt; data/indonesian/pud_news.conllu
+litsea corpus convert "$gsd" "$csui" data/indonesian/pud_news.conllu data/indonesian/converted.tsv
+litsea corpus augment -l indonesian data/indonesian/converted.tsv data/indonesian/augmented.tsv
+litsea corpus join data/indonesian/augmented.tsv data/indonesian/corpus.tsv
+</code></pre>
+<h3 id="4-モデルを学習する"><a class="header" href="#4-モデルを学習する">4. モデルを学習する</a></h3>
+<p>1 つ目のコマンドが分割モデルを、2 つ目が品詞も付けるモデルを作ります:</p>
+<pre><code class="language-sh">litsea train -l indonesian --epochs 20 --tag-free data/indonesian/corpus.tsv data/indonesian/indonesian.model
+litsea train -l indonesian --pos --epochs 20 --stage2-features full data/indonesian/corpus.tsv data/indonesian/indonesian_pos.model
+</code></pre>
+<h3 id="5-テキストを分割する"><a class="header" href="#5-テキストを分割する">5. テキストを分割する</a></h3>
+<p><a href="#使用例">使用例</a>と同じ出力になります:</p>
+<pre><code class="language-sh">echo "Harga beras naik 7,3% pada tahun 2008-2012." | litsea segment data/indonesian/indonesian.model
+echo "Bukunya ada di rumah Prof. Budi." | litsea segment data/indonesian/indonesian_pos.model
+</code></pre>
+<h2 id="学習データのライセンス"><a class="header" href="#学習データのライセンス">学習データのライセンス</a></h2>
+<p>UD Indonesian-GSD と UD Indonesian-CSUI は CC BY-SA 4.0、UD Indonesian-PUD は CC BY-SA 3.0 で
+ライセンスされています。CSUI のもとになったツリーバンクのライセンスは商用の利用を認めていないため、この
+リポジトリに文を入れているのは PUD だけです。
+<a href="../license.html#インドネシア語の学習データcc-by-sa-40-と-cc-by-sa-30">ライセンス</a>を参照してください。</p>
+<h2 id="使用例"><a class="header" href="#使用例">使用例</a></h2>
+<pre><code class="language-sh">echo "Harga beras naik 7,3% pada tahun 2008-2012." | litsea segment ./models/indonesian.model
+# Harga   beras   naik   7,3 %   pada   tahun   2008 - 2012 .
+
+echo "Bukunya ada di rumah Prof. Budi." | litsea segment ./models/indonesian_pos.model
+# Buku/NOUN nya/PRON  /X ada/VERB  /X di/ADP  /X rumah/NOUN  /X Prof./PROPN  /X Budi/PROPN ./PUNCT
+</code></pre>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../language-support/persian.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../language-support/hebrew.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../language-support/persian.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../language-support/hebrew.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../mermaid-eefea253.min.js"></script>
+        <script src="../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

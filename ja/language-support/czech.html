@@ -1,0 +1,634 @@
+<!DOCTYPE HTML>
+<html lang="ja" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>チェコ語 - Litsea ドキュメント</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Litsea - Rust製コンパクト単語分割・品詞推定ライブラリのドキュメント">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-6714bbab.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-7c8b1a49.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea ドキュメント</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/ja/src/language-support/czech.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="チェコ語"><a class="header" href="#チェコ語">チェコ語</a></h1>
+<p>Litsea は、チェコ語（čeština）の単語分割と品詞推定に対応しています。モデルは、Universal
+Dependencies r2.19 の 2 つのツリーバンクで学習しています（issue #430）。言語は <code>Language::Czech</code> で、
+名前は <code>czech</code>、ISO 639-1 のコードでは <code>cs</code> です。</p>
+<p>チェコ語は語の間に空白を入れて書き、空白で区切られた文字列は、記号と数を除けば 1 語です。その記号と数を、
+チェコ語のツリーバンクは、ほかの多くのツリーバンクより細かく切ります。略語と序数のピリオドは独立した語で
+（<code>např</code> <code>.</code>、<code>31</code> <code>.</code>）、数字と隣の文字の間も切ります（<code>F</code> <code>1</code>、<code>53</code> <code>letý</code>）。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>ツリーバンク</th><th>テキスト</th><th>使う部分</th><th style="text-align: right">文</th><th style="text-align: right">語</th></tr>
+</thead>
+<tbody>
+<tr><td>UD Czech-CAC</td><td>1970〜80 年代の新聞、行政の文章、学術の文章</td><td>train split から <a href="#ツリーバンクにない数">1,403 文</a>を除いたもの</td><td style="text-align: right">22,075</td><td style="text-align: right">437,896</td></tr>
+<tr><td>UD Czech-PUD</td><td>ニュースと Wikipedia の文。おもに英語からチェコ語に翻訳したもの</td><td>ニュースの 500 文</td><td style="text-align: right">500</td><td style="text-align: right">9,038</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="何を-1-語とするか"><a class="header" href="#何を-1-語とするか">何を 1 語とするか</a></h2>
+<ul>
+<li><strong>ピリオド</strong>は、いつも独立した語です: <code>např</code> <code>.</code>（例えば）、<code>31</code> <code>.</code> <code>října</code>（10 月 31 日）、<code>J</code> <code>.</code> <code>Novák</code>、
+<code>s</code> <code>.</code> <code>r</code> <code>.</code> <code>o</code> <code>.</code>（有限会社）</li>
+<li><strong>ハイフン</strong>も独立した語で、前後もそれぞれ 1 語です: <code>je</code> <code>-</code> <code>li</code>（〜であるなら）、<code>Rakousko</code> <code>-</code> <code>Uhersko</code>
+（オーストリア＝ハンガリー）。<code>e-mail</code> は 1 語です</li>
+<li><strong>数字と隣の文字</strong>の間は切ります: <code>53</code> <code>letý</code>（53 歳の）、<code>F</code> <code>1</code>、<code>CO</code> <code>2</code>、<code>5</code> <code>kg</code>。<code>km²</code> は 1 語で、<code>km2</code> は
+<code>km</code> と <code>2</code> です</li>
+<li><strong>数</strong>は、小数も桁の区切りも含めて 1 語です。区切りが空白でも同じです: <code>3,5</code>、<code>25 000</code>。範囲、スコア、時刻、分数は、
+2 つの数とその間の記号で 3 語です: <code>1998</code> <code>–</code> <code>2005</code>、<code>6</code> <code>:</code> <code>2</code>、<code>23</code> <code>:</code> <code>45</code>、<code>3</code> <code>/</code> <code>4</code>。パーセント記号は
+独立した語です</li>
+<li><strong><code>aby</code></strong>（〜するために）、<strong><code>kdyby</code></strong>（もし〜なら）とその変化形（<code>abych</code>、<code>kdybychom</code>）は 1 語で、品詞は <code>SCONJ</code>
+です。ツリーバンクでは <code>aby</code> と <code>by</code> の 2 語で、つないでも元の形になりません</li>
+</ul>
+<p>UD Czech-CAC の train split では、空白で区切られた文字列 413,325 のうち、（記号を数えずに）2 語以上のものは 792 だけです。その多くは、
+<code>je-li</code> の <code>li</code> のある形です。</p>
+<h2 id="ツリーバンクにない数"><a class="header" href="#ツリーバンクにない数">ツリーバンクにない数</a></h2>
+<p>UD Czech-CAC の元になったコーパスは、最初の版では、記号のすべてと、数字で書いた数、一部の単位を省いていました。
+記号は後から補われましたが、数は補えませんでした。train split（23,478 文）には、数の代わりの <code>#</code> が 4,707 個、単位や
+イニシャルなどの代わりの <code>*</code> が 3,479 個あり、数字のある語は 1 つもありません。記号の前後の空白にも、位置の違う
+ものがあります: <code>je- li</code>、<code>" slovo "</code>。</p>
+<p><code>litsea corpus convert -l czech</code> が、空白の位置を直します。続いて <code>litsea corpus augment -l czech</code> が、<code>#</code> と <code>*</code> の
+所に、前後の語に合うものを書きます:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>ツリーバンク</th><th>書くもの</th></tr>
+</thead>
+<tbody>
+<tr><td><code>v roce #</code>（# 年に）</td><td>年: <code>v roce 1968</code></td></tr>
+<tr><td><code># května</code>、<code># sjezd</code></td><td>序数: <code>12. května</code>（5 月 12 日）、<code>14. sjezd</code>、<code>XIV. sjezd</code></td></tr>
+<tr><td><code>od # do # května</code></td><td>どちらも序数: <code>od 5. do 12. května</code></td></tr>
+<tr><td>ほかの <code>#</code></td><td>整数、小数、桁を区切った数、時刻: <code>35</code>、<code>7,5</code>、<code>25 000</code>、<code>8.30</code></td></tr>
+<tr><td><code># *</code></td><td>数と単位: <code>35 %</code>、<code>120 km</code></td></tr>
+<tr><td><code>* Novák</code></td><td>イニシャル: <code>J. Novák</code></td></tr>
+</tbody>
+</table>
+</div>
+<p><code>*</code> が何を表すか分からない文と、<code>*</code> が 2 つの数の間の記号である文（<code># * #</code>）は除きます。除くのは 1,403 文です。
+次の表は、UD Czech-CAC だけで学習した品詞モデルの、単語 F1 とタグ付き単語 F1 です。組版の書き換えと、記号
+（ダイアクリティカルマーク）を外した写しは、どちらにも入れていません（採点に使った文は<a href="#設定の選び方">設定の選び方</a>を参照）:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>学習に使ったもの</th><th style="text-align: right">UD Czech-PUD のニュース</th><th style="text-align: right">CAC の dev split</th></tr>
+</thead>
+<tbody>
+<tr><td>CAC をそのまま</td><td style="text-align: right">98.89% / 93.59%</td><td style="text-align: right">99.59% / 97.14%</td></tr>
+<tr><td>数を補い、次の節の文を加えた CAC</td><td style="text-align: right">99.96% / 95.57%</td><td style="text-align: right">99.97% / 98.27%</td></tr>
+</tbody>
+</table>
+</div>
+<p>dev split の数も、同じ方法で補っています。</p>
+<h2 id="略語などのために加える文"><a class="header" href="#略語などのために加える文">略語などのために加える文</a></h2>
+<p>CAC では、略語のほとんどが、縮めない形で書かれています。そこで <code>litsea corpus augment -l czech</code> は、ツリーバンクの
+文から 5,040 文を作ります（<code>--attached-words</code>）:</p>
+<ul>
+<li>42 の略語と単位ごとに 40 文。元の語のある所に、縮めた形を置きます: <code>například</code> の所に <code>např.</code>、<code>číslo</code> の所に <code>č.</code>、
+<code>milion</code> の所に <code>mil.</code>、<code>kilometrů</code> の所に <code>km</code></li>
+<li>3,360 文は、敬称（<code>Dr. Karel Novák</code>）、イニシャル、ローマ数字（<code>Karel IV.</code>）、数字のある名前（<code>F1</code>、<code>T-34</code>）、
+アポストロフィのある名前（<code>O’Connor</code>）、途中に大文字のある名前（<code>YouTube</code>）、会社の種類（<code>s. r. o.</code>）、形容詞の前の数
+（<code>53letý</code>）、範囲とスコア（<code>1918–1938</code>、<code>6:2</code>）、単位（<code>50 km/h</code>、<code>5%</code>）、紀元（<code>510 př. n. l.</code>）、最後の <code>apod.</code>、
+<code>e-mail</code>、引用符か括弧に入れた語のためのものです</li>
+</ul>
+<p>一部の文は、見出しのように、その箇所の前か後ろを切り落とします。空白の抜けた形（<code>J.Novák</code>、<code>5.května</code>、<code>č.5</code>）も
+入れます。</p>
+<p>次の表は、チェコ語版 Wikipedia の 98,799 段落で、<a href="#何を-1-語とするか">上</a>のとおりに切れた箇所の割合です。値は分割モデルの
+もので、コーパスの無作為な選択の、3 つのシードの平均です。「そのまま」は、<code>#</code> と <code>*</code> のある CAC で学習したモデルです。
+「なし」と「あり」は、同梱モデルのコーパスから、この節の文を除いたものと、入れたものです:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>箇所</th><th style="text-align: right">数</th><th style="text-align: right">そのまま</th><th style="text-align: right">なし</th><th style="text-align: right">あり</th></tr>
+</thead>
+<tbody>
+<tr><td><code>31. října</code>（月の前の日）</td><td style="text-align: right">14,773</td><td style="text-align: right">95.5%</td><td style="text-align: right">99.9%</td><td style="text-align: right">99.9%</td></tr>
+<tr><td><code>je-li</code></td><td style="text-align: right">969</td><td style="text-align: right">99.1%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>Rakousko-Uhersko</code>（ハイフンでつないだ 2 語）</td><td style="text-align: right">10,487</td><td style="text-align: right">97.4%</td><td style="text-align: right">99.2%</td><td style="text-align: right">99.5%</td></tr>
+<tr><td><code>3,5</code></td><td style="text-align: right">6,988</td><td style="text-align: right">1.2%</td><td style="text-align: right">99.9%</td><td style="text-align: right">99.98%</td></tr>
+<tr><td><code>25 000</code></td><td style="text-align: right">5,725</td><td style="text-align: right">0.0%</td><td style="text-align: right">99.7%</td><td style="text-align: right">99.7%</td></tr>
+<tr><td><code>1998–2005</code>（<code>-</code> も含む）</td><td style="text-align: right">5,932</td><td style="text-align: right">0.0%</td><td style="text-align: right">87.0%</td><td style="text-align: right">99.99%</td></tr>
+<tr><td><code>6:2</code></td><td style="text-align: right">1,821</td><td style="text-align: right">29.2%</td><td style="text-align: right">0.5%</td><td style="text-align: right">99.5%</td></tr>
+<tr><td><code>53letý</code></td><td style="text-align: right">350</td><td style="text-align: right">0.0%</td><td style="text-align: right">20.4%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>F1</code>（<code>CO2</code>、<code>D1</code>）</td><td style="text-align: right">2,847</td><td style="text-align: right">0.3%</td><td style="text-align: right">12.9%</td><td style="text-align: right">99.95%</td></tr>
+<tr><td><code>T-34</code></td><td style="text-align: right">861</td><td style="text-align: right">37.4%</td><td style="text-align: right">97.3%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>km²</code>（1 語）</td><td style="text-align: right">943</td><td style="text-align: right">84.0%</td><td style="text-align: right">84.2%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>5kg</code>（空白なし）</td><td style="text-align: right">563</td><td style="text-align: right">61.2%</td><td style="text-align: right">75.1%</td><td style="text-align: right">99.2%</td></tr>
+<tr><td><code>např.</code>（ほか 25 種）</td><td style="text-align: right">18,850</td><td style="text-align: right">96.4%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>př. n. l.</code></td><td style="text-align: right">1,772</td><td style="text-align: right">90.8%</td><td style="text-align: right">99.9%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>J. Novák</code></td><td style="text-align: right">3,557</td><td style="text-align: right">98.7%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>O’Connor</code></td><td style="text-align: right">107</td><td style="text-align: right">8.4%</td><td style="text-align: right">50.5%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>Sotheby’s</code></td><td style="text-align: right">434</td><td style="text-align: right">61.4%</td><td style="text-align: right">97.5%</td><td style="text-align: right">99.9%</td></tr>
+<tr><td><code>YouTube</code>（1 語）</td><td style="text-align: right">1,475</td><td style="text-align: right">59.8%</td><td style="text-align: right">97.9%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>e-mail</code>（1 語）</td><td style="text-align: right">99</td><td style="text-align: right">19.5%</td><td style="text-align: right">31.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>„slovo“</code></td><td style="text-align: right">5,197</td><td style="text-align: right">70.2%</td><td style="text-align: right">99.7%</td><td style="text-align: right">99.8%</td></tr>
+</tbody>
+</table>
+</div>
+<p>品詞はツリーバンクに合わせています。<code>např.</code> は <code>PART</code>、<code>tzv.</code>（いわゆる）は <code>ADJ</code>、<code>mil.</code>（百万）は <code>NUM</code>、<code>Dr.</code> は
+<code>NOUN</code> です。</p>
+<h2 id="組版"><a class="header" href="#組版">組版</a></h2>
+<p>学習データの引用符はすべて <code>"</code> で、ダッシュはすべて <code>-</code> です。<code>litsea corpus augment -l czech</code> は、書き換える所のある
+文の半分を、次の 5 つの書き方のどれかに書き換えます:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>書き方</th><th>引用符</th><th>ダッシュ</th><th></th></tr>
+</thead>
+<tbody>
+<tr><td><code>low</code></td><td><code>„</code> <code>“</code></td><td><code>–</code></td><td></td></tr>
+<tr><td><code>nbsp</code></td><td><code>„</code> <code>“</code></td><td><code>–</code></td><td>1 文字の語の後（<code>v roce</code>）、略語と序数のピリオドの後、単位の前、数の中の空白を、改行しない空白（U+00A0）にする</td></tr>
+<tr><td><code>angle</code></td><td><code>»</code> <code>«</code></td><td><code>–</code></td><td></td></tr>
+<tr><td><code>single</code></td><td><code>‚</code> <code>‘</code></td><td><code>–</code></td><td></td></tr>
+<tr><td><code>curly</code></td><td><code>“</code> <code>”</code></td><td><code>—</code></td><td></td></tr>
+</tbody>
+</table>
+</div>
+<p>2 つの数の間は、どの書き方でも <code>–</code> です。</p>
+<p>セグメンターに、チェコ語だけの読み替えはありません。ほかの言語と同じく、判定は Unicode の NFC にした文字で行い、
+返す語の文字は入力のままです。</p>
+<h2 id="記号の無い文章"><a class="header" href="#記号の無い文章">記号の無い文章</a></h2>
+<p>チェコ語は、記号（ダイアクリティカルマーク）を付けずに打つことがよくあります: <code>příliš žluťoučký kůň</code> を <code>prilis zlutoucky kun</code>。<code>litsea corpus augment -l czech</code> は、どの文も、記号を外した形でもう一度加えます
+（<code>--without-diacritics</code>）。この写しなしで学習した品詞モデルと、ありで学習した品詞モデルの、タグ付き単語 F1 です:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>文章</th><th style="text-align: right">なし</th><th style="text-align: right">あり</th></tr>
+</thead>
+<tbody>
+<tr><td>ニュース</td><td style="text-align: right">95.82%</td><td style="text-align: right">95.62%</td></tr>
+<tr><td>記号の無いニュース</td><td style="text-align: right">78.60%</td><td style="text-align: right">94.21%</td></tr>
+<tr><td>CAC の dev split</td><td style="text-align: right">98.28%</td><td style="text-align: right">98.02%</td></tr>
+<tr><td>記号の無い CAC の dev split</td><td style="text-align: right">79.05%</td><td style="text-align: right">96.58%</td></tr>
+</tbody>
+</table>
+</div>
+<p>品詞モデルの大きさは、5.0 MB から 9.0 MB になります。単語 F1 は変わりません。</p>
+<h2 id="残る誤り"><a class="header" href="#残る誤り">残る誤り</a></h2>
+<ul>
+<li><strong>CAC にない語</strong>: UD Czech-PUD のニュースの語の 16% は CAC の train split になく、そこでの品詞の誤りの 73% は、こうした語の
+ものです。最も多いのは、普通名詞と固有名詞の取り違えです。</li>
+<li><strong>1 人称単数の動詞</strong>: CAC の動詞 37,515 のうち、469 しかありません。<code>Pracuju doma</code>（家で仕事をしている）の <code>Pracuju</code> と、
+<code>Jdu domů</code>（家に帰る）の <code>Jdu</code> は、<code>NOUN</code> になります。</li>
+<li><strong><code>všechno</code></strong>（すべて）、<strong><code>více</code></strong>（より多く）とその変化形は、CAC（<code>PRON</code> と <code>ADV</code>）と PUD（おもに <code>DET</code>）で、品詞の
+付け方が違います。</li>
+<li><strong>アポストロフィのある動詞</strong>は、詩によくありますが、切れます。<code>musil’s</code> は、<code>Sotheby’s</code> と同じく <code>musil</code>、<code>’</code>、<code>s</code> に
+なります。</li>
+<li><strong>Web のアドレス</strong>は、記号ごとに切れます: <code>www</code> <code>.</code> <code>example</code> <code>.</code> <code>cz</code>。<code>C++</code> も切れます。</li>
+<li><strong><code>1.5.2010</code> のような数字だけの日付</strong>と、<code>602 123 456</code> のような電話番号は、数と同じく 1 語になります。</li>
+<li><strong>行の終わりの <code>kW</code></strong> は、後にピリオドがないと、<code>czech_pos.model</code> では <code>k</code> と <code>W</code> に切れます。例は <code>Výkon 1000 kW</code>
+（出力 1000 kW）です。語かピリオドの前では 1 語です。</li>
+</ul>
+<p><a href="#ユーザー辞書">ユーザー辞書</a>に登録すると、<code>CO2</code> や <code>C++</code> などを 1 語にできます。</p>
+<h2 id="文字タイプ"><a class="header" href="#文字タイプ">文字タイプ</a></h2>
+<p>フランス語の 7 つのコード（<code>latin_char_type_id</code>）に、記号の付いた小文字の <code>D</code> を加えた 8 つを使います: <code>á</code>、<code>č</code>、<code>ď</code>、<code>é</code>、
+<code>ě</code>、<code>í</code>、<code>ň</code>、<code>ó</code>、<code>ř</code>、<code>š</code>、<code>ť</code>、<code>ú</code>、<code>ů</code>、<code>ý</code>、<code>ž</code>。モデルは、記号のある文章と無い文章の両方で学習しており、この
+コードで 2 つを見分けます。タグ付き単語 F1 は、CAC の dev split で 97.90% から 98.02% に、UD Czech-Poetry で
+88.70% から 88.93% に上がりました。ニュースでは 0.12 ポイント（±0.06）下がり、記号の
+無い文章での変化は誤差より小さいものでした。記号の付いた大文字（<code>Č</code>）は <code>U</code> で、ほかの言語の文字（<code>ö</code>）の扱いは
+フランス語と同じです。</p>
+<h2 id="ユーザー辞書"><a class="header" href="#ユーザー辞書">ユーザー辞書</a></h2>
+<p><a href="../litsea-cli/segment.html#ユーザー辞書--user-words">ユーザー辞書</a>の語は、英語と同じく、空白か記号で始まり、空白か記号で
+終わる所に適用されます。モデルが切るものをつなぐので、<code>CO2</code>、<code>F1</code>、<code>T-34</code>、<code>53letý</code>、<code>např.</code>、<code>Univerzita Karlova</code> を
+登録すると、それぞれ 1 語になります。</p>
+<p>ハイフンは記号なので、登録した名前は複合語の中でも見つかります。<code>Uhersko</code> を登録すると、<code>Rakousko-Uhersko</code> の中でも
+その 1 語になります。複合語も登録してください。当てはまる語のうち、いちばん長いものが使われます。数字は記号では
+ありません。<code>letý</code> だけを登録しても <code>53letý</code> には適用されず、モデルのとおりに切れます。</p>
+<h2 id="設定の選び方"><a class="header" href="#設定の選び方">設定の選び方</a></h2>
+<p>設定は、モデルの学習に使っていない次の文で選びました:</p>
+<ul>
+<li>UD Czech-PUD のニュース。500 文、9,038 語。5 つに分け、その 1 つを、CAC と残りの 4 つで学習したモデルで採点します</li>
+<li>UD Czech-CAC の dev split。585 文。数を補ったもの</li>
+<li>この 2 つから、記号（ダイアクリティカルマーク）を外したもの</li>
+<li>UD Czech-CzeSL（チェコ語を学ぶ人の文）と UD Czech-Poetry（19 世紀の詩）。学習には使いません</li>
+</ul>
+<p>チェコ語版 Wikipedia の段落も使いました。CAC の test split と、PUD の Wikipedia の半分で選んだ設定はありません。値は
+10 個のモデルの平均です。ニュースの 5 つの分け方のそれぞれで、コーパスの無作為な選択のシードを 2 つずつ使いました。
+「±」は、差の標準誤差です。</p>
+<h3 id="分割"><a class="header" href="#分割">分割</a></h3>
+<p>どの設定でも、値は同じでした。5、10、20 エポックのどれでも、単語 F1 は、ニュースで 99.96%、CAC の dev split で
+99.97% です。
+テンプレートは、チェコ語版 Wikipedia の 6,000 段落で、<a href="#何を-1-語とするか">上</a>のとおりに切る規則と比べました。規則が切る
+のは 778,757 か所で、モデルが切り残すのは 1 万か所に 1 か所ほどです:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>テンプレート</th><th style="text-align: right">切り残し</th><th style="text-align: right">サイズ</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>ベース</strong></td><td style="text-align: right">81</td><td style="text-align: right">51 KB</td></tr>
+<tr><td><code>TW</code></td><td style="text-align: right">79</td><td style="text-align: right">96 KB</td></tr>
+<tr><td><code>WC</code></td><td style="text-align: right">79</td><td style="text-align: right">62 KB</td></tr>
+<tr><td><code>QW</code></td><td style="text-align: right">82</td><td style="text-align: right">92 KB</td></tr>
+<tr><td><code>WD1</code></td><td style="text-align: right">82</td><td style="text-align: right">55 KB</td></tr>
+<tr><td><code>KW1</code> と <code>KW2</code></td><td style="text-align: right">77</td><td style="text-align: right">1.2 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>行の間の差は、1 つの行の 10 個のモデルの間の差より小さいものです。ベースのテンプレートでは、モデルによって 65〜102 か所
+でした。チェコ語は、モデルがいちばん小さくなるベースのテンプレートだけを使います。</p>
+<h3 id="品詞推定"><a class="header" href="#品詞推定">品詞推定</a></h3>
+<p>タグ付き単語 F1:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>stage-2 特徴量</th><th style="text-align: right">エポック</th><th style="text-align: right">ニュース</th><th style="text-align: right">記号の無いニュース</th><th style="text-align: right">CAC の dev split</th><th style="text-align: right">サイズ</th></tr>
+</thead>
+<tbody>
+<tr><td><code>fast</code></td><td style="text-align: right">10</td><td style="text-align: right">95.00%</td><td style="text-align: right">93.53%</td><td style="text-align: right">97.33%</td><td style="text-align: right">9.0 MB</td></tr>
+<tr><td><code>balanced</code></td><td style="text-align: right">10</td><td style="text-align: right">95.03%</td><td style="text-align: right">93.52%</td><td style="text-align: right">97.60%</td><td style="text-align: right">8.8 MB</td></tr>
+<tr><td><code>full</code></td><td style="text-align: right">5</td><td style="text-align: right">95.59%</td><td style="text-align: right">94.22%</td><td style="text-align: right">98.01%</td><td style="text-align: right">8.4 MB</td></tr>
+<tr><td><strong><code>full</code></strong></td><td style="text-align: right"><strong>10</strong></td><td style="text-align: right">95.62%</td><td style="text-align: right">94.21%</td><td style="text-align: right">98.02%</td><td style="text-align: right">9.0 MB</td></tr>
+<tr><td><code>full</code></td><td style="text-align: right">20</td><td style="text-align: right">95.62%</td><td style="text-align: right">94.21%</td><td style="text-align: right">98.04%</td><td style="text-align: right">9.6 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>full</code> は <code>balanced</code> より、ニュースで 0.59 ポイント（±0.07）、CAC で 0.42 ポイント（±0.02）高い値でした。分割で試した
+テンプレートを加えても、これらの値の変化は 0.01 ポイント未満でした。</p>
+<h3 id="ツリーバンクと加える文"><a class="header" href="#ツリーバンクと加える文">ツリーバンクと、加える文</a></h3>
+<p>1 つだけ変えたときの、品詞モデルのタグ付き単語 F1:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>変えたところ</th><th style="text-align: right">ニュース</th><th style="text-align: right">記号の無いニュース</th><th style="text-align: right">CAC の dev split</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>なし</strong></td><td style="text-align: right">95.62%</td><td style="text-align: right">94.21%</td><td style="text-align: right">98.02%</td></tr>
+<tr><td>UD Czech-PUD のニュースを使わない</td><td style="text-align: right">95.39% (−0.23 ±0.04)</td><td style="text-align: right">94.02% (−0.19 ±0.05)</td><td style="text-align: right">98.00% (−0.03 ±0.01)</td></tr>
+<tr><td><a href="#略語などのために加える文">加える文</a>なし</td><td style="text-align: right">95.54% (−0.08 ±0.11)</td><td style="text-align: right">94.10% (−0.10 ±0.11)</td><td style="text-align: right">97.99% (−0.03 ±0.02)</td></tr>
+<tr><td><a href="#組版">組版</a>の書き換えなし</td><td style="text-align: right">95.56% (−0.06 ±0.08)</td><td style="text-align: right">94.21% (+0.00 ±0.09)</td><td style="text-align: right">97.99% (−0.03 ±0.02)</td></tr>
+<tr><td>UD Czech-CLTT（法令）の train split も使う</td><td style="text-align: right">95.64% (+0.02 ±0.03)</td><td style="text-align: right">94.24% (+0.03 ±0.03)</td><td style="text-align: right">98.07% (+0.04 ±0.02)</td></tr>
+<tr><td>UD Czech-CzeSL も使う</td><td style="text-align: right">95.53% (−0.09 ±0.06)</td><td style="text-align: right">94.19% (−0.02 ±0.04)</td><td style="text-align: right">98.06% (+0.04 ±0.01)</td></tr>
+<tr><td>UD Czech-Poetry も使う</td><td style="text-align: right">95.67% (+0.05 ±0.05)</td><td style="text-align: right">94.22% (+0.01 ±0.05)</td><td style="text-align: right">98.01% (−0.01 ±0.01)</td></tr>
+</tbody>
+</table>
+</div>
+<p>UD Czech-PUD のニュースを使うと、そこでの値が標準誤差の 4 倍より大きく上がります。加える文と組版の書き換えによる差は
+0.2 ポイント未満で、ニュースでは標準誤差より小さいものです。この 2 つは、<a href="#略語などのために加える文">上の表</a>の形のように、
+採点に使った文にあまり出てこないもののためにあります。加える文がないと、ニュースでの分割モデルの単語 F1 は
+99.96% から 99.82% に下がります。</p>
+<p>ほかの 3 つのツリーバンクによる差は、どれも 0.1 ポイント未満です。この 3 つは使いません。</p>
+<h2 id="実際の文章"><a class="header" href="#実際の文章">実際の文章</a></h2>
+<p>設定の選択に使っていないチェコ語版 Wikipedia の段落（78,983 段落）を、同梱のモデルがどう切るかを示します。箇所は
+文章そのものからパターンで探したもので、人の目では確かめていません:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>箇所</th><th style="text-align: right">数</th><th style="text-align: right"><code>czech.model</code></th><th style="text-align: right"><code>czech_pos.model</code></th></tr>
+</thead>
+<tbody>
+<tr><td><code>slovo. Další</code>: 段落の途中の文末のピリオド</td><td style="text-align: right">122,054</td><td style="text-align: right">99.99%</td><td style="text-align: right">99.99%</td></tr>
+<tr><td><code>31. října</code>: 月の前の日</td><td style="text-align: right">18,126</td><td style="text-align: right">99.9%</td><td style="text-align: right">99.9%</td></tr>
+<tr><td><code>je-li</code></td><td style="text-align: right">190</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>Rakousko-Uhersko</code>: ハイフンでつないだ 2 語</td><td style="text-align: right">10,575</td><td style="text-align: right">99.8%</td><td style="text-align: right">99.8%</td></tr>
+<tr><td><code>aby</code>、<code>kdyby</code> とその変化形: 1 語</td><td style="text-align: right">3,616</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>3,5</code>: 1 語</td><td style="text-align: right">4,636</td><td style="text-align: right">99.98%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>25 000</code>: 1 語</td><td style="text-align: right">3,297</td><td style="text-align: right">99.5%</td><td style="text-align: right">99.97%</td></tr>
+<tr><td><code>1998–2005</code>（<code>-</code> も含む）</td><td style="text-align: right">7,789</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>6:2</code></td><td style="text-align: right">1,801</td><td style="text-align: right">99.4%</td><td style="text-align: right">99.3%</td></tr>
+<tr><td><code>53letý</code></td><td style="text-align: right">514</td><td style="text-align: right">99.8%</td><td style="text-align: right">99.8%</td></tr>
+<tr><td><code>F1</code>、<code>CO2</code></td><td style="text-align: right">2,386</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>T-34</code></td><td style="text-align: right">1,595</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>km/h</code></td><td style="text-align: right">248</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>km²</code>: 1 語</td><td style="text-align: right">719</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>5kg</code>、<code>5%</code>: 空白なし</td><td style="text-align: right">525</td><td style="text-align: right">97.7%</td><td style="text-align: right">97.7%</td></tr>
+<tr><td><code>např.</code> など 26 の略語</td><td style="text-align: right">8,697</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>př. n. l.</code></td><td style="text-align: right">457</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>J. Novák</code></td><td style="text-align: right">2,849</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>J.Novák</code></td><td style="text-align: right">42</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>O’Connor</code></td><td style="text-align: right">108</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>Sotheby’s</code></td><td style="text-align: right">533</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>YouTube</code>: 1 語</td><td style="text-align: right">2,133</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>e-mail</code>: 1 語</td><td style="text-align: right">81</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>„slovo“</code></td><td style="text-align: right">2,108</td><td style="text-align: right">99.8%</td><td style="text-align: right">99.8%</td></tr>
+<tr><td><code>slovo…</code></td><td style="text-align: right">94</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="学習済みモデル"><a class="header" href="#学習済みモデル">学習済みモデル</a></h2>
+<p>どちらのモデルも、数を補った UD Czech-CAC の train split と、UD Czech-PUD のニュースで学習しています。
+<a href="#略語などのために加える文">上の文</a>と、CAC のどの文も記号を外した写しを加え（54,346 文）、一部の文をつないで 40,965 行に
+しています。<code>litsea evaluate</code> で採点し、空白のトークンは採点から除いています。「規則」は、モデルを使わずに、空白と、
+記号の前後と、文字と数字の間で切ったものです。ただし、小数や桁の区切りのある数の中では切りません。「つないだ行」は、1 行に 5 文までを
+入れたときの <code>czech.model</code> の単語 F1 です。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>テストデータ</th><th style="text-align: right">文</th><th style="text-align: right">規則</th><th style="text-align: right"><code>czech.model</code> の単語 F1</th><th style="text-align: right">つないだ行</th><th style="text-align: right"><code>czech_pos.model</code> の単語 F1</th><th style="text-align: right">タグ付き単語 F1</th></tr>
+</thead>
+<tbody>
+<tr><td>PUD（Wikipedia）</td><td style="text-align: right">500</td><td style="text-align: right">99.83%</td><td style="text-align: right">99.83%</td><td style="text-align: right">99.83%</td><td style="text-align: right">99.83%</td><td style="text-align: right">95.11%</td></tr>
+<tr><td>CAC の test split のうち、<code>#</code> と <code>*</code> のない文</td><td style="text-align: right">575</td><td style="text-align: right">100.00%</td><td style="text-align: right">100.00%</td><td style="text-align: right">100.00%</td><td style="text-align: right">100.00%</td><td style="text-align: right">97.14%</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>resources/eval/</code> のファイル（<code>czech_pud_wiki_test.tsv</code>）は、UD Czech-PUD のうち Wikipedia の 500 文です。CAC の test
+split は、新聞の文章に私人の名前が出てくるので、このリポジトリには置いていません。次のコマンドで、<code>#</code> も <code>*</code> もない文を
+作り直し、モデルを採点できます:</p>
+<pre><code class="language-sh">cac=$(bash scripts/corpus/download_udtreebank.sh -l cs -o /tmp)
+litsea corpus convert -l czech "${cac%-train.conllu}-test.conllu" /tmp/czech_cac_all.tsv
+awk '!/(^|\t)[#*]\//' /tmp/czech_cac_all.tsv &gt; /tmp/czech_cac_test.tsv
+litsea evaluate models/czech.model /tmp/czech_cac_test.tsv
+litsea evaluate models/czech_pos.model /tmp/czech_cac_test.tsv
+</code></pre>
+<h3 id="czechmodel"><a class="header" href="#czechmodel">czech.model</a></h3>
+<ul>
+<li><strong>学習コーパス</strong>: UD Czech-CAC の train split の <code>#</code> と <code>*</code> に数と単位を補い、書き換える所のある文の半分を組版の書き方に
+変え、略語などのための文と、どの文も記号を外した写しを加えたもの。UD Czech-PUD のニュースも使い、一部の文をつないだもの
+（40,965 行、空白保持 TSV コーパス）</li>
+<li><strong>学習オプション</strong>: <code>--tag-free</code>、ベーステンプレートだけ、平均化パーセプトロンの学習を 10 エポック、特徴量ごとに
+1 つの重みに集約、剪定なし（1,957 特徴量）。<a href="#モデルを作る">モデルを作る</a>を参照</li>
+<li><strong>単語 F1（held-out）</strong>: PUD の Wikipedia の文で 99.83%（適合率 99.75%、再現率 99.91%）、CAC の
+test split で 100.00%</li>
+<li><strong>境界 F1（held-out）</strong>: PUD で 99.92%、CAC で 100.00%</li>
+<li><strong>ファイルサイズ</strong>: 約 52 KB</li>
+</ul>
+<h3 id="czech_posmodel"><a class="header" href="#czech_posmodel">czech_pos.model</a></h3>
+<ul>
+<li><strong>アルゴリズム</strong>: 二段構成の分割と品詞推定</li>
+<li><strong>stage-2 特徴量セット</strong>: <code>full</code>、10 エポック</li>
+<li><strong>単語 F1（held-out）</strong>: PUD の Wikipedia の文で 99.83%、CAC の test split で 100.00%</li>
+<li><strong>タグ付き単語 F1（held-out）</strong>: PUD で 95.11%、CAC で 97.14%</li>
+<li><strong>ファイルサイズ</strong>: 約 9.1 MB</li>
+<li><strong>詳細</strong>: <a href="../pre-trained-models.html#czech_posmodel">事前学習済みモデル</a>を参照</li>
+</ul>
+<h2 id="モデルを作る"><a class="header" href="#モデルを作る">モデルを作る</a></h2>
+<p>次の手順で、ツリーバンクから <code>czech.model</code> と <code>czech_pos.model</code> を作ると、同梱モデルと同じファイルに
+なります。コマンドは、上から順に 1 つのシェルに貼り付けてください。前のコマンドで設定した変数を後で使います。
+作るファイルはすべて <code>data/czech</code> に入り、git の対象になりません。手順 4 の 2 つの学習は、約 690 MB と約
+1.3 GB のメモリを使います。</p>
+<h3 id="1-litsea-を用意する"><a class="header" href="#1-litsea-を用意する">1. Litsea を用意する</a></h3>
+<p>git、bash、<a href="../getting-started/installation.html#前提条件">Rust</a> が必要です。ほかの言語でこの手順を済ませている
+なら、飛ばして、クローンしたディレクトリで続けてください:</p>
+<pre><code class="language-sh">git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+</code></pre>
+<h3 id="2-データを取得する"><a class="header" href="#2-データを取得する">2. データを取得する</a></h3>
+<p>2 つのツリーバンクを、UD の r2.19 から取得します:</p>
+<pre><code class="language-sh">cac=$(bash scripts/corpus/download_udtreebank.sh -l cs -o data/czech)
+pud=$(bash scripts/corpus/download_udtreebank.sh -l cs-pud -o data/czech)
+</code></pre>
+<h3 id="3-コーパスを作る"><a class="header" href="#3-コーパスを作る">3. コーパスを作る</a></h3>
+<p><a href="../litsea-cli/corpus.html#corpus-convert"><code>litsea corpus convert</code></a> は、CAC の空白の位置を直します。<a href="../litsea-cli/corpus.html#corpus-augment"><code>litsea corpus augment</code></a> は、数と単位を補い、一部の文を組版の書き方に変え、文を加えます。<code>awk</code> の
+コマンドは、PUD からニュースを取り出します。<a href="../litsea-cli/corpus.html#corpus-join"><code>litsea corpus join</code></a> は、それぞれの
+コーパスの一部の文を 1 行につなぎます:</p>
+<pre><code class="language-sh">litsea corpus convert -l czech "$cac" data/czech/cac.tsv
+litsea corpus augment -l czech data/czech/cac.tsv data/czech/augmented.tsv
+litsea corpus join data/czech/augmented.tsv data/czech/corpus1.tsv
+awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = n/' "$pud" &gt; data/czech/pud_news.conllu
+litsea corpus convert -l czech data/czech/pud_news.conllu data/czech/pud_news.tsv
+litsea corpus join data/czech/pud_news.tsv data/czech/corpus2.tsv
+</code></pre>
+<h3 id="4-モデルを学習する"><a class="header" href="#4-モデルを学習する">4. モデルを学習する</a></h3>
+<p>最初のコマンドが単語分割のモデル、次が品詞も付けるモデルを作ります:</p>
+<pre><code class="language-sh">litsea train -l czech --epochs 10 --tag-free data/czech/corpus1.tsv data/czech/corpus2.tsv data/czech/czech.model
+litsea train -l czech --pos --epochs 10 --stage2-features full data/czech/corpus1.tsv data/czech/corpus2.tsv data/czech/czech_pos.model
+</code></pre>
+<h3 id="5-テキストを分割する"><a class="header" href="#5-テキストを分割する">5. テキストを分割する</a></h3>
+<p>出力は、<a href="#使用例">使用例</a>と同じです:</p>
+<pre><code class="language-sh">echo "Dne 31. října přijel dr. Novák, je-li to pravda." | litsea segment data/czech/czech.model
+echo "Dne 31. října přijel dr. Novák, je-li to pravda." | litsea segment data/czech/czech_pos.model
+</code></pre>
+<h2 id="学習データのライセンス"><a class="header" href="#学習データのライセンス">学習データのライセンス</a></h2>
+<p>UD Czech-CAC と UD Czech-PUD は、CC BY-SA 4.0 で公開されています。UD Czech-CAC の元になった Czech Academic Corpus は、
+それまで、研究目的だけに使える条件で配られていました。この違いと、テキストの権利について分かっていないことは、
+<a href="../license.html#チェコ語の学習データcc-by-sa-40">ライセンス</a>を参照してください。</p>
+<h2 id="使用例"><a class="header" href="#使用例">使用例</a></h2>
+<pre><code class="language-sh">echo "Dne 31. října přijel dr. Novák, je-li to pravda." | litsea segment ./models/czech.model
+# Dne   31 .   října   přijel   dr .   Novák ,   je - li   to   pravda .
+
+echo "Dne 31. října přijel dr. Novák, je-li to pravda." | litsea segment ./models/czech_pos.model
+# Dne/NOUN  /X 31/NUM ./PUNCT  /X října/NOUN  /X přijel/VERB  /X dr/NOUN ./PUNCT  /X Novák/PROPN ,/PUNCT  /X je/AUX -/PUNCT li/PART  /X to/DET  /X pravda/NOUN ./PUNCT
+</code></pre>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../language-support/dutch.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../language-support/italian.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../language-support/dutch.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../language-support/italian.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../mermaid-eefea253.min.js"></script>
+        <script src="../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

@@ -1,0 +1,694 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Turkish - Litsea Documentation</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Documentation for Litsea - a compact word segmentation and POS tagging library in Rust">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-63300a29.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-cebdb798.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/src/language-support/turkish.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="turkish"><a class="header" href="#turkish">Turkish</a></h1>
+<p>Litsea supports Turkish (Türkçe) word segmentation and POS tagging, trained on four
+treebanks of Universal Dependencies r2.19 (issue #476). The language is
+<code>Language::Turkish</code>, named <code>turkish</code> or, by its ISO 639-1 code, <code>tr</code>.</p>
+<p>Turkish is written with spaces between words, and most of its endings are a part of
+their word: <code>evlerimizde</code> (in our houses) is one. But the forms of “to be” and the
+<code>ki</code> of <code>evdeki</code> (the one in the house) are words of their own, and are written
+together with the word before them: <code>güzeldi</code> (was beautiful) is <code>güzel</code> and <code>di</code>.
+Many other words end with the same letters, and the model decides where they are a
+word.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Treebank</th><th>Text</th><th>Used</th><th style="text-align: right">Sentences</th><th style="text-align: right">Words</th></tr>
+</thead>
+<tbody>
+<tr><td>UD Turkish-BOUN</td><td>News, biographies, essays, magazines, instructions</td><td>Train split</td><td style="text-align: right">7,803</td><td style="text-align: right">99,589</td></tr>
+<tr><td>UD Turkish-Tourism</td><td>Reviews of hotels and restaurants by customers</td><td>Train split</td><td style="text-align: right">15,422</td><td style="text-align: right">77,278</td></tr>
+<tr><td>UD Turkish-FrameNet</td><td>Example sentences written by native speakers</td><td>All splits</td><td style="text-align: right">2,696</td><td style="text-align: right">19,397</td></tr>
+<tr><td>UD Turkish-PUD</td><td>News, translated from other languages</td><td>The news (<code>sent_id</code> starting with <code>n</code>)</td><td style="text-align: right">500</td><td style="text-align: right">8,212</td></tr>
+</tbody>
+</table>
+</div>
+<p>The numbers are those after the words are cut <a href="#one-way-to-cut">in one way</a>.</p>
+<h2 id="what-is-a-word"><a class="header" href="#what-is-a-word">What Is a Word</a></h2>
+<ul>
+<li>A form of the <strong>copula</strong> (“to be”) after a noun, an adjective, <code>var</code> or <code>yok</code> is a
+word: <code>güzel</code> and <code>di</code> (was beautiful), <code>başarılı</code> and <code>ydı</code> (was successful), <code>yok</code>
+and <code>muş</code> (it is said that there was none), <code>memnun</code> and <code>um</code> (I am pleased). So it is
+after a verb that is used as a noun: <code>yapmak</code> and <code>tır</code> (is to do). But <code>yoksa</code>
+(otherwise), <code>öyleyse</code> (then), <code>nedense</code> (somehow) and <code>neredeyse</code> (almost) are one word.</li>
+<li>After the tense of a <strong>verb</strong>, it is an ending: <code>geliyordu</code> (was coming), <code>gelirken</code>
+(while coming), <code>olsaydı</code> (if it had been), <code>gelmiştir</code> (has come). The words for “not”
+and for a question keep it too: <code>değildi</code> (was not), <code>mıydı</code> (was it?).</li>
+<li>After a <strong>time</strong>, <code>-dır</code> is an ending that means “for”: <code>yıllardır</code> (for years).</li>
+<li><strong><code>ki</code></strong> after a place, a time or an owner is a word, with its own endings: <code>evde</code> and
+<code>ki</code> (the one in the house), <code>önce</code> and <code>ki</code> (the previous one), <code>evde</code> and <code>kiler</code>
+(those in the house). <code>öteki</code> (other) and <code>çünkü</code> (because) are one word.</li>
+<li>All <strong>other endings</strong> stay in their word: <code>evlerimizde</code>, <code>yapamadım</code>. So do those
+after an apostrophe: <code>Türkiye'nin</code>, <code>1453'te</code>.</li>
+<li><strong><code>de</code></strong> and <strong><code>da</code></strong> (too), and the question word <strong><code>mi</code></strong>, are written after a space,
+and are words: <code>sen de</code>, <code>geldi mi</code>.</li>
+<li>An <strong>ordinal</strong> and an <strong>abbreviation</strong> keep their period: <code>19. yüzyıl</code>, <code>II. Mehmed</code>,
+<code>Dr. Ali</code>, <code>vb.</code></li>
+<li>A <strong>number</strong> is one word with its marks, its percent sign and its ending: <code>1,5</code>,
+<code>1.250</code>, <code>%50</code>, <code>%50'si</code>.</li>
+<li>A <strong>hyphen</strong> is a word of its own, and so is the mark of a range: <code>İstanbul</code>, <code>-</code>,
+<code>Ankara</code>; <code>1939</code>, <code>-</code>, <code>1945</code>.</li>
+</ul>
+<h2 id="one-way-to-cut"><a class="header" href="#one-way-to-cut">One Way to Cut</a></h2>
+<p>The treebanks do not agree on the first three points. UD Turkish-BOUN itself cuts the
+same form in its train split and mostly not in the others:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Form</th><th style="text-align: right">Cut in the train split</th><th style="text-align: right">Dev split</th><th style="text-align: right">Test split</th></tr>
+</thead>
+<tbody>
+<tr><td><code>-ken</code> after a verb (<code>gelirken</code>)</td><td style="text-align: right">86%</td><td style="text-align: right">14%</td><td style="text-align: right">11%</td></tr>
+<tr><td><code>-sa</code> after a verb (<code>olsa</code>)</td><td style="text-align: right">84%</td><td style="text-align: right">18%</td><td style="text-align: right">0%</td></tr>
+<tr><td><code>-ki</code> (<code>evdeki</code>)</td><td style="text-align: right">91%</td><td style="text-align: right">56%</td><td style="text-align: right">40%</td></tr>
+</tbody>
+</table>
+</div>
+<p>UD Turkish-FrameNet and UD Turkish-Tourism cut none of them: <code>güzeldi</code> is one word
+there. So <code>litsea corpus convert</code> takes <code>-l turkish</code>, which cuts all of them as
+<a href="#what-is-a-word">above</a>. That is what the guidelines of Universal Dependencies for
+Turkish say about the copula, and what UD Turkish-PUD does.</p>
+<p>The spelling does not tell the forms apart: <code>fiyatı</code> (its price) ends like a noun with a
+copula. The command reads the features of each word in the CoNLL-U file for this, which
+a corpus no longer has, so it has to be done here and not in a later step. It also</p>
+<ul>
+<li>joins an ordinal, an abbreviation or a number that a treebank cuts at its mark, and
+cuts compounds with a hyphen</li>
+<li>attaches the punctuation of FrameNet and Tourism, which have a space around each mark</li>
+<li>gives <code>de</code>, <code>ki</code>, <code>ise</code>, <code>olarak</code>, <code>var</code> and <code>yok</code> the tag that they mostly have in BOUN</li>
+<li>leaves out sentences with a word such as <code>gibiydi</code> that the treebank has not analyzed,
+or for which it has the analysis of another word: 51 of Tourism and two of FrameNet</li>
+</ul>
+<p>In the train split of BOUN, 1,675 boundaries between two letters or digits go away and
+506 are new. In Tourism 6,677 are new, and in FrameNet 190.</p>
+<p>Two segmentation models trained on BOUN alone show what this changes, on the 979
+sentences of its dev split:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Trained on</th><th style="text-align: right">Word F1, cut in one way</th><th style="text-align: right">Word F1, as released</th></tr>
+</thead>
+<tbody>
+<tr><td>The train split as released</td><td style="text-align: right">96.13%</td><td style="text-align: right">96.64%</td></tr>
+<tr><td><strong>The train split cut in one way</strong></td><td style="text-align: right">99.19%</td><td style="text-align: right">97.23%</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="words-that-are-written-together"><a class="header" href="#words-that-are-written-together">Words That Are Written Together</a></h2>
+<p>In the training data, 8,761 of the 161,758 strings of letters and digits between two
+spaces or marks are two words or more. This is what is written after another word:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Ending</th><th style="text-align: right">Places</th><th>Most frequent</th></tr>
+</thead>
+<tbody>
+<tr><td><code>-dı</code>, <code>-ydı</code> (was)</td><td style="text-align: right">6,910</td><td><code>güzel</code>+<code>di</code>, <code>iyi</code>+<code>ydi</code>, <code>yok</code>+<code>tu</code></td></tr>
+<tr><td><code>-ki</code> (the one in, of)</td><td style="text-align: right">796</td><td><code>arasında</code>+<code>ki</code>, <code>önce</code>+<code>ki</code>, <code>bugün</code>+<code>kü</code></td></tr>
+<tr><td><code>-dır</code> (is)</td><td style="text-align: right">603</td><td><code>var</code>+<code>dır</code>, <code>yok</code>+<code>tur</code>, <code>önemli</code>+<code>dir</code></td></tr>
+<tr><td><code>-ım</code>, <code>-sın</code>, <code>-ız</code> (am, are)</td><td style="text-align: right">258</td><td><code>memnun</code>+<code>um</code>, <code>memnun</code>+<code>uz</code>, <code>kararsız</code>+<code>ım</code></td></tr>
+<tr><td><code>-mış</code>, <code>-ymış</code> (is said to be)</td><td style="text-align: right">56</td><td><code>var</code>+<code>mış</code>, <code>yeri</code>+<code>ymiş</code></td></tr>
+<tr><td><code>-sa</code>, <code>-ysa</code> (if it is)</td><td style="text-align: right">50</td><td><code>var</code>+<code>sa</code>, <code>caiz</code>+<code>se</code>, <code>yerinde</code>+<code>yse</code></td></tr>
+<tr><td><code>-ken</code>, <code>-yken</code> (while it is)</td><td style="text-align: right">34</td><td><code>yok</code>+<code>ken</code>, <code>çocuk</code>+<code>ken</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Most of the first are from the reviews of Tourism.</p>
+<h3 id="known-words"><a class="header" href="#known-words">Known Words</a></h3>
+<p>Whether <code>di</code> is a word depends on what is before it: <code>güzeldi</code> is <code>güzel</code> and <code>di</code>, and
+<code>geldi</code> (came) is one word. The templates of most languages read three letters to each
+side of a gap. <code>KW1</code> and <code>KW2</code>, made for Hebrew, look the parts of the whole string up in
+the words of the training data, which the models carry: the 40,412 of <code>turkish.model</code>
+are in the section <code>[words]</code> of the <a href="../advanced/model-file-format.html">model file</a>, and
+<code>turkish_pos.model</code> uses its lexicon (see <a href="../algorithm/feature-extraction.html#language-specific-features">Feature
+Extraction</a>).</p>
+<p>On <a href="#how-the-settings-were-chosen">held-out sentences</a>, the two templates raised the
+share of the boundaries between two letters that the model finds from 81% to 85% in UD
+Turkish-BOUN, from 85% to 90% in the news of UD Turkish-PUD, and from 72% to 78% in UD
+Turkish-Kenet, which is not in the training data.</p>
+<h3 id="errors-that-are-left"><a class="header" href="#errors-that-are-left">Errors That Are Left</a></h3>
+<ul>
+<li>After a word that is not in the training data, a copula is often left at the word:
+<code>manastırdır</code> (is a monastery) stays whole in <code>Burası bir manastırdır.</code></li>
+<li>Some forms of verbs look like a noun with a copula: <code>almaktaydı</code> (was buying) is cut
+into <code>almakta</code> and <code>ydı</code>.</li>
+<li>After a noun, an ending of a person can also mean its owner. <code>öğretmenim</code> is “my
+teacher” or “I am a teacher”, and stays whole in <code>Ben öğretmenim.</code></li>
+<li>A copula after an apostrophe, as in <code>Hanım'dı</code>, is not cut off.</li>
+<li><code>vardı</code> is mostly <code>var</code> and <code>dı</code> (there was), and is cut so where it is one word, too:
+in <code>Eve vardı.</code> (arrived at home) as in <code>Evde su vardı.</code> (there was water at home).</li>
+<li>An adjective that looks like a verb with its copula is left whole, even if the training
+data cut it: <code>sıcaktı</code> (was hot) in <code>Hava sıcaktı.</code> ends as <code>olacaktı</code> (would be) does,
+and <code>yakındı</code> (was near) in <code>Merkeze yakındı.</code> as <code>bulundu</code> (was found) does.</li>
+<li>Two words that lost the space between them stay one word if the second starts with a
+capital: <code>vererekTürkiye</code>. The models used to cut most of them, and with them names such as
+<code>PlayStation</code>, which are far more frequent (issue #599; see <a href="overview.html#capitals-inside-a-word">Capitals Inside a
+Word</a>).</li>
+</ul>
+<h2 id="quotation-marks-and-apostrophes"><a class="header" href="#quotation-marks-and-apostrophes">Quotation Marks and Apostrophes</a></h2>
+<p>The treebanks mostly write the ASCII apostrophe before the ending of a name
+(<code>Ankara'da</code>) and the ASCII quotation mark. Other text has curly ones (<code>Ankara’da</code>,
+<code>“Evet”</code>). The segmenter reads both as the ASCII ones, and returns the words with the
+marks that they have in the text. Without this, the Word F1 on held-out sentences with
+curly marks was 0.2 to 0.4 points lower.</p>
+<h2 id="abbreviations-ordinals-and-numbers"><a class="header" href="#abbreviations-ordinals-and-numbers">Abbreviations, Ordinals and Numbers</a></h2>
+<p>Turkish writes a period after an ordinal, a comma before the decimals, a period before
+the thousands, and the percent sign before the number. The treebanks have few of these:
+UD Turkish-BOUN has six percentages in its train split and one decimal with a comma, and
+its ordinals stand mostly before a word in lower case. A model that is trained on several
+sentences per line then takes the period of <code>Prof.</code> for the end of a sentence. <code>litsea corpus augment -l turkish</code> adds what is missing, to the corpus of BOUN alone:</p>
+<ul>
+<li>20 sentences for each abbreviation of a table, 4,920 in all with those that show the
+end of a sentence: ordinals (<code>1.</code>, <code>II.</code>), initials (<code>A.</code>), titles (<code>Prof.</code>, <code>Doç.</code>),
+units (<code>km.</code>), companies (<code>A.Ş.</code>), and words such as <code>vb.</code> (and so on), <code>örn.</code> (for
+example) and <code>bkz.</code> (see). For <code>d.</code> (born), <code>ö.</code> (died), <code>M.Ö.</code> (BC) and a few others,
+half of them are in brackets before a number: <code>(d. 1923)</code>.</li>
+<li>Half of the integers that stand alone, 322, are written in another form (<code>--numbers</code>):
+as a decimal (<code>7,3</code>), with thousands (<code>7.315</code>), as a percentage (<code>%7</code>, <code>%7,3</code>), also in
+brackets, as a time (<code>7:31</code>, <code>7.31</code>) or as a range (<code>7-9</code>). Numbers of four digits, which
+are mostly years, become ranges or dates (<code>12.05.1923</code>).</li>
+</ul>
+<p>These are shares of the places that are cut right in paragraphs of the Turkish
+Wikipedia. “Without” is a segmentation model whose corpus was only joined with <a href="../litsea-cli/corpus.html#corpus-join"><code>litsea corpus join</code></a>. Both are means for three seeds of the
+random choices. Up to 200 places of each kind were read, three times:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Places</th><th style="text-align: right">Without</th><th style="text-align: right">With</th></tr>
+</thead>
+<tbody>
+<tr><td>An ordinal before a word in lower case: <code>19. yüzyıl</code></td><td style="text-align: right">86.4%</td><td style="text-align: right">98.9%</td></tr>
+<tr><td>An ordinal before a capital letter: <code>1. Dünya Savaşı</code></td><td style="text-align: right">21.9%</td><td style="text-align: right">92.9%</td></tr>
+<tr><td>A Roman ordinal: <code>II. Mehmed</code></td><td style="text-align: right">7.8%</td><td style="text-align: right">99.6%</td></tr>
+<tr><td>An initial: <code>A. Kaya</code></td><td style="text-align: right">2.8%</td><td style="text-align: right">93.4%</td></tr>
+<tr><td><code>M.Ö.</code>, <code>A.Ş.</code>, <code>T.C.</code></td><td style="text-align: right">30.4%</td><td style="text-align: right">98.1%</td></tr>
+<tr><td><code>Prof.</code>, <code>örn.</code>, <code>bkz.</code>, <code>km.</code></td><td style="text-align: right">0.3%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>vb.</code></td><td style="text-align: right">23.7%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>(d. 1923)</code></td><td style="text-align: right">5.8%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>A decimal with a comma: <code>1,5</code></td><td style="text-align: right">66.4%</td><td style="text-align: right">92.3%</td></tr>
+<tr><td>A percentage: <code>%50</code></td><td style="text-align: right">76.3%</td><td style="text-align: right">99.2%</td></tr>
+<tr><td>The end of a sentence inside a line</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+</tbody>
+</table>
+</div>
+<p>On the <a href="#how-the-settings-were-chosen">held-out sentences</a>, which have few of these forms,
+the Word F1 of the models “With” was 0.03 points lower on UD Turkish-BOUN and 0.05 on UD
+Turkish-Kenet, and 0.01 higher on the news of UD Turkish-PUD (means for the three seeds).</p>
+<h2 id="character-types"><a class="header" href="#character-types">Character Types</a></h2>
+<p>Turkish uses the seven codes of French (<code>latin_char_type_id</code>): the dotted and the
+dotless i are letters by their case, as are <code>ç</code>, <code>ğ</code>, <code>ö</code>, <code>ş</code> and <code>ü</code>, and those with a
+circumflex. English’s types, or a code of its own for the vowels, which the forms of the
+endings depend on, changed the scores on held-out sentences by less than the noise.</p>
+<h2 id="user-dictionary"><a class="header" href="#user-dictionary">User Dictionary</a></h2>
+<p>A word of the <a href="../litsea-cli/segment.html#user-dictionary---user-words">user dictionary</a>
+applies where it is the whole string between two spaces or marks, as in English. The
+words also count as known for <code>KW1</code> and <code>KW2</code>, so the model finds a copula after them more
+often, but not always: in <code>Bu bir podcastti.</code> (this was a podcast), <code>turkish_pos.model</code>
+cuts <code>podcastti</code> into <code>podcast</code> and <code>ti</code> only if <code>podcast</code> is registered, and in <code>Bu bir vlogdu.</code>, both models leave <code>vlogdu</code> whole even if <code>vlog</code> is.</p>
+<p>The apostrophe before the ending of a name is a mark, so a registered name is cut off
+from its ending: <code>Litsea'nin</code> (of Litsea) becomes <code>Litsea</code> and <code>'nin</code>, while the model
+alone keeps such a word whole, as the treebanks do. On the held-out sentences of BOUN,
+with the 346 names registered that the training data do not have, this happened in 146
+places, and the Word F1 fell from 99.15% to 97.42%. Register names where you want to find
+them without their endings, or register the forms with an ending too: the longest one
+that fits is used.</p>
+<h2 id="how-the-settings-were-chosen"><a class="header" href="#how-the-settings-were-chosen">How the Settings Were Chosen</a></h2>
+<p>The settings were chosen on three sets of sentences that the models had not been
+trained on, cut in one way as the training data:</p>
+<ul>
+<li>the dev split of UD Turkish-BOUN: 979 sentences, 12,220 words, 187 boundaries between
+two letters</li>
+<li>half of the news of UD Turkish-PUD: 250 sentences, 4,186 words, 72 such boundaries. The
+other half was in the training data for this, and the bundled models are trained on
+both</li>
+<li>every third sentence of UD Turkish-Kenet, the examples of a dictionary: 6,163 sentences,
+59,636 words, 1,172 such boundaries. No model is trained on this treebank</li>
+</ul>
+<p>Paragraphs of the Turkish Wikipedia were used as well. The test split of BOUN and the
+Wikipedia half of PUD were used only to score the bundled models. SE is the standard
+error of the paired difference over the sentences.</p>
+<h3 id="segmentation"><a class="header" href="#segmentation">Segmentation</a></h3>
+<p>Word F1 and “Found”, the share of the boundaries between two letters that the model
+finds, as means over three seeds of the random choices in the corpus:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Templates</th><th style="text-align: right">Epochs</th><th style="text-align: right">BOUN</th><th style="text-align: right">Found</th><th style="text-align: right">PUD news</th><th style="text-align: right">Found</th><th style="text-align: right">Kenet</th><th style="text-align: right">Found</th><th style="text-align: right">Size</th></tr>
+</thead>
+<tbody>
+<tr><td><code>TW</code></td><td style="text-align: right">10</td><td style="text-align: right">99.07%</td><td style="text-align: right">81%</td><td style="text-align: right">99.36%</td><td style="text-align: right">85%</td><td style="text-align: right">98.91%</td><td style="text-align: right">72%</td><td style="text-align: right">0.25 MB</td></tr>
+<tr><td><code>TW</code> and <code>WD1</code></td><td style="text-align: right">10</td><td style="text-align: right">99.11%</td><td style="text-align: right">82%</td><td style="text-align: right">99.36%</td><td style="text-align: right">85%</td><td style="text-align: right">98.97%</td><td style="text-align: right">72%</td><td style="text-align: right">0.35 MB</td></tr>
+<tr><td><code>TW</code> and <code>KW</code></td><td style="text-align: right">5</td><td style="text-align: right">99.13%</td><td style="text-align: right">84%</td><td style="text-align: right">99.39%</td><td style="text-align: right">90%</td><td style="text-align: right">99.05%</td><td style="text-align: right">76%</td><td style="text-align: right">0.65 MB</td></tr>
+<tr><td><strong><code>TW</code> and <code>KW</code></strong></td><td style="text-align: right"><strong>10</strong></td><td style="text-align: right">99.13%</td><td style="text-align: right">85%</td><td style="text-align: right">99.38%</td><td style="text-align: right">90%</td><td style="text-align: right">99.10%</td><td style="text-align: right">78%</td><td style="text-align: right">0.67 MB</td></tr>
+<tr><td><code>TW</code> and <code>KW</code></td><td style="text-align: right">20</td><td style="text-align: right">99.14%</td><td style="text-align: right">87%</td><td style="text-align: right">99.45%</td><td style="text-align: right">90%</td><td style="text-align: right">99.11%</td><td style="text-align: right">79%</td><td style="text-align: right">0.69 MB</td></tr>
+<tr><td><code>TW</code>, <code>KW</code> and <code>QW</code></td><td style="text-align: right">10</td><td style="text-align: right">99.16%</td><td style="text-align: right">87%</td><td style="text-align: right">99.48%</td><td style="text-align: right">90%</td><td style="text-align: right">99.12%</td><td style="text-align: right">79%</td><td style="text-align: right">0.86 MB</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><code>KW1</code> and <code>KW2</code> find more of the boundaries on all three sets. In the Word F1 this
+hardly shows, since there are so few of them: it was level on BOUN (three seeds, +0.01 to
++0.14 points, SE 0.08 to 0.09) and 0.16 to 0.22 points higher on Kenet (SE 0.04).</li>
+<li><code>WD1</code> alone, which Persian and Indonesian use, gained much less than <code>KW1</code> and <code>KW2</code>.</li>
+<li><code>QW</code> and 20 epochs were at most 0.10 points higher than the settings in bold, and <code>QW</code> makes
+the model a quarter larger.</li>
+<li>Of the boundaries that the model sets between two letters, 90% are right on BOUN, 93% on
+PUD and 90% on Kenet. Without <code>KW1</code> and <code>KW2</code>, 92%, 98% and 90% of a smaller number are.</li>
+</ul>
+<h3 id="pos-tagging"><a class="header" href="#pos-tagging">POS Tagging</a></h3>
+<p>Tagged Word F1, for one seed:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Templates</th><th>Stage-2 features</th><th style="text-align: right">Epochs</th><th style="text-align: right">BOUN</th><th style="text-align: right">PUD news</th><th style="text-align: right">Kenet</th><th style="text-align: right">Size</th></tr>
+</thead>
+<tbody>
+<tr><td><code>TW</code> and <code>KW</code></td><td><code>fast</code></td><td style="text-align: right">10</td><td style="text-align: right">89.01%</td><td style="text-align: right">83.19%</td><td style="text-align: right">84.33%</td><td style="text-align: right">4.30 MB</td></tr>
+<tr><td><code>TW</code> and <code>KW</code></td><td><code>balanced</code></td><td style="text-align: right">10</td><td style="text-align: right">89.17%</td><td style="text-align: right">83.04%</td><td style="text-align: right">84.62%</td><td style="text-align: right">4.21 MB</td></tr>
+<tr><td><code>TW</code> and <code>KW</code></td><td><code>full</code></td><td style="text-align: right">5</td><td style="text-align: right">89.73%</td><td style="text-align: right">83.14%</td><td style="text-align: right">84.89%</td><td style="text-align: right">4.07 MB</td></tr>
+<tr><td><strong><code>TW</code> and <code>KW</code></strong></td><td><strong><code>full</code></strong></td><td style="text-align: right"><strong>10</strong></td><td style="text-align: right">89.91%</td><td style="text-align: right">83.33%</td><td style="text-align: right">85.07%</td><td style="text-align: right">4.45 MB</td></tr>
+<tr><td><code>TW</code> and <code>KW</code></td><td><code>full</code></td><td style="text-align: right">20</td><td style="text-align: right">89.96%</td><td style="text-align: right">83.21%</td><td style="text-align: right">85.18%</td><td style="text-align: right">4.77 MB</td></tr>
+<tr><td><code>TW</code></td><td><code>full</code></td><td style="text-align: right">10</td><td style="text-align: right">89.86%</td><td style="text-align: right">83.32%</td><td style="text-align: right">84.85%</td><td style="text-align: right">4.42 MB</td></tr>
+<tr><td><code>TW</code> and <code>WD1</code></td><td><code>full</code></td><td style="text-align: right">10</td><td style="text-align: right">89.91%</td><td style="text-align: right">83.30%</td><td style="text-align: right">84.93%</td><td style="text-align: right">4.54 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>full</code> was 0.74 points above <code>balanced</code> on BOUN (SE 0.17) and 0.44 on Kenet (SE 0.07), and
+level with it on the news of PUD. 20 epochs gained 0.12 points on Kenet (SE 0.04) and nothing
+on the other two. <code>KW1</code> and <code>KW2</code> gained 0.22 points on Kenet (SE 0.04), and were level on
+the other two.</p>
+<p>PUD and Kenet have the lower scores of texts that the training data have little of, or
+nothing. Kenet, like Tourism and FrameNet, was also tagged by another team than BOUN and PUD.</p>
+<h3 id="treebanks"><a class="header" href="#treebanks">Treebanks</a></h3>
+<p>Tagged Word F1 with less of the training data, as means over two seeds:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Trained on</th><th style="text-align: right">BOUN</th><th style="text-align: right">PUD news</th><th style="text-align: right">Kenet</th></tr>
+</thead>
+<tbody>
+<tr><td>BOUN</td><td style="text-align: right">89.76%</td><td style="text-align: right">82.84%</td><td style="text-align: right">83.61%</td></tr>
+<tr><td>BOUN and FrameNet</td><td style="text-align: right">89.88%</td><td style="text-align: right">82.78%</td><td style="text-align: right">84.37%</td></tr>
+<tr><td>BOUN, FrameNet and PUD</td><td style="text-align: right">89.89%</td><td style="text-align: right">83.41%</td><td style="text-align: right">84.46%</td></tr>
+<tr><td>BOUN, FrameNet and Tourism</td><td style="text-align: right">89.99%</td><td style="text-align: right">82.54%</td><td style="text-align: right">85.05%</td></tr>
+<tr><td><strong>All four</strong></td><td style="text-align: right">89.90%</td><td style="text-align: right">83.29%</td><td style="text-align: right">85.09%</td></tr>
+</tbody>
+</table>
+</div>
+<p>UD Turkish-Penn, the largest treebank, is not used, and neither are Kenet, UD Turkish-GB
+and UD Turkish-Atis, since it is not clear that their texts may be used in this way (see
+<a href="../license.html#turkish-training-data-cc-by-sa-40-and-cc-by-sa-30">License</a>). Without Penn, the
+training data have few words and forms of business news.</p>
+<h2 id="running-text"><a class="header" href="#running-text">Running Text</a></h2>
+<p>How the bundled models cut paragraphs of the Turkish Wikipedia that were not used to
+choose the settings. The places are found with patterns in the text itself, and were
+not checked by hand:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Places</th><th style="text-align: right">Number</th><th style="text-align: right"><code>turkish.model</code></th><th style="text-align: right"><code>turkish_pos.model</code></th></tr>
+</thead>
+<tbody>
+<tr><td>The end of a sentence inside a paragraph: the mark is cut from the word</td><td style="text-align: right">83,259</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>An ordinal before a word in lower case: one word</td><td style="text-align: right">2,812</td><td style="text-align: right">98.4%</td><td style="text-align: right">99.1%</td></tr>
+<tr><td>An ordinal before <code>Dünya</code>, <code>Lig</code> and other names: one word</td><td style="text-align: right">225</td><td style="text-align: right">96.4%</td><td style="text-align: right">97.8%</td></tr>
+<tr><td>A Roman ordinal: one word</td><td style="text-align: right">1,713</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>An initial: one word</td><td style="text-align: right">937</td><td style="text-align: right">98.1%</td><td style="text-align: right">90.7%</td></tr>
+<tr><td>An abbreviation of the table, such as <code>vb.</code>: one word</td><td style="text-align: right">8,081</td><td style="text-align: right">100.0%</td><td style="text-align: right">99.8%</td></tr>
+<tr><td>A decimal with a comma: one word</td><td style="text-align: right">556</td><td style="text-align: right">93.7%</td><td style="text-align: right">95.5%</td></tr>
+<tr><td>A percentage: one word</td><td style="text-align: right">1,143</td><td style="text-align: right">97.7%</td><td style="text-align: right">98.4%</td></tr>
+<tr><td>A range such as <code>1939-1945</code>: three words</td><td style="text-align: right">4,246</td><td style="text-align: right">98.1%</td><td style="text-align: right">98.2%</td></tr>
+<tr><td>A name with an ending such as <code>Ankara'dan</code>: one word</td><td style="text-align: right">68,595</td><td style="text-align: right">99.7%</td><td style="text-align: right">99.7%</td></tr>
+<tr><td><code>ki</code> after a name, as in <code>Ankara'daki</code>: cut before <code>ki</code> and nowhere else</td><td style="text-align: right">2,878</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="pre-trained-models"><a class="header" href="#pre-trained-models">Pre-trained Models</a></h2>
+<p>Both models are trained on the four treebanks: BOUN with the sentences and the numbers
+<a href="#abbreviations-ordinals-and-numbers">above</a> (12,723 sentences, some of them joined into
+10,035 lines), and the others without them (18,618 sentences, 13,993 lines). They are
+scored with <code>litsea evaluate</code>, space tokens excluded from scoring. “Rule” splits at spaces
+and around each punctuation or symbol character, but for an apostrophe inside a word and
+the marks inside a number, without a model. “Joined” is the Word F1 of <code>turkish.model</code> with
+up to five sentences per line.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Test sentences</th><th style="text-align: right">Sentences</th><th style="text-align: right">Rule</th><th style="text-align: right"><code>turkish.model</code> Word F1</th><th style="text-align: right">Joined</th><th style="text-align: right"><code>turkish_pos.model</code> Word F1</th><th style="text-align: right">Tagged Word F1</th></tr>
+</thead>
+<tbody>
+<tr><td>PUD, Wikipedia (the file in <code>resources/eval/</code>)</td><td style="text-align: right">500</td><td style="text-align: right">95.75%</td><td style="text-align: right">99.43%</td><td style="text-align: right">99.45%</td><td style="text-align: right">99.57%</td><td style="text-align: right">83.88%</td></tr>
+<tr><td>BOUN, test split</td><td style="text-align: right">979</td><td style="text-align: right">96.37%</td><td style="text-align: right">99.27%</td><td style="text-align: right">99.25%</td><td style="text-align: right">99.33%</td><td style="text-align: right">90.26%</td></tr>
+<tr><td>BOUN, test split as released</td><td style="text-align: right">979</td><td style="text-align: right">96.16%</td><td style="text-align: right">97.60%</td><td style="text-align: right">97.57%</td><td style="text-align: right">97.65%</td><td style="text-align: right">88.17%</td></tr>
+</tbody>
+</table>
+</div>
+<p>The first two are cut in one way, as the training data are. The last one is not, and
+counts every word against the models that the treebank cuts in another way there.</p>
+<p>The boundaries between two letters, which neither a space nor a mark shows:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Test sentences</th><th style="text-align: right">Places</th><th style="text-align: right"><code>turkish.model</code> found</th><th style="text-align: right">Right</th><th style="text-align: right"><code>turkish_pos.model</code> found</th><th style="text-align: right">Right</th></tr>
+</thead>
+<tbody>
+<tr><td>PUD, Wikipedia</td><td style="text-align: right">180</td><td style="text-align: right">94%</td><td style="text-align: right">93%</td><td style="text-align: right">94%</td><td style="text-align: right">96%</td></tr>
+<tr><td>BOUN, test split</td><td style="text-align: right">195</td><td style="text-align: right">89%</td><td style="text-align: right">91%</td><td style="text-align: right">89%</td><td style="text-align: right">93%</td></tr>
+</tbody>
+</table>
+</div>
+<p>“Found” is the share of these places that the model cuts, and “Right” the share of its cuts
+between two letters that are such a place.</p>
+<p>The file in <code>resources/eval/</code> (<code>turkish_pud_wiki_test.tsv</code>) has the sentences of UD
+Turkish-PUD that are from Wikipedia. These commands rebuild the test split of BOUN and score
+the models on it:</p>
+<pre><code class="language-sh">boun=$(bash scripts/corpus/download_udtreebank.sh -l tr -o /tmp)
+litsea corpus convert -l turkish "${boun%-train.conllu}-test.conllu" /tmp/turkish_test.tsv
+litsea evaluate models/turkish.model /tmp/turkish_test.tsv
+litsea evaluate models/turkish_pos.model /tmp/turkish_test.tsv
+</code></pre>
+<h3 id="turkishmodel"><a class="header" href="#turkishmodel">turkish.model</a></h3>
+<ul>
+<li><strong>Training corpus</strong>: the train splits of UD Turkish-BOUN and UD Turkish-Tourism, UD
+Turkish-FrameNet and the news of UD Turkish-PUD, cut in one way, with sentences added for
+abbreviations, some numbers changed and some sentences joined (24,028 lines,
+space-preserving TSV corpus)</li>
+<li><strong>Training options</strong>: <code>--tag-free</code>, the base templates, <code>TW</code>, <code>KW1</code> and <code>KW2</code>, 10 epochs
+of Averaged Perceptron training, collapsed to one weight per feature, not pruned (9,798
+features and 40,412 known words) – see <a href="#build-the-models">Build the Models</a></li>
+<li><strong>Word F1 (held-out)</strong>: 99.43% on the Wikipedia sentences of PUD (precision 99.40%,
+recall 99.46%), 99.27% on BOUN</li>
+<li><strong>Boundary F1 (held-out)</strong>: 99.79% on the Wikipedia sentences of PUD, 99.72% on BOUN</li>
+<li><strong>File size</strong>: ~682 KB</li>
+</ul>
+<h3 id="turkish_posmodel"><a class="header" href="#turkish_posmodel">turkish_pos.model</a></h3>
+<ul>
+<li><strong>Algorithm</strong>: two-stage segmentation + POS tagging</li>
+<li><strong>Stage-2 feature set</strong>: <code>full</code>, stage 1 with <code>TW</code>, <code>KW1</code> and <code>KW2</code>, 10 epochs</li>
+<li><strong>Word F1 (held-out)</strong>: 99.57% on the Wikipedia sentences of PUD, 99.33% on BOUN</li>
+<li><strong>Tagged Word F1 (held-out)</strong>: 83.88% on the Wikipedia sentences of PUD, 90.26%
+on BOUN</li>
+<li><strong>File size</strong>: ~4.5 MB</li>
+<li><strong>Details</strong>: see <a href="../pre-trained-models.html#turkish_posmodel">Pre-trained Models</a></li>
+</ul>
+<p>Looking the known words up takes time. On <code>resources/kutuk.txt</code>, and without loading the
+model, <code>turkish.model</code> takes 1.45 times the instructions of the same model without its <code>KW1</code>
+and <code>KW2</code> features, and <code>turkish_pos.model</code> 1.26 times.</p>
+<h2 id="build-the-models"><a class="header" href="#build-the-models">Build the Models</a></h2>
+<p>These steps make <code>turkish.model</code> and <code>turkish_pos.model</code> from the treebanks, the same
+files as the bundled ones. Paste the commands into one shell, from the top: later ones
+use the variables that earlier ones set. All the files they make go to <code>data/turkish</code>,
+which git ignores. The two trainings of step 4 use about 250 MB and 440 MB of memory.</p>
+<h3 id="1-get-litsea"><a class="header" href="#1-get-litsea">1. Get Litsea</a></h3>
+<p>You need git, bash and <a href="../getting-started/installation.html#prerequisites">Rust</a>.
+If you have done this for another language, skip it and go on in the directory
+of your clone:</p>
+<pre><code class="language-sh">git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+</code></pre>
+<h3 id="2-fetch-the-data"><a class="header" href="#2-fetch-the-data">2. Fetch the Data</a></h3>
+<p>This fetches the four treebanks, from UD release r2.19:</p>
+<pre><code class="language-sh">boun=$(bash scripts/corpus/download_udtreebank.sh -l tr -o data/turkish)
+framenet=$(bash scripts/corpus/download_udtreebank.sh -l tr-framenet -o data/turkish)
+tourism=$(bash scripts/corpus/download_udtreebank.sh -l tr-tourism -o data/turkish)
+pud=$(bash scripts/corpus/download_udtreebank.sh -l tr-pud -o data/turkish)
+</code></pre>
+<h3 id="3-make-the-corpus"><a class="header" href="#3-make-the-corpus">3. Make the Corpus</a></h3>
+<p><a href="../litsea-cli/corpus.html#corpus-convert"><code>litsea corpus convert -l turkish</code></a> cuts the words
+<a href="#one-way-to-cut">in one way</a>. For BOUN, <a href="../litsea-cli/corpus.html#corpus-augment"><code>litsea corpus augment</code></a> adds sentences for abbreviations and
+changes some of the numbers (see <a href="#abbreviations-ordinals-and-numbers">Abbreviations, Ordinals and
+Numbers</a>), and <a href="../litsea-cli/corpus.html#corpus-join"><code>litsea corpus join</code></a> joins some of the sentences into one line. Of
+the others, FrameNet is used with all its splits, Tourism with its train split, and PUD
+with its news, without the Wikipedia sentences that the models are scored on:</p>
+<pre><code class="language-sh">litsea corpus convert -l turkish "$boun" data/turkish/boun.tsv
+litsea corpus augment -l turkish data/turkish/boun.tsv data/turkish/augmented.tsv
+litsea corpus join data/turkish/augmented.tsv data/turkish/corpus1.tsv
+awk '/^# sent_id/ { news = / = n/ } news' "$pud" &gt; data/turkish/pud_news.conllu
+litsea corpus convert -l turkish "$(dirname "$framenet")"/*.conllu "$tourism" data/turkish/pud_news.conllu data/turkish/others.tsv
+litsea corpus join data/turkish/others.tsv data/turkish/corpus2.tsv
+</code></pre>
+<h3 id="4-train-the-models"><a class="header" href="#4-train-the-models">4. Train the Models</a></h3>
+<p>The first command makes the segmentation model, the second the model that also
+tags the words:</p>
+<pre><code class="language-sh">litsea train -l turkish --epochs 10 --tag-free data/turkish/corpus1.tsv data/turkish/corpus2.tsv data/turkish/turkish.model
+litsea train -l turkish --pos --epochs 10 --stage2-features full data/turkish/corpus1.tsv data/turkish/corpus2.tsv data/turkish/turkish_pos.model
+</code></pre>
+<h3 id="5-segment-a-text"><a class="header" href="#5-segment-a-text">5. Segment a Text</a></h3>
+<p>The output is that of the <a href="#example">Example</a>:</p>
+<pre><code class="language-sh">echo "Dün evdeki kitabı okuyordum, çok güzeldi." | litsea segment data/turkish/turkish.model
+echo "Dün evdeki kitabı okuyordum, çok güzeldi." | litsea segment data/turkish/turkish_pos.model
+</code></pre>
+<h2 id="license-of-the-training-data"><a class="header" href="#license-of-the-training-data">License of the Training Data</a></h2>
+<p>UD Turkish-BOUN, UD Turkish-FrameNet and UD Turkish-Tourism are licensed under CC BY-SA 4.0,
+and UD Turkish-PUD under CC BY-SA 3.0. The texts of BOUN are from the Turkish National
+Corpus, whose own terms were not read. Only the Wikipedia sentences of PUD are in this
+repository. See <a href="../license.html#turkish-training-data-cc-by-sa-40-and-cc-by-sa-30">License</a>.</p>
+<h2 id="example"><a class="header" href="#example">Example</a></h2>
+<pre><code class="language-sh">echo "Dün evdeki kitabı okuyordum, çok güzeldi." | litsea segment ./models/turkish.model
+# Dün   evde ki   kitabı   okuyordum ,   çok   güzel di .
+
+echo "Dün evdeki kitabı okuyordum, çok güzeldi." | litsea segment ./models/turkish_pos.model
+# Dün/NOUN  /X evde/NOUN ki/PART  /X kitabı/NOUN  /X okuyordum/VERB ,/PUNCT  /X çok/ADV  /X güzel/ADJ di/AUX ./PUNCT
+</code></pre>
+<p><code>güzeldi</code> (was beautiful) is two words, and <code>okuyordum</code> (I was reading) is one.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../language-support/hebrew.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../language-support/romanian.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../language-support/hebrew.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../language-support/romanian.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../mermaid-eefea253.min.js"></script>
+        <script src="../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

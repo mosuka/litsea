@@ -1,0 +1,542 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Marathi - Litsea Documentation</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Documentation for Litsea - a compact word segmentation and POS tagging library in Rust">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-63300a29.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-cebdb798.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/src/language-support/marathi.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="marathi"><a class="header" href="#marathi">Marathi</a></h1>
+<p>Litsea supports Marathi (मराठी) word segmentation and POS tagging, trained on the two treebanks of
+Marathi in Universal Dependencies r2.19 and on sentences of the Marathi Wikipedia and of Tatoeba that
+a language model tagged (issue #455). The language is <code>Language::Marathi</code>, named <code>marathi</code> or, by its
+ISO 639-1 code, <code>mr</code>.</p>
+<p>Marathi is written in the Devanagari script, with spaces between words. Case endings and
+postpositions are written together with the word (<code>पुण्यात</code>, in Pune), and both are one word here, as
+in the treebanks. So what a space does not show is only where a mark is a part of a word: the period
+of <code>डॉ.</code> (Dr.) is, and that of the end of a sentence is not. What the models add is above all the tags.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Training data</th><th style="text-align: right">Lines</th><th style="text-align: right">Words</th><th>Tags</th></tr>
+</thead>
+<tbody>
+<tr><td>UD Marathi-CMUPAN: agriculture, news, drama, travel</td><td style="text-align: right">7,586</td><td style="text-align: right">93,531</td><td>From the treebank, <a href="#the-tags-of-the-treebanks">with changes</a></td></tr>
+<tr><td>UD Marathi-UFAL: stories for children</td><td style="text-align: right">373</td><td style="text-align: right">2,730</td><td>From the treebank</td></tr>
+<tr><td>Marathi Wikipedia, 20,000 sentences and 1,000 headings</td><td style="text-align: right">21,000</td><td style="text-align: right">418,576</td><td>By a <a href="#tagged-text">language model</a></td></tr>
+<tr><td>Tatoeba</td><td style="text-align: right">5,000</td><td style="text-align: right">34,746</td><td>By the same language model</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="what-is-a-word"><a class="header" href="#what-is-a-word">What Is a Word</a></h2>
+<ul>
+<li>A <strong>mark</strong> is a word: <code>आहे</code> <code>.</code>, <code>“</code> <code>हो</code> <code>”</code>, <code>(</code> <code>भारत</code> <code>)</code>. Two or more hyphens or periods in a
+row (<code>--</code>, <code>...</code>) are one word.</li>
+<li>A <strong>hyphen</strong> and a dash are words, also in a compound (<code>आई</code> <code>-</code> <code>वडील</code>, parents) and in a range
+(<code>१९९०</code> <code>-</code> <code>२०००</code>).</li>
+<li>A <strong>case ending</strong> or a postposition is a part of its word (<code>पुण्यात</code>, in Pune; <code>त्याच्या</code>, his). It is a
+word after a quotation mark (<code>‘</code> <code>सकाळ</code> <code>’</code> <code>ला</code>, to <em>Sakal</em>).</li>
+<li>An <strong>abbreviation</strong> keeps its periods: <code>डॉ.</code>, <code>कि.मी.</code> (km), <code>इ.स.</code> (AD), <code>पु.ल.</code> (P. L.), also
+with an ending (<code>कि.मी.च्या</code>).</li>
+<li>A <strong>number</strong> keeps what is inside it and what is written together with it: <code>१.५</code>, <code>१२,०००</code>, <code>१०:३०</code>,
+<code>५०%</code>, <code>१९९०मध्ये</code> (in 1990), <code>१२वी</code> (12th).</li>
+<li>A <strong>currency sign</strong> is a word: <code>₹</code> <code>५००</code>.</li>
+<li>A <strong>colon typed for the visarga</strong> (<code>ः</code>) is a part of its word: <code>स्वत:</code> for <code>स्वतः</code> (oneself).</li>
+</ul>
+<h2 id="the-tags-of-the-treebanks"><a class="header" href="#the-tags-of-the-treebanks">The Tags of the Treebanks</a></h2>
+<p>UD Marathi-CMUPAN is the larger treebank. It has a space on both sides of every mark, in some places
+cuts an abbreviation from its period or a number at its decimal point, and leaves quotation marks and hyphens
+inside some words. In small words, its tags are not those of UD Marathi-UFAL. <a href="../litsea-cli/corpus.html#corpus-convert"><code>litsea corpus convert -l marathi</code></a> puts the marks in their places, cuts the words as above,
+and gives them the tags that UD means for them, which are those of UFAL:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Words</th><th>CMUPAN</th><th>Here</th><th style="text-align: right">Tags changed in the train split</th></tr>
+</thead>
+<tbody>
+<tr><td><code>आणि</code>, <code>व</code>, <code>किंवा</code>, <code>पण</code> and other conjunctions</td><td><code>SCONJ</code></td><td><code>CCONJ</code></td><td style="text-align: right">2,245</td></tr>
+<tr><td><code>या</code>, <code>हा</code>, <code>त्या</code> (this, that) before a noun</td><td><code>PRON</code>, <code>ADP</code></td><td><code>DET</code></td><td style="text-align: right">1,624</td></tr>
+<tr><td><code>आहे</code>, <code>होते</code>, <code>नाही</code> and other finite forms of “to be”</td><td><code>AUX</code>, <code>VERB</code>, <code>PART</code>, <code>ADV</code></td><td><code>AUX</code></td><td style="text-align: right">1,079</td></tr>
+<tr><td><code>यांचा</code>, <code>यांच्या</code> after a name</td><td><code>ADP</code>, <code>PRON</code></td><td><code>PRON</code></td><td style="text-align: right">578</td></tr>
+<tr><td><code>सर्वात</code>, <code>खूप</code>, <code>अत्यंत</code> (most, very) before an adjective</td><td><code>PART</code>, <code>DET</code>, <code>ADJ</code></td><td><code>ADV</code></td><td style="text-align: right">283</td></tr>
+<tr><td><code>येथे</code> (here), <code>सुमारे</code> (about), <code>कसे</code> (how)</td><td><code>PRON</code>, <code>ADP</code>, <code>PART</code></td><td><code>ADV</code></td><td style="text-align: right">196</td></tr>
+<tr><td>numbers, and ordinal numbers (<code>१२वी</code>)</td><td><code>NUM</code>, <code>NOUN</code>, <code>ADJ</code></td><td><code>NUM</code>, and <code>ADJ</code></td><td style="text-align: right">103</td></tr>
+<tr><td>titles (<code>श्री.</code>, <code>डॉ.</code>)</td><td><code>PROPN</code>, <code>ADJ</code>, <code>NOUN</code></td><td><code>PROPN</code></td><td style="text-align: right">102</td></tr>
+</tbody>
+</table>
+</div>
+<p>30 of its 7,616 sentences have a word that is tagged as a mark. They are left out, since nothing tells
+what the word is. UFAL cuts some words from their endings (<code>त्या</code> <code>च्या</code>), and the command joins them.</p>
+<p>Some differences stay. <code>एक</code> (one, a) is a <code>NUM</code> in CMUPAN and a <code>DET</code> in UFAL, and CMUPAN has no
+<code>INTJ</code>.</p>
+<h2 id="tagged-text"><a class="header" href="#tagged-text">Tagged Text</a></h2>
+<p>The treebanks have few of the forms that other texts have, such as Latin words, and many words are in
+neither: a word of Marathi has many forms, since its endings are written together with it. So litsea
+has two files of its own, <code>resources/train/marathi_wikipedia.tsv</code> and <code>marathi_tatoeba.tsv</code>, made in
+three steps by <code>scripts/corpus/corpus_marathi.py</code>:</p>
+<ol>
+<li><strong>Choose</strong>: sentences of the Marathi Wikipedia of December 1, 2026, are cut into words by rules. Of
+500,933 sentences, 20,000 are taken: first some for each form that the treebanks have seldom, such as
+abbreviations, ranges and Latin words, and then those with words that the choice does not have yet.
+1,000 headings show how a line ends without a mark. 5,000 sentences of
+<a href="https://tatoeba.org/">Tatoeba</a> are chosen by their words as well. They have the first and the second person,
+which an encyclopedia lacks.</li>
+<li><strong>Train a tagger</strong>: <a href="https://huggingface.co/google/muril-base-cased">MuRIL</a> (Apache License 2.0), a
+language model for the languages of India, learns the tags of the train splits of both treebanks,
+three times with other random numbers.</li>
+<li><strong>Tag</strong>: each word gets the tag that is the most likely in the mean of the three. Marks, numbers and
+some abbreviations get theirs by rule.</li>
+</ol>
+<p>On the dev split of CMUPAN, the three taggers give 95.3% of the words the tag of the treebank. The tags
+have the errors of these taggers, and where they are wrong often, so are the models.</p>
+<p>All scores on dev splits in this page are on sentences that neither the models nor the taggers have seen. 26
+of the 986 sentences of the dev split of CMUPAN are in its train split, too, and are left out, which leaves
+960. UFAL has only 46, with 400 words:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Training data</th><th style="text-align: right">CMUPAN: Word F1</th><th style="text-align: right">Tagged Word F1</th><th style="text-align: right">UFAL: Tagged Word F1</th><th style="text-align: right">Size</th></tr>
+</thead>
+<tbody>
+<tr><td>The two treebanks</td><td style="text-align: right">99.92%</td><td style="text-align: right">88.66%</td><td style="text-align: right">82.75%</td><td style="text-align: right">4.5 MB</td></tr>
+<tr><td>and the Wikipedia</td><td style="text-align: right">99.88%</td><td style="text-align: right">90.80%</td><td style="text-align: right">84.75%</td><td style="text-align: right">14.4 MB</td></tr>
+<tr><td>and Tatoeba (the bundled model)</td><td style="text-align: right">99.88%</td><td style="text-align: right">90.90%</td><td style="text-align: right">86.25%</td><td style="text-align: right">14.8 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>With 10,000 sentences of the Wikipedia, the score on CMUPAN is 90.04% and the model has 10.3 MB. With 40,000, they
+are 91.23% and 21.2 MB. 10,000 sentences of Tatoeba give 90.96%, and the model has 14.9 MB.</p>
+<p>The score on UFAL depends on which sentences of the Wikipedia are chosen. Three other choices of 20,000, made
+with other random numbers, gave 86.8%, 87.4% and 86.7% there, and 90.8%, 90.9% and 90.9% on CMUPAN. The
+bundled choice gives 86.1% and 90.9%. These are means of four trainings with the sentences in another
+order.</p>
+<p>What the sentences do for the forms that the treebanks hardly have, as the share of the words that are cut
+as the rules cut them, in 13,926 other lines of the Marathi Wikipedia. The rules also cut the training
+sentences, so this says how well the models learned them:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Places</th><th style="text-align: right">Number</th><th style="text-align: right">Treebanks alone</th><th style="text-align: right"><code>marathi.model</code></th><th style="text-align: right"><code>marathi_pos.model</code></th></tr>
+</thead>
+<tbody>
+<tr><td>Abbreviations (<code>डॉ.</code>)</td><td style="text-align: right">723</td><td style="text-align: right">88.2%</td><td style="text-align: right">98.5%</td><td style="text-align: right">98.3%</td></tr>
+<tr><td>Abbreviations of several parts (<code>कि.मी.</code>)</td><td style="text-align: right">1,137</td><td style="text-align: right">92.2%</td><td style="text-align: right">99.0%</td><td style="text-align: right">99.1%</td></tr>
+<tr><td>A colon for the visarga (<code>स्वत:</code>)</td><td style="text-align: right">39</td><td style="text-align: right">84.6%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>Latin words</td><td style="text-align: right">664</td><td style="text-align: right">74.7%</td><td style="text-align: right">98.5%</td><td style="text-align: right">98.9%</td></tr>
+<tr><td>Numbers with an ending (<code>१९९०मध्ये</code>)</td><td style="text-align: right">535</td><td style="text-align: right">99.3%</td><td style="text-align: right">99.8%</td><td style="text-align: right">99.8%</td></tr>
+<tr><td>Numbers with a period (<code>१.५</code>)</td><td style="text-align: right">220</td><td style="text-align: right">95.5%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>Numbers with a comma (<code>१२,०००</code>)</td><td style="text-align: right">244</td><td style="text-align: right">89.3%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>Numbers with a colon (<code>१०:३०</code>)</td><td style="text-align: right">33</td><td style="text-align: right">97.0%</td><td style="text-align: right">97.0%</td><td style="text-align: right">97.0%</td></tr>
+<tr><td>Percentages (<code>५०%</code>)</td><td style="text-align: right">138</td><td style="text-align: right">97.8%</td><td style="text-align: right">99.3%</td><td style="text-align: right">99.3%</td></tr>
+<tr><td>Quotation marks</td><td style="text-align: right">2,399</td><td style="text-align: right">99.6%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>Hyphens and dashes</td><td style="text-align: right">2,277</td><td style="text-align: right">96.4%</td><td style="text-align: right">99.8%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>Endings after a quotation mark (<code>‘सकाळ’ला</code>)</td><td style="text-align: right">156</td><td style="text-align: right">98.1%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>Periods inside the line</td><td style="text-align: right">19</td><td style="text-align: right">94.7%</td><td style="text-align: right">94.7%</td><td style="text-align: right">94.7%</td></tr>
+<tr><td>Periods at the end</td><td style="text-align: right">13,193</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>All words</td><td style="text-align: right">267,662</td><td style="text-align: right">99.5%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="errors-that-are-left"><a class="header" href="#errors-that-are-left">Errors That Are Left</a></h2>
+<p>On the 960 sentences of the dev split of CMUPAN, <code>marathi_pos.model</code> gives 1,013 of 11,280 words (9.0%)
+another tag than the treebank. Of the 1,207 words that are not in the training text, 68% have the tag of the
+treebank.</p>
+<ul>
+<li><strong><code>NOUN</code> and <code>PROPN</code></strong>: 460 words. Devanagari has no capital letters, and many names are common nouns
+as well: <code>विजय</code> (victory, Vijay), <code>प्रकाश</code> (light, Prakash).</li>
+<li><strong><code>ADJ</code> and <code>NOUN</code></strong>: 107 words.</li>
+<li><strong><code>VERB</code> and <code>NOUN</code></strong>: 68 words.</li>
+<li><strong><code>VERB</code> and <code>AUX</code></strong>: 48 words. <code>आले</code>, <code>गेले</code> and <code>जात</code> are verbs by themselves (came, went, going) and
+auxiliaries after another verb.</li>
+<li><strong><code>DET</code> and <code>PRON</code></strong>: 39 words. <code>हे</code>, <code>ही</code> and <code>हा</code> (this) are a <code>DET</code> before their noun, also when other words
+are between the two.</li>
+</ul>
+<p>In these places, both models cut words otherwise than the rules <a href="#what-is-a-word">above</a>. The numbers are
+from sentences of the Wikipedia that are not in the training text. Of their 267,662 words,
+<code>marathi.model</code> cuts 119 otherwise and <code>marathi_pos.model</code> 91:</p>
+<ul>
+<li><strong>An abbreviation before a name without a space</strong> (<code>एस.पी.सिंह</code>): the two become one word in 14 of 63
+places.</li>
+<li><strong>An abbreviation that is also a word</strong>: the period is cut from <code>न्या.</code> (Justice, before the name of a
+judge), since <code>न्या</code> is a form of “to take”.</li>
+<li><strong>An abbreviation with a space inside</strong> (<code>इ. स.</code>) is two words, as its space says.</li>
+<li><strong>Web addresses</strong> are cut at their marks.</li>
+</ul>
+<p>The <a href="#user-dictionary">user dictionary</a> keeps a registered abbreviation such as <code>न्या.</code> whole.</p>
+<h2 id="character-types"><a class="header" href="#character-types">Character Types</a></h2>
+<p>Marathi has the character types of <a href="hindi.html#character-types">Hindi</a>: English’s seven codes, with
+letters, vowel signs and the two joiners of the Devanagari script as <code>A</code> and its digits as <code>N</code>. The
+letters that Hindi does not have (<code>ळ</code>, the <code>ऱ</code> of <code>दुसऱ्या</code>, the <code>ॲ</code> of <code>ॲप</code>) are <code>A</code> as well.</p>
+<p>Some letters can be written in two ways, such as <code>ॲ</code> and <code>अॅ</code>, or the eyelash ra of <code>दुसऱ्या</code> with a joiner. The
+segmenter changes neither into the other, and the training sentences have both.</p>
+<h2 id="user-dictionary"><a class="header" href="#user-dictionary">User Dictionary</a></h2>
+<p>A word of the <a href="../litsea-cli/segment.html#user-dictionary---user-words">user dictionary</a> applies
+where it starts and ends at a space or a mark, as in English. An ending is a part of its word: <code>पुणे</code>
+does not apply in <code>पुणेकर</code>. It joins what the models cut: with <code>आई-वडील</code> registered, it is one word.</p>
+<h2 id="how-the-settings-were-chosen"><a class="header" href="#how-the-settings-were-chosen">How the Settings Were Chosen</a></h2>
+<p>The settings were chosen on the dev splits, before the last corrections of the rules that choose and cut the
+text. The numbers here were measured again on the final text. The test splits were used once, to score
+the bundled models.</p>
+<h3 id="segmentation"><a class="header" href="#segmentation">Segmentation</a></h3>
+<p>The models use the base templates alone, as for Hindi. With <code>TW</code>, <code>WD1</code> or both added, the Tagged Word F1
+on CMUPAN changed by 0.01 points, and that on UFAL not at all.</p>
+<h3 id="pos-tagging"><a class="header" href="#pos-tagging">POS Tagging</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Stage-2 features</th><th style="text-align: right">Epochs</th><th style="text-align: right">Tagged Word F1 on CMUPAN</th><th style="text-align: right">on UFAL</th><th style="text-align: right">Size</th></tr>
+</thead>
+<tbody>
+<tr><td><code>full</code></td><td style="text-align: right">10</td><td style="text-align: right">90.90%</td><td style="text-align: right">86.25%</td><td style="text-align: right">14.8 MB</td></tr>
+<tr><td><code>full</code></td><td style="text-align: right">5</td><td style="text-align: right">90.73%</td><td style="text-align: right">86.00%</td><td style="text-align: right">13.5 MB</td></tr>
+<tr><td><code>full</code></td><td style="text-align: right">20</td><td style="text-align: right">90.89%</td><td style="text-align: right">86.25%</td><td style="text-align: right">15.9 MB</td></tr>
+<tr><td><code>balanced</code></td><td style="text-align: right">10</td><td style="text-align: right">90.08%</td><td style="text-align: right">83.50%</td><td style="text-align: right">14.7 MB</td></tr>
+<tr><td><code>fast</code></td><td style="text-align: right">10</td><td style="text-align: right">90.12%</td><td style="text-align: right">84.00%</td><td style="text-align: right">14.7 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>The bundled model has <code>full</code> at 10 epochs, like those of the other languages. The treebanks are in the corpus
+three times. Once gave 90.61% on CMUPAN and 86.50% on UFAL, and five times 90.88% and 86.00%.</p>
+<h2 id="pre-trained-models"><a class="header" href="#pre-trained-models">Pre-trained Models</a></h2>
+<p>Both models are trained on the sentences above, the treebanks three times, and some of the lines
+joined into one (37,847 lines). They are scored with <code>litsea evaluate</code>, space tokens excluded from
+scoring, on the test splits of the two treebanks. “Rule” splits without a model: at spaces, and around
+each character that is not a letter, a sign on a letter or a digit, but not inside a number. “Joined” is
+the Word F1 of <code>marathi.model</code> with up to five sentences per line.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Test data</th><th style="text-align: right">Sentences</th><th style="text-align: right">Rule</th><th style="text-align: right"><code>marathi.model</code> Word F1</th><th style="text-align: right">Joined</th><th style="text-align: right"><code>marathi_pos.model</code> Word F1</th><th style="text-align: right">Tagged Word F1</th></tr>
+</thead>
+<tbody>
+<tr><td>UFAL: stories for children</td><td style="text-align: right">47</td><td style="text-align: right">100.00%</td><td style="text-align: right">100.00%</td><td style="text-align: right">100.00%</td><td style="text-align: right">100.00%</td><td style="text-align: right">87.77%</td></tr>
+<tr><td>CMUPAN: agriculture, news, drama, travel</td><td style="text-align: right">990</td><td style="text-align: right">98.27%</td><td style="text-align: right">99.88%</td><td style="text-align: right">99.84%</td><td style="text-align: right">99.89%</td><td style="text-align: right">90.88%</td></tr>
+</tbody>
+</table>
+</div>
+<p>The test split of UFAL is small, and one word is 0.27 points of these numbers. That of CMUPAN has sentences
+of its train split, too. They are left out here. Its text is not in this repository (see
+<a href="../license.html#marathi-training-data-cc-by-sa-40-cc-by-20-fr">License</a>), and these commands make the
+file of the second row:</p>
+<pre><code class="language-sh">cmupan=$(bash scripts/corpus/download_udtreebank.sh -l mr -o data/marathi)
+litsea corpus convert -l marathi "$cmupan" data/marathi/cmupan.tsv
+litsea corpus convert -l marathi "${cmupan/-train/-test}" data/marathi/cmupan_test_all.tsv
+awk '{ text = $0; gsub(/\/[A-Z]+(\t|$)|[[:punct:][:space:]]/, "", text) } NR == FNR { train[text]; next } !(text in train)' \
+  data/marathi/cmupan.tsv data/marathi/cmupan_test_all.tsv &gt; data/marathi/cmupan_test.tsv
+litsea evaluate models/marathi_pos.model data/marathi/cmupan_test.tsv
+</code></pre>
+<p>The file of the first row is <code>resources/eval/marathi_ufal_test.tsv</code>. None of its sentences is in the
+training text.</p>
+<h3 id="marathimodel"><a class="header" href="#marathimodel">marathi.model</a></h3>
+<ul>
+<li><strong>Training corpus</strong>: the train splits of UD Marathi-CMUPAN and UD Marathi-UFAL, three times, 21,000
+lines of the Marathi Wikipedia and 5,000 of Tatoeba, some of them joined (37,847 lines,
+space-preserving TSV corpus)</li>
+<li><strong>Training options</strong>: <code>--tag-free</code>, 10 epochs of Averaged Perceptron training, collapsed to one
+weight per feature, not pruned (3,359 features) – see <a href="#build-the-models">Build the
+Models</a></li>
+<li><strong>Word F1 (held-out)</strong>: 100.00% (precision 100.00%, recall 100.00%)</li>
+<li><strong>Boundary F1 (held-out)</strong>: 100.00%</li>
+<li><strong>File size</strong>: ~93 KB</li>
+</ul>
+<h3 id="marathi_posmodel"><a class="header" href="#marathi_posmodel">marathi_pos.model</a></h3>
+<ul>
+<li><strong>Algorithm</strong>: two-stage segmentation + POS tagging</li>
+<li><strong>Stage-2 feature set</strong>: <code>full</code>, 10 epochs</li>
+<li><strong>Word F1 (held-out)</strong>: 100.00%</li>
+<li><strong>Tagged Word F1 (held-out)</strong>: 87.77%</li>
+<li><strong>File size</strong>: ~14.8 MB</li>
+<li><strong>Details</strong>: see <a href="../pre-trained-models.html#marathi_posmodel">Pre-trained Models</a></li>
+</ul>
+<h2 id="build-the-models"><a class="header" href="#build-the-models">Build the Models</a></h2>
+<p>These steps make <code>marathi.model</code> and <code>marathi_pos.model</code> from the treebanks and the tagged sentences in
+this repository, the same files as the bundled ones. Paste the commands into one shell, from the top: later
+ones use the variables that earlier ones set. All the files they make go to <code>data/marathi</code>, which git
+ignores. The two trainings of step 4 use about 0.5 GB and 0.9 GB of memory.</p>
+<h3 id="1-get-litsea"><a class="header" href="#1-get-litsea">1. Get Litsea</a></h3>
+<p>You need git, bash and <a href="../getting-started/installation.html#prerequisites">Rust</a>.
+If you have done this for another language, skip it and go on in the directory
+of your clone:</p>
+<pre><code class="language-sh">git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+</code></pre>
+<h3 id="2-fetch-the-data"><a class="header" href="#2-fetch-the-data">2. Fetch the Data</a></h3>
+<p>This fetches the two treebanks, from UD release r2.19:</p>
+<pre><code class="language-sh">cmupan=$(bash scripts/corpus/download_udtreebank.sh -l mr -o data/marathi)
+ufal=$(bash scripts/corpus/download_udtreebank.sh -l mr-ufal -o data/marathi)
+</code></pre>
+<h3 id="3-make-the-corpus"><a class="header" href="#3-make-the-corpus">3. Make the Corpus</a></h3>
+<p><a href="../litsea-cli/corpus.html#corpus-convert"><code>litsea corpus convert</code></a> cuts and tags the words of the treebanks as
+<a href="#the-tags-of-the-treebanks">above</a>. The treebanks are then put into the corpus three times, before the
+tagged sentences, and <a href="../litsea-cli/corpus.html#corpus-join"><code>litsea corpus join</code></a> joins some of the
+sentences into one line:</p>
+<pre><code class="language-sh">litsea corpus convert -l marathi "$cmupan" data/marathi/cmupan.tsv
+litsea corpus convert -l marathi "$ufal" data/marathi/ufal.tsv
+for _ in 1 2 3; do cat data/marathi/cmupan.tsv data/marathi/ufal.tsv; done &gt; data/marathi/sentences.tsv
+cat resources/train/marathi_wikipedia.tsv resources/train/marathi_tatoeba.tsv &gt;&gt; data/marathi/sentences.tsv
+litsea corpus join data/marathi/sentences.tsv data/marathi/corpus.tsv
+</code></pre>
+<h3 id="4-train-the-models"><a class="header" href="#4-train-the-models">4. Train the Models</a></h3>
+<p>The first command makes the segmentation model, the second the model that also
+tags the words:</p>
+<pre><code class="language-sh">litsea train -l marathi --epochs 10 --tag-free data/marathi/corpus.tsv data/marathi/marathi.model
+litsea train -l marathi --pos --epochs 10 --stage2-features full data/marathi/corpus.tsv data/marathi/marathi_pos.model
+</code></pre>
+<h3 id="5-segment-a-text"><a class="header" href="#5-segment-a-text">5. Segment a Text</a></h3>
+<p>The output is that of the <a href="#example">Example</a>:</p>
+<pre><code class="language-sh">echo "डॉ. पाटील यांनी काल पुण्यात आई-वडिलांना एक पुस्तक दिले." | litsea segment data/marathi/marathi.model
+echo "डॉ. पाटील यांनी काल पुण्यात आई-वडिलांना एक पुस्तक दिले." | litsea segment data/marathi/marathi_pos.model
+</code></pre>
+<h2 id="make-the-tagged-sentences"><a class="header" href="#make-the-tagged-sentences">Make the Tagged Sentences</a></h2>
+<p><code>resources/train/marathi_wikipedia.tsv</code> and <code>marathi_tatoeba.tsv</code> are in the repository, so the steps above
+do not need this. To make such files again, or others, <code>scripts/corpus/corpus_marathi.py</code> needs a dump of the
+Marathi Wikipedia, an export of Tatoeba, PyTorch, Transformers and MuRIL. Training the taggers and tagging
+took about half an hour without a GPU, on a processor with 32 threads. On another machine, a few tags can differ.
+<a href="https://github.com/mosuka/litsea/blob/main/resources/train/README.md"><code>resources/train/README.md</code></a>
+has the commands.</p>
+<h2 id="license-of-the-training-data"><a class="header" href="#license-of-the-training-data">License of the Training Data</a></h2>
+<p>Both treebanks and the text of the Marathi Wikipedia are licensed under CC BY-SA 4.0, and the text of Tatoeba
+under CC BY 2.0 FR. See <a href="../license.html#marathi-training-data-cc-by-sa-40-cc-by-20-fr">License</a>, also for
+what could not be found out about the text of UD Marathi-CMUPAN.</p>
+<h2 id="example"><a class="header" href="#example">Example</a></h2>
+<pre><code class="language-sh">echo "डॉ. पाटील यांनी काल पुण्यात आई-वडिलांना एक पुस्तक दिले." | litsea segment ./models/marathi.model
+# डॉ.   पाटील   यांनी   काल   पुण्यात   आई - वडिलांना   एक   पुस्तक   दिले .
+
+echo "डॉ. पाटील यांनी काल पुण्यात आई-वडिलांना एक पुस्तक दिले." | litsea segment ./models/marathi_pos.model
+# डॉ./PROPN  /X पाटील/PROPN  /X यांनी/PRON  /X काल/NOUN  /X पुण्यात/PROPN  /X आई/NOUN -/PUNCT वडिलांना/NOUN  /X एक/NUM  /X पुस्तक/NOUN  /X दिले/VERB ./PUNCT
+</code></pre>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../language-support/afrikaans.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../language-support/polish.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../language-support/afrikaans.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../language-support/polish.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../mermaid-eefea253.min.js"></script>
+        <script src="../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

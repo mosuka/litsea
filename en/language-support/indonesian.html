@@ -1,0 +1,644 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Indonesian - Litsea Documentation</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Documentation for Litsea - a compact word segmentation and POS tagging library in Rust">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-63300a29.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-cebdb798.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/src/language-support/indonesian.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="indonesian"><a class="header" href="#indonesian">Indonesian</a></h1>
+<p>Litsea supports Indonesian (Bahasa Indonesia) word segmentation and POS
+tagging, trained on three treebanks of Universal Dependencies r2.19
+(issue #444). The language is <code>Language::Indonesian</code>, named <code>indonesian</code> or, by
+its ISO 639-1 code, <code>id</code>.</p>
+<p>Indonesian is written with spaces between words, so most boundaries are given.
+The model decides the others: around punctuation, and inside the strings that
+are two words, such as <code>rumahnya</code> (his house), which is <code>rumah</code> and <code>nya</code>.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Treebank</th><th>Text</th><th style="text-align: right">Train sentences</th><th style="text-align: right">Train words</th></tr>
+</thead>
+<tbody>
+<tr><td>UD Indonesian-GSD, the train split</td><td>Mostly like Wikipedia</td><td style="text-align: right">4,482</td><td style="text-align: right">97,602</td></tr>
+<tr><td>UD Indonesian-CSUI, the train split</td><td>News, mostly on the economy</td><td style="text-align: right">656</td><td style="text-align: right">18,222</td></tr>
+<tr><td>UD Indonesian-PUD, the news</td><td>News, translated</td><td style="text-align: right">500</td><td style="text-align: right">9,416</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="what-is-a-word"><a class="header" href="#what-is-a-word">What Is a Word</a></h2>
+<p>The models follow the treebanks:</p>
+<ul>
+<li>A <strong>pronoun attached to a word</strong> is a word of its own: <code>rumahnya</code> is <code>rumah</code>
+and <code>nya</code> (his, her, the), <code>ibumu</code> is <code>ibu</code> and <code>mu</code> (your), and <code>ku</code> (my) is
+cut in the same way.</li>
+<li><code>Nya</code> <strong>with a capital</strong>, which stands for God, is cut in the same way: <code>kepadaNya</code> is
+<code>kepada</code> and <code>Nya</code>. For this word, the model decides in front of a <a href="overview.html#capitals-inside-a-word">capital inside a
+word</a>; <code>YouTube</code> is one word all the same.</li>
+<li>So are the <strong>particles</strong> <code>lah</code>, <code>kah</code> and <code>pun</code>: <code>Apakah</code> is <code>Apa</code> and <code>kah</code>,
+<code>Itulah</code> is <code>Itu</code> and <code>lah</code>.</li>
+<li><code>ku</code> (I) and <code>kau</code> (you) <strong>before a verb</strong> are words too: <code>kukatakan</code> (I say)
+is <code>ku</code> and <code>katakan</code>.</li>
+<li><strong>Prefixes and suffixes</strong> stay in their word: <code>membeli</code>, <code>diadakan</code>,
+<code>penjualan</code>, <code>ke-2</code>, <code>1990-an</code>.</li>
+<li>A <strong>word written twice</strong> is one word (<code>anak-anak</code>), and so is a compound with
+a hyphen (<code>pro-Beijing</code>, <code>Asia-Afrika</code>).</li>
+<li>A <strong>range</strong> is three words (<code>2008-2012</code>, <code>Januari-September</code>), and a slash is a
+word of its own (<code>17/8/1945</code>).</li>
+<li>A <strong>number</strong> is one word with its separators: <code>50.000</code>, <code>7,3</code>. The percent sign
+after it is another, and so is the currency before it (<code>Rp50.000</code>).</li>
+<li><code>biasanya</code>, <code>akhirnya</code>, <code>misalnya</code>, <code>maupun</code> and <code>walaupun</code> are mostly whole.</li>
+</ul>
+<p>The treebanks do not agree on some words, and neither do the models: in the
+training data, <code>lainnya</code> is one word in 66 places and two in 8, <code>adanya</code> in 29
+and 14, and <code>meskipun</code> in 33 and 5.</p>
+<p><code>nya</code> is a pronoun (<code>PRON</code>) in 1,507 places of the training data and an article
+(<code>DET</code>) in 351.</p>
+<h2 id="words-that-meet-without-a-space"><a class="header" href="#words-that-meet-without-a-space">Words That Meet Without a Space</a></h2>
+<p>In the training data, 2,248 words start right after a letter of the word before:
+1,825 <code>nya</code>, 221 <code>kah</code>, 86 <code>lah</code>, 44 <code>pun</code>, 34 <code>mu</code>, 30 <code>ku</code>, 6 verbs after <code>ku</code>
+or <code>kau</code>, and 2 others.</p>
+<p>The usual templates read three characters to each side of a gap, which are not
+enough here: the <code>ku</code> of <code>rumahku</code> is a word, and that of <code>buku</code> (book) is not.
+So Indonesian has the template <code>WD1</code>, made for Persian, which reads the whole
+string between two spaces or marks and the place of the gap in it (see <a href="../algorithm/feature-extraction.html#language-specific-features">Feature
+Extraction</a>).</p>
+<p>News and encyclopedia articles have few words of the first and the second
+person. <code>litsea corpus augment -l indonesian</code> therefore adds copies of sentences
+of the corpus with one word changed, 60 of each kind (<code>--attached-words</code>):</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Added</th><th>Made from</th></tr>
+</thead>
+<tbody>
+<tr><td><code>rumahku</code>, <code>rumahmu</code></td><td><code>nya</code> after a noun or a preposition (<code>rumahnya</code>)</td></tr>
+<tr><td><code>kulihat</code>, <code>kaulihat</code> (I see, you see)</td><td>The <code>di</code> of a passive verb (<code>dilihat</code>, is seen)</td></tr>
+<tr><td><code>datanglah</code></td><td>A verb, an adjective or an adverb, or <code>nya</code>, before a space</td></tr>
+</tbody>
+</table>
+</div>
+<p>What they bring was measured on the first five chapters of the novel <em>Azab dan
+Sengsara</em> (1920), against a list, made by hand, of the words that only look like
+one with an attached word, such as <code>buku</code> and <code>adalah</code>. These are places that are
+cut, for segmentation models trained without the held-out sentences
+<a href="#how-the-settings-were-chosen">below</a>, as means over three seeds:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Attached word</th><th style="text-align: right">Places</th><th style="text-align: right">Without the sentences</th><th style="text-align: right">With them</th></tr>
+</thead>
+<tbody>
+<tr><td><code>nya</code></td><td style="text-align: right">1,827</td><td style="text-align: right">97.2%</td><td style="text-align: right">97.0%</td></tr>
+<tr><td><code>lah</code></td><td style="text-align: right">743</td><td style="text-align: right">74.8%</td><td style="text-align: right">80.0%</td></tr>
+<tr><td><code>kah</code></td><td style="text-align: right">173</td><td style="text-align: right">96.5%</td><td style="text-align: right">96.5%</td></tr>
+<tr><td><code>ku</code> (my)</td><td style="text-align: right">230</td><td style="text-align: right">60.0%</td><td style="text-align: right">80.1%</td></tr>
+<tr><td><code>mu</code></td><td style="text-align: right">73</td><td style="text-align: right">74.4%</td><td style="text-align: right">90.4%</td></tr>
+<tr><td><code>ku</code>, <code>kau</code> before a verb</td><td style="text-align: right">78</td><td style="text-align: right">3.9%</td><td style="text-align: right">47.9%</td></tr>
+<tr><td><code>nya</code> and <code>lah</code> together</td><td style="text-align: right">17</td><td style="text-align: right">5.9%</td><td style="text-align: right">29.4%</td></tr>
+<tr><td>All</td><td style="text-align: right">3,141</td><td style="text-align: right">85.8%</td><td style="text-align: right">90.0%</td></tr>
+</tbody>
+</table>
+</div>
+<p>Of 455 places with a word of the list, 10 are cut instead of 1. The scores on
+the held-out sentences, with tags and without, stay within 0.1 points.</p>
+<p>These errors are left:</p>
+<ul>
+<li>Half or more of the <code>ku</code> and <code>kau</code> before a verb stay on it: <code>Kulihat</code> (I see)
+is one word for both models.</li>
+<li><code>nya</code> can stay on a word that the training data do not have, and a form that is
+frequent in literature can stay whole, such as <code>tiadalah</code>, <code>bapaknya</code> and, in some
+places, <code>ibuku</code> (my mother).</li>
+<li>A long word can be cut where it has the letters of an attached one:
+<code>penyalahgunaan</code> (abuse) is <code>penya</code> and <code>lahgunaan</code>.</li>
+</ul>
+<p>A <a href="../litsea-cli/segment.html#user-dictionary---user-words">user dictionary</a> with
+<code>penyalahgunaan</code> keeps it whole.</p>
+<h2 id="the-text-of-the-treebanks"><a class="header" href="#the-text-of-the-treebanks">The Text of the Treebanks</a></h2>
+<p>UD Indonesian-CSUI and UD Indonesian-PUD have the text as it was written. That
+of UD Indonesian-GSD has spaces around its marks, and the period of an
+abbreviation is always a word of its own. <code>litsea corpus augment -l indonesian</code>
+therefore mends it before anything else:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>In the treebank</th><th>In running text</th><th style="text-align: right">In the training data</th><th>What is done</th></tr>
+</thead>
+<tbody>
+<tr><td><code>pro - Beijing</code>, <code>K - pop</code></td><td><code>pro-Beijing</code>, <code>K-pop</code></td><td style="text-align: right">256 words</td><td>The spaces are closed, and the parts are one word, as in the other two treebanks</td></tr>
+<tr><td><code>2008 - 2012</code>, <code>Februari - April</code></td><td><code>2008-2012</code>, <code>Februari-April</code></td><td style="text-align: right">118 ranges</td><td>The spaces are closed, and the two ends stay two words</td></tr>
+<tr><td><code>jiwa / km2</code></td><td><code>jiwa/km2</code></td><td style="text-align: right">122 slashes</td><td>The spaces are closed</td></tr>
+<tr><td><code>95 %</code></td><td><code>95%</code></td><td style="text-align: right">52 signs</td><td>The space is closed</td></tr>
+<tr><td><code>Dr</code> and <code>.</code> as two words</td><td><code>Dr.</code></td><td style="text-align: right">164 places</td><td>The period is put back, for the abbreviations of a table and for initials</td></tr>
+</tbody>
+</table>
+</div>
+<p>A hyphen with spaces between two other words may be a dash, so 201 of them stay
+as they are. Of the 1,156 sentences of the other two treebanks, the mending
+changes one.</p>
+<p>In other text, a hyphen with spaces is mostly a dash. <code>--no-mend</code> leaves the text
+as it is, and should be used for any corpus but these.</p>
+<p>Segmentation models trained without the mending kept 70% of the abbreviations of
+the Indonesian Wikipedia whole instead of 90% (see the next section), and their
+Word F1 on the held-out sentences of GSD <a href="#how-the-settings-were-chosen">below</a>,
+which are mended, was 98.45% instead of 99.14%.</p>
+<h2 id="abbreviations"><a class="header" href="#abbreviations">Abbreviations</a></h2>
+<p>The period that ends a sentence inside a line is cut from its word, and
+abbreviations such as <code>Dr.</code>, <code>Prof.</code>, <code>Tn.</code>, <code>Ny.</code>, <code>H.</code>, <code>Jl.</code>, <code>No.</code> and <code>PT.</code>
+and the initials of a name keep theirs. Ten sentences for each of a table of
+them are added to the training corpus, and as many that end after a word like it,
+if the corpus has one, 1,260 in all (see <a href="../training-guide/preparing-corpus.html#abbreviations">Preparing a
+Corpus</a>). So are 600
+that end with a <a href="../training-guide/preparing-corpus.html#short-names-at-the-end-of-a-sentence">short name</a>.</p>
+<p>In articles of the Indonesian Wikipedia, up to 60 places of each of 43
+abbreviations and of 1,083 short words that end a sentence were looked at. The figures are means over the
+words:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Places</th><th style="text-align: right"><code>indonesian.model</code></th><th style="text-align: right"><code>indonesian_pos.model</code></th></tr>
+</thead>
+<tbody>
+<tr><td>The period belongs to an abbreviation: it is kept</td><td style="text-align: right">91.1%</td><td style="text-align: right">92.6%</td></tr>
+<tr><td>It ends a sentence inside the line: it is cut</td><td style="text-align: right">99.4%</td><td style="text-align: right">99.7%</td></tr>
+</tbody>
+</table>
+</div>
+<p>What the models do not do:</p>
+<ul>
+<li><code>dll.</code> (etc.) is two words, <code>dll</code> and <code>.</code>, as in the treebanks, and
+<code>hlm.</code> (page) and foreign titles such as <code>Rev.</code> and <code>Sgt.</code> lose their period
+too.</li>
+<li><code>indonesian.model</code> can cut a slash on one side only: <code>km/jam</code> is <code>km/</code> and
+<code>jam</code>. It does so in 647 of 5,000 places of the Wikipedia;
+<code>indonesian_pos.model</code>, whose first stage sees its last decisions, in one.</li>
+<li>A range of months is often one word, such as <code>Januari-Maret</code> for both models:
+the training data have 7. Of 172 in the Wikipedia, <code>indonesian.model</code> cuts 67 on
+both sides and <code>indonesian_pos.model</code> 98.</li>
+</ul>
+<h2 id="percent-signs"><a class="header" href="#percent-signs">Percent Signs</a></h2>
+<p>A decimal has a comma, and the treebanks mostly write <code>persen</code> after it: in the
+training data, <code>7,3 persen</code> has 154 places and <code>7,3%</code> 17. In half of the
+sentences, chosen at random, <code>litsea corpus augment</code> writes <code>%</code> for <code>persen</code>,
+without the space (<code>--typeset</code>). That changes 79 sentences.</p>
+<p>Without it, POS models cut the decimal itself in 0.6% of 3,513 places before a
+percent sign in the Wikipedia, and with it in 0.02% (means over twelve seeds, from
+0.0% to 1.4% and from 0.0% to 0.1%). The two bundled models cut none of 704 others.</p>
+<h2 id="character-types"><a class="header" href="#character-types">Character Types</a></h2>
+<p>Indonesian uses the character types of French, English’s seven codes with
+accented letters as letters (<code>latin_char_type_id</code>). English’s types, where they
+are in <code>O</code>, gave the same scores within two standard errors.</p>
+<h2 id="how-the-settings-were-chosen"><a class="header" href="#how-the-settings-were-chosen">How the Settings Were Chosen</a></h2>
+<p>The settings were chosen on sentences that were held out for this: the dev split
+of GSD, mended (559 sentences), every fifth sentence of the train split of CSUI
+(131), which has no dev split, and every second one of the news of PUD (250). The
+models below are trained on the rest, on corpora made with three seeds, and the
+figures are means over the three. The bundled models are trained on the held-out
+sentences of CSUI and PUD too. The text of the Wikipedia and of the novel was
+used for the settings as well. The test splits were used only to score the
+bundled models. A difference is given with the standard error of the paired
+difference over the sentences (SE). These figures, and those of the attached words
+and the mending above, are from before the sentences with short names were added
+(issue #536).</p>
+<h3 id="segmentation"><a class="header" href="#segmentation">Segmentation</a></h3>
+<p>Word F1. “Joined” is all three with some sentences in one line, “No space” the F1
+of the boundaries between two letters or digits in GSD (234 places), and “Novel”
+the share of the 3,141 places above that are cut:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Templates</th><th style="text-align: right">Epochs</th><th style="text-align: right">GSD</th><th style="text-align: right">CSUI</th><th style="text-align: right">PUD</th><th style="text-align: right">Joined</th><th style="text-align: right">No space</th><th style="text-align: right">Novel</th><th style="text-align: right">Size</th></tr>
+</thead>
+<tbody>
+<tr><td>Base only</td><td style="text-align: right">20</td><td style="text-align: right">98.56%</td><td style="text-align: right">98.75%</td><td style="text-align: right">98.96%</td><td style="text-align: right">98.67%</td><td style="text-align: right">83.5%</td><td style="text-align: right">79.5%</td><td style="text-align: right">0.08 MB</td></tr>
+<tr><td>With <code>TW</code></td><td style="text-align: right">20</td><td style="text-align: right">99.02%</td><td style="text-align: right">99.42%</td><td style="text-align: right">99.30%</td><td style="text-align: right">99.14%</td><td style="text-align: right">90.5%</td><td style="text-align: right">87.2%</td><td style="text-align: right">0.22 MB</td></tr>
+<tr><td>With <code>TW</code> and <code>QW</code></td><td style="text-align: right">20</td><td style="text-align: right">99.06%</td><td style="text-align: right">99.43%</td><td style="text-align: right">99.29%</td><td style="text-align: right">99.18%</td><td style="text-align: right">91.1%</td><td style="text-align: right">87.9%</td><td style="text-align: right">0.37 MB</td></tr>
+<tr><td>With <code>TW</code> and <code>WD1</code></td><td style="text-align: right">10</td><td style="text-align: right">99.13%</td><td style="text-align: right">99.32%</td><td style="text-align: right">99.37%</td><td style="text-align: right">99.21%</td><td style="text-align: right">92.5%</td><td style="text-align: right">89.8%</td><td style="text-align: right">0.26 MB</td></tr>
+<tr><td><strong>With <code>TW</code> and <code>WD1</code></strong></td><td style="text-align: right"><strong>20</strong></td><td style="text-align: right">99.14%</td><td style="text-align: right">99.51%</td><td style="text-align: right">99.36%</td><td style="text-align: right">99.26%</td><td style="text-align: right">92.6%</td><td style="text-align: right">90.0%</td><td style="text-align: right">0.27 MB</td></tr>
+<tr><td>With <code>TW</code> and <code>WD1</code></td><td style="text-align: right">50</td><td style="text-align: right">99.13%</td><td style="text-align: right">99.59%</td><td style="text-align: right">99.38%</td><td style="text-align: right">99.27%</td><td style="text-align: right">92.7%</td><td style="text-align: right">90.2%</td><td style="text-align: right">0.28 MB</td></tr>
+<tr><td>With <code>TW</code>, <code>WD1</code> and <code>QW</code></td><td style="text-align: right">20</td><td style="text-align: right">99.15%</td><td style="text-align: right">99.56%</td><td style="text-align: right">99.35%</td><td style="text-align: right">99.26%</td><td style="text-align: right">92.8%</td><td style="text-align: right">89.6%</td><td style="text-align: right">0.41 MB</td></tr>
+<tr><td>With <code>TW</code>, <code>WD1</code> and <code>WC</code></td><td style="text-align: right">20</td><td style="text-align: right">99.12%</td><td style="text-align: right">99.47%</td><td style="text-align: right">99.34%</td><td style="text-align: right">99.23%</td><td style="text-align: right">92.4%</td><td style="text-align: right">89.7%</td><td style="text-align: right">0.27 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>On the joined sentences, <code>TW</code> gained 0.43 to 0.53 points for the three seeds (SE
+0.08), and <code>WD1</code> 0.11 to 0.12 more (SE 0.03 to 0.05). On top of both,
+neither <code>QW</code> nor <code>WC</code> raised it by two standard errors with any seed. 20 epochs
+were 0.15 to 0.24 points above 10 on CSUI (SE 0.09 to 0.14) and level with 50.</p>
+<h3 id="pos-tagging"><a class="header" href="#pos-tagging">POS Tagging</a></h3>
+<p>Tagged Word F1:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Stage-2 features</th><th style="text-align: right">Epochs</th><th style="text-align: right">GSD</th><th style="text-align: right">CSUI</th><th style="text-align: right">PUD</th><th style="text-align: right">Joined</th><th style="text-align: right">Size</th></tr>
+</thead>
+<tbody>
+<tr><td><code>balanced</code></td><td style="text-align: right">20</td><td style="text-align: right">92.02%</td><td style="text-align: right">90.35%</td><td style="text-align: right">90.71%</td><td style="text-align: right">91.32%</td><td style="text-align: right">2.32 MB</td></tr>
+<tr><td><code>full</code></td><td style="text-align: right">10</td><td style="text-align: right">92.44%</td><td style="text-align: right">91.48%</td><td style="text-align: right">91.23%</td><td style="text-align: right">91.97%</td><td style="text-align: right">2.46 MB</td></tr>
+<tr><td><strong><code>full</code></strong></td><td style="text-align: right"><strong>20</strong></td><td style="text-align: right">92.39%</td><td style="text-align: right">91.69%</td><td style="text-align: right">91.35%</td><td style="text-align: right">92.02%</td><td style="text-align: right">2.63 MB</td></tr>
+<tr><td><code>full</code></td><td style="text-align: right">50</td><td style="text-align: right">92.31%</td><td style="text-align: right">91.73%</td><td style="text-align: right">91.37%</td><td style="text-align: right">91.97%</td><td style="text-align: right">2.79 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>On the joined sentences, <code>full</code> was 0.70 to 0.72 points above <code>balanced</code> (SE
+0.11 to 0.12). The epochs made no difference beyond two standard errors there.</p>
+<h3 id="treebanks"><a class="header" href="#treebanks">Treebanks</a></h3>
+<p>Tagged Word F1 with 20 epochs of <code>full</code>, trained on some of the treebanks:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Trained on</th><th style="text-align: right">GSD</th><th style="text-align: right">CSUI</th><th style="text-align: right">PUD</th></tr>
+</thead>
+<tbody>
+<tr><td>GSD</td><td style="text-align: right">92.35%</td><td style="text-align: right">84.54%</td><td style="text-align: right">89.58%</td></tr>
+<tr><td>GSD and PUD</td><td style="text-align: right">92.41%</td><td style="text-align: right">84.94%</td><td style="text-align: right">90.51%</td></tr>
+<tr><td>GSD and CSUI</td><td style="text-align: right">92.36%</td><td style="text-align: right">91.53%</td><td style="text-align: right">90.53%</td></tr>
+<tr><td><strong>All three</strong></td><td style="text-align: right">92.39%</td><td style="text-align: right">91.69%</td><td style="text-align: right">91.35%</td></tr>
+</tbody>
+</table>
+</div>
+<p>CSUI helps on the news of PUD too, by 0.8 to 1.1 points (SE 0.21 to 0.22), and PUD
+adds 0.7 to 0.9 on top (SE 0.19 to 0.22).</p>
+<h2 id="pre-trained-models"><a class="header" href="#pre-trained-models">Pre-trained Models</a></h2>
+<p>Both models are trained on the train splits of GSD and CSUI and the news of PUD
+(5,638 sentences), mended, with 2,100 sentences added and some joined into one
+line (5,821 lines), and scored on the test splits and on the Wikipedia sentences of
+PUD with <code>litsea evaluate</code>, space tokens excluded from scoring. “Rule” splits at
+spaces and around each punctuation or symbol character, without a model.
+“Joined” is the Word F1 of <code>indonesian.model</code> with up to five sentences per line.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Test split</th><th style="text-align: right">Sentences</th><th style="text-align: right">Rule</th><th style="text-align: right"><code>indonesian.model</code> Word F1</th><th style="text-align: right">Joined</th><th style="text-align: right"><code>indonesian_pos.model</code> Word F1</th><th style="text-align: right">Tagged Word F1</th></tr>
+</thead>
+<tbody>
+<tr><td>PUD, Wikipedia</td><td style="text-align: right">500</td><td style="text-align: right">93.84%</td><td style="text-align: right">99.61%</td><td style="text-align: right">99.61%</td><td style="text-align: right">99.60%</td><td style="text-align: right">92.47%</td></tr>
+<tr><td>GSD, mended</td><td style="text-align: right">557</td><td style="text-align: right">94.18%</td><td style="text-align: right">99.53%</td><td style="text-align: right">99.55%</td><td style="text-align: right">99.58%</td><td style="text-align: right">92.86%</td></tr>
+<tr><td>CSUI</td><td style="text-align: right">374</td><td style="text-align: right">91.14%</td><td style="text-align: right">99.38%</td><td style="text-align: right">99.35%</td><td style="text-align: right">99.34%</td><td style="text-align: right">92.59%</td></tr>
+<tr><td>GSD, as in the treebank</td><td style="text-align: right">557</td><td style="text-align: right">94.86%</td><td style="text-align: right">99.33%</td><td style="text-align: right"></td><td style="text-align: right">99.38%</td><td style="text-align: right">92.58%</td></tr>
+</tbody>
+</table>
+</div>
+<p>“No space” for them, the boundaries between two letters or digits:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Test split</th><th style="text-align: right">Places</th><th style="text-align: right"><code>indonesian.model</code> F1</th><th style="text-align: right"><code>indonesian_pos.model</code> F1</th></tr>
+</thead>
+<tbody>
+<tr><td>PUD, Wikipedia</td><td style="text-align: right">210</td><td style="text-align: right">95.1%</td><td style="text-align: right">94.9%</td></tr>
+<tr><td>GSD, mended</td><td style="text-align: right">214</td><td style="text-align: right">95.4%</td><td style="text-align: right">95.4%</td></tr>
+<tr><td>CSUI</td><td style="text-align: right">255</td><td style="text-align: right">94.2%</td><td style="text-align: right">94.7%</td></tr>
+</tbody>
+</table>
+</div>
+<p>And the attached words in the last four chapters of the novel, which were not used
+to choose the settings:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Attached word</th><th style="text-align: right">Places</th><th style="text-align: right"><code>indonesian.model</code></th><th style="text-align: right"><code>indonesian_pos.model</code></th></tr>
+</thead>
+<tbody>
+<tr><td><code>nya</code></td><td style="text-align: right">831</td><td style="text-align: right">95.4%</td><td style="text-align: right">94.5%</td></tr>
+<tr><td><code>lah</code>, <code>kah</code></td><td style="text-align: right">467</td><td style="text-align: right">81.4%</td><td style="text-align: right">81.6%</td></tr>
+<tr><td><code>ku</code>, <code>mu</code> after a word</td><td style="text-align: right">123</td><td style="text-align: right">94.3%</td><td style="text-align: right">93.5%</td></tr>
+<tr><td><code>ku</code>, <code>kau</code> before a verb</td><td style="text-align: right">48</td><td style="text-align: right">43.8%</td><td style="text-align: right">31.3%</td></tr>
+</tbody>
+</table>
+</div>
+<p>The Wikipedia sentences of PUD are in <code>resources/eval/</code>
+(<code>indonesian_pud_wiki_test.tsv</code>). These commands rebuild the test split of GSD and
+score the models on it:</p>
+<pre><code class="language-sh">train=$(bash scripts/corpus/download_udtreebank.sh -l id -o /tmp)
+litsea corpus convert "${train%-train.conllu}-test.conllu" /tmp/id_test.tsv
+litsea corpus augment -l indonesian --typeset 0 --abbreviations 0 --attached-words 0 \
+  --short-names 0 /tmp/id_test.tsv /tmp/indonesian_test.tsv
+litsea evaluate models/indonesian.model /tmp/indonesian_test.tsv
+litsea evaluate models/indonesian_pos.model /tmp/indonesian_test.tsv
+</code></pre>
+<p>And these that of CSUI, which needs no mending:</p>
+<pre><code class="language-sh">csui=$(bash scripts/corpus/download_udtreebank.sh -l id-csui -o /tmp)
+litsea corpus convert "${csui%-train.conllu}-test.conllu" /tmp/id_csui_test.tsv
+litsea evaluate models/indonesian.model /tmp/id_csui_test.tsv
+litsea evaluate models/indonesian_pos.model /tmp/id_csui_test.tsv
+</code></pre>
+<h3 id="indonesianmodel"><a class="header" href="#indonesianmodel">indonesian.model</a></h3>
+<ul>
+<li><strong>Training corpus</strong>: the train splits of UD Indonesian-GSD and
+Indonesian-CSUI and the news of UD Indonesian-PUD, mended, <code>persen</code> written as
+<code>%</code> in some of the sentences, sentences added for abbreviations and attached
+words and with short names, some sentences joined (5,821 lines, space-preserving
+TSV corpus)</li>
+<li><strong>Training options</strong>: <code>--tag-free</code>, the base templates, <code>TW</code> and <code>WD1</code>, 20
+epochs of Averaged Perceptron training, collapsed to one weight per feature, not
+pruned (9,799 features) – see <a href="#build-the-models">Build
+the Models</a></li>
+<li><strong>Word F1 (held-out)</strong>: 99.61% on the Wikipedia sentences of PUD
+(precision 99.69%, recall 99.53%), 99.53% on GSD, 99.38% on CSUI</li>
+<li><strong>Boundary F1 (held-out)</strong>: 99.85% on the Wikipedia sentences of PUD,
+99.82% on GSD, 99.77% on CSUI</li>
+<li><strong>File size</strong>: ~274 KB</li>
+</ul>
+<h3 id="indonesian_posmodel"><a class="header" href="#indonesian_posmodel">indonesian_pos.model</a></h3>
+<ul>
+<li><strong>Algorithm</strong>: two-stage segmentation + POS tagging</li>
+<li><strong>Stage-2 feature set</strong>: <code>full</code>, stage 1 with <code>TW</code> and <code>WD1</code>, 20 epochs</li>
+<li><strong>Word F1 (held-out)</strong>: 99.60% on the Wikipedia sentences of PUD,
+99.58% on GSD, 99.34% on CSUI</li>
+<li><strong>Tagged Word F1 (held-out)</strong>: 92.47% on the Wikipedia sentences of PUD,
+92.86% on GSD, 92.59% on CSUI</li>
+<li><strong>File size</strong>: ~2.7 MB</li>
+<li><strong>Details</strong>: see <a href="../pre-trained-models.html#indonesian_posmodel">Pre-trained Models</a></li>
+</ul>
+<h2 id="build-the-models"><a class="header" href="#build-the-models">Build the Models</a></h2>
+<p>These steps make <code>indonesian.model</code> and <code>indonesian_pos.model</code> from the
+treebanks, the same files as the bundled ones. Paste the commands into one
+shell, from the top: later ones use the variables that earlier ones set. All the
+files they make go to <code>data/indonesian</code>, which git ignores. The two trainings of
+step 4 use about 170 MB and 280 MB of memory.</p>
+<h3 id="1-get-litsea"><a class="header" href="#1-get-litsea">1. Get Litsea</a></h3>
+<p>You need git, bash and <a href="../getting-started/installation.html#prerequisites">Rust</a>.
+If you have done this for another language, skip it and go on in the directory
+of your clone:</p>
+<pre><code class="language-sh">git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+</code></pre>
+<h3 id="2-fetch-the-data"><a class="header" href="#2-fetch-the-data">2. Fetch the Data</a></h3>
+<p>This fetches UD Indonesian-GSD, UD Indonesian-CSUI and UD Indonesian-PUD, from
+UD release r2.19:</p>
+<pre><code class="language-sh">gsd=$(bash scripts/corpus/download_udtreebank.sh -l id -o data/indonesian)
+csui=$(bash scripts/corpus/download_udtreebank.sh -l id-csui -o data/indonesian)
+pud=$(bash scripts/corpus/download_udtreebank.sh -l id-pud -o data/indonesian)
+</code></pre>
+<h3 id="3-make-the-corpus"><a class="header" href="#3-make-the-corpus">3. Make the Corpus</a></h3>
+<p>The corpus is the train splits of GSD and CSUI and the news of PUD, which the
+<code>awk</code> command takes; the other half of PUD, from Wikipedia, is the gold file.
+<a href="../litsea-cli/corpus.html#corpus-augment"><code>litsea corpus augment</code></a> mends the text
+of GSD (see <a href="#the-text-of-the-treebanks">The Text of the Treebanks</a>), writes
+<code>persen</code> as <code>%</code> in some of the sentences and adds sentences for abbreviations
+and for attached words, and <a href="../litsea-cli/corpus.html#corpus-join"><code>litsea corpus join</code></a> joins some of the sentences into one
+line:</p>
+<pre><code class="language-sh">awk '/^# sent_id/ { news = / = n/ } news' "$pud" &gt; data/indonesian/pud_news.conllu
+litsea corpus convert "$gsd" "$csui" data/indonesian/pud_news.conllu data/indonesian/converted.tsv
+litsea corpus augment -l indonesian data/indonesian/converted.tsv data/indonesian/augmented.tsv
+litsea corpus join data/indonesian/augmented.tsv data/indonesian/corpus.tsv
+</code></pre>
+<h3 id="4-train-the-models"><a class="header" href="#4-train-the-models">4. Train the Models</a></h3>
+<p>The first command makes the segmentation model, the second the model that also
+tags the words:</p>
+<pre><code class="language-sh">litsea train -l indonesian --epochs 20 --tag-free data/indonesian/corpus.tsv data/indonesian/indonesian.model
+litsea train -l indonesian --pos --epochs 20 --stage2-features full data/indonesian/corpus.tsv data/indonesian/indonesian_pos.model
+</code></pre>
+<h3 id="5-segment-a-text"><a class="header" href="#5-segment-a-text">5. Segment a Text</a></h3>
+<p>The output is that of the <a href="#example">Example</a>:</p>
+<pre><code class="language-sh">echo "Harga beras naik 7,3% pada tahun 2008-2012." | litsea segment data/indonesian/indonesian.model
+echo "Bukunya ada di rumah Prof. Budi." | litsea segment data/indonesian/indonesian_pos.model
+</code></pre>
+<h2 id="license-of-the-training-data"><a class="header" href="#license-of-the-training-data">License of the Training Data</a></h2>
+<p>UD Indonesian-GSD and UD Indonesian-CSUI are licensed under CC BY-SA 4.0, and UD
+Indonesian-PUD under CC BY-SA 3.0. CSUI is made from an earlier treebank whose own
+license does not allow commercial use, so only the sentences of PUD are in this
+repository. See <a href="../license.html#indonesian-training-data-cc-by-sa-40-and-cc-by-sa-30">License</a>.</p>
+<h2 id="example"><a class="header" href="#example">Example</a></h2>
+<pre><code class="language-sh">echo "Harga beras naik 7,3% pada tahun 2008-2012." | litsea segment ./models/indonesian.model
+# Harga   beras   naik   7,3 %   pada   tahun   2008 - 2012 .
+
+echo "Bukunya ada di rumah Prof. Budi." | litsea segment ./models/indonesian_pos.model
+# Buku/NOUN nya/PRON  /X ada/VERB  /X di/ADP  /X rumah/NOUN  /X Prof./PROPN  /X Budi/PROPN ./PUNCT
+</code></pre>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../language-support/persian.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../language-support/hebrew.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../language-support/persian.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../language-support/hebrew.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../mermaid-eefea253.min.js"></script>
+        <script src="../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

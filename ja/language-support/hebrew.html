@@ -1,0 +1,611 @@
+<!DOCTYPE HTML>
+<html lang="ja" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>ヘブライ語 - Litsea ドキュメント</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Litsea - Rust製コンパクト単語分割・品詞推定ライブラリのドキュメント">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-6714bbab.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-7c8b1a49.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea ドキュメント</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/ja/src/language-support/hebrew.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="ヘブライ語"><a class="header" href="#ヘブライ語">ヘブライ語</a></h1>
+<p>Litsea は、ヘブライ語（עברית）の単語分割と品詞推定に対応しています。モデルは、Universal
+Dependencies r2.19 の 2 つのツリーバンクで学習しています（issue #442）。言語は
+<code>Language::Hebrew</code> で、名前は <code>hebrew</code>、ISO 639-1 のコードでは <code>he</code> です。</p>
+<p>現代ヘブライ語は、右から左へ、語の間に空白を入れて書きます。ただし、冠詞や多くの前置詞のような短い語は、
+次の語に続けて書きます: <code>ובבית</code>（そして家で）は <code>ו</code>（そして）、<code>ב</code>（〜で）、<code>בית</code>（家）の 3 語です。
+空白と句読点で決まる境界は一部だけで、残りはモデルが判定します。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>ツリーバンク</th><th>テキスト</th><th style="text-align: right">train の文</th><th style="text-align: right">train の語</th></tr>
+</thead>
+<tbody>
+<tr><td>UD Hebrew-IAHLTwiki</td><td>Wikipedia</td><td style="text-align: right">4,298</td><td style="text-align: right">120,832</td></tr>
+<tr><td>UD Hebrew-IAHLTknesset</td><td>イスラエルの議会（クネセト）の、本会議と委員会の議事録</td><td style="text-align: right">2,362</td><td style="text-align: right">54,209</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="何を-1-語とするか"><a class="header" href="#何を-1-語とするか">何を 1 語とするか</a></h2>
+<p>モデルはツリーバンクに従います:</p>
+<ul>
+<li><strong>冠詞</strong> <code>ה</code>、<strong>前置詞</strong> <code>ב</code>・<code>ל</code>・<code>מ</code>・<code>כ</code>、<strong>接続詞</strong> <code>ו</code>・<code>ש</code>・<code>כש</code> は、それぞれ 1 語です:
+<code>הספר</code>（その本）は <code>ה</code> と <code>ספר</code>、<code>וכשהגיעו</code>（そして彼らが着いたとき）は <code>ו</code>、<code>כש</code>、<code>הגיעו</code> です。</li>
+<li>文字に書かれない冠詞は、語になりません: <code>בבית</code> は「（ある）家で」でも「その家で」でも、<code>ב</code> と <code>בית</code> です。</li>
+<li><strong>語に付く代名詞</strong>も 1 語です: <code>שלו</code>（彼の）は <code>של</code> と <code>ו</code>、<code>אותו</code>（彼を）は <code>אות</code> と <code>ו</code>、
+<code>ביתו</code>（彼の家）は <code>בית</code> と <code>ו</code> です。文字は書かれたまま変えません。</li>
+<li>動詞や名詞の<strong>語尾</strong>は語の中に残ります: <code>ילדים</code>、<code>הלכו</code>。</li>
+<li>引用符のある<strong>略語</strong>と、アポストロフィのある語は 1 語です: <code>צה"ל</code>、<code>ד"ר</code>、<code>פרופ'</code>、<code>ג'ון</code>。その前に
+続けて書いた短い語は切ります: <code>האו"ם</code>（国連）は <code>ה</code> と <code>או"ם</code> です。</li>
+<li><strong>ハイフン</strong>と<strong>マカフ</strong>（<code>־</code>）は、名前の中でもそれだけで 1 語です: <code>אביב-יפו</code> は <code>אביב</code>、<code>-</code>、<code>יפו</code> です。</li>
+<li><strong>範囲</strong>は 3 語（<code>1939–1945</code>）、<strong>数</strong>は区切りの記号も含めて 1 語です（<code>7.3</code>、<code>1,200</code>）。後に続く
+パーセント記号は、別の 1 語です。</li>
+</ul>
+<h2 id="続けて書く語"><a class="header" href="#続けて書く語">続けて書く語</a></h2>
+<p>学習データでは、空白か記号で区切られた文字列 108,548 のうち、42,048 が 2 語以上です。2 語が 38,850、
+3 語が 3,067、4 語が 129、6 語が 2 です。次の語の前に続けて書く語と、前の語の後に続けて書く代名詞の
+うち、多いものは次のとおりです:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>次の語の前に付く語</th><th style="text-align: right">箇所</th><th>前の語の後に付く代名詞</th><th style="text-align: right">箇所</th></tr>
+</thead>
+<tbody>
+<tr><td><code>ה</code>（冠詞）</td><td style="text-align: right">16,258</td><td><code>ו</code>（彼、彼の）</td><td style="text-align: right">1,709</td></tr>
+<tr><td><code>ב</code>（〜で）</td><td style="text-align: right">8,506</td><td><code>ה</code>（彼女、彼女の）</td><td style="text-align: right">851</td></tr>
+<tr><td><code>ו</code>（そして）</td><td style="text-align: right">5,065</td><td><code>הם</code>（彼ら）</td><td style="text-align: right">501</td></tr>
+<tr><td><code>ל</code>（〜へ）</td><td style="text-align: right">4,581</td><td><code>ם</code>（彼らの）</td><td style="text-align: right">443</td></tr>
+<tr><td><code>ש</code>（〜という）</td><td style="text-align: right">4,013</td><td><code>י</code>（私、私の）</td><td style="text-align: right">408</td></tr>
+<tr><td><code>מ</code>（〜から）</td><td style="text-align: right">1,777</td><td><code>נו</code>（私たち、私たちの）</td><td style="text-align: right">298</td></tr>
+<tr><td><code>כ</code>（〜として）</td><td style="text-align: right">542</td><td><code>ך</code>（あなた、あなたの）</td><td style="text-align: right">137</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="知っている語"><a class="header" href="#知っている語">知っている語</a></h3>
+<p>先頭の文字を切るかどうかは、残りが語かどうかで決まります: <code>לעיר</code>（街へ）は <code>ל</code> と <code>עיר</code> ですが、
+<code>לשון</code>（言語）は 1 語です。ほかのテンプレートが読むのは、すき間の前後の 3 文字ずつで、ペルシア語の
+ために作った <code>WD1</code> が読むのは文字列の全体です。どちらも、学習データに出てきた文字列でしかこれを
+判定できません。</p>
+<p>そこでヘブライ語には、<code>KW1</code> と <code>KW2</code> という 2 つのテンプレートを加え、学習データの語をモデルに持たせて
+います。<code>hebrew.model</code> の 15,585 語は<a href="../advanced/model-file-format.html">モデルファイル</a>の <code>[words]</code>
+セクションにあり、<code>hebrew_pos.model</code> は語彙表を使います。2 つのテンプレートは、文字列の中のすき間ごとに、
+後ろの部分・前の部分・文字列の全体が知っている語か、そうでなければ何文字除くと知っている語になるかを、
+すき間の反対側の文字と組にして読みます（<a href="../algorithm/feature-extraction.html#言語固有の特徴量">特徴量抽出</a>を
+参照）。学習では、いま見ている文字列の中の語は、知っている語に数えません。知らない語をどう切るかも
+学習するためです。同じコーパスを 2 回指定したときのように、同じ文がほかにもあるときも、その文の語は
+数えません。</p>
+<p>設定の選択のために<a href="#設定の選び方">取り分けた文</a>では、この 2 つのテンプレートで、単語 F1 が Wikipedia で
+95.19% から 96.98% に、議事録で 95.91% から 96.74% に上がりました。次の 3 つのやり方では下がりました。
+issue #442 で、以前のコーパスと 20 エポックを使い、Wikipedia の文で測った値です:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>変えたこと</th><th style="text-align: right">単語 F1</th></tr>
+</thead>
+<tbody>
+<tr><td>学習で、見ている文字列の中の語も知っている語に数える</td><td style="text-align: right">-1.24 ポイント</td></tr>
+<tr><td>文字列の全体が知っている語かを読まない</td><td style="text-align: right">-1.11 ポイント</td></tr>
+<tr><td>学習データに 1 回しか出ない語を、知っている語に入れない</td><td style="text-align: right">-0.61 ポイント</td></tr>
+</tbody>
+</table>
+</div>
+<p>語の一覧を長くしても効果はありませんでした。ヘブライ語版 Wikipedia の一部の語を加えると、短い語が前に
+付いた形まで知っている語になり、単語 F1 は 0.4〜1.1 ポイント下がりました。</p>
+<h3 id="残る誤り"><a class="header" href="#残る誤り">残る誤り</a></h3>
+<ul>
+<li>2 通りに読めて、文を読まないと決まらない文字列があります。<code>בשר</code> は、<code>בשר</code>（肉）とも、<code>ב</code> と <code>שר</code>
+（大臣で）とも読めます。どちらのモデルも、<code>הוא אכל בשר.</code>（彼は肉を食べた）で 2 語に切ります。</li>
+<li>学習データの中で、切れている箇所と切れていない箇所がある文字列が 357 種類あります: <code>היום</code> は 96 か所で
+1 語（今日）、41 か所で <code>ה</code> と <code>יום</code>（その日）の 2 語です。<code>אותה</code> は 29 か所で 1 語、50 か所で 2 語です。</li>
+<li>学習データにない語では、前に付いた短い語の一部が切れずに残ったり、語の最初の文字が誤って切れたりすることが
+あります。</li>
+<li><strong>母音記号</strong>（ニクダ）は、詩、祈祷書、子ども向けの本などで使いますが、学習データには 38 文しかありません。
+母音記号の付いた語は、うまく切れません: <code>בְּרֵאשִׁית</code>（初めに）は <code>ב</code> と残りに切れ、残りは記号から始まります。</li>
+</ul>
+<h2 id="引用符と略語"><a class="header" href="#引用符と略語">引用符と略語</a></h2>
+<p>ツリーバンクは、<code>צה"ל</code> や <code>ג'ון</code> を ASCII の引用符とアポストロフィで書いています。ほかのテキストでは、
+ヘブライ語のための記号（ゲルシャイム <code>״</code> とゲレシュ <code>׳</code>）や、曲がった引用符を使うことがあります。
+セグメンターはどれも ASCII のものとして読み、語はテキストにある記号のまま返します。この処理がないと、
+Wikipedia から取り分けた文の単語 F1 は、略語の記号がヘブライ語のもののとき 0.39 ポイント、曲がった引用符の
+とき 0.19 ポイント低くなりました。</p>
+<p>2 つの文字にはさまれた記号は、<code>WD1</code>・<code>KW1</code>・<code>KW2</code> が読む文字列に含めます。そのため <code>צה"ל</code> も知っている
+語になります。学習データにある略語の前に短い語が付いた文字列 279 種類のうち、略語の前だけで切れたのは
+99.6% でした。記号を含めないと 72.4% です（下の<a href="#実際の文章">実際の文章</a>と同じく、ヘブライ語版 Wikipedia の
+文字列です）。</p>
+<p>ほかの言語と違い、略語のための文は足していません。ほとんどの略語は記号が中にあり、ピリオドで終わるものは
+わずかだからです。</p>
+<h2 id="数"><a class="header" href="#数">数</a></h2>
+<p>学習データには、コンマで桁を区切った数が 74、小数が 46 しかなく、直後にコンマやピリオドが続く数のほうが
+はるかに多くあります。また、Wikipedia の文にある範囲 61 のうち 13 は、3 語ではなく 1 語になっています。
+<code>litsea corpus augment -l hebrew</code> は、この両方に手を加えます:</p>
+<ul>
+<li>13 の範囲を 3 語に切ります（<code>--no-mend</code> を付けると、そのまま残します）。</li>
+<li>単独で書かれた整数の 4 分の 1 にあたる 294 個を、小数（<code>7.3</code>）か、コンマと 3 桁を足した数（<code>7,315</code>）か、
+範囲（<code>7–9</code>）に変えます。4 桁の数はほとんどが年なので、範囲だけにします（<code>--numbers</code>）。</li>
+</ul>
+<p>次の表は、ヘブライ語版 Wikipedia の段落で正しく切れた割合です。取り分けた文を使わずに学習した分割モデルの、
+3 つのシードの平均です。最後の手順の <a href="../litsea-cli/corpus.html#corpus-join"><code>litsea corpus join</code></a> は、一部の
+文を 1 行につなぎます:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>コーパス</th><th style="text-align: right">範囲 1,425</th><th style="text-align: right">小数 894</th><th style="text-align: right">桁区切り 1,107</th><th style="text-align: right">文末 68,533</th></tr>
+</thead>
+<tbody>
+<tr><td>つなぐだけ</td><td style="text-align: right">62.3%</td><td style="text-align: right">99.7%</td><td style="text-align: right">99.0%</td><td style="text-align: right">99.9%</td></tr>
+<tr><td>範囲を直し、つなぐ</td><td style="text-align: right">88.4%</td><td style="text-align: right">98.9%</td><td style="text-align: right">96.9%</td><td style="text-align: right">99.9%</td></tr>
+<tr><td><strong>範囲を直し、数を変え、つなぐ</strong></td><td style="text-align: right">97.5%</td><td style="text-align: right">100.0%</td><td style="text-align: right">99.9%</td><td style="text-align: right">99.9%</td></tr>
+<tr><td>同じで、つながない</td><td style="text-align: right">96.9%</td><td style="text-align: right">100.0%</td><td style="text-align: right">99.9%</td><td style="text-align: right">97.1%</td></tr>
+</tbody>
+</table>
+</div>
+<p>取り分けた文でのスコアは、4 つとも同じ程度でした。平均の差は 0.1 ポイント以内です。</p>
+<h2 id="文字タイプ"><a class="header" href="#文字タイプ">文字タイプ</a></h2>
+<p>ヘブライ語（<code>hebrew_char_type_id</code>）は、フランス語の 7 つのコードを使います。大文字のないヘブライ文字の字母は
+<code>A</code> に、マカフ <code>־</code>、ゲレシュ <code>׳</code>、ゲルシャイム <code>״</code> などの記号は <code>P</code> に入れます。母音記号とアクセント記号は
+<code>O</code> です。語末形の字母（<code>ם</code>、<code>ן</code>、<code>ץ</code>、<code>ף</code>、<code>ך</code>）や、前に付く短い語の字母に専用のタイプを作っても、ヘブライ文字の
+字母が <code>O</code> になる英語の文字タイプを使っても、取り分けた文でのスコアの差は標準誤差の 2 倍未満でした。</p>
+<h2 id="ユーザー辞書"><a class="header" href="#ユーザー辞書">ユーザー辞書</a></h2>
+<p><a href="../litsea-cli/segment.html#ユーザー辞書--user-words">ユーザー辞書</a>の語が必ず 1 語になるのは、英語と同じく、
+空白か記号で区切られた文字列の全体と一致するときです。文字列の中の記号は、区切りとみなしません: <code>צה</code> を
+登録しても、<code>צה"ל</code> は変わりません。ヘブライ語では名詞の半分が短い語の後に続くため、
+登録した語を <code>KW1</code> と <code>KW2</code> の知っている語にも加えます。すると、その前に付いた短い語はたいてい切れますが、
+切るかどうかはモデルが判定します。</p>
+<p>Wikipedia から取り分けた文には、学習データにない名詞と名前が 269 語あり、397 か所に出てきます:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>ユーザー辞書</th><th style="text-align: right">見つかった箇所</th><th style="text-align: right">単語 F1</th></tr>
+</thead>
+<tbody>
+<tr><td>なし</td><td style="text-align: right">344</td><td style="text-align: right">96.98%</td></tr>
+<tr><td><strong>269 語を登録</strong></td><td style="text-align: right">389</td><td style="text-align: right">97.70%</td></tr>
+<tr><td>269 語を登録し、長い文字列の中でも必ず 1 語にする</td><td style="text-align: right">397</td><td style="text-align: right">95.43%</td></tr>
+</tbody>
+</table>
+</div>
+<p>最後の行は、Litsea のオプションではありません。登録した語をどこでも必ず 1 語にするわけではない理由を示す
+ための値です。</p>
+<h2 id="設定の選び方"><a class="header" href="#設定の選び方">設定の選び方</a></h2>
+<p>設定は、2 つのツリーバンクの train split で学習したモデルを使い、dev split で選びました。IAHLTwiki の 348 文と、
+IAHLTknesset の 253 文（本会議 155 文、委員会 98 文）です。設定の選択には、ヘブライ語版 Wikipedia の段落も
+使いました。test split は、同梱のモデルの採点だけに使いました。差には、文に対する対にした差の標準誤差（SE）を
+付けています。</p>
+<p>下の値は、コーパスの無作為な選択のシード 1 つ（同梱のモデルのもの）での値です。3 つのシードでは、選んだ設定の
+単語 F1 は、IAHLTwiki で 96.98%〜97.14%、IAHLTknesset で 96.74%〜96.92% でした。</p>
+<h3 id="分割"><a class="header" href="#分割">分割</a></h3>
+<p>単語 F1 です。「空白なし」は、空白や記号で区切られない文字列の中の境界（IAHLTwiki で 2,471 か所、
+IAHLTknesset で 1,623 か所）だけの F1 です:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>テンプレート</th><th style="text-align: right">エポック</th><th style="text-align: right">IAHLTwiki</th><th style="text-align: right">IAHLTknesset</th><th style="text-align: right">空白なし、IAHLTwiki</th><th style="text-align: right">空白なし、IAHLTknesset</th><th style="text-align: right">サイズ</th></tr>
+</thead>
+<tbody>
+<tr><td><code>TW</code></td><td style="text-align: right">40</td><td style="text-align: right">93.48%</td><td style="text-align: right">94.03%</td><td style="text-align: right">91.8%</td><td style="text-align: right">91.8%</td><td style="text-align: right">0.57 MB</td></tr>
+<tr><td><code>TW</code> と <code>WD1</code></td><td style="text-align: right">40</td><td style="text-align: right">95.19%</td><td style="text-align: right">95.91%</td><td style="text-align: right">94.1%</td><td style="text-align: right">94.4%</td><td style="text-align: right">1.20 MB</td></tr>
+<tr><td><code>TW</code>、<code>WD1</code>、<code>KW</code></td><td style="text-align: right">10</td><td style="text-align: right">96.88%</td><td style="text-align: right">96.64%</td><td style="text-align: right">96.2%</td><td style="text-align: right">95.5%</td><td style="text-align: right">1.13 MB</td></tr>
+<tr><td><code>TW</code>、<code>WD1</code>、<code>KW</code></td><td style="text-align: right">20</td><td style="text-align: right">96.96%</td><td style="text-align: right">96.66%</td><td style="text-align: right">96.2%</td><td style="text-align: right">95.4%</td><td style="text-align: right">1.20 MB</td></tr>
+<tr><td><strong><code>TW</code>、<code>WD1</code>、<code>KW</code></strong></td><td style="text-align: right"><strong>40</strong></td><td style="text-align: right">96.98%</td><td style="text-align: right">96.74%</td><td style="text-align: right">96.3%</td><td style="text-align: right">95.6%</td><td style="text-align: right">1.26 MB</td></tr>
+<tr><td><code>TW</code>、<code>WD1</code>、<code>KW</code></td><td style="text-align: right">80</td><td style="text-align: right">96.94%</td><td style="text-align: right">96.89%</td><td style="text-align: right">96.2%</td><td style="text-align: right">95.8%</td><td style="text-align: right">1.30 MB</td></tr>
+<tr><td><code>WD1</code> と <code>KW</code></td><td style="text-align: right">40</td><td style="text-align: right">96.72%</td><td style="text-align: right">96.37%</td><td style="text-align: right">96.0%</td><td style="text-align: right">95.1%</td><td style="text-align: right">0.93 MB</td></tr>
+<tr><td><code>TW</code> と <code>KW</code></td><td style="text-align: right">40</td><td style="text-align: right">96.70%</td><td style="text-align: right">96.27%</td><td style="text-align: right">96.0%</td><td style="text-align: right">95.0%</td><td style="text-align: right">0.82 MB</td></tr>
+<tr><td><code>TW</code>、<code>WD1</code>、<code>KW</code>、<code>QW</code></td><td style="text-align: right">40</td><td style="text-align: right">96.84%</td><td style="text-align: right">96.78%</td><td style="text-align: right">96.2%</td><td style="text-align: right">95.6%</td><td style="text-align: right">1.90 MB</td></tr>
+<tr><td><code>TW</code>、<code>WD1</code>、<code>KW</code>、<code>WC</code></td><td style="text-align: right">40</td><td style="text-align: right">97.01%</td><td style="text-align: right">96.73%</td><td style="text-align: right">96.3%</td><td style="text-align: right">95.7%</td><td style="text-align: right">1.27 MB</td></tr>
+<tr><td><code>TW</code>、<code>WD1</code>、<code>KW</code>（文字列に記号を含めない）</td><td style="text-align: right">40</td><td style="text-align: right">96.99%</td><td style="text-align: right">96.63%</td><td style="text-align: right">96.3%</td><td style="text-align: right">95.5%</td><td style="text-align: right">1.26 MB</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><code>WD1</code> は、<code>TW</code> の上に加えると、IAHLTwiki で 1.72 ポイント（SE 0.21）、IAHLTknesset で 1.88 ポイント
+（SE 0.27）上がりました。その上に <code>KW1</code> と <code>KW2</code> を加えると、さらに 1.79 ポイント（SE 0.24）と
+0.83 ポイント（SE 0.24）上がりました。</li>
+<li><code>KW1</code> と <code>KW2</code> があるモデルから <code>WD1</code> を外すと 0.29 ポイント（SE 0.10）と 0.47 ポイント（SE 0.17）、
+<code>TW</code> を外すと 0.26 ポイント（SE 0.16）と 0.37 ポイント（SE 0.16）下がりました。</li>
+<li><code>QW</code> と <code>WC</code> では、標準誤差の 2 倍を超える差は出ませんでした。</li>
+<li>10 エポックから 80 エポックまでの差は、標準誤差の 2 倍以内でした。</li>
+</ul>
+<h3 id="品詞推定"><a class="header" href="#品詞推定">品詞推定</a></h3>
+<p>品詞のタグ付き単語 F1 です。「本会議」と「委員会」は、IAHLTknesset の 2 つの部分です:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>stage-2 特徴量</th><th style="text-align: right">エポック</th><th style="text-align: right">IAHLTwiki</th><th style="text-align: right">本会議</th><th style="text-align: right">委員会</th><th style="text-align: right">サイズ</th></tr>
+</thead>
+<tbody>
+<tr><td><code>balanced</code></td><td style="text-align: right">40</td><td style="text-align: right">89.55%</td><td style="text-align: right">91.07%</td><td style="text-align: right">93.21%</td><td style="text-align: right">3.49 MB</td></tr>
+<tr><td><code>full</code></td><td style="text-align: right">10</td><td style="text-align: right">89.75%</td><td style="text-align: right">90.72%</td><td style="text-align: right">93.15%</td><td style="text-align: right">3.41 MB</td></tr>
+<tr><td><code>full</code></td><td style="text-align: right">20</td><td style="text-align: right">89.92%</td><td style="text-align: right">90.91%</td><td style="text-align: right">93.52%</td><td style="text-align: right">3.64 MB</td></tr>
+<tr><td><strong><code>full</code></strong></td><td style="text-align: right"><strong>40</strong></td><td style="text-align: right">89.91%</td><td style="text-align: right">91.04%</td><td style="text-align: right">93.37%</td><td style="text-align: right">3.81 MB</td></tr>
+<tr><td><code>full</code>、<code>TW</code> と <code>WD1</code> だけ</td><td style="text-align: right">40</td><td style="text-align: right">88.13%</td><td style="text-align: right">90.10%</td><td style="text-align: right">92.00%</td><td style="text-align: right">3.92 MB</td></tr>
+<tr><td><code>full</code>、<code>TW</code> だけ</td><td style="text-align: right">40</td><td style="text-align: right">86.58%</td><td style="text-align: right">88.99%</td><td style="text-align: right">90.47%</td><td style="text-align: right">3.25 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>full</code> は <code>balanced</code> を、IAHLTwiki で 0.36 ポイント（SE 0.14）上回り、IAHLTknesset では同じ程度でした。
+20 エポックと 40 エポックも同じ程度でした。<code>KW1</code> と <code>KW2</code> で、タグ付き単語 F1 は IAHLTwiki で 1.79 ポイント
+（SE 0.22）、IAHLTknesset で 1.11 ポイント（SE 0.23）上がりました。</p>
+<h3 id="ツリーバンク"><a class="header" href="#ツリーバンク">ツリーバンク</a></h3>
+<p>一部のデータだけで、<code>full</code>、40 エポックで学習したときのタグ付き単語 F1 です:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>学習に使ったもの</th><th style="text-align: right">IAHLTwiki</th><th style="text-align: right">本会議</th><th style="text-align: right">委員会</th></tr>
+</thead>
+<tbody>
+<tr><td>IAHLTwiki</td><td style="text-align: right">88.92%</td><td style="text-align: right">85.38%</td><td style="text-align: right">87.95%</td></tr>
+<tr><td>IAHLTwiki と本会議</td><td style="text-align: right">89.69%</td><td style="text-align: right">89.86%</td><td style="text-align: right">92.16%</td></tr>
+<tr><td><strong>すべて</strong></td><td style="text-align: right">89.91%</td><td style="text-align: right">91.04%</td><td style="text-align: right">93.37%</td></tr>
+</tbody>
+</table>
+</div>
+<p>本会議を加えると、IAHLTwiki でも 0.77 ポイント（SE 0.19）上がり、委員会を加えると、本会議で 1.18 ポイント
+（SE 0.32）上がりました。</p>
+<h2 id="実際の文章"><a class="header" href="#実際の文章">実際の文章</a></h2>
+<p>設定の選択に使っていない、ヘブライ語版 Wikipedia の段落を、同梱のモデルがどう切るかです。箇所はテキストから
+パターンで探したもので、人の目では確かめていません:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>箇所</th><th style="text-align: right">数</th><th style="text-align: right"><code>hebrew.model</code></th><th style="text-align: right"><code>hebrew_pos.model</code></th></tr>
+</thead>
+<tbody>
+<tr><td>段落の途中の文末: 記号が語から切れる</td><td style="text-align: right">84,955</td><td style="text-align: right">99.9%</td><td style="text-align: right">99.9%</td></tr>
+<tr><td><code>צה"ל</code> のような略語: 記号の周りで切れない</td><td style="text-align: right">8,751</td><td style="text-align: right">99.7%</td><td style="text-align: right">99.7%</td></tr>
+<tr><td><code>ג'ון</code> のような語の中のアポストロフィ: 周りで切れない</td><td style="text-align: right">12,228</td><td style="text-align: right">99.3%</td><td style="text-align: right">99.6%</td></tr>
+<tr><td><code>ה"חזון"</code> のように短い語に続く引用符: 両側で切れる</td><td style="text-align: right">3,410</td><td style="text-align: right">99.7%</td><td style="text-align: right">99.9%</td></tr>
+<tr><td>学習データにある略語の前の短い語: その後だけで切れる</td><td style="text-align: right">1,701</td><td style="text-align: right">99.6%</td><td style="text-align: right">99.4%</td></tr>
+<tr><td><code>1939–1945</code> のような範囲: 3 語になる</td><td style="text-align: right">2,740</td><td style="text-align: right">95.5%</td><td style="text-align: right">97.7%</td></tr>
+<tr><td><code>7.3</code> のような小数: 1 語のまま</td><td style="text-align: right">991</td><td style="text-align: right">99.5%</td><td style="text-align: right">99.4%</td></tr>
+<tr><td><code>1,200</code> のような数: 1 語のまま</td><td style="text-align: right">1,246</td><td style="text-align: right">99.7%</td><td style="text-align: right">99.8%</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="学習済みモデル"><a class="header" href="#学習済みモデル">学習済みモデル</a></h2>
+<p>どちらのモデルも、2 つのツリーバンクの train split（6,660 文）で学習しています。範囲と数に<a href="#数">上</a>のとおり
+手を加え、一部の文を 1 行につないであります（5,052 行）。採点は、test split に対する <code>litsea evaluate</code> の値で、
+空白のトークンは採点に含みません。「規則」は、モデルを使わずに、空白と、句読点や記号の 1 文字ごとに切ったもの
+です。「つないだ行」は、1 行に最大 5 文までつないだときの <code>hebrew.model</code> の単語 F1 です。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>test split</th><th style="text-align: right">文</th><th style="text-align: right">規則</th><th style="text-align: right"><code>hebrew.model</code> の単語 F1</th><th style="text-align: right">つないだ行</th><th style="text-align: right"><code>hebrew_pos.model</code> の単語 F1</th><th style="text-align: right">タグ付き単語 F1</th></tr>
+</thead>
+<tbody>
+<tr><td>IAHLTwiki</td><td style="text-align: right">393</td><td style="text-align: right">55.04%</td><td style="text-align: right">96.47%</td><td style="text-align: right">96.49%</td><td style="text-align: right">96.56%</td><td style="text-align: right">89.74%</td></tr>
+<tr><td>IAHLTwiki のうち <code>resources/eval/</code> のファイル</td><td style="text-align: right">312</td><td style="text-align: right">55.10%</td><td style="text-align: right">96.67%</td><td style="text-align: right">96.63%</td><td style="text-align: right">96.76%</td><td style="text-align: right">89.95%</td></tr>
+<tr><td>IAHLTknesset</td><td style="text-align: right">268</td><td style="text-align: right">59.21%</td><td style="text-align: right">96.83%</td><td style="text-align: right">96.82%</td><td style="text-align: right">96.98%</td><td style="text-align: right">91.44%</td></tr>
+<tr><td>UD Hebrew-PostRab</td><td style="text-align: right">296</td><td style="text-align: right">42.20%</td><td style="text-align: right">87.62%</td><td style="text-align: right">87.62%</td><td style="text-align: right">87.82%</td><td style="text-align: right">76.84%</td></tr>
+</tbody>
+</table>
+</div>
+<p>UD Hebrew-PostRab は、現代ヘブライ語より前に書かれた、宗教や法律などの文章です。モデルは、こうした文章では
+学習していません。</p>
+<p>このうち、空白や記号で区切られない文字列の中の境界だけの F1 です:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>test split</th><th style="text-align: right">箇所</th><th style="text-align: right"><code>hebrew.model</code> の F1</th><th style="text-align: right"><code>hebrew_pos.model</code> の F1</th></tr>
+</thead>
+<tbody>
+<tr><td>IAHLTwiki</td><td style="text-align: right">2,776</td><td style="text-align: right">95.6%</td><td style="text-align: right">95.7%</td></tr>
+<tr><td>IAHLTknesset</td><td style="text-align: right">1,566</td><td style="text-align: right">96.0%</td><td style="text-align: right">96.2%</td></tr>
+<tr><td>UD Hebrew-PostRab</td><td style="text-align: right">2,735</td><td style="text-align: right">86.8%</td><td style="text-align: right">86.6%</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>resources/eval/</code> のファイル（<code>hebrew_iahltwiki_test.tsv</code>）では、銀行の横領事件についての記事の 81 文を除いて
+います。多くの私人の名前が出てくるためです。次のコマンドで、test split の全体を作り直し、モデルを採点できます:</p>
+<pre><code class="language-sh">wiki=$(bash scripts/corpus/download_udtreebank.sh -l he -o /tmp)
+litsea corpus convert "${wiki%-train.conllu}-test.conllu" /tmp/hebrew_test.tsv
+litsea evaluate models/hebrew.model /tmp/hebrew_test.tsv
+litsea evaluate models/hebrew_pos.model /tmp/hebrew_test.tsv
+</code></pre>
+<p>IAHLTknesset は、次のコマンドです:</p>
+<pre><code class="language-sh">knesset=$(bash scripts/corpus/download_udtreebank.sh -l he-knesset -o /tmp)
+litsea corpus convert "${knesset%-train.conllu}-test.conllu" /tmp/hebrew_knesset_test.tsv
+litsea evaluate models/hebrew.model /tmp/hebrew_knesset_test.tsv
+litsea evaluate models/hebrew_pos.model /tmp/hebrew_knesset_test.tsv
+</code></pre>
+<h3 id="hebrewmodel"><a class="header" href="#hebrewmodel">hebrew.model</a></h3>
+<ul>
+<li><strong>学習コーパス</strong>: UD Hebrew-IAHLTwiki と Hebrew-IAHLTknesset の train split。範囲を直し、一部の数を変え、
+一部の文をつないだもの（5,052 行、空白保持 TSV コーパス）</li>
+<li><strong>学習オプション</strong>: <code>--tag-free</code>、ベーステンプレートと <code>TW</code>・<code>WD1</code>・<code>KW1</code>・<code>KW2</code>、平均化パーセプトロンの
+学習を 40 エポック、特徴量ごとに 1 つの重みに集約、剪定なし（33,672 特徴量、知っている語 15,585） –
+<a href="#モデルを作る">モデルを作る</a>を参照</li>
+<li><strong>単語 F1（held-out）</strong>: IAHLTwiki で 96.47%（適合率 96.46%、再現率 96.49%）、
+IAHLTknesset で 96.83%</li>
+<li><strong>境界 F1（held-out）</strong>: IAHLTwiki で 98.75%、IAHLTknesset で 98.85%</li>
+<li><strong>ファイルサイズ</strong>: 約 1.3 MB</li>
+</ul>
+<h3 id="hebrew_posmodel"><a class="header" href="#hebrew_posmodel">hebrew_pos.model</a></h3>
+<ul>
+<li><strong>アルゴリズム</strong>: 二段構成の分割と品詞推定</li>
+<li><strong>stage-2 特徴量セット</strong>: <code>full</code>、stage 1 は <code>TW</code>・<code>WD1</code>・<code>KW1</code>・<code>KW2</code> あり、40 エポック</li>
+<li><strong>単語 F1（held-out）</strong>: IAHLTwiki で 96.56%、IAHLTknesset で 96.98%</li>
+<li><strong>タグ付き単語 F1（held-out）</strong>: IAHLTwiki で 89.74%、IAHLTknesset で 91.44%</li>
+<li><strong>ファイルサイズ</strong>: 約 3.8 MB</li>
+<li><strong>詳細</strong>: <a href="../pre-trained-models.html#hebrew_posmodel">事前学習済みモデル</a>を参照</li>
+</ul>
+<p>知っている語を調べるには時間がかかります。<code>resources/tel_aviv.txt</code> で、モデルの読み込みを除いた命令数は、
+<code>KW1</code> と <code>KW2</code> の特徴量を除いた同じモデルと比べて、<code>hebrew.model</code> で 1.38 倍、<code>hebrew_pos.model</code> で 1.22 倍です。</p>
+<h2 id="モデルを作る"><a class="header" href="#モデルを作る">モデルを作る</a></h2>
+<p>ツリーバンクから <code>hebrew.model</code> と <code>hebrew_pos.model</code> を作る手順です。同梱モデルと同じファイルができます。
+1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
+できるファイルはすべて、git が無視する <code>data/hebrew</code> に入ります。
+手順 4 の 2 つの学習は、それぞれ 130 MB と 200 MB ほどのメモリを使います。</p>
+<h3 id="1-litsea-を用意する"><a class="header" href="#1-litsea-を用意する">1. Litsea を用意する</a></h3>
+<p>git、bash、<a href="../getting-started/installation.html#前提条件">Rust</a>が必要です。
+ほかの言語の手順で済ませていれば、ここは飛ばし、clone したディレクトリで続けてください:</p>
+<pre><code class="language-sh">git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+</code></pre>
+<h3 id="2-データを取得する"><a class="header" href="#2-データを取得する">2. データを取得する</a></h3>
+<p>UD Hebrew-IAHLTwiki と UD Hebrew-IAHLTknesset のリリース r2.19 を取得します:</p>
+<pre><code class="language-sh">wiki=$(bash scripts/corpus/download_udtreebank.sh -l he -o data/hebrew)
+knesset=$(bash scripts/corpus/download_udtreebank.sh -l he-knesset -o data/hebrew)
+</code></pre>
+<h3 id="3-コーパスを作る"><a class="header" href="#3-コーパスを作る">3. コーパスを作る</a></h3>
+<p>コーパスは、2 つの train 分割です。
+<a href="../litsea-cli/corpus.html#corpus-augment"><code>litsea corpus augment</code></a> が範囲を直して一部の数を変え（<a href="#数">数</a>を参照）、
+<a href="../litsea-cli/corpus.html#corpus-join"><code>litsea corpus join</code></a> が一部の文を 1 行につなぎます:</p>
+<pre><code class="language-sh">litsea corpus convert "$wiki" "$knesset" data/hebrew/converted.tsv
+litsea corpus augment -l hebrew data/hebrew/converted.tsv data/hebrew/augmented.tsv
+litsea corpus join data/hebrew/augmented.tsv data/hebrew/corpus.tsv
+</code></pre>
+<h3 id="4-モデルを学習する"><a class="header" href="#4-モデルを学習する">4. モデルを学習する</a></h3>
+<p>1 つ目のコマンドが分割モデルを、2 つ目が品詞も付けるモデルを作ります:</p>
+<pre><code class="language-sh">litsea train -l hebrew --epochs 40 --tag-free data/hebrew/corpus.tsv data/hebrew/hebrew.model
+litsea train -l hebrew --pos --epochs 40 --stage2-features full data/hebrew/corpus.tsv data/hebrew/hebrew_pos.model
+</code></pre>
+<h3 id="5-テキストを分割する"><a class="header" href="#5-テキストを分割する">5. テキストを分割する</a></h3>
+<p><a href="#使用例">使用例</a>と同じ出力になります:</p>
+<pre><code class="language-sh">echo 'צה"ל הוקם בשנת 1948.' | litsea segment data/hebrew/hebrew.model
+echo 'הילדים הלכו לבית הספר.' | litsea segment data/hebrew/hebrew_pos.model
+</code></pre>
+<h2 id="学習データのライセンス"><a class="header" href="#学習データのライセンス">学習データのライセンス</a></h2>
+<p>UD Hebrew-IAHLTwiki と UD Hebrew-IAHLTknesset は、どちらも CC BY-SA 4.0 でライセンスされています。前者の文は
+Wikipedia のもの、後者の文は議会の議事録のものです。議事録そのものの権利には、はっきりしない部分があるため、
+このリポジトリに文を入れているのは前者だけです。
+<a href="../license.html#ヘブライ語の学習データcc-by-sa-40">ライセンス</a>を参照してください。</p>
+<h2 id="使用例"><a class="header" href="#使用例">使用例</a></h2>
+<pre><code class="language-sh">echo 'צה"ל הוקם בשנת 1948.' | litsea segment ./models/hebrew.model
+# צה"ל   הוקם   ב שנת   1948 .
+
+echo 'הילדים הלכו לבית הספר.' | litsea segment ./models/hebrew_pos.model
+# ה/DET ילדים/NOUN  /X הלכו/VERB  /X ל/ADP בית/NOUN  /X ה/DET ספר/NOUN ./PUNCT
+</code></pre>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../language-support/indonesian.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../language-support/turkish.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../language-support/indonesian.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../language-support/turkish.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../mermaid-eefea253.min.js"></script>
+        <script src="../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

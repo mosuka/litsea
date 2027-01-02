@@ -1,0 +1,1916 @@
+<!DOCTYPE HTML>
+<html lang="ja" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>事前学習済みモデル - Litsea ドキュメント</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Litsea - Rust製コンパクト単語分割・品詞推定ライブラリのドキュメント">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-6714bbab.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-7c8b1a49.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea ドキュメント</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/ja/src/pre-trained-models.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="事前学習済みモデル"><a class="header" href="#事前学習済みモデル">事前学習済みモデル</a></h1>
+<p>Litsea は <code>models/</code> ディレクトリに複数の事前学習済みモデルを同梱しています。</p>
+<h2 id="モデルの入手"><a class="header" href="#モデルの入手">モデルの入手</a></h2>
+<p>モデルはリポジトリの <a href="https://github.com/mosuka/litsea/tree/main/models"><code>models/</code></a> ディレクトリにあります。加えて、各リリースでは、すべての言語モデルを個別のアセットとして添付しています。</p>
+<pre><code class="language-text">https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/litsea-japanese-&lt;tag&gt;.model
+https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/litsea-japanese_pos-&lt;tag&gt;.model
+...
+</code></pre>
+<p><code>&lt;tag&gt;</code> は <code>v1.2.3</code> のようなリリースのタグです。Litsea 0.20 以前のリリースでは、<code>japanese.model</code> のように <code>models/</code> と同じ名前です。</p>
+<p>これらのファイルは、リリースのときに学習して作ります。そのバージョンのコードで、各言語のページにあるコマンド（<a href="#学習手順">学習手順</a>）を実行し、1 つでも <code>models/</code> のファイルと 1 バイト単位で一致しなければ、リリースを中止します（<a href="https://github.com/mosuka/litsea/issues/529">#529</a>）。</p>
+<p>これらの URL はリリースごとに固定で、必要な言語だけを取得できます（1 つあたり 86KB〜16MB）。これにより次の 2 つが可能になります。</p>
+<ul>
+<li>CLI は URL を直接受け取れます（CLI は常に <code>remote_model</code> feature 付きでビルドされます）。ライブラリも <code>remote_model</code> feature を有効にすれば受け取れます: <code>litsea segment https://github.com/mosuka/litsea/releases/download/&lt;tag&gt;/litsea-japanese-&lt;tag&gt;.model</code></li>
+<li><code>fromUri</code> を持たない <a href="bindings/wasm.html">WebAssembly バインディング</a>でも、ページ側で <code>fetch</code> してバイト列を <code>Segmenter.fromBytes</code> に渡せます</li>
+</ul>
+<p>モデルは、使っている Litsea と同じ版のリリースのものを使ってください。モデルの形式は版によって変わることがあり、Litsea 0.20 以前のモデルは読み込めません（<a href="advanced/model-file-format.html#互換性">互換性</a>を参照）。また、<code>main</code> ではなくリリースタグを指定しておくと、デプロイ先のモデル重みが固定されます。モデルはリリース間で再学習されることがあり、held-out スコアもそれに伴って変わります。</p>
+<h2 id="モデルカタログ"><a class="header" href="#モデルカタログ">モデルカタログ</a></h2>
+<p>単語分割モデルは、学習コーパスの held-out テスト分割（学習に使用していない文）で
+評価しています。ただし <code>cantonese.model</code> のツリーバンクには test 分割しかないため、
+学習から除いた文書で評価しています（<a href="language-support/cantonese.html#設定の選び方">広東語</a>を参照）。
+同じく test 分割のないコーパスで学習した <code>classical_tibetan.model</code> は、学習から除いた
+テキストで評価しています（<a href="language-support/classical-tibetan.html#学習済みモデル">古典チベット語</a>を参照）。
+<code>lao.model</code> は、ツリーバンクではなくデータセットである HVULao_NLP の test 分割で評価しています。<strong>単語 F1（Word F1）</strong> は単語の完全一致、<strong>境界 F1（Boundary F1）</strong>
+は個々の境界判定のスコアです。なお <code>train</code> コマンドが出力するのは学習データ自身で
+測った <em>in-sample</em> 指標であり、ここに示す held-out の値より高くなる点に注意して
+ください。</p>
+<p><strong>アルゴリズムについての注記</strong>: 単語分割モデル（<code>&lt;language&gt;.model</code>）は 2 クラス（境界／非境界）の Averaged Perceptron として学習した後、
+特徴量ごとの 2 つの重みを 1 つに畳み込んでいます（issue #165）。この畳み込みで判定は変わりません:
+境界のクラスの重みがもう一方の重み以上なら、その位置から語が始まるので、意味を持つのは
+2 つの重みの差だけです。この方法で学習した perceptron は、
+同じコーパス・同じテンプレートで AdaBoost の presence-stump 弱学習器より
+大幅に高い held-out 品質に達します。代わりにモデルファイルは大きくなります
+（非ゼロ重みを持つ特徴量が増えるため）。ここまでのすべてを <code>litsea train</code> が行います
+（下記の<a href="#学習手順">学習手順</a>を参照）。</p>
+<h3 id="japanesemodel"><a class="header" href="#japanesemodel">japanese.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>日本語</td></tr>
+<tr><td>学習コーパス</td><td>UD Japanese-GSD（空白保持 TSV コーパス）。うち 100 文は、句点を除いてもう一度加える（7,150 行）</td></tr>
+<tr><td>エポック数</td><td>100</td></tr>
+<tr><td>特徴量テンプレート</td><td><code>WC</code> と <code>TW</code> 文字 trigram（issue #336）を含む全 46 個</td></tr>
+<tr><td>剪定後の特徴量数</td><td>|重み| 上位 40,000（2 回目の学習の後は 39,484）</td></tr>
+<tr><td>単語 F1（held-out）</td><td>97.18%</td></tr>
+<tr><td>境界 F1（held-out）</td><td>98.78%</td></tr>
+<tr><td>ファイルサイズ</td><td>約 1.2 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>TW</code> 文字 trigram により、held-out の単語 F1 は 96.70% から 97.20% に上がりました
+（issue #336）。そのモデルの特徴量は 80,000 個でした。<code>--prune</code> が 2 回目の学習を
+するようになってからは、半分で足ります（issue #504。
+<a href="training-guide/training-models.html#剪定">剪定</a>を参照）。</p>
+<h3 id="koreanmodel"><a class="header" href="#koreanmodel">korean.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>韓国語</td></tr>
+<tr><td>学習コーパス</td><td>UD Korean-GSD（空白保持 TSV コーパス）。一部の文を 1 行につないだもの（3,628 行）</td></tr>
+<tr><td>エポック数</td><td>30</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグなし（pointwise、issue #183）</td></tr>
+<tr><td>剪定後の特徴量数</td><td>剪定なし（3,128 特徴量）</td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.91%</td></tr>
+<tr><td>境界 F1（held-out）</td><td>99.96%</td></tr>
+<tr><td>ファイルサイズ</td><td>約 86 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>韓国語モデルは、元の語節（어절）間の空白を保持したテキストで学習・評価して
+います（各空白は独立したトークンとして扱い、空白トークンは F1 の計算から
+除外します）。韓国語では空白がほとんどの語境界を示すため、学習時に空白を
+参照できるモデルは UD Korean-GSD の基準をほぼ決定的に解決できます – これが
+韓国語の特徴量数・ファイルサイズが小さいままである理由でもあります（モデルが
+学習すべき曖昧性がほとんど残っていないため）。</p>
+<p>さらに韓国語モデルは <strong>16 個のタグ依存特徴量テンプレート</strong>
+（<code>UP*</code>/<code>BP*</code>/<code>UQ*</code>/<code>BQ*</code>/<code>TQ*</code>。直前 1〜3 文字の境界判定結果を参照する）を
+<strong>使わずに</strong>学習しています: 空白シグナルがあるため、これらのテンプレートは
+計測上何も寄与していませんでした（タグなし 99.91% vs タグあり 99.91%、
+特徴量は約 22% 減）。タグ依存特徴を持たないモデルは <em>pointwise</em> –
+各位置の判定が入力テキストのみに依存する – ため、<code>segment()</code> は逐次
+スコアリングパスを丸ごとスキップします（issue #183）。他言語での
+トレードオフは後述の<a href="#タグなしpointwiseモデル">タグなし（pointwise）モデル</a>
+を参照してください。</p>
+<h3 id="englishmodel"><a class="header" href="#englishmodel">english.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>英語</td></tr>
+<tr><td>学習コーパス</td><td>UD English-EWT（空白保持 TSV コーパス）。敬称とイニシャルのための文を 840、短い名前で終わる文を 300 足し、一部の文を 1 行につないだもの（10,916 行）</td></tr>
+<tr><td>エポック数</td><td>100</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグなし（pointwise、issue #183）、WC 特徴量なし、<code>TW</code> 文字 trigram あり（issue #336）</td></tr>
+<tr><td>剪定後の特徴量数</td><td>|重み| 上位 7,500（2 回目の学習の後は 7,370）</td></tr>
+<tr><td>単語 F1（held-out）</td><td>98.52%</td></tr>
+<tr><td>境界 F1（held-out）</td><td>99.25%</td></tr>
+<tr><td>ファイルサイズ</td><td>約 196 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>korean.model</code> と同様に <code>english.model</code> も、元の空白を保持したテキストで
+学習・評価しています（各空白は独立したトークンとして扱い、F1 の計算からは
+除外します）。空白保持の学習プロトコル、複数語トークン（短縮形）の扱い、
+タグなし／WC 特徴量なしの構成（issue #183）と、<code>TW</code> ありでの 100 エポック・
+10,000 特徴量（issue #336。<code>--prune</code> が 2 回目の学習をするようになってからは
+7,500、issue #504）を選んだスイープについては
+<a href="language-support/english.html">English</a> を参照してください。<code>TW</code> により
+held-out の単語 F1 は 98.31% から 98.59% に上がりました。その後、学習用の文の
+一部を 1 行につなぐと（issue #501）98.55% になり、1 行に複数の文がある行では
+94.54% から 98.51% に上がりました（<a href="training-guide/preparing-corpus.html#1-行に複数の文">コーパスの準備</a>
+を参照）。<a href="training-guide/preparing-corpus.html#文の終わりの短い名前">短い名前</a>で終わる文を足した今は
+（issue #536）、98.52% と 98.42% です。英語には短縮形
+（contraction）、ハイフンでつながる複合語、“U.S.” のような略語といった
+境界の曖昧性が残っているため、同じ空白保持レシピを共有していても、
+held-out の単語 F1 は韓国語のほぼ決定的な 99.91% を下回ります。</p>
+<h3 id="chinesemodel"><a class="header" href="#chinesemodel">chinese.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>中国語（簡体字・繁体字）</td></tr>
+<tr><td>学習コーパス</td><td>UD Chinese-GSD + UD Chinese-GSDSimp に、別の文字の語のある 200 文を足したもの（8,194 行、空白保持 TSV コーパス）</td></tr>
+<tr><td>エポック数</td><td>150</td></tr>
+<tr><td>剪定後の特徴量数</td><td>|重み| 上位 60,000（2 回目の学習の後は 59,040）</td></tr>
+<tr><td>単語 F1（held-out）</td><td>90.94%（GSD、繁体字）/ 91.05%（GSDSimp、簡体字）</td></tr>
+<tr><td>境界 F1（held-out）</td><td>95.71% / 95.82%</td></tr>
+<tr><td>ファイルサイズ</td><td>約 1.7 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>UD Chinese-GSDSimp は UD Chinese-GSD の文を簡体字に変換したものです。中国語の
+モデルは両方の train 分割で学習し、両方の test 分割で評価しています（issue #331。
+コーパスは<a href="#学習手順">学習手順</a>を参照）。GSD だけで学習していた以前の
+<code>chinese.model</code> は、GSD で単語 F1 90.69% でしたが、GSDSimp では 80.68% でした。
+合わせたモデルは異なる特徴量が多く、80,000 個に剪定したモデルは 90.46% と 90.33% でした。
+<code>--prune</code> が 2 回目の学習をするようになってからは、60,000 個で dev の最良値から
+1 標準誤差（約 0.27 ポイント）以内に収まります（issue #504。
+<a href="training-guide/training-models.html#剪定">剪定</a>を参照）。コーパスにテキストの空白を残すまでは、
+<code>Microsoft</code> のような語を途中で切っていました（issue #594。<a href="language-support/chinese.html#学習コーパス">中国語</a>を
+参照）。</p>
+<h3 id="thaimodel"><a class="header" href="#thaimodel">thai.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>タイ語</td></tr>
+<tr><td>学習コーパス</td><td>UD Thai-TUD（空白保持 TSV コーパス）に、別の文字の語のある 100 文を足したもの（3,002 行）</td></tr>
+<tr><td>エポック数</td><td>10</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグ特徴量、<code>TW</code> 文字 trigram（issue #336）と <code>QW</code> 文字 4-gram（issue #343）あり、WC 特徴量なし</td></tr>
+<tr><td>剪定後の特徴量数</td><td>|重み| 上位 17,500（2 回目の学習の後は 17,254）</td></tr>
+<tr><td>単語 F1（held-out）</td><td>88.63%</td></tr>
+<tr><td>境界 F1（held-out）</td><td>95.63%</td></tr>
+<tr><td>ファイルサイズ</td><td>約 580 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>タイ語はほとんどの語の間に空白を入れずに表記しますが、句と句、文と文の間には
+空白があります（TUD の train 分割では語境界の 11.3%）。そのためこのモデルは、
+韓国語・英語と同様に空白保持コーパスで学習・評価しています（issue #332）。
+タグ依存テンプレートは残しています: タグなしにすると dev 分割で 0.86 ポイント
+下がりました（<code>TW</code> 導入前の計測、issue #332）。<code>TW</code> 文字 trigram により
+held-out の単語 F1 は 83.54% から 88.40% に（issue #336）、<code>QW</code> 文字 4-gram に
+より 89.05% に上がりました（issue #343、35,000 特徴量）。<code>--prune</code> が 2 回目の学習を
+するようになってからは、その半分で足ります（issue #504）。held-out の test 分割を持つ言語のうち、これより低いのはラオ語だけです（85.94%、別のデータセットでの値）。train 分割のない広東語は、学習から除いた文書でこれより低い値です。文字タイプ、dev 分割での選択、UD Thai-PUD での数値、
+<code>Intl.Segmenter</code> との比較は<a href="language-support/thai.html">タイ語</a>を参照してください。</p>
+<h3 id="classical_chinesemodel"><a class="header" href="#classical_chinesemodel">classical_chinese.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>古典中国語（文言）</td></tr>
+<tr><td>学習コーパス</td><td>UD Classical_Chinese-Kyoto（文の後に段落をつないだもの）に、別の文字の語のある 100 文を足したもの（78,729 行）</td></tr>
+<tr><td>エポック数</td><td>20</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグなし（pointwise）、ベーステンプレートのみ（WC、<code>TW</code>、<code>QW</code> なし。38 個のうち 22 個）</td></tr>
+<tr><td>剪定後の特徴量数</td><td>|重み| 上位 20,000（2 回目の学習の後は 19,500）</td></tr>
+<tr><td>単語 F1（held-out）</td><td>文ごとに 98.32%、段落ごとに 98.21%（test）。学習から除いた作品では 95.19%</td></tr>
+<tr><td>境界 F1（held-out）</td><td>99.29% / 99.39%（test）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 567 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>Kyoto の dev 分割と test 分割は train 分割と同じ作品から切り出されているため、
+設定は dev 分割ではなく、train 分割の 8 作品に対する leave-one-document-out で
+選びました（issue #334）: 各作品を 1 つずつ学習から除き、段落ごとに採点します。
+8 作品の平均は単語 F1 95.19% で、作品ごとには 81.81%（金剛般若波羅蜜經）から
+99.10%（禮記）まで開きがあります。test 分割のスコアは、モデルが学習で見た
+作品に対するスコアとして読んでください。文字タイプ、テンプレートの比較、
+作品ごとのスコアは<a href="language-support/classical-chinese.html">古典中国語</a>を参照してください。</p>
+<h3 id="vietnamesemodel"><a class="header" href="#vietnamesemodel">vietnamese.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>ベトナム語</td></tr>
+<tr><td>学習コーパス</td><td>UD Vietnamese-VTB の train と dev（空白保持 TSV コーパス）。文の 25% は句読点を語に付け、敬称のための文を 140 足し、一部の文を 1 行につないだもの（2,000 行）</td></tr>
+<tr><td>エポック数</td><td>20</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグなし（pointwise）、ベーステンプレートと <code>SY</code> 音節テンプレート（issue #333）: WC、<code>TW</code>、<code>QW</code> なし（41 個のうち 25 個）</td></tr>
+<tr><td>剪定後の特徴量数</td><td>剪定なし（22,968 特徴量）</td></tr>
+<tr><td>単語 F1（held-out）</td><td>91.05%（test）。UD Vietnamese-TueCL では 87.45%</td></tr>
+<tr><td>境界 F1（held-out）</td><td>96.54%（test）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 731 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>ベトナム語は音節と音節の間に空白を入れて書き、語が空白を含むことがあるため
+（<code>sinh viên</code>）、このモデルは空白保持コーパスで学習・評価しており、
+セグメンターは 1 つの空白の前後の 2 つのすき間をまとめて判定します
+（issue #333）。ほかの同梱モデルと違い、train 分割と dev 分割で学習して
+います: VTB の train 分割は dev 分割より小さく、dev のスコアは使う train の
+割合とともにまだ上がり続けていたためです。設定はすべて、train だけで学習した
+モデルを使って事前に dev で決め、test 分割は同梱のモデルの採点だけに使いました。同じ
+学習データで各空白の前後の音節の組を引くと、test 分割で 90.75%、句読点が語に
+付いている TueCL で 80.03% です。まとめての判定、音節の特徴量、句読点の処理、
+dev 分割での選択は<a href="language-support/vietnamese.html">ベトナム語</a>を参照してください。</p>
+<h3 id="cantonesemodel"><a class="header" href="#cantonesemodel">cantonese.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>広東語（粵語）</td></tr>
+<tr><td>学習コーパス</td><td>UD Cantonese-HK を 5 回、続けて UD Chinese-GSD の train 分割と、別の文字の語のある 200 文（空白保持 TSV コーパス）</td></tr>
+<tr><td>エポック数</td><td>30</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグなし（pointwise）、中国語と同じくベーステンプレートと <code>WC</code>: <code>TW</code>、<code>QW</code> なし</td></tr>
+<tr><td>剪定後の特徴量数</td><td>剪定なし（125,047 特徴量）</td></tr>
+<tr><td>単語 F1（held-out）</td><td>3 つの文書を 1 つずつ学習から除いて合わせた値で 86.32%。どの選択にも使わなかった 4 つ目の文書で 85.07%</td></tr>
+<tr><td>ファイルサイズ</td><td>約 3.7 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>UD Cantonese-HK には test 分割しかないため、同梱のモデルはツリーバンク全体で
+学習しており、held-out の値は、同じ方法でその一部から学習したモデルで測った
+ものです: 設定は 4 つの文書のうち 3 つでの leave-one-document-out で選び、その
+3 つで学習したモデルで 4 つ目を 1 回だけ採点しました（issue #382）。UD
+Chinese-GSD（繁体字で書いた書き言葉の標準中国語）の train 分割を加えると、
+held-out の単語 F1 は 5.11 ポイント上がりました。機能語のクラス <code>F</code> には、中国語の
+一覧の代わりに広東語の語（嘅、咗、喺、…）を並べます。<code>resources/eval/</code> の
+ゴールドファイルはツリーバンク全体で、モデルはこれで学習しています。文字タイプ、
+テンプレートの比較、学習データ、文書ごとのスコアは<a href="language-support/cantonese.html">広東語</a>を
+参照してください。</p>
+<h3 id="laomodel"><a class="header" href="#laomodel">lao.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>ラオ語（ພາສາລາວ）</td></tr>
+<tr><td>学習コーパス</td><td>HVULao_NLP の train（空白保持 TSV コーパス、9,973 行）と、略語の入った 50 文</td></tr>
+<tr><td>エポック数</td><td>10</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグなし（pointwise）、タイ語と同じくベーステンプレート、<code>TW</code> 文字 trigram、<code>QW</code> 文字 4-gram: WC 特徴量なし</td></tr>
+<tr><td>剪定後の特徴量数</td><td>剪定なし（85,896 特徴量）</td></tr>
+<tr><td>単語 F1（held-out）</td><td>85.94%</td></tr>
+<tr><td>境界 F1（held-out）</td><td>94.70%</td></tr>
+<tr><td>ファイルサイズ</td><td>約 2.9 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>ラオ語はタイ語と同じく、ほとんどの語の間に空白を入れず、句と句の間に空白を
+入れて書きます（学習コーパスの語境界の 15.84%）。そのためこのモデルは空白保持
+コーパスで学習・評価しています（issue #388）。HVULao_NLP はツリーバンクでは
+ありません: 分割したテキストと生のテキストが別々のファイルにあり、
+<code>scripts/corpus/corpus_hvulao.py</code> が生のテキストの空白を分割したテキストに写します。
+文字タイプはタイ語のコードで、ラオ文字を対応するタイ文字のクラスに入れます。
+ベトナム語と同じく、セグメンターは空白の前後の 2 つのすき間をまとめて判定し、
+それにはタグなしのモデルが必要です。データセットは出典のウェブサイトがどんな
+権利を与えたかを述べていないため、ゴールドファイルは <code>resources/eval/</code> に
+ありません。それを作り直すコマンド、dev 分割での選択、品詞タグの対応付け、
+データセットの分割の一貫性は<a href="language-support/lao.html">ラオ語</a>を参照してください。</p>
+<h3 id="frenchmodel"><a class="header" href="#frenchmodel">french.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>フランス語（français）</td></tr>
+<tr><td>学習コーパス</td><td>UD French-GSD、French-ParisStories、French-Rhapsodie の train（空白保持 TSV コーパス、17,125 文）、文の半分を組版のスタイルで書き換え、敬称とイニシャルのための文を 580 足し、一部の文を 1 行につないだもの（13,421 行）</td></tr>
+<tr><td>エポック数</td><td>20</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグなし（pointwise）、英語と同じくベーステンプレートと <code>TW</code> 文字 trigram: WC 特徴量なし</td></tr>
+<tr><td>剪定後の特徴量数</td><td>剪定なし（9,344 特徴量）</td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.79%（GSD）、99.62%（ParisStories）、99.62%（Rhapsodie）</td></tr>
+<tr><td>境界 F1（held-out）</td><td>99.90%（GSD）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 252 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>フランス語は語の間に空白を入れて書くため、このモデルは英語と同じく空白保持
+コーパスで学習・評価しています（issue #437）。文字タイプは英語のコードで、
+アクセント付きのラテン文字を文字に、ギユメを句読点に、U+202F を空白に入れます。
+学習用の文の半分は、ツリーバンクにない U+2019 の
+アポストロフィと、組版したフランス語のノーブレークスペースで書き換えたものです。
+これらのスタイルで書き換えた GSD の test 分割でも、単語 F1 は
+99.76%〜99.79% です。<code>du</code>（<code>de</code> + <code>le</code>）のような縮約形は 1 トークンです。GSD の test 分割の
+ゴールドファイルは <code>resources/eval/</code> にあります。dev 分割での選択とスタイルごとの
+スコアは<a href="language-support/french.html">フランス語</a>を参照してください。</p>
+<h3 id="classical_tibetanmodel"><a class="header" href="#classical_tibetanmodel">classical_tibetan.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>古典チベット語（ཆོས་སྐད།）</td></tr>
+<tr><td>学習コーパス</td><td>Tibetan in Digital Communication の 4 つのテキスト（空白保持 TSV コーパス）に、別の文字の語のある 100 文を足したもの（32,402 行）</td></tr>
+<tr><td>エポック数</td><td>20</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグなし（pointwise）、ベーステンプレート、<code>TW</code> 文字 trigram、<code>SY1</code>〜<code>SY7</code> 音節テンプレート: WC 特徴量なし</td></tr>
+<tr><td>剪定後の特徴量数</td><td>剪定なし（91,663 特徴量）</td></tr>
+<tr><td>単語 F1（held-out）</td><td>3 組のテキストを合わせて 91.47%。組ごとには 96.71%、87.83%、88.68%</td></tr>
+<tr><td>境界 F1（held-out）</td><td>組ごとに 98.73%、94.71%、95.64%</td></tr>
+<tr><td>ファイルサイズ</td><td>約 3.7 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>古典チベット語は各音節の後に tsheg という記号を書き、語の区切りは書きません
+（issue #416）。<code>SY</code> テンプレートは、tsheg の両側の 2 つずつの音節を丸ごと読みます。
+<code>SY4</code>〜<code>SY7</code> はチベット語だけのテンプレートです。コーパスには test 分割がなく、同梱のモデルはその全体で学習しているため、
+held-out の値は、3 組のテキストのうち 2 組から同じ方法で学習したモデルを、残りの
+1 組の末尾 5 分の 1 のページで採点したものです。このページは <code>resources/eval/</code> の
+ゴールドファイルと同じもので、同梱のモデルにとっては held-out では<strong>ありません</strong>。
+対象は古典チベット語で、現代チベット語ではありません。設定の選び方と出典は
+<a href="language-support/classical-tibetan.html">古典チベット語</a>を参照してください。</p>
+<h3 id="spanishmodel"><a class="header" href="#spanishmodel">spanish.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>スペイン語（español）</td></tr>
+<tr><td>学習コーパス</td><td>UD Spanish-AnCora と Spanish-GSD の train（空白保持 TSV コーパス、28,473 文）、文の半分を組版のスタイルで書き換え、敬称のための文を 300、短い名前で終わる文を 600 足し、一部の文を 1 行につないだもの（22,176 行）</td></tr>
+<tr><td>エポック数</td><td>10</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグなし（pointwise）、フランス語と同じくベーステンプレートと <code>TW</code> 文字 trigram: WC 特徴量なし</td></tr>
+<tr><td>剪定後の特徴量数</td><td>剪定なし（7,596 特徴量）</td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.81%（GSD）、99.94%（AnCora）</td></tr>
+<tr><td>境界 F1（held-out）</td><td>99.93%（GSD）、99.98%（AnCora）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 205 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>スペイン語は語の間に空白を入れて書くため、このモデルはフランス語と同じく空白保持
+コーパスで学習・評価しており、文字タイプも同じです（issue #474）。動詞に付く代名詞は
+それだけで 1 語です（<code>hacer</code> + <code>se</code>、<code>situándo</code> + <code>se</code>）。縮約形の <code>del</code> と <code>al</code> は
+1 トークンです。学習用の文の半分は、AnCora にない
+ギユメか曲がった引用符、ダッシュ、ノーブレークスペースで書き換えたものです。GSD の test
+分割のゴールドファイルは <code>resources/eval/</code> にあります。AnCora のものの作り直し方、
+dev 分割での選択、学習に使っていないツリーバンクでのスコアは
+<a href="language-support/spanish.html">スペイン語</a>を参照してください。</p>
+<h3 id="portuguesemodel"><a class="header" href="#portuguesemodel">portuguese.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>ポルトガル語（português）</td></tr>
+<tr><td>学習コーパス</td><td>UD Portuguese-Bosque（Folha de S. Paulo 紙の文だけ）、-Porttinari、-PetroGold、-PortJur、-DANTEStocks、-Alienista の train（空白保持 TSV コーパス、21,070 文）に、敬称とイニシャルのための文を 1,020、短い名前で終わる文を 600 足し、一部の文を 1 行につないだもの（17,984 行）</td></tr>
+<tr><td>エポック数</td><td>20</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグなし（pointwise）、フランス語と同じくベーステンプレートと <code>TW</code> 文字 trigram: WC 特徴量なし</td></tr>
+<tr><td>剪定後の特徴量数</td><td>剪定なし（14,896 特徴量）</td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.81%（Alienista）、99.93%（Porttinari）</td></tr>
+<tr><td>境界 F1（held-out）</td><td>99.93%（Alienista）、99.97%（Porttinari）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 402 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>ポルトガル語は語の間に空白を入れて書くため、このモデルはフランス語と同じく空白保持
+コーパスで学習・評価しており、文字タイプも同じです（issue #465）。ハイフンの後の
+代名詞は、ハイフンを含めて 1 語です（<code>tornou</code> + <code>-se</code>）。<code>do</code> や <code>na</code> のような縮約形は
+1 トークンで、<code>ao</code> は <code>a</code> + <code>o</code> です。Alienista の test 分割のゴールドファイルは
+<code>resources/eval/</code> にあります。ほかの 9 つの test データでのスコア、dev 分割での選択、
+テキストの出所は<a href="language-support/portuguese.html">ポルトガル語</a>を参照してください。</p>
+<h3 id="russianmodel"><a class="header" href="#russianmodel">russian.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>ロシア語（русский）</td></tr>
+<tr><td>学習コーパス</td><td>UD Russian-GSD と、詩を除いた Russian-Taiga の train（空白保持 TSV コーパス、122,772 文。GSD と Taiga の短い文章は 3 回ずつ）の文の半分を組版のスタイルに書き換え、略語のための文を 780 足し、一部の文を 1 行につないだもの（124,421 行）</td></tr>
+<tr><td>エポック数</td><td>20</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグなし（pointwise）、フランス語と同じくベーステンプレートと <code>TW</code> 文字 trigram: WC 特徴量なし</td></tr>
+<tr><td>剪定後の特徴量数</td><td>剪定なし（23,625 特徴量）</td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.25%（GSD）、99.22%（Taiga）</td></tr>
+<tr><td>境界 F1（held-out）</td><td>99.67%（GSD）、99.66%（Taiga）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 664 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>ロシア語は語の間に空白を入れて書くため、このモデルはフランス語と同じく空白保持
+コーパスで学習・評価しており、キリル文字をラテン文字と同じ分類に入れています
+（issue #467）。<code>г.</code> や <code>ул.</code> のような略語はピリオドを残し、<code>кто-то</code> のような語は 1 語の
+ままです。GSD の test 分割のゴールドファイルは <code>resources/eval/</code> にあります。テキストの
+種類ごとのスコア、取り分けたデータでの選択、テキストの出所は
+<a href="language-support/russian.html">ロシア語</a>を参照してください。</p>
+<h3 id="germanmodel"><a class="header" href="#germanmodel">german.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>ドイツ語（Deutsch）</td></tr>
+<tr><td>学習コーパス</td><td>新聞を除いた UD German-GSD の train（空白保持 TSV コーパス、13,118 文）のテキストを直して 308 文を捨て、残りの半分で引用符とダッシュを組版のスタイルに書き換え（記号があったのは 497 文）、略語と序数のための文を 5,300、短い名前で終わる文を 1,200 足し、一部の文を 1 行につないだもの（14,596 行）</td></tr>
+<tr><td>エポック数</td><td>20</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグなし（pointwise）、フランス語と同じくベーステンプレートと <code>TW</code> 文字 trigram: WC 特徴量なし</td></tr>
+<tr><td>剪定後の特徴量数</td><td>剪定なし（7,559 特徴量）</td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.84%（PUD の Wikipedia）、99.90%（GSD）</td></tr>
+<tr><td>境界 F1（held-out）</td><td>99.94%（PUD の Wikipedia）、99.96%（GSD）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 202 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>ドイツ語は語の間に空白を入れて書くため、このモデルはフランス語と同じく空白保持
+コーパスで学習・評価しており、文字タイプもフランス語と同じです（issue #439）。<code>3.</code>、
+<code>z. B.</code>、<code>bzw.</code> のような序数と略語はピリオドを残し、ハイフンのある複合語は、ツリーバンクと
+同じくハイフンで切れます。ゴールドファイルは GSD のものではなく、モデルの学習に使って
+いない UD German-PUD の Wikipedia の 500 文です。テキストの種類ごとのスコア、取り分けた
+データでの選択、テキストの出所は<a href="language-support/german.html">ドイツ語</a>を参照してください。</p>
+<h3 id="persianmodel"><a class="header" href="#persianmodel">persian.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>ペルシア語（فارسی）</td></tr>
+<tr><td>学習コーパス</td><td>UD Persian-PerDT の train（空白保持 TSV コーパス、26,196 文）の一部の文を 1 行につないだもの（19,667 行）</td></tr>
+<tr><td>エポック数</td><td>20</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグなし（pointwise）、ベーステンプレートと <code>TW</code> 文字 trigram、空白や記号で区切られた文字列の全体を読む <code>WD1</code>: WC 特徴量なし</td></tr>
+<tr><td>剪定後の特徴量数</td><td>剪定なし（11,867 特徴量）</td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.76%</td></tr>
+<tr><td>境界 F1（held-out）</td><td>99.91%</td></tr>
+<tr><td>ファイルサイズ</td><td>約 390 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>ペルシア語は語の間に空白を入れて書くため、このモデルは英語と同じく空白保持コーパスで
+学習・評価しています（issue #463）。語に続けて書いた代名詞やコピュラの形は、ツリーバンクと
+同じく別の 1 語です: <code>کتابش</code>（彼の本）は <code>کتاب</code> と <code>ش</code> に分かれます。アラビア語用の文字 <code>ي</code>・<code>ى</code> と
+<code>ك</code> は、ペルシア語の <code>ی</code> と <code>ک</code> として読みます。ゴールドファイルはリポジトリにありません。
+作り直すコマンド、dev split での選択、テキストの出所は
+<a href="language-support/persian.html">ペルシア語</a>を参照してください。</p>
+<h3 id="indonesianmodel"><a class="header" href="#indonesianmodel">indonesian.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>インドネシア語（Bahasa Indonesia）</td></tr>
+<tr><td>学習コーパス</td><td>UD Indonesian-GSD と UD Indonesian-CSUI の train、UD Indonesian-PUD のニュース（空白保持 TSV コーパス、5,638 文）。GSD のテキストを直し、79 文の <code>persen</code> を <code>%</code> に書き換え、略語のための文を 1,260、付く語のための文を 240、短い名前で終わる文を 600 足し、一部の文を 1 行につないだもの（5,821 行）</td></tr>
+<tr><td>エポック数</td><td>20</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグなし（pointwise）、ベーステンプレートと <code>TW</code> 文字 trigram と <code>WD1</code> で、ペルシア語と同じ: WC 特徴量なし</td></tr>
+<tr><td>剪定後の特徴量数</td><td>剪定なし（9,799 特徴量）</td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.61%（PUD の Wikipedia）、99.53%（GSD）、99.38%（CSUI）</td></tr>
+<tr><td>境界 F1（held-out）</td><td>99.85%（PUD の Wikipedia）、99.82%（GSD）、99.77%（CSUI）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 274 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>インドネシア語は語の間に空白を入れて書くため、このモデルはフランス語と同じ文字タイプで、同じく
+空白保持コーパスで学習・評価しています（issue #444）。語に付く代名詞と助詞は、ツリーバンクと同じく
+別の 1 語です: <code>rumahnya</code>（彼の家）は <code>rumah</code> と <code>nya</code> に分かれます。ゴールドファイルは、学習に使って
+いない UD Indonesian-PUD の Wikipedia の 500 文です。取り分けたデータでの選択とテキストの出所は
+<a href="language-support/indonesian.html">インドネシア語</a>を参照してください。</p>
+<h3 id="hebrewmodel"><a class="header" href="#hebrewmodel">hebrew.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>ヘブライ語（עברית）</td></tr>
+<tr><td>学習コーパス</td><td>UD Hebrew-IAHLTwiki と UD Hebrew-IAHLTknesset の train（空白保持 TSV コーパス、6,660 文）。13 の数の範囲を 3 語に切り、294 の整数を小数・大きな数・範囲に変え、一部の文を 1 行につないだもの（5,052 行）</td></tr>
+<tr><td>エポック数</td><td>40</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグなし（pointwise）、ベーステンプレート、<code>TW</code> 文字 trigram、<code>WD1</code>、文字列の部分が知っている語かを読む <code>KW1</code> と <code>KW2</code>: WC 特徴量なし</td></tr>
+<tr><td>剪定後の特徴量数</td><td>剪定なし（33,672 特徴量と、知っている語 15,585）</td></tr>
+<tr><td>単語 F1（held-out）</td><td>96.47%（IAHLTwiki）、96.83%（IAHLTknesset）</td></tr>
+<tr><td>境界 F1（held-out）</td><td>98.75%（IAHLTwiki）、98.85%（IAHLTknesset）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 1.3 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>ヘブライ語は空白を入れて書くため、このモデルは英語と同じく空白保持コーパスで学習・評価しています
+（issue #442）。ただし、冠詞、多くの前置詞、「そして」にあたる接続詞、語に付く代名詞は、ほかの語に続けて
+書きます。ツリーバンクと同じく、これらは別の 1 語です: <code>ובבית</code>（そして家で）は <code>ו</code>、<code>ב</code>、<code>בית</code> に分かれます。
+空白と句読点の前後で切るだけの規則の単語 F1 は、IAHLTwiki の test 分割で 55.04% です。ゴールドファイルは、
+その test 分割から 1 つの記事を除いたものです。dev 分割での選択とテキストの出所は
+<a href="language-support/hebrew.html">ヘブライ語</a>を参照してください。</p>
+<h3 id="turkishmodel"><a class="header" href="#turkishmodel">turkish.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>トルコ語（Türkçe）</td></tr>
+<tr><td>学習コーパス</td><td>UD Turkish-BOUN と UD Turkish-Tourism の train、UD Turkish-FrameNet、UD Turkish-PUD のニュース（空白保持 TSV コーパス、26,421 文）。語の切り方を揃え、BOUN に略語のための 4,920 文を足して 322 の数を変え、一部の文を 1 行につないだもの（24,028 行）</td></tr>
+<tr><td>エポック数</td><td>10</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグなし（pointwise）、ベーステンプレート、<code>TW</code> 文字 trigram、文字列の部分が知っている語かを読む <code>KW1</code> と <code>KW2</code>: WC 特徴量なし</td></tr>
+<tr><td>剪定後の特徴量数</td><td>剪定なし（9,798 特徴量と、知っている語 40,412）</td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.43%（PUD の Wikipedia）、99.27%（BOUN）</td></tr>
+<tr><td>境界 F1（held-out）</td><td>99.79%（PUD の Wikipedia）、99.72%（BOUN）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 682 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>トルコ語は空白を入れて書くため、このモデルは英語と同じく空白保持コーパスで学習・評価しています
+（issue #476）。名詞や形容詞の後の「〜である」にあたる語の活用形と、<code>evdeki</code>（家にあるもの）の <code>ki</code> は、前に
+空白がなくても別の 1 語です: <code>güzeldi</code>（美しかった）は <code>güzel</code> と <code>di</code> に分かれます。ツリーバンクの切り方は
+揃っていないので、<code>litsea corpus convert -l turkish</code> で揃えます。ゴールドデータも同じです。ゴールドファイルは、
+UD Turkish-PUD の Wikipedia の 500 文です。取り分けたデータでの選択とテキストの出所は
+<a href="language-support/turkish.html">トルコ語</a>を参照してください。</p>
+<h3 id="romanianmodel"><a class="header" href="#romanianmodel">romanian.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>ルーマニア語（Română）</td></tr>
+<tr><td>学習コーパス</td><td>UD Romanian-RRT の train（3 つの出典を除き、2 回使う）と UD Romanian-SiMoNERo の train（空白保持 TSV コーパス、16,178 文）。語の切り方を揃え、略語のための 5,120 文と付く語のための 1,200 文を足し、17,155 文を記号なしでもう一度加え、一部の文を 1 行につないだもの（29,838 行）</td></tr>
+<tr><td>エポック数</td><td>10</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグなし（pointwise）、ベーステンプレート、<code>TW</code> 文字 trigram: WC 特徴量なし</td></tr>
+<tr><td>剪定後の特徴量数</td><td>剪定なし（7,127 特徴量）</td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.72%（RRT）、99.93%（SiMoNERo）</td></tr>
+<tr><td>境界 F1（held-out）</td><td>99.89%（RRT）、99.97%（SiMoNERo）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 191 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>ルーマニア語は空白を入れて書くため、このモデルは英語と同じく空白保持コーパスで学習・評価しています
+（issue #466）。ハイフンでつながった語は、それぞれ 1 語です: <code>s-a</code> は <code>s-</code> と <code>a</code>、<code>să-l</code> は <code>să</code> と <code>-l</code> に
+分かれます。2 つのツリーバンクの数と複合語の切り方は揃っていないので、<code>litsea corpus convert -l romanian</code> で
+揃えます。ゴールドデータも同じです。ルーマニア語は記号を付けずに打つことが多いため、学習文の半分は記号を
+外した写しです。値は test 分割の全体でのもので、ゴールドファイルには、RRT のうち利用条件の開かれた出典の文だけが
+あります。dev 分割での選択とテキストの出所は<a href="language-support/romanian.html">ルーマニア語</a>を参照してください。</p>
+<h3 id="dutchmodel"><a class="header" href="#dutchmodel">dutch.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>オランダ語（Nederlands）</td></tr>
+<tr><td>学習コーパス</td><td>UD Dutch-LassySmall の train と、60 文を除いた UD Dutch-Alpino の train（空白保持 TSV コーパス、26,046 文）。1,204 文を組版のスタイルに書き換え、略語のための 1,160 文と、文末の単位と短い名前、コンマの前の大文字のための 1,800 文を足し、一部の文を 1 行につないだもの（23,250 行）</td></tr>
+<tr><td>エポック数</td><td>10</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグなし（pointwise）、ベースのテンプレートと文字トライグラム <code>TW</code>。WC 特徴量なし</td></tr>
+<tr><td>剪定後</td><td>剪定なし（6,103 特徴量）</td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.95%（LassySmall）、99.92%（Alpino）</td></tr>
+<tr><td>境界 F1（held-out）</td><td>99.98%（LassySmall）、99.97%（Alpino）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 164 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>オランダ語は空白を入れて書くため、このモデルは英語と同じく空白保持コーパスで学習・評価しています
+（issue #432）。空白から分からないのは、どの記号が独立した語かだけです。語のアポストロフィ（<code>'s avonds</code>、
+<code>foto's</code>）、略語のピリオド（<code>blz.</code>、<code>12 okt.</code>）、数の記号（<code>9%</code>、<code>1914-1918</code>）は、語に含めます。2 つのツリーバンクの
+切り方は揃っています。ゴールドファイルは、LassySmall の test 分割で、Wikipedia の文章です。dev 分割での選択と
+テキストの出所は<a href="language-support/dutch.html">オランダ語</a>を参照してください。</p>
+<h3 id="czechmodel"><a class="header" href="#czechmodel">czech.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>チェコ語（čeština）</td></tr>
+<tr><td>学習コーパス</td><td>UD Czech-CAC の train の目印に、数と単位を補ったもの（空白保持 TSV コーパス、23,478 文のうち 22,075 文）。一部の文を組版のスタイルに書き換え、略語、敬称、単位などのための 5,040 文を足し、どの文も記号（ダイアクリティカルマーク）を外してもう一度加える。UD Czech-PUD のニュース 500 文も使い、一部の文を 1 行につないだもの（40,965 行）</td></tr>
+<tr><td>エポック数</td><td>10</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグなし（pointwise）、ベースのテンプレートだけ。WC 特徴量も文字トライグラムもなし</td></tr>
+<tr><td>剪定後</td><td>剪定なし（1,957 特徴量）</td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.83%（PUD の Wikipedia）、100.00%（CAC）</td></tr>
+<tr><td>境界 F1（held-out）</td><td>99.92%（PUD の Wikipedia）、100.00%（CAC）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 52 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>チェコ語は空白を入れて書くため、このモデルは英語と同じく空白保持コーパスで学習・評価しています
+（issue #430）。ツリーバンクは、ほかの多くのツリーバンクが 1 語にするものを切ります。略語のピリオド（<code>např</code> <code>.</code>）、
+序数のピリオド（<code>31</code> <code>.</code>）、ハイフン（<code>je</code> <code>-</code> <code>li</code>）、数字と隣の文字の間（<code>53</code> <code>letý</code>）です。CAC のテキストは、数が
+すべて目印になっているので、学習の前に数を補います。ゴールドファイルは、PUD の Wikipedia の半分です。設定の選び方と
+テキストの出所は<a href="language-support/czech.html">チェコ語</a>を参照してください。</p>
+<h3 id="italianmodel"><a class="header" href="#italianmodel">italian.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>イタリア語（italiano）</td></tr>
+<tr><td>学習コーパス</td><td>UD Italian-TWITTIRO と -MarkIT の train と dev、-ParlaMint の train、-PUD のニュース 500 文の、語の切り方と品詞を揃えたもの（空白保持 TSV コーパス、3,060 文）。一部の文を組版のスタイルに書き換え、略語、代名詞の付いた動詞、数などのための 7,612 文を足し、一部の文を 1 行につないだもの（8,777 行）</td></tr>
+<tr><td>エポック数</td><td>10</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグなし（pointwise）、ベースのテンプレート、文字トライグラム <code>TW</code>、<code>WD1</code>。WC 特徴量なし</td></tr>
+<tr><td>剪定後</td><td>剪定なし（8,324 特徴量）</td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.86%（PUD の Wikipedia）、99.95%（ParlaMint）、99.89%（MarkIT）、99.48%（TWITTIRO）</td></tr>
+<tr><td>境界 F1（held-out）</td><td>99.95%（PUD の Wikipedia）、99.98%（ParlaMint）、99.96%（MarkIT）、99.78%（TWITTIRO）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 235 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>イタリア語は空白を入れて書くため、このモデルは英語と同じく空白保持コーパスで学習・評価しています
+（issue #446）。空白に表れない境界は、母音を省いた語の後（<code>l'</code> <code>uomo</code>）、動詞と代名詞の間（<code>far</code> <code>lo</code>）、パーセント記号の
+前です。<code>Emilia-Romagna</code>、<code>4,4</code>、<code>dott.</code> は、それぞれ 1 語です。用途を問わず使えるツリーバンクは小さく、略語がほとんど
+無いので、そのための文を足します。ゴールドファイルは、PUD の Wikipedia の半分です。設定の選び方とテキストの出所は
+<a href="language-support/italian.html">イタリア語</a>を参照してください。</p>
+<h3 id="hindimodel"><a class="header" href="#hindimodel">hindi.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>ヒンディー語（हिन्दी）</td></tr>
+<tr><td>学習コーパス</td><td>UD Hindi-PUD のニュース 500 文の語の切り方を揃えて 5 回入れたものと、ヒンディー語版 Wikipedia の 11,000 行。一部の行を 1 行につないだもの（空白保持 TSV コーパス、11,060 行）</td></tr>
+<tr><td>エポック数</td><td>10</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグなし（pointwise）、ベースのテンプレート。WC、<code>TW</code>、<code>WD1</code> の特徴量なし</td></tr>
+<tr><td>剪定後</td><td>剪定なし（3,855 特徴量）</td></tr>
+<tr><td>単語 F1（held-out）</td><td>100.00%（PUD の Wikipedia）</td></tr>
+<tr><td>境界 F1（held-out）</td><td>100.00%（PUD の Wikipedia）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 105 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>ヒンディー語は空白を入れて書くため、このモデルは英語と同じく空白保持コーパスで学習・評価しています
+（issue #539）。空白から分からないのは、記号が語の一部かどうかです。<code>डॉ.</code> のピリオドは語の一部で、文末のピリオドは
+違います。ゴールドファイルは、PUD の Wikipedia の半分です。Wikipedia の文と、設定の選び方は
+<a href="language-support/hindi.html">ヒンディー語</a>を参照してください。</p>
+<h3 id="arabicmodel"><a class="header" href="#arabicmodel">arabic.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>アラビア語（العربية）</td></tr>
+<tr><td>学習コーパス</td><td>UD Arabic-PUD のニュース 500 文の語の切り方を揃えて 10 回入れたものと、アラビア語版 Wikipedia の 11,000 行、Tatoeba の 5,000 文。一部の行を 1 行につないだもの（空白保持 TSV コーパス、17,993 行）</td></tr>
+<tr><td>エポック数</td><td>10</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグなし（pointwise）、ベースのテンプレート、<code>TW</code> 文字トライグラム、<code>WD1</code>、<code>KW1</code>、<code>KW2</code>。ヘブライ語と同じ。WC 特徴量なし</td></tr>
+<tr><td>剪定後</td><td>剪定なし（38,271 特徴量）</td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.47%（PUD の Wikipedia）</td></tr>
+<tr><td>境界 F1（held-out）</td><td>99.81%（PUD の Wikipedia）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 2.0 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>アラビア語は空白を入れて書くため、このモデルは英語と同じく空白保持コーパスで学習・評価しています
+（issue #540）。接続詞の「そして」、一部の前置詞、代名詞は、ほかの語に続けて書きますが、独立した語です。<code>وبكتابه</code>
+（そして彼の本で）は <code>و</code>、<code>ب</code>、<code>كتاب</code>、<code>ه</code> です。ゴールドファイルは、PUD の Wikipedia の半分です。品詞を付けた文と、
+設定の選び方は<a href="language-support/arabic.html">アラビア語</a>を参照してください。</p>
+<h3 id="afrikaansmodel"><a class="header" href="#afrikaansmodel">afrikaans.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>アフリカーンス語（Afrikaans）</td></tr>
+<tr><td>学習コーパス</td><td>品詞を直した UD Afrikaans-AfriBooms の train split を 3 回入れたものと、アフリカーンス語版 Wikipedia の 11,000 行、Tatoeba の 4,781 文。一部の行を 1 行につないだもの（空白保持 TSV コーパス、15,068 行）</td></tr>
+<tr><td>エポック数</td><td>10</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグなし（pointwise）、ベースのテンプレートと <code>TW</code> 文字トライグラム。オランダ語と同じ。WC 特徴量なし</td></tr>
+<tr><td>剪定後</td><td>剪定なし（8,082 特徴量）</td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.92%（AfriBooms）</td></tr>
+<tr><td>境界 F1（held-out）</td><td>99.97%（AfriBooms）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 218 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>アフリカーンス語は空白を入れて書くため、このモデルは英語と同じく空白保持コーパスで学習・評価しています
+（issue #422）。冠詞の <code>'n</code>、<code>Suid-Afrika</code> のような複合語、<code>ds.</code> のような略語は 1 語です。ツリーバンクには政府の文書しか
+ないので、品詞を付けた文で、ほかの文章にある形を学習させています。この文と、設定の選び方は
+<a href="language-support/afrikaans.html">アフリカーンス語</a>を参照してください。</p>
+<h3 id="marathimodel"><a class="header" href="#marathimodel">marathi.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>マラーティー語（मराठी）</td></tr>
+<tr><td>学習コーパス</td><td>語の切り方と品詞を揃えた UD Marathi-CMUPAN と UD Marathi-UFAL の train split を 3 回入れたものと、マラーティー語版 Wikipedia の 21,000 行、Tatoeba の 5,000 文。一部の行を 1 行につないだもの（空白保持 TSV コーパス、37,847 行）</td></tr>
+<tr><td>エポック数</td><td>10</td></tr>
+<tr><td>特徴量テンプレート</td><td>タグなし（pointwise）、ベースのテンプレートだけ。ヒンディー語と同じ</td></tr>
+<tr><td>剪定後</td><td>剪定なし（3,359 特徴量）</td></tr>
+<tr><td>単語 F1（held-out）</td><td>100.00%（UFAL）</td></tr>
+<tr><td>境界 F1（held-out）</td><td>100.00%（UFAL）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 93 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>マラーティー語は空白を入れて書くため、このモデルは英語と同じく空白保持コーパスで学習・評価しています
+（issue #455）。格の語尾は語の一部で、<code>डॉ.</code> のような略語はピリオドも含めて 1 語です。ツリーバンク、品詞を付けた文、設定の
+選び方は<a href="language-support/marathi.html">マラーティー語</a>を参照してください。</p>
+<h3 id="polishmodel"><a class="header" href="#polishmodel">polish.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>特性</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>ポーランド語（polski）</td></tr>
+<tr><td>学習コーパス</td><td>NKJP1M-SGJP から 20 テキストにつき 1 つを除いたもの（空白保持 TSV コーパス、17,211 段落）。一部の数と空白を書き換え、語尾の付いた動詞、それに見える語、ハイフンのある語、単位、大文字の行などのための文の断片 39,656 個と、どの行も記号を外した写しを足したもの（110,674 行）</td></tr>
+<tr><td>エポック数</td><td>20</td></tr>
+<tr><td>特徴テンプレート</td><td>ベースのテンプレート、文字 trigram の <code>TW</code>、2 つの空白か記号の間の文字列全体を読む <code>WD1</code>。WC 特徴量なし。タグなしではない</td></tr>
+<tr><td>剪定</td><td>なし（31,952 特徴量）</td></tr>
+<tr><td>Word F1（held-out）</td><td>99.87%（PUD の Wikipedia）、99.90%（NKJP1M-SGJP）</td></tr>
+<tr><td>Boundary F1（held-out）</td><td>99.94%（PUD の Wikipedia）、99.95%（NKJP1M-SGJP）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 974 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>ポーランド語は空白を入れて書くため、このモデルは英語と同じく空白保持コーパスで学習・評価しています（issue #464）。空白が
+示さないのは動詞の語尾です: <code>zrobiłem</code>（私はした）は <code>zrobił</code> と <code>em</code> の 2 語で、<code>oddziałem</code>（部門〔造格〕）は 1 語です。加える文、
+文章の出所、設定の選び方は<a href="language-support/polish.html">ポーランド語</a>を参照してください。</p>
+<h2 id="学習手順"><a class="header" href="#学習手順">学習手順</a></h2>
+<p>各言語のページに、データのダウンロードから 2 つのモデルを作るまでの、コピーして流せる
+コマンドがあります。下の表からたどれます。どのモデルも、1 つのコマンドでコーパスから作ります:</p>
+<pre><code class="language-sh"># &lt;language&gt;.model
+litsea train -l &lt;language&gt; --epochs &lt;N&gt; [--tag-free] [--prune &lt;N&gt;] &lt;corpus&gt; &lt;language&gt;.model
+
+# &lt;language&gt;_pos.model
+litsea train -l &lt;language&gt; --pos --epochs &lt;N&gt; --stage2-features &lt;set&gt; &lt;corpus&gt; &lt;language&gt;_pos.model
+</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>言語</th><th>分割モデル</th><th>品詞モデル</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="language-support/japanese.html#モデルを作る">日本語</a></td><td><code>--epochs 100 --prune 40000</code></td><td><code>--epochs 50 --stage2-features fast</code></td></tr>
+<tr><td><a href="language-support/korean.html#モデルを作る">韓国語</a></td><td><code>--epochs 30 --tag-free</code></td><td><code>--epochs 20 --stage2-features full</code></td></tr>
+<tr><td><a href="language-support/english.html#モデルを作る">英語</a></td><td><code>--epochs 100 --tag-free --prune 7500</code></td><td><code>--epochs 50 --stage2-features full</code></td></tr>
+<tr><td><a href="language-support/chinese.html#モデルを作る">中国語</a></td><td><code>--epochs 150 --prune 60000</code></td><td><code>--epochs 50 --stage2-features balanced</code></td></tr>
+<tr><td><a href="language-support/thai.html#モデルを作る">タイ語</a></td><td><code>--epochs 10 --prune 17500</code></td><td><code>--epochs 20 --stage2-features full</code></td></tr>
+<tr><td><a href="language-support/classical-chinese.html#モデルを作る">古典中国語</a></td><td><code>--epochs 20 --tag-free --prune 20000</code></td><td><code>--epochs 7 --stage2-features balanced</code></td></tr>
+<tr><td><a href="language-support/vietnamese.html#モデルを作る">ベトナム語</a></td><td><code>--epochs 20 --tag-free</code></td><td><code>--epochs 70 --stage2-features full</code></td></tr>
+<tr><td><a href="language-support/cantonese.html#モデルを作る">広東語</a></td><td><code>--epochs 30 --tag-free</code></td><td><code>--epochs 100 --stage2-features full</code></td></tr>
+<tr><td><a href="language-support/lao.html#モデルを作る">ラオ語</a></td><td><code>--epochs 10 --tag-free</code></td><td><code>--epochs 50 --stage2-features balanced</code></td></tr>
+<tr><td><a href="language-support/classical-tibetan.html#モデルを作る">古典チベット語</a></td><td><code>--epochs 20 --tag-free</code></td><td><code>--epochs 20 --stage2-features full</code></td></tr>
+<tr><td><a href="language-support/french.html#モデルを作る">フランス語</a></td><td><code>--epochs 20 --tag-free</code></td><td><code>--epochs 20 --stage2-features full</code></td></tr>
+<tr><td><a href="language-support/spanish.html#モデルを作る">スペイン語</a></td><td><code>--epochs 10 --tag-free</code></td><td><code>--epochs 10 --stage2-features full</code></td></tr>
+<tr><td><a href="language-support/portuguese.html#モデルを作る">ポルトガル語</a></td><td><code>--epochs 20 --tag-free</code></td><td><code>--epochs 20 --stage2-features full</code></td></tr>
+<tr><td><a href="language-support/russian.html#モデルを作る">ロシア語</a></td><td><code>--epochs 20 --tag-free</code></td><td><code>--epochs 20 --stage2-features full</code></td></tr>
+<tr><td><a href="language-support/german.html#モデルを作る">ドイツ語</a></td><td><code>--epochs 20 --tag-free</code></td><td><code>--epochs 20 --stage2-features full</code></td></tr>
+<tr><td><a href="language-support/persian.html#モデルを作る">ペルシア語</a></td><td><code>--epochs 20 --tag-free</code></td><td><code>--epochs 20 --stage2-features full</code></td></tr>
+<tr><td><a href="language-support/indonesian.html#モデルを作る">インドネシア語</a></td><td><code>--epochs 20 --tag-free</code></td><td><code>--epochs 20 --stage2-features full</code></td></tr>
+<tr><td><a href="language-support/hebrew.html#モデルを作る">ヘブライ語</a></td><td><code>--epochs 40 --tag-free</code></td><td><code>--epochs 40 --stage2-features full</code></td></tr>
+<tr><td><a href="language-support/turkish.html#モデルを作る">トルコ語</a></td><td><code>--epochs 10 --tag-free</code></td><td><code>--epochs 10 --stage2-features full</code></td></tr>
+<tr><td><a href="language-support/romanian.html#モデルを作る">ルーマニア語</a></td><td><code>--epochs 10 --tag-free</code></td><td><code>--epochs 10 --stage2-features full</code></td></tr>
+<tr><td><a href="language-support/dutch.html#モデルを作る">オランダ語</a></td><td><code>--epochs 10 --tag-free</code></td><td><code>--epochs 10 --stage2-features full</code></td></tr>
+<tr><td><a href="language-support/czech.html#モデルを作る">チェコ語</a></td><td><code>--epochs 10 --tag-free</code></td><td><code>--epochs 10 --stage2-features full</code></td></tr>
+<tr><td><a href="language-support/italian.html#モデルを作る">イタリア語</a></td><td><code>--epochs 10 --tag-free</code></td><td><code>--epochs 10 --stage2-features full</code></td></tr>
+<tr><td><a href="language-support/hindi.html#モデルを作る">ヒンディー語</a></td><td><code>--epochs 10 --tag-free</code></td><td><code>--epochs 10 --stage2-features full</code></td></tr>
+<tr><td><a href="language-support/arabic.html#モデルを作る">アラビア語</a></td><td><code>--epochs 10 --tag-free</code></td><td><code>--epochs 10 --stage2-features full</code></td></tr>
+<tr><td><a href="language-support/afrikaans.html#モデルを作る">アフリカーンス語</a></td><td><code>--epochs 10 --tag-free</code></td><td><code>--epochs 10 --stage2-features full</code></td></tr>
+<tr><td><a href="language-support/marathi.html#モデルを作る">マラーティー語</a></td><td><code>--epochs 10 --tag-free</code></td><td><code>--epochs 10 --stage2-features full</code></td></tr>
+<tr><td><a href="language-support/polish.html#モデルを作る">ポーランド語</a></td><td><code>--epochs 20</code></td><td><code>--epochs 10 --stage2-features full</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>1 つのコーパスから、その言語の両方のモデルができます。<code>--pos</code> を付けなければ、
+<code>litsea train</code> はタグを使いません。ラオ語だけは、含む文の違う 2 つのコーパスがあります。</p>
+<p>同梱モデルは、各ページのコマンドで作りました。もう一度流すと、バイト単位で同じファイルが
+できます（issue #504。Linux で確認）。<code>make check-models</code> は、全言語のコマンドを流して
+ファイルを <code>models/</code> と比べます。学習のコードやモデルを変えると、CI も同じ検査をします。
+<code>make check-models LANGUAGES="thai lao"</code> のように、言語を選ぶこともできます。
+21 の言語のコーパスの無作為な選択は
+シードで決まり、指定しなければ 0 です。別のシードではスコアが少し変わります。シード 0〜7
+では、<code>vietnamese.model</code> の test 分割での単語 F1 は 90.78%〜91.05% でした。</p>
+<p>エポック数と剪定は、言語ごとに held-out のデータでのスイープで選びます。エポック数は
+<code>litsea train --dev</code> で、剪定は <code>litsea train --prune</code> の大きさをいくつか変えて比べます
+（<a href="training-guide/training-models.html#剪定">剪定</a>を参照）。
+大まかな傾向として、品質は少数のエポックを大きく超えて向上し続け、最終的には
+プラトーに達するか（タイ語は約 30 エポックを超えると軽度のオーバーフィットが
+見られます）、単一の「正しい」エポック数があるわけではありません。剪定したモデルの
+大きさは、試したうちで、スコアが最良値から 1 標準誤差以内に収まる最も小さいものです。</p>
+<p>コーパスは、ラオ語、古典チベット語、ポーランド語を除いて、<code>scripts/corpus/download_udtreebank.sh</code> が
+既定で clone する UD リリース r2.19 から作ります。</p>
+<p>韓国語・英語・ベトナム語・フランス語・スペイン語・ポルトガル語・ロシア語・ドイツ語・
+ペルシア語・インドネシア語・ヘブライ語・トルコ語・ルーマニア語・オランダ語・チェコ語・イタリア語・ヒンディー語・アラビア語・アフリカーンス語・マラーティー語のコーパスは、最後に
+<a href="litsea-cli/corpus.html#corpus-join"><code>litsea corpus join</code></a> を通し、一部の文を 1 行につなぎます。韓国語、ペルシア語、ヒンディー語、アラビア語、アフリカーンス語、マラーティー語以外は、その前に
+<a href="litsea-cli/corpus.html#corpus-augment"><code>litsea corpus augment</code></a> を通し、一部の文を
+書き換え、<code>Prof.</code> などの敬称のための文を足します（issue #501。<a href="training-guide/preparing-corpus.html#ツリーバンクにないもの">コーパスの準備</a>を参照）。
+ヘブライ語では、代わりに一部の数を変えます。ポーランド語のコーパスは、1 行が複数の文からなる段落なので、<code>augment</code> だけを通します。
+ロシア語、ドイツ語、ペルシア語、インドネシア語、ヘブライ語、トルコ語、ルーマニア語、オランダ語、チェコ語、イタリア語、ヒンディー語、アラビア語、アフリカーンス語、マラーティー語、ポーランド語以外のエポック数と特徴量セットは、文をつなぎ、敬称のための文を足す前に、
+1 行 1 文のコーパスで選んだもので、選び直していません。</p>
+<h2 id="タグなしpointwiseモデル"><a class="header" href="#タグなしpointwiseモデル">タグなし（pointwise）モデル</a></h2>
+<p>境界特徴量テンプレートのうち 16 個（<code>UP*</code>/<code>BP*</code>/<code>UQ*</code>/<code>BQ*</code>/<code>TQ*</code>）は、
+モデル自身が直前 1〜3 文字で下した境界判定の結果を参照します。これは
+各判定を直前の判定に連鎖させるため、<code>segment()</code> のスコアリングを厳密に
+逐次的なパスへ縛り付けます。これらを<strong>使わずに</strong>学習したモデル
+（<code>litsea train --tag-free</code>）は <em>pointwise</em> – 各位置が入力テキスト
+のみに依存する – になり、<code>segment()</code> はモデルのロード時にこれを検出して
+逐次パスを丸ごとスキップします（issue #183）。</p>
+<p>タグ特徴量の価値は言語によって大きく異なります（韓国語・日本語・中国語は
+UD GSD テスト分割上の、収束確認済みエポックスイープによる計測値です。英語は
+UD English-EWT の dev split での計測値で、表の下の注記を参照してください。
+issue #183）:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>言語</th><th>単語 F1（タグあり）</th><th>単語 F1（タグなし）</th><th>スループット変化</th></tr>
+</thead>
+<tbody>
+<tr><td>韓国語</td><td>99.90%</td><td><strong>99.91%</strong></td><td>高速化（逐次パスをスキップ）</td></tr>
+<tr><td>英語</td><td>98.71%</td><td><strong>98.68%*</strong></td><td>高速化（逐次パスをスキップ）</td></tr>
+<tr><td>日本語</td><td><strong>96.70%</strong></td><td>96.33%</td><td>実測 end-to-end 約 +45〜50%</td></tr>
+<tr><td>中国語†</td><td><strong>90.69%</strong></td><td>90.18%</td><td>実測 end-to-end 約 +12%</td></tr>
+<tr><td>タイ語‡</td><td><strong>82.76%</strong></td><td>81.90%</td><td>実測 end-to-end 約 +22%</td></tr>
+<tr><td>古典中国語§</td><td>95.21%</td><td><strong>95.21%</strong></td><td>高速化（逐次パスをスキップ）</td></tr>
+<tr><td>広東語¶</td><td><strong>86.93%</strong></td><td>86.76%</td><td>高速化（逐次パスをスキップ）</td></tr>
+<tr><td>ラオ語‖</td><td><strong>86.80%</strong></td><td>86.71%</td><td>高速化（逐次パスをスキップ）</td></tr>
+</tbody>
+</table>
+</div>
+<p>† UD Chinese-GSD だけで学習していた以前の <code>chinese.model</code> での計測値です。GSD と
+GSDSimp で学習し直したとき（issue #331）には、この行を測り直していません。</p>
+<p>* 英語の dev split での比較（タグあり 98.71% vs タグなし 98.68%、差は
+0.03pt）はどちらを選んでも大差ない水準であり、同梱モデルは韓国語と同じ
+スループット上の理由からタグなしで出荷しています。当時の <code>english.model</code>
+の held-out テスト分割の数値（98.31%）はスイープの最後に一度だけ計測した
+ものであり、この dev split の対比とは直接比較できません。</p>
+<p>‡ UD Thai-TUD の dev 分割、30 エポック（issue #332）。スループットの変化は、
+TUD の train テキストに対して 1 コアに固定した <code>litsea segment</code> で測った値です
+（毎秒 34.6M 文字に対し 42.2M 文字）。</p>
+<p>§ UD Classical_Chinese-Kyoto の train 分割の 8 作品を 1 つずつ学習から除いて
+測った値の平均で、それぞれの側の最良の設定での値です（issue #334）。差は
+-0.00 ポイントで、標準誤差は 0.02 です。</p>
+<p>¶ UD Cantonese-HK の 4 つの文書のうち 3 つを 1 つずつ学習から除いて合わせた値で、
+UD Chinese-GSD の train 分割を学習データに含め、それぞれの側の最良の設定での値です
+（issue #382）。差は +0.17 ポイントで、標準誤差は 0.26 です。</p>
+<p>‖ HVULao_NLP の dev 分割（学習用の 1,000 行ごとの最後の 100 行）で、<code>TW</code> と <code>QW</code> の
+テンプレートを使い、タグなしの側では空白をまとめて判定し、それぞれの側の最良の
+エポック数での値です（issue #388）。差は丸める前で +0.10 ポイントで、標準誤差は 0.14 です。</p>
+<p>古典中国語、広東語、ラオ語以外のどの行もその時点のテンプレートで、<code>TW</code> 文字 trigram
+（issue #336）の導入前に計測したものです。<code>TW</code> ありでの比較はやり直して
+いません。</p>
+<p>語節間の空白シグナルがある韓国語ではタグ特徴量は何も寄与しないため、
+<code>korean.model</code> はタグなしで同梱しています（サイズも約 22% 減）。英語も
+同じ理由（空白シグナルが支配的であるため）でほぼ同様の状況にあります。
+語のほぼすべてが 1 文字である古典中国語でもタグ特徴量は差を生まなかったため、
+<code>classical_chinese.model</code> もタグなしで同梱しています。
+広東語ではタグ特徴量の差が 1 標準誤差以内だったため、<code>cantonese.model</code> も
+タグなしで同梱しています。
+ラオ語でも同じだったため、<code>lao.model</code> もタグなしで同梱しており、そのセグメンターは
+ベトナム語と同じく空白の前後の 2 つのすき間をまとめて判定します
+（<a href="language-support/lao.html#特徴量テンプレート">ラオ語</a>を参照）。
+フランス語は表にありません: <code>french.model</code> は英語と同じくタグなしで同梱しており、
+設定はタグなしのモデルの中だけで選びました
+（<a href="language-support/french.html#設定の選び方">フランス語</a>を参照）。
+古典チベット語、スペイン語、ポルトガル語、ロシア語、ドイツ語、ペルシア語、インドネシア語、
+ヘブライ語、トルコ語、ルーマニア語、オランダ語、チェコ語、イタリア語、ヒンディー語、アフリカーンス語、マラーティー語も同じで、<code>classical_tibetan.model</code>、<code>spanish.model</code>、<code>portuguese.model</code>、<code>russian.model</code>、
+<code>german.model</code>、<code>persian.model</code>、<code>indonesian.model</code>、<code>hebrew.model</code>、<code>turkish.model</code>、<code>romanian.model</code>、<code>dutch.model</code>、<code>czech.model</code>、<code>italian.model</code>、<code>hindi.model</code>、<code>afrikaans.model</code>、<code>marathi.model</code> はタグなしで同梱しており、設定はタグなしの
+モデルの中だけで選びました。
+<code>arabic.model</code> もタグなしで同梱しています。取り分けたニュースでは、タグ特徴量を使うと単語 F1 が
+0.05 ポイント（標準誤差 0.03）高くなりますが、モデルは 5% 大きくなります
+（<a href="language-support/arabic.html#分割">アラビア語</a>を参照）。
+ポーランド語でも単語 F1 は上がりませんでしたが、<code>polish.model</code> はタグ特徴量を使います。使わないモデルは、Wikipedia の
+170 万語の約 610 か所で、ハイフンの片側だけを切りました（<code>Iwano-</code> <code>Frankiwsk</code>）。使えば、多くても 1 か所です。命令数は
+15% 増えます（<a href="language-support/polish.html#設定の選び方">ポーランド語</a>を参照）。
+ベトナム語は表にありません: セグメンターが空白の前後の 2 つのすき間を
+まとめて判定し、それには pointwise のモデルが必要なため、<code>vietnamese.model</code>
+はタグなしで同梱しています
+（<a href="language-support/vietnamese.html#空白を-1-回で判定する">ベトナム語</a>を参照）。
+日本語・中国語・タイ語ではまだ単語 F1 で 0.37〜0.86pt の価値があるため、
+同梱モデルはタグ特徴量を保持しています – 品質がデフォルトです。
+速度を優先するワークロードでは、上記の手順に extract ステップの
+<code>--tag-free</code> を加えて再学習してください。スループットの数値は本
+プロジェクトの開発マシンで<a href="advanced/benchmarking.html">ベンチマーク</a>の
+ペア計測方法論により測定したものなので、持ち越せるのは絶対値ではなく
+比率と考えてください。</p>
+<p>日本語と中国語のスループットの変化は issue #183 のときに測ったものです。
+その後 issue #318 で逐次パスを 4 つの表に畳み込み、同梱の <code>japanese.model</code>
+と <code>chinese.model</code> での <code>segment()</code> は 1.18 倍と 1.30 倍の速さになりました
+（1 コア、<code>external_corpus</code> のコーパス）。そのため、タグなしで再学習して
+得られる速さは今はこれより小さいと考えられますが、測り直してはいません。</p>
+<h2 id="二段構成の品詞推定モデル"><a class="header" href="#二段構成の品詞推定モデル">二段構成の品詞推定モデル</a></h2>
+<p><a href="algorithm/two-stage-tagging.html">二段構成アーキテクチャ</a>（issue #147）は、
+文字位置ごとに全 UPOS クラスを採点する代わりに、二値の境界分類器で分割し、
+確定した各単語を候補タグ語彙表と単語単位のタガーでタグ付けします。</p>
+<p>held-out 行は UD GSD/GSDSimp/EWT/TUD/Kyoto/VTB テスト分割に対して <code>litsea evaluate</code> で測定した
+単語 / タグ付き単語 F1 です（<a href="training-guide/evaluating-models.html">モデルの評価</a>を
+参照）。広東語の行は、<code>cantonese.model</code> と同じく、UD Cantonese-HK の文書を学習から
+除いて測ったもので、ラオ語の行は HVULao_NLP の test 分割で、フランス語の行は UD French-GSD の test 分割で、スペイン語の行は UD Spanish-GSD と Spanish-AnCora の test 分割で、ポルトガル語の行は UD Portuguese-Alienista と -Porttinari の test 分割で、ロシア語の行は UD Russian-GSD と -Taiga の test 分割で、ドイツ語の行は UD German-PUD と、UD German-GSD の test 分割で、ペルシア語の行は UD Persian-PerDT の test 分割で、インドネシア語の行は UD Indonesian-PUD と、UD Indonesian-GSD と -CSUI の test 分割で、ヘブライ語の行は UD Hebrew-IAHLTwiki と -IAHLTknesset の test 分割で、トルコ語の行は UD Turkish-PUD と、UD Turkish-BOUN の test 分割で、ルーマニア語の行は UD Romanian-RRT と -SiMoNERo の test 分割で、オランダ語の行は UD Dutch-LassySmall と -Alpino の test 分割で、チェコ語の行は UD Czech-PUD と、UD Czech-CAC の test 分割で、イタリア語の行は UD Italian-PUD と、UD Italian-ParlaMint、-MarkIT、-TWITTIRO の test 分割で、ヒンディー語の行は UD Hindi-PUD で、アラビア語の行は UD Arabic-PUD で、アフリカーンス語の行は UD Afrikaans-AfriBooms で、マラーティー語の行は UD Marathi-UFAL で、ポーランド語の行は UD Polish-PUD と NKJP1M-SGJP の学習から除いたテキストで、古典チベット語の行は <code>classical_tibetan.model</code> と同じく学習から除いたテキストで測ったものです。テキストには、語と語の間（韓国語、英語）、
+音節と音節の間（ベトナム語）、句と句の間（タイ語）、ラテン文字の語の間（日本語、中国語）などに空白があります。
+どのモデルも<strong>空白保持</strong>コーパス（issue #198）で学習・評価しているため、以下の数値は実際のテキストでの数値です。
+「stage-2 特徴量セット」は単語単位テンプレートの選択
+（<code>fast</code>、<code>balanced</code>、<code>full</code>。<a href="training-guide/training-models.html#単語分割と品詞推定">モデルの学習</a>を参照）
+で、<a href="algorithm/two-stage-tagging.html#stage-2-特徴量セットの選び方">二段構成タグ付け</a>の
+実測トレードオフから言語ごとに同梱モデル用に選定しています。スループットは
+<a href="advanced/benchmarking.html">ベンチマーク</a>ページと同じコーパスに対する
+<code>cargo bench -- external_corpus</code> によるもので、本プロジェクトの開発機で
+計測しています（専用のアイドルハードウェアではありません –
+そのページの方法論の注記を参照）。</p>
+<p><strong>エポック数についての注記</strong>: 二段構成の同梱にあたって行ったエポックスイープ
+（10〜150 エポック）では、stage 1 の<strong>分割</strong>品質は特に 10 エポックを大きく
+超えて向上し続け、50 エポック付近でプラトーに達することが判明しました
+– 以下の同梱二段構成モデルは、このスイープから得た 50 エポックを使用して
+います。ただし <code>korean_pos.model</code> は例外で、空白保持コーパスで再学習した
+際（issue #198）に新しいコーパスの dev split でスイープし直し、20 エポックを
+選びました（下記の韓国語のプロトコルについての注記を参照）。<code>thai_pos.model</code>
+も例外で、10〜100 エポックの dev split でのスイープから 20 エポックを選びました
+（issue #332）。<code>classical_chinese_pos.model</code> も例外で、学習から除いた作品での
+3〜50 エポックのスイープから 7 エポックを選びました（issue #334）。
+<code>vietnamese_pos.model</code> も例外で、10〜100 エポックの dev split でのスイープで
+最良だった 70 エポックを使います（issue #333）。<code>cantonese_pos.model</code> も例外で、
+学習から除いた文書での 10〜150 エポックのスイープから 100 エポックを選びました
+（issue #382）。<code>lao_pos.model</code> は、10〜100 エポックの dev 分割でのスイープで
+最良だった 50 エポックを使います（issue #388）。<code>french_pos.model</code> は、10、20、50
+エポックの dev 分割でのスイープから 20 エポックを使います（issue #437）。
+<code>classical_tibetan_pos.model</code> も、学習から除いたテキストでの 5〜50 エポックの
+スイープで最良だった 20 エポックを使います（issue #416）。<code>spanish_pos.model</code> は
+10 エポックを使います。dev 分割では、20 エポックと 50 エポックも互角でした
+（issue #474）。<code>portuguese_pos.model</code> は、5〜50 エポックの dev 分割でのスイープから
+20 エポックを使います（issue #465）。<code>russian_pos.model</code> も 20 エポックで、比べたのは
+10 エポックだけです（issue #467）。<code>german_pos.model</code> は 20 エポックで、10 エポックと
+40 エポックも互角でした（issue #439）。<code>persian_pos.model</code> は 20 エポックで、dev split では
+10 エポックを上回り、40 エポックと互角でした（issue #463）。<code>indonesian_pos.model</code> は 20 エポックで、
+10 エポックと 50 エポックも互角でした（issue #444）。<code>hebrew_pos.model</code> は 40 エポックで、dev 分割では
+10 エポックと 20 エポックも互角でした（issue #442）。<code>turkish_pos.model</code> は 10 エポックで、BOUN の
+dev split では 20 エポックにしても上がりませんでした（issue #476）。<code>romanian_pos.model</code> は 10 エポックで、
+dev split では 5 エポックと 20 エポックも互角でした（issue #466）。<code>dutch_pos.model</code> は 10 エポックで、
+20 エポックにしても、dev split でのタグ付き単語 F1 は 0.02〜0.12 ポイントしか上がりませんでした
+（issue #432）。<code>czech_pos.model</code> は 10 エポックで、5 エポックと 20 エポックの値は、ニュースで
+0.03 ポイント以内の差でした（issue #430）。<code>italian_pos.model</code> も 10 エポックで、5 エポックと 20 エポックの値は、
+取り分けた文で 0.18 ポイント以内の差でした（issue #446）。<code>hindi_pos.model</code> も 10 エポックで、
+取り分けたニュースでは 20 エポックの方が 0.12 ポイント高くなりました（issue #539）。
+<code>arabic_pos.model</code> も 10 エポックで、取り分けたニュースでの 20 エポックとの差は 0.02 ポイントでした
+（issue #540）。<code>afrikaans_pos.model</code> も 10 エポックで、取り分けた 6 種類の文章での 20 エポックとの差は 0.07 ポイントでした
+（issue #422）。<code>marathi_pos.model</code> も 10 エポックで、2 つのツリーバンクでの 20 エポックとの差は 0.01 ポイント以下でした
+（issue #455）。<code>polish_pos.model</code> も 10 エポックで、20 エポックの方が 0.02〜0.03 ポイント高くなりました（issue #464）。再学習の際、
+一発の低エポック実行ではこのアーキテクチャの到達可能な品質を過小評価する
+ことになります
+（<a href="algorithm/two-stage-tagging.html#方法論についての注記-十分な学習エポック数を使う">方法論についての注記</a>を参照）。</p>
+<h3 id="japanese_posmodel"><a class="header" href="#japanese_posmodel">japanese_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>日本語</td></tr>
+<tr><td>学習コーパス</td><td>UD Japanese-GSD（7,050 文と、足した 100 文、空白保持 TSV プロトコル）</td></tr>
+<tr><td>エポック数</td><td>50</td></tr>
+<tr><td>stage-2 特徴量セット</td><td><code>fast</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>97.19%</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>93.16%</td></tr>
+<tr><td>スループット</td><td>8.44M chars/s（同じ実行で以前のモデルは 9.84M。issue #336）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 8.1 MB</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="chinese_posmodel"><a class="header" href="#chinese_posmodel">chinese_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>中国語（簡体字・繁体字）</td></tr>
+<tr><td>学習コーパス</td><td>UD Chinese-GSD + UD Chinese-GSDSimp（各 3,997 文）に、<code>chinese.model</code> と同じ 200 文を足したもの</td></tr>
+<tr><td>エポック数</td><td>50</td></tr>
+<tr><td>stage-2 特徴量セット</td><td><code>balanced</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>90.97%（GSD、繁体字）/ 90.95%（GSDSimp、簡体字）</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>82.29% / 82.18%</td></tr>
+<tr><td>スループット</td><td>8.72M chars/s（同じ実行で以前のモデルは 8.99M。issue #331）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 12 MB</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="korean_posmodel"><a class="header" href="#korean_posmodel">korean_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>韓国語</td></tr>
+<tr><td>学習コーパス</td><td>UD Korean-GSD（4,400 文、3,628 行、空白保持 TSV プロトコル）</td></tr>
+<tr><td>エポック数</td><td>20</td></tr>
+<tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.89%</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>94.07%</td></tr>
+<tr><td>スループット</td><td>11.27M chars/s</td></tr>
+<tr><td>ファイルサイズ</td><td>約 4.1 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>韓国語のスループットのプロファイルは語彙表に起因します: held-out
+テキストの 34.5% が未知語（学習時に未出現の表層）で、未知語は常に
+stage 2 の全クラスフォールバックを払うことになり、安価な dominance
+スキップや候補マスクの経路を使えません。そのため日本語・中国語より
+多くの割合の韓国語の単語が stage 2 のフルコストを負担します。</p>
+<p><strong>韓国語のプロトコルについての注記</strong>: <code>korean_pos.model</code> は空白保持 TSV
+コーパス（issue #198）で学習しており、これは <code>korean.model</code> が使うのと
+同じプロトコルです。そのため単語 F1（99.89%）は <code>korean.model</code> の 99.91%
+と直接比較でき、二段構成の stage 1 分類器はいまや専用の分割モデルと
+ほぼ同等に達しています。issue #198 までは空白非保持の <code>word/POS</code>
+コーパスで学習しており、実際のスペース付き入力に対するスコアは 94.01%
+でした。学習プロトコルの切り替えにより <strong>単語 F1 +5.9 ポイント、
+タグ付き単語 F1 +10.8 ポイント</strong>向上しています。再学習に伴い、stage-2
+特徴量セットは <code>balanced</code> から <code>full</code> へ、エポック数は 50 から 20 へ
+変更しました。いずれも新しいコーパス上の dev split スイープから
+選び直したものです。</p>
+<h3 id="english_posmodel"><a class="header" href="#english_posmodel">english_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>英語</td></tr>
+<tr><td>学習コーパス</td><td>UD English-EWT（12,544 文に 1,140 文を足した 10,916 行、空白保持 TSV プロトコル）</td></tr>
+<tr><td>エポック数</td><td>50</td></tr>
+<tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>98.58%</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>90.78%</td></tr>
+<tr><td>スループット</td><td>13.89M chars/s（同じ実行で以前のモデルは 16.07M。issue #336）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 3.4 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>英語のプロトコルについての注記</strong>: <code>english_pos.model</code> は空白保持 TSV
+コーパス（issue #198）で学習しているため、単語 F1（98.58%）は
+<code>english.model</code> の 98.52% と直接比較でき、二段構成の stage 1 分類器は
+専用の分割モデルと同等です。</p>
+<p>これはモデルカタログの中で最大の品質変化です。issue #198 までは、
+二段構成パイプラインはコーパスを空白なしで連結したテキストで学習して
+おり、英語のテキストが実際に含んでいる空白を捨てていました。その結果、
+モデルのスコアは空白非保持プロトコルで <strong>70.33%</strong>、実際のスペース付き
+入力で <strong>77.55%</strong> でした。入力が本来持っている空白どおりに学習すること
+で、<strong>単語 F1 +20.8 ポイント、タグ付き単語 F1 +20.7 ポイント</strong>向上し、
+推論も約 3.6 倍高速になりました（当時の測定で 2.05M -&gt; 7.32M chars/s）: トークンの
+約 43% を占める空白に、stage 2 の分類器を使わずにタグを付けるようになったためです。</p>
+<p>この変更は 2 つの異なる学習と推論のミスマッチを同時に解消しました。
+stage 1 は、英語のほぼすべての語境界を示す空白文字を一度も見て
+いませんでした。stage 2 の文脈特徴量（<code>L*</code>/<code>R*</code>/<code>cl*</code>/<code>cr*</code>）も影響を
+受けており、推論時に単語の隣は通常空白であるのに対し、空白非保持の
+学習では次の単語の文字になっていました。どちらも現在は
+<code>segment</code> が実際に計算するものと一致しています。</p>
+<h3 id="thai_posmodel"><a class="header" href="#thai_posmodel">thai_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>タイ語</td></tr>
+<tr><td>学習コーパス</td><td>UD Thai-TUD（2,902 文と、足した 100 文、空白保持 TSV プロトコル）</td></tr>
+<tr><td>エポック数</td><td>20</td></tr>
+<tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>89.12%</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>78.06%</td></tr>
+<tr><td>スループット</td><td>12.12M chars/s（同じ実行で <code>QW</code> なしのモデルは 13.46M。issue #343）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 4.4 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>thai_pos.model</code> は <code>thai.model</code> と同じ空白保持コーパスで学習しており
+（issue #332）、単語 F1（89.12%）は <code>thai.model</code> の 88.63% に
+近い値です。正しく分割された単語の約 88% は正しいタグも得ているため、タグ付きの
+スコアを押し下げているのはタグ付けではなく分割です（<a href="language-support/thai.html#文字-trigram">タイ語</a>を参照）。</p>
+<h3 id="classical_chinese_posmodel"><a class="header" href="#classical_chinese_posmodel">classical_chinese_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>古典中国語（文言）</td></tr>
+<tr><td>学習コーパス</td><td>UD Classical_Chinese-Kyoto（74,609 文の後に、同じテキストを 4,020 段落にしたもの。さらに 100 文を足す）</td></tr>
+<tr><td>エポック数</td><td>7</td></tr>
+<tr><td>stage-2 特徴量セット</td><td><code>balanced</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>文ごとに 98.03%、段落ごとに 98.02%（test）。学習から除いた作品では 95.07%</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>87.72% / 86.50%（test）。学習から除いた作品では 80.68%</td></tr>
+<tr><td>スループット</td><td>未計測。同じテキストで、タグ付けの命令数は <code>chinese_pos.model</code> の 1.11 倍、読み込みの命令数は 0.48 倍（<a href="algorithm/two-stage-tagging.html#実測の品質とスループット">二段構成タグ付け</a>を参照）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 5.9 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>エポック数と特徴量セットは、<code>classical_chinese.model</code> と同じく学習から除いた
+作品で選びました: 学習で見ていない作品でのタグ付けは、どの特徴量セットでも
+エポック数を増やすほど悪くなりましたが、大半が train 分割にもある作品である
+dev 分割では、20〜30 エポックまで向上し続けました。Kyoto のテキストには
+句読点がないため、このモデルはほとんどの句読点を語のようにタグ付けし、
+<code>VERB</code> になることが多くあります
+（<a href="language-support/classical-chinese.html#句読点">古典中国語</a>を参照）。</p>
+<h3 id="vietnamese_posmodel"><a class="header" href="#vietnamese_posmodel">vietnamese_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>ベトナム語</td></tr>
+<tr><td>学習コーパス</td><td>UD Vietnamese-VTB の train と dev（2,523 文に 140 文を足した 2,000 行、空白保持 TSV プロトコル）。文の 25% は句読点を語に付けたもの</td></tr>
+<tr><td>エポック数</td><td>70</td></tr>
+<tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>91.01%（test）。UD Vietnamese-TueCL では 87.43%</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>80.33%（test）。TueCL では 70.29%</td></tr>
+<tr><td>スループット</td><td>未計測。同じテキストで、タグ付けの命令数は <code>english_pos.model</code> の 1.07 倍、読み込みの命令数は 0.70 倍（<a href="algorithm/two-stage-tagging.html#実測の品質とスループット">二段構成タグ付け</a>を参照）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 2.5 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>このモデルの stage 1 はタグ依存テンプレートを持つため、空白の 2 つのすき間を
+まとめてではなく 1 つずつ判定します。それでも VTB の test 分割を
+<code>vietnamese.model</code> と同じ程度に分割します（単語 F1 91.01% と 91.05%）。
+文頭・文末の空白と連続する空白は、こちらでもそれだけで 1 トークンになります
+（<a href="language-support/vietnamese.html#空白を-1-回で判定する">ベトナム語</a>を参照）。</p>
+<h3 id="cantonese_posmodel"><a class="header" href="#cantonese_posmodel">cantonese_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>広東語（粵語）</td></tr>
+<tr><td>学習コーパス</td><td>UD Cantonese-HK（1,004 文）を 5 回、続けて UD Chinese-GSD の train 分割（3,997 文）と、別の文字の語のある 200 文</td></tr>
+<tr><td>エポック数</td><td>100</td></tr>
+<tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>3 つの文書を 1 つずつ学習から除いて合わせた値で 86.82%。4 つ目の文書で 84.55%</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>合わせた値で 74.37%。4 つ目の文書で 73.38%</td></tr>
+<tr><td>スループット</td><td>未計測。同じテキストで、タグ付けの命令数は <code>chinese_pos.model</code> の 1.31 倍、読み込みの命令数は 1.15 倍（<a href="algorithm/two-stage-tagging.html#実測の品質とスループット">二段構成タグ付け</a>を参照）</td></tr>
+<tr><td>ファイルサイズ</td><td>約 15.7 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>特徴量セットとエポック数は、<code>cantonese.model</code> と同じく、学習から除いた文書で
+選びました。70 エポックで <code>full</code> は <code>balanced</code> と <code>fast</code> をタグ付き単語 F1 で
+1.7〜1.8 ポイント上回り、100 エポックは 70 エポックより 0.21 ポイント上でした。
+150 エポックは 100 エポックと同じ値でした。
+広東語のデータだけで学習すると、約 1.3 MB のモデルでタグ付き単語 F1 は 70.81%
+（<code>full</code>、20 エポック）です。</p>
+<h3 id="lao_posmodel"><a class="header" href="#lao_posmodel">lao_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>ラオ語（ພາສາລາວ）</td></tr>
+<tr><td>学習コーパス</td><td>HVULao_NLP の train（9,904 行、空白保持 TSV プロトコル）、28 個のタグを UPOS に対応付け。略語の入った 50 文を追加</td></tr>
+<tr><td>エポック数</td><td>50</td></tr>
+<tr><td>stage-2 特徴量セット</td><td><code>balanced</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>85.99%</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>78.36%</td></tr>
+<tr><td>スループット</td><td>未計測</td></tr>
+<tr><td>ファイルサイズ</td><td>約 5.5 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>特徴量セットとエポック数は、<code>lao.model</code> の dev 分割で選びました（issue #388）:
+50 エポックの <code>balanced</code> は、50 エポックの <code>fast</code>（標準誤差 0.05）と <code>full</code>
+（標準誤差 0.11）をタグ付き単語 F1 で 0.12 ポイント上回りました。HVULao_NLP は
+独自の 28 個の品詞でタグ付けしています。<code>scripts/corpus/corpus_hvulao.py --pos</code> は、
+ラオ語の機能語と同源のタイ語の語に UD Thai-TUD が付ける UPOS に従って、これらを
+UPOS に対応付けます（表は<a href="language-support/lao.html#品詞タグ">ラオ語</a>を参照）。
+held-out の値は、データセットがタグを付けている test の 980 文での値です。
+stage 1 はタグ依存のテンプレートを持つため、空白の 2 つのすき間を 1 つずつ判定
+します。文頭・文末の空白と連続する空白は、こちらでもそれだけで 1 トークンに
+なります。</p>
+<h3 id="french_posmodel"><a class="header" href="#french_posmodel">french_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>フランス語（français）</td></tr>
+<tr><td>学習コーパス</td><td>UD French-GSD、French-ParisStories、French-Rhapsodie の train（17,125 文に 580 文を足した 13,421 行、空白保持 TSV プロトコル）、文の半分を組版のスタイルで書き換え</td></tr>
+<tr><td>エポック数</td><td>20</td></tr>
+<tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.78%（GSD）</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>94.85%（GSD）、95.05%（ParisStories）、94.87%（Rhapsodie）</td></tr>
+<tr><td>スループット</td><td>未計測</td></tr>
+<tr><td>ファイルサイズ</td><td>約 4.8 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>特徴量セットとエポック数は、3 つのツリーバンクの dev 分割で選びました
+（issue #437）: GSD の dev 分割で、<code>full</code> は <code>balanced</code> をタグ付き単語 F1 で
+1.12 ポイント上回り（標準誤差 0.09）、20 エポックは 10 エポックを 0.06 ポイント
+上回りました（標準誤差 0.03）。50 エポックは GSD では互角で、ParisStories では
+20 エポックを 0.12 ポイント上回りましたが（標準誤差 0.06）、モデルが 6% 大きく
+なります。stage 1 は <code>TW</code> を使います。<code>du</code>（<code>de</code> + <code>le</code>）のような縮約形は、
+学習コーパスと同じく、最初の語のタグ（<code>ADP</code>）を持つ 1 トークンです。同じ特徴量
+セットとエポック数で、GSD だけを書かれたとおりに <code>TW</code> なしで学習したモデルは、
+ParisStories の test 分割で 89.08%、Rhapsodie の test 分割で 92.02% でした。
+<a href="language-support/french.html#学習済みモデル">フランス語</a>を参照してください。</p>
+<h3 id="classical_tibetan_posmodel"><a class="header" href="#classical_tibetan_posmodel">classical_tibetan_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>古典チベット語（ཆོས་སྐད།）</td></tr>
+<tr><td>学習コーパス</td><td>Tibetan in Digital Communication の 4 つのテキスト（32,302 行と、足した 100 文、空白保持 TSV プロトコル）</td></tr>
+<tr><td>エポック数</td><td>20</td></tr>
+<tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>3 組のテキストを合わせて 91.69%。組ごとには 96.99%、87.97%、88.90%</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>合わせて 87.00%。組ごとには 92.92%、83.09%、83.69%</td></tr>
+<tr><td>スループット</td><td>未計測</td></tr>
+<tr><td>ファイルサイズ</td><td>約 6.7 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>特徴量セットとエポック数は、学習から除いたテキストの 3 組で選びました
+（issue #416）: 20 エポックの <code>full</code> のタグ付き単語 F1 は平均 88.36% で、
+<code>balanced</code> を 1.43 ポイント、<code>fast</code> を 1.63 ポイント上回り、どの組でも最良でした。
+コーパスには UPOS タグが付いており、タグのない 294 語にはタグ <code>X</code> を付けています。
+苦手なのは固有名詞で、<code>bu_ston</code> の末尾 5 分の 1 では、ほかの
+テキストで学習したモデルが固有名詞とタグ付けできたのは 16% です。
+<a href="language-support/classical-tibetan.html#学習済みモデル">古典チベット語</a>を参照して
+ください。</p>
+<h3 id="spanish_posmodel"><a class="header" href="#spanish_posmodel">spanish_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>スペイン語（español）</td></tr>
+<tr><td>学習コーパス</td><td>UD Spanish-AnCora と Spanish-GSD の train（28,473 文に 900 文を足した 22,176 行、空白保持 TSV プロトコル）、文の半分を組版のスタイルで書き換え</td></tr>
+<tr><td>エポック数</td><td>10</td></tr>
+<tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.80%（GSD）、99.94%（AnCora）</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>93.29%（GSD）、96.17%（AnCora）</td></tr>
+<tr><td>スループット</td><td>未計測</td></tr>
+<tr><td>ファイルサイズ</td><td>約 6.1 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>特徴量セットとエポック数は、2 つのツリーバンクの dev 分割で選びました
+（issue #474）: <code>full</code> は <code>balanced</code> を、タグ付き単語 F1 で AnCora では 1.46 ポイント
+（標準誤差 0.08）、GSD では 0.86 ポイント（標準誤差 0.08）上回り、20 エポックと
+50 エポックは 10 エポックと互角でした。stage 1 は <code>TW</code> を使います。2 つのツリーバンクは
+過去分詞と年に違うタグを付けるため、dev 分割では、片方だけで学習したモデルは、もう片方で 2 ポイント
+以上低くなります。両方で学習すると、そのツリーバンクだけで学習したモデルに比べて、
+AnCora で 0.24 ポイント、GSD で 0.46 ポイント下がります。
+<a href="language-support/spanish.html#2-つのツリーバンク">スペイン語</a>を参照してください。</p>
+<h3 id="portuguese_posmodel"><a class="header" href="#portuguese_posmodel">portuguese_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>ポルトガル語（português）</td></tr>
+<tr><td>学習コーパス</td><td><code>portuguese.model</code> と同じ 6 つの train（21,070 文に 1,620 文を足した 17,984 行、空白保持 TSV プロトコル）</td></tr>
+<tr><td>エポック数</td><td>20</td></tr>
+<tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.80%（Alienista）、99.93%（Porttinari）</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>92.46%（Alienista）、94.92%（Porttinari）</td></tr>
+<tr><td>スループット</td><td>未計測</td></tr>
+<tr><td>ファイルサイズ</td><td>約 5.2 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>特徴量セットとエポック数は、dev のデータで選びました（issue #465）: <code>full</code> は <code>balanced</code> を、
+タグ付き単語 F1 でツリーバンクごとに 0.6〜1.4 ポイント上回り、20 エポックは 10 エポックを
+DANTEStocks で 0.49 ポイント（標準誤差 0.11）上回り、ほかでは互角でした。stage 1 は <code>TW</code> を
+使います。UD Portuguese-GSD は、<code>que</code> のようなよく出る語のタグの付け方がほかの
+ツリーバンクと違うため、学習に使っていません。その test 分割でのスコアは 91.69% です。
+<a href="language-support/portuguese.html#どのツリーバンクを使うか">ポルトガル語</a>を参照してください。</p>
+<h3 id="russian_posmodel"><a class="header" href="#russian_posmodel">russian_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>ロシア語（русский）</td></tr>
+<tr><td>学習コーパス</td><td><code>russian.model</code> のコーパス（UD Russian-GSD と Russian-Taiga の 122,772 文、124,421 行、空白保持 TSV プロトコル）</td></tr>
+<tr><td>エポック数</td><td>20</td></tr>
+<tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.40%（GSD）、99.36%（Taiga）</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>94.26%（GSD）、94.25%（Taiga）</td></tr>
+<tr><td>スループット</td><td>未計測</td></tr>
+<tr><td>ファイルサイズ</td><td>約 18.6 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>同梱モデルで最も大きいモデルです: 学習データの本のために、語彙表が 174,718 語あります。
+本を使わずに学習したモデルは 3 分の 1 の大きさで、取り分けた小説でのタグ付き単語 F1 が
+2.5 ポイント下がります。特徴量セットとエポック数は、取り分けたデータで選びました
+（issue #467）: <code>full</code> は <code>balanced</code> を GSD で 0.63 ポイント（標準誤差 0.13）上回り、
+20 エポックは 10 エポックをソーシャルメディアで 1.14 ポイント（0.40）上回りました。GSD と Taiga は <code>который</code> のようなよく出る語のいくつかに違うタグを付けて
+いて、モデルはおもに Taiga に従います。
+<a href="language-support/russian.html#ツリーバンクの違い">ロシア語</a>を参照してください。</p>
+<h3 id="german_posmodel"><a class="header" href="#german_posmodel">german_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>ドイツ語（Deutsch）</td></tr>
+<tr><td>学習コーパス</td><td><code>german.model</code> のコーパス（新聞を除いた UD German-GSD、14,596 行、空白保持 TSV プロトコル）</td></tr>
+<tr><td>エポック数</td><td>20</td></tr>
+<tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.84%（PUD の Wikipedia）、99.88%（GSD）</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>91.16%（PUD の Wikipedia）、93.25%（GSD）</td></tr>
+<tr><td>スループット</td><td>未計測</td></tr>
+<tr><td>ファイルサイズ</td><td>約 4.8 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>im</code> や <code>zum</code> のような縮約は 1 語で、前置詞のタグ <code>ADP</code> が付きます。特徴量セットと
+エポック数は、取り分けたデータで選びました（issue #439）: <code>full</code> は <code>balanced</code> を
+0.9〜1.8 ポイント上回りました。<a href="language-support/german.html#品詞推定">ドイツ語</a>を参照してください。</p>
+<h3 id="persian_posmodel"><a class="header" href="#persian_posmodel">persian_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>ペルシア語（فارسی）</td></tr>
+<tr><td>学習コーパス</td><td><code>persian.model</code> のコーパス（UD Persian-PerDT、19,667 行、空白保持 TSV プロトコル）</td></tr>
+<tr><td>エポック数</td><td>20</td></tr>
+<tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.73%</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>94.66%</td></tr>
+<tr><td>スループット</td><td>未計測</td></tr>
+<tr><td>ファイルサイズ</td><td>約 4.5 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>stage 1 は、<code>persian.model</code> と同じく <code>TW</code> と <code>WD1</code> を使います。特徴量セットとエポック数は
+dev split で選びました（issue #463）: タグ付き単語 F1 で <code>full</code> は <code>balanced</code> を 1.0 ポイント
+（標準誤差 0.10）、20 エポックは 10 エポックを 0.17 ポイント（0.05）上回りました。年のタグは、
+ツリーバンクと同じくほとんどが <code>NOUN</code> です。
+<a href="language-support/persian.html#品詞推定">ペルシア語</a>を参照してください。</p>
+<h3 id="indonesian_posmodel"><a class="header" href="#indonesian_posmodel">indonesian_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>インドネシア語（Bahasa Indonesia）</td></tr>
+<tr><td>学習コーパス</td><td><code>indonesian.model</code> のコーパス（UD Indonesian-GSD、Indonesian-CSUI、Indonesian-PUD のニュース、5,821 行、空白保持 TSV プロトコル）</td></tr>
+<tr><td>エポック数</td><td>20</td></tr>
+<tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.60%（PUD の Wikipedia）、99.58%（GSD）、99.34%（CSUI）</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>92.47%（PUD の Wikipedia）、92.86%（GSD）、92.59%（CSUI）</td></tr>
+<tr><td>スループット</td><td>未計測</td></tr>
+<tr><td>ファイルサイズ</td><td>約 2.7 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>stage 1 は、<code>indonesian.model</code> と同じく <code>TW</code> と <code>WD1</code> を使います。特徴量セットとエポック数は、取り分けた
+データで選びました（issue #444）: タグ付き単語 F1 で <code>full</code> は <code>balanced</code> を 0.4〜1.3 ポイント
+上回りました。<a href="language-support/indonesian.html#品詞推定">インドネシア語</a>を参照してください。</p>
+<h3 id="hebrew_posmodel"><a class="header" href="#hebrew_posmodel">hebrew_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>ヘブライ語（עברית）</td></tr>
+<tr><td>学習コーパス</td><td><code>hebrew.model</code> のコーパス（UD Hebrew-IAHLTwiki と Hebrew-IAHLTknesset、5,052 行、空白保持 TSV プロトコル）</td></tr>
+<tr><td>エポック数</td><td>40</td></tr>
+<tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>96.56%（IAHLTwiki）、96.98%（IAHLTknesset）</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>89.74%（IAHLTwiki）、91.44%（IAHLTknesset）</td></tr>
+<tr><td>スループット</td><td>未計測</td></tr>
+<tr><td>ファイルサイズ</td><td>約 3.8 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>stage 1 は、<code>hebrew.model</code> と同じく <code>TW</code>・<code>WD1</code>・<code>KW1</code>・<code>KW2</code> を使います。知っている語は、語彙表の語です。
+特徴量セットとエポック数は、dev 分割で選びました（issue #442）: タグ付き単語 F1 で <code>full</code> は <code>balanced</code> を、
+IAHLTwiki で 0.36 ポイント（標準誤差 0.14）上回り、IAHLTknesset では同じ程度でした。
+<a href="language-support/hebrew.html#品詞推定">ヘブライ語</a>を参照してください。</p>
+<h3 id="turkish_posmodel"><a class="header" href="#turkish_posmodel">turkish_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>トルコ語（Türkçe）</td></tr>
+<tr><td>学習コーパス</td><td><code>turkish.model</code> のコーパス（UD Turkish-BOUN、Turkish-Tourism、Turkish-FrameNet と、Turkish-PUD のニュース、24,028 行、空白保持 TSV プロトコル）</td></tr>
+<tr><td>エポック数</td><td>10</td></tr>
+<tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.57%（PUD の Wikipedia）、99.33%（BOUN）</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>83.88%（PUD の Wikipedia）、90.26%（BOUN）</td></tr>
+<tr><td>スループット</td><td>未計測</td></tr>
+<tr><td>ファイルサイズ</td><td>約 4.5 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>stage 1 は、<code>turkish.model</code> と同じく <code>TW</code>・<code>KW1</code>・<code>KW2</code> を使います。知っている語は、語彙表の語です。
+特徴量セットとエポック数は、取り分けたデータで選びました（issue #476）: BOUN の dev 分割のタグ付き単語 F1 で、
+<code>full</code> は <code>balanced</code> を 0.74 ポイント（標準誤差 0.17）上回りました。
+<a href="language-support/turkish.html#品詞推定">トルコ語</a>を参照してください。</p>
+<h3 id="romanian_posmodel"><a class="header" href="#romanian_posmodel">romanian_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>ルーマニア語（Română）</td></tr>
+<tr><td>学習コーパス</td><td><code>romanian.model</code> のコーパス（3 つの出典を除いた UD Romanian-RRT と、Romanian-SiMoNERo、29,838 行、空白保持 TSV プロトコル）</td></tr>
+<tr><td>エポック数</td><td>10</td></tr>
+<tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.71%（RRT）、99.90%（SiMoNERo）</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>94.30%（RRT）、95.69%（SiMoNERo）</td></tr>
+<tr><td>スループット</td><td>未計測</td></tr>
+<tr><td>ファイルサイズ</td><td>約 5.6 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>stage 1 は、<code>romanian.model</code> と同じく <code>TW</code> を使います。特徴量セットとエポック数は、dev 分割で選びました
+（issue #466）: RRT のタグ付き単語 F1 で、<code>full</code> は <code>balanced</code> を 1.72〜1.84 ポイント（標準誤差 0.14）
+上回りました。記号を外した RRT の dev 分割では、写しなしで学習したモデルのタグ付き単語 F1 は 86.14%、写しを
+加えたモデルは 93.90% です。<a href="language-support/romanian.html#品詞推定">ルーマニア語</a>を参照してください。</p>
+<h3 id="dutch_posmodel"><a class="header" href="#dutch_posmodel">dutch_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>オランダ語（Nederlands）</td></tr>
+<tr><td>学習コーパス</td><td><code>dutch.model</code> のコーパス（UD Dutch-LassySmall と、60 文を除いた Dutch-Alpino、23,250 行、空白保持 TSV プロトコル）</td></tr>
+<tr><td>エポック数</td><td>10</td></tr>
+<tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.93%（LassySmall）、99.96%（Alpino）</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>94.05%（LassySmall）、93.22%（Alpino）</td></tr>
+<tr><td>スループット</td><td>未計測</td></tr>
+<tr><td>ファイルサイズ</td><td>約 4.8 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>stage 1 は、<code>dutch.model</code> と同じく <code>TW</code> を使います。特徴量セットとエポック数は、dev 分割で選びました
+（issue #432）: LassySmall のタグ付き単語 F1 で、<code>full</code> は <code>balanced</code> を 0.76〜0.80 ポイント（標準誤差 0.10）
+上回りました。<a href="language-support/dutch.html#品詞推定">オランダ語</a>を参照してください。</p>
+<h3 id="czech_posmodel"><a class="header" href="#czech_posmodel">czech_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>チェコ語（čeština）</td></tr>
+<tr><td>学習コーパス</td><td><code>czech.model</code> のコーパス（UD Czech-CAC と、UD Czech-PUD のニュース、40,965 行、空白保持 TSV プロトコル）</td></tr>
+<tr><td>エポック数</td><td>10</td></tr>
+<tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.83%（PUD の Wikipedia）、100.00%（CAC）</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>95.11%（PUD の Wikipedia）、97.14%（CAC）</td></tr>
+<tr><td>スループット</td><td>未計測</td></tr>
+<tr><td>ファイルサイズ</td><td>約 9.1 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>特徴量セットとエポック数は、学習から取り分けた PUD のニュースと、CAC の dev 分割で選びました（issue #430）:
+ニュースのタグ付き単語 F1 で、<code>full</code> は <code>balanced</code> を 0.59 ポイント（標準誤差 0.07）上回りました。
+記号の無いニュースでは、記号を外した文を加えずに学習したモデルが 78.60%、加えたモデルが 94.21% です。
+<a href="language-support/czech.html#品詞推定">チェコ語</a>を参照してください。</p>
+<h3 id="italian_posmodel"><a class="header" href="#italian_posmodel">italian_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>イタリア語（italiano）</td></tr>
+<tr><td>学習コーパス</td><td><code>italian.model</code> のコーパス（UD Italian-TWITTIRO、-MarkIT、-ParlaMint と、-PUD のニュース、8,777 行、空白保持 TSV プロトコル）</td></tr>
+<tr><td>エポック数</td><td>10</td></tr>
+<tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.84%（PUD の Wikipedia）、99.95%（ParlaMint）、99.92%（MarkIT）、99.44%（TWITTIRO）</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>90.77%（PUD の Wikipedia）、93.96%（ParlaMint）、92.19%（MarkIT）、89.17%（TWITTIRO）</td></tr>
+<tr><td>スループット</td><td>未計測</td></tr>
+<tr><td>ファイルサイズ</td><td>約 2.5 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>stage 1 は、<code>italian.model</code> と同じく <code>TW</code> と <code>WD1</code> を使います。特徴量セットとエポック数は、4 つのツリーバンクから
+取り分けた文で選びました（issue #446）: タグ付き単語 F1 で、<code>full</code> は <code>balanced</code> を 1.82〜2.21 ポイント
+上回りました。学習データは小さく、文を足す前で 74,620 語です。取り分けたニュースの語の 15% は、そこにありません。
+<a href="language-support/italian.html#残る誤り">イタリア語</a>を参照してください。</p>
+<h3 id="hindi_posmodel"><a class="header" href="#hindi_posmodel">hindi_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>ヒンディー語（हिन्दी）</td></tr>
+<tr><td>学習コーパス</td><td><code>hindi.model</code> のコーパス（UD Hindi-PUD のニュースを 5 回と、品詞を付けたヒンディー語版 Wikipedia の文、11,060 行、空白保持 TSV プロトコル）</td></tr>
+<tr><td>エポック数</td><td>10</td></tr>
+<tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>100.00%（PUD の Wikipedia）</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>93.42%（PUD の Wikipedia）</td></tr>
+<tr><td>スループット</td><td>未計測</td></tr>
+<tr><td>ファイルサイズ</td><td>約 6.2 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>特徴量セットとエポック数は、学習から取り分けた PUD のニュースで選びました（issue #539）: タグ付き単語 F1 で、<code>full</code> は
+<code>balanced</code> を 1.41 ポイント上回りました。Wikipedia の文の品詞は、PUD のニュースで学習した言語モデルで付けたもので、
+取り分けたニュースのタグ付き単語 F1 は、これで 89.69% から 94.05% に上がりました。
+<a href="language-support/hindi.html#品詞を付けた-wikipedia-の文">ヒンディー語</a>を参照してください。</p>
+<h3 id="arabic_posmodel"><a class="header" href="#arabic_posmodel">arabic_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>アラビア語（العربية）</td></tr>
+<tr><td>学習コーパス</td><td><code>arabic.model</code> のコーパス（17,993 行、空白保持 TSV プロトコル）</td></tr>
+<tr><td>エポック数</td><td>10</td></tr>
+<tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.45%（PUD の Wikipedia）</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>93.09%（PUD の Wikipedia）</td></tr>
+<tr><td>スループット</td><td>未計測</td></tr>
+<tr><td>ファイルサイズ</td><td>約 7.5 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>stage 1 は、<code>arabic.model</code> と同じく <code>TW</code>、<code>WD1</code>、<code>KW1</code>、<code>KW2</code> を使います。特徴量セットとエポック数は、学習から
+取り分けた PUD のニュースで選びました（issue #540）: タグ付き単語 F1 で、<code>full</code> は <code>balanced</code> を 1.26 ポイント
+上回りました。Wikipedia と Tatoeba の文は、PUD のニュースで学習した言語モデルで語に切り、品詞を付けたもので、
+取り分けたニュースのタグ付き単語 F1 は、これで 85.53% から 92.67% に上がりました。
+<a href="language-support/arabic.html#品詞を付けた文">アラビア語</a>を参照してください。</p>
+<h3 id="afrikaans_posmodel"><a class="header" href="#afrikaans_posmodel">afrikaans_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>アフリカーンス語（Afrikaans）</td></tr>
+<tr><td>学習コーパス</td><td><code>afrikaans.model</code> のコーパス（15,068 行、空白保持 TSV プロトコル）</td></tr>
+<tr><td>エポック数</td><td>10</td></tr>
+<tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.94%（AfriBooms）</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>96.46%（AfriBooms）。ほかの 5 種類の文章では 94.00%〜95.58%</td></tr>
+<tr><td>スループット</td><td>未計測</td></tr>
+<tr><td>ファイルサイズ</td><td>約 4.5 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>stage 1 は、<code>afrikaans.model</code> と同じく <code>TW</code> を使います。特徴量セットとエポック数は、取り分けた 6 種類の文章で
+選びました（issue #422）: タグ付き単語 F1 で、<code>full</code> は <code>balanced</code> を 1.00 ポイント上回りました。Wikipedia と Tatoeba の文は、
+言語モデルで品詞を付けたもので、6 種類の文章のタグ付き単語 F1 は、これで 90.4% から 95.0% に上がりました。
+<a href="language-support/afrikaans.html#品詞を付けた文">アフリカーンス語</a>を参照してください。</p>
+<h3 id="marathi_posmodel"><a class="header" href="#marathi_posmodel">marathi_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>プロパティ</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>マラーティー語（मराठी）</td></tr>
+<tr><td>学習コーパス</td><td><code>marathi.model</code> のコーパス（37,847 行、空白保持 TSV プロトコル）</td></tr>
+<tr><td>エポック数</td><td>10</td></tr>
+<tr><td>stage-2 特徴量セット</td><td><code>full</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>100.00%（UFAL）、99.89%（CMUPAN）</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>87.77%（UFAL）、90.88%（CMUPAN）</td></tr>
+<tr><td>スループット</td><td>未計測</td></tr>
+<tr><td>ファイルサイズ</td><td>約 14.8 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>stage 1 は、<code>marathi.model</code> と同じくベースのテンプレートだけを使います。特徴量セットとエポック数は、2 つのツリーバンクの
+dev split で選びました（issue #455）: UD Marathi-CMUPAN のタグ付き単語 F1 で、<code>full</code> は <code>balanced</code> を 0.82 ポイント
+上回りました。Wikipedia と Tatoeba の文は、言語モデルで品詞を付けたもので、この値は 88.7% から 90.9% に上がりました。
+<a href="language-support/marathi.html#品詞を付けた文">マラーティー語</a>を参照してください。</p>
+<h3 id="polish_posmodel"><a class="header" href="#polish_posmodel">polish_pos.model</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>特性</th><th>値</th></tr>
+</thead>
+<tbody>
+<tr><td>言語</td><td>ポーランド語（polski）</td></tr>
+<tr><td>学習コーパス</td><td><code>polish.model</code> のコーパス（110,674 行、空白保持 TSV プロトコル）</td></tr>
+<tr><td>エポック数</td><td>10</td></tr>
+<tr><td>stage-2 の特徴量セット</td><td><code>full</code></td></tr>
+<tr><td>単語 F1（held-out）</td><td>99.86%（PUD の Wikipedia）、99.90%（NKJP1M-SGJP）</td></tr>
+<tr><td>タグ付き単語 F1（held-out）</td><td>95.81%（PUD の Wikipedia）、96.73%（NKJP1M-SGJP）</td></tr>
+<tr><td>スループット</td><td>未計測</td></tr>
+<tr><td>ファイルサイズ</td><td>約 17.3 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>stage 1 は、<code>polish.model</code> と同じく <code>TW</code> と <code>WD1</code> を使います。特徴量セットとエポック数は、UD Polish-PUD のニュースと、NKJP1M-SGJP の
+取り分けたテキストで選びました（issue #464）: <code>full</code> のタグ付き単語 F1 は、<code>balanced</code> を 0.60 ポイントと 0.76 ポイント上回りました。
+コーパスの品詞は、規則で UD の品詞に変えています。記号を外したニュースでの値は、写しなしで学習したモデルで 82.50%、写しありで
+95.82% でした。<a href="language-support/polish.html#品詞">ポーランド語</a>を参照してください。</p>
+<h4 id="使用方法"><a class="header" href="#使用方法">使用方法</a></h4>
+<pre><code class="language-sh">echo "これはテストです。" | litsea segment models/japanese_pos.model
+</code></pre>
+<p>出力:</p>
+<pre><code class="language-text">これ/PRON は/ADP テスト/NOUN です/AUX 。/PUNCT
+</code></pre>
+<h2 id="モデルの選択"><a class="header" href="#モデルの選択">モデルの選択</a></h2>
+<ul>
+<li><strong>単語分割</strong>には、テキストの言語のモデル <code>&lt;language&gt;.model</code> を使用（<a href="language-support/overview.html#サポート言語">サポート言語</a>を参照）</li>
+<li><strong>品詞推定</strong>には <code>&lt;language&gt;_pos.model</code> を使用してください
+（アーキテクチャと実測値は
+<a href="algorithm/two-stage-tagging.html">二段構成タグ付け</a>を参照。英語については
+特に、<code>english_pos.model</code> の分割品質に頼る前に上記のプロトコルについての
+注記を必ず読んでください）。</li>
+<li><strong>ドメイン固有</strong>の用途には、<a href="training-guide/preparing-corpus.html">独自モデルの学習</a>または既存モデルの<a href="training-guide/retraining-models.html">再学習</a>を検討</li>
+</ul>
+<h2 id="サンプルデータ"><a class="header" href="#サンプルデータ">サンプルデータ</a></h2>
+<p><code>resources/</code> ディレクトリには以下も含まれています:</p>
+<ul>
+<li><strong>bocchan.txt</strong> – 坊っちゃん（夏目漱石）、約 314 KB。<code>segment_long_japanese</code> ベンチマークと差分テストに使用。</li>
+<li><strong>wagahaiwa_nekodearu.txt</strong> – 吾輩は猫である（夏目漱石）、約 1.1 MB、青空文庫。</li>
+<li><strong>mujeong.txt</strong> – 무정（李光洙、1917）、約 786 KB、ko.wikisource。</li>
+<li><strong>rulin_waishi.txt</strong> – 儒林外史（呉敬梓）、約 985 KB、zh.wikisource。</li>
+<li><strong>pride_and_prejudice.txt</strong> – Pride and Prejudice（Jane Austen）、約 688 KB、Project Gutenberg eBook #1342（ヘッダー・フッター・挿絵キャプションを除去し、1 行 1 段落に整形）。</li>
+<li><strong>phraratchaphongsawadan.txt</strong> – พระราชพงศาวดาร ฉบับพระราชหัตถเลขา（Royal Autograph Chronicle）第 1 部、History Club of Siam（โบราณคดีสโมสร）が 1912 年に刊行した版、約 979 KB、th.wikisource（年代記の本文のみ。編者の脚注・章見出し・ページヘッダーを除去し、1 行 1 段落に整形）。</li>
+<li><strong>shiji.txt</strong> – 史記（司馬遷）、約 991 KB、zh.wikisource（維基文庫點校本）。卷002 から卷108 までの 85 巻で、表と書（卷013〜卷030）、注釈を本文に挟む巻と本文を色分けする巻（卷001、卷006、卷038、卷040、卷092）を除外。Kyoto のテキストに句読点がないため句読点を除去し、1 行 1 段落に整形。</li>
+<li><strong>viet_nam_phong_tuc.txt</strong> – Việt Nam phong tục（Phan Kế Bính、1915）、約 707 KB、vi.wikisource。序文と 98 篇の記事で、翻刻した版の綴りのまま（多くの複合語の音節は <code>giáo-dục</code> のようにハイフンでつながる）。ページ番号、節の区切り、表（詩の韻律の図と語の一覧）を除去し、1 行 1 段落に整形。</li>
+<li><strong>zukwaa_kingtaam.txt</strong> – 俗話傾談（邵紀棠、清代）、約 253 KB、zh.wikisource（番邑黃從善堂本）。全 6 巻で、評語の注を除去し、1 行 1 段落に整形。文語寄りの地の文に広東語の会話を含み、古い綴りで書かれている（嘅・咗・喺 は出てこない）ため、速さの計測だけに使う。より大きいパブリックドメインの広東語のテキストは見つからなかった。</li>
+<li><strong>kotmai_aya.txt</strong> – ກົດໝາຍອາຍາ（ラオス人民民主共和国の刑法、2005 年 11 月 9 日）、約 251 KB、wikisource.org（版 697222）。見出しのアウトライン用の写しを除去し、1 行 1 段落に整形。母音 am を一貫して U+0ECD U+0EB2 で書き、句の間にスペースがほとんどないため、速さの計測だけに使う。Unicode で書かれたパブリックドメインのラオ語の文学テキストは見つからなかった。</li>
+<li><strong>madame_bovary.txt</strong> – Madame Bovary（Gustave Flaubert、1857）、約 713 KB、Project Gutenberg の eBook #14155。小説の最初の文から最後の文までで、部と章の見出しと斜体の印の <code>_</code> を除き、1 行 1 段落に整形。アポストロフィを U+2019 で書き、<code>;</code> <code>:</code> <code>!</code> <code>?</code> の前にスペースを置かない。</li>
+<li><strong>jatakanidana.txt</strong> – 『ジャータカ・ニダーナ』のチベット語訳（D32、デルゲ版カンギュル第 34 巻）、約 659 KB、<a href="https://github.com/Esukhia/derge-kangyur">Esukhia の derge-kangyur</a> の commit a582cf47。1 行に葉の片面を収め、ページ番号と行番号を除き、版が 2 つの読みを示す箇所では提案された読みを採った。</li>
+<li><strong>los_pazos_de_ulloa.txt</strong> – Los pazos de Ulloa（Emilia Pardo Bazán、1886）、約 505 KB、Project Gutenberg の eBook #18005。小説の最初の文から最後の文までで、巻と章の見出しと斜体の印の <code>_</code> を除き、転写の <code>--</code> をエムダッシュに変え、1 行 1 段落に整形。</li>
+<li><strong>dom_casmurro.txt</strong> – Dom Casmurro（Machado de Assis、1899）、約 379 KB、Project Gutenberg の eBook #55752。148 の章で、章の番号と題、<code>_</code> と <code>**</code> の印を除き、転写の <code>--</code> をエムダッシュに変え、1 行 1 段落に整形。当時の綴り（<code>elle</code>、<code>commigo</code>）のままなので、速さの計測だけに使う。</li>
+<li><strong>step_istoriya_odnoy_poezdki.txt</strong> – Степь. История одной поездки（『曠野』、アントン・チェーホフ、1888）、約 321 KB、ru.wikisource（revision 5618373）。全文から章番号と注を除き、1 行 1 段落に整形。現代の正書法で、ダッシュの前はノーブレークスペース。</li>
+<li><strong>der_prozess.txt</strong> – Der Prozess（『審判』、フランツ・カフカ、1925）、約 463 KB、Project Gutenberg の eBook #69327。10 の章から見出しと、EU でまだ著作権の残る編者マックス・ブロートのあとがきを除き、1 行 1 段落に整形。当時の綴り（<code>daß</code>、<code>mußte</code>）のまま。</li>
+<li><strong>masalek_al_mohsenin.txt</strong> – مسالک المحسنین（Masālek al-moḥsenin、Abd al-Rahim Talibov、ヒジュラ暦 1323 年 = 1905〜1906 年）、約 552 KB、fa.wikisource。1977 年の版の編者が加えたもの（序文、脚注、角括弧の中の語）と、献辞、見出しを除き、1 行 1 段落に整形。</li>
+</ul>
+<p><code>wagahaiwa_nekodearu.txt</code>／<code>mujeong.txt</code>／<code>rulin_waishi.txt</code>／
+<code>pride_and_prejudice.txt</code>／<code>phraratchaphongsawadan.txt</code>／<code>shiji.txt</code>／
+<code>viet_nam_phong_tuc.txt</code>／<code>zukwaa_kingtaam.txt</code>／<code>kotmai_aya.txt</code>／<code>madame_bovary.txt</code>／<code>jatakanidana.txt</code>／<code>los_pazos_de_ulloa.txt</code>／<code>dom_casmurro.txt</code>／<code>step_istoriya_odnoy_poezdki.txt</code>／<code>der_prozess.txt</code>／<code>masalek_al_mohsenin.txt</code> の 16 個は
+<code>external_corpus</code> ベンチマークグループが使用します（<a href="advanced/benchmarking.html">ベンチマーク</a>を参照）。外部の
+<a href="https://github.com/mosuka/tokenizer-speed-bench">tokenizer-speed-bench</a>
+はこのうち最初の 4 ファイルをこのリポジトリから取得するため、コーパスはバイト同一です。
+外部ハーネスにほかの言語のコーパスはありません。
+いずれもパブリックドメインです（タイ語のテキストの元になったスキャンは、
+Wikimedia Commons でタイにおけるパブリックドメインと表示されており、1912 年に
+刊行されたものです。
+zh.wikisource の史記の作品ページには <code>{{PD-old}}</code> が、vi.wikisource の
+Việt Nam phong tục の作品ページには <code>{{PD-old-80}}</code> が付いています。Phan Kế
+Bính は 1921 年に没しています。zh.wikisource の俗話傾談の作品ページには、清代の
+作品であることを示す <code>{{清朝作品}}</code> が付いています。ラオ語の刑法のページには
+ライセンスのテンプレートが付いていませんが、Wikimedia Commons のラオスの著作権の
+規則は、立法の性質を持つ公式のテキストを、知的財産に関する 2023 年の法律
+第 50/NA 号が保護しない著作物に挙げています。derge-kangyur の README は、その
+テキストをパブリックドメインとしています。fa.wikisource の Masālek al-moḥsenin の
+作品ページは、この本をヒジュラ暦 1323 年（1905〜1906 年）のものとし、イランでの
+パブリックドメインを示す <code>{{مالکیت عمومی در ایران}}</code> が付いています。Talibov は
+1911 年に没しています）。</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="advanced/benchmarking.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="license.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="advanced/benchmarking.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="license.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="mermaid-eefea253.min.js"></script>
+        <script src="mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

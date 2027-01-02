@@ -1,0 +1,545 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Afrikaans - Litsea Documentation</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Documentation for Litsea - a compact word segmentation and POS tagging library in Rust">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-63300a29.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-cebdb798.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/src/language-support/afrikaans.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="afrikaans"><a class="header" href="#afrikaans">Afrikaans</a></h1>
+<p>Litsea supports Afrikaans word segmentation and POS tagging, trained on UD Afrikaans-AfriBooms of
+Universal Dependencies r2.19 and on sentences of the Afrikaans Wikipedia and of Tatoeba that a
+language model tagged (issue #422). The language is <code>Language::Afrikaans</code>, named <code>afrikaans</code> or, by
+its ISO 639-1 code, <code>af</code>.</p>
+<p>Afrikaans is written with spaces between words, and a string between two spaces is one word, but for the
+punctuation. What a space does not show is where a mark is a part of a word: the apostrophe of the
+article <code>'n</code> (a) is, the period of <code>ds.</code> (reverend) is, and that of the end of a sentence is not. What
+the models add is above all the tags.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Training data</th><th style="text-align: right">Lines</th><th style="text-align: right">Words</th><th>Tags</th></tr>
+</thead>
+<tbody>
+<tr><td>UD Afrikaans-AfriBooms, train split: documents of the South African government</td><td style="text-align: right">1,315</td><td style="text-align: right">33,880</td><td>By hand</td></tr>
+<tr><td>Afrikaans Wikipedia, 10,000 sentences and 1,000 headings</td><td style="text-align: right">11,000</td><td style="text-align: right">268,849</td><td>By a <a href="#tagged-text">language model</a></td></tr>
+<tr><td>Tatoeba, sentences of conversation</td><td style="text-align: right">4,781</td><td style="text-align: right">34,313</td><td>By the same language model</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="what-is-a-word"><a class="header" href="#what-is-a-word">What Is a Word</a></h2>
+<ul>
+<li>The <strong>article</strong> is one word in all its forms: <code>'n</code>, <code>’n</code>, <code>‘n</code> and the single character <code>ŉ</code>.</li>
+<li>A word keeps the <strong>apostrophe</strong> of a plural or a possessive: <code>foto's</code> (photos), <code>s'n</code> (theirs),
+<code>1980's</code>.</li>
+<li>A <strong>compound</strong> with a hyphen is one word: <code>Suid-Afrika</code>, <code>e-pos</code> (e-mail), <code>15-jarige</code> (15-year-old).
+So is the <strong>first part of one</strong>, with its hyphen: <code>winter-</code> in <code>winter- en somermaande</code> (winter and
+summer months).</li>
+<li>An <strong>abbreviation</strong> keeps its periods: <code>ds. Botha</code>, <code>bv.</code> (for example), <code>v.C.</code> (BC), <code>d.w.s.</code>
+(that is), <code>J.H. Smit</code>. <code>B.A.-graad</code> (B.A. degree) is one word.</li>
+<li>A <strong>number</strong> is one word with what is inside it: <code>1,5</code>, <code>08:30</code>, <code>1990-1995</code>, <code>19de</code> (19th). So is
+an <strong>amount</strong>: <code>R50</code>, <code>£5</code>, <code>10%</code>. In <code>R50 000</code>, the space makes two words.</li>
+<li>Any other <strong>mark</strong> is a word. A slash is, too: <code>en</code> <code>/</code> <code>of</code> (and/or).</li>
+<li><strong><code>se</code></strong>, the possessive, is a word: <code>Jan se boek</code> (Jan’s book). <code>dis</code> (it is) is one word, as it is
+written.</li>
+</ul>
+<h2 id="the-tags-of-the-treebank"><a class="header" href="#the-tags-of-the-treebank">The Tags of the Treebank</a></h2>
+<p>UD Afrikaans-AfriBooms was converted from another tag set, and some of its tags are not those that UD
+means. <code>litsea corpus convert -l afrikaans</code> gives these words other tags, which changes 479 of the
+33,878 of the train split:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Words</th><th>In the treebank</th><th>Here</th></tr>
+</thead>
+<tbody>
+<tr><td>Numbers: <code>1998</code>, <code>000</code></td><td><code>SYM</code></td><td><code>NUM</code></td></tr>
+<tr><td>Ordinal numbers: <code>18de</code></td><td><code>SYM</code></td><td><code>ADJ</code></td></tr>
+<tr><td>Acronyms: <code>GCIS</code>, <code>Eskom</code></td><td><code>X</code></td><td><code>PROPN</code>, or <code>NOUN</code> for common nouns (<code>MIV</code>, HIV)</td></tr>
+<tr><td>First parts of compounds: <code>winter-</code></td><td><code>X</code></td><td><code>NOUN</code></td></tr>
+<tr><td>Abbreviations: <code>bv.</code>, <code>nr.</code></td><td><code>X</code></td><td><code>ADV</code>, <code>NOUN</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Amounts (<code>10%</code>, <code>R50</code>) stay <code>SYM</code>, and foreign words stay <code>X</code>. The command also cuts <code>3 500</code> and <code>3 000</code>,
+which are one word with a space in two places, as it is cut in all others.</p>
+<p>Some other choices of the treebank are kept, and the models follow them: <code>se</code> (the possessive) is
+<code>PART</code>, as is <code>nie</code> (not) at the end of a sentence, and <code>om</code> before an infinitive is <code>ADP</code>.</p>
+<h2 id="tagged-text"><a class="header" href="#tagged-text">Tagged Text</a></h2>
+<p>The treebank has one kind of text. Models trained on it alone have a Tagged Word F1 of 94.9% on other
+documents of the government, and of 86.3% on novels. So litsea has two files of its own in
+<code>resources/train/</code>, made by <code>scripts/corpus/corpus_afrikaans.py</code>:</p>
+<ol>
+<li><strong>Choose</strong>: sentences of the Afrikaans Wikipedia of December 1, 2026, are cut into words by rules. Of
+1,191,036 sentences, 10,000 are taken: first some for each form that is rare in text, such as
+abbreviations, amounts and the article <code>ŉ</code>, and then those with words that the choice does not have
+yet. 1,000 headings show how a line ends without a mark. From Tatoeba come all sentences, since the
+Wikipedia has almost no “I” and “you”.</li>
+<li><strong>Train a tagger</strong>: <a href="https://huggingface.co/Davlan/afro-xlmr-base">AfroXLMR</a> (MIT), a language model for
+the languages of Africa, learns the tags of the treebank and of 2,995 sentences of magazines, news,
+novels, curriculum documents and doctoral theses, three times with other random numbers. These
+sentences are from the <a href="https://hdl.handle.net/20.500.12185/714">Afrikaans corpus</a> of the SADiLaR-IV
+project (CC BY 4.0).</li>
+<li><strong>Tag</strong>: each word gets the tag that is the most likely in the mean of the three. Marks, numbers, the
+article and the abbreviations that the script knows get theirs by rule.</li>
+</ol>
+<p>On the dev split of the treebank, the three taggers give 98.7% of the words the tag of the treebank.
+Where they are wrong often, so are the models.</p>
+<p>The corpus of SADiLaR only trains the taggers. Its license file says that the provider guarantees not to
+infringe the rights of others, but not whether the authors of the novels and the news agreed. So its text
+is not in this repository, and the models are not trained on it directly.</p>
+<p>This is the Tagged Word F1 on sentences that neither a model nor its tagger has seen: the dev split of the
+treebank and the parts of the SADiLaR corpus. They are means of two of five folds, from an earlier round
+with other taggers:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Training data</th><th style="text-align: right">Treebank</th><th style="text-align: right">Curriculum</th><th style="text-align: right">Magazines</th><th style="text-align: right">News</th><th style="text-align: right">Novels</th><th style="text-align: right">Theses</th><th style="text-align: right">Mean</th></tr>
+</thead>
+<tbody>
+<tr><td>Treebank</td><td style="text-align: right">94.9%</td><td style="text-align: right">87.6%</td><td style="text-align: right">91.4%</td><td style="text-align: right">90.6%</td><td style="text-align: right">86.3%</td><td style="text-align: right">91.7%</td><td style="text-align: right">90.4%</td></tr>
+<tr><td>Treebank and SADiLaR corpus</td><td style="text-align: right">95.9%</td><td style="text-align: right">94.5%</td><td style="text-align: right">94.7%</td><td style="text-align: right">94.4%</td><td style="text-align: right">93.0%</td><td style="text-align: right">94.8%</td><td style="text-align: right">94.5%</td></tr>
+<tr><td><strong>Treebank and tagged text</strong></td><td style="text-align: right">96.5%</td><td style="text-align: right">93.7%</td><td style="text-align: right">95.5%</td><td style="text-align: right">95.2%</td><td style="text-align: right">93.5%</td><td style="text-align: right">95.7%</td><td style="text-align: right">95.0%</td></tr>
+<tr><td>All three</td><td style="text-align: right">96.4%</td><td style="text-align: right">95.4%</td><td style="text-align: right">95.6%</td><td style="text-align: right">95.2%</td><td style="text-align: right">94.3%</td><td style="text-align: right">96.0%</td><td style="text-align: right">95.5%</td></tr>
+</tbody>
+</table>
+</div>
+<p>The treebank is in the corpus three times: 0.1 points more than once, and the same as five times.
+20,000 sentences of the Wikipedia instead of 10,000 gave 0.2 points more, and a model of 6.6 MB.</p>
+<p>Some of the lines are joined into one. Without that, a model has a Word F1 of 95.6% on lines with up to
+four sentences, and with it 99.9%.</p>
+<p>What the files do for the forms that the treebank hardly has, as the share of the places that are cut as
+<a href="#what-is-a-word">above</a>, in 7,514 sentences of the Wikipedia from articles that no sentence was
+chosen from. The places are those of the rules that also cut the training text, and were not checked by
+hand:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Places</th><th style="text-align: right">Number</th><th style="text-align: right">Treebank alone</th><th style="text-align: right"><code>afrikaans.model</code></th><th style="text-align: right"><code>afrikaans_pos.model</code></th></tr>
+</thead>
+<tbody>
+<tr><td>The article with a curly apostrophe (<code>’n</code>)</td><td style="text-align: right">1,084</td><td style="text-align: right">99.3%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>The article as one character (<code>ŉ</code>)</td><td style="text-align: right">165</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>The article <code>'n</code></td><td style="text-align: right">3,112</td><td style="text-align: right">99.8%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>Abbreviations of one word (<code>ds.</code>, <code>bv.</code>)</td><td style="text-align: right">1,152</td><td style="text-align: right">9.5%</td><td style="text-align: right">97.7%</td><td style="text-align: right">97.0%</td></tr>
+<tr><td>Abbreviations of several words (<code>v.C.</code>, <code>d.w.s.</code>, <code>B.A.-graad</code>)</td><td style="text-align: right">273</td><td style="text-align: right">64.1%</td><td style="text-align: right">99.6%</td><td style="text-align: right">99.6%</td></tr>
+<tr><td>Initials (<code>J.H.</code>)</td><td style="text-align: right">582</td><td style="text-align: right">1.4%</td><td style="text-align: right">94.8%</td><td style="text-align: right">94.2%</td></tr>
+<tr><td>Plurals, possessives and years with an apostrophe (<code>foto's</code>, <code>1980's</code>)</td><td style="text-align: right">720</td><td style="text-align: right">72.2%</td><td style="text-align: right">99.7%</td><td style="text-align: right">99.9%</td></tr>
+<tr><td>Words with a hyphen (<code>Suid-Afrika</code>)</td><td style="text-align: right">2,406</td><td style="text-align: right">89.9%</td><td style="text-align: right">99.4%</td><td style="text-align: right">99.4%</td></tr>
+<tr><td>First parts of compounds (<code>winter-</code>)</td><td style="text-align: right">466</td><td style="text-align: right">73.8%</td><td style="text-align: right">98.9%</td><td style="text-align: right">98.7%</td></tr>
+<tr><td>Amounts (<code>R50</code>, <code>£5</code>)</td><td style="text-align: right">588</td><td style="text-align: right">73.0%</td><td style="text-align: right">99.0%</td><td style="text-align: right">99.1%</td></tr>
+<tr><td>Percentages (<code>10%</code>)</td><td style="text-align: right">260</td><td style="text-align: right">91.2%</td><td style="text-align: right">91.9%</td><td style="text-align: right">91.2%</td></tr>
+<tr><td>Numbers with a mark (<code>1,5</code>)</td><td style="text-align: right">388</td><td style="text-align: right">95.9%</td><td style="text-align: right">99.5%</td><td style="text-align: right">99.5%</td></tr>
+<tr><td>Times (<code>08:30</code>)</td><td style="text-align: right">180</td><td style="text-align: right">98.3%</td><td style="text-align: right">99.4%</td><td style="text-align: right">99.4%</td></tr>
+<tr><td>Ranges (<code>1990-1995</code>)</td><td style="text-align: right">334</td><td style="text-align: right">95.5%</td><td style="text-align: right">97.0%</td><td style="text-align: right">97.0%</td></tr>
+<tr><td>Numbers with letters (<code>19de</code>, <code>15-jarige</code>)</td><td style="text-align: right">571</td><td style="text-align: right">94.6%</td><td style="text-align: right">99.3%</td><td style="text-align: right">99.3%</td></tr>
+<tr><td>Quotation marks</td><td style="text-align: right">2,038</td><td style="text-align: right">82.6%</td><td style="text-align: right">99.2%</td><td style="text-align: right">99.5%</td></tr>
+<tr><td>Three periods</td><td style="text-align: right">126</td><td style="text-align: right">61.1%</td><td style="text-align: right">95.2%</td><td style="text-align: right">98.4%</td></tr>
+<tr><td>Periods inside the line</td><td style="text-align: right">6</td><td style="text-align: right">50.0%</td><td style="text-align: right">66.7%</td><td style="text-align: right">66.7%</td></tr>
+<tr><td>Periods at the end</td><td style="text-align: right">7,177</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>All words</td><td style="text-align: right">179,635</td><td style="text-align: right">97.2%</td><td style="text-align: right">99.8%</td><td style="text-align: right">99.8%</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="errors-that-are-left"><a class="header" href="#errors-that-are-left">Errors That Are Left</a></h2>
+<p>On the dev split of the treebank, <code>afrikaans_pos.model</code> gives 194 of 5,222 words (3.7%) another tag than
+the treebank:</p>
+<ul>
+<li><strong><code>NOUN</code> or <code>VERB</code></strong> is 46 of them. <code>gebruik</code> is “use” and “to use”, without an ending that tells.</li>
+<li><strong><code>NOUN</code> or <code>PROPN</code></strong> is 23, and <strong><code>ADJ</code> or <code>NOUN</code></strong> 19.</li>
+<li><strong><code>sodanige</code></strong> (such) is 11. It is <code>DET</code> in the dev split and mostly <code>ADJ</code> in the train split.</li>
+</ul>
+<p>The words of the two models differ from the rules <a href="#what-is-a-word">above</a> in these places. The numbers are
+those of the sentences of the Wikipedia that are not in the training data:</p>
+<ul>
+<li><strong><code>ens.</code></strong> (etc.) loses its period at the end of a sentence, in all 84 places. <code>mens.</code> (human) and <code>grens.</code>
+(border) have the same last letters and are far more frequent there. Before a word with a capital letter,
+<code>afrikaans.model</code> keeps the period in 18 of 62 places and <code>afrikaans_pos.model</code> in 61. Elsewhere they keep
+it in 193 and 196 of 198. With <code>ens.</code> in the <a href="#user-dictionary">user dictionary</a>, it is one word everywhere.</li>
+<li><strong><code>Ltd.</code>, <code>Bpk.</code>, <code>Jr.</code></strong> and the like lose their period at the end of a sentence in 5 of 13 places with
+<code>afrikaans.model</code>, and in 8 with <code>afrikaans_pos.model</code>.</li>
+<li><strong>Abbreviations that the training data do not have</strong> often lose their period, such as <code>tel. 021</code> and
+<code>prok. Smit</code> (attorney). The user dictionary helps here, too.</li>
+<li><strong>Initials without a space</strong> before the name are one word with it: <code>C.J.Langenhoven</code>.</li>
+<li><strong>The first part of a compound</strong> loses its hyphen in 10 of 1,132 places before <code>of</code> (or) with
+<code>afrikaans.model</code>, and in 37 with <code>afrikaans_pos.model</code>. Before <code>en</code> (and) it is 8 of 10,930 with both.</li>
+<li><strong>Web addresses</strong> are cut at their marks: <code>https</code> <code>:</code> <code>/</code> <code>/</code>.</li>
+</ul>
+<h2 id="character-types"><a class="header" href="#character-types">Character Types</a></h2>
+<p>Afrikaans uses the seven codes of French (<code>latin_char_type_id</code>): <code>ê</code>, <code>ë</code> and the article <code>ŉ</code> have the
+type of the lowercase letters. See <a href="french.html#character-types">French</a>. With the types of English, the
+Tagged Word F1 on the held-out sentences was 0.07 points higher in one fold, which is no difference that
+can be told from chance.</p>
+<h2 id="user-dictionary"><a class="header" href="#user-dictionary">User Dictionary</a></h2>
+<p>A word of the <a href="../litsea-cli/segment.html#user-dictionary---user-words">user dictionary</a> applies where it is
+the whole string between two spaces or marks, as in English: <code>boek</code> does not cut <code>boekwinkel</code>. The hyphen is
+a mark, so a registered name is also found inside a compound: with <code>Afrika</code> registered, <code>Suid-Afrika</code> becomes
+<code>Suid-</code> and <code>Afrika</code>. Register the compound too: the longest word that fits is used. A registered phrase,
+such as <code>Rooi Kruis</code>, becomes one word.</p>
+<h2 id="how-the-settings-were-chosen"><a class="header" href="#how-the-settings-were-chosen">How the Settings Were Chosen</a></h2>
+<p>The settings were chosen on one fold of the sentences <a href="#tagged-text">above</a>. The numbers are the mean of
+the Tagged Word F1 over the six kinds of text:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Templates</th><th>Stage-2 features</th><th style="text-align: right">Epochs</th><th style="text-align: right">Tagged Word F1</th></tr>
+</thead>
+<tbody>
+<tr><td><strong><code>TW</code></strong></td><td><strong><code>full</code></strong></td><td style="text-align: right"><strong>10</strong></td><td style="text-align: right">95.29%</td></tr>
+<tr><td><code>TW</code> and <code>WD1</code></td><td><code>full</code></td><td style="text-align: right">10</td><td style="text-align: right">95.29%</td></tr>
+<tr><td><code>TW</code> and <code>KW</code></td><td><code>full</code></td><td style="text-align: right">10</td><td style="text-align: right">95.30%</td></tr>
+<tr><td><code>TW</code></td><td><code>full</code></td><td style="text-align: right">5</td><td style="text-align: right">95.13%</td></tr>
+<tr><td><code>TW</code></td><td><code>full</code></td><td style="text-align: right">8</td><td style="text-align: right">95.24%</td></tr>
+<tr><td><code>TW</code></td><td><code>full</code></td><td style="text-align: right">15</td><td style="text-align: right">95.34%</td></tr>
+<tr><td><code>TW</code></td><td><code>full</code></td><td style="text-align: right">20</td><td style="text-align: right">95.36%</td></tr>
+<tr><td><code>TW</code></td><td><code>balanced</code></td><td style="text-align: right">10</td><td style="text-align: right">94.29%</td></tr>
+<tr><td><code>TW</code></td><td><code>fast</code></td><td style="text-align: right">10</td><td style="text-align: right">94.19%</td></tr>
+</tbody>
+</table>
+</div>
+<p>The settings are those of <a href="dutch.html">Dutch</a>. These numbers are from before a correction of the tags of
+<code>10%</code>, <code>£50</code> and <code>/</code> in the tagged text, which raised the first row to 95.54%.</p>
+<h2 id="pre-trained-models"><a class="header" href="#pre-trained-models">Pre-trained Models</a></h2>
+<p>Both models are trained on the sentences <a href="#tagged-text">above</a>, the treebank three times, some of the lines
+joined into one (15,068 lines). They are scored with <code>litsea evaluate</code>, space tokens excluded from
+scoring. “Rule” splits without a model: at spaces and around each punctuation or symbol character but for
+the hyphens and apostrophes inside a word, the marks inside a number and the percent sign after it. “Joined”
+is the Word F1 of <code>afrikaans.model</code> with up to five sentences per line.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Test data</th><th style="text-align: right">Sentences</th><th style="text-align: right">Rule</th><th style="text-align: right"><code>afrikaans.model</code> Word F1</th><th style="text-align: right">Joined</th><th style="text-align: right"><code>afrikaans_pos.model</code> Word F1</th><th style="text-align: right">Tagged Word F1</th></tr>
+</thead>
+<tbody>
+<tr><td>AfriBooms: documents of the government</td><td style="text-align: right">423</td><td style="text-align: right">96.91%</td><td style="text-align: right">99.92%</td><td style="text-align: right">99.92%</td><td style="text-align: right">99.94%</td><td style="text-align: right">96.46%</td></tr>
+<tr><td>SADiLaR: curriculum documents</td><td style="text-align: right">85</td><td style="text-align: right">94.84%</td><td style="text-align: right">99.88%</td><td style="text-align: right">99.76%</td><td style="text-align: right">100.00%</td><td style="text-align: right">94.00%</td></tr>
+<tr><td>SADiLaR: magazines</td><td style="text-align: right">62</td><td style="text-align: right">95.69%</td><td style="text-align: right">100.00%</td><td style="text-align: right">100.00%</td><td style="text-align: right">100.00%</td><td style="text-align: right">95.58%</td></tr>
+<tr><td>SADiLaR: news</td><td style="text-align: right">52</td><td style="text-align: right">97.33%</td><td style="text-align: right">100.00%</td><td style="text-align: right">100.00%</td><td style="text-align: right">100.00%</td><td style="text-align: right">95.10%</td></tr>
+<tr><td>SADiLaR: novels</td><td style="text-align: right">86</td><td style="text-align: right">97.49%</td><td style="text-align: right">100.00%</td><td style="text-align: right">100.00%</td><td style="text-align: right">100.00%</td><td style="text-align: right">94.56%</td></tr>
+<tr><td>SADiLaR: doctoral theses</td><td style="text-align: right">50</td><td style="text-align: right">97.17%</td><td style="text-align: right">99.89%</td><td style="text-align: right">99.89%</td><td style="text-align: right">99.89%</td><td style="text-align: right">95.50%</td></tr>
+</tbody>
+</table>
+</div>
+<p>The file in <code>resources/eval/</code> (<code>afrikaans_afribooms_test.tsv</code>) is the test split of the treebank without two
+sentences on the private matters of persons who are not public figures. The other rows are the last tenth of
+each part of the SADiLaR corpus, which the taggers were not trained on either. These are not in this
+repository. These commands fetch them and score the models on them:</p>
+<pre><code class="language-sh">sadilar=$(bash scripts/corpus/download_sadilar.sh -o /tmp)
+python3 scripts/corpus/corpus_sadilar.py --held-out /tmp/held_out "$sadilar" /tmp/sadilar.tsv
+for part in caps magazines news novels phd; do
+  litsea evaluate models/afrikaans.model /tmp/held_out/$part.tsv
+  litsea evaluate models/afrikaans_pos.model /tmp/held_out/$part.tsv
+done
+</code></pre>
+<h3 id="afrikaansmodel"><a class="header" href="#afrikaansmodel">afrikaans.model</a></h3>
+<ul>
+<li><strong>Training corpus</strong>: the train split of UD Afrikaans-AfriBooms, three times, 11,000 lines of the
+Afrikaans Wikipedia and 4,781 sentences of Tatoeba, some of them joined (15,068 lines,
+space-preserving TSV corpus)</li>
+<li><strong>Training options</strong>: <code>--tag-free</code>, the base templates and <code>TW</code>, 10 epochs of Averaged Perceptron
+training, collapsed to one weight per feature, not pruned (8,082 features) – see <a href="#build-the-models">Build the
+Models</a></li>
+<li><strong>Word F1 (held-out)</strong>: 99.92% on the test split of the treebank (precision 99.93%, recall 99.92%)</li>
+<li><strong>Boundary F1 (held-out)</strong>: 99.97%</li>
+<li><strong>File size</strong>: ~218 KB</li>
+</ul>
+<h3 id="afrikaans_posmodel"><a class="header" href="#afrikaans_posmodel">afrikaans_pos.model</a></h3>
+<ul>
+<li><strong>Algorithm</strong>: two-stage segmentation + POS tagging</li>
+<li><strong>Stage-2 feature set</strong>: <code>full</code>, stage 1 with <code>TW</code>, 10 epochs</li>
+<li><strong>Word F1 (held-out)</strong>: 99.94% on the test split of the treebank</li>
+<li><strong>Tagged Word F1 (held-out)</strong>: 96.46%</li>
+<li><strong>File size</strong>: ~4.5 MB</li>
+<li><strong>Details</strong>: see <a href="../pre-trained-models.html#afrikaans_posmodel">Pre-trained Models</a></li>
+</ul>
+<h2 id="build-the-models"><a class="header" href="#build-the-models">Build the Models</a></h2>
+<p>These steps make <code>afrikaans.model</code> and <code>afrikaans_pos.model</code> from the treebank and the tagged sentences in
+this repository, the same files as the bundled ones. Paste the commands into one shell, from the top: later
+ones use the variables that earlier ones set. All the files they make go to <code>data/afrikaans</code>, which git
+ignores. The two trainings of step 4 use about 0.3 GB and 0.5 GB of memory.</p>
+<h3 id="1-get-litsea"><a class="header" href="#1-get-litsea">1. Get Litsea</a></h3>
+<p>You need git, bash and <a href="../getting-started/installation.html#prerequisites">Rust</a>.
+If you have done this for another language, skip it and go on in the directory
+of your clone:</p>
+<pre><code class="language-sh">git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+</code></pre>
+<h3 id="2-fetch-the-data"><a class="header" href="#2-fetch-the-data">2. Fetch the Data</a></h3>
+<p>This fetches the treebank, from UD release r2.19:</p>
+<pre><code class="language-sh">afribooms=$(bash scripts/corpus/download_udtreebank.sh -l af -o data/afrikaans)
+</code></pre>
+<h3 id="3-make-the-corpus"><a class="header" href="#3-make-the-corpus">3. Make the Corpus</a></h3>
+<p><a href="../litsea-cli/corpus.html#corpus-convert"><code>litsea corpus convert</code></a> gives the words of the treebank the tags
+<a href="#the-tags-of-the-treebank">above</a>. The treebank is then put into the corpus three times, before the tagged
+sentences, and <a href="../litsea-cli/corpus.html#corpus-join"><code>litsea corpus join</code></a> joins some of the sentences into
+one line:</p>
+<pre><code class="language-sh">litsea corpus convert -l afrikaans "$afribooms" data/afrikaans/treebank.tsv
+for _ in 1 2 3; do cat data/afrikaans/treebank.tsv; done &gt; data/afrikaans/sentences.tsv
+cat resources/train/afrikaans_wikipedia.tsv resources/train/afrikaans_tatoeba.tsv &gt;&gt; data/afrikaans/sentences.tsv
+litsea corpus join data/afrikaans/sentences.tsv data/afrikaans/corpus.tsv
+</code></pre>
+<h3 id="4-train-the-models"><a class="header" href="#4-train-the-models">4. Train the Models</a></h3>
+<p>The first command makes the segmentation model, the second the model that also
+tags the words:</p>
+<pre><code class="language-sh">litsea train -l afrikaans --epochs 10 --tag-free data/afrikaans/corpus.tsv data/afrikaans/afrikaans.model
+litsea train -l afrikaans --pos --epochs 10 --stage2-features full data/afrikaans/corpus.tsv data/afrikaans/afrikaans_pos.model
+</code></pre>
+<h3 id="5-segment-a-text"><a class="header" href="#5-segment-a-text">5. Segment a Text</a></h3>
+<p>The output is that of the <a href="#example">Example</a>:</p>
+<pre><code class="language-sh">echo "Ds. Botha het nie 'n foto van die Suid-Afrikaanse skool gekry nie." | litsea segment data/afrikaans/afrikaans.model
+echo "Ds. Botha het nie 'n foto van die Suid-Afrikaanse skool gekry nie." | litsea segment data/afrikaans/afrikaans_pos.model
+</code></pre>
+<h2 id="make-the-tagged-sentences"><a class="header" href="#make-the-tagged-sentences">Make the Tagged Sentences</a></h2>
+<p><code>resources/train/afrikaans_wikipedia.tsv</code> and <code>afrikaans_tatoeba.tsv</code> are in the repository, so the steps above
+do not need this. To make such files again, or others, <code>scripts/corpus/corpus_afrikaans.py</code> needs a dump of the
+Afrikaans Wikipedia, an export of Tatoeba, the corpus of SADiLaR, PyTorch, Transformers and AfroXLMR. Training
+the taggers and tagging took about 50 minutes without a GPU, on a processor with 32 threads. On another
+machine, a few tags can differ.
+<a href="https://github.com/mosuka/litsea/blob/main/resources/train/README.md"><code>resources/train/README.md</code></a>
+has the commands.</p>
+<h2 id="license-of-the-training-data"><a class="header" href="#license-of-the-training-data">License of the Training Data</a></h2>
+<p>UD Afrikaans-AfriBooms is licensed under CC BY-SA 4.0, the text of the Afrikaans Wikipedia under CC BY-SA 4.0
+and that of Tatoeba under CC BY 2.0 FR. See <a href="../license.html#afrikaans-training-data-cc-by-sa-40-cc-by-20-fr">License</a>,
+also for the corpus that the taggers were trained on.</p>
+<h2 id="example"><a class="header" href="#example">Example</a></h2>
+<pre><code class="language-sh">echo "Ds. Botha het nie 'n foto van die Suid-Afrikaanse skool gekry nie." | litsea segment ./models/afrikaans.model
+# Ds.   Botha   het   nie   'n   foto   van   die   Suid-Afrikaanse   skool   gekry   nie .
+
+echo "Ds. Botha het nie 'n foto van die Suid-Afrikaanse skool gekry nie." | litsea segment ./models/afrikaans_pos.model
+# Ds./NOUN  /X Botha/PROPN  /X het/AUX  /X nie/ADV  /X 'n/DET  /X foto/NOUN  /X van/ADP  /X die/DET  /X Suid-Afrikaanse/ADJ  /X skool/NOUN  /X gekry/VERB  /X nie/PART ./PUNCT
+</code></pre>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../language-support/arabic.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../language-support/marathi.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../language-support/arabic.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../language-support/marathi.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../mermaid-eefea253.min.js"></script>
+        <script src="../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

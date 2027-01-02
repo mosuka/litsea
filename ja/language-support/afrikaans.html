@@ -1,0 +1,525 @@
+<!DOCTYPE HTML>
+<html lang="ja" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>アフリカーンス語 - Litsea ドキュメント</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Litsea - Rust製コンパクト単語分割・品詞推定ライブラリのドキュメント">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-6714bbab.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-7c8b1a49.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea ドキュメント</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/ja/src/language-support/afrikaans.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="アフリカーンス語"><a class="header" href="#アフリカーンス語">アフリカーンス語</a></h1>
+<p>Litsea はアフリカーンス語（Afrikaans）の単語分割と品詞推定に対応しています。学習データは、Universal
+Dependencies r2.19 の UD Afrikaans-AfriBooms と、言語モデルで品詞を付けたアフリカーンス語版 Wikipedia と Tatoeba の
+文です（issue #422）。言語は <code>Language::Afrikaans</code> で、名前は <code>afrikaans</code>、ISO 639-1 コードの <code>af</code> でも
+指定できます。</p>
+<p>アフリカーンス語は、語の間に空白を入れて書きます。句読点を除けば、空白と空白の間が 1 語です。空白から
+分からないのは、記号が語の一部かどうかです。冠詞 <code>'n</code> のアポストロフィと、<code>ds.</code>（牧師）のピリオドは語の一部で、
+文末のピリオドは違います。モデルの主な役割は、品詞を付けることです。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>学習データ</th><th style="text-align: right">行</th><th style="text-align: right">語</th><th>品詞</th></tr>
+</thead>
+<tbody>
+<tr><td>UD Afrikaans-AfriBooms の train split（南アフリカ政府の文書）</td><td style="text-align: right">1,315</td><td style="text-align: right">33,880</td><td>人手</td></tr>
+<tr><td>アフリカーンス語版 Wikipedia の 10,000 文と 1,000 個の見出し</td><td style="text-align: right">11,000</td><td style="text-align: right">268,849</td><td><a href="#品詞を付けた文">言語モデル</a></td></tr>
+<tr><td>Tatoeba の会話の文</td><td style="text-align: right">4,781</td><td style="text-align: right">34,313</td><td>同じ言語モデル</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="何を-1-語とするか"><a class="header" href="#何を-1-語とするか">何を 1 語とするか</a></h2>
+<ul>
+<li><strong>冠詞</strong>は、どの書き方でも 1 語です: <code>'n</code>、<code>’n</code>、<code>‘n</code> と、1 文字の <code>ŉ</code></li>
+<li>複数形や所有を表す<strong>アポストロフィ</strong>は、語に含めます: <code>foto's</code>（写真）、<code>s'n</code>（〜のもの）、<code>1980's</code></li>
+<li>ハイフンの入った<strong>複合語</strong>は 1 語です: <code>Suid-Afrika</code>（南アフリカ）、<code>e-pos</code>（電子メール）、<code>15-jarige</code>（15 歳の）。
+後ろを省いた<strong>複合語の前半</strong>も、ハイフンを含めて 1 語です: <code>winter- en somermaande</code>（冬と夏の月）の <code>winter-</code></li>
+<li><strong>略語</strong>は、ピリオドを含めて 1 語です: <code>ds. Botha</code>、<code>bv.</code>（たとえば）、<code>v.C.</code>（紀元前）、<code>d.w.s.</code>（すなわち）、
+<code>J.H. Smit</code>。<code>B.A.-graad</code>（学士号）も 1 語です</li>
+<li><strong>数</strong>は、中の記号や文字も含めて 1 語です: <code>1,5</code>、<code>08:30</code>、<code>1990-1995</code>、<code>19de</code>（19 番目）。<strong>金額</strong>と<strong>割合</strong>も同じです:
+<code>R50</code>、<code>£5</code>、<code>10%</code>。<code>R50 000</code> は、空白で 2 語になります</li>
+<li>ほかの<strong>記号</strong>は 1 語です。スラッシュも同じです: <code>en</code> <code>/</code> <code>of</code>（および、または）</li>
+<li>所有を表す <strong><code>se</code></strong> は 1 語です: <code>Jan se boek</code>（ヤンの本）。<code>dis</code>（それは〜だ）は、書いてあるとおり 1 語です</li>
+</ul>
+<h2 id="ツリーバンクの品詞"><a class="header" href="#ツリーバンクの品詞">ツリーバンクの品詞</a></h2>
+<p>UD Afrikaans-AfriBooms は別の品詞の体系から変換したもので、一部の品詞が UD の定義と違います。
+<code>litsea corpus convert -l afrikaans</code> は、そうした語の品詞を直します。train split の 33,878 語のうち、479 語が
+変わります:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>語</th><th>ツリーバンク</th><th>直した後</th></tr>
+</thead>
+<tbody>
+<tr><td>数（<code>1998</code>、<code>000</code>）</td><td><code>SYM</code></td><td><code>NUM</code></td></tr>
+<tr><td>序数（<code>18de</code>）</td><td><code>SYM</code></td><td><code>ADJ</code></td></tr>
+<tr><td>頭字語（<code>GCIS</code>、<code>Eskom</code>）</td><td><code>X</code></td><td><code>PROPN</code>。普通名詞（<code>MIV</code>、HIV）は <code>NOUN</code></td></tr>
+<tr><td>複合語の前半（<code>winter-</code>）</td><td><code>X</code></td><td><code>NOUN</code></td></tr>
+<tr><td>略語（<code>bv.</code>、<code>nr.</code>）</td><td><code>X</code></td><td><code>ADV</code>、<code>NOUN</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>金額と割合（<code>10%</code>、<code>R50</code>）は <code>SYM</code> のまま、外国語は <code>X</code> のままです。このコマンドは、<code>3 500</code> と <code>3 000</code> も切ります。
+この 2 か所だけは、空白を含む 1 語になっていて、ほかの箇所はすべて空白で切れています。</p>
+<p>ツリーバンクのほかの選択はそのまま残し、モデルもそれに従います。所有の <code>se</code> と、文の終わりの <code>nie</code>（〜ない）は
+<code>PART</code>、不定詞の前の <code>om</code> は <code>ADP</code> です。</p>
+<h2 id="品詞を付けた文"><a class="header" href="#品詞を付けた文">品詞を付けた文</a></h2>
+<p>ツリーバンクには 1 種類の文章しかありません。これだけで学習したモデルのタグ付き単語 F1 は、政府のほかの文書では
+94.9% ですが、小説では 86.3% です。そこで、<code>resources/train/</code> の 2 つのファイルを
+<code>scripts/corpus/corpus_afrikaans.py</code> で、次の 3 段階で作りました:</p>
+<ol>
+<li><strong>選ぶ</strong>: 2026 年 12 月 1 日のアフリカーンス語版 Wikipedia の文を、規則で語に切ります。1,191,036 文から
+10,000 文を選びます。先に、略語、金額、冠詞の <code>ŉ</code> など、文章に少ない形ごとに文を選び、次に、まだ選んで
+いない語を含む文を選びます。1,000 個の見出しは、記号のない行末の例になります。Wikipedia には「私」と
+「あなた」がほとんど無いので、Tatoeba からは全部の文を取ります</li>
+<li><strong>品詞を付けるモデルを学習する</strong>: アフリカの言語のための言語モデル
+<a href="https://huggingface.co/Davlan/afro-xlmr-base">AfroXLMR</a>（MIT）に、ツリーバンクと、雑誌、ニュース、小説、
+学習指導要領、博士論文の 2,995 文の品詞を、乱数を変えて 3 回学習させます。2,995 文は、SADiLaR-IV
+プロジェクトの<a href="https://hdl.handle.net/20.500.12185/714">アフリカーンス語のコーパス</a>（CC BY 4.0）の文です</li>
+<li><strong>品詞を付ける</strong>: 3 つの平均で、最も確からしい品詞を付けます。記号、数、冠詞と、スクリプトが知っている略語の
+品詞は、規則で決めます</li>
+</ol>
+<p>ツリーバンクの dev split では、3 つのモデルの平均は、98.7% の語にツリーバンクと同じ品詞を付けます。このモデルが
+よく誤る所は、同梱モデルも誤ります。</p>
+<p>SADiLaR のコーパスは、品詞を付けるモデルの学習だけに使っています。そのライセンスのファイルは、提供者がほかの人の
+権利を侵害していないことを保証すると書いていますが、小説やニュースの著者が同意したかは書いていません。そのため、
+文章はこのリポジトリに置かず、同梱モデルの学習にも直接は使っていません。</p>
+<p>次の表は、モデルも、品詞を付けるモデルも見ていない文での、タグ付き単語 F1 です。文は、ツリーバンクの dev split と、
+SADiLaR のコーパスの各部分です。値は、5 分割のうち 2 つの平均で、品詞を付けるモデルも別だった、前の回の測定です:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>学習データ</th><th style="text-align: right">ツリーバンク</th><th style="text-align: right">学習指導要領</th><th style="text-align: right">雑誌</th><th style="text-align: right">ニュース</th><th style="text-align: right">小説</th><th style="text-align: right">論文</th><th style="text-align: right">平均</th></tr>
+</thead>
+<tbody>
+<tr><td>ツリーバンク</td><td style="text-align: right">94.9%</td><td style="text-align: right">87.6%</td><td style="text-align: right">91.4%</td><td style="text-align: right">90.6%</td><td style="text-align: right">86.3%</td><td style="text-align: right">91.7%</td><td style="text-align: right">90.4%</td></tr>
+<tr><td>ツリーバンクと SADiLaR のコーパス</td><td style="text-align: right">95.9%</td><td style="text-align: right">94.5%</td><td style="text-align: right">94.7%</td><td style="text-align: right">94.4%</td><td style="text-align: right">93.0%</td><td style="text-align: right">94.8%</td><td style="text-align: right">94.5%</td></tr>
+<tr><td><strong>ツリーバンクと品詞を付けた文</strong></td><td style="text-align: right">96.5%</td><td style="text-align: right">93.7%</td><td style="text-align: right">95.5%</td><td style="text-align: right">95.2%</td><td style="text-align: right">93.5%</td><td style="text-align: right">95.7%</td><td style="text-align: right">95.0%</td></tr>
+<tr><td>3 つすべて</td><td style="text-align: right">96.4%</td><td style="text-align: right">95.4%</td><td style="text-align: right">95.6%</td><td style="text-align: right">95.2%</td><td style="text-align: right">94.3%</td><td style="text-align: right">96.0%</td><td style="text-align: right">95.5%</td></tr>
+</tbody>
+</table>
+</div>
+<p>ツリーバンクは、コーパスに 3 回入れます。1 回より 0.1 ポイント高く、5 回とは同じでした。Wikipedia の文を 10,000 から
+20,000 に増やすと 0.2 ポイント高くなりますが、モデルは 6.6 MB になります。</p>
+<p>一部の行は、1 行につなぎます。つながないと、最大 4 文をつないだ行での単語 F1 は 95.6% で、つなぐと 99.9% です。</p>
+<p>次の表は、ツリーバンクにほとんどない形が、このファイルでどう変わるかです。文を 1 つも選んでいない記事から取った
+アフリカーンス語版 Wikipedia の 7,514 文で、<a href="#何を-1-語とするか">上</a>のとおりに切れた箇所の割合です。箇所は、
+学習データを切ったのと同じ規則で決めたもので、人手では確かめていません:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>箇所</th><th style="text-align: right">数</th><th style="text-align: right">ツリーバンクだけ</th><th style="text-align: right"><code>afrikaans.model</code></th><th style="text-align: right"><code>afrikaans_pos.model</code></th></tr>
+</thead>
+<tbody>
+<tr><td>曲がったアポストロフィの冠詞（<code>’n</code>）</td><td style="text-align: right">1,084</td><td style="text-align: right">99.3%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>1 文字の冠詞（<code>ŉ</code>）</td><td style="text-align: right">165</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>冠詞 <code>'n</code></td><td style="text-align: right">3,112</td><td style="text-align: right">99.8%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>1 語の略語（<code>ds.</code>、<code>bv.</code>）</td><td style="text-align: right">1,152</td><td style="text-align: right">9.5%</td><td style="text-align: right">97.7%</td><td style="text-align: right">97.0%</td></tr>
+<tr><td>2 語以上の略語（<code>v.C.</code>、<code>d.w.s.</code>、<code>B.A.-graad</code>）</td><td style="text-align: right">273</td><td style="text-align: right">64.1%</td><td style="text-align: right">99.6%</td><td style="text-align: right">99.6%</td></tr>
+<tr><td>頭文字（<code>J.H.</code>）</td><td style="text-align: right">582</td><td style="text-align: right">1.4%</td><td style="text-align: right">94.8%</td><td style="text-align: right">94.2%</td></tr>
+<tr><td>アポストロフィの付く複数形・所有・年代（<code>foto's</code>、<code>1980's</code>）</td><td style="text-align: right">720</td><td style="text-align: right">72.2%</td><td style="text-align: right">99.7%</td><td style="text-align: right">99.9%</td></tr>
+<tr><td>ハイフンを含む語（<code>Suid-Afrika</code>）</td><td style="text-align: right">2,406</td><td style="text-align: right">89.9%</td><td style="text-align: right">99.4%</td><td style="text-align: right">99.4%</td></tr>
+<tr><td>複合語の前半（<code>winter-</code>）</td><td style="text-align: right">466</td><td style="text-align: right">73.8%</td><td style="text-align: right">98.9%</td><td style="text-align: right">98.7%</td></tr>
+<tr><td>金額（<code>R50</code>、<code>£5</code>）</td><td style="text-align: right">588</td><td style="text-align: right">73.0%</td><td style="text-align: right">99.0%</td><td style="text-align: right">99.1%</td></tr>
+<tr><td>割合（<code>10%</code>）</td><td style="text-align: right">260</td><td style="text-align: right">91.2%</td><td style="text-align: right">91.9%</td><td style="text-align: right">91.2%</td></tr>
+<tr><td>記号を含む数（<code>1,5</code>）</td><td style="text-align: right">388</td><td style="text-align: right">95.9%</td><td style="text-align: right">99.5%</td><td style="text-align: right">99.5%</td></tr>
+<tr><td>時刻（<code>08:30</code>）</td><td style="text-align: right">180</td><td style="text-align: right">98.3%</td><td style="text-align: right">99.4%</td><td style="text-align: right">99.4%</td></tr>
+<tr><td>範囲（<code>1990-1995</code>）</td><td style="text-align: right">334</td><td style="text-align: right">95.5%</td><td style="text-align: right">97.0%</td><td style="text-align: right">97.0%</td></tr>
+<tr><td>文字の付く数（<code>19de</code>、<code>15-jarige</code>）</td><td style="text-align: right">571</td><td style="text-align: right">94.6%</td><td style="text-align: right">99.3%</td><td style="text-align: right">99.3%</td></tr>
+<tr><td>引用符</td><td style="text-align: right">2,038</td><td style="text-align: right">82.6%</td><td style="text-align: right">99.2%</td><td style="text-align: right">99.5%</td></tr>
+<tr><td>3 つのピリオド</td><td style="text-align: right">126</td><td style="text-align: right">61.1%</td><td style="text-align: right">95.2%</td><td style="text-align: right">98.4%</td></tr>
+<tr><td>行の途中のピリオド</td><td style="text-align: right">6</td><td style="text-align: right">50.0%</td><td style="text-align: right">66.7%</td><td style="text-align: right">66.7%</td></tr>
+<tr><td>行末のピリオド</td><td style="text-align: right">7,177</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>すべての語</td><td style="text-align: right">179,635</td><td style="text-align: right">97.2%</td><td style="text-align: right">99.8%</td><td style="text-align: right">99.8%</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="残る誤り"><a class="header" href="#残る誤り">残る誤り</a></h2>
+<p>ツリーバンクの dev split では、<code>afrikaans_pos.model</code> は、5,222 語のうち 194 語（3.7%）に、ツリーバンクと違う品詞を付けます。</p>
+<ul>
+<li><strong><code>NOUN</code> と <code>VERB</code></strong> の取り違えが 46 語です。<code>gebruik</code> は「使用」とも「使う」とも読め、語尾では区別できません</li>
+<li><strong><code>NOUN</code> と <code>PROPN</code></strong> の取り違えが 23 語、<strong><code>ADJ</code> と <code>NOUN</code></strong> の取り違えが 19 語です</li>
+<li><strong><code>sodanige</code></strong>（そのような）が 11 語です。この語は、dev split では <code>DET</code> で、train split ではほとんどが <code>ADJ</code> です</li>
+</ul>
+<p>次の箇所では、2 つのモデルの切り方が<a href="#何を-1-語とするか">上</a>の規則と違います。数は、学習データに入っていない Wikipedia の
+文で数えたものです。</p>
+<ul>
+<li><strong><code>ens.</code></strong>（など）は、文末ではピリオドが切り離されます（84 か所すべて）。<code>mens.</code>（人）や <code>grens.</code>（境界）は最後の文字が
+同じで、文末にはるかに多く出るためです。大文字で始まる語の前では、62 か所のうち、<code>afrikaans.model</code> は 18 か所、
+<code>afrikaans_pos.model</code> は 61 か所でピリオドを残します。ほかの場所では、198 か所のうち、それぞれ 193 か所と
+196 か所で残します。
+<a href="#ユーザー辞書">ユーザー辞書</a>に <code>ens.</code> を登録すると、どこでも 1 語になります</li>
+<li><strong><code>Ltd.</code>・<code>Bpk.</code>・<code>Jr.</code></strong> などは、文末の 13 か所のうち、<code>afrikaans.model</code> では 5 か所、<code>afrikaans_pos.model</code> では
+8 か所で、ピリオドが切り離されます</li>
+<li><strong>学習データにない略語</strong>は、<code>tel. 021</code> や <code>prok. Smit</code>（弁護士）のように、多くの場合ピリオドが切り離されます。
+これも、ユーザー辞書に登録すれば 1 語になります</li>
+<li><strong>頭文字と名前の間に空白がない</strong>ときは、<code>C.J.Langenhoven</code> のように、全体が 1 語になります</li>
+<li><strong>複合語の前半</strong>は、<code>of</code>（または）の前では、1,132 か所のうち、<code>afrikaans.model</code> では 10 か所、
+<code>afrikaans_pos.model</code> では 37 か所で、ハイフンが切り離されます。<code>en</code>（と）の前では、どちらも 10,930 か所のうち
+8 か所です</li>
+<li><strong>ウェブアドレス</strong>は、<code>https</code> <code>:</code> <code>/</code> <code>/</code> のように記号で切れます</li>
+</ul>
+<h2 id="文字タイプ"><a class="header" href="#文字タイプ">文字タイプ</a></h2>
+<p>アフリカーンス語は、フランス語の 7 つのコード（<code>latin_char_type_id</code>）を使います。<code>ê</code>、<code>ë</code> と、冠詞の <code>ŉ</code> は小文字の
+分類です。<a href="french.html#文字タイプ">フランス語</a>を参照してください。英語の文字タイプにすると、取り分けた文の 1 つの分割で
+タグ付き単語 F1 が 0.07 ポイント高くなりましたが、偶然と区別できる差ではありません。</p>
+<h2 id="ユーザー辞書"><a class="header" href="#ユーザー辞書">ユーザー辞書</a></h2>
+<p><a href="../litsea-cli/segment.html#ユーザー辞書--user-words">ユーザー辞書</a>の語は、英語と同じく、空白か記号で始まり、空白か記号で
+終わる箇所に適用されます。<code>boek</code> は <code>boekwinkel</code> を切りません。ハイフンは記号なので、登録した名前は複合語の中でも
+見つかります。<code>Afrika</code> を登録すると、<code>Suid-Afrika</code> は <code>Suid-</code> と <code>Afrika</code> になります。その複合語も登録すれば、最も長い語が
+使われます。<code>Rooi Kruis</code>（赤十字）のような語句を登録すると、1 語になります。</p>
+<h2 id="設定の選び方"><a class="header" href="#設定の選び方">設定の選び方</a></h2>
+<p>設定は、<a href="#品詞を付けた文">上</a>の文の 1 つの分割で選びました。値は、6 種類の文章のタグ付き単語 F1 の平均です:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>テンプレート</th><th>stage-2 特徴量</th><th style="text-align: right">エポック</th><th style="text-align: right">タグ付き単語 F1</th></tr>
+</thead>
+<tbody>
+<tr><td><strong><code>TW</code></strong></td><td><strong><code>full</code></strong></td><td style="text-align: right"><strong>10</strong></td><td style="text-align: right">95.29%</td></tr>
+<tr><td><code>TW</code> と <code>WD1</code></td><td><code>full</code></td><td style="text-align: right">10</td><td style="text-align: right">95.29%</td></tr>
+<tr><td><code>TW</code> と <code>KW</code></td><td><code>full</code></td><td style="text-align: right">10</td><td style="text-align: right">95.30%</td></tr>
+<tr><td><code>TW</code></td><td><code>full</code></td><td style="text-align: right">5</td><td style="text-align: right">95.13%</td></tr>
+<tr><td><code>TW</code></td><td><code>full</code></td><td style="text-align: right">8</td><td style="text-align: right">95.24%</td></tr>
+<tr><td><code>TW</code></td><td><code>full</code></td><td style="text-align: right">15</td><td style="text-align: right">95.34%</td></tr>
+<tr><td><code>TW</code></td><td><code>full</code></td><td style="text-align: right">20</td><td style="text-align: right">95.36%</td></tr>
+<tr><td><code>TW</code></td><td><code>balanced</code></td><td style="text-align: right">10</td><td style="text-align: right">94.29%</td></tr>
+<tr><td><code>TW</code></td><td><code>fast</code></td><td style="text-align: right">10</td><td style="text-align: right">94.19%</td></tr>
+</tbody>
+</table>
+</div>
+<p><a href="dutch.html">オランダ語</a>と同じ設定です。この値は、品詞を付けた文の <code>10%</code>、<code>£50</code>、<code>/</code> の品詞を直す前のもので、直した後の
+最初の行は 95.54% です。</p>
+<h2 id="学習済みモデル"><a class="header" href="#学習済みモデル">学習済みモデル</a></h2>
+<p>どちらのモデルも、<a href="#品詞を付けた文">上</a>の文で学習しています。ツリーバンクを 3 回入れ、行の一部を 1 行につないでいます
+（15,068 行）。採点は <code>litsea evaluate</code> で行い、空白のトークンは数えません。「規則」は、モデルを使わずに、空白と、
+記号の前後で切ったものです。ただし、語の中のハイフンとアポストロフィ、数の中の記号と、数に続くパーセント記号では切りません。
+「連結」は、1 行に最大 5 文をつないだテキストでの <code>afrikaans.model</code> の単語 F1 です。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>テストデータ</th><th style="text-align: right">文</th><th style="text-align: right">規則</th><th style="text-align: right"><code>afrikaans.model</code> の単語 F1</th><th style="text-align: right">連結</th><th style="text-align: right"><code>afrikaans_pos.model</code> の単語 F1</th><th style="text-align: right">タグ付き単語 F1</th></tr>
+</thead>
+<tbody>
+<tr><td>AfriBooms（政府の文書）</td><td style="text-align: right">423</td><td style="text-align: right">96.91%</td><td style="text-align: right">99.92%</td><td style="text-align: right">99.92%</td><td style="text-align: right">99.94%</td><td style="text-align: right">96.46%</td></tr>
+<tr><td>SADiLaR（学習指導要領）</td><td style="text-align: right">85</td><td style="text-align: right">94.84%</td><td style="text-align: right">99.88%</td><td style="text-align: right">99.76%</td><td style="text-align: right">100.00%</td><td style="text-align: right">94.00%</td></tr>
+<tr><td>SADiLaR（雑誌）</td><td style="text-align: right">62</td><td style="text-align: right">95.69%</td><td style="text-align: right">100.00%</td><td style="text-align: right">100.00%</td><td style="text-align: right">100.00%</td><td style="text-align: right">95.58%</td></tr>
+<tr><td>SADiLaR（ニュース）</td><td style="text-align: right">52</td><td style="text-align: right">97.33%</td><td style="text-align: right">100.00%</td><td style="text-align: right">100.00%</td><td style="text-align: right">100.00%</td><td style="text-align: right">95.10%</td></tr>
+<tr><td>SADiLaR（小説）</td><td style="text-align: right">86</td><td style="text-align: right">97.49%</td><td style="text-align: right">100.00%</td><td style="text-align: right">100.00%</td><td style="text-align: right">100.00%</td><td style="text-align: right">94.56%</td></tr>
+<tr><td>SADiLaR（博士論文）</td><td style="text-align: right">50</td><td style="text-align: right">97.17%</td><td style="text-align: right">99.89%</td><td style="text-align: right">99.89%</td><td style="text-align: right">99.89%</td><td style="text-align: right">95.50%</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>resources/eval/</code> のファイル（<code>afrikaans_afribooms_test.tsv</code>）は、ツリーバンクの test split から、公人でない人の私事に
+触れる 2 文を除いたものです。ほかの行は、SADiLaR のコーパスの各部分の最後の 1 割で、品詞を付けるモデルの学習にも使って
+いません。これはこのリポジトリにはありません。次のコマンドで取得して採点できます:</p>
+<pre><code class="language-sh">sadilar=$(bash scripts/corpus/download_sadilar.sh -o /tmp)
+python3 scripts/corpus/corpus_sadilar.py --held-out /tmp/held_out "$sadilar" /tmp/sadilar.tsv
+for part in caps magazines news novels phd; do
+  litsea evaluate models/afrikaans.model /tmp/held_out/$part.tsv
+  litsea evaluate models/afrikaans_pos.model /tmp/held_out/$part.tsv
+done
+</code></pre>
+<h3 id="afrikaansmodel"><a class="header" href="#afrikaansmodel">afrikaans.model</a></h3>
+<ul>
+<li><strong>学習コーパス</strong>: UD Afrikaans-AfriBooms の train split を 3 回と、アフリカーンス語版 Wikipedia の 11,000 行、
+Tatoeba の 4,781 文。一部の行をつないだもの（15,068 行、空白保持 TSV コーパス）</li>
+<li><strong>学習オプション</strong>: <code>--tag-free</code>、ベースのテンプレートと <code>TW</code>、平均化パーセプトロンの学習を 10 エポック、特徴量ごとに
+1 つの重みに集約、剪定なし（8,082 特徴量）。<a href="#モデルを作る">モデルを作る</a>を参照</li>
+<li><strong>単語 F1（held-out）</strong>: ツリーバンクの test split で 99.92%（適合率 99.93%、再現率 99.92%）</li>
+<li><strong>境界 F1（held-out）</strong>: 99.97%</li>
+<li><strong>ファイルサイズ</strong>: 約 218 KB</li>
+</ul>
+<h3 id="afrikaans_posmodel"><a class="header" href="#afrikaans_posmodel">afrikaans_pos.model</a></h3>
+<ul>
+<li><strong>アルゴリズム</strong>: 二段構成の分割と品詞推定</li>
+<li><strong>stage-2 特徴量セット</strong>: <code>full</code>。stage 1 は <code>TW</code>、10 エポック</li>
+<li><strong>単語 F1（held-out）</strong>: ツリーバンクの test split で 99.94%</li>
+<li><strong>タグ付き単語 F1（held-out）</strong>: 96.46%</li>
+<li><strong>ファイルサイズ</strong>: 約 4.5 MB</li>
+<li><strong>詳細</strong>: <a href="../pre-trained-models.html#afrikaans_posmodel">事前学習済みモデル</a>を参照</li>
+</ul>
+<h2 id="モデルを作る"><a class="header" href="#モデルを作る">モデルを作る</a></h2>
+<p>次の手順で、ツリーバンクと、このリポジトリにある品詞付きの文から <code>afrikaans.model</code> と <code>afrikaans_pos.model</code> を作ると、
+同梱モデルと同じファイルになります。コマンドは、上から順に 1 つのシェルに貼り付けてください。前のコマンドで設定した変数を
+後で使います。作るファイルはすべて <code>data/afrikaans</code> に入り、git の対象になりません。手順 4 の 2 つの学習は、
+約 0.3 GB と約 0.5 GB のメモリを使います。</p>
+<h3 id="1-litsea-を用意する"><a class="header" href="#1-litsea-を用意する">1. Litsea を用意する</a></h3>
+<p>git、bash、<a href="../getting-started/installation.html#前提条件">Rust</a> が必要です。ほかの言語でこの手順を済ませている
+なら、飛ばして、クローンしたディレクトリで続けてください:</p>
+<pre><code class="language-sh">git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+</code></pre>
+<h3 id="2-データを取得する"><a class="header" href="#2-データを取得する">2. データを取得する</a></h3>
+<p>ツリーバンクを、UD の r2.19 から取得します:</p>
+<pre><code class="language-sh">afribooms=$(bash scripts/corpus/download_udtreebank.sh -l af -o data/afrikaans)
+</code></pre>
+<h3 id="3-コーパスを作る"><a class="header" href="#3-コーパスを作る">3. コーパスを作る</a></h3>
+<p><a href="../litsea-cli/corpus.html#corpus-convert"><code>litsea corpus convert</code></a> は、ツリーバンクの語の品詞を<a href="#ツリーバンクの品詞">上</a>のとおりに
+直します。ツリーバンクをコーパスに 3 回入れ、その後に品詞を付けた文を入れます。<a href="../litsea-cli/corpus.html#corpus-join"><code>litsea corpus join</code></a> は、文の一部を 1 行につなぎます:</p>
+<pre><code class="language-sh">litsea corpus convert -l afrikaans "$afribooms" data/afrikaans/treebank.tsv
+for _ in 1 2 3; do cat data/afrikaans/treebank.tsv; done &gt; data/afrikaans/sentences.tsv
+cat resources/train/afrikaans_wikipedia.tsv resources/train/afrikaans_tatoeba.tsv &gt;&gt; data/afrikaans/sentences.tsv
+litsea corpus join data/afrikaans/sentences.tsv data/afrikaans/corpus.tsv
+</code></pre>
+<h3 id="4-モデルを学習する"><a class="header" href="#4-モデルを学習する">4. モデルを学習する</a></h3>
+<p>最初のコマンドが単語分割のモデル、次が品詞も付けるモデルを作ります:</p>
+<pre><code class="language-sh">litsea train -l afrikaans --epochs 10 --tag-free data/afrikaans/corpus.tsv data/afrikaans/afrikaans.model
+litsea train -l afrikaans --pos --epochs 10 --stage2-features full data/afrikaans/corpus.tsv data/afrikaans/afrikaans_pos.model
+</code></pre>
+<h3 id="5-テキストを分割する"><a class="header" href="#5-テキストを分割する">5. テキストを分割する</a></h3>
+<p>出力は、<a href="#使用例">使用例</a>と同じです:</p>
+<pre><code class="language-sh">echo "Ds. Botha het nie 'n foto van die Suid-Afrikaanse skool gekry nie." | litsea segment data/afrikaans/afrikaans.model
+echo "Ds. Botha het nie 'n foto van die Suid-Afrikaanse skool gekry nie." | litsea segment data/afrikaans/afrikaans_pos.model
+</code></pre>
+<h2 id="品詞付きの文を作る"><a class="header" href="#品詞付きの文を作る">品詞付きの文を作る</a></h2>
+<p><code>resources/train/afrikaans_wikipedia.tsv</code> と <code>afrikaans_tatoeba.tsv</code> はリポジトリにあるので、上の手順には要りません。この
+ファイルを作り直したり、別のテキストから作ったりするには、<code>scripts/corpus/corpus_afrikaans.py</code> のほかに、アフリカーンス語版
+Wikipedia のダンプ、Tatoeba の書き出し、SADiLaR のコーパス、PyTorch、Transformers、AfroXLMR が必要です。GPU を使わず
+32 スレッドの CPU で、品詞を付けるモデルの学習と品詞付けに、合わせて約 50 分 かかりました。別のマシンでは、一部の
+品詞が変わることがあります。コマンドは
+<a href="https://github.com/mosuka/litsea/blob/main/resources/train/README.md"><code>resources/train/README.md</code></a> にあります。</p>
+<h2 id="学習データのライセンス"><a class="header" href="#学習データのライセンス">学習データのライセンス</a></h2>
+<p>UD Afrikaans-AfriBooms は CC BY-SA 4.0、アフリカーンス語版 Wikipedia のテキストは CC BY-SA 4.0、Tatoeba のテキストは
+CC BY 2.0 FR で公開されています。品詞を付けるモデルの学習に使ったコーパスも含めて、
+<a href="../license.html#アフリカーンス語の学習データcc-by-sa-40cc-by-20-fr">ライセンス</a>を参照してください。</p>
+<h2 id="使用例"><a class="header" href="#使用例">使用例</a></h2>
+<pre><code class="language-sh">echo "Ds. Botha het nie 'n foto van die Suid-Afrikaanse skool gekry nie." | litsea segment ./models/afrikaans.model
+# Ds.   Botha   het   nie   'n   foto   van   die   Suid-Afrikaanse   skool   gekry   nie .
+
+echo "Ds. Botha het nie 'n foto van die Suid-Afrikaanse skool gekry nie." | litsea segment ./models/afrikaans_pos.model
+# Ds./NOUN  /X Botha/PROPN  /X het/AUX  /X nie/ADV  /X 'n/DET  /X foto/NOUN  /X van/ADP  /X die/DET  /X Suid-Afrikaanse/ADJ  /X skool/NOUN  /X gekry/VERB  /X nie/PART ./PUNCT
+</code></pre>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../language-support/arabic.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../language-support/marathi.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../language-support/arabic.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../language-support/marathi.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../mermaid-eefea253.min.js"></script>
+        <script src="../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

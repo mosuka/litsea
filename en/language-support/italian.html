@@ -1,0 +1,627 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Italian - Litsea Documentation</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Documentation for Litsea - a compact word segmentation and POS tagging library in Rust">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-63300a29.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-cebdb798.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/src/language-support/italian.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="italian"><a class="header" href="#italian">Italian</a></h1>
+<p>Litsea supports Italian (italiano) word segmentation and POS tagging, trained on four
+treebanks of Universal Dependencies r2.19 (issue #446). The language is
+<code>Language::Italian</code>, named <code>italian</code> or, by its ISO 639-1 code, <code>it</code>.</p>
+<p>Italian is written with spaces between words. 3.3% of the strings between two spaces in the
+training data have more than one word, not counting marks: an elided word is written together with
+the next one (<code>l'uomo</code>), a pronoun with the verb before it (<code>farlo</code>), and a percent sign with its
+number (<code>35%</code>).</p>
+<p>The largest treebanks of Italian allow no commercial use, so the models are trained on four small
+ones that do:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Treebank</th><th>Text</th><th>Used</th><th style="text-align: right">Sentences</th><th style="text-align: right">Words</th></tr>
+</thead>
+<tbody>
+<tr><td>UD Italian-TWITTIRO</td><td>Ironic tweets</td><td>Train and dev splits</td><td style="text-align: right">1,282</td><td style="text-align: right">25,617</td></tr>
+<tr><td>UD Italian-MarkIT</td><td>Essays of students</td><td>Train and dev splits</td><td style="text-align: right">952</td><td style="text-align: right">28,755</td></tr>
+<tr><td>UD Italian-ParlaMint</td><td>Speeches in the Senate, 2013 to 2020</td><td>Train split</td><td style="text-align: right">326</td><td style="text-align: right">9,418</td></tr>
+<tr><td>UD Italian-PUD</td><td>News and Wikipedia, translated into Italian, mostly from English</td><td>The 500 sentences from the news</td><td style="text-align: right">500</td><td style="text-align: right">10,830</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="what-is-a-word"><a class="header" href="#what-is-a-word">What Is a Word</a></h2>
+<ul>
+<li>An <strong>elided word</strong> ends with its apostrophe: <code>l'</code> <code>uomo</code> (the man), <code>dell'</code> <code>anno</code>, <code>c'</code> <code>è</code>. So
+does a word with an apostrophe in place of a syllable or an accent: <code>po'</code>, <code>perche'</code>.</li>
+<li>A <strong>pronoun after its verb</strong> is a word: <code>far</code> <code>lo</code> (do it), <code>andar</code> <code>se</code> <code>ne</code> (go away),
+<code>prendete</code> <code>la</code>. The words keep the letters of the text, so the infinitive has no <code>e</code> at its end.
+So is one with the capital of a formal letter, <code>incontrar</code> <code>La</code>, but the models leave most of
+these on the verb (see <a href="overview.html#capitals-inside-a-word">Capitals Inside a Word</a>).</li>
+<li>A <strong>preposition and its article</strong> are one word, tagged <code>ADP</code>: <code>del</code>, <code>alla</code>, <code>nei</code>, <code>dagli</code>,
+<code>dell'</code>. Universal Dependencies has two words for them, <code>di</code> and <code>il</code>, which do not spell
+<code>del</code>.</li>
+<li>A <strong>compound with a hyphen</strong> is one word (<code>Emilia-Romagna</code>, <code>e-mail</code>), and so is a <strong>number</strong> with
+a mark inside: <code>1.500</code>, <code>4,4</code>, <code>2004-2006</code>, <code>12:30</code>, <code>1/2</code>, <code>2°</code>. So is <code>150mila</code>.</li>
+<li>A <strong>percent sign</strong> and a <strong>currency sign</strong> are words: <code>35</code> <code>%</code>, <code>£</code> <code>5</code>.</li>
+<li>An <strong>abbreviation</strong> keeps its period: <code>dott.</code>, <code>n.</code>, <code>ecc.</code>, <code>a.C.</code>, <code>S.p.A.</code></li>
+</ul>
+<h2 id="one-way-to-cut-and-to-tag"><a class="header" href="#one-way-to-cut-and-to-tag">One Way to Cut and to Tag</a></h2>
+<p>The four treebanks do not agree on all of this, also within themselves. <code>litsea corpus convert -l italian</code> makes them alike:</p>
+<ul>
+<li><code>ai</code>, <code>agli</code>, <code>dai</code>, <code>dagli</code>, <code>sui</code> and <code>sugli</code> are the only prepositions with an article that
+can be cut (<code>a</code> <code>i</code>). They are joined, 187 in the training data, so that all are treated alike.</li>
+<li>Compounds with a hyphen and numbers with a mark inside are joined, 30 in all.</li>
+<li>Possessives (<code>suo</code>, <code>loro</code>) are <code>DET</code>, and <code>ciò</code>, <code>altro</code>, <code>tutto</code>, <code>qualcuno</code>, <code>milione</code> and some
+others have the tag that most of their places have. 188 words of UD Italian-PUD change
+their tag, where a possessive is <code>PRON</code>, and 49 of the other three treebanks.</li>
+<li>948 of the 952 sentences of UD Italian-MarkIT have spaces where Italian has none: <code>l' uomo</code>,
+<code>parola ,</code>. They are written as usual.</li>
+</ul>
+<h2 id="abbreviations-and-other-added-sentences"><a class="header" href="#abbreviations-and-other-added-sentences">Abbreviations and Other Added Sentences</a></h2>
+<p>The training data has 63 abbreviations and initials with a period, 33 amounts with <code>%</code>, <code>€</code> or <code>£</code>, and
+40 commands with a pronoun. <code>litsea corpus augment -l italian</code> makes sentences from those of the
+treebanks, for what they lack:</p>
+<ul>
+<li><strong>Abbreviations</strong> (<code>--abbreviations</code>): 20 for each of 130 abbreviations, such as <code>dott.</code> and
+initials before a name, <code>n.</code> and <code>art.</code> before a number, <code>ecc.</code> after a noun and <code>S.p.A.</code> after a
+name, and as many that end after a word like it</li>
+<li><strong>Verbs with pronouns</strong> (<code>--attached-words</code>): 660 sentences with a verb of the treebanks and one or
+two pronouns, which the treebanks may not have together, such as <code>veder</code> <code>la</code> or <code>parlando</code> <code>ne</code>,
+and 200 with a command to one person, such as <code>Guarda</code> <code>mi</code> or <code>Dim</code> <code>mi</code></li>
+<li><strong>Whole words</strong> that look like a verb and a pronoun and are none, 7 for each of 116: <code>carne</code>
+(meat), <code>diversi</code> (several), <code>Montecarlo</code></li>
+<li><strong>Amounts, scores and units</strong>, 800 sentences: <code>€ 5</code>, <code>35%</code>, <code>50 km/h</code>, <code>3-1</code>, <code>anni '80</code>, <code>2°</code></li>
+<li><strong>Compounds</strong>, 200 sentences: <code>Rossi-Bianchi</code>, <code>storico-culturale</code></li>
+<li><strong>Ends</strong>, 120 sentences that end with a letter, a Roman numeral or a foreign name that ends like an
+abbreviation (<code>Scott.</code> like <code>dott.</code>), and 300 with a short name (<code>--short-names</code>)</li>
+</ul>
+<p>Some of them are cut off before or after the place, as in a heading. In 0.4 of the places of an integer,
+the number has another form (<code>--numbers</code>): a decimal, thousands, a range, a fraction or a time.</p>
+<p>These are the shares of the places that are cut as <a href="#what-is-a-word">above</a> in 22,400 paragraphs of the
+Italian Wikipedia, by POS models trained without the added sentences and with them, as means over
+ten models:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Place</th><th style="text-align: right">Number</th><th style="text-align: right">Without</th><th style="text-align: right">With</th></tr>
+</thead>
+<tbody>
+<tr><td><code>dott. Rossi</code> (and other titles)</td><td style="text-align: right">106</td><td style="text-align: right">50.94%</td><td style="text-align: right">98.40%</td></tr>
+<tr><td><code>G. Rossi</code></td><td style="text-align: right">313</td><td style="text-align: right">99.14%</td><td style="text-align: right">99.17%</td></tr>
+<tr><td><code>n. 5</code>, <code>art. 3</code>, <code>pag. 7</code></td><td style="text-align: right">136</td><td style="text-align: right">83.46%</td><td style="text-align: right">100%</td></tr>
+<tr><td><code>es.</code>, <code>ca.</code>, <code>km.</code> before a word in lower case or a number</td><td style="text-align: right">73</td><td style="text-align: right">30.96%</td><td style="text-align: right">100%</td></tr>
+<tr><td><code>ecc.</code> inside a sentence</td><td style="text-align: right">65</td><td style="text-align: right">71.08%</td><td style="text-align: right">100%</td></tr>
+<tr><td><code>a.C.</code></td><td style="text-align: right">270</td><td style="text-align: right">81.07%</td><td style="text-align: right">100%</td></tr>
+<tr><td><code>S.p.A.</code>, <code>U.S.A.</code></td><td style="text-align: right">445</td><td style="text-align: right">80.70%</td><td style="text-align: right">99.26%</td></tr>
+<tr><td><code>ecc.</code>, <code>a.C.</code> at the end of a line</td><td style="text-align: right">173</td><td style="text-align: right">26.30%</td><td style="text-align: right">95.72%</td></tr>
+<tr><td><code>Dio.</code>: the end of a line after a word of two or three letters</td><td style="text-align: right">2,883</td><td style="text-align: right">99.60%</td><td style="text-align: right">98.98%</td></tr>
+<tr><td><code>II.</code>: the end of a line after a Roman numeral</td><td style="text-align: right">252</td><td style="text-align: right">89.09%</td><td style="text-align: right">99.09%</td></tr>
+<tr><td><code>Emilia-Romagna</code></td><td style="text-align: right">5,116</td><td style="text-align: right">93.80%</td><td style="text-align: right">98.93%</td></tr>
+<tr><td><code>2004-2006</code></td><td style="text-align: right">1,242</td><td style="text-align: right">98.83%</td><td style="text-align: right">99.92%</td></tr>
+<tr><td><code>4,4</code></td><td style="text-align: right">416</td><td style="text-align: right">98.08%</td><td style="text-align: right">99.74%</td></tr>
+<tr><td><code>1.500</code></td><td style="text-align: right">515</td><td style="text-align: right">99.94%</td><td style="text-align: right">100%</td></tr>
+<tr><td><code>1/2</code></td><td style="text-align: right">90</td><td style="text-align: right">99.56%</td><td style="text-align: right">100%</td></tr>
+<tr><td><code>12:30</code></td><td style="text-align: right">52</td><td style="text-align: right">99.81%</td><td style="text-align: right">100%</td></tr>
+<tr><td><code>35%</code></td><td style="text-align: right">521</td><td style="text-align: right">96.76%</td><td style="text-align: right">100%</td></tr>
+<tr><td><code>€ 5</code>, <code>£5</code></td><td style="text-align: right">20</td><td style="text-align: right">46.50%</td><td style="text-align: right">99.50%</td></tr>
+<tr><td><code>2°</code></td><td style="text-align: right">635</td><td style="text-align: right">99.67%</td><td style="text-align: right">98.77%</td></tr>
+<tr><td><code>km/h</code></td><td style="text-align: right">41</td><td style="text-align: right">96.34%</td><td style="text-align: right">98.05%</td></tr>
+<tr><td><code>km²</code></td><td style="text-align: right">109</td><td style="text-align: right">96.97%</td><td style="text-align: right">99.36%</td></tr>
+<tr><td><code>'80</code></td><td style="text-align: right">149</td><td style="text-align: right">99.19%</td><td style="text-align: right">99.33%</td></tr>
+</tbody>
+</table>
+</div>
+<p>The tags are those of the treebanks where they have the word: <code>dott.</code> and <code>n.</code> are <code>NOUN</code>, <code>ecc.</code> is
+<code>ADV</code> and <code>a.C.</code> <code>ADJ</code>.</p>
+<h2 id="typography"><a class="header" href="#typography">Typography</a></h2>
+<p>The training data has <code>"</code> for four of five quotation marks, <code>'</code> for nearly every apostrophe, and <code>-</code>
+for nearly every dash. <code>litsea corpus augment -l italian</code> rewrites 0.6 of the sentences that have something to
+rewrite, each in one of three styles:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Style</th><th>Quotation marks</th><th>Apostrophe</th><th>Dash</th><th></th></tr>
+</thead>
+<tbody>
+<tr><td><code>curly</code></td><td><code>“</code> <code>”</code></td><td><code>’</code></td><td><code>–</code></td><td></td></tr>
+<tr><td><code>angle</code></td><td><code>«</code> <code>»</code></td><td><code>’</code></td><td><code>—</code></td><td></td></tr>
+<tr><td><code>accents</code></td><td></td><td></td><td></td><td>An apostrophe for the accent of a last letter: <code>perche'</code>, <code>E'</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>The held-out sentences</th><th style="text-align: right">Word F1</th><th style="text-align: right">Tagged Word F1</th></tr>
+</thead>
+<tbody>
+<tr><td>As they are</td><td style="text-align: right">99.66%</td><td style="text-align: right">91.62%</td></tr>
+<tr><td><code>“l’uomo”</code></td><td style="text-align: right">99.66%</td><td style="text-align: right">91.59%</td></tr>
+<tr><td><code>«l’uomo»</code></td><td style="text-align: right">99.66%</td><td style="text-align: right">91.58%</td></tr>
+<tr><td><code>perche'</code> for <code>perché</code></td><td style="text-align: right">99.67%</td><td style="text-align: right">91.47%</td></tr>
+<tr><td><code>perche</code> for <code>perché</code></td><td style="text-align: right">99.66%</td><td style="text-align: right">88.69%</td></tr>
+<tr><td>All in lower case</td><td style="text-align: right">99.61%</td><td style="text-align: right">89.05%</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>l'uomo</code> and <code>l’uomo</code> differ in one character, and the words that the segmenter returns have the
+characters of the text. The segmenter has no rewriting of its own for Italian. As for every language,
+it scores text in Unicode NFC.</p>
+<h2 id="errors-that-are-left"><a class="header" href="#errors-that-are-left">Errors That Are Left</a></h2>
+<ul>
+<li><strong>Words that the training data does not have</strong> are 15% of the words in held-out news. 20% of them get
+a wrong tag, and 5% of the others. The most frequent mistakes are between adjectives, nouns and
+verbs, between the two tags of <code>che</code> (<code>PRON</code> and <code>SCONJ</code>), and between <code>VERB</code> and <code>AUX</code>.</li>
+<li><strong>A pronoun after a verb</strong> stays with it in 6% of the places in the Italian Wikipedia. In the
+dialogues of a novel, <em>Le avventure di Pinocchio</em>, <code>italian_pos.model</code> cuts it off after 92% of the
+infinitives and 100% of the gerunds, but only after 76% of the commands: <code>Dammelo</code> and
+<code>Lasciami</code> are one word.</li>
+<li><strong>Whole words cut like a verb and a pronoun</strong>, about 68 in a million words: <code>antite</code> <code>si</code> for
+<code>antitesi</code> (antithesis). A <a href="#user-dictionary">user dictionary</a> keeps them whole.</li>
+<li><strong>An abbreviation at the end of a line</strong> may lose its period if the added sentences do not have it
+(<code>Ltd.</code>, <code>Corp.</code>) or if it ends like a name (<code>Bros.</code>), and <code>ecc.</code> may lose it before another sentence.</li>
+<li><strong>English in Italian text</strong> may be cut like Italian: <code>Queen'</code> <code>s</code>.</li>
+<li><strong>Names with a digit after a hyphen</strong> may be cut at the hyphen: <code>COVID</code> <code>-</code> <code>19</code>.</li>
+<li><strong>Text without any accents</strong> (<code>perche</code>, <code>e</code> for <code>è</code>) is cut as well as other text, but the tags are
+worse: 88.69% instead of 91.62% Tagged Word F1, since <code>e</code> (and) and <code>è</code> (is) are one word there.</li>
+</ul>
+<h2 id="character-types"><a class="header" href="#character-types">Character Types</a></h2>
+<p>Italian uses the character types of French (<code>latin_char_type_id</code>), whose vowels with an accent are
+letters like the others, and whose apostrophes, <code>'</code> and <code>’</code>, have a type of their own. With
+English’s types, no score changed by more than 0.08 points. They do not count the accented letters as
+letters, which matters for the <a href="#user-dictionary">user dictionary</a>.</p>
+<h2 id="user-dictionary"><a class="header" href="#user-dictionary">User Dictionary</a></h2>
+<p>A word of the <a href="../litsea-cli/segment.html#user-dictionary---user-words">user dictionary</a> applies
+where it starts and ends at a space or a mark, as in English. It joins what the models cut: with
+<code>antitesi</code>, <code>COVID-19</code> or <code>Sacro Cuore</code> registered, each is one word. After an elision it applies as
+well: <code>l'antitesi</code> is <code>l'</code> and <code>antitesi</code>.</p>
+<h2 id="how-the-settings-were-chosen"><a class="header" href="#how-the-settings-were-chosen">How the Settings Were Chosen</a></h2>
+<p>The settings were chosen on sentences that the models had not been trained on: each of the four
+treebanks was cut into five parts, and models trained on four parts of each scored the fifth, with
+two seeds of the random choices in the corpus. The scores are means over these ten models, and “±”
+is the standard error of the difference. 22,400 paragraphs of the Italian Wikipedia, 1.1 million
+words, and <em>Le avventure di Pinocchio</em> were used as well. There, the words that the lexicon
+<a href="https://docs.sslmit.unibo.it/doku.php?id=resources:morph-it">Morph-it!</a> has as a verb with a
+pronoun only, or never as one, tell how many pronouns are cut off and how many whole words are cut.
+The lexicon is not used for training. No setting was chosen on the test splits or on the Wikipedia
+half of UD Italian-PUD.</p>
+<h3 id="segmentation"><a class="header" href="#segmentation">Segmentation</a></h3>
+<p>Word F1 of segmentation models, and what they do in the Italian Wikipedia:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Templates</th><th style="text-align: right">News</th><th style="text-align: right">MarkIT</th><th style="text-align: right">ParlaMint</th><th style="text-align: right">TWITTIRO</th><th style="text-align: right">Pronouns cut off</th><th style="text-align: right">Whole words cut, in a million</th><th style="text-align: right">Size</th></tr>
+</thead>
+<tbody>
+<tr><td>Base</td><td style="text-align: right">99.78%</td><td style="text-align: right">99.72%</td><td style="text-align: right">99.67%</td><td style="text-align: right">98.94%</td><td style="text-align: right">83.0%</td><td style="text-align: right">369</td><td style="text-align: right">73 KB</td></tr>
+<tr><td><code>TW</code></td><td style="text-align: right">99.88%</td><td style="text-align: right">99.82%</td><td style="text-align: right">99.81%</td><td style="text-align: right">99.22%</td><td style="text-align: right">91.7%</td><td style="text-align: right">175</td><td style="text-align: right">176 KB</td></tr>
+<tr><td><code>WD1</code></td><td style="text-align: right">99.78%</td><td style="text-align: right">99.83%</td><td style="text-align: right">99.73%</td><td style="text-align: right">99.10%</td><td style="text-align: right">90.6%</td><td style="text-align: right">197</td><td style="text-align: right">138 KB</td></tr>
+<tr><td><strong><code>TW</code> and <code>WD1</code></strong></td><td style="text-align: right">99.85%</td><td style="text-align: right">99.87%</td><td style="text-align: right">99.88%</td><td style="text-align: right">99.29%</td><td style="text-align: right">94.9%</td><td style="text-align: right">97</td><td style="text-align: right">222 KB</td></tr>
+<tr><td><code>TW</code>, <code>WD1</code>, <code>KW1</code> and <code>KW2</code></td><td style="text-align: right">99.59%</td><td style="text-align: right">99.75%</td><td style="text-align: right">99.64%</td><td style="text-align: right">98.97%</td><td style="text-align: right">98.3%</td><td style="text-align: right">2,277</td><td style="text-align: right">293 KB</td></tr>
+</tbody>
+</table>
+</div>
+<p>With <code>TW</code> or <code>WD1</code> alone, more whole words are cut than with both. <code>KW1</code> and <code>KW2</code> cut off more
+pronouns, but 2,277 whole words in a million as well. Italian uses <code>TW</code> and <code>WD1</code>.</p>
+<h3 id="pos-tagging"><a class="header" href="#pos-tagging">POS Tagging</a></h3>
+<p>Tagged Word F1:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Stage-2 features</th><th style="text-align: right">Epochs</th><th style="text-align: right">News</th><th style="text-align: right">MarkIT</th><th style="text-align: right">ParlaMint</th><th style="text-align: right">TWITTIRO</th><th style="text-align: right">Size</th></tr>
+</thead>
+<tbody>
+<tr><td><code>fast</code></td><td style="text-align: right">10</td><td style="text-align: right">89.89%</td><td style="text-align: right">90.26%</td><td style="text-align: right">90.86%</td><td style="text-align: right">88.77%</td><td style="text-align: right">2.0 MB</td></tr>
+<tr><td><code>balanced</code></td><td style="text-align: right">10</td><td style="text-align: right">89.92%</td><td style="text-align: right">90.36%</td><td style="text-align: right">91.05%</td><td style="text-align: right">88.79%</td><td style="text-align: right">2.0 MB</td></tr>
+<tr><td><code>full</code></td><td style="text-align: right">5</td><td style="text-align: right">92.06%</td><td style="text-align: right">92.20%</td><td style="text-align: right">93.28%</td><td style="text-align: right">90.58%</td><td style="text-align: right">2.2 MB</td></tr>
+<tr><td><strong><code>full</code></strong></td><td style="text-align: right"><strong>10</strong></td><td style="text-align: right">92.12%</td><td style="text-align: right">92.23%</td><td style="text-align: right">93.26%</td><td style="text-align: right">90.61%</td><td style="text-align: right">2.3 MB</td></tr>
+<tr><td><code>full</code></td><td style="text-align: right">20</td><td style="text-align: right">91.94%</td><td style="text-align: right">92.25%</td><td style="text-align: right">93.33%</td><td style="text-align: right">90.57%</td><td style="text-align: right">2.3 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>full</code> scored 1.82 to 2.21 points above <code>balanced</code>. 5 and 20 epochs were within 0.18
+points of 10.</p>
+<h3 id="treebanks-and-added-sentences"><a class="header" href="#treebanks-and-added-sentences">Treebanks and Added Sentences</a></h3>
+<p>Tagged Word F1 of the POS model with one thing changed, and the whole words that it cuts in a million
+words of the Italian Wikipedia:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Changed</th><th style="text-align: right">News</th><th style="text-align: right">MarkIT</th><th style="text-align: right">ParlaMint</th><th style="text-align: right">TWITTIRO</th><th style="text-align: right">Whole words cut</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Nothing</strong></td><td style="text-align: right">92.12%</td><td style="text-align: right">92.23%</td><td style="text-align: right">93.26%</td><td style="text-align: right">90.61%</td><td style="text-align: right">68</td></tr>
+<tr><td>Without the <a href="#abbreviations-and-other-added-sentences">added sentences</a></td><td style="text-align: right">91.85% (−0.27 ±0.10)</td><td style="text-align: right">92.13% (−0.10 ±0.07)</td><td style="text-align: right">93.06% (−0.20 ±0.11)</td><td style="text-align: right">90.65% (+0.04 ±0.06)</td><td style="text-align: right">351</td></tr>
+<tr><td>Without <a href="#typography">typeset</a> text</td><td style="text-align: right">92.09% (−0.03 ±0.05)</td><td style="text-align: right">92.22% (−0.01 ±0.04)</td><td style="text-align: right">93.40% (+0.14 ±0.07)</td><td style="text-align: right">90.57% (−0.03 ±0.07)</td><td style="text-align: right">68</td></tr>
+<tr><td>Without other forms of numbers</td><td style="text-align: right">92.13% (+0.02 ±0.03)</td><td style="text-align: right">92.23% (+0.00 ±0.02)</td><td style="text-align: right">93.29% (+0.03 ±0.05)</td><td style="text-align: right">90.57% (−0.04 ±0.05)</td><td style="text-align: right">61</td></tr>
+<tr><td>Without the news of UD Italian-PUD</td><td style="text-align: right">90.56% (−1.56 ±0.07)</td><td style="text-align: right">92.03% (−0.20 ±0.06)</td><td style="text-align: right">92.84% (−0.42 ±0.10)</td><td style="text-align: right">90.31% (−0.30 ±0.12)</td><td style="text-align: right">95</td></tr>
+<tr><td>Without UD Italian-MarkIT</td><td style="text-align: right">91.17% (−0.95 ±0.13)</td><td style="text-align: right">89.51% (−2.72 ±0.12)</td><td style="text-align: right">92.05% (−1.20 ±0.09)</td><td style="text-align: right">90.23% (−0.37 ±0.08)</td><td style="text-align: right">112</td></tr>
+<tr><td>Without UD Italian-ParlaMint</td><td style="text-align: right">91.77% (−0.35 ±0.06)</td><td style="text-align: right">92.02% (−0.21 ±0.08)</td><td style="text-align: right">91.12% (−2.14 ±0.17)</td><td style="text-align: right">90.47% (−0.13 ±0.07)</td><td style="text-align: right">60</td></tr>
+<tr><td>Without UD Italian-TWITTIRO</td><td style="text-align: right">91.30% (−0.82 ±0.13)</td><td style="text-align: right">91.83% (−0.41 ±0.09)</td><td style="text-align: right">92.99% (−0.27 ±0.13)</td><td style="text-align: right">73.87% (−16.73 ±0.33)</td><td style="text-align: right">132</td></tr>
+</tbody>
+</table>
+</div>
+<p>The added sentences raise three of the four scores a little, and the typeset style and the other
+forms of numbers hardly change them, since the treebanks have few such forms. They change what the
+models do with <a href="#abbreviations-and-other-added-sentences">abbreviations</a>, whole words and <code>perche'</code>:
+without the sentences in a typeset style, the Tagged Word F1 on text with <code>perche'</code> is 90.60%
+instead of 91.47%. Each treebank raises the scores on the others.</p>
+<p>Other treebanks were not used. UD Italian-Old (Dante) lowered the scores by 0.6 to 1.0 points, and
+UD Italian-Valico (sentences of learners) changed them by less than the noise. UD Italian-ISDT, -VIT,
+-PoSTWITA and -ParTUT allow no commercial use.</p>
+<h2 id="running-text"><a class="header" href="#running-text">Running Text</a></h2>
+<p>How the bundled models cut paragraphs of the Italian Wikipedia that were not used to choose the
+settings (63,009 paragraphs). The places are found with patterns in the text itself, and
+were not checked by hand:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Place</th><th style="text-align: right">Number</th><th style="text-align: right"><code>italian.model</code></th><th style="text-align: right"><code>italian_pos.model</code></th></tr>
+</thead>
+<tbody>
+<tr><td>A pronoun after a verb (<code>farlo</code>)</td><td style="text-align: right">11,741</td><td style="text-align: right">96.7%</td><td style="text-align: right">95.7%</td></tr>
+<tr><td><code>parola. Altra</code>: the period of a sentence end inside a paragraph</td><td style="text-align: right">48,704</td><td style="text-align: right">99.46%</td><td style="text-align: right">99.78%</td></tr>
+<tr><td><code>l'uomo</code>, <code>dell'anno</code></td><td style="text-align: right">72,411</td><td style="text-align: right">99.81%</td><td style="text-align: right">99.90%</td></tr>
+<tr><td><code>dott. Rossi</code> (and other titles)</td><td style="text-align: right">535</td><td style="text-align: right">99.63%</td><td style="text-align: right">99.63%</td></tr>
+<tr><td><code>G. Rossi</code></td><td style="text-align: right">1,066</td><td style="text-align: right">98.69%</td><td style="text-align: right">98.78%</td></tr>
+<tr><td><code>n. 5</code>, <code>art. 3</code>, <code>pag. 7</code></td><td style="text-align: right">369</td><td style="text-align: right">100%</td><td style="text-align: right">100%</td></tr>
+<tr><td><code>ecc.</code> inside a sentence</td><td style="text-align: right">101</td><td style="text-align: right">100%</td><td style="text-align: right">100%</td></tr>
+<tr><td><code>es.</code>, <code>ca.</code>, <code>km.</code> before a word in lower case or a number</td><td style="text-align: right">113</td><td style="text-align: right">87.61%</td><td style="text-align: right">93.81%</td></tr>
+<tr><td><code>a.C.</code></td><td style="text-align: right">426</td><td style="text-align: right">100%</td><td style="text-align: right">100%</td></tr>
+<tr><td><code>S.p.A.</code>, <code>U.S.A.</code></td><td style="text-align: right">1,213</td><td style="text-align: right">98.93%</td><td style="text-align: right">99.26%</td></tr>
+<tr><td><code>ecc.</code>, <code>a.C.</code>, <code>Ltd.</code> at the end of a line</td><td style="text-align: right">72</td><td style="text-align: right">90.28%</td><td style="text-align: right">90.28%</td></tr>
+<tr><td><code>Dio.</code>: the end of a line after a word of two or three letters</td><td style="text-align: right">1,520</td><td style="text-align: right">98.36%</td><td style="text-align: right">98.29%</td></tr>
+<tr><td><code>Emilia-Romagna</code></td><td style="text-align: right">9,024</td><td style="text-align: right">98.28%</td><td style="text-align: right">97.57%</td></tr>
+<tr><td><code>2004-2006</code></td><td style="text-align: right">6,782</td><td style="text-align: right">99.97%</td><td style="text-align: right">99.94%</td></tr>
+<tr><td><code>4,4</code></td><td style="text-align: right">1,042</td><td style="text-align: right">100%</td><td style="text-align: right">100%</td></tr>
+<tr><td><code>1.500</code></td><td style="text-align: right">1,491</td><td style="text-align: right">100%</td><td style="text-align: right">100%</td></tr>
+<tr><td><code>12:30</code></td><td style="text-align: right">246</td><td style="text-align: right">100%</td><td style="text-align: right">100%</td></tr>
+<tr><td><code>35%</code></td><td style="text-align: right">953</td><td style="text-align: right">99.79%</td><td style="text-align: right">99.69%</td></tr>
+<tr><td><code>€ 5</code>, <code>£5</code></td><td style="text-align: right">75</td><td style="text-align: right">98.67%</td><td style="text-align: right">97.33%</td></tr>
+<tr><td><code>2°</code></td><td style="text-align: right">2,568</td><td style="text-align: right">98.95%</td><td style="text-align: right">99.14%</td></tr>
+<tr><td><code>km²</code></td><td style="text-align: right">213</td><td style="text-align: right">100%</td><td style="text-align: right">100%</td></tr>
+<tr><td><code>'80</code></td><td style="text-align: right">325</td><td style="text-align: right">99.69%</td><td style="text-align: right">99.69%</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>ecc.</code> counts where a word in small letters or a mark follows it. Where another sentence follows,
+both models cut its period in 9 of 33 places.</p>
+<h2 id="pre-trained-models"><a class="header" href="#pre-trained-models">Pre-trained Models</a></h2>
+<p>Both models are trained on the sentences <a href="#abbreviations-and-other-added-sentences">above</a>
+(10,672, some of them joined into 8,777 lines). They are scored with <code>litsea evaluate</code>, space
+tokens excluded from scoring. “Rule” splits without a model: at spaces, around each punctuation or
+symbol character but a hyphen between letters, after an apostrophe and between a letter and a digit,
+but not inside a number with decimals or thousands. “Joined” is the Word F1 of <code>italian.model</code> with
+up to five sentences per line.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Test data</th><th style="text-align: right">Sentences</th><th style="text-align: right">Rule</th><th style="text-align: right"><code>italian.model</code> Word F1</th><th style="text-align: right">Joined</th><th style="text-align: right"><code>italian_pos.model</code> Word F1</th><th style="text-align: right">Tagged Word F1</th></tr>
+</thead>
+<tbody>
+<tr><td>PUD (Wikipedia)</td><td style="text-align: right">500</td><td style="text-align: right">99.09%</td><td style="text-align: right">99.86%</td><td style="text-align: right">99.84%</td><td style="text-align: right">99.84%</td><td style="text-align: right">90.77%</td></tr>
+<tr><td>ParlaMint, test split</td><td style="text-align: right">375</td><td style="text-align: right">99.33%</td><td style="text-align: right">99.95%</td><td style="text-align: right">99.95%</td><td style="text-align: right">99.95%</td><td style="text-align: right">93.96%</td></tr>
+<tr><td>MarkIT, test split</td><td style="text-align: right">340</td><td style="text-align: right">98.77%</td><td style="text-align: right">99.89%</td><td style="text-align: right">99.89%</td><td style="text-align: right">99.92%</td><td style="text-align: right">92.19%</td></tr>
+<tr><td>TWITTIRO, test split</td><td style="text-align: right">142</td><td style="text-align: right">82.23%</td><td style="text-align: right">99.48%</td><td style="text-align: right">99.46%</td><td style="text-align: right">99.44%</td><td style="text-align: right">89.17%</td></tr>
+</tbody>
+</table>
+</div>
+<p>The file in <code>resources/eval/</code> (<code>italian_pud_wiki_test.tsv</code>) has the 500 sentences of UD Italian-PUD
+that are from Wikipedia. The three test splits are not in this repository, since they are tweets,
+essays and speeches of single persons. These commands rebuild that of ParlaMint, and score the
+models on it. With <code>-l it</code> and <code>-l it-markit</code>, they do the same for the other two:</p>
+<pre><code class="language-sh">parlamint=$(bash scripts/corpus/download_udtreebank.sh -l it-parlamint -o /tmp)
+litsea corpus convert -l italian "${parlamint%-train.conllu}-test.conllu" /tmp/italian_parlamint_test.tsv
+litsea evaluate models/italian.model /tmp/italian_parlamint_test.tsv
+litsea evaluate models/italian_pos.model /tmp/italian_parlamint_test.tsv
+</code></pre>
+<h3 id="italianmodel"><a class="header" href="#italianmodel">italian.model</a></h3>
+<ul>
+<li><strong>Training corpus</strong>: the train and dev splits of UD Italian-TWITTIRO and -MarkIT, the train split of
+-ParlaMint and the news of -PUD, some sentences in a typeset style, sentences added for
+abbreviations, verbs with pronouns and other forms, and some sentences joined (8,777 lines,
+space-preserving TSV corpus)</li>
+<li><strong>Training options</strong>: <code>--tag-free</code>, <code>TW</code> and <code>WD1</code> templates, 10 epochs of Averaged Perceptron
+training, collapsed to one weight per feature, not pruned (8,324 features) – see <a href="#build-the-models">Build
+the Models</a></li>
+<li><strong>Word F1 (held-out)</strong>: 99.86% on the Wikipedia sentences of PUD (precision 99.89%, recall
+99.82%), 99.48% on tweets</li>
+<li><strong>Boundary F1 (held-out)</strong>: 99.95% on PUD, 99.78% on tweets</li>
+<li><strong>File size</strong>: ~235 KB</li>
+</ul>
+<h3 id="italian_posmodel"><a class="header" href="#italian_posmodel">italian_pos.model</a></h3>
+<ul>
+<li><strong>Algorithm</strong>: two-stage segmentation + POS tagging</li>
+<li><strong>Stage-2 feature set</strong>: <code>full</code>, 10 epochs</li>
+<li><strong>Word F1 (held-out)</strong>: 99.84% on the Wikipedia sentences of PUD, 99.44% on tweets</li>
+<li><strong>Tagged Word F1 (held-out)</strong>: 90.77% on PUD, 89.17% on tweets</li>
+<li><strong>File size</strong>: ~2.5 MB</li>
+<li><strong>Details</strong>: see <a href="../pre-trained-models.html#italian_posmodel">Pre-trained Models</a></li>
+</ul>
+<h2 id="build-the-models"><a class="header" href="#build-the-models">Build the Models</a></h2>
+<p>These steps make <code>italian.model</code> and <code>italian_pos.model</code> from the treebanks, the same files as the
+bundled ones. Paste the commands into one shell, from the top: later ones use the variables that
+earlier ones set. All the files they make go to <code>data/italian</code>, which git ignores. The two trainings
+of step 4 use about 220 MB and 360 MB of memory.</p>
+<h3 id="1-get-litsea"><a class="header" href="#1-get-litsea">1. Get Litsea</a></h3>
+<p>You need git, bash and <a href="../getting-started/installation.html#prerequisites">Rust</a>.
+If you have done this for another language, skip it and go on in the directory
+of your clone:</p>
+<pre><code class="language-sh">git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+</code></pre>
+<h3 id="2-fetch-the-data"><a class="header" href="#2-fetch-the-data">2. Fetch the Data</a></h3>
+<p>This fetches the four treebanks, from UD release r2.19:</p>
+<pre><code class="language-sh">twittiro=$(bash scripts/corpus/download_udtreebank.sh -l it -o data/italian)
+markit=$(bash scripts/corpus/download_udtreebank.sh -l it-markit -o data/italian)
+parlamint=$(bash scripts/corpus/download_udtreebank.sh -l it-parlamint -o data/italian)
+pud=$(bash scripts/corpus/download_udtreebank.sh -l it-pud -o data/italian)
+</code></pre>
+<h3 id="3-make-the-corpus"><a class="header" href="#3-make-the-corpus">3. Make the Corpus</a></h3>
+<p>The <code>awk</code> command keeps the news of PUD. <a href="../litsea-cli/corpus.html#corpus-convert"><code>litsea corpus convert</code></a> cuts and tags the words of the treebanks in one way.
+<a href="../litsea-cli/corpus.html#corpus-augment"><code>litsea corpus augment</code></a> rewrites some of the sentences in a
+typeset style, and adds others. <a href="../litsea-cli/corpus.html#corpus-join"><code>litsea corpus join</code></a> joins some
+of the sentences into one line:</p>
+<pre><code class="language-sh">awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = n/' "$pud" &gt; data/italian/pud_news.conllu
+litsea corpus convert -l italian "$twittiro" "${twittiro/train/dev}" "$markit" "${markit/train/dev}" "$parlamint" data/italian/pud_news.conllu data/italian/converted.tsv
+litsea corpus augment -l italian data/italian/converted.tsv data/italian/augmented.tsv
+litsea corpus join data/italian/augmented.tsv data/italian/corpus.tsv
+</code></pre>
+<h3 id="4-train-the-models"><a class="header" href="#4-train-the-models">4. Train the Models</a></h3>
+<p>The first command makes the segmentation model, the second the model that also
+tags the words:</p>
+<pre><code class="language-sh">litsea train -l italian --epochs 10 --tag-free data/italian/corpus.tsv data/italian/italian.model
+litsea train -l italian --pos --epochs 10 --stage2-features full data/italian/corpus.tsv data/italian/italian_pos.model
+</code></pre>
+<h3 id="5-segment-a-text"><a class="header" href="#5-segment-a-text">5. Segment a Text</a></h3>
+<p>The output is that of the <a href="#example">Example</a>:</p>
+<pre><code class="language-sh">echo "Dopo l'esame il dott. Rossi vuole andarsene." | litsea segment data/italian/italian.model
+echo "Dopo l'esame il dott. Rossi vuole andarsene." | litsea segment data/italian/italian_pos.model
+</code></pre>
+<h2 id="license-of-the-training-data"><a class="header" href="#license-of-the-training-data">License of the Training Data</a></h2>
+<p>UD Italian-TWITTIRO and -ParlaMint are licensed under CC BY-SA 4.0, UD Italian-MarkIT under CC BY 4.0,
+and UD Italian-PUD under CC BY-SA 3.0. See
+<a href="../license.html#italian-training-data-cc-by-sa-40-cc-by-40-cc-by-sa-30">License</a> for the sources of the
+texts.</p>
+<h2 id="example"><a class="header" href="#example">Example</a></h2>
+<pre><code class="language-sh">echo "Dopo l'esame il dott. Rossi vuole andarsene." | litsea segment ./models/italian.model
+# Dopo   l' esame   il   dott.   Rossi   vuole   andar se ne .
+
+echo "Dopo l'esame il dott. Rossi vuole andarsene." | litsea segment ./models/italian_pos.model
+# Dopo/ADP  /X l'/DET esame/NOUN  /X il/DET  /X dott./NOUN  /X Rossi/PROPN  /X vuole/AUX  /X andar/VERB se/PRON ne/PRON ./PUNCT
+</code></pre>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../language-support/czech.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../language-support/hindi.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../language-support/czech.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../language-support/hindi.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../mermaid-eefea253.min.js"></script>
+        <script src="../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

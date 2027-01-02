@@ -1,0 +1,415 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>License - Litsea Documentation</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Documentation for Litsea - a compact word segmentation and POS tagging library in Rust">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-63300a29.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-cebdb798.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/src/license.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="license"><a class="header" href="#license">License</a></h1>
+<p>Litsea is distributed under a dual license.</p>
+<h2 id="mit-license"><a class="header" href="#mit-license">MIT License</a></h2>
+<p>The main Litsea codebase is licensed under the MIT License:</p>
+<pre><code class="language-text">MIT License
+
+Copyright (c) 2025 Minoru OSUKA
+Copyright (c) 2022 ICHINOSE Shogo
+</code></pre>
+<h2 id="bsd-3-clause-license"><a class="header" href="#bsd-3-clause-license">BSD 3-Clause License</a></h2>
+<p>Code originally developed by Taku Kudo (TinySegmenter) is licensed under the BSD 3-Clause License:</p>
+<pre><code class="language-text">Copyright (c) 2008, Taku Kudo
+All rights reserved.
+</code></pre>
+<h2 id="evaluation-data-cc-by-sa-40"><a class="header" href="#evaluation-data-cc-by-sa-40">Evaluation Data (CC BY-SA 4.0)</a></h2>
+<p>The held-out gold files in <code>resources/eval/</code> are derived from the test splits of the UD Japanese-GSD, Chinese-GSD, Chinese-GSDSimp, Korean-GSD, English-EWT, Thai-TUD, Classical_Chinese-Kyoto, Vietnamese-VTB, French-GSD, Spanish-GSD, Portuguese-Alienista, Russian-GSD, German-PUD, Indonesian-PUD, Hebrew-IAHLTwiki, Turkish-PUD, Romanian-RRT, Dutch-LassySmall, Czech-PUD, Italian-PUD, Hindi-PUD, Arabic-PUD, Afrikaans-AfriBooms, Marathi-UFAL and Polish-PUD treebanks, and from the whole of the UD Cantonese-HK treebank, which has only a test split (the bundled Cantonese models are trained on it, so its gold file is not held out). Except for the Classical Tibetan, the German, the Indonesian, the Turkish, the Italian, the Hindi and the Arabic file (see below), they are licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, the license of the source treebanks, not under the licenses above. For Classical_Chinese-Kyoto, the treebank’s <code>LICENSE.txt</code> is CC BY-SA 4.0 while the metadata in its README says “License: PD”; its gold files follow <code>LICENSE.txt</code>. See <a href="https://github.com/mosuka/litsea/blob/main/resources/eval/README.md"><code>resources/eval/README.md</code></a>.</p>
+<h2 id="french-training-data-cc-by-sa-40"><a class="header" href="#french-training-data-cc-by-sa-40">French Training Data (CC BY-SA 4.0)</a></h2>
+<p>The bundled French models (<code>french.model</code>, <code>french_pos.model</code>) are trained on the train splits of the UD French-GSD, French-ParisStories and French-Rhapsodie treebanks, each licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. The README of French-GSD, like those of Japanese-GSD and Korean-GSD, says that Google licenses the annotations and claims no ownership of or copyright over the underlying sentences, which it collected under exceptions to copyright or implied license rights. See <a href="language-support/french.html">French</a>.</p>
+<h2 id="spanish-training-data-cc-by-40-and-cc-by-sa-40"><a class="header" href="#spanish-training-data-cc-by-40-and-cc-by-sa-40">Spanish Training Data (CC BY 4.0 and CC BY-SA 4.0)</a></h2>
+<p>The bundled Spanish models (<code>spanish.model</code>, <code>spanish_pos.model</code>) are trained on the train splits of the UD Spanish-AnCora and Spanish-GSD treebanks.</p>
+<p>UD Spanish-GSD is licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, and its README makes the same statement on the underlying sentences as that of French-GSD.</p>
+<p>UD Spanish-AnCora, converted from the AnCora corpus of the University of Barcelona, is licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> since UD v2.9. According to the paper on the corpus (M. Taulé, M. A. Martí and M. Recasens, “AnCora: Multilevel Annotated Corpora for Catalan and Spanish”, LREC 2008), its text comes from the news agency EFE (225,000 words), the newspaper El Periódico (200,000 words) and the Lexesp corpus (75,000 words). Three points are unclear as of December 2026: the DOI that the UD README cites for the license (10.5281/zenodo.4762030) is that of the Catalan corpus, AnCora Catalan 2.0.0; the <a href="https://huggingface.co/datasets/CLiC-UB/AnCora-ES">page of the Spanish corpus</a> of the same university gives <code>cc-by-4.0</code> as its license, while its text says “This data is delivered under GNU Public License and you may use it freely”; and no statement on the rights to the news texts themselves was found. So no gold file made from AnCora is in <code>resources/eval/</code>: the scripts rebuild it from the treebank (see <a href="language-support/spanish.html#pre-trained-models">Spanish</a>).</p>
+<h2 id="portuguese-training-data-cc-by-sa-40-and-cc-by-40"><a class="header" href="#portuguese-training-data-cc-by-sa-40-and-cc-by-40">Portuguese Training Data (CC BY-SA 4.0 and CC BY 4.0)</a></h2>
+<p>The bundled Portuguese models (<code>portuguese.model</code>, <code>portuguese_pos.model</code>) are trained on the train splits of six UD treebanks. UD Portuguese-Bosque, -PetroGold, -PortJur and -Alienista are licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, and -Porttinari and -DANTEStocks under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. What was found, as of December 2026, on the rights to the texts themselves:</p>
+<ul>
+<li><strong>Bosque</strong>: its sentences come from two newspapers. Those of PÚBLICO are from the corpus CETEMPúblico, whose <a href="https://www.linguateca.pt/CETEMPublico/cetempublico/Readme.html">terms</a> say that “direct commercial exploitation […] is forbidden”, and no statement was found that reconciles this with the license in UD, so they are not in the training data. Those of Folha de S. Paulo are from the corpus CETENFolha, for which no such terms were found; the models are trained on them.</li>
+<li><strong>Porttinari</strong>: texts of Folha de S. Paulo too, by way of a Kaggle data set that a third party labeled CC0. No statement of the newspaper was found.</li>
+<li><strong>PetroGold</strong>: theses on oil and gas. No statement on the rights to the texts was found.</li>
+<li><strong>PortJur</strong>: laws and court decisions, which article 8, IV of the Brazilian copyright law (Lei 9.610/1998) excludes from its protection.</li>
+<li><strong>DANTEStocks</strong>: posts from Twitter. The rights to them were not looked into.</li>
+<li><strong>Alienista</strong>: <em>O Alienista</em> by Machado de Assis, who died in 1908.</li>
+</ul>
+<p>Only the test split of Alienista is in <code>resources/eval/</code>. Those of the others are not, for the unclear rights above and, for PortJur, because its court decisions name private persons; the scripts rebuild them from the treebanks (see <a href="language-support/portuguese.html#pre-trained-models">Portuguese</a>).</p>
+<h2 id="russian-training-data-cc-by-sa-40"><a class="header" href="#russian-training-data-cc-by-sa-40">Russian Training Data (CC BY-SA 4.0)</a></h2>
+<p>The bundled Russian models (<code>russian.model</code>, <code>russian_pos.model</code>) are trained on the train splits of the UD Russian-GSD and Russian-Taiga treebanks, without the poems of Taiga. Both treebanks are licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. What was found, as of December 2026, on the rights to the texts themselves:</p>
+<ul>
+<li><strong>GSD</strong>: its text is from Wikipedia. Its README says that the license does not cover “the underlying content, of which Google claims no ownership or copyright”.</li>
+<li><strong>Taiga, books</strong>: encyclopedias, books on language and literature and children’s books, most of them by authors of the 20th and 21st centuries. The README does not mention a permission of the authors or the publishers, and no statement that forbids a use was found. The models are trained on them.</li>
+<li><strong>Taiga, short texts</strong>: reviews, questions and answers, posts from social media, news and stories. No statement on the rights to them was found either.</li>
+<li><strong>Poems</strong>: those of Taiga, most of them, and all of UD Russian-Poetry come from the Russian National Corpus, whose <a href="https://ruscorpora.ru/en/page/faq/">FAQ</a> says that its data “are available exclusively for non-commercial use for research and educational purposes”. No statement was found that reconciles this with the license in UD, so they are not in the training data.</li>
+</ul>
+<p>Only the test split of GSD is in <code>resources/eval/</code>; the scripts rebuild that of Taiga from the treebank (see <a href="language-support/russian.html#pre-trained-models">Russian</a>).</p>
+<h2 id="german-training-data-cc-by-sa-40"><a class="header" href="#german-training-data-cc-by-sa-40">German Training Data (CC BY-SA 4.0)</a></h2>
+<p>The bundled German models (<code>german.model</code>, <code>german_pos.model</code>) are trained on two of the three parts of the train split of the UD German-GSD treebank, which is licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Its README tells the parts apart by the numbers of the sentences. What was found, as of December 2026, on the rights to the texts themselves:</p>
+<ul>
+<li><strong>Reviews and web text</strong>: the README says that the license covers the annotations, and that Google claims no ownership or copyright of “the underlying content”. The models are trained on them.</li>
+<li><strong>News</strong>: 695 sentences from the TIGER Corpus, that is, from the newspaper Frankfurter Rundschau. Its <a href="https://www.ims.uni-stuttgart.de/documents/ressourcen/korpora/tiger-corpus/license/htmlicense.html">license agreement</a> allows its users “to use the corpus only for non-commercial, non-profit research purposes”. The README of UD German-GSD says that permission was given “to use the underlying sentences in this data as part of this release”, and says nothing on what is made from them, so they are not in the training data.</li>
+</ul>
+<p>The German file in <code>resources/eval/</code> has the 500 sentences of UD German-PUD that are from Wikipedia. UD German-PUD is licensed under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>, and so is this file. The test split of GSD, most of which is from the TIGER Corpus too, and the news of PUD are not in this repository; the scripts rebuild them from the treebanks (see <a href="language-support/german.html#pre-trained-models">German</a>).</p>
+<h2 id="persian-training-data-cc-by-sa-40"><a class="header" href="#persian-training-data-cc-by-sa-40">Persian Training Data (CC BY-SA 4.0)</a></h2>
+<p>The bundled Persian models (<code>persian.model</code>, <code>persian_pos.model</code>) are trained on the train split of the UD Persian-PerDT treebank, which its authors published under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Its sentences are, according to its README, “sampled from contemporary Persian text in different genres including: news, academic papers, magazine articles and fictions”. What was found, as of December 2026, on the rights:</p>
+<ul>
+<li><strong>The treebank before UD</strong>: UD Persian-PerDT was made from the Persian Dependency Treebank (PerDT) of the Dadegan Research Group. The terms of its version 1.1.1 of 2015, copyright of the Supreme Council of Information and Communication Technology (SCICT) of Iran, are in the <a href="https://github.com/UniversalDependencies/UD_Persian-PerDT">repository of the UD treebank</a> too, among the files that are not released: “PerDT may only be used for scientific and non-commercial purposes”, and it “may not be redistributed in whole or in part, without specific permission from SCICT”.</li>
+<li><strong>The permission</strong>: the README of the UD treebank thanks Morteza Rezaei-Sharifabadi “for helping with the copyright of this data”, and the <a href="https://arxiv.org/abs/2009.10205">paper on it</a> thanks him “for his efforts in getting copyright permissions and making our treebank publicly available”. What the permission says was not found.</li>
+<li><strong>The texts themselves</strong>: no statement of their authors or publishers was found.</li>
+</ul>
+<p>The models are trained on the UD treebank under the license it was published with. Its sentences, some of which name persons in the news, are not in this repository: the scripts rebuild the gold file from the treebank (see <a href="language-support/persian.html#pre-trained-models">Persian</a>).</p>
+<h2 id="indonesian-training-data-cc-by-sa-40-and-cc-by-sa-30"><a class="header" href="#indonesian-training-data-cc-by-sa-40-and-cc-by-sa-30">Indonesian Training Data (CC BY-SA 4.0 and CC BY-SA 3.0)</a></h2>
+<p>The bundled Indonesian models (<code>indonesian.model</code>, <code>indonesian_pos.model</code>) are trained on the train splits of the UD Indonesian-GSD and Indonesian-CSUI treebanks, which are licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, and on the news of UD Indonesian-PUD, which is licensed under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. What was found, as of December 2026, on the rights to the texts themselves:</p>
+<ul>
+<li><strong>GSD</strong>: its README says that Google licenses the annotations and claims no ownership of or copyright over the underlying content.</li>
+<li><strong>CSUI</strong>: news, most of it on the economy. The treebank comes from an <a href="https://github.com/famrashel/idn-treebank">earlier one</a> of the University of Indonesia, licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>, which does not allow commercial use, by way of <a href="https://github.com/ialfina/kethu">Kethu</a>, whose terms do not allow others to share copies of it without permission. The authors of both are among the contributors of the release in UD, whose license is CC BY-SA 4.0. No statement was found that explains the difference. The models are trained on the release in UD.</li>
+<li><strong>PUD</strong>: sentences of the news and of Wikipedia, translated for the treebank. Its README says that Google claims no ownership of or copyright over the sentences and their translations, some of which may be copyrighted in some jurisdictions, and makes them available under CC BY-SA 3.0.</li>
+</ul>
+<p>The Indonesian file in <code>resources/eval/</code> has the 500 sentences of UD Indonesian-PUD that are from Wikipedia, and is licensed under CC BY-SA 3.0. The test splits of GSD and CSUI are not in this repository; the scripts rebuild them from the treebanks (see <a href="language-support/indonesian.html#pre-trained-models">Indonesian</a>).</p>
+<h2 id="hebrew-training-data-cc-by-sa-40"><a class="header" href="#hebrew-training-data-cc-by-sa-40">Hebrew Training Data (CC BY-SA 4.0)</a></h2>
+<p>The bundled Hebrew models (<code>hebrew.model</code>, <code>hebrew_pos.model</code>) are trained on the train splits of the UD Hebrew-IAHLTwiki and Hebrew-IAHLTknesset treebanks, which are both licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. What was found, as of December 2026, on the rights to the texts themselves:</p>
+<ul>
+<li><strong>IAHLTwiki</strong>: sentences of the Hebrew Wikipedia, whose text is under CC BY-SA too.</li>
+<li><strong>IAHLTknesset</strong>: records of the Knesset, the Israeli parliament: 1,259 training sentences from its sessions and 1,103 from its committees. <a href="https://www.wipo.int/wipolex/en/text/202010">Section 6 of the Copyright Act of 2007</a> takes “Knesset Protocols” out of copyright, in the English translation. The <a href="https://fs.knesset.gov.il/17/law/17_lsr_300007.pdf">Hebrew text</a> has the name of the record of the sessions (דברי הכנסת) there, so it is not certain that the records of the committees are meant too. The authors of the <a href="https://arxiv.org/abs/2405.18115">Knesset Corpus</a>, which has both kinds, call the records “copyright-free”. The present terms of use of the website of the Knesset were not consulted.</li>
+</ul>
+<p>The models are trained on both treebanks under the license they were published with. The Hebrew file in <code>resources/eval/</code> has sentences of IAHLTwiki only, without the 81 of an article on a criminal case that names many private persons. The scripts rebuild the test splits from the treebanks (see <a href="language-support/hebrew.html#pre-trained-models">Hebrew</a>).</p>
+<h2 id="turkish-training-data-cc-by-sa-40-and-cc-by-sa-30"><a class="header" href="#turkish-training-data-cc-by-sa-40-and-cc-by-sa-30">Turkish Training Data (CC BY-SA 4.0 and CC BY-SA 3.0)</a></h2>
+<p>The bundled Turkish models (<code>turkish.model</code>, <code>turkish_pos.model</code>) are trained on the train splits of the UD Turkish-BOUN and Turkish-Tourism treebanks and on UD Turkish-FrameNet, which are licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, and on the news of UD Turkish-PUD, which is licensed under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. What was found, as of December 2026, on the rights to the texts themselves:</p>
+<ul>
+<li><strong>BOUN</strong>: newspapers, magazines, biographies, essays and instructions from the <a href="https://www.tnc.org.tr/">Turkish National Corpus</a>. The README of the treebank thanks the team of that corpus “for their tremendous help in providing us with sentences”. The website of the corpus refuses automated requests, so its terms were not read, and what the team allowed was not found. The models are trained on the treebank under the license it was published with.</li>
+<li><strong>FrameNet</strong>: the README says that they are “made-up full sentences created by native speakers of Turkish”.</li>
+<li><strong>Tourism</strong>: the README says that they are from “hotel/restaurant reviews of a booking company”, and has nothing on the rights to them.</li>
+<li><strong>PUD</strong>: sentences of the news and of Wikipedia, translated for the treebank. Its README says that Google claims no ownership of or copyright over the sentences and their translations, some of which may be copyrighted in some jurisdictions, and makes them available under CC BY-SA 3.0.</li>
+</ul>
+<p>Four treebanks are not in the training data, though UD has them under CC BY-SA 4.0 too, since no statement was found that the text they were made from may be used in this way:</p>
+<ul>
+<li><strong>Penn</strong>: sentences of the Penn Treebank, from the Wall Street Journal, translated into Turkish.</li>
+<li><strong>Kenet</strong>: the examples of the dictionary of the Turkish Language Association, among them sentences from novels. It was used to choose the settings, as described in <a href="language-support/turkish.html#how-the-settings-were-chosen">Turkish</a>.</li>
+<li><strong>GB</strong>: the examples of a grammar book of 2005.</li>
+<li><strong>Atis</strong>: translations of the English ATIS corpus.</li>
+</ul>
+<p>The Turkish file in <code>resources/eval/</code> has the 500 sentences of UD Turkish-PUD that are from Wikipedia, and is licensed under CC BY-SA 3.0. The test split of BOUN is not in this repository; the scripts rebuild it from the treebank (see <a href="language-support/turkish.html#pre-trained-models">Turkish</a>).</p>
+<h2 id="romanian-training-data-cc-by-sa-40"><a class="header" href="#romanian-training-data-cc-by-sa-40">Romanian Training Data (CC BY-SA 4.0)</a></h2>
+<p>The bundled Romanian models (<code>romanian.model</code>, <code>romanian_pos.model</code>) are trained on the train splits of the UD Romanian-RRT and Romanian-SiMoNERo treebanks, which are licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. RRT has text from many sources. Three of them are not in the training data:</p>
+<ul>
+<li><strong><code>1984Orwell</code></strong>: the Romanian translation of George Orwell’s <em>1984</em>. The <a href="https://nl.ijs.si/ME/mte-licence.txt">license of MULTEXT-East</a>, which has this text with annotations, is for research only and “excludes the development or commercial exploitation of any product or prototype product”.</li>
+<li><strong><code>Agenda</code></strong>: a newspaper. The <a href="https://www.lrec-conf.org/proceedings/lrec2012/pdf/218_Paper.pdf">paper on the ROMBAC corpus</a>, which has text of it, thanks for “making the data available for research purposes”.</li>
+<li><strong><code>FirstUDRelease-ICIA</code></strong>: sentences without a source, among them news like that of Agenda.</li>
+</ul>
+<p>What was found, as of December 2026, on the rights to the texts that are used:</p>
+<ul>
+<li><strong><code>Acquis</code>, <code>JRC</code></strong>: EU law. The names are those of the <a href="https://joint-research-centre.ec.europa.eu/language-technology-resources/jrc-acquis_en">JRC-Acquis</a> corpus. Its page says that the corpus “can be given to research partners for non-commercial use”, and, in the section on the conditions of use, that the Commission gives its rights “for all kinds of use which comply with the conditions laid down in the Commission Decision of 12 December 2011 on the re-use of Commission documents”, and that legislative documents of the Official Journal are considered “to be in the public domain”. Article 4 of that <a href="https://www.legislation.gov.uk/eudn/2011/833">decision</a> has documents available for reuse “for commercial or non-commercial purposes”.</li>
+<li><strong><code>EMEA</code></strong>: documents of the European Medicines Agency, whose <a href="https://www.ema.europa.eu/en/about-us/about-website/legal-notice">legal notice</a> allows reproduction “for non-commercial and commercial purposes” if the agency is named as the source.</li>
+<li><strong><code>Wikipedia</code></strong>: under CC BY-SA.</li>
+<li><strong><code>FrameNet</code></strong>: translated examples of FrameNet, whose release 1.7 is under CC BY 3.0.</li>
+<li><strong>The rest of RRT</strong>: fiction, dictionaries, medicine, science, and <code>FirstUDRelease-UAIC</code>, a mix without sources that has two sentences of <em>1984</em>. No terms of these texts were found. The models are trained on them under the license of the treebank.</li>
+<li><strong>SiMoNERo</strong>: medical papers, books and blogs. The <a href="https://aclanthology.org/W19-5008/">paper on it</a> of 2019 says that the texts are “IPR cleared” and that the corpus is for “non-commercial use”. The same authors have released it in UD, under CC BY-SA 4.0.</li>
+</ul>
+<p>The Romanian file in <code>resources/eval/</code> has only the sentences of the test split of RRT from <code>Acquis</code>, <code>JRC</code>, <code>EMEA</code> and <code>Wikipedia</code>. The commands in <a href="language-support/romanian.html#pre-trained-models">Romanian</a> rebuild the whole split from the treebank.</p>
+<h2 id="dutch-training-data-cc-by-sa-40"><a class="header" href="#dutch-training-data-cc-by-sa-40">Dutch Training Data (CC BY-SA 4.0)</a></h2>
+<p>The bundled Dutch models (<code>dutch.model</code>, <code>dutch_pos.model</code>) are trained on the train splits of the UD Dutch-LassySmall and Dutch-Alpino treebanks, which are licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. What was found, as of December 2026, on the rights to their texts:</p>
+<ul>
+<li><strong>LassySmall</strong>: text of the Dutch Wikipedia. The README of the treebank says that “only the material from the Wikipedia (wiki) section” of the Lassy Small corpus is in it, since not all of the corpus “can be made freely available”, and the metadata of the sentences say <code>Wikipedia</code>, but for 4 of the 13,817 training sentences, which have none. The <a href="https://aclanthology.org/W17-0403/">paper on the conversion to UD</a> names “reasons of intellectual property rights”. The <code>LICENSE.txt</code> of the treebank names CC BY-SA 4.0, as its README does, but its two links lead to the non-commercial license CC BY-NC-SA 4.0.</li>
+<li><strong>Alpino</strong>: more than half of its training sentences are from the Eindhoven corpus, text of newspapers of 1969 and 1970. The others are questions, sentences of test suites and examples of a grammar. The treebank was under the GPL first. The README of the UD releases 1.4 to 2.1 quotes the permission of its author, Gertjan van Noord, of September 8, 2016, to use the Creative Commons license. No statement on the rights to the text of the newspapers was found. The models are trained on it under the license of the treebank.</li>
+<li><strong>60 sentences of Alpino</strong> are not in the training data. Their <code>sent_id</code> starts with <code>WR-</code>: they are newspaper text of the Lassy Small corpus, which is distributed for non-commercial use. The dev and the test split of Alpino, newspapers and reports, are from there too, and were only used to score models.</li>
+</ul>
+<p>The Dutch file in <code>resources/eval/</code> has the test split of LassySmall, text of Wikipedia. The commands in <a href="language-support/dutch.html#pre-trained-models">Dutch</a> rebuild that of Alpino from the treebank.</p>
+<h2 id="czech-training-data-cc-by-sa-40"><a class="header" href="#czech-training-data-cc-by-sa-40">Czech Training Data (CC BY-SA 4.0)</a></h2>
+<p>The bundled Czech models (<code>czech.model</code>, <code>czech_pos.model</code>) are trained on the train split of the UD Czech-CAC treebank and on the news of UD Czech-PUD, which are both licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. What was found, as of December 2026, on the rights to the texts themselves:</p>
+<ul>
+<li><strong>CAC</strong>: articles of newspapers and magazines, administrative and scientific texts of the 1970s and 1980s. The treebank is a conversion of the Czech Academic Corpus 2.0 of Charles University, and its README says that the corpus “has now been converted to Universal Dependencies and made freely available under the CreativeCommons license”. Before that, the corpus was distributed under <a href="https://ufal.mff.cuni.cz/corp-lic/cac20-reg-en.html">a license of 2008</a> that allows its use for research only, and no commercial use of works derived from it. The models use the text of the UD release, under the license of that release. Nothing was found on the rights of the newspapers and the authors.</li>
+<li><strong>PUD</strong>: sentences of the news and of Wikipedia, translated for the treebank, those into Czech by Charles University.</li>
+</ul>
+<p>The Czech file in <code>resources/eval/</code> has the 500 sentences of UD Czech-PUD that are from Wikipedia, and is licensed under CC BY-SA 4.0. No sentence of CAC is in this repository: its newspaper texts name private persons. The commands in <a href="language-support/czech.html#pre-trained-models">Czech</a> rebuild its test data from the treebank.</p>
+<h2 id="italian-training-data-cc-by-sa-40-cc-by-40-cc-by-sa-30"><a class="header" href="#italian-training-data-cc-by-sa-40-cc-by-40-cc-by-sa-30">Italian Training Data (CC BY-SA 4.0, CC BY 4.0, CC BY-SA 3.0)</a></h2>
+<p>The bundled Italian models (<code>italian.model</code>, <code>italian_pos.model</code>) are trained on four treebanks of Universal Dependencies. What was found, as of December 2026, on the rights to the texts themselves:</p>
+<ul>
+<li><strong>UD Italian-TWITTIRO</strong> (train and dev splits), <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>: 1,424 ironic tweets in all three splits. Their README says that the identifiers and the names of users are replaced by others.</li>
+<li><strong>UD Italian-MarkIT</strong> (train and dev splits), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>: sentences from essays of high-school students, published by the Fondazione Bruno Kessler.</li>
+<li><strong>UD Italian-ParlaMint</strong> (train split), CC BY-SA 4.0: speeches in the Italian Senate between 2013 and 2020, from the ParlaMint corpora.</li>
+<li><strong>UD Italian-PUD</strong> (the 500 sentences from the news), <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>: sentences of the news and of Wikipedia, translated for the treebank.</li>
+</ul>
+<p>The changes: the CoNLL-U files are converted to tab-separated tokens, words are cut and tagged in one way, spaces are put in their places, and sentences are rewritten and added (see <a href="language-support/italian.html#build-the-models">Italian</a>). UD Italian-ISDT, -VIT, -PoSTWITA and -ParTUT are not used, since their licenses (CC BY-NC-SA) allow no commercial use.</p>
+<p>The Italian file in <code>resources/eval/</code> has the 500 sentences of UD Italian-PUD that are from Wikipedia, and is licensed under CC BY-SA 3.0. No sentence of the other three is in this repository, since they are tweets, essays and speeches of single persons. The commands in <a href="language-support/italian.html#pre-trained-models">Italian</a> rebuild their test data from the treebanks.</p>
+<h2 id="hindi-training-data-cc-by-sa-30-cc-by-sa-40"><a class="header" href="#hindi-training-data-cc-by-sa-30-cc-by-sa-40">Hindi Training Data (CC BY-SA 3.0, CC BY-SA 4.0)</a></h2>
+<p>The bundled Hindi models (<code>hindi.model</code>, <code>hindi_pos.model</code>) are trained on two texts. What was found, as of December 2026, on the rights to them:</p>
+<ul>
+<li><strong>UD Hindi-PUD</strong> (the 500 sentences from the news), <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>: sentences of the news and of Wikipedia, translated for the treebank.</li>
+<li><strong><code>resources/train/hindi_wikipedia.tsv</code></strong>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>: 11,000 lines from articles of the <a href="https://hi.wikipedia.org/">Hindi Wikipedia</a>, whose authors are in the history of each article. <code>resources/train/hindi_wikipedia_articles.txt</code> has the title of the article of each line. The changes: sentences are chosen, cut into words and tagged. The tags come from a tagger made from <a href="https://huggingface.co/google/muril-base-cased">MuRIL</a> (Apache License 2.0) and the sentences of UD Hindi-PUD. See <a href="https://github.com/mosuka/litsea/blob/main/resources/train/README.md"><code>resources/train/README.md</code></a>.</li>
+</ul>
+<p>UD Hindi-HDTB is not used for training, since its license (CC BY-NC-SA 4.0) allows no commercial use.</p>
+<p>The Hindi file in <code>resources/eval/</code> has the 500 sentences of UD Hindi-PUD that are from Wikipedia, and is licensed under CC BY-SA 3.0.</p>
+<h2 id="arabic-training-data-cc-by-sa-30-cc-by-sa-40-cc-by-20-fr"><a class="header" href="#arabic-training-data-cc-by-sa-30-cc-by-sa-40-cc-by-20-fr">Arabic Training Data (CC BY-SA 3.0, CC BY-SA 4.0, CC BY 2.0 FR)</a></h2>
+<p>The bundled Arabic models (<code>arabic.model</code>, <code>arabic_pos.model</code>) are trained on three texts. What was found, as of December 2026, on the rights to them:</p>
+<ul>
+<li><strong>UD Arabic-PUD</strong> (the 500 sentences from the news), <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>: sentences of the news and of Wikipedia, translated for the treebank.</li>
+<li><strong><code>resources/train/arabic_wikipedia.tsv</code></strong>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>: 11,000 lines from articles of the <a href="https://ar.wikipedia.org/">Arabic Wikipedia</a>, whose authors are in the history of each article. <code>resources/train/arabic_wikipedia_articles.txt</code> has the title of the article of each line.</li>
+<li><strong><code>resources/train/arabic_tatoeba.tsv</code></strong>, <a href="https://creativecommons.org/licenses/by/2.0/fr/">CC BY 2.0 FR</a>: 5,000 sentences of <a href="https://tatoeba.org/">Tatoeba</a>. <code>resources/train/arabic_tatoeba_sources.tsv</code> has the number of each sentence and the name of its author.</li>
+</ul>
+<p>The changes to the second and the third: sentences are chosen, cut into words and tagged, and some are written in another spelling. The cuts and the tags come from a tagger made from <a href="https://huggingface.co/CAMeL-Lab/bert-base-arabic-camelbert-msa">CAMeLBERT-MSA</a> (Apache License 2.0), the sentences of UD Arabic-PUD and the dictionary <a href="https://github.com/CAMeL-Lab/camel_morph">Camel Morph MSA</a> (CC BY 4.0). Neither the language model nor the dictionary is in this repository. See <a href="https://github.com/mosuka/litsea/blob/main/resources/train/README.md"><code>resources/train/README.md</code></a>.</p>
+<p>UD Arabic-PADT is not used for training, since its license (CC BY-NC-SA) allows no commercial use, and neither is the BAREC treebank, since the rights to its texts are not clear.</p>
+<p>The Arabic file in <code>resources/eval/</code> has the 500 sentences of UD Arabic-PUD that are from Wikipedia, and is licensed under CC BY-SA 3.0.</p>
+<h2 id="afrikaans-training-data-cc-by-sa-40-cc-by-20-fr"><a class="header" href="#afrikaans-training-data-cc-by-sa-40-cc-by-20-fr">Afrikaans Training Data (CC BY-SA 4.0, CC BY 2.0 FR)</a></h2>
+<p>The bundled Afrikaans models (<code>afrikaans.model</code>, <code>afrikaans_pos.model</code>) are trained on three texts. What was found, as of January 2027, on the rights to them:</p>
+<ul>
+<li><strong>UD Afrikaans-AfriBooms</strong> (the train split), <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>: public documents of the South African government. The README of the treebank names them as its source, and makes no other statement on the rights to them.</li>
+<li><strong><code>resources/train/afrikaans_wikipedia.tsv</code></strong>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>: 11,000 lines from articles of the <a href="https://af.wikipedia.org/">Afrikaans Wikipedia</a>, whose authors are in the history of each article. <code>resources/train/afrikaans_wikipedia_articles.txt</code> has the title of the article of each line.</li>
+<li><strong><code>resources/train/afrikaans_tatoeba.tsv</code></strong>, <a href="https://creativecommons.org/licenses/by/2.0/fr/">CC BY 2.0 FR</a>: 4,781 sentences of <a href="https://tatoeba.org/">Tatoeba</a>. <code>resources/train/afrikaans_tatoeba_sources.tsv</code> has the number of each sentence and the name of its author.</li>
+</ul>
+<p>The changes to the second and the third: sentences are chosen, cut into words and tagged. The tags come from a tagger made from <a href="https://huggingface.co/Davlan/afro-xlmr-base">AfroXLMR-base</a> (MIT), UD Afrikaans-AfriBooms and the Afrikaans corpus of the SADiLaR-IV project. Neither the language model nor that corpus is in this repository. See <a href="https://github.com/mosuka/litsea/blob/main/resources/train/README.md"><code>resources/train/README.md</code></a>.</p>
+<p>The <a href="https://hdl.handle.net/20.500.12185/714">SADiLaR corpus</a> (CTexT, North-West University, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) has sentences of curriculum documents, magazines, news, novels and doctoral theses. Its license file says that the provider guarantees not to infringe the rights of others. It does not say whether the authors of the texts agreed. So only the tagger is trained on it, and the models are not.</p>
+<p>The Afrikaans file in <code>resources/eval/</code> is the test split of UD Afrikaans-AfriBooms without two sentences on the private matters of persons who are not public figures, and is licensed under CC BY-SA 4.0.</p>
+<h2 id="marathi-training-data-cc-by-sa-40-cc-by-20-fr"><a class="header" href="#marathi-training-data-cc-by-sa-40-cc-by-20-fr">Marathi Training Data (CC BY-SA 4.0, CC BY 2.0 FR)</a></h2>
+<p>The bundled Marathi models (<code>marathi.model</code>, <code>marathi_pos.model</code>) are trained on four texts. What was found, as of January 2027, on the rights to them:</p>
+<ul>
+<li><strong>UD Marathi-CMUPAN</strong> (the train split), <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>: text on agriculture, news, drama and travel. It is a corrected version of a treebank of the <a href="https://kcis.iiit.ac.in/LT/">KCIS</a> of IIIT Hyderabad, whose page asks for a registration, so the terms of that treebank could not be read. The news seem to come from a newspaper. The release of Universal Dependencies makes no statement on the rights to the text itself. The models are trained on it under the license of that release, and its text is not in this repository.</li>
+<li><strong>UD Marathi-UFAL</strong> (the train split), <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>: stories for children from the Marathi Wikisource.</li>
+<li><strong><code>resources/train/marathi_wikipedia.tsv</code></strong>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>: 21,000 lines from articles of the <a href="https://mr.wikipedia.org/">Marathi Wikipedia</a>, whose authors are in the history of each article. <code>resources/train/marathi_wikipedia_articles.txt</code> has the title of the article of each line.</li>
+<li><strong><code>resources/train/marathi_tatoeba.tsv</code></strong>, <a href="https://creativecommons.org/licenses/by/2.0/fr/">CC BY 2.0 FR</a>: 5,000 sentences of <a href="https://tatoeba.org/">Tatoeba</a>. <code>resources/train/marathi_tatoeba_sources.tsv</code> has the number of each sentence and the name of its author.</li>
+</ul>
+<p>The changes to the third and the fourth: sentences are chosen, cut into words and tagged. The tags come from a tagger made from <a href="https://huggingface.co/google/muril-base-cased">MuRIL</a> (Apache License 2.0) and the two treebanks. The language model is not in this repository. See <a href="https://github.com/mosuka/litsea/blob/main/resources/train/README.md"><code>resources/train/README.md</code></a>.</p>
+<p>The Marathi file in <code>resources/eval/</code> is the test split of UD Marathi-UFAL, and is licensed under CC BY-SA 4.0.</p>
+<h2 id="polish-training-data-cc-by-40"><a class="header" href="#polish-training-data-cc-by-40">Polish Training Data (CC BY 4.0)</a></h2>
+<p>The bundled Polish models (<code>polish.model</code>, <code>polish_pos.model</code>) are trained on <a href="https://zil.ipipan.waw.pl/NKJP1M-SGJP">NKJP1M-SGJP</a>, version of March 1, 2026, by the Institute of Computer Science of the Polish Academy of Sciences: 3,889 samples of the <a href="http://nkjp.pl/">National Corpus of Polish</a> that were tagged by hand. Its page says that it is available under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, “since this is the license of NKJP1M”, the corpus that it is made from. The README of NKJP1M has CC BY 3.0.</p>
+<p>The samples are from books, newspapers, magazines, speech and the web, by many authors and publishers. Whether all of them agreed to this license could not be confirmed, as of January 2027, from what is public. The models are trained on the corpus under the license of its makers. None of its text is in this repository: <code>scripts/corpus/download_nkjp.sh</code> fetches it from their site.</p>
+<p>The changes: the tags are turned into those of UD, paragraphs with a missing space, a mark inside a word or contact data are left out, and sentences are changed and added (see <a href="language-support/polish.html#added-sentences">Polish</a>).</p>
+<p>The Polish file in <code>resources/eval/</code> has the sentences of UD Polish-PUD that are from Wikipedia, and is licensed under CC BY-SA 4.0. The models are not trained on it.</p>
+<h2 id="lao-training-data-cc-by-40"><a class="header" href="#lao-training-data-cc-by-40">Lao Training Data (CC BY 4.0)</a></h2>
+<p>The bundled Lao models (<code>lao.model</code>, <code>lao_pos.model</code>) are trained on HVULao_NLP, published on Mendeley Data (doi:10.17632/5zwym7kwn8.2) under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Its sentences were collected from seven Lao government, news and institutional websites, and neither the dataset nor its paper says what rights the websites gave, so no Lao gold file is in <code>resources/eval/</code>: <code>scripts/corpus/download_hvulao.sh</code> and <code>scripts/corpus/corpus_hvulao.py</code> rebuild them from the dataset (see <a href="language-support/lao.html#rebuilding-the-gold-files">Lao</a>).</p>
+<h2 id="classical-tibetan-data-cc-by-40"><a class="header" href="#classical-tibetan-data-cc-by-40">Classical Tibetan Data (CC BY 4.0)</a></h2>
+<p>The bundled Classical Tibetan models (<code>classical_tibetan.model</code>, <code>classical_tibetan_pos.model</code>) and the gold file <code>classical_tibetan_tidc_test.tsv</code> in <code>resources/eval/</code> are made from the <a href="https://github.com/tibetan-nlp/classical-tibetan-corpus">classical-tibetan-corpus</a> of Edward Garrett, Nathan Hill, Samyo Rode, Nikolai Solmsdorf and Sonam Wangyal, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The changes: the CoNLL-U files are converted to tab-separated tokens, the spaces of the raw text are put back, and words without a tag get the tag <code>X</code>. See <a href="language-support/classical-tibetan.html">Classical Tibetan</a>.</p>
+<h2 id="full-license-text"><a class="header" href="#full-license-text">Full License Text</a></h2>
+<p>The complete license text is available in the <a href="https://github.com/mosuka/litsea/blob/main/LICENSE">LICENSE</a> file in the repository.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="pre-trained-models.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="pre-trained-models.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="mermaid-eefea253.min.js"></script>
+        <script src="mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

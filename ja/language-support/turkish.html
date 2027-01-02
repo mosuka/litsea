@@ -1,0 +1,658 @@
+<!DOCTYPE HTML>
+<html lang="ja" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>トルコ語 - Litsea ドキュメント</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Litsea - Rust製コンパクト単語分割・品詞推定ライブラリのドキュメント">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-6714bbab.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-7c8b1a49.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea ドキュメント</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/ja/src/language-support/turkish.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="トルコ語"><a class="header" href="#トルコ語">トルコ語</a></h1>
+<p>Litsea は、トルコ語（Türkçe）の単語分割と品詞推定に対応しています。モデルは、Universal Dependencies
+r2.19 の 4 つのツリーバンクで学習しています（issue #476）。言語は <code>Language::Turkish</code> で、名前は <code>turkish</code>、
+ISO 639-1 のコードでは <code>tr</code> です。</p>
+<p>トルコ語は語の間に空白を入れて書き、語尾のほとんどは語の一部です: <code>evlerimizde</code>（私たちの家々で）は 1 語
+です。ただし、「〜である」にあたる語（コピュラ）の活用形と、<code>evdeki</code>（家にあるもの）の <code>ki</code> は、それだけで
+1 語で、前の語に続けて書きます: <code>güzeldi</code>（美しかった）は <code>güzel</code> と <code>di</code> です。同じ文字で終わる語はほかにも
+多く、どこで語になるかはモデルが判定します。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>ツリーバンク</th><th>テキスト</th><th>使う部分</th><th style="text-align: right">文</th><th style="text-align: right">語</th></tr>
+</thead>
+<tbody>
+<tr><td>UD Turkish-BOUN</td><td>ニュース、伝記、随筆、雑誌、説明書</td><td>train split</td><td style="text-align: right">7,803</td><td style="text-align: right">99,589</td></tr>
+<tr><td>UD Turkish-Tourism</td><td>ホテルとレストランの、利用者による口コミ</td><td>train split</td><td style="text-align: right">15,422</td><td style="text-align: right">77,278</td></tr>
+<tr><td>UD Turkish-FrameNet</td><td>トルコ語の話者が作った例文</td><td>すべての split</td><td style="text-align: right">2,696</td><td style="text-align: right">19,397</td></tr>
+<tr><td>UD Turkish-PUD</td><td>ほかの言語から翻訳したニュース</td><td>ニュース（<code>sent_id</code> が <code>n</code> で始まる文）</td><td style="text-align: right">500</td><td style="text-align: right">8,212</td></tr>
+</tbody>
+</table>
+</div>
+<p>数は、語の切り方を<a href="#切り方を揃える">1 つに揃えた</a>後のものです。</p>
+<h2 id="何を-1-語とするか"><a class="header" href="#何を-1-語とするか">何を 1 語とするか</a></h2>
+<ul>
+<li>名詞、形容詞、<code>var</code>、<code>yok</code> に続く<strong>コピュラ</strong>は 1 語です: <code>güzel</code> と <code>di</code>（美しかった）、<code>başarılı</code> と <code>ydı</code>
+（成功だった）、<code>yok</code> と <code>muş</code>（なかったそうだ）、<code>memnun</code> と <code>um</code>（私は満足だ）。名詞として使う動詞の後でも
+同じです: <code>yapmak</code> と <code>tır</code>（することである）。ただし <code>yoksa</code>（さもないと）、<code>öyleyse</code>（それなら）、
+<code>nedense</code>（なぜか）、<code>neredeyse</code>（ほとんど）は 1 語です。</li>
+<li><strong>動詞</strong>の時制の後では、コピュラも語尾です: <code>geliyordu</code>（来ていた）、<code>gelirken</code>（来るときに）、<code>olsaydı</code>
+（もしそうだったら）、<code>gelmiştir</code>（来た）。否定と疑問の語に付くものも同じです: <code>değildi</code>（〜ではなかった）、
+<code>mıydı</code>（〜だったか）。</li>
+<li><strong>期間</strong>の後の <code>-dır</code> は、「〜の間」を表す語尾です: <code>yıllardır</code>（何年も）。</li>
+<li>場所・時・持ち主に続く <strong><code>ki</code></strong> は、自分の語尾も含めて 1 語です: <code>evde</code> と <code>ki</code>（家にあるもの）、<code>önce</code> と
+<code>ki</code>（前の）、<code>evde</code> と <code>kiler</code>（家にいる人たち）。<code>öteki</code>（ほかの）と <code>çünkü</code>（なぜなら）は 1 語です。</li>
+<li><strong>それ以外の語尾</strong>は、語の中に残ります: <code>evlerimizde</code>、<code>yapamadım</code>。アポストロフィの後の語尾も同じです:
+<code>Türkiye'nin</code>、<code>1453'te</code>。</li>
+<li><strong><code>de</code></strong>・<strong><code>da</code></strong>（〜も）と疑問の <strong><code>mi</code></strong> は、空白を入れて書くので、それぞれ 1 語です: <code>sen de</code>、<code>geldi mi</code>。</li>
+<li><strong>順序数</strong>と<strong>略語</strong>は、ピリオドも含めて 1 語です: <code>19. yüzyıl</code>、<code>II. Mehmed</code>、<code>Dr. Ali</code>、<code>vb.</code></li>
+<li><strong>数</strong>は、区切りの記号、パーセント記号、語尾も含めて 1 語です: <code>1,5</code>、<code>1.250</code>、<code>%50</code>、<code>%50'si</code>。</li>
+<li><strong>ハイフン</strong>と範囲の記号は、それだけで 1 語です: <code>İstanbul</code>、<code>-</code>、<code>Ankara</code>、また <code>1939</code>、<code>-</code>、<code>1945</code>。</li>
+</ul>
+<h2 id="切り方を揃える"><a class="header" href="#切り方を揃える">切り方を揃える</a></h2>
+<p>上の最初の 3 つは、ツリーバンクによって切り方が違います。UD Turkish-BOUN の中でも、同じ形を train split では
+切り、ほかの split ではほとんど切っていません:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>形</th><th style="text-align: right">train split で切る割合</th><th style="text-align: right">dev split</th><th style="text-align: right">test split</th></tr>
+</thead>
+<tbody>
+<tr><td>動詞の後の <code>-ken</code>（<code>gelirken</code>）</td><td style="text-align: right">86%</td><td style="text-align: right">14%</td><td style="text-align: right">11%</td></tr>
+<tr><td>動詞の後の <code>-sa</code>（<code>olsa</code>）</td><td style="text-align: right">84%</td><td style="text-align: right">18%</td><td style="text-align: right">0%</td></tr>
+<tr><td><code>-ki</code>（<code>evdeki</code>）</td><td style="text-align: right">91%</td><td style="text-align: right">56%</td><td style="text-align: right">40%</td></tr>
+</tbody>
+</table>
+</div>
+<p>UD Turkish-FrameNet と UD Turkish-Tourism はどれも切らず、<code>güzeldi</code> は 1 語です。そこで <code>litsea corpus convert</code>
+に <code>-l turkish</code> を付けると、すべてを<a href="#何を-1-語とするか">上のとおり</a>に切ります。コピュラについては、Universal
+Dependencies のトルコ語のガイドラインと UD Turkish-PUD も、この切り方です。</p>
+<p>綴りだけでは形を区別できません。<code>fiyatı</code>（その値段）は、コピュラの付いた名詞と同じ終わり方をします。この
+コマンドは、CoNLL-U ファイルにある語の素性（feature）を読んで区別します。素性はコーパスには残らないので、後の
+手順ではなく、ここで行います。ほかに、次のことも行います:</p>
+<ul>
+<li>ツリーバンクが記号のところで切った順序数・略語・数をつなぎ、ハイフンのある複合語を切る</li>
+<li>FrameNet と Tourism では記号の前後に空白があるので、記号を語に付ける</li>
+<li><code>de</code>、<code>ki</code>、<code>ise</code>、<code>olarak</code>、<code>var</code>、<code>yok</code> の品詞を、BOUN でいちばん多いものに揃える</li>
+<li><code>gibiydi</code> のように、ツリーバンクが分析していない語や、別の語の分析が付いている語のある文を除く（Tourism の
+51 文、FrameNet の 2 文）</li>
+</ul>
+<p>字と字の間の境界は、BOUN の train split で 1,675 が消えて 506 が増え、Tourism で 6,677、FrameNet で 190 が
+増えます。</p>
+<p>BOUN だけで学習した 2 つの分割モデルを、dev split の 979 文で比べると、違いが分かります:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>学習に使ったもの</th><th style="text-align: right">単語 F1、揃えた正解</th><th style="text-align: right">単語 F1、公開されたままの正解</th></tr>
+</thead>
+<tbody>
+<tr><td>公開されたままの train split</td><td style="text-align: right">96.13%</td><td style="text-align: right">96.64%</td></tr>
+<tr><td><strong>切り方を揃えた train split</strong></td><td style="text-align: right">99.19%</td><td style="text-align: right">97.23%</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="続けて書く語"><a class="header" href="#続けて書く語">続けて書く語</a></h2>
+<p>学習データでは、空白か記号で区切られた文字と数字の列 161,758 のうち、8,761 が 2 語以上です。前の語に続けて
+書かれているのは、次のものです:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>語尾</th><th style="text-align: right">箇所</th><th>多いもの</th></tr>
+</thead>
+<tbody>
+<tr><td><code>-dı</code>、<code>-ydı</code>（〜だった）</td><td style="text-align: right">6,910</td><td><code>güzel</code>+<code>di</code>、<code>iyi</code>+<code>ydi</code>、<code>yok</code>+<code>tu</code></td></tr>
+<tr><td><code>-ki</code>（〜にあるもの、〜の）</td><td style="text-align: right">796</td><td><code>arasında</code>+<code>ki</code>、<code>önce</code>+<code>ki</code>、<code>bugün</code>+<code>kü</code></td></tr>
+<tr><td><code>-dır</code>（〜である）</td><td style="text-align: right">603</td><td><code>var</code>+<code>dır</code>、<code>yok</code>+<code>tur</code>、<code>önemli</code>+<code>dir</code></td></tr>
+<tr><td><code>-ım</code>、<code>-sın</code>、<code>-ız</code>（私は〜だ、など）</td><td style="text-align: right">258</td><td><code>memnun</code>+<code>um</code>、<code>memnun</code>+<code>uz</code>、<code>kararsız</code>+<code>ım</code></td></tr>
+<tr><td><code>-sa</code>、<code>-ysa</code>（〜なら）</td><td style="text-align: right">66</td><td><code>var</code>+<code>sa</code>、<code>yok</code>+<code>sa</code>、<code>öyle</code>+<code>yse</code></td></tr>
+<tr><td><code>-mış</code>、<code>-ymış</code>（〜だそうだ）</td><td style="text-align: right">53</td><td><code>var</code>+<code>mış</code>、<code>yeri</code>+<code>ymiş</code></td></tr>
+<tr><td><code>-ken</code>、<code>-yken</code>（〜のとき）</td><td style="text-align: right">34</td><td><code>yok</code>+<code>ken</code>、<code>çocuk</code>+<code>ken</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>最初の行のほとんどは、Tourism の口コミのものです。</p>
+<h3 id="知っている語"><a class="header" href="#知っている語">知っている語</a></h3>
+<p><code>di</code> が語かどうかは、その前が何かで決まります: <code>güzeldi</code> は <code>güzel</code> と <code>di</code> ですが、<code>geldi</code>（来た）は 1 語です。
+多くの言語のテンプレートが読むのは、すき間の前後の 3 文字ずつです。ヘブライ語のために作った <code>KW1</code> と <code>KW2</code> は、
+文字列の部分が学習データの語かどうかを調べます。語はモデルが持っていて、<code>turkish.model</code> の 40,412 語は
+<a href="../advanced/model-file-format.html">モデルファイル</a>の <code>[words]</code> セクションにあり、<code>turkish_pos.model</code> は
+語彙表を使います（<a href="../algorithm/feature-extraction.html#言語固有の特徴量">特徴量抽出</a>を参照）。</p>
+<p><a href="#設定の選び方">取り分けた文</a>では、この 2 つのテンプレートで、字と字の間の境界のうちモデルが見つける割合が、
+UD Turkish-BOUN で 81% から 85% に、UD Turkish-PUD のニュースで 85% から 90% に、学習データに入っていない
+UD Turkish-Kenet で 72% から 78% に上がりました。</p>
+<h3 id="残る誤り"><a class="header" href="#残る誤り">残る誤り</a></h3>
+<ul>
+<li>学習データにない語の後では、コピュラが切れずに残ることが多くあります: <code>Burası bir manastırdır.</code>
+（ここは修道院である）の <code>manastırdır</code> は、1 語のままです。</li>
+<li>動詞の形には、コピュラの付いた名詞に見えるものがあります: <code>almaktaydı</code>（買っていた）は <code>almakta</code> と <code>ydı</code> に
+切れます。</li>
+<li>名詞の後では、人称の語尾が持ち主を表すこともあります。<code>öğretmenim</code> は「私の先生」とも「私は先生だ」とも
+読め、<code>Ben öğretmenim.</code>（私は先生だ）では 1 語のままです。</li>
+<li><code>Hanım'dı</code> のような、アポストロフィの後のコピュラは切れません。</li>
+<li><code>vardı</code> は、ほとんどが <code>var</code> と <code>dı</code>（あった）なので、1 語の <code>vardı</code>（着いた）も同じように切れます:
+<code>Eve vardı.</code>（家に着いた）も、<code>Evde su vardı.</code>（家に水があった）と同じく <code>var</code> と <code>dı</code> になります。</li>
+<li>コピュラが付くと動詞に見える形容詞は、学習データで切れていても、1 語のままになります: <code>Hava sıcaktı.</code>（暑かった）の
+<code>sıcaktı</code> は <code>olacaktı</code>（〜だろう）と、<code>Merkeze yakındı.</code>（中心街に近かった）の <code>yakındı</code> は <code>bulundu</code>
+（見つかった）と、終わりの形が同じです。</li>
+<li>間の空白が失われた 2 語は、後の語が大文字で始まると、1 語のままになります: <code>vererekTürkiye</code>。以前のモデルは
+ほとんどを切っていましたが、ずっと多く現れる <code>PlayStation</code> のような名前も切っていました（issue #599。
+<a href="overview.html#語の途中の大文字">語の途中の大文字</a>を参照）。</li>
+</ul>
+<h2 id="引用符とアポストロフィ"><a class="header" href="#引用符とアポストロフィ">引用符とアポストロフィ</a></h2>
+<p>ツリーバンクは、名前の語尾の前のアポストロフィ（<code>Ankara'da</code>）と引用符を、ほとんど ASCII で書いています。ほかの
+テキストには、曲がったもの（<code>Ankara’da</code>、<code>“Evet”</code>）もあります。セグメンターはどちらも ASCII のものとして読み、
+語はテキストにある記号のまま返します。この処理がないと、曲がった記号で書いた取り分けた文の単語 F1 は、
+0.2〜0.4 ポイント低くなりました。</p>
+<h2 id="略語順序数数"><a class="header" href="#略語順序数数">略語、順序数、数</a></h2>
+<p>トルコ語では、順序数の後にピリオドを、小数の前にコンマを、桁の区切りにピリオドを、数の前にパーセント記号を
+書きます。ツリーバンクには、どれもわずかしかありません。UD Turkish-BOUN の train split にあるパーセントは 6 つ、
+コンマの小数は 1 つで、順序数はほとんどが小文字の語の前にあります。そのため、1 行に複数の文があるコーパスで
+学習したモデルは、<code>Prof.</code> のピリオドを文の終わりとみなします。<code>litsea corpus augment -l turkish</code> は、足りないものを
+BOUN のコーパスだけに足します:</p>
+<ul>
+<li>表にある略語ごとに 20 文。文の終わりを示す文も合わせて 4,920 文です。順序数（<code>1.</code>、<code>II.</code>）、イニシャル（<code>A.</code>）、
+敬称（<code>Prof.</code>、<code>Doç.</code>）、単位（<code>km.</code>）、会社（<code>A.Ş.</code>）、<code>vb.</code>（など）、<code>örn.</code>（たとえば）、<code>bkz.</code>（参照）と
+いった語があります。<code>d.</code>（生まれ）、<code>ö.</code>（没）、<code>M.Ö.</code>（紀元前）などは、半分を、括弧の中で数の前に置きます:
+<code>(d. 1923)</code>。</li>
+<li>単独で書かれた整数の半分にあたる 322 個を、別の形に変えます（<code>--numbers</code>）。小数（<code>7,3</code>）、桁区切りのある数
+（<code>7.315</code>）、パーセント（<code>%7</code>、<code>%7,3</code>。括弧に入れることもある）、時刻（<code>7:31</code>、<code>7.31</code>）、範囲（<code>7-9</code>）です。
+4 桁の数はほとんどが年なので、範囲か日付（<code>12.05.1923</code>）にします。</li>
+</ul>
+<p>次の表は、トルコ語版 Wikipedia の段落で正しく切れた割合です。「なし」は、コーパスを
+<a href="../litsea-cli/corpus.html#corpus-join"><code>litsea corpus join</code></a> でつなぐだけにした分割モデルです。どちらも、無作為な
+選択の 3 つのシードの平均です。種類ごとに最大 200 か所を、3 回読みました:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>箇所</th><th style="text-align: right">なし</th><th style="text-align: right">あり</th></tr>
+</thead>
+<tbody>
+<tr><td>小文字の語の前の順序数: <code>19. yüzyıl</code></td><td style="text-align: right">86.4%</td><td style="text-align: right">98.9%</td></tr>
+<tr><td>大文字の前の順序数: <code>1. Dünya Savaşı</code></td><td style="text-align: right">21.9%</td><td style="text-align: right">92.9%</td></tr>
+<tr><td>ローマ数字の順序数: <code>II. Mehmed</code></td><td style="text-align: right">7.8%</td><td style="text-align: right">99.6%</td></tr>
+<tr><td>イニシャル: <code>A. Kaya</code></td><td style="text-align: right">2.8%</td><td style="text-align: right">93.4%</td></tr>
+<tr><td><code>M.Ö.</code>、<code>A.Ş.</code>、<code>T.C.</code></td><td style="text-align: right">30.4%</td><td style="text-align: right">98.1%</td></tr>
+<tr><td><code>Prof.</code>、<code>örn.</code>、<code>bkz.</code>、<code>km.</code></td><td style="text-align: right">0.3%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>vb.</code></td><td style="text-align: right">23.7%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td><code>(d. 1923)</code></td><td style="text-align: right">5.8%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>コンマの小数: <code>1,5</code></td><td style="text-align: right">66.4%</td><td style="text-align: right">92.3%</td></tr>
+<tr><td>パーセント: <code>%50</code></td><td style="text-align: right">76.3%</td><td style="text-align: right">99.2%</td></tr>
+<tr><td>行の途中の文末</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+</tbody>
+</table>
+</div>
+<p><a href="#設定の選び方">取り分けた文</a>には、こうした形がわずかしかありません。「あり」のモデルの単語 F1 は、
+UD Turkish-BOUN で 0.03 ポイント、UD Turkish-Kenet で 0.05 ポイント低く、UD Turkish-PUD のニュースで
+0.01 ポイント高くなりました（3 つのシードの平均）。</p>
+<h2 id="文字タイプ"><a class="header" href="#文字タイプ">文字タイプ</a></h2>
+<p>トルコ語は、フランス語の 7 つのコード（<code>latin_char_type_id</code>）を使います。点のある i と点のない ı は、大文字か
+小文字かで分類する文字で、<code>ç</code>、<code>ğ</code>、<code>ö</code>、<code>ş</code>、<code>ü</code> と、曲折アクセントの付いた文字も同じです。英語の文字タイプを
+使っても、語尾の形を決める母音に専用のコードを作っても、取り分けた文でのスコアの差はばらつきより小さいもの
+でした。</p>
+<h2 id="ユーザー辞書"><a class="header" href="#ユーザー辞書">ユーザー辞書</a></h2>
+<p><a href="../litsea-cli/segment.html#ユーザー辞書--user-words">ユーザー辞書</a>の語が 1 語になるのは、英語と同じく、空白か
+記号で区切られた文字列の全体と一致するときです。登録した語は <code>KW1</code> と <code>KW2</code> の知っている語にも加わるので、
+その後のコピュラが見つかりやすくなりますが、いつも見つかるわけではありません。<code>turkish_pos.model</code> は、
+<code>Bu bir podcastti.</code>（これはポッドキャストだった）の <code>podcastti</code> を、<code>podcast</code> を登録したときだけ <code>podcast</code> と <code>ti</code>
+に切ります。一方、<code>Bu bir vlogdu.</code> の <code>vlogdu</code> は、<code>vlog</code> を登録しても、どちらのモデルでも 1 語のままです。</p>
+<p>名前の語尾の前のアポストロフィは記号なので、登録した名前は語尾から切り離されます。<code>Litsea'nin</code>（Litsea の）は、
+モデルだけならツリーバンクと同じく 1 語ですが、登録すると <code>Litsea</code> と <code>'nin</code> になります。BOUN の取り分けた文で、
+学習データにない名前 346 個を登録すると、146 か所でこうなり、単語 F1 は 99.15% から 97.42% に下がりました。名前を
+語尾なしで見つけたいときに登録するか、語尾の付いた形も登録してください。一致するもののうち、いちばん長いものを
+使います。</p>
+<h2 id="設定の選び方"><a class="header" href="#設定の選び方">設定の選び方</a></h2>
+<p>設定は、モデルの学習に使っていない 3 つの文の組で選びました。どれも、学習データと同じく切り方を揃えてあります:</p>
+<ul>
+<li>UD Turkish-BOUN の dev split: 979 文、12,220 語、字と字の間の境界 187</li>
+<li>UD Turkish-PUD のニュースの半分: 250 文、4,186 語、同じ境界 72。残りの半分は、選択のときの学習データに
+入れました。同梱のモデルは、両方で学習しています</li>
+<li>UD Turkish-Kenet（辞書の例文）の 3 文に 1 文: 6,163 文、59,636 語、同じ境界 1,172。このツリーバンクで学習した
+モデルはありません</li>
+</ul>
+<p>トルコ語版 Wikipedia の段落も使いました。BOUN の test split と、PUD の Wikipedia の半分は、同梱のモデルの採点
+だけに使いました。SE は、文に対する対にした差の標準誤差です。</p>
+<h3 id="分割"><a class="header" href="#分割">分割</a></h3>
+<p>単語 F1 と、「検出」（字と字の間の境界のうち、モデルが見つけた割合）です。コーパスの無作為な選択の、3 つの
+シードの平均です:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>テンプレート</th><th style="text-align: right">エポック</th><th style="text-align: right">BOUN</th><th style="text-align: right">検出</th><th style="text-align: right">PUD ニュース</th><th style="text-align: right">検出</th><th style="text-align: right">Kenet</th><th style="text-align: right">検出</th><th style="text-align: right">サイズ</th></tr>
+</thead>
+<tbody>
+<tr><td><code>TW</code></td><td style="text-align: right">10</td><td style="text-align: right">99.07%</td><td style="text-align: right">81%</td><td style="text-align: right">99.36%</td><td style="text-align: right">85%</td><td style="text-align: right">98.91%</td><td style="text-align: right">72%</td><td style="text-align: right">0.25 MB</td></tr>
+<tr><td><code>TW</code> と <code>WD1</code></td><td style="text-align: right">10</td><td style="text-align: right">99.11%</td><td style="text-align: right">82%</td><td style="text-align: right">99.36%</td><td style="text-align: right">85%</td><td style="text-align: right">98.97%</td><td style="text-align: right">72%</td><td style="text-align: right">0.35 MB</td></tr>
+<tr><td><code>TW</code> と <code>KW</code></td><td style="text-align: right">5</td><td style="text-align: right">99.13%</td><td style="text-align: right">84%</td><td style="text-align: right">99.39%</td><td style="text-align: right">90%</td><td style="text-align: right">99.05%</td><td style="text-align: right">76%</td><td style="text-align: right">0.65 MB</td></tr>
+<tr><td><strong><code>TW</code> と <code>KW</code></strong></td><td style="text-align: right"><strong>10</strong></td><td style="text-align: right">99.13%</td><td style="text-align: right">85%</td><td style="text-align: right">99.38%</td><td style="text-align: right">90%</td><td style="text-align: right">99.10%</td><td style="text-align: right">78%</td><td style="text-align: right">0.67 MB</td></tr>
+<tr><td><code>TW</code> と <code>KW</code></td><td style="text-align: right">20</td><td style="text-align: right">99.14%</td><td style="text-align: right">87%</td><td style="text-align: right">99.45%</td><td style="text-align: right">90%</td><td style="text-align: right">99.11%</td><td style="text-align: right">79%</td><td style="text-align: right">0.69 MB</td></tr>
+<tr><td><code>TW</code>、<code>KW</code>、<code>QW</code></td><td style="text-align: right">10</td><td style="text-align: right">99.16%</td><td style="text-align: right">87%</td><td style="text-align: right">99.48%</td><td style="text-align: right">90%</td><td style="text-align: right">99.12%</td><td style="text-align: right">79%</td><td style="text-align: right">0.86 MB</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><code>KW1</code> と <code>KW2</code> は、3 つのどれでも、より多くの境界を見つけます。こうした境界は少ないので、単語 F1 にはほとんど
+出ません。BOUN では同じ程度（3 つのシードで +0.01〜+0.14 ポイント、SE 0.08〜0.09）、Kenet では 0.16〜0.22
+ポイント（SE 0.04）上がりました。</li>
+<li>ペルシア語とインドネシア語が使う <code>WD1</code> は、それだけでは、<code>KW1</code> と <code>KW2</code> よりずっと小さい効果でした。</li>
+<li><code>QW</code> と 20 エポックは、太字の設定を最大 0.10 ポイント上回っただけで、<code>QW</code> ではモデルが 4 分の 1 大きくなります。</li>
+<li>モデルが字と字の間に置いた境界のうち、正しいものは、BOUN で 90%、PUD で 93%、Kenet で 90% です。<code>KW1</code> と
+<code>KW2</code> がないと、境界の数が減り、正しいものは 92%、98%、90% です。</li>
+</ul>
+<h3 id="品詞推定"><a class="header" href="#品詞推定">品詞推定</a></h3>
+<p>タグ付き単語 F1 です。シードは 1 つです:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>テンプレート</th><th>stage-2 特徴量</th><th style="text-align: right">エポック</th><th style="text-align: right">BOUN</th><th style="text-align: right">PUD ニュース</th><th style="text-align: right">Kenet</th><th style="text-align: right">サイズ</th></tr>
+</thead>
+<tbody>
+<tr><td><code>TW</code> と <code>KW</code></td><td><code>fast</code></td><td style="text-align: right">10</td><td style="text-align: right">89.01%</td><td style="text-align: right">83.19%</td><td style="text-align: right">84.33%</td><td style="text-align: right">4.30 MB</td></tr>
+<tr><td><code>TW</code> と <code>KW</code></td><td><code>balanced</code></td><td style="text-align: right">10</td><td style="text-align: right">89.17%</td><td style="text-align: right">83.04%</td><td style="text-align: right">84.62%</td><td style="text-align: right">4.21 MB</td></tr>
+<tr><td><code>TW</code> と <code>KW</code></td><td><code>full</code></td><td style="text-align: right">5</td><td style="text-align: right">89.73%</td><td style="text-align: right">83.14%</td><td style="text-align: right">84.89%</td><td style="text-align: right">4.07 MB</td></tr>
+<tr><td><strong><code>TW</code> と <code>KW</code></strong></td><td><strong><code>full</code></strong></td><td style="text-align: right"><strong>10</strong></td><td style="text-align: right">89.91%</td><td style="text-align: right">83.33%</td><td style="text-align: right">85.07%</td><td style="text-align: right">4.45 MB</td></tr>
+<tr><td><code>TW</code> と <code>KW</code></td><td><code>full</code></td><td style="text-align: right">20</td><td style="text-align: right">89.96%</td><td style="text-align: right">83.21%</td><td style="text-align: right">85.18%</td><td style="text-align: right">4.77 MB</td></tr>
+<tr><td><code>TW</code></td><td><code>full</code></td><td style="text-align: right">10</td><td style="text-align: right">89.86%</td><td style="text-align: right">83.32%</td><td style="text-align: right">84.85%</td><td style="text-align: right">4.42 MB</td></tr>
+<tr><td><code>TW</code> と <code>WD1</code></td><td><code>full</code></td><td style="text-align: right">10</td><td style="text-align: right">89.91%</td><td style="text-align: right">83.30%</td><td style="text-align: right">84.93%</td><td style="text-align: right">4.54 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>full</code> は <code>balanced</code> を、BOUN で 0.74 ポイント（SE 0.17）、Kenet で 0.44 ポイント（SE 0.07）上回り、PUD のニュース
+では同じ程度でした。20 エポックでは、Kenet で 0.12 ポイント（SE 0.04）上がり、ほかの 2 つでは上がりませんでした。
+<code>KW1</code> と <code>KW2</code> で、Kenet では 0.22 ポイント（SE 0.04）上がり、ほかの 2 つでは同じ程度でした。</p>
+<p>PUD と Kenet のスコアが低いのは、学習データにほとんどない、またはまったくない種類のテキストだからです。Kenet の
+品詞を付けたのも、Tourism や FrameNet と同じく、BOUN や PUD とは別のチームです。</p>
+<h3 id="ツリーバンク"><a class="header" href="#ツリーバンク">ツリーバンク</a></h3>
+<p>一部のデータだけで学習したときのタグ付き単語 F1 です。2 つのシードの平均です:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>学習に使ったもの</th><th style="text-align: right">BOUN</th><th style="text-align: right">PUD ニュース</th><th style="text-align: right">Kenet</th></tr>
+</thead>
+<tbody>
+<tr><td>BOUN</td><td style="text-align: right">89.76%</td><td style="text-align: right">82.84%</td><td style="text-align: right">83.61%</td></tr>
+<tr><td>BOUN と FrameNet</td><td style="text-align: right">89.88%</td><td style="text-align: right">82.78%</td><td style="text-align: right">84.37%</td></tr>
+<tr><td>BOUN、FrameNet、PUD</td><td style="text-align: right">89.89%</td><td style="text-align: right">83.41%</td><td style="text-align: right">84.46%</td></tr>
+<tr><td>BOUN、FrameNet、Tourism</td><td style="text-align: right">89.99%</td><td style="text-align: right">82.54%</td><td style="text-align: right">85.05%</td></tr>
+<tr><td><strong>4 つすべて</strong></td><td style="text-align: right">89.90%</td><td style="text-align: right">83.29%</td><td style="text-align: right">85.09%</td></tr>
+</tbody>
+</table>
+</div>
+<p>いちばん大きい UD Turkish-Penn は使っていません。Kenet、UD Turkish-GB、UD Turkish-Atis も同じです。元のテキストを
+このように使ってよいかが、はっきりしないためです（<a href="../license.html#トルコ語の学習データcc-by-sa-40-と-cc-by-sa-30">ライセンス</a>を
+参照）。Penn がないので、経済ニュースの語や形は、学習データにわずかしかありません。</p>
+<h2 id="実際の文章"><a class="header" href="#実際の文章">実際の文章</a></h2>
+<p>設定の選択に使っていない、トルコ語版 Wikipedia の段落を、同梱のモデルがどう切るかです。箇所はテキストから
+パターンで探したもので、人の目では確かめていません:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>箇所</th><th style="text-align: right">数</th><th style="text-align: right"><code>turkish.model</code></th><th style="text-align: right"><code>turkish_pos.model</code></th></tr>
+</thead>
+<tbody>
+<tr><td>段落の途中の文末: 記号が語から切れる</td><td style="text-align: right">83,259</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>小文字の語の前の順序数: 1 語のまま</td><td style="text-align: right">2,812</td><td style="text-align: right">98.4%</td><td style="text-align: right">99.1%</td></tr>
+<tr><td><code>Dünya</code>、<code>Lig</code> などの名前の前の順序数: 1 語のまま</td><td style="text-align: right">225</td><td style="text-align: right">96.4%</td><td style="text-align: right">97.8%</td></tr>
+<tr><td>ローマ数字の順序数: 1 語のまま</td><td style="text-align: right">1,713</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>イニシャル: 1 語のまま</td><td style="text-align: right">937</td><td style="text-align: right">98.1%</td><td style="text-align: right">90.7%</td></tr>
+<tr><td><code>vb.</code> など、表にある略語: 1 語のまま</td><td style="text-align: right">8,081</td><td style="text-align: right">100.0%</td><td style="text-align: right">99.8%</td></tr>
+<tr><td>コンマの小数: 1 語のまま</td><td style="text-align: right">556</td><td style="text-align: right">93.7%</td><td style="text-align: right">95.5%</td></tr>
+<tr><td>パーセント: 1 語のまま</td><td style="text-align: right">1,143</td><td style="text-align: right">97.7%</td><td style="text-align: right">98.4%</td></tr>
+<tr><td><code>1939-1945</code> のような範囲: 3 語になる</td><td style="text-align: right">4,246</td><td style="text-align: right">98.1%</td><td style="text-align: right">98.2%</td></tr>
+<tr><td><code>Ankara'dan</code> のような語尾の付いた名前: 1 語のまま</td><td style="text-align: right">68,595</td><td style="text-align: right">99.7%</td><td style="text-align: right">99.7%</td></tr>
+<tr><td><code>Ankara'daki</code> のような名前の後の <code>ki</code>: <code>ki</code> の前だけで切れる</td><td style="text-align: right">2,878</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="学習済みモデル"><a class="header" href="#学習済みモデル">学習済みモデル</a></h2>
+<p>どちらのモデルも、4 つのツリーバンクで学習しています。BOUN には<a href="#略語順序数数">上</a>の文と数を加え（12,723 文。
+一部をつないで 10,035 行）、ほかの 3 つには加えていません（18,618 文、13,993 行）。採点は <code>litsea evaluate</code> の値で、
+空白のトークンは採点に含みません。「規則」は、モデルを使わずに、空白と、句読点や記号の 1 文字ごとに切ったもの
+です（語の中のアポストロフィと、数の中の記号では切りません）。「つないだ行」は、1 行に最大 5 文までつないだ
+ときの <code>turkish.model</code> の単語 F1 です。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>採点に使った文</th><th style="text-align: right">文</th><th style="text-align: right">規則</th><th style="text-align: right"><code>turkish.model</code> の単語 F1</th><th style="text-align: right">つないだ行</th><th style="text-align: right"><code>turkish_pos.model</code> の単語 F1</th><th style="text-align: right">タグ付き単語 F1</th></tr>
+</thead>
+<tbody>
+<tr><td>PUD の Wikipedia（<code>resources/eval/</code> のファイル）</td><td style="text-align: right">500</td><td style="text-align: right">95.75%</td><td style="text-align: right">99.43%</td><td style="text-align: right">99.45%</td><td style="text-align: right">99.57%</td><td style="text-align: right">83.88%</td></tr>
+<tr><td>BOUN の test split</td><td style="text-align: right">979</td><td style="text-align: right">96.37%</td><td style="text-align: right">99.27%</td><td style="text-align: right">99.25%</td><td style="text-align: right">99.33%</td><td style="text-align: right">90.26%</td></tr>
+<tr><td>BOUN の test split、公開されたまま</td><td style="text-align: right">979</td><td style="text-align: right">96.16%</td><td style="text-align: right">97.60%</td><td style="text-align: right">97.57%</td><td style="text-align: right">97.65%</td><td style="text-align: right">88.17%</td></tr>
+</tbody>
+</table>
+</div>
+<p>最初の 2 つは、学習データと同じく切り方を揃えてあります。最後の行は揃えていないので、ツリーバンクがそこだけ
+別の切り方をしている語も、モデルの誤りに数えています。</p>
+<p>空白にも記号にも現れない、字と字の間の境界は、次のとおりです:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>採点に使った文</th><th style="text-align: right">箇所</th><th style="text-align: right"><code>turkish.model</code> の検出</th><th style="text-align: right">正しい割合</th><th style="text-align: right"><code>turkish_pos.model</code> の検出</th><th style="text-align: right">正しい割合</th></tr>
+</thead>
+<tbody>
+<tr><td>PUD の Wikipedia</td><td style="text-align: right">180</td><td style="text-align: right">94%</td><td style="text-align: right">93%</td><td style="text-align: right">94%</td><td style="text-align: right">96%</td></tr>
+<tr><td>BOUN の test split</td><td style="text-align: right">195</td><td style="text-align: right">89%</td><td style="text-align: right">91%</td><td style="text-align: right">89%</td><td style="text-align: right">93%</td></tr>
+</tbody>
+</table>
+</div>
+<p>「検出」は、この箇所のうちモデルが切った割合、「正しい割合」は、モデルが字と字の間で切った箇所のうち、この箇所で
+あるものの割合です。</p>
+<p><code>resources/eval/</code> のファイル（<code>turkish_pud_wiki_test.tsv</code>）は、UD Turkish-PUD の文のうち Wikipedia のものです。
+次のコマンドで、BOUN の test split を作り直し、モデルを採点できます:</p>
+<pre><code class="language-sh">boun=$(bash scripts/corpus/download_udtreebank.sh -l tr -o /tmp)
+litsea corpus convert -l turkish "${boun%-train.conllu}-test.conllu" /tmp/turkish_test.tsv
+litsea evaluate models/turkish.model /tmp/turkish_test.tsv
+litsea evaluate models/turkish_pos.model /tmp/turkish_test.tsv
+</code></pre>
+<h3 id="turkishmodel"><a class="header" href="#turkishmodel">turkish.model</a></h3>
+<ul>
+<li><strong>学習コーパス</strong>: UD Turkish-BOUN と UD Turkish-Tourism の train split、UD Turkish-FrameNet、UD Turkish-PUD の
+ニュース。切り方を揃え、略語のための文を加え、一部の数を変え、一部の文をつないだもの（24,028 行、空白保持 TSV
+コーパス）</li>
+<li><strong>学習オプション</strong>: <code>--tag-free</code>、ベーステンプレートと <code>TW</code>・<code>KW1</code>・<code>KW2</code>、平均化パーセプトロンの学習を
+10 エポック、特徴量ごとに 1 つの重みに集約、剪定なし（9,798 特徴量、知っている語 40,412） –
+<a href="#モデルを作る">モデルを作る</a>を参照</li>
+<li><strong>単語 F1（held-out）</strong>: PUD の Wikipedia で 99.43%（適合率 99.40%、再現率 99.46%）、BOUN で
+99.27%</li>
+<li><strong>境界 F1（held-out）</strong>: PUD の Wikipedia で 99.79%、BOUN で 99.72%</li>
+<li><strong>ファイルサイズ</strong>: 約 682 KB</li>
+</ul>
+<h3 id="turkish_posmodel"><a class="header" href="#turkish_posmodel">turkish_pos.model</a></h3>
+<ul>
+<li><strong>アルゴリズム</strong>: 二段構成の分割と品詞推定</li>
+<li><strong>stage-2 特徴量セット</strong>: <code>full</code>、stage 1 は <code>TW</code>・<code>KW1</code>・<code>KW2</code> あり、10 エポック</li>
+<li><strong>単語 F1（held-out）</strong>: PUD の Wikipedia で 99.57%、BOUN で 99.33%</li>
+<li><strong>タグ付き単語 F1（held-out）</strong>: PUD の Wikipedia で 83.88%、BOUN で 90.26%</li>
+<li><strong>ファイルサイズ</strong>: 約 4.5 MB</li>
+<li><strong>詳細</strong>: <a href="../pre-trained-models.html#turkish_posmodel">事前学習済みモデル</a>を参照</li>
+</ul>
+<p>知っている語を調べるには時間がかかります。<code>resources/kutuk.txt</code> で、モデルの読み込みを除いた命令数は、
+<code>KW1</code> と <code>KW2</code> の特徴量を除いた同じモデルと比べて、<code>turkish.model</code> で 1.45 倍、<code>turkish_pos.model</code> で 1.26 倍です。</p>
+<h2 id="モデルを作る"><a class="header" href="#モデルを作る">モデルを作る</a></h2>
+<p>ツリーバンクから <code>turkish.model</code> と <code>turkish_pos.model</code> を作る手順です。同梱モデルと同じファイルができます。
+1 つのシェルに、上から順に貼り付けてください。後のコマンドは、前のコマンドが設定した変数を使います。
+できるファイルはすべて、git が無視する <code>data/turkish</code> に入ります。
+手順 4 の 2 つの学習は、それぞれ 250 MB と 440 MB ほどのメモリを使います。</p>
+<h3 id="1-litsea-を用意する"><a class="header" href="#1-litsea-を用意する">1. Litsea を用意する</a></h3>
+<p>git、bash、<a href="../getting-started/installation.html#前提条件">Rust</a>が必要です。
+ほかの言語の手順で済ませていれば、ここは飛ばし、clone したディレクトリで続けてください:</p>
+<pre><code class="language-sh">git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+</code></pre>
+<h3 id="2-データを取得する"><a class="header" href="#2-データを取得する">2. データを取得する</a></h3>
+<p>4 つのツリーバンクのリリース r2.19 を取得します:</p>
+<pre><code class="language-sh">boun=$(bash scripts/corpus/download_udtreebank.sh -l tr -o data/turkish)
+framenet=$(bash scripts/corpus/download_udtreebank.sh -l tr-framenet -o data/turkish)
+tourism=$(bash scripts/corpus/download_udtreebank.sh -l tr-tourism -o data/turkish)
+pud=$(bash scripts/corpus/download_udtreebank.sh -l tr-pud -o data/turkish)
+</code></pre>
+<h3 id="3-コーパスを作る"><a class="header" href="#3-コーパスを作る">3. コーパスを作る</a></h3>
+<p><a href="../litsea-cli/corpus.html#corpus-convert"><code>litsea corpus convert -l turkish</code></a> が、語の
+<a href="#切り方を揃える">切り方を揃えます</a>。BOUN では、<a href="../litsea-cli/corpus.html#corpus-augment"><code>litsea corpus augment</code></a> が
+略語のための文を加えて一部の数を変え（<a href="#略語順序数数">略語、順序数、数</a>を参照）、
+<a href="../litsea-cli/corpus.html#corpus-join"><code>litsea corpus join</code></a> が一部の文を 1 行につなぎます。ほかの 3 つは、FrameNet は
+すべての split を、Tourism は train split を、PUD はニュースを使います。PUD の Wikipedia の文は、モデルの採点に使う
+ので入れません:</p>
+<pre><code class="language-sh">litsea corpus convert -l turkish "$boun" data/turkish/boun.tsv
+litsea corpus augment -l turkish data/turkish/boun.tsv data/turkish/augmented.tsv
+litsea corpus join data/turkish/augmented.tsv data/turkish/corpus1.tsv
+awk '/^# sent_id/ { news = / = n/ } news' "$pud" &gt; data/turkish/pud_news.conllu
+litsea corpus convert -l turkish "$(dirname "$framenet")"/*.conllu "$tourism" data/turkish/pud_news.conllu data/turkish/others.tsv
+litsea corpus join data/turkish/others.tsv data/turkish/corpus2.tsv
+</code></pre>
+<h3 id="4-モデルを学習する"><a class="header" href="#4-モデルを学習する">4. モデルを学習する</a></h3>
+<p>1 つ目のコマンドが分割モデルを、2 つ目が品詞も付けるモデルを作ります:</p>
+<pre><code class="language-sh">litsea train -l turkish --epochs 10 --tag-free data/turkish/corpus1.tsv data/turkish/corpus2.tsv data/turkish/turkish.model
+litsea train -l turkish --pos --epochs 10 --stage2-features full data/turkish/corpus1.tsv data/turkish/corpus2.tsv data/turkish/turkish_pos.model
+</code></pre>
+<h3 id="5-テキストを分割する"><a class="header" href="#5-テキストを分割する">5. テキストを分割する</a></h3>
+<p><a href="#使用例">使用例</a>と同じ出力になります:</p>
+<pre><code class="language-sh">echo "Dün evdeki kitabı okuyordum, çok güzeldi." | litsea segment data/turkish/turkish.model
+echo "Dün evdeki kitabı okuyordum, çok güzeldi." | litsea segment data/turkish/turkish_pos.model
+</code></pre>
+<h2 id="学習データのライセンス"><a class="header" href="#学習データのライセンス">学習データのライセンス</a></h2>
+<p>UD Turkish-BOUN、UD Turkish-FrameNet、UD Turkish-Tourism は CC BY-SA 4.0、UD Turkish-PUD は CC BY-SA 3.0 で
+ライセンスされています。BOUN のテキストは Turkish National Corpus のもので、このコーパス自体の規約は読めて
+いません。このリポジトリに入れているのは、PUD の Wikipedia の文だけです。
+<a href="../license.html#トルコ語の学習データcc-by-sa-40-と-cc-by-sa-30">ライセンス</a>を参照してください。</p>
+<h2 id="使用例"><a class="header" href="#使用例">使用例</a></h2>
+<pre><code class="language-sh">echo "Dün evdeki kitabı okuyordum, çok güzeldi." | litsea segment ./models/turkish.model
+# Dün   evde ki   kitabı   okuyordum ,   çok   güzel di .
+
+echo "Dün evdeki kitabı okuyordum, çok güzeldi." | litsea segment ./models/turkish_pos.model
+# Dün/NOUN  /X evde/NOUN ki/PART  /X kitabı/NOUN  /X okuyordum/VERB ,/PUNCT  /X çok/ADV  /X güzel/ADJ di/AUX ./PUNCT
+</code></pre>
+<p><code>güzeldi</code>（美しかった）は 2 語、<code>okuyordum</code>（読んでいた）は 1 語です。</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../language-support/hebrew.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../language-support/romanian.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../language-support/hebrew.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../language-support/romanian.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../mermaid-eefea253.min.js"></script>
+        <script src="../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

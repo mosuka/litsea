@@ -1,0 +1,532 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Polish - Litsea Documentation</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Documentation for Litsea - a compact word segmentation and POS tagging library in Rust">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-63300a29.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-cebdb798.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/src/language-support/polish.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="polish"><a class="header" href="#polish">Polish</a></h1>
+<p>Litsea supports Polish word segmentation and POS tagging, trained on NKJP1M-SGJP, the part of the
+National Corpus of Polish that was tagged by hand (issue #464). The language is <code>Language::Polish</code>, named
+<code>polish</code> or, by its ISO 639-1 code, <code>pl</code>.</p>
+<p>Polish is written with spaces between words. Splitting at spaces and punctuation finds 98.6% of the words in
+news. What a space does not show is the ending of a verb, which is a word of its own: <code>zrobiłem</code> (I did) is
+<code>zrobił</code> and <code>em</code>, while <code>oddziałem</code> (by a department), with the same last letters, is one word. Besides
+these, the models add the tags.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Data</th><th>Text</th><th style="text-align: right">Words</th><th>Use</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="https://zil.ipipan.waw.pl/NKJP1M-SGJP">NKJP1M-SGJP</a>, version of March 1, 2026</td><td>Samples of books, newspapers, magazines, speech and the web</td><td style="text-align: right">1,127,076</td><td>Training</td></tr>
+<tr><td>The same, 194 of its 3,889 texts</td><td>The same</td><td style="text-align: right">70,480</td><td>Test</td></tr>
+<tr><td>UD Polish-PUD r2.19, news</td><td>500 sentences</td><td style="text-align: right">8,820</td><td>Choice of the settings</td></tr>
+<tr><td>UD Polish-PUD r2.19, Wikipedia</td><td>500 sentences</td><td style="text-align: right">9,563</td><td>Test, in <code>resources/eval/</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Universal Dependencies has two larger treebanks of modern Polish. UD Polish-PDB is licensed for non-commercial
+use only and UD Polish-LFG under the GNU GPL, so neither is used. UD Polish-MPDT has text of the 17th and 18th
+centuries.</p>
+<h2 id="what-is-a-word"><a class="header" href="#what-is-a-word">What Is a Word</a></h2>
+<p>The words are those of NKJP1M-SGJP, which UD Polish-PUD also has but for times:</p>
+<ul>
+<li>The <strong>ending for the person</strong> of a verb in the past tense is a word: <code>zrobił</code> <code>em</code> (I did, said by a man),
+<code>zrobiła</code> <code>m</code> (the same, said by a woman), <code>zrobili</code> <code>śmy</code> (we did). So is the same ending after another word:
+<code>gdyby</code> <code>m</code> (if I), <code>że</code> <code>ś</code> (that you).</li>
+<li><strong><code>by</code></strong> after a verb is a word: <code>był</code> <code>by</code> (would be), <code>chciał</code> <code>by</code> <code>m</code> (I would like).</li>
+<li><strong>Other short endings</strong> stay in their word: <code>doń</code> (to him), <code>cóż</code> (what).</li>
+<li>A <strong>hyphen</strong> is a word between two words that stand on their own, and is not one in a name or a number with
+letters: <code>Kowalska</code> <code>-</code> <code>Nowak</code>, <code>klub</code> <code>-</code> <code>kawiarnia</code> (a club and café), but <code>F-16</code>, <code>al-Bahari</code>.</li>
+<li>The <strong>period</strong> of an abbreviation is a word, as at the end of a sentence: <code>np</code> <code>.</code> (for example), <code>ul</code> <code>.</code>
+(street). The periods inside one belong to it: <code>n.e</code> <code>.</code> (AD). Three periods in a row are one word.</li>
+<li>A <strong>number</strong> is one word with its decimals: <code>2,5</code>. With a space before the thousands it is two words:
+<code>12</code> <code>500</code>.</li>
+<li>A <strong>time</strong>, a <strong>date</strong> and a <strong>range</strong> are cut at their marks: <code>12</code> <code>:</code> <code>30</code>, <code>15</code> <code>.</code> <code>03</code> <code>.</code> <code>2010</code>,
+<code>1939</code> <code>–</code> <code>1945</code>.</li>
+</ul>
+<h2 id="tags"><a class="header" href="#tags">Tags</a></h2>
+<p>NKJP1M-SGJP has a tag set of its own, which is also in the fifth column of the UD treebanks of Polish.
+<code>scripts/corpus/corpus_nkjp.py</code> turns it into the 17 tags of UD by rules. On the news of PUD, the rules give
+99.42% of the words the tag of the treebank. Where the two differ in the tag of the same use, the corpus gets
+that of PUD:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Words</th><th>Tag</th></tr>
+</thead>
+<tbody>
+<tr><td>The ending of a verb, <code>by</code>, and all forms of <code>być</code> (to be)</td><td><code>AUX</code></td></tr>
+<tr><td><code>zostać</code> with a passive participle (was elected)</td><td><code>AUX</code></td></tr>
+<tr><td><code>zostać</code> without one (become, remain)</td><td><code>VERB</code></td></tr>
+<tr><td>A passive or an active participle: <code>wybrany</code>, <code>idący</code></td><td><code>ADJ</code></td></tr>
+<tr><td><code>jako</code> (as), <code>niż</code> (than), <code>gdy</code> (when)</td><td><code>SCONJ</code></td></tr>
+<tr><td><code>jednak</code> (however)</td><td><code>PART</code></td></tr>
+<tr><td><code>kilka</code> (a few), <code>wiele</code> (many)</td><td><code>DET</code></td></tr>
+<tr><td>A number in digits</td><td><code>NUM</code></td></tr>
+<tr><td>A Roman numeral</td><td><code>ADJ</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>UD Polish-PUD has <code>ADJ</code> for the number of a year or a day. <code>litsea corpus convert -l polish</code> gives it <code>NUM</code>, as
+in the training data.</p>
+<h2 id="added-sentences"><a class="header" href="#added-sentences">Added Sentences</a></h2>
+<p><a href="../litsea-cli/corpus.html#corpus-augment"><code>litsea corpus augment -l polish</code></a> changes and adds what the corpus
+has too rarely.</p>
+<h3 id="verbs-with-an-ending-and-words-that-look-like-one"><a class="header" href="#verbs-with-an-ending-and-words-that-look-like-one">Verbs with an ending, and words that look like one</a></h3>
+<p>NKJP1M-SGJP has <code>oddziałem</code> twice, and a model trained on it alone cut it. It has most of such words in other
+forms, which tell how this one is written. So pieces of its sentences are added with these words in the place of
+others:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Words</th><th>Made of</th><th>Number of words</th></tr>
+</thead>
+<tbody>
+<tr><td>Nouns in <code>-łem</code>, <code>-lem</code>, <code>-liści</code> and <code>-liście</code></td><td><code>oddziału</code> gives <code>oddziałem</code>, <code>specjalistów</code> gives <code>specjaliści</code></td><td>One word</td></tr>
+<tr><td>Verbs in the present tense in <code>-łam</code> and <code>-lam</code></td><td><code>działają</code> (they act), <code>działasz</code> (you act) or <code>działamy</code> (we act) gives <code>działam</code> (I act)</td><td>One word</td></tr>
+<tr><td>Words in <code>-las</code>, <code>-łas</code> and <code>-les</code></td><td><code>atlas</code>, <code>Charles</code>, as the corpus has them: text without diacritics has <code>bylas</code> for <code>byłaś</code> (you were)</td><td>One word</td></tr>
+<tr><td>Verbs in the past tense</td><td><code>usiadł</code> gives <code>usiadłem</code> (I sat down) and <code>usiadłeś</code> (you sat down), <code>była</code> gives <code>byłam</code> and <code>byłaś</code>, <code>byli</code> gives <code>byliście</code></td><td>Two words</td></tr>
+<tr><td>Other words with an ending</td><td><code>żebyś</code>, <code>powinniście</code>, as the corpus has them, and with a capital letter</td><td>Two words or more</td></tr>
+</tbody>
+</table>
+</div>
+<p>Each kind needs the others. With the nouns alone, models left <code>usiadłem</code> whole, like <code>kowadłem</code> (with an anvil). With
+the verbs in the past tense as well, they still cut <code>działam</code>.</p>
+<p>To count both errors, the words of the Polish Wikipedia, 1.7 million in 31,291 paragraphs, were looked up in the
+SGJP dictionary. It was only used for counting. Nothing of it is in the models. The Wikipedia has few verbs with
+an ending, so the forms that SGJP has of the words in these paragraphs were put in eight short sentences, too:
+101,575 verbs with an ending, and 1,970 words that only end like one. Each counts as often as its word is in
+the text, in any form. Means of two orders of the training data, segmentation models:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Templates</th><th>Added sentences</th><th style="text-align: right">Words of the text cut wrongly</th><th style="text-align: right">Verbs with an ending cut</th><th style="text-align: right">Those in <code>-ście</code> cut</th><th style="text-align: right">Words that end like one left whole</th><th style="text-align: right">Model size</th></tr>
+</thead>
+<tbody>
+<tr><td><code>TW</code></td><td>No</td><td style="text-align: right">761</td><td style="text-align: right">97.4%</td><td style="text-align: right">49.8%</td><td style="text-align: right">88.2%</td><td style="text-align: right">0.40 MB</td></tr>
+<tr><td><code>TW</code></td><td>Yes</td><td style="text-align: right">872</td><td style="text-align: right">97.5%</td><td style="text-align: right">99.7%</td><td style="text-align: right">91.4%</td><td style="text-align: right">0.49 MB</td></tr>
+<tr><td><code>TW</code> and <code>WD1</code></td><td>No</td><td style="text-align: right">474</td><td style="text-align: right">97.6%</td><td style="text-align: right">51.5%</td><td style="text-align: right">90.8%</td><td style="text-align: right">0.52 MB</td></tr>
+<tr><td><strong><code>TW</code> and <code>WD1</code></strong></td><td><strong>Yes</strong></td><td style="text-align: right"><strong>313</strong></td><td style="text-align: right"><strong>99.8%</strong></td><td style="text-align: right"><strong>99.8%</strong></td><td style="text-align: right"><strong>98.5%</strong></td><td style="text-align: right"><strong>0.96 MB</strong></td></tr>
+</tbody>
+</table>
+</div>
+<p>Without diacritics, the models with both cut 99.3% of the verbs with an ending, and leave 99.0% of the others whole. <code>WD1</code>
+lets the model see a whole word (see <a href="../algorithm/feature-extraction.html#language-specific-features">Feature
+Extraction</a>).</p>
+<h3 id="hyphens-units-years-other-scripts-and-numbers"><a class="header" href="#hyphens-units-years-other-scripts-and-numbers">Hyphens, units, years, other scripts and numbers</a></h3>
+<ul>
+<li><strong>Words with a hyphen</strong>: two names (three words), <code>F-16</code> and <code>al-Bahari</code> (one word), two acronyms, two nouns, and
+keys such as <code>C-dur</code>.</li>
+<li><strong>Units</strong> with a small digit: <code>12 km²</code>, <code>3,5 W/m²</code>.</li>
+<li><strong>Years</strong> of an era: <code>44 r. p.n.e.</code> (44 BC), <code>120 n.e.</code> (AD 120).</li>
+<li><strong>Words of other scripts</strong>: <code>Сергей</code>, <code>Δημήτρης</code>, made of letters in no order. They stay one word.</li>
+<li><strong>Numbers</strong>: 0.4 of the integers of up to four digits get decimals or a space and the thousands, or become a
+range, a time or a date.</li>
+<li><strong>No-break spaces</strong> in 0.1 of the lines, after a word of one letter, a number and a period: <code>w Warszawie</code>.</li>
+</ul>
+<h3 id="capital-letters"><a class="header" href="#capital-letters">Capital letters</a></h3>
+<p>NKJP1M-SGJP has hardly any line in capital letters. There are pieces of sentences now with a word with an ending,
+with one that looks like it, and with a word that ends like an ending (<code>COŚ</code>, something). Of the 20,000 most frequent
+strings of letters in the training data, 272 are two words or more. Of these in capital letters, with nothing else in
+the line (<code>MIAŁEM</code>, I had), segmentation models cut 6% without the added sentences and 92% with them. Of the
+19,728 others, 99.9% stay whole.</p>
+<h3 id="text-without-diacritics"><a class="header" href="#text-without-diacritics">Text without diacritics</a></h3>
+<p>Polish is often typed without <code>ą</code>, <code>ł</code> and the like. Every line with such a letter is in the corpus a second time
+without them. Tagged Word F1 on the news of PUD as they are, and with these letters replaced:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Copies in the training data</th><th style="text-align: right">As they are</th><th style="text-align: right">Without diacritics</th><th style="text-align: right">Model size</th></tr>
+</thead>
+<tbody>
+<tr><td>None</td><td style="text-align: right">96.07%</td><td style="text-align: right">82.50%</td><td style="text-align: right">10.4 MB</td></tr>
+<tr><td>Of a quarter of the lines</td><td style="text-align: right">96.10%</td><td style="text-align: right">94.24%</td><td style="text-align: right">12.3 MB</td></tr>
+<tr><td>Of half of the lines</td><td style="text-align: right">96.09%</td><td style="text-align: right">95.15%</td><td style="text-align: right">13.3 MB</td></tr>
+<tr><td><strong>Of every line</strong></td><td style="text-align: right"><strong>96.18%</strong></td><td style="text-align: right"><strong>95.82%</strong></td><td style="text-align: right"><strong>14.8 MB</strong></td></tr>
+</tbody>
+</table>
+</div>
+<p>These numbers are of one model each, before the other sentences were added.</p>
+<h2 id="errors-that-are-left"><a class="header" href="#errors-that-are-left">Errors That Are Left</a></h2>
+<ul>
+<li><strong>Words that the training data does not have</strong> are 8.6% of the words in the news of PUD. 14% of them get a wrong
+tag, and 3% of the others.</li>
+<li><strong><code>być</code></strong> (to be) is always <code>AUX</code>. NKJP1M-SGJP has one tag for it, while PUD has <code>VERB</code> where it means that
+something is there: <code>W domu jest kot</code> (there is a cat in the house). That is every tenth of the wrong tags on the
+news. The next ones are between nouns, adjectives and names.</li>
+<li><strong>Whole words cut like a verb with an ending</strong>: nouns in <code>-liści</code> that the training data has in no form, <code>ideali</code> <code>ści</code>
+for <code>idealiści</code> (idealists), verbs in the present tense that it hardly has, <code>rozsyła</code> <code>m</code> for <code>rozsyłam</code> (I send out),
+and foreign names, <code>Julien</code> <code>em</code> and <code>Dougla</code> <code>s</code>. In 2.4 million words of the Wikipedia that the settings were not
+chosen on, <code>polish.model</code> cut 494 words wrongly, and <code>polish_pos.model</code> 495 (before issue #591; the present models
+cut 0.03% of the words of such text in another way). About half of these end in <code>-s</code>, which
+is how the ending <code>-ś</code> is written in text without diacritics. Of the forms in SGJP of the words there, both
+cut at least 99.8% of the verbs with an ending, and leave 98.8% of the words that end like one whole. A <a href="#user-dictionary">user
+dictionary</a> keeps a word whole.</li>
+<li><strong>Verbs with an ending in text without diacritics</strong>: both models cut at least 98.5% of them, but <code>polish_pos.model</code>
+cuts only 89% of those in <code>-łaś</code> (<code>bylas</code>), and <code>polish.model</code> 96%.</li>
+<li><strong>A period before the thousands</strong>: <code>1.500</code> is cut at it in 85 to 90% of the places. The corpus cuts <code>12.50</code> there,
+a time or the number of a section, and has more of these. With a space, <code>1 500</code> is two words everywhere.</li>
+<li><strong>Web and e-mail addresses</strong> are cut at some of their marks: <code>https</code> <code>://example.pl/pomoc</code>, <code>k_lis</code> <code>@</code>
+<code>example.net</code>. <code>www.example.pl</code> is one word.</li>
+<li><strong>A verb in capital letters</strong> keeps its ending in 8 to 11% of the cases where nothing else is in the line.</li>
+</ul>
+<h2 id="character-types"><a class="header" href="#character-types">Character Types</a></h2>
+<p>Polish uses the seven codes of French (<code>latin_char_type_id</code>): <code>ą</code>, <code>ł</code> and <code>ż</code> have the type of the lowercase
+letters. See <a href="french.html#character-types">French</a>.</p>
+<h2 id="user-dictionary"><a class="header" href="#user-dictionary">User Dictionary</a></h2>
+<p>A word of the <a href="../litsea-cli/segment.html#user-dictionary---user-words">user dictionary</a> applies where it is
+the whole string between two spaces or marks, as in English. So a noun that a model cuts stays whole if it is
+registered, each form of it on its own: with <code>idealiści</code> in it, <code>To są idealiści</code> (they are idealists)
+has three words. A registered verb such as <code>zrobiłem</code> becomes one word, too.
+The hyphen is a mark: with <code>Nowak</code> registered, it is also found in <code>Kowalska-Nowak</code>.</p>
+<h2 id="how-the-settings-were-chosen"><a class="header" href="#how-the-settings-were-chosen">How the Settings Were Chosen</a></h2>
+<p>The settings were chosen on the news of PUD and on 788 paragraphs of NKJP1M-SGJP that were kept out of the
+training data. Means of two orders of the training data, Tagged Word F1:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th style="text-align: right">Epochs</th><th>Stage-2 features</th><th style="text-align: right">NKJP1M-SGJP</th><th style="text-align: right">PUD, news</th><th style="text-align: right">Model size</th></tr>
+</thead>
+<tbody>
+<tr><td style="text-align: right"><strong>10</strong></td><td><strong><code>full</code></strong></td><td style="text-align: right"><strong>96.35%</strong></td><td style="text-align: right"><strong>95.97%</strong></td><td style="text-align: right"><strong>16.8 MB</strong></td></tr>
+<tr><td style="text-align: right">5</td><td><code>full</code></td><td style="text-align: right">96.30%</td><td style="text-align: right">95.88%</td><td style="text-align: right">15.5 MB</td></tr>
+<tr><td style="text-align: right">20</td><td><code>full</code></td><td style="text-align: right">96.37%</td><td style="text-align: right">96.01%</td><td style="text-align: right">17.8 MB</td></tr>
+<tr><td style="text-align: right">10</td><td><code>balanced</code></td><td style="text-align: right">95.59%</td><td style="text-align: right">95.18%</td><td style="text-align: right">16.4 MB</td></tr>
+<tr><td style="text-align: right">10</td><td><code>fast</code></td><td style="text-align: right">95.55%</td><td style="text-align: right">95.18%</td><td style="text-align: right">16.5 MB</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>Without <code>--tag-free</code></strong>: the segmentation models of the other languages with spaces are trained with it, without
+the features that read the boundaries decided before. In Polish, such a model cut on one side of a hyphen
+only in about 610 places of the Wikipedia above (<code>Iwano-</code> <code>Frankiwsk</code>), and on one side of a slash in about 100.
+Without the option there was one at most. This takes 15% more instructions. The Word F1 differs by 0.02 points at most.</li>
+<li><strong><code>KW1</code> and <code>KW2</code></strong> (known words, as for Hebrew) instead of <code>WD1</code> cut 826 words wrongly where <code>WD1</code> cut 313, most of
+them foreign names, and 97.8% of the verbs with an ending where <code>WD1</code> cut 99.8%. The model was 2.5 times as large.</li>
+<li><strong><code>QW</code> and <code>WC</code></strong> changed the Tagged Word F1 by 0.05 points at most.</li>
+<li><strong>News of PUD in the training data</strong>: half of them raised the Tagged Word F1 on the other half by 0.05 points
+at most. They are not used, so all training data are under CC BY 4.0.</li>
+</ul>
+<h2 id="pre-trained-models"><a class="header" href="#pre-trained-models">Pre-trained Models</a></h2>
+<p>Both models are trained on the sentences above. They are scored with <code>litsea evaluate</code>, space tokens excluded
+from scoring. “Rule” splits without a model: at spaces, around each mark and between a letter and a digit, but
+not at a period or a comma inside a number. “Joined” is the Word F1 of <code>polish.model</code> with up to five sentences
+or paragraphs per line.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Test data</th><th style="text-align: right">Sentences</th><th style="text-align: right">Rule</th><th style="text-align: right"><code>polish.model</code> Word F1</th><th style="text-align: right">Joined</th><th style="text-align: right"><code>polish_pos.model</code> Word F1</th><th style="text-align: right">Tagged Word F1</th></tr>
+</thead>
+<tbody>
+<tr><td>UD Polish-PUD, Wikipedia</td><td style="text-align: right">500</td><td style="text-align: right">99.04%</td><td style="text-align: right">99.87%</td><td style="text-align: right">99.87%</td><td style="text-align: right">99.86%</td><td style="text-align: right">95.81%</td></tr>
+<tr><td>NKJP1M-SGJP, texts held out (paragraphs)</td><td style="text-align: right">1,082</td><td style="text-align: right">97.99%</td><td style="text-align: right">99.90%</td><td style="text-align: right">99.90%</td><td style="text-align: right">99.90%</td><td style="text-align: right">96.73%</td></tr>
+</tbody>
+</table>
+</div>
+<p>The file of the first row is <code>resources/eval/polish_pud_wiki_test.tsv</code>. None of its sentences is in the training
+data. The second file has words and tags by the same hands as the training data, hence its better numbers. It is
+not in this repository. Steps 2 and 3 of <a href="#build-the-models">Build the Models</a> make it, and this scores a model
+on it:</p>
+<pre><code class="language-sh">litsea evaluate models/polish_pos.model data/polish/nkjp_test.tsv
+</code></pre>
+<h3 id="polishmodel"><a class="header" href="#polishmodel">polish.model</a></h3>
+<ul>
+<li><strong>Training corpus</strong>: NKJP1M-SGJP without 194 of its texts, with sentences added and a copy of each line
+without diacritics (110,674 lines, space-preserving TSV corpus)</li>
+<li><strong>Training options</strong>: the base templates, <code>TW</code> and <code>WD1</code>, 20 epochs of Averaged Perceptron training, collapsed
+to one weight per feature, not tag-free, not pruned (31,952 features) – see <a href="#build-the-models">Build the
+Models</a></li>
+<li><strong>Word F1 (held-out)</strong>: 99.87% on the Wikipedia sentences of PUD (precision 99.85%, recall 99.90%)</li>
+<li><strong>Boundary F1 (held-out)</strong>: 99.94%</li>
+<li><strong>File size</strong>: ~974 KB</li>
+</ul>
+<h3 id="polish_posmodel"><a class="header" href="#polish_posmodel">polish_pos.model</a></h3>
+<ul>
+<li><strong>Algorithm</strong>: two-stage segmentation + POS tagging</li>
+<li><strong>Stage-2 feature set</strong>: <code>full</code>, stage 1 with <code>TW</code> and <code>WD1</code>, 10 epochs</li>
+<li><strong>Word F1 (held-out)</strong>: 99.86% on the Wikipedia sentences of PUD</li>
+<li><strong>Tagged Word F1 (held-out)</strong>: 95.81%</li>
+<li><strong>File size</strong>: ~17.3 MB</li>
+<li><strong>Details</strong>: see <a href="../pre-trained-models.html#polish_posmodel">Pre-trained Models</a></li>
+</ul>
+<h2 id="build-the-models"><a class="header" href="#build-the-models">Build the Models</a></h2>
+<p>These steps make <code>polish.model</code> and <code>polish_pos.model</code>, the same files as the bundled ones. Paste the commands into
+one shell, from the top: later ones use the variables that earlier ones set. All the files they make go to
+<code>data/polish</code>, which git ignores. The two trainings of step 4 use about 3.2 GB and 3.7 GB of memory.</p>
+<h3 id="1-get-litsea"><a class="header" href="#1-get-litsea">1. Get Litsea</a></h3>
+<p>You need git, bash, Python 3 and <a href="../getting-started/installation.html#prerequisites">Rust</a>.
+If you have done this for another language, skip it and go on in the directory
+of your clone:</p>
+<pre><code class="language-sh">git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+</code></pre>
+<h3 id="2-fetch-the-data"><a class="header" href="#2-fetch-the-data">2. Fetch the Data</a></h3>
+<p>This fetches the archive of NKJP1M-SGJP (56 MB) and checks that it is the one the models were trained on:</p>
+<pre><code class="language-sh">mkdir -p data/polish
+nkjp=$(bash scripts/corpus/download_nkjp.sh -o data/polish)
+</code></pre>
+<h3 id="3-make-the-corpus"><a class="header" href="#3-make-the-corpus">3. Make the Corpus</a></h3>
+<p>The script gives the words the tags of UD and keeps one text of 20 apart.
+<a href="../litsea-cli/corpus.html#corpus-augment"><code>litsea corpus augment</code></a> adds the sentences <a href="#added-sentences">above</a>:</p>
+<pre><code class="language-sh">python3 scripts/corpus/corpus_nkjp.py --test data/polish/nkjp_test.tsv "$nkjp" data/polish/sentences.tsv
+litsea corpus augment -l polish data/polish/sentences.tsv data/polish/corpus.tsv
+</code></pre>
+<h3 id="4-train-the-models"><a class="header" href="#4-train-the-models">4. Train the Models</a></h3>
+<p>The first command makes the segmentation model, the second the model that also
+tags the words:</p>
+<pre><code class="language-sh">litsea train -l polish --epochs 20 data/polish/corpus.tsv data/polish/polish.model
+litsea train -l polish --pos --epochs 10 --stage2-features full data/polish/corpus.tsv data/polish/polish_pos.model
+</code></pre>
+<h3 id="5-segment-a-text"><a class="header" href="#5-segment-a-text">5. Segment a Text</a></h3>
+<p>The output is that of the <a href="#example">Example</a>:</p>
+<pre><code class="language-sh">echo "Kupiłem książkę przed oddziałem banku i chciałbym ją przeczytać." | litsea segment data/polish/polish.model
+echo "Kupiłem książkę przed oddziałem banku i chciałbym ją przeczytać." | litsea segment data/polish/polish_pos.model
+</code></pre>
+<h2 id="license-of-the-training-data"><a class="header" href="#license-of-the-training-data">License of the Training Data</a></h2>
+<p>NKJP1M-SGJP is licensed under CC BY 4.0. Its text is by many authors and publishers, and is not in this
+repository. See <a href="../license.html#polish-training-data-cc-by-40">License</a>.</p>
+<h2 id="example"><a class="header" href="#example">Example</a></h2>
+<pre><code class="language-sh">echo "Kupiłem książkę przed oddziałem banku i chciałbym ją przeczytać." | litsea segment ./models/polish.model
+# Kupił em   książkę   przed   oddziałem   banku   i   chciał by m   ją   przeczytać .
+
+echo "Kupiłem książkę przed oddziałem banku i chciałbym ją przeczytać." | litsea segment ./models/polish_pos.model
+# Kupił/VERB em/AUX  /X książkę/NOUN  /X przed/ADP  /X oddziałem/NOUN  /X banku/NOUN  /X i/CCONJ  /X chciał/VERB by/AUX m/AUX  /X ją/PRON  /X przeczytać/VERB ./PUNCT
+</code></pre>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../language-support/marathi.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../language-support/adding-a-new-language.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../language-support/marathi.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../language-support/adding-a-new-language.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../mermaid-eefea253.min.js"></script>
+        <script src="../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

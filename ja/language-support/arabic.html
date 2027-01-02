@@ -1,0 +1,575 @@
+<!DOCTYPE HTML>
+<html lang="ja" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>アラビア語 - Litsea ドキュメント</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Litsea - Rust製コンパクト単語分割・品詞推定ライブラリのドキュメント">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../css/general-e96d0476.css">
+        <link rel="stylesheet" href="../css/chrome-d279d366.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../searchindex-6714bbab.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-7c8b1a49.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Litsea ドキュメント</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/mosuka/litsea/edit/main/docs/ja/src/language-support/arabic.md" title="Suggest an edit" aria-label="Suggest an edit" rel="edit">
+                            <span class=fa-svg id="git-edit-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M421.7 220.3l-11.3 11.3-22.6 22.6-205 205c-6.6 6.6-14.8 11.5-23.8 14.1L30.8 511c-8.4 2.5-17.5 .2-23.7-6.1S-1.5 489.7 1 481.2L38.7 353.1c2.6-9 7.5-17.2 14.1-23.8l205-205 22.6-22.6 11.3-11.3 33.9 33.9 62.1 62.1 33.9 33.9zM96 353.9l-9.3 9.3c-.9 .9-1.6 2.1-2 3.4l-25.3 86 86-25.3c1.3-.4 2.5-1.1 3.4-2l9.3-9.3H112c-8.8 0-16-7.2-16-16V353.9zM453.3 19.3l39.4 39.4c25 25 25 65.5 0 90.5l-14.5 14.5-22.6 22.6-11.3 11.3-33.9-33.9-62.1-62.1L314.3 67.7l11.3-11.3 22.6-22.6 14.5-14.5c25-25 65.5-25 90.5 0z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="アラビア語"><a class="header" href="#アラビア語">アラビア語</a></h1>
+<p>Litsea はアラビア語（العربية）の単語分割と品詞推定に対応しています。学習データは、Universal Dependencies
+r2.19 の UD Arabic-PUD のニュースと、言語モデルで語に切って品詞を付けたアラビア語版 Wikipedia と Tatoeba の文です
+（issue #540）。言語は <code>Language::Arabic</code> で、名前は <code>arabic</code>、ISO 639-1 コードの <code>ar</code> でも指定できます。モデルは
+現代標準アラビア語のためのものです。方言のテキストで、用途を問わず使えるものは見つかりませんでした。</p>
+<p>アラビア語は右から左へ、語の間に空白を入れて書きます。ただし、「そして」、一部の前置詞、語の後の代名詞は、その語に
+続けて書きます。<code>وبكتابه</code>（そして彼の本で）は、<code>و</code>（そして）、<code>ب</code>（〜で）、<code>كتاب</code>（本）、<code>ه</code>（彼の）です。ツリーバンクの
+ニュースを空白と記号だけで切ると、単語 F1 は 80.15% です。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>学習データ</th><th style="text-align: right">行</th><th style="text-align: right">語</th><th>語の切り方と品詞</th></tr>
+</thead>
+<tbody>
+<tr><td>UD Arabic-PUD のニュースの 500 文</td><td style="text-align: right">500</td><td style="text-align: right">10,015</td><td>人手</td></tr>
+<tr><td>アラビア語版 Wikipedia の 10,000 文と 1,000 個の見出し</td><td style="text-align: right">11,000</td><td style="text-align: right">305,980</td><td><a href="#品詞を付けた文">言語モデル</a></td></tr>
+<tr><td>Tatoeba の会話の 5,000 文</td><td style="text-align: right">5,000</td><td style="text-align: right">40,970</td><td>同じ言語モデル</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="何を-1-語とするか"><a class="header" href="#何を-1-語とするか">何を 1 語とするか</a></h2>
+<p>モデルの切り方は、ツリーバンクに合わせています:</p>
+<ul>
+<li><strong>接続詞</strong>の <code>و</code> と <code>ف</code>、<strong>前置詞</strong>の <code>ب</code>、<code>ل</code>、<code>ك</code>、未来を表す <code>س</code> は、それぞれ 1 語です: <code>وقال</code>（そして彼は
+言った）は <code>و</code> と <code>قال</code>、<code>سيكتب</code>（彼は書くだろう）は <code>س</code> と <code>يكتب</code></li>
+<li><strong>語の後の代名詞</strong>は 1 語です: <code>بيته</code>（彼の家）は <code>بيت</code> と <code>ه</code>、<code>إنه</code>（彼が〜だと）は <code>إن</code> と <code>ه</code>、<code>لهم</code>
+（彼らに）は <code>ل</code> と <code>هم</code></li>
+<li><strong>冠詞</strong>の <code>ال</code> は、語から切り離しません: <code>والكتاب</code>（そしてその本）は <code>و</code> と <code>الكتاب</code></li>
+<li>動詞と名詞の<strong>語尾</strong>は、語の一部です: <code>كتبوا</code>、<code>كتابان</code></li>
+<li><strong>文字は、書かれたまま</strong>です。冠詞は <code>ل</code> の後でアリフを失いますが、補いません。<code>للسلطة</code>（当局に）は <code>ل</code> と
+<code>لسلطة</code> で、<code>السلطة</code> にはなりません。同じように、<code>سيارته</code>（彼の車）は <code>سيارت</code> と <code>ه</code> で、<code>سيارة</code> にはなりません</li>
+<li><code>بما</code>（〜によって）は <code>ب</code> と <code>ما</code> の 2 語ですが、<code>فيما</code>（〜の間に）と <code>مما</code>（〜から）は 1 語です</li>
+<li><strong>記号</strong>は 1 語です: <code>،</code>、<code>؟</code>、<code>«</code>、<code>/</code>、<code>%</code>。3 つのピリオド（<code>...</code>）は、合わせて 1 語です。範囲や日付の
+記号も 1 語です: <code>2018-2019</code>、<code>22/3/2005</code></li>
+<li><strong>数</strong>は、中の記号も含めて 1 語です: <code>1.5</code>、<code>50,000</code>、<code>11:38</code>。続けて書いたものは別の語です: <code>الـ84</code> の冠詞、
+<code>بـ25</code> の前置詞、<code>1973م</code> の紀元</li>
+<li><strong>略語</strong>は、ピリオドも含めて 1 語です: <code>د.</code>（博士）、<code>ق.م.</code>（紀元前）。行末では、最後のピリオドは文の終わりとして
+別の語になります</li>
+</ul>
+<h2 id="切り方を揃える"><a class="header" href="#切り方を揃える">切り方を揃える</a></h2>
+<p>UD Arabic-PUD には、2 通りに切られた形があります。<code>litsea corpus convert -l arabic</code> は、これを上の切り方に揃えます。
+ニュースの 500 文のうち 11 文が変わります。</p>
+<p>アラビア語で最大のツリーバンク UD Arabic-PADT も、ほとんど同じように切ります。このツリーバンクのライセンス
+（CC BY-NC-SA）は商用利用を認めておらず、BAREC のツリーバンクは、テキストの権利がはっきりしません。どちらも、
+切り方を比べるために読み、その一部の文でモデルを採点しましたが、学習には使っていません。</p>
+<h2 id="続けて書く語"><a class="header" href="#続けて書く語">続けて書く語</a></h2>
+<p>学習データでは、空白か記号で区切られた文字列 261,839 のうち、47,299 が 2 語以上です（2 語が 44,204、
+3 語が 3,065、4 語が 30）。ほかの語に続けて書く語は、次のとおりです:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>語の前</th><th style="text-align: right">箇所</th><th>語の後</th><th style="text-align: right">箇所</th></tr>
+</thead>
+<tbody>
+<tr><td><code>و</code></td><td style="text-align: right">17,565</td><td><code>ه</code></td><td style="text-align: right">6,536</td></tr>
+<tr><td><code>ب</code></td><td style="text-align: right">8,546</td><td><code>ها</code></td><td style="text-align: right">4,861</td></tr>
+<tr><td><code>ل</code></td><td style="text-align: right">8,295</td><td><code>هم</code></td><td style="text-align: right">1,181</td></tr>
+<tr><td><code>ف</code></td><td style="text-align: right">1,209</td><td><code>ي</code></td><td style="text-align: right">694</td></tr>
+<tr><td><code>ك</code></td><td style="text-align: right">527</td><td><code>ك</code></td><td style="text-align: right">691</td></tr>
+<tr><td><code>س</code></td><td style="text-align: right">444</td><td><code>نا</code></td><td style="text-align: right">316</td></tr>
+</tbody>
+</table>
+</div>
+<p>先頭の文字がこうした語かどうかは、残りが語かどうかで決まります。<code>وصل</code>（彼は着いた）は 1 語で、<code>وقال</code> は 2 語です。
+そこで、アラビア語は<a href="hebrew.html#知っている語">ヘブライ語</a>のテンプレートを使います。<code>KW1</code> と <code>KW2</code> は、文字列の部分が
+知っている語かどうかを調べるもので、モデルは学習データの語を持っています（<code>arabic.model</code> では 57,300 語）。</p>
+<h2 id="品詞を付けた文"><a class="header" href="#品詞を付けた文">品詞を付けた文</a></h2>
+<p>500 文には、別のニュースの語の 32.3% がなく、500 文だけで学習したモデルのタグ付き単語 F1 は
+85.53% です。用途を問わず使えるアラビア語のツリーバンクは、ほかにありません。そこで、<code>resources/train/</code> の
+2 つのファイルを、<code>scripts/corpus/corpus_arabic.py</code> で作りました:</p>
+<ol>
+<li><strong>選ぶ</strong>: 2026 年 12 月 1 日のアラビア語版 Wikipedia の 188,295 文から、10,000 文を選びます。先に、
+略語、範囲、冠詞の付いた数など、文章に少ない形ごとに文を選び、次に、まだ選んでいない語を含む文を選びます。
+1,000 個の見出しは、記号のない行末の例になります。Wikipedia には「私」や「あなた」がほとんど出てこないので、
+Tatoeba からも 5,000 文を選びます</li>
+<li><strong>切り方と品詞を付けるモデルを学習する</strong>: アラビア語のための言語モデル
+<a href="https://huggingface.co/CAMeL-Lab/bert-base-arabic-camelbert-msa">CAMeLBERT-MSA</a>（Apache License 2.0）に、
+500 文の切り方と品詞を、乱数を変えて 3 回学習させます。Tatoeba の 1,500 文からも、切り方が 1 通りしかない
+文字列の切り方を学習させます</li>
+<li><strong>切り方と品詞を付ける</strong>: 辞書が許す切り方のうち、3 つの平均で最も確からしいものを選び、品詞も同じように選びます。
+辞書は <a href="https://github.com/CAMeL-Lab/camel_morph">Camel Morph MSA</a>（CC BY 4.0）です。記号、数、略語の
+品詞は、規則で決めます</li>
+<li><strong>つづりを変える</strong>: 一部の行を、<a href="#つづり">下</a>のように別のつづりにします</li>
+</ol>
+<p>学習に使っていないニュースで、このモデル 1 つの単語 F1 は 99.57%、タグ付き単語 F1 は 96.24% です。
+このモデルが誤る所は、ファイルも誤ります。</p>
+<p>次の表は、ニュースの 5 分の 4 で学習した 3 つのモデルを、残りの 5 分の 1 の文書で採点した平均です。その文書は、
+モデルも、切り方と品詞を付けるモデルも見ていません。「新しい語」は、学習に使ったニュースにない語です:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>学習データ</th><th style="text-align: right">単語 F1</th><th style="text-align: right">タグ付き単語 F1</th><th style="text-align: right">知っている語の品詞</th><th style="text-align: right">新しい語の品詞</th><th style="text-align: right">サイズ</th></tr>
+</thead>
+<tbody>
+<tr><td>ニュース</td><td style="text-align: right">96.46%</td><td style="text-align: right">85.53%</td><td style="text-align: right">91.91%</td><td style="text-align: right">71.42%</td><td style="text-align: right">0.77 MB</td></tr>
+<tr><td>品詞を付けた文</td><td style="text-align: right">98.93%</td><td style="text-align: right">92.15%</td><td style="text-align: right">94.23%</td><td style="text-align: right">87.13%</td><td style="text-align: right">7.45 MB</td></tr>
+<tr><td>両方</td><td style="text-align: right">99.08%</td><td style="text-align: right">92.67%</td><td style="text-align: right">94.93%</td><td style="text-align: right">87.40%</td><td style="text-align: right">7.52 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>ニュースは、コーパスに 10 回入れます。1 回ではタグ付き単語 F1 が 92.33%、5 回では 92.56%、
+20 回では 92.76% です。ほかの文章（UD Arabic-PADT と BAREC の dev）では、4 通りの差は 0.3 ポイント以内です。</p>
+<p>それ以外の行は、一部をつなげて 1 行にします。つなげないと、ニュースの文を 5 つまで 1 行に入れたときに 0.25 ポイント低くなり、
+次の表の <code>1973 م. ثم</code> のピリオドは、27 か所すべてで切り方を誤ります。</p>
+<p>次の表は、ニュースにほとんどない形が、このファイルでどう変わるかです。文を 1 つも選んでいないアラビア語版 Wikipedia の
+範囲で、<a href="#何を-1-語とするか">上</a>のとおりに切れた箇所の割合です。箇所はテキストのパターンで探したもので、人手では確かめて
+いません:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>箇所</th><th style="text-align: right">数</th><th style="text-align: right">ニュースだけ</th><th style="text-align: right"><code>arabic.model</code></th><th style="text-align: right"><code>arabic_pos.model</code></th></tr>
+</thead>
+<tbody>
+<tr><td>敬称（<code>د. سامي</code>）</td><td style="text-align: right">41</td><td style="text-align: right">19.5%</td><td style="text-align: right">92.7%</td><td style="text-align: right">92.7%</td></tr>
+<tr><td>名前の頭文字（<code>س. بيرت</code>）</td><td style="text-align: right">16</td><td style="text-align: right">16.7%</td><td style="text-align: right">87.5%</td><td style="text-align: right">93.8%</td></tr>
+<tr><td>ピリオドの付いた紀元（<code>ق.م.</code>）</td><td style="text-align: right">30</td><td style="text-align: right">0.0%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>冠詞と数（<code>الـ16</code>）</td><td style="text-align: right">45</td><td style="text-align: right">85.2%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>前置詞と数（<code>بـ25</code>）</td><td style="text-align: right">43</td><td style="text-align: right">0.8%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>数と紀元（<code>1973م</code>）</td><td style="text-align: right">279</td><td style="text-align: right">26.2%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>数と紀元（<code>1430هـ</code>）</td><td style="text-align: right">173</td><td style="text-align: right">49.7%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>行の途中の紀元とピリオド（<code>1973 م. ثم</code>）</td><td style="text-align: right">27</td><td style="text-align: right">33.3%</td><td style="text-align: right">100.0%</td><td style="text-align: right">88.9%</td></tr>
+<tr><td>数と単位（<code>45كم</code>）</td><td style="text-align: right">30</td><td style="text-align: right">50.0%</td><td style="text-align: right">83.3%</td><td style="text-align: right">83.3%</td></tr>
+<tr><td>パーセント記号（<code>35%</code>）</td><td style="text-align: right">260</td><td style="text-align: right">96.9%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>アラビア文字のパーセント記号（<code>35٪</code>）</td><td style="text-align: right">207</td><td style="text-align: right">89.3%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>小数（<code>1.5</code>）</td><td style="text-align: right">1002</td><td style="text-align: right">97.1%</td><td style="text-align: right">99.9%</td><td style="text-align: right">99.9%</td></tr>
+<tr><td>桁区切り（<code>50,000</code>）</td><td style="text-align: right">353</td><td style="text-align: right">96.9%</td><td style="text-align: right">99.2%</td><td style="text-align: right">99.2%</td></tr>
+<tr><td>時刻（<code>11:38</code>）</td><td style="text-align: right">154</td><td style="text-align: right">99.1%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>範囲（<code>2018-2019</code>）</td><td style="text-align: right">225</td><td style="text-align: right">14.5%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>スラッシュでつないだ 2 つの年（<code>2008/2009</code>）</td><td style="text-align: right">122</td><td style="text-align: right">12.9%</td><td style="text-align: right">91.8%</td><td style="text-align: right">91.8%</td></tr>
+<tr><td>ラテン文字の語の前の「そして」（<code>وGoogle</code>）</td><td style="text-align: right">48</td><td style="text-align: right">82.0%</td><td style="text-align: right">100.0%</td><td style="text-align: right">100.0%</td></tr>
+<tr><td>3 つのピリオド（<code>...</code>）</td><td style="text-align: right">136</td><td style="text-align: right">84.8%</td><td style="text-align: right">99.3%</td><td style="text-align: right">98.5%</td></tr>
+<tr><td>2 つの文の間のピリオド</td><td style="text-align: right">327</td><td style="text-align: right">99.3%</td><td style="text-align: right">99.7%</td><td style="text-align: right">99.7%</td></tr>
+</tbody>
+</table>
+</div>
+<p>これは issue #591 より前のモデルの値です。アラビア語版 Wikipedia の 3 万行で、今のモデルの切り方が違うのは、語の
+0.11%（<code>arabic.model</code>）と 0.09%（<code>arabic_pos.model</code>）です。</p>
+<h2 id="つづり"><a class="header" href="#つづり">つづり</a></h2>
+<p><code>أ</code>・<code>إ</code>・<code>آ</code> を <code>ا</code>、語末の <code>ي</code> を <code>ى</code>（またはその逆）、語末の <code>ة</code> を <code>ه</code> と書く人は多くいます。短母音の記号はふつう書きませんが、
+子ども向けの本や宗教のテキストにはあります。そこで <code>corpus_arabic.py</code> は、品詞を付けた行の 20% からアリフのハムザを取り、
+語末の文字の 3 つの置き換えをそれぞれ 5% の行で行い、3% の行ではほとんどの字母に何かの母音記号を付けます。次の表は、取り分けた
+ニュースを同じように書き換えたときの、タグ付き単語 F1 です:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>つづり</th><th style="text-align: right">ニュース</th><th style="text-align: right">書き換えなし</th><th style="text-align: right">別のつづりを含む</th></tr>
+</thead>
+<tbody>
+<tr><td>そのまま</td><td style="text-align: right">85.53%</td><td style="text-align: right">92.82%</td><td style="text-align: right">92.67%</td></tr>
+<tr><td><code>أ</code>・<code>إ</code>・<code>آ</code> を <code>ا</code></td><td style="text-align: right">81.24%</td><td style="text-align: right">90.58%</td><td style="text-align: right">91.76%</td></tr>
+<tr><td>語末の <code>ي</code> を <code>ى</code></td><td style="text-align: right">83.01%</td><td style="text-align: right">91.19%</td><td style="text-align: right">92.31%</td></tr>
+<tr><td>語末の <code>ة</code> を <code>ه</code></td><td style="text-align: right">75.76%</td><td style="text-align: right">82.18%</td><td style="text-align: right">88.93%</td></tr>
+<tr><td>母音記号付き</td><td style="text-align: right">31.05%</td><td style="text-align: right">54.10%</td><td style="text-align: right">73.82%</td></tr>
+</tbody>
+</table>
+</div>
+<p>出力される語は、入力に書かれたままです。</p>
+<p>このスクリプトは、20% の行から文末のピリオドも取ります。検索語や題名には文末の記号がなく、この処理をしないと、そうした
+行の終わり方の手本が見出しだけになるためです。BAREC の dev で、
+文末のピリオドを取った行の最後の代名詞のうち、<code>arabic_pos.model</code> は 187 か所中 147 か所を正しく切ります。この処理をせずに
+学習したモデルでは 126 か所です。</p>
+<h2 id="残る誤り"><a class="header" href="#残る誤り">残る誤り</a></h2>
+<p>取り分けたニュースでは、3 つの品詞モデルを合わせて、5,876 語のうち 440 語が誤りです。64 語は切り方が違い、376 語は
+品詞が違います。この節と、<a href="#つづり">つづり</a>・<a href="#ユーザー辞書">ユーザー辞書</a>の
+節で数えた件数は、issue #591 より前のモデルの値です。</p>
+<ul>
+<li><strong><code>NOUN</code> と <code>PROPN</code></strong> の取り違えが、品詞の誤りの 29% です。アラビア語には大文字がなく、普通の語がそのまま名前になることも
+よくあります</li>
+<li><strong><code>ADJ</code> と <code>NOUN</code></strong> の取り違えは 25% です。どちらにもなる語が多く、形容詞は名詞の後に置かれます</li>
+<li><strong><code>NOUN</code> と <code>VERB</code></strong> の取り違えが 10% です。母音記号がないと、<code>كتب</code> は「彼は書いた」とも「本（複数）」とも読めます</li>
+<li><strong>代名詞 <code>ي</code></strong>（私の）は、学習データにない語の後では、切れずに残ることがよくあります（<code>سيارتي</code>「私の車」）。同じ文字で
+終わる名詞や形容詞が多いためです</li>
+<li><strong>接続詞と前置詞</strong>が続けて付くと、その後の語を見分けにくくなります。<code>arabic_pos.model</code> は、
+<code>وبسيارته</code>（そして彼の車で）を <code>و</code>・<code>بسيارت</code>・<code>ه</code> に切ります。UD Arabic-PADT と BAREC の dev では、こうした語のうち学習データに
+あるものを 35 か所中 31 か所、ないものを 31 か所中 17 か所、正しく切ります</li>
+<li><strong>敬称の前の <code>و</code></strong>（<code>ود. سامي</code>「そしてサーミー博士」）は学習データに少ない形です。アラビア語版 Wikipedia の
+12 か所のうち、<code>arabic.model</code> は 7 か所を正しく切り、5 か所でピリオドを切り離します。<code>arabic_pos.model</code> は 6 か所を
+正しく切り、6 か所で <code>و</code> を切らずに残します</li>
+</ul>
+<h2 id="文字タイプ"><a class="header" href="#文字タイプ">文字タイプ</a></h2>
+<p>アラビア語は英語の 7 つのコードを使い、アラビア文字を、ラテン文字と同じ分類に入れます（<code>arabic_char_type_id</code>）。
+<a href="persian.html#文字タイプ">ペルシア語</a>と同じです:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>コード</th><th>文字</th><th>例</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>A</strong></td><td>字母（大文字はない）と、タトウィール</td><td>ب, ة, ـ</td></tr>
+<tr><td><strong>N</strong></td><td>数字</td><td>٥</td></tr>
+<tr><td><strong>P</strong></td><td>この文字の記号</td><td>، ؛ ؟ ٪</td></tr>
+</tbody>
+</table>
+</div>
+<p>母音記号（<code>ـَ</code>、<code>ـّ</code>）は <code>O</code> です。ほかの文字は<a href="french.html#文字タイプ">フランス語</a>と同じです。</p>
+<h2 id="ユーザー辞書"><a class="header" href="#ユーザー辞書">ユーザー辞書</a></h2>
+<p><a href="../litsea-cli/segment.html#ユーザー辞書--user-words">ユーザー辞書</a>の語は、英語と同じく、空白か記号に挟まれた文字列の全体と
+同じときに、1 語になります。名詞の前には接続詞や前置詞が付くことが多いので、辞書の語は <code>KW1</code> と <code>KW2</code> の知っている語にも
+なります。モデルはその前後を切りやすくなりますが、切るかどうかはモデルが決めます。取り分けたニュースの
+名詞と固有名詞のうち、学習データにない 238 語を登録すると、253 か所のうち 250 か所が正しく切れます（登録しないと 244 か所）。
+単語 F1 は 99.08% から 99.23% に上がります。</p>
+<h2 id="設定の選び方"><a class="header" href="#設定の選び方">設定の選び方</a></h2>
+<p>設定は、<a href="#品詞を付けた文">上</a>の 3 つのモデルと、アラビア語版 Wikipedia の中の箇所で選びました。「±」は、最初の行との差の、
+3 つのモデルにわたる標準誤差です。UD Arabic-PUD の Wikipedia の半分は、同梱モデルの採点に 1 回だけ使いました。</p>
+<h3 id="分割"><a class="header" href="#分割">分割</a></h3>
+<p><code>arabic.model</code> は <code>--tag-free</code> を付けて 10 エポックで学習します。単語 F1 は 99.08%、サイズは 1.94 MB です。
+付けないと 0.05 ポイント（±0.03）高くなりますが、2.04 MB です。5 エポックでは 99.05%、20 エポックでは 99.08% です。</p>
+<p>テンプレートは、両方のモデルで比べました。分割モデルの単語 F1 は、<code>TW</code> だけで 98.57%、<code>TW</code> と <code>WD1</code> で 98.64%、
+<code>TW</code>・<code>KW1</code>・<code>KW2</code> で 99.08% で、全部を使ったときと同じです。品詞モデルでは次のとおりです。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>テンプレート</th><th style="text-align: right">単語 F1</th><th style="text-align: right">タグ付き単語 F1</th><th style="text-align: right">品詞モデルのサイズ</th></tr>
+</thead>
+<tbody>
+<tr><td><code>TW</code>、<code>WD1</code>、<code>KW1</code>、<code>KW2</code></td><td style="text-align: right">99.08%</td><td style="text-align: right">92.67%</td><td style="text-align: right">7.52 MB</td></tr>
+<tr><td>なし</td><td style="text-align: right">97.01%</td><td style="text-align: right">90.79% (−1.87 ±0.43)</td><td style="text-align: right">6.37 MB</td></tr>
+<tr><td><code>TW</code></td><td style="text-align: right">98.59%</td><td style="text-align: right">92.19% (−0.48 ±0.14)</td><td style="text-align: right">6.97 MB</td></tr>
+<tr><td><code>TW</code>、<code>WD1</code></td><td style="text-align: right">98.76%</td><td style="text-align: right">92.35% (−0.31 ±0.07)</td><td style="text-align: right">7.58 MB</td></tr>
+<tr><td><code>TW</code>、<code>KW1</code>、<code>KW2</code></td><td style="text-align: right">99.00%</td><td style="text-align: right">92.59% (−0.08 ±0.04)</td><td style="text-align: right">7.05 MB</td></tr>
+<tr><td><code>TW</code>、<code>WD1</code>、<code>KW1</code>、<code>KW2</code>、<code>QW</code></td><td style="text-align: right">99.07%</td><td style="text-align: right">92.66% (−0.01 ±0.08)</td><td style="text-align: right">8.29 MB</td></tr>
+<tr><td><code>TW</code>、<code>WD1</code>、<code>KW1</code>、<code>KW2</code>、<code>WC</code></td><td style="text-align: right">99.11%</td><td style="text-align: right">92.69% (+0.03 ±0.05)</td><td style="text-align: right">7.53 MB</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="品詞推定"><a class="header" href="#品詞推定">品詞推定</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>stage-2 特徴量</th><th style="text-align: right">エポック</th><th style="text-align: right">タグ付き単語 F1</th><th style="text-align: right">サイズ</th></tr>
+</thead>
+<tbody>
+<tr><td><code>full</code></td><td style="text-align: right">10</td><td style="text-align: right">92.67%</td><td style="text-align: right">7.52 MB</td></tr>
+<tr><td><code>full</code></td><td style="text-align: right">5</td><td style="text-align: right">92.62% (−0.05 ±0.09)</td><td style="text-align: right">6.90 MB</td></tr>
+<tr><td><code>full</code></td><td style="text-align: right">20</td><td style="text-align: right">92.68% (+0.02 ±0.07)</td><td style="text-align: right">8.04 MB</td></tr>
+<tr><td><code>balanced</code></td><td style="text-align: right">5</td><td style="text-align: right">91.24% (−1.43 ±0.13)</td><td style="text-align: right">6.69 MB</td></tr>
+<tr><td><code>balanced</code></td><td style="text-align: right">10</td><td style="text-align: right">91.40% (−1.26 ±0.06)</td><td style="text-align: right">7.29 MB</td></tr>
+<tr><td><code>balanced</code></td><td style="text-align: right">20</td><td style="text-align: right">91.41% (−1.25 ±0.12)</td><td style="text-align: right">7.77 MB</td></tr>
+<tr><td><code>fast</code></td><td style="text-align: right">10</td><td style="text-align: right">91.48% (−1.19 ±0.15)</td><td style="text-align: right">7.44 MB</td></tr>
+<tr><td><code>fast</code></td><td style="text-align: right">20</td><td style="text-align: right">91.53% (−1.13 ±0.19)</td><td style="text-align: right">7.89 MB</td></tr>
+</tbody>
+</table>
+</div>
+<p>同梱のモデルは、<code>full</code> を 10 エポックで使います。20 エポックでは 0.02 ポイント高くなりますが、標準誤差の範囲内で、
+モデルは 7% 大きくなります。</p>
+<h2 id="学習済みモデル"><a class="header" href="#学習済みモデル">学習済みモデル</a></h2>
+<p>どちらのモデルも、<a href="#品詞を付けた文">上</a>の文で学習しています。ニュースを 10 回入れ、ほかの行の一部を 1 行につないで
+います（17,993 行）。採点は <code>litsea evaluate</code> で、UD Arabic-PUD のうち Wikipedia の 500 文に対して行い、
+空白のトークンは数えません。「規則」は、モデルを使わずに、空白と、字母・字母に付く記号・数字以外の文字の前後で切ったもの
+です（数の中は切りません）。「連結」は、1 行に最大 5 文をつないだテキストでの <code>arabic.model</code> の単語 F1 です。</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>テストデータ</th><th style="text-align: right">文</th><th style="text-align: right">規則</th><th style="text-align: right"><code>arabic.model</code> の単語 F1</th><th style="text-align: right">連結</th><th style="text-align: right"><code>arabic_pos.model</code> の単語 F1</th><th style="text-align: right">タグ付き単語 F1</th></tr>
+</thead>
+<tbody>
+<tr><td>PUD（Wikipedia）</td><td style="text-align: right">500</td><td style="text-align: right">81.67%</td><td style="text-align: right">99.47%</td><td style="text-align: right">99.48%</td><td style="text-align: right">99.45%</td><td style="text-align: right">93.09%</td></tr>
+</tbody>
+</table>
+</div>
+<p>ファイルは <code>resources/eval/arabic_pud_wiki_test.tsv</code> です。その文は 1 つも学習データに
+入っておらず、8 語以上続けて一致する部分もありません。</p>
+<h3 id="arabicmodel"><a class="header" href="#arabicmodel">arabic.model</a></h3>
+<ul>
+<li><strong>学習コーパス</strong>: UD Arabic-PUD のニュースを 10 回と、アラビア語版 Wikipedia の 11,000 行、Tatoeba の
+5,000 文。一部の行をつないだもの（17,993 行、空白保持 TSV コーパス）</li>
+<li><strong>学習オプション</strong>: <code>--tag-free</code>、平均化パーセプトロンの学習を 10 エポック、特徴量ごとに 1 つの重みに集約、剪定なし
+（38,271 特徴量）。<a href="#モデルを作る">モデルを作る</a>を参照</li>
+<li><strong>単語 F1（held-out）</strong>: 99.47%（適合率 99.49%、再現率 99.45%）</li>
+<li><strong>境界 F1（held-out）</strong>: 99.81%</li>
+<li><strong>ファイルサイズ</strong>: 約 2.0 MB</li>
+</ul>
+<h3 id="arabic_posmodel"><a class="header" href="#arabic_posmodel">arabic_pos.model</a></h3>
+<ul>
+<li><strong>アルゴリズム</strong>: 二段構成の分割と品詞推定</li>
+<li><strong>stage-2 特徴量セット</strong>: <code>full</code>、10 エポック</li>
+<li><strong>単語 F1（held-out）</strong>: 99.45%</li>
+<li><strong>タグ付き単語 F1（held-out）</strong>: 93.09%</li>
+<li><strong>ファイルサイズ</strong>: 約 7.5 MB</li>
+<li><strong>詳細</strong>: <a href="../pre-trained-models.html#arabic_posmodel">事前学習済みモデル</a>を参照</li>
+</ul>
+<h2 id="モデルを作る"><a class="header" href="#モデルを作る">モデルを作る</a></h2>
+<p>次の手順で、ツリーバンクと、このリポジトリにある品詞付きの文から <code>arabic.model</code> と <code>arabic_pos.model</code> を作ると、同梱モデルと
+同じファイルになります。コマンドは、上から順に 1 つのシェルに貼り付けてください。前のコマンドで設定した変数を後で使います。
+作るファイルはすべて <code>data/arabic</code> に入り、git の対象になりません。手順 4 の 2 つの学習は、約 0.4 GB と
+約 0.6 GB のメモリを使います。</p>
+<h3 id="1-litsea-を用意する"><a class="header" href="#1-litsea-を用意する">1. Litsea を用意する</a></h3>
+<p>git、bash、<a href="../getting-started/installation.html#前提条件">Rust</a> が必要です。ほかの言語でこの手順を済ませている
+なら、飛ばして、クローンしたディレクトリで続けてください:</p>
+<pre><code class="language-sh">git clone https://github.com/mosuka/litsea.git
+cd litsea
+cargo install --path litsea-cli
+</code></pre>
+<h3 id="2-データを取得する"><a class="header" href="#2-データを取得する">2. データを取得する</a></h3>
+<p>ツリーバンクを、UD の r2.19 から取得します:</p>
+<pre><code class="language-sh">pud=$(bash scripts/corpus/download_udtreebank.sh -l ar -o data/arabic)
+</code></pre>
+<h3 id="3-コーパスを作る"><a class="header" href="#3-コーパスを作る">3. コーパスを作る</a></h3>
+<p><code>awk</code> のコマンドは、ツリーバンクからニュースを取り出します。<a href="../litsea-cli/corpus.html#corpus-convert"><code>litsea corpus convert</code></a> は、語の切り方を揃えます。<a href="../litsea-cli/corpus.html#corpus-join"><code>litsea corpus join</code></a> は、ほかの文の一部を 1 行につなぎます。ニュースは、コーパスに
+10 回入れます:</p>
+<pre><code class="language-sh">awk 'BEGIN { RS = ""; ORS = "\n\n" } /# sent_id = n/' "$pud" &gt; data/arabic/pud_news.conllu
+litsea corpus convert -l arabic data/arabic/pud_news.conllu data/arabic/news.tsv
+cat resources/train/arabic_wikipedia.tsv resources/train/arabic_tatoeba.tsv &gt; data/arabic/tagged.tsv
+litsea corpus join data/arabic/tagged.tsv data/arabic/joined.tsv
+for _ in 1 2 3 4 5 6 7 8 9 10; do cat data/arabic/news.tsv; done &gt; data/arabic/corpus.tsv
+cat data/arabic/joined.tsv &gt;&gt; data/arabic/corpus.tsv
+</code></pre>
+<h3 id="4-モデルを学習する"><a class="header" href="#4-モデルを学習する">4. モデルを学習する</a></h3>
+<p>最初のコマンドが単語分割のモデル、次が品詞も付けるモデルを作ります:</p>
+<pre><code class="language-sh">litsea train -l arabic --epochs 10 --tag-free data/arabic/corpus.tsv data/arabic/arabic.model
+litsea train -l arabic --pos --epochs 10 --stage2-features full data/arabic/corpus.tsv data/arabic/arabic_pos.model
+</code></pre>
+<h3 id="5-テキストを分割する"><a class="header" href="#5-テキストを分割する">5. テキストを分割する</a></h3>
+<p>出力は、<a href="#使用例">使用例</a>と同じです:</p>
+<pre><code class="language-sh">echo "وقال د. سامي إنه سيكتب لهم رسالة بعد عودته إلى بيته." | litsea segment data/arabic/arabic.model
+echo "وقال د. سامي إنه سيكتب لهم رسالة بعد عودته إلى بيته." | litsea segment data/arabic/arabic_pos.model
+</code></pre>
+<h2 id="品詞付きの文を作る"><a class="header" href="#品詞付きの文を作る">品詞付きの文を作る</a></h2>
+<p><code>resources/train/</code> のファイルはリポジトリにあるので、上の手順には要りません。このファイルを作り直したり、別のテキストから
+作ったりするには、<code>scripts/corpus/corpus_arabic.py</code> のほかに、アラビア語版 Wikipedia のダンプ、Tatoeba のアラビア語の文、
+辞書、PyTorch、Transformers、CAMeLBERT が必要です。教師の学習と品詞付けには、GPU なしの 32 スレッドのマシンで、合わせて約 45 分かかりました。別のマシンでは、一部の切り方と品詞が変わることが
+あります。コマンドは
+<a href="https://github.com/mosuka/litsea/blob/main/resources/train/README.md"><code>resources/train/README.md</code></a> にあります。</p>
+<h2 id="学習データのライセンス"><a class="header" href="#学習データのライセンス">学習データのライセンス</a></h2>
+<p>UD Arabic-PUD は CC BY-SA 3.0、アラビア語版 Wikipedia のテキストは CC BY-SA 4.0、Tatoeba の文は CC BY 2.0 FR で
+公開されています。<a href="../license.html#アラビア語の学習データcc-by-sa-30cc-by-sa-40cc-by-20-fr">ライセンス</a>を参照してください。</p>
+<h2 id="使用例"><a class="header" href="#使用例">使用例</a></h2>
+<pre><code class="language-sh">echo "وقال د. سامي إنه سيكتب لهم رسالة بعد عودته إلى بيته." | litsea segment ./models/arabic.model
+# و قال   د.   سامي   إن ه   س يكتب   ل هم   رسالة   بعد   عودت ه   إلى   بيت ه .
+
+echo "وقال د. سامي إنه سيكتب لهم رسالة بعد عودته إلى بيته." | litsea segment ./models/arabic_pos.model
+# و/CCONJ قال/VERB  /X د./NOUN  /X سامي/PROPN  /X إن/PART ه/PRON  /X س/PART يكتب/VERB  /X ل/ADP هم/PRON  /X رسالة/NOUN  /X بعد/ADP  /X عودت/NOUN ه/PRON  /X إلى/ADP  /X بيت/NOUN ه/PRON ./PUNCT
+</code></pre>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../language-support/hindi.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../language-support/afrikaans.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../language-support/hindi.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../language-support/afrikaans.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../mermaid-eefea253.min.js"></script>
+        <script src="../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>
