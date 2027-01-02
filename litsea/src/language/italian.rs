@@ -40,6 +40,9 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     // A space is a word boundary in Italian.
     joint_spaces: false,
     separate_spaces: false,
+    // The attached pronouns `la`, `le` and `vi` have a capital in a formal letter
+    // (`incontrar` `La`).
+    capitals_inside_words: false,
 };
 
 #[cfg(test)]

@@ -45,6 +45,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     // contains one.
     joint_spaces: false,
     separate_spaces: false,
+    capitals_inside_words: true,
 };
 
 /// Character type classification for the Arabic script, returning ids of

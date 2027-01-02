@@ -42,6 +42,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     // deciding them one by one (issue #437).
     joint_spaces: false,
     separate_spaces: false,
+    capitals_inside_words: true,
 };
 
 #[cfg(test)]

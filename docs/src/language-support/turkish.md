@@ -129,6 +129,10 @@ Turkish-Kenet, which is not in the training data.
 - An adjective that looks like a verb with its copula is left whole, even if the training
   data cut it: `sıcaktı` (was hot) in `Hava sıcaktı.` ends as `olacaktı` (would be) does,
   and `yakındı` (was near) in `Merkeze yakındı.` as `bulundu` (was found) does.
+- Two words that lost the space between them stay one word if the second starts with a
+  capital: `vererekTürkiye`. The models used to cut most of them, and with them names such as
+  `PlayStation`, which are far more frequent (issue #599; see [Capitals Inside a
+  Word](overview.md#capitals-inside-a-word)).
 
 ## Quotation Marks and Apostrophes
 

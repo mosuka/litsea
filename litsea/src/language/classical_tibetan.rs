@@ -41,6 +41,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     joint_spaces: false,
     // No word of the corpus has a space inside (issue #594).
     separate_spaces: true,
+    capitals_inside_words: true,
 };
 
 /// Character type classification for Classical Tibetan, returning type ids.

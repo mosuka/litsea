@@ -178,6 +178,7 @@ fn test_the_documentation_has_the_properties_of_every_language() {
                     spec.templates.kw,
                     spec.user_words_at_unit_boundaries,
                     spec.separate_spaces,
+                    spec.capitals_inside_words,
                     !segmentation.lines().any(is_tag_dependent),
                 ]
                 .map(|cell| if cell { yes } else { no });

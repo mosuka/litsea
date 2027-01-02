@@ -77,6 +77,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     },
     joint_spaces: false,
     separate_spaces: true,
+    capitals_inside_words: true,
 };
 ```
 
@@ -90,6 +91,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
 | `templates` | 省略可能なテンプレートのグループ（手順 5） |
 | `joint_spaces` | 空白の前後の 2 つのすき間をまとめて判定するか（手順 6） |
 | `separate_spaces` | どの空白も、モデルに判定させずにセグメンターが独立したトークンにするか（手順 6）。`joint_spaces` と同時には使わない |
+| `capitals_inside_words` | 小文字の直後の大文字を、モデルに判定させずにセグメンターが語の途中とするか（`YouTube`。手順 6）。そうした大文字で始まる語がない言語は、どれも true |
 
 `LanguageSpec` には既定値がないため、フィールドを書き忘れるとコンパイルエラーになり、暗黙のデフォルトにはなりません。それぞれを選んだ理由と計測の結果を、フィールドの横のコメントに書いてください。
 
@@ -230,6 +232,11 @@ dev の単語 F1 は 0.16 ポイント上がりました（標準誤差 0.03。
 コーパスにはスペースが少なく、モデルに任せると一部が語につながります。空白のあるラテン文字の名前のうち、
 `classical_chinese.model` が正しく切れたのは 5.2% で、この設定では 89.4% です（issue #594。
 [空白を入れずに書く言語の空白](overview.md#空白を入れずに書く言語の空白)を参照）。
+
+`capitals_inside_words` は、小文字の直後の大文字で始まる語がある言語を除いて、`true` にします。語に続けて書く
+代名詞を、敬意を表すために大文字で始める言語です（インドネシア語の `kepada` `Nya`、イタリア語の `incontrar`
+`La`）。コーパスに 1 つも無いことがあるので、文法も確かめてください。コーパスの中のこうした境界も、すべて見ます。ほかの言語の学習データでは、ほとんどが、
+テキストから空白が失われた箇所でした（issue #599。[語の途中の大文字](overview.md#語の途中の大文字)を参照）。
 
 ツリーバンクのテキストが実際の入力と同じ形かも確かめてください: VTB のテキストはトークン化
 されており、すべての句読点の両側にスペースがあるため、ベトナム語のコーパスでは
@@ -409,6 +416,7 @@ litsea evaluate models/english_pos.model resources/eval/english_ewt_test.tsv
 | `litsea/tests/golden.rs` | モデルごとの golden テスト（下記を参照） | `test_every_model_has_a_golden_test` |
 | `litsea/src/packed_model.rs` | `test_templates_for_language_gating` に、期待するテンプレート（38 個の基本テンプレートに `WC`・`TW`・`QW` のグループを加えたもの）。`SY`、`WD` と、空白の 2 つの境界をまとめて決める設定は、末尾のループにある | そのテスト自身 |
 | `litsea/src/language.rs` | 設定が `separate_spaces: true` なら、`test_separate_spaces` の一覧にその言語 | そのテスト自身 |
+| `litsea/src/language.rs` | 設定が `capitals_inside_words: false` なら、`test_capitals_inside_words` の一覧にその言語 | そのテスト自身 |
 | `litsea/src/word_features.rs` | `test_writer_parser_round_trip` にテキスト | そのテスト自身 |
 | `litsea-c/src/language.rs` | 次の番号の定数 `LITSEA_LANGUAGE_*`。続けて `make header-litsea-c` を実行する | `the_header_has_the_constant_of_every_language` |
 | `litsea-go/language.go` | `Language` の定数 | `TestThePackageUsesTheWholeCAPI`、`TestLanguages` |

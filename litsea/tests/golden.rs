@@ -143,6 +143,69 @@ fn golden_segment_latin_words_in_chinese_and_cantonese() {
 }
 
 #[test]
+fn golden_segment_capitals_inside_words() {
+    // Pins words with a capital right behind a small letter (issue #599), next to
+    // words that are cut inside (`do` `n't`, `güzel` `di`). In Indonesian, Italian
+    // and Spanish, an attached pronoun can start with such a capital.
+    let cases: [(Language, &str, &str, &[&str]); 8] = [
+        (
+            Language::Japanese,
+            "japanese.model",
+            "私はYouTubeとJavaScriptが好きです。",
+            &["私", "は", "YouTube", "と", "JavaScript", "が", "好き", "です", "。"],
+        ),
+        (
+            Language::English,
+            "english.model",
+            "I don't ask ChatGPT about my iPad.",
+            &[
+                "I", " ", "do", "n't", " ", "ask", " ", "ChatGPT", " ", "about", " ", "my", " ",
+                "iPad", ".",
+            ],
+        ),
+        (
+            Language::Turkish,
+            "turkish.model",
+            "JavaScript ile PlayStation güzeldi.",
+            &["JavaScript", " ", "ile", " ", "PlayStation", " ", "güzel", "di", "."],
+        ),
+        (
+            Language::Russian,
+            "russian.model",
+            "Мощность станции — 5 кВт.",
+            &["Мощность", " ", "станции", " ", "—", " ", "5", " ", "кВт", "."],
+        ),
+        (
+            Language::Hindi,
+            "hindi.model",
+            "मैं PostgreSQL का उपयोग करता हूँ।",
+            &["मैं", " ", "PostgreSQL", " ", "का", " ", "उपयोग", " ", "करता", " ", "हूँ", "।"],
+        ),
+        (
+            Language::Indonesian,
+            "indonesian.model",
+            "Kita berdoa kepadaNya lewat YouTube.",
+            &["Kita", " ", "berdoa", " ", "kepada", "Nya", " ", "lewat", " ", "YouTube", "."],
+        ),
+        (
+            Language::Italian,
+            "italian.model",
+            "Vorremmo incontrarLa su YouTube.",
+            &["Vorremmo", " ", "incontrar", "La", " ", "su", " ", "YouTube", "."],
+        ),
+        (
+            Language::Spanish,
+            "spanish.model",
+            "Quiero decirLe que uso YouTube.",
+            &["Quiero", " ", "decir", "Le", " ", "que", " ", "uso", " ", "YouTube", "."],
+        ),
+    ];
+    for (language, model, sentence, expected) in cases {
+        assert_segment(&segmenter(language, model), &[(sentence, expected)]);
+    }
+}
+
+#[test]
 fn golden_segment_korean() {
     let segmenter = segmenter(Language::Korean, "korean.model");
     assert_segment(
@@ -3535,6 +3598,121 @@ fn golden_segment_with_pos_chinese_two_stage() {
         ],
     );
     assert!(segmenter.segment_with_pos("").expect("a POS model").is_empty());
+}
+
+#[test]
+fn golden_segment_with_pos_capitals_inside_words() {
+    // Pins words with a capital right behind a small letter (issue #599).
+    type TaggedWords = [(&'static str, &'static str)];
+    let cases: [(Language, &str, &str, &TaggedWords); 6] = [
+        (
+            Language::Japanese,
+            "japanese_pos.model",
+            "私はYouTubeとJavaScriptが好きです。",
+            &[
+                ("私", "PRON"),
+                ("は", "ADP"),
+                ("YouTube", "PROPN"),
+                ("と", "ADP"),
+                ("JavaScript", "PROPN"),
+                ("が", "ADP"),
+                ("好き", "ADJ"),
+                ("です", "AUX"),
+                ("。", "PUNCT"),
+            ],
+        ),
+        (
+            Language::English,
+            "english_pos.model",
+            "I don't ask ChatGPT about my iPad.",
+            &[
+                ("I", "PRON"),
+                (" ", "X"),
+                ("do", "AUX"),
+                ("n't", "PART"),
+                (" ", "X"),
+                ("ask", "VERB"),
+                (" ", "X"),
+                ("ChatGPT", "PROPN"),
+                (" ", "X"),
+                ("about", "ADP"),
+                (" ", "X"),
+                ("my", "PRON"),
+                (" ", "X"),
+                ("iPad", "PROPN"),
+                (".", "PUNCT"),
+            ],
+        ),
+        (
+            Language::Turkish,
+            "turkish_pos.model",
+            "JavaScript ile PlayStation güzeldi.",
+            &[
+                ("JavaScript", "PROPN"),
+                (" ", "X"),
+                ("ile", "CCONJ"),
+                (" ", "X"),
+                ("PlayStation", "PROPN"),
+                (" ", "X"),
+                ("güzel", "ADJ"),
+                ("di", "AUX"),
+                (".", "PUNCT"),
+            ],
+        ),
+        (
+            Language::Indonesian,
+            "indonesian_pos.model",
+            "Kita berdoa kepadaNya lewat YouTube.",
+            &[
+                ("Kita", "PRON"),
+                (" ", "X"),
+                ("berdoa", "VERB"),
+                (" ", "X"),
+                ("kepada", "ADP"),
+                ("Nya", "PRON"),
+                (" ", "X"),
+                ("lewat", "ADP"),
+                (" ", "X"),
+                ("YouTube", "PROPN"),
+                (".", "PUNCT"),
+            ],
+        ),
+        (
+            Language::Italian,
+            "italian_pos.model",
+            "Siamo lieti di pregarVi.",
+            &[
+                ("Siamo", "AUX"),
+                (" ", "X"),
+                ("lieti", "NOUN"),
+                (" ", "X"),
+                ("di", "ADP"),
+                (" ", "X"),
+                ("pregar", "VERB"),
+                ("Vi", "PRON"),
+                (".", "PUNCT"),
+            ],
+        ),
+        (
+            Language::Spanish,
+            "spanish_pos.model",
+            "Quiero decirLe la verdad.",
+            &[
+                ("Quiero", "VERB"),
+                (" ", "X"),
+                ("decir", "VERB"),
+                ("Le", "PRON"),
+                (" ", "X"),
+                ("la", "DET"),
+                (" ", "X"),
+                ("verdad", "NOUN"),
+                (".", "PUNCT"),
+            ],
+        ),
+    ];
+    for (language, model, sentence, expected) in cases {
+        assert_segment_with_pos(&segmenter(language, model), &[(sentence, expected)]);
+    }
 }
 
 #[test]

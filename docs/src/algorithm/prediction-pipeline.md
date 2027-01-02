@@ -278,6 +278,16 @@ looked at, and most of these are left after one comparison of each character
 code with the first joiner (U+200D). See [Segmenter:
 Emoji](../litsea/segmenter.md#emoji).
 
+## Capitals
+
+A sentence with a capital right behind a small letter (`YouTube`) has a last step
+(issue #599), in every language but Indonesian, Italian and Spanish: the position of
+the capital is no boundary, where the steps above left it free. On a tag-dependent model, this decision enters the
+tag history. The character table marks capitals and small letters, and the marks of
+each character are compared with those of the next one over the whole sentence at once, so
+a sentence without such a pair skips the step. See [Capitals Inside a
+Word](../language-support/overview.md#capitals-inside-a-word).
+
 ## Segmentation and POS Tagging (`segment_with_pos`)
 
 `segment_with_pos` needs a POS model (issue #147). It segments with the ordinary `segment()` boundary path

@@ -46,7 +46,9 @@ mod thai;
 mod turkish;
 mod vietnamese;
 
-pub(crate) use char_class::{DIGIT_TYPE_ID, LATIN_TYPE_ID, OTHER_TYPE_ID};
+pub(crate) use char_class::{
+    DIGIT_TYPE_ID, LATIN_TYPE_ID, OTHER_TYPE_ID, is_capital_letter, is_small_letter,
+};
 use spec::LanguageSpec;
 
 use crate::emoji::is_joiner;
@@ -406,6 +408,12 @@ impl Language {
         self.spec().separate_spaces
     }
 
+    /// Returns whether a capital right behind a small letter is always inside a
+    /// word in the language (see [`LanguageSpec::capitals_inside_words`]).
+    pub(crate) fn capitals_inside_words(self) -> bool {
+        self.spec().capitals_inside_words
+    }
+
     /// Classifies a character into a language-specific type id (an index
     /// into [`type_codes`](Self::type_codes)).
     ///
@@ -418,7 +426,7 @@ impl Language {
     #[inline]
     pub(crate) fn char_type_id(self, c: char) -> u8 {
         match bmp_type_table(self).get(c as usize) {
-            Some(&entry) => entry & !STABLE_BIT,
+            Some(&entry) => entry & TYPE_BITS,
             None => self.char_type_id_by_range(c),
         }
     }
@@ -427,20 +435,31 @@ impl Language {
     /// character is in the BMP, stable under NFC
     /// (`crate::normalize::is_stable_bmp`), no part of an emoji of several
     /// characters (`crate::emoji::is_joiner`) and no space that the segmenter has
-    /// to separate ([`separate_spaces`](Self::separate_spaces)): the table entry as
-    /// stored, the segmenter's per-character read (issue #359). The segmenter tests and
-    /// clears the bit over the whole sentence afterwards, which costs less
-    /// than testing it character by character.
+    /// to separate ([`separate_spaces`](Self::separate_spaces)), and with
+    /// [`CAPITAL_BIT`] or [`SMALL_BIT`] set for a letter with case if the
+    /// language needs them ([`capitals_inside_words`](Self::capitals_inside_words)):
+    /// the table entry as stored, the segmenter's per-character read (issue
+    /// #359). The segmenter tests and clears the bits over the whole sentence
+    /// afterwards, which costs less than testing them character by character.
     ///
     /// # Returns
     /// The type id, with [`STABLE_BIT`] set for such a BMP character (never
-    /// for a character outside the BMP).
+    /// for a character outside the BMP) and with the bit of its case.
     #[inline]
     pub(crate) fn char_type_entry(self, c: char) -> u8 {
         match bmp_type_table(self).get(c as usize) {
             Some(&entry) => entry,
-            None => self.char_type_id_by_range(c),
+            None => self.char_type_entry_above_bmp(c),
         }
+    }
+
+    /// [`char_type_entry`](Self::char_type_entry) for a character outside the
+    /// BMP. Out of line, so that the lookup of the others stays small enough for
+    /// the segmenter's loop.
+    #[inline(never)]
+    fn char_type_entry_above_bmp(self, c: char) -> u8 {
+        let case = if self.capitals_inside_words() { case_bit(c) } else { 0 };
+        self.char_type_id_by_range(c) | case
     }
 
     /// Classifies a character with the language's `match` on character
@@ -480,16 +499,39 @@ const BMP_LEN: usize = 0x1_0000;
 
 /// The bit of a BMP type table entry set when the character is stable under
 /// NFC (issue #359), makes no emoji of several characters (#591) and is no space
-/// in a language that separates them (#594); the type id is the entry without
-/// it. A sentence whose characters all have the bit needs none of the three
-/// looked at.
+/// in a language that separates them (#594). A sentence whose characters all
+/// have the bit needs none of the three looked at.
 pub(crate) const STABLE_BIT: u8 = 0x80;
+
+/// The bit of a type table entry set for a capital, in a language that keeps a
+/// capital right behind a small letter inside the word (#599).
+pub(crate) const CAPITAL_BIT: u8 = 0x40;
+
+/// The bit of a type table entry set for a small letter, in the same languages
+/// as [`CAPITAL_BIT`]. One place below it, so that a shift by one compares a
+/// letter with the next one.
+pub(crate) const SMALL_BIT: u8 = CAPITAL_BIT >> 1;
+
+/// The bits of a type table entry that hold the type id.
+pub(crate) const TYPE_BITS: u8 = SMALL_BIT - 1;
+
+/// Returns the bit that says whether a character is a capital or a small letter,
+/// or 0 for any other character.
+fn case_bit(c: char) -> u8 {
+    if is_small_letter(c) {
+        SMALL_BIT
+    } else if is_capital_letter(c) {
+        CAPITAL_BIT
+    } else {
+        0
+    }
+}
 
 /// Returns the BMP type table of `language`: the id
 /// [`Language::char_type_id_by_range`] gives each BMP code point (0 for the
 /// surrogates, which are not characters), with [`STABLE_BIT`] set for the
-/// characters that need no second look. Built on the language's first call and
-/// kept for the life of the process.
+/// characters that need no second look and the bit of its case for a letter.
+/// Built on the language's first call and kept for the life of the process.
 ///
 /// # Arguments
 /// * `language` - The language whose table to return.
@@ -503,13 +545,16 @@ fn bmp_type_table(language: Language) -> &'static [u8; BMP_LEN] {
         // Built on the heap: a 64 KiB array is too large for some stacks
         // (e.g. wasm32's).
         let mut table = vec![0u8; BMP_LEN];
+        let (separate_spaces, capitals) =
+            (language.separate_spaces(), language.capitals_inside_words());
         for (code, id) in (0u32..).zip(table.iter_mut()) {
             if let Some(c) = char::from_u32(code) {
                 let type_id = language.char_type_id_by_range(c);
-                debug_assert!(type_id < STABLE_BIT, "type ids fit in seven bits");
-                let separate = language.separate_spaces() && c.is_whitespace();
+                debug_assert!(type_id <= TYPE_BITS, "type ids fit in five bits");
+                let separate = separate_spaces && c.is_whitespace();
                 let stable = is_stable_bmp(c) && !is_joiner(c) && !separate;
-                *id = type_id | if stable { STABLE_BIT } else { 0 };
+                let case = if capitals { case_bit(c) } else { 0 };
+                *id = type_id | case | if stable { STABLE_BIT } else { 0 };
             }
         }
         table.into_boxed_slice().try_into().expect("the table holds BMP_LEN entries")
@@ -630,6 +675,44 @@ mod tests {
         }
         assert_eq!(Language::Vietnamese.space_type_id(), Some(5));
         assert_eq!(Language::Japanese.space_type_id(), None);
+    }
+
+    #[test]
+    fn test_capitals_inside_words() {
+        // #599: every language but those that attach a pronoun with a capital to
+        // a word, `kepadaNya` in Indonesian. Only there, the case of a letter is
+        // not asked for.
+        let others: Vec<Language> =
+            Language::ALL.iter().copied().filter(|l| !l.capitals_inside_words()).collect();
+        assert_eq!(others, [Language::Spanish, Language::Indonesian, Language::Italian]);
+        for &lang in Language::ALL {
+            // The type id, the case and `STABLE_BIT` share a byte.
+            assert!(lang.type_codes().len() <= usize::from(TYPE_BITS) + 1, "{lang}");
+            let with_case = lang.capitals_inside_words();
+            for (c, case) in [
+                ('A', CAPITAL_BIT),
+                ('a', SMALL_BIT),
+                ('É', CAPITAL_BIT),
+                ('ß', SMALL_BIT),
+                ('Ж', CAPITAL_BIT),
+                ('ж', SMALL_BIT),
+                // Outside the BMP, and so not in the table
+                ('\u{10400}', CAPITAL_BIT),
+                ('\u{10428}', SMALL_BIT),
+                // Uppercase in Unicode, but no letters
+                ('Ⅶ', 0),
+                ('🅿', 0),
+                ('1', 0),
+                (' ', 0),
+                ('あ', 0),
+                ('ا', 0),
+            ] {
+                let entry = lang.char_type_entry(c);
+                let expected = if with_case { case } else { 0 };
+                assert_eq!(entry & (CAPITAL_BIT | SMALL_BIT), expected, "{lang}: {c:?}");
+                assert_eq!(entry & TYPE_BITS, lang.char_type_id(c), "{lang}: {c:?}");
+            }
+        }
     }
 
     #[test]

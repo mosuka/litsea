@@ -33,6 +33,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     },
     joint_spaces: false,
     separate_spaces: false,
+    capitals_inside_words: true,
 };
 
 /// The type codes, in the order of their ids.

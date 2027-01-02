@@ -37,6 +37,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     // so both gaps around it always carry the same label (issue #333).
     joint_spaces: true,
     separate_spaces: false,
+    capitals_inside_words: true,
 };
 
 #[cfg(test)]

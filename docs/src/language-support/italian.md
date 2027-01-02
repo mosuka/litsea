@@ -25,6 +25,8 @@ ones that do:
   does a word with an apostrophe in place of a syllable or an accent: `po'`, `perche'`.
 - A **pronoun after its verb** is a word: `far` `lo` (do it), `andar` `se` `ne` (go away),
   `prendete` `la`. The words keep the letters of the text, so the infinitive has no `e` at its end.
+  So is one with the capital of a formal letter, `incontrar` `La`, but the models leave most of
+  these on the verb (see [Capitals Inside a Word](overview.md#capitals-inside-a-word)).
 - A **preposition and its article** are one word, tagged `ADP`: `del`, `alla`, `nei`, `dagli`,
   `dell'`. Universal Dependencies has two words for them, `di` and `il`, which do not spell
   `del`.

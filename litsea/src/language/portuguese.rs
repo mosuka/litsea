@@ -41,6 +41,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     // gave the same scores as deciding them one by one (issue #465).
     joint_spaces: false,
     separate_spaces: false,
+    capitals_inside_words: true,
 };
 
 #[cfg(test)]

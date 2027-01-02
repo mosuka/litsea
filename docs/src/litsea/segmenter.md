@@ -320,7 +320,10 @@ too. The type is re-exported as `litsea::UserDictionary`.
   spaces, and over those that the segmenter puts on both sides of every
   space in Japanese, Chinese and [four other
   languages](../language-support/overview.md#spaces-in-languages-written-without-them):
-  a Chinese segmenter with the word `Michael Jackson` keeps it one token.
+  a Chinese segmenter with the word `Michael Jackson` keeps it one token. It wins,
+  too, where the segmenter keeps a [capital inside a
+  word](../language-support/overview.md#capitals-inside-a-word): a Japanese segmenter
+  with the word `Tube` gives `You` and `Tube` for `YouTube`.
 - Overlapping occurrences are resolved leftmost-longest: scanning from
   the left, the longest registered word starting at the current position
   wins and matching resumes after it.
@@ -373,6 +376,9 @@ space (see [Spaces in Languages Written without
 Them](../language-support/overview.md#spaces-in-languages-written-without-them)),
 these boundaries count as decisions of the model with its score. So with
 `New York` registered and gate `0.0`, `chinese.model` still gives three tokens.
+The same holds for the gaps in front of a [capital inside a
+word](../language-support/overview.md#capitals-inside-a-word), which count as
+decisions against a boundary.
 
 The gate is for dictionaries that contain short or ambiguous entries:
 with `中野` registered and gate `0.0`, `山中野球部` stays `山中 | 野球 | 部`

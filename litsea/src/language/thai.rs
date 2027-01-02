@@ -37,6 +37,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     joint_spaces: false,
     // No word of UD Thai-TUD has a space inside (issue #594).
     separate_spaces: true,
+    capitals_inside_words: true,
 };
 
 /// The type codes, in the order of their ids. Lao uses them too.

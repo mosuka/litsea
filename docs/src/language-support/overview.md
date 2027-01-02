@@ -151,36 +151,36 @@ Each language defines its own **character type patterns** that classify characte
 
 The languages also differ in the feature templates they use, in how they apply a user dictionary, and in how their bundled models are trained:
 
-| Language | `WC` | `TW` | `QW` | `SY` | `WD` | `KW` | User words at unit boundaries | A space is always a word | Tag-free `<language>.model` |
-|---|---|---|---|---|---|---|---|---|---|
-| `japanese` | Yes | Yes | No | No | No | No | No | Yes | No |
-| `chinese` | Yes | No | No | No | No | No | No | Yes | No |
-| `korean` | No | No | No | No | No | No | Yes | No | Yes |
-| `english` | No | Yes | No | No | No | No | Yes | No | Yes |
-| `thai` | No | Yes | Yes | No | No | No | No | Yes | No |
-| `classical_chinese` | No | No | No | No | No | No | No | Yes | Yes |
-| `vietnamese` | No | No | No | Yes | No | No | Yes | No | Yes |
-| `cantonese` | Yes | No | No | No | No | No | No | Yes | Yes |
-| `lao` | No | Yes | Yes | No | No | No | No | No | Yes |
-| `french` | No | Yes | No | No | No | No | Yes | No | Yes |
-| `classical_tibetan` | No | Yes | No | Yes | No | No | No | Yes | Yes |
-| `spanish` | No | Yes | No | No | No | No | Yes | No | Yes |
-| `portuguese` | No | Yes | No | No | No | No | Yes | No | Yes |
-| `russian` | No | Yes | No | No | No | No | Yes | No | Yes |
-| `german` | No | Yes | No | No | No | No | Yes | No | Yes |
-| `persian` | No | Yes | No | No | Yes | No | Yes | No | Yes |
-| `indonesian` | No | Yes | No | No | Yes | No | Yes | No | Yes |
-| `hebrew` | No | Yes | No | No | Yes | Yes | Yes | No | Yes |
-| `turkish` | No | Yes | No | No | No | Yes | Yes | No | Yes |
-| `romanian` | No | Yes | No | No | No | No | Yes | No | Yes |
-| `dutch` | No | Yes | No | No | No | No | Yes | No | Yes |
-| `czech` | No | No | No | No | No | No | Yes | No | Yes |
-| `italian` | No | Yes | No | No | Yes | No | Yes | No | Yes |
-| `hindi` | No | No | No | No | No | No | Yes | No | Yes |
-| `arabic` | No | Yes | No | No | Yes | Yes | Yes | No | Yes |
-| `afrikaans` | No | Yes | No | No | No | No | Yes | No | Yes |
-| `marathi` | No | No | No | No | No | No | Yes | No | Yes |
-| `polish` | No | Yes | No | No | Yes | No | Yes | No | No |
+| Language | `WC` | `TW` | `QW` | `SY` | `WD` | `KW` | User words at unit boundaries | A space is always a word | No cut before a capital inside a word | Tag-free `<language>.model` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `japanese` | Yes | Yes | No | No | No | No | No | Yes | Yes | No |
+| `chinese` | Yes | No | No | No | No | No | No | Yes | Yes | No |
+| `korean` | No | No | No | No | No | No | Yes | No | Yes | Yes |
+| `english` | No | Yes | No | No | No | No | Yes | No | Yes | Yes |
+| `thai` | No | Yes | Yes | No | No | No | No | Yes | Yes | No |
+| `classical_chinese` | No | No | No | No | No | No | No | Yes | Yes | Yes |
+| `vietnamese` | No | No | No | Yes | No | No | Yes | No | Yes | Yes |
+| `cantonese` | Yes | No | No | No | No | No | No | Yes | Yes | Yes |
+| `lao` | No | Yes | Yes | No | No | No | No | No | Yes | Yes |
+| `french` | No | Yes | No | No | No | No | Yes | No | Yes | Yes |
+| `classical_tibetan` | No | Yes | No | Yes | No | No | No | Yes | Yes | Yes |
+| `spanish` | No | Yes | No | No | No | No | Yes | No | No | Yes |
+| `portuguese` | No | Yes | No | No | No | No | Yes | No | Yes | Yes |
+| `russian` | No | Yes | No | No | No | No | Yes | No | Yes | Yes |
+| `german` | No | Yes | No | No | No | No | Yes | No | Yes | Yes |
+| `persian` | No | Yes | No | No | Yes | No | Yes | No | Yes | Yes |
+| `indonesian` | No | Yes | No | No | Yes | No | Yes | No | No | Yes |
+| `hebrew` | No | Yes | No | No | Yes | Yes | Yes | No | Yes | Yes |
+| `turkish` | No | Yes | No | No | No | Yes | Yes | No | Yes | Yes |
+| `romanian` | No | Yes | No | No | No | No | Yes | No | Yes | Yes |
+| `dutch` | No | Yes | No | No | No | No | Yes | No | Yes | Yes |
+| `czech` | No | No | No | No | No | No | Yes | No | Yes | Yes |
+| `italian` | No | Yes | No | No | Yes | No | Yes | No | No | Yes |
+| `hindi` | No | No | No | No | No | No | Yes | No | Yes | Yes |
+| `arabic` | No | Yes | No | No | Yes | Yes | Yes | No | Yes | Yes |
+| `afrikaans` | No | Yes | No | No | No | No | Yes | No | Yes | Yes |
+| `marathi` | No | No | No | No | No | No | Yes | No | Yes | Yes |
+| `polish` | No | Yes | No | No | Yes | No | Yes | No | Yes | No |
 
 - **`WC`, `TW`, `QW`, `SY`, `WD`, `KW`**: the groups of feature templates that the language adds to the 38 base templates: 4, 4, 3, 3, 1 and 2 templates, and 7 for the `SY` of Classical Tibetan (see [Feature Extraction](../algorithm/feature-extraction.md))
 - **User words at unit boundaries**: a registered word applies only where it starts and ends at the edge of a run of letters, digits, combining marks and zero-width joiners and non-joiners (issue #357); in Hebrew, Turkish and Arabic, its words also help the model to cut the words written together with them (see [Hebrew](hebrew.md#user-dictionary), [Turkish](turkish.md#user-dictionary) and [Arabic](arabic.md#user-dictionary)). In the other languages it applies wherever its characters occur (see [User Dictionary](../litsea/segmenter.md#user-dictionary))
@@ -438,3 +438,38 @@ Tibetan.
 Lao is written without spaces as well, but it has words with a space inside (`ສຳ ລັບ`, "for"),
 so its model decides, as it does in the languages that are written with spaces. It has learned to
 cut a name in Latin letters at its spaces too (see [Lao](lao.md#names-and-abbreviations-in-latin-letters)).
+
+### Capitals Inside a Word
+
+In every language but Indonesian, Italian and Spanish, a capital right behind a small letter is
+inside the word: `YouTube`, `iPad` and `кВт` are one word each (issue #599), also in a text in
+another script.
+
+```sh
+echo "私はYouTubeとJavaScriptが好きです。" | litsea segment --format tsv models/japanese.model | tr '\t' '|'
+# 私|は|YouTube|と|JavaScript|が|好き|です|。
+```
+
+The segmenter decides this itself, before the model and after the user dictionary: a Japanese
+segmenter with the word `Tube` cuts `YouTube` in front of it. Training data has few words with such
+a capital, and models decided them by what they had learned from other words: `turkish_pos.model`
+cut `JavaScript` and `PlayStation` in two, `english.model` cut `ChatGPT`, and the Japanese models
+`YouTube`. Of 39 such words, in the places of nouns and names in sentences of each language,
+at least 99.6% stay whole now with every bundled model. Before, 14 models were below 98%, and
+`turkish_pos.model` was at 66.4%.
+
+Two words that have lost the space between them are not cut either if the second starts with a
+capital (`worldThis`). Such places are rare: of the 113 that `turkish_pos.model` used to cut in
+21,443 lines of the Turkish Wikipedia, three were clearly two words.
+
+Three languages attach pronouns to a word, and some texts write these with a capital out of
+respect: `kepadaNya` in Indonesian, where `Nya` stands for God, `incontrarLa` in a formal letter
+in Italian, and `decirLe` in Spanish. Each is two words, as it is without the capital. In these
+languages the models decide. They keep all of the 39 words whole. With a capital put on the
+pronouns of their training data, the Indonesian models cut off 99% of them, and the Italian and
+Spanish ones, which have seen none, 24% to 39%.
+
+The rule is only about these gaps. The model decides between two capitals (`UNICEF`), in
+front of a mark (`AT&T`), and in front of a Roman numeral or a symbol with the form of a letter
+(`Ⅶ`, `🅿️`), and it cuts the words that the treebanks cut, such as `don't`
+into `do` and `n't`.

@@ -67,4 +67,15 @@ pub(crate) struct LanguageSpec {
     /// to be set together with `joint_spaces`, which leaves the decision to the
     /// model.
     pub(super) separate_spaces: bool,
+    /// Whether a capital right behind a small letter is always inside a word
+    /// (issue #599), as in `YouTube` and `кВт`: the segmenter puts no boundary
+    /// between the two, unless the user dictionary has one there.
+    ///
+    /// False for the languages that attach a pronoun to a word and can write it
+    /// with a capital out of respect: `kepada|Nya`, `incontrar|La`, `decir|Le`.
+    /// True for the others. Training data has few words with such a capital, and
+    /// the models decide them by what they learned from others. Where the data of
+    /// these languages has a boundary in such a place, a space is missing in
+    /// nearly every case (`in|Texas`).
+    pub(super) capitals_inside_words: bool,
 }

@@ -39,6 +39,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     // (standard error 0.03, issue #388).
     joint_spaces: true,
     separate_spaces: false,
+    capitals_inside_words: true,
 };
 
 /// Character type classification for Lao, returning type ids.

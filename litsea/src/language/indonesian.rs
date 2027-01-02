@@ -41,6 +41,8 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     // A space is a word boundary in Indonesian.
     joint_spaces: false,
     separate_spaces: false,
+    // The pronoun `nya` has a capital when it stands for God (`kepada` `Nya`).
+    capitals_inside_words: false,
 };
 
 #[cfg(test)]

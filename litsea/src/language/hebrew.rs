@@ -55,6 +55,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     // one.
     joint_spaces: false,
     separate_spaces: false,
+    capitals_inside_words: true,
 };
 
 /// Character type classification for Hebrew, returning ids of English's
