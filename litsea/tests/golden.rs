@@ -432,6 +432,18 @@ fn golden_segment_lao() {
             ),
             // The two spellings of the vowel am: U+0EB3, and U+0ECD U+0EB2.
             ("ກຳລັງ ແລະ ກໍາລັງ", &["ກຳລັງ", " ", "ແລະ", " ", "ກໍາລັງ"]),
+            // A name in Latin letters is cut at its spaces, and a word in
+            // Latin letters stays whole (issue #598).
+            ("ຂ້ອຍມັກ Michael Jackson", &["ຂ້ອຍ", "ມັກ", " ", "Michael", " ", "Jackson"]),
+            ("ຂ້ອຍມັກ Michael J. Fox", &["ຂ້ອຍ", "ມັກ", " ", "Michael", " ", "J.", " ", "Fox"]),
+            ("ຂ້ອຍໃຊ້ JavaScript", &["ຂ້ອຍ", "ໃຊ້", " ", "JavaScript"]),
+            (
+                "ຂ້ອຍໃຊ້ Windows10 ແລະ MP3",
+                &["ຂ້ອຍ", "ໃຊ້", " ", "Windows10", " ", "ແລະ", " ", "MP3"],
+            ),
+            ("ລັດຖະບານ U.S. ປະກາດ", &["ລັດຖະບານ", " ", "U.S.", " ", "ປະກາດ"]),
+            // A word in Lao letters can have a space inside.
+            ("ສຳ ລັບ ພວກເຮົາ", &["ສຳ ລັບ", " ", "ພວກເຮົາ"]),
             // Edge case: a single character.
             ("ກ", &["ກ"]),
         ],
@@ -4090,6 +4102,36 @@ fn golden_segment_with_pos_lao_two_stage() {
                     ("ຂອງ", "ADP"),
                     ("ປະເທດ", "NOUN"),
                     ("ລາວ", "PRON"),
+                ],
+            ),
+            // Names and words in Latin letters (issue #598).
+            (
+                "ຂ້ອຍມັກ Michael J. Fox",
+                &[
+                    ("ຂ້ອຍ", "PRON"),
+                    ("ມັກ", "VERB"),
+                    (" ", "X"),
+                    ("Michael", "NOUN"),
+                    (" ", "X"),
+                    ("J.", "NOUN"),
+                    (" ", "X"),
+                    ("Fox", "NOUN"),
+                ],
+            ),
+            (
+                "ຂ້ອຍໃຊ້ JavaScript",
+                &[("ຂ້ອຍ", "PRON"), ("ໃຊ້", "VERB"), (" ", "X"), ("JavaScript", "NOUN")],
+            ),
+            (
+                "ງານ SEA Games 31",
+                &[
+                    ("ງານ", "NOUN"),
+                    (" ", "X"),
+                    ("SEA", "NOUN"),
+                    (" ", "X"),
+                    ("Games", "NOUN"),
+                    (" ", "X"),
+                    ("31", "NUM"),
                 ],
             ),
             (

@@ -9,7 +9,7 @@ between phrases and sentences. HVULao_NLP holds 10,000 training sentences
 (193,714 words) and 1,000 test sentences (15,726 words) of Lao
 government, news and institutional websites, segmented into words and
 tagged with 28 parts of speech of its own. In the training corpus built
-from it (see [Training Corpus](#training-corpus)), 15.38% of the word
+from it (see [Training Corpus](#training-corpus)), 15.84% of the word
 boundaries carry a space.
 
 ## Character Types
@@ -111,8 +111,68 @@ The raw text also has spaces inside words of the segmented text (1,301 in
 the training split). They are kept inside the word token, as spaces
 inside Vietnamese words are; dropping them from the training data lowered
 the dev Word F1 by 0.27 points (standard error 0.11). An underscore in a
-segmented word, which joins the words of a name written with a space
-(`Los_Angeles`), becomes a space too.
+segmented word, which joins words written with a space, becomes a space
+too. Names in Latin letters are the exception.
+
+### Names and Abbreviations in Latin Letters
+
+The words of a name in Latin letters are tokens of their own, with the
+spaces between them (issue #598):
+
+```sh
+echo "ຂ້ອຍມັກ Michael J. Fox" | litsea segment --format tsv ./models/lao.model | tr '\t' '|'
+# ຂ້ອຍ|ມັກ| |Michael| |J.| |Fox
+```
+
+HVULao_NLP writes such names in three ways:
+
+| Two words in Latin letters | Training split | Test split |
+|----------------------------|---------------:|-----------:|
+| In one word, with the space inside (`Hosain Rahman`) | 620 | 11 |
+| In two words, with a space between them | 97 | 82 |
+| In two words that touch, as the raw text has lost the space (`CarolineLufkin`) | 230 | 0 |
+
+`scripts/corpus/corpus_hvulao.py` gives all of them the second form. The
+parts of a word get its tag, and a number in a name (`SEA Games 31`) gets
+`NUM`. To put the lost spaces back matters as well: from words that touch,
+a model learns to cut inside a run of letters, and `JavaScript` was `Java`
+and `Script`. The script therefore also puts one between a word in Latin
+letters and a number that touch (`APEC|2017`, `200|km`; 82 in the training
+split and none in the test split), so that `MP3` and `H5N1` stay whole.
+
+An abbreviation with a period after each letter (`U.S.`) is one word with
+its last period. The training split has only 15 words that end in a Latin
+letter and a period, and a model that had learned the names often cut that
+period off. `litsea corpus augment -l lao` therefore adds 50 sentences: copies
+of ones with an abbreviation in capital letters between two spaces (`UN`),
+with two or three random letters and their periods in its place (`Q.F.`).
+
+These are the means of segmentation models over nine orders of the training
+lines, for 12 names such as `Michael Jackson`, 182 words such as `JavaScript`,
+six words with digits such as `MP3`, and eight abbreviations such as `U.S.`. They
+stand in the place of a noun in sentences of the dev split, the abbreviations
+between spaces:
+
+| Training corpus | Names cut at the space | Whole words | Whole words with digits | Whole abbreviations | Dev Word F1, lines that do not change |
+|-----------------|-----:|-----:|-----:|-----:|-----:|
+| Names as HVULao_NLP has them | 0% | 98.4% | 60.9% | 92.7% | 86.49% |
+| Names cut | 100% | 96.0% | 63.2% | 97.5% | 86.50% |
+| Names cut, and the lost spaces put back | 100% | 100% | 92.2% | 84.2% | 86.65% |
+| The same, and the 50 sentences | **100%** | **100%** | 91.4% | **99.9%** | 86.62% |
+
+With POS models, the last row is 100%, 100%, 96.9%, 99.9% and 86.57%, and the
+first 0%, 96.7%, 69.3%, 86.9% and 86.53%. Some limits remain:
+
+- At the end of a sentence, the period of `U.S.` is the full stop as well, and the
+  models cut it off in half of the places or more.
+- The models cut the period of most titles and other short words (`Dr.`, `Inc.`).
+- A unit that touches its number can be a part of the word: `200km` is one word
+  for `lao.model` and two for `lao_pos.model`.
+
+A space between words in Lao letters is left to the model, since many words
+have one inside: there are 1,524 such spaces in the training split, as in
+`ສຳ ລັບ` ("for"). A name in both scripts (`ຈອດ W. ບຸຊ`) is also left as
+HVULao_NLP has it.
 
 ## How the Settings Were Chosen
 
@@ -123,8 +183,16 @@ is also in the rest (965 lines), the models being trained on the other
 difference, from a bootstrap over the dev sentences (1,000 resamples). An
 addition (a character class, a template group, a corpus change) was kept
 only if it raised the dev Word F1 by more than one standard error; within
-one, the smaller model was kept. The test split was used once, to score
-the bundled models.
+one, the smaller model was kept. The test split was used for no choice,
+only to score the bundled models.
+
+The values on this page are from before names in Latin letters were cut at
+their spaces (issue #598), but for those in
+[Names and Abbreviations in Latin
+Letters](#names-and-abbreviations-in-latin-letters). With the names cut, 5, 20
+and 30 epochs were no better than 10 for `lao.model`, and 20, 30 and 100
+were within 0.13 points of 50 for `lao_pos.model`, so the settings are the
+same.
 
 ## POS Tags
 
@@ -177,24 +245,25 @@ repository (see [License of the Training Data](#license-of-the-training-data));
 ### lao.model
 
 - **Training corpus**: HVULao_NLP train (9,973 lines, space-preserving TSV
-  corpus)
+  corpus) and 50 sentences with
+  [abbreviations](#names-and-abbreviations-in-latin-letters)
 - **Training options**: `--tag-free`, the base templates,
   `TW` and `QW`, the joint decision of a space, 10 epochs of Averaged
   Perceptron training, collapsed to one weight per feature, not pruned
-  (93,486 features) -- see
+  (85,896 features) -- see
   [Build the Models](#build-the-models)
-- **Word F1 (held-out)**: 85.31% (precision 85.48%, recall 85.15%)
-- **Boundary F1 (held-out)**: 94.44%
-- **File size**: ~3.1 MB
+- **Word F1 (held-out)**: 85.94% (precision 85.81%, recall 86.06%)
+- **Boundary F1 (held-out)**: 94.70%
+- **File size**: ~2.9 MB
 
 ### lao_pos.model
 
 - **Algorithm**: two-stage segmentation + POS tagging
 - **Stage-2 feature set**: `balanced`, 50 epochs
-- **Word F1 (held-out)**: 85.26%
-- **Tagged Word F1 (held-out)**: 77.61%, on the 980 test sentences paired
+- **Word F1 (held-out)**: 85.99%
+- **Tagged Word F1 (held-out)**: 78.36%, on the 980 test sentences paired
   with a tagged sentence
-- **File size**: ~5.7 MB
+- **File size**: ~5.5 MB
 - **Details**: see [Pre-trained Models](../pre-trained-models.md#lao_posmodel)
 
 The test split is not segmented exactly like the training split. Counting,
@@ -249,11 +318,15 @@ hvu=$(bash scripts/corpus/download_hvulao.sh -o data/lao)
 There are two corpora of the training split, both with the spaces of the raw
 sentences (see [Training Corpus](#training-corpus)). The second, for the POS
 model, has the tags mapped to UPOS (see [POS Tags](#pos-tags)) and leaves out
-the lines that have no tags in the data:
+the lines that have no tags in the data. [`litsea corpus
+augment`](../litsea-cli/corpus.md#corpus-augment) adds 50 sentences with
+[abbreviations](#names-and-abbreviations-in-latin-letters) to each:
 
 ```sh
-scripts/corpus/corpus_hvulao.py "$hvu" data/lao/corpus.tsv
-scripts/corpus/corpus_hvulao.py --pos "$hvu" data/lao/corpus_pos.tsv
+scripts/corpus/corpus_hvulao.py "$hvu" data/lao/converted.tsv
+scripts/corpus/corpus_hvulao.py --pos "$hvu" data/lao/converted_pos.tsv
+litsea corpus augment -l lao data/lao/converted.tsv data/lao/corpus.tsv
+litsea corpus augment -l lao data/lao/converted_pos.tsv data/lao/corpus_pos.tsv
 ```
 
 ### 4. Train the Models
@@ -288,7 +361,7 @@ from the dataset (see [License](../license.md)).
 
 ```sh
 echo "ພວກເຮົາໄປໂຮງຮຽນ ແລະ ຫ້ອງສະໝຸດ" | litsea segment ./models/lao.model
-# ພວກເຮົາ ໄປ ໂຮງຮຽນ   ແລະ   ຫ້ອງ ສະໝຸດ
+# ພວກເຮົາ ໄປ ໂຮງຮຽນ   ແລະ   ຫ້ອງສະໝຸດ
 
 echo "ມື້ນີ້ອາກາດດີຫຼາຍ ຂ້ອຍຈະໄປຫຼິ້ນ" | litsea segment ./models/lao_pos.model
 # ມື້ນີ້/NOUN ອາກາດ/NOUN ດີ/ADJ ຫຼາຍ/ADJ  /X ຂ້ອຍ/PRON ຈະ/AUX ໄປ/VERB ຫຼິ້ນ/VERB

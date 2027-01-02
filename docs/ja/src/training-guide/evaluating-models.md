@@ -78,7 +78,7 @@ train 分割では語境界の 11.3%）、空白で決まる境界は多くあ�
 （issue #336。[タイ語](../language-support/thai.md#文字-trigram)を参照）、
 文字の 4-gram を読むようになって 89.05% に上がりました（issue #343。
 [タイ語](../language-support/thai.md#文字-4-gram)を参照）。held-out の test 分割を持つ
-言語のうち、これより低いのはラオ語だけです（85.31%、HVULao_NLP の test 分割での値で、
+言語のうち、これより低いのはラオ語だけです（85.94%、HVULao_NLP の test 分割での値で、
 その分割は UD Thai-TUD より一貫性が低いものです。[ラオ語](../language-support/lao.md#学習済みモデル)を参照）。
 train 分割のない広東語は、学習から除いた文書でこれより低い値です。
 

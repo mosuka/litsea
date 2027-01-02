@@ -22,6 +22,11 @@ token of its own. A raw space inside a word is kept in the word token, as
 spaces inside Vietnamese words are; an underscore inside a segmented word
 stands for such a space too (names written with spaces) and becomes one.
 
+The words of a name in Latin letters are tokens of their own, with the
+spaces between them (issue #598), though HVULao_NLP has many such names as
+one word. Where the raw text has lost the space between two of them, or
+between one and a number, it is put back.
+
 With --pos, each line is paired with the JSON sentence that has the same
 words, and every word token is written as "word/UPOS", a space token
 without a suffix. Lines without a JSON sentence are left out. HVULao_NLP's
@@ -40,6 +45,7 @@ import argparse
 import collections
 import difflib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -67,6 +73,16 @@ MIN_RATIO = 0.8
 IGNORED = {"\u200b", "\ufeff"}
 
 SPACE = " "
+
+# A letter of the Latin script, those of Vietnamese names included.
+LATIN = "[A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u024f\u1e00-\u1eff]"
+
+# The space between two words of a name in Latin letters, of which one can
+# be a number ("SEA Games 31") and the first can end in a period ("Alfred A.
+# Knopf").
+NAME_SPACE = re.compile(
+    f"(?<={LATIN}) (?={LATIN}|[0-9])|(?<={LATIN}[.]) (?={LATIN})|(?<=[0-9]) (?={LATIN})"
+)
 
 TAG_TO_UPOS = {
     "N": "NOUN",
@@ -209,19 +225,48 @@ def tokens_of(words, seg_space):
     return tokens
 
 
-def tag_tokens(tokens, tagged):
-    """Returns the tokens with "/UPOS" appended to every word token."""
+def suffixes_of(tokens, tagged):
+    """Returns per token the "/UPOS" of its word, or "" for a space."""
     words = iter(tagged)
-    out = []
+    suffixes = []
     for token in tokens:
         if token == SPACE:
-            out.append(token)
+            suffixes.append("")
             continue
         word, tag = next(words)
         upos = WORD_TO_UPOS.get((tag, word), TAG_TO_UPOS.get(tag))
         if upos is None:
             sys.exit(f"Error: HVULao_NLP tag without a UPOS: {tag}")
-        out.append(f"{token}/{upos}")
+        suffixes.append(f"/{upos}")
+    return suffixes
+
+
+def separate_names(tokens, suffixes):
+    """Returns the tokens, with their suffixes, where the words of a name in
+    Latin letters are tokens of their own, with a space token between them.
+
+    HVULao_NLP has such a name as one word ("Hosain Rahman"), as two words
+    with a space between them, or as two words that touch, where the raw
+    text has lost the space ("CarolineLufkin", "APEC2017"). The last would
+    teach a model to cut inside a run of letters and digits ("MP3"), so they
+    get the space back.
+    """
+    out = []
+    before = SPACE
+    for token, suffix in zip(tokens, suffixes):
+        if NAME_SPACE.search(f"{before[-1:]} {token[:1]}"):
+            out.append(SPACE)
+        before = token
+        if token == SPACE:
+            out.append(token)
+            continue
+        words = NAME_SPACE.split(token)
+        for n, word in enumerate(words):
+            if n > 0:
+                out.append(SPACE)
+            # A number in a name gets the tag of other numbers.
+            is_number = suffix and len(words) > 1 and word.isdecimal()
+            out.append(word + ("/NUM" if is_number else suffix))
     return out
 
 
@@ -259,13 +304,14 @@ def main():
             continue
         offset = i - j
         tokens = tokens_of(words, copy_spaces(raw[i], seg_text))
+        suffixes = [""] * len(tokens)
         if args.pos:
             tagged = by_words.get(tuple(w.replace(SPACE, "") for w in words))
             if not tagged:
                 counts["left out: no JSON sentence"] += 1
                 continue
-            tokens = tag_tokens(tokens, tagged[0])
-        out.append("\t".join(tokens))
+            suffixes = suffixes_of(tokens, tagged[0])
+        out.append("\t".join(separate_names(tokens, suffixes)))
         counts["written"] += 1
 
     with open(args.output, "w", encoding="utf-8") as f:

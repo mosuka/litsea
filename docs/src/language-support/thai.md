@@ -213,7 +213,7 @@ needs a larger model: at 20,000 features, the size of the model before
 them, the best dev Word F1 was 87.09% with them against 87.52% without,
 so `thai.model` grew from 20,000 to 35,000 features. Since `--prune` trains
 a second time, it has 17,500 (issue #504). Of the languages
-with a held-out test split, only [Lao](lao.md) scores lower (85.30%, on
+with a held-out test split, only [Lao](lao.md) scores lower (85.94%, on
 another dataset); Cantonese, which has no train split, scores lower on
 documents held out of training.
 

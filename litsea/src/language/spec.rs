@@ -63,7 +63,7 @@ pub(crate) struct LanguageSpec {
     /// words, and whose corpora have no word with a space inside. Their text
     /// has spaces in few places, such as between the words of a foreign name,
     /// and a model sees too few of them to decide every one right. Lao is
-    /// written without spaces as well, but has such words (`Los Angeles`). Not
+    /// written without spaces as well, but has such words (`ສຳ ລັບ`, "for"). Not
     /// to be set together with `joint_spaces`, which leaves the decision to the
     /// model.
     pub(super) separate_spaces: bool,

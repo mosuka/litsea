@@ -83,7 +83,7 @@ templates gained character triples (issue #336, see
 [Thai](../language-support/thai.md#character-trigrams)), and to 89.05%
 with character 4-grams (issue #343, see
 [Thai](../language-support/thai.md#character-4-grams)). Of the languages
-with a held-out test split, only Lao scores lower (85.31%, on the test
+with a held-out test split, only Lao scores lower (85.94%, on the test
 split of HVULao_NLP, whose segmentation is less consistent than UD
 Thai-TUD's; see [Lao](../language-support/lao.md#pre-trained-models));
 Cantonese, which has no train split, scores lower on documents held out

@@ -14,7 +14,7 @@ Litsea supports word segmentation and POS tagging for the languages below throug
 | Classical Chinese | `Language::ClassicalChinese` | `classical_chinese`, `lzh` | 38 | 98.32% (95.19% on works held out of training) |
 | Vietnamese | `Language::Vietnamese` | `vietnamese`, `vi` | 41 | 91.05% |
 | Cantonese | `Language::Cantonese` | `cantonese`, `yue` | 42 | 86.32% on documents held out of training (85.07% on a document held out of every choice) |
-| Lao | `Language::Lao` | `lao`, `lo` | 45 | 85.31% (HVULao_NLP) |
+| Lao | `Language::Lao` | `lao`, `lo` | 45 | 85.94% (HVULao_NLP) |
 | French | `Language::French` | `french`, `fr` | 42 | 99.79% (GSD); 99.62% (ParisStories), 99.62% (Rhapsodie) |
 | Classical Tibetan | `Language::ClassicalTibetan` | `classical_tibetan`, `xct` | 49 | 91.47% on parts of the texts held out of training |
 | Spanish | `Language::Spanish` | `spanish`, `es` | 42 | 99.81% (GSD); 99.94% (AnCora) |
@@ -435,6 +435,6 @@ spaces were joined to a word: next to words in Latin letters in Classical Chines
 mark such as `→` in Japanese, and where the space is a full-width one in Thai and Classical
 Tibetan.
 
-Lao is written without spaces as well, but its training data has words with a space inside
-(`Los Angeles`), so its model decides (see [Lao](lao.md#feature-templates)), as it does in the
-languages that are written with spaces.
+Lao is written without spaces as well, but it has words with a space inside (`ສຳ ລັບ`, "for"),
+so its model decides, as it does in the languages that are written with spaces. It has learned to
+cut a name in Latin letters at its spaces too (see [Lao](lao.md#names-and-abbreviations-in-latin-letters)).

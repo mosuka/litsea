@@ -12,6 +12,7 @@ use super::abbreviations::{self, Group};
 use super::attached::{self, Additions};
 use super::czech;
 use super::diacritics::{self, Letters};
+use super::dotted;
 use super::italian;
 use super::mend::{self, Mend};
 use super::numbers::{self, Forms};
@@ -59,6 +60,9 @@ struct Recipe {
     /// full stop. The languages that have this are written without spaces
     /// between the words.
     open_ends: Option<(u32, &'static str)>,
+    /// How many sentences are added with an abbreviation that has a period after
+    /// each letter.
+    dotted: Option<u32>,
 }
 
 /// Returns what `augment` does for a language, or `None` if it has nothing
@@ -71,6 +75,7 @@ fn recipe(language: Language) -> Option<Recipe> {
     let mut diacritics: Option<(f64, &'static Letters)> = None;
     let mut other_scripts: Option<(u32, Upos, Option<char>)> = None;
     let mut open_ends: Option<(u32, &'static str)> = None;
+    let mut dotted: Option<u32> = None;
     let (punctuation, typeset, abbreviations) = match language {
         // With 600 short names instead of 300, models of eight seeds cut more
         // of the ends after a name in the Spanish, Portuguese and Indonesian
@@ -208,6 +213,16 @@ fn recipe(language: Language) -> Option<Recipe> {
             other_scripts = Some((100, Upos::PROPN, Some('\u{0F0B}')));
             (None, None, None)
         }
+        // Without them, segmentation models of nine orders of the corpus kept the last
+        // period of `U.S.` and seven others in 84% of the places on average, and in as
+        // few as 58%, and with 50 in 99.9%, and in 99% or more with every order. They cut
+        // the period after `FIFA` and other names at the end of a line in all places, as
+        // before, and the means of their scores on held-out sentences did not change by
+        // more than the noise (issue #598).
+        Language::Lao => {
+            dotted = Some(50);
+            (None, None, None)
+        }
         _ => return None,
     };
     Some(Recipe {
@@ -221,6 +236,7 @@ fn recipe(language: Language) -> Option<Recipe> {
         diacritics,
         other_scripts,
         open_ends,
+        dotted,
     })
 }
 
@@ -281,7 +297,9 @@ fn parse_language(text: &str) -> Result<Language, String> {
         Polish).\n\
         - Words of other scripts, in sentences made from those of the corpus (Chinese, Cantonese, \
         Thai, Classical Chinese, Classical Tibetan).\n\
-        - Sentences without the full stop at their end, as titles and messages are (Japanese).\n\n\
+        - Sentences without the full stop at their end, as titles and messages are (Japanese).\n\
+        - Abbreviations with a period after each letter, as `U.S.`, in sentences made from those of \
+        the corpus (Lao).\n\n\
         Without options, the amounts are those of the bundled models. The corpus must be separated \
         by tabs, as `litsea corpus convert` writes it."
 )]
@@ -365,6 +383,11 @@ pub(super) struct AugmentArgs {
     #[arg(long, value_name = "N")]
     open_ends: Option<u32>,
 
+    /// Sentences to add with an abbreviation that has a period after each letter
+    /// (`U.S.`), in the place of one in capital letters (Lao) [default: 50]
+    #[arg(long, value_name = "N")]
+    dotted_abbreviations: Option<u32>,
+
     /// Seed of the random choices: the same seed gives the same corpus
     #[arg(long, value_name = "N", default_value_t = 0)]
     seed: u64,
@@ -421,6 +444,9 @@ pub(super) fn augment(args: AugmentArgs) -> Result<(), Box<dyn Error>> {
     }
     if args.open_ends.is_some() && recipe.open_ends.is_none() {
         return Err(only_for("open-ends", languages(|r| r.open_ends.is_some())).into());
+    }
+    if args.dotted_abbreviations.is_some() && recipe.dotted.is_none() {
+        return Err(only_for("dotted-abbreviations", languages(|r| r.dotted.is_some())).into());
     }
     let typeset = match recipe.typeset {
         Some((share, styles)) => {
@@ -538,6 +564,17 @@ pub(super) fn augment(args: AugmentArgs) -> Result<(), Box<dyn Error>> {
             let new = open_ends::additions(&lines, copies as usize, stop, random)
                 .map_err(|message| cannot_add("open ends", &args.corpus_file, &message))?;
             eprintln!("Added with open ends: {}", new.len());
+            added.extend(new);
+        }
+    }
+    if let Some(copies) = recipe.dotted {
+        let copies = args.dotted_abbreviations.unwrap_or(copies);
+        if copies > 0 {
+            let random = &mut Random::new(args.seed, "dotted abbreviations");
+            let new = dotted::additions(&lines, copies as usize, random).map_err(|message| {
+                cannot_add("dotted abbreviations", &args.corpus_file, &message)
+            })?;
+            eprintln!("Added with dotted abbreviations: {}", new.len());
             added.extend(new);
         }
     }

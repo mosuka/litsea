@@ -73,7 +73,7 @@ limits.
 | Classical Chinese¶ | 98.03% | 87.72% | not measured |
 | Vietnamese† | 91.01% | 80.33% | not measured |
 | Cantonese‖ | 86.82% | 74.37% | not measured |
-| Lao†† | 85.26% | 77.61% | not measured |
+| Lao†† | 85.99% | 78.36% | not measured |
 | French‡‡ | 99.78% | 94.85% | not measured |
 | Classical Tibetan§§ | 91.69% | 87.00% | not measured |
 | Spanish¶¶ (GSD / AnCora) | 99.80% / 99.94% | 93.29% / 96.17% | not measured |

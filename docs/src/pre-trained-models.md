@@ -180,7 +180,7 @@ raised its held-out Word F1 from 83.54% to 88.40% (issue #336), and the
 `QW` character 4-grams to 89.05% (issue #343), with 35,000 features. Since
 `--prune` trains a second time, half of them are enough (issue #504). Of the
 languages with a
-held-out test split, only Lao scores lower (85.31%, on another dataset);
+held-out test split, only Lao scores lower (85.94%, on another dataset);
 Cantonese, which has no train split, scores lower on documents held out
 of training. See
 [Thai](language-support/thai.md) for the character
@@ -267,16 +267,16 @@ scores per document.
 | Property | Value |
 |----------|-------|
 | Language | Lao (ພາສາລາວ) |
-| Training Corpus | HVULao_NLP train (space-preserving TSV corpus, 9,973 lines) |
+| Training Corpus | HVULao_NLP train (space-preserving TSV corpus, 9,973 lines) and 50 sentences with abbreviations |
 | Epochs | 10 |
 | Feature Templates | tag-free (pointwise), the base templates, the `TW` character trigrams and the `QW` character 4-grams, as for Thai: no WC features |
-| Pruned To | not pruned (93,486 features) |
-| Word F1 (held-out) | 85.31% |
-| Boundary F1 (held-out) | 94.44% |
-| File Size | ~3.1 MB |
+| Pruned To | not pruned (85,896 features) |
+| Word F1 (held-out) | 85.94% |
+| Boundary F1 (held-out) | 94.70% |
+| File Size | ~2.9 MB |
 
 Lao is written like Thai, without spaces between most words and with
-spaces between phrases (15.38% of the word boundaries of the training
+spaces between phrases (15.84% of the word boundaries of the training
 corpus), so the model is trained and evaluated on a space-preserving
 corpus (issue #388). HVULao_NLP is not a treebank: its segmented text and
 its raw text are in separate files, and `scripts/corpus/corpus_hvulao.py` copies
@@ -1130,13 +1130,13 @@ above 70; 150 gave the same as 100. The Cantonese data alone gives a model of
 | Property | Value |
 |----------|-------|
 | Language | Lao (ພາສາລາວ) |
-| Training Corpus | HVULao_NLP train (9,904 lines, space-preserving TSV protocol), its 28 tags mapped to UPOS |
+| Training Corpus | HVULao_NLP train (9,904 lines, space-preserving TSV protocol), its 28 tags mapped to UPOS, and 50 sentences with abbreviations |
 | Epochs | 50 |
 | Stage-2 Feature Set | `balanced` |
-| Word F1 (held-out) | 85.26% |
-| Tagged Word F1 (held-out) | 77.61% |
+| Word F1 (held-out) | 85.99% |
+| Tagged Word F1 (held-out) | 78.36% |
 | Throughput | not measured |
-| File Size | ~5.7 MB |
+| File Size | ~5.5 MB |
 
 The feature set and the epochs were chosen on the dev split of
 `lao.model` (issue #388): `balanced` at 50 epochs was 0.12 points of
