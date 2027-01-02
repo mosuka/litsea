@@ -120,6 +120,7 @@ fn golden_segment_latin_words_in_chinese_and_cantonese() {
         &cantonese,
         &[
             ("我喺Microsoft返工。", &["我", "喺", "Microsoft", "返工", "。"]),
+            ("我喺Starbucks做嘢。", &["我", "喺", "Starbucks", "做", "嘢", "。"]),
             (
                 "我鍾意Michael Jackson嘅歌。",
                 &["我", "鍾意", "Michael", " ", "Jackson", "嘅", "歌", "。"],
@@ -3857,6 +3858,17 @@ fn golden_segment_with_pos_latin_words_in_chinese_and_cantonese() {
                 ],
             ),
             (
+                "我喺Starbucks做嘢。",
+                &[
+                    ("我", "PRON"),
+                    ("喺", "ADP"),
+                    ("Starbucks", "X"),
+                    ("做", "VERB"),
+                    ("嘢", "NOUN"),
+                    ("。", "PUNCT"),
+                ],
+            ),
+            (
                 "Michael J. Fox係演員。",
                 &[
                     ("Michael", "X"),
@@ -3864,7 +3876,7 @@ fn golden_segment_with_pos_latin_words_in_chinese_and_cantonese() {
                     ("J.", "X"),
                     (" ", "X"),
                     ("Fox", "X"),
-                    ("係", "VERB"),
+                    ("係", "AUX"),
                     ("演員", "NOUN"),
                     ("。", "PUNCT"),
                 ],

@@ -188,9 +188,12 @@ fn recipe(language: Language) -> Option<Recipe> {
         // Without them, segmentation models of nine orders of the corpus joined
         // `是` to a name before it, and cut a name with an initial right in 92% of
         // the places on average, with 100 in 96%, and with 200 in 98.5%, and in 95%
-        // or more with every order (issue #594). The treebank tags words in Latin
-        // letters `X`.
-        Language::Chinese => {
+        // or more with every order (issue #594). In Cantonese sentences, POS models
+        // of nine orders cut 0.6% of the words in Latin letters on average and up to
+        // 1.3%, most of them after `呢`, which has none after it in the corpus; with
+        // 200, up to 0.1%. The scores on held-out documents did not fall. Both
+        // corpora tag words in Latin letters `X`.
+        Language::Chinese | Language::Cantonese => {
             other_scripts = Some((200, Upos::X, None));
             (None, None, None)
         }
@@ -276,8 +279,8 @@ fn parse_language(text: &str) -> Result<Language, String> {
         for that of an abbreviation (English, Spanish, Portuguese, German, Indonesian, Italian).\n\
         - The sentences again without diacritics, as they are often typed (Romanian, Czech, \
         Polish).\n\
-        - Words of other scripts, in sentences made from those of the corpus (Chinese, Thai, \
-        Classical Chinese, Classical Tibetan).\n\
+        - Words of other scripts, in sentences made from those of the corpus (Chinese, Cantonese, \
+        Thai, Classical Chinese, Classical Tibetan).\n\
         - Sentences without the full stop at their end, as titles and messages are (Japanese).\n\n\
         Without options, the amounts are those of the bundled models. The corpus must be separated \
         by tabs, as `litsea corpus convert` writes it."
@@ -351,9 +354,9 @@ pub(super) struct AugmentArgs {
     #[arg(long, value_name = "SHARE", value_parser = parse_fraction)]
     without_diacritics: Option<f64>,
 
-    /// Sentences to add with a word of another script (Chinese, Thai, Classical
-    /// Chinese, Classical Tibetan). The corpus must have tags [default: 100, and
-    /// 200 for Chinese]
+    /// Sentences to add with a word of another script (Chinese, Cantonese, Thai,
+    /// Classical Chinese, Classical Tibetan). The corpus must have tags [default:
+    /// 100, and 200 for Chinese and Cantonese]
     #[arg(long, value_name = "N")]
     other_scripts: Option<u32>,
 

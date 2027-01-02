@@ -388,7 +388,7 @@
     Polish), and
     adds sentences from which a model learns
     common titles (`Prof.`, `Sra.`), initials and other abbreviations (#501). To
-    the corpora of Thai, Classical Chinese, Classical Tibetan (#591) and Chinese (#594) it
+    the corpora of Thai, Classical Chinese, Classical Tibetan (#591), Chinese and Cantonese (#594) it
     adds sentences with a word of another script (`--other-scripts`), and to that of Japanese
     sentences without their full stop (`--open-ends`) (#591)
   - `join` puts some sentences into one line, for training, or for scoring a
@@ -770,13 +770,13 @@
 - The Chinese and Cantonese models keep words in Latin letters whole, and cut names
   at their spaces (#594): `我在Microsoft工作。` had `Micros` and `oft`, and `Michael
   Jackson` was one word, or `Michael J` and `ackson`. Their corpora had lost the spaces of
-  the text, as that of Japanese had, and now have them, and that of Chinese has 200 more
+  the text, as that of Japanese had, and now have them, and 200 more
   sentences with a word of another script. `Michael J. Fox` is now `Michael`, `J.` and
   `Fox`, with a space between them. `chinese.model`, `chinese_pos.model`, `cantonese.model` and
   `cantonese_pos.model` are trained again with the same settings. On the test splits, whose
   files now have the spaces too, the word F1 of `chinese.model` is 90.94% (90.50% before) and
   91.05% for Simplified characters (90.56%). That of Cantonese models on documents held out of
-  training is 86.52% (86.84%); over nine orders of the corpus, the mean change was -0.11 points.
+  training is 86.32% (86.84%); over nine orders of the corpus, the mean did not change.
   A mark such as the `&` of `AT&T` is not in these corpora, and is cut more often than before.
 - A space is always a token of its own in Japanese, Chinese, Thai, Classical Chinese,
   Cantonese and Classical Tibetan, with any model (#594), unless a word of a user dictionary has

@@ -26,7 +26,7 @@ train 分割（ベトナム語のモデルは train 分割と dev 分割）で�
 広東語のファイルは、test 分割しかない UD Cantonese-HK の全体で、同梱の広東語の
 モデルはこれで学習しているため、モデルが学習で見たテキストを採点することに
 なります: `cantonese.model` の単語 F1 はここでは 99.90% で、学習から除いた
-文書では 86.52% です（[広東語](../language-support/cantonese.md#設定の選び方)を参照）。
+文書では 86.32% です（[広東語](../language-support/cantonese.md#設定の選び方)を参照）。
 ラオ語のファイルはありません: ラオ語のゴールドは HVULao_NLP の test 分割から
 作りますが、ここでは再配布しておらず、`scripts/corpus/corpus_hvulao.py` が作り直します
 （[ラオ語](../language-support/lao.md#ゴールドファイルの作り直し)を参照）。

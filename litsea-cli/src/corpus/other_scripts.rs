@@ -4,8 +4,9 @@
 //! one word, as `Сергей` is in an English sentence. The segmenter gives them the
 //! character types of Latin letters, and a model learns from those of its corpus that
 //! they belong together. The corpora of Thai, Classical Chinese and Classical Tibetan
-//! have next to none, and models trained on them alone cut such words. That of Chinese
-//! has them, but few stand before `是`, and a model joins the two (issue #594).
+//! have next to none, and models trained on them alone cut such words. Those of Chinese
+//! and Cantonese have them, but few stand before `是`, and a model joins the two, and none
+//! after `呢`, and a model cuts them there (issue #594).
 
 use super::abbreviations::{Place, places};
 use super::random::Random;

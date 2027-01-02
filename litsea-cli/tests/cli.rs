@@ -1433,8 +1433,8 @@ fn test_help() {
         (&["corpus", "convert", "--help"], "trains both kinds of model"),
         (
             &["corpus", "augment", "--help"],
-            "Language of the corpus: japanese, chinese, english, thai, classical_chinese, vietnamese, french, \
-             classical_tibetan, spanish, portuguese, russian, german, indonesian, hebrew, \
+            "Language of the corpus: japanese, chinese, english, thai, classical_chinese, vietnamese, \
+             cantonese, french, classical_tibetan, spanish, portuguese, russian, german, indonesian, hebrew, \
              turkish, romanian, dutch, czech, italian, polish",
         ),
         (
@@ -1469,8 +1469,8 @@ fn test_help() {
         ),
         (
             &["corpus", "augment", "--help"],
-            "a word of another script (Chinese, Thai, Classical Chinese, Classical Tibetan). The \
-             corpus must have tags [default: 100, and 200 for Chinese]",
+            "a word of another script (Chinese, Cantonese, Thai, Classical Chinese, Classical \
+             Tibetan). The corpus must have tags [default: 100, and 200 for Chinese and Cantonese]",
         ),
         (&["corpus", "join", "--help"], "[default: 0.25]"),
     ] {
@@ -3445,7 +3445,7 @@ fn test_corpus_seed() {
     }
 }
 
-/// Four languages written without spaces have sentences with a word of another
+/// Five languages written without spaces have sentences with a word of another
 /// script in the place of a noun, and the corpus need not have a space.
 #[test]
 fn test_corpus_augment_other_scripts() {
@@ -3474,10 +3474,13 @@ fn test_corpus_augment_other_scripts() {
     let (same, stderr) = augment("lzh", &sentences, &none);
     assert_eq!((&*same, &*stderr), (&*sentences, "Sentences: 50\n"));
 
-    // Chinese has more of them, with the tag of its treebank.
-    let (all, stderr) = augment("zh", &sentences, &[]);
-    assert_eq!(stderr, "Sentences: 50\nAdded with other scripts: 200\n");
-    assert_eq!(all.lines().filter(|line| line.ends_with("/X\t曰/VERB\t不/ADV")).count(), 200);
+    // Chinese and Cantonese have more of them, with the tag of their treebanks.
+    for language in ["zh", "yue"] {
+        let (all, stderr) = augment(language, &sentences, &[]);
+        assert_eq!(stderr, "Sentences: 50\nAdded with other scripts: 200\n", "{language}");
+        let added = all.lines().filter(|line| line.ends_with("/X\t曰/VERB\t不/ADV"));
+        assert_eq!(added.count(), 200, "{language}");
+    }
 
     // Half of the words have the mark of Tibetan, and none that of Thai.
     let sentence = "མི་/NOUN\tཡོད་/VERB\t།/PUNCT\t \t།/PUNCT\n";
@@ -3563,9 +3566,9 @@ fn test_corpus_augment_and_join_errors() {
         (&["augment", "-l", "en", &*spaced], "required arguments were not provided"),
         (&["augment", &*spaced, &*out], "--language <LANGUAGE>"),
         (
-            &["augment", "-l", "yue", &*spaced, &*out],
-            "there is nothing to add for cantonese, only for japanese, chinese, english, thai, classical_chinese, \
-             vietnamese, french, classical_tibetan, spanish, portuguese, russian, german, \
+            &["augment", "-l", "ko", &*spaced, &*out],
+            "there is nothing to add for korean, only for japanese, chinese, english, thai, classical_chinese, \
+             vietnamese, cantonese, french, classical_tibetan, spanish, portuguese, russian, german, \
              indonesian, hebrew, turkish, romanian, dutch, czech, italian, polish",
         ),
         (&["augment", "-l", "xx", &*spaced, &*out], "Unsupported language: 'xx'"),
@@ -3628,8 +3631,8 @@ fn test_corpus_augment_and_join_errors() {
         ),
         (
             &["augment", "-l", "fr", "--other-scripts", "0", &*spaced, &*out],
-            "--other-scripts is for chinese, thai, classical_chinese, classical_tibetan, not for \
-             french",
+            "--other-scripts is for chinese, thai, classical_chinese, cantonese, classical_tibetan, \
+             not for french",
         ),
         // It has words of its own language, but not one in each column.
         (

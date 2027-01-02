@@ -13,7 +13,7 @@ Litsea supports word segmentation and POS tagging for the languages below throug
 | Thai | `Language::Thai` | `thai`, `th` | 45 | 88.63% |
 | Classical Chinese | `Language::ClassicalChinese` | `classical_chinese`, `lzh` | 38 | 98.32% (95.19% on works held out of training) |
 | Vietnamese | `Language::Vietnamese` | `vietnamese`, `vi` | 41 | 91.05% |
-| Cantonese | `Language::Cantonese` | `cantonese`, `yue` | 42 | 86.52% on documents held out of training (85.11% on a document held out of every choice) |
+| Cantonese | `Language::Cantonese` | `cantonese`, `yue` | 42 | 86.32% on documents held out of training (85.07% on a document held out of every choice) |
 | Lao | `Language::Lao` | `lao`, `lo` | 45 | 85.31% (HVULao_NLP) |
 | French | `Language::French` | `french`, `fr` | 42 | 99.79% (GSD); 99.62% (ParisStories), 99.62% (Rhapsodie) |
 | Classical Tibetan | `Language::ClassicalTibetan` | `classical_tibetan`, `xct` | 49 | 91.47% on parts of the texts held out of training |
@@ -406,8 +406,8 @@ a model learns from the Latin letters in its training data, or from those of its
 script, holds for them as well. That data has next to no letters of other scripts in Thai,
 Classical Chinese and Classical Tibetan, and `litsea corpus augment` adds 100 sentences
 with them. Each has a word of two to ten letters in no order in the place of a noun or a name.
-The Chinese corpus gets 200, for another reason (see
-[Chinese](chinese.md#training-corpus)).
+The corpora of Chinese and Cantonese get 200, for another reason (see
+[Chinese](chinese.md#training-corpus) and [Cantonese](cantonese.md#training-data)).
 
 Put into the sentences of the gold data, words of 11 to 13 other scripts stay whole in at
 least 98.1% of the places with every bundled model. Before, 35 of the 56 models

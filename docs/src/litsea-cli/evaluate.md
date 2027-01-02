@@ -23,7 +23,7 @@ Chinese text the model has seen (see
 The Cantonese file is the whole of UD Cantonese-HK, which has only a
 test split, and the bundled Cantonese models are trained on it, so it
 scores text the models have seen: 99.90% Word F1 for `cantonese.model`,
-where documents held out of training score 86.52% (see
+where documents held out of training score 86.32% (see
 [Cantonese](../language-support/cantonese.md#how-the-settings-were-chosen)).
 There is no Lao file: the Lao gold comes from the test split of
 HVULao_NLP, which is not redistributed here, and

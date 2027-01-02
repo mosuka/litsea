@@ -72,7 +72,7 @@ limits.
 | Thai | 89.12% | 78.06% | 12.12M chars/s§ |
 | Classical Chinese¶ | 98.03% | 87.72% | not measured |
 | Vietnamese† | 91.01% | 80.33% | not measured |
-| Cantonese‖ | 86.89% | 74.29% | not measured |
+| Cantonese‖ | 86.82% | 74.37% | not measured |
 | Lao†† | 85.26% | 77.61% | not measured |
 | French‡‡ | 99.78% | 94.85% | not measured |
 | Classical Tibetan§§ | 91.69% | 87.00% | not measured |
@@ -141,7 +141,7 @@ the same text.
 ‖ UD Cantonese-HK has only a test split. The figures are pooled over three
 of its four documents, each held out of training in turn, for models
 trained the same way as the bundled one; on the fourth document, held out
-of every choice, the model scores 85.11% Word F1 and 73.25% Tagged F1 (see
+of every choice, the model scores 84.55% Word F1 and 73.38% Tagged F1 (see
 [Cantonese](../language-support/cantonese.md#how-the-settings-were-chosen)).
 Throughput was not measured with `cargo bench` in issue #382. Counted in
 user-space instructions instead (`perf stat -e instructions:u`, `litsea

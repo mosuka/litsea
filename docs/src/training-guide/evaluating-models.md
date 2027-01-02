@@ -223,8 +223,8 @@ Cantonese is not in the table. UD Cantonese-HK has only a test split, and
 Chinese-GSD train split), so its gold file in `resources/eval/`
 (`cantonese_hk_test.tsv`) scores text the
 model has seen: 99.90% Word F1. On documents of the treebank held out of
-training, models trained the same way score 86.52% Word F1 pooled over
-three documents and 85.11% on a fourth, held out of every choice, below
+training, models trained the same way score 86.32% Word F1 pooled over
+three documents and 85.07% on a fourth, held out of every choice, below
 Thai (see
 [Cantonese](../language-support/cantonese.md#how-the-settings-were-chosen)).
 

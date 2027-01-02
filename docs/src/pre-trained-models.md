@@ -242,12 +242,12 @@ choices.
 | Property | Value |
 |----------|-------|
 | Language | Cantonese (粵語) |
-| Training Corpus | UD Cantonese-HK five times, then the UD Chinese-GSD train split (space-preserving TSV corpus) |
+| Training Corpus | UD Cantonese-HK five times, then the UD Chinese-GSD train split and 200 sentences with words of other scripts (space-preserving TSV corpus) |
 | Epochs | 30 |
 | Feature Templates | tag-free (pointwise), the base templates and `WC`, as for Chinese: no `TW` or `QW` |
-| Pruned To | not pruned (124,631 features) |
-| Word F1 (held-out) | 86.52% pooled over three documents, each held out of training in turn; 85.11% on a fourth, held out of every choice |
-| File Size | ~3.6 MB |
+| Pruned To | not pruned (125,047 features) |
+| Word F1 (held-out) | 86.32% pooled over three documents, each held out of training in turn; 85.07% on a fourth, held out of every choice |
+| File Size | ~3.7 MB |
 
 UD Cantonese-HK has only a test split, so the bundled models are trained
 on the whole treebank, and the held-out figures come from models trained
@@ -1111,13 +1111,13 @@ still a token of its own (see
 | Property | Value |
 |----------|-------|
 | Language | Cantonese (粵語) |
-| Training Corpus | UD Cantonese-HK (1,004 sentences) five times, then the UD Chinese-GSD train split (3,997 sentences) |
+| Training Corpus | UD Cantonese-HK (1,004 sentences) five times, then the UD Chinese-GSD train split (3,997 sentences) and 200 sentences with words of other scripts |
 | Epochs | 100 |
 | Stage-2 Feature Set | `full` |
-| Word F1 (held-out) | 86.89% pooled over three documents held out of training in turn; 85.18% on a fourth |
-| Tagged Word F1 (held-out) | 74.29% pooled; 73.43% on the fourth |
+| Word F1 (held-out) | 86.82% pooled over three documents held out of training in turn; 84.55% on a fourth |
+| Tagged Word F1 (held-out) | 74.37% pooled; 73.38% on the fourth |
 | Throughput | not measured; on the same text, 1.31 times the tagging instructions of `chinese_pos.model` and 1.15 times its load instructions (see [Two-Stage Tagging](algorithm/two-stage-tagging.md#measured-quality-and-throughput)) |
-| File Size | ~15.6 MB |
+| File Size | ~15.7 MB |
 
 The feature set and the epochs were chosen on the documents held out of
 training, as for `cantonese.model`. `full` was 1.7 to 1.8 points of Tagged Word
