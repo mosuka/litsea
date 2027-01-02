@@ -175,6 +175,12 @@ echo "Ds. Botha het nie 'n foto van die Suid-Afrikaanse skool gekry nie." | lits
 echo "डॉ. पाटील यांनी काल पुण्यात आई-वडिलांना एक पुस्तक दिले." | litsea segment ./models/marathi.model
 ```
 
+**ポーランド語:**
+
+```sh
+echo "Kupiłem książkę przed oddziałem banku i chciałbym ją przeczytać." | litsea segment ./models/polish.model
+```
+
 ### 品詞推定付き分割
 
 [品詞モデル](../algorithm/two-stage-tagging.md)（`<language>_pos.model`）を使うと、`segment` は語に品詞タグも付けます:

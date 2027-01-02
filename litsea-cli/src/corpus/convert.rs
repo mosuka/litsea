@@ -11,7 +11,8 @@ use litsea::{CorpusFormat, Language};
 
 use super::conllu::{self, Sentence, Word};
 use super::{
-    Line, Token, afrikaans, arabic, czech, hindi, italian, marathi, romanian, turkish, write,
+    Line, Token, afrikaans, arabic, czech, hindi, italian, marathi, polish, romanian, turkish,
+    write,
 };
 
 /// Arguments for the corpus convert command.
@@ -45,7 +46,9 @@ use super::{
         - marathi: the marks of UD Marathi-CMUPAN lose the spaces around them, and an \
         abbreviation keeps its period (श्री.). Conjunctions, demonstratives and the forms of `to \
         be` get the tags that UD means for them (आणि/CCONJ, आहे/AUX). A sentence with a word that \
-        is tagged as a mark is left out."
+        is tagged as a mark is left out.\n\
+        - polish: a number in digits gets the tag NUM, also where it is read as an ordinal (w \
+        1998 roku)."
 )]
 pub(super) struct ConvertArgs {
     /// What separates the words: "tsv" (tabs, with a word ' ' for every space
@@ -92,6 +95,7 @@ fn mend(language: Language) -> Option<Mend> {
         Language::Arabic => Some(arabic::mend),
         Language::Afrikaans => Some(afrikaans::mend),
         Language::Marathi => Some(marathi::mend),
+        Language::Polish => Some(polish::mend),
         _ => None,
     }
 }

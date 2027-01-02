@@ -97,6 +97,9 @@ pub enum PyLanguage {
     /// Marathi (`"marathi"` or `"mr"`).
     #[pyo3(name = "MARATHI")]
     Marathi,
+    /// Polish (`"polish"` or `"pl"`).
+    #[pyo3(name = "POLISH")]
+    Polish,
 }
 
 #[pymethods]
@@ -181,6 +184,7 @@ impl From<PyLanguage> for Language {
             PyLanguage::Arabic => Language::Arabic,
             PyLanguage::Afrikaans => Language::Afrikaans,
             PyLanguage::Marathi => Language::Marathi,
+            PyLanguage::Polish => Language::Polish,
         }
     }
 }
@@ -227,6 +231,7 @@ impl From<Language> for PyLanguage {
             Language::Arabic => PyLanguage::Arabic,
             Language::Afrikaans => PyLanguage::Afrikaans,
             Language::Marathi => PyLanguage::Marathi,
+            Language::Polish => PyLanguage::Polish,
             _ => PyLanguage::Japanese,
         }
     }

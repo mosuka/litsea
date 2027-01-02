@@ -357,6 +357,11 @@ Marathi has two treebanks that tag small words in two ways. `litsea corpus conve
 which raised the Tagged Word F1 on the dev split of the larger one from 87.6% to 88.5%, and 25,000 tagged
 sentences raised it to 90.9% (`scripts/corpus/corpus_marathi.py`; see [Marathi](marathi.md#tagged-text)).
 
+Polish, whose large treebank allows no commercial use, is trained on a corpus with a tag set of its own. Rules
+turn the tags into those of UD (`scripts/corpus/corpus_nkjp.py`). They were written by comparing the two on news
+of a UD treebank, to find where the same use of a word gets another tag. This raised the Tagged Word F1 on that
+news from 94.9% to 96.1% (see [Polish](polish.md#tags)).
+
 Some articles of a Wikipedia have the telephone number or the e-mail address of a person. Leave such sentences
 out before the text goes into the repository (`CONTACT` in `scripts/corpus/wikipedia.py`).
 
@@ -378,7 +383,7 @@ short names for six other languages can be used for a new one (`short_names` of 
 Corpus](../training-guide/preparing-corpus.md#short-names-at-the-end-of-a-sentence)). Look at the
 abbreviations that are not in the table too: these sentences can cut their period.
 
-`scripts/corpus/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`, `fr`, `fr-parisstories`, `fr-rhapsodie`, `es`, `es-gsd`, `pt`, `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks`, `pt-alienista`, `ru`, `ru-taiga`, `de`, `de-pud`, `fa`, `id`, `id-csui`, `id-pud`, `he`, `he-knesset`, `tr`, `tr-framenet`, `tr-tourism`, `tr-pud`, `ro`, `ro-simonero`, `nl`, `nl-alpino`, `cs`, `cs-pud`, `it`, `it-markit`, `it-parlamint`, `it-pud`, `hi`, `ar`, `af`, `mr`, `mr-ufal`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no `r2.19` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK, German-PUD, Indonesian-PUD, Turkish-PUD, Czech-PUD, Italian-PUD, Hindi-PUD and Arabic-PUD, which have only a test split, it prints the path of the test split.
+`scripts/corpus/download_udtreebank.sh` knows only the treebanks it lists (`-l` `ja`, `ko`, `zh`, `zh-hans`, `en`, `th`, `lzh`, `vi`, `yue`, `fr`, `fr-parisstories`, `fr-rhapsodie`, `es`, `es-gsd`, `pt`, `pt-bosque`, `pt-petrogold`, `pt-portjur`, `pt-dantestocks`, `pt-alienista`, `ru`, `ru-taiga`, `de`, `de-pud`, `fa`, `id`, `id-csui`, `id-pud`, `he`, `he-knesset`, `tr`, `tr-framenet`, `tr-tourism`, `tr-pud`, `ro`, `ro-simonero`, `nl`, `nl-alpino`, `cs`, `cs-pud`, `it`, `it-markit`, `it-parlamint`, `it-pud`, `hi`, `ar`, `af`, `mr`, `mr-ufal`, `pl`) and rejects any other code. For a new language, add a `case` arm that sets the treebank's `ud_repo` and `ud_prefix` and update the script's usage and error messages, or clone the UD treebank yourself and use its CoNLL-U file directly. The script clones release r2.19 of every treebank it lists; if the new treebank has no `r2.19` tag (for example, because it joined UD in a later release), pass `-r` with a release tag it has. The script prints the path of the train split (`<ud_prefix>-train.conllu`); the test split used in Step 9 is the `<ud_prefix>-test.conllu` file next to it. For UD Cantonese-HK, German-PUD, Indonesian-PUD, Turkish-PUD, Czech-PUD, Italian-PUD, Hindi-PUD and Arabic-PUD, which have only a test split, it prints the path of the test split.
 
 **If the source treebank has multiword tokens (contractions, clitics),
 check how many of them `litsea corpus convert` keeps whole.** UD CoNLL-U

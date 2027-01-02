@@ -36,6 +36,7 @@ mod lao;
 mod latin;
 mod marathi;
 mod persian;
+mod polish;
 mod portuguese;
 mod romanian;
 mod russian;
@@ -240,6 +241,13 @@ pub enum Language {
     /// A percentage is one word (`२५%`), and an abbreviation keeps its period
     /// (`डॉ.`, `इ.स.`, `कि.मी.`) (issue #455).
     Marathi,
+    /// Polish (polski): words are written with spaces between them. The endings
+    /// of a verb in the past tense and `by` are words of their own: `zrobiłem` (I
+    /// did) is `zrobił` and `em`, and `byłby` (would be) is `był` and `by`. A name
+    /// of two parts with a hyphen is three words (`Kowalska|-|Nowak`), and the
+    /// period of an abbreviation is a word of its own (`dr|.`). The character
+    /// types are those of French (issue #464).
+    Polish,
 }
 
 impl fmt::Display for Language {
@@ -299,6 +307,7 @@ impl Language {
         Language::Arabic,
         Language::Afrikaans,
         Language::Marathi,
+        Language::Polish,
     ];
 
     /// Returns the settings of the language.
@@ -334,6 +343,7 @@ impl Language {
             Language::Arabic => &arabic::SPEC,
             Language::Afrikaans => &afrikaans::SPEC,
             Language::Marathi => &marathi::SPEC,
+            Language::Polish => &polish::SPEC,
         }
     }
 

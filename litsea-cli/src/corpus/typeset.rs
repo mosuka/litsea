@@ -236,6 +236,18 @@ pub(super) const ITALIAN: &[Style] = &[
     },
 ];
 
+/// The style of Polish (issue #464).
+///
+/// The corpus has quotation marks and dashes of several kinds, and no no-break
+/// space. Typeset text has one after a preposition or a conjunction of one
+/// letter, after a number and after an abbreviation. It is as wide as a space for a
+/// model only if the training data have it.
+pub(super) const POLISH: &[Style] = &[Style {
+    name: "nbsp",
+    mixed: true,
+    rewrite: polish,
+}];
+
 /// The style of Indonesian (issue #444).
 ///
 /// The training data has decimals before `persen` (`7,3 persen`) and hardly any
@@ -549,6 +561,22 @@ fn czech<'a>(
         result.push(token);
     }
     result
+}
+
+/// Rewrites a line of Polish with no-break spaces after a word of one letter, a
+/// number and a period.
+fn polish<'a>(line: &[Token<'a>]) -> Line<'a> {
+    let rewrite = |(index, token): (usize, &Token<'a>)| {
+        let before = word_at(line, index.checked_sub(1));
+        let is_one_letter = before.chars().count() == 1 && before.starts_with(char::is_alphabetic);
+        let is_number = before.ends_with(|c: char| c.is_ascii_digit());
+        if token.is_space() && (is_one_letter || is_number || before == ".") {
+            Token::new(NO_BREAK_SPACE, None)
+        } else {
+            token.clone()
+        }
+    };
+    line.iter().enumerate().map(rewrite).collect()
 }
 
 /// Rewrites a line of Italian.
@@ -926,6 +954,22 @@ mod tests {
         }
         // Not inside a word.
         assert_eq!(rewrite(ITALIAN, "accents", "Nicolò|e| |éclair"), "Nicolo'|e| |éclair");
+    }
+
+    #[test]
+    fn test_polish() {
+        check(
+            POLISH,
+            "W/ADP| |1998/NUM| |r/NOUN|./PUNCT| |był/VERB| |w/ADP| |Łodzi/PROPN| |–/PUNCT| |z/ADP| \
+             |10,5/NUM| |%/SYM|,/PUNCT| |on/PRON| |i/CCONJ| |F-16/PROPN| |też/PART",
+            &[(
+                "nbsp",
+                "W/ADP|~|1998/NUM|~|r/NOUN|./PUNCT|~|był/VERB| |w/ADP|~|Łodzi/PROPN| |–/PUNCT| |z/ADP|~\
+                 |10,5/NUM|~|%/SYM|,/PUNCT| |on/PRON| |i/CCONJ|~|F-16/PROPN|~|też/PART",
+            )],
+        );
+        // A space at the start, and one that is no-break already.
+        assert_eq!(rewrite(POLISH, "nbsp", " |Ż| |x|\u{00A0}|y"), " |Ż|~|x|~|y");
     }
 
     #[test]

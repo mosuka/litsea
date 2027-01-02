@@ -85,6 +85,9 @@ public enum Language
 
     /// <summary>Marathi.</summary>
     Marathi = 27,
+
+    /// <summary>Polish.</summary>
+    Polish = 28,
 }
 
 /// <summary>The languages of the library, and their names.</summary>

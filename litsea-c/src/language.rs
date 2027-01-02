@@ -68,6 +68,8 @@ pub const LITSEA_LANGUAGE_ARABIC: LitseaLanguage = 25;
 pub const LITSEA_LANGUAGE_AFRIKAANS: LitseaLanguage = 26;
 /// Marathi.
 pub const LITSEA_LANGUAGE_MARATHI: LitseaLanguage = 27;
+/// Polish.
+pub const LITSEA_LANGUAGE_POLISH: LitseaLanguage = 28;
 
 /// The names of the languages, as text that ends with a NUL, in the order of
 /// their numbers.
@@ -241,6 +243,7 @@ mod tests {
             ("AR", LITSEA_LANGUAGE_ARABIC),
             ("AF", LITSEA_LANGUAGE_AFRIKAANS),
             ("MR", LITSEA_LANGUAGE_MARATHI),
+            ("PL", LITSEA_LANGUAGE_POLISH),
         ] {
             let mut language = 0;
             // SAFETY: the pointers are those of this test.

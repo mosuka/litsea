@@ -24,7 +24,7 @@ All rights reserved.
 
 ## 評価データ（CC BY-SA 4.0）
 
-`resources/eval/` の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD、Classical_Chinese-Kyoto、Vietnamese-VTB、French-GSD、Spanish-GSD、Portuguese-Alienista、Russian-GSD、German-PUD、Indonesian-PUD、Hebrew-IAHLTwiki、Turkish-PUD、Romanian-RRT、Dutch-LassySmall、Czech-PUD、Italian-PUD、Hindi-PUD、Arabic-PUD、Afrikaans-AfriBooms、Marathi-UFAL の各ツリーバンクのテスト分割と、テスト分割しかない UD Cantonese-HK ツリーバンクの全体から作成したものです（同梱の広東語のモデルはこの全体で学習しているので、そのゴールドファイルは held-out ではありません）。古典チベット語、ドイツ語、インドネシア語、トルコ語、イタリア語、ヒンディー語、アラビア語のファイル（下を参照）を除き、これらは上記のライセンスではなく、元のツリーバンクのライセンスである [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) の下でライセンスされています。Classical_Chinese-Kyoto では、ツリーバンクの `LICENSE.txt` は CC BY-SA 4.0 ですが、README のメタデータには "License: PD" とあります。そのゴールドファイルは `LICENSE.txt` に従います。詳細は [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md) を参照してください。
+`resources/eval/` の held-out ゴールドファイルは、UD Japanese-GSD、Chinese-GSD、Chinese-GSDSimp、Korean-GSD、English-EWT、Thai-TUD、Classical_Chinese-Kyoto、Vietnamese-VTB、French-GSD、Spanish-GSD、Portuguese-Alienista、Russian-GSD、German-PUD、Indonesian-PUD、Hebrew-IAHLTwiki、Turkish-PUD、Romanian-RRT、Dutch-LassySmall、Czech-PUD、Italian-PUD、Hindi-PUD、Arabic-PUD、Afrikaans-AfriBooms、Marathi-UFAL、Polish-PUD の各ツリーバンクのテスト分割と、テスト分割しかない UD Cantonese-HK ツリーバンクの全体から作成したものです（同梱の広東語のモデルはこの全体で学習しているので、そのゴールドファイルは held-out ではありません）。古典チベット語、ドイツ語、インドネシア語、トルコ語、イタリア語、ヒンディー語、アラビア語のファイル（下を参照）を除き、これらは上記のライセンスではなく、元のツリーバンクのライセンスである [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) の下でライセンスされています。Classical_Chinese-Kyoto では、ツリーバンクの `LICENSE.txt` は CC BY-SA 4.0 ですが、README のメタデータには "License: PD" とあります。そのゴールドファイルは `LICENSE.txt` に従います。詳細は [`resources/eval/README.md`](https://github.com/mosuka/litsea/blob/main/resources/eval/README.md) を参照してください。
 
 ## フランス語の学習データ（CC BY-SA 4.0）
 
@@ -220,6 +220,16 @@ UD Arabic-PADT は、ライセンス（CC BY-NC-SA）が商用利用を認めて
 3 つ目と 4 つ目を変更した点は、文を選び、語に切り、品詞を付けたことです。品詞は、[MuRIL](https://huggingface.co/google/muril-base-cased)（Apache License 2.0）と 2 つのツリーバンクから作ったモデルで付けました。言語モデルは、このリポジトリにはありません。[`resources/train/README.md`](https://github.com/mosuka/litsea/blob/main/resources/train/README.md) を参照してください。
 
 `resources/eval/` のマラーティー語のファイルは、UD Marathi-UFAL の test split で、ライセンスは CC BY-SA 4.0 です。
+
+## ポーランド語の学習データ（CC BY 4.0）
+
+同梱のポーランド語のモデル（`polish.model`、`polish_pos.model`）は、ポーランド科学アカデミー計算機科学研究所の [NKJP1M-SGJP](https://zil.ipipan.waw.pl/NKJP1M-SGJP)（2026 年 3 月 1 日版）で学習しています。[ポーランド国立コーパス](http://nkjp.pl/)のうち、人手で品詞を付けた 3,889 の抜粋です。配布ページは、元のコーパスである NKJP1M のライセンスが CC BY 4.0 なので、同じ [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) で使える（"since this is the license of NKJP1M"）としています。NKJP1M の README には CC BY 3.0 とあります。
+
+抜粋の元は、多くの著者と出版社による本、新聞、雑誌、話し言葉、ウェブの文章です。その全員がこのライセンスに同意したかは、2027 年 1 月の時点で公開されている情報からは確認できませんでした。モデルは、作成者が公開したライセンスのもとで、このコーパスを使って学習しています。文章はこのリポジトリに入れておらず、`scripts/corpus/download_nkjp.sh` が作成者のサイトから取得します。
+
+変更した点は、品詞を UD のものに変え、空白の抜けた段落、語の中に記号のある段落、連絡先のある段落を除き、文を変えたり足したりしたことです（[ポーランド語](language-support/polish.md#加える文)を参照）。
+
+`resources/eval/` のポーランド語のファイルは、UD Polish-PUD の Wikipedia の文で、ライセンスは CC BY-SA 4.0 です。モデルの学習には使っていません。
 
 ## ラオ語の学習データ（CC BY 4.0）
 

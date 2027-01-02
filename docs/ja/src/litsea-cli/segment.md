@@ -330,6 +330,19 @@ echo "डॉ. पाटील यांनी काल पुण्यात �
 略語の `डॉ.`（Dr.）はピリオドも含めて 1 語、`आई-वडिलांना`（両親に）は 2 つの語とハイフンです。`पुण्यात`（プネーで）の語尾は、
 語の一部です。
 
+**ポーランド語:**
+
+```sh
+echo "Kupiłem książkę przed oddziałem banku i chciałbym ją przeczytać." | litsea segment ./models/polish.model
+```
+
+```text
+Kupił em   książkę   przed   oddziałem   banku   i   chciał by m   ją   przeczytać .
+```
+
+`Kupiłem`（私は買った）は動詞とその語尾の 2 語、`chciałbym`（私は…したい）は `chciał`、`by`、`m` の 3 語で、同じ文字で終わる
+`oddziałem`（支店〔造格〕）は 1 語です。
+
 **古典チベット語:**
 
 ```sh

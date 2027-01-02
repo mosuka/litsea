@@ -547,6 +547,28 @@ fn test_segment_marathi_golden_output() {
     }
 }
 
+/// Pins Polish word-segmentation and POS output (same model outputs as the golden
+/// test suite; issue #464).
+#[test]
+fn test_segment_polish_golden_output() {
+    let sentence = "Kupiłem książkę przed oddziałem banku i chciałbym ją przeczytać.\n";
+    for (model, expected) in [
+        (
+            "polish.model",
+            "Kupił em   książkę   przed   oddziałem   banku   i   chciał by m   ją   przeczytać .",
+        ),
+        (
+            "polish_pos.model",
+            "Kupił/VERB em/AUX  /X książkę/NOUN  /X przed/ADP  /X oddziałem/NOUN  /X banku/NOUN  /X \
+             i/CCONJ  /X chciał/VERB by/AUX m/AUX  /X ją/PRON  /X przeczytać/VERB ./PUNCT",
+        ),
+    ] {
+        let output = run_litsea(&["segment", model_path(model).to_str().unwrap()], Some(sentence));
+        assert!(output.status.success(), "stderr: {}", String::from_utf8_lossy(&output.stderr));
+        assert_eq!(String::from_utf8_lossy(&output.stdout), format!("{expected}\n"), "{model}");
+    }
+}
+
 /// Returns the first `n` lines of the benchmark corpus of a language, each
 /// with its newline.
 fn corpus_head(language: Language, n: usize) -> String {
@@ -1412,28 +1434,34 @@ fn test_help() {
         (
             &["corpus", "augment", "--help"],
             "Language of the corpus: english, vietnamese, french, spanish, portuguese, russian, \
-             german, indonesian, hebrew, turkish, romanian, dutch, czech, italian",
+             german, indonesian, hebrew, turkish, romanian, dutch, czech, italian, polish",
         ),
         (
             &["corpus", "convert", "--help"],
             "to cut its words in one way: turkish, romanian, czech, italian, hindi, \
-             arabic, afrikaans, marathi. The treebanks",
+             arabic, afrikaans, marathi, polish. The treebanks",
         ),
         (
             &["corpus", "augment", "--help"],
             "[default: 10, 20 for Russian, German, Turkish and Italian, and 40 for Romanian]",
         ),
-        (&["corpus", "augment", "--help"], "0.0..=1.0 (Romanian, Czech) [default: 1]"),
         (
             &["corpus", "augment", "--help"],
-            "[default: 0.25, 0.5 for Turkish, and 0.4 for Italian]",
+            "0.0..=1.0 (Romanian, Czech, Polish) [default: 1]",
+        ),
+        (
+            &["corpus", "augment", "--help"],
+            "[default: 0.25, 0.5 for Turkish, and 0.4 for Italian and Polish]",
         ),
         (
             &["corpus", "augment", "--help"],
             "The corpus must have tags [default: 60, 200 for Romanian, 600 for Dutch, 40 for Czech, \
-             and 20 for Italian]",
+             20 for Italian, and 4 for Polish]",
         ),
-        (&["corpus", "augment", "--help"], "[default: 0.5, and 0.6 for Italian]"),
+        (
+            &["corpus", "augment", "--help"],
+            "[default: 0.5, 0.6 for Italian, and 0.1 for Polish]",
+        ),
         (
             &["corpus", "augment", "--help"],
             "[default: 600, 300 for English and Italian, and 1200 for German]",
@@ -2449,6 +2477,33 @@ fn test_corpus_convert_marathi() {
     );
 }
 
+/// `-l polish` gives the numbers of UD Polish-PUD in digits the tag `NUM`, and leaves
+/// no sentence out.
+#[test]
+fn test_corpus_convert_polish() {
+    let dir = TrainDir::new();
+    let treebank = "1-2\tUrodziłem\t_\t_\t_\t_\t_\t_\t_\t_\n\
+                    1\tUrodził\t_\tVERB\t_\t_\t0\troot\t_\t_\n\
+                    2\tem\t_\tAUX\t_\t_\t1\taux\t_\t_\n\
+                    3\tsię\t_\tPRON\t_\t_\t1\texpl\t_\t_\n\
+                    4\t3\t_\tADJ\t_\t_\t1\tobl\t_\t_\n\
+                    5\tmaja\t_\tNOUN\t_\t_\t4\tflat\t_\t_\n\
+                    6\t1998\t_\tADJ\t_\t_\t7\tamod\t_\t_\n\
+                    7\troku\t_\tNOUN\t_\t_\t4\tflat\t_\tSpaceAfter=No\n\
+                    8\t.\t_\tPUNCT\t_\t_\t1\tpunct\t_\t_\n\n";
+    let treebank = dir.write("pl.conllu", treebank);
+    let start = "Urodził/VERB\tem/AUX\t \tsię/PRON\t \t";
+    for language in ["polish", "pl"] {
+        let (corpus, stderr) = dir.corpus(&["convert", "-l", language, &treebank], "out.tsv");
+        let end = "3/NUM\t \tmaja/NOUN\t \t1998/NUM\t \troku/NOUN\t./PUNCT\n";
+        assert_eq!(corpus, [start, end].concat());
+        assert_eq!(stderr, "Sentences: 1\nLeft out: 0\n");
+    }
+    let (corpus, _) = dir.corpus(&["convert", &treebank], "out.tsv");
+    let end = "3/ADJ\t \tmaja/NOUN\t \t1998/ADJ\t \troku/NOUN\t./PUNCT\n";
+    assert_eq!(corpus, [start, end].concat());
+}
+
 #[test]
 fn test_corpus_convert_errors() {
     let dir = TrainDir::new();
@@ -2470,7 +2525,7 @@ fn test_corpus_convert_errors() {
         (
             &["-l", "fr", &*treebank],
             "a treebank of french needs no language, only one of turkish, romanian, czech, \
-             italian, hindi, arabic, afrikaans, marathi",
+             italian, hindi, arabic, afrikaans, marathi, polish",
         ),
         (&["-l", "xx", &*treebank], "Unsupported language: 'xx'"),
     ] {
@@ -3175,6 +3230,93 @@ fn test_corpus_augment_italian() {
     }
 }
 
+/// Polish has words that look like a verb with an ending, other numbers and no-break
+/// spaces, and each sentence again without diacritics.
+#[test]
+fn test_corpus_augment_polish() {
+    let dir = TrainDir::new();
+    let sentences = "Był/VERB\t \tprzed/ADP\t \tdomem/NOUN\t \toddziału/NOUN\t./PUNCT\n\
+                     Widzi/VERB\t \tAnna/PROPN\t \tpsa/NOUN\t \ti/CCONJ\t \tPKP/PROPN\t./PUNCT\n\
+                     Zrobił/VERB\tem/AUX\t \tto/PRON\t \tw/ADP\t \tŁodzi/PROPN\t./PUNCT\n\
+                     Potem/ADV\t \tusiadł/VERB\t./PUNCT\n";
+    // Enough numbers for each of their forms.
+    let sentences = [
+        sentences,
+        &"Ma/VERB\t \t12/NUM\t \tpsów/NOUN\n".repeat(150),
+        &"Od/ADP\t \t1998/NUM\t \troku/NOUN\n".repeat(50),
+    ]
+    .concat();
+    let count = sentences.lines().count();
+    let corpus = dir.write("pl.tsv", &sentences);
+    let augment = |options: &[&str]| {
+        dir.corpus(&[&["augment", "-l", "pl"], options, &[&corpus]].concat(), "out.tsv")
+    };
+    let (all, stderr) = augment(&[]);
+    let numbers: Vec<usize> = stderr.split([' ', '\n']).filter_map(|n| n.parse().ok()).collect();
+    let [_, typeset, attached, varied, copies] = numbers[..] else {
+        panic!("{stderr}")
+    };
+    assert_eq!(
+        stderr,
+        format!(
+            "Sentences: {count}\nTypeset: {typeset}\nAdded with attached words: {attached}\n\
+             With other numbers: {varied}\nAdded without diacritics: {copies}\n"
+        )
+    );
+    assert_eq!(all.lines().count(), count + attached + copies);
+    // `oddziałem` and `Oddziałem`, twice as many as the words of each other kind and the
+    // lines in capital letters, and half as many with `usiadł` and each of `em` and `eś`.
+    assert_eq!(attached, 4 * (2 * 2 + 362 + 300) + 2 * 2);
+    let options = [
+        "--typeset",
+        "0.1",
+        "--attached-words",
+        "4",
+        "--numbers",
+        "0.4",
+        "--without-diacritics",
+        "1",
+    ];
+    assert_eq!(augment(&options), (all.clone(), stderr));
+    for part in [
+        "przed/ADP\t \toddziałem/NOUN\t",
+        "\tOddziałem/NOUN\t",
+        "usiadł/VERB\tem/AUX",
+        "\tPKP/PROPN\t-/PUNCT\tPKP/PROPN",
+        "km²/NOUN",
+        "\nZROBIŁ/VERB\tEM/AUX\t \tTO/PRON",
+        "Zrobił/VERB\tem/AUX\t \tto/PRON",
+        "Zrobil/VERB\tem/AUX\t \tto/PRON",
+        // A piece has a copy, too.
+        "\toddzialem/NOUN\t",
+    ] {
+        assert!(all.contains(part), "{part}");
+    }
+
+    let own = |options: &[&str]| {
+        let none = ["--attached-words", "0", "--without-diacritics", "0"];
+        augment(&[&none[..], options].concat()).0
+    };
+    assert_eq!(own(&["--typeset", "0", "--numbers", "0"]), sentences);
+    let numbers = own(&["--typeset", "0", "--numbers", "1"]);
+    for integer in ["Ma/VERB\t \t12/NUM\t \tpsów", "Od/ADP\t \t1998/NUM\t \troku"] {
+        assert!(!numbers.contains(integer), "{integer}");
+    }
+    for part in [
+        "\t12,",
+        "\t12/NUM\t \t000/NUM\t",
+        "\t12/NUM\t-/PUNCT\t",
+        "\t12/NUM\t–/PUNCT\t",
+        "\t12/NUM\t:/PUNCT\t",
+        "./PUNCT\t1998/NUM\t",
+    ] {
+        assert!(numbers.contains(part), "{part} in {numbers}");
+    }
+    let text = own(&["--numbers", "0", "--typeset", "1", "--style", "nbsp"]);
+    assert!(text.contains("to/PRON\t \tw/ADP\t\u{00A0}\tŁodzi/PROPN"), "{text}");
+    assert!(text.contains("Ma/VERB\t \t12/NUM\t\u{00A0}\tpsów/NOUN"), "{text}");
+}
+
 /// Without `--abbreviations`, the number is that of the bundled models of the
 /// language.
 #[test]
@@ -3341,7 +3483,7 @@ fn test_corpus_augment_and_join_errors() {
             &["augment", "-l", "ja", &*spaced, &*out],
             "there is nothing to add for japanese, only for english, vietnamese, french, spanish, \
              portuguese, russian, german, indonesian, hebrew, turkish, romanian, dutch, czech, \
-             italian",
+             italian, polish",
         ),
         (&["augment", "-l", "xx", &*spaced, &*out], "Unsupported language: 'xx'"),
         (
@@ -3352,12 +3494,12 @@ fn test_corpus_augment_and_join_errors() {
         (
             &["augment", "-l", "en", "--typeset", "1", &*spaced, &*out],
             "--typeset is for french, spanish, russian, german, indonesian, dutch, czech, italian, \
-             not for english",
+             polish, not for english",
         ),
         (
             &["augment", "-l", "vi", "--style", "curly", &*spaced, &*out],
             "--style is for french, spanish, russian, german, indonesian, dutch, czech, italian, \
-             not for vietnamese",
+             polish, not for vietnamese",
         ),
         (
             &["augment", "-l", "fr", "--no-mend", &*spaced, &*out],
@@ -3370,11 +3512,11 @@ fn test_corpus_augment_and_join_errors() {
         ),
         (
             &["augment", "-l", "id", "--numbers", "0", &*spaced, &*out],
-            "--numbers is for hebrew, turkish, italian, not for indonesian",
+            "--numbers is for hebrew, turkish, italian, polish, not for indonesian",
         ),
         (
             &["augment", "-l", "fr", "--attached-words", "0", &*spaced, &*out],
-            "--attached-words is for indonesian, romanian, dutch, czech, italian, not for french",
+            "--attached-words is for indonesian, romanian, dutch, czech, italian, polish, not for french",
         ),
         (
             &["augment", "-l", "fr", "--short-names", "0", &*spaced, &*out],
@@ -3387,7 +3529,7 @@ fn test_corpus_augment_and_join_errors() {
         ),
         (
             &["augment", "-l", "fr", "--without-diacritics", "0", &*spaced, &*out],
-            "--without-diacritics is for romanian, czech, not for french",
+            "--without-diacritics is for romanian, czech, polish, not for french",
         ),
         (
             &["augment", "-l", "id", "--abbreviations", "0", &*spaced, &*out],

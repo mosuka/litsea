@@ -49,6 +49,7 @@
   - [Arabic](language-support/arabic.md)
   - [Afrikaans](language-support/afrikaans.md)
   - [Marathi](language-support/marathi.md)
+  - [Polish](language-support/polish.md)
   - [Adding a New Language](language-support/adding-a-new-language.md)
 
 # litsea (Library)

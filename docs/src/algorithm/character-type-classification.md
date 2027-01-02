@@ -87,8 +87,8 @@ This distinction is important because the presence of a final consonant (받침)
 
 Unlike Japanese, Chinese and Korean, English classifies ASCII punctuation
 (minus the apostrophe) as `"P"` rather than leaving it as `"O"` — a
-deliberate difference that Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian, Hindi, Arabic, Afrikaans and Marathi share (`char_type('@')` is `"O"` for
-Japanese, Chinese, Korean, Classical Chinese and Cantonese but `"P"` for English, Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian, Hindi, Arabic, Afrikaans and Marathi). The apostrophe is split out into its own
+deliberate difference that Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian, Hindi, Arabic, Afrikaans, Marathi and Polish share (`char_type('@')` is `"O"` for
+Japanese, Chinese, Korean, Classical Chinese and Cantonese but `"P"` for English, Thai, Vietnamese, Lao, French, Classical Tibetan, Spanish, Portuguese, Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Czech, Italian, Hindi, Arabic, Afrikaans, Marathi and Polish). The apostrophe is split out into its own
 type (`"Q"`) because it is the character-level marker of contractions and
 possessives (`do` + `n't`, `Google` + `'s`), and uppercase gets its own
 type (`"U"`) because it correlates with sentence-initial and proper-noun
@@ -324,6 +324,12 @@ Marathi (issue #455) has the character types of [Hindi](#hindi-character-types),
 the same script (`devanagari_char_type_id`). See
 [Marathi](../language-support/marathi.md#character-types).
 
+## Polish Character Types
+
+Polish (issue #464) has the character types of [French](#french-character-types)
+(`latin_char_type_id`), in which `ą`, `ł` and `ż` are lowercase letters. See
+[Polish](../language-support/polish.md#character-types).
+
 ## Classical Tibetan Character Types
 
 Classical Tibetan (`classical_tibetan_char_type_id`) has seven types:
@@ -375,5 +381,6 @@ themselves. See
 | `arabic` | 7 | -- | all seven of French's, with the characters of the Arabic script |
 | `afrikaans` | 7 | -- | all seven of French's |
 | `marathi` | 7 | -- | all seven of Hindi's |
+| `polish` | 7 | -- | all seven of French's |
 
 For how each language matches its characters and which feature templates it uses, see [How Languages Differ](../language-support/overview.md#how-languages-differ).

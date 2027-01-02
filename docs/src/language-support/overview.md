@@ -33,6 +33,7 @@ Litsea supports word segmentation and POS tagging for the languages below throug
 | Arabic | `Language::Arabic` | `arabic`, `ar` | 45 | 99.55% (PUD, Wikipedia) |
 | Afrikaans | `Language::Afrikaans` | `afrikaans`, `af` | 42 | 99.92% (AfriBooms) |
 | Marathi | `Language::Marathi` | `marathi`, `mr` | 38 | 100.00% (UFAL) |
+| Polish | `Language::Polish` | `polish`, `pl` | 43 | 99.87% (PUD, Wikipedia); 99.90% (NKJP1M-SGJP) |
 
 "Feature Templates" is the number of feature templates the language can use (the `templates` of its settings under `litsea/src/language/`), not the number of features in a model. A model trained tag-free uses 16 fewer, since it leaves out the templates that read previous boundary decisions; [How Languages Differ](#how-languages-differ) lists which bundled models are.
 
@@ -77,6 +78,8 @@ The Arabic models are trained in the same way, on the news of PUD, on 11,000 lin
 The Afrikaans models are trained on UD Afrikaans-AfriBooms, 1,315 sentences of documents of the government, and on 11,000 lines of the Afrikaans Wikipedia and 4,781 sentences of Tatoeba, which rules cut and a language model tagged (see [Afrikaans](afrikaans.md#tagged-text)).
 
 The Marathi models are trained on UD Marathi-CMUPAN and UD Marathi-UFAL, and on 21,000 lines of the Marathi Wikipedia and 5,000 sentences of Tatoeba, which rules cut and a language model tagged (see [Marathi](marathi.md#tagged-text)).
+
+The Polish models are trained on NKJP1M-SGJP, the part of the National Corpus of Polish that was tagged by hand, rather than on a UD treebank. The large UD treebank of Polish allows no commercial use. Rules give its words the tags of UD, and each paragraph with a diacritic is there a second time without them. The models are scored on the Wikipedia half of PUD and on texts of the corpus held out of training (see [Polish](polish.md#tags)).
 
 The Classical Tibetan models are trained on the whole of a corpus of four texts, so the figure comes from models trained the same way on part of it: each group of texts (three groups, two of the texts having one author) is scored by a model trained on the others, on the last fifth of its pages (see [Classical Tibetan](classical-tibetan.md#pre-trained-models)). The models are for Classical, not modern, Tibetan.
 
@@ -144,6 +147,7 @@ Each language defines its own **character type patterns** that classify characte
 | `arabic` | 7 (French's, with the Arabic script) | `arabic_char_type_id`, as for Persian |
 | `afrikaans` | 7 (French's) | `latin_char_type_id`, as for French |
 | `marathi` | 7 (Hindi's) | `devanagari_char_type_id`, as for Hindi |
+| `polish` | 7 (French's) | `latin_char_type_id`, as for French |
 
 The languages also differ in the feature templates they use, in how they apply a user dictionary, and in how their bundled models are trained:
 
@@ -176,6 +180,7 @@ The languages also differ in the feature templates they use, in how they apply a
 | `arabic` | No | Yes | No | No | Yes | Yes | Yes | Yes | Yes |
 | `afrikaans` | No | Yes | No | No | No | No | Yes | Yes | Yes |
 | `marathi` | No | No | No | No | No | No | Yes | Yes | Yes |
+| `polish` | No | Yes | No | No | Yes | No | Yes | Yes | No |
 
 - **`WC`, `TW`, `QW`, `SY`, `WD`, `KW`**: the groups of feature templates that the language adds to the 38 base templates: 4, 4, 3, 3, 1 and 2 templates, and 7 for the `SY` of Classical Tibetan (see [Feature Extraction](../algorithm/feature-extraction.md))
 - **User words at unit boundaries**: a registered word applies only where it starts and ends at the edge of a run of letters, digits, combining marks and zero-width joiners and non-joiners (issue #357); in Hebrew, Turkish and Arabic, its words also help the model to cut the words written together with them (see [Hebrew](hebrew.md#user-dictionary), [Turkish](turkish.md#user-dictionary) and [Arabic](arabic.md#user-dictionary)). In the other languages it applies wherever its characters occur (see [User Dictionary](../litsea/segmenter.md#user-dictionary))
@@ -206,7 +211,7 @@ error for Japanese (96.56% to 96.82%), English (98.68% to 98.86%) and Thai
 (82.76% to 87.52%), and did not help Chinese (90.19% to 90.05%) or Korean
 (99.88% to 99.87%). Lao, added later, uses them as Thai does (see
 [Why Lao Uses Thai's Templates](#why-lao-uses-thais-templates)), and so
-do French (see [Why French Sorts Characters Differently](#why-french-sorts-characters-differently)), Spanish, Portuguese, Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Italian, Arabic and Afrikaans, but not Czech (issue #430; see [Czech](czech.md#segmentation)) nor Hindi (issue #539; see [Hindi](hindi.md#segmentation)) nor Marathi (issue #455; see [Marathi](marathi.md#segmentation)). For
+do French (see [Why French Sorts Characters Differently](#why-french-sorts-characters-differently)), Spanish, Portuguese, Russian, German, Persian, Indonesian, Hebrew, Turkish, Romanian, Dutch, Italian, Arabic, Afrikaans and Polish, but not Czech (issue #430; see [Czech](czech.md#segmentation)) nor Hindi (issue #539; see [Hindi](hindi.md#segmentation)) nor Marathi (issue #455; see [Marathi](marathi.md#segmentation)). For
 Classical Tibetan they raised the Word F1 by 0.35 points on top of `SY`
 (standard error 0.04). See [Feature
 Extraction](../algorithm/feature-extraction.md#language-specific-features).
@@ -258,7 +263,7 @@ Tibetan](classical-tibetan.md#syllable-features).
 The other languages do not mark the ends of syllables and were not tried
 with `SY`.
 
-### Why Persian, Indonesian, Hebrew, Italian and Arabic Have a WD Feature
+### Why Persian, Indonesian, Hebrew, Italian, Arabic and Polish Have a WD Feature
 
 Persian (issue #463) is written with spaces between words, but some words are
 attached to the one before them: `کتابش` (his book) is `کتاب` and `ش`, while the
@@ -284,8 +289,13 @@ it) is `far` and `lo`, while `parlo` (I speak) is one word. In paragraphs of the
 million, and raised the share of the pronouns that are cut off from 91.7% to 94.9%. See
 [Italian](italian.md#segmentation).
 
+Polish (issue #464) writes the ending of a verb together with it: `wiedziałem` (I knew) is `wiedział` and `em`,
+while `oddziałem` (by a department) is one word. In 1.7 million words of the Polish Wikipedia, `WD1` on top
+of `TW` lowered the number of whole words that are cut from 761 to 474, and from 872 to 313 with sentences
+added for such words. See [Polish](polish.md#verbs-with-an-ending-and-words-that-look-like-one).
+
 Hebrew (issue #442) and Arabic (issue #540) use it together with `KW1` and `KW2` (see the next section).
-The languages other than these five were not tried with it, but for Turkish, where it gained
+The languages other than these six were not tried with it, but for Turkish, where it gained
 much less than `KW1` and `KW2` (issue #476), and Romanian (issue #466), Dutch (issue
 \#432) and Czech (issue #430), where it gained nothing.
 
@@ -373,7 +383,8 @@ Dutch (issue #432) use French's types as they are; see [Turkish](turkish.md#char
 [Romanian](romanian.md#character-types) and [Dutch](dutch.md#character-types). Czech (issue
 \#430) has them with one more type, `D`, for small letters with a diacritic; see
 [Czech](czech.md#character-types). Italian (issue #446) uses French's types as they are; see
-[Italian](italian.md#character-types).
+[Italian](italian.md#character-types). So does Polish (issue #464); see
+[Polish](polish.md#character-types).
 Hindi (issue #539) has them with the letters, signs and digits of the Devanagari script in the
 classes of the Latin ones; see [Hindi](hindi.md#character-types).
 Marathi (issue #455) has the same types, since it is written in the same script; see

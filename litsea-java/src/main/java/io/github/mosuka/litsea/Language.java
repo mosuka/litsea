@@ -61,7 +61,9 @@ public enum Language {
   /** Afrikaans. */
   AFRIKAANS(26, "afrikaans"),
   /** Marathi. */
-  MARATHI(27, "marathi");
+  MARATHI(27, "marathi"),
+  /** Polish. */
+  POLISH(28, "polish");
 
   private static final List<Language> ALL = List.of(values());
 

@@ -345,6 +345,19 @@ echo "डॉ. पाटील यांनी काल पुण्यात �
 The abbreviation `डॉ.` (Dr.) is one word with its period, and `आई-वडिलांना` (to the parents) is two words and a
 hyphen. The ending of `पुण्यात` (in Pune) is a part of the word.
 
+**Polish:**
+
+```sh
+echo "Kupiłem książkę przed oddziałem banku i chciałbym ją przeczytać." | litsea segment ./models/polish.model
+```
+
+```text
+Kupił em   książkę   przed   oddziałem   banku   i   chciał by m   ją   przeczytać .
+```
+
+`Kupiłem` (I bought) is the verb and its ending, and `chciałbym` (I would like) is `chciał`, `by` and `m`, while
+`oddziałem` (by a branch), with the same last letters, is one word.
+
 **Classical Tibetan:**
 
 ```sh

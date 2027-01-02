@@ -12,6 +12,7 @@ use super::{Line, Token};
 /// In a form, `#` stands for the integer and `9` for a new digit. A `-` is a
 /// hyphen or an en dash, and another number of as many digits follows it. The
 /// mark of a range is a word of its own in most languages, and a bracket in all.
+/// A `|` ends a word: `#|:|99` is a time in three words.
 #[derive(Debug)]
 pub(super) struct Forms {
     /// Those of an integer of up to three digits.
@@ -21,6 +22,9 @@ pub(super) struct Forms {
     years: &'static [&'static str],
     /// The tag of the mark of a range, or `None` if a range is one word.
     range: Option<Upos>,
+    /// Whether the corpus has a number with a space before the thousands as two
+    /// words, of which neither is an integer to change.
+    has_split_thousands: bool,
 }
 
 /// The forms of Hebrew (issue #442).
@@ -36,6 +40,7 @@ pub(super) const HEBREW: Forms = Forms {
     numbers: &["#-", "#-", "#,999", "#,999", "#.9"],
     years: &["#-"],
     range: Some(Upos::SYM),
+    has_split_thousands: false,
 };
 
 /// The forms of Turkish (issue #476), which has the comma and the period the
@@ -47,6 +52,7 @@ pub(super) const TURKISH: Forms = Forms {
     numbers: &["#-", "#.999", "#,9", "#,99", "%#", "%#,9", "(%#)", "(%#,9)", "#:99", "#.99"],
     years: &["#-", "99.99.#"],
     range: Some(Upos::PUNCT),
+    has_split_thousands: false,
 };
 
 /// The forms of Italian (issue #446), whose ranges, fractions and times are one
@@ -56,6 +62,47 @@ pub(super) const ITALIAN: Forms = Forms {
     numbers: &["#,9", "#,99", "#.999", "#-", "#/99", "#:99"],
     years: &["#-", "#/99"],
     range: None,
+    has_split_thousands: false,
+};
+
+/// The forms of Polish (issue #464), whose corpus cuts ranges, times and dates at
+/// their marks, and a number at the space before its thousands. Models trained on
+/// it alone cut dates otherwise in 10% of their places in the Polish Wikipedia.
+///
+/// The corpus has `1.500` as one word and `12.50`, a time or a section, as three. A
+/// model sees three characters after a gap, so before the period it cannot tell the
+/// two apart. The second kind is four times as frequent in the corpus. Models
+/// trained with more numbers of the first kind left a third of the second whole, so
+/// no form has a period before the thousands.
+pub(super) const POLISH: Forms = Forms {
+    numbers: &[
+        "#,9",
+        "#,9",
+        "#,99",
+        "#,99",
+        "#| |999",
+        "#| |000",
+        "#|\u{00A0}|999",
+        "#|\u{00A0}|000",
+        "#-",
+        "#-",
+        "#-",
+        "#|:|99",
+        "#|:|99",
+    ],
+    // A month is often written with two digits: `03`, `12`.
+    years: &[
+        "#-",
+        "#-",
+        "9|.|9|.|#",
+        "99|.|99|.|#",
+        "9|.|09|.|#",
+        "9|.|19|.|#",
+        "99|.|09|.|#",
+        "99|.|19|.|#",
+    ],
+    range: Some(Upos::PUNCT),
+    has_split_thousands: true,
 };
 
 /// Writes integers of a line in other forms.
@@ -73,7 +120,8 @@ pub(super) fn vary<'a>(
 ) -> Line<'a> {
     let mut result = Line::with_capacity(line.len());
     for (index, token) in line.iter().enumerate() {
-        if !can_change(line, index) || !random.chance(share) {
+        let is_part = forms.has_split_thousands && is_part_of_number(line, index);
+        if !can_change(line, index) || is_part || !random.chance(share) {
             result.push(token.clone());
             continue;
         }
@@ -96,6 +144,15 @@ fn write<'a>(
 ) {
     let number = &*integer.word;
     let mark = |mark: &'static str, tag| Token::new(mark, integer.tag.map(|_| tag));
+    // A word of a form with `|`: a part of the number, a mark or a space.
+    let part = |word: String| {
+        let tag = match word.chars().next() {
+            Some(c) if c.is_ascii_digit() => integer.tag,
+            Some(c) if c.is_whitespace() => None,
+            _ => integer.tag.map(|_| Upos::PUNCT),
+        };
+        Token::new(word, tag)
+    };
     let mut word = String::new();
     for c in form.chars() {
         match c {
@@ -115,6 +172,7 @@ fn write<'a>(
                     word.push_str(&end);
                 }
             }
+            '|' => result.push(part(std::mem::take(&mut word))),
             '(' => result.push(mark("(", Upos::PUNCT)),
             ')' => {
                 result.push(Token::new(std::mem::take(&mut word), integer.tag));
@@ -126,6 +184,16 @@ fn write<'a>(
     if !word.is_empty() {
         result.push(Token::new(word, integer.tag));
     }
+}
+
+/// Whether a space and another number stand before or after a word: `12 500`.
+fn is_part_of_number(line: &[Token<'_>], index: usize) -> bool {
+    let is_digit = |c: char| c.is_ascii_digit();
+    let is_before = matches!(&line[..index], [.., number, space]
+        if space.is_whitespace() && number.word.ends_with(is_digit));
+    let is_after = matches!(&line[index + 1..], [space, number, ..]
+        if space.is_whitespace() && number.word.starts_with(is_digit));
+    is_before || is_after
 }
 
 /// Returns a string of random digits.
@@ -291,6 +359,79 @@ mod tests {
                 })
                 .collect();
             assert_eq!(shapes, expected.into_iter().map(|form| format!("{form}/NUM")).collect());
+        }
+    }
+
+    /// Polish has times, dates and numbers with a space in several words. A number
+    /// that has one already stays as it is.
+    #[test]
+    fn test_vary_polish() {
+        let cases = [
+            (
+                "12/NUM| |osób/NOUN",
+                vec![
+                    "12,9/NUM| |osób/NOUN",
+                    "12,99/NUM| |osób/NOUN",
+                    "12/NUM| |999/NUM| |osób/NOUN",
+                    "12/NUM|\u{00A0}|999/NUM| |osób/NOUN",
+                    "12/NUM|-/PUNCT|99/NUM| |osób/NOUN",
+                    "12/NUM|–/PUNCT|99/NUM| |osób/NOUN",
+                    "12/NUM|:/PUNCT|99/NUM| |osób/NOUN",
+                ],
+            ),
+            (
+                "1998| |był",
+                vec![
+                    "9999|-|9999| |był",
+                    "9999|–|9999| |był",
+                    "9|.|9|.|9999| |był",
+                    "9|.|99|.|9999| |był",
+                    "99|.|99|.|9999| |był",
+                ],
+            ),
+            ("12| |500| |osób", vec![]),
+            ("12|\u{00A0}|500", vec![]),
+        ];
+        check(&POLISH, &cases);
+        // Every second one of the numbers with a thousand ends with three zeros.
+        let line = line("12");
+        let ends: Vec<String> = (0..600)
+            .map(|seed| text(&vary(&line, &POLISH, 1.0, &mut Random::new(seed, "test"))))
+            .filter(|number| number.chars().filter(char::is_ascii_digit).count() == 5)
+            .collect();
+        let zeros = ends.iter().filter(|number| number.ends_with("000")).count();
+        assert!((ends.len() * 2 / 5..ends.len() * 3 / 5).contains(&zeros), "{zeros}: {ends:?}");
+        // Days and months of one digit and of two, and `0` or `1` before the second one
+        // of a month.
+        let line = self::line("1998");
+        let mut dates = [0; 7];
+        for seed in 0..600 {
+            let date = text(&vary(&line, &POLISH, 1.0, &mut Random::new(seed, "test")));
+            let [day, month, _] = date.split("\t.\t").collect::<Vec<_>>()[..] else {
+                continue;
+            };
+            dates[match (day.len(), month.len(), &month[..1]) {
+                (1, 1, _) => 0,
+                (1, _, "0") => 1,
+                (1, _, "1") => 2,
+                (2, _, "0") => 3,
+                (2, _, "1") => 4,
+                (2, 2, _) => 5,
+                _ => 6,
+            }] += 1;
+        }
+        // One of ten has any other digit there, and as many of the days are left.
+        assert!(dates[..5].iter().all(|&count| count > 40), "{dates:?}");
+        assert!(dates[5] > 30 && dates[6] == 0, "{dates:?}");
+    }
+
+    /// The other languages write a number next to another one in a new form.
+    #[test]
+    fn test_a_number_after_a_number() {
+        for forms in [&HEBREW, &TURKISH, &ITALIAN] {
+            let line = line("12\t \t500");
+            let new = text(&vary(&line, forms, 1.0, &mut Random::new(0, "test")));
+            assert!(!new.starts_with("12\t ") && !new.ends_with("\t500"), "{new}");
         }
     }
 

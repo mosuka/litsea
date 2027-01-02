@@ -24,7 +24,7 @@ usage() {
     echo "Usage: $0 [-h] [-l lang] [-o output_dir] [-r release]"
     echo ""
     echo "Download a UD Treebank release and print the path to the training CoNLL-U file"
-    echo "(for yue, de-pud, id-pud, tr-pud, cs-pud, it-pud, hi and ar, whose treebanks have only a test split, that to the test file)."
+    echo "(for yue, de-pud, id-pud, tr-pud, cs-pud, it-pud, hi, ar and pl, whose treebanks have only a test split, that to the test file)."
     echo ""
     echo "  -l lang        Language code: ja, ko, zh, zh-hans, en, th, lzh, vi, yue, fr,"
     echo "                 fr-parisstories, fr-rhapsodie, es, es-gsd, pt, pt-bosque,"
@@ -32,7 +32,7 @@ usage() {
     echo "                 ru, ru-taiga, de, de-pud, fa, id, id-csui, id-pud, he,"
     echo "                 he-knesset, tr, tr-framenet, tr-tourism, tr-pud, ro,"
     echo "                 ro-simonero, nl, nl-alpino, cs, cs-pud, it, it-markit,"
-    echo "                 it-parlamint, it-pud, hi, ar, af, mr, mr-ufal"
+    echo "                 it-parlamint, it-pud, hi, ar, af, mr, mr-ufal, pl"
     echo "                 (default: ja)."
     echo "                 zh is UD Chinese-GSD (Traditional characters) and zh-hans"
     echo "                 is UD Chinese-GSDSimp (the same sentences in Simplified"
@@ -100,6 +100,9 @@ usage() {
     echo "                 mr is UD Marathi-CMUPAN and mr-ufal UD Marathi-UFAL; the bundled"
     echo "                 Marathi models are trained on both and on"
     echo "                 resources/train/marathi_wikipedia.tsv and marathi_tatoeba.tsv."
+    echo "                 pl is UD Polish-PUD, which has only a test split. The bundled"
+    echo "                 Polish models are not trained on it but on NKJP1M-SGJP"
+    echo "                 (download_nkjp.sh), and measured on it."
     echo "  -o output_dir  Directory to clone the treebank into (default: current directory)"
     echo "  -r release     UD release tag to clone (default: ${default_release}, which the"
     echo "                 bundled *_pos.model files, chinese.model, thai.model,"
@@ -347,8 +350,13 @@ case "$lang" in
         ud_repo="UD_Marathi-UFAL"
         ud_prefix="mr_ufal-ud"
         ;;
+    pl)
+        ud_repo="UD_Polish-PUD"
+        ud_prefix="pl_pud-ud"
+        ud_split="test"
+        ;;
     *)
-        echo "Error: Unsupported language '${lang}'. Supported: ja, ko, zh, zh-hans, en, th, lzh, vi, yue, fr, fr-parisstories, fr-rhapsodie, es, es-gsd, pt, pt-bosque, pt-petrogold, pt-portjur, pt-dantestocks, pt-alienista, ru, ru-taiga, de, de-pud, fa, id, id-csui, id-pud, he, he-knesset, tr, tr-framenet, tr-tourism, tr-pud, ro, ro-simonero, nl, nl-alpino, cs, cs-pud, it, it-markit, it-parlamint, it-pud, hi, ar, af, mr, mr-ufal" >&2
+        echo "Error: Unsupported language '${lang}'. Supported: ja, ko, zh, zh-hans, en, th, lzh, vi, yue, fr, fr-parisstories, fr-rhapsodie, es, es-gsd, pt, pt-bosque, pt-petrogold, pt-portjur, pt-dantestocks, pt-alienista, ru, ru-taiga, de, de-pud, fa, id, id-csui, id-pud, he, he-knesset, tr, tr-framenet, tr-tourism, tr-pud, ro, ro-simonero, nl, nl-alpino, cs, cs-pud, it, it-markit, it-parlamint, it-pud, hi, ar, af, mr, mr-ufal, pl" >&2
         exit 1
         ;;
 esac

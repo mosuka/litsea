@@ -3294,6 +3294,47 @@ fn golden_segment_marathi() {
 }
 
 #[test]
+fn golden_segment_polish() {
+    // Pins the current output of polish.model (issue #464), trained on
+    // NKJP1M-SGJP.
+    // Spaces come back as their own tokens, as for English.
+    let segmenter = segmenter(Language::Polish, "polish.model");
+    assert_segment(
+        &segmenter,
+        &[
+            // Endings of verbs and `by`, and a noun that ends like them.
+            (
+                "Kupiłem książkę przed oddziałem banku i chciałbym ją przeczytać.",
+                &[
+                    "Kupił",
+                    "em",
+                    " ",
+                    "książkę",
+                    " ",
+                    "przed",
+                    " ",
+                    "oddziałem",
+                    " ",
+                    "banku",
+                    " ",
+                    "i",
+                    " ",
+                    "chciał",
+                    "by",
+                    "m",
+                    " ",
+                    "ją",
+                    " ",
+                    "przeczytać",
+                    ".",
+                ],
+            ),
+        ],
+    );
+    assert!(segmenter.segment("").is_empty());
+}
+
+#[test]
 fn golden_segment_with_pos_japanese_two_stage() {
     let segmenter = segmenter(Language::Japanese, "japanese_pos.model");
     assert_segment_with_pos(
@@ -8355,6 +8396,46 @@ fn golden_segment_with_pos_marathi_two_stage() {
             (
                 "महाराष्ट्राचा इतिहास",
                 &[("महाराष्ट्राचा", "PROPN"), (" ", "X"), ("इतिहास", "NOUN")],
+            ),
+        ],
+    );
+    assert!(segmenter.segment_with_pos("").expect("a POS model").is_empty());
+}
+
+#[test]
+fn golden_segment_with_pos_polish_two_stage() {
+    // Pins the current output of polish_pos.model (issue #464), trained on
+    // the same corpus as polish.model.
+    let segmenter = segmenter(Language::Polish, "polish_pos.model");
+    assert_segment_with_pos(
+        &segmenter,
+        &[
+            // Endings of verbs and `by`, and a noun that ends like them.
+            (
+                "Kupiłem książkę przed oddziałem banku i chciałbym ją przeczytać.",
+                &[
+                    ("Kupił", "VERB"),
+                    ("em", "AUX"),
+                    (" ", "X"),
+                    ("książkę", "NOUN"),
+                    (" ", "X"),
+                    ("przed", "ADP"),
+                    (" ", "X"),
+                    ("oddziałem", "NOUN"),
+                    (" ", "X"),
+                    ("banku", "NOUN"),
+                    (" ", "X"),
+                    ("i", "CCONJ"),
+                    (" ", "X"),
+                    ("chciał", "VERB"),
+                    ("by", "AUX"),
+                    ("m", "AUX"),
+                    (" ", "X"),
+                    ("ją", "PRON"),
+                    (" ", "X"),
+                    ("przeczytać", "VERB"),
+                    (".", "PUNCT"),
+                ],
             ),
         ],
     );

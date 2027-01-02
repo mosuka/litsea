@@ -26,8 +26,8 @@
 # <output dir>/litsea-<model>-<version>.model, the names of a release. A
 # relative directory is one of the workspace root.
 #
-# Four languages are trained at a time. All of them need 2 GB of disk space;
-# the largest training takes 2.7 GB of memory. The fetching needs the network,
+# Four languages are trained at a time. All of them need 2.5 GB of disk space;
+# the largest training takes 3.7 GB of memory. The fetching needs the network,
 # and the script jq. A language that fails does not stop the others, and the
 # script fails at the end.
 
