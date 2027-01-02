@@ -1434,8 +1434,8 @@ fn test_help() {
         (
             &["corpus", "augment", "--help"],
             "Language of the corpus: japanese, chinese, english, thai, classical_chinese, vietnamese, \
-             cantonese, french, classical_tibetan, spanish, portuguese, russian, german, indonesian, hebrew, \
-             turkish, romanian, dutch, czech, italian, polish",
+             cantonese, lao, french, classical_tibetan, spanish, portuguese, russian, german, indonesian, \
+             hebrew, turkish, romanian, dutch, czech, italian, polish",
         ),
         (
             &["corpus", "convert", "--help"],
@@ -1471,6 +1471,10 @@ fn test_help() {
             &["corpus", "augment", "--help"],
             "a word of another script (Chinese, Cantonese, Thai, Classical Chinese, Classical \
              Tibetan). The corpus must have tags [default: 100, and 200 for Chinese and Cantonese]",
+        ),
+        (
+            &["corpus", "augment", "--help"],
+            "(`U.S.`), in the place of one in capital letters (Lao) [default: 50]",
         ),
         (&["corpus", "join", "--help"], "[default: 0.25]"),
     ] {
@@ -3494,6 +3498,39 @@ fn test_corpus_augment_other_scripts() {
     assert_eq!(with_mark("th"), 0);
 }
 
+/// Lao has sentences with an abbreviation that has a period after each letter, and the
+/// corpus can have tags or not.
+#[test]
+fn test_corpus_augment_dotted_abbreviations() {
+    let dir = TrainDir::new();
+    for (own, start, end) in [
+        ("ຢູ່/ADP\t \tUN/NOUN\t \tແລະ/CCONJ\n", "ຢູ່/ADP\t \t", "/NOUN\t \tແລະ/CCONJ"),
+        ("ຢູ່\t \tUN\t \tແລະ\n", "ຢູ່\t \t", "\t \tແລະ"),
+    ] {
+        let sentences = own.repeat(50);
+        let corpus = dir.write("corpus.tsv", &sentences);
+        let augment = |options: &[&str]| {
+            dir.corpus(&[&["augment", "-l", "lo"], options, &[&corpus]].concat(), "out.tsv")
+        };
+        let (all, stderr) = augment(&[]);
+        assert_eq!(stderr, "Sentences: 50\nAdded with dotted abbreviations: 50\n");
+        assert_eq!(augment(&["--dotted-abbreviations", "50"]).0, all);
+        assert_ne!(augment(&["--seed", "1"]).0, all);
+        let added: Vec<&str> = all.lines().filter(|line| !own.starts_with(line)).collect();
+        assert_eq!((all.lines().count(), added.len()), (100, 50));
+        for line in &added {
+            let word = line.strip_prefix(start).and_then(|line| line.strip_suffix(end));
+            let word = word.unwrap_or_else(|| panic!("{line}"));
+            assert!(word.ends_with('.') && word.len() >= 4, "{word}");
+        }
+        // They stand between the others, not after them.
+        let last = all.lines().rev().take_while(|line| added.contains(line)).count();
+        assert!(last < 20, "{all}");
+        let (same, stderr) = augment(&["--dotted-abbreviations", "0"]);
+        assert_eq!((&*same, &*stderr), (&*sentences, "Sentences: 50\n"));
+    }
+}
+
 /// `corpus augment` adds sentences without the full stop at their end.
 #[test]
 fn test_corpus_augment_open_ends() {
@@ -3568,7 +3605,7 @@ fn test_corpus_augment_and_join_errors() {
         (
             &["augment", "-l", "ko", &*spaced, &*out],
             "there is nothing to add for korean, only for japanese, chinese, english, thai, classical_chinese, \
-             vietnamese, cantonese, french, classical_tibetan, spanish, portuguese, russian, german, \
+             vietnamese, cantonese, lao, french, classical_tibetan, spanish, portuguese, russian, german, \
              indonesian, hebrew, turkish, romanian, dutch, czech, italian, polish",
         ),
         (&["augment", "-l", "xx", &*spaced, &*out], "Unsupported language: 'xx'"),
@@ -3661,6 +3698,23 @@ fn test_corpus_augment_and_join_errors() {
         (
             &["augment", "-l", "ja", &*spaced, &*out],
             "spaced.tsv: no sentence ends with `。` after a word; `--open-ends 0` adds none",
+        ),
+        (
+            &["augment", "-l", "th", "--dotted-abbreviations", "0", &*spaced, &*out],
+            "--dotted-abbreviations is for lao, not for thai",
+        ),
+        (
+            &["augment", "-l", "lo", &*words, &*out],
+            "words.txt has no spaces between its words",
+        ),
+        (
+            &["augment", "-l", "lo", &*spaced, &*out],
+            "cannot add dotted abbreviations to corpus",
+        ),
+        (
+            &["augment", "-l", "lo", &*spaced, &*out],
+            "spaced.tsv: no sentence of up to 100 words has an abbreviation of two to four capital \
+             letters between two spaces; `--dotted-abbreviations 0` adds none",
         ),
         (
             &["augment", "-l", "fr", "--punctuation", "1", &*spaced, &*out],

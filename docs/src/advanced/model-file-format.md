@@ -113,7 +113,7 @@ Model file sizes vary considerably by model type and language:
 | classical_chinese.model | ~564 KB | UD Classical_Chinese-Kyoto |
 | vietnamese.model | ~731 KB | UD Vietnamese-VTB |
 | cantonese.model | ~3.7 MB | UD Cantonese-HK + Chinese-GSD |
-| lao.model | ~3.1 MB | HVULao_NLP |
+| lao.model | ~2.9 MB | HVULao_NLP |
 | french.model | ~255 KB | UD French-GSD + French-ParisStories + French-Rhapsodie |
 | classical_tibetan.model | ~3.7 MB | Tibetan in Digital Communication |
 | spanish.model | ~212 KB | UD Spanish-AnCora + Spanish-GSD |
@@ -141,7 +141,7 @@ Model file sizes vary considerably by model type and language:
 | classical_chinese_pos.model | ~5.8 MB | UD Classical_Chinese-Kyoto (POS) |
 | vietnamese_pos.model | ~2.5 MB | UD Vietnamese-VTB (POS) |
 | cantonese_pos.model | ~15.6 MB | UD Cantonese-HK + Chinese-GSD (POS) |
-| lao_pos.model | ~5.7 MB | HVULao_NLP (POS) |
+| lao_pos.model | ~5.5 MB | HVULao_NLP (POS) |
 | french_pos.model | ~4.8 MB | UD French-GSD + French-ParisStories + French-Rhapsodie (POS) |
 | classical_tibetan_pos.model | ~6.7 MB | Tibetan in Digital Communication (POS) |
 | spanish_pos.model | ~6.1 MB | UD Spanish-AnCora + Spanish-GSD (POS) |

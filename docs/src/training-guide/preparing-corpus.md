@@ -593,7 +593,10 @@ scripts/corpus/corpus_hvulao.py --split test "$hvu" lao_test.tsv
 The script pairs each segmented sentence with its raw sentence and copies
 the spaces of the raw text onto it; sentences without a raw counterpart
 (27 of the training split) are left out, and it reports on standard
-error how many it wrote. See [Lao](../language-support/lao.md#training-corpus).
+error how many it wrote. It cuts names in Latin letters at their spaces,
+which the data has mostly as one word. For the bundled models, `litsea corpus
+augment -l lao` then adds 50 sentences with abbreviations. See
+[Lao](../language-support/lao.md#training-corpus).
 
 The Classical Tibetan models are trained on
 [classical-tibetan-corpus](https://github.com/tibetan-nlp/classical-tibetan-corpus)

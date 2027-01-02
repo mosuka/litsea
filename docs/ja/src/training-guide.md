@@ -96,7 +96,8 @@ litsea train -l korean corpus.tsv my.model
   分割を続けたものです
 - ラオ語のコーパスは `scripts/corpus/corpus_hvulao.py` で HVULao_NLP から、古典チベット語の
   コーパスは `scripts/corpus/corpus_tibetan.py` で Tibetan in Digital Communication から作ります。
-  どちらもツリーバンクではありません
+  どちらもツリーバンクではありません。ラオ語のコーパスには、`litsea corpus augment` で `U.S.` のような
+  略語の入った 50 文を足します
 - ヒンディー語のコーパスは、UD Hindi-PUD のニュースを 5 回繰り返した後に、
   `resources/train/hindi_wikipedia.tsv` にある品詞付きのヒンディー語版 Wikipedia の文を続けたものです
 

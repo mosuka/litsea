@@ -105,7 +105,8 @@ The corpora of some bundled models have further steps:
   tells what a wildcard stands for.
 - The Cantonese corpus is UD Cantonese-HK five times followed by the UD
   Chinese-GSD train split.
-- The Lao corpus comes from HVULao_NLP through `scripts/corpus/corpus_hvulao.py`,
+- The Lao corpus comes from HVULao_NLP through `scripts/corpus/corpus_hvulao.py` and
+  `litsea corpus augment`, which adds 50 sentences with abbreviations such as `U.S.`,
   and the Classical Tibetan corpus from Tibetan in Digital Communication
   through `scripts/corpus/corpus_tibetan.py`, rather than from a treebank.
 - The Hindi corpus is the news of UD Hindi-PUD five times, followed by the tagged sentences of

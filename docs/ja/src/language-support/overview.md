@@ -14,7 +14,7 @@ Litseaは、`Language` 列挙型に基づく統一的なフレームワークを
 | 古典中国語 | `Language::ClassicalChinese` | `classical_chinese`, `lzh` | 38 | 98.32%（学習から除いた作品では 95.19%） |
 | ベトナム語 | `Language::Vietnamese` | `vietnamese`, `vi` | 41 | 91.05% |
 | 広東語 | `Language::Cantonese` | `cantonese`, `yue` | 42 | 学習から除いた文書で 86.32%（どの選択にも使わなかった文書では 85.07%） |
-| ラオ語 | `Language::Lao` | `lao`, `lo` | 45 | 85.31%（HVULao_NLP） |
+| ラオ語 | `Language::Lao` | `lao`, `lo` | 45 | 85.94%（HVULao_NLP） |
 | フランス語 | `Language::French` | `french`, `fr` | 42 | 99.79%（GSD）、99.62%（ParisStories）、99.62%（Rhapsodie） |
 | 古典チベット語 | `Language::ClassicalTibetan` | `classical_tibetan`, `xct` | 49 | 学習から除いたテキストの一部で 91.47% |
 | スペイン語 | `Language::Spanish` | `spanish`, `es` | 42 | 99.81%（GSD）、99.94%（AnCora） |
@@ -405,5 +405,6 @@ echo "我喜欢Michael J. Fox。" | litsea segment --format tsv models/chinese.m
 こちらが優先します。モデルに任せると、一部の空白が語につながっていました。古典中国語ではラテン文字の語の
 隣の空白、日本語では `→` のような記号の隣の空白、タイ語と古典チベット語では全角の空白です。
 
-ラオ語も空白を入れずに書きますが、学習データに空白を含む語（`Los Angeles`）があるので、モデルが判定します
-（[ラオ語](lao.md#特徴量テンプレート)を参照）。語の間に空白を入れて書く言語でも、モデルが判定します。
+ラオ語も空白を入れずに書きますが、空白を含む語（`ສຳ ລັບ`、「〜のために」）があるので、モデルが判定します。
+語の間に空白を入れて書く言語でも同じです。ラオ語のモデルも、ラテン文字の名前を空白で分けることを学習しています
+（[ラオ語](lao.md#ラテン文字の名前と略語)を参照）。

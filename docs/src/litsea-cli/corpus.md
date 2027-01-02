@@ -146,6 +146,7 @@ language has and its treebanks do not:
 | `japanese` | | | 100 of the sentences again without their full stop (`。`) |
 | `chinese`, `cantonese` | | | 200 sentences with a word in Latin letters or another script in the place of a noun or a name |
 | `thai`, `classical_chinese`, `classical_tibetan` | | | 100 sentences with a word of another script in the place of a noun or a name (`Сергей`) |
+| `lao` | | | 50 sentences with an abbreviation that has a period after each letter (`U.S.`), in the place of one in capital letters |
 
 These are the amounts that the bundled models are trained with. For any other
 language there is nothing to do, and the command is an error.
@@ -191,6 +192,7 @@ decimals or a space before the thousands, or become a range, a time or a date (s
 | `--numbers <SHARE>` | Share of the integers to write with a decimal point, with a mark before the thousands or as a range, in Turkish also as a percentage, a time or a date, in Italian also as a fraction or a time, and in Polish also as a time or a date, in `0.0..=1.0` (Hebrew, Turkish, Italian, Polish) | `0.25`; `0.5` for Turkish; `0.4` for Italian and Polish |
 | `--other-scripts <N>` | Sentences to add with a word of another script, made of letters in no order (Chinese, Cantonese, Thai, Classical Chinese, Classical Tibetan). The corpus must have tags. `0` adds none | `100`; `200` for Chinese and Cantonese |
 | `--open-ends <N>` | Sentences to add again without the full stop at their end (Japanese). The corpus can have tags or not. `0` adds none | `100` |
+| `--dotted-abbreviations <N>` | Sentences to add with an abbreviation that has a period after each letter, made of two or three letters in no order, in the place of one in capital letters between two spaces (Lao). The corpus can have tags or not. `0` adds none | `50` |
 | `--seed <N>` | Seed of the random choices. The same seed gives the same corpus | `0` |
 
 What the styles write is in [French](../language-support/french.md#typography),
@@ -214,7 +216,8 @@ other scripts is in [Words of Other
 Scripts](../language-support/overview.md#words-of-other-scripts) and, for Chinese and Cantonese, in
 [Chinese](../language-support/chinese.md#training-corpus) and
 [Cantonese](../language-support/cantonese.md#training-data), and why Japanese has sentences without their
-full stop is in [Japanese](../language-support/japanese.md#training-corpus).
+full stop is in [Japanese](../language-support/japanese.md#training-corpus). Why Lao has sentences with
+abbreviations is in [Lao](../language-support/lao.md#names-and-abbreviations-in-latin-letters).
 [Preparing a
 Corpus](../training-guide/preparing-corpus.md#several-sentences-per-line) says
 why abbreviations are needed.

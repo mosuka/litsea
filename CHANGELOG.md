@@ -390,7 +390,8 @@
     common titles (`Prof.`, `Sra.`), initials and other abbreviations (#501). To
     the corpora of Thai, Classical Chinese, Classical Tibetan (#591), Chinese and Cantonese (#594) it
     adds sentences with a word of another script (`--other-scripts`), and to that of Japanese
-    sentences without their full stop (`--open-ends`) (#591)
+    sentences without their full stop (`--open-ends`) (#591), and to that of Lao sentences with
+    abbreviations such as `U.S.` (`--dotted-abbreviations`) (#598)
   - `join` puts some sentences into one line, for training, or for scoring a
     model on lines of several sentences (#501)
 
@@ -778,6 +779,15 @@
   91.05% for Simplified characters (90.56%). That of Cantonese models on documents held out of
   training is 86.32% (86.84%); over nine orders of the corpus, the mean did not change.
   A mark such as the `&` of `AT&T` is not in these corpora, and is cut more often than before.
+- The Lao models cut names in Latin letters at their spaces, and keep words in Latin letters
+  whole (#598): `Michael Jackson` was one word, with the space inside, `JavaScript` was
+  `Java` and `Script`, and `Windows10` was `Windows` and `10`. HVULao_NLP has most such names
+  as one word, and has lost some of the spaces inside them. `scripts/corpus/corpus_hvulao.py`
+  now makes each word of a name a word of its own, in the test data too, and 50 added sentences
+  teach the models that `U.S.` is one word. Words in Lao letters can have a space inside, as
+  before. `lao.model` and `lao_pos.model` are trained again with the same settings. On the test
+  split with the names cut, the word F1 of `lao.model` is 85.94% (85.22% before), and word and
+  tagged word F1 of `lao_pos.model` are 85.99% and 78.36% (85.17% and 77.52%).
 - A space is always a token of its own in Japanese, Chinese, Thai, Classical Chinese,
   Cantonese and Classical Tibetan, with any model (#594), unless a word of a user dictionary has
   it inside. The segmenter puts the boundaries there itself. Before, the model decided, and joined

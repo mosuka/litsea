@@ -113,7 +113,7 @@ bias + sum(weights of the features of the position)
 | classical_chinese.model | 約 564 KB | UD Classical_Chinese-Kyoto |
 | vietnamese.model | 約 731 KB | UD Vietnamese-VTB |
 | cantonese.model | 約 3.7 MB | UD Cantonese-HK + Chinese-GSD |
-| lao.model | 約 3.1 MB | HVULao_NLP |
+| lao.model | 約 2.9 MB | HVULao_NLP |
 | french.model | 約 255 KB | UD French-GSD + French-ParisStories + French-Rhapsodie |
 | classical_tibetan.model | 約 3.7 MB | Tibetan in Digital Communication |
 | spanish.model | 約 212 KB | UD Spanish-AnCora + Spanish-GSD |
@@ -141,7 +141,7 @@ bias + sum(weights of the features of the position)
 | classical_chinese_pos.model | 約 5.8 MB | UD Classical_Chinese-Kyoto（品詞） |
 | vietnamese_pos.model | 約 2.5 MB | UD Vietnamese-VTB（品詞） |
 | cantonese_pos.model | 約 15.6 MB | UD Cantonese-HK + Chinese-GSD（品詞） |
-| lao_pos.model | 約 5.7 MB | HVULao_NLP（品詞） |
+| lao_pos.model | 約 5.5 MB | HVULao_NLP（品詞） |
 | french_pos.model | 約 4.8 MB | UD French-GSD + French-ParisStories + French-Rhapsodie（品詞） |
 | classical_tibetan_pos.model | 約 6.7 MB | Tibetan in Digital Communication（品詞） |
 | spanish_pos.model | 約 6.1 MB | UD Spanish-AnCora + Spanish-GSD（品詞） |

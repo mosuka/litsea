@@ -383,8 +383,9 @@ scripts/corpus/corpus_hvulao.py --split test "$hvu" lao_test.tsv
 
 スクリプトは、分割した各文をその生の文と組にし、生のテキストの空白を写します。
 生の文が見つからない文（学習用の分割で 27 文）は除き、書き出した文の数を標準
-エラー出力に報告します。[ラオ語](../language-support/lao.md#学習コーパス)を参照
-してください。
+エラー出力に報告します。データではほとんどが 1 語になっているラテン文字の名前は、空白で分けます。
+同梱のモデルでは、続けて `litsea corpus augment -l lao` で略語の入った 50 文を足します。
+[ラオ語](../language-support/lao.md#学習コーパス)を参照してください。
 
 古典チベット語のモデルは
 [classical-tibetan-corpus](https://github.com/tibetan-nlp/classical-tibetan-corpus)
