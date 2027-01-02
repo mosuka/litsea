@@ -35,6 +35,8 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         unit_marks: false,
     },
     joint_spaces: false,
+    // No word of UD Cantonese-HK has a space inside (issue #594).
+    separate_spaces: true,
 };
 
 /// Character type classification for Cantonese, returning type ids: the

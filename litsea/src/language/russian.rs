@@ -40,6 +40,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     // A space is a word boundary in Russian: of all tokens of the train splits
     // only three, numbers such as `10 000`, contain one.
     joint_spaces: false,
+    separate_spaces: false,
 };
 
 #[cfg(test)]

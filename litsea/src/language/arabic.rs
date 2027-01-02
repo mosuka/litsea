@@ -44,6 +44,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     // A space is a word boundary in Arabic: no token of the UD treebanks
     // contains one.
     joint_spaces: false,
+    separate_spaces: false,
 };
 
 /// Character type classification for the Arabic script, returning ids of

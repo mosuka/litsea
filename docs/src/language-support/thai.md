@@ -84,8 +84,11 @@ trained on the **space-preserving TSV corpus**, like
 
 The space-separated corpus wins only on input that has no spaces at all,
 which is not what Thai text looks like; on the real text it loses 6.5
-points. At inference no special handling is needed: `segment()` receives
-the text as-is and emits each space as its own token.
+points. At inference, `segment()` receives the text as-is and emits each
+space as its own token. The segmenter makes sure of that itself, since no
+word of TUD has a space inside (issue #594; see [Spaces in Languages
+Written without
+Them](overview.md#spaces-in-languages-written-without-them)).
 
 ### Words of Other Scripts
 

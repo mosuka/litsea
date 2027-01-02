@@ -38,6 +38,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     // split, deciding them together raised the Word F1 by 0.16 points
     // (standard error 0.03, issue #388).
     joint_spaces: true,
+    separate_spaces: false,
 };
 
 /// Character type classification for Lao, returning type ids.

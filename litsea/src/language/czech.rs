@@ -33,6 +33,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     },
     // A space is a word boundary in Czech.
     joint_spaces: false,
+    separate_spaces: false,
 };
 
 /// The type codes, in the order of their ids: those of English, and "D".

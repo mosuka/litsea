@@ -89,13 +89,8 @@ The script clones UD release r2.19 of the treebank, the release that the bundled
 [`litsea corpus convert`](../litsea-cli/corpus.md#corpus-convert) makes a corpus from the CoNLL-U files of a treebank:
 
 ```sh
-# Text with spaces, such as English
 conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l en -o /tmp)
 litsea corpus convert "$conllu_file" en_corpus.tsv
-
-# Text without spaces, such as Chinese
-conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l zh -o /tmp)
-litsea corpus convert --format space "$conllu_file" zh_hant_corpus.txt
 ```
 
 Several files become one corpus, in the order given. The Chinese models, for
@@ -104,7 +99,7 @@ example, are trained on the treebanks of both scripts:
 ```sh
 traditional=$(bash scripts/corpus/download_udtreebank.sh -l zh -o /tmp)
 simplified=$(bash scripts/corpus/download_udtreebank.sh -l zh-hans -o /tmp)
-litsea corpus convert --format space "$traditional" "$simplified" zh_corpus.txt
+litsea corpus convert "$traditional" "$simplified" zh_corpus.tsv
 ```
 
 The following sections say what the two formats are, and what else the corpus of some languages needs.
@@ -142,23 +137,22 @@ inter-eojeol space, the inter-word space of the other nineteen),
 for Thai the spaces between phrases (11.3% of the word boundaries in the UD
 Thai-TUD train split), and for Vietnamese the spaces between syllables,
 which are inside words as well as between them (it would split `sinh viên`
-into two words). For a language whose text has spaces ([How Languages
-Differ](../language-support/overview.md#how-languages-differ) lists them) the
-corpus is therefore separated by tabs, and every space of the text, which
+into two words). The corpus is therefore separated by tabs, and every space of the text, which
 the treebank's `SpaceAfter` annotations tell, is a word of its own without a
-tag. This is what `litsea corpus convert` writes by default. With `→` for a
-tab:
+tag. This is what `litsea corpus convert` writes, and what all the bundled models are
+trained on. With `→` for a tab:
 
 ```text
 I/PRON→ →do/AUX→n't/PART→ →know/VERB→./PUNCT
 ```
 
-For a language written without spaces, `--format space` gives a corpus that is easier to
-read, and loses little. Little, since such text has a few spaces too, most of them between
-words in Latin letters. Without them, two such words stand next to each other like one that
-is cut, and the models cut `Shakespeare` into two words. The corpus of the Japanese models
-therefore keeps the spaces (issue #591; see
-[Japanese](../language-support/japanese.md#training-corpus)). `litsea corpus augment` also
+`--format space` gives a corpus that is separated by spaces. It is easier to read, but do not
+train on it, even for a language written without spaces. Such text has a few spaces too, most
+of them between words in Latin letters. Without them, two such words stand next to each other
+like one that is cut: the Japanese models cut `Shakespeare` into two words, and the Chinese and
+Cantonese ones `Microsoft`, until their corpora kept the spaces (issues #591 and #594; see
+[Japanese](../language-support/japanese.md#training-corpus) and
+[Chinese](../language-support/chinese.md#training-corpus)). `litsea corpus augment` also
 needs a corpus with tabs.
 
 ### Multiword Tokens
@@ -575,7 +569,7 @@ documents held out of training by 5.11 points (issue #382; see
 ```sh
 hk=$(bash scripts/corpus/download_udtreebank.sh -l yue -o /tmp)
 gsd=$(bash scripts/corpus/download_udtreebank.sh -l zh -o /tmp)
-litsea corpus convert --format space "$hk" "$hk" "$hk" "$hk" "$hk" "$gsd" yue_corpus.txt
+litsea corpus convert "$hk" "$hk" "$hk" "$hk" "$hk" "$gsd" yue_corpus.tsv
 ```
 
 ## A Data Set That Is Not a UD Treebank

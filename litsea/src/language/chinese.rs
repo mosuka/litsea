@@ -30,6 +30,8 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         unit_marks: false,
     },
     joint_spaces: false,
+    // No word of UD Chinese-GSD has a space inside (issue #594).
+    separate_spaces: true,
 };
 
 /// The type codes, in the order of their ids. Classical Chinese and

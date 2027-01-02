@@ -33,11 +33,11 @@ models trained without the scored texts, are in
 | File | Source |
 |------|--------|
 | `japanese_gsd_test.tsv` | [UD_Japanese-GSD](https://github.com/UniversalDependencies/UD_Japanese-GSD) `ja_gsd-ud-test.conllu` |
-| `chinese_gsd_test.txt` | [UD_Chinese-GSD](https://github.com/UniversalDependencies/UD_Chinese-GSD) `zh_gsd-ud-test.conllu` (Traditional characters) |
-| `chinese_gsdsimp_test.txt` | [UD_Chinese-GSDSimp](https://github.com/UniversalDependencies/UD_Chinese-GSDSimp) `zh_gsdsimp-ud-test.conllu` (the same sentences in Simplified characters) |
+| `chinese_gsd_test.tsv` | [UD_Chinese-GSD](https://github.com/UniversalDependencies/UD_Chinese-GSD) `zh_gsd-ud-test.conllu` (Traditional characters) |
+| `chinese_gsdsimp_test.tsv` | [UD_Chinese-GSDSimp](https://github.com/UniversalDependencies/UD_Chinese-GSDSimp) `zh_gsdsimp-ud-test.conllu` (the same sentences in Simplified characters) |
 | `classical_chinese_kyoto_test.txt` | [UD_Classical_Chinese-Kyoto](https://github.com/UniversalDependencies/UD_Classical_Chinese-Kyoto) `lzh_kyoto-ud-test.conllu` |
 | `classical_chinese_kyoto_test_par.txt` | the same source, one paragraph per line |
-| `cantonese_hk_test.txt` | [UD_Cantonese-HK](https://github.com/UniversalDependencies/UD_Cantonese-HK) `yue_hk-ud-test.conllu` (the whole treebank, Traditional characters) |
+| `cantonese_hk_test.tsv` | [UD_Cantonese-HK](https://github.com/UniversalDependencies/UD_Cantonese-HK) `yue_hk-ud-test.conllu` (the whole treebank, Traditional characters) |
 | `korean_gsd_test.tsv` | [UD_Korean-GSD](https://github.com/UniversalDependencies/UD_Korean-GSD) `ko_gsd-ud-test.conllu` |
 | `english_ewt_test.tsv` | [UD_English-EWT](https://github.com/UniversalDependencies/UD_English-EWT) `en_ewt-ud-test.conllu` |
 | `thai_tud_test.tsv` | [UD_Thai-TUD](https://github.com/UniversalDependencies/UD_Thai-TUD) `th_tud-ud-test.conllu` |
@@ -64,14 +64,14 @@ models trained without the scored texts, are in
 Every word has a tag (`word/POS`). One file scores both models of a language:
 `litsea evaluate` leaves the tags out for a segmentation model.
 
-The `.txt` files have a space between two words, for languages that are
-written without spaces. The `.tsv` files have a tab between two tokens and
+The `.txt` files, those of Classical Chinese, have a space between two words:
+the text has no spaces of its own. The `.tsv` files have a tab between two tokens and
 keep the spaces of the text as tokens of their own, as the training corpora
 of these languages do. A space token has no tag, since CoNLL-U has none for
 it, and is not scored.
 
-- Japanese writes no space between its own words, but real text has them
-  between Latin words (`DEATH NOTE`, issue #591).
+- Japanese, Chinese and Cantonese write no space between their own words, but
+  real text has them between Latin words (`DEATH NOTE`, issues #591 and #594).
 - Thai writes no space between most words, but real text has spaces between
   phrases and sentences (issue #332).
 - Vietnamese puts a space between syllables, and a word can span several of
@@ -222,12 +222,12 @@ need not: r2.18 tags three words of the Korean-GSD test split differently
 
 ```sh
 # Text without spaces
-litsea corpus convert --format space <ud>/zh_gsd-ud-test.conllu resources/eval/chinese_gsd_test.txt
-litsea corpus convert --format space <ud>/zh_gsdsimp-ud-test.conllu resources/eval/chinese_gsdsimp_test.txt
 litsea corpus convert --format space <ud>/lzh_kyoto-ud-test.conllu resources/eval/classical_chinese_kyoto_test.txt
 litsea corpus convert --format space --paragraphs <ud>/lzh_kyoto-ud-test.conllu resources/eval/classical_chinese_kyoto_test_par.txt
-litsea corpus convert --format space <ud>/yue_hk-ud-test.conllu resources/eval/cantonese_hk_test.txt
 # Text with spaces
+litsea corpus convert <ud>/zh_gsd-ud-test.conllu resources/eval/chinese_gsd_test.tsv
+litsea corpus convert <ud>/zh_gsdsimp-ud-test.conllu resources/eval/chinese_gsdsimp_test.tsv
+litsea corpus convert <ud>/yue_hk-ud-test.conllu resources/eval/cantonese_hk_test.tsv
 litsea corpus convert <ud>/ja_gsd-ud-test.conllu resources/eval/japanese_gsd_test.tsv
 litsea corpus convert <ud>/ko_gsd-ud-test.conllu resources/eval/korean_gsd_test.tsv
 litsea corpus convert <ud>/en_ewt-ud-test.conllu resources/eval/english_ewt_test.tsv

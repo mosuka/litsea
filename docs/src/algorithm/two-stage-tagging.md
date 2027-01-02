@@ -66,13 +66,13 @@ limits.
 | Language | Word F1 | Tagged F1 | Throughput |
 |----------|---------|-----------|------------|
 | Japanese | 97.19% | 93.16% | 8.44M chars/s‡ |
-| Chinese (GSD / GSDSimp) | 90.77% / 90.68% | 82.15% / 82.12% | 8.72M chars/s\* |
+| Chinese (GSD / GSDSimp) | 90.97% / 90.95% | 82.29% / 82.18% | 8.72M chars/s\* |
 | Korean | 99.89% | 94.07% | 11.27M chars/s |
 | English | 98.58% | 90.78% | 13.89M chars/s‡ |
 | Thai | 89.12% | 78.06% | 12.12M chars/s§ |
 | Classical Chinese¶ | 98.03% | 87.72% | not measured |
 | Vietnamese† | 91.01% | 80.33% | not measured |
-| Cantonese‖ | 87.03% | 74.50% | not measured |
+| Cantonese‖ | 86.82% | 74.37% | not measured |
 | Lao†† | 85.26% | 77.61% | not measured |
 | French‡‡ | 99.78% | 94.85% | not measured |
 | Classical Tibetan§§ | 91.69% | 87.00% | not measured |
@@ -141,7 +141,7 @@ the same text.
 ‖ UD Cantonese-HK has only a test split. The figures are pooled over three
 of its four documents, each held out of training in turn, for models
 trained the same way as the bundled one; on the fourth document, held out
-of every choice, the model scores 85.11% Word F1 and 73.25% Tagged F1 (see
+of every choice, the model scores 84.55% Word F1 and 73.38% Tagged F1 (see
 [Cantonese](../language-support/cantonese.md#how-the-settings-were-chosen)).
 Throughput was not measured with `cargo bench` in issue #382. Counted in
 user-space instructions instead (`perf stat -e instructions:u`, `litsea
@@ -340,9 +340,10 @@ full-argmax guess the previous models fell back to.
 Languages written without spaces, such as Japanese and Chinese, were
 unaffected by all of this: the space-separated corpus matched nearly all of
 their real input. Japanese and Classical Chinese have used the
-space-preserving corpus since issue #591, Japanese for the few spaces between
-words in Latin letters (see
-[Japanese](../language-support/japanese.md#training-corpus)). Thai, added later (issue #332), is
+space-preserving corpus since issue #591, and Chinese and Cantonese since
+issue #594, for the few spaces between words in Latin letters (see
+[Japanese](../language-support/japanese.md#training-corpus) and
+[Chinese](../language-support/chinese.md#training-corpus)). Thai, added later (issue #332), is
 written without spaces between most words but has them between phrases, and
 was trained on the space-preserving corpus from the start: on the UD
 Thai-TUD dev split, a segmentation model trained on the space-separated

@@ -40,6 +40,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     },
     // A space is a word boundary in Indonesian.
     joint_spaces: false,
+    separate_spaces: false,
 };
 
 #[cfg(test)]

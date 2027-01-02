@@ -400,6 +400,12 @@ impl Language {
         self.spec().joint_spaces
     }
 
+    /// Returns whether a space is always a word of its own in the language (see
+    /// [`LanguageSpec::separate_spaces`]).
+    pub(crate) fn separate_spaces(self) -> bool {
+        self.spec().separate_spaces
+    }
+
     /// Classifies a character into a language-specific type id (an index
     /// into [`type_codes`](Self::type_codes)).
     ///
@@ -419,9 +425,10 @@ impl Language {
 
     /// [`char_type_id`](Self::char_type_id) with [`STABLE_BIT`] set when the
     /// character is in the BMP, stable under NFC
-    /// (`crate::normalize::is_stable_bmp`) and no part of an emoji of several
-    /// characters (`crate::emoji::is_joiner`): the table entry as stored, the
-    /// segmenter's per-character read (issue #359). The segmenter tests and
+    /// (`crate::normalize::is_stable_bmp`), no part of an emoji of several
+    /// characters (`crate::emoji::is_joiner`) and no space that the segmenter has
+    /// to separate ([`separate_spaces`](Self::separate_spaces)): the table entry as
+    /// stored, the segmenter's per-character read (issue #359). The segmenter tests and
     /// clears the bit over the whole sentence afterwards, which costs less
     /// than testing it character by character.
     ///
@@ -472,16 +479,17 @@ const _: () = {
 const BMP_LEN: usize = 0x1_0000;
 
 /// The bit of a BMP type table entry set when the character is stable under
-/// NFC (issue #359) and makes no emoji of several characters (#591); the type
-/// id is the entry without it.
+/// NFC (issue #359), makes no emoji of several characters (#591) and is no space
+/// in a language that separates them (#594); the type id is the entry without
+/// it. A sentence whose characters all have the bit needs none of the three
+/// looked at.
 pub(crate) const STABLE_BIT: u8 = 0x80;
 
 /// Returns the BMP type table of `language`: the id
 /// [`Language::char_type_id_by_range`] gives each BMP code point (0 for the
 /// surrogates, which are not characters), with [`STABLE_BIT`] set for the
-/// characters that are stable under NFC and make no emoji of several
-/// characters. Built on the language's first
-/// call and kept for the life of the process.
+/// characters that need no second look. Built on the language's first call and
+/// kept for the life of the process.
 ///
 /// # Arguments
 /// * `language` - The language whose table to return.
@@ -499,7 +507,9 @@ fn bmp_type_table(language: Language) -> &'static [u8; BMP_LEN] {
             if let Some(c) = char::from_u32(code) {
                 let type_id = language.char_type_id_by_range(c);
                 debug_assert!(type_id < STABLE_BIT, "type ids fit in seven bits");
-                *id = type_id | if is_stable_bmp(c) && !is_joiner(c) { STABLE_BIT } else { 0 };
+                let separate = language.separate_spaces() && c.is_whitespace();
+                let stable = is_stable_bmp(c) && !is_joiner(c) && !separate;
+                *id = type_id | if stable { STABLE_BIT } else { 0 };
             }
         }
         table.into_boxed_slice().try_into().expect("the table holds BMP_LEN entries")
@@ -620,6 +630,33 @@ mod tests {
         }
         assert_eq!(Language::Vietnamese.space_type_id(), Some(5));
         assert_eq!(Language::Japanese.space_type_id(), None);
+    }
+
+    #[test]
+    fn test_separate_spaces() {
+        // #594: the languages written without spaces whose words have none
+        // inside. Only there, a space needs a second look.
+        let separate: Vec<Language> =
+            Language::ALL.iter().copied().filter(|l| l.separate_spaces()).collect();
+        let expected = [
+            Language::Japanese,
+            Language::Chinese,
+            Language::Thai,
+            Language::ClassicalChinese,
+            Language::Cantonese,
+            Language::ClassicalTibetan,
+        ];
+        assert_eq!(separate, expected);
+        for &lang in Language::ALL {
+            // The two settings say different things about a space.
+            assert!(!(lang.separate_spaces() && lang.joint_spaces()), "{lang}");
+            for c in [' ', '\t', '\u{00A0}', '\u{3000}'] {
+                let stable = lang.char_type_entry(c) & STABLE_BIT != 0;
+                assert_eq!(stable, !expected.contains(&lang), "{lang}: {c:?}");
+                assert_eq!(lang.char_type_entry(c) & !STABLE_BIT, lang.char_type_id(c), "{lang}");
+            }
+            assert!(lang.char_type_entry('a') & STABLE_BIT != 0, "{lang}");
+        }
     }
 
     #[test]

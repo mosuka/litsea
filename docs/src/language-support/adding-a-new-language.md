@@ -76,6 +76,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
         unit_marks: false,
     },
     joint_spaces: false,
+    separate_spaces: true,
 };
 ```
 
@@ -88,6 +89,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
 | `user_words_at_unit_boundaries` | Whether a word of the user dictionary must start and end at the edge of a run of letters. True for languages whose words are made of whole units, such as English and Korean |
 | `templates` | The optional template groups (Step 5) |
 | `joint_spaces` | Whether the two gaps around a space are decided together (Step 6) |
+| `separate_spaces` | Whether the segmenter makes every space a token of its own, without asking the model (Step 6). Not together with `joint_spaces` |
 
 `LanguageSpec` has no default values, so a field left out is a compile error, not a silent default. Write the reason for each choice, with the measurement, in a comment next to the field.
 
@@ -241,12 +243,12 @@ choice.
 
 ## Step 6: Choose a Corpus Protocol
 
-Litsea supports two corpus protocols, and the right choice depends on whether the language is written with spaces:
+Litsea supports two corpus protocols. All the bundled models are trained on the first:
 
-- **Space-separated** (`litsea corpus convert --format space`): words joined with a single space, one sentence per line. Used for languages written without spaces (such as Chinese) or where spacing carries no boundary signal. Such text has a few spaces all the same, next to words in Latin letters, and a corpus that keeps them is the better choice if it has more than a few such words (see [Japanese](japanese.md#training-corpus)).
-- **Space-preserving TSV** (the default of `litsea corpus convert`, issue #152): tab-separated tokens where a token may itself be a literal space `" "`, so the original spacing survives into training as a first-class feature. Used for languages where the space itself is the strongest boundary signal (such as Korean and English), for languages whose text has spaces at some boundaries (such as Thai), and for languages whose words can contain spaces (such as Vietnamese).
+- **Space-preserving TSV** (the default of `litsea corpus convert`, issue #152): tab-separated tokens where a token may itself be a literal space `" "`, so the original spacing survives into training as a first-class feature. The space is the strongest boundary signal in a language written with spaces between words (such as Korean and English). Other text has spaces at some boundaries (such as Thai) or inside words (such as Vietnamese), and text of languages written without spaces has them next to words in Latin letters.
+- **Space-separated** (`--format space`): words joined with a single space, one sentence per line. It is easier to read, but the spaces of the text are lost. Two words in Latin letters then stand next to each other like one word that is cut. Trained on such a corpus, the Japanese models cut `Shakespeare` (issue #591) and the Chinese and Cantonese ones `Microsoft` (issue #594; see [Chinese](chinese.md#training-corpus)).
 
-If your language is written with spaces between words (like English, unlike Korean's inter-eojeol convention but the same underlying reasoning), use the space-preserving protocol:
+Make the corpus with the first one, and train on it:
 
 ```sh
 conllu_file=$(bash scripts/corpus/download_udtreebank.sh -l en -o /tmp)
@@ -254,15 +256,14 @@ litsea corpus convert "$conllu_file" corpus.tsv
 litsea train -l english --tag-free corpus.tsv my.model
 ```
 
-Decide by what the real input looks like, not by whether the language
-separates *words* with spaces. Thai does not, but its text has spaces
+This holds for a language that does not separate *words* with spaces as
+well. Thai text has spaces
 between phrases and sentences: 11.3% of the word boundaries in the UD
 Thai-TUD train split carry one. A Thai model trained on the space-separated
 corpus never saw a space and scored 6.5 points of Word F1 lower on the dev
 text with its spaces; it won only on input with every space removed,
 which is not what Thai text looks like (see
-[Thai](thai.md#space-preserving-training)). Before choosing, count the
-treebank's word boundaries that carry a space (no `SpaceAfter=No`).
+[Thai](thai.md#space-preserving-training)).
 
 Compare the treebank's sentences with the real input in length, too. UD
 Classical_Chinese-Kyoto splits its text into sentences of 5.21
@@ -295,6 +296,16 @@ The same holds for a language whose spaces fall between phrases, if a
 space inside a word is kept as part of the word: deciding the two gaps
 together raised the Lao dev Word F1 by 0.16 points (standard error 0.03;
 see [Lao](lao.md#feature-templates)).
+
+If the language is written without spaces between words and no word of the
+corpus has a space inside, set `separate_spaces: true` instead. The
+segmenter then puts a boundary on both sides of every space itself. Such a
+corpus has few spaces, and a model that learns from them joins some to a
+word: `classical_chinese.model` cut 5.2% of the Latin names with a space
+right, and 89.4% with this setting (issue #594; see [Spaces in Languages
+Written without
+Them](overview.md#spaces-in-languages-written-without-them)).
+
 Check, too, that the treebank's text looks like the real input: VTB's
 text is tokenized, with a space on both sides of every punctuation mark,
 so the Vietnamese corpus rewrites a quarter of its sentences with the
@@ -519,11 +530,9 @@ them single-candidate and therefore tagged deterministically through the
 packed model's fixed-tag path — also skipping the classifier for ~43% of
 tokens, which is a throughput win.
 
-For a language written without spaces, such as Japanese or Chinese, use a
-corpus made with `--format space` if it has hardly any words in Latin
-letters: there is next to no spacing to preserve, and the space-separated
-format already matches the real input. Otherwise use the space-preserving
-format here too (see [Step 6](#step-6-choose-a-corpus-protocol)).
+A language written without spaces, such as Japanese or Chinese, needs the
+space-preserving corpus too, for the spaces next to words in Latin letters
+(see [Step 6](#step-6-choose-a-corpus-protocol)).
 
 ## Step 9: Add Held-out Evaluation Gold Files
 
@@ -539,9 +548,6 @@ litsea corpus convert "$conllu_file_test" resources/eval/english_ewt_test.tsv
 litsea evaluate models/english.model resources/eval/english_ewt_test.tsv
 litsea evaluate models/english_pos.model resources/eval/english_ewt_test.tsv
 ```
-
-For a language written without spaces, use `--format space` as for the
-corpus, and name the file `<language>_<treebank>_test.txt`.
 
 If the license of the data does not allow redistributing its sentences,
 leave the gold files out and document the commands that rebuild them
@@ -572,6 +578,7 @@ language is added; the table says which.
 | `litsea/tests/common/bundled.rs` | The benchmark corpus, a file under `resources/` (a public-domain text of a similar size to the others). The benchmarks and the tests on real text use it | `test_tag_differential_bundled_models`, with a POS model |
 | `litsea/tests/golden.rs` | A golden test for each model (see below) | `test_every_model_has_a_golden_test` |
 | `litsea/src/packed_model.rs` | The expected templates in `test_templates_for_language_gating`: the 38 base templates plus the `WC`, `TW` and `QW` groups; `SY`, `WD` and the joint decision of spaces are in the loop at its end | The test itself |
+| `litsea/src/language.rs` | The language in `test_separate_spaces`, if its settings have `separate_spaces: true` | The test itself |
 | `litsea/src/word_features.rs` | A text in `test_writer_parser_round_trip` | The test itself |
 | `litsea-c/src/language.rs` | The next `LITSEA_LANGUAGE_*` constant; then run `make header-litsea-c` | `the_header_has_the_constant_of_every_language` |
 | `litsea-go/language.go` | A `Language` constant | `TestThePackageUsesTheWholeCAPI`, `TestLanguages` |

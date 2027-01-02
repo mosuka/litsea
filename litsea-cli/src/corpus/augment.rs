@@ -51,10 +51,10 @@ struct Recipe {
     /// The share of the sentences that are added again without diacritics, and
     /// the letters that have them.
     diacritics: Option<(f64, &'static Letters)>,
-    /// How many sentences are added with a word of another script, and the mark
-    /// between syllables that half of these words get. The languages that have
-    /// this are written without spaces between the words.
-    other_scripts: Option<(u32, Option<char>)>,
+    /// How many sentences are added with a word of another script, the tag of the
+    /// word, and the mark between syllables that half of these words get. The
+    /// languages that have this are written without spaces between the words.
+    other_scripts: Option<(u32, Upos, Option<char>)>,
     /// How many sentences are added without the full stop at their end, and the
     /// full stop. The languages that have this are written without spaces
     /// between the words.
@@ -69,7 +69,7 @@ fn recipe(language: Language) -> Option<Recipe> {
     let mut attached: Option<(u32, Additions)> = None;
     let mut short_names: Option<(u32, &'static [Upos])> = None;
     let mut diacritics: Option<(f64, &'static Letters)> = None;
-    let mut other_scripts: Option<(u32, Option<char>)> = None;
+    let mut other_scripts: Option<(u32, Upos, Option<char>)> = None;
     let mut open_ends: Option<(u32, &'static str)> = None;
     let (punctuation, typeset, abbreviations) = match language {
         // With 600 short names instead of 300, models of eight seeds cut more
@@ -185,15 +185,27 @@ fn recipe(language: Language) -> Option<Recipe> {
             open_ends = Some((100, "。"));
             (None, None, None)
         }
+        // Without them, segmentation models of nine orders of the corpus joined
+        // `是` to a name before it, and cut a name with an initial right in 92% of
+        // the places on average, with 100 in 96%, and with 200 in 98.5%, and in 95%
+        // or more with every order (issue #594). In Cantonese sentences, POS models
+        // of nine orders cut 0.6% of the words in Latin letters on average and up to
+        // 1.3%, most of them after `呢`, which has none after it in the corpus; with
+        // 200, up to 0.1%. The scores on held-out documents did not fall. Both
+        // corpora tag words in Latin letters `X`.
+        Language::Chinese | Language::Cantonese => {
+            other_scripts = Some((200, Upos::X, None));
+            (None, None, None)
+        }
         // With 100 sentences, models of eight seeds kept nearly every word of other
         // scripts whole, and the means of their scores on held-out sentences did
         // not change by more than the noise (issue #591).
         Language::Thai | Language::ClassicalChinese => {
-            other_scripts = Some((100, None));
+            other_scripts = Some((100, Upos::PROPN, None));
             (None, None, None)
         }
         Language::ClassicalTibetan => {
-            other_scripts = Some((100, Some('\u{0F0B}')));
+            other_scripts = Some((100, Upos::PROPN, Some('\u{0F0B}')));
             (None, None, None)
         }
         _ => return None,
@@ -267,8 +279,8 @@ fn parse_language(text: &str) -> Result<Language, String> {
         for that of an abbreviation (English, Spanish, Portuguese, German, Indonesian, Italian).\n\
         - The sentences again without diacritics, as they are often typed (Romanian, Czech, \
         Polish).\n\
-        - Words of other scripts, in sentences made from those of the corpus (Thai, Classical \
-        Chinese, Classical Tibetan).\n\
+        - Words of other scripts, in sentences made from those of the corpus (Chinese, Cantonese, \
+        Thai, Classical Chinese, Classical Tibetan).\n\
         - Sentences without the full stop at their end, as titles and messages are (Japanese).\n\n\
         Without options, the amounts are those of the bundled models. The corpus must be separated \
         by tabs, as `litsea corpus convert` writes it."
@@ -342,8 +354,9 @@ pub(super) struct AugmentArgs {
     #[arg(long, value_name = "SHARE", value_parser = parse_fraction)]
     without_diacritics: Option<f64>,
 
-    /// Sentences to add with a word of another script (Thai, Classical Chinese,
-    /// Classical Tibetan). The corpus must have tags [default: 100]
+    /// Sentences to add with a word of another script (Chinese, Cantonese, Thai,
+    /// Classical Chinese, Classical Tibetan). The corpus must have tags [default:
+    /// 100, and 200 for Chinese and Cantonese]
     #[arg(long, value_name = "N")]
     other_scripts: Option<u32>,
 
@@ -505,14 +518,14 @@ pub(super) fn augment(args: AugmentArgs) -> Result<(), Box<dyn Error>> {
     }
     added.extend(attached);
     added.extend(ends);
-    if let Some((copies, mark)) = recipe.other_scripts {
+    if let Some((copies, tag, mark)) = recipe.other_scripts {
         let copies = args.other_scripts.unwrap_or(copies);
         if copies > 0 {
             if !corpus.is_tagged() {
                 return Err(cannot_add("other scripts", &args.corpus_file, NO_TAGS).into());
             }
             let random = &mut Random::new(args.seed, "other scripts");
-            let new = other_scripts::additions(&lines, copies as usize, mark, random)
+            let new = other_scripts::additions(&lines, copies as usize, tag, mark, random)
                 .map_err(|message| cannot_add("other scripts", &args.corpus_file, &message))?;
             eprintln!("Added with other scripts: {}", new.len());
             added.extend(new);

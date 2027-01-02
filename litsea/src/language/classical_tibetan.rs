@@ -39,6 +39,8 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     // A space follows a shad, so both of its gaps are boundaries: deciding
     // them together changed nothing.
     joint_spaces: false,
+    // No word of the corpus has a space inside (issue #594).
+    separate_spaces: true,
 };
 
 /// Character type classification for Classical Tibetan, returning type ids.

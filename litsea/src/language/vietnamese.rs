@@ -36,6 +36,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     // A space separates syllables and is either inside a word or between two,
     // so both gaps around it always carry the same label (issue #333).
     joint_spaces: true,
+    separate_spaces: false,
 };
 
 #[cfg(test)]
