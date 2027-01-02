@@ -11,7 +11,7 @@ use crate::error::{LitseaError, Result};
 use crate::features::FeatureWriter;
 use crate::language::{
     CAPITAL_BIT, Language, OTHER_TYPE_ID, SMALL_BIT, STABLE_BIT, TYPE_BITS, is_capital_letter,
-    is_small_letter,
+    is_small_letter, is_space,
 };
 #[cfg(test)]
 use crate::model::boundary::BoundaryModel;
@@ -434,13 +434,6 @@ fn force_separate_spaces(char_codes: &[u32], forced: &mut Vec<u8>, has_forced: b
         }
     }
     true
-}
-
-/// Returns whether a character code is a whitespace character. The ASCII space,
-/// by far the most frequent, is found without the Unicode table.
-#[inline]
-fn is_space(code: u32) -> bool {
-    code == u32::from(' ') || char::from_u32(code).is_some_and(char::is_whitespace)
 }
 
 /// Returns whether a sentence has a capital right behind a small letter (#599).
@@ -1511,13 +1504,15 @@ impl Segmenter {
     /// then each word is tagged through the candidate-tag lexicon —
     /// single-candidate and dominant surfaces skip the classifier entirely —
     /// with the stage-2 word-level tagger deciding ambiguous surfaces
-    /// (candidate-masked argmax) and unknown surfaces (full argmax).
+    /// (candidate-masked argmax) and unknown surfaces (full argmax). A word
+    /// that is whitespace alone is [`Upos::X`], without the lexicon and the
+    /// tagger (issue #597).
     ///
     /// With a user dictionary whose words carry UPOS tags
     /// ([`UserDictionary::add_with_pos`], issue #264), every word whose
-    /// surface is a tagged dictionary word gets the registered tag instead,
-    /// ahead of the lexicon and the tagger; every other word keeps the
-    /// tagger's tag. A one-character entry (issue #276) retags only the
+    /// surface is a tagged dictionary word, be it whitespace or not, gets the
+    /// registered tag instead, ahead of the lexicon and the tagger; every other
+    /// word keeps its tag. A one-character entry (issue #276) retags only the
     /// words that are exactly that character.
     ///
     /// # Arguments
@@ -4893,6 +4888,31 @@ mod tests {
                 owned(&[("あい", Upos::PROPN), ("うえ", Upos::NOUN), ("おか", Upos::ADJ)]),
                 "tagged, stage 1 {stage1:?}"
             );
+        }
+    }
+
+    #[test]
+    fn test_whitespace_is_x_before_the_model_and_after_the_user_dictionary() {
+        // #597: the tagger has only nouns and verbs.
+        let split = two_stage_segmenter(SPLIT_ALL);
+        for space in [" ", "\t", "\u{A0}", "\u{2003}", "\u{3000}"] {
+            let text = format!("あ{space}い");
+            let expected = [("あ", Upos::NOUN), (space, Upos::X), ("い", Upos::NOUN)];
+            assert_eq!(pos_checked(&split, &text), owned(&expected), "{text:?}");
+            // A registered tag comes first, and is for this space alone.
+            let segmenter = two_stage_segmenter(SPLIT_ALL).with_user_dictionary(tagged_dictionary(
+                &[],
+                &[(space, Upos::PUNCT), ("\u{2002}", Upos::SYM)],
+                None,
+            ));
+            let expected = [("あ", Upos::NOUN), (space, Upos::PUNCT), ("い", Upos::NOUN)];
+            assert_eq!(pos_checked(&segmenter, &text), owned(&expected), "{text:?}");
+        }
+        // A word with a space inside or at its edge is a word for the tagger.
+        let words = ["あ い", "\u{3000}あ", "あ\u{3000}"];
+        let joined = two_stage_segmenter(JOIN_ALL).with_user_dictionary(dictionary(&words, None));
+        for text in words {
+            assert_eq!(pos_checked(&joined, text), owned(&[(text, Upos::NOUN)]), "{text:?}");
         }
     }
 

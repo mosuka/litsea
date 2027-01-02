@@ -740,7 +740,8 @@ impl LexiconCounts {
 ///
 /// A word of whitespace is no instance (such words would form one
 /// degenerate class and distort the metrics on the corpus), but it is in the
-/// lexicon and in the context of its neighbours.
+/// lexicon and in the context of its neighbours. Its entry has no effect on
+/// the tags (#597): a word of whitespace is `X` without the lexicon.
 ///
 /// # Arguments
 /// * `language` - The language of the sentence.

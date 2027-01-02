@@ -435,6 +435,14 @@ spaces were joined to a word: next to words in Latin letters in Classical Chines
 mark such as `→` in Japanese, and where the space is a full-width one in Thai and Classical
 Tibetan.
 
+In every language, a token that is whitespace alone gets the tag `X`, whatever the space
+character is (issue #597), unless a user dictionary gives it another tag:
+
+```sh
+echo "東京　大阪へ行く。" | litsea segment --format tsv models/japanese_pos.model | tr '\t' '|'
+# 東京/PROPN|　/X|大阪/PROPN|へ/ADP|行く/VERB|。/PUNCT
+```
+
 Lao is written without spaces as well, but it has words with a space inside (`ສຳ ລັບ`, "for"),
 so its model decides, as it does in the languages that are written with spaces. It has learned to
 cut a name in Latin letters at its spaces too (see [Lao](lao.md#names-and-abbreviations-in-latin-letters)).

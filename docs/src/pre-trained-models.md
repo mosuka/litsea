@@ -1035,9 +1035,8 @@ corpus, discarding the spaces English text actually contains, and the
 model scored **70.33%** on that unspaced protocol and **77.55%** on real
 spaced input. Training on the spacing the input really has gained
 **+20.8pt Word F1 and +20.7pt tagged-word F1**, and made inference ~3.6x
-faster (2.05M -> 7.32M chars/s, as measured then): whitespace now has a
-single-candidate lexicon entry, so ~43% of tokens are tagged through the
-packed model's fixed-tag path instead of the stage-2 classifier.
+faster (2.05M -> 7.32M chars/s, as measured then): since then, spaces, which
+are ~43% of the tokens, are tagged without the stage-2 classifier.
 
 The change fixed two distinct train/inference mismatches at once. Stage 1
 never saw the space characters that mark almost every English word

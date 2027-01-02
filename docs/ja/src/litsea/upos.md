@@ -49,7 +49,7 @@ Litsea は [Universal Dependencies](https://universaldependencies.org/u/pos/) �
 | `SCONJ` | 従属接続詞 | ので, から |
 | `SYM` | 記号 | %, $ |
 | `VERB` | 動詞 | 読む, 書く |
-| `X` | その他 | （未分類トークン） |
+| `X` | その他 | （未分類トークンと、空白だけのトークン） |
 
 ### 定数
 

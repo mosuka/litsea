@@ -189,11 +189,9 @@ tokens excluded from scoring.
 > unspaced training it was the next word's character. Both now match what
 > `segment` computes.
 >
-> Spaces are re-emitted as their own tokens and tagged `X` — the corpus
-> gives whitespace a single-candidate lexicon entry, so the packed model
-> takes its fixed-tag path rather than guessing with the classifier (the
-> pre-#198 model returned `PUNCT`/`PART`/`AUX` for different spaces in one
-> sentence). The golden test in `litsea/tests/golden.rs` pins this.
+> Spaces are re-emitted as their own tokens and tagged `X`, without the
+> lexicon and the classifier (issue #597; the pre-#198 model returned
+> `PUNCT`/`PART`/`AUX` for different spaces in one sentence). The golden test in `litsea/tests/golden.rs` pins this.
 
 ## Build the Models
 

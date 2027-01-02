@@ -49,7 +49,7 @@ Litsea supports all 17 UPOS tags from the [Universal Dependencies](https://unive
 | `SCONJ` | Subordinating conjunction | ので, から |
 | `SYM` | Symbol | %, $ |
 | `VERB` | Verb | 読む, 書く |
-| `X` | Other | (unclassified tokens) |
+| `X` | Other | (unclassified tokens, and every token that is whitespace alone) |
 
 ### Constant
 
