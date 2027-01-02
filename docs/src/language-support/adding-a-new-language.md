@@ -534,10 +534,9 @@ it creates two train/inference mismatches at once: stage 1 never sees the
 spaces that mark most word boundaries, and stage 2's context features
 (`L*`/`R*`/`cl*`/`cr*`) see a different neighbour during training than at
 inference. Whitespace tokens get no stage-2 row (they would be ~43% of
-rows for one degenerate class) but do get a lexicon entry, which makes
-them single-candidate and therefore tagged deterministically through the
-packed model's fixed-tag path — also skipping the classifier for ~43% of
-tokens, which is a throughput win.
+rows for one degenerate class): every model tags them `X` without the
+lexicon and the classifier (issue #597), which is a throughput win too, for
+~43% of tokens.
 
 A language written without spaces, such as Japanese or Chinese, needs the
 space-preserving corpus too, for the spaces next to words in Latin letters

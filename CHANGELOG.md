@@ -801,6 +801,13 @@
   space between them (`worldThis`) are not cut any more, which the Turkish models did in nine
   places of ten. In the three other languages, a pronoun attached to a word can have a capital
   (`kepadaNya`, `incontrarLa`, `decirLe`), and the models decide as before.
+- A token that is whitespace alone always has the tag `X`, with any model and for every space
+  character (#597), unless a user dictionary gives it another tag. Before, only the spaces of the
+  training data had it, and the tagger guessed for the others: a full-width space was mostly
+  `PUNCT` in Japanese and Chinese, and a no-break space could be a `NOUN` or a `PRON`. Code that
+  drops the tokens with `PUNCT` to get rid of full-width spaces now has to drop those with `X`, or
+  those of whitespace. A model trained on a corpus that gives its spaces another tag returns `X`
+  as well. The bundled models are the same as before.
 - For the changes of #591, 38 of the bundled models are trained again with the same
   settings, those of the 19 languages other than Afrikaans, Czech, Dutch, English,
   Italian, Marathi, Persian, Turkish and Vietnamese, whose models are the same as before.

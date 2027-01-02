@@ -21,11 +21,15 @@ Two-stage tagging never scores POS classes at the character level:
      tags (a masked argmax), not all of the stage-2 UPOS classes (up to 17).
    - An unknown surface falls back to the full-class argmax.
 
+A word that is whitespace alone is not looked up at all: it is `X` with every
+model and for every space character (issue #597).
+
 With a user dictionary (see [Prediction
 Pipeline](prediction-pipeline.md#user-dictionary)), its registered words
 also constrain the stage-1 boundaries, and a word whose surface is a tagged
 dictionary word (issues #264 and #276) gets the registered tag ahead of the
-lexicon and the classifier; the other words' tags do not change.
+lexicon and the classifier, and ahead of the `X` of a space; the other words'
+tags do not change.
 
 Since a word averages more characters than one, and most words are either
 unambiguous or skip the classifier entirely, stage 2's total cost is a
@@ -290,8 +294,8 @@ Two observations worth keeping in mind:
   unknown-word rate means a larger share of its words pay stage 2's
   full-class fallback rather than the cheap dominance-skip or
   candidate-masked paths. English sits at the other extreme since #198:
-  ~43% of its tokens are spaces, every one of which is a
-  single-candidate lexicon hit that skips the classifier entirely.
+  ~43% of its tokens are spaces, every one of which skips the
+  classifier entirely.
 
 ### Corpus protocol matters more than anything else here (issue #198)
 
@@ -332,10 +336,12 @@ and both are now fixed:
    affected.
 
 Whitespace tokens get no stage-2 training row (they would be ~43% of rows
-for one degenerate `X` class) but do get a lexicon entry, which makes them
-single-candidate and therefore tagged `X` through the fixed-tag path
-without invoking the classifier — deterministic, and cheaper than the
-full-argmax guess the previous models fell back to.
+for one degenerate `X` class), and stage 2 tags them `X` itself, without the
+lexicon and the classifier (issue #597). Until then, their tag came from the
+lexicon entry that the spaces of the training data get, and a space that was
+not in the training data was guessed as an unknown word: the full-width space
+of `東京　大阪` was `PUNCT` in Japanese, and the one of `見　公。` was `PROPN`
+in Classical Chinese. The entries are still in the lexicon, but have no effect.
 
 Languages written without spaces, such as Japanese and Chinese, were
 unaffected by all of this: the space-separated corpus matched nearly all of

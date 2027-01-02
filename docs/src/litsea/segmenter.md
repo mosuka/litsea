@@ -194,7 +194,8 @@ pub fn segment_with_pos(&self, sentence: &str) -> Result<Vec<(String, Upos)>>
 Finds the words of a sentence exactly as `segment` does, and gives each its
 UPOS tag (see [Two-Stage Tagging](../algorithm/two-stage-tagging.md)). A word
 that a user dictionary registered with a tag gets that tag instead (see
-[Tags](#tags)).
+[Tags](#tags)). Any other word that is whitespace alone, be it a full-width space
+or a tab, gets `Upos::X` with every model (issue #597).
 
 **Errors** with `LitseaError::PosUnavailable` if the model is a segmentation
 model. An empty sentence yields `Ok` with an empty vector for every model.

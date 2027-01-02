@@ -97,9 +97,27 @@ pub(crate) fn is_small_letter(c: char) -> bool {
         && !matches!(c, 'ª' | 'º' | '\u{2070}'..='\u{209F}')
 }
 
+/// Returns whether a character code is a whitespace character, as
+/// [`char::is_whitespace`] does for a character. U+3000 is the last one, so
+/// one comparison rules out the letters of Japanese and Chinese. The ASCII space,
+/// by far the most frequent, is found without the Unicode table.
+#[inline]
+pub(crate) fn is_space(code: u32) -> bool {
+    code <= 0x3000
+        && (code == u32::from(' ') || char::from_u32(code).is_some_and(char::is_whitespace))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_is_space() {
+        for code in 0..=u32::from(char::MAX) + 1 {
+            let expected = char::from_u32(code).is_some_and(char::is_whitespace);
+            assert_eq!(is_space(code), expected, "U+{code:04X}");
+        }
+    }
 
     #[test]
     fn test_letters_with_case() {

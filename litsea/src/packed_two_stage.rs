@@ -24,6 +24,11 @@
 //! candidate-masked argmax that accumulates only the candidates' scores;
 //! unknown words fall back to the full argmax over all classes.
 //!
+//! A word that is whitespace alone is none of these: it is `X`, whatever the
+//! lexicon and the weights say (issue #597). The lexicon of a model has only the
+//! spaces that its training data had, and the scores took the others for
+//! punctuation or even names.
+//!
 //! Every packed key belongs to one feature string (`hash_key` puts the
 //! template id above an injective payload), so a row holds at most one
 //! weight per class. Its dense form adds exactly that weight, and 0.0 to
@@ -33,7 +38,7 @@
 
 use rustc_hash::FxHashMap;
 
-use crate::language::Language;
+use crate::language::{Language, is_space};
 use crate::model::tagger::TaggerModel;
 use crate::upos::Upos;
 use crate::word_features::{
@@ -346,9 +351,10 @@ impl PackedTwoStageModel {
     /// * `sentence` - The segmented sentence.
     /// * `scores` - Scratch for the per-class scores; cleared and resized.
     /// * `out` - Receives one UPOS tag per word, in order; cleared first.
-    ///   Words the classifier cannot decide (an empty stage-2 model and no
-    ///   lexicon answer) receive [`Upos::X`], as do zero-length ranges (not
-    ///   producible by `segment_into`, kept for defensive totality).
+    ///   A word that is whitespace alone receives [`Upos::X`] (#597), as do
+    ///   words the classifier cannot decide (an empty stage-2 model and no
+    ///   lexicon answer) and zero-length ranges (not producible by
+    ///   `segment_into`, kept for defensive totality).
     pub(crate) fn tag_into(
         &self,
         sentence: &SegmentedSentence<'_>,
@@ -385,12 +391,12 @@ impl PackedTwoStageModel {
             {
                 end += 1;
             }
-            let wlen = end - start;
-            if wlen == 0 {
-                // Not producible by segment_into(); kept total for safety.
+            // True for an empty range, too.
+            if sent[start..end].iter().all(|&code| is_space(code)) {
                 out.push(Upos::X);
                 continue;
             }
+            let wlen = end - start;
             let index = if wlen <= SHORT_SURFACE_MAX {
                 self.short_words.get(&short_surface_key(&sent[start..end]))
             } else if rewritten {
@@ -579,6 +585,64 @@ mod tests {
     }
 
     #[test]
+    fn test_whitespace_is_x() {
+        // #597: neither the lexicon nor the weights decide it. A word with a space
+        // inside is as any other.
+        let weights = [("WS:\u{3000}", [0.0, 9.0]), ("L1:x", [0.0, 9.0])];
+        let lexicon: [(&str, &[(Upos, u32)]); 3] = [
+            (" ", &[(Upos::NOUN, 1)]),
+            ("\u{3000}", &[(Upos::NOUN, 1), (Upos::VERB, 1)]),
+            ("a b", &[(Upos::PROPN, 1)]),
+        ];
+        let model = PackedTwoStageModel::build(Language::Japanese, &tagger(&weights, &lexicon));
+        for space in [" ", "\u{3000}", "\t", "\u{A0}", "  ", "\u{3000} \u{A0}", "    \u{2003}", ""]
+        {
+            assert_eq!(tag(&model, &["x", space, "y"])[1], Upos::X, "{space:?}");
+        }
+        assert_eq!(
+            tag(&model, &["a b", "x", " a", "b "])[..3],
+            [Upos::PROPN, Upos::NOUN, Upos::VERB]
+        );
+    }
+
+    #[test]
+    fn test_whitespace_is_x_with_every_bundled_model() {
+        // #597: every whitespace character, and runs of them, between the two
+        // halves of lines of the bench corpora. In a language whose words can have
+        // a space, some join a word.
+        let mut spaces: Vec<String> = (0..=0x3000)
+            .filter(|&c| is_space(c))
+            .filter_map(char::from_u32)
+            .map(String::from)
+            .collect();
+        assert!(spaces.len() >= 25, "{spaces:?}");
+        spaces.extend(["  ", "\u{3000}\u{3000}", " \u{A0}"].map(String::from));
+        let mut counts = vec![0; spaces.len()];
+        for bundled in bundled::models().iter().filter(|m| m.pos) {
+            let segmenter = Segmenter::new(Model::open(&bundled.path()).unwrap());
+            let text = bundled::corpus_text(bundled.language);
+            let mut of_model = 0;
+            for line in text.lines().filter(|line| line.chars().count() >= 10).take(5) {
+                let words = segmenter.segment(line);
+                let (left, right) = words.split_at(words.len() / 2);
+                for (space, count) in spaces.iter().zip(&mut counts) {
+                    let line = [left.concat(), space.clone(), right.concat()].concat();
+                    for (word, tag) in segmenter.segment_with_pos(&line).unwrap() {
+                        if word.chars().all(char::is_whitespace) {
+                            assert_eq!(tag, Upos::X, "{}: {word:?} in {line:?}", bundled.name);
+                            *count += usize::from(word.contains(space.as_str()));
+                            of_model += 1;
+                        }
+                    }
+                }
+            }
+            assert!(of_model >= spaces.len(), "{}: {of_model} words of whitespace", bundled.name);
+        }
+        let unseen: Vec<_> = spaces.iter().zip(&counts).filter(|(_, count)| **count == 0).collect();
+        assert!(unseen.is_empty(), "never a word of its own: {unseen:?}");
+    }
+
+    #[test]
     fn test_segmenter_two_stage_integration() {
         // Without a feature every character is a word.
         let tagger = tagger(&[("L1:こ", [0.0, 1.0])], &[("こ", &[(Upos::NOUN, 1)])]);
@@ -648,7 +712,7 @@ mod tests {
     /// adds the templates. A full row adds 0.0 where the packed tables
     /// store nothing, which leaves every sum unchanged, so the tags must
     /// agree exactly. The lexicon rules (fixed tag, candidate mask) are
-    /// derived again from the lexicon.
+    /// derived again from the lexicon, and a word of whitespace is `X` (#597).
     ///
     /// # Returns
     /// The tags, and how many words were scored (not lexicon-fixed).
@@ -668,6 +732,11 @@ mod tests {
         let mut start = 0;
         for word in words {
             let end = start + word.chars().count();
+            if word.chars().all(char::is_whitespace) {
+                tags.push(Upos::X);
+                start = end;
+                continue;
+            }
             let lexicon = known.get(word.as_str()).map_or(&[][..], |entry| entry.as_slice());
             let total: u32 = lexicon.iter().map(|&(_, count)| count).sum();
             if let Some(&(top, count)) = lexicon.first()

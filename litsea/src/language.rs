@@ -47,7 +47,7 @@ mod turkish;
 mod vietnamese;
 
 pub(crate) use char_class::{
-    DIGIT_TYPE_ID, LATIN_TYPE_ID, OTHER_TYPE_ID, is_capital_letter, is_small_letter,
+    DIGIT_TYPE_ID, LATIN_TYPE_ID, OTHER_TYPE_ID, is_capital_letter, is_small_letter, is_space,
 };
 use spec::LanguageSpec;
 

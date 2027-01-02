@@ -107,8 +107,8 @@ excluded from scoring.
   `korean.model`'s 99.91%. Until #198 the two-stage pipeline trained on
   the unspaced `word/POS` corpus and scored 94.01% on real spaced input;
   switching protocols gained +5.9pt Word F1 and +10.8pt tagged-word F1.
-  Spaces are re-emitted as their own tokens tagged `X`, deterministically,
-  via a single-candidate lexicon entry rather than a classifier guess.
+  Spaces are re-emitted as their own tokens tagged `X`, without the lexicon
+  and the classifier (issue #597).
   See [English](english.md#english_posmodel), where the same change was
   worth over 20pt because English orthography carries far less boundary
   signal without spaces

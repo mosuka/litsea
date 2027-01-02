@@ -179,7 +179,7 @@ pub fn kind(&self) -> ModelKind
 pub fn segment_with_pos(&self, sentence: &str) -> Result<Vec<(String, Upos)>>
 ```
 
-`segment` とまったく同じように文を語に分け、それぞれに UPOS タグを付けます（[二段構成タグ付け](../algorithm/two-stage-tagging.md)を参照）。ユーザー辞書がタグ付きで登録した語には、代わりにそのタグを付けます（[タグ](#タグ)を参照）。
+`segment` とまったく同じように文を語に分け、それぞれに UPOS タグを付けます（[二段構成タグ付け](../algorithm/two-stage-tagging.md)を参照）。ユーザー辞書がタグ付きで登録した語には、代わりにそのタグを付けます（[タグ](#タグ)を参照）。それ以外の空白だけの語は、全角の空白やタブも含めて、どのモデルでも `Upos::X` になります（issue #597）。
 
 **エラー**: モデルが分割モデルなら `LitseaError::PosUnavailable` を返します。空の文には、どのモデルでも空のベクターを持つ `Ok` を返します。
 

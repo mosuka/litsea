@@ -3716,15 +3716,87 @@ fn golden_segment_with_pos_capitals_inside_words() {
 }
 
 #[test]
+fn golden_segment_with_pos_spaces() {
+    // Pins the tag of spaces that are not in the lexicon of the model (issue #597).
+    type TaggedWords = [(&'static str, &'static str)];
+    let cases: [(Language, &str, &str, &TaggedWords); 5] = [
+        (
+            Language::Japanese,
+            "japanese_pos.model",
+            "東京\u{3000}大阪へ行く。",
+            &[
+                ("東京", "PROPN"),
+                ("\u{3000}", "X"),
+                ("大阪", "PROPN"),
+                ("へ", "ADP"),
+                ("行く", "VERB"),
+                ("。", "PUNCT"),
+            ],
+        ),
+        (
+            Language::Chinese,
+            "chinese_pos.model",
+            "我在北京\u{3000}上海工作。",
+            &[
+                ("我", "PRON"),
+                ("在", "VERB"),
+                ("北京", "PROPN"),
+                ("\u{3000}", "X"),
+                ("上海", "PROPN"),
+                ("工作", "NOUN"),
+                ("。", "PUNCT"),
+            ],
+        ),
+        (
+            Language::ClassicalChinese,
+            "classical_chinese_pos.model",
+            "見\u{3000}公。",
+            &[("見", "VERB"), ("\u{3000}", "X"), ("公", "NOUN"), ("。", "VERB")],
+        ),
+        (
+            Language::English,
+            "english_pos.model",
+            "I live\u{A0}in\tTokyo.",
+            &[
+                ("I", "PRON"),
+                (" ", "X"),
+                ("live", "VERB"),
+                ("\u{A0}", "X"),
+                ("in", "ADP"),
+                ("\t", "X"),
+                ("Tokyo", "PROPN"),
+                (".", "PUNCT"),
+            ],
+        ),
+        (
+            Language::Turkish,
+            "turkish_pos.model",
+            "Ankara\u{A0}büyük\u{202F}bir şehir.",
+            &[
+                ("Ankara", "PROPN"),
+                ("\u{A0}", "X"),
+                ("büyük", "ADJ"),
+                ("\u{202F}", "X"),
+                ("bir", "DET"),
+                (" ", "X"),
+                ("şehir", "NOUN"),
+                (".", "PUNCT"),
+            ],
+        ),
+    ];
+    for (language, model, sentence, expected) in cases {
+        assert_segment_with_pos(&segmenter(language, model), &[(sentence, expected)]);
+    }
+}
+
+#[test]
 fn golden_segment_with_pos_korean_two_stage() {
     // korean_pos.model is trained on the space-preserving TSV corpus
     // (issue #198), the same protocol korean.model uses, so stage 1 sees
     // the inter-eojeol spaces its input actually carries. Spaces surface as
-    // their own tokens and are tagged `X` deterministically: the corpus
-    // gives them a single-candidate lexicon entry, so the packed model
-    // takes its fixed-tag path instead of guessing with the classifier
-    // (before #198 the same spaces came back as `PUNCT` -- full-argmax
-    // noise, not a decision).
+    // their own tokens and are tagged `X` without the lexicon and the
+    // classifier (#597; before #198 the same spaces came back as `PUNCT` --
+    // full-argmax noise, not a decision).
     let segmenter = segmenter(Language::Korean, "korean_pos.model");
     assert_segment_with_pos(
         &segmenter,
@@ -3789,11 +3861,9 @@ fn golden_segment_with_pos_english_two_stage() {
     // this very test used to pin "a test" merged into one ADV token. It now
     // reaches 98.57%, close to english.model's 98.52% (issues #336, #501, #536).
     //
-    // Spaces come back tagged `X` deterministically: the corpus gives them a
-    // single-candidate lexicon entry, so the packed model takes its
-    // fixed-tag path rather than guessing with the classifier (the old
-    // model returned `PUNCT`/`PART`/`AUX` for different spaces in the same
-    // sentence -- full-argmax noise).
+    // Spaces come back tagged `X`, without the lexicon and the classifier
+    // (#597; the model before #198 returned `PUNCT`/`PART`/`AUX` for different
+    // spaces in the same sentence -- full-argmax noise).
     let segmenter = segmenter(Language::English, "english_pos.model");
     assert_segment_with_pos(
         &segmenter,
