@@ -44,13 +44,14 @@ final class ModelServer implements AutoCloseable {
 
   private final AssetManager assets;
   private final ServerSocket socket;
+  private final Thread acceptor;
   private final List<String> requests = new CopyOnWriteArrayList<>();
   private volatile Answer answer = Answer.MODEL;
 
   ModelServer(AssetManager assets) throws IOException {
     this.assets = assets;
     this.socket = new ServerSocket(PORT, 50, InetAddress.getByName("localhost"));
-    start(this::accept);
+    this.acceptor = start(this::accept);
   }
 
   /** What to do with the requests from now on. */
@@ -74,15 +75,28 @@ final class ModelServer implements AutoCloseable {
     }
   }
 
+  /**
+   * Stops the server, and waits until its port is free: the system keeps the socket for as long as
+   * a thread is in {@code accept()}, which the close only wakes up.
+   */
   @Override
   public void close() throws IOException {
     socket.close();
+    try {
+      acceptor.join(10_000);
+    } catch (InterruptedException e) {
+      throw new AssertionError("interrupted while the server stops", e);
+    }
+    if (acceptor.isAlive()) {
+      throw new AssertionError("the server does not stop");
+    }
   }
 
-  private static void start(Runnable task) {
+  private static Thread start(Runnable task) {
     Thread thread = new Thread(task, "ModelServer");
     thread.setDaemon(true);
     thread.start();
+    return thread;
   }
 
   private void accept() {
