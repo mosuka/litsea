@@ -77,6 +77,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     },
     joint_spaces: false,
     separate_spaces: true,
+    capitals_inside_words: true,
 };
 ```
 
@@ -90,6 +91,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
 | `templates` | The optional template groups (Step 5) |
 | `joint_spaces` | Whether the two gaps around a space are decided together (Step 6) |
 | `separate_spaces` | Whether the segmenter makes every space a token of its own, without asking the model (Step 6). Not together with `joint_spaces` |
+| `capitals_inside_words` | Whether the segmenter keeps a capital right behind a small letter in the word (`YouTube`), without asking the model (Step 6). True for every language whose words do not start with such a capital |
 
 `LanguageSpec` has no default values, so a field left out is a compile error, not a silent default. Write the reason for each choice, with the measurement, in a comment next to the field.
 
@@ -305,6 +307,13 @@ word: `classical_chinese.model` cut 5.2% of the Latin names with a space
 right, and 89.4% with this setting (issue #594; see [Spaces in Languages
 Written without
 Them](overview.md#spaces-in-languages-written-without-them)).
+
+Set `capitals_inside_words: true` unless the language has words that start with a capital right
+behind a small letter: a pronoun attached to a word, which some texts write with a capital out of
+respect (`kepada` `Nya` in Indonesian, `incontrar` `La` in Italian). The corpus may have none
+of them, so look at the grammar too. Look at every such boundary in the corpus: in the data of
+the other languages, nearly all are places where the text lost a space (issue #599; see
+[Capitals Inside a Word](overview.md#capitals-inside-a-word)).
 
 Check, too, that the treebank's text looks like the real input: VTB's
 text is tokenized, with a space on both sides of every punctuation mark,
@@ -579,6 +588,7 @@ language is added; the table says which.
 | `litsea/tests/golden.rs` | A golden test for each model (see below) | `test_every_model_has_a_golden_test` |
 | `litsea/src/packed_model.rs` | The expected templates in `test_templates_for_language_gating`: the 38 base templates plus the `WC`, `TW` and `QW` groups; `SY`, `WD` and the joint decision of spaces are in the loop at its end | The test itself |
 | `litsea/src/language.rs` | The language in `test_separate_spaces`, if its settings have `separate_spaces: true` | The test itself |
+| `litsea/src/language.rs` | The language in `test_capitals_inside_words`, if its settings have `capitals_inside_words: false` | The test itself |
 | `litsea/src/word_features.rs` | A text in `test_writer_parser_round_trip` | The test itself |
 | `litsea-c/src/language.rs` | The next `LITSEA_LANGUAGE_*` constant; then run `make header-litsea-c` | `the_header_has_the_constant_of_every_language` |
 | `litsea-go/language.go` | A `Language` constant | `TestThePackageUsesTheWholeCAPI`, `TestLanguages` |

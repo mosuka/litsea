@@ -22,6 +22,9 @@ The models follow the treebanks:
 - A **pronoun attached to a word** is a word of its own: `rumahnya` is `rumah`
   and `nya` (his, her, the), `ibumu` is `ibu` and `mu` (your), and `ku` (my) is
   cut in the same way.
+- `Nya` **with a capital**, which stands for God, is cut in the same way: `kepadaNya` is
+  `kepada` and `Nya`. For this word, the model decides in front of a [capital inside a
+  word](overview.md#capitals-inside-a-word); `YouTube` is one word all the same.
 - So are the **particles** `lah`, `kah` and `pun`: `Apakah` is `Apa` and `kah`,
   `Itulah` is `Itu` and `lah`.
 - `ku` (I) and `kau` (you) **before a verb** are words too: `kukatakan` (I say)

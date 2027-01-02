@@ -20,6 +20,9 @@ Universal Dependencies r2.19 の 3 つのツリーバンクで学習していま
 
 - **語に付く代名詞**は 1 語です: `rumahnya` は `rumah` と `nya`（彼の、彼女の、その）、`ibumu` は
   `ibu` と `mu`（あなたの）で、`ku`（私の）も同じように切ります。
+- 神を指す、**大文字で始まる** `Nya` も同じように切ります: `kepadaNya` は `kepada` と `Nya` です。この語が
+  あるため、[語の途中の大文字](overview.md#語の途中の大文字)の前を切るかどうかは、モデルが判定します。
+  `YouTube` は、それでも 1 語になります。
 - **助詞** `lah`、`kah`、`pun` も 1 語です: `Apakah` は `Apa` と `kah`、`Itulah` は `Itu` と `lah`
   です。
 - **動詞の前に付く** `ku`（私が）と `kau`（あなたが）も 1 語です: `kukatakan`（私が言う）は `ku` と

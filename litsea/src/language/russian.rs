@@ -41,6 +41,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     // only three, numbers such as `10 000`, contain one.
     joint_spaces: false,
     separate_spaces: false,
+    capitals_inside_words: true,
 };
 
 #[cfg(test)]

@@ -56,18 +56,8 @@ pub(super) fn punct_latin_digit(c: char) -> Option<u8> {
 /// * `upper` - The id of the language's "U", or [`LATIN_TYPE_ID`] if it has
 ///   none.
 pub(super) fn other_script_type_id(c: char, upper: u8) -> u8 {
-    let is_symbol = matches!(
-        c,
-        '\u{20D0}'..='\u{20FF}'
-            | '\u{2100}'..='\u{214F}'
-            | '\u{24B6}'..='\u{24E9}'
-            | '\u{FE00}'..='\u{FE0F}'
-            | '\u{1D400}'..='\u{1D7FF}'
-            | '\u{1F100}'..='\u{1F1FF}'
-            | '\u{E0100}'..='\u{E01EF}'
-    );
     let is_letter = c.is_alphabetic() || is_combining_mark(c) || c == '\u{200C}';
-    if is_symbol || !is_letter || c.is_numeric() {
+    if is_symbol(c) || !is_letter || c.is_numeric() {
         OTHER_TYPE_ID
     } else if c.is_lowercase() || matches!(c, '\u{0300}'..='\u{036F}') {
         LATIN_TYPE_ID
@@ -76,9 +66,54 @@ pub(super) fn other_script_type_id(c: char, upper: u8) -> u8 {
     }
 }
 
+/// Returns whether a character is a symbol although Unicode calls it a letter,
+/// such as `℃`, `Ⓐ`, `🅰` and the mathematical letters, or a mark on a symbol.
+fn is_symbol(c: char) -> bool {
+    matches!(
+        c,
+        '\u{20D0}'..='\u{20FF}'
+            | '\u{2100}'..='\u{214F}'
+            | '\u{24B6}'..='\u{24E9}'
+            | '\u{FE00}'..='\u{FE0F}'
+            | '\u{1D400}'..='\u{1D7FF}'
+            | '\u{1F100}'..='\u{1F1FF}'
+            | '\u{E0100}'..='\u{E01EF}'
+    )
+}
+
+/// Returns whether a character is a capital letter (issue #599). Symbols
+/// (`🅿`) and Roman numerals (`Ⅶ`), which Unicode calls uppercase too, are not.
+pub(crate) fn is_capital_letter(c: char) -> bool {
+    c.is_uppercase() && !is_symbol(c) && !c.is_numeric()
+}
+
+/// Returns whether a character is a small letter (issue #599). Symbols (`ⓐ`),
+/// Roman numerals (`ⅶ`), the signs of ordinals (`º`), which also stand for a degree
+/// (`25ºC`), and the letters in an exponent or an index (`ⁿ`) are not.
+pub(crate) fn is_small_letter(c: char) -> bool {
+    c.is_lowercase()
+        && !is_symbol(c)
+        && !c.is_numeric()
+        && !matches!(c, 'ª' | 'º' | '\u{2070}'..='\u{209F}')
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_letters_with_case() {
+        for c in "AÉЖΔＡẞ\u{10400}".chars() {
+            assert!(is_capital_letter(c) && !is_small_letter(c), "{c:?}");
+        }
+        for c in "aéжδａßﬁ\u{10428}".chars() {
+            assert!(is_small_letter(c) && !is_capital_letter(c), "{c:?}");
+        }
+        // Without case, or only in the Unicode tables
+        for c in "1 あا한ⅦⅶⒶⓐ🅿🄰℃ℓ𝐀𝐚ªºⁿₐ\u{301}".chars() {
+            assert!(!is_capital_letter(c) && !is_small_letter(c), "{c:?}");
+        }
+    }
 
     #[test]
     fn test_other_script_type_id() {

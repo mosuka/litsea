@@ -793,6 +793,14 @@
   it inside. The segmenter puts the boundaries there itself. Before, the model decided, and joined
   some spaces to a word, such as the full-width ones in Thai and Classical Tibetan, and most of those
   next to a Latin word in Classical Chinese. In text without spaces nothing changes.
+- A capital right behind a small letter is always inside a word, in every language but
+  Indonesian, Italian and Spanish and with any model (#599), unless a word of a user
+  dictionary starts or ends there. `YouTube` was `You` and `Tube` in Japanese, `ChatGPT` was
+  `Chat` and `GPT` in English, and `turkish_pos.model` cut a third of such words. The segmenter
+  decides this itself, and the bundled models are the same as before. Two words that lost the
+  space between them (`worldThis`) are not cut any more, which the Turkish models did in nine
+  places of ten. In the three other languages, a pronoun attached to a word can have a capital
+  (`kepadaNya`, `incontrarLa`, `decirLe`), and the models decide as before.
 - For the changes of #591, 38 of the bundled models are trained again with the same
   settings, those of the 19 languages other than Afrikaans, Czech, Dutch, English,
   Italian, Marathi, Persian, Turkish and Vietnamese, whose models are the same as before.

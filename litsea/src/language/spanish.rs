@@ -43,6 +43,8 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     // them one by one (issue #474).
     joint_spaces: false,
     separate_spaces: false,
+    // The attached pronoun `le` can have a capital out of respect (`decir` `Le`).
+    capitals_inside_words: false,
 };
 
 #[cfg(test)]

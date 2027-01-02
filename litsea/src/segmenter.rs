@@ -9,7 +9,10 @@ use crate::emoji::{for_each_inner_gap, has_joiner};
 use crate::error::{LitseaError, Result};
 #[cfg(test)]
 use crate::features::FeatureWriter;
-use crate::language::{Language, OTHER_TYPE_ID, STABLE_BIT};
+use crate::language::{
+    CAPITAL_BIT, Language, OTHER_TYPE_ID, SMALL_BIT, STABLE_BIT, TYPE_BITS, is_capital_letter,
+    is_small_letter,
+};
 #[cfg(test)]
 use crate::model::boundary::BoundaryModel;
 use crate::model::{Model, ModelKind};
@@ -30,7 +33,8 @@ const FORCE_NONE: u8 = 0;
 /// boundary here (its first character, or the character after it).
 const FORCE_B: u8 = 1;
 /// `SegmentBuffer::forced` value: a user-dictionary occurrence forbids a
-/// boundary here (a character inside the word).
+/// boundary here (a character inside the word), or a capital stands right behind
+/// a small letter (#599).
 const FORCE_O: u8 = 2;
 /// No boundary in the output, as the gap is inside an emoji (#591). The tag
 /// history gets the decision of the model all the same, so the rule changes
@@ -74,6 +78,9 @@ pub struct SegmentBuffer {
     /// makes an emoji of several characters (#591) or is a space to separate
     /// (#594).
     stable: bool,
+    /// Whether the sentence has a capital right behind a small letter, in a
+    /// language that puts no boundary there (#599).
+    inner_capitals: bool,
     /// Per-position static-pass score accumulator.
     static_scores: Vec<f64>,
     /// Boundary-tag scratch for the sequential pass (unused on the
@@ -84,8 +91,9 @@ pub struct SegmentBuffer {
     candidates: Vec<(usize, usize)>,
     /// Forced decision per context index (`FORCE_NONE` / `FORCE_B` /
     /// `FORCE_O`) from the user dictionary (#263), for spaces that are always
-    /// words of their own (#594) and for emoji of several characters (#591).
-    /// Only filled when a sentence has one of the three.
+    /// words of their own (#594), for emoji of several characters (#591) and for
+    /// capitals inside a word (#599). Only filled when a sentence has one of the
+    /// four.
     forced: Vec<u8>,
     /// Unconstrained sequential-pass scores, scratch for the user
     /// dictionary's gate on tag-dependent models (#263).
@@ -435,6 +443,56 @@ fn is_space(code: u32) -> bool {
     code == u32::from(' ') || char::from_u32(code).is_some_and(char::is_whitespace)
 }
 
+/// Returns whether a sentence has a capital right behind a small letter (#599).
+/// Like the test for `STABLE_BIT`, it looks at all the characters without a
+/// branch, which the compiler turns into vector instructions.
+///
+/// # Arguments
+/// * `entries` - The sentence's entries of the character table
+///   (`Language::char_type_entry`), without sentinels. They have the two bits only
+///   in a language that puts no boundary there.
+fn has_inner_capital(entries: &[u8]) -> bool {
+    const { assert!(SMALL_BIT << 1 == CAPITAL_BIT) };
+    let pairs = entries.iter().zip(entries.iter().skip(1));
+    pairs.fold(0, |any, (&before, &after)| any | (before << 1) & after) & CAPITAL_BIT != 0
+}
+
+/// Returns whether the character at a position is a capital and the one before it
+/// a small letter (#599).
+#[inline]
+fn is_inner_capital(char_codes: &[u32], i: usize) -> bool {
+    let is = |code: u32, case: fn(char) -> bool| char::from_u32(code).is_some_and(case);
+    is(char_codes[i], is_capital_letter) && is(char_codes[i - 1], is_small_letter)
+}
+
+/// Forbids a boundary in front of every capital right behind a small letter
+/// (#599), in a language where it is always inside a word
+/// ([`Language::capitals_inside_words`]). A gap the user dictionary already
+/// forced keeps its decision.
+///
+/// # Arguments
+/// * `char_codes` - The sentence's character codes, sentinels included.
+/// * `forced` - The forced decision of each position; reset to no
+///   decision first unless `has_forced`.
+/// * `has_forced` - Whether `forced` already holds decisions of the sentence.
+///
+/// # Returns
+/// Whether `forced` holds decisions of the sentence now.
+// Out of line for the reason given at `add_qw_scores`.
+#[inline(never)]
+fn force_inner_capitals(char_codes: &[u32], forced: &mut Vec<u8>, has_forced: bool) -> bool {
+    if !has_forced {
+        forced.clear();
+        forced.resize(char_codes.len(), FORCE_NONE);
+    }
+    for (i, slot) in forced.iter_mut().enumerate().take(char_codes.len() - 3).skip(4) {
+        if *slot == FORCE_NONE && is_inner_capital(char_codes, i) {
+            *slot = FORCE_O;
+        }
+    }
+    true
+}
+
 /// Forbids a boundary inside an emoji of several characters (#591). A gap that
 /// is already forced, by the user dictionary or next to a space, keeps its
 /// decision.
@@ -776,9 +834,9 @@ impl Segmenter {
             buf.char_codes.push(u32::from(ch));
             buf.type_ids.push(self.language.char_type_entry(ch));
         }
-        // The entries carry STABLE_BIT for stable BMP characters; testing and
-        // clearing it over the whole sentence keeps the loop above as cheap
-        // as a plain type lookup.
+        // The entries carry STABLE_BIT for stable BMP characters and the case of
+        // the letters; testing and clearing the bits over the whole sentence
+        // keeps the loop above as cheap as a plain type lookup.
         let real = &mut buf.type_ids[3..];
         buf.stable = real.iter().fold(STABLE_BIT, |all, &entry| all & entry) != 0;
         let nfc = buf.stable
@@ -786,7 +844,8 @@ impl Segmenter {
                 let ch = char::from_u32(code).unwrap_or(char::REPLACEMENT_CHARACTER);
                 (ch, entry & STABLE_BIT != 0)
             }));
-        real.iter_mut().for_each(|entry| *entry &= !STABLE_BIT);
+        buf.inner_capitals = has_inner_capital(real);
+        real.iter_mut().for_each(|entry| *entry &= TYPE_BITS);
         if !nfc {
             buf.char_codes.truncate(3);
             buf.type_ids.truncate(3);
@@ -796,8 +855,12 @@ impl Segmenter {
             buf.rewritten = nfc_with_starts(text, |ch, start| {
                 starts.push(start);
                 codes.push(u32::from(ch));
-                types.push(self.language.char_type_id(ch));
+                types.push(self.language.char_type_entry(ch));
             });
+            // A mark between the two letters can be gone now.
+            let real = &mut buf.type_ids[3..];
+            buf.inner_capitals = has_inner_capital(real);
+            real.iter_mut().for_each(|entry| *entry &= TYPE_BITS);
         }
         buf.char_starts.push(text.len());
         if self.language.rewrite().is_some_and(|rewrite| rewrite(&mut buf.char_codes[3..])) {
@@ -1171,11 +1234,16 @@ impl Segmenter {
                     if let Some(gate) = dictionary.gate() {
                         // Next to a space that is always a word of its own, the
                         // decision is a boundary, whatever the model says (#594).
+                        // In front of a capital behind a small letter, it is
+                        // none (#599), not even for a score of 0.
                         let separate = !buf.stable && self.language.separate_spaces();
+                        let inner_capitals = buf.inner_capitals;
                         let free = |i: usize, score: f64| -> f64 {
                             if separate && (is_space(char_codes[i - 1]) || is_space(char_codes[i]))
                             {
                                 score.abs()
+                            } else if inner_capitals && is_inner_capital(char_codes, i) {
+                                -score.abs().max(f64::MIN_POSITIVE)
                             } else {
                                 score
                             }
@@ -1240,6 +1308,9 @@ impl Segmenter {
                     has_forced = force_separate_spaces(char_codes, &mut buf.forced, has_forced);
                 }
                 has_forced = force_whole_emoji(char_codes, &mut buf.forced, has_forced);
+            }
+            if buf.inner_capitals {
+                has_forced = force_inner_capitals(char_codes, &mut buf.forced, has_forced);
             }
 
             let ranges = &mut buf.ranges;
@@ -1340,6 +1411,12 @@ impl Segmenter {
         let mut inner_gaps = Vec::new();
         let real = chars[3..chars.len() - 3].iter().flat_map(|c| c.chars());
         for_each_inner_gap(real, |index| inner_gaps.push(index + 3));
+        // Nor in front of a capital right behind a small letter (#599).
+        let is_inner_capital = |i: usize| {
+            self.language.capitals_inside_words()
+                && chars[i].chars().all(is_capital_letter)
+                && chars[i - 1].chars().all(is_small_letter)
+        };
         // Joint decision of the two gaps around a space (#333), on
         // pointwise models: every margin first, then the ties.
         let joint = self.language.joint_spaces() && !self.packed.has_tag_features;
@@ -1367,7 +1444,7 @@ impl Segmenter {
                     Tie::Boundary(g) => margins[g] = margins[g].max(0.0),
                 },
             );
-            for &gap in &inner_gaps {
+            for gap in inner_gaps.into_iter().chain((4..n - 3).filter(|&i| is_inner_capital(i))) {
                 margins[gap] = f64::NEG_INFINITY;
             }
             let mut result = Vec::new();
@@ -1417,7 +1494,7 @@ impl Segmenter {
             writer.write_attributes(i, &tags, &chars, &types, &known, &mut |attr| {
                 score += model.weight(attr);
             });
-            let boundary = forced_boundary[i] || score >= 0.0;
+            let boundary = forced_boundary[i] || (score >= 0.0 && !is_inner_capital(i));
             tags.push(if boundary { "B" } else { "O" });
             if boundary && !inner_gaps.contains(&i) {
                 result.push(std::mem::take(&mut word));
@@ -3434,7 +3511,7 @@ mod tests {
         // string-keyed reference on inputs that generate them.
         let model = "BW1:B1x\t0.5\nUW1:B1\t0.4\nBW2:B1\t0.3\nUW4:x\t-0.2\n0.0\n";
         let segmenter = synthetic_segmenter(Language::Japanese, model);
-        assert_segment_matches_reference(&segmenter, &["xyz", "B1x", "xB1", "B1", "x"]);
+        assert_segment_matches_reference(&segmenter, &["xyz", "B1x", "XB1", "B1", "x"]);
     }
 
     #[test]
@@ -3695,13 +3772,13 @@ mod tests {
         let model = "TW1:B1B1\t-5\nTW2:B1B1\t-5\nTW3:E1E1\t-5\n\
                      TW4:E1E1\t-5\n1.0\n";
         let segmenter = synthetic_segmenter_with(Language::Japanese, TemplateSet::ALL, model);
-        let sentences = ["B1xy", "xyE1", "B1E1", "B1B1", "E1E1", "xB1E1y"];
+        let sentences = ["B1xy", "XYE1", "B1E1", "B1B1", "E1E1", "XB1E1y"];
         assert_segment_matches_reference(&segmenter, &sentences);
         // Bias 1 splits every character; the weights join the start of
-        // "B1xy" (TW2 before '1', TW1 before 'x') and the end of "xyE1"
+        // "B1xy" (TW2 before '1', TW1 before 'x') and the end of "XYE1"
         // (TW4 before 'E', TW3 before '1').
         assert_eq!(segmenter.segment("B1xy"), ["B1x", "y"]);
-        assert_eq!(segmenter.segment("xyE1"), ["x", "yE1"]);
+        assert_eq!(segmenter.segment("XYE1"), ["X", "YE1"]);
     }
 
     #[test]
@@ -3712,15 +3789,15 @@ mod tests {
         // packed table keeps every reading, so the weight applies to the
         // one that occurs.
         let model = "QW1:B2B1B1\t-5\nQW2:B1B1x\t-5\n\
-                     QW2:yE1E1\t-5\nQW3:E1E1E2\t-5\n1.0\n";
+                     QW2:YE1E1\t-5\nQW3:E1E1E2\t-5\n1.0\n";
         let segmenter = synthetic_segmenter_with(Language::Japanese, TemplateSet::ALL, model);
-        let sentences = ["B1xy", "xyE1", "B1E1", "B1B1", "E1E1", "xB1E1y"];
+        let sentences = ["B1xy", "XYE1", "B1E1", "B1B1", "E1E1", "XB1E1y"];
         assert_segment_matches_reference(&segmenter, &sentences);
         // Bias 1 splits every character; the weights join the start of
-        // "B1xy" (QW1 and QW2 before '1') and the end of "xyE1" (QW2 and
+        // "B1xy" (QW1 and QW2 before '1') and the end of "XYE1" (QW2 and
         // QW3 before the last '1').
         assert_eq!(segmenter.segment("B1xy"), ["B1", "x", "y"]);
-        assert_eq!(segmenter.segment("xyE1"), ["x", "y", "E1"]);
+        assert_eq!(segmenter.segment("XYE1"), ["X", "Y", "E1"]);
     }
 
     #[test]
@@ -4040,6 +4117,120 @@ mod tests {
                 "{words:?}"
             );
         }
+    }
+
+    /// The languages in which a capital right behind a small letter is always
+    /// inside a word (#599).
+    fn languages_with_capitals_inside_words() -> impl Iterator<Item = Language> {
+        Language::ALL
+            .iter()
+            .copied()
+            .filter(|language| language.capitals_inside_words())
+    }
+
+    #[test]
+    fn test_capitals_behind_small_letters_are_inside_words() {
+        // The model puts a boundary everywhere.
+        let cases: [(&str, &[&str]); 15] = [
+            ("aB", &["aB"]),
+            ("YouTube", &["Y", "o", "uT", "u", "b", "e"]),
+            ("aBcDe", &["aB", "cD", "e"]),
+            // A capital in front or two capitals are up to the model.
+            ("Ab", &["A", "b"]),
+            ("ABc", &["A", "B", "c"]),
+            ("a B", &["a", " ", "B"]),
+            ("a1B", &["a", "1", "B"]),
+            // Other alphabets, and letters outside the BMP
+            ("кВт", &["кВ", "т"]),
+            ("éÀ", &["éÀ"]),
+            ("\u{10428}\u{10400}", &["\u{10428}\u{10400}"]),
+            // NFC puts the mark, which has no case, into the letter.
+            ("e\u{301}B", &["e\u{301}B"]),
+            ("aB👍🏽aB", &["aB", "👍🏽", "aB"]),
+            // Roman numerals, symbols and the sign of a degree are no letters.
+            ("xⅦ", &["x", "Ⅶ"]),
+            ("g🅿️です", &["g", "🅿️", "で", "す"]),
+            ("25ºC", &["2", "5", "º", "C"]),
+        ];
+        let sentences = cases.map(|(sentence, _)| sentence);
+        for language in languages_with_capitals_inside_words() {
+            let split = synthetic_segmenter(language, SPLIT_ALL);
+            for (sentence, expected) in cases {
+                assert_eq!(segment_checked(&split, sentence), expected, "{language}: {sentence:?}");
+            }
+            assert_segment_matches_reference(&split, &sentences);
+            let tagged = synthetic_segmenter(language, AFTER_B_JOINS);
+            assert!(tagged.packed.has_tag_features);
+            assert_segment_matches_reference(&tagged, &sentences);
+            // The gap enters the history as no boundary, so the next one is one.
+            assert_eq!(segment_checked(&tagged, "aBcd"), ["aB", "cd"], "{language}");
+        }
+        // A letter that is rewritten for the language keeps its case (#359).
+        let split = synthetic_segmenter(Language::Romanian, SPLIT_ALL);
+        assert_eq!(segment_checked(&split, "\u{15F}B\u{15E}"), ["\u{15F}B", "\u{15E}"]);
+    }
+
+    #[test]
+    fn test_capitals_of_attached_pronouns_are_up_to_the_model() {
+        // `kepadaNya`, `incontrarLa` and `decirLe` are two words each (#599).
+        for language in Language::ALL.iter().copied().filter(|l| !l.capitals_inside_words()) {
+            let split = synthetic_segmenter(language, SPLIT_ALL);
+            for text in ["aB", "a\u{301}B", "\u{10428}\u{10400}"] {
+                assert_eq!(segment_checked(&split, text).len(), 2, "{language}: {text:?}");
+            }
+            assert_segment_matches_reference(&split, &["kepadaNya", "incontrarLa", "aBcDe"]);
+        }
+    }
+
+    #[test]
+    fn test_user_dictionary_before_capitals() {
+        // A word of the user dictionary may start with the capital (#599).
+        let segmenter = with_dictionary(SPLIT_ALL, &["Tube"], None);
+        assert_eq!(segment_checked(&segmenter, "YouTube"), ["Y", "o", "u", "Tube"]);
+        // Or end before it. The other gaps keep the rule.
+        let segmenter = with_dictionary(JOIN_ALL, &["You"], None);
+        assert_eq!(segment_checked(&segmenter, "YouTube"), ["You", "Tube"]);
+        let segmenter = with_dictionary(SPLIT_ALL, &["You"], None);
+        assert_eq!(segment_checked(&segmenter, "YouaB"), ["You", "aB"]);
+        // In a language whose words are made of whole units, `Tube` is no word of
+        // `YouTube` (#357).
+        let segmenter = synthetic_segmenter(Language::English, JOIN_ALL)
+            .with_user_dictionary(dictionary(&["Tube"], None));
+        assert_eq!(segment_checked(&segmenter, "YouTube"), ["YouTube"]);
+    }
+
+    #[test]
+    fn test_user_dictionary_gate_knows_the_capitals_inside_words() {
+        // SPLIT_ALL is for the boundary in front of `Tube`, but that one is never
+        // there, so the word overturns four decisions in four, not three (#599).
+        for (gate, expected) in
+            [(0.9, &["Y", "o", "uT", "u", "b", "e"][..]), (1.0, &["Y", "o", "u", "Tube"][..])]
+        {
+            let segmenter = with_dictionary(SPLIT_ALL, &["Tube"], Some(gate));
+            assert_eq!(segment_checked(&segmenter, "YouTube"), expected, "gate {gate}");
+        }
+        // The same on a model with tags. It decides `aB | cd | e` with a margin of 0
+        // at `B`, `c` and `e`, and one of 1 at `d`, where the word starts.
+        let segmenter = with_dictionary("UP3:B\t-1.0\n0.0\n", &["de"], Some(0.5));
+        assert!(segmenter.packed.has_tag_features);
+        assert_eq!(segment_checked(&segmenter, "aBcde"), ["aB", "cd", "e"]);
+    }
+
+    #[test]
+    fn test_bundled_models_keep_words_with_capitals_inside_whole() {
+        // Each of them was cut by a model (#599).
+        let words = ["YouTube", "JavaScript", "ChatGPT", "PlayStation", "macOS", "SpaceX"];
+        let text = words.join(" ");
+        let cut: Vec<String> = bundled::models()
+            .iter()
+            .filter_map(|model| {
+                let tokens = segment_checked(&Segmenter::new(open(&model.name)), &text);
+                let whole = |word: &&str| tokens.iter().any(|token| token.contains(*word));
+                let cut: Vec<&str> = words.iter().filter(|word| !whole(word)).copied().collect();
+                (!cut.is_empty()).then(|| format!("{}: {cut:?}", model.name))
+            })
+            .collect();
+        assert!(cut.is_empty(), "{cut:#?}");
     }
 
     #[test]

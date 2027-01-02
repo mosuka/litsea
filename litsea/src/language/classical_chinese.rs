@@ -34,6 +34,7 @@ pub(super) static SPEC: LanguageSpec = LanguageSpec {
     joint_spaces: false,
     // No word of UD Classical_Chinese-Kyoto has a space inside (issue #594).
     separate_spaces: true,
+    capitals_inside_words: true,
 };
 
 #[cfg(test)]

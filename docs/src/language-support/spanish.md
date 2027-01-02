@@ -30,7 +30,9 @@ follows:
 - A **contraction** is kept whole, with the tag of its first word:
   `del/ADP`. Its words do not spell it, so it cannot be cut into them, as
   for French `du` (see [French](french.md#contractions)).
-- An **attached pronoun** is a word of its own: `hacer/VERB se/PRON`.
+- An **attached pronoun** is a word of its own: `hacer/VERB se/PRON`. So is one that is
+  written with a capital out of respect (`decir` `Le`), but the models leave most of
+  these on the verb (see [Capitals Inside a Word](overview.md#capitals-inside-a-word)).
 - The same holds where the verb has an accent that it lacks alone. UD's
   words for `situándose` are `situando` and `se`, which spell
   `situandose`. The token is cut before the pronoun and the verb keeps
